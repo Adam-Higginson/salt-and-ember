@@ -515,8 +515,11 @@ func test_the_home_waters_light_follows_the_art_direction() -> void:
 	# and lights nothing.
 	var sky_sun: DirectionalLight3D = world.get_node("SkySun") as DirectionalLight3D
 	assert_int(sky_sun.sky_mode).is_equal(DirectionalLight3D.SKY_MODE_SKY_ONLY)
-	var water_sun: Vector3 = Vector3(-0.37, 0.055, -0.93).normalized()
-	assert_float(sky_sun.global_transform.basis.z.normalized().dot(water_sun)).is_greater(0.999)
+	var towards_sky_sun: Vector3 = sky_sun.global_transform.basis.z.normalized()
+	for painted: Vector3 in _painted_sun_directions():
+		assert_float(towards_sky_sun.dot(painted.normalized())).override_failure_message(
+				"A painted sun direction %s isn't the sky's sun %s" % [painted, towards_sky_sun]
+				).is_greater(0.999)
 	# The cool fill (#A6B3D1): weaker than the key, no shadows, not in the sky.
 	var fill: DirectionalLight3D = world.get_node("Fill") as DirectionalLight3D
 	assert_float(fill.light_energy).is_less(sun.light_energy * 0.5)
@@ -528,6 +531,33 @@ func test_the_home_waters_light_follows_the_art_direction() -> void:
 		var lamp: Color = (light as OmniLight3D).light_color
 		assert_float(lamp.b / lamp.r).is_less(sun.light_color.b / sun.light_color.r)
 		assert_float(lamp.g / lamp.r).is_less(sun.light_color.g / sun.light_color.r)
+
+
+## Every sun direction the sea, the spray and the wake paint with, read from
+## their files: the water shader's default (water_dusk leaves it alone unless
+## it sets its own), and every material in the spray's and the wake's scenes.
+## They must all be the sky's sun (SkySun), or the sun path on the water
+## drifts off the sun's disc.
+func _painted_sun_directions() -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	var vector: String = "vec3\\(([-0-9.]+), ([-0-9.]+), ([-0-9.]+)\\)"
+	var files: Dictionary[String, String] = {
+		"res://shaders/water.gdshaderinc": "uniform vec3 sky_sun_direction = " + vector,
+		"res://assets/placeholder/materials/water_dusk.tres":
+				"shader_parameter/sky_sun_direction = " + vector.replace("vec3", "Vector3"),
+		"res://scenes/prototype/weather/sea_spray.tscn":
+				"shader_parameter/sun_direction = " + vector.replace("vec3", "Vector3"),
+		"res://scenes/prototype/weather/boat_wake.tscn":
+				"shader_parameter/sun_direction = " + vector.replace("vec3", "Vector3"),
+	}
+	for path: String in files:
+		var text: String = FileAccess.get_file_as_string(path)
+		for hit: RegExMatch in RegEx.create_from_string(files[path]).search_all(text):
+			found.append(Vector3(hit.get_string(1).to_float(), hit.get_string(2).to_float(),
+					hit.get_string(3).to_float()))
+	# The shader's default, the spray's four materials and the wake's.
+	assert_int(found.size()).is_greater_equal(6)
+	return found
 
 
 func _dressed_island() -> Node3D:
