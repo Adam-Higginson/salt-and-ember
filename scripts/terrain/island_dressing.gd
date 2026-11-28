@@ -19,6 +19,10 @@ extends Node3D
 ## How far each piece is sunk below the lowest ground under it, so no edge
 ## shows a gap on a slope.
 const SINK: float = 0.12
+## The hydrangea pots set against each cottage's front wall.
+const POTS: PackedScene = preload("res://scenes/props/home/hydrangea_pots.tscn")
+## How far to each side of its door a cottage's pots stand, in metres.
+const POT_SIDE: float = 1.9
 ## The tallest a retaining wall gets, in metres.
 const WALL_MAX_HEIGHT: float = 3.0
 ## Walls along the path: how far from its middle they stand (past its edge),
@@ -50,6 +54,7 @@ func _build() -> void:
 	for i: int in range(1, HomeIslandShape.SHELVES.size()):
 		_wall_below(i)
 	_walls_along_paths()
+	_pots_at_the_doors()
 
 
 ## A drystone retaining wall (a box) along the downhill edge of shelf
@@ -90,6 +95,32 @@ func _wall_below(index: int) -> void:
 	mesh.size.y = maxf(top - lowest + SINK, 0.8)
 	wall.position.y = top - mesh.size.y * 0.5
 	GroundSnap.drop(wall, terrain, SINK)
+
+
+## Hydrangea pots against the wall on either side of every cottage's door (the
+## jetty cottage already has a set on one side, from its own scene).
+func _pots_at_the_doors() -> void:
+	for i: int in HomeIslandShape.SHELVES.size():
+		var shelf: Dictionary = HomeIslandShape.SHELVES[i]
+		var pos: Vector3 = shelf["pos"]
+		var half: Vector2 = shelf["half"]
+		var yaw: float = shelf["yaw"]
+		var facing: Vector2 = Vector2(sin(yaw), cos(yaw))
+		var right: Vector2 = Vector2(facing.y, -facing.x)
+		for side: float in [1.0, -1.0]:
+			# The jetty cottage's own pots stand on its -right side.
+			if i == 0 and side < 0.0:
+				continue
+			var at: Vector2 = Vector2(pos.x, pos.z) + facing * half.y * 0.97 + right * side * POT_SIDE
+			# Only where the ground is level with the doorstep.
+			if absf(_ground(at.x, at.y) - pos.y) > 0.3:
+				continue
+			var pots: Node3D = POTS.instantiate() as Node3D
+			pots.name = "Pots%d%s" % [i + 1, "R" if side > 0.0 else "L"]
+			pots.position = Vector3(at.x, pos.y, at.y)
+			pots.rotation.y = yaw
+			add_child(pots)
+			GroundSnap.drop(pots, terrain, 0.03)
 
 
 ## Retaining walls on the downhill side of the path wherever the ground falls

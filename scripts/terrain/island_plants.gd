@@ -114,11 +114,18 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 func _transform_for(spot: IslandPlanner.Spot, info: ModelInfo) -> Transform3D:
 	if info.fit != Vector3.ZERO:
 		var stretch: Vector3 = info.fit / info.box.size * spot.scale3
-		var turned: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y))
-		var bottom_centre: Vector3 = info.box.position + Vector3(info.box.size.x * 0.5, 0.0,
-				info.box.size.z * 0.5)
-		return Transform3D(turned * Basis.from_scale(stretch),
-				spot.position + turned * (-bottom_centre * stretch))
+		var turned: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y)) \
+				* Basis(Vector3.BACK, spot.roll) * Basis.from_scale(stretch)
+		# Stand it so the middle of its footprint is at the spot and its lowest
+		# point is on it, whichever way it is turned.
+		var low: float = INF
+		var middle: Vector3 = Vector3.ZERO
+		for corner: int in 8:
+			var at: Vector3 = info.box.get_endpoint(corner)
+			var world: Vector3 = turned * at
+			low = minf(low, world.y)
+			middle += world / 8.0
+		return Transform3D(turned, spot.position - Vector3(middle.x, low, middle.z))
 	var size: float = spot.size / maxf(info.height, 0.001)
 	var basis: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y))
 	basis = basis.scaled(Vector3.ONE * size)
@@ -156,8 +163,12 @@ func _load_art(path: String) -> ModelInfo:
 		first = false
 		for surface: int in made.get_surface_count():
 			var material: BaseMaterial3D = made.surface_get_material(surface) as BaseMaterial3D
-			# The Meshy rock keeps its own painted material.
-			if material != null and fit == Vector3.ZERO:
+			# The Meshy rock keeps its own painted texture, recoloured.
+			if material != null and fit != Vector3.ZERO and not path.contains("boulders"):
+				made.surface_set_material(surface, IslandLeaves.rock_material_for(material))
+			elif material != null and fit != Vector3.ZERO:
+				pass
+			elif material != null:
 				made.surface_set_material(surface, IslandLeaves.material_for(material,
 						maxf(source.mesh.get_aabb().size.y, 0.001)))
 		info.meshes.append(made)

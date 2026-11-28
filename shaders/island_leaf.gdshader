@@ -13,8 +13,8 @@ render_mode cull_disabled;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 // The texture is a flat colour mask: draw the olive instead of its colour.
 uniform bool flat_leaf = false;
-uniform vec3 leaf_light : source_color = vec3(0.78, 0.80, 0.42);
-uniform vec3 leaf_dark : source_color = vec3(0.50, 0.57, 0.29);
+uniform vec3 leaf_light : source_color = vec3(0.50, 0.54, 0.25);
+uniform vec3 leaf_dark : source_color = vec3(0.29, 0.37, 0.20);
 // Multiplies the texture's own colours (bark stays white, grass is olive).
 uniform vec4 tint : source_color = vec4(1.0);
 // The texture is a leaf or grass atlas with leaves of every colour (blue, red,
@@ -80,9 +80,9 @@ void fragment() {
 	ALBEDO = colour;
 	// A lift so the foliage never sinks into the shaded terrain, and a warm
 	// glow where the sun grazes its edge.
-	EMISSION = colour * 0.07;
-	RIM = 0.3;
-	RIM_TINT = 0.5;
+	EMISSION = colour * 0.04;
+	RIM = 0.2;
+	RIM_TINT = 0.4;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
 	BACKLIGHT = flat_leaf ? colour * 0.3 : vec3(0.0);

@@ -33,6 +33,9 @@ class Spot extends RefCounted:
 	## For a cliff piece or boulder: how much it is stretched on each axis,
 	## on top of the size its model is fitted to (see [constant IslandModels.FIT]).
 	var scale3: Vector3 = Vector3.ONE
+	## For a cliff piece: turned this much about its facing axis (the strata of
+	## the kit's cliff run along it), in radians.
+	var roll: float = 0.0
 	## Stands on a cliff piece's top, not on the ground (a ledge plant).
 	var on_cliff: bool = false
 
@@ -66,6 +69,12 @@ const BOULDERS: Vector2i = Vector2i(8, 20)
 ## them from a lower slope.
 const CLIFF_SLOPE: float = 48.0
 const COAST_CLIFF_SLOPE: float = 36.0
+## Whether the first cliff piece is turned on its side, so its strata run
+## horizontally, as in the painting.
+const ROLL_CLIFF_A: bool = true
+## A piece's top is at most this far above the ground behind it, so nothing
+## towers.
+const CLIFF_TOP_ABOVE_BACK: float = 3.4
 ## No two cliff pieces' middles closer than this, in metres.
 const CLIFF_APART: float = 4.4
 ## How far a piece's face stands out of the ground, in metres.
@@ -231,15 +240,29 @@ func _place_cliffs() -> void:
 			continue
 		var model: String = IslandModels.CLIFFS[0] if _rng.randf() < 0.7 else IslandModels.CLIFFS[1]
 		var fit: Vector3 = IslandModels.FIT[model]
-		var u: float = _rng.randf_range(0.85, 1.2)
-		var scale3: Vector3 = Vector3(u * _rng.randf_range(0.9, 1.15), u * _rng.randf_range(0.75, 1.2), u)
-		var size: Vector3 = fit * scale3
+		# Wide shelves, not columns: stretched along the contour, low.
+		var width_s: float = _rng.randf_range(1.15, 1.65)
+		var height_s: float = _rng.randf_range(0.55, 0.9)
+		var depth_s: float = _rng.randf_range(0.9, 1.25)
+		var roll: float = PI * 0.5 if (ROLL_CLIFF_A and model == IslandModels.CLIFFS[0]) else 0.0
 		var out: Vector2 = -up
+		var size: Vector3 = piece_size(model, roll, Vector3(width_s, height_s, depth_s))
 		var yaw: float = atan2(out.x, out.y)
 		var centre: Vector2 = at + up * (size.z * 0.5 - CLIFF_PROUD)
 		var base: float = _footprint_low(centre, yaw, size)
 		if is_nan(base) or base < -1.5 or not _cliff_clear(centre, yaw, size):
 			continue
+		# It must have slope behind it to hold it (no free-standing stacks), and
+		# its top comes no higher than a little above that ground.
+		var back: float = _h(centre.x + up.x * size.z * 0.5, centre.y + up.y * size.z * 0.5)
+		if back - (base - CLIFF_SINK) < 2.4:
+			continue
+		var most: float = back + CLIFF_TOP_ABOVE_BACK - (base - CLIFF_SINK)
+		if size.y > most:
+			if most < size.y * 0.5:
+				continue
+			height_s *= most / size.y
+			size = piece_size(model, roll, Vector3(width_s, height_s, depth_s))
 		# Its face must really look downhill.
 		if _h(centre.x + out.x * 3.0, centre.y + out.y * 3.0) > _h(centre.x - out.x * 3.0, centre.y - out.y * 3.0) - 0.5:
 			continue
@@ -248,7 +271,9 @@ func _place_cliffs() -> void:
 		spot.model = model
 		spot.yaw = yaw
 		spot.size = size.y
-		spot.scale3 = scale3
+		spot.roll = roll
+		spot.scale3 = Vector3(height_s, width_s, depth_s) if roll != 0.0 \
+				else Vector3(width_s, height_s, depth_s)
 		spot.position = Vector3(centre.x, base - CLIFF_SINK, centre.y)
 		_spots.append(spot)
 		placed.append(at)
@@ -285,6 +310,24 @@ func _place_cliffs() -> void:
 		_spots.append(boulder)
 		_taken.append(Vector3(spot_at.x, spot_at.y, 2.0))
 		boulders += 1
+
+
+## The size a cliff piece ends up, in metres (width, height, depth) once turned
+## by [param roll]: its model's fitted size, turned on its side if rolled,
+## stretched by [param stretch] along those final axes.
+static func piece_size(model: String, roll: float, stretch: Vector3) -> Vector3:
+	var fit: Vector3 = IslandModels.FIT[model]
+	if roll != 0.0:
+		fit = Vector3(fit.y, fit.x, fit.z)
+	return fit * stretch
+
+
+## The size of the cliff piece [param spot], in metres (width, height, depth).
+static func spot_size(spot: Spot) -> Vector3:
+	var stretch: Vector3 = spot.scale3
+	if spot.roll != 0.0:
+		stretch = Vector3(spot.scale3.y, spot.scale3.x, spot.scale3.z)
+	return piece_size(spot.model, spot.roll, stretch)
 
 
 ## The lowest ground under a piece of [param size] standing at [param centre]
@@ -344,10 +387,10 @@ func _place_trees() -> void:
 	# the jetty: groups of two or three twisted trees on the ridges and the
 	# shoulders' lips.
 	var skyline: int = 0
-	while skyline < 8 and tries < 9000:
+	while skyline < 12 and tries < 14000:
 		tries += 1
 		var centre: Vector2 = _pick()
-		if not _tree_ok(centre, 4.0, false) or not _on_skyline(centre):
+		if not _tree_ok(centre, 4.0, false) or not on_skyline(centre):
 			continue
 		for i: int in _rng.randi_range(2, 3):
 			var at: Vector2 = centre
@@ -360,7 +403,7 @@ func _place_trees() -> void:
 						break
 				if not found:
 					continue
-			_add(Kind.TREE, _choose(IslandModels.TWISTED), at, _rng.randf_range(5.0, 7.0), 3.0, 0.5)
+			_add(Kind.TREE, _choose(IslandModels.TWISTED), at, _rng.randf_range(5.5, 7.5), 3.0, 0.5)
 			big += 1
 			skyline += 1
 	tries = 0
@@ -403,8 +446,8 @@ func _place_trees() -> void:
 ## Whether a tree standing at (x, z) would be seen against the sky from the
 ## sea or from the jetty: the sight line over its top reaches the sea cameras
 ## without the land behind it rising into the way.
-func _on_skyline(at: Vector2) -> bool:
-	var top: float = _h(at.x, at.y) + 5.0
+func on_skyline(at: Vector2) -> bool:
+	var top: float = _h(at.x, at.y) + 6.0
 	for cam: Vector3 in SKY_CAMERAS:
 		var dir: Vector3 = Vector3(at.x - cam.x, top - cam.y, at.y - cam.z)
 		if dir.z <= 1.0:
@@ -413,7 +456,7 @@ func _on_skyline(at: Vector2) -> bool:
 		for step: int in range(1, 15):
 			var z: float = at.y + 3.0 * step
 			var k: float = (z - cam.z) / dir.z
-			if _h(cam.x + dir.x * k, z) > cam.y + dir.y * k - 0.5:
+			if _h(cam.x + dir.x * k, z) > cam.y + dir.y * k - 1.2:
 				clear = false
 				break
 		if clear:
@@ -438,6 +481,17 @@ func _tree_ok(at: Vector2, path_clear: float, sapling: bool) -> bool:
 func _place_shrubs() -> void:
 	var want_big: int = _rng.randi_range(BIG_SHRUBS.y - 6, BIG_SHRUBS.y - 1)
 	var bigs: Array[Vector2] = []
+	# At the edges of each door's terrace, either side, a shrub.
+	for d: int in _doors.size():
+		var right: Vector2 = Vector2(_door_dirs[d].y, -_door_dirs[d].x)
+		for side: float in [1.0, -1.0]:
+			for attempt: int in 8:
+				var at: Vector2 = _doors[d] + right * side * _rng.randf_range(4.2, 5.6) \
+						- _door_dirs[d] * _rng.randf_range(-1.0, 2.0)
+				if _shrub_ok(at, 1.0, 1.9):
+					_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, _rng.randf_range(1.5, 2.2), 1.4, 0.1)
+					bigs.append(at)
+					break
 	# Round the cottages first, a few each, but never in front of a door.
 	for i: int in HomeIslandShape.SHELVES.size():
 		var shelf: Dictionary = HomeIslandShape.SHELVES[i]

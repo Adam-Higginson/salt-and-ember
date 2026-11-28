@@ -202,7 +202,7 @@ func test_the_walls_add_up_to_fifty_to_eighty_metres() -> void:
 
 func test_cliff_pieces_are_embedded_in_the_ground_not_floating() -> void:
 	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
-		var size: Vector3 = IslandModels.FIT[cliff.model] * cliff.scale3
+		var size: Vector3 = IslandPlanner.spot_size(cliff)
 		var forward: Vector2 = Vector2(sin(cliff.yaw), cos(cliff.yaw))
 		var right: Vector2 = Vector2(cos(cliff.yaw), -sin(cliff.yaw))
 		var centre: Vector2 = Vector2(cliff.position.x, cliff.position.z)
@@ -248,6 +248,43 @@ func test_cliff_pieces_vary_so_none_repeat() -> void:
 		if cliff.model == IslandModels.CLIFFS[1]:
 			corners += 1
 	assert_int(corners).is_between(5, _of(IslandPlanner.Kind.CLIFF).size() / 2)
+
+
+func test_cliff_pieces_are_wide_shelves_that_do_not_tower() -> void:
+	var wide: int = 0
+	var cliffs: Array[IslandPlanner.Spot] = _of(IslandPlanner.Kind.CLIFF)
+	for cliff: IslandPlanner.Spot in cliffs:
+		var size: Vector3 = IslandPlanner.spot_size(cliff)
+		if size.x > size.y:
+			wide += 1
+		# Its top is no more than a few metres above the ground behind it.
+		var up: Vector2 = -Vector2(sin(cliff.yaw), cos(cliff.yaw))
+		var behind: float = _height(cliff.position.x + up.x * size.z * 0.5, cliff.position.z + up.y * size.z * 0.5)
+		assert_float(cliff.position.y + size.y).override_failure_message(
+				"A cliff piece at %s towers" % cliff.position).is_less_equal(
+				behind + IslandPlanner.CLIFF_TOP_ABOVE_BACK + 1.2)
+	assert_int(wide).is_greater_equal(int(cliffs.size() * 0.7))
+
+
+func test_several_windswept_trees_break_the_skyline_from_the_sea() -> void:
+	var against_the_sky: int = 0
+	for tree: IslandPlanner.Spot in _of(IslandPlanner.Kind.TREE):
+		if IslandModels.TWISTED.has(tree.model) \
+				and _planner.on_skyline(Vector2(tree.position.x, tree.position.z)):
+			against_the_sky += 1
+	assert_int(against_the_sky).is_greater_equal(5)
+
+
+func test_pots_stand_against_the_cottages_walls() -> void:
+	var island: Node3D = _dressed_island()
+	var pots: int = 0
+	for child: Node in island.get_node("Dressing").get_children():
+		if child.name.begins_with("Pots"):
+			pots += 1
+			assert_bool(child.is_in_group(GroundSnap.GROUNDED_GROUP)).is_true()
+	# Both sides of the doors (and the jetty cottage's other side), wherever the
+	# ground is level with the step.
+	assert_int(pots).is_between(6, 11)
 
 
 func test_some_plants_stand_on_the_cliffs_tops() -> void:

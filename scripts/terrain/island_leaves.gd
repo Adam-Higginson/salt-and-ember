@@ -8,6 +8,7 @@ extends RefCounted
 ## shared: every plant with the same texture and height uses the same one.
 
 const SHADER: Shader = preload("res://shaders/island_leaf.gdshader")
+const ROCK_SHADER: Shader = preload("res://shaders/island_rock.gdshader")
 ## What the green leaf and grass textures are multiplied by.
 const GREEN_TINT: Color = Color(0.9, 0.9, 0.6)
 
@@ -33,6 +34,21 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 			source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
 	made.set_shader_parameter(&"cutoff", source.alpha_scissor_threshold)
 	made.set_shader_parameter(&"model_height", height)
+	_made[key] = made
+	return made
+
+
+## The island's cliff-rock material for [param source], a Meshy cliff
+## material: the same texture, recoloured purple-grey (see the shader).
+static func rock_material_for(source: BaseMaterial3D) -> ShaderMaterial:
+	var texture: Texture2D = source.albedo_texture
+	var key: String = "rock %s" % (texture.resource_path if texture != null else "")
+	var made: ShaderMaterial = _made.get(key, null)
+	if made != null:
+		return made
+	made = ShaderMaterial.new()
+	made.shader = ROCK_SHADER
+	made.set_shader_parameter(&"albedo_texture", texture)
 	_made[key] = made
 	return made
 
