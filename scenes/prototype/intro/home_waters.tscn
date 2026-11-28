@@ -312,4 +312,4 @@ jetty = NodePath("../Island/Jetty")
 buoy = NodePath("../Buoy")
 cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
 lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6")]
-washing_cottage = NodePath("../Island/Cottage5")
+washing_cottage = NodePath("../Island/JettyCottage")

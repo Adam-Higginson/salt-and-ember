@@ -11,10 +11,10 @@ extends Node3D
 
 ## The pieces' colours: natural linen and faded dyes.
 const CLOTH_COLOURS: Array[Color] = [
-	Color(0.9, 0.88, 0.8), Color(0.45, 0.55, 0.62), Color(0.78, 0.66, 0.45),
-	Color(0.86, 0.82, 0.74), Color(0.58, 0.4, 0.34),
+	Color(0.9, 0.88, 0.8), Color(0.5, 0.6, 0.68), Color(0.8, 0.65, 0.35),
+	Color(0.92, 0.9, 0.84), Color(0.5, 0.6, 0.68),
 ]
-const POLE_HEIGHT: float = 2.3
+const POLE_HEIGHT: float = 2.4
 ## How far the line sags in the middle, in metres.
 const SAG: float = 0.14
 const LINE_SEGMENTS: int = 8
@@ -23,7 +23,7 @@ const LINE_SEGMENTS: int = 8
 @export var foot_a: Vector3 = Vector3.ZERO
 @export var foot_b: Vector3 = Vector3(4.0, 0.0, 0.0)
 ## How many pieces of cloth hang from it.
-@export var pieces: int = 4
+@export var pieces: int = 5
 ## The same seed hangs the same pieces.
 @export var seed_value: int = 258
 
@@ -78,7 +78,7 @@ func rig() -> void:
 	_along.clear()
 	for i: int in pieces:
 		var along: float = (float(i) + 0.8) / (float(pieces) + 0.6)
-		var size: Vector2 = Vector2(rng.randf_range(0.65, 1.0), rng.randf_range(0.8, 1.25))
+		var size: Vector2 = Vector2(rng.randf_range(0.5, 0.9), rng.randf_range(0.6, 1.0))
 		_sizes.append(size)
 		_phases.append(rng.randf() * TAU)
 		_along.append(along)

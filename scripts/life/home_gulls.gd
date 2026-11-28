@@ -95,7 +95,7 @@ func populate(boat_at: Vector3) -> void:
 		add_child(gull)
 		# Loops of different sizes and heights, spread round the island.
 		var angle: float = TAU * (float(i) + rng.randf_range(-0.2, 0.2)) / float(circlers)
-		gull.circle(ISLAND_CENTRE, rng.randf_range(24.0, 34.0), rng.randf_range(20.0, 30.0),
+		gull.circle(ISLAND_CENTRE, rng.randf_range(24.0, 34.0), rng.randf_range(26.0, 36.0),
 				angle)
 		gulls.append(gull)
 	var quota: Dictionary[GullPerch.Kind, int] = {

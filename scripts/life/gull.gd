@@ -26,6 +26,13 @@ const FLY_SPEED: float = 7.0
 ## metres, and the most that ever is, so a gale can't blow it off the island.
 const DRIFT: float = 2.5
 const MAX_DRIFT: float = 3.75
+## How high a loop must stay above the ground under every point of it, in
+## metres, and how high above its perch a flushed gull's loop is, so it never
+## sweeps close to the boat or the camera.
+const GROUND_MARGIN: float = 9.0
+const FLUSHED_HEIGHT: Vector2 = Vector2(13.0, 17.0)
+## The land's heights, for keeping loops clear of it.
+static var _shape: HomeIslandShape = null
 
 ## Changes how this gull behaves (its nerve, which way it circles, how long it
 ## stays away). The same seed always gives the same gull.
@@ -80,10 +87,11 @@ func circle(centre: Vector2, radius: float, height: float, angle: float) -> void
 	_rng.seed = seed_value
 	circuit_centre = centre
 	circuit_radius = radius
-	circuit_height = height
+	circuit_height = loop_height(centre, radius, height)
 	turn_direction = 1.0 if _rng.randf() < 0.5 else -1.0
 	state = State.CIRCLING
-	position = Vector3(centre.x + cos(angle) * radius, height, centre.y + sin(angle) * radius)
+	position = Vector3(centre.x + cos(angle) * radius, circuit_height,
+			centre.y + sin(angle) * radius)
 	var tangent: Vector2 = Vector2(-sin(angle), cos(angle)) * turn_direction
 	velocity = Vector3(tangent.x, 0.0, tangent.y) * FLY_SPEED
 
@@ -102,6 +110,18 @@ func step(delta: float, boat: Vector3, wind: WindModel) -> void:
 		State.LANDING:
 			_step_landing(delta, boat)
 	_pose(delta, wind)
+
+
+## The height a loop round [param centre] at [param radius] should be flown at:
+## [param wanted], or higher if the ground under any of it needs the margin.
+static func loop_height(centre: Vector2, radius: float, wanted: float) -> float:
+	if _shape == null:
+		_shape = HomeIslandShape.new()
+	var highest: float = -INF
+	for i: int in 96:
+		var at: Vector2 = centre + Vector2.from_angle(TAU * float(i) / 96.0) * radius
+		highest = maxf(highest, _shape.height_at(at.x, at.y))
+	return maxf(wanted, highest + GROUND_MARGIN)
 
 
 ## Whether it's sitting on its perch.
@@ -129,9 +149,11 @@ func _take_off(boat: Vector3, away_for: float = -1.0) -> void:
 	flat = flat.normalized()
 	_away = Vector3(flat.x, 0.0, flat.y)
 	velocity = _away * 1.5 + Vector3.UP * 2.0
-	circuit_centre = Vector2(position.x, position.z)
-	circuit_radius = _rng.randf_range(9.0, 13.0)
-	circuit_height = position.y + _rng.randf_range(8.0, 12.0)
+	# The loop is centred away from the boat, high above the perch.
+	circuit_centre = Vector2(position.x, position.z) + flat * 10.0
+	circuit_radius = _rng.randf_range(10.0, 14.0)
+	circuit_height = loop_height(circuit_centre, circuit_radius,
+			position.y + _rng.randf_range(FLUSHED_HEIGHT.x, FLUSHED_HEIGHT.y))
 	turn_direction = 1.0 if _rng.randf() < 0.5 else -1.0
 	took_off.emit()
 
@@ -230,27 +252,41 @@ func _build() -> void:
 	var grey: StandardMaterial3D = _material(Color(0.74, 0.76, 0.78))
 	grey.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var beak: StandardMaterial3D = _material(Color(0.88, 0.62, 0.22))
+	var back: StandardMaterial3D = _material(Color(0.6, 0.64, 0.68))
+	var tip: StandardMaterial3D = _material(Color(0.22, 0.24, 0.28))
+	tip.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_add(_sphere(), Vector3(0.0, 0.17, 0.0), Vector3(0.28, 0.26, 0.64), white)
+	_add(_sphere(), Vector3(0.0, 0.23, 0.06), Vector3(0.26, 0.15, 0.5), back)
 	_add(_sphere(), Vector3(0.0, 0.27, -0.33), Vector3(0.17, 0.17, 0.19), white)
 	_add(_box(Vector3(0.03, 0.03, 0.13)), Vector3(0.0, 0.26, -0.46), Vector3.ONE, beak)
 	_add(_box(Vector3(0.16, 0.025, 0.22)), Vector3(0.0, 0.15, 0.36), Vector3.ONE, grey)
-	_wing_right = _wing(1.0, grey)
-	_wing_left = _wing(-1.0, grey)
+	_wing_right = _wing(1.0, grey, tip)
+	_wing_left = _wing(-1.0, grey, tip)
 
 
-func _wing(side: float, material: Material) -> Node3D:
+func _wing(side: float, material: Material, tip: Material) -> Node3D:
 	var pivot: Node3D = Node3D.new()
 	pivot.position = Vector3(0.1 * side, 0.22, 0.0)
 	add_child(pivot)
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.75, 0.34)
+	quad.size = Vector2(0.52, 0.34)
 	quad.orientation = PlaneMesh.FACE_Y
-	var mesh: MeshInstance3D = MeshInstance3D.new()
-	mesh.mesh = quad
-	mesh.position = Vector3(0.375 * side, 0.0, 0.0)
-	mesh.material_override = material
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pivot.add_child(mesh)
+	var inner: MeshInstance3D = MeshInstance3D.new()
+	inner.mesh = quad
+	inner.position = Vector3(0.26 * side, 0.0, 0.0)
+	inner.material_override = material
+	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(inner)
+	# Dark wingtips, a little narrower and swept back.
+	var end: QuadMesh = QuadMesh.new()
+	end.size = Vector2(0.26, 0.26)
+	end.orientation = PlaneMesh.FACE_Y
+	var outer: MeshInstance3D = MeshInstance3D.new()
+	outer.mesh = end
+	outer.position = Vector3(0.65 * side, 0.0, 0.04)
+	outer.material_override = tip
+	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(outer)
 	return pivot
 
 

@@ -18,9 +18,10 @@ extends Node3D
 @export var cottages: Array[Node3D] = []
 @export var lamps: Array[Node3D] = []
 ## The cottage whose side the washing line goes up beside, and where, in that
-## cottage's own space: the line's two feet.
+## cottage's own space: the line's two feet. On the jetty cottage's flat shelf,
+## on the sea side, seen from the jetty, clear of the path and the door.
 @export var washing_cottage: Node3D = null
-@export var washing_feet: Array[Vector3] = [Vector3(5.2, -7.0, -2.2), Vector3(5.2, -7.0, 1.8)]
+@export var washing_feet: Array[Vector3] = [Vector3(-5.6, 0.0, 2.2), Vector3(-5.6, 0.0, -2.8)]
 ## The same seed gives the same life everywhere.
 @export var seed_value: int = 258
 

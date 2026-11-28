@@ -137,3 +137,52 @@ func test_the_same_seed_gives_the_same_flight() -> void:
 	_run(two, 40.0, boat)
 	assert_vector(one.position).is_equal(two.position)
 	assert_int(one.state).is_equal(two.state)
+
+
+func test_circling_loops_stay_well_above_the_terrain() -> void:
+	var shape: HomeIslandShape = HomeIslandShape.new()
+	# Every loop a gull can fly: the circlers' and a flushed gull's from each
+	# kind of fixed spot, sampled all the way round with the bob added.
+	var loops: Array[Gull] = []
+	for seed_value: int in 6:
+		var gull: Gull = _gull(seed_value)
+		gull.circle(HomeGulls.ISLAND_CENTRE, 24.0 + 2.0 * float(seed_value), 26.0, float(seed_value))
+		loops.append(gull)
+	for spot: Vector3 in [Vector3(22.6, 0.8, 26.5), Vector3(25.8, 4.4, 27.0), Vector3(17.0, 7.9, 44.0),
+			Vector3(-3.0, 22.2, 52.0), Vector3(14.0, 15.0, 46.0), Vector3(10.0, 33.0, 76.0)]:
+		var gull: Gull = _gull(3)
+		gull.sit_on(GullPerch.make(GullPerch.Kind.ROOF, null, spot), spot + Vector3(1.0, 0.0, 0.0))
+		loops.append(gull)
+	for gull: Gull in loops:
+		for i: int in 64:
+			var at: Vector2 = gull.circuit_centre + Vector2.from_angle(TAU * float(i) / 64.0) 					* gull.circuit_radius
+			assert_float(gull.circuit_height - 1.2 - shape.height_at(at.x, at.y)) 					.is_greater(Gull.GROUND_MARGIN - 1.7)
+
+
+func test_a_flushed_gull_never_flies_into_the_ground() -> void:
+	var shape: HomeIslandShape = HomeIslandShape.new()
+	for spot: Vector3 in [Vector3(17.0, 7.9, 44.0), Vector3(-3.0, 22.2, 52.0),
+			Vector3(14.0, 15.0, 46.0)]:
+		var gull: Gull = _gull(4)
+		gull.sit_on(GullPerch.make(GullPerch.Kind.ROOF, null, spot), FAR_BOAT)
+		for i: int in 120:
+			gull.step(STEP, spot + Vector3(2.0, -4.0, 2.0), _wind)
+		for i: int in 4000:
+			gull.step(STEP, FAR_BOAT, _wind)
+			if not gull.is_perched():
+				var ground: float = shape.height_at(gull.position.x, gull.position.z)
+				assert_float(gull.position.y).is_greater(ground - 0.3)
+
+
+func test_a_flushed_gull_loops_well_above_its_perch_and_away_from_the_boat() -> void:
+	var gull: Gull = _gull(4)
+	var perch: GullPerch = _perch()
+	gull.sit_on(perch, FAR_BOAT)
+	var boat: Vector3 = perch.point() + Vector3(2.0, -1.0, 0.0)
+	_run(gull, 0.2, boat)
+	assert_float(gull.circuit_height).is_greater(perch.point().y + Gull.FLUSHED_HEIGHT.x - 0.1)
+	# Once it has settled into its loop it stays well clear of where the boat is.
+	_run(gull, 6.0, boat)
+	for i: int in 600:
+		gull.step(STEP, boat, _wind)
+		assert_float(gull.position.distance_to(boat)).is_greater(8.0)
