@@ -212,6 +212,51 @@ func test_a_flicker_and_a_lantern_can_be_brought_up_by_level() -> void:
 	remove_child(lantern)
 
 
+func test_the_sleeping_captain_mutters_nothing_until_the_first_meal_wakes_him() -> void:
+	var runner: GdUnitSceneRunner = _build()
+	await physics_ticks(runner, 5)
+	assert_bool(_captain().head.muted).is_true()
+	Game.dialogue.clear(ShipAwakening.ASLEEP_FLAG)
+	assert_bool(_captain().head.muted).is_false()
+
+
+func test_reaching_the_captain_before_his_cough_still_finishes_it() -> void:
+	var runner: GdUnitSceneRunner = _build()
+	await physics_ticks(runner, 5)
+	var done: Array[int] = [0]
+	_awakening.finished.connect(func() -> void: done[0] += 1)
+	_awakening.light_stove(_player)
+	await _finish_cutscene(runner)
+	# The lights are still spreading and he hasn't coughed.
+	assert_int(_awakening.stage).is_equal(ShipAwakening.Step.LIT)
+	_captain().start_talking(_player)
+	await _finish_cutscene(runner)
+	assert_int(_awakening.stage).is_equal(ShipAwakening.Step.DONE)
+	assert_bool(Game.dialogue.is_set(ShipAwakening.QUEST_FLAG)).is_true()
+	assert_int(done[0]).is_equal(1)
+
+
+func test_lighting_the_stove_leaves_a_greybox_fire_the_model_hid_hidden() -> void:
+	var hidden: GalleyStove = _stove_with_fire(false)
+	hidden.await_flame()
+	hidden.light()
+	assert_bool((hidden.get_node("Fire") as MeshInstance3D).visible).is_false()
+	var shown: GalleyStove = _stove_with_fire(true)
+	shown.await_flame()
+	assert_bool((shown.get_node("Fire") as MeshInstance3D).visible).is_false()
+	shown.light()
+	assert_bool((shown.get_node("Fire") as MeshInstance3D).visible).is_true()
+
+
+func _stove_with_fire(fire_visible: bool) -> GalleyStove:
+	var stove: GalleyStove = auto_free(
+			(load("res://scenes/prototype/props/galley_stove.tscn") as PackedScene).instantiate())
+	add_child(stove)
+	# After the model loader has had its say (it hides the greybox when the art's there).
+	(stove.get_node("Fire") as MeshInstance3D).visible = fire_visible
+	return stove
+
+
 func _build(begin: bool = true) -> GdUnitSceneRunner:
 	_sea = (load(SEA) as PackedScene).instantiate()
 	auto_free(_sea)

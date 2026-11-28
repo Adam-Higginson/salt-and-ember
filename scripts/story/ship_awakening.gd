@@ -226,7 +226,8 @@ func _listen() -> void:
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null:
 		conversation.ended.connect(func(tree_id: StringName) -> void:
-			if tree_id == captain and _stage == Step.CAPTAIN_CALLS \
+			# Reaching him early (the lights still spreading) counts too.
+			if tree_id == captain and (_stage == Step.CAPTAIN_CALLS or _stage == Step.LIT) \
 					and Game.dialogue.is_set(STIRRED_FLAG):
 				_finish())
 
@@ -288,6 +289,9 @@ func _place_captain() -> void:
 	crewmate.reset_physics_interpolation()
 	crewmate.rest()
 	crewmate.set_present(true)
+	# Asleep, he mutters none of his ambient lines.
+	if crewmate.head != null:
+		crewmate.head.muted = true
 	var model: Node3D = crewmate.get_node_or_null("Model") as Node3D
 	if model != null:
 		model.rotation.x = -deg_to_rad(slump_degrees)
@@ -298,6 +302,8 @@ func _wake_captain_body() -> void:
 	var crewmate: Crewmate = _find_captain()
 	if crewmate == null:
 		return
+	if crewmate.head != null:
+		crewmate.head.muted = false
 	var model: Node3D = crewmate.get_node_or_null("Model") as Node3D
 	if model != null:
 		model.rotation.x = 0.0

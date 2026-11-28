@@ -46,6 +46,9 @@ var burning: bool:
 		return _burning
 
 var _burning: bool = true
+## Whether the greybox fire was showing before the stove first changed it (1),
+## or the model loader had hidden it (0), or not yet known (-1).
+var _fire_stood_in: int = -1
 var _flames: Node3D = null
 var _embers: GPUParticles3D = null
 var _smoke: GPUParticles3D = null
@@ -115,7 +118,10 @@ func _show_fire(level: float) -> void:
 	_fire_light.visible = level > 0.0
 	_flames.visible = level > 0.5
 	if is_instance_valid(_fire):
-		_fire.visible = level > 0.5
+		# The Meshy hearth hides this stand-in; it stays hidden.
+		if _fire_stood_in < 0:
+			_fire_stood_in = 1 if _fire.visible else 0
+		_fire.visible = level > 0.5 and _fire_stood_in == 1
 
 
 func _make_flames() -> Node3D:
