@@ -17,3 +17,6 @@ __pycache__/
 # Claude Code: worktrees and personal settings stay local
 .claude/worktrees/
 .claude/settings.local.json
+
+# Terrain3D writes a temp copy of its DLL while the editor has it loaded
+addons/terrain_3d/bin/~*
