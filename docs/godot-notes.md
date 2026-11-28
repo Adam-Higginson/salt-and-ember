@@ -844,6 +844,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Running a script without a scene.** `godot_console.exe --headless --script file.gd` runs a script that `extends SceneTree` as the whole program: `_initialize()` is its start, `quit()` its end. We use it for tools that generate files. *Ours:* `tools/terrain/`.
 
+## Waves, see-through water and fish (home waters)
+
+**Gerstner waves, peaked.** A Gerstner wave moves each point of the sea round a circle instead of just up and down, so points bunch together at the crest (sharp) and spread out in the trough (wide). How far a point moves sideways, times the wave's slope, is its *steepness*: 0 is a plain sine, 1 is a cusp, and above 1 the surface folds through itself. *Ours:* `WaveLayer.peak` sets it directly for home waters' dusk swell (`data/sea/dusk_swell.tres`); the layers' peaks add up to about 0.84, so even where all the crests meet they don't fold.
+
+**Newton's method.** A way to solve "which point lands here?" fast: guess, see how far off you landed, and use how the landing moves when the guess moves (the slope, here a 2x2 matrix) to correct the guess. The simple search (move back by the miss) crawls on peaked waves; Newton's lands in a few steps. *Ours:* `Waves.still_point`, which `Sea.height_at` and so the rowboat use.
+
+**Shader includes (`#include`, `#define`).** A `.gdshaderinc` file holds shader code shared by several shaders; `#ifdef NAME` parts are only compiled into the shaders that `#define NAME` first. *Ours:* `shaders/water.gdshaderinc` is the sea; `water.gdshader` (opaque, the night seas) and `water_clear.gdshader` (`#define CLEAR_WATER`, the dusk sea) include it.
+
+**Depth-based transparency (screen and depth textures).** A material that reads `hint_screen_texture` sees the picture of everything solid drawn so far, and `hint_depth_texture` how far away each pixel of it is. The water works out how much water lies between its surface and what's behind it, and dims and tints that by Beer-Lambert's law (each metre lets through the same share). Reading the screen makes a material see-through, drawn after everything solid: it is sorted with the other see-through things, and it isn't in the depth picture other effects read, so `water_clear` writes its own depth (`depth_draw_always`). *Ours:* `clarity`, `clear_depth` and `clear_tint` in `water_dusk.tres`.
+
+**Particle process shaders.** A `GPUParticles3D` can run a `shader_type particles` shader on the graphics card for each particle: `start()` when it's born (set `TRANSFORM`, `VELOCITY`, or `ACTIVE = false` to switch it off) and `process()` every frame. With `render_mode disable_velocity` the shader moves each particle itself (`TRANSFORM[3].xyz += VELOCITY * DELTA`); `VELOCITY` is x, y (up), z. *Ours:* `shaders/sea_spray.gdshader` works out the waves where each burst would start and only lets the ones on a sharp crest (or beside a jetty pile as the water rises) fly. `SeaSpray` hands it the waves.
+
+**MultiMesh shoals.** A `MultiMeshInstance3D` draws one mesh many times in a single draw call, each copy with its own transform. Moving a fish is setting its transform. *Ours:* `SeaShoal` (`scripts/sea/sea_shoal.gd`): a few shoals of eight, each a point steering to wander targets near the rowboat or the jetty, its fish keeping their places round it; the boat's `stroked` signal scatters any near the oars.
+
 ## Testing
 
 **gdUnit4.** The test framework (`addons/gdUnit4`). Suites extend our `GameTestSuite` and have `test_...` functions. `scene_runner` loads a scene and lets a test press inputs and wait physics ticks. *Ours:* `tests/`.
@@ -853,3 +867,21 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Input Map.** The project names actions independently of their buttons so scripts and prompts can use the same binding. The Journal action comes from the Input Map and the HUD reads its key or controller button.
 
 **Sampling an animation.** An animation can set a property to a point on another clip's timeline. The waking scene samples the imported lying and sitting clips on its cutscene stand-ins so it can cut from the bunk to Lantern and back.
+
+**A multiplier on a light (#249).** `Flicker` has a `level` from 0 to 1 that scales its brightness without stopping its waver, so a ship's lights can be faded up and down by one number. `Lantern.set_glow()` does the same for a lantern's flame, glass and light. `ShipLights` walks the ship's node tree once to find every light and sets them all through these.
+
+**Inner classes and global names.** A script can declare a small class inside itself (`class Entry:`) for a bundle of fields. Its name can't match a global `class_name`: an inner `Lamp` or an enum `Stage` would shadow the game's own `Lamp` and `Stage`, so `ShipAwakening` calls its enum `Step`.
+
+**Dialogue flags as a switch.** A cutscene script can `set stove_lit`, and a node listening to `Game.dialogue.flag_changed` acts on that exact moment (the lantern's flame passing to the stove), so the cutscene times the effect without a new cue.
+
+## Into the Grave, the capsize and the rescue (#230)
+
+**A cutscene with no player.** A `Conversation` can play a script for `null`: nobody is told to stop walking, and it doesn't stop itself because there's no one to lose. Its cues still work. *Ours:* `IntoTheGrave` plays his lines with only a boat in the world.
+
+**A scene that starts part-way through a story.** `IntoTheGrave` begins "already swept in" and has a `begin()` for whatever comes before it to call, plus `begin_on_start` so it can also run by itself on F6. A beat built this way can be tested and tuned alone, then joined to its neighbours later.
+
+**Moving a node to a new parent.** `reparent(new_parent, keep_global_transform)` moves a node in the tree without it jumping. *Ours:* the lantern's light is handed from the bow pole to the lantern when the Grave pulls him off, so it goes into the water with him.
+
+**Adding to a node's pose.** The rowboat's `ride()` rebuilds its rotation from the sea every tick, so a script can't just turn the node. It keeps a `capsize_roll` in radians and adds it to the roll it works out, and the cutscene tweens that one number to tip the boat over.
+
+**Tweens that know when they're done.** `await tween.finished` waits for a whole chain of steps. Killing a tween (starting a new one over it) means it never finishes, so each part of the beat keeps its own tween if it has to outlive the next. *Ours:* the Grave's lights come up over the whole reveal on one tween, the pull and the capsize each use `_new_tween()`.
