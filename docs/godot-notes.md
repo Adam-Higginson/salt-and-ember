@@ -915,3 +915,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Drift that never jumps.** A cloud pattern offset by `speed * TIME` jumps if the speed changes. Offset by a running total instead (`wind_travel`, the wind integrated over time) and a change of speed only changes the rate. *Ours:* the sky clouds.
 
 **A ribbon built in code, turned to face the camera in the vertex shader.** `ArrayMesh.add_surface_from_arrays` builds a strip of points; the shader moves each one sideways (the cross of the path and the view direction) and writes `POSITION` itself. An `instance uniform` set with `set_instance_shader_parameter` lets one material draw many streaks at different points of their life. *Ours:* `WindStreaks` and `shaders/wind_streak.gdshader`.
+
+## Small life on the home island (#258)
+
+**`Decal`.** A box that projects a texture onto whatever surfaces are inside it, in the direction of its local Y. It needs no light and works with Forward+. Its `albedo_mix` says how strongly it shows, and its size sets the area it covers. *Ours:* `CloudShadows` slides big soft black blotches over the island.
+
+**`MultiMeshInstance3D` for many small things.** One mesh drawn many times with a transform (and optionally a colour) per instance, set from script with `set_instance_transform` and `set_instance_color`. With `use_colors` on the multimesh and `vertex_color_use_as_albedo` on the material, each instance can have its own brightness. *Ours:* `Moths` and `DuskMotes`.
+
+**Billboard and additive materials.** `billboard_mode` turns a quad to face the camera and `blend_mode = Add` adds its colour to what's behind it, so a glow can never darken the scene. *Ours:* the dusk motes.
+
+**Behaviour as a function of time passed in.** A gull's `step(delta, boat, wind)` takes everything it needs as arguments, so a test calls it a thousand times with no scene running and no frame-rate dependence. *Ours:* `Gull`, `WashingLine.sway_angle`, `CloudShadows.offset_of`.
+
+**Pure pursuit.** To make something fly a circle, don't move a point round the circle; each frame aim at a point a little further round it from where the thing now is. It settles onto the loop from anywhere. *Ours:* `Gull._step_circling`.
+
+**`top_level`.** A node with `top_level = true` ignores its parent's transform, so its position is a world position wherever it is parented. *Ours:* `SmallLife` and its parts.

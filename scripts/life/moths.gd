@@ -103,17 +103,17 @@ func _wing_pair() -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		var lift: float = 0.04
 		var corners: Array[Vector3] = [
-			Vector3(0.0, 0.0, -0.045), Vector3(0.1 * side, lift, -0.06),
-			Vector3(0.1 * side, lift, 0.06), Vector3(0.0, 0.0, 0.045),
+			Vector3(0.0, 0.0, -0.045), Vector3(0.08 * side, lift, -0.05),
+			Vector3(0.08 * side, lift, 0.05), Vector3(0.0, 0.0, 0.045),
 		]
 		for corner: int in [0, 1, 2, 0, 2, 3]:
 			surface.set_normal(Vector3.UP)
 			surface.add_vertex(corners[corner])
 	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = Color(0.92, 0.88, 0.76)
+	material.albedo_color = Color(0.86, 0.8, 0.66)
 	material.emission_enabled = true
 	material.emission = Color(0.55, 0.48, 0.3)
-	material.emission_energy_multiplier = 0.6
+	material.emission_energy_multiplier = 0.35
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 1.0
 	surface.set_material(material)
