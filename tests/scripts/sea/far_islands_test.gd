@@ -56,9 +56,62 @@ func test_each_is_low_with_its_foot_under_the_sea() -> void:
 	for island: MeshInstance3D in far.islands():
 		var bounds: AABB = island.get_aabb()
 		assert_float(far.height_of(island)).is_between(far.height_range.x * 0.5, far.height_range.y * 1.2)
-		assert_float(bounds.position.y).is_less_equal(-far.foot_depth + 0.01)
+		assert_float(bounds.position.y).is_less_equal(-far.mist_depth + 0.01)
 		# Nothing to land on or bump into.
 		assert_int(island.find_children("*", "CollisionObject3D", true, false).size()).is_equal(0)
+
+
+func test_every_edge_fades_out_into_the_haze() -> void:
+	# From high up (the hero view, #276) the sea plane ends short of the
+	# horizon, and an opaque foot under the waterline showed past it as a pale
+	# box. Now nothing has a hard outline: the fringe over the skyline, the
+	# bottom of the mist under the waterline and both ends are see-through.
+	var far: FarIslands = _islands()
+	for island: MeshInstance3D in far.islands():
+		var arrays: Array = island.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var tops: Dictionary[float, float] = _tops(points)
+		var half: float = island.get_aabb().size.x * 0.5
+		for i: int in points.size():
+			var point: Vector3 = points[i]
+			var outline: bool = point.y < -0.01 or absf(point.x) > half - 0.01 \
+					or is_equal_approx(point.y, tops[snappedf(point.x, 0.01)])
+			if outline:
+				assert_float(colours[i].a).override_failure_message("a hard edge at %s" % point) \
+						.is_less_equal(0.001)
+		# Under the skyline it's solid, so it reads as land, not glass.
+		var middle: float = 0.0
+		for i: int in points.size():
+			if absf(points[i].x) < half * 0.5 and is_equal_approx(points[i].y, 0.0):
+				middle = maxf(middle, colours[i].a)
+		assert_float(middle).is_equal(1.0)
+
+
+func test_their_skylines_have_no_sheer_drop() -> void:
+	var far: FarIslands = _islands()
+	for island: MeshInstance3D in far.islands():
+		var points: PackedVector3Array = island.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var tops: Dictionary[float, float] = _tops(points)
+		var along: Array[float] = []
+		along.assign(tops.keys())
+		along.sort()
+		var steepest: float = 0.0
+		for i: int in range(1, along.size()):
+			var rise: float = absf(tops[along[i]] - tops[along[i - 1]])
+			steepest = maxf(steepest, rise / (along[i] - along[i - 1]))
+		# No steeper than about 60 degrees anywhere.
+		assert_float(steepest).is_less(1.8)
+
+
+# The highest point of the strip at each x (its fringe over the skyline).
+func _tops(points: PackedVector3Array) -> Dictionary[float, float]:
+	var tops: Dictionary[float, float] = {}
+	for point: Vector3 in points:
+		var key: float = snappedf(point.x, 0.01)
+		var known: float = tops.get(key, -INF)
+		tops[key] = maxf(known, point.y)
+	return tops
 
 
 func test_they_can_never_be_reached() -> void:

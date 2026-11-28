@@ -5,11 +5,14 @@ extends Node3D
 ## the story's drifting islands are out there in the fog.
 ##
 ## Each is one upright strip with a wandering skyline (a few low humps),
-## built here in code from [member seed_value], facing the middle, its foot
-## sunk under the sea so the edge of the water hides it. They're drawn
-## unshaded in [member land_color], and the scene's own fog does the rest:
-## at their distance it covers about half of them in the haze's colour,
-## warmer towards the sun, so they sit in the same air as everything else.
+## built here in code from [member seed_value], facing the middle. They're
+## drawn unshaded in [member land_color], and the scene's own fog does the
+## rest: at their distance it covers about half of them in the haze's
+## colour, warmer towards the sun, so they sit in the same air as everything
+## else. Every edge fades out rather than ending: a soft fringe over the
+## skyline, both ends, and the foot, which fades into the far sea a few
+## metres under the waterline (from high up, the sea plane ends short of the
+## horizon, and an opaque foot showed past it as a pale box).
 ##
 ## They keep their distance: every frame this node moves to stand under the
 ## camera (across the water, not up and down), as the sky does. However far
@@ -24,13 +27,17 @@ extends Node3D
 ## How wide (x) and tall (y) each is, in metres: somewhere in these ranges.
 @export var width_range: Vector2 = Vector2(150.0, 320.0)
 @export var height_range: Vector2 = Vector2(22.0, 52.0)
-## How far under the still sea each one's foot goes, so its bottom edge is
-## always behind the water's far edge, never seen.
-@export var foot_depth: float = 40.0
 ## The colour of the land before the haze covers it.
 @export var land_color: Color = Color(0.08, 0.065, 0.16)
 ## A paler, hazier colour at the foot, where mist lies on the water.
 @export var foot_color: Color = Color(0.36, 0.28, 0.42)
+## How far under the waterline the mist fades out into the far sea, in
+## metres.
+@export var mist_depth: float = 3.0
+## How tall the soft fringe over the skyline is, in metres, and how much of
+## each end (a share of its width) fades out into the haze.
+@export var soft_edge: float = 4.0
+@export var soft_ends: float = 0.08
 ## Which skylines and sizes you get.
 @export var seed_value: int = 275
 ## Whether to stand under the camera every frame (off only for tests).
@@ -62,6 +69,8 @@ func build() -> void:
 		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_material.vertex_color_use_as_albedo = true
 		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		# Its edges fade out (the vertex colours' alpha).
+		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = seed_value
 	for index: int in bearings.size():
@@ -96,15 +105,16 @@ func islands() -> Array[MeshInstance3D]:
 
 
 ## How tall island [param island]'s skyline is above the still sea at its
-## highest, in metres.
+## highest, in metres (under its soft fringe).
 func height_of(island: MeshInstance3D) -> float:
-	return island.get_aabb().end.y
+	return island.get_aabb().end.y - soft_edge
 
 
 # One island: an upright strip [param wide] metres across, with a skyline of
 # a peak and a shoulder or two up to [param tall] metres, falling to the sea
-# at both ends. Three rows of points: the sunk foot, the waterline (pale, the
-# mist on the water) and the skyline.
+# at both ends. Four rows of points: the top of the soft fringe (clear), the
+# skyline, the waterline (pale, the mist on the water) and the bottom of the
+# mist (clear). Each end fades out too.
 func _strip(wide: float, tall: float, shape_seed: int) -> ArrayMesh:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
 	random.seed = shape_seed
@@ -130,23 +140,27 @@ func _strip(wide: float, tall: float, shape_seed: int) -> ArrayMesh:
 		var u_b: float = float(column + 1) / columns
 		var x_a: float = (u_a - 0.5) * wide
 		var x_b: float = (u_b - 0.5) * wide
-		var top_a: float = skyline(u_a, tall, humps, noise, wide)
-		var top_b: float = skyline(u_b, tall, humps, noise, wide)
-		# Waterline to skyline, then the sunk foot to the waterline.
-		var rows: Array[Vector2] = [Vector2(maxf(top_a, 0.0), maxf(top_b, 0.0)), Vector2(0.0, 0.0),
-				Vector2(-foot_depth, -foot_depth)]
-		for row: int in 2:
-			var upper: Vector2 = rows[row]
-			var lower: Vector2 = rows[row + 1]
+		var top_a: float = maxf(skyline(u_a, tall, humps, noise, wide), 0.0)
+		var top_b: float = maxf(skyline(u_b, tall, humps, noise, wide), 0.0)
+		var end_a: float = end_fade(u_a, soft_ends)
+		var end_b: float = end_fade(u_b, soft_ends)
+		# Each row: its height at either side of the column, and how opaque.
+		var rows: Array[Vector3] = [Vector3(top_a + soft_edge, top_b + soft_edge, 0.0),
+				Vector3(top_a, top_b, 1.0), Vector3(0.0, 0.0, 1.0), Vector3(-mist_depth, -mist_depth, 0.0)]
+		for row: int in rows.size() - 1:
+			var upper: Vector3 = rows[row]
+			var lower: Vector3 = rows[row + 1]
+			# Each corner: x, height, and how opaque (in z).
 			var corners: Array[Vector3] = [
-				Vector3(x_a, upper.x, 0.0), Vector3(x_b, upper.y, 0.0), Vector3(x_a, lower.x, 0.0),
-				Vector3(x_b, upper.y, 0.0), Vector3(x_b, lower.y, 0.0), Vector3(x_a, lower.x, 0.0),
+				Vector3(x_a, upper.x, upper.z * end_a), Vector3(x_b, upper.y, upper.z * end_b),
+				Vector3(x_a, lower.x, lower.z * end_a), Vector3(x_b, upper.y, upper.z * end_b),
+				Vector3(x_b, lower.y, lower.z * end_b), Vector3(x_a, lower.x, lower.z * end_a),
 			]
 			for corner: Vector3 in corners:
-				points.append(corner)
-				# Darker up the hill, paler where mist lies on the water.
-				var up: float = clampf(corner.y / maxf(tall, 1.0), 0.0, 1.0)
-				colours.append(foot_color.lerp(land_color, smoothstep(0.0, 0.5, up)))
+				points.append(Vector3(corner.x, corner.y, 0.0))
+				var colour: Color = colour_at(corner.y, tall)
+				colour.a = corner.z
+				colours.append(colour)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -154,6 +168,20 @@ func _strip(wide: float, tall: float, shape_seed: int) -> ArrayMesh:
 	var strip: ArrayMesh = ArrayMesh.new()
 	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return strip
+
+
+## The colour an island [param tall] metres high is drawn in at
+## [param height] above the still sea: darker up the hill, paler where mist
+## lies on the water.
+func colour_at(height: float, tall: float) -> Color:
+	var up: float = clampf(height / maxf(tall, 1.0), 0.0, 1.0)
+	return foot_color.lerp(land_color, smoothstep(0.0, 0.5, up))
+
+
+## How opaque an island is [param u] of the way along it (0 to 1): fading
+## out over the last [param ends] of its width at either end.
+static func end_fade(u: float, ends: float) -> float:
+	return smoothstep(0.0, ends, u) * smoothstep(1.0, 1.0 - ends, u)
 
 
 ## The skyline's height [param u] of the way along an island (0 to 1), in
@@ -165,8 +193,9 @@ static func skyline(u: float, tall: float, humps: Array[Vector3], noise: FastNoi
 		var hump: Vector3 = humps[index]
 		var off: float = clampf(absf(u - hump.x) / hump.y, 0.0, 1.0)
 		# The first is a peak, round at the top with hollow lower flanks; the
-		# rest are flatter-topped ridges.
-		var shape: float = pow(cos(off * PI * 0.5), 1.8) if index == 0 else pow(1.0 - off * off, 0.5)
+		# rest are broader, lower ridges. Both ease out into the sea at their
+		# ends, so no skyline ends in a sheer edge.
+		var shape: float = pow(cos(off * PI * 0.5), 1.8) if index == 0 else pow(1.0 - off * off, 1.6)
 		profile = maxf(profile, hump.z * shape)
 	var rough: float = noise.get_noise_1d(u * wide) * 0.12
 	# Where there's no land, the strip sinks under the sea.
