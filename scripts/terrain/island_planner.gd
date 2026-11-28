@@ -293,9 +293,11 @@ func _place_cliffs() -> void:
 		var spot_at: Vector2 = Vector2(foot.x, foot.y)
 		var scale: float = _rng.randf_range(0.6, 1.1)
 		var size3: Vector3 = IslandModels.FIT[IslandModels.BOULDER_MODEL] * scale
-		var low: float = _footprint_low(spot_at, foot.z, size3)
+		# Its own turn first, so the ground is read under the boulder as it lies.
+		var turn: float = _rng.randf() * TAU
+		var low: float = _footprint_low(spot_at, turn, size3)
 		var ground: float = _h(spot_at.x, spot_at.y)
-		if is_nan(low) or is_nan(ground) or ground < 0.2 or slope_deg(spot_at.x, spot_at.y) > ROCK_SLOPE:
+		if is_nan(low) or low < -1.0 or is_nan(ground) or ground < 0.2 or slope_deg(spot_at.x, spot_at.y) > ROCK_SLOPE:
 			continue
 		if _shape.path_at(spot_at.x, spot_at.y).x < PATH_CLEAR + 1.5 or door_distance(spot_at.x, spot_at.y) < 6.0 \
 				or shelf_distance(spot_at.x, spot_at.y) < 1.5:
@@ -303,7 +305,7 @@ func _place_cliffs() -> void:
 		var boulder: Spot = Spot.new()
 		boulder.kind = Kind.BOULDER
 		boulder.model = IslandModels.BOULDER_MODEL
-		boulder.yaw = _rng.randf() * TAU
+		boulder.yaw = turn
 		boulder.size = size3.y
 		boulder.scale3 = Vector3.ONE * scale
 		boulder.position = Vector3(spot_at.x, low - 0.25, spot_at.y)

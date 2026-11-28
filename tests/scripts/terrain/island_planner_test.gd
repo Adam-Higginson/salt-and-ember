@@ -219,6 +219,23 @@ func test_cliff_pieces_are_embedded_in_the_ground_not_floating() -> void:
 		assert_float(cliff.position.y).is_greater(lowest - IslandPlanner.CLIFF_SINK - 2.5)
 
 
+func test_each_boulder_sits_on_the_ground_under_its_own_footprint() -> void:
+	for boulder: IslandPlanner.Spot in _of(IslandPlanner.Kind.BOULDER):
+		var size: Vector3 = IslandModels.FIT[boulder.model] * boulder.scale3
+		# Sampled with the boulder's own turn, not its cliff's.
+		var right: Vector2 = Vector2(cos(boulder.yaw), -sin(boulder.yaw))
+		var forward: Vector2 = Vector2(sin(boulder.yaw), cos(boulder.yaw))
+		var centre: Vector2 = Vector2(boulder.position.x, boulder.position.z)
+		var lowest: float = INF
+		for i: int in 3:
+			for j: int in 3:
+				var at: Vector2 = centre + right * (i - 1) * size.x * 0.45 + forward * (j - 1) * size.z * 0.45
+				lowest = minf(lowest, _height(at.x, at.y))
+		assert_float(boulder.position.y).override_failure_message(
+				"A boulder at %s floats or is buried (base %.2f, ground %.2f)" % [
+				boulder.position, boulder.position.y, lowest]).is_between(lowest - 2.0, lowest + 0.4)
+
+
 func test_cliff_faces_look_downhill() -> void:
 	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
 		var forward: Vector2 = Vector2(sin(cliff.yaw), cos(cliff.yaw))
