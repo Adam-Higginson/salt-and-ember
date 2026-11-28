@@ -160,7 +160,7 @@ OoT-style duels: lock on, read the enemy, strike at the opening.
   - Later, the **ladle** sweeps, the **pepper grinder** makes creatures sneeze, and the lantern lights dark places and burns webs.
 
   The toolbar is the item bar, and new utensils open new parts of old islands.
-- **Hearts:** the player's health.
+- **Hearts:** the player's health. They grow over the game, mainly from outfits and cooked meals; see "Outfits and growing stronger" under Player.
 - **Enemies have rhythms:** a readable windup, an attack, then an opening. Learning a fight is like learning a recipe.
 
 **The first duel (greybox, #66).** Open `scenes/prototype/islands/duel_arena.tscn` and press F6: a patch of island with a landing and two crabs, until an island can be sailed to (#67).
@@ -202,7 +202,16 @@ OoT-style duels: lock on, read the enemy, strike at the opening.
 When you lose a fight, **the lantern pulls you out**, echoing how you met. You reappear at the island's landing with half of what you were carrying. (Later: each rescue dims him a little, and a warm meal by the stove rekindles him.)
 
 ## Player
-- A young chain-tender (planned, #233; the build still has them as a castaway, rescued at sea), in a plain linen shirt, trousers and boots. On a new voyage, after you press a button on the title (her nameboard), you're asked who you are, a boy or a girl, in the title's lettering under her name; the save remembers. Their name is to be decided. (Planned: the new opening starts on home waters, so where this is asked changes; open, #232.)
+- A young chain-tender (planned, #233; the build still has them as a castaway, rescued at sea), about 11 or 12, in the look below. On a new voyage, after you press a button on the title (her nameboard), you're asked who you are, a boy or a girl, in the title's lettering under her name; the save remembers. Their name is to be decided. (Planned: the new opening starts on home waters, so where this is asked changes; open, #232.)
+- **The look (decided 2026-11-28, planned):** the chain-tender is about 11 or 12. You choose a boy or a girl, and they are the same character: the same style, proportions and clothes, with blue eyes and freckles. The boy has messy, wind-tousled dark brown hair. The girl has dark brown hair in a short, practical braid, with loose strands. Both wear:
+  - a loose cream linen shirt with rolled sleeves
+  - a worn deep red wool scarf
+  - patched dark brown trousers, rolled at the ankle
+  - sturdy leather boots
+  - a canvas satchel and a small coil of rope at the hip (separate props, not part of the body)
+
+  The design sheet is kept outside the repo, in the coordinator's notes. The models are planned: Meshy, one rig each, with the existing Quaternius animations retargeted so both move identically.
+- **Outfits and growing stronger (decided 2026-11-28, planned):** there is no armour and no defence stat. Instead there are a handful of **functional outfits**, as in Ocarina of Time's tunics and boots. Each is gifted or earned on an island and tied to its people. Each changes how you look and unlocks somewhere new. Examples, not final: an oilskin coat to go out in gales, a wool jumper against frost, diving gear for exploring underwater. They are mostly looks and partly ability. **Cooked meals are your buffs before a fight**: a hearty stew, say, for extra hearts. That puts cooking at the heart of combat. **Hearts are the main growth.** Each garment is made once and fits both kids, since they share body proportions. This builds on the outfit-layer system started in #173.
 - **Their body** is a Quaternius character (CC0): the Peasant outfit with a base character's head, made younger (a bigger head on a shorter body). It animates from Quaternius's Universal Animation Libraries 1 and 2: a relaxed idle, a walk that becomes a jog from 3 m/s, sword cuts for the knife's combo (each a stretch of a sword animation, sped up to fit the cut, then its recovery if nothing follows), a spinning slash for the fillet, a sword-ready stance while charging, a shield stance for the pan (they hold the knife and pan in their hands), and a hop, a jump and a roll for the dodges, with the body turned head over heels in code for the backflip. The walk and jog play as fast as the feet must go, so they never slide. You move at a gentle jog, about Breath of the Wild's pace: 3.5 m/s everywhere, aboard and ashore, so landing doesn't change how you move (it was 2 m/s aboard and 5 m/s ashore). The camera sits close, 2.2 m behind your shoulder.
 - 3D movement relative to the camera, turning to face the way they walk.
 - Acts on the thing in front of them: counters, the pantry, the stove, pans, the bell, the gangplank, plants, people.
