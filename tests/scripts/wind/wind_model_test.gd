@@ -107,7 +107,7 @@ func test_travel_carries_things_along_the_wind_and_never_jumps_when_it_strengthe
 
 
 func test_smoke_leans_the_way_the_wind_blows() -> void:
-	var smoke: WindSmoke = WindSmoke.new()
+	var smoke: WindSmoke = auto_free(WindSmoke.new())
 	auto_free(smoke)
 	var wind: WindModel = WindModel.new()
 	var push: Vector3 = smoke.gravity_for(wind)
@@ -122,7 +122,7 @@ func test_smoke_leans_the_way_the_wind_blows() -> void:
 
 
 func test_smoke_follows_the_shared_wind_each_frame() -> void:
-	var smoke: WindSmoke = WindSmoke.new()
+	var smoke: WindSmoke = auto_free(WindSmoke.new())
 	smoke.process_material = ParticleProcessMaterial.new()
 	var runner: GdUnitSceneRunner = scene_runner(smoke)
 	WindModel.shared.base_angle = PI
@@ -195,7 +195,7 @@ func test_a_cloud_feature_moves_along_the_wind() -> void:
 
 
 func test_rain_slants_the_way_the_wind_blows() -> void:
-	var rain: RainEffect = RainEffect.new()
+	var rain: RainEffect = auto_free(RainEffect.new())
 	var runner: GdUnitSceneRunner = scene_runner(rain)
 	WindModel.shared.base_angle = PI
 	await physics_ticks(runner, 2)
