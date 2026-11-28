@@ -122,7 +122,7 @@ const LAMPS: Array[Vector3] = [
 	Vector3(21.5, 1.6, 38.5), Vector3(17.0, 4.8797, 44.0), Vector3(8.0, 12.3796, 47.0),
 	Vector3(-3.0, 19.1985, 52.0),
 ]
-const LAMP_PAD: float = 1.0
+const LAMP_PAD: float = 1.35
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
 const JETTY: Vector2 = Vector2(24.0, 31.5)
@@ -409,7 +409,7 @@ func _lay_footings(x: float, z: float, h: float) -> float:
 			Vector2(x, z).distance_to(CENTRE))
 	h = lerpf(h, SUMMIT, plateau)
 	for lamp: Vector3 in LAMPS:
-		var pad: float = 1.0 - smoothstep(LAMP_PAD, LAMP_PAD + 1.5,
+		var pad: float = 1.0 - smoothstep(LAMP_PAD, LAMP_PAD + 0.95,
 				Vector2(x - lamp.x, z - lamp.z).length())
 		if pad > 0.0:
 			h = lerpf(h, lamp.y, pad)
