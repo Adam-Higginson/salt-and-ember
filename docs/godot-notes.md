@@ -788,6 +788,24 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Soft particles from a gradient.** A particle drawn as a plain `QuadMesh` is a hard square. A `GradientTexture2D` with `fill` set to Radial makes a soft dot from a gradient (white in the middle, clear at the edge), and as the quad's texture it makes each particle a puff. With *Billboard* set to Particle the quads always face the camera. *Ours:* the chimney smoke over each cottage in `home_waters.tscn`.
 
+## Tending the buoy (#228)
+
+**A state machine as an enum.** When something goes through steps in order (alongside, tying up, climbing, on the buoy, climbing down, done), an `enum` of the steps and a variable holding the current one is the simplest way to keep track. A `match` on it in `_physics_process` runs the right code for the step you're in, and a setter on the variable can emit a signal whenever it changes. *Ours:* `BuoyTending.Phase` and `phase`.
+
+**Top level.** A `Node3D` normally moves with its parent. Turning on `top_level` cuts that tie: its position is the world position and it ignores the parent's moves. Setting it doesn't move the node, it just reinterprets its numbers as global, so set `global_position` straight after. *Ours:* your figure and the lantern leave the rowing boat to climb the buoy (`top_level = true`), then rejoin it (`false`, local position restored).
+
+**Marker3D as an attach point.** A `Marker3D` is an empty spot in space with a name. Scripts look markers up by name or export, so a model can be swapped for a new one as long as it has markers with the same names. *Ours:* `TieUp`, `ClimbTop`, `LanternPerch`, `LanternSpot` and the `BuoySpot` markers on the buoy; a Meshy buoy later keeps the same ones.
+
+**Rumble and why one object runs all three.** `Input.start_joy_vibration(device, weak, strong, duration)` shakes a controller's motors for a moment; `stop_joy_vibration` cuts it. A hum you want to hear, feel and see is one thing with three outputs, so one script (`ChainHum`) owns the on/off state and the others (the chain's shiver, the drips) read it. Stopping it stops all three at once. *Ours:* `ChainHum`, `ChainHand`.
+
+**A sound made in code.** An `AudioStreamWAV` is a sound held in memory as bytes; fill `data` with 16-bit samples from a sum, set `loop_mode`, and it plays like any recorded sound. A loop only sounds smooth if it holds whole cycles of the note, so the end meets the start. *Ours:* the placeholder hum in `ChainHum.recording()` (the lantern's `Hum` does the same).
+
+**CPUParticles3D drips.** `CPUParticles3D` is the simple particle node (drawn from a mesh you give it, no shader needed). With `one_shot` on, `restart()` fires one burst, so a script can time drips to something else. *Ours:* `ChainHand` fires a burst of drips on each throb of the hum.
+
+**Reticle and focus by aim.** With no walking, "what am I using" is "what am I looking at": compare the camera's forward direction with the direction to each usable spot and take the nearest within an angle. `Vector2.angle_to()` gives the angle between two flat directions. *Ours:* `BuoyTending.best_spot()`.
+
+**A line that can go stale.** A queued line can carry a `Callable` (a function stored in a variable, here a small `func() -> bool:` written in place) that's asked when the line's turn comes; answering false drops it. Words about a state ("chain first, then the lamp") then don't play once that state has passed. *Ours:* `Speaker.say(..., still_wanted)`, used by `BuoyTending._say()`.
+
 ## The painted dusk (sky, water and grade)
 
 **Sky shader (`shader_type sky;`).** A shader that paints the whole background from the view direction (`EYEDIR`) instead of from a mesh. Godot also uses what it paints for the scene's ambient light and reflections, so the sky tints everything. A sky shader can read the scene's first directional light (`LIGHT0_DIRECTION`, `LIGHT0_COLOR`). *Ours:* `shaders/painted_sky.gdshader`, held in `data/art/skies/home_dusk_sky.tres`.
@@ -813,6 +831,12 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Colour correction ramp.** The Environment's *Adjustments > Color Correction* takes a 1D gradient that remaps each colour channel, after tone mapping. A ramp with a little blue in the darks and a little less blue in the lights makes violet shadows and amber highlights. *Ours:* the gradient in `home_dusk.tres`.
 
 **Local to scene.** An Environment saved as a `.tres` is shared by everything that loads it. Setting *Local to Scene* gives each scene its own copy, so home waters can change the fog without touching the file. *Ours:* `home_dusk.tres`.
+
+**Terrain and heightmaps.** A *heightmap* is a picture where each pixel's brightness is the ground's height at that spot; the engine turns it into a mesh. Terrain3D (a plugin) keeps its heightmap in *regions* (square tiles, here 256 x 256 vertices, 128 m a side at a vertex every 0.5 m), saved as `.res` files in a folder, and draws it with a clipmap (rings of mesh that get coarser with distance). A second *control map* says which texture each pixel uses (a base, an overlay and a blend between them) and a *colour map* tints it. Textures are a list; each has an albedo picture with its height in the alpha channel and a normal map with its roughness in the alpha. *Ours:* `HomeIslandShape` is the island as a function; `tools/terrain/build_home_island.gd` samples it into the regions in `data/terrain/home_island/`; `scenes/props/home/home_island.tscn` holds the `Terrain3D` node. To sculpt by hand, select the `Terrain` node in that scene and use the toolbar that appears in the 3D viewport.
+
+**GDExtension.** A plugin that is compiled code (a `.dll`, `.so` or macOS framework) rather than GDScript, loaded by a `.gdextension` file that lists one binary per platform and build. It adds engine classes, like `Terrain3D`, that scripts use as if they were built in. The editor must have it, and so must every export, so the binaries for each platform we ship (Windows, Linux for CI, macOS) are committed. *Ours:* `addons/terrain_3d/`.
+
+**Running a script without a scene.** `godot_console.exe --headless --script file.gd` runs a script that `extends SceneTree` as the whole program: `_initialize()` is its start, `quit()` its end. We use it for tools that generate files. *Ours:* `tools/terrain/`.
 
 ## Testing
 
