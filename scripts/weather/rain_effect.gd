@@ -31,6 +31,11 @@ const DROPS_SHADER: Shader = preload("res://shaders/rain_drops.gdshader")
 @export var carrier: Ship
 ## Wind pushing the rain sideways, in metres per second.
 @export var wind: Vector3 = Vector3(1.5, 0.0, 0.8)
+## Whether the rain follows the shared wind (#257) instead of [member wind]:
+## it slants the way the wind blows, [member wind_speed] metres a second at
+## the usual breeze.
+@export var follow_wind: bool = true
+@export var wind_speed: float = 1.7
 
 ## How hard it's raining: 0 none, 1 a downpour.
 var intensity: float = 1.0:
@@ -59,6 +64,10 @@ func _process(_delta: float) -> void:
 	var carried: Vector3 = carrier.velocity if is_instance_valid(carrier) else Vector3.ZERO
 	(_streaks.process_material as ShaderMaterial).set_shader_parameter(
 			&"carrier_velocity", carried)
+	if follow_wind:
+		var along: Vector2 = WindModel.shared.velocity() * wind_speed
+		wind = Vector3(along.x, 0.0, along.y)
+		(_streaks.process_material as ShaderMaterial).set_shader_parameter(&"wind", wind)
 	# Round whichever camera is drawing: a cutscene's shot out over the water
 	# had no rain near it while the rain stayed round the player (#207).
 	var around: Node3D = followed()

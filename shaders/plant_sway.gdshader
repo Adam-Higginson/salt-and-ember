@@ -18,7 +18,11 @@ uniform float still_below = 0.1;
 // How much sunlight comes through the leaves from behind.
 uniform float glow_through = 0.6;
 // The way the wind blows (x, z).
-uniform vec2 wind = vec2(0.8, 0.6);
+// The wind is shared with everything else (the Wind autoload): its way, how
+// hard and its gusts.
+global uniform vec2 wind_direction;
+global uniform float wind_strength;
+global uniform float wind_gust;
 // How much harder the swell pushes than the steady breeze.
 uniform float gustiness = 0.35;
 // Multiplies the painted colours: below 1 darkens the plant.
@@ -38,11 +42,11 @@ void vertex() {
 	float swing = sin(TIME * 0.55 + beat) * 0.7 + sin(TIME * 0.23 + beat * 1.7) * 0.3;
 	// A long, gentle swell of breeze crosses the island: each plant leans a
 	// little more as it passes.
-	vec2 blowing = normalize(wind);
-	float gust = sin(dot(origin.xz, blowing) * 0.05 - TIME * 0.25) * 0.5 + 0.5;
+	vec2 blowing = wind_direction;
+	float gust = mix(sin(dot(origin.xz, blowing) * 0.05 - TIME * 0.25) * 0.5 + 0.5, wind_gust, 0.4);
 	// Leaning with the breeze a little all the time, and swaying about that.
 	vec2 push = blowing * (0.3 + gust * gustiness + swing * 0.55)
-			* sway * tall * moves * moves;
+			* wind_strength * sway * tall * moves * moves;
 	// The leaves stir slowly.
 	float shiver = sin(TIME * 1.1 + VERTEX.x * 0.9 + VERTEX.z * 1.1 + beat) * 0.5;
 	VERTEX.xz += push;

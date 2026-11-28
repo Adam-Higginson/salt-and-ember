@@ -15,6 +15,14 @@ extends Node3D
 ## step.
 @export_range(0.0, 1.0) var phase: float = 0.0
 
+## Whether the shared wind (#257) leans it too: a lamp out in the open hangs
+## downwind and sways with the gusts. Off aboard, where the roof keeps it out.
+@export var wind_exposed: bool = false
+## How far the usual breeze leans it, in degrees, and how much further a gust
+## swings it.
+@export var wind_lean_degrees: float = 4.0
+@export var wind_gust_degrees: float = 2.0
+
 var _time: float = 0.0
 var _rest: Basis = Basis.IDENTITY
 ## Extra swing from a knock (a bell rung, say), dying away, in radians.
@@ -44,7 +52,26 @@ func kick(degrees: float) -> void:
 
 func _swing_to(time: float) -> void:
 	var knock: Vector3 = Vector3(_kick * sin(time * TAU * 1.1), 0.0, 0.0)
-	basis = _rest * Basis.from_euler(angle_at(time) + knock)
+	var lean: Vector3 = Vector3.ZERO
+	if wind_exposed:
+		lean = wind_angle(WindModel.shared, _parent_basis())
+	basis = _rest * Basis.from_euler(angle_at(time) + knock + lean)
+
+
+## How the shared wind tips it, as a rotation in radians in its parent's
+## space: it hangs downwind, further as the wind strengthens, and swings a
+## little more in a gust. [param parent] is the parent's orientation, so
+## "downwind" is the same way in the world however the lamp is turned.
+func wind_angle(wind: WindModel, parent: Basis) -> Vector3:
+	var local: Vector3 = parent.inverse() * wind.direction3()
+	var tip: float = deg_to_rad(wind_lean_degrees) * wind.strength \
+			+ deg_to_rad(wind_gust_degrees) * wind.strength * (wind.gust() * 2.0 - 1.0)
+	return Vector3(-local.z * tip, 0.0, local.x * tip)
+
+
+func _parent_basis() -> Basis:
+	var parent: Node3D = get_parent() as Node3D
+	return parent.global_basis.orthonormalized() if parent != null else Basis.IDENTITY
 
 
 ## The swing's rotation at [param time] seconds, in radians: a side-to-side
