@@ -26,8 +26,11 @@ const MAX_POSTS: int = 8
 ## (their radius, in metres). Up to eight.
 @export var posts: PackedVector2Array = PackedVector2Array()
 @export var post_radius: float = 0.3
+## Whether [member wind] is set each frame from the shared wind
+## ([member WindModel.shared], #257). Turn off to set [member wind] by hand.
+@export var follow_shared_wind: bool = true
 ## The wind, in metres a second: the spray, the mist and the splashes drift
-## with it. A gentle breeze until the shared wind (#257) sets it every frame.
+## with it. A gentle breeze until the shared wind sets it every frame.
 @export var wind: Vector3 = SeaSplashes.DEFAULT_WIND
 
 var _process_material: ShaderMaterial = null
@@ -47,6 +50,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if follow_shared_wind:
+		var flow: Vector2 = WindModel.shared.velocity()
+		wind = Vector3(flow.x, 0.0, flow.y)
 	if not is_instance_valid(sea):
 		sea = get_tree().get_first_node_in_group(&"sea") as Sea
 	if is_instance_valid(follow):

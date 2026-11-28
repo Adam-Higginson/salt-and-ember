@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_spray.tscn" id="29_spray"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="30_shoal"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/small_life.tscn" id="91_small_life"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -311,3 +312,11 @@ haze_strength = 0.1
 
 [node name="WindStreaks" type="Node3D" parent="."]
 script = ExtResource("90_wind_streaks")
+
+[node name="SmallLife" parent="." node_paths=PackedStringArray("boat", "jetty", "buoy", "cottages", "lamps", "washing_cottage") instance=ExtResource("91_small_life")]
+boat = NodePath("../Rowboat")
+jetty = NodePath("../Island/Jetty")
+buoy = NodePath("../Buoy")
+cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
+lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6")]
+washing_cottage = NodePath("../Island/JettyCottage")

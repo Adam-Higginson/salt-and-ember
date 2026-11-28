@@ -13,8 +13,13 @@ const ROUTE_SPEED: float = 5.0
 
 ## Where tests keep a voyage when something saves (sleeping), so they never
 ## touch the real save. run_tests.sh runs several copies of Godot at once and
-## gives each a TEST_SHARD number, so each copy has a save file of its own.
-static var test_save: String = "user://test_voyage%s.save" % OS.get_environment("TEST_SHARD")
+## gives each a TEST_SHARD number, but that isn't enough on its own: every
+## worktree and every run shares the one user folder, so two runs going at
+## once (two sessions, or a run beside someone's own) would both use shard 3's
+## file and trample each other's saves. The process id makes the file this
+## copy's own. (#267)
+static var test_save: String = "user://test_voyage%s_%d.save" % [
+		OS.get_environment("TEST_SHARD"), OS.get_process_id()]
 
 
 func _init() -> void:
@@ -23,6 +28,18 @@ func _init() -> void:
 	# with or without them (CI has none). CharacterModel's own tests turn it
 	# back on with small stand-in files.
 	CharacterModel.packs_enabled = false
+
+
+## Removes this process's test save when the suite is freed, so runs don't
+## leave a file each behind. Safe if there isn't one.
+static func erase_test_save() -> void:
+	if FileAccess.file_exists(test_save):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		erase_test_save()
 
 
 ## Waits for exactly [param ticks] physics ticks.

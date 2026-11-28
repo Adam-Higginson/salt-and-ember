@@ -929,3 +929,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Rock laid over steep terrain (#260).** A heightmap can't make an overhang or a ledge: steep faces are one stretched skin. `IslandPlanner._place_cliffs` instead lays the Meshy cliff pieces over ground steeper than 48 degrees (and the coast band): each stands with its back in the slope, face a little proud and turned downhill, base sunk 1.2 m below the lowest ground under it, scale and height varied so they stack into ledges. They are MultiMeshes with a non-uniform scale (`IslandModels.FIT` is the size each is stretched to). Terrain3D's `get_height` follows the mesh's triangles, which differ from a bilinear read by up to a metre on a near-vertical face, so the planner reads a height grid and the tests allow for it.
 
 **A second, cool light.** A second `DirectionalLight3D` (`Fill`, no shadows, low energy, blue-violet) lights the faces the low warm key misses. The sky takes its sun from the first directional light in the tree, so the key stays first.
+
+## Small life on the home island (#258)
+
+**`Decal`.** A box that projects a texture onto whatever surfaces are inside it, in the direction of its local Y. It needs no light and works with Forward+. Its `albedo_mix` says how strongly it shows, and its size sets the area it covers. *Ours:* `CloudShadows` slides big soft black blotches over the island.
+
+**`MultiMeshInstance3D` for many small things.** One mesh drawn many times with a transform (and optionally a colour) per instance, set from script with `set_instance_transform` and `set_instance_color`. With `use_colors` on the multimesh and `vertex_color_use_as_albedo` on the material, each instance can have its own brightness. *Ours:* `Moths` and `DuskMotes`.
+
+**Billboard and additive materials.** `billboard_mode` turns a quad to face the camera and `blend_mode = Add` adds its colour to what's behind it, so a glow can never darken the scene. *Ours:* the dusk motes.
+
+**Behaviour as a function of time passed in.** A gull's `step(delta, boat, wind)` takes everything it needs as arguments, so a test calls it a thousand times with no scene running and no frame-rate dependence. *Ours:* `Gull`, `WashingLine.sway_angle`, `CloudShadows.offset_of`.
+
+**Pure pursuit.** To make something fly a circle, don't move a point round the circle; each frame aim at a point a little further round it from where the thing now is. It settles onto the loop from anywhere. *Ours:* `Gull._step_circling`.
+
+**`top_level`.** A node with `top_level = true` ignores its parent's transform, so its position is a world position wherever it is parented. *Ours:* `SmallLife` and its parts.
