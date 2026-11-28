@@ -324,7 +324,7 @@ func _land(x: float, z: float) -> Vector2:
 		h = coast
 	# Broad swells on the grass, and rough, ridged rock on the cliffs only.
 	h += _swell.get_noise_2d(x, z) * 0.45 * (1.0 - cliff)
-	h += (_ridges.get_noise_2d(x, z) + 0.3) * 0.7 * cliff * clampf(h / 3.0, 0.0, 1.0)
+	h += (_ridges.get_noise_2d(x, z) + 0.3) * 0.45 * cliff * clampf(h / 3.0, 0.0, 1.0)
 	if h < 0.0:
 		# Below the sea the ground keeps falling, a little less steeply.
 		h *= 0.8
@@ -389,7 +389,9 @@ func _lay_shelves(x: float, z: float, h: float) -> float:
 	for i: int in SHELVES.size():
 		var shelf: Dictionary = SHELVES[i]
 		var pos: Vector3 = shelf["pos"]
-		var out: float = outside_shelf(i, x, z)
+		# The edge of the flat ground wanders by up to a metre, so a shelf's
+		# bank isn't a straight line; the footprint itself stays flat.
+		var out: float = outside_shelf(i, x, z) + _swell.get_noise_2d(x * 3.0, z * 3.0)
 		var weight: float = 1.0 - smoothstep(SHELF_MARGIN, SHELF_MARGIN + SHELF_FADE, out)
 		if weight <= 0.0:
 			continue

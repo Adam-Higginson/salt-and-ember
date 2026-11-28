@@ -15,13 +15,17 @@ const SHINGLE: int = 3
 const FLAGSTONE: int = 4
 
 ## Slopes (rise over run) between which grass gives way to rock, before the
-## noise moves them: about 62 to 69 degrees, so even steep banks stay grassy
+## noise moves them: about 63 to 70 degrees, so even steep banks stay grassy
 ## (from the water you mostly see slopes, not ledges) and only cliffs are rock.
-const ROCK_FROM: float = 1.85
-const ROCK_TO: float = 2.6
+const ROCK_FROM: float = 1.95
+const ROCK_TO: float = 2.7
 ## How far the noise moves those slopes either way, so grass spills over some
 ## cliff tops and rock shows on some banks.
 const ROCK_WANDER: float = 0.5
+## A finer noise (a metre or two across) that roughens every edge between
+## rock and grass, so none is a straight line, and blends it over 0.5 to
+## 1.5 m.
+const EDGE_WANDER: float = 0.45
 
 ## Half the width of the path's flagstones, in metres: the ground is cut a
 ## little wider ([constant HomeIslandShape.PATH_HALF_WIDTH]), and grass worn
@@ -30,17 +34,20 @@ const PATH_STONES: float = 0.95
 
 ## The grass's tint is kept under white, so warmer and lighter patches have
 ## room to go up (the colour map can't go past 1).
-const GRASS_TINT: Color = Color(0.92, 0.92, 0.84)
+const GRASS_TINT: Color = Color(0.92, 0.92, 0.88)
 ## Golden olive, high on the island.
-const HIGH_TINT: Color = Color(0.98, 0.92, 0.7)
+const HIGH_TINT: Color = Color(0.98, 0.95, 0.82)
 ## Warmer and lighter, round the cottages.
-const HOME_TINT: Color = Color(1.0, 0.94, 0.78)
+const HOME_TINT: Color = Color(1.0, 0.96, 0.86)
 ## Dry and yellow, on the low headlands facing the sea.
-const DRY_TINT: Color = Color(1.0, 0.92, 0.62)
+const DRY_TINT: Color = Color(1.0, 0.95, 0.76)
 ## Cooler and deeper green, in patches.
-const COOL_TINT: Color = Color(0.74, 0.86, 0.7)
+const COOL_TINT: Color = Color(0.78, 0.88, 0.76)
 ## Ochre, worn along the path's edges.
 const OCHRE_TINT: Color = Color(1.0, 0.84, 0.6)
+## Steep grass, mostly seen in shade: a deeper, greener olive, so it reads
+## as shaded grass rather than grey.
+const STEEP_TINT: Color = Color(0.8, 0.95, 0.78)
 ## Heather, here and there on the higher grass.
 const HEATHER_TINT: Color = Color(0.78, 0.6, 0.86)
 ## Moss on rock that faces up.
@@ -73,6 +80,7 @@ var _patches: FastNoiseLite = FastNoiseLite.new()
 var _cool: FastNoiseLite = FastNoiseLite.new()
 var _heather: FastNoiseLite = FastNoiseLite.new()
 var _wet_edge: FastNoiseLite = FastNoiseLite.new()
+var _edge: FastNoiseLite = FastNoiseLite.new()
 
 
 func _init(shape: HomeIslandShape) -> void:
@@ -89,6 +97,9 @@ func _init(shape: HomeIslandShape) -> void:
 	_heather.frequency = 0.09
 	_wet_edge.seed = 43
 	_wet_edge.frequency = 0.25
+	_edge.seed = 47
+	_edge.fractal_octaves = 2
+	_edge.frequency = 0.45
 
 
 ## What (x, z) is painted with, given its height [param h] and [param slope]
@@ -167,16 +178,19 @@ func seen_shares(looking: Vector2, step: float = 1.0) -> PackedFloat32Array:
 ## the slope where rock starts wanders with broad noise, and outcrops poke
 ## through the grass on middling slopes.
 func rock_at(x: float, z: float, slope: float) -> float:
-	var shift: float = _threshold.get_noise_2d(x, z) * ROCK_WANDER
+	var shift: float = _threshold.get_noise_2d(x, z) * ROCK_WANDER \
+			+ _edge.get_noise_2d(x, z) * EDGE_WANDER
 	var steep: float = smoothstep(ROCK_FROM + shift, ROCK_TO + shift, slope)
 	var outcrop: float = smoothstep(0.42, 0.62, _outcrops.get_noise_2d(x, z)) \
 			* smoothstep(0.35, 0.8, slope)
 	return maxf(steep, outcrop)
 
 
-## 1 on and round a cottage's shelf, fading out over a few metres.
+## 1 on and round a cottage's shelf, fading out over a few metres along a
+## ragged edge (not the shelf's straight one).
 func _home(x: float, z: float) -> float:
-	return 1.0 - smoothstep(1.0, 4.0, _home_distance(x, z))
+	var ragged: float = _home_distance(x, z) + _edge.get_noise_2d(x * 0.7, z * 0.7) * 1.5
+	return 1.0 - smoothstep(0.5, 3.5, ragged)
 
 
 func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
@@ -197,6 +211,7 @@ func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
 		var heath: float = smoothstep(0.35, 0.55, _heather.get_noise_2d(x, z)) \
 				* smoothstep(5.0, 8.0, h) * (1.0 - steep) * (1.0 - worn)
 		tint = tint.lerp(HEATHER_TINT, heath * 0.5)
+		tint = tint.lerp(STEEP_TINT, smoothstep(0.7, 1.4, slope) * 0.8)
 		tint.a = 0.5
 		return tint
 	if spot.base == ROCK or spot.base == WET_ROCK:

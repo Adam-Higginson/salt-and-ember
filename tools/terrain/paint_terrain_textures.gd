@@ -69,7 +69,8 @@ func _paint(name: String) -> void:
 	# Height goes in the albedo's alpha, the normal map is made from it.
 	var strength: float = 3.0
 	if name == "grass":
-		strength = 1.6
+		# Gentle: its bumps would otherwise draw fine dark streaks.
+		strength = 0.7
 	elif name == "rock":
 		# Half as strong: big soft planes, not a scan's fine relief.
 		strength = 1.4
@@ -151,24 +152,28 @@ func _hash(a: int, b: int, seed_value: int) -> float:
 	return float(h & 0xffff) / 65535.0
 
 
+## Grass as broad, soft tonal patches of olive (no fine streaks, which read as
+## noise from out at sea): big patches, a softer middle scale, and only a
+## whisper of grain.
 func _grass(colours: Image, heights: PackedFloat32Array) -> void:
 	var patches: Image = _noise("p", 101, 0.006)
-	var blades: Image = _noise("b", 102, 0.05, 4)
-	var grain: Image = _noise("g", 103, 0.22, 2)
-	# Warm olive, not emerald: the tint map warms and lightens it further.
-	var deep: Color = Color(0.34, 0.47, 0.2)
-	var mid: Color = Color(0.56, 0.62, 0.28)
-	var light: Color = Color(0.76, 0.73, 0.36)
+	var tufts: Image = _noise("b", 102, 0.018, 2)
+	var grain: Image = _noise("g", 103, 0.12, 2)
+	# Olive, not yellow or emerald: the tint map warms it a little here and
+	# there.
+	var deep: Color = Color(0.3, 0.4, 0.22)
+	var mid: Color = Color(0.47, 0.52, 0.28)
+	var light: Color = Color(0.6, 0.61, 0.34)
 	for y: int in SIZE:
 		for x: int in SIZE:
 			var p: float = _v(patches, x, y)
-			var b: float = _v(blades, x, y)
+			var t: float = _v(tufts, x, y)
 			var g: float = _v(grain, x, y)
-			var base: Color = deep.lerp(mid, smoothstep(0.3, 0.6, p)).lerp(light, smoothstep(0.58, 0.85, p))
-			base = base.lerp(deep, smoothstep(0.55, 0.9, 1.0 - b) * 0.45)
-			base = base.lightened((g - 0.5) * 0.25)
+			var base: Color = deep.lerp(mid, smoothstep(0.25, 0.6, p)).lerp(light, smoothstep(0.6, 0.9, p))
+			base = base.lerp(deep, smoothstep(0.5, 0.85, 1.0 - t) * 0.2)
+			base = base.lightened((g - 0.5) * 0.06)
 			colours.set_pixel(x, y, base)
-			heights[y * SIZE + x] = b * 0.6 + g * 0.4
+			heights[y * SIZE + x] = t * 0.7 + g * 0.3
 
 
 ## Rock as broad painted planes: a few big facets (cells) each one flat tone,
@@ -178,9 +183,10 @@ func _rock(colours: Image, heights: PackedFloat32Array) -> void:
 	var warp: Image = _noise("w", 201, 0.006)
 	var grain: Image = _noise("g", 203, 0.08, 2)
 	var lichen: Image = _noise("l", 204, 0.03, 2)
-	var dark: Color = Color(0.25, 0.23, 0.3)
-	var base: Color = Color(0.4, 0.35, 0.35)
-	var pale: Color = Color(0.5, 0.43, 0.4)
+	# Lifted a little and warm, so rock in shade reads as rock, not a hole.
+	var dark: Color = Color(0.31, 0.28, 0.33)
+	var base: Color = Color(0.45, 0.39, 0.37)
+	var pale: Color = Color(0.54, 0.46, 0.42)
 	var rust: Color = Color(0.62, 0.48, 0.32)
 	for y: int in SIZE:
 		for x: int in SIZE:

@@ -89,7 +89,7 @@ func test_steep_cliffs_are_rock_and_gentle_slopes_grass() -> void:
 	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
 	for x: float in [-20.0, 0.0, 20.0]:
 		assert_float(paint.rock_at(x, 60.0, 0.3)).is_less(0.05)
-		assert_float(paint.rock_at(x, 60.0, 3.5)).is_equal(1.0)
+		assert_float(paint.rock_at(x, 60.0, 4.0)).is_equal(1.0)
 
 
 func test_the_shape_is_the_same_every_time() -> void:

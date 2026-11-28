@@ -61,8 +61,8 @@ func _build() -> void:
 			continue
 		if _slope(at.x, at.y) > 0.5 or _near_shelf(at):
 			continue
-		_blob(Vector3(at.x, ground, at.y), rng.randf_range(0.5, 1.1), heather)
-		placed += 1
+		if _blob(Vector3(at.x, ground, at.y), rng.randf_range(0.5, 1.1), heather):
+			placed += 1
 	for i: int in range(1, HomeIslandShape.SHELVES.size()):
 		_wall_below(i)
 
@@ -77,6 +77,9 @@ func _level_spot_near(wanted: Vector2) -> Vector2:
 			var spot: Vector2 = wanted + Vector2.from_angle(TAU * i / steps) * ring * 1.5
 			var ground: float = _ground(spot.x, spot.y)
 			if is_nan(ground) or ground < 2.0 or _shape.path_at(spot.x, spot.y).x < 3.5:
+				continue
+			# Not on the summit, where the mooring and its ring stand.
+			if spot.distance_to(HomeIslandShape.CENTRE) < HomeIslandShape.PLATEAU_RADIUS + 4.0:
 				continue
 			if _slope(spot.x, spot.y) <= TREE_SLOPE and not _near_shelf(spot):
 				return spot
@@ -110,7 +113,9 @@ func _tree(base: Vector3, bark: Material, leaf: Material) -> void:
 	GroundSnap.drop(tree, terrain, SINK)
 
 
-func _blob(base: Vector3, size: float, material: Material) -> void:
+## A heather bush at [param base]; false (and no bush) if the ground under it
+## is too uneven for it to show.
+func _blob(base: Vector3, size: float, material: Material) -> bool:
 	var blob: MeshInstance3D = MeshInstance3D.new()
 	blob.name = "Heather"
 	var mesh: SphereMesh = SphereMesh.new()
@@ -124,6 +129,11 @@ func _blob(base: Vector3, size: float, material: Material) -> void:
 	add_child(blob)
 	# Leaning with the slope and a little sunk, like a low bush.
 	GroundSnap.drop(blob, terrain, size * 0.2, true)
+	if GroundSnap.measure(blob, terrain).y < size * 0.25:
+		# The ground rises over it somewhere: it would be swallowed.
+		blob.free()
+		return false
+	return true
 
 
 ## A drystone retaining wall (a box) along the downhill edge of shelf

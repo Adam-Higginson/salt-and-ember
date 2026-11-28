@@ -19,6 +19,9 @@ const REGION_SIZE: int = 256
 const ORIGIN: Vector2 = Vector2(-128.0, 0.0)
 const WIDTH: int = 512
 const HEIGHT: int = 256
+## How far (in vertices, half a metre each) the slope that picks rock or grass
+## is read to one side, so rock edges are ragged.
+const EDGE_JITTER: float = 3.0
 
 ## The texture list, in the order the terrain numbers them (see
 ## [HomeIslandPaint]): name, how many metres one repeat covers (the texture's
@@ -95,6 +98,12 @@ func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: Packed
 		colours: Image, picture: Image) -> void:
 	var paint: HomeIslandPaint = HomeIslandPaint.new(shape)
 	var sun: Vector3 = Vector3(-0.3, 0.6, -0.5).normalized()
+	# The slope that picks rock or grass is read a metre or so to one side,
+	# wandering with this noise, and over a metre's width: so where grass meets
+	# rock the edge is ragged and soft, never the straight rim of a shelf.
+	var jitter: FastNoiseLite = FastNoiseLite.new()
+	jitter.seed = 48
+	jitter.frequency = 0.35
 	for j: int in HEIGHT:
 		for i: int in WIDTH:
 			var x: float = ORIGIN.x + i * SPACING
@@ -102,7 +111,11 @@ func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: Packed
 			var h: float = heights[j * WIDTH + i]
 			var gx: float = (_at(heights, i + 1, j) - _at(heights, i - 1, j)) / (2.0 * SPACING)
 			var gz: float = (_at(heights, i, j + 1) - _at(heights, i, j - 1)) / (2.0 * SPACING)
-			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, h, Vector2(gx, gz).length())
+			var si: int = i + roundi(jitter.get_noise_2d(x, z) * EDGE_JITTER)
+			var sj: int = j + roundi(jitter.get_noise_2d(x + 300.0, z) * EDGE_JITTER)
+			var wide: Vector2 = Vector2(_at(heights, si + 2, sj) - _at(heights, si - 2, sj),
+					_at(heights, si, sj + 2) - _at(heights, si, sj - 2)) / (4.0 * SPACING)
+			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, h, wide.length())
 			var packed: int = Terrain3DUtil.enc_base(spot.base) \
 					| Terrain3DUtil.enc_overlay(spot.overlay) \
 					| Terrain3DUtil.enc_blend(int(clampf(spot.blend, 0.0, 1.0) * 255.0))
