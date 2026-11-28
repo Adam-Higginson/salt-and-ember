@@ -8,3 +8,13 @@ func test_the_test_save_belongs_to_this_process_alone() -> void:
 	assert_str(GameTestSuite.test_save).contains("_%d." % OS.get_process_id())
 	assert_str(GameTestSuite.test_save).starts_with("user://test_voyage")
 	assert_str(SaveGame.path).is_equal(GameTestSuite.test_save)
+
+
+func test_erasing_the_test_save_removes_it_and_is_safe_without_one() -> void:
+	var file: FileAccess = FileAccess.open(GameTestSuite.test_save, FileAccess.WRITE)
+	file.store_string("{}")
+	file.close()
+	GameTestSuite.erase_test_save()
+	assert_bool(FileAccess.file_exists(GameTestSuite.test_save)).is_false()
+	GameTestSuite.erase_test_save()
+	assert_bool(FileAccess.file_exists(GameTestSuite.test_save)).is_false()

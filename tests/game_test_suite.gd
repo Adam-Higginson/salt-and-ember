@@ -30,6 +30,18 @@ func _init() -> void:
 	CharacterModel.packs_enabled = false
 
 
+## Removes this process's test save when the suite is freed, so runs don't
+## leave a file each behind. Safe if there isn't one.
+static func erase_test_save() -> void:
+	if FileAccess.file_exists(test_save):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		erase_test_save()
+
+
 ## Waits for exactly [param ticks] physics ticks.
 func physics_ticks(runner: GdUnitSceneRunner, ticks: int) -> void:
 	var tree: SceneTree = runner.scene().get_tree()
