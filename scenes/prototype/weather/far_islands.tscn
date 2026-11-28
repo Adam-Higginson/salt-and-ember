@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sea/far_islands.gd" id="1_far"]
+
+[node name="FarIslands" type="Node3D"]
+editor_description = "Far islands half-lost in the haze (#275): faint silhouettes on the horizon, built in code (FarIslands), so there is nothing to place here. Tune bearings, distance, sizes and colours on this node. They follow the camera across the water, so they can never be reached, and the scene's fog (the WorldEnvironment) hazes them."
+script = ExtResource("1_far")

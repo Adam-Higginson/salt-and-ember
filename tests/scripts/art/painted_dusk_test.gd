@@ -11,6 +11,11 @@ const WATER_BODY: String = "res://shaders/water.gdshaderinc"
 const NIGHT_WATER: ShaderMaterial = preload("res://assets/placeholder/materials/water.tres")
 const DUSK_WATER: ShaderMaterial = preload("res://assets/placeholder/materials/water_dusk.tres")
 const HOME_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+const HOME_DUSK: Environment = preload("res://data/art/environments/home_dusk.tres")
+## How far you see the island from when rowing in, and the buoy from the
+## jetty, in metres.
+const ISLAND_VIEW: float = 80.0
+const BUOY_VIEW: float = 160.0
 ## The dusk dials: each one's default must switch its effect off.
 const DUSK_DIALS: Array[StringName] = [
 	&"reflect_sky", &"glitter", &"far_blend", &"foam_crisp", &"paint_waves",
@@ -98,6 +103,29 @@ func test_the_dusk_water_is_a_little_see_through() -> void:
 	var clarity: float = DUSK_WATER.get_shader_parameter(&"clarity")
 	assert_float(clarity).is_greater(0.0)
 	assert_float(clarity).is_less(1.0)
+
+
+func test_the_haze_stays_light_and_cool_and_warms_towards_the_sun() -> void:
+	# The haze (#275) is the dusk's own fog, thickened a touch and warmed
+	# towards the sun; it must keep the #247 look: thin, indigo, the island
+	# and the buoy clear.
+	assert_bool(HOME_DUSK.fog_enabled).is_true()
+	assert_int(HOME_DUSK.fog_mode).is_equal(Environment.FOG_MODE_EXPONENTIAL)
+	assert_float(HOME_DUSK.fog_density).is_between(0.0008, 0.002)
+	assert_float(HOME_DUSK.fog_sun_scatter).is_between(0.05, 0.3)
+	assert_float(HOME_DUSK.fog_aerial_perspective).is_between(0.3, 0.8)
+	assert_float(HOME_DUSK.fog_sky_affect).is_less_equal(0.25)
+	var tint: Color = HOME_DUSK.fog_light_color
+	assert_float(tint.b).is_greater(tint.r)
+	assert_float(tint.b).is_greater(tint.g)
+
+
+func test_the_haze_leaves_the_island_and_the_buoy_clear() -> void:
+	# Exponential fog: the share of the haze in front of something so far away.
+	var island: float = 1.0 - exp(-HOME_DUSK.fog_density * ISLAND_VIEW)
+	var buoy: float = 1.0 - exp(-HOME_DUSK.fog_density * BUOY_VIEW)
+	assert_float(island).is_less(0.1)
+	assert_float(buoy).is_less(0.25)
 
 
 func test_home_waters_uses_the_dusk_environment_and_sea() -> void:

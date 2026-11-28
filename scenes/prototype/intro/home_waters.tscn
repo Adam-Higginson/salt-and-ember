@@ -31,6 +31,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="30_shoal"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/small_life.tscn" id="91_small_life"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/lamp_reflections.tscn" id="92_lamp_reflections"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_islands.tscn" id="93_far_islands"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -324,3 +325,5 @@ washing_cottage = NodePath("../Island/JettyCottage")
 
 [node name="LampReflections" parent="." node_paths=PackedStringArray("sea") instance=ExtResource("92_lamp_reflections")]
 sea = NodePath("../SeaSurface")
+
+[node name="FarIslands" parent="." instance=ExtResource("93_far_islands")]
