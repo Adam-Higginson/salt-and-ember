@@ -32,6 +32,8 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/small_life.tscn" id="91_small_life"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/lamp_reflections.tscn" id="92_lamp_reflections"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_islands.tscn" id="93_far_islands"]
+[ext_resource type="Script" path="res://scripts/terrain/sea_stacks.gd" id="94_sea_stacks"]
+[ext_resource type="Script" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -63,7 +65,7 @@ chain = NodePath("Chain")
 lantern = NodePath("Rowboat/BowPole/Voice")
 sibling = NodePath("Island/JettyCottage/SiblingVoice")
 home_centre = NodePath("HomeCentre")
-walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot")]
+walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3")]
 world = NodePath("WorldEnvironment")
 tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
@@ -375,3 +377,37 @@ washing_cottage = NodePath("../Island/JettyCottage")
 sea = NodePath("../SeaSurface")
 
 [node name="FarIslands" parent="." instance=ExtResource("93_far_islands")]
+
+[node name="SeaStacks" type="Node3D" parent="." node_paths=PackedStringArray("splashes")]
+editor_description = "Three rocks standing in the sea off the island's south-west shore, like the painting's (#275): built from the island's cliff pieces by SeaStacks, so they share its rock palette. They frame HeroView on the right and give the contact foam and splashes something to hit. Each stack is also a wall the boat can't row through. They are kept clear of the row from the jetty to the buoy (a test checks it)."
+script = ExtResource("94_sea_stacks")
+splashes = NodePath("../SeaSpray/Splashes")
+
+[node name="Stack1" type="Marker3D" parent="SeaStacks"]
+position = Vector3(-6, 0, -16)
+script = ExtResource("95_sea_stack")
+width = 9.0
+height = 14.0
+radius = 11.0
+
+[node name="Stack2" type="Marker3D" parent="SeaStacks"]
+position = Vector3(-28, 0, -13)
+script = ExtResource("95_sea_stack")
+width = 6.0
+height = 8.0
+seed_value = 276
+radius = 8.5
+
+[node name="Stack3" type="Marker3D" parent="SeaStacks"]
+position = Vector3(-15, 0, -27)
+script = ExtResource("95_sea_stack")
+width = 4.5
+height = 5.0
+seed_value = 277
+radius = 7.0
+
+[node name="HeroView" type="Camera3D" parent="."]
+editor_description = "The home island's reference frame (#276), composed like the painting: from out at sea south-east of the jetty, 25 m up, looking north-west with a long lens (36 degrees). The jetty and its lamp streaks lead in at the lower left, the stair path climbs to the summit and the chain, the landmark tree stands on the left skyline, the chain sweeps off to the right over the sea stacks. Not the game's camera: select it and tick Preview to see the frame, and judge future island passes from it (a test keeps the landmarks in it). The sun is behind the camera's right, not in the frame: from this side of the island the sky's sun sets over the buoy, where you row to."
+transform = Transform3D(-0.9128, -0.0172, 0.408, 0, 0.9991, 0.042, -0.4084, 0.0383, -0.912, 62, 25, -92)
+fov = 36.0
+far = 1200.0
