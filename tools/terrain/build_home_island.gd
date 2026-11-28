@@ -19,17 +19,17 @@ const REGION_SIZE: int = 256
 const ORIGIN: Vector2 = Vector2(-128.0, 0.0)
 const WIDTH: int = 512
 const HEIGHT: int = 256
+## How far (in vertices, half a metre each) the slope that picks rock or grass
+## is read to one side, so rock edges are ragged.
+const EDGE_JITTER: float = 3.0
 
-## The texture list, in the order the terrain numbers them.
-const GRASS: int = 0
-const ROCK: int = 1
-const WET_ROCK: int = 2
-const SHINGLE: int = 3
-const FLAGSTONE: int = 4
-## Name, how many metres one repeat covers (texture's uv scale is its inverse).
+## The texture list, in the order the terrain numbers them (see
+## [HomeIslandPaint]): name, how many metres one repeat covers (the texture's
+## uv scale is its inverse) and how strongly its normal map shows. The rock is
+## big and soft, so it reads as painted planes rather than a scan.
 const LAYERS: Array[Dictionary] = [
 	{"name": "grass", "title": "Grass", "tile": 7.0},
-	{"name": "rock", "title": "Purple-grey rock", "tile": 9.0},
+	{"name": "rock", "title": "Grey-violet rock", "tile": 12.0, "normal": 0.4},
 	{"name": "wet_rock", "title": "Wet rock", "tile": 8.0},
 	{"name": "shingle", "title": "Shingle", "tile": 4.0},
 	{"name": "flagstone", "title": "Flagstones", "tile": 3.0},
@@ -92,19 +92,18 @@ func _sample_heights(shape: HomeIslandShape) -> PackedFloat32Array:
 
 
 ## Fills [param control] (which texture, and the blend), [param colours] (the
-## tint) and [param picture] (for checking) from the heights.
+## tint) and [param picture] (for checking) from the heights, as
+## [HomeIslandPaint] says.
 func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: PackedFloat32Array,
 		colours: Image, picture: Image) -> void:
-	var heather: FastNoiseLite = FastNoiseLite.new()
-	heather.seed = 41
-	heather.frequency = 0.09
-	var warm: FastNoiseLite = FastNoiseLite.new()
-	warm.seed = 42
-	warm.frequency = 0.03
-	var wet_edge: FastNoiseLite = FastNoiseLite.new()
-	wet_edge.seed = 43
-	wet_edge.frequency = 0.25
+	var paint: HomeIslandPaint = HomeIslandPaint.new(shape)
 	var sun: Vector3 = Vector3(-0.3, 0.6, -0.5).normalized()
+	# The slope that picks rock or grass is read a metre or so to one side,
+	# wandering with this noise, and over a metre's width: so where grass meets
+	# rock the edge is ragged and soft, never the straight rim of a shelf.
+	var jitter: FastNoiseLite = FastNoiseLite.new()
+	jitter.seed = 48
+	jitter.frequency = 0.35
 	for j: int in HEIGHT:
 		for i: int in WIDTH:
 			var x: float = ORIGIN.x + i * SPACING
@@ -112,62 +111,21 @@ func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: Packed
 			var h: float = heights[j * WIDTH + i]
 			var gx: float = (_at(heights, i + 1, j) - _at(heights, i - 1, j)) / (2.0 * SPACING)
 			var gz: float = (_at(heights, i, j + 1) - _at(heights, i, j - 1)) / (2.0 * SPACING)
-			var slope: float = Vector2(gx, gz).length()
-			var steep: float = smoothstep(1.35, 2.3, slope)
-
-			# Rock where it's steep, grass where it isn't.
-			var base: int = ROCK if steep > 0.5 else GRASS
-			var overlay: int = ROCK if base == GRASS else GRASS
-			var blend: float = steep if base == GRASS else 1.0 - steep
-
-			# Wet, dark rock and weed at the waterline.
-			var wet: float = smoothstep(2.4, 0.5, h + wet_edge.get_noise_2d(x, z) * 0.9)
-			if wet > 0.0 and h > -1.0:
-				overlay = WET_ROCK
-				blend = maxf(wet, 0.0)
-			# Shingle in the cove and on the beach (but not on a cliff).
-			var shingle: float = shape.shingle_at(x, z) * (1.0 - steep)
-			if shingle > 0.02 and h > -0.8:
-				overlay = SHINGLE
-				blend = shingle
-			# The path's flagstones, on top of everything.
-			var path: Vector2 = shape.path_at(x, z)
-			var path_weight: float = 1.0 - smoothstep(HomeIslandShape.PATH_HALF_WIDTH * 0.8,
-					HomeIslandShape.PATH_HALF_WIDTH + 0.5, path.x)
-			if path_weight > 0.02:
-				overlay = FLAGSTONE
-				blend = path_weight
-			if h <= -1.0:
-				# Under the sea: nobody sees it, so it's plain wet rock.
-				base = WET_ROCK
-				overlay = WET_ROCK
-				blend = 0.0
-
-			var packed: int = Terrain3DUtil.enc_base(base) | Terrain3DUtil.enc_overlay(overlay) \
-					| Terrain3DUtil.enc_blend(int(clampf(blend, 0.0, 1.0) * 255.0))
+			var si: int = i + roundi(jitter.get_noise_2d(x, z) * EDGE_JITTER)
+			var sj: int = j + roundi(jitter.get_noise_2d(x + 300.0, z) * EDGE_JITTER)
+			var wide: Vector2 = Vector2(_at(heights, si + 2, sj) - _at(heights, si - 2, sj),
+					_at(heights, si, sj + 2) - _at(heights, si, sj - 2)) / (4.0 * SPACING)
+			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, h, wide.length())
+			var packed: int = Terrain3DUtil.enc_base(spot.base) \
+					| Terrain3DUtil.enc_overlay(spot.overlay) \
+					| Terrain3DUtil.enc_blend(int(clampf(spot.blend, 0.0, 1.0) * 255.0))
 			control[j * WIDTH + i] = Terrain3DUtil.as_float(packed)
-
-			# The tint: warm gold and cool green in patches, and purple heather
-			# on the grassy slopes, never over the path.
-			var tint: Color = Color(1, 1, 1, 0.5)
-			if base == GRASS and overlay != FLAGSTONE:
-				var w: float = warm.get_noise_2d(x, z) * 0.5 + 0.5
-				tint = Color(0.88, 0.9, 0.7).lerp(Color(1.0, 0.96, 0.78), w)
-				var heath: float = smoothstep(0.28, 0.5, heather.get_noise_2d(x, z)) \
-						* smoothstep(4.0, 7.0, h) * (1.0 - steep) * (1.0 - path_weight)
-				tint = tint.lerp(Color(0.78, 0.58, 0.92), heath * 0.75)
-				tint.a = 0.5
-			elif base == ROCK or base == WET_ROCK:
-				# Moss and weed on the rock that faces up, patchy.
-				var up: float = 1.0 / sqrt(1.0 + slope * slope)
-				var moss: float = smoothstep(0.0, 0.45, heather.get_noise_2d(x * 1.7 + 50.0, z * 1.7)) 						* smoothstep(0.3, 0.7, up) * smoothstep(-1.0, 3.0, h)
-				tint = Color(1, 1, 1, 0.5).lerp(Color(0.72, 0.95, 0.5, 0.5), moss * 0.85)
-			colours.set_pixel(i, j, tint)
+			colours.set_pixel(i, j, spot.tint)
 
 			# The preview: shaded relief, coloured by what's painted.
 			var normal: Vector3 = Vector3(-gx, 1.0, -gz).normalized()
 			var shade: float = clampf(normal.dot(sun) * 0.8 + 0.3, 0.1, 1.0)
-			var key: Color = _preview_colour(base, overlay, blend, h)
+			var key: Color = _preview_colour(spot.base, spot.overlay, spot.blend, h)
 			picture.set_pixel(i, j, key * shade)
 
 
@@ -194,7 +152,8 @@ func _make_assets() -> Terrain3DAssets:
 		texture.normal_texture = load(TEXTURES + "%s_normal.png" % layer["name"])
 		var tile: float = layer["tile"]
 		texture.uv_scale = 1.0 / tile
-		texture.normal_depth = 0.8
+		var depth: float = layer.get("normal", 0.8)
+		texture.normal_depth = depth
 		texture.detiling_rotation = 0.4
 		texture.detiling_shift = 0.3
 		assets.set_texture_asset(i, texture)

@@ -67,7 +67,13 @@ func _paint(name: String) -> void:
 			rough = 0.9
 			_flagstone(colours, heights)
 	# Height goes in the albedo's alpha, the normal map is made from it.
-	var strength: float = 3.0 if name != "grass" else 1.6
+	var strength: float = 3.0
+	if name == "grass":
+		# Gentle: its bumps would otherwise draw fine dark streaks.
+		strength = 0.7
+	elif name == "rock":
+		# Half as strong: big soft planes, not a scan's fine relief.
+		strength = 1.4
 	var normals: Image = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	for y: int in SIZE:
 		for x: int in SIZE:
@@ -146,47 +152,61 @@ func _hash(a: int, b: int, seed_value: int) -> float:
 	return float(h & 0xffff) / 65535.0
 
 
+## Grass as broad, soft tonal patches of olive (no fine streaks, which read as
+## noise from out at sea): big patches, a softer middle scale, and only a
+## whisper of grain.
 func _grass(colours: Image, heights: PackedFloat32Array) -> void:
 	var patches: Image = _noise("p", 101, 0.006)
-	var blades: Image = _noise("b", 102, 0.05, 4)
-	var grain: Image = _noise("g", 103, 0.22, 2)
-	var deep: Color = Color(0.3, 0.47, 0.2)
-	var mid: Color = Color(0.48, 0.64, 0.24)
-	var light: Color = Color(0.74, 0.74, 0.3)
+	var tufts: Image = _noise("b", 102, 0.018, 2)
+	var grain: Image = _noise("g", 103, 0.12, 2)
+	# Olive, not yellow or emerald: the tint map warms it a little here and
+	# there.
+	var deep: Color = Color(0.3, 0.4, 0.22)
+	var mid: Color = Color(0.47, 0.52, 0.28)
+	var light: Color = Color(0.6, 0.61, 0.34)
 	for y: int in SIZE:
 		for x: int in SIZE:
 			var p: float = _v(patches, x, y)
-			var b: float = _v(blades, x, y)
+			var t: float = _v(tufts, x, y)
 			var g: float = _v(grain, x, y)
-			var base: Color = deep.lerp(mid, smoothstep(0.3, 0.6, p)).lerp(light, smoothstep(0.58, 0.85, p))
-			base = base.lerp(deep, smoothstep(0.55, 0.9, 1.0 - b) * 0.45)
-			base = base.lightened((g - 0.5) * 0.25)
+			var base: Color = deep.lerp(mid, smoothstep(0.25, 0.6, p)).lerp(light, smoothstep(0.6, 0.9, p))
+			base = base.lerp(deep, smoothstep(0.5, 0.85, 1.0 - t) * 0.2)
+			base = base.lightened((g - 0.5) * 0.06)
 			colours.set_pixel(x, y, base)
-			heights[y * SIZE + x] = b * 0.6 + g * 0.4
+			heights[y * SIZE + x] = t * 0.7 + g * 0.3
 
 
+## Rock as broad painted planes: a few big facets (cells) each one flat tone,
+## soft strata across them and dark seams between, with little fine grain, so
+## it reads as hand-painted rather than a photo scan.
 func _rock(colours: Image, heights: PackedFloat32Array) -> void:
-	var warp: Image = _noise("w", 201, 0.01)
-	var cracks: Image = _noise("c", 202, 0.03, 3, true)
-	var grain: Image = _noise("g", 203, 0.2, 3)
-	var lichen: Image = _noise("l", 204, 0.05, 2)
-	var dark: Color = Color(0.3, 0.25, 0.36)
-	var base: Color = Color(0.58, 0.5, 0.5)
-	var pale: Color = Color(0.66, 0.58, 0.64)
-	var rust: Color = Color(0.72, 0.5, 0.32)
+	var warp: Image = _noise("w", 201, 0.006)
+	var grain: Image = _noise("g", 203, 0.08, 2)
+	var lichen: Image = _noise("l", 204, 0.03, 2)
+	# Lifted a little and warm, so rock in shade reads as rock, not a hole.
+	var dark: Color = Color(0.31, 0.28, 0.33)
+	var base: Color = Color(0.45, 0.39, 0.37)
+	var pale: Color = Color(0.54, 0.46, 0.42)
+	var rust: Color = Color(0.62, 0.48, 0.32)
 	for y: int in SIZE:
 		for x: int in SIZE:
 			var w: float = _v(warp, x, y)
-			var strata: float = 0.5 + 0.5 * sin((float(y) / SIZE + w * 0.12) * TAU * 7.0)
-			var strata2: float = 0.5 + 0.5 * sin((float(y) / SIZE + w * 0.2) * TAU * 17.0 + 1.3)
-			var c: float = _v(cracks, x, y)
+			# The cells are pushed about by the broad noise, so the facets are
+			# irregular slabs, not a honeycomb.
+			var push: int = int((w - 0.5) * 120.0)
+			var facet: Vector3 = _cells(x + push, y - push / 2, 6, 207, 0.95)
+			var strata: float = 0.5 + 0.5 * sin((float(y) / SIZE + w * 0.15) * TAU * 4.0)
+			var seam: float = 1.0 - smoothstep(0.0, 0.05, facet.y - facet.x + (w - 0.5) * 0.06)
 			var g: float = _v(grain, x, y)
-			var col: Color = dark.lerp(base, 0.1 + 0.9 * strata).lerp(pale, smoothstep(0.6, 1.0, strata2) * 0.55)
-			col = col.lightened((g - 0.5) * 0.28)
-			col = col.lerp(dark, smoothstep(0.6, 0.85, c) * 0.6)
-			col = col.lerp(rust, smoothstep(0.62, 0.8, _v(lichen, x, y)) * 0.35)
+			# Each facet a flat tone, lit as if it faced a little differently.
+			var col: Color = base.lerp(pale, facet.z * 0.45).lerp(dark, (1.0 - facet.z) * 0.12)
+			col = col.lerp(dark, (1.0 - strata) * 0.25)
+			col = col.lightened((g - 0.5) * 0.16)
+			col = col.lerp(dark, seam * 0.18)
+			col = col.lerp(rust, smoothstep(0.62, 0.8, _v(lichen, x, y)) * 0.25)
 			colours.set_pixel(x, y, col)
-			heights[y * SIZE + x] = clampf(0.45 * strata + 0.3 * (1.0 - c) + 0.25 * g, 0.0, 1.0)
+			heights[y * SIZE + x] = clampf(0.55 * facet.z + 0.2 * strata + 0.1 * g
+					+ 0.15 * (1.0 - seam), 0.0, 1.0)
 
 
 func _wet_rock(colours: Image, heights: PackedFloat32Array) -> void:

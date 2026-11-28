@@ -1,0 +1,231 @@
+class_name HomeIslandPaint
+extends RefCounted
+## Which texture goes where on the home island, and the colour tint laid over
+## it: grass by default, rock on steep faces (and poking through the grass
+## here and there), wet rock low on the coast, shingle in the coves, the path's
+## flagstones, and a warm olive tint that varies over the island.
+## [code]tools/terrain/build_home_island.gd[/code] asks it about every spot of
+## the heightmap; the tests ask it how much of the island is grass.
+
+## The texture list, in the order the terrain numbers them.
+const GRASS: int = 0
+const ROCK: int = 1
+const WET_ROCK: int = 2
+const SHINGLE: int = 3
+const FLAGSTONE: int = 4
+
+## Slopes (rise over run) between which grass gives way to rock, before the
+## noise moves them: about 63 to 70 degrees, so even steep banks stay grassy
+## (from the water you mostly see slopes, not ledges) and only cliffs are rock.
+const ROCK_FROM: float = 1.95
+const ROCK_TO: float = 2.7
+## How far the noise moves those slopes either way, so grass spills over some
+## cliff tops and rock shows on some banks.
+const ROCK_WANDER: float = 0.5
+## A finer noise (a metre or two across) that roughens every edge between
+## rock and grass, so none is a straight line, and blends it over 0.5 to
+## 1.5 m.
+const EDGE_WANDER: float = 0.45
+
+## Half the width of the path's flagstones, in metres: the ground is cut a
+## little wider ([constant HomeIslandShape.PATH_HALF_WIDTH]), and grass worn
+## ochre lines the stones.
+const PATH_STONES: float = 0.95
+
+## The grass's tint is kept under white, so warmer and lighter patches have
+## room to go up (the colour map can't go past 1).
+const GRASS_TINT: Color = Color(0.92, 0.92, 0.88)
+## Golden olive, high on the island.
+const HIGH_TINT: Color = Color(0.98, 0.95, 0.82)
+## Warmer and lighter, round the cottages.
+const HOME_TINT: Color = Color(1.0, 0.96, 0.86)
+## Dry and yellow, on the low headlands facing the sea.
+const DRY_TINT: Color = Color(1.0, 0.95, 0.76)
+## Cooler and deeper green, in patches.
+const COOL_TINT: Color = Color(0.78, 0.88, 0.76)
+## Ochre, worn along the path's edges.
+const OCHRE_TINT: Color = Color(1.0, 0.84, 0.6)
+## Steep grass, mostly seen in shade: a deeper, greener olive, so it reads
+## as shaded grass rather than grey.
+const STEEP_TINT: Color = Color(0.8, 0.95, 0.78)
+## Heather, here and there on the higher grass.
+const HEATHER_TINT: Color = Color(0.78, 0.6, 0.86)
+## Moss on rock that faces up.
+const MOSS_TINT: Color = Color(0.74, 0.82, 0.52)
+
+
+## What one spot of the island is painted with: a base texture, an overlay
+## texture blended over it, and a tint (alpha is roughness, 0.5 unchanged).
+class Spot:
+	var base: int = 0
+	var overlay: int = 0
+	var blend: float = 0.0
+	var tint: Color = Color(1, 1, 1, 0.5)
+
+
+	## How much of this spot shows [param texture], 0 to 1.
+	func share(texture: int) -> float:
+		var amount: float = 0.0
+		if base == texture:
+			amount += 1.0 - blend
+		if overlay == texture:
+			amount += blend
+		return amount
+
+
+var _shape: HomeIslandShape = null
+var _threshold: FastNoiseLite = FastNoiseLite.new()
+var _outcrops: FastNoiseLite = FastNoiseLite.new()
+var _patches: FastNoiseLite = FastNoiseLite.new()
+var _cool: FastNoiseLite = FastNoiseLite.new()
+var _heather: FastNoiseLite = FastNoiseLite.new()
+var _wet_edge: FastNoiseLite = FastNoiseLite.new()
+var _edge: FastNoiseLite = FastNoiseLite.new()
+
+
+func _init(shape: HomeIslandShape) -> void:
+	_shape = shape
+	_threshold.seed = 44
+	_threshold.frequency = 0.05
+	_outcrops.seed = 45
+	_outcrops.frequency = 0.07
+	_patches.seed = 42
+	_patches.frequency = 0.1
+	_cool.seed = 46
+	_cool.frequency = 0.035
+	_heather.seed = 41
+	_heather.frequency = 0.09
+	_wet_edge.seed = 43
+	_wet_edge.frequency = 0.25
+	_edge.seed = 47
+	_edge.fractal_octaves = 2
+	_edge.frequency = 0.45
+
+
+## What (x, z) is painted with, given its height [param h] and [param slope]
+## (rise over run).
+func spot_at(x: float, z: float, h: float, slope: float) -> Spot:
+	var spot: Spot = Spot.new()
+	if h <= -1.0:
+		# Under the sea: nobody sees it, so it's plain wet rock.
+		spot.base = WET_ROCK
+		spot.overlay = WET_ROCK
+		return spot
+	var path: Vector2 = _shape.path_at(x, z)
+	var path_weight: float = 1.0 - smoothstep(PATH_STONES - 0.3, PATH_STONES + 0.3, path.x)
+	var home: float = _home(x, z)
+	var steep: float = rock_at(x, z, slope) * (1.0 - home)
+
+	# Rock where it's steep, grass where it isn't.
+	spot.base = ROCK if steep > 0.5 else GRASS
+	spot.overlay = GRASS if spot.base == ROCK else ROCK
+	spot.blend = 1.0 - steep if spot.base == ROCK else steep
+	# Wet, dark rock and weed at the waterline.
+	var wet: float = smoothstep(1.7, 0.4, h + _wet_edge.get_noise_2d(x, z) * 0.7)
+	if wet > 0.02:
+		spot.overlay = WET_ROCK
+		spot.blend = wet
+	# Shingle in the coves and on the beach (but not on a cliff).
+	var shingle: float = _shape.shingle_at(x, z) * (1.0 - steep)
+	if shingle > 0.02:
+		spot.overlay = SHINGLE
+		spot.blend = shingle
+	# The path's flagstones, on top of everything.
+	if path_weight > 0.02:
+		spot.overlay = FLAGSTONE
+		spot.blend = path_weight
+	spot.tint = _tint(x, z, h, slope, spot, steep, path.x, home)
+	return spot
+
+
+## How much of the land seen from out at sea, looking along
+## [param looking] (x, z), each texture covers: one share per texture, adding
+## up to 1. Each spot counts by how squarely it faces the viewer (a cliff
+## facing the sea counts for more than a ledge), sampled every
+## [param step] metres; it ignores what hides behind what.
+func seen_shares(looking: Vector2, step: float = 1.0) -> PackedFloat32Array:
+	var shares: PackedFloat32Array = PackedFloat32Array()
+	shares.resize(5)
+	var towards: Vector2 = -looking.normalized()
+	var total: float = 0.0
+	var reach: float = HomeIslandShape.WALL_RADIUS
+	var x: float = HomeIslandShape.CENTRE.x - reach
+	while x <= HomeIslandShape.CENTRE.x + reach:
+		var z: float = HomeIslandShape.CENTRE.y - reach
+		while z <= HomeIslandShape.CENTRE.y + reach:
+			var h: float = _shape.height_at(x, z)
+			# The half of the island facing the viewer, above the water.
+			if h > 0.0 and Vector2(x, z).distance_to(HomeIslandShape.CENTRE) > 0.0 \
+					and (Vector2(x, z) - HomeIslandShape.CENTRE).dot(towards) > 0.0:
+				var gx: float = (_shape.height_at(x + 0.5, z) - _shape.height_at(x - 0.5, z))
+				var gz: float = (_shape.height_at(x, z + 0.5) - _shape.height_at(x, z - 0.5))
+				var gradient: Vector2 = Vector2(gx, gz)
+				# Seen from a little above: faces count by their slope towards
+				# the viewer, flat ground a little.
+				var weight: float = maxf(-gradient.dot(towards), 0.0) + 0.25
+				var spot: Spot = spot_at(x, z, h, gradient.length())
+				for texture: int in shares.size():
+					shares[texture] += spot.share(texture) * weight
+				total += weight
+			z += step
+		x += step
+	for texture: int in shares.size():
+		shares[texture] /= maxf(total, 0.0001)
+	return shares
+
+
+## How much (x, z) is rock rather than grass, 0 to 1, from its [param slope]:
+## the slope where rock starts wanders with broad noise, and outcrops poke
+## through the grass on middling slopes.
+func rock_at(x: float, z: float, slope: float) -> float:
+	var shift: float = _threshold.get_noise_2d(x, z) * ROCK_WANDER \
+			+ _edge.get_noise_2d(x, z) * EDGE_WANDER
+	var steep: float = smoothstep(ROCK_FROM + shift, ROCK_TO + shift, slope)
+	var outcrop: float = smoothstep(0.42, 0.62, _outcrops.get_noise_2d(x, z)) \
+			* smoothstep(0.35, 0.8, slope)
+	return maxf(steep, outcrop)
+
+
+## 1 on and round a cottage's shelf, fading out over a few metres along a
+## ragged edge (not the shelf's straight one).
+func _home(x: float, z: float) -> float:
+	var ragged: float = _home_distance(x, z) + _edge.get_noise_2d(x * 0.7, z * 0.7) * 1.5
+	return 1.0 - smoothstep(0.5, 3.5, ragged)
+
+
+func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
+		path_distance: float, home: float) -> Color:
+	if spot.base == GRASS and spot.overlay != FLAGSTONE:
+		# Broad warm and cool patches, golden higher up.
+		var tint: Color = GRASS_TINT.lerp(HIGH_TINT, smoothstep(10.0, 30.0, h) * 0.8)
+		tint = tint.lerp(HIGH_TINT, smoothstep(0.1, 0.6, _patches.get_noise_2d(x, z)) * 0.5)
+		tint = tint.lerp(COOL_TINT, smoothstep(0.15, 0.55, _cool.get_noise_2d(x, z)) * 0.6)
+		# Dry on the low headlands, out towards the sea.
+		var out: float = smoothstep(26.0, 34.0, Vector2(x, z).distance_to(HomeIslandShape.CENTRE))
+		tint = tint.lerp(DRY_TINT, out * smoothstep(1.5, 4.0, h) * 0.75)
+		# Warm round the cottages, ochre where feet wear the path's edges.
+		var near_home: float = 1.0 - smoothstep(0.0, 8.0, _home_distance(x, z))
+		tint = tint.lerp(HOME_TINT, maxf(near_home, home) * 0.8)
+		var worn: float = 1.0 - smoothstep(PATH_STONES, PATH_STONES + 1.8, path_distance)
+		tint = tint.lerp(OCHRE_TINT, worn * 0.6)
+		var heath: float = smoothstep(0.35, 0.55, _heather.get_noise_2d(x, z)) \
+				* smoothstep(5.0, 8.0, h) * (1.0 - steep) * (1.0 - worn)
+		tint = tint.lerp(HEATHER_TINT, heath * 0.5)
+		tint = tint.lerp(STEEP_TINT, smoothstep(0.7, 1.4, slope) * 0.8)
+		tint.a = 0.5
+		return tint
+	if spot.base == ROCK or spot.base == WET_ROCK:
+		# Moss on the rock that faces up, patchy.
+		var up: float = 1.0 / sqrt(1.0 + slope * slope)
+		var moss: float = smoothstep(0.0, 0.45, _heather.get_noise_2d(x * 1.7 + 50.0, z * 1.7)) \
+				* smoothstep(0.3, 0.7, up) * smoothstep(-1.0, 3.0, h)
+		return Color(1, 1, 1, 0.5).lerp(Color(MOSS_TINT, 0.5), moss * 0.85)
+	return Color(1, 1, 1, 0.5)
+
+
+## How far (x, z) is from the nearest cottage's shelf, in metres.
+func _home_distance(x: float, z: float) -> float:
+	var near: float = INF
+	for i: int in HomeIslandShape.SHELVES.size():
+		near = minf(near, _shape.outside_shelf(i, x, z))
+	return near

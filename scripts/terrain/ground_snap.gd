@@ -1,0 +1,144 @@
+class_name GroundSnap
+extends Node
+## Drops its parent onto the ground when the scene starts, so a prop placed
+## by hand (a crate, a rock, a pot of flowers) never hovers over a slope or
+## sinks into it, even after the terrain is re-sculpted. Add one as a child of
+## the prop; the ground is the first node in the [code]ground[/code] group (the
+## island's Terrain3D). The prop's base goes to the lowest ground under its
+## footprint, then [member sink] lower, so no edge shows a gap on a slope.
+##
+## The static functions do the same for code that places things itself
+## ([IslandDressing]) and let tests measure any prop against the ground.
+## Everything dropped is put in the [code]grounded[/code] group, which the
+## tests walk.
+
+## The group the ground's Terrain3D is in.
+const GROUND_GROUP: StringName = &"ground"
+## The group every dropped prop is in.
+const GROUNDED_GROUP: StringName = &"grounded"
+## Meshes whose bottom is within this of the prop's lowest point make up its
+## footprint (a lamp's post, not its arm; a tree's trunk, not its crown).
+const FOOT_SLICE: float = 0.4
+
+## How far below the lowest ground under its footprint the base goes, in
+## metres.
+@export var sink: float = 0.1
+## Lean the prop to the slope (rocks, bushes), rather than standing it
+## upright (posts, walls, buildings).
+@export var tilt: bool = false
+
+
+func _ready() -> void:
+	# Deferred, so the terrain has loaded wherever it is in the tree.
+	_snap.call_deferred()
+
+
+## Drops [param prop] onto [param terrain]: see the class description. With
+## [param tilt] it first leans to the slope under its middle.
+static func drop(prop: Node3D, terrain: Terrain3D, sink_by: float = 0.1,
+		lean: bool = false) -> void:
+	if lean:
+		var normal: Vector3 = terrain.data.get_normal(prop.global_position)
+		if not is_nan(normal.x) and normal.y > 0.2:
+			var turned: Basis = Basis(Quaternion(Vector3.UP, normal.normalized()))
+			prop.global_basis = turned * prop.global_basis
+	var lowest: float = ground_under(terrain, footprint(prop)).x
+	if is_nan(lowest) or is_inf(lowest):
+		return
+	# Move by how far the prop's lowest point is from where it should be.
+	var gap: float = bottom(prop) - (lowest - sink_by)
+	prop.global_position.y -= gap
+	prop.add_to_group(GROUNDED_GROUP)
+
+
+## The lowest point of [param prop]'s visible meshes, in world space (its
+## origin's height if it has none).
+static func bottom(prop: Node3D) -> float:
+	var lowest: float = INF
+	for box: AABB in _boxes(prop):
+		lowest = minf(lowest, box.position.y)
+	return prop.global_position.y if is_inf(lowest) else lowest
+
+
+## The top of [param prop]'s visible meshes, in world space.
+static func top(prop: Node3D) -> float:
+	var highest: float = -INF
+	for box: AABB in _boxes(prop):
+		highest = maxf(highest, box.end.y)
+	return prop.global_position.y if is_inf(highest) else highest
+
+
+## Points spread over the prop's footprint (a 5 by 5 grid a little inside
+## its edge), in world space, from the meshes near its bottom and turned with
+## the prop, so a long wall at an angle is measured along its length.
+static func footprint(prop: Node3D) -> PackedVector3Array:
+	var low: float = bottom(prop)
+	var to_local: Transform3D = prop.global_transform.affine_inverse()
+	var foot: AABB = AABB()
+	var first: bool = true
+	for mesh: MeshInstance3D in _meshes(prop):
+		if (mesh.global_transform * mesh.get_aabb()).position.y > low + FOOT_SLICE:
+			continue
+		var local: AABB = (to_local * mesh.global_transform) * mesh.get_aabb()
+		foot = local if first else foot.merge(local)
+		first = false
+	var points: PackedVector3Array = PackedVector3Array()
+	for i: int in 5:
+		for j: int in 5:
+			var at: Vector3 = foot.position + foot.size * Vector3(0.1 + 0.2 * i, 0.0, 0.1 + 0.2 * j)
+			points.append(prop.global_transform * at)
+	return points
+
+
+## The lowest (x) and highest (y) ground under [param points]. NAN if there's
+## no ground there.
+static func ground_under(terrain: Terrain3D, points: PackedVector3Array) -> Vector2:
+	var lowest: float = INF
+	var highest: float = -INF
+	for at: Vector3 in points:
+		var ground: float = terrain.data.get_height(at)
+		if is_nan(ground):
+			continue
+		lowest = minf(lowest, ground)
+		highest = maxf(highest, ground)
+	if is_inf(lowest):
+		return Vector2(NAN, NAN)
+	return Vector2(lowest, highest)
+
+
+## How [param prop] meets the ground: x is how far its lowest point is above
+## the lowest ground under its footprint (above 0 is a gap you can see under
+## it, well below 0 is sunk deeper than it needs), y how far its top stands
+## above the highest ground there (below 0 is swallowed).
+static func measure(prop: Node3D, terrain: Terrain3D) -> Vector2:
+	var ground: Vector2 = ground_under(terrain, footprint(prop))
+	return Vector2(bottom(prop) - ground.x, top(prop) - ground.y)
+
+
+func _snap() -> void:
+	var prop: Node3D = get_parent() as Node3D
+	var terrain: Terrain3D = get_tree().get_first_node_in_group(GROUND_GROUP) as Terrain3D
+	if prop != null and terrain != null:
+		drop(prop, terrain, sink, tilt)
+
+
+static func _boxes(prop: Node3D) -> Array[AABB]:
+	var boxes: Array[AABB] = []
+	for mesh: MeshInstance3D in _meshes(prop):
+		boxes.append(mesh.global_transform * mesh.get_aabb())
+	return boxes
+
+
+## The prop's visible meshes, itself included.
+static func _meshes(prop: Node3D) -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
+	_collect(prop, meshes)
+	return meshes
+
+
+static func _collect(node: Node, meshes: Array[MeshInstance3D]) -> void:
+	var mesh: MeshInstance3D = node as MeshInstance3D
+	if mesh != null and mesh.mesh != null and mesh.is_visible_in_tree():
+		meshes.append(mesh)
+	for child: Node in node.get_children():
+		_collect(child, meshes)
