@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="3_shot"]
 
 [node name="SoundBed" type="Node3D"]
-editor_description = "Home waters sound bed (#256). Anchors are in the home waters' world coordinates (this scene sits at the origin): move them if the island's props move. Recordings: waves_shore.ogg is in the private art repo; the bell is Kenney's CC0 Impact Sounds. Layers with no recording stay silent. The wind layer follows the 'wind' property (the hook for #257)."
+editor_description = "Home waters sound bed (#256). Anchors are in the home waters' world coordinates (this scene sits at the origin): move them if the island's props move. Gulls and wind have no recording yet (Freesound 155747 and 544119 to add, #256); the swell stands in with waves_shore. Chain and cottage use Kenney impact sounds. Recordings: waves_shore.ogg is in the private art repo; the bell is Kenney's CC0 Impact Sounds. Layers with no recording stay silent. The wind layer follows the 'wind' property (the hook for #257)."
 script = ExtResource("1_bed")
 
 [node name="Anchors" type="Node3D" parent="."]
@@ -95,11 +95,12 @@ lift = 14.0
 
 [node name="ChainCreak" type="Node" parent="." node_paths=PackedStringArray("anchors")]
 script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/audio/combat/impactMetal_heavy_000.ogg", "res://assets/audio/combat/impactMetal_heavy_001.ogg", "res://assets/audio/combat/impactMetal_heavy_002.ogg"])
 anchors = [NodePath("../Anchors/ChainUpper"), NodePath("../Anchors/ChainMiddle"), NodePath("../Anchors/ChainFoot")]
 audible_range = 70.0
 min_gap = 6.0
 max_gap = 16.0
-volume_db = -12.0
+volume_db = -22.0
 pitch_spread = 0.15
 scatter = 3.0
 
@@ -115,9 +116,10 @@ pitch_spread = 0.04
 
 [node name="CottageLife" type="Node" parent="." node_paths=PackedStringArray("anchors")]
 script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/audio/combat/impactWood_light_000.ogg", "res://assets/audio/combat/impactWood_light_001.ogg", "res://assets/audio/combat/impactWood_light_002.ogg"])
 anchors = [NodePath("../Anchors/CottageJetty"), NodePath("../Anchors/CottageLow"), NodePath("../Anchors/CottageWest")]
 audible_range = 45.0
 min_gap = 12.0
 max_gap = 30.0
-volume_db = -18.0
+volume_db = -26.0
 pitch_spread = 0.05
