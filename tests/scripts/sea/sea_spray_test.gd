@@ -38,3 +38,20 @@ func test_it_follows_the_boat_and_is_given_the_waves_and_posts() -> void:
 	assert_int(material.get_shader_parameter(&"post_count")).is_equal(2)
 	var posts: PackedVector3Array = material.get_shader_parameter(&"posts")
 	assert_vector(posts[1]).is_equal(Vector3(3.0, 4.0, spray.post_radius))
+
+
+func test_spray_beside_a_post_has_to_search_back_for_its_water() -> void:
+	# The spray shader finds the water beside a pile by searching back from
+	# the pile's spot, the way Waves.still_point does. Taking the spot as a
+	# still-water point instead would carry the splash further than a pile
+	# is thick, out into open water.
+	var spot: Vector2 = Vector2(22.6, 26.5) + Vector2(0.35, 0.0)
+	var furthest_unsearched: float = 0.0
+	for i: int in 30:
+		var time: float = i * 0.37
+		var pushed: Vector3 = Waves.offset(DUSK_SWELL, spot, time)
+		furthest_unsearched = maxf(furthest_unsearched, Vector2(pushed.x, pushed.z).length())
+		var still: Vector2 = Waves.still_point(DUSK_SWELL, spot, time)
+		var landed: Vector3 = Waves.offset(DUSK_SWELL, still, time)
+		assert_float((still + Vector2(landed.x, landed.z)).distance_to(spot)).is_less(0.01)
+	assert_float(furthest_unsearched).is_greater(0.3)

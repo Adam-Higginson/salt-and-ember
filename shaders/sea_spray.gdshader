@@ -37,7 +37,7 @@ uniform float burst_seconds = 0.35;
 uniform int bursts = 12;
 // How fast droplets lift and are blown along, in metres a second, and how
 // hard they fall.
-uniform float lift = 3.2;
+uniform float lift = 2.4;
 uniform float blow = 2.0;
 uniform float gravity = 6.0;
 // How big a droplet is, smallest to biggest, in metres.
@@ -64,6 +64,38 @@ vec4 surface(vec2 still) {
 		crest += side * k * amp * sin(phase);
 	}
 	return vec4(still.x + moved.x, sea_level + moved.y, still.y + moved.z, crest);
+}
+
+// The still-water point the waves carry to the world spot [spot] (x, z):
+// the waves push points sideways, so to find the surface at a fixed world
+// spot (beside a post) we search back for where it started. Newton's method,
+// the same as Waves.still_point (scripts/sea/waves.gd) does for peaked seas.
+vec2 still_point(vec2 spot) {
+	vec2 still = spot;
+	for (int step = 0; step < 5; step++) {
+		vec2 miss = still - spot;
+		float xx = 1.0;
+		float xz = 0.0;
+		float zz = 1.0;
+		for (int i = 0; i < wave_count; i++) {
+			vec2 dir = wave_a[i].xy;
+			float k = wave_a[i].z;
+			float phase = k * (dot(dir, still) - wave_a[i].w * wave_time);
+			float push = wave_b[i].y * wave_b[i].x;
+			miss += dir * push * cos(phase);
+			float bend = -push * k * sin(phase);
+			xx += bend * dir.x * dir.x;
+			xz += bend * dir.x * dir.y;
+			zz += bend * dir.y * dir.y;
+		}
+		float det = xx * zz - xz * xz;
+		if (abs(det) < 0.001) {
+			still -= miss;
+		} else {
+			still -= vec2(zz * miss.x - xz * miss.y, xx * miss.y - xz * miss.x) / det;
+		}
+	}
+	return still;
 }
 
 // The way the most peaked layer rolls: the way spray is blown.
@@ -103,7 +135,10 @@ void start() {
 					+ (vec2(hash(own_seed + 5u), hash(own_seed + 9u)) - 0.5) * 1.4;
 			wanted = crest_from;
 		}
-		vec4 here = surface(spot);
+		// Beside a post the spot is fixed in the world, so find the water
+		// that's there; out on the open sea any spot will do, so it's taken
+		// as a still-water point and goes wherever the waves carry it.
+		vec4 here = surface(at_post ? still_point(spot) : spot);
 		float test = at_post ? here.y - sea_level : here.w;
 		if (test < wanted) {
 			ACTIVE = false;
@@ -114,11 +149,15 @@ void start() {
 			vec2 along = blown();
 			float strength = 0.5 + hash(own_seed + 17u);
 			vec2 scatter = (vec2(hash(own_seed + 19u), hash(own_seed + 23u)) - 0.5) * 0.8;
-			VELOCITY = vec3((along * blow + scatter) * strength, lift * (0.6 + 0.8 * hash(own_seed + 29u)));
+			// Blown along the wave (x, z) and lifted (y).
+			vec2 across = (along * blow + scatter) * strength;
+			float up = lift * (0.6 + 0.8 * hash(own_seed + 29u));
 			if (at_post) {
 				// Thrown up the post, a little out from it.
-				VELOCITY = vec3(scatter * 0.8, lift * 1.2 * strength);
+				across = scatter * 0.8;
+				up = lift * 1.2 * strength;
 			}
+			VELOCITY = vec3(across.x, up, across.y);
 			// x: size, y: life so far (0 to 1), z: a random spin.
 			CUSTOM = vec4(size, 0.0, hash(own_seed + 31u) * 6.2832, 0.0);
 			COLOR = vec4(1.0);
