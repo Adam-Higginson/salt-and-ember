@@ -70,8 +70,11 @@ uniform float cloud_size = 9000.0;
 uniform float puff_size = 1800.0;
 // How much the small puffs eat into the edges (0 is smooth blobs).
 uniform float puff_erode : hint_range(0.0, 1.0) = 0.45;
-// Wind, in metres per second (x, z). Slow: these are big, far clouds.
-uniform vec2 wind = vec2(9.0, 3.0);
+// How fast the clouds drift at the usual breeze, in metres per second. The
+// way and how far come from the shared wind (the Wind autoload): its travel,
+// so a stronger wind speeds the clouds up without jumping them.
+uniform float cloud_speed = 9.5;
+global uniform vec2 wind_travel;
 // Clouds fade out by this distance (metres), so they melt into the horizon.
 uniform float cloud_far = 42000.0;
 // 3D noise (NoiseTexture3D, seamless): smooth fractal noise for the shapes and
@@ -131,7 +134,8 @@ uniform float streak_cover : hint_range(0.0, 1.0) = 0.45;
 uniform float streak_length : hint_range(1.0, 12.0) = 6.0;
 uniform float streak_scale : hint_range(0.05, 3.0) = 0.26;
 uniform float warp_amount : hint_range(0.0, 2.0) = 0.45;
-// How fast the streaks drift, in noise units per second.
+// How fast the streaks drift at the usual breeze, in noise units per second.
+// The way and how far come from the shared wind.
 uniform float drift_speed : hint_range(0.0, 0.05) = 0.003;
 
 group_uniforms painted_finish;
@@ -204,7 +208,7 @@ float cumulus_at(vec3 p, bool puffs) {
 	if (height <= 0.0 || height >= 1.0) {
 		return 0.0;
 	}
-	vec3 q = p + vec3(wind.x, 0.0, wind.y) * TIME;
+	vec3 q = p - vec3(wind_travel.x, 0.0, wind_travel.y) * cloud_speed;
 	// Patchy cover: some parts of the sky are banks, some are clear.
 	float patchy = texture(cloud_noise, q.xz / (cloud_size * 3.0)).r - 0.5;
 	float cover = clamp(cloud_cover + patchy * cover_patchiness, 0.0, 1.0);
@@ -329,8 +333,10 @@ void sky() {
 		float fade = smoothstep(0.0, 0.25, up);
 		if (fade > 0.0 && streak_cover > 0.0) {
 			vec2 sun_plane = normalize(sun.xz + vec2(0.0001));
-			vec2 wind_2d = vec2(TIME * drift_speed, TIME * drift_speed * 0.35);
-			vec2 sp = vec2(plane.x / streak_length, plane.y) * streak_scale + wind_2d;
+			// Carried along by the shared wind, the way the cumulus is: subtract its
+			// travel so the streaks move with it, and stand still in a calm.
+			vec2 wind_2d = wind_travel * drift_speed;
+			vec2 sp = vec2(plane.x / streak_length, plane.y) * streak_scale - wind_2d;
 			int octaves = AT_CUBEMAP_PASS ? 2 : 4;
 			float s = streak_field(sp, octaves, warp_amount * 0.5);
 			float s_sun = streak_field(sp + vec2(sun_plane.x / streak_length, sun_plane.y) * 0.08,

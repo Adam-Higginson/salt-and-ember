@@ -94,3 +94,7 @@ shader_parameter/clear_depth = 1.6
 shader_parameter/clear_tint = Color(0.3, 0.48, 0.7, 1)
 shader_parameter/refraction = 0.02
 shader_parameter/self_shade = 0.85
+shader_parameter/edge_foam = 1.0
+shader_parameter/edge_foam_width = 0.6
+shader_parameter/edge_foam_swell = 0.6
+shader_parameter/edge_foam_sun = 0.8

@@ -15,8 +15,10 @@ extends Node3D
 @export var listener: Node3D
 ## The boat, whose hull the waves lap ([member BedLoop.at_boat]).
 @export var boat: Node3D
-## How hard the wind blows, 0 to 1. This is the hook for the shared wind
-## (#257): set it each frame and the wind layers follow.
+## Whether [member wind] is set each frame from the shared wind
+## ([member WindModel.shared], #257). Turn off to set [member wind] by hand.
+@export var follow_shared_wind: bool = true
+## How hard the wind blows, 0 to 1. The wind layers follow it.
 @export_range(0.0, 1.0) var wind: float = 0.35
 
 
@@ -29,3 +31,15 @@ func listener_position() -> Vector3:
 		if camera != null:
 			return camera.global_position
 	return global_position
+
+
+func _process(_delta: float) -> void:
+	if follow_shared_wind:
+		wind = wind_level(WindModel.shared)
+
+
+## The shared wind as 0 to 1: its push (strength with the gust in) over the
+## strongest wind there is, so the usual breeze is about a third and a gale
+## is full.
+static func wind_level(model: WindModel) -> float:
+	return clampf(model.push() / WindModel.MAX_STRENGTH, 0.0, 1.0)

@@ -177,3 +177,43 @@ func test_the_home_waters_scene_has_every_layer() -> void:
 			shots += 1
 	assert_int(loops).is_equal(4)
 	assert_int(shots).is_equal(4)
+
+
+func test_wind_follows_the_shared_wind() -> void:
+	WindModel.reset_shared()
+	var bed: SoundBed = _bed()
+	var loop: BedLoop = BedLoop.new()
+	loop.falloff = BedLoop.Falloff.OFFSHORE
+	loop.near = 60.0
+	loop.far = 180.0
+	loop.follows_wind = true
+	loop.wind_floor = 0.0
+	bed.add_child(loop)
+	var runner: GdUnitSceneRunner = scene_runner(bed)
+	var island: Array[Vector3] = [Vector3.ZERO]
+	var far_out: Vector3 = Vector3(0, 0, 300)
+	WindModel.shared.strength = 0.0
+	WindModel.shared.target_strength = 0.0
+	await physics_ticks(runner, 2)
+	var calm: float = loop.level_for(far_out, island, bed.wind)
+	WindModel.shared.strength = WindModel.MAX_STRENGTH
+	WindModel.shared.target_strength = WindModel.MAX_STRENGTH
+	await physics_ticks(runner, 2)
+	var gale: float = loop.level_for(far_out, island, bed.wind)
+	assert_float(calm).is_equal_approx(0.0, 0.001)
+	assert_float(gale).is_greater(0.8)
+	WindModel.reset_shared()
+
+
+func test_the_usual_breeze_is_about_a_third() -> void:
+	var model: WindModel = WindModel.new()
+	assert_float(SoundBed.wind_level(model)).is_between(0.28, 0.38)
+
+
+func test_wind_can_be_set_by_hand() -> void:
+	var bed: SoundBed = _bed()
+	bed.follow_shared_wind = false
+	bed.wind = 0.9
+	var runner: GdUnitSceneRunner = scene_runner(bed)
+	await physics_ticks(runner, 2)
+	assert_float(bed.wind).is_equal(0.9)
