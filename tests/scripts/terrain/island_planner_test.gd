@@ -60,6 +60,42 @@ func test_the_plan_is_the_same_every_time() -> void:
 		assert_str(again[i].model).is_equal(_plan[i].model)
 
 
+func test_the_baked_plan_matches_a_fresh_one() -> void:
+	# The terrain's build tool bakes the plan (#270): it must be what the
+	# planner makes from the terrain today, or the island draws a stale one.
+	var baked: IslandPlan = IslandPlan.load_baked()
+	assert_object(baked).override_failure_message(
+			"No baked plan: run tools/terrain/build_home_island.gd").is_not_null()
+	if baked == null:
+		return
+	var spots: Array[IslandPlanner.Spot] = baked.spots()
+	assert_int(spots.size()).override_failure_message(
+			"The baked plan is stale: run tools/terrain/build_home_island.gd").is_equal(_plan.size())
+	if spots.size() != _plan.size():
+		return
+	var differ: int = 0
+	for i: int in _plan.size():
+		if spots[i].model != _plan[i].model or spots[i].kind != _plan[i].kind \
+				or spots[i].position.distance_to(_plan[i].position) > 0.001 \
+				or absf(spots[i].yaw - _plan[i].yaw) > 0.0001 \
+				or spots[i].scale3.distance_to(_plan[i].scale3) > 0.0001:
+			differ += 1
+	assert_int(differ).override_failure_message(
+			"%d spots differ from a fresh plan: run tools/terrain/build_home_island.gd" % differ).is_equal(0)
+
+
+func test_a_plan_keeps_every_spot_through_the_file() -> void:
+	var again: Array[IslandPlanner.Spot] = IslandPlan.from_spots(_plan).spots()
+	assert_int(again.size()).is_equal(_plan.size())
+	for i: int in _plan.size():
+		var a: IslandPlanner.Spot = _plan[i]
+		var b: IslandPlanner.Spot = again[i]
+		assert_bool(a.kind == b.kind and a.model == b.model and a.position == b.position \
+				and a.yaw == b.yaw and a.size == b.size and a.lean == b.lean and a.scale3 == b.scale3 \
+				and a.roll == b.roll and a.dip == b.dip and a.formation == b.formation \
+				and a.ground == b.ground and a.ledge == b.ledge and a.on_cliff == b.on_cliff).is_true()
+
+
 func test_nothing_is_on_ground_steeper_than_its_limit() -> void:
 	for spot: IslandPlanner.Spot in _plants:
 		var limit: float = _slope_limit(spot.kind)

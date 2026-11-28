@@ -46,7 +46,11 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var plan: Array[IslandPlanner.Spot] = IslandPlanner.new(_ground).plan()
+	# The plan the terrain's build tool baked, if there is one (planning
+	# afresh takes a couple of seconds on the grown island).
+	var baked: IslandPlan = IslandPlan.load_baked()
+	var plan: Array[IslandPlanner.Spot] = baked.spots() if baked != null \
+			else IslandPlanner.new(_ground).plan()
 	plants = IslandPlants.new()
 	plants.name = "Plants"
 	add_child(plants)

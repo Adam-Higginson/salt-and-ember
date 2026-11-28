@@ -3,7 +3,8 @@ extends SceneTree
 ## [HomeIslandShape] into a heightmap, works out which texture each spot gets
 ## (grass on gentle ground, rock on steep, wet rock and shingle at the
 ## waterline, flagstones on the path) and a tint for it, and saves Terrain3D's
-## region files, texture list and material under data/terrain/home_island/.
+## region files, texture list and material under data/terrain/home_island/,
+## with the plan of where the rock, trees and plants go ([IslandPlan]).
 ## Run it again after changing the shape or the textures; hand sculpting in the
 ## editor is kept only until you do. From the project folder:
 ##   godot_console.exe --headless --path . --script tools/terrain/build_home_island.gd
@@ -72,6 +73,13 @@ func _run() -> void:
 	var saved_assets: Error = ResourceSaver.save(assets, DIRECTORY.path_join("assets.tres"))
 	var material: Terrain3DMaterial = _make_material()
 	var saved_material: Error = ResourceSaver.save(material, DIRECTORY.path_join("material.tres"))
+	# Where the rock, trees and plants go, from the heights just made (#270),
+	# so the island needn't work it out each time it loads.
+	var height: Callable = func(x: float, z: float) -> float:
+		return terrain.data.get_height(Vector3(x, 0.0, z))
+	var plan: IslandPlan = IslandPlan.from_spots(IslandPlanner.new(height).plan())
+	var saved_plan: Error = ResourceSaver.save(plan, IslandPlan.PATH)
+	print("BUILD_HOME_ISLAND plan %d spots, %s" % [plan.kinds.size(), error_string(saved_plan)])
 	print("BUILD_HOME_ISLAND regions %d, assets %s, material %s" % [
 			terrain.data.get_region_count(), error_string(saved_assets),
 			error_string(saved_material)])
