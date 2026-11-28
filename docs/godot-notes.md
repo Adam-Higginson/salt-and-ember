@@ -894,6 +894,16 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Tweens that know when they're done.** `await tween.finished` waits for a whole chain of steps. Killing a tween (starting a new one over it) means it never finishes, so each part of the beat keeps its own tween if it has to outlive the next. *Ours:* the Grave's lights come up over the whole reveal on one tween, the pull and the capsize each use `_new_tween()`.
 
+## The home waters sound bed (#256)
+
+**Distance mixing by hand.** `AudioStreamPlayer3D` attenuates with distance by itself, but a looping bed (waves, wind) is easier to shape with a plain `AudioStreamPlayer` whose `volume_db` a script sets each frame from how far the listener is. `smoothstep(a, b, x)` gives the eased 0-to-1 ramp. *Ours:* `BedMix` and `BedLoop` (`scripts/sound_bed/`).
+
+**Audio buses.** A bus is a mixing channel with its own volume and effects; a player's `bus` names where it plays. Everything ambient plays on `Ambience`, so a low-pass filter there muffles it all. *Ours:* `Ambience.BUS`.
+
+**Where the ears are.** The 3D listener is the current `Camera3D` (`get_viewport().get_camera_3d()`), unless an `AudioListener3D` is made current. *Ours:* `SoundBed.listener_position()`.
+
+**Enum names can clash with engine classes.** An enum called `Curve` fails to parse because `Curve` is a Godot class; ours is `BedLoop.Falloff`.
+
 **Shared state as global shader uniforms, driven by an autoload (#257).** The wind is plain numbers in a `RefCounted` (`WindModel`, `scripts/wind/wind_model.gd`, the one everyone reads at `WindModel.shared`). The `Wind` autoload (`WindDriver`) ticks it each frame and sends it to Project Settings > Shader Globals (`wind_direction`, `wind_strength`, `wind_gust`, `wind_travel`) with `RenderingServer.global_shader_parameter_set()`. A shader reads one with `global uniform vec2 wind_direction;` (no value of its own). Scripts read the model, shaders read the globals, and they always agree. Keeping the logic in a `RefCounted` means tests build their own and need no scene. *Ours:* the `painted_sky`, `plant_sway` and `grass_blade` shaders, `WindSmoke`, `Swinging`, `RainEffect`, `WindStreaks`.
 
 **Drift that never jumps.** A cloud pattern offset by `speed * TIME` jumps if the speed changes. Offset by a running total instead (`wind_travel`, the wind integrated over time) and a change of speed only changes the rate. *Ours:* the sky clouds.
