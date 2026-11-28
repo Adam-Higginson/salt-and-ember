@@ -186,16 +186,48 @@ position = Vector3(39.6, 1.33, 5)
 position = Vector3(39.6, 1.33, 11.5)
 
 [node name="Lamp3" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(35.3, 1.6, 16.5)
+position = Vector3(34.9, 1.6, 14.8)
+rotation = Vector3(0, -2.782, 0)
 
 [node name="Lamp4" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(28.3, 5.49, 26.7)
+position = Vector3(29.8, 5.43, 27.7)
+rotation = Vector3(0, 0.892, 0)
 
 [node name="Lamp5" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(13.3, 14.37, 31.7)
+position = Vector3(17.6, 10, 21.5)
+rotation = Vector3(0, -3.022, 0)
 
 [node name="Lamp6" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-5, 22.46, 40)
+position = Vector3(11.4, 15.58, 34.5)
+rotation = Vector3(0, 0.422, 0)
+
+[node name="Lamp7" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(0.1, 20.67, 39.6)
+rotation = Vector3(0, 0.432, 0)
+
+[node name="Lamp8" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(-6.6, 26.65, 46.9)
+rotation = Vector3(0, -0.682, 0)
+
+[node name="Lamp9" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(-2.6, 33.63, 55.1)
+rotation = Vector3(0, 0.782, 0)
+
+[node name="Lamp10" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(-7.2, 40, 63.8)
+rotation = Vector3(0, -0.862, 0)
+
+[node name="Lamp11" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(33, 20.3, 68.7)
+rotation = Vector3(0, 0.782, 0)
+
+[node name="Lamp12" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(25.9, 28.02, 70.9)
+rotation = Vector3(0, 1.932, 0)
+
+[node name="Lamp13" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(13.8, 34.91, 72.6)
+rotation = Vector3(0, -0.522, 0)
 
 [node name="Bells" type="AudioStreamPlayer3D" parent="Island"]
 position = Vector3(0, 28, 56.7)

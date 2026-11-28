@@ -98,6 +98,8 @@ const WASHING_FEET: Array[Vector3] = [Vector3(-5.6, 0.0, 2.2), Vector3(-5.6, 0.0
 const WASHING_CLEAR: float = 3.0
 ## Clear ground kept round each door.
 const DOOR_CLEAR: float = 2.4
+## Clear ground kept round each lamp post.
+const LAMP_CLEAR: float = 1.3
 
 ## How many of each, as (fewest, most).
 const LANDMARKS: Vector2i = Vector2i(3, 4)
@@ -1269,6 +1271,10 @@ func _clear(at: Vector2, path_clear: float, shelf_clear: float, door_extra: floa
 		return false
 	if washing_distance(at.x, at.y) < WASHING_CLEAR:
 		return false
+	# The lamp posts beside the stair path (#273).
+	for lamp: Vector3 in HomeIslandShape.LAMPS:
+		if Vector2(lamp.x, lamp.z).distance_to(at) < LAMP_CLEAR:
+			return false
 	return shelf_distance(at.x, at.y) >= shelf_clear
 
 

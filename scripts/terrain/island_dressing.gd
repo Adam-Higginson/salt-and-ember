@@ -32,7 +32,17 @@ const PATH_WALL_REACH: float = 1.95
 const PATH_WALL_PIECE: float = 3.2
 const PATH_WALL_DROP: float = 0.2
 const PATH_WALL_MAX_HEIGHT: float = 2.6
-const PATH_WALL_LENGTH: float = 48.0
+const PATH_WALL_LENGTH: float = 120.0
+## How high a path wall stands above the path: low, a drystone edge to lean on.
+const PATH_WALL_TOP: float = 0.5
+## Stone steps where the path climbs (#273): wherever a stretch is steeper
+## than [constant STEP_FROM] degrees it is laid as steps this deep (the
+## tread) and as wide as the path's stones, each riser rising what the slope
+## does over one tread.
+const STEP_FROM: float = 9.0
+const STEP_TREAD: float = 0.4
+const STEP_WIDTH: float = 1.9
+const STEP_PROUD: float = 0.1
 
 ## The plants, once built.
 var plants: IslandPlants = null
@@ -58,6 +68,7 @@ func _build() -> void:
 	for i: int in range(1, HomeIslandShape.SHELVES.size()):
 		_wall_below(i)
 	_walls_along_paths()
+	_steps_up_the_paths()
 	_pots_at_the_doors()
 
 
@@ -148,11 +159,76 @@ func _walls_along_paths() -> void:
 					var at: Vector2 = mid + along.orthogonal() * side * PATH_WALL_REACH
 					if built >= PATH_WALL_LENGTH or path_height - _ground(at.x, at.y) < PATH_WALL_DROP:
 						continue
-					if _too_near_a_door(at, doors):
+					if _too_near_a_door(at, doors) or _on_another_leg(at, along, a.distance_to(b) / steps):
 						continue
 					count += 1
-					if _wall_piece(at, along, path_height + 0.35, count, a.distance_to(b) / steps):
+					if _wall_piece(at, along, path_height + PATH_WALL_TOP, count, a.distance_to(b) / steps):
 						built += a.distance_to(b) / steps
+
+
+## Stone steps (blocks, one MultiMesh) up every stretch of path steeper than
+## [constant STEP_FROM] degrees (#273): each step's top is the path's height
+## at its far edge, so the flight sits on the path's ramp with its risers
+## facing downhill, and its block reaches down into the ground.
+func _steps_up_the_paths() -> void:
+	var transforms: Array[Transform3D] = step_transforms()
+	if transforms.is_empty():
+		return
+	var block: BoxMesh = BoxMesh.new()
+	block.size = Vector3.ONE
+	var multi: MultiMesh = MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = block
+	multi.instance_count = transforms.size()
+	for i: int in transforms.size():
+		multi.set_instance_transform(i, transforms[i])
+	var steps: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	steps.name = "Steps"
+	steps.multimesh = multi
+	steps.material_override = wall_material
+	add_child(steps)
+
+
+## Where every step goes: a unit box scaled to the step (across, up, along)
+## and turned along the path.
+static func step_transforms() -> Array[Transform3D]:
+	var found: Array[Transform3D] = []
+	var steepest: float = tan(deg_to_rad(STEP_FROM))
+	for path: PackedVector3Array in HomeIslandShape.paths:
+		for i: int in path.size() - 1:
+			var a: Vector3 = path[i]
+			var b: Vector3 = path[i + 1]
+			var run: float = Vector2(b.x - a.x, b.z - a.z).length()
+			if run < 0.01 or absf(b.y - a.y) / run < steepest:
+				continue
+			# Climbing from the lower end to the higher.
+			var low: Vector3 = a if a.y < b.y else b
+			var high: Vector3 = b if a.y < b.y else a
+			var along: Vector2 = Vector2(high.x - low.x, high.z - low.z) / run
+			var count: int = maxi(roundi(run / STEP_TREAD), 1)
+			var tread: float = run / count
+			var rise: float = (high.y - low.y) / count
+			var yaw: float = atan2(along.x, along.y)
+			for k: int in count:
+				var middle: Vector2 = Vector2(low.x, low.z) + along * tread * (k + 0.5)
+				# A few centimetres proud, so no step is lost in the ramp under it.
+				var top: float = low.y + rise * (k + 1) + STEP_PROUD
+				var depth: float = rise + 0.45
+				var basis: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(
+						Vector3(STEP_WIDTH, depth, tread + 0.04))
+				found.append(Transform3D(basis, Vector3(middle.x, top - depth * 0.5, middle.y)))
+	return found
+
+
+## Whether a wall piece centred at [param at], running along [param along]
+## for [param length] metres, would stand on the walkway of another stretch
+## of path (where the path doubles back on itself, or a branch meets it).
+func _on_another_leg(at: Vector2, along: Vector2, length: float) -> bool:
+	for t: float in [-0.5, 0.0, 0.5]:
+		var point: Vector2 = at + along * length * t
+		if _shape.path_at(point.x, point.y).x < PATH_WALL_REACH - 0.2:
+			return true
+	return false
 
 
 func _too_near_a_door(at: Vector2, doors: Array[Vector2]) -> bool:

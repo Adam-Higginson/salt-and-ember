@@ -59,6 +59,9 @@ const DRY_TINT: Color = Color(1.0, 0.95, 0.76)
 const COOL_TINT: Color = Color(0.78, 0.88, 0.76)
 ## Ochre, worn along the path's edges.
 const OCHRE_TINT: Color = Color(1.0, 0.84, 0.6)
+## The path's flagstones themselves, a warm ochre (#A28C6E on screen), so
+## from the sea the stair path reads as a ribbon zig-zagging up (#273).
+const PATH_TINT: Color = Color(1.0, 0.86, 0.62)
 ## Dry earth, where grass is giving way to rock on a steepening slope.
 const EARTH_TINT: Color = Color(1.0, 0.86, 0.72)
 ## Heather, here and there on the higher grass.
@@ -228,6 +231,8 @@ func _home(x: float, z: float) -> float:
 
 func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
 		path_distance: float, home: float) -> Color:
+	if spot.overlay == FLAGSTONE and spot.blend > 0.5:
+		return Color(PATH_TINT, 0.5)
 	if spot.base == GRASS and spot.overlay != FLAGSTONE:
 		# Broad warm and cool patches, golden higher up.
 		# Broad, calm patches only: from the sea they read as a few big areas
@@ -243,7 +248,7 @@ func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
 		var near_home: float = 1.0 - smoothstep(0.0, 8.0, _home_distance(x, z))
 		tint = tint.lerp(HOME_TINT, maxf(near_home, home) * 0.8)
 		var worn: float = 1.0 - smoothstep(PATH_STONES, PATH_STONES + 1.8, path_distance)
-		tint = tint.lerp(OCHRE_TINT, worn * 0.6)
+		tint = tint.lerp(OCHRE_TINT, worn * 0.75)
 		var heath: float = smoothstep(0.35, 0.55, _heather.get_noise_2d(x, z)) \
 				* smoothstep(5.0, 8.0, h) * (1.0 - steep) * (1.0 - worn)
 		tint = tint.lerp(HEATHER_TINT, heath * 0.35)

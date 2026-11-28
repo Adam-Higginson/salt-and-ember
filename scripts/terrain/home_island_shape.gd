@@ -161,29 +161,39 @@ const SHELF_FADE: float = 5.0
 ## How much flat ground (a garden) each cottage gets round its footprint
 ## before that.
 const SHELF_MARGIN: float = 2.5
-## The lamp posts on land: each stands on a little flat pad at its height
-## (x, height, z), so its foot doesn't hang over the path's slope.
+## The lamp posts on land (#273): beside the stair path (on its uphill side,
+## clear of the way), about every 13 m up the main path from the jetty to the
+## summit and up the branch from the fourth cottage, so at dusk the path reads
+## from the sea as a lit thread. Each stands on a little flat pad at the
+## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
-	Vector3(35.3, 1.6, 16.5), Vector3(28.3, 5.49, 26.7), Vector3(13.3, 14.37, 31.7),
-	Vector3(-5.0, 22.46, 40.0),
+	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.43, 27.7), Vector3(17.6, 10.00, 21.5),
+	Vector3(11.4, 15.58, 34.5), Vector3(0.1, 20.67, 39.6), Vector3(-6.6, 26.65, 46.9),
+	Vector3(-2.6, 33.63, 55.1), Vector3(-7.2, 40.00, 63.8), Vector3(33.0, 20.30, 68.7),
+	Vector3(25.9, 28.02, 70.9), Vector3(13.8, 34.91, 72.6),
 ]
 const LAMP_PAD: float = 1.8
+## How far from the path's middle its stairs run on untouched by a lamp's pad.
+const LAMP_CLEAR: float = 1.0
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
 const JETTY: Vector2 = Vector2(37.8, 9.5)
 const JETTY_BED: float = -3.2
 
-## The winding path, as polylines of (x, height, z) points: the lamp posts'
-## positions and heights are on it, the cottages' doors are at its ends. The
-## first is the main way up from the jetty to the mooring; the rest branch off.
+## The winding stair path (#273), as polylines of (x, height, z) points: the
+## cottages' doors are at its ends, and the lamp posts stand beside it. The
+## first is the main way up from the jetty to the mooring, zig-zagging up the
+## terraces facing the sea; the rest branch off. No stretch is steeper than
+## [constant PATH_STEEPEST]: where the hill is steeper the path switches back.
 static var paths: Array[PackedVector3Array] = [
 	# From the jetty to the summit.
 	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(35.3, 1.6, 16.5), Vector3(31.7, 3.5, 22.5),
 	Vector3(28.3, 5.49, 26.7), Vector3(24.2, 7.05, 22.5), Vector3(17.5, 10.13, 23.3),
 	Vector3(13.3, 14.37, 31.7),
-	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-5.8, 26.45, 45.3),
-	Vector3(0.0, 30.51, 50.0), Vector3(-5.8, 35.25, 55.8), Vector3(-6.7, 40.0, 61.7),
-	Vector3(-4.2, 40.0, 64.6)]),
+	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-2.9, 24.46, 43.0),
+	Vector3(-5.8, 26.45, 45.3),
+	Vector3(0.0, 30.51, 50.0), Vector3(-5.8, 35.25, 55.8), Vector3(-3.3, 37.6, 59.2),
+	Vector3(-6.7, 40.0, 61.7), Vector3(-4.2, 40.0, 64.6)]),
 	# Along the hillside to the third cottage.
 	PackedVector3Array([Vector3(13.3, 14.37, 31.7), Vector3(5.0, 14.29, 30.3), Vector3(-6.7, 14.29, 31.7),
 	Vector3(-16.7, 14.29, 33.3), Vector3(-19.2, 14.29, 36.7)]),
@@ -192,9 +202,13 @@ static var paths: Array[PackedVector3Array] = [
 	Vector3(35.8, 15.58, 53.3), Vector3(35.0, 16.42, 56.7)]),
 	# From the fourth cottage to the sixth, and on to the summit.
 	PackedVector3Array([Vector3(35.0, 16.42, 62.5), Vector3(32.5, 19.61, 66.7), Vector3(27.5, 24.0, 71.7),
-	Vector3(24.2, 28.14, 71.3), Vector3(18.3, 31.17, 69.2), Vector3(14.2, 35.25, 70.8),
+	Vector3(25.5, 26.07, 74.7), Vector3(24.2, 28.14, 71.3), Vector3(18.3, 31.17, 69.2),
+	Vector3(17.3, 33.21, 72.6), Vector3(14.2, 35.25, 70.8), Vector3(10.7, 37.6, 68.8),
 	Vector3(9.2, 40.0, 72.5), Vector3(6.0, 40.0, 71.5)]),
 ]
+
+## The steepest a stretch of path climbs (degrees): stairs, not a ladder.
+const PATH_STEEPEST: float = 34.0
 
 ## Sea stacks and boulders at the waterline: x, z, radius, height above the
 ## sea. The old greybox's four rocks come first, then the rock spurs that
@@ -564,6 +578,8 @@ func _lay_footings(x: float, z: float, h: float) -> float:
 		var pad: float = 1.0 - smoothstep(LAMP_PAD, LAMP_PAD + 0.95,
 				Vector2(x - lamp.x, z - lamp.z).length())
 		if pad > 0.0:
+			# Not on the path itself beside it (#273): its stairs keep climbing.
+			pad *= smoothstep(LAMP_CLEAR, LAMP_CLEAR + 0.35, path_at(x, z).x)
 			h = lerpf(h, lamp.y, pad)
 	var bed: float = (1.0 - smoothstep(2.5, 6.0, absf(x - JETTY.x))) \
 			* (1.0 - smoothstep(7.0, 11.0, absf(z - JETTY.y)))
