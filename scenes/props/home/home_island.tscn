@@ -7,7 +7,7 @@
 
 [node name="HomeIsland" type="Node3D"]
 
-[node name="Terrain" type="Terrain3D" parent="."]
+[node name="Terrain" type="Terrain3D" parent="." groups=["ground"]]
 data_directory = "res://data/terrain/home_island"
 material = ExtResource("2_material")
 assets = ExtResource("1_assets")
