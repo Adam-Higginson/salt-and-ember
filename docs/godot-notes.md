@@ -959,3 +959,13 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Things "at infinity" follow the camera.** Something that should always be far away (a skybox, distant islands) can move with the camera across the ground each frame, so it never gets nearer however far you go; at hundreds of metres, keeping its bearing fixed looks right. *Ours:* `FarIslands._process`.
 
 **Timing the GPU.** `RenderingServer.viewport_set_measure_render_time(rid, true)`, then `viewport_get_measured_render_time_gpu(rid)` each frame, gives the milliseconds the GPU spent drawing that viewport. Average many frames and switch the thing on and off in turn; also time a switch that does nothing, to see how noisy the timer is. *Ours:* the costs in `docs/look.md`.
+
+## Sea stacks and the hero view (#275, #276)
+
+**A camera kept for looking, not playing.** A scene can hold more than one `Camera3D`; only the current one draws. One left with `current` off does nothing in the game, but in the editor you can select it and tick *Preview* in the 3D view's toolbar to look through it. *Ours:* `HeroView` in home waters, the frame the island is composed for.
+
+**Where a point lands in a camera's frame, by hand.** Move the point into the camera's own space (`camera.global_transform.affine_inverse() * point`): in front of the camera is negative z. Dividing x and y by the distance ahead, and by `tan(fov / 2)` (and the aspect for x, since the camera keeps its height), gives -1 to 1 across the frame. `Camera3D.unproject_position()` does the same in pixels but needs a viewport of the right size; the sum doesn't. *Ours:* `hero_view_test.gd`.
+
+**A script that extends another of ours.** `SeaStack extends KeepClear` gets the wall's `radius` and `hold_off()` for nothing and adds its own size, so `HomeWaters` treats a stack as one more wall in its `walls` list. *Ours:* `scripts/terrain/sea_stack.gd`.
+
+**Fading a mesh's edges with its vertex colours.** With `transparency` set to *Alpha* and *Vertex Color > Use as Albedo* on, each vertex's colour alpha says how see-through the mesh is there, blended smoothly across each triangle, so a strip can fade out at its edges instead of ending in a line. See-through things are drawn after solid ones, sorted by distance, and don't write depth. *Ours:* `FarIslands`, whose skylines, ends and feet fade into the haze.
