@@ -10,7 +10,7 @@ uniform vec4 warm_color : source_color = vec4(1.0, 0.68, 0.38, 1.0);
 // The direction towards the sun, as in the water's material.
 uniform vec3 sun_direction = vec3(-0.37, 0.055, -0.93);
 // How strong the dabs are overall.
-uniform float strength : hint_range(0.0, 2.0) = 0.85;
+uniform float strength : hint_range(0.0, 2.0) = 0.7;
 // A noise for the ragged edge of each dab.
 uniform sampler2D dab_noise : filter_linear, repeat_enable;
 
