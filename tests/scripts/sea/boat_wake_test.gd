@@ -43,6 +43,17 @@ func test_a_faster_boat_leaves_a_longer_wake() -> void:
 	assert_float(fast.trail_length()).is_greater(slow.trail_length() * 2.0)
 
 
+func test_the_wake_opens_into_a_v_behind_the_stern() -> void:
+	var wake: BoatWake = _new_wake()
+	var near: float = wake.half_width_at(0.0, 0.0, 1.0)
+	var far: float = wake.half_width_at(6.0, 0.0, 1.0)
+	# About as wide as a real boat's wake: a third of the way back, each side.
+	assert_float(far - near).is_equal_approx(6.0 * wake.spread, 0.001)
+	assert_float(far).is_greater(near * 3.0)
+	# And it spreads a little more as it ages.
+	assert_float(wake.half_width_at(6.0, 1.0, 1.0)).is_greater(far)
+
+
 func test_foam_laid_faster_is_stronger() -> void:
 	var wake: BoatWake = _new_wake()
 	var stern: Vector2 = _row(wake, 0.8, 1.0)

@@ -1,8 +1,9 @@
 class_name BoatWake
 extends Node3D
 ## The rowboat's wake and bow wave (#259): a ribbon of foam along the path its
-## stern has just taken, fading and spreading as it ages, and two little curls
-## of foam either side of the stem that grow with the boat's speed.
+## stern has just taken, opening into a V behind the stern and fading as it
+## ages, and two little curls of foam either side of the stem that grow with
+## the boat's speed.
 ##
 ## Place it under the [Rowboat]. Every frame it lays a new spot of wake behind
 ## the stern once the boat has moved on [member spacing] metres, forgets spots
@@ -23,10 +24,14 @@ extends Node3D
 @export var spacing: float = 0.35
 ## How far behind the boat's middle its stern is, in metres.
 @export var stern_distance: float = 1.45
-## Half the wake's width where it's laid, in metres; it spreads as it ages.
+## Half the wake's width at the stern, in metres.
 @export var half_width: float = 0.4
-## How much wider it has spread when it's gone, as a share of its new width.
-@export var spread: float = 1.6
+## How fast the wake opens into a V behind the stern: metres of half-width
+## for every metre behind it (0.33 is about the angle of a real boat's wake).
+@export var spread: float = 0.33
+## How much wider it has spread by the time it's gone, besides the V, as a
+## share of [member half_width].
+@export var age_spread: float = 1.0
 ## Slower than this (metres a second) the boat lays no wake; at
 ## [member full_speed] and over the foam is as strong as it gets.
 @export var still_speed: float = 0.25
@@ -138,6 +143,13 @@ static func power_of(speed: float, still: float, full: float) -> float:
 	return clampf(inverse_lerp(still, full, speed), 0.0, 1.0)
 
 
+## Half the wake's width [param behind] metres (along its path) behind the
+## stern, for foam [param age] old (0 to 1) laid at [param power]: it opens
+## into a V with distance and spreads a little more as it ages.
+func half_width_at(behind: float, age: float, power: float) -> float:
+	return half_width * (0.6 + 0.4 * power) + behind * spread + half_width * age_spread * age
+
+
 ## How big the bow wave is going [param speed] ahead (negative is backing
 ## water): nothing below [param from], growing smoothly to 1 at [param full].
 static func bow_strength(speed: float, from: float, full: float) -> float:
@@ -193,13 +205,18 @@ func _build_ribbon(stern: Vector2, power_now: float) -> void:
 		powers.append(power_now)
 	if spots.size() < 2:
 		return
+	# How far each spot is behind the stern, along the path.
+	var behind: PackedFloat32Array = PackedFloat32Array()
+	behind.resize(spots.size())
+	for i: int in range(spots.size() - 2, -1, -1):
+		behind[i] = behind[i + 1] + spots[i].distance_to(spots[i + 1])
 	_ribbon_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i: int in spots.size():
 		var before: Vector2 = spots[maxi(i - 1, 0)]
 		var after: Vector2 = spots[mini(i + 1, spots.size() - 1)]
 		var along: Vector2 = (after - before).normalized()
 		var across: Vector2 = Vector2(-along.y, along.x)
-		var width: float = half_width * (1.0 + spread * ages[i]) * (0.6 + 0.4 * powers[i])
+		var width: float = half_width_at(behind[i], ages[i], powers[i])
 		var colour: Color = Color(ages[i], powers[i], 0.0, 1.0)
 		for edge: int in 2:
 			var offset: Vector2 = across * width * (1.0 if edge == 0 else -1.0)

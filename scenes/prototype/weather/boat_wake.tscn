@@ -18,11 +18,11 @@ normalize = true
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wake"]
 render_priority = 1
 shader = ExtResource("2_foam")
-shader_parameter/foam_color = Color(0.62, 0.6, 0.8, 1)
+shader_parameter/foam_color = Color(0.78, 0.71, 0.74, 1)
 shader_parameter/warm_color = Color(1, 0.7, 0.42, 1)
 shader_parameter/sun_direction = Vector3(-0.37, 0.055, -0.93)
 shader_parameter/foam_noise = SubResource("NoiseTexture2D_wake")
-shader_parameter/opacity = 0.7
+shader_parameter/opacity = 0.75
 shader_parameter/lift = 0.04
 
 [node name="BoatWake" type="Node3D"]
