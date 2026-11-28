@@ -73,6 +73,10 @@ func test_the_lanterns_float_is_weaker_the_dimmer_he_is() -> void:
 	# His light gutters harder than when he's well.
 	_spirit.rekindle(0.0)
 	assert_float(light.amount).is_greater(calm_amount)
+	# Only while he's low: in ordinary play, however dim, he doesn't sag.
+	Game.dialogue.clear(LanternSpirit.LOW_FLAG)
+	assert_float(_spirit.weakness()).is_equal(0.0)
+	assert_float(_spirit.goal_spot().y).is_equal_approx(strong.y, 0.001)
 	# Starting out, he's weak but not as weak as he'll be.
 	assert_float(_awakening.starting_warmth).is_greater(_spirit.min_warmth)
 

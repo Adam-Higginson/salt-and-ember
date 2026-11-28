@@ -267,9 +267,13 @@ func murmur(words: String) -> void:
 
 
 ## How weak he looks, 0 (his usual self) to 1 (as weak as he gets), from how
-## warm he is: below [member weak_below] he floats lower and lags, bobs more
+## warm he is while he's low: below [member weak_below] he floats lower and lags, bobs more
 ## and his light gutters.
 func weakness() -> float:
+	# Only while he's low (the ship's dark start): an ordinary dim spell in
+	# play doesn't make him sag.
+	if not is_low():
+		return 0.0
 	return clampf(remap(warmth, min_warmth, weak_below, 1.0, 0.0), 0.0, 1.0)
 
 
