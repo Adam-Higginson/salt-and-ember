@@ -155,8 +155,10 @@ func test_circling_loops_stay_well_above_the_terrain() -> void:
 		loops.append(gull)
 	for gull: Gull in loops:
 		for i: int in 64:
-			var at: Vector2 = gull.circuit_centre + Vector2.from_angle(TAU * float(i) / 64.0) 					* gull.circuit_radius
-			assert_float(gull.circuit_height - 1.2 - shape.height_at(at.x, at.y)) 					.is_greater(Gull.GROUND_MARGIN - 1.7)
+			var at: Vector2 = gull.circuit_centre + Vector2.from_angle(TAU * float(i) / 64.0) \
+					* gull.circuit_radius
+			assert_float(gull.circuit_height - 1.2 - shape.height_at(at.x, at.y)) \
+					.is_greater(Gull.GROUND_MARGIN - 1.7)
 
 
 func test_a_flushed_gull_never_flies_into_the_ground() -> void:
