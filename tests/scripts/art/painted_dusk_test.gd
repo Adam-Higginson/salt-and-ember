@@ -11,6 +11,11 @@ const WATER_BODY: String = "res://shaders/water.gdshaderinc"
 const NIGHT_WATER: ShaderMaterial = preload("res://assets/placeholder/materials/water.tres")
 const DUSK_WATER: ShaderMaterial = preload("res://assets/placeholder/materials/water_dusk.tres")
 const HOME_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+const HOME_DUSK: Environment = preload("res://data/art/environments/home_dusk.tres")
+## How far you see the island from when rowing in, and the buoy from the
+## jetty, in metres.
+const ISLAND_VIEW: float = 80.0
+const BUOY_VIEW: float = 160.0
 ## The dusk dials: each one's default must switch its effect off.
 const DUSK_DIALS: Array[StringName] = [
 	&"reflect_sky", &"glitter", &"far_blend", &"foam_crisp", &"paint_waves",
@@ -71,12 +76,56 @@ func test_contact_foam_is_only_in_the_clear_water() -> void:
 		at = body.find("edge_foam", at + 1)
 
 
+func test_lamp_streaks_are_only_in_the_clear_water() -> void:
+	# The lamps' warm streaks (#274) are drawn by the dusk water alone: the
+	# night water's shader has none of their code, every mention of them in
+	# the shared body is inside a CLEAR_WATER part, and the night material
+	# sets none of their dials.
+	assert_str(WATER_SHADER.code).not_contains("lamp")
+	var body: String = FileAccess.get_file_as_string(WATER_BODY)
+	var at: int = body.find("lamp_")
+	assert_int(at).is_greater(0)
+	while at >= 0:
+		var fence: int = body.rfind("#ifdef CLEAR_WATER", at)
+		var closed: int = body.rfind("#endif", at)
+		assert_int(fence).is_greater(closed)
+		at = body.find("lamp_", at + 1)
+	for dial: StringName in [&"lamp_count", &"lamp_streaks", &"lamp_spot", &"lamp_color"]:
+		assert_object(NIGHT_WATER.get_shader_parameter(dial)).is_null()
+	assert_str(_default_of(&"lamp_streaks")).is_equal("0.0")
+	assert_str(_default_of(&"lamp_count")).is_equal("0")
+	assert_float(DUSK_WATER.get_shader_parameter(&"lamp_streaks")).is_greater(0.0)
+
+
 func test_the_dusk_water_is_a_little_see_through() -> void:
 	assert_object(DUSK_WATER.shader).is_same(CLEAR_SHADER)
 	assert_str(CLEAR_SHADER.code).contains("#define CLEAR_WATER")
 	var clarity: float = DUSK_WATER.get_shader_parameter(&"clarity")
 	assert_float(clarity).is_greater(0.0)
 	assert_float(clarity).is_less(1.0)
+
+
+func test_the_haze_stays_light_and_cool_and_warms_towards_the_sun() -> void:
+	# The haze (#275) is the dusk's own fog, thickened a touch and warmed
+	# towards the sun; it must keep the #247 look: thin, indigo, the island
+	# and the buoy clear.
+	assert_bool(HOME_DUSK.fog_enabled).is_true()
+	assert_int(HOME_DUSK.fog_mode).is_equal(Environment.FOG_MODE_EXPONENTIAL)
+	assert_float(HOME_DUSK.fog_density).is_between(0.0008, 0.002)
+	assert_float(HOME_DUSK.fog_sun_scatter).is_between(0.05, 0.3)
+	assert_float(HOME_DUSK.fog_aerial_perspective).is_between(0.3, 0.8)
+	assert_float(HOME_DUSK.fog_sky_affect).is_less_equal(0.25)
+	var tint: Color = HOME_DUSK.fog_light_color
+	assert_float(tint.b).is_greater(tint.r)
+	assert_float(tint.b).is_greater(tint.g)
+
+
+func test_the_haze_leaves_the_island_and_the_buoy_clear() -> void:
+	# Exponential fog: the share of the haze in front of something so far away.
+	var island: float = 1.0 - exp(-HOME_DUSK.fog_density * ISLAND_VIEW)
+	var buoy: float = 1.0 - exp(-HOME_DUSK.fog_density * BUOY_VIEW)
+	assert_float(island).is_less(0.1)
+	assert_float(buoy).is_less(0.25)
 
 
 func test_home_waters_uses_the_dusk_environment_and_sea() -> void:
