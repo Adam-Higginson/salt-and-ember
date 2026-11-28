@@ -21,12 +21,12 @@ detiling_rotation = 0.4
 detiling_shift = 0.3
 
 [sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_4xxgt"]
-name = "Purple-grey rock"
+name = "Grey-violet rock"
 id = 1
 albedo_texture = ExtResource("3_tutie")
 normal_texture = ExtResource("4_7pfcn")
-normal_depth = 0.8
-uv_scale = 0.11111111
+normal_depth = 0.4
+uv_scale = 0.083333336
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
