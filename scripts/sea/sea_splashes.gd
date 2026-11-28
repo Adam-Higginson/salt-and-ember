@@ -62,7 +62,7 @@ const DEFAULT_WIND: Vector3 = Vector3(0.7, 0.0, -0.3)
 ## How long a shaped piece lasts, and how big it is (metres), from a crest
 ## just over [member crest_from] to a very sharp one.
 @export var piece_seconds: float = 1.0
-@export var piece_sizes: Vector2 = Vector2(0.7, 1.2)
+@export var piece_sizes: Vector2 = Vector2(0.45, 0.85)
 ## How long a puff of mist lasts, and how wide it is.
 @export var mist_seconds: float = 1.8
 @export var mist_sizes: Vector2 = Vector2(1.0, 1.8)
@@ -70,7 +70,7 @@ const DEFAULT_WIND: Vector3 = Vector3(0.7, 0.0, -0.3)
 ## last and how big they are.
 @export_range(0, 8) var drops_per_splash: int = 5
 @export var drop_seconds: float = 1.1
-@export var drop_sizes: Vector2 = Vector2(0.08, 0.15)
+@export var drop_sizes: Vector2 = Vector2(0.03, 0.055)
 ## How hard the drops fall, in metres a second a second.
 @export var gravity: float = 7.0
 
@@ -80,6 +80,11 @@ const DEFAULT_WIND: Vector3 = Vector3(0.7, 0.0, -0.3)
 @export var drop_material: Material
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## The waves the pieces ride, as they were this frame (null: no sea, so the
+## pieces stay where they were thrown up).
+var _waves: WaveSettings = null
+var _wave_time: float = 0.0
+var _level: float = 0.0
 var _wait: float = 0.0
 ## Per post, seconds until it can splash again.
 var _resting: PackedFloat32Array = PackedFloat32Array()
@@ -106,6 +111,16 @@ class SplashBit:
 	## A random number for the shader's noise, so no two look the same.
 	var seed: float = 0.0
 	var facing: Basis = Basis.IDENTITY
+	## A shaped piece rides the water it was thrown up from: the still-water
+	## point it came from, carried by the waves (see [method Waves.offset]),
+	## so a crest lifting under it doesn't swallow it. [member position] is
+	## then how far it has risen and drifted from there.
+	var rides: bool = false
+	var still: Vector2 = Vector2.ZERO
+	## A crown stays round its post: it only rises and falls with the water,
+	## at [member anchor]'s x and z.
+	var stays_put: bool = false
+	var anchor: Vector3 = Vector3.ZERO
 	## The water's height where it was thrown up: drops end there.
 	var floor_y: float = 0.0
 
@@ -125,7 +140,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(sea):
 		sea = get_tree().get_first_node_in_group(&"sea") as Sea
-	if sea != null and sea.settings != null:
+	_waves = sea.settings if sea != null else null
+	if _waves != null:
+		_wave_time = sea.time
+		_level = sea.global_position.y
 		_wait -= delta
 		if _wait <= 0.0:
 			_wait += try_seconds
@@ -178,6 +196,12 @@ func splash(at: Vector3, shape: Shape, toward: Vector2, power: float = 0.5) -> v
 	var size: float = lerpf(piece_sizes.x, piece_sizes.y, clampf(power, 0.0, 1.0))
 	size *= _rng.randf_range(0.85, 1.15)
 	var piece: SplashBit = _bit(at, piece_seconds, size)
+	if _waves != null:
+		piece.rides = true
+		piece.still = Waves.still_point(_waves, Vector2(at.x, at.z), _wave_time)
+		piece.stays_put = shape == Shape.CROWN
+		piece.anchor = at
+		piece.position = Vector3.ZERO
 	var flat: Vector2 = toward.normalized() if toward.length() > 0.001 else Vector2(0.0, -1.0)
 	flat = flat.rotated(_rng.randf_range(-0.35, 0.35))
 	piece.facing = _facing(flat) if shape != Shape.CROWN else Basis(Vector3.UP, _rng.randf() * TAU)
@@ -187,7 +211,7 @@ func splash(at: Vector3, shape: Shape, toward: Vector2, power: float = 0.5) -> v
 	splashed.emit(at, shape)
 
 	if _mists.size() < MAX_MISTS:
-		var mist: SplashBit = _bit(at + Vector3(0.0, 0.15, 0.0), mist_seconds,
+		var mist: SplashBit = _bit(at + Vector3(0.0, 0.35, 0.0), mist_seconds,
 				lerpf(mist_sizes.x, mist_sizes.y, _rng.randf()) * (0.7 + 0.6 * power))
 		mist.velocity = Vector3(flat.x * 0.3, 0.35, flat.y * 0.3)
 		_mists.append(mist)
@@ -200,7 +224,7 @@ func splash(at: Vector3, shape: Shape, toward: Vector2, power: float = 0.5) -> v
 		var out: Vector2 = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.5, 1.4)
 		if shape != Shape.CROWN:
 			out += flat * _rng.randf_range(0.6, 1.6)
-		drop.velocity = Vector3(out.x, _rng.randf_range(2.6, 4.2) * (0.8 + 0.4 * power), out.y)
+		drop.velocity = Vector3(out.x, _rng.randf_range(1.8, 3.2) * (0.8 + 0.4 * power), out.y)
 		_drops.append(drop)
 
 
@@ -340,10 +364,21 @@ func _draw_pieces() -> void:
 			var width: float = piece.size * (0.8 + 0.4 * piece.age)
 			var height: float = piece.size * (0.3 + 0.7 * rise) * (1.0 - 0.15 * piece.age)
 			var turn: Basis = piece.facing.scaled_local(Vector3(width, height, width))
-			layer.set_instance_transform(i, Transform3D(turn, piece.position))
+			layer.set_instance_transform(i, Transform3D(turn, _riding(piece) + piece.position))
 			layer.set_instance_custom_data(i, Color(piece.age, piece.seed, piece.size, 0.0))
 	_draw_sprites(_mist_layer, _mists, 1.0)
 	_draw_sprites(_drop_layer, _drops, 0.0)
+
+
+# Where the water [param piece] rides is now: its still-water point carried
+# by the waves, or nothing (its position is already in the world).
+func _riding(piece: SplashBit) -> Vector3:
+	if not piece.rides or _waves == null:
+		return Vector3.ZERO
+	var moved: Vector3 = Waves.offset(_waves, piece.still, _wave_time)
+	if piece.stays_put:
+		return Vector3(piece.anchor.x, _level + moved.y, piece.anchor.z)
+	return Vector3(piece.still.x + moved.x, _level + moved.y, piece.still.y + moved.z)
 
 
 func _draw_sprites(layer: MultiMesh, bits: Array[SplashBit], grows: float) -> void:
@@ -352,7 +387,7 @@ func _draw_sprites(layer: MultiMesh, bits: Array[SplashBit], grows: float) -> vo
 		var bit: SplashBit = bits[i]
 		var size: float = bit.size * (0.6 + 0.8 * bit.age * grows + (1.0 - grows))
 		layer.set_instance_transform(i, Transform3D(Basis.IDENTITY, bit.position))
-		layer.set_instance_custom_data(i, Color(bit.age, bit.seed, size, 0.0))
+		layer.set_instance_custom_data(i, Color(bit.age, bit.seed, size, bit.floor_y))
 
 
 func _layer(layer_name: String, mesh: Mesh, material: Material, capacity: int) -> MultiMesh:

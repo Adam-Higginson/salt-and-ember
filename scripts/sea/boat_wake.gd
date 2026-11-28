@@ -155,9 +155,9 @@ static func bow_mesh(steps: int = 8) -> ArrayMesh:
 		var first: int = 0 if side < 0.0 else (steps + 1) * 3
 		for step: int in steps + 1:
 			var t: float = float(step) / float(steps)
-			var hull: Vector3 = Vector3(side * 0.55 * sqrt(t), 0.0, 1.3 * t)
-			var out: Vector3 = Vector3(side * (0.2 + 0.55 * t), 0.0, 0.2 * t)
-			var ridge: float = 0.16 * sin(PI * minf(t * 1.4, 1.0)) * (1.0 - 0.4 * t)
+			var hull: Vector3 = Vector3(side * 0.6 * sqrt(t), 0.0, 1.6 * t)
+			var out: Vector3 = Vector3(side * (0.3 + 0.9 * t), 0.0, 0.3 * t)
+			var ridge: float = 0.2 * sin(PI * minf(t * 1.4, 1.0)) * (1.0 - 0.4 * t)
 			var across: Array[Vector3] = [hull, hull + out * 0.55 + Vector3.UP * ridge, hull + out]
 			var uvs: Array[float] = [0.5, 0.8, 1.0]
 			for i: int in 3:

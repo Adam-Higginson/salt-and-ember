@@ -4,7 +4,9 @@
 // how soft it is: mist is a wide, soft, ragged cloud that fades away, a drop
 // a small crisp blob with a bright spot.
 //
-// INSTANCE_CUSTOM: x its age (0 to 1), y a random seed, z its size in metres.
+// INSTANCE_CUSTOM: x its age (0 to 1), y a random seed, z its size in metres,
+// w the water's height where it was thrown up. A quad crossing the water would
+// be cut off in a hard line, so it fades out towards that height.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
 
@@ -27,6 +29,9 @@ uniform sampler2D edge_noise : filter_linear_mipmap, repeat_enable;
 varying float v_age;
 varying float v_seed;
 varying float v_sunward;
+varying float v_floor;
+varying float v_size;
+varying float v_height;
 
 void vertex() {
 	float size = INSTANCE_CUSTOM.z;
@@ -38,6 +43,9 @@ void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * facing;
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	v_age = INSTANCE_CUSTOM.x;
+	v_floor = INSTANCE_CUSTOM.w;
+	v_size = size;
+	v_height = (facing * vec4(VERTEX, 1.0)).y;
 	v_seed = INSTANCE_CUSTOM.y;
 	vec3 from_eye = MODEL_MATRIX[3].xyz - CAMERA_POSITION_WORLD;
 	v_sunward = max(dot(normalize(from_eye.xz + vec2(0.0001)),
@@ -53,5 +61,6 @@ void fragment() {
 	vec3 colour = mix(cool_color.rgb, warm_color.rgb, v_sunward * v_sunward);
 	float spot = glint * (1.0 - smoothstep(0.0, 0.14, length(p - vec2(-0.08, -0.12))));
 	ALBEDO = colour * (0.85 + 0.5 * v_sunward * v_sunward) + spot;
-	ALPHA = shape * fade * strength;
+	float above = smoothstep(v_floor, v_floor + 0.25 + 0.25 * v_size, v_height);
+	ALPHA = shape * fade * strength * above;
 }

@@ -468,19 +468,21 @@ void fragment() {
 		// edge broken by a noise drifting on the water, and a second thin
 		// line pulses out from it and fades.
 		float eye_dist = length(VERTEX);
-		float turn = texture(foam_noise, v_world.xz * 0.9).r * 6.2832;
+		// The taps turn slowly across the water, so their pattern never shows,
+		// but neighbouring pixels share it (a fast turn would speckle).
+		float turn = texture(foam_noise, v_world.xz * 0.05).r * 6.2832;
 		float gap = contact_gap(v_world, SCREEN_UV, eye_dist, edge_foam_width * 0.7, turn,
 				PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, CAMERA_POSITION_WORLD);
 		float lifted = clamp(v_height * 0.6 + 0.5, 0.0, 1.0);
 		float width = edge_foam_width * (1.0 + edge_foam_swell * (lifted - 0.5) * 2.0);
-		float broken = texture(foam_noise, v_world.xz * 0.45 + vec2(TIME * 0.02, -TIME * 0.015)).r;
-		float fine = texture(foam_noise, v_world.xz * 1.4 - vec2(0.0, TIME * 0.04)).r;
-		float ragged = (broken * 0.65 + fine * 0.35 - 0.5) * width * 0.9;
+		float broken = texture(foam_noise, v_world.xz * 0.16 + vec2(TIME * 0.02, -TIME * 0.015)).r;
+		float fine = texture(foam_noise, v_world.xz * 0.42 - vec2(0.0, TIME * 0.04)).r;
+		float ragged = (broken * 0.75 + fine * 0.25 - 0.5) * width * 0.7;
 		float core = 1.0 - smoothstep(width * 0.55, width * 0.7, gap + ragged);
 		float travel = fract(TIME * 0.35 + broken * 0.4);
 		float ring_at = width * (0.8 + travel * 0.9);
 		float ring = (1.0 - smoothstep(width * 0.06, width * 0.14, abs(gap + ragged * 0.5 - ring_at)))
-				* (1.0 - travel) * smoothstep(0.45, 0.55, fine);
+				* (1.0 - travel) * smoothstep(0.35, 0.5, fine);
 		edge_band = max(core, ring * 0.8) * edge_foam;
 		// Which side of the thing this is: the gap grows away from it, so its
 		// slope across the water points out from it. Brighter where that

@@ -15,14 +15,14 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabl
 
 #include "res://shaders/wave_surface.gdshaderinc"
 
-uniform vec4 foam_color : source_color = vec4(0.8, 0.8, 0.92, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.62, 0.6, 0.8, 1.0);
 uniform vec4 warm_color : source_color = vec4(1.0, 0.7, 0.42, 1.0);
 // The direction towards the sun, as in the water's material.
 uniform vec3 sun_direction = vec3(-0.37, 0.055, -0.93);
 // A seamless noise for breaking the foam into patches.
 uniform sampler2D foam_noise : filter_linear_mipmap, repeat_enable;
 // How solid the newest foam is, and how far above the water it's drawn.
-uniform float opacity : hint_range(0.0, 1.0) = 0.85;
+uniform float opacity : hint_range(0.0, 1.0) = 0.7;
 uniform float lift = 0.04;
 // How strong this one is (the bow wave grows with speed). Set per node.
 instance uniform float strength = 1.0;
@@ -48,12 +48,13 @@ void fragment() {
 	float coarse = texture(foam_noise, v_world.xz * 0.22 + vec2(TIME * 0.01, 0.0)).r;
 	float fine = texture(foam_noise, v_world.xz * 0.9 - vec2(0.0, TIME * 0.03)).r;
 	float churn = coarse * 0.6 + fine * 0.4;
-	// Two lines along the edges last longest; the churned middle opens up
-	// into patches as it ages, then those break up too.
-	float lines = (1.0 - smoothstep(0.05, 0.14 + age * 0.08, abs(across - 0.8)))
-			* smoothstep(0.25 + age * 0.45, 0.35 + age * 0.45, fine + 0.15);
-	float middle = (1.0 - smoothstep(0.3, 0.75, across))
-			* smoothstep(0.3 + age * 0.4, 0.4 + age * 0.4, churn);
+	// Two thin broken lines along the edges last longest; the middle is a few
+	// churned patches that open up and break away as they age.
+	float wobble = (coarse - 0.5) * 0.2;
+	float lines = (1.0 - smoothstep(0.03, 0.07 + age * 0.06, abs(across - 0.8 + wobble)))
+			* smoothstep(0.42 + age * 0.3, 0.5 + age * 0.3, coarse * 0.7 + fine * 0.3);
+	float middle = (1.0 - smoothstep(0.25, 0.7, across))
+			* smoothstep(0.56 + age * 0.22, 0.63 + age * 0.22, churn);
 	float shape = max(lines, middle) * (1.0 - smoothstep(0.9, 1.0, across));
 	float life = 1.0 - smoothstep(0.45, 1.0, age);
 	// Painted: a crisp edge, not a soft fade.

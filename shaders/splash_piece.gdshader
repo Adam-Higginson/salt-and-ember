@@ -14,17 +14,17 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 
 // The water's lit face, its shaded face, and the sun's colour it catches.
-uniform vec4 lit_color : source_color = vec4(0.82, 0.84, 0.96, 1.0);
-uniform vec4 shade_color : source_color = vec4(0.45, 0.45, 0.7, 1.0);
+uniform vec4 lit_color : source_color = vec4(0.66, 0.64, 0.84, 1.0);
+uniform vec4 shade_color : source_color = vec4(0.3, 0.29, 0.52, 1.0);
 uniform vec4 warm_color : source_color = vec4(1.0, 0.7, 0.42, 1.0);
 // The direction towards the sun, as in the water's material.
 uniform vec3 sun_direction = vec3(-0.37, 0.055, -0.93);
 // How much brighter the edge being eaten away is: a rim of foam.
-uniform float rim : hint_range(0.0, 1.0) = 0.25;
+uniform float rim : hint_range(0.0, 1.0) = 0.3;
 // The noise the piece wears away through, and how much the top goes first.
 uniform sampler2D erode_noise : filter_linear_mipmap, repeat_enable;
-uniform float erode_scale = 1.6;
-uniform float top_first : hint_range(0.0, 1.0) = 0.4;
+uniform float erode_scale = 1.0;
+uniform float top_first : hint_range(0.0, 1.0) = 0.6;
 // How bright it is overall.
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 
@@ -44,9 +44,9 @@ void vertex() {
 
 void fragment() {
 	vec2 nuv = vec2(UV.x * 2.0, UV.y) * erode_scale + vec2(v_seed * 7.31, v_seed * 3.17);
-	float noise = texture(erode_noise, nuv).r * 0.65 + texture(erode_noise, nuv * 2.7 + 0.4).r * 0.35;
+	float noise = texture(erode_noise, nuv).r * 0.8 + texture(erode_noise, nuv * 2.7 + 0.4).r * 0.2;
 	// Eats in from the top, and from the ragged edges, as it ages.
-	float wear = v_age * 1.15 - 0.12 + UV.y * top_first * (0.3 + v_age);
+	float wear = v_age * 1.1 + 0.05 + UV.y * top_first * (0.3 + v_age);
 	float body = noise - wear;
 	ALPHA = smoothstep(0.0, 0.04, body);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
