@@ -118,3 +118,13 @@ The island is a `Terrain3D` node (`scenes/props/home/home_island.tscn`), seen on
 - **The textures** are in `assets/placeholder/textures/terrain/`, in the terrain's order: 0 grass, 1 purple-grey rock, 2 wet rock, 3 shingle, 4 flagstones (the path). The first four are painted by `tools/terrain/paint_terrain_textures.gd` from seamless noise (run it, then import). The flagstones and the drystone wall are painted pictures made for the island (originals in `tools/terrain/originals/`, shrunk to 512; their bumps are read from their own brightness so they line up with the stones). To change one texture's look, edit its colours in the painter; to change how big its repeats are, change `tile` in `build_home_island.gd` (metres per repeat).
 - **Which texture goes where** is worked out by the build tool: grass on gentle ground, rock where it is steepest, wet rock below about 2 m above the sea, shingle in the cove and on the beach, flagstones on the path. Patches of warm and cool tint and purple heather are in the colour map, and rock gets moss on its upward-facing parts.
 - **Dressing** (`Dressing` node, `scripts/terrain/island_dressing.gd`): greybox trees, heather and drystone walls, set on the ground when the scene starts, for the Meshy kit to replace.
+
+## The shared wind (#257)
+
+One wind (`scripts/wind/wind_model.gd`, ticked by the `Wind` autoload) leans everything the same way: a direction that veers slowly (about 0.45 rad from +x towards +z, plus or minus 0.3), a strength (1 is the breeze the scenes were tuned at, 3 a gale) and slow shared gusts (waves of 41 s and 17 s).
+
+- **Who reads it.** Clouds (`painted_sky`, via `wind_travel`, 9.5 m/s at strength 1), palms and grass (`plant_sway`, `grass_blade`), cottage chimney smoke (`WindSmoke`), the lamp-post lanterns (`Swinging.wind_exposed`), rain (`RainEffect.follow_wind`) and the wind streaks. Not the ship galley smoke (it leans from the ship sailing) nor lanterns aboard.
+- **Globals.** `wind_direction` (vec2), `wind_strength`, `wind_gust` (0 to 1) and `wind_travel` (vec2, strength-seconds). A shader declares `global uniform ...;`. In script use `WindModel.shared` (`direction()`, `push()`, `gust()`, `velocity()`).
+- **Setting it.** `WindModel.shared.set_target(strength, ease_seconds)` eases there: this is how weather (#229, #239) drives it.
+- **Wind streaks** (`WindStreaks`, a node in the scene): thin warm-white ribbons round the camera, a few at a time, sometimes with one curl. Tune `density`, `length`, `curl_chance`, `curl_size`, `opacity` and `tint`. They stop in a calm and thin out under a roof.
+- **Check it.** Play home waters, set `WindModel.shared.set_target(3.0, 0.0)` and see the smoke, clouds, lanterns, grass and streaks all lean harder the same way.

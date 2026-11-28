@@ -164,6 +164,15 @@ func test_aboard_lamps_ignore_the_wind_by_default() -> void:
 	assert_bool(lamp.wind_exposed).is_false()
 
 
+func test_the_wind_globals_and_autoload_are_declared() -> void:
+	# The headless test renderer doesn't keep global values, so this checks
+	# they're declared; the driver pushes them.
+	for global: StringName in [WindDriver.DIRECTION, WindDriver.STRENGTH, WindDriver.GUST,
+			WindDriver.TRAVEL]:
+		assert_bool(ProjectSettings.has_setting("shader_globals/" + String(global))).is_true()
+	assert_bool(ProjectSettings.has_setting("autoload/Wind")).is_true()
+
+
 func test_rain_slants_the_way_the_wind_blows() -> void:
 	var rain: RainEffect = RainEffect.new()
 	var runner: GdUnitSceneRunner = scene_runner(rain)
