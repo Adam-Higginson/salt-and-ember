@@ -51,6 +51,11 @@ const ROCK_SLOPE: float = 60.0
 ## Clear ground kept from the path's centre line: its half width (1.4 m) and
 ## a bit over half a metre more.
 const PATH_CLEAR: float = 2.0
+## Where the washing line's poles stand, in the jetty cottage's frame (the
+## same numbers as [member SmallLife.washing_feet]), and the clear ground kept
+## round the line.
+const WASHING_FEET: Array[Vector3] = [Vector3(-5.6, 0.0, 2.2), Vector3(-5.6, 0.0, -2.8)]
+const WASHING_CLEAR: float = 3.0
 ## Clear ground kept round each door.
 const DOOR_CLEAR: float = 2.4
 
@@ -168,6 +173,20 @@ func door_distance(x: float, z: float) -> float:
 	for door: Vector2 in _doors:
 		nearest = minf(nearest, door.distance_to(Vector2(x, z)))
 	return nearest
+
+
+## How far (x, z) is from the washing line by the jetty cottage (#258): its
+## two poles are at [constant WASHING_FEET] in that cottage's own frame.
+func washing_distance(x: float, z: float) -> float:
+	var shelf: Dictionary = HomeIslandShape.SHELVES[0]
+	var pos: Vector3 = shelf["pos"]
+	var yaw: float = shelf["yaw"]
+	var a: Vector3 = pos + WASHING_FEET[0].rotated(Vector3.UP, yaw)
+	var b: Vector3 = pos + WASHING_FEET[1].rotated(Vector3.UP, yaw)
+	var from: Vector2 = Vector2(a.x, a.z)
+	var along: Vector2 = Vector2(b.x, b.z) - from
+	var t: float = clampf((Vector2(x, z) - from).dot(along) / maxf(along.length_squared(), 0.0001), 0.0, 1.0)
+	return Vector2(x, z).distance_to(from + along * t)
 
 
 ## How far (x, z) is outside every cottage's footprint (0 or less is on one).
@@ -358,7 +377,8 @@ func _cliff_clear(centre: Vector2, yaw: float, size: Vector3) -> bool:
 			var p: Vector2 = centre + right * (i - 1) * size.x * 0.5 + forward * (j - 1) * size.z * 0.5
 			if _shape.path_at(p.x, p.y).x < PATH_CLEAR + 0.4 or door_distance(p.x, p.y) < 5.0:
 				return false
-			if shelf_distance(p.x, p.y) < 1.0 or p.distance_to(HomeIslandShape.JETTY) < 6.0:
+			if shelf_distance(p.x, p.y) < 1.0 or p.distance_to(HomeIslandShape.JETTY) < 6.0 \
+					or washing_distance(p.x, p.y) < WASHING_CLEAR:
 				return false
 			for lamp: Vector3 in HomeIslandShape.LAMPS:
 				if Vector2(lamp.x, lamp.z).distance_to(p) < 2.5:
@@ -757,6 +777,8 @@ func _clear(at: Vector2, path_clear: float, shelf_clear: float, door_extra: floa
 	if _shape.path_at(at.x, at.y).x < path_clear:
 		return false
 	if door_distance(at.x, at.y) < DOOR_CLEAR + door_extra:
+		return false
+	if washing_distance(at.x, at.y) < WASHING_CLEAR:
 		return false
 	return shelf_distance(at.x, at.y) >= shelf_clear
 

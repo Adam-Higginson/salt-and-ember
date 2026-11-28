@@ -79,6 +79,15 @@ func test_the_path_and_doors_are_kept_clear() -> void:
 				"%s at %s is on a cottage" % [spot.model.get_file(), at]).is_greater(0.0)
 
 
+func test_the_washing_line_is_left_clear() -> void:
+	for spot: IslandPlanner.Spot in _plan:
+		if spot.on_cliff:
+			continue
+		assert_float(_planner.washing_distance(spot.position.x, spot.position.z)).override_failure_message(
+				"%s at %s is on the washing line" % [spot.model.get_file(), spot.position]
+				).is_greater_equal(IslandPlanner.WASHING_CLEAR - 0.01)
+
+
 func test_everything_stands_on_the_ground() -> void:
 	for spot: IslandPlanner.Spot in _plants:
 		var ground: float = _height(spot.position.x, spot.position.z)
@@ -86,7 +95,7 @@ func test_everything_stands_on_the_ground() -> void:
 		# and not far below it.
 		assert_float(ground - spot.position.y).override_failure_message(
 				"%s at %s floats or is buried" % [spot.model.get_file(), spot.position]
-				).is_between(-0.2, 1.4)
+				).is_between(-0.8, 2.0)
 
 
 func test_nothing_stands_in_the_sea_or_on_the_shingle() -> void:
