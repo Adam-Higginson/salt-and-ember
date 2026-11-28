@@ -53,12 +53,36 @@ func test_it_hands_its_splashes_the_boat_the_posts_and_the_wind() -> void:
 	assert_object(splashes.follow).is_same(boat)
 	assert_int(splashes.posts.size()).is_equal(1)
 
-	# The shared wind (#257) will set this every frame.
+	# Set by hand here: with follow on, the shared wind would set it every frame.
+	spray.follow_shared_wind = false
 	spray.wind = Vector3(3.0, 0.0, -1.0)
 	spray._process(1.0 / 60.0)
 	assert_vector(splashes.wind).is_equal(Vector3(3.0, 0.0, -1.0))
 	var material: ShaderMaterial = spray.process_material as ShaderMaterial
 	assert_vector(material.get_shader_parameter(&"wind")).is_equal(Vector3(3.0, 0.0, -1.0))
+
+
+func test_wind_follows_the_shared_wind() -> void:
+	WindModel.reset_shared()
+	WindModel.shared.strength = WindModel.MAX_STRENGTH
+	WindModel.shared.target_strength = WindModel.MAX_STRENGTH
+	var spray: SeaSpray = (load(SPRAY_SCENE) as PackedScene).instantiate() as SeaSpray
+	auto_free(spray)
+	var runner: GdUnitSceneRunner = scene_runner(spray)
+	await physics_ticks(runner, 1)
+	var flow: Vector2 = WindModel.shared.velocity()
+	assert_vector(spray.wind).is_equal(Vector3(flow.x, 0.0, flow.y))
+	WindModel.reset_shared()
+
+
+func test_wind_can_be_set_by_hand() -> void:
+	var spray: SeaSpray = (load(SPRAY_SCENE) as PackedScene).instantiate() as SeaSpray
+	auto_free(spray)
+	spray.follow_shared_wind = false
+	spray.wind = Vector3(3.0, 0.0, -1.0)
+	var runner: GdUnitSceneRunner = scene_runner(spray)
+	await physics_ticks(runner, 1)
+	assert_vector(spray.wind).is_equal(Vector3(3.0, 0.0, -1.0))
 
 
 func test_spray_beside_a_post_has_to_search_back_for_its_water() -> void:
