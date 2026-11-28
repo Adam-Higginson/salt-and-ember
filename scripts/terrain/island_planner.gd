@@ -1,0 +1,460 @@
+class_name IslandPlanner
+extends RefCounted
+## Works out where the home island's plants and loose rocks go (#260): the
+## same answer every time (it is seeded), from the ground's heights and the
+## island's map ([HomeIslandShape]: the path, the cottages' shelves). It is
+## plain numbers, so it is tested without drawing anything; [IslandPlants]
+## draws what it plans.
+##
+## The rules, from the art direction for the island:
+## - Slopes: trees stand on at most 25 degrees, shrubs 45, flowers 30, rocks 60.
+## - Space is kept beside the path and the doors (a bit over half a metre of
+##   clear ground past the path's edge, and a ring in front of each door).
+## - Things come in clusters with open meadow between: trees in groups of two
+##   or three, shrubs along the cliffs' feet and round the cottages, flowers
+##   by the path and the doors, grass in patches.
+
+enum Kind { TREE, SAPLING, SHRUB, SCRUB, FLOWER, GRASS, ROCK }
+
+## One planned plant or rock.
+class Spot extends RefCounted:
+	## What it is (a [enum IslandPlanner.Kind]).
+	var kind: int = 0
+	## The model's path (one of the [IslandModels] lists).
+	var model: String = ""
+	## Where it stands: x and z, and the ground's height there.
+	var position: Vector3 = Vector3.ZERO
+	## Turned about the vertical, in radians.
+	var yaw: float = 0.0
+	## How tall it is, in metres.
+	var size: float = 1.0
+	## How much it leans, in radians, and which way.
+	var lean: Vector2 = Vector2.ZERO
+
+const SEED: int = 260
+
+## Steepest ground, in degrees, each kind is put on.
+const TREE_SLOPE: float = 25.0
+const SHRUB_SLOPE: float = 45.0
+const FLOWER_SLOPE: float = 30.0
+const GRASS_SLOPE: float = 30.0
+const ROCK_SLOPE: float = 60.0
+
+## Clear ground kept from the path's centre line: its half width (1.4 m) and
+## a bit over half a metre more.
+const PATH_CLEAR: float = 2.0
+## Clear ground kept round each door.
+const DOOR_CLEAR: float = 2.4
+
+## How many of each, as (fewest, most).
+const BIG_TREES: Vector2i = Vector2i(12, 18)
+const SMALL_TREES: Vector2i = Vector2i(6, 10)
+const BIG_SHRUBS: Vector2i = Vector2i(35, 60)
+const SMALL_SHRUBS: Vector2i = Vector2i(80, 120)
+const FLOWER_CLUSTERS: Vector2i = Vector2i(40, 70)
+const GRASS_PATCHES: Vector2i = Vector2i(80, 150)
+const ROCK_CLUSTERS: Vector2i = Vector2i(20, 35)
+
+## The area looked over: x and z, in metres.
+const AREA: Rect2 = Rect2(-44.0, 26.0, 88.0, 88.0)
+## How far apart the slope is measured, in metres.
+const SLOPE_STEP: float = 0.75
+
+var _shape: HomeIslandShape = HomeIslandShape.new()
+var _height: Callable
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _spots: Array[Spot] = []
+# Everything placed so far: x, z, how much room it takes.
+var _taken: Array[Vector3] = []
+var _doors: Array[Vector2] = []
+
+
+## [param height] is a function (x, z) to the ground's height, from the
+## terrain or from the shape.
+func _init(height: Callable) -> void:
+	_height = height
+	_doors = doors()
+
+
+## Every door: where each cottage's front door is, outside its footprint.
+static func doors() -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for shelf: Dictionary in HomeIslandShape.SHELVES:
+		var pos: Vector3 = shelf["pos"]
+		var half: Vector2 = shelf["half"]
+		var yaw: float = shelf["yaw"]
+		found.append(Vector2(pos.x, pos.z) + Vector2(sin(yaw), cos(yaw)) * (half.y + 0.5))
+	return found
+
+
+## The plan: every plant and rock, in a fixed order.
+func plan() -> Array[Spot]:
+	_rng.seed = SEED
+	_spots = []
+	_taken = []
+	_place_trees()
+	_place_shrubs()
+	_place_flowers()
+	_place_grass()
+	_place_rocks()
+	return _spots
+
+
+## How steep the ground is at (x, z), in degrees.
+func slope_deg(x: float, z: float) -> float:
+	var e: float = SLOPE_STEP
+	var dx: float = (_h(x + e, z) - _h(x - e, z)) / (2.0 * e)
+	var dz: float = (_h(x, z + e) - _h(x, z - e)) / (2.0 * e)
+	return rad_to_deg(atan(sqrt(dx * dx + dz * dz)))
+
+
+## The steepest ground within [param radius] of (x, z), in degrees.
+func slope_around(x: float, z: float, radius: float) -> float:
+	var steepest: float = slope_deg(x, z)
+	for i: int in 4:
+		var at: Vector2 = Vector2(x, z) + Vector2.from_angle(PI * 0.5 * i + 0.4) * radius
+		steepest = maxf(steepest, slope_deg(at.x, at.y))
+	return steepest
+
+
+## How far (x, z) is from the nearest door.
+func door_distance(x: float, z: float) -> float:
+	var nearest: float = INF
+	for door: Vector2 in _doors:
+		nearest = minf(nearest, door.distance_to(Vector2(x, z)))
+	return nearest
+
+
+## How far (x, z) is outside every cottage's footprint (0 or less is on one).
+func shelf_distance(x: float, z: float) -> float:
+	var nearest: float = INF
+	for i: int in HomeIslandShape.SHELVES.size():
+		nearest = minf(nearest, _shape.outside_shelf(i, x, z))
+	return nearest
+
+
+func _h(x: float, z: float) -> float:
+	var value: float = _height.call(x, z)
+	return value
+
+
+# --- Trees ---------------------------------------------------------------
+
+func _place_trees() -> void:
+	var big: int = 0
+	var tries: int = 0
+	var want: int = _rng.randi_range(BIG_TREES.x + 2, BIG_TREES.y - 1)
+	while big < want and tries < 6000:
+		tries += 1
+		var centre: Vector2 = _pick()
+		if not _tree_ok(centre, 4.0, false):
+			continue
+		# Mostly on the outer shoulders, away from the summit's bare rock.
+		var far: float = centre.distance_to(HomeIslandShape.CENTRE)
+		if far < 12.0 or _rng.randf() > clampf((far - 10.0) / 20.0 + 0.3, 0.0, 1.0):
+			continue
+		var members: int = _rng.randi_range(2, 3)
+		for i: int in members:
+			if big >= want:
+				break
+			var at: Vector2 = centre
+			if i > 0:
+				var found: bool = false
+				for attempt: int in 10:
+					at = centre + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.2, 4.8)
+					if _tree_ok(at, 4.0, false):
+						found = true
+						break
+				if not found:
+					continue
+			_add(Kind.TREE, _choose(IslandModels.TREES), at, _rng.randf_range(5.0, 8.5), 3.0, 0.4)
+			big += 1
+	var small: int = 0
+	var want_small: int = _rng.randi_range(SMALL_TREES.x + 1, SMALL_TREES.y - 1)
+	tries = 0
+	while small < want_small and tries < 4000:
+		tries += 1
+		var at: Vector2 = _pick()
+		if _tree_ok(at, 2.6, true):
+			_add(Kind.SAPLING, _choose(IslandModels.SAPLINGS), at, _rng.randf_range(2.8, 4.2), 2.0, 0.3)
+			small += 1
+
+
+func _tree_ok(at: Vector2, path_clear: float, sapling: bool) -> bool:
+	var ground: float = _h(at.x, at.y)
+	if is_nan(ground) or ground < (3.0 if not sapling else 2.0):
+		return false
+	if at.distance_to(HomeIslandShape.CENTRE) < HomeIslandShape.PLATEAU_RADIUS + 5.0:
+		return false
+	if slope_around(at.x, at.y, 1.2) > TREE_SLOPE:
+		return false
+	return _clear(at, path_clear, 3.0 if not sapling else 1.5, 3.1 if not sapling else 1.1) \
+			and _free(at, 1.7 if not sapling else 1.0)
+
+
+# --- Shrubs ---------------------------------------------------------------
+
+func _place_shrubs() -> void:
+	var want_big: int = _rng.randi_range(BIG_SHRUBS.x + 12, BIG_SHRUBS.y - 3)
+	var bigs: Array[Vector2] = []
+	# Round the cottages first, a few each, but never in front of a door.
+	for i: int in HomeIslandShape.SHELVES.size():
+		var shelf: Dictionary = HomeIslandShape.SHELVES[i]
+		var pos: Vector3 = shelf["pos"]
+		var got: int = 0
+		var tries: int = 0
+		while got < 4 and tries < 120:
+			tries += 1
+			var at: Vector2 = Vector2(pos.x, pos.z) + Vector2(_rng.randf_range(-9.0, 9.0),
+					_rng.randf_range(-9.0, 9.0))
+			var out: float = _shape.outside_shelf(i, at.x, at.y)
+			if out < 1.0 or out > 3.2:
+				continue
+			if _shrub_ok(at, 1.0, 1.9):
+				_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, _rng.randf_range(1.8, 3.0), 1.4, 0.1)
+				bigs.append(at)
+				got += 1
+	# Then at the cliffs' feet.
+	var tries_foot: int = 0
+	while bigs.size() < want_big and tries_foot < 8000:
+		tries_foot += 1
+		var at: Vector2 = _pick()
+		if (_is_foot(at) or _is_rim(at)) and _shrub_ok(at, 1.0, 1.9):
+			_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, _rng.randf_range(1.8, 3.0), 1.4, 0.1)
+			bigs.append(at)
+	# Small ones gather round the big ones, then fill the cliffs' feet.
+	var want_small: int = _rng.randi_range(SMALL_SHRUBS.x + 20, SMALL_SHRUBS.y - 3)
+	var small: int = 0
+	var rounds: int = 0
+	while small < want_small and rounds < 12000:
+		rounds += 1
+		var at: Vector2
+		if rounds % 3 != 0 and not bigs.is_empty():
+			at = bigs[_rng.randi() % bigs.size()] \
+					+ Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.1, 2.6)
+		else:
+			at = _pick()
+			if not (_is_foot(at) or _is_rim(at)):
+				continue
+		if _shrub_ok(at, 0.5, 0.9):
+			_add(Kind.SCRUB, _choose(IslandModels.SCRUB), at, _rng.randf_range(0.7, 1.2), 0.6, 0.1)
+			small += 1
+
+
+func _shrub_ok(at: Vector2, radius: float, room: float) -> bool:
+	var ground: float = _h(at.x, at.y)
+	if is_nan(ground) or ground < 1.5:
+		return false
+	if _shape.shingle_at(at.x, at.y) > 0.2 or slope_around(at.x, at.y, radius) > SHRUB_SLOPE:
+		return false
+	return _clear(at, PATH_CLEAR, 1.0, 0.0) and _free(at, room * 0.55)
+
+
+## Whether (x, z) is on the lip of a grassy shoulder: gently sloping itself,
+## with much steeper ground close downhill.
+func _is_rim(at: Vector2) -> bool:
+	if slope_deg(at.x, at.y) > 32.0:
+		return false
+	var uphill: Vector2 = _uphill(at)
+	if uphill == Vector2.ZERO:
+		return false
+	var down: Vector2 = at - uphill * 2.4
+	return slope_deg(down.x, down.y) >= 45.0
+
+
+## Whether (x, z) is at the foot of a cliff: gently sloping itself, with much
+## steeper ground close uphill.
+func _is_foot(at: Vector2) -> bool:
+	if slope_deg(at.x, at.y) > 38.0:
+		return false
+	var uphill: Vector2 = _uphill(at)
+	if uphill == Vector2.ZERO:
+		return false
+	var up: Vector2 = at + uphill * 2.6
+	return slope_deg(up.x, up.y) >= 50.0
+
+
+## The direction the ground rises in (a unit vector), or zero on the flat.
+func _uphill(at: Vector2) -> Vector2:
+	var e: float = SLOPE_STEP
+	var rise: Vector2 = Vector2(_h(at.x + e, at.y) - _h(at.x - e, at.y),
+			_h(at.x, at.y + e) - _h(at.x, at.y - e))
+	return rise.normalized() if rise.length() > 0.05 else Vector2.ZERO
+
+
+# --- Flowers --------------------------------------------------------------
+
+func _place_flowers() -> void:
+	var want: int = _rng.randi_range(FLOWER_CLUSTERS.x + 12, FLOWER_CLUSTERS.y - 3)
+	var got: int = 0
+	var tries: int = 0
+	while got < want and tries < 9000:
+		tries += 1
+		var at: Vector2
+		var roll: float = _rng.randf()
+		if roll < 0.55:
+			at = _beside_path()
+		elif roll < 0.85:
+			var door: Vector2 = _doors[_rng.randi() % _doors.size()]
+			at = door + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(2.8, 4.6)
+		else:
+			at = _pick()
+		if _flower_ok(at):
+			_add(Kind.FLOWER, _choose(IslandModels.FLOWERS), at, _rng.randf_range(0.7, 1.1), 0.7, 0.1)
+			got += 1
+
+
+func _flower_ok(at: Vector2) -> bool:
+	var ground: float = _h(at.x, at.y)
+	if is_nan(ground) or ground < 1.5:
+		return false
+	if _shape.shingle_at(at.x, at.y) > 0.2 or slope_around(at.x, at.y, 0.5) > FLOWER_SLOPE:
+		return false
+	return _clear(at, PATH_CLEAR, 0.6, 0.0) and _free(at, 0.9)
+
+
+## A random spot a little off the path's edge, either side.
+func _beside_path() -> Vector2:
+	var path: PackedVector3Array = HomeIslandShape.paths[_rng.randi() % HomeIslandShape.paths.size()]
+	var i: int = _rng.randi() % (path.size() - 1)
+	var a: Vector3 = path[i]
+	var b: Vector3 = path[i + 1]
+	var along: Vector2 = Vector2(b.x - a.x, b.z - a.z)
+	var on: Vector2 = Vector2(a.x, a.z) + along * _rng.randf()
+	var side: Vector2 = along.normalized().orthogonal() * (1.0 if _rng.randf() < 0.5 else -1.0)
+	return on + side * _rng.randf_range(PATH_CLEAR + 0.1, PATH_CLEAR + 1.3)
+
+
+# --- Grass ----------------------------------------------------------------
+
+func _place_grass() -> void:
+	var want: int = _rng.randi_range(GRASS_PATCHES.x + 30, GRASS_PATCHES.y - 5)
+	var got: int = 0
+	var centres: Array[Vector2] = []
+	var tries: int = 0
+	while got < want and tries < 30000:
+		tries += 1
+		var centre: Vector2 = _pick()
+		if not _grass_ok(centre, 0.7):
+			continue
+		var apart: bool = true
+		for other: Vector2 in centres:
+			if other.distance_to(centre) < 4.2:
+				apart = false
+				break
+		if not apart:
+			continue
+		centres.append(centre)
+		for i: int in _rng.randi_range(3, 6):
+			if got >= want:
+				break
+			var at: Vector2 = centre + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 2.6)
+			if i == 0:
+				at = centre
+			if _grass_ok(at, 0.7):
+				var model: String = _choose(IslandModels.GRASS)
+				var tall: bool = model.contains("Tall")
+				_add(Kind.GRASS, model, at,
+						_rng.randf_range(1.0, 1.5) if tall else _rng.randf_range(0.6, 0.9), 0.6, 0.06)
+				got += 1
+	# Short of the amount: thicken the patches that are there.
+	var extra: int = 0
+	while got < want and extra < 6000 and not centres.is_empty():
+		extra += 1
+		var at: Vector2 = centres[_rng.randi() % centres.size()] \
+				+ Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.0, 3.6)
+		if _grass_ok(at, 0.7):
+			var model: String = _choose(IslandModels.GRASS)
+			_add(Kind.GRASS, model, at, _rng.randf_range(1.0, 1.5) if model.contains("Tall")
+					else _rng.randf_range(0.6, 0.9), 0.6, 0.06)
+			got += 1
+
+
+func _grass_ok(at: Vector2, radius: float) -> bool:
+	var ground: float = _h(at.x, at.y)
+	if is_nan(ground) or ground < 2.0:
+		return false
+	if _shape.shingle_at(at.x, at.y) > 0.2 or slope_around(at.x, at.y, radius) > GRASS_SLOPE:
+		return false
+	return _clear(at, PATH_CLEAR, 1.0, 0.0) and _free(at, 0.55)
+
+
+# --- Rocks ----------------------------------------------------------------
+
+func _place_rocks() -> void:
+	var want: int = _rng.randi_range(ROCK_CLUSTERS.x + 3, ROCK_CLUSTERS.y - 5)
+	var got: int = 0
+	var tries: int = 0
+	while got < want and tries < 9000:
+		tries += 1
+		var at: Vector2 = _pick()
+		if not _is_foot(at) and (tries % 4 != 0 or slope_deg(at.x, at.y) > 35.0):
+			continue
+		var ground: float = _h(at.x, at.y)
+		if is_nan(ground) or ground < 0.8 or slope_around(at.x, at.y, 0.6) > ROCK_SLOPE \
+				or _shape.shingle_at(at.x, at.y) > 0.2:
+			continue
+		if not _clear(at, PATH_CLEAR, 1.0, 0.0) or not _free(at, 0.9):
+			continue
+		if got % 4 == 3:
+			_add(Kind.ROCK, _choose(IslandModels.PEBBLES), at, _rng.randf_range(0.12, 0.22), 0.4, 0.15)
+		else:
+			_add(Kind.ROCK, _choose(IslandModels.ROCKS), at, _rng.randf_range(0.5, 1.2), 0.9, 0.2)
+		got += 1
+
+
+# --- Common ---------------------------------------------------------------
+
+## A random spot in the area, more likely on ground that faces the sea (the
+## way the island is seen from, to the south): the island should look lived
+## in from the boat.
+func _pick() -> Vector2:
+	var at: Vector2 = Vector2.ZERO
+	for tries: int in 6:
+		at = Vector2(_rng.randf_range(AREA.position.x, AREA.end.x),
+				_rng.randf_range(AREA.position.y, AREA.end.y))
+		var facing: float = 0.5 + 0.5 * _uphill(at).y
+		if _rng.randf() < 0.3 + facing * 0.6:
+			break
+	return at
+
+
+func _choose(models: PackedStringArray) -> String:
+	return models[_rng.randi() % models.size()]
+
+
+## Clear of the path (by [param path_clear], from its centre line), the doors
+## ([param door_clear] beyond the standard ring, 0 for just the ring), and
+## outside the cottages' footprints by [param shelf_clear].
+func _clear(at: Vector2, path_clear: float, shelf_clear: float, door_extra: float) -> bool:
+	if _shape.path_at(at.x, at.y).x < path_clear:
+		return false
+	if door_distance(at.x, at.y) < DOOR_CLEAR + door_extra:
+		return false
+	return shelf_distance(at.x, at.y) >= shelf_clear
+
+
+## Whether there is room for something [param room] metres out from (x, z).
+func _free(at: Vector2, room: float) -> bool:
+	for taken: Vector3 in _taken:
+		if Vector2(taken.x, taken.y).distance_to(at) < room + taken.z:
+			return false
+	return true
+
+
+func _add(kind: int, model: String, at: Vector2, size: float, room: float, lean: float) -> void:
+	var spot: Spot = Spot.new()
+	spot.kind = kind
+	spot.model = model
+	spot.size = size
+	spot.yaw = _rng.randf() * TAU
+	spot.lean = Vector2(_rng.randf_range(-lean, lean), _rng.randf_range(-lean, lean)) * 0.4
+	# On the lowest ground under it, so no edge hangs.
+	var reach: float = clampf(size * 0.18, 0.15, 0.6)
+	var ground: float = _h(at.x, at.y)
+	for i: int in 4:
+		var rim: Vector2 = at + Vector2.from_angle(PI * 0.5 * i) * reach
+		ground = minf(ground, _h(rim.x, rim.y))
+	spot.position = Vector3(at.x, ground, at.y)
+	_spots.append(spot)
+	_taken.append(Vector3(at.x, at.y, room * 0.5))

@@ -915,3 +915,13 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Drift that never jumps.** A cloud pattern offset by `speed * TIME` jumps if the speed changes. Offset by a running total instead (`wind_travel`, the wind integrated over time) and a change of speed only changes the rate. *Ours:* the sky clouds.
 
 **A ribbon built in code, turned to face the camera in the vertex shader.** `ArrayMesh.add_surface_from_arrays` builds a strip of points; the shader moves each one sideways (the cross of the path and the view direction) and writes `POSITION` itself. An `instance uniform` set with `set_instance_shader_parameter` lets one material draw many streaks at different points of their life. *Ours:* `WindStreaks` and `shaders/wind_streak.gdshader`.
+
+## Dressing the home island (#260)
+
+**MultiMesh.** One `MultiMesh` draws one mesh many times, each with its own `Transform3D`, in a single draw call; a `MultiMeshInstance3D` puts it in the scene. We use one per model, so about 700 plants are a few dozen draw calls. A mesh with two materials (bark and leaves) is two draws however many copies there are. *Ours:* `IslandPlants` (`scripts/terrain/island_plants.gd`).
+
+**Planning apart from drawing.** `IslandPlanner` decides where everything goes, from a height function and `HomeIslandShape`, with a seeded `RandomNumberGenerator` so it is the same every run; it is plain numbers, so tests check counts, slopes and clear ground without drawing. `IslandPlants` only draws the plan. A `Callable` (`terrain.data.get_height`, or the shape's `height_at`) is how the planner is handed the ground.
+
+**A `ShaderMaterial` per model, not per plant.** `IslandLeaves.material_for()` caches by texture file and model height, so every bush of a kind shares one. The shader (`shaders/island_leaf.gdshader`) recolours the kit's flat red leaf masks olive, and sways in the shared wind: `MODEL_MATRIX[3]` is the instance's position, which gives each plant its own beat even inside a MultiMesh.
+
+**Falling back without the art.** `ResourceLoader.exists()` on a file from the kit says whether the art is there; when it isn't (CI), `IslandPlants` draws a primitive stand-in instead, so the island and its tests still run.

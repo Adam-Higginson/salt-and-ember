@@ -118,6 +118,9 @@ func test_every_dressing_piece_is_grounded() -> void:
 	var dressing: Node3D = island.get_node("Dressing") as Node3D
 	assert_int(dressing.get_child_count()).is_greater(0)
 	for piece: Node in dressing.get_children():
+		# The plants are drawn through MultiMeshes and checked by the planner's tests.
+		if piece is IslandPlants:
+			continue
 		assert_bool(piece.is_in_group(GroundSnap.GROUNDED_GROUP)).override_failure_message(
 				"%s wasn't dropped onto the ground" % piece.name).is_true()
 
