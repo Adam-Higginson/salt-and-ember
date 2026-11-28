@@ -28,7 +28,7 @@ const CALM: float = 0.02
 ## How big the curl is, in metres across.
 @export var curl_size: float = 1.1
 ## How solid the lines are, 0 to 1.
-@export_range(0.0, 1.0) var opacity: float = 0.5
+@export_range(0.0, 1.0) var opacity: float = 0.7
 ## The colour of the lines: soft white, warmed a little for dusk.
 @export var tint: Color = Color(1.0, 0.96, 0.88, 1.0)
 ## How fast a streak drifts, in metres a second at the usual breeze.
@@ -36,10 +36,13 @@ const CALM: float = 0.02
 ## How long a streak lasts, in seconds, before the wind makes it faster.
 @export var life_seconds: float = 2.8
 ## Half the size of the box round the camera that they spawn in, in metres.
-@export var extent: Vector3 = Vector3(26.0, 4.0, 26.0)
+@export var extent: Vector3 = Vector3(18.0, 6.0, 14.0)
 ## Spawn a share of the usual rate in a sheltered spot (under a roof).
 @export_range(0.0, 1.0) var sheltered_share: float = 0.2
 ## Makes the same streaks every run when set (tests).
+## How far in front of the camera the box is centred, in metres, so they
+## gather where you look.
+@export var ahead: float = 10.0
 @export var seed_value: int = 0
 
 ## The streaks alive now.
@@ -77,7 +80,9 @@ func _process(delta: float) -> void:
 	_owed += spawn_rate(WindModel.shared) * delta
 	while _owed >= 1.0:
 		_owed -= 1.0
-		spawn(around.global_position)
+		# Upwind of the view, so they blow across it rather than away from it.
+		spawn(around.global_position - around.global_basis.z * ahead
+				- WindModel.shared.direction3() * ahead)
 
 
 ## How many streaks a second come in the wind [param wind] now: none in a
@@ -144,9 +149,9 @@ static func build_ribbon(path_length: float, curl_at: float, curl_size: float,
 	var uvs: PackedVector2Array = PackedVector2Array()
 	var indices: PackedInt32Array = PackedInt32Array()
 	for i: int in points.size():
-		var ahead: Vector3 = points[mini(i + 1, points.size() - 1)]
+		var next: Vector3 = points[mini(i + 1, points.size() - 1)]
 		var behind: Vector3 = points[maxi(i - 1, 0)]
-		var along: Vector3 = (ahead - behind).normalized()
+		var along: Vector3 = (next - behind).normalized()
 		var u: float = float(i) / float(points.size() - 1)
 		for side: int in [-1, 1]:
 			vertices.append(points[i])

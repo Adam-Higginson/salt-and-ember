@@ -15,7 +15,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, fog_disabled;
 // The streak's colour: soft white, a little warm.
 uniform vec4 tint : source_color = vec4(1.0, 0.96, 0.88, 1.0);
 // How wide the line is at its fullest, in metres.
-uniform float width = 0.09;
+uniform float width = 0.1;
 // How much of the path shows at once, as a part of its length.
 uniform float window_size = 0.5;
 // How far through its life this streak is: 0 not yet drawn, 1 gone.
