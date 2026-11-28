@@ -173,6 +173,27 @@ func test_the_wind_globals_and_autoload_are_declared() -> void:
 	assert_bool(ProjectSettings.has_setting("autoload/Wind")).is_true()
 
 
+func test_a_cloud_feature_moves_along_the_wind() -> void:
+	# Mirrors painted_sky.gdshader: the cloud field is sampled at
+	# q = p - wind_travel * cloud_speed, so a feature fixed in the field at
+	# `feature` is seen where q == feature, that is at
+	# p = feature + wind_travel * cloud_speed.
+	var wind: WindModel = WindModel.new()
+	var feature: Vector2 = Vector2(1200.0, -300.0)
+	var cloud_speed: float = 9.5
+	var before: Vector2 = feature + wind.travel * cloud_speed
+	for step: int in 600:
+		wind.advance(1.0 / 60.0)
+	var after: Vector2 = feature + wind.travel * cloud_speed
+	var moved: Vector2 = after - before
+	assert_float(moved.length()).is_greater(10.0)
+	assert_float(moved.normalized().dot(wind.direction())).is_greater(0.95)
+	# And the same way the smoke leans and the streaks blow.
+	var smoke: WindSmoke = auto_free(WindSmoke.new())
+	var push: Vector3 = smoke.gravity_for(wind)
+	assert_float(moved.normalized().dot(Vector2(push.x, push.z).normalized())).is_greater(0.95)
+
+
 func test_rain_slants_the_way_the_wind_blows() -> void:
 	var rain: RainEffect = RainEffect.new()
 	var runner: GdUnitSceneRunner = scene_runner(rain)

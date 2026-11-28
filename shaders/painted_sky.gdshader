@@ -207,7 +207,7 @@ float cumulus_at(vec3 p, bool puffs) {
 	if (height <= 0.0 || height >= 1.0) {
 		return 0.0;
 	}
-	vec3 q = p + vec3(wind_travel.x, 0.0, wind_travel.y) * cloud_speed;
+	vec3 q = p - vec3(wind_travel.x, 0.0, wind_travel.y) * cloud_speed;
 	// Patchy cover: some parts of the sky are banks, some are clear.
 	float patchy = texture(cloud_noise, q.xz / (cloud_size * 3.0)).r - 0.5;
 	float cover = clamp(cloud_cover + patchy * cover_patchiness, 0.0, 1.0);
