@@ -943,3 +943,19 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Pure pursuit.** To make something fly a circle, don't move a point round the circle; each frame aim at a point a little further round it from where the thing now is. It settles onto the loop from anywhere. *Ours:* `Gull._step_circling`.
 
 **`top_level`.** A node with `top_level = true` ignores its parent's transform, so its position is a world position wherever it is parented. *Ours:* `SmallLife` and its parts.
+
+## Warm light on the water, haze and far islands (#274, #275)
+
+**Uniform arrays.** A shader can take a fixed-size array (`uniform vec4 lamp_spot[LAMP_LIMIT];`, the size a `#define`); GDScript sets the whole array at once with a `PackedVector4Array` of exactly that length (`set_shader_parameter`), and a `uniform int` says how many are in use. Instance uniforms can't be arrays, so this goes on the material. *Ours:* `LampReflections` hands the dusk water up to 16 lamps every frame.
+
+**Reflections off a rough sea (the half-way vector).** A wave face bounces a light into your eye only if it faces exactly between the two: the normalised sum of the direction to the light and the direction to the eye. Comparing that with the face's real normal (here as slopes, split along and across the line to the lamp) and lighting the faces that nearly match draws a light's reflection as a long, broken column, as on a real sea. *Ours:* `lamp_light()` in `shaders/water.gdshaderinc`.
+
+**sRGB and linear colours.** Colours you pick (in the Inspector, or a `Color` in code) are sRGB; shaders work in linear light. A `uniform vec4 ... : source_color` converts for you; a plain `vec4` array doesn't, so the script converts first with `Color.srgb_to_linear()`. *Ours:* the lamps' colours in `LampReflections.refresh()`.
+
+**Noticing nodes added later (`SceneTree.node_added`).** The tree emits `node_added` for every node that enters it, so a script that keeps a list of things (lamps) can take in ones added after it started. Its children may not be ready yet, so take it in with `call_deferred`. *Ours:* `LampReflections._on_node_added`.
+
+**Fog that warms towards the sun (`fog_sun_scatter`) and takes the sky's colour (`fog_aerial_perspective`).** Exponential fog covers `1 - exp(-density x distance)` of anything. `fog_sun_scatter` adds the sun's colour to the fog when you look towards it; `fog_aerial_perspective` mixes the colour of the sky behind into it, so far things fade into whatever sky is behind them. Godot's height fog doesn't grow with distance: everything below `fog_height` gets the same extra fog, near or far. *Ours:* `data/art/environments/home_dusk.tres`.
+
+**Things "at infinity" follow the camera.** Something that should always be far away (a skybox, distant islands) can move with the camera across the ground each frame, so it never gets nearer however far you go; at hundreds of metres, keeping its bearing fixed looks right. *Ours:* `FarIslands._process`.
+
+**Timing the GPU.** `RenderingServer.viewport_set_measure_render_time(rid, true)`, then `viewport_get_measured_render_time_gpu(rid)` each frame, gives the milliseconds the GPU spent drawing that viewport. Average many frames and switch the thing on and off in turn; also time a switch that does nothing, to see how noisy the timer is. *Ours:* the costs in `docs/look.md`.

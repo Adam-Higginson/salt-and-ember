@@ -228,14 +228,18 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 	vec3 to_eye = normalize(eye - world);
 	vec2 have = n.xz / max(n.y, 0.1);
 	vec2 have_swell = n_swell.xz / max(n_swell.y, 0.1);
+	float inv_reach = 1.0 / (lamp_reach * lamp_reach);
 	for (int i = 0; i < min(lamp_count, LAMP_LIMIT); i++) {
 		vec3 to_lamp = lamp_spot[i].xyz - world;
-		float dist = length(to_lamp);
-		float reach = 1.0 / (1.0 + dist * dist / (lamp_reach * lamp_reach));
-		if (reach < 0.02) {
+		// Cheap ways out first (most water is far from most lamps): too far
+		// for the light to reach, or the lamp is on the eye's side of this
+		// spot, so no face here could turn its light back to the eye.
+		float dist_sq = dot(to_lamp, to_lamp);
+		float reach = 1.0 / (1.0 + dist_sq * inv_reach);
+		if (reach < 0.02 || dot(to_lamp.xz, to_eye.xz) > 0.0) {
 			continue;
 		}
-		vec3 half_way = normalize(to_lamp / dist + to_eye);
+		vec3 half_way = normalize(to_lamp * inversesqrt(dist_sq) + to_eye);
 		vec2 need = half_way.xz / max(half_way.y, 0.1);
 		vec2 along = normalize(eye.xz - lamp_spot[i].xz + vec2(0.0001));
 		vec2 across = vec2(-along.y, along.x);
