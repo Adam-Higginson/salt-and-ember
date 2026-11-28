@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/life/small_life.gd" id="1_life"]
+[ext_resource type="Script" path="res://scripts/life/gull_flock.gd" id="2_gulls"]
+[ext_resource type="Script" path="res://scripts/life/moths.gd" id="3_moths"]
+[ext_resource type="Script" path="res://scripts/life/dusk_motes.gd" id="4_motes"]
+[ext_resource type="Script" path="res://scripts/life/washing_line.gd" id="5_washing"]
+[ext_resource type="Script" path="res://scripts/life/cloud_shadows.gd" id="6_clouds"]
+
+[node name="SmallLife" type="Node3D"]
+editor_description = "The home island's small, sparse life (#258): gulls, moths round the lamps, dusk motes, washing and cloud shadows. home_waters.tscn instances it once and gives it the boat, the jetty, the buoy, the cottages and the lamps. Everything is greybox and built in code, so there is nothing to place here."
+script = ExtResource("1_life")
+
+[node name="Gulls" type="Node3D" parent="."]
+script = ExtResource("2_gulls")
+
+[node name="Moths" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("3_moths")
+
+[node name="Motes" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("4_motes")
+
+[node name="Washing" type="Node3D" parent="."]
+script = ExtResource("5_washing")
+
+[node name="CloudShadows" type="Node3D" parent="."]
+script = ExtResource("6_clouds")
