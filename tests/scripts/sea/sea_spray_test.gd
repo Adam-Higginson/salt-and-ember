@@ -40,6 +40,27 @@ func test_it_follows_the_boat_and_is_given_the_waves_and_posts() -> void:
 	assert_vector(posts[1]).is_equal(Vector3(3.0, 4.0, spray.post_radius))
 
 
+func test_it_hands_its_splashes_the_boat_the_posts_and_the_wind() -> void:
+	var boat: Node3D = Node3D.new()
+	auto_free(boat)
+	add_child(boat)
+	var spray: SeaSpray = (load(SPRAY_SCENE) as PackedScene).instantiate() as SeaSpray
+	auto_free(spray)
+	spray.follow = boat
+	spray.posts = PackedVector2Array([Vector2(1.0, 2.0)])
+	add_child(spray)
+	var splashes: SeaSplashes = spray.get_node(^"Splashes") as SeaSplashes
+	assert_object(splashes.follow).is_same(boat)
+	assert_int(splashes.posts.size()).is_equal(1)
+
+	# The shared wind (#257) will set this every frame.
+	spray.wind = Vector3(3.0, 0.0, -1.0)
+	spray._process(1.0 / 60.0)
+	assert_vector(splashes.wind).is_equal(Vector3(3.0, 0.0, -1.0))
+	var material: ShaderMaterial = spray.process_material as ShaderMaterial
+	assert_vector(material.get_shader_parameter(&"wind")).is_equal(Vector3(3.0, 0.0, -1.0))
+
+
 func test_spray_beside_a_post_has_to_search_back_for_its_water() -> void:
 	# The spray shader finds the water beside a pile by searching back from
 	# the pile's spot, the way Waves.still_point does. Taking the spot as a

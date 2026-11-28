@@ -149,6 +149,50 @@ uniform float clear_depth : hint_range(0.1, 10.0) = 1.5;
 uniform vec4 clear_tint : source_color = vec4(0.25, 0.4, 0.6, 1.0);
 // How far the waves bend what's seen through them, as a share of the screen.
 uniform float refraction : hint_range(0.0, 0.1) = 0.02;
+// Contact foam (#259): a painted band of foam wherever the water meets
+// something (a pile, the boat, a rock, the shore), found from the depth
+// texture. How much (0 is off), how far out it reaches (in metres of water
+// between the surface and what's behind it), how much wider it swells as a
+// wave lifts the water, and how much of the sun's colour it catches on the
+// side facing the sun.
+uniform float edge_foam : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_foam_width : hint_range(0.05, 3.0) = 0.6;
+uniform float edge_foam_swell : hint_range(0.0, 2.0) = 0.6;
+uniform float edge_foam_sun : hint_range(0.0, 4.0) = 0.0;
+
+// What lies behind the water at screen spot [uv], as a world-space point.
+vec3 behind_water(vec2 uv, mat4 inv_projection, mat4 inv_view) {
+	float depth_at = texture(under_depth, uv).r;
+	vec4 view = inv_projection * vec4(uv * 2.0 - 1.0, depth_at, 1.0);
+	view.xyz /= view.w;
+	return (inv_view * vec4(view.xyz, 1.0)).xyz;
+}
+
+// About how far the water at [world] (seen at screen spot [uv], [eye_dist]
+// metres from the camera) is from the nearest solid thing: the least
+// distance to what's behind the water at the spot itself and at six spots
+// round it, [reach] metres apart. A spot that sees something nearer the
+// camera than the water (the boat's side in front of it) is skipped, so
+// things in front don't throw a halo of foam on the water behind them.
+float contact_gap(vec3 world, vec2 uv, float eye_dist, float reach, float turn,
+		mat4 projection, mat4 inv_projection, mat4 inv_view, vec3 eye) {
+	vec2 tap = vec2(reach * projection[0][0], reach * projection[1][1]) / max(eye_dist, 0.1) * 0.5;
+	tap = min(tap, vec2(0.04));
+	float gap = 1e4;
+	for (int i = 0; i < 7; i++) {
+		vec2 offset = vec2(0.0);
+		if (i > 0) {
+			float angle = float(i) * 1.0472 + turn;
+			offset = vec2(cos(angle), sin(angle)) * tap;
+		}
+		vec3 hit = behind_water(uv + offset, inv_projection, inv_view);
+		if (length(hit - eye) < eye_dist - 0.3) {
+			continue;
+		}
+		gap = min(gap, length(hit - world));
+	}
+	return gap;
+}
 #endif
 
 varying vec3 v_world;
@@ -414,6 +458,49 @@ void fragment() {
 	}
 	// Painted foam: the soft edge is cut to a narrow one.
 	foam = mix(foam, smoothstep(0.42, 0.5, foam), foam_crisp * (1.0 - crest_paint));
+#ifdef CLEAR_WATER
+	float edge_sunlit = 0.0;
+	float edge_band = 0.0;
+	if (edge_foam > 0.0) {
+		// Contact foam. The gap to the nearest solid thing comes from the
+		// depth texture; the band is wider where a wave has lifted the water
+		// (it swells up the pile as the crest passes and falls back), its
+		// edge broken by a noise drifting on the water, and a second thin
+		// line pulses out from it and fades.
+		float eye_dist = length(VERTEX);
+		// The taps turn slowly across the water, so their pattern never shows,
+		// but neighbouring pixels share it (a fast turn would speckle).
+		float turn = texture(foam_noise, v_world.xz * 0.05).r * 6.2832;
+		float gap = contact_gap(v_world, SCREEN_UV, eye_dist, edge_foam_width * 0.7, turn,
+				PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, CAMERA_POSITION_WORLD);
+		float lifted = clamp(v_height * 0.6 + 0.5, 0.0, 1.0);
+		float width = edge_foam_width * (1.0 + edge_foam_swell * (lifted - 0.5) * 2.0);
+		float broken = texture(foam_noise, v_world.xz * 0.16 + vec2(TIME * 0.02, -TIME * 0.015)).r;
+		float fine = texture(foam_noise, v_world.xz * 0.42 - vec2(0.0, TIME * 0.04)).r;
+		float ragged = (broken * 0.75 + fine * 0.25 - 0.5) * width * 0.7;
+		float core = 1.0 - smoothstep(width * 0.55, width * 0.7, gap + ragged);
+		float travel = fract(TIME * 0.35 + broken * 0.4);
+		float ring_at = width * (0.8 + travel * 0.9);
+		float ring = (1.0 - smoothstep(width * 0.06, width * 0.14, abs(gap + ragged * 0.5 - ring_at)))
+				* (1.0 - travel) * smoothstep(0.35, 0.5, fine);
+		edge_band = max(core, ring * 0.8) * edge_foam;
+		// Which side of the thing this is: the gap grows away from it, so its
+		// slope across the water points out from it. Brighter where that
+		// points at the sun (the foam on the thing's sunny side).
+		vec2 ddx_world = dFdx(v_world.xz);
+		vec2 ddy_world = dFdy(v_world.xz);
+		float det = ddx_world.x * ddy_world.y - ddx_world.y * ddy_world.x;
+		vec2 slope = vec2(0.0);
+		if (abs(det) > 1e-8) {
+			float gx = dFdx(gap);
+			float gy = dFdy(gap);
+			slope = vec2(gx * ddy_world.y - gy * ddx_world.y, gy * ddx_world.x - gx * ddy_world.x) / det;
+		}
+		vec2 sun_flat_edge = normalize(sky_sun_direction.xz + vec2(0.0001));
+		edge_sunlit = smoothstep(0.0, 0.6, dot(normalize(slope + vec2(0.0001)), sun_flat_edge));
+		foam = max(foam, edge_band);
+	}
+#endif
 	// Where the water's been stirred, tiny specks glint and fade.
 	float specks = texture(foam_noise, v_world.xz * 1.3 + vec2(TIME * 0.11, -TIME * 0.07)).r;
 	float twinkle = smoothstep(0.7, 0.78, specks) * (0.6 + 0.4 * sin(TIME * 3.0 + specks * 40.0));
@@ -453,6 +540,9 @@ void fragment() {
 				normalize(sun_toward.xz + vec2(0.0001))), 0.0);
 		EMISSION += glitter_color.rgb * foam * crest_sun * (0.25 + 0.75 * toward_sun * toward_sun);
 	}
+#ifdef CLEAR_WATER
+	EMISSION += glitter_color.rgb * edge_band * edge_foam_sun * (0.2 + 0.8 * edge_sunlit);
+#endif
 #ifdef CLEAR_WATER
 	if (clarity > 0.0) {
 		// What's under the surface: read back from the screen where the view

@@ -9,17 +9,16 @@
 // fly; elsewhere they're switched off at once, so nothing is drawn. Those
 // that fly start on the surface, lift and are blown along the wave, then
 // fall back and fade.
+//
+// Since #259 these are only the fine spray: the shaped splashes, mist and
+// big drops are SeaSplashes (scripts/sea/sea_splashes.gd).
 shader_type particles;
 // The droplets are moved here, in process(), not by Godot.
 render_mode disable_velocity;
 
-// The waves, as the Sea hands them to the water (Sea.apply_waves_to).
-uniform int wave_count = 0;
-uniform vec4 wave_a[4];
-uniform vec4 wave_b[4];
-uniform float wave_time = 0.0;
-// The sea's still level (its node's height) and where the spray gathers.
-uniform float sea_level = 0.0;
+#include "res://shaders/wave_surface.gdshaderinc"
+
+// Where the spray gathers.
 uniform vec2 centre = vec2(0.0);
 uniform float radius = 10.0;
 // How pointed a crest must be before spray comes off it (0 to 1, the same
@@ -42,74 +41,14 @@ uniform float blow = 2.0;
 uniform float gravity = 6.0;
 // How big a droplet is, smallest to biggest, in metres.
 uniform vec2 sizes = vec2(0.12, 0.3);
+// The wind, in metres a second (x, y, z): the droplets drift with it. Set by
+// SeaSpray from its own [wind].
+uniform vec3 wind = vec3(0.0);
 
 float hash(uint n) {
 	n = (n << 13u) ^ n;
 	n = n * (n * n * 15731u + 789221u) + 1376312589u;
 	return float(n & 0x7fffffffu) / float(0x7fffffff);
-}
-
-// The surface point the still-water point [still] is carried to, and how
-// pointed the crest is there (in .w).
-vec4 surface(vec2 still) {
-	vec3 moved = vec3(0.0);
-	float crest = 0.0;
-	for (int i = 0; i < wave_count; i++) {
-		vec2 dir = wave_a[i].xy;
-		float k = wave_a[i].z;
-		float phase = k * (dot(dir, still) - wave_a[i].w * wave_time);
-		float amp = wave_b[i].x;
-		float side = wave_b[i].y;
-		moved += vec3(dir.x * side * amp * cos(phase), amp * sin(phase), dir.y * side * amp * cos(phase));
-		crest += side * k * amp * sin(phase);
-	}
-	return vec4(still.x + moved.x, sea_level + moved.y, still.y + moved.z, crest);
-}
-
-// The still-water point the waves carry to the world spot [spot] (x, z):
-// the waves push points sideways, so to find the surface at a fixed world
-// spot (beside a post) we search back for where it started. Newton's method,
-// the same as Waves.still_point (scripts/sea/waves.gd) does for peaked seas.
-vec2 still_point(vec2 spot) {
-	vec2 still = spot;
-	for (int step = 0; step < 5; step++) {
-		vec2 miss = still - spot;
-		float xx = 1.0;
-		float xz = 0.0;
-		float zz = 1.0;
-		for (int i = 0; i < wave_count; i++) {
-			vec2 dir = wave_a[i].xy;
-			float k = wave_a[i].z;
-			float phase = k * (dot(dir, still) - wave_a[i].w * wave_time);
-			float push = wave_b[i].y * wave_b[i].x;
-			miss += dir * push * cos(phase);
-			float bend = -push * k * sin(phase);
-			xx += bend * dir.x * dir.x;
-			xz += bend * dir.x * dir.y;
-			zz += bend * dir.y * dir.y;
-		}
-		float det = xx * zz - xz * xz;
-		if (abs(det) < 0.001) {
-			still -= miss;
-		} else {
-			still -= vec2(zz * miss.x - xz * miss.y, xx * miss.y - xz * miss.x) / det;
-		}
-	}
-	return still;
-}
-
-// The way the most peaked layer rolls: the way spray is blown.
-vec2 blown() {
-	vec2 dir = vec2(0.0, -1.0);
-	float most = -1.0;
-	for (int i = 0; i < wave_count; i++) {
-		float peak = wave_b[i].y * wave_a[i].z * wave_b[i].x;
-		if (peak > most) {
-			most = peak;
-			dir = wave_a[i].xy;
-		}
-	}
-	return dir;
 }
 
 void start() {
@@ -167,7 +106,8 @@ void start() {
 
 void process() {
 	VELOCITY.y -= gravity * DELTA;
-	VELOCITY.xz *= 1.0 - 0.6 * DELTA;
+	// Drag pulls each droplet towards moving with the wind.
+	VELOCITY.xz += (wind.xz - VELOCITY.xz) * 0.6 * DELTA;
 	TRANSFORM[3].xyz += VELOCITY * DELTA;
 	CUSTOM.y = clamp(CUSTOM.y + DELTA / LIFETIME, 0.0, 1.0);
 	// Fades in quickly, out slowly; gone once it falls back in.

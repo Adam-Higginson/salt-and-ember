@@ -52,6 +52,25 @@ func test_the_night_water_stays_opaque() -> void:
 	assert_int(body.find("hint_screen_texture")).is_greater(clear_part)
 
 
+func test_contact_foam_is_only_in_the_clear_water() -> void:
+	# The night sea can't read depth, so it has none of the contact foam
+	# (#259): its dials and the depth search are inside the CLEAR_WATER part.
+	var body: String = FileAccess.get_file_as_string(WATER_BODY)
+	var clear_part: int = body.find("#ifdef CLEAR_WATER")
+	var clear_end: int = body.find("#endif", clear_part)
+	assert_int(body.find("uniform float edge_foam")).is_between(clear_part, clear_end)
+	assert_int(body.find("float contact_gap(")).is_between(clear_part, clear_end)
+	assert_object(NIGHT_WATER.get_shader_parameter(&"edge_foam")).is_null()
+	assert_float(DUSK_WATER.get_shader_parameter(&"edge_foam")).is_greater(0.0)
+	# Every use of it in the fragment is fenced off too.
+	var at: int = body.find("edge_foam", clear_end)
+	while at >= 0:
+		var fence: int = body.rfind("#ifdef CLEAR_WATER", at)
+		var closed: int = body.rfind("#endif", at)
+		assert_int(fence).is_greater(closed)
+		at = body.find("edge_foam", at + 1)
+
+
 func test_the_dusk_water_is_a_little_see_through() -> void:
 	assert_object(DUSK_WATER.shader).is_same(CLEAR_SHADER)
 	assert_str(CLEAR_SHADER.code).contains("#define CLEAR_WATER")
