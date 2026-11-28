@@ -30,6 +30,10 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="30_shoal"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/small_life.tscn" id="91_small_life"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/lamp_reflections.tscn" id="92_lamp_reflections"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_islands.tscn" id="93_far_islands"]
+[ext_resource type="Script" path="res://scripts/terrain/sea_stacks.gd" id="94_sea_stacks"]
+[ext_resource type="Script" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -61,7 +65,7 @@ chain = NodePath("Chain")
 lantern = NodePath("Rowboat/BowPole/Voice")
 sibling = NodePath("Island/JettyCottage/SiblingVoice")
 home_centre = NodePath("HomeCentre")
-walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot")]
+walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3")]
 world = NodePath("WorldEnvironment")
 tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
@@ -69,12 +73,29 @@ ending = NodePath("Screen/Ending")
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("26_env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="SkySun" type="DirectionalLight3D" parent="."]
+editor_description = "The sun the sky paints (#247): its disc and glow on the horizon and the light in the clouds, matching the sun path the sea paints (water_dusk's Sky Sun Direction). It lights nothing (Sky Mode: Sky Only); the island and the boat are lit by Sun, a little higher (#260)."
 rotation = Vector3(-0.055, -2.763, 0)
 light_color = Color(1, 0.78, 0.52, 1)
 light_energy = 1.1
+sky_mode = 2
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+editor_description = "The warm key light on the island and the boat (#260): about 14 degrees up, so ledges and terraces catch it, and about 45 degrees off the view from the sea, so faces split into lit and shaded planes. A pale gold (#FFD1A0), less red than the sky's sun, so the lamps read warmer. It isn't in the sky (Sky Mode: Light Only): SkySun is."
+rotation = Vector3(-0.244, -2.46, 0)
+light_color = Color(1, 0.82, 0.63, 1)
+light_energy = 1.4
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
+sky_mode = 1
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+editor_description = "A cool fill from the other side and above, so the faces the warm sun misses read blue-violet, not black (#260). No shadows of its own, and not in the sky."
+rotation = Vector3(-0.45, 0.7, 0)
+light_color = Color(0.65, 0.7, 0.82, 1)
+light_energy = 0.5
+light_specular = 0.0
+sky_mode = 1
 
 [node name="SeaSurface" parent="." instance=ExtResource("2_sea")]
 material_override = ExtResource("28_water")
@@ -84,12 +105,12 @@ hull_half = Vector2(0, 0)
 bow_reach = 0.0
 
 [node name="Rowboat" parent="." instance=ExtResource("4_boat")]
-position = Vector3(28, 0, 29)
+position = Vector3(41.8, 0, 7)
 
 [node name="SeaSpray" parent="." node_paths=PackedStringArray("follow") instance=ExtResource("29_spray")]
-position = Vector3(28, 0, 29)
+position = Vector3(41.8, 0, 7)
 follow = NodePath("../Rowboat")
-posts = PackedVector2Array(22.6, 26.5, 25.4, 26.5, 22.6, 30, 25.4, 30, 22.6, 33.5, 25.4, 33.5, 22.6, 37, 25.4, 37)
+posts = PackedVector2Array(36.4, 4.5, 39.2, 4.5, 36.4, 8, 39.2, 8, 36.4, 11.5, 39.2, 11.5, 36.4, 15, 39.2, 15)
 
 [node name="SeaShoal" parent="." node_paths=PackedStringArray("anchors") instance=ExtResource("30_shoal")]
 anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/Jetty")]
@@ -108,7 +129,7 @@ light = NodePath("../Light")
 voice = NodePath("../Voice")
 
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 2.9, 35.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 2.9, 13.5)
 current = true
 fov = 60.0
 far = 1200.0
@@ -125,13 +146,13 @@ position = Vector3(-5, 0, -30)
 [node name="Wall" type="Marker3D" parent="Island"]
 position = Vector3(0, 0, 70)
 script = ExtResource("6_wall")
-radius = 44.0
+radius = 70.0
 
 [node name="Mooring" parent="Island" instance=ExtResource("20_mooring")]
-position = Vector3(0, 34, 70)
+position = Vector3(0, 40, 70)
 
 [node name="JettyCottage" parent="Island" instance=ExtResource("21_jetty_cottage")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 29, 1.6, 45)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.8, 1.6, 23)
 
 [node name="HydrangeaPots" parent="Island/JettyCottage" instance=ExtResource("40_pots")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, 3.7)
@@ -141,45 +162,77 @@ script = ExtResource("41_ground_snap")
 sink = 0.05
 
 [node name="Cottage2" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.8638, 0, 0.5039, 0, 1, 0, -0.5039, 0, -0.8638, 14, 8.5438, 46)
+transform = Transform3D(-0.8638, 0, 0.5039, 0, 1, 0, -0.5039, 0, -0.8638, 23.3, 9.83, 30)
 
 [node name="Cottage3" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -14, 12.3109, 50)
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.3, 14.29, 36.7)
 
 [node name="Cottage4" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 22, 14.1092, 64)
+transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 36.7, 16.42, 60)
 
 [node name="Cottage5" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.9191, 0, -0.3939, 0, 1, 0, 0.3939, 0, -0.9191, -6, 22.5689, 56)
+transform = Transform3D(-0.9191, 0, -0.3939, 0, 1, 0, 0.3939, 0, -0.9191, -10, 26.45, 46.7)
 
 [node name="Cottage6" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 10, 26.557, 76)
+transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 31.17, 80)
 
 [node name="Jetty" parent="Island" instance=ExtResource("22_jetty")]
-position = Vector3(24, 0, 31.5)
+position = Vector3(37.8, 0, 9.5)
 
 [node name="Lamps" type="Node3D" parent="Island"]
 
 [node name="Lamp1" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(25.8, 1.33, 27)
+position = Vector3(39.6, 1.33, 5)
 
 [node name="Lamp2" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(25.8, 1.33, 33.5)
+position = Vector3(39.6, 1.33, 11.5)
 
 [node name="Lamp3" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(21.5, 1.6, 38.5)
+position = Vector3(34.9, 1.6, 14.8)
+rotation = Vector3(0, -2.782, 0)
 
 [node name="Lamp4" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(17, 4.8797, 44)
+position = Vector3(29.8, 5.43, 27.7)
+rotation = Vector3(0, 0.892, 0)
 
 [node name="Lamp5" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(8, 12.3796, 47)
+position = Vector3(17.6, 10, 21.5)
+rotation = Vector3(0, -3.022, 0)
 
 [node name="Lamp6" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-3, 19.1985, 52)
+position = Vector3(11.4, 15.58, 34.5)
+rotation = Vector3(0, 0.422, 0)
+
+[node name="Lamp7" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(0.1, 20.67, 39.6)
+rotation = Vector3(0, 0.432, 0)
+
+[node name="Lamp8" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(-6.6, 26.65, 46.9)
+rotation = Vector3(0, -0.682, 0)
+
+[node name="Lamp9" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(-2.6, 33.63, 55.1)
+rotation = Vector3(0, 0.782, 0)
+
+[node name="Lamp10" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(-7.2, 40, 63.8)
+rotation = Vector3(0, -0.862, 0)
+
+[node name="Lamp11" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(33, 20.3, 68.7)
+rotation = Vector3(0, 0.782, 0)
+
+[node name="Lamp12" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(25.9, 28.02, 70.9)
+rotation = Vector3(0, 1.932, 0)
+
+[node name="Lamp13" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
+position = Vector3(13.8, 34.91, 72.6)
+rotation = Vector3(0, -0.522, 0)
 
 [node name="Bells" type="AudioStreamPlayer3D" parent="Island"]
-position = Vector3(0, 24, 62)
+position = Vector3(0, 28, 56.7)
 volume_db = -10.0
 unit_size = 30.0
 script = ExtResource("10_sound")
@@ -193,7 +246,7 @@ boat = NodePath("../Rowboat")
 
 [node name="Chain" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("7_chain")
-top = Vector3(-1.6, 42, 70)
+top = Vector3(-1.6, 48, 70)
 bottom = Vector3(-20, -5, -114)
 sag = 4.0
 link_length = 7.0
@@ -298,8 +351,14 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PaintedLook" type="Node" parent="."]
+editor_description = "The painted finish (#247). Depth-aware (#270): within about 12 m things are nearly clean (near_paint 0.08), and the brush grows to full and then 1.8 times by 60 m, so the jetty and the boat stay crisp and the island from the sea stays painted."
 script = ExtResource("27_painted")
 keep_scene_grade = true
+far_start = 12.0
+far_end = 60.0
+far_brush = 1.8
+near_paint = 0.08
+paint_from = 12.0
 haze_color = Color(0.45, 0.33, 0.55, 1)
 haze_strength = 0.1
 
@@ -313,3 +372,42 @@ buoy = NodePath("../Buoy")
 cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
 lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6")]
 washing_cottage = NodePath("../Island/JettyCottage")
+
+[node name="LampReflections" parent="." node_paths=PackedStringArray("sea") instance=ExtResource("92_lamp_reflections")]
+sea = NodePath("../SeaSurface")
+
+[node name="FarIslands" parent="." instance=ExtResource("93_far_islands")]
+
+[node name="SeaStacks" type="Node3D" parent="." node_paths=PackedStringArray("splashes")]
+editor_description = "Three rocks standing in the sea off the island's south-west shore, like the painting's (#275): built from the island's cliff pieces by SeaStacks, so they share its rock palette. They frame HeroView on the right and give the contact foam and splashes something to hit. Each stack is also a wall the boat can't row through. They are kept clear of the row from the jetty to the buoy (a test checks it)."
+script = ExtResource("94_sea_stacks")
+splashes = NodePath("../SeaSpray/Splashes")
+
+[node name="Stack1" type="Marker3D" parent="SeaStacks"]
+position = Vector3(-6, 0, -16)
+script = ExtResource("95_sea_stack")
+width = 9.0
+height = 14.0
+radius = 11.0
+
+[node name="Stack2" type="Marker3D" parent="SeaStacks"]
+position = Vector3(-28, 0, -13)
+script = ExtResource("95_sea_stack")
+width = 6.0
+height = 8.0
+seed_value = 276
+radius = 8.5
+
+[node name="Stack3" type="Marker3D" parent="SeaStacks"]
+position = Vector3(-15, 0, -27)
+script = ExtResource("95_sea_stack")
+width = 4.5
+height = 5.0
+seed_value = 277
+radius = 7.0
+
+[node name="HeroView" type="Camera3D" parent="."]
+editor_description = "The home island's reference frame (#276), composed like the painting: from out at sea south-east of the jetty, 25 m up, looking north-west with a long lens (36 degrees). The jetty and its lamp streaks lead in at the lower left, the stair path climbs to the summit and the chain, the landmark tree stands on the left skyline, the chain sweeps off to the right over the sea stacks. Not the game's camera: select it and tick Preview to see the frame, and judge future island passes from it (a test keeps the landmarks in it). The sun is behind the camera's right, not in the frame: from this side of the island the sky's sun sets over the buoy, where you row to."
+transform = Transform3D(-0.9128, -0.0172, 0.408, 0, 0.9991, 0.042, -0.4084, 0.0383, -0.912, 62, 25, -92)
+fov = 36.0
+far = 1200.0

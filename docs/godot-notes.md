@@ -916,6 +916,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A ribbon built in code, turned to face the camera in the vertex shader.** `ArrayMesh.add_surface_from_arrays` builds a strip of points; the shader moves each one sideways (the cross of the path and the view direction) and writes `POSITION` itself. An `instance uniform` set with `set_instance_shader_parameter` lets one material draw many streaks at different points of their life. *Ours:* `WindStreaks` and `shaders/wind_streak.gdshader`.
 
+## Dressing the home island (#260)
+
+**MultiMesh.** One `MultiMesh` draws one mesh many times, each with its own `Transform3D`, in a single draw call; a `MultiMeshInstance3D` puts it in the scene. We use one per model, so about 700 plants are a few dozen draw calls. A mesh with two materials (bark and leaves) is two draws however many copies there are. *Ours:* `IslandPlants` (`scripts/terrain/island_plants.gd`).
+
+**Planning apart from drawing.** `IslandPlanner` decides where everything goes, from a height function and `HomeIslandShape`, with a seeded `RandomNumberGenerator` so it is the same every run; it is plain numbers, so tests check counts, slopes and clear ground without drawing. `IslandPlants` only draws the plan. A `Callable` (`terrain.data.get_height`, or the shape's `height_at`) is how the planner is handed the ground.
+
+**A `ShaderMaterial` per model, not per plant.** `IslandLeaves.material_for()` caches by texture file and model height, so every bush of a kind shares one. The shader (`shaders/island_leaf.gdshader`) recolours the kit's flat red leaf masks olive, and sways in the shared wind: `MODEL_MATRIX[3]` is the instance's position, which gives each plant its own beat even inside a MultiMesh.
+
+**Falling back without the art.** `ResourceLoader.exists()` on a file from the kit says whether the art is there; when it isn't (CI), `IslandPlants` draws a primitive stand-in instead, so the island and its tests still run.
+
+**Rock laid over steep terrain (#260).** A heightmap can't make an overhang or a ledge: steep faces are one stretched skin. `IslandPlanner._place_cliffs` instead lays the Meshy cliff pieces over ground steeper than 48 degrees (and the coast band): each stands with its back in the slope, face a little proud and turned downhill, base sunk 1.2 m below the lowest ground under it, scale and height varied so they stack into ledges. They are MultiMeshes with a non-uniform scale (`IslandModels.FIT` is the size each is stretched to). Terrain3D's `get_height` follows the mesh's triangles, which differ from a bilinear read by up to a metre on a near-vertical face, so the planner reads a height grid and the tests allow for it.
+
+**A second, cool light.** A second `DirectionalLight3D` (`Fill`, no shadows, low energy, blue-violet) lights the faces the low warm key misses. The sky takes its sun from the first directional light in the tree, so the key stays first.
+
 ## Small life on the home island (#258)
 
 **`Decal`.** A box that projects a texture onto whatever surfaces are inside it, in the direction of its local Y. It needs no light and works with Forward+. Its `albedo_mix` says how strongly it shows, and its size sets the area it covers. *Ours:* `CloudShadows` slides big soft black blotches over the island.
@@ -929,3 +943,29 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Pure pursuit.** To make something fly a circle, don't move a point round the circle; each frame aim at a point a little further round it from where the thing now is. It settles onto the loop from anywhere. *Ours:* `Gull._step_circling`.
 
 **`top_level`.** A node with `top_level = true` ignores its parent's transform, so its position is a world position wherever it is parented. *Ours:* `SmallLife` and its parts.
+
+## Warm light on the water, haze and far islands (#274, #275)
+
+**Uniform arrays.** A shader can take a fixed-size array (`uniform vec4 lamp_spot[LAMP_LIMIT];`, the size a `#define`); GDScript sets the whole array at once with a `PackedVector4Array` of exactly that length (`set_shader_parameter`), and a `uniform int` says how many are in use. Instance uniforms can't be arrays, so this goes on the material. *Ours:* `LampReflections` hands the dusk water up to 16 lamps every frame.
+
+**Reflections off a rough sea (the half-way vector).** A wave face bounces a light into your eye only if it faces exactly between the two: the normalised sum of the direction to the light and the direction to the eye. Comparing that with the face's real normal (here as slopes, split along and across the line to the lamp) and lighting the faces that nearly match draws a light's reflection as a long, broken column, as on a real sea. *Ours:* `lamp_light()` in `shaders/water.gdshaderinc`.
+
+**sRGB and linear colours.** Colours you pick (in the Inspector, or a `Color` in code) are sRGB; shaders work in linear light. A `uniform vec4 ... : source_color` converts for you; a plain `vec4` array doesn't, so the script converts first with `Color.srgb_to_linear()`. *Ours:* the lamps' colours in `LampReflections.refresh()`.
+
+**Noticing nodes added later (`SceneTree.node_added`).** The tree emits `node_added` for every node that enters it, so a script that keeps a list of things (lamps) can take in ones added after it started. Its children may not be ready yet, so take it in with `call_deferred`. *Ours:* `LampReflections._on_node_added`.
+
+**Fog that warms towards the sun (`fog_sun_scatter`) and takes the sky's colour (`fog_aerial_perspective`).** Exponential fog covers `1 - exp(-density x distance)` of anything. `fog_sun_scatter` adds the sun's colour to the fog when you look towards it; `fog_aerial_perspective` mixes the colour of the sky behind into it, so far things fade into whatever sky is behind them. Godot's height fog doesn't grow with distance: everything below `fog_height` gets the same extra fog, near or far. *Ours:* `data/art/environments/home_dusk.tres`.
+
+**Things "at infinity" follow the camera.** Something that should always be far away (a skybox, distant islands) can move with the camera across the ground each frame, so it never gets nearer however far you go; at hundreds of metres, keeping its bearing fixed looks right. *Ours:* `FarIslands._process`.
+
+**Timing the GPU.** `RenderingServer.viewport_set_measure_render_time(rid, true)`, then `viewport_get_measured_render_time_gpu(rid)` each frame, gives the milliseconds the GPU spent drawing that viewport. Average many frames and switch the thing on and off in turn; also time a switch that does nothing, to see how noisy the timer is. *Ours:* the costs in `docs/look.md`.
+
+## Sea stacks and the hero view (#275, #276)
+
+**A camera kept for looking, not playing.** A scene can hold more than one `Camera3D`; only the current one draws. One left with `current` off does nothing in the game, but in the editor you can select it and tick *Preview* in the 3D view's toolbar to look through it. *Ours:* `HeroView` in home waters, the frame the island is composed for.
+
+**Where a point lands in a camera's frame, by hand.** Move the point into the camera's own space (`camera.global_transform.affine_inverse() * point`): in front of the camera is negative z. Dividing x and y by the distance ahead, and by `tan(fov / 2)` (and the aspect for x, since the camera keeps its height), gives -1 to 1 across the frame. `Camera3D.unproject_position()` does the same in pixels but needs a viewport of the right size; the sum doesn't. *Ours:* `hero_view_test.gd`.
+
+**A script that extends another of ours.** `SeaStack extends KeepClear` gets the wall's `radius` and `hold_off()` for nothing and adds its own size, so `HomeWaters` treats a stack as one more wall in its `walls` list. *Ours:* `scripts/terrain/sea_stack.gd`.
+
+**Fading a mesh's edges with its vertex colours.** With `transparency` set to *Alpha* and *Vertex Color > Use as Albedo* on, each vertex's colour alpha says how see-through the mesh is there, blended smoothly across each triangle, so a strip can fade out at its edges instead of ending in a line. See-through things are drawn after solid ones, sorted by distance, and don't write depth. *Ours:* `FarIslands`, whose skylines, ends and feet fade into the haze.

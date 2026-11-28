@@ -131,7 +131,7 @@ mesh = SubResource("DoorShape")
 
 [node name="WindowLight" type="OmniLight3D" parent="."]
 position = Vector3(-1.73, 1.75, 4.2)
-light_color = Color(1, 0.66, 0.36, 1)
+light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.2
 omni_range = 10.0
 
