@@ -36,8 +36,10 @@ func test_the_washing_line_stays_clear_of_the_path() -> void:
 
 func test_the_washing_line_stays_clear_of_the_cottage_door() -> void:
 	var cottage: Node3D = _world.get_node("Island/JettyCottage") as Node3D
-	# The door is on the front (local +z) wall, near its middle.
-	var door: Vector3 = cottage.global_transform * Vector3(0.0, 0.0, 3.0)
+	# The jetty cottage has a Door node: use its real position. (The other
+	# cottages have none and the line isn't near them; for them the door would
+	# be assumed on the front wall, near the middle.)
+	var door: Vector3 = (cottage.get_node("Door") as Node3D).global_position
 	for at: Vector3 in _points_along(_line()):
 		var flat: Vector2 = Vector2(at.x - door.x, at.z - door.z)
 		assert_float(flat.length()).is_greater(DOOR_CLEARANCE)
