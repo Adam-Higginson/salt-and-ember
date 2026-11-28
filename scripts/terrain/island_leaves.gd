@@ -20,15 +20,23 @@ const GREEN_TINT: Color = Color(0.86, 0.86, 0.66)
 ## The island's rock (#260, pass 4): a warm neutral grey, darkest to lightest.
 ## The light does the rest (warm on the lit planes, purple only in shadow),
 ## so mesh rock and terrain rock are both painted from these.
-const ROCK_SHADE: Color = Color(0.36, 0.34, 0.33)
-const ROCK_MID: Color = Color(0.5, 0.47, 0.43)
-const ROCK_LIT: Color = Color(0.66, 0.62, 0.56)
+const ROCK_SHADE: Color = Color(0.39, 0.37, 0.37)
+const ROCK_MID: Color = Color(0.55, 0.51, 0.46)
+const ROCK_LIT: Color = Color(0.7, 0.65, 0.57)
 ## Damp rock at the waterline.
 const ROCK_DAMP: Color = Color(0.24, 0.25, 0.25)
 
 ## The foliage, from shaded to lit: a little darker and cooler than the grass.
-const LEAF_DARK: Color = Color(0.25, 0.32, 0.21)
-const LEAF_LIGHT: Color = Color(0.46, 0.49, 0.27)
+const LEAF_DARK: Color = Color(0.23, 0.29, 0.22)
+const LEAF_LIGHT: Color = Color(0.52, 0.54, 0.31)
+## The grass the rock pieces carry on their tops, from shaded to lit: the
+## terrain's grass.
+const GRASS_DARK: Color = Color(0.36, 0.4, 0.22)
+const GRASS_LIGHT: Color = Color(0.62, 0.61, 0.34)
+
+## How far the wind-bent tree leans per metre of its height (see
+## [constant IslandWind.BEND]): less than a bush, it is a big old tree.
+const LANDMARK_BEND: float = 0.03
 
 static var _made: Dictionary[String, ShaderMaterial] = {}
 
@@ -73,6 +81,8 @@ static func rock_material_for(source: BaseMaterial3D) -> ShaderMaterial:
 	made.set_shader_parameter(&"shade_rock", ROCK_SHADE)
 	made.set_shader_parameter(&"lit_rock", ROCK_LIT)
 	made.set_shader_parameter(&"damp_rock", ROCK_DAMP)
+	made.set_shader_parameter(&"grass_dark", GRASS_DARK)
+	made.set_shader_parameter(&"grass_light", GRASS_LIGHT)
 	_made[key] = made
 	return made
 
@@ -85,8 +95,8 @@ static func landmark_material_for(source: BaseMaterial3D, height: float) -> Shad
 	made.set_shader_parameter(&"mono", false)
 	made.set_shader_parameter(&"green_leaves", true)
 	made.set_shader_parameter(&"tint", Color.WHITE)
-	# A big tree moves less per metre than a bush.
-	made.set_shader_parameter(&"sway", 0.012)
+	# A big tree's trunk is stiffer than a bush: it bends less per metre.
+	made.set_shader_parameter(&"bend", LANDMARK_BEND)
 	return made
 
 
