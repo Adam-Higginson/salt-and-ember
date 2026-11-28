@@ -1,0 +1,123 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/sound_bed/sound_bed.gd" id="1_bed"]
+[ext_resource type="Script" path="res://scripts/sound_bed/bed_loop.gd" id="2_loop"]
+[ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="3_shot"]
+
+[node name="SoundBed" type="Node3D"]
+editor_description = "Home waters sound bed (#256). Anchors are in the home waters' world coordinates (this scene sits at the origin): move them if the island's props move. Recordings: waves_shore.ogg is in the private art repo; the bell is Kenney's CC0 Impact Sounds. Layers with no recording stay silent. The wind layer follows the 'wind' property (the hook for #257)."
+script = ExtResource("1_bed")
+
+[node name="Anchors" type="Node3D" parent="."]
+
+[node name="JettyPiles" type="Marker3D" parent="Anchors"]
+position = Vector3(24, 0, 31.5)
+
+[node name="JettyFoot" type="Marker3D" parent="Anchors"]
+position = Vector3(24, 0, 40)
+
+[node name="IslandCentre" type="Marker3D" parent="Anchors"]
+position = Vector3(0, 0, 70)
+
+[node name="ChainUpper" type="Marker3D" parent="Anchors"]
+position = Vector3(-4, 35, 40)
+
+[node name="ChainMiddle" type="Marker3D" parent="Anchors"]
+position = Vector3(-10, 14, -20)
+
+[node name="ChainFoot" type="Marker3D" parent="Anchors"]
+position = Vector3(-19, 2, -113)
+
+[node name="Buoy" type="Marker3D" parent="Anchors"]
+position = Vector3(-10, 3, -120)
+
+[node name="CottageJetty" type="Marker3D" parent="Anchors"]
+position = Vector3(29, 3, 45)
+
+[node name="CottageLow" type="Marker3D" parent="Anchors"]
+position = Vector3(14, 10, 46)
+
+[node name="CottageWest" type="Marker3D" parent="Anchors"]
+position = Vector3(-14, 14, 50)
+
+[node name="Ridge" type="Marker3D" parent="Anchors"]
+position = Vector3(0, 30, 62)
+
+[node name="OpenWater" type="Marker3D" parent="Anchors"]
+position = Vector3(-10, 6, -60)
+
+[node name="JettyWaves" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/audio/waves_shore.ogg"
+anchors = [NodePath("../Anchors/JettyPiles"), NodePath("../Anchors/JettyFoot")]
+near = 6.0
+far = 45.0
+max_db = -6.0
+
+[node name="HullWaves" type="AudioStreamPlayer" parent="."]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/audio/waves_shore.ogg"
+at_boat = true
+near = 3.0
+far = 16.0
+max_db = -14.0
+pitch = 1.25
+
+[node name="OpenSwell" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/audio/waves_shore.ogg"
+falloff = 1
+anchors = [NodePath("../Anchors/IslandCentre")]
+near = 70.0
+far = 170.0
+max_db = -9.0
+pitch = 0.6
+
+[node name="Wind" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("2_loop")
+falloff = 1
+anchors = [NodePath("../Anchors/IslandCentre")]
+near = 60.0
+far = 180.0
+max_db = -8.0
+follows_wind = true
+
+[node name="Gulls" type="Node" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("3_shot")
+anchors = [NodePath("../Anchors/Ridge"), NodePath("../Anchors/JettyPiles"), NodePath("../Anchors/OpenWater")]
+audible_range = 110.0
+min_gap = 10.0
+max_gap = 30.0
+volume_db = -10.0
+pitch_spread = 0.12
+scatter = 18.0
+lift = 14.0
+
+[node name="ChainCreak" type="Node" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("3_shot")
+anchors = [NodePath("../Anchors/ChainUpper"), NodePath("../Anchors/ChainMiddle"), NodePath("../Anchors/ChainFoot")]
+audible_range = 70.0
+min_gap = 6.0
+max_gap = 16.0
+volume_db = -12.0
+pitch_spread = 0.15
+scatter = 3.0
+
+[node name="BuoyBell" type="Node" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/audio/intro/impactBell_heavy_001.ogg"])
+anchors = [NodePath("../Anchors/Buoy")]
+audible_range = 80.0
+min_gap = 6.0
+max_gap = 13.0
+volume_db = -14.0
+pitch_spread = 0.04
+
+[node name="CottageLife" type="Node" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("3_shot")
+anchors = [NodePath("../Anchors/CottageJetty"), NodePath("../Anchors/CottageLow"), NodePath("../Anchors/CottageWest")]
+audible_range = 45.0
+min_gap = 12.0
+max_gap = 30.0
+volume_db = -18.0
+pitch_spread = 0.05

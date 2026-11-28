@@ -23,6 +23,7 @@
 [ext_resource type="Environment" path="res://data/art/environments/home_dusk.tres" id="26_env"]
 [ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="27_painted"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/water_dusk.tres" id="28_water"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/sound_bed.tscn" id="90_sound_bed"]
 
 [sub_resource type="StandardMaterial3D" id="ChainRust"]
 albedo_color = Color(0.33, 0.17, 0.13, 1)
@@ -160,6 +161,9 @@ recordings = Array[String](["res://assets/audio/intro/island_bells.mp3"])
 min_gap = 20.0
 max_gap = 45.0
 fade_after = 14.0
+
+[node name="SoundBed" parent="." node_paths=PackedStringArray("boat") instance=ExtResource("90_sound_bed")]
+boat = NodePath("../Rowboat")
 
 [node name="Chain" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("7_chain")
