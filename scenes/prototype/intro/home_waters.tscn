@@ -69,11 +69,18 @@ ending = NodePath("Screen/Ending")
 environment = ExtResource("26_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.055, -2.763, 0)
-light_color = Color(1, 0.78, 0.52, 1)
-light_energy = 1.1
+rotation = Vector3(-0.05, -2.46, 0)
+light_color = Color(1, 0.76, 0.48, 1)
+light_energy = 1.15
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+editor_description = "A weak cool fill from the other side and above, so the faces the low warm sun misses read blue-violet, not black (#260). No shadows of its own."
+rotation = Vector3(-0.45, 0.7, 0)
+light_color = Color(0.5, 0.6, 0.95, 1)
+light_energy = 0.3
+light_specular = 0.0
 
 [node name="SeaSurface" parent="." instance=ExtResource("2_sea")]
 material_override = ExtResource("28_water")

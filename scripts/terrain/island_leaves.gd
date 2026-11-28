@@ -9,7 +9,7 @@ extends RefCounted
 
 const SHADER: Shader = preload("res://shaders/island_leaf.gdshader")
 ## What the green leaf and grass textures are multiplied by.
-const GREEN_TINT: Color = Color(0.98, 0.96, 0.62)
+const GREEN_TINT: Color = Color(0.9, 0.9, 0.6)
 
 static var _made: Dictionary[String, ShaderMaterial] = {}
 

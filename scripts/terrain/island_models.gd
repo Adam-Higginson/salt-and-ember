@@ -9,6 +9,31 @@ extends RefCounted
 ## A file that is in the kit if the art is.
 const PROBE: String = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
 
+## The Meshy island kit's cliff pieces (a face and a corner), laid over the
+## steep ground. Paths written in full for [ExportList].
+const CLIFFS: PackedStringArray = [
+	"res://assets/third_party/meshy/cliff_a/model/model.glb",
+	"res://assets/third_party/meshy/cliff_corner/model/model.glb",
+]
+## The Meshy boulders (a pair), at the cliffs' feet.
+const BOULDER_MODEL: String = "res://assets/third_party/meshy/boulders/model/model.glb"
+## The size each of those is fitted to, in metres (width, height, depth); a
+## piece's face looks along +Z.
+const FIT: Dictionary[String, Vector3] = {
+	"res://assets/third_party/meshy/cliff_a/model/model.glb": Vector3(8.0, 6.0, 4.0),
+	"res://assets/third_party/meshy/cliff_corner/model/model.glb": Vector3(6.0, 9.0, 6.0),
+	"res://assets/third_party/meshy/boulders/model/model.glb": Vector3(4.5, 2.25, 5.0),
+}
+
+## The windswept trees, for the ridges.
+const TWISTED: PackedStringArray = [
+	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_1.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_2.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_3.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_4.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_5.gltf",
+]
+
 ## Mature trees, and (smaller) saplings.
 const TREES: PackedStringArray = [
 	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_1.gltf",
@@ -36,8 +61,8 @@ const SHRUBS: PackedStringArray = [
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf",
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common_Flowers.gltf",
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf",
-	"res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1_Big.gltf",
-	"res://assets/third_party/quaternius_stylized_nature/glTF/Plant_7_Big.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common_Flowers.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf",
 ]
 
 ## Small shrubs and ferns.

@@ -19,9 +19,13 @@ const SINK: Dictionary[int, float] = {
 	IslandPlanner.Kind.FLOWER: 0.03,
 	IslandPlanner.Kind.GRASS: 0.03,
 	IslandPlanner.Kind.ROCK: 0.12,
+	IslandPlanner.Kind.CLIFF: 0.0,
+	IslandPlanner.Kind.BOULDER: 0.0,
 }
 ## Beyond this many metres from the camera, grass and flowers are not drawn.
 const SMALL_RANGE: float = 90.0
+## Small shrubs and loose rocks: beyond this they're too small to matter.
+const SCRUB_RANGE: float = 150.0
 
 ## Whether the kit's models are used. False draws the stand-ins.
 var use_art: bool = ResourceLoader.exists(IslandModels.PROBE)
@@ -36,6 +40,10 @@ class ModelInfo extends RefCounted:
 	## The meshes' height and the height of their lowest point, in model units.
 	var height: float = 1.0
 	var base: float = 0.0
+	## For a cliff piece or boulder: the size it is stretched to fit (zero for
+	## plants) and the box its meshes fill, in model units.
+	var fit: Vector3 = Vector3.ZERO
+	var box: AABB = AABB()
 
 
 ## Draws [param spots]. Call once, after adding this node to the tree.
@@ -63,6 +71,10 @@ func _key_for(spot: IslandPlanner.Spot) -> String:
 	if use_art:
 		return spot.model
 	match spot.kind:
+		IslandPlanner.Kind.CLIFF:
+			return "standin_cliff"
+		IslandPlanner.Kind.BOULDER:
+			return "standin_boulder"
 		IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING:
 			return "standin_tree"
 		IslandPlanner.Kind.SHRUB, IslandPlanner.Kind.SCRUB:
@@ -87,12 +99,26 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 	if kind == IslandPlanner.Kind.GRASS or kind == IslandPlanner.Kind.FLOWER:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = SMALL_RANGE
+		node.visibility_range_end_margin = 12.0
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	elif kind == IslandPlanner.Kind.SCRUB or kind == IslandPlanner.Kind.ROCK:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = SCRUB_RANGE
+		node.visibility_range_end_margin = 20.0
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(node)
 
 
 ## Where one plant goes: turned, leaned, scaled to its height, its lowest
 ## point on the ground (and a little under).
 func _transform_for(spot: IslandPlanner.Spot, info: ModelInfo) -> Transform3D:
+	if info.fit != Vector3.ZERO:
+		var stretch: Vector3 = info.fit / info.box.size * spot.scale3
+		var turned: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y))
+		var bottom_centre: Vector3 = info.box.position + Vector3(info.box.size.x * 0.5, 0.0,
+				info.box.size.z * 0.5)
+		return Transform3D(turned * Basis.from_scale(stretch),
+				spot.position + turned * (-bottom_centre * stretch))
 	var size: float = spot.size / maxf(info.height, 0.001)
 	var basis: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y))
 	basis = basis.scaled(Vector3.ONE * size)
@@ -119,12 +145,19 @@ func _load_art(path: String) -> ModelInfo:
 	var info: ModelInfo = ModelInfo.new()
 	var low: float = INF
 	var high: float = -INF
+	var fit: Vector3 = IslandModels.FIT.get(path, Vector3.ZERO)
+	var box: AABB = AABB()
+	var first: bool = true
 	for found: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var source: MeshInstance3D = found as MeshInstance3D
 		var made: Mesh = source.mesh.duplicate() as Mesh
+		var here: AABB = source.transform * source.mesh.get_aabb()
+		box = here if first else box.merge(here)
+		first = false
 		for surface: int in made.get_surface_count():
 			var material: BaseMaterial3D = made.surface_get_material(surface) as BaseMaterial3D
-			if material != null:
+			# The Meshy rock keeps its own painted material.
+			if material != null and fit == Vector3.ZERO:
 				made.surface_set_material(surface, IslandLeaves.material_for(material,
 						maxf(source.mesh.get_aabb().size.y, 0.001)))
 		info.meshes.append(made)
@@ -135,6 +168,8 @@ func _load_art(path: String) -> ModelInfo:
 		return null
 	info.base = low
 	info.height = maxf(high - low, 0.001)
+	info.fit = fit
+	info.box = box
 	return info
 
 
@@ -157,6 +192,14 @@ func _stand_in(key: String) -> ModelInfo:
 			crown.material = _flat(Color(0.36, 0.5, 0.22))
 			info.meshes.append(trunk_part)
 			info.meshes.append(_lifted(crown, 0.68))
+		"standin_cliff", "standin_boulder":
+			var rock: BoxMesh = BoxMesh.new()
+			var size: Vector3 = Vector3(8.0, 6.0, 4.0) if key == "standin_cliff" else Vector3(4.5, 2.25, 5.0)
+			rock.size = size
+			rock.material = _flat(Color(0.45, 0.4, 0.5))
+			info.meshes.append(_lifted(rock, size.y * 0.5))
+			info.fit = size
+			info.box = AABB(Vector3(-size.x * 0.5, 0.0, -size.z * 0.5), size)
 		"standin_shrub":
 			var blob: SphereMesh = SphereMesh.new()
 			blob.radius = 0.5
