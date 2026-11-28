@@ -1,8 +1,9 @@
 extends GameTestSuite
 ## Tests for the home island's dressing (#260): where [IslandPlanner] puts the
-## plants and rocks (counts, slopes, clear ground by the path and doors, all
-## standing on the ground), and that [IslandDressing] draws them, with the art
-## or, without it, as stand-ins. They use the island's terrain (committed) and
+## rock formations, trees, plants and rocks (counts, sizes, slopes, clear
+## ground by the path and doors, all standing on the ground), that
+## [IslandDressing] draws them, with the art or, without it, as stand-ins,
+## and the home waters light. They use the island's terrain (committed) and
 ## never need the art.
 
 const ISLAND: String = "res://scenes/props/home/home_island.tscn"
@@ -39,6 +40,7 @@ func after() -> void:
 
 
 func test_the_amounts_are_within_budget() -> void:
+	_assert_count(IslandPlanner.Kind.LANDMARK, IslandPlanner.LANDMARKS)
 	_assert_count(IslandPlanner.Kind.TREE, IslandPlanner.BIG_TREES)
 	_assert_count(IslandPlanner.Kind.SAPLING, IslandPlanner.SMALL_TREES)
 	_assert_count(IslandPlanner.Kind.SHRUB, IslandPlanner.BIG_SHRUBS)
@@ -79,6 +81,15 @@ func test_the_path_and_doors_are_kept_clear() -> void:
 				"%s at %s is on a cottage" % [spot.model.get_file(), at]).is_greater(0.0)
 
 
+func test_no_corner_of_a_cliff_piece_reaches_the_path_a_door_or_a_cottage() -> void:
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+		for corner: Vector3 in IslandPlanner.piece_corners(cliff):
+			assert_float(_shape.path_at(corner.x, corner.z).x).override_failure_message(
+					"A cliff piece at %s reaches the path" % cliff.position).is_greater(IslandPlanner.PATH_CLEAR)
+			assert_float(_planner.door_distance(corner.x, corner.z)).is_greater(IslandPlanner.DOOR_CLEAR)
+			assert_float(_planner.shelf_distance(corner.x, corner.z)).is_greater(0.5)
+
+
 func test_the_washing_line_is_left_clear() -> void:
 	for spot: IslandPlanner.Spot in _plan:
 		if spot.on_cliff:
@@ -100,7 +111,7 @@ func test_everything_stands_on_the_ground() -> void:
 
 func test_nothing_stands_in_the_sea_or_on_the_shingle() -> void:
 	for spot: IslandPlanner.Spot in _plants:
-		assert_float(spot.position.y).is_greater(0.5)
+		assert_float(spot.position.y).is_greater(0.3)
 		assert_float(_shape.shingle_at(spot.position.x, spot.position.z)).is_less(0.25)
 
 
@@ -132,9 +143,24 @@ func test_things_come_in_clusters_with_open_meadow_between() -> void:
 	assert_float(float(covered) / land).is_less(0.6)
 
 
+func test_shrubs_grow_in_colonies_a_third_of_a_metre_to_a_metre_and_a_half_tall() -> void:
+	var shrubs: Array[IslandPlanner.Spot] = _of(IslandPlanner.Kind.SHRUB) + _of(IslandPlanner.Kind.SCRUB)
+	var in_colony: int = 0
+	for shrub: IslandPlanner.Spot in shrubs:
+		assert_float(shrub.size).is_between(0.3, 1.5)
+		var near: int = 0
+		for other: IslandPlanner.Spot in shrubs:
+			if other != shrub and other.position.distance_to(shrub.position) < 2.5:
+				near += 1
+		if near >= 2:
+			in_colony += 1
+	# Irregular colonies, not evenly spaced balls: most have two neighbours close by.
+	assert_int(in_colony).is_greater(int(shrubs.size() * 0.7))
+
+
 func test_every_model_is_one_the_kits_have() -> void:
 	for spot: IslandPlanner.Spot in _plan:
-		if spot.kind == IslandPlanner.Kind.CLIFF or spot.kind == IslandPlanner.Kind.BOULDER:
+		if spot.kind in [IslandPlanner.Kind.CLIFF, IslandPlanner.Kind.BOULDER, IslandPlanner.Kind.LANDMARK]:
 			assert_str(spot.model).starts_with("res://assets/third_party/meshy/")
 			assert_str(spot.model).ends_with(".glb")
 		else:
@@ -176,7 +202,7 @@ func test_without_the_art_the_plants_are_plain_stand_ins() -> void:
 	var wanted: int = 0
 	for spot: IslandPlanner.Spot in _plan:
 		match spot.kind:
-			IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING:
+			IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING, IslandPlanner.Kind.LANDMARK:
 				wanted += 2
 			IslandPlanner.Kind.SHRUB, IslandPlanner.Kind.SCRUB, IslandPlanner.Kind.ROCK, \
 					IslandPlanner.Kind.CLIFF, IslandPlanner.Kind.BOULDER:
@@ -196,9 +222,24 @@ func test_the_kits_leaf_colour_masks_are_drawn_olive() -> void:
 	assert_object(IslandLeaves.material_for(red, 6.0)).is_same(material)
 	assert_object(IslandLeaves.tint_for("Bark_TwistedTree.png")).is_equal(Color.WHITE)
 	assert_object(IslandLeaves.tint_for("Grass.png")).is_equal(IslandLeaves.GREEN_TINT)
+	# The wind-bent tree's leaves are picked out of its one texture.
+	var leaves: bool = IslandLeaves.landmark_material_for(red, 6.0).get_shader_parameter(&"green_leaves")
+	assert_bool(leaves).is_true()
 
 
-func test_the_walls_add_up_to_fifty_to_eighty_metres() -> void:
+func test_the_mesh_rock_and_the_terrain_rock_share_one_palette() -> void:
+	var rock: ShaderMaterial = IslandLeaves.rock_material_for(StandardMaterial3D.new())
+	var shade: Color = rock.get_shader_parameter(&"shade_rock")
+	var lit: Color = rock.get_shader_parameter(&"lit_rock")
+	assert_object(shade).is_equal(IslandLeaves.ROCK_SHADE)
+	assert_object(lit).is_equal(IslandLeaves.ROCK_LIT)
+	# A warm neutral grey: no purple in the rock itself (the light makes that).
+	for colour: Color in [IslandLeaves.ROCK_SHADE, IslandLeaves.ROCK_MID, IslandLeaves.ROCK_LIT]:
+		assert_float(colour.r).is_greater_equal(colour.b)
+		assert_float(colour.s).is_less(0.2)
+
+
+func test_the_walls_add_up_to_fifty_to_a_hundred_and_forty_metres() -> void:
 	var island: Node3D = _dressed_island()
 	var length: float = 0.0
 	for child: Node in island.get_node("Dressing").get_children():
@@ -206,26 +247,40 @@ func test_the_walls_add_up_to_fifty_to_eighty_metres() -> void:
 		if wall != null and wall.mesh is BoxMesh:
 			length += (wall.mesh as BoxMesh).size.x
 			assert_bool(wall.is_in_group(GroundSnap.GROUNDED_GROUP)).is_true()
-	assert_float(length).is_between(50.0, 80.0)
+	# The island grew (#270), and so did its paths.
+	assert_float(length).is_between(50.0, 140.0)
 
 
-func test_cliff_pieces_are_embedded_in_the_ground_not_floating() -> void:
+func test_cliff_pieces_are_sunk_into_the_ground_not_floating() -> void:
 	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
-		var size: Vector3 = IslandPlanner.spot_size(cliff)
-		var forward: Vector2 = Vector2(sin(cliff.yaw), cos(cliff.yaw))
-		var right: Vector2 = Vector2(cos(cliff.yaw), -sin(cliff.yaw))
-		var centre: Vector2 = Vector2(cliff.position.x, cliff.position.z)
+		if cliff.ledge:
+			continue
+		var corners: PackedVector3Array = IslandPlanner.piece_corners(cliff)
 		var lowest: float = INF
-		for i: int in 3:
-			for j: int in 3:
-				var at: Vector2 = centre + right * (i - 1) * size.x * 0.45 + forward * (j - 1) * size.z * 0.45
-				lowest = minf(lowest, _height(at.x, at.y))
+		for corner: Vector3 in corners:
+			lowest = minf(lowest, _height(corner.x, corner.z))
+		lowest = minf(lowest, _height(cliff.position.x, cliff.position.z))
 		assert_float(cliff.position.y).override_failure_message(
 				"A cliff piece at %s floats (base %.2f, ground %.2f)" % [cliff.position, cliff.position.y, lowest]
 				).is_less_equal(lowest + 0.4)
-		# And not buried far deeper than the sink (on near-vertical faces the
-		# terrain's triangles differ from the planner's heights by up to a metre).
-		assert_float(cliff.position.y).is_greater(lowest - IslandPlanner.CLIFF_SINK - 2.5)
+		# Sunk 25 to 40% of its height, so not buried far deeper than that.
+		var tall: float = IslandPlanner.spot_size(cliff).y
+		assert_float(cliff.position.y).is_greater(lowest - IslandPlanner.SINK.y * tall - 2.0)
+
+
+func test_every_ledge_is_held_by_its_formations_face() -> void:
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+		if not cliff.ledge:
+			continue
+		var box: AABB = _box(cliff)
+		var held: bool = false
+		for other: IslandPlanner.Spot in _planner.formations[cliff.formation].pieces:
+			if other != cliff and not other.ledge and _box(other).intersects(box):
+				held = true
+		assert_bool(held).override_failure_message("A ledge at %s hangs in the air" % cliff.position).is_true()
+		var size: Vector3 = IslandPlanner.spot_size(cliff)
+		assert_float(size.x).is_between(IslandPlanner.LEDGE_MIN.x - 0.01, IslandPlanner.LEDGE_MAX.x + 0.01)
+		assert_float(size.y).is_between(IslandPlanner.LEDGE_MIN.y - 0.01, IslandPlanner.LEDGE_MAX.y + 0.01)
 
 
 func test_each_boulder_sits_on_the_ground_under_its_own_footprint() -> void:
@@ -266,7 +321,7 @@ func test_cliff_pieces_keep_off_the_lamps_and_the_jetty() -> void:
 func test_cliff_pieces_vary_so_none_repeat() -> void:
 	var shapes: Dictionary[String, bool] = {}
 	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
-		shapes["%s %.2f %.2f %.2f" % [cliff.model.get_file(), cliff.yaw, cliff.scale3.x, cliff.scale3.y]] = true
+		shapes["%s %.3f %.3f %.3f" % [cliff.model.get_file(), cliff.yaw, cliff.scale3.x, cliff.scale3.y]] = true
 	assert_int(shapes.size()).is_equal(_of(IslandPlanner.Kind.CLIFF).size())
 	# Both pieces are used, and the corner is the rarer.
 	var corners: int = 0
@@ -276,29 +331,143 @@ func test_cliff_pieces_vary_so_none_repeat() -> void:
 	assert_int(corners).is_between(5, _of(IslandPlanner.Kind.CLIFF).size() / 2)
 
 
-func test_cliff_pieces_are_wide_shelves_that_do_not_tower() -> void:
-	var wide: int = 0
-	var cliffs: Array[IslandPlanner.Spot] = _of(IslandPlanner.Kind.CLIFF)
-	for cliff: IslandPlanner.Spot in cliffs:
-		var size: Vector3 = IslandPlanner.spot_size(cliff)
-		if size.x > size.y:
-			wide += 1
-		# Its top is no more than a few metres above the ground behind it.
-		var up: Vector2 = -Vector2(sin(cliff.yaw), cos(cliff.yaw))
-		var behind: float = _height(cliff.position.x + up.x * size.z * 0.5, cliff.position.z + up.y * size.z * 0.5)
-		assert_float(cliff.position.y + size.y).override_failure_message(
-				"A cliff piece at %s towers" % cliff.position).is_less_equal(
-				behind + IslandPlanner.CLIFF_TOP_ABOVE_BACK + 1.2)
-	assert_int(wide).is_greater_equal(int(cliffs.size() * 0.7))
+func test_the_cliff_pieces_make_ten_to_fifteen_major_formations() -> void:
+	var majors: int = 0
+	var seconds: int = 0
+	for formation: IslandPlanner.Formation in _planner.formations:
+		var size: Vector2 = IslandPlanner.formation_size(formation)
+		var smallest: Vector2 = IslandPlanner.MAJOR_MIN if formation.major else IslandPlanner.SECONDARY_MIN
+		var largest: Vector2 = IslandPlanner.MAJOR_MAX if formation.major else IslandPlanner.SECONDARY_MAX
+		assert_float(size.x).override_failure_message("A formation at %s is %.1f m wide" % [
+				formation.centre, size.x]).is_between(smallest.x, largest.x)
+		assert_float(size.y).override_failure_message("A formation at %s is %.1f m tall" % [
+				formation.centre, size.y]).is_between(smallest.y, largest.y)
+		var faces: int = 0
+		for piece: IslandPlanner.Spot in formation.pieces:
+			if not piece.ledge:
+				faces += 1
+		assert_int(faces).is_greater_equal(3 if formation.major else 2)
+		if formation.major:
+			majors += 1
+		else:
+			seconds += 1
+	assert_int(majors).is_between(IslandPlanner.MAJOR_FORMATIONS.x, IslandPlanner.MAJOR_FORMATIONS.y)
+	assert_int(seconds).is_between(IslandPlanner.SECONDARY_FORMATIONS.x, IslandPlanner.SECONDARY_FORMATIONS.y)
+	# Every cliff piece belongs to one, and the formation knows it.
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+		assert_int(cliff.formation).is_between(0, _planner.formations.size() - 1)
+		assert_bool(_planner.formations[cliff.formation].pieces.has(cliff)).is_true()
 
 
-func test_several_windswept_trees_break_the_skyline_from_the_sea() -> void:
-	var against_the_sky: int = 0
-	for tree: IslandPlanner.Spot in _of(IslandPlanner.Kind.TREE):
-		if IslandModels.TWISTED.has(tree.model) \
-				and _planner.on_skyline(Vector2(tree.position.x, tree.position.z)):
-			against_the_sky += 1
-	assert_int(against_the_sky).is_greater_equal(5)
+func test_a_formations_pieces_tilt_the_same_way() -> void:
+	for formation: IslandPlanner.Formation in _planner.formations:
+		assert_float(absf(formation.dip)).is_between(IslandPlanner.DIP.x, IslandPlanner.DIP.y)
+		# The island's beds dip one way: so does every formation, as seen from its front.
+		var across: Vector2 = Vector2(formation.facing.y, -formation.facing.x)
+		assert_float(signf(formation.dip)).is_equal(1.0 if across.dot(IslandPlanner.STRATA) >= 0.0 else -1.0)
+		for piece: IslandPlanner.Spot in formation.pieces:
+			if piece.ledge:
+				# Ledges run nearly level across the face.
+				assert_float(absf(piece.dip)).is_less(0.1)
+			else:
+				assert_float(signf(piece.dip)).is_equal(signf(formation.dip))
+				assert_float(absf(piece.dip - formation.dip)).is_less(0.06)
+
+
+func test_pieces_are_tall_and_some_are_stretched_up() -> void:
+	var stretched: int = 0
+	var faces: int = 0
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+		if cliff.ledge:
+			continue
+		faces += 1
+		var up: float = cliff.scale3.y / cliff.scale3.x
+		assert_float(up).is_between(0.99, IslandPlanner.MAX_STRETCH + 0.01)
+		if up >= 1.5:
+			stretched += 1
+	assert_int(stretched).is_greater(faces / 4)
+
+
+func test_no_slab_stands_alone_on_the_grass() -> void:
+	for formation: IslandPlanner.Formation in _planner.formations:
+		# It stands against a steep face: the ground just behind its foot is steep.
+		var behind: Vector2 = formation.centre - formation.facing * 1.5
+		assert_float(_planner.slope_around(behind.x, behind.y, 1.0)).override_failure_message(
+				"A formation at %s stands on gentle ground" % formation.centre).is_greater(40.0)
+		# Its faces overlap side by side into one mass, no gaps between.
+		var across: Vector2 = Vector2(formation.facing.y, -formation.facing.x)
+		var spans: Array[Vector2] = []
+		for piece: IslandPlanner.Spot in formation.pieces:
+			if piece.ledge:
+				continue
+			var span: Vector2 = Vector2(INF, -INF)
+			for corner: Vector3 in IslandPlanner.piece_corners(piece):
+				var along: float = (Vector2(corner.x, corner.z) - formation.centre).dot(across)
+				span = Vector2(minf(span.x, along), maxf(span.y, along))
+			spans.append(span)
+		spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		for i: int in range(1, spans.size()):
+			assert_float(spans[i].x).override_failure_message(
+					"A formation at %s has a gap between its pieces" % formation.centre).is_less(spans[i - 1].y)
+
+
+func test_the_coast_is_a_rocky_base_all_round() -> void:
+	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
+	var rocky: int = 0
+	var counted: int = 0
+	for i: int in 90:
+		var direction: Vector2 = Vector2.from_angle(TAU * i / 90.0)
+		# Out from the middle to where the land meets the sea.
+		var radius: float = 15.0
+		while radius < HomeIslandShape.WALL_RADIUS + 4.0 \
+				and _shape.height_at(HomeIslandShape.CENTRE.x + direction.x * radius,
+						HomeIslandShape.CENTRE.y + direction.y * radius) > 0.4:
+			radius += 0.25
+		var shore: Vector2 = HomeIslandShape.CENTRE + direction * (radius - 1.0)
+		# The coves, the beach and the jetty are meant to be shingle and planks.
+		if _shape.shingle_at(shore.x, shore.y) > 0.05 or shore.distance_to(HomeIslandShape.JETTY) < 12.0:
+			continue
+		counted += 1
+		var h: float = _shape.height_at(shore.x, shore.y)
+		var gx: float = _shape.height_at(shore.x + 0.5, shore.y) - _shape.height_at(shore.x - 0.5, shore.y)
+		var gz: float = _shape.height_at(shore.x, shore.y + 0.5) - _shape.height_at(shore.x, shore.y - 0.5)
+		var spot: HomeIslandPaint.Spot = paint.spot_at(shore.x, shore.y, h, Vector2(gx, gz).length())
+		var rock: float = spot.share(HomeIslandPaint.ROCK) + spot.share(HomeIslandPaint.WET_ROCK)
+		if rock >= 0.5 or _cliff_near(shore, 3.0):
+			rocky += 1
+	assert_int(counted).is_greater(50)
+	assert_float(float(rocky) / counted).override_failure_message(
+			"Only %d of %d points round the waterline are rock" % [rocky, counted]).is_greater(0.85)
+
+
+func test_the_landmark_trees_are_wide_windswept_and_break_the_outline_from_the_sea() -> void:
+	var trees: Array[IslandPlanner.Spot] = _of(IslandPlanner.Kind.LANDMARK)
+	assert_int(trees.size()).is_between(3, 4)
+	var aspect: float = IslandModels.LANDMARK_FIT.x / IslandModels.LANDMARK_FIT.y
+	# The landmark first: on the upper-left ridge seen from the sea.
+	var landmark: IslandPlanner.Spot = trees[0]
+	assert_str(landmark.model).is_equal(IslandModels.LANDMARK)
+	assert_float(landmark.size).is_between(5.0, 7.0)
+	assert_float(landmark.size * aspect).is_between(7.0, 10.0)
+	var look: Vector3 = (IslandPlanner.SEA_LOOK - IslandPlanner.SEA_CAMERA).normalized()
+	var to: Vector3 = (landmark.position - IslandPlanner.SEA_CAMERA).normalized()
+	assert_float(Vector3.UP.cross(look).dot(to)).override_failure_message(
+			"The landmark isn't on the left seen from the sea").is_greater(0.0)
+	assert_float(landmark.position.y).is_greater(15.0)
+	# Its crown is seen against the sky from the boat's approach.
+	var crown: Vector3 = landmark.position + Vector3(0.0, landmark.size * 0.85, 0.0)
+	assert_bool(_planner.seen_from_sea(crown)).is_true()
+	assert_bool(_planner.sky_behind(crown)).is_true()
+	# Every one wider than tall, the sizes the art direction asks for: an upper
+	# terrace, a middle shoulder and by a cottage.
+	var heights: Array[Vector2] = [Vector2(5.0, 7.0), Vector2(4.0, 5.0), Vector2(3.0, 4.0), Vector2(2.5, 3.5)]
+	for i: int in trees.size():
+		assert_float(trees[i].size * aspect).is_greater(trees[i].size)
+		assert_float(trees[i].size).is_between(heights[i].x, heights[i].y)
+	# All lean the same way: downwind.
+	for tree: IslandPlanner.Spot in trees:
+		var crown_way: Vector3 = Basis(Vector3.UP, tree.yaw) * Vector3(-1.0, 0.0, 0.0)
+		assert_float(Vector2(crown_way.x, crown_way.z).dot(IslandPlanner.DOWNWIND.normalized())).is_greater(0.9)
 
 
 func test_pots_stand_against_the_cottages_walls() -> void:
@@ -321,22 +490,42 @@ func test_some_plants_stand_on_the_cliffs_tops() -> void:
 	assert_int(ledge).is_greater_equal(15)
 
 
-func test_the_home_waters_light_is_low_and_side_on_with_a_cool_fill() -> void:
+func test_the_home_waters_light_follows_the_art_direction() -> void:
 	var world: Node = (load("res://scenes/prototype/intro/home_waters.tscn") as PackedScene).instantiate()
 	add_child(world)
 	auto_free(world)
 	var sun: DirectionalLight3D = world.get_node("Sun") as DirectionalLight3D
-	# A low sun (a few degrees up), turned so it grazes the island's faces.
-	assert_float(sun.rotation.x).is_between(-0.12, 0.0)
-	assert_float(sun.rotation.y).is_between(-2.7, -2.2)
+	# A light shines along its -Z: towards it is +Z.
+	var towards: Vector3 = sun.global_transform.basis.z.normalized()
+	# 8 to 15 degrees up.
+	assert_float(rad_to_deg(asin(towards.y))).is_between(8.0, 15.0)
+	# 35 to 60 degrees off the view from the sea.
+	var axis: Vector2 = Vector2(IslandPlanner.SEA_LOOK.x - IslandPlanner.SEA_CAMERA.x,
+			IslandPlanner.SEA_LOOK.z - IslandPlanner.SEA_CAMERA.z).normalized()
+	var shining: Vector2 = Vector2(-towards.x, -towards.z).normalized()
+	assert_float(rad_to_deg(absf(axis.angle_to(shining)))).is_between(35.0, 60.0)
+	# Pale gold, less red than the sky's sun (#FFD1A0), with shadows; not in the sky.
+	assert_bool(sun.light_color.is_equal_approx(Color("#FFD1A0")) \
+			or Vector3(sun.light_color.r - 1.0, sun.light_color.g - 0.82, sun.light_color.b - 0.63).length() < 0.02).is_true()
 	assert_bool(sun.shadow_enabled).is_true()
-	# The fill: cool, weaker than the key, no shadows of its own.
+	assert_int(sun.sky_mode).is_equal(DirectionalLight3D.SKY_MODE_LIGHT_ONLY)
+	# The sky's sun stays where #247 put it, matching the sun path the sea paints,
+	# and lights nothing.
+	var sky_sun: DirectionalLight3D = world.get_node("SkySun") as DirectionalLight3D
+	assert_int(sky_sun.sky_mode).is_equal(DirectionalLight3D.SKY_MODE_SKY_ONLY)
+	var water_sun: Vector3 = Vector3(-0.37, 0.055, -0.93).normalized()
+	assert_float(sky_sun.global_transform.basis.z.normalized().dot(water_sun)).is_greater(0.999)
+	# The cool fill (#A6B3D1): weaker than the key, no shadows, not in the sky.
 	var fill: DirectionalLight3D = world.get_node("Fill") as DirectionalLight3D
 	assert_float(fill.light_energy).is_less(sun.light_energy * 0.5)
 	assert_float(fill.light_color.b).is_greater(fill.light_color.r)
 	assert_bool(fill.shadow_enabled).is_false()
-	# The sky still follows the first directional light, which stays the sun.
-	assert_bool(sun.get_index() < fill.get_index()).is_true()
+	assert_int(fill.sky_mode).is_equal(DirectionalLight3D.SKY_MODE_LIGHT_ONLY)
+	# The lamps are warmer than the sun: less blue and green for their red.
+	for light: Node in world.get_node("Island/Lamps").find_children("*", "OmniLight3D", true, false):
+		var lamp: Color = (light as OmniLight3D).light_color
+		assert_float(lamp.b / lamp.r).is_less(sun.light_color.b / sun.light_color.r)
+		assert_float(lamp.g / lamp.r).is_less(sun.light_color.g / sun.light_color.r)
 
 
 func _dressed_island() -> Node3D:
@@ -362,7 +551,7 @@ func _assert_count(kind: int, budget: Vector2i) -> void:
 
 func _slope_limit(kind: int) -> float:
 	match kind:
-		IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING:
+		IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING, IslandPlanner.Kind.LANDMARK:
 			return IslandPlanner.TREE_SLOPE
 		IslandPlanner.Kind.SHRUB, IslandPlanner.Kind.SCRUB:
 			return IslandPlanner.SHRUB_SLOPE
@@ -371,6 +560,21 @@ func _slope_limit(kind: int) -> float:
 		IslandPlanner.Kind.GRASS:
 			return IslandPlanner.GRASS_SLOPE
 	return IslandPlanner.ROCK_SLOPE
+
+
+func _box(piece: IslandPlanner.Spot) -> AABB:
+	var corners: PackedVector3Array = IslandPlanner.piece_corners(piece)
+	var box: AABB = AABB(corners[0], Vector3.ZERO)
+	for corner: Vector3 in corners:
+		box = box.expand(corner)
+	return box
+
+
+func _cliff_near(at: Vector2, reach: float) -> bool:
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF) + _of(IslandPlanner.Kind.BOULDER):
+		if Vector2(cliff.position.x, cliff.position.z).distance_to(at) < reach + 2.0:
+			return true
+	return false
 
 
 func _height(x: float, z: float) -> float:

@@ -20,6 +20,10 @@ uniform vec4 tint : source_color = vec4(1.0);
 // The texture is a leaf or grass atlas with leaves of every colour (blue, red,
 // green): take only how light each part is, and colour it olive.
 uniform bool mono = false;
+// The texture holds bark and leaves together (the Meshy wind-bent tree): its
+// green parts are leaves, coloured olive by how light they are; the rest is
+// bark and keeps its colour.
+uniform bool green_leaves = false;
 // Whether the texture's alpha cuts the shape out (leaves), and where.
 uniform bool cut = true;
 uniform float cutoff = 0.5;
@@ -70,6 +74,13 @@ void fragment() {
 		colour *= mix(0.86, 1.14, v_rand);
 		// Some plants lean yellow, some cool.
 		colour = mix(colour, colour * vec3(1.12, 1.0, 0.78), fract(v_rand * 7.0) * 0.6);
+	} else if (green_leaves) {
+		float light = dot(t.rgb, vec3(0.3, 0.59, 0.11));
+		float leaf = smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b));
+		vec3 olive = mix(leaf_dark, leaf_light, smoothstep(0.15, 0.65, light));
+		olive *= mix(0.92, 1.08, v_rand);
+		vec3 bark = t.rgb * vec3(0.85, 0.8, 0.78);
+		colour = mix(bark, olive, leaf);
 	} else if (mono) {
 		float light = dot(t.rgb, vec3(0.3, 0.59, 0.11));
 		colour = mix(leaf_dark, leaf_light, smoothstep(0.08, 0.6, light));
@@ -85,5 +96,5 @@ void fragment() {
 	RIM_TINT = 0.4;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
-	BACKLIGHT = flat_leaf ? colour * 0.3 : vec3(0.0);
+	BACKLIGHT = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
 }

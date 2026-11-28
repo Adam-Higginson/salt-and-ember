@@ -1,20 +1,29 @@
 class_name IslandPlanner
 extends RefCounted
-## Works out where the home island's plants and loose rocks go (#260): the
+## Works out where the home island's rock, trees and plants go (#260): the
 ## same answer every time (it is seeded), from the ground's heights and the
 ## island's map ([HomeIslandShape]: the path, the cottages' shelves). It is
 ## plain numbers, so it is tested without drawing anything; [IslandPlants]
 ## draws what it plans.
 ##
 ## The rules, from the art direction for the island:
+## - The island is rock with grass growing over it. The Meshy cliff pieces are
+##   grouped into a dozen or so big fractured formations, each reading as one
+##   mass from the sea: tall pieces sunk into the steep ground, overlapping
+##   into one face and all tilted the same way, with the odd horizontal ledge
+##   across them. No piece stands on its own on the grass.
+## - Three or four big windswept trees, wider than tall, break the island's
+##   outline; the one on the upper-left ridge (seen from the sea) is the
+##   landmark.
 ## - Slopes: trees stand on at most 25 degrees, shrubs 45, flowers 30, rocks 60.
 ## - Space is kept beside the path and the doors (a bit over half a metre of
 ##   clear ground past the path's edge, and a ring in front of each door).
 ## - Things come in clusters with open meadow between: trees in groups of two
-##   or three, shrubs along the cliffs' feet and round the cottages, flowers
-##   by the path and the doors, grass in patches.
+##   or three, shrubs in irregular colonies at the cliffs' feet, along the
+##   walls and on the terraces' edges, flowers by the path and the doors,
+##   grass in patches.
 
-enum Kind { TREE, SAPLING, SHRUB, SCRUB, FLOWER, GRASS, ROCK, CLIFF, BOULDER }
+enum Kind { TREE, SAPLING, SHRUB, SCRUB, FLOWER, GRASS, ROCK, CLIFF, BOULDER, LANDMARK }
 
 ## One planned plant or rock.
 class Spot extends RefCounted:
@@ -22,22 +31,53 @@ class Spot extends RefCounted:
 	var kind: int = 0
 	## The model's path (one of the [IslandModels] lists).
 	var model: String = ""
-	## Where it stands: x and z, and the ground's height there.
+	## Where it stands: x and z, and the ground's height there (for a cliff
+	## piece or boulder, the height of its lowest point).
 	var position: Vector3 = Vector3.ZERO
 	## Turned about the vertical, in radians.
 	var yaw: float = 0.0
 	## How tall it is, in metres.
 	var size: float = 1.0
-	## How much it leans, in radians, and which way.
+	## How much it leans, in radians: about its own sideways axis (x; for a
+	## cliff piece, negative leans its top back into the slope) and about its
+	## facing axis (y).
 	var lean: Vector2 = Vector2.ZERO
-	## For a cliff piece or boulder: how much it is stretched on each axis,
-	## on top of the size its model is fitted to (see [constant IslandModels.FIT]).
+	## How much it is stretched on each of its model's axes: for a cliff piece
+	## or boulder on top of the size its model is fitted to (see
+	## [constant IslandModels.FIT]), for a plant on top of its height.
 	var scale3: Vector3 = Vector3.ONE
-	## For a cliff piece: turned this much about its facing axis (the strata of
-	## the kit's cliff run along it), in radians.
+	## For a cliff piece: turned this much about its facing axis, in radians
+	## (a quarter turn lays the kit's face on its side, for a ledge).
 	var roll: float = 0.0
+	## For a cliff piece: tilted this much more about its facing axis, the dip
+	## its formation shares, so its fractures run diagonally.
+	var dip: float = 0.0
+	## For a cliff piece: the formation it is part of (an index into
+	## [member IslandPlanner.formations]).
+	var formation: int = -1
+	## For a cliff piece: a horizontal ledge across its formation's face.
+	var ledge: bool = false
+	## For a cliff piece or boulder: the ground's height at its foot (it is
+	## sunk below it).
+	var ground: float = 0.0
 	## Stands on a cliff piece's top, not on the ground (a ledge plant).
 	var on_cliff: bool = false
+
+
+## A group of cliff pieces that reads as one rock mass from the sea.
+class Formation extends RefCounted:
+	## A major formation (5 to 10 m wide, 4 to 8 m tall) or a secondary one
+	## (2 to 5 m by 2 to 4 m).
+	var major: bool = true
+	## The middle of its foot (x, z), and which way it faces (downhill).
+	var centre: Vector2 = Vector2.ZERO
+	var facing: Vector2 = Vector2.ZERO
+	## The ground's (or the sea's) height at its foot.
+	var foot: float = 0.0
+	## The tilt its pieces share about their facing axes, in radians.
+	var dip: float = 0.0
+	## Its pieces.
+	var pieces: Array[Spot] = []
 
 const SEED: int = 260
 
@@ -60,44 +100,64 @@ const WASHING_CLEAR: float = 3.0
 const DOOR_CLEAR: float = 2.4
 
 ## How many of each, as (fewest, most).
-const BIG_TREES: Vector2i = Vector2i(12, 18)
-const SMALL_TREES: Vector2i = Vector2i(6, 10)
-const BIG_SHRUBS: Vector2i = Vector2i(35, 60)
-const SMALL_SHRUBS: Vector2i = Vector2i(80, 120)
-const FLOWER_CLUSTERS: Vector2i = Vector2i(40, 70)
-const GRASS_PATCHES: Vector2i = Vector2i(80, 150)
-const ROCK_CLUSTERS: Vector2i = Vector2i(20, 35)
-## Cliff pieces laid over the steep faces and the coast, and boulders at their feet.
-const CLIFF_PIECES: Vector2i = Vector2i(60, 100)
+const LANDMARKS: Vector2i = Vector2i(3, 4)
+const BIG_TREES: Vector2i = Vector2i(10, 18)
+const SMALL_TREES: Vector2i = Vector2i(8, 14)
+const BIG_SHRUBS: Vector2i = Vector2i(50, 90)
+const SMALL_SHRUBS: Vector2i = Vector2i(110, 170)
+const FLOWER_CLUSTERS: Vector2i = Vector2i(55, 95)
+const GRASS_PATCHES: Vector2i = Vector2i(120, 220)
+const ROCK_CLUSTERS: Vector2i = Vector2i(28, 48)
+## The rock formations, and the cliff pieces they're made of in all.
+const MAJOR_FORMATIONS: Vector2i = Vector2i(10, 15)
+const SECONDARY_FORMATIONS: Vector2i = Vector2i(6, 14)
+const CLIFF_PIECES: Vector2i = Vector2i(60, 110)
 const BOULDERS: Vector2i = Vector2i(8, 20)
-## Ground steeper than this (degrees) gets cliff pieces; the coast band gets
-## them from a lower slope.
-const CLIFF_SLOPE: float = 48.0
-const COAST_CLIFF_SLOPE: float = 36.0
-## Whether the first cliff piece is turned on its side, so its strata run
-## horizontally, as in the painting.
-const ROLL_CLIFF_A: bool = true
-## A piece's top is at most this far above the ground behind it, so nothing
-## towers.
-const CLIFF_TOP_ABOVE_BACK: float = 3.4
-## No two cliff pieces' middles closer than this, in metres.
-const CLIFF_APART: float = 4.4
-## How far a piece's face stands out of the ground, in metres.
-const CLIFF_PROUD: float = 0.5
-## How deep a piece's base is sunk below the lowest ground under it.
-const CLIFF_SINK: float = 1.2
 
-## Where the island is seen from, for the skyline trees: out at sea in the
-## boat's approach, and the jetty.
-const SKY_CAMERAS: Array[Vector3] = [Vector3(10.0, 4.0, -40.0), Vector3(24.0, 2.6, 30.0)]
+## A formation's size seen from the front, (width, height) in metres: the
+## smallest and largest for a major one and a secondary one.
+const MAJOR_MIN: Vector2 = Vector2(5.0, 4.0)
+const MAJOR_MAX: Vector2 = Vector2(10.0, 8.0)
+const SECONDARY_MIN: Vector2 = Vector2(2.0, 2.0)
+const SECONDARY_MAX: Vector2 = Vector2(5.0, 4.0)
+## A ledge across a formation: (width, height), smallest and largest.
+const LEDGE_MIN: Vector2 = Vector2(3.0, 0.5)
+const LEDGE_MAX: Vector2 = Vector2(7.0, 1.5)
+## The tilt a formation's pieces share (radians, about 10 to 25 degrees).
+const DIP: Vector2 = Vector2(0.175, 0.436)
+## Which way the island's rock beds dip (x, z): every formation's pieces tilt
+## down towards it, so neighbours share one geological direction.
+const STRATA: Vector2 = Vector2(0.94, 0.34)
+## How much of each piece's height is sunk below the ground at its foot.
+const SINK: Vector2 = Vector2(0.25, 0.4)
+## How much more a piece is stretched up than across (some pieces 1.5 to 2.5
+## times, none more).
+const MAX_STRETCH: float = 2.5
+## Ground at least this steep (degrees) is a face a formation can stand on.
+const FACE_SLOPE: float = 50.0
+## How far apart formations' middles are, at least, in metres.
+const FORMATION_APART: float = 9.0
+## How far a piece's face stands proud of the ground at its foot, in metres.
+const CLIFF_PROUD: float = 0.4
+
+## The camera out at sea the island is judged from (the boat's approach), and
+## where it looks.
+const SEA_CAMERA: Vector3 = Vector3(12.0, 5.0, -48.0)
+const SEA_LOOK: Vector3 = Vector3(2.0, 15.0, 66.0)
+## Which way the windswept trees lean (x, z): downwind, with the shared wind
+## ([constant WindModel.DEFAULT_ANGLE]).
+const DOWNWIND: Vector2 = Vector2(0.9, 0.43)
 
 ## How far apart the height grid's samples are (the terrain's own spacing).
 const GRID_STEP: float = 0.25
 
 ## The area looked over: x and z, in metres.
-const AREA: Rect2 = Rect2(-44.0, 26.0, 88.0, 88.0)
+const AREA: Rect2 = Rect2(-74.0, -6.0, 148.0, 152.0)
 ## How far apart the slope is measured, in metres.
 const SLOPE_STEP: float = 0.75
+
+## The formations, once planned.
+var formations: Array[Formation] = []
 
 var _shape: HomeIslandShape = HomeIslandShape.new()
 var _height: Callable
@@ -112,6 +172,8 @@ var _door_dirs: Array[Vector2] = []
 var _grid: PackedFloat32Array = PackedFloat32Array()
 var _grid_w: int = 0
 var _grid_h: int = 0
+# The cliffs' feet, for the boulders and shrubs: x, z, and the formation's yaw.
+var _feet: Array[Vector3] = []
 
 
 ## [param height] is a function (x, z) to the ground's height, from the
@@ -141,7 +203,10 @@ func plan() -> Array[Spot]:
 	_build_grid()
 	_spots = []
 	_taken = []
+	_feet = []
+	formations = []
 	_place_cliffs()
+	_place_landmarks()
 	_place_trees()
 	_place_shrubs()
 	_place_flowers()
@@ -197,6 +262,37 @@ func shelf_distance(x: float, z: float) -> float:
 	return nearest
 
 
+## Whether [param point] is seen against the sky from the sea camera
+## ([constant SEA_CAMERA]): the sight line through it never meets the ground
+## beyond it.
+func sky_behind(point: Vector3) -> bool:
+	var ray: Vector3 = (point - SEA_CAMERA).normalized()
+	var travelled: float = 0.5
+	while travelled < 90.0:
+		var at: Vector3 = point + ray * travelled
+		if _h(at.x, at.z) > at.y:
+			return false
+		travelled += 0.5
+	return true
+
+
+## Whether [param point] can be seen from the sea camera: no ground in the
+## way between them.
+func seen_from_sea(point: Vector3) -> bool:
+	var towards: Vector3 = SEA_CAMERA - point
+	var reach: float = towards.length()
+	var ray: Vector3 = towards / reach
+	var travelled: float = 1.0
+	while travelled < reach:
+		var at: Vector3 = point + ray * travelled
+		if not AREA.has_point(Vector2(at.x, at.z)):
+			return true
+		if _h(at.x, at.z) > at.y:
+			return false
+		travelled += 0.5
+	return true
+
+
 func _h(x: float, z: float) -> float:
 	var gx: float = (x - AREA.position.x) / GRID_STEP
 	var gz: float = (z - AREA.position.y) / GRID_STEP
@@ -227,128 +323,362 @@ func _build_grid() -> void:
 
 # --- Cliffs ---------------------------------------------------------------
 
-## The cliff pieces laid over the steep ground: each stands with its back in
-## the slope and its face a little proud of it, facing downhill, its base
-## sunk below the lowest ground under it. Overlapping, turned and stretched
-## differently, they stack into ledges; the grassy shoulders stay clear and
-## cap them. Some carry a plant on their top, and boulders lie at the feet.
+## The rock formations laid over the steep ground. The steepest, tallest,
+## widest faces (those facing the sea first) get the major formations, the
+## next ones the secondary; each is a few tall pieces of the Meshy cliff kit
+## standing side by side, sunk into the ground at the face's foot and reaching
+## up to the terrace above, overlapping and all tilted the same way. Some
+## carry grass or a shrub on top, and boulders lie at the feet.
 func _place_cliffs() -> void:
-	var want: int = _rng.randi_range(CLIFF_PIECES.y - 15, CLIFF_PIECES.y - 2)
-	var placed: Array[Vector2] = []
-	var feet: Array[Vector3] = []
-	var tries: int = 0
-	while placed.size() < want and tries < 14000:
-		tries += 1
-		var at: Vector2 = Vector2(_rng.randf_range(AREA.position.x, AREA.end.x),
-				_rng.randf_range(AREA.position.y, AREA.end.y))
-		var ground: float = _h(at.x, at.y)
-		if is_nan(ground) or ground < -0.5:
+	var sites: Array[Vector4] = _face_sites()
+	var majors: int = 0
+	var want_major: int = MAJOR_FORMATIONS.y
+	for site: Vector4 in sites:
+		if majors >= want_major:
+			break
+		if _formation_near(Vector2(site.x, site.y), FORMATION_APART):
 			continue
-		var slope: float = slope_deg(at.x, at.y)
-		if slope < CLIFF_SLOPE and not (ground < 8.0 and slope >= COAST_CLIFF_SLOPE):
+		if _build_formation(site, true):
+			majors += 1
+	var seconds: int = 0
+	var want_second: int = SECONDARY_FORMATIONS.y
+	for site: Vector4 in sites:
+		if seconds >= want_second:
+			break
+		if _formation_near(Vector2(site.x, site.y), FORMATION_APART * 0.75):
 			continue
-		if at.distance_to(HomeIslandShape.CENTRE) < HomeIslandShape.PLATEAU_RADIUS + 5.0:
-			continue
-		var apart: bool = true
-		for other: Vector2 in placed:
-			if other.distance_to(at) < CLIFF_APART:
-				apart = false
-				break
-		var up: Vector2 = _uphill(at)
-		if not apart or up == Vector2.ZERO:
-			continue
-		var model: String = IslandModels.CLIFFS[0] if _rng.randf() < 0.7 else IslandModels.CLIFFS[1]
-		var fit: Vector3 = IslandModels.FIT[model]
-		# Wide shelves, not columns: stretched along the contour, low.
-		var width_s: float = _rng.randf_range(1.15, 1.65)
-		var height_s: float = _rng.randf_range(0.55, 0.9)
-		var depth_s: float = _rng.randf_range(0.9, 1.25)
-		var roll: float = PI * 0.5 if (ROLL_CLIFF_A and model == IslandModels.CLIFFS[0]) else 0.0
-		var out: Vector2 = -up
-		var size: Vector3 = piece_size(model, roll, Vector3(width_s, height_s, depth_s))
-		var yaw: float = atan2(out.x, out.y)
-		var centre: Vector2 = at + up * (size.z * 0.5 - CLIFF_PROUD)
-		var base: float = _footprint_low(centre, yaw, size)
-		if is_nan(base) or base < -1.5 or not _cliff_clear(centre, yaw, size):
-			continue
-		# It must have slope behind it to hold it (no free-standing stacks), and
-		# its top comes no higher than a little above that ground.
-		var back: float = _h(centre.x + up.x * size.z * 0.5, centre.y + up.y * size.z * 0.5)
-		if back - (base - CLIFF_SINK) < 2.4:
-			continue
-		var most: float = back + CLIFF_TOP_ABOVE_BACK - (base - CLIFF_SINK)
-		if size.y > most:
-			if most < size.y * 0.5:
+		if _build_formation(site, false):
+			seconds += 1
+	_place_boulders()
+
+
+## Every spot on a face a formation could cover, best first: x, z, a score
+## (how tall and wide the face is, more for one facing the sea) and the face's
+## height.
+func _face_sites() -> Array[Vector4]:
+	var sites: Array[Vector4] = []
+	var x: float = AREA.position.x
+	while x <= AREA.end.x:
+		var z: float = AREA.position.y
+		while z <= AREA.end.y:
+			var at: Vector2 = Vector2(x, z)
+			z += 1.5
+			if _h(at.x, at.y) < -0.3 or slope_deg(at.x, at.y) < FACE_SLOPE:
 				continue
-			height_s *= most / size.y
-			size = piece_size(model, roll, Vector3(width_s, height_s, depth_s))
-		# Its face must really look downhill.
-		if _h(centre.x + out.x * 3.0, centre.y + out.y * 3.0) > _h(centre.x - out.x * 3.0, centre.y - out.y * 3.0) - 0.5:
-			continue
+			if at.distance_to(HomeIslandShape.CENTRE) < HomeIslandShape.PLATEAU_RADIUS + 1.5:
+				continue
+			var up: Vector2 = _uphill_wide(at)
+			if up == Vector2.ZERO:
+				continue
+			var face: Vector3 = _walk_face(at, up)
+			var tall: float = face.y - maxf(face.x, 0.0)
+			if tall < SECONDARY_MIN.y:
+				continue
+			var wide: float = _face_width(at, up)
+			# Faces seen from the sea come first: that's where the island is
+			# looked at from.
+			var seen: float = 6.0 if seen_from_sea(Vector3(at.x, _h(at.x, at.y) + 0.5, at.y)) else 1.0
+			var score: float = minf(tall, MAJOR_MAX.y + 1.0) * minf(wide, MAJOR_MAX.x) \
+					* (1.0 + 0.8 * maxf(up.y, 0.0)) * seen
+			sites.append(Vector4(at.x, at.y, score, tall))
+		x += 1.5
+	sites.sort_custom(func(a: Vector4, b: Vector4) -> bool:
+		return a.z > b.z if a.z != b.z else (a.x < b.x if a.x != b.x else a.y < b.y))
+	return sites
+
+
+## Up and down the face from [param at] (uphill [param up]) while it stays
+## steep: x is the ground's height at its foot, y at its top, z how far
+## below [param at] (along the slope, in metres) the foot is.
+func _walk_face(at: Vector2, up: Vector2) -> Vector3:
+	var top: Vector2 = at
+	for i: int in 30:
+		var next: Vector2 = top + up * 0.5
+		if slope_deg(next.x, next.y) < 38.0:
+			break
+		top = next
+	var foot: Vector2 = at
+	var below: float = 0.0
+	for i: int in 30:
+		var next: Vector2 = foot - up * 0.5
+		if slope_deg(next.x, next.y) < 38.0 or _h(next.x, next.y) < -1.5:
+			break
+		foot = next
+		below += 0.5
+	return Vector3(_h(foot.x, foot.y), _h(top.x + up.x * 0.5, top.y + up.y * 0.5), below)
+
+
+## How wide the face through [param at] is, along the contour: as far as it
+## stays steep and faces the same way, each side (at most 7 m each).
+func _face_width(at: Vector2, up: Vector2) -> float:
+	var across: Vector2 = Vector2(up.y, -up.x)
+	var total: float = 0.0
+	for side: float in [1.0, -1.0]:
+		var reach: float = 0.0
+		while reach < 7.0:
+			var p: Vector2 = at + across * side * (reach + 0.5)
+			if slope_deg(p.x, p.y) < FACE_SLOPE - 8.0:
+				break
+			var here: Vector2 = _uphill_wide(p)
+			if here == Vector2.ZERO or here.dot(up) < 0.75:
+				break
+			reach += 0.5
+		total += reach
+	return total
+
+
+func _formation_near(at: Vector2, apart: float) -> bool:
+	for formation: Formation in formations:
+		if formation.centre.distance_to(at) < apart:
+			return true
+	return false
+
+
+## Builds one formation on the face through [param site]; false if it doesn't
+## fit there (too small, or in the way of the path, a door or a cottage).
+func _build_formation(site: Vector4, major: bool) -> bool:
+	var smallest: Vector2 = MAJOR_MIN if major else SECONDARY_MIN
+	var largest: Vector2 = MAJOR_MAX if major else SECONDARY_MAX
+	var at: Vector2 = Vector2(site.x, site.y)
+	var up: Vector2 = _uphill_wide(at)
+	var face: Vector3 = _walk_face(at, up)
+	var foot_h: float = maxf(face.x, 0.0)
+	var tall: float = face.y - foot_h
+	if tall < smallest.y - 0.3 or (not major and tall > largest.y + 6.0):
+		return false
+	var wide: float = _face_width(at, up)
+	if wide < smallest.x * 0.8:
+		return false
+	var facing: Vector2 = -up
+	var across: Vector2 = Vector2(facing.y, -facing.x)
+	var foot: Vector2 = at - up * face.z
+	var formation: Formation = Formation.new()
+	formation.major = major
+	formation.centre = foot
+	formation.facing = facing
+	formation.foot = foot_h
+	var dip_sign: float = 1.0 if across.dot(STRATA) >= 0.0 else -1.0
+	formation.dip = _rng.randf_range(DIP.x, DIP.y) * dip_sign
+	var lean: float = -_rng.randf_range(0.06, 0.18)
+	# Its size from the front, inside the range for its kind.
+	var width: float = clampf(_rng.randf_range(smallest.x + 0.6, largest.x - 1.0), smallest.x + 0.3,
+			maxf(wide * 1.1, smallest.x + 0.3))
+	var height: float = clampf(minf(tall + 0.4, _rng.randf_range(lerpf(smallest.y, largest.y, 0.4),
+			largest.y - 0.3)), smallest.y + 0.2, largest.y - 0.3)
+	var count: int = clampi(roundi(width / 2.3), 3, 5) if major else clampi(roundi(width / 1.6), 2, 3)
+	# The pieces: a recipe, realised at a scale until the whole fits its range.
+	var recipe: Array[Dictionary] = []
+	var spacing: float = width / count
+	var tallest: int = _rng.randi() % count
+	for i: int in count:
+		var model: String = IslandModels.CLIFFS[0]
+		if major and (i == 0 or i == count - 1) and _rng.randf() < 0.45:
+			model = IslandModels.CLIFFS[1]
+		elif not major and _rng.randf() < 0.3:
+			model = IslandModels.CLIFFS[1]
+		recipe.append({
+			"model": model,
+			"along": (i + 0.5) * spacing - width * 0.5 + _rng.randf_range(-0.2, 0.2) * spacing,
+			"wide": spacing * _rng.randf_range(1.35, 1.8),
+			"tall": height * (1.0 if i == tallest else _rng.randf_range(0.72, 0.97)),
+			"sink": _rng.randf_range(SINK.x, SINK.y),
+			"deep": _rng.randf_range(2.4, 3.6),
+			"proud": _rng.randf_range(-0.25, 0.45),
+			"turn": _rng.randf_range(-0.14, 0.14),
+			"dip": _rng.randf_range(-0.04, 0.04),
+			"lean": lean + _rng.randf_range(-0.03, 0.03),
+		})
+	var ledge: Dictionary = {}
+	if major and _rng.randf() < 0.55:
+		ledge = {
+			"wide": _rng.randf_range(LEDGE_MIN.x + 0.3, minf(LEDGE_MAX.x - 0.3, width)),
+			"tall": _rng.randf_range(LEDGE_MIN.y + 0.1, LEDGE_MAX.y - 0.2),
+			"deep": _rng.randf_range(1.8, 2.6),
+			"along": _rng.randf_range(-0.25, 0.25) * width,
+			"up": _rng.randf_range(0.35, 0.6),
+		}
+	# Realise it, then shrink or grow it until it is the size meant (its tilt
+	# and overlaps make it wider than its pieces' spacing).
+	var scale: Vector2 = Vector2.ONE
+	var pieces: Array[Spot] = []
+	for attempt: int in 6:
+		pieces = _realise(formation, recipe, ledge, scale, across, height)
+		var size: Vector2 = formation_size_of(pieces, formation)
+		var fix: Vector2 = Vector2.ONE
+		if absf(size.x - width) > 0.25:
+			fix.x = width / size.x
+		if absf(size.y - height) > 0.2:
+			fix.y = height / size.y
+		if fix == Vector2.ONE:
+			break
+		scale *= fix
+	var size_now: Vector2 = formation_size_of(pieces, formation)
+	if size_now.x < smallest.x or size_now.x > largest.x or size_now.y < smallest.y \
+			or size_now.y > largest.y:
+		return false
+	# Every piece clear of the path, doors, cottages, lamps, jetty and washing.
+	for piece: Spot in pieces:
+		if not _cliff_clear(piece):
+			return false
+	var index: int = formations.size()
+	for piece: Spot in pieces:
+		piece.formation = index
+		formation.pieces.append(piece)
+		_spots.append(piece)
+		_taken.append(Vector3(piece.position.x, piece.position.z, 1.6))
+		if not piece.ledge and _rng.randf() < 0.45:
+			_add_ledge_plant(piece)
+	formations.append(formation)
+	_feet.append(Vector3(foot.x + facing.x * 1.6, foot.y + facing.y * 1.6, atan2(facing.x, facing.y)))
+	return true
+
+
+## The pieces of [param formation] from [param recipe] (and a ledge across
+## them, if [param ledge] has one), at [param scale] (width, height).
+func _realise(formation: Formation, recipe: Array[Dictionary], ledge: Dictionary, scale: Vector2,
+		across: Vector2, height: float) -> Array[Spot]:
+	var pieces: Array[Spot] = []
+	var yaw: float = atan2(formation.facing.x, formation.facing.y)
+	for step: Dictionary in recipe:
+		var model: String = step["model"]
+		var fit: Vector3 = IslandModels.FIT[model]
+		var sink: float = step["sink"]
+		var tall: float = step["tall"]
+		var wide: float = step["wide"]
+		var deep: float = step["deep"]
+		var turn: float = step["turn"]
+		var dip: float = step["dip"]
+		var lean: float = step["lean"]
+		var along: float = step["along"]
+		var proud: float = step["proud"]
+		var piece_tall: float = tall * scale.y / (1.0 - sink)
+		var stretch: Vector3 = Vector3(wide * scale.x / fit.x, piece_tall / fit.y, deep / fit.z)
+		# Taller than wide, but never stretched up more than so much.
+		stretch.x = clampf(stretch.x, stretch.y / MAX_STRETCH, stretch.y)
 		var spot: Spot = Spot.new()
 		spot.kind = Kind.CLIFF
 		spot.model = model
-		spot.yaw = yaw
+		spot.yaw = yaw + turn
+		spot.dip = formation.dip + dip
+		spot.lean = Vector2(lean, 0.0)
+		spot.scale3 = stretch
+		var size: Vector3 = fit * stretch
 		spot.size = size.y
-		spot.roll = roll
-		spot.scale3 = Vector3(height_s, width_s, depth_s) if roll != 0.0 \
-				else Vector3(width_s, height_s, depth_s)
-		spot.position = Vector3(centre.x, base - CLIFF_SINK, centre.y)
-		_spots.append(spot)
-		placed.append(at)
-		_taken.append(Vector3(centre.x, centre.y, 1.5))
-		feet.append(Vector3(at.x + out.x * (size.z + 0.6), at.y + out.y * (size.z + 0.6), yaw))
-		# A plant on the top of some, near its front edge.
-		if _rng.randf() < 0.5:
-			_add_ledge_plant(spot, out, size)
-	# Boulders at the feet of some.
-	var boulders: int = 0
-	var want_boulders: int = _rng.randi_range(BOULDERS.x + 2, BOULDERS.y - 2)
-	for foot: Vector3 in feet:
-		if boulders >= want_boulders:
-			break
-		if _rng.randf() > 0.35:
-			continue
-		var spot_at: Vector2 = Vector2(foot.x, foot.y)
-		var scale: float = _rng.randf_range(0.6, 1.1)
-		var size3: Vector3 = IslandModels.FIT[IslandModels.BOULDER_MODEL] * scale
-		# Its own turn first, so the ground is read under the boulder as it lies.
-		var turn: float = _rng.randf() * TAU
-		var low: float = _footprint_low(spot_at, turn, size3)
-		var ground: float = _h(spot_at.x, spot_at.y)
-		if is_nan(low) or low < -1.0 or is_nan(ground) or ground < 0.2 or slope_deg(spot_at.x, spot_at.y) > ROCK_SLOPE:
-			continue
-		if _shape.path_at(spot_at.x, spot_at.y).x < PATH_CLEAR + 1.5 or door_distance(spot_at.x, spot_at.y) < 6.0 \
-				or shelf_distance(spot_at.x, spot_at.y) < 1.5:
-			continue
-		var boulder: Spot = Spot.new()
-		boulder.kind = Kind.BOULDER
-		boulder.model = IslandModels.BOULDER_MODEL
-		boulder.yaw = turn
-		boulder.size = size3.y
-		boulder.scale3 = Vector3.ONE * scale
-		boulder.position = Vector3(spot_at.x, low - 0.25, spot_at.y)
-		_spots.append(boulder)
-		_taken.append(Vector3(spot_at.x, spot_at.y, 2.0))
-		boulders += 1
+		# Its front just proud of the face's foot, its back in the slope.
+		var front: Vector2 = formation.centre + across * along * scale.x + formation.facing * proud
+		var middle: Vector2 = front - formation.facing * size.z * 0.5
+		var low: float = _footprint_low(middle, spot.yaw, size)
+		if is_nan(low):
+			low = formation.foot
+		spot.ground = maxf(low, formation.foot - 1.0)
+		spot.position = Vector3(middle.x, spot.ground - piece_tall * sink, middle.y)
+		# Where the ground falls away under a corner (the face's foot drops to
+		# the sea or a lower terrace), it goes deeper, so no edge hangs.
+		var under: float = _corners_low(spot)
+		if spot.position.y > under - 0.1:
+			spot.position.y = under - 0.1
+		pieces.append(spot)
+	if not ledge.is_empty():
+		var spot: Spot = Spot.new()
+		spot.kind = Kind.CLIFF
+		spot.ledge = true
+		spot.model = IslandModels.CLIFFS[0]
+		spot.roll = PI * 0.5
+		spot.yaw = yaw
+		# Nearly level: a ledge interrupts the face, it doesn't follow its dip.
+		spot.dip = formation.dip * 0.2
+		var fit: Vector3 = IslandModels.FIT[spot.model]
+		var ledge_wide: float = ledge["wide"]
+		var ledge_along: float = ledge["along"]
+		var ledge_up: float = ledge["up"]
+		var wide: float = clampf(ledge_wide * scale.x, LEDGE_MIN.x + 0.1, LEDGE_MAX.x - 0.2)
+		var tall: float = ledge["tall"]
+		var deep: float = ledge["deep"]
+		# On its side, the model's width is the ledge's height and its height
+		# the ledge's width.
+		spot.scale3 = Vector3(tall / fit.x, wide / fit.y, deep / fit.z)
+		spot.size = tall
+		var at: Vector2 = formation.centre + across * ledge_along * scale.x \
+				- formation.facing * (deep * 0.5 - 0.7)
+		spot.position = Vector3(at.x, formation.foot + height * scale.y * ledge_up, at.y)
+		pieces.append(spot)
+	return pieces
 
 
-## The size a cliff piece ends up, in metres (width, height, depth) once turned
-## by [param roll]: its model's fitted size, turned on its side if rolled,
-## stretched by [param stretch] along those final axes.
-static func piece_size(model: String, roll: float, stretch: Vector3) -> Vector3:
-	var fit: Vector3 = IslandModels.FIT[model]
-	if roll != 0.0:
-		fit = Vector3(fit.y, fit.x, fit.z)
-	return fit * stretch
+## A formation's size seen from the front (width along its face, height from
+## its foot to its highest point), in metres.
+static func formation_size(formation: Formation) -> Vector2:
+	return formation_size_of(formation.pieces, formation)
 
 
-## The size of the cliff piece [param spot], in metres (width, height, depth).
+static func formation_size_of(pieces: Array[Spot], formation: Formation) -> Vector2:
+	var across: Vector2 = Vector2(formation.facing.y, -formation.facing.x)
+	var left: float = INF
+	var right: float = -INF
+	var top: float = -INF
+	for piece: Spot in pieces:
+		for corner: Vector3 in piece_corners(piece):
+			var along: float = (Vector2(corner.x, corner.z) - formation.centre).dot(across)
+			left = minf(left, along)
+			right = maxf(right, along)
+			top = maxf(top, corner.y)
+	return Vector2(right - left, top - formation.foot)
+
+
+## A cliff piece's or boulder's turn: about the vertical, its lean, and its
+## roll and dip about its facing axis. [IslandPlants] draws it with this.
+static func piece_turn(spot: Spot) -> Basis:
+	return Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y)) \
+			* Basis(Vector3.BACK, spot.roll + spot.dip)
+
+
+## The size of a cliff piece's or boulder's box on its model's own axes, in
+## metres.
+static func box_size(spot: Spot) -> Vector3:
+	return IslandModels.FIT[spot.model] * spot.scale3
+
+
+## The eight corners of a cliff piece's or boulder's box, in the world: the
+## middle of its footprint at its spot, its lowest corner at the spot's height.
+static func piece_corners(spot: Spot) -> PackedVector3Array:
+	var turn: Basis = piece_turn(spot)
+	var half: Vector3 = box_size(spot) * 0.5
+	var corners: PackedVector3Array = PackedVector3Array()
+	var low: float = INF
+	for i: int in 8:
+		var local: Vector3 = Vector3(half.x * (1.0 if i & 1 else -1.0), half.y * (1.0 if i & 2 else -1.0),
+				half.z * (1.0 if i & 4 else -1.0))
+		var world: Vector3 = turn * local
+		corners.append(world)
+		low = minf(low, world.y)
+	for i: int in 8:
+		corners[i] = spot.position + corners[i] - Vector3(0.0, low, 0.0)
+	return corners
+
+
+## The size a cliff piece ends up, in metres (width, height, depth), once
+## turned on its side or not (its dip aside).
 static func spot_size(spot: Spot) -> Vector3:
-	var stretch: Vector3 = spot.scale3
-	if spot.roll != 0.0:
-		stretch = Vector3(spot.scale3.y, spot.scale3.x, spot.scale3.z)
-	return piece_size(spot.model, spot.roll, stretch)
+	var size: Vector3 = box_size(spot)
+	if absf(spot.roll) > 0.1:
+		return Vector3(size.y, size.x, size.z)
+	return size
+
+
+## The lowest ground (read from the terrain itself, not the grid: a jointed
+## face's steps fall between the grid's samples) under every corner of a
+## cliff piece's box and its middle.
+func _corners_low(spot: Spot) -> float:
+	var low: float = _ground(spot.position.x, spot.position.z)
+	for corner: Vector3 in piece_corners(spot):
+		low = minf(low, _ground(corner.x, corner.z))
+	return low
+
+
+## The ground's height at (x, z), read from the terrain (or shape) itself.
+func _ground(x: float, z: float) -> float:
+	var value: float = _height.call(x, z)
+	return value
 
 
 ## The lowest ground under a piece of [param size] standing at [param centre]
@@ -360,7 +690,7 @@ func _footprint_low(centre: Vector2, yaw: float, size: Vector3) -> float:
 	for i: int in 3:
 		for j: int in 3:
 			var p: Vector2 = centre + right * (i - 1) * size.x * 0.45 + forward * (j - 1) * size.z * 0.45
-			var h: float = _h(p.x, p.y)
+			var h: float = _ground(p.x, p.y)
 			if is_nan(h):
 				return NAN
 			low = minf(low, h)
@@ -368,67 +698,204 @@ func _footprint_low(centre: Vector2, yaw: float, size: Vector3) -> float:
 
 
 ## Whether a piece's footprint keeps off the path, the doors, the cottages,
-## the lamps and the jetty.
-func _cliff_clear(centre: Vector2, yaw: float, size: Vector3) -> bool:
-	var right: Vector2 = Vector2(cos(yaw), -sin(yaw))
-	var forward: Vector2 = Vector2(sin(yaw), cos(yaw))
-	for i: int in 3:
-		for j: int in 3:
-			var p: Vector2 = centre + right * (i - 1) * size.x * 0.5 + forward * (j - 1) * size.z * 0.5
-			if _shape.path_at(p.x, p.y).x < PATH_CLEAR + 0.4 or door_distance(p.x, p.y) < 5.0:
+## the lamps, the jetty and the washing line.
+func _cliff_clear(piece: Spot) -> bool:
+	var corners: PackedVector3Array = piece_corners(piece)
+	var points: Array[Vector2] = [Vector2(piece.position.x, piece.position.z)]
+	for corner: Vector3 in corners:
+		points.append(Vector2(corner.x, corner.z))
+	for p: Vector2 in points:
+		if _shape.path_at(p.x, p.y).x < PATH_CLEAR + 0.4 or door_distance(p.x, p.y) < 5.0:
+			return false
+		if shelf_distance(p.x, p.y) < 1.0 or p.distance_to(HomeIslandShape.JETTY) < 6.0 \
+				or washing_distance(p.x, p.y) < WASHING_CLEAR \
+				or p.distance_to(HomeIslandShape.CENTRE) < HomeIslandShape.PLATEAU_RADIUS + 0.5:
+			return false
+		for lamp: Vector3 in HomeIslandShape.LAMPS:
+			if Vector2(lamp.x, lamp.z).distance_to(p) < 2.5:
 				return false
-			if shelf_distance(p.x, p.y) < 1.0 or p.distance_to(HomeIslandShape.JETTY) < 6.0 \
-					or washing_distance(p.x, p.y) < WASHING_CLEAR:
-				return false
-			for lamp: Vector3 in HomeIslandShape.LAMPS:
-				if Vector2(lamp.x, lamp.z).distance_to(p) < 2.5:
-					return false
 	return true
 
 
-func _add_ledge_plant(cliff: Spot, out: Vector2, size: Vector3) -> void:
+## Grass or a shrub on top of a piece, near its front edge.
+func _add_ledge_plant(cliff: Spot) -> void:
 	var plant: Spot = Spot.new()
-	var grass: bool = _rng.randf() < 0.4
+	var grass: bool = _rng.randf() < 0.45
 	plant.kind = Kind.GRASS if grass else Kind.SCRUB
 	plant.model = _choose(IslandModels.GRASS if grass else IslandModels.SCRUB)
-	plant.size = _rng.randf_range(0.8, 1.3) if grass else _rng.randf_range(0.7, 1.2)
+	plant.size = _rng.randf_range(0.8, 1.3) if grass else _rng.randf_range(0.5, 1.0)
 	plant.yaw = _rng.randf() * TAU
 	plant.on_cliff = true
-	var at: Vector2 = Vector2(cliff.position.x, cliff.position.z) + out * size.z * _rng.randf_range(0.1, 0.35)
-	plant.position = Vector3(at.x, cliff.position.y + size.y * 0.97, at.y)
+	# The middle of its top face, a little towards the front.
+	var turn: Basis = piece_turn(cliff)
+	var half: Vector3 = box_size(cliff) * 0.5
+	var corners: PackedVector3Array = piece_corners(cliff)
+	var middle: Vector3 = Vector3.ZERO
+	for corner: Vector3 in corners:
+		middle += corner / 8.0
+	var top: Vector3 = middle + turn * Vector3(0.0, half.y, half.z * 0.3)
+	plant.position = top - Vector3(0.0, 0.08, 0.0)
 	_spots.append(plant)
+
+
+## Boulders at the feet of some formations, and a few at the waterline.
+func _place_boulders() -> void:
+	var boulders: int = 0
+	var want: int = _rng.randi_range(BOULDERS.x + 2, BOULDERS.y - 2)
+	for pass_index: int in 4:
+		for foot: Vector3 in _feet:
+			if boulders >= want:
+				return
+			var facing: Vector2 = Vector2(sin(foot.z), cos(foot.z))
+			var along: Vector2 = Vector2(cos(foot.z), -sin(foot.z)) * _rng.randf_range(-4.0, 4.0)
+			var at: Vector2 = Vector2(foot.x, foot.y) + along + facing * _rng.randf_range(-0.5, 2.5)
+			if _add_boulder(at, _rng.randf_range(0.4, 0.8)):
+				boulders += 1
+
+
+func _add_boulder(at: Vector2, scale: float) -> bool:
+	var size3: Vector3 = IslandModels.FIT[IslandModels.BOULDER_MODEL] * scale
+	# Its own turn first, so the ground is read under the boulder as it lies.
+	var turn: float = _rng.randf() * TAU
+	var low: float = _footprint_low(at, turn, size3)
+	var ground: float = _h(at.x, at.y)
+	if is_nan(low) or low < -1.0 or is_nan(ground) or ground < 0.2 or slope_deg(at.x, at.y) > ROCK_SLOPE:
+		return false
+	if _shape.path_at(at.x, at.y).x < PATH_CLEAR + 1.5 or door_distance(at.x, at.y) < 6.0 \
+			or shelf_distance(at.x, at.y) < 1.5 or washing_distance(at.x, at.y) < WASHING_CLEAR \
+			or at.distance_to(HomeIslandShape.JETTY) < 6.0 or not _free(at, 1.2):
+		return false
+	var boulder: Spot = Spot.new()
+	boulder.kind = Kind.BOULDER
+	boulder.model = IslandModels.BOULDER_MODEL
+	boulder.yaw = turn
+	boulder.size = size3.y
+	boulder.scale3 = Vector3.ONE * scale
+	boulder.ground = low
+	boulder.position = Vector3(at.x, low - 0.25, at.y)
+	_spots.append(boulder)
+	_taken.append(Vector3(at.x, at.y, 2.0))
+	return true
+
+
+# --- Landmark trees -------------------------------------------------------
+
+## The three or four big windswept trees that break the island's outline,
+## each the Meshy wind-bent tree leaning downwind, wider than tall: the
+## landmark on the upper-left ridge (as seen from the sea), one on an upper
+## terrace, one on a middle shoulder and one by a cottage.
+func _place_landmarks() -> void:
+	# (height, the least and most ground height, how near a cottage).
+	var wanted: Array[Dictionary] = [
+		{"tall": 6.2, "low": 20.0, "high": 45.0, "left": true},
+		{"tall": 4.6, "low": 20.0, "high": 45.0},
+		{"tall": 3.6, "low": 8.0, "high": 20.0},
+		{"tall": 3.0, "low": 2.0, "high": 30.0, "cottage": true},
+	]
+	var placed: Array[Vector2] = []
+	for want: Dictionary in wanted:
+		var best: Vector2 = Vector2.INF
+		var best_score: float = -INF
+		var tall: float = want["tall"]
+		var lowest: float = want["low"]
+		var highest: float = want["high"]
+		var wide: float = tall * IslandModels.LANDMARK_FIT.x / IslandModels.LANDMARK_FIT.y
+		var x: float = AREA.position.x
+		while x <= AREA.end.x:
+			var z: float = AREA.position.y
+			while z <= AREA.end.y:
+				var at: Vector2 = Vector2(x, z)
+				z += 1.0
+				var ground: float = _h(at.x, at.y)
+				if ground < lowest or ground > highest:
+					continue
+				if not _landmark_ok(at, wide, placed):
+					continue
+				if want.get("cottage", false) and shelf_distance(at.x, at.y) > 8.0:
+					continue
+				var score: float = _landmark_score(at, ground, tall, wide, want)
+				if score > best_score:
+					best_score = score
+					best = at
+			x += 1.0
+		if best == Vector2.INF:
+			continue
+		placed.append(best)
+		var spot: Spot = Spot.new()
+		spot.kind = Kind.LANDMARK
+		spot.model = IslandModels.LANDMARK
+		spot.size = tall
+		# The model's crown leans along its own -X: turned so that is downwind.
+		spot.yaw = landmark_yaw() + _rng.randf_range(-0.15, 0.15)
+		spot.position = Vector3(best.x, _ring_low(best, 2.0), best.y)
+		_spots.append(spot)
+		_taken.append(Vector3(best.x, best.y, 2.5))
+
+
+## The turn about the vertical that leans the wind-bent tree's crown (along
+## its model's -X) downwind ([constant DOWNWIND]).
+static func landmark_yaw() -> float:
+	return atan2(DOWNWIND.y, -DOWNWIND.x)
+
+
+## How [param at] suits a landmark tree: high, and seen against the sky from
+## the sea; the first one as far left (seen from the sea) as it can be; the
+## one by a cottage as near one as it can be without crowding it.
+func _landmark_score(at: Vector2, ground: float, tall: float, wide: float, want: Dictionary) -> float:
+	var crown: Vector3 = Vector3(at.x, ground + tall * 0.85, at.y)
+	var reach: Vector3 = crown + Vector3(DOWNWIND.x, 0.0, DOWNWIND.y) * wide * 0.4 - Vector3(0.0, tall * 0.15, 0.0)
+	var score: float = ground * 0.2
+	if seen_from_sea(crown):
+		score += 10.0
+	if sky_behind(crown):
+		score += 6.0
+	if sky_behind(reach):
+		score += 4.0
+	if want.get("left", false):
+		# Left of the sea camera's view is +x, seen from the south.
+		var look: Vector3 = (SEA_LOOK - SEA_CAMERA).normalized()
+		var to: Vector3 = (crown - SEA_CAMERA).normalized()
+		score += Vector3.UP.cross(look).normalized().dot(to) * 60.0
+	if want.get("cottage", false):
+		score -= absf(shelf_distance(at.x, at.y) - 5.0) * 2.0
+	return score
+
+
+func _landmark_ok(at: Vector2, wide: float, placed: Array[Vector2]) -> bool:
+	if slope_around(at.x, at.y, 1.2) > TREE_SLOPE - 1.0:
+		return false
+	if at.distance_to(HomeIslandShape.CENTRE) < HomeIslandShape.PLATEAU_RADIUS + 4.0:
+		return false
+	for other: Vector2 in placed:
+		if other.distance_to(at) < 12.0:
+			return false
+	if _shape.path_at(at.x, at.y).x < PATH_CLEAR + 1.0 or door_distance(at.x, at.y) < DOOR_CLEAR + 3.0:
+		return false
+	if shelf_distance(at.x, at.y) < maxf(wide * 0.3, 2.0) or washing_distance(at.x, at.y) < WASHING_CLEAR + 1.0:
+		return false
+	for lamp: Vector3 in HomeIslandShape.LAMPS:
+		if Vector2(lamp.x, lamp.z).distance_to(at) < 3.0:
+			return false
+	return _free(at, 2.0)
+
+
+## The lowest ground in a ring of [param radius] round [param at] (and at it).
+func _ring_low(at: Vector2, radius: float) -> float:
+	var low: float = _h(at.x, at.y)
+	for i: int in 8:
+		var p: Vector2 = at + Vector2.from_angle(TAU * i / 8.0) * radius
+		low = minf(low, _h(p.x, p.y))
+	return low
 
 
 # --- Trees ---------------------------------------------------------------
 
+## Mature trees in groups of two or three on the outer shoulders, twisted and
+## windswept, wider and flatter than the kit grows them; then saplings.
 func _place_trees() -> void:
 	var big: int = 0
 	var tries: int = 0
-	var want: int = _rng.randi_range(BIG_TREES.x + 2, BIG_TREES.y - 1)
-	# First the windswept ones that break the skyline, seen from the sea and
-	# the jetty: groups of two or three twisted trees on the ridges and the
-	# shoulders' lips.
-	var skyline: int = 0
-	while skyline < 12 and tries < 14000:
-		tries += 1
-		var centre: Vector2 = _pick()
-		if not _tree_ok(centre, 4.0, false) or not on_skyline(centre):
-			continue
-		for i: int in _rng.randi_range(2, 3):
-			var at: Vector2 = centre
-			if i > 0:
-				var found: bool = false
-				for attempt: int in 10:
-					at = centre + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.2, 4.8)
-					if _tree_ok(at, 4.0, false):
-						found = true
-						break
-				if not found:
-					continue
-			_add(Kind.TREE, _choose(IslandModels.TWISTED), at, _rng.randf_range(5.5, 7.5), 3.0, 0.5)
-			big += 1
-			skyline += 1
-	tries = 0
+	var want: int = _rng.randi_range(BIG_TREES.x + 1, BIG_TREES.y - 2)
 	while big < want and tries < 6000:
 		tries += 1
 		var centre: Vector2 = _pick()
@@ -436,7 +903,7 @@ func _place_trees() -> void:
 			continue
 		# Mostly on the outer shoulders, away from the summit's bare rock.
 		var far: float = centre.distance_to(HomeIslandShape.CENTRE)
-		if far < 12.0 or _rng.randf() > clampf((far - 10.0) / 20.0 + 0.3, 0.0, 1.0):
+		if far < 20.0 or _rng.randf() > clampf((far - 16.0) / 33.0 + 0.3, 0.0, 1.0):
 			continue
 		var members: int = _rng.randi_range(2, 3)
 		for i: int in members:
@@ -452,7 +919,10 @@ func _place_trees() -> void:
 						break
 				if not found:
 					continue
-			_add(Kind.TREE, _choose(IslandModels.TREES), at, _rng.randf_range(5.0, 8.5), 3.0, 0.4)
+			_add(Kind.TREE, _choose(IslandModels.TWISTED), at, _rng.randf_range(4.2, 6.0), 3.0, 0.3)
+			# Wider and flatter, windswept.
+			var flat: float = _rng.randf_range(0.75, 0.85)
+			_spots[-1].scale3 = Vector3(1.0 / flat, flat, 1.0 / flat) * Vector3(1.1, 1.0, 1.1)
 			big += 1
 	var small: int = 0
 	var want_small: int = _rng.randi_range(SMALL_TREES.x + 1, SMALL_TREES.y - 1)
@@ -461,29 +931,8 @@ func _place_trees() -> void:
 		tries += 1
 		var at: Vector2 = _pick()
 		if _tree_ok(at, 2.6, true):
-			_add(Kind.SAPLING, _choose(IslandModels.SAPLINGS), at, _rng.randf_range(2.8, 4.2), 2.0, 0.3)
+			_add(Kind.SAPLING, _choose(IslandModels.SAPLINGS), at, _rng.randf_range(2.4, 3.6), 2.0, 0.3)
 			small += 1
-
-
-## Whether a tree standing at (x, z) would be seen against the sky from the
-## sea or from the jetty: the sight line over its top reaches the sea cameras
-## without the land behind it rising into the way.
-func on_skyline(at: Vector2) -> bool:
-	var top: float = _h(at.x, at.y) + 6.0
-	for cam: Vector3 in SKY_CAMERAS:
-		var dir: Vector3 = Vector3(at.x - cam.x, top - cam.y, at.y - cam.z)
-		if dir.z <= 1.0:
-			continue
-		var clear: bool = true
-		for step: int in range(1, 15):
-			var z: float = at.y + 3.0 * step
-			var k: float = (z - cam.z) / dir.z
-			if _h(cam.x + dir.x * k, z) > cam.y + dir.y * k - 1.2:
-				clear = false
-				break
-		if clear:
-			return true
-	return false
 
 
 func _tree_ok(at: Vector2, path_clear: float, sapling: bool) -> bool:
@@ -500,65 +949,77 @@ func _tree_ok(at: Vector2, path_clear: float, sapling: bool) -> bool:
 
 # --- Shrubs ---------------------------------------------------------------
 
+## Shrubs in irregular colonies, 0.3 to 1.5 m tall: a few big ones in the
+## middle of each, smaller ones trailing off along the contour, at the
+## cliffs' feet, along the path's walls, in the crevices between formations
+## and on the terraces' edges. A colony either side of each door's terrace.
 func _place_shrubs() -> void:
-	var want_big: int = _rng.randi_range(BIG_SHRUBS.y - 6, BIG_SHRUBS.y - 1)
-	var bigs: Array[Vector2] = []
-	# At the edges of each door's terrace, either side, a shrub.
+	var want_big: int = _rng.randi_range(BIG_SHRUBS.y - 8, BIG_SHRUBS.y - 2)
+	var want_small: int = _rng.randi_range(SMALL_SHRUBS.y - 10, SMALL_SHRUBS.y - 2)
+	var counts: Vector2i = Vector2i.ZERO
+	# At the edges of each door's terrace, either side.
 	for d: int in _doors.size():
 		var right: Vector2 = Vector2(_door_dirs[d].y, -_door_dirs[d].x)
 		for side: float in [1.0, -1.0]:
 			for attempt: int in 8:
 				var at: Vector2 = _doors[d] + right * side * _rng.randf_range(4.2, 5.6) \
 						- _door_dirs[d] * _rng.randf_range(-1.0, 2.0)
-				if _shrub_ok(at, 1.0, 1.9):
-					_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, _rng.randf_range(1.5, 2.2), 1.4, 0.1)
-					bigs.append(at)
+				if _shrub_ok(at, 1.0, 0.8):
+					counts += _colony(at, _rng.randi_range(3, 5), 2.0, want_big - counts.x,
+							want_small - counts.y)
 					break
-	# Round the cottages first, a few each, but never in front of a door.
-	for i: int in HomeIslandShape.SHELVES.size():
-		var shelf: Dictionary = HomeIslandShape.SHELVES[i]
-		var pos: Vector3 = shelf["pos"]
-		var got: int = 0
-		var tries: int = 0
-		while got < 4 and tries < 120:
-			tries += 1
-			var at: Vector2 = Vector2(pos.x, pos.z) + Vector2(_rng.randf_range(-9.0, 9.0),
-					_rng.randf_range(-9.0, 9.0))
-			var out: float = _shape.outside_shelf(i, at.x, at.y)
-			if out < 1.0 or out > 3.2:
-				continue
-			if _shrub_ok(at, 1.0, 1.9):
-				_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, _rng.randf_range(2.0, 3.4), 1.4, 0.1)
-				bigs.append(at)
-				got += 1
-	# Then at the cliffs' feet.
-	var tries_foot: int = 0
-	while bigs.size() < want_big and tries_foot < 8000:
-		tries_foot += 1
-		var at: Vector2 = _pick()
-		if _rng.randf() < 0.3:
-			at = _below_path()
-		if (_is_foot(at) or _is_rim(at) or _shape.path_at(at.x, at.y).x < 4.6) \
-				and _shrub_ok(at, 1.0, 1.9):
-			_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, _rng.randf_range(2.0, 3.4), 1.4, 0.1)
-			bigs.append(at)
-	# Small ones gather round the big ones, then fill the cliffs' feet.
-	var want_small: int = _rng.randi_range(SMALL_SHRUBS.y - 8, SMALL_SHRUBS.y - 1)
-	var small: int = 0
-	var rounds: int = 0
-	while small < want_small and rounds < 12000:
-		rounds += 1
+	var tries: int = 0
+	while (counts.x < want_big or counts.y < want_small) and tries < 9000:
+		tries += 1
+		var roll: float = _rng.randf()
 		var at: Vector2
-		if rounds % 3 != 0 and not bigs.is_empty():
-			at = bigs[_rng.randi() % bigs.size()] \
-					+ Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.1, 2.6)
+		if roll < 0.35 and not _feet.is_empty():
+			var foot: Vector3 = _feet[_rng.randi() % _feet.size()]
+			at = Vector2(foot.x, foot.y) + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.5, 3.5)
+		elif roll < 0.55:
+			at = _below_path()
 		else:
 			at = _pick()
 			if not (_is_foot(at) or _is_rim(at)):
 				continue
-		if _shrub_ok(at, 0.5, 0.9):
-			_add(Kind.SCRUB, _choose(IslandModels.SCRUB), at, _rng.randf_range(0.9, 1.5), 0.6, 0.1)
-			small += 1
+		if not _shrub_ok(at, 1.0, 0.8):
+			continue
+		counts += _colony(at, _rng.randi_range(5, 11), _rng.randf_range(2.5, 6.0),
+				want_big - counts.x, want_small - counts.y)
+
+
+## One colony round [param seed]: [param members] shrubs strung along the
+## contour over about [param length] metres, the biggest in the middle. Adds
+## at most [param big_left] big ones and [param small_left] small ones, and
+## returns how many of each it added.
+func _colony(seed: Vector2, members: int, length: float, big_left: int, small_left: int) -> Vector2i:
+	var added: Vector2i = Vector2i.ZERO
+	var along: Vector2 = _uphill(seed).orthogonal()
+	if along == Vector2.ZERO:
+		along = Vector2.from_angle(_rng.randf() * TAU)
+	var thick: float = _rng.randf_range(0.7, 1.6)
+	var bend: float = _rng.randf_range(-0.35, 0.35)
+	for m: int in members:
+		var t: float = _rng.randf_range(-1.0, 1.0)
+		var off: float = _rng.randf_range(-1.0, 1.0) * thick * 0.5 * (1.0 - absf(t) * 0.5)
+		var at: Vector2 = seed + along * t * length * 0.5 + along.orthogonal() * (off + bend * t * t * length * 0.3)
+		var middle: float = 1.0 - absf(t)
+		var size: float = lerpf(0.3, 1.5, clampf(middle * _rng.randf_range(0.55, 1.05) + 0.1, 0.0, 1.0))
+		var big: bool = size > 0.85
+		if big and added.x >= big_left:
+			big = false
+			size = _rng.randf_range(0.5, 0.85)
+		if not big and added.y >= small_left:
+			continue
+		if not _shrub_ok(at, 0.6, size * 0.45):
+			continue
+		if big:
+			_add(Kind.SHRUB, _choose(IslandModels.SHRUBS), at, size, size * 0.6, 0.1)
+			added.x += 1
+		else:
+			_add(Kind.SCRUB, _choose(IslandModels.SCRUB), at, size, size * 0.5, 0.1)
+			added.y += 1
+	return added
 
 
 func _shrub_ok(at: Vector2, radius: float, room: float) -> bool:
@@ -567,7 +1028,7 @@ func _shrub_ok(at: Vector2, radius: float, room: float) -> bool:
 		return false
 	if _shape.shingle_at(at.x, at.y) > 0.2 or slope_around(at.x, at.y, radius) > SHRUB_SLOPE:
 		return false
-	return _clear(at, PATH_CLEAR, 1.0, 0.0) and _free(at, room * 0.55)
+	return _clear(at, PATH_CLEAR, 1.0, 0.0) and _free(at, room)
 
 
 ## Whether (x, z) is on the lip of a grassy shoulder: gently sloping itself,
@@ -600,6 +1061,15 @@ func _uphill(at: Vector2) -> Vector2:
 	var rise: Vector2 = Vector2(_h(at.x + e, at.y) - _h(at.x - e, at.y),
 			_h(at.x, at.y + e) - _h(at.x, at.y - e))
 	return rise.normalized() if rise.length() > 0.05 else Vector2.ZERO
+
+
+## The direction the ground rises in, read over a couple of metres so a
+## face's bumps don't turn it.
+func _uphill_wide(at: Vector2) -> Vector2:
+	var e: float = 2.0
+	var rise: Vector2 = Vector2(_h(at.x + e, at.y) - _h(at.x - e, at.y),
+			_h(at.x, at.y + e) - _h(at.x, at.y - e))
+	return rise.normalized() if rise.length() > 0.2 else Vector2.ZERO
 
 
 # --- Flowers --------------------------------------------------------------
@@ -728,10 +1198,29 @@ func _grass_ok(at: Vector2, radius: float) -> bool:
 
 # --- Rocks ----------------------------------------------------------------
 
+## Loose rocks at the cliffs' feet and in the grass, and a few at the
+## waterline round the coast.
 func _place_rocks() -> void:
 	var want: int = _rng.randi_range(ROCK_CLUSTERS.x + 3, ROCK_CLUSTERS.y - 5)
 	var got: int = 0
 	var tries: int = 0
+	# The waterline first: a third of them.
+	while got < want / 3 and tries < 4000:
+		tries += 1
+		var at: Vector2 = _pick()
+		var ground: float = _h(at.x, at.y)
+		if is_nan(ground) or ground < 0.4 or ground > 1.6 or slope_around(at.x, at.y, 0.6) > ROCK_SLOPE \
+				or _shape.shingle_at(at.x, at.y) > 0.2:
+			continue
+		if not _clear(at, PATH_CLEAR, 1.0, 0.0) or not _free(at, 1.0) \
+				or at.distance_to(HomeIslandShape.JETTY) < 8.0:
+			continue
+		var rock_size: float = _rng.randf_range(0.7, 1.4)
+		if _low_under(at, rock_size) < 0.4:
+			continue
+		_add(Kind.ROCK, _choose(IslandModels.ROCKS), at, rock_size, 1.0, 0.2)
+		got += 1
+	tries = 0
 	while got < want and tries < 9000:
 		tries += 1
 		var at: Vector2 = _pick()
@@ -791,6 +1280,17 @@ func _free(at: Vector2, room: float) -> bool:
 	return true
 
 
+## The lowest ground under a plant or rock [param size] metres tall at
+## [param at]: at it and round its rim.
+func _low_under(at: Vector2, size: float) -> float:
+	var reach: float = clampf(size * 0.18, 0.15, 0.6)
+	var ground: float = _h(at.x, at.y)
+	for i: int in 4:
+		var rim: Vector2 = at + Vector2.from_angle(PI * 0.5 * i) * reach
+		ground = minf(ground, _h(rim.x, rim.y))
+	return ground
+
+
 func _add(kind: int, model: String, at: Vector2, size: float, room: float, lean: float) -> void:
 	var spot: Spot = Spot.new()
 	spot.kind = kind
@@ -799,11 +1299,6 @@ func _add(kind: int, model: String, at: Vector2, size: float, room: float, lean:
 	spot.yaw = _rng.randf() * TAU
 	spot.lean = Vector2(_rng.randf_range(-lean, lean), _rng.randf_range(-lean, lean)) * 0.4
 	# On the lowest ground under it, so no edge hangs.
-	var reach: float = clampf(size * 0.18, 0.15, 0.6)
-	var ground: float = _h(at.x, at.y)
-	for i: int in 4:
-		var rim: Vector2 = at + Vector2.from_angle(PI * 0.5 * i) * reach
-		ground = minf(ground, _h(rim.x, rim.y))
-	spot.position = Vector3(at.x, ground, at.y)
+	spot.position = Vector3(at.x, _low_under(at, size), at.y)
 	_spots.append(spot)
 	_taken.append(Vector3(at.x, at.y, room * 0.5))

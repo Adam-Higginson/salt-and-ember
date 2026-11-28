@@ -15,10 +15,11 @@ const TEXTURES: String = "res://assets/placeholder/textures/terrain/"
 ## One vertex every half metre; each region is 256 of them, so 128 m square.
 const SPACING: float = 0.5
 const REGION_SIZE: int = 256
-## What the heightmap covers, in metres: x from -128 to 128, z from 0 to 128.
-const ORIGIN: Vector2 = Vector2(-128.0, 0.0)
+## What the heightmap covers, in metres: x from -128 to 128, z from -128 to
+## 256 (six regions; the island grew past z 0 and 128 in #270).
+const ORIGIN: Vector2 = Vector2(-128.0, -128.0)
 const WIDTH: int = 512
-const HEIGHT: int = 256
+const HEIGHT: int = 768
 ## How far (in vertices, half a metre each) the slope that picks rock or grass
 ## is read to one side, so rock edges are ragged.
 const EDGE_JITTER: float = 3.0
@@ -166,6 +167,9 @@ func _make_material() -> Terrain3DMaterial:
 	material.world_background = Terrain3DMaterial.NONE
 	# Steep faces get their texture projected sideways, so rock isn't smeared.
 	material.projection_enabled = true
+	# Anisotropic, at the project's level (16x), so ground seen at a grazing
+	# angle from the boat stays sharp rather than smearing.
+	material.texture_filtering = Terrain3DMaterial.LINEAR_ANISOTROPIC
 	# The grass and the rock vary in tint over the island, not just in repeats.
 	material.macro_variation_enabled = true
 	material.auto_shader_enabled = false

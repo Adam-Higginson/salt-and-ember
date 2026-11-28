@@ -25,6 +25,11 @@ const FIT: Dictionary[String, Vector3] = {
 	"res://assets/third_party/meshy/boulders/model/model.glb": Vector3(4.5, 2.25, 5.0),
 }
 
+## The Meshy wind-bent tree (8.8 m across, 6 m tall, 6.3 m deep, its crown
+## leaning towards -X, on its own grass mound): the island's landmark trees.
+const LANDMARK: String = "res://assets/third_party/meshy/tree_windbent/model/model.glb"
+const LANDMARK_FIT: Vector3 = Vector3(8.84, 6.0, 6.3)
+
 ## The windswept trees, for the ridges.
 const TWISTED: PackedStringArray = [
 	"res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_1.gltf",

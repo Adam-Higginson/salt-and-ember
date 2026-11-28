@@ -57,14 +57,14 @@ func test_chatter_plays_each_moment_once_in_order_without_overlapping() -> void:
 			overlaps.append(moment))
 
 	# Row out by stages: off the jetty, past the chain, in sight of the buoy.
-	_place(Vector2(28, 10))
+	_place(Vector2(41.8, -12))
 	await physics_ticks(_runner, 5)
 	_place(BESIDE_THE_CHAIN)
 	await physics_ticks(_runner, 5)
 	_place(NEAR_THE_BUOY)
 	await physics_ticks(_runner, 600)
 	# Back to the jetty and out again: nothing is said twice.
-	_place(Vector2(28, 29))
+	_place(Vector2(41.8, 7))
 	await physics_ticks(_runner, 5)
 	_place(NEAR_THE_BUOY)
 	await physics_ticks(_runner, 200)
@@ -127,7 +127,7 @@ func test_coming_alongside_drops_the_rowing_chatter_still_waiting() -> void:
 func test_the_island_wall_stops_the_boat() -> void:
 	var island: Vector2 = Vector2(0, 70)
 	# Just off the wall, bow towards the island.
-	_place(Vector2(0, 24))
+	_place(Vector2(0, -4))
 	_beat.boat.heading = PI
 
 	await walk(_runner, "move_up", 420)
@@ -135,8 +135,8 @@ func test_the_island_wall_stops_the_boat() -> void:
 	var boat: Vector3 = _beat.boat.global_position
 	var from_island: float = Vector2(boat.x, boat.z).distance_to(island)
 	# It reached the wall and stopped there, rather than rowing ashore.
-	assert_float(from_island).is_greater_equal(43.99)
-	assert_float(from_island).is_less(45.0)
+	assert_float(from_island).is_greater_equal(69.99)
+	assert_float(from_island).is_less(71.0)
 
 
 func test_the_wall_round_the_buoy_stops_the_boat() -> void:

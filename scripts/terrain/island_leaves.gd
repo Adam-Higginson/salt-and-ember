@@ -1,16 +1,34 @@
 class_name IslandLeaves
 extends RefCounted
-## The one look for the island's plants: swaps the Quaternius kit's own
-## materials for the island leaf shader ([code]shaders/island_leaf.gdshader[/code]).
-## Its leaf "colour masks" (flat red blobs, files ending [code]_C.png[/code])
-## are drawn olive; the green leaf and grass textures are tinted towards the
-## same olive; bark, flowers and rock keep their own colours. Materials are
-## shared: every plant with the same texture and height uses the same one.
+## The one look for the island's plants and rock. Swaps the Quaternius kit's
+## own materials for the island leaf shader ([code]shaders/island_leaf.gdshader[/code]):
+## its leaf "colour masks" (flat red blobs, files ending [code]_C.png[/code])
+## are drawn olive, the green leaf and grass textures are tinted towards the
+## same olive, and bark, flowers and rock keep their own colours. The Meshy
+## cliff pieces get the island rock shader, in the same palette as the
+## terrain's rock texture ([constant ROCK_SHADE] to [constant ROCK_LIT], which
+## [code]tools/terrain/paint_terrain_textures.gd[/code] paints with too), and
+## the Meshy wind-bent tree gets its leaves drawn in the foliage olive.
+## Materials are shared: every plant with the same texture and height uses the
+## same one.
 
 const SHADER: Shader = preload("res://shaders/island_leaf.gdshader")
 const ROCK_SHADER: Shader = preload("res://shaders/island_rock.gdshader")
 ## What the green leaf and grass textures are multiplied by.
-const GREEN_TINT: Color = Color(0.9, 0.9, 0.6)
+const GREEN_TINT: Color = Color(0.86, 0.86, 0.66)
+
+## The island's rock (#260, pass 4): a warm neutral grey, darkest to lightest.
+## The light does the rest (warm on the lit planes, purple only in shadow),
+## so mesh rock and terrain rock are both painted from these.
+const ROCK_SHADE: Color = Color(0.36, 0.34, 0.33)
+const ROCK_MID: Color = Color(0.5, 0.47, 0.43)
+const ROCK_LIT: Color = Color(0.66, 0.62, 0.56)
+## Damp rock at the waterline.
+const ROCK_DAMP: Color = Color(0.24, 0.25, 0.25)
+
+## The foliage, from shaded to lit: a little darker and cooler than the grass.
+const LEAF_DARK: Color = Color(0.25, 0.32, 0.21)
+const LEAF_LIGHT: Color = Color(0.46, 0.49, 0.27)
 
 static var _made: Dictionary[String, ShaderMaterial] = {}
 
@@ -34,12 +52,15 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 			source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
 	made.set_shader_parameter(&"cutoff", source.alpha_scissor_threshold)
 	made.set_shader_parameter(&"model_height", height)
+	made.set_shader_parameter(&"leaf_dark", LEAF_DARK)
+	made.set_shader_parameter(&"leaf_light", LEAF_LIGHT)
 	_made[key] = made
 	return made
 
 
 ## The island's cliff-rock material for [param source], a Meshy cliff
-## material: the same texture, recoloured purple-grey (see the shader).
+## material: the same texture, drawn in the island's rock palette (see the
+## shader).
 static func rock_material_for(source: BaseMaterial3D) -> ShaderMaterial:
 	var texture: Texture2D = source.albedo_texture
 	var key: String = "rock %s" % (texture.resource_path if texture != null else "")
@@ -49,7 +70,23 @@ static func rock_material_for(source: BaseMaterial3D) -> ShaderMaterial:
 	made = ShaderMaterial.new()
 	made.shader = ROCK_SHADER
 	made.set_shader_parameter(&"albedo_texture", texture)
+	made.set_shader_parameter(&"shade_rock", ROCK_SHADE)
+	made.set_shader_parameter(&"lit_rock", ROCK_LIT)
+	made.set_shader_parameter(&"damp_rock", ROCK_DAMP)
 	_made[key] = made
+	return made
+
+
+## The material for the Meshy wind-bent tree, whose one texture holds both its
+## bark and its leaves: the leaves (the green in it) are drawn in the foliage
+## olive, the bark keeps its colour, and it sways in the shared wind.
+static func landmark_material_for(source: BaseMaterial3D, height: float) -> ShaderMaterial:
+	var made: ShaderMaterial = material_for(source, height).duplicate() as ShaderMaterial
+	made.set_shader_parameter(&"mono", false)
+	made.set_shader_parameter(&"green_leaves", true)
+	made.set_shader_parameter(&"tint", Color.WHITE)
+	# A big tree moves less per metre than a bush.
+	made.set_shader_parameter(&"sway", 0.012)
 	return made
 
 

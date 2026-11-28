@@ -21,6 +21,7 @@ const SINK: Dictionary[int, float] = {
 	IslandPlanner.Kind.ROCK: 0.12,
 	IslandPlanner.Kind.CLIFF: 0.0,
 	IslandPlanner.Kind.BOULDER: 0.0,
+	IslandPlanner.Kind.LANDMARK: 0.3,
 }
 ## Beyond this many metres from the camera, grass and flowers are not drawn.
 const SMALL_RANGE: float = 90.0
@@ -75,7 +76,7 @@ func _key_for(spot: IslandPlanner.Spot) -> String:
 			return "standin_cliff"
 		IslandPlanner.Kind.BOULDER:
 			return "standin_boulder"
-		IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING:
+		IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING, IslandPlanner.Kind.LANDMARK:
 			return "standin_tree"
 		IslandPlanner.Kind.SHRUB, IslandPlanner.Kind.SCRUB:
 			return "standin_shrub"
@@ -88,10 +89,17 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 		group: Array[IslandPlanner.Spot]) -> void:
 	var multi: MultiMesh = MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
+	# Rock is told the ground's height at its foot, to sink into it (see
+	# shaders/island_rock.gdshader).
+	var rock: bool = info.fit != Vector3.ZERO
+	multi.use_custom_data = rock
 	multi.mesh = info.meshes[mesh_index]
 	multi.instance_count = group.size()
 	for i: int in group.size():
 		multi.set_instance_transform(i, _transform_for(group[i], info))
+		if rock:
+			multi.set_instance_custom_data(i, Color(group[i].ground, 0.0, 0.0,
+					0.0 if group[i].ledge else 1.0))
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.name = "%s_%d" % [key.get_file().get_basename(), mesh_index]
 	node.multimesh = multi
@@ -114,8 +122,7 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 func _transform_for(spot: IslandPlanner.Spot, info: ModelInfo) -> Transform3D:
 	if info.fit != Vector3.ZERO:
 		var stretch: Vector3 = info.fit / info.box.size * spot.scale3
-		var turned: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y)) \
-				* Basis(Vector3.BACK, spot.roll) * Basis.from_scale(stretch)
+		var turned: Basis = IslandPlanner.piece_turn(spot) * Basis.from_scale(stretch)
 		# Stand it so the middle of its footprint is at the spot and its lowest
 		# point is on it, whichever way it is turned.
 		var low: float = INF
@@ -127,11 +134,13 @@ func _transform_for(spot: IslandPlanner.Spot, info: ModelInfo) -> Transform3D:
 			middle += world / 8.0
 		return Transform3D(turned, spot.position - Vector3(middle.x, low, middle.z))
 	var size: float = spot.size / maxf(info.height, 0.001)
-	var basis: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y))
-	basis = basis.scaled(Vector3.ONE * size)
+	# Scaled to its height, then stretched (a windswept tree is flattened and
+	# widened), then turned.
+	var basis: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y)) \
+			* Basis.from_scale(spot.scale3 * size)
 	var sink: float = SINK[spot.kind]
 	var origin: Vector3 = spot.position - Vector3(0.0, sink, 0.0)
-	origin.y -= info.base * size
+	origin.y -= info.base * size * spot.scale3.y
 	return Transform3D(basis, origin)
 
 
@@ -163,11 +172,13 @@ func _load_art(path: String) -> ModelInfo:
 		first = false
 		for surface: int in made.get_surface_count():
 			var material: BaseMaterial3D = made.surface_get_material(surface) as BaseMaterial3D
-			# The Meshy rock keeps its own painted texture, recoloured.
-			if material != null and fit != Vector3.ZERO and not path.contains("boulders"):
+			# The Meshy rock keeps its own painted texture, in the island's
+			# rock palette; the Meshy tree its own texture, its leaves olive.
+			if material != null and fit != Vector3.ZERO:
 				made.surface_set_material(surface, IslandLeaves.rock_material_for(material))
-			elif material != null and fit != Vector3.ZERO:
-				pass
+			elif material != null and path == IslandModels.LANDMARK:
+				made.surface_set_material(surface, IslandLeaves.landmark_material_for(material,
+						maxf(source.mesh.get_aabb().size.y, 0.001)))
 			elif material != null:
 				made.surface_set_material(surface, IslandLeaves.material_for(material,
 						maxf(source.mesh.get_aabb().size.y, 0.001)))

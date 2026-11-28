@@ -69,19 +69,29 @@ ending = NodePath("Screen/Ending")
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("26_env")
 
+[node name="SkySun" type="DirectionalLight3D" parent="."]
+editor_description = "The sun the sky paints (#247): its disc and glow on the horizon and the light in the clouds, matching the sun path the sea paints (water_dusk's Sky Sun Direction). It lights nothing (Sky Mode: Sky Only); the island and the boat are lit by Sun, a little higher (#260)."
+rotation = Vector3(-0.055, -2.763, 0)
+light_color = Color(1, 0.78, 0.52, 1)
+light_energy = 1.1
+sky_mode = 2
+
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.05, -2.46, 0)
-light_color = Color(1, 0.76, 0.48, 1)
-light_energy = 1.15
+editor_description = "The warm key light on the island and the boat (#260): about 11 degrees up, so ledges and terraces catch it, and about 45 degrees off the view from the sea, so faces split into lit and shaded planes. A pale gold, less red than the sky's sun, so the lamps read warmer. It isn't in the sky (Sky Mode: Light Only): SkySun is."
+rotation = Vector3(-0.19, -2.46, 0)
+light_color = Color(1, 0.82, 0.63, 1)
+light_energy = 1.1
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
+sky_mode = 1
 
 [node name="Fill" type="DirectionalLight3D" parent="."]
-editor_description = "A weak cool fill from the other side and above, so the faces the low warm sun misses read blue-violet, not black (#260). No shadows of its own."
+editor_description = "A cool fill from the other side and above, so the faces the warm sun misses read blue-violet, not black (#260). No shadows of its own, and not in the sky."
 rotation = Vector3(-0.45, 0.7, 0)
-light_color = Color(0.5, 0.6, 0.95, 1)
-light_energy = 0.3
+light_color = Color(0.65, 0.7, 0.82, 1)
+light_energy = 0.38
 light_specular = 0.0
+sky_mode = 1
 
 [node name="SeaSurface" parent="." instance=ExtResource("2_sea")]
 material_override = ExtResource("28_water")
@@ -91,12 +101,12 @@ hull_half = Vector2(0, 0)
 bow_reach = 0.0
 
 [node name="Rowboat" parent="." instance=ExtResource("4_boat")]
-position = Vector3(28, 0, 29)
+position = Vector3(41.8, 0, 7)
 
 [node name="SeaSpray" parent="." node_paths=PackedStringArray("follow") instance=ExtResource("29_spray")]
-position = Vector3(28, 0, 29)
+position = Vector3(41.8, 0, 7)
 follow = NodePath("../Rowboat")
-posts = PackedVector2Array(22.6, 26.5, 25.4, 26.5, 22.6, 30, 25.4, 30, 22.6, 33.5, 25.4, 33.5, 22.6, 37, 25.4, 37)
+posts = PackedVector2Array(36.4, 4.5, 39.2, 4.5, 36.4, 8, 39.2, 8, 36.4, 11.5, 39.2, 11.5, 36.4, 15, 39.2, 15)
 
 [node name="SeaShoal" parent="." node_paths=PackedStringArray("anchors") instance=ExtResource("30_shoal")]
 anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/Jetty")]
@@ -115,7 +125,7 @@ light = NodePath("../Light")
 voice = NodePath("../Voice")
 
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 2.9, 35.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 2.9, 13.5)
 current = true
 fov = 60.0
 far = 1200.0
@@ -132,13 +142,13 @@ position = Vector3(-5, 0, -30)
 [node name="Wall" type="Marker3D" parent="Island"]
 position = Vector3(0, 0, 70)
 script = ExtResource("6_wall")
-radius = 44.0
+radius = 70.0
 
 [node name="Mooring" parent="Island" instance=ExtResource("20_mooring")]
-position = Vector3(0, 34, 70)
+position = Vector3(0, 40, 70)
 
 [node name="JettyCottage" parent="Island" instance=ExtResource("21_jetty_cottage")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 29, 1.6, 45)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.8, 1.6, 23)
 
 [node name="HydrangeaPots" parent="Island/JettyCottage" instance=ExtResource("40_pots")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, 3.7)
@@ -148,45 +158,45 @@ script = ExtResource("41_ground_snap")
 sink = 0.05
 
 [node name="Cottage2" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.8638, 0, 0.5039, 0, 1, 0, -0.5039, 0, -0.8638, 14, 8.5438, 46)
+transform = Transform3D(-0.8638, 0, 0.5039, 0, 1, 0, -0.5039, 0, -0.8638, 23.3, 9.83, 30)
 
 [node name="Cottage3" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -14, 12.3109, 50)
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.3, 14.29, 36.7)
 
 [node name="Cottage4" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 22, 14.1092, 64)
+transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 36.7, 16.42, 60)
 
 [node name="Cottage5" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.9191, 0, -0.3939, 0, 1, 0, 0.3939, 0, -0.9191, -6, 22.5689, 56)
+transform = Transform3D(-0.9191, 0, -0.3939, 0, 1, 0, 0.3939, 0, -0.9191, -10, 26.45, 46.7)
 
 [node name="Cottage6" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 10, 26.557, 76)
+transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 31.17, 80)
 
 [node name="Jetty" parent="Island" instance=ExtResource("22_jetty")]
-position = Vector3(24, 0, 31.5)
+position = Vector3(37.8, 0, 9.5)
 
 [node name="Lamps" type="Node3D" parent="Island"]
 
 [node name="Lamp1" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(25.8, 1.33, 27)
+position = Vector3(39.6, 1.33, 5)
 
 [node name="Lamp2" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(25.8, 1.33, 33.5)
+position = Vector3(39.6, 1.33, 11.5)
 
 [node name="Lamp3" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(21.5, 1.6, 38.5)
+position = Vector3(35.3, 1.6, 16.5)
 
 [node name="Lamp4" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(17, 4.8797, 44)
+position = Vector3(28.3, 5.49, 26.7)
 
 [node name="Lamp5" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(8, 12.3796, 47)
+position = Vector3(13.3, 14.37, 31.7)
 
 [node name="Lamp6" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-3, 19.1985, 52)
+position = Vector3(-5, 22.46, 40)
 
 [node name="Bells" type="AudioStreamPlayer3D" parent="Island"]
-position = Vector3(0, 24, 62)
+position = Vector3(0, 28, 56.7)
 volume_db = -10.0
 unit_size = 30.0
 script = ExtResource("10_sound")
@@ -200,7 +210,7 @@ boat = NodePath("../Rowboat")
 
 [node name="Chain" type="MultiMeshInstance3D" parent="."]
 script = ExtResource("7_chain")
-top = Vector3(-1.6, 42, 70)
+top = Vector3(-1.6, 48, 70)
 bottom = Vector3(-20, -5, -114)
 sag = 4.0
 link_length = 7.0

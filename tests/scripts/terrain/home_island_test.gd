@@ -76,12 +76,15 @@ func test_the_coast_stays_inside_the_islands_wall() -> void:
 				"Land at %s" % at).is_less(0.0)
 
 
-func test_grass_covers_most_of_the_sea_facing_side() -> void:
-	# Seen from out at sea, where the boat starts (looking north, +z).
+func test_the_sea_facing_side_is_rock_with_grass_on_top() -> void:
+	# Seen from out at sea (looking north, +z): an island of rock with grass
+	# growing over it (#270, pass 4), so the rock's faces and the grass's
+	# terraces both read, and neither swallows the other.
 	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
 	var shares: PackedFloat32Array = paint.seen_shares(Vector2(0.0, 1.0), 1.5)
-	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.55)
-	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(shares[HomeIslandPaint.ROCK] * 2.0)
+	var rock: float = shares[HomeIslandPaint.ROCK] + shares[HomeIslandPaint.WET_ROCK]
+	assert_float(rock).is_between(0.35, 0.75)
+	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.25)
 	assert_float(shares[HomeIslandPaint.FLAGSTONE]).is_less(0.08)
 
 
@@ -106,7 +109,8 @@ func test_the_sea_floor_is_under_water_far_from_the_island() -> void:
 func test_the_island_scene_loads_with_its_regions() -> void:
 	var island: Node3D = _new_scene(ISLAND) as Node3D
 	var terrain: Terrain3D = island.get_node("Terrain") as Terrain3D
-	assert_int(terrain.data.get_region_count()).is_equal(2)
+	# Six 128 m regions: the island grew past z 0 and z 128 (#270).
+	assert_int(terrain.data.get_region_count()).is_equal(6)
 	assert_float(terrain.data.get_height(Vector3(0.0, 0.0, 70.0))).is_equal_approx(
 			HomeIslandShape.SUMMIT, 0.5)
 	assert_bool(island.has_node("Dressing")).is_true()
