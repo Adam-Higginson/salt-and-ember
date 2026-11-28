@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 Game="*res://scripts/state/game_state.gd"
 FullscreenToggle="*res://scripts/app/window_toggle.gd"
+Wind="*res://scripts/wind/wind_driver.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [debug]
@@ -277,4 +278,20 @@ textures/vram_compression/import_etc2_astc=true
 wetness={
 "type": "float",
 "value": 0.0
+}
+wind_direction={
+"type": "vec2",
+"value": Vector2(0.9, 0.44)
+}
+wind_strength={
+"type": "float",
+"value": 1.0
+}
+wind_gust={
+"type": "float",
+"value": 0.5
+}
+wind_travel={
+"type": "vec2",
+"value": Vector2(0, 0)
 }

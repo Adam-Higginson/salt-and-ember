@@ -2,6 +2,7 @@
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/window_glow.tres" id="12_glow"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="13_meshy"]
+[ext_resource type="Script" path="res://scripts/wind/wind_smoke.gd" id="90_wind_smoke"]
 
 [sub_resource type="StandardMaterial3D" id="Wall"]
 albedo_color = Color(0.86, 0.8, 0.74, 1)
@@ -124,6 +125,7 @@ omni_range = 7.0
 position = Vector3(1.75, 6.9, 0.85)
 
 [node name="Smoke" type="GPUParticles3D" parent="SmokeOut"]
+script = ExtResource("90_wind_smoke")
 amount = 16
 lifetime = 7.0
 preprocess = 7.0

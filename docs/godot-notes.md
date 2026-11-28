@@ -858,6 +858,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **MultiMesh shoals.** A `MultiMeshInstance3D` draws one mesh many times in a single draw call, each copy with its own transform. Moving a fish is setting its transform. *Ours:* `SeaShoal` (`scripts/sea/sea_shoal.gd`): a few shoals of eight, each a point steering to wander targets near the rowboat or the jetty, its fish keeping their places round it; the boat's `stroked` signal scatters any near the oars.
 
+## Contact foam, splashes and the wake (#259)
+
+**Depth-based foam.** A see-through material can read the depth picture (`hint_depth_texture`) and turn a pixel's depth back into a point in the world (through `INV_PROJECTION_MATRIX` and `INV_VIEW_MATRIX`). Comparing that point with the water's own surface says how near something solid is, so foam can be drawn where the gap is small. A few taps round the pixel make it a band all the way round a pile, not just on the side facing the camera. *Ours:* `contact_gap` and `edge_foam` in `shaders/water.gdshaderinc`, only in the `CLEAR_WATER` part.
+
+**Alpha erosion (dissolve).** Instead of fading a shape out, compare a noise texture with its age and cut away every pixel whose noise is lower: young, only a few specks go; old, only scraps are left. With `ALPHA_SCISSOR_THRESHOLD` the cut is crisp and the shape is drawn as a solid thing, so it sorts properly against the water. *Ours:* `shaders/splash_piece.gdshader`.
+
+**MultiMesh custom data.** With `use_custom_data` on, each copy in a `MultiMesh` carries four extra numbers (`set_instance_custom_data`), which its shader reads as `INSTANCE_CUSTOM`. *Ours:* `SeaSplashes` hands each piece its age, a random seed and its size; the shaders erode, fade and size them from those.
+
+**Meshes built in code.** `SurfaceTool` builds a mesh vertex by vertex (with UVs, normals and colours) and `commit()`s it to an `ArrayMesh`. *Ours:* the splash crown, sheet and lip (`scripts/sea/splash_meshes.gd`) and the bow wave (`BoatWake.bow_mesh`).
+
+**Trails (ImmediateMesh).** An `ImmediateMesh` is rebuilt every frame with `surface_begin`, `surface_add_vertex` and `surface_end`: good for something whose shape changes all the time. A trail keeps a list of recent points with the time each was laid, forgets the old ones, and draws a strip through the rest, each vertex coloured by its age so the shader can fade it. *Ours:* the rowboat's wake (`scripts/sea/boat_wake.gd`).
+
+**`world_vertex_coords` and instance uniforms.** With `render_mode world_vertex_coords` a spatial shader's `VERTEX` is already in world space, so it can be put straight on the waves. An `instance uniform` is a shader value set per node (`set_instance_shader_parameter`) while the material is shared. *Ours:* `shaders/wake_foam.gdshader` (the wake and the bow wave share it; the bow wave's `strength` is set per node).
+
 ## Testing
 
 **gdUnit4.** The test framework (`addons/gdUnit4`). Suites extend our `GameTestSuite` and have `test_...` functions. `scene_runner` loads a scene and lets a test press inputs and wait physics ticks. *Ours:* `tests/`.
@@ -885,3 +899,9 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Adding to a node's pose.** The rowboat's `ride()` rebuilds its rotation from the sea every tick, so a script can't just turn the node. It keeps a `capsize_roll` in radians and adds it to the roll it works out, and the cutscene tweens that one number to tip the boat over.
 
 **Tweens that know when they're done.** `await tween.finished` waits for a whole chain of steps. Killing a tween (starting a new one over it) means it never finishes, so each part of the beat keeps its own tween if it has to outlive the next. *Ours:* the Grave's lights come up over the whole reveal on one tween, the pull and the capsize each use `_new_tween()`.
+
+**Shared state as global shader uniforms, driven by an autoload (#257).** The wind is plain numbers in a `RefCounted` (`WindModel`, `scripts/wind/wind_model.gd`, the one everyone reads at `WindModel.shared`). The `Wind` autoload (`WindDriver`) ticks it each frame and sends it to Project Settings > Shader Globals (`wind_direction`, `wind_strength`, `wind_gust`, `wind_travel`) with `RenderingServer.global_shader_parameter_set()`. A shader reads one with `global uniform vec2 wind_direction;` (no value of its own). Scripts read the model, shaders read the globals, and they always agree. Keeping the logic in a `RefCounted` means tests build their own and need no scene. *Ours:* the `painted_sky`, `plant_sway` and `grass_blade` shaders, `WindSmoke`, `Swinging`, `RainEffect`, `WindStreaks`.
+
+**Drift that never jumps.** A cloud pattern offset by `speed * TIME` jumps if the speed changes. Offset by a running total instead (`wind_travel`, the wind integrated over time) and a change of speed only changes the rate. *Ours:* the sky clouds.
+
+**A ribbon built in code, turned to face the camera in the vertex shader.** `ArrayMesh.add_surface_from_arrays` builds a strip of points; the shader moves each one sideways (the cross of the path and the view direction) and writes `POSITION` itself. An `instance uniform` set with `set_instance_shader_parameter` lets one material draw many streaks at different points of their life. *Ours:* `WindStreaks` and `shaders/wind_streak.gdshader`.
