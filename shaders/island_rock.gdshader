@@ -16,15 +16,18 @@ shader_type spatial;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 group_uniforms palette;
-uniform vec3 shade_rock : source_color = vec3(0.36, 0.34, 0.33);
-uniform vec3 lit_rock : source_color = vec3(0.66, 0.62, 0.56);
+uniform vec3 shade_rock : source_color = vec3(0.39, 0.37, 0.37);
+uniform vec3 lit_rock : source_color = vec3(0.7, 0.65, 0.57);
 // Damp rock at the waterline.
 uniform vec3 damp_rock : source_color = vec3(0.24, 0.25, 0.25);
 // The olive the painted grass is drawn in, from shaded to lit.
-uniform vec3 grass_dark : source_color = vec3(0.30, 0.36, 0.20);
-uniform vec3 grass_light : source_color = vec3(0.55, 0.56, 0.30);
+uniform vec3 grass_dark : source_color = vec3(0.36, 0.4, 0.22);
+uniform vec3 grass_light : source_color = vec3(0.62, 0.61, 0.34);
 // Earth at a piece's foot.
 uniform vec3 earth : source_color = vec3(0.34, 0.30, 0.25);
+// Grass on whatever faces up (a piece's top, a ledge): from this much facing
+// up (the world normal's y) to fully grass at the second.
+uniform vec2 grass_cap = vec2(0.6, 0.82);
 // How much of the texture's own colour the rock keeps.
 uniform float keep = 0.08;
 group_uniforms placing;
@@ -46,6 +49,18 @@ void vertex() {
 	v_has_foot = INSTANCE_CUSTOM.a;
 }
 
+// A cheap value noise over the world, for ragged edges.
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+	float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+	float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
 void fragment() {
 	vec3 t = texture(albedo_texture, UV).rgb;
 	float light = dot(t, vec3(0.3, 0.59, 0.11));
@@ -56,6 +71,12 @@ void fragment() {
 	vec3 ramp = mix(shade_rock, lit_rock, smoothstep(0.03, 0.42, light));
 	vec3 rock = mix(ramp, ramp * (t / max(light, 0.05)), keep);
 	vec3 olive = mix(grass_dark, grass_light, smoothstep(0.12, 0.5, light));
+	// Grass grows over the tops (#270): rock stays on the faces.
+	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float ragged = (noise(v_world.xz * 0.9) - 0.5) * 0.25 + (light - 0.3) * 0.2;
+	float cap = smoothstep(grass_cap.x, grass_cap.y, world_normal.y + ragged);
+	cap *= 1.0 - smoothstep(waterline + 0.5, waterline - 0.5, v_world.y);
+	grass = max(grass, cap);
 	vec3 colour = mix(rock, olive, grass);
 	colour = mix(colour, vec3(0.62, 0.45, 0.47), flower * 0.6);
 	float damp = smoothstep(waterline, waterline - 1.2, v_world.y);

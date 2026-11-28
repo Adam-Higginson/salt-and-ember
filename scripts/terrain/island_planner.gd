@@ -787,10 +787,10 @@ func _add_boulder(at: Vector2, scale: float) -> bool:
 func _place_landmarks() -> void:
 	# (height, the least and most ground height, how near a cottage).
 	var wanted: Array[Dictionary] = [
-		{"tall": 6.2, "low": 20.0, "high": 45.0, "left": true},
-		{"tall": 4.6, "low": 20.0, "high": 45.0},
-		{"tall": 3.6, "low": 8.0, "high": 20.0},
-		{"tall": 3.0, "low": 2.0, "high": 30.0, "cottage": true},
+		{"tall": 7.6, "low": 20.0, "high": 45.0, "left": true},
+		{"tall": 5.6, "low": 20.0, "high": 45.0},
+		{"tall": 4.6, "low": 8.0, "high": 20.0},
+		{"tall": 3.6, "low": 2.0, "high": 30.0, "cottage": true},
 	]
 	var placed: Array[Vector2] = []
 	for want: Dictionary in wanted:

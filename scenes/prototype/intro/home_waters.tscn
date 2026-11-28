@@ -77,10 +77,10 @@ light_energy = 1.1
 sky_mode = 2
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-editor_description = "The warm key light on the island and the boat (#260): about 11 degrees up, so ledges and terraces catch it, and about 45 degrees off the view from the sea, so faces split into lit and shaded planes. A pale gold, less red than the sky's sun, so the lamps read warmer. It isn't in the sky (Sky Mode: Light Only): SkySun is."
-rotation = Vector3(-0.19, -2.46, 0)
+editor_description = "The warm key light on the island and the boat (#260): about 14 degrees up, so ledges and terraces catch it, and about 45 degrees off the view from the sea, so faces split into lit and shaded planes. A pale gold (#FFD1A0), less red than the sky's sun, so the lamps read warmer. It isn't in the sky (Sky Mode: Light Only): SkySun is."
+rotation = Vector3(-0.244, -2.46, 0)
 light_color = Color(1, 0.82, 0.63, 1)
-light_energy = 1.1
+light_energy = 1.4
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
 sky_mode = 1
@@ -89,7 +89,7 @@ sky_mode = 1
 editor_description = "A cool fill from the other side and above, so the faces the warm sun misses read blue-violet, not black (#260). No shadows of its own, and not in the sky."
 rotation = Vector3(-0.45, 0.7, 0)
 light_color = Color(0.65, 0.7, 0.82, 1)
-light_energy = 0.38
+light_energy = 0.5
 light_specular = 0.0
 sky_mode = 1
 

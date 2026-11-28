@@ -447,8 +447,10 @@ func test_the_landmark_trees_are_wide_windswept_and_break_the_outline_from_the_s
 	# The landmark first: on the upper-left ridge seen from the sea.
 	var landmark: IslandPlanner.Spot = trees[0]
 	assert_str(landmark.model).is_equal(IslandModels.LANDMARK)
-	assert_float(landmark.size).is_between(5.0, 7.0)
-	assert_float(landmark.size * aspect).is_between(7.0, 10.0)
+	# On the island grown in #270, its canopy is the biggest on the skyline:
+	# 7 to 8.5 m tall and 10 to 12.5 m across.
+	assert_float(landmark.size).is_between(7.0, 8.5)
+	assert_float(landmark.size * aspect).is_between(10.0, 12.5)
 	var look: Vector3 = (IslandPlanner.SEA_LOOK - IslandPlanner.SEA_CAMERA).normalized()
 	var to: Vector3 = (landmark.position - IslandPlanner.SEA_CAMERA).normalized()
 	assert_float(Vector3.UP.cross(look).dot(to)).override_failure_message(
@@ -460,7 +462,7 @@ func test_the_landmark_trees_are_wide_windswept_and_break_the_outline_from_the_s
 	assert_bool(_planner.sky_behind(crown)).is_true()
 	# Every one wider than tall, the sizes the art direction asks for: an upper
 	# terrace, a middle shoulder and by a cottage.
-	var heights: Array[Vector2] = [Vector2(5.0, 7.0), Vector2(4.0, 5.0), Vector2(3.0, 4.0), Vector2(2.5, 3.5)]
+	var heights: Array[Vector2] = [Vector2(7.0, 8.5), Vector2(5.0, 6.0), Vector2(4.0, 5.0), Vector2(3.0, 4.0)]
 	for i: int in trees.size():
 		assert_float(trees[i].size * aspect).is_greater(trees[i].size)
 		assert_float(trees[i].size).is_between(heights[i].x, heights[i].y)
