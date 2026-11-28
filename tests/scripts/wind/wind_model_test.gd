@@ -194,6 +194,28 @@ func test_a_cloud_feature_moves_along_the_wind() -> void:
 	assert_float(moved.normalized().dot(Vector2(push.x, push.z).normalized())).is_greater(0.95)
 
 
+func test_a_stratus_feature_moves_along_the_wind_and_stops_in_a_calm() -> void:
+	# Mirrors the stratus in painted_sky.gdshader: its noise is sampled at
+	# base - wind_travel * drift_speed (in the sky plane, x and z), so a fixed
+	# feature is seen where base == feature, at feature + travel * drift_speed.
+	var wind: WindModel = WindModel.new()
+	var drift_speed: float = 0.003
+	var feature: Vector2 = Vector2(0.4, 0.7)
+	var before: Vector2 = feature + wind.travel * drift_speed
+	for step: int in 1200:
+		wind.advance(1.0 / 60.0)
+	var moved: Vector2 = feature + wind.travel * drift_speed - before
+	assert_float(moved.length()).is_greater(0.0)
+	assert_float(moved.normalized().dot(wind.direction())).is_greater(0.95)
+	# In a calm the streaks stand still.
+	wind.set_target(0.0, 0.0)
+	wind.advance(0.1)
+	var held: Vector2 = wind.travel
+	for step: int in 600:
+		wind.advance(1.0 / 60.0)
+	assert_vector(wind.travel).is_equal_approx(held, Vector2.ONE * 0.0001)
+
+
 func test_rain_slants_the_way_the_wind_blows() -> void:
 	var rain: RainEffect = auto_free(RainEffect.new())
 	var runner: GdUnitSceneRunner = scene_runner(rain)

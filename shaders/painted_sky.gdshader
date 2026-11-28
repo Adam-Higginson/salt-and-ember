@@ -134,7 +134,8 @@ uniform float streak_cover : hint_range(0.0, 1.0) = 0.45;
 uniform float streak_length : hint_range(1.0, 12.0) = 6.0;
 uniform float streak_scale : hint_range(0.05, 3.0) = 0.26;
 uniform float warp_amount : hint_range(0.0, 2.0) = 0.45;
-// How fast the streaks drift, in noise units per second.
+// How fast the streaks drift at the usual breeze, in noise units per second.
+// The way and how far come from the shared wind.
 uniform float drift_speed : hint_range(0.0, 0.05) = 0.003;
 
 group_uniforms painted_finish;
@@ -332,8 +333,10 @@ void sky() {
 		float fade = smoothstep(0.0, 0.25, up);
 		if (fade > 0.0 && streak_cover > 0.0) {
 			vec2 sun_plane = normalize(sun.xz + vec2(0.0001));
-			vec2 wind_2d = vec2(TIME * drift_speed, TIME * drift_speed * 0.35);
-			vec2 sp = vec2(plane.x / streak_length, plane.y) * streak_scale + wind_2d;
+			// Carried along by the shared wind, the way the cumulus is: subtract its
+			// travel so the streaks move with it, and stand still in a calm.
+			vec2 wind_2d = wind_travel * drift_speed;
+			vec2 sp = vec2(plane.x / streak_length, plane.y) * streak_scale - wind_2d;
 			int octaves = AT_CUBEMAP_PASS ? 2 : 4;
 			float s = streak_field(sp, octaves, warp_amount * 0.5);
 			float s_sun = streak_field(sp + vec2(sun_plane.x / streak_length, sun_plane.y) * 0.08,
