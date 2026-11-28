@@ -23,6 +23,7 @@
 [ext_resource type="Environment" path="res://data/art/environments/home_dusk.tres" id="26_env"]
 [ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="27_painted"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/water_dusk.tres" id="28_water"]
+[ext_resource type="Script" path="res://scripts/wind/wind_streaks.gd" id="90_wind_streaks"]
 
 [sub_resource type="StandardMaterial3D" id="ChainRust"]
 albedo_color = Color(0.33, 0.17, 0.13, 1)
@@ -272,3 +273,6 @@ script = ExtResource("27_painted")
 keep_scene_grade = true
 haze_color = Color(0.45, 0.33, 0.55, 1)
 haze_strength = 0.1
+
+[node name="WindStreaks" type="Node3D" parent="."]
+script = ExtResource("90_wind_streaks")
