@@ -1,4 +1,4 @@
-class_name GullFlock
+class_name HomeGulls
 extends Node3D
 ## The gulls round the home island (#258): a few that circle it on slow loops
 ## and some that sit on the jetty's posts, the buoy, the cottage roofs and a

@@ -2,7 +2,7 @@ class_name SmallLife
 extends Node3D
 ## The small, sparse life on the home island (#258), as one scene
 ## (scenes/prototype/intro/small_life.tscn) that [code]home_waters.tscn[/code]
-## instances once: gulls ([GullFlock]), moths round the lit lamps ([Moths]),
+## instances once: gulls ([HomeGulls]), moths round the lit lamps ([Moths]),
 ## warm motes in the grass at dusk ([DuskMotes]), washing on a line by a
 ## cottage ([WashingLine]) and cloud shadows ([CloudShadows]).
 ##
@@ -24,7 +24,7 @@ extends Node3D
 ## The same seed gives the same life everywhere.
 @export var seed_value: int = 258
 
-@onready var _gulls: GullFlock = $Gulls
+@onready var _gulls: HomeGulls = $Gulls
 @onready var _moths: Moths = $Moths
 @onready var _motes: DuskMotes = $Motes
 @onready var _washing: WashingLine = $Washing
@@ -47,13 +47,13 @@ func _wire_gulls() -> void:
 	_gulls.boat = boat
 	var perches: Array[GullPerch] = []
 	if jetty != null:
-		perches.append_array(GullFlock.jetty_perches(jetty))
+		perches.append_array(HomeGulls.jetty_perches(jetty))
 	if buoy != null:
-		perches.append_array(GullFlock.buoy_perches(buoy))
+		perches.append_array(HomeGulls.buoy_perches(buoy))
 	for cottage: Node3D in cottages:
-		perches.append_array(GullFlock.roof_perches(cottage))
+		perches.append_array(HomeGulls.roof_perches(cottage))
 	for lamp: Node3D in lamps:
-		perches.append_array(GullFlock.lamp_perches(lamp))
+		perches.append_array(HomeGulls.lamp_perches(lamp))
 	_gulls.candidates = perches
 	_gulls.populate(boat.global_position if boat != null else Vector3(1.0e6, 0.0, 1.0e6))
 

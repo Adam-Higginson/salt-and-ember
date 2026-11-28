@@ -85,10 +85,10 @@ func test_every_mote_stays_inside_the_island_bounds() -> void:
 	for seed_value: int in [1, 2, 3, 4, 258]:
 		var motes: DuskMotes = _motes(seed_value)
 		for at: Vector3 in motes.anchors:
-			assert_bool(GullFlock.within_island(at)).is_true()
+			assert_bool(HomeGulls.within_island(at)).is_true()
 		for i: int in motes.anchors.size():
 			for t: int in 60:
-				assert_bool(GullFlock.within_island(motes.position_at(i, float(t) * 7.0))) \
+				assert_bool(HomeGulls.within_island(motes.position_at(i, float(t) * 7.0))) \
 						.is_true()
 
 

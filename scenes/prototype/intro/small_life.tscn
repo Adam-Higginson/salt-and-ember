@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/life/small_life.gd" id="1_life"]
-[ext_resource type="Script" path="res://scripts/life/gull_flock.gd" id="2_gulls"]
+[ext_resource type="Script" path="res://scripts/life/home_gulls.gd" id="2_gulls"]
 [ext_resource type="Script" path="res://scripts/life/moths.gd" id="3_moths"]
 [ext_resource type="Script" path="res://scripts/life/dusk_motes.gd" id="4_motes"]
 [ext_resource type="Script" path="res://scripts/life/washing_line.gd" id="5_washing"]

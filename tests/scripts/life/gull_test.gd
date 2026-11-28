@@ -118,13 +118,13 @@ func test_a_perch_stays_on_its_fixed_point() -> void:
 
 func test_a_circling_gull_stays_inside_the_islands_bounds_even_in_a_gale() -> void:
 	var gull: Gull = _gull(7)
-	gull.circle(GullFlock.ISLAND_CENTRE, 34.0, 25.0, 0.8)
+	gull.circle(HomeGulls.ISLAND_CENTRE, 34.0, 25.0, 0.8)
 	_wind.strength = 3.0
 	_wind.target_strength = 3.0
 	for i: int in 3000:
 		gull.step(STEP, FAR_BOAT, _wind)
 		_wind.advance(STEP)
-		assert_bool(GullFlock.within_island(gull.position)).is_true()
+		assert_bool(HomeGulls.within_island(gull.position)).is_true()
 
 
 func test_the_same_seed_gives_the_same_flight() -> void:

@@ -33,29 +33,29 @@ func _node(at: Vector3) -> Node3D:
 	return node
 
 
-func _flock(seed_value: int = 258) -> GullFlock:
-	var flock: GullFlock = auto_free(GullFlock.new())
+func _flock(seed_value: int = 258) -> HomeGulls:
+	var flock: HomeGulls = auto_free(HomeGulls.new())
 	flock.seed_value = seed_value
 	add_child(flock)
-	var perches: Array[GullPerch] = GullFlock.jetty_perches(_jetty)
-	perches.append_array(GullFlock.buoy_perches(_buoy))
+	var perches: Array[GullPerch] = HomeGulls.jetty_perches(_jetty)
+	perches.append_array(HomeGulls.buoy_perches(_buoy))
 	for cottage: Node3D in _cottages:
-		perches.append_array(GullFlock.roof_perches(cottage))
+		perches.append_array(HomeGulls.roof_perches(cottage))
 	for lamp: Node3D in _lamps:
-		perches.append_array(GullFlock.lamp_perches(lamp))
+		perches.append_array(HomeGulls.lamp_perches(lamp))
 	flock.candidates = perches
 	flock.populate(FAR_BOAT)
 	return flock
 
 
 func test_the_flock_is_a_handful_not_a_crowd() -> void:
-	var flock: GullFlock = _flock()
+	var flock: HomeGulls = _flock()
 	assert_int(flock.gulls.size()).is_between(6, 10)
 	assert_int(flock.perched_count()).is_equal(6)
 
 
 func test_each_perched_gull_sits_on_its_own_fixed_spot() -> void:
-	var flock: GullFlock = _flock()
+	var flock: HomeGulls = _flock()
 	var taken: Array[Vector3] = []
 	flock.step(1.0, FAR_BOAT, WindModel.new())
 	for gull: Gull in flock.gulls:
@@ -68,7 +68,7 @@ func test_each_perched_gull_sits_on_its_own_fixed_spot() -> void:
 
 
 func test_perches_are_on_the_jetty_buoy_roofs_and_lamps_only() -> void:
-	var flock: GullFlock = _flock()
+	var flock: HomeGulls = _flock()
 	var kinds: Array[int] = []
 	for gull: Gull in flock.gulls:
 		if gull.perch != null:
@@ -81,25 +81,25 @@ func test_perches_are_on_the_jetty_buoy_roofs_and_lamps_only() -> void:
 
 func test_every_circler_spawns_inside_the_island_bounds() -> void:
 	for seed_value: int in [1, 2, 3, 258, 9999]:
-		var flock: GullFlock = _flock(seed_value)
+		var flock: HomeGulls = _flock(seed_value)
 		for gull: Gull in flock.gulls:
 			if gull.perch == null:
-				assert_bool(GullFlock.within_island(gull.position)).is_true()
+				assert_bool(HomeGulls.within_island(gull.position)).is_true()
 
 
 func test_the_island_gulls_sit_inside_the_island_bounds() -> void:
-	var flock: GullFlock = _flock()
+	var flock: HomeGulls = _flock()
 	for gull: Gull in flock.gulls:
 		if gull.perch != null and gull.perch.kind != GullPerch.Kind.BUOY:
-			assert_bool(GullFlock.within_island(gull.position)).is_true()
+			assert_bool(HomeGulls.within_island(gull.position)).is_true()
 
 
 func test_the_same_seed_seats_the_same_gulls() -> void:
-	var one: GullFlock = _flock(31)
-	var two: GullFlock = _flock(31)
+	var one: HomeGulls = _flock(31)
+	var two: HomeGulls = _flock(31)
 	for i: int in one.gulls.size():
 		assert_vector(one.gulls[i].position).is_equal(two.gulls[i].position)
-	var other: GullFlock = _flock(32)
+	var other: HomeGulls = _flock(32)
 	var same: bool = true
 	for i: int in one.gulls.size():
 		same = same and one.gulls[i].position.is_equal_approx(other.gulls[i].position)
@@ -107,7 +107,7 @@ func test_the_same_seed_seats_the_same_gulls() -> void:
 
 
 func test_a_jetty_gull_flies_off_when_the_boat_comes_near_and_lands_again() -> void:
-	var flock: GullFlock = _flock()
+	var flock: HomeGulls = _flock()
 	var wind: WindModel = WindModel.new()
 	var scared: Gull = null
 	for gull: Gull in flock.gulls:
