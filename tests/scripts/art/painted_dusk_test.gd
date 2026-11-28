@@ -71,6 +71,27 @@ func test_contact_foam_is_only_in_the_clear_water() -> void:
 		at = body.find("edge_foam", at + 1)
 
 
+func test_lamp_streaks_are_only_in_the_clear_water() -> void:
+	# The lamps' warm streaks (#274) are drawn by the dusk water alone: the
+	# night water's shader has none of their code, every mention of them in
+	# the shared body is inside a CLEAR_WATER part, and the night material
+	# sets none of their dials.
+	assert_str(WATER_SHADER.code).not_contains("lamp")
+	var body: String = FileAccess.get_file_as_string(WATER_BODY)
+	var at: int = body.find("lamp_")
+	assert_int(at).is_greater(0)
+	while at >= 0:
+		var fence: int = body.rfind("#ifdef CLEAR_WATER", at)
+		var closed: int = body.rfind("#endif", at)
+		assert_int(fence).is_greater(closed)
+		at = body.find("lamp_", at + 1)
+	for dial: StringName in [&"lamp_count", &"lamp_streaks", &"lamp_spot", &"lamp_color"]:
+		assert_object(NIGHT_WATER.get_shader_parameter(dial)).is_null()
+	assert_str(_default_of(&"lamp_streaks")).is_equal("0.0")
+	assert_str(_default_of(&"lamp_count")).is_equal("0")
+	assert_float(DUSK_WATER.get_shader_parameter(&"lamp_streaks")).is_greater(0.0)
+
+
 func test_the_dusk_water_is_a_little_see_through() -> void:
 	assert_object(DUSK_WATER.shader).is_same(CLEAR_SHADER)
 	assert_str(CLEAR_SHADER.code).contains("#define CLEAR_WATER")

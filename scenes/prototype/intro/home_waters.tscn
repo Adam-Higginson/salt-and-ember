@@ -30,6 +30,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="30_shoal"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/small_life.tscn" id="91_small_life"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/lamp_reflections.tscn" id="92_lamp_reflections"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -320,3 +321,6 @@ buoy = NodePath("../Buoy")
 cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
 lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6")]
 washing_cottage = NodePath("../Island/JettyCottage")
+
+[node name="LampReflections" parent="." node_paths=PackedStringArray("sea") instance=ExtResource("92_lamp_reflections")]
+sea = NodePath("../SeaSurface")
