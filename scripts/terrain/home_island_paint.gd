@@ -27,6 +27,9 @@ const ROCK_WANDER: float = 0.14
 ## A finer noise (a metre or two across) that roughens every edge between
 ## rock and grass a little, so none is a straight line.
 const EDGE_WANDER: float = 0.08
+## How much grass spills over the lip of a terrace onto the rock below it
+## (0 is none, 1 grass wherever the lip reaches).
+const SPILL: float = 0.85
 ## On its way from grass to rock (about 30 to 44 degrees) the ground is worn
 ## to dry earth.
 const EARTH_FROM: float = 0.58
@@ -113,8 +116,11 @@ func _init(shape: HomeIslandShape) -> void:
 
 
 ## What (x, z) is painted with, given its height [param h] and [param slope]
-## (rise over run).
-func spot_at(x: float, z: float, h: float, slope: float) -> Spot:
+## (rise over run). [param lip] (0 to 1) says how close it is below the edge
+## of gentler ground (see [code]build_home_island.gd[/code]): there grass
+## spills a metre or two down over the rock, in ragged tongues, so every
+## terrace's grass reads as a cap over its cliff (#270).
+func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Spot:
 	var spot: Spot = Spot.new()
 	if h <= -1.0:
 		# Under the sea: nobody sees it, so it's plain wet rock.
@@ -125,6 +131,9 @@ func spot_at(x: float, z: float, h: float, slope: float) -> Spot:
 	var path_weight: float = 1.0 - smoothstep(PATH_STONES - 0.3, PATH_STONES + 0.3, path.x)
 	var home: float = _home(x, z)
 	var steep: float = maxf(rock_at(x, z, slope), coast_rock(x, z, h)) * (1.0 - home)
+	if lip > 0.0:
+		var tongues: float = smoothstep(-0.35, 0.25, _edge.get_noise_2d(x * 0.6, z * 0.6))
+		steep *= 1.0 - lip * tongues * SPILL
 
 	# Rock where it's steep, grass where it isn't.
 	spot.base = ROCK if steep > 0.5 else GRASS
@@ -191,8 +200,9 @@ func rock_at(x: float, z: float, slope: float) -> float:
 	var shift: float = _threshold.get_noise_2d(x, z) * ROCK_WANDER \
 			+ _edge.get_noise_2d(x, z) * EDGE_WANDER
 	var steep: float = smoothstep(ROCK_FROM + shift, ROCK_TO + shift, slope)
-	var outcrop: float = smoothstep(0.42, 0.62, _outcrops.get_noise_2d(x, z)) \
-			* smoothstep(0.35, 0.8, slope)
+	# Outcrops are rare on the gentler ground: grass caps the terraces (#270).
+	var outcrop: float = smoothstep(0.52, 0.7, _outcrops.get_noise_2d(x, z)) \
+			* smoothstep(0.45, 0.8, slope)
 	return maxf(steep, outcrop)
 
 
@@ -226,7 +236,8 @@ func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
 		tint = tint.lerp(HIGH_TINT, smoothstep(0.1, 0.6, _patches.get_noise_2d(x, z)) * 0.3)
 		tint = tint.lerp(COOL_TINT, smoothstep(0.15, 0.55, _cool.get_noise_2d(x, z)) * 0.4)
 		# Dry on the low headlands, out towards the sea.
-		var out: float = smoothstep(26.0, 34.0, Vector2(x, z).distance_to(HomeIslandShape.CENTRE))
+		var out: float = smoothstep(26.0 * HomeIslandShape.GROWN, 34.0 * HomeIslandShape.GROWN,
+				Vector2(x, z).distance_to(HomeIslandShape.CENTRE))
 		tint = tint.lerp(DRY_TINT, out * smoothstep(1.5, 4.0, h) * 0.75)
 		# Warm round the cottages, ochre where feet wear the path's edges.
 		var near_home: float = 1.0 - smoothstep(0.0, 8.0, _home_distance(x, z))
@@ -236,8 +247,9 @@ func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
 		var heath: float = smoothstep(0.35, 0.55, _heather.get_noise_2d(x, z)) \
 				* smoothstep(5.0, 8.0, h) * (1.0 - steep) * (1.0 - worn)
 		tint = tint.lerp(HEATHER_TINT, heath * 0.35)
-		# Worn to dry earth where the slope steepens towards rock.
-		tint = tint.lerp(EARTH_TINT, smoothstep(EARTH_FROM, EARTH_TO, slope) * 0.85)
+		# Worn to dry earth where the slope steepens towards rock, but only a
+		# little: from the sea the grass should read green right up to the lip.
+		tint = tint.lerp(EARTH_TINT, smoothstep(EARTH_FROM, EARTH_TO, slope) * 0.5)
 		tint.a = 0.5
 		return tint
 	if spot.base == ROCK or spot.base == WET_ROCK:

@@ -116,7 +116,8 @@ func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: Packed
 			var sj: int = j + roundi(jitter.get_noise_2d(x + 300.0, z) * EDGE_JITTER)
 			var wide: Vector2 = Vector2(_at(heights, si + 2, sj) - _at(heights, si - 2, sj),
 					_at(heights, si, sj + 2) - _at(heights, si, sj - 2)) / (4.0 * SPACING)
-			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, h, wide.length())
+			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, h, wide.length(),
+					_lip(heights, i, j, Vector2(gx, gz)))
 			var packed: int = Terrain3DUtil.enc_base(spot.base) \
 					| Terrain3DUtil.enc_overlay(spot.overlay) \
 					| Terrain3DUtil.enc_blend(int(clampf(spot.blend, 0.0, 1.0) * 255.0))
@@ -128,6 +129,23 @@ func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: Packed
 			var shade: float = clampf(normal.dot(sun) * 0.8 + 0.3, 0.1, 1.0)
 			var key: Color = _preview_colour(spot.base, spot.overlay, spot.blend, h)
 			picture.set_pixel(i, j, key * shade)
+
+
+## How close (i, j) is below the edge of gentler ground, 0 to 1: 1 when the
+## ground a metre and a half uphill is gentle (under about 27 degrees),
+## a little when only three metres up is: where grass spills over a lip.
+func _lip(heights: PackedFloat32Array, i: int, j: int, gradient: Vector2) -> float:
+	if gradient.length() < 0.6:
+		return 0.0
+	var up: Vector2 = gradient.normalized()
+	var lip: float = 0.0
+	for step: Vector2 in [Vector2(3.0, 1.0), Vector2(6.0, 0.5)]:
+		var si: int = i + roundi(up.x * step.x)
+		var sj: int = j + roundi(up.y * step.x)
+		var slope: float = Vector2(_at(heights, si + 1, sj) - _at(heights, si - 1, sj),
+				_at(heights, si, sj + 1) - _at(heights, si, sj - 1)).length() / (2.0 * SPACING)
+		lip = maxf(lip, (1.0 - smoothstep(0.42, 0.65, slope)) * step.y)
+	return lip
 
 
 func _at(heights: PackedFloat32Array, i: int, j: int) -> float:
@@ -149,8 +167,8 @@ func _make_assets() -> Terrain3DAssets:
 		var texture: Terrain3DTextureAsset = Terrain3DTextureAsset.new()
 		texture.name = layer["title"]
 		texture.id = i
-		texture.albedo_texture = load(TEXTURES + "%s_albedo.png" % layer["name"])
-		texture.normal_texture = load(TEXTURES + "%s_normal.png" % layer["name"])
+		texture.albedo_texture = load(TEXTURES + "%s_albedo.webp" % layer["name"])
+		texture.normal_texture = load(TEXTURES + "%s_normal.webp" % layer["name"])
 		var tile: float = layer["tile"]
 		texture.uv_scale = 1.0 / tile
 		var depth: float = layer.get("normal", 0.8)

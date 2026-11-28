@@ -2,26 +2,28 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://llahis4xnxv6"
-path="res://.godot/imported/rock_albedo.png-ff417a582f5d4b8868b70ca503139036.ctex"
+uid="uid://bmnqrsvsuqrqt"
+path.s3tc="res://.godot/imported/grass_albedo.webp-7559fdca32e9e8dc19302153b1b0c70b.s3tc.ctex"
+path.etc2="res://.godot/imported/grass_albedo.webp-7559fdca32e9e8dc19302153b1b0c70b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/placeholder/textures/terrain/rock_albedo.png"
-dest_files=["res://.godot/imported/rock_albedo.png-ff417a582f5d4b8868b70ca503139036.ctex"]
+source_file="res://assets/placeholder/textures/terrain/grass_albedo.webp"
+dest_files=["res://.godot/imported/grass_albedo.webp-7559fdca32e9e8dc19302153b1b0c70b.s3tc.ctex", "res://.godot/imported/grass_albedo.webp-7559fdca32e9e8dc19302153b1b0c70b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -37,4 +39,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
