@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="27_painted"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/water_dusk.tres" id="28_water"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_spray.tscn" id="29_spray"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="30_shoal"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
@@ -88,6 +89,8 @@ posts = PackedVector2Array(22.6, 26.5, 25.4, 26.5, 22.6, 30, 25.4, 30, 22.6, 33.
 
 [node name="SeaShoal" parent="." node_paths=PackedStringArray("anchors") instance=ExtResource("30_shoal")]
 anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/Jetty")]
+
+[node name="BoatWake" parent="Rowboat" instance=ExtResource("45_wake")]
 
 [node name="Voice" type="Marker3D" parent="Rowboat/BowPole"]
 position = Vector3(0, 0.35, 0)

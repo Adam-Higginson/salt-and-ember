@@ -30,6 +30,20 @@ static func offset(settings: WaveSettings, still: Vector2, time: float) -> Vecto
 	return moved
 
 
+## How pointed the crest is over the still-water point [param still] at
+## [param time]: each layer's sharpness where it is in its roll, added up. 0
+## is level water; the water's foam caps and the spray start at about 0.4.
+## The same sum as [code]v_crest[/code] in the water shader.
+static func crest_at(settings: WaveSettings, still: Vector2, time: float) -> float:
+	var crest: float = 0.0
+	var t: float = time * settings.time_scale
+	for layer: WaveLayer in settings.used_layers():
+		var dir: Vector2 = layer.direction()
+		var phase: float = layer.wave_number() * (dir.dot(still) - layer.speed() * t)
+		crest += layer.sharpness() * sin(phase)
+	return crest
+
+
 ## How high the sea's surface is above the still-water level at the world
 ## spot [param spot] (x and z), at [param time] seconds.
 static func height_at(settings: WaveSettings, spot: Vector2, time: float) -> float:

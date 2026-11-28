@@ -8,6 +8,10 @@ extends GPUParticles3D
 ## out the same waves as the water and only lets droplets fly where a crest
 ## is pointed enough, or where the water rises round a post. This script just
 ## keeps it over the boat and hands it the sea's waves every frame.
+##
+## Since #259 the particles are only the fine spray: the shaped splashes (a
+## sheet or a curl off a crest, a crown round a pile), their mist and the big
+## drops are its [SeaSplashes] child, which it hands its posts and wind.
 
 ## The process shader has room for this many posts.
 const MAX_POSTS: int = 8
@@ -22,8 +26,13 @@ const MAX_POSTS: int = 8
 ## (their radius, in metres). Up to eight.
 @export var posts: PackedVector2Array = PackedVector2Array()
 @export var post_radius: float = 0.3
+## The wind, in metres a second: the spray, the mist and the splashes drift
+## with it. A gentle breeze until the shared wind (#257) sets it every frame.
+@export var wind: Vector3 = SeaSplashes.DEFAULT_WIND
 
 var _process_material: ShaderMaterial = null
+
+@onready var _splashes: SeaSplashes = get_node_or_null(^"Splashes") as SeaSplashes
 
 
 func _ready() -> void:
@@ -31,6 +40,10 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_process_material = process_material as ShaderMaterial
 	_send_posts()
+	if _splashes != null:
+		_splashes.follow = follow
+		_splashes.posts = posts
+		_splashes.post_radius = post_radius
 
 
 func _process(_delta: float) -> void:
@@ -39,6 +52,11 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(follow):
 		global_position = Vector3(follow.global_position.x, global_position.y,
 				follow.global_position.z)
+	if _splashes != null:
+		_splashes.sea = sea
+		_splashes.wind = wind
+	if _process_material != null:
+		_process_material.set_shader_parameter(&"wind", wind)
 	if _process_material == null or sea == null:
 		return
 	sea.apply_waves_to(_process_material)
