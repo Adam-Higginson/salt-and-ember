@@ -1,0 +1,193 @@
+class_name OpeningFlow
+extends Node
+## The flow manager (#232): chains the beats of the new opening in order,
+## each in its own scene, with the hand-overs hidden under a fade (fog-white or
+## black), so a cut is never seen.
+##
+##   1. home waters, with the title and the boy-or-girl choice ([HomeTitle]);
+##   2. the chain breaks and you're swept away (#229, not built yet);
+##   3. into the Grave ([IntoTheGrave]);
+##   4. surfacing by the ship (#231, not built yet);
+##   5. waking on the dark deck ([ShipAwakening], in the ship's scene).
+##
+## A beat whose scene isn't built yet ([method FlowBeat.is_built]) is skipped,
+## so the flow works today and picks the new ones up when [method
+## default_beats] gets their scene: a [FlowBeat] with its scene path, and
+## whatever its [member FlowBeat.start] should call.
+##
+## The last beat isn't waited on: the flow takes itself away and leaves that
+## scene as the game's current scene.
+##
+## [Boot] decides whether a game goes through this flow: a new one does, a
+## saved voyage goes to the nameboard ([constant NAMEBOARD_SCENE]).
+
+## Emitted as a beat's scene is on screen and has been started.
+signal beat_started(id: StringName)
+## Emitted when a beat is passed over because it isn't built yet.
+signal beat_skipped(id: StringName)
+## Emitted when the last beat has started and the flow is done.
+signal finished
+
+## Where a game goes.
+enum Route { OPENING, NAMEBOARD }
+
+## This flow's scene.
+const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
+## The saved voyage's way in: the nameboard, with Continue (and the old rescue).
+const NAMEBOARD_SCENE: String = "res://scenes/prototype/sea.tscn"
+const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
+const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
+## The chain breaking and the sweep (#229): not built yet.
+const SWEEP_SCENE: String = ""
+## Surfacing by the ship (#231): not built yet.
+const SURFACING_SCENE: String = ""
+
+## The fade that hides the hand-overs. Without one, the beats just cut.
+@export var fade: ScreenFade
+## Whether to start as soon as it's in the tree.
+@export var auto_begin: bool = true
+## How long the first beat takes to fade up from black, in seconds.
+@export var open_seconds: float = 2.5
+
+## The beats, in order. Empty uses [method default_beats].
+var beats: Array[FlowBeat] = []
+## The beats played, in order.
+var played: Array[StringName] = []
+## The beats skipped because they aren't built.
+var skipped: Array[StringName] = []
+## The beat on screen now.
+var current: StringName = &""
+## Whether it has finished.
+var is_finished: bool = false
+## The scene of the beat on screen.
+var scene: Node:
+	get:
+		return _scene
+
+var _scene: Node = null
+var _beat_done: bool = false
+var _leaving_white: bool = false
+
+signal _beat_over
+
+
+func _ready() -> void:
+	if auto_begin:
+		begin.call_deferred()
+
+
+## Where a game goes: a saved voyage to the nameboard, a new one to the
+## opening.
+static func route(has_save: bool) -> Route:
+	return Route.NAMEBOARD if has_save else Route.OPENING
+
+
+## The scene for [param which].
+static func scene_for(which: Route) -> String:
+	return NAMEBOARD_SCENE if which == Route.NAMEBOARD else FLOW_SCENE
+
+
+## The opening's beats, in order.
+static func default_beats() -> Array[FlowBeat]:
+	var home: FlowBeat = FlowBeat.make(&"home_waters", HOME_WATERS_SCENE)
+	home.done_signal = &"buoy_tended"
+	home.prepare = func(root: Node) -> void:
+		var waters: HomeWaters = root as HomeWaters
+		waters.title.enabled = true
+		# The flow hands over from here, not "To be continued".
+		if waters.ending != null:
+			waters.ending.visible = false
+		waters.ending = null
+	var sweep: FlowBeat = FlowBeat.make(&"sweep", SWEEP_SCENE)
+	sweep.leave_white = true
+	var grave: FlowBeat = FlowBeat.make(&"grave", GRAVE_SCENE)
+	grave.done_signal = &"finished"
+	grave.leave_white = true
+	grave.prepare = func(root: Node) -> void:
+		var beat: IntoTheGrave = root as IntoTheGrave
+		beat.begin_on_start = false
+		if beat.ending != null:
+			beat.ending.visible = false
+		beat.ending = null
+	grave.start = func(root: Node) -> void:
+		(root as IntoTheGrave).begin()
+	var surfacing: FlowBeat = FlowBeat.make(&"surfacing", SURFACING_SCENE)
+	var awakening: FlowBeat = FlowBeat.make(&"awakening", SHIP_SCENE)
+	awakening.waits = false
+	awakening.prepare = func(root: Node) -> void:
+		# No nameboard: the beats before have brought you to the dark deck.
+		(root.get_node(^"Opening") as Opening).skip = true
+	awakening.start = func(root: Node) -> void:
+		(root.get_node(^"Awakening") as ShipAwakening).begin()
+	return [home, sweep, grave, surfacing, awakening]
+
+
+## Plays the beats from the first. Returns when the last has started.
+func begin() -> void:
+	if current != &"" or is_finished:
+		return
+	if beats.is_empty():
+		beats = default_beats()
+	if fade != null:
+		fade.cover_now()
+	for beat: FlowBeat in beats:
+		if not beat.is_built():
+			skipped.append(beat.id)
+			beat_skipped.emit(beat.id)
+			continue
+		await _play(beat)
+	_finish()
+
+
+func _play(beat: FlowBeat) -> void:
+	var first: bool = _scene == null
+	if not first and fade != null:
+		# Under white or black, whichever the beat that's ending leaves by.
+		if _leaving_white:
+			await fade.fade_to_white()
+		else:
+			await fade.fade_out()
+	var next: Node = beat.scene.instantiate()
+	if beat.prepare.is_valid():
+		beat.prepare.call(next)
+	_remove_scene()
+	_scene = next
+	add_child(next)
+	current = beat.id
+	played.append(beat.id)
+	# Let the new scene's own start-up finish before it's seen.
+	await get_tree().process_frame
+	var waiting: bool = beat.waits and beat.done_signal != &""
+	_beat_done = false
+	if waiting:
+		next.connect(beat.done_signal, _on_beat_done, CONNECT_ONE_SHOT)
+	if beat.start.is_valid():
+		beat.start.call(next)
+	beat_started.emit(beat.id)
+	if fade != null:
+		await fade.fade_in(open_seconds if first else -1.0)
+	_leaving_white = beat.leave_white
+	while waiting and not _beat_done:
+		await _beat_over
+
+
+func _on_beat_done() -> void:
+	_beat_done = true
+	_beat_over.emit()
+
+
+func _remove_scene() -> void:
+	if _scene == null:
+		return
+	remove_child(_scene)
+	_scene.queue_free()
+	_scene = null
+
+
+func _finish() -> void:
+	is_finished = true
+	# The game goes on in the last beat's scene, where it is. It isn't moved
+	# out: leaving the tree runs every node's _exit_tree (the dialogue facts,
+	# the painted look's filter) and entering again doesn't rerun _ready.
+	finished.emit()

@@ -162,3 +162,13 @@ func test_starting_again_you_are_who_you_were() -> void:
 	await physics_ticks(runner, 10)
 
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+
+
+func test_a_save_from_the_old_opening_counts_as_no_save() -> void:
+	# Before #232 saves were version 1: the new opening starts instead.
+	SaveGame.write({"version": 1, "day": 5, "morning": true, "warmth": 1.0, "flags": {}})
+	assert_dict(SaveGame.read()).is_empty()
+	assert_bool(SaveGame.exists()).is_false()
+	assert_int(SaveGame.VERSION).is_greater(1)
+	SaveGame.write(SaveGame.capture(null, 1.0))
+	assert_bool(SaveGame.exists()).is_true()
