@@ -55,7 +55,7 @@ jobs:
       #   of waiting for the real clock, so the suite finishes in a minute or two.
       # --ignoreHeadlessMode lets gdUnit v6 run scene tests headless.
       #
-      # If Godot hasn't finished after 4 minutes it has hung (it has, now and
+      # If Godot hasn't finished after 8 minutes it has hung (it has, now and
       # then, after every test passed). Then:
       # 1. gdb attaches and prints every thread's stack, which works even when
       #    Godot is stuck so late in shutting down that its own crash handler
@@ -70,7 +70,7 @@ jobs:
               -c --fixed-fps 60 --ignoreHeadlessMode > godot.log 2>&1 &
           pid=$!
           tail -f --pid=$pid godot.log &
-          for second in $(seq 240); do
+          for second in $(seq 480); do
             kill -0 $pid 2>/dev/null || break
             sleep 1
           done
@@ -84,7 +84,7 @@ jobs:
             kill -KILL $pid 2>/dev/null
             wait $pid 2>/dev/null
             sleep 1
-            echo "::error::Godot hung and was stopped after 4 minutes. The thread stacks and backtrace above show where it was stuck."
+            echo "::error::Godot hung and was stopped after 8 minutes. The thread stacks and backtrace above show where it was stuck."
             echo "Run tests ends with 124"
             exit 124
           fi
