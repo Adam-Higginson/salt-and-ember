@@ -9,6 +9,11 @@ enum Body {
 	GIRL,
 }
 
+## How tall the chain-tender is, boy or girl, in metres: about 11 or 12
+## (#278). The camera, the reach and where the cutscenes put them are set
+## for it.
+const HEIGHT: float = 1.45
+
 
 ## [param body] as a word for the save file.
 static func to_text(body: Body) -> String:

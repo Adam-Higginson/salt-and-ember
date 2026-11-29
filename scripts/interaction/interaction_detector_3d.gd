@@ -13,11 +13,12 @@ signal tool_missed
 ## jumps out of the way then.
 signal interact_missed
 
-## How far in front of the player's centre the detection zone sits, in metres.
-@export var reach: float = 0.7
-## How high above the player's feet the detection zone sits, in metres:
-## about counter height.
-@export var height: float = 0.9
+## How far in front of the player's centre the detection zone sits, in metres:
+## a kid's reach (#278).
+@export var reach: float = 0.65
+## How high above the player's feet the detection zone sits, in metres: a
+## little under counter height, where a kid's hands are.
+@export var height: float = 0.85
 ## How far the focus arrow bobs up and down, in metres.
 @export var arrow_bob_height: float = 0.06
 ## Arrow bobs per second.

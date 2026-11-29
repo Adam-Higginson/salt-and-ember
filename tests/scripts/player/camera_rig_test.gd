@@ -345,6 +345,17 @@ func test_a_fixed_shot_wins_over_lock_on() -> void:
 	assert_float(rig.yaw).is_equal_approx(0.0, 0.01)
 
 
+func test_the_camera_sits_close_at_a_kid_s_shoulders() -> void:
+	# The player's own scene: set for a kid (#278).
+	var player: Node = (load("res://scenes/prototype/player.tscn") as PackedScene).instantiate()
+	auto_free(player)
+	var rig: CameraRig = player.get_node("CameraRig") as CameraRig
+	var arm: SpringArm3D = player.get_node("CameraRig/Pitch/SpringArm3D") as SpringArm3D
+
+	assert_float(rig.height / PlayerLook.HEIGHT).is_between(0.78, 0.88)
+	assert_float(arm.spring_length).is_equal_approx(2.0, 0.001)
+
+
 func _rig_of(player: Player3D) -> CameraRig:
 	return player.get_node("CameraRig") as CameraRig
 
