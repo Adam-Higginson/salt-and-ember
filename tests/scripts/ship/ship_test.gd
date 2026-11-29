@@ -162,6 +162,36 @@ func test_a_looping_ship_sails_round_and_round_without_mooring() -> void:
 	assert_float(pos.z).is_between(-10.01, 0.01)
 
 
+# --- Looking ahead (#231) -----------------------------------------------------
+
+func test_where_she_would_stand_along_her_route() -> void:
+	var ship: Ship = _new_ship([Vector3(0, 0, 10), Vector3(0, 0, -10), Vector3(20, 0, -10)])
+	scene_runner(ship.get_parent())
+	var ahead: Transform3D = ship.transform_along(5.0)
+	assert_vector(ahead.origin).is_equal_approx(Vector3(0, 0, 5), CLOSE)
+	assert_vector(-ahead.basis.z).is_equal_approx(Vector3(0, 0, -1), Vector3.ONE * 0.01)
+	# Round the corner she faces along the second leg.
+	var round_it: Transform3D = ship.transform_along(30.0)
+	assert_vector(round_it.origin).is_equal_approx(Vector3(10, 0, -10), CLOSE)
+	assert_vector(-round_it.basis.z).is_equal_approx(Vector3(1, 0, 0), Vector3.ONE * 0.01)
+	# Past the end of a one-way route, she's at its end.
+	assert_vector(ship.transform_along(500.0).origin).is_equal_approx(Vector3(20, 0, -10), CLOSE)
+
+
+func test_heaving_to_takes_her_her_stopping_distance() -> void:
+	var ship: Ship = _new_ship([Vector3.ZERO, Vector3(0, 0, -100)], 3.0)
+	ship.ease_seconds = 1.0
+	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
+	ship.set_sail()
+	await physics_ticks(runner, 30)
+	var from: float = ship.distance_along
+	ship.heave_to()
+	assert_bool(await wait_for_signal(ship.hove_to, 3.0)).is_true()
+	assert_float(ship.distance_along - from).is_equal_approx(ship.stopping_distance(), 0.11)
+	# Where she stopped is where she'd stand that far along.
+	assert_vector(ship.global_position) 			.is_equal_approx(ship.transform_along(ship.distance_along).origin, CLOSE)
+
+
 # --- Velocity ----------------------------------------------------------------
 
 func test_velocity_is_forward_at_speed_while_sailing() -> void:

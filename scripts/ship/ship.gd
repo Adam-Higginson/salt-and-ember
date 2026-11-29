@@ -55,6 +55,12 @@ var is_heaving_to: bool:
 	get:
 		return _sailing and _way_goal == 0.0
 
+## How far along its route the ship has come, in metres (on a loop, how far
+## round this lap).
+var distance_along: float:
+	get:
+		return _distance
+
 var _sailing: bool = false
 var _way: float = 1.0
 var _way_goal: float = 1.0
@@ -120,6 +126,22 @@ func get_under_way() -> void:
 		_way = 0.0
 	_way_goal = 1.0
 	got_under_way.emit()
+
+
+## Where the ship would stand [param distance] metres along its route, in
+## world space, facing along it (round again past the end of a loop). Its
+## own transform without a usable route.
+func transform_along(distance: float) -> Transform3D:
+	if not _has_route():
+		return global_transform
+	return _transform_at(_along(distance, route.curve.get_baked_length()))
+
+
+## How far the ship goes from full speed while it heaves to, in metres: it
+## slows evenly over [member ease_seconds], so half as far as it would
+## have gone at full speed.
+func stopping_distance() -> float:
+	return speed * ease_seconds * 0.5
 
 
 func _ease_way(delta: float) -> void:
