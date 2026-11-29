@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EveningLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/evening_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+label = "sunset"
+values = Dictionary[String, Variant]({
+"sun:rotation": Vector3(-0.5, -2.53, 0),
+"sun:light_color": Color(1, 0.82, 0.56, 1),
+"sun:light_energy": 3,
+"sky_sun:rotation": Vector3(-0.245, -2.763, 0),
+"fill:light_color": Color(0.74, 0.76, 0.84, 1),
+"fill:light_energy": 0.85,
+"env:ambient_light_color": Color(0.46, 0.48, 0.68, 1),
+"env:ambient_light_energy": 1.05,
+"env:fog_light_color": Color(0.64, 0.52, 0.54, 1),
+"env:fog_sun_scatter": 0.22,
+"grade:colors": PackedColorArray(0.015, 0.01, 0.02, 1, 0.37, 0.35, 0.34, 1, 0.76, 0.72, 0.66, 1, 1, 0.98, 0.9, 1),
+"sky:zenith_color": Color(0.2, 0.3, 0.6, 1),
+"sky:high_color": Color(0.4, 0.46, 0.74, 1),
+"sky:mid_color": Color(0.84, 0.64, 0.62, 1),
+"sky:horizon_color": Color(1, 0.8, 0.48, 1),
+"sky:horizon_away_color": Color(0.88, 0.7, 0.62, 1),
+"sky:glow_color": Color(1, 0.66, 0.32, 1),
+"sky:sun_color": Color(1, 0.92, 0.7, 1),
+"sky:lit_color": Color(1, 0.86, 0.62, 1),
+"sky:shade_color": Color(0.74, 0.6, 0.66, 1),
+"sky:shadow_color": Color(0.5, 0.44, 0.58, 1),
+"sky:rim_color": Color(1, 0.9, 0.66, 1),
+"water:sky_horizon": Color(0.7, 0.56, 0.58, 1),
+"water:sky_mid": Color(0.32, 0.4, 0.64, 1),
+"water:sky_zenith": Color(0.22, 0.3, 0.56, 1),
+"water:sky_sun_color": Color(1, 0.86, 0.58, 1),
+"water:glitter_color": Color(1, 0.86, 0.56, 1),
+"water:sky_reflection": Color(0.56, 0.56, 0.66, 1),
+"water:far_color": Color(0.5, 0.46, 0.6, 1),
+"water:deep_color": Color(0.05, 0.12, 0.28, 1),
+"water:crest_color": Color(0.36, 0.4, 0.55, 1),
+"water:sky_cloud_lit": Color(1, 0.84, 0.64, 1),
+"water:sky_cloud_shade": Color(0.62, 0.54, 0.66, 1)
+})
+lamps = 0
+windows = 0
