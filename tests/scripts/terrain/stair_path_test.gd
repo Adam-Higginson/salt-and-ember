@@ -92,7 +92,7 @@ func test_every_step_sits_in_the_ground_under_the_path() -> void:
 	var terrain: Terrain3D = island.get_node("Terrain") as Terrain3D
 	for step: Transform3D in IslandDressing.step_transforms():
 		var size: Vector3 = step.basis.get_scale()
-		var ground: float = terrain.data.get_height(step.origin)
+		var ground: float = GroundSnap.height_at(terrain, (step.origin).x, (step.origin).z)
 		if _near_a_turn(Vector2(step.origin.x, step.origin.z)):
 			continue
 		# Its foot is below the ground, its top above it: no gap, not buried

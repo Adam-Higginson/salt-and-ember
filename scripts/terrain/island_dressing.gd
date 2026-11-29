@@ -158,5 +158,5 @@ static func step_transforms() -> Array[Transform3D]:
 
 
 func _ground(x: float, z: float) -> float:
-	return terrain.data.get_height(Vector3(x, 0.0, z))
+	return GroundSnap.height_at(terrain, x, z)
 

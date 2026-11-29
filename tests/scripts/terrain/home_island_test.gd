@@ -118,7 +118,7 @@ func test_the_island_scene_loads_with_its_regions() -> void:
 	var terrain: Terrain3D = island.get_node("Terrain") as Terrain3D
 	# Six 128 m regions: the island grew past z 0 and z 128 (#270).
 	assert_int(terrain.data.get_region_count()).is_equal(6)
-	assert_float(terrain.data.get_height(Vector3(0.0, 0.0, 70.0))).is_equal_approx(
+	assert_float(GroundSnap.height_at(terrain, 0.0, 70.0)).is_equal_approx(
 			HomeIslandShape.SUMMIT, 0.5)
 	assert_bool(island.has_node("Dressing")).is_true()
 	assert_bool(terrain.is_in_group(GroundSnap.GROUND_GROUP)).is_true()
@@ -172,7 +172,7 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 	for name: String in ["Fisherman", "Gardener", "BellRinger", "Twin"]:
 		standing.append(islanders.get_node(name) as Node3D)
 	for node: Node3D in standing:
-		var ground: float = terrain.data.get_height(node.global_position)
+		var ground: float = GroundSnap.height_at(terrain, (node.global_position).x, (node.global_position).z)
 		assert_float(node.global_position.y - ground).override_failure_message(
 				"%s is %.2f m off the ground" % [node.name, node.global_position.y - ground]
 				).is_between(-0.05, 0.05)
@@ -190,7 +190,7 @@ func test_home_waters_props_sit_on_the_terrain() -> void:
 	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
-		var ground: float = terrain.data.get_height(prop.global_position)
+		var ground: float = GroundSnap.height_at(terrain, (prop.global_position).x, (prop.global_position).z)
 		assert_float(prop.global_position.y - ground).override_failure_message(
 				"%s is %.2f m off the ground" % [path, prop.global_position.y - ground]
 				).is_between(-TOLERANCE, TOLERANCE)
@@ -223,11 +223,11 @@ func test_the_jetty_stands_in_water_beside_the_beach() -> void:
 	# Its sea end is in deep enough water for the boat, its land end is dry.
 	var sea_end: Vector3 = jetty.global_position + Vector3(0.0, 0.0, -4.0)
 	var land_end: Vector3 = jetty.global_position + Vector3(0.0, 0.0, 5.0)
-	assert_float(terrain.data.get_height(sea_end)).is_less(-0.5)
-	assert_float(terrain.data.get_height(land_end)).is_greater_equal(-0.5)
+	assert_float(GroundSnap.height_at(terrain, (sea_end).x, (sea_end).z)).is_less(-0.5)
+	assert_float(GroundSnap.height_at(terrain, (land_end).x, (land_end).z)).is_greater_equal(-0.5)
 	# The sea floor comes up to its piles' feet, so they don't stop short.
 	for z: float in [-6.0, -3.0, 0.0]:
-		var under: float = terrain.data.get_height(jetty.global_position + Vector3(0.0, 0.0, z))
+		var under: float = GroundSnap.height_at(terrain, (jetty.global_position + Vector3(0.0, 0.0, z)).x, (jetty.global_position + Vector3(0.0, 0.0, z)).z)
 		assert_float(under).is_equal_approx(HomeIslandShape.JETTY_BED, 0.3)
 
 

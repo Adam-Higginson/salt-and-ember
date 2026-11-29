@@ -192,7 +192,7 @@ func test_the_island_ground_holds_you_up() -> void:
 	await _walk_ashore()
 	var terrain: Terrain3D = _world.get_node(^"Island/Terrain/Terrain") as Terrain3D
 	var spot: Vector3 = Vector3(30.0, 0.0, 40.0)
-	var ground: float = terrain.data.get_height(spot)
+	var ground: float = GroundSnap.height_at(terrain, (spot).x, (spot).z)
 	assert_float(ground).is_greater(1.0)
 	place_player_3d(_runner, Vector3(spot.x, ground + 0.6, spot.z))
 	await physics_ticks(_runner, 90)

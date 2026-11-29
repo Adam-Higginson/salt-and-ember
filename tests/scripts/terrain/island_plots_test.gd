@@ -157,4 +157,4 @@ func _built() -> DrystoneWalls:
 
 
 func _ground(x: float, z: float) -> float:
-	return _terrain.data.get_height(Vector3(x, 0.0, z))
+	return GroundSnap.height_at(_terrain, x, z)

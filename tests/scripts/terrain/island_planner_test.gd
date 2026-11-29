@@ -781,7 +781,7 @@ func _cliff_near(at: Vector2, reach: float) -> bool:
 
 
 func _height(x: float, z: float) -> float:
-	return _terrain.data.get_height(Vector3(x, 0.0, z))
+	return GroundSnap.height_at(_terrain, x, z)
 
 
 ## The cliff pieces of the formations seen from the sea (not the rock in the

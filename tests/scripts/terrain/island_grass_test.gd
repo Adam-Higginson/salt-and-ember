@@ -368,4 +368,4 @@ func _carpet_at(at: Vector3) -> Array[Node]:
 
 
 func _height(x: float, z: float) -> float:
-	return _terrain.data.get_height(Vector3(x, 0.0, z))
+	return GroundSnap.height_at(_terrain, x, z)

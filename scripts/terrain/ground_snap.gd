@@ -90,13 +90,37 @@ static func footprint(prop: Node3D) -> PackedVector3Array:
 	return points
 
 
+## The ground's height at (x, z) on [param terrain], or NAN where there is
+## none. Use this, never [code]terrain.data.get_height()[/code] (#316): that
+## answers with the height of the terrain's own point just before the spot
+## asked about (they are [member Terrain3D.vertex_spacing] apart, half a
+## metre on the home island), so on a slope it is wrong by up to the slope
+## times that, and a prop stood by it floats or sinks. This works the height
+## out between the four points round the spot.
+static func height_at(terrain: Terrain3D, x: float, z: float) -> float:
+	var grid: float = terrain.vertex_spacing
+	var cell_x: float = floorf(x / grid)
+	var cell_z: float = floorf(z / grid)
+	var tx: float = x / grid - cell_x
+	var tz: float = z / grid - cell_z
+	var x0: float = cell_x * grid
+	var z0: float = cell_z * grid
+	var a: float = terrain.data.get_height(Vector3(x0, 0.0, z0))
+	var b: float = terrain.data.get_height(Vector3(x0 + grid, 0.0, z0))
+	var c: float = terrain.data.get_height(Vector3(x0, 0.0, z0 + grid))
+	var d: float = terrain.data.get_height(Vector3(x0 + grid, 0.0, z0 + grid))
+	if is_nan(a) or is_nan(b) or is_nan(c) or is_nan(d):
+		return a
+	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
+
+
 ## The lowest (x) and highest (y) ground under [param points]. NAN if there's
 ## no ground there.
 static func ground_under(terrain: Terrain3D, points: PackedVector3Array) -> Vector2:
 	var lowest: float = INF
 	var highest: float = -INF
 	for at: Vector3 in points:
-		var ground: float = terrain.data.get_height(at)
+		var ground: float = height_at(terrain, at.x, at.z)
 		if is_nan(ground):
 			continue
 		lowest = minf(lowest, ground)

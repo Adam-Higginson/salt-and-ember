@@ -249,7 +249,7 @@ func growth(cell: Vector2i) -> Growth:
 			var thick: float = _map.density(at.x, at.y)
 			if keep >= thick:
 				continue
-			var ground: float = terrain.data.get_height(Vector3(at.x, 0.0, at.y))
+			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
 			if is_nan(ground):
 				continue
 			var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)

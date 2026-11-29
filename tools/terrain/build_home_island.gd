@@ -165,7 +165,7 @@ func _run() -> void:
 	# Where the rock, trees and plants go, from the heights just made (#270),
 	# so the island needn't work it out each time it loads.
 	var height: Callable = func(x: float, z: float) -> float:
-		return terrain.data.get_height(Vector3(x, 0.0, z))
+		return GroundSnap.height_at(terrain, x, z)
 	var plan: IslandPlan = IslandPlan.from_spots(IslandPlanner.new(height).plan())
 	var saved_plan: Error = ResourceSaver.save(plan, IslandPlan.PATH)
 	print("BUILD_HOME_ISLAND plan %d spots, %s, %.1f s" % [plan.kinds.size(),

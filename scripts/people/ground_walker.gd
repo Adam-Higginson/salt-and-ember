@@ -67,7 +67,7 @@ func _ground_at(point: Vector3) -> float:
 		_terrain = get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) as Terrain3D
 	if _terrain == null:
 		return point.y
-	var height: float = _terrain.data.get_height(point)
+	var height: float = GroundSnap.height_at(_terrain, point.x, point.z)
 	return point.y if is_nan(height) else height
 
 
