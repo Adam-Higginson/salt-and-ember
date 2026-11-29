@@ -114,11 +114,14 @@ func lit_count() -> int:
 
 
 ## Puts every light out at once, leaving the guide lights on their embers
-## and a cold blue glow, and the windows dark.
+## and a cold blue glow, and the windows dark. Safe to call again: if the
+## ship's already dark, the lamps keep the brightness they had before, so
+## [method bring_up] still restores them.
 func go_dark() -> void:
 	_running = false
+	if not _dark:
+		_collect()
 	_dark = true
-	_collect()
 	for lamp: Entry in _lamps:
 		_apply(lamp, ember_level if lamp.guide else 0.0)
 	if is_instance_valid(windows):

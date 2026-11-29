@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/rope_ladder.gd" id="1_ladder"]
+[ext_resource type="Resource" path="res://data/ship/hull_outline.tres" id="2_outline"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/rope.tres" id="3_rope"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="4_rung"]
+
+[node name="RopeLadder" type="Node3D"]
+script = ExtResource("1_ladder")
+outline = ExtResource("2_outline")
+rope_material = ExtResource("3_rope")
+rung_material = ExtResource("4_rung")

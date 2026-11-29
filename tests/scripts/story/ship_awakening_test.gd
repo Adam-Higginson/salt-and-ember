@@ -132,6 +132,31 @@ func test_the_lights_come_on_from_the_galley_outwards() -> void:
 	assert_bool(_lights.is_dark).is_false()
 
 
+func test_darkening_twice_keeps_each_lights_own_brightness_for_the_restore() -> void:
+	var runner: GdUnitSceneRunner = _build(false)
+	await physics_ticks(runner, 5)
+	_lights.spread_speed = 200.0
+	_lights.fade_seconds = 0.1
+	_lights.window_delay = 0.1
+	# Every light aboard as it is before the ship goes dark.
+	var lamps: Array[Light3D] = []
+	var energies: Array[float] = []
+	for node: Node in _ship.find_children("*", "Light3D", true, false):
+		var light: Light3D = node as Light3D
+		if _inside_a_lamp_of_its_own(light):
+			continue
+		lamps.append(light)
+		energies.append(light.light_energy)
+	assert_int(lamps.size()).is_greater(5)
+	# The first sequence darkens the ship, and the awakening does it again.
+	_lights.go_dark()
+	_lights.go_dark()
+	_lights.bring_up()
+	assert_bool(await wait_for_signal(_lights.all_lit, 12.0)).is_true()
+	for index: int in lamps.size():
+		assert_float(lamps[index].light_energy).is_equal_approx(energies[index], 0.001)
+
+
 func test_the_cough_and_the_captains_words_come_after_the_stove_once() -> void:
 	var runner: GdUnitSceneRunner = _build()
 	await physics_ticks(runner, 5)
@@ -255,6 +280,17 @@ func _stove_with_fire(fire_visible: bool) -> GalleyStove:
 	# After the model loader has had its say (it hides the greybox when the art's there).
 	(stove.get_node("Fire") as MeshInstance3D).visible = fire_visible
 	return stove
+
+
+# Whether the light belongs to a lantern, flicker or candle, which look after
+# their own brightness rather than the lamp list's.
+func _inside_a_lamp_of_its_own(node: Node) -> bool:
+	var up: Node = node
+	while up != null and up != _ship:
+		if up is Lantern or up is Flicker or up is CandleFlame:
+			return true
+		up = up.get_parent()
+	return false
 
 
 func _build(begin: bool = true) -> GdUnitSceneRunner:

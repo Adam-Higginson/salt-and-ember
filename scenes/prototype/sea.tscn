@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://scripts/story/first_quest.gd" id="93_first_quest"]
 [ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="152_tool"]
 [ext_resource type="Script" path="res://scripts/sea/leaping_fish.gd" id="197_fish"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/ship_finds_you.tscn" id="231_finds_you"]
 
 [sub_resource type="FastNoiseLite" id="Noise_Cloud"]
 frequency = 0.008
@@ -161,11 +162,12 @@ script = ExtResource("400_painted")
 world = NodePath("../WorldEnvironment")
 stroke_anchor = NodePath("../Ship")
 
-[node name="Opening" type="Node" parent="." unique_id=1418227362 node_paths=PackedStringArray("player", "ship", "awakening")]
+[node name="Opening" type="Node" parent="." unique_id=1418227362 node_paths=PackedStringArray("player", "ship", "awakening", "ship_finds_you")]
 script = ExtResource("15_opening")
 player = NodePath("../Player")
 ship = NodePath("../Ship")
 awakening = NodePath("../Awakening")
+ship_finds_you = NodePath("../ShipFindsYou")
 
 
 [node name="ScreenFade" parent="Opening" unique_id=1418227363 instance=ExtResource("16_fade")]
@@ -194,6 +196,16 @@ script = ExtResource("249_dimmer")
 glow = ExtResource("249_glow")
 dim_to = 0.0
 seconds = 2.5
+
+[node name="ShipFindsYou" parent="." node_paths=PackedStringArray("player", "ship", "awakening", "lights", "weather", "fade", "bell", "name_board") instance=ExtResource("231_finds_you")]
+player = NodePath("../Player")
+ship = NodePath("../Ship")
+awakening = NodePath("../Awakening")
+lights = NodePath("../Awakening/Lights")
+weather = NodePath("../Weather")
+fade = NodePath("../Opening/ScreenFade")
+bell = NodePath("../Ship/Visuals/UpperDeck/Belfry")
+name_board = NodePath("../Ship/SternWatch/Name")
 
 [node name="Story" parent="." instance=ExtResource("320_story")]
 

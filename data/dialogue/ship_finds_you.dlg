@@ -1,0 +1,75 @@
+# The opening's fifth beat (#231): the ship finds you. Played by ShipFindsYou
+# (scripts/story/ship_finds_you.gd) on its stage in scenes/prototype/sea.tscn,
+# which is scenes/prototype/intro/ship_finds_you.tscn. Placeholder writing:
+# rewrite freely.
+#
+# Each section is one beat, and ShipFindsYou follows them by name, so keep
+# the names: start (you surface), what_is_left (the boat's name, and him),
+# the_bell (her bell in the fog, and her dark hull sliding alongside),
+# her_name (lightning, and the title) and the_ladder (the climb). It never
+# waits for a button: the ship is coming whatever you do. She heaves to about
+# 29 seconds in (ShipFindsYou's Approach Seconds), so the waits are written
+# for her to be out of sight for the first two sections, passing during the
+# third, and stopping as the lightning shows her name.
+#
+# Shots (@shot) and marks (@place) are Marker3Ds in ship_finds_you.tscn: under
+# Surfacing/Afloat they bob with the boat. The clips (surfaces, climb_aboard)
+# are in its Clips AnimationPlayer. "lantern" is him, held in your arms on the
+# LanternHeld mark. The sounds are hooks: gasp and bell have no recordings yet,
+# so they're silent; ShipFindsYou rings the ship's own bell as well.
+
+# White, from the rescue. You come up through it, clinging to the upturned
+# boat, him in your arms, barely lit.
+~ start
+@hide player
+@place lantern lantern_held
+@look lantern tired
+@shot surface_close cut
+@start surfaces
+@sound gasp
+@fade in 2.5
+@wait 0.8
+-> what_is_left
+
+# What's left: half the boat's name on the bow, and him. One faint line.
+~ what_is_left
+@shot the_boats_name
+@wait 2.6
+@shot his_glass
+@say lantern 3.0 ...still here. Both of us.
+@wait 3.4
+-> the_bell
+
+# A bell, somewhere in the fog. Then a ship, big and dark, coming out of it
+# and sliding alongside, her rope ladder trailing. She slows, and stops with
+# her stern over you. Nobody calls out.
+~ the_bell
+@sound bell
+@shot she_looms
+@wait 5.5
+@shot alongside
+@wait 7.5
+@shot her_stern
+@wait 6.5
+-> her_name
+
+# Lightning, and in it her name, carved on her stern: the flash is the cut.
+# Then back out to her over you, and the title.
+~ her_name
+@lightning
+@shot her_name cut
+@wait 1.8
+@shot her_stern cut
+@title_drop
+@wait 0.4
+-> the_ladder
+
+# You swim the few strokes to the rope ladder and climb it, carrying him,
+# and come over her side onto the dark deck.
+~ the_ladder
+@shot the_ladder
+@play swims_to_the_ladder
+@shot up_the_ladder
+@play climb_aboard
+@fade out 0.8
+@shot free cut
