@@ -14,6 +14,8 @@ var _title: HomeTitle = null
 func before_test() -> void:
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	root.title.enabled = true
+	# This suite is the rowing ending; the walk ashore has its own (home_walk_test).
+	(root.get_node(^"Walk") as HomeWalk).walk_after_title = false
 	root.title.settle_seconds = 0.1
 	root.title.pullback_seconds = 0.4
 	root.title.lettering_fade = 0.05

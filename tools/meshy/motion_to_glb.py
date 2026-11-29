@@ -8,8 +8,8 @@ scaled to metres, in a file named for the clip.
     blender --background --python tools/meshy/motion_to_glb.py -- IN.(fbx|bvh) OUT.glb [--report]
 
 Then, in Godot: import it once (godot_console.exe --headless --path .
---import), run tools/meshy/retarget_import.py motion --moves-only OUT.glb,
-and import again. The clip then plays on either kid (the Animation Lab,
+--import), run tools/meshy/retarget_import.py motion_smpl --moves-only OUT.glb
+(motion_bvh for a BVH), and import again. The clip then plays on either kid (the Animation Lab,
 scenes/tools/animation_lab.tscn, finds it in meshy/motion_tests).
 
 --report prints the bones, the clip's length and the hips' height.
@@ -62,11 +62,14 @@ def ground_rest(arm, first, last):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def main():
-    args = sys.argv[sys.argv.index("--") + 1:]
-    source, target = args[0], args[1]
+def load_clip(source, name):
+    """Loads a motion clip's skeleton and its longest take, grounded, as `name`.
+
+    Returns the armature (named Armature) with the clip as its action, and
+    the scene's frame range set to the clip's. Used by main() and by
+    tools/anim/prep_rowing_clip.py.
+    """
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    stem = os.path.splitext(os.path.basename(target))[0]
     if source.lower().endswith(".bvh"):
         # BVH is in centimetres, Y up.
         bpy.ops.import_anim.bvh(filepath=source, global_scale=0.01, axis_forward="-Z", axis_up="Y",
@@ -89,7 +92,7 @@ def main():
     for other in clips:
         if other is not clip:
             bpy.data.actions.remove(other)
-    clip.name = stem
+    clip.name = name
     for arm in armatures:
         # Where retarget_import.py looks for the skeleton (Armature/Skeleton3D).
         arm.name = "Armature"
@@ -100,14 +103,28 @@ def main():
     scene.frame_end = int(clip.frame_range[1])
     for arm in armatures:
         ground_rest(arm, scene.frame_start, scene.frame_end)
-    if "--report" in args:
-        arm = armatures[0]
-        print("BONES", [bone.name for bone in arm.data.bones])
-        print("FRAMES", scene.frame_start, scene.frame_end, "FPS", scene.render.fps)
+    return armatures[0]
+
+
+def export(target):
+    """Writes the scene's skeleton and its action to a GLB, from the scene's first frame."""
     bpy.ops.export_scene.gltf(filepath=target, export_format="GLB", export_animations=True,
                               export_animation_mode="ACTIVE_ACTIONS", export_yup=True,
                               export_apply=False, use_selection=False)
     print("wrote", target)
 
 
-main()
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:]
+    source, target = args[0], args[1]
+    stem = os.path.splitext(os.path.basename(target))[0]
+    arm = load_clip(source, stem)
+    if "--report" in args:
+        scene = bpy.context.scene
+        print("BONES", [bone.name for bone in arm.data.bones])
+        print("FRAMES", scene.frame_start, scene.frame_end, "FPS", scene.render.fps)
+    export(target)
+
+
+if __name__ == "__main__":
+    main()

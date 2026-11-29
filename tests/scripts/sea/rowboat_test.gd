@@ -1,6 +1,7 @@
 extends GameTestSuite
 ## Tests for Rowboat: rowing ahead and astern, turning, gliding, riding the
-## swell, and a current taking the boat over.
+## swell, a current taking the boat over, and the stroke keeping the rowing
+## clip's time (#291).
 
 const BOAT_SCENE: String = "res://scenes/prototype/intro/rowboat.tscn"
 const SEA_SCENE: String = "res://scenes/prototype/weather/sea_surface.tscn"
@@ -11,10 +12,10 @@ func test_rowing_ahead_moves_the_boat_forward() -> void:
 	var boat: Rowboat = _boat_in_world()
 	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
 
-	await walk(runner, "move_up", 120)
+	await walk(runner, "move_up", 300)
 
-	# The bow faces -Z. From a standstill it takes a few strokes to gather
-	# way, so two seconds' rowing goes a couple of metres.
+	# The bow faces -Z. A stroke takes 2.7 seconds, and from a standstill it
+	# takes a few to gather way: five seconds' rowing goes a couple of metres.
 	assert_float(boat.position.z).is_less(-2.0)
 	assert_float(absf(boat.position.x)).is_less(0.2)
 
@@ -23,7 +24,7 @@ func test_it_glides_on_after_you_stop_rowing() -> void:
 	var boat: Rowboat = _boat_in_world()
 	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
 
-	await walk(runner, "move_up", 120)
+	await walk(runner, "move_up", 300)
 	var speed_when_stopped: float = boat.velocity.length()
 	var where_stopped: float = boat.position.z
 	await physics_ticks(runner, 60)
@@ -38,7 +39,7 @@ func test_backing_water_moves_it_astern() -> void:
 	var boat: Rowboat = _boat_in_world()
 	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
 
-	await walk(runner, "move_down", 120)
+	await walk(runner, "move_down", 300)
 
 	assert_float(boat.position.z).is_greater(0.5)
 
@@ -88,11 +89,11 @@ func test_letting_go_finishes_the_stroke_then_rests_the_oars() -> void:
 
 	await walk(runner, "move_up", 20)
 	assert_bool(boat.is_stroking()).is_true()
-	# A stroke is 1.3 seconds: well over by then.
-	await physics_ticks(runner, 90)
+	# Back round to where it rests: well within one more stroke.
+	await physics_ticks(runner, roundi(boat.stroke.length * 60.0) + 10)
 
 	assert_bool(boat.is_stroking()).is_false()
-	assert_float(boat.stroke_phase()).is_equal(0.0)
+	assert_float(boat.stroke_time()).is_equal_approx(boat.stroke.rest, 0.0001)
 
 
 func test_each_stroke_is_heard_once() -> void:
@@ -101,10 +102,68 @@ func test_each_stroke_is_heard_once() -> void:
 	boat.stroked.connect(func() -> void: strokes[0] += 1)
 	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
 
-	# 2.5 strokes' worth of rowing: the catch of the first, second and third.
-	await walk(runner, "move_up", roundi(boat.stroke_seconds * 2.5 * 60.0))
+	# From rest, the first catch is under a second away, then one a stroke:
+	# two strokes and a second take in three.
+	await walk(runner, "move_up", roundi((boat.stroke.length * 2.0 + 1.0) * 60.0))
 
 	assert_int(strokes[0]).is_equal(3)
+
+
+func test_the_blades_go_in_and_come_out_once_a_stroke() -> void:
+	var boat: Rowboat = _boat_in_world()
+	var events: Array[String] = []
+	boat.blade_in.connect(func() -> void: events.append("in"))
+	boat.blade_out.connect(func() -> void: events.append("out"))
+	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
+
+	# Two strokes and the third's drive, from rest.
+	await walk(runner, "move_up", roundi((boat.stroke.length * 2.0 + 1.8) * 60.0))
+
+	assert_array(events).is_equal(["in", "out", "in", "out", "in", "out"])
+
+
+func test_the_boat_only_surges_while_the_blades_are_in() -> void:
+	var boat: Rowboat = _boat_in_world()
+	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
+	var surged_out_of_the_water: int = 0
+	var surged_in_it: int = 0
+
+	await hold(runner, "move_up")
+	for tick: int in roundi(boat.stroke.length * 2.0 * 60.0):
+		var speed: float = -boat.velocity.y
+		await physics_ticks(runner, 1)
+		if -boat.velocity.y > speed + 0.0001:
+			if boat.stroke.is_driving(boat.stroke_time()):
+				surged_in_it += 1
+			else:
+				surged_out_of_the_water += 1
+	await release(runner, "move_up")
+
+	assert_int(surged_in_it).is_greater(20)
+	# The tick the blades come out can still carry that tick's push.
+	assert_int(surged_out_of_the_water).is_less_equal(2)
+
+
+func test_the_oars_swing_exactly_with_the_stroke() -> void:
+	var boat: Rowboat = _boat_in_world()
+	var oar: Node3D = boat.get_node("OarStarboard") as Node3D
+	var sweep: float = deg_to_rad(boat.oar_sweep_degrees)
+	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
+	await physics_ticks(runner, 1)
+
+	for at: float in [0.0, 0.4, boat.stroke.finish, 1.5, boat.stroke.rest]:
+		boat.set_stroke_time(at)
+		# No easing behind it: the oar is where the stroke has it.
+		# (Read back as angles from the oar's basis, to within a whisker.)
+		assert_float(oar.rotation.y).is_equal_approx(boat.stroke.oar_angle(at, sweep), 0.001)
+		assert_float(oar.rotation.z).is_equal_approx(-boat.stroke.oar_dip(at, sweep), 0.001)
+	# Forward at the catch, back at the finish, about square at rest.
+	boat.set_stroke_time(0.0)
+	assert_float(oar.rotation.y).is_equal_approx(sweep, 0.01)
+	boat.set_stroke_time(boat.stroke.finish)
+	assert_float(oar.rotation.y).is_equal_approx(-sweep, 0.01)
+	boat.set_stroke_time(boat.stroke.rest)
+	assert_float(absf(oar.rotation.y)).is_less(deg_to_rad(2.0))
 
 
 func test_at_full_takeover_the_current_carries_the_boat() -> void:
@@ -128,7 +187,7 @@ func test_at_full_takeover_the_oars_still_move() -> void:
 	await physics_ticks(runner, 20)
 
 	assert_bool(boat.is_stroking()).is_true()
-	assert_float(boat.stroke_phase()).is_greater(0.0)
+	assert_float(boat.stroke_time()).is_not_equal(boat.stroke.rest)
 	await release(runner, "move_up")
 
 
@@ -173,13 +232,13 @@ func test_the_current_takes_its_share_of_the_steering() -> void:
 func test_half_taken_it_rows_less_far() -> void:
 	var free_boat: Rowboat = _boat_in_world()
 	var free_runner: GdUnitSceneRunner = scene_runner(free_boat.get_parent())
-	await walk(free_runner, "move_up", 120)
+	await walk(free_runner, "move_up", 300)
 	var free_distance: float = -free_boat.position.z
 
 	# A current running across the boat's line, so it doesn't add to its way.
 	var held_boat: Rowboat = _boat_in_world(_current(90.0, 0.0, 0.5))
 	var held_runner: GdUnitSceneRunner = scene_runner(held_boat.get_parent())
-	await walk(held_runner, "move_up", 120)
+	await walk(held_runner, "move_up", 300)
 
 	assert_float(-held_boat.position.z).is_less(free_distance * 0.75)
 	assert_float(-held_boat.position.z).is_greater(free_distance * 0.25)
@@ -224,14 +283,6 @@ func test_it_never_tilts_past_its_limit() -> void:
 	assert_float(most).is_less_equal(limit)
 	# The night swell is rough enough to reach it.
 	assert_float(most).is_greater(deg_to_rad(1.0))
-
-
-func test_a_stroke_pushes_through_the_drive_only() -> void:
-	assert_float(Rowboat.stroke_push(0.0, 0.5)).is_equal(0.0)
-	assert_float(Rowboat.stroke_push(0.25, 0.5)).is_equal_approx(1.0, 0.0001)
-	assert_float(Rowboat.stroke_push(0.1, 0.5)).is_between(0.1, 0.9)
-	assert_float(Rowboat.stroke_push(0.5, 0.5)).is_equal(0.0)
-	assert_float(Rowboat.stroke_push(0.8, 0.5)).is_equal(0.0)
 
 
 func test_tilt_follows_the_heights_under_it() -> void:
