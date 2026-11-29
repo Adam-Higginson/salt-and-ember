@@ -1,11 +1,24 @@
-# The bell-ringer, by the bell tower's place (#295). Placeholder writing:
-# rewrite freely. The tower itself is #301's.
+# The bell-ringer, by the bell tower on the last evening at home. First
+# drafts: rewrite freely. They ring the sundown bells once your round is
+# done (home_bells; scripts/intro/home_errand.gd). The tower is #301's.
 
 ~ start
+? home_bells
+-> rung
+? home_fish and home_herbs and home_chain
+-> any_moment
 ? talked.bell_ringer >= 2
 bell_ringer: You again. Quiet night for it.
 ? else
 bell_ringer: Evening. I ring them at sundown. Never once been late.
+-> ask
+
+~ any_moment
+bell_ringer: Any moment now. Hands over your ears.
+-> ask
+
+~ rung
+bell_ringer: There. Day's done and the tide's on the turn. Off you go, chain-tender.
 -> ask
 
 ~ ask

@@ -83,9 +83,10 @@ const SUMMIT_REACH: float = 4.0
 ## The flags that must be set before the boat will take you.
 @export var required: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain",
 		&"home_stew"]
-## The flags the stand-in sets on visiting the summit (each errand takes its
-## own out as it lands: the stew, #299, is real, so it isn't here).
-@export var stand_in_flags: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain"]
+## The flags the stand-in sets on visiting the summit. Empty now: each errand
+## took its own out as it landed (the fish, the herbs and the chain are
+## [HomeErrand]'s since #297, the stew is #299's).
+@export var stand_in_flags: Array[StringName] = []
 ## Fall below this height and you're put back on the jetty.
 @export var fall_below: float = -8.0
 

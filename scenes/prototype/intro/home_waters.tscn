@@ -59,6 +59,7 @@
 [ext_resource type="Resource" path="res://data/items/herring.tres" id="113_herring"]
 [ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
@@ -921,3 +922,6 @@ walk = NodePath("../Walk")
 knife = ExtResource("112_knife")
 fish = ExtResource("113_herring")
 herbs = ExtResource("114_herbs")
+
+[node name="Errand" parent="." node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
+walk = NodePath("../Walk")

@@ -114,6 +114,44 @@ func test_he_blinks() -> void:
 	assert_bool(shut).is_true()
 
 
+func test_while_well_his_flame_leans_toward_what_leads() -> void:
+	var rig: Array[Node3D] = new_moored_ship_with_player(DECK)
+	var runner: GdUnitSceneRunner = scene_runner(rig[0].get_parent())
+	var spirit: LanternSpirit = _spirit(rig)
+	await physics_ticks(runner, 5)
+	assert_vector(spirit.guiding_lean()).is_equal(Vector3.ZERO)
+
+	var lead: Node3D = new_marker(rig[0].get_parent(), LanternSpirit.LEADS_TO_GROUP, "Lead",
+			Transform3D(Basis.IDENTITY, spirit.global_position + Vector3(10.0, 3.0, 0.0)))
+	await physics_ticks(runner, 2)
+
+	var lean: Vector3 = spirit.guiding_lean()
+	assert_float(lean.length()).is_equal_approx(LanternSpirit.LEAD_LEAN, 0.001)
+	assert_float(lean.y).is_equal(0.0)
+	# In the world, it points at the lead.
+	var world: Vector3 = spirit.face().global_basis * lean
+	assert_float(world.normalized().dot(Vector3.RIGHT)).is_greater(0.95)
+	lead.queue_free()
+
+
+func test_while_low_he_leans_for_the_hob_not_the_lead() -> void:
+	var rig: Array[Node3D] = new_moored_ship_with_player(DECK)
+	var runner: GdUnitSceneRunner = scene_runner(rig[0].get_parent())
+	var spirit: LanternSpirit = _spirit(rig)
+	new_marker(rig[0].get_parent(), LanternSpirit.LEADS_TO_GROUP, "Lead",
+			Transform3D(Basis.IDENTITY, spirit.global_position + Vector3(10.0, 0.0, 0.0)))
+	new_marker(rig[0].get_parent(), LanternSpirit.LONGS_FOR_GROUP, "Hob",
+			Transform3D(Basis.IDENTITY, spirit.global_position + Vector3(-10.0, 0.0, 0.0)))
+	Game.dialogue.set_flag(LanternSpirit.LOW_FLAG)
+	await physics_ticks(runner, 30)
+
+	# His flame is told to lean his low way, toward the hob, not the lead.
+	assert_vector(spirit.face().lean).is_equal_approx(spirit.longing_lean(),
+			Vector3(0.001, 0.001, 0.001))
+	assert_float(spirit.longing_lean().length()).is_equal_approx(LanternSpirit.LOW_LEAN, 0.001)
+	Game.dialogue.clear(LanternSpirit.LOW_FLAG)
+
+
 func _spirit(rig: Array[Node3D]) -> LanternSpirit:
 	return lantern_at_shoulder(rig[1])
 
