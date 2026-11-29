@@ -108,6 +108,9 @@ func animation_for(for_mood: Mood, lines: int) -> StringName:
 ## their rest) and plays it now if they're idle.
 func set_idle(clip: StringName) -> void:
 	idle_animation = clip
+	# The file's animations play once; this one goes round until they move on.
+	if _animator != null and _animator.has_animation(clip):
+		_animator.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	_show()
 
 
