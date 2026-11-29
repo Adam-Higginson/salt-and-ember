@@ -54,7 +54,8 @@ FONTS
 Cinzel, copyright 2020 The Cinzel Project Authors
 Varela Round, copyright 2023 The Varela Round Project Authors
 IM Fell English, copyright 2010 Igino Marini
-All three under the SIL Open Font Licence 1.1: see the licences folder.
+Almendra SC, copyright 2011-2012 Ana Sanfelippo (the game's name on the title)
+All four under the SIL Open Font Licence 1.1: see the licences folder.
 
 
 CC0 doesn't ask for credit, but these people made the game look and sound
