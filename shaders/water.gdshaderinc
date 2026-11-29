@@ -319,11 +319,16 @@ void vertex() {
 	float crest = 0.0;
 	float most_peaked = -1.0;
 	v_wave_dir = vec2(0.0, -1.0);
+	// How much wave this point has: its colour's alpha. A mesh without
+	// colours reads 1 (full waves); the far sea's skirt (SeaSkirt,
+	// scripts/sea/sea_skirt.gd) fades its waves out, as its points are too far
+	// apart to show them.
+	float wave_share = COLOR.a;
 	for (int i = 0; i < wave_count; i++) {
 		vec2 dir = wave_a[i].xy;
 		float k = wave_a[i].z;
 		float phase = k * (dot(dir, still) - wave_a[i].w * wave_time);
-		float amp = wave_b[i].x;
+		float amp = wave_b[i].x * wave_share;
 		float side = wave_b[i].y;
 		float s = sin(phase);
 		float c = cos(phase);

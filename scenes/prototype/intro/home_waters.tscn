@@ -60,6 +60,7 @@
 [ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
+[ext_resource type="Script" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
@@ -293,6 +294,10 @@ mesh = SubResource("FineSea")
 settings = ExtResource("3_swell")
 hull_half = Vector2(0, 0)
 bow_reach = 0.0
+
+[node name="Skirt" type="MeshInstance3D" parent="SeaSurface"]
+editor_description = "The sea past FineSea's 480 m square (#318): a ring of coarse water out towards the horizon, built by SeaSkirt from its parent's plane, so from the summit the sea never ends in a straight edge. Its inner edge is the plane's edge point for point; its waves fade out over its first 160 m."
+script = ExtResource("120_skirt")
 
 [node name="Rowboat" parent="." instance=ExtResource("4_boat")]
 position = Vector3(41.8, 0, 7)
