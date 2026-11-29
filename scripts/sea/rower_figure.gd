@@ -53,6 +53,9 @@ extends Node3D
 @export var right_foot_brace: Node3D
 @export var left_knee_pole: Node3D
 @export var right_knee_pole: Node3D
+## What the head keeps its eyes on while rowing: a point astern at eye
+## height, so the head stays steady as the body swings.
+@export var look_astern: Node3D
 ## Today's rowing before the clip (#278), to compare in the Animation Lab.
 ## Set before the rower is ready. Goes once the clip has been judged.
 @export var code_rowing: bool = false
@@ -131,6 +134,12 @@ func _process(delta: float) -> void:
 	else:
 		_stance.lean = 0.0
 		_stance.twist = 0.0
+	# Resting, it breathes; rowing, the clip carries the body.
+	var stroking: bool = _seated and boat != null and boat.is_stroking()
+	_rowing = lerpf(_rowing, 1.0 if stroking else 0.0, 1.0 - exp(-settle_rate * delta))
+	if _rig != null:
+		var cycle: float = sin(TAU * _time / breath_seconds) if breath_seconds > 0.0 else 0.0
+		_rig.set_body(_stance.twist, deg_to_rad(breath_degrees) * cycle * (1.0 - _rowing))
 	_lean_greybox()
 
 
@@ -245,6 +254,7 @@ func _add_rig() -> void:
 	if left_foot_brace != null and right_foot_brace != null:
 		_rig.foot_braces = [left_foot_brace, right_foot_brace]
 		_rig.knee_poles = [left_knee_pole, right_knee_pole]
+	_rig.look_at = look_astern
 	_rig.grip_lift = grip_lift
 	_rig.finger_grip = finger_grip
 	add_child(_rig)

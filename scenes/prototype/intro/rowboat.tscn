@@ -177,7 +177,7 @@ script = ExtResource("7_meshy")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
-[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole")]
+[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole", "look_astern")]
 position = Vector3(0, 0, -0.2)
 script = ExtResource("11_rower")
 character = NodePath("Character")
@@ -189,6 +189,7 @@ left_foot_brace = NodePath("FootBraceL")
 right_foot_brace = NodePath("FootBraceR")
 left_knee_pole = NodePath("KneePoleL")
 right_knee_pole = NodePath("KneePoleR")
+look_astern = NodePath("LookAstern")
 seat = Vector3(0, -0.18, 0.03)
 
 [node name="Body" type="MeshInstance3D" parent="Rower"]
@@ -272,3 +273,6 @@ editor_description = "A raised seat (#291): the kid sits on it so the oar handle
 position = Vector3(0, 0.0, 0.03)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Cushion")
+
+[node name="LookAstern" type="Marker3D" parent="Rower"]
+position = Vector3(0, 0.6, 4)

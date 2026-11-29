@@ -7,6 +7,8 @@ extends Node
 ## the feet, and gets the hands to within a few centimetres of the handles.
 ## These modifiers, added to the kid's [Skeleton3D] after its animation, only
 ## close the gap:
+## - [code]RowingTwist[/code] ([RowingTwist]): the shoulders twist into a turn,
+##   and the body breathes at rest, before the arms reach.
 ## - [code]RowingArms[/code], a [TwoBoneIK3D] with a setting per arm: the
 ##   upper arm and forearm turn so the wrist lands on its target, the elbow
 ##   bending towards a pole marker behind and below it.
@@ -14,6 +16,9 @@ extends Node
 ##   lies palm down along its forearm and closes round its handle.
 ## - [code]RowingLegs[/code], a [TwoBoneIK3D] with a setting per leg: each foot
 ##   on its brace, the knee bending towards a pole marker above it.
+## - [code]HeadSteady[/code], a [LookAtModifier3D]: the head turns part of the
+##   way towards a point astern at eye height, so it doesn't drop with the
+##   body at the catch: a rower keeps their eyes on the stern.
 ##
 ## The wrist targets are worked out each frame from the handles: the palm
 ## [member grip_lift] above the handle, the wrist back from it along the
@@ -30,6 +35,10 @@ var elbow_poles: Array[Node3D] = []
 ## towards. Empty leaves the legs as the clip has them.
 var foot_braces: Array[Node3D] = []
 var knee_poles: Array[Node3D] = []
+## What the head keeps its eyes on (astern, at eye height), and how much:
+## 0 the clip's own head, 1 looking right at it. Empty leaves the head alone.
+var look_at: Node3D = null
+var head_steady: float = 0.5
 ## How far above a grip's point the middle of the palm rests, in metres.
 var grip_lift: float = 0.075
 ## How far the fingers close round the handle, as a share of a full grip.
@@ -50,6 +59,8 @@ var active: bool = true:
 		active = value
 		_apply_active()
 
+var _twist: RowingTwist = null
+var _head: LookAtModifier3D = null
 var _arms: TwoBoneIK3D = null
 var _legs: TwoBoneIK3D = null
 var _hands: Array[HandGrip] = []
@@ -77,6 +88,8 @@ func _ready() -> void:
 func attach() -> void:
 	_arms = null
 	_legs = null
+	_twist = null
+	_head = null
 	_hands.clear()
 	if character == null or character.skeleton == null:
 		return
@@ -85,9 +98,15 @@ func attach() -> void:
 	if not skeleton.skeleton_updated.is_connected(_remember_forearms):
 		skeleton.skeleton_updated.connect(_remember_forearms)
 	for old: Node in skeleton.get_children():
-		if old.name in [&"RowingArms", &"RowingLegs", &"HandGripL", &"HandGripR"]:
+		if old.name in [&"RowingTwist", &"RowingArms", &"RowingLegs", &"HandGripL", &"HandGripR",
+				&"HeadSteady"]:
 			skeleton.remove_child(old)
 			old.queue_free()
+	_twist = RowingTwist.new()
+	_twist.name = "RowingTwist"
+	for spine: String in RowingTwist.SPINE_SHARES:
+		_twist.bones[spine] = character.bone_name(spine)
+	skeleton.add_child(_twist)
 	_arms = _two_bone("RowingArms", skeleton, ["upperarm", "lowerarm", "hand"],
 			_wrists_as_nodes(), elbow_poles, elbow_pole_direction)
 	var fingers: Dictionary[String, String] = character.finger_bones()
@@ -109,6 +128,13 @@ func attach() -> void:
 	if foot_braces.size() == 2:
 		_legs = _two_bone("RowingLegs", skeleton, ["thigh", "calf", "foot"], foot_braces,
 				knee_poles, knee_pole_direction)
+	if is_instance_valid(look_at):
+		_head = LookAtModifier3D.new()
+		_head.name = "HeadSteady"
+		skeleton.add_child(_head)
+		_head.bone_name = character.bone_name("Head")
+		_head.target_node = _head.get_path_to(look_at)
+		_head.influence = head_steady
 	_apply_active()
 
 
@@ -159,6 +185,19 @@ func foot_miss(side: int) -> float:
 	var suffix: String = "_l" if side == 0 else "_r"
 	var foot: Vector3 = _bone_point(character.skeleton, character.bone_name("foot" + suffix))
 	return foot.distance_to(foot_braces[side].global_position)
+
+
+## Twists the shoulders [param twist] radians to the right (into a turn) and
+## leans the body [param breath] radians forward with a breath.
+func set_body(twist: float, breath: float) -> void:
+	if _twist != null:
+		_twist.twist = twist
+		_twist.breath = breath
+
+
+## The head's steadying, for tests and the Lab.
+func head() -> LookAtModifier3D:
+	return _head
 
 
 ## The arms' and legs' IK, and the hands, for tests and the Lab.
@@ -217,7 +256,7 @@ func _remember_forearms() -> void:
 
 
 func _apply_active() -> void:
-	for modifier: SkeletonModifier3D in [_arms, _legs]:
+	for modifier: SkeletonModifier3D in [_twist, _arms, _legs, _head]:
 		if is_instance_valid(modifier):
 			modifier.active = active
 	for hand: HandGrip in _hands:
