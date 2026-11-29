@@ -32,6 +32,9 @@ func test_the_summit_is_flat_under_the_mooring() -> void:
 	# Flat out to the edge of the mooring's stone ring, all the way round.
 	for i: int in 12:
 		var at: Vector2 = HomeIslandShape.CENTRE + Vector2.from_angle(TAU * i / 12.0) * 6.5
+		# Where a path comes onto it, the walkway cuts through its rim (#306).
+		if _shape.path_at(at.x, at.y).x < HomeIslandShape.PATH_HALF_WIDTH + 1.0:
+			continue
 		assert_float(_shape.height_at(at.x, at.y)).override_failure_message(
 				"The summit at %s" % at).is_equal_approx(HomeIslandShape.SUMMIT, 0.3)
 

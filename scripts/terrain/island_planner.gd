@@ -140,11 +140,11 @@ const CLIFF_PIECES: Vector2i = Vector2i(60, 110)
 const BOULDERS: Vector2i = Vector2i(8, 20)
 ## The clutter (#281): pebble clusters and grass tufts along the paths' edges,
 ## pebbles at the cliffs' feet and on the coves, and props.
-const PATH_PEBBLES: Vector2i = Vector2i(60, 170)
+const PATH_PEBBLES: Vector2i = Vector2i(20, 170)
 const PATH_TUFTS: Vector2i = Vector2i(70, 220)
 const FOOT_PEBBLES: Vector2i = Vector2i(20, 70)
 const COVE_PEBBLES: Vector2i = Vector2i(16, 60)
-const PROPS: Vector2i = Vector2i(10, 40)
+const PROPS: Vector2i = Vector2i(6, 40)
 ## Pebbles and tufts line a path from where its stones end (0.95 m from its
 ## middle) out to here, inside the low walls (about 1.7 m out).
 const PATH_EDGE: Vector2 = Vector2(1.05, 1.6)

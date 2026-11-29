@@ -106,6 +106,9 @@ const FRACTURE_CELL: Vector2 = Vector2(4.5, 10.0)
 const FRACTURE_SHIFT: float = 2.4
 const FRACTURE_TILT: float = 0.45
 const FRACTURE_CREVICE: float = 0.6
+## The blocks fade out between these distances (metres) from a path or a
+## fixed piece's footing.
+const FRACTURE_CLEAR: Vector2 = Vector2(5.0, 11.0)
 
 ## The grassy shoulders: centre (x, z), half sizes of the oval (along its own
 ## turned axes), yaw (radians), the height at its middle ("top") and at its
@@ -189,7 +192,7 @@ const SHELF_MARGIN: float = 2.5
 ## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
 	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.49, 27.7), Vector3(17.6, 10.13, 21.5),
-	Vector3(11.5, 15.76, 34.8), Vector3(0.3, 22.08, 39.8), Vector3(-9.5, 26.33, 40.2),
+	Vector3(14.8, 14.37, 33.1), Vector3(0.3, 22.08, 39.8), Vector3(-9.5, 26.33, 40.2),
 	Vector3(9.8, 26.80, 50.0), Vector3(0.3, 38.60, 59.7), Vector3(48.0, 19.50, 68.4),
 	Vector3(22.85, 29.40, 70.15), Vector3(10.3, 35.60, 92.95), Vector3(-6.8, 32.30, 53.2),
 	Vector3(-14.5, 34.50, 57.5), Vector3(9.1, 25.80, 42.0),
@@ -370,7 +373,13 @@ func height_at(x: float, z: float) -> float:
 			_rough(x, z + e) - _rough(x, z - e)).length() / (2.0 * e)
 	var steep: float = smoothstep(0.75, 1.4, slope)
 	if steep > 0.0 and h > 0.0:
-		h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0)
+		# Not beside a path or a cottage (#316): seen from a metre away the
+		# blocks' steps and crevices read as gaps and teeth in the ground.
+		var near: Vector2 = _nearest_piece(x, z, ceili(FRACTURE_CLEAR.y / PATH_CELL))
+		var clear: float = 1.0 if near.x == INF else smoothstep(FRACTURE_CLEAR.x, FRACTURE_CLEAR.y, near.x)
+		clear *= smoothstep(FRACTURE_CLEAR.x, FRACTURE_CLEAR.y, footing_distance(x, z))
+		if clear > 0.0:
+			h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0) * clear
 	h = _lay_shelves(x, z, h)
 	h = _lay_path(x, z, h, slope)
 	h = _keep_shelves(x, z, h)

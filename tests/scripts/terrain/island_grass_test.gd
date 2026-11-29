@@ -100,7 +100,7 @@ func test_no_carpet_on_rock_or_steep_ground() -> void:
 				assert_float(_map.values[j * _map.width + i] / 255.0).override_failure_message(
 						"Grass on %s ground at (%.1f, %.1f), %.0f degrees" % [
 						"steep" if steep else "rock", x, z, slope]).is_less(0.05)
-	assert_int(checked).is_greater(500)
+	assert_int(checked).is_greater(400)
 
 
 func test_the_meadows_are_carpeted() -> void:

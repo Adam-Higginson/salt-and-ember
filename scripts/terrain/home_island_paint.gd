@@ -33,7 +33,7 @@ const LEDGE_SHARE: float = 0.4
 const LEDGE_STEEPEST: float = 2.6
 ## How far from the path's middle (none within, full from, metres) the ledges
 ## start: you only see them from the sea.
-const LEDGE_PATH_CLEAR: Vector2 = Vector2(4.0, 9.0)
+const LEDGE_PATH_CLEAR: Vector2 = Vector2(12.0, 22.0)
 ## How far broad, slow noise moves those slopes either way (about 6 degrees),
 ## so grass spills over some ledges and down some cracks, and the edge
 ## between them wanders in big shapes, not fine ones.
@@ -66,7 +66,7 @@ const PATH_STONES: float = 0.95
 ## about 45, and soil shows in pockets from about [constant SOIL_FROM] (24
 ## degrees) on the way. Further off the island keeps its green bands for the
 ## view from the sea.
-const NEAR_PATH: Vector2 = Vector2(4.0, 8.0)
+const NEAR_PATH: Vector2 = Vector2(9.0, 15.0)
 const NEAR_PATH_STEEPEN: float = 0.3
 const SOIL_FROM: float = 0.45
 const SOIL_TO: float = 0.75

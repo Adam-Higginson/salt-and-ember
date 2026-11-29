@@ -9,7 +9,7 @@
 editor_description = "The home island's three optional finds (#301): the rock pool's shell in a shingle cove, the bell tower with its carving (where the bell-ringer waits), and the sunset sit at the summit mooring stone. Each is its own scene; move them here."
 
 [node name="RockPool" parent="." instance=ExtResource("1_pool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.2, 1.6, 16.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.7, 1.2, 15.5)
 
 [node name="GroundSnap" type="Node" parent="RockPool"]
 script = ExtResource("4_snap")

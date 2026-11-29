@@ -35,7 +35,7 @@ func test_ledges_band_the_steep_faces_away_from_the_paths() -> void:
 		x += 1.5
 	assert_array(wrong).is_empty()
 	# About a third of those faces carry a ledge's grass: bands, not a blanket.
-	assert_int(steep).is_greater(100)
+	assert_int(steep).is_greater(60)
 	var share: float = float(on_ledge) / steep
 	assert_float(share).is_between(0.15, 0.5)
 

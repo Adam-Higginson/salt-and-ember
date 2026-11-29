@@ -44,6 +44,7 @@ class Walker extends CharacterBody3D:
 
 func test_every_path_can_be_walked_up_and_down() -> void:
 	var island: Node3D = (load(ISLAND) as PackedScene).instantiate() as Node3D
+	auto_free(island)
 	var runner: GdUnitSceneRunner = scene_runner(island)
 	await physics_ticks(runner, 5)
 	var lines: Array[PathLine] = HomeIslandShape.lines()
