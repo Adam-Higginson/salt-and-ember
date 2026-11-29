@@ -46,10 +46,10 @@
 [ext_resource type="Script" path="res://scripts/dialogue/conversation.gd" id="107_talk"]
 [ext_resource type="Script" path="res://scripts/intro/shore_guard.gd" id="105_guard"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 
 [sub_resource type="SphereShape3D" id="BoardingReach"]
 radius = 1.5
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 
 [sub_resource type="ShaderMaterial" id="LogoMaterial"]
 shader = ExtResource("101_logo_shader")

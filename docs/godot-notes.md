@@ -1053,6 +1053,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A guard that fixes up after the move (physics priority).** `process_physics_priority` decides the order of `_physics_process` calls in a tick (lower first). A node with a higher number runs after the things it checks, so it can undo what they just did. *Ours:* `ShoreGuard` (priority 10) puts the player back at their last safe spot if the land under them has gone deep under the sea.
 
 **A ramp collider to take up a small step.** A `CharacterBody3D` walks up slopes (up to `floor_max_angle`) but not up sheer steps. A thin tilted `BoxShape3D` bridging a small difference in height turns it into a slope. *Ours:* `LandingShape` under the jetty's `Walkway`.
+
 ## Islanders: a shared base class and a land walker (#295)
 
 **Inheritance with `extends` and `super()`.** A script can extend another script that has a `class_name`, getting all its variables, signals and functions, and override the ones it wants. `super()` runs the parent's version first. *Ours:* `PersonWalker` holds the waiting, turning and signals every walker needs; `CrewWalker` (the ship's `Walkways`) and `GroundWalker` (open ground) extend it and only decide how a path is found.
