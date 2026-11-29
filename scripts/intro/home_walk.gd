@@ -83,6 +83,24 @@ const SUMMIT_REACH: float = 4.0
 ## Fall below this height and you're put back on the jetty.
 @export var fall_below: float = -8.0
 
+@export_group("The flight")
+## The lantern's way from his hook to your side. Without one he glides.
+@export var flight: LanternFlight
+## How long he takes to wake on his hook before he flies, in seconds.
+@export var wake_seconds: float = 1.2
+## How far behind him the camera follows while he flies, in metres.
+@export var chase_back: float = 3.2
+## How far above him it follows, in metres.
+@export var chase_up: float = 1.1
+## How quickly the following camera catches up: higher is tighter.
+@export var chase_response: float = 3.0
+## The share of the flight from which the camera starts settling on the view
+## over your shoulder, and from which it's set on reaching it exactly.
+@export var settle_from: Vector2 = Vector2(0.45, 0.75)
+## The fastest the following camera may turn, in degrees a second, so it
+## never whips round.
+@export var max_turn_degrees: float = 120.0
+
 @export_group("The view")
 ## Where the held view stands, from where you stand, in your space (-Z is
 ## the way you face): to your left, above and behind, over your shoulder.
@@ -135,6 +153,15 @@ var _blend_tween: Tween = null
 ## held view, then at his shoulder.
 var _shoulder: Marker3D = null
 var _swapped: bool = false
+## Whether the camera is following his flight, and where it's got to.
+var _following: bool = false
+var _chase_spot: Vector3 = Vector3.ZERO
+var _chase_yaw: float = 0.0
+var _chase_pitch: float = 0.0
+var _start_fov: float = 40.0
+## The following camera's turn last frame: its left-right and up-down angles.
+var _shown_yaw: float = 0.0
+var _shown_pitch: float = 0.0
 ## Whether he has been sent off his pole to you.
 var _lantern_sent: bool = false
 
@@ -149,15 +176,18 @@ func _ready() -> void:
 		return
 	_stand_ready()
 	if title != null:
+		title.pull_handed_off = flight != null and lantern != null
 		title.pulling_back.connect(_on_pulling_back)
 		title.started.connect(_on_title_started)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _blend_camera != null:
 		_place_blend()
 	elif _shot_camera != null:
 		_place_shot()
+	if _following:
+		_follow_the_flight(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -275,6 +305,79 @@ func _on_pulling_back() -> void:
 	var model: Node3D = player.get_node_or_null("Model") as Node3D
 	if model != null:
 		model.visible = true
+	if title != null and title.pull_handed_off:
+		_wake_and_fly()
+
+
+# You've said who you are: he wakes on his hook, then flies the long way round
+# to your side, the title's camera following him; when he lands, the title
+# hands over to the view over your shoulder.
+func _wake_and_fly() -> void:
+	title.release_lantern()
+	var camera: Camera3D = title.title_camera()
+	if camera == null:
+		title.end_pull()
+		return
+	_chase_spot = camera.global_position
+	var ahead: Vector3 = -camera.global_basis.z
+	_chase_yaw = atan2(-ahead.x, -ahead.z)
+	_chase_pitch = asin(clampf(ahead.y, -1.0, 1.0))
+	_shown_yaw = _chase_yaw
+	_shown_pitch = _chase_pitch
+	_start_fov = camera.fov
+	lantern.woken.connect(_on_woken, CONNECT_ONE_SHOT)
+	lantern.landed.connect(_on_landed, CONNECT_ONE_SHOT)
+	lantern.wake(wake_seconds)
+
+
+func _on_woken() -> void:
+	_following = true
+	lantern.fly(flight, _shoulder)
+
+
+func _on_landed() -> void:
+	_following = false
+	var camera: Camera3D = title.title_camera()
+	if camera != null:
+		camera.global_transform = _shot_camera.global_transform
+		camera.fov = shot_fov
+	title.end_pull()
+
+
+# One step of the camera following his flight: close behind and above him,
+# turning to keep him in view, then settling exactly on the view over your
+# shoulder as he lands. Turns are made as a left-right and an up-down angle,
+# each eased the short way round, so the camera can't flip or spin.
+func _follow_the_flight(delta: float) -> void:
+	var camera: Camera3D = title.title_camera()
+	if camera == null or lantern == null or lantern.face == null:
+		return
+	var share: float = lantern.flight_share()
+	var him: Vector3 = lantern.face.global_position
+	var final: Transform3D = _shot_camera.global_transform
+	var final_ahead: Vector3 = -final.basis.z
+	var settle: float = smoothstep(settle_from.x, 1.0, share)
+	var behind: Vector3 = flight.heading_at(share) if flight != null else Vector3.FORWARD
+	var chase: Vector3 = him - behind * chase_back + Vector3.UP * chase_up
+	var catch_up: float = 1.0 - exp(-chase_response * delta)
+	_chase_spot = _chase_spot.lerp(chase.lerp(final.origin, settle), catch_up)
+	var exact: float = smoothstep(settle_from.y, 1.0, share)
+	var eye: Vector3 = _chase_spot.lerp(final.origin, exact)
+	var target: Vector3 = him.lerp(final.origin + final_ahead * 10.0, settle)
+	var look: Vector3 = target - eye
+	if look.length() > 0.001:
+		var flat: float = Vector2(look.x, look.z).length()
+		_chase_yaw = lerp_angle(_chase_yaw, atan2(-look.x, -look.z), catch_up)
+		_chase_pitch = lerpf(_chase_pitch, atan2(look.y, flat), catch_up)
+	var yaw: float = lerp_angle(_chase_yaw, atan2(-final_ahead.x, -final_ahead.z), exact)
+	var pitch: float = lerpf(_chase_pitch, asin(clampf(final_ahead.y, -1.0, 1.0)), exact)
+	var most: float = deg_to_rad(max_turn_degrees) * delta
+	_shown_yaw += clampf(angle_difference(_shown_yaw, yaw), -most, most)
+	_shown_pitch += clampf(pitch - _shown_pitch, -most, most)
+	camera.global_transform = Transform3D(
+			Basis.from_euler(Vector3(_shown_pitch, _shown_yaw, 0.0)), eye)
+	camera.fov = lerpf(_start_fov, shot_fov, smoothstep(0.0, 1.0, share))
+	title.set_blur_share(1.0 - share)
 
 
 # The title's pull-back has ended on the view over your shoulder: it's held

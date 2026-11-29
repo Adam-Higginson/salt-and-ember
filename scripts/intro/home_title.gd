@@ -96,6 +96,11 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 
 ## Where it's up to.
 var phase: Phase = Phase.OFF
+## Whether something else moves the camera once you've answered (#294: the
+## walk ashore follows the lantern's flight with it). The title then only
+## hands its camera over ([method title_camera]) and waits for
+## [method end_pull].
+var pull_handed_off: bool = false
 ## The body chosen, once there is one.
 var chosen_body: PlayerLook.Body = PlayerLook.Body.BOY
 ## How much the name is lit just now, 0 to 1.
@@ -126,7 +131,8 @@ func _process(_delta: float) -> void:
 			_camera.global_transform = shot_transform()
 			_light_the_name()
 		Phase.PULLING_BACK:
-			_place_pull()
+			if not pull_handed_off:
+				_place_pull()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -162,6 +168,30 @@ func is_swinging() -> bool:
 ## otherwise [member rowing_camera].
 func end_camera() -> Camera3D:
 	return landing_camera if landing_camera != null else rowing_camera
+
+
+## The title's own camera, while it's up (null before and after).
+func title_camera() -> Camera3D:
+	return _camera
+
+
+## Takes the lantern off his swing, back onto his hook, so he can leave it.
+func release_lantern() -> void:
+	_stop_swinging()
+
+
+## How blurred the far distance is, as a share of [member blur] (1 is the
+## title's own, 0 sharp). For whoever moves the camera after a hand-off.
+func set_blur_share(share: float) -> void:
+	if _attributes != null:
+		_attributes.dof_blur_amount = blur * 0.2 * clampf(share, 0.0, 1.0)
+
+
+## Ends a handed-off pull-back: [member landing_camera] (or the rowing camera)
+## takes over and [signal started] is emitted. Does nothing otherwise.
+func end_pull() -> void:
+	if phase == Phase.PULLING_BACK and pull_handed_off:
+		_finish()
 
 
 ## The camera's place for the close shot, from where the boat is now.
@@ -311,6 +341,8 @@ func _on_chosen(body: PlayerLook.Body) -> void:
 func _pull_back() -> void:
 	phase = Phase.PULLING_BACK
 	pulling_back.emit()
+	if pull_handed_off:
+		return
 	if _camera == null or end_camera() == null:
 		_finish()
 		return

@@ -1054,6 +1054,10 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A ramp collider to take up a small step.** A `CharacterBody3D` walks up slopes (up to `floor_max_angle`) but not up sheer steps. A thin tilted `BoxShape3D` bridging a small difference in height turns it into a slope. *Ours:* `LandingShape` under the jetty's `Walkway`.
 
+**`Path3D` and `Curve3D`.** A `Path3D` node holds a `Curve3D`: points in 3D, each with an in and an out handle that bend the curve between them. Select the node and its points show in the 3D view, where you can drag them. `curve.sample_baked(distance, true)` gives the point that far along it, measured in metres, so moving a distance that eases from 0 to the curve's length (`get_baked_length()`) moves something along it smoothly. *Ours:* `LanternFlight` (the `LanternFlight` node in `home_waters.tscn`), the lantern's flight from his hook to your shoulder; it works out the handles itself so only the points need placing.
+
+**Turning a camera by angles so it can't flip.** Blending two orientations (`Basis.slerp`) takes the shortest way, which is unpredictable when they face nearly opposite ways, and a camera turned that way can roll or swing right round. Keeping a left-right angle (yaw) and an up-down angle (pitch) instead, easing each with `lerp_angle` (which goes the short way round a circle) and limiting how much they may change in a frame (`angle_difference`, then `clampf`), and building the camera's turn with `Basis.from_euler(Vector3(pitch, yaw, 0))`, keeps it level and smooth. *Ours:* `HomeWalk._follow_the_flight`.
+
 ## Islanders: a shared base class and a land walker (#295)
 
 **Inheritance with `extends` and `super()`.** A script can extend another script that has a `class_name`, getting all its variables, signals and functions, and override the ones it wants. `super()` runs the parent's version first. *Ours:* `PersonWalker` holds the waiting, turning and signals every walker needs; `CrewWalker` (the ship's `Walkways`) and `GroundWalker` (open ground) extend it and only decide how a path is found.

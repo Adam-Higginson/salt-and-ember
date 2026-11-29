@@ -22,6 +22,8 @@ func before_test() -> void:
 	# The lantern's talk over the view has its own test; the rest don't wait for it.
 	walk.view_talk = &""
 	walk.hand_over_seconds = 0.3
+	walk.wake_seconds = 0.2
+	(root.get_node(^"LanternFlight") as LanternFlight).seconds = 0.8
 	auto_free(root)
 	_runner = scene_runner(root)
 	_world = root
@@ -69,7 +71,7 @@ func test_the_title_ends_on_you_standing_on_the_jetty() -> void:
 	assert_object(_world.get_viewport().get_camera_3d()).is_same(player.camera_rig.camera)
 	assert_object(_world.title.get_node_or_null("TitleCamera")).is_null()
 	# Held up by the deck, beside the boat.
-	assert_float(player.global_position.y).is_equal_approx(1.325, 0.15)
+	assert_float(player.global_position.y).is_equal_approx(1.1, 0.06)
 	assert_float(player.global_position.distance_to(_world.boat.global_position)).is_less(6.0)
 	# The boat waits for you and your sibling hasn't called.
 	assert_bool(_world.boat.controls_enabled).is_false()
@@ -266,3 +268,76 @@ func test_the_lines_for_the_view_are_in_the_dialogue_files() -> void:
 	var tree: DialogueTree = DialogueLibrary.find(HomeWalk.VIEW_TALK)
 	assert_object(tree).is_not_null()
 	assert_bool(tree.has_section(DialogueTree.START)).is_true()
+
+
+func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:
+	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	await physics_ticks(_runner, 2)
+	# Waking first: still on his hook.
+	assert_bool(bow.is_flying()).is_false()
+	assert_bool(bow.is_away).is_false()
+	assert_bool(await wait_for_signal(bow.landed, 6.0)).is_true()
+	var shoulder: Node3D = _walk.player.get_node(^"Shoulder") as Node3D
+	assert_float(bow.face.global_position.distance_to(shoulder.global_position)).is_less(0.15)
+	# Landing ends the title's pull-back.
+	await physics_ticks(_runner, 1)
+	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
+
+
+func test_the_camera_follows_his_flight_without_whipping_round() -> void:
+	(_world.get_node(^"LanternFlight") as LanternFlight).seconds = 5.5
+	_walk.hold_seconds = 30.0
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	var last: Vector3 = -_world.get_viewport().get_camera_3d().global_basis.z
+	var biggest_turn: float = 0.0
+	var ticks: int = 0
+	while _world.title.phase == HomeTitle.Phase.PULLING_BACK and ticks < 600:
+		await physics_ticks(_runner, 1)
+		ticks += 1
+		var ahead: Vector3 = -_world.get_viewport().get_camera_3d().global_basis.z
+		biggest_turn = maxf(biggest_turn, rad_to_deg(last.angle_to(ahead)))
+		last = ahead
+	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
+	assert_float(biggest_turn).is_less(4.0)
+	# It ends exactly on the view over your shoulder, which takes over.
+	var view: Camera3D = _walk.get_node(^"ViewOverShoulder") as Camera3D
+	assert_object(_world.get_viewport().get_camera_3d()).is_same(view)
+
+
+func test_you_stand_on_the_jettys_planks() -> void:
+	var jetty: Node3D = _world.get_node(^"Island/Jetty") as Node3D
+	var shape: CollisionShape3D = jetty.get_node(^"Walkway/DeckShape") as CollisionShape3D
+	var top: float = shape.position.y + (shape.shape as BoxShape3D).size.y / 2.0
+	# The model, if the art is here; otherwise the greybox deck.
+	var planks: float = _plank_height(jetty)
+	if is_nan(planks):
+		var deck: MeshInstance3D = jetty.get_node(^"Deck") as MeshInstance3D
+		planks = deck.position.y + (deck.mesh as BoxMesh).size.y / 2.0
+	assert_float(top).is_equal_approx(planks, 0.06)
+
+
+# The height of the jetty model's planks in the middle of the deck, in the
+# jetty's space, or NAN without the model.
+func _plank_height(jetty: Node3D) -> float:
+	var model: Node3D = jetty.get_node_or_null(^"Model") as Node3D
+	if model == null:
+		return NAN
+	var best: float = -INF
+	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node: MeshInstance3D = node as MeshInstance3D
+		if not mesh_node.is_visible_in_tree() or mesh_node.mesh == null:
+			continue
+		var faces: PackedVector3Array = mesh_node.mesh.get_faces()
+		var into_jetty: Transform3D = jetty.global_transform.affine_inverse() \
+				* mesh_node.global_transform
+		for i: int in range(0, faces.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(0.0, 10.0, 0.0),
+					Vector3.DOWN, into_jetty * faces[i], into_jetty * faces[i + 1],
+					into_jetty * faces[i + 2])
+			if hit != null:
+				var spot: Vector3 = hit
+				best = maxf(best, spot.y)
+	return best if best > -INF else NAN
