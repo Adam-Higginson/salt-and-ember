@@ -93,7 +93,8 @@ func attach() -> void:
 	_hands.clear()
 	# Not yet in the scene, or with no art (the greybox): nothing to hold.
 	# (Its targets are found by their paths, which need the scene.)
-	if character == null or character.skeleton == null or not character.skeleton.is_inside_tree() 			or not is_inside_tree():
+	if character == null or character.skeleton == null or not is_inside_tree() \
+			or not character.skeleton.is_inside_tree():
 		return
 	var skeleton: Skeleton3D = character.skeleton
 	_forearms = [Vector3.ZERO, Vector3.ZERO]

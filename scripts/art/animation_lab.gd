@@ -473,11 +473,14 @@ func _any_driven() -> bool:
 	return false
 
 
+# The longest stroke on the stage (the old rowing's is shorter than the
+# clip's), so a sheet of the driven rowing covers a whole stroke of each.
 func _stroke_seconds() -> float:
+	var longest: float = 0.0
 	for subject: Subject in _subjects:
 		if subject.boat != null:
-			return subject.boat.stroke.length
-	return 1.3
+			longest = maxf(longest, subject.boat.stroke.length)
+	return longest if longest > 0.0 else 1.3
 
 
 # A paused lab has the driven boats switched off: switch them on for sampling,
