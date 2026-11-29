@@ -48,7 +48,11 @@ signal woken
 @export var extra_turn: float = 0.0
 ## How quickly he turns to face the way he's going while following: higher is
 ## snappier.
-@export var turn_response: float = 5.0
+@export var turn_response: float = 3.0
+## How big the walking lantern's body is against his on the pole (the
+## [LanternSpirit] scene draws him at 1.35): [method grow_to_walking] makes
+## him that size, so the one can take over from the other unseen.
+@export var walking_scale: float = 1.35
 
 ## How warm and bright he is, 0 to 1.
 var warmth: float = 1.0:
@@ -74,6 +78,7 @@ var _base_range: float = 1.0
 ## Where each part sits on the pole: its position and, for his body, its turn.
 var _rest: Dictionary[Node3D, Vector3] = {}
 var _rest_yaw: float = 0.0
+var _rest_scale: Vector3 = Vector3.ONE
 ## What he's following, if anything, and the way he was facing.
 var _leader: Node3D = null
 var _heading_yaw: float = 0.0
@@ -87,6 +92,7 @@ func _ready() -> void:
 		_rest[part] = part.position
 	if face != null:
 		_rest_yaw = face.rotation.y
+		_rest_scale = face.scale
 	_apply()
 
 
@@ -148,6 +154,16 @@ func follow(leader: Node3D) -> void:
 	_goal = null
 	_leader = leader
 	_heading_yaw = face.global_rotation.y
+
+
+## Grows him to the walking lantern's size over [param seconds] (see
+## [member walking_scale]); back on the pole he's his own size again.
+func grow_to_walking(seconds: float = 1.0) -> void:
+	if face == null:
+		return
+	var grow: Tween = create_tween()
+	var walking: Vector3 = _rest_scale * walking_scale
+	grow.tween_property(face, "scale", walking, seconds).set_trans(Tween.TRANS_SINE)
 
 
 ## Whether he's following something just now.
@@ -281,6 +297,7 @@ func _rejoin() -> void:
 		part.reset_physics_interpolation()
 	if face != null:
 		face.rotation.y = _rest_yaw
+		face.scale = _rest_scale
 	_goal = null
 	_returning = false
 
