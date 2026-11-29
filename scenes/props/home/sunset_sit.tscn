@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/sit.gd" id="1_sit"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_interactable"]
+[ext_resource type="AudioStream" path="res://assets/audio/intro/sunset_sit_placeholder.wav" id="3_music"]
+
+[sub_resource type="SphereShape3D" id="ReachShape"]
+radius = 2.6
+
+[node name="SunsetSit" type="Node3D"]
+script = ExtResource("1_sit")
+
+[node name="Reach" type="Area3D" parent="."]
+script = ExtResource("2_interactable")
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("ReachShape")
+
+[node name="Seat" type="Marker3D" parent="."]
+
+[node name="View" type="Camera3D" parent="."]
+editor_description = "Where the camera settles while you sit: behind and a little above and to the side of you, looking along -Z (this node's forward), down the chain to the buoy. Select it and tick Preview to see the frame."
+transform = Transform3D(1, 0, 0, 0, 0.9848, 0.1736, 0, -0.1736, 0.9848, 0.7, 1.5, 2.4)
+fov = 55.0
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_music")
+bus = &"Master"

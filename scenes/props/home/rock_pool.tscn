@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/find.gd" id="1_find"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_interactable"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/stone.tres" id="3_stone"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/still_water.tres" id="4_water"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/crockery.tres" id="5_shell"]
+
+[sub_resource type="CylinderMesh" id="Water"]
+top_radius = 0.9
+bottom_radius = 0.9
+height = 0.04
+radial_segments = 20
+rings = 1
+
+[sub_resource type="SphereMesh" id="Rock"]
+radius = 0.35
+height = 0.5
+radial_segments = 10
+rings = 5
+
+[sub_resource type="CylinderMesh" id="Shell"]
+top_radius = 0.02
+bottom_radius = 0.13
+height = 0.09
+radial_segments = 8
+rings = 1
+
+[sub_resource type="SphereShape3D" id="ReachShape"]
+radius = 2.2
+
+[node name="RockPool" type="Node3D" node_paths=PackedStringArray("taken_node")]
+script = ExtResource("1_find")
+id = &"shell"
+what = "the shell"
+verb = "Take"
+lines = &"rock_pool_shell"
+keepsake = true
+taken_node = NodePath("Shell")
+
+[node name="Reach" type="Area3D" parent="."]
+script = ExtResource("2_interactable")
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("ReachShape")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = ExtResource("4_water")
+mesh = SubResource("Water")
+
+[node name="Rocks" type="Node3D" parent="."]
+
+[node name="R1" type="MeshInstance3D" parent="Rocks"]
+transform = Transform3D(1.2, 0, 0, 0, 1, 0, 0, 0, 0.9, 0.95, 0.1, 0.2)
+material_override = ExtResource("3_stone")
+mesh = SubResource("Rock")
+
+[node name="R2" type="MeshInstance3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 0.9, 0, 0, 0, 1.2, -0.7, 0.08, 0.7)
+material_override = ExtResource("3_stone")
+mesh = SubResource("Rock")
+
+[node name="R3" type="MeshInstance3D" parent="Rocks"]
+transform = Transform3D(1.3, 0, 0, 0, 1.1, 0, 0, 0, 1, -0.2, 0.12, -0.95)
+material_override = ExtResource("3_stone")
+mesh = SubResource("Rock")
+
+[node name="R4" type="MeshInstance3D" parent="Rocks"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0.7, 0.05, -0.8)
+material_override = ExtResource("3_stone")
+mesh = SubResource("Rock")
+
+[node name="Shell" type="MeshInstance3D" parent="."]
+editor_description = "The shell to find, lying in the pool. Hidden once taken."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.07, 0.15)
+material_override = ExtResource("5_shell")
+mesh = SubResource("Shell")

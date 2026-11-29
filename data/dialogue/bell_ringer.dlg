@@ -9,9 +9,16 @@ bell_ringer: Evening. I ring them at sundown. Never once been late.
 -> ask
 
 ~ ask
+? find_carving
+- (Ask about the carving) -> carving
 - (Ask about the bells) -> bells
 - (Say goodnight) -> END
 
 ~ bells
 bell_ringer: One for the day done, and one for the tide. The island likes to be told.
+-> ask
+
+~ carving
+bell_ringer: That? Older than the bells. Older than the tower, some say.
+bell_ringer: Nobody knows who cut it. I dust round it, and I don't ask.
 -> ask

@@ -1,0 +1,192 @@
+class_name Sit
+extends Node3D
+## A place to sit and look (#301): Interact sits you down, the camera
+## settles on its framing, the music starts, and any button gets you up
+## again. The home island's is at the summit mooring stone, looking down the
+## chain to the buoy and the sun on the water. Built to be dropped on any
+## island.
+##
+## Scene: [code]Reach[/code] (an [Interactable3D]: where you stand to use
+## it), [code]Seat[/code] (a [Marker3D]: where you sit, facing along -Z),
+## [code]View[/code] (a [Camera3D]: the framing, which the camera swings to)
+## and [code]Music[/code] (an [AudioStreamPlayer]).
+
+## Emitted when you've sat down.
+signal sat
+## Emitted when you're up again and in control.
+signal stood
+
+## What Interact says.
+@export var prompt_text: String = "Sit and watch the sunset"
+## Seconds the camera takes to swing to the framing, and back.
+@export var swing_seconds: float = 2.0
+## Seconds after sitting before a button gets you up (so the press that sat
+## you down doesn't stand you up again).
+@export var settle_seconds: float = 1.2
+## Seconds the music takes to fade in and out.
+@export var music_fade: float = 3.0
+## How loud the music is at its fullest, in decibels.
+@export var music_db: float = -8.0
+## The player's HUD, hidden while you sit.
+@export var hud: CanvasItem
+
+var _player: Player3D = null
+var _sitting: bool = false
+var _since: float = 0.0
+var _rest: Transform3D
+var _rest_fov: float = 50.0
+var _tween: Tween = null
+
+@onready var _reach: Interactable3D = $Reach
+@onready var _seat: Marker3D = $Seat
+@onready var _view: Camera3D = $View
+@onready var _music: AudioStreamPlayer = $Music
+
+
+func _ready() -> void:
+	_reach.interacted.connect(use)
+	_reach.describe_interact = func(_player_in: Player3D) -> String: return prompt()
+	_rest = _view.global_transform
+	_rest_fov = _view.fov
+	set_process_unhandled_input(false)
+	set_process(false)
+	_loop_music()
+
+
+func _process(delta: float) -> void:
+	_since += delta
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _sitting or _since < settle_seconds:
+		return
+	if _is_press(event):
+		get_viewport().set_input_as_handled()
+		stand_up()
+
+
+# Whether [param event] is a key, mouse button or pad button going down.
+func _is_press(event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	if key != null:
+		return key.pressed and not key.echo
+	var mouse: InputEventMouseButton = event as InputEventMouseButton
+	if mouse != null:
+		return mouse.pressed
+	var pad: InputEventJoypadButton = event as InputEventJoypadButton
+	return pad != null and pad.pressed
+
+
+## What Interact says, or "" while you're sitting.
+func prompt() -> String:
+	return "" if _sitting else prompt_text
+
+
+## Whether you're sitting here.
+func is_sitting() -> bool:
+	return _sitting
+
+
+## Sits [param player] down: they're set on the seat and held, the camera
+## swings to the framing and the music fades in.
+func use(player: Player3D) -> void:
+	if _sitting:
+		return
+	_sitting = true
+	_player = player
+	_since = 0.0
+	set_process(true)
+	set_process_unhandled_input(true)
+	player.controls_enabled = false
+	player.global_position = _seat.global_position
+	player.velocity = Vector3.ZERO
+	player.rotation.y = _seat.global_rotation.y
+	if hud != null:
+		hud.visible = false
+	_swing_to_view()
+	_start_music()
+	sat.emit()
+
+
+## Gets up: the camera swings back, the music fades, and you're in control.
+func stand_up() -> void:
+	if not _sitting:
+		return
+	_sitting = false
+	set_process(false)
+	set_process_unhandled_input(false)
+	_fade_music(-60.0, true)
+	_swing_back()
+
+
+func _swing_to_view() -> void:
+	var from: Camera3D = get_viewport().get_camera_3d()
+	if from != null:
+		_view.global_transform = from.global_transform
+		_view.fov = from.fov
+	_view.make_current()
+	_kill_tween()
+	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_IN_OUT)
+	var start: Transform3D = _view.global_transform
+	var start_fov: float = _view.fov
+	_tween.tween_method(func(t: float) -> void:
+			_view.global_transform = Transform3D(
+					start.basis.slerp(_rest.basis, t), start.origin.lerp(_rest.origin, t))
+			_view.fov = lerpf(start_fov, _rest_fov, t), 0.0, 1.0, swing_seconds)
+
+
+func _swing_back() -> void:
+	_kill_tween()
+	var rig_camera: Camera3D = _player.camera_rig.camera
+	_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var start: Transform3D = _view.global_transform
+	var start_fov: float = _view.fov
+	_tween.tween_method(func(t: float) -> void:
+			var goal: Transform3D = rig_camera.global_transform
+			_view.global_transform = Transform3D(
+					start.basis.slerp(goal.basis, t), start.origin.lerp(goal.origin, t))
+			_view.fov = lerpf(start_fov, rig_camera.fov, t), 0.0, 1.0, swing_seconds * 0.5)
+	_tween.tween_callback(_finish_standing)
+
+
+func _finish_standing() -> void:
+	_player.camera_rig.camera.make_current()
+	_view.global_transform = _rest
+	_view.fov = _rest_fov
+	_player.controls_enabled = true
+	if hud != null:
+		hud.visible = true
+	stood.emit()
+
+
+# The music plays round and round while you sit: a WAV needs its loop set.
+func _loop_music() -> void:
+	var wav: AudioStreamWAV = _music.stream as AudioStreamWAV
+	if wav == null:
+		return
+	wav = wav.duplicate() as AudioStreamWAV
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = wav.data.size() / (2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1) 			/ (2 if wav.stereo else 1)
+	_music.stream = wav
+
+
+func _start_music() -> void:
+	if _music.stream == null:
+		return
+	_music.volume_db = -60.0
+	_music.play()
+	_fade_music(music_db, false)
+
+
+func _fade_music(db: float, stop_after: bool) -> void:
+	var tween: Tween = create_tween()
+	tween.tween_property(_music, "volume_db", db, music_fade)
+	if stop_after:
+		tween.tween_callback(_music.stop)
+
+
+func _kill_tween() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()

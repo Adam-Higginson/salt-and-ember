@@ -13,3 +13,12 @@ narrator: The destination appears to be an island somewhere beyond the fog. Its 
 ~ water_jug
 narrator: Dry. A ring of rainwater marks the wood beneath it.
 -> END
+
+# The home island's optional finds (#301). Find plays these.
+~ rock_pool_shell
+narrator: A small shell, pale as the inside of a lip, wet from the pool.
+narrator: You turn it over. It fits your palm, and it's cool, and you put it in your pocket.
+
+~ bell_tower_carving
+narrator: Cut deep into the old beam: a ship, and a ring of lanterns round her.
+narrator: The cuts are soft with age. You can't tell what it means, only that someone wanted it kept.

@@ -1,0 +1,5 @@
+sunset_sit_placeholder.wav
+
+Generated for this project by a short script (a few sine waves: a slow chord and a
+plucked tune). Our own work, released CC0. It is a placeholder: the island's theme is
+composed by the project's owner and replaces it.

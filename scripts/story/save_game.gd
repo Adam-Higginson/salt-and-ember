@@ -19,8 +19,9 @@ const VERSION: int = 2
 
 ## What's worth keeping, now, as plain data.
 static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = null,
-		look: PlayerLook.Body = PlayerLook.Body.BOY) -> Dictionary:
+		look: PlayerLook.Body = PlayerLook.Body.BOY, pockets: Pockets = null) -> Dictionary:
 	return {
+		"pockets": pockets.to_array() if pockets != null else [],
 		"version": VERSION,
 		"day": time.day if time != null else 1,
 		"morning": time != null and time.is_morning(),
@@ -70,7 +71,7 @@ static func erase() -> void:
 ## conversations remember. A save from before conversations has no flags, and
 ## that's fine; one with memories of home in it (removed in #207) still loads.
 static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
-		dialogue: DialogueState = null) -> void:
+		dialogue: DialogueState = null, pockets: Pockets = null) -> void:
 	var morning: bool = data.get("morning", false)
 	var day: int = data.get("day", 1)
 	var warmth: float = data.get("warmth", 1.0)
@@ -82,6 +83,9 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 	if dialogue != null:
 		var flags: Dictionary = data.get("flags", {})
 		dialogue.restore(flags)
+	if pockets != null:
+		var kept: Array = data.get("pockets", [])
+		pockets.restore(kept)
 
 
 ## Who the player was in the saved voyage [param data]. A save from before
