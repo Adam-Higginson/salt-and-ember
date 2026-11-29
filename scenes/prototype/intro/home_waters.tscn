@@ -48,12 +48,13 @@
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 [ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_stew.tscn" id="109_kitchen"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_stew.tscn" id="115_kitchen"]
 [ext_resource type="Script" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
 [ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="111_fade"]
 [ext_resource type="Resource" path="res://data/tools/chefs_knife.tres" id="112_knife"]
 [ext_resource type="Resource" path="res://data/items/herring.tres" id="113_herring"]
 [ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
+[ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
@@ -61,6 +62,143 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 9
+
+[sub_resource type="Animation" id="Animation_wake_and_fly"]
+resource_name = "lantern_wakes_and_flies"
+length = 12.8
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Rowboat/OnTheHook:current")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Rowboat/FromTheBoat:current")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(2.8),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Shots/DownTheJetty:current")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(6.2),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Shots/OverYourShoulder:current")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(9.6),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Rowboat/FromTheBoat:transform")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(2.8, 6.2),
+"transitions": PackedFloat32Array(-2, 1),
+"update": 0,
+"values": [Transform3D(0.9529, -0.0642, -0.2963, -0.0000, 0.9773, -0.2117, 0.3032, 0.2017, 0.9313, -0.5000, 0.9000, 0.6000), Transform3D(0.0303, -0.7709, -0.6363, -0.0000, 0.6366, -0.7712, 0.9995, 0.0234, 0.0193, -0.5000, 0.9000, 0.6000)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Shots/DownTheJetty:transform")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(6.2, 9.6),
+"transitions": PackedFloat32Array(-2, 1),
+"update": 0,
+"values": [Transform3D(-0.9110, -0.1444, -0.3862, 0.0000, 0.9366, -0.3503, 0.4124, -0.3191, -0.8533, 38.2000, 1.9000, 0.5000), Transform3D(-0.8886, -0.0902, -0.4497, 0.0000, 0.9805, -0.1967, 0.4586, -0.1748, -0.8713, 38.2000, 1.9000, 0.5000)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("LanternFlight/Along:progress_ratio")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(2.6, 6.2, 9.6, 12.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.38, 0.75, 1.0]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Rowboat/BowPole/BowLantern:extra_turn")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(5.4, 7.6),
+"transitions": PackedFloat32Array(-2, 1),
+"update": 0,
+"values": [0.0, 6.2832]
+}
+tracks/8/type = "method"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Walk")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0.05, 2.6, 6.6, 12.65),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{
+"args": [],
+"method": &"wake_lantern"
+},
+{
+"args": [],
+"method": &"start_flight"
+},
+{
+"args": [],
+"method": &"lantern_pleased"
+},
+{
+"args": [],
+"method": &"end_flight"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_clips"]
+_data = {
+&"lantern_wakes_and_flies": SubResource("Animation_wake_and_fly")
+}
+
+[sub_resource type="SphereMesh" id="StandInMesh"]
+radius = 0.15
+height = 0.3
+radial_segments = 8
+rings = 4
 
 [sub_resource type="SphereShape3D" id="BoardingReach"]
 radius = 1.5
@@ -616,6 +754,49 @@ editor_description = "The conversation engine (#294): the lantern's talk over th
 [node name="Conversation" type="Node" parent="Story"]
 script = ExtResource("107_talk")
 
+[node name="Along" type="PathFollow3D" parent="LanternFlight"]
+rotation_mode = 0
+loop = false
+
+[node name="StandIn" type="MeshInstance3D" parent="LanternFlight/Along"]
+editor_description = "Where the lantern would be at this point of the clip: scrub lantern_wakes_and_flies (Clips) and watch it move. Hidden in the game."
+mesh = SubResource("StandInMesh")
+
+[node name="OnTheHook" type="Camera3D" parent="Rowboat"]
+editor_description = "The first shot of the lantern's wake-up (#294): close on him on his hook. Placed when the title hands over exactly where the title's camera is, so there's no jump; this is only roughly there."
+transform = Transform3D(-0.7392, -0.1198, 0.6628, 0.0000, 0.9841, 0.1778, -0.6735, 0.1314, -0.7274, 0.4000, 0.3750, -2.5500)
+fov = 40.0
+far = 1200.0
+
+[node name="FromTheBoat" type="Camera3D" parent="Rowboat"]
+editor_description = "Low in the boat, looking up past the bow pole as he rises and loops out over the water. It rides the boat, so it bobs a little. Its turn is keyed in lantern_wakes_and_flies."
+transform = Transform3D(0.9529, -0.0642, -0.2963, -0.0000, 0.9773, -0.2117, 0.3032, 0.2017, 0.9313, -0.5000, 0.9000, 0.6000)
+fov = 60.0
+far = 1200.0
+
+[node name="Shots" type="Node3D" parent="."]
+editor_description = "The cameras of the lantern's wake-up and the held view (#294). Select one and tick Preview in the 3D view to look through it."
+
+[node name="DownTheJetty" type="Camera3D" parent="Shots"]
+editor_description = "From off the jetty's end, low over the water, facing you: he comes over the top of his loop and swoops down towards the camera. Its turn is keyed in lantern_wakes_and_flies."
+transform = Transform3D(-0.9110, -0.1444, -0.3862, 0.0000, 0.9366, -0.3503, 0.4124, -0.3191, -0.8533, 38.2000, 1.9000, 0.5000)
+fov = 50.0
+far = 1200.0
+
+[node name="OverYourShoulder" type="Camera3D" parent="Shots"]
+editor_description = "The held view (#294): over your left shoulder at the jetty's end, out into the sunset. The clip ends here and the lantern's talk plays over it; then the camera swings into yours."
+transform = Transform3D(0.9957, 0.0157, -0.0914, -0.0000, 0.9856, 0.1690, 0.0928, -0.1682, 0.9814, 37.0500, 3.0000, 7.1000)
+fov = 50.0
+far = 1200.0
+
+[node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
+editor_description = "The lantern's wake-up as a timeline clip (#294): select this and open lantern_wakes_and_flies at the bottom of the editor to scrub it. Tracks: which camera is live (each switch is a cut), the cameras' turns, how far along LanternFlight he is (progress_ratio), his spin (extra_turn), and calls to Walk (wake, set off, pleased, land). The cutscene home_wake.dlg plays it with @play."
+libraries/ = SubResource("AnimationLibrary_clips")
+
+[node name="ClipCues" type="Node" parent="Story"]
+script = ExtResource("109_clips")
+
+
 [node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud")]
 player = NodePath("../Player")
 
@@ -639,7 +820,7 @@ script = ExtResource("105_guard")
 terrain = NodePath("../Island/Terrain/Terrain")
 player = NodePath("../Player")
 
-[node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "rowing_help", "walking_help", "conversation", "summit", "flight")]
+[node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "rowing_help", "walking_help", "conversation", "summit", "flight", "opening_camera", "view_camera")]
 editor_description = "Walking the island before you row out (#294). See HomeWalk: it stands you on the jetty when the title ends, brings the lantern along, and starts the rowing when you get into the boat after the round is done (its `required` flags)."
 script = ExtResource("104_walk")
 player = NodePath("../Player")
@@ -655,6 +836,8 @@ rowing_help = NodePath("../Screen/Help")
 walking_help = NodePath("../Screen/WalkHelp")
 conversation = NodePath("../Story/Conversation")
 flight = NodePath("../LanternFlight")
+opening_camera = NodePath("../Rowboat/OnTheHook")
+view_camera = NodePath("../Shots/OverYourShoulder")
 summit = NodePath("../Island/Mooring")
 
 [node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held", "hide_3d_while_held")]
@@ -669,7 +852,7 @@ prompt = NodePath("../Screen/Lettering/PressAnyButton")
 hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
 
-[node name="Kitchen" parent="." instance=ExtResource("109_kitchen")]
+[node name="Kitchen" parent="." instance=ExtResource("115_kitchen")]
 editor_description = "Your twin's kitchen (#299), built out of sight 300 m above the island. StewBeat fades you in to it from the cottage door; see home_stew.tscn."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 300, 0)
 
