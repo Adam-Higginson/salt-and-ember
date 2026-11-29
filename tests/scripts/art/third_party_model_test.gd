@@ -134,6 +134,48 @@ func _new_dresser(path: String, fit: Vector3 = Vector3.ZERO,
 	return rig
 
 
+func test_double_sided_and_stylised_its_back_faces_are_drawn_as_an_inside() -> void:
+	# An islander's hat brim vanished from underneath (#318): the stylised
+	# shader throws away back faces except on cloth.
+	var dresser: ThirdPartyModel = _new_dresser(STAND_IN_MODEL)[0] as ThirdPartyModel
+	dresser.style = CharacterStyle.new()
+	var mesh: MeshInstance3D = dresser.model.get_node("Mesh") as MeshInstance3D
+	assert_float(_cloth(mesh)).is_equal(0.0)
+
+	dresser.double_sided = true
+
+	mesh = dresser.model.get_node("Mesh") as MeshInstance3D
+	assert_float(_cloth(mesh)).is_equal(1.0)
+
+
+func test_double_sided_and_unstyled_its_materials_draw_both_sides() -> void:
+	var dresser: ThirdPartyModel = _new_dresser(STAND_IN_MODEL)[0] as ThirdPartyModel
+	var original: BaseMaterial3D = _box_material(dresser) as BaseMaterial3D
+
+	dresser.double_sided = true
+
+	var both: BaseMaterial3D = _box_material(dresser) as BaseMaterial3D
+	assert_object(both).is_not_same(original)
+	assert_int(both.cull_mode).is_equal(BaseMaterial3D.CULL_DISABLED)
+	assert_int(original.cull_mode).is_equal(BaseMaterial3D.CULL_BACK)
+
+
+func test_every_islander_draws_both_sides() -> void:
+	var scene: PackedScene = load("res://scenes/prototype/people/islander.tscn") as PackedScene
+	var islander: Node = scene.instantiate()
+	auto_free(islander)
+	assert_bool((islander.get_node("Model/Meshy") as ThirdPartyModel).double_sided).is_true()
+
+
+# The [code]cloth[/code] instance uniform on [param mesh], 0 if unset.
+func _cloth(mesh: MeshInstance3D) -> float:
+	var value: Variant = mesh.get_instance_shader_parameter(&"cloth")
+	if value == null:
+		return 0.0
+	var cloth: float = value
+	return cloth
+
+
 func test_a_model_is_loaded_once_and_kept() -> void:
 	# Making the ship again (as every test does) mustn't load its models from
 	# disk again (#196).
