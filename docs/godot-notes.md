@@ -984,7 +984,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 ## The kid at the oars (#278)
 
-**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingPose` (`scripts/art/rowing_pose.gd`) leans the spine, rolls the shoulders and draws the legs up for each stroke, before `ArmReach` puts the hands on the oars.
+**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingTwist` (`scripts/art/rowing_twist.gd`) twists the shoulders into a turn and breathes the body at rest, before the arms' IK puts the hands on the oars (#291; it replaced `RowingPose`, which bent a sitting pose into a stroke).
 
 **Two-bone IK (a bent elbow).** To put a hand exactly on a point nearer than the arm is long, the upper arm, forearm and the reach make a triangle: knowing all three sides fixes how far along the reach the elbow sits and how far out from it. A "pole" direction picks which way the elbow bends (down and back, for rowing). *Ours:* `ArmReach.elbow_for()`.
 
@@ -1040,7 +1040,6 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.
 
-<<<<<<< HEAD
 ## Finger bones for the kids (#290)
 
 **A bone's rest and its pose.** Every bone has a rest (where the model was made: `get_bone_rest`) and a pose (what the animation or code has set: `get_bone_pose_rotation`). A bone the animation has no track for keeps its rest each frame, so a pose equal to the rest means "nothing moved this bone". *Ours:* `ArmReach.bend(..., only_at_rest)` curls a finger for the relaxed hand only if the clip hasn't moved it, so a Meshy clip (no finger tracks) gets a loose hand and a pack clip (Sword, Harvest) keeps its own fingers.
@@ -1049,8 +1048,6 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Typed dictionaries.** `Dictionary[String, String]` says what the keys and values are, so a wrong one is an error when the script loads, not later. *Ours:* `PROFILE_BONES`, `PROFILE_FINGERS` and `ArmReach.finger_names`.
 
-=======
->>>>>>> origin/294-walk-ashore
 ## Walking the home island (#294)
 
 **Terrain3D collision (`collision_mode`).** Terrain3D draws the land from height maps, so it has no collision until you ask: `collision_mode` is Disabled (0, what it was while the island was only seen from the sea), Dynamic (1 and 2, a patch that follows the camera) or Full (3 and 4, the whole map at once). The game modes (1 and 3) work when playing, the editor modes (2 and 4) also in the editor. *Ours:* `Terrain` in `home_island.tscn` is Full (game), so the player can walk on it; the heights still come from `terrain.data.get_height()`.
@@ -1067,23 +1064,13 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **`Path3D` and `Curve3D`.** A `Path3D` node holds a `Curve3D`: points in 3D, each with an in and an out handle that bend the curve between them. Select the node and its points show in the 3D view, where you can drag them. `curve.sample_baked(distance, true)` gives the point that far along it, measured in metres, so moving a distance that eases from 0 to the curve's length (`get_baked_length()`) moves something along it smoothly. *Ours:* `LanternFlight` (the `LanternFlight` node in `home_waters.tscn`), the lantern's flight from his hook to your shoulder; it works out the handles itself so only the points need placing.
 
-<<<<<<< HEAD
 **Turning a camera by angles so it can't flip.** Blending two orientations (`Basis.slerp`) takes the shortest way, which is unpredictable when they face nearly opposite ways, and a camera turned that way can roll or swing right round. Keeping a left-right angle (yaw) and an up-down angle (pitch) instead, easing each with `lerp_angle` (which goes the short way round a circle) and limiting how much they may change in a frame (`angle_difference`, then `clampf`), and building the camera's turn with `Basis.from_euler(Vector3(pitch, yaw, 0))`, keeps it level and smooth. *Ours:* `HomeWalk._follow_the_flight`.
-=======
+
 **AnimationPlayer clips as a cutscene's timeline.** An `AnimationPlayer` plays clips: tracks of keys over time. A *value* track sets a property (a camera's `transform`, its `current`, a `PathFollow3D`'s `progress_ratio`) and blends between keys; with *discrete* update it jumps instead, which is how a track of cameras' `current` makes cuts. A *method* track calls a function at a moment (only when the game runs, not while you scrub in the editor). Select the AnimationPlayer and the clip shows at the bottom of the editor to scrub, play and move keys. *Ours:* `Clips` in `home_waters.tscn`, the clip `lantern_wakes_and_flies`, played from `home_wake.dlg` by `@play` ([ClipCues]).
 
 **`PathFollow3D`.** A child of a `Path3D` that sits on its curve: set `progress_ratio` from 0 (the start) to 1 (the end) and it moves along it. Animate that one number and anything that follows the node travels the curve at whatever pace the keys give. *Ours:* `LanternFlight/Along`, which the clip moves and `BowLantern.follow()` follows; its `StandIn` ball shows where he'd be while you scrub.
 
 **`@tool` scripts.** A script that starts with `@tool` also runs in the editor, so it can keep a scene tidy as you edit it. Check `Engine.is_editor_hint()` for what should only happen in one or the other. *Ours:* `LanternFlight` smooths its curve's handles as you drag the points, and hides the stand-in ball only in the game.
-
-## Finger bones for the kids (#290)
-
-**A bone's rest and its pose.** Every bone has a rest (where the model was made: `get_bone_rest`) and a pose (what the animation or code has set: `get_bone_pose_rotation`). A bone the animation has no track for keeps its rest each frame, so a pose equal to the rest means "nothing moved this bone". *Ours:* `ArmReach.bend(..., only_at_rest)` curls a finger for the relaxed hand only if the clip hasn't moved it, so a Meshy clip (no finger tracks) gets a loose hand and a pack clip (Sword, Harvest) keeps its own fingers.
-
-**Bones named by the humanoid profile.** `SkeletonProfileHumanoid` names every bone of a standard person, fingers included (`LeftIndexProximal`). A bone map on import renames a skeleton's own bones to those, so clips from any file play on it. *Ours:* `tools/meshy/add_fingers.py` adds the kids' fingers already under those names, and `retarget_import.py meshy_fingers` maps each to itself. `CharacterModel.PROFILE_FINGERS` is the table from the packs' names (`index_01_l`) to them, which `ArmReach.finger_names` hands to `close_hand`.
-
-**Typed dictionaries.** `Dictionary[String, String]` says what the keys and values are, so a wrong one is an error when the script loads, not later. *Ours:* `PROFILE_BONES`, `PROFILE_FINGERS` and `ArmReach.finger_names`.
->>>>>>> origin/294-walk-ashore
 
 ## Islanders: a shared base class and a land walker (#295)
 
@@ -1102,4 +1089,18 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A beat as a small state machine, driven by signals.** An `enum Phase` and public functions that move from one phase to the next, each guarded by "only from the right phase", wired to signals the existing pieces already emit (`CounterSlot.food_made` for the fillet, `CounterSlot.changed` for the pot, `Conversation.ended` for the talks). The steps are public so a test can run the beat without waiting on fades. *Ours:* `StewBeat`.
 
 **Waiting for something deferred.** `call_deferred` runs a function at the end of the frame, after every node's `_ready`: useful when a node needs something another node makes in its own `_ready` (the counters' slots). *Ours:* `StewBeat._wire`.
+
+## Rowing from a clip, held by IK (#291)
+
+**Godot's own IK: `TwoBoneIK3D`.** A `SkeletonModifier3D` (a node under a `Skeleton3D` that changes bones after the animation, every frame) that bends a three-bone chain, like shoulder, elbow and wrist, so its end lands on a target node. One node can hold several chains: `setting_count` and then `set_root_bone_name(i, ...)`, `set_middle_bone_name`, `set_end_bone_name`, `set_target_node`. It only places the end bone's joint: turning the hand is left to whatever comes after. *Ours:* `RowingRig` adds `RowingArms` (both arms to wrist targets beside the handles) and `RowingLegs` (both feet to `FootBrace` markers).
+
+**Pole targets.** Two bones can reach the same point with the middle joint anywhere on a circle round the line between the ends. A pole (`set_pole_node`) says which way the elbow or knee points: towards that node. *Ours:* `ElbowPoleL/R` behind, below and out from the elbows (the way they go pulling oars in); `KneePoleL/R` above and ahead of the knees.
+
+**Modifiers run in order, after the animation.** The skeleton's modifier children run top to bottom each frame, each starting from the last one's result, and `skeleton_updated` fires once they're all done. Read a bone in `_process` and you get the animation's pose, not the IK's. *Ours:* `RowingTwist` (twist and breath) runs before the arms so the hands stay on the handles; `HandGrip` runs after them to turn the palms down and close the fingers; `RowingRig` remembers the solved forearms in `skeleton_updated` to aim the next frame's wrist targets.
+
+**`LookAtModifier3D`.** Turns one bone (a head) towards a target node, with `influence` blending it in (0 the animation's own, 1 looking straight at it). *Ours:* `HeadSteady` turns the head halfway towards `LookAstern`, so it doesn't drop with the body at the catch.
+
+**Showing one moment of an animation.** An `AnimationPlayer` paused and `seek(seconds, true)` shows that moment straight away. Something else can then be the clock. *Ours:* `CharacterModel.shown_clip`/`shown_at`: `RowerFigure` shows the rowing clip at the boat's stroke time every frame, so the body and the oars can't drift apart.
+
+**A resource as data.** A script that `extends Resource` with `@export` fields can be saved as a `.tres` file and loaded like any other resource. *Ours:* `StrokeData` (`data/rowing/relaxed_stroke.tres`) holds the stroke's timing and curves, written from the clip's measurements by `tools/anim/stroke_data.py`.
 

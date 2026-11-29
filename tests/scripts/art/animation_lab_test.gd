@@ -45,6 +45,8 @@ func test_the_boat_and_the_comparison_add_a_second_kid() -> void:
 
 	lab.set_compare(true)
 	assert_int(lab.kids().size()).is_equal(2)
+	# The game's own rowing on the left.
+	assert_bool(lab._subjects[0].driven).is_true()
 
 	lab.select_prop(AnimationLab.Prop.NONE)
 	assert_int(lab.kids().size()).is_equal(1)
@@ -96,6 +98,18 @@ func test_the_ik_toggles_the_hands_on_the_props() -> void:
 	assert_float(lab.kids()[0].grip).is_equal(0.0)
 
 
+func test_in_the_boat_the_ik_toggles_the_rowing_rig() -> void:
+	var lab: AnimationLab = _lab()
+	lab.select_prop(AnimationLab.Prop.ROWBOAT)
+	var rig: RowingRig = lab._subjects[0].rower.rig()
+	assert_bool(rig.active).is_true()
+
+	lab.set_ik(false)
+	assert_bool(rig.active).is_false()
+	lab.set_ik(true)
+	assert_bool(rig.active).is_true()
+
+
 func test_the_speed_stays_between_a_tenth_and_double() -> void:
 	var playback: LabPlayback = LabPlayback.new()
 	playback.speed = 0.01
@@ -143,7 +157,7 @@ func test_a_contact_sheet_lays_its_frames_out_in_a_grid() -> void:
 	assert_int(sheet.get_height()).is_equal(36 + 2 * (270 + 8))
 
 
-func test_the_boat_with_no_clip_chosen_is_driven_by_the_code_rowing() -> void:
+func test_the_boat_with_no_clip_chosen_is_driven_by_the_game_rowing() -> void:
 	var lab: AnimationLab = auto_free(AnimationLab.new())
 	lab.prop = AnimationLab.Prop.ROWBOAT
 	add_child(lab)

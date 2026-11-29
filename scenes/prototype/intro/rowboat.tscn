@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/water/pot_dip.wav" id="20_catch"]
 [ext_resource type="Script" path="res://scripts/sea/rowboat.gd" id="1_boat"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="2_wood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="3_dark"]
@@ -29,6 +30,9 @@ size = Vector3(0.7, 0.55, 0.3)
 
 [sub_resource type="BoxMesh" id="Thwart"]
 size = Vector3(1.2, 0.06, 0.32)
+
+[sub_resource type="BoxMesh" id="Cushion"]
+size = Vector3(0.34, 0.12, 0.3)
 
 [sub_resource type="CylinderMesh" id="Shaft"]
 top_radius = 0.03
@@ -60,6 +64,9 @@ height = 0.3
 editor_description = "Meshy models (docs/meshy.md, Model library): hull assets/third_party/meshy/rowboat_hull (HullModel), oars assets/third_party/meshy/oar (OarModel, twice). Attach points: LanternHook (BowPole, where the lantern hangs), OarlockPort and OarlockStarboard (where the oars pivot; OarPort and OarStarboard sit on them). The greybox shows when the art is missing."
 script = ExtResource("1_boat")
 float_height = 0.3
+oar_sweep_degrees = 20.0
+catch_sound = ExtResource("20_catch")
+catch_pitch = 0.7
 
 [node name="Hull" type="Node3D" parent="."]
 
@@ -116,27 +123,27 @@ position = Vector3(-0.6, 0.3, -0.06)
 position = Vector3(0.6, 0.3, -0.06)
 
 [node name="Oar" type="Node3D" parent="OarStarboard"]
-rotation = Vector3(0, 0, -0.15)
+rotation = Vector3(0, 0, -0.05)
 
 [node name="Shaft" type="MeshInstance3D" parent="OarStarboard/Oar"]
-position = Vector3(0.7, 0, 0)
+position = Vector3(0.55, 0, 0)
 rotation = Vector3(0, 0, -1.5708)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Shaft")
 
 [node name="Blade" type="MeshInstance3D" parent="OarStarboard/Oar"]
-position = Vector3(1.75, 0, 0)
+position = Vector3(1.6, 0, 0)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarStarboard/Oar"]
-position = Vector3(-0.24, 0, 0)
+position = Vector3(-0.39, 0, 0)
 
 [node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar"]
-position = Vector3(-0.425, 0, 0)
+position = Vector3(-0.575, 0, 0)
 
 [node name="OarModel" type="Node3D" parent="OarStarboard/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(0.98, -0.137, 0)
+position = Vector3(0.83, -0.137, 0)
 rotation = Vector3(0, 3.14159, 0)
 scale = Vector3(2.93, 2.93, 2.93)
 script = ExtResource("7_meshy")
@@ -147,39 +154,46 @@ stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 position = Vector3(-0.6, 0.3, -0.06)
 
 [node name="Oar" type="Node3D" parent="OarPort"]
-rotation = Vector3(0, 0, 0.15)
+rotation = Vector3(0, 0, 0.05)
 
 [node name="Shaft" type="MeshInstance3D" parent="OarPort/Oar"]
-position = Vector3(-0.7, 0, 0)
+position = Vector3(-0.55, 0, 0)
 rotation = Vector3(0, 0, 1.5708)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Shaft")
 
 [node name="Blade" type="MeshInstance3D" parent="OarPort/Oar"]
-position = Vector3(-1.75, 0, 0)
+position = Vector3(-1.6, 0, 0)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarPort/Oar"]
-position = Vector3(0.24, 0.03, 0)
+position = Vector3(0.39, 0.03, 0)
 
 [node name="HandleEnd" type="Marker3D" parent="OarPort/Oar"]
-position = Vector3(0.425, 0, 0)
+position = Vector3(0.575, 0, 0)
 
 [node name="OarModel" type="Node3D" parent="OarPort/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(-0.98, -0.137, 0)
+position = Vector3(-0.83, -0.137, 0)
 scale = Vector3(2.93, 2.93, 2.93)
 script = ExtResource("7_meshy")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
-[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip")]
+[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole", "look_astern")]
 position = Vector3(0, 0, -0.2)
 script = ExtResource("11_rower")
 character = NodePath("Character")
 port_grip = NodePath("../OarPort/Oar/Grip")
 starboard_grip = NodePath("../OarStarboard/Oar/Grip")
-seat = Vector3(0, -0.3, -0.1)
+left_elbow_pole = NodePath("ElbowPoleL")
+right_elbow_pole = NodePath("ElbowPoleR")
+left_foot_brace = NodePath("FootBraceL")
+right_foot_brace = NodePath("FootBraceR")
+left_knee_pole = NodePath("KneePoleL")
+right_knee_pole = NodePath("KneePoleR")
+look_astern = NodePath("LookAstern")
+seat = Vector3(0, -0.21, 0.07)
 
 [node name="Body" type="MeshInstance3D" parent="Rower"]
 position = Vector3(0, 0.45, 0)
@@ -238,3 +252,30 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.34, -0.1, -0.62)
 
 [node name="Boathook" parent="Gear" instance=ExtResource("10_hook")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.45, 0.08, 0.5)
+
+[node name="ElbowPoleL" type="Marker3D" parent="Rower"]
+position = Vector3(0.5, 0.1, -0.5)
+
+[node name="ElbowPoleR" type="Marker3D" parent="Rower"]
+position = Vector3(-0.5, 0.1, -0.5)
+
+[node name="FootBraceL" type="Marker3D" parent="Rower"]
+position = Vector3(0.08, -0.13, 0.56)
+
+[node name="FootBraceR" type="Marker3D" parent="Rower"]
+position = Vector3(-0.09, -0.13, 0.54)
+
+[node name="KneePoleL" type="Marker3D" parent="Rower"]
+position = Vector3(0.1, 0.8, 0.6)
+
+[node name="KneePoleR" type="Marker3D" parent="Rower"]
+position = Vector3(-0.13, 0.8, 0.6)
+
+[node name="SeatCushion" type="MeshInstance3D" parent="Rower"]
+editor_description = "A raised seat (#291): the kid sits on it so the oar handles come at chest height, not the shoulders. Greybox until there's art."
+position = Vector3(0, -0.03, 0.07)
+material_override = ExtResource("3_dark")
+mesh = SubResource("Cushion")
+
+[node name="LookAstern" type="Marker3D" parent="Rower"]
+position = Vector3(0, 0.6, 4)
