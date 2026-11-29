@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Person" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/person.gd" id="1_person"]
+
+[resource]
+script = ExtResource("1_person")
+id = &"twin"
+display_name = "Twin"
+role = "your twin, making the supper"
+color = Color(0.78, 0.55, 0.4, 1)
+voice_pitch = 1.25

@@ -1,0 +1,27 @@
+# What the islanders say in passing on the home island, overheard in speech
+# bubbles as you walk by (#295). Same format as ambient.dlg.
+# Placeholder writing: rewrite freely.
+
+~ nets_snagged [weight 2]
+fisherman: Hm. Snagged again. [thought]
+
+~ nets_whistle
+fisherman: Hmm-hm-hmmm. [sound]
+
+~ fish_deep [cooldown 240]
+fisherman: Fish went deep today. Odd. [thought]
+
+~ beans_sulking
+gardener: Come on, beans. Don't sulk. [thought]
+
+~ gardener_hum [weight 2]
+gardener: La, la-la-la. [sound]
+
+~ bell_ready
+bell_ringer: Not long now. [thought]
+
+~ bell_rope
+bell_ringer: Hrm. Rope's drying out. [thought]
+
+~ twin_stew
+twin: Needs salt. It always needs salt. [thought]

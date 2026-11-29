@@ -1047,3 +1047,14 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Bones named by the humanoid profile.** `SkeletonProfileHumanoid` names every bone of a standard person, fingers included (`LeftIndexProximal`). A bone map on import renames a skeleton's own bones to those, so clips from any file play on it. *Ours:* `tools/meshy/add_fingers.py` adds the kids' fingers already under those names, and `retarget_import.py meshy_fingers` maps each to itself. `CharacterModel.PROFILE_FINGERS` is the table from the packs' names (`index_01_l`) to them, which `ArmReach.finger_names` hands to `close_hand`.
 
 **Typed dictionaries.** `Dictionary[String, String]` says what the keys and values are, so a wrong one is an error when the script loads, not later. *Ours:* `PROFILE_BONES`, `PROFILE_FINGERS` and `ArmReach.finger_names`.
+
+## Islanders: a shared base class and a land walker (#295)
+
+**Inheritance with `extends` and `super()`.** A script can extend another script that has a `class_name`, getting all its variables, signals and functions, and override the ones it wants. `super()` runs the parent's version first. *Ours:* `PersonWalker` holds the waiting, turning and signals every walker needs; `CrewWalker` (the ship's `Walkways`) and `GroundWalker` (open ground) extend it and only decide how a path is found.
+
+**Overriding a virtual function.** The base class calls a small function (`_frame()`, saying whose space the path is in) that subclasses replace. The base never needs to know which kind it is. *Ours:* `PersonWalker._frame()` is the world by default and the ship's walkways for `CrewWalker`.
+
+**Inherited scenes and instance overrides.** A scene can be instanced and then have a node's properties changed in the instancing scene (`[node name="Head" parent="Fisherman" index="3"]` with new values). Properties that point at other nodes need the `node_paths=PackedStringArray(...)` list on that node, or the path is read as plain text. *Ours:* `twin.tscn` inherits `islander.tscn`; `home_islanders.tscn` instances it four times.
+
+**Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
+

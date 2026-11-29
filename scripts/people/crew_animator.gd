@@ -39,7 +39,7 @@ enum Mood {
 ## Seconds to blend from one animation into the next.
 @export var blend_seconds: float = 0.3
 ## Their walker, whose walking plays [member walk_animation].
-@export var walker: CrewWalker
+@export var walker: PersonWalker
 ## The animation for walking.
 @export var walk_animation: StringName = &""
 ## A file to borrow [member walk_animation] from, if the model's own file
@@ -102,6 +102,16 @@ func animation_for(for_mood: Mood, lines: int) -> StringName:
 		Mood.WALK:
 			return walk_animation
 	return idle_animation
+
+
+## Changes the animation they idle in (an islander at their nets, then at
+## their rest) and plays it now if they're idle.
+func set_idle(clip: StringName) -> void:
+	idle_animation = clip
+	# The file's animations play once; this one goes round until they move on.
+	if _animator != null and _animator.has_animation(clip):
+		_animator.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_show()
 
 
 ## Their walker has set off or stopped ([param moving]). While they're

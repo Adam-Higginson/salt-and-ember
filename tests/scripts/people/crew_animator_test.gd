@@ -97,6 +97,19 @@ func test_plays_the_models_animations_and_loops_them() -> void:
 	assert_str(player.current_animation).is_equal(IDLE)
 
 
+func test_an_idle_chosen_later_loops_too() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	var extra: Animation = Animation.new()
+	extra.length = 1.0
+	player.get_animation_library(&"").add_animation(&"mend", extra)
+
+	animator.set_idle(&"mend")
+
+	assert_str(player.current_animation).is_equal("mend")
+	assert_int(extra.loop_mode).is_equal(Animation.LOOP_LINEAR)
+
+
 func test_a_missing_animation_leaves_the_last_one_playing() -> void:
 	var animator: CrewAnimator = _animator()
 	var player: AnimationPlayer = _dress_with_stand_in(animator)

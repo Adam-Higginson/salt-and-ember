@@ -24,9 +24,9 @@ This is the script the opening is being rebuilt to (#181), now led by the Unmoor
 
 *Planned, except the rowing (#226) and home waters (#227), which are built as greyboxes. This is the new opening, and it comes before everything below. It replaces Scene 0's title and rail talk and Scene 2's waking, and changes Scene 1's lines. The words here are first drafts, and only the quoted lines are decided; where the beats say "lines to be written", they're open. Greybox shapes first.*
 
-**The premise.** The islands were once anchored by great chains, and the chains are breaking. You are your island's chain-tender, and the lantern is your friend, the buoy's light. You aren't a castaway and you don't lose your memory: you know home. It has drifted away. People find their way by an island's cooking and its songs, and the taste of home is your older sibling's fish stew. Lanterns are one kind of sea spirit among many.
+**The premise.** The islands were once anchored by great chains, and the chains are breaking. You are your island's chain-tender, and the lantern is your friend, the buoy's light. You aren't a castaway and you don't lose your memory: you know home. It has drifted away. People find their way by an island's cooking and its songs, and the taste of home is your twin's fish stew. Lanterns are one kind of sea spirit among many.
 
-**The player never walks ashore here.** Everything is the rowboat, the water and the buoy.
+**It begins ashore (planned, 2026-11-29).** Before Scene U1 you spend about ten minutes on foot on your home island on its last evening: your twin and the fish stew, three islanders, and a hand on the top of the chain. The beats are in the GDD under "The last evening at home"; the scenes here start from the row out.
 
 ### Scene U1: Home waters at dusk (#227)
 
@@ -34,7 +34,7 @@ This is the script the opening is being rebuilt to (#181), now led by the Unmoor
 
 The first shot of the game: your island seen from the water, its lights, bells and chimney smoke, before it's lost. The rowboat is at the jetty and the lantern rides a pole at its bow.
 
-Your older sibling calls from a lit window. You never see them.
+Your sibling calls from a lit window. (As built: nobody is drawn there. Planned: your twin, whom you've just helped start the stew, says it at the cottage door and waves you off.)
 
 **SIBLING (off):** "Back by supper. I'm doing the fish stew."
 
@@ -43,7 +43,7 @@ Out in the dusk is the marker buoy, and the great chain rises from the sea to th
 - *Leaving the jetty:* **LANTERN:** "Off we go. Out to the buoy, light it, home for stew." / "Mind the third post. You always nearly hit the third post."
 - *A fifth of the way:* **LANTERN:** "Smell that? The onions are on already."
 - *Halfway:* **LANTERN:** "Halfway. I counted. I always count." / "Ninety-one strokes, if you don't dawdle. You're dawdling."
-- *Passing the chain:* **LANTERN:** "Evening, chain." / "It hums, you know. You'll feel it when we tie up. Like a cat, only iron."
+- *Passing the chain:* **LANTERN:** "Evening, chain." / "It hums, you know. You'll feel it when we tie up. Like a cat, only iron." (To change: with the evening at home you've already felt it at the summit.)
 - *The buoy in sight:* **LANTERN:** "There she is. Lamp's out again, look." / "Don't worry. I've got plenty."
 - *Nearly there:* **LANTERN:** "Easy on the last bit, or you'll bump her and she sulks."
 - *Alongside:* **LANTERN:** "Bump. ...Gently, I said."
