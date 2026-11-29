@@ -28,6 +28,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_level_the_way()
 	super(delta)
 	_put_on_ground()
 
@@ -63,12 +64,34 @@ func walk_via(points: PackedVector3Array, facing: Vector3 = Vector3.ZERO) -> boo
 func _ground_at(point: Vector3) -> float:
 	if not follow_ground:
 		return point.y
+	var height: float = _ground_height(point)
+	return point.y if is_nan(height) else height
+
+
+# The island's ground height at [param point] (world), or NAN where there's
+# no ground to follow (no terrain, or off its edge). Tests stand in their own.
+func _ground_height(point: Vector3) -> float:
 	if _terrain == null:
 		_terrain = get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) as Terrain3D
 	if _terrain == null:
-		return point.y
-	var height: float = _terrain.data.get_height(point)
-	return point.y if is_nan(height) else height
+		return NAN
+	return _terrain.data.get_height(point)
+
+
+# Puts the way still to go at their own height while they're on the ground,
+# so how far they've left is measured across it (#318). The ground decides
+# their height: measured in 3D, a mark a few centimetres above the ground
+# under their feet beside it (the height read where they set off doesn't
+# always match) is never reached, because each step up is put back on the
+# ground, and they walk on the spot forever.
+func _level_the_way() -> void:
+	if _crewmate == null or not follow_ground or not is_walking:
+		return
+	if is_nan(_ground_height(_crewmate.global_position)):
+		return
+	var height: float = _crewmate.global_position.y
+	for i: int in range(_next, _path.size()):
+		_path[i].y = height
 
 
 func _put_on_ground() -> void:
