@@ -1,7 +1,12 @@
 # Your twin, at the cottage door (#295). Placeholder writing: rewrite freely.
-# The stew beat is #297 and #299's.
+# The stew beat is #297 and #299's: with the fish and herbs in hand you go in
+# (StewBeat opens the cottage door); once it's made, this is the goodbye.
 
 ~ start
+? home_stew
+-> done
+? home_fish and home_herbs
+-> inside
 ? talked.twin >= 2
 twin: Fish and herbs. I'm not asking twice.
 ? else
@@ -45,3 +50,11 @@ twin: Two coins. Don't spend it all at once.
 ~ boat_paid
 twin: It's on the shelf. Don't touch it.
 -> ask
+
+~ inside
+twin: You've got them! Come in, the board's ready.
+-> END
+
+~ done
+twin: Go on, the tide won't wait. Back by supper.
+-> END

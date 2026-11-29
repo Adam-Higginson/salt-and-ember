@@ -41,6 +41,7 @@ var _since: float = 0.0
 var _rest: Transform3D
 var _rest_fov: float = 50.0
 var _tween: Tween = null
+var _music_tween: Tween = null
 ## What was hidden for the sit, and whether it was showing.
 var _hidden: Dictionary[Node, bool] = {}
 
@@ -200,9 +201,9 @@ func _loop_music() -> void:
 	wav = wav.duplicate() as AudioStreamWAV
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
-	var bytes_per_sample: int = 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
-	var channels: int = 2 if wav.stereo else 1
-	wav.loop_end = wav.data.size() / (bytes_per_sample * channels)
+	# Whatever the import compressed it to, the length in seconds times the
+	# rate is the sample count the loop wants.
+	wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
 	_music.stream = wav
 
 
@@ -215,10 +216,13 @@ func _start_music() -> void:
 
 
 func _fade_music(db: float, stop_after: bool) -> void:
-	var tween: Tween = create_tween()
-	tween.tween_property(_music, "volume_db", db, music_fade)
+	# One fade at a time: an old fade-out must not stop a new sit's music.
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music, "volume_db", db, music_fade)
 	if stop_after:
-		tween.tween_callback(_music.stop)
+		_music_tween.tween_callback(_music.stop)
 
 
 func _kill_tween() -> void:

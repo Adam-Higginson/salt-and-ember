@@ -69,3 +69,23 @@ func test_the_press_that_sat_you_down_does_not_stand_you_up() -> void:
 	_sit._unhandled_input(key)
 
 	assert_bool(_sit.is_sitting()).is_true()
+
+
+func test_sitting_again_before_the_music_has_faded_keeps_it_playing() -> void:
+	var music: AudioStreamPlayer = _sit.get_node("Music") as AudioStreamPlayer
+	_sit.use(_player)
+	_sit.stand_up()
+	await wait_for_signal(_sit.stood)
+
+	_sit.use(_player)
+	await get_tree().create_timer(_sit.music_fade + 0.3).timeout
+
+	assert_bool(music.playing).is_true()
+
+
+func test_the_tune_loops_over_its_whole_length() -> void:
+	var music: AudioStreamPlayer = _sit.get_node("Music") as AudioStreamPlayer
+	var wav: AudioStreamWAV = music.stream as AudioStreamWAV
+
+	assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
+	assert_int(wav.loop_end).is_equal(int(wav.get_length() * float(wav.mix_rate)))
