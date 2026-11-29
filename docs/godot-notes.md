@@ -969,3 +969,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A script that extends another of ours.** `SeaStack extends KeepClear` gets the wall's `radius` and `hold_off()` for nothing and adds its own size, so `HomeWaters` treats a stack as one more wall in its `walls` list. *Ours:* `scripts/terrain/sea_stack.gd`.
 
 **Fading a mesh's edges with its vertex colours.** With `transparency` set to *Alpha* and *Vertex Color > Use as Albedo* on, each vertex's colour alpha says how see-through the mesh is there, blended smoothly across each triangle, so a strip can fade out at its edges instead of ending in a line. See-through things are drawn after solid ones, sorted by distance, and don't write depth. *Ours:* `FarIslands`, whose skylines, ends and feet fade into the haze.
+
+## The ship finds you (#231)
+
+**A clip that drives a script through a property.** An `AnimationPlayer` track can key any property, including one a script declares itself. `climb` on `ShipFindsYou` is a plain `float` with a setter, and the `climb_aboard` clip keys it from 0.25 to 1 (`NodePath(".:climb")`); each time the clip changes it, the setter puts you that far up the ladder. So the timing lives on the timeline, where you can scrub it, and the placing lives in code. *Ours:* `swims_to_the_ladder` and `climb_aboard` in `ship_finds_you.tscn`.
+
+**Keying one part of a property.** A value track's path can end in a sub-property: `Surfacing/Afloat/You:position:y` keys only the height, so whatever sets x and z is left alone. *Ours:* the `surfaces` clip brings you up from under the water.
+
+**A stage that rides on something else.** A node can be built in one scene and moved under another node when the game runs: `reparent(ship, false)` keeps its *local* transform, so things laid out in the ship's own space (bow is -z) land in the right place on her, wherever she sails. *Ours:* `ShipFindsYou` keeps its `OnTheShip` node (the rope ladder) in its own scene, so the ship's scene isn't touched, and hands it to the ship at the start.
+
+**Asking where a moving thing will be.** To meet a ship, put the meeting place where she'll stop: `Ship.transform_along(distance)` says where she'd stand that far along her route, and `stopping_distance()` how far she slides while heaving to. *Ours:* the surfacing stage is put down about 80 m ahead of her, and she sails up and heaves to beside it.
+
+**Tests at a faster pace (`Engine.time_scale` in a test).** A test that has to sit through 45 seconds of cutscene sets `Engine.time_scale = 4.0`: every physics tick then counts four times as much game time, so the waits, tweens and the ship all finish in a quarter of the ticks. Put it back to 1 in `after_test()`, or every later test runs fast too. *Ours:* `ship_finds_you_test.gd`.
+
+**A label that flashes brighter than white.** A `Control`'s `modulate` multiplies its colour, and values above 1 (`Color(1.6, 1.6, 1.75)`) push the letters to full white, which then settles to the real colour as the tween eases it down. `pivot_offset` (here the control's middle) is the point it scales about, so the letters shrink to their size from the centre rather than the top-left. *Ours:* `TitleDrop`.
