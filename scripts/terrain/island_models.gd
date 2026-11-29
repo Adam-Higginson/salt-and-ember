@@ -108,3 +108,39 @@ const PEBBLES: PackedStringArray = [
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_4.gltf",
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_5.gltf",
 ]
+
+## The clutter where you'd walk (#281). Pebble clusters for the paths' edges,
+## the cliffs' feet and the coves.
+const PATH_PEBBLES: PackedStringArray = [
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_1.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_2.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_3.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_4.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_5.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Square_1.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Square_3.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Square_5.gltf",
+]
+## Tufts of grass and clover along the paths' edges.
+const TUFTS: PackedStringArray = [
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Wispy_Short.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Wispy_Tall.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Common_Short.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Wispy_Short.gltf",
+	"res://assets/third_party/quaternius_stylized_nature/glTF/Clover_1.gltf",
+]
+## Props: scenes of our own (each with its Meshy model and a greybox stand-in),
+## stood on the ground by [IslandDressing] with [GroundSnap].
+const CRATE: String = "res://scenes/prototype/props/crate.tscn"
+const BARREL: String = "res://scenes/prototype/props/barrel.tscn"
+const ROPE_COIL: String = "res://scenes/props/home/rope_coil.tscn"
+const OIL_CAN: String = "res://scenes/props/home/oil_can.tscn"
+const DRIFTWOOD: String = "res://scenes/prototype/islands/props/driftwood.tscn"
+## Against the cottages' front walls (barrels come up twice: the commonest).
+const DOOR_PROPS: PackedStringArray = [BARREL, CRATE, BARREL, ROPE_COIL]
+## By the jetty.
+const JETTY_PROPS: PackedStringArray = [CRATE, ROPE_COIL, BARREL, OIL_CAN, CRATE]
+## The props that stand upright on a slope (the rest lie along it).
+const UPRIGHT_PROPS: PackedStringArray = [CRATE, BARREL]
+## Every prop scene the plan can ask for.
+const PROP_SCENES: PackedStringArray = [CRATE, BARREL, ROPE_COIL, OIL_CAN, DRIFTWOOD]

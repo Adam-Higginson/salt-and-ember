@@ -7,11 +7,15 @@ extends GameTestSuite
 ## never need the art.
 
 const ISLAND: String = "res://scenes/props/home/home_island.tscn"
+## The clutter's kinds (#281).
+const CLUTTER: Array[int] = [IslandPlanner.Kind.PEBBLE, IslandPlanner.Kind.TUFT, IslandPlanner.Kind.PROP]
 
 var _plan: Array[IslandPlanner.Spot] = []
-# The plants and loose rocks: the plan without the cliff pieces, the boulders and
-# the plants on cliffs' tops.
+# The plants and loose rocks: the plan without the cliff pieces, the boulders,
+# the plants on cliffs' tops and the clutter (#281, tested on its own rules).
 var _plants: Array[IslandPlanner.Spot] = []
+# The clutter (#281): pebbles, tufts and props.
+var _clutter: Array[IslandPlanner.Spot] = []
 var _planner: IslandPlanner = null
 var _terrain: Terrain3D = null
 var _shape: HomeIslandShape = HomeIslandShape.new()
@@ -29,8 +33,11 @@ func before() -> void:
 	_planner = IslandPlanner.new(_height)
 	_plan = _planner.plan()
 	_plants = []
+	_clutter = []
 	for spot: IslandPlanner.Spot in _plan:
-		if spot.kind != IslandPlanner.Kind.CLIFF and spot.kind != IslandPlanner.Kind.BOULDER \
+		if spot.kind in CLUTTER:
+			_clutter.append(spot)
+		elif spot.kind != IslandPlanner.Kind.CLIFF and spot.kind != IslandPlanner.Kind.BOULDER \
 				and not spot.on_cliff:
 			_plants.append(spot)
 
@@ -130,9 +137,11 @@ func test_the_washing_line_is_left_clear() -> void:
 	for spot: IslandPlanner.Spot in _plan:
 		if spot.on_cliff:
 			continue
+		var clear: float = IslandPlanner.CLUTTER_WASHING_CLEAR if spot.kind in CLUTTER \
+				else IslandPlanner.WASHING_CLEAR
 		assert_float(_planner.washing_distance(spot.position.x, spot.position.z)).override_failure_message(
 				"%s at %s is on the washing line" % [spot.model.get_file(), spot.position]
-				).is_greater_equal(IslandPlanner.WASHING_CLEAR - 0.01)
+				).is_greater_equal(clear - 0.01)
 
 
 func test_everything_stands_on_the_ground() -> void:
@@ -196,7 +205,12 @@ func test_shrubs_grow_in_colonies_a_third_of_a_metre_to_a_metre_and_a_half_tall(
 
 func test_every_model_is_one_the_kits_have() -> void:
 	for spot: IslandPlanner.Spot in _plan:
-		if spot.kind in [IslandPlanner.Kind.CLIFF, IslandPlanner.Kind.BOULDER, IslandPlanner.Kind.LANDMARK]:
+		if spot.kind == IslandPlanner.Kind.PROP:
+			# A prop is one of our own scenes (its Meshy model and a stand-in).
+			assert_bool(IslandModels.PROP_SCENES.has(spot.model)).override_failure_message(
+					"%s isn't a prop scene" % spot.model).is_true()
+			assert_bool(ResourceLoader.exists(spot.model)).is_true()
+		elif spot.kind in [IslandPlanner.Kind.CLIFF, IslandPlanner.Kind.BOULDER, IslandPlanner.Kind.LANDMARK]:
 			assert_str(spot.model).starts_with("res://assets/third_party/meshy/")
 			assert_str(spot.model).ends_with(".glb")
 		else:
@@ -594,6 +608,109 @@ func _painted_sun_directions() -> Array[Vector3]:
 	# The shader's default, the spray's four materials and the wake's.
 	assert_int(found.size()).is_greater_equal(6)
 	return found
+
+
+func test_the_clutter_is_within_budget() -> void:
+	# #281: pebbles along the paths, at the cliffs' feet and on the coves;
+	# tufts along the paths; a few dozen props.
+	var most_pebbles: int = IslandPlanner.PATH_PEBBLES.y + IslandPlanner.FOOT_PEBBLES.y \
+			+ IslandPlanner.COVE_PEBBLES.y
+	_assert_count(IslandPlanner.Kind.PEBBLE, Vector2i(IslandPlanner.PATH_PEBBLES.x, most_pebbles))
+	_assert_count(IslandPlanner.Kind.TUFT, IslandPlanner.PATH_TUFTS)
+	_assert_count(IslandPlanner.Kind.PROP, IslandPlanner.PROPS)
+
+
+func test_pebbles_and_tufts_line_the_paths() -> void:
+	# Every 8 m of the main stair path has a pebble or a tuft beside it.
+	var main: PackedVector3Array = HomeIslandShape.paths[0]
+	for i: int in main.size() - 1:
+		var a: Vector2 = Vector2(main[i].x, main[i].z)
+		var b: Vector2 = Vector2(main[i + 1].x, main[i + 1].z)
+		var stretches: int = maxi(floori(a.distance_to(b) / 8.0), 1)
+		for k: int in stretches:
+			var middle: Vector2 = a.lerp(b, (k + 0.5) / stretches)
+			var found: bool = false
+			for spot: IslandPlanner.Spot in _clutter:
+				if spot.kind != IslandPlanner.Kind.PROP \
+						and Vector2(spot.position.x, spot.position.z).distance_to(middle) < 5.0:
+					found = true
+					break
+			assert_bool(found).override_failure_message(
+					"Nothing lines the path near %s" % middle).is_true()
+
+
+func test_the_clutter_keeps_off_the_stones_doorsteps_lamps_and_cottages() -> void:
+	for spot: IslandPlanner.Spot in _clutter:
+		var at: Vector2 = Vector2(spot.position.x, spot.position.z)
+		var what: String = "%s at %s" % [spot.model.get_file(), at]
+		assert_float(_shape.path_at(at.x, at.y).x).override_failure_message(
+				"%s is on the path's stones" % what).is_greater_equal(IslandPlanner.PATH_EDGE.x - 0.01)
+		assert_float(_planner.door_distance(at.x, at.y)).override_failure_message(
+				"%s is on a doorstep" % what).is_greater_equal(IslandPlanner.CLUTTER_DOOR_CLEAR)
+		assert_float(_planner.shelf_distance(at.x, at.y)).override_failure_message(
+				"%s is in a cottage" % what).is_greater(0.29)
+		for lamp: Vector3 in HomeIslandShape.LAMPS:
+			assert_float(Vector2(lamp.x, lamp.z).distance_to(at)).override_failure_message(
+					"%s is at a lamp's foot" % what).is_greater_equal(IslandPlanner.CLUTTER_LAMP_CLEAR)
+		# Props stand clear of the path's worn edge too.
+		if spot.kind == IslandPlanner.Kind.PROP:
+			assert_float(_shape.path_at(at.x, at.y).x).is_greater_equal(IslandPlanner.PATH_EDGE.y - 0.01)
+
+
+func test_the_clutter_stands_on_gentle_dry_ground() -> void:
+	for spot: IslandPlanner.Spot in _clutter:
+		var at: Vector2 = Vector2(spot.position.x, spot.position.z)
+		var ground: float = _height(at.x, at.y)
+		# On the lowest ground under it: never above the ground at its middle.
+		assert_float(ground - spot.position.y).override_failure_message(
+				"%s at %s floats or is buried" % [spot.model.get_file(), spot.position]).is_between(-0.05, 0.6)
+		assert_float(ground).is_greater(0.2)
+		var limit: float = IslandPlanner.PROP_SLOPE + 4.0 if spot.kind == IslandPlanner.Kind.PROP \
+				and spot.model in IslandModels.UPRIGHT_PROPS else IslandPlanner.PEBBLE_SLOPE
+		if spot.model == IslandModels.DRIFTWOOD:
+			limit = IslandPlanner.DRIFTWOOD_SLOPE
+		assert_float(_planner.slope_deg(at.x, at.y)).override_failure_message(
+				"%s at %s is on too steep a slope" % [spot.model.get_file(), at]).is_less_equal(limit + 0.01)
+
+
+func test_props_stand_by_the_doors_the_jetty_and_on_the_coves() -> void:
+	var props: Array[IslandPlanner.Spot] = _of(IslandPlanner.Kind.PROP)
+	# Most cottages have something by their door.
+	var dressed: int = 0
+	for door: Vector2 in IslandPlanner.doors():
+		for prop: IslandPlanner.Spot in props:
+			if Vector2(prop.position.x, prop.position.z).distance_to(door) < 6.0:
+				dressed += 1
+				break
+	assert_int(dressed).is_greater_equal(4)
+	# Gear by the jetty's land end.
+	var by_jetty: int = 0
+	var driftwood: int = 0
+	var jetty_end: Vector2 = HomeIslandShape.JETTY + Vector2(0.0, 6.5)
+	for prop: IslandPlanner.Spot in props:
+		if Vector2(prop.position.x, prop.position.z).distance_to(jetty_end) < 8.0:
+			by_jetty += 1
+		if prop.model == IslandModels.DRIFTWOOD:
+			driftwood += 1
+			# Thrown up on a cove or the beach.
+			assert_float(_shape.shingle_at(prop.position.x, prop.position.z)).is_greater(0.09)
+	assert_int(by_jetty).is_greater_equal(2)
+	assert_int(driftwood).is_greater_equal(2)
+
+
+func test_the_props_are_dropped_onto_the_ground() -> void:
+	var island: Node3D = _dressed_island()
+	var props: int = 0
+	for child: Node in island.get_node("Dressing").get_children():
+		if not child.name.begins_with("Prop"):
+			continue
+		props += 1
+		var prop: Node3D = child as Node3D
+		assert_bool(prop.is_in_group(GroundSnap.GROUNDED_GROUP)).is_true()
+		var meets: Vector2 = GroundSnap.measure(prop, _terrain)
+		assert_float(meets.x).override_failure_message("%s floats" % prop.name).is_between(-0.6, 0.02)
+		assert_float(meets.y).override_failure_message("%s is buried" % prop.name).is_greater(0.05)
+	assert_int(props).is_equal(_of(IslandPlanner.Kind.PROP).size())
 
 
 func _dressed_island() -> Node3D:

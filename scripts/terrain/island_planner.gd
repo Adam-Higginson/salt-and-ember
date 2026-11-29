@@ -23,7 +23,13 @@ extends RefCounted
 ##   walls and on the terraces' edges, flowers by the path and the doors,
 ##   grass in patches.
 
-enum Kind { TREE, SAPLING, SHRUB, SCRUB, FLOWER, GRASS, ROCK, CLIFF, BOULDER, LANDMARK }
+## PEBBLE, TUFT and PROP are the clutter where you'd walk (#281): pebbles and
+## grass tufts lining the paths and at the cliffs' feet, and props (crates,
+## barrels, rope, driftwood) by the doors, the jetty and on the coves. A PROP's
+## model is a scene, which [IslandDressing] stands on the ground with
+## [GroundSnap]; the rest are drawn by [IslandPlants].
+enum Kind { TREE, SAPLING, SHRUB, SCRUB, FLOWER, GRASS, ROCK, CLIFF, BOULDER, LANDMARK,
+		PEBBLE, TUFT, PROP }
 
 ## One planned plant or rock.
 class Spot extends RefCounted:
@@ -115,6 +121,26 @@ const MAJOR_FORMATIONS: Vector2i = Vector2i(10, 15)
 const SECONDARY_FORMATIONS: Vector2i = Vector2i(6, 14)
 const CLIFF_PIECES: Vector2i = Vector2i(60, 110)
 const BOULDERS: Vector2i = Vector2i(8, 20)
+## The clutter (#281): pebble clusters and grass tufts along the paths' edges,
+## pebbles at the cliffs' feet and on the coves, and props.
+const PATH_PEBBLES: Vector2i = Vector2i(60, 170)
+const PATH_TUFTS: Vector2i = Vector2i(70, 220)
+const FOOT_PEBBLES: Vector2i = Vector2i(20, 70)
+const COVE_PEBBLES: Vector2i = Vector2i(16, 60)
+const PROPS: Vector2i = Vector2i(10, 40)
+## Pebbles and tufts line a path from where its stones end (0.95 m from its
+## middle) out to here, inside the low walls (about 1.7 m out).
+const PATH_EDGE: Vector2 = Vector2(1.05, 1.6)
+## Steepest ground, in degrees, the clutter is put on: pebbles and tufts, and
+## a prop (crates and barrels stand upright).
+const PEBBLE_SLOPE: float = 42.0
+const PROP_SLOPE: float = 14.0
+## Driftwood lies along the slope (the coves are steep above the tide).
+const DRIFTWOOD_SLOPE: float = 30.0
+## Clutter keeps a little clear of the doorsteps, lamps and the washing line.
+const CLUTTER_DOOR_CLEAR: float = 1.3
+const CLUTTER_LAMP_CLEAR: float = 0.6
+const CLUTTER_WASHING_CLEAR: float = 1.3
 
 ## A formation's size seen from the front, (width, height) in metres: the
 ## smallest and largest for a major one and a secondary one.
@@ -214,6 +240,7 @@ func plan() -> Array[Spot]:
 	_place_flowers()
 	_place_grass()
 	_place_rocks()
+	_place_clutter()
 	return _spots
 
 
@@ -245,6 +272,12 @@ func door_distance(x: float, z: float) -> float:
 ## How far (x, z) is from the washing line by the jetty cottage (#258): its
 ## two poles are at [constant WASHING_FEET] in that cottage's own frame.
 func washing_distance(x: float, z: float) -> float:
+	return washing_gap(x, z)
+
+
+## [method washing_distance], for code with no planner (the grass carpet's
+## map, #281).
+static func washing_gap(x: float, z: float) -> float:
 	var shelf: Dictionary = HomeIslandShape.SHELVES[0]
 	var pos: Vector3 = shelf["pos"]
 	var yaw: float = shelf["yaw"]
@@ -1239,6 +1272,301 @@ func _place_rocks() -> void:
 		else:
 			_add(Kind.ROCK, _choose(IslandModels.ROCKS), at, _rng.randf_range(0.5, 1.2), 0.9, 0.2)
 		got += 1
+
+
+# --- Clutter (#281) ---------------------------------------------------------
+
+## The small things that make the island hold up close: pebbles and tufts of
+## grass along both edges of every path, pebbles at the cliffs' feet and on
+## the coves, driftwood and rope where the sea leaves them, and crates,
+## barrels, rope and tools by the doors and the jetty.
+func _place_clutter() -> void:
+	_place_path_edges()
+	_place_foot_pebbles()
+	_place_cove_clutter()
+	_place_door_props()
+	_place_jetty_props()
+
+
+## Along each stretch of path, every metre or two on one side or the other,
+## a pebble cluster or a tuft of grass, between the stones' edge and the wall.
+func _place_path_edges() -> void:
+	var pebbles: int = 0
+	var tufts: int = 0
+	for path: PackedVector3Array in HomeIslandShape.paths:
+		for i: int in path.size() - 1:
+			var a: Vector2 = Vector2(path[i].x, path[i].z)
+			var b: Vector2 = Vector2(path[i + 1].x, path[i + 1].z)
+			var length: float = a.distance_to(b)
+			if length < 0.01:
+				continue
+			var along: Vector2 = (b - a) / length
+			var t: float = _rng.randf_range(0.0, 1.0)
+			while t < length:
+				var side: float = 1.0 if _rng.randf() < 0.5 else -1.0
+				var out: float = _rng.randf_range(PATH_EDGE.x, PATH_EDGE.y)
+				var pebble: bool = _rng.randf() < 0.4
+				var size: float = _rng.randf()
+				var at: Vector2 = a + along * t + along.orthogonal() * side * out
+				t += _rng.randf_range(0.5, 1.4)
+				if not _edge_ok(at):
+					continue
+				if pebble and pebbles < PATH_PEBBLES.y:
+					_add_clutter(Kind.PEBBLE, _choose(IslandModels.PATH_PEBBLES), at,
+							lerpf(0.1, 0.2, size), 0.2)
+					pebbles += 1
+				elif not pebble and tufts < PATH_TUFTS.y:
+					var model: String = _choose(IslandModels.TUFTS)
+					var tall: float = lerpf(0.45, 0.8, size) if model.contains("Tall") \
+							else lerpf(0.3, 0.55, size)
+					_add_clutter(Kind.TUFT, model, at, tall, 0.25)
+					tufts += 1
+
+
+## Whether [param at], beside a path, is a spot for a pebble or a tuft: off
+## the stones (of this stretch and any other), on dry ground not too steep,
+## clear of the doorsteps, lamps, washing line and cottages.
+func _edge_ok(at: Vector2) -> bool:
+	var ground: float = _h(at.x, at.y)
+	if is_nan(ground) or ground < 0.6 or slope_deg(at.x, at.y) > PEBBLE_SLOPE:
+		return false
+	return _clutter_clear(at, PATH_EDGE.x) and _free(at, 0.1)
+
+
+## Clear for clutter: at least [param path_clear] from the path's middle, and
+## clear of the doorsteps, lamps, washing line and the cottages themselves.
+func _clutter_clear(at: Vector2, path_clear: float) -> bool:
+	if _shape.path_at(at.x, at.y).x < path_clear:
+		return false
+	if door_distance(at.x, at.y) < CLUTTER_DOOR_CLEAR \
+			or washing_distance(at.x, at.y) < CLUTTER_WASHING_CLEAR:
+		return false
+	for lamp: Vector3 in HomeIslandShape.LAMPS:
+		if Vector2(lamp.x, lamp.z).distance_to(at) < CLUTTER_LAMP_CLEAR:
+			return false
+	return shelf_distance(at.x, at.y) > 0.3
+
+
+## Pebbles at the foot of the rock formations, where stones would fall.
+func _place_foot_pebbles() -> void:
+	var placed: int = 0
+	for pass_index: int in 3:
+		for foot: Vector3 in _feet:
+			if placed >= FOOT_PEBBLES.y:
+				return
+			var facing: Vector2 = Vector2(sin(foot.z), cos(foot.z))
+			var across: Vector2 = Vector2(facing.y, -facing.x)
+			var at: Vector2 = Vector2(foot.x, foot.y) + facing * _rng.randf_range(-0.6, 1.6) \
+					+ across * _rng.randf_range(-3.5, 3.5)
+			var size: float = _rng.randf_range(0.12, 0.26)
+			var ground: float = _h(at.x, at.y)
+			if is_nan(ground) or ground < 0.3 or slope_deg(at.x, at.y) > PEBBLE_SLOPE:
+				continue
+			if not _clutter_clear(at, PATH_CLEAR) or not _free(at, 0.2):
+				continue
+			_add_clutter(Kind.PEBBLE, _choose(IslandModels.PATH_PEBBLES), at, size, 0.3)
+			placed += 1
+
+
+## On each cove and the jetty's beach: a piece or two of driftwood thrown up
+## on the flattest dry shingle, a coil of rope on the first cove and the
+## beach, then pebbles.
+func _place_cove_clutter() -> void:
+	var placed: int = 0
+	var coves: Array[Dictionary] = []
+	coves.append_array(HomeIslandShape.COVES)
+	coves.append({"centre": HomeIslandShape.BEACH_CENTRE, "half": HomeIslandShape.BEACH_HALF})
+	for c: int in coves.size():
+		var cove: Dictionary = coves[c]
+		var centre: Vector2 = cove["centre"]
+		var half: Vector2 = cove["half"]
+		# The driftwood and rope first (they need the room), on the most even
+		# dry spots: a log lies along the slope's contour (the model's length
+		# is along its x), as the sea leaves it.
+		var spots: Array[Vector4] = _cove_spots(centre, half)
+		var wood: int = 0
+		var rope: int = 0
+		var used: Array[Vector2] = []
+		for spot: Vector4 in spots:
+			var at: Vector2 = Vector2(spot.x, spot.y)
+			var apart: bool = true
+			for other: Vector2 in used:
+				if other.distance_to(at) < 2.5:
+					apart = false
+			if not apart or not _free(at, 0.6):
+				continue
+			if wood < 2 and spot.w < 0.2:
+				var size: float = _rng.randf_range(0.22, 0.32)
+				_add_prop(IslandModels.DRIFTWOOD, at, size, spot.z + _rng.randf_range(-0.2, 0.2), 1.0)
+				wood += 1
+				used.append(at)
+			elif rope < 1 and (c == 0 or c == coves.size() - 1) and spot.w < 0.12:
+				_add_prop(IslandModels.ROPE_COIL, at, 1.0, _rng.randf() * TAU, 0.6)
+				rope += 1
+				used.append(at)
+		var pebbles: int = 0
+		for attempt: int in 120:
+			var at: Vector2 = centre + Vector2(_rng.randf_range(-1.0, 1.0) * half.x,
+					_rng.randf_range(-1.0, 1.0) * half.y)
+			var size: float = _rng.randf()
+			var ground: float = _ground(at.x, at.y)
+			if pebbles >= 10 or placed >= COVE_PEBBLES.y:
+				break
+			# On the shingle above the tide, or at its top edge.
+			if is_nan(ground) or ground < 0.4 or ground > 2.4 or _shape.shingle_at(at.x, at.y) < 0.1:
+				continue
+			if at.distance_to(HomeIslandShape.JETTY) < 7.0 or not _clutter_clear(at, PATH_EDGE.y):
+				continue
+			if slope_deg(at.x, at.y) < PEBBLE_SLOPE and _free(at, 0.25):
+				_add_clutter(Kind.PEBBLE, _choose(IslandModels.PATH_PEBBLES), at,
+						lerpf(0.12, 0.24, size), 0.3)
+				pebbles += 1
+				placed += 1
+
+
+## The dry spots on a cove (centre [param centre], half sizes [param half])
+## where a log could lie, most even first: x, z, the turn that lays a log
+## along the contour there, and how uneven the ground under such a log is (in
+## metres, highest minus lowest).
+func _cove_spots(centre: Vector2, half: Vector2) -> Array[Vector4]:
+	var found: Array[Vector4] = []
+	var x: float = -half.x
+	while x <= half.x:
+		var z: float = -half.y
+		while z <= half.y:
+			var at: Vector2 = centre + Vector2(x, z)
+			z += 0.5
+			var ground: float = _h(at.x, at.y)
+			if is_nan(ground) or ground < 0.35 or ground > 2.4 or _shape.shingle_at(at.x, at.y) < 0.1:
+				continue
+			if at.distance_to(HomeIslandShape.JETTY) < 7.0 or not _clutter_clear(at, PATH_EDGE.y):
+				continue
+			if slope_deg(at.x, at.y) > DRIFTWOOD_SLOPE:
+				continue
+			var contour: Vector2 = _uphill(at).orthogonal()
+			var turn: float = atan2(-contour.y, contour.x) if contour != Vector2.ZERO else 0.0
+			found.append(Vector4(at.x, at.y, turn, _ground_spread(at, turn, Vector2(0.7, 0.2))))
+		x += 0.5
+	found.sort_custom(func(a: Vector4, b: Vector4) -> bool:
+		return a.w < b.w if a.w != b.w else (a.x < b.x if a.x != b.x else a.y < b.y))
+	return found
+
+
+## A little group against the front wall of each cottage, either side of its
+## door past the flower pots: barrels, crates, rope.
+func _place_door_props() -> void:
+	# The pots either side of every door (IslandDressing's and the jetty
+	# cottage's own) are there first.
+	for d: int in HomeIslandShape.SHELVES.size():
+		var shelf: Dictionary = HomeIslandShape.SHELVES[d]
+		var pos: Vector3 = shelf["pos"]
+		var half: Vector2 = shelf["half"]
+		var right: Vector2 = Vector2(_door_dirs[d].y, -_door_dirs[d].x)
+		for side: float in [1.0, -1.0]:
+			var pots: Vector2 = Vector2(pos.x, pos.z) + _door_dirs[d] * half.y * 0.97 \
+					+ right * side * IslandDressing.POT_SIDE
+			_taken.append(Vector3(pots.x, pots.y, 0.75))
+	for d: int in HomeIslandShape.SHELVES.size():
+		var shelf: Dictionary = HomeIslandShape.SHELVES[d]
+		var pos: Vector3 = shelf["pos"]
+		var half: Vector2 = shelf["half"]
+		var facing: Vector2 = _door_dirs[d]
+		var right: Vector2 = Vector2(facing.y, -facing.x)
+		var middle: Vector2 = Vector2(pos.x, pos.z)
+		for side: float in [1.0, -1.0]:
+			var along: float = _rng.randf_range(2.9, 3.4)
+			var group: int = _rng.randi_range(1, 3)
+			for _k: int in group:
+				var model: String = _choose(IslandModels.DOOR_PROPS)
+				# Not the same thing twice in a row.
+				if not _spots.is_empty() and _spots[-1].model == model:
+					model = IslandModels.DOOR_PROPS[(IslandModels.DOOR_PROPS.find(model) + 1) \
+							% IslandModels.DOOR_PROPS.size()]
+				var out: float = half.y + 0.45 + _rng.randf_range(0.0, 0.25)
+				var yaw: float = atan2(facing.x, facing.y) + _rng.randf_range(-0.5, 0.5)
+				var at: Vector2 = middle + facing * out + right * side * along
+				along += _rng.randf_range(0.65, 0.85)
+				if along > half.x + 1.6:
+					break
+				if absf(_h(at.x, at.y) - pos.y) > 0.25 or not _prop_ok(at, 0.4):
+					continue
+				_add_prop(model, at, 1.0, yaw, 0.4)
+
+
+## By the jetty's land end, on the ground beside the path: the gear a
+## chain-tender keeps by the water.
+func _place_jetty_props() -> void:
+	var end: Vector2 = Vector2(HomeIslandShape.JETTY.x, HomeIslandShape.JETTY.y + 6.5)
+	var placed: int = 0
+	for attempt: int in 200:
+		if placed >= 3:
+			return
+		var at: Vector2 = end + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(1.5, 6.5)
+		var model: String = _choose(IslandModels.JETTY_PROPS)
+		var yaw: float = _rng.randf() * TAU
+		var ground: float = _h(at.x, at.y)
+		if is_nan(ground) or ground < 0.9 or not _prop_ok(at, 0.45):
+			continue
+		_add_prop(model, at, 1.0, yaw, 0.45)
+		placed += 1
+
+
+## How far the highest ground is above the lowest over a footprint
+## [param half] metres either way (along its x, then its z) round [param at],
+## turned by [param yaw].
+func _ground_spread(at: Vector2, yaw: float, half: Vector2) -> float:
+	var along: Vector2 = Vector2(cos(yaw), -sin(yaw))
+	var across: Vector2 = along.orthogonal()
+	var low: float = INF
+	var high: float = -INF
+	for i: int in 5:
+		for j: int in 3:
+			var p: Vector2 = at + along * half.x * (i / 2.0 - 1.0) + across * half.y * (j - 1.0)
+			var h: float = _ground(p.x, p.y)
+			low = minf(low, h)
+			high = maxf(high, h)
+	return high - low
+
+
+## Whether a prop can stand at [param at]: gentle dry ground, off the path's
+## edge, clear of the doorstep, lamps, washing line and anything else.
+func _prop_ok(at: Vector2, room: float) -> bool:
+	var ground: float = _h(at.x, at.y)
+	if is_nan(ground) or ground < 0.6 or slope_around(at.x, at.y, 0.4) > PROP_SLOPE:
+		return false
+	return _clutter_clear(at, PATH_EDGE.y) and door_distance(at.x, at.y) > DOOR_CLEAR - 0.6 \
+			and _free(at, room)
+
+
+## A pebble cluster or tuft at [param at], [param size] metres tall, taking
+## [param room] metres round it.
+func _add_clutter(kind: int, model: String, at: Vector2, size: float, room: float) -> void:
+	var spot: Spot = Spot.new()
+	spot.kind = kind
+	spot.model = model
+	spot.size = size
+	spot.yaw = _rng.randf() * TAU
+	spot.lean = Vector2(_rng.randf_range(-0.08, 0.08), _rng.randf_range(-0.08, 0.08))
+	# Halfway between the ground at its middle and the lowest under its rim:
+	# small and low, it would sink out of sight on a bank's lip otherwise.
+	var middle: float = _ground(at.x, at.y)
+	spot.position = Vector3(at.x, (middle + minf(middle, _low_under(at, size))) * 0.5, at.y)
+	_spots.append(spot)
+	_taken.append(Vector3(at.x, at.y, room))
+
+
+## A prop (a scene: [IslandDressing] stands it on the ground with
+## [GroundSnap]) at [param at], scaled by [param scale] and turned by
+## [param yaw], taking [param room] metres round it.
+func _add_prop(model: String, at: Vector2, scale: float, yaw: float, room: float) -> void:
+	var spot: Spot = Spot.new()
+	spot.kind = Kind.PROP
+	spot.model = model
+	spot.size = scale
+	spot.yaw = yaw
+	spot.position = Vector3(at.x, _low_under(at, room), at.y)
+	_spots.append(spot)
+	_taken.append(Vector3(at.x, at.y, room))
 
 
 # --- Common ---------------------------------------------------------------

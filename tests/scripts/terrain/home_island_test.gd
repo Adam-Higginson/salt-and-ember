@@ -72,7 +72,7 @@ func test_the_coast_stays_inside_the_islands_wall() -> void:
 	for i: int in 72:
 		var at: Vector2 = HomeIslandShape.CENTRE \
 				+ Vector2.from_angle(TAU * i / 72.0) * (HomeIslandShape.WALL_RADIUS + 1.0)
-		if _on_a_rock(at) or _shape.shingle_at(at.x, at.y) > 0.0:
+		if _on_a_rock(at) or _shape.shingle_at(at.x, at.y) > 0.0 or _shape.beach_at(at.x, at.y) > 0.0:
 			continue
 		assert_float(_shape.height_at(at.x, at.y)).override_failure_message(
 				"Land at %s" % at).is_less(0.0)

@@ -4,6 +4,7 @@
 [ext_resource type="Material" path="res://data/terrain/home_island/material.tres" id="2_material"]
 [ext_resource type="Script" path="res://scripts/terrain/island_dressing.gd" id="3_dressing"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="4_wall"]
+[ext_resource type="Script" path="res://scripts/terrain/island_grass.gd" id="5_grass"]
 
 [node name="HomeIsland" type="Node3D"]
 
@@ -18,3 +19,8 @@ collision_mode = 0
 script = ExtResource("3_dressing")
 terrain = NodePath("../Terrain")
 wall_material = ExtResource("4_wall")
+
+[node name="Grass" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+editor_description = "The near grass carpet (#281): short blades and wildflower clumps grown in 8 m squares round the camera, thickest close by and gone by fade_gone metres, kept off the paths, rock, steep ground, doors, lamps and the washing line by the baked grass map (data/terrain/home_island/grass_map.res). Nothing is saved: it grows when the scene runs."
+script = ExtResource("5_grass")
+terrain = NodePath("../Terrain")
