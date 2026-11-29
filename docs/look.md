@@ -251,7 +251,7 @@ Check it: run `home_waters.tscn`, row away from the jetty and watch the gulls se
 
 The intro starts on the island at walking height, so it has to hold up from a metre and a half away, and from the sea it has to read as green and wooded like the painting, not as grey rock.
 
-- **Grass you walk through.** Two copies of `IslandGrass` in `home_island.tscn`. `Grass` is the near carpet: a 12-blade tuft every 0.2 m (25 a square metre), full out to 16 m and gone by 38 m. `FarGrass` takes over from 26 to 36 m and reaches 75 m: bigger, sparser tufts (8 blades, 0.55 m tall, one every 0.6 m). Both read the baked grass map, so they keep off the paths, the rock, the shingle, the doors, the lamps and the washing line. They grow on any painted grass up to about 40 degrees, thinning to none by 56, so grassy banks aren't bare. To change the density, change `spacing` and `tuft_blades`; to change the reach, change `fade_full`, `fade_gone` and `fade_in`.
+- **Grass you walk through.** Two copies of `IslandGrass` in `home_island.tscn`. `Grass` is the near carpet: a 12-blade tuft every 0.2 m (25 a square metre), full out to 16 m and gone by 38 m. `FarGrass` takes over from 26 to 36 m and reaches 75 m: bigger, sparser tufts (8 blades, 0.55 m tall, one every 0.6 m). Both read the baked grass map (drawn blade by blade since #319, below), so they keep off the paths, the rock, the shingle, the doors, the lamps and the washing line. They grow on any painted grass up to about 40 degrees, thinning to none by 56, so grassy banks aren't bare. To change the density, change `spacing` and `tuft_blades`; to change the reach, change `fade_full`, `fade_gone` and `fade_in`.
 - **Clutter where you walk** (`IslandPlanner._place_clutter`): pebbles and tufts along the paths, pebbles at the cliffs' feet and in the coves, driftwood and rope in the coves, and crates, barrels, rope and an oil can by the doors and the jetty. The jetty cottage has a grass garden with a flagstone path to its door.
 - **Rock up close** (`island_rock.gdshader`): grain, colour breakup, cracks and a bump within about 10 m, moss on the shoulders, and grass draped over each piece's top edge in ragged tongues (`drape`, at most a fifth of the piece's height). The terrain's own rock texture is three times finer within 10 to 26 m.
 - **Green bands from the sea.** `HomeIslandPaint.ledge_at` lays a band of grass every 6.5 m of height across the faces up to about 69 degrees, so the terraces read as green bands over rock. They stay at least 4 to 9 m from the paths and the cottages, where you'd see them close and they would look like carpet up a wall.
@@ -281,3 +281,20 @@ Cost (the viewport's GPU timer, RTX 4090, 1440x810, the nine walking views; othe
 
 Check it: run `home_waters.tscn` from the title and walk from the jetty up to the summit. The views in the PR's sheets are a views file for `tools/capture/` (the session notes have `walk_views2.json`).
 
+
+## Grass blade by blade (#319)
+
+The home island's grass (`Grass` and `FarGrass`, both `IslandGrass`) is drawn by `shaders/meadow_grass.gdshader`, a shader any island can use with its own colours. It follows the Ghost of Tsushima grass talk and its open versions (GodotGrass, Unity-Grass): research notes are in the session notes (`grass-319/research.md`).
+
+- **What the CPU does** is unchanged from #281: it places one instance every `spacing` metres where the grass map allows, with the ground's tint, how green it is there, and (new) the ground's slope. Each instance is now a patch of `tuft_blades` blades (30 near, 8 far) with roots scattered over a square 2.2 times `spacing` wide, so patches overlap and nothing fans out from a point. Each blade has `blade_segments` pieces (4).
+- **What the GPU does** for each blade, from its own random numbers and where it stands:
+  - **Clumps** about `clump_size` (0.7 m) across: blades in one lean the same way, are nearly the same height (`clump_height`) and shade, and are pulled a little towards its middle (`clump_pull`).
+  - **Shape:** it tapers and curves over by `blade_bend`, and is widened when seen edge-on (`edge_thicken`).
+  - **Wind:** a noise of gusts `gust_size` metres across rides the shared wind (`wind_travel`), so you can watch gusts cross the meadow. Under one, the blades bow further (`gust_lean`) and their tips lighten towards `sheen_color`.
+  - **Walking through:** blades within `push_radius` (0.8 m) of the player lean away (`IslandGrass` sets `push_at` from the `player` group each frame).
+- **Light:** each blade's normal is turned outward across its width (`roundness`), then blended towards straight up, mostly near the root (`ground_light_root`, `ground_light_tip`), so clumps shade like soft mounds and melt into the ground. Between `soften_from` and `soften_to` metres the grass softens into masses: its light becomes the ground's and its root-to-tip contrast fades, as a painter would paint a far meadow. `light()` wraps the light round (`light_wrap`) and adds a warm glow through the tips when you look towards the sun (`glow`, `glow_tightness`, `glow_color`).
+- **Colour:** `root_color` (dark among the roots, times `root_shade`), `body_color`, and tips between `tip_lush` and `tip_dry` by the island's greenness and broad patches (`patch_size`, `patch_amount`), all times the ground's tint. Tune the colours on the `Grass` node (its Look group); the rest are shader defaults.
+- **Flowers** are the same shader with `flower_heads` on: thin stems with a round bloom of ten petal points, a warm eye (`eye_color`), and a little light of their own (`bloom_glow`) so the violet dusk doesn't wash them out.
+- **The cove** (`GrassPatch`) still uses `grass_blade.gdshader`, unchanged.
+
+Cost: see the PR for #319 (GPU timer, against `main`).
