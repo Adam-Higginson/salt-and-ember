@@ -137,12 +137,14 @@ func test_the_flows_prepared_beats_hide_their_ending_labels() -> void:
 	auto_free(waters)
 	var water_label: Control = waters.ending
 	beats[0].prepare.call(waters)
+	add_child(waters)
 	assert_object(waters.ending).is_null()
 	assert_bool(water_label.visible).is_false()
 	var grave: IntoTheGrave = beats[2].scene.instantiate() as IntoTheGrave
 	auto_free(grave)
 	var label: Control = grave.ending
 	beats[2].prepare.call(grave)
+	add_child(grave)
 	assert_object(grave.ending).is_null()
 	assert_bool(label.visible).is_false()
 
