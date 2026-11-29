@@ -83,6 +83,11 @@ const SURFACE: Dictionary[StringName, Variant] = {
 ## close, growing to all of it by [member far_end]. Lower keeps near
 ## things cleaner; 1 paints everything the same.
 @export_range(0.0, 1.0) var near_paint: float = 0.4
+## Nearer than this many metres, things get only [member near_paint]; the
+## painting grows from here to all of it by [member far_end], the way a
+## painter keeps the foreground crisp and paints the distance loosely
+## (#270: home waters keeps the first dozen metres almost clean).
+@export var paint_from: float = 0.0
 ## How much of the painted colour is laid over the scenery: below 1 some
 ## of the crisp picture shows through, so the brush softens the textures
 ## instead of replacing them.
@@ -167,6 +172,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## A quad over the whole screen that paints the picture. [param compare] is
 ## the stencil test it's drawn under: "compare_equal" covers stylised
 ## characters only, "compare_not_equal" everything else.
+## How big the scenery's brush is at [param distance] metres, as a share of
+## [member brush]: the same sums as the filter shader (how much painting
+## it gets, times how much the brush has grown with distance).
+func brush_share(distance: float) -> float:
+	var paint: float = lerpf(near_paint, 1.0, smoothstep(paint_from, far_end, distance))
+	return paint * lerpf(1.0, far_brush, smoothstep(far_start, far_end, distance))
+
+
 static func make_filter(compare: String, brush_size: float) -> MeshInstance3D:
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
@@ -210,6 +223,7 @@ func _apply() -> void:
 		_scenery_material = scenery
 		scenery.set_shader_parameter(&"stroke_jitter", scenery_strokes)
 		scenery.set_shader_parameter(&"near_paint", near_paint)
+		scenery.set_shader_parameter(&"paint_from", paint_from)
 		scenery.set_shader_parameter(&"paint_mix", paint_mix)
 		scenery.set_shader_parameter(&"stroke_size", stroke_size)
 		scenery.set_shader_parameter(&"stroke_stretch", stroke_stretch)

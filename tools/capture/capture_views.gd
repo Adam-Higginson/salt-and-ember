@@ -55,8 +55,8 @@ static func list_candidates(root: Node) -> PackedStringArray:
 
 ## Reads views from a JSON file: either a list, or an object with a "views"
 ## list. Each entry has a "name", then either a "position" [x, y, z] with a
-## "look_at" [x, y, z], or a "transform" (twelve numbers: the basis rows, then
-## the origin), and an optional "fov".
+## "look_at" [x, y, z], or a "transform" (twelve numbers: the three rows of
+## the rotation matrix, then the origin), and an optional "fov".
 static func from_file(path: String, default_fov: float,
 		errors: PackedStringArray) -> Array[CaptureView]:
 	if not FileAccess.file_exists(path):
@@ -137,7 +137,7 @@ static func _from_entry(entry: Dictionary, index: int, default_fov: float,
 			errors.append("View '%s': 'transform' needs twelve numbers." % label)
 			return null
 		view.transform = Transform3D(
-			Basis(_vec3(t, 0), _vec3(t, 3), _vec3(t, 6)), _vec3(t, 9))
+			Basis(_vec3(t, 0), _vec3(t, 3), _vec3(t, 6)).transposed(), _vec3(t, 9))
 		return view
 	var pos: Variant = _vector(entry.get("position", null))
 	var target: Variant = _vector(entry.get("look_at", null))

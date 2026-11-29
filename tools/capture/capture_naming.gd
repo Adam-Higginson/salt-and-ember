@@ -46,9 +46,20 @@ static func image_name(scene_path: String, run: String, view: String,
 	return "_".join(parts) + ".png"
 
 
-## Returns the name of the comparison sheet for a run.
+## Returns the name of the comparison sheet for a run. It has a double
+## underscore, which [method slug] can't produce, so no view's PNG can share it.
 static func sheet_name(scene_path: String, run: String) -> String:
-	return "capture_%s_%s_sheet.png" % [slug(scene_path.get_file().get_basename()), run]
+	return "capture_%s_%s__sheet.png" % [slug(scene_path.get_file().get_basename()), run]
+
+
+## Returns [param path] as a plain, absolute, simplified file path: res:// and
+## user:// are turned into the folders they stand for, and ".." parts are
+## folded away, so a containment check sees where it really is.
+static func normalise_dir(path: String) -> String:
+	var plain: String = path
+	if plain.begins_with("res://") or plain.begins_with("user://"):
+		plain = ProjectSettings.globalize_path(plain)
+	return plain.replace("\\", "/").simplify_path()
 
 
 ## Returns true when [param path] is [param folder] or inside it. Both must be

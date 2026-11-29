@@ -82,6 +82,7 @@ func _run() -> void:
 func _check_environment(problems: PackedStringArray) -> void:
 	if DisplayServer.get_name() == "headless":
 		problems.append("Rendering is off (--headless draws nothing). Run without --headless.")
+	_opts.out_dir = CaptureNaming.normalise_dir(_opts.out_dir)
 	var project: String = ProjectSettings.globalize_path("res://")
 	if CaptureNaming.is_inside(_opts.out_dir, project):
 		problems.append("--out is inside the repo (%s). Use a folder outside it." % project)

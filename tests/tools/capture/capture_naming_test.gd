@@ -51,3 +51,25 @@ func test_is_inside_tells_a_folder_from_its_neighbours() -> void:
 	assert_bool(CaptureNaming.is_inside("C:/Repo", "C:/Repo")).is_true()
 	assert_bool(CaptureNaming.is_inside("C:/Repository", "C:/Repo")).is_false()
 	assert_bool(CaptureNaming.is_inside("D:/shots", "C:/Repo")).is_false()
+
+
+func test_a_sheet_can_never_share_a_name_with_a_view() -> void:
+	var run: String = CaptureNaming.run_id(WHEN, 7)
+	for view: String in ["sheet", "Sheet", "_sheet", "x__sheet", "__sheet"]:
+		for state: String in ["", "on"]:
+			assert_str(CaptureNaming.image_name("res://s.tscn", run, view, state)).is_not_equal(
+					CaptureNaming.sheet_name("res://s.tscn", run))
+	assert_str(CaptureNaming.sheet_name("res://s.tscn", run).to_lower()).contains("__sheet")
+
+
+func test_res_and_user_paths_become_real_folders_before_the_repo_check() -> void:
+	var project: String = ProjectSettings.globalize_path("res://")
+	var out: String = CaptureNaming.normalise_dir("res://shots")
+	assert_bool(out.is_absolute_path()).is_true()
+	assert_bool(out.begins_with("res://")).is_false()
+	assert_bool(CaptureNaming.is_inside(out, project)).is_true()
+	assert_bool(CaptureNaming.is_inside(
+			CaptureNaming.normalise_dir(project + "/../elsewhere"), project)).is_false()
+	assert_bool(CaptureNaming.is_inside(
+			CaptureNaming.normalise_dir(project + "/tools/../shots"), project)).is_true()
+	assert_bool(CaptureNaming.normalise_dir("user://x").begins_with("user://")).is_false()

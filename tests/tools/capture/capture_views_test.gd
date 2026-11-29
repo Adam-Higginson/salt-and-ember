@@ -113,6 +113,17 @@ func test_json_can_be_an_object_with_a_views_list_and_a_transform() -> void:
 	assert_float(views[0].fov).is_equal(60.0)
 
 
+func test_a_json_transform_is_read_as_rows_of_the_rotation_matrix() -> void:
+	var errors: PackedStringArray = []
+	# A quarter turn about Y: the camera's -Z ends up pointing along -X.
+	var views: Array[CaptureView] = CaptureViews.from_json(
+			'[{"name": "t", "transform": [0,0,1, 0,1,0, -1,0,0, 1,2,3]}]', 60.0, errors)
+	assert_array(errors).is_empty()
+	assert_vector(-views[0].transform.basis.z).is_equal_approx(
+			Vector3(-1, 0, 0), Vector3.ONE * 0.001)
+	assert_vector(views[0].transform.origin).is_equal(Vector3(1, 2, 3))
+
+
 func test_looking_straight_down_still_works() -> void:
 	var errors: PackedStringArray = []
 	var views: Array[CaptureView] = CaptureViews.from_json(

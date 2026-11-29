@@ -79,6 +79,10 @@ uniform float brush_flow : hint_range(0.0, 1.0) = 0.0;
 // size up close, and grow to all of it by [far_end], so near things stay
 // clean and readable and the painting is mostly in the distance.
 uniform float near_paint : hint_range(0.0, 1.0) = 1.0;
+// Where that growth starts, in metres (#270): nearer than this, things get
+// only [near_paint]; it grows to all of it by [far_end]. PaintedLook's
+// brush_share() does the same sums.
+uniform float paint_from = 0.0;
 // How much of the painted colour is laid over the picture (#172), 0 to 1:
 // below 1 some of the crisp picture shows through, so the dabs soften
 // the textures instead of replacing them.
@@ -204,7 +208,7 @@ void fragment() {
 	// How much of the painting this pixel gets: [near_paint] up close, all
 	// of it far off (from right in front, so it grows over the middle
 	// distance too).
-	float paint = mix(near_paint, 1.0, smoothstep(0.0, far_end, -seen.z));
+	float paint = mix(near_paint, 1.0, smoothstep(paint_from, far_end, -seen.z));
 	vec2 brush_at = SCREEN_UV;
 	// Not on the sky, which is endlessly far.
 	if (stroke_jitter > 0.0 && -seen.z < far_end * 20.0) {
