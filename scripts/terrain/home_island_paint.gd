@@ -13,6 +13,8 @@ const ROCK: int = 1
 const WET_ROCK: int = 2
 const SHINGLE: int = 3
 const FLAGSTONE: int = 4
+## The paths' worn earth, and soil on the steep banks beside them (#306).
+const EARTH: int = 5
 
 ## Slopes (rise over run) between which grass gives way to rock, before the
 ## noise moves them: rock starts to show at about 42 degrees and has taken
@@ -53,10 +55,21 @@ const EARTH_TO: float = 0.95
 const COAST_ABOVE: float = 0.3
 const COAST_WANDER: float = 1.0
 
-## Half the width of the path's flagstones, in metres: the ground is cut a
-## little wider ([constant HomeIslandShape.PATH_HALF_WIDTH]), and grass worn
-## ochre lines the stones.
+## Half the width of the path's worn earth, in metres (#306): the ground is
+## laid level a little narrower ([constant HomeIslandShape.PATH_HALF_WIDTH]),
+## and grass worn ochre lines it.
 const PATH_STONES: float = 0.95
+## Near the paths, where you see the ground from a metre away (#306), turf
+## only grows where you could stand: within [constant NEAR_PATH] metres
+## (fading out by the second) the slope is read this much steeper (rise over
+## run) for rock, so rock starts at about 31 degrees and has taken over by
+## about 45, and soil shows in pockets from about [constant SOIL_FROM] (24
+## degrees) on the way. Further off the island keeps its green bands for the
+## view from the sea.
+const NEAR_PATH: Vector2 = Vector2(4.0, 8.0)
+const NEAR_PATH_STEEPEN: float = 0.3
+const SOIL_FROM: float = 0.45
+const SOIL_TO: float = 0.75
 
 ## The grass's tint is kept under white, so warmer and lighter patches have
 ## room to go up (the colour map can't go past 1).
@@ -71,9 +84,9 @@ const DRY_TINT: Color = Color(1.0, 0.96, 0.66)
 const COOL_TINT: Color = Color(0.72, 0.92, 0.66)
 ## Ochre, worn along the path's edges.
 const OCHRE_TINT: Color = Color(1.0, 0.84, 0.6)
-## The path's flagstones themselves, a warm ochre (#A28C6E on screen), so
-## from the sea the stair path reads as a ribbon zig-zagging up (#273).
-const PATH_TINT: Color = Color(1.0, 0.86, 0.62)
+## The path's worn earth (#306) keeps the texture's own warm colour (#AB7759
+## on screen), so from the sea the path reads as a ribbon zig-zagging up (#273).
+const PATH_TINT: Color = Color(1.0, 0.97, 0.92)
 ## Dry earth, where grass is giving way to rock on a steepening slope.
 const EARTH_TINT: Color = Color(1.0, 0.86, 0.72)
 ## Heather, here and there on the higher grass.
@@ -145,7 +158,9 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 	var path: Vector2 = _shape.path_at(x, z)
 	var path_weight: float = 1.0 - smoothstep(PATH_STONES - 0.3, PATH_STONES + 0.3, path.x)
 	var home: float = _home(x, z)
-	var steep: float = maxf(rock_at(x, z, slope), coast_rock(x, z, h)) * (1.0 - home)
+	var near: float = 1.0 - smoothstep(NEAR_PATH.x, NEAR_PATH.y, path.x)
+	var steep: float = maxf(rock_at(x, z, slope + NEAR_PATH_STEEPEN * near),
+			coast_rock(x, z, h)) * (1.0 - home)
 	if lip > 0.0:
 		var tongues: float = smoothstep(-0.35, 0.25, _edge.get_noise_2d(x * 0.6, z * 0.6))
 		steep *= 1.0 - lip * tongues * SPILL
@@ -160,14 +175,21 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 	if wet > 0.02:
 		spot.overlay = WET_ROCK
 		spot.blend = wet
+	# Soil breaking through the turf on the steeper banks beside the paths,
+	# in pockets, on the way from grass to rock.
+	var soil: float = smoothstep(SOIL_FROM, SOIL_TO, slope) * near * (1.0 - home) \
+			* smoothstep(-0.25, 0.25, _edge.get_noise_2d(x * 1.3 + 17.0, z * 1.3))
+	if spot.base == GRASS and soil > spot.blend and soil > 0.05:
+		spot.overlay = EARTH
+		spot.blend = soil
 	# Shingle in the coves and on the beach (but not on a cliff).
 	var shingle: float = _shape.shingle_at(x, z) * (1.0 - steep)
 	if shingle > 0.02:
 		spot.overlay = SHINGLE
 		spot.blend = shingle
-	# The path's flagstones, on top of everything.
+	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
-		spot.overlay = FLAGSTONE
+		spot.overlay = EARTH
 		spot.blend = path_weight
 	spot.tint = _tint(x, z, h, slope, spot, steep, path.x, home)
 	return spot
@@ -180,7 +202,7 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 ## [param step] metres; it ignores what hides behind what.
 func seen_shares(looking: Vector2, step: float = 1.0) -> PackedFloat32Array:
 	var shares: PackedFloat32Array = PackedFloat32Array()
-	shares.resize(5)
+	shares.resize(6)
 	var towards: Vector2 = -looking.normalized()
 	var total: float = 0.0
 	var reach: float = HomeIslandShape.WALL_RADIUS
@@ -263,9 +285,9 @@ func _home(x: float, z: float) -> float:
 
 func _tint(x: float, z: float, h: float, slope: float, spot: Spot, steep: float,
 		path_distance: float, home: float) -> Color:
-	if spot.overlay == FLAGSTONE and spot.blend > 0.5:
+	if spot.overlay == EARTH and spot.blend > 0.5:
 		return Color(PATH_TINT, 0.5)
-	if spot.base == GRASS and spot.overlay != FLAGSTONE:
+	if spot.base == GRASS:
 		# Broad warm and cool patches, golden higher up.
 		# Broad, calm patches only: from the sea they read as a few big areas
 		# of tone, not mottling.

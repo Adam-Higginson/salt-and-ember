@@ -26,7 +26,8 @@ const PATH: String = "res://data/terrain/home_island/plan.res"
 @export var dips: PackedFloat64Array = PackedFloat64Array()
 @export var formations: PackedInt32Array = PackedInt32Array()
 @export var grounds: PackedFloat64Array = PackedFloat64Array()
-## Bit 0: a ledge; bit 1: stands on a cliff piece's top.
+## Bit 0: a ledge; bit 1: stands on a cliff piece's top; bit 2: rock in a
+## path's bank (#306).
 @export var flags: PackedInt32Array = PackedInt32Array()
 
 
@@ -49,7 +50,8 @@ static func from_spots(spots: Array[IslandPlanner.Spot]) -> IslandPlan:
 		plan.dips.append(spot.dip)
 		plan.formations.append(spot.formation)
 		plan.grounds.append(spot.ground)
-		plan.flags.append((1 if spot.ledge else 0) | (2 if spot.on_cliff else 0))
+		plan.flags.append((1 if spot.ledge else 0) | (2 if spot.on_cliff else 0)
+				| (4 if spot.bank else 0))
 	return plan
 
 
@@ -71,6 +73,7 @@ func spots() -> Array[IslandPlanner.Spot]:
 		spot.ground = grounds[i]
 		spot.ledge = flags[i] & 1 != 0
 		spot.on_cliff = flags[i] & 2 != 0
+		spot.bank = flags[i] & 4 != 0
 		made.append(spot)
 	return made
 

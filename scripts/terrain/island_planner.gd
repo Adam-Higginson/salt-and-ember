@@ -68,6 +68,9 @@ class Spot extends RefCounted:
 	var ground: float = 0.0
 	## Stands on a cliff piece's top, not on the ground (a ledge plant).
 	var on_cliff: bool = false
+	## For a cliff piece: rock holding up a bank beside a path (#306), at the
+	## walkway's edge, rather than part of a formation seen from the sea.
+	var bank: bool = false
 
 
 ## A group of cliff pieces that reads as one rock mass from the sea.
@@ -97,6 +100,20 @@ const ROCK_SLOPE: float = 60.0
 ## Clear ground kept from the path's centre line: its half width (1.4 m) and
 ## a bit over half a metre more.
 const PATH_CLEAR: float = 2.0
+## Rock in the paths' banks (#306): every so many metres along a path, on
+## each side, where the ground rises at least [constant BANK_RISE] metres
+## above the path within [constant BANK_LOOK] metres of its edge and steeper
+## than [constant BANK_STEEP] degrees, a cliff piece stands with its face to
+## the path, its front this far from the path's middle, as tall as the bank
+## plus a little (between [constant BANK_TALL]) and sunk this share of its
+## height.
+const BANK_EVERY: float = 2.2
+const BANK_RISE: float = 1.1
+const BANK_LOOK: float = 2.4
+const BANK_STEEP: float = 34.0
+const BANK_FRONT: float = 1.3
+const BANK_TALL: Vector2 = Vector2(1.4, 4.5)
+const BANK_SINK: float = 0.3
 ## Where the washing line's poles stand, in the jetty cottage's frame (the
 ## same numbers as [member SmallLife.washing_feet]), and the clear ground kept
 ## round the line.
@@ -234,6 +251,7 @@ func plan() -> Array[Spot]:
 	_feet = []
 	formations = []
 	_place_cliffs()
+	_place_bank_rocks()
 	_place_landmarks()
 	_place_trees()
 	_place_shrubs()
@@ -813,6 +831,80 @@ func _add_boulder(at: Vector2, scale: float) -> bool:
 	return true
 
 
+# --- Rock in the paths' banks (#306) ----------------------------------------
+
+## Where a path cuts into a steep bank, the heightmap (a point every half
+## metre) can only make a smooth, flat-faced slope; seen from the path a
+## metre away that reads as painted plaster, not rock. So rock pieces stand
+## in those banks, faces to the path, as in the painted reference: the path
+## runs between real rock.
+func _place_bank_rocks() -> void:
+	var placed: Array[Vector2] = []
+	for path: PackedVector3Array in HomeIslandShape.walked(BANK_EVERY):
+		for i: int in path.size() - 1:
+			var a: Vector3 = path[i]
+			var b: Vector3 = path[i + 1]
+			var along: Vector2 = Vector2(b.x - a.x, b.z - a.z)
+			if along.length() < 0.5:
+				continue
+			along = along.normalized()
+			var mid: Vector2 = Vector2(a.x + b.x, a.z + b.z) * 0.5
+			var path_height: float = (a.y + b.y) * 0.5
+			for side: float in [1.0, -1.0]:
+				var out: Vector2 = along.orthogonal() * side
+				var edge: Vector2 = mid + out * (HomeIslandShape.PATH_HALF_WIDTH + 0.4)
+				var far: Vector2 = edge + out * BANK_LOOK
+				var rise: float = _h(far.x, far.y) - path_height
+				if is_nan(rise) or rise < BANK_RISE:
+					continue
+				if _h(far.x, far.y) - _h(edge.x, edge.y) < tan(deg_to_rad(BANK_STEEP)) * BANK_LOOK * 0.6:
+					continue
+				_add_bank_rock(mid, out, path_height, rise, placed)
+
+
+func _add_bank_rock(mid: Vector2, out: Vector2, path_height: float, rise: float,
+		placed: Array[Vector2]) -> void:
+	var model: String = IslandModels.CLIFFS[0] if _rng.randf() < 0.75 else IslandModels.CLIFFS[1]
+	var fit: Vector3 = IslandModels.FIT[model]
+	var tall: float = clampf(rise + _rng.randf_range(0.2, 0.8), BANK_TALL.x, BANK_TALL.y) \
+			/ (1.0 - BANK_SINK)
+	var wide: float = _rng.randf_range(1.8, 3.0)
+	var deep: float = _rng.randf_range(1.8, 2.6)
+	var stretch: Vector3 = Vector3(wide / fit.x, tall / fit.y, deep / fit.z)
+	stretch.x = clampf(stretch.x, stretch.y / MAX_STRETCH, stretch.y)
+	var size: Vector3 = fit * stretch
+	var centre: Vector2 = mid + out * (BANK_FRONT + size.z * 0.5) \
+			+ out.orthogonal() * _rng.randf_range(-0.4, 0.4)
+	for other: Vector2 in placed:
+		if other.distance_to(centre) < size.x * 0.55:
+			return
+	var spot: Spot = Spot.new()
+	spot.kind = Kind.CLIFF
+	spot.bank = true
+	spot.model = model
+	# Its face (+Z) towards the path.
+	spot.yaw = atan2(-out.x, -out.y) + _rng.randf_range(-0.12, 0.12)
+	spot.dip = _rng.randf_range(-0.12, 0.12)
+	spot.lean = Vector2(_rng.randf_range(-0.12, 0.0), 0.0)
+	spot.scale3 = stretch
+	spot.size = size.y
+	# Nothing of it may reach another walkway (a zig-zag's next stretch), a
+	# door, a cottage or a lamp.
+	spot.position = Vector3(centre.x, path_height - tall * BANK_SINK, centre.y)
+	for corner: Vector3 in piece_corners(spot):
+		if _shape.path_at(corner.x, corner.z).x < HomeIslandShape.PATH_HALF_WIDTH + 0.25 \
+				or door_distance(corner.x, corner.z) < DOOR_CLEAR \
+				or shelf_distance(corner.x, corner.z) < 0.5:
+			return
+	for lamp: Vector3 in HomeIslandShape.LAMPS:
+		if Vector2(lamp.x, lamp.z).distance_to(centre) < 2.5:
+			return
+	spot.ground = path_height
+	_spots.append(spot)
+	_taken.append(Vector3(centre.x, centre.y, 1.2))
+	placed.append(centre)
+
+
 # --- Landmark trees -------------------------------------------------------
 
 ## The big windswept trees that break the island's outline and make it read
@@ -1190,7 +1282,8 @@ func _flower_ok(at: Vector2) -> bool:
 
 ## A random spot on the downhill side of the path, past its retaining wall.
 func _below_path() -> Vector2:
-	var path: PackedVector3Array = HomeIslandShape.paths[_rng.randi() % HomeIslandShape.paths.size()]
+	var walked: Array[PackedVector3Array] = HomeIslandShape.walked(2.0)
+	var path: PackedVector3Array = walked[_rng.randi() % walked.size()]
 	var i: int = _rng.randi() % (path.size() - 1)
 	var a: Vector3 = path[i]
 	var b: Vector3 = path[i + 1]
@@ -1204,7 +1297,8 @@ func _below_path() -> Vector2:
 
 ## A random spot a little off the path's edge, either side.
 func _beside_path() -> Vector2:
-	var path: PackedVector3Array = HomeIslandShape.paths[_rng.randi() % HomeIslandShape.paths.size()]
+	var walked: Array[PackedVector3Array] = HomeIslandShape.walked(2.0)
+	var path: PackedVector3Array = walked[_rng.randi() % walked.size()]
 	var i: int = _rng.randi() % (path.size() - 1)
 	var a: Vector3 = path[i]
 	var b: Vector3 = path[i + 1]
@@ -1330,7 +1424,7 @@ func _place_clutter() -> void:
 func _place_path_edges() -> void:
 	var pebbles: int = 0
 	var tufts: int = 0
-	for path: PackedVector3Array in HomeIslandShape.paths:
+	for path: PackedVector3Array in HomeIslandShape.walked(2.0):
 		for i: int in path.size() - 1:
 			var a: Vector2 = Vector2(path[i].x, path[i].z)
 			var b: Vector2 = Vector2(path[i + 1].x, path[i + 1].z)

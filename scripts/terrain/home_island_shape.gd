@@ -32,9 +32,30 @@ const SUMMIT: float = 40.0
 const PLATEAU_RADIUS: float = 7.0
 ## How steeply the rocky core falls away beyond the plateau (rise over run).
 const CORE_SLOPE: float = 1.4
-## Where the stone path starts to blend back into the hillside, in metres.
-const PATH_HALF_WIDTH: float = 1.4
-const PATH_FADE: float = 2.6
+## The path's walkway (#306): this far either side of its line the ground
+## is laid at the path's height, so about 1.7 m to walk on.
+const PATH_HALF_WIDTH: float = 0.85
+## How far from its line the path still shapes the ground: its banks and
+## shoulders, fading out by here (in metres).
+const PATH_REACH: float = 9.0
+## The steepest a bank cut for the path rises on grassy ground (rise over
+## run, between these two: 29 to 36 degrees, wandering with noise). Where the
+## hillside itself is steeper the bank keeps the hillside's own slope (rock
+## stays rock), up to [constant PATH_ROCK_STEEPEST].
+const PATH_BANK: Vector2 = Vector2(0.55, 0.73)
+const PATH_ROCK_STEEPEST: float = 2.7
+## Below the path its edge rounds over as a shoulder (rise over run, about
+## 23 degrees) for this many metres, then the ground falls as it likes.
+const PATH_SHOULDER: float = 0.42
+const PATH_SHOULDER_WIDTH: float = 1.2
+## How softly the banks' top and foot are rounded, in metres.
+const PATH_ROUND: float = 0.35
+## The cells, in metres, that the path's pieces are sorted into for finding
+## the nearest quickly.
+const PATH_CELL: float = 3.0
+## How far along a path two of its pieces must be to count as different
+## stretches (as where a zig-zag doubles back), in metres.
+const PATH_STRETCH: float = 4.0
 ## How much bigger the island is across than it first was (#270, pass 4: 130 m
 ## or so at the waterline, was 80): the shoulders' outlines wander, and the
 ## grass swells, over distances this much longer, so the land keeps its broad
@@ -167,10 +188,11 @@ const SHELF_MARGIN: float = 2.5
 ## from the sea as a lit thread. Each stands on a little flat pad at the
 ## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
-	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.43, 27.7), Vector3(17.6, 10.00, 21.5),
-	Vector3(11.4, 15.58, 34.5), Vector3(0.1, 20.67, 39.6), Vector3(-6.6, 26.65, 46.9),
-	Vector3(-2.6, 33.63, 55.1), Vector3(-7.2, 40.00, 63.8), Vector3(33.0, 20.30, 68.7),
-	Vector3(25.9, 28.02, 70.9), Vector3(13.8, 34.91, 72.6),
+	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.49, 27.7), Vector3(17.6, 10.13, 21.5),
+	Vector3(11.5, 15.57, 34.8), Vector3(0.1, 20.84, 39.6), Vector3(-6.6, 26.45, 46.9),
+	Vector3(9.7, 26.80, 49.0), Vector3(0.3, 38.60, 59.7), Vector3(33.0, 19.91, 68.7),
+	Vector3(25.9, 28.03, 70.9), Vector3(13.8, 34.95, 72.6), Vector3(-6.8, 32.30, 53.2),
+	Vector3(-13.4, 34.50, 58.9),
 ]
 const LAMP_PAD: float = 1.8
 ## How far from the path's middle its stairs run on untouched by a lamp's pad.
@@ -192,8 +214,12 @@ static var paths: Array[PackedVector3Array] = [
 	Vector3(13.3, 14.37, 31.7),
 	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-2.9, 24.46, 43.0),
 	Vector3(-5.8, 26.45, 45.3),
-	Vector3(0.0, 30.51, 50.0), Vector3(-5.8, 35.25, 55.8), Vector3(-3.3, 37.6, 59.2),
-	Vector3(-6.7, 40.0, 61.7), Vector3(-4.2, 40.0, 64.6)]),
+	# Up the rock band below the summit (#306): east along the terrace under
+	# it, back west on a ledge climbing along the band, then east again over
+	# the summit's grassy cap, so it zig-zags instead of climbing straight up.
+	Vector3(2.0, 26.5, 47.4), Vector3(8.3, 26.8, 49.0), Vector3(0.5, 29.9, 50.4),
+	Vector3(-6.0, 32.3, 54.5), Vector3(-12.0, 34.5, 58.6), Vector3(-1.0, 38.6, 60.2),
+	Vector3(-4.2, 40.0, 64.6)]),
 	# Along the hillside to the third cottage.
 	PackedVector3Array([Vector3(13.3, 14.37, 31.7), Vector3(5.0, 14.29, 30.3), Vector3(-6.7, 14.29, 31.7),
 	Vector3(-16.7, 14.29, 33.3), Vector3(-19.2, 14.29, 36.7)]),
@@ -262,9 +288,16 @@ var _coast: FastNoiseLite = FastNoiseLite.new()
 # Round each shoulder's edge: which parts are cliff and which a grassy bank.
 var _sectors: FastNoiseLite = FastNoiseLite.new()
 var _rocks: Array[Vector4] = []
-## Each path segment as (x1, z1, x2, z2) and its heights (y1, y2).
-var _segments: Array[Vector4] = []
-var _segment_heights: Array[Vector2] = []
+## The paths as walked ([PathLine]), built once from [member paths].
+static var _lines: Array[PathLine] = []
+## Each piece of the walked paths, start and end (x, height, z), and the
+## pieces in each [constant PATH_CELL] cell (by the cell of their middle).
+static var _piece_from: PackedVector3Array = PackedVector3Array()
+static var _piece_to: PackedVector3Array = PackedVector3Array()
+## Which path each piece belongs to, and how far along it it starts (metres).
+static var _piece_line: PackedInt32Array = PackedInt32Array()
+static var _piece_along: PackedFloat32Array = PackedFloat32Array()
+static var _cells: Dictionary = {}
 
 
 func _init() -> void:
@@ -299,12 +332,7 @@ func _init() -> void:
 	_sectors.frequency = 0.06 / GROWN
 	_rocks.assign(ROCKS)
 	_scatter_rocks()
-	for path: PackedVector3Array in paths:
-		for i: int in path.size() - 1:
-			var a: Vector3 = path[i]
-			var b: Vector3 = path[i + 1]
-			_segments.append(Vector4(a.x, a.z, b.x, b.z))
-			_segment_heights.append(Vector2(a.y, b.y))
+	_lay_out_paths()
 
 
 ## The ground's height at (x, z): above 0 is land, below is the sea floor.
@@ -324,7 +352,7 @@ func height_at(x: float, z: float) -> float:
 	if steep > 0.0 and h > 0.0:
 		h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0)
 	h = _lay_shelves(x, z, h)
-	h = _lay_path(x, z, h)
+	h = _lay_path(x, z, h, slope)
 	# The fixed pieces last, so nothing laid before can cut under them.
 	h = _lay_footings(x, z, h)
 	h = maxf(h, _rock_height(x, z))
@@ -334,20 +362,37 @@ func height_at(x: float, z: float) -> float:
 ## How far (x, z) is from the nearest bit of path, in metres, and the path's
 ## height there: x is the distance, y the height.
 func path_at(x: float, z: float) -> Vector2:
-	var best: float = INF
-	var best_h: float = 0.0
-	var p: Vector2 = Vector2(x, z)
-	for i: int in _segments.size():
-		var s: Vector4 = _segments[i]
-		var a: Vector2 = Vector2(s.x, s.y)
-		var ab: Vector2 = Vector2(s.z, s.w) - a
-		var t: float = clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
-		var d: float = p.distance_to(a + ab * t)
-		if d < best:
-			best = d
-			var heights: Vector2 = _segment_heights[i]
-			best_h = lerpf(heights.x, heights.y, t)
-	return Vector2(best, best_h)
+	var near: Vector2 = _nearest_piece(x, z, 2)
+	if near.x < INF:
+		return near
+	# Far from every path: look at them all.
+	return _nearest_piece(x, z, -1)
+
+
+## The paths as you walk them (#306): smooth lines with their steps, worked
+## out from [member paths].
+static func lines() -> Array[PathLine]:
+	_lay_out_paths()
+	return _lines
+
+
+## The walked paths' points (x, height, z), one array a path, about every
+## [param spacing] metres along it (never closer than the line's own quarter
+## metre): for laying things along the paths in even steps.
+static func walked(spacing: float = PathLine.SPACING) -> Array[PackedVector3Array]:
+	var found: Array[PackedVector3Array] = []
+	for line: PathLine in lines():
+		var points: PackedVector3Array = PackedVector3Array([line.points[0]])
+		var since: float = 0.0
+		for i: int in range(1, line.points.size()):
+			var a: Vector3 = line.points[i - 1]
+			var b: Vector3 = line.points[i]
+			since += Vector2(b.x - a.x, b.z - a.z).length()
+			if since >= spacing or i == line.points.size() - 1:
+				points.append(b)
+				since = 0.0
+		found.append(points)
+	return found
 
 
 ## 1 inside a shingle cove or the beach, fading to 0 at their edges, for
@@ -601,10 +646,136 @@ func _lay_footings(x: float, z: float, h: float) -> float:
 	return h
 
 
-func _lay_path(x: float, z: float, h: float) -> float:
-	var near: Vector2 = path_at(x, z)
-	var weight: float = 1.0 - smoothstep(PATH_HALF_WIDTH, PATH_HALF_WIDTH + PATH_FADE, near.x)
-	return lerpf(h, near.y, weight) if weight > 0.0 else h
+## Lays the path into the ground (#306): its walkway at the path's height,
+## then banks either side no steeper than [constant PATH_BANK] on grass (or
+## the hillside's own [param natural] slope where that is steeper, so rock
+## faces stay rock), and a rounded shoulder below it. Each stretch of path
+## within reach has its say through its nearest point only (a piece further
+## along the same stretch would lift the walkway to its own height and bury
+## the steps), so where two stretches of a zig-zag pass close the ground
+## between holds the higher one up (a retaining wall is built there) rather
+## than creasing.
+func _lay_path(x: float, z: float, h: float, natural: float) -> float:
+	var bank: float = lerpf(PATH_BANK.x, PATH_BANK.y,
+			_swell.get_noise_2d(x * 4.0, z * 4.0) * 0.5 + 0.5)
+	bank = clampf(maxf(bank, natural), bank, PATH_ROCK_STEEPEST)
+	var lowest: float = -INF
+	var highest: float = INF
+	var nearest: float = INF
+	var reach: int = ceili(PATH_REACH / PATH_CELL)
+	var cell: Vector2i = _cell_of(x, z)
+	var p: Vector2 = Vector2(x, z)
+	# Every piece within reach, nearest first.
+	var near: Array[Vector3] = []
+	for cz: int in range(cell.y - reach, cell.y + reach + 1):
+		for cx: int in range(cell.x - reach, cell.x + reach + 1):
+			var pieces: PackedInt32Array = _cells.get(Vector2i(cx, cz), PackedInt32Array())
+			for i: int in pieces:
+				var found: Vector2 = _to_piece(p, i)
+				if found.x <= PATH_REACH:
+					near.append(Vector3(found.x, found.y, i))
+	if near.is_empty():
+		return h
+	near.sort()
+	# One say for each stretch: a piece counts only if no nearer one counted
+	# lies within [constant PATH_STRETCH] metres along the same path.
+	var counted: PackedInt32Array = PackedInt32Array()
+	for found: Vector3 in near:
+		var index: int = int(found.z)
+		var mine: bool = true
+		for other: int in counted:
+			if _piece_line[other] == _piece_line[index] \
+					and absf(_piece_along[other] - _piece_along[index]) < PATH_STRETCH:
+				mine = false
+				break
+		if not mine:
+			continue
+		counted.append(index)
+		nearest = minf(nearest, found.x)
+		var out: float = maxf(found.x - PATH_HALF_WIDTH, 0.0)
+		highest = minf(highest, found.y + bank * out)
+		var drop: float = PATH_SHOULDER * minf(out, PATH_SHOULDER_WIDTH) \
+				+ 3.0 * maxf(out - PATH_SHOULDER_WIDTH, 0.0)
+		lowest = maxf(lowest, found.y - drop)
+	if nearest == INF:
+		return h
+	var laid: float = lowest
+	if lowest <= highest:
+		laid = _smooth_min(_smooth_max(h, lowest), highest, PATH_ROUND)
+		laid = clampf(laid, lowest, highest)
+	var weight: float = 1.0 - smoothstep(PATH_REACH - 2.5, PATH_REACH, nearest)
+	return lerpf(h, laid, weight)
+
+
+## Works out the walked paths and sorts their pieces into cells, once.
+static func _lay_out_paths() -> void:
+	if not _lines.is_empty():
+		return
+	for i: int in paths.size():
+		var line: PathLine = PathLine.from_controls(paths[i], 306 + i)
+		_lines.append(line)
+		var along: float = 0.0
+		for k: int in line.points.size() - 1:
+			var a: Vector3 = line.points[k]
+			var b: Vector3 = line.points[k + 1]
+			var index: int = _piece_from.size()
+			_piece_from.append(a)
+			_piece_to.append(b)
+			_piece_line.append(i)
+			_piece_along.append(along)
+			along += Vector2(b.x - a.x, b.z - a.z).length()
+			var key: Vector2i = _cell_of((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
+			var bucket: PackedInt32Array = _cells.get(key, PackedInt32Array())
+			bucket.append(index)
+			_cells[key] = bucket
+
+
+static func _cell_of(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / PATH_CELL), floori(z / PATH_CELL))
+
+
+## The nearest piece of path to (x, z) among the cells within [param reach]
+## cells (all of them when it's negative): its distance and height there,
+## or INF if none is that near.
+func _nearest_piece(x: float, z: float, reach: int) -> Vector2:
+	var best: Vector2 = Vector2(INF, 0.0)
+	var p: Vector2 = Vector2(x, z)
+	if reach < 0:
+		for i: int in _piece_from.size():
+			var found: Vector2 = _to_piece(p, i)
+			if found.x < best.x:
+				best = found
+		return best
+	var cell: Vector2i = _cell_of(x, z)
+	for cz: int in range(cell.y - reach, cell.y + reach + 1):
+		for cx: int in range(cell.x - reach, cell.x + reach + 1):
+			var pieces: PackedInt32Array = _cells.get(Vector2i(cx, cz), PackedInt32Array())
+			for i: int in pieces:
+				var found: Vector2 = _to_piece(p, i)
+				if found.x < best.x:
+					best = found
+	# Only trust it if nothing outside the cells searched could be nearer.
+	if best.x > reach * PATH_CELL:
+		return Vector2(INF, 0.0)
+	return best
+
+
+## How far [param p] is from piece [param index], and the path's height at
+## its nearest point.
+func _to_piece(p: Vector2, index: int) -> Vector2:
+	var a3: Vector3 = _piece_from[index]
+	var b3: Vector3 = _piece_to[index]
+	var a: Vector2 = Vector2(a3.x, a3.z)
+	var ab: Vector2 = Vector2(b3.x, b3.z) - a
+	var t: float = clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.000001), 0.0, 1.0)
+	return Vector2(p.distance_to(a + ab * t), lerpf(a3.y, b3.y, t))
+
+
+## The smaller of [param a] and [param b], rounded over [param k] metres
+## where they meet.
+func _smooth_min(a: float, b: float, k: float) -> float:
+	var t: float = clampf(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+	return lerpf(b, a, t) - k * t * (1.0 - t)
 
 
 func _rock_height(x: float, z: float) -> float:

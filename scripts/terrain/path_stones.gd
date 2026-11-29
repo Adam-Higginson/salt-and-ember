@@ -1,0 +1,198 @@
+class_name PathStones
+extends Node3D
+## The stones of the home island's paths (#306), so they have real depth up
+## close rather than only a painted texture: the steps, each one to three
+## irregular stones across, some sunk at one end; flat stepping stones half
+## sunk in the worn earth of the landings and ramps; and pebbles and grit
+## along the edges and over the track. One MultiMesh a kind, the stones built
+## by [StoneMesh] and drawn by [code]path_stone.gdshader[/code]. Everything is
+## placed from the walked paths ([method HomeIslandShape.lines]) and the
+## ground's heights, the same every run (seeded).
+
+## How many stone shapes there are of each kind, to choose between.
+const SHAPES: int = 6
+## How much wider than the walkway a step's stones may reach, and the gap
+## between two stones of one step, in metres.
+const STEP_GAP: float = 0.04
+## How deep a step's stones go below its top (past the step below).
+const STEP_DEPTH: float = 0.4
+## Stepping stones: how often one is tried along the path (metres), how
+## likely, their size (metres across) and how far they stand proud.
+const STEPPING_EVERY: float = 0.55
+const STEPPING_CHANCE: float = 0.55
+const STEPPING_SIZE: Vector2 = Vector2(0.22, 0.55)
+const STEPPING_PROUD: float = 0.025
+## Pebbles and grit: how many a metre of path, their size, and where across
+## the path they go (out to past its edge).
+const PEBBLES_PER_METRE: float = 7.0
+const PEBBLE_SIZE: Vector2 = Vector2(0.03, 0.14)
+const PEBBLE_OUT: float = 1.3
+
+## Where the ground's height is read from: x, z to height.
+var ground: Callable = Callable()
+
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+## Builds every stone. [param stone_material] draws them.
+func build(stone_material: Material) -> void:
+	_rng.seed = 306
+	var step_spots: Array[Transform3D] = []
+	var step_tints: PackedColorArray = PackedColorArray()
+	var flat_spots: Array[Transform3D] = []
+	var flat_tints: PackedColorArray = PackedColorArray()
+	var pebble_spots: Array[Transform3D] = []
+	var pebble_tints: PackedColorArray = PackedColorArray()
+	for line: PathLine in HomeIslandShape.lines():
+		_steps(line, step_spots, step_tints)
+		_on_the_track(line, flat_spots, flat_tints, pebble_spots, pebble_tints)
+	_add("Steps", step_spots, step_tints, stone_material, 0, StoneMesh.SLAB)
+	_add("SteppingStones", flat_spots, flat_tints, stone_material, 100, StoneMesh.SLAB)
+	_add("Pebbles", pebble_spots, pebble_tints, stone_material, 200, StoneMesh.PEBBLE)
+
+
+## Each step as one to three stones side by side across the walkway.
+func _steps(line: PathLine, spots: Array[Transform3D], tints: PackedColorArray) -> void:
+	for i: int in line.steps.size():
+		var step: Vector4 = line.steps[i]
+		var size: Vector2 = line.step_sizes[i]
+		var pieces: int = 1
+		var roll: float = _rng.randf()
+		if roll < 0.45:
+			pieces = 2
+		elif roll < 0.55:
+			pieces = 3
+		var width: float = IslandDressing.STEP_WIDTH + _rng.randf_range(-0.1, 0.15)
+		# Where the stones split, a little off the even share.
+		var cuts: PackedFloat32Array = PackedFloat32Array([0.0])
+		for k: int in range(1, pieces):
+			cuts.append(float(k) / pieces + _rng.randf_range(-0.12, 0.12) / pieces)
+		cuts.append(1.0)
+		var turn: Basis = Basis(Vector3.UP, step.w)
+		var across: Vector3 = turn * Vector3.RIGHT
+		var forward: Vector3 = turn * Vector3.BACK
+		for k: int in pieces:
+			var from: float = (cuts[k] - 0.5) * width
+			var to: float = (cuts[k + 1] - 0.5) * width
+			var wide: float = to - from - STEP_GAP
+			var deep: float = size.y + _rng.randf_range(0.0, 0.08)
+			var thick: float = size.x + STEP_DEPTH
+			var middle: Vector3 = Vector3(step.x, step.y + IslandDressing.STEP_PROUD, step.z) \
+					+ across * (from + to) * 0.5 + forward * _rng.randf_range(-0.03, 0.03)
+			# Each stone turned and tipped a little; the odd one sunk at one end.
+			var sunk: float = _rng.randf_range(0.02, 0.05) if _rng.randf() < 0.25 else 0.0
+			var basis: Basis = turn * Basis(Vector3.UP, _rng.randf_range(-0.06, 0.06)) \
+					* Basis(Vector3.FORWARD, _rng.randf_range(-0.02, 0.02) + sunk / maxf(wide, 0.2) \
+					* (1.0 if _rng.randf() < 0.5 else -1.0)) \
+					* Basis.from_scale(Vector3(wide, thick, deep))
+			middle.y += _rng.randf_range(-0.012, 0.012) - sunk * 0.5
+			spots.append(Transform3D(basis, middle))
+			tints.append(_tint())
+
+
+## Stepping stones and pebbles over the track and along its edges, where
+## there are no steps.
+func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: PackedColorArray,
+		pebbles: Array[Transform3D], pebble_tints: PackedColorArray) -> void:
+	var since: float = 0.0
+	for i: int in range(1, line.points.size()):
+		var a: Vector3 = line.points[i - 1]
+		var b: Vector3 = line.points[i]
+		var run: float = Vector2(b.x - a.x, b.z - a.z).length()
+		if run < 0.001:
+			continue
+		var along: Vector2 = Vector2(b.x - a.x, b.z - a.z) / run
+		var side: Vector2 = along.orthogonal()
+		var on_steps: bool = _near_a_step(line, Vector2(b.x, b.z))
+		since += run
+		if since >= STEPPING_EVERY:
+			since = 0.0
+			if not on_steps and _rng.randf() < STEPPING_CHANCE:
+				var at: Vector2 = Vector2(b.x, b.z) + side * _rng.randf_range(-0.55, 0.55)
+				var size: float = _rng.randf_range(STEPPING_SIZE.x, STEPPING_SIZE.y)
+				var thick: float = size * _rng.randf_range(0.25, 0.4)
+				var height: float = _height(at)
+				var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
+						* Basis(Vector3.RIGHT, _rng.randf_range(-0.05, 0.05)) \
+						* Basis.from_scale(Vector3(size, thick, size * _rng.randf_range(0.6, 1.0)))
+				flats.append(Transform3D(basis, Vector3(at.x, height + STEPPING_PROUD, at.y)))
+				flat_tints.append(_tint())
+		# Pebbles and grit, thicker along the edges than in the middle.
+		var count: int = _poisson(PEBBLES_PER_METRE * run)
+		for k: int in count:
+			var out: float = _rng.randf_range(-PEBBLE_OUT, PEBBLE_OUT)
+			# Kicked to the sides: more of them past the walkway's edge.
+			if absf(out) < 0.5 and _rng.randf() < 0.6:
+				out = signf(out + 0.001) * _rng.randf_range(0.6, PEBBLE_OUT)
+			if on_steps and absf(out) < IslandDressing.STEP_WIDTH * 0.5:
+				continue
+			var at: Vector2 = Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), _rng.randf()) + side * out
+			var size: float = lerpf(PEBBLE_SIZE.x, PEBBLE_SIZE.y, pow(_rng.randf(), 2.5))
+			var height: float = _height(at)
+			var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
+					* Basis(Vector3.RIGHT, _rng.randf_range(-0.3, 0.3)) \
+					* Basis.from_scale(Vector3(size, size * _rng.randf_range(0.5, 0.9),
+					size * _rng.randf_range(0.6, 1.0)))
+			pebbles.append(Transform3D(basis, Vector3(at.x, height + size * 0.35, at.y)))
+			pebble_tints.append(_tint())
+
+
+func _near_a_step(line: PathLine, at: Vector2) -> bool:
+	for step: Vector4 in line.steps:
+		if Vector2(step.x, step.z).distance_squared_to(at) < 0.36:
+			return true
+	return false
+
+
+func _height(at: Vector2) -> float:
+	if ground.is_valid():
+		var h: float = ground.call(at.x, at.y)
+		if not is_nan(h):
+			return h
+	return HomeIslandShape.new().path_at(at.x, at.y).y
+
+
+func _tint() -> Color:
+	var v: float = _rng.randf_range(0.85, 1.12)
+	var warm: float = _rng.randf_range(-0.04, 0.05)
+	return Color(v + warm, v, v - warm)
+
+
+func _poisson(mean: float) -> int:
+	var count: int = int(mean)
+	if _rng.randf() < mean - count:
+		count += 1
+	return count
+
+
+## One MultiMesh of [param spots], each one of the shapes of [param kind]
+## ([constant StoneMesh.SLAB] or [constant StoneMesh.PEBBLE]):
+## a MultiMesh a shape, under a node named [param title].
+func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
+		stone_material: Material, seed_base: int, kind: Dictionary) -> void:
+	var group: Node3D = Node3D.new()
+	group.name = title
+	add_child(group)
+	var by_shape: Array[Array] = []
+	for k: int in SHAPES:
+		by_shape.append([])
+	for i: int in spots.size():
+		(by_shape[i % SHAPES] as Array).append(i)
+	for k: int in SHAPES:
+		var picked: Array = by_shape[k]
+		if picked.is_empty():
+			continue
+		var multi: MultiMesh = MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_custom_data = true
+		multi.mesh = StoneMesh.build(seed_base + k, kind)
+		multi.instance_count = picked.size()
+		for n: int in picked.size():
+			var index: int = picked[n]
+			multi.set_instance_transform(n, spots[index])
+			multi.set_instance_custom_data(n, tints[index])
+		var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		instance.name = "%s%d" % [title, k]
+		instance.multimesh = multi
+		instance.material_override = stone_material
+		group.add_child(instance)

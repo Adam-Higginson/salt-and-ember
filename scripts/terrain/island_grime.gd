@@ -63,7 +63,7 @@ func build() -> void:
 		decal.lower_fade = 0.3
 	var wear: Node3D = _group("PathWear")
 	var worn: ImageTexture = blot_picture(WEAR_COLOR, 0.5, 5.0)
-	for path: PackedVector3Array in HomeIslandShape.paths:
+	for path: PackedVector3Array in HomeIslandShape.walked(2.0):
 		for i: int in path.size() - 1:
 			_wear_along(wear, worn, path[i], path[i + 1])
 	var moss: Node3D = _group("Moss")

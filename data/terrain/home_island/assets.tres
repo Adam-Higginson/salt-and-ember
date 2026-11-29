@@ -1,20 +1,22 @@
 [gd_resource type="Terrain3DAssets" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_albedo.webp" id="1_os1ff"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_normal.webp" id="2_64fe6"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_albedo.webp" id="3_tutie"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_normal.webp" id="4_7pfcn"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/wet_rock_albedo.webp" id="5_w4133"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/wet_rock_normal.webp" id="6_do1t6"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/shingle_albedo.webp" id="7_7u61y"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/shingle_normal.webp" id="8_x03k8"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_albedo.webp" id="9_3vt2l"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_normal.webp" id="10_a0sgr"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_albedo.webp" id="1_tutie"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_normal.webp" id="2_7pfcn"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_albedo.webp" id="3_w4133"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_normal.webp" id="4_do1t6"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/wet_rock_albedo.webp" id="5_7u61y"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/wet_rock_normal.webp" id="6_x03k8"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/shingle_albedo.webp" id="7_3vt2l"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/shingle_normal.webp" id="8_a0sgr"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_albedo.webp" id="9_1yhit"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_normal.webp" id="10_4xxgt"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/earth_albedo.webp" id="11_nvyyn"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/earth_normal.webp" id="12_dw0dn"]
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_1yhit"]
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_vio3i"]
 name = "Grass"
-albedo_texture = ExtResource("1_os1ff")
-normal_texture = ExtResource("2_64fe6")
+albedo_texture = ExtResource("1_tutie")
+normal_texture = ExtResource("2_7pfcn")
 normal_depth = 0.8
 displacement_scale = 0.08
 displacement_offset = -0.5
@@ -22,11 +24,11 @@ uv_scale = 0.14285715
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_4xxgt"]
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_tpbm7"]
 name = "Grey-violet rock"
 id = 1
-albedo_texture = ExtResource("3_tutie")
-normal_texture = ExtResource("4_7pfcn")
+albedo_texture = ExtResource("3_w4133")
+normal_texture = ExtResource("4_do1t6")
 normal_depth = 0.4
 displacement_scale = 0.25
 displacement_offset = -0.5
@@ -34,11 +36,11 @@ uv_scale = 0.25
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_nvyyn"]
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_meirq"]
 name = "Wet rock"
 id = 2
-albedo_texture = ExtResource("5_w4133")
-normal_texture = ExtResource("6_do1t6")
+albedo_texture = ExtResource("5_7u61y")
+normal_texture = ExtResource("6_x03k8")
 normal_depth = 0.8
 displacement_scale = 0.2
 displacement_offset = -0.5
@@ -46,11 +48,11 @@ uv_scale = 0.125
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_dw0dn"]
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_vscpm"]
 name = "Shingle"
 id = 3
-albedo_texture = ExtResource("7_7u61y")
-normal_texture = ExtResource("8_x03k8")
+albedo_texture = ExtResource("7_3vt2l")
+normal_texture = ExtResource("8_a0sgr")
 normal_depth = 0.8
 displacement_scale = 0.12
 displacement_offset = -0.5
@@ -58,11 +60,11 @@ uv_scale = 0.25
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_vio3i"]
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_bafph"]
 name = "Flagstones"
 id = 4
-albedo_texture = ExtResource("9_3vt2l")
-normal_texture = ExtResource("10_a0sgr")
+albedo_texture = ExtResource("9_1yhit")
+normal_texture = ExtResource("10_4xxgt")
 normal_depth = 0.8
 displacement_scale = 0.12
 displacement_offset = -0.5
@@ -70,5 +72,17 @@ uv_scale = 0.33333334
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_27a26"]
+name = "Worn earth"
+id = 5
+albedo_texture = ExtResource("11_nvyyn")
+normal_texture = ExtResource("12_dw0dn")
+normal_depth = 0.8
+displacement_scale = 0.06
+displacement_offset = -0.5
+uv_scale = 0.2857143
+detiling_rotation = 0.4
+detiling_shift = 0.3
+
 [resource]
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_1yhit"), SubResource("Terrain3DTextureAsset_4xxgt"), SubResource("Terrain3DTextureAsset_nvyyn"), SubResource("Terrain3DTextureAsset_dw0dn"), SubResource("Terrain3DTextureAsset_vio3i")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_vio3i"), SubResource("Terrain3DTextureAsset_tpbm7"), SubResource("Terrain3DTextureAsset_meirq"), SubResource("Terrain3DTextureAsset_vscpm"), SubResource("Terrain3DTextureAsset_bafph"), SubResource("Terrain3DTextureAsset_27a26")])

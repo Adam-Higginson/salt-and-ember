@@ -30,19 +30,24 @@ const WALL_MAX_HEIGHT: float = 3.0
 ## tallest one built, and the most length of them in all.
 const PATH_WALL_REACH: float = 1.95
 const PATH_WALL_PIECE: float = 3.2
-const PATH_WALL_DROP: float = 0.2
+const PATH_WALL_DROP: float = 0.9
 const PATH_WALL_MAX_HEIGHT: float = 2.6
 const PATH_WALL_LENGTH: float = 120.0
 ## How high a path wall stands above the path: low, a drystone edge to lean on.
 const PATH_WALL_TOP: float = 0.5
-## Stone steps where the path climbs (#273): wherever a stretch is steeper
-## than [constant STEP_FROM] degrees it is laid as steps this deep (the
-## tread) and as wide as the path's stones, each riser rising what the slope
-## does over one tread.
-const STEP_FROM: float = 9.0
-const STEP_TREAD: float = 0.4
-const STEP_WIDTH: float = 1.9
-const STEP_PROUD: float = 0.1
+## Walls holding back a bank beside the path (#306): how far from the
+## path's middle they stand, how far the bank must rise just behind them to
+## need one, and the tallest they get (0.45 to 0.75 m in the reference).
+const BANK_WALL_REACH: float = 1.15
+const BANK_WALL_FROM: float = 0.5
+const BANK_WALL_TOP: float = 0.75
+## Stone steps where the path climbs (#273): where and how tall each is comes
+## from the walked paths ([PathLine], #306). They are this wide (the
+## walkway's width), and stand this far proud of the ramp under them.
+const STEP_WIDTH: float = 1.5
+const STEP_PROUD: float = 0.05
+## What the paths' stones are drawn with (#306).
+const STONE_MATERIAL: Material = preload("res://assets/placeholder/materials/path_stone.tres")
 ## How far a prop's base is sunk below the lowest ground under it (#281).
 const PROP_SINK: float = 0.04
 
@@ -104,6 +109,10 @@ func _wall_below(index: int) -> void:
 	add_child(wall)
 	# Stretch it down to the lowest ground along it, so its foot meets the
 	# bank all the way along, then stand it there.
+	if _blocks_a_path(wall):
+		# The path runs here now (#306): the bank is laid for it instead.
+		wall.free()
+		return
 	var lowest: float = GroundSnap.ground_under(terrain, GroundSnap.footprint(wall)).x
 	var top: float = pos.y + 0.6
 	if top - lowest + SINK > WALL_MAX_HEIGHT:
@@ -166,14 +175,17 @@ func _pots_at_the_doors() -> void:
 			GroundSnap.drop(pots, terrain, 0.03)
 
 
-## Retaining walls on the downhill side of the path wherever the ground falls
-## away from it, a piece at a time, so the path runs along a built-up edge.
-## Never in front of a door, and only as long as [constant PATH_WALL_LENGTH].
+## Retaining walls a piece at a time (#306): on the downhill side only where
+## the ground really falls away past the path's rounded shoulder, and on the
+## uphill side where a bank still rises steeply beside the walkway (where two
+## stretches of a zig-zag pass close, or beside rock), as in the reference: a
+## wall with a reason to be there, not a kerb all the way. Never in front of a
+## door, and only as long as [constant PATH_WALL_LENGTH].
 func _walls_along_paths() -> void:
 	var built: float = 0.0
 	var doors: Array[Vector2] = IslandPlanner.doors()
 	var count: int = 0
-	for path: PackedVector3Array in HomeIslandShape.paths:
+	for path: PackedVector3Array in HomeIslandShape.walked(2.0):
 		for i: int in path.size() - 1:
 			var a: Vector2 = Vector2(path[i].x, path[i].z)
 			var b: Vector2 = Vector2(path[i + 1].x, path[i + 1].z)
@@ -184,78 +196,76 @@ func _walls_along_paths() -> void:
 				var mid: Vector2 = a.lerp(b, t)
 				var path_height: float = lerpf(path[i].y, path[i + 1].y, t)
 				for side: float in [1.0, -1.0]:
-					var at: Vector2 = mid + along.orthogonal() * side * PATH_WALL_REACH
-					if built >= PATH_WALL_LENGTH or path_height - _ground(at.x, at.y) < PATH_WALL_DROP:
+					if built >= PATH_WALL_LENGTH:
 						continue
-					if _too_near_a_door(at, doors) or _on_another_leg(at, along, a.distance_to(b) / steps):
+					var at: Vector2 = mid + along.orthogonal() * side * PATH_WALL_REACH
+					var top: float = path_height + PATH_WALL_TOP
+					var drop: float = path_height - _ground(at.x, at.y)
+					if drop < PATH_WALL_DROP:
+						# Not falling away: is the bank rising steeply instead?
+						at = mid + along.orthogonal() * side * BANK_WALL_REACH
+						var behind: Vector2 = at + along.orthogonal() * side * 0.6
+						var rise: float = _ground(behind.x, behind.y) - path_height
+						if rise < BANK_WALL_FROM:
+							continue
+						top = path_height + minf(rise, BANK_WALL_TOP)
+					if _too_near_a_door(at, doors) or _on_another_leg(at, along, a.distance_to(b) / steps,
+							at.distance_to(mid)):
 						continue
 					count += 1
-					if _wall_piece(at, along, path_height + PATH_WALL_TOP, count, a.distance_to(b) / steps):
+					if _wall_piece(at, along, top, count, a.distance_to(b) / steps):
 						built += a.distance_to(b) / steps
 
 
-## Stone steps (blocks, one MultiMesh) up every stretch of path steeper than
-## [constant STEP_FROM] degrees (#273): each step's top is the path's height
-## at its far edge, so the flight sits on the path's ramp with its risers
-## facing downhill, and its block reaches down into the ground.
+## The paths' stones (#273, #306): the steps in the flights the walked paths
+## lay, stepping stones on the landings and pebbles along the edges, as
+## irregular rounded stones ([PathStones]).
 func _steps_up_the_paths() -> void:
-	var transforms: Array[Transform3D] = step_transforms()
-	if transforms.is_empty():
-		return
-	var block: BoxMesh = BoxMesh.new()
-	block.size = Vector3.ONE
-	var multi: MultiMesh = MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = block
-	multi.instance_count = transforms.size()
-	for i: int in transforms.size():
-		multi.set_instance_transform(i, transforms[i])
-	var steps: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	steps.name = "Steps"
-	steps.multimesh = multi
-	steps.material_override = wall_material
-	add_child(steps)
+	var stones: PathStones = PathStones.new()
+	stones.name = "PathStones"
+	stones.ground = _ground
+	add_child(stones)
+	stones.build(STONE_MATERIAL)
 
 
 ## Where every step goes: a unit box scaled to the step (across, up, along)
-## and turned along the path.
+## and turned along the path, from the walked paths' steps ([PathLine], #306):
+## each step's top is where the line says (a few centimetres proud), its block
+## reaching down past the step below so no riser shows a gap.
 static func step_transforms() -> Array[Transform3D]:
 	var found: Array[Transform3D] = []
-	var steepest: float = tan(deg_to_rad(STEP_FROM))
-	for path: PackedVector3Array in HomeIslandShape.paths:
-		for i: int in path.size() - 1:
-			var a: Vector3 = path[i]
-			var b: Vector3 = path[i + 1]
-			var run: float = Vector2(b.x - a.x, b.z - a.z).length()
-			if run < 0.01 or absf(b.y - a.y) / run < steepest:
-				continue
-			# Climbing from the lower end to the higher.
-			var low: Vector3 = a if a.y < b.y else b
-			var high: Vector3 = b if a.y < b.y else a
-			var along: Vector2 = Vector2(high.x - low.x, high.z - low.z) / run
-			var count: int = maxi(roundi(run / STEP_TREAD), 1)
-			var tread: float = run / count
-			var rise: float = (high.y - low.y) / count
-			var yaw: float = atan2(along.x, along.y)
-			for k: int in count:
-				var middle: Vector2 = Vector2(low.x, low.z) + along * tread * (k + 0.5)
-				# A few centimetres proud, so no step is lost in the ramp under it.
-				var top: float = low.y + rise * (k + 1) + STEP_PROUD
-				var depth: float = rise + 0.45
-				var basis: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(
-						Vector3(STEP_WIDTH, depth, tread + 0.04))
-				found.append(Transform3D(basis, Vector3(middle.x, top - depth * 0.5, middle.y)))
+	for line: PathLine in HomeIslandShape.lines():
+		for i: int in line.steps.size():
+			var step: Vector4 = line.steps[i]
+			var size: Vector2 = line.step_sizes[i]
+			var depth: float = size.x + 0.45
+			var basis: Basis = Basis(Vector3.UP, step.w) * Basis.from_scale(
+					Vector3(STEP_WIDTH, depth, size.y + 0.04))
+			var top: float = step.y + STEP_PROUD
+			found.append(Transform3D(basis, Vector3(step.x, top - depth * 0.5, step.z)))
 	return found
 
 
 ## Whether a wall piece centred at [param at], running along [param along]
 ## for [param length] metres, would stand on the walkway of another stretch
 ## of path (where the path doubles back on itself, or a branch meets it).
-func _on_another_leg(at: Vector2, along: Vector2, length: float) -> bool:
+func _on_another_leg(at: Vector2, along: Vector2, length: float, reach: float) -> bool:
 	for t: float in [-0.5, 0.0, 0.5]:
 		var point: Vector2 = at + along * length * t
-		if _shape.path_at(point.x, point.y).x < PATH_WALL_REACH - 0.2:
+		if _shape.path_at(point.x, point.y).x < reach - 0.2:
 			return true
+	return false
+
+
+## Whether [param wall] (a box) stands on any path's walkway (#306): its
+## corners and the middle of each long side are checked.
+func _blocks_a_path(wall: MeshInstance3D) -> bool:
+	var size: Vector3 = (wall.mesh as BoxMesh).size
+	for x: float in [-0.5, 0.0, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			var at: Vector3 = wall.global_transform * Vector3(size.x * x, 0.0, size.z * z)
+			if _shape.path_at(at.x, at.z).x < HomeIslandShape.PATH_HALF_WIDTH + 0.05:
+				return true
 	return false
 
 
@@ -278,6 +288,9 @@ func _wall_piece(at: Vector2, along: Vector2, top: float, index: int, length: fl
 	wall.position = Vector3(at.x, top - 0.5, at.y)
 	wall.rotation.y = atan2(-along.y, along.x)
 	add_child(wall)
+	if _blocks_a_path(wall):
+		wall.free()
+		return false
 	var under: Vector2 = GroundSnap.ground_under(terrain, GroundSnap.footprint(wall))
 	var lowest: float = under.x
 	# Never lower than the highest ground along it, so no end is buried.
