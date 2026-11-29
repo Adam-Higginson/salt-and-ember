@@ -1104,3 +1104,18 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A resource as data.** A script that `extends Resource` with `@export` fields can be saved as a `.tres` file and loaded like any other resource. *Ours:* `StrokeData` (`data/rowing/relaxed_stroke.tres`) holds the stroke's timing and curves, written from the clip's measurements by `tools/anim/stroke_data.py`.
 
+## Coins, pockets and side jobs (#300)
+
+**Autoloads outlive scene changes.** A node registered under *Project Settings > Globals > Autoload* (`Game`) sits above the current scene and isn't freed when the scene is swapped, so what it holds survives. The player node and its toolbar belong to a scene, so a new scene starts with a fresh one. *Ours:* `Game.pockets` (the purse and keepsakes) comes through the capsize; the toolbar does not.
+
+**A plain data object behind signals (`RefCounted`).** A class that extends `RefCounted` isn't a node and needs no scene: it is freed when nothing refers to it, and can have signals. Easy to test on its own. *Ours:* `Pockets` (`coins_changed`, `kept`).
+
+**A state kept in a flag.** One whole number per thing, saved with the dialogue flags, lets scripts test it in plain text (`? job_crabs == 2`). *Ours:* `SideJob` keeps NEW, TAKEN, DONE, PAID in `job_<id>`.
+
+**Group lookup.** `add_to_group(&"side_jobs")` plus `get_tree().get_nodes_in_group(...)` lets any script find a node by what it is without a path. *Ours:* `SideJob.find(tree, id)`.
+
+**A cue handler.** A node that answers the `@` lines in a dialogue script by extending `CueHandler` and listing its cues; each cue also has a line in `CueList.USAGE`. *Ours:* `JobCues` (`@give`, `@pay`).
+
+**`Interactable3D`'s two buttons.** Interact (E) works the thing, Use (F) uses the held item on it. *Ours:* `Haul` listens for Interact (pick up), `Dropoff` for Use (put the held crab in the basket).
+
+**A `CanvasLayer` built in code.** A `CanvasLayer` draws above the 3D view in screen space; adding a `PanelContainer` with a `StyleBoxFlat` and a `Label` in `_ready` makes a small chip with no scene file. *Ours:* `PurseChip`, faded in and out with a `Tween`.
