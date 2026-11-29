@@ -12,6 +12,10 @@ extends Node3D
 ## swung about its own origin) and [code]Strike[/code] (an
 ## [AudioStreamPlayer3D]).
 
+## The group the tower is in, so others can find it without a path:
+## [code]get_tree().get_first_node_in_group(BellTower.GROUP)[/code].
+const GROUP: StringName = &"bell_tower"
+
 ## Emitted as each bell is struck: [param index] counts from 0 within the ring.
 signal struck(index: int)
 ## Emitted when a ring has finished: [param count] strikes.
@@ -30,6 +34,10 @@ var _ringing: bool = false
 
 @onready var _bells: Node3D = $Bells
 @onready var _strike: AudioStreamPlayer3D = $Strike
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
 
 
 ## Whether a ring is under way.

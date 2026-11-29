@@ -45,6 +45,12 @@ func test_the_alarm_is_many_quick_strikes() -> void:
 	assert_int(told[0]).is_equal(6)
 
 
+func test_it_can_be_found_by_its_group() -> void:
+	var tower: BellTower = _new_tower()
+
+	assert_object(get_tree().get_first_node_in_group(BellTower.GROUP)).is_same(tower)
+
+
 func test_it_has_two_bells() -> void:
 	assert_int(_new_tower().bell_count()).is_equal(2)
 
