@@ -28,6 +28,16 @@ const EDGE_JITTER: float = 3.0
 ## (three times bigger) between these distances from the camera, in metres.
 const ROCK_NEAR: Vector2 = Vector2(10.0, 26.0)
 const ROCK_FAR_REDUCTION: float = 1.0 / 3.0
+## Spikes and thin fins of ground left standing beside a path (between its
+## cut and another drop) are cut down (#316, [GroundFinish]): anything
+## narrower than about twice [constant SPIKE_RADIUS] vertices, fully within
+## the first of [constant SPIKE_NEAR] metres of a path and not at all past
+## the second, and never below the path's own height there.
+const SPIKE_RADIUS: int = 6
+const SPIKE_NEAR: Vector2 = Vector2(7.0, 11.0)
+## Nothing is cut within the first of these metres of a fixed piece's footing
+## (a shelf, a lamp's pad, the summit), and fully from the second.
+const SPIKE_FOOTING: Vector2 = Vector2(0.8, 2.5)
 
 # How much of each heightmap spot is painted grass, 0 to 1, for the grass
 # carpet's map (#281).
@@ -42,6 +52,10 @@ var _heights: PackedFloat32Array = PackedFloat32Array()
 var _control: PackedFloat32Array = PackedFloat32Array()
 # The tint (four bytes a spot) and the preview picture (three).
 var _tints: PackedByteArray = PackedByteArray()
+# For cutting spikes: how much each spot is cut (0 to 1) and the height it is
+# never cut below.
+var _weights: PackedFloat32Array = PackedFloat32Array()
+var _floors: PackedFloat32Array = PackedFloat32Array()
 var _preview: PackedByteArray = PackedByteArray()
 
 ## The texture list, in the order the terrain numbers them (see
@@ -73,6 +87,9 @@ func _run() -> void:
 	_shape = HomeIslandShape.new()
 	_sample_heights()
 	print("BUILD_HOME_ISLAND heights %.1f s" % _seconds_since(started))
+	started = Time.get_ticks_msec()
+	_cut_spikes()
+	print("BUILD_HOME_ISLAND spikes %.1f s" % _seconds_since(started))
 	started = Time.get_ticks_msec()
 	_paint()
 	print("BUILD_HOME_ISLAND paint %.1f s" % _seconds_since(started))
@@ -158,6 +175,38 @@ func _sample_heights() -> void:
 func _height_row(j: int) -> void:
 	for i: int in WIDTH:
 		_heights[j * WIDTH + i] = _shape.height_at(ORIGIN.x + i * SPACING, ORIGIN.y + j * SPACING)
+
+
+## Cuts down the spikes of ground beside the paths (see
+## [constant SPIKE_RADIUS]).
+func _cut_spikes() -> void:
+	var cut: PackedFloat32Array = GroundFinish.opened(_heights, WIDTH, HEIGHT, SPIKE_RADIUS)
+	_weights.resize(WIDTH * HEIGHT)
+	_floors.resize(WIDTH * HEIGHT)
+	_in_rows(_spike_row)
+	var before: PackedFloat32Array = _heights
+	_heights = GroundFinish.cut_down(before, cut, _weights, _floors)
+	var changed: int = 0
+	var most: float = 0.0
+	for i: int in before.size():
+		if before[i] - _heights[i] > 0.25:
+			changed += 1
+			most = maxf(most, before[i] - _heights[i])
+	print("BUILD_HOME_ISLAND spikes cut at %d spots, by up to %.1f m" % [changed, most])
+
+
+func _spike_row(j: int) -> void:
+	for i: int in WIDTH:
+		var x: float = ORIGIN.x + i * SPACING
+		var z: float = ORIGIN.y + j * SPACING
+		var path: Vector2 = _shape.path_within(x, z, SPIKE_NEAR.y)
+		var index: int = j * WIDTH + i
+		var weight: float = 0.0 if path.x == INF 				else 1.0 - smoothstep(SPIKE_NEAR.x, SPIKE_NEAR.y, path.x)
+		# The fixed pieces' footings stay as the shape laid them.
+		if weight > 0.0:
+			weight *= smoothstep(SPIKE_FOOTING.x, SPIKE_FOOTING.y, _shape.footing_distance(x, z))
+		_weights[index] = weight
+		_floors[index] = path.y
 
 
 ## Fills the control map (which texture, and the blend), the tints and the

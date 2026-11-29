@@ -227,21 +227,13 @@ func test_the_path_keeps_climbing_past_the_lamps() -> void:
 				assert_float(_shape.height_at(at.x, at.z)).is_equal_approx(_shape.path_at(at.x, at.z).y, 0.05)
 
 
-func test_walls_and_lamps_stay_out_of_the_way() -> void:
+func test_no_walls_are_built_and_lamps_stay_out_of_the_way() -> void:
 	var island: Node3D = auto_free((load("res://scenes/props/home/home_island.tscn") as PackedScene).instantiate())
 	add_child(island)
-	var walls: int = 0
+	# The box retaining walls are gone (#316): they looked wrong up close.
 	for child: Node in island.get_node("Dressing").get_children():
-		var wall: MeshInstance3D = child as MeshInstance3D
-		if wall == null or not String(wall.name).begins_with("PathWall"):
-			continue
-		walls += 1
-		var size: Vector3 = (wall.mesh as BoxMesh).size
-		# Its inner face, half its thickness in from its middle.
-		var middle: Vector3 = wall.global_position
-		assert_float(_shape.path_at(middle.x, middle.z).x - size.z * 0.5).is_greater(WALK)
-	# A wall where there's a reason for one, not a kerb all the way.
-	assert_int(walls).is_between(3, 60)
+		assert_bool(String(child.name).contains("Wall")).override_failure_message(
+				"%s is a wall" % child.name).is_false()
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		assert_float(_shape.path_at(lamp.x, lamp.z).x).is_greater(WALK + 0.3)
 

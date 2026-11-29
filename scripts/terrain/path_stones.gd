@@ -27,6 +27,10 @@ const STEPPING_PROUD: float = 0.025
 const PEBBLES_PER_METRE: float = 7.0
 const PEBBLE_SIZE: Vector2 = Vector2(0.03, 0.14)
 const PEBBLE_OUT: float = 1.3
+## A pebble lies only where the ground is within this of the path's own
+## height there (#316): none down the bank below the path or up the one
+## above it, where it hung in the air or stuck to a wall.
+const PEBBLE_LEVEL: float = 0.2
 
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
@@ -126,9 +130,12 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 				out = signf(out + 0.001) * _rng.randf_range(0.6, PEBBLE_OUT)
 			if on_steps and absf(out) < IslandDressing.STEP_WIDTH * 0.5:
 				continue
-			var at: Vector2 = Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), _rng.randf()) + side * out
+			var share: float = _rng.randf()
+			var at: Vector2 = Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), share) + side * out
 			var size: float = lerpf(PEBBLE_SIZE.x, PEBBLE_SIZE.y, pow(_rng.randf(), 2.5))
 			var height: float = _height(at)
+			if absf(height - lerpf(a.y, b.y, share)) > PEBBLE_LEVEL:
+				continue
 			var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
 					* Basis(Vector3.RIGHT, _rng.randf_range(-0.3, 0.3)) \
 					* Basis.from_scale(Vector3(size, size * _rng.randf_range(0.5, 0.9),

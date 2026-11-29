@@ -189,12 +189,16 @@ const SHELF_MARGIN: float = 2.5
 ## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
 	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.49, 27.7), Vector3(17.6, 10.13, 21.5),
-	Vector3(11.5, 15.57, 34.8), Vector3(0.3, 20.84, 39.8), Vector3(-6.6, 26.45, 46.9),
-	Vector3(9.8, 26.80, 50.0), Vector3(0.3, 38.60, 59.7), Vector3(33.0, 19.91, 68.7),
-	Vector3(25.9, 28.03, 70.9), Vector3(13.8, 34.95, 72.6), Vector3(-6.8, 32.30, 53.2),
-	Vector3(-13.4, 34.50, 58.9), Vector3(9.1, 25.80, 42.0),
+	Vector3(11.5, 15.80, 34.8), Vector3(0.3, 21.94, 39.8), Vector3(-6.6, 26.45, 46.9),
+	Vector3(9.8, 26.80, 50.0), Vector3(0.3, 38.60, 59.7), Vector3(46.3, 19.50, 67.3),
+	Vector3(22.85, 29.40, 70.15), Vector3(10.3, 35.60, 92.95), Vector3(-6.8, 32.30, 53.2),
+	Vector3(-14.5, 34.50, 57.5), Vector3(9.1, 25.80, 42.0),
 ]
 const LAMP_PAD: float = 1.8
+## Where the bell tower stands (#301), on its terrace above the fifth
+## cottage, and how much ground round it is kept as it is (x, height, z).
+const BELL_TOWER: Vector3 = Vector3(4.0, 26.61, 46.0)
+const BELL_TOWER_PAD: float = 3.0
 ## How far from the path's middle its stairs run on untouched by a lamp's pad.
 const LAMP_CLEAR: float = 1.0
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
@@ -212,15 +216,18 @@ static var paths: Array[PackedVector3Array] = [
 	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(35.3, 1.6, 16.5), Vector3(31.7, 3.5, 22.5),
 	Vector3(28.3, 5.49, 26.7), Vector3(24.2, 7.05, 22.5), Vector3(17.5, 10.13, 23.3),
 	Vector3(13.3, 14.37, 31.7),
-	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-2.9, 24.46, 43.0),
-	Vector3(-5.8, 26.45, 45.3),
+	# Up to the fifth cottage's terrace in two long legs and a turn onto it
+	# (#316): the path used to climb to the cottage's door and double back
+	# under itself, and where the two crossed a walker stuck. The door has its
+	# own short path now (the last one below).
+	Vector3(4.2, 19.2, 35.8), Vector3(-5.0, 23.6, 40.0), Vector3(-0.5, 25.4, 43.6),
 	# Up the rock band below the summit (#306): east across the terrace (round
 	# the south of the bell tower's spot, #301), north to the band, back west
 	# on a ledge climbing along it, then east again over the summit's grassy
 	# cap, so it zig-zags instead of climbing straight up.
-	Vector3(0.5, 25.6, 42.2), Vector3(8.0, 25.8, 43.0), Vector3(8.5, 26.8, 49.0),
+	Vector3(8.0, 25.8, 43.0), Vector3(8.5, 26.8, 49.0),
 	Vector3(0.5, 29.9, 50.4),
-	Vector3(-6.0, 32.3, 54.5), Vector3(-12.0, 34.5, 58.6), Vector3(-1.0, 38.6, 60.2),
+	Vector3(-6.0, 32.3, 54.5), Vector3(-11.5, 34.5, 57.2), Vector3(-13.8, 34.5, 59.6), Vector3(-1.0, 38.6, 60.2),
 	Vector3(-4.2, 40.0, 64.6)]),
 	# Along the hillside to the third cottage.
 	PackedVector3Array([Vector3(13.3, 14.37, 31.7), Vector3(5.0, 14.29, 30.3), Vector3(-6.7, 14.29, 31.7),
@@ -231,11 +238,18 @@ static var paths: Array[PackedVector3Array] = [
 	# From the jetty's land end up the front garden to the jetty cottage's
 	# door (#281).
 	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(41.6, 1.6, 16.4), Vector3(42.8, 1.6, 18.2)]),
-	# From the fourth cottage to the sixth, and on to the summit.
-	PackedVector3Array([Vector3(35.0, 16.42, 62.5), Vector3(32.5, 19.61, 66.7), Vector3(27.5, 24.0, 71.7),
-	Vector3(25.5, 26.07, 74.7), Vector3(24.2, 28.14, 71.3), Vector3(18.3, 31.17, 69.2),
-	Vector3(17.3, 33.21, 72.6), Vector3(14.2, 35.25, 70.8), Vector3(10.7, 37.6, 68.8),
-	Vector3(9.2, 40.0, 72.5), Vector3(6.0, 40.0, 71.5)]),
+	# From the fourth cottage to the sixth, and on to the summit (#316; it
+	# used to zig-zag straight up both rock bands in legs a few metres long,
+	# too tight to walk). Out along the terrace to the first band's foot, one
+	# long ramp west across the band's face to the terrace above, north past
+	# the sixth cottage's door, then round the north end of the summit's band
+	# where it is lowest and back south over the grassy cap.
+	PackedVector3Array([Vector3(35.0, 16.42, 62.5), Vector3(44.0, 19.5, 65.8), Vector3(45.0, 19.5, 69.2), Vector3(24.0, 29.4, 71.3),
+	Vector3(21.6, 31.17, 81.0), Vector3(22.5, 30.5, 89.0), Vector3(11.0, 35.6, 91.5),
+	Vector3(7.0, 39.6, 83.0), Vector3(6.0, 40.0, 71.5)]),
+	# From the main path's turn onto the fifth cottage's terrace to its door
+	# (#316).
+	PackedVector3Array([Vector3(-0.5, 25.4, 43.6), Vector3(-5.8, 26.45, 45.6)]),
 ]
 
 ## The steepest a stretch of path climbs (degrees): stairs, not a ladder.
@@ -370,6 +384,25 @@ func path_at(x: float, z: float) -> Vector2:
 		return near
 	# Far from every path: look at them all.
 	return _nearest_piece(x, z, -1)
+
+
+## [method path_at], looking no further than [param within] metres: x is INF
+## when no path is that near. Quick, for code that asks about every spot.
+func path_within(x: float, z: float, within: float) -> Vector2:
+	return _nearest_piece(x, z, ceili(within / PATH_CELL))
+
+
+## How far (x, z) is outside the nearest footing of a fixed piece, in metres
+## (0 or less on one): a cottage's shelf, a lamp's pad, the bell tower's
+## terrace or the summit's plateau.
+func footing_distance(x: float, z: float) -> float:
+	var nearest: float = Vector2(x, z).distance_to(CENTRE) - PLATEAU_RADIUS
+	nearest = minf(nearest, Vector2(x - BELL_TOWER.x, z - BELL_TOWER.z).length() - BELL_TOWER_PAD)
+	for lamp: Vector3 in LAMPS:
+		nearest = minf(nearest, Vector2(x - lamp.x, z - lamp.z).length() - LAMP_PAD)
+	for i: int in SHELVES.size():
+		nearest = minf(nearest, outside_shelf(i, x, z))
+	return nearest
 
 
 ## The paths as you walk them (#306): smooth lines with their steps, worked

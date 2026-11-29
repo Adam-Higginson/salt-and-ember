@@ -390,11 +390,11 @@ position = Vector3(17.6, 10.13, 21.5)
 rotation = Vector3(0, -3.124, 0)
 
 [node name="Lamp6" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(11.5, 15.57, 34.8)
+position = Vector3(11.5, 15.8, 34.8)
 rotation = Vector3(0, 0.367, 0)
 
 [node name="Lamp7" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(0.3, 20.84, 39.8)
+position = Vector3(0.3, 21.94, 39.8)
 rotation = Vector3(0, 0.803, 0)
 
 [node name="Lamp8" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
@@ -410,15 +410,15 @@ position = Vector3(0.3, 38.6, 59.7)
 rotation = Vector3(0, 1.972, 0)
 
 [node name="Lamp11" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(33, 19.91, 68.7)
+position = Vector3(46.3, 19.5, 67.3)
 rotation = Vector3(0, 0.506, 0)
 
 [node name="Lamp12" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(25.9, 28.03, 70.9)
+position = Vector3(22.85, 29.4, 70.15)
 rotation = Vector3(0, 1.937, 0)
 
 [node name="Lamp13" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(13.8, 34.95, 72.6)
+position = Vector3(10.3, 35.6, 92.95)
 rotation = Vector3(0, -0.524, 0)
 
 [node name="Lamp14" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
@@ -426,7 +426,7 @@ position = Vector3(-6.8, 32.3, 53.2)
 rotation = Vector3(0, -2.566, 0)
 
 [node name="Lamp15" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-13.4, 34.5, 58.9)
+position = Vector3(-14.5, 34.5, 57.5)
 rotation = Vector3(0, -1.344, 0)
 
 [node name="Lamp16" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
