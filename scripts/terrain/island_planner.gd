@@ -108,8 +108,8 @@ const DOOR_CLEAR: float = 2.4
 const LAMP_CLEAR: float = 1.3
 
 ## How many of each, as (fewest, most).
-const LANDMARKS: Vector2i = Vector2i(3, 4)
-const BIG_TREES: Vector2i = Vector2i(10, 18)
+const LANDMARKS: Vector2i = Vector2i(5, 7)
+const BIG_TREES: Vector2i = Vector2i(22, 34)
 const SMALL_TREES: Vector2i = Vector2i(8, 14)
 const BIG_SHRUBS: Vector2i = Vector2i(50, 90)
 const SMALL_SHRUBS: Vector2i = Vector2i(110, 170)
@@ -815,17 +815,23 @@ func _add_boulder(at: Vector2, scale: float) -> bool:
 
 # --- Landmark trees -------------------------------------------------------
 
-## The three or four big windswept trees that break the island's outline,
-## each the Meshy wind-bent tree leaning downwind, wider than tall: the
-## landmark on the upper-left ridge (as seen from the sea), one on an upper
-## terrace, one on a middle shoulder and one by a cottage.
+## The big windswept trees that break the island's outline and make it read
+## as wooded from the sea, each the Meshy wind-bent tree leaning downwind,
+## wider than tall: the landmark on the upper-left ridge (as seen from the
+## sea), spread extra wide; two on the upper terraces, two on the middle
+## shoulders and two by cottages (#281: bigger and more of them, so their
+## canopies still read in a thumbnail).
 func _place_landmarks() -> void:
-	# (height, the least and most ground height, how near a cottage).
+	# (height, the least and most ground height, how near a cottage, and how
+	# much wider than the model grows it the crown spreads).
 	var wanted: Array[Dictionary] = [
-		{"tall": 7.6, "low": 20.0, "high": 45.0, "left": true},
-		{"tall": 5.6, "low": 20.0, "high": 45.0},
-		{"tall": 4.6, "low": 8.0, "high": 20.0},
-		{"tall": 3.6, "low": 2.0, "high": 30.0, "cottage": true},
+		{"tall": 9.4, "low": 20.0, "high": 45.0, "left": true, "spread": 1.4},
+		{"tall": 7.6, "low": 20.0, "high": 45.0, "spread": 1.2},
+		{"tall": 7.0, "low": 14.0, "high": 40.0, "spread": 1.2},
+		{"tall": 6.4, "low": 8.0, "high": 22.0, "spread": 1.15},
+		{"tall": 5.8, "low": 6.0, "high": 22.0, "spread": 1.15},
+		{"tall": 5.0, "low": 2.0, "high": 30.0, "cottage": true, "spread": 1.1},
+		{"tall": 4.6, "low": 2.0, "high": 34.0, "cottage": true, "spread": 1.1},
 	]
 	var placed: Array[Vector2] = []
 	for want: Dictionary in wanted:
@@ -834,7 +840,8 @@ func _place_landmarks() -> void:
 		var tall: float = want["tall"]
 		var lowest: float = want["low"]
 		var highest: float = want["high"]
-		var wide: float = tall * IslandModels.LANDMARK_FIT.x / IslandModels.LANDMARK_FIT.y
+		var spread: float = want["spread"]
+		var wide: float = tall * spread * IslandModels.LANDMARK_FIT.x / IslandModels.LANDMARK_FIT.y
 		var x: float = AREA.position.x
 		while x <= AREA.end.x:
 			var z: float = AREA.position.y
@@ -860,6 +867,8 @@ func _place_landmarks() -> void:
 		spot.kind = Kind.LANDMARK
 		spot.model = IslandModels.LANDMARK
 		spot.size = tall
+		# Spread wider (across and deep) than the model grows it.
+		spot.scale3 = Vector3(spread, 1.0, spread)
 		# The model's crown leans along its own -X: turned so that is downwind.
 		spot.yaw = landmark_yaw() + _rng.randf_range(-0.15, 0.15)
 		spot.position = Vector3(best.x, _ring_low(best, 2.0), best.y)
@@ -940,31 +949,59 @@ func _place_trees() -> void:
 		var far: float = centre.distance_to(HomeIslandShape.CENTRE)
 		if far < 20.0 or _rng.randf() > clampf((far - 16.0) / 33.0 + 0.3, 0.0, 1.0):
 			continue
-		var members: int = _rng.randi_range(2, 3)
+		# Mostly where they show from the sea (#281), so the island reads as
+		# wooded from the boat; a few behind, for the walk round.
+		var crown: Vector3 = Vector3(centre.x, _h(centre.x, centre.y) + 4.0, centre.y)
+		if not seen_from_sea(crown) and _rng.randf() < 0.75:
+			continue
+		# Groves along the terraces' lips, where their crowns show over the
+		# rock below; fewer out in the middle of a shoulder.
+		if not _is_rim(centre) and _rng.randf() < 0.6:
+			continue
+		# A grove of three to five, each grown from the last along the
+		# contour, so it reads as one long mass, not a scatter of singles.
+		var members: int = _rng.randi_range(3, 5)
+		var last: Vector2 = centre
 		for i: int in members:
 			if big >= want:
 				break
 			var at: Vector2 = centre
 			if i > 0:
 				var found: bool = false
-				for attempt: int in 10:
-					at = centre + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.2, 4.8)
+				var along: Vector2 = _uphill(last).orthogonal()
+				if along == Vector2.ZERO:
+					along = Vector2.from_angle(_rng.randf() * TAU)
+				for attempt: int in 12:
+					var side: float = 1.0 if _rng.randf() < 0.5 else -1.0
+					at = last + along.rotated(_rng.randf_range(-0.6, 0.6)) * side \
+							* _rng.randf_range(3.3, 4.6)
 					if _tree_ok(at, 4.0, false):
 						found = true
 						break
 				if not found:
 					continue
-			_add(Kind.TREE, _choose(IslandModels.TWISTED), at, _rng.randf_range(4.2, 6.0), 3.0, 0.3)
-			# Wider and flatter, windswept.
+			last = at
+			_add(Kind.TREE, _choose(IslandModels.TWISTED), at, _rng.randf_range(5.6, 7.8), 3.0, 0.3)
+			# Wider and flatter, windswept, so a group's crowns join into one
+			# canopy seen from the sea (#281).
 			var flat: float = _rng.randf_range(0.75, 0.85)
-			_spots[-1].scale3 = Vector3(1.0 / flat, flat, 1.0 / flat) * Vector3(1.1, 1.0, 1.1)
+			_spots[-1].scale3 = Vector3(1.0 / flat, flat, 1.0 / flat) * Vector3(1.3, 1.0, 1.3)
 			big += 1
+	var groves: Array[Spot] = []
+	for spot: Spot in _spots:
+		if spot.kind == Kind.TREE:
+			groves.append(spot)
 	var small: int = 0
 	var want_small: int = _rng.randi_range(SMALL_TREES.x + 1, SMALL_TREES.y - 1)
 	tries = 0
 	while small < want_small and tries < 4000:
 		tries += 1
 		var at: Vector2 = _pick()
+		# Most saplings fringe the groves, so each reads as one mass.
+		if not groves.is_empty() and _rng.randf() < 0.65:
+			var host: Spot = groves[_rng.randi() % groves.size()]
+			at = Vector2(host.position.x, host.position.z) \
+					+ Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(3.0, 5.5)
 		if _tree_ok(at, 2.6, true):
 			_add(Kind.SAPLING, _choose(IslandModels.SAPLINGS), at, _rng.randf_range(2.4, 3.6), 2.0, 0.3)
 			small += 1

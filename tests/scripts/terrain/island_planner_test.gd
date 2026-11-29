@@ -492,15 +492,17 @@ func test_the_coast_is_a_rocky_base_all_round() -> void:
 
 func test_the_landmark_trees_are_wide_windswept_and_break_the_outline_from_the_sea() -> void:
 	var trees: Array[IslandPlanner.Spot] = _of(IslandPlanner.Kind.LANDMARK)
-	assert_int(trees.size()).is_between(3, 4)
+	assert_int(trees.size()).is_between(IslandPlanner.LANDMARKS.x, IslandPlanner.LANDMARKS.y)
 	var aspect: float = IslandModels.LANDMARK_FIT.x / IslandModels.LANDMARK_FIT.y
 	# The landmark first: on the upper-left ridge seen from the sea.
 	var landmark: IslandPlanner.Spot = trees[0]
 	assert_str(landmark.model).is_equal(IslandModels.LANDMARK)
-	# On the island grown in #270, its canopy is the biggest on the skyline:
-	# 7 to 8.5 m tall and 10 to 12.5 m across.
-	assert_float(landmark.size).is_between(7.0, 8.5)
-	assert_float(landmark.size * aspect).is_between(10.0, 12.5)
+	# Its canopy is the biggest on the skyline and spreads wide (#281), so it
+	# still reads in a thumbnail: 9 to 10 m tall and 17 to 21 m across.
+	assert_float(landmark.size).is_between(9.0, 10.0)
+	assert_float(landmark.size * aspect * landmark.scale3.x).is_between(17.0, 21.0)
+	for tree: IslandPlanner.Spot in trees:
+		assert_float(tree.size).is_less_equal(landmark.size)
 	var look: Vector3 = (IslandPlanner.SEA_LOOK - IslandPlanner.SEA_CAMERA).normalized()
 	var to: Vector3 = (landmark.position - IslandPlanner.SEA_CAMERA).normalized()
 	assert_float(Vector3.UP.cross(look).dot(to)).override_failure_message(
@@ -510,12 +512,13 @@ func test_the_landmark_trees_are_wide_windswept_and_break_the_outline_from_the_s
 	var crown: Vector3 = landmark.position + Vector3(0.0, landmark.size * 0.85, 0.0)
 	assert_bool(_planner.seen_from_sea(crown)).is_true()
 	assert_bool(_planner.sky_behind(crown)).is_true()
-	# Every one wider than tall, the sizes the art direction asks for: an upper
-	# terrace, a middle shoulder and by a cottage.
-	var heights: Array[Vector2] = [Vector2(7.0, 8.5), Vector2(5.0, 6.0), Vector2(4.0, 5.0), Vector2(3.0, 4.0)]
-	for i: int in trees.size():
-		assert_float(trees[i].size * aspect).is_greater(trees[i].size)
-		assert_float(trees[i].size).is_between(heights[i].x, heights[i].y)
+	# Every one wider than tall, and big enough to read from the sea: at least
+	# 4.5 m tall and 7 m across.
+	for tree: IslandPlanner.Spot in trees:
+		var across: float = tree.size * aspect * tree.scale3.x
+		assert_float(across).is_greater(tree.size)
+		assert_float(tree.size).is_greater_equal(4.5)
+		assert_float(across).is_greater_equal(7.0)
 	# All lean the same way: downwind.
 	for tree: IslandPlanner.Spot in trees:
 		var crown_way: Vector3 = Basis(Vector3.UP, tree.yaw) * Vector3(-1.0, 0.0, 0.0)

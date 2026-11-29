@@ -31,8 +31,8 @@ const ROCK_LIT: Color = Color(0.7, 0.65, 0.57)
 const ROCK_DAMP: Color = Color(0.24, 0.25, 0.25)
 
 ## The foliage, from shaded to lit: a little darker and cooler than the grass.
-const LEAF_DARK: Color = Color(0.23, 0.29, 0.22)
-const LEAF_LIGHT: Color = Color(0.52, 0.54, 0.31)
+const LEAF_DARK: Color = Color(0.26, 0.33, 0.23)
+const LEAF_LIGHT: Color = Color(0.56, 0.6, 0.32)
 ## The grass the rock pieces carry on their tops, from shaded to lit: the
 ## terrain's grass.
 const GRASS_DARK: Color = Color(0.36, 0.4, 0.22)
