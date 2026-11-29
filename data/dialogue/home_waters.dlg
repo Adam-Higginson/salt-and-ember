@@ -80,3 +80,9 @@ lantern: Not yet, chain-tender. Chain and lamp first.
 
 ~ supper [on supper]
 lantern: Supper, then.
+
+# Walking the island first (#294; scripts/intro/home_walk.gd):
+#   not_ready     you tried the boat before the evening's round was done
+
+~ not_ready [on not_ready]
+lantern: Not yet. We haven't done the round: the fish, the herbs, the chain.

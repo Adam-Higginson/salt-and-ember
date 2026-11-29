@@ -92,6 +92,10 @@ size = Vector3(1.1, 2.0, 0.1)
 [sub_resource type="BoxMesh" id="Foundation"]
 size = Vector3(7.4, 3, 5.6)
 
+[sub_resource type="BoxShape3D" id="WallsShape"]
+size = Vector3(7.4, 8, 5.6)
+
+
 [node name="JettyCottage" type="Node3D"]
 editor_description = "Meshy model (docs/meshy.md, Model library): assets/third_party/meshy/jetty_cottage, drawn by the Model node. Attach points: LanternHook (the empty bracket by the door), SmokeOut (the chimney top; Smoke hangs from it), SiblingVoice (where the sibling calls from) and BigWindow (the glow in the shuttered window, with WindowLight). The greybox shows when the art is missing, with its own window (BigWindowGreybox) on the body's face, since the model's glow sits inside the greybox wall."
 
@@ -166,3 +170,9 @@ path = "res://assets/third_party/meshy/jetty_cottage/model/model.glb"
 fit_size = Vector3(8.11, 5.23, 6.27)
 stretch = true
 stand_ins = [NodePath("../Body"), NodePath("../Roof"), NodePath("../Chimney"), NodePath("../Door"), NodePath("../BigWindowGreybox")]
+
+[node name="Walls" type="StaticBody3D" parent="."]
+editor_description = "The cottage is solid (#294): you walk round it, not through."
+
+[node name="WallsShape" type="CollisionShape3D" parent="Walls"]
+shape = SubResource("WallsShape")
