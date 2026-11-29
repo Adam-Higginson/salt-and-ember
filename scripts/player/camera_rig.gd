@@ -71,6 +71,11 @@ var pitch: float:
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
 				deg_to_rad(PITCH_MAX_DEGREES))
 
+## The rig's camera, so a scene can hand the view to it or hand the view on.
+var camera: Camera3D:
+	get:
+		return _camera
+
 ## The zone whose fixed shot the camera is using, or null on the free camera.
 var active_zone: CameraZone:
 	get:

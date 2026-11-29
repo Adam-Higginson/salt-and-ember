@@ -21,6 +21,8 @@ extends Node
 
 ## Emitted when a button is pressed on the title and the question shows.
 signal pressed
+## Emitted when the pull-back begins (you've answered who you are).
+signal pulling_back
 ## Emitted when the camera has drawn back into the rowing camera and play
 ## begins.
 signal started
@@ -36,6 +38,10 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 @export var lantern: BowLantern
 ## The camera you row by: the pull-back ends exactly on it.
 @export var rowing_camera: Camera3D
+## Where the pull-back ends, when it isn't the rowing camera: the camera of
+## the player standing on the jetty (#294, [HomeWalk]). Unset ends on the
+## rowing camera.
+@export var landing_camera: Camera3D
 ## The "Who are you?" screen.
 @export var choice: LookChoice
 ## The game's name and the prompt, shown while held.
@@ -90,6 +96,11 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 
 ## Where it's up to.
 var phase: Phase = Phase.OFF
+## Whether something else moves the camera once you've answered (#294: the
+## walk ashore follows the lantern's flight with it). The title then only
+## hands its camera over ([method title_camera]) and waits for
+## [method end_pull].
+var pull_handed_off: bool = false
 ## The body chosen, once there is one.
 var chosen_body: PlayerLook.Body = PlayerLook.Body.BOY
 ## How much the name is lit just now, 0 to 1.
@@ -120,7 +131,8 @@ func _process(_delta: float) -> void:
 			_camera.global_transform = shot_transform()
 			_light_the_name()
 		Phase.PULLING_BACK:
-			_place_pull()
+			if not pull_handed_off:
+				_place_pull()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -150,6 +162,36 @@ func is_holding() -> bool:
 ## Whether the lantern is swinging on his hook.
 func is_swinging() -> bool:
 	return _swing != null and _swing.swing_degrees > 0.01
+
+
+## The camera the pull-back ends on: [member landing_camera] if there is one,
+## otherwise [member rowing_camera].
+func end_camera() -> Camera3D:
+	return landing_camera if landing_camera != null else rowing_camera
+
+
+## The title's own camera, while it's up (null before and after).
+func title_camera() -> Camera3D:
+	return _camera
+
+
+## Takes the lantern off his swing, back onto his hook, so he can leave it.
+func release_lantern() -> void:
+	_stop_swinging()
+
+
+## How blurred the far distance is, as a share of [member blur] (1 is the
+## title's own, 0 sharp). For whoever moves the camera after a hand-off.
+func set_blur_share(share: float) -> void:
+	if _attributes != null:
+		_attributes.dof_blur_amount = blur * 0.2 * clampf(share, 0.0, 1.0)
+
+
+## Ends a handed-off pull-back: [member landing_camera] (or the rowing camera)
+## takes over and [signal started] is emitted. Does nothing otherwise.
+func end_pull() -> void:
+	if phase == Phase.PULLING_BACK and pull_handed_off:
+		_finish()
 
 
 ## The camera's place for the close shot, from where the boat is now.
@@ -298,7 +340,10 @@ func _on_chosen(body: PlayerLook.Body) -> void:
 # been following the boat all along, then hands over to it.
 func _pull_back() -> void:
 	phase = Phase.PULLING_BACK
-	if _camera == null or rowing_camera == null:
+	pulling_back.emit()
+	if pull_handed_off:
+		return
+	if _camera == null or end_camera() == null:
 		_finish()
 		return
 	_pull_from = _camera.global_transform
@@ -314,7 +359,7 @@ func _pull_back() -> void:
 # One step of the pull-back: a slow ease, rising and turning on the way.
 func _place_pull() -> void:
 	var eased: float = ease(_pull, -2.0)
-	var goal: Transform3D = rowing_camera.global_transform
+	var goal: Transform3D = end_camera().global_transform
 	# It climbs and swings out first, and only then travels back, so it never
 	# slides low past the kid at the oars.
 	var travel: float = pow(eased, 1.7)
@@ -330,7 +375,7 @@ func _place_pull() -> void:
 	var facing: Basis = _pull_from.basis.slerp(watching, smoothstep(0.0, 0.25, eased))
 	facing = facing.slerp(goal.basis, smoothstep(0.55, 1.0, eased))
 	_camera.global_transform = Transform3D(facing, origin)
-	_camera.fov = lerpf(_pull_from_fov, rowing_camera.fov, eased)
+	_camera.fov = lerpf(_pull_from_fov, end_camera().fov, eased)
 	_attributes.dof_blur_amount = blur * 0.2 * (1.0 - eased)
 
 
@@ -343,8 +388,8 @@ func _finish() -> void:
 		item.visible = true
 	for thing: Node3D in hide_3d_while_held:
 		thing.visible = true
-	if rowing_camera != null:
-		rowing_camera.make_current()
+	if end_camera() != null:
+		end_camera().make_current()
 	if _camera != null:
 		_camera.queue_free()
 		_camera = null

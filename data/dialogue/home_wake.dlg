@@ -1,0 +1,20 @@
+# The start of the last evening at home (#294): the lantern wakes on his
+# hook and flies to your shoulder, then talks to you over the view out to the
+# sunset. Played by HomeWalk (scripts/intro/home_walk.gd) with the world's
+# conversation engine as the title hands over, before you're in control.
+#
+# The flight and its cameras are the clip lantern_wakes_and_flies (the Clips
+# AnimationPlayer in home_waters.tscn): select Clips and scrub it at the
+# bottom of the editor. @play holds the script until it ends.
+#
+# The lines set up tonight's job and the feeling of adventure. Placeholder
+# writing: rewrite freely.
+
+~ start
+@play lantern_wakes_and_flies
+lantern: Well. Here we are again, you and me and the sunset.
+lantern: When did you last go over to the mainland? It feels an age.
+lantern: Tonight's the night, you know. The first time they've trusted you with the buoy lamp.
+lantern: Are you ready? You can say no. I won't tell.
+lantern: We've practised for weeks. Rope, ladder, chain, lamp. You've got it.
+lantern: Come on, then. Somewhere out there, the evening's waiting.
