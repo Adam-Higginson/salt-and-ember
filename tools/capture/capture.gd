@@ -73,9 +73,10 @@ func _run() -> void:
 	var toggles: Array[CaptureToggle] = CaptureToggle.resolve(_scene, _opts.toggles, run_problems)
 	_apply_sets(run_problems)
 	if not _opts.vary.is_empty():
-		_varied = CaptureToggle.find_node(_scene, _opts.vary["path"])
+		var varied_path: String = _opts.vary["path"]
+		_varied = CaptureToggle.find_node(_scene, varied_path)
 		if _varied == null:
-			run_problems.append("--vary: no node '%s' in the scene." % _opts.vary["path"])
+			run_problems.append("--vary: no node '%s' in the scene." % varied_path)
 	if not run_problems.is_empty():
 		_quit_with(EXIT_USAGE, run_problems)
 		return
@@ -102,7 +103,8 @@ func _apply_sets(problems: PackedStringArray) -> void:
 			problems.append("--set: no node '%s' in the scene." % path)
 			continue
 		var text: String = assignment["value"]
-		found.set(assignment["property"], CaptureToggle.value_of(text))
+		var property: String = assignment["property"]
+		found.set(property, CaptureToggle.value_of(text))
 
 
 func _check_environment(problems: PackedStringArray) -> void:
@@ -159,7 +161,8 @@ func _shoot_all(views: Array[CaptureView], toggles: Array[CaptureToggle],
 		for toggle: CaptureToggle in toggles:
 			toggle.apply(state == "on")
 		if _varied != null:
-			_varied.set(_opts.vary["property"], CaptureToggle.value_of(state))
+			var varied_property: String = _opts.vary["property"]
+			_varied.set(varied_property, CaptureToggle.value_of(state))
 			# Let lights, the sky's radiance and anything easing catch up.
 			for _frame: int in VARY_FRAMES:
 				await process_frame
