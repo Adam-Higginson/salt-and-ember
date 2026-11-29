@@ -1039,3 +1039,14 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Screen-space ambient occlusion (SSAO).** A setting on the `Environment` that darkens the ambient light in creases and corners, worked out from the depth of what's on screen: the foot of a wall, under a crate, between stones. With `ssao_light_affect` near 0 it leaves the sunlit faces alone, so the dusk's warm light isn't dulled. *Ours:* `data/art/environments/home_dusk.tres`.
 
 **Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.
+
+## Islanders: a shared base class and a land walker (#295)
+
+**Inheritance with `extends` and `super()`.** A script can extend another script that has a `class_name`, getting all its variables, signals and functions, and override the ones it wants. `super()` runs the parent's version first. *Ours:* `PersonWalker` holds the waiting, turning and signals every walker needs; `CrewWalker` (the ship's `Walkways`) and `GroundWalker` (open ground) extend it and only decide how a path is found.
+
+**Overriding a virtual function.** The base class calls a small function (`_frame()`, saying whose space the path is in) that subclasses replace. The base never needs to know which kind it is. *Ours:* `PersonWalker._frame()` is the world by default and the ship's walkways for `CrewWalker`.
+
+**Inherited scenes and instance overrides.** A scene can be instanced and then have a node's properties changed in the instancing scene (`[node name="Head" parent="Fisherman" index="3"]` with new values). Properties that point at other nodes need the `node_paths=PackedStringArray(...)` list on that node, or the path is read as plain text. *Ours:* `twin.tscn` inherits `islander.tscn`; `home_islanders.tscn` instances it four times.
+
+**Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
+
