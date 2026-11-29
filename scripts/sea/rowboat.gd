@@ -67,6 +67,11 @@ signal stroked
 ## How far the oars sweep fore and aft of square, in degrees. How far the
 ## blades dip comes from the stroke: the handles rise as the hands do.
 @export var oar_sweep_degrees: float = 32.0
+## How big the splash is where each blade bites, as a share of a wave's
+## splash ([method SeaSplashes.splash]'s grow). 0: no splash.
+@export var catch_splash: float = 0.4
+## Played at the blades as they bite. Empty: silent.
+@export var catch_sound: AudioStream
 
 ## How far the boat has tipped over, in radians about its length: 0 upright,
 ## about 1.9 on its side and keeled over (the capsize, #230). Added to the
@@ -86,6 +91,7 @@ var _moving: bool = false
 ## Whether the stick is rowing.
 var _stroking: bool = false
 var _sea: Sea = null
+var _catch_player: AudioStreamPlayer3D = null
 ## The oars' swing and dip as shown, in radians.
 var _oar_angle: float = 0.0
 var _oar_dip: float = 0.0
@@ -98,6 +104,7 @@ func _ready() -> void:
 	heading = rotation.y
 	_stroke_time = stroke.rest
 	_pose_oars()
+	blade_in.connect(_on_blade_in)
 
 
 func _physics_process(delta: float) -> void:
@@ -266,6 +273,29 @@ func _pose_oars() -> void:
 	# same stroke is mirrored between them.
 	_oar_starboard.rotation = Vector3(0.0, _oar_angle, -_oar_dip)
 	_oar_port.rotation = Vector3(0.0, -_oar_angle, _oar_dip)
+
+
+# The blades bite: a small splash where each goes in, and the catch's sound.
+func _on_blade_in() -> void:
+	var splashes: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
+	var sea: Sea = _find_sea()
+	for oar: Node3D in [_oar_port, _oar_starboard]:
+		var blade: Node3D = oar.get_node_or_null("Oar/Blade") as Node3D
+		if blade == null or splashes == null or catch_splash <= 0.0:
+			continue
+		var at: Vector3 = blade.global_position
+		if sea != null:
+			at.y = _surface(sea, Vector2(at.x, at.z))
+		splashes.splash(at, SeaSplashes.Shape.CROWN, forward_of(heading), 0.15, catch_splash)
+	if catch_sound != null:
+		if _catch_player == null:
+			_catch_player = AudioStreamPlayer3D.new()
+			_catch_player.name = "CatchSound"
+			_catch_player.volume_db = -8.0
+			add_child(_catch_player)
+		_catch_player.stream = catch_sound
+		_catch_player.pitch_scale = randf_range(0.9, 1.1)
+		_catch_player.play()
 
 
 func _surface(sea: Sea, spot: Vector2) -> float:
