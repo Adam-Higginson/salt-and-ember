@@ -984,7 +984,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 ## The kid at the oars (#278)
 
-**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingPose` (`scripts/art/rowing_pose.gd`) leans the spine, rolls the shoulders and draws the legs up for each stroke, before `ArmReach` puts the hands on the oars.
+**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingTwist` (`scripts/art/rowing_twist.gd`) twists the shoulders into a turn and breathes the body at rest, before the arms' IK puts the hands on the oars (#291; it replaced `RowingPose`, which bent a sitting pose into a stroke).
 
 **Two-bone IK (a bent elbow).** To put a hand exactly on a point nearer than the arm is long, the upper arm, forearm and the reach make a triangle: knowing all three sides fixes how far along the reach the elbow sits and how far out from it. A "pole" direction picks which way the elbow bends (down and back, for rowing). *Ours:* `ArmReach.elbow_for()`.
 
@@ -1079,4 +1079,18 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Inherited scenes and instance overrides.** A scene can be instanced and then have a node's properties changed in the instancing scene (`[node name="Head" parent="Fisherman" index="3"]` with new values). Properties that point at other nodes need the `node_paths=PackedStringArray(...)` list on that node, or the path is read as plain text. *Ours:* `twin.tscn` inherits `islander.tscn`; `home_islanders.tscn` instances it four times.
 
 **Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
+
+## Rowing from a clip, held by IK (#291)
+
+**Godot's own IK: `TwoBoneIK3D`.** A `SkeletonModifier3D` (a node under a `Skeleton3D` that changes bones after the animation, every frame) that bends a three-bone chain, like shoulder, elbow and wrist, so its end lands on a target node. One node can hold several chains: `setting_count` and then `set_root_bone_name(i, ...)`, `set_middle_bone_name`, `set_end_bone_name`, `set_target_node`. It only places the end bone's joint: turning the hand is left to whatever comes after. *Ours:* `RowingRig` adds `RowingArms` (both arms to wrist targets beside the handles) and `RowingLegs` (both feet to `FootBrace` markers).
+
+**Pole targets.** Two bones can reach the same point with the middle joint anywhere on a circle round the line between the ends. A pole (`set_pole_node`) says which way the elbow or knee points: towards that node. *Ours:* `ElbowPoleL/R` behind, below and out from the elbows (the way they go pulling oars in); `KneePoleL/R` above and ahead of the knees.
+
+**Modifiers run in order, after the animation.** The skeleton's modifier children run top to bottom each frame, each starting from the last one's result, and `skeleton_updated` fires once they're all done. Read a bone in `_process` and you get the animation's pose, not the IK's. *Ours:* `RowingTwist` (twist and breath) runs before the arms so the hands stay on the handles; `HandGrip` runs after them to turn the palms down and close the fingers; `RowingRig` remembers the solved forearms in `skeleton_updated` to aim the next frame's wrist targets.
+
+**`LookAtModifier3D`.** Turns one bone (a head) towards a target node, with `influence` blending it in (0 the animation's own, 1 looking straight at it). *Ours:* `HeadSteady` turns the head halfway towards `LookAstern`, so it doesn't drop with the body at the catch.
+
+**Showing one moment of an animation.** An `AnimationPlayer` paused and `seek(seconds, true)` shows that moment straight away. Something else can then be the clock. *Ours:* `CharacterModel.shown_clip`/`shown_at`: `RowerFigure` shows the rowing clip at the boat's stroke time every frame, so the body and the oars can't drift apart.
+
+**A resource as data.** A script that `extends Resource` with `@export` fields can be saved as a `.tres` file and loaded like any other resource. *Ours:* `StrokeData` (`data/rowing/relaxed_stroke.tres`) holds the stroke's timing and curves, written from the clip's measurements by `tools/anim/stroke_data.py`.
 
