@@ -15,7 +15,7 @@ material = ExtResource("2_material")
 assets = ExtResource("1_assets")
 vertex_spacing = 0.5
 tessellation_level = 1
-collision_mode = 0
+collision_mode = 3
 
 [node name="Dressing" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("3_dressing")
