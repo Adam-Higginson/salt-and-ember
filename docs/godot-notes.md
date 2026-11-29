@@ -929,3 +929,15 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Pure pursuit.** To make something fly a circle, don't move a point round the circle; each frame aim at a point a little further round it from where the thing now is. It settles onto the loop from anywhere. *Ours:* `Gull._step_circling`.
 
 **`top_level`.** A node with `top_level = true` ignores its parent's transform, so its position is a world position wherever it is parented. *Ours:* `SmallLife` and its parts.
+
+## The capture tool, screenshots with no editor (#280)
+
+**A script as the main loop (`-s`).** `godot -s res://tools/capture/capture.gd` runs a script that `extends SceneTree` instead of the game's main scene. Its `_initialize()` is where it starts, and it can `await` frames and call `quit(code)` to end with an exit code. Everything after a lone `--` on the command line is ours, read with `OS.get_cmdline_user_args()`. *Ours:* `tools/capture/capture.gd`.
+
+**Rendering from the command line.** `--headless` uses a dummy display, so nothing is drawn. Without it Godot opens a real window and draws, which is how a script can take screenshots. `DisplayServer.window_set_size` sets the window, and `Window.content_scale_stretch = FRACTIONAL` lets a project that scales by whole multiples (ours does, in steps of 480x270) draw at exactly the size asked for. *Ours:* the `--size` option.
+
+**Reading the picture back.** `await RenderingServer.frame_post_draw`, then `get_root().get_texture().get_image()` gives an `Image` of what was just drawn; `Image.save_png` writes it.
+
+**Drawing with `Image` alone.** `Image.create`, `fill_rect`, `blit_rect` and `resize` build a picture pixel by pixel with no rendering, so they run in the tests and on any machine. Image can't draw text, so `CaptureFont` is a small 5x7 pixel font kept as numbers. *Ours:* `CaptureSheet` and `CaptureFont`.
+
+**Stopping time for a picture.** `SceneTree.paused = true` and `Engine.time_scale = 0` stop physics, animation and shader `TIME`, so two shots in one run match exactly. A camera under physics interpolation would still show where it was last tick, so the capture camera turns `physics_interpolation_mode` off. *Ours:* `--freeze`.
