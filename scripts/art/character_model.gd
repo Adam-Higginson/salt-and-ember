@@ -50,6 +50,13 @@ const HEAD_BONES: PackedStringArray = ["Head", "neck_01"]
 ## Bones whose position the animations may move (the whole body's sway and
 ## bob). Every other bone only turns, keeping our proportions.
 const MOVING_BONES: PackedStringArray = ["root", "pelvis"]
+## How a whole character's hand bone is scaled holding something (it has
+## no finger bones to curl): shorter along the fingers and a little broader,
+## it reads as a fist.
+const GRIP_FIST: Vector3 = Vector3(1.08, 0.85, 1.08)
+## How far a whole character's hand bends down at the wrist round a handle,
+## in radians, the fingers draped round its far side (see [member ArmReach.wrist_curl]).
+const GRIP_CURL: float = 0.9
 ## The animation library's name on the [AnimationPlayer].
 const LIBRARY: StringName = &"moves"
 ## The still pose held while holding something up, made from a moment of
@@ -200,6 +207,9 @@ const CHOP_CONTACT: float = 0.62
 ## holding). Holding something up wins over them.
 @export var grip_left: Node3D
 @export var grip_right: Node3D
+## How far above a grip's point the middle of the palm rests, in metres: the
+## palm on top of the handle, round it.
+@export var grip_lift: float = 0.025
 @export_range(0.0, 1.0) var grip: float = 0.0:
 	set(value):
 		grip = clampf(value, 0.0, 1.0)
@@ -1462,6 +1472,9 @@ func _aim_lifts() -> void:
 	var across: Vector3 = global_basis.x.normalized() * hold_up_spread
 	for lift: ArmReach in _lifts:
 		lift.elbow_pole = Vector3.ZERO
+		lift.palm_down = false
+		lift.fist = Vector3.ONE
+		lift.wrist_curl = 0.0
 	if _lifts.size() == 2:
 		# The character faces -Z, so its right hand is towards +X.
 		_lifts[0].target = point - across
@@ -1474,7 +1487,9 @@ func _add_rowing_pose() -> void:
 	_rowing_pose = RowingPose.new()
 	_rowing_pose.name = "RowingPose"
 	_rowing_pose.stance = rowing
-	_rowing_pose.bones = _whole_bones if _whole else {}
+	# The packs' own bone names need no mapping.
+	if _whole:
+		_rowing_pose.bones = _whole_bones
 	skeleton.add_child(_rowing_pose)
 
 
@@ -1489,8 +1504,12 @@ func _aim_grips() -> void:
 		# Bent at the elbow to keep the palm on the handle: elbows down and
 		# back, the way they go pulling an oar in. The character faces -Z.
 		_lifts[side].elbow_pole = global_basis.z.normalized() * 0.6 - global_basis.y.normalized()
+		# Holding from above, knuckles up: the palm rests on top of the handle.
+		_lifts[side].palm_down = true
+		_lifts[side].fist = GRIP_FIST if _whole else Vector3.ONE
+		_lifts[side].wrist_curl = GRIP_CURL if _whole else 0.0
 		if is_instance_valid(held):
-			_lifts[side].target = held.global_position
+			_lifts[side].target = held.global_position + Vector3.UP * grip_lift
 
 
 # A whole character puts on the outfit [member outfit_name] names: its

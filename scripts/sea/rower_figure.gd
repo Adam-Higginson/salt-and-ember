@@ -39,7 +39,7 @@ extends Node3D
 @export_group("Stroke")
 ## How far the body leans forward at the catch, and back at the end of the
 ## drive (negative: past upright), in degrees.
-@export var catch_lean_degrees: float = 24.0
+@export var catch_lean_degrees: float = 20.0
 @export var finish_lean_degrees: float = -13.0
 ## How far the shoulders roll forward at the catch (and back at the finish),
 ## and the head's bob with each stroke, in degrees.

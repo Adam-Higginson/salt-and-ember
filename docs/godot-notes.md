@@ -981,3 +981,11 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A script that extends another of ours.** `SeaStack extends KeepClear` gets the wall's `radius` and `hold_off()` for nothing and adds its own size, so `HomeWaters` treats a stack as one more wall in its `walls` list. *Ours:* `scripts/terrain/sea_stack.gd`.
 
 **Fading a mesh's edges with its vertex colours.** With `transparency` set to *Alpha* and *Vertex Color > Use as Albedo* on, each vertex's colour alpha says how see-through the mesh is there, blended smoothly across each triangle, so a strip can fade out at its edges instead of ending in a line. See-through things are drawn after solid ones, sorted by distance, and don't write depth. *Ours:* `FarIslands`, whose skylines, ends and feet fade into the haze.
+
+## The kid at the oars (#278)
+
+**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingPose` (`scripts/art/rowing_pose.gd`) leans the spine, rolls the shoulders and draws the legs up for each stroke, before `ArmReach` puts the hands on the oars.
+
+**Two-bone IK (a bent elbow).** To put a hand exactly on a point nearer than the arm is long, the upper arm, forearm and the reach make a triangle: knowing all three sides fixes how far along the reach the elbow sits and how far out from it. A "pole" direction picks which way the elbow bends (down and back, for rowing). *Ours:* `ArmReach.elbow_for()`.
+
+**Turning a hand to a direction (a basis from two axes).** Two directions that are square to each other, along the bone and where the palm faces, are enough to build a whole rotation (`Basis(x, y, x.cross(y))`). Building one from the rest pose and one from where we want the hand, then `wanted * rest.inverse()`, gives the turn between them. *Ours:* `ArmReach.turn_palm()`, palm down over an oar's handle.

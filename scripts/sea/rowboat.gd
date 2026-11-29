@@ -63,7 +63,7 @@ signal stroked
 ## How far the oars sweep fore and aft of square, in degrees.
 @export var oar_sweep_degrees: float = 32.0
 ## How far the blades dip into the water on the drive, in degrees.
-@export var oar_dip_degrees: float = 9.0
+@export var oar_dip_degrees: float = 3.5
 ## How quickly the oars follow the stroke, per second: high enough to keep
 ## up, low enough that they ease in and out of rest instead of jumping, and
 ## round off the turn at each end of the stroke.

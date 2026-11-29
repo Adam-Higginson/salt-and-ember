@@ -116,7 +116,7 @@ position = Vector3(-0.6, 0.3, -0.06)
 position = Vector3(0.6, 0.3, -0.06)
 
 [node name="Oar" type="Node3D" parent="OarStarboard"]
-rotation = Vector3(0, 0, -0.28)
+rotation = Vector3(0, 0, -0.15)
 
 [node name="Shaft" type="MeshInstance3D" parent="OarStarboard/Oar"]
 position = Vector3(0.7, 0, 0)
@@ -130,10 +130,13 @@ material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarStarboard/Oar"]
-position = Vector3(-0.38, 0, 0)
+position = Vector3(-0.335, 0, 0)
+
+[node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar"]
+position = Vector3(-0.425, 0, 0)
 
 [node name="OarModel" type="Node3D" parent="OarStarboard/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(0.656, -0.137, 0)
+position = Vector3(0.98, -0.137, 0)
 rotation = Vector3(0, 3.14159, 0)
 scale = Vector3(2.93, 2.93, 2.93)
 script = ExtResource("7_meshy")
@@ -144,7 +147,7 @@ stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 position = Vector3(-0.6, 0.3, -0.06)
 
 [node name="Oar" type="Node3D" parent="OarPort"]
-rotation = Vector3(0, 0, 0.28)
+rotation = Vector3(0, 0, 0.15)
 
 [node name="Shaft" type="MeshInstance3D" parent="OarPort/Oar"]
 position = Vector3(-0.7, 0, 0)
@@ -158,10 +161,13 @@ material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarPort/Oar"]
-position = Vector3(0.38, 0, 0)
+position = Vector3(0.335, 0, 0)
+
+[node name="HandleEnd" type="Marker3D" parent="OarPort/Oar"]
+position = Vector3(0.425, 0, 0)
 
 [node name="OarModel" type="Node3D" parent="OarPort/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(-0.656, -0.137, 0)
+position = Vector3(-0.98, -0.137, 0)
 scale = Vector3(2.93, 2.93, 2.93)
 script = ExtResource("7_meshy")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
