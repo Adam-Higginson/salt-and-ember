@@ -662,3 +662,38 @@ func test_without_the_art_a_whole_character_still_builds_without_fingers() -> vo
 	add_child(model)
 
 	assert_bool(model._has_fingers).is_false()
+
+
+func test_both_hands_close_the_same_on_the_oars_when_the_art_is_here() -> void:
+	if not ResourceLoader.exists(KID_FINGER_MODELS[2]):
+		return
+	CharacterModel.packs_enabled = true
+	var kid: CharacterModel = auto_free(CharacterModel.new())
+	kid.parts_override = load("res://data/characters/kid_boy.tres") as CharacterParts
+	add_child(kid)
+	var left: Node3D = auto_free(Node3D.new())
+	var right: Node3D = auto_free(Node3D.new())
+	add_child(left)
+	add_child(right)
+	left.position = Vector3(-0.2, 0.93, -0.56)
+	right.position = Vector3(0.2, 0.93, -0.56)
+	kid.grip_left = left
+	kid.grip_right = right
+	kid.grip = 1.0
+	var runner: GdUnitSceneRunner = scene_runner(kid)
+	await physics_ticks(runner, 6)
+	assert_bool(kid._has_fingers).is_true()
+
+	# Read as the skeleton finishes posing, when every modifier has had its say.
+	var bent: Dictionary[String, float] = {}
+	kid.skeleton.skeleton_updated.connect(func() -> void:
+		for side: String in ["Left", "Right"]:
+			var index: int = kid.skeleton.find_bone(side + "IndexIntermediate")
+			var rest: Quaternion = kid.skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
+			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
+	await physics_ticks(runner, 4)
+
+	for side: String in ["Left", "Right"]:
+		assert_bool(bent.has(side)).is_true()
+		assert_float(bent.get(side, -1.0)).override_failure_message("%s %f" % [side,
+				bent.get(side, -1.0)]).is_equal_approx(CharacterModel.FINGER_CURL, 0.05)
