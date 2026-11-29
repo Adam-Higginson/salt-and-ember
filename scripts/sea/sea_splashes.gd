@@ -38,6 +38,10 @@ const DEFAULT_WIND: Vector3 = Vector3(0.7, 0.0, -0.3)
 ## Posts standing in the water, as world x and z, and how thick they are.
 @export var posts: PackedVector2Array = PackedVector2Array()
 @export var post_radius: float = 0.3
+## Rocks standing in the water (the sea stacks, #275), as world x, z and
+## their radius at the waterline: water climbing the side the waves come
+## from throws up a sheet against it. [SeaStacks] hands them on.
+@export var rocks: PackedVector3Array = PackedVector3Array()
 ## The wind, in metres a second: mist drifts with it, drops and pieces a
 ## little. [SeaSpray] hands its own on.
 @export var wind: Vector3 = DEFAULT_WIND
@@ -57,6 +61,12 @@ const DEFAULT_WIND: Vector3 = Vector3(0.7, 0.0, -0.3)
 @export var post_tries: int = 1
 ## How long a post rests after throwing a crown, in seconds.
 @export var post_rest: float = 1.6
+## How many rocks are tried each time, how long a rock rests after a splash,
+## and how much bigger a splash against a rock is than one off a crest (a
+## stack is seen from further away).
+@export var rock_tries: int = 1
+@export var rock_rest: float = 1.4
+@export var rock_size: float = 2.2
 
 @export_group("Pieces")
 ## How long a shaped piece lasts, and how big it is (metres), from a crest
@@ -88,6 +98,8 @@ var _level: float = 0.0
 var _wait: float = 0.0
 ## Per post, seconds until it can splash again.
 var _resting: PackedFloat32Array = PackedFloat32Array()
+## The same per rock.
+var _rock_resting: PackedFloat32Array = PackedFloat32Array()
 ## The pieces up now, one list per shape (see [method _shape_list]).
 var _crowns: Array[SplashBit] = []
 var _sheets: Array[SplashBit] = []
@@ -167,10 +179,24 @@ static func crest_splashes(settings: WaveSettings, still: Vector2, time: float,
 ## ([method Waves.height_at]), as the spray shader does.
 static func post_splashes(settings: WaveSettings, post: Vector2, thick: float,
 		time: float, from: float) -> bool:
-	var spot: Vector2 = post + Vector2(thick + 0.05, 0.0)
+	return climbing(settings, post + Vector2(thick + 0.05, 0.0), time, from)
+
+
+## Whether the water at [param spot] (fixed in the world) is at least
+## [param from] metres above still and rising at [param time].
+static func climbing(settings: WaveSettings, spot: Vector2, time: float, from: float) -> bool:
 	var now: float = Waves.height_at(settings, spot, time)
 	var before: float = Waves.height_at(settings, spot, time - 0.1)
 	return now >= from and now > before
+
+
+## Where on a rock's waterline (centre [param centre], radius
+## [param radius]) the waves rolling along [param rolling] break: on the side
+## they come from, [param spread] (from -1 to 1) turning it up to about 70
+## degrees either way round.
+static func rock_spot(centre: Vector2, radius: float, rolling: Vector2, spread: float) -> Vector2:
+	var into: Vector2 = -rolling.normalized() if rolling.length() > 0.001 else Vector2(0.0, 1.0)
+	return centre + into.rotated(clampf(spread, -1.0, 1.0) * 1.2) * radius
 
 
 ## The way the most peaked wave layer rolls, as x and z: splashes are thrown
@@ -187,13 +213,14 @@ static func rolling_direction(settings: WaveSettings) -> Vector2:
 
 ## Throws up a splash at [param at] (world space): a [param shape] thrown
 ## towards [param toward] (x and z), a puff of mist and a few big drops.
-## [param power] from 0 to 1 sizes it. Nothing happens if that shape is
-## already up as many times as it can be.
-func splash(at: Vector3, shape: Shape, toward: Vector2, power: float = 0.5) -> void:
+## [param power] from 0 to 1 sizes it, and [param grow] scales the piece and
+## its mist (a splash against a rock is bigger). Nothing happens if that
+## shape is already up as many times as it can be.
+func splash(at: Vector3, shape: Shape, toward: Vector2, power: float = 0.5, grow: float = 1.0) -> void:
 	var up_now: Array[SplashBit] = _shape_list(shape)
 	if up_now.size() >= MAX_PIECES:
 		return
-	var size: float = lerpf(piece_sizes.x, piece_sizes.y, clampf(power, 0.0, 1.0))
+	var size: float = lerpf(piece_sizes.x, piece_sizes.y, clampf(power, 0.0, 1.0)) * grow
 	size *= _rng.randf_range(0.85, 1.15)
 	var piece: SplashBit = _bit(at, piece_seconds, size)
 	if _waves != null:
@@ -212,7 +239,7 @@ func splash(at: Vector3, shape: Shape, toward: Vector2, power: float = 0.5) -> v
 
 	if _mists.size() < MAX_MISTS:
 		var mist: SplashBit = _bit(at + Vector3(0.0, 0.35, 0.0), mist_seconds,
-				lerpf(mist_sizes.x, mist_sizes.y, _rng.randf()) * (0.7 + 0.6 * power))
+				lerpf(mist_sizes.x, mist_sizes.y, _rng.randf()) * (0.7 + 0.6 * power) * grow)
 		mist.velocity = Vector3(flat.x * 0.3, 0.35, flat.y * 0.3)
 		_mists.append(mist)
 
@@ -289,6 +316,7 @@ func try_splashes(settings: WaveSettings, time: float) -> void:
 		var at: Vector3 = Vector3(still.x + moved.x, level + moved.y, still.y + moved.z)
 		var shape: Shape = Shape.LIP if crest >= crest_from + lip_above else Shape.SHEET
 		splash(at, shape, toward, (crest - crest_from) / 0.3)
+	_try_rocks(settings, time, level, toward)
 	if posts.is_empty():
 		return
 	if _resting.size() != posts.size():
@@ -315,6 +343,32 @@ func reseed(value: int) -> void:
 func _rest_posts(seconds: float) -> void:
 	for i: int in _resting.size():
 		_resting[i] = maxf(_resting[i] - seconds, 0.0)
+	for i: int in _rock_resting.size():
+		_rock_resting[i] = maxf(_rock_resting[i] - seconds, 0.0)
+
+
+# Tries [member rock_tries] rocks: where a wave is climbing the side the
+# waves come from, it throws up a big sheet against the rock.
+func _try_rocks(settings: WaveSettings, time: float, level: float, rolling: Vector2) -> void:
+	if rocks.is_empty():
+		return
+	if _rock_resting.size() != rocks.size():
+		_rock_resting.resize(rocks.size())
+		_rock_resting.fill(0.0)
+	for i: int in rock_tries:
+		var which: int = _rng.randi() % rocks.size()
+		if _rock_resting[which] > 0.0:
+			continue
+		var rock: Vector3 = rocks[which]
+		var spot: Vector2 = rock_spot(Vector2(rock.x, rock.y), rock.z, rolling, _rng.randf_range(-1.0, 1.0))
+		if not climbing(settings, spot, time, post_from):
+			continue
+		var height: float = Waves.height_at(settings, spot, time)
+		_rock_resting[which] = rock_rest
+		# Thrown up and back off the rock's face, not into it.
+		var off: Vector2 = spot - Vector2(rock.x, rock.y)
+		splash(Vector3(spot.x, level + height, spot.y), Shape.SHEET, off,
+				clampf((height - post_from) / 0.4, 0.0, 1.0), rock_size)
 
 
 func _bit(at: Vector3, seconds: float, size: float) -> SplashBit:

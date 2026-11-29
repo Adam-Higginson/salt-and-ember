@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sea/lamp_reflections.gd" id="1_reflections"]
+
+[node name="LampReflections" type="Node"]
+editor_description = "Warm light on the water (#274): finds every lit lamp and window under its parent (Lanterns, BuoyLamps, OmniLight3Ds called WindowLight) and hands the see-through water where each is, every frame. The streaks themselves are drawn by the water shader (lamp_light() in shaders/water.gdshaderinc); their look is tuned on the water's material (lamp_streaks, lamp_streak_width, lamp_streak_length, lamp_reach, lamp_break)."
+script = ExtResource("1_reflections")

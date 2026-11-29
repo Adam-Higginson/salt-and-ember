@@ -193,6 +193,82 @@ float contact_gap(vec3 world, vec2 uv, float eye_dist, float reach, float turn,
 	}
 	return gap;
 }
+
+// Warm light on the water (#274): the long, wobbly streak each lit lamp and
+// window lays on the sea, set every frame by LampReflections
+// (scripts/sea/lamp_reflections.gd). How many are lit (never more than
+// LAMP_LIMIT), where each one is (xyz) and how bright (w), and its colour
+// (linear, already warmed).
+#define LAMP_LIMIT 16
+uniform int lamp_count = 0;
+uniform vec4 lamp_spot[LAMP_LIMIT];
+uniform vec4 lamp_color[LAMP_LIMIT];
+// How strong the streaks are (0 is none). How far a wave face may be tilted
+// from the perfect mirror and still catch a lamp, across the streak (its
+// width) and along it (its length), as a slope. How far from its lamp a
+// streak reaches before it's half as bright, in metres. How much the
+// ripples break it into dashes: 0 is a smooth column on the swell, 1 only
+// the faces that catch it.
+uniform float lamp_streaks : hint_range(0.0, 8.0) = 0.0;
+uniform float lamp_streak_width : hint_range(0.01, 1.0) = 0.06;
+uniform float lamp_streak_length : hint_range(0.01, 1.0) = 0.3;
+uniform float lamp_reach : hint_range(1.0, 200.0) = 30.0;
+uniform float lamp_break : hint_range(0.0, 1.0) = 0.8;
+
+// The lamps' light on the water at [world], seen from [eye]. Every wave face
+// is a little mirror: for each lamp, the slope a face here would need to
+// bounce its light to the eye is set against the slope it has. [n] has
+// every ripple, for the broken dashes; [n_swell] only the big waves, for
+// the softer column the dashes sit in. Seen low across the water, faces a
+// long way nearer or further along the line to the lamp need only a little
+// more tilt, but a step sideways needs a lot: so each reflection draws out
+// into a long thin column towards the eye, and the waves make it wobble.
+vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
+	vec3 lit = vec3(0.0);
+	vec3 to_eye = normalize(eye - world);
+	vec2 have = n.xz / max(n.y, 0.1);
+	vec2 have_swell = n_swell.xz / max(n_swell.y, 0.1);
+	float inv_reach = 1.0 / (lamp_reach * lamp_reach);
+	for (int i = 0; i < min(lamp_count, LAMP_LIMIT); i++) {
+		vec3 to_lamp = lamp_spot[i].xyz - world;
+		// Cheap ways out first (most water is far from most lamps): too far
+		// for the light to reach, or the lamp is on the eye's side of this
+		// spot, so no face here could turn its light back to the eye.
+		float dist_sq = dot(to_lamp, to_lamp);
+		float reach = 1.0 / (1.0 + dist_sq * inv_reach);
+		if (reach < 0.02 || dot(to_lamp.xz, to_eye.xz) > 0.0) {
+			continue;
+		}
+		vec3 half_way = normalize(to_lamp * inversesqrt(dist_sq) + to_eye);
+		vec2 need = half_way.xz / max(half_way.y, 0.1);
+		vec2 along = normalize(eye.xz - lamp_spot[i].xz + vec2(0.0001));
+		vec2 across = vec2(-along.y, along.x);
+		// The column: where the big waves alone would carry the light, long
+		// and thin, a soft glow. The dabs: the faces that, with every ripple,
+		// really catch it. Their tolerance along the streak is tight, so only
+		// the faces turned just right light up, in bands across it (the
+		// painted dabs, one per wave face, with dark water between); across
+		// it, it's loose, so each dab is wider than the column and tips from
+		// side to side with the ripples: the streak wobbles.
+		vec2 miss_swell = need - have_swell;
+		vec2 off_swell = vec2(dot(miss_swell, along), dot(miss_swell, across))
+				/ vec2(lamp_streak_length, lamp_streak_width);
+		float lengthwise = exp(-off_swell.x * off_swell.x);
+		if (lengthwise < 0.01) {
+			continue;
+		}
+		// Softer and wider than the dabs, so it reads as a glow round them,
+		// and shorter, so it doesn't run on as a pole where the dabs thin out.
+		float column = exp(-off_swell.x * off_swell.x * 3.0 - off_swell.y * off_swell.y * 0.25);
+		vec2 miss = need - have;
+		vec2 off = vec2(dot(miss, along), dot(miss, across))
+				/ vec2(lamp_streak_length * 0.2, lamp_streak_width * 4.0);
+		float dabs = lengthwise * exp(-dot(off, off));
+		float streak = mix(column, dabs * 1.5, lamp_break) * reach * lamp_spot[i].w;
+		lit += lamp_color[i].rgb * streak;
+	}
+	return lit * lamp_streaks;
+}
 #endif
 
 varying vec3 v_world;
@@ -615,6 +691,21 @@ void fragment() {
 		column *= 0.6 + far_path * 0.8;
 		EMISSION += glitter_color.rgb * sun_path * column * (0.1 + 0.9 * face) * (1.0 - foam);
 	}
+#ifdef CLEAR_WATER
+	if (lamp_streaks > 0.0 && lamp_count > 0) {
+		// The lamps' streaks, in a few flat painted steps of brightness. Foam
+		// isn't a mirror, so it doesn't carry them.
+		vec3 lamps = lamp_light(v_world, CAMERA_POSITION_WORLD, n, v_normal);
+		float bright = max(lamps.r, max(lamps.g, lamps.b));
+		float stepped = floor(bright * 3.0) / 3.0 + smoothstep(0.25, 0.75, fract(bright * 3.0)) / 3.0;
+		// Kept short of white, so even the brightest dab stays golden.
+		stepped = min(stepped, 1.4);
+		// Laid on like paint: a lit dab covers the violet sky the water
+		// mirrored there, rather than adding to it (which would turn pink).
+		float cover = clamp(stepped, 0.0, 1.0) * (1.0 - foam);
+		EMISSION = EMISSION * (1.0 - cover * 0.6) + lamps * (stepped / max(bright, 0.0001)) * (1.0 - foam);
+	}
+#endif
 	if (grave > 0.0) {
 		// Seen through the water, so foam and the mirrored sky hide them.
 		EMISSION += grave_color.rgb * grave_lights(v_world, CAMERA_POSITION_WORLD, TIME)

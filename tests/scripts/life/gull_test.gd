@@ -148,8 +148,9 @@ func test_circling_loops_stay_well_above_the_terrain() -> void:
 		var gull: Gull = _gull(seed_value)
 		gull.circle(HomeGulls.ISLAND_CENTRE, 24.0 + 2.0 * float(seed_value), 26.0, float(seed_value))
 		loops.append(gull)
-	for spot: Vector3 in [Vector3(22.6, 0.8, 26.5), Vector3(25.8, 4.4, 27.0), Vector3(17.0, 7.9, 44.0),
-			Vector3(-3.0, 22.2, 52.0), Vector3(14.0, 15.0, 46.0), Vector3(10.0, 33.0, 76.0)]:
+	# A jetty post, two lamps and two roofs where home waters has them (#270).
+	for spot: Vector3 in [Vector3(36.4, 0.8, 4.5), Vector3(39.6, 4.4, 5.0), Vector3(28.3, 8.5, 26.7),
+			Vector3(-5.0, 25.5, 40.0), Vector3(23.3, 16.3, 30.0), Vector3(16.7, 37.6, 80.0)]:
 		var gull: Gull = _gull(3)
 		gull.sit_on(GullPerch.make(GullPerch.Kind.ROOF, null, spot), spot + Vector3(1.0, 0.0, 0.0))
 		loops.append(gull)
@@ -163,8 +164,8 @@ func test_circling_loops_stay_well_above_the_terrain() -> void:
 
 func test_a_flushed_gull_never_flies_into_the_ground() -> void:
 	var shape: HomeIslandShape = HomeIslandShape.new()
-	for spot: Vector3 in [Vector3(17.0, 7.9, 44.0), Vector3(-3.0, 22.2, 52.0),
-			Vector3(14.0, 15.0, 46.0)]:
+	for spot: Vector3 in [Vector3(28.3, 8.5, 26.7), Vector3(-5.0, 25.5, 40.0),
+			Vector3(23.3, 16.3, 30.0)]:
 		var gull: Gull = _gull(4)
 		gull.sit_on(GullPerch.make(GullPerch.Kind.ROOF, null, spot), FAR_BOAT)
 		for i: int in 120:

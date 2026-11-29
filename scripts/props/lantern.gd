@@ -21,6 +21,9 @@ const GROUP: StringName = &"lanterns"
 @export var light_energy: float = 1.4
 ## How far its light reaches, in metres.
 @export var light_range: float = 7.0
+## Its light's colour: a warm flame. The home island's lamp posts burn deeper
+## orange than the dusk sun, so they read as lamps (#270).
+@export var light_colour: Color = Color(1.0, 0.76, 0.46)
 ## Whether its light casts shadows. Shadows from point lights are costly, so
 ## only the lanterns that light the important things cast them.
 @export var casts_shadows: bool = true
@@ -46,6 +49,7 @@ func _ready() -> void:
 	_light.light_energy = _light.energy_at(0.0)
 	_light.omni_range = light_range
 	_light.shadow_enabled = casts_shadows
+	_light.light_color = light_colour
 	_show_flame()
 
 

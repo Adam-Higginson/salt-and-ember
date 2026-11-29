@@ -12,8 +12,7 @@ const TOLERANCE: float = 0.6
 ## The pieces that never move: the ground is shaped to meet them.
 const FIXED: PackedStringArray = ["Island/JettyCottage", "Island/Cottage2",
 		"Island/Cottage3", "Island/Cottage4", "Island/Cottage5", "Island/Cottage6",
-		"Island/Mooring", "Island/Lamps/Lamp3", "Island/Lamps/Lamp4",
-		"Island/Lamps/Lamp5", "Island/Lamps/Lamp6"]
+		"Island/Mooring", "Island/Lamps/Lamp3", "Island/Lamps/Lamp4", "Island/Lamps/Lamp5", "Island/Lamps/Lamp6", "Island/Lamps/Lamp7", "Island/Lamps/Lamp8", "Island/Lamps/Lamp9", "Island/Lamps/Lamp10", "Island/Lamps/Lamp11", "Island/Lamps/Lamp12", "Island/Lamps/Lamp13"]
 ## How far a fixed piece's lowest point may be above the lowest ground under
 ## it before you'd see a gap (the heightmap is a vertex every half metre).
 const HOVER: float = 0.1
@@ -41,6 +40,9 @@ func test_each_lamp_stands_on_a_level_pad() -> void:
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		for i: int in 8:
 			var at: Vector2 = Vector2(lamp.x, lamp.z) + Vector2.from_angle(TAU * i / 8.0) * 0.8
+			# Beside the stair path (#273), which keeps climbing past the pad.
+			if _shape.path_at(at.x, at.y).x < HomeIslandShape.LAMP_CLEAR + 0.35:
+				continue
 			assert_float(_shape.height_at(at.x, at.y)).override_failure_message(
 					"The lamp at %s" % lamp).is_equal_approx(lamp.y, 0.15)
 
@@ -76,12 +78,15 @@ func test_the_coast_stays_inside_the_islands_wall() -> void:
 				"Land at %s" % at).is_less(0.0)
 
 
-func test_grass_covers_most_of_the_sea_facing_side() -> void:
-	# Seen from out at sea, where the boat starts (looking north, +z).
+func test_the_sea_facing_side_is_rock_with_grass_on_top() -> void:
+	# Seen from out at sea (looking north, +z): an island of rock with grass
+	# growing over it (#270, pass 4), so the rock's faces and the grass's
+	# terraces both read, and neither swallows the other.
 	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
 	var shares: PackedFloat32Array = paint.seen_shares(Vector2(0.0, 1.0), 1.5)
-	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.55)
-	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(shares[HomeIslandPaint.ROCK] * 2.0)
+	var rock: float = shares[HomeIslandPaint.ROCK] + shares[HomeIslandPaint.WET_ROCK]
+	assert_float(rock).is_between(0.35, 0.75)
+	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.25)
 	assert_float(shares[HomeIslandPaint.FLAGSTONE]).is_less(0.08)
 
 
@@ -106,7 +111,8 @@ func test_the_sea_floor_is_under_water_far_from_the_island() -> void:
 func test_the_island_scene_loads_with_its_regions() -> void:
 	var island: Node3D = _new_scene(ISLAND) as Node3D
 	var terrain: Terrain3D = island.get_node("Terrain") as Terrain3D
-	assert_int(terrain.data.get_region_count()).is_equal(2)
+	# Six 128 m regions: the island grew past z 0 and z 128 (#270).
+	assert_int(terrain.data.get_region_count()).is_equal(6)
 	assert_float(terrain.data.get_height(Vector3(0.0, 0.0, 70.0))).is_equal_approx(
 			HomeIslandShape.SUMMIT, 0.5)
 	assert_bool(island.has_node("Dressing")).is_true()
@@ -118,6 +124,10 @@ func test_every_dressing_piece_is_grounded() -> void:
 	var dressing: Node3D = island.get_node("Dressing") as Node3D
 	assert_int(dressing.get_child_count()).is_greater(0)
 	for piece: Node in dressing.get_children():
+		# The plants are drawn through MultiMeshes and checked by the planner's
+		# tests; the steps likewise, by the stair path's.
+		if piece is IslandPlants or piece.name == &"Steps":
+			continue
 		assert_bool(piece.is_in_group(GroundSnap.GROUNDED_GROUP)).override_failure_message(
 				"%s wasn't dropped onto the ground" % piece.name).is_true()
 
@@ -166,6 +176,14 @@ func test_no_fixed_piece_hangs_over_the_ground() -> void:
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
 		var gap: float = GroundSnap.measure(prop, terrain).x
+		if path.contains("Lamp"):
+			# A lamp post's model takes in its arm, which reaches out over the
+			# stair path below (#273): only the post's own foot must meet the
+			# ground.
+			var foot: PackedVector3Array = PackedVector3Array()
+			for corner: Vector2 in [Vector2(-0.2, -0.2), Vector2(0.2, -0.2), Vector2(-0.2, 0.2), Vector2(0.2, 0.2)]:
+				foot.append(prop.global_position + Vector3(corner.x, 0.0, corner.y))
+			gap = GroundSnap.bottom(prop) - GroundSnap.ground_under(terrain, foot).x
 		assert_float(gap).override_failure_message("%s hangs %.2f m over the ground" % [
 				path, gap]).is_less(HOVER)
 

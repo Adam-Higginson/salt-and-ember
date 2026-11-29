@@ -17,178 +17,247 @@ extends RefCounted
 ## the cottages, the winding path's cut, the footings of the pieces that never
 ## move (the summit under the mooring, the lamps' pads, the sea floor under the
 ## jetty) and the rocks at the waterline are laid on top. Every prop in
-## [code]home_waters.tscn[/code] keeps its old position, so the shelves, the
-## path and the footings are pinned to the heights those props stand at.
+## [code]home_waters.tscn[/code] stands where this says, so the shelves, the
+## path and the footings are pinned to the heights those props stand at
+## (#270 grew the island and moved them out with it).
 
 ## The middle of the island, where the summit and the mooring are.
 const CENTRE: Vector2 = Vector2(0.0, 70.0)
 ## The sea floor: deep enough that the sea surface hides the terrain's edge.
 const SEA_FLOOR: float = -30.0
 ## The summit's height, which the mooring stands on.
-const SUMMIT: float = 34.0
+const SUMMIT: float = 40.0
 ## Out to this radius the summit is a flat plateau: the mooring's stone ring
 ## is about 12 m across.
 const PLATEAU_RADIUS: float = 7.0
 ## How steeply the rocky core falls away beyond the plateau (rise over run).
-const CORE_SLOPE: float = 1.3
+const CORE_SLOPE: float = 1.4
 ## Where the stone path starts to blend back into the hillside, in metres.
 const PATH_HALF_WIDTH: float = 1.4
 const PATH_FADE: float = 2.6
+## How much bigger the island is across than it first was (#270, pass 4: 130 m
+## or so at the waterline, was 80): the shoulders' outlines wander, and the
+## grass swells, over distances this much longer, so the land keeps its broad
+## shapes rather than gaining fussy ones.
+const GROWN: float = 65.0 / 39.0
 ## The coast: whatever the shoulders do, the land comes down to the sea in a
-## cliff by about this radius (wandering a little, and further out at the
+## cliff by about this radius (wandering a few metres, and further out at the
 ## jetty's beach), so the island stays inside its wall.
-const COAST_RADIUS: float = 39.0
+const COAST_RADIUS: float = 65.0
 const COAST_DROP: float = 2.8
-## How tall the coastal cliff is (it wanders between the two), and how steeply
-## the grass climbs from its top for how far (a broad grassy apron), before
-## the land is free to rise as it likes: the cliff stays a short band, never a
-## wall.
-const COAST_CLIFF: Vector2 = Vector2(4.0, 7.5)
-const COAST_GRASS: float = 0.45
-const COAST_APRON: float = 7.0
+## How tall the coastal cliff is (it wanders between the two): the rocky base
+## the island stands on, all the way round. Then how steeply the grass climbs
+## from its top, and for how far (a broad grassy apron), before the land is
+## free to rise as it likes.
+const COAST_CLIFF: Vector2 = Vector2(6.0, 10.0)
+const COAST_GRASS: float = 0.25
+const COAST_APRON: float = 11.0
 ## How far apart two surfaces' heights can be and still be blended where they
 ## meet, in metres: rounds the foot of every bank.
-const BLEND: float = 1.6
+const BLEND: float = 1.0
+## How flat a shoulder's top stays before it rounds over at the rim: the
+## higher, the broader its level middle.
+const DOME: float = 2.4
+## How much of the rise from a shoulder's rim to its top it keeps (unless it
+## says otherwise, "dome"): a terrace is a broad, nearly flat shelf tilted
+## towards the sea, not a dome whose sides steepen into the cliff below.
+const DOME_KEEP: float = 0.35
+
+## Round a shoulder's edge outside its cliff, it rolls down as a grassy bank
+## this steep (rise over run: about 29 degrees) for this many metres of drop,
+## then falls away as a cliff below that: grass spilling over a rock edge.
+const ROLL_DROP: float = 0.55
+const ROLL_DEPTH: float = 2.5
+## Every shoulder's top tilts down towards the sea (away from the summit) by
+## this much (rise over run: about 12 degrees), so from the water you see its
+## grass, not just its edge.
+const TILT: float = 0.22
+
+## The cliffs are jointed into blocks (#270, pass 4): Voronoi cells this
+## many metres across the face and down it (so a block is a tall column), each
+## set back into the face by up to [constant FRACTURE_SHIFT] metres of height
+## (never out of it, so no block pokes up past the grass above as a spire)
+## and tilted by up to [constant FRACTURE_TILT] (rise over run), with a
+## crevice [constant FRACTURE_CREVICE] deep along every joint. A smooth
+## heightmap face reads as one melted skin; blocks catch the light as
+## separate planes.
+const FRACTURE_CELL: Vector2 = Vector2(4.5, 10.0)
+const FRACTURE_SHIFT: float = 2.4
+const FRACTURE_TILT: float = 0.45
+const FRACTURE_CREVICE: float = 0.6
 
 ## The grassy shoulders: centre (x, z), half sizes of the oval (along its own
 ## turned axes), yaw (radians), the height at its middle ("top") and at its
-## edge ("rim"), and how steeply its edge falls away below the rim ("drop",
-## rise over run: 2.5 is a cliff, 1 a steep bank). Higher ones first.
+## edge ("rim"), and how steeply its edge falls away as a cliff ("drop", rise
+## over run: 2.5 is a cliff). The cliff faces the way "face" points (x, z),
+## round "spread" radians either side of it (with no "face", it is cliff all
+## round); round the rest of the edge the shoulder rolls down as a grassy bank
+## first ([constant ROLL_DROP], [constant ROLL_DEPTH]). Higher ones first.
 const SHOULDERS: Array[Dictionary] = [
 	# The rounded crown round the summit.
-	{"centre": Vector2(0.5, 70.5), "half": Vector2(10.5, 9.5), "yaw": 0.3, "top": 35.0, "rim": 32.0,
-		"drop": 1.6},
+	{"centre": Vector2(0.8, 70.8), "half": Vector2(14.5, 13.5), "yaw": 0.3, "top": 41.2, "rim": 38.6,
+		"dome": 1.0, "roll": 3.5, "drop": 3.4, "face": Vector2(-1.0, -0.15), "spread": 0.7},
 	# Upper shoulders: the sixth cottage at the back, the fifth at the front.
-	{"centre": Vector2(11.0, 79.0), "half": Vector2(13.0, 8.5), "yaw": -0.7, "top": 27.0,
-		"rim": 25.0, "drop": 3.0},
-	{"centre": Vector2(-8.0, 59.0), "half": Vector2(11.0, 7.5), "yaw": 0.45, "top": 23.5,
-		"rim": 21.5, "drop": 2.8},
-	{"centre": Vector2(-17.0, 76.0), "half": Vector2(8.0, 12.0), "yaw": 0.2, "top": 22.0,
-		"rim": 19.0, "drop": 3.0},
-	# The middle meadow across the front, where the path runs level at 12.3 m.
-	{"centre": Vector2(-3.0, 48.0), "half": Vector2(16.0, 7.5), "yaw": 0.12, "top": 13.0,
-		"rim": 11.0, "drop": 1.5},
+	{"centre": Vector2(18.3, 85.0), "half": Vector2(26.0, 17.0), "yaw": -0.7, "top": 31.7,
+		"rim": 29.3, "drop": 3.8, "face": Vector2(0.2, -1.0), "spread": 0.8},
+	{"centre": Vector2(-13.3, 51.7), "half": Vector2(22.0, 15.0), "yaw": 0.45, "top": 27.6,
+		"rim": 25.2, "drop": 3.6, "face": Vector2(-0.6, -0.8), "spread": 0.7},
+	{"centre": Vector2(-28.3, 80.0), "half": Vector2(16.0, 24.0), "yaw": 0.2, "top": 25.8,
+		"rim": 22.2, "drop": 3.8, "face": Vector2(-1.0, -0.2), "spread": 1.2},
+	# The hero shoulder on the upper left seen from the sea, where the landmark
+	# tree stands against the sky, falling to the fourth cottage's terrace in a
+	# big cliff.
+	{"centre": Vector2(35.0, 80.0), "half": Vector2(12.0, 8.5), "yaw": 0.35, "top": 29.5,
+		"rim": 27.8, "drop": 3.8, "face": Vector2(0.75, -0.65), "spread": 1.0},
+	# The middle meadow across the front, where the path runs level at 14.3 m.
+	{"centre": Vector2(-5.0, 33.3), "half": Vector2(32.0, 15.0), "yaw": 0.12, "top": 15.1,
+		"rim": 12.7, "drop": 3.5, "face": Vector2(-0.8, -0.6), "spread": 0.5},
 	# The fourth cottage's shoulder on the jetty side.
-	{"centre": Vector2(22.0, 66.0), "half": Vector2(8.0, 10.0), "yaw": 0.1, "top": 15.5,
-		"rim": 13.5, "drop": 1.5},
+	{"centre": Vector2(36.7, 63.3), "half": Vector2(16.0, 20.0), "yaw": 0.1, "top": 18.1,
+		"rim": 15.7, "drop": 3.5, "face": Vector2(0.5, -0.85), "spread": 0.8},
 	# The back and the far side.
-	{"centre": Vector2(-7.0, 88.0), "half": Vector2(10.0, 7.0), "yaw": -0.3, "top": 22.0,
-		"rim": 19.5, "drop": 1.5},
-	{"centre": Vector2(8.0, 93.0), "half": Vector2(16.0, 8.5), "yaw": -0.15, "top": 15.0,
-		"rim": 12.0, "drop": 3.0},
-	{"centre": Vector2(-24.0, 57.0), "half": Vector2(9.0, 10.0), "yaw": 0.4, "top": 13.0,
-		"rim": 10.0, "drop": 1.5},
+	{"centre": Vector2(-11.7, 100.0), "half": Vector2(20.0, 14.0), "yaw": -0.3, "top": 25.8,
+		"rim": 22.8, "drop": 3.5, "face": Vector2(0.0, 1.0), "spread": 1.0},
+	{"centre": Vector2(13.3, 108.3), "half": Vector2(32.0, 17.0), "yaw": -0.15, "top": 17.5,
+		"rim": 13.9, "drop": 3.8, "face": Vector2(0.0, 1.0), "spread": 1.2},
+	{"centre": Vector2(-40.0, 48.3), "half": Vector2(18.0, 20.0), "yaw": 0.4, "top": 15.1,
+		"rim": 11.6, "drop": 3.5, "face": Vector2(-0.7, -0.7), "spread": 1.0},
 	# The second cottage's lower shoulder, over the cove.
-	{"centre": Vector2(14.0, 47.0), "half": Vector2(8.0, 5.5), "yaw": -0.25, "top": 9.0,
-		"rim": 6.5, "drop": 1.6},
+	{"centre": Vector2(23.3, 31.7), "half": Vector2(16.0, 11.0), "yaw": -0.25, "top": 10.4,
+		"rim": 7.4, "drop": 3.4, "face": Vector2(0.0, -1.0), "spread": 0.5},
 	# More land behind the jetty cottage, rising towards the fourth cottage.
-	{"centre": Vector2(32.0, 57.0), "half": Vector2(7.5, 8.5), "yaw": 0.0, "top": 6.0,
-		"rim": 4.5, "drop": 1.5},
-	# The coastal aprons and grassy headlands, 3 to 7 m above the sea.
-	{"centre": Vector2(-20.0, 43.0), "half": Vector2(9.0, 6.5), "yaw": 0.6, "top": 6.5,
-		"rim": 4.0, "drop": 3.0},
-	{"centre": Vector2(-5.0, 38.0), "half": Vector2(7.5, 5.0), "yaw": -0.2, "top": 5.5,
-		"rim": 3.5, "drop": 3.0},
-	{"centre": Vector2(-31.0, 63.0), "half": Vector2(6.0, 11.0), "yaw": 0.1, "top": 7.0,
-		"rim": 4.5, "drop": 3.0},
-	{"centre": Vector2(-26.0, 90.0), "half": Vector2(11.0, 9.0), "yaw": -0.6, "top": 7.5,
+	{"centre": Vector2(53.3, 48.3), "half": Vector2(15.0, 17.0), "yaw": 0.0, "top": 6.8,
+		"rim": 5.0, "drop": 3.5, "face": Vector2(1.0, 0.0), "spread": 0.6},
+	# The coastal aprons and grassy headlands, 4 to 9 m above the sea.
+	{"centre": Vector2(-33.3, 25.0), "half": Vector2(18.0, 13.0), "yaw": 0.6, "top": 7.4,
+		"rim": 4.4, "drop": 3.0},
+	{"centre": Vector2(-8.3, 16.7), "half": Vector2(15.0, 10.0), "yaw": -0.2, "top": 6.2,
+		"rim": 3.9, "drop": 3.0},
+	{"centre": Vector2(-51.7, 58.3), "half": Vector2(12.0, 22.0), "yaw": 0.1, "top": 8.0,
 		"rim": 5.0, "drop": 3.0},
-	{"centre": Vector2(3.0, 103.0), "half": Vector2(14.0, 6.5), "yaw": 0.0, "top": 6.5,
-		"rim": 4.0, "drop": 3.0},
-	{"centre": Vector2(27.0, 93.0), "half": Vector2(10.0, 9.0), "yaw": 0.7, "top": 7.0,
-		"rim": 4.0, "drop": 3.0},
-	{"centre": Vector2(37.0, 72.0), "half": Vector2(6.5, 11.0), "yaw": 0.0, "top": 6.0,
-		"rim": 3.5, "drop": 3.0},
+	{"centre": Vector2(-43.3, 103.3), "half": Vector2(22.0, 18.0), "yaw": -0.6, "top": 8.6,
+		"rim": 5.6, "drop": 3.0},
+	{"centre": Vector2(5.0, 125.0), "half": Vector2(28.0, 13.0), "yaw": 0.0, "top": 7.4,
+		"rim": 4.4, "drop": 3.0},
+	{"centre": Vector2(45.0, 108.3), "half": Vector2(20.0, 18.0), "yaw": 0.7, "top": 8.0,
+		"rim": 4.4, "drop": 3.0},
+	{"centre": Vector2(61.7, 73.3), "half": Vector2(13.0, 22.0), "yaw": 0.0, "top": 6.8,
+		"rim": 3.9, "drop": 3.0},
 ]
 
 ## Flat shelves for the buildings: x, z, ground height, half width, half depth,
 ## yaw (radians). The size is the building's footprint, a little over.
 const SHELVES: Array[Dictionary] = [
-	{"name": "JettyCottage", "pos": Vector3(29, 1.6, 45), "half": Vector2(4.6, 3.8), "yaw": 3.14159},
-	{"name": "Cottage2", "pos": Vector3(14, 8.5438, 46), "half": Vector2(4.0, 3.4), "yaw": 2.6337},
-	{"name": "Cottage3", "pos": Vector3(-14, 12.3109, 50), "half": Vector2(4.0, 3.4), "yaw": -2.54},
-	{"name": "Cottage4", "pos": Vector3(22, 14.1092, 64), "half": Vector2(4.0, 3.4), "yaw": 1.8386},
-	{"name": "Cottage5", "pos": Vector3(-6, 22.5689, 56), "half": Vector2(4.0, 3.4), "yaw": -2.7314},
-	{"name": "Cottage6", "pos": Vector3(10, 26.557, 76), "half": Vector2(4.0, 3.4), "yaw": 1.0306},
+	{"name": "JettyCottage", "pos": Vector3(42.8, 1.6, 23.0), "half": Vector2(4.6, 3.8), "yaw": 3.14159},
+	{"name": "Cottage2", "pos": Vector3(23.3, 9.83, 30.0), "half": Vector2(4.0, 3.4), "yaw": 2.6337},
+	{"name": "Cottage3", "pos": Vector3(-23.3, 14.29, 36.7), "half": Vector2(4.0, 3.4), "yaw": -2.54},
+	{"name": "Cottage4", "pos": Vector3(36.7, 16.42, 60.0), "half": Vector2(4.0, 3.4), "yaw": 1.8386},
+	{"name": "Cottage5", "pos": Vector3(-10.0, 26.45, 46.7), "half": Vector2(4.0, 3.4), "yaw": -2.7314},
+	{"name": "Cottage6", "pos": Vector3(16.7, 31.17, 80.0), "half": Vector2(4.0, 3.4), "yaw": 1.0306},
 ]
 ## How far a shelf's edge takes to blend into the hillside: several metres, so
 ## each cottage stands on a gentle swell of ground, not a cut-out step.
-const SHELF_FADE: float = 4.0
-## How much flat ground each cottage gets round its footprint before that.
-const SHELF_MARGIN: float = 1.5
-## The lamp posts on land: each stands on a little flat pad at its height
-## (x, height, z), so its foot doesn't hang over the path's slope.
+const SHELF_FADE: float = 5.0
+## How much flat ground (a garden) each cottage gets round its footprint
+## before that.
+const SHELF_MARGIN: float = 2.5
+## The lamp posts on land (#273): beside the stair path (on its uphill side,
+## clear of the way), about every 13 m up the main path from the jetty to the
+## summit and up the branch from the fourth cottage, so at dusk the path reads
+## from the sea as a lit thread. Each stands on a little flat pad at the
+## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
-	Vector3(21.5, 1.6, 38.5), Vector3(17.0, 4.8797, 44.0), Vector3(8.0, 12.3796, 47.0),
-	Vector3(-3.0, 19.1985, 52.0),
+	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.43, 27.7), Vector3(17.6, 10.00, 21.5),
+	Vector3(11.4, 15.58, 34.5), Vector3(0.1, 20.67, 39.6), Vector3(-6.6, 26.65, 46.9),
+	Vector3(-2.6, 33.63, 55.1), Vector3(-7.2, 40.00, 63.8), Vector3(33.0, 20.30, 68.7),
+	Vector3(25.9, 28.02, 70.9), Vector3(13.8, 34.91, 72.6),
 ]
-const LAMP_PAD: float = 1.35
+const LAMP_PAD: float = 1.8
+## How far from the path's middle its stairs run on untouched by a lamp's pad.
+const LAMP_CLEAR: float = 1.0
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
-const JETTY: Vector2 = Vector2(24.0, 31.5)
+const JETTY: Vector2 = Vector2(37.8, 9.5)
 const JETTY_BED: float = -3.2
 
-## The winding path, as polylines of (x, height, z) points: the lamp posts'
-## positions and heights are on it, the cottages' doors are at its ends. The
-## first is the main way up from the jetty to the mooring; the rest branch off.
+## The winding stair path (#273), as polylines of (x, height, z) points: the
+## cottages' doors are at its ends, and the lamp posts stand beside it. The
+## first is the main way up from the jetty to the mooring, zig-zagging up the
+## terraces facing the sea; the rest branch off. No stretch is steeper than
+## [constant PATH_STEEPEST]: where the hill is steeper the path switches back.
 static var paths: Array[PackedVector3Array] = [
 	# From the jetty to the summit.
-	PackedVector3Array([Vector3(25.5, 1.6, 37.0), Vector3(21.5, 1.6, 38.5), Vector3(19.0, 3.2, 41.5),
-	Vector3(17.0, 4.88, 44.0), Vector3(14.5, 6.2, 41.5), Vector3(10.5, 8.8, 42.0),
-	Vector3(8.0, 12.38, 47.0),
-	Vector3(2.5, 16.0, 49.5), Vector3(-3.0, 19.2, 52.0), Vector3(-3.5, 22.57, 55.2),
-	Vector3(0.0, 26.0, 58.0), Vector3(-3.5, 30.0, 61.5), Vector3(-4.0, 34.0, 65.0)]),
+	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(35.3, 1.6, 16.5), Vector3(31.7, 3.5, 22.5),
+	Vector3(28.3, 5.49, 26.7), Vector3(24.2, 7.05, 22.5), Vector3(17.5, 10.13, 23.3),
+	Vector3(13.3, 14.37, 31.7),
+	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-2.9, 24.46, 43.0),
+	Vector3(-5.8, 26.45, 45.3),
+	Vector3(0.0, 30.51, 50.0), Vector3(-5.8, 35.25, 55.8), Vector3(-3.3, 37.6, 59.2),
+	Vector3(-6.7, 40.0, 61.7), Vector3(-4.2, 40.0, 64.6)]),
 	# Along the hillside to the third cottage.
-	PackedVector3Array([Vector3(8.0, 12.38, 47.0), Vector3(3.0, 12.31, 46.2), Vector3(-4.0, 12.31, 47.0),
-	Vector3(-10.0, 12.31, 48.0), Vector3(-11.5, 12.31, 50.0)]),
+	PackedVector3Array([Vector3(13.3, 14.37, 31.7), Vector3(5.0, 14.29, 30.3), Vector3(-6.7, 14.29, 31.7),
+	Vector3(-16.7, 14.29, 33.3), Vector3(-19.2, 14.29, 36.7)]),
 	# From the second cottage up to the fourth.
-	PackedVector3Array([Vector3(16.5, 8.55, 46.3), Vector3(18.0, 9.2, 50.0), Vector3(20.5, 11.2, 55.0),
-	Vector3(21.5, 13.4, 60.0), Vector3(21.0, 14.11, 62.0)]),
+	PackedVector3Array([Vector3(27.5, 9.84, 30.5), Vector3(30.0, 10.6, 36.7), Vector3(34.2, 12.98, 45.0),
+	Vector3(35.8, 15.58, 53.3), Vector3(35.0, 16.42, 56.7)]),
 	# From the fourth cottage to the sixth, and on to the summit.
-	PackedVector3Array([Vector3(21.0, 14.11, 65.5), Vector3(19.5, 16.8, 68.0), Vector3(16.5, 20.5, 71.0),
-	Vector3(14.5, 24.0, 70.8), Vector3(11.0, 26.56, 69.5), Vector3(8.5, 30.0, 70.5),
-	Vector3(5.5, 34.0, 71.5)]),
+	PackedVector3Array([Vector3(35.0, 16.42, 62.5), Vector3(32.5, 19.61, 66.7), Vector3(27.5, 24.0, 71.7),
+	Vector3(25.5, 26.07, 74.7), Vector3(24.2, 28.14, 71.3), Vector3(18.3, 31.17, 69.2),
+	Vector3(17.3, 33.21, 72.6), Vector3(14.2, 35.25, 70.8), Vector3(10.7, 37.6, 68.8),
+	Vector3(9.2, 40.0, 72.5), Vector3(6.0, 40.0, 71.5)]),
 ]
+
+## The steepest a stretch of path climbs (degrees): stairs, not a ladder.
+const PATH_STEEPEST: float = 34.0
 
 ## Sea stacks and boulders at the waterline: x, z, radius, height above the
 ## sea. The old greybox's four rocks come first, then the rock spurs that
 ## break up the shore.
 const ROCKS: Array[Vector4] = [
-	Vector4(-30, 40, 5.5, 4.5), Vector4(-38, 62, 5.5, 5.0), Vector4(36, 78, 5.5, 4.2),
-	Vector4(6, 30, 4.5, 3.0),
-	Vector4(-14, 30, 3.5, 3.6), Vector4(-36, 78, 4.0, 4.0), Vector4(40, 62, 3.2, 3.0),
+	Vector4(-50.0, 20.0, 6.5, 5.4), Vector4(-63.3, 56.7, 6.5, 6.0), Vector4(60.0, 83.3, 6.5, 5.0),
+	Vector4(10.0, 3.3, 5.4, 3.6),
+	Vector4(-23.3, 3.3, 4.2, 4.3), Vector4(-60.0, 83.3, 4.8, 4.8), Vector4(66.7, 56.7, 3.8, 3.6),
 ]
 ## How many more boulders to scatter round the shore, and the seed that places them.
-const SCATTER_COUNT: int = 26
+const SCATTER_COUNT: int = 42
 const SCATTER_SEED: int = 7
 
 ## The shingle coves: centre, half sizes, and the height at their top (back)
 ## edge. The first is the cove beside the path's foot. Each slopes from under
 ## the sea up to that height, away from the island's middle.
 const COVES: Array[Dictionary] = [
-	{"centre": Vector2(12.0, 36.5), "half": Vector2(6.5, 4.5), "top": 1.3},
-	{"centre": Vector2(-31.5, 46.5), "half": Vector2(4.5, 4.0), "top": 1.0},
-	{"centre": Vector2(-19.5, 104.0), "half": Vector2(5.0, 4.0), "top": 1.0},
-	{"centre": Vector2(38.0, 86.0), "half": Vector2(4.0, 4.5), "top": 1.0},
+	{"centre": Vector2(20.0, 14.2), "half": Vector2(9.0, 6.3), "top": 1.3},
+	{"centre": Vector2(-52.5, 30.8), "half": Vector2(6.3, 5.6), "top": 1.0},
+	{"centre": Vector2(-32.5, 126.7), "half": Vector2(7.0, 5.6), "top": 1.0},
+	{"centre": Vector2(63.3, 96.7), "half": Vector2(5.6, 6.3), "top": 1.0},
 ]
 ## The first cove, kept by name for the boulders to keep clear of.
-const COVE_CENTRE: Vector2 = Vector2(12.0, 36.5)
-const COVE_HALF: Vector2 = Vector2(6.5, 4.5)
-## The beach by the jetty: centre, half sizes.
-const BEACH_CENTRE: Vector2 = Vector2(28.0, 41.5)
+const COVE_CENTRE: Vector2 = Vector2(20.0, 14.2)
+const COVE_HALF: Vector2 = Vector2(9.0, 6.3)
+## The beach by the jetty: centre, half sizes; it runs down into the sea
+## between these two z (south of the first it's under water).
+const BEACH_CENTRE: Vector2 = Vector2(41.8, 19.5)
 const BEACH_HALF: Vector2 = Vector2(10.0, 8.5)
+const BEACH_SLOPE: Vector2 = Vector2(8.0, 16.5)
+## Which way (radians, from the middle) the coast bulges out to make room for
+## the beach, by how much and over how wide an angle.
+const BEACH_ANGLE: float = -0.88
+const BEACH_BULGE: float = 4.5
+const BEACH_SPREAD: float = 0.2
 ## Where the boat and the jetty are: no boulders within this of it.
-const JETTY_LANE: Vector2 = Vector2(26.0, 32.0)
-const JETTY_LANE_RADIUS: float = 16.0
+const JETTY_LANE: Vector2 = Vector2(39.8, 10.0)
+const JETTY_LANE_RADIUS: float = 18.0
 ## The island's wall (Island/Wall in home waters) keeps the boat this far
 ## from the middle, so land stays inside it.
-const WALL_RADIUS: float = 44.0
+const WALL_RADIUS: float = 70.0
 
 var _warp_x: FastNoiseLite = FastNoiseLite.new()
 var _warp_z: FastNoiseLite = FastNoiseLite.new()
 var _swell: FastNoiseLite = FastNoiseLite.new()
 var _ridges: FastNoiseLite = FastNoiseLite.new()
 var _coast: FastNoiseLite = FastNoiseLite.new()
+# Round each shoulder's edge: which parts are cliff and which a grassy bank.
+var _sectors: FastNoiseLite = FastNoiseLite.new()
 var _rocks: Array[Vector4] = []
 ## Each path segment as (x1, z1, x2, z2) and its heights (y1, y2).
 var _segments: Array[Vector4] = []
@@ -201,15 +270,15 @@ func _init() -> void:
 	_warp_x.seed = 11
 	_warp_x.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_warp_x.fractal_octaves = 2
-	_warp_x.frequency = 0.035
+	_warp_x.frequency = 0.035 / GROWN
 	_warp_z.seed = 12
 	_warp_z.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_warp_z.fractal_octaves = 2
-	_warp_z.frequency = 0.035
+	_warp_z.frequency = 0.035 / GROWN
 	_swell.seed = 23
 	_swell.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_swell.fractal_octaves = 2
-	_swell.frequency = 0.06
+	_swell.frequency = 0.06 / GROWN
 	_ridges.seed = 5
 	_ridges.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
@@ -218,6 +287,13 @@ func _init() -> void:
 	_coast.seed = 3
 	_coast.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_coast.frequency = 0.9
+	# Two octaves: the coast wanders in big bays and headlands; finer ones
+	# rippled the grassy apron above the cliff (#270).
+	_coast.fractal_octaves = 2
+	_sectors.seed = 31
+	_sectors.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_sectors.fractal_octaves = 1
+	_sectors.frequency = 0.06 / GROWN
 	_rocks.assign(ROCKS)
 	_scatter_rocks()
 	for path: PackedVector3Array in paths:
@@ -230,8 +306,20 @@ func _init() -> void:
 
 ## The ground's height at (x, z): above 0 is land, below is the sea floor.
 func height_at(x: float, z: float) -> float:
-	var h: float = _land(x, z).x
-	h = _lay_beach_and_coves(x, z, h)
+	# Far out, past the wall and the rocks round it, it is only sea floor.
+	if Vector2(x, z).distance_to(CENTRE) > WALL_RADIUS + 18.0:
+		return SEA_FLOOR
+	var h: float = _rough(x, z)
+	# Jointed blocks wherever the ground is steep (from about 37 degrees, fully
+	# by 54), read from the slope a little to each side: on the cliffs and on
+	# every steep bank, not on the grass or under the sea. The cottages'
+	# shelves, the path and the footings are laid over them afterwards.
+	var e: float = 0.6
+	var slope: float = Vector2(_rough(x + e, z) - _rough(x - e, z),
+			_rough(x, z + e) - _rough(x, z - e)).length() / (2.0 * e)
+	var steep: float = smoothstep(0.75, 1.4, slope)
+	if steep > 0.0 and h > 0.0:
+		h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0)
 	h = _lay_shelves(x, z, h)
 	h = _lay_path(x, z, h)
 	# The fixed pieces last, so nothing laid before can cut under them.
@@ -268,8 +356,15 @@ func shingle_at(x: float, z: float) -> float:
 		var half: Vector2 = cove["half"]
 		shingle = maxf(shingle, 1.0 - _ellipse(x, z, centre, half))
 	# The beach is shingle only down by the water: grass grows up to the cottage.
-	var beach: float = (1.0 - _ellipse(x, z, BEACH_CENTRE, BEACH_HALF)) * smoothstep(45.0, 40.0, z)
+	var beach: float = (1.0 - _ellipse(x, z, BEACH_CENTRE, BEACH_HALF)) * smoothstep(BEACH_SLOPE.y + 6.5, BEACH_SLOPE.y + 1.5, z)
 	return clampf(maxf(shingle, beach) * 2.2, 0.0, 1.0)
+
+
+## The coastal cliff where (x, z) is: x is how tall the rock band is there (in
+## metres above the sea), y how far (x, z) is inside the shore, in metres.
+func coast_at(x: float, z: float) -> Vector2:
+	var away: Vector2 = Vector2(x, z) - CENTRE
+	return Vector2(_coast_cliff_height(away.angle()), _coast_radius(away.angle()) - away.length())
 
 
 ## The scattered boulders and the old rocks: x, z, radius, height.
@@ -289,6 +384,12 @@ func outside_shelf(index: int, x: float, z: float) -> float:
 	return Vector2(maxf(out.x, 0.0), maxf(out.y, 0.0)).length()
 
 
+## The land with its beach and coves, before the rock is jointed and the
+## shelves, path and footings are laid.
+func _rough(x: float, z: float) -> float:
+	return _lay_beach_and_coves(x, z, _land(x, z).x)
+
+
 ## The land before the coves, shelves and path: x is the height, y how much
 ## of a cliff it is, 0 to 1 (1 on the rocky core and a shoulder's falling
 ## edge, 0 on a shoulder's grassy top), which says where the rough detail goes.
@@ -298,8 +399,8 @@ func _land(x: float, z: float) -> Vector2:
 	var h: float = SUMMIT - maxf(radius - PLATEAU_RADIUS, 0.0) * CORE_SLOPE
 	var cliff: float = 1.0
 	# The outlines wander, so no shoulder is a clean oval.
-	var warped: Vector2 = Vector2(x + _warp_x.get_noise_2d(x, z) * 4.0,
-			z + _warp_z.get_noise_2d(x, z) * 4.0)
+	var warped: Vector2 = Vector2(x + _warp_x.get_noise_2d(x, z) * 4.0 * GROWN,
+			z + _warp_z.get_noise_2d(x, z) * 4.0 * GROWN)
 	for shoulder: Dictionary in SHOULDERS:
 		var surface: Vector2 = _shoulder(shoulder, warped)
 		if surface.x < h - BLEND:
@@ -311,8 +412,7 @@ func _land(x: float, z: float) -> Vector2:
 		h = raised
 	# The coastal cliff.
 	var away: Vector2 = Vector2(x, z) - CENTRE
-	var cliff_height: float = lerpf(COAST_CLIFF.x, COAST_CLIFF.y,
-			_coast.get_noise_2d(away.angle() * 4.0, 7.0) * 0.5 + 0.5)
+	var cliff_height: float = _coast_cliff_height(away.angle())
 	var shore: float = _coast_radius(away.angle())
 	var cliff_top: float = shore - cliff_height / COAST_DROP
 	var coast: float = (shore - radius) * COAST_DROP
@@ -320,7 +420,11 @@ func _land(x: float, z: float) -> Vector2:
 		coast = cliff_height + (cliff_top - radius) * COAST_GRASS \
 				+ maxf(cliff_top - COAST_APRON - radius, 0.0) * 3.0
 	if coast < h:
-		cliff = lerpf(cliff, 1.0, smoothstep(0.0, BLEND, h - coast))
+		# Cut down by the cap: rock on the coastal cliff and where the cap
+		# climbs steeply inland of the apron, grass on the apron between.
+		var rocky: float = maxf(smoothstep(cliff_top - 1.0, cliff_top + 0.5, radius),
+				smoothstep(cliff_top - COAST_APRON + 1.0, cliff_top - COAST_APRON - 1.0, radius))
+		cliff = lerpf(cliff, rocky, smoothstep(0.0, BLEND, h - coast))
 		h = coast
 	# Broad swells on the grass, and rough, ridged rock on the cliffs only.
 	h += _swell.get_noise_2d(x, z) * 0.45 * (1.0 - cliff)
@@ -342,13 +446,75 @@ func _shoulder(shoulder: Dictionary, at: Vector2) -> Vector2:
 	var drop: float = shoulder["drop"]
 	var local: Vector2 = (at - centre).rotated(yaw)
 	var d: float = Vector2(local.x / half.x, local.y / half.y).length()
+	# The whole shoulder leans down towards the sea.
+	var seaward: Vector2 = (centre - CENTRE).normalized() if centre.distance_to(CENTRE) > 2.0 \
+			else Vector2.ZERO
+	var lean: float = clampf((at - centre).dot(seaward), -minf(half.x, half.y), maxf(half.x, half.y)) * TILT
+	top = rim + (top - rim) * shoulder.get("dome", DOME_KEEP)
+	top -= lean
+	rim -= lean
 	if d <= 1.0:
 		# Domed: nearly level in the middle, rounding over towards the rim.
-		return Vector2(lerpf(rim, top, 1.0 - pow(d, 1.7)), 0.0)
-	# Beyond the rim it falls away as a cliff, measured in metres.
+		return Vector2(lerpf(rim, top, 1.0 - pow(d, DOME)), 0.0)
+	# Beyond the rim it falls away, measured in metres: as a cliff where it
+	# faces its "face", and elsewhere as a grassy bank that then drops as a
+	# cliff. The sector's edges wander with slow noise, so it isn't a wedge.
 	var outside: float = (d - 1.0) * minf(half.x, half.y)
-	var cliff: float = smoothstep(0.0, 1.2, outside)
-	return Vector2(rim - outside * drop, cliff)
+	var steep: float = 1.0
+	var face: Vector2 = shoulder.get("face", Vector2.ZERO)
+	if face != Vector2.ZERO:
+		var spread: float = shoulder.get("spread", PI)
+		var off: float = absf(angle_difference((at - centre).angle(), face.angle()))
+		off += _sectors.get_noise_2d(at.x, at.y) * 0.4
+		steep = smoothstep(spread + 0.12, spread - 0.12, off)
+	var depth: float = shoulder.get("roll", ROLL_DEPTH)
+	var roll_run: float = depth / ROLL_DROP
+	var bank: float = rim - minf(outside * ROLL_DROP, depth) - maxf(outside - roll_run, 0.0) * drop
+	var cliff: float = lerpf(smoothstep(roll_run, roll_run + 1.2, outside),
+			smoothstep(0.0, 1.2, outside), steep)
+	return Vector2(lerpf(bank, rim - outside * drop, steep), cliff)
+
+
+## How far the rock at (x, z) is pushed up or down by its block (see
+## [constant FRACTURE_CELL]): cells in a frame that runs round the island and
+## out from its middle, so on most faces "down the slope" is outwards.
+func _fracture(x: float, z: float) -> float:
+	var away: Vector2 = Vector2(x, z) - CENTRE
+	var r: float = away.length()
+	# Round the island (arc length) and out from its middle, in cells.
+	var at: Vector2 = Vector2(away.angle() * r / FRACTURE_CELL.x, r / FRACTURE_CELL.y)
+	var cell: Vector2i = Vector2i(floori(at.x), floori(at.y))
+	var best: float = INF
+	var second: float = INF
+	var nearest: Vector2 = Vector2.ZERO
+	var nearest_id: Vector2i = cell
+	for oy: int in range(-1, 2):
+		for ox: int in range(-1, 2):
+			var id: Vector2i = cell + Vector2i(ox, oy)
+			var point: Vector2 = Vector2(id) + Vector2(_hash(id, 1), _hash(id, 2)) * 0.85 + Vector2(0.075, 0.075)
+			var d: float = at.distance_to(point)
+			if d < best:
+				second = best
+				best = d
+				nearest = point
+				nearest_id = id
+			elif d < second:
+				second = d
+	# In metres from the block's middle.
+	var from_middle: Vector2 = (at - nearest) * FRACTURE_CELL
+	var shift: float = -(0.1 + _hash(nearest_id, 3) * 0.9) * FRACTURE_SHIFT
+	var tilt: Vector2 = Vector2(_hash(nearest_id, 4) * 2.0 - 1.0, _hash(nearest_id, 5) * 2.0 - 1.0) \
+			* FRACTURE_TILT
+	var joint: float = 1.0 - smoothstep(0.0, 0.12, second - best)
+	return minf(shift + tilt.dot(from_middle), 0.0) - joint * FRACTURE_CREVICE
+
+
+## A steady random number from 0 to 1 for a cell and a channel.
+func _hash(id: Vector2i, channel: int) -> float:
+	var n: int = (id.x * 73856093) ^ (id.y * 19349663) ^ (channel * 83492791)
+	n = (n ^ (n >> 13)) * 1274126177
+	n = n ^ (n >> 16)
+	return float(n & 0xFFFF) / 65535.0
 
 
 ## The higher of [param a] and [param b], rounded where they are close, so
@@ -361,7 +527,7 @@ func _smooth_max(a: float, b: float) -> float:
 func _lay_beach_and_coves(x: float, z: float, h: float) -> float:
 	# The beach: flat above the tide, running down into the sea.
 	var beach: float = 1.0 - smoothstep(0.55, 1.0, _ellipse(x, z, BEACH_CENTRE, BEACH_HALF))
-	var beach_h: float = lerpf(-4.0, 1.6, smoothstep(30.0, 38.5, z))
+	var beach_h: float = lerpf(-4.0, 1.6, smoothstep(BEACH_SLOPE.x, BEACH_SLOPE.y, z))
 	h = lerpf(h, beach_h, beach)
 	# The coves: gently sloping banks of shingle between cliffs, rising
 	# towards the island's middle.
@@ -412,6 +578,8 @@ func _lay_footings(x: float, z: float, h: float) -> float:
 		var pad: float = 1.0 - smoothstep(LAMP_PAD, LAMP_PAD + 0.95,
 				Vector2(x - lamp.x, z - lamp.z).length())
 		if pad > 0.0:
+			# Not on the path itself beside it (#273): its stairs keep climbing.
+			pad *= smoothstep(LAMP_CLEAR, LAMP_CLEAR + 0.35, path_at(x, z).x)
 			h = lerpf(h, lamp.y, pad)
 	var bed: float = (1.0 - smoothstep(2.5, 6.0, absf(x - JETTY.x))) \
 			* (1.0 - smoothstep(7.0, 11.0, absf(z - JETTY.y)))
@@ -465,14 +633,20 @@ func _scatter_rocks() -> void:
 ## the middle): wandering by a couple of metres, and further out by the
 ## jetty's beach.
 func _coast_radius(angle: float) -> float:
-	var wander: float = _coast.get_noise_2d(cos(angle) * 3.0, sin(angle) * 3.0) * 2.5
-	var to_beach: float = angle_difference(angle, -0.75)
-	return COAST_RADIUS + wander + 4.0 * exp(-to_beach * to_beach / (2.0 * 0.3 * 0.3))
+	var wander: float = _coast.get_noise_2d(cos(angle) * 3.0 * GROWN, sin(angle) * 3.0 * GROWN) * 3.5
+	var to_beach: float = angle_difference(angle, BEACH_ANGLE)
+	return COAST_RADIUS + wander + BEACH_BULGE * exp(-to_beach * to_beach / (2.0 * BEACH_SPREAD * BEACH_SPREAD))
+
+
+## How tall the coastal cliff is, heading [param angle] (radians, from the
+## middle): it wanders between the two heights in [constant COAST_CLIFF].
+func _coast_cliff_height(angle: float) -> float:
+	return lerpf(COAST_CLIFF.x, COAST_CLIFF.y, _coast.get_noise_2d(angle * 4.0 * GROWN, 7.0) * 0.5 + 0.5)
 
 
 ## How far from the middle the land meets the sea, heading [param direction].
 func _shore_radius(direction: Vector2) -> float:
-	var radius: float = 10.0
+	var radius: float = 20.0
 	while radius < WALL_RADIUS and _land(CENTRE.x + direction.x * radius,
 			CENTRE.y + direction.y * radius).x > 0.0:
 		radius += 1.0

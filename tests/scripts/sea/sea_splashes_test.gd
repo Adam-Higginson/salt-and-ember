@@ -115,6 +115,50 @@ func test_a_post_rests_after_a_crown() -> void:
 	assert_int(_at.size()).is_equal(1)
 
 
+func test_waves_break_on_the_side_of_a_rock_they_come_from() -> void:
+	var rolling: Vector2 = Vector2(0.6, -0.8)
+	var centre: Vector2 = Vector2(5.0, -3.0)
+	assert_vector(SeaSplashes.rock_spot(centre, 4.0, rolling, 0.0)) \
+			.is_equal_approx(centre - rolling * 4.0, Vector2(0.001, 0.001))
+	for spread: float in PackedFloat32Array([-1.0, -0.4, 0.3, 1.0]):
+		var spot: Vector2 = SeaSplashes.rock_spot(centre, 4.0, rolling, spread)
+		# On its waterline, facing into the waves.
+		assert_float(spot.distance_to(centre)).is_equal_approx(4.0, 0.001)
+		assert_float((spot - centre).dot(rolling)).is_less(0.0)
+
+
+func test_rocks_throw_big_sheets_where_the_water_climbs_them() -> void:
+	var splashes: SeaSplashes = _new_splashes()
+	splashes.crest_from = 1.5
+	splashes.rocks = PackedVector3Array([Vector3(5.0, -3.0, 4.0)])
+	splashes.rock_rest = 0.0
+	var rolling: Vector2 = SeaSplashes.rolling_direction(DUSK_SWELL)
+	var sheets: int = 0
+	for i: int in 300:
+		var time: float = i * 0.13
+		splashes.try_splashes(DUSK_SWELL, time)
+		for n: int in _at.size():
+			assert_int(_shapes[n]).is_equal(SeaSplashes.Shape.SHEET)
+			var spot: Vector2 = Vector2(_at[n].x, _at[n].z)
+			assert_float(spot.distance_to(Vector2(5.0, -3.0))).is_equal_approx(4.0, 0.001)
+			assert_float((spot - Vector2(5.0, -3.0)).dot(rolling)).is_less(0.0)
+			assert_bool(SeaSplashes.climbing(DUSK_SWELL, spot, time, splashes.post_from)).is_true()
+			sheets += 1
+		_clear()
+		splashes.advance(splashes.piece_seconds)
+	assert_int(sheets).is_greater(0)
+
+
+func test_a_rock_rests_after_a_splash() -> void:
+	var splashes: SeaSplashes = _new_splashes()
+	splashes.crest_from = 1.5
+	splashes.rocks = PackedVector3Array([Vector3(5.0, -3.0, 4.0)])
+	splashes.rock_rest = 100.0
+	for i: int in 300:
+		splashes.try_splashes(DUSK_SWELL, i * 0.13)
+	assert_int(_at.size()).is_equal(1)
+
+
 func test_a_splash_is_a_shape_a_mist_and_a_few_drops_that_wear_away() -> void:
 	var splashes: SeaSplashes = _new_splashes()
 	splashes.drops_per_splash = 5
