@@ -29,6 +29,12 @@ extends SceneTree
 ##   --size WxH              the size of the shots (default: the project's window,
 ##                           1440x810). Godot's own --resolution has no effect here:
 ##                           the project sets its own window size.
+##   --set <node>:<prop>=<value>  set a property once, after the scene is ready and
+##                           before settling (repeatable). The value is read as a
+##                           Godot value (2, 0.5, true, Color(1, 0, 0)), else as text.
+##   --vary <node>:<prop>=a,b,c  shoot every view at each value, one sheet column
+##                           each (after settling; not with --toggle), 30 drawn
+##                           frames after each value before its shots.
 ##   --hide-ui               hide every CanvasLayer (HUD, prompts, captions)
 ##   --fov <degrees>         the field of view for markers (default 60)
 ##   --cell-width <pixels>   how wide each picture is on the sheet (default 640)
@@ -38,9 +44,13 @@ extends SceneTree
 
 const EXIT_FAILED: int = 1
 const EXIT_USAGE: int = 2
+## Frames drawn after each --vary value before its shots.
+const VARY_FRAMES: int = 30
 
 var _opts: CaptureOptions = null
 var _scene: Node = null
+## The node --vary changes, or null.
+var _varied: Node = null
 
 
 func _initialize() -> void:
@@ -61,6 +71,11 @@ func _run() -> void:
 	current_scene = _scene
 	var views: Array[CaptureView] = _read_views(run_problems)
 	var toggles: Array[CaptureToggle] = CaptureToggle.resolve(_scene, _opts.toggles, run_problems)
+	_apply_sets(run_problems)
+	if not _opts.vary.is_empty():
+		_varied = CaptureToggle.find_node(_scene, _opts.vary["path"])
+		if _varied == null:
+			run_problems.append("--vary: no node '%s' in the scene." % _opts.vary["path"])
 	if not run_problems.is_empty():
 		_quit_with(EXIT_USAGE, run_problems)
 		return
@@ -77,6 +92,17 @@ func _run() -> void:
 	if run_problems.is_empty():
 		_write(views, toggles, shots, run_problems)
 	_quit_with(EXIT_FAILED if not run_problems.is_empty() else 0, run_problems)
+
+
+func _apply_sets(problems: PackedStringArray) -> void:
+	for assignment: Dictionary in _opts.sets:
+		var path: String = assignment["path"]
+		var found: Node = CaptureToggle.find_node(_scene, path)
+		if found == null:
+			problems.append("--set: no node '%s' in the scene." % path)
+			continue
+		var text: String = assignment["value"]
+		found.set(assignment["property"], CaptureToggle.value_of(text))
 
 
 func _check_environment(problems: PackedStringArray) -> void:
@@ -126,10 +152,17 @@ func _shoot_all(views: Array[CaptureView], toggles: Array[CaptureToggle],
 					+ "Name a camera or marker, or use --views-file.")
 			return {}
 	var states: PackedStringArray = ["off", "on"] if not toggles.is_empty() else [""]
+	if _varied != null:
+		states = _opts.vary["values"]
 	var shots: Dictionary = {}
 	for state: String in states:
 		for toggle: CaptureToggle in toggles:
 			toggle.apply(state == "on")
+		if _varied != null:
+			_varied.set(_opts.vary["property"], CaptureToggle.value_of(state))
+			# Let lights, the sky's radiance and anything easing catch up.
+			for _frame: int in VARY_FRAMES:
+				await process_frame
 		var taken: Dictionary = {}
 		for view: CaptureView in views:
 			var image: Image = await _shoot(view, camera, scene_camera)
@@ -189,8 +222,11 @@ func _write_sheet(views: Array[CaptureView], toggles: Array[CaptureToggle], shot
 	if has_reference:
 		headers.append("REFERENCE")
 	for state: String in states:
-		headers.append("SHOT" if state.is_empty() else ("BEFORE (OFF)" if state == "off"
-				else "AFTER (ON)"))
+		if _varied != null:
+			headers.append("%s = %s" % [_opts.vary["property"], state])
+		else:
+			headers.append("SHOT" if state.is_empty() else ("BEFORE (OFF)" if state == "off"
+					else "AFTER (ON)"))
 	var names: PackedStringArray = []
 	var rows: Array = []
 	var shot_size: Vector2i = Vector2i.ZERO
@@ -235,6 +271,11 @@ func _caption(toggles: Array[CaptureToggle], shot_size: Vector2i) -> String:
 		parts.append("frozen")
 	for toggle: CaptureToggle in toggles:
 		parts.append("toggle " + toggle.describe())
+	for assignment: Dictionary in _opts.sets:
+		parts.append("set %s:%s=%s" % [assignment["path"], assignment["property"],
+				assignment["value"]])
+	if _varied != null:
+		parts.append("vary %s:%s" % [_opts.vary["path"], _opts.vary["property"]])
 	return " | ".join(parts)
 
 
