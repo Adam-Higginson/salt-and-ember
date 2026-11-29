@@ -229,10 +229,14 @@ const STREAM: PackedVector2Array = [
 	Vector2(-17.5, 62.0), Vector2(-18.4, 58.5), Vector2(-16.8, 55.0), Vector2(-18.2, 51.5),
 	Vector2(-17.2, 47.5), Vector2(-17.6, 43.5), Vector2(-15.2, 40.6), Vector2(-13.4, 38.2),
 	Vector2(-12.6, 35.0), Vector2(-11.0, 31.9),
-	# Below the third cottage's path, down the slope that faces the sea: broad
-	# bends, so from a boat it reads as one stream winding down.
-	Vector2(-13.6, 28.4), Vector2(-9.4, 25.2), Vector2(-12.8, 21.4), Vector2(-8.2, 17.8),
-	Vector2(-10.8, 14.0), Vector2(-7.6, 10.6), Vector2(-8.2, 6.0),
+	# Below the third cottage's path (#316), as the painting has it: down the
+	# bank onto the grassy terrace that faces the sea and west along it, over
+	# its edge in one tall fall to the low terrace above the shore, back east
+	# across that, and over the sea cliff into the sea. From a boat it is one
+	# stream crossing two terraces between two falls.
+	Vector2(-12.8, 28.6), Vector2(-15.5, 26.2), Vector2(-18.5, 25.0), Vector2(-21.0, 23.2),
+	Vector2(-21.6, 20.4), Vector2(-22.0, 17.8), Vector2(-19.5, 15.8), Vector2(-16.5, 14.6),
+	Vector2(-14.0, 12.6), Vector2(-12.8, 10.2), Vector2(-12.4, 6.0),
 ]
 const STREAM_BED: float = 1.0
 const STREAM_BANK: float = 1.5
