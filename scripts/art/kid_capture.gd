@@ -1,0 +1,132 @@
+extends Node3D
+## Photographs the kids (#278): both of them in both outfits, standing,
+## walking and running, from all round, on a plain stage. Needs the art.
+## Run scenes/tools/kid_capture.tscn (not headless) with
+## [code]-- --out=<folder>[/code]; [code]--only=<prefix>[/code] takes only
+## the shots whose names start so. Each shot is saved as kids_<name>.png.
+
+const BOY: CharacterParts = preload("res://data/characters/kid_boy.tres")
+const GIRL: CharacterParts = preload("res://data/characters/kid_girl.tres")
+## Frames to wait for a pose and the camera to settle before a photograph.
+const SETTLE: int = 12
+
+
+## One photograph: where the camera is and looks, and how the kids stand.
+class Shot:
+	var name: String
+	var from: Vector3
+	var to: Vector3
+	## An animation to hold every kid still in, and how far into it; empty
+	## leaves them idling.
+	var pose: StringName
+	var at: float
+	var fov: float
+
+	func _init(called: String, eye: Vector3, target: Vector3, held: StringName = &"",
+			seconds: float = 0.0, angle: float = 40.0) -> void:
+		name = called
+		from = eye
+		to = target
+		pose = held
+		at = seconds
+		fov = angle
+
+
+var _kids: Array[CharacterModel] = []
+
+
+func _ready() -> void:
+	var out: String = "user://kids"
+	var only: String = ""
+	for option: String in OS.get_cmdline_user_args():
+		if option.begins_with("--out="):
+			out = option.trim_prefix("--out=")
+		if option.begins_with("--only="):
+			only = option.trim_prefix("--only=")
+	DirAccess.make_dir_recursive_absolute(out)
+	_build_stage()
+	# Left to right as the camera sees them from the front: the boy and the
+	# girl every day, then the boy and the girl at sea.
+	var looks: Array[CharacterParts] = [BOY, GIRL, BOY, GIRL]
+	var outfits: Array[StringName] = [&"", &"", &"sea", &"sea"]
+	for i: int in looks.size():
+		var kid: CharacterModel = CharacterModel.new()
+		kid.parts_override = looks[i]
+		kid.outfit_name = outfits[i]
+		kid.position = Vector3(1.8 - 1.2 * i, 0.0, 0.0)
+		add_child(kid)
+		_kids.append(kid)
+	var camera: Camera3D = Camera3D.new()
+	add_child(camera)
+	camera.make_current()
+	# The kids face -Z, so the front is towards -Z.
+	var shots: Array[Shot] = [
+		Shot.new("lineup_front", Vector3(0.0, 0.95, -4.4), Vector3(0.0, 0.75, 0.0)),
+		Shot.new("lineup_back", Vector3(0.0, 0.95, 4.4), Vector3(0.0, 0.75, 0.0)),
+		Shot.new("lineup_quarter", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.75, 0.0)),
+		Shot.new("lineup_side", Vector3(-5.0, 0.95, -0.4), Vector3(0.0, 0.75, 0.0)),
+		Shot.new("lineup_walk", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.75, 0.0), &"Walk", 0.3),
+		Shot.new("lineup_run", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.75, 0.0), &"Jog_Fwd", 0.2),
+		Shot.new("lineup_run_side", Vector3(-5.0, 0.95, -0.4), Vector3(0.0, 0.75, 0.0), &"Jog_Fwd",
+				0.45),
+		Shot.new("faces", Vector3(0.0, 1.3, -2.6), Vector3(0.0, 1.25, 0.0), &"", 0.0, 34.0),
+		Shot.new("close_boy", Vector3(1.8, 0.9, -2.0), Vector3(1.8, 0.75, 0.0), &"", 0.0, 40.0),
+		Shot.new("close_girl", Vector3(0.6, 0.9, -2.0), Vector3(0.6, 0.75, 0.0), &"", 0.0, 40.0),
+		Shot.new("close_boy_sea", Vector3(-0.6, 0.9, -2.0), Vector3(-0.6, 0.75, 0.0), &"", 0.0,
+				40.0),
+		Shot.new("close_girl_sea_back", Vector3(-1.8, 0.9, 2.0), Vector3(-1.8, 0.75, 0.0), &"",
+				0.0, 40.0),
+		Shot.new("lineup_slash", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.75, 0.0),
+				&"Sword_Regular_A", 0.25),
+		Shot.new("lineup_roll", Vector3(-5.0, 0.95, -0.4), Vector3(0.0, 0.6, 0.0), &"Roll", 0.5),
+		Shot.new("lineup_shield", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.75, 0.0),
+				&"Idle_Shield", 0.4),
+		Shot.new("lineup_sitting", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.6, 0.0),
+				&"Sitting_Idle", 0.4),
+	]
+	for frame: int in 30:
+		await get_tree().process_frame
+	for shot: Shot in shots:
+		if not only.is_empty() and not shot.name.begins_with(only):
+			continue
+		for kid: CharacterModel in _kids:
+			kid.set_process(true)
+			if shot.pose.is_empty():
+				kid.play(CharacterModel.Pose.WALK)
+				kid.play(CharacterModel.Pose.IDLE)
+			else:
+				kid.hold(shot.pose, shot.at)
+		camera.fov = shot.fov
+		camera.position = shot.from
+		camera.look_at(shot.to)
+		for frame: int in SETTLE:
+			await get_tree().process_frame
+		var picture: Image = get_viewport().get_texture().get_image()
+		picture.save_png("%s/kids_%s.png" % [out, shot.name])
+	get_tree().quit()
+
+
+# A floor, a sky and a warm key light.
+func _build_stage() -> void:
+	var world: WorldEnvironment = WorldEnvironment.new()
+	var environment: Environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.62, 0.66, 0.7)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
+	environment.ambient_light_energy = 0.6
+	world.environment = environment
+	add_child(world)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40.0, -150.0, 0.0)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	add_child(sun)
+	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(20.0, 20.0)
+	floor_mesh.mesh = plane
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.albedo_color = Color(0.55, 0.5, 0.44)
+	floor_mesh.material_override = paint
+	add_child(floor_mesh)
