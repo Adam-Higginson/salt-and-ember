@@ -189,7 +189,8 @@ func test_heaving_to_takes_her_her_stopping_distance() -> void:
 	assert_bool(await wait_for_signal(ship.hove_to, 3.0)).is_true()
 	assert_float(ship.distance_along - from).is_equal_approx(ship.stopping_distance(), 0.11)
 	# Where she stopped is where she'd stand that far along.
-	assert_vector(ship.global_position) 			.is_equal_approx(ship.transform_along(ship.distance_along).origin, CLOSE)
+	var stood: Vector3 = ship.transform_along(ship.distance_along).origin
+	assert_vector(ship.global_position).is_equal_approx(stood, CLOSE)
 
 
 # --- Velocity ----------------------------------------------------------------
