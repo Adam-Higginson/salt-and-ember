@@ -162,7 +162,7 @@ focus_height = 1.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BasketReach")
 
-[node name="HillCottageDoor" type="Node3D" parent="."]
+[node name="HillCottageDoor" type="Node3D" parent="." node_paths=PackedStringArray("speaker")]
 editor_description = "The door of the cottage on the hill, Cottage4 (the gardener's delivery: veg), on its east face, on the flat terrace (so no GroundSnap). Hold the basket and press Use to set it down; the old woman inside thanks you."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 16.42, 62.7)
 script = ExtResource("3_dropoff")

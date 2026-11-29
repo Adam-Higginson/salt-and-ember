@@ -72,6 +72,12 @@ func test_both_crabs_in_the_basket_finish_the_job_and_the_fisherman_pays() -> vo
 	assert_int(_pockets.coins).is_equal(3)
 
 
+func test_the_cottage_door_has_the_old_woman_to_thank_you() -> void:
+	var door: Dropoff = _jobs.get_node("HillCottageDoor") as Dropoff
+
+	assert_object(door.speaker).is_same(door.get_node("Voice"))
+
+
 func test_the_basket_only_takes_crabs() -> void:
 	var basket: Dropoff = _jobs.get_node("FishermanBasket") as Dropoff
 	_player.toolbar.add(ItemInstance.new(preload("res://data/items/toy_boat.tres")))
