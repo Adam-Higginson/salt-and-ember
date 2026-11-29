@@ -1,0 +1,18 @@
+# Your twin, at the cottage door (#295). Placeholder writing: rewrite freely.
+# The stew beat is #297 and #299's.
+
+~ start
+? talked.twin >= 2
+twin: Fish and herbs. I'm not asking twice.
+? else
+twin: There you are. I'm starting the stew, and I need a fish and some herbs before you go out.
+twin: And if you see my boat...
+-> ask
+
+~ ask
+- (Ask about the stew) -> stew
+- (Say goodnight) -> END
+
+~ stew
+twin: Fish stew. Back by supper, and don't be late.
+-> ask

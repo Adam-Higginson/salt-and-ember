@@ -1,0 +1,22 @@
+# The gardener, on the terraces (#295). Placeholder writing: rewrite freely.
+# The herbs errand is #297's.
+
+~ start
+? talked.gardener >= 2
+gardener: Back again. Mind the beds.
+? else
+gardener: Evening. Careful where you put your boots, those are my beans.
+-> ask
+
+~ ask
+- (Ask about the herbs) -> herbs
+- (Ask about the terraces) -> terraces
+- (Say goodnight) -> END
+
+~ herbs
+gardener: Whatever's green and smells right. You'll know it when you've got it.
+-> ask
+
+~ terraces
+gardener: Every step of this hill, someone dug. Long before me, and the wall's older than that.
+-> ask

@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="1_islander"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/twin.tscn" id="2_twin"]
+[ext_resource type="Resource" path="res://data/people/fisherman.tres" id="3_fisherman"]
+[ext_resource type="Resource" path="res://data/people/gardener.tres" id="4_gardener"]
+[ext_resource type="Resource" path="res://data/people/bell_ringer.tres" id="5_bell"]
+
+[node name="HomeIslanders" type="Node3D"]
+
+[node name="Spots" type="Node3D" parent="."]
+
+[node name="FishermanNets" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 1.6, 13.5)
+
+[node name="FishermanBasket" type="Marker3D" parent="Spots"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 33.0, 1.6, 17.5)
+
+[node name="GardenerBeds" type="Marker3D" parent="Spots"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.0, 14.29, 30.6)
+
+[node name="GardenerWater" type="Marker3D" parent="Spots"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.0, 14.29, 31.2)
+
+[node name="BellTowerSpot" type="Marker3D" parent="Spots"]
+editor_description = "Where the bell tower will stand (#301). The bell-ringer waits here until it does."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 24.46, 41.2)
+
+[node name="CottageDoor" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
+
+[node name="Fisherman" parent="." instance=ExtResource("1_islander")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 1.6, 13.5)
+person = ExtResource("3_fisherman")
+talk = &"fisherman"
+
+[node name="Head" parent="Fisherman" index="3"]
+who = &"fisherman"
+
+[node name="Routine" parent="Fisherman" index="6" node_paths=PackedStringArray("home", "errand")]
+home = NodePath("../../Spots/FishermanNets")
+errand = NodePath("../../Spots/FishermanBasket")
+coat_colour = Color(0.2, 0.32, 0.42, 1)
+
+[node name="Gardener" parent="." instance=ExtResource("1_islander")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.0, 14.29, 30.6)
+person = ExtResource("4_gardener")
+talk = &"gardener"
+
+[node name="Head" parent="Gardener" index="3"]
+who = &"gardener"
+
+[node name="Routine" parent="Gardener" index="6" node_paths=PackedStringArray("home", "errand")]
+home = NodePath("../../Spots/GardenerBeds")
+errand = NodePath("../../Spots/GardenerWater")
+coat_colour = Color(0.36, 0.5, 0.3, 1)
+
+[node name="BellRinger" parent="." instance=ExtResource("1_islander")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 24.46, 41.2)
+person = ExtResource("5_bell")
+talk = &"bell_ringer"
+
+[node name="Head" parent="BellRinger" index="3"]
+who = &"bell_ringer"
+
+[node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home")]
+home = NodePath("../../Spots/BellTowerSpot")
+coat_colour = Color(0.5, 0.28, 0.24, 1)
+
+[node name="Twin" parent="." instance=ExtResource("2_twin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
+
+[node name="Routine" parent="Twin" index="6" node_paths=PackedStringArray("home")]
+home = NodePath("../../Spots/CottageDoor")
+coat_colour = Color(0.78, 0.55, 0.4, 1)

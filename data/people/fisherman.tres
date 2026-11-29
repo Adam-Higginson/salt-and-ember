@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Person" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/person.gd" id="1_person"]
+
+[resource]
+script = ExtResource("1_person")
+id = &"fisherman"
+display_name = "Fisherman"
+role = "mends his nets by the jetty at sundown"
+color = Color(0.45, 0.55, 0.62, 1)
+voice_pitch = 0.85
