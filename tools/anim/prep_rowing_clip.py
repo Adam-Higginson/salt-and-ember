@@ -3,7 +3,7 @@
     blender --background --python tools/anim/prep_rowing_clip.py -- IN.fbx OUT.glb
         [--seconds=2.7] [--drive=0.333] [--catch-lean=22] [--finish-lean=-8]
         [--pelvis-share=0.5] [--hips-keep=0.4] [--hang=0.32] [--hand-lift=0.06]
-        [--pin-feet=1]
+        [--pin-feet=1] [--sweep=32] [--hand-height=H] [--oarlock-side=S --inboard=R]
 
 IN is a Meshy text-to-motion FBX (prime mode, the SMPL skeleton). OUT is the
 clip's GLB; the game names a clip for its file (R2_stroke.glb plays as
@@ -42,7 +42,14 @@ What it does, in order:
    (the blade drops in), level through the drive, down in the 4 frames before
    the finish (it comes out), level through the recovery. A two-bone solve
    bends the arms to reach (the raw elbow as the pole, each hand's own turn
-   kept). --hand-lift=0 keeps the take's arms.
+   kept). --hand-lift=0 keeps the take's arms. --hand-height sets the
+   recovery level (metres above the seat, in the take's units) instead of
+   the take's own, so the hands ride at the boat's handles (#291).
+   With --oarlock-side and --inboard (metres, the take's units) the wrists
+   also move sideways onto the handles' path: each handle turns about an
+   oarlock that far out from the seat, the hand that far in from it, so the
+   hands draw apart towards the catch and the finish. --sweep is the oars'
+   swing either side of square, in degrees (Rowboat.oar_sweep_degrees).
 8. With --pin-feet (on by default), the same solve holds each ankle at its
    average place, so the feet stay braced.
 9. Writes the clip (30 fps, last key = first) and the contacts JSON. It prints
@@ -70,7 +77,7 @@ ARMS = (("L_Shoulder", "L_Elbow", "L_Wrist"), ("R_Shoulder", "R_Elbow", "R_Wrist
 LEGS = (("L_Hip", "L_Knee", "L_Ankle"), ("R_Hip", "R_Knee", "R_Ankle"))
 # The bones the kids get; the take's fingers are dropped on import.
 KEPT = set(retarget_import.MAPS["motion_smpl"].values())
-# Rowboat.oar_sweep_degrees today: the oar's angle either side of square.
+# Rowboat.oar_sweep_degrees: the oar's angle either side of square (--sweep).
 SWEEP_DEGREES = 32.0
 # Frames the hands take to rise at the catch and to drop at the release.
 HAND_RAMP = 4
@@ -80,7 +87,8 @@ def options():
     args = sys.argv[sys.argv.index("--") + 1:]
     found = {"seconds": 2.7, "drive": 1.0 / 3.0, "catch-lean": 22.0, "finish-lean": -8.0,
              "pelvis-share": 0.5, "hips-keep": 0.4, "hang": 0.32, "hand-lift": 0.06,
-             "pin-feet": 1.0}
+             "pin-feet": 1.0, "sweep": 32.0, "hand-height": -1.0, "oarlock-side": 0.0,
+             "inboard": 0.0}
     paths = []
     for arg in args:
         if arg.startswith("--"):
@@ -389,15 +397,32 @@ def hand_box(count, finish, lift):
     return shape
 
 
-def place_hands(arm, frame, rots, locs, finish, lift):
-    """Moves both wrists up or down together onto the box path."""
+def handle_sides(rows, oarlock, inboard):
+    """How far out from the seat each handle is, per frame: it turns about
+    its oarlock, square halfway between the finish and the catch."""
+    fore = [r["fore"] for r in rows]
+    near, far = min(fore), max(fore)
+    sweep = math.radians(SWEEP_DEGREES)
+    sides = []
+    for v in fore:
+        reach = (v - near) / (far - near) if far > near else 0.5
+        angle = math.asin(max(-1.0, min(1.0, (2.0 * reach - 1.0) * math.sin(sweep))))
+        sides.append(oarlock - inboard * math.cos(angle))
+    return sides
+
+
+def place_hands(arm, frame, rots, locs, finish, lift, height=-1.0, oarlock=0.0, inboard=0.0):
+    """Moves both wrists up or down together onto the box path, and with an
+    oarlock and inboard given, sideways onto the handles."""
     frames = write_action(arm, "edit", rots, locs)
     rows = measure(arm, frames, frame)
     raw = [r["height"] for r in rows]
     shape = hand_box(len(rows), finish, lift)
     # The recovery height that keeps the biggest correction smallest.
     offs = [s - h for s, h in zip(shape, raw)]
-    base = -(max(offs) + min(offs)) * 0.5
+    base = -(max(offs) + min(offs)) * 0.5 if height < 0.0 else height
+    sides = handle_sides(rows, oarlock, inboard) if inboard > 0.0 else None
+    side_arm = (arm.matrix_world.to_3x3().inverted() @ frame.side)
     wanted = [base + s for s in shape]
     to_arm = arm.matrix_world.inverted()
     up_arm = (arm.matrix_world.to_3x3().inverted() @ frame.up)
@@ -411,7 +436,17 @@ def place_hands(arm, frame, rots, locs, finish, lift):
         for chain in ARMS:
             wrist = arm.pose.bones[chain[2]].head
             target = wrist + up_arm * shift
-            worst_miss = max(worst_miss, solve_two_bone(rots, i, arm.pose.bones, chain, target))
+            if sides is not None:
+                # Each hand stays on its own side of the seat (which way is +side
+                # depends on which way the take faces).
+                now = (rows[i]["heads"][chain[2]] - rows[i]["seat"]).dot(frame.side)
+                sign = 1.0 if now >= 0.0 else -1.0
+                target = target + side_arm * (sign * sides[i] - now)
+            miss = solve_two_bone(rots, i, arm.pose.bones, chain, target)
+            if miss * arm.matrix_world.to_scale()[0] > 0.02:
+                print("  frame %d %s short of the handle by %.1f cm" % (
+                    i, chain[2], 100 * miss * arm.matrix_world.to_scale()[0]))
+            worst_miss = max(worst_miss, miss)
     del to_arm
     seat_height = (sum((r["seat"] for r in rows), Vector()) / len(rows)).dot(frame.up)
     return {"recovery": base, "drive": base + lift, "corrections": corrections,
@@ -580,6 +615,8 @@ def smooth(x):
 
 def main():
     source, target, opts = options()
+    global SWEEP_DEGREES
+    SWEEP_DEGREES = opts["sweep"]
     name = os.path.splitext(os.path.basename(target))[0]
     arm = motion_to_glb.load_clip(source, name + "_take")
     scene = bpy.context.scene
@@ -658,7 +695,8 @@ def main():
     join_out = min(range(out_count + 1), key=lambda k: abs(positions[k] - join))
     rots, locs = resample(rots, locs, positions)
     finish_out = int(round(drive_s * FPS))
-    hands = place_hands(arm, frame, rots, locs, finish_out, opts["hand-lift"]) \
+    hands = place_hands(arm, frame, rots, locs, finish_out, opts["hand-lift"],
+                        opts["hand-height"], opts["oarlock-side"], opts["inboard"]) \
         if opts["hand-lift"] > 0.0 else None
     if opts["pin-feet"] > 0.0:
         pin_feet(arm, frame, rots, locs)

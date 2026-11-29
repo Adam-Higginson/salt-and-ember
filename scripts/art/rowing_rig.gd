@@ -55,6 +55,10 @@ var _legs: TwoBoneIK3D = null
 var _hands: Array[HandGrip] = []
 ## The markers the arms reach for: where each wrist goes this frame.
 var _wrists: Array[Marker3D] = []
+## Each forearm, elbow to wrist, as the IK last left it (world space). Read
+## once the skeleton is posed: before then, the bones are as the clip has
+## them.
+var _forearms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
 func _ready() -> void:
@@ -77,6 +81,9 @@ func attach() -> void:
 	if character == null or character.skeleton == null:
 		return
 	var skeleton: Skeleton3D = character.skeleton
+	_forearms = [Vector3.ZERO, Vector3.ZERO]
+	if not skeleton.skeleton_updated.is_connected(_remember_forearms):
+		skeleton.skeleton_updated.connect(_remember_forearms)
 	for old: Node in skeleton.get_children():
 		if old.name in [&"RowingArms", &"RowingLegs", &"HandGripL", &"HandGripR"]:
 			skeleton.remove_child(old)
@@ -116,16 +123,15 @@ func place_targets() -> void:
 			continue
 		var suffix: String = "_l" if side == 0 else "_r"
 		var palm: Vector3 = grips[side].global_position + Vector3.UP * grip_lift
-		var elbow: Vector3 = _bone_point(skeleton, character.bone_name("lowerarm" + suffix))
-		var wrist: Vector3 = _bone_point(skeleton, character.bone_name("hand" + suffix))
-		var shoulder: Vector3 = _bone_point(skeleton, character.bone_name("upperarm" + suffix))
-		# The hand lies along the forearm, as it lay last frame; the forearm's
-		# length sets how far the palm is past the wrist.
-		var along: Vector3 = wrist - elbow
+		# The hand lies along the forearm, as the IK left it last frame; the
+		# forearm's length sets how far the palm is past the wrist.
+		var along: Vector3 = _forearms[side]
 		if along.length() < 0.01:
-			along = palm - shoulder
-		var reach: float = (wrist - elbow).length() * palm_share
-		_wrists[side].global_position = palm - along.normalized() * reach
+			var elbow: Vector3 = _bone_point(skeleton, character.bone_name("lowerarm" + suffix))
+			along = _bone_point(skeleton, character.bone_name("hand" + suffix)) - elbow
+		if along.length() < 0.01:
+			continue
+		_wrists[side].global_position = palm - along * palm_share
 
 
 ## Where the middle of the palm of [param side] (0 left, 1 right) is, in the
@@ -197,6 +203,17 @@ func _wrists_as_nodes() -> Array[Node3D]:
 	for wrist: Marker3D in _wrists:
 		nodes.append(wrist)
 	return nodes
+
+
+# Keeps where each forearm ended up, once the skeleton is posed.
+func _remember_forearms() -> void:
+	if character == null or character.skeleton == null or not active:
+		return
+	for side: int in 2:
+		var suffix: String = "_l" if side == 0 else "_r"
+		var elbow: Vector3 = _bone_point(character.skeleton, character.bone_name("lowerarm" + suffix))
+		var wrist: Vector3 = _bone_point(character.skeleton, character.bone_name("hand" + suffix))
+		_forearms[side] = wrist - elbow
 
 
 func _apply_active() -> void:
