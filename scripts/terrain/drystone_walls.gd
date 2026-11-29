@@ -48,23 +48,25 @@ var ground: Callable = Callable()
 ## How many stones were laid, and how many metres of wall, for the tests.
 var stones: int = 0
 var length: float = 0.0
+## Where every stone is: a unit stone ([StoneMesh]) scaled and turned, its
+## origin at the middle of its top.
+var spots: Array[Transform3D] = []
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _shape: HomeIslandShape = HomeIslandShape.new()
-var _spots: Array[Transform3D] = []
 var _tints: PackedColorArray = PackedColorArray()
 
 
 ## Builds every wall. [param stone_material] draws the stones.
 func build(stone_material: Material) -> void:
 	_rng.seed = 316
-	_spots = []
+	spots = []
 	_tints = PackedColorArray()
 	length = 0.0
 	for patch: Dictionary in HomeIslandShape.PLOTS:
 		_wall_round(patch)
 	_walls_under_gardens()
-	stones = _spots.size()
+	stones = spots.size()
 	_add(stone_material)
 
 
@@ -188,7 +190,7 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 					* Basis.from_scale(Vector3(long * 1.04, tall * 1.08,
 					DEEP * _rng.randf_range(0.85, 1.1)))
 			var jut: float = _rng.randf_range(-0.03, 0.04)
-			_spots.append(Transform3D(basis, Vector3(middle.x + out.x * jut, course_top,
+			spots.append(Transform3D(basis, Vector3(middle.x + out.x * jut, course_top,
 					middle.y + out.y * jut)))
 			_tints.append(_tint())
 			laid = true
@@ -217,7 +219,7 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 		var basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.12, 0.12)) \
 				* Basis(Vector3.RIGHT, _rng.randf_range(-0.12, 0.12)) \
 				* Basis.from_scale(Vector3(thick, tall, DEEP * _rng.randf_range(0.9, 1.05)))
-		_spots.append(Transform3D(basis, Vector3(middle.x + out.x * 0.02, top + tall * 0.6,
+		spots.append(Transform3D(basis, Vector3(middle.x + out.x * 0.02, top + tall * 0.6,
 				middle.y + out.y * 0.02)))
 		_tints.append(_tint())
 		length += thick
@@ -261,7 +263,7 @@ func _add(stone_material: Material) -> void:
 	var by_shape: Array[PackedInt32Array] = []
 	for k: int in SHAPES:
 		by_shape.append(PackedInt32Array())
-	for i: int in _spots.size():
+	for i: int in spots.size():
 		by_shape[i % SHAPES].append(i)
 	for k: int in SHAPES:
 		var picked: PackedInt32Array = by_shape[k]
@@ -273,7 +275,7 @@ func _add(stone_material: Material) -> void:
 		multi.mesh = StoneMesh.build(400 + k, StoneMesh.SLAB)
 		multi.instance_count = picked.size()
 		for n: int in picked.size():
-			multi.set_instance_transform(n, _spots[picked[n]])
+			multi.set_instance_transform(n, spots[picked[n]])
 			multi.set_instance_custom_data(n, _tints[picked[n]])
 		var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		instance.name = "WallStones%d" % k

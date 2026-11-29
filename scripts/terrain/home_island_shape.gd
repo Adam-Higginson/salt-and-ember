@@ -232,7 +232,7 @@ const STREAM: PackedVector2Array = [
 	Vector2(-10.2, 22.0), Vector2(-8.4, 18.5), Vector2(-8.9, 14.5), Vector2(-7.2, 11.0),
 	Vector2(-7.4, 7.0),
 ]
-const STREAM_BED: float = 0.45
+const STREAM_BED: float = 0.6
 const STREAM_BANK: float = 1.5
 const STREAM_DEEP: float = 0.55
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet

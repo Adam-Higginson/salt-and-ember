@@ -63,6 +63,50 @@ func test_cutting_follows_the_weights_and_stops_at_the_floor() -> void:
 	assert_float(_read(out, 18, 18)).is_equal_approx(10.0, 0.001)
 
 
+func test_rain_cuts_a_slope_and_leaves_protected_ground_alone() -> void:
+	# A ramp, steep enough for water to run, with its left half protected.
+	var grid: PackedFloat32Array = _flat(0.0)
+	var strength: PackedFloat32Array = _flat(1.0)
+	for j: int in SIZE:
+		for i: int in SIZE:
+			_put(grid, i, j, 1.0 + j * 0.5 + (0.3 if (i + j) % 5 == 0 else 0.0))
+			if i < SIZE / 2:
+				_put(strength, i, j, 0.0)
+	var worn: PackedFloat32Array = GroundFinish.eroded(grid, SIZE, SIZE, 0.5, strength, 4000, 7)
+	var changed: int = 0
+	for j: int in SIZE:
+		for i: int in SIZE:
+			if i < SIZE / 2:
+				assert_float(_read(worn, i, j)).is_equal_approx(_read(grid, i, j), 0.0001)
+			elif absf(_read(worn, i, j) - _read(grid, i, j)) > 0.01:
+				changed += 1
+	assert_int(changed).is_greater(20)
+
+
+func test_the_same_seed_gives_the_same_rain() -> void:
+	var grid: PackedFloat32Array = _flat(0.0)
+	for j: int in SIZE:
+		for i: int in SIZE:
+			_put(grid, i, j, 1.0 + j * 0.4 + sin(i * 0.9) * 0.3)
+	var strength: PackedFloat32Array = _flat(1.0)
+	var first: PackedFloat32Array = GroundFinish.eroded(grid, SIZE, SIZE, 0.5, strength, 1500, 3)
+	var again: PackedFloat32Array = GroundFinish.eroded(grid, SIZE, SIZE, 0.5, strength, 1500, 3)
+	var other: PackedFloat32Array = GroundFinish.eroded(grid, SIZE, SIZE, 0.5, strength, 1500, 4)
+	assert_bool(first == again).is_true()
+	assert_bool(first == other).is_false()
+
+
+func test_softening_eases_a_crease_only_where_it_is_allowed() -> void:
+	var grid: PackedFloat32Array = _flat(1.0)
+	_put(grid, 6, 6, 5.0)
+	_put(grid, 18, 18, 5.0)
+	var strength: PackedFloat32Array = _flat(1.0)
+	_put(strength, 18, 18, 0.0)
+	var soft: PackedFloat32Array = GroundFinish.softened(grid, SIZE, SIZE, strength, 0.5, 2)
+	assert_float(_read(soft, 6, 6)).is_less(4.0)
+	assert_float(_read(soft, 18, 18)).is_equal_approx(5.0, 0.0001)
+
+
 func _flat(value: float) -> PackedFloat32Array:
 	var grid: PackedFloat32Array = PackedFloat32Array()
 	grid.resize(SIZE * SIZE)

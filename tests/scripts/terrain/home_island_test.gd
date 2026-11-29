@@ -90,7 +90,8 @@ func test_the_sea_facing_side_is_rock_with_grass_on_top() -> void:
 	var shares: PackedFloat32Array = paint.seen_shares(Vector2(0.0, 1.0), 1.5)
 	var rock: float = shares[HomeIslandPaint.ROCK] + shares[HomeIslandPaint.WET_ROCK]
 	assert_float(rock).is_between(0.35, 0.75)
-	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.25)
+	# A little less grass since turf keeps off the banks you walk past (#316).
+	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.2)
 	assert_float(shares[HomeIslandPaint.FLAGSTONE]).is_less(0.08)
 
 
@@ -129,8 +130,9 @@ func test_every_dressing_piece_is_grounded() -> void:
 	assert_int(dressing.get_child_count()).is_greater(0)
 	for piece: Node in dressing.get_children():
 		# The plants are drawn through MultiMeshes and checked by the planner's
-		# tests; the paths' stones likewise, by the stair path's (#306).
-		if piece is IslandPlants or piece is PathStones:
+		# tests; the paths' stones likewise, by the stair path's (#306), and the
+		# drystone walls by their own (#316).
+		if piece is IslandPlants or piece is PathStones or piece is DrystoneWalls:
 			continue
 		assert_bool(piece.is_in_group(GroundSnap.GROUNDED_GROUP)).override_failure_message(
 				"%s wasn't dropped onto the ground" % piece.name).is_true()

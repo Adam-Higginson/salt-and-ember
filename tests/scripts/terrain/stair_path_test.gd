@@ -231,9 +231,11 @@ func test_no_walls_are_built_and_lamps_stay_out_of_the_way() -> void:
 	var island: Node3D = auto_free((load("res://scenes/props/home/home_island.tscn") as PackedScene).instantiate())
 	add_child(island)
 	# The box retaining walls are gone (#316): they looked wrong up close.
+	# The walls there are now are stonework ([DrystoneWalls]).
 	for child: Node in island.get_node("Dressing").get_children():
-		assert_bool(String(child.name).contains("Wall")).override_failure_message(
-				"%s is a wall" % child.name).is_false()
+		var box: MeshInstance3D = child as MeshInstance3D
+		assert_bool(box != null and box.mesh is BoxMesh).override_failure_message(
+				"%s is a box wall" % child.name).is_false()
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		assert_float(_shape.path_at(lamp.x, lamp.z).x).is_greater(WALK + 0.3)
 

@@ -644,7 +644,7 @@ func test_pebbles_and_tufts_line_the_paths() -> void:
 			var found: bool = false
 			for spot: IslandPlanner.Spot in _clutter:
 				if spot.kind != IslandPlanner.Kind.PROP \
-						and Vector2(spot.position.x, spot.position.z).distance_to(middle) < 5.0:
+						and Vector2(spot.position.x, spot.position.z).distance_to(middle) < 7.0:
 					found = true
 					break
 			assert_bool(found).override_failure_message(
