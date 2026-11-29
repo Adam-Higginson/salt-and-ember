@@ -1040,14 +1040,6 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.
 
-## Finger bones for the kids (#290)
-
-**A bone's rest and its pose.** Every bone has a rest (where the model was made: `get_bone_rest`) and a pose (what the animation or code has set: `get_bone_pose_rotation`). A bone the animation has no track for keeps its rest each frame, so a pose equal to the rest means "nothing moved this bone". *Ours:* `ArmReach.bend(..., only_at_rest)` curls a finger for the relaxed hand only if the clip hasn't moved it, so a Meshy clip (no finger tracks) gets a loose hand and a pack clip (Sword, Harvest) keeps its own fingers.
-
-**Bones named by the humanoid profile.** `SkeletonProfileHumanoid` names every bone of a standard person, fingers included (`LeftIndexProximal`). A bone map on import renames a skeleton's own bones to those, so clips from any file play on it. *Ours:* `tools/meshy/add_fingers.py` adds the kids' fingers already under those names, and `retarget_import.py meshy_fingers` maps each to itself. `CharacterModel.PROFILE_FINGERS` is the table from the packs' names (`index_01_l`) to them, which `ArmReach.finger_names` hands to `close_hand`.
-
-**Typed dictionaries.** `Dictionary[String, String]` says what the keys and values are, so a wrong one is an error when the script loads, not later. *Ours:* `PROFILE_BONES`, `PROFILE_FINGERS` and `ArmReach.finger_names`.
-
 ## Walking the home island (#294)
 
 **Terrain3D collision (`collision_mode`).** Terrain3D draws the land from height maps, so it has no collision until you ask: `collision_mode` is Disabled (0, what it was while the island was only seen from the sea), Dynamic (1 and 2, a patch that follows the camera) or Full (3 and 4, the whole map at once). The game modes (1 and 3) work when playing, the editor modes (2 and 4) also in the editor. *Ours:* `Terrain` in `home_island.tscn` is Full (game), so the player can walk on it; the heights still come from `terrain.data.get_height()`.
@@ -1069,6 +1061,14 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **`PathFollow3D`.** A child of a `Path3D` that sits on its curve: set `progress_ratio` from 0 (the start) to 1 (the end) and it moves along it. Animate that one number and anything that follows the node travels the curve at whatever pace the keys give. *Ours:* `LanternFlight/Along`, which the clip moves and `BowLantern.follow()` follows; its `StandIn` ball shows where he'd be while you scrub.
 
 **`@tool` scripts.** A script that starts with `@tool` also runs in the editor, so it can keep a scene tidy as you edit it. Check `Engine.is_editor_hint()` for what should only happen in one or the other. *Ours:* `LanternFlight` smooths its curve's handles as you drag the points, and hides the stand-in ball only in the game.
+
+## Finger bones for the kids (#290)
+
+**A bone's rest and its pose.** Every bone has a rest (where the model was made: `get_bone_rest`) and a pose (what the animation or code has set: `get_bone_pose_rotation`). A bone the animation has no track for keeps its rest each frame, so a pose equal to the rest means "nothing moved this bone". *Ours:* `ArmReach.bend(..., only_at_rest)` curls a finger for the relaxed hand only if the clip hasn't moved it, so a Meshy clip (no finger tracks) gets a loose hand and a pack clip (Sword, Harvest) keeps its own fingers.
+
+**Bones named by the humanoid profile.** `SkeletonProfileHumanoid` names every bone of a standard person, fingers included (`LeftIndexProximal`). A bone map on import renames a skeleton's own bones to those, so clips from any file play on it. *Ours:* `tools/meshy/add_fingers.py` adds the kids' fingers already under those names, and `retarget_import.py meshy_fingers` maps each to itself. `CharacterModel.PROFILE_FINGERS` is the table from the packs' names (`index_01_l`) to them, which `ArmReach.finger_names` hands to `close_hand`.
+
+**Typed dictionaries.** `Dictionary[String, String]` says what the keys and values are, so a wrong one is an error when the script loads, not later. *Ours:* `PROFILE_BONES`, `PROFILE_FINGERS` and `ArmReach.finger_names`.
 
 ## Islanders: a shared base class and a land walker (#295)
 

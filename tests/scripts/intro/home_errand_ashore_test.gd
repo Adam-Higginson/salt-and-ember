@@ -31,6 +31,8 @@ func before_test() -> void:
 	_world = root
 	_walk = walk
 	_errand = errand
+	# The lantern's wake-up clip, quicker: it's #294's to test.
+	(_world.get_node(^"Clips") as AnimationPlayer).speed_scale = 4.0
 	_world.title.press()
 	_world.title.choice.choose(PlayerLook.Body.BOY)
 	await wait_for_signal(_walk.came_ashore, 8.0)

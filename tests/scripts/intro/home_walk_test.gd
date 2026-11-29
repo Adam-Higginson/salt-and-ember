@@ -232,11 +232,14 @@ func test_without_the_cutscene_it_ends_on_the_view_over_your_shoulder() -> void:
 	assert_float(to_you.z).is_less(-1.5)
 	assert_float(camera.global_position.x).is_less(player.global_position.x)
 	assert_float((-camera.global_basis.z).z).is_less(-0.9)
-	# The lantern floats beside you in the picture.
+	# The lantern floats beside you in the picture: still the boat's lantern,
+	# so nothing changes in the held shot.
 	await physics_ticks(_runner, 120)
+	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
 	var spirit: LanternSpirit = player.get_node(^"LanternSpirit") as LanternSpirit
-	assert_bool(spirit.visible).is_true()
-	assert_float(spirit.global_position.z).is_less(player.global_position.z)
+	assert_bool(bow.face.visible).is_true()
+	assert_bool(spirit.visible).is_false()
+	assert_float(bow.face.global_position.z).is_less(player.global_position.z)
 
 
 # Starts the cutscene, played fast, with the title done.
@@ -302,12 +305,12 @@ func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:
 		ticks += 1
 	assert_bool(flew).is_true()
 	assert_bool(bow.is_following()).is_false()
-	await physics_ticks(_runner, 90)
+	await physics_ticks(_runner, 120)
 	var shoulder: Node3D = _walk.player.get_node(^"Shoulder") as Node3D
-	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
-	# He's beside you, the walking lantern now.
-	assert_bool(spirit.visible).is_true()
-	assert_float(spirit.global_position.distance_to(shoulder.global_position)).is_less(0.5)
+	# He's beside you, grown to the walking lantern's size, so the walking
+	# lantern can take over unseen when the view lets go.
+	assert_float(bow.face.global_position.distance_to(shoulder.global_position)).is_less(0.2)
+	assert_float(bow.face.scale.x).is_equal_approx(bow.walking_scale, 0.02)
 
 
 func test_the_lantern_talks_over_the_held_view_and_it_waits_for_him() -> void:
@@ -397,3 +400,35 @@ func test_ending_the_talk_early_still_holds_you_until_the_view_lets_go() -> void
 	assert_bool(talk.is_active()).is_false()
 	assert_bool(_walk.is_holding()).is_true()
 	assert_bool(_walk.player.controls_enabled).is_false()
+
+
+func test_the_walking_lantern_takes_over_only_once_the_view_lets_go() -> void:
+	await _play_the_wake_up()
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
+	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
+	var swapped_while_held: bool = false
+	var ticks: int = 0
+	while talk.is_active() and ticks < 900:
+		swapped_while_held = swapped_while_held or spirit.visible
+		talk.press()
+		await physics_ticks(_runner, 5)
+		ticks += 5
+	assert_bool(swapped_while_held).is_false()
+	assert_bool(await wait_for_signal(_walk.came_ashore, 6.0)).is_true()
+	assert_bool(spirit.visible).is_true()
+	assert_bool(bow.face.visible).is_false()
+
+
+func test_back_on_his_pole_he_is_his_own_size_again() -> void:
+	await _walk_ashore()
+	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
+	var size_on_pole: Vector3 = Vector3.ONE
+	bow.grow_to_walking(0.05)
+	await physics_ticks(_runner, 10)
+	_do_the_round()
+	_walk.board()
+	await wait_for_signal(_walk.rowed_out)
+	await physics_ticks(_runner, 300)
+	assert_bool(bow.is_away).is_false()
+	assert_vector(bow.face.scale).is_equal_approx(size_on_pole, Vector3.ONE * 0.01)

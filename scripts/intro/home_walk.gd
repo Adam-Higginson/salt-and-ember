@@ -98,12 +98,15 @@ const SUMMIT_REACH: float = 4.0
 ## The view over your shoulder the cutscene ends on.
 @export var view_camera: Camera3D
 ## How long he takes to yawn and stretch on his hook, in seconds.
-@export var wake_seconds: float = 1.4
+@export var wake_seconds: float = 2.2
+## How long he takes to grow to the walking lantern's size as he settles
+## beside you, in seconds.
+@export var grow_seconds: float = 1.5
 ## The least seconds the view is held before it swings into your own camera.
 ## It's held longer while the cutscene is still going.
 @export var hold_seconds: float = 1.0
 ## Seconds the camera takes to swing from the held view to your own camera.
-@export var hand_over_seconds: float = 2.0
+@export var hand_over_seconds: float = 3.0
 ## Where the lantern ends up beside you, from where you stand: at your left
 ## and a little ahead, in the held view's picture.
 @export var lantern_beside: Vector3 = Vector3(-1.7, 1.75, -0.9)
@@ -168,8 +171,10 @@ func _physics_process(delta: float) -> void:
 			_end_the_hold()
 	if player.global_position.y < fall_below:
 		Island.stand_at(player, stand)
-	if _lantern_sent and not _swapped and lantern != null and lantern.has_arrived() \
-			and not lantern.is_following():
+	# The walking lantern takes over once the view's let go, so the change
+	# happens as the camera swings round, never in the held shot.
+	if _lantern_sent and not _swapped and not _holding and lantern != null \
+			and lantern.has_arrived() and not lantern.is_following():
 		_swap_to_spirit()
 	if not stand_in_flags.is_empty() and summit != null and at_summit():
 		_visit_summit()
@@ -261,6 +266,7 @@ func end_flight() -> void:
 	if lantern != null and _shoulder != null:
 		_lantern_sent = true
 		lantern.stop_following(_shoulder)
+		lantern.grow_to_walking(grow_seconds)
 
 
 # The place you stand and the things that go with it, before the title ends.
@@ -365,6 +371,8 @@ func _end_the_hold() -> void:
 	# Skipped, the clip's last calls may not have happened: he's at your side.
 	if lantern != null and (lantern.is_following() or not _lantern_sent):
 		end_flight()
+	if not _swapped and lantern != null and lantern.has_arrived():
+		_swap_to_spirit()
 	var spirit: LanternSpirit = _spirit()
 	if spirit != null:
 		spirit.let_go()
@@ -389,11 +397,10 @@ func _swap_to_spirit() -> void:
 	if spirit == null:
 		return
 	spirit.global_position = lantern.face.global_position
+	spirit.global_rotation.y = lantern.face.global_rotation.y
 	spirit.reset_physics_interpolation()
 	spirit.visible = true
 	lantern.set_shown(false)
-	if _holding:
-		spirit.hold_at(_shoulder)
 
 
 func _on_boarding_used(_who: Player3D) -> void:
