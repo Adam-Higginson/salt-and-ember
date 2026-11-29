@@ -270,6 +270,7 @@ func save_sheet(path: String, frames: int = 8, columns: int = 4) -> void:
 	var panel_was: bool = _ui.visible
 	_ui.visible = false
 	var step_wait: float = _stroke_seconds() / frames if _any_driven() else 0.0
+	var boat_modes: Dictionary[Rowboat, Node.ProcessMode] = _wake_driven_boats()
 	for index: int in frames:
 		var at: float = playback.length * index / frames
 		scrub(at)
@@ -278,6 +279,7 @@ func save_sheet(path: String, frames: int = 8, columns: int = 4) -> void:
 		pictures.append(await capture_picture())
 		times.append(at)
 	playback.playing = was_playing
+	_restore_boats(boat_modes)
 	_ui.visible = panel_was
 	var sheet: Image = build_sheet(pictures, times, columns, _title())
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -365,6 +367,11 @@ func _rebuild() -> void:
 			_add_subject(_new_kid(), Vector3.ZERO)
 	_find_animators()
 	_list_clips()
+	# The list may have fallen back to the code rowing (no clip chosen, or one
+	# that isn't there): the boat was built without it, so build again.
+	if prop == Prop.ROWBOAT and not compare and (clip == CODE_ROWING) != _any_driven():
+		_rebuild()
+		return
 	_start_clips()
 	set_ik(ik)
 	set_playing(playback.playing)
@@ -448,6 +455,23 @@ func _stroke_seconds() -> float:
 		if subject.boat != null:
 			return subject.boat.stroke_seconds
 	return 1.3
+
+
+# A paused lab has the driven boats switched off: switch them on for sampling,
+# and return what they were.
+func _wake_driven_boats() -> Dictionary[Rowboat, Node.ProcessMode]:
+	var modes: Dictionary[Rowboat, Node.ProcessMode] = {}
+	for subject: Subject in _subjects:
+		if subject.driven and subject.boat != null:
+			modes[subject.boat] = subject.boat.process_mode
+			subject.boat.process_mode = Node.PROCESS_MODE_INHERIT
+	return modes
+
+
+func _restore_boats(modes: Dictionary[Rowboat, Node.ProcessMode]) -> void:
+	for boat: Rowboat in modes:
+		if is_instance_valid(boat):
+			boat.process_mode = modes[boat]
 
 
 # The boat rows for as long as the rowing control is held.

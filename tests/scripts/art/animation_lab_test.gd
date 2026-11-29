@@ -141,3 +141,31 @@ func test_a_contact_sheet_lays_its_frames_out_in_a_grid() -> void:
 	# Three columns, two rows of 480 x 270 cells.
 	assert_int(sheet.get_width()).is_equal(8 + 3 * (480 + 8))
 	assert_int(sheet.get_height()).is_equal(36 + 2 * (270 + 8))
+
+
+func test_the_boat_with_no_clip_chosen_is_driven_by_the_code_rowing() -> void:
+	var lab: AnimationLab = auto_free(AnimationLab.new())
+	lab.prop = AnimationLab.Prop.ROWBOAT
+	add_child(lab)
+	lab._rebuild()
+	assert_str(String(lab.clip)).is_equal(String(AnimationLab.CODE_ROWING))
+	assert_bool(lab._subjects[0].driven).is_true()
+	assert_bool(lab._subjects[0].boat.controls_enabled).is_true()
+
+
+func test_waking_the_boats_for_sampling_undoes_a_pause_and_restores_it() -> void:
+	var lab: AnimationLab = _lab()
+	lab.select_prop(AnimationLab.Prop.ROWBOAT)
+	lab.select_clip(AnimationLab.CODE_ROWING)
+	lab.set_playing(false)
+	var boat: Rowboat = lab._subjects[0].boat
+	assert_int(boat.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+
+	# What save_sheet does around its sampling loop (a headless run can't draw).
+	var modes: Dictionary[Rowboat, Node.ProcessMode] = lab._wake_driven_boats()
+	assert_int(boat.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
+	lab.scrub(0.5)
+	assert_int(boat.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
+	lab._restore_boats(modes)
+	assert_int(boat.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+	assert_bool(lab.playback.playing).is_false()
