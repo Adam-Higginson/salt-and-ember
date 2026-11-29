@@ -106,6 +106,35 @@ func test_where_the_art_is_there_the_rig_has_the_bones_asked_for() -> void:
 		model.free()
 
 
+func test_each_kids_everyday_outfit_is_a_whole_model_and_the_sea_coat_is_layers() -> void:
+	for path: String in KIDS:
+		var kid: CharacterParts = load(path) as CharacterParts
+		var kind: String = "kid_boy" if path.contains("boy") else "kid_girl"
+		assert_str(kid.whole_outfit.model).override_failure_message(path) \
+				.is_equal("res://assets/third_party/meshy/%s_everyday/rig/rigged_character.glb" % kind)
+		# Layers stay as the fallback when its art isn't there.
+		assert_str(kid.whole_outfit.top).is_not_empty()
+		assert_str(kid.outfit_named(&"sea").model).is_empty()
+		assert_bool(kid.outfit_named(&"sea").pieces().is_empty()).is_false()
+
+
+func test_where_the_art_is_there_a_kids_everyday_model_has_the_same_bones_as_its_body() -> void:
+	for path: String in KIDS:
+		var kid: CharacterParts = load(path) as CharacterParts
+		if not kid.whole_outfit.is_model():
+			continue
+		var body: Node = (load(kid.whole) as PackedScene).instantiate()
+		var worn: Node = (load(kid.whole_outfit.model) as PackedScene).instantiate()
+		var body_skeleton: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+		var worn_skeleton: Skeleton3D = worn.find_children("*", "Skeleton3D", true, false)[0]
+		assert_int(worn_skeleton.get_bone_count()).override_failure_message(path) \
+				.is_equal(body_skeleton.get_bone_count())
+		for bone: String in CharacterModel.PROFILE_BONES.values():
+			assert_int(worn_skeleton.find_bone(bone)).override_failure_message(path).is_greater_equal(0)
+		body.free()
+		worn.free()
+
+
 # Every move the player's character is asked to play: its own defaults,
 # each knife cut and dodge (and their recoveries), and those asked for by
 # name elsewhere.
