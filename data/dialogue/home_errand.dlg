@@ -1,0 +1,71 @@
+# The lantern on the last evening at home (#297), floating at your shoulder
+# while you do the round: what he says as it goes, in speech bubbles. Each
+# section is tagged with the moment it's for; scripts/intro/home_errand.gd
+# says them.
+#
+# Moments:
+#   one_herb      you've picked one of the two herbs
+#   got_herbs     you've picked both
+#   wrong_herb    you picked the gardener's beans and she's too far off to see
+#   hum           you've put a hand on the great chain at the summit
+#   bells         the sundown bells have rung: back to the cottage
+#   nudge_asked   you've done nothing for a while, and your twin's waiting
+#   nudge_fish    ...and there's still no fish
+#   nudge_herbs   ...no herbs
+#   nudge_chain   ...you haven't been up to the chain
+#   nudge_stew    ...the bells have gone and you're not at the cottage
+#
+# An ordinary evening: nothing is wrong. First drafts: rewrite freely.
+
+~ one_herb [on one_herb]
+lantern: One down. Smells like the stew already.
+
+~ got_herbs_1 [on got_herbs]
+lantern: Thyme and parsley. Even I know that one.
+
+~ got_herbs_2 [on got_herbs]
+lantern: Herbs! Don't squash them in your pocket this time.
+
+~ wrong_herb [on wrong_herb]
+lantern: Those are beans. She'll know. She always knows.
+
+~ hum_1 [on hum]
+lantern: There. Feel it? Slow and steady.
+lantern: Same as every evening. Like a cat, only iron.
+
+~ hum_2 [on hum]
+lantern: Still humming. Good chain.
+
+~ bells_1 [on bells]
+lantern: That's the bells. Sundown.
+lantern: Back to the cottage, then. Stew!
+
+~ nudge_asked_1 [on nudge_asked]
+lantern: Someone's waving at you from the cottage. I think it's for you.
+
+~ nudge_asked_2 [on nudge_asked]
+lantern: The cottage door's open. That usually means stew.
+
+~ nudge_fish_1 [on nudge_fish]
+lantern: No fish yet. The nets are just down by the jetty.
+
+~ nudge_fish_2 [on nudge_fish]
+lantern: Stew without fish is just... hot water.
+
+~ nudge_herbs_1 [on nudge_herbs]
+lantern: Herbs. Up the hill, the beds with the wall round them.
+
+~ nudge_herbs_2 [on nudge_herbs]
+lantern: I can smell the garden from here. Can you?
+
+~ nudge_chain_1 [on nudge_chain]
+lantern: We haven't said goodnight to the chain. Top of the hill.
+
+~ nudge_chain_2 [on nudge_chain]
+lantern: The chain's waiting. It doesn't mind waiting. But still.
+
+~ nudge_stew_1 [on nudge_stew]
+lantern: The bells have gone. Stew, chain-tender!
+
+~ nudge_stew_2 [on nudge_stew]
+lantern: Your twin will be wondering where you've got to.

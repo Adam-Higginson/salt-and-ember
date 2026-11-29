@@ -49,6 +49,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 [ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
@@ -842,3 +843,6 @@ title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
 hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+
+[node name="Errand" parent="." node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
+walk = NodePath("../Walk")

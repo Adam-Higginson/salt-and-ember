@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/home_errand.gd" id="1_errand"]
+[ext_resource type="PackedScene" path="res://scenes/props/gatherable.tscn" id="2_gather"]
+[ext_resource type="Resource" path="res://data/items/thyme.tres" id="3_thyme"]
+[ext_resource type="Resource" path="res://data/items/parsley.tres" id="4_parsley"]
+[ext_resource type="Resource" path="res://data/items/bean_shoots.tres" id="5_beans"]
+[ext_resource type="Script" path="res://scripts/intro/summit_chain.gd" id="6_chain"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="7_interact"]
+[ext_resource type="Script" path="res://scripts/intro/chain_hum.gd" id="8_hum"]
+[ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="9_bell"]
+[ext_resource type="Script" path="res://scripts/cutscene/chest_cues.gd" id="10_cues"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/maximize_003.ogg" id="11_fanfare"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_chain"]
+radius = 1.4
+
+[node name="HomeErrand" type="Node" node_paths=PackedStringArray("herbs", "chain", "lead", "bell", "gift_cues")]
+editor_description = "The last evening at home's main path (#297): the twin's ask, the fish, the herbs, a hand on the chain, the sundown bells. Progress is the flags home_asked, home_fish, home_herbs, home_chain, home_bells (HomeErrand.steps_done). Select it to see the timings; its Walk is set where it's instanced in home_waters.tscn."
+script = ExtResource("1_errand")
+herbs = [NodePath("Herbs/Thyme"), NodePath("Herbs/Parsley"), NodePath("Herbs/BeanShoots")]
+chain = NodePath("SummitChain")
+lead = NodePath("Lead")
+bell = NodePath("Bell")
+gift_cues = NodePath("GiftCues")
+
+[node name="Herbs" type="Node3D" parent="."]
+editor_description = "What grows in the gardener's beds (home_islanders.tscn's Beds): thyme and parsley to pick for the stew, and her bean shoots, the wrong pick she teases you about (Takes off). Each grows in the ground along the front of a bed, on the gardener's side, and drops onto the ground when the scene starts (GroundSnap)."
+
+[node name="Thyme" parent="Herbs" instance=ExtResource("2_gather")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 33.4)
+item = ExtResource("3_thyme")
+
+[node name="Parsley" parent="Herbs" instance=ExtResource("2_gather")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 35.2)
+item = ExtResource("4_parsley")
+
+[node name="BeanShoots" parent="Herbs" instance=ExtResource("2_gather")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 37.0)
+item = ExtResource("5_beans")
+takes = false
+
+[node name="SummitChain" type="Node3D" parent="."]
+editor_description = "The top of the great chain: 'Put a hand on the chain' and it hums (ChainHum, as at the buoy). It moves to the summit mooring's post (its Hand At) when the scene starts (HomeErrand gives it the walk's summit, the Mooring)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 70)
+script = ExtResource("6_chain")
+
+[node name="Interactable" type="Area3D" parent="SummitChain"]
+script = ExtResource("7_interact")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="SummitChain/Interactable"]
+shape = SubResource("SphereShape3D_chain")
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="SummitChain"]
+script = ExtResource("8_hum")
+
+[node name="Lead" type="Marker3D" parent="."]
+editor_description = "Where the lantern's flame leans: HomeErrand moves this to whoever's next and puts it in the lantern_leads_to group while you're on foot."
+
+[node name="Bell" type="AudioStreamPlayer3D" parent="."]
+editor_description = "The sundown bells' sound when there's no bell tower yet (#301): struck a few times at the bell-ringer."
+stream = ExtResource("9_bell")
+volume_db = 2.0
+unit_size = 40.0
+
+[node name="GiftCues" type="Node" parent="."]
+editor_description = "Stages @hold_up in the islanders' talk (the fisherman's fish), as the chest does aboard."
+script = ExtResource("10_cues")
+fanfare = ExtResource("11_fanfare")

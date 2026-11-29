@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/gatherable_3d.gd" id="1_gather"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_interact"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="3_snap"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_gather"]
+radius = 0.4
+
+[node name="Gatherable" type="Node3D"]
+script = ExtResource("1_gather")
+
+[node name="Interactable" type="Area3D" parent="."]
+script = ExtResource("2_interact")
+focus_height = 0.8
+
+[node name="Shape" type="CollisionShape3D" parent="Interactable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+shape = SubResource("SphereShape3D_gather")
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("3_snap")

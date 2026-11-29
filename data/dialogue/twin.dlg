@@ -1,18 +1,56 @@
-# Your twin, at the cottage door (#295). Placeholder writing: rewrite freely.
-# The stew beat is #297 and #299's.
+# Your twin, at the cottage door on the last evening at home. First drafts:
+# rewrite freely. The errand (#297) is the ask and the reminders; the stew
+# beat itself is #299's (the section marked below).
+#
+# Flags (see scripts/intro/home_errand.gd): home_asked, home_fish,
+# home_herbs, home_chain, home_bells; home_stew is #299's.
 
 ~ start
-? talked.twin >= 2
+? home_stew
+-> after_stew
+? home_bells
+-> stew_ready
+? not home_asked
+-> ask_for
+? home_fish and home_herbs
+-> got_both
 twin: Fish and herbs. I'm not asking twice.
-? else
-twin: There you are. I'm starting the stew, and I need a fish and some herbs before you go out.
+-> remind
+
+~ ask_for
+twin: There you are. I've got the pot on and nothing to put in it.
+twin: A fish off the nets, and some herbs from the beds up the hill. Thyme and parsley, not whatever that was last time.
+set home_asked
 twin: And if you see my boat...
+-> ask
+
+~ remind
+? not home_fish
+twin: The nets are just down the jetty. Ask nicely.
+? not home_herbs
+twin: Thyme and parsley. The beds by the wall.
+? not home_chain
+twin: And say goodnight to the chain, or you'll be up in the night worrying.
+-> ask
+
+~ got_both
+twin: Ooh, that'll do nicely. Hang on to them till the bells go.
+? not home_chain
+twin: Go and do the chain first. You always do the chain.
 -> ask
 
 ~ ask
 - (Ask about the stew) -> stew
-- (Say goodnight) -> END
+- (Off you go) -> END
 
 ~ stew
-twin: Fish stew. Back by supper, and don't be late.
+twin: Fish stew. Same as always. Back by supper, and don't be late.
 -> ask
+
+# ---- #299 (the stew at the cottage) replaces the two sections below. ----
+
+~ stew_ready
+twin: There's the bells. Come on then, give them here.
+
+~ after_stew
+twin: Go on, the tide won't wait. Back by supper.

@@ -1,11 +1,26 @@
-# The fisherman, at his nets by the jetty on the last evening at home (#295).
-# Placeholder writing: rewrite freely. The errand (a fish for the stew) is #297's.
+# The fisherman, at his nets by the jetty on the last evening at home.
+# First drafts: rewrite freely. Once your twin has asked (home_asked) he
+# gives you the fish (home_fish; scripts/intro/home_errand.gd puts it on
+# your toolbar) and the tide.
 
 ~ start
+? home_asked and not home_fish
+-> give_fish
 ? talked.fisherman >= 2
 fisherman: Still here? The tide won't wait for you either.
 ? else
 fisherman: Evening. Mending, always mending. These nets eat more thread than I do.
+-> ask
+
+~ give_fish
+fisherman: Stew night, is it? I can see it on you.
+fisherman: Odd day. The fish went deep this morning and never came up. Never known them so quiet.
+fisherman: Still, there's always something in the basket. Here.
+set home_fish
+@hold_up herring
+narrator: You got a *Herring*! For your twin's stew.
+@put_away
+fisherman: Slack water at sundown. Go when the bells go and she'll take you straight out.
 -> ask
 
 ~ ask

@@ -43,6 +43,12 @@ const LOW_FLAG: StringName = &"lantern_low"
 const LONGS_FOR_GROUP: StringName = &"lantern_longs_for"
 ## How far his flame leans while he's low, 0 to 1.
 const LOW_LEAN: float = 0.45
+## While he's well his flame leans toward a node in this group: what's next,
+## his only way of pointing (#297; on the home island, [HomeErrand] moves one
+## there). Separate from [constant LONGS_FOR_GROUP], whose hob is always there.
+const LEADS_TO_GROUP: StringName = &"lantern_leads_to"
+## How far his flame leans toward what's next, 0 to 1: a gentle tip.
+const LEAD_LEAN: float = 0.35
 
 ## Where he floats relative to the player, in metres: to the right, up, and
 ## behind (along the way the player faces).
@@ -353,17 +359,18 @@ func tell(moment: StringName, news: StringName = &"") -> bool:
 	return false
 
 
-## Says what he says at [param moment], picked from [constant MOMENTS], in
-## speech bubbles beside him, with a hop. Any chatter stops so he's heard.
-func remark(moment: StringName) -> void:
+## Says what he says at [param moment], picked from [param file] (a file of
+## remarks in data/dialogue, [constant MOMENTS] unless given), in speech
+## bubbles beside him, with a hop. Any chatter stops so he's heard.
+func remark(moment: StringName, file: StringName = MOMENTS) -> void:
 	if is_low():
 		return
 	var places: Dictionary[StringName, Vector3] = {_voice.who: _voice.global_position}
 	var now: float = Time.get_ticks_msec() / 1000.0
-	var picked: Remark = _moments.pick(DialogueLibrary.remarks(MOMENTS), places, Game.dialogue,
+	var picked: Remark = _moments.pick(DialogueLibrary.remarks(file), places, Game.dialogue,
 			now, moment)
 	if picked == null:
-		push_warning("LanternSpirit: nothing to say for the moment '%s'" % moment)
+		push_warning("LanternSpirit: nothing to say for the moment '%s' in %s" % [moment, file])
 		return
 	_moments.said(picked, now)
 	if is_inside_tree():
@@ -416,21 +423,14 @@ func is_low() -> bool:
 ## nearest node in [constant LONGS_FOR_GROUP], level, [constant LOW_LEAN]
 ## long; zero if there's none.
 func longing_lean() -> Vector3:
-	if not is_inside_tree():
-		return Vector3.ZERO
-	var nearest: Node3D = null
-	for node: Node in get_tree().get_nodes_in_group(LONGS_FOR_GROUP):
-		var place: Node3D = node as Node3D
-		if place != null and (nearest == null or global_position.distance_to(place.global_position)
-				< global_position.distance_to(nearest.global_position)):
-			nearest = place
-	if nearest == null:
-		return Vector3.ZERO
-	var toward: Vector3 = _body.global_basis.inverse() * (nearest.global_position - global_position)
-	toward.y = 0.0
-	if toward.length() < 0.01:
-		return Vector3.ZERO
-	return toward.normalized() * LOW_LEAN
+	return _lean_toward(LONGS_FOR_GROUP, LOW_LEAN)
+
+
+## The way his flame leans while he's well, in his own space: toward the
+## nearest node in [constant LEADS_TO_GROUP], level, [constant LEAD_LEAN]
+## long; zero if there's none (aboard, where nothing leads).
+func guiding_lean() -> Vector3:
+	return _lean_toward(LEADS_TO_GROUP, LEAD_LEAN)
 
 
 ## His face: his eyes, his flame and his glass.
@@ -634,7 +634,7 @@ func _express(delta: float) -> void:
 	_body.expression = everyday_expression()
 	# Since #183 the sea leaves him dim, never cracked: his glass stays whole.
 	_body.cracked = false
-	_body.lean = longing_lean() if is_low() else Vector3.ZERO
+	_body.lean = longing_lean() if is_low() else guiding_lean()
 	_body.streaked = in_rain
 	_body.fogged = _fogged_left > 0.0
 
@@ -649,3 +649,22 @@ func _is_in_rain() -> bool:
 		if _weather == null:
 			return false
 	return _weather.intensity >= streak_rain and not _weather.sheltered
+
+
+# A level lean, [param amount] long, toward the nearest node in [param group].
+func _lean_toward(group: StringName, amount: float) -> Vector3:
+	if not is_inside_tree():
+		return Vector3.ZERO
+	var nearest: Node3D = null
+	for node: Node in get_tree().get_nodes_in_group(group):
+		var place: Node3D = node as Node3D
+		if place != null and (nearest == null or global_position.distance_to(place.global_position)
+				< global_position.distance_to(nearest.global_position)):
+			nearest = place
+	if nearest == null:
+		return Vector3.ZERO
+	var toward: Vector3 = _body.global_basis.inverse() * (nearest.global_position - global_position)
+	toward.y = 0.0
+	if toward.length() < 0.01:
+		return Vector3.ZERO
+	return toward.normalized() * amount

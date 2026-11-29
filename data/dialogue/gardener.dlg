@@ -1,11 +1,26 @@
-# The gardener, on the terraces (#295). Placeholder writing: rewrite freely.
-# The herbs errand is #297's.
+# The gardener, on the terraces on the last evening at home. First drafts:
+# rewrite freely. Once your twin has asked (home_asked) she lets you pick the
+# herbs in her beds (thyme and parsley; the bean shoots are hers, and she
+# teases you if you try: scripts/intro/home_errand.gd).
 
 ~ start
+? home_asked and not home_herbs
+-> help_yourself
+? home_herbs
+-> picked
 ? talked.gardener >= 2
 gardener: Back again. Mind the beds.
 ? else
 gardener: Evening. Careful where you put your boots, those are my beans.
+-> ask
+
+~ help_yourself
+gardener: Stew night? Go on, help yourself.
+gardener: Thyme's in the first bed, parsley in the middle. The end one's my beans, and I count them.
+-> ask
+
+~ picked
+gardener: Got what you came for? Don't drop it on the hill.
 -> ask
 
 ~ ask
@@ -14,6 +29,9 @@ gardener: Evening. Careful where you put your boots, those are my beans.
 - (Say goodnight) -> END
 
 ~ herbs
+? home_asked
+gardener: Thyme and parsley. Whatever's green and smells right, and isn't a bean.
+? else
 gardener: Whatever's green and smells right. You'll know it when you've got it.
 -> ask
 
