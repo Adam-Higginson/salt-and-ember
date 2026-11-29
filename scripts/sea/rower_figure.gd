@@ -27,6 +27,15 @@ extends Node3D
 ## left hand holds the starboard one.
 @export var port_grip: Node3D
 @export var starboard_grip: Node3D
+## How far above a grip's point the middle of the palm rests, in metres. The
+## oar's handle is thick (about 7.5 cm), so the grip sits on its shaft just
+## inboard of the knob and the palm rides on top of it. Measured on the real
+## oars (the fingers' joints stay outside the shaft through a stroke); the
+## port grip marker is 3 cm higher because the right hand sits that much lower.
+@export var grip_lift: float = 0.075
+## How far the fingers close round the handle, as a share of a full grip:
+## well short of a fist, so the fingertips rest on the shaft, not in it.
+@export_range(0.0, 1.0) var finger_grip: float = 0.5
 ## Where the kid sits, in this node's space: on the thwart, forward of the
 ## oarlocks, so the handles come back to the chest at the end of a stroke.
 @export var seat: Vector3 = Vector3.ZERO
@@ -115,6 +124,8 @@ func sit_down() -> void:
 	character.rotation = Vector3(0.0, PI, 0.0)
 	character.grip_left = starboard_grip
 	character.grip_right = port_grip
+	character.grip_lift = grip_lift
+	character.finger_grip = finger_grip
 	character.grip = 1.0
 	character.play(CharacterModel.Pose.IDLE)
 

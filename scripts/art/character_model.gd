@@ -238,6 +238,10 @@ const CHOP_CONTACT: float = 0.62
 ## How far above a grip's point the middle of the palm rests, in metres: the
 ## palm on top of the handle, round it.
 @export var grip_lift: float = 0.025
+## How far the fingers close round a grip, as a share of a full grip: less
+## round something thick (an oar's shaft), so the fingertips rest on it and
+## don't curl through it.
+@export_range(0.0, 1.0) var finger_grip: float = 1.0
 @export_range(0.0, 1.0) var grip: float = 0.0:
 	set(value):
 		grip = clampf(value, 0.0, 1.0)
@@ -1567,7 +1571,8 @@ func _aim_grips() -> void:
 		# hand bone is squashed and bent at the wrist to read as a fist.
 		_lifts[side].fist = GRIP_FIST if _whole and not _has_fingers else Vector3.ONE
 		_lifts[side].wrist_curl = GRIP_CURL if _whole and not _has_fingers else 0.0
-		_lifts[side].grip = grip if is_instance_valid(held) and _has_fingers else 0.0
+		_lifts[side].grip = grip * finger_grip \
+				if is_instance_valid(held) and _has_fingers else 0.0
 		if is_instance_valid(held):
 			_lifts[side].target = held.global_position + Vector3.UP * grip_lift
 		# The left hand's relaxed curl runs before its grip's, and bends on top

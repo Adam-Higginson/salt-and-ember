@@ -667,6 +667,18 @@ func test_without_the_art_a_whole_character_still_builds_without_fingers() -> vo
 func test_both_hands_close_the_same_on_the_oars_when_the_art_is_here() -> void:
 	if not ResourceLoader.exists(KID_FINGER_MODELS[2]):
 		return
+	# A full grip, and the looser one the oars use (finger_grip).
+	for share: float in [1.0, 0.5]:
+		var bent: Dictionary[String, float] = await _bend_rowing(share)
+		for side: String in ["Left", "Right"]:
+			assert_float(bent.get(side, -1.0)).override_failure_message("%s %f at %f" % [side,
+					bent.get(side, -1.0), share]).is_equal_approx(
+					CharacterModel.FINGER_CURL * share, 0.05)
+
+
+# Rows a boy with a grip on two markers and returns how far each hand's index
+# fingers bend from rest, read as the skeleton finishes posing.
+func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 	CharacterModel.packs_enabled = true
 	var kid: CharacterModel = auto_free(CharacterModel.new())
 	kid.parts_override = load("res://data/characters/kid_boy.tres") as CharacterParts
@@ -679,12 +691,12 @@ func test_both_hands_close_the_same_on_the_oars_when_the_art_is_here() -> void:
 	right.position = Vector3(0.2, 0.93, -0.56)
 	kid.grip_left = left
 	kid.grip_right = right
+	kid.finger_grip = finger_share
 	kid.grip = 1.0
 	var runner: GdUnitSceneRunner = scene_runner(kid)
 	await physics_ticks(runner, 6)
 	assert_bool(kid._has_fingers).is_true()
 
-	# Read as the skeleton finishes posing, when every modifier has had its say.
 	var bent: Dictionary[String, float] = {}
 	kid.skeleton.skeleton_updated.connect(func() -> void:
 		for side: String in ["Left", "Right"]:
@@ -692,8 +704,4 @@ func test_both_hands_close_the_same_on_the_oars_when_the_art_is_here() -> void:
 			var rest: Quaternion = kid.skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
 			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
 	await physics_ticks(runner, 4)
-
-	for side: String in ["Left", "Right"]:
-		assert_bool(bent.has(side)).is_true()
-		assert_float(bent.get(side, -1.0)).override_failure_message("%s %f" % [side,
-				bent.get(side, -1.0)]).is_equal_approx(CharacterModel.FINGER_CURL, 0.05)
+	return bent
