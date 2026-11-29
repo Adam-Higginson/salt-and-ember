@@ -158,21 +158,21 @@ who = &"bell_ringer"
 path = "res://assets/third_party/meshy/bell_ringer/rig/rigged_character.glb"
 
 [node name="Animator" parent="BellRinger" index="5"]
-idle_animation = &"Idle_02"
+idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_Passionately", &"Talk_with_Hands_Open"])
-listen_animation = &"Idle_02"
+listen_animation = &"Idle"
 walk_animation = &"walk"
 walk_animation_from = "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
 borrowed = Dictionary[StringName, String]({
 &"Talk_Passionately": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Talk_Passionately",
 &"Talk_with_Hands_Open": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Talk_with_Hands_Open",
-&"Idle_02": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Idle_02"
+&"Idle": "res://assets/third_party/meshy/bell_ringer/idle/animation_glb.glb"
 })
 
 [node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home")]
 home = NodePath("../../Spots/BellTowerSpot")
 coat_colour = Color(0.5, 0.28, 0.24, 1)
-home_animation = &"Idle_02"
+home_animation = &"Idle"
 
 [node name="Twin" parent="." instance=ExtResource("2_twin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
