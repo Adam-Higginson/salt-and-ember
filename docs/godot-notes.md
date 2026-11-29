@@ -969,3 +969,15 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A script that extends another of ours.** `SeaStack extends KeepClear` gets the wall's `radius` and `hold_off()` for nothing and adds its own size, so `HomeWaters` treats a stack as one more wall in its `walls` list. *Ours:* `scripts/terrain/sea_stack.gd`.
 
 **Fading a mesh's edges with its vertex colours.** With `transparency` set to *Alpha* and *Vertex Color > Use as Albedo* on, each vertex's colour alpha says how see-through the mesh is there, blended smoothly across each triangle, so a strip can fade out at its edges instead of ending in a line. See-through things are drawn after solid ones, sorted by distance, and don't write depth. *Ours:* `FarIslands`, whose skylines, ends and feet fade into the haze.
+
+## The title, the flow manager and the boot (#232)
+
+**A main scene that only routes.** `run/main_scene` (Project Settings > Application > Run) is what F5 opens. Ours is `scenes/boot.tscn`, one node with a script that looks for a save and calls `get_tree().change_scene_to_file()` to the opening or the nameboard. With no art in it, it loads instantly. *Ours:* `Boot`.
+
+**Changing scene, and chaining scenes yourself.** `change_scene_to_file()` frees the current scene and loads another. The flow manager does the other thing: it instantiates a beat's scene (`PackedScene.instantiate()`), adds it as its own child, and frees it for the next. Between them a `ScreenFade` hides the swap. At the end it moves the last scene to `get_tree().root` and sets `get_tree().current_scene`, so the game carries on in it. *Ours:* `OpeningFlow`.
+
+**Setting a scene's properties before it's in the tree.** An instanced scene's nodes exist as soon as `instantiate()` returns, but `_ready()` only runs once it's added. Changing an export first (`title.enabled = true`) changes how it starts up. *Ours:* a `FlowBeat`'s `prepare`.
+
+**Callables as hooks.** A `Callable` holds a function you can call later; a lambda (`func(root: Node) -> void: ...`) makes one on the spot. *Ours:* `FlowBeat.prepare` and `start`.
+
+**A camera you make and move yourself.** A `Camera3D` made in code (`Camera3D.new()`, `add_child`, `make_current()`) can be placed anywhere, and `Transform3D.interpolate_with()` blends two placements, turning smoothly as it moves. *Ours:* `HomeTitle` starts one close on the swinging lantern, then sweeps it back over the boat and ends it exactly on the rowing camera.
