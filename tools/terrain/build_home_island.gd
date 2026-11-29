@@ -40,13 +40,15 @@ var _grass_share: PackedFloat32Array = PackedFloat32Array()
 ## repeat from more than [constant ROCK_NEAR].y metres away, and three times
 ## finer close to (4 m, by Terrain3D's dual scaling, #281), so a cliff foot
 ## seen at eye height shows slabs and seams a hand's width across rather than
-## a smooth skin.
+## a smooth skin. "relief" is how far its height map displaces the ground
+## near the camera, top to bottom in metres (#281, Terrain3D's tessellation):
+## a few centimetres on grass, more on rock and the path's stones.
 const LAYERS: Array[Dictionary] = [
-	{"name": "grass", "title": "Grass", "tile": 7.0},
-	{"name": "rock", "title": "Grey-violet rock", "tile": 4.0, "normal": 0.4},
-	{"name": "wet_rock", "title": "Wet rock", "tile": 8.0},
-	{"name": "shingle", "title": "Shingle", "tile": 4.0},
-	{"name": "flagstone", "title": "Flagstones", "tile": 3.0},
+	{"name": "grass", "title": "Grass", "tile": 7.0, "relief": 0.08},
+	{"name": "rock", "title": "Grey-violet rock", "tile": 4.0, "normal": 0.4, "relief": 0.25},
+	{"name": "wet_rock", "title": "Wet rock", "tile": 8.0, "relief": 0.2},
+	{"name": "shingle", "title": "Shingle", "tile": 4.0, "relief": 0.12},
+	{"name": "flagstone", "title": "Flagstones", "tile": 3.0, "relief": 0.12},
 ]
 
 
@@ -176,7 +178,7 @@ func _lip(heights: PackedFloat32Array, i: int, j: int, gradient: Vector2) -> flo
 		return 0.0
 	var up: Vector2 = gradient.normalized()
 	var lip: float = 0.0
-	for step: Vector2 in [Vector2(3.0, 1.0), Vector2(6.0, 0.5)]:
+	for step: Vector2 in [Vector2(3.0, 1.0), Vector2(6.0, 0.8), Vector2(10.0, 0.5)]:
 		var si: int = i + roundi(up.x * step.x)
 		var sj: int = j + roundi(up.y * step.x)
 		var slope: float = Vector2(_at(heights, si + 1, sj) - _at(heights, si - 1, sj),
@@ -224,6 +226,10 @@ func _make_assets() -> Terrain3DAssets:
 		texture.normal_depth = depth
 		texture.detiling_rotation = 0.4
 		texture.detiling_shift = 0.3
+		# Relief near the camera (#281), from the height in the albedo's alpha,
+		# centred on the ground so feet neither sink nor float on average.
+		texture.displacement_scale = layer.get("relief", 0.0)
+		texture.displacement_offset = -0.5
 		assets.set_texture_asset(i, texture)
 	return assets
 

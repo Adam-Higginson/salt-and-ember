@@ -35,6 +35,10 @@ group_uniforms carpet;
 // (0 turns the fade off).
 uniform float fade_full = 0.0;
 uniform float fade_gone = 0.0;
+// For a far layer (#281): none nearer than fade_in_from, full from fade_in_to
+// (0 turns it off).
+uniform float fade_in_from = 0.0;
+uniform float fade_in_to = 0.0;
 // How much of the density range a tuft takes to grow from nothing to full.
 uniform float fade_grow = 0.12;
 uniform bool tint_from_instance = false;
@@ -52,6 +56,10 @@ void vertex() {
 	if (fade_gone > 0.0) {
 		float away = length(origin - CAMERA_POSITION_WORLD);
 		float density = 1.0 - smoothstep(fade_full, fade_gone, away);
+		// A far layer starts where the near carpet thins (fade_in_to above 0).
+		if (fade_in_to > 0.0) {
+			density *= smoothstep(fade_in_from, fade_in_to, away);
+		}
 		float grow = clamp((density - INSTANCE_CUSTOM.r) / fade_grow, 0.0, 1.0);
 		// Shrunk to its root (a point: no triangles drawn) past its limit.
 		VERTEX = origin + (VERTEX - origin) * grow;

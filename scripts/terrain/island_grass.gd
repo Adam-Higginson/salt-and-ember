@@ -24,14 +24,12 @@ extends Node3D
 
 ## A square's side, in metres.
 const CHUNK: float = 8.0
-## One tuft (or flower clump) at most in every cell this many metres across.
-const CELL: float = 0.26
 ## The seed every square's own seed is made from.
 const SEED: int = 281
 ## How many squares are grown in one frame, at most.
 const GROW_PER_FRAME: int = 4
 ## The most tufts drawn at once, anywhere: the carpet's budget.
-const BUDGET: int = 30000
+const BUDGET: int = 70000
 ## How many rank steps a square's tufts are sorted into.
 const RANKS: int = 16
 
@@ -41,15 +39,22 @@ const RANKS: int = 16
 @export var enabled: bool = true
 ## Metres from the camera: a full carpet out to [member fade_full], none from
 ## [member fade_gone].
-@export var fade_full: float = 12.0
-@export var fade_gone: float = 34.0
+@export var fade_full: float = 16.0
+@export var fade_gone: float = 38.0
+## For a far layer, beyond the near carpet (#281): none nearer than the first
+## (metres), full from the second. (0, 0) for the near carpet.
+@export var fade_in: Vector2 = Vector2.ZERO
+## One tuft (or flower clump) at most in every cell this many metres across.
+@export var spacing: float = 0.2
 @export_group("Look")
+## How many blades a tuft has.
+@export var tuft_blades: int = 12
 ## The blades' colour at the root and the tip, before the ground's own tint.
 @export var root_color: Color = Color(0.4, 0.43, 0.22)
 @export var tip_color: Color = Color(0.86, 0.8, 0.46)
 ## A blade's height in metres (before each tuft's own size) and width.
 @export var blade_height: float = 0.4
-@export var blade_width: float = 0.022
+@export var blade_width: float = 0.028
 ## The chance a cell grows a flower clump rather than grass, outside and
 ## inside a patch of flowers.
 @export var flower_chance: Vector2 = Vector2(0.01, 0.2)
@@ -96,7 +101,7 @@ class Growth extends RefCounted:
 
 func _ready() -> void:
 	_map = IslandGrassMap.load_baked()
-	_blade_mesh = tuft_mesh(9, blade_height, blade_width, false)
+	_blade_mesh = tuft_mesh(tuft_blades, blade_height, blade_width, false)
 	_flower_mesh = tuft_mesh(6, blade_height * 1.1, blade_width * 0.7, true)
 	_blade_material = _material(false)
 	_flower_material = _material(true)
@@ -117,7 +122,8 @@ func update(at: Vector3, most: int = -1) -> void:
 	var wanted: Array[Vector2i] = squares_near(at)
 	var gone: Array[Vector2i] = []
 	for cell: Vector2i in chunks:
-		if _nearest(cell, at) > fade_gone + CHUNK * 0.5:
+		var near: float = _nearest(cell, at)
+		if near > fade_gone + CHUNK * 0.5 or near + CHUNK * sqrt(2.0) < fade_in.x - CHUNK * 0.5:
 			gone.append(cell)
 	for cell: Vector2i in gone:
 		_free_chunk(chunks[cell])
@@ -145,7 +151,8 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 	for j: int in range(-reach, reach + 1):
 		for i: int in range(-reach, reach + 1):
 			var cell: Vector2i = middle + Vector2i(i, j)
-			if _nearest(cell, at) > fade_gone:
+			var near: float = _nearest(cell, at)
+			if near > fade_gone or near + CHUNK * sqrt(2.0) < fade_in.x:
 				continue
 			if _map.most_in(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * CHUNK)) <= 0.0:
 				continue
@@ -158,7 +165,10 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 ## How thick the carpet is [param distance] metres from the camera, 0 to 1:
 ## the same curve the shader thins it by.
 func thickness_at(distance: float) -> float:
-	return 1.0 - smoothstep(fade_full, fade_gone, distance)
+	var thick: float = 1.0 - smoothstep(fade_full, fade_gone, distance)
+	if fade_in.y > 0.0:
+		thick *= smoothstep(fade_in.x, fade_in.y, distance)
+	return thick
 
 
 ## How many tufts and clumps are drawn now, in all the squares.
@@ -180,7 +190,7 @@ func growth(cell: Vector2i) -> Growth:
 	var grown: Growth = Growth.new()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(cell.x, cell.y, SEED))
-	var per_side: int = roundi(CHUNK / CELL)
+	var per_side: int = roundi(CHUNK / spacing)
 	var corner: Vector2 = Vector2(cell) * CHUNK
 	for j: int in per_side:
 		for i: int in per_side:
@@ -193,7 +203,7 @@ func growth(cell: Vector2i) -> Growth:
 			var size: float = rng.randf()
 			var pick: float = rng.randf()
 			var hue: int = rng.randi()
-			var at: Vector2 = corner + (Vector2(i, j) + jitter) * CELL
+			var at: Vector2 = corner + (Vector2(i, j) + jitter) * spacing
 			var thick: float = _map.density(at.x, at.y)
 			if keep >= thick:
 				continue
@@ -383,7 +393,12 @@ func _marks(ranks: PackedFloat32Array) -> PackedInt32Array:
 ## Draws only as many of the square's tufts as the carpet is thick at its
 ## nearest point to [param at] (the shader thins the rest by exact distance).
 func _thin(chunk: Chunk, at: Vector3) -> void:
-	var thick: float = thickness_at(_nearest(chunk.cell, at))
+	var near: float = _nearest(chunk.cell, at)
+	var thick: float = thickness_at(near)
+	if fade_in.y > 0.0:
+		# A far layer is thickest at fade_in.y, which may lie inside the square.
+		var far: float = near + CHUNK * sqrt(2.0)
+		thick = maxf(thick, thickness_at(clampf(fade_in.y, near, far)))
 	var step: int = clampi(ceili(thick * RANKS), 0, RANKS)
 	if chunk.blades != null:
 		chunk.blades.multimesh.visible_instance_count = chunk.blade_marks[step]
@@ -461,6 +476,8 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"glow_through", 0.3)
 	material.set_shader_parameter(&"fade_full", fade_full)
 	material.set_shader_parameter(&"fade_gone", fade_gone)
+	material.set_shader_parameter(&"fade_in_from", fade_in.x)
+	material.set_shader_parameter(&"fade_in_to", fade_in.y)
 	material.set_shader_parameter(&"tint_from_instance", not heads)
 	material.set_shader_parameter(&"flower_heads", heads)
 	material.set_shader_parameter(&"lit_as_ground", true)

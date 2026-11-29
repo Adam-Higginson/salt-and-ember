@@ -198,6 +198,50 @@ func test_the_carpet_keeps_to_its_budget() -> void:
 		assert_int(_grass.drawn()).is_greater(300)
 
 
+func test_the_far_grass_takes_over_where_the_carpet_thins() -> void:
+	var far: IslandGrass = _island.get_node("FarGrass") as IslandGrass
+	far.enabled = false
+	# None close by, where the near carpet is full; full beyond it, and on out
+	# further than the carpet reaches.
+	assert_float(far.thickness_at(_grass.fade_full)).is_equal(0.0)
+	assert_float(far.thickness_at(far.fade_in.y)).is_equal(1.0)
+	assert_float(far.fade_in.x).is_less(_grass.fade_gone)
+	assert_float(far.fade_in.y).is_less_equal(_grass.fade_gone)
+	assert_float(far.fade_gone).is_greater(_grass.fade_gone + 25.0)
+	# Bigger, sparser tufts: cheaper per metre.
+	assert_float(far.spacing).is_greater(_grass.spacing * 2.0)
+	assert_float(far.blade_height).is_greater(_grass.blade_height)
+	# It grows no squares wholly inside its own start, and none on bare ground.
+	far.update(LOOKS[2])
+	assert_int(far.chunks.size()).is_greater(0)
+	for cell: Vector2i in far.chunks:
+		var low: Vector2 = Vector2(cell) * IslandGrass.CHUNK
+		var corner_far: float = 0.0
+		for corner: Vector2 in [low, low + Vector2(IslandGrass.CHUNK, 0.0),
+				low + Vector2(0.0, IslandGrass.CHUNK), low + Vector2.ONE * IslandGrass.CHUNK]:
+			corner_far = maxf(corner_far, corner.distance_to(Vector2(LOOKS[2].x, LOOKS[2].z)))
+		assert_float(corner_far).is_greater_equal(far.fade_in.x - IslandGrass.CHUNK)
+	# Its shader fades it in by the same numbers.
+	var any: MultiMeshInstance3D = null
+	for child: Node in far.get_children():
+		if child is MultiMeshInstance3D:
+			any = child as MultiMeshInstance3D
+			break
+	var material: ShaderMaterial = any.material_override as ShaderMaterial
+	assert_float(material.get_shader_parameter(&"fade_in_from")).is_equal(far.fade_in.x)
+	assert_float(material.get_shader_parameter(&"fade_in_to")).is_equal(far.fade_in.y)
+
+
+func test_the_near_carpet_is_dense_enough_to_hide_the_ground() -> void:
+	# At least 20 tufts a square metre at full thickness, each of 10 or more
+	# blades (#281: the ground texture shouldn't show through).
+	assert_float(1.0 / (_grass.spacing * _grass.spacing)).is_greater_equal(20.0)
+	assert_int(_grass.tuft_blades).is_greater_equal(10)
+	# And it grows on the grassy banks as well as the flat, up to the painted
+	# grass's own edge.
+	assert_float(IslandGrassMap.SLOPE.y).is_greater_equal(45.0)
+
+
 func test_squares_out_of_reach_are_freed() -> void:
 	_carpet_at(LOOKS[0])
 	var first: Array[Vector2i] = []

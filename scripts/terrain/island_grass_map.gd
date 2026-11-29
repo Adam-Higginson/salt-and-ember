@@ -16,8 +16,9 @@ const PATH: String = "res://data/terrain/home_island/grass_map.res"
 const AREA: Rect2 = Rect2(-74.0, -6.0, 148.0, 152.0)
 const STEP: float = 0.5
 
-## Slopes in degrees: a full carpet up to the first, none from the second.
-const SLOPE: Vector2 = Vector2(24.0, 34.0)
+## Slopes in degrees: a full carpet up to the first, none from the second
+## (#281: up to the painted grass's own edge, so no grassy ground is bare).
+const SLOPE: Vector2 = Vector2(40.0, 56.0)
 ## Clear ground, as (none within, full from) in metres: from the path's middle
 ## (its stones are 0.95 m either side, then a worn edge), a door, the washing
 ## line, a lamp post, a cottage's footprint, and the sea (height above it).
