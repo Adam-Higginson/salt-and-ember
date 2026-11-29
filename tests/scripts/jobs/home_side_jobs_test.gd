@@ -28,6 +28,13 @@ func before_test() -> void:
 	scene_runner(_player.get_parent())
 
 
+func after_test() -> void:
+	# Taking things off the toolbar frees the held model a frame later: let
+	# that happen before the test ends, or it's counted as an orphan.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _job(id: StringName) -> SideJob:
 	return SideJob.find(_player.get_tree(), id)
 
