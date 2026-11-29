@@ -43,6 +43,8 @@ const STEP_FROM: float = 9.0
 const STEP_TREAD: float = 0.4
 const STEP_WIDTH: float = 1.9
 const STEP_PROUD: float = 0.1
+## How far a prop's base is sunk below the lowest ground under it (#281).
+const PROP_SINK: float = 0.04
 
 ## The plants, once built.
 var plants: IslandPlants = null
@@ -65,6 +67,7 @@ func _build() -> void:
 	plants.name = "Plants"
 	add_child(plants)
 	plants.populate(plan)
+	_props_from(plan)
 	for i: int in range(1, HomeIslandShape.SHELVES.size()):
 		_wall_below(i)
 	_walls_along_paths()
@@ -110,6 +113,31 @@ func _wall_below(index: int) -> void:
 	mesh.size.y = maxf(top - lowest + SINK, 0.8)
 	wall.position.y = top - mesh.size.y * 0.5
 	GroundSnap.drop(wall, terrain, SINK)
+
+
+## The plan's props (#281): crates, barrels, rope and tools by the doors and
+## the jetty, driftwood and rope on the coves. Each is its own scene (its
+## Meshy model, or a greybox without the art), stood on the ground with
+## [GroundSnap]: crates and barrels upright, rope, tools and driftwood
+## leaning to the slope they lie on.
+func _props_from(plan: Array[IslandPlanner.Spot]) -> void:
+	var count: int = 0
+	for spot: IslandPlanner.Spot in plan:
+		if spot.kind != IslandPlanner.Kind.PROP:
+			continue
+		var scene: PackedScene = load(spot.model) as PackedScene
+		if scene == null:
+			continue
+		var prop: Node3D = scene.instantiate() as Node3D
+		count += 1
+		prop.name = "Prop%d" % count
+		prop.position = spot.position
+		prop.rotation.y = spot.yaw
+		prop.scale = Vector3.ONE * spot.size
+		add_child(prop)
+		# Crates and barrels stand upright; low things (rope, a can, wood)
+		# lie on the slope.
+		GroundSnap.drop(prop, terrain, PROP_SINK, not spot.model in IslandModels.UPRIGHT_PROPS)
 
 
 ## Hydrangea pots against the wall on either side of every cottage's door (the

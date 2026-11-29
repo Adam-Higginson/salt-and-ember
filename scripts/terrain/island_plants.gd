@@ -22,11 +22,16 @@ const SINK: Dictionary[int, float] = {
 	IslandPlanner.Kind.CLIFF: 0.0,
 	IslandPlanner.Kind.BOULDER: 0.0,
 	IslandPlanner.Kind.LANDMARK: 0.3,
+	IslandPlanner.Kind.PEBBLE: 0.03,
+	IslandPlanner.Kind.TUFT: 0.03,
+	IslandPlanner.Kind.PROP: 0.0,
 }
 ## Beyond this many metres from the camera, grass and flowers are not drawn.
 const SMALL_RANGE: float = 90.0
 ## Small shrubs and loose rocks: beyond this they're too small to matter.
 const SCRUB_RANGE: float = 150.0
+## The clutter (#281): pebbles and tufts by the paths, only seen close to.
+const CLUTTER_RANGE: float = 55.0
 
 ## Whether the kit's models are used. False draws the stand-ins.
 var use_art: bool = ResourceLoader.exists(IslandModels.PROBE)
@@ -51,16 +56,22 @@ class ModelInfo extends RefCounted:
 func populate(spots: Array[IslandPlanner.Spot]) -> void:
 	var groups: Dictionary[String, Array] = {}
 	for spot: IslandPlanner.Spot in spots:
-		var key: String = _key_for(spot)
-		if key == "":
+		# Props are scenes of their own, stood on the ground by IslandDressing.
+		if spot.kind == IslandPlanner.Kind.PROP:
 			continue
+		var model: String = _key_for(spot)
+		if model == "":
+			continue
+		# One draw per model and kind: a kind decides how far off it is drawn
+		# (the same pebbles are a loose rock and a path's edge, #281).
+		var key: String = "%s#%d" % [model, spot.kind]
 		if not groups.has(key):
 			var fresh: Array[IslandPlanner.Spot] = []
 			groups[key] = fresh
 		(groups[key] as Array[IslandPlanner.Spot]).append(spot)
 	for key: String in groups:
 		var group: Array[IslandPlanner.Spot] = groups[key]
-		var info: ModelInfo = _info(key)
+		var info: ModelInfo = _info(key.get_slice("#", 0))
 		if info == null:
 			continue
 		for mesh_index: int in info.meshes.size():
@@ -96,18 +107,25 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 	multi.mesh = info.meshes[mesh_index]
 	multi.instance_count = group.size()
 	for i: int in group.size():
-		multi.set_instance_transform(i, _transform_for(group[i], info))
+		var placed: Transform3D = _transform_for(group[i], info)
+		multi.set_instance_transform(i, placed)
 		if rock:
-			multi.set_instance_custom_data(i, Color(group[i].ground, 0.0, 0.0,
+			# And the height of its top, for the grass draped over it (#281).
+			multi.set_instance_custom_data(i, Color(group[i].ground, (placed * info.box).end.y, 1.0,
 					0.0 if group[i].ledge else 1.0))
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	node.name = "%s_%d" % [key.get_file().get_basename(), mesh_index]
+	node.name = "%s_%d" % [key.get_slice("#", 0).get_file().get_basename(), mesh_index]
 	node.multimesh = multi
 	var kind: int = group[0].kind
 	if kind == IslandPlanner.Kind.GRASS or kind == IslandPlanner.Kind.FLOWER:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = SMALL_RANGE
 		node.visibility_range_end_margin = 12.0
+		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	elif kind == IslandPlanner.Kind.PEBBLE or kind == IslandPlanner.Kind.TUFT:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = CLUTTER_RANGE
+		node.visibility_range_end_margin = 8.0
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	elif kind == IslandPlanner.Kind.SCRUB or kind == IslandPlanner.Kind.ROCK:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

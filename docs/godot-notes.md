@@ -1025,3 +1025,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Seeking an AnimationPlayer.** `seek(time, true)` jumps to a moment and applies it at once; `pause()` keeps it there. Calling them every frame from our own clock is how a scrub slider and a speed control work. *Ours:* `LabPlayback` keeps the time, the Lab seeks to it.
 
 **Importing a clip made for another skeleton.** The BoneMap and `SkeletonProfileHumanoid` route (see the retarget notes above) works for Meshy's text-to-motion clips too: `tools/meshy/motion_to_glb.py` makes a GLB of the clip in Blender, then `retarget_import.py motion_bvh` or `motion_smpl` sets its bone map.
+
+## The home island up close (#281)
+
+**Streaming grass in squares.** Grass for a whole island is far too much to draw at once, so `IslandGrass` cuts the ground into 8 m squares and grows only those near the camera, each one a `MultiMesh`, freeing them again as you move on. Each square's tufts come from its own seed, so a square always grows the same grass. *Ours:* `Grass` (the near carpet) and `FarGrass` (bigger, sparser tufts further out) in `home_island.tscn` are two copies of the same script with different settings.
+
+**`MultiMesh.visible_instance_count`.** Draws only the first N copies of a `MultiMesh`. Sort the copies so the ones to drop first come last, and one number thins the whole lot. *Ours:* each square's tufts are sorted by their "rank", so a far square draws only its lowest-ranked few.
+
+**Per-copy data in a `MultiMesh`.** With `use_custom_data` on, each copy carries four numbers of your own (`set_instance_custom_data`), read in the shader as `INSTANCE_CUSTOM`. *Ours:* each rock piece passes the ground's height at its foot and the height of its top, so `island_rock.gdshader` can drape grass a little way down from the top of each piece.
+
+**Displacement with tessellation (Terrain3D).** Tessellation splits the terrain's triangles finer near the camera (`tessellation_level` on the `Terrain3D` node), and displacement then pushes each new vertex up or down by the texture's own height (the albedo's alpha), so stones and tufts stand out from the ground instead of being painted flat. It changes only what you see, not the collision. Each texture says how far (`displacement_scale` on its `Terrain3DTextureAsset`, set by the build tool's `relief`).
+
+**Screen-space ambient occlusion (SSAO).** A setting on the `Environment` that darkens the ambient light in creases and corners, worked out from the depth of what's on screen: the foot of a wall, under a crate, between stones. With `ssao_light_affect` near 0 it leaves the sunlit faces alone, so the dusk's warm light isn't dulled. *Ours:* `data/art/environments/home_dusk.tres`.
+
+**Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.

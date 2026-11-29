@@ -1,6 +1,54 @@
 [gd_resource type="Terrain3DMaterial" format=3]
 
+[sub_resource type="Gradient" id="Gradient_mygof"]
+offsets = PackedFloat32Array(0.2, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_7d743"]
+noise_type = 2
+frequency = 0.03
+cellular_jitter = 3.0
+cellular_return_type = 0
+domain_warp_enabled = true
+domain_warp_type = 1
+domain_warp_amplitude = 50.0
+domain_warp_fractal_type = 2
+domain_warp_fractal_lacunarity = 1.5
+domain_warp_fractal_gain = 1.0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_vkuue"]
+noise = SubResource("FastNoiseLite_7d743")
+color_ramp = SubResource("Gradient_mygof")
+seamless = true
+
 [resource]
+_shader_parameters = {
+&"bias_distance": null,
+&"blend_sharpness": null,
+&"depth_blur": null,
+&"distant_normal_scale": null,
+&"dual_scale_far": 26.0,
+&"dual_scale_near": 10.0,
+&"dual_scale_reduction": 0.3333333333333333,
+&"dual_scale_texture": 1,
+&"dual_scaling": null,
+&"flat_terrain_normals": null,
+&"general_uniforms": null,
+&"macro_variation": null,
+&"macro_variation1": null,
+&"macro_variation2": null,
+&"macro_variation_slope": null,
+&"mipmap_bias": null,
+&"mipmaps": null,
+&"noise1_angle": null,
+&"noise1_offset": null,
+&"noise1_scale": null,
+&"noise2_scale": null,
+&"noise_texture": SubResource("NoiseTexture2D_vkuue"),
+&"private": null,
+&"tri_scale_reduction": null
+}
 world_background = 0
+dual_scaling_enabled = true
 macro_variation_enabled = true
 projection_enabled = true
