@@ -147,3 +147,15 @@ Notes:
 ## The kids, made whole (#278)
 
 The boy and girl (about 11, rigged at 1.45 m) were first dressed in separate fitted layers (shirt, trousers, boots). Fitted layers never sat right on a kid's body: they crumpled, poked through each other and showed holes. **Whole clothed models beat fitted layers for Meshy.** Each kid's everyday outfit is now one model made from a turnaround picture of the kid already dressed (`kid_boy_everyday`, `kid_girl_everyday`): image-to-3D with smart topology (`meshy-t2.5`, 12,000 triangles), `meshy-n1` at 2K, A-pose (15 credits), then a rig at 1.45 m (5). It shares the body's Meshy rig, retargeted on import with `tools/meshy/retarget_import.py meshy`, so the same clips play. `CharacterOutfit.model` points at it; the layers stay as the fallback when the art is missing. The sea coat is still layers (known issue: dark holes in the coat).
+
+## Meshy motion clips, and the Animation Lab (#286)
+
+Meshy's text-to-motion makes a clip from a sentence, in two modes: **prime** (an FBX on an SMPL-style skeleton: `Pelvis`, `Spine1..3`, `L_Collar`, `L_Shoulder`, `L_Hip`...) and **swift** (a BVH on a Mixamo-style one: `Hips`, `Spine1`, `Chest`, `LeftArm`, `LeftLeg` for the thigh...). To put one on the kids:
+
+1. Turn it into a GLB with Blender (Blender 4.4 is installed; it keeps just the skeleton and the clip, in metres, and stands a prime skeleton's rest pose on the ground, since its hip positions are measured from the ground and Godot scales them by the rest hips' height):
+   `blender --background --python tools/meshy/motion_to_glb.py -- IN.fbx|IN.bvh assets/third_party/meshy/motion_tests/R1_prime.glb`
+2. Import it once: `godot_console.exe --headless --path . --import`.
+3. Set its retargeting: `python tools/meshy/retarget_import.py motion_smpl --moves-only R1_prime.glb` (`motion_bvh` for a swift one), run in that folder, then import again.
+4. Open `scenes/tools/animation_lab.tscn`: the clip is in every kid's list, marked +. Back up the art repo as the rules say (`assets/third_party/`, commit with `Adam-Higginson/salt-and-ember#286`).
+
+The Lab itself (`scripts/art/animation_lab.gd`) is for judging: kid, clip, play, scrub, speed, orbit camera (plus the rowing game camera), props (rowboat with oars, chopping board and knife, pot and spoon), hand IK on or off, and the game's code-driven rowing beside the clip. Contact sheets: `tools/capture/lab_sheet.sh --sheet=C:/path/s.png --clip=R1_swift --prop=rowboat`. Video: Godot's Movie Maker (see the Lab scene's description for the command).

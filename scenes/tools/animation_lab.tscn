@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/art/animation_lab.gd" id="1"]
+
+[node name="AnimationLab" type="Node3D"]
+editor_description = "The Animation Lab (#286): judge the boy's and the girl's animation without playing. Run this scene (F6), not headless. Pick a kid and a clip (+ marks clips imported into assets/third_party/meshy/motion_tests), play, pause, scrub, change speed, orbit with the mouse, try the props (rowboat with oars, chopping board and knife, pot and spoon), switch the hand IK, or put the game's own code-driven rowing beside the clip.\n\nCONTACT SHEET (a PNG of frames across the clip): the panel's button, or from Git Bash: tools/capture/lab_sheet.sh --out=C:/path/sheet.png --kid=girl --clip=R1_swift --prop=rowboat --frames=8 --columns=4.\n\nVIDEO (Godot's Movie Maker): C:\\Godot\\godot.exe --path . --write-movie C:/path/lab.avi --fixed-fps 30 --quit-after 270 scenes/tools/animation_lab.tscn -- --clip=R1_swift --prop=rowboat --hide-ui\n\nOptions after the lone --: --kid=boy|girl --clip=<name> --prop=none|rowboat|board|pot --compare --ik=on|off --camera=front|side|quarter|gameplay --speed=<0.1 to 2> --at=<seconds> --hide-ui --shot=<png> --sheet=<png> --frames=<n> --columns=<n>."
+script = ExtResource("1")
