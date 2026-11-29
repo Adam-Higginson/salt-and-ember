@@ -46,6 +46,9 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 @export var prompt: Control
 ## Things hidden while the title shows (the help text).
 @export var hide_while_held: Array[CanvasItem] = []
+## Things in the world hidden while the title shows: the boat's wake and spray
+## mean nothing while it's still, and near the camera they only smear.
+@export var hide_3d_while_held: Array[Node3D] = []
 
 @export_group("The shot")
 ## Where the camera stands, in the boat's space measured from the lantern:
@@ -53,7 +56,7 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 @export var shot_offset: Vector3 = Vector3(0.4, -0.1, -0.9)
 ## Where the camera looks, in the boat's space from the lantern, so he sits
 ## off to one side and the name has room.
-@export var look_offset: Vector3 = Vector3(-0.28, -0.32, 0.0)
+@export var look_offset: Vector3 = Vector3(-0.42, -0.32, 0.0)
 ## The title camera's field of view, in degrees.
 @export var shot_fov: float = 40.0
 ## How blurred the island behind is, 0 to 1 (0 is sharp).
@@ -79,8 +82,11 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 @export var settle_seconds: float = 1.2
 ## How long the camera takes to draw back to the boat, in seconds.
 @export var pullback_seconds: float = 5.0
+## How far the camera swings out to the side on the way back, in metres, so
+## it goes round the kid at the oars, never close over them.
+@export var arc_side: float = 4.5
 ## How high the camera rises on the way back, in metres.
-@export var arc_height: float = 2.4
+@export var arc_height: float = 4.5
 
 ## Where it's up to.
 var phase: Phase = Phase.OFF
@@ -165,6 +171,8 @@ func begin() -> void:
 		boat.controls_enabled = false
 	for item: CanvasItem in hide_while_held:
 		item.visible = false
+	for thing: Node3D in hide_3d_while_held:
+		thing.visible = false
 	_start_swinging()
 	if lantern != null and lantern.face != null:
 		lantern.face.direct("asleep")
@@ -305,12 +313,17 @@ func _pull_back() -> void:
 func _place_pull() -> void:
 	var eased: float = ease(_pull, -2.0)
 	var goal: Transform3D = rowing_camera.global_transform
-	var origin: Vector3 = _pull_from.origin.lerp(goal.origin, eased)
-	origin += Vector3.UP * arc_height * sin(PI * eased)
+	# It climbs and swings out first, and only then travels back, so it never
+	# slides low past the kid at the oars.
+	var travel: float = pow(eased, 1.7)
+	var swing_out: float = sin(PI * pow(eased, 0.7))
+	var origin: Vector3 = _pull_from.origin.lerp(goal.origin, travel)
+	origin += Vector3.UP * arc_height * swing_out
+	origin += boat.global_basis.x.normalized() * arc_side * swing_out
 	# It starts facing as it was, then keeps the boat in view as it sweeps over
 	# and round it, and only turns to face where the boat's going at the end.
 	var on_boat: Vector3 = _hook_position().lerp(
-			boat.global_position + Vector3.UP * 0.8, smoothstep(0.0, 1.0, eased))
+			boat.global_position + Vector3.UP * 0.3, smoothstep(0.0, 0.5, eased))
 	var watching: Basis = Basis.looking_at(on_boat - origin, Vector3.UP)
 	var facing: Basis = _pull_from.basis.slerp(watching, smoothstep(0.0, 0.25, eased))
 	facing = facing.slerp(goal.basis, smoothstep(0.55, 1.0, eased))
@@ -326,6 +339,8 @@ func _finish() -> void:
 		lantern.face.release()
 	for item: CanvasItem in hide_while_held:
 		item.visible = true
+	for thing: Node3D in hide_3d_while_held:
+		thing.visible = true
 	if rowing_camera != null:
 		rowing_camera.make_current()
 	if _camera != null:

@@ -309,10 +309,12 @@ reticle = NodePath("../Screen/Reticle")
 [node name="Screen" type="CanvasLayer" parent="."]
 
 [node name="Help" type="Label" parent="Screen"]
+anchor_right = 1.0
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 900.0
+offset_right = -16.0
 offset_bottom = 60.0
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 11
 text = "Row: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
 
@@ -452,7 +454,7 @@ expand_mode = 1
 [node name="Name" type="Label" parent="Screen/Lettering"]
 layout_mode = 1
 anchors_preset = 6
-anchor_left = 0.56
+anchor_left = 0.54
 anchor_top = 0.5
 anchor_right = 0.98
 anchor_bottom = 0.5
@@ -467,7 +469,7 @@ theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 3
 theme_override_constants/outline_size = 10
 theme_override_fonts/font = ExtResource("98_font")
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 24
 text = "SALT AND EMBER"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -491,7 +493,7 @@ text = "Press any button"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held")]
+[node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held", "hide_3d_while_held")]
 script = ExtResource("96_title")
 boat = NodePath("../Rowboat")
 lantern = NodePath("../Rowboat/BowPole/BowLantern")
@@ -501,3 +503,4 @@ lettering = NodePath("../Screen/Lettering")
 title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
 hide_while_held = [NodePath("../Screen/Help")]
+hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]

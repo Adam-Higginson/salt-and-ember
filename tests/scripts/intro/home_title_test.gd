@@ -172,3 +172,24 @@ func test_the_pull_back_ends_exactly_on_the_rowing_camera() -> void:
 	var lantern: Node3D = _world.get_node(^"Rowboat/BowPole/Lantern") as Node3D
 	assert_object(lantern.get_parent()).is_same(_world.get_node(^"Rowboat/BowPole"))
 	assert_object(_world.get_node_or_null(^"Rowboat/BowPole/TitleSwing")).is_null()
+
+
+func test_the_pull_back_moves_smoothly_and_keeps_clear_of_the_kid() -> void:
+	_title.pullback_seconds = 2.0
+	_title.press()
+	_title.choice.choose(PlayerLook.Body.BOY)
+	var rower: Node3D = _world.get_node(^"Rowboat/Rower") as Node3D
+	var last: Vector3 = _world.get_viewport().get_camera_3d().global_position
+	var biggest_step: float = 0.0
+	var closest: float = 99.0
+	while _title.phase == HomeTitle.Phase.PULLING_BACK:
+		await physics_ticks(_runner, 1)
+		var camera: Camera3D = _world.get_viewport().get_camera_3d()
+		if _title.phase != HomeTitle.Phase.PULLING_BACK:
+			break
+		biggest_step = maxf(biggest_step, camera.global_position.distance_to(last))
+		closest = minf(closest, camera.global_position.distance_to(rower.global_position))
+		last = camera.global_position
+	assert_float(biggest_step).is_less(0.5)
+	# The rowing camera itself sits about 6 m back; in between it stays clear.
+	assert_float(closest).is_greater(1.5)
