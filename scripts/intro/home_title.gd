@@ -1,0 +1,334 @@
+class_name HomeTitle
+extends Node
+## The new opening's title (#232), on home waters. A new game opens close on
+## the lantern spirit hanging from the rowboat's bow pole at dusk: half
+## asleep, swinging gently on his hook, his warm light sweeping the bow and
+## the water, the island's lights soft and blurred behind him. "SALT AND
+## EMBER" glows beside him, brightening as he swings toward it and dimming as
+## he swings away, so it looks lit by him, and a small "Press any button"
+## waits below.
+##
+## Press a button and the swing settles, he wakes, and you're asked, there by
+## the lantern, whether you're a boy or a girl ([LookChoice]); the answer goes
+## into the game ([method GameState.set_look]). Then the camera draws back in
+## one slow move, out from the lantern, back and up, to show the boat with
+## your kid at the oars and the island behind, and ends exactly on the rowing
+## camera. Then [signal started] is emitted and [HomeWaters] lets you row
+## and has your sibling call.
+##
+## Off unless [member enabled] (the [OpeningFlow] turns it on for a new game),
+## so home waters opened on its own (F6) still starts at once, as it did.
+
+## Emitted when a button is pressed on the title and the question shows.
+signal pressed
+## Emitted when the camera has drawn back into the rowing camera and play
+## begins.
+signal started
+
+## Where it's up to.
+enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
+
+## Whether this scene opens on the title.
+@export var enabled: bool = false
+## The boat you row: held still until the title is done.
+@export var boat: Rowboat
+## The lantern the title is about.
+@export var lantern: BowLantern
+## The camera you row by: the pull-back ends exactly on it.
+@export var rowing_camera: Camera3D
+## The "Who are you?" screen.
+@export var choice: LookChoice
+## The game's name and the prompt, shown while held.
+@export var lettering: Control
+## The game's name: it glows with the lantern's swing.
+@export var title_name: Control
+## The prompt under the name.
+@export var prompt: Control
+## Things hidden while the title shows (the help text).
+@export var hide_while_held: Array[CanvasItem] = []
+
+@export_group("The shot")
+## Where the camera stands, in the boat's space measured from the lantern:
+## a little to the side, in front of the bow, so the island is behind him.
+@export var shot_offset: Vector3 = Vector3(0.4, -0.1, -0.9)
+## Where the camera looks, in the boat's space from the lantern, so he sits
+## off to one side and the name has room.
+@export var look_offset: Vector3 = Vector3(-0.28, -0.32, 0.0)
+## The title camera's field of view, in degrees.
+@export var shot_fov: float = 40.0
+## How blurred the island behind is, 0 to 1 (0 is sharp).
+@export_range(0.0, 1.0) var blur: float = 0.25
+## Which way he swings toward the name: 1 or -1 (the sign of the swing's roll
+## that carries his light toward it).
+@export var name_side: float = 1.0
+
+@export_group("The swing")
+## How wide he swings while he sleeps, in degrees.
+@export var swing_degrees: float = 9.0
+## Seconds for one full swing.
+@export var swing_period: float = 4.2
+
+@export_group("Timing")
+## How long before "Press any button" fades in, in seconds.
+@export var prompt_delay: float = 2.0
+## How long the prompt takes to fade in, in seconds.
+@export var prompt_fade: float = 1.2
+## How long the lettering takes to fade away once a button is pressed.
+@export var lettering_fade: float = 0.6
+## How long the swing takes to settle once a button is pressed.
+@export var settle_seconds: float = 1.2
+## How long the camera takes to draw back to the boat, in seconds.
+@export var pullback_seconds: float = 5.0
+## How high the camera rises on the way back, in metres.
+@export var arc_height: float = 2.4
+
+## Where it's up to.
+var phase: Phase = Phase.OFF
+## The body chosen, once there is one.
+var chosen_body: PlayerLook.Body = PlayerLook.Body.BOY
+## How much the name is lit just now, 0 to 1.
+var name_light: float = 0.0
+
+var _camera: Camera3D = null
+var _attributes: CameraAttributesPractical = null
+var _swing: Swinging = null
+var _tween: Tween = null
+var _prompt_tween: Tween = null
+## How far the pull-back has come, 0 to 1.
+var _pull: float = 0.0
+var _pull_from: Transform3D = Transform3D.IDENTITY
+var _pull_from_fov: float = 40.0
+
+
+func _ready() -> void:
+	if lettering != null:
+		lettering.visible = false
+	if enabled:
+		begin()
+
+
+func _process(_delta: float) -> void:
+	match phase:
+		Phase.HELD, Phase.CHOOSING:
+			_camera.global_transform = shot_transform()
+			_light_the_name()
+		Phase.PULLING_BACK:
+			_place_pull()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != Phase.HELD or not is_any_button(event):
+		return
+	get_viewport().set_input_as_handled()
+	press()
+
+
+## Whether [param event] is a press of any key, pad button or mouse button.
+static func is_any_button(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var key: InputEventKey = event as InputEventKey
+		return key.pressed and not key.echo
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).pressed
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).pressed
+	return false
+
+
+## Whether the title is showing and holding the boat and your sibling.
+func is_holding() -> bool:
+	return phase == Phase.HELD or phase == Phase.CHOOSING or phase == Phase.PULLING_BACK
+
+
+## Whether the lantern is swinging on his hook.
+func is_swinging() -> bool:
+	return _swing != null and _swing.swing_degrees > 0.01
+
+
+## The camera's place for the close shot, from where the boat is now.
+func shot_transform() -> Transform3D:
+	var at: Transform3D = boat.global_transform.orthonormalized()
+	var hook: Vector3 = _hook_position()
+	var eye: Vector3 = hook + at.basis * shot_offset
+	var target: Vector3 = hook + at.basis * look_offset
+	return Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye)
+
+
+## Opens the title: close on the lantern, the boat held, the lettering up.
+## Does nothing unless [member phase] is OFF.
+func begin() -> void:
+	if phase != Phase.OFF:
+		return
+	phase = Phase.HELD
+	enabled = true
+	if boat != null:
+		boat.controls_enabled = false
+	for item: CanvasItem in hide_while_held:
+		item.visible = false
+	_start_swinging()
+	if lantern != null and lantern.face != null:
+		lantern.face.direct("asleep")
+	_attributes = CameraAttributesPractical.new()
+	_attributes.dof_blur_far_enabled = blur > 0.0
+	_attributes.dof_blur_far_distance = 2.2
+	_attributes.dof_blur_far_transition = 10.0
+	_attributes.dof_blur_amount = blur * 0.2
+	_camera = Camera3D.new()
+	_camera.name = "TitleCamera"
+	_camera.fov = shot_fov
+	_camera.far = rowing_camera.far if rowing_camera != null else 1200.0
+	_camera.attributes = _attributes
+	add_child(_camera)
+	_camera.global_transform = shot_transform()
+	_camera.make_current()
+	if lettering != null:
+		lettering.visible = true
+		lettering.modulate.a = 1.0
+	if prompt != null:
+		prompt.modulate.a = 0.0
+		_prompt_tween = create_tween()
+		_prompt_tween.tween_interval(prompt_delay)
+		_prompt_tween.tween_property(prompt, "modulate:a", 1.0, prompt_fade)
+
+
+## A button was pressed on the title: the swing settles, he wakes, the
+## lettering goes and the question shows. Does nothing unless the title is
+## holding for a button. Returns whether it moved on.
+func press() -> bool:
+	if phase != Phase.HELD:
+		return false
+	phase = Phase.CHOOSING
+	_settle_the_swing()
+	_fade_lettering()
+	if lantern != null and lantern.face != null:
+		lantern.face.direct("surprised")
+		get_tree().create_timer(0.9).timeout.connect(_content)
+	if choice != null:
+		choice.chosen.connect(_on_chosen, CONNECT_ONE_SHOT)
+		choice.ask()
+	else:
+		_on_chosen(PlayerLook.Body.BOY)
+	pressed.emit()
+	return true
+
+
+# The lantern's body and light hang from a swing, only while the title shows.
+func _start_swinging() -> void:
+	if lantern == null or lantern.face == null or lantern.light == null:
+		return
+	var pole: Node = lantern.face.get_parent()
+	_swing = Swinging.new()
+	_swing.name = "TitleSwing"
+	_swing.swing_degrees = swing_degrees
+	_swing.period = swing_period
+	pole.add_child(_swing)
+	lantern.face.reparent(_swing, false)
+	lantern.light.reparent(_swing, false)
+
+
+func _stop_swinging() -> void:
+	if _swing == null:
+		return
+	var pole: Node = _swing.get_parent()
+	lantern.face.reparent(pole, false)
+	lantern.light.reparent(pole, false)
+	_swing.queue_free()
+	_swing = null
+
+
+func _settle_the_swing() -> void:
+	if _swing == null:
+		return
+	var settle: Tween = create_tween()
+	settle.tween_property(_swing, "swing_degrees", 0.0, settle_seconds)
+
+
+func _content() -> void:
+	if lantern != null and lantern.face != null and phase != Phase.DONE:
+		lantern.face.direct("pleased")
+
+
+# Where the lantern hangs from now, in the world.
+func _hook_position() -> Vector3:
+	if _swing != null:
+		return _swing.global_position
+	if lantern != null and lantern.face != null:
+		return lantern.face.get_parent_node_3d().global_position
+	return boat.global_position
+
+
+# The name is lit as he swings toward it and dim as he swings away.
+func _light_the_name() -> void:
+	if _swing == null or title_name == null:
+		return
+	var widest: float = deg_to_rad(maxf(swing_degrees, 0.01))
+	var lean: float = clampf(_swing.basis.get_euler().z / widest * name_side, -1.0, 1.0)
+	name_light = lean * 0.5 + 0.5
+	if phase == Phase.HELD:
+		title_name.modulate.a = lerpf(0.2, 1.0, name_light * name_light)
+
+
+func _fade_lettering() -> void:
+	if _prompt_tween != null and _prompt_tween.is_valid():
+		_prompt_tween.kill()
+	if lettering == null:
+		return
+	_tween = create_tween()
+	_tween.tween_property(lettering, "modulate:a", 0.0, lettering_fade)
+	_tween.tween_callback(func() -> void: lettering.visible = false)
+
+
+func _on_chosen(body: PlayerLook.Body) -> void:
+	chosen_body = body
+	Game.set_look(body)
+	_pull_back()
+
+
+# Draws the title camera back from the lantern to the rowing camera, which has
+# been following the boat all along, then hands over to it.
+func _pull_back() -> void:
+	phase = Phase.PULLING_BACK
+	if _camera == null or rowing_camera == null:
+		_finish()
+		return
+	_pull_from = _camera.global_transform
+	_pull_from_fov = _camera.fov
+	_pull = 0.0
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(self, "_pull", 1.0, pullback_seconds)
+	_tween.tween_callback(_finish)
+
+
+# One step of the pull-back: a slow ease, rising and turning on the way.
+func _place_pull() -> void:
+	var eased: float = ease(_pull, -2.0)
+	var goal: Transform3D = rowing_camera.global_transform
+	var origin: Vector3 = _pull_from.origin.lerp(goal.origin, eased)
+	origin += Vector3.UP * arc_height * sin(PI * eased)
+	# It starts facing as it was, then keeps the boat in view as it sweeps over
+	# and round it, and only turns to face where the boat's going at the end.
+	var on_boat: Vector3 = _hook_position().lerp(
+			boat.global_position + Vector3.UP * 0.8, smoothstep(0.0, 1.0, eased))
+	var watching: Basis = Basis.looking_at(on_boat - origin, Vector3.UP)
+	var facing: Basis = _pull_from.basis.slerp(watching, smoothstep(0.0, 0.25, eased))
+	facing = facing.slerp(goal.basis, smoothstep(0.55, 1.0, eased))
+	_camera.global_transform = Transform3D(facing, origin)
+	_camera.fov = lerpf(_pull_from_fov, rowing_camera.fov, eased)
+	_attributes.dof_blur_amount = blur * 0.2 * (1.0 - eased)
+
+
+func _finish() -> void:
+	phase = Phase.DONE
+	_stop_swinging()
+	if lantern != null and lantern.face != null:
+		lantern.face.release()
+	for item: CanvasItem in hide_while_held:
+		item.visible = true
+	if rowing_camera != null:
+		rowing_camera.make_current()
+	if _camera != null:
+		_camera.queue_free()
+		_camera = null
+	started.emit()

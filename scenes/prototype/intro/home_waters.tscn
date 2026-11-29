@@ -34,6 +34,18 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_islands.tscn" id="93_far_islands"]
 [ext_resource type="Script" path="res://scripts/terrain/sea_stacks.gd" id="94_sea_stacks"]
 [ext_resource type="Script" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
+[ext_resource type="Script" path="res://scripts/intro/home_title.gd" id="96_title"]
+[ext_resource type="PackedScene" path="res://ui/look_choice.tscn" id="97_choice"]
+[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="98_font"]
+
+[sub_resource type="Gradient" id="ShadeGradient"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.02, 0.03, 0.06, 0, 0.02, 0.03, 0.06, 0.6)
+
+[sub_resource type="GradientTexture2D" id="Shade"]
+gradient = SubResource("ShadeGradient")
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -56,7 +68,7 @@ height = 0.12
 radial_segments = 8
 rings = 4
 
-[node name="HomeWaters" type="Node3D" node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "lantern", "sibling", "home_centre", "walls", "world", "tending", "ending")]
+[node name="HomeWaters" type="Node3D" node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "lantern", "sibling", "home_centre", "walls", "world", "tending", "ending", "title")]
 script = ExtResource("1_beat")
 boat = NodePath("Rowboat")
 sea = NodePath("SeaSurface")
@@ -69,6 +81,7 @@ walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), 
 world = NodePath("WorldEnvironment")
 tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
+title = NodePath("Title")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("26_env")
@@ -411,3 +424,80 @@ editor_description = "The home island's reference frame (#276), composed like th
 transform = Transform3D(-0.9128, -0.0172, 0.408, 0, 0.9991, 0.042, -0.4084, 0.0383, -0.912, 62, 25, -92)
 fov = 36.0
 far = 1200.0
+
+[node name="LookChoice" parent="." instance=ExtResource("97_choice")]
+
+[node name="Lettering" type="Control" parent="Screen"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Shade" type="TextureRect" parent="Screen/Lettering"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 0.66
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("Shade")
+expand_mode = 1
+
+[node name="Name" type="Label" parent="Screen/Lettering"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 0.56
+anchor_top = 0.5
+anchor_right = 0.98
+anchor_bottom = 0.5
+offset_top = -34.0
+offset_bottom = 16.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.62, 1)
+theme_override_colors/font_outline_color = Color(1, 0.55, 0.2, 0.28)
+theme_override_colors/font_shadow_color = Color(0.05, 0.03, 0.06, 0.7)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+theme_override_constants/outline_size = 10
+theme_override_fonts/font = ExtResource("98_font")
+theme_override_font_sizes/font_size = 30
+text = "SALT AND EMBER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PressAnyButton" type="Label" parent="Screen/Lettering"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -78.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.96, 0.92, 0.82, 0.9)
+theme_override_colors/font_shadow_color = Color(0.02, 0.03, 0.06, 0.9)
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("98_font")
+theme_override_font_sizes/font_size = 15
+text = "Press any button"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held")]
+script = ExtResource("96_title")
+boat = NodePath("../Rowboat")
+lantern = NodePath("../Rowboat/BowPole/BowLantern")
+rowing_camera = NodePath("../Camera")
+choice = NodePath("../LookChoice")
+lettering = NodePath("../Screen/Lettering")
+title_name = NodePath("../Screen/Lettering/Name")
+prompt = NodePath("../Screen/Lettering/PressAnyButton")
+hide_while_held = [NodePath("../Screen/Help")]
