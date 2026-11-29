@@ -105,13 +105,15 @@ Then the rescue as built (Scene 1 below, `underwater.tscn`), with his lines rewr
 
 **Location:** the fog, at sea.
 
-After the white you surface, clinging to your upturned rowboat with half its name still on the bow (the first clue to home), the lantern in your arms, barely lit.
+After the white you surface, clinging to your upturned rowboat with half its name still on the bow (the first clue to home), the lantern in your arms, barely lit. His one line, faint: "...still here. Both of us."
 
 A bell in the fog. A ship comes alongside, dark, and nobody calls out.
 
-Lightning shows her name on her stern: SALT AND EMBER. This is the title drop (the nameboard is reused).
+Lightning shows her name on her stern: SALT AND EMBER, carved on the nameboard (reused from the old title). Then the title drop.
 
 A rope ladder is already trailing in the water. You climb up together, carrying him, and the ship begins. She looks abandoned.
+
+*(Built as a greybox in #231: `data/dialogue/ship_finds_you.dlg`. See the GDD's "What's built (#231)".)*
 
 **The captain is aboard (decided, planned).** You find the heron in his cabin, cold and barely awake: the last of the crew, who has sailed her alone and worn himself down. *(Lines to be written, #231.)*
 

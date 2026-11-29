@@ -22,7 +22,8 @@ extends Node
 ##
 ## Set [member skip] to start straight on deck instead (tests and tools do).
 ## Or open on the dark deck, the ship asleep, with [member awakening]'s
-## Start Here (#249): the opening stands aside for it.
+## Start Here (#249), or in the water as the ship finds you, with
+## [member ship_finds_you]'s (#231): the opening stands aside for either.
 
 ## Emitted when the opening's over and you can move.
 signal finished
@@ -48,6 +49,8 @@ const ISLAND_SCENE: String = "res://scenes/prototype/islands/cove.tscn"
 @export var ship: Ship
 ## The ship coming alive (#249). If it starts here, there's no opening.
 @export var awakening: ShipAwakening
+## The ship finding you (#231). If it starts here, there's no opening.
+@export var ship_finds_you: ShipFindsYou
 ## Where they wake, in the ship's space: by their bunk.
 @export var wake_spot: Vector3 = Vector3(3.6, 1.05, 13.45)
 ## The cutscene the game opens with: a file in data/dialogue.
@@ -76,6 +79,8 @@ func _ready() -> void:
 	if skip or player == null or ship == null:
 		return
 	if awakening != null and awakening.start_here:
+		return
+	if ship_finds_you != null and ship_finds_you.start_here:
 		return
 	_playing = true
 	# Black from the very first frame, before anything is seen.
