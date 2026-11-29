@@ -1,0 +1,74 @@
+class_name PurseChip
+extends CanvasLayer
+## Shows the purse simply, only when it changes (#300): a small chip at the top
+## right, "+3  (5 coins)", that fades in, holds a moment and fades away. No
+## always-on counter: the coins aren't a toolbar item, and there's nothing to
+## buy yet.
+##
+## Display only: it listens to [signal Pockets.coins_changed] and draws its
+## label and panel in code.
+
+## How long it takes to fade in and to fade out, and how long it holds, in
+## seconds.
+@export var fade_seconds: float = 0.25
+@export var hold_seconds: float = 2.4
+
+## The pockets shown. Tests set their own before adding it; otherwise
+## [code]Game.pockets[/code].
+var pockets: Pockets = null
+
+## The text on the chip now (what a test reads).
+var text: String:
+	get:
+		return _label.text
+
+var _label: Label = Label.new()
+var _panel: PanelContainer = PanelContainer.new()
+var _tween: Tween = null
+
+
+func _ready() -> void:
+	layer = 20
+	if pockets == null:
+		pockets = Game.pockets
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = Color(0.08, 0.06, 0.05, 0.82)
+	box.border_color = Color(0.93, 0.74, 0.35, 1.0)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(8)
+	box.set_content_margin_all(10)
+	_panel.add_theme_stylebox_override(&"panel", box)
+	_label.add_theme_color_override(&"font_color", Color(1.0, 0.92, 0.7, 1.0))
+	_label.add_theme_font_size_override(&"font_size", 20)
+	_panel.add_child(_label)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_top = 24.0
+	_panel.offset_right = -24.0
+	_panel.modulate.a = 0.0
+	add_child(_panel)
+	pockets.coins_changed.connect(_on_coins_changed)
+
+
+## The words for a change of [param change] to [param coins]: "+3  (5 coins)".
+static func describe(coins: int, change: int) -> String:
+	var unit: String = "coin" if coins == 1 else "coins"
+	var sign_text: String = "+" if change > 0 else "-"
+	return "%s%d  (%d %s)" % [sign_text, absi(change), coins, unit]
+
+
+## Whether the chip is showing at all now.
+func is_showing() -> bool:
+	return _panel.modulate.a > 0.01
+
+
+func _on_coins_changed(coins: int, change: int) -> void:
+	if change == 0:
+		return
+	_label.text = describe(coins, change)
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(_panel, "modulate:a", 1.0, fade_seconds)
+	_tween.tween_interval(hold_seconds)
+	_tween.tween_property(_panel, "modulate:a", 0.0, fade_seconds * 2.0)

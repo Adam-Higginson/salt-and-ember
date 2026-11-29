@@ -44,10 +44,39 @@ twin: Go and do the chain first. You always do the chain.
 
 ~ ask
 - (Ask about the stew) -> stew
+- (Ask about the boat) -> boat
 - (Off you go) -> END
 
 ~ stew
 twin: Fish stew. Same as always. Back by supper, and don't be late.
+-> ask
+
+# A side job (#300): your twin's toy boat, washed up in a cove. They pay
+# grudgingly.
+~ boat
+? job_boat == 3
+-> boat_paid
+? job_boat == 2
+-> boat_pay
+? job_boat == 1
+-> boat_again
+twin: My boat. It slipped its string. It'll have washed up in one of the coves by now, if the tide's any use at all.
+twin: ...If you happen to see it. I'm not asking.
+set job_boat = 1
+-> ask
+
+~ boat_again
+twin: It'll be on the shingle in a cove, somewhere. Don't make a thing of it.
+-> ask
+
+~ boat_pay
+twin: That's it. That's my boat. ...Hm.
+@pay boat
+twin: Two coins. Don't spend it all at once.
+-> ask
+
+~ boat_paid
+twin: It's on the shelf. Don't touch it.
 -> ask
 
 ~ inside

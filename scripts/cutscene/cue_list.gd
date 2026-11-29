@@ -52,6 +52,8 @@ const USAGE: Dictionary[StringName, String] = {
 			+ "@hold_up frying_pan (hold up that item or tool, no chest needed)",
 	&"put_away": "@put_away (you lower what you were holding up)",
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
+	&"give": "@give vegetable_basket (puts that item in your hands)",
+	&"pay": "@pay crabs (pays that side job what it owes you, once)",
 }
 
 
@@ -87,7 +89,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return args.size() == 2
 		&"stage":
 			return args.size() == 1 or (args.size() == 2 and args[1] == "cut")
-		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read":
+		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read", \
+			&"give", &"pay":
 			return args.size() == 1
 		&"say":
 			return args.size() >= 3 and _is_seconds(args[1])

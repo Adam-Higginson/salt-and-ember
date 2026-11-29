@@ -26,6 +26,7 @@ gardener: Got what you came for? Don't drop it on the hill.
 ~ ask
 - (Ask about the herbs) -> herbs
 - (Ask about the terraces) -> terraces
+- (Ask if she needs a hand) -> veg
 - (Say goodnight) -> END
 
 ~ herbs
@@ -37,4 +38,33 @@ gardener: Whatever's green and smells right. You'll know it when you've got it.
 
 ~ terraces
 gardener: Every step of this hill, someone dug. Long before me, and the wall's older than that.
+-> ask
+
+# A side job (#300): a basket of her vegetables for the cottage up the hill.
+~ veg
+? job_veg == 3
+-> veg_paid
+? job_veg == 2
+-> veg_pay
+? job_veg == 1
+-> veg_again
+gardener: A hand? You're a good one. This basket is for the cottage up the hill, the one with the washing line. Old Mistress there can't manage the steps.
+@give vegetable_basket
+gardener: Set it down at her door and she'll know it's from me. Then come back and I'll see you right.
+set job_veg = 1
+-> ask
+
+~ veg_again
+@give vegetable_basket
+gardener: Lost it? Here, take it again. Up the hill, the cottage with the washing line.
+-> ask
+
+~ veg_pay
+gardener: She sent word down already: the whole basket, not a bean bruised. Here, two coins.
+@pay veg
+gardener: Go on, spend them on something foolish.
+-> ask
+
+~ veg_paid
+gardener: The old dear has talked of nothing else. Thank you.
 -> ask
