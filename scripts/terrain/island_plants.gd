@@ -38,21 +38,6 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## Whether the kit's models are used. False draws the stand-ins.
 var use_art: bool = ResourceLoader.exists(IslandModels.PROBE)
 
-# What each model gives: its meshes (in the island's material) and its height.
-var _models: Dictionary[String, ModelInfo] = {}
-
-
-## A model ready to be instanced.
-class ModelInfo extends RefCounted:
-	var meshes: Array[Mesh] = []
-	## The meshes' height and the height of their lowest point, in model units.
-	var height: float = 1.0
-	var base: float = 0.0
-	## For a cliff piece or boulder: the size it is stretched to fit (zero for
-	## plants) and the box its meshes fill, in model units.
-	var fit: Vector3 = Vector3.ZERO
-	var box: AABB = AABB()
-
 
 ## Draws [param spots]. Call once, after adding this node to the tree.
 func populate(spots: Array[IslandPlanner.Spot]) -> void:
@@ -73,7 +58,7 @@ func populate(spots: Array[IslandPlanner.Spot]) -> void:
 		(groups[key] as Array[IslandPlanner.Spot]).append(spot)
 	for key: String in groups:
 		var group: Array[IslandPlanner.Spot] = groups[key]
-		var info: ModelInfo = _info(key.get_slice("#", 0))
+		var info: IslandModelStore.Info = _info(key.get_slice("#", 0))
 		if info == null:
 			continue
 		for mesh_index: int in info.meshes.size():
@@ -100,7 +85,7 @@ func _key_for(spot: IslandPlanner.Spot) -> String:
 	return ""
 
 
-func _instance_group(key: String, mesh_index: int, info: ModelInfo,
+func _instance_group(key: String, mesh_index: int, info: IslandModelStore.Info,
 		group: Array[IslandPlanner.Spot]) -> void:
 	var multi: MultiMesh = MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -111,7 +96,7 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 	multi.mesh = info.meshes[mesh_index]
 	multi.instance_count = group.size()
 	for i: int in group.size():
-		var placed: Transform3D = _transform_for(group[i], info)
+		var placed: Transform3D = transform_for(group[i], info)
 		multi.set_instance_transform(i, placed)
 		if rock:
 			# And the height of its top, for the grass draped over it (#281).
@@ -140,10 +125,10 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 
 
 ## Leafy crowns over the landmark trees' painted canopies (#306, [TreeCrowns]).
-func _crown(group: Array[IslandPlanner.Spot], info: ModelInfo) -> void:
+func _crown(group: Array[IslandPlanner.Spot], info: IslandModelStore.Info) -> void:
 	var placements: Array[Transform3D] = []
 	for spot: IslandPlanner.Spot in group:
-		placements.append(_transform_for(spot, info))
+		placements.append(transform_for(spot, info))
 	var crowns: MultiMeshInstance3D = TreeCrowns.build(info.meshes[0], placements, LEAF_CARDS)
 	if crowns != null:
 		add_child(crowns)
@@ -151,7 +136,7 @@ func _crown(group: Array[IslandPlanner.Spot], info: ModelInfo) -> void:
 
 ## Where one plant goes: turned, leaned, scaled to its height, its lowest
 ## point on the ground (and a little under).
-func _transform_for(spot: IslandPlanner.Spot, info: ModelInfo) -> Transform3D:
+static func transform_for(spot: IslandPlanner.Spot, info: IslandModelStore.Info) -> Transform3D:
 	if info.fit != Vector3.ZERO:
 		var stretch: Vector3 = info.fit / info.box.size * spot.scale3
 		var turned: Basis = IslandPlanner.piece_turn(spot) * Basis.from_scale(stretch)
@@ -176,118 +161,5 @@ func _transform_for(spot: IslandPlanner.Spot, info: ModelInfo) -> Transform3D:
 	return Transform3D(basis, origin)
 
 
-func _info(key: String) -> ModelInfo:
-	if _models.has(key):
-		return _models[key]
-	var info: ModelInfo = _load_art(key) if use_art else _stand_in(key)
-	_models[key] = info
-	return info
-
-
-## The kit's model at [param path]: its meshes with the island material.
-func _load_art(path: String) -> ModelInfo:
-	var scene: PackedScene = load(path) as PackedScene
-	if scene == null:
-		return null
-	var root: Node = scene.instantiate()
-	var info: ModelInfo = ModelInfo.new()
-	var low: float = INF
-	var high: float = -INF
-	var fit: Vector3 = IslandModels.FIT.get(path, Vector3.ZERO)
-	var box: AABB = AABB()
-	var first: bool = true
-	for found: Node in root.find_children("*", "MeshInstance3D", true, false):
-		var source: MeshInstance3D = found as MeshInstance3D
-		var made: Mesh = source.mesh.duplicate() as Mesh
-		var here: AABB = source.transform * source.mesh.get_aabb()
-		box = here if first else box.merge(here)
-		first = false
-		for surface: int in made.get_surface_count():
-			var material: BaseMaterial3D = made.surface_get_material(surface) as BaseMaterial3D
-			# The Meshy rock keeps its own painted texture, in the island's
-			# rock palette; the Meshy tree its own texture, its leaves olive.
-			if material != null and fit != Vector3.ZERO:
-				made.surface_set_material(surface, IslandLeaves.rock_material_for(material))
-			elif material != null and path == IslandModels.LANDMARK:
-				made.surface_set_material(surface, IslandLeaves.landmark_material_for(material,
-						maxf(source.mesh.get_aabb().size.y, 0.001)))
-			elif material != null:
-				made.surface_set_material(surface, IslandLeaves.material_for(material,
-						maxf(source.mesh.get_aabb().size.y, 0.001)))
-		info.meshes.append(made)
-		low = minf(low, source.mesh.get_aabb().position.y)
-		high = maxf(high, source.mesh.get_aabb().end.y)
-	root.free()
-	if info.meshes.is_empty():
-		return null
-	info.base = low
-	info.height = maxf(high - low, 0.001)
-	info.fit = fit
-	info.box = box
-	return info
-
-
-## A stand-in, one unit tall with its foot at 0.
-func _stand_in(key: String) -> ModelInfo:
-	var info: ModelInfo = ModelInfo.new()
-	match key:
-		"standin_tree":
-			var trunk: CylinderMesh = CylinderMesh.new()
-			trunk.top_radius = 0.05
-			trunk.bottom_radius = 0.08
-			trunk.height = 0.6
-			trunk.material = _flat(Color(0.34, 0.24, 0.2))
-			var trunk_part: ArrayMesh = _lifted(trunk, 0.3)
-			var crown: SphereMesh = SphereMesh.new()
-			crown.radius = 0.32
-			crown.height = 0.64
-			crown.radial_segments = 8
-			crown.rings = 4
-			crown.material = _flat(Color(0.36, 0.5, 0.22))
-			info.meshes.append(trunk_part)
-			info.meshes.append(_lifted(crown, 0.68))
-		"standin_cliff", "standin_boulder":
-			var rock: BoxMesh = BoxMesh.new()
-			var size: Vector3 = Vector3(8.0, 6.0, 4.0) if key == "standin_cliff" else Vector3(4.5, 2.25, 5.0)
-			rock.size = size
-			rock.material = _flat(Color(0.45, 0.4, 0.5))
-			info.meshes.append(_lifted(rock, size.y * 0.5))
-			info.fit = size
-			info.box = AABB(Vector3(-size.x * 0.5, 0.0, -size.z * 0.5), size)
-		"standin_shrub":
-			var blob: SphereMesh = SphereMesh.new()
-			blob.radius = 0.5
-			blob.height = 0.9
-			blob.radial_segments = 8
-			blob.rings = 4
-			blob.material = _flat(Color(0.4, 0.5, 0.25))
-			info.meshes.append(_lifted(blob, 0.45))
-		_:
-			var rock: SphereMesh = SphereMesh.new()
-			rock.radius = 0.6
-			rock.height = 1.0
-			rock.radial_segments = 8
-			rock.rings = 4
-			rock.material = _flat(Color(0.45, 0.42, 0.4))
-			info.meshes.append(_lifted(rock, 0.5))
-	return info
-
-
-## A copy of [param mesh] moved up by [param by], so it stands on y = 0.
-func _lifted(mesh: Mesh, by: float) -> ArrayMesh:
-	var arrays: Array = mesh.surface_get_arrays(0)
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	for i: int in points.size():
-		points[i] += Vector3(0.0, by, 0.0)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	var lifted: ArrayMesh = ArrayMesh.new()
-	lifted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	lifted.surface_set_material(0, mesh.surface_get_material(0))
-	return lifted
-
-
-func _flat(colour: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.roughness = 0.95
-	return material
+func _info(key: String) -> IslandModelStore.Info:
+	return IslandModelStore.info(key)

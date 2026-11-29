@@ -69,22 +69,23 @@ func build() -> void:
 			_wear_along(wear, worn, path[i], path[i + 1])
 	var moss: Node3D = _group("Moss")
 	var mossy: ImageTexture = blot_picture(MOSS_COLOR, 0.8, 3.0)
-	var baked: IslandPlan = IslandPlan.load_baked()
-	if baked == null:
-		return
+	# Round the feet of the rock placed by hand (#317): the cliff pieces and
+	# boulders under the island's Objects, wherever they are now.
 	var count: int = 0
-	for spot: IslandPlanner.Spot in baked.spots():
-		if spot.kind != IslandPlanner.Kind.CLIFF and spot.kind != IslandPlanner.Kind.BOULDER:
+	for rock: Node in get_tree().get_nodes_in_group(IslandPiece.ROCK_GROUP):
+		var piece: Node3D = rock as Node3D
+		if piece == null or not get_parent().is_ancestor_of(piece):
 			continue
 		count += 1
 		if count % MOSS_EVERY != 0:
 			continue
 		var size: float = _rng.randf_range(MOSS_SIZE.x, MOSS_SIZE.y)
-		var ground: float = _ground(spot.position.x, spot.position.z)
+		var at: Vector3 = piece.global_position
+		var ground: float = _ground(at.x, at.z)
 		if is_nan(ground) or ground < 1.2:
 			continue
 		var patch: Decal = _decal(moss, mossy, Vector3(size, 2.4, size),
-				Vector3(spot.position.x, ground + 0.4, spot.position.z), _rng.randf() * TAU)
+				Vector3(at.x, ground + 0.4, at.z), _rng.randf() * TAU)
 		patch.normal_fade = 0.0
 		patch.upper_fade = 0.6
 		patch.lower_fade = 0.4

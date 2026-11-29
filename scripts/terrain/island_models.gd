@@ -1,3 +1,4 @@
+@tool
 class_name IslandModels
 extends RefCounted
 ## The Quaternius Stylized Nature MegaKit (CC0) pieces the home island is

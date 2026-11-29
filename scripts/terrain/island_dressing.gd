@@ -1,11 +1,13 @@
 class_name IslandDressing
 extends Node3D
-## What dresses the home island (#260): trees, shrubs, flowers, long grass and
-## loose rocks from the Quaternius Stylized Nature kit, the paths' stones and
-## the props. [IslandPlanner] works out where everything goes from the
-## terrain's own heights (so it follows any change to the heightmap and
-## nothing hovers or sinks), [IslandPlants] draws the plants in a few dozen
-## draw calls, and the props are dropped onto the ground with [GroundSnap].
+## What dresses the home island by script (#260): the small scatter (shrubs,
+## flowers, long grass, tufts and pebbles from the Quaternius Stylized Nature
+## kit), the paths' stones, the walls, the stream and the pots at the doors.
+## The trees, rocks, cliffs and props are not its business any more (#317):
+## they are real nodes under the island's Objects, placed by hand
+## ([IslandPiece]). [IslandPlanner] worked out where the scatter goes,
+## [IslandPlants] draws it in a few dozen draw calls, and each plant keeps its
+## height over the ground as it is now, so it follows sculpting.
 ## Without the art it draws plain stand-ins. Turn it all off with
 ## [member enabled]. It builds no walls (#316): the box retaining walls it
 ## used to stand below the cottages and along the paths looked wrong up close.
@@ -29,6 +31,11 @@ const STONE_MATERIAL: Material = preload("res://assets/placeholder/materials/pat
 ## How far a prop's base is sunk below the lowest ground under it (#281).
 const PROP_SINK: float = 0.04
 
+## What is placed by hand under Objects, not drawn from the plan (#317).
+const BY_HAND: Array[int] = [IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING,
+		IslandPlanner.Kind.LANDMARK, IslandPlanner.Kind.ROCK, IslandPlanner.Kind.BOULDER,
+		IslandPlanner.Kind.CLIFF, IslandPlanner.Kind.PROP]
+
 ## The plants, once built.
 var plants: IslandPlants = null
 
@@ -47,37 +54,30 @@ func _build() -> void:
 	plants = IslandPlants.new()
 	plants.name = "Plants"
 	add_child(plants)
-	plants.populate(plan)
-	_props_from(plan)
+	plants.populate(scatter_of(plan, baked.lifts if baked != null else PackedFloat64Array()))
 	_steps_up_the_paths()
 	_walls_round_the_plots()
 	_water_in_the_stream()
 	_pots_at_the_doors()
 
 
-## The plan's props (#281): crates, barrels, rope and tools by the doors and
-## the jetty, driftwood and rope on the coves. Each is its own scene (its
-## Meshy model, or a greybox without the art), stood on the ground with
-## [GroundSnap]: crates and barrels upright, rope, tools and driftwood
-## leaning to the slope they lie on.
-func _props_from(plan: Array[IslandPlanner.Spot]) -> void:
-	var count: int = 0
-	for spot: IslandPlanner.Spot in plan:
-		if spot.kind != IslandPlanner.Kind.PROP:
+## The scatter in [param plan]: every spot that isn't placed by hand, each
+## stood as far over the ground as it was when the island was handed over
+## ([param lifts], one for each spot of the plan; none leaves the heights as
+## planned), so the plants follow the ground when it is sculpted.
+func scatter_of(plan: Array[IslandPlanner.Spot],
+		lifts: PackedFloat64Array) -> Array[IslandPlanner.Spot]:
+	var scatter: Array[IslandPlanner.Spot] = []
+	for i: int in plan.size():
+		var spot: IslandPlanner.Spot = plan[i]
+		if spot.kind in BY_HAND:
 			continue
-		var scene: PackedScene = load(spot.model) as PackedScene
-		if scene == null:
-			continue
-		var prop: Node3D = scene.instantiate() as Node3D
-		count += 1
-		prop.name = "Prop%d" % count
-		prop.position = spot.position
-		prop.rotation.y = spot.yaw
-		prop.scale = Vector3.ONE * spot.size
-		add_child(prop)
-		# Crates and barrels stand upright; low things (rope, a can, wood)
-		# lie on the slope.
-		GroundSnap.drop(prop, terrain, PROP_SINK, not spot.model in IslandModels.UPRIGHT_PROPS)
+		if i < lifts.size():
+			var ground: float = _ground(spot.position.x, spot.position.z)
+			if not is_nan(ground):
+				spot.position.y = ground + lifts[i]
+		scatter.append(spot)
+	return scatter
 
 
 ## Drystone walls holding up the crop plots and the second cottage's garden

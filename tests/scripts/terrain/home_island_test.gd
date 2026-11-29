@@ -144,7 +144,7 @@ func test_grounded_props_meet_the_ground() -> void:
 	# deeper than it needs, and not swallowed.
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
 	await get_tree().process_frame
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var grounded: Array[Node] = get_tree().get_nodes_in_group(GroundSnap.GROUNDED_GROUP)
 	assert_int(grounded.size()).is_greater(10)
 	for node: Node in grounded:
@@ -162,7 +162,7 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
 	for i: int in 3:
 		await get_tree().physics_frame
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var islanders: Node3D = world.get_node("Islanders") as Node3D
 	var spots: Array[Node] = islanders.get_node("Spots").get_children()
 	assert_int(spots.size()).is_greater(5)
@@ -187,7 +187,7 @@ func test_the_flower_pots_are_grounded() -> void:
 
 func test_home_waters_props_sit_on_the_terrain() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
 		var ground: float = GroundSnap.height_at(terrain, (prop.global_position).x, (prop.global_position).z)
@@ -200,7 +200,7 @@ func test_no_fixed_piece_hangs_over_the_ground() -> void:
 	# The ground comes up to meet every edge of a fixed piece's footprint, so
 	# no corner of a cottage, the mooring's ring or a lamp's foot hovers.
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
 		var gap: float = GroundSnap.measure(prop, terrain).x
@@ -218,7 +218,7 @@ func test_no_fixed_piece_hangs_over_the_ground() -> void:
 
 func test_the_jetty_stands_in_water_beside_the_beach() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var jetty: Node3D = world.get_node("Island/Jetty") as Node3D
 	# Its sea end is in deep enough water for the boat, its land end is dry.
 	var sea_end: Vector3 = jetty.global_position + Vector3(0.0, 0.0, -4.0)

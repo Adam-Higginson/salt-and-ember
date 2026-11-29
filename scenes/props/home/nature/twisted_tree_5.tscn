@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_wv4v5"]
+
+[node name="TwistedTree5" type="Node3D" unique_id=1834306125]
+script = ExtResource("1_wv4v5")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_5.gltf"
+stand_in = "standin_tree"
+model_box = AABB(-3.7464373, -0.20147468, -6.338997, 9.494712, 15.662176, 9.387029)

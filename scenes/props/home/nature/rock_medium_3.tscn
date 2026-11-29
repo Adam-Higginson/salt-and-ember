@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_k5whc"]
+
+[node name="RockMedium3" type="Node3D" unique_id=1998886659]
+script = ExtResource("1_k5whc")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Rock_Medium_3.gltf"
+model_box = AABB(-1.8242793, -0.3156444, -0.89046204, 3.4200847, 2.3162827, 3.47611)
+far_range = 150.0
+casts_shadow = false

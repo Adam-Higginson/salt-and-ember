@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_qoa5a"]
+
+[node name="Boulders" type="Node3D" unique_id=435902336 groups=["island_rock"]]
+script = ExtResource("1_qoa5a")
+model = "res://assets/third_party/meshy/boulders/model/model.glb"
+stand_in = "standin_boulder"
+model_box = AABB(-0.427979, -0.2146, -0.474365, 0.852051, 0.427735, 0.953125)

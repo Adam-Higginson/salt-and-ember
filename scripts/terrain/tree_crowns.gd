@@ -1,3 +1,4 @@
+@tool
 class_name TreeCrowns
 extends RefCounted
 ## Leafy crowns for the home island's wind-bent landmark trees (#306). The
