@@ -1,10 +1,11 @@
 class_name TitleDrop
 extends CanvasLayer
-## The game's title, dropped over the picture once (#231): SALT AND EMBER in
-## big carved capitals, there all at once in a flash of lightning, white-hot
-## for a moment, then settling to a pale gold, held, and fading away. It's
-## the first time the name is seen: the game opens quietly, and this is the
-## real title, over the stern of the ship that has found you.
+## The game's title, dropped over the picture once (#231): SALT AND EMBER,
+## there all at once, white-hot for a moment as if the lightning were still
+## on it, then settling to a pale gold, held, and fading away. The game
+## opens quietly, so this is the real title: it comes just after the
+## lightning has shown her carved name on the stern of the ship that has
+## found you, over her looming above you.
 ##
 ## Display only: a script says when, with [code]@title_drop[/code] (see
 ## [TitleDropCues]). It shows once; asked again, it does nothing.

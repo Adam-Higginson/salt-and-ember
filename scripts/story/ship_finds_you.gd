@@ -41,7 +41,7 @@ enum Beat {
 	LOOK,
 	## A bell in the fog, and the dark ship sliding alongside.
 	BELL,
-	## Lightning, and her name over her stern: the title.
+	## Lightning shows her carved name on her stern; then the title.
 	TITLE,
 	## The rope ladder, and the climb.
 	LADDER,
@@ -95,8 +95,9 @@ const LOST_GEAR: PackedStringArray = ["Rower", "BowPole", "Gear", "OarPort", "Oa
 @export_group("Her approach")
 ## How long after it begins the ship comes to a stop alongside, in seconds.
 ## She's put far enough off to sail in at her own speed and heave to in time;
-## the cutscene's waits are written to match (she stops during the title).
-@export var approach_seconds: float = 26.0
+## the cutscene's waits are written to match (she stops as the lightning
+## shows her name).
+@export var approach_seconds: float = 29.0
 ## How many times her bell tolls, and how far apart, in seconds.
 @export var tolls: int = 2
 @export var toll_seconds: float = 2.6
@@ -112,7 +113,7 @@ const LOST_GEAR: PackedStringArray = ["Rower", "BowPole", "Gear", "OarPort", "Oa
 		climb = clampf(value, 0.0, 1.0)
 		if is_node_ready():
 			_pose_climber()
-@export_range(0.0, 0.9) var swim_share: float = 0.18
+@export_range(0.0, 0.9) var swim_share: float = 0.25
 ## How far out from the ladder you are as you climb, in metres (your front to
 ## the rungs).
 @export var off_the_ladder: float = 0.3

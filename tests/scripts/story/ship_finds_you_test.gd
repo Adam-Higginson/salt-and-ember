@@ -98,9 +98,16 @@ func test_she_heaves_to_alongside_with_the_ladder_by_your_boat() -> void:
 	var foot: Vector3 = ladder.climb_point(0.0)
 	var flat: Vector3 = (boat.global_position - foot) * Vector3(1.0, 0.0, 1.0)
 	assert_float(flat.length()).is_between(1.0, 4.0)
+	# She came in along her own length past it: the boat is further out than
+	# her widest anywhere, so she can't have run it down.
 	var outline: HullOutline = ladder.outline
+	var widest: float = 0.0
+	for sample: int in outline.samples():
+		var z: float = outline.start_z + outline.step * sample
+		for y: float in PackedFloat32Array([0.0, 1.0, 2.0, 3.0]):
+			widest = maxf(widest, outline.half_width_at(z, y))
 	var in_ship: Vector3 = _ship.to_local(boat.global_position)
-	assert_float(absf(in_ship.x)).is_greater(outline.half_width_at(in_ship.z, 1.0) + 0.7)
+	assert_float(absf(in_ship.x) - boat.half_size.x).is_greater(widest + 0.4)
 	await physics_ticks(runner, 2)
 
 
@@ -151,7 +158,8 @@ func test_skipping_lands_you_on_the_dark_deck_without_the_title() -> void:
 	# beside it.
 	await physics_ticks(runner, 60)
 	var standing: Vector3 = _ship.to_local(_player.global_position)
-	assert_float(standing.y).is_equal_approx(5.3, 0.1)
+	var aboard: Vector3 = _ship.to_local(_finds_you.come_aboard_point())
+	assert_float(standing.y).is_equal_approx(aboard.y - 0.05, 0.1)
 	# She sails on with you aboard.
 	assert_bool(_ship.is_sailing).is_true()
 	assert_bool(_ship.is_heaving_to).is_false()
@@ -164,10 +172,10 @@ func test_you_come_aboard_on_her_deck_by_the_ladder() -> void:
 	var aboard: Vector3 = _ship.to_local(_finds_you.come_aboard_point())
 	var top: Vector3 = _ship.to_local(ladder.top_point())
 	var outline: HullOutline = ladder.outline
-	# On the main deck, inside her sides, on the same side and abreast of the
-	# ladder's top.
-	assert_float(aboard.y).is_equal_approx(5.35, 0.05)
-	assert_float(absf(aboard.x)).is_less(outline.half_width_at(aboard.z, 5.35) - 0.3)
+	# On her deck (the quarterdeck, by the ladder), inside her sides, on the
+	# same side and abreast of the ladder's top.
+	assert_float(aboard.y).is_greater(5.0)
+	assert_float(absf(aboard.x)).is_less(outline.half_width_at(aboard.z, aboard.y) - 0.3)
 	assert_float(signf(aboard.x)).is_equal(signf(top.x))
 	assert_float(absf(aboard.z - top.z)).is_less(1.5)
 	assert_float(top.y).is_greater(aboard.y)

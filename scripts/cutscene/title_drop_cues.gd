@@ -2,8 +2,8 @@ class_name TitleDropCues
 extends CueHandler
 ## Drops the game's title over the picture: [code]@title_drop[/code] shows
 ## SALT AND EMBER in one flash (see [TitleDrop]) and holds the script until
-## it has faded. Put a [code]@lightning[/code] just before it, so the flash
-## that lights the ship's stern is the one the name comes in on (#231).
+## it has faded. In the ship finding you (#231) it follows the lightning that
+## shows her carved name on her stern.
 ##
 ## It happens once: asked again, it's skipped. A skipped cutscene never
 ## shows it, and skipping while it's up takes it away at once.

@@ -8,9 +8,9 @@
 # the_bell (her bell in the fog, and her dark hull sliding alongside),
 # her_name (lightning, and the title) and the_ladder (the climb). It never
 # waits for a button: the ship is coming whatever you do. She heaves to about
-# 26 seconds in (ShipFindsYou's Approach Seconds), so the waits are written
+# 29 seconds in (ShipFindsYou's Approach Seconds), so the waits are written
 # for her to be out of sight for the first two sections, passing during the
-# third, and stopping during the title.
+# third, and stopping as the lightning shows her name.
 #
 # Shots (@shot) and marks (@place) are Marker3Ds in ship_finds_you.tscn: under
 # Surfacing/Afloat they bob with the boat. The clips (surfaces, climb_aboard)
@@ -41,29 +41,34 @@
 -> the_bell
 
 # A bell, somewhere in the fog. Then a ship, big and dark, coming out of it
-# and sliding alongside. Nobody calls out.
+# and sliding alongside, her rope ladder trailing. She slows, and stops with
+# her stern over you. Nobody calls out.
 ~ the_bell
 @sound bell
 @shot she_looms
-@wait 4.5
+@wait 5.5
 @shot alongside
-@wait 10.0
+@wait 7.5
+@shot her_stern
+@wait 6.5
 -> her_name
 
-# Her stern, dark. Then lightning, and her name: the title.
+# Lightning, and in it her name, carved on her stern: the flash is the cut.
+# Then back out to her over you, and the title.
 ~ her_name
-@shot her_stern
-@wait 1.4
 @lightning
+@shot her_name cut
+@wait 1.8
+@shot her_stern cut
 @title_drop
-@wait 0.6
+@wait 0.4
 -> the_ladder
 
-# A rope ladder trailing in the water. You climb it, carrying him, and come
-# over her side onto the dark deck.
+# You swim the few strokes to the rope ladder and climb it, carrying him,
+# and come over her side onto the dark deck.
 ~ the_ladder
 @shot the_ladder
-@wait 1.6
+@play swims_to_the_ladder
 @shot up_the_ladder
 @play climb_aboard
 @fade out 0.8
