@@ -48,6 +48,7 @@
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 [ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
@@ -659,3 +660,14 @@ title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
 hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+
+[node name="EveningLight" parent="." node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea", "sun_followers", "lamps", "cottages", "walk") instance=ExtResource("109_evening")]
+world = NodePath("../WorldEnvironment")
+sun = NodePath("../Sun")
+fill = NodePath("../Fill")
+sky_sun = NodePath("../SkySun")
+sea = NodePath("../SeaSurface")
+sun_followers = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6"), NodePath("../Island/Lamps/Lamp7"), NodePath("../Island/Lamps/Lamp8"), NodePath("../Island/Lamps/Lamp9"), NodePath("../Island/Lamps/Lamp10"), NodePath("../Island/Lamps/Lamp11"), NodePath("../Island/Lamps/Lamp12"), NodePath("../Island/Lamps/Lamp13")]
+cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
+walk = NodePath("../Walk")

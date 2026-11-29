@@ -1,0 +1,642 @@
+class_name EveningLight
+extends Node
+## The home island's last evening (#298): the light steps down from a golden
+## sunset to dusk as the errand goes on, never on a clock. Each step eases
+## over a few seconds: the sun sinks and reddens, the sky, fog and grade
+## darken, the sea mirrors it, and at the last step the lamps come on up the
+## path and the windows glow.
+##
+## Driven by one number, [member evening]: 0 is the first of [member looks]
+## and [method dusk_step] (one past the last look) is dusk. Dusk isn't a
+## file: it is the scene as built, read when the scene starts, and put back
+## value for value when the evening gets there, so the row out, the buoy and
+## the break look exactly as they always have. Earlier steps are
+## [EveningLook]s holding only what they change.
+##
+## It follows the errand (#297): each errand done moves it on a step, in
+## whatever order they're done ([method step_for]). It listens to the
+## errand's [code]progressed[/code] signal, or with no errand in the scene to
+## the errand's dialogue flags. [method step_to] moves it on by hand.
+## Getting into the boat always brings dusk. In a debug build the [ and ]
+## keys step it back and forth.
+
+## Emitted when the evening has eased all the way to a step.
+signal step_reached(step: int)
+
+## The steps, in order. The errand pushes each after its beat (#297).
+## Of the fish, the herbs and the chain, in any order:
+const SUNSET: int = 0 ## The start, on the jetty: a golden sun about 14 degrees up.
+const LOW_SUN: int = 1 ## The first of the three done.
+const SINKING: int = 2 ## The second: a few windows lit.
+const LAST_LIGHT: int = 3 ## The third.
+const DUSK: int = 4 ## The sundown bells: the lamps come on. As home waters is built.
+
+## The group this node is in, so the errand can find it.
+const GROUP: StringName = &"evening_light"
+## The parts a look's keys can name (see [EveningLook]).
+const PARTS: PackedStringArray = ["sun", "fill", "sky_sun", "env", "sky", "water", "grade"]
+## The errand's group ([code]HomeErrand[/code], #297).
+const ERRAND_GROUP: StringName = &"home_errand"
+## The errand's flags, one per step it counts: your twin asking, the fish, the
+## herbs, the chain, the sundown bells. Listened to when there's no errand node.
+const ERRAND_FLAGS: Array[StringName] = [
+	&"home_asked", &"home_fish", &"home_herbs", &"home_chain", &"home_bells"]
+## The shader parameters that point at the sun, which follow [member sky_sun].
+const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
+
+## The looks before dusk, in order: [constant SUNSET] first.
+@export var looks: Array[EveningLook] = []
+## How long one step takes to ease, in seconds.
+@export var step_seconds: float = 6.0
+## Where the evening starts: a step, or -1 for [constant SUNSET] when the
+## game starts on the jetty (the title and the walk) and dusk otherwise.
+@export var start_step: int = -1
+## Whether the evening follows the errand's progress.
+@export var follow_errand: bool = true
+## Whether [ and ] step the evening in a debug build (until #297 drives it).
+@export var debug_keys: bool = true
+
+@export_group("The scene")
+@export var world: WorldEnvironment
+## The warm key light on the island.
+@export var sun: DirectionalLight3D
+## The cool fill from the other side.
+@export var fill: DirectionalLight3D
+## The sun the sky paints. The sea, its spray and the wake follow its turn.
+@export var sky_sun: DirectionalLight3D
+## The sea, whose material mirrors the sky.
+@export var sea: GeometryInstance3D
+## Nodes whose materials have a sun direction to keep with the sky's sun:
+## the spray and the wake.
+@export var sun_followers: Array[Node] = []
+## The lamp posts, in the order they light (from the jetty up the path).
+@export var lamps: Array[Node3D] = []
+## The cottages whose windows glow.
+@export var cottages: Array[Node3D] = []
+## The walk ashore: whether the game starts on the jetty, and when you get in
+## the boat.
+@export var walk: HomeWalk
+@export_group("")
+
+## How much of the lamps' rise each lamp takes to fade up: lower lights them
+## more one at a time.
+@export_range(0.05, 1.0) var lamp_spread: float = 0.3
+## The colour of a window pane with no light behind it, in daylight.
+@export var unlit_pane: Color = Color(0.2, 0.16, 0.15)
+
+## Where the evening is now: 0 [constant SUNSET] up to [method dusk_step].
+## Setting it shows that light at once; [method step_to] eases there.
+var evening: float = 0.0:
+	set(value):
+		evening = clampf(value, 0.0, float(dusk_step()))
+		if _captured:
+			_apply()
+
+## The step being eased to (or reached).
+var target: int = 0
+
+## Dusk as the scene has it: "<part>:<property>" to value.
+var _dusk: Dictionary[String, Variant] = {}
+## Every lit thing's own state at dusk, put back exactly at dusk.
+var _lanterns: Array[Lantern] = []
+var _lantern_lit: Array[bool] = []
+var _halos: Array[GeometryInstance3D] = []
+var _halo_transparency: Array[float] = []
+var _windows: Array[CottageWindows] = []
+## Materials with a sun direction, and their direction at dusk.
+var _sun_materials: Array[ShaderMaterial] = []
+var _sun_parameters: PackedStringArray = []
+var _sun_at_dusk: Array[Vector3] = []
+var _sky_sun_at_dusk: Vector3 = Vector3.FORWARD
+var _captured: bool = false
+var _tween: Tween = null
+
+
+## One cottage's lit windows and their light, dimmed with copies of the
+## shared glow so each cottage can come on by itself.
+class CottageWindows:
+	var panes: Array[GeometryInstance3D] = []
+	var glow: StandardMaterial3D = null
+	var dimmed: StandardMaterial3D = null
+	var light: OmniLight3D = null
+	var light_energy: float = 0.0
+	var light_visible: bool = true
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	_capture()
+	var first: int = start_step
+	if first < 0:
+		first = SUNSET if walk != null and walk.walks else dusk_step()
+	var on_the_jetty: bool = start_step < 0 and first == SUNSET
+	if follow_errand and on_the_jetty:
+		# A restored voyage comes back with some of the round already done.
+		snap_to(step_for(_errand_steps()))
+	else:
+		snap_to(first)
+	if follow_errand:
+		_listen_to_the_errand()
+
+
+func _exit_tree() -> void:
+	# The sky, the sea and the spray share their materials with every scene
+	# that loads them: leave them as they were.
+	if _captured:
+		_kill_tween()
+		_restore_dusk()
+
+
+func _process(_delta: float) -> void:
+	if walk != null and walk.phase == HomeWalk.Phase.BOARDING and target < dusk_step():
+		step_to(dusk_step(), walk.boarding_seconds)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not debug_keys or not OS.is_debug_build():
+		return
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_BRACKETRIGHT:
+		step_to(mini(target + 1, dusk_step()))
+	elif key.keycode == KEY_BRACKETLEFT:
+		snap_to(maxi(target - 1, 0))
+	else:
+		return
+	print("Evening: step %d (%s)" % [target, step_name(target)])
+	get_viewport().set_input_as_handled()
+
+
+## The last step: dusk, as home waters is built.
+func dusk_step() -> int:
+	return looks.size()
+
+
+## The step for [param steps_done] of the errand's five (your twin asking,
+## then the fish, the herbs and the chain in any order, then the bells).
+static func step_for(steps_done: int) -> int:
+	return clampi(steps_done - 1, SUNSET, DUSK)
+
+
+## Whether it's dusk now (the lamps lit, the light as built).
+func is_dusk() -> bool:
+	return evening >= float(dusk_step())
+
+
+## Whether the light is still easing to a step.
+func is_easing() -> bool:
+	return _tween != null and _tween.is_valid() and _tween.is_running()
+
+
+## A step's name, for captions and debug output.
+func step_name(step: int) -> String:
+	if step >= dusk_step():
+		return "dusk"
+	return looks[step].label if step >= 0 and not looks[step].label.is_empty() else str(step)
+
+
+## Eases the light on to [param step] over [param seconds] (by default
+## [member step_seconds]). The evening only goes forward: an earlier step
+## does nothing.
+func step_to(step: int, seconds: float = -1.0) -> void:
+	step = clampi(step, 0, dusk_step())
+	if step <= target:
+		return
+	target = step
+	_kill_tween()
+	var time: float = step_seconds if seconds < 0.0 else seconds
+	if time <= 0.0:
+		snap_to(step)
+		return
+	_tween = create_tween()
+	_tween.tween_property(self, ^"evening", float(step), time) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_callback(_reached.bind(step))
+
+
+## Shows [param step]'s light at once, forward or back (the start, the debug
+## keys and capture sheets).
+func snap_to(step: int) -> void:
+	_kill_tween()
+	target = clampi(step, 0, dusk_step())
+	evening = float(target)
+	_reached(target)
+
+
+## [param from] blended towards [param to] by [param t]: numbers, colours,
+## vectors and colour lists. Anything else jumps at halfway.
+static func blend(from: Variant, to: Variant, t: float) -> Variant:
+	if typeof(from) != typeof(to):
+		return to if t >= 0.5 else from
+	match typeof(from):
+		TYPE_FLOAT, TYPE_INT:
+			var a: float = from
+			var b: float = to
+			return lerpf(a, b, t)
+		TYPE_COLOR:
+			var a: Color = from
+			var b: Color = to
+			return a.lerp(b, t)
+		TYPE_VECTOR3:
+			var a: Vector3 = from
+			var b: Vector3 = to
+			return a.lerp(b, t)
+		TYPE_PACKED_COLOR_ARRAY:
+			var a: PackedColorArray = from
+			var b: PackedColorArray = to
+			if a.size() != b.size():
+				return to if t >= 0.5 else from
+			var out: PackedColorArray = PackedColorArray()
+			for i: int in a.size():
+				out.append(a[i].lerp(b[i], t))
+			return out
+	return to if t >= 0.5 else from
+
+
+## How lit lamp [param index] of [param count] is when the lamps as a whole
+## are [param level] lit: each fades up in its turn over [param spread] of the
+## rise, the first at 0 and the last finishing at 1.
+static func lamp_level(level: float, index: int, count: int, spread: float) -> float:
+	if count <= 1:
+		return clampf(level, 0.0, 1.0)
+	var start: float = (1.0 - spread) * float(index) / float(count - 1)
+	return smoothstep(start, start + spread, level)
+
+
+## The value of [param key] the scene had at dusk.
+func dusk_value(key: String) -> Variant:
+	return _dusk.get(key)
+
+
+## The value of [param key] in the scene now.
+func value_now(key: String) -> Variant:
+	return _read(key)
+
+
+## Every "<part>:<property>" any look changes.
+func keys() -> PackedStringArray:
+	return PackedStringArray(_dusk.keys())
+
+
+## The lanterns this lights, in order.
+func lanterns() -> Array[Lantern]:
+	return _lanterns
+
+
+# How many of the errand's steps are done: the errand's own count, or the
+# flags when there's no errand in the scene.
+func _errand_steps() -> int:
+	var errand: Node = _errand()
+	if errand != null:
+		var done: int = errand.get(&"steps_done")
+		return done
+	var count: int = 0
+	for flag: StringName in ERRAND_FLAGS:
+		if Game.dialogue.is_set(flag):
+			count += 1
+	return count
+
+
+func _errand() -> Node:
+	if not is_inside_tree():
+		return null
+	var errand: Node = get_tree().get_first_node_in_group(ERRAND_GROUP)
+	return errand if errand != null and errand.has_signal(&"progressed") else null
+
+
+func _listen_to_the_errand() -> void:
+	var errand: Node = _errand()
+	if errand != null:
+		errand.connect(&"progressed", _on_errand_progressed)
+	else:
+		Game.dialogue.flag_changed.connect(_on_flag_changed)
+
+
+func _on_errand_progressed(steps_done: int) -> void:
+	step_to(step_for(steps_done))
+
+
+func _on_flag_changed(flag: StringName, _value: int) -> void:
+	if ERRAND_FLAGS.has(flag):
+		step_to(step_for(_errand_steps()))
+
+
+func _reached(step: int) -> void:
+	step_reached.emit(step)
+
+
+func _kill_tween() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = null
+
+
+# --- Dusk, read from the scene ---
+
+func _capture() -> void:
+	for look: EveningLook in looks:
+		for key: String in look.values:
+			if _dusk.has(key):
+				continue
+			if not _knows(key):
+				push_warning("EveningLight: '%s' in look '%s' names nothing in the scene."
+						% [key, look.label])
+				continue
+			_dusk[key] = _copy(_read(key))
+	_capture_sun_materials()
+	_capture_lamps()
+	_capture_windows()
+	_captured = true
+
+
+func _capture_sun_materials() -> void:
+	if sky_sun != null:
+		_sky_sun_at_dusk = _toward_sun(sky_sun.rotation)
+	var water: ShaderMaterial = _water()
+	if water != null:
+		_add_sun_material(water)
+	for follower: Node in sun_followers:
+		if follower == null:
+			continue
+		for found: Node in [follower] + follower.find_children("*", "", true, false):
+			for material: Material in _materials_of(found):
+				var shader_material: ShaderMaterial = material as ShaderMaterial
+				if shader_material != null:
+					_add_sun_material(shader_material)
+
+
+func _add_sun_material(material: ShaderMaterial) -> void:
+	if _sun_materials.has(material):
+		return
+	for parameter: String in SUN_PARAMETERS:
+		var value: Variant = material.get_shader_parameter(parameter)
+		if value == null and material.shader != null:
+			value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(),
+					parameter)
+		if typeof(value) == TYPE_VECTOR3:
+			_sun_materials.append(material)
+			_sun_parameters.append(parameter)
+			var direction: Vector3 = value
+			_sun_at_dusk.append(direction)
+			return
+
+
+# The materials a node draws with that could point at the sun: its override,
+# a particle system's process material and its draw passes' materials.
+func _materials_of(node: Node) -> Array[Material]:
+	var out: Array[Material] = []
+	var geometry: GeometryInstance3D = node as GeometryInstance3D
+	if geometry != null and geometry.material_override != null:
+		out.append(geometry.material_override)
+	var particles: GPUParticles3D = node as GPUParticles3D
+	if particles != null:
+		if particles.process_material != null:
+			out.append(particles.process_material)
+		for i: int in particles.draw_passes:
+			var mesh: Mesh = particles.get_draw_pass_mesh(i)
+			if mesh != null:
+				for surface: int in mesh.get_surface_count():
+					var surface_material: Material = mesh.surface_get_material(surface)
+					if surface_material != null:
+						out.append(surface_material)
+	var multimesh: MultiMeshInstance3D = node as MultiMeshInstance3D
+	if multimesh != null and multimesh.multimesh != null and multimesh.multimesh.mesh != null:
+		var multi_mesh: Mesh = multimesh.multimesh.mesh
+		for surface: int in multi_mesh.get_surface_count():
+			var surface_material: Material = multi_mesh.surface_get_material(surface)
+			if surface_material != null:
+				out.append(surface_material)
+	return out
+
+
+func _capture_lamps() -> void:
+	for lamp: Node3D in lamps:
+		if lamp == null:
+			continue
+		var lantern: Lantern = lamp as Lantern
+		if lantern == null:
+			for found: Node in lamp.find_children("*", "", true, false):
+				if found is Lantern:
+					lantern = found as Lantern
+					break
+		if lantern == null:
+			continue
+		_lanterns.append(lantern)
+		_lantern_lit.append(lantern.lit)
+		var halo: GeometryInstance3D = lantern.find_child("Halo", true, false) as GeometryInstance3D
+		_halos.append(halo)
+		_halo_transparency.append(halo.transparency if halo != null else 0.0)
+
+
+func _capture_windows() -> void:
+	for cottage: Node3D in cottages:
+		if cottage == null:
+			continue
+		var windows: CottageWindows = CottageWindows.new()
+		for child: Node in cottage.get_children():
+			var pane: GeometryInstance3D = child as GeometryInstance3D
+			if pane != null and String(child.name).contains("Window"):
+				var glow: StandardMaterial3D = pane.material_override as StandardMaterial3D
+				if glow != null and glow.emission_enabled:
+					windows.panes.append(pane)
+					windows.glow = glow
+			var light: OmniLight3D = child as OmniLight3D
+			if light != null and child.name == &"WindowLight":
+				windows.light = light
+				windows.light_energy = light.light_energy
+				windows.light_visible = light.visible
+		if windows.glow != null:
+			windows.dimmed = windows.glow.duplicate() as StandardMaterial3D
+		if windows.glow != null or windows.light != null:
+			_windows.append(windows)
+
+
+# --- Showing the light ---
+
+func _apply() -> void:
+	if evening >= float(dusk_step()):
+		_restore_dusk()
+		return
+	var from_step: int = floori(evening)
+	var t: float = evening - float(from_step)
+	var from_look: EveningLook = _look(from_step)
+	var to_look: EveningLook = _look(from_step + 1)
+	for key: String in _dusk:
+		_write(key, blend(_look_value(from_look, key), _look_value(to_look, key), t))
+	_follow_the_sun()
+	var lamps_level: float = lerpf(_lamps_of(from_look), _lamps_of(to_look), t)
+	var windows_level: float = lerpf(_windows_of(from_look), _windows_of(to_look), t)
+	_light_lamps(lamps_level)
+	_light_windows(windows_level)
+
+
+# Dusk exactly as the scene was built: every captured value put back.
+func _restore_dusk() -> void:
+	for key: String in _dusk:
+		_write(key, _copy(_dusk[key]))
+	for i: int in _sun_materials.size():
+		if is_instance_valid(_sun_materials[i]):
+			_sun_materials[i].set_shader_parameter(_sun_parameters[i], _sun_at_dusk[i])
+	for i: int in _lanterns.size():
+		if is_instance_valid(_lanterns[i]):
+			_lanterns[i].set_lit(_lantern_lit[i])
+		if _halos[i] != null and is_instance_valid(_halos[i]):
+			_halos[i].transparency = _halo_transparency[i]
+	for windows: CottageWindows in _windows:
+		for pane: GeometryInstance3D in windows.panes:
+			if is_instance_valid(pane):
+				pane.material_override = windows.glow
+		if windows.light != null and is_instance_valid(windows.light):
+			windows.light.light_energy = windows.light_energy
+			windows.light.visible = windows.light_visible
+
+
+# The sea, its spray and the wake paint the sun where the sky does: turn each
+# one's dusk direction by however far the sky's sun has turned from dusk.
+func _follow_the_sun() -> void:
+	if sky_sun == null:
+		return
+	var now: Vector3 = _toward_sun(sky_sun.rotation)
+	var turn: Quaternion = Quaternion(_sky_sun_at_dusk, now) \
+			if not _sky_sun_at_dusk.is_equal_approx(now) else Quaternion.IDENTITY
+	for i: int in _sun_materials.size():
+		_sun_materials[i].set_shader_parameter(_sun_parameters[i], turn * _sun_at_dusk[i])
+
+
+func _light_lamps(level: float) -> void:
+	var count: int = _lanterns.size()
+	for i: int in count:
+		var own: float = lamp_level(level, i, count, lamp_spread) if _lantern_lit[i] else 0.0
+		_lanterns[i].set_glow(own)
+		if _halos[i] != null:
+			_halos[i].transparency = lerpf(1.0, _halo_transparency[i], own)
+
+
+func _light_windows(level: float) -> void:
+	var count: int = _windows.size()
+	for i: int in count:
+		var windows: CottageWindows = _windows[i]
+		var own: float = lamp_level(level, i, count, 0.6)
+		if windows.glow != null:
+			windows.dimmed.emission_energy_multiplier = \
+					windows.glow.emission_energy_multiplier * own
+			windows.dimmed.albedo_color = unlit_pane.lerp(windows.glow.albedo_color, own)
+			for pane: GeometryInstance3D in windows.panes:
+				pane.material_override = windows.dimmed
+		if windows.light != null:
+			windows.light.light_energy = windows.light_energy * own
+			windows.light.visible = windows.light_visible and own > 0.001
+
+
+func _look(step: int) -> EveningLook:
+	return looks[step] if step >= 0 and step < looks.size() else null
+
+
+func _look_value(look: EveningLook, key: String) -> Variant:
+	if look != null and look.values.has(key):
+		return look.values[key]
+	return _dusk[key]
+
+
+func _lamps_of(look: EveningLook) -> float:
+	return look.lamps if look != null else 1.0
+
+
+func _windows_of(look: EveningLook) -> float:
+	return look.windows if look != null else 1.0
+
+
+# Which way the sun is from a DirectionalLight3D turned by [param rotation]:
+# the light shines along its -Z, so the sun is along +Z.
+static func _toward_sun(rotation: Vector3) -> Vector3:
+	return Basis.from_euler(rotation).z.normalized()
+
+
+# --- Reading and writing one key ---
+
+func _knows(key: String) -> bool:
+	var part: String = key.get_slice(":", 0)
+	if not PARTS.has(part) or not key.contains(":"):
+		return false
+	return _read(key) != null
+
+
+func _read(key: String) -> Variant:
+	var part: String = key.get_slice(":", 0)
+	var property: String = key.substr(key.find(":") + 1)
+	match part:
+		"sun", "fill", "sky_sun", "env":
+			var target_object: Object = _object(part)
+			return target_object.get(property) if target_object != null else null
+		"sky", "water":
+			var material: ShaderMaterial = _sky() if part == "sky" else _water()
+			if material == null or material.shader == null:
+				return null
+			var value: Variant = material.get_shader_parameter(property)
+			if value == null:
+				# Left at the shader's own default, which the material doesn't store.
+				value = RenderingServer.shader_get_parameter_default(
+						material.shader.get_rid(), property)
+			return value
+		"grade":
+			var gradient: Gradient = _grade()
+			return gradient.get(property) if gradient != null else null
+	return null
+
+
+func _write(key: String, value: Variant) -> void:
+	var part: String = key.get_slice(":", 0)
+	var property: String = key.substr(key.find(":") + 1)
+	match part:
+		"sun", "fill", "sky_sun", "env":
+			var target_object: Object = _object(part)
+			if target_object != null and is_instance_valid(target_object):
+				target_object.set(property, value)
+		"sky", "water":
+			var material: ShaderMaterial = _sky() if part == "sky" else _water()
+			if material != null:
+				material.set_shader_parameter(property, value)
+		"grade":
+			var gradient: Gradient = _grade()
+			if gradient != null:
+				gradient.set(property, value)
+
+
+func _object(part: String) -> Object:
+	match part:
+		"sun":
+			return sun
+		"fill":
+			return fill
+		"sky_sun":
+			return sky_sun
+		"env":
+			return world.environment if world != null else null
+	return null
+
+
+func _sky() -> ShaderMaterial:
+	if world == null or world.environment == null or world.environment.sky == null:
+		return null
+	return world.environment.sky.sky_material as ShaderMaterial
+
+
+func _water() -> ShaderMaterial:
+	return sea.material_override as ShaderMaterial if sea != null else null
+
+
+func _grade() -> Gradient:
+	if world == null or world.environment == null:
+		return null
+	var texture: GradientTexture1D = \
+			world.environment.adjustment_color_correction as GradientTexture1D
+	return texture.gradient if texture != null else null
+
+
+# Colour lists are shared by reference when read; keep our own copy of dusk.
+static func _copy(value: Variant) -> Variant:
+	if typeof(value) == TYPE_PACKED_COLOR_ARRAY:
+		var colours: PackedColorArray = value
+		return colours.duplicate()
+	return value

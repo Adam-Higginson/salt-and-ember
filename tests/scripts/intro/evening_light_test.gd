@@ -1,0 +1,231 @@
+extends GameTestSuite
+## Tests for EveningLight (#298): the home island's light steps from sunset
+## to dusk only when it's told to, eases each step, lights the lamps up the
+## path at the end, and ends exactly on the dusk home waters is built with.
+
+const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+const WATER: String = "res://assets/placeholder/materials/water_dusk.tres"
+const SKY: String = "res://data/art/skies/home_dusk_sky.tres"
+
+var _runner: GdUnitSceneRunner = null
+var _world: HomeWaters = null
+var _light: EveningLight = null
+
+
+func before_test() -> void:
+	_clear_the_errand()
+
+
+func after_test() -> void:
+	_clear_the_errand()
+
+
+func _clear_the_errand() -> void:
+	for flag: StringName in EveningLight.ERRAND_FLAGS:
+		Game.dialogue.set_flag(flag, 0)
+
+
+## Home waters, starting on the jetty after the title (so at sunset) when
+## [param on_the_jetty], or rowing at dusk as before when not.
+func _open(on_the_jetty: bool = true) -> void:
+	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
+	root.title.enabled = on_the_jetty
+	(root.get_node(^"Walk") as HomeWalk).boarding_seconds = 0.3
+	auto_free(root)
+	_runner = scene_runner(root)
+	_world = root
+	_light = root.get_node(^"EveningLight") as EveningLight
+	await physics_ticks(_runner, 2)
+
+
+func _assert_dusk_exactly() -> void:
+	for key: String in _light.keys():
+		assert_that(_light.value_now(key)).override_failure_message(
+				"%s is %s, not dusk's %s" % [key, _light.value_now(key), _light.dusk_value(key)]) \
+				.is_equal(_light.dusk_value(key))
+	var water: ShaderMaterial = (_world.get_node(^"SeaSurface") as GeometryInstance3D) \
+			.material_override as ShaderMaterial
+	var dusk_water: ShaderMaterial = load(WATER) as ShaderMaterial
+	assert_object(water).is_same(dusk_water)
+	for lantern: Lantern in _light.lanterns():
+		assert_bool(lantern.lit).is_true()
+		assert_float(lantern.flame_burning()).is_equal(1.0)
+
+
+# --- The blend, on its own ---
+
+func test_numbers_colours_and_vectors_blend() -> void:
+	var number: float = EveningLight.blend(1.0, 3.0, 0.25)
+	assert_float(number).is_equal_approx(1.5, 0.0001)
+	var colour: Color = EveningLight.blend(Color.BLACK, Color.WHITE, 0.5)
+	assert_float(colour.r).is_equal_approx(0.5, 0.0001)
+	var vector: Vector3 = EveningLight.blend(Vector3.ZERO, Vector3(2, 4, 6), 0.5)
+	assert_vector(vector).is_equal_approx(Vector3(1, 2, 3), Vector3.ONE * 0.0001)
+	var ramp: PackedColorArray = EveningLight.blend(PackedColorArray([Color.BLACK, Color.RED]),
+			PackedColorArray([Color.WHITE, Color.BLUE]), 1.0)
+	assert_that(ramp[1]).is_equal(Color.BLUE)
+
+
+func test_lamps_light_one_after_another() -> void:
+	var count: int = 13
+	for i: int in count:
+		assert_float(EveningLight.lamp_level(0.0, i, count, 0.3)).is_equal(0.0)
+		assert_float(EveningLight.lamp_level(1.0, i, count, 0.3)).is_equal(1.0)
+	# Partway, the lamp by the jetty is lit and the top of the path isn't yet.
+	assert_float(EveningLight.lamp_level(0.4, 0, count, 0.3)).is_equal(1.0)
+	assert_float(EveningLight.lamp_level(0.4, count - 1, count, 0.3)).is_equal(0.0)
+	var before: float = 2.0
+	for i: int in count:
+		var level: float = EveningLight.lamp_level(0.5, i, count, 0.3)
+		assert_float(level).is_less_equal(before)
+		before = level
+
+
+func test_each_errand_done_is_a_step_in_any_order() -> void:
+	assert_int(EveningLight.step_for(0)).is_equal(EveningLight.SUNSET)
+	assert_int(EveningLight.step_for(1)).is_equal(EveningLight.SUNSET)
+	assert_int(EveningLight.step_for(2)).is_equal(EveningLight.LOW_SUN)
+	assert_int(EveningLight.step_for(3)).is_equal(EveningLight.SINKING)
+	assert_int(EveningLight.step_for(4)).is_equal(EveningLight.LAST_LIGHT)
+	assert_int(EveningLight.step_for(5)).is_equal(EveningLight.DUSK)
+
+
+# --- In home waters ---
+
+func test_rowing_from_the_start_is_dusk_as_built() -> void:
+	await _open(false)
+	assert_bool(_light.is_dusk()).is_true()
+	_assert_dusk_exactly()
+
+
+func test_on_the_jetty_it_starts_at_sunset_with_the_lamps_out() -> void:
+	await _open()
+	assert_float(_light.evening).is_equal(float(EveningLight.SUNSET))
+	var sunset: EveningLook = _light.looks[EveningLight.SUNSET]
+	var sun: DirectionalLight3D = _world.get_node(^"Sun") as DirectionalLight3D
+	var sunset_sun: Vector3 = sunset.values["sun:rotation"]
+	assert_vector(sun.rotation).is_equal(sunset_sun)
+	# The sun is well up: higher than at dusk.
+	var dusk_sun: Vector3 = _light.dusk_value("sky_sun:rotation")
+	var sky_sun: Vector3 = _light.value_now("sky_sun:rotation")
+	assert_float(sky_sun.x).is_less(dusk_sun.x - 0.1)
+	for lantern: Lantern in _light.lanterns():
+		assert_bool(lantern.lit).is_false()
+
+
+func test_there_are_five_steps_and_the_last_is_dusk() -> void:
+	await _open()
+	assert_int(_light.dusk_step()).is_equal(EveningLight.DUSK)
+	assert_int(_light.lanterns().size()).is_equal(13)
+	assert_array(_light.keys()).is_not_empty()
+
+
+func test_nothing_changes_without_a_step() -> void:
+	await _open()
+	var sun: Vector3 = _light.value_now("sun:rotation")
+	await physics_ticks(_runner, 240)
+	assert_float(_light.evening).is_equal(0.0)
+	var sun_now: Vector3 = _light.value_now("sun:rotation")
+	assert_vector(sun_now).is_equal(sun)
+
+
+func test_a_step_eases_over_its_seconds() -> void:
+	await _open()
+	_light.step_to(EveningLight.LOW_SUN, 0.5)
+	await physics_ticks(_runner, 10)
+	assert_float(_light.evening).is_between(0.01, 0.99)
+	assert_bool(_light.is_easing()).is_true()
+	assert_bool(await wait_for_signal(_light.step_reached, 2.0)).is_true()
+	assert_float(_light.evening).is_equal(float(EveningLight.LOW_SUN))
+	assert_bool(_light.is_easing()).is_false()
+
+
+func test_the_evening_only_goes_forward() -> void:
+	await _open()
+	_light.snap_to(EveningLight.SINKING)
+	_light.step_to(EveningLight.LOW_SUN, 0.0)
+	_light.step_to(EveningLight.SINKING, 0.0)
+	assert_int(_light.target).is_equal(EveningLight.SINKING)
+	assert_float(_light.evening).is_equal(float(EveningLight.SINKING))
+
+
+func test_stepping_through_ends_exactly_on_dusk() -> void:
+	await _open()
+	for step: int in range(1, EveningLight.DUSK + 1):
+		_light.step_to(step, 0.1)
+		assert_bool(await wait_for_signal(_light.step_reached, 2.0)).is_true()
+	assert_bool(_light.is_dusk()).is_true()
+	_assert_dusk_exactly()
+
+
+func test_the_lamps_come_on_up_the_path_on_the_last_step() -> void:
+	await _open()
+	_light.snap_to(EveningLight.LAST_LIGHT)
+	for lantern: Lantern in _light.lanterns():
+		assert_bool(lantern.lit).is_false()
+	_light.evening = float(EveningLight.LAST_LIGHT) + 0.4
+	var lanterns: Array[Lantern] = _light.lanterns()
+	assert_float(lanterns[0].flame_burning()).is_greater(lanterns[lanterns.size() - 1].flame_burning())
+	assert_bool(lanterns[0].lit).is_true()
+
+
+func test_the_buoy_lamp_is_left_for_the_lantern() -> void:
+	await _open()
+	var buoy_lamp: Node = _world.get_node(^"Buoy").find_child("Lamp", true, false)
+	assert_object(buoy_lamp).is_not_null()
+	for lantern: Lantern in _light.lanterns():
+		assert_bool(buoy_lamp.is_ancestor_of(lantern) or lantern == buoy_lamp).is_false()
+
+
+func test_getting_in_the_boat_brings_dusk() -> void:
+	await _open()
+	assert_bool(_light.is_dusk()).is_false()
+	(_world.get_node(^"Walk") as HomeWalk).phase = HomeWalk.Phase.BOARDING
+	await physics_ticks(_runner, 2)
+	assert_int(_light.target).is_equal(EveningLight.DUSK)
+	assert_bool(await wait_for_signal(_light.step_reached, 2.0)).is_true()
+	_assert_dusk_exactly()
+
+
+func test_closing_the_scene_leaves_the_shared_sky_and_sea_as_they_were() -> void:
+	var water: ShaderMaterial = load(WATER) as ShaderMaterial
+	var sky: ShaderMaterial = load(SKY) as ShaderMaterial
+	var sun_colour: Color = water.get_shader_parameter("sky_sun_color")
+	var sun_direction: Vector3 = water.get_shader_parameter("sky_sun_direction")
+	var horizon: Color = sky.get_shader_parameter("horizon_away_color")
+	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
+	root.title.enabled = true
+	add_child(root)
+	await get_tree().process_frame
+	var light: EveningLight = root.get_node(^"EveningLight") as EveningLight
+	assert_float(light.evening).is_equal(0.0)
+	assert_that(water.get_shader_parameter("sky_sun_color")).is_not_equal(sun_colour)
+	root.free()
+	assert_that(water.get_shader_parameter("sky_sun_color")).is_equal(sun_colour)
+	assert_that(water.get_shader_parameter("sky_sun_direction")).is_equal(sun_direction)
+	assert_that(sky.get_shader_parameter("horizon_away_color")).is_equal(horizon)
+
+
+func test_the_light_follows_the_errands_flags() -> void:
+	await _open()
+	_light.step_seconds = 0.1
+	Game.dialogue.set_flag(&"home_asked")
+	await physics_ticks(_runner, 2)
+	assert_int(_light.target).is_equal(EveningLight.SUNSET)
+	# The chain first: the order doesn't matter.
+	Game.dialogue.set_flag(&"home_chain")
+	assert_int(_light.target).is_equal(EveningLight.LOW_SUN)
+	Game.dialogue.set_flag(&"home_fish")
+	Game.dialogue.set_flag(&"home_herbs")
+	assert_int(_light.target).is_equal(EveningLight.LAST_LIGHT)
+	Game.dialogue.set_flag(&"home_bells")
+	assert_int(_light.target).is_equal(EveningLight.DUSK)
+	assert_bool(await wait_for_signal(_light.step_reached, 2.0)).is_true()
+	_assert_dusk_exactly()
+
+
+func test_a_restored_round_starts_where_it_was() -> void:
+	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs"]:
+		Game.dialogue.set_flag(flag)
+	await _open()
+	assert_float(_light.evening).is_equal(float(EveningLight.SINKING))

@@ -1076,3 +1076,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
 
+
+## The evening's light steps down (#298)
+
+**Reading a scene's look at start-up so it can't drift.** Instead of copying the dusk's numbers into a file (where they'd go stale as soon as someone retunes the scene), a node can read them from the live nodes and materials in `_ready` (`node.get(property)`, `material.get_shader_parameter(name)`) and put exactly those values back later. *Ours:* `EveningLight` reads home waters' dusk when the scene starts, blends earlier looks in from there, and restores the dusk value for value at the last step.
+
+**A shader parameter left at its default.** `ShaderMaterial.get_shader_parameter()` returns `null` for a uniform the material never set (it's using the shader's own default). `RenderingServer.shader_get_parameter_default(shader.get_rid(), name)` gives that default. *Ours:* `EveningLight._read`, since the dusk sky leaves several of its colours at the shader's defaults.
+
+**A resource file is shared by every scene that loads it.** `load()` hands back the same `ShaderMaterial` to everyone, so changing it at runtime changes it everywhere in the running game (and in the next test that loads the scene). Change a copy (`duplicate()`), or put it back when you leave, in `_exit_tree`. *Ours:* `EveningLight` restores the sky's, the sea's and the spray's materials when the scene closes, and gives each cottage its own copy of the window glow to dim.
+
+**Tweening a property with a setter.** `create_tween().tween_property(self, ^"evening", 4.0, 6.0)` moves a number over six seconds; because `evening` has a setter, every in-between value re-applies the light. `set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)` makes it start and end gently. *Ours:* `EveningLight.step_to`.
+
+**A typed dictionary of any values in a resource.** `@export var values: Dictionary[String, Variant]` lets one resource hold numbers, colours and vectors under string keys, edited in the Inspector. *Ours:* each `EveningLook` (`data/art/evening/`) holds only the "part:property" values it changes.
+
+**Turning a direction by the turn between two others.** `Quaternion(from, to)` is the rotation that takes direction `from` onto `to`; multiplying another direction by it turns that one the same way. *Ours:* as the sky's sun sinks, `EveningLight` turns the sea's, spray's and wake's sun directions by the same amount, so their sun stays where the sky paints it.
