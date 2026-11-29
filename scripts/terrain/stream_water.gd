@@ -14,18 +14,18 @@ extends Node3D
 
 const SHADER: Shader = preload("res://shaders/stream_water.gdshader")
 ## How far apart the ribbon's cross-pieces are, in metres.
-const STEP: float = 0.25
+const STEP: float = 0.125
 ## How many points across the ribbon has.
-const ACROSS: int = 7
+const ACROSS: int = 13
 ## How deep the water lies over the bed, and how far past the bed's edge the
 ## ribbon reaches (it thins to nothing where it meets the bank), in metres.
-const DEPTH: float = 0.2
-const PAST_BED: float = 0.3
+const DEPTH: float = 0.28
+const PAST_BED: float = 0.45
 ## How deep it runs down a fall: thick, because steep ground is rough (the
 ## terrain's own triangles, and the stones it raises near the camera, stand
 ## well clear of the smooth height worked out for it), and thin water there
 ## showed only as a strip down the middle.
-const FALL_DEPTH: float = 0.5
+const FALL_DEPTH: float = 0.7
 ## An edge of the water lies no higher than this above the ground under it,
 ## so it always ends in the bank, never in the air.
 const EDGE_OVER: float = -0.02
@@ -37,11 +37,11 @@ const SPRING_FADE: float = 0.6
 const FALL_SLOPE: Vector2 = Vector2(0.3, 1.1)
 ## Bank stones: how likely one stands on each side at each cross-piece, how
 ## big (metres across), and how far out from the bed's edge.
-const BANK_CHANCE: float = 0.16
+const BANK_CHANCE: float = 0.08
 const BANK_SIZE: Vector2 = Vector2(0.16, 0.46)
 const BANK_OUT: Vector2 = Vector2(0.1, 0.65)
 ## Rocks standing in the water: how likely at each cross-piece, and how big.
-const ROCK_CHANCE: float = 0.02
+const ROCK_CHANCE: float = 0.01
 const ROCK_SIZE: Vector2 = Vector2(0.3, 0.6)
 ## No stone within this of a path's middle (the stepping stones go there).
 const PATH_CLEAR: float = 1.4
@@ -101,7 +101,7 @@ func build(stone_material: Material) -> void:
 		var at: float = carried
 		while at < piece and not ended:
 			var point: Vector2 = a.lerp(b, at / piece)
-			var bed: float = _over(point)
+			var bed: float = _over_near(point, (b - a).normalized())
 			if bed < SHORE:
 				ended = true
 				break
@@ -151,10 +151,10 @@ func build(stone_material: Material) -> void:
 		var across: Vector2 = flow.orthogonal()
 		var steep: float = steeps[i]
 		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[i])
-		# Narrower and thinner where it falls (a chute, not a sheet), and
-		# wide in the plunge pool at its foot.
+		# As wide as its bed all the way down a fall (narrower, the bed's
+		# pebbles showed beside it), and wide in the plunge pool at its foot.
 		var half: float = (bed_half * (1.0 + HomeIslandShape.STREAM_PLUNGE_WIDER * churns[i])
-				+ PAST_BED) * lerpf(1.0, 0.7, steep)
+				+ PAST_BED)
 		var deep: float = lerpf(DEPTH, FALL_DEPTH, steep)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
 		# Several points across, each no higher over the ground under it than
@@ -167,9 +167,13 @@ func build(stone_material: Material) -> void:
 			# Deepest down the middle, thinning to nothing at the edges, so
 			# where it reaches past the channel it lies in the bank, not on it.
 			# On a fall it keeps its depth nearly to the edge.
-			var thin: float = lerpf(side * side, pow(absf(side), 6.0), steep)
+			var thin: float = pow(absf(side), 6.0)
 			var over: float = lerpf(deep, EDGE_OVER, thin)
-			vertices.append(Vector3(spot.x, minf(surface[i], _over(spot) + over), spot.y))
+			# In a pool the water lies level (never above the pool's own
+			# height); down a fall it lies on the ground under it, all the way.
+			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over
+			var in_pool: float = minf(surface[i] + deep - DEPTH, on_ground)
+			vertices.append(Vector3(spot.x, lerpf(in_pool, on_ground, steep), spot.y))
 			uvs.append(Vector2(side * 0.5 + 0.5, far[i]))
 			colours.append(Color(steep, churns[i], 0.0, shows))
 			normals.append(Vector3.UP)
@@ -434,6 +438,21 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		instance.multimesh = multi
 		instance.material_override = stone_material
 		group.add_child(instance)
+
+
+# The highest the ground can be at [param at] or half a cross-piece up or
+# down the stream from it: down a fall the ground is a staircase, and a knee
+# of it between two cross-pieces stood out through the water laid straight
+# from one to the next.
+func _over_near(at: Vector2, flow: Vector2) -> float:
+	return maxf(_over(at), maxf(_over(at + flow * STEP * 0.5), _over(at - flow * STEP * 0.5)))
+
+
+# [method _over_near], and half way to the next point across the water on
+# either side too ([param sideways]): a ridge of ground between two of its
+# points stood out through it the same way.
+func _over_round(at: Vector2, flow: Vector2, sideways: Vector2) -> float:
+	return maxf(_over_near(at, flow), maxf(_over(at + sideways), _over(at - sideways)))
 
 
 func _over(at: Vector2) -> float:

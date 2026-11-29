@@ -75,8 +75,11 @@ const NEAR_PATH: Vector2 = Vector2(9.0, 15.0)
 const NEAR_PATH_STEEPEN: float = 0.3
 ## A bank of the stream steeper than this (rise over run) is painted rock.
 const STREAM_BANK_ROCK: float = 0.6
-## The stream's own texture reaches this far past its bed's edge, metres.
-const STREAM_BED_PAST: float = 0.3
+## The stream's own texture reaches this far past its bed's edge, metres:
+## short of it, so every pebble lies under the water, which is wider.
+const STREAM_BED_PAST: float = -0.2
+## Damp earth lines the stream out to this far past its bed's edge, metres.
+const STREAM_DAMP: float = 0.9
 const SOIL_FROM: float = 0.45
 const SOIL_TO: float = 0.75
 
@@ -218,12 +221,9 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(
 				stream_spot.y * HomeIslandShape.stream_length())
 		if stream < bed_half + HomeIslandShape.STREAM_BANK:
-			var bed: float = 1.0 - smoothstep(bed_half * 0.6, bed_half + 0.5, stream)
-			var edge: float = 1.0 - smoothstep(bed_half + 0.2, bed_half + HomeIslandShape.STREAM_BANK,
-					stream + _edge.get_noise_2d(x * 1.7, z * 1.7) * 0.4)
 			if stream < bed_half + STREAM_BED_PAST:
-				# The bed and the foot of its banks: pebbles with no relief,
-				# whatever the slope would have painted there.
+				# The bed, short of its edge: pebbles with no relief, all of
+				# them under the water, whatever the slope would have painted.
 				spot.base = STREAM_BED
 				spot.overlay = STREAM_BED
 				spot.blend = 0.0
@@ -233,9 +233,13 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 				spot.base = ROCK
 				spot.overlay = ROCK
 				spot.blend = 0.0
-			elif edge > 0.05 and spot.base == GRASS:
-				spot.overlay = STREAM_BED
-				spot.blend = maxf(edge, bed) * 0.7
+			elif stream < bed_half + STREAM_DAMP:
+				# The water's edge and a little past it: damp earth. No
+				# pebbles show beside the water, and earth has almost no
+				# relief to stand up through its shallow edge.
+				spot.overlay = EARTH
+				spot.blend = 1.0 - smoothstep(bed_half + STREAM_DAMP * 0.55, bed_half + STREAM_DAMP,
+						stream + _edge.get_noise_2d(x * 1.7, z * 1.7) * 0.25)
 	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
 		spot.overlay = EARTH
