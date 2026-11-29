@@ -71,6 +71,9 @@ const TOO_FAR: StringName = &"too_far"
 @export var tending: BuoyTending
 ## Shown when the buoy has been tended, until #229 carries on from there.
 @export var ending: Control
+## The title a new game opens on (#232). While it's holding, the boat is held
+## and your sibling doesn't call: both wait for [signal HomeTitle.started].
+@export var title: HomeTitle
 
 @export_group("Landmarks")
 ## How far from where you started you must row to have left the jetty, in metres.
@@ -123,10 +126,11 @@ func _ready() -> void:
 			_start_distance = maxf(_flat_distance(_start, buoy.global_position), 1.0)
 	if tending != null:
 		tending.tended.connect(_on_tended)
-	if sibling != null:
-		sibling.say(sibling_line)
-		played.append(SIBLING)
-		cue_played.emit(SIBLING)
+	if title != null and title.enabled:
+		# The boat and your sibling's call wait for the title.
+		title.started.connect(_on_title_started)
+	else:
+		_call_from_the_window()
 
 
 func _process(_delta: float) -> void:
@@ -135,7 +139,10 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# The mouse turns the camera only while it's captured: Esc frees it, and a
-	# click captures it again (as in the rowing greybox).
+	# click captures it again (as in the rowing greybox). Not while the title
+	# is asking who you are: the buttons need the mouse.
+	if title != null and title.is_holding():
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
@@ -265,6 +272,21 @@ func _arrive() -> void:
 	elif ending != null:
 		ending.visible = true
 	reached_buoy.emit()
+
+
+func _on_title_started() -> void:
+	if boat != null and not at_buoy:
+		boat.controls_enabled = true
+	_call_from_the_window()
+
+
+# Your sibling calls once, from the lit window by the jetty.
+func _call_from_the_window() -> void:
+	if sibling == null:
+		return
+	sibling.say(sibling_line)
+	played.append(SIBLING)
+	cue_played.emit(SIBLING)
 
 
 func _on_tended() -> void:
