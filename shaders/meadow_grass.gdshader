@@ -77,15 +77,15 @@ uniform vec3 push_at = vec3(0.0, -10000.0, 0.0);
 uniform float push_radius = 0.8;
 uniform float push_strength = 0.9;
 group_uniforms colour;
-uniform vec4 root_color : source_color = vec4(0.14, 0.18, 0.07, 1.0);
-uniform vec4 body_color : source_color = vec4(0.3, 0.38, 0.13, 1.0);
-uniform vec4 tip_lush : source_color = vec4(0.55, 0.64, 0.2, 1.0);
-uniform vec4 tip_dry : source_color = vec4(0.84, 0.72, 0.33, 1.0);
+uniform vec4 root_color : source_color = vec4(0.2, 0.26, 0.09, 1.0);
+uniform vec4 body_color : source_color = vec4(0.42, 0.52, 0.18, 1.0);
+uniform vec4 tip_lush : source_color = vec4(0.72, 0.78, 0.3, 1.0);
+uniform vec4 tip_dry : source_color = vec4(0.9, 0.78, 0.38, 1.0);
 // The colour tips take where a gust bows them.
 uniform vec4 sheen_color : source_color = vec4(0.86, 0.85, 0.55, 1.0);
 uniform float sheen = 0.45;
 // How dark it is down among the roots (1: not at all).
-uniform float root_shade = 0.6;
+uniform float root_shade = 0.7;
 // The size of the broad lush and dry patches, in metres, and how much they
 // move the tips' colour.
 uniform float patch_size = 14.0;
@@ -94,13 +94,18 @@ uniform float patch_amount = 0.5;
 uniform bool tint_from_instance = true;
 group_uniforms light;
 // How far light wraps round the dark side (0 none, 1 to the far side).
-uniform float light_wrap = 0.6;
+uniform float light_wrap = 0.75;
 // How much the blade's light is the ground's (straight up) at the root and
 // at the tip; the rest is the blade's own rounded normal.
 uniform float ground_light_root = 0.85;
 uniform float ground_light_tip = 0.35;
 // How much the normal is turned outward across the blade's width.
 uniform float roundness = 0.6;
+// Metres from the camera over which the grass softens into masses, as a
+// painter would: its light becomes the ground's and its root-to-tip
+// contrast fades, so far meadow isn't a noise of single blades.
+uniform float soften_from = 6.0;
+uniform float soften_to = 24.0;
 // Light through the blades when looking towards the light.
 uniform vec4 glow_color : source_color = vec4(1.0, 0.72, 0.3, 1.0);
 uniform float glow = 0.8;
@@ -120,7 +125,11 @@ uniform bool flower_heads = false;
 // A bloom's size, as a share of the mesh's.
 uniform float head_scale = 1.0;
 // Blooms are lifted a little so they read as spots of colour in the grass.
-uniform float bloom_lift = 1.25;
+uniform float bloom_lift = 1.15;
+// How much a bloom glows by itself, so the dusk's violet ambient doesn't
+// wash its colour out, and the colour of its eye.
+uniform float bloom_glow = 0.35;
+uniform vec4 eye_color : source_color = vec4(0.95, 0.78, 0.3, 1.0);
 group_uniforms;
 
 varying float v_t;
@@ -130,6 +139,9 @@ varying float v_clump;
 varying float v_head;
 varying float v_green;
 varying float v_glow;
+varying float v_soft;
+// 0 at a bloom's middle, about 1 at its rim.
+varying float v_petal;
 
 
 float hash21(vec2 p) {
@@ -260,6 +272,7 @@ void vertex() {
 	vec3 normal = normalize(face + across * side * roundness);
 
 	v_head = 0.0;
+	v_petal = 1.0;
 	if (flower_heads && UV2.x > 0.5) {
 		// A bloom at the stem's tip, turned with the stem.
 		vec3 tip = root + up * rise + bow;
@@ -269,10 +282,12 @@ void vertex() {
 		// blades, rounded a little across the bloom.
 		normal = normalize(face + up * 0.3 + across * shape.x * 10.0);
 		v_head = 1.0;
+		v_petal = clamp(length(UV) / 0.02, 0.0, 1.0);
 		t = 1.0;
 	}
 
-	float ground = mix(ground_light_root, ground_light_tip, t);
+	float soft = smoothstep(soften_from, soften_to, length(root - CAMERA_POSITION_WORLD));
+	float ground = mix(mix(ground_light_root, ground_light_tip, t), 1.0, soft * 0.8);
 	VERTEX = position;
 	NORMAL = normalize(mix(normal, up, ground));
 	v_t = t;
@@ -280,24 +295,27 @@ void vertex() {
 	v_patch = soft_noise(root_xz / patch_size + 41.0);
 	v_clump = clump.z;
 	v_green = INSTANCE_CUSTOM.g;
+	v_soft = soft;
 }
 
 
 void fragment() {
-	float t = v_t;
+	// Far off, every blade is painted nearer the field's lit middle tone.
+	float t = mix(v_t, 0.75, v_soft * 0.6);
 	float dry = clamp(mix(1.0 - v_green, smoothstep(0.3, 0.8, v_patch), patch_amount), 0.0, 1.0);
 	vec3 tip = mix(tip_lush.rgb, tip_dry.rgb, dry);
 	vec3 colour = mix(root_color.rgb, body_color.rgb, smoothstep(0.0, 0.45, t));
 	colour = mix(colour, tip, smoothstep(0.35, 1.0, t));
 	// Clumps differ a little in value, so the field has some lumps to it.
-	colour *= mix(0.85, 1.1, v_clump);
+	colour *= mix(mix(0.85, 1.1, v_clump), 1.0, v_soft * 0.5);
 	if (tint_from_instance) {
 		colour *= mix(COLOR.rgb, vec3(1.0), t * 0.5);
 	}
 	colour *= mix(root_shade, 1.0, smoothstep(0.0, 0.6, t));
 	colour = mix(colour, sheen_color.rgb, clamp(v_gust, 0.0, 1.0) * t * t * sheen);
 	if (v_head > 0.5) {
-		colour = COLOR.rgb * bloom_lift;
+		colour = mix(eye_color.rgb, COLOR.rgb * bloom_lift, smoothstep(0.15, 0.45, v_petal));
+		EMISSION = colour * bloom_glow;
 	}
 	ALBEDO = colour;
 	ROUGHNESS = 0.9;

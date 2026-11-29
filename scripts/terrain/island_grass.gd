@@ -67,10 +67,10 @@ const PUSHER_GROUP: StringName = &"player"
 ## The blades' colours, before the ground's own tint: deep at the root, the
 ## body, and the tips, which drift between lush and dry in broad patches;
 ## [member sheen_color] is the tips under a gust.
-@export var root_color: Color = Color(0.14, 0.18, 0.07)
-@export var body_color: Color = Color(0.3, 0.38, 0.13)
-@export var tip_lush: Color = Color(0.55, 0.64, 0.2)
-@export var tip_dry: Color = Color(0.84, 0.72, 0.33)
+@export var root_color: Color = Color(0.2, 0.26, 0.09)
+@export var body_color: Color = Color(0.42, 0.52, 0.18)
+@export var tip_lush: Color = Color(0.72, 0.78, 0.3)
+@export var tip_dry: Color = Color(0.9, 0.78, 0.38)
 @export var sheen_color: Color = Color(0.86, 0.85, 0.55)
 ## A blade's height in metres (before each tuft's own size) and half its
 ## width at the root.
@@ -551,7 +551,7 @@ func _material(heads: bool) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = preload("res://shaders/meadow_grass.gdshader")
 	# Flowers: thin, straighter stems a little taller than the grass.
-	material.set_shader_parameter(&"blade_height", blade_height * (1.15 if heads else 1.0))
+	material.set_shader_parameter(&"blade_height", blade_height * (1.3 if heads else 1.0))
 	material.set_shader_parameter(&"blade_width", blade_width * (0.45 if heads else 1.0))
 	material.set_shader_parameter(&"blade_bend", blade_bend * (0.4 if heads else 1.0))
 	material.set_shader_parameter(&"height_jitter", 0.25)
@@ -569,4 +569,5 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"fade_in_to", fade_in.y)
 	material.set_shader_parameter(&"tint_from_instance", not heads)
 	material.set_shader_parameter(&"flower_heads", heads)
+	material.set_shader_parameter(&"head_scale", 1.1)
 	return material
