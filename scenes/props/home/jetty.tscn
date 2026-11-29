@@ -12,6 +12,10 @@ bottom_radius = 0.24
 height = 4.0
 radial_segments = 8
 
+[sub_resource type="BoxShape3D" id="WalkwayShape"]
+size = Vector3(3, 0.25, 11)
+
+
 [node name="Jetty" type="Node3D"]
 editor_description = "Meshy model (docs/meshy.md, Model library): assets/third_party/meshy/jetty, drawn by the Model node (turned a quarter so its length runs along Z, sea end at -Z). Attach point: TieUp (the bollards at the sea end, where the boat ties up). The greybox shows when the art is missing."
 
@@ -71,3 +75,10 @@ path = "res://assets/third_party/meshy/jetty/model/model.glb"
 fit_size = Vector3(11, 5, 3)
 stretch = true
 stand_ins = [NodePath("../Deck"), NodePath("../PilePort1"), NodePath("../PileStarboard1"), NodePath("../PilePort2"), NodePath("../PileStarboard2"), NodePath("../PilePort3"), NodePath("../PileStarboard3"), NodePath("../PilePort4"), NodePath("../PileStarboard4")]
+
+[node name="Walkway" type="StaticBody3D" parent="."]
+editor_description = "What you walk on (#294): the deck, as a solid box the same size as the greybox deck. Piles and the sea aren't solid; ShoreGuard keeps you from walking off the end."
+
+[node name="DeckShape" type="CollisionShape3D" parent="Walkway"]
+position = Vector3(0, 1.2, 0)
+shape = SubResource("WalkwayShape")

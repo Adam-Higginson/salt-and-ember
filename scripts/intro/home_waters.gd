@@ -74,6 +74,9 @@ const TOO_FAR: StringName = &"too_far"
 ## The title a new game opens on (#232). While it's holding, the boat is held
 ## and your sibling doesn't call: both wait for [signal HomeTitle.started].
 @export var title: HomeTitle
+## Walking the island before you row out (#294). While you walk, the boat is
+## held and your sibling doesn't call: both wait for [signal HomeWalk.rowed_out].
+@export var walk: HomeWalk
 
 @export_group("Landmarks")
 ## How far from where you started you must row to have left the jetty, in metres.
@@ -126,6 +129,8 @@ func _ready() -> void:
 			_start_distance = maxf(_flat_distance(_start, buoy.global_position), 1.0)
 	if tending != null:
 		tending.tended.connect(_on_tended)
+	if walk != null:
+		walk.rowed_out.connect(_set_off)
 	if title != null and title.enabled:
 		# The boat and your sibling's call wait for the title.
 		title.started.connect(_on_title_started)
@@ -275,6 +280,14 @@ func _arrive() -> void:
 
 
 func _on_title_started() -> void:
+	# Walking ashore, the boat waits until you get into it.
+	if walk != null and walk.walks:
+		return
+	_set_off()
+
+
+# You're at the oars and off: the boat answers, and your sibling calls.
+func _set_off() -> void:
 	if boat != null and not at_buoy:
 		boat.controls_enabled = true
 	_call_from_the_window()

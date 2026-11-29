@@ -118,6 +118,25 @@ func send_home() -> void:
 	_returning = true
 
 
+## Shows or hides his body and his light (not his voice), for when another
+## lantern takes his place (the walking [LanternSpirit], #294).
+func set_shown(shown: bool) -> void:
+	for part: Node3D in [face, light]:
+		if part != null:
+			part.visible = shown
+
+
+## Moves his parts at once, so his body is at [param point]. Meant for while
+## he's away from the pole.
+func jump_to(point: Vector3) -> void:
+	if face == null:
+		return
+	var move: Vector3 = point - face.global_position
+	for part: Node3D in _parts():
+		part.global_position += move
+		part.reset_physics_interpolation()
+
+
 ## Whether he's arrived at the spot he was sent to (or back on the pole).
 func has_arrived() -> bool:
 	if _goal == null:
