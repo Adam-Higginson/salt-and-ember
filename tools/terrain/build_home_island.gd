@@ -54,6 +54,11 @@ const ERODE_PATH: Vector2 = Vector2(1.6, 5.0)
 const ERODE_FOOTING: Vector2 = Vector2(1.5, 5.0)
 const ERODE_FROM: Vector2 = Vector2(0.4, 1.5)
 const ERODE_SEED: int = 316
+## A crop plot's level ground gives way to the slope round it over this many
+## metres (its wall stands there), and the stream's banks rise this steeply
+## from its bed (rise over run).
+const PLOT_EDGE: float = 0.7
+const STREAM_BANK_SLOPE: float = 0.5
 ## Only steep ground is worn: not at all where it is gentler than the first
 ## of these (rise over run, about 20 degrees) and fully from the second
 ## (about 39), so cliffs and banks get gullies and the meadows, terraces and
@@ -115,6 +120,8 @@ func _run() -> void:
 	started = Time.get_ticks_msec()
 	_erode()
 	print("BUILD_HOME_ISLAND rain %.1f s" % _seconds_since(started))
+	_level_plots()
+	_carve_stream()
 	started = Time.get_ticks_msec()
 	_paint()
 	print("BUILD_HOME_ISLAND paint %.1f s" % _seconds_since(started))
@@ -290,6 +297,94 @@ func _erode_row(j: int) -> void:
 				weight *= smoothstep(ERODE_PATH.x, ERODE_PATH.y, path.x)
 			weight *= smoothstep(ERODE_FOOTING.x, ERODE_FOOTING.y, _shape.footing_distance(x, z))
 		_weights[index] = weight
+
+
+## Lays each crop plot ([constant HomeIslandShape.PLOTS]) level, at the
+## ground's height at its centre: cut into the slope above it and built up
+## below, where its drystone wall stands.
+func _level_plots() -> void:
+	for plot: Dictionary in HomeIslandShape.PLOTS:
+		var centre: Vector2 = plot["centre"]
+		var half: Vector2 = plot["half"]
+		var level: float = _height_at(centre.x, centre.y)
+		var reach: float = half.length() + PLOT_EDGE
+		for j: int in range(_row_of(centre.y - reach), _row_of(centre.y + reach) + 1):
+			for i: int in range(_column_of(centre.x - reach), _column_of(centre.x + reach) + 1):
+				var x: float = ORIGIN.x + i * SPACING
+				var z: float = ORIGIN.y + j * SPACING
+				var outside: float = HomeIslandShape.outside_patch(plot, x, z)
+				var share: float = 1.0 - smoothstep(0.0, PLOT_EDGE, outside)
+				if share <= 0.0:
+					continue
+				# A path through or beside it keeps its own walkway.
+				var path: Vector2 = _shape.path_within(x, z, 3.0)
+				if path.x != INF:
+					share *= smoothstep(HomeIslandShape.PATH_HALF_WIDTH + 0.1,
+							HomeIslandShape.PATH_HALF_WIDTH + 0.9, path.x)
+				var index: int = j * WIDTH + i
+				_heights[index] = lerpf(_heights[index], level, share)
+		print("BUILD_HOME_ISLAND plot %s level at %.2f m" % [plot["name"], level])
+
+
+## Carves the stream's bed ([constant HomeIslandShape.STREAM]): always
+## downhill from the spring to the sea, a flat bed with sloping banks, but
+## not across a path's walkway.
+func _carve_stream() -> void:
+	var course: PackedVector2Array = HomeIslandShape.STREAM
+	var lowest: float = INF
+	var reach: float = HomeIslandShape.STREAM_BED + HomeIslandShape.STREAM_BANK
+	var before: PackedFloat32Array = _heights.duplicate()
+	for s: int in course.size() - 1:
+		var a: Vector2 = course[s]
+		var b: Vector2 = course[s + 1]
+		var steps: int = ceili(a.distance_to(b) / (SPACING * 0.5))
+		for k: int in steps:
+			var at: Vector2 = a.lerp(b, float(k) / steps)
+			# The bed never climbs: it is cut as deep as it needs to keep falling.
+			lowest = minf(lowest, _sample(before, at.x, at.y) - HomeIslandShape.STREAM_DEEP)
+			if lowest < 0.0:
+				return
+			for j: int in range(_row_of(at.y - reach), _row_of(at.y + reach) + 1):
+				for i: int in range(_column_of(at.x - reach), _column_of(at.x + reach) + 1):
+					var x: float = ORIGIN.x + i * SPACING
+					var z: float = ORIGIN.y + j * SPACING
+					var off: float = Vector2(x, z).distance_to(at)
+					if off > reach:
+						continue
+					var bank: float = maxf(off - HomeIslandShape.STREAM_BED, 0.0)
+					var target: float = lowest + bank * STREAM_BANK_SLOPE
+					var keep: float = 1.0
+					var path: Vector2 = _shape.path_within(x, z, 3.0)
+					if path.x != INF:
+						keep = smoothstep(HomeIslandShape.PATH_HALF_WIDTH + 0.1,
+								HomeIslandShape.PATH_HALF_WIDTH + 0.9, path.x)
+					var index: int = j * WIDTH + i
+					if target < _heights[index]:
+						_heights[index] = lerpf(_heights[index], target, keep)
+
+
+func _column_of(x: float) -> int:
+	return clampi(roundi((x - ORIGIN.x) / SPACING), 0, WIDTH - 1)
+
+
+func _row_of(z: float) -> int:
+	return clampi(roundi((z - ORIGIN.y) / SPACING), 0, HEIGHT - 1)
+
+
+## The built ground's height at (x, z), between the grid's spots.
+func _height_at(x: float, z: float) -> float:
+	return _sample(_heights, x, z)
+
+
+func _sample(heights: PackedFloat32Array, x: float, z: float) -> float:
+	var fx: float = (x - ORIGIN.x) / SPACING
+	var fz: float = (z - ORIGIN.y) / SPACING
+	var i: int = floori(fx)
+	var j: int = floori(fz)
+	var tx: float = fx - i
+	var tz: float = fz - j
+	return lerpf(lerpf(_at(heights, i, j), _at(heights, i + 1, j), tx),
+			lerpf(_at(heights, i, j + 1), _at(heights, i + 1, j + 1), tx), tz)
 
 
 ## Fills the control map (which texture, and the blend), the tints and the

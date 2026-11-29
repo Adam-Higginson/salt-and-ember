@@ -204,6 +204,37 @@ const BELL_TOWER: Vector3 = Vector3(4.0, 26.61, 46.0)
 const BELL_TOWER_PAD: float = 3.0
 ## How far from the path's middle its stairs run on untouched by a lamp's pad.
 const LAMP_CLEAR: float = 1.0
+## Walled patches of level ground (#316), each held up on its downhill sides
+## by a drystone wall ([DrystoneWalls]): centre (x, z), half sizes (metres)
+## and yaw (radians, as the shelves'). The crop plots ("crop") are small
+## level patches cut into gentle slopes near the cottages, tilled earth, each
+## level at the ground's height at its centre: plots, not fields, to show how
+## the island's people feed themselves.
+const PLOTS: Array[Dictionary] = [
+	{"name": "PlotWest", "centre": Vector2(-25.0, 53.0), "half": Vector2(4.0, 3.0), "yaw": 0.0,
+		"crop": true},
+	{"name": "PlotEast", "centre": Vector2(26.0, 53.0), "half": Vector2(4.0, 3.0), "yaw": 0.0,
+		"crop": true},
+	{"name": "PlotHigh", "centre": Vector2(30.0, 83.0), "half": Vector2(4.0, 3.0), "yaw": 0.0,
+		"crop": true},
+]
+## The stream's course (#316), from its spring at the foot of the summit's
+## rock band down past the fifth and third cottages to the sea on the jetty
+## side (x, z). It crosses the third cottage's path, where the walkway is
+## kept (a trough and stepping stones go there). [constant STREAM_BED] is
+## half the width of its flat bed, [constant STREAM_BANK] how far its banks
+## reach beyond that, and [constant STREAM_DEEP] how far the bed lies below
+## the ground it runs through, in metres.
+const STREAM: PackedVector2Array = [
+	Vector2(-17.5, 62.0), Vector2(-18.6, 58.5), Vector2(-16.9, 55.0), Vector2(-18.2, 51.5),
+	Vector2(-17.2, 47.5), Vector2(-17.6, 43.5), Vector2(-15.2, 40.6), Vector2(-13.4, 38.2),
+	Vector2(-12.6, 35.0), Vector2(-11.0, 31.9), Vector2(-10.9, 28.5), Vector2(-9.3, 25.5),
+	Vector2(-10.2, 22.0), Vector2(-8.4, 18.5), Vector2(-8.9, 14.5), Vector2(-7.2, 11.0),
+	Vector2(-7.4, 7.0),
+]
+const STREAM_BED: float = 0.45
+const STREAM_BANK: float = 1.5
+const STREAM_DEEP: float = 0.55
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
 const JETTY: Vector2 = Vector2(37.8, 9.5)
@@ -415,7 +446,50 @@ func footing_distance(x: float, z: float) -> float:
 		nearest = minf(nearest, Vector2(x - lamp.x, z - lamp.z).length() - LAMP_PAD)
 	for i: int in SHELVES.size():
 		nearest = minf(nearest, outside_shelf(i, x, z))
+	return minf(nearest, plot_distance(x, z))
+
+
+## How far (x, z) is outside the nearest walled patch ([constant PLOTS]), in
+## metres: 0 on one. With [param crops_only], only the crop plots count.
+func plot_distance(x: float, z: float, crops_only: bool = false) -> float:
+	var nearest: float = INF
+	for plot: Dictionary in PLOTS:
+		var crop: bool = plot["crop"]
+		if crops_only and not crop:
+			continue
+		nearest = minf(nearest, outside_patch(plot, x, z))
 	return nearest
+
+
+## How far (x, z) is outside [param patch] (one of [constant PLOTS]).
+static func outside_patch(patch: Dictionary, x: float, z: float) -> float:
+	var centre: Vector2 = patch["centre"]
+	var half: Vector2 = patch["half"]
+	var yaw: float = patch["yaw"]
+	var local: Vector2 = Vector2(x - centre.x, z - centre.y).rotated(yaw)
+	var out: Vector2 = Vector2(absf(local.x) - half.x, absf(local.y) - half.y)
+	return Vector2(maxf(out.x, 0.0), maxf(out.y, 0.0)).length()
+
+
+## How far (x, z) is from the middle of the stream ([constant STREAM]), in
+## metres, and how far along its course the nearest point is (0 at the
+## spring, 1 at the sea): x the distance, y the share.
+func stream_at(x: float, z: float) -> Vector2:
+	var p: Vector2 = Vector2(x, z)
+	var best: Vector2 = Vector2(INF, 0.0)
+	var total: float = 0.0
+	for i: int in STREAM.size() - 1:
+		total += STREAM[i].distance_to(STREAM[i + 1])
+	var along: float = 0.0
+	for i: int in STREAM.size() - 1:
+		var a: Vector2 = STREAM[i]
+		var ab: Vector2 = STREAM[i + 1] - a
+		var t: float = clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var d: float = p.distance_to(a + ab * t)
+		if d < best.x:
+			best = Vector2(d, (along + ab.length() * t) / total)
+		along += ab.length()
+	return best
 
 
 ## The paths as you walk them (#306): smooth lines with their steps, worked

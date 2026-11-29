@@ -50,6 +50,7 @@ func _build() -> void:
 	plants.populate(plan)
 	_props_from(plan)
 	_steps_up_the_paths()
+	_walls_round_the_plots()
 	_pots_at_the_doors()
 
 
@@ -76,6 +77,16 @@ func _props_from(plan: Array[IslandPlanner.Spot]) -> void:
 		# Crates and barrels stand upright; low things (rope, a can, wood)
 		# lie on the slope.
 		GroundSnap.drop(prop, terrain, PROP_SINK, not spot.model in IslandModels.UPRIGHT_PROPS)
+
+
+## Drystone walls holding up the crop plots and the second cottage's garden
+## (#316, [DrystoneWalls]).
+func _walls_round_the_plots() -> void:
+	var walls: DrystoneWalls = DrystoneWalls.new()
+	walls.name = "DrystoneWalls"
+	walls.ground = _ground
+	add_child(walls)
+	walls.build(STONE_MATERIAL)
 
 
 ## Hydrangea pots against the wall on either side of every cottage's door (the
