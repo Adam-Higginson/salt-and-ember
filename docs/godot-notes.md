@@ -1018,6 +1018,14 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A gradient from vertex position.** A `canvas_item` shader can pass `VERTEX.y` to the fragment stage in a `varying`, so a label's text is coloured by where it sits on the line instead of by each glyph's own UV (which would restart every letter). *Ours:* `shaders/logo_gradient.gdshader` on the title's name, set up by `LogoLabel`.
 
+## The Animation Lab (#286)
+
+**Scene driving its own camera and clock.** A tool scene can build its whole world (light, floor, camera, a panel of controls) in `_ready` and read its options from `OS.get_cmdline_user_args()` (what follows a lone `--` on the command line). *Ours:* `AnimationLab` (`scripts/art/animation_lab.gd`) plays any clip on a kid, and with `--shot=` or `--sheet=` photographs itself and quits.
+
+**Seeking an AnimationPlayer.** `seek(time, true)` jumps to a moment and applies it at once; `pause()` keeps it there. Calling them every frame from our own clock is how a scrub slider and a speed control work. *Ours:* `LabPlayback` keeps the time, the Lab seeks to it.
+
+**Importing a clip made for another skeleton.** The BoneMap and `SkeletonProfileHumanoid` route (see the retarget notes above) works for Meshy's text-to-motion clips too: `tools/meshy/motion_to_glb.py` makes a GLB of the clip in Blender, then `retarget_import.py motion_bvh` or `motion_smpl` sets its bone map.
+
 ## The home island up close (#281)
 
 **Streaming grass in squares.** Grass for a whole island is far too much to draw at once, so `IslandGrass` cuts the ground into 8 m squares and grows only those near the camera, each one a `MultiMesh`, freeing them again as you move on. Each square's tufts come from its own seed, so a square always grows the same grass. *Ours:* `Grass` (the near carpet) and `FarGrass` (bigger, sparser tufts further out) in `home_island.tscn` are two copies of the same script with different settings.

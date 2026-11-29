@@ -29,7 +29,12 @@ KIND is the skeleton the file has:
   LeftArm, LeftForeArm, LeftUpLeg, LeftLeg, LeftToeBase...), and every
   layer fitted to one (tools/meshy/fit_layer.py keeps the rig's bones);
 - "ual": Quaternius's Universal Animation Library (root, pelvis, spine_01,
-  upperarm_l, thigh_l, ball_l...).
+  upperarm_l, thigh_l, ball_l...);
+- "motion_bvh": a Meshy text-to-motion clip in swift mode (a BVH, turned to a
+  GLB by tools/meshy/motion_to_glb.py): Hips, Spine1, Spine2, Chest, Neck1,
+  LeftArm, LeftLeg (the thigh), LeftShin...;
+- "motion_smpl": the same in prime mode (an FBX): Pelvis, Spine1..3, L_Collar,
+  L_Shoulder, L_Hip, L_Knee...
 
 A file Godot hasn't imported yet has no .import file: import it once first.
 """
@@ -90,6 +95,56 @@ MAPS = {
         "RightToes": "ball_r",
     },
 }
+# Meshy's text-to-motion skeletons (#286). Their fingers are left out: the kids have none.
+MAPS["motion_bvh"] = {
+    "Hips": "Hips",
+    "Spine": "Spine1",
+    "Chest": "Spine2",
+    "UpperChest": "Chest",
+    "Neck": "Neck1",
+    "Head": "Head",
+    "LeftShoulder": "LeftShoulder",
+    "LeftUpperArm": "LeftArm",
+    "LeftLowerArm": "LeftForeArm",
+    "LeftHand": "LeftHand",
+    "RightShoulder": "RightShoulder",
+    "RightUpperArm": "RightArm",
+    "RightLowerArm": "RightForeArm",
+    "RightHand": "RightHand",
+    "LeftUpperLeg": "LeftLeg",
+    "LeftLowerLeg": "LeftShin",
+    "LeftFoot": "LeftFoot",
+    "LeftToes": "LeftToeBase",
+    "RightUpperLeg": "RightLeg",
+    "RightLowerLeg": "RightShin",
+    "RightFoot": "RightFoot",
+    "RightToes": "RightToeBase",
+}
+MAPS["motion_smpl"] = {
+    "Hips": "Pelvis",
+    "Spine": "Spine1",
+    "Chest": "Spine2",
+    "UpperChest": "Spine3",
+    "Neck": "Neck",
+    "Head": "Head",
+    "LeftShoulder": "L_Collar",
+    "LeftUpperArm": "L_Shoulder",
+    "LeftLowerArm": "L_Elbow",
+    "LeftHand": "L_Wrist",
+    "RightShoulder": "R_Collar",
+    "RightUpperArm": "R_Shoulder",
+    "RightLowerArm": "R_Elbow",
+    "RightHand": "R_Wrist",
+    "LeftUpperLeg": "L_Hip",
+    "LeftLowerLeg": "L_Knee",
+    "LeftFoot": "L_Ankle",
+    "LeftToes": "L_Foot",
+    "RightUpperLeg": "R_Hip",
+    "RightLowerLeg": "R_Knee",
+    "RightFoot": "R_Ankle",
+    "RightToes": "R_Foot",
+}
+
 # Fingers, for the packs (Meshy rigs have none).
 for side, own in (("Left", "l"), ("Right", "r")):
     MAPS["ual"][side + "ThumbMetacarpal"] = "thumb_01_" + own
