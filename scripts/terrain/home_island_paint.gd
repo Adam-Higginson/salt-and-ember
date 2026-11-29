@@ -203,21 +203,23 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 		spot.base = GRASS
 		spot.overlay = EARTH
 		spot.blend = plot
-	var stream: float = _shape.stream_at(x, z).x
-	if stream < HomeIslandShape.STREAM_BED + HomeIslandShape.STREAM_BANK and h > 0.3:
-		var bed: float = 1.0 - smoothstep(HomeIslandShape.STREAM_BED * 0.6,
-				HomeIslandShape.STREAM_BED + 0.5, stream)
-		var edge: float = 1.0 - smoothstep(HomeIslandShape.STREAM_BED + 0.2,
-				HomeIslandShape.STREAM_BED + HomeIslandShape.STREAM_BANK,
-				stream + _edge.get_noise_2d(x * 1.7, z * 1.7) * 0.4)
-		if bed > 0.5:
-			# Pale pebbles, with darker wet stones showing through in patches.
-			spot.base = SHINGLE
-			spot.overlay = WET_ROCK
-			spot.blend = 0.55 * smoothstep(-0.1, 0.5, _edge.get_noise_2d(x * 2.3 + 40.0, z * 2.3))
-		elif edge > 0.05 and spot.base == GRASS:
-			spot.overlay = SHINGLE
-			spot.blend = maxf(edge, bed)
+	var stream_spot: Vector2 = _shape.stream_at(x, z)
+	var stream: float = stream_spot.x
+	if stream < HomeIslandShape.STREAM_FAR and h > 0.3:
+		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(
+				stream_spot.y * HomeIslandShape.stream_length())
+		if stream < bed_half + HomeIslandShape.STREAM_BANK:
+			var bed: float = 1.0 - smoothstep(bed_half * 0.6, bed_half + 0.5, stream)
+			var edge: float = 1.0 - smoothstep(bed_half + 0.2, bed_half + HomeIslandShape.STREAM_BANK,
+					stream + _edge.get_noise_2d(x * 1.7, z * 1.7) * 0.4)
+			if bed > 0.5:
+				# Pale pebbles, with darker wet stones showing through in patches.
+				spot.base = SHINGLE
+				spot.overlay = WET_ROCK
+				spot.blend = 0.55 * smoothstep(-0.1, 0.5, _edge.get_noise_2d(x * 2.3 + 40.0, z * 2.3))
+			elif edge > 0.05 and spot.base == GRASS:
+				spot.overlay = SHINGLE
+				spot.blend = maxf(edge, bed)
 	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
 		spot.overlay = EARTH

@@ -1766,7 +1766,7 @@ func _free(at: Vector2, room: float) -> bool:
 	# Nothing grows on a crop plot, on a garden's wall or in the stream (#316).
 	if _shape.plot_distance(at.x, at.y, true) < room + 0.6:
 		return false
-	if _shape.stream_at(at.x, at.y).x < HomeIslandShape.STREAM_BED + room + 0.3:
+	if _shape.stream_at(at.x, at.y).x < HomeIslandShape.STREAM_BED * 1.6 + room + 0.5:
 		return false
 	for taken: Vector3 in _taken:
 		if Vector2(taken.x, taken.y).distance_to(at) < room + taken.z:

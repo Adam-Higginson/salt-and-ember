@@ -96,7 +96,7 @@ func _water_in_the_stream() -> void:
 	water.name = "StreamWater"
 	water.ground = _ground
 	add_child(water)
-	water.build()
+	water.build(STONE_MATERIAL)
 
 
 ## Hydrangea pots against the wall on either side of every cottage's door (the

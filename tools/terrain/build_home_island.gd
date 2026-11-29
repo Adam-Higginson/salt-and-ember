@@ -58,7 +58,9 @@ const ERODE_SEED: int = 316
 ## metres (its wall stands there), and the stream's banks rise this steeply
 ## from its bed (rise over run).
 const PLOT_EDGE: float = 0.7
-const STREAM_BANK_SLOPE: float = 0.5
+const STREAM_BANK_SLOPE: float = 0.55
+## The stream's bed is worked out at points this far apart along it, metres.
+const STREAM_STEP: float = 0.25
 ## Only steep ground is worn: not at all where it is gentler than the first
 ## of these (rise over run, about 20 degrees) and fully from the second
 ## (about 39), so cliffs and banks get gullies and the meadows, terraces and
@@ -326,41 +328,84 @@ func _level_plots() -> void:
 		print("BUILD_HOME_ISLAND plot %s level at %.2f m" % [plot["name"], level])
 
 
-## Carves the stream's bed ([constant HomeIslandShape.STREAM]): always
-## downhill from the spring to the sea, a flat bed with sloping banks, but
-## not across a path's walkway.
+## Carves the stream's bed ([method HomeIslandShape.stream_course]). Its
+## heights are worked out along the course first: under the ground it runs
+## through, never climbing; on steep ground a staircase of level pools with
+## falls between them; a shallow ford where it crosses a path. Then the bed
+## is cut to them, as wide as the stream is there, with sloping banks.
 func _carve_stream() -> void:
 	var course: PackedVector2Array = HomeIslandShape.stream_course()
-	var lowest: float = INF
-	var reach: float = HomeIslandShape.STREAM_BED + HomeIslandShape.STREAM_BANK
-	var before: PackedFloat32Array = _heights.duplicate()
+	# A point every quarter of a metre: where, how far along, the ground.
+	var points: PackedVector2Array = PackedVector2Array()
+	var far: PackedFloat32Array = PackedFloat32Array()
+	var run: float = 0.0
 	for s: int in course.size() - 1:
 		var a: Vector2 = course[s]
 		var b: Vector2 = course[s + 1]
-		var steps: int = ceili(a.distance_to(b) / (SPACING * 0.5))
+		var steps: int = ceili(a.distance_to(b) / STREAM_STEP)
 		for k: int in steps:
-			var at: Vector2 = a.lerp(b, float(k) / steps)
-			# The bed never climbs: it is cut as deep as it needs to keep falling.
-			lowest = minf(lowest, _sample(before, at.x, at.y) - HomeIslandShape.STREAM_DEEP)
-			if lowest < 0.0:
-				return
-			for j: int in range(_row_of(at.y - reach), _row_of(at.y + reach) + 1):
-				for i: int in range(_column_of(at.x - reach), _column_of(at.x + reach) + 1):
-					var x: float = ORIGIN.x + i * SPACING
-					var z: float = ORIGIN.y + j * SPACING
-					var off: float = Vector2(x, z).distance_to(at)
-					if off > reach:
-						continue
-					var bank: float = maxf(off - HomeIslandShape.STREAM_BED, 0.0)
-					var target: float = lowest + bank * STREAM_BANK_SLOPE
-					var keep: float = 1.0
-					var path: Vector2 = _shape.path_within(x, z, 3.0)
-					if path.x != INF:
-						keep = smoothstep(HomeIslandShape.PATH_HALF_WIDTH + 0.1,
-								HomeIslandShape.PATH_HALF_WIDTH + 0.9, path.x)
-					var index: int = j * WIDTH + i
-					if target < _heights[index]:
-						_heights[index] = lerpf(_heights[index], target, keep)
+			points.append(a.lerp(b, float(k) / steps))
+			far.append(run + a.distance_to(b) * k / steps)
+		run += a.distance_to(b)
+	# The bed: under the ground, never climbing, down to the sea.
+	var beds: PackedFloat32Array = PackedFloat32Array()
+	var lowest: float = INF
+	for at: Vector2 in points:
+		lowest = minf(lowest, _height_at(at.x, at.y) - HomeIslandShape.STREAM_DEEP)
+		if lowest < 0.0:
+			break
+		beds.append(lowest)
+	var count: int = beds.size()
+	# Pools and falls where it is steep: each pool lies level at the height
+	# of its lower end, so the fall is at its head.
+	var at_point: int = 0
+	var pools: int = 0
+	while at_point < count - 1:
+		var ahead: int = mini(at_point + roundi(1.0 / STREAM_STEP), count - 1)
+		var slope: float = (beds[at_point] - beds[ahead]) / maxf(far[ahead] - far[at_point], 0.01)
+		if slope < HomeIslandShape.STREAM_STEEP:
+			at_point += 1
+			continue
+		var length: float = clampf(HomeIslandShape.STREAM_FALL / slope,
+				HomeIslandShape.STREAM_POOL.x, HomeIslandShape.STREAM_POOL.y)
+		var last: int = mini(at_point + roundi(length / STREAM_STEP), count - 1)
+		for k: int in range(at_point, last):
+			beds[k] = beds[last]
+		at_point = last
+		pools += 1
+	# A ford where it crosses a path: the bed no lower than a little under
+	# the walkway.
+	for k: int in count:
+		var path: Vector2 = _shape.path_within(points[k].x, points[k].y, 3.0)
+		if path.x != INF and path.x < HomeIslandShape.PATH_HALF_WIDTH + 0.4:
+			beds[k] = maxf(beds[k], path.y - HomeIslandShape.STREAM_FORD)
+	# Still never climbing: whatever raised a stretch holds the water above
+	# it up to it.
+	for k: int in range(count - 2, -1, -1):
+		beds[k] = maxf(beds[k], beds[k + 1])
+	# Cut it.
+	for k: int in count:
+		var at: Vector2 = points[k]
+		var half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[k])
+		var reach: float = half + HomeIslandShape.STREAM_BANK
+		for j: int in range(_row_of(at.y - reach), _row_of(at.y + reach) + 1):
+			for i: int in range(_column_of(at.x - reach), _column_of(at.x + reach) + 1):
+				var x: float = ORIGIN.x + i * SPACING
+				var z: float = ORIGIN.y + j * SPACING
+				var off: float = Vector2(x, z).distance_to(at)
+				if off > reach:
+					continue
+				var target: float = beds[k] + maxf(off - half, 0.0) * STREAM_BANK_SLOPE
+				# A path's walkway only dips into its ford, however deep the
+				# pool below it; beyond the walkway its bank may fall away.
+				var path: Vector2 = _shape.path_within(x, z, 3.0)
+				if path.x != INF:
+					target = maxf(target, path.y - HomeIslandShape.STREAM_FORD
+							- maxf(path.x - HomeIslandShape.PATH_HALF_WIDTH, 0.0) * 1.5)
+				var index: int = j * WIDTH + i
+				_heights[index] = minf(_heights[index], target)
+	print("BUILD_HOME_ISLAND stream %.0f m, %d pools, from %.1f m to the sea" % [
+			far[count - 1], pools, beds[0]])
 
 
 func _column_of(x: float) -> int:

@@ -237,6 +237,16 @@ const STREAM_BANK: float = 1.5
 const STREAM_DEEP: float = 0.55
 ## Beyond this many metres from the stream nothing asks about it.
 const STREAM_FAR: float = 6.0
+## On steep ground the bed is a staircase of pools with falls between them:
+## steeper than the first of [constant STREAM_STEEP] (rise over run) it
+## starts to step, and each fall is about [constant STREAM_FALL] metres, its
+## pool between [constant STREAM_POOL] metres long.
+const STREAM_STEEP: float = 0.18
+const STREAM_FALL: float = 0.9
+const STREAM_POOL: Vector2 = Vector2(1.0, 2.6)
+## Where it crosses a path it is a ford: the walkway dips this far, and
+## stepping stones stand in it.
+const STREAM_FORD: float = 0.22
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
 const JETTY: Vector2 = Vector2(37.8, 9.5)
@@ -502,6 +512,21 @@ static func stream_course() -> PackedVector2Array:
 	_stream_along = along
 	_stream = course
 	return _stream
+
+
+## How long the stream's course is, in metres.
+static func stream_length() -> float:
+	stream_course()
+	return _stream_along[_stream_along.size() - 1]
+
+
+## How wide the stream is [param far] metres along its course, as a multiple
+## of [constant STREAM_BED]: it swells and narrows as it goes, and starts as
+## a small pool at its spring.
+static func stream_width(far: float) -> float:
+	var swell: float = 0.5 + 0.5 * sin(far * 0.83 + 1.3) * sin(far * 0.31 + 0.4)
+	var pool: float = 1.0 - smoothstep(0.0, 3.0, far)
+	return 0.75 + 0.6 * swell + 1.1 * pool
 
 
 ## How far (x, z) is from the middle of the stream, in metres, and how far

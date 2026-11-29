@@ -1,35 +1,42 @@
 // The home island's stream (#316): a ribbon of shallow running water over a
 // pebble bed. The sea's shader is made for waves and a hull; this one runs
 // one way. UV.x goes across the stream (0 and 1 at its banks), UV.y is
-// metres along it from the spring. COLOR.r is how steep the bed is there
-// (0 level, 1 a fall), COLOR.a how much of the water shows (it fades in at
-// the spring and out where it goes under a path).
-// - Ripples and streaks slide downstream, faster where it's steep.
-// - It is clear at its edges and over the shallows, so the bed's pebbles
-//   show through, and deeper in colour down its middle.
-// - White water where it falls, and a thin broken line of foam at the banks.
+// metres along it from the spring. COLOR.r is how steep the water is there
+// (0 a level pool, 1 a fall), COLOR.a how much of it shows (it fades in at
+// the spring).
+// - Ripples and streaks slide downstream, faster where it falls.
+// - How deep the water is under each pixel is read from the depth of what's
+//   behind it: where it is thin (at the banks, round a stone, over the
+//   shallows) it thins out to nothing and gets a line of foam, and where it
+//   is deeper it takes its own colour.
+// - The bed seen through it bends a little with the ripples.
+// - White water where it falls, with streaks running down it.
 // - It mirrors the sky where you look along it.
 shader_type spatial;
-render_mode cull_disabled, specular_schlick_ggx, depth_draw_opaque;
+render_mode cull_disabled, specular_schlick_ggx;
 
-uniform vec4 shallow_colour : source_color = vec4(0.50, 0.72, 0.74, 1.0);
-uniform vec4 deep_colour : source_color = vec4(0.16, 0.40, 0.48, 1.0);
-uniform vec4 foam_colour : source_color = vec4(0.93, 0.96, 0.97, 1.0);
+uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+
+uniform vec4 shallow_colour : source_color = vec4(0.45, 0.70, 0.72, 1.0);
+uniform vec4 deep_colour : source_color = vec4(0.12, 0.36, 0.45, 1.0);
+uniform vec4 foam_colour : source_color = vec4(0.94, 0.97, 0.98, 1.0);
 // The sky the surface mirrors, added where you look along it.
-uniform vec4 sky_colour : source_color = vec4(0.75, 0.62, 0.66, 1.0);
-// How fast the water runs on level ground, and how much faster on a fall
-// (metres a second).
-uniform float flow_speed = 0.9;
-uniform float fall_speed = 2.6;
-// How see-through it is at its middle (its edges are always clearer).
-uniform float opacity : hint_range(0.0, 1.0) = 0.82;
-// The ripples: how many span a metre across and along, and how much they
-// tilt the surface.
-uniform vec2 ripple_scale = vec2(5.0, 1.6);
-uniform float ripple_strength : hint_range(0.0, 1.0) = 0.35;
-// How much white water there is on level ground and on a fall.
-uniform float foam_level : hint_range(0.0, 1.0) = 0.12;
-uniform float foam_fall : hint_range(0.0, 1.0) = 0.85;
+uniform vec4 sky_colour : source_color = vec4(0.80, 0.66, 0.68, 1.0);
+// How fast the water runs in a pool and down a fall (metres a second).
+uniform float flow_speed = 0.8;
+uniform float fall_speed = 3.2;
+// Water this deep (metres, along your line of sight) has its full colour;
+// thinner than [member foam_depth] it foams against what it touches.
+uniform float full_depth = 0.45;
+uniform float foam_depth = 0.07;
+// How strongly the water's own colour covers the bed at full depth.
+uniform float opacity : hint_range(0.0, 1.0) = 0.8;
+// The ripples: how many span a metre across and along, how much they tilt
+// the surface, and how far they bend the bed seen through them.
+uniform vec2 ripple_scale = vec2(5.0, 1.7);
+uniform float ripple_strength : hint_range(0.0, 1.0) = 0.4;
+uniform float refraction : hint_range(0.0, 0.1) = 0.018;
 
 varying float steep;
 varying float shows;
@@ -62,6 +69,14 @@ float flow(vec2 uv, float slide) {
 }
 
 
+// How far in front of the camera whatever is drawn at [param screen] is.
+float distance_behind(vec2 screen, mat4 inverse_projection) {
+	float raw = textureLod(depth_texture, screen, 0.0).r;
+	vec4 view = inverse_projection * vec4(screen * 2.0 - 1.0, raw, 1.0);
+	return -view.z / view.w;
+}
+
+
 void vertex() {
 	steep = COLOR.r;
 	shows = COLOR.a;
@@ -76,30 +91,45 @@ void fragment() {
 	// along.
 	float across = flow(UV + vec2(0.04, 0.0), slide) - here;
 	float along = flow(UV + vec2(0.0, 0.08), slide) - here;
-	NORMAL = normalize(NORMAL + (TANGENT * across + BINORMAL * along) * ripple_strength * 6.0);
+	vec2 tilt = vec2(across, along) * ripple_strength * 6.0;
+	NORMAL = normalize(NORMAL + TANGENT * tilt.x + BINORMAL * tilt.y);
 
-	// 0 at the banks, 1 down the middle.
-	float middle = 1.0 - abs(UV.x * 2.0 - 1.0);
-	float depth = smoothstep(0.0, 0.75, middle);
-	vec3 colour = mix(shallow_colour.rgb, deep_colour.rgb, depth * 0.85);
+	// How much water there is under this pixel, along the line of sight.
+	float surface = -VERTEX.z;
+	float thick = max(distance_behind(SCREEN_UV, INV_PROJECTION_MATRIX) - surface, 0.0);
+	// The bed, bent by the ripples (not where that would show something in
+	// front of the water).
+	vec2 bent = SCREEN_UV + tilt * refraction * clamp(thick * 3.0, 0.0, 1.0);
+	if (distance_behind(bent, INV_PROJECTION_MATRIX) < surface) {
+		bent = SCREEN_UV;
+	}
+	vec3 bed = textureLod(screen_texture, bent, 0.0).rgb;
+
+	float depth = smoothstep(0.0, full_depth, thick);
+	vec3 colour = mix(shallow_colour.rgb, deep_colour.rgb, depth);
 	// Brighter along the streaks' crests.
-	colour += vec3(0.07) * smoothstep(0.55, 0.85, here);
+	colour += vec3(0.08) * smoothstep(0.55, 0.85, here);
 
-	// White water: on a fall, and a broken thread of it at the banks.
-	float fall_foam = smoothstep(1.0 - mix(foam_level, foam_fall, steep), 1.0, here + steep * 0.25);
-	float bank_noise = noise(vec2(UV.x * 3.0, (UV.y - slide * 0.4) * 3.5));
-	float bank_foam = smoothstep(0.22, 0.05, middle) * smoothstep(0.45, 0.7, bank_noise);
-	float foam = clamp(max(fall_foam, bank_foam * 0.8), 0.0, 1.0);
-	colour = mix(colour, foam_colour.rgb, foam);
+	// White water: down a fall in streaks, and a broken line of foam
+	// wherever the water is thin against a bank or a stone.
+	float streaks = noise(vec2(UV.x * 9.0, (UV.y - slide) * 1.1));
+	float fall_foam = steep * smoothstep(0.15, 0.6, streaks * 0.6 + here * 0.7);
+	float contact = smoothstep(foam_depth, 0.0, thick)
+			* smoothstep(0.3, 0.6, noise(vec2(UV.x * 6.0, (UV.y - slide * 0.5) * 4.0)));
+	float foam = clamp(max(fall_foam, contact * 0.9), 0.0, 1.0);
 
 	// The sky, mirrored where you look along the water.
 	float glance = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	colour = mix(colour, sky_colour.rgb, glance * 0.45 * (1.0 - foam));
+	colour = mix(colour, sky_colour.rgb, glance * 0.5);
+	colour = mix(colour, foam_colour.rgb, foam);
 
-	ALBEDO = colour;
-	ROUGHNESS = mix(0.06, 0.6, foam);
-	SPECULAR = 0.6;
-	// Clear at the very edge, so it meets the pebbles softly.
-	float edge = smoothstep(0.0, 0.2, middle);
-	ALPHA = clamp(mix(opacity * mix(0.55, 1.0, depth), 1.0, foam) * edge * shows, 0.0, 1.0);
+	// The water's own colour over the bed, by how deep it is; the bed is put
+	// through as light, so the sun isn't laid on it twice.
+	float cover = clamp(max(opacity * mix(0.35, 1.0, depth), foam), 0.0, 1.0);
+	ALBEDO = colour * cover;
+	EMISSION = bed * (1.0 - cover);
+	ROUGHNESS = mix(0.05, 0.6, foam);
+	SPECULAR = 0.6 * cover;
+	// Thinning to nothing at its very edge.
+	ALPHA = clamp(smoothstep(0.0, 0.03, thick) * shows, 0.0, 1.0);
 }
