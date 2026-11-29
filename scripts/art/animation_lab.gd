@@ -4,8 +4,7 @@ extends Node3D
 ## without playing the game. Pick the boy or the girl, pick a clip (their own
 ## library, plus any imported into meshy/motion_tests, marked +), then play,
 ## pause, scrub, slow it down and orbit round it. Props to judge it against,
-## hand IK on or off, and the rowing before the clip (#278, the old code
-## rowing) beside the chosen clip or the game's own rowing.
+## hand IK on or off, and the game's own rowing beside the chosen clip.
 ##
 ## Run scenes/tools/animation_lab.tscn. Everything after the lone "--" is
 ## the lab's (all optional, and given, they set the lab up and so can
@@ -26,10 +25,6 @@ enum Prop { NONE, ROWBOAT, BOARD, POT }
 ## The game's own rowing, not a file: the boat's stroke playing the rowing
 ## clip, the hands held by IK (#291).
 const CODE_ROWING: StringName = &"(game rowing)"
-## The rowing before the clip (#278): a sitting clip bent by code, at the old
-## stroke's pace. Only to compare; it goes once the clip has been judged.
-const OLD_ROWING: StringName = &"(old code rowing)"
-const OLD_STROKE: StrokeData = preload("res://data/rowing/code_stroke.tres")
 const LIBRARY: String = "moves"
 const BOAT: PackedScene = preload("res://scenes/prototype/intro/rowboat.tscn")
 const BOY: CharacterParts = preload("res://data/characters/kid_boy.tres")
@@ -58,8 +53,6 @@ class Subject:
 	var boat: Rowboat
 	## Whether the game's own code drives it (rowing), not a clip.
 	var driven: bool = false
-	## Whether it rows the old way (#278).
-	var old: bool = false
 
 	func _init(figure: CharacterModel) -> void:
 		kid = figure
@@ -162,8 +155,8 @@ func select_prop(next: Prop) -> void:
 	set_camera(&"front")
 
 
-## Puts the second copy beside the first (needs the rowboat): the old code
-## rowing on the left, the chosen clip (or the game's rowing) on the right.
+## Puts the second copy beside the first (needs the rowboat): the game's own
+## rowing on the left, the chosen clip on the right.
 func set_compare(on: bool) -> void:
 	compare = on
 	if on:
@@ -206,7 +199,7 @@ func set_ik(on: bool) -> void:
 
 ## Whether [param clip_name] is rowing the game drives, not a clip.
 static func is_driving(clip_name: StringName) -> bool:
-	return clip_name == CODE_ROWING or clip_name == OLD_ROWING
+	return clip_name == CODE_ROWING
 
 
 ## Plays or pauses.
@@ -439,21 +432,16 @@ func _add_subject(kid: CharacterModel, at: Vector3) -> Subject:
 	return subject
 
 
-# One boat, or two to compare: the old code rowing, and the chosen clip or
-# the game's rowing.
+# One boat, or two to compare: the game's own rowing, and the chosen clip.
 func _build_boats() -> void:
 	var wanted: Array[StringName] = [clip]
 	if compare:
-		wanted = [OLD_ROWING, clip]
+		wanted = [CODE_ROWING, clip]
 	for index: int in wanted.size():
 		var boat: Rowboat = BOAT.instantiate() as Rowboat
 		var rower: RowerFigure = boat.get_node("Rower") as RowerFigure
 		var kid: CharacterModel = boat.get_node("Rower/Character") as CharacterModel
 		kid.parts_override = _parts()
-		var old: bool = wanted[index] == OLD_ROWING
-		rower.code_rowing = old
-		if old:
-			boat.stroke = OLD_STROKE
 		boat.controls_enabled = is_driving(wanted[index])
 		boat.position = Vector3(BOAT_SPACING * (index * 2 - 1) if compare else 0.0, 0.0, 0.0)
 		_stage.add_child(boat)
@@ -461,7 +449,6 @@ func _build_boats() -> void:
 		subject.boat = boat
 		subject.rower = rower
 		subject.driven = is_driving(wanted[index])
-		subject.old = old
 		_subjects.append(subject)
 	_hold_stroke(_any_driven())
 
@@ -473,8 +460,8 @@ func _any_driven() -> bool:
 	return false
 
 
-# The longest stroke on the stage (the old rowing's is shorter than the
-# clip's), so a sheet of the driven rowing covers a whole stroke of each.
+# The longest stroke on the stage, so a sheet of the driven rowing covers a
+# whole stroke.
 func _stroke_seconds() -> float:
 	var longest: float = 0.0
 	for subject: Subject in _subjects:
@@ -594,7 +581,6 @@ func _list_clips() -> void:
 			if not _subjects.is_empty() else null
 	if prop == Prop.ROWBOAT:
 		_clips.append(CODE_ROWING)
-		_clips.append(OLD_ROWING)
 	if first != null and first.has_animation_library(LIBRARY):
 		var names: PackedStringArray = first.get_animation_library(LIBRARY).get_animation_list()
 		var plain: Array[StringName] = []

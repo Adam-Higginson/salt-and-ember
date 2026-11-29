@@ -45,11 +45,8 @@ func test_the_boat_and_the_comparison_add_a_second_kid() -> void:
 
 	lab.set_compare(true)
 	assert_int(lab.kids().size()).is_equal(2)
-	# The old code rowing on the left, at its old pace; the game's on the right.
-	assert_bool(lab._subjects[0].rower.code_rowing).is_true()
-	assert_object(lab._subjects[0].boat.stroke).is_same(AnimationLab.OLD_STROKE)
-	assert_bool(lab._subjects[1].rower.code_rowing).is_false()
-	assert_bool(lab._subjects[1].driven).is_true()
+	# The game's own rowing on the left.
+	assert_bool(lab._subjects[0].driven).is_true()
 
 	lab.select_prop(AnimationLab.Prop.NONE)
 	assert_int(lab.kids().size()).is_equal(1)
@@ -160,7 +157,7 @@ func test_a_contact_sheet_lays_its_frames_out_in_a_grid() -> void:
 	assert_int(sheet.get_height()).is_equal(36 + 2 * (270 + 8))
 
 
-func test_the_boat_with_no_clip_chosen_is_driven_by_the_code_rowing() -> void:
+func test_the_boat_with_no_clip_chosen_is_driven_by_the_game_rowing() -> void:
 	var lab: AnimationLab = auto_free(AnimationLab.new())
 	lab.prop = AnimationLab.Prop.ROWBOAT
 	add_child(lab)

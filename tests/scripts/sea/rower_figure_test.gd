@@ -2,68 +2,14 @@ extends GameTestSuite
 ## Tests for RowerFigure's rowing (#291): the kid shows the rowing clip at
 ## the boat's stroke time, twists into a turn, only breathes at rest, leans
 ## the greybox when the art is missing, and with the kids' art the IK keeps
-## the palms on the handles and the handles clear of the face. The first
-## tests are the old code rowing's stance (#278), kept to compare in the
-## Animation Lab until the clip has been judged.
+## the palms on the handles and the handles clear of the face.
 
 const BOAT_SCENE: String = "res://scenes/prototype/intro/rowboat.tscn"
-const DRIVE: float = 0.45
-const CATCH: float = 0.4
-const FINISH: float = -0.2
-const ROLL: float = 0.1
-const BOB: float = 0.07
 
 
 func after_test() -> void:
 	CharacterModel.packs_enabled = false
 	Game.set_look(PlayerLook.Body.BOY)
-
-
-# --- The stroke, worked out ------------------------------------------------------
-
-
-func test_forward_at_the_catch_and_back_at_the_finish() -> void:
-	var at_catch: RowingStance = _stance_at(0.0)
-	var at_finish: RowingStance = _stance_at(DRIVE)
-
-	assert_float(at_catch.lean).is_equal_approx(CATCH, 0.001)
-	assert_float(at_catch.legs).is_equal_approx(-1.0, 0.001)
-	assert_float(at_finish.lean).is_equal_approx(FINISH, 0.001)
-	assert_float(at_finish.legs).is_equal_approx(1.0, 0.001)
-	# Round to the next catch, just the same.
-	assert_float(_stance_at(0.999).lean).is_equal_approx(CATCH, 0.01)
-
-
-func test_on_the_drive_the_legs_push_before_the_body_swings() -> void:
-	var early: RowingStance = _stance_at(DRIVE * 0.3)
-
-	var legs_done: float = inverse_lerp(-1.0, 1.0, early.legs)
-	var body_done: float = inverse_lerp(CATCH, FINISH, early.lean)
-	assert_float(legs_done).is_greater(body_done + 0.2)
-
-
-func test_on_the_recovery_the_body_swings_before_the_knees_come_up() -> void:
-	var midway: RowingStance = _stance_at(DRIVE + (1.0 - DRIVE) * 0.5)
-
-	var body_done: float = inverse_lerp(FINISH, CATCH, midway.lean)
-	var legs_done: float = inverse_lerp(1.0, -1.0, midway.legs)
-	assert_float(body_done).is_greater(legs_done + 0.2)
-
-
-func test_the_stroke_never_jumps() -> void:
-	var was: RowingStance = _stance_at(0.0)
-	for step: int in range(1, 201):
-		var now: RowingStance = _stance_at(step / 200.0)
-		assert_float(absf(now.lean - was.lean)).is_less(0.03)
-		assert_float(absf(now.legs - was.legs)).is_less(0.08)
-		was = now
-
-
-func test_at_rest_it_only_breathes() -> void:
-	for step: int in 40:
-		var resting: RowingStance = RowerFigure.rest_stance(step * 0.1, 0.03, 3.6)
-		assert_float(absf(resting.lean)).is_less_equal(0.03)
-		assert_float(resting.legs).is_equal(0.0)
 
 
 # --- In the boat -------------------------------------------------------------------
@@ -99,7 +45,7 @@ func test_turning_twists_the_shoulders_towards_the_harder_oar() -> void:
 
 	await walk(runner, "move_right", 90)
 	# To starboard, pulling the port oar: the rower's right hand, facing aft.
-	assert_float(rower._stance.twist).is_greater(deg_to_rad(4.0))
+	assert_float(rower._twist).is_greater(deg_to_rad(4.0))
 
 
 func test_standing_up_lets_go_of_the_oars() -> void:
@@ -227,10 +173,6 @@ func _check_handles_clear(look: PlayerLook.Body) -> void:
 			% closest[0]).is_greater(0.15)
 	assert_float(closest[1]).override_failure_message("a handle rose %.3f m above the chest"
 			% closest[1]).is_less_equal(0.0)
-
-
-func _stance_at(phase: float) -> RowingStance:
-	return RowerFigure.stroke_stance(phase, DRIVE, CATCH, FINISH, ROLL, BOB)
 
 
 # Where [param bone] is in [param skeleton]'s own space, or the origin if

@@ -233,8 +233,8 @@ const CHOP_CONTACT: float = 0.62
 			_strike_hold_up(true)
 		elif posed and hold_up < was and _held_up:
 			_strike_hold_up(false)
-## Things for the hands to hold while they're free (an oar's handle each,
-## rowing, #278): the left hand reaches for [member grip_left], the right
+## Things for the hands to hold while they're free (the Animation Lab's
+## knife and board; rowing has its own [RowingRig], #291): the left hand reaches for [member grip_left], the right
 ## for [member grip_right], as far as [member grip] (0 not at all, 1
 ## holding). Holding something up wins over them.
 @export var grip_left: Node3D
@@ -304,9 +304,6 @@ const CHOP_CONTACT: float = 0.62
 		outfit_name = value
 		_change_outfit()
 
-## How the body sits at the oars (#278), worked out by [RowerFigure] each
-## frame: all zero, the sitting animation as it is. See [RowingPose].
-var rowing: RowingStance = RowingStance.new()
 ## A clip shown at one moment, chosen each frame by whoever times it (the
 ## rowing, #291: [RowerFigure] shows the stroke where the boat has it), in
 ## place of the pose's animation. Empty plays the pose as usual.
@@ -365,8 +362,6 @@ var _chop_arm: ArmReach = null
 var _head: HeadLook = null
 ## What lets the legs hang when afloat.
 var _legs: FloatingLegs = null
-## What bends the body to [member rowing].
-var _rowing_pose: RowingPose = null
 var _duellist: Duellist = null
 ## How high a toe joint is when its boot's sole is on the floor, in metres
 ## above this node: measured from the rest pose when the character is built.
@@ -899,7 +894,6 @@ func _build(parts: CharacterParts) -> void:
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
 	_show_eyes()
-	_add_rowing_pose()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.amount = reach
@@ -1055,7 +1049,6 @@ func _hook_whole() -> void:
 	_place_hands()
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
-	_add_rowing_pose()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.upper_bone = StringName(_bone("upperarm_l"))
@@ -1537,7 +1530,6 @@ func _undress() -> void:
 	_chop_arm = null
 	_head = null
 	_legs = null
-	_rowing_pose = null
 	_act_left = 0.0
 	_recovery = &""
 
@@ -1566,18 +1558,6 @@ func _aim_lifts() -> void:
 		# The character faces -Z, so its right hand is towards +X.
 		_lifts[0].target = point - across
 		_lifts[1].target = point + across
-
-
-# Adds what bends the body to [member rowing], before anything that moves
-# the arms, so they reach from where the body has leant to.
-func _add_rowing_pose() -> void:
-	_rowing_pose = RowingPose.new()
-	_rowing_pose.name = "RowingPose"
-	_rowing_pose.stance = rowing
-	# The packs' own bone names need no mapping.
-	if _whole:
-		_rowing_pose.bones = _whole_bones
-	skeleton.add_child(_rowing_pose)
 
 
 # Shows [member shown_clip] at [member shown_at], paused: whoever times it

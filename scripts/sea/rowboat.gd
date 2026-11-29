@@ -70,8 +70,10 @@ signal stroked
 ## How big the splash is where each blade bites, as a share of a wave's
 ## splash ([method SeaSplashes.splash]'s grow). 0: no splash.
 @export var catch_splash: float = 0.4
-## Played at the blades as they bite. Empty: silent.
+## Played at the blades as they bite, at about [member catch_pitch]. Empty:
+## silent.
 @export var catch_sound: AudioStream
+@export var catch_pitch: float = 1.0
 
 ## How far the boat has tipped over, in radians about its length: 0 upright,
 ## about 1.9 on its side and keeled over (the capsize, #230). Added to the
@@ -294,7 +296,7 @@ func _on_blade_in() -> void:
 			_catch_player.volume_db = -8.0
 			add_child(_catch_player)
 		_catch_player.stream = catch_sound
-		_catch_player.pitch_scale = randf_range(0.9, 1.1)
+		_catch_player.pitch_scale = catch_pitch * randf_range(0.9, 1.1)
 		_catch_player.play()
 
 

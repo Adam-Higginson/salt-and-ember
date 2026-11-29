@@ -984,7 +984,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 ## The kid at the oars (#278)
 
-**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingPose` (`scripts/art/rowing_pose.gd`) leans the spine, rolls the shoulders and draws the legs up for each stroke, before `ArmReach` puts the hands on the oars.
+**Posing bones from code after the animation (`SkeletonModifier3D`).** A node under a `Skeleton3D` that gets a turn each frame, after the animation has posed the bones, to turn some of them itself (`set_bone_pose_rotation`). Modifiers run in the order they sit under the skeleton, so one that leans the body goes before one that reaches the arms. *Ours:* `RowingTwist` (`scripts/art/rowing_twist.gd`) twists the shoulders into a turn and breathes the body at rest, before the arms' IK puts the hands on the oars (#291; it replaced `RowingPose`, which bent a sitting pose into a stroke).
 
 **Two-bone IK (a bent elbow).** To put a hand exactly on a point nearer than the arm is long, the upper arm, forearm and the reach make a triangle: knowing all three sides fixes how far along the reach the elbow sits and how far out from it. A "pole" direction picks which way the elbow bends (down and back, for rowing). *Ours:* `ArmReach.elbow_for()`.
 

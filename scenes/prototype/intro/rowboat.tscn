@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/water/pot_dip.wav" id="20_catch"]
 [ext_resource type="Script" path="res://scripts/sea/rowboat.gd" id="1_boat"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="2_wood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="3_dark"]
@@ -64,6 +65,8 @@ editor_description = "Meshy models (docs/meshy.md, Model library): hull assets/t
 script = ExtResource("1_boat")
 float_height = 0.3
 oar_sweep_degrees = 20.0
+catch_sound = ExtResource("20_catch")
+catch_pitch = 0.7
 
 [node name="Hull" type="Node3D" parent="."]
 
