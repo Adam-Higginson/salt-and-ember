@@ -10,9 +10,9 @@ extends Node3D
 
 
 func _ready() -> void:
-	Game.pockets.changed.connect(_refresh)
+	Game.pockets.kept.connect(_refresh)
 	_refresh()
 
 
-func _refresh() -> void:
+func _refresh(_id: StringName = &"") -> void:
 	visible = Game.pockets.has(id)

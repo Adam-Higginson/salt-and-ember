@@ -71,7 +71,7 @@ func use(player: Player3D) -> void:
 	if first:
 		Game.dialogue.set_flag(flag())
 		if keepsake:
-			Game.pockets.add(id)
+			Game.pockets.keep(id)
 			_hide_taken()
 		found.emit(player)
 	_play(player)

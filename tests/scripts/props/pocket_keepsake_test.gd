@@ -18,7 +18,7 @@ func test_the_bunk_has_no_shell_until_you_find_one() -> void:
 
 
 func test_the_shell_you_took_is_by_your_bunk() -> void:
-	Game.pockets.add(&"shell")
+	Game.pockets.keep(&"shell")
 
 	var shell: Node3D = _new_things().get_node("Shell") as Node3D
 
@@ -28,7 +28,7 @@ func test_the_shell_you_took_is_by_your_bunk() -> void:
 func test_it_appears_the_moment_the_shell_goes_in_your_pockets() -> void:
 	var shell: Node3D = _new_things().get_node("Shell") as Node3D
 
-	Game.pockets.add(&"shell")
+	Game.pockets.keep(&"shell")
 
 	assert_bool(shell.visible).is_true()
 

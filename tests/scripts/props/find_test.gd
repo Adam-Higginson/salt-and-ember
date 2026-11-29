@@ -37,7 +37,7 @@ func test_the_shell_is_taken_only_once() -> void:
 	pool.use(_player)
 
 	assert_int(count[0]).is_equal(1)
-	assert_int(Game.pockets.ids().size()).is_equal(1)
+	assert_int(Game.pockets.keepsakes().size()).is_equal(1)
 
 
 func test_a_shell_already_taken_is_gone_when_you_come_back() -> void:
