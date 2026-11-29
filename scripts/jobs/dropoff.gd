@@ -50,6 +50,10 @@ func put_in(player: Player3D) -> bool:
 		return false
 	player.toolbar.take_item(_slot_of(player))
 	count += 1
+	# Another to put in? Hold it, so Use is offered again straight away.
+	var next: int = _slot_of(player)
+	if not is_complete() and next != -1:
+		player.toolbar.select(next)
 	received.emit(count)
 	if is_complete():
 		_reach.enabled = false

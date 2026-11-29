@@ -164,7 +164,7 @@ shape = SubResource("BasketReach")
 
 [node name="HillCottageDoor" type="Node3D" parent="."]
 editor_description = "The door of the cottage on the hill, Cottage4 (the gardener's delivery: veg), on its east face, on the flat terrace (so no GroundSnap). Hold the basket and press Use to set it down; the old woman inside thanks you."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 16.42, 61.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 16.42, 62.7)
 script = ExtResource("3_dropoff")
 accepts = &"vegetable_basket"
 needed = 1
@@ -192,7 +192,7 @@ shape = SubResource("DoorReach")
 
 [node name="ToyBoat" type="Node3D" parent="."]
 editor_description = "Your twin's lost toy boat, washed up on the shingle (their job: boat). Interact picks it up; the twin pays you when you hand it over by talking."
-transform = Transform3D(1.5035, 0, 0.5472, 0, 1.6, 0, -0.5472, 0, 1.5035, 20.0, 0.5, 14.5)
+transform = Transform3D(2.067, 0, 0.752, 0, 2.2, 0, -0.752, 0, 2.067, 20.0, 0.5, 14.5)
 script = ExtResource("2_haul")
 item = ExtResource("11_boat")
 prompt_text = "Pick up the toy boat"

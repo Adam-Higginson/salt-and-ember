@@ -61,6 +61,8 @@ func test_both_crabs_in_the_basket_finish_the_job_and_the_fisherman_pays() -> vo
 
 	assert_bool(basket.put_in(_player)).is_true()
 	assert_int(_job(&"crabs").state()).is_not_equal(SideJob.State.DONE)
+	# The other crab is in hand now, so Use is offered again straight away.
+	assert_object(_player.toolbar.top()).is_not_null()
 	assert_bool(basket.put_in(_player)).is_true()
 
 	assert_bool(basket.is_complete()).is_true()
