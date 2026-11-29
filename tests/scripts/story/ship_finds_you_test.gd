@@ -124,6 +124,12 @@ func test_the_beats_come_in_order_once_each_and_hand_over_to_the_dark_deck() -> 
 	_finds_you.bell_tolled.connect(func() -> void: tolls[0] += 1)
 	var done: Array[int] = [0]
 	_finds_you.finished.connect(func() -> void: done[0] += 1)
+	# Her carved name keeps an ember glow after the flash, then settles.
+	var ember_before: float = _finds_you.name_glow()
+	var ember_at_flash: Array[float] = [0.0]
+	_finds_you.beat_changed.connect(func(beat: ShipFindsYou.Beat) -> void:
+		if beat == ShipFindsYou.Beat.TITLE:
+			ember_at_flash[0] = _finds_you.name_glow())
 
 	# The whole thing, played at four times the pace.
 	Engine.time_scale = 4.0
@@ -139,6 +145,9 @@ func test_the_beats_come_in_order_once_each_and_hand_over_to_the_dark_deck() -> 
 	assert_int(his_lines.size()).is_equal(1)
 	assert_int(tolls[0]).is_equal(_finds_you.tolls)
 	assert_int(done[0]).is_equal(1)
+	assert_float(ember_at_flash[0]).is_equal_approx(_finds_you.ember_after_flash, 0.001)
+	assert_float(ember_at_flash[0]).is_greater(ember_before)
+	assert_float(_finds_you.name_glow()).is_equal_approx(ember_before, 0.001)
 	_assert_on_the_dark_deck()
 
 

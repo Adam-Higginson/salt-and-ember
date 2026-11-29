@@ -61,6 +61,9 @@ const SECTIONS: Dictionary[StringName, Beat] = {
 }
 ## The animation the climber holds, a moment at a time, going up the ladder.
 const CLIMB_ANIMATION: StringName = &"ClimbUp_1m"
+## The carving's setting for how brightly its grooves glow (see
+## shaders/carved_name.gdshader).
+const EMBER_GLOW: StringName = &"ember_glow"
 ## What went down with the boat when she capsized: the rower greybox, the
 ## lantern's pole (he's in your arms now), the gear and the oars.
 const LOST_GEAR: PackedStringArray = ["Rower", "BowPole", "Gear", "OarPort", "OarStarboard"]
@@ -83,6 +86,9 @@ const LOST_GEAR: PackedStringArray = ["Rower", "BowPole", "Gear", "OarPort", "Oa
 @export var fade: ScreenFade
 ## The ship's bell, which tolls as she comes out of the fog.
 @export var bell: ShipsBell
+## Her carved name on her stern (the old title's nameboard): the lightning
+## shows it, and its grooves keep an ember glow for a while after.
+@export var name_board: CarvedName
 
 @export_group("The storm")
 ## How hard it's raining (the weather's intensity, 0 to 1).
@@ -103,6 +109,12 @@ const LOST_GEAR: PackedStringArray = ["Rower", "BowPole", "Gear", "OarPort", "Oa
 @export var toll_seconds: float = 2.6
 ## Whether she gets under way again once you're aboard.
 @export var sail_on_after: bool = true
+
+@export_group("Her name")
+## How brightly the grooves of her carved name glow just after the flash,
+## and how many seconds that takes to die back to their usual faint ember.
+@export var ember_after_flash: float = 0.6
+@export var ember_seconds: float = 5.0
 
 @export_group("The climb")
 ## How far up the ladder you are, 0 to 1: the first [member swim_share] is
@@ -139,6 +151,9 @@ var _wind_ease_was: float = 0.0
 var _lightning_floor_was: float = -1.0
 # Where you cling, in the Afloat frame, before the climb moves you.
 var _clinging: Transform3D = Transform3D.IDENTITY
+# The carving's own ember glow, while the flash's lingers (-1 when it isn't).
+var _ember_was: float = -1.0
+var _ember_tween: Tween = null
 
 @onready var _surfacing: Node3D = $Surfacing
 @onready var _boat: Rowboat = $Surfacing/Rowboat
@@ -225,6 +240,22 @@ func title_was_dropped() -> bool:
 ## the climb.
 func come_aboard_point() -> Vector3:
 	return _come_aboard.global_position
+
+
+## How brightly the grooves of her carved name glow now (see
+## [member ember_after_flash]), or -1 without a name board.
+func name_glow() -> float:
+	var material: ShaderMaterial = _name_material()
+	if material == null:
+		return -1.0
+	var value: Variant = material.get_shader_parameter(EMBER_GLOW)
+	# A setting the material leaves alone is the shader's own default.
+	if value == null and material.shader != null:
+		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), EMBER_GLOW)
+	if value == null:
+		return 0.0
+	var glow: float = value
+	return glow
 
 
 func _listen() -> void:
@@ -358,7 +389,40 @@ func _set_beat(next: Beat) -> void:
 	if next == Beat.BELL:
 		_tolls_left = tolls
 		_toll_clock = 0.0
+	elif next == Beat.TITLE:
+		_kindle_the_name()
 	beat_changed.emit(next)
+
+
+# The lightning shows her name: its grooves flare with ember, then die back
+# slowly to their usual glow. Not while the cutscene's being skipped.
+func _kindle_the_name() -> void:
+	var material: ShaderMaterial = _name_material()
+	if material == null or (_conversation != null and _conversation.is_skipping()):
+		return
+	if _ember_was < 0.0:
+		_ember_was = name_glow()
+	material.set_shader_parameter(EMBER_GLOW, ember_after_flash)
+	_ember_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var glow_at: Callable = func(glow: float) -> void:
+		material.set_shader_parameter(EMBER_GLOW, glow)
+	_ember_tween.tween_method(glow_at, ember_after_flash, _ember_was, ember_seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+# Back to the carving's own glow, at once.
+func _settle_the_name() -> void:
+	if _ember_tween != null:
+		_ember_tween.kill()
+		_ember_tween = null
+	var material: ShaderMaterial = _name_material()
+	if material != null and _ember_was >= 0.0:
+		material.set_shader_parameter(EMBER_GLOW, _ember_was)
+	_ember_was = -1.0
+
+
+func _name_material() -> ShaderMaterial:
+	return name_board.material_override as ShaderMaterial if name_board != null else null
 
 
 # Her bell, out in the fog. Not while the cutscene's being skipped.
@@ -389,6 +453,7 @@ func _finish() -> void:
 	_tolls_left = 0
 	_put_away()
 	_calm_the_storm()
+	_settle_the_name()
 	var spirit: LanternSpirit = _spirit()
 	if spirit != null:
 		spirit.let_go()
