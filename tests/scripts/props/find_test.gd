@@ -84,6 +84,29 @@ func test_every_find_has_lines_and_the_bell_ringer_knows_the_carving() -> void:
 	assert_bool(bell_ringer.has_section(&"carving")).is_true()
 
 
+func test_the_bell_ringer_only_talks_of_the_carving_once_youve_seen_it() -> void:
+	var tree: DialogueTree = DialogueLibrary.reread(&"bell_ringer")
+	var state: DialogueState = DialogueState.new()
+	var runner: DialogueRunner = DialogueRunner.new()
+	runner.start(tree, state, &"ask")
+	assert_int(_replies(runner).size()).is_equal(2)
+	assert_array(_replies(runner)).not_contains(["(Ask about the carving)"])
+
+	state.set_flag(&"find_carving")
+	runner.start(tree, state, &"ask")
+
+	assert_int(_replies(runner).size()).is_equal(3)
+	assert_array(_replies(runner)).contains(["(Ask about the carving)"])
+
+
+# What a runner is offering, as the texts of the replies.
+func _replies(runner: DialogueRunner) -> Array[String]:
+	var texts: Array[String] = []
+	for choice: DialogueStep in runner.choices:
+		texts.append(choice.text)
+	return texts
+
+
 # A running world: a player and a conversation, and the scene at [param path].
 func _build(path: String) -> Node3D:
 	_player = new_player_3d_on_floor()

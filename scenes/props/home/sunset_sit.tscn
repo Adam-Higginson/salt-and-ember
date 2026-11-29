@@ -20,7 +20,7 @@ shape = SubResource("ReachShape")
 
 [node name="View" type="Camera3D" parent="."]
 editor_description = "Where the camera settles while you sit: behind and a little above and to the side of you, looking along -Z (this node's forward), down the chain to the buoy. Select it and tick Preview to see the frame."
-transform = Transform3D(1, 0, 0, 0, 0.9848, 0.1736, 0, -0.1736, 0.9848, 0.7, 1.5, 2.4)
+transform = Transform3D(1, 0, 0, 0, 0.9877, 0.1564, 0, -0.1564, 0.9877, 1.0, 2.5, 3.4)
 fov = 55.0
 
 [node name="Music" type="AudioStreamPlayer" parent="."]

@@ -10,6 +10,13 @@ extends Node3D
 ## it), [code]Seat[/code] (a [Marker3D]: where you sit, facing along -Z),
 ## [code]View[/code] (a [Camera3D]: the framing, which the camera swings to)
 ## and [code]Music[/code] (an [AudioStreamPlayer]).
+##
+## Anything in the group [constant HIDDEN_GROUP] (the HUD, the help text) is
+## hidden while you sit, and shown again after.
+
+## The group of screen furniture (a CanvasItem or CanvasLayer) hidden while
+## you sit.
+const HIDDEN_GROUP: StringName = &"hides_while_sitting"
 
 ## Emitted when you've sat down.
 signal sat
@@ -27,8 +34,6 @@ signal stood
 @export var music_fade: float = 3.0
 ## How loud the music is at its fullest, in decibels.
 @export var music_db: float = -8.0
-## The player's HUD, hidden while you sit.
-@export var hud: CanvasItem
 
 var _player: Player3D = null
 var _sitting: bool = false
@@ -36,6 +41,8 @@ var _since: float = 0.0
 var _rest: Transform3D
 var _rest_fov: float = 50.0
 var _tween: Tween = null
+## What was hidden for the sit, and whether it was showing.
+var _hidden: Dictionary[Node, bool] = {}
 
 @onready var _reach: Interactable3D = $Reach
 @onready var _seat: Marker3D = $Seat
@@ -101,8 +108,7 @@ func use(player: Player3D) -> void:
 	player.global_position = _seat.global_position
 	player.velocity = Vector3.ZERO
 	player.rotation.y = _seat.global_rotation.y
-	if hud != null:
-		hud.visible = false
+	_hide_screen()
 	_swing_to_view()
 	_start_music()
 	sat.emit()
@@ -155,9 +161,35 @@ func _finish_standing() -> void:
 	_view.global_transform = _rest
 	_view.fov = _rest_fov
 	_player.controls_enabled = true
-	if hud != null:
-		hud.visible = true
+	_show_screen()
 	stood.emit()
+
+
+func _hide_screen() -> void:
+	_hidden.clear()
+	for node: Node in get_tree().get_nodes_in_group(HIDDEN_GROUP):
+		var item: CanvasItem = node as CanvasItem
+		var layer: CanvasLayer = node as CanvasLayer
+		if item != null:
+			_hidden[node] = item.visible
+			item.visible = false
+		elif layer != null:
+			_hidden[node] = layer.visible
+			layer.visible = false
+
+
+func _show_screen() -> void:
+	for node: Node in _hidden:
+		if not is_instance_valid(node):
+			continue
+		var was_showing: bool = _hidden[node]
+		var item: CanvasItem = node as CanvasItem
+		var layer: CanvasLayer = node as CanvasLayer
+		if item != null:
+			item.visible = was_showing
+		elif layer != null:
+			layer.visible = was_showing
+	_hidden.clear()
 
 
 # The music plays round and round while you sit: a WAV needs its loop set.
@@ -168,7 +200,9 @@ func _loop_music() -> void:
 	wav = wav.duplicate() as AudioStreamWAV
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
-	wav.loop_end = wav.data.size() / (2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1) 			/ (2 if wav.stereo else 1)
+	var bytes_per_sample: int = 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+	var channels: int = 2 if wav.stereo else 1
+	wav.loop_end = wav.data.size() / (bytes_per_sample * channels)
 	_music.stream = wav
 
 

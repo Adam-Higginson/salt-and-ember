@@ -345,7 +345,7 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 11
 text = "Row: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
 
-[node name="WalkHelp" type="Label" parent="Screen"]
+[node name="WalkHelp" type="Label" parent="Screen" groups=["hides_while_sitting"]]
 visible = false
 anchor_top = 1.0
 anchor_right = 1.0
@@ -610,7 +610,7 @@ editor_description = "The conversation engine (#294): the lantern's talk over th
 [node name="Conversation" type="Node" parent="Story"]
 script = ExtResource("107_talk")
 
-[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud")]
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud") groups=["hides_while_sitting"]]
 player = NodePath("../Player")
 
 [node name="JettyStand" type="Marker3D" parent="."]
