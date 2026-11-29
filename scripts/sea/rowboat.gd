@@ -19,7 +19,12 @@ extends Node3D
 ## rises, the water carries the boat along and your strokes and turns count
 ## for less; at full takeover the oars still move but do nothing.
 
-## Emitted at the start of each stroke's drive, when the blades bite.
+## Emitted as the blades drop into the water at the start of each drive.
+signal blade_in
+## Emitted as the blades lift out at the end of the drive.
+signal blade_out
+## Emitted with [signal blade_in], when the blades bite: kept for whatever
+## follows the strokes (a shoal startling).
 signal stroked
 
 ## The current that can carry the boat away. Optional.
@@ -28,13 +33,12 @@ signal stroked
 @export var controls_enabled: bool = true
 
 @export_group("Rowing")
+## The stroke's timing (#291), measured off the rowing clip: how long it
+## takes, when the blades are in, how the oars swing. The rower plays the
+## same clip at the same moment.
+@export var stroke: StrokeData = preload("res://data/rowing/relaxed_stroke.tres")
 ## How hard a stroke pushes at its peak, in metres per second per second.
 @export var stroke_power: float = 5.0
-## Seconds per stroke, catch to catch.
-@export var stroke_seconds: float = 1.3
-## The share of each stroke spent pulling (the drive); the rest is the
-## recovery, when the blades come back through the air.
-@export_range(0.1, 0.9) var drive_share: float = 0.45
 ## How hard backing water pushes astern, as a share of a forward stroke.
 @export_range(0.0, 1.0) var backing_share: float = 0.4
 ## How much the water slows the boat going forward, per second. Low: it glides.
@@ -60,14 +64,9 @@ signal stroked
 @export var max_tilt_degrees: float = 12.0
 
 @export_group("Oars")
-## How far the oars sweep fore and aft of square, in degrees.
+## How far the oars sweep fore and aft of square, in degrees. How far the
+## blades dip comes from the stroke: the handles rise as the hands do.
 @export var oar_sweep_degrees: float = 32.0
-## How far the blades dip into the water on the drive, in degrees.
-@export var oar_dip_degrees: float = 3.5
-## How quickly the oars follow the stroke, per second: high enough to keep
-## up, low enough that they ease in and out of rest instead of jumping, and
-## round off the turn at each end of the stroke.
-@export var oar_ease: float = 14.0
 
 ## How far the boat has tipped over, in radians about its length: 0 upright,
 ## about 1.9 on its side and keeled over (the capsize, #230). Added to the
@@ -80,10 +79,14 @@ var velocity: Vector2 = Vector2.ZERO
 var heading: float = 0.0
 
 var _turn_rate: float = 0.0
-var _stroke_phase: float = 0.0
+## Seconds into the stroke, from the catch. Resting, it's the stroke's rest.
+var _stroke_time: float = 0.0
+## Whether the stroke is moving on (rowing, or finishing a stroke).
+var _moving: bool = false
+## Whether the stick is rowing.
 var _stroking: bool = false
 var _sea: Sea = null
-## The oars' swing and dip as shown, in radians, easing after the stroke.
+## The oars' swing and dip as shown, in radians.
 var _oar_angle: float = 0.0
 var _oar_dip: float = 0.0
 
@@ -93,6 +96,8 @@ var _oar_dip: float = 0.0
 
 func _ready() -> void:
 	heading = rotation.y
+	_stroke_time = stroke.rest
+	_pose_oars()
 
 
 func _physics_process(delta: float) -> void:
@@ -102,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	# Forward on the stick is up, which get_vector gives as negative y.
 	row(-input.y, input.x, delta)
 	ride()
-	_pose_oars(delta)
+	_pose_oars()
 
 
 ## One tick of rowing: [param pull] from -1 (backing water) to 1 (rowing
@@ -113,7 +118,7 @@ func row(pull: float, turn: float, delta: float) -> void:
 	_advance_stroke(pull, delta)
 
 	var forward: Vector2 = forward_of(heading)
-	var thrust: float = stroke_push(_stroke_phase, drive_share) * stroke_power * share
+	var thrust: float = stroke.push_at(_stroke_time) * stroke_power * share
 	if _stroking:
 		thrust *= pull if pull > 0.0 else pull * backing_share
 	else:
@@ -166,15 +171,29 @@ func own_share() -> float:
 	return 1.0 - current.takeover if current != null else 1.0
 
 
-## Where the oars are in their stroke, 0 to 1: 0 is the catch (blades in,
-## forward), [member drive_share] is the end of the drive.
+## Where the oars are in their stroke, 0 to 1: 0 is the catch (blades about
+## to go in, forward), the stroke's finish over its length the end of the
+## drive.
 func stroke_phase() -> float:
-	return _stroke_phase
+	return _stroke_time / stroke.length if stroke.length > 0.0 else 0.0
+
+
+## Seconds into the stroke, from the catch: the moment of the rowing clip
+## the rower shows.
+func stroke_time() -> float:
+	return _stroke_time
 
 
 ## Whether the oars are working (rowing, or finishing a stroke).
 func is_stroking() -> bool:
-	return _stroking or _stroke_phase > 0.0
+	return _moving
+
+
+## Puts the stroke at [param seconds] from the catch and the oars with it,
+## without rowing: for showing a moment of the stroke (the Animation Lab).
+func set_stroke_time(seconds: float) -> void:
+	_stroke_time = stroke.wrap_time(seconds)
+	_pose_oars()
 
 
 ## Where the oars are in their swing, as shown: 1 at the catch (handles
@@ -202,14 +221,6 @@ static func right_of(yaw: float) -> Vector2:
 	return Vector2(cos(yaw), -sin(yaw))
 
 
-## How hard a stroke pushes at [param phase] (0 to 1 through the stroke), 0
-## to 1: a smooth surge through the drive, nothing on the recovery.
-static func stroke_push(phase: float, drive: float) -> float:
-	if phase <= 0.0 or phase >= drive:
-		return 0.0
-	return sin(PI * phase / drive)
-
-
 ## The pitch and roll, in radians, for a boat whose bow, stern, port and
 ## starboard sit at these sea heights, [param half] (half its beam and length)
 ## apart, each limited to [param max_tilt]. Positive pitch lifts the bow;
@@ -222,40 +233,35 @@ static func tilt_from_heights(bow: float, stern: float, port: float, starboard: 
 
 
 # Moves the stroke on while rowing. Letting go finishes the stroke under way,
-# so the oars come back to rest rather than freezing mid-air.
+# so the oars come back to rest rather than freezing mid-air: it stops at the
+# stroke's rest, where it starts from.
 func _advance_stroke(pull: float, delta: float) -> void:
 	var rowing: bool = absf(pull) > 0.1
-	if not rowing and _stroke_phase <= 0.0:
-		_stroking = false
-		return
-	var was: float = _stroke_phase
-	_stroke_phase += delta / stroke_seconds
-	if _stroke_phase >= 1.0:
-		_stroke_phase = fmod(_stroke_phase, 1.0) if rowing else 0.0
-	if rowing and (was <= 0.0 or _stroke_phase < was):
-		stroked.emit()
 	_stroking = rowing
+	if not rowing and not _moving:
+		return
+	_moving = true
+	var was: float = _stroke_time
+	var now: float = stroke.wrap_time(was + delta)
+	if not rowing and StrokeData.passes(was, now, stroke.rest, stroke.length):
+		now = stroke.rest
+		_moving = false
+	_stroke_time = now
+	if StrokeData.passes(was, now, stroke.blade_in, stroke.length):
+		blade_in.emit()
+		if rowing:
+			stroked.emit()
+	if StrokeData.passes(was, now, stroke.blade_out, stroke.length):
+		blade_out.emit()
 
 
-# Swings the oars through the stroke: aft through the water on the drive,
-# forward through the air on the recovery. They ease after it, so they glide
-# out of rest and back to it.
-func _pose_oars(delta: float) -> void:
+# Swings the oars to where the stroke has them: aft through the water on the
+# drive, forward through the air on the recovery, the blades dipping while
+# they're in. Straight from the stroke, so they keep time with the rower.
+func _pose_oars() -> void:
 	var sweep: float = deg_to_rad(oar_sweep_degrees)
-	var angle: float = 0.0
-	var dip: float = 0.0
-	if is_stroking():
-		if _stroke_phase < drive_share:
-			var t: float = _stroke_phase / drive_share
-			angle = lerpf(sweep, -sweep, t)
-			dip = deg_to_rad(oar_dip_degrees) * sin(PI * t)
-		else:
-			var t: float = (_stroke_phase - drive_share) / (1.0 - drive_share)
-			angle = lerpf(-sweep, sweep, t)
-			dip = -deg_to_rad(oar_dip_degrees) * 0.5 * sin(PI * t)
-	var follow: float = 1.0 - exp(-oar_ease * delta)
-	_oar_angle = lerpf(_oar_angle, angle, follow)
-	_oar_dip = lerpf(_oar_dip, dip, follow)
+	_oar_angle = stroke.oar_angle(_stroke_time, sweep)
+	_oar_dip = stroke.oar_dip(_stroke_time, sweep)
 	# The starboard oar reaches out along +X, the port oar along -X, so the
 	# same stroke is mirrored between them.
 	_oar_starboard.rotation = Vector3(0.0, _oar_angle, -_oar_dip)

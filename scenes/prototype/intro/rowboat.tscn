@@ -173,12 +173,18 @@ script = ExtResource("7_meshy")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
-[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip")]
+[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole")]
 position = Vector3(0, 0, -0.2)
 script = ExtResource("11_rower")
 character = NodePath("Character")
 port_grip = NodePath("../OarPort/Oar/Grip")
 starboard_grip = NodePath("../OarStarboard/Oar/Grip")
+left_elbow_pole = NodePath("ElbowPoleL")
+right_elbow_pole = NodePath("ElbowPoleR")
+left_foot_brace = NodePath("FootBraceL")
+right_foot_brace = NodePath("FootBraceR")
+left_knee_pole = NodePath("KneePoleL")
+right_knee_pole = NodePath("KneePoleR")
 seat = Vector3(0, -0.3, -0.1)
 
 [node name="Body" type="MeshInstance3D" parent="Rower"]
@@ -238,3 +244,21 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.34, -0.1, -0.62)
 
 [node name="Boathook" parent="Gear" instance=ExtResource("10_hook")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.45, 0.08, 0.5)
+
+[node name="ElbowPoleL" type="Marker3D" parent="Rower"]
+position = Vector3(0.5, -0.1, -0.6)
+
+[node name="ElbowPoleR" type="Marker3D" parent="Rower"]
+position = Vector3(-0.5, -0.1, -0.6)
+
+[node name="FootBraceL" type="Marker3D" parent="Rower"]
+position = Vector3(0.12, -0.25, 0.45)
+
+[node name="FootBraceR" type="Marker3D" parent="Rower"]
+position = Vector3(-0.12, -0.25, 0.45)
+
+[node name="KneePoleL" type="Marker3D" parent="Rower"]
+position = Vector3(0.15, 0.6, 0.6)
+
+[node name="KneePoleR" type="Marker3D" parent="Rower"]
+position = Vector3(-0.15, 0.6, 0.6)

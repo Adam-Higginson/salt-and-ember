@@ -4,7 +4,8 @@ extends Node3D
 ## without playing the game. Pick the boy or the girl, pick a clip (their own
 ## library, plus any imported into meshy/motion_tests, marked +), then play,
 ## pause, scrub, slow it down and orbit round it. Props to judge it against,
-## hand IK on or off, and the current code-driven rowing beside the clip.
+## hand IK on or off, and the rowing before the clip (#278, the old code
+## rowing) beside the chosen clip or the game's own rowing.
 ##
 ## Run scenes/tools/animation_lab.tscn. Everything after the lone "--" is
 ## the lab's (all optional, and given, they set the lab up and so can
@@ -22,8 +23,13 @@ extends Node3D
 
 enum Prop { NONE, ROWBOAT, BOARD, POT }
 
-## The clip that is the code driving the rowing (the game's own), not a file.
-const CODE_ROWING: StringName = &"(code rowing)"
+## The game's own rowing, not a file: the boat's stroke playing the rowing
+## clip, the hands held by IK (#291).
+const CODE_ROWING: StringName = &"(game rowing)"
+## The rowing before the clip (#278): a sitting clip bent by code, at the old
+## stroke's pace. Only to compare; it goes once the clip has been judged.
+const OLD_ROWING: StringName = &"(old code rowing)"
+const OLD_STROKE: StrokeData = preload("res://data/rowing/code_stroke.tres")
 const LIBRARY: String = "moves"
 const BOAT: PackedScene = preload("res://scenes/prototype/intro/rowboat.tscn")
 const BOY: CharacterParts = preload("res://data/characters/kid_boy.tres")
@@ -52,6 +58,8 @@ class Subject:
 	var boat: Rowboat
 	## Whether the game's own code drives it (rowing), not a clip.
 	var driven: bool = false
+	## Whether it rows the old way (#278).
+	var old: bool = false
 
 	func _init(figure: CharacterModel) -> void:
 		kid = figure
@@ -148,14 +156,14 @@ func select_prop(next: Prop) -> void:
 	prop = next
 	if prop != Prop.ROWBOAT:
 		compare = false
-		if clip == CODE_ROWING:
+		if is_driving(clip):
 			clip = &""
 	_rebuild()
 	set_camera(&"front")
 
 
-## Puts the second copy beside the first (needs the rowboat): the game's own
-## rowing on the left, the chosen clip on the right.
+## Puts the second copy beside the first (needs the rowboat): the old code
+## rowing on the left, the chosen clip (or the game's rowing) on the right.
 func set_compare(on: bool) -> void:
 	compare = on
 	if on:
@@ -169,9 +177,9 @@ func set_compare(on: bool) -> void:
 func select_clip(clip_name: StringName) -> bool:
 	if not _clips.has(clip_name):
 		return false
-	var was_driven: bool = clip == CODE_ROWING
+	var was: StringName = clip
 	clip = clip_name
-	if (clip == CODE_ROWING) != was_driven and prop == Prop.ROWBOAT and not compare:
+	if clip != was and (is_driving(clip) or is_driving(was)) and prop == Prop.ROWBOAT:
 		_rebuild()
 		return true
 	_start_clips()
@@ -189,7 +197,16 @@ func scrub(seconds: float) -> void:
 func set_ik(on: bool) -> void:
 	ik = on
 	for subject: Subject in _subjects:
-		subject.kid.grip = 1.0 if on else 0.0
+		var rig: RowingRig = subject.rower.rig() if subject.rower != null else null
+		if rig != null:
+			rig.active = on
+		else:
+			subject.kid.grip = 1.0 if on else 0.0
+
+
+## Whether [param clip_name] is rowing the game drives, not a clip.
+static func is_driving(clip_name: StringName) -> bool:
+	return clip_name == CODE_ROWING or clip_name == OLD_ROWING
 
 
 ## Plays or pauses.
@@ -369,7 +386,7 @@ func _rebuild() -> void:
 	_list_clips()
 	# The list may have fallen back to the code rowing (no clip chosen, or one
 	# that isn't there): the boat was built without it, so build again.
-	if prop == Prop.ROWBOAT and not compare and (clip == CODE_ROWING) != _any_driven():
+	if prop == Prop.ROWBOAT and not compare and is_driving(clip) != _any_driven():
 		_rebuild()
 		return
 	_start_clips()
@@ -422,23 +439,29 @@ func _add_subject(kid: CharacterModel, at: Vector3) -> Subject:
 	return subject
 
 
-# One boat, or two to compare: the game's own rowing, and a clip.
+# One boat, or two to compare: the old code rowing, and the chosen clip or
+# the game's rowing.
 func _build_boats() -> void:
-	var wanted: Array[bool] = [clip == CODE_ROWING]
+	var wanted: Array[StringName] = [clip]
 	if compare:
-		wanted = [true, false]
+		wanted = [OLD_ROWING, clip]
 	for index: int in wanted.size():
 		var boat: Rowboat = BOAT.instantiate() as Rowboat
 		var rower: RowerFigure = boat.get_node("Rower") as RowerFigure
 		var kid: CharacterModel = boat.get_node("Rower/Character") as CharacterModel
 		kid.parts_override = _parts()
-		boat.controls_enabled = wanted[index]
+		var old: bool = wanted[index] == OLD_ROWING
+		rower.code_rowing = old
+		if old:
+			boat.stroke = OLD_STROKE
+		boat.controls_enabled = is_driving(wanted[index])
 		boat.position = Vector3(BOAT_SPACING * (index * 2 - 1) if compare else 0.0, 0.0, 0.0)
 		_stage.add_child(boat)
 		var subject: Subject = Subject.new(kid)
 		subject.boat = boat
 		subject.rower = rower
-		subject.driven = wanted[index]
+		subject.driven = is_driving(wanted[index])
+		subject.old = old
 		_subjects.append(subject)
 	_hold_stroke(_any_driven())
 
@@ -453,7 +476,7 @@ func _any_driven() -> bool:
 func _stroke_seconds() -> float:
 	for subject: Subject in _subjects:
 		if subject.boat != null:
-			return subject.boat.stroke_seconds
+			return subject.boat.stroke.length
 	return 1.3
 
 
@@ -568,6 +591,7 @@ func _list_clips() -> void:
 			if not _subjects.is_empty() else null
 	if prop == Prop.ROWBOAT:
 		_clips.append(CODE_ROWING)
+		_clips.append(OLD_ROWING)
 	if first != null and first.has_animation_library(LIBRARY):
 		var names: PackedStringArray = first.get_animation_library(LIBRARY).get_animation_list()
 		var plain: Array[StringName] = []
@@ -615,8 +639,15 @@ func _apply_clip() -> void:
 		subject.animator.seek(playback.time, true)
 		if prop != Prop.ROWBOAT:
 			subject.kid.plant_feet()
+		# The oars swing with the rowing clip, and rest for any other.
+		if subject.boat != null:
+			var stroke: StrokeData = subject.boat.stroke
+			subject.boat.set_stroke_time(playback.time if clip == stroke.clip else stroke.rest)
 		# Its own process, which would aim the hands, is off.
-		if subject.kid.grip > 0.0:
+		var rig: RowingRig = subject.rower.rig() if subject.rower != null else null
+		if rig != null:
+			rig.place_targets()
+		elif subject.kid.grip > 0.0:
 			subject.kid._aim_grips()
 
 

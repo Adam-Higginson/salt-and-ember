@@ -5,17 +5,16 @@ extends Node3D
 ## swing. [BuoyTending] stands them up to climb the buoy ([method stand_up])
 ## and sits them down again after ([method sit_down]).
 ##
-## The body rows with the oars (#278): there's no rowing animation, so this
-## works out a [RowingStance] each frame from where the [member boat]'s oars
-## are in their stroke ([method stroke_stance]), and the character bends to
-## it over its sitting clip while its arms keep the hands on the handles.
-## - The catch: leant forward from the hips, knees up, arms long.
-## - The drive: the legs push first, then the body swings back past
-##   upright, then the arms draw the handles in to the ribs.
-## - The recovery: hands away first, then the body swings forward, then the
-##   knees come up for the next catch.
-## A turn twists the shoulders towards the oar pulling harder, and resting
-## it breathes. Everything eases, so nothing snaps.
+## The body rows from a rowing clip (#291): each frame the character shows
+## the clip ([member StrokeData.clip]) at the moment the [member boat]'s
+## stroke is at ([method Rowboat.stroke_time]), so the body and the oars keep
+## the same time. A [RowingRig] then puts the hands on the handles and the
+## feet on the brace with Godot's two-bone IK, and closes the fingers.
+##
+## [member code_rowing] switches back to the rowing this replaced (#278): a
+## sitting clip bent by [RowingPose] to a [RowingStance] worked out from the
+## stroke, the arms reaching with [ArmReach]. It stays only to compare the
+## two in the Animation Lab, and goes once the clip has been judged.
 ##
 ## The [member character] is a [CharacterModel]: without the art it shows
 ## the greybox figure instead, which leans the same way, and none of this
@@ -44,8 +43,21 @@ extends Node3D
 @export var standing_animation: StringName = &"Idle"
 ## The boat whose oars set the stroke. Empty, the parent, if it's a [Rowboat].
 @export var boat: Rowboat
+## What each elbow bends towards, left then right: behind, below and out
+## from it, the way elbows go drawing oars in.
+@export var left_elbow_pole: Node3D
+@export var right_elbow_pole: Node3D
+## Where each foot is braced, and what each knee bends towards (above and
+## ahead of it).
+@export var left_foot_brace: Node3D
+@export var right_foot_brace: Node3D
+@export var left_knee_pole: Node3D
+@export var right_knee_pole: Node3D
+## Today's rowing before the clip (#278), to compare in the Animation Lab.
+## Set before the rower is ready. Goes once the clip has been judged.
+@export var code_rowing: bool = false
 
-@export_group("Stroke")
+@export_group("Code rowing (#278)")
 ## How far the body leans forward at the catch, and back at the end of the
 ## drive (negative: past upright), in degrees.
 @export var catch_lean_degrees: float = 20.0
@@ -81,21 +93,55 @@ var _time: float = 0.0
 var _stance: RowingStance = RowingStance.new()
 ## The greybox figure's pieces as placed, to lean from.
 var _greybox_rest: Dictionary[Node3D, Transform3D] = {}
+## What holds the hands and feet, rowing from the clip.
+var _rig: RowingRig = null
 
 
 func _ready() -> void:
 	if boat == null:
 		boat = get_parent() as Rowboat
 	if character != null:
-		_stance = character.rowing
+		if code_rowing:
+			_stance = character.rowing
 		for stand_in: VisualInstance3D in character.stand_ins:
 			if stand_in != null and stand_in.get_parent() == self:
 				_greybox_rest[stand_in] = stand_in.transform
+		if not code_rowing:
+			_add_rig()
 	sit_down()
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	if code_rowing:
+		_row_by_code(delta)
+		return
+	if character != null:
+		character.shown_clip = boat.stroke.clip if _seated and boat != null else &""
+		if _seated and boat != null:
+			character.shown_at = boat.stroke_time()
+	if _rig != null:
+		_rig.place_targets()
+	if _seated and boat != null:
+		var stroke: StrokeData = boat.stroke
+		var reach: float = stroke.reach_at(boat.stroke_time())
+		_stance.lean = deg_to_rad(lerpf(stroke.finish_lean_degrees, stroke.catch_lean_degrees,
+				reach))
+		_stance.twist = deg_to_rad(twist_degrees) * boat.turning()
+	else:
+		_stance.lean = 0.0
+		_stance.twist = 0.0
+	_lean_greybox()
+
+
+## The rig holding the hands and feet (rowing from the clip), or null.
+func rig() -> RowingRig:
+	return _rig
+
+
+# Today's rowing before the clip (#278): the body bent to a stance worked out
+# from the stroke, easing after it.
+func _row_by_code(delta: float) -> void:
 	var stroking: bool = _seated and boat != null and boat.is_stroking()
 	var settle: float = 1.0 - exp(-settle_rate * delta)
 	_rowing = lerpf(_rowing, 1.0 if stroking else 0.0, settle)
@@ -103,7 +149,8 @@ func _process(delta: float) -> void:
 	if _seated:
 		wanted = rest_stance(_time, deg_to_rad(breath_degrees), breath_seconds)
 		if boat != null:
-			var stroke: RowingStance = stroke_stance(boat.stroke_phase(), boat.drive_share,
+			var drive: float = boat.stroke.finish / boat.stroke.length
+			var stroke: RowingStance = stroke_stance(boat.stroke_phase(), drive,
 					deg_to_rad(catch_lean_degrees), deg_to_rad(finish_lean_degrees),
 					deg_to_rad(shoulder_roll_degrees), deg_to_rad(head_bob_degrees))
 			wanted.blend_towards(stroke, _rowing)
@@ -122,11 +169,14 @@ func sit_down() -> void:
 	character.position = seat
 	# The character faces -Z, the bow; turned round it faces aft.
 	character.rotation = Vector3(0.0, PI, 0.0)
-	character.grip_left = starboard_grip
-	character.grip_right = port_grip
-	character.grip_lift = grip_lift
-	character.finger_grip = finger_grip
-	character.grip = 1.0
+	if code_rowing:
+		character.grip_left = starboard_grip
+		character.grip_right = port_grip
+		character.grip_lift = grip_lift
+		character.finger_grip = finger_grip
+		character.grip = 1.0
+	elif _rig != null:
+		_rig.active = true
 	character.play(CharacterModel.Pose.IDLE)
 
 
@@ -174,11 +224,30 @@ func stand_up(moving: bool = false) -> void:
 	if character == null:
 		return
 	character.idle_animation = standing_animation
+	character.shown_clip = &""
 	character.position = Vector3.ZERO
 	character.rotation = Vector3.ZERO
 	character.grip = 0.0
+	if _rig != null:
+		_rig.active = false
 	character.walks = moving
 	character.play(CharacterModel.Pose.WALK if moving else CharacterModel.Pose.IDLE)
+
+
+# Adds the rig that holds the hands on the handles and the feet on the brace.
+func _add_rig() -> void:
+	_rig = RowingRig.new()
+	_rig.name = "RowingRig"
+	_rig.character = character
+	# Facing aft, the left hand holds the starboard oar.
+	_rig.grips = [starboard_grip, port_grip]
+	_rig.elbow_poles = [left_elbow_pole, right_elbow_pole]
+	if left_foot_brace != null and right_foot_brace != null:
+		_rig.foot_braces = [left_foot_brace, right_foot_brace]
+		_rig.knee_poles = [left_knee_pole, right_knee_pole]
+	_rig.grip_lift = grip_lift
+	_rig.finger_grip = finger_grip
+	add_child(_rig)
 
 
 # Leans the greybox figure's pieces the way the character would lean, from

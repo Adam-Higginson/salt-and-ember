@@ -27,6 +27,10 @@ extends Node3D
 ## Emitted after the model is built or taken down. [param shown] says
 ## whether the character is showing (true) or the greybox is (false).
 signal dressed(shown: bool)
+## Emitted when a whole character's skeleton is wired up (built, or made
+## again by a new outfit): what adds its own modifiers to [member skeleton]
+## adds them again then ([RowingRig]).
+signal rigged
 
 ## What the player can be doing, each with its own animation.
 enum Pose {
@@ -303,6 +307,12 @@ const CHOP_CONTACT: float = 0.62
 ## How the body sits at the oars (#278), worked out by [RowerFigure] each
 ## frame: all zero, the sitting animation as it is. See [RowingPose].
 var rowing: RowingStance = RowingStance.new()
+## A clip shown at one moment, chosen each frame by whoever times it (the
+## rowing, #291: [RowerFigure] shows the stroke where the boat has it), in
+## place of the pose's animation. Empty plays the pose as usual.
+var shown_clip: StringName = &""
+## How many seconds into [member shown_clip] to show.
+var shown_at: float = 0.0
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
 var chopping: bool = false
@@ -399,6 +409,8 @@ func _process(delta: float) -> void:
 		_aim_lifts()
 	elif grip > 0.0:
 		_aim_grips()
+	if not shown_clip.is_empty() and not _held_up and _show_clip():
+		return
 	# Holding something up, the pose stays struck whatever else happens.
 	if _held_up:
 		_animator.speed_scale = 1.0
@@ -929,6 +941,19 @@ func _build(parts: CharacterParts) -> void:
 		hold(held_animation, held_at)
 
 
+## The bone this character's skeleton has for [param pack_name], the packs'
+## name for it ([code]upperarm_l[/code]).
+func bone_name(pack_name: String) -> String:
+	return _bone(pack_name)
+
+
+## The skeleton's own name for each finger bone, by the packs' name, if it
+## has finger bones (#290); empty if it hasn't.
+func finger_bones() -> Dictionary[String, String]:
+	var none: Dictionary[String, String] = {}
+	return _whole_bones if _has_fingers else none
+
+
 # The bone a whole character has for [param pack_name], the packs' name for
 # it; the name itself for a character built from the packs.
 func _bone(pack_name: String) -> String:
@@ -1098,6 +1123,7 @@ func _hook_whole() -> void:
 	var was: Pose = pose
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
+	rigged.emit()
 
 
 # [param body] with its loose hair in [param box] marked, made once for
@@ -1552,6 +1578,20 @@ func _add_rowing_pose() -> void:
 	if _whole:
 		_rowing_pose.bones = _whole_bones
 	skeleton.add_child(_rowing_pose)
+
+
+# Shows [member shown_clip] at [member shown_at], paused: whoever times it
+# moves it on. Returns whether there's such a clip to show.
+func _show_clip() -> bool:
+	var full: StringName = StringName("%s/%s" % [LIBRARY, shown_clip])
+	if not _animator.has_animation(full):
+		return false
+	if _animator.assigned_animation != String(full):
+		_animator.play(full, 0.0)
+	_animator.pause()
+	_animator.speed_scale = 1.0
+	_animator.seek(shown_at, true)
+	return true
 
 
 # Reaches each hand for its grip (see [member grip]).
