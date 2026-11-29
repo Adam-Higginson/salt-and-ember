@@ -200,6 +200,9 @@ static var paths: Array[PackedVector3Array] = [
 	# From the second cottage up to the fourth.
 	PackedVector3Array([Vector3(27.5, 9.84, 30.5), Vector3(30.0, 10.6, 36.7), Vector3(34.2, 12.98, 45.0),
 	Vector3(35.8, 15.58, 53.3), Vector3(35.0, 16.42, 56.7)]),
+	# From the jetty's land end up the front garden to the jetty cottage's
+	# door (#281).
+	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(41.6, 1.6, 16.4), Vector3(42.8, 1.6, 18.2)]),
 	# From the fourth cottage to the sixth, and on to the summit.
 	PackedVector3Array([Vector3(35.0, 16.42, 62.5), Vector3(32.5, 19.61, 66.7), Vector3(27.5, 24.0, 71.7),
 	Vector3(25.5, 26.07, 74.7), Vector3(24.2, 28.14, 71.3), Vector3(18.3, 31.17, 69.2),
@@ -355,9 +358,17 @@ func shingle_at(x: float, z: float) -> float:
 		var centre: Vector2 = cove["centre"]
 		var half: Vector2 = cove["half"]
 		shingle = maxf(shingle, 1.0 - _ellipse(x, z, centre, half))
-	# The beach is shingle only down by the water: grass grows up to the cottage.
-	var beach: float = (1.0 - _ellipse(x, z, BEACH_CENTRE, BEACH_HALF)) * smoothstep(BEACH_SLOPE.y + 6.5, BEACH_SLOPE.y + 1.5, z)
+	# The beach is shingle only down by the water, where it slopes into the
+	# sea: the jetty cottage's front garden above it is grass (#281).
+	var beach: float = (1.0 - _ellipse(x, z, BEACH_CENTRE, BEACH_HALF)) * smoothstep(BEACH_SLOPE.y + 0.8, BEACH_SLOPE.y - 1.8, z)
 	return clampf(maxf(shingle, beach) * 2.2, 0.0, 1.0)
+
+
+## How much (x, z) is on the jetty's beach, 0 to 1 (its sloping shingle and
+## the jetty cottage's garden above it): the beach runs out past the island's
+## wall to the jetty.
+func beach_at(x: float, z: float) -> float:
+	return 1.0 - smoothstep(0.55, 1.0, _ellipse(x, z, BEACH_CENTRE, BEACH_HALF))
 
 
 ## The coastal cliff where (x, z) is: x is how tall the rock band is there (in
@@ -526,7 +537,7 @@ func _smooth_max(a: float, b: float) -> float:
 
 func _lay_beach_and_coves(x: float, z: float, h: float) -> float:
 	# The beach: flat above the tide, running down into the sea.
-	var beach: float = 1.0 - smoothstep(0.55, 1.0, _ellipse(x, z, BEACH_CENTRE, BEACH_HALF))
+	var beach: float = beach_at(x, z)
 	var beach_h: float = lerpf(-4.0, 1.6, smoothstep(BEACH_SLOPE.x, BEACH_SLOPE.y, z))
 	h = lerpf(h, beach_h, beach)
 	# The coves: gently sloping banks of shingle between cliffs, rising
@@ -541,7 +552,9 @@ func _lay_beach_and_coves(x: float, z: float, h: float) -> float:
 			continue
 		var inward: Vector2 = (CENTRE - centre).normalized()
 		var along: float = (Vector2(x, z) - centre).dot(inward) / maxf(half.x, half.y)
-		var cove_h: float = lerpf(-2.5, top, smoothstep(-0.8, 0.8, along))
+		# A flat berm of shingle at the back, above the tide, where the sea
+		# leaves its driftwood (#281).
+		var cove_h: float = lerpf(-2.5, top, smoothstep(-0.8, 0.35, along))
 		h = lerpf(h, minf(h, cove_h), weight)
 	return h
 

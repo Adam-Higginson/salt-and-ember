@@ -1017,3 +1017,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A camera you make and move yourself.** A `Camera3D` made in code (`Camera3D.new()`, `add_child`, `make_current()`) can be placed anywhere, and `Transform3D.interpolate_with()` blends two placements, turning smoothly as it moves. *Ours:* `HomeTitle` starts one close on the swinging lantern, then sweeps it back over the boat and ends it exactly on the rowing camera.
 
 **A gradient from vertex position.** A `canvas_item` shader can pass `VERTEX.y` to the fragment stage in a `varying`, so a label's text is coloured by where it sits on the line instead of by each glyph's own UV (which would restart every letter). *Ours:* `shaders/logo_gradient.gdshader` on the title's name, set up by `LogoLabel`.
+
+## The home island up close (#281)
+
+**Streaming grass in squares.** Grass for a whole island is far too much to draw at once, so `IslandGrass` cuts the ground into 8 m squares and grows only those near the camera, each one a `MultiMesh`, freeing them again as you move on. Each square's tufts come from its own seed, so a square always grows the same grass. *Ours:* `Grass` (the near carpet) and `FarGrass` (bigger, sparser tufts further out) in `home_island.tscn` are two copies of the same script with different settings.
+
+**`MultiMesh.visible_instance_count`.** Draws only the first N copies of a `MultiMesh`. Sort the copies so the ones to drop first come last, and one number thins the whole lot. *Ours:* each square's tufts are sorted by their "rank", so a far square draws only its lowest-ranked few.
+
+**Per-copy data in a `MultiMesh`.** With `use_custom_data` on, each copy carries four numbers of your own (`set_instance_custom_data`), read in the shader as `INSTANCE_CUSTOM`. *Ours:* each rock piece passes the ground's height at its foot and the height of its top, so `island_rock.gdshader` can drape grass a little way down from the top of each piece.
+
+**Displacement with tessellation (Terrain3D).** Tessellation splits the terrain's triangles finer near the camera (`tessellation_level` on the `Terrain3D` node), and displacement then pushes each new vertex up or down by the texture's own height (the albedo's alpha), so stones and tufts stand out from the ground instead of being painted flat. It changes only what you see, not the collision. Each texture says how far (`displacement_scale` on its `Terrain3DTextureAsset`, set by the build tool's `relief`).
+
+**Screen-space ambient occlusion (SSAO).** A setting on the `Environment` that darkens the ambient light in creases and corners, worked out from the depth of what's on screen: the foot of a wall, under a crate, between stones. With `ssao_light_affect` near 0 it leaves the sunlit faces alone, so the dusk's warm light isn't dulled. *Ours:* `data/art/environments/home_dusk.tres`.
+
+**Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.
