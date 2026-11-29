@@ -23,7 +23,6 @@ func before_test() -> void:
 	walk.view_talk = &""
 	walk.hand_over_seconds = 0.3
 	walk.wake_seconds = 0.2
-	(root.get_node(^"LanternFlight") as LanternFlight).seconds = 0.8
 	auto_free(root)
 	_runner = scene_runner(root)
 	_world = root
@@ -210,11 +209,12 @@ func test_you_can_walk_off_the_jetty_onto_the_land() -> void:
 	assert_float(_walk.player.global_position.y).is_greater(1.4)
 
 
-func test_the_pull_back_ends_on_a_held_view_over_your_shoulder() -> void:
+func test_without_the_cutscene_it_ends_on_the_view_over_your_shoulder() -> void:
 	_walk.hold_seconds = 3.0
 	_world.title.press()
 	_world.title.choice.choose(PlayerLook.Body.BOY)
-	assert_bool(await wait_for_signal(_world.title.started, 4.0)).is_true()
+	# The title hands over at once, as you choose.
+	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
 	await physics_ticks(_runner, 5)
 	assert_bool(_walk.is_holding()).is_true()
 	var player: Player3D = _walk.player
@@ -236,75 +236,116 @@ func test_the_pull_back_ends_on_a_held_view_over_your_shoulder() -> void:
 	assert_float(spirit.global_position.z).is_less(player.global_position.z)
 
 
-func test_the_lantern_talks_over_the_held_view_and_it_waits_for_him() -> void:
+# Starts the cutscene, played fast, with the title done.
+func _play_the_wake_up() -> void:
 	_walk.view_talk = HomeWalk.VIEW_TALK
 	_walk.hold_seconds = 0.2
-	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	(_world.get_node(^"Clips") as AnimationPlayer).speed_scale = 4.0
 	_world.title.press()
 	_world.title.choice.choose(PlayerLook.Body.BOY)
-	await wait_for_signal(_world.title.started, 4.0)
-	await physics_ticks(_runner, 10)
+	await physics_ticks(_runner, 2)
+
+
+# Presses Interact until the cutscene's over (or a long while passes).
+func _talk_to_the_end(talk: Conversation) -> void:
+	var ticks: int = 0
+	while talk.is_active() and ticks < 900:
+		talk.press()
+		talk.press()
+		await physics_ticks(_runner, 5)
+		ticks += 5
+
+
+func test_the_title_hands_over_to_the_cutscene_without_a_jump() -> void:
+	_world.title.press()
+	await physics_ticks(_runner, 2)
+	var title_view: Transform3D = _world.get_viewport().get_camera_3d().global_transform
+	_walk.view_talk = HomeWalk.VIEW_TALK
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	await physics_ticks(_runner, 1)
+	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
+	var opening: Camera3D = _world.get_node(^"Rowboat/OnTheHook") as Camera3D
+	assert_object(_world.get_viewport().get_camera_3d()).is_same(opening)
+	# The boat bobs a little between ticks, so not quite exactly.
+	assert_float(opening.global_position.distance_to(title_view.origin)).is_less(0.1)
+
+
+func test_the_cutscene_cuts_through_its_shots_in_order() -> void:
+	await _play_the_wake_up()
+	var seen: Array[String] = []
+	var ticks: int = 0
+	var clips: AnimationPlayer = _world.get_node(^"Clips") as AnimationPlayer
+	while ticks < 600 and (ticks < 10 or clips.is_playing()):
+		var name_now: String = String(_world.get_viewport().get_camera_3d().name)
+		if seen.is_empty() or seen.back() != name_now:
+			seen.append(name_now)
+		await physics_ticks(_runner, 1)
+		ticks += 1
+	assert_array(seen).is_equal(["OnTheHook", "FromTheBoat", "DownTheJetty",
+			"OverYourShoulder"])
+
+
+func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:
+	await _play_the_wake_up()
+	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
+	# Waking first: still on his hook.
+	assert_bool(bow.is_away).is_false()
+	var clips: AnimationPlayer = _world.get_node(^"Clips") as AnimationPlayer
+	var flew: bool = false
+	var ticks: int = 0
+	while ticks < 600 and (ticks < 10 or clips.is_playing()):
+		flew = flew or bow.is_following()
+		await physics_ticks(_runner, 1)
+		ticks += 1
+	assert_bool(flew).is_true()
+	assert_bool(bow.is_following()).is_false()
+	await physics_ticks(_runner, 90)
+	var shoulder: Node3D = _walk.player.get_node(^"Shoulder") as Node3D
+	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
+	# He's beside you, the walking lantern now.
+	assert_bool(spirit.visible).is_true()
+	assert_float(spirit.global_position.distance_to(shoulder.global_position)).is_less(0.5)
+
+
+func test_the_lantern_talks_over_the_held_view_and_it_waits_for_him() -> void:
+	await _play_the_wake_up()
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
 	assert_bool(talk.is_active()).is_true()
 	assert_bool(_walk.is_talking()).is_true()
-	# Past the least hold he's still talking, so the view stays held, and the
-	# talk doesn't let you move.
 	await physics_ticks(_runner, 60)
 	assert_bool(_walk.is_holding()).is_true()
 	assert_bool(_walk.player.controls_enabled).is_false()
-	# Each press moves a line on; at the end the camera swings to yours.
-	var presses: int = 0
-	while talk.is_active() and presses < 20:
-		talk.press()
-		talk.press()
-		await physics_ticks(_runner, 2)
-		presses += 1
+	await _talk_to_the_end(talk)
 	assert_bool(talk.is_active()).is_false()
-	assert_bool(_walk.player.controls_enabled).is_false()
 	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
 	assert_bool(_walk.player.controls_enabled).is_true()
+	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
+	assert_bool(spirit.visible).is_true()
+
+
+func test_skipping_the_cutscene_still_lands_you_ashore_with_him() -> void:
+	await _play_the_wake_up()
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	await physics_ticks(_runner, 20)
+	talk.skip()
+	await _talk_to_the_end(talk)
+	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
+	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
+	assert_bool(bow.is_following()).is_false()
+	await physics_ticks(_runner, 120)
+	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
+	assert_bool(spirit.visible).is_true()
+
+
+func test_the_stand_in_ball_is_hidden_in_the_game() -> void:
+	var stand_in: Node3D = _world.get_node(^"LanternFlight/Along/StandIn") as Node3D
+	assert_bool(stand_in.visible).is_false()
 
 
 func test_the_lines_for_the_view_are_in_the_dialogue_files() -> void:
 	var tree: DialogueTree = DialogueLibrary.find(HomeWalk.VIEW_TALK)
 	assert_object(tree).is_not_null()
 	assert_bool(tree.has_section(DialogueTree.START)).is_true()
-
-
-func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:
-	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
-	_world.title.press()
-	_world.title.choice.choose(PlayerLook.Body.BOY)
-	await physics_ticks(_runner, 2)
-	# Waking first: still on his hook.
-	assert_bool(bow.is_flying()).is_false()
-	assert_bool(bow.is_away).is_false()
-	assert_bool(await wait_for_signal(bow.landed, 6.0)).is_true()
-	var shoulder: Node3D = _walk.player.get_node(^"Shoulder") as Node3D
-	assert_float(bow.face.global_position.distance_to(shoulder.global_position)).is_less(0.15)
-	# Landing ends the title's pull-back.
-	await physics_ticks(_runner, 1)
-	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
-
-
-func test_the_camera_follows_his_flight_without_whipping_round() -> void:
-	(_world.get_node(^"LanternFlight") as LanternFlight).seconds = 5.5
-	_walk.hold_seconds = 30.0
-	_world.title.press()
-	_world.title.choice.choose(PlayerLook.Body.BOY)
-	var last: Vector3 = -_world.get_viewport().get_camera_3d().global_basis.z
-	var biggest_turn: float = 0.0
-	var ticks: int = 0
-	while _world.title.phase == HomeTitle.Phase.PULLING_BACK and ticks < 600:
-		await physics_ticks(_runner, 1)
-		ticks += 1
-		var ahead: Vector3 = -_world.get_viewport().get_camera_3d().global_basis.z
-		biggest_turn = maxf(biggest_turn, rad_to_deg(last.angle_to(ahead)))
-		last = ahead
-	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
-	assert_float(biggest_turn).is_less(4.0)
-	# It ends exactly on the view over your shoulder, which takes over.
-	var view: Camera3D = _walk.get_node(^"ViewOverShoulder") as Camera3D
-	assert_object(_world.get_viewport().get_camera_3d()).is_same(view)
 
 
 func test_you_stand_on_the_jettys_planks() -> void:

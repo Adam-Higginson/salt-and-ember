@@ -15,16 +15,16 @@ extends Node3D
 ## leave the boat (top level), then rejoin it on arriving home.
 ##
 ## [b]Waking and flying (#294).[/b] [method wake] has him yawn and stretch on
-## his hook; [method fly] sends him along a [LanternFlight] (a loop over the
-## boat, a spin, a swoop, a circle) to a spot, where he stays as if he'd been
-## carried there with [method carry_to].
+## his hook. [method follow] has him go wherever a node goes (the point on the
+## [LanternFlight] that a timeline clip moves along), turning gently to face
+## the way he's going, plus [member extra_turn] (a clip can key a happy spin);
+## [method stop_following] leaves him at a spot, as if carried there with
+## [method carry_to].
 
 ## Emitted when he has given away the flame he was giving.
 signal flame_given
 ## Emitted when he has finished waking up on his hook.
 signal woken
-## Emitted when a flight is over and he's at its end.
-signal landed
 
 ## The least warmth he fades to: dim, but never out. Matches [LanternSpirit].
 @export var min_warmth: float = 0.25
@@ -43,6 +43,13 @@ signal landed
 ## His voice (where his speech bubble floats).
 @export var voice: Speaker
 
+## A turn added to the way he faces while he follows something, in radians:
+## a clip can key it to spin him.
+@export var extra_turn: float = 0.0
+## How quickly he turns to face the way he's going while following: higher is
+## snappier.
+@export var turn_response: float = 5.0
+
 ## How warm and bright he is, 0 to 1.
 var warmth: float = 1.0:
 	set(value):
@@ -52,7 +59,7 @@ var warmth: float = 1.0:
 ## Whether he's away from the pole, or on his way there or back.
 var is_away: bool:
 	get:
-		return _goal != null or _flight != null
+		return _goal != null or _leader != null
 
 var _goal: Node3D = null
 ## Whether he's on his way back to the pole.
@@ -67,12 +74,9 @@ var _base_range: float = 1.0
 ## Where each part sits on the pole: its position and, for his body, its turn.
 var _rest: Dictionary[Node3D, Vector3] = {}
 var _rest_yaw: float = 0.0
-## The flight he's on, and how far through it he is in seconds, and where he
-## stays once it's over.
-var _flight: LanternFlight = null
-var _flight_time: float = 0.0
-var _flight_to: Node3D = null
-var _pleased_in_flight: bool = false
+## What he's following, if anything, and the way he was facing.
+var _leader: Node3D = null
+var _heading_yaw: float = 0.0
 
 
 func _ready() -> void:
@@ -94,8 +98,8 @@ func _physics_process(delta: float) -> void:
 		if not is_equal_approx(was, _warmth_goal) and is_equal_approx(warmth, _warmth_goal) \
 				and _warmth_goal < was:
 			flame_given.emit()
-	if _flight != null:
-		_fly(delta)
+	if _leader != null:
+		_follow_leader(delta)
 	elif _goal != null:
 		_glide(delta)
 
@@ -135,34 +139,29 @@ func wake(seconds: float = 1.2) -> Tween:
 	return tween
 
 
-## Sends him (with his light and voice) along [param flight] to [param to],
-## where he stays afterwards as if carried there ([method carry_to]).
-## [signal landed] is emitted when he gets there.
-func fly(flight: LanternFlight, to: Node3D) -> void:
-	if flight == null or face == null:
-		carry_to(to)
+## Has him (with his light and voice) go wherever [param leader] goes, each
+## physics step, until [method stop_following].
+func follow(leader: Node3D) -> void:
+	if leader == null or face == null:
 		return
 	_leave_the_pole()
-	flight.prepare(face.global_position, to.global_position)
-	_flight = flight
-	_flight_time = 0.0
-	_flight_to = to
-	_pleased_in_flight = false
 	_goal = null
-	face.direct("surprised")
+	_leader = leader
+	_heading_yaw = face.global_rotation.y
 
 
-## Whether he's on a flight just now.
-func is_flying() -> bool:
-	return _flight != null
+## Whether he's following something just now.
+func is_following() -> bool:
+	return _leader != null
 
 
-## How far through his flight he is, 0 to 1: 0 before one starts, 1 once it's
-## over.
-func flight_share() -> float:
-	if _flight == null:
-		return 1.0 if _flight_to != null else 0.0
-	return clampf(_flight_time / maxf(_flight.seconds, 0.01), 0.0, 1.0)
+## Stops following and has him stay at [param spot] (floating there if he
+## isn't there yet).
+func stop_following(spot: Node3D) -> void:
+	_leader = null
+	if face != null:
+		face.rotation = Vector3(0.0, face.rotation.y, 0.0)
+	carry_to(spot)
 
 
 ## Floats him (with his light and voice) to [param spot], turned to look at
@@ -225,23 +224,20 @@ func _leave_the_pole() -> void:
 		part.reset_physics_interpolation()
 
 
-# One step along the flight: where it says, facing the way he goes, leaning
-# into turns; pleased once he's well under way.
-func _fly(delta: float) -> void:
-	_flight_time += delta
-	var share: float = clampf(_flight_time / maxf(_flight.seconds, 0.01), 0.0, 1.0)
-	var move: Vector3 = _flight.point_at(share) - face.global_position
+# One step of following: where the leader is, turning gently to face the
+# way he's moving (plus any keyed spin), leaning a little into the turn.
+func _follow_leader(delta: float) -> void:
+	var move: Vector3 = _leader.global_position - face.global_position
 	for part: Node3D in _parts():
 		part.global_position += move
-	face.rotation = Vector3(0.0, _flight.yaw_at(share), _flight.bank_at(share))
-	if share >= 0.5 and not _pleased_in_flight:
-		_pleased_in_flight = true
-		face.direct("pleased")
-	if share >= 1.0:
-		face.rotation = Vector3(0.0, face.rotation.y, 0.0)
-		_flight = null
-		carry_to(_flight_to)
-		landed.emit()
+	var flat: Vector2 = Vector2(move.x, move.z)
+	var turn: float = 1.0 - exp(-turn_response * delta)
+	var before: float = _heading_yaw
+	if flat.length() > 0.002:
+		_heading_yaw = lerp_angle(_heading_yaw, atan2(-move.x, -move.z), turn)
+	var lean: float = clampf(angle_difference(before, _heading_yaw) * 8.0, -0.4, 0.4)
+	face.rotation = Vector3(0.0, _heading_yaw + extra_turn,
+			lerpf(face.rotation.z, lean, turn))
 
 
 func _parts() -> Array[Node3D]:
