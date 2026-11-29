@@ -116,7 +116,14 @@ func test_on_the_jetty_it_starts_at_sunset_with_the_lamps_out() -> void:
 func test_there_are_five_steps_and_the_last_is_dusk() -> void:
 	await _open()
 	assert_int(_light.dusk_step()).is_equal(EveningLight.DUSK)
-	assert_int(_light.lanterns().size()).is_equal(13)
+	# Every lamp post under Island/Lamps, from the jetty up the path.
+	var lanterns: Array[Lantern] = _light.lanterns()
+	assert_int(lanterns.size()).is_equal(
+			_world.get_node(^"Island/Lamps").find_children("*", "Lantern", true, false).size())
+	assert_int(lanterns.size()).is_greater_equal(13)
+	for i: int in range(1, lanterns.size()):
+		assert_float(lanterns[i].global_position.y).is_greater_equal(
+				lanterns[i - 1].global_position.y)
 	assert_array(_light.keys()).is_not_empty()
 
 
@@ -229,3 +236,36 @@ func test_a_restored_round_starts_where_it_was() -> void:
 		Game.dialogue.set_flag(flag)
 	await _open()
 	assert_float(_light.evening).is_equal(float(EveningLight.SINKING))
+
+
+func test_a_window_pane_shader_dims_by_its_glow() -> void:
+	# The island detail pass (#306) draws windows with a shader with a glow.
+	var shader: Shader = Shader.new()
+	shader.code = "shader_type spatial;
+render_mode unshaded;
+uniform float glow = 1.6;
+" 			+ "void fragment() { ALBEDO = vec3(glow); }
+"
+	var pane_material: ShaderMaterial = ShaderMaterial.new()
+	pane_material.shader = shader
+	pane_material.set_shader_parameter("glow", 1.6)
+	var cottage: Node3D = auto_free(Node3D.new())
+	var pane: MeshInstance3D = MeshInstance3D.new()
+	pane.name = "WindowLower"
+	pane.material_override = pane_material
+	cottage.add_child(pane)
+	add_child(cottage)
+	var dark: EveningLook = EveningLook.new()
+	dark.windows = 0.0
+	var light: EveningLight = auto_free(EveningLight.new())
+	light.looks = [dark]
+	light.start_step = 0
+	light.follow_errand = false
+	light.cottages = [cottage]
+	add_child(light)
+	var dimmed: ShaderMaterial = pane.material_override as ShaderMaterial
+	assert_object(dimmed).is_not_same(pane_material)
+	var glow: float = dimmed.get_shader_parameter("glow")
+	assert_float(glow).is_equal(0.0)
+	light.evening = 1.0
+	assert_object(pane.material_override).is_same(pane_material)

@@ -41,6 +41,8 @@ const ERRAND_GROUP: StringName = &"home_errand"
 ## herbs, the chain, the sundown bells. Listened to when there's no errand node.
 const ERRAND_FLAGS: Array[StringName] = [
 	&"home_asked", &"home_fish", &"home_herbs", &"home_chain", &"home_bells"]
+## A window pane shader's brightness uniform (window_pane.gdshader, #306).
+const WINDOW_GLOW: StringName = &"glow"
 ## The shader parameters that point at the sun, which follow [member sky_sun].
 const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 
@@ -69,8 +71,10 @@ const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 ## Nodes whose materials have a sun direction to keep with the sky's sun:
 ## the spray and the wake.
 @export var sun_followers: Array[Node] = []
-## The lamp posts, in the order they light (from the jetty up the path).
-@export var lamps: Array[Node3D] = []
+## The node the lamp posts are under. Every lantern under it lights, lowest
+## first, so they come on from the jetty up the path; lamps added or moved
+## later are found by themselves.
+@export var lamps_root: Node3D
 ## The cottages whose windows glow.
 @export var cottages: Array[Node3D] = []
 ## The walk ashore: whether the game starts on the jetty, and when you get in
@@ -116,8 +120,11 @@ var _tween: Tween = null
 ## shared glow so each cottage can come on by itself.
 class CottageWindows:
 	var panes: Array[GeometryInstance3D] = []
-	var glow: StandardMaterial3D = null
-	var dimmed: StandardMaterial3D = null
+	## The panes' own material: an emissive StandardMaterial3D, or a shader
+	## with a [code]glow[/code] uniform (window_pane.gdshader, #306).
+	var glow: Material = null
+	var dimmed: Material = null
+	var glow_level: float = 1.0
 	var light: OmniLight3D = null
 	var light_energy: float = 0.0
 	var light_visible: bool = true
@@ -411,22 +418,24 @@ func _materials_of(node: Node) -> Array[Material]:
 
 
 func _capture_lamps() -> void:
-	for lamp: Node3D in lamps:
-		if lamp == null:
-			continue
-		var lantern: Lantern = lamp as Lantern
-		if lantern == null:
-			for found: Node in lamp.find_children("*", "", true, false):
-				if found is Lantern:
-					lantern = found as Lantern
-					break
-		if lantern == null:
-			continue
+	if lamps_root == null:
+		return
+	var found_lanterns: Array[Lantern] = []
+	for found: Node in lamps_root.find_children("*", "", true, false):
+		var found_lantern: Lantern = found as Lantern
+		if found_lantern != null:
+			found_lanterns.append(found_lantern)
+	found_lanterns.sort_custom(_lower_first)
+	for lantern: Lantern in found_lanterns:
 		_lanterns.append(lantern)
 		_lantern_lit.append(lantern.lit)
 		var halo: GeometryInstance3D = lantern.find_child("Halo", true, false) as GeometryInstance3D
 		_halos.append(halo)
 		_halo_transparency.append(halo.transparency if halo != null else 0.0)
+
+
+static func _lower_first(a: Lantern, b: Lantern) -> bool:
+	return a.global_position.y < b.global_position.y
 
 
 func _capture_windows() -> void:
@@ -436,18 +445,19 @@ func _capture_windows() -> void:
 		var windows: CottageWindows = CottageWindows.new()
 		for child: Node in cottage.get_children():
 			var pane: GeometryInstance3D = child as GeometryInstance3D
-			if pane != null and String(child.name).contains("Window"):
-				var glow: StandardMaterial3D = pane.material_override as StandardMaterial3D
-				if glow != null and glow.emission_enabled:
-					windows.panes.append(pane)
-					windows.glow = glow
+			if pane != null and String(child.name).contains("Window") 					and _glows(pane.material_override):
+				windows.panes.append(pane)
+				windows.glow = pane.material_override
 			var light: OmniLight3D = child as OmniLight3D
 			if light != null and child.name == &"WindowLight":
 				windows.light = light
 				windows.light_energy = light.light_energy
 				windows.light_visible = light.visible
 		if windows.glow != null:
-			windows.dimmed = windows.glow.duplicate() as StandardMaterial3D
+			windows.dimmed = windows.glow.duplicate() as Material
+			var shader_glow: ShaderMaterial = windows.glow as ShaderMaterial
+			if shader_glow != null:
+				windows.glow_level = _shader_value(shader_glow, WINDOW_GLOW)
 		if windows.glow != null or windows.light != null:
 			_windows.append(windows)
 
@@ -518,10 +528,15 @@ func _light_windows(level: float) -> void:
 	for i: int in count:
 		var windows: CottageWindows = _windows[i]
 		var own: float = lamp_level(level, i, count, 0.6)
+		var standard: StandardMaterial3D = windows.glow as StandardMaterial3D
+		if standard != null:
+			var dimmed: StandardMaterial3D = windows.dimmed as StandardMaterial3D
+			dimmed.emission_energy_multiplier = standard.emission_energy_multiplier * own
+			dimmed.albedo_color = unlit_pane.lerp(standard.albedo_color, own)
+		elif windows.dimmed is ShaderMaterial:
+			(windows.dimmed as ShaderMaterial).set_shader_parameter(WINDOW_GLOW,
+					windows.glow_level * own)
 		if windows.glow != null:
-			windows.dimmed.emission_energy_multiplier = \
-					windows.glow.emission_energy_multiplier * own
-			windows.dimmed.albedo_color = unlit_pane.lerp(windows.glow.albedo_color, own)
 			for pane: GeometryInstance3D in windows.panes:
 				pane.material_override = windows.dimmed
 		if windows.light != null:
@@ -554,6 +569,24 @@ static func _toward_sun(rotation: Vector3) -> Vector3:
 
 
 # --- Reading and writing one key ---
+
+# Whether a window pane's material glows: emissive, or a shader with a glow.
+static func _glows(material: Material) -> bool:
+	var standard: StandardMaterial3D = material as StandardMaterial3D
+	if standard != null:
+		return standard.emission_enabled
+	var shader_material: ShaderMaterial = material as ShaderMaterial
+	return shader_material != null 			and typeof(_shader_value(shader_material, WINDOW_GLOW)) == TYPE_FLOAT
+
+
+# A shader parameter's value, or the shader's own default when the material
+# leaves it unset (null when there's neither).
+static func _shader_value(material: ShaderMaterial, parameter: StringName) -> Variant:
+	var value: Variant = material.get_shader_parameter(parameter)
+	if value == null and material.shader != null:
+		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), parameter)
+	return value
+
 
 func _knows(key: String) -> bool:
 	var part: String = key.get_slice(":", 0)
