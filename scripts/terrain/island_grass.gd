@@ -2,9 +2,15 @@ class_name IslandGrass
 extends Node3D
 ## The near grass carpet on the home island (#281): dense short blades and
 ## clumps of wildflowers on the grass, thickest round the camera and thinning
-## out to nothing by [member fade_gone] metres, swaying in the shared wind
-## ([code]shaders/grass_blade.gdshader[/code]). From the sea the terrain's
-## painted grass is enough; close up, this is what makes it a meadow.
+## out to nothing by [member fade_gone] metres, swaying in the shared wind.
+## From the sea the terrain's painted grass is enough; close up, this is what
+## makes it a meadow.
+##
+## Since #319 it is drawn blade by blade ([code]shaders/meadow_grass.gdshader[/code]):
+## each tuft is a small patch of ground with [member tuft_blades] blades whose
+## roots are scattered across it, and the shader shapes every blade on the
+## GPU (clumps, curve, wind, the player pushing through, light and colour).
+## The CPU only places the patches, as before.
 ##
 ## How it works: the island is cut into [constant CHUNK]-metre squares. Each
 ## square near the camera gets its tufts once (where, how big, which way they
@@ -32,6 +38,13 @@ const GROW_PER_FRAME: int = 4
 const BUDGET: int = 70000
 ## How many rank steps a square's tufts are sorted into.
 const RANKS: int = 16
+## How far past its patch a blade can reach, in metres (tall, leaning over in
+## a gale): the patch mesh's bounds, so it isn't culled while it shows.
+const REACH: float = 0.9
+## The group of what pushes the grass aside: the player ([constant Player3D.GROUP],
+## kept as its own name here so tools that load the island alone don't need
+## the player's script; a test keeps them the same).
+const PUSHER_GROUP: StringName = &"player"
 
 ## Where the ground's heights and colours are read from.
 @export var terrain: Terrain3D = null
@@ -47,14 +60,28 @@ const RANKS: int = 16
 ## One tuft (or flower clump) at most in every cell this many metres across.
 @export var spacing: float = 0.2
 @export_group("Look")
-## How many blades a tuft has.
-@export var tuft_blades: int = 12
-## The blades' colour at the root and the tip, before the ground's own tint.
-@export var root_color: Color = Color(0.4, 0.43, 0.22)
-@export var tip_color: Color = Color(0.86, 0.8, 0.46)
-## A blade's height in metres (before each tuft's own size) and width.
+## How many blades a tuft (a patch of ground [member spacing] across) has.
+@export var tuft_blades: int = 30
+## How many pieces a blade is bent from: more is smoother, 1 is a triangle.
+@export var blade_segments: int = 4
+## The blades' colours, before the ground's own tint: deep at the root, the
+## body, and the tips, which drift between lush and dry in broad patches;
+## [member sheen_color] is the tips under a gust.
+@export var root_color: Color = Color(0.2, 0.26, 0.09)
+@export var body_color: Color = Color(0.42, 0.52, 0.18)
+@export var tip_lush: Color = Color(0.72, 0.78, 0.3)
+@export var tip_dry: Color = Color(0.9, 0.78, 0.38)
+@export var sheen_color: Color = Color(0.86, 0.85, 0.55)
+## A blade's height in metres (before each tuft's own size) and half its
+## width at the root.
 @export var blade_height: float = 0.4
-@export var blade_width: float = 0.028
+@export var blade_width: float = 0.017
+## How far a tip leans over, as a share of the blade's height.
+@export var blade_bend: float = 0.35
+## The clumps blades grow in, in metres across.
+@export var clump_size: float = 0.7
+## How far from the player blades lean aside, in metres (0: they don't).
+@export var push_radius: float = 0.8
 ## The chance a cell grows a flower clump rather than grass, outside and
 ## inside a patch of flowers.
 @export var flower_chance: Vector2 = Vector2(0.01, 0.2)
@@ -72,6 +99,7 @@ var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
 var _flower_material: ShaderMaterial = null
+var _pusher: Node3D = null
 
 
 ## One square of the carpet.
@@ -94,15 +122,18 @@ class Growth extends RefCounted:
 	var blade_tints: PackedColorArray = PackedColorArray()
 	## How green each tuft's tips are (0 dry gold, 1 green).
 	var blade_greens: PackedFloat32Array = PackedFloat32Array()
+	## The ground's slope under each tuft: its rise per metre along x and z.
+	var blade_slopes: PackedVector2Array = PackedVector2Array()
 	var flowers: Array[Transform3D] = []
 	var flower_ranks: PackedFloat32Array = PackedFloat32Array()
 	var flower_tints: PackedColorArray = PackedColorArray()
+	var flower_slopes: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
 	_map = IslandGrassMap.load_baked()
-	_blade_mesh = tuft_mesh(tuft_blades, blade_height, blade_width, false)
-	_flower_mesh = tuft_mesh(6, blade_height * 1.1, blade_width * 0.7, true)
+	_blade_mesh = patch_mesh(tuft_blades, spacing * 2.2, blade_segments, false)
+	_flower_mesh = patch_mesh(4, spacing * 0.8, 3, true)
 	_blade_material = _material(false)
 	_flower_material = _material(true)
 
@@ -113,6 +144,17 @@ func _process(_delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
 		update(camera.global_position, GROW_PER_FRAME)
+	if _pusher == null or not is_instance_valid(_pusher):
+		_pusher = get_tree().get_first_node_in_group(PUSHER_GROUP) as Node3D
+	if _pusher != null:
+		push_from(_pusher.global_position)
+
+
+## Has the blades lean away from [param at] (a foot on the ground), within
+## [member push_radius] metres.
+func push_from(at: Vector3) -> void:
+	for material: ShaderMaterial in [_blade_material, _flower_material]:
+		material.set_shader_parameter(&"push_at", at)
 
 
 ## Grows the squares in reach of [param at] (at most [param most] new ones,
@@ -214,83 +256,101 @@ func growth(cell: Vector2i) -> Growth:
 			var basis: Basis = Basis(Vector3.UP, turn).scaled(Vector3(lerpf(0.85, 1.2, size), tall,
 					lerpf(0.85, 1.2, size)))
 			var place: Transform3D = Transform3D(basis, Vector3(at.x, ground - 0.02, at.y))
+			var slope: Vector2 = _slope(at)
 			if pick < _flower_odds(at):
 				grown.flowers.append(place)
 				grown.flower_ranks.append(rank)
 				grown.flower_tints.append(flower_colors[hue % flower_colors.size()])
+				grown.flower_slopes.append(slope)
 			else:
 				grown.blades.append(place)
 				grown.blade_ranks.append(rank)
 				grown.blade_tints.append(_tint(at))
 				grown.blade_greens.append(_greenness(at))
+				grown.blade_slopes.append(slope)
 	_by_rank(grown, false)
 	_by_rank(grown, true)
 	return grown
 
 
-## A tuft: [param count] blades fanning out from a point, each a tapering
-## strip that bends over towards its tip ([GrassPatch]'s shape, finer). UV.y
-## runs from the root (0) to the tip (1); with [param heads], each blade is a
-## stem with a little flower head on top (UV.x 1 on the head).
-static func tuft_mesh(count: int, tall: float, wide: float, heads: bool) -> ArrayMesh:
+## A patch of ground [param across] metres wide with [param count] blades
+## whose roots are scattered over it, each [param segments] pieces long
+## (meadow_grass.gdshader shapes them). With [param heads], each blade is a
+## stem with a round bloom on top. Per vertex, CUSTOM0 is (side -1 to 1, how
+## far up 0 to 1, root x, root z); a bloom's vertices have UV2.x 1 and their
+## place on the bloom in (UV.x, UV2.y, UV.y) metres. The vertices themselves
+## only rough out where the blades stand: the mesh's own bounds are set to
+## cover a tall blade leaning over in a gale, so a patch at the edge of the
+## screen isn't culled while its blades still show.
+static func patch_mesh(count: int, across: float, segments: int, heads: bool) -> ArrayMesh:
 	var points: PackedVector3Array = PackedVector3Array()
-	var normals: PackedVector3Array = PackedVector3Array()
+	var customs: PackedFloat32Array = PackedFloat32Array()
 	var uvs: PackedVector2Array = PackedVector2Array()
+	var uv2s: PackedVector2Array = PackedVector2Array()
+	var indices: PackedInt32Array = PackedInt32Array()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 2810 + count
+	rng.seed = 3190 + count * 7 + segments + (1 if heads else 0)
+	var pieces: int = maxi(segments, 1)
 	for blade: int in count:
-		var turn: float = TAU * float(blade) / float(count) + rng.randf_range(-0.4, 0.4)
-		var out: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
-		var side: Vector3 = Vector3(-out.z, 0.0, out.x)
-		var height: float = tall * rng.randf_range(0.55, 1.0)
-		var lean: float = height * rng.randf_range(0.15, 0.5) * (0.4 if heads else 1.0)
-		var root: Vector3 = out * rng.randf_range(0.0, 0.06)
-		var middle: Vector3 = root + out * lean * 0.3 + Vector3.UP * height * 0.6
-		var tip: Vector3 = root + out * lean + Vector3.UP * height
-		var corners: Array[Vector3] = [
-			root - side * wide, root + side * wide,
-			middle - side * wide * 0.75, middle + side * wide * 0.75,
-			tip + (side * wide * 0.4 if heads else Vector3.ZERO),
-			tip - (side * wide * 0.4 if heads else Vector3.ZERO),
-		]
-		var heights: Array[float] = [0.0, 0.0, 0.6, 0.6, 1.0, 1.0]
-		var order: Array[int] = [0, 1, 2, 1, 3, 2, 2, 3, 4]
+		var root: Vector2 = Vector2(rng.randf() - 0.5, rng.randf() - 0.5) * across
+		var first: int = points.size()
+		# Two vertices (either side) at each height but the tip, a point.
+		for k: int in pieces:
+			var up: float = pow(float(k) / pieces, 0.85)
+			for side: float in [-1.0, 1.0]:
+				_add_vertex(points, customs, uvs, uv2s, root, Vector4(side, up, 0.0, 0.0))
+		_add_vertex(points, customs, uvs, uv2s, root, Vector4(0.0, 1.0, 0.0, 0.0))
+		for k: int in pieces - 1:
+			var low: int = first + k * 2
+			indices.append_array([low, low + 1, low + 2, low + 1, low + 3, low + 2])
+		var last: int = first + (pieces - 1) * 2
+		indices.append_array([last, last + 1, last + 2])
 		if heads:
-			order.append_array([2, 4, 5])
-		for corner: int in order:
-			points.append(corners[corner])
-			# Lit as if it were the ground it grows from: soft, never black.
-			normals.append(Vector3.UP)
-			uvs.append(Vector2(0.5, heights[corner]))
-		if heads:
-			# The flower: a little five-petalled star facing up, tipped a little
-			# towards where its stem leans, and a smaller one across it, so it
-			# reads as a round bloom from any side.
-			var petal: float = rng.randf_range(0.028, 0.042)
-			var tilt: Basis = Basis(side.normalized(), rng.randf_range(0.2, 0.6))
-			for layer: int in 2:
-				var size: float = petal * (1.0 if layer == 0 else 0.6)
-				var face: Basis = tilt if layer == 0 else tilt * Basis(out, PI * 0.5)
-				var middle_of: Vector3 = tip + Vector3.UP * petal * 0.3
-				for k: int in 10:
-					var a: float = TAU * k / 10.0
-					var b: float = TAU * (k + 1) / 10.0
-					# Petal tips stick out, the gaps between them come in.
-					var reach_a: float = size * (1.0 if k % 2 == 0 else 0.55)
-					var reach_b: float = size * (1.0 if (k + 1) % 2 == 0 else 0.55)
-					for corner: Vector3 in [Vector3.ZERO, Vector3(cos(a), 0.0, sin(a)) * reach_a,
-							Vector3(cos(b), 0.0, sin(b)) * reach_b]:
-						points.append(middle_of + face * corner)
-						normals.append(Vector3.UP)
-						uvs.append(Vector2(1.0, 1.0))
+			_add_bloom(points, customs, uvs, uv2s, indices, root, rng)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	arrays[Mesh.ARRAY_CUSTOM0] = customs
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var format: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format)
+	var reach: float = across * 0.5 + REACH
+	mesh.custom_aabb = AABB(Vector3(-reach, -REACH, -reach), Vector3(reach * 2.0, REACH * 3.0, reach * 2.0))
 	return mesh
+
+
+## A round bloom at a stem's tip: a little dome of petals round a raised
+## middle, 5 to 7 centimetres across.
+static func _add_bloom(points: PackedVector3Array, customs: PackedFloat32Array,
+		uvs: PackedVector2Array, uv2s: PackedVector2Array, indices: PackedInt32Array,
+		root: Vector2, rng: RandomNumberGenerator) -> void:
+	var radius: float = rng.randf_range(0.026, 0.036)
+	var middle: int = points.size()
+	var rim: int = 10
+	var places: Array[Vector3] = [Vector3(0.0, radius * 0.45, 0.0)]
+	for k: int in rim:
+		var angle: float = TAU * k / rim
+		# Petals: the rim goes in and out a little.
+		var out: float = radius * (1.0 if k % 2 == 0 else 0.8)
+		places.append(Vector3(cos(angle) * out, -radius * 0.1, sin(angle) * out))
+	for place: Vector3 in places:
+		_add_vertex(points, customs, uvs, uv2s, root, Vector4(0.0, 1.0, 1.0, 0.0), place)
+	for k: int in rim:
+		indices.append_array([middle, middle + 1 + k, middle + 1 + (k + 1) % rim])
+
+
+## One vertex of a patch: [param at] is (side, how far up, 1 for a bloom, 0)
+## and [param bloom] its place on a bloom.
+static func _add_vertex(points: PackedVector3Array, customs: PackedFloat32Array,
+		uvs: PackedVector2Array, uv2s: PackedVector2Array, root: Vector2, at: Vector4,
+		bloom: Vector3 = Vector3.ZERO) -> void:
+	points.append(Vector3(root.x, at.y * 0.4, root.y))
+	customs.append_array([at.x, at.y, root.x, root.y])
+	uvs.append(Vector2(bloom.x, bloom.z))
+	uv2s.append(Vector2(at.z, bloom.y))
 
 
 ## Puts [param grown]'s tufts (or, with [param flowers], its flower clumps)
@@ -301,6 +361,7 @@ static func _by_rank(grown: Growth, flowers: bool) -> void:
 	var ranks: PackedFloat32Array = grown.flower_ranks if flowers else grown.blade_ranks
 	var tints: PackedColorArray = grown.flower_tints if flowers else grown.blade_tints
 	var greens: PackedFloat32Array = PackedFloat32Array() if flowers else grown.blade_greens
+	var slopes: PackedVector2Array = grown.flower_slopes if flowers else grown.blade_slopes
 	var count: int = places.size()
 	var starts: PackedInt32Array = PackedInt32Array()
 	starts.resize(RANKS + 1)
@@ -319,6 +380,8 @@ static func _by_rank(grown: Growth, flowers: bool) -> void:
 	sorted_tints.resize(count)
 	var sorted_greens: PackedFloat32Array = PackedFloat32Array()
 	sorted_greens.resize(greens.size())
+	var sorted_slopes: PackedVector2Array = PackedVector2Array()
+	sorted_slopes.resize(slopes.size())
 	for i: int in count:
 		var to: int = starts[steps[i]]
 		starts[steps[i]] += 1
@@ -327,15 +390,19 @@ static func _by_rank(grown: Growth, flowers: bool) -> void:
 		sorted_tints[to] = tints[i]
 		if not greens.is_empty():
 			sorted_greens[to] = greens[i]
+		if not slopes.is_empty():
+			sorted_slopes[to] = slopes[i]
 	if flowers:
 		grown.flowers = sorted_places
 		grown.flower_ranks = sorted_ranks
 		grown.flower_tints = sorted_tints
+		grown.flower_slopes = sorted_slopes
 	else:
 		grown.blades = sorted_places
 		grown.blade_ranks = sorted_ranks
 		grown.blade_tints = sorted_tints
 		grown.blade_greens = sorted_greens
+		grown.blade_slopes = sorted_slopes
 
 
 func _grow(cell: Vector2i) -> Chunk:
@@ -344,17 +411,19 @@ func _grow(cell: Vector2i) -> Chunk:
 	var grown: Growth = growth(cell)
 	if not grown.blades.is_empty():
 		chunk.blades = _draw(grown.blades, grown.blade_ranks, grown.blade_tints, grown.blade_greens,
-				_blade_mesh, _blade_material, "Blades_%d_%d" % [cell.x, cell.y])
+				grown.blade_slopes, _blade_mesh, _blade_material, "Blades_%d_%d" % [cell.x, cell.y])
 		chunk.blade_marks = _marks(grown.blade_ranks)
 	if not grown.flowers.is_empty():
 		chunk.flowers = _draw(grown.flowers, grown.flower_ranks, grown.flower_tints,
-				PackedFloat32Array(), _flower_mesh, _flower_material, "Flowers_%d_%d" % [cell.x, cell.y])
+				PackedFloat32Array(), grown.flower_slopes, _flower_mesh, _flower_material,
+				"Flowers_%d_%d" % [cell.x, cell.y])
 		chunk.flower_marks = _marks(grown.flower_ranks)
 	return chunk
 
 
 func _draw(places: Array[Transform3D], ranks: PackedFloat32Array, tints: PackedColorArray,
-		greens: PackedFloat32Array, mesh: Mesh, material: Material, title: String) -> MultiMeshInstance3D:
+		greens: PackedFloat32Array, slopes: PackedVector2Array, mesh: Mesh, material: Material,
+		title: String) -> MultiMeshInstance3D:
 	var multi: MultiMesh = MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
@@ -365,7 +434,8 @@ func _draw(places: Array[Transform3D], ranks: PackedFloat32Array, tints: PackedC
 		multi.set_instance_transform(i, places[i])
 		multi.set_instance_color(i, tints[i])
 		var green: float = greens[i] if i < greens.size() else 0.0
-		multi.set_instance_custom_data(i, Color(ranks[i], green, 0.0, 0.0))
+		var slope: Vector2 = slopes[i] if i < slopes.size() else Vector2.ZERO
+		multi.set_instance_custom_data(i, Color(ranks[i], green, slope.x, slope.y))
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.name = title
 	node.multimesh = multi
@@ -421,6 +491,16 @@ func _nearest(cell: Vector2i, at: Vector3) -> float:
 	return near.distance_to(Vector2(at.x, at.z))
 
 
+## The ground's rise per metre along x and z at (x, z), from its normal, so
+## blades scattered across a tuft's patch sit on a bank. Ground steeper than
+## 60 degrees (no grass grows there) counts as flat.
+func _slope(at: Vector2) -> Vector2:
+	var normal: Vector3 = terrain.data.get_normal(Vector3(at.x, 0.0, at.y))
+	if is_nan(normal.x) or normal.y < 0.5:
+		return Vector2.ZERO
+	return Vector2(-normal.x / normal.y, -normal.z / normal.y)
+
+
 ## The ground's own tint at (x, z) (the terrain's colour map), so the blades
 ## take on the warm and cool patches the ground is painted with.
 func _tint(at: Vector2) -> Color:
@@ -469,16 +549,25 @@ static func _hash2(p: Vector2) -> float:
 
 func _material(heads: bool) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = preload("res://shaders/grass_blade.gdshader")
+	material.shader = preload("res://shaders/meadow_grass.gdshader")
+	# Flowers: thin, straighter stems a little taller than the grass.
+	material.set_shader_parameter(&"blade_height", blade_height * (1.3 if heads else 1.0))
+	material.set_shader_parameter(&"blade_width", blade_width * (0.45 if heads else 1.0))
+	material.set_shader_parameter(&"blade_bend", blade_bend * (0.4 if heads else 1.0))
+	material.set_shader_parameter(&"height_jitter", 0.25)
+	material.set_shader_parameter(&"clump_size", clump_size)
 	material.set_shader_parameter(&"root_color", root_color)
-	material.set_shader_parameter(&"tip_color", tip_color)
-	material.set_shader_parameter(&"sway", 0.08)
-	material.set_shader_parameter(&"glow_through", 0.3)
+	material.set_shader_parameter(&"body_color", body_color)
+	material.set_shader_parameter(&"tip_lush", tip_lush)
+	material.set_shader_parameter(&"tip_dry", tip_dry)
+	material.set_shader_parameter(&"sheen_color", sheen_color)
+	material.set_shader_parameter(&"push_radius", push_radius)
+	material.set_shader_parameter(&"push_strength", 0.9 if push_radius > 0.0 else 0.0)
 	material.set_shader_parameter(&"fade_full", fade_full)
 	material.set_shader_parameter(&"fade_gone", fade_gone)
 	material.set_shader_parameter(&"fade_in_from", fade_in.x)
 	material.set_shader_parameter(&"fade_in_to", fade_in.y)
 	material.set_shader_parameter(&"tint_from_instance", not heads)
 	material.set_shader_parameter(&"flower_heads", heads)
-	material.set_shader_parameter(&"lit_as_ground", true)
+	material.set_shader_parameter(&"head_scale", 1.1)
 	return material
