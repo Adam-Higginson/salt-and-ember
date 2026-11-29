@@ -2,8 +2,9 @@ class_name StewBeat
 extends Node
 ## The stew at the jetty cottage (#299), the last errand of the evening at
 ## home. Once you have the fish and the herbs ([constant FISH_FLAG] and
-## [constant HERBS_FLAG], set by the errand, #297), the cottage door lets you
-## in. Inside is your twin's kitchen (a small room of its own, out of sight
+## [constant HERBS_FLAG], set by the errand, #297) and the sundown bells have
+## rung ([constant BELLS_FLAG], your cue to go home), the cottage door lets
+## you in. Inside is your twin's kitchen (a small room of its own, out of sight
 ## from the island). The beat then runs in order:
 ## [br]- [b]HAND_OVER:[/b] your twin takes the fish and herbs ([code]home_stew_hand.dlg[/code]);
 ## [br]- [b]FILLET:[/b] the fish is on their board, their knife on your toolbar,
@@ -49,6 +50,8 @@ enum Phase {
 ## The flags the errand sets (the same names [HomeWalk] gates the boat on).
 const FISH_FLAG: StringName = &"home_fish"
 const HERBS_FLAG: StringName = &"home_herbs"
+## The sundown bells' flag ([HomeErrand]): the stew waits for them.
+const BELLS_FLAG: StringName = &"home_bells"
 ## The flag this beat sets when it's done.
 const STEW_FLAG: StringName = &"home_stew"
 ## The talks, files in data/dialogue.
@@ -111,6 +114,7 @@ func _ready() -> void:
 	if debug_start:
 		Game.dialogue.set_flag(FISH_FLAG)
 		Game.dialogue.set_flag(HERBS_FLAG)
+		Game.dialogue.set_flag(BELLS_FLAG)
 	if door != null:
 		door.interacted.connect(func(_who: Player3D) -> void: enter())
 		door.describe_interact = func(_who: Player3D) -> String: return prompt()
@@ -134,9 +138,10 @@ func prompt() -> String:
 	return "Go in to your twin" if _phase == Phase.READY else ""
 
 
-## Whether the fish and herbs are both in hand (their flags are set).
+## Whether the fish and herbs are both in hand and the sundown bells have
+## rung (their flags are set).
 func has_everything() -> bool:
-	return Game.dialogue.is_set(FISH_FLAG) and Game.dialogue.is_set(HERBS_FLAG)
+	return Game.dialogue.is_set(FISH_FLAG) and Game.dialogue.is_set(HERBS_FLAG) 			and Game.dialogue.is_set(BELLS_FLAG)
 
 
 ## Goes in to the kitchen: the screen fades, you stand at the board and your
@@ -238,7 +243,7 @@ func _wire() -> void:
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if flag == FISH_FLAG or flag == HERBS_FLAG or flag == STEW_FLAG:
+	if flag == FISH_FLAG or flag == HERBS_FLAG or flag == BELLS_FLAG or flag == STEW_FLAG:
 		_refresh()
 
 

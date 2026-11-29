@@ -1,7 +1,8 @@
 # Your twin, at the cottage door on the last evening at home. First drafts:
 # rewrite freely. The errand (#297) is the ask and the reminders; the stew
-# beat is #299's: with the fish and herbs in hand you go in (StewBeat opens
-# the cottage door), and once it's made, this is the goodbye.
+# beat is #299's: with the fish and herbs in hand and the sundown bells rung
+# you go in (StewBeat opens the cottage door), and once it's made, this is
+# the goodbye.
 #
 # Flags (see scripts/intro/home_errand.gd): home_asked, home_fish,
 # home_herbs, home_chain, home_bells; home_stew is #299's. The ask comes
@@ -12,8 +13,10 @@
 -> ask_for
 ? home_stew
 -> done
-? home_fish and home_herbs
+? home_bells
 -> inside
+? home_fish and home_herbs
+-> got_both
 twin: Fish and herbs. I'm not asking twice.
 -> remind
 
@@ -31,6 +34,12 @@ twin: The nets are just down the jetty. Ask nicely.
 twin: Thyme and parsley. The beds by the wall.
 ? not home_chain
 twin: And say goodnight to the chain, or you'll be up in the night worrying.
+-> ask
+
+~ got_both
+twin: Ooh, that'll do nicely. Hang on to them till the bells go.
+? not home_chain
+twin: Go and do the chain first. You always do the chain.
 -> ask
 
 ~ ask

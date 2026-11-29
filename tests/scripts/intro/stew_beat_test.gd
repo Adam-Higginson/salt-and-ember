@@ -37,7 +37,7 @@ func after_test() -> void:
 
 
 func _clear_flags() -> void:
-	for flag: StringName in HomeWalk.ERRANDS:
+	for flag: StringName in HomeWalk.ERRANDS + HomeErrand.FLAGS:
 		Game.dialogue.set_flag(flag, 0)
 
 
@@ -48,6 +48,7 @@ func _talk() -> Conversation:
 func _have_everything() -> void:
 	Game.dialogue.set_flag(StewBeat.FISH_FLAG)
 	Game.dialogue.set_flag(StewBeat.HERBS_FLAG)
+	Game.dialogue.set_flag(StewBeat.BELLS_FLAG)
 
 
 # Goes in and through the hand-over talk to the fillet.
@@ -64,7 +65,7 @@ func _cut_the_fish() -> void:
 		_stew.board.cut_with(_player, _stew.knife)
 
 
-func test_the_door_is_shut_until_you_have_the_fish_and_the_herbs() -> void:
+func test_the_door_opens_with_the_fish_and_herbs_once_the_bells_have_rung() -> void:
 	assert_int(_stew.phase).is_equal(StewBeat.Phase.WAITING)
 	assert_str(_stew.prompt()).is_empty()
 	assert_bool(_stew.door.enabled).is_false()
@@ -73,6 +74,9 @@ func test_the_door_is_shut_until_you_have_the_fish_and_the_herbs() -> void:
 	assert_int(_stew.phase).is_equal(StewBeat.Phase.WAITING)
 
 	Game.dialogue.set_flag(StewBeat.HERBS_FLAG)
+	assert_int(_stew.phase).is_equal(StewBeat.Phase.WAITING)
+
+	Game.dialogue.set_flag(StewBeat.BELLS_FLAG)
 	assert_int(_stew.phase).is_equal(StewBeat.Phase.READY)
 	assert_bool(_stew.door.enabled).is_true()
 	assert_str(_stew.prompt()).is_not_empty()
