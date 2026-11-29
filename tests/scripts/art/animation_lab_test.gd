@@ -45,6 +45,11 @@ func test_the_boat_and_the_comparison_add_a_second_kid() -> void:
 
 	lab.set_compare(true)
 	assert_int(lab.kids().size()).is_equal(2)
+	# The old code rowing on the left, at its old pace; the game's on the right.
+	assert_bool(lab._subjects[0].rower.code_rowing).is_true()
+	assert_object(lab._subjects[0].boat.stroke).is_same(AnimationLab.OLD_STROKE)
+	assert_bool(lab._subjects[1].rower.code_rowing).is_false()
+	assert_bool(lab._subjects[1].driven).is_true()
 
 	lab.select_prop(AnimationLab.Prop.NONE)
 	assert_int(lab.kids().size()).is_equal(1)
@@ -94,6 +99,18 @@ func test_the_ik_toggles_the_hands_on_the_props() -> void:
 	lab.set_ik(false)
 	lab.select_kid(1)
 	assert_float(lab.kids()[0].grip).is_equal(0.0)
+
+
+func test_in_the_boat_the_ik_toggles_the_rowing_rig() -> void:
+	var lab: AnimationLab = _lab()
+	lab.select_prop(AnimationLab.Prop.ROWBOAT)
+	var rig: RowingRig = lab._subjects[0].rower.rig()
+	assert_bool(rig.active).is_true()
+
+	lab.set_ik(false)
+	assert_bool(rig.active).is_false()
+	lab.set_ik(true)
+	assert_bool(rig.active).is_true()
 
 
 func test_the_speed_stays_between_a_tenth_and_double() -> void:

@@ -1,9 +1,10 @@
 extends GameTestSuite
-## Tests for RowerFigure's rowing (#278): the body follows the oars' stroke
-## (forward at the catch, back at the finish, legs before body on the drive
-## and body before legs on the recovery), twists into a turn, only breathes
-## at rest, leans the greybox when the art is missing, and with the kids'
-## art the hands stay on the handles and the handles clear of the face.
+## Tests for RowerFigure's rowing (#291): the kid shows the rowing clip at
+## the boat's stroke time, twists into a turn, only breathes at rest, leans
+## the greybox when the art is missing, and with the kids' art the IK keeps
+## the palms on the handles and the handles clear of the face. The first
+## tests are the old code rowing's stance (#278), kept to compare in the
+## Animation Lab until the clip has been judged.
 
 const BOAT_SCENE: String = "res://scenes/prototype/intro/rowboat.tscn"
 const DRIVE: float = 0.45
@@ -68,43 +69,27 @@ func test_at_rest_it_only_breathes() -> void:
 # --- In the boat -------------------------------------------------------------------
 
 
-func test_the_lean_follows_the_oars() -> void:
+func test_the_kid_shows_the_clip_where_the_boat_is_in_its_stroke() -> void:
 	var boat: Rowboat = _boat_in_world()
 	var rower: RowerFigure = boat.get_node("Rower") as RowerFigure
 	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
 
 	await hold(runner, "move_up")
-	# A stroke to settle in, then watch the next two.
-	await physics_ticks(runner, roundi(boat.stroke_seconds * 60.0))
-	var at_catch: Array[float] = []
-	var at_finish: Array[float] = []
-	for _tick: int in roundi(boat.stroke_seconds * 2.0 * 60.0):
+	for _tick: int in 120:
 		await physics_ticks(runner, 1)
-		var phase: float = boat.stroke_phase()
-		if phase > 0.97 or phase < 0.03:
-			at_catch.append(rower.character.rowing.lean)
-		elif absf(phase - boat.drive_share) < 0.04:
-			at_finish.append(rower.character.rowing.lean)
+		assert_str(String(rower.character.shown_clip)).is_equal(String(boat.stroke.clip))
+		assert_float(rower.character.shown_at).is_equal_approx(boat.stroke_time(), 0.0001)
 	await release(runner, "move_up")
 
-	assert_bool(at_catch.is_empty() or at_finish.is_empty()).is_false()
-	for lean: float in at_catch:
-		assert_float(lean).override_failure_message("leant %.2f at the catch" % lean) \
-				.is_greater(deg_to_rad(11.0))
-	for lean: float in at_finish:
-		assert_float(lean).override_failure_message("leant %.2f at the finish" % lean) \
-				.is_less(deg_to_rad(-5.0))
 
-
-func test_resting_at_the_oars_it_sits_nearly_still() -> void:
+func test_resting_at_the_oars_it_holds_the_rest_of_the_stroke() -> void:
 	var boat: Rowboat = _boat_in_world()
 	var rower: RowerFigure = boat.get_node("Rower") as RowerFigure
 	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
 
-	for _tick: int in 120:
-		await physics_ticks(runner, 1)
-		assert_float(absf(rower.character.rowing.lean)).is_less(deg_to_rad(3.0))
-		assert_float(absf(rower.character.rowing.legs)).is_less(0.01)
+	await physics_ticks(runner, 60)
+
+	assert_float(rower.character.shown_at).is_equal_approx(boat.stroke.rest, 0.0001)
 
 
 func test_turning_twists_the_shoulders_towards_the_harder_oar() -> void:
@@ -114,7 +99,23 @@ func test_turning_twists_the_shoulders_towards_the_harder_oar() -> void:
 
 	await walk(runner, "move_right", 90)
 	# To starboard, pulling the port oar: the rower's right hand, facing aft.
-	assert_float(rower.character.rowing.twist).is_greater(deg_to_rad(4.0))
+	assert_float(rower._stance.twist).is_greater(deg_to_rad(4.0))
+
+
+func test_standing_up_lets_go_of_the_oars() -> void:
+	var boat: Rowboat = _boat_in_world()
+	var rower: RowerFigure = boat.get_node("Rower") as RowerFigure
+	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
+	await physics_ticks(runner, 5)
+	assert_bool(rower.rig().active).is_true()
+
+	rower.stand_up()
+	await physics_ticks(runner, 5)
+
+	assert_bool(rower.rig().active).is_false()
+	assert_str(String(rower.character.shown_clip)).is_empty()
+	rower.sit_down()
+	assert_bool(rower.rig().active).is_true()
 
 
 func test_without_the_art_the_greybox_leans_with_the_stroke() -> void:
@@ -125,9 +126,9 @@ func test_without_the_art_the_greybox_leans_with_the_stroke() -> void:
 	assert_object(rower.character.character).is_null()
 
 	await hold(runner, "move_up")
-	await physics_ticks(runner, roundi(boat.stroke_seconds * 60.0))
+	await physics_ticks(runner, roundi(boat.stroke.length * 60.0))
 	var tilts: Array[float] = []
-	for _tick: int in roundi(boat.stroke_seconds * 60.0):
+	for _tick: int in roundi(boat.stroke.length * 60.0):
 		await physics_ticks(runner, 1)
 		tilts.append(body.rotation.x)
 	await release(runner, "move_up")
@@ -147,36 +148,28 @@ func test_with_the_art_the_hands_stay_on_the_handles() -> void:
 	# The kids' art is gitignored: without it (CI) there's nothing to hold on.
 	if model.skeleton == null:
 		return
-	var arms: Dictionary[ArmReach, Node3D] = {
-		model.skeleton.get_node("HoldUp_L") as ArmReach: rower.starboard_grip,
-		model.skeleton.get_node("HoldUp_R") as ArmReach: rower.port_grip,
-	}
-	# How far along the oar from its grip, and how far off its shaft, a palm gets.
+	var rig: RowingRig = rower.rig()
+	assert_object(rig.arms()).is_not_null()
+	assert_object(rig.legs()).is_not_null()
+	# Furthest a palm got from its handle, and a foot from its brace, once
+	# the skeleton was posed (the IK done).
 	var worst: Array[float] = [0.0, 0.0]
 	var measure: Callable = func() -> void:
-		for arm: ArmReach in arms:
-			var palm: Vector3 = model.skeleton.global_transform * arm.palm(model.skeleton)
-			var grip: Node3D = arms[arm]
-			var axis: Vector3 = grip.get_parent_node_3d().global_basis.x.normalized()
-			var off: Vector3 = palm - grip.global_position
-			var along: float = off.dot(axis)
-			worst[0] = maxf(worst[0], absf(along))
-			worst[1] = maxf(worst[1], (off - axis * along).length())
+		for side: int in 2:
+			worst[0] = maxf(worst[0], rig.palm_miss(side))
+			worst[1] = maxf(worst[1], rig.foot_miss(side))
 
-	await hold(runner, "move_up")
-	# Into the stroke first: the hands go to the handles as it starts.
-	await physics_ticks(runner, 60)
+	await physics_ticks(runner, 10)
 	model.skeleton.skeleton_updated.connect(measure)
-	await physics_ticks(runner, roundi(boat.stroke_seconds * 2.0 * 60.0))
+	await hold(runner, "move_up")
+	await physics_ticks(runner, roundi(boat.stroke.length * 2.0 * 60.0))
 	await release(runner, "move_up")
 	model.skeleton.skeleton_updated.disconnect(measure)
 
-	# The palm rides on top of a thick shaft (the grip lift, and the hand's own
-	# reach), so the check is that it stays on the handle, not at one point.
-	assert_float(worst[0]).override_failure_message("a hand slid %.3f m along its oar"
-			% worst[0]).is_less(0.05)
-	assert_float(worst[1]).override_failure_message("a hand was %.3f m off its shaft"
-			% worst[1]).is_less(0.1)
+	assert_float(worst[0]).override_failure_message("a palm was %.3f m off its handle"
+			% worst[0]).is_less(0.01)
+	assert_float(worst[1]).override_failure_message("a foot was %.3f m off its brace"
+			% worst[1]).is_less(0.01)
 
 
 func test_with_the_art_the_handles_stay_clear_of_the_boys_face() -> void:
@@ -222,9 +215,9 @@ func _check_handles_clear(look: PlayerLook.Body) -> void:
 	# Resting, two strokes, a hard turn while rowing, then resting again.
 	await physics_ticks(runner, 30)
 	await hold(runner, "move_up")
-	await physics_ticks(runner, roundi(boat.stroke_seconds * 2.0 * 60.0))
+	await physics_ticks(runner, roundi(boat.stroke.length * 2.0 * 60.0))
 	await hold(runner, "move_right")
-	await physics_ticks(runner, roundi(boat.stroke_seconds * 2.0 * 60.0))
+	await physics_ticks(runner, roundi(boat.stroke.length * 2.0 * 60.0))
 	await release(runner, "move_right")
 	await release(runner, "move_up")
 	await physics_ticks(runner, 120)
