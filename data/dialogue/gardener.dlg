@@ -16,7 +16,7 @@ gardener: Evening. Careful where you put your boots, those are my beans.
 
 ~ help_yourself
 gardener: Stew night? Go on, help yourself.
-gardener: Thyme's in the first bed, parsley in the middle. The end one's my beans, and I count them.
+gardener: Thyme's by the first bed, parsley by the far one. The middle's my beans, and I count them.
 -> ask
 
 ~ picked

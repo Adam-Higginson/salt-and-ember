@@ -48,25 +48,10 @@ func _crewmate(id: StringName) -> Crewmate:
 	return null
 
 
-# Talks to [param id] to the end, picking the last reply (goodnight) whenever
-# there's a choice. Returns whether the conversation ended.
+# Talks to [param id] to the end, saying goodnight at every choice.
 func _talk_to(id: StringName) -> bool:
-	var conversation: Conversation = _walk.conversation
-	var offered: Array[bool] = [false]
-	var on_offered: Callable = func() -> void: offered[0] = true
-	conversation.choices_offered.connect(on_offered)
-	assert_bool(_crewmate(id).start_talking(_walk.player)).is_true()
-	for i: int in 400:
-		if not conversation.is_active():
-			break
-		if offered[0]:
-			offered[0] = false
-			# The last reply: round from the first, backwards.
-			conversation.move_choice(-1 - conversation.selected_choice())
-		conversation.press()
-		await physics_ticks(_runner, 2)
-	conversation.choices_offered.disconnect(on_offered)
-	return not conversation.is_active()
+	return await talk_through(_runner, _walk.conversation, _crewmate(id), _walk.player)
+
 
 
 # --- Progress ---------------------------------------------------------------
@@ -109,6 +94,8 @@ func test_the_fish_goes_on_your_toolbar_once() -> void:
 		if item.item.id == &"herring":
 			herrings += 1
 	assert_int(herrings).is_equal(1)
+	# The held model the toolbar change replaced is freed at the end of a frame.
+	await physics_ticks(_runner, 2)
 
 
 func test_the_fisherman_only_gives_the_fish_once_your_twin_has_asked() -> void:
@@ -142,6 +129,8 @@ func test_picking_both_herbs_is_the_herbs_done() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_herbs")).is_true()
 	assert_bool(_walk.player.toolbar.has_item(&"thyme")).is_true()
 	assert_bool(_walk.player.toolbar.has_item(&"parsley")).is_true()
+	# The held model the toolbar change replaced is freed at the end of a frame.
+	await physics_ticks(_runner, 2)
 
 
 func test_her_beans_are_the_wrong_pick_and_stay_put() -> void:
@@ -167,6 +156,8 @@ func test_a_full_toolbar_leaves_the_herb_growing() -> void:
 		toolbar.add(ItemInstance.new(onion))
 	assert_bool(_herb("Thyme").pick(_walk.player)).is_false()
 	assert_bool(_herb("Thyme").is_bare).is_false()
+	# The held model the toolbar change replaced is freed at the end of a frame.
+	await physics_ticks(_runner, 2)
 
 
 # --- The chain --------------------------------------------------------------
@@ -227,6 +218,21 @@ func test_the_bells_ring_only_once() -> void:
 	Game.dialogue.set_flag(&"home_chain", 2)
 	await physics_ticks(_runner, 30)
 	assert_int(rang[0]).is_equal(1)
+
+
+func test_the_bells_wait_until_nobodys_talking() -> void:
+	Game.dialogue.set_flag(&"home_asked")
+	Game.dialogue.set_flag(&"home_herbs")
+	Game.dialogue.set_flag(&"home_chain")
+	var conversation: Conversation = _walk.conversation
+	assert_bool(_crewmate(&"fisherman").start_talking(_walk.player)).is_true()
+	# The fish comes last, in the middle of his talk.
+	Game.dialogue.set_flag(&"home_fish")
+	await physics_ticks(_runner, 40)
+	assert_bool(_errand.is_ringing()).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_bells")).is_false()
+	conversation.stop()
+	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 
 
 # --- The lantern's lean -----------------------------------------------------

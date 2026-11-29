@@ -3,7 +3,12 @@
 # section is tagged with the moment it's for; scripts/intro/home_errand.gd
 # says them.
 #
-# Moments:
+# The islanders' few words in passing, in bubbles over their heads:
+#   twin_calls    your twin calls you over as you come ashore
+#   tease         the gardener saw you pick her bean shoots
+#   sundown       the bell-ringer, as the sundown bells ring
+#
+# The lantern's moments:
 #   one_herb      you've picked one of the two herbs
 #   got_herbs     you've picked both
 #   wrong_herb    you picked the gardener's beans and she's too far off to see
@@ -16,6 +21,15 @@
 #   nudge_stew    ...the bells have gone and you're not at the cottage
 #
 # An ordinary evening: nothing is wrong. First drafts: rewrite freely.
+
+~ twin_calls [on twin_calls]
+twin: There you are! Come here a minute.
+
+~ tease [on tease]
+gardener: Oi! Those are my bean shoots, not herbs.
+
+~ sundown [on sundown]
+bell_ringer: Sundown! [shout]
 
 ~ one_herb [on one_herb]
 lantern: One down. Smells like the stew already.

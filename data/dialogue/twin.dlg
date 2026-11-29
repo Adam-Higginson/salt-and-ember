@@ -3,15 +3,17 @@
 # beat itself is #299's (the section marked below).
 #
 # Flags (see scripts/intro/home_errand.gd): home_asked, home_fish,
-# home_herbs, home_chain, home_bells; home_stew is #299's.
+# home_herbs, home_chain, home_bells; home_stew is #299's. The ask comes first
+# whatever else is set: until #299 lands, #305's stand-in sets home_stew on
+# reaching the summit, which mustn't skip it.
 
 ~ start
-? home_stew
+? not home_asked
+-> ask_for
+? home_bells and home_stew
 -> after_stew
 ? home_bells
 -> stew_ready
-? not home_asked
--> ask_for
 ? home_fish and home_herbs
 -> got_both
 twin: Fish and herbs. I'm not asking twice.

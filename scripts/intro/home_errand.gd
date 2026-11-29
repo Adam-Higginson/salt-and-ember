@@ -193,8 +193,7 @@ func ring_bells() -> void:
 		return
 	_bells_ringing = true
 	var ringer: Crewmate = _person(bell_ringer)
-	if ringer != null:
-		ringer.head.say("Sundown!")
+	_islander_says(bell_ringer, &"sundown")
 	var tower: Node = get_tree().get_first_node_in_group(BELL_TOWER_GROUP)
 	if tower != null and tower.has_method(&"ring"):
 		tower.call(&"ring", bell_strikes)
@@ -274,6 +273,9 @@ func _bells_after_a_moment() -> void:
 		return
 	_bells_waiting = true
 	await get_tree().create_timer(bells_delay, false).timeout
+	# Not over somebody's words: the fisherman may still be talking.
+	while _is_busy():
+		await get_tree().create_timer(0.5, false).timeout
 	_bells_waiting = false
 	ring_bells()
 
@@ -299,7 +301,7 @@ func _tease(item: Item) -> void:
 	if her != null and player != null \
 			and her.global_position.distance_to(player.global_position) <= tease_reach:
 		her.face_towards(player.global_position)
-		her.head.say("Oi! Those are my %s, not herbs." % item.display_name.to_lower())
+		_islander_says(gardener, &"tease")
 		return
 	_say(&"wrong_herb")
 
@@ -315,9 +317,8 @@ func _on_came_ashore() -> void:
 		return
 	_called = true
 	await get_tree().create_timer(call_delay, false).timeout
-	var them: Crewmate = _person(twin)
-	if them != null and not Game.dialogue.is_set(&"home_asked"):
-		them.head.say("There you are! Come here a minute.")
+	if not Game.dialogue.is_set(&"home_asked"):
+		_islander_says(twin, &"twin_calls")
 
 
 # The lantern's gentle point at what's next, after a while doing nothing.
@@ -326,6 +327,20 @@ func _nudge() -> void:
 	if step == &"" or step == &"home_bells":
 		return
 	_say(StringName("nudge_%s" % String(step).trim_prefix("home_")))
+
+
+# The islander [param id] says what they say at [param moment], from
+# [constant TALK], in speech bubbles over their head.
+func _islander_says(id: StringName, moment: StringName) -> void:
+	var them: Crewmate = _person(id)
+	if them == null:
+		return
+	for remark: Remark in DialogueLibrary.remarks(TALK):
+		if remark.moment == moment and remark.speakers.has(id):
+			for line: DialogueStep in RemarkPlayback.lines_of(remark, Game.dialogue):
+				them.head.say(line.text, Speaker.style_for(line.tag))
+			return
+	push_warning("HomeErrand: %s has nothing to say for '%s' in %s" % [id, moment, TALK])
 
 
 # The lantern says what he says at [param moment], from [constant TALK].

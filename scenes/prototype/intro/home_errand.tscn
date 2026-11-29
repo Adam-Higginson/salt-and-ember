@@ -25,18 +25,18 @@ bell = NodePath("Bell")
 gift_cues = NodePath("GiftCues")
 
 [node name="Herbs" type="Node3D" parent="."]
-editor_description = "What grows in the gardener's beds (home_islanders.tscn's Beds): thyme and parsley to pick for the stew, and her bean shoots, the wrong pick she teases you about (Takes off). Each grows in the ground along the front of a bed, on the gardener's side, and drops onto the ground when the scene starts (GroundSnap)."
+editor_description = "What grows in the gardener's beds (home_islanders.tscn's Beds): thyme and parsley to pick for the stew, and her bean shoots, the wrong pick she teases you about (Takes off). Each grows in the ground along the front of a bed, on the gardener's side (her beans in the middle, right in front of her), and drops onto the ground when the scene starts (GroundSnap)."
 
 [node name="Thyme" parent="Herbs" instance=ExtResource("2_gather")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 33.4)
 item = ExtResource("3_thyme")
 
 [node name="Parsley" parent="Herbs" instance=ExtResource("2_gather")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 35.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 37.0)
 item = ExtResource("4_parsley")
 
 [node name="BeanShoots" parent="Herbs" instance=ExtResource("2_gather")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 37.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 35.2)
 item = ExtResource("5_beans")
 takes = false
 
