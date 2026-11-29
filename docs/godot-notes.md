@@ -1040,6 +1040,28 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.
 
+## Walking the home island (#294)
+
+**Terrain3D collision (`collision_mode`).** Terrain3D draws the land from height maps, so it has no collision until you ask: `collision_mode` is Disabled (0, what it was while the island was only seen from the sea), Dynamic (1 and 2, a patch that follows the camera) or Full (3 and 4, the whole map at once). The game modes (1 and 3) work when playing, the editor modes (2 and 4) also in the editor. *Ours:* `Terrain` in `home_island.tscn` is Full (game), so the player can walk on it; the heights still come from `terrain.data.get_height()`.
+
+**A node that holds a scene's hand-overs (a small state machine).** One script with an `enum` of phases and functions that move between them keeps a scene's "who is in control now" in one place, instead of spread over every script. *Ours:* `HomeWalk` (ROWING, ASHORE, BOARDING) hands you between the oars and your feet.
+
+**Swinging between two cameras.** To move the view from one `Camera3D` to another smoothly, make a third in code, start it where the screen is now, tween `_blend` from 0 to 1 and each frame set its transform from the first to the second (`Basis.slerp` for the turn, `Vector3.lerp` for the place), then `make_current()` the destination and free the helper. *Ours:* `HomeWalk._swing_camera`, for the pull-back's end and for getting into the boat.
+
+**Putting something back after a sub-system ends.** A system that gives control back when it finishes (`Conversation` re-enables the player) can undo what you set meanwhile. Set it again right after, in the same step, if you still want it off. *Ours:* `HomeWalk._end_the_hold` turns the player's controls off again until the camera has swung round.
+
+**A guard that fixes up after the move (physics priority).** `process_physics_priority` decides the order of `_physics_process` calls in a tick (lower first). A node with a higher number runs after the things it checks, so it can undo what they just did. *Ours:* `ShoreGuard` (priority 10) puts the player back at their last safe spot if the land under them has gone deep under the sea.
+
+**A ramp collider to take up a small step.** A `CharacterBody3D` walks up slopes (up to `floor_max_angle`) but not up sheer steps. A thin tilted `BoxShape3D` bridging a small difference in height turns it into a slope. *Ours:* `LandingShape` under the jetty's `Walkway`.
+
+**`Path3D` and `Curve3D`.** A `Path3D` node holds a `Curve3D`: points in 3D, each with an in and an out handle that bend the curve between them. Select the node and its points show in the 3D view, where you can drag them. `curve.sample_baked(distance, true)` gives the point that far along it, measured in metres, so moving a distance that eases from 0 to the curve's length (`get_baked_length()`) moves something along it smoothly. *Ours:* `LanternFlight` (the `LanternFlight` node in `home_waters.tscn`), the lantern's flight from his hook to your shoulder; it works out the handles itself so only the points need placing.
+
+**AnimationPlayer clips as a cutscene's timeline.** An `AnimationPlayer` plays clips: tracks of keys over time. A *value* track sets a property (a camera's `transform`, its `current`, a `PathFollow3D`'s `progress_ratio`) and blends between keys; with *discrete* update it jumps instead, which is how a track of cameras' `current` makes cuts. A *method* track calls a function at a moment (only when the game runs, not while you scrub in the editor). Select the AnimationPlayer and the clip shows at the bottom of the editor to scrub, play and move keys. *Ours:* `Clips` in `home_waters.tscn`, the clip `lantern_wakes_and_flies`, played from `home_wake.dlg` by `@play` ([ClipCues]).
+
+**`PathFollow3D`.** A child of a `Path3D` that sits on its curve: set `progress_ratio` from 0 (the start) to 1 (the end) and it moves along it. Animate that one number and anything that follows the node travels the curve at whatever pace the keys give. *Ours:* `LanternFlight/Along`, which the clip moves and `BowLantern.follow()` follows; its `StandIn` ball shows where he'd be while you scrub.
+
+**`@tool` scripts.** A script that starts with `@tool` also runs in the editor, so it can keep a scene tidy as you edit it. Check `Engine.is_editor_hint()` for what should only happen in one or the other. *Ours:* `LanternFlight` smooths its curve's handles as you drag the points, and hides the stand-in ball only in the game.
+
 ## Finger bones for the kids (#290)
 
 **A bone's rest and its pose.** Every bone has a rest (where the model was made: `get_bone_rest`) and a pose (what the animation or code has set: `get_bone_pose_rotation`). A bone the animation has no track for keeps its rest each frame, so a pose equal to the rest means "nothing moved this bone". *Ours:* `ArmReach.bend(..., only_at_rest)` curls a finger for the relaxed hand only if the clip hasn't moved it, so a Meshy clip (no finger tracks) gets a loose hand and a pack clip (Sword, Harvest) keeps its own fingers.
