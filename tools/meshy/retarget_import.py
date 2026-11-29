@@ -28,6 +28,9 @@ KIND is the skeleton the file has:
 - "meshy": a Meshy rig (Hips, Spine02, Spine01, Spine, neck, Head,
   LeftArm, LeftForeArm, LeftUpLeg, LeftLeg, LeftToeBase...), and every
   layer fitted to one (tools/meshy/fit_layer.py keeps the rig's bones);
+- "meshy_fingers": the same with finger bones added by
+  tools/meshy/add_fingers.py (#290), which names them as the humanoid does,
+  so each maps to itself; use it on the _fingers file;
 - "ual": Quaternius's Universal Animation Library (root, pelvis, spine_01,
   upperarm_l, thigh_l, ball_l...).
 
@@ -100,6 +103,15 @@ for side, own in (("Left", "l"), ("Right", "r")):
         MAPS["ual"][side + finger + "Proximal"] = theirs + "_01_" + own
         MAPS["ual"][side + finger + "Intermediate"] = theirs + "_02_" + own
         MAPS["ual"][side + finger + "Distal"] = theirs + "_03_" + own
+
+# Meshy rigs with fingers added: the humanoid's finger names, as they are.
+MAPS["meshy_fingers"] = dict(MAPS["meshy"])
+for side in ("Left", "Right"):
+    for finger in ("Index", "Middle", "Ring", "Little"):
+        for part in ("Proximal", "Intermediate", "Distal"):
+            MAPS["meshy_fingers"][side + finger + part] = side + finger + part
+    for part in ("Metacarpal", "Proximal", "Distal"):
+        MAPS["meshy_fingers"][side + "Thumb" + part] = side + "Thumb" + part
 
 # Where the skeleton is in each kind's imported scene.
 SKELETON_PATH = "Armature/Skeleton3D"
