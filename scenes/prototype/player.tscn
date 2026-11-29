@@ -23,8 +23,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/heartbeat.tres" id="36_heartbeat"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="37_model"]
 [ext_resource type="Script" path="res://scripts/art/character_model.gd" id="38_character"]
-[ext_resource type="Resource" path="res://data/characters/boy.tres" id="39_boy"]
-[ext_resource type="Resource" path="res://data/characters/girl.tres" id="39_girl"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="39_boy"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="39_girl"]
 [ext_resource type="Script" path="res://scripts/combat/hit_stop.gd" id="40_stop"]
 [ext_resource type="Script" path="res://scripts/combat/hit_feel.gd" id="41_feel"]
 [ext_resource type="Script" path="res://scripts/combat/knife_trail.gd" id="42_trail"]
@@ -252,7 +252,7 @@ tip = NodePath("../Model/Knife/Tip")
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=21507693]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 top_level = true
 script = ExtResource("5_qlp8k")
 
@@ -261,7 +261,7 @@ transform = Transform3D(1, 0, 0, 0, 0.9781476, 0.20791169, 0, -0.20791169, 0.978
 
 [node name="SpringArm3D" type="SpringArm3D" parent="CameraRig/Pitch" unique_id=242309488]
 shape = SubResource("SphereShape3D_jaqp2")
-spring_length = 2.2
+spring_length = 2.0
 margin = 0.1
 
 [node name="FreeSpot" type="Marker3D" parent="CameraRig/Pitch/SpringArm3D"]
@@ -271,7 +271,7 @@ top_level = true
 current = true
 
 [node name="InteractionDetector" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -0.65)
 script = ExtResource("7_detect")
 
 [node name="Shape" type="CollisionShape3D" parent="InteractionDetector"]

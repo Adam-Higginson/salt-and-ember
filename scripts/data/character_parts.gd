@@ -25,15 +25,25 @@ extends Resource
 ## the parts above when the file is there (#172). Its clothes are
 ## [member whole_outfit]; its moves are [member whole_clips].
 @export_file("*.glb", "*.gltf") var whole: String = ""
-## What the whole character wears.
+## What the whole character wears every day.
 @export var whole_outfit: CharacterOutfit
+## The other outfits it can change into, by name (&"sea": the sea coat and
+## sea boots). [member CharacterModel.outfit_name] picks one.
+@export var whole_wardrobe: Dictionary[StringName, CharacterOutfit] = {}
 ## The file each of the game's animations is played from, by the name the
 ## game asks for ("Idle", "Walk", "Sword_Regular_A"...). The files must be
-## animations of this same character. A name that isn't here doesn't play.
+## animations of this same character, or made for any skeleton and
+## retargeted on import to the same humanoid bones as it is (#278; see
+## tools/meshy/retarget_import.py). A name that isn't here doesn't play.
 @export var whole_clips: Dictionary[StringName, String] = {}
 ## Which clip in that file, for a file that holds several. Left out, the
-## file's first clip.
+## file's first clip, or the clip of the same name if the file has one.
 @export var whole_clip_names: Dictionary[StringName, String] = {}
+## The clips that are the packs' own animations (the Universal Animation
+## Library's, retargeted), so they're played in the same stretches the
+## packs' are: a knife cut's slice of a sword animation, a dodge's part of a
+## roll. Every other clip of a whole character plays from start to finish.
+@export var whole_from_packs: PackedStringArray = []
 ## How big the whole character is drawn, against its file.
 @export var whole_scale: float = 1.0
 ## How long and thick its arms are, against its file (hands and all), and
@@ -44,6 +54,12 @@ extends Resource
 ## Where its eyes are, so shut they're drawn closed. None paints over
 ## whatever is eye-coloured, which only reads as shut on some faces.
 @export var whole_closed_eyes: ClosedEyes = null
+## Where its hair hangs down over a shoulder (the girl's braid, #278), as a
+## box in its model's own space as made (metres, facing +Z): an outfit that
+## tucks hair in ([member CharacterOutfit.tucks_hair], the sea coat) hides
+## what's in it, or it would poke through the coat as it moves. An empty
+## box for none.
+@export var whole_loose_hair: AABB = AABB()
 
 ## Every file this look needs. It's only built if all of them are there.
 func files() -> PackedStringArray:
@@ -57,6 +73,14 @@ func files() -> PackedStringArray:
 ## Whether this look is a whole character in one file, and the file is there.
 func is_whole() -> bool:
 	return not whole.is_empty() and ResourceLoader.exists(whole)
+
+
+## The outfit called [param outfit_name] (from [member whole_wardrobe]), or
+## the everyday one ([member whole_outfit]) for any other name.
+func outfit_named(outfit_name: StringName) -> CharacterOutfit:
+	if whole_wardrobe.has(outfit_name):
+		return whole_wardrobe[outfit_name]
+	return whole_outfit
 
 
 ## Whether every file this look needs is there.

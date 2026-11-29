@@ -285,3 +285,16 @@ func _add_interactable(player: Player3D, pos: Vector3) -> Interactable3D:
 	area.add_child(shape)
 	player.get_parent().add_child(area)
 	return area
+
+
+func test_it_reaches_as_far_as_a_kid_can() -> void:
+	# The player's own scene: set for a kid (#278), a little short of what a
+	# grown-up would reach, still over a counter.
+	var player: Node = (load("res://scenes/prototype/player.tscn") as PackedScene).instantiate()
+	auto_free(player)
+	var detector: InteractionDetector3D = player.get_node("InteractionDetector") \
+			as InteractionDetector3D
+
+	assert_float(detector.reach).is_equal_approx(0.65, 0.001)
+	assert_float(detector.height).is_equal_approx(0.85, 0.001)
+	assert_float(detector.height).is_less(PlayerLook.HEIGHT * 0.6)

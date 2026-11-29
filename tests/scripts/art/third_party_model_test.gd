@@ -151,3 +151,23 @@ func test_tints_a_copy_of_the_source_material() -> void:
 	assert_object(tinted).is_not_same(original)
 	assert_that(tinted.albedo_color).is_equal(original.albedo_color * dresser.tint)
 	assert_that(original.albedo_color).is_equal(Color(0.6, 0.4, 0.2))
+
+
+func test_dressing_as_another_model_in_another_outfit_dresses_it_once() -> void:
+	var made: Array[Node3D] = _new_dresser(STAND_IN_MODEL)
+	var dresser: ThirdPartyModel = made[0] as ThirdPartyModel
+	var dressings: Array[bool] = []
+	dresser.dressed.connect(func(shown: bool) -> void: dressings.append(shown))
+	var outfit: CharacterOutfit = CharacterOutfit.new()
+
+	dresser.dress_as("res://assets/third_party/nobody/dressed.glb", outfit)
+
+	assert_int(dressings.size()).is_equal(1)
+	assert_bool(dressings[0]).override_failure_message("its file isn't there").is_false()
+	assert_object(dresser.outfit).is_same(outfit)
+
+	dresser.dress_as(STAND_IN_MODEL, null)
+	assert_int(dressings.size()).is_equal(2)
+	assert_bool(dressings[1]).is_true()
+	assert_object(dresser.model).is_not_null()
+	assert_object(dresser.outfit).is_null()

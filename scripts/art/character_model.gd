@@ -50,6 +50,13 @@ const HEAD_BONES: PackedStringArray = ["Head", "neck_01"]
 ## Bones whose position the animations may move (the whole body's sway and
 ## bob). Every other bone only turns, keeping our proportions.
 const MOVING_BONES: PackedStringArray = ["root", "pelvis"]
+## How a whole character's hand bone is scaled holding something (it has
+## no finger bones to curl): shorter along the fingers and a little broader,
+## it reads as a fist.
+const GRIP_FIST: Vector3 = Vector3(1.08, 0.85, 1.08)
+## How far a whole character's hand bends down at the wrist round a handle,
+## in radians, the fingers draped round its far side (see [member ArmReach.wrist_curl]).
+const GRIP_CURL: float = 0.9
 ## The animation library's name on the [AnimationPlayer].
 const LIBRARY: StringName = &"moves"
 ## The still pose held while holding something up, made from a moment of
@@ -64,8 +71,23 @@ const WHOLE_BONES: Dictionary[String, String] = {
 	"upperarm_l": "LeftArm", "upperarm_r": "RightArm",
 	"clavicle_l": "LeftShoulder", "clavicle_r": "RightShoulder",
 	"pelvis": "Hips",
+	"spine_01": "Spine02", "spine_02": "Spine01", "spine_03": "Spine", "neck_01": "neck",
 	"thigh_l": "LeftUpLeg", "thigh_r": "RightUpLeg",
 	"calf_l": "LeftLeg", "calf_r": "RightLeg",
+	"foot_l": "LeftFoot", "foot_r": "RightFoot",
+}
+## The same bones by the humanoid's names (Godot's SkeletonProfileHumanoid):
+## a whole character retargeted on import has these (the kids, #278).
+const PROFILE_BONES: Dictionary[String, String] = {
+	"ball_l": "LeftToes", "ball_r": "RightToes",
+	"hand_l": "LeftHand", "hand_r": "RightHand",
+	"lowerarm_l": "LeftLowerArm", "lowerarm_r": "RightLowerArm",
+	"upperarm_l": "LeftUpperArm", "upperarm_r": "RightUpperArm",
+	"clavicle_l": "LeftShoulder", "clavicle_r": "RightShoulder",
+	"pelvis": "Hips",
+	"spine_01": "Spine", "spine_02": "Chest", "spine_03": "UpperChest", "neck_01": "Neck",
+	"thigh_l": "LeftUpperLeg", "thigh_r": "RightUpperLeg",
+	"calf_l": "LeftLowerLeg", "calf_r": "RightLowerLeg",
 	"foot_l": "LeftFoot", "foot_r": "RightFoot",
 }
 ## Poses a whole character has no clip for, made here ([method _pose_clip])
@@ -84,7 +106,8 @@ const PACK_FOREARM_LEFT: Vector3 = Vector3(1, 0, 0)
 ## The look a whole character is drawn with.
 const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tres")
 ## A whole character's clips that play once; every other loops.
-const ONCE_CLIPS: PackedStringArray = ["Sword_Regular", "Sword_Heavy", "Roll", "Jump"]
+const ONCE_CLIPS: PackedStringArray = ["Sword_Regular", "Sword_Heavy", "Roll", "Jump",
+		"NinjaJump"]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -178,6 +201,24 @@ const CHOP_CONTACT: float = 0.62
 			_strike_hold_up(true)
 		elif posed and hold_up < was and _held_up:
 			_strike_hold_up(false)
+## Things for the hands to hold while they're free (an oar's handle each,
+## rowing, #278): the left hand reaches for [member grip_left], the right
+## for [member grip_right], as far as [member grip] (0 not at all, 1
+## holding). Holding something up wins over them.
+@export var grip_left: Node3D
+@export var grip_right: Node3D
+## How far above a grip's point the middle of the palm rests, in metres: the
+## palm on top of the handle, round it.
+@export var grip_lift: float = 0.025
+@export_range(0.0, 1.0) var grip: float = 0.0:
+	set(value):
+		grip = clampf(value, 0.0, 1.0)
+		if grip <= 0.0 and hold_up <= 0.0:
+			for arm: ArmReach in _lifts:
+				arm.amount = 0.0
+## Whether it walks when there's no [member player] to follow: a figure a
+## script moves (you climbing the buoy, #278).
+@export var walks: bool = false
 ## Where the hands meet when held up, above the head, in metres: how high
 ## over the head bone, how far in front of it, and how far apart the hands are.
 @export var hold_up_height: float = 0.6
@@ -215,9 +256,19 @@ const CHOP_CONTACT: float = 0.62
 ## [member girl]), e.g. for a preview.
 @export var parts_override: CharacterParts
 ## Leave a whole character's clothes off, so it shows in what its model
-## was made in (the boy's underwear): the castaway, pulled from the sea.
+## was made in (the kids' vests and shorts): the castaway, pulled from the sea.
 @export var undressed: bool = false
+## Which of a whole character's outfits it wears ([method
+## CharacterParts.outfit_named]): empty for every day, &"sea" for the sea
+## coat and boots. Changing it changes clothes at once.
+@export var outfit_name: StringName = &"":
+	set(value):
+		outfit_name = value
+		_change_outfit()
 
+## How the body sits at the oars (#278), worked out by [RowerFigure] each
+## frame: all zero, the sitting animation as it is. See [RowingPose].
+var rowing: RowingStance = RowingStance.new()
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
 var chopping: bool = false
@@ -240,6 +291,13 @@ var _held_up: bool = false
 var _whole_parts: CharacterParts = null
 ## A whole character's moves, made once per build.
 var _whole_moves: AnimationLibrary = null
+## The whole character's own name for each bone asked for by the packs'
+## name: a Meshy rig's ([constant WHOLE_BONES]) or, retargeted on import,
+## the humanoid's ([constant PROFILE_BONES]).
+var _whole_bones: Dictionary[String, String] = WHOLE_BONES
+## A whole character's body meshes with its loose hair marked, by the mesh
+## as loaded (see [method _with_hair_marked]).
+var _hair_marked: Dictionary[ArrayMesh, ArrayMesh] = {}
 ## How each of a whole character's hand nodes is turned from its hand bone.
 var _hand_fixes: Dictionary[Node3D, Basis] = {}
 var _hand_bones: Dictionary[Node3D, int] = {}
@@ -261,6 +319,8 @@ var _chop_arm: ArmReach = null
 var _head: HeadLook = null
 ## What lets the legs hang when afloat.
 var _legs: FloatingLegs = null
+## What bends the body to [member rowing].
+var _rowing_pose: RowingPose = null
 var _duellist: Duellist = null
 ## How high a toe joint is when its boot's sole is on the floor, in metres
 ## above this node: measured from the rest pose when the character is built.
@@ -301,11 +361,13 @@ func _process(delta: float) -> void:
 		_head.target = watch.global_position
 	if hold_up > 0.0:
 		_aim_lifts()
+	elif grip > 0.0:
+		_aim_grips()
 	# Holding something up, the pose stays struck whatever else happens.
 	if _held_up:
 		_animator.speed_scale = 1.0
 		return
-	var walking: bool = player != null and player.is_walking
+	var walking: bool = player.is_walking if player != null else walks
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.parry.is_active()
 	var wanted: Pose = pose_for(walking, false, parrying, charging)
@@ -407,9 +469,10 @@ func act(anim_name: StringName, from: float, length: float, seconds: float,
 	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
 	if not _animator.has_animation(full):
 		return false
-	if _whole:
+	if _whole and not _whole_parts.whole_from_packs.has(String(anim_name)):
 		# The stretch was chosen for the packs' animation of this name; a
-		# whole character's own clip is played from start to finish.
+		# whole character's own clip is played from start to finish (unless
+		# it is the packs' own, retargeted).
 		from = 0.0
 		length = 0.0
 	var span: float = length if length > 0.0 else _animator.get_animation(full).length - from
@@ -675,10 +738,72 @@ static func draw_closed_eyes(meshes: Array[MeshInstance3D], eyes: ClosedEyes) ->
 	return drawn
 
 
-## What a whole character built from [param parts] wears: its outfit, or
+## What a whole character built from [param parts] wears: the outfit
+## called [param called] (its everyday one if it has none by that name), or
 ## nothing over what its model was made in when [param bare].
-static func outfit_for(parts: CharacterParts, bare: bool) -> CharacterOutfit:
-	return null if bare else parts.whole_outfit
+static func outfit_for(parts: CharacterParts, bare: bool,
+		called: StringName = &"") -> CharacterOutfit:
+	return null if bare else parts.outfit_named(called)
+
+
+## The model a whole character built from [param parts] is drawn from,
+## wearing [param outfit]: the outfit's own, if it's a whole model of its own
+## and its file is there ([method CharacterOutfit.is_model]), or else the
+## character's body ([member CharacterParts.whole]).
+static func model_for(parts: CharacterParts, outfit: CharacterOutfit) -> String:
+	if outfit != null and outfit.is_model():
+		return outfit.model
+	return parts.whole
+
+
+## The pieces put on the model [method model_for] picks: the outfit's, or
+## none on an outfit that is a model of its own.
+static func pieces_for(outfit: CharacterOutfit) -> CharacterOutfit:
+	if outfit != null and outfit.is_model():
+		return null
+	return outfit
+
+
+## A copy of the clip for the animation [param anim_name] in [param source]
+## (an instanced animation file): the clip called [param wanted]; with none
+## wanted, the clip of the animation's own name, or else the file's first
+## clip. Null if there's no such clip.
+static func whole_clip(source: Node, anim_name: StringName, wanted: String) -> Animation:
+	var first: Animation = null
+	for found: Node in source.find_children("*", "AnimationPlayer", true, false):
+		var animator: AnimationPlayer = found as AnimationPlayer
+		for clip_name: StringName in animator.get_animation_list():
+			if clip_name == &"RESET":
+				continue
+			var named: bool = String(clip_name) == wanted if not wanted.is_empty() \
+					else clip_name == anim_name
+			if named:
+				return animator.get_animation(clip_name).duplicate(true) as Animation
+			if first == null and wanted.is_empty():
+				first = animator.get_animation(clip_name)
+	return first.duplicate(true) as Animation if first != null else null
+
+
+## A copy of [param body] whose points inside [param box] (in the mesh's own
+## space) have no red in their vertex colour, and every other point is
+## white: the loose hair an outfit that tucks hair in hides (see
+## [member CharacterParts.whole_loose_hair]).
+static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
+	var marked: ArrayMesh = ArrayMesh.new()
+	for surface: int in body.get_surface_count():
+		var arrays: Array = body.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = PackedColorArray()
+		colours.resize(vertices.size())
+		for at: int in vertices.size():
+			colours[at] = Color.BLACK if box.has_point(vertices[at]) else Color.WHITE
+		arrays[Mesh.ARRAY_COLOR] = colours
+		var flags: int = body.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		marked.add_surface_from_arrays(body.surface_get_primitive_type(surface), arrays, [], {},
+				flags)
+		marked.surface_set_material(surface, body.surface_get_material(surface))
+		marked.surface_set_name(surface, body.surface_get_name(surface))
+	return marked
 
 
 ## Whether a whole character's clip for the animation [param anim_name] plays
@@ -726,6 +851,7 @@ func _build(parts: CharacterParts) -> void:
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
 	_show_eyes()
+	_add_rowing_pose()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.amount = reach
@@ -769,7 +895,9 @@ func _build(parts: CharacterParts) -> void:
 # The bone a whole character has for [param pack_name], the packs' name for
 # it; the name itself for a character built from the packs.
 func _bone(pack_name: String) -> String:
-	return whole_bone(pack_name) if _whole else pack_name
+	if not _whole:
+		return pack_name
+	return _whole_bones[pack_name] if _whole_bones.has(pack_name) else pack_name
 
 
 # Builds a whole character (a Meshy model): a [ThirdPartyModel] draws it in
@@ -783,8 +911,9 @@ func _build_whole(parts: CharacterParts) -> void:
 	_whole_parts = parts
 	var dresser: ThirdPartyModel = ThirdPartyModel.new()
 	dresser.name = "Whole"
-	dresser.path = parts.whole
-	dresser.outfit = outfit_for(parts, undressed)
+	var wearing: CharacterOutfit = outfit_for(parts, undressed, outfit_name)
+	dresser.path = model_for(parts, wearing)
+	dresser.outfit = pieces_for(wearing)
 	# Always stylised: the body under the clothes is only left undrawn by the
 	# stylised look's shader, so drawn as made its feet show through its boots.
 	dresser.style = WHOLE_STYLE
@@ -826,6 +955,9 @@ func _hook_whole() -> void:
 	if skeletons[0] == skeleton and is_instance_valid(_animator):
 		return
 	skeleton = skeletons[0] as Skeleton3D
+	# Retargeted on import, its bones have the humanoid's names.
+	_whole_bones = PROFILE_BONES if skeleton.find_bone(PROFILE_BONES["upperarm_l"]) >= 0 \
+			else WHOLE_BONES
 	_toe_height = _rest_toe_height()
 	_animator = AnimationPlayer.new()
 	dresser.model.add_child(_animator)
@@ -840,6 +972,7 @@ func _hook_whole() -> void:
 	_place_hands()
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
+	_add_rowing_pose()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.upper_bone = StringName(_bone("upperarm_l"))
@@ -877,7 +1010,7 @@ func _hook_whole() -> void:
 	skeleton.add_child(_head)
 	_legs = FloatingLegs.new()
 	_legs.name = "FloatingLegs"
-	_legs.bones = WHOLE_BONES
+	_legs.bones = _whole_bones
 	_legs.amount = afloat
 	skeleton.add_child(_legs)
 	_show_eyes()
@@ -890,6 +1023,13 @@ func _hook_whole() -> void:
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
 		_whole_meshes.append(mesh_node)
+		# The hair's box is measured on the body; an outfit's own model has
+		# other points.
+		var is_body: bool = dresser.path == _whole_parts.whole \
+				and not String(mesh_node.name).begins_with("Outfit_")
+		if is_body and _whole_parts.whole_loose_hair.has_volume() and mesh_node.mesh is ArrayMesh:
+			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
+					_whole_parts.whole_loose_hair)
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
 			_whole_parts.whole_closed_eyes if _whole_head >= 0 else null)
@@ -897,6 +1037,16 @@ func _hook_whole() -> void:
 	var was: Pose = pose
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
+
+
+# [param body] with its loose hair in [param box] marked, made once for
+# this character, so changing clothes doesn't mark it again. (Kept here, not
+# for every character: a mesh kept past the end of the game is reported as
+# leaked.)
+func _with_hair_marked(body: ArrayMesh, box: AABB) -> ArrayMesh:
+	if not _hair_marked.has(body):
+		_hair_marked[body] = mark_loose_hair(body, box)
+	return _hair_marked[body]
 
 
 # How a whole character's hand node is turned from its hand bone, so that
@@ -954,37 +1104,42 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	var hips: int = skeleton.find_bone(_bone("pelvis"))
 	if hips >= 0:
 		hips_at = skeleton.get_bone_rest(hips).origin
+	# A retargeted clip's positions are in shares of the hips' height, which
+	# the skeleton's motion scale turns back into its own units.
+	var motion: float = skeleton.motion_scale if skeleton.motion_scale > 0.0 else 1.0
+	# Each file is opened once, however many clips come from it.
+	var sources: Dictionary[String, Node] = {}
 	for anim_name: StringName in parts.whole_clips:
 		var path: String = parts.whole_clips[anim_name]
-		if not ResourceLoader.exists(path):
+		if not sources.has(path) and ResourceLoader.exists(path):
+			sources[path] = (load(path) as PackedScene).instantiate()
+		if not sources.has(path):
 			continue
-		var source: Node = (load(path) as PackedScene).instantiate()
-		var wanted: String = parts.whole_clip_names.get(anim_name, "")
-		var clip: Animation = null
-		for found: Node in source.find_children("*", "AnimationPlayer", true, false):
-			var animator: AnimationPlayer = found as AnimationPlayer
-			for clip_name: StringName in animator.get_animation_list():
-				if clip_name == &"RESET":
-					continue
-				if clip == null and (wanted.is_empty() or String(clip_name) == wanted):
-					clip = animator.get_animation(clip_name).duplicate(true) as Animation
-		source.free()
+		var wanted: String = parts.whole_clip_names[anim_name] \
+				if parts.whole_clip_names.has(anim_name) else ""
+		var clip: Animation = whole_clip(sources[path], anim_name, wanted)
 		if clip == null:
 			continue
-		for track: int in clip.get_track_count():
+		for track: int in range(clip.get_track_count() - 1, -1, -1):
 			var bone: String = String(clip.track_get_path(track).get_concatenated_subnames())
+			# Bones this skeleton hasn't got (a library's fingers and root).
+			if not bone.is_empty() and skeleton.find_bone(bone) < 0:
+				clip.remove_track(track)
+				continue
 			if bone != _bone("pelvis") or clip.track_get_type(track) != Animation.TYPE_POSITION_3D:
 				continue
 			# Only where the clip starts off-centre is taken out: the hips
 			# still shift as the clip has them, or the body's lean to balance
 			# them would be left as a slump.
 			var first: Vector3 = clip.track_get_key_value(track, 0)
-			var off: Vector3 = Vector3(first.x - hips_at.x, 0.0, first.z - hips_at.z)
+			var off: Vector3 = Vector3(first.x - hips_at.x / motion, 0.0, first.z - hips_at.z / motion)
 			for key: int in clip.track_get_key_count(track):
 				var at: Vector3 = clip.track_get_key_value(track, key)
 				clip.track_set_key_value(track, key, at - off)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
+	for source: Node in sources.values():
+		source.free()
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
 		library.add_animation(HOLD_UP_STILL,
@@ -993,11 +1148,11 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	var forward: Vector3 = Vector3.RIGHT
 	var across: Vector3 = Vector3.BACK
 	var limp: Animation = _pose_clip({
-		"Spine02": [[forward, 10.0]], "Spine01": [[forward, 10.0]], "Spine": [[forward, 8.0]],
-		"neck": [[forward, 18.0]], "Head": [[forward, 22.0]],
-		"LeftArm": [[across, -34.0], [forward, -22.0]],
-		"RightArm": [[across, 34.0], [forward, -22.0]],
-		"LeftForeArm": [[forward, -28.0]], "RightForeArm": [[forward, -28.0]],
+		"spine_01": [[forward, 10.0]], "spine_02": [[forward, 10.0]], "spine_03": [[forward, 8.0]],
+		"neck_01": [[forward, 18.0]], "Head": [[forward, 22.0]],
+		"upperarm_l": [[across, -34.0], [forward, -22.0]],
+		"upperarm_r": [[across, 34.0], [forward, -22.0]],
+		"lowerarm_l": [[forward, -28.0]], "lowerarm_r": [[forward, -28.0]],
 	}, 0.0, Vector3(0.0, 1.0, 0.0))
 	for anim_name: String in LIMP_NAMES:
 		if not library.has_animation(anim_name):
@@ -1005,8 +1160,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	# On its back, head towards our +Z (as the packs' character lies), hips
 	# just above the floor, arms by its sides.
 	var lying: Animation = _pose_clip({
-		"LeftArm": [[across, -20.0], [forward, -14.0]],
-		"RightArm": [[across, 20.0], [forward, -14.0]],
+		"upperarm_l": [[across, -20.0], [forward, -14.0]],
+		"upperarm_r": [[across, 20.0], [forward, -14.0]],
 	}, -90.0, Vector3(0.0, 0.12, -0.38))
 	for anim_name: String in LYING_NAMES:
 		if not library.has_animation(anim_name):
@@ -1021,13 +1176,19 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 # space, where +X is the character's left, +Y up and +Z its front: turning
 # about +X tips what's above forwards), then the whole body tipped
 # [param lay] degrees about X (-90 lays it on its back), with the hips at
-# [param hips_at], as shares of how high the hips stand at rest.
+# [param hips_at], as shares of how high the hips stand at rest. The bones
+# are named as the packs name them.
 func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 	var clip: Animation = Animation.new()
 	clip.length = 1.0
 	clip.loop_mode = Animation.LOOP_LINEAR
 	var to_skeleton: String = String(_animator.get_node(_animator.root_node).get_path_to(skeleton))
 	var hips: int = skeleton.find_bone(_bone("pelvis"))
+	# Positions are played multiplied by the skeleton's motion scale.
+	var motion: float = skeleton.motion_scale if skeleton.motion_scale > 0.0 else 1.0
+	var own_turns: Dictionary = {}
+	for pack_name: String in turns:
+		own_turns[_bone(pack_name)] = turns[pack_name]
 	# Each bone's facing in the skeleton's space, as posed, parents first.
 	var posed: Array[Basis] = []
 	for bone: int in skeleton.get_bone_count():
@@ -1035,8 +1196,8 @@ func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 		var above: Basis = posed[parent] if parent >= 0 else Basis.IDENTITY
 		var local: Basis = skeleton.get_bone_rest(bone).basis.orthonormalized()
 		var bone_name: String = skeleton.get_bone_name(bone)
-		if turns.has(bone_name):
-			var list: Array = turns[bone_name]
+		if own_turns.has(bone_name):
+			var list: Array = own_turns[bone_name]
 			for entry: Array in list:
 				var axis: Vector3 = entry[0]
 				var degrees: float = entry[1]
@@ -1053,9 +1214,9 @@ func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 			var rest: Vector3 = skeleton.get_bone_rest(bone).origin
 			var place: int = clip.add_track(Animation.TYPE_POSITION_3D)
 			clip.track_set_path(place, NodePath("%s:%s" % [to_skeleton, bone_name]))
-			clip.position_track_insert_key(place, 0.0,
+			clip.position_track_insert_key(place, 0.0, (
 					Vector3(rest.x + hips_at.x * rest.y, hips_at.y * rest.y, rest.z + hips_at.z * rest.y)
-					if lay != 0.0 else rest)
+					if lay != 0.0 else rest) / motion)
 	return clip
 
 
@@ -1289,6 +1450,7 @@ func _undress() -> void:
 	_chop_arm = null
 	_head = null
 	_legs = null
+	_rowing_pose = null
 	_act_left = 0.0
 	_recovery = &""
 
@@ -1308,10 +1470,56 @@ func _set_chop(through: float, point: Vector3) -> void:
 func _aim_lifts() -> void:
 	var point: Vector3 = hold_up_point()
 	var across: Vector3 = global_basis.x.normalized() * hold_up_spread
+	for lift: ArmReach in _lifts:
+		lift.elbow_pole = Vector3.ZERO
+		lift.palm_down = false
+		lift.fist = Vector3.ONE
+		lift.wrist_curl = 0.0
 	if _lifts.size() == 2:
 		# The character faces -Z, so its right hand is towards +X.
 		_lifts[0].target = point - across
 		_lifts[1].target = point + across
+
+
+# Adds what bends the body to [member rowing], before anything that moves
+# the arms, so they reach from where the body has leant to.
+func _add_rowing_pose() -> void:
+	_rowing_pose = RowingPose.new()
+	_rowing_pose.name = "RowingPose"
+	_rowing_pose.stance = rowing
+	# The packs' own bone names need no mapping.
+	if _whole:
+		_rowing_pose.bones = _whole_bones
+	skeleton.add_child(_rowing_pose)
+
+
+# Reaches each hand for its grip (see [member grip]).
+func _aim_grips() -> void:
+	if _lifts.size() != 2:
+		return
+	var grips: Array[Node3D] = [grip_left, grip_right]
+	for side: int in 2:
+		var held: Node3D = grips[side]
+		_lifts[side].amount = grip if is_instance_valid(held) else 0.0
+		# Bent at the elbow to keep the palm on the handle: elbows down and
+		# back, the way they go pulling an oar in. The character faces -Z.
+		_lifts[side].elbow_pole = global_basis.z.normalized() * 0.6 - global_basis.y.normalized()
+		# Holding from above, knuckles up: the palm rests on top of the handle.
+		_lifts[side].palm_down = true
+		_lifts[side].fist = GRIP_FIST if _whole else Vector3.ONE
+		_lifts[side].wrist_curl = GRIP_CURL if _whole else 0.0
+		if is_instance_valid(held):
+			_lifts[side].target = held.global_position + Vector3.UP * grip_lift
+
+
+# A whole character puts on the outfit [member outfit_name] names: its
+# model dresses again, and [method _hook_whole] wires this to it.
+func _change_outfit() -> void:
+	var dresser: ThirdPartyModel = character as ThirdPartyModel
+	if dresser == null or _whole_parts == null:
+		return
+	var wearing: CharacterOutfit = outfit_for(_whole_parts, undressed, outfit_name)
+	dresser.dress_as(model_for(_whole_parts, wearing), pieces_for(wearing))
 
 
 func _show_stand_ins(shown: bool) -> void:

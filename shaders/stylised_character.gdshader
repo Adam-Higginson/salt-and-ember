@@ -11,7 +11,9 @@ shader_type spatial;
 // Marks the stencil buffer wherever a stylised character is seen, so the
 // painted filter can treat characters differently from the room.
 stencil_mode write, compare_always, 1;
-render_mode cull_back, depth_draw_opaque;
+// Both sides are drawn so clothes can show their insides (see [cloth]); a
+// body's back faces are thrown away, as if culled.
+render_mode cull_disabled, depth_draw_opaque;
 
 // The character's own painted texture and colour (from its imported material).
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
@@ -81,10 +83,21 @@ uniform float recolour_split = 0.93;
 uniform float recolour_min_brightness : hint_range(0.0, 1.0) = 0.62;
 uniform float recolour_max_saturation : hint_range(0.0, 1.0) = 0.2;
 
+// The inside of clothes (#278): the cloth's own colour, blurred, times this,
+// and always in shadow. A dark, shaded version of the outside.
+uniform vec4 inside_shade : source_color = vec4(0.72, 0.66, 0.7, 1.0);
+
 // Which of this mesh's skin bones are under clothing, one bit per bone (set
 // per mesh by ThirdPartyModel from its outfit). A point mostly weighted to
-// hidden bones isn't drawn, so the body never pokes through the cloth.
+// hidden bones isn't drawn, so the body never pokes through the cloth. Bit
+// 30 hides loose hair, tucked in (the points CharacterModel marks with no
+// red in their vertex colour).
 instance uniform int hidden_bones = 0;
+// 1 on clothes (set per mesh by ThirdPartyModel): their back faces, seen
+// through a sleeve, a collar or a hem (their lining is dropped when they're
+// fitted, tools/meshy/fit_layer.py), are drawn as the cloth's inside. 0 on
+// everything else, whose back faces aren't drawn.
+instance uniform float cloth = 0.0;
 // PROTOTYPE: how far the surface is lit as if it were a smooth round column
 // about the model's upright axis, 0 to 1. Lumps and folds in the mesh stop
 // breaking the light/shadow edge into patches, leaving one clean shape.
@@ -139,6 +152,8 @@ varying vec3 face_at;
 // its surface faces in the mesh's own space.
 varying vec3 shell_point;
 varying vec3 shell_facing;
+// 1 where the inside of clothes is seen (from fragment() to light()).
+varying float seen_inside;
 
 // How much of a point hangs off hidden bones, 0 to 1.
 float under_cloth(uvec4 bones, vec4 weights) {
@@ -170,6 +185,9 @@ vec2 closed_eye(vec3 at, vec4 eye, float tilt) {
 void vertex() {
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	covered = hidden_bones == 0 ? 0.0 : under_cloth(BONE_INDICES, BONE_WEIGHTS);
+	if (((uint(hidden_bones) >> 30u) & 1u) == 1u && COLOR.r < 0.5) {
+		covered = 1.0;
+	}
 	true_normal = MODELVIEW_NORMAL_MATRIX * NORMAL;
 	face_at = vec3(0.0);
 	if (eyes_shut > 0.0 && lid_left.z > 0.0) {
@@ -195,10 +213,16 @@ void vertex() {
 
 
 void fragment() {
-	if (covered > 0.5) {
+	if (covered > 0.5 || (!FRONT_FACING && cloth < 0.5)) {
 		discard;
 	}
+	seen_inside = FRONT_FACING ? 0.0 : 1.0;
 	vec4 painted = texture(albedo_texture, UV) * albedo_color;
+	if (seen_inside > 0.5) {
+		// The cloth's colour hereabouts, not its fine paint: an inside is
+		// seen in shadow, where detail doesn't show.
+		painted = textureLod(albedo_texture, UV, 4.0) * albedo_color * inside_shade;
+	}
 	vec3 paint = painted.rgb;
 	if (recolour_strength > 0.0) {
 		// Judge the paint as it looks (sRGB), not in the linear light the
@@ -207,12 +231,12 @@ void fragment() {
 		float brightest = max(seen.r, max(seen.g, seen.b));
 		float darkest = min(seen.r, min(seen.g, seen.b));
 		float saturation = (brightest - darkest) / max(brightest, 0.001);
-		float cloth = smoothstep(recolour_min_brightness - 0.08, recolour_min_brightness, brightest)
+		float cloth_share = smoothstep(recolour_min_brightness - 0.08, recolour_min_brightness, brightest)
 				* (1.0 - smoothstep(recolour_max_saturation, recolour_max_saturation + 0.06, saturation));
 		vec3 dye = height > recolour_split ? recolour_upper.rgb : recolour_lower.rgb;
 		// Keep the cloth's own folds and shading: dye it, scaled by its brightness.
 		vec3 dyed = dye * clamp(brightest / 0.85, 0.0, 1.2);
-		paint = mix(paint, dyed, cloth * recolour_strength);
+		paint = mix(paint, dyed, cloth_share * recolour_strength);
 	}
 	if (eyes_shut > 0.0 && lid_left.z > 0.0) {
 		// Drawn closed: lids over both eyes, and a lash line across each.
@@ -246,7 +270,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	// AO only scales the ambient and reflected light, never the lamps.
-	AO = ambient_strength;
+	AO = ambient_strength * (1.0 - 0.25 * seen_inside);
 	AO_LIGHT_AFFECT = 0.0;
 }
 
@@ -292,8 +316,9 @@ float steps(float facing) {
 void light() {
 	vec3 shading = normalize(shade_normal);
 	float facing = dot(shading, LIGHT);
-	// Painted strokes push the edge of the light back and forth.
-	float lit = steps(facing + (brush_strokes(UV) - 0.5) * brush_strength);
+	// Painted strokes push the edge of the light back and forth. Inside
+	// clothes it's always shade.
+	float lit = steps(facing + (brush_strokes(UV) - 0.5) * brush_strength) * (1.0 - seen_inside);
 	// Cast shadows cut cleanly too. Sun and moon shadows come in ATTENUATION
 	// alone; lamps also fade with distance there, which should stay smooth.
 	float reach = 1.0;
@@ -319,5 +344,8 @@ void light() {
 	// The rim: the edge seen side-on, on the side the light reaches.
 	float edge_on = 1.0 - clamp(dot(normalize(true_normal), VIEW), 0.0, 1.0);
 	float rim = smoothstep(1.0 - rim_width - 0.03, 1.0 - rim_width + 0.03, edge_on);
+	// On clothes, only where the cloth runs with the body's round: a fold or
+	// crumple turned side-on catches it in pale patches on dark cloth (#278).
+	rim *= mix(1.0, smoothstep(0.4, 0.8, dot(normalize(true_normal), shading)), cloth);
 	SPECULAR_LIGHT += light * rim_color.rgb * rim * rim_strength * lit;
 }

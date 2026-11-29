@@ -10,6 +10,10 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/rope_coil.tscn" id="8_coil"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/oil_can.tscn" id="9_can"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/boathook.tscn" id="10_hook"]
+[ext_resource type="Script" path="res://scripts/sea/rower_figure.gd" id="11_rower"]
+[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="12_character"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="13_boy"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="14_girl"]
 
 [sub_resource type="BoxMesh" id="Bottom"]
 size = Vector3(1.1, 0.1, 2.9)
@@ -112,7 +116,7 @@ position = Vector3(-0.6, 0.3, -0.06)
 position = Vector3(0.6, 0.3, -0.06)
 
 [node name="Oar" type="Node3D" parent="OarStarboard"]
-rotation = Vector3(0, 0, -0.28)
+rotation = Vector3(0, 0, -0.15)
 
 [node name="Shaft" type="MeshInstance3D" parent="OarStarboard/Oar"]
 position = Vector3(0.7, 0, 0)
@@ -125,8 +129,14 @@ position = Vector3(1.75, 0, 0)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
+[node name="Grip" type="Marker3D" parent="OarStarboard/Oar"]
+position = Vector3(-0.335, 0, 0)
+
+[node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar"]
+position = Vector3(-0.425, 0, 0)
+
 [node name="OarModel" type="Node3D" parent="OarStarboard/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(-0.244, -0.137, 0)
+position = Vector3(0.98, -0.137, 0)
 rotation = Vector3(0, 3.14159, 0)
 scale = Vector3(2.93, 2.93, 2.93)
 script = ExtResource("7_meshy")
@@ -137,7 +147,7 @@ stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 position = Vector3(-0.6, 0.3, -0.06)
 
 [node name="Oar" type="Node3D" parent="OarPort"]
-rotation = Vector3(0, 0, 0.28)
+rotation = Vector3(0, 0, 0.15)
 
 [node name="Shaft" type="MeshInstance3D" parent="OarPort/Oar"]
 position = Vector3(-0.7, 0, 0)
@@ -150,15 +160,26 @@ position = Vector3(-1.75, 0, 0)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
+[node name="Grip" type="Marker3D" parent="OarPort/Oar"]
+position = Vector3(0.335, 0, 0)
+
+[node name="HandleEnd" type="Marker3D" parent="OarPort/Oar"]
+position = Vector3(0.425, 0, 0)
+
 [node name="OarModel" type="Node3D" parent="OarPort/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(0.244, -0.137, 0)
+position = Vector3(-0.98, -0.137, 0)
 scale = Vector3(2.93, 2.93, 2.93)
 script = ExtResource("7_meshy")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
-[node name="Rower" type="Node3D" parent="."]
+[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip")]
 position = Vector3(0, 0, -0.2)
+script = ExtResource("11_rower")
+character = NodePath("Character")
+port_grip = NodePath("../OarPort/Oar/Grip")
+starboard_grip = NodePath("../OarStarboard/Oar/Grip")
+seat = Vector3(0, -0.3, -0.1)
 
 [node name="Body" type="MeshInstance3D" parent="Rower"]
 position = Vector3(0, 0.45, 0)
@@ -169,6 +190,14 @@ mesh = SubResource("Body")
 position = Vector3(0, 1.0, 0)
 material_override = ExtResource("4_player")
 mesh = SubResource("Head")
+
+[node name="Character" type="Node3D" parent="Rower" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("12_character")
+boy = ExtResource("13_boy")
+girl = ExtResource("14_girl")
+animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
+idle_animation = &"Sitting_Idle"
+stand_ins = [NodePath("../Body"), NodePath("../Head")]
 
 [node name="BowPole" type="Node3D" parent="."]
 position = Vector3(0, 0.475, -1.65)

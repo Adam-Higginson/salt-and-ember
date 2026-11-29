@@ -489,3 +489,101 @@ func test_the_castaway_pulled_from_the_sea_is_in_his_underwear() -> void:
 		assert_array(found).override_failure_message(path).is_not_empty()
 		for model: Node in found:
 			assert_bool((model as CharacterModel).undressed).override_failure_message(path).is_true()
+
+
+# --- The kids (#278) -----------------------------------------------------------------
+
+func test_the_player_and_the_castaway_are_the_kids() -> void:
+	for path: String in ["res://scenes/prototype/player.tscn",
+			"res://scenes/prototype/intro/castaway.tscn"]:
+		var scene: Node = (load(path) as PackedScene).instantiate()
+		auto_free(scene)
+		var model: CharacterModel = scene.find_children("*", "CharacterModel", true, false)[0] \
+				as CharacterModel
+		assert_str(model.boy.resource_path).override_failure_message(path) \
+				.is_equal("res://data/characters/kid_boy.tres")
+		assert_str(model.girl.resource_path).is_equal("res://data/characters/kid_girl.tres")
+
+
+func test_the_kids_change_outfit_by_name() -> void:
+	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
+
+	assert_object(CharacterModel.outfit_for(boy, false)).is_same(boy.whole_outfit)
+	assert_object(CharacterModel.outfit_for(boy, false, &"sea")).is_same(boy.whole_wardrobe[&"sea"])
+	assert_object(CharacterModel.outfit_for(boy, true, &"sea")).is_null()
+
+
+func test_an_outfit_of_layers_is_worn_on_the_body() -> void:
+	var parts: CharacterParts = CharacterParts.new()
+	parts.whole = "res://assets/third_party/meshy/kid_boy/rig/rigged_character.glb"
+	var layers: CharacterOutfit = CharacterOutfit.new()
+	layers.top = "res://assets/third_party/meshy/kid_boy/layers/linen_shirt.glb"
+
+	assert_str(CharacterModel.model_for(parts, layers)).is_equal(parts.whole)
+	assert_object(CharacterModel.pieces_for(layers)).is_same(layers)
+	# Undressed, the body as it was made.
+	assert_str(CharacterModel.model_for(parts, null)).is_equal(parts.whole)
+	assert_object(CharacterModel.pieces_for(null)).is_null()
+
+
+func test_an_outfit_that_is_a_model_of_its_own_is_drawn_instead_of_the_body() -> void:
+	var parts: CharacterParts = CharacterParts.new()
+	parts.whole = "res://assets/third_party/meshy/kid_boy/rig/rigged_character.glb"
+	var dressed: CharacterOutfit = CharacterOutfit.new()
+	dressed.model = FIXTURES + "outfit.tscn"
+	dressed.top = "res://assets/third_party/meshy/kid_boy/layers/linen_shirt.glb"
+
+	assert_str(CharacterModel.model_for(parts, dressed)).is_equal(dressed.model)
+	assert_object(CharacterModel.pieces_for(dressed)).override_failure_message(
+			"no pieces on a dressed model").is_null()
+
+	# Its file missing (a fresh clone): its pieces on the body instead.
+	dressed.model = "res://assets/third_party/meshy/nobody/dressed.glb"
+	assert_str(CharacterModel.model_for(parts, dressed)).is_equal(parts.whole)
+	assert_object(CharacterModel.pieces_for(dressed)).is_same(dressed)
+
+
+func test_without_the_kids_art_the_greybox_stays() -> void:
+	CharacterModel.packs_enabled = true
+	var player: Player3D = new_player_3d_on_floor()
+	var model: CharacterModel = _model(player)
+	var kid: CharacterParts = (load("res://data/characters/kid_girl.tres") as CharacterParts) \
+			.duplicate() as CharacterParts
+	kid.whole = "res://assets/third_party/meshy/nobody/rigged_character.glb"
+	kid.outfit = "res://assets/third_party/not_here.gltf"
+	model.boy = kid
+	scene_runner(player.get_parent())
+
+	assert_object(model.character).is_null()
+	for stand_in: VisualInstance3D in model.stand_ins:
+		assert_bool(stand_in.visible).is_true()
+
+
+func test_loose_hair_is_marked_with_no_red() -> void:
+	var points: PackedVector3Array = [Vector3(0.1, 1.0, 0.0), Vector3(0.5, 1.0, 0.0),
+			Vector3(0.1, 1.2, 0.0)]
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var body: ArrayMesh = ArrayMesh.new()
+	body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+	var marked: ArrayMesh = CharacterModel.mark_loose_hair(body,
+			AABB(Vector3(0.0, 0.9, -0.1), Vector3(0.2, 0.2, 0.2)))
+
+	var colours: PackedColorArray = marked.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	assert_float(colours[0].r).is_equal(0.0)
+	assert_float(colours[1].r).override_failure_message("outside, across").is_equal(1.0)
+	assert_float(colours[2].r).override_failure_message("outside, above").is_equal(1.0)
+	assert_int(marked.get_surface_count()).is_equal(1)
+
+
+func test_the_girl_tucks_her_braid_into_the_sea_coat() -> void:
+	var girl: CharacterParts = load("res://data/characters/kid_girl.tres") as CharacterParts
+	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
+
+	assert_bool(girl.whole_loose_hair.has_volume()).is_true()
+	# Over her shoulder, below her head.
+	assert_float(girl.whole_loose_hair.end.y).is_less(PlayerLook.HEIGHT * 0.85)
+	assert_bool(boy.whole_loose_hair.has_volume()).is_false()
+	assert_bool(girl.whole_wardrobe[&"sea"].tucks_hair).is_true()

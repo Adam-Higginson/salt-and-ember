@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterOutfit" format=3]
+
+[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="1_outfit"]
+
+[resource]
+script = ExtResource("1_outfit")
+model = "res://assets/third_party/meshy/kid_boy_everyday/rig/rigged_character.glb"
+top = "res://assets/third_party/meshy/kid_boy/layers/linen_shirt.glb"
+elbow_sleeves = true
+closed_top = true
+legs = "res://assets/third_party/meshy/kid_boy/layers/start_legs.glb"
+feet = "res://assets/third_party/meshy/kid_boy/layers/start_feet.glb"

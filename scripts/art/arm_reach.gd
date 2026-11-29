@@ -41,6 +41,26 @@ const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 ## which way the thumb's do (the thumb lies across the others).
 @export var curl_axis: Vector3 = Vector3(0, 0, 1)
 @export var thumb_axis: Vector3 = Vector3(1, 0, 0)
+## Which way the elbow bends, in the world, to put the hand right on the
+## target when it's nearer than the arm is long (holding an oar's handle,
+## #278): the elbow goes that way and outwards from the body. Zero reaches
+## with a straight arm, the hand on the line to the target, instead.
+@export var elbow_pole: Vector3 = Vector3.ZERO
+## Where the hand holds, past the wrist along the forearm's line, as a share
+## of the forearm's length: the middle of the palm.
+@export var palm_share: float = 0.3
+## Whether the hand holds a bar from above (an oar's handle): wrist in line
+## with the forearm, palm down over it, knuckles up. Off, the hand points at
+## the target as the forearm does, turned as the animation has it.
+@export var palm_down: bool = false
+## How the hand bone is scaled while it holds, for a rig with no finger
+## bones: shorter and a little broader, it reads as a closed fist. One leaves
+## it alone.
+@export var fist: Vector3 = Vector3.ONE
+## How far the hand bends down at the wrist round what it holds from above,
+## in radians: with no finger bones, the fingers drape round the far side
+## of the bar instead of lying flat on top.
+@export var wrist_curl: float = 0.0
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
 
@@ -53,10 +73,21 @@ func _process_modification() -> void:
 		var aim_at: Vector3 = skeleton.global_transform.affine_inverse() * target
 		if shoulder_bone != &"":
 			aim(skeleton, shoulder_bone, upper_bone, aim_at, amount * shoulder_share)
-		aim(skeleton, upper_bone, lower_bone, aim_at, amount)
+		if elbow_pole.is_zero_approx():
+			aim(skeleton, upper_bone, lower_bone, aim_at, amount)
+		else:
+			var pole: Vector3 = skeleton.global_basis.inverse() * elbow_pole
+			aim(skeleton, upper_bone, lower_bone, elbow_for(skeleton, aim_at, pole), amount)
 		aim(skeleton, lower_bone, hand_bone, aim_at, amount)
 		# The wrist straight too, so the hand doesn't hang off the end.
 		aim(skeleton, hand_bone, StringName("middle_01" + side), aim_at, amount)
+		if palm_down:
+			var up: Vector3 = (skeleton.global_basis.inverse() * Vector3.UP).normalized()
+			turn_palm(skeleton, lower_bone, hand_bone, -up, amount, wrist_curl)
+		if fist != Vector3.ONE:
+			var hand_index: int = skeleton.find_bone(hand_bone)
+			if hand_index >= 0:
+				skeleton.set_bone_pose_scale(hand_index, Vector3.ONE.lerp(fist, amount))
 	if grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis)
 
@@ -93,6 +124,92 @@ func arm_length(skeleton: Skeleton3D) -> float:
 	if lower < 0 or hand < 0:
 		return 0.0
 	return skeleton.get_bone_rest(lower).origin.length() + skeleton.get_bone_rest(hand).origin.length()
+
+
+## Where the hand holds (the middle of the palm, [member palm_share] along
+## past the wrist), in [param skeleton]'s own space.
+func palm(skeleton: Skeleton3D) -> Vector3:
+	var lower: int = skeleton.find_bone(lower_bone)
+	var hand: int = skeleton.find_bone(hand_bone)
+	if lower < 0 or hand < 0:
+		return Vector3.ZERO
+	var elbow: Vector3 = skeleton.get_bone_global_pose(lower).origin
+	var wrist: Vector3 = skeleton.get_bone_global_pose(hand).origin
+	return wrist + (wrist - elbow) * palm_share
+
+
+## Where the elbow goes for the palm to be right on [param aim_at] (both in
+## [param skeleton]'s space), bending towards [param pole] and outwards from
+## the body: the two sides of the arm and the reach make a triangle. Past the
+## arm's length it's straight, towards the target.
+func elbow_for(skeleton: Skeleton3D, aim_at: Vector3, pole: Vector3) -> Vector3:
+	var upper: int = skeleton.find_bone(upper_bone)
+	var lower: int = skeleton.find_bone(lower_bone)
+	var hand: int = skeleton.find_bone(hand_bone)
+	if upper < 0 or lower < 0 or hand < 0:
+		return aim_at
+	var shoulder: Vector3 = skeleton.get_bone_global_pose(upper).origin
+	var upper_length: float = skeleton.get_bone_rest(lower).origin.length()
+	var fore_length: float = skeleton.get_bone_rest(hand).origin.length() * (1.0 + palm_share)
+	var towards: Vector3 = aim_at - shoulder
+	var reach_length: float = clampf(towards.length(), absf(upper_length - fore_length) + 0.001,
+			upper_length + fore_length - 0.0001)
+	var along: Vector3 = towards.normalized() if not towards.is_zero_approx() else Vector3.DOWN
+	# Outwards: from the bone the shoulder hangs off, out to the shoulder.
+	var outwards: Vector3 = Vector3.ZERO
+	var above: int = skeleton.get_bone_parent(upper)
+	if above >= 0:
+		outwards = (shoulder - skeleton.get_bone_global_pose(above).origin).normalized()
+	var bend_to: Vector3 = pole.normalized() + outwards * 0.5
+	bend_to -= along * bend_to.dot(along)
+	if bend_to.is_zero_approx():
+		bend_to = Vector3.DOWN - along * along.y
+	var out: float = (upper_length * upper_length - fore_length * fore_length
+			+ reach_length * reach_length) / (2.0 * reach_length)
+	var up_from_line: float = sqrt(maxf(upper_length * upper_length - out * out, 0.0))
+	return shoulder + along * out + bend_to.normalized() * up_from_line
+
+
+## Turns the hand ([param hand]) to lie along the forearm (from
+## [param lower]'s joint to the wrist), its palm facing [param palm_to] (in
+## [param skeleton]'s space) as near as it can: [param how_far] of the way
+## from the pose it has. Where the palm faces is read off the rest pose,
+## which for our characters is a T-pose, palms down. [param curl] then bends
+## it down at the wrist that far, in radians, the fingers towards the palm.
+static func turn_palm(skeleton: Skeleton3D, lower: StringName, hand: StringName,
+		palm_to: Vector3, how_far: float, curl: float = 0.0) -> void:
+	var lower_index: int = skeleton.find_bone(lower)
+	var hand_index: int = skeleton.find_bone(hand)
+	if lower_index < 0 or hand_index < 0:
+		return
+	var wrist: Transform3D = skeleton.get_bone_global_pose(hand_index)
+	var along: Vector3 = wrist.origin - skeleton.get_bone_global_pose(lower_index).origin
+	if along.is_zero_approx():
+		return
+	along = along.normalized()
+	var facing: Vector3 = palm_to - along * palm_to.dot(along)
+	if facing.is_zero_approx():
+		return
+	facing = facing.normalized()
+	var rest: Basis = skeleton.get_bone_global_rest(hand_index).basis.orthonormalized()
+	var rest_along: Vector3 = rest.y
+	var rest_palm: Vector3 = Vector3.DOWN - rest_along * Vector3.DOWN.dot(rest_along)
+	if rest_palm.is_zero_approx():
+		return
+	rest_palm = rest_palm.normalized()
+	var from: Basis = Basis(rest_along, rest_palm, rest_along.cross(rest_palm))
+	var to: Basis = Basis(along, facing, along.cross(facing))
+	var wanted: Basis = (to * from.inverse() * rest).orthonormalized()
+	if not is_zero_approx(curl):
+		wanted = (Basis(along.cross(facing).normalized(), curl) * wanted).orthonormalized()
+	var now: Quaternion = wrist.basis.orthonormalized().get_rotation_quaternion()
+	var turned: Basis = Basis(now.slerp(wanted.get_rotation_quaternion(), clampf(how_far, 0.0, 1.0)))
+	var parent_index: int = skeleton.get_bone_parent(hand_index)
+	var above: Basis = Basis.IDENTITY
+	if parent_index >= 0:
+		above = skeleton.get_bone_global_pose(parent_index).basis
+	skeleton.set_bone_pose_rotation(hand_index,
+			(above.inverse() * turned).orthonormalized().get_rotation_quaternion())
 
 
 ## Turns [param bone] so that the joint of [param tip] (a child of it) lies

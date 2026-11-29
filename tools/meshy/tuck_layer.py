@@ -150,6 +150,14 @@ for v in inner.data.vertices:
 print("tucked", moved, "of", len(inner.data.vertices), "points; band",
       round(band_low, 3), "to", round(top, 3))
 
+# Its normals as it now stands (fit_layer.py says why).
+bpy.ops.object.select_all(action="DESELECT")
+inner.select_set(True)
+bpy.context.view_layer.objects.active = inner
+if inner.data.has_custom_normals:
+    bpy.ops.mesh.customdata_custom_splitnormals_clear()
+bpy.ops.object.shade_smooth()
+
 for ob in outer_objects:
     bpy.data.objects.remove(ob, do_unlink=True)
 for action in list(bpy.data.actions):

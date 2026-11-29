@@ -26,11 +26,17 @@ extends Node3D
 ## the model (its animations, say) can find it.
 signal dressed(shown: bool)
 
+## The bit of a body mesh's [code]hidden_bones[/code] that hides its loose
+## hair (marked in its vertex colour's red by [CharacterModel]) under an
+## outfit that tucks hair in. Bones are bits from 0 up, and our rigs have
+## 24, so this one is free.
+const TUCKED_HAIR_BIT: int = 30
+
 ## The model file, under res://assets/third_party/.
 @export_file("*.gltf", "*.glb") var path: String = "":
 	set(value):
 		path = value
-		if is_inside_tree():
+		if is_inside_tree() and not _holding:
 			dress()
 ## The box the model is fitted into, in metres. Zero keeps its own size.
 ## A rigged model whose armature is scaled (Meshy's are, by 0.01, with their
@@ -102,6 +108,9 @@ static var _loaded: Dictionary[String, PackedScene] = {}
 var model: Node3D = null
 ## The stylised materials on the model now, kept to follow [member style]'s changes.
 var _styled: Array[ShaderMaterial] = []
+## Whether a change is being made that dresses the model once at its end
+## ([method dress_as]), so changing the path and outfit don't each dress it.
+var _holding: bool = false
 
 
 func _ready() -> void:
@@ -136,6 +145,18 @@ func dress() -> bool:
 	_show_stand_ins(false)
 	dressed.emit(true)
 	return true
+
+
+## Draws the model in [param file] wearing [param pieces] (an outfit made of
+## pieces, or null for none), dressing it once for both: a character
+## changing into an outfit that is a whole model of its own, or out of one.
+func dress_as(file: String, pieces: CharacterOutfit) -> void:
+	_holding = true
+	path = file
+	outfit = pieces
+	_holding = false
+	if is_inside_tree():
+		dress()
 
 
 func _fit(node: Node3D) -> void:
@@ -251,12 +272,15 @@ func _wear(node: Node3D) -> void:
 			# No outline on clothes: the outline round a garment's lining
 			# shows through the cloth as dark patches.
 			skinned.set_instance_shader_parameter(&"outline_amount", 0.0)
+			# Its back faces, seen through a sleeve or a hem, are its inside.
+			skinned.set_instance_shader_parameter(&"cloth", 1.0)
 		piece.free()
 	_hide_under_outfit(skeleton)
 
 
 # Tells each of the body's own meshes (not the pieces) which of its skin's
-# bones are under clothing, as a bitmask the shaders read per mesh.
+# bones are under clothing, as a bitmask the shaders read per mesh, and
+# whether its loose hair is tucked in ([constant TUCKED_HAIR_BIT]).
 func _hide_under_outfit(skeleton: Skeleton3D) -> void:
 	var hidden: PackedStringArray = outfit.hidden_bones()
 	for child: Node in skeleton.get_children():
@@ -264,7 +288,9 @@ func _hide_under_outfit(skeleton: Skeleton3D) -> void:
 		if body == null or body.skin == null or String(body.name).begins_with("Outfit_"):
 			continue
 		var mask: int = 0
-		for bind: int in mini(body.skin.get_bind_count(), 32):
+		if outfit.tucks_hair:
+			mask |= 1 << TUCKED_HAIR_BIT
+		for bind: int in mini(body.skin.get_bind_count(), TUCKED_HAIR_BIT):
 			var bone: String = String(body.skin.get_bind_name(bind))
 			if bone.is_empty():
 				bone = skeleton.get_bone_name(body.skin.get_bind_bone(bind))
@@ -286,7 +312,7 @@ static func _load_model(file: String) -> PackedScene:
 
 # The outfit changed: dress the model again in it.
 func _redress() -> void:
-	if is_inside_tree():
+	if is_inside_tree() and not _holding:
 		dress()
 
 
