@@ -4,7 +4,6 @@
 [ext_resource type="Resource" path="res://data/elements/cut.tres" id="2_gpcun"]
 [ext_resource type="Script" path="res://scripts/data/item.gd" id="3_ri6n3"]
 [ext_resource type="Resource" path="res://data/items/lettuce.tres" id="4_n75ka"]
-[ext_resource type="Resource" path="res://data/items/herbs.tres" id="299_herbs"]
 [ext_resource type="Resource" path="res://data/items/tomato.tres" id="5_wvss8"]
 [ext_resource type="Resource" path="res://data/items/onion.tres" id="6_0uqn3"]
 [ext_resource type="Resource" path="res://data/items/bread.tres" id="7_5q4dk"]
@@ -81,7 +80,7 @@
 
 [resource]
 script = ExtResource("23_itf3g")
-items = Array[ExtResource("3_ri6n3")]([ExtResource("4_n75ka"), ExtResource("299_herbs"), ExtResource("5_wvss8"), ExtResource("6_0uqn3"), ExtResource("7_5q4dk"), ExtResource("8_l2ssu"), ExtResource("9_kruv5"), ExtResource("10_7671r"), ExtResource("11_5u5l8"), ExtResource("12_lcsjk"), ExtResource("13_vx4vr"), ExtResource("14_cta3b"), ExtResource("15_wwfey"), ExtResource("16_rhhc8"), ExtResource("26_herring"), ExtResource("27_fillet"), ExtResource("30_pan"), ExtResource("31_fried"), ExtResource("50_soup"), ExtResource("51_soup"), ExtResource("52_soup"), ExtResource("53_soup"), ExtResource("54_soup"), ExtResource("80_mack"), ExtResource("81_mack"), ExtResource("82_mack"), ExtResource("90_crab"), ExtResource("91_crab"), ExtResource("94_chilli"), ExtResource("95_chilli"), ExtResource("96_spicy")])
+items = Array[ExtResource("3_ri6n3")]([ExtResource("4_n75ka"), ExtResource("5_wvss8"), ExtResource("6_0uqn3"), ExtResource("7_5q4dk"), ExtResource("8_l2ssu"), ExtResource("9_kruv5"), ExtResource("10_7671r"), ExtResource("11_5u5l8"), ExtResource("12_lcsjk"), ExtResource("13_vx4vr"), ExtResource("14_cta3b"), ExtResource("15_wwfey"), ExtResource("16_rhhc8"), ExtResource("26_herring"), ExtResource("27_fillet"), ExtResource("30_pan"), ExtResource("31_fried"), ExtResource("50_soup"), ExtResource("51_soup"), ExtResource("52_soup"), ExtResource("53_soup"), ExtResource("54_soup"), ExtResource("80_mack"), ExtResource("81_mack"), ExtResource("82_mack"), ExtResource("90_crab"), ExtResource("91_crab"), ExtResource("94_chilli"), ExtResource("95_chilli"), ExtResource("96_spicy")])
 elements = Array[ExtResource("1_sq7co")]([ExtResource("2_gpcun"), ExtResource("29_fire")])
 reactions = Array[ExtResource("17_gx03v")]([ExtResource("18_dxvgn"), ExtResource("19_qdmq8"), ExtResource("20_oyiyi"), ExtResource("21_m07uu"), ExtResource("22_3onb0"), ExtResource("28_fillet_herring"), ExtResource("32_fry"), ExtResource("33_fry_whole"), ExtResource("60_soupr"), ExtResource("61_soupr"), ExtResource("62_soupr"), ExtResource("63_soupr"), ExtResource("85_mackr"), ExtResource("86_mackr"), ExtResource("87_mackr"), ExtResource("92_crabr"), ExtResource("97_chillir"), ExtResource("98_spicyr"), ExtResource("99_spicyr")])
 tools = Array[ExtResource("24_tool")]([ExtResource("25_knife"), ExtResource("25_recipe_book")])
