@@ -114,6 +114,33 @@ static func height_at(terrain: Terrain3D, x: float, z: float) -> float:
 	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
 
 
+## The highest the ground can be at (x, z) on [param terrain]: for something
+## that must never be under it, such as water. The terrain draws each square
+## between four of its points as two triangles, and on steep, twisted ground
+## those stand well clear of the smooth height [method height_at] works out
+## (by half a metre, on a square with a two-metre drop across it). This is
+## the higher of the two ways the square can be split, so it is never under
+## the ground as drawn.
+static func height_over(terrain: Terrain3D, x: float, z: float) -> float:
+	var grid: float = terrain.vertex_spacing
+	var cell_x: float = floorf(x / grid)
+	var cell_z: float = floorf(z / grid)
+	var tx: float = x / grid - cell_x
+	var tz: float = z / grid - cell_z
+	var x0: float = cell_x * grid
+	var z0: float = cell_z * grid
+	var a: float = terrain.data.get_height(Vector3(x0, 0.0, z0))
+	var b: float = terrain.data.get_height(Vector3(x0 + grid, 0.0, z0))
+	var c: float = terrain.data.get_height(Vector3(x0, 0.0, z0 + grid))
+	var d: float = terrain.data.get_height(Vector3(x0 + grid, 0.0, z0 + grid))
+	if is_nan(a) or is_nan(b) or is_nan(c) or is_nan(d):
+		return a
+	# Split along a to d, then along b to c.
+	var first: float = a + (b - a) * tx + (d - b) * tz if tx >= tz 			else a + (c - a) * tz + (d - c) * tx
+	var second: float = a + (b - a) * tx + (c - a) * tz if tx + tz <= 1.0 			else d + (c - d) * (1.0 - tx) + (b - d) * (1.0 - tz)
+	return maxf(first, second)
+
+
 ## The lowest (x) and highest (y) ground under [param points]. NAN if there's
 ## no ground there.
 static func ground_under(terrain: Terrain3D, points: PackedVector3Array) -> Vector2:

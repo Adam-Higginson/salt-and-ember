@@ -61,6 +61,10 @@ const SHAPES: int = 4
 
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
+## The highest the ground can be at x, z ([method GroundSnap.height_over]):
+## what the water is laid over, so it is never under the ground as drawn.
+## Without it the water uses [member ground].
+var ground_over: Callable = Callable()
 ## How long the water is (metres), its highest and lowest height, how many
 ## falls it has and how many stones were laid, for the tests.
 var run: float = 0.0
@@ -95,7 +99,7 @@ func build(stone_material: Material) -> void:
 		var at: float = carried
 		while at < piece and not ended:
 			var point: Vector2 = a.lerp(b, at / piece)
-			var bed: float = _height(point)
+			var bed: float = _over(point)
 			if bed < SHORE:
 				ended = true
 				break
@@ -163,7 +167,7 @@ func build(stone_material: Material) -> void:
 			# On a fall it keeps its depth nearly to the edge.
 			var thin: float = lerpf(side * side, pow(absf(side), 6.0), steep)
 			var over: float = lerpf(deep, EDGE_OVER, thin)
-			vertices.append(Vector3(spot.x, minf(surface[i], _height(spot) + over), spot.y))
+			vertices.append(Vector3(spot.x, minf(surface[i], _over(spot) + over), spot.y))
 			uvs.append(Vector2(side * 0.5 + 0.5, far[i]))
 			colours.append(Color(steep, churns[i], 0.0, shows))
 			normals.append(Vector3.UP)
@@ -249,8 +253,10 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 				tints.append(_tint())
 		for k: int in _rng.randi_range(2, 3):
 			var size: float = _rng.randf_range(0.28, 0.5)
-			var at: Vector2 = points[last] + across * _rng.randf_range(-0.8, 0.8) \
-					+ flow * _rng.randf_range(0.15, 0.7)
+			# To either side of the plunge pool, never in the fall's way.
+			var side: float = -1.0 if k % 2 == 0 else 1.0
+			var at: Vector2 = points[last] + across * side * _rng.randf_range(1.05, 1.5) \
+					+ flow * _rng.randf_range(0.0, 0.9)
 			if _shape.path_at(at.x, at.y).x < PATH_CLEAR:
 				continue
 			spots.append(_stone(at, _height(at) + size * 0.55, size))
@@ -397,6 +403,14 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		instance.multimesh = multi
 		instance.material_override = stone_material
 		group.add_child(instance)
+
+
+func _over(at: Vector2) -> float:
+	if ground_over.is_valid():
+		var h: float = ground_over.call(at.x, at.y)
+		if not is_nan(h):
+			return h
+	return _height(at)
 
 
 func _height(at: Vector2) -> float:

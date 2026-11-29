@@ -131,6 +131,9 @@ class Growth extends RefCounted:
 
 
 func _ready() -> void:
+	# It grows round the camera: the capture tool keeps nodes in this group
+	# running while it freezes the game (tools/capture/capture.gd).
+	add_to_group(&"follows_camera")
 	_map = IslandGrassMap.load_baked()
 	_blade_mesh = patch_mesh(tuft_blades, spacing * 2.2, blade_segments, false)
 	_flower_mesh = patch_mesh(4, spacing * 0.8, 3, true)

@@ -15,6 +15,11 @@ const SHINGLE: int = 3
 const FLAGSTONE: int = 4
 ## The paths' worn earth, and soil on the steep banks beside them (#306).
 const EARTH: int = 5
+## The stream's bed (#316): the shingle's picture again, but with no relief
+## (see the build tool's LAYERS). The terrain pushes each texture's bumps out
+## near the camera, and on the bed's steep stretches the rock's and the
+## shingle's stood half a metre proud of the ground the water was laid on.
+const STREAM_BED: int = 6
 
 ## Slopes (rise over run) between which grass gives way to rock, before the
 ## noise moves them: rock starts to show at about 42 degrees and has taken
@@ -68,6 +73,8 @@ const PATH_STONES: float = 0.95
 ## view from the sea.
 const NEAR_PATH: Vector2 = Vector2(9.0, 15.0)
 const NEAR_PATH_STEEPEN: float = 0.3
+## The stream's own texture reaches this far past its bed's edge, metres.
+const STREAM_BED_PAST: float = 1.0
 const SOIL_FROM: float = 0.45
 const SOIL_TO: float = 0.75
 
@@ -212,13 +219,14 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 			var bed: float = 1.0 - smoothstep(bed_half * 0.6, bed_half + 0.5, stream)
 			var edge: float = 1.0 - smoothstep(bed_half + 0.2, bed_half + HomeIslandShape.STREAM_BANK,
 					stream + _edge.get_noise_2d(x * 1.7, z * 1.7) * 0.4)
-			if bed > 0.5:
-				# Pale pebbles, with darker wet stones showing through in patches.
-				spot.base = SHINGLE
-				spot.overlay = WET_ROCK
-				spot.blend = 0.55 * smoothstep(-0.1, 0.5, _edge.get_noise_2d(x * 2.3 + 40.0, z * 2.3))
+			if stream < bed_half + STREAM_BED_PAST:
+				# The bed and the foot of its banks: pebbles with no relief,
+				# whatever the slope would have painted there.
+				spot.base = STREAM_BED
+				spot.overlay = STREAM_BED
+				spot.blend = 0.0
 			elif edge > 0.05 and spot.base == GRASS:
-				spot.overlay = SHINGLE
+				spot.overlay = STREAM_BED
 				spot.blend = maxf(edge, bed)
 	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
@@ -235,7 +243,7 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 ## [param step] metres; it ignores what hides behind what.
 func seen_shares(looking: Vector2, step: float = 1.0) -> PackedFloat32Array:
 	var shares: PackedFloat32Array = PackedFloat32Array()
-	shares.resize(6)
+	shares.resize(7)
 	var towards: Vector2 = -looking.normalized()
 	var total: float = 0.0
 	var reach: float = HomeIslandShape.WALL_RADIUS

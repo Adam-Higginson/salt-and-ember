@@ -95,6 +95,8 @@ func _water_in_the_stream() -> void:
 	var water: StreamWater = StreamWater.new()
 	water.name = "StreamWater"
 	water.ground = _ground
+	water.ground_over = func(x: float, z: float) -> float:
+		return GroundSnap.height_over(terrain, x, z)
 	add_child(water)
 	water.build(STONE_MATERIAL)
 

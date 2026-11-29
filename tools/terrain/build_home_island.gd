@@ -97,6 +97,9 @@ var _preview: PackedByteArray = PackedByteArray()
 ## a smooth skin. "relief" is how far its height map displaces the ground
 ## near the camera, top to bottom in metres (#281, Terrain3D's tessellation):
 ## a few centimetres on grass, more on rock and the path's stones.
+## The last is the stream's bed (#316): the shingle's picture with no relief
+## at all, because on the bed's steep stretches any texture's relief stood
+## out over the water in lumps half a metre proud and hid the falls.
 const LAYERS: Array[Dictionary] = [
 	{"name": "grass", "title": "Grass", "tile": 7.0, "relief": 0.08},
 	{"name": "rock", "title": "Grey-violet rock", "tile": 4.0, "normal": 0.4, "relief": 0.25},
@@ -104,6 +107,7 @@ const LAYERS: Array[Dictionary] = [
 	{"name": "shingle", "title": "Shingle", "tile": 4.0, "relief": 0.12},
 	{"name": "flagstone", "title": "Flagstones", "tile": 3.0, "relief": 0.12},
 	{"name": "earth", "title": "Worn earth", "tile": 3.5, "relief": 0.06},
+	{"name": "shingle", "title": "Stream bed", "tile": 4.0, "relief": 0.0},
 ]
 
 
@@ -552,7 +556,7 @@ func _preview_colour(base: int, overlay: int, blend: float, h: float) -> Color:
 		return Color(0.15, 0.25, 0.5).lerp(Color(0.1, 0.12, 0.3), clampf(-h / 20.0, 0.0, 1.0))
 	var colours: Array[Color] = [Color(0.45, 0.65, 0.3), Color(0.55, 0.45, 0.6),
 			Color(0.3, 0.3, 0.45), Color(0.85, 0.8, 0.65), Color(0.95, 0.85, 0.4),
-			Color(0.75, 0.5, 0.3)]
+			Color(0.75, 0.5, 0.3), Color(0.6, 0.75, 0.85)]
 	return colours[base].lerp(colours[overlay], blend)
 
 
