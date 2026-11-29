@@ -1192,3 +1192,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **`COLOR` defaults to white.** A shader reading `COLOR` on a mesh with no vertex colours gets `vec4(1.0)`, so a new use of the vertex colour changes nothing on meshes without one. *Ours:* the water shader scales its waves by `COLOR.a`: the plane has no colours (full waves), and `SeaSkirt` fades them out over its first 160 m, where its points are too far apart to show them.
 
 **Haze to the horizon.** The camera draws nothing past its `far` distance (1200 m at home), so a sea that reaches it ends in a hard line. Fading the far water into the colour of the sky just above the horizon, looked at in the same direction, softens it the way real air does. *Ours:* the water shader's `horizon_haze` settings, on in `water_dusk.tres`.
+
+## Grass blade by blade (#319)
+
+**Building geometry in the vertex shader.** A mesh's vertices don't have to sit where they'll be drawn. Each vertex can carry plain numbers instead (which blade it belongs to, how far up it, which side), and `vertex()` works out the real position from them every frame. That is how one small mesh becomes thousands of different blades that bend, lean in the wind and part round your feet at no CPU cost. *Ours:* `shaders/meadow_grass.gdshader`, fed by `IslandGrass.patch_mesh`.
+
+**Custom vertex arrays (`CUSTOM0` to `CUSTOM3`).** Besides position, normal, UV and colour, a mesh can carry up to four extra numbers per vertex (or four sets of four) for its own shader. Fill `arrays[Mesh.ARRAY_CUSTOM0]` with a `PackedFloat32Array`, say its layout with a format flag (`Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT`) in `add_surface_from_arrays`, and read it as `CUSTOM0` in `vertex()`. *Ours:* each grass vertex's (side, height up the blade, root x, root z).
+
+**A mesh's custom bounds (`custom_aabb`).** Godot skips drawing anything whose box (its AABB) is off screen. When a shader moves vertices far from where the mesh put them, set `mesh.custom_aabb` to a box that covers where they can really go, or things vanish at the edge of the screen. *Ours:* `IslandGrass.patch_mesh` covers a tall blade leaning over in a gale (`REACH`).
+
+**Voronoi (cellular) noise.** Scatter one random point in each square of a grid; every spot on the ground belongs to its nearest point. The cells this makes are irregular, like cracked mud or clumps of grass. In a shader you only need to check the point in your own square and its eight neighbours. *Ours:* `clump_of()` in `meadow_grass.gdshader` groups blades into clumps that lean the same way and share a height and shade.
+
+**Passing a value from `fragment()` to `light()`.** A `varying` set in `fragment()` can be read in `light()`, so each pixel can tell its light step something about itself. *Ours:* `v_glow` says how near a blade's tip a pixel is, so the sun shines through the tips and not the roots.
+
+**Light through thin things.** Leaves and blades let light through, so a sun behind them makes them glow. In `light()`, `dot(VIEW, -LIGHT)` is 1 when you look straight towards the light through the surface; raised to a power, it gives a glow that tightens round the sun. *Ours:* `glow` and `glow_tightness` in `meadow_grass.gdshader`.
