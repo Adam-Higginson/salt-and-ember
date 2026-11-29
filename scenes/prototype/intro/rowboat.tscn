@@ -190,7 +190,7 @@ right_foot_brace = NodePath("FootBraceR")
 left_knee_pole = NodePath("KneePoleL")
 right_knee_pole = NodePath("KneePoleR")
 look_astern = NodePath("LookAstern")
-seat = Vector3(0, -0.18, 0.03)
+seat = Vector3(0, -0.21, 0.07)
 
 [node name="Body" type="MeshInstance3D" parent="Rower"]
 position = Vector3(0, 0.45, 0)
@@ -257,10 +257,10 @@ position = Vector3(0.5, 0.1, -0.5)
 position = Vector3(-0.5, 0.1, -0.5)
 
 [node name="FootBraceL" type="Marker3D" parent="Rower"]
-position = Vector3(0.08, -0.1, 0.52)
+position = Vector3(0.08, -0.13, 0.56)
 
 [node name="FootBraceR" type="Marker3D" parent="Rower"]
-position = Vector3(-0.09, -0.1, 0.5)
+position = Vector3(-0.09, -0.13, 0.54)
 
 [node name="KneePoleL" type="Marker3D" parent="Rower"]
 position = Vector3(0.1, 0.8, 0.6)
@@ -270,7 +270,7 @@ position = Vector3(-0.13, 0.8, 0.6)
 
 [node name="SeatCushion" type="MeshInstance3D" parent="Rower"]
 editor_description = "A raised seat (#291): the kid sits on it so the oar handles come at chest height, not the shoulders. Greybox until there's art."
-position = Vector3(0, 0.0, 0.03)
+position = Vector3(0, -0.03, 0.07)
 material_override = ExtResource("3_dark")
 mesh = SubResource("Cushion")
 
