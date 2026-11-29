@@ -91,11 +91,15 @@ func test_you_can_reach_the_chain_on_foot() -> void:
 
 
 func test_the_summit_first_still_leaves_your_twins_ask() -> void:
-	# #305's stand-in sets home_stew at the summit until #299 lands.
+	# Up to the summit and a hand on the chain before anything else: #305's
+	# stand-in used to set flags here, and nothing may skip your twin's ask.
+	var chain: SummitChain = _world.get_node(^"Errand/SummitChain") as SummitChain
 	var summit: Node3D = _world.get_node(^"Island/Mooring") as Node3D
 	place_player_3d(_runner, summit.global_position + Vector3(0.0, 0.5, 0.0))
 	await physics_ticks(_runner, 5)
-	assert_bool(Game.dialogue.is_set(&"home_stew")).is_true()
+	chain.touch(_walk.player)
+	assert_bool(Game.dialogue.is_set(&"home_chain")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_stew")).is_false()
 	assert_bool(await talk_through(_runner, _walk.conversation, _crewmate(&"twin"), _walk.player)) \
 			.is_true()
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()

@@ -138,7 +138,7 @@ func test_the_lantern_goes_back_on_his_pole_when_you_row_out() -> void:
 	assert_bool(spirit.visible).is_false()
 
 
-func test_visiting_the_summit_stands_in_for_the_stew() -> void:
+func test_visiting_the_summit_no_longer_stands_in_for_anything() -> void:
 	await _walk_ashore()
 	# The fish, the herbs and the chain are the errand's own since #297.
 	for flag: StringName in [&"home_fish", &"home_herbs", &"home_chain"]:
