@@ -24,9 +24,9 @@ signal picked(item: Item, taken: bool)
 ## Whether picking it gives you one. Off, it's the wrong thing to pick.
 @export var takes: bool = true
 ## How many leafy blobs the greybox clump has.
-@export var blobs: int = 5
+@export var blobs: int = 7
 ## How wide the clump is, in metres.
-@export var spread: float = 0.28
+@export var spread: float = 0.5
 
 ## Whether it's been picked bare.
 var is_bare: bool:
@@ -92,9 +92,9 @@ func _grow_leaves() -> void:
 	rng.seed = hash(name)
 	for i: int in blobs:
 		var sphere: SphereMesh = SphereMesh.new()
-		var size: float = rng.randf_range(0.09, 0.15)
+		var size: float = rng.randf_range(0.14, 0.22)
 		sphere.radius = size
-		sphere.height = size * 1.6
+		sphere.height = size * 2.0
 		sphere.radial_segments = 8
 		sphere.rings = 4
 		var blob: MeshInstance3D = MeshInstance3D.new()

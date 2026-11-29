@@ -14,7 +14,7 @@ extends Node3D
 ##
 ## It stands wherever the mooring is: at [member hand_at] in [member
 ## mooring]'s own space (the foot of the iron post the chain runs from, at
-## chest height on the plinth), placed when the scene starts, so it follows
+## chest height), placed when the scene starts, so it follows
 ## the island being reshaped.
 ##
 ## Scene: [code]Interactable[/code] (an [Interactable3D]) and [code]Hum[/code]
@@ -27,9 +27,10 @@ signal settled
 
 ## The mooring this is the top of. Unset, it stays where it was put.
 @export var mooring: Node3D
-## Where your hand goes, in the mooring's own space: the post's foot, on top
-## of its 2 m plinth, about chest high.
-@export var hand_at: Vector3 = Vector3(-0.6, 3.1, 0.0)
+## Where your hand goes, in the mooring's own space: the post's foot, about
+## chest high above the ground you stand on (the plinth has no collision, so
+## you stand at the mooring's own height).
+@export var hand_at: Vector3 = Vector3(-0.6, 1.3, 0.0)
 ## Seconds the hum holds at the least, once you've put your hand on it.
 @export var hold_seconds: float = 5.0
 ## How far away you must be, in metres, for the hum to start fading.

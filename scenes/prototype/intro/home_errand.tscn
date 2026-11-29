@@ -13,7 +13,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/maximize_003.ogg" id="11_fanfare"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_chain"]
-radius = 1.4
+radius = 1.6
 
 [node name="HomeErrand" type="Node" node_paths=PackedStringArray("herbs", "chain", "lead", "bell", "gift_cues")]
 editor_description = "The last evening at home's main path (#297): the twin's ask, the fish, the herbs, a hand on the chain, the sundown bells. Progress is the flags home_asked, home_fish, home_herbs, home_chain, home_bells (HomeErrand.steps_done). Select it to see the timings; its Walk is set where it's instanced in home_waters.tscn."
