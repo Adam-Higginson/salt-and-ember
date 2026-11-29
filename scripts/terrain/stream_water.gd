@@ -31,7 +31,7 @@ const FALL_SLOPE: Vector2 = Vector2(0.3, 1.1)
 ## Bank stones: how likely one stands on each side at each cross-piece, how
 ## big (metres across), and how far out from the bed's edge.
 const BANK_CHANCE: float = 0.55
-const BANK_SIZE: Vector2 = Vector2(0.16, 0.55)
+const BANK_SIZE: Vector2 = Vector2(0.14, 0.42)
 const BANK_OUT: Vector2 = Vector2(-0.1, 0.5)
 ## Rocks standing in the water: how likely at each cross-piece, and how big.
 const ROCK_CHANCE: float = 0.07
@@ -141,7 +141,7 @@ func build(stone_material: Material) -> void:
 			var size: float = lerpf(BANK_SIZE.x, BANK_SIZE.y, pow(_rng.randf(), 1.8))
 			var spot: Vector2 = point + across * side * (bed_half + _rng.randf_range(BANK_OUT.x, BANK_OUT.y)) \
 					+ flow * _rng.randf_range(-0.15, 0.15)
-			bank_spots.append(_stone(spot, _height(spot) + size * 0.38, size))
+			bank_spots.append(_stone(spot, _height(spot) + size * 0.28, size))
 			bank_tints.append(_tint())
 		if _rng.randf() < ROCK_CHANCE and steep < 0.3:
 			var size: float = _rng.randf_range(ROCK_SIZE.x, ROCK_SIZE.y)
@@ -205,7 +205,7 @@ func _lay_stepping_stones(stone_material: Material) -> void:
 # [param stone_top]: turned and squashed a little, no two alike.
 func _stone(at: Vector2, stone_top: float, size: float) -> Transform3D:
 	var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
-			* Basis(Vector3.RIGHT, _rng.randf_range(-0.2, 0.2)) \
+			* Basis(Vector3.RIGHT, _rng.randf_range(-0.55, 0.55)) \
 			* Basis.from_scale(Vector3(size, size * _rng.randf_range(0.55, 0.85),
 			size * _rng.randf_range(0.65, 1.0)))
 	return Transform3D(basis, Vector3(at.x, stone_top, at.y))
