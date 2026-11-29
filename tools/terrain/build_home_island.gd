@@ -32,6 +32,17 @@ const ROCK_FAR_REDUCTION: float = 1.0 / 3.0
 # How much of each heightmap spot is painted grass, 0 to 1, for the grass
 # carpet's map (#281).
 var _grass_share: PackedFloat32Array = PackedFloat32Array()
+# What the rows are worked out from and into. Every row is worked out on its
+# own, so they are shared out over the processor's cores (#316): each task
+# only reads these and writes its own row's entries.
+var _shape: HomeIslandShape = null
+var _rules: HomeIslandPaint = null
+var _jitter: FastNoiseLite = null
+var _heights: PackedFloat32Array = PackedFloat32Array()
+var _control: PackedFloat32Array = PackedFloat32Array()
+# The tint (four bytes a spot) and the preview picture (three).
+var _tints: PackedByteArray = PackedByteArray()
+var _preview: PackedByteArray = PackedByteArray()
 
 ## The texture list, in the order the terrain numbers them (see
 ## [HomeIslandPaint]): name, how many metres one repeat covers (the texture's
@@ -58,18 +69,23 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var shape: HomeIslandShape = HomeIslandShape.new()
-	var heights: PackedFloat32Array = _sample_heights(shape)
-	var control: PackedFloat32Array = PackedFloat32Array()
-	control.resize(WIDTH * HEIGHT)
-	var colours: Image = Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)
-	var picture: Image = Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGB8)
-	_paint(shape, heights, control, colours, picture)
+	var started: int = Time.get_ticks_msec()
+	_shape = HomeIslandShape.new()
+	_sample_heights()
+	print("BUILD_HOME_ISLAND heights %.1f s" % _seconds_since(started))
+	started = Time.get_ticks_msec()
+	_paint()
+	print("BUILD_HOME_ISLAND paint %.1f s" % _seconds_since(started))
+	started = Time.get_ticks_msec()
+	var shape: HomeIslandShape = _shape
+	var heights: PackedFloat32Array = _heights
+	var colours: Image = Image.create_from_data(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8, _tints)
+	var picture: Image = Image.create_from_data(WIDTH, HEIGHT, false, Image.FORMAT_RGB8, _preview)
 
 	var height_image: Image = Image.create_from_data(WIDTH, HEIGHT, false, Image.FORMAT_RF,
 			heights.to_byte_array())
 	var control_image: Image = Image.create_from_data(WIDTH, HEIGHT, false, Image.FORMAT_RF,
-			control.to_byte_array())
+			_control.to_byte_array())
 
 	var terrain: Terrain3D = Terrain3D.new()
 	terrain.region_size = Terrain3D.SIZE_256
@@ -101,15 +117,17 @@ func _run() -> void:
 		return terrain.data.get_height(Vector3(x, 0.0, z))
 	var plan: IslandPlan = IslandPlan.from_spots(IslandPlanner.new(height).plan())
 	var saved_plan: Error = ResourceSaver.save(plan, IslandPlan.PATH)
-	print("BUILD_HOME_ISLAND plan %d spots, %s" % [plan.kinds.size(), error_string(saved_plan)])
+	print("BUILD_HOME_ISLAND plan %d spots, %s, %.1f s" % [plan.kinds.size(),
+			error_string(saved_plan), _seconds_since(started)])
+	started = Time.get_ticks_msec()
 	# How thick the near grass carpet grows everywhere (#281), from the same
 	# paint and heights.
 	var grass_map: IslandGrassMap = IslandGrassMap.bake(func(x: float, z: float) -> float:
 		return _grass_at(shape, heights, x, z))
 	var saved_grass: Error = ResourceSaver.save(grass_map, IslandGrassMap.PATH,
 			ResourceSaver.FLAG_COMPRESS)
-	print("BUILD_HOME_ISLAND grass map %dx%d, %s" % [grass_map.width, grass_map.height,
-			error_string(saved_grass)])
+	print("BUILD_HOME_ISLAND grass map %dx%d, %s, %.1f s" % [grass_map.width, grass_map.height,
+			error_string(saved_grass), _seconds_since(started)])
 	print("BUILD_HOME_ISLAND regions %d, assets %s, material %s" % [
 			terrain.data.get_region_count(), error_string(saved_assets),
 			error_string(saved_material)])
@@ -121,54 +139,80 @@ func _run() -> void:
 	quit(0)
 
 
-func _sample_heights(shape: HomeIslandShape) -> PackedFloat32Array:
-	var heights: PackedFloat32Array = PackedFloat32Array()
-	heights.resize(WIDTH * HEIGHT)
-	for j: int in HEIGHT:
-		for i: int in WIDTH:
-			heights[j * WIDTH + i] = shape.height_at(ORIGIN.x + i * SPACING, ORIGIN.y + j * SPACING)
-	return heights
+func _seconds_since(started: int) -> float:
+	return (Time.get_ticks_msec() - started) / 1000.0
 
 
-## Fills [param control] (which texture, and the blend), [param colours] (the
-## tint) and [param picture] (for checking) from the heights, as
-## [HomeIslandPaint] says.
-func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: PackedFloat32Array,
-		colours: Image, picture: Image) -> void:
-	var paint: HomeIslandPaint = HomeIslandPaint.new(shape)
+## Runs [param row] once for every row of the heightmap, shared out over the
+## processor's cores, and waits for them all.
+func _in_rows(row: Callable) -> void:
+	var task: int = WorkerThreadPool.add_group_task(row, HEIGHT)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+
+
+func _sample_heights() -> void:
+	_heights.resize(WIDTH * HEIGHT)
+	_in_rows(_height_row)
+
+
+func _height_row(j: int) -> void:
+	for i: int in WIDTH:
+		_heights[j * WIDTH + i] = _shape.height_at(ORIGIN.x + i * SPACING, ORIGIN.y + j * SPACING)
+
+
+## Fills the control map (which texture, and the blend), the tints and the
+## preview picture (for checking) from the heights, as [HomeIslandPaint] says.
+func _paint() -> void:
+	_rules = HomeIslandPaint.new(_shape)
 	_grass_share.resize(WIDTH * HEIGHT)
-	var sun: Vector3 = Vector3(-0.3, 0.6, -0.5).normalized()
+	_control.resize(WIDTH * HEIGHT)
+	_tints.resize(WIDTH * HEIGHT * 4)
+	_preview.resize(WIDTH * HEIGHT * 3)
 	# The slope that picks rock or grass is read a metre or so to one side,
 	# wandering with this noise, and over a metre's width: so where grass meets
 	# rock the edge is ragged and soft, never the straight rim of a shelf.
-	var jitter: FastNoiseLite = FastNoiseLite.new()
-	jitter.seed = 48
-	jitter.frequency = 0.35
-	for j: int in HEIGHT:
-		for i: int in WIDTH:
-			var x: float = ORIGIN.x + i * SPACING
-			var z: float = ORIGIN.y + j * SPACING
-			var h: float = heights[j * WIDTH + i]
-			var gx: float = (_at(heights, i + 1, j) - _at(heights, i - 1, j)) / (2.0 * SPACING)
-			var gz: float = (_at(heights, i, j + 1) - _at(heights, i, j - 1)) / (2.0 * SPACING)
-			var si: int = i + roundi(jitter.get_noise_2d(x, z) * EDGE_JITTER)
-			var sj: int = j + roundi(jitter.get_noise_2d(x + 300.0, z) * EDGE_JITTER)
-			var wide: Vector2 = Vector2(_at(heights, si + 2, sj) - _at(heights, si - 2, sj),
-					_at(heights, si, sj + 2) - _at(heights, si, sj - 2)) / (4.0 * SPACING)
-			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, h, wide.length(),
-					_lip(heights, i, j, Vector2(gx, gz)))
-			var packed: int = Terrain3DUtil.enc_base(spot.base) \
-					| Terrain3DUtil.enc_overlay(spot.overlay) \
-					| Terrain3DUtil.enc_blend(int(clampf(spot.blend, 0.0, 1.0) * 255.0))
-			control[j * WIDTH + i] = Terrain3DUtil.as_float(packed)
-			_grass_share[j * WIDTH + i] = spot.share(HomeIslandPaint.GRASS)
-			colours.set_pixel(i, j, spot.tint)
+	_jitter = FastNoiseLite.new()
+	_jitter.seed = 48
+	_jitter.frequency = 0.35
+	_in_rows(_paint_row)
 
-			# The preview: shaded relief, coloured by what's painted.
-			var normal: Vector3 = Vector3(-gx, 1.0, -gz).normalized()
-			var shade: float = clampf(normal.dot(sun) * 0.8 + 0.3, 0.1, 1.0)
-			var key: Color = _preview_colour(spot.base, spot.overlay, spot.blend, h)
-			picture.set_pixel(i, j, key * shade)
+
+func _paint_row(j: int) -> void:
+	var heights: PackedFloat32Array = _heights
+	var sun: Vector3 = Vector3(-0.3, 0.6, -0.5).normalized()
+	for i: int in WIDTH:
+		var x: float = ORIGIN.x + i * SPACING
+		var z: float = ORIGIN.y + j * SPACING
+		var h: float = heights[j * WIDTH + i]
+		var gx: float = (_at(heights, i + 1, j) - _at(heights, i - 1, j)) / (2.0 * SPACING)
+		var gz: float = (_at(heights, i, j + 1) - _at(heights, i, j - 1)) / (2.0 * SPACING)
+		var si: int = i + roundi(_jitter.get_noise_2d(x, z) * EDGE_JITTER)
+		var sj: int = j + roundi(_jitter.get_noise_2d(x + 300.0, z) * EDGE_JITTER)
+		var wide: Vector2 = Vector2(_at(heights, si + 2, sj) - _at(heights, si - 2, sj),
+				_at(heights, si, sj + 2) - _at(heights, si, sj - 2)) / (4.0 * SPACING)
+		var spot: HomeIslandPaint.Spot = _rules.spot_at(x, z, h, wide.length(),
+				_lip(heights, i, j, Vector2(gx, gz)))
+		var packed: int = Terrain3DUtil.enc_base(spot.base) 				| Terrain3DUtil.enc_overlay(spot.overlay) 				| Terrain3DUtil.enc_blend(int(clampf(spot.blend, 0.0, 1.0) * 255.0))
+		var index: int = j * WIDTH + i
+		_control[index] = Terrain3DUtil.as_float(packed)
+		_grass_share[index] = spot.share(HomeIslandPaint.GRASS)
+		_put_colour(_tints, index * 4, spot.tint, true)
+
+		# The preview: shaded relief, coloured by what's painted.
+		var normal: Vector3 = Vector3(-gx, 1.0, -gz).normalized()
+		var shade: float = clampf(normal.dot(sun) * 0.8 + 0.3, 0.1, 1.0)
+		var key: Color = _preview_colour(spot.base, spot.overlay, spot.blend, h)
+		_put_colour(_preview, index * 3, key * shade, false)
+
+
+## Writes [param colour] into [param bytes] at [param at] as an image keeps it
+## (each part cut down to a whole number from 0 to 255).
+func _put_colour(bytes: PackedByteArray, at: int, colour: Color, alpha: bool) -> void:
+	bytes[at] = int(clampf(colour.r * 255.0, 0.0, 255.0))
+	bytes[at + 1] = int(clampf(colour.g * 255.0, 0.0, 255.0))
+	bytes[at + 2] = int(clampf(colour.b * 255.0, 0.0, 255.0))
+	if alpha:
+		bytes[at + 3] = int(clampf(colour.a * 255.0, 0.0, 255.0))
 
 
 ## How close (i, j) is below the edge of gentler ground, 0 to 1: 1 when the
