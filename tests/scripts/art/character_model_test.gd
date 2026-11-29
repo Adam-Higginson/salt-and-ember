@@ -587,3 +587,121 @@ func test_the_girl_tucks_her_braid_into_the_sea_coat() -> void:
 	assert_float(girl.whole_loose_hair.end.y).is_less(PlayerLook.HEIGHT * 0.85)
 	assert_bool(boy.whole_loose_hair.has_volume()).is_false()
 	assert_bool(girl.whole_wardrobe[&"sea"].tucks_hair).is_true()
+
+
+# --- Finger bones for the kids (#290) -----------------------------------------------
+
+const KID_FINGER_MODELS: PackedStringArray = [
+	"res://assets/third_party/meshy/kid_boy_everyday/rig/rigged_character_fingers.glb",
+	"res://assets/third_party/meshy/kid_girl_everyday/rig/rigged_character_fingers.glb",
+	"res://assets/third_party/meshy/kid_boy/rig/rigged_character_fingers.glb",
+	"res://assets/third_party/meshy/kid_girl/rig/rigged_character_fingers.glb",
+]
+
+
+func test_every_finger_has_a_bone_name_the_humanoid_knows() -> void:
+	var humanoid: SkeletonProfileHumanoid = SkeletonProfileHumanoid.new()
+	var names: Array[String] = []
+	for bone: int in humanoid.bone_size:
+		names.append(String(humanoid.get_bone_name(bone)))
+
+	assert_int(CharacterModel.PROFILE_FINGERS.size()).is_equal(30)
+	for pack_name: String in CharacterModel.PROFILE_FINGERS:
+		var profile_name: String = CharacterModel.PROFILE_FINGERS[pack_name]
+		assert_bool(names.has(profile_name)).override_failure_message(profile_name).is_true()
+
+
+func test_the_kids_wear_models_with_fingers_in_every_outfit() -> void:
+	for path: String in ["res://data/characters/kid_boy.tres", "res://data/characters/kid_girl.tres"]:
+		var kid: CharacterParts = load(path) as CharacterParts
+		assert_str(kid.whole).override_failure_message(path).ends_with("_fingers.glb")
+
+
+func test_the_kids_everyday_outfits_use_the_models_with_fingers() -> void:
+	for path: String in ["res://data/art/outfits/kid_boy_everyday.tres",
+			"res://data/art/outfits/kid_girl_everyday.tres"]:
+		var outfit: CharacterOutfit = load(path) as CharacterOutfit
+		assert_str(outfit.model).override_failure_message(path).ends_with("_fingers.glb")
+
+
+func test_the_kids_have_all_thirty_finger_bones_when_the_art_is_here() -> void:
+	for path: String in KID_FINGER_MODELS:
+		if not ResourceLoader.exists(path):
+			continue
+		var scene: PackedScene = load(path) as PackedScene
+		var model: Node = auto_free(scene.instantiate())
+		add_child(model)
+		var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0] \
+				as Skeleton3D
+		for profile_name: String in CharacterModel.PROFILE_FINGERS.values():
+			assert_int(skeleton.find_bone(profile_name)).override_failure_message(
+					path + " " + profile_name).is_greater_equal(0)
+
+
+func test_a_kid_s_hand_closes_on_its_own_finger_bones_when_the_art_is_here() -> void:
+	var path: String = KID_FINGER_MODELS[0]
+	if not ResourceLoader.exists(path):
+		return
+	var scene: PackedScene = load(path) as PackedScene
+	var model: Node = auto_free(scene.instantiate())
+	add_child(model)
+	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0] \
+			as Skeleton3D
+	var index: int = skeleton.find_bone("RightIndexIntermediate")
+	var before: Quaternion = skeleton.get_bone_pose_rotation(index)
+
+	ArmReach.close_hand(skeleton, "_r", 0.6, 0.4, CharacterModel.FINGER_CURL_AXIS,
+			CharacterModel.THUMB_CURL_AXIS, CharacterModel.PROFILE_FINGERS)
+
+	assert_float(before.angle_to(skeleton.get_bone_pose_rotation(index))) \
+			.is_equal_approx(0.6, 0.001)
+
+
+func test_without_the_art_a_whole_character_still_builds_without_fingers() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	add_child(model)
+
+	assert_bool(model._has_fingers).is_false()
+
+
+func test_both_hands_close_the_same_on_the_oars_when_the_art_is_here() -> void:
+	if not ResourceLoader.exists(KID_FINGER_MODELS[2]):
+		return
+	# A full grip, and the looser one the oars use (finger_grip).
+	for share: float in [1.0, 0.5]:
+		var bent: Dictionary[String, float] = await _bend_rowing(share)
+		for side: String in ["Left", "Right"]:
+			assert_float(bent.get(side, -1.0)).override_failure_message("%s %f at %f" % [side,
+					bent.get(side, -1.0), share]).is_equal_approx(
+					CharacterModel.FINGER_CURL * share, 0.05)
+
+
+# Rows a boy with a grip on two markers and returns how far each hand's index
+# fingers bend from rest, read as the skeleton finishes posing.
+func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
+	CharacterModel.packs_enabled = true
+	var kid: CharacterModel = auto_free(CharacterModel.new())
+	kid.parts_override = load("res://data/characters/kid_boy.tres") as CharacterParts
+	add_child(kid)
+	var left: Node3D = auto_free(Node3D.new())
+	var right: Node3D = auto_free(Node3D.new())
+	add_child(left)
+	add_child(right)
+	left.position = Vector3(-0.2, 0.93, -0.56)
+	right.position = Vector3(0.2, 0.93, -0.56)
+	kid.grip_left = left
+	kid.grip_right = right
+	kid.finger_grip = finger_share
+	kid.grip = 1.0
+	var runner: GdUnitSceneRunner = scene_runner(kid)
+	await physics_ticks(runner, 6)
+	assert_bool(kid._has_fingers).is_true()
+
+	var bent: Dictionary[String, float] = {}
+	kid.skeleton.skeleton_updated.connect(func() -> void:
+		for side: String in ["Left", "Right"]:
+			var index: int = kid.skeleton.find_bone(side + "IndexIntermediate")
+			var rest: Quaternion = kid.skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
+			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
+	await physics_ticks(runner, 4)
+	return bent

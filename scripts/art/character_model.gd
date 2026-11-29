@@ -90,6 +90,34 @@ const PROFILE_BONES: Dictionary[String, String] = {
 	"calf_l": "LeftLowerLeg", "calf_r": "RightLowerLeg",
 	"foot_l": "LeftFoot", "foot_r": "RightFoot",
 }
+## The finger bones of a whole character that has them (the kids' rigs have
+## them added, #290), by the packs' names for them: the humanoid's names.
+const PROFILE_FINGERS: Dictionary[String, String] = {
+	"index_01_l": "LeftIndexProximal", "index_02_l": "LeftIndexIntermediate",
+	"index_03_l": "LeftIndexDistal", "middle_01_l": "LeftMiddleProximal",
+	"middle_02_l": "LeftMiddleIntermediate", "middle_03_l": "LeftMiddleDistal",
+	"ring_01_l": "LeftRingProximal", "ring_02_l": "LeftRingIntermediate",
+	"ring_03_l": "LeftRingDistal", "pinky_01_l": "LeftLittleProximal",
+	"pinky_02_l": "LeftLittleIntermediate", "pinky_03_l": "LeftLittleDistal",
+	"thumb_01_l": "LeftThumbMetacarpal", "thumb_02_l": "LeftThumbProximal",
+	"thumb_03_l": "LeftThumbDistal", "index_01_r": "RightIndexProximal",
+	"index_02_r": "RightIndexIntermediate", "index_03_r": "RightIndexDistal",
+	"middle_01_r": "RightMiddleProximal", "middle_02_r": "RightMiddleIntermediate",
+	"middle_03_r": "RightMiddleDistal", "ring_01_r": "RightRingProximal",
+	"ring_02_r": "RightRingIntermediate", "ring_03_r": "RightRingDistal",
+	"pinky_01_r": "RightLittleProximal", "pinky_02_r": "RightLittleIntermediate",
+	"pinky_03_r": "RightLittleDistal", "thumb_01_r": "RightThumbMetacarpal",
+	"thumb_02_r": "RightThumbProximal", "thumb_03_r": "RightThumbDistal",
+}
+## How far a whole character's closed hand is bent when nothing is held, a
+## relaxed grip (a Meshy clip has no finger tracks), as a share of a full grip.
+const RELAXED_GRIP: float = 0.3
+## Which way each finger bone of a whole character turns to close, in its own
+## space, and its curl at a full grip, in radians (tuned by eye, #290).
+const FINGER_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
+const THUMB_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
+const FINGER_CURL: float = 0.95
+const THUMB_CURL: float = 0.6
 ## Poses a whole character has no clip for, made here ([method _pose_clip])
 ## and filed under the names the game asks for: hanging limp (the castaway
 ## underwater) and lying flat on its back (asleep in the bunk).
@@ -210,12 +238,18 @@ const CHOP_CONTACT: float = 0.62
 ## How far above a grip's point the middle of the palm rests, in metres: the
 ## palm on top of the handle, round it.
 @export var grip_lift: float = 0.025
+## How far the fingers close round a grip, as a share of a full grip: less
+## round something thick (an oar's shaft), so the fingertips rest on it and
+## don't curl through it.
+@export_range(0.0, 1.0) var finger_grip: float = 1.0
 @export_range(0.0, 1.0) var grip: float = 0.0:
 	set(value):
 		grip = clampf(value, 0.0, 1.0)
 		if grip <= 0.0 and hold_up <= 0.0:
 			for arm: ArmReach in _lifts:
 				arm.amount = 0.0
+				arm.grip = 0.0
+			_relax_left_hand(true)
 ## Whether it walks when there's no [member player] to follow: a figure a
 ## script moves (you climbing the buoy, #278).
 @export var walks: bool = false
@@ -295,6 +329,8 @@ var _whole_moves: AnimationLibrary = null
 ## name: a Meshy rig's ([constant WHOLE_BONES]) or, retargeted on import,
 ## the humanoid's ([constant PROFILE_BONES]).
 var _whole_bones: Dictionary[String, String] = WHOLE_BONES
+# Whether the whole character's hands have finger bones (see [constant PROFILE_FINGERS]).
+var _has_fingers: bool = false
 ## A whole character's body meshes with its loose hair marked, by the mesh
 ## as loaded (see [method _with_hair_marked]).
 var _hair_marked: Dictionary[ArrayMesh, ArrayMesh] = {}
@@ -877,6 +913,7 @@ func _build(parts: CharacterParts) -> void:
 	_chop_arm.side = "_r"
 	_chop_arm.shoulder_bone = &"clavicle_r"
 	_chop_arm.shoulder_share = 0.15
+	_give_fingers(_chop_arm, RELAXED_GRIP)
 	skeleton.add_child(_chop_arm)
 	_head = HeadLook.new()
 	_head.name = "HeadLook"
@@ -941,6 +978,21 @@ func _whole_hand(called: String) -> Node3D:
 	return hand
 
 
+# Tells [param reach] about the whole character's finger bones, if it has
+# them: what they're called, which way they close, and how relaxed the hand
+# rests ([constant RELAXED_GRIP]) with a clip that doesn't move the fingers.
+func _give_fingers(reach: ArmReach, relaxed: float) -> void:
+	if not _has_fingers:
+		return
+	reach.finger_names = _whole_bones
+	# The finger bones close about their own +X.
+	reach.curl_axis = FINGER_CURL_AXIS
+	reach.thumb_axis = THUMB_CURL_AXIS
+	reach.finger_curl = FINGER_CURL
+	reach.thumb_curl = THUMB_CURL
+	reach.relaxed_grip = relaxed
+
+
 # Wires this to the whole character's model as it now stands: its skeleton,
 # an animator with its moves, its hands and what moves its arms and head.
 func _hook_whole() -> void:
@@ -958,6 +1010,12 @@ func _hook_whole() -> void:
 	# Retargeted on import, its bones have the humanoid's names.
 	_whole_bones = PROFILE_BONES if skeleton.find_bone(PROFILE_BONES["upperarm_l"]) >= 0 \
 			else WHOLE_BONES
+	_has_fingers = _whole_bones == PROFILE_BONES \
+			and skeleton.find_bone(PROFILE_FINGERS["index_01_l"]) >= 0
+	if _has_fingers:
+		var with_fingers: Dictionary[String, String] = PROFILE_BONES.duplicate()
+		with_fingers.merge(PROFILE_FINGERS)
+		_whole_bones = with_fingers
 	_toe_height = _rest_toe_height()
 	_animator = AnimationPlayer.new()
 	dresser.model.add_child(_animator)
@@ -982,11 +1040,13 @@ func _hook_whole() -> void:
 	_arm.shoulder_bone = StringName(_bone("clavicle_l"))
 	_arm.amount = reach
 	_arm.grip = hand_grip
+	_give_fingers(_arm, RELAXED_GRIP)
 	skeleton.add_child(_arm)
 	_lifts.clear()
 	for side: String in ["_l", "_r"]:
 		var lift: ArmReach = ArmReach.new()
 		lift.name = "HoldUp" + side.to_upper()
+		_give_fingers(lift, 0.0)
 		lift.upper_bone = StringName(_bone("upperarm" + side))
 		lift.lower_bone = StringName(_bone("lowerarm" + side))
 		lift.hand_bone = StringName(_bone("hand" + side))
@@ -1003,6 +1063,7 @@ func _hook_whole() -> void:
 	_chop_arm.side = "_r"
 	_chop_arm.shoulder_bone = StringName(_bone("clavicle_r"))
 	_chop_arm.shoulder_share = 0.15
+	_give_fingers(_chop_arm, RELAXED_GRIP)
 	skeleton.add_child(_chop_arm)
 	_head = HeadLook.new()
 	_head.name = "HeadLook"
@@ -1506,10 +1567,24 @@ func _aim_grips() -> void:
 		_lifts[side].elbow_pole = global_basis.z.normalized() * 0.6 - global_basis.y.normalized()
 		# Holding from above, knuckles up: the palm rests on top of the handle.
 		_lifts[side].palm_down = true
-		_lifts[side].fist = GRIP_FIST if _whole else Vector3.ONE
-		_lifts[side].wrist_curl = GRIP_CURL if _whole else 0.0
+		# With finger bones the hand closes round the handle; without, the
+		# hand bone is squashed and bent at the wrist to read as a fist.
+		_lifts[side].fist = GRIP_FIST if _whole and not _has_fingers else Vector3.ONE
+		_lifts[side].wrist_curl = GRIP_CURL if _whole and not _has_fingers else 0.0
+		_lifts[side].grip = grip * finger_grip \
+				if is_instance_valid(held) and _has_fingers else 0.0
 		if is_instance_valid(held):
 			_lifts[side].target = held.global_position + Vector3.UP * grip_lift
+		# The left hand's relaxed curl runs before its grip's, and bends on top
+		# of whatever the pose has: a gripping hand skips it, or it'd close twice.
+		_relax_left_hand(not (is_instance_valid(grip_left) and _has_fingers))
+
+
+# Lets the left hand rest a little closed ([param relaxed]) when the clip
+# leaves its fingers alone, or not (something else is closing them).
+func _relax_left_hand(relaxed: bool) -> void:
+	if _arm != null:
+		_arm.relaxed_grip = RELAXED_GRIP if relaxed and _has_fingers else 0.0
 
 
 # A whole character puts on the outfit [member outfit_name] names: its

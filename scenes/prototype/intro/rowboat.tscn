@@ -130,7 +130,7 @@ material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarStarboard/Oar"]
-position = Vector3(-0.335, 0, 0)
+position = Vector3(-0.24, 0, 0)
 
 [node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar"]
 position = Vector3(-0.425, 0, 0)
@@ -161,7 +161,7 @@ material_override = ExtResource("3_dark")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarPort/Oar"]
-position = Vector3(0.335, 0, 0)
+position = Vector3(0.24, 0.03, 0)
 
 [node name="HandleEnd" type="Marker3D" parent="OarPort/Oar"]
 position = Vector3(0.425, 0, 0)
