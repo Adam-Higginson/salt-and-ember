@@ -1,0 +1,224 @@
+extends GameTestSuite
+## Tests for Islander, an islander's short round (#295): they stay at home a
+## while, stroll to their errand spot, stay there, and stroll home; a
+## conversation freezes the round; with no errand they stay put. Plus their
+## animation following the place, and the home island's four islanders.
+
+const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
+const ISLANDERS: PackedScene = preload("res://scenes/prototype/intro/home_islanders.tscn")
+const HOME: Vector3 = Vector3(0, 0, -3)
+const ERRAND: Vector3 = Vector3(3, 0, -3)
+const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
+## Ticks for the 3 m stroll at 0.9 m/s, with some to spare.
+const STROLL_TICKS: int = 5 * 60
+
+var _player: Player3D
+var _person: Crewmate
+var _routine: Islander
+var _was_look: PlayerLook.Body
+
+
+func before_test() -> void:
+	Game.dialogue.reset()
+	_was_look = Game.look
+
+
+func after_test() -> void:
+	Game.dialogue.reset()
+	Game.set_look(_was_look)
+
+
+func test_they_stay_home_then_stroll_to_the_errand_and_back() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	await physics_ticks(runner, 2)
+	var places: Array[Islander.Place] = []
+	_routine.place_changed.connect(func(place: Islander.Place) -> void: places.append(place))
+	assert_int(_routine.place).is_equal(Islander.Place.HOME)
+
+	_routine.errand_seconds = Vector2(3.0, 3.0)
+	_routine.set_off()
+	await physics_ticks(runner, STROLL_TICKS)
+	assert_vector(_person.global_position).is_equal_approx(ERRAND, NEAR)
+	assert_int(_routine.place).is_equal(Islander.Place.ERRAND)
+
+	# Waits at the errand, then walks home on its own.
+	await physics_ticks(runner, 3 * 60 + STROLL_TICKS)
+	assert_vector(_person.global_position).is_equal_approx(HOME, NEAR)
+	assert_int(_routine.place).is_equal(Islander.Place.HOME)
+	assert_array(places).is_equal([Islander.Place.TO_ERRAND, Islander.Place.ERRAND,
+			Islander.Place.TO_HOME, Islander.Place.HOME])
+
+
+func test_the_wait_runs_down_by_itself() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	await physics_ticks(runner, 2)
+	var wait: float = _routine.wait_left
+
+	await physics_ticks(runner, 60)
+
+	assert_float(_routine.wait_left).is_less(wait - 0.5)
+
+
+func test_with_no_errand_they_stay_put() -> void:
+	var runner: GdUnitSceneRunner = _build(false)
+	await physics_ticks(runner, 2)
+
+	await physics_ticks(runner, 120)
+
+	assert_bool(_routine.set_off()).is_false()
+	assert_vector(_person.global_position).is_equal_approx(HOME, NEAR)
+	assert_int(_routine.place).is_equal(Islander.Place.HOME)
+
+
+func test_a_conversation_freezes_the_round() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	var conversation: Conversation = Conversation.find(_routine)
+	await physics_ticks(runner, 2)
+	var tree: DialogueTree = DialogueScript.parse("fisherman: Hm.\nfisherman: Busy.", &"test")
+	assert_bool(conversation.begin_tree(tree, _player, _person)).is_true()
+	var wait: float = _routine.wait_left
+
+	await physics_ticks(runner, 60)
+	assert_float(_routine.wait_left).is_equal_approx(wait, 0.001)
+
+	conversation.stop()
+	await physics_ticks(runner, 60)
+	assert_float(_routine.wait_left).is_less(wait - 0.5)
+
+
+func test_a_stopped_walk_goes_back_to_try_again() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	await physics_ticks(runner, 2)
+	_routine.set_off()
+	await physics_ticks(runner, 30)
+	assert_int(_routine.place).is_equal(Islander.Place.TO_ERRAND)
+
+	(_person.get_node("Walker") as GroundWalker).stop()
+
+	assert_int(_routine.place).is_equal(Islander.Place.HOME)
+	assert_float(_routine.wait_left).is_equal_approx(_routine.retry_seconds, 0.001)
+
+
+func test_sending_them_home_brings_them_back_from_the_errand() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	await physics_ticks(runner, 2)
+	_routine.set_off()
+	await physics_ticks(runner, STROLL_TICKS)
+	assert_int(_routine.place).is_equal(Islander.Place.ERRAND)
+
+	_routine.send_home()
+	await physics_ticks(runner, STROLL_TICKS)
+
+	assert_vector(_person.global_position).is_equal_approx(HOME, NEAR)
+	assert_int(_routine.place).is_equal(Islander.Place.HOME)
+
+
+func test_their_animation_follows_where_they_are() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	await physics_ticks(runner, 2)
+	var animator: CrewAnimator = _person.get_node("Animator") as CrewAnimator
+	_routine.home_animation = &"mend"
+	_routine.errand_animation = &"rest"
+	_routine.errand_seconds = Vector2(30.0, 30.0)
+
+	_routine.set_off()
+	await physics_ticks(runner, STROLL_TICKS)
+
+	assert_str(animator.idle_animation).is_equal("rest")
+
+
+func test_the_greybox_coat_takes_its_colour() -> void:
+	_build(false)
+
+	var coat: MeshInstance3D = _person.get_node("Model/Coat") as MeshInstance3D
+	var cloth: StandardMaterial3D = coat.material_override as StandardMaterial3D
+	assert_object(cloth).is_not_null()
+	assert_bool(cloth.albedo_color.is_equal_approx(Color(0.9, 0.1, 0.1))).is_true()
+
+
+func test_the_home_island_has_its_four_islanders_to_talk_to() -> void:
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+
+	var talks: Dictionary[String, StringName] = {
+		"Fisherman": &"fisherman", "Gardener": &"gardener",
+		"BellRinger": &"bell_ringer", "Twin": &"twin",
+	}
+	for node_name: String in talks:
+		var person: Crewmate = islanders.get_node(node_name) as Crewmate
+		assert_object(person).is_not_null()
+		assert_str(person.talk).is_equal(talks[node_name])
+		assert_str(person.prompt()).starts_with("Talk to")
+		assert_object(DialogueLibrary.find(person.talk)).is_not_null()
+		var head: Speaker = person.get_node("Head") as Speaker
+		assert_str(head.who).is_equal(person.person.id)
+
+
+func test_the_islanders_start_at_their_spots_and_the_ringer_has_nowhere_to_go() -> void:
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+
+	var spots: Dictionary[String, String] = {
+		"Fisherman": "Spots/FishermanNets", "Gardener": "Spots/GardenerBeds",
+		"BellRinger": "Spots/BellTowerSpot", "Twin": "Spots/CottageDoor",
+	}
+	for node_name: String in spots:
+		var person: Node3D = islanders.get_node(node_name) as Node3D
+		var spot: Node3D = islanders.get_node(spots[node_name]) as Node3D
+		assert_vector(person.global_position).is_equal_approx(spot.global_position,
+				Vector3(0.05, 0.05, 0.05))
+	assert_object((islanders.get_node("BellRinger/Routine") as Islander).errand).is_null()
+	assert_object((islanders.get_node("Fisherman/Routine") as Islander).errand).is_not_null()
+
+
+func test_your_twin_is_the_kid_you_didnt_choose() -> void:
+	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
+	var girl: CharacterParts = load("res://data/characters/kid_girl.tres") as CharacterParts
+
+	assert_object(TwinLook.parts_for(PlayerLook.Body.BOY, boy, girl)).is_same(girl)
+	assert_object(TwinLook.parts_for(PlayerLook.Body.GIRL, boy, girl)).is_same(boy)
+
+
+func test_the_twins_model_is_set_to_the_other_kid_and_follows_a_change() -> void:
+	Game.set_look(PlayerLook.Body.BOY)
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+	var figure: CharacterModel = islanders.get_node("Twin/Model/Character") as CharacterModel
+	assert_object(figure.parts_override).is_same(figure.girl)
+
+	Game.set_look(PlayerLook.Body.GIRL)
+	assert_object(figure.parts_override).is_same(figure.boy)
+
+
+# A world with a player and a conversation on a floor.
+func _world() -> Node3D:
+	_player = new_player_3d_on_floor()
+	new_conversation(_player)
+	return _player.get_parent() as Node3D
+
+
+# An islander at HOME; with [param with_errand], an errand spot at ERRAND.
+# Dyed red, for the coat test.
+func _build(with_errand: bool) -> GdUnitSceneRunner:
+	var world: Node3D = _world()
+	_person = ISLANDER.instantiate() as Crewmate
+	_person.position = HOME
+	var routine: Islander = _person.get_node("Routine") as Islander
+	routine.coat_colour = Color(0.9, 0.1, 0.1)
+	routine.rng = RandomNumberGenerator.new()
+	routine.rng.seed = 7
+	if with_errand:
+		routine.errand = new_marker(world, &"marks", "Errand",
+				Transform3D(Basis.IDENTITY, ERRAND))
+	world.add_child(_person)
+	_routine = routine
+	return scene_runner(world)

@@ -16,6 +16,10 @@ const SHADER: Shader = preload("res://shaders/island_leaf.gdshader")
 const ROCK_SHADER: Shader = preload("res://shaders/island_rock.gdshader")
 ## What the green leaf and grass textures are multiplied by.
 const GREEN_TINT: Color = Color(0.86, 0.86, 0.66)
+## What the kit's stone textures (loose rocks, pebbles) are multiplied by
+## (#281): its pale grey taken down to the island's warm rock, so pebbles by
+## the path don't glare white at dusk.
+const STONE_TINT: Color = Color(0.74, 0.69, 0.63)
 
 ## The island's rock (#260, pass 4): a warm neutral grey, darkest to lightest.
 ## The light does the rest (warm on the lit planes, purple only in shadow),
@@ -27,8 +31,8 @@ const ROCK_LIT: Color = Color(0.7, 0.65, 0.57)
 const ROCK_DAMP: Color = Color(0.24, 0.25, 0.25)
 
 ## The foliage, from shaded to lit: a little darker and cooler than the grass.
-const LEAF_DARK: Color = Color(0.23, 0.29, 0.22)
-const LEAF_LIGHT: Color = Color(0.52, 0.54, 0.31)
+const LEAF_DARK: Color = Color(0.26, 0.33, 0.23)
+const LEAF_LIGHT: Color = Color(0.56, 0.6, 0.32)
 ## The grass the rock pieces carry on their tops, from shaded to lit: the
 ## terrain's grass.
 const GRASS_DARK: Color = Color(0.36, 0.4, 0.22)
@@ -54,7 +58,7 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 	made.shader = SHADER
 	made.set_shader_parameter(&"albedo_texture", texture)
 	made.set_shader_parameter(&"flat_leaf", file.ends_with("_C.png"))
-	made.set_shader_parameter(&"mono", tint_for(file) != Color.WHITE)
+	made.set_shader_parameter(&"mono", tint_for(file) == GREEN_TINT)
 	made.set_shader_parameter(&"tint", tint_for(file) * source.albedo_color)
 	made.set_shader_parameter(&"cut",
 			source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
@@ -62,8 +66,17 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 	made.set_shader_parameter(&"model_height", height)
 	made.set_shader_parameter(&"leaf_dark", LEAF_DARK)
 	made.set_shader_parameter(&"leaf_light", LEAF_LIGHT)
+	if is_stone(file):
+		# Stones don't blow in the wind.
+		for still: StringName in [&"bend", &"gust_bend", &"swing", &"flutter"]:
+			made.set_shader_parameter(still, 0.0)
 	_made[key] = made
 	return made
+
+
+## Whether [param file] is one of the kit's stone textures (rocks, pebbles).
+static func is_stone(file: String) -> bool:
+	return file.begins_with("Rocks") or file.begins_with("PathRocks")
 
 
 ## The island's cliff-rock material for [param source], a Meshy cliff
@@ -105,4 +118,6 @@ static func landmark_material_for(source: BaseMaterial3D, height: float) -> Shad
 static func tint_for(file: String) -> Color:
 	if file.begins_with("Grass") or (file.begins_with("Leaves") and not file.ends_with("_C.png")):
 		return GREEN_TINT
+	if is_stone(file):
+		return STONE_TINT
 	return Color.WHITE

@@ -24,17 +24,31 @@ const HEIGHT: int = 768
 ## How far (in vertices, half a metre each) the slope that picks rock or grass
 ## is read to one side, so rock edges are ragged.
 const EDGE_JITTER: float = 3.0
+## The rock texture's near repeat (its tile above) gives way to its far one
+## (three times bigger) between these distances from the camera, in metres.
+const ROCK_NEAR: Vector2 = Vector2(10.0, 26.0)
+const ROCK_FAR_REDUCTION: float = 1.0 / 3.0
+
+# How much of each heightmap spot is painted grass, 0 to 1, for the grass
+# carpet's map (#281).
+var _grass_share: PackedFloat32Array = PackedFloat32Array()
 
 ## The texture list, in the order the terrain numbers them (see
 ## [HomeIslandPaint]): name, how many metres one repeat covers (the texture's
 ## uv scale is its inverse) and how strongly its normal map shows. The rock is
-## big and soft, so it reads as painted planes rather than a scan.
+## big and soft, so it reads as painted planes rather than a scan: 12 m a
+## repeat from more than [constant ROCK_NEAR].y metres away, and three times
+## finer close to (4 m, by Terrain3D's dual scaling, #281), so a cliff foot
+## seen at eye height shows slabs and seams a hand's width across rather than
+## a smooth skin. "relief" is how far its height map displaces the ground
+## near the camera, top to bottom in metres (#281, Terrain3D's tessellation):
+## a few centimetres on grass, more on rock and the path's stones.
 const LAYERS: Array[Dictionary] = [
-	{"name": "grass", "title": "Grass", "tile": 7.0},
-	{"name": "rock", "title": "Grey-violet rock", "tile": 12.0, "normal": 0.4},
-	{"name": "wet_rock", "title": "Wet rock", "tile": 8.0},
-	{"name": "shingle", "title": "Shingle", "tile": 4.0},
-	{"name": "flagstone", "title": "Flagstones", "tile": 3.0},
+	{"name": "grass", "title": "Grass", "tile": 7.0, "relief": 0.08},
+	{"name": "rock", "title": "Grey-violet rock", "tile": 4.0, "normal": 0.4, "relief": 0.25},
+	{"name": "wet_rock", "title": "Wet rock", "tile": 8.0, "relief": 0.2},
+	{"name": "shingle", "title": "Shingle", "tile": 4.0, "relief": 0.12},
+	{"name": "flagstone", "title": "Flagstones", "tile": 3.0, "relief": 0.12},
 ]
 
 
@@ -72,6 +86,13 @@ func _run() -> void:
 	var assets: Terrain3DAssets = _make_assets()
 	var saved_assets: Error = ResourceSaver.save(assets, DIRECTORY.path_join("assets.tres"))
 	var material: Terrain3DMaterial = _make_material()
+	# Its shader's own settings only exist once a terrain is using it (with
+	# its textures, or it shows its "no textures" checkerboard).
+	terrain.assets = assets
+	terrain.material = material
+	await process_frame
+	_set_shader_params(material)
+	material.show_checkered = false
 	var saved_material: Error = ResourceSaver.save(material, DIRECTORY.path_join("material.tres"))
 	# Where the rock, trees and plants go, from the heights just made (#270),
 	# so the island needn't work it out each time it loads.
@@ -80,6 +101,14 @@ func _run() -> void:
 	var plan: IslandPlan = IslandPlan.from_spots(IslandPlanner.new(height).plan())
 	var saved_plan: Error = ResourceSaver.save(plan, IslandPlan.PATH)
 	print("BUILD_HOME_ISLAND plan %d spots, %s" % [plan.kinds.size(), error_string(saved_plan)])
+	# How thick the near grass carpet grows everywhere (#281), from the same
+	# paint and heights.
+	var grass_map: IslandGrassMap = IslandGrassMap.bake(func(x: float, z: float) -> float:
+		return _grass_at(shape, heights, x, z))
+	var saved_grass: Error = ResourceSaver.save(grass_map, IslandGrassMap.PATH,
+			ResourceSaver.FLAG_COMPRESS)
+	print("BUILD_HOME_ISLAND grass map %dx%d, %s" % [grass_map.width, grass_map.height,
+			error_string(saved_grass)])
 	print("BUILD_HOME_ISLAND regions %d, assets %s, material %s" % [
 			terrain.data.get_region_count(), error_string(saved_assets),
 			error_string(saved_material)])
@@ -106,6 +135,7 @@ func _sample_heights(shape: HomeIslandShape) -> PackedFloat32Array:
 func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: PackedFloat32Array,
 		colours: Image, picture: Image) -> void:
 	var paint: HomeIslandPaint = HomeIslandPaint.new(shape)
+	_grass_share.resize(WIDTH * HEIGHT)
 	var sun: Vector3 = Vector3(-0.3, 0.6, -0.5).normalized()
 	# The slope that picks rock or grass is read a metre or so to one side,
 	# wandering with this noise, and over a metre's width: so where grass meets
@@ -130,6 +160,7 @@ func _paint(shape: HomeIslandShape, heights: PackedFloat32Array, control: Packed
 					| Terrain3DUtil.enc_overlay(spot.overlay) \
 					| Terrain3DUtil.enc_blend(int(clampf(spot.blend, 0.0, 1.0) * 255.0))
 			control[j * WIDTH + i] = Terrain3DUtil.as_float(packed)
+			_grass_share[j * WIDTH + i] = spot.share(HomeIslandPaint.GRASS)
 			colours.set_pixel(i, j, spot.tint)
 
 			# The preview: shaded relief, coloured by what's painted.
@@ -147,13 +178,25 @@ func _lip(heights: PackedFloat32Array, i: int, j: int, gradient: Vector2) -> flo
 		return 0.0
 	var up: Vector2 = gradient.normalized()
 	var lip: float = 0.0
-	for step: Vector2 in [Vector2(3.0, 1.0), Vector2(6.0, 0.5)]:
+	for step: Vector2 in [Vector2(3.0, 1.0), Vector2(6.0, 0.8), Vector2(10.0, 0.5)]:
 		var si: int = i + roundi(up.x * step.x)
 		var sj: int = j + roundi(up.y * step.x)
 		var slope: float = Vector2(_at(heights, si + 1, sj) - _at(heights, si - 1, sj),
 				_at(heights, si, sj + 1) - _at(heights, si, sj - 1)).length() / (2.0 * SPACING)
 		lip = maxf(lip, (1.0 - smoothstep(0.42, 0.65, slope)) * step.y)
 	return lip
+
+
+## How thick the grass carpet grows at (x, z), a spot on the heightmap's
+## grid: see [method IslandGrassMap.density_rule].
+func _grass_at(shape: HomeIslandShape, heights: PackedFloat32Array, x: float, z: float) -> float:
+	var i: int = roundi((x - ORIGIN.x) / SPACING)
+	var j: int = roundi((z - ORIGIN.y) / SPACING)
+	var gx: float = (_at(heights, i + 1, j) - _at(heights, i - 1, j)) / (2.0 * SPACING)
+	var gz: float = (_at(heights, i, j + 1) - _at(heights, i, j - 1)) / (2.0 * SPACING)
+	var slope: float = rad_to_deg(atan(Vector2(gx, gz).length()))
+	var grass: float = _grass_share[clampi(j, 0, HEIGHT - 1) * WIDTH + clampi(i, 0, WIDTH - 1)]
+	return IslandGrassMap.density_rule(grass, slope, _at(heights, i, j), x, z, shape)
 
 
 func _at(heights: PackedFloat32Array, i: int, j: int) -> float:
@@ -183,6 +226,10 @@ func _make_assets() -> Terrain3DAssets:
 		texture.normal_depth = depth
 		texture.detiling_rotation = 0.4
 		texture.detiling_shift = 0.3
+		# Relief near the camera (#281), from the height in the albedo's alpha,
+		# centred on the ground so feet neither sink nor float on average.
+		texture.displacement_scale = layer.get("relief", 0.0)
+		texture.displacement_offset = -0.5
 		assets.set_texture_asset(i, texture)
 	return assets
 
@@ -199,7 +246,17 @@ func _make_material() -> Terrain3DMaterial:
 	# The grass and the rock vary in tint over the island, not just in repeats.
 	material.macro_variation_enabled = true
 	material.auto_shader_enabled = false
+	# The rock is finer close to (#281): see LAYERS and _set_shader_params.
+	material.dual_scaling_enabled = true
 	return material
+
+
+## The material's shader settings: the rock's near and far repeats (#281).
+func _set_shader_params(material: Terrain3DMaterial) -> void:
+	material.set_shader_param(&"dual_scale_texture", HomeIslandPaint.ROCK)
+	material.set_shader_param(&"dual_scale_reduction", ROCK_FAR_REDUCTION)
+	material.set_shader_param(&"dual_scale_near", ROCK_NEAR.x)
+	material.set_shader_param(&"dual_scale_far", ROCK_NEAR.y)
 
 
 func _preview_path() -> String:

@@ -15,11 +15,23 @@ const SHINGLE: int = 3
 const FLAGSTONE: int = 4
 
 ## Slopes (rise over run) between which grass gives way to rock, before the
-## noise moves them: rock starts to show at about 38 degrees and has taken
-## over by about 50, so grass grows only where you could stand, on the
-## terraces and the ledges, and every steep face is rock (#260, pass 4).
-const ROCK_FROM: float = 0.78
-const ROCK_TO: float = 1.19
+## noise moves them: rock starts to show at about 42 degrees and has taken
+## over by about 52, so grass grows where you could stand and a little past
+## it, on the terraces and the ledges, and every steep face is rock (#260,
+## pass 4; a little more grass in #281, so the terraces read green).
+const ROCK_FROM: float = 0.9
+const ROCK_TO: float = 1.3
+## Grassy ledges across the steeper faces (#281), so from the sea the island
+## reads as green bands over grey rock, like the painting: a band of grass
+## every [constant LEDGE_EVERY] metres of height (wandering up and down with
+## broad noise), [constant LEDGE_SHARE] of each band grass, on faces up to
+## [constant LEDGE_STEEPEST] (rise over run, about 69 degrees).
+const LEDGE_EVERY: float = 6.5
+const LEDGE_SHARE: float = 0.4
+const LEDGE_STEEPEST: float = 2.6
+## How far from the path's middle (none within, full from, metres) the ledges
+## start: you only see them from the sea.
+const LEDGE_PATH_CLEAR: Vector2 = Vector2(4.0, 9.0)
 ## How far broad, slow noise moves those slopes either way (about 6 degrees),
 ## so grass spills over some ledges and down some cracks, and the edge
 ## between them wanders in big shapes, not fine ones.
@@ -29,7 +41,7 @@ const ROCK_WANDER: float = 0.14
 const EDGE_WANDER: float = 0.08
 ## How much grass spills over the lip of a terrace onto the rock below it
 ## (0 is none, 1 grass wherever the lip reaches).
-const SPILL: float = 0.85
+const SPILL: float = 1.0
 ## On its way from grass to rock (about 30 to 44 degrees) the ground is worn
 ## to dry earth.
 const EARTH_FROM: float = 0.58
@@ -48,15 +60,15 @@ const PATH_STONES: float = 0.95
 
 ## The grass's tint is kept under white, so warmer and lighter patches have
 ## room to go up (the colour map can't go past 1).
-const GRASS_TINT: Color = Color(0.92, 0.92, 0.88)
+const GRASS_TINT: Color = Color(0.86, 0.98, 0.72)
 ## Golden olive, high on the island.
-const HIGH_TINT: Color = Color(0.98, 0.95, 0.82)
+const HIGH_TINT: Color = Color(0.96, 1.0, 0.7)
 ## Warmer and lighter, round the cottages.
-const HOME_TINT: Color = Color(1.0, 0.96, 0.86)
+const HOME_TINT: Color = Color(0.96, 1.0, 0.78)
 ## Dry and yellow, on the low headlands facing the sea.
-const DRY_TINT: Color = Color(1.0, 0.95, 0.76)
+const DRY_TINT: Color = Color(1.0, 0.96, 0.66)
 ## Cooler and deeper green, in patches.
-const COOL_TINT: Color = Color(0.78, 0.88, 0.76)
+const COOL_TINT: Color = Color(0.72, 0.92, 0.66)
 ## Ochre, worn along the path's edges.
 const OCHRE_TINT: Color = Color(1.0, 0.84, 0.6)
 ## The path's flagstones themselves, a warm ochre (#A28C6E on screen), so
@@ -137,6 +149,7 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 	if lip > 0.0:
 		var tongues: float = smoothstep(-0.35, 0.25, _edge.get_noise_2d(x * 0.6, z * 0.6))
 		steep *= 1.0 - lip * tongues * SPILL
+	steep *= 1.0 - ledge_at(x, z, h, slope) * (1.0 - coast_rock(x, z, h))
 
 	# Rock where it's steep, grass where it isn't.
 	spot.base = ROCK if steep > 0.5 else GRASS
@@ -207,6 +220,25 @@ func rock_at(x: float, z: float, slope: float) -> float:
 	var outcrop: float = smoothstep(0.52, 0.7, _outcrops.get_noise_2d(x, z)) \
 			* smoothstep(0.45, 0.8, slope)
 	return maxf(steep, outcrop)
+
+
+## How much (x, z), at height [param h], is on one of the grassy ledges that
+## band the steeper faces, 0 to 1 (see [constant LEDGE_EVERY]). Each band's
+## lower edge is crisp and its upper one ragged, so it reads as grass on a
+## ledge with rock rising behind it.
+func ledge_at(x: float, z: float, h: float, slope: float) -> float:
+	if h < 3.0:
+		return 0.0
+	var wobble: float = _threshold.get_noise_2d(x * 0.7 + 31.0, z * 0.7) * 2.6 \
+			+ _edge.get_noise_2d(x * 0.8, z * 0.8) * 0.5
+	var phase: float = fposmod((h + wobble) / LEDGE_EVERY, 1.0)
+	var band: float = smoothstep(0.0, 0.04, phase) \
+			* smoothstep(LEDGE_SHARE + 0.08, LEDGE_SHARE - 0.04, phase)
+	# Only on the faces seen from the sea, not those you walk past: by the
+	# path a painted ledge up a steep wall would read as carpet, not grass.
+	var away: float = smoothstep(LEDGE_PATH_CLEAR.x, LEDGE_PATH_CLEAR.y, _shape.path_at(x, z).x) \
+			* smoothstep(LEDGE_PATH_CLEAR.x, LEDGE_PATH_CLEAR.y, _home_distance(x, z) + 4.0)
+	return band * smoothstep(LEDGE_STEEPEST, LEDGE_STEEPEST - 0.5, slope) * smoothstep(3.0, 6.0, h) * away
 
 
 ## How much (x, z) is part of the rocky coastal base, 0 to 1: from the sea

@@ -32,6 +32,10 @@
 [ext_resource type="Resource" path="res://data/people/hazel.tres" id="23_rhhc8"]
 [ext_resource type="Resource" path="res://data/people/heron.tres" id="90_heron"]
 [ext_resource type="Resource" path="res://data/people/lantern.tres" id="91_lantern"]
+[ext_resource type="Resource" path="res://data/people/fisherman.tres" id="92_fisherman"]
+[ext_resource type="Resource" path="res://data/people/gardener.tres" id="93_gardener"]
+[ext_resource type="Resource" path="res://data/people/bell_ringer.tres" id="94_bell"]
+[ext_resource type="Resource" path="res://data/people/twin.tres" id="95_twin"]
 [ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="24_tool"]
 [ext_resource type="Resource" path="res://data/tools/chefs_knife.tres" id="25_knife"]
 [ext_resource type="Resource" path="res://data/tools/recipe_book.tres" id="25_recipe_book"]
@@ -81,5 +85,5 @@ elements = Array[ExtResource("1_sq7co")]([ExtResource("2_gpcun"), ExtResource("2
 reactions = Array[ExtResource("17_gx03v")]([ExtResource("18_dxvgn"), ExtResource("19_qdmq8"), ExtResource("20_oyiyi"), ExtResource("21_m07uu"), ExtResource("22_3onb0"), ExtResource("28_fillet_herring"), ExtResource("32_fry"), ExtResource("33_fry_whole"), ExtResource("60_soupr"), ExtResource("61_soupr"), ExtResource("62_soupr"), ExtResource("63_soupr"), ExtResource("85_mackr"), ExtResource("86_mackr"), ExtResource("87_mackr"), ExtResource("92_crabr"), ExtResource("97_chillir"), ExtResource("98_spicyr"), ExtResource("99_spicyr")])
 tools = Array[ExtResource("24_tool")]([ExtResource("25_knife"), ExtResource("25_recipe_book")])
 people = Array[ExtResource("17_7671r")]([ExtResource("18_5u5l8"), ExtResource("19_lcsjk"), ExtResource("20_vx4vr"), ExtResource("21_cta3b"), ExtResource("22_wwfey"), ExtResource("23_rhhc8")])
-crew = Array[ExtResource("17_7671r")]([ExtResource("90_heron"), ExtResource("91_lantern")])
+crew = Array[ExtResource("17_7671r")]([ExtResource("90_heron"), ExtResource("91_lantern"), ExtResource("92_fisherman"), ExtResource("93_gardener"), ExtResource("94_bell"), ExtResource("95_twin")])
 recipes = Array[ExtResource("69_recipe")]([ExtResource("70_rec"), ExtResource("71_rec"), ExtResource("100_rec"), ExtResource("72_rec"), ExtResource("93_rec")])

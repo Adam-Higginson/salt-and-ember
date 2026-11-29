@@ -4,6 +4,8 @@
 [ext_resource type="Material" path="res://data/terrain/home_island/material.tres" id="2_material"]
 [ext_resource type="Script" path="res://scripts/terrain/island_dressing.gd" id="3_dressing"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="4_wall"]
+[ext_resource type="Script" path="res://scripts/terrain/island_grass.gd" id="5_grass"]
+[ext_resource type="Script" path="res://scripts/terrain/island_grime.gd" id="6_grime"]
 
 [node name="HomeIsland" type="Node3D"]
 
@@ -12,9 +14,33 @@ data_directory = "res://data/terrain/home_island"
 material = ExtResource("2_material")
 assets = ExtResource("1_assets")
 vertex_spacing = 0.5
+tessellation_level = 1
 collision_mode = 0
 
 [node name="Dressing" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("3_dressing")
 terrain = NodePath("../Terrain")
 wall_material = ExtResource("4_wall")
+
+[node name="Grass" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+editor_description = "The near grass carpet (#281): short blades and wildflower clumps grown in 8 m squares round the camera, thickest close by and gone by fade_gone metres, kept off the paths, rock, steep ground, doors, lamps and the washing line by the baked grass map (data/terrain/home_island/grass_map.res). Nothing is saved: it grows when the scene runs."
+script = ExtResource("5_grass")
+terrain = NodePath("../Terrain")
+
+[node name="FarGrass" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+editor_description = "The far grass (#281): bigger, sparser tufts from where the near carpet thins (fade_in) out to fade_gone metres, so the grass never reads as bare ground texture further out. The same script and shader as Grass, kept off the same paths and rock by the same map."
+script = ExtResource("5_grass")
+terrain = NodePath("../Terrain")
+fade_full = 55.0
+fade_gone = 75.0
+fade_in = Vector2(26, 36)
+spacing = 0.6
+tuft_blades = 8
+blade_height = 0.55
+blade_width = 0.07
+flower_chance = Vector2(0, 0.08)
+
+[node name="Grime" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+editor_description = "Contact grime (#281): decals of dirt at the cottages' wall feet, worn earth along the paths' edges and moss round the rocks' feet, all laid by script when the scene starts (pictures painted in code). Nothing is saved."
+script = ExtResource("6_grime")
+terrain = NodePath("../Terrain")
