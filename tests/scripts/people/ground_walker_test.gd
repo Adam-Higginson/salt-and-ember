@@ -1,0 +1,133 @@
+extends GameTestSuite
+## Tests for GroundWalker, which walks an islander over open ground (#295): in
+## a straight line to a mark, facing its way at the end, waiting while the
+## player is in the way or someone is talking with them.
+
+const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
+const START: Vector3 = Vector3(0, 0, -3)
+## 4 m to the right of the start and 3 m further on, facing -X: 5 m away.
+const MARK: Transform3D = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(4, 0, -6))
+const NEAR: Vector3 = Vector3(0.02, 0.02, 0.02)
+## Physics ticks for 5 m at the islander's 0.9 m/s, with some to spare.
+const WALK_TICKS: int = 7 * 60
+
+var _player: Player3D
+var _person: Crewmate
+var _walker: GroundWalker
+var _mark: Marker3D
+
+
+func before_test() -> void:
+	Game.dialogue.reset()
+
+
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
+func test_they_walk_straight_to_the_mark_and_face_its_way() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	var moves: Array[bool] = []
+	_walker.walking_changed.connect(func(moving: bool) -> void: moves.append(moving))
+	var arrived: Array[int] = [0]
+	_walker.arrived.connect(func() -> void: arrived[0] += 1)
+
+	assert_bool(_walker.walk_to(_mark)).is_true()
+	await physics_ticks(runner, 60)
+	# Straight across, not by any corner: moved in both x and z already.
+	assert_float(_person.global_position.x).is_greater(0.3)
+	assert_float(_person.global_position.z).is_less(START.z - 0.3)
+	await physics_ticks(runner, WALK_TICKS)
+
+	assert_int(arrived[0]).is_equal(1)
+	assert_bool(_walker.is_walking).is_false()
+	assert_vector(_person.global_position).is_equal_approx(MARK.origin, NEAR)
+	assert_float(_person.global_rotation.y).is_equal_approx(PI / 2.0, 0.02)
+	assert_array(moves).is_equal([true, false])
+
+
+func test_they_go_through_each_point_in_turn() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	var corner: Vector3 = Vector3(0, 0, -6)
+
+	assert_bool(_walker.walk_via(PackedVector3Array([corner, MARK.origin]))).is_true()
+	await physics_ticks(runner, 60)
+	assert_float(_person.global_position.x).is_equal_approx(0.0, 0.01)
+	await physics_ticks(runner, WALK_TICKS)
+
+	assert_vector(_person.global_position).is_equal_approx(MARK.origin, NEAR)
+
+
+func test_with_nowhere_to_go_they_stay() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+
+	assert_bool(_walker.walk_via(PackedVector3Array())).is_false()
+	assert_bool(_walker.is_walking).is_false()
+
+
+func test_they_wait_while_the_player_is_in_the_way() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	place_player_3d(runner, Vector3(0.5, 0, -4.2))
+	_walker.walk_to(_mark)
+
+	await physics_ticks(runner, 120)
+	assert_bool(_walker.is_waiting).is_true()
+
+	place_player_3d(runner, Vector3(-6, 0, 2))
+	await physics_ticks(runner, WALK_TICKS)
+	assert_vector(_person.global_position).is_equal_approx(MARK.origin, NEAR)
+
+
+func test_they_wait_while_someone_is_talking_with_them() -> void:
+	_build()
+	var conversation: Conversation = new_conversation(_player)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.walk_to(_mark)
+	await physics_ticks(runner, 30)
+	var tree: DialogueTree = DialogueScript.parse("fisherman: Hm.\nfisherman: Busy.", &"test")
+	assert_bool(conversation.begin_tree(tree, _player, _person)).is_true()
+	var there: Vector3 = _person.global_position
+
+	await physics_ticks(runner, 60)
+	assert_vector(_person.global_position).is_equal_approx(there, NEAR)
+	assert_bool(_walker.is_waiting).is_true()
+
+	conversation.stop()
+	await physics_ticks(runner, WALK_TICKS)
+	assert_vector(_person.global_position).is_equal_approx(MARK.origin, NEAR)
+
+
+func test_stopping_ends_the_walk_without_arriving() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	var arrived: Array[int] = [0]
+	var ended: Array[int] = [0]
+	_walker.arrived.connect(func() -> void: arrived[0] += 1)
+	_walker.walk_ended.connect(func() -> void: ended[0] += 1)
+	_walker.walk_to(_mark)
+	await physics_ticks(runner, 30)
+
+	_walker.stop()
+
+	assert_bool(_walker.is_walking).is_false()
+	assert_int(arrived[0]).is_equal(0)
+	assert_int(ended[0]).is_equal(1)
+
+
+func _build() -> void:
+	_player = new_player_3d_on_floor()
+	_person = ISLANDER.instantiate() as Crewmate
+	_person.position = START
+	_player.get_parent().add_child(_person)
+	_walker = _person.get_node("Walker") as GroundWalker
+	_mark = new_marker(_player.get_parent(), &"marks", "Spot", MARK)

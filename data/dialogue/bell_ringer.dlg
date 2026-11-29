@@ -1,0 +1,17 @@
+# The bell-ringer, by the bell tower's place (#295). Placeholder writing:
+# rewrite freely. The tower itself is #301's.
+
+~ start
+? talked.bell_ringer >= 2
+bell_ringer: You again. Quiet night for it.
+? else
+bell_ringer: Evening. I ring them at sundown. Never once been late.
+-> ask
+
+~ ask
+- (Ask about the bells) -> bells
+- (Say goodnight) -> END
+
+~ bells
+bell_ringer: One for the day done, and one for the tide. The island likes to be told.
+-> ask
