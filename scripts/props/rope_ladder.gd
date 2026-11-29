@@ -85,7 +85,9 @@ func _ready() -> void:
 	_build()
 
 
-func _process(delta: float) -> void:
+## On physics ticks: the project interpolates between them, MultiMeshes too,
+## so their copies must only be moved on a tick.
+func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or sway <= 0.0 or _rungs.is_empty() or not is_visible_in_tree():
 		return
 	_time += delta
