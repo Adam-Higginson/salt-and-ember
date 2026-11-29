@@ -98,6 +98,12 @@ const TUCKED_HAIR_BIT: int = 30
 ## put the whole scene in its shade (an island's cliffs, with a low sun
 ## behind them).
 @export var casts_shadow: bool = true
+## Draws every surface with a copy of this material instead (#306), handed
+## the surface's own texture as its [code]albedo_texture[/code]: for the
+## home island's Meshy buildings and props up close
+## ([code]meshy_prop.gdshader[/code]: depth, grain and lit windows). Not with
+## a [member style].
+@export var surface: ShaderMaterial = null
 
 ## Every model loaded this run, kept so the next copy of a scene doesn't load
 ## it from disk again: the ship is made many times in the tests, and freeing it
@@ -138,7 +144,7 @@ func dress() -> bool:
 	add_child(model)
 	_wear(model)
 	_fit(model)
-	if style != null or tint != Color.WHITE or opaque:
+	if style != null or tint != Color.WHITE or opaque or surface != null:
 		_convert(model, {})
 	if not casts_shadow:
 		_cast_no_shadows(model)
@@ -225,6 +231,11 @@ func _convert(node: Node, made: Dictionary[BaseMaterial3D, Material]) -> void:
 
 # The material a surface painted with [param source] is drawn with.
 func _material_for(source: BaseMaterial3D) -> Material:
+	if surface != null and style == null:
+		var drawn: ShaderMaterial = surface.duplicate() as ShaderMaterial
+		drawn.set_shader_parameter(&"albedo_texture", source.albedo_texture)
+		drawn.set_shader_parameter(&"tint", source.albedo_color * tint)
+		return drawn
 	var base: BaseMaterial3D = source
 	if tint != Color.WHITE or opaque:
 		base = source.duplicate() as BaseMaterial3D

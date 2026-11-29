@@ -1,11 +1,13 @@
 extends GameTestSuite
-## Tests for the home island's stair path (#273): stairs you could climb,
-## stone steps where it climbs, lamps beside it all the way up, walls and
-## lamps clear of the way, and the ochre that makes it read from the sea.
+## Tests for the home island's paths (#273, #306): a winding line you could
+## walk, flights of stone steps with landings where it climbs, a level
+## walkway, banks of rock and soil rather than grass walls beside it, lamps
+## beside it all the way up, walls and lamps clear of the way, and worn earth
+## that reads from the sea.
 
 const HOME_WATERS: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## Half the walkable width kept clear from the path's middle line.
-const WALK: float = 1.0
+const WALK: float = HomeIslandShape.PATH_HALF_WIDTH
 
 var _shape: HomeIslandShape = HomeIslandShape.new()
 
@@ -29,34 +31,59 @@ func test_the_main_path_runs_from_the_jetty_to_the_summit() -> void:
 	assert_float(foot.y).is_less(2.0)
 	assert_float(Vector2(top.x, top.z).distance_to(HomeIslandShape.CENTRE)).is_less(HomeIslandShape.PLATEAU_RADIUS)
 	assert_float(top.y).is_equal_approx(HomeIslandShape.SUMMIT, 0.1)
+	# The walked line runs from one end to the other through every turn.
+	var line: PathLine = HomeIslandShape.lines()[0]
+	assert_float(line.points[0].distance_to(foot)).is_less(0.01)
+	assert_float(line.points[line.points.size() - 1].distance_to(top)).is_less(0.01)
 
 
-func test_climbing_stretches_are_laid_as_steps_you_can_climb() -> void:
-	var steps: Array[Transform3D] = IslandDressing.step_transforms()
-	assert_int(steps.size()).is_greater(100)
-	for step: Transform3D in steps:
-		var size: Vector3 = step.basis.get_scale()
-		# A tread at least 0.3 m deep, a riser no more than 0.27 m.
-		assert_float(size.z).is_greater(0.3)
-		assert_float(size.y - 0.45).is_less_equal(0.27)
-	# Every stretch steeper than a ramp has steps on it, and the top step of
-	# each is level with the path where the stretch ends.
-	var steepest: float = tan(deg_to_rad(IslandDressing.STEP_FROM))
-	for path: PackedVector3Array in HomeIslandShape.paths:
-		for i: int in path.size() - 1:
-			var a: Vector3 = path[i]
-			var b: Vector3 = path[i + 1]
+func test_the_walked_line_winds_but_never_climbs_like_a_ladder() -> void:
+	for line: PathLine in HomeIslandShape.lines():
+		for i: int in line.points.size() - 1:
+			var a: Vector3 = line.points[i]
+			var b: Vector3 = line.points[i + 1]
 			var run: float = Vector2(b.x - a.x, b.z - a.z).length()
-			if absf(b.y - a.y) / run < steepest:
+			if run < 0.05:
 				continue
-			var high: Vector3 = b if b.y > a.y else a
-			var nearest: float = INF
-			for step: Transform3D in steps:
-				var top: float = step.origin.y + step.basis.get_scale().y * 0.5
-				if Vector2(step.origin.x, step.origin.z).distance_to(Vector2(high.x, high.z)) < 0.6:
-					nearest = minf(nearest, absf(top - high.y))
-			assert_float(nearest).override_failure_message("No top step at %s" % high).is_less(
-					IslandDressing.STEP_PROUD + 0.05)
+			# Steps are 0.21 m on 0.34 m at the steepest (32 degrees); a landing
+			# that has to make up a short stretch's climb, a little more.
+			assert_float(rad_to_deg(atan2(absf(b.y - a.y), run))).override_failure_message(
+					"The path climbs too steeply at %s" % a).is_less_equal(45.0)
+	# The main path is longer than its straight legs: it swings and turns.
+	var main: PackedVector3Array = HomeIslandShape.paths[0]
+	var straight: float = 0.0
+	for i: int in main.size() - 1:
+		straight += Vector2(main[i + 1].x - main[i].x, main[i + 1].z - main[i].z).length()
+	assert_float(HomeIslandShape.lines()[0].length()).is_greater(straight * 0.97)
+
+
+func test_steps_come_in_flights_you_can_climb_with_landings_between() -> void:
+	var main: PathLine = HomeIslandShape.lines()[0]
+	assert_int(main.steps.size()).is_greater(60)
+	var in_a_row: int = 0
+	var longest: int = 0
+	var flights: int = 0
+	for i: int in main.steps.size():
+		var size: Vector2 = main.step_sizes[i]
+		assert_float(size.x).is_between(0.13, PathLine.TALLEST_RISE + 0.001)
+		assert_float(size.y).is_between(0.32, 0.48)
+		if i > 0:
+			var gap: float = Vector2(main.steps[i].x - main.steps[i - 1].x,
+					main.steps[i].z - main.steps[i - 1].z).length()
+			in_a_row = in_a_row + 1 if gap < size.y * 1.6 else 1
+		else:
+			in_a_row = 1
+		if in_a_row == 1:
+			flights += 1
+		longest = maxi(longest, in_a_row)
+	# Flights of a few steps, then somewhere to stand; only where a short
+	# stretch is steep does a flight run longer.
+	assert_float(float(main.steps.size()) / flights).is_less(6.0)
+	assert_int(longest).is_less_equal(14)
+	for step: Transform3D in IslandDressing.step_transforms():
+		var scale: Vector3 = step.basis.get_scale()
+		assert_float(scale.z).is_greater(0.3)
+		assert_float(scale.y - 0.45).is_less_equal(PathLine.TALLEST_RISE + 0.01)
 
 
 func test_every_step_sits_in_the_ground_under_the_path() -> void:
@@ -66,13 +93,54 @@ func test_every_step_sits_in_the_ground_under_the_path() -> void:
 	for step: Transform3D in IslandDressing.step_transforms():
 		var size: Vector3 = step.basis.get_scale()
 		var ground: float = terrain.data.get_height(step.origin)
-		# Round a hairpin the two flights' cuts meet within a heightmap cell
-		# (half a metre), so the ground there is a blend of both: skip it.
 		if _near_a_turn(Vector2(step.origin.x, step.origin.z)):
 			continue
-		# Its foot is below the ground, its top above it: no gap, not buried.
+		# Its foot is below the ground, its top above it: no gap, not buried
+		# (give or take what a half-metre heightmap cell does across a steep
+		# flight's ramp).
 		assert_float(step.origin.y - size.y * 0.5).is_less(ground)
-		assert_float(step.origin.y + size.y * 0.5).is_greater(ground - 0.06)
+		assert_float(step.origin.y + size.y * 0.5).is_greater(ground - 0.12)
+
+
+func test_the_walkway_is_level_from_side_to_side() -> void:
+	for line: PathLine in HomeIslandShape.lines():
+		for i: int in range(2, line.points.size() - 2, 6):
+			var a: Vector3 = line.points[i - 1]
+			var b: Vector3 = line.points[i + 1]
+			var across: Vector2 = Vector2(b.x - a.x, b.z - a.z).normalized().orthogonal()
+			var at: Vector3 = line.points[i]
+			if _near_a_turn(Vector2(at.x, at.z)) or _near_a_lamp(Vector2(at.x, at.z), 2.5):
+				continue
+			for side: float in [-0.5, 0.5]:
+				var x: float = at.x + across.x * side
+				var z: float = at.z + across.y * side
+				var near: Vector2 = _shape.path_at(x, z)
+				assert_float(_shape.height_at(x, z)).override_failure_message(
+						"The walkway tilts at %s" % at).is_equal_approx(near.y, 0.08)
+
+
+func test_steep_ground_beside_the_paths_is_rock_or_soil_not_grass() -> void:
+	# The cut either side of the path was steep grass walls: now anything
+	# steeper than 45 degrees near a path is rock or bare soil.
+	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
+	var main: PathLine = HomeIslandShape.lines()[0]
+	var checked: int = 0
+	for i: int in range(0, main.points.size(), 4):
+		var at: Vector3 = main.points[i]
+		for out: Vector2 in [Vector2(1.6, 0.0), Vector2(-1.6, 0.0), Vector2(0.0, 1.6),
+				Vector2(0.0, -1.6), Vector2(2.4, 2.4), Vector2(-2.4, -2.4)]:
+			var x: float = at.x + out.x
+			var z: float = at.z + out.y
+			var e: float = 0.5
+			var slope: float = Vector2(_shape.height_at(x + e, z) - _shape.height_at(x - e, z),
+					_shape.height_at(x, z + e) - _shape.height_at(x, z - e)).length() / (2.0 * e)
+			if slope < 1.0 or _shape.path_at(x, z).x < WALK + 0.2:
+				continue
+			checked += 1
+			var spot: HomeIslandPaint.Spot = paint.spot_at(x, z, _shape.height_at(x, z), slope)
+			assert_float(spot.share(HomeIslandPaint.GRASS)).override_failure_message(
+					"Steep grass beside the path at (%.1f, %.1f)" % [x, z]).is_less(0.5)
+	assert_int(checked).is_greater(10)
 
 
 ## Whether [param at] is within 2 m of a bend in a path.
@@ -84,12 +152,21 @@ func _near_a_turn(at: Vector2) -> bool:
 	return false
 
 
+func _near_a_lamp(at: Vector2, reach: float) -> bool:
+	for lamp: Vector3 in HomeIslandShape.LAMPS:
+		if Vector2(lamp.x, lamp.z).distance_to(at) < reach:
+			return true
+	return false
+
+
 func test_lamps_stand_beside_the_path_all_the_way_up() -> void:
 	# Beside it, not on it: out of the way, close enough to light it.
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		var off: float = _shape.path_at(lamp.x, lamp.z).x
 		assert_float(off).override_failure_message("A lamp at %s is %.2f m from the path" % [lamp, off]
 				).is_between(WALK + 0.4, 2.5)
+		# At the path's height beside it, so its pad doesn't step the walkway.
+		assert_float(lamp.y).is_equal_approx(_shape.path_at(lamp.x, lamp.z).y, 0.06)
 	# From the jetty to the summit, never more than 16 m of the main path
 	# without one: a lit thread from the sea.
 	var main: PackedVector3Array = HomeIslandShape.paths[0]
@@ -141,19 +218,13 @@ func test_every_lamp_on_the_island_is_one_the_shape_knows() -> void:
 	assert_int(on_land).is_equal(HomeIslandShape.LAMPS.size())
 
 
-func test_the_stairs_keep_climbing_past_the_lamps() -> void:
-	# A lamp's flat pad never flattens the path beside it.
-	for path: PackedVector3Array in HomeIslandShape.paths:
-		for i: int in path.size() - 1:
-			var a: Vector3 = path[i]
-			var b: Vector3 = path[i + 1]
-			for t: float in [0.25, 0.5, 0.75]:
-				var at: Vector3 = a.lerp(b, t)
-				var near_lamp: bool = false
-				for lamp: Vector3 in HomeIslandShape.LAMPS:
-					near_lamp = near_lamp or Vector2(lamp.x, lamp.z).distance_to(Vector2(at.x, at.z)) < 3.0
-				if near_lamp:
-					assert_float(_shape.height_at(at.x, at.z)).is_equal_approx(_shape.path_at(at.x, at.z).y, 0.05)
+func test_the_path_keeps_climbing_past_the_lamps() -> void:
+	# A lamp's flat pad never flattens the walkway beside it.
+	for line: PathLine in HomeIslandShape.lines():
+		for i: int in range(0, line.points.size(), 3):
+			var at: Vector3 = line.points[i]
+			if _near_a_lamp(Vector2(at.x, at.z), 3.0):
+				assert_float(_shape.height_at(at.x, at.z)).is_equal_approx(_shape.path_at(at.x, at.z).y, 0.05)
 
 
 func test_walls_and_lamps_stay_out_of_the_way() -> void:
@@ -169,18 +240,19 @@ func test_walls_and_lamps_stay_out_of_the_way() -> void:
 		# Its inner face, half its thickness in from its middle.
 		var middle: Vector3 = wall.global_position
 		assert_float(_shape.path_at(middle.x, middle.z).x - size.z * 0.5).is_greater(WALK)
-	assert_int(walls).is_greater(10)
+	# A wall where there's a reason for one, not a kerb all the way.
+	assert_int(walls).is_between(3, 60)
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		assert_float(_shape.path_at(lamp.x, lamp.z).x).is_greater(WALK + 0.3)
 
 
-func test_the_path_is_painted_ochre_stone() -> void:
+func test_the_path_is_worn_earth() -> void:
 	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
-	var main: PackedVector3Array = HomeIslandShape.paths[0]
-	var at: Vector3 = main[5].lerp(main[6], 0.5)
+	var line: PathLine = HomeIslandShape.lines()[0]
+	var at: Vector3 = line.points[line.points.size() / 3]
 	var spot: HomeIslandPaint.Spot = paint.spot_at(at.x, at.z, at.y, 0.3)
-	assert_int(spot.overlay).is_equal(HomeIslandPaint.FLAGSTONE)
+	assert_int(spot.overlay).is_equal(HomeIslandPaint.EARTH)
 	assert_float(spot.blend).is_greater(0.9)
-	# Warm: more red than green, more green than blue.
-	assert_float(spot.tint.r).is_greater(spot.tint.g)
-	assert_float(spot.tint.g).is_greater(spot.tint.b)
+	# Its own warm colour, barely tinted.
+	assert_float(spot.tint.r).is_greater_equal(spot.tint.g)
+	assert_float(spot.tint.g).is_greater_equal(spot.tint.b)

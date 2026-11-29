@@ -4,6 +4,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/window_glow.tres" id="12_glow"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="13_meshy"]
 [ext_resource type="Script" path="res://scripts/wind/wind_smoke.gd" id="90_wind_smoke"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/meshy_building.tres" id="306_building"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/window_room.tres" id="306_room"]
 
 [sub_resource type="StandardMaterial3D" id="Wall"]
 albedo_color = Color(0.86, 0.8, 0.74, 1)
@@ -86,6 +88,9 @@ size = Vector3(0.8, 2.4, 0.8)
 [sub_resource type="BoxMesh" id="BigWindow"]
 size = Vector3(2.4, 1.6, 0.1)
 
+[sub_resource type="QuadMesh" id="RoomPane"]
+size = Vector2(2.4, 1.6)
+
 [sub_resource type="BoxMesh" id="DoorShape"]
 size = Vector3(1.1, 2.0, 0.1)
 
@@ -115,11 +120,11 @@ material_override = SubResource("Wall")
 mesh = SubResource("Chimney")
 
 [node name="BigWindow" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.66, 0, 0, 0, 0.74, 0, 0, 0, 1, -1.73, 1.75, 2.3)
+editor_description = "The lit window (#306): the window shader (shaders/window_pane.gdshader, panes, bars, a curtain and a warm room behind) on a pane over the model's glass, inside its wooden frame. The model's own glass there has holes and painted streaks, so it is covered rather than lit."
+transform = Transform3D(0.5, 0, 0, 0, 0.58, 0, 0, 0, 1, -1.73, 1.75, 2.2)
 cast_shadow = 0
-transparency = 0.55
-material_override = ExtResource("12_glow")
-mesh = SubResource("BigWindow")
+material_override = ExtResource("306_room")
+mesh = SubResource("RoomPane")
 
 [node name="BigWindowGreybox" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.66, 0, 0, 0, 0.74, 0, 0, 0, 1, -1.73, 1.75, 2.56)
@@ -170,6 +175,7 @@ path = "res://assets/third_party/meshy/jetty_cottage/model/model.glb"
 fit_size = Vector3(8.11, 5.23, 6.27)
 stretch = true
 stand_ins = [NodePath("../Body"), NodePath("../Roof"), NodePath("../Chimney"), NodePath("../Door"), NodePath("../BigWindowGreybox")]
+surface = ExtResource("306_building")
 
 [node name="Walls" type="StaticBody3D" parent="."]
 editor_description = "The cottage is solid (#294): you walk round it, not through."

@@ -49,6 +49,7 @@ const LAYERS: Array[Dictionary] = [
 	{"name": "wet_rock", "title": "Wet rock", "tile": 8.0, "relief": 0.2},
 	{"name": "shingle", "title": "Shingle", "tile": 4.0, "relief": 0.12},
 	{"name": "flagstone", "title": "Flagstones", "tile": 3.0, "relief": 0.12},
+	{"name": "earth", "title": "Worn earth", "tile": 3.5, "relief": 0.06},
 ]
 
 
@@ -207,7 +208,8 @@ func _preview_colour(base: int, overlay: int, blend: float, h: float) -> Color:
 	if h < 0.0:
 		return Color(0.15, 0.25, 0.5).lerp(Color(0.1, 0.12, 0.3), clampf(-h / 20.0, 0.0, 1.0))
 	var colours: Array[Color] = [Color(0.45, 0.65, 0.3), Color(0.55, 0.45, 0.6),
-			Color(0.3, 0.3, 0.45), Color(0.85, 0.8, 0.65), Color(0.95, 0.85, 0.4)]
+			Color(0.3, 0.3, 0.45), Color(0.85, 0.8, 0.65), Color(0.95, 0.85, 0.4),
+			Color(0.75, 0.5, 0.3)]
 	return colours[base].lerp(colours[overlay], blend)
 
 

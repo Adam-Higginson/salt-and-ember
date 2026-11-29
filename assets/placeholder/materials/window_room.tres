@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://mq6k4mtgg7wn7"]
+
+[ext_resource type="Shader" path="res://shaders/window_pane.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/panes = Vector2i(4, 3)
+shader_parameter/frame = 0.025
+shader_parameter/bar = 0.03
+shader_parameter/frame_color = Color(0.42, 0.25, 0.16, 1)
+shader_parameter/curtain_pane = 4
+shader_parameter/curtain_reach = 0.6
+shader_parameter/seed = 1.0
+shader_parameter/glow = 0.8
+shader_parameter/glass_color = Color(0.8, 0.45, 0.2, 1)
+shader_parameter/hot_color = Color(1, 0.76, 0.45, 1)

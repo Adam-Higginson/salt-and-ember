@@ -112,7 +112,7 @@ func test_nothing_is_on_ground_steeper_than_its_limit() -> void:
 
 
 func test_the_path_and_doors_are_kept_clear() -> void:
-	for spot: IslandPlanner.Spot in _plants + _of(IslandPlanner.Kind.CLIFF) + _of(IslandPlanner.Kind.BOULDER):
+	for spot: IslandPlanner.Spot in _plants + _formation_rock() + _of(IslandPlanner.Kind.BOULDER):
 		var at: Vector2 = Vector2(spot.position.x, spot.position.z)
 		assert_float(_shape.path_at(at.x, at.y).x).override_failure_message(
 				"%s at %s is on the path" % [spot.model.get_file(), at]
@@ -125,7 +125,7 @@ func test_the_path_and_doors_are_kept_clear() -> void:
 
 
 func test_no_corner_of_a_cliff_piece_reaches_the_path_a_door_or_a_cottage() -> void:
-	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+	for cliff: IslandPlanner.Spot in _formation_rock():
 		for corner: Vector3 in IslandPlanner.piece_corners(cliff):
 			assert_float(_shape.path_at(corner.x, corner.z).x).override_failure_message(
 					"A cliff piece at %s reaches the path" % cliff.position).is_greater(IslandPlanner.PATH_CLEAR)
@@ -297,8 +297,9 @@ func test_the_walls_add_up_to_fifty_to_a_hundred_and_forty_metres() -> void:
 		if wall != null and wall.mesh is BoxMesh:
 			length += (wall.mesh as BoxMesh).size.x
 			assert_bool(wall.is_in_group(GroundSnap.GROUNDED_GROUP)).is_true()
-	# The island grew (#270), and so did its paths.
-	assert_float(length).is_between(50.0, 140.0)
+	# The island grew (#270), and so did its paths; the paths' walls stand
+	# only where there's a reason for one since #306, not as a kerb all the way.
+	assert_float(length).is_between(25.0, 140.0)
 
 
 func test_cliff_pieces_are_sunk_into_the_ground_not_floating() -> void:
@@ -348,6 +349,26 @@ func test_each_boulder_sits_on_the_ground_under_its_own_footprint() -> void:
 		assert_float(boulder.position.y).override_failure_message(
 				"A boulder at %s floats or is buried (base %.2f, ground %.2f)" % [
 				boulder.position, boulder.position.y, lowest]).is_between(lowest - 2.0, lowest + 0.4)
+
+
+func test_rock_stands_in_the_paths_steep_banks_but_off_the_walkways() -> void:
+	var banks: Array[IslandPlanner.Spot] = []
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+		if cliff.bank:
+			banks.append(cliff)
+	# The cuts up the hill are lined with rock, not smooth slopes.
+	assert_int(banks.size()).is_greater(10)
+	for bank: IslandPlanner.Spot in banks:
+		for corner: Vector3 in IslandPlanner.piece_corners(bank):
+			assert_float(_shape.path_at(corner.x, corner.z).x).override_failure_message(
+					"Bank rock at %s reaches a walkway" % bank.position
+					).is_greater(HomeIslandShape.PATH_HALF_WIDTH)
+			assert_float(_planner.door_distance(corner.x, corner.z)).is_greater(IslandPlanner.DOOR_CLEAR)
+		# Its face towards the path beside it.
+		var forward: Vector2 = Vector2(sin(bank.yaw), cos(bank.yaw))
+		var here: Vector2 = Vector2(bank.position.x, bank.position.z)
+		assert_float(_shape.path_at(here.x + forward.x * 1.5, here.y + forward.y * 1.5).x
+				).is_less(_shape.path_at(here.x, here.y).x)
 
 
 func test_cliff_faces_look_downhill() -> void:
@@ -403,8 +424,9 @@ func test_the_cliff_pieces_make_ten_to_fifteen_major_formations() -> void:
 			seconds += 1
 	assert_int(majors).is_between(IslandPlanner.MAJOR_FORMATIONS.x, IslandPlanner.MAJOR_FORMATIONS.y)
 	assert_int(seconds).is_between(IslandPlanner.SECONDARY_FORMATIONS.x, IslandPlanner.SECONDARY_FORMATIONS.y)
-	# Every cliff piece belongs to one, and the formation knows it.
-	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+	# Every cliff piece but the paths' bank rock belongs to one, and the
+	# formation knows it.
+	for cliff: IslandPlanner.Spot in _formation_rock():
 		assert_int(cliff.formation).is_between(0, _planner.formations.size() - 1)
 		assert_bool(_planner.formations[cliff.formation].pieces.has(cliff)).is_true()
 
@@ -767,3 +789,13 @@ func _cliff_near(at: Vector2, reach: float) -> bool:
 
 func _height(x: float, z: float) -> float:
 	return _terrain.data.get_height(Vector3(x, 0.0, z))
+
+
+## The cliff pieces of the formations seen from the sea (not the rock in the
+## paths' banks, which stands at the walkway's edge on purpose, #306).
+func _formation_rock() -> Array[IslandPlanner.Spot]:
+	var found: Array[IslandPlanner.Spot] = []
+	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+		if not cliff.bank:
+			found.append(cliff)
+	return found

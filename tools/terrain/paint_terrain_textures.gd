@@ -1,6 +1,6 @@
 extends SceneTree
 ## Paints the home island's terrain textures (assets/placeholder/textures/terrain/):
-## grass, rock, wet rock, shingle and flagstones, each as an albedo picture with
+## grass, rock, wet rock, shingle, flagstones and earth, each as an albedo picture with
 ## its height in the alpha channel (name_albedo.webp) and a normal map with its
 ## roughness in the alpha channel (name_normal.webp), as Terrain3D wants them.
 ## They are saved as lossy WebP: the repo is public and the game compresses
@@ -13,7 +13,8 @@ extends SceneTree
 ## paint the same files. From the project folder:
 ##   godot_console.exe --headless --path . --script tools/terrain/paint_terrain_textures.gd
 ## then import them (godot_console.exe --headless --path . --import). It takes
-## a few minutes.
+## a few minutes. Name some of them after a lone "--" to paint only those
+## (-- earth grass).
 
 const OUT: String = "res://assets/placeholder/textures/terrain/"
 const ORIGINALS: String = "res://tools/terrain/originals/"
@@ -36,16 +37,19 @@ const HEIGHT_SIZE: int = 512
 const HEIGHT_STEPS: float = 32.0
 
 ## The textures to paint, and the order they go in the terrain's texture list.
-const NAMES: Array[String] = ["grass", "rock", "wet_rock", "shingle", "flagstone"]
+const NAMES: Array[String] = ["grass", "rock", "wet_rock", "shingle", "flagstone", "earth"]
 
 var _noises: Dictionary[String, Image] = {}
 
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
+	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for name: String in NAMES:
-		_paint(name)
-	_paint_wall()
+		if only.is_empty() or name in only:
+			_paint(name)
+	if only.is_empty() or "drystone_wall" in only:
+		_paint_wall()
 	print("PAINT_TERRAIN done")
 	quit(0)
 
@@ -93,16 +97,21 @@ func _paint(name: String) -> void:
 		"flagstone":
 			rough = 0.9
 			_flagstone(colours, heights)
+		"earth":
+			rough = 0.95
+			_earth(colours, heights)
 	# Height goes in the albedo's alpha (smoothed and in steps, see
 	# [constant HEIGHT_STEPS]), the normal map is made from the full one.
 	var blend_heights: PackedFloat32Array = _blend_heights(heights)
 	var strength: float = 3.0
-	if name == "grass":
-		# Gentle: its bumps would otherwise draw fine dark streaks.
+	if name == "grass" or name == "earth":
+		# Gentle: its bumps would otherwise draw fine dark streaks (on the
+		# earth, speckles).
 		strength = 0.7
 	elif name == "rock":
-		# Soft: big planes and their joints, not a scan's fine relief.
-		strength = 1.2
+		# Soft: big planes, not a scan's fine relief, and not the joints
+		# carved as thin dark veins (#306).
+		strength = 0.8
 	# A height step across one pixel is a quarter as steep at four times the
 	# size, so the bumps are scaled up to match.
 	strength *= 8.0 * SCALE
@@ -232,9 +241,11 @@ func _grass(colours: Image, heights: PackedFloat32Array) -> void:
 			var base: Color = deep.lerp(mid, smoothstep(0.25, 0.6, p)).lerp(light, smoothstep(0.6, 0.9, p))
 			base = base.lerp(deep, smoothstep(0.5, 0.85, 1.0 - t) * 0.2)
 			base = base.lightened((g - 0.5) * 0.06)
-			base = base.lightened((b - 0.5) * 0.07)
+			base = base.lightened((b - 0.5) * 0.03)
 			colours.set_pixel(x, y, base)
-			heights[y * SIZE + x] = t * 0.6 + g * 0.25 + b * 0.15
+			# Only the broad tufts make bumps: the fine grain drew a dark
+			# stipple up close (#306).
+			heights[y * SIZE + x] = t * 0.85 + g * 0.15
 
 
 ## Rock as jointed blocks in the island's one palette: a few big slabs (cells)
@@ -266,25 +277,28 @@ func _rock(colours: Image, heights: PackedFloat32Array) -> void:
 			# Columns: 9 across, 3 down, so each is three times taller than wide.
 			var column: Vector3 = _cells2(x + push / 3, y, 9, 3, 211, 0.8)
 			var joint: float = 1.0 - smoothstep(0.0, 0.035, column.y - column.x + (w - 0.5) * 0.03)
-			var strata: float = 0.5 + 0.5 * sin((float(y) / SIZE + w * 0.15) * TAU * 4.0)
+			# Bedding that runs one way across every face, gently tilted (#306).
+			var strata: float = 0.5 + 0.5 * sin((float(y) / SIZE + float(x) / SIZE * 0.35
+					+ w * 0.15) * TAU * 3.0)
 			var seam: float = 1.0 - smoothstep(0.0, 0.05, facet.y - facet.x + (w - 0.5) * 0.06)
 			var g: float = _v(grain, x, y)
 			var f: float = _v(fine, x, y)
 			# Each slab and each column a flat tone, lit as if it faced a little
 			# differently.
-			var col: Color = base.lerp(pale, facet.z * 0.4).lerp(dark, (1.0 - facet.z) * 0.1)
+			# Broad planes, each a flat tone as if it faced a different way.
+			var col: Color = base.lerp(pale, facet.z * 0.55).lerp(dark, (1.0 - facet.z) * 0.18)
 			col = col.lerp(pale, column.z * 0.3).lerp(dark, (1.0 - column.z) * 0.12)
 			col = col.lerp(dark, (1.0 - strata) * 0.15)
 			col = col.lightened((g - 0.5) * 0.12)
 			col = col.lightened((f - 0.5) * 0.08)
 			# Soft joints: the terrain's own jointed blocks make the planes now
 			# (#270), so the texture only hints at them.
-			col = col.lerp(dark, seam * 0.12)
-			col = col.lerp(crevice, joint * 0.18)
+			col = col.lerp(dark, seam * 0.08)
+			col = col.lerp(crevice, joint * 0.07)
 			col = col.lerp(rust, smoothstep(0.62, 0.8, _v(lichen, x, y)) * 0.2)
 			colours.set_pixel(x, y, col)
 			heights[y * SIZE + x] = clampf(0.35 * facet.z + 0.2 * column.z + 0.15 * strata + 0.1 * g
-					+ 0.05 * f + 0.15 * (1.0 - maxf(seam, joint)), 0.0, 1.0)
+					+ 0.05 * f + 0.05 * (1.0 - maxf(seam, joint)), 0.0, 1.0)
 
 
 func _wet_rock(colours: Image, heights: PackedFloat32Array) -> void:
@@ -340,3 +354,35 @@ func _flagstone(colours: Image, heights: PackedFloat32Array) -> void:
 		for x: int in SIZE:
 			colours.set_pixel(x, y, source.get_pixel(x, y))
 			heights[y * SIZE + x] = grey.get_pixel(x, y).r
+
+
+## The worn earth of the paths (#306): a warm trodden track, darker and
+## damper in broad hollows, scuffed lighter where feet go, with a scatter of
+## small stones and grit pressed into it. Painted soft like the grass, so it
+## reads as a path from the sea and as packed earth from a metre away.
+func _earth(colours: Image, heights: PackedFloat32Array) -> void:
+	var patches: Image = _noise("p", 601, 0.008)
+	var scuffs: Image = _noise("s", 602, 0.03, 2)
+	var grain: Image = _noise("g", 603, 0.14, 2)
+	var grit: Image = _noise("f", 604, 0.2, 2, true)
+	var damp: Color = Color(0.43, 0.35, 0.29)
+	var mid: Color = Color(0.5, 0.41, 0.33)
+	var worn: Color = Color(0.58, 0.48, 0.39)
+	var stone: Color = Color(0.56, 0.52, 0.5)
+	var stone_dark: Color = Color(0.36, 0.33, 0.34)
+	for y: int in SIZE:
+		for x: int in SIZE:
+			var p: float = _v(patches, x, y)
+			var sc: float = _v(scuffs, x, y)
+			var g: float = _v(grain, x, y)
+			var f: float = _v(grit, x, y)
+			var col: Color = damp.lerp(mid, smoothstep(0.2, 0.55, p)).lerp(worn, smoothstep(0.55, 0.85, sc) * 0.6)
+			col = col.lightened((g - 0.5) * 0.06).lightened((f - 0.5) * 0.03)
+			# Small stones pressed into the track, a few centimetres across.
+			var pebble: Vector3 = _cells(x, y, 60, 611, 0.95)
+			var rim: float = smoothstep(0.0, 0.12, pebble.y - pebble.x)
+			var is_stone: float = (0.7 if pebble.z > 0.93 else 0.0) * smoothstep(0.4, 0.22, pebble.x)
+			var tone: Color = stone_dark.lerp(stone, pebble.z * 1.2 - 0.2).lightened((g - 0.5) * 0.15)
+			col = col.lerp(tone.lerp(stone_dark, 1.0 - rim), is_stone)
+			colours.set_pixel(x, y, col)
+			heights[y * SIZE + x] = clampf(0.35 * p + 0.2 * g + 0.1 * f + 0.4 * is_stone * rim, 0.0, 1.0)

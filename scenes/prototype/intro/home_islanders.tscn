@@ -29,13 +29,13 @@ roughness = 1.0
 transform = Transform3D(0.9037, 0, 0.4281, 0, 1, 0, -0.4281, 0, 0.9037, 39.6, 1.6, 15.8)
 
 [node name="FishermanBasket" type="Marker3D" parent="Spots"]
-transform = Transform3D(0.8321, 0, -0.5547, 0, 1, 0, 0.5547, 0, 0.8321, 36.5, 1.9, 19.5)
+transform = Transform3D(0.8321, 0, -0.5547, 0, 1, 0, 0.5547, 0, 0.8321, 36.5, 1.6, 19.5)
 
 [node name="GardenerBeds" type="Marker3D" parent="Spots"]
-transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 10.19, 35.5)
+transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
 
 [node name="GardenerWater" type="Marker3D" parent="Spots"]
-transform = Transform3D(0.8619, 0, 0.5070, 0, 1, 0, -0.5070, 0, 0.8619, 29.5, 10.24, 33.5)
+transform = Transform3D(0.8619, 0, 0.5070, 0, 1, 0, -0.5070, 0, 0.8619, 29.5, 10.39, 33.5)
 
 [node name="BellTowerSpot" type="Marker3D" parent="Spots"]
 editor_description = "Where the bell tower will stand (#301). The bell-ringer waits here until it does."
@@ -116,7 +116,7 @@ home_animation = &"Idle_03"
 errand_animation = &"Male_Bend_Over_Pick_Up"
 
 [node name="Gardener" parent="." instance=ExtResource("1_islander")]
-transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 10.19, 35.5)
+transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
 person = ExtResource("4_gardener")
 talk = &"gardener"
 

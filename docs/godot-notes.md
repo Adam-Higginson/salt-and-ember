@@ -1083,6 +1083,24 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
 
 
+## The home island at walking height (#306)
+
+**Parallax occlusion mapping.** A shader can fake depth on a flat surface by shifting where it reads its texture, depending on the angle you look from: it steps along the view direction through a height (here the texture's own brightness, so light stones stand up and dark mortar sinks) until it goes "under" the surface, and draws the colour found there. Joints then look recessed and shift as you move, with no extra triangles. Godot's StandardMaterial3D has it built in (*Height* with *Deep Parallax*); we wrote our own because Meshy gives no height map. *Ours:* `shaders/meshy_prop.gdshader` on the cottages, jetty, lamp posts and mooring.
+
+**A bump from a texture's brightness.** Reading how the brightness changes either side of a pixel gives a slope, which becomes a normal map (`NORMAL_MAP`), so painted stones catch the light. *Ours:* the same shader.
+
+**MultiMesh custom data.** Each MultiMesh instance can carry a colour (`set_instance_custom_data`) that its shader reads as `INSTANCE_CUSTOM` in `vertex()` (pass it to `fragment()` through a `varying`). *Ours:* each path stone's tint (`path_stone.gdshader`), and each leaf card's clump direction and height (`leaf_card.gdshader`).
+
+**Alpha scissor.** A shader sets `ALPHA` from a texture and `ALPHA_SCISSOR_THRESHOLD`: pixels below it aren't drawn at all, so a quad can be a leaf-shaped cut-out without the sorting problems of see-through blending. *Ours:* the leaf cards on the landmark trees.
+
+**Spherical normals for foliage.** Leaf cards lit as flat quads look like a pile of paper. Giving every card in a clump a normal pointing out from the clump's middle makes the whole clump shade like one soft ball, the way a painter sees a tree. *Ours:* `TreeCrowns` and `leaf_card.gdshader`.
+
+**`SurfaceTool`.** Builds a mesh in code: add vertices (with colours) three at a time, then `index()` merges shared corners and `generate_normals()` smooths them. Godot draws triangles whose corners go clockwise (seen from the front). *Ours:* `StoneMesh`'s stones.
+
+**A spatial grid for nearest-thing lookups.** Checking a point against every one of a thousand path pieces is slow when it's done for every one of 400,000 heightmap points. Sorting the pieces into 3 m cells first means each point only looks at the cells round it. *Ours:* `HomeIslandShape._cells`.
+
+**k-means clustering.** Groups points into k clumps: start with k points spread far apart, give each point to its nearest centre, move each centre to the middle of its points, and repeat a few times. *Ours:* `TreeCrowns` groups the Meshy tree's canopy into clumps.
+
 ## The last evening's errand (#297)
 
 **A static function.** `static func` belongs to the class, not to any one node, so you can call it with no instance: `HomeErrand.count_steps()`. Handy for something worked out purely from saved data. *Ours:* `HomeErrand.count_steps()` counts the errand's flags, and `HomeErrand.find(tree)` finds the errand node (or null).

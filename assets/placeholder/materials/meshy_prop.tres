@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3 uid="uid://59s9o8sjvrs1k"]
+
+[ext_resource type="Shader" path="res://shaders/meshy_prop.gdshader" id="1_shader"]
+
+[sub_resource type="FastNoiseLite" id="Grain"]
+noise_type = 3
+frequency = 0.06
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="GrainTexture"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("Grain")
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/detail_noise = SubResource("GrainTexture")
+shader_parameter/window_glow = 0.0
