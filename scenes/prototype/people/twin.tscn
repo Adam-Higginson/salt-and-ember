@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="1_islander"]
+[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="2_character"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="3_boy"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="4_girl"]
+[ext_resource type="Script" path="res://scripts/people/twin_look.gd" id="5_look"]
+[ext_resource type="Resource" path="res://data/people/twin.tres" id="6_person"]
+
+[node name="Twin" instance=ExtResource("1_islander")]
+person = ExtResource("6_person")
+talk = &"twin"
+
+[node name="Meshy" parent="Model" index="3"]
+stand_ins = []
+
+[node name="Look" type="Node" parent="Model" index="4" node_paths=PackedStringArray("figure")]
+script = ExtResource("5_look")
+figure = NodePath("../Character")
+
+[node name="Character" type="Node3D" parent="Model" index="5" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("2_character")
+boy = ExtResource("3_boy")
+girl = ExtResource("4_girl")
+animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
+stand_ins = [NodePath("../Coat"), NodePath("../Face"), NodePath("../Hat")]
+
+[node name="Head" parent="." index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+who = &"twin"

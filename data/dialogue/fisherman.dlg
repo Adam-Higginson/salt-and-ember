@@ -1,0 +1,23 @@
+# The fisherman, at his nets by the jetty on the last evening at home (#295).
+# Placeholder writing: rewrite freely. The errand (a fish for the stew) is #297's.
+
+~ start
+? talked.fisherman >= 2
+fisherman: Still here? The tide won't wait for you either.
+? else
+fisherman: Evening. Mending, always mending. These nets eat more thread than I do.
+-> ask
+
+~ ask
+- (Ask about the fish) -> fish
+- (Ask about the tide) -> tide
+- (Say goodnight) -> END
+
+~ fish
+fisherman: Odd. The fish went deep today. Never known them so quiet.
+fisherman: Still, there's always something in the basket.
+-> ask
+
+~ tide
+fisherman: Slack water at sundown. Go when the bells go and she'll take you straight out.
+-> ask

@@ -22,7 +22,7 @@ const GROUP: StringName = &"chatter"
 ## Who's listening: the player. Found by group if unset.
 @export var player: Node3D
 ## The files of remarks to chat from, in [code]data/dialogue[/code].
-@export var files: Array[StringName] = [&"ambient"]
+@export var files: Array[StringName] = [&"ambient", &"home_ambient"]
 ## How near you must be to somebody to overhear them, in metres.
 @export var earshot: float = 9.0
 ## How near everyone in an exchange must be to each other, in metres.

@@ -49,6 +49,7 @@
 
 [sub_resource type="SphereShape3D" id="BoardingReach"]
 radius = 1.5
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 
 [sub_resource type="ShaderMaterial" id="LogoMaterial"]
 shader = ExtResource("101_logo_shader")
@@ -460,6 +461,8 @@ fov = 36.0
 far = 1200.0
 
 [node name="LookChoice" parent="." instance=ExtResource("97_choice")]
+
+[node name="Islanders" parent="." instance=ExtResource("102_islanders")]
 
 [node name="Lettering" type="Control" parent="Screen"]
 visible = false

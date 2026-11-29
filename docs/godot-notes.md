@@ -1053,3 +1053,13 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A guard that fixes up after the move (physics priority).** `process_physics_priority` decides the order of `_physics_process` calls in a tick (lower first). A node with a higher number runs after the things it checks, so it can undo what they just did. *Ours:* `ShoreGuard` (priority 10) puts the player back at their last safe spot if the land under them has gone deep under the sea.
 
 **A ramp collider to take up a small step.** A `CharacterBody3D` walks up slopes (up to `floor_max_angle`) but not up sheer steps. A thin tilted `BoxShape3D` bridging a small difference in height turns it into a slope. *Ours:* `LandingShape` under the jetty's `Walkway`.
+## Islanders: a shared base class and a land walker (#295)
+
+**Inheritance with `extends` and `super()`.** A script can extend another script that has a `class_name`, getting all its variables, signals and functions, and override the ones it wants. `super()` runs the parent's version first. *Ours:* `PersonWalker` holds the waiting, turning and signals every walker needs; `CrewWalker` (the ship's `Walkways`) and `GroundWalker` (open ground) extend it and only decide how a path is found.
+
+**Overriding a virtual function.** The base class calls a small function (`_frame()`, saying whose space the path is in) that subclasses replace. The base never needs to know which kind it is. *Ours:* `PersonWalker._frame()` is the world by default and the ship's walkways for `CrewWalker`.
+
+**Inherited scenes and instance overrides.** A scene can be instanced and then have a node's properties changed in the instancing scene (`[node name="Head" parent="Fisherman" index="3"]` with new values). Properties that point at other nodes need the `node_paths=PackedStringArray(...)` list on that node, or the path is read as plain text. *Ours:* `twin.tscn` inherits `islander.tscn`; `home_islanders.tscn` instances it four times.
+
+**Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
+

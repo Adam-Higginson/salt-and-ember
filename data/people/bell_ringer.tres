@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Person" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/person.gd" id="1_person"]
+
+[resource]
+script = ExtResource("1_person")
+id = &"bell_ringer"
+display_name = "Bell-ringer"
+role = "rings the island's bells"
+color = Color(0.62, 0.5, 0.38, 1)
+voice_pitch = 0.95
