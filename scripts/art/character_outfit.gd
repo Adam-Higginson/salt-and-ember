@@ -32,8 +32,10 @@ extends Resource
 		emit_changed()
 
 
-## The arm bones a long sleeve covers.
-const SLEEVED_BONES: PackedStringArray = ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]
+## The arm bones a long sleeve covers, by a Meshy rig's names and by the
+## humanoid's (a rig retargeted on import, #278).
+const SLEEVED_BONES: PackedStringArray = ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm",
+		"LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm"]
 
 
 ## The names of the body bones under clothing, by what's worn, so the body
@@ -47,20 +49,23 @@ func hidden_bones() -> PackedStringArray:
 		hidden.append_array(SLEEVED_BONES)
 	if worn.has(&"legs") and worn.has(&"feet"):
 		# The shins: half under the trousers, half in the boots.
-		hidden.append_array(PackedStringArray(["LeftLeg", "RightLeg"]))
+		hidden.append_array(PackedStringArray(["LeftLeg", "RightLeg", "LeftLowerLeg",
+				"RightLowerLeg"]))
 	return hidden
 
 
-## The body bones a slot's piece covers. The chest stays: an open collar
-## shows skin.
+## The body bones a slot's piece covers, by a Meshy rig's names and by the
+## humanoid's. The chest stays: an open collar shows skin.
 static func covers(slot: StringName) -> PackedStringArray:
 	match slot:
 		&"top":
 			return PackedStringArray()
 		&"legs":
-			return PackedStringArray(["Hips", "LeftUpLeg", "RightUpLeg"])
+			return PackedStringArray(["Hips", "LeftUpLeg", "RightUpLeg", "LeftUpperLeg",
+					"RightUpperLeg"])
 		&"feet":
-			return PackedStringArray(["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"])
+			return PackedStringArray(["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase",
+					"LeftToes", "RightToes"])
 	return PackedStringArray()
 
 
