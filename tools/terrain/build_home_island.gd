@@ -38,6 +38,22 @@ const SPIKE_NEAR: Vector2 = Vector2(7.0, 11.0)
 ## Nothing is cut within the first of these metres of a fixed piece's footing
 ## (a shelf, a lamp's pad, the summit), and fully from the second.
 const SPIKE_FOOTING: Vector2 = Vector2(0.8, 2.5)
+## Rain wears the ground ([method GroundFinish.eroded], #316): this many
+## drops for every square metre worn. It keeps off the paths (none within
+## the first of [constant ERODE_PATH] metres, full from the second), the
+## fixed pieces' footings ([constant ERODE_FOOTING]) and ground under
+## [constant ERODE_FROM] metres above the sea.
+const ERODE_DROPS: float = 20.0
+## The rain never cuts deeper than the first of these (metres) nor piles
+## rubble higher than the second, and afterwards its sharpest creases are
+## eased this much, this many times ([method GroundFinish.softened]).
+const ERODE_MOST: Vector2 = Vector2(3.0, 1.5)
+const ERODE_SOFTEN: float = 0.5
+const ERODE_SOFTEN_PASSES: int = 2
+const ERODE_PATH: Vector2 = Vector2(1.6, 5.0)
+const ERODE_FOOTING: Vector2 = Vector2(1.5, 5.0)
+const ERODE_FROM: Vector2 = Vector2(0.4, 1.5)
+const ERODE_SEED: int = 316
 
 # How much of each heightmap spot is painted grass, 0 to 1, for the grass
 # carpet's map (#281).
@@ -56,6 +72,7 @@ var _tints: PackedByteArray = PackedByteArray()
 # never cut below.
 var _weights: PackedFloat32Array = PackedFloat32Array()
 var _floors: PackedFloat32Array = PackedFloat32Array()
+var _erode_area: Rect2 = Rect2()
 var _preview: PackedByteArray = PackedByteArray()
 
 ## The texture list, in the order the terrain numbers them (see
@@ -90,6 +107,9 @@ func _run() -> void:
 	started = Time.get_ticks_msec()
 	_cut_spikes()
 	print("BUILD_HOME_ISLAND spikes %.1f s" % _seconds_since(started))
+	started = Time.get_ticks_msec()
+	_erode()
+	print("BUILD_HOME_ISLAND rain %.1f s" % _seconds_since(started))
 	started = Time.get_ticks_msec()
 	_paint()
 	print("BUILD_HOME_ISLAND paint %.1f s" % _seconds_since(started))
@@ -207,6 +227,60 @@ func _spike_row(j: int) -> void:
 			weight *= smoothstep(SPIKE_FOOTING.x, SPIKE_FOOTING.y, _shape.footing_distance(x, z))
 		_weights[index] = weight
 		_floors[index] = path.y
+
+
+## Wears the ground with rain (see [constant ERODE_DROPS]). With
+## "-- --erode=x0,z0,x1,z1" only inside that rectangle (metres), to try it
+## on one hillside; with "-- --erode=off" not at all.
+func _erode() -> void:
+	var area: Rect2 = Rect2(ORIGIN, Vector2(WIDTH, HEIGHT) * SPACING)
+	var where: String = _argument("--erode=")
+	if where == "off":
+		return
+	if where != "":
+		var parts: PackedFloat64Array = where.split_floats(",")
+		area = Rect2(parts[0], parts[1], parts[2] - parts[0], parts[3] - parts[1])
+	_erode_area = area
+	_weights.resize(WIDTH * HEIGHT)
+	_in_rows(_erode_row)
+	var worn: int = 0
+	for weight: float in _weights:
+		if weight > 0.5:
+			worn += 1
+	var drops: int = int(worn * SPACING * SPACING * ERODE_DROPS)
+	var before: PackedFloat32Array = _heights
+	var worn_grid: PackedFloat32Array = GroundFinish.eroded(before, WIDTH, HEIGHT, SPACING, _weights,
+			drops, ERODE_SEED)
+	for i: int in before.size():
+		worn_grid[i] = clampf(worn_grid[i], before[i] - ERODE_MOST.x, before[i] + ERODE_MOST.y)
+	_heights = GroundFinish.softened(worn_grid, WIDTH, HEIGHT, _weights, ERODE_SOFTEN,
+			ERODE_SOFTEN_PASSES)
+	var most_cut: float = 0.0
+	var most_fill: float = 0.0
+	for i: int in before.size():
+		most_cut = maxf(most_cut, before[i] - _heights[i])
+		most_fill = maxf(most_fill, _heights[i] - before[i])
+	print("BUILD_HOME_ISLAND rain: %d drops on %d spots, cut up to %.1f m, filled up to %.1f m" % [
+			drops, worn, most_cut, most_fill])
+
+
+func _erode_row(j: int) -> void:
+	for i: int in WIDTH:
+		var x: float = ORIGIN.x + i * SPACING
+		var z: float = ORIGIN.y + j * SPACING
+		var index: int = j * WIDTH + i
+		var weight: float = smoothstep(ERODE_FROM.x, ERODE_FROM.y, _heights[index])
+		if weight > 0.0:
+			# Soft at the rectangle's edge, over four metres.
+			var inside: float = minf(minf(x - _erode_area.position.x, _erode_area.end.x - x),
+					minf(z - _erode_area.position.y, _erode_area.end.y - z))
+			weight *= smoothstep(0.0, 4.0, inside)
+		if weight > 0.0:
+			var path: Vector2 = _shape.path_within(x, z, ERODE_PATH.y)
+			if path.x != INF:
+				weight *= smoothstep(ERODE_PATH.x, ERODE_PATH.y, path.x)
+			weight *= smoothstep(ERODE_FOOTING.x, ERODE_FOOTING.y, _shape.footing_distance(x, z))
+		_weights[index] = weight
 
 
 ## Fills the control map (which texture, and the blend), the tints and the
@@ -355,7 +429,12 @@ func _set_shader_params(material: Terrain3DMaterial) -> void:
 
 
 func _preview_path() -> String:
+	return _argument("--preview=")
+
+
+## What follows [param prefix] on the command line, or "" if it isn't there.
+func _argument(prefix: String) -> String:
 	for argument: String in OS.get_cmdline_user_args():
-		if argument.begins_with("--preview="):
-			return argument.trim_prefix("--preview=")
+		if argument.begins_with(prefix):
+			return argument.trim_prefix(prefix)
 	return ""
