@@ -14,7 +14,6 @@ func before_test() -> void:
 	_flow = OpeningFlow.new()
 	auto_free(_flow)
 	_flow.auto_begin = false
-	_flow.promote_last = false
 	add_child(_flow)
 
 
@@ -130,6 +129,32 @@ func test_the_flow_scene_has_a_fade_for_the_hand_overs() -> void:
 			as OpeningFlow
 	assert_object(flow.fade).is_not_null()
 	flow.free()
+
+
+func test_the_flows_prepared_beats_hide_their_ending_labels() -> void:
+	var beats: Array[FlowBeat] = OpeningFlow.default_beats()
+	var waters: HomeWaters = beats[0].scene.instantiate() as HomeWaters
+	auto_free(waters)
+	var water_label: Control = waters.ending
+	beats[0].prepare.call(waters)
+	assert_object(waters.ending).is_null()
+	assert_bool(water_label.visible).is_false()
+	var grave: IntoTheGrave = beats[2].scene.instantiate() as IntoTheGrave
+	auto_free(grave)
+	var label: Control = grave.ending
+	beats[2].prepare.call(grave)
+	assert_object(grave.ending).is_null()
+	assert_bool(label.visible).is_false()
+
+
+func test_the_last_scene_stays_in_the_tree_when_the_flow_finishes() -> void:
+	var last: FlowBeat = _beat(&"last")
+	last.waits = false
+	_flow.beats = [last]
+	_flow.begin()
+	await wait_for_signal(_flow.finished)
+	assert_bool(_flow.scene.is_inside_tree()).is_true()
+	assert_object(_flow.scene.get_parent()).is_same(_flow)
 
 
 # A beat that logs its hooks and says it's done as soon as it's started.

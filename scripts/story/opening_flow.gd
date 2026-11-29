@@ -47,9 +47,6 @@ const SURFACING_SCENE: String = ""
 @export var fade: ScreenFade
 ## Whether to start as soon as it's in the tree.
 @export var auto_begin: bool = true
-## Whether, at the end, the last beat is made the current scene and the flow
-## goes. Tests turn it off.
-@export var promote_last: bool = true
 ## How long the first beat takes to fade up from black, in seconds.
 @export var open_seconds: float = 2.5
 
@@ -99,6 +96,8 @@ static func default_beats() -> Array[FlowBeat]:
 		var waters: HomeWaters = root as HomeWaters
 		waters.title.enabled = true
 		# The flow hands over from here, not "To be continued".
+		if waters.ending != null:
+			waters.ending.visible = false
 		waters.ending = null
 	var sweep: FlowBeat = FlowBeat.make(&"sweep", SWEEP_SCENE)
 	sweep.leave_white = true
@@ -108,6 +107,8 @@ static func default_beats() -> Array[FlowBeat]:
 	grave.prepare = func(root: Node) -> void:
 		var beat: IntoTheGrave = root as IntoTheGrave
 		beat.begin_on_start = false
+		if beat.ending != null:
+			beat.ending.visible = false
 		beat.ending = null
 	grave.start = func(root: Node) -> void:
 		(root as IntoTheGrave).begin()
@@ -186,14 +187,7 @@ func _remove_scene() -> void:
 
 func _finish() -> void:
 	is_finished = true
+	# The game goes on in the last beat's scene, where it is. It isn't moved
+	# out: leaving the tree runs every node's _exit_tree (the dialogue facts,
+	# the painted look's filter) and entering again doesn't rerun _ready.
 	finished.emit()
-	if not promote_last or _scene == null:
-		return
-	# The game goes on in the last beat's scene, on its own.
-	var tree: SceneTree = get_tree()
-	var last: Node = _scene
-	remove_child(last)
-	_scene = null
-	tree.root.add_child(last)
-	tree.current_scene = last
-	queue_free()

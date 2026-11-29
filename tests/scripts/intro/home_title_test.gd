@@ -193,3 +193,13 @@ func test_the_pull_back_moves_smoothly_and_keeps_clear_of_the_kid() -> void:
 	assert_float(biggest_step).is_less(0.5)
 	# The rowing camera itself sits about 6 m back; in between it stays clear.
 	assert_float(closest).is_greater(1.5)
+
+
+func test_choosing_mid_fade_still_hides_the_lettering() -> void:
+	# The fade outlasts the pull-back, which used to cancel it half done.
+	_title.lettering_fade = 0.6
+	_title.press()
+	_title.choice.choose(PlayerLook.Body.GIRL)
+	await wait_for_signal(_title.started)
+	await physics_ticks(_runner, 40)
+	assert_bool(_title.lettering.visible).is_false()

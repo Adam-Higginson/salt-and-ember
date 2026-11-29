@@ -99,6 +99,7 @@ var _camera: Camera3D = null
 var _attributes: CameraAttributesPractical = null
 var _swing: Swinging = null
 var _tween: Tween = null
+var _lettering_tween: Tween = null
 var _prompt_tween: Tween = null
 ## How far the pull-back has come, 0 to 1.
 var _pull: float = 0.0
@@ -281,9 +282,10 @@ func _fade_lettering() -> void:
 		_prompt_tween.kill()
 	if lettering == null:
 		return
-	_tween = create_tween()
-	_tween.tween_property(lettering, "modulate:a", 0.0, lettering_fade)
-	_tween.tween_callback(func() -> void: lettering.visible = false)
+	# Its own tween: the pull-back kills _tween and mustn't cut this short.
+	_lettering_tween = create_tween()
+	_lettering_tween.tween_property(lettering, "modulate:a", 0.0, lettering_fade)
+	_lettering_tween.tween_callback(func() -> void: lettering.visible = false)
 
 
 func _on_chosen(body: PlayerLook.Body) -> void:
