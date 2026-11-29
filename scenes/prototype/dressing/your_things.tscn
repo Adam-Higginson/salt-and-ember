@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bbily1fgbhslq"]
 
+[ext_resource type="Script" path="res://scripts/props/pocket_keepsake.gd" id="9_keep"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/crockery.tres" id="1_46xgr"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/quilt_gold.tres" id="3_mewri"]
 
@@ -20,9 +21,12 @@ rings = 1
 [node name="YourThings" type="Node3D" unique_id=1130052536]
 
 [node name="Shell" type="MeshInstance3D" parent="." unique_id=1811263797]
+editor_description = "The shell from the rock pool at home (#301): it shows only if you took it (see PocketKeepsake)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.8, 0, 0.025, 0)
 material_override = ExtResource("1_46xgr")
 mesh = SubResource("CylinderMesh_y4u4s")
+script = ExtResource("9_keep")
+id = &"shell"
 
 [node name="LanternCushion" type="MeshInstance3D" parent="." unique_id=1251249524]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.02, 0.03, 0.26)

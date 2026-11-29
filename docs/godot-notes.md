@@ -1097,6 +1097,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Tweening a property.** `create_tween().tween_property(node, ^"loudness", 0.0, 2.0)` changes a value smoothly over time, then `tween_callback` runs a function at the end. *Ours:* `SummitChain` fades the chain's hum out when you step away.
 
+## The optional finds (#301)
+
+**A node script on a mesh (`extends Node3D` on a `MeshInstance3D`).** A script may extend any ancestor of the node it's attached to. `PocketKeepsake` extends `Node3D`, so it can be dropped on the bunk's shell mesh and just flips `visible`. *Ours:* `your_things.tscn`'s `Shell`.
+
+**A `RefCounted` that lives on an autoload.** A class that `extends RefCounted` is plain data and logic with no node and no scene. The `Game` autoload holds one and hands it out, as with `Game.dialogue`. Because it's not a node, tests make their own with `.new()`. *Ours:* `Pockets` (`Game.pockets`).
+
+**Coroutines with `await` and a timer.** `await get_tree().create_timer(2.0).timeout` pauses a function until two seconds of game time pass, and the rest carries on afterwards. The caller can itself `await` a signal the function emits at the end. *Ours:* `BellTower.ring`, which strikes, waits a gap, strikes again, then emits `rang`.
+
+**`Tween.tween_method`.** A tween usually changes a property; `tween_method` instead calls your function with a number that runs from one value to another, so you can blend anything by hand. *Ours:* `Sit` blends the camera's turn (`Basis.slerp`), place and field of view in one function.
+
+**Looping a `AudioStreamWAV` in code.** A WAV has `loop_mode`, `loop_begin` and `loop_end` (in samples, not bytes). Set them on a copy (`duplicate()`) so the shared file isn't changed. *Ours:* `Sit._loop_music`.
+
+**Reading input events by type.** `event as InputEventKey` gives `null` if it isn't one, so a chain of casts lets one function say "any key, mouse button or pad button going down" and ignore mouse motion. *Ours:* `Sit._is_press`.
+
 ## The stew beat (#299)
 
 **A room built out of sight.** When a place has no interior, a small scene can be built far away in the same world (here 300 m above the island) and the player moved into it behind a fade. It shares the world's lights and physics, so it needs its own walls, floor, ceiling and lamps. *Ours:* `home_stew.tscn`, entered by `StewBeat.enter()`.

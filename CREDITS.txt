@@ -43,6 +43,8 @@ Rain and waves: CC0 recordings.
 The island's bells: "Church Bells Ringing with Birds in the Background"
 by hoshisato (freesound.org/s/852997), CC0.
 
+The sunset sit's placeholder tune is our own, generated (CC0), until the island's theme is composed.
+
 
 TERRAIN
 Terrain3D 1.1.0 by Cory Petkovsek, Roope Palmroos and contributors
