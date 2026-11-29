@@ -158,4 +158,7 @@ Meshy's text-to-motion makes a clip from a sentence, in two modes: **prime** (an
 3. Set its retargeting: `python tools/meshy/retarget_import.py motion_smpl --moves-only R1_prime.glb` (`motion_bvh` for a swift one), run in that folder, then import again.
 4. Open `scenes/tools/animation_lab.tscn`: the clip is in every kid's list, marked +. Back up the art repo as the rules say (`assets/third_party/`, commit with `Adam-Higginson/salt-and-ember#286`).
 
+**The rowing stroke (#291).** `tools/anim/prep_rowing_clip.py` makes `R2_stroke` from R2 prime's FBX in place of step 1: one looping relaxed stroke (2.7 s, drive 1 : recovery 2), the finish layback tamed, the hands put on an oar's path and the feet pinned, plus `R2_stroke.json` beside it (`blade_in`, `blade_out`, the oar's swing and the hands' heights). Its header says how each step works; then steps 2 to 4 as above:
+   `blender --background --python tools/anim/prep_rowing_clip.py -- path/to/R2_prime/motion.fbx assets/third_party/meshy/motion_tests/R2_stroke.glb`
+
 The Lab itself (`scripts/art/animation_lab.gd`) is for judging: kid, clip, play, scrub, speed, orbit camera (plus the rowing game camera), props (rowboat with oars, chopping board and knife, pot and spoon), hand IK on or off, and the game's code-driven rowing beside the clip. Contact sheets: `tools/capture/lab_sheet.sh --sheet=C:/path/s.png --clip=R1_swift --prop=rowboat`. Video: Godot's Movie Maker (see the Lab scene's description for the command).
