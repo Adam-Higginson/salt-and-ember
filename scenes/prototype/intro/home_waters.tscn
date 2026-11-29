@@ -40,7 +40,24 @@
 [ext_resource type="FontVariation" path="res://assets/fonts/logo_font.tres" id="99_logo"]
 [ext_resource type="Script" path="res://scripts/intro/logo_label.gd" id="100_logo_label"]
 [ext_resource type="Shader" path="res://shaders/logo_gradient.gdshader" id="101_logo_shader"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="102_player"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="103_hud"]
+[ext_resource type="Script" path="res://scripts/intro/home_walk.gd" id="104_walk"]
+[ext_resource type="Script" path="res://scripts/dialogue/conversation.gd" id="107_talk"]
+[ext_resource type="Script" path="res://scripts/intro/shore_guard.gd" id="105_guard"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
+[ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
+
+[sub_resource type="Curve3D" id="FlightCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 41.8, 2, 6, 0, 0, 0, 0, 0, 0, 42.6, 3.2, 5, 0, 0, 0, 0, 0, 0, 44.6, 5.2, 7.5, 0, 0, 0, 0, 0, 0, 42.5, 6.2, 10.5, 0, 0, 0, 0, 0, 0, 40.2, 4.6, 8.8, 0, 0, 0, 0, 0, 0, 40.6, 3, 6.6, 0, 0, 0, 0, 0, 0, 40.4, 2.7, 3, 0, 0, 0, 0, 0, 0, 38, 2.6, 2, 0, 0, 0, 0, 0, 0, 36.3, 2.85, 3.8),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 9
+
+[sub_resource type="SphereShape3D" id="BoardingReach"]
+radius = 1.5
 
 [sub_resource type="ShaderMaterial" id="LogoMaterial"]
 shader = ExtResource("101_logo_shader")
@@ -75,7 +92,7 @@ height = 0.12
 radial_segments = 8
 rings = 4
 
-[node name="HomeWaters" type="Node3D" node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "lantern", "sibling", "home_centre", "walls", "world", "tending", "ending", "title")]
+[node name="HomeWaters" type="Node3D" node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "lantern", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk")]
 script = ExtResource("1_beat")
 boat = NodePath("Rowboat")
 sea = NodePath("SeaSurface")
@@ -89,6 +106,7 @@ world = NodePath("WorldEnvironment")
 tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
 title = NodePath("Title")
+walk = NodePath("Walk")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("26_env")
@@ -326,6 +344,21 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 11
 text = "Row: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
 
+[node name="WalkHelp" type="Label" parent="Screen"]
+visible = false
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -110.0
+offset_right = -16.0
+offset_bottom = -64.0
+grow_vertical = 0
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 11
+text = "Walk: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
+
 [node name="Ending" type="Label" parent="Screen"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -558,6 +591,62 @@ theme_override_font_sizes/font_size = 15
 text = "Press any button"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Player" parent="." instance=ExtResource("102_player")]
+editor_description = "You, on foot (#294). Stood on the jetty by HomeWalk when the title ends; off and hidden when home waters starts at the oars (no title)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
+
+[node name="LanternFlight" type="Path3D" parent="."]
+editor_description = "The lantern's first flight (#294): from his hook on the bow pole, a loop up over the boat, a swoop down past the jetty, round in front of you and in to your shoulder. Drag the points in the 3D view to change it; the first and last are moved to where he is and where he's going when he sets off, and the handles are worked out then too, so only the points in between matter."
+curve = SubResource("FlightCurve")
+script = ExtResource("108_flight")
+
+[node name="Story" type="Node" parent="."]
+editor_description = "The conversation engine (#294): the lantern's talk over the held view at the start is played by it, in the Hud3D's dialogue box, as everywhere else."
+
+[node name="Conversation" type="Node" parent="Story"]
+script = ExtResource("107_talk")
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud")]
+player = NodePath("../Player")
+
+[node name="JettyStand" type="Marker3D" parent="."]
+editor_description = "Where you stand when the title ends (#294): on the jetty's deck by the moored boat, looking out to sea (this marker's -Z)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
+
+[node name="BoatSteps" type="Marker3D" parent="."]
+editor_description = "The boat's boarding place (#294): Interact here to row out, once the round is done."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.6, 1.5, 7)
+
+[node name="Boarding" type="Area3D" parent="BoatSteps"]
+script = ExtResource("106_interactable")
+
+[node name="Reach" type="CollisionShape3D" parent="BoatSteps/Boarding"]
+shape = SubResource("BoardingReach")
+
+[node name="ShoreGuard" type="Node" parent="." node_paths=PackedStringArray("terrain", "player")]
+editor_description = "Keeps you on the island (#294): you can wade, not swim. See ShoreGuard."
+script = ExtResource("105_guard")
+terrain = NodePath("../Island/Terrain/Terrain")
+player = NodePath("../Player")
+
+[node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "rowing_help", "walking_help", "conversation", "summit", "flight")]
+editor_description = "Walking the island before you row out (#294). See HomeWalk: it stands you on the jetty when the title ends, brings the lantern along, and starts the rowing when you get into the boat after the round is done (its `required` flags)."
+script = ExtResource("104_walk")
+player = NodePath("../Player")
+boat = NodePath("../Rowboat")
+lantern = NodePath("../Rowboat/BowPole/BowLantern")
+title = NodePath("../Title")
+rowing_camera = NodePath("../Camera")
+stand = NodePath("../JettyStand")
+rower = NodePath("../Rowboat/Rower")
+boarding = NodePath("../BoatSteps/Boarding")
+hud = NodePath("../Hud3D")
+rowing_help = NodePath("../Screen/Help")
+walking_help = NodePath("../Screen/WalkHelp")
+conversation = NodePath("../Story/Conversation")
+flight = NodePath("../LanternFlight")
+summit = NodePath("../Island/Mooring")
 
 [node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held", "hide_3d_while_held")]
 script = ExtResource("96_title")
