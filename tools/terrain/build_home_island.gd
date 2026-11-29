@@ -330,7 +330,7 @@ func _level_plots() -> void:
 ## downhill from the spring to the sea, a flat bed with sloping banks, but
 ## not across a path's walkway.
 func _carve_stream() -> void:
-	var course: PackedVector2Array = HomeIslandShape.STREAM
+	var course: PackedVector2Array = HomeIslandShape.stream_course()
 	var lowest: float = INF
 	var reach: float = HomeIslandShape.STREAM_BED + HomeIslandShape.STREAM_BANK
 	var before: PackedFloat32Array = _heights.duplicate()

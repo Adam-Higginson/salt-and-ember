@@ -235,6 +235,8 @@ const STREAM: PackedVector2Array = [
 const STREAM_BED: float = 0.6
 const STREAM_BANK: float = 1.5
 const STREAM_DEEP: float = 0.55
+## Beyond this many metres from the stream nothing asks about it.
+const STREAM_FAR: float = 6.0
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
 const JETTY: Vector2 = Vector2(37.8, 9.5)
@@ -352,6 +354,11 @@ static var _piece_to: PackedVector3Array = PackedVector3Array()
 static var _piece_line: PackedInt32Array = PackedInt32Array()
 static var _piece_along: PackedFloat32Array = PackedFloat32Array()
 static var _cells: Dictionary = {}
+## The stream's rounded course, the box it lies in and how far along it each
+## of its points is (see [method stream_course]).
+static var _stream: PackedVector2Array = PackedVector2Array()
+static var _stream_box: Rect2 = Rect2()
+static var _stream_along: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
@@ -471,24 +478,50 @@ static func outside_patch(patch: Dictionary, x: float, z: float) -> float:
 	return Vector2(maxf(out.x, 0.0), maxf(out.y, 0.0)).length()
 
 
-## How far (x, z) is from the middle of the stream ([constant STREAM]), in
-## metres, and how far along its course the nearest point is (0 at the
-## spring, 1 at the sea): x the distance, y the share.
+## The stream's course as it runs: [constant STREAM] with its corners
+## rounded, so the bed and the water bend rather than kink.
+static func stream_course() -> PackedVector2Array:
+	if not _stream.is_empty():
+		return _stream
+	var course: PackedVector2Array = STREAM
+	for pass_index: int in 2:
+		var rounded: PackedVector2Array = PackedVector2Array([course[0]])
+		for i: int in course.size() - 1:
+			rounded.append(course[i].lerp(course[i + 1], 0.25))
+			rounded.append(course[i].lerp(course[i + 1], 0.75))
+		rounded.append(course[course.size() - 1])
+		course = rounded
+	var low: Vector2 = course[0]
+	var high: Vector2 = course[0]
+	var along: PackedFloat32Array = PackedFloat32Array([0.0])
+	for i: int in range(1, course.size()):
+		low = low.min(course[i])
+		high = high.max(course[i])
+		along.append(along[i - 1] + course[i - 1].distance_to(course[i]))
+	_stream_box = Rect2(low, high - low)
+	_stream_along = along
+	_stream = course
+	return _stream
+
+
+## How far (x, z) is from the middle of the stream, in metres, and how far
+## along its course the nearest point is (0 at the spring, 1 at the sea): x
+## the distance, y the share. Further than [constant STREAM_FAR] from it, x is
+## INF (it is asked about every spot, so it answers quickly far away).
 func stream_at(x: float, z: float) -> Vector2:
+	var course: PackedVector2Array = stream_course()
+	if not _stream_box.grow(STREAM_FAR).has_point(Vector2(x, z)):
+		return Vector2(INF, 0.0)
 	var p: Vector2 = Vector2(x, z)
 	var best: Vector2 = Vector2(INF, 0.0)
-	var total: float = 0.0
-	for i: int in STREAM.size() - 1:
-		total += STREAM[i].distance_to(STREAM[i + 1])
-	var along: float = 0.0
-	for i: int in STREAM.size() - 1:
-		var a: Vector2 = STREAM[i]
-		var ab: Vector2 = STREAM[i + 1] - a
+	var total: float = _stream_along[_stream_along.size() - 1]
+	for i: int in course.size() - 1:
+		var a: Vector2 = course[i]
+		var ab: Vector2 = course[i + 1] - a
 		var t: float = clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 		var d: float = p.distance_to(a + ab * t)
 		if d < best.x:
-			best = Vector2(d, (along + ab.length() * t) / total)
-		along += ab.length()
+			best = Vector2(d, (_stream_along[i] + ab.length() * t) / total)
 	return best
 
 

@@ -51,6 +51,7 @@ func _build() -> void:
 	_props_from(plan)
 	_steps_up_the_paths()
 	_walls_round_the_plots()
+	_water_in_the_stream()
 	_pots_at_the_doors()
 
 
@@ -87,6 +88,15 @@ func _walls_round_the_plots() -> void:
 	walls.ground = _ground
 	add_child(walls)
 	walls.build(STONE_MATERIAL)
+
+
+## The stream's running water (#316, [StreamWater]).
+func _water_in_the_stream() -> void:
+	var water: StreamWater = StreamWater.new()
+	water.name = "StreamWater"
+	water.ground = _ground
+	add_child(water)
+	water.build()
 
 
 ## Hydrangea pots against the wall on either side of every cottage's door (the
