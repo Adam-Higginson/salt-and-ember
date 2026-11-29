@@ -64,6 +64,10 @@ signal stroked
 @export var oar_sweep_degrees: float = 32.0
 ## How far the blades dip into the water on the drive, in degrees.
 @export var oar_dip_degrees: float = 9.0
+## How quickly the oars follow the stroke, per second: high enough to keep
+## up, low enough that they ease in and out of rest instead of jumping, and
+## round off the turn at each end of the stroke.
+@export var oar_ease: float = 14.0
 
 ## How far the boat has tipped over, in radians about its length: 0 upright,
 ## about 1.9 on its side and keeled over (the capsize, #230). Added to the
@@ -79,6 +83,9 @@ var _turn_rate: float = 0.0
 var _stroke_phase: float = 0.0
 var _stroking: bool = false
 var _sea: Sea = null
+## The oars' swing and dip as shown, in radians, easing after the stroke.
+var _oar_angle: float = 0.0
+var _oar_dip: float = 0.0
 
 @onready var _oar_port: Node3D = $OarPort
 @onready var _oar_starboard: Node3D = $OarStarboard
@@ -95,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	# Forward on the stick is up, which get_vector gives as negative y.
 	row(-input.y, input.x, delta)
 	ride()
-	_pose_oars()
+	_pose_oars(delta)
 
 
 ## One tick of rowing: [param pull] from -1 (backing water) to 1 (rowing
@@ -170,6 +177,21 @@ func is_stroking() -> bool:
 	return _stroking or _stroke_phase > 0.0
 
 
+## Where the oars are in their swing, as shown: 1 at the catch (handles
+## reached away towards the stern, where the rower leans forward), -1 at
+## the end of the drive (handles in at the rower's ribs), 0 square, at rest.
+func oar_swing() -> float:
+	var sweep: float = deg_to_rad(oar_sweep_degrees)
+	return clampf(_oar_angle / sweep, -1.0, 1.0) if sweep > 0.0 else 0.0
+
+
+## How hard it's turning, from -1 (to port, at full speed) to 1 (to
+## starboard): the boat's own turn, easing as it does.
+func turning() -> float:
+	var full: float = deg_to_rad(turn_speed)
+	return clampf(-_turn_rate / full, -1.0, 1.0) if full > 0.0 else 0.0
+
+
 ## The flat direction the bow points for [param yaw], as x and z.
 static func forward_of(yaw: float) -> Vector2:
 	return Vector2(-sin(yaw), -cos(yaw))
@@ -216,8 +238,9 @@ func _advance_stroke(pull: float, delta: float) -> void:
 
 
 # Swings the oars through the stroke: aft through the water on the drive,
-# forward through the air on the recovery.
-func _pose_oars() -> void:
+# forward through the air on the recovery. They ease after it, so they glide
+# out of rest and back to it.
+func _pose_oars(delta: float) -> void:
 	var sweep: float = deg_to_rad(oar_sweep_degrees)
 	var angle: float = 0.0
 	var dip: float = 0.0
@@ -230,10 +253,13 @@ func _pose_oars() -> void:
 			var t: float = (_stroke_phase - drive_share) / (1.0 - drive_share)
 			angle = lerpf(-sweep, sweep, t)
 			dip = -deg_to_rad(oar_dip_degrees) * 0.5 * sin(PI * t)
+	var follow: float = 1.0 - exp(-oar_ease * delta)
+	_oar_angle = lerpf(_oar_angle, angle, follow)
+	_oar_dip = lerpf(_oar_dip, dip, follow)
 	# The starboard oar reaches out along +X, the port oar along -X, so the
 	# same stroke is mirrored between them.
-	_oar_starboard.rotation = Vector3(0.0, angle, -dip)
-	_oar_port.rotation = Vector3(0.0, -angle, dip)
+	_oar_starboard.rotation = Vector3(0.0, _oar_angle, -_oar_dip)
+	_oar_port.rotation = Vector3(0.0, -_oar_angle, _oar_dip)
 
 
 func _surface(sea: Sea, spot: Vector2) -> float:

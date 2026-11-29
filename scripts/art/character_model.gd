@@ -256,6 +256,9 @@ const CHOP_CONTACT: float = 0.62
 		outfit_name = value
 		_change_outfit()
 
+## How the body sits at the oars (#278), worked out by [RowerFigure] each
+## frame: all zero, the sitting animation as it is. See [RowingPose].
+var rowing: RowingStance = RowingStance.new()
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
 var chopping: bool = false
@@ -306,6 +309,8 @@ var _chop_arm: ArmReach = null
 var _head: HeadLook = null
 ## What lets the legs hang when afloat.
 var _legs: FloatingLegs = null
+## What bends the body to [member rowing].
+var _rowing_pose: RowingPose = null
 var _duellist: Duellist = null
 ## How high a toe joint is when its boot's sole is on the floor, in metres
 ## above this node: measured from the rest pose when the character is built.
@@ -836,6 +841,7 @@ func _build(parts: CharacterParts) -> void:
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
 	_show_eyes()
+	_add_rowing_pose()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.amount = reach
@@ -956,6 +962,7 @@ func _hook_whole() -> void:
 	_place_hands()
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
+	_add_rowing_pose()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.upper_bone = StringName(_bone("upperarm_l"))
@@ -1433,6 +1440,7 @@ func _undress() -> void:
 	_chop_arm = null
 	_head = null
 	_legs = null
+	_rowing_pose = null
 	_act_left = 0.0
 	_recovery = &""
 
@@ -1452,10 +1460,22 @@ func _set_chop(through: float, point: Vector3) -> void:
 func _aim_lifts() -> void:
 	var point: Vector3 = hold_up_point()
 	var across: Vector3 = global_basis.x.normalized() * hold_up_spread
+	for lift: ArmReach in _lifts:
+		lift.elbow_pole = Vector3.ZERO
 	if _lifts.size() == 2:
 		# The character faces -Z, so its right hand is towards +X.
 		_lifts[0].target = point - across
 		_lifts[1].target = point + across
+
+
+# Adds what bends the body to [member rowing], before anything that moves
+# the arms, so they reach from where the body has leant to.
+func _add_rowing_pose() -> void:
+	_rowing_pose = RowingPose.new()
+	_rowing_pose.name = "RowingPose"
+	_rowing_pose.stance = rowing
+	_rowing_pose.bones = _whole_bones if _whole else {}
+	skeleton.add_child(_rowing_pose)
 
 
 # Reaches each hand for its grip (see [member grip]).
@@ -1466,6 +1486,9 @@ func _aim_grips() -> void:
 	for side: int in 2:
 		var held: Node3D = grips[side]
 		_lifts[side].amount = grip if is_instance_valid(held) else 0.0
+		# Bent at the elbow to keep the palm on the handle: elbows down and
+		# back, the way they go pulling an oar in. The character faces -Z.
+		_lifts[side].elbow_pole = global_basis.z.normalized() * 0.6 - global_basis.y.normalized()
 		if is_instance_valid(held):
 			_lifts[side].target = held.global_position
 

@@ -149,6 +149,40 @@ func test_with_no_grip_the_fingers_stay_as_the_animation_has_them() -> void:
 	assert_float(index.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.0, 0.001)
 
 
+func test_with_an_elbow_pole_the_palm_lands_on_a_near_target() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	var arm: ArmReach = ArmReach.new()
+	auto_free(arm)
+	arm.palm_share = 0.2
+	var shoulder: Vector3 = _joint(skeleton, "upperarm_l")
+	# Nearer than the arm is long (0.3 + 0.25 * 1.2): the elbow must bend.
+	var target: Vector3 = shoulder + Vector3(0.0, -0.2, 0.25)
+
+	var elbow: Vector3 = arm.elbow_for(skeleton, target, Vector3(0, -1, -1))
+	ArmReach.aim(skeleton, &"upperarm_l", &"lowerarm_l", elbow, 1.0)
+	ArmReach.aim(skeleton, &"lowerarm_l", &"hand_l", target, 1.0)
+
+	assert_vector(arm.palm(skeleton)).is_equal_approx(target, Vector3(0.003, 0.003, 0.003))
+	# Bent the way it was asked: back (towards -Z) and down from the line.
+	var bent: Vector3 = _joint(skeleton, "lowerarm_l") - (shoulder + target) * 0.5
+	assert_float(bent.z).is_less(0.0)
+	# And still the same arm: nothing has stretched.
+	assert_float(_joint(skeleton, "lowerarm_l").distance_to(shoulder)).is_equal_approx(0.3, 0.001)
+
+
+func test_out_of_reach_the_bent_arm_goes_straight_towards_it() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	var arm: ArmReach = ArmReach.new()
+	auto_free(arm)
+	var shoulder: Vector3 = _joint(skeleton, "upperarm_l")
+	var target: Vector3 = shoulder + Vector3(0.0, 0.0, 2.0)
+
+	var elbow: Vector3 = arm.elbow_for(skeleton, target, Vector3.DOWN)
+
+	assert_vector((elbow - shoulder).normalized()).is_equal_approx(Vector3.BACK,
+			Vector3(0.03, 0.03, 0.03))
+
+
 # Gives each hand of [param skeleton] the characters' finger bones: four
 # fingers and a thumb, three joints each, along +Y from the hand.
 func _add_fingers(skeleton: Skeleton3D) -> void:
