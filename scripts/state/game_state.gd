@@ -44,6 +44,11 @@ var clock: GameClock:
 ## Today's customers and takings. Like the clock, created once and never
 ## replaced; [method start_next_day] clears it.
 
+## The purse and keepsakes, which survive the sea (#300).
+var pockets: Pockets:
+	get:
+		return _pockets
+
 ## What conversations remember (flags) and can ask about (facts).
 var dialogue: DialogueState:
 	get:

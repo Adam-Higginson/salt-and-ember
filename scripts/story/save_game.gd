@@ -2,7 +2,7 @@ class_name SaveGame
 extends RefCounted
 ## The voyage so far, kept between plays: which day it is and whether it's
 ## morning, how warm the lantern is,
-## what conversations remember (their flags), and who the player is (their
+## what conversations remember (their flags), the pockets (#300) and who the player is (their
 ## [PlayerLook]). Saved when you wake from sleep in your bunk, loaded by the [Opening].
 ##
 ## A small JSON file in the user folder (Project > Open User Data Folder).
@@ -21,13 +21,13 @@ const VERSION: int = 2
 static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = null,
 		look: PlayerLook.Body = PlayerLook.Body.BOY, pockets: Pockets = null) -> Dictionary:
 	return {
-		"pockets": pockets.to_array() if pockets != null else [],
 		"version": VERSION,
 		"day": time.day if time != null else 1,
 		"morning": time != null and time.is_morning(),
 		"warmth": warmth,
 		"flags": dialogue.to_dict() if dialogue != null else {},
 		"look": PlayerLook.to_text(look),
+		"pockets": pockets.to_dict() if pockets != null else {},
 	}
 
 
@@ -84,8 +84,9 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 		var flags: Dictionary = data.get("flags", {})
 		dialogue.restore(flags)
 	if pockets != null:
-		var kept: Array = data.get("pockets", [])
-		pockets.restore(kept)
+		# A save from before coins has none, which restores empty pockets.
+		var saved: Dictionary = data.get("pockets", {})
+		pockets.restore(saved)
 
 
 ## Who the player was in the saved voyage [param data]. A save from before

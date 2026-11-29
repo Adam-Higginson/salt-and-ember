@@ -1,53 +1,97 @@
 class_name Pockets
 extends RefCounted
-## What you carry in your pockets: small keepsakes you've found (a shell from
-## a rock pool), kept apart from the toolbar. Pockets survive the sea, hands
-## don't: the capsize empties the toolbar and leaves these alone (see "What
-## survives the sea" in the GDD). They're saved with the voyage.
+## What you keep in your pockets (#300): the purse, a count of coins, and a few
+## keepsakes (the rock pool's shell). Pockets survive the sea: they live on
+## the [code]Game[/code] autoload ([code]Game.pockets[/code]) and in the save,
+## while the toolbar belongs to the player node and is empty again when you
+## come aboard. Hands don't survive; pockets do.
 ##
-## The game's is [code]Game.pockets[/code]. Tests make their own. The purse's
-## coins are [code]Game.money[/code] and live elsewhere.
+## The purse is not a toolbar item, and it isn't the old restaurant's
+## [member GameState.money]. Only [method earn] and [method spend] change it.
 
-## Emitted when [param id] goes into the pockets.
+## Emitted when the coin count changes, with the new count and by how much.
+signal coins_changed(coins: int, change: int)
+## Emitted when something new goes in a pocket to stay.
 signal kept(id: StringName)
-var _ids: Dictionary[StringName, bool] = {}
+
+## The coins in the purse. Never negative.
+var coins: int:
+	get:
+		return _coins
+	set(_value):
+		push_error("Pockets: coins is read-only, use earn() or spend()")
+
+var _coins: int = 0
+## Keepsakes by id: things kept for good, not carried in the hands.
+var _keepsakes: Dictionary[StringName, bool] = {}
 
 
-## Puts keepsake [param id] in the pockets. Returns false if it was already
-## there.
-func keep(id: StringName) -> bool:
-	if _ids.has(id):
+## Adds [param amount] coins ([param amount] must be positive).
+func earn(amount: int) -> void:
+	if amount <= 0:
+		push_error("Pockets: amount must be positive, got %d" % amount)
+		return
+	_coins += amount
+	coins_changed.emit(_coins, amount)
+
+
+## Takes [param amount] coins. Without enough, changes nothing and returns
+## false.
+func spend(amount: int) -> bool:
+	if amount <= 0:
+		push_error("Pockets: amount must be positive, got %d" % amount)
 		return false
-	_ids[id] = true
-	kept.emit(id)
+	if amount > _coins:
+		return false
+	_coins -= amount
+	coins_changed.emit(_coins, -amount)
 	return true
 
 
-## Whether keepsake [param id] is in the pockets.
+## Puts keepsake [param id] in a pocket. Keeping one twice does nothing.
+func keep(id: StringName) -> void:
+	if _keepsakes.has(id):
+		return
+	_keepsakes[id] = true
+	kept.emit(id)
+
+
+## Whether keepsake [param id] is in a pocket.
 func has(id: StringName) -> bool:
-	return _ids.has(id)
+	return _keepsakes.has(id)
 
 
-## Every keepsake carried, in the order they were found.
+## The ids of the keepsakes, in the order they were kept.
 func keepsakes() -> Array[StringName]:
-	return _ids.keys()
+	return _keepsakes.keys()
 
 
-## Empties the pockets (a new game).
+## Empties the pockets (a new voyage).
 func reset() -> void:
-	_ids.clear()
+	var had: int = _coins
+	_coins = 0
+	_keepsakes.clear()
+	if had != 0:
+		coins_changed.emit(0, -had)
 
 
-## The keepsakes as plain data, for saving.
-func to_array() -> Array:
-	var data: Array = []
-	for id: StringName in _ids:
-		data.append(String(id))
-	return data
+## The pockets as plain data, for the save.
+func to_dict() -> Dictionary:
+	var ids: Array[String] = []
+	for id: StringName in _keepsakes:
+		ids.append(String(id))
+	return {"coins": _coins, "keepsakes": ids}
 
 
-## Puts saved keepsakes back, replacing the ones there now.
-func restore(data: Array) -> void:
-	_ids.clear()
-	for entry: Variant in data:
-		_ids[StringName(str(entry))] = true
+## Puts back what [method to_dict] saved. A save without pockets (from before
+## coins) leaves them empty.
+func restore(data: Dictionary) -> void:
+	reset()
+	var stored: int = data.get("coins", 0)
+	var saved: int = maxi(0, stored)
+	if saved > 0:
+		_coins = saved
+		coins_changed.emit(_coins, saved)
+	var ids: Array = data.get("keepsakes", [])
+	for id: Variant in ids:
+		keep(StringName(str(id)))
