@@ -1076,3 +1076,11 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
 
+## The stew beat (#299)
+
+**A room built out of sight.** When a place has no interior, a small scene can be built far away in the same world (here 300 m above the island) and the player moved into it behind a fade. It shares the world's lights and physics, so it needs its own walls, floor, ceiling and lamps. *Ours:* `home_stew.tscn`, entered by `StewBeat.enter()`.
+
+**A beat as a small state machine, driven by signals.** An `enum Phase` and public functions that move from one phase to the next, each guarded by "only from the right phase", wired to signals the existing pieces already emit (`CounterSlot.food_made` for the fillet, `CounterSlot.changed` for the pot, `Conversation.ended` for the talks). The steps are public so a test can run the beat without waiting on fades. *Ours:* `StewBeat`.
+
+**Waiting for something deferred.** `call_deferred` runs a function at the end of the frame, after every node's `_ready`: useful when a node needs something another node makes in its own `_ready` (the counters' slots). *Ours:* `StewBeat._wire`.
+

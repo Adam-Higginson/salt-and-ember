@@ -16,7 +16,6 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="veg"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/firewood.tscn" id="wood_pile"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/picture_frame.tscn" id="picture"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/herb_pot.tscn" id="herbpot"]
 
 [sub_resource type="BoxShape3D" id="S_Floor"]
 size = Vector3(6, 0.2, 5)
@@ -174,9 +173,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -2.1)
 
 [node name="Picture" parent="." instance=ExtResource("picture")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.8, -2.48)
-
-[node name="HerbPot" parent="." instance=ExtResource("herbpot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 0.9, -2.1)
 
 [node name="Lamp" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0.2)
