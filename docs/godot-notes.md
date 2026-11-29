@@ -1050,3 +1050,11 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
 
+
+## Finger bones for the kids (#290)
+
+**A bone's rest and its pose.** Every bone has a rest (where the model was made: `get_bone_rest`) and a pose (what the animation or code has set: `get_bone_pose_rotation`). A bone the animation has no track for keeps its rest each frame, so a pose equal to the rest means "nothing moved this bone". *Ours:* `ArmReach.bend(..., only_at_rest)` curls a finger for the relaxed hand only if the clip hasn't moved it, so a Meshy clip (no finger tracks) gets a loose hand and a pack clip (Sword, Harvest) keeps its own fingers.
+
+**Bones named by the humanoid profile.** `SkeletonProfileHumanoid` names every bone of a standard person, fingers included (`LeftIndexProximal`). A bone map on import renames a skeleton's own bones to those, so clips from any file play on it. *Ours:* `tools/meshy/add_fingers.py` adds the kids' fingers already under those names, and `retarget_import.py meshy_fingers` maps each to itself. `CharacterModel.PROFILE_FINGERS` is the table from the packs' names (`index_01_l`) to them, which `ArmReach.finger_names` hands to `close_hand`.
+
+**Typed dictionaries.** `Dictionary[String, String]` says what the keys and values are, so a wrong one is an error when the script loads, not later. *Ours:* `PROFILE_BONES`, `PROFILE_FINGERS` and `ArmReach.finger_names`.

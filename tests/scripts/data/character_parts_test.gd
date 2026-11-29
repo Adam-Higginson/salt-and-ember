@@ -35,7 +35,7 @@ func test_both_kids_are_whole_meshy_characters_with_two_outfits() -> void:
 		var kid: CharacterParts = load(path) as CharacterParts
 		assert_str(kid.whole).override_failure_message(path) \
 				.starts_with("res://assets/third_party/meshy/kid_")
-		assert_str(kid.whole).ends_with("/rig/rigged_character.glb")
+		assert_str(kid.whole).ends_with("/rig/rigged_character_fingers.glb")
 		assert_object(kid.whole_outfit).override_failure_message(path).is_not_null()
 		assert_bool(kid.whole_wardrobe.has(&"sea")).override_failure_message(path).is_true()
 		assert_object(kid.outfit_named(&"sea")).is_same(kid.whole_wardrobe[&"sea"])
@@ -111,7 +111,7 @@ func test_each_kids_everyday_outfit_is_a_whole_model_and_the_sea_coat_is_layers(
 		var kid: CharacterParts = load(path) as CharacterParts
 		var kind: String = "kid_boy" if path.contains("boy") else "kid_girl"
 		assert_str(kid.whole_outfit.model).override_failure_message(path) \
-				.is_equal("res://assets/third_party/meshy/%s_everyday/rig/rigged_character.glb" % kind)
+				.is_equal("res://assets/third_party/meshy/%s_everyday/rig/rigged_character_fingers.glb" % kind)
 		# Layers stay as the fallback when its art isn't there.
 		assert_str(kid.whole_outfit.top).is_not_empty()
 		assert_str(kid.outfit_named(&"sea").model).is_empty()

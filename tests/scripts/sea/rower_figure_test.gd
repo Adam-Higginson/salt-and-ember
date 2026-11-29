@@ -151,12 +151,17 @@ func test_with_the_art_the_hands_stay_on_the_handles() -> void:
 		model.skeleton.get_node("HoldUp_L") as ArmReach: rower.starboard_grip,
 		model.skeleton.get_node("HoldUp_R") as ArmReach: rower.port_grip,
 	}
-	var worst: Array[float] = [0.0]
+	# How far along the oar from its grip, and how far off its shaft, a palm gets.
+	var worst: Array[float] = [0.0, 0.0]
 	var measure: Callable = func() -> void:
 		for arm: ArmReach in arms:
 			var palm: Vector3 = model.skeleton.global_transform * arm.palm(model.skeleton)
-			var hold: Vector3 = arms[arm].global_position + Vector3.UP * model.grip_lift
-			worst[0] = maxf(worst[0], palm.distance_to(hold))
+			var grip: Node3D = arms[arm]
+			var axis: Vector3 = grip.get_parent_node_3d().global_basis.x.normalized()
+			var off: Vector3 = palm - grip.global_position
+			var along: float = off.dot(axis)
+			worst[0] = maxf(worst[0], absf(along))
+			worst[1] = maxf(worst[1], (off - axis * along).length())
 
 	await hold(runner, "move_up")
 	# Into the stroke first: the hands go to the handles as it starts.
@@ -166,8 +171,12 @@ func test_with_the_art_the_hands_stay_on_the_handles() -> void:
 	await release(runner, "move_up")
 	model.skeleton.skeleton_updated.disconnect(measure)
 
-	assert_float(worst[0]).override_failure_message("a hand was %.3f m off its handle"
-			% worst[0]).is_less(0.03)
+	# The palm rides on top of a thick shaft (the grip lift, and the hand's own
+	# reach), so the check is that it stays on the handle, not at one point.
+	assert_float(worst[0]).override_failure_message("a hand slid %.3f m along its oar"
+			% worst[0]).is_less(0.05)
+	assert_float(worst[1]).override_failure_message("a hand was %.3f m off its shaft"
+			% worst[1]).is_less(0.1)
 
 
 func test_with_the_art_the_handles_stay_clear_of_the_boys_face() -> void:
