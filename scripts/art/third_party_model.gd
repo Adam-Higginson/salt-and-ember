@@ -36,7 +36,7 @@ const TUCKED_HAIR_BIT: int = 30
 @export_file("*.gltf", "*.glb") var path: String = "":
 	set(value):
 		path = value
-		if is_inside_tree():
+		if is_inside_tree() and not _holding:
 			dress()
 ## The box the model is fitted into, in metres. Zero keeps its own size.
 ## A rigged model whose armature is scaled (Meshy's are, by 0.01, with their
@@ -108,6 +108,9 @@ static var _loaded: Dictionary[String, PackedScene] = {}
 var model: Node3D = null
 ## The stylised materials on the model now, kept to follow [member style]'s changes.
 var _styled: Array[ShaderMaterial] = []
+## Whether a change is being made that dresses the model once at its end
+## ([method dress_as]), so changing the path and outfit don't each dress it.
+var _holding: bool = false
 
 
 func _ready() -> void:
@@ -142,6 +145,18 @@ func dress() -> bool:
 	_show_stand_ins(false)
 	dressed.emit(true)
 	return true
+
+
+## Draws the model in [param file] wearing [param pieces] (an outfit made of
+## pieces, or null for none), dressing it once for both: a character
+## changing into an outfit that is a whole model of its own, or out of one.
+func dress_as(file: String, pieces: CharacterOutfit) -> void:
+	_holding = true
+	path = file
+	outfit = pieces
+	_holding = false
+	if is_inside_tree():
+		dress()
 
 
 func _fit(node: Node3D) -> void:
@@ -297,7 +312,7 @@ static func _load_model(file: String) -> PackedScene:
 
 # The outfit changed: dress the model again in it.
 func _redress() -> void:
-	if is_inside_tree():
+	if is_inside_tree() and not _holding:
 		dress()
 
 

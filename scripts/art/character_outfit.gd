@@ -8,6 +8,10 @@ extends Resource
 ##
 ## Put one in a [member ThirdPartyModel.outfit]: the pieces are put on the
 ## character's skeleton when its model loads, so they follow every animation.
+##
+## Or an outfit can be a whole model of its own: the character made already
+## wearing it ([member model], #278). [CharacterModel] then draws that model
+## instead of the body, with no pieces on it.
 
 ## The arm bones a long sleeve covers, by a Meshy rig's names and by the
 ## humanoid's (a rig retargeted on import, #278).
@@ -24,6 +28,15 @@ const TRUNK_BONES: PackedStringArray = ["Spine02", "Spine01", "Spine", "Chest", 
 ## The shins, half under the trousers and half in the boots.
 const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "RightLowerLeg"]
 
+## The character already wearing this outfit, as one whole rigged model on
+## the same skeleton as its body (named the same, and retargeted on import
+## the same way, so its moves play on it): worn, it's drawn instead of the
+## body and the pieces below are left off. Empty, or its file not there (a
+## fresh clone), wears the pieces on the body.
+@export_file("*.glb", "*.gltf") var model: String = "":
+	set(value):
+		model = value
+		emit_changed()
 ## The shirt, tunic or chest armour.
 @export_file("*.glb", "*.gltf") var top: String = "":
 	set(value):
@@ -100,6 +113,12 @@ static func covers(slot: StringName) -> PackedStringArray:
 			return PackedStringArray(["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase",
 					"LeftToes", "RightToes"])
 	return PackedStringArray()
+
+
+## Whether this outfit is a whole model of its own ([member model]) and its
+## file is there.
+func is_model() -> bool:
+	return not model.is_empty() and ResourceLoader.exists(model)
 
 
 ## Every slot with a piece in it, slot name to file, in the order they go on.

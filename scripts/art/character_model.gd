@@ -114,10 +114,6 @@ static var packs_enabled: bool = true
 ## The heads already cut from base characters' bodies, by file and mesh, so
 ## changing look doesn't cut them again.
 static var _heads: Dictionary[String, ArrayMesh] = {}
-## Whole characters' bodies with their loose hair marked ([method
-## mark_loose_hair]), by the body mesh and the box, so dressing again
-## doesn't mark them again.
-static var _hair_marked: Dictionary[String, ArrayMesh] = {}
 
 ## The boy's parts.
 @export var boy: CharacterParts
@@ -271,6 +267,9 @@ var _whole_moves: AnimationLibrary = null
 ## name: a Meshy rig's ([constant WHOLE_BONES]) or, retargeted on import,
 ## the humanoid's ([constant PROFILE_BONES]).
 var _whole_bones: Dictionary[String, String] = WHOLE_BONES
+## A whole character's body meshes with its loose hair marked, by the mesh
+## as loaded (see [method _with_hair_marked]).
+var _hair_marked: Dictionary[ArrayMesh, ArrayMesh] = {}
 ## How each of a whole character's hand nodes is turned from its hand bone.
 var _hand_fixes: Dictionary[Node3D, Basis] = {}
 var _hand_bones: Dictionary[Node3D, int] = {}
@@ -715,6 +714,24 @@ static func outfit_for(parts: CharacterParts, bare: bool,
 	return null if bare else parts.outfit_named(called)
 
 
+## The model a whole character built from [param parts] is drawn from,
+## wearing [param outfit]: the outfit's own, if it's a whole model of its own
+## and its file is there ([method CharacterOutfit.is_model]), or else the
+## character's body ([member CharacterParts.whole]).
+static func model_for(parts: CharacterParts, outfit: CharacterOutfit) -> String:
+	if outfit != null and outfit.is_model():
+		return outfit.model
+	return parts.whole
+
+
+## The pieces put on the model [method model_for] picks: the outfit's, or
+## none on an outfit that is a model of its own.
+static func pieces_for(outfit: CharacterOutfit) -> CharacterOutfit:
+	if outfit != null and outfit.is_model():
+		return null
+	return outfit
+
+
 ## A copy of the clip for the animation [param anim_name] in [param source]
 ## (an instanced animation file): the clip called [param wanted]; with none
 ## wanted, the clip of the animation's own name, or else the file's first
@@ -861,8 +878,9 @@ func _build_whole(parts: CharacterParts) -> void:
 	_whole_parts = parts
 	var dresser: ThirdPartyModel = ThirdPartyModel.new()
 	dresser.name = "Whole"
-	dresser.path = parts.whole
-	dresser.outfit = outfit_for(parts, undressed, outfit_name)
+	var wearing: CharacterOutfit = outfit_for(parts, undressed, outfit_name)
+	dresser.path = model_for(parts, wearing)
+	dresser.outfit = pieces_for(wearing)
 	# Always stylised: the body under the clothes is only left undrawn by the
 	# stylised look's shader, so drawn as made its feet show through its boots.
 	dresser.style = WHOLE_STYLE
@@ -971,7 +989,10 @@ func _hook_whole() -> void:
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
 		_whole_meshes.append(mesh_node)
-		var is_body: bool = not String(mesh_node.name).begins_with("Outfit_")
+		# The hair's box is measured on the body; an outfit's own model has
+		# other points.
+		var is_body: bool = dresser.path == _whole_parts.whole \
+				and not String(mesh_node.name).begins_with("Outfit_")
 		if is_body and _whole_parts.whole_loose_hair.has_volume() and mesh_node.mesh is ArrayMesh:
 			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
 					_whole_parts.whole_loose_hair)
@@ -984,12 +1005,14 @@ func _hook_whole() -> void:
 	play(was if _act_left <= 0.0 else Pose.IDLE)
 
 
-# [param body] with its loose hair in [param box] marked, made once.
+# [param body] with its loose hair in [param box] marked, made once for
+# this character, so changing clothes doesn't mark it again. (Kept here, not
+# for every character: a mesh kept past the end of the game is reported as
+# leaked.)
 func _with_hair_marked(body: ArrayMesh, box: AABB) -> ArrayMesh:
-	var key: String = "%d:%s" % [body.get_instance_id(), box]
-	if not _hair_marked.has(key):
-		_hair_marked[key] = mark_loose_hair(body, box)
-	return _hair_marked[key]
+	if not _hair_marked.has(body):
+		_hair_marked[body] = mark_loose_hair(body, box)
+	return _hair_marked[body]
 
 
 # How a whole character's hand node is turned from its hand bone, so that
@@ -1424,7 +1447,8 @@ func _change_outfit() -> void:
 	var dresser: ThirdPartyModel = character as ThirdPartyModel
 	if dresser == null or _whole_parts == null:
 		return
-	dresser.outfit = outfit_for(_whole_parts, undressed, outfit_name)
+	var wearing: CharacterOutfit = outfit_for(_whole_parts, undressed, outfit_name)
+	dresser.dress_as(model_for(_whole_parts, wearing), pieces_for(wearing))
 
 
 func _show_stand_ins(shown: bool) -> void:
