@@ -226,36 +226,40 @@ const PLOTS: Array[Dictionary] = [
 ## reach beyond that, and [constant STREAM_DEEP] how far the bed lies below
 ## the ground it runs through, in metres.
 const STREAM: PackedVector2Array = [
-	Vector2(-17.5, 62.0), Vector2(-18.6, 58.5), Vector2(-16.9, 55.0), Vector2(-18.2, 51.5),
+	Vector2(-17.5, 62.0), Vector2(-18.4, 58.5), Vector2(-16.8, 55.0), Vector2(-18.2, 51.5),
 	Vector2(-17.2, 47.5), Vector2(-17.6, 43.5), Vector2(-15.2, 40.6), Vector2(-13.4, 38.2),
-	Vector2(-12.6, 35.0), Vector2(-11.0, 31.9), Vector2(-10.9, 28.5), Vector2(-9.3, 25.5),
-	Vector2(-10.2, 22.0), Vector2(-8.4, 18.5), Vector2(-8.9, 14.5), Vector2(-7.2, 11.0),
-	Vector2(-7.4, 7.0),
+	Vector2(-12.6, 35.0), Vector2(-11.0, 31.9),
+	# Below the third cottage's path, down the slope that faces the sea: broad
+	# bends, so from a boat it reads as one stream winding down.
+	Vector2(-13.6, 28.4), Vector2(-9.4, 25.2), Vector2(-12.8, 21.4), Vector2(-8.2, 17.8),
+	Vector2(-10.8, 14.0), Vector2(-7.6, 10.6), Vector2(-8.2, 6.0),
 ]
-const STREAM_BED: float = 0.6
+const STREAM_BED: float = 1.0
 const STREAM_BANK: float = 1.5
 const STREAM_DEEP: float = 0.55
 ## Beyond this many metres from the stream nothing asks about it.
 const STREAM_FAR: float = 6.0
-## On steep ground the bed is a staircase of pools with falls between them:
-## steeper than the first of [constant STREAM_STEEP] (rise over run) it
-## starts to step, and each fall is about [constant STREAM_FALL] metres, its
-## pool between [constant STREAM_POOL] metres long.
-const STREAM_STEEP: float = 0.18
-## Steeper than this (rise over run) it doesn't step: it runs down the face.
+## The bed is long, nearly level pools with a ledge between each and the
+## next, which the water spills over (#316): from the sea it has to read as
+## one stream gathering and falling, not a run of rapids. Where the ground
+## falls steeper than the first of [constant STREAM_STEEP] (rise over run) a
+## pool is cut level into it, between [constant STREAM_POOL] metres long,
+## with a fall at its head between [constant STREAM_FALL] metres tall (each
+## ledge its own height). Where the ground is steeper than
+## [constant STREAM_SHEER] it is a cliff, and the stream goes over it in one
+## fall, down a face no steeper than [constant STREAM_CHUTE].
+const STREAM_STEEP: float = 0.06
 const STREAM_SHEER: float = 0.85
-## The steepest the bed ever is (rise over run, about 50 degrees): where the
-## ground is sheerer the bed is worn back into it as a chute.
-const STREAM_CHUTE: float = 1.2
-const STREAM_FALL: float = 0.9
-const STREAM_POOL: Vector2 = Vector2(1.0, 2.6)
+const STREAM_CHUTE: float = 3.0
+const STREAM_FALL: Vector2 = Vector2(0.7, 1.9)
+const STREAM_POOL: Vector2 = Vector2(3.5, 11.0)
 ## At the foot of a fall taller than [constant STREAM_PLUNGE_FROM] metres
 ## there is a plunge pool: the bed is [constant STREAM_PLUNGE_WIDER] wider
 ## (as a share of its width), narrowing back over
 ## [constant STREAM_PLUNGE_REACH] metres downstream.
 const STREAM_PLUNGE_FROM: float = 0.3
-const STREAM_PLUNGE_WIDER: float = 0.9
-const STREAM_PLUNGE_REACH: float = 1.8
+const STREAM_PLUNGE_WIDER: float = 0.45
+const STREAM_PLUNGE_REACH: float = 2.5
 ## Where it crosses a path it is a ford: the walkway dips this far, and
 ## stepping stones stand in it.
 const STREAM_FORD: float = 0.22
@@ -538,7 +542,7 @@ static func stream_length() -> float:
 static func stream_width(far: float) -> float:
 	var swell: float = 0.5 + 0.5 * sin(far * 0.83 + 1.3) * sin(far * 0.31 + 0.4)
 	var pool: float = 1.0 - smoothstep(0.0, 3.0, far)
-	return 0.75 + 0.6 * swell + 1.1 * pool
+	return 0.8 + 0.45 * swell + 0.6 * pool
 
 
 ## How far (x, z) is from the middle of the stream, in metres, and how far

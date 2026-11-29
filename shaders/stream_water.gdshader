@@ -21,25 +21,25 @@ render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
-uniform vec4 shallow_colour : source_color = vec4(0.45, 0.70, 0.72, 1.0);
-uniform vec4 deep_colour : source_color = vec4(0.12, 0.36, 0.45, 1.0);
+uniform vec4 shallow_colour : source_color = vec4(0.42, 0.55, 0.88, 1.0);
+uniform vec4 deep_colour : source_color = vec4(0.24, 0.31, 0.74, 1.0);
 uniform vec4 foam_colour : source_color = vec4(0.94, 0.97, 0.98, 1.0);
 // The sky the surface mirrors, added where you look along it.
-uniform vec4 sky_colour : source_color = vec4(0.80, 0.66, 0.68, 1.0);
+uniform vec4 sky_colour : source_color = vec4(0.72, 0.62, 0.86, 1.0);
 // How fast the water runs in a pool and down a fall (metres a second).
-uniform float flow_speed = 0.8;
+uniform float flow_speed = 0.55;
 uniform float fall_speed = 3.2;
 // Water this deep (metres, along your line of sight) has its full colour;
 // thinner than [member foam_depth] it foams against what it touches.
-uniform float full_depth = 0.45;
-uniform float foam_depth = 0.07;
+uniform float full_depth = 0.3;
+uniform float foam_depth = 0.035;
 // How strongly the water's own colour covers the bed at full depth.
-uniform float opacity : hint_range(0.0, 1.0) = 0.8;
+uniform float opacity : hint_range(0.0, 1.0) = 0.93;
 // The ripples: how many span a metre across and along, how much they tilt
 // the surface, and how far they bend the bed seen through them.
 uniform vec2 ripple_scale = vec2(5.0, 1.7);
-uniform float ripple_strength : hint_range(0.0, 1.0) = 0.4;
-uniform float refraction : hint_range(0.0, 0.1) = 0.018;
+uniform float ripple_strength : hint_range(0.0, 1.0) = 0.18;
+uniform float refraction : hint_range(0.0, 0.1) = 0.008;
 
 varying float steep;
 varying float churn;
@@ -113,7 +113,8 @@ void fragment() {
 	float depth = smoothstep(0.0, full_depth, thick);
 	vec3 colour = mix(shallow_colour.rgb, deep_colour.rgb, depth);
 	// Brighter along the streaks' crests.
-	colour += vec3(0.08) * smoothstep(0.55, 0.85, here);
+	// A pool is calm: only faint lighter lines drawn along the flow.
+	colour += vec3(0.07, 0.08, 0.10) * smoothstep(0.62, 0.82, here) * (1.0 - steep);
 
 	// White water. Down a fall: streaks, finer than the ripples, sliding
 	// fast. At its foot: boiling white that breaks into drifting patches.
@@ -126,23 +127,25 @@ void fragment() {
 	float churn_foam = smoothstep(1.0 - churn * 0.95, 1.15 - churn * 0.75, patches + churn * 0.45);
 	float contact = smoothstep(foam_depth, 0.0, thick)
 			* smoothstep(0.3, 0.6, noise(vec2(UV.x * 6.0, (UV.y - slide * 0.5) * 4.0)));
-	float foam = clamp(max(max(fall_foam, churn_foam), contact * 0.9), 0.0, 1.0);
+	// White only where the water breaks: over a lip, down a fall and where
+	// it strikes the pool below; barely a thread of it along the banks.
+	float foam = clamp(max(max(fall_foam, churn_foam), contact * 0.3), 0.0, 1.0);
 	// A fall's white has the water's blue in the shadows between its streaks.
 	vec3 white = mix(foam_colour.rgb, mix(shallow_colour.rgb, foam_colour.rgb, 0.45),
 			steep * (1.0 - smoothstep(0.3, 0.75, streaks)));
 
 	// The sky, mirrored where you look along the water.
 	float glance = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	colour = mix(colour, sky_colour.rgb, glance * 0.5);
+	colour = mix(colour, sky_colour.rgb, glance * 0.3);
 	colour = mix(colour, white, foam);
 
 	// The water's own colour over the bed, by how deep it is; the bed is put
 	// through as light, so the sun isn't laid on it twice.
-	float cover = clamp(max(opacity * mix(0.35, 1.0, depth), foam), 0.0, 1.0);
+	float cover = clamp(max(opacity * mix(0.72, 1.0, depth), foam), 0.0, 1.0);
 	ALBEDO = colour * cover;
 	EMISSION = bed * (1.0 - cover);
 	ROUGHNESS = mix(0.05, 0.6, foam);
 	SPECULAR = 0.6 * cover;
 	// Thinning to nothing at its very edge.
-	ALPHA = clamp(smoothstep(0.0, 0.03, thick) * shows, 0.0, 1.0);
+	ALPHA = clamp(smoothstep(0.0, 0.05, thick) * shows, 0.0, 1.0);
 }

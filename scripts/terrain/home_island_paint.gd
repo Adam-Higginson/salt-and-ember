@@ -73,8 +73,10 @@ const PATH_STONES: float = 0.95
 ## view from the sea.
 const NEAR_PATH: Vector2 = Vector2(9.0, 15.0)
 const NEAR_PATH_STEEPEN: float = 0.3
+## A bank of the stream steeper than this (rise over run) is painted rock.
+const STREAM_BANK_ROCK: float = 0.6
 ## The stream's own texture reaches this far past its bed's edge, metres.
-const STREAM_BED_PAST: float = 1.0
+const STREAM_BED_PAST: float = 0.3
 const SOIL_FROM: float = 0.45
 const SOIL_TO: float = 0.75
 
@@ -225,9 +227,15 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 				spot.base = STREAM_BED
 				spot.overlay = STREAM_BED
 				spot.blend = 0.0
+			elif slope > STREAM_BANK_ROCK:
+				# A steep bank cut by the stream is bare rock, not pebbles
+				# smeared down a wall.
+				spot.base = ROCK
+				spot.overlay = ROCK
+				spot.blend = 0.0
 			elif edge > 0.05 and spot.base == GRASS:
 				spot.overlay = STREAM_BED
-				spot.blend = maxf(edge, bed)
+				spot.blend = maxf(edge, bed) * 0.7
 	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
 		spot.overlay = EARTH

@@ -37,11 +37,11 @@ const SPRING_FADE: float = 0.6
 const FALL_SLOPE: Vector2 = Vector2(0.3, 1.1)
 ## Bank stones: how likely one stands on each side at each cross-piece, how
 ## big (metres across), and how far out from the bed's edge.
-const BANK_CHANCE: float = 0.55
+const BANK_CHANCE: float = 0.16
 const BANK_SIZE: Vector2 = Vector2(0.16, 0.46)
 const BANK_OUT: Vector2 = Vector2(0.1, 0.65)
 ## Rocks standing in the water: how likely at each cross-piece, and how big.
-const ROCK_CHANCE: float = 0.07
+const ROCK_CHANCE: float = 0.02
 const ROCK_SIZE: Vector2 = Vector2(0.3, 0.6)
 ## No stone within this of a path's middle (the stepping stones go there).
 const PATH_CLEAR: float = 1.4
@@ -56,6 +56,8 @@ const CHURN_REACH: float = 1.8
 const FALL_LEAST: float = 0.3
 const LIP_SIZE: Vector2 = Vector2(0.5, 0.85)
 const SPRAY_FROM: float = 0.55
+## How wide the patch of white water is where the stream meets the sea.
+const MOUTH_FOAM: float = 5.0
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
 
@@ -217,6 +219,8 @@ func build(stone_material: Material) -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
+	if ended:
+		_add_mouth(points[rows - 1], (points[rows - 1] - points[maxi(rows - 4, 0)]).normalized())
 	stones = bank_spots.size()
 	_add("BankStones", bank_spots, bank_tints, stone_material, 500, StoneMesh.PEBBLE)
 	_lay_stepping_stones(stone_material)
@@ -308,30 +312,57 @@ func _add_spray(at: Vector2, water: float, height: float) -> void:
 	add_child(spray)
 
 
+# Where the stream meets the sea: a patch of white water on the sea round
+# its foot, and spray.
+func _add_mouth(at: Vector2, flow: Vector2) -> void:
+	var foot: Vector2 = at + flow * 0.8
+	var patch: MeshInstance3D = MeshInstance3D.new()
+	patch.name = "MouthFoam"
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(MOUTH_FOAM, MOUTH_FOAM)
+	quad.orientation = PlaneMesh.FACE_Y
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.95, 0.95, 0.98, 0.8)
+	material.albedo_texture = _round_fade()
+	quad.material = material
+	patch.mesh = quad
+	patch.position = Vector3(foot.x, 0.12, foot.y)
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(patch)
+	_add_spray(foot, 0.1, 2.0)
+
+
 # A soft round puff that always faces the camera, shared by every spray.
 func _puff() -> QuadMesh:
 	if _puff_mesh != null:
 		return _puff_mesh
-	var round_fade: Gradient = Gradient.new()
-	round_fade.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	round_fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	var picture: GradientTexture2D = GradientTexture2D.new()
-	picture.gradient = round_fade
-	picture.fill = GradientTexture2D.FILL_RADIAL
-	picture.fill_from = Vector2(0.5, 0.5)
-	picture.fill_to = Vector2(1.0, 0.5)
-	picture.width = 64
-	picture.height = 64
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	material.albedo_color = Color(0.96, 0.94, 0.97)
-	material.albedo_texture = picture
+	material.albedo_texture = _round_fade()
 	_puff_mesh = QuadMesh.new()
 	_puff_mesh.material = material
 	return _puff_mesh
+
+
+# A round picture, white in the middle fading to nothing at its rim.
+func _round_fade() -> GradientTexture2D:
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var picture: GradientTexture2D = GradientTexture2D.new()
+	picture.gradient = fade
+	picture.fill = GradientTexture2D.FILL_RADIAL
+	picture.fill_from = Vector2(0.5, 0.5)
+	picture.fill_to = Vector2(1.0, 0.5)
+	picture.width = 64
+	picture.height = 64
+	return picture
 
 
 ## Flat stones along each path through the ford, standing in the water.

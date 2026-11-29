@@ -365,25 +365,36 @@ func _carve_stream() -> void:
 	# as a stream wears a gully. A sheer notch hid the fall at the back of it.
 	for k: int in range(count - 2, -1, -1):
 		beds[k] = minf(beds[k], beds[k + 1] + HomeIslandShape.STREAM_CHUTE * (far[k + 1] - far[k]))
-	# Pools and falls where it is steep: each pool lies level at the height
-	# of its lower end, so the fall is at its head.
+	# Pools and ledges: each pool lies level at the height of its lower end,
+	# so the water spills into it over a ledge at its head. Each ledge has
+	# its own height; a pool runs on until levelling it any further would
+	# make its ledge taller than that, or it reaches a cliff.
 	var at_point: int = 0
 	var pools: int = 0
+	var one_metre: int = roundi(1.0 / STREAM_STEP)
 	while at_point < count - 1:
-		var ahead: int = mini(at_point + roundi(1.0 / STREAM_STEP), count - 1)
+		var ahead: int = mini(at_point + one_metre, count - 1)
 		var slope: float = (beds[at_point] - beds[ahead]) / maxf(far[ahead] - far[at_point], 0.01)
-		# Not on a face steeper than about 40 degrees either: a pool cut level
-		# into that is a slot metres deep, the fall hidden at the back of it.
-		# There the stream runs down the face.
 		if slope < HomeIslandShape.STREAM_STEEP or slope > HomeIslandShape.STREAM_SHEER:
 			at_point += 1
 			continue
-		var length: float = clampf(HomeIslandShape.STREAM_FALL / slope,
-				HomeIslandShape.STREAM_POOL.x, HomeIslandShape.STREAM_POOL.y)
-		var last: int = mini(at_point + roundi(length / STREAM_STEP), count - 1)
+		var ledge: float = lerpf(HomeIslandShape.STREAM_FALL.x, HomeIslandShape.STREAM_FALL.y,
+				fposmod(sin(pools * 12.9898 + 4.1) * 43758.5453, 1.0))
+		var last: int = at_point
+		while last < count - 1:
+			var reach: float = far[last + 1] - far[at_point]
+			if reach > HomeIslandShape.STREAM_POOL.y:
+				break
+			var beyond: int = mini(last + 1 + one_metre, count - 1)
+			var cliff: bool = (beds[last + 1] - beds[beyond]) \
+					/ maxf(far[beyond] - far[last + 1], 0.01) > HomeIslandShape.STREAM_SHEER
+			if reach > HomeIslandShape.STREAM_POOL.x \
+					and (beds[at_point] - beds[last + 1] > ledge or cliff):
+				break
+			last += 1
 		for k: int in range(at_point, last):
 			beds[k] = beds[last]
-		at_point = last
+		at_point = maxi(last, at_point + 1)
 		pools += 1
 	# A ford where it crosses a path: the bed no lower than a little under
 	# the walkway.
