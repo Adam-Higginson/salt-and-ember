@@ -54,11 +54,6 @@ var dialogue: DialogueState:
 	get:
 		return _dialogue
 
-## What's in your pockets: keepsakes that survive the sea (see [Pockets]).
-var pockets: Pockets:
-	get:
-		return _pockets
-
 var stats: DayStats:
 	get:
 		return _stats
