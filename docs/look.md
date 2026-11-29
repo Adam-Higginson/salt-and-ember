@@ -189,6 +189,27 @@ The sun isn't in the frame: it sets over the buoy, on the jetty's side of the is
 
 Cost of the whole island pass (#270, against `main`; GPU timer, RTX 4090, 1440x810, 600 frames a view, two runs each, within 0.04 ms of each other): the hero view 1.10 ms (main 0.88), from the sea 1.14 (0.89), the jetty 1.30 (0.85), mid-slope 1.00 (0.68), the jetty cottage's door 1.28 (0.86), a cliff close-up 1.06 (0.83). So about 0.2 to 0.45 ms more a frame, most where the most terrain and plants are close; on a mid-range card perhaps eight times that. The sea stacks are within the timer's noise (0.00 to 0.03 ms, shown and hidden).
 
+### The evening steps down (#298)
+
+The last evening at home starts at a golden sunset on the jetty and steps down to the dusk above, one step per errand done, never on a clock. `EveningLight` (`scripts/intro/evening_light.gd`, scene `scenes/prototype/intro/evening_light.tscn`, instanced once in `home_waters.tscn`) drives it from one number, `evening`: 0 is sunset and 4 is dusk.
+
+| Step | Name | When | The look |
+|---|---|---|---|
+| 0 | `SUNSET` | the start on the jetty | the sky's sun about 14 degrees up and the key light about 29; gold light on the island, a clear blue-violet sky top and a blue sea catching gold, lamps out |
+| 1 | `LOW_SUN` | the first of fish, herbs and chain | a third of the way to dusk |
+| 2 | `SINKING` | the second | two-thirds; a few windows glow |
+| 3 | `LAST_LIGHT` | the third | nearly dusk; more windows |
+| 4 | `DUSK` | the sundown bells | the lamps light one after another from the jetty up the path, and it is the dusk above exactly |
+
+- **Dusk isn't a file.** `EveningLight` reads the scene's own dusk when it starts (the `Sun`, `Fill` and `SkySun` lights, `home_dusk.tres`, the sky's and the sea's materials) and puts it back value for value at step 4. Retune the dusk as before, and the evening follows.
+- **The earlier steps** are `EveningLook` resources in `data/art/evening/` (`0_sunset.tres` to `3_last_light.tres`). Each holds only what it changes, keyed `part:property`: `sun`, `fill` and `sky_sun` (the lights), `env` (the Environment), `sky` and `water` (shader parameters), and `grade:colors` (the colour ramp). It also says how lit the lamps and windows are (0 to 1). Edit them in the Inspector. Steps 1 to 3 were made as 35, 65 and 88 percent of the way from the sunset look to dusk, so to retune the whole progression, change `0_sunset.tres` and blend the others again.
+- **The sun's direction.** The sea, the spray and the wake paint the sun where the sky does. As `SkySun` sinks, `EveningLight` turns their sun directions by the same amount, so nothing needs matching by hand during the evening. (At dusk the rule in *The painted dusk* still holds.)
+- **Easing.** `step_seconds` (6) per step, sine in and out. `lamp_spread` (0.3) is how much of the last step each lamp takes to fade up: lower lights them more one at a time.
+- **Trying it.** In a debug build, `]` eases to the next step and `[` jumps back one. For sheets: `tools/capture` with `--vary EveningLight:evening=0,1,2,3,4` shoots every view at each step.
+- **The windows** dim with a copy of `window_glow.tres` per cottage (towards `unlit_pane`), and their `WindowLight` with them. The buoy's lamp is never touched: the lantern lights it (#228).
+
+Cost (GPU timer, RTX 4090, 1920x1080, 600 frames each, two runs, the hero view and the jetty): 1.8 to 2.6 ms at sunset, at dusk and while easing between them, all within the timer's noise (the same state measured 0.5 ms apart between runs). At rest it does nothing a frame; while easing it sets about forty material and light values a frame. Sunset is if anything a little cheaper, with the lamps out.
+
 ## What's not stylised
 
 Only characters get the cel shader and outline. Rooms and props keep their own materials (and so their texture detail), and are drawn into the same palette by the light: the warm sun, the ambient colour, and the tone mapping.

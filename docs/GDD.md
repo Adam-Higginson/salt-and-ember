@@ -539,7 +539,7 @@ It begins ashore: about ten minutes on foot on your home island on its last even
 **How it plays.**
 - **On foot**, as on the cove: the player, the free camera and Interact, with the island's walls kept as they are.
 - **The lantern comes along.** He hops off the bow pole and floats at your shoulder (`LanternSpirit`), chattering, and his flame leans toward what's next. That's the only guidance: no markers and no quest log (see Quests). He goes back on his pole when you row out.
-- **The light steps down with progress, never on a clock.** It's sunset when you start. Each errand done, the sun sinks a step, and by the stew the lamps are lit and it's dusk, matching home waters as built. Nobody is rushed.
+- **The light steps down with progress, never on a clock (built, #298).** It's a golden sunset when you start. Each of the fish, the herbs and the chain done (in any order) sinks the sun a step, easing over a few seconds; when the bell-ringer rings the sundown bells the lamps light one after another up the path and it's dusk, exactly as home waters is built, for the stew and the row out. Getting in the boat always brings dusk. `EveningLight` follows the errand's progress by itself; the looks and how to tune them are in `docs/look.md` (*The evening steps down*). Nobody is rushed.
 - **The islanders are human**, like you and your twin. The creature folk (the heron, the rock cook) belong to the fog islands, so meeting them aboard is the first strangeness.
 
 **The beats (main path, about 10 minutes).**
