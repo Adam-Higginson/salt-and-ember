@@ -31,6 +31,9 @@ func before_test() -> void:
 
 func after_test() -> void:
 	_clear_flags()
+	# Models the counters dropped (a fish that became a fillet) are freed at
+	# the end of a frame: let that happen so they aren't left as orphans.
+	await physics_ticks(_runner, 3)
 
 
 func _clear_flags() -> void:
