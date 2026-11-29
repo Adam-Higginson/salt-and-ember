@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1_outfit")
-top = "res://assets/third_party/meshy/kid_girl/layers/start_top.glb"
+top = "res://assets/third_party/meshy/kid_girl/layers/linen_shirt.glb"
+elbow_sleeves = true
+closed_top = true
 legs = "res://assets/third_party/meshy/kid_girl/layers/start_legs.glb"
 feet = "res://assets/third_party/meshy/kid_girl/layers/start_feet.glb"

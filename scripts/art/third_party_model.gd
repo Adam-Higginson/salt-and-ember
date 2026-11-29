@@ -26,6 +26,12 @@ extends Node3D
 ## the model (its animations, say) can find it.
 signal dressed(shown: bool)
 
+## The bit of a body mesh's [code]hidden_bones[/code] that hides its loose
+## hair (marked in its vertex colour's red by [CharacterModel]) under an
+## outfit that tucks hair in. Bones are bits from 0 up, and our rigs have
+## 24, so this one is free.
+const TUCKED_HAIR_BIT: int = 30
+
 ## The model file, under res://assets/third_party/.
 @export_file("*.gltf", "*.glb") var path: String = "":
 	set(value):
@@ -251,12 +257,15 @@ func _wear(node: Node3D) -> void:
 			# No outline on clothes: the outline round a garment's lining
 			# shows through the cloth as dark patches.
 			skinned.set_instance_shader_parameter(&"outline_amount", 0.0)
+			# Its back faces, seen through a sleeve or a hem, are its inside.
+			skinned.set_instance_shader_parameter(&"cloth", 1.0)
 		piece.free()
 	_hide_under_outfit(skeleton)
 
 
 # Tells each of the body's own meshes (not the pieces) which of its skin's
-# bones are under clothing, as a bitmask the shaders read per mesh.
+# bones are under clothing, as a bitmask the shaders read per mesh, and
+# whether its loose hair is tucked in ([constant TUCKED_HAIR_BIT]).
 func _hide_under_outfit(skeleton: Skeleton3D) -> void:
 	var hidden: PackedStringArray = outfit.hidden_bones()
 	for child: Node in skeleton.get_children():
@@ -264,7 +273,9 @@ func _hide_under_outfit(skeleton: Skeleton3D) -> void:
 		if body == null or body.skin == null or String(body.name).begins_with("Outfit_"):
 			continue
 		var mask: int = 0
-		for bind: int in mini(body.skin.get_bind_count(), 32):
+		if outfit.tucks_hair:
+			mask |= 1 << TUCKED_HAIR_BIT
+		for bind: int in mini(body.skin.get_bind_count(), TUCKED_HAIR_BIT):
 			var bone: String = String(body.skin.get_bind_name(bind))
 			if bone.is_empty():
 				bone = skeleton.get_bone_name(body.skin.get_bind_bone(bind))

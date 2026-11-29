@@ -114,6 +114,10 @@ static var packs_enabled: bool = true
 ## The heads already cut from base characters' bodies, by file and mesh, so
 ## changing look doesn't cut them again.
 static var _heads: Dictionary[String, ArrayMesh] = {}
+## Whole characters' bodies with their loose hair marked ([method
+## mark_loose_hair]), by the body mesh and the box, so dressing again
+## doesn't mark them again.
+static var _hair_marked: Dictionary[String, ArrayMesh] = {}
 
 ## The boy's parts.
 @export var boy: CharacterParts
@@ -731,6 +735,28 @@ static func whole_clip(source: Node, anim_name: StringName, wanted: String) -> A
 	return first.duplicate(true) as Animation if first != null else null
 
 
+## A copy of [param body] whose points inside [param box] (in the mesh's own
+## space) have no red in their vertex colour, and every other point is
+## white: the loose hair an outfit that tucks hair in hides (see
+## [member CharacterParts.whole_loose_hair]).
+static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
+	var marked: ArrayMesh = ArrayMesh.new()
+	for surface: int in body.get_surface_count():
+		var arrays: Array = body.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colours: PackedColorArray = PackedColorArray()
+		colours.resize(vertices.size())
+		for at: int in vertices.size():
+			colours[at] = Color.BLACK if box.has_point(vertices[at]) else Color.WHITE
+		arrays[Mesh.ARRAY_COLOR] = colours
+		var flags: int = body.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		marked.add_surface_from_arrays(body.surface_get_primitive_type(surface), arrays, [], {},
+				flags)
+		marked.surface_set_material(surface, body.surface_get_material(surface))
+		marked.surface_set_name(surface, body.surface_get_name(surface))
+	return marked
+
+
 ## Whether a whole character's clip for the animation [param anim_name] plays
 ## once (a strike or a tumble) and doesn't loop.
 static func plays_once(anim_name: StringName) -> bool:
@@ -945,6 +971,10 @@ func _hook_whole() -> void:
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
 		_whole_meshes.append(mesh_node)
+		var is_body: bool = not String(mesh_node.name).begins_with("Outfit_")
+		if is_body and _whole_parts.whole_loose_hair.has_volume() and mesh_node.mesh is ArrayMesh:
+			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
+					_whole_parts.whole_loose_hair)
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
 			_whole_parts.whole_closed_eyes if _whole_head >= 0 else null)
@@ -952,6 +982,14 @@ func _hook_whole() -> void:
 	var was: Pose = pose
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
+
+
+# [param body] with its loose hair in [param box] marked, made once.
+func _with_hair_marked(body: ArrayMesh, box: AABB) -> ArrayMesh:
+	var key: String = "%d:%s" % [body.get_instance_id(), box]
+	if not _hair_marked.has(key):
+		_hair_marked[key] = mark_loose_hair(body, box)
+	return _hair_marked[key]
 
 
 # How a whole character's hand node is turned from its hand bone, so that

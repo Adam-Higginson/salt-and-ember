@@ -6,5 +6,7 @@
 script = ExtResource("1_outfit")
 top = "res://assets/third_party/meshy/kid_girl/layers/sea_coat.glb"
 long_sleeves = true
+closed_top = true
+tucks_hair = true
 legs = "res://assets/third_party/meshy/kid_girl/layers/sea_legs.glb"
 feet = "res://assets/third_party/meshy/kid_girl/layers/sea_feet.glb"

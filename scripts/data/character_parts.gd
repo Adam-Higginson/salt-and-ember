@@ -54,6 +54,12 @@ extends Resource
 ## Where its eyes are, so shut they're drawn closed. None paints over
 ## whatever is eye-coloured, which only reads as shut on some faces.
 @export var whole_closed_eyes: ClosedEyes = null
+## Where its hair hangs down over a shoulder (the girl's braid, #278), as a
+## box in its model's own space as made (metres, facing +Z): an outfit that
+## tucks hair in ([member CharacterOutfit.tucks_hair], the sea coat) hides
+## what's in it, or it would poke through the coat as it moves. An empty
+## box for none.
+@export var whole_loose_hair: AABB = AABB()
 
 ## Every file this look needs. It's only built if all of them are there.
 func files() -> PackedStringArray:
