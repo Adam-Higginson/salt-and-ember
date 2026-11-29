@@ -369,3 +369,25 @@ func _regions_are_on_their_maps(regions: Array[NavigationRegion2D]) -> bool:
 		if NavigationServer2D.map_get_closest_point_owner(map, point) != region.get_rid():
 			return false
 	return true
+
+
+## Talks to [param crewmate] through [param conversation] to the end,
+## picking the last reply (usually goodnight) whenever there's a choice.
+## Returns whether the conversation ended.
+func talk_through(runner: GdUnitSceneRunner, conversation: Conversation, crewmate: Crewmate,
+		player: Player3D) -> bool:
+	var offered: Array[bool] = [false]
+	var on_offered: Callable = func() -> void: offered[0] = true
+	conversation.choices_offered.connect(on_offered)
+	assert_bool(crewmate.start_talking(player)).is_true()
+	for i: int in 400:
+		if not conversation.is_active():
+			break
+		if offered[0]:
+			offered[0] = false
+			# The last reply: round from the first, backwards.
+			conversation.move_choice(-1 - conversation.selected_choice())
+		conversation.press()
+		await physics_ticks(runner, 2)
+	conversation.choices_offered.disconnect(on_offered)
+	return not conversation.is_active()

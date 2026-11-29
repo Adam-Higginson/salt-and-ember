@@ -1083,6 +1083,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Reading ground height from `Terrain3D`.** `terrain.data.get_height(world_point)` gives the height under any point, so a walker can keep its feet on the island without physics rays. *Ours:* `GroundWalker`.
 
 
+## The last evening's errand (#297)
+
+**A static function.** `static func` belongs to the class, not to any one node, so you can call it with no instance: `HomeErrand.count_steps()`. Handy for something worked out purely from saved data. *Ours:* `HomeErrand.count_steps()` counts the errand's flags, and `HomeErrand.find(tree)` finds the errand node (or null).
+
+**Finding a node by group instead of by path.** `get_tree().get_first_node_in_group(&"name")` finds a node anywhere in the running scene without a `NodePath`, so two sub-scenes can work together without knowing where the other sits. *Ours:* the errand finds the bell tower (#301) in `bell_tower`, the lantern finds where to lean in `lantern_leads_to`, and #298 and #299 find the errand in `home_errand`.
+
+**Listening for a flag being set (`flag_changed`).** `Game.dialogue` emits `flag_changed(flag, value)` whenever a `.dlg` file's `set` line (or code) changes a flag, so the talk can stay pure words and a script does what the words imply. *Ours:* the fisherman's `set home_fish` makes `HomeErrand` put the herring on your toolbar.
+
+**`has_method()` and `call()`: talking to a node you don't have the class of.** When a script may or may not exist yet (another branch is building it), check `node.has_method(&"ring")` and call it with `node.call(&"ring", 3)`. That's typed-safe and keeps working once the real class lands. *Ours:* `HomeErrand.ring_bells()` and #301's `BellTower`.
+
+**Waiting in code with `await`.** `await get_tree().create_timer(seconds, false).timeout` pauses a function for that long and carries on from the same line (the `false` means it doesn't tick while the game is paused). *Ours:* the bells wait a few seconds after the round's done, then strike three times.
+
+**Tweening a property.** `create_tween().tween_property(node, ^"loudness", 0.0, 2.0)` changes a value smoothly over time, then `tween_callback` runs a function at the end. *Ours:* `SummitChain` fades the chain's hum out when you step away.
+
 ## The optional finds (#301)
 
 **A node script on a mesh (`extends Node3D` on a `MeshInstance3D`).** A script may extend any ancestor of the node it's attached to. `PocketKeepsake` extends `Node3D`, so it can be dropped on the bunk's shell mesh and just flips `visible`. *Ours:* `your_things.tscn`'s `Shell`.

@@ -1,0 +1,106 @@
+class_name Gatherable3D
+extends Node3D
+## Something growing that you pick by hand: a clump of herbs in a bed, a
+## bush of berries (#297). Interact says "Pick Thyme" and puts one on your
+## toolbar, and the clump is left bare. A clump with [member takes] off is a
+## wrong pick: Interact still tries ([signal picked] says so), but nothing
+## comes away and the clump stays, so whoever owns it can tease you.
+##
+## Whether it can be picked at all is [member Interactable3D.enabled] on its
+## [code]Interactable[/code] (see [method set_pickable]): the errand turns it
+## on once you've been asked for herbs. The greybox is a few leafy blobs in
+## the item's colour, built in code.
+##
+## Scene: [code]scenes/props/gatherable.tscn[/code] (this, an
+## [Interactable3D] with a sphere, and a [GroundSnap] so it sits on the bed
+## whatever the terrain does).
+
+## Emitted when you try to pick it: [param taken] says whether anything came
+## away (false for a wrong pick, or a full toolbar).
+signal picked(item: Item, taken: bool)
+
+## What grows here.
+@export var item: Item
+## Whether picking it gives you one. Off, it's the wrong thing to pick.
+@export var takes: bool = true
+## How many leafy blobs the greybox clump has.
+@export var blobs: int = 7
+## How wide the clump is, in metres.
+@export var spread: float = 0.5
+
+## Whether it's been picked bare.
+var is_bare: bool:
+	get:
+		return _bare
+
+var _bare: bool = false
+var _leaves: Node3D = null
+
+@onready var _interactable: Interactable3D = $Interactable
+
+
+func _ready() -> void:
+	_interactable.describe_interact = prompt
+	_interactable.interacted.connect(pick)
+	_grow_leaves()
+
+
+## What Interact would do: "Pick Thyme", or "" once it's bare.
+func prompt(_player: Player3D) -> String:
+	if item == null or _bare:
+		return ""
+	return "Pick %s" % item.display_name
+
+
+## Picks it for [param player]. Returns whether one came away onto their
+## toolbar.
+func pick(player: Player3D) -> bool:
+	if item == null or _bare:
+		return false
+	var taken: bool = takes and player != null \
+			and player.toolbar.add(ItemInstance.new(item, ItemInstance.MIN_QUALITY))
+	if taken:
+		_bare = true
+		_interactable.enabled = false
+		if _leaves != null:
+			_leaves.visible = false
+	picked.emit(item, taken)
+	return taken
+
+
+## Turns picking on or off (it's still there to see either way).
+func set_pickable(pickable: bool) -> void:
+	if not is_node_ready():
+		await ready
+	_interactable.enabled = pickable and not _bare
+
+
+## Whether Interact on it does anything now.
+func is_pickable() -> bool:
+	return _interactable.enabled
+
+
+# The greybox clump: a few squashed spheres in the item's colour.
+func _grow_leaves() -> void:
+	_leaves = Node3D.new()
+	_leaves.name = "Leaves"
+	add_child(_leaves)
+	var leaf: StandardMaterial3D = StandardMaterial3D.new()
+	leaf.albedo_color = item.color if item != null else Color(0.4, 0.6, 0.3)
+	leaf.roughness = 1.0
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = hash(name)
+	for i: int in blobs:
+		var sphere: SphereMesh = SphereMesh.new()
+		var size: float = rng.randf_range(0.14, 0.22)
+		sphere.radius = size
+		sphere.height = size * 2.0
+		sphere.radial_segments = 8
+		sphere.rings = 4
+		var blob: MeshInstance3D = MeshInstance3D.new()
+		blob.mesh = sphere
+		blob.material_override = leaf
+		var angle: float = TAU * float(i) / float(maxi(blobs, 1)) + rng.randf_range(-0.4, 0.4)
+		var out: float = spread * 0.5 * rng.randf_range(0.2, 1.0)
+		blob.position = Vector3(cos(angle) * out, size * 0.7, sin(angle) * out)
+		_leaves.add_child(blob)
