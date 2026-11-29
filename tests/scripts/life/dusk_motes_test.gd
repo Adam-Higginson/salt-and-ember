@@ -8,8 +8,10 @@ func test_a_motes_glow_fades_to_nothing_at_its_rim() -> void:
 	var quad: QuadMesh = motes._glow_quad()
 	var material: StandardMaterial3D = quad.material as StandardMaterial3D
 	assert_int(material.blend_mode).is_equal(BaseMaterial3D.BLEND_MODE_ADD)
-	var picture: Image = (material.albedo_texture as GradientTexture2D).get_image()
-	var corner: Color = picture.get_pixel(0, 0)
-	var middle: Color = picture.get_pixel(picture.get_width() / 2, picture.get_height() / 2)
-	assert_float(corner.r + corner.g + corner.b).is_less(0.05)
+	var picture: GradientTexture2D = material.albedo_texture as GradientTexture2D
+	assert_int(picture.fill).is_equal(GradientTexture2D.FILL_RADIAL)
+	# Bright in the middle, black (adding nothing) at the rim.
+	var middle: Color = picture.gradient.get_color(0)
+	var rim: Color = picture.gradient.get_color(picture.gradient.get_point_count() - 1)
 	assert_float(middle.r).is_greater(0.8)
+	assert_float(rim.r + rim.g + rim.b).is_less(0.05)

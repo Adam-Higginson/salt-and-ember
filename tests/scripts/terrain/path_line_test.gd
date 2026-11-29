@@ -56,10 +56,13 @@ func test_a_steep_stretch_climbs_in_flights_with_landings_between() -> void:
 	assert_int(line.steps.size()).is_greater(8)
 	var flights: int = 1
 	for i: int in range(1, line.steps.size()):
-		var gap: float = absf(line.steps[i].x - line.steps[i - 1].x)
-		if gap > line.step_sizes[i].y * 1.4:
+		var gap: float = Vector2(line.steps[i].x - line.steps[i - 1].x,
+				line.steps[i].z - line.steps[i - 1].z).length()
+		if gap > line.step_sizes[i].y * 1.6:
 			flights += 1
-	assert_int(flights).is_between(2, 5)
+	# Flights of three to six steps, as in the painted reference.
+	assert_int(flights).is_greater(1)
+	assert_float(float(line.steps.size()) / flights).is_between(3.0, 6.0)
 	# Every step rises evenly in its stretch, a comfortable amount.
 	for size: Vector2 in line.step_sizes:
 		assert_float(size.x).is_between(0.13, PathLine.TALLEST_RISE + 0.001)
@@ -71,14 +74,15 @@ func test_a_steep_stretch_climbs_in_flights_with_landings_between() -> void:
 
 func test_steps_face_the_way_the_path_climbs() -> void:
 	var line: PathLine = _line([Vector3(0, 0, 0), Vector3(0, 4, 12)])
+	# Along the line as it swings, so never more than about 35 degrees off.
 	for step: Vector4 in line.steps:
 		var climb: Vector3 = Basis(Vector3.UP, step.w) * Vector3.BACK
-		assert_float(climb.z).is_greater(0.95)
+		assert_float(climb.z).is_greater(0.8)
 	# Down the other way, they still face uphill.
 	var down: PathLine = _line([Vector3(0, 4, 12), Vector3(0, 0, 0)])
 	for step: Vector4 in down.steps:
 		var climb: Vector3 = Basis(Vector3.UP, step.w) * Vector3.BACK
-		assert_float(climb.z).is_greater(0.95)
+		assert_float(climb.z).is_greater(0.8)
 
 
 func test_a_short_steep_stretch_borrows_length_from_its_turns() -> void:

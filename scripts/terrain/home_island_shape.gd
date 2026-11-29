@@ -189,10 +189,10 @@ const SHELF_MARGIN: float = 2.5
 ## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
 	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.49, 27.7), Vector3(17.6, 10.13, 21.5),
-	Vector3(11.5, 15.57, 34.8), Vector3(0.1, 20.84, 39.6), Vector3(-6.6, 26.45, 46.9),
-	Vector3(9.7, 26.80, 49.0), Vector3(0.3, 38.60, 59.7), Vector3(33.0, 19.91, 68.7),
+	Vector3(11.5, 15.57, 34.8), Vector3(0.3, 20.84, 39.8), Vector3(-6.6, 26.45, 46.9),
+	Vector3(9.8, 26.80, 50.0), Vector3(0.3, 38.60, 59.7), Vector3(33.0, 19.91, 68.7),
 	Vector3(25.9, 28.03, 70.9), Vector3(13.8, 34.95, 72.6), Vector3(-6.8, 32.30, 53.2),
-	Vector3(-13.4, 34.50, 58.9),
+	Vector3(-13.4, 34.50, 58.9), Vector3(9.1, 25.80, 42.0),
 ]
 const LAMP_PAD: float = 1.8
 ## How far from the path's middle its stairs run on untouched by a lamp's pad.
@@ -214,10 +214,12 @@ static var paths: Array[PackedVector3Array] = [
 	Vector3(13.3, 14.37, 31.7),
 	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-2.9, 24.46, 43.0),
 	Vector3(-5.8, 26.45, 45.3),
-	# Up the rock band below the summit (#306): east along the terrace under
-	# it, back west on a ledge climbing along the band, then east again over
-	# the summit's grassy cap, so it zig-zags instead of climbing straight up.
-	Vector3(2.0, 26.5, 47.4), Vector3(8.3, 26.8, 49.0), Vector3(0.5, 29.9, 50.4),
+	# Up the rock band below the summit (#306): east across the terrace (round
+	# the south of the bell tower's spot, #301), north to the band, back west
+	# on a ledge climbing along it, then east again over the summit's grassy
+	# cap, so it zig-zags instead of climbing straight up.
+	Vector3(0.5, 25.6, 42.2), Vector3(8.0, 25.8, 43.0), Vector3(8.5, 26.8, 49.0),
+	Vector3(0.5, 29.9, 50.4),
 	Vector3(-6.0, 32.3, 54.5), Vector3(-12.0, 34.5, 58.6), Vector3(-1.0, 38.6, 60.2),
 	Vector3(-4.2, 40.0, 64.6)]),
 	# Along the hillside to the third cottage.
@@ -353,6 +355,7 @@ func height_at(x: float, z: float) -> float:
 		h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0)
 	h = _lay_shelves(x, z, h)
 	h = _lay_path(x, z, h, slope)
+	h = _keep_shelves(x, z, h)
 	# The fixed pieces last, so nothing laid before can cut under them.
 	h = _lay_footings(x, z, h)
 	h = maxf(h, _rock_height(x, z))
@@ -626,11 +629,36 @@ func _lay_shelves(x: float, z: float, h: float) -> float:
 	return lerpf(h, height / total, strongest) if strongest > 0.0 else h
 
 
+## The cottages' footprints, and a metre round them, stay flat at their own
+## height, whatever a path's banks would do to the ground there (#306).
+func _keep_shelves(x: float, z: float, h: float) -> float:
+	for i: int in SHELVES.size():
+		var out: float = outside_shelf(i, x, z)
+		var core: float = 1.0 - smoothstep(0.3, 1.0, out)
+		# Not on a path's walkway climbing away from the door (no path runs
+		# through a cottage itself, only over the edge of its garden).
+		if core > 0.0:
+			core *= _off_walkway(x, z)
+		if core > 0.0:
+			var pos: Vector3 = SHELVES[i]["pos"]
+			h = lerpf(h, pos.y, core)
+	return h
+
+
+## 0 on a path's walkway, rising to 1 a metre beyond its edge.
+func _off_walkway(x: float, z: float) -> float:
+	return smoothstep(PATH_HALF_WIDTH, PATH_HALF_WIDTH + 1.0, path_at(x, z).x)
+
+
 ## The summit's plateau under the mooring, the lamps' pads and the bed under
 ## the jetty: the pieces that never move, met by the ground.
 func _lay_footings(x: float, z: float, h: float) -> float:
-	var plateau: float = 1.0 - smoothstep(PLATEAU_RADIUS, PLATEAU_RADIUS + 1.5,
-			Vector2(x, z).distance_to(CENTRE))
+	var from_centre: float = Vector2(x, z).distance_to(CENTRE)
+	var plateau: float = 1.0 - smoothstep(PLATEAU_RADIUS, PLATEAU_RADIUS + 1.5, from_centre)
+	# The path climbing onto it cuts through its rim rather than being lifted
+	# by it (#306).
+	if plateau > 0.0:
+		plateau *= _off_walkway(x, z)
 	h = lerpf(h, SUMMIT, plateau)
 	for lamp: Vector3 in LAMPS:
 		var pad: float = 1.0 - smoothstep(LAMP_PAD, LAMP_PAD + 0.95,
@@ -703,6 +731,10 @@ func _lay_path(x: float, z: float, h: float, natural: float) -> float:
 	if lowest <= highest:
 		laid = _smooth_min(_smooth_max(h, lowest), highest, PATH_ROUND)
 		laid = clampf(laid, lowest, highest)
+	elif nearest <= PATH_HALF_WIDTH + 0.1:
+		# Two stretches disagree here, but this is a walkway: it wins, and the
+		# other stretch's shoulder ends in a step (a wall is built there).
+		laid = _nearest_piece(x, z, 1).y
 	var weight: float = 1.0 - smoothstep(PATH_REACH - 2.5, PATH_REACH, nearest)
 	return lerpf(h, laid, weight)
 

@@ -43,7 +43,7 @@ func test_the_map_is_baked_over_the_whole_island() -> void:
 
 
 func test_no_carpet_on_the_paths_stones() -> void:
-	for path: PackedVector3Array in HomeIslandShape.paths:
+	for path: PackedVector3Array in HomeIslandShape.walked(0.5):
 		for i: int in path.size() - 1:
 			var a: Vector2 = Vector2(path[i].x, path[i].z)
 			var b: Vector2 = Vector2(path[i + 1].x, path[i + 1].z)

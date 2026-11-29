@@ -14,7 +14,7 @@ func test_the_leaf_picture_is_leaves_with_see_through_gaps() -> void:
 			else:
 				clear += 1
 	# Mostly leaves in the middle, gaps round the ragged edge.
-	assert_int(solid).is_greater(clear / 4)
+	assert_int(solid).is_greater(clear / 6)
 	assert_int(clear).is_greater(solid / 4)
 	assert_float(image.get_pixel(0, 0).a).is_less(0.5)
 

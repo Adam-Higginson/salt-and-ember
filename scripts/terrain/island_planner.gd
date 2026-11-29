@@ -569,9 +569,10 @@ func _build_formation(site: Vector4, major: bool) -> bool:
 	if size_now.x < smallest.x or size_now.x > largest.x or size_now.y < smallest.y \
 			or size_now.y > largest.y:
 		return false
-	# Every piece clear of the path, doors, cottages, lamps, jetty and washing.
+	# Every piece clear of the path, doors, cottages, lamps, jetty and washing,
+	# and every face looking downhill, not into a slope (#306).
 	for piece: Spot in pieces:
-		if not _cliff_clear(piece):
+		if not _cliff_clear(piece) or (not piece.ledge and _faces_uphill(piece)):
 			return false
 	var index: int = formations.size()
 	for piece: Spot in pieces:
@@ -831,6 +832,16 @@ func _add_boulder(at: Vector2, scale: float) -> bool:
 	return true
 
 
+## Whether a cliff piece's face looks into a slope: the ground three metres
+## in front of it is 0.4 m or more above the ground three metres behind
+## (#306).
+func _faces_uphill(piece: Spot) -> bool:
+	var forward: Vector2 = Vector2(sin(piece.yaw), cos(piece.yaw))
+	var here: Vector2 = Vector2(piece.position.x, piece.position.z)
+	return _h(here.x + forward.x * 3.0, here.y + forward.y * 3.0) \
+			>= _h(here.x - forward.x * 3.0, here.y - forward.y * 3.0) + 0.4
+
+
 # --- Rock in the paths' banks (#306) ----------------------------------------
 
 ## Where a path cuts into a steep bank, the heightmap (a point every half
@@ -899,6 +910,10 @@ func _add_bank_rock(mid: Vector2, out: Vector2, path_height: float, rise: float,
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		if Vector2(lamp.x, lamp.z).distance_to(centre) < 2.5:
 			return
+	# Like every cliff piece, it faces downhill (where two stretches of a
+	# zig-zag pass, it may not).
+	if _faces_uphill(spot):
+		return
 	spot.ground = path_height
 	_spots.append(spot)
 	_taken.append(Vector3(centre.x, centre.y, 1.2))
@@ -1606,7 +1621,9 @@ func _place_door_props() -> void:
 		var middle: Vector2 = Vector2(pos.x, pos.z)
 		for side: float in [1.0, -1.0]:
 			var along: float = _rng.randf_range(2.9, 3.4)
-			var group: int = _rng.randi_range(1, 3)
+			# Two or three: the paths' banks leave less level ground by some
+			# doors than there was (#306).
+			var group: int = _rng.randi_range(2, 3)
 			for _k: int in group:
 				var model: String = _choose(IslandModels.DOOR_PROPS)
 				# Not the same thing twice in a row.

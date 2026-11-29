@@ -159,8 +159,10 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 	var path_weight: float = 1.0 - smoothstep(PATH_STONES - 0.3, PATH_STONES + 0.3, path.x)
 	var home: float = _home(x, z)
 	var near: float = 1.0 - smoothstep(NEAR_PATH.x, NEAR_PATH.y, path.x)
+	# Round a cottage the ground stays grass, but not a steep bank a path cuts
+	# beside it.
 	var steep: float = maxf(rock_at(x, z, slope + NEAR_PATH_STEEPEN * near),
-			coast_rock(x, z, h)) * (1.0 - home)
+			coast_rock(x, z, h)) * (1.0 - home * (1.0 - near * smoothstep(0.7, 1.0, slope)))
 	if lip > 0.0:
 		var tongues: float = smoothstep(-0.35, 0.25, _edge.get_noise_2d(x * 0.6, z * 0.6))
 		steep *= 1.0 - lip * tongues * SPILL
@@ -177,7 +179,7 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 		spot.blend = wet
 	# Soil breaking through the turf on the steeper banks beside the paths,
 	# in pockets, on the way from grass to rock.
-	var soil: float = smoothstep(SOIL_FROM, SOIL_TO, slope) * near * (1.0 - home) \
+	var soil: float = smoothstep(SOIL_FROM, SOIL_TO, slope) * near \
 			* smoothstep(-0.25, 0.25, _edge.get_noise_2d(x * 1.3 + 17.0, z * 1.3))
 	if spot.base == GRASS and soil > spot.blend and soil > 0.05:
 		spot.overlay = EARTH

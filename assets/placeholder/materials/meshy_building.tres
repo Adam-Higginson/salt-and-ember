@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+[gd_resource type="ShaderMaterial" load_steps=4 format=3 uid="uid://z7vyzw1eyz2qz"]
 
 [ext_resource type="Shader" path="res://shaders/meshy_prop.gdshader" id="1_shader"]
 

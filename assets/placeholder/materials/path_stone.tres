@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+[gd_resource type="ShaderMaterial" load_steps=4 format=3 uid="uid://k1zfidwq2raea"]
 
 [ext_resource type="Shader" path="res://shaders/path_stone.gdshader" id="1_shader"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_albedo.webp" id="2_albedo"]

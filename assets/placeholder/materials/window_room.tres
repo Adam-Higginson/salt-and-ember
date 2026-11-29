@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://mq6k4mtgg7wn7"]
 
 [ext_resource type="Shader" path="res://shaders/window_pane.gdshader" id="1_shader"]
 

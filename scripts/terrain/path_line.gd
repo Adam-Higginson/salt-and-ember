@@ -45,7 +45,7 @@ const STEEP_TREAD: float = 0.34
 ## landings between flights climb more.
 const TALLEST_RISE: float = 0.21
 ## How much of a stretch the steps may take, at most.
-const STEPS_SHARE: float = 0.92
+const STEPS_SHARE: float = 0.8
 ## Steps come in flights of about this many.
 const FLIGHT: int = 4
 

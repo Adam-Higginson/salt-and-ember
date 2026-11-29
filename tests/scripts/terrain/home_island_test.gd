@@ -48,7 +48,8 @@ func test_each_lamp_stands_on_a_level_pad() -> void:
 
 
 func test_the_path_follows_the_heights_it_was_given() -> void:
-	for path: PackedVector3Array in HomeIslandShape.paths:
+	# Along the walked line (#306), which rounds the control points' corners.
+	for path: PackedVector3Array in HomeIslandShape.walked(1.0):
 		for point: Vector3 in path:
 			assert_float(_shape.height_at(point.x, point.z)).override_failure_message(
 					"The path at %s" % point).is_equal_approx(point.y, 0.3)
@@ -125,8 +126,8 @@ func test_every_dressing_piece_is_grounded() -> void:
 	assert_int(dressing.get_child_count()).is_greater(0)
 	for piece: Node in dressing.get_children():
 		# The plants are drawn through MultiMeshes and checked by the planner's
-		# tests; the steps likewise, by the stair path's.
-		if piece is IslandPlants or piece.name == &"Steps":
+		# tests; the paths' stones likewise, by the stair path's (#306).
+		if piece is IslandPlants or piece is PathStones:
 			continue
 		assert_bool(piece.is_in_group(GroundSnap.GROUNDED_GROUP)).override_failure_message(
 				"%s wasn't dropped onto the ground" % piece.name).is_true()

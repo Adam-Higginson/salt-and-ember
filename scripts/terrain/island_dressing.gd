@@ -45,7 +45,7 @@ const BANK_WALL_TOP: float = 0.75
 ## from the walked paths ([PathLine], #306). They are this wide (the
 ## walkway's width), and stand this far proud of the ramp under them.
 const STEP_WIDTH: float = 1.5
-const STEP_PROUD: float = 0.05
+const STEP_PROUD: float = 0.1
 ## What the paths' stones are drawn with (#306).
 const STONE_MATERIAL: Material = preload("res://assets/placeholder/materials/path_stone.tres")
 ## How far a prop's base is sunk below the lowest ground under it (#281).
@@ -173,6 +173,9 @@ func _pots_at_the_doors() -> void:
 			pots.rotation.y = yaw
 			add_child(pots)
 			GroundSnap.drop(pots, terrain, 0.03)
+			# Not against a path's bank, half buried in it (#306).
+			if GroundSnap.measure(pots, terrain).y <= 0.0:
+				pots.free()
 
 
 ## Retaining walls a piece at a time (#306): on the downhill side only where

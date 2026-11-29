@@ -297,8 +297,9 @@ func test_the_walls_add_up_to_fifty_to_a_hundred_and_forty_metres() -> void:
 		if wall != null and wall.mesh is BoxMesh:
 			length += (wall.mesh as BoxMesh).size.x
 			assert_bool(wall.is_in_group(GroundSnap.GROUNDED_GROUP)).is_true()
-	# The island grew (#270), and so did its paths.
-	assert_float(length).is_between(50.0, 140.0)
+	# The island grew (#270), and so did its paths; the paths' walls stand
+	# only where there's a reason for one since #306, not as a kerb all the way.
+	assert_float(length).is_between(25.0, 140.0)
 
 
 func test_cliff_pieces_are_sunk_into_the_ground_not_floating() -> void:
@@ -423,8 +424,9 @@ func test_the_cliff_pieces_make_ten_to_fifteen_major_formations() -> void:
 			seconds += 1
 	assert_int(majors).is_between(IslandPlanner.MAJOR_FORMATIONS.x, IslandPlanner.MAJOR_FORMATIONS.y)
 	assert_int(seconds).is_between(IslandPlanner.SECONDARY_FORMATIONS.x, IslandPlanner.SECONDARY_FORMATIONS.y)
-	# Every cliff piece belongs to one, and the formation knows it.
-	for cliff: IslandPlanner.Spot in _of(IslandPlanner.Kind.CLIFF):
+	# Every cliff piece but the paths' bank rock belongs to one, and the
+	# formation knows it.
+	for cliff: IslandPlanner.Spot in _formation_rock():
 		assert_int(cliff.formation).is_between(0, _planner.formations.size() - 1)
 		assert_bool(_planner.formations[cliff.formation].pieces.has(cliff)).is_true()
 

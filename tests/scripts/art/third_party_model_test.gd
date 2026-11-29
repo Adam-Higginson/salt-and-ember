@@ -186,7 +186,8 @@ func test_a_surface_material_draws_every_surface_with_its_own_texture() -> void:
 	assert_object(drawn).is_not_null()
 	assert_object(drawn).is_not_same(surface)
 	assert_object(drawn.shader).is_same(surface.shader)
-	assert_object(drawn.get_shader_parameter(&"albedo_texture")).is_same(original.albedo_texture)
+	var texture: Variant = drawn.get_shader_parameter(&"albedo_texture")
+	assert_bool(texture == original.albedo_texture).is_true()
 	assert_that(drawn.get_shader_parameter(&"tint")).is_equal(original.albedo_color)
 	# The buildings' windows glow; the shared material itself is untouched.
 	assert_float(drawn.get_shader_parameter(&"window_glow")).is_greater(0.0)

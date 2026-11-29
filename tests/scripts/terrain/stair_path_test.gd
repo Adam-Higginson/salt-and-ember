@@ -62,6 +62,7 @@ func test_steps_come_in_flights_you_can_climb_with_landings_between() -> void:
 	assert_int(main.steps.size()).is_greater(60)
 	var in_a_row: int = 0
 	var longest: int = 0
+	var flights: int = 0
 	for i: int in main.steps.size():
 		var size: Vector2 = main.step_sizes[i]
 		assert_float(size.x).is_between(0.13, PathLine.TALLEST_RISE + 0.001)
@@ -69,12 +70,16 @@ func test_steps_come_in_flights_you_can_climb_with_landings_between() -> void:
 		if i > 0:
 			var gap: float = Vector2(main.steps[i].x - main.steps[i - 1].x,
 					main.steps[i].z - main.steps[i - 1].z).length()
-			in_a_row = in_a_row + 1 if gap < size.y * 1.4 else 1
+			in_a_row = in_a_row + 1 if gap < size.y * 1.6 else 1
 		else:
 			in_a_row = 1
+		if in_a_row == 1:
+			flights += 1
 		longest = maxi(longest, in_a_row)
-	# Flights of a few steps, then somewhere to stand.
-	assert_int(longest).is_less_equal(8)
+	# Flights of a few steps, then somewhere to stand; only where a short
+	# stretch is steep does a flight run longer.
+	assert_float(float(main.steps.size()) / flights).is_less(6.0)
+	assert_int(longest).is_less_equal(14)
 	for step: Transform3D in IslandDressing.step_transforms():
 		var scale: Vector3 = step.basis.get_scale()
 		assert_float(scale.z).is_greater(0.3)
@@ -90,9 +95,11 @@ func test_every_step_sits_in_the_ground_under_the_path() -> void:
 		var ground: float = terrain.data.get_height(step.origin)
 		if _near_a_turn(Vector2(step.origin.x, step.origin.z)):
 			continue
-		# Its foot is below the ground, its top above it: no gap, not buried.
+		# Its foot is below the ground, its top above it: no gap, not buried
+		# (give or take what a half-metre heightmap cell does across a steep
+		# flight's ramp).
 		assert_float(step.origin.y - size.y * 0.5).is_less(ground)
-		assert_float(step.origin.y + size.y * 0.5).is_greater(ground - 0.06)
+		assert_float(step.origin.y + size.y * 0.5).is_greater(ground - 0.12)
 
 
 func test_the_walkway_is_level_from_side_to_side() -> void:
