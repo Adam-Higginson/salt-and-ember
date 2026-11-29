@@ -202,12 +202,16 @@ func _write(views: Array[CaptureView], toggles: Array[CaptureToggle], shots: Dic
 		return
 	var run: String = CaptureNaming.run_id(Time.get_datetime_dict_from_system(),
 			OS.get_process_id())
+	var index: int = 0
 	for state: String in shots:
 		var taken: Dictionary = shots[state]
+		# Varied values can slug to the same text (-1 and 1): number them.
+		var label: String = "%d-%s" % [index, state] if _varied != null else state
+		index += 1
 		for view_name: String in taken:
 			var image: Image = taken[view_name]
 			var path: String = _opts.out_dir.path_join(
-					CaptureNaming.image_name(_opts.scene, run, view_name, state))
+					CaptureNaming.image_name(_opts.scene, run, view_name, label))
 			var saved: Error = image.save_png(path)
 			if saved != OK:
 				problems.append("Could not save %s (error %d)." % [path, saved])

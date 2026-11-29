@@ -41,8 +41,9 @@ const ERRAND_GROUP: StringName = &"home_errand"
 ## herbs, the chain, the sundown bells. Listened to when there's no errand node.
 const ERRAND_FLAGS: Array[StringName] = [
 	&"home_asked", &"home_fish", &"home_herbs", &"home_chain", &"home_bells"]
-## A window pane shader's brightness uniform (window_pane.gdshader, #306).
-const WINDOW_GLOW: StringName = &"glow"
+## The uniforms a window-glow shader is dimmed by: the Meshy glass's
+## (meshy_prop.gdshader) and a window pane's (window_pane.gdshader, #306).
+const WINDOW_GLOWS: Array[StringName] = [&"window_glow", &"glow"]
 ## The shader parameters that point at the sun, which follow [member sky_sun].
 const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 
@@ -119,12 +120,16 @@ var _tween: Tween = null
 ## One cottage's lit windows and their light, dimmed with copies of the
 ## shared glow so each cottage can come on by itself.
 class CottageWindows:
+	## Panes drawn with an emissive StandardMaterial3D (the greybox glow):
+	## swapped for [member dimmed], this cottage's own copy.
 	var panes: Array[GeometryInstance3D] = []
-	## The panes' own material: an emissive StandardMaterial3D, or a shader
-	## with a [code]glow[/code] uniform (window_pane.gdshader, #306).
-	var glow: Material = null
-	var dimmed: Material = null
-	var glow_level: float = 1.0
+	var glow: StandardMaterial3D = null
+	var dimmed: StandardMaterial3D = null
+	## Shader materials with a glow uniform (the Meshy glass's window_glow,
+	## a pane's glow, #306): the uniform is scaled in place and put back.
+	var shaders: Array[ShaderMaterial] = []
+	var shader_parameters: Array[StringName] = []
+	var shader_levels: Array[float] = []
 	var light: OmniLight3D = null
 	var light_energy: float = 0.0
 	var light_visible: bool = true
@@ -234,6 +239,12 @@ func snap_to(step: int) -> void:
 ## [param from] blended towards [param to] by [param t]: numbers, colours,
 ## vectors and colour lists. Anything else jumps at halfway.
 static func blend(from: Variant, to: Variant, t: float) -> Variant:
+	# A look file writes 3.0 as 3: numbers of either kind blend as numbers.
+	var numbers: Array[int] = [TYPE_INT, TYPE_FLOAT]
+	if numbers.has(typeof(from)) and numbers.has(typeof(to)):
+		var x: float = from
+		var y: float = to
+		return lerpf(x, y, t)
 	if typeof(from) != typeof(to):
 		return to if t >= 0.5 else from
 	match typeof(from):
@@ -445,21 +456,46 @@ func _capture_windows() -> void:
 		var windows: CottageWindows = CottageWindows.new()
 		for child: Node in cottage.get_children():
 			var pane: GeometryInstance3D = child as GeometryInstance3D
-			if pane != null and String(child.name).contains("Window") 					and _glows(pane.material_override):
-				windows.panes.append(pane)
-				windows.glow = pane.material_override
+			if pane != null and String(child.name).contains("Window"):
+				var standard: StandardMaterial3D = pane.material_override as StandardMaterial3D
+				if standard != null and standard.emission_enabled:
+					windows.panes.append(pane)
+					windows.glow = standard
 			var light: OmniLight3D = child as OmniLight3D
 			if light != null and child.name == &"WindowLight":
 				windows.light = light
 				windows.light_energy = light.light_energy
 				windows.light_visible = light.visible
+		# Anything in the cottage drawn with a window-glow shader, at any depth:
+		# a model's glass (its surface overrides) or a pane's override.
+		for found: Node in cottage.find_children("*", "", true, false):
+			var geometry: GeometryInstance3D = found as GeometryInstance3D
+			if geometry != null:
+				_add_glow_shader(windows, geometry.material_override)
+			var mesh_instance: MeshInstance3D = found as MeshInstance3D
+			if mesh_instance != null:
+				for surface: int in mesh_instance.get_surface_override_material_count():
+					_add_glow_shader(windows,
+							mesh_instance.get_surface_override_material(surface))
 		if windows.glow != null:
-			windows.dimmed = windows.glow.duplicate() as Material
-			var shader_glow: ShaderMaterial = windows.glow as ShaderMaterial
-			if shader_glow != null:
-				windows.glow_level = _shader_value(shader_glow, WINDOW_GLOW)
-		if windows.glow != null or windows.light != null:
+			windows.dimmed = windows.glow.duplicate() as StandardMaterial3D
+		if windows.glow != null or windows.light != null or not windows.shaders.is_empty():
 			_windows.append(windows)
+
+
+# Keeps [param material] if it's a shader with a window-glow uniform.
+func _add_glow_shader(windows: CottageWindows, material: Material) -> void:
+	var shader_material: ShaderMaterial = material as ShaderMaterial
+	if shader_material == null or windows.shaders.has(shader_material):
+		return
+	for parameter: StringName in WINDOW_GLOWS:
+		var value: Variant = _shader_value(shader_material, parameter)
+		if typeof(value) == TYPE_FLOAT:
+			var level: float = value
+			windows.shaders.append(shader_material)
+			windows.shader_parameters.append(parameter)
+			windows.shader_levels.append(level)
+			return
 
 
 # --- Showing the light ---
@@ -497,6 +533,10 @@ func _restore_dusk() -> void:
 		for pane: GeometryInstance3D in windows.panes:
 			if is_instance_valid(pane):
 				pane.material_override = windows.glow
+		for k: int in windows.shaders.size():
+			if is_instance_valid(windows.shaders[k]):
+				windows.shaders[k].set_shader_parameter(windows.shader_parameters[k],
+						windows.shader_levels[k])
 		if windows.light != null and is_instance_valid(windows.light):
 			windows.light.light_energy = windows.light_energy
 			windows.light.visible = windows.light_visible
@@ -528,17 +568,15 @@ func _light_windows(level: float) -> void:
 	for i: int in count:
 		var windows: CottageWindows = _windows[i]
 		var own: float = lamp_level(level, i, count, 0.6)
-		var standard: StandardMaterial3D = windows.glow as StandardMaterial3D
-		if standard != null:
-			var dimmed: StandardMaterial3D = windows.dimmed as StandardMaterial3D
-			dimmed.emission_energy_multiplier = standard.emission_energy_multiplier * own
-			dimmed.albedo_color = unlit_pane.lerp(standard.albedo_color, own)
-		elif windows.dimmed is ShaderMaterial:
-			(windows.dimmed as ShaderMaterial).set_shader_parameter(WINDOW_GLOW,
-					windows.glow_level * own)
 		if windows.glow != null:
+			windows.dimmed.emission_energy_multiplier = \
+					windows.glow.emission_energy_multiplier * own
+			windows.dimmed.albedo_color = unlit_pane.lerp(windows.glow.albedo_color, own)
 			for pane: GeometryInstance3D in windows.panes:
 				pane.material_override = windows.dimmed
+		for k: int in windows.shaders.size():
+			windows.shaders[k].set_shader_parameter(windows.shader_parameters[k],
+					windows.shader_levels[k] * own)
 		if windows.light != null:
 			windows.light.light_energy = windows.light_energy * own
 			windows.light.visible = windows.light_visible and own > 0.001
@@ -569,15 +607,6 @@ static func _toward_sun(rotation: Vector3) -> Vector3:
 
 
 # --- Reading and writing one key ---
-
-# Whether a window pane's material glows: emissive, or a shader with a glow.
-static func _glows(material: Material) -> bool:
-	var standard: StandardMaterial3D = material as StandardMaterial3D
-	if standard != null:
-		return standard.emission_enabled
-	var shader_material: ShaderMaterial = material as ShaderMaterial
-	return shader_material != null 			and typeof(_shader_value(shader_material, WINDOW_GLOW)) == TYPE_FLOAT
-
 
 # A shader parameter's value, or the shader's own default when the material
 # leaves it unset (null when there's neither).

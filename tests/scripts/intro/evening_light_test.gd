@@ -238,22 +238,22 @@ func test_a_restored_round_starts_where_it_was() -> void:
 	assert_float(_light.evening).is_equal(float(EveningLight.SINKING))
 
 
-func test_a_window_pane_shader_dims_by_its_glow() -> void:
-	# The island detail pass (#306) draws windows with a shader with a glow.
-	var shader: Shader = Shader.new()
-	shader.code = "shader_type spatial;
-render_mode unshaded;
-uniform float glow = 1.6;
-" 			+ "void fragment() { ALBEDO = vec3(glow); }
-"
-	var pane_material: ShaderMaterial = ShaderMaterial.new()
-	pane_material.shader = shader
-	pane_material.set_shader_parameter("glow", 1.6)
+func test_window_glow_shaders_dim_and_come_back() -> void:
+	# The island detail pass (#306): a pane drawn with a glow uniform, and a
+	# Meshy cottage's glass, a surface override with a window_glow uniform.
+	var pane_material: ShaderMaterial = _glow_material("glow", 0.8)
+	var glass: ShaderMaterial = _glow_material("window_glow", 1.1)
 	var cottage: Node3D = auto_free(Node3D.new())
 	var pane: MeshInstance3D = MeshInstance3D.new()
-	pane.name = "WindowLower"
+	pane.name = "BigWindow"
 	pane.material_override = pane_material
 	cottage.add_child(pane)
+	var model: Node3D = Node3D.new()
+	cottage.add_child(model)
+	var walls: MeshInstance3D = MeshInstance3D.new()
+	walls.mesh = BoxMesh.new()
+	walls.set_surface_override_material(0, glass)
+	model.add_child(walls)
 	add_child(cottage)
 	var dark: EveningLook = EveningLook.new()
 	dark.windows = 0.0
@@ -263,9 +263,37 @@ uniform float glow = 1.6;
 	light.follow_errand = false
 	light.cottages = [cottage]
 	add_child(light)
-	var dimmed: ShaderMaterial = pane.material_override as ShaderMaterial
-	assert_object(dimmed).is_not_same(pane_material)
-	var glow: float = dimmed.get_shader_parameter("glow")
-	assert_float(glow).is_equal(0.0)
+	assert_float(_float_of(pane_material, "glow")).is_equal(0.0)
+	assert_float(_float_of(glass, "window_glow")).is_equal(0.0)
+	light.evening = 0.5
+	assert_float(_float_of(glass, "window_glow")).is_between(0.01, 1.09)
 	light.evening = 1.0
-	assert_object(pane.material_override).is_same(pane_material)
+	assert_float(_float_of(pane_material, "glow")).is_equal(0.8)
+	assert_float(_float_of(glass, "window_glow")).is_equal(1.1)
+
+
+func test_whole_numbers_and_decimals_blend_smoothly() -> void:
+	# A look file writes 3.0 as 3.
+	var number: float = EveningLight.blend(3, 2.0, 0.5)
+	assert_float(number).is_equal_approx(2.5, 0.0001)
+
+
+func _glow_material(parameter: String, level: float) -> ShaderMaterial:
+	var shader: Shader = Shader.new()
+	var lines: PackedStringArray = [
+		"shader_type spatial;",
+		"render_mode unshaded;",
+		"uniform float %s = 1.0;" % parameter,
+		"void fragment() { ALBEDO = vec3(%s); }" % parameter,
+	]
+	shader.code = "\n".join(lines)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = shader
+	# Set as the real materials do: headless tests can't read shader defaults.
+	material.set_shader_parameter(parameter, level)
+	return material
+
+
+func _float_of(material: ShaderMaterial, parameter: String) -> float:
+	var value: float = material.get_shader_parameter(parameter)
+	return value
