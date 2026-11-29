@@ -348,7 +348,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Bump and normal maps, made in a shader.** A normal map tells the lighting which way each point of a flat surface is "really" facing, so a flat plank can be lit as if it had dents and ridges. Usually it's a texture; a shader can also work it out and write it to `NORMAL_MAP`. Because the lighting is real, a moving light makes highlights and shadows slide across the bumps. *Ours:* the ship's carved name (`shaders/carved_name.gdshader`): the slope of each cut is worked out from a mask of the text. The same slopes are also shaded directly by where the lantern is, so the lit and shadowed walls of the letters swing round as he does.
 
-**A SubViewport as a texture you draw yourself.** Put ordinary 2D nodes (here a `Label`) in a `SubViewport` and its picture becomes a texture a shader can read. Set it to draw once and it costs nothing afterwards. *Ours:* `Name/Mask` in `scenes/prototype/intro/stern_watch.tscn` writes "Salt and Ember" in white on black, and the carving is cut wherever that's white. Change the text on `Name` and the carving changes.
+**A SubViewport as a texture you draw yourself.** Put ordinary 2D nodes (here a `Label`) in a `SubViewport` and its picture becomes a texture a shader can read. Set it to draw once and it costs nothing afterwards. *Ours:* `Name/Mask` in `scenes/prototype/intro/stern_watch.tscn` writes "SALT AND EMBER" in white on black, and the carving is cut wherever that's white. Change the text on `Name` and the carving changes.
 
 **`to_local()`.** Turns a place in the world into a place measured from a node: its own origin, its own left and right. Something that depends on "where is the lamp relative to this plank" keeps working whichever way the ship is pointing. *Ours:* `CarvedName` gives its shader the lamp's place this way.
 
@@ -981,3 +981,5 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Callables as hooks.** A `Callable` holds a function you can call later; a lambda (`func(root: Node) -> void: ...`) makes one on the spot. *Ours:* `FlowBeat.prepare` and `start`.
 
 **A camera you make and move yourself.** A `Camera3D` made in code (`Camera3D.new()`, `add_child`, `make_current()`) can be placed anywhere, and `Transform3D.interpolate_with()` blends two placements, turning smoothly as it moves. *Ours:* `HomeTitle` starts one close on the swinging lantern, then sweeps it back over the boat and ends it exactly on the rowing camera.
+
+**A gradient from vertex position.** A `canvas_item` shader can pass `VERTEX.y` to the fragment stage in a `varying`, so a label's text is coloured by where it sits on the line instead of by each glyph's own UV (which would restart every letter). *Ours:* `shaders/logo_gradient.gdshader` on the title's name, set up by `LogoLabel`.
