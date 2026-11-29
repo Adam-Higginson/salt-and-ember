@@ -48,6 +48,12 @@
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 [ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_stew.tscn" id="115_kitchen"]
+[ext_resource type="Script" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="111_fade"]
+[ext_resource type="Resource" path="res://data/tools/chefs_knife.tres" id="112_knife"]
+[ext_resource type="Resource" path="res://data/items/herring.tres" id="113_herring"]
+[ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 
@@ -197,6 +203,9 @@ rings = 4
 
 [sub_resource type="SphereShape3D" id="BoardingReach"]
 radius = 1.5
+
+[sub_resource type="SphereShape3D" id="CottageDoorReach"]
+radius = 1.4
 
 [sub_resource type="ShaderMaterial" id="LogoMaterial"]
 shader = ExtResource("101_logo_shader")
@@ -843,6 +852,45 @@ title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
 hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+
+[node name="Kitchen" parent="." instance=ExtResource("115_kitchen")]
+editor_description = "Your twin's kitchen (#299), built out of sight 300 m above the island. StewBeat fades you in to it from the cottage door; see home_stew.tscn."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 300, 0)
+
+[node name="CottageStep" type="Marker3D" parent="."]
+editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.0, 1.7, 18.6)
+
+[node name="CottageDoor" type="Node3D" parent="."]
+editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.2, 2.6, 19.8)
+
+[node name="Reach" type="Area3D" parent="CottageDoor"]
+script = ExtResource("106_interactable")
+
+[node name="Shape" type="CollisionShape3D" parent="CottageDoor/Reach"]
+shape = SubResource("CottageDoorReach")
+
+[node name="StewFade" parent="." instance=ExtResource("111_fade")]
+
+[node name="Stew" type="Node" parent="." node_paths=PackedStringArray("player", "door", "inside", "outside", "board", "pot", "kitchen_twin", "porch_twin", "porch_animator", "conversation", "fade", "walk")]
+editor_description = "The stew at the cottage (#299): see StewBeat. Opens the cottage door once the flags home_fish and home_herbs are set (the errand, #297); tick Debug Start to try it without. Sets home_stew when your twin has taken over."
+script = ExtResource("110_stew")
+player = NodePath("../Player")
+door = NodePath("../CottageDoor/Reach")
+inside = NodePath("../Kitchen/Entry")
+outside = NodePath("../CottageStep")
+board = NodePath("../Kitchen/Board")
+pot = NodePath("../Kitchen/PotCounter")
+kitchen_twin = NodePath("../Kitchen/Twin")
+porch_twin = NodePath("../Islanders/Twin")
+porch_animator = NodePath("../Islanders/Twin/Animator")
+conversation = NodePath("../Story/Conversation")
+fade = NodePath("../StewFade")
+walk = NodePath("../Walk")
+knife = ExtResource("112_knife")
+fish = ExtResource("113_herring")
+herbs = ExtResource("114_herbs")
 
 [node name="Errand" parent="." node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
 walk = NodePath("../Walk")

@@ -32,6 +32,9 @@ extends Node
 signal came_ashore
 ## Emitted when you tried the boat and the round isn't done: the flags missing.
 signal refused(missing: Array[StringName])
+## Emitted as you get into the boat, before the camera swings round: your twin
+## waves from the door here (#299).
+signal boarding_begun
 ## Emitted when you've got into the boat and the camera is on the rowing view:
 ## the rowing beat starts here.
 signal rowed_out
@@ -80,9 +83,10 @@ const SUMMIT_REACH: float = 4.0
 ## The flags that must be set before the boat will take you.
 @export var required: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain",
 		&"home_stew"]
-## The flags the stand-in sets on visiting the summit (wave 2 shrinks this:
-## the fish, the herbs and the chain are [HomeErrand]'s since #297).
-@export var stand_in_flags: Array[StringName] = [&"home_stew"]
+## The flags the stand-in sets on visiting the summit. Empty now: each errand
+## took its own out as it landed (the fish, the herbs and the chain are
+## [HomeErrand]'s since #297, the stew is #299's).
+@export var stand_in_flags: Array[StringName] = []
 ## Fall below this height and you're put back on the jetty.
 @export var fall_below: float = -8.0
 
@@ -422,6 +426,7 @@ func _say_not_ready() -> void:
 # the rowing view.
 func _begin_boarding() -> void:
 	phase = Phase.BOARDING
+	boarding_begun.emit()
 	player.controls_enabled = false
 	_swing_camera(rowing_camera, boarding_seconds, _finish_boarding)
 	var spirit: LanternSpirit = _spirit()

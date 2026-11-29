@@ -148,6 +148,10 @@ func test_visiting_the_summit_stands_in_for_the_stew() -> void:
 	place_player_3d(_runner, summit.global_position + Vector3(0.0, 0.5, 0.0))
 	await physics_ticks(_runner, 3)
 	assert_bool(_walk.at_summit()).is_true()
+	# The stew is real now (#299), so the stand-in leaves it for you to make.
+	assert_bool(_walk.is_ready()).is_false()
+	assert_array(_walk.missing()).is_equal([&"home_stew"])
+	Game.dialogue.set_flag(&"home_stew")
 	assert_bool(_walk.is_ready()).is_true()
 
 

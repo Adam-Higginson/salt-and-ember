@@ -1,21 +1,19 @@
 # Your twin, at the cottage door on the last evening at home. First drafts:
 # rewrite freely. The errand (#297) is the ask and the reminders; the stew
-# beat itself is #299's (the section marked below).
+# beat is #299's: with the fish and herbs in hand you go in (StewBeat opens
+# the cottage door), and once it's made, this is the goodbye.
 #
 # Flags (see scripts/intro/home_errand.gd): home_asked, home_fish,
-# home_herbs, home_chain, home_bells; home_stew is #299's. The ask comes first
-# whatever else is set: until #299 lands, #305's stand-in sets home_stew on
-# reaching the summit, which mustn't skip it.
+# home_herbs, home_chain, home_bells; home_stew is #299's. The ask comes
+# first, whatever else is set.
 
 ~ start
 ? not home_asked
 -> ask_for
-? home_bells and home_stew
--> after_stew
-? home_bells
--> stew_ready
+? home_stew
+-> done
 ? home_fish and home_herbs
--> got_both
+-> inside
 twin: Fish and herbs. I'm not asking twice.
 -> remind
 
@@ -35,12 +33,6 @@ twin: Thyme and parsley. The beds by the wall.
 twin: And say goodnight to the chain, or you'll be up in the night worrying.
 -> ask
 
-~ got_both
-twin: Ooh, that'll do nicely. Hang on to them till the bells go.
-? not home_chain
-twin: Go and do the chain first. You always do the chain.
--> ask
-
 ~ ask
 - (Ask about the stew) -> stew
 - (Off you go) -> END
@@ -49,10 +41,10 @@ twin: Go and do the chain first. You always do the chain.
 twin: Fish stew. Same as always. Back by supper, and don't be late.
 -> ask
 
-# ---- #299 (the stew at the cottage) replaces the two sections below. ----
+~ inside
+twin: You've got them! Come in, the board's ready.
+-> END
 
-~ stew_ready
-twin: There's the bells. Come on then, give them here.
-
-~ after_stew
+~ done
 twin: Go on, the tide won't wait. Back by supper.
+-> END
