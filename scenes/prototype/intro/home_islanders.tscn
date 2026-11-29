@@ -37,10 +37,28 @@ talk = &"fisherman"
 [node name="Head" parent="Fisherman" index="3"]
 who = &"fisherman"
 
+[node name="Meshy" parent="Fisherman/Model" index="3"]
+path = "res://assets/third_party/meshy/fisherman/rig/rigged_character.glb"
+
+[node name="Animator" parent="Fisherman" index="5"]
+idle_animation = &"Idle_03"
+talk_animations = Array[StringName]([&"Talk_with_Hands_Open", &"Talk_with_Left_Hand_on_Hip"])
+listen_animation = &"Idle_03"
+walk_animation = &"walk"
+walk_animation_from = "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
+borrowed = Dictionary[StringName, String]({
+&"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Talk_with_Hands_Open",
+&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Talk_with_Left_Hand_on_Hip",
+&"Idle_03": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Idle_03",
+&"Male_Bend_Over_Pick_Up": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Male_Bend_Over_Pick_Up"
+})
+
 [node name="Routine" parent="Fisherman" index="6" node_paths=PackedStringArray("home", "errand")]
 home = NodePath("../../Spots/FishermanNets")
 errand = NodePath("../../Spots/FishermanBasket")
 coat_colour = Color(0.2, 0.32, 0.42, 1)
+home_animation = &"Idle_03"
+errand_animation = &"Male_Bend_Over_Pick_Up"
 
 [node name="Gardener" parent="." instance=ExtResource("1_islander")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.0, 14.29, 30.6)
@@ -50,10 +68,28 @@ talk = &"gardener"
 [node name="Head" parent="Gardener" index="3"]
 who = &"gardener"
 
+[node name="Meshy" parent="Gardener/Model" index="3"]
+path = "res://assets/third_party/meshy/gardener/rig/rigged_character.glb"
+
+[node name="Animator" parent="Gardener" index="5"]
+idle_animation = &"Idle_03"
+talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
+listen_animation = &"Idle_03"
+walk_animation = &"walk"
+walk_animation_from = "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
+borrowed = Dictionary[StringName, String]({
+&"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb#Talk_with_Right_Hand_Open",
+&"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb#Talk_with_Left_Hand_Raised",
+&"Idle_03": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb#Idle_03",
+&"Female_Crouch_Pick_Up_Place_Side": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb#Female_Crouch_Pick_Up_Place_Side"
+})
+
 [node name="Routine" parent="Gardener" index="6" node_paths=PackedStringArray("home", "errand")]
 home = NodePath("../../Spots/GardenerBeds")
 errand = NodePath("../../Spots/GardenerWater")
 coat_colour = Color(0.36, 0.5, 0.3, 1)
+home_animation = &"Idle_03"
+errand_animation = &"Female_Crouch_Pick_Up_Place_Side"
 
 [node name="BellRinger" parent="." instance=ExtResource("1_islander")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 24.46, 41.2)
@@ -63,9 +99,25 @@ talk = &"bell_ringer"
 [node name="Head" parent="BellRinger" index="3"]
 who = &"bell_ringer"
 
+[node name="Meshy" parent="BellRinger/Model" index="3"]
+path = "res://assets/third_party/meshy/bell_ringer/rig/rigged_character.glb"
+
+[node name="Animator" parent="BellRinger" index="5"]
+idle_animation = &"Idle_02"
+talk_animations = Array[StringName]([&"Talk_Passionately", &"Talk_with_Hands_Open"])
+listen_animation = &"Idle_02"
+walk_animation = &"walk"
+walk_animation_from = "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
+borrowed = Dictionary[StringName, String]({
+&"Talk_Passionately": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Talk_Passionately",
+&"Talk_with_Hands_Open": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Talk_with_Hands_Open",
+&"Idle_02": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Idle_02"
+})
+
 [node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home")]
 home = NodePath("../../Spots/BellTowerSpot")
 coat_colour = Color(0.5, 0.28, 0.24, 1)
+home_animation = &"Idle_02"
 
 [node name="Twin" parent="." instance=ExtResource("2_twin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
