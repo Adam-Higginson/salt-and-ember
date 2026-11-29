@@ -232,6 +232,18 @@ func test_the_far_grass_takes_over_where_the_carpet_thins() -> void:
 	assert_float(material.get_shader_parameter(&"fade_in_to")).is_equal(far.fade_in.y)
 
 
+func test_height_over_the_ground_changes_neither_the_squares_nor_the_fade() -> void:
+	# The shader fades by distance across the ground (x, z), the same as the
+	# squares and tufts are picked by, so a camera high over a lower terrace
+	# neither loses squares the shader would draw nor sees a bare patch.
+	for grass: IslandGrass in [_grass, _island.get_node("FarGrass") as IslandGrass]:
+		var low: Vector3 = Vector3(1.0, 3.0, 30.6)
+		var high: Vector3 = Vector3(1.0, 60.0, 30.6)
+		assert_array(grass.squares_near(high)).is_equal(grass.squares_near(low))
+	var source: String = FileAccess.get_file_as_string("res://shaders/grass_blade.gdshader")
+	assert_str(source).contains("length(origin.xz - CAMERA_POSITION_WORLD.xz)")
+
+
 func test_the_near_carpet_is_dense_enough_to_hide_the_ground() -> void:
 	# At least 20 tufts a square metre at full thickness, each of 10 or more
 	# blades (#281: the ground texture shouldn't show through).

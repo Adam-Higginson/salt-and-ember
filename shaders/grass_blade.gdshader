@@ -54,7 +54,9 @@ varying float v_green;
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	if (fade_gone > 0.0) {
-		float away = length(origin - CAMERA_POSITION_WORLD);
+		// Across the ground (x, z) only, as IslandGrass picks its squares by,
+		// so looking down from a height can't fade grass the CPU still draws.
+		float away = length(origin.xz - CAMERA_POSITION_WORLD.xz);
 		float density = 1.0 - smoothstep(fade_full, fade_gone, away);
 		// A far layer starts where the near carpet thins (fade_in_to above 0).
 		if (fade_in_to > 0.0) {
