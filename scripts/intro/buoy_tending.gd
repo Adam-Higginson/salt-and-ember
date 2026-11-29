@@ -359,6 +359,7 @@ func _begin_climb() -> void:
 	camera.target = _stand
 	camera.zoom_to(platform_zoom)
 	lantern.carry_to(lantern_perch, rower)
+	_rower_stands(true)
 	phase = Phase.CLIMBING_UP
 
 
@@ -383,6 +384,7 @@ func _climb_step(delta: float, up: bool) -> void:
 
 
 func _arrive_on_buoy() -> void:
+	_rower_stands(false)
 	phase = Phase.ON_BUOY
 	# You aim by looking, so the camera stays where you point it.
 	camera.hold_look = true
@@ -407,12 +409,23 @@ func _finish() -> void:
 	rower.position = _rower_rest
 	rower.rotation.y = _rower_rest_yaw
 	rower.reset_physics_interpolation()
+	var figure: RowerFigure = rower as RowerFigure
+	if figure != null:
+		figure.sit_down()
 	camera.target = boat
 	camera.hold_look = false
 	camera.zoom_to(_zoom_before)
 	phase = Phase.TENDED
 	_say(SUPPER)
 	tended.emit()
+
+
+# The kid gets up off the thwart (#278): walking while [param climbing],
+# else standing.
+func _rower_stands(climbing: bool) -> void:
+	var figure: RowerFigure = rower as RowerFigure
+	if figure != null:
+		figure.stand_up(climbing)
 
 
 # The turn (about Y) that faces the buoy's middle from [param spot].
@@ -454,6 +467,7 @@ func _climb_down() -> bool:
 	camera.hold_look = false
 	lantern.send_home()
 	_progress = 0.0
+	_rower_stands(true)
 	phase = Phase.CLIMBING_DOWN
 	return true
 

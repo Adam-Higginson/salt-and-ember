@@ -194,6 +194,21 @@ const CHOP_CONTACT: float = 0.62
 			_strike_hold_up(true)
 		elif posed and hold_up < was and _held_up:
 			_strike_hold_up(false)
+## Things for the hands to hold while they're free (an oar's handle each,
+## rowing, #278): the left hand reaches for [member grip_left], the right
+## for [member grip_right], as far as [member grip] (0 not at all, 1
+## holding). Holding something up wins over them.
+@export var grip_left: Node3D
+@export var grip_right: Node3D
+@export_range(0.0, 1.0) var grip: float = 0.0:
+	set(value):
+		grip = clampf(value, 0.0, 1.0)
+		if grip <= 0.0 and hold_up <= 0.0:
+			for arm: ArmReach in _lifts:
+				arm.amount = 0.0
+## Whether it walks when there's no [member player] to follow: a figure a
+## script moves (you climbing the buoy, #278).
+@export var walks: bool = false
 ## Where the hands meet when held up, above the head, in metres: how high
 ## over the head bone, how far in front of it, and how far apart the hands are.
 @export var hold_up_height: float = 0.6
@@ -331,11 +346,13 @@ func _process(delta: float) -> void:
 		_head.target = watch.global_position
 	if hold_up > 0.0:
 		_aim_lifts()
+	elif grip > 0.0:
+		_aim_grips()
 	# Holding something up, the pose stays struck whatever else happens.
 	if _held_up:
 		_animator.speed_scale = 1.0
 		return
-	var walking: bool = player != null and player.is_walking
+	var walking: bool = player.is_walking if player != null else walks
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.parry.is_active()
 	var wanted: Pose = pose_for(walking, false, parrying, charging)
@@ -1439,6 +1456,18 @@ func _aim_lifts() -> void:
 		# The character faces -Z, so its right hand is towards +X.
 		_lifts[0].target = point - across
 		_lifts[1].target = point + across
+
+
+# Reaches each hand for its grip (see [member grip]).
+func _aim_grips() -> void:
+	if _lifts.size() != 2:
+		return
+	var grips: Array[Node3D] = [grip_left, grip_right]
+	for side: int in 2:
+		var held: Node3D = grips[side]
+		_lifts[side].amount = grip if is_instance_valid(held) else 0.0
+		if is_instance_valid(held):
+			_lifts[side].target = held.global_position
 
 
 # A whole character puts on the outfit [member outfit_name] names: its
