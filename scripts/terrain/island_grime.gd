@@ -26,12 +26,13 @@ const WALL_REACH: float = 0.7
 const WEAR_EVERY: float = 2.6
 const WEAR_SIZE: Vector2 = Vector2(1.4, 2.4)
 ## How far out from the path's middle the scuffs sit.
-const WEAR_OUT: float = 1.0
+const WEAR_OUT: float = 0.8
 ## One moss patch at every this many rock pieces' feet, this big across.
 const MOSS_EVERY: int = 2
 const MOSS_SIZE: Vector2 = Vector2(2.0, 3.6)
 
-const DIRT_COLOR: Color = Color(0.22, 0.18, 0.14)
+## Earthy, not sooty (#306): splashed soil at the walls' foot.
+const DIRT_COLOR: Color = Color(0.38, 0.31, 0.24)
 const WEAR_COLOR: Color = Color(0.36, 0.29, 0.21)
 const MOSS_COLOR: Color = Color(0.27, 0.33, 0.15)
 ## A picture's side, in pixels.
@@ -112,7 +113,7 @@ static func frame_picture(colour: Color, inner: Vector2, spread: float) -> Image
 			var away: float = out.length()
 			var edge: float = 1.0 - smoothstep(0.0, spread, away)
 			var patchy: float = 0.6 + 0.4 * noise.get_noise_2d(x, y)
-			image.set_pixel(x, y, Color(colour, clampf(edge * patchy, 0.0, 1.0) * 0.8))
+			image.set_pixel(x, y, Color(colour, clampf(edge * patchy, 0.0, 1.0) * 0.55))
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 

@@ -1252,7 +1252,7 @@ func _place_flowers() -> void:
 					* (1.0 if attempts % 2 == 0 else -1.0)
 			var at: Vector2 = _doors[d] + _door_dirs[d].rotated(turn) * _rng.randf_range(2.5, 3.6)
 			if _flower_ok(at):
-				_add(Kind.FLOWER, _choose(IslandModels.FLOWERS), at, _rng.randf_range(1.0, 1.5), 0.5, 0.1)
+				_add(Kind.FLOWER, _choose(IslandModels.FLOWERS), at, _rng.randf_range(0.45, 0.7), 0.5, 0.1)
 				placed += 1
 				got += 1
 	while got < want and tries < 24000:
@@ -1267,7 +1267,7 @@ func _place_flowers() -> void:
 		else:
 			at = _pick()
 		if _flower_ok(at):
-			_add(Kind.FLOWER, _choose(IslandModels.FLOWERS), at, _rng.randf_range(0.7, 1.1), 0.7, 0.1)
+			_add(Kind.FLOWER, _choose(IslandModels.FLOWERS), at, _rng.randf_range(0.35, 0.6), 0.7, 0.1)
 			got += 1
 
 

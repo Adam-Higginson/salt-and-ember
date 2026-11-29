@@ -28,6 +28,9 @@ uniform bool mono = false;
 // green parts are leaves, coloured olive by how light they are; the rest is
 // bark and keeps its colour.
 uniform bool green_leaves = false;
+// With green_leaves: leave the painted leaves out altogether (the landmark
+// trees' crowns are leaf cards instead, #306), keeping the bark.
+uniform bool drop_leaves = false;
 // Whether the texture's alpha cuts the shape out (leaves), and where.
 uniform bool cut = true;
 uniform float cutoff = 0.5;
@@ -94,6 +97,10 @@ void fragment() {
 	} else if (green_leaves) {
 		float light = dot(t.rgb, vec3(0.3, 0.59, 0.11));
 		float leaf = smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b));
+		// Keep only the bark: warm, redder than it is green or blue.
+		if (drop_leaves && (leaf > 0.5 || t.r < t.g * 1.05 || t.r < t.b * 1.1)) {
+			discard;
+		}
 		vec3 olive = mix(leaf_dark, leaf_light, smoothstep(0.15, 0.65, light));
 		olive *= mix(0.92, 1.08, v_rand);
 		vec3 bark = t.rgb * vec3(0.85, 0.8, 0.78);

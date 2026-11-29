@@ -171,3 +171,23 @@ func test_dressing_as_another_model_in_another_outfit_dresses_it_once() -> void:
 	assert_bool(dressings[1]).is_true()
 	assert_object(dresser.model).is_not_null()
 	assert_object(dresser.outfit).is_null()
+
+
+func test_a_surface_material_draws_every_surface_with_its_own_texture() -> void:
+	# The home island's Meshy buildings (#306): one shader material, handed
+	# each surface's own painted texture and colour.
+	var dresser: ThirdPartyModel = _new_dresser(STAND_IN_MODEL)[0] as ThirdPartyModel
+	var original: BaseMaterial3D = _box_material(dresser) as BaseMaterial3D
+	var surface: ShaderMaterial = load("res://assets/placeholder/materials/meshy_building.tres") as ShaderMaterial
+	dresser.surface = surface
+	dresser.dress()
+
+	var drawn: ShaderMaterial = _box_material(dresser) as ShaderMaterial
+	assert_object(drawn).is_not_null()
+	assert_object(drawn).is_not_same(surface)
+	assert_object(drawn.shader).is_same(surface.shader)
+	assert_object(drawn.get_shader_parameter(&"albedo_texture")).is_same(original.albedo_texture)
+	assert_that(drawn.get_shader_parameter(&"tint")).is_equal(original.albedo_color)
+	# The buildings' windows glow; the shared material itself is untouched.
+	assert_float(drawn.get_shader_parameter(&"window_glow")).is_greater(0.0)
+	assert_object(surface.get_shader_parameter(&"albedo_texture")).is_null()

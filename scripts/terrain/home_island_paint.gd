@@ -187,6 +187,13 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 	if shingle > 0.02:
 		spot.overlay = SHINGLE
 		spot.blend = shingle
+	# Worn earth round the mooring's plinth, where everyone walks (#306).
+	var ring: float = Vector2(x, z).distance_to(HomeIslandShape.CENTRE)
+	var worn_ring: float = smoothstep(HomeIslandShape.PLATEAU_RADIUS + 1.6,
+			HomeIslandShape.PLATEAU_RADIUS - 0.4, ring + _edge.get_noise_2d(x * 1.5, z * 1.5) * 1.2)
+	if worn_ring > 0.02 and h > HomeIslandShape.SUMMIT - 1.0:
+		spot.overlay = EARTH
+		spot.blend = worn_ring
 	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
 		spot.overlay = EARTH

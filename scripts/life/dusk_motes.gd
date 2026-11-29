@@ -124,7 +124,9 @@ func _near_building(at: Vector2) -> bool:
 func _glow_quad() -> QuadMesh:
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	# Black at the rim: an added picture adds nothing there, so the quad's
+	# corners never show as a square (#306).
+	gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
@@ -135,6 +137,7 @@ func _glow_quad() -> QuadMesh:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	material.vertex_color_use_as_albedo = true
 	material.albedo_texture = texture

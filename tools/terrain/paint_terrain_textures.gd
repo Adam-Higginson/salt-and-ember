@@ -241,9 +241,11 @@ func _grass(colours: Image, heights: PackedFloat32Array) -> void:
 			var base: Color = deep.lerp(mid, smoothstep(0.25, 0.6, p)).lerp(light, smoothstep(0.6, 0.9, p))
 			base = base.lerp(deep, smoothstep(0.5, 0.85, 1.0 - t) * 0.2)
 			base = base.lightened((g - 0.5) * 0.06)
-			base = base.lightened((b - 0.5) * 0.07)
+			base = base.lightened((b - 0.5) * 0.03)
 			colours.set_pixel(x, y, base)
-			heights[y * SIZE + x] = t * 0.6 + g * 0.25 + b * 0.15
+			# Only the broad tufts make bumps: the fine grain drew a dark
+			# stipple up close (#306).
+			heights[y * SIZE + x] = t * 0.85 + g * 0.15
 
 
 ## Rock as jointed blocks in the island's one palette: a few big slabs (cells)

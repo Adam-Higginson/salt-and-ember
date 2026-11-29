@@ -110,6 +110,9 @@ static func landmark_material_for(source: BaseMaterial3D, height: float) -> Shad
 	made.set_shader_parameter(&"tint", Color.WHITE)
 	# A big tree's trunk is stiffer than a bush: it bends less per metre.
 	made.set_shader_parameter(&"bend", LANDMARK_BEND)
+	# Its painted canopy gives way to leafy cards ([TreeCrowns], #306): only
+	# its trunk and branches are drawn.
+	made.set_shader_parameter(&"drop_leaves", true)
 	return made
 
 

@@ -32,6 +32,8 @@ const SMALL_RANGE: float = 90.0
 const SCRUB_RANGE: float = 150.0
 ## The clutter (#281): pebbles and tufts by the paths, only seen close to.
 const CLUTTER_RANGE: float = 55.0
+## The landmark trees' leafy crowns (#306).
+const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/leaf_card.tres")
 
 ## Whether the kit's models are used. False draws the stand-ins.
 var use_art: bool = ResourceLoader.exists(IslandModels.PROBE)
@@ -76,6 +78,8 @@ func populate(spots: Array[IslandPlanner.Spot]) -> void:
 			continue
 		for mesh_index: int in info.meshes.size():
 			_instance_group(key, mesh_index, info, group)
+		if use_art and key.get_slice("#", 0) == IslandModels.LANDMARK and not info.meshes.is_empty():
+			_crown(group, info)
 
 
 ## The model's path, or a stand-in's name; empty for what has no stand-in.
@@ -133,6 +137,16 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 		node.visibility_range_end_margin = 20.0
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(node)
+
+
+## Leafy crowns over the landmark trees' painted canopies (#306, [TreeCrowns]).
+func _crown(group: Array[IslandPlanner.Spot], info: ModelInfo) -> void:
+	var placements: Array[Transform3D] = []
+	for spot: IslandPlanner.Spot in group:
+		placements.append(_transform_for(spot, info))
+	var crowns: MultiMeshInstance3D = TreeCrowns.build(info.meshes[0], placements, LEAF_CARDS)
+	if crowns != null:
+		add_child(crowns)
 
 
 ## Where one plant goes: turned, leaned, scaled to its height, its lowest
