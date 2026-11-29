@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/story/opening_flow.gd" id="1_flow"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="2_fade"]
+
+[node name="OpeningFlow" type="Node" node_paths=PackedStringArray("fade")]
+script = ExtResource("1_flow")
+fade = NodePath("ScreenFade")
+
+[node name="ScreenFade" parent="." instance=ExtResource("2_fade")]

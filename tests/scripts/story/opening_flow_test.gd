@@ -1,0 +1,159 @@
+extends GameTestSuite
+## Tests for the opening's flow manager (#232): where a game boots to, the
+## order the beats play in, that each beat's hooks are called, and that a beat
+## that isn't built yet is skipped cleanly.
+
+const STUB: GDScript = preload("res://tests/scripts/story/flow_stub.gd")
+
+var _log: Array[String] = []
+var _flow: OpeningFlow = null
+
+
+func before_test() -> void:
+	_log = []
+	_flow = OpeningFlow.new()
+	auto_free(_flow)
+	_flow.auto_begin = false
+	_flow.promote_last = false
+	add_child(_flow)
+
+
+func after_test() -> void:
+	if FileAccess.file_exists(SaveGame.path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+
+
+# --- Booting ---------------------------------------------------------------------------
+
+func test_a_new_game_boots_into_the_opening_and_a_saved_voyage_to_the_nameboard() -> void:
+	assert_int(OpeningFlow.route(false)).is_equal(OpeningFlow.Route.OPENING)
+	assert_int(OpeningFlow.route(true)).is_equal(OpeningFlow.Route.NAMEBOARD)
+	assert_str(OpeningFlow.scene_for(OpeningFlow.Route.OPENING)).is_equal(OpeningFlow.FLOW_SCENE)
+	assert_str(OpeningFlow.scene_for(OpeningFlow.Route.NAMEBOARD)) \
+			.is_equal(OpeningFlow.NAMEBOARD_SCENE)
+	assert_bool(ResourceLoader.exists(OpeningFlow.FLOW_SCENE)).is_true()
+	assert_bool(ResourceLoader.exists(OpeningFlow.NAMEBOARD_SCENE)).is_true()
+
+
+func test_the_boot_scene_goes_to_the_opening_when_there_is_no_save() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+	var went: Array[String] = []
+	var boot: Boot = _boot(went)
+	boot.go()
+	assert_array(went).is_equal([OpeningFlow.FLOW_SCENE])
+
+
+func test_the_boot_scene_goes_to_the_nameboard_when_a_voyage_is_saved() -> void:
+	var file: FileAccess = FileAccess.open(SaveGame.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": SaveGame.VERSION}))
+	file.close()
+	var went: Array[String] = []
+	var boot: Boot = _boot(went)
+	boot.go()
+	assert_array(went).is_equal([OpeningFlow.NAMEBOARD_SCENE])
+
+
+func test_an_old_format_save_counts_as_no_save() -> void:
+	var file: FileAccess = FileAccess.open(SaveGame.path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version": SaveGame.VERSION - 1}))
+	file.close()
+	assert_str(Boot.destination()).is_equal(OpeningFlow.FLOW_SCENE)
+
+
+func test_the_boot_scene_is_bare() -> void:
+	var boot: Boot = (load("res://scenes/boot.tscn") as PackedScene).instantiate() as Boot
+	assert_object(boot).is_not_null()
+	assert_int(boot.get_child_count()).is_equal(0)
+	boot.free()
+
+
+
+# --- The beats -------------------------------------------------------------------------
+
+func test_the_beats_play_in_order() -> void:
+	_flow.beats = [_beat(&"a"), _beat(&"b"), _beat(&"c")]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_array(_flow.played).is_equal([&"a", &"b", &"c"])
+	assert_array(_log).is_equal(["prepare a", "start a", "prepare b", "start b",
+			"prepare c", "start c"])
+
+
+func test_each_beat_is_prepared_before_it_is_in_the_tree_and_started_after() -> void:
+	var seen: Dictionary[String, bool] = {}
+	var beat: FlowBeat = _beat(&"a")
+	beat.prepare = func(root: Node) -> void: seen["in_tree_at_prepare"] = root.is_inside_tree()
+	beat.start = func(root: Node) -> void:
+		seen["in_tree_at_start"] = root.is_inside_tree()
+		root.emit_signal.call_deferred(&"done")
+	_flow.beats = [beat]
+	_flow.begin()
+	await wait_for_signal(_flow.finished)
+	assert_bool(seen["in_tree_at_prepare"]).is_false()
+	assert_bool(seen["in_tree_at_start"]).is_true()
+
+
+func test_a_beat_that_is_not_built_is_skipped_cleanly() -> void:
+	var skipped_ids: Array[StringName] = []
+	_flow.beat_skipped.connect(func(id: StringName) -> void: skipped_ids.append(id))
+	_flow.beats = [_beat(&"a"), FlowBeat.make(&"sweep", ""), _beat(&"c")]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_array(_flow.played).is_equal([&"a", &"c"])
+	assert_array(_flow.skipped).is_equal([&"sweep"])
+	assert_array(skipped_ids).is_equal([&"sweep"])
+
+
+func test_the_last_beat_is_not_waited_on() -> void:
+	var last: FlowBeat = _beat(&"last")
+	last.waits = false
+	last.start = func(_root: Node) -> void: _log.append("start last")
+	_flow.beats = [last]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_array(_log).contains(["start last"])
+
+
+func test_the_default_beats_are_in_the_opening_order_with_two_not_built() -> void:
+	var ids: Array[StringName] = []
+	var built: Array[StringName] = []
+	for beat: FlowBeat in OpeningFlow.default_beats():
+		ids.append(beat.id)
+		if beat.is_built():
+			built.append(beat.id)
+	assert_array(ids).is_equal([&"home_waters", &"sweep", &"grave", &"surfacing", &"awakening"])
+	assert_array(built).is_equal([&"home_waters", &"grave", &"awakening"])
+
+
+func test_the_flow_scene_has_a_fade_for_the_hand_overs() -> void:
+	var flow: OpeningFlow = (load(OpeningFlow.FLOW_SCENE) as PackedScene).instantiate() \
+			as OpeningFlow
+	assert_object(flow.fade).is_not_null()
+	flow.free()
+
+
+# A beat that logs its hooks and says it's done as soon as it's started.
+func _beat(id: StringName) -> FlowBeat:
+	var root: Node = Node.new()
+	root.set_script(STUB)
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(root)
+	root.free()
+	var beat: FlowBeat = FlowBeat.new()
+	beat.id = id
+	beat.scene = packed
+	beat.done_signal = &"done"
+	beat.prepare = func(_root: Node) -> void: _log.append("prepare %s" % id)
+	beat.start = func(started: Node) -> void:
+		_log.append("start %s" % id)
+		started.emit_signal.call_deferred(&"done")
+	return beat
+
+
+func _boot(went: Array[String]) -> Boot:
+	var boot: Boot = Boot.new()
+	auto_free(boot)
+	boot.go_on_start = false
+	boot.changer = func(path: String) -> void: went.append(path)
+	add_child(boot)
+	return boot
