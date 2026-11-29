@@ -401,7 +401,7 @@ func _carve_stream() -> void:
 				var path: Vector2 = _shape.path_within(x, z, 3.0)
 				if path.x != INF:
 					target = maxf(target, path.y - HomeIslandShape.STREAM_FORD
-							- maxf(path.x - HomeIslandShape.PATH_HALF_WIDTH, 0.0) * 1.5)
+							- maxf(path.x - HomeIslandShape.PATH_HALF_WIDTH - 0.1, 0.0) * 5.0)
 				var index: int = j * WIDTH + i
 				_heights[index] = minf(_heights[index], target)
 	print("BUILD_HOME_ISLAND stream %.0f m, %d pools, from %.1f m to the sea" % [

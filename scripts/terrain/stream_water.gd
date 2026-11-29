@@ -14,14 +14,19 @@ extends Node3D
 
 const SHADER: Shader = preload("res://shaders/stream_water.gdshader")
 ## How far apart the ribbon's cross-pieces are, in metres.
-const STEP: float = 0.3
+const STEP: float = 0.25
+## How many points across the ribbon has.
+const ACROSS: int = 7
 ## How deep the water lies over the bed, and how far past the bed's edge the
 ## ribbon reaches (it thins to nothing where it meets the bank), in metres.
-const DEPTH: float = 0.15
+const DEPTH: float = 0.2
 const PAST_BED: float = 0.45
+## How deep it runs down a fall: still clear of the bed's stones, which the
+## terrain raises a few centimetres near the camera.
+const FALL_DEPTH: float = 0.18
 ## An edge of the water lies no higher than this above the ground under it,
-## so where a bank falls away the water follows it down.
-const EDGE_OVER: float = 0.2
+## so it always ends in the bank, never in the air.
+const EDGE_OVER: float = -0.02
 ## The water ends where the bed is this close to the sea's height.
 const SHORE: float = 0.25
 ## It fades in over this many metres from the spring.
@@ -31,8 +36,8 @@ const FALL_SLOPE: Vector2 = Vector2(0.3, 1.1)
 ## Bank stones: how likely one stands on each side at each cross-piece, how
 ## big (metres across), and how far out from the bed's edge.
 const BANK_CHANCE: float = 0.55
-const BANK_SIZE: Vector2 = Vector2(0.14, 0.42)
-const BANK_OUT: Vector2 = Vector2(-0.1, 0.5)
+const BANK_SIZE: Vector2 = Vector2(0.16, 0.46)
+const BANK_OUT: Vector2 = Vector2(0.1, 0.65)
 ## Rocks standing in the water: how likely at each cross-piece, and how big.
 const ROCK_CHANCE: float = 0.07
 const ROCK_SIZE: Vector2 = Vector2(0.3, 0.6)
@@ -44,6 +49,8 @@ const STEPPING_EVERY: float = 0.75
 const STEPPING_PAST: float = 0.5
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
+## How far apart the terrain's own points are, in metres.
+const GRID: float = 0.5
 
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
@@ -119,19 +126,28 @@ func build(stone_material: Material) -> void:
 			falls += 1
 		falling_before = steep > 0.5
 		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[i])
-		var half: float = bed_half + PAST_BED
+		# Narrower and thinner where it falls: a chute, not a sheet.
+		var half: float = (bed_half + PAST_BED) * lerpf(1.0, 0.7, steep)
+		var deep: float = lerpf(DEPTH, FALL_DEPTH, steep)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
-		for side: float in [-1.0, 1.0]:
-			var edge: Vector2 = point + across * side * half
-			vertices.append(Vector3(edge.x, minf(surface[i], _height(edge) + EDGE_OVER), edge.y))
+		# Several points across, each no higher over the ground under it than
+		# the water is deep (and its two edges on the ground), so the water
+		# hugs the bed and the banks: it never hangs out over a bank that
+		# falls away, and a fall runs down the slope, not through it.
+		for column: int in ACROSS:
+			var side: float = column * 2.0 / (ACROSS - 1) - 1.0
+			var spot: Vector2 = point + across * side * half
+			var over: float = EDGE_OVER if column == 0 or column == ACROSS - 1 else deep
+			vertices.append(Vector3(spot.x, minf(surface[i], _height(spot) + over), spot.y))
 			uvs.append(Vector2(side * 0.5 + 0.5, far[i]))
 			colours.append(Color(steep, 0.0, 0.0, shows))
 			normals.append(Vector3.UP)
 			tangents.append_array(PackedFloat32Array([across.x, 0.0, across.y, 1.0]))
 		if i > 0:
-			var base: int = (i - 1) * 2
-			indices.append_array(PackedInt32Array([base, base + 1, base + 2,
-					base + 1, base + 3, base + 2]))
+			for column: int in ACROSS - 1:
+				var base: int = (i - 1) * ACROSS + column
+				indices.append_array(PackedInt32Array([base, base + 1, base + ACROSS,
+						base + 1, base + ACROSS + 1, base + ACROSS]))
 		# Stones along the banks and in the water, but not on a path.
 		if _shape.path_at(point.x, point.y).x < PATH_CLEAR:
 			continue
@@ -141,7 +157,7 @@ func build(stone_material: Material) -> void:
 			var size: float = lerpf(BANK_SIZE.x, BANK_SIZE.y, pow(_rng.randf(), 1.8))
 			var spot: Vector2 = point + across * side * (bed_half + _rng.randf_range(BANK_OUT.x, BANK_OUT.y)) \
 					+ flow * _rng.randf_range(-0.15, 0.15)
-			bank_spots.append(_stone(spot, _height(spot) + size * 0.28, size))
+			bank_spots.append(_stone(spot, _height(spot) + size * 0.55, size))
 			bank_tints.append(_tint())
 		if _rng.randf() < ROCK_CHANCE and steep < 0.3:
 			var size: float = _rng.randf_range(ROCK_SIZE.x, ROCK_SIZE.y)
@@ -244,9 +260,24 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		group.add_child(instance)
 
 
+# The ground's height at [param at], worked out between the terrain's own
+# points (half a metre apart): asked anywhere else, the terrain answers with
+# a point's height, which on a steep bank is far from the surface there.
 func _height(at: Vector2) -> float:
+	var cell: Vector2 = (at / GRID).floor()
+	var t: Vector2 = at / GRID - cell
+	var x0: float = cell.x * GRID
+	var z0: float = cell.y * GRID
+	var a: float = _point(x0, z0)
+	var b: float = _point(x0 + GRID, z0)
+	var c: float = _point(x0, z0 + GRID)
+	var d: float = _point(x0 + GRID, z0 + GRID)
+	return lerpf(lerpf(a, b, t.x), lerpf(c, d, t.x), t.y)
+
+
+func _point(x: float, z: float) -> float:
 	if ground.is_valid():
-		var h: float = ground.call(at.x, at.y)
+		var h: float = ground.call(x, z)
 		if not is_nan(h):
 			return h
-	return _shape.height_at(at.x, at.y)
+	return _shape.height_at(x, z)
