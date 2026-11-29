@@ -212,3 +212,11 @@ func _dress_with_stand_in(animator: CrewAnimator) -> AnimationPlayer:
 	animator.model = model
 	add_child(animator)
 	return player
+
+
+func test_borrows_a_named_clip_from_a_missing_file_does_nothing() -> void:
+	var animator: CrewAnimator = _animator()
+	animator.borrowed = {&"Talk": "res://not/a/file.glb#Talk_with_Hands_Open"}
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+
+	assert_bool(player.has_animation(&"Talk")).is_false()

@@ -162,3 +162,11 @@ Meshy's text-to-motion makes a clip from a sentence, in two modes: **prime** (an
    `blender --background --python tools/anim/prep_rowing_clip.py -- path/to/R2_prime/motion.fbx assets/third_party/meshy/motion_tests/R2_stroke.glb`
 
 The Lab itself (`scripts/art/animation_lab.gd`) is for judging: kid, clip, play, scrub, speed, orbit camera (plus the rowing game camera), props (rowboat with oars, chopping board and knife, pot and spoon), hand IK on or off, and the game's code-driven rowing beside the clip. Contact sheets: `tools/capture/lab_sheet.sh --sheet=C:/path/s.png --clip=R1_swift --prop=rowboat`. Video: Godot's Movie Maker (see the Lab scene's description for the command).
+
+## The home island's islanders (#296)
+
+The fisherman, gardener and bell-ringer (`assets/third_party/meshy/fisherman`, `gardener`, `bell_ringer`), made like the kids (#278): a three-quarter A-pose concept picture drawn in ChatGPT (free; the head turned the same way as the body), image-to-3D with smart topology (`meshy-t2.5`, 12,000 triangles, `meshy-n1` 2K, A-pose; 15 credits each), a rig (5 each, at 1.65, 1.65 and 1.8 m), and library clips bought in one animate task each (3 credits a clip): an idle, two talks and an errand clip (the fisherman's and gardener's bend-and-pick-up); the bell-ringer has idle and two talks. 33 credits for clips; 93 in all, and 0 for the pictures. The library has nothing for mending nets or pulling a bell rope (a text-to-motion clip, about 10 credits each, would be needed).
+
+- **Retargeted on import** (`retarget_import.py meshy`; the clip files with `--moves-only`), so the kids' free `meshy_walk.glb` plays on them too.
+- **In game:** each `Islander` in `home_islanders.tscn` has its model's `path` set and an `Animator` whose `borrowed` clips are `file.glb#ClipName`: `CrewAnimator` takes the named clip out of the file (without the `#`, still the first). With no art they stay the greybox.
+- Scale 1 and the islander scene's 180 degree turn were right as made; no `fit_size`.

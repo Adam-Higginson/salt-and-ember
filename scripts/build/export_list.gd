@@ -29,8 +29,10 @@ const THIRD_PARTY: String = "res://assets/third_party/"
 ## The kinds of text file that can name a pack file.
 const NAMING: PackedStringArray = ["tscn", "tres", "gd", "dlg", "gdshader"]
 
-## A pack path inside quotes, as scenes, resources and scripts write them.
-static var _named: RegEx = RegEx.create_from_string("res://assets/third_party/[^\"\\n]+")
+## A pack path inside quotes, as scenes, resources and scripts write them. It
+## stops at a "#", which CrewAnimator uses to name one clip in a file
+## ("file.glb#Clip").
+static var _named: RegEx = RegEx.create_from_string("res://assets/third_party/[^\"\\n#]+")
 
 
 ## Every file a build needs, sorted, before Godot adds what they depend on.

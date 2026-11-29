@@ -44,11 +44,12 @@ enum Mood {
 @export var walk_animation: StringName = &""
 ## A file to borrow [member walk_animation] from, if the model's own file
 ## hasn't got it: another file made on the same skeleton (the heron's rig came
-## with a walk in a file of its own). Its first animation is taken.
+## with a walk in a file of its own). Its first animation is taken, or the one
+## named after a "#" in the path ("res://x.glb#Talk_with_Hands_Open").
 @export_file("*.glb") var walk_animation_from: String = ""
 ## Other animations to borrow the same way, by the name to play them as: a
 ## file each, made on the same skeleton, whose first animation is taken (the
-## heron's drink, #207).
+## heron's drink, #207), or the one named after a "#" in the path.
 @export var borrowed: Dictionary[StringName, String] = {}
 
 ## What they're doing now.
@@ -219,7 +220,9 @@ func _borrow_walk() -> void:
 
 # Adds the first animation of the file at [param path] to the model's own as
 # [param clip], unless it already has one by that name.
-func _borrow(clip: StringName, path: String) -> void:
+func _borrow(clip: StringName, spec: String) -> void:
+	var path: String = spec.get_slice("#", 0)
+	var wanted: String = spec.get_slice("#", 1) if "#" in spec else ""
 	if clip == &"" or path.is_empty() or _animator.has_animation(clip) \
 			or not ResourceLoader.exists(path):
 		return
@@ -231,8 +234,10 @@ func _borrow(clip: StringName, path: String) -> void:
 	if not players.is_empty():
 		var their: AnimationPlayer = players[0] as AnimationPlayer
 		var names: PackedStringArray = their.get_animation_list()
-		if not names.is_empty():
-			var animation: Animation = their.get_animation(names[0]).duplicate() as Animation
+		var from: String = wanted if their.has_animation(wanted) \
+				else (names[0] if not names.is_empty() else "")
+		if from != "":
+			var animation: Animation = their.get_animation(from).duplicate() as Animation
 			var library: AnimationLibrary = _animator.get_animation_library(&"")
 			if library != null:
 				library.add_animation(clip, animation)
