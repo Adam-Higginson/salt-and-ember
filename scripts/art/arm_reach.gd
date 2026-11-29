@@ -61,6 +61,15 @@ const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 ## in radians: with no finger bones, the fingers drape round the far side
 ## of the bar instead of lying flat on top.
 @export var wrist_curl: float = 0.0
+## The skeleton's own name for each finger bone, by the packs' name for it
+## ([code]index_01_l[/code]); a name left out is its own. A whole character
+## has them by the humanoid's names ([code]LeftIndexProximal[/code], #290).
+@export var finger_names: Dictionary[String, String] = {}
+## How far the hand rests closed when the animation has left its fingers
+## alone (a clip with no finger tracks), as a share of a full grip: a relaxed
+## hand instead of a flat board. A finger an animation does move is left as
+## it has it.
+@export_range(0.0, 1.0) var relaxed_grip: float = 0.0
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
 
@@ -89,28 +98,49 @@ func _process_modification() -> void:
 			if hand_index >= 0:
 				skeleton.set_bone_pose_scale(hand_index, Vector3.ONE.lerp(fist, amount))
 	if grip > 0.0:
-		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis)
+		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
+				finger_names)
+	elif relaxed_grip > 0.0:
+		close_hand(skeleton, side, relaxed_grip * finger_curl, relaxed_grip * thumb_curl,
+				curl_axis, thumb_axis, finger_names, true)
 
 
 ## Bends every joint of the fingers on [param hand_side] by
 ## [param finger_angle] radians, and the thumb's by [param thumb_angle],
 ## about [param axis] (each bone's own; the thumb's about [param thumb]):
-## closing the hand. Missing bones are left alone.
+## closing the hand. [param names] says what the skeleton calls each bone, by
+## the packs' name for it (see [member finger_names]). Missing bones are left
+## alone. With [param only_at_rest], so are the bones the animation has moved.
 static func close_hand(skeleton: Skeleton3D, hand_side: String, finger_angle: float,
 		thumb_angle: float, axis: Vector3 = Vector3(0, 0, 1),
-		thumb: Vector3 = Vector3(1, 0, 0)) -> void:
+		thumb: Vector3 = Vector3(1, 0, 0), names: Dictionary[String, String] = {},
+		only_at_rest: bool = false) -> void:
 	for finger: String in FINGERS:
 		for joint: int in [1, 2, 3]:
-			bend(skeleton, StringName("%s_0%d%s" % [finger, joint, hand_side]), finger_angle, axis)
+			var pack_name: String = "%s_0%d%s" % [finger, joint, hand_side]
+			bend(skeleton, StringName(_named(names, pack_name)), finger_angle, axis,
+					only_at_rest)
 	for joint: int in [1, 2, 3]:
-		bend(skeleton, StringName("thumb_0%d%s" % [joint, hand_side]), thumb_angle, thumb)
+		var thumb_name: String = "thumb_0%d%s" % [joint, hand_side]
+		bend(skeleton, StringName(_named(names, thumb_name)), thumb_angle, thumb,
+				only_at_rest)
+
+
+## What [param names] calls [param pack_name]: itself, if it doesn't say.
+static func _named(names: Dictionary[String, String], pack_name: String) -> String:
+	return names[pack_name] if names.has(pack_name) else pack_name
 
 
 ## Turns [param bone] by [param angle] radians about [param axis], in its own
-## space, on top of its pose. Does nothing if it's missing.
-static func bend(skeleton: Skeleton3D, bone: StringName, angle: float, axis: Vector3) -> void:
+## space, on top of its pose. Does nothing if it's missing, or, with
+## [param only_at_rest], if its pose isn't its rest (an animation moved it).
+static func bend(skeleton: Skeleton3D, bone: StringName, angle: float, axis: Vector3,
+		only_at_rest: bool = false) -> void:
 	var index: int = skeleton.find_bone(bone)
 	if index < 0 or is_zero_approx(angle):
+		return
+	if only_at_rest and skeleton.get_bone_pose_rotation(index).angle_to(
+			skeleton.get_bone_rest(index).basis.get_rotation_quaternion()) > 0.01:
 		return
 	skeleton.set_bone_pose_rotation(index,
 			skeleton.get_bone_pose_rotation(index) * Quaternion(axis.normalized(), angle))

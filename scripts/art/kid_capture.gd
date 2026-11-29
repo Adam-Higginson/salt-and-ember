@@ -21,6 +21,13 @@ class Shot:
 	var pose: StringName
 	var at: float
 	var fov: float
+	## A hand close-up (#290): which kid (an index into the line-up), which
+	## hand ("l" or "r"), where the camera sits from the hand (in the
+	## world), and whether both hands hold a rod.
+	var kid: int = -1
+	var side: String = "l"
+	var offset: Vector3 = Vector3.ZERO
+	var holding: bool = false
 
 	func _init(called: String, eye: Vector3, target: Vector3, held: StringName = &"",
 			seconds: float = 0.0, angle: float = 40.0) -> void:
@@ -30,6 +37,16 @@ class Shot:
 		pose = held
 		at = seconds
 		fov = angle
+
+	## A close-up of a hand of the [param of_kid]th kid.
+	static func hand(called: String, of_kid: int, hand_side: String, away: Vector3,
+			held: StringName = &"", seconds: float = 0.0, rod: bool = false) -> Shot:
+		var shot: Shot = Shot.new(called, Vector3.ZERO, Vector3.ZERO, held, seconds, 30.0)
+		shot.kid = of_kid
+		shot.side = hand_side
+		shot.offset = away
+		shot.holding = rod
+		return shot
 
 
 var _kids: Array[CharacterModel] = []
@@ -105,12 +122,30 @@ func _ready() -> void:
 		Shot.new("braid_back", Vector3(-1.8, 1.35, 1.4), Vector3(-1.8, 1.1, 0.0), &"Walk", 0.3,
 				34.0),
 	]
+	# Hands, close: at rest, round a rod (as the rowing does with an oar's
+	# handle), and in a pack's clips.
+	for who: int in [0, 1, 2]:
+		for hand_side: String in ["l", "r"]:
+			var tag: String = "hands_%d%s" % [who, hand_side]
+			var out_to: float = -0.45 if hand_side == "l" else 0.45
+			shots.append(Shot.hand(tag + "_relaxed", who, hand_side, Vector3(out_to, 0.1, -0.45)))
+			shots.append(Shot.hand(tag + "_grip", who, hand_side, Vector3(out_to, 0.25, -0.4),
+					&"", 0.0, true))
+			shots.append(Shot.hand(tag + "_sword", who, hand_side, Vector3(out_to, 0.1, -0.5),
+					&"Sword_Regular_A", 0.25))
+			shots.append(Shot.hand(tag + "_harvest", who, hand_side, Vector3(out_to, 0.1, -0.5),
+					&"Farm_Harvest", 0.4))
+	var rods: Array[Node3D] = []
 	for frame: int in 30:
 		await get_tree().process_frame
 	for shot: Shot in shots:
 		if not only.is_empty() and not shot.name.begins_with(only):
 			continue
+		for rod: Node3D in rods:
+			rod.queue_free()
+		rods.clear()
 		for kid: CharacterModel in _kids:
+			kid.grip = 0.0
 			kid.set_process(true)
 			if _no_body and kid.skeleton != null:
 				for child: Node in kid.skeleton.get_children():
@@ -121,6 +156,16 @@ func _ready() -> void:
 				kid.play(CharacterModel.Pose.IDLE)
 			else:
 				kid.hold(shot.pose, shot.at)
+		if shot.kid >= 0:
+			var who: CharacterModel = _kids[shot.kid]
+			if shot.holding:
+				rods = _hold_rods(who)
+			for frame: int in SETTLE:
+				await get_tree().process_frame
+			var hand: Node3D = who.left_hand if shot.side == "l" else who.right_hand
+			var knuckles: Vector3 = hand.global_position
+			shot.from = knuckles + shot.offset
+			shot.to = knuckles
 		camera.fov = shot.fov
 		camera.position = shot.from
 		camera.look_at(shot.to)
@@ -129,6 +174,33 @@ func _ready() -> void:
 		var picture: Image = get_viewport().get_texture().get_image()
 		picture.save_png("%s/kids_%s.png" % [out, shot.name])
 	get_tree().quit()
+
+
+# Puts a rod across in front of [param kid], at hand height, for both hands to
+# hold (grip 1 reaches for it, as at an oar), and returns what it made.
+func _hold_rods(kid: CharacterModel) -> Array[Node3D]:
+	var made: Array[Node3D] = []
+	var bar: MeshInstance3D = MeshInstance3D.new()
+	var rod: CylinderMesh = CylinderMesh.new()
+	rod.top_radius = 0.018
+	rod.bottom_radius = 0.018
+	rod.height = 0.8
+	bar.mesh = rod
+	bar.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	add_child(bar)
+	bar.global_position = kid.global_position + Vector3(0.0, 0.95, -0.4)
+	made.append(bar)
+	for side: int in 2:
+		var spot: Node3D = Node3D.new()
+		add_child(spot)
+		spot.global_position = bar.global_position + Vector3(0.16 if side == 1 else -0.16, 0, 0)
+		made.append(spot)
+		if side == 0:
+			kid.grip_left = spot
+		else:
+			kid.grip_right = spot
+	kid.grip = 1.0
+	return made
 
 
 # A floor, a sky and a warm key light.

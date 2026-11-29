@@ -149,6 +149,39 @@ func test_with_no_grip_the_fingers_stay_as_the_animation_has_them() -> void:
 	assert_float(index.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.0, 0.001)
 
 
+func test_a_grip_finds_fingers_by_the_names_the_skeleton_gives_them() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	_add_fingers(skeleton, CharacterModel.PROFILE_FINGERS)
+
+	ArmReach.close_hand(skeleton, "_l", 0.6, 0.4, Vector3.RIGHT, Vector3.RIGHT,
+			CharacterModel.PROFILE_FINGERS)
+
+	for bone: String in ["LeftIndexProximal", "LeftMiddleIntermediate", "LeftLittleDistal"]:
+		var turned: Quaternion = skeleton.get_bone_pose_rotation(skeleton.find_bone(bone))
+		assert_float(turned.angle_to(Quaternion.IDENTITY)).override_failure_message(bone) \
+				.is_equal_approx(0.6, 0.001)
+		# About the axis it was given.
+		assert_vector(turned.get_axis()).is_equal_approx(Vector3.RIGHT, NEAR)
+	var thumb: Quaternion = skeleton.get_bone_pose_rotation(skeleton.find_bone("LeftThumbProximal"))
+	assert_float(thumb.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.4, 0.001)
+	var other: Quaternion = skeleton.get_bone_pose_rotation(skeleton.find_bone("RightIndexProximal"))
+	assert_float(other.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.0, 0.001)
+
+
+func test_a_relaxed_hand_leaves_fingers_the_animation_has_moved() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	_add_fingers(skeleton)
+	var moved: int = skeleton.find_bone("middle_02_l")
+	skeleton.set_bone_pose_rotation(moved, Quaternion(Vector3.FORWARD, 1.0))
+
+	ArmReach.close_hand(skeleton, "_l", 0.1, 0.1, Vector3.FORWARD, Vector3.FORWARD, {}, true)
+
+	var index: Quaternion = skeleton.get_bone_pose_rotation(skeleton.find_bone("index_01_l"))
+	assert_float(index.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.1, 0.001)
+	assert_float(skeleton.get_bone_pose_rotation(moved).angle_to(Quaternion.IDENTITY)) \
+			.is_equal_approx(1.0, 0.001)
+
+
 func test_with_an_elbow_pole_the_palm_lands_on_a_near_target() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	var arm: ArmReach = ArmReach.new()
@@ -185,12 +218,14 @@ func test_out_of_reach_the_bent_arm_goes_straight_towards_it() -> void:
 
 # Gives each hand of [param skeleton] the characters' finger bones: four
 # fingers and a thumb, three joints each, along +Y from the hand.
-func _add_fingers(skeleton: Skeleton3D) -> void:
+# [param names] says what to call each, by its pack name.
+func _add_fingers(skeleton: Skeleton3D, names: Dictionary[String, String] = {}) -> void:
 	for side: String in ["_l", "_r"]:
 		for finger: String in ["index", "middle", "ring", "pinky", "thumb"]:
 			var parent: String = "hand" + side
 			for joint: int in [1, 2, 3]:
 				var bone_name: String = "%s_0%d%s" % [finger, joint, side]
+				bone_name = names[bone_name] if names.has(bone_name) else bone_name
 				var bone: int = skeleton.add_bone(bone_name)
 				skeleton.set_bone_parent(bone, skeleton.find_bone(parent))
 				skeleton.set_bone_rest(bone, Transform3D(Basis.IDENTITY, Vector3(0, -0.03, 0)))

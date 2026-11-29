@@ -43,3 +43,10 @@ func test_the_list_has_the_game_and_none_of_the_tests() -> void:
 	for path: String in listed:
 		assert_bool(path.begins_with("res://tests/") or path.begins_with("res://tools/")) \
 				.override_failure_message("%s shouldn't be exported" % path).is_false()
+
+
+func test_a_clip_selector_after_a_path_is_not_part_of_the_path() -> void:
+	# CrewAnimator borrows "file.glb#Clip": the file is what the build needs.
+	var text: String = "borrowed = {&\"Talk\": \"res://assets/third_party/m/anim.glb#Talk_with_Hands_Open\"}"
+
+	assert_array(Array(ExportList.named_in(text))).contains_exactly(["res://assets/third_party/m/anim.glb"])
