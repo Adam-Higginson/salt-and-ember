@@ -32,6 +32,22 @@ static func resolve(root: Node, specs: Array[Dictionary],
 	return out
 
 
+## Finds the node named by [param path] (a path from [param root] or a node
+## name), or null.
+static func find_node(root: Node, path: String) -> Node:
+	var found: Node = root.get_node_or_null(path)
+	if found == null:
+		found = root.find_child(path, true, false)
+	return found
+
+
+## Reads [param text] as a Godot value ("2", "0.5", "true", "Color(1, 0, 0)"),
+## or keeps it as text when it isn't one.
+static func value_of(text: String) -> Variant:
+	var parsed: Variant = str_to_var(text)
+	return text if parsed == null else parsed
+
+
 ## Sets the property to [param value].
 func apply(value: bool) -> void:
 	node.set(property, value)

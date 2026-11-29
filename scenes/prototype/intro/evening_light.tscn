@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/evening_light.gd" id="1_light"]
+[ext_resource type="Script" path="res://scripts/intro/evening_look.gd" id="1_look_type"]
+[ext_resource type="Resource" path="res://data/art/evening/0_sunset.tres" id="2_sunset"]
+[ext_resource type="Resource" path="res://data/art/evening/1_low_sun.tres" id="3_low"]
+[ext_resource type="Resource" path="res://data/art/evening/2_sinking.tres" id="4_sinking"]
+[ext_resource type="Resource" path="res://data/art/evening/3_last_light.tres" id="5_last"]
+
+[node name="EveningLight" type="Node"]
+editor_description = "The light of the last evening at home (#298): steps from a golden sunset to dusk as the errand goes on (step_to), easing over step_seconds. The last step is the scene's own dusk, read at start-up and put back exactly. Looks: data/art/evening/. Debug builds: [ and ] step it."
+script = ExtResource("1_light")
+looks = Array[ExtResource("1_look_type")]([ExtResource("2_sunset"), ExtResource("3_low"), ExtResource("4_sinking"), ExtResource("5_last")])

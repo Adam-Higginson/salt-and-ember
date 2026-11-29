@@ -8,7 +8,7 @@ const DEFAULT_CELL_WIDTH: int = 640
 
 const _VALUE_FLAGS: PackedStringArray = [
 	"scene", "views", "views-file", "out", "settle", "toggle", "title",
-	"reference", "fov", "cell-width", "size",
+	"reference", "fov", "cell-width", "size", "set", "vary",
 ]
 const _SWITCHES: PackedStringArray = ["freeze", "sheet", "hide-ui"]
 
@@ -26,6 +26,11 @@ var settle: int = DEFAULT_SETTLE
 var freeze: bool = false
 ## Toggles as {"path": String, "property": String}, all flipped together.
 var toggles: Array[Dictionary] = []
+## Properties set once before settling, as {"path", "property", "value"}.
+var sets: Array[Dictionary] = []
+## A property shot at several values, one column each, as {"path",
+## "property", "values": PackedStringArray}; empty when there is none.
+var vary: Dictionary = {}
 ## Hide every CanvasLayer (the HUD, prompts and captions) before shooting.
 var hide_ui: bool = false
 ## The window size to shoot at, or (0, 0) to keep the project's default.
@@ -88,6 +93,19 @@ static func parse_toggle(text: String) -> Dictionary:
 	return {"path": text.substr(0, cut), "property": text.substr(cut + 1)}
 
 
+## Returns the node path, property and value from "path:property=value", or
+## an empty dictionary when it isn't of that form.
+static func parse_assignment(text: String) -> Dictionary:
+	var equals: int = text.find("=")
+	if equals <= 0:
+		return {}
+	var target: Dictionary = parse_toggle(text.substr(0, equals))
+	if target.is_empty():
+		return {}
+	target["value"] = text.substr(equals + 1)
+	return target
+
+
 ## Returns the size in "WxH" text, or (0, 0) when it isn't of that form.
 static func parse_size(text: String) -> Vector2i:
 	var parts: PackedStringArray = text.to_lower().split("x")
@@ -132,6 +150,28 @@ func _set_value(key: String, value: String) -> void:
 				errors.append("--toggle must look like <node path>:<property>, not '%s'." % value)
 			else:
 				toggles.append(parsed)
+		"set":
+			var assignment: Dictionary = parse_assignment(value)
+			if assignment.is_empty():
+				errors.append("--set must look like <node path>:<property>=<value>, not '%s'."
+						% value)
+			else:
+				sets.append(assignment)
+		"vary":
+			var varied: Dictionary = parse_assignment(value)
+			var values: PackedStringArray = []
+			if not varied.is_empty():
+				var listed: String = varied["value"]
+				values = listed.split(",", false)
+			if varied.is_empty() or values.is_empty():
+				errors.append("--vary must look like <node path>:<property>=<a>,<b>,..., not '%s'."
+						% value)
+			elif not vary.is_empty():
+				errors.append("--vary can be given only once.")
+			else:
+				varied.erase("value")
+				varied["values"] = values
+				vary = varied
 		"size":
 			var parsed_size: Vector2i = parse_size(value)
 			if parsed_size == Vector2i.ZERO:
@@ -155,6 +195,8 @@ func _set_value(key: String, value: String) -> void:
 
 
 func _check(seen: Dictionary) -> void:
+	if not vary.is_empty() and not toggles.is_empty():
+		errors.append("--vary and --toggle can't be used together: each makes the sheet's columns.")
 	if scene.is_empty():
 		errors.append("--scene is required, e.g. --scene res://scenes/prototype/galley.tscn")
 	elif not scene.begins_with("res://"):

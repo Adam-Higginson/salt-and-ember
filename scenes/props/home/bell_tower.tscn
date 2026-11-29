@@ -1,0 +1,248 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/bell_tower.gd" id="1_tower"]
+[ext_resource type="Script" path="res://scripts/props/find.gd" id="2_find"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="3_interactable"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/stone.tres" id="4_stone"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="5_wood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="6_dark"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="7_brass"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/clay.tres" id="8_clay"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/flame.tres" id="9_flame"]
+[ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="10_strike"]
+
+[sub_resource type="BoxMesh" id="Slab"]
+size = Vector3(3.0, 1.2, 3.0)
+
+[sub_resource type="BoxMesh" id="Post"]
+size = Vector3(0.32, 6.6, 0.32)
+
+[sub_resource type="BoxMesh" id="FrontBeam"]
+size = Vector3(2.2, 0.4, 0.3)
+
+[sub_resource type="BoxMesh" id="TopBeam"]
+size = Vector3(2.2, 0.3, 0.3)
+
+[sub_resource type="BoxMesh" id="Brace"]
+size = Vector3(0.18, 1.5, 0.18)
+
+[sub_resource type="PrismMesh" id="Roof"]
+size = Vector3(3.1, 1.3, 3.1)
+
+[sub_resource type="CylinderMesh" id="BellShape"]
+top_radius = 0.14
+bottom_radius = 0.46
+height = 0.85
+radial_segments = 14
+rings = 2
+
+[sub_resource type="BoxMesh" id="Panel"]
+size = Vector3(1.5, 0.3, 0.04)
+
+[sub_resource type="BoxMesh" id="Hull"]
+size = Vector3(0.5, 0.07, 0.03)
+
+[sub_resource type="BoxMesh" id="Mast"]
+size = Vector3(0.025, 0.2, 0.03)
+
+[sub_resource type="PrismMesh" id="Sail"]
+size = Vector3(0.2, 0.17, 0.03)
+
+[sub_resource type="SphereMesh" id="LanternBead"]
+radius = 0.035
+height = 0.07
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxShape3D" id="SlabShape"]
+size = Vector3(3.0, 1.2, 3.0)
+
+[sub_resource type="BoxShape3D" id="PostShape"]
+size = Vector3(0.32, 6.6, 0.32)
+
+[sub_resource type="BoxShape3D" id="ReachShape"]
+size = Vector3(3.4, 6.0, 3.0)
+
+[node name="BellTower" type="Node3D"]
+script = ExtResource("1_tower")
+
+[node name="Slab" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
+material_override = ExtResource("4_stone")
+mesh = SubResource("Slab")
+
+[node name="Posts" type="Node3D" parent="."]
+
+[node name="PostFL" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 3.55, 0.95)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Post")
+
+[node name="PostFR" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 3.55, 0.95)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Post")
+
+[node name="PostBL" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 3.55, -0.95)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Post")
+
+[node name="PostBR" type="MeshInstance3D" parent="Posts"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 3.55, -0.95)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Post")
+
+[node name="FrontBeam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.95)
+material_override = ExtResource("6_dark")
+mesh = SubResource("FrontBeam")
+
+[node name="BackBeam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -0.95)
+material_override = ExtResource("6_dark")
+mesh = SubResource("FrontBeam")
+
+[node name="TopBeam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.4, 0)
+material_override = ExtResource("6_dark")
+mesh = SubResource("TopBeam")
+
+[node name="TopCross" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.8, 0)
+material_override = ExtResource("6_dark")
+mesh = SubResource("TopBeam")
+
+[node name="BraceL" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, -0.6, 2.7, 0.95)
+material_override = ExtResource("6_dark")
+mesh = SubResource("Brace")
+
+[node name="BraceR" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.6, 2.7, 0.95)
+material_override = ExtResource("6_dark")
+mesh = SubResource("Brace")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.65, 0)
+material_override = ExtResource("8_clay")
+mesh = SubResource("Roof")
+
+[node name="Bells" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.25, 0)
+
+[node name="BellA" type="Node3D" parent="Bells"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.45, 0, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Bells/BellA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+material_override = ExtResource("7_brass")
+mesh = SubResource("BellShape")
+
+[node name="BellB" type="Node3D" parent="Bells"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.45, 0, 0)
+
+[node name="Body" type="MeshInstance3D" parent="Bells/BellB"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, -0.4, 0)
+material_override = ExtResource("7_brass")
+mesh = SubResource("BellShape")
+
+[node name="Strike" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+stream = ExtResource("10_strike")
+unit_size = 25.0
+max_distance = 180.0
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="SlabShape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
+shape = SubResource("SlabShape")
+
+[node name="PostFL" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 3.55, 0.95)
+shape = SubResource("PostShape")
+
+[node name="PostFR" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 3.55, 0.95)
+shape = SubResource("PostShape")
+
+[node name="PostBL" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 3.55, -0.95)
+shape = SubResource("PostShape")
+
+[node name="PostBR" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 3.55, -0.95)
+shape = SubResource("PostShape")
+
+[node name="Carving" type="Node3D" parent="."]
+editor_description = "The ship among lanterns, cut into the front beam (#301): a dark panel with a hull, a mast and sail, and a ring of lantern beads. Greybox; a real carving can replace these parts."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 1.11)
+
+[node name="Panel" type="MeshInstance3D" parent="Carving"]
+material_override = ExtResource("6_dark")
+mesh = SubResource("Panel")
+
+[node name="Hull" type="MeshInstance3D" parent="Carving"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0.03)
+material_override = ExtResource("4_stone")
+mesh = SubResource("Hull")
+
+[node name="Mast" type="MeshInstance3D" parent="Carving"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.03)
+material_override = ExtResource("4_stone")
+mesh = SubResource("Mast")
+
+[node name="Sail" type="MeshInstance3D" parent="Carving"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.05, 0.03)
+material_override = ExtResource("4_stone")
+mesh = SubResource("Sail")
+
+[node name="Beads" type="Node3D" parent="Carving"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.03)
+
+[node name="B1" type="MeshInstance3D" parent="Carving/Beads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.05, 0)
+material_override = ExtResource("9_flame")
+mesh = SubResource("LanternBead")
+
+[node name="B2" type="MeshInstance3D" parent="Carving/Beads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.09, 0)
+material_override = ExtResource("9_flame")
+mesh = SubResource("LanternBead")
+
+[node name="B3" type="MeshInstance3D" parent="Carving/Beads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.08, 0)
+material_override = ExtResource("9_flame")
+mesh = SubResource("LanternBead")
+
+[node name="B4" type="MeshInstance3D" parent="Carving/Beads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.08, 0)
+material_override = ExtResource("9_flame")
+mesh = SubResource("LanternBead")
+
+[node name="B5" type="MeshInstance3D" parent="Carving/Beads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, -0.09, 0)
+material_override = ExtResource("9_flame")
+mesh = SubResource("LanternBead")
+
+[node name="B6" type="MeshInstance3D" parent="Carving/Beads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.05, 0)
+material_override = ExtResource("9_flame")
+mesh = SubResource("LanternBead")
+
+[node name="CarvingFind" type="Node3D" parent="."]
+editor_description = "The optional find (#301): look at the carving. The bell-ringer's line about it (older than the bells) opens once you have."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 1.15)
+script = ExtResource("2_find")
+id = &"carving"
+what = "the carving"
+verb = "Look at"
+lines = &"bell_tower_carving"
+
+[node name="Reach" type="Area3D" parent="CarvingFind"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 1.1)
+script = ExtResource("3_interactable")
+
+[node name="Shape" type="CollisionShape3D" parent="CarvingFind/Reach"]
+shape = SubResource("ReachShape")

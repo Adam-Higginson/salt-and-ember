@@ -1101,6 +1101,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **k-means clustering.** Groups points into k clumps: start with k points spread far apart, give each point to its nearest centre, move each centre to the middle of its points, and repeat a few times. *Ours:* `TreeCrowns` groups the Meshy tree's canopy into clumps.
 
+## The optional finds (#301)
+
+**A node script on a mesh (`extends Node3D` on a `MeshInstance3D`).** A script may extend any ancestor of the node it's attached to. `PocketKeepsake` extends `Node3D`, so it can be dropped on the bunk's shell mesh and just flips `visible`. *Ours:* `your_things.tscn`'s `Shell`.
+
+**A `RefCounted` that lives on an autoload.** A class that `extends RefCounted` is plain data and logic with no node and no scene. The `Game` autoload holds one and hands it out, as with `Game.dialogue`. Because it's not a node, tests make their own with `.new()`. *Ours:* `Pockets` (`Game.pockets`).
+
+**Coroutines with `await` and a timer.** `await get_tree().create_timer(2.0).timeout` pauses a function until two seconds of game time pass, and the rest carries on afterwards. The caller can itself `await` a signal the function emits at the end. *Ours:* `BellTower.ring`, which strikes, waits a gap, strikes again, then emits `rang`.
+
+**`Tween.tween_method`.** A tween usually changes a property; `tween_method` instead calls your function with a number that runs from one value to another, so you can blend anything by hand. *Ours:* `Sit` blends the camera's turn (`Basis.slerp`), place and field of view in one function.
+
+**Looping a `AudioStreamWAV` in code.** A WAV has `loop_mode`, `loop_begin` and `loop_end` (in samples, not bytes). Set them on a copy (`duplicate()`) so the shared file isn't changed. *Ours:* `Sit._loop_music`.
+
+**Reading input events by type.** `event as InputEventKey` gives `null` if it isn't one, so a chain of casts lets one function say "any key, mouse button or pad button going down" and ignore mouse motion. *Ours:* `Sit._is_press`.
+
 ## The stew beat (#299)
 
 **A room built out of sight.** When a place has no interior, a small scene can be built far away in the same world (here 300 m above the island) and the player moved into it behind a fade. It shares the world's lights and physics, so it needs its own walls, floor, ceiling and lamps. *Ours:* `home_stew.tscn`, entered by `StewBeat.enter()`.
@@ -1123,3 +1137,32 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A resource as data.** A script that `extends Resource` with `@export` fields can be saved as a `.tres` file and loaded like any other resource. *Ours:* `StrokeData` (`data/rowing/relaxed_stroke.tres`) holds the stroke's timing and curves, written from the clip's measurements by `tools/anim/stroke_data.py`.
 
+## Coins, pockets and side jobs (#300)
+
+**Autoloads outlive scene changes.** A node registered under *Project Settings > Globals > Autoload* (`Game`) sits above the current scene and isn't freed when the scene is swapped, so what it holds survives. The player node and its toolbar belong to a scene, so a new scene starts with a fresh one. *Ours:* `Game.pockets` (the purse and keepsakes) comes through the capsize; the toolbar does not.
+
+**A plain data object behind signals (`RefCounted`).** A class that extends `RefCounted` isn't a node and needs no scene: it is freed when nothing refers to it, and can have signals. Easy to test on its own. *Ours:* `Pockets` (`coins_changed`, `kept`).
+
+**A state kept in a flag.** One whole number per thing, saved with the dialogue flags, lets scripts test it in plain text (`? job_crabs == 2`). *Ours:* `SideJob` keeps NEW, TAKEN, DONE, PAID in `job_<id>`.
+
+**Group lookup.** `add_to_group(&"side_jobs")` plus `get_tree().get_nodes_in_group(...)` lets any script find a node by what it is without a path. *Ours:* `SideJob.find(tree, id)`.
+
+**A cue handler.** A node that answers the `@` lines in a dialogue script by extending `CueHandler` and listing its cues; each cue also has a line in `CueList.USAGE`. *Ours:* `JobCues` (`@give`, `@pay`).
+
+**`Interactable3D`'s two buttons.** Interact (E) works the thing, Use (F) uses the held item on it. *Ours:* `Haul` listens for Interact (pick up), `Dropoff` for Use (put the held crab in the basket).
+
+**A `CanvasLayer` built in code.** A `CanvasLayer` draws above the 3D view in screen space; adding a `PanelContainer` with a `StyleBoxFlat` and a `Label` in `_ready` makes a small chip with no scene file. *Ours:* `PurseChip`, faded in and out with a `Tween`.
+
+## The evening's light steps down (#298)
+
+**Reading a scene's look at start-up so it can't drift.** Instead of copying the dusk's numbers into a file (where they'd go stale as soon as someone retunes the scene), a node can read them from the live nodes and materials in `_ready` (`node.get(property)`, `material.get_shader_parameter(name)`) and put exactly those values back later. *Ours:* `EveningLight` reads home waters' dusk when the scene starts, blends earlier looks in from there, and restores the dusk value for value at the last step.
+
+**A shader parameter left at its default.** `ShaderMaterial.get_shader_parameter()` returns `null` for a uniform the material never set (it's using the shader's own default). `RenderingServer.shader_get_parameter_default(shader.get_rid(), name)` gives that default. *Ours:* `EveningLight._read`, since the dusk sky leaves several of its colours at the shader's defaults.
+
+**A resource file is shared by every scene that loads it.** `load()` hands back the same `ShaderMaterial` to everyone, so changing it at runtime changes it everywhere in the running game (and in the next test that loads the scene). Change a copy (`duplicate()`), or put it back when you leave, in `_exit_tree`. *Ours:* `EveningLight` restores the sky's, the sea's and the spray's materials when the scene closes, and gives each cottage its own copy of the window glow to dim.
+
+**Tweening a property with a setter.** `create_tween().tween_property(self, ^"evening", 4.0, 6.0)` moves a number over six seconds; because `evening` has a setter, every in-between value re-applies the light. `set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)` makes it start and end gently. *Ours:* `EveningLight.step_to`.
+
+**A typed dictionary of any values in a resource.** `@export var values: Dictionary[String, Variant]` lets one resource hold numbers, colours and vectors under string keys, edited in the Inspector. *Ours:* each `EveningLook` (`data/art/evening/`) holds only the "part:property" values it changes.
+
+**Turning a direction by the turn between two others.** `Quaternion(from, to)` is the rotation that takes direction `from` onto `to`; multiplying another direction by it turns that one the same way. *Ours:* as the sky's sun sinks, `EveningLight` turns the sea's, spray's and wake's sun directions by the same amount, so their sun stays where the sky paints it.

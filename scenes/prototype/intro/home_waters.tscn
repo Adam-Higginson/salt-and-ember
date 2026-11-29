@@ -47,7 +47,11 @@
 [ext_resource type="Script" path="res://scripts/intro/shore_guard.gd" id="105_guard"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
 [ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_stew.tscn" id="115_kitchen"]
 [ext_resource type="Script" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
 [ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="111_fade"]
@@ -503,7 +507,7 @@ autowrap_mode = 3
 theme_override_font_sizes/font_size = 11
 text = "Row: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
 
-[node name="WalkHelp" type="Label" parent="Screen"]
+[node name="WalkHelp" type="Label" parent="Screen" groups=["hides_while_sitting"]]
 visible = false
 anchor_top = 1.0
 anchor_right = 1.0
@@ -630,6 +634,10 @@ far = 1200.0
 [node name="LookChoice" parent="." instance=ExtResource("97_choice")]
 
 [node name="Islanders" parent="." instance=ExtResource("102_islanders")]
+
+[node name="Finds" parent="." instance=ExtResource("109_finds")]
+
+[node name="SideJobs" parent="." instance=ExtResource("110_side_jobs")]
 
 [node name="Lettering" type="Control" parent="Screen"]
 visible = false
@@ -809,7 +817,7 @@ libraries/ = SubResource("AnimationLibrary_clips")
 script = ExtResource("109_clips")
 
 
-[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud")]
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud") groups=["hides_while_sitting"]]
 player = NodePath("../Player")
 
 [node name="JettyStand" type="Marker3D" parent="."]
@@ -863,6 +871,17 @@ title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
 hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+
+[node name="EveningLight" parent="." node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea", "sun_followers", "lamps_root", "cottages", "walk") instance=ExtResource("109_evening")]
+world = NodePath("../WorldEnvironment")
+sun = NodePath("../Sun")
+fill = NodePath("../Fill")
+sky_sun = NodePath("../SkySun")
+sea = NodePath("../SeaSurface")
+sun_followers = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+lamps_root = NodePath("../Island/Lamps")
+cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
+walk = NodePath("../Walk")
 
 [node name="Kitchen" parent="." instance=ExtResource("115_kitchen")]
 editor_description = "Your twin's kitchen (#299), built out of sight 300 m above the island. StewBeat fades you in to it from the cottage door; see home_stew.tscn."

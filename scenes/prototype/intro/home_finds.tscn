@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/home/rock_pool.tscn" id="1_pool"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/bell_tower.tscn" id="2_tower"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/sunset_sit.tscn" id="3_sit"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="4_snap"]
+
+[node name="HomeFinds" type="Node3D"]
+editor_description = "The home island's three optional finds (#301): the rock pool's shell in a shingle cove, the bell tower with its carving (where the bell-ringer waits), and the sunset sit at the summit mooring stone. Each is its own scene; move them here."
+
+[node name="RockPool" parent="." instance=ExtResource("1_pool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.2, 1.6, 16.5)
+
+[node name="GroundSnap" type="Node" parent="RockPool"]
+script = ExtResource("4_snap")
+sink = 0.0
+
+[node name="BellTower" parent="." instance=ExtResource("2_tower")]
+transform = Transform3D(-0.853, 0, -0.5219, 0, 1, 0, 0.5219, 0, -0.853, 4, 26.6, 46)
+
+[node name="GroundSnap" type="Node" parent="BellTower"]
+script = ExtResource("4_snap")
+sink = 0.3
+
+[node name="SunsetSit" parent="." instance=ExtResource("3_sit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 40.2, 63)
