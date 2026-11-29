@@ -121,7 +121,7 @@ mesh = SubResource("Chimney")
 
 [node name="BigWindow" type="MeshInstance3D" parent="."]
 editor_description = "The lit window (#306): the window shader (shaders/window_pane.gdshader, panes, bars, a curtain and a warm room behind) on a pane over the model's glass, inside its wooden frame. The model's own glass there has holes and painted streaks, so it is covered rather than lit."
-transform = Transform3D(0.47, 0, 0, 0, 0.56, 0, 0, 0, 1, -1.73, 1.75, 2.22)
+transform = Transform3D(0.5, 0, 0, 0, 0.58, 0, 0, 0, 1, -1.73, 1.75, 2.2)
 cast_shadow = 0
 material_override = ExtResource("306_room")
 mesh = SubResource("RoomPane")
