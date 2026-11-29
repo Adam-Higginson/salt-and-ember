@@ -141,7 +141,8 @@ func prompt() -> String:
 ## Whether the fish and herbs are both in hand and the sundown bells have
 ## rung (their flags are set).
 func has_everything() -> bool:
-	return Game.dialogue.is_set(FISH_FLAG) and Game.dialogue.is_set(HERBS_FLAG) 			and Game.dialogue.is_set(BELLS_FLAG)
+	return Game.dialogue.is_set(FISH_FLAG) and Game.dialogue.is_set(HERBS_FLAG) \
+			and Game.dialogue.is_set(BELLS_FLAG)
 
 
 ## Goes in to the kitchen: the screen fades, you stand at the board and your
