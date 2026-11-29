@@ -16,7 +16,12 @@ func before_test() -> void:
 	root.title.settle_seconds = 0.1
 	root.title.pullback_seconds = 0.4
 	root.title.lettering_fade = 0.05
-	(root.get_node(^"Walk") as HomeWalk).boarding_seconds = 0.3
+	var walk: HomeWalk = root.get_node(^"Walk") as HomeWalk
+	walk.boarding_seconds = 0.3
+	walk.hold_seconds = 0.5
+	# The lantern's talk over the view has its own test; the rest don't wait for it.
+	walk.view_talk = &""
+	walk.hand_over_seconds = 0.3
 	auto_free(root)
 	_runner = scene_runner(root)
 	_world = root
@@ -34,11 +39,12 @@ func _clear_the_round() -> void:
 		Game.dialogue.set_flag(flag, 0)
 
 
-# Runs the title to the end: a button, the choice, the pull-back.
+# Runs the title to the end: a button, the choice, the pull-back, the held
+# view, and the swing into your own camera.
 func _walk_ashore() -> void:
 	_world.title.press()
 	_world.title.choice.choose(PlayerLook.Body.BOY)
-	await wait_for_signal(_world.title.started)
+	await wait_for_signal(_walk.came_ashore, 8.0)
 	await physics_ticks(_runner, 2)
 
 
@@ -190,3 +196,73 @@ func test_a_cottage_is_solid() -> void:
 	var wall: StaticBody3D = cottage.get_node(^"Walls") as StaticBody3D
 	assert_object(wall).is_not_null()
 	assert_object(wall.get_node(^"WallsShape")).is_not_null()
+
+
+func test_you_can_walk_off_the_jetty_onto_the_land() -> void:
+	await _walk_ashore()
+	place_player_3d(_runner, Vector3(38.6, 1.4, 11.5))
+	await physics_ticks(_runner, 20)
+	# Camera-relative: the camera looks out to sea, so "down" walks landwards.
+	await walk(_runner, "move_down", 120)
+	assert_float(_walk.player.global_position.z).is_greater(15.0)
+	assert_float(_walk.player.global_position.y).is_greater(1.4)
+
+
+func test_the_pull_back_ends_on_a_held_view_over_your_shoulder() -> void:
+	_walk.hold_seconds = 3.0
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	assert_bool(await wait_for_signal(_world.title.started, 4.0)).is_true()
+	await physics_ticks(_runner, 5)
+	assert_bool(_walk.is_holding()).is_true()
+	var player: Player3D = _walk.player
+	# You can't move yet, and the boat and your sibling still wait.
+	assert_bool(player.controls_enabled).is_false()
+	assert_bool(_world.boat.controls_enabled).is_false()
+	assert_bool(_walk.board()).is_false()
+	# The view is behind you and to the left, looking out to sea over the
+	# shoulder, with you in front of it.
+	var camera: Camera3D = _world.get_viewport().get_camera_3d()
+	var to_you: Vector3 = player.global_position - camera.global_position
+	assert_float(to_you.z).is_less(-1.5)
+	assert_float(camera.global_position.x).is_less(player.global_position.x)
+	assert_float((-camera.global_basis.z).z).is_less(-0.9)
+	# The lantern floats beside you in the picture.
+	await physics_ticks(_runner, 120)
+	var spirit: LanternSpirit = player.get_node(^"LanternSpirit") as LanternSpirit
+	assert_bool(spirit.visible).is_true()
+	assert_float(spirit.global_position.z).is_less(player.global_position.z)
+
+
+func test_the_lantern_talks_over_the_held_view_and_it_waits_for_him() -> void:
+	_walk.view_talk = HomeWalk.VIEW_TALK
+	_walk.hold_seconds = 0.2
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	await wait_for_signal(_world.title.started, 4.0)
+	await physics_ticks(_runner, 10)
+	assert_bool(talk.is_active()).is_true()
+	assert_bool(_walk.is_talking()).is_true()
+	# Past the least hold he's still talking, so the view stays held, and the
+	# talk doesn't let you move.
+	await physics_ticks(_runner, 60)
+	assert_bool(_walk.is_holding()).is_true()
+	assert_bool(_walk.player.controls_enabled).is_false()
+	# Each press moves a line on; at the end the camera swings to yours.
+	var presses: int = 0
+	while talk.is_active() and presses < 20:
+		talk.press()
+		talk.press()
+		await physics_ticks(_runner, 2)
+		presses += 1
+	assert_bool(talk.is_active()).is_false()
+	assert_bool(_walk.player.controls_enabled).is_false()
+	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
+	assert_bool(_walk.player.controls_enabled).is_true()
+
+
+func test_the_lines_for_the_view_are_in_the_dialogue_files() -> void:
+	var tree: DialogueTree = DialogueLibrary.find(HomeWalk.VIEW_TALK)
+	assert_object(tree).is_not_null()
+	assert_bool(tree.has_section(DialogueTree.START)).is_true()

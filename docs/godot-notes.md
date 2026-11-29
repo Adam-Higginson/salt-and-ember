@@ -1039,3 +1039,17 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Screen-space ambient occlusion (SSAO).** A setting on the `Environment` that darkens the ambient light in creases and corners, worked out from the depth of what's on screen: the foot of a wall, under a crate, between stones. With `ssao_light_affect` near 0 it leaves the sunlit faces alone, so the dusk's warm light isn't dulled. *Ours:* `data/art/environments/home_dusk.tres`.
 
 **Pictures painted in code.** An `Image` made with `Image.create()` and filled pixel by pixel (`set_pixel`), then wrapped in an `ImageTexture`, needs no file. Fine for small soft shapes made once at start-up. *Ours:* `IslandGrime` paints its dirt, path-wear and moss blots this way for its `Decal`s.
+
+## Walking the home island (#294)
+
+**Terrain3D collision (`collision_mode`).** Terrain3D draws the land from height maps, so it has no collision until you ask: `collision_mode` is Disabled (0, what it was while the island was only seen from the sea), Dynamic (1 and 2, a patch that follows the camera) or Full (3 and 4, the whole map at once). The game modes (1 and 3) work when playing, the editor modes (2 and 4) also in the editor. *Ours:* `Terrain` in `home_island.tscn` is Full (game), so the player can walk on it; the heights still come from `terrain.data.get_height()`.
+
+**A node that holds a scene's hand-overs (a small state machine).** One script with an `enum` of phases and functions that move between them keeps a scene's "who is in control now" in one place, instead of spread over every script. *Ours:* `HomeWalk` (ROWING, ASHORE, BOARDING) hands you between the oars and your feet.
+
+**Swinging between two cameras.** To move the view from one `Camera3D` to another smoothly, make a third in code, start it where the screen is now, tween `_blend` from 0 to 1 and each frame set its transform from the first to the second (`Basis.slerp` for the turn, `Vector3.lerp` for the place), then `make_current()` the destination and free the helper. *Ours:* `HomeWalk._swing_camera`, for the pull-back's end and for getting into the boat.
+
+**Putting something back after a sub-system ends.** A system that gives control back when it finishes (`Conversation` re-enables the player) can undo what you set meanwhile. Set it again right after, in the same step, if you still want it off. *Ours:* `HomeWalk._end_the_hold` turns the player's controls off again until the camera has swung round.
+
+**A guard that fixes up after the move (physics priority).** `process_physics_priority` decides the order of `_physics_process` calls in a tick (lower first). A node with a higher number runs after the things it checks, so it can undo what they just did. *Ours:* `ShoreGuard` (priority 10) puts the player back at their last safe spot if the land under them has gone deep under the sea.
+
+**A ramp collider to take up a small step.** A `CharacterBody3D` walks up slopes (up to `floor_max_angle`) but not up sheer steps. A thin tilted `BoxShape3D` bridging a small difference in height turns it into a slope. *Ours:* `LandingShape` under the jetty's `Walkway`.
