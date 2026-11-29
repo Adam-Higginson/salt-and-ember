@@ -5,7 +5,8 @@ extends Node
 ## shore, so after the player has moved each physics tick this checks the
 ## ground: if you're standing where the land has gone below [member wade_depth]
 ## under the sea and you aren't up on something (the jetty), you're put back
-## where you last stood safely, and what was carrying you seawards is stopped.
+## where you last stood safely (on the ground, never partway through a fall)
+## and stopped.
 
 ## The island's land.
 @export var terrain: Terrain3D
@@ -29,12 +30,16 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if player == null or terrain == null or not player.is_inside_tree():
 		return
-	if is_safe(player.global_position):
-		_last_safe = player.global_position
-		_has_safe = true
+	var here: Vector3 = player.global_position
+	if is_safe(here):
+		# Only somewhere you're standing: a spot partway through a fall off
+		# the jetty would only put you back in the air.
+		if player.is_on_floor():
+			_last_safe = here
+			_has_safe = true
 	elif _has_safe:
 		player.global_position = _last_safe
-		player.velocity = Vector3(0.0, minf(player.velocity.y, 0.0), 0.0)
+		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
 
 

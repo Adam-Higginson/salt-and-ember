@@ -382,3 +382,15 @@ func _plank_height(jetty: Node3D) -> float:
 				var spot: Vector3 = hit
 				best = maxf(best, spot.y)
 	return best if best > -INF else NAN
+
+
+func test_ending_the_talk_early_still_holds_you_until_the_view_lets_go() -> void:
+	await _play_the_wake_up()
+	_walk.hold_seconds = 60.0
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	talk.skip()
+	await _talk_to_the_end(talk)
+	await physics_ticks(_runner, 5)
+	assert_bool(talk.is_active()).is_false()
+	assert_bool(_walk.is_holding()).is_true()
+	assert_bool(_walk.player.controls_enabled).is_false()

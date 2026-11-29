@@ -333,12 +333,21 @@ func _on_title_started() -> void:
 		hud.visible = true
 	if view_talk != &"" and conversation != null:
 		_talking = conversation.play(view_talk, player)
+		if _talking:
+			conversation.ended.connect(_on_talk_ended, CONNECT_ONE_SHOT)
 	if not _talking:
 		if view_camera != null:
 			view_camera.make_current()
 		if lantern != null and _shoulder != null:
 			lantern.carry_to(_shoulder)
 			_lantern_sent = true
+
+
+# The conversation gives you your feet back as it ends; while the view is
+# still held (it can end before [member hold_seconds]), not yet.
+func _on_talk_ended(_tree_id: StringName) -> void:
+	if _holding:
+		player.controls_enabled = false
 
 
 # The view is held for at least [member hold_seconds] and until the cutscene
