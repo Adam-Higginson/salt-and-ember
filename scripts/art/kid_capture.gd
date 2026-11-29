@@ -33,6 +33,12 @@ class Shot:
 
 
 var _kids: Array[CharacterModel] = []
+## A green sky and a flat magenta floor, so a hole in the clothes shows.
+var _probe: bool = false
+## Hide the bodies, leaving only the clothes.
+var _no_body: bool = false
+## Leave the kids in what their models were made in.
+var _undressed: bool = false
 
 
 func _ready() -> void:
@@ -43,6 +49,12 @@ func _ready() -> void:
 			out = option.trim_prefix("--out=")
 		if option.begins_with("--only="):
 			only = option.trim_prefix("--only=")
+		if option == "--probe":
+			_probe = true
+		if option == "--no-body":
+			_no_body = true
+		if option == "--undressed":
+			_undressed = true
 	DirAccess.make_dir_recursive_absolute(out)
 	_build_stage()
 	# Left to right as the camera sees them from the front: the boy and the
@@ -53,6 +65,7 @@ func _ready() -> void:
 		var kid: CharacterModel = CharacterModel.new()
 		kid.parts_override = looks[i]
 		kid.outfit_name = outfits[i]
+		kid.undressed = _undressed
 		kid.position = Vector3(1.8 - 1.2 * i, 0.0, 0.0)
 		add_child(kid)
 		_kids.append(kid)
@@ -83,6 +96,14 @@ func _ready() -> void:
 				&"Idle_Shield", 0.4),
 		Shot.new("lineup_sitting", Vector3(-2.6, 1.2, -3.6), Vector3(0.0, 0.6, 0.0),
 				&"Sitting_Idle", 0.4),
+		# The girl at sea from behind, close: her braid against the coat.
+		Shot.new("braid_idle", Vector3(-2.8, 1.3, 1.0), Vector3(-1.8, 1.1, 0.0), &"", 0.0, 34.0),
+		Shot.new("braid_run", Vector3(-2.8, 1.3, 1.0), Vector3(-1.8, 1.05, 0.0), &"Jog_Fwd",
+				0.45, 34.0),
+		Shot.new("braid_slash", Vector3(-2.8, 1.3, 1.0), Vector3(-1.8, 1.05, 0.0),
+				&"Sword_Regular_A", 0.25, 34.0),
+		Shot.new("braid_back", Vector3(-1.8, 1.35, 1.4), Vector3(-1.8, 1.1, 0.0), &"Walk", 0.3,
+				34.0),
 	]
 	for frame: int in 30:
 		await get_tree().process_frame
@@ -91,6 +112,10 @@ func _ready() -> void:
 			continue
 		for kid: CharacterModel in _kids:
 			kid.set_process(true)
+			if _no_body and kid.skeleton != null:
+				for child: Node in kid.skeleton.get_children():
+					if child is MeshInstance3D and not String(child.name).begins_with("Outfit_"):
+						(child as MeshInstance3D).visible = false
 			if shot.pose.is_empty():
 				kid.play(CharacterModel.Pose.WALK)
 				kid.play(CharacterModel.Pose.IDLE)
@@ -111,7 +136,7 @@ func _build_stage() -> void:
 	var world: WorldEnvironment = WorldEnvironment.new()
 	var environment: Environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.62, 0.66, 0.7)
+	environment.background_color = Color(0.0, 1.0, 0.0) if _probe else Color(0.62, 0.66, 0.7)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
 	environment.ambient_light_energy = 0.6
@@ -127,6 +152,8 @@ func _build_stage() -> void:
 	plane.size = Vector2(20.0, 20.0)
 	floor_mesh.mesh = plane
 	var paint: StandardMaterial3D = StandardMaterial3D.new()
-	paint.albedo_color = Color(0.55, 0.5, 0.44)
+	paint.albedo_color = Color(1.0, 0.0, 1.0) if _probe else Color(0.55, 0.5, 0.44)
+	if _probe:
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	floor_mesh.material_override = paint
 	add_child(floor_mesh)
