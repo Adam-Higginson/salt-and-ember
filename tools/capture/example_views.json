@@ -1,0 +1,4 @@
+[
+	{"name": "rowboat_high", "position": [28, 8, 42], "look_at": [24, 0, 34], "fov": 55},
+	{"name": "island_wide", "position": [10, 12, 30], "look_at": [-5, 2, -30], "fov": 60}
+]
