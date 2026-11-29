@@ -1,0 +1,221 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/side_job.gd" id="1_job"]
+[ext_resource type="Script" path="res://scripts/jobs/haul.gd" id="2_haul"]
+[ext_resource type="Script" path="res://scripts/jobs/dropoff.gd" id="3_dropoff"]
+[ext_resource type="Script" path="res://scripts/cutscene/job_cues.gd" id="4_cues"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="5_reach"]
+[ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="6_speaker"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="7_snap"]
+[ext_resource type="Script" path="res://ui/purse_chip.gd" id="8_chip"]
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="12_item"]
+[ext_resource type="Resource" path="res://data/items/crab.tres" id="9_crab"]
+[ext_resource type="Resource" path="res://data/items/vegetable_basket.tres" id="10_veg"]
+[ext_resource type="Resource" path="res://data/items/toy_boat.tres" id="11_boat"]
+
+[sub_resource type="BoxMesh" id="PotMesh"]
+size = Vector3(0.55, 0.4, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="Wicker"]
+albedo_color = Color(0.5, 0.36, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Rope"]
+albedo_color = Color(0.55, 0.5, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="BasketMesh"]
+top_radius = 0.34
+bottom_radius = 0.26
+height = 0.38
+radial_segments = 10
+rings = 1
+
+[sub_resource type="BoxMesh" id="DoorstepMesh"]
+size = Vector3(1.1, 0.12, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="Stone"]
+albedo_color = Color(0.5, 0.48, 0.44, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="HullMesh"]
+size = Vector3(0.3, 0.1, 0.12)
+
+[sub_resource type="BoxMesh" id="SailMesh"]
+size = Vector3(0.02, 0.16, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="RedPaint"]
+albedo_color = Color(0.78, 0.3, 0.26, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Cloth"]
+albedo_color = Color(0.9, 0.86, 0.72, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="PotReach"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="BoxShape3D" id="BasketReach"]
+size = Vector3(1.6, 1.4, 1.6)
+
+[sub_resource type="BoxShape3D" id="DoorReach"]
+size = Vector3(2.0, 1.6, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoatReach"]
+size = Vector3(1.4, 1.2, 1.4)
+
+[node name="HomeSideJobs" type="Node3D"]
+
+[node name="Jobs" type="Node" parent="."]
+editor_description = "The island's three paid side jobs (#300). Each is a SideJob: its id is the job_<id> flag the .dlg files test, `pays` is what the giver pays, and `takes_item` is what they take back from your hands. A later island adds more of these."
+
+[node name="Crabs" type="Node" parent="Jobs"]
+script = ExtResource("1_job")
+id = &"crabs"
+pays = 3
+
+[node name="Veg" type="Node" parent="Jobs"]
+script = ExtResource("1_job")
+id = &"veg"
+pays = 2
+takes_item = &""
+
+[node name="Boat" type="Node" parent="Jobs"]
+script = ExtResource("1_job")
+id = &"boat"
+pays = 2
+takes_item = &"toy_boat"
+
+[node name="Cues" type="Node" parent="."]
+editor_description = "Answers the dialogue cues @give <item> and @pay <job> (JobCues). `items` are the things @give can hand over."
+script = ExtResource("4_cues")
+items = Array[ExtResource("12_item")]([ExtResource("9_crab"), ExtResource("10_veg"), ExtResource("11_boat")])
+
+[node name="PurseChip" type="CanvasLayer" parent="."]
+editor_description = "Shows the purse at the top right when the coins change (PurseChip)."
+script = ExtResource("8_chip")
+
+[node name="CrabPots" type="Node3D" parent="."]
+editor_description = "The fisherman's two crab pots, at the end of the jetty (his job: crabs). Interact hauls a pot up: you get a Crab to hold."
+
+[node name="Pot1" type="Node3D" parent="CrabPots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.0, 1.3, 3.6)
+script = ExtResource("2_haul")
+item = ExtResource("9_crab")
+prompt_text = "Haul up the crab pot"
+
+[node name="Cage" type="MeshInstance3D" parent="CrabPots/Pot1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+material_override = SubResource("Wicker")
+mesh = SubResource("PotMesh")
+
+[node name="Reach" type="Area3D" parent="CrabPots/Pot1"]
+script = ExtResource("5_reach")
+focus_height = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="CrabPots/Pot1/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("PotReach")
+
+[node name="Pot2" type="Node3D" parent="CrabPots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.9, 1.3, 3.6)
+script = ExtResource("2_haul")
+item = ExtResource("9_crab")
+prompt_text = "Haul up the crab pot"
+
+[node name="Cage" type="MeshInstance3D" parent="CrabPots/Pot2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+material_override = SubResource("Wicker")
+mesh = SubResource("PotMesh")
+
+[node name="Reach" type="Area3D" parent="CrabPots/Pot2"]
+script = ExtResource("5_reach")
+focus_height = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="CrabPots/Pot2/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("PotReach")
+
+[node name="FishermanBasket" type="Node3D" parent="."]
+editor_description = "The fisherman's basket by his cottage (his job: crabs). Hold a crab and press Use to put it in; with both in, he owes you."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.2, 1.9, 21.0)
+script = ExtResource("3_dropoff")
+accepts = &"crab"
+needed = 2
+job = &"crabs"
+prompt_text = "Put the crab in the basket"
+
+[node name="Wicker" type="MeshInstance3D" parent="FishermanBasket"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+material_override = SubResource("Wicker")
+mesh = SubResource("BasketMesh")
+
+[node name="GroundSnap" type="Node" parent="FishermanBasket"]
+script = ExtResource("7_snap")
+sink = 0.02
+
+[node name="Reach" type="Area3D" parent="FishermanBasket"]
+script = ExtResource("5_reach")
+focus_height = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="FishermanBasket/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BasketReach")
+
+[node name="HillCottageDoor" type="Node3D" parent="."]
+editor_description = "The door of the cottage on the hill, Cottage4 (the gardener's delivery: veg), on its east face, on the flat terrace (so no GroundSnap). Hold the basket and press Use to set it down; the old woman inside thanks you."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.6, 16.42, 61.3)
+script = ExtResource("3_dropoff")
+accepts = &"vegetable_basket"
+needed = 1
+job = &"veg"
+prompt_text = "Leave the basket at the door"
+thanks = "Oh, from the dear girl on the terraces. Thank you, love!"
+speaker = NodePath("Voice")
+
+[node name="Doorstep" type="MeshInstance3D" parent="HillCottageDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("Stone")
+mesh = SubResource("DoorstepMesh")
+
+[node name="Voice" type="Marker3D" parent="HillCottageDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
+script = ExtResource("6_speaker")
+
+[node name="Reach" type="Area3D" parent="HillCottageDoor"]
+script = ExtResource("5_reach")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="HillCottageDoor/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("DoorReach")
+
+[node name="ToyBoat" type="Node3D" parent="."]
+editor_description = "Your twin's lost toy boat, washed up on the shingle (their job: boat). Interact picks it up; the twin pays you when you hand it over by talking."
+transform = Transform3D(1.5035, 0, 0.5472, 0, 1.6, 0, -0.5472, 0, 1.5035, 20.0, 0.5, 14.5)
+script = ExtResource("2_haul")
+item = ExtResource("11_boat")
+prompt_text = "Pick up the toy boat"
+finishes_job = &"boat"
+
+[node name="Hull" type="MeshInstance3D" parent="ToyBoat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+material_override = SubResource("RedPaint")
+mesh = SubResource("HullMesh")
+
+[node name="Sail" type="MeshInstance3D" parent="ToyBoat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+material_override = SubResource("Cloth")
+mesh = SubResource("SailMesh")
+
+[node name="GroundSnap" type="Node" parent="ToyBoat"]
+script = ExtResource("7_snap")
+sink = 0.0
+
+[node name="Reach" type="Area3D" parent="ToyBoat"]
+script = ExtResource("5_reach")
+focus_height = 0.8
+
+[node name="Shape" type="CollisionShape3D" parent="ToyBoat/Reach"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("BoatReach")

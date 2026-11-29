@@ -1,0 +1,79 @@
+class_name Dropoff
+extends Node3D
+## Somewhere to put what a side job asked for (#300): the fisherman's basket
+## takes crabs, the hill cottage's door takes the gardener's vegetables. Hold
+## the thing and press Use (left click, F): it's taken out of your hand (or
+## from another slot, if you carry more) and counted. When [member needed] have gone in, the job is
+## finished.
+##
+## Give it an [Interactable3D] child named Reach.
+
+## Emitted each time something's put in, with how many are in now.
+signal received(count: int)
+## Emitted when the last one's in and the job is finished.
+signal completed
+
+## The kind of item it takes: an item id.
+@export var accepts: StringName = &""
+## How many it needs.
+@export var needed: int = 1
+## The job it finishes (a [member SideJob.id]).
+@export var job: StringName = &""
+## The prompt: "Put the crabs in the basket".
+@export var prompt_text: String = "Put it here"
+## What [member speaker] says when it's done, if anything.
+@export var thanks: String = ""
+## Who says it: a [Speaker] near here.
+@export var speaker: Speaker
+
+## How many have gone in.
+var count: int = 0
+
+@onready var _reach: Interactable3D = $Reach
+
+
+func _ready() -> void:
+	_reach.describe_use = func(player: Player3D) -> String:
+		return prompt_text if _can_take(player) else ""
+	_reach.used.connect(put_in)
+
+
+## Whether it's finished: all that's needed is in.
+func is_complete() -> bool:
+	return count >= needed
+
+
+## Takes the held item out of [param player]'s hand if it's what's wanted.
+## Returns whether it did.
+func put_in(player: Player3D) -> bool:
+	if not _can_take(player):
+		return false
+	player.toolbar.take_item(_slot_of(player))
+	count += 1
+	received.emit(count)
+	if is_complete():
+		_reach.enabled = false
+		var owner_job: SideJob = SideJob.find(get_tree(), job)
+		if owner_job != null:
+			owner_job.finish()
+		if speaker != null and thanks != "":
+			speaker.say(thanks)
+		completed.emit()
+	return true
+
+
+func _can_take(player: Player3D) -> bool:
+	return not is_complete() and _slot_of(player) != -1
+
+
+# The slot with what's wanted: the selected one if it's that, otherwise any
+# other carrying it (a second crab in another slot). -1 if none.
+func _slot_of(player: Player3D) -> int:
+	var held: ItemInstance = player.toolbar.top()
+	if held != null and held.item.id == accepts:
+		return player.toolbar.selected_index
+	for slot: int in Toolbar.SLOT_COUNT:
+		var other: ItemInstance = player.toolbar.get_item(slot)
+		if other != null and other.item.id == accepts:
+			return slot
+	return -1

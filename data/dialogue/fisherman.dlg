@@ -11,6 +11,7 @@ fisherman: Evening. Mending, always mending. These nets eat more thread than I d
 ~ ask
 - (Ask about the fish) -> fish
 - (Ask about the tide) -> tide
+- (Ask if he needs a hand) -> crabs
 - (Say goodnight) -> END
 
 ~ fish
@@ -20,4 +21,32 @@ fisherman: Still, there's always something in the basket.
 
 ~ tide
 fisherman: Slack water at sundown. Go when the bells go and she'll take you straight out.
+-> ask
+
+# A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
+# the crabs in his basket (up by the cottage), and he pays when you talk.
+~ crabs
+? job_crabs == 3
+-> crabs_paid
+? job_crabs == 2
+-> crabs_pay
+? job_crabs == 1
+-> crabs_again
+fisherman: A hand? Aye. My pots are still down at the jetty's end, and my back's not what it was.
+fisherman: Haul them up and put whatever's in them in my basket. There's a few coins in it for you.
+set job_crabs = 1
+-> ask
+
+~ crabs_again
+fisherman: Pots are on the end of the jetty, past your boat. Crabs go in the basket, by the cottage.
+-> ask
+
+~ crabs_pay
+fisherman: Two fat ones. They don't make them like that in the shallows. Here, for your trouble.
+@pay crabs
+fisherman: Three coins. Don't tell the gulls.
+-> ask
+
+~ crabs_paid
+fisherman: Pots are done, thanks to you. Go on, the tide won't wait.
 -> ask

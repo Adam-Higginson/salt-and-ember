@@ -44,6 +44,11 @@ var clock: GameClock:
 ## Today's customers and takings. Like the clock, created once and never
 ## replaced; [method start_next_day] clears it.
 
+## The purse and keepsakes, which survive the sea (#300).
+var pockets: Pockets:
+	get:
+		return _pockets
+
 ## What conversations remember (flags) and can ask about (facts).
 var dialogue: DialogueState:
 	get:
@@ -77,6 +82,7 @@ var _day: int = 1
 var _clock: GameClock = GameClock.new()
 var _stats: DayStats = DayStats.new()
 var _dialogue: DialogueState = DialogueState.new()
+var _pockets: Pockets = Pockets.new()
 var _is_open: bool = false
 var _look: PlayerLook.Body = PlayerLook.Body.BOY
 var _is_day_over: bool = false
@@ -91,6 +97,7 @@ func _init() -> void:
 func new_game() -> void:
 	_stats.reset()
 	_dialogue.reset()
+	_pockets.reset()
 	_set_money(STARTING_MONEY)
 	_is_day_over = false
 	# Clock first, so day_changed listeners already see 6:00 am.

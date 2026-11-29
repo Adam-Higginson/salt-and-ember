@@ -47,6 +47,7 @@
 [ext_resource type="Script" path="res://scripts/intro/shore_guard.gd" id="105_guard"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
 [ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
@@ -471,6 +472,8 @@ far = 1200.0
 [node name="LookChoice" parent="." instance=ExtResource("97_choice")]
 
 [node name="Islanders" parent="." instance=ExtResource("102_islanders")]
+
+[node name="SideJobs" parent="." instance=ExtResource("110_side_jobs")]
 
 [node name="Lettering" type="Control" parent="Screen"]
 visible = false
