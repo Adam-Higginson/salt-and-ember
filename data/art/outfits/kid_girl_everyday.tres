@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CharacterOutfit" format=3]
+
+[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="1_outfit"]
+
+[resource]
+script = ExtResource("1_outfit")
+top = "res://assets/third_party/meshy/kid_girl/layers/start_top.glb"
+legs = "res://assets/third_party/meshy/kid_girl/layers/start_legs.glb"
+feet = "res://assets/third_party/meshy/kid_girl/layers/start_feet.glb"

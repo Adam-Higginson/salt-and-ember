@@ -4,8 +4,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="2_eyes"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="3_satchel"]
 [ext_resource type="Script" path="res://scripts/art/character_model.gd" id="4_character"]
-[ext_resource type="Resource" path="res://data/characters/boy.tres" id="5_boy"]
-[ext_resource type="Resource" path="res://data/characters/girl.tres" id="6_girl"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="5_boy"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="6_girl"]
 
 [sub_resource type="CapsuleMesh" id="Mesh_Body"]
 radius = 0.38
