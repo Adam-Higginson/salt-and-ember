@@ -11,8 +11,10 @@ extends RefCounted
 ## Where the voyage is kept. Tests point it somewhere else.
 static var path: String = "user://voyage.save"
 
-## Bumped if the format changes, so an old save can be recognised.
-const VERSION: int = 1
+## Bumped if the format changes, so an old save can be recognised. A save of
+## any other version reads as no save at all, so the game starts the new
+## opening (#232, which began version 2): the old voyages are not carried over.
+const VERSION: int = 2
 
 
 ## What's worth keeping, now, as plain data.

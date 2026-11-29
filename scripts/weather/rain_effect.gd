@@ -12,7 +12,8 @@ extends Node3D
 ## through, and the water shader draws its own rings.
 ##
 ## Both particle systems are built here in code, so every setting is in one
-## place. [Weather] sets [member intensity].
+## place. [Weather] sets [member intensity]. In a lightning flash the streaks
+## are lit up cold white for a moment, like everything else ([Lightning]).
 
 ## How many streaks fall in a downpour (intensity 1).
 const STREAK_COUNT: int = 6000
@@ -24,6 +25,10 @@ const STREAK_HEIGHT: float = 9.0
 const STREAK_SPREAD: float = 14.0
 ## Moves each drop, and splashes it when it lands.
 const DROPS_SHADER: Shader = preload("res://shaders/rain_drops.gdshader")
+## The streaks' colour, and what they're lit to at the brightest moment of a
+## lightning flash.
+const STREAK_COLOR: Color = Color(0.62, 0.7, 0.78, 0.16)
+const FLASH_COLOR: Color = Color(0.9, 0.95, 1.0, 0.5)
 
 ## The camera the rain surrounds.
 @export var camera: Node3D
@@ -45,9 +50,11 @@ var intensity: float = 1.0:
 
 var _streaks: GPUParticles3D = null
 var _splashes: GPUParticles3D = null
+var _streak_material: StandardMaterial3D = null
 
 
 func _ready() -> void:
+	add_to_group(Lightning.LIT_GROUP)
 	_streaks = _make_streaks()
 	_splashes = _make_splashes()
 	add_child(_streaks)
@@ -100,6 +107,19 @@ func streaks() -> GPUParticles3D:
 	return _streaks
 
 
+## How bright the lightning is now, 0 dark to 1 its brightest: the streaks
+## light up with it.
+func set_lightning(brightness: float) -> void:
+	if _streak_material != null:
+		_streak_material.albedo_color = STREAK_COLOR.lerp(FLASH_COLOR,
+				clampf(brightness, 0.0, 1.0))
+
+
+## The colour the streaks are drawn in now.
+func streak_color() -> Color:
+	return _streak_material.albedo_color if _streak_material != null else STREAK_COLOR
+
+
 func _update_emitting() -> void:
 	if _streaks == null:
 		return
@@ -118,7 +138,8 @@ func _make_streaks() -> GPUParticles3D:
 
 	var mesh: BoxMesh = BoxMesh.new()
 	mesh.size = Vector3(0.006, 0.5, 0.006)
-	mesh.material = _rain_material(Color(0.62, 0.7, 0.78, 0.16))
+	_streak_material = _rain_material(STREAK_COLOR)
+	mesh.material = _streak_material
 
 	var particles: GPUParticles3D = GPUParticles3D.new()
 	particles.name = "Streaks"
