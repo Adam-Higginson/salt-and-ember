@@ -560,10 +560,10 @@ It begins ashore: about ten minutes on foot on your home island on its last even
 - **The gardener's delivery:** carry a basket of vegetables up to a cottage on the hill.
 - **Your twin's lost toy boat:** washed up in one of the coves. They pay you for it grudgingly, from their savings ("Two coins. Don't spend it all at once.").
 
-**Optional finds.**
-- **The rock pool,** in a shingle cove: a shell, which you keep. It's the shell by your bunk aboard, now from a beach you can name.
-- **The carving:** a ship among lanterns, cut into a beam in the bell tower. The bell-ringer says it's older than the bells. Nobody knows what it means. (The island needs a bell tower: greybox first.)
-- **The sunset sit,** at the mooring stone on the summit, looking down the chain to the buoy and the sun on the water: you sit, and the island's theme plays. (The start on the jetty is a short look, not a sit, so the two don't repeat.)
+**Optional finds (built, #301).** Each is its own scene in `home_finds.tscn`, made from two reusable pieces: `Find` (Interact takes a keepsake into your pockets, or only looks at something; either way it sets the flag `find_<id>` and the narrator speaks from `look.dlg`) and `Sit`.
+- **The rock pool,** in a shingle cove (`RockPool`): a shell, which you keep. It goes in your pockets (`Game.pockets`, a `Pockets` object that is saved with the voyage and untouched by the capsize), and it's the shell by your bunk aboard: the bunk's shell shows only if you took it (`PocketKeepsake`).
+- **The carving:** a ship among lanterns, cut into the front beam of the bell tower (`BellTower`, a greybox of parts: stone footing, timber posts, two swinging bells, a roof). Looking at it gives a narrator line and unlocks the bell-ringer's "Ask about the carving": it's older than the bells. The tower is where the sundown bells are rung (`BellTower.ring(count)`, #297) and the alarm at the break (`ring_alarm()`, #229).
+- **The sunset sit,** at the mooring stone on the summit (`SunsetSit`): Interact to sit, the camera swings to look down the chain to the buoy and the sun on the water, a placeholder tune plays (the island's theme is the owner's to compose: swap the `Music` stream), and any button gets you up. (The start on the jetty is a short look, not a sit, so the two don't repeat.)
 
 **What survives the sea.** Pockets survive, hands don't: the purse with your coins and the shell come through the capsize, and the toolbar is empty when you're aboard (you come aboard with nothing, as Quests says).
 
