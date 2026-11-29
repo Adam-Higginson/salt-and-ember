@@ -107,9 +107,11 @@ func _instance_group(key: String, mesh_index: int, info: ModelInfo,
 	multi.mesh = info.meshes[mesh_index]
 	multi.instance_count = group.size()
 	for i: int in group.size():
-		multi.set_instance_transform(i, _transform_for(group[i], info))
+		var placed: Transform3D = _transform_for(group[i], info)
+		multi.set_instance_transform(i, placed)
 		if rock:
-			multi.set_instance_custom_data(i, Color(group[i].ground, 0.0, 0.0,
+			# And the height of its top, for the grass draped over it (#281).
+			multi.set_instance_custom_data(i, Color(group[i].ground, (placed * info.box).end.y, 1.0,
 					0.0 if group[i].ledge else 1.0))
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	node.name = "%s_%d" % [key.get_slice("#", 0).get_file().get_basename(), mesh_index]

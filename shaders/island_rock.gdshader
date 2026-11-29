@@ -33,16 +33,20 @@ uniform vec3 grass_light : source_color = vec3(0.62, 0.61, 0.34);
 uniform vec3 earth : source_color = vec3(0.34, 0.30, 0.25);
 // Grass on whatever faces up (a piece's top, a ledge): from this much facing
 // up (the world normal's y) to fully grass at the second.
-uniform vec2 grass_cap = vec2(0.6, 0.82);
+uniform vec2 grass_cap = vec2(0.5, 0.74);
+// Grass draped over each piece's top edge (#281), in tongues hanging from
+// the first to the second this many metres down its faces, so from the sea
+// every formation reads as rock under a green cap.
+uniform vec2 drape = vec2(0.5, 2.4);
 // How much of the texture's own colour the rock keeps.
 uniform float keep = 0.08;
 group_uniforms moss;
 // Moss on faces turned this far up (the world normal's y, from and to), in
 // patches about moss_patch metres across, at most moss_amount of it.
 uniform vec3 moss_color : source_color = vec3(0.33, 0.38, 0.2);
-uniform vec2 moss_from = vec2(0.22, 0.55);
+uniform vec2 moss_from = vec2(0.15, 0.5);
 uniform float moss_patch = 3.0;
-uniform float moss_amount = 0.75;
+uniform float moss_amount = 0.85;
 group_uniforms placing;
 // Below this many metres above the sea the rock is damp (fully so 1.2 m lower).
 uniform float waterline = 1.8;
@@ -71,13 +75,17 @@ group_uniforms;
 varying vec3 v_world;
 varying float v_foot;
 varying float v_has_foot;
+varying float v_top;
+varying float v_has_top;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// The ground's height at the piece's foot, set per instance (alpha 1 when
-	// it is set).
+	// it is set), and the height of its top (blue 1 when that is set).
 	v_foot = INSTANCE_CUSTOM.r;
 	v_has_foot = INSTANCE_CUSTOM.a;
+	v_top = INSTANCE_CUSTOM.g;
+	v_has_top = INSTANCE_CUSTOM.b;
 }
 
 // A cheap value noise over the world, for ragged edges.
@@ -130,6 +138,17 @@ void fragment() {
 	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float ragged = (noise(v_world.xz * 0.9) - 0.5) * 0.25 + (light - 0.3) * 0.2;
 	float cap = smoothstep(grass_cap.x, grass_cap.y, world_normal.y + ragged);
+	// And hangs over the top edge in ragged tongues, longest on the gentler
+	// faces.
+	float tongue = mix(drape.x, drape.y, noise(v_world.xz * 0.7 + vec2(2.3, 8.1)) * 0.75
+			+ noise(v_world.xz * 2.3 + v_world.y * 0.5) * 0.25);
+	tongue *= 0.6 + 0.4 * smoothstep(-0.2, 0.5, world_normal.y);
+	// Never more than a fifth of a piece's height, so a low rock by your feet
+	// stays rock.
+	tongue = min(tongue, max(v_top - v_foot, 0.0) * 0.22);
+	float draped = smoothstep(v_top - tongue - 0.15, v_top - tongue + 0.15, v_world.y)
+			* step(0.5, v_has_top);
+	cap = max(cap, draped);
 	cap *= 1.0 - smoothstep(waterline + 0.5, waterline - 0.5, v_world.y);
 	grass = max(grass, cap);
 	// Moss on the shoulders of the rock, below the grass caps (#281).
