@@ -7,6 +7,7 @@ extends GameTestSuite
 ## (committed), never the art.
 
 const ISLAND: String = "res://scenes/props/home/home_island.tscn"
+const MEADOW_SHADER: String = "res://shaders/meadow_grass.gdshader"
 ## Spots the boat's camera and the close-ups see the island from: the jetty's
 ## land end, the jetty cottage's garden, the middle meadow and the second
 ## cottage's terrace.
@@ -240,7 +241,7 @@ func test_height_over_the_ground_changes_neither_the_squares_nor_the_fade() -> v
 		var low: Vector3 = Vector3(1.0, 3.0, 30.6)
 		var high: Vector3 = Vector3(1.0, 60.0, 30.6)
 		assert_array(grass.squares_near(high)).is_equal(grass.squares_near(low))
-	var source: String = FileAccess.get_file_as_string("res://shaders/grass_blade.gdshader")
+	var source: String = FileAccess.get_file_as_string(MEADOW_SHADER)
 	assert_str(source).contains("length(origin.xz - CAMERA_POSITION_WORLD.xz)")
 
 
@@ -264,6 +265,96 @@ func test_squares_out_of_reach_are_freed() -> void:
 		var low: Vector2 = Vector2(cell) * IslandGrass.CHUNK
 		if low.distance_to(Vector2(-40.0, 100.0)) > _grass.fade_gone + IslandGrass.CHUNK * 2.0:
 			assert_bool(_grass.chunks.has(cell)).is_false()
+
+
+func test_a_patch_is_blades_scattered_over_the_ground() -> void:
+	# #319: each tuft is a patch with its blades' roots spread across it (no
+	# fan from one point), each a strip of segments narrowing to a tip.
+	var count: int = 12
+	var across: float = 0.4
+	var segments: int = 4
+	var mesh: ArrayMesh = IslandGrass.patch_mesh(count, across, segments, false)
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var customs: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	assert_int(points.size()).is_equal(count * (segments * 2 + 1))
+	assert_int(indices.size()).is_equal(count * ((segments - 1) * 6 + 3))
+	assert_int(customs.size()).is_equal(points.size() * 4)
+	var roots: Dictionary[Vector2, bool] = {}
+	for i: int in points.size():
+		var side: float = customs[i * 4]
+		var up: float = customs[i * 4 + 1]
+		var root: Vector2 = Vector2(customs[i * 4 + 2], customs[i * 4 + 3])
+		assert_float(side).is_between(-1.0, 1.0)
+		assert_float(up).is_between(0.0, 1.0)
+		assert_float(absf(root.x)).is_less_equal(across * 0.5)
+		assert_float(absf(root.y)).is_less_equal(across * 0.5)
+		roots[root] = true
+	assert_int(roots.size()).is_equal(count)
+	# Its bounds cover a blade leaning right over, so it isn't culled early.
+	var bounds: AABB = mesh.custom_aabb
+	assert_float(bounds.position.x).is_less_equal(-(across * 0.5 + IslandGrass.REACH))
+	assert_float(bounds.end.x).is_greater_equal(across * 0.5 + IslandGrass.REACH)
+	assert_float(bounds.end.y).is_greater_equal(1.5)
+
+
+func test_flowers_are_stems_with_round_blooms() -> void:
+	var mesh: ArrayMesh = IslandGrass.patch_mesh(4, 0.2, 3, true)
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var bloom: int = 0
+	for i: int in uv2s.size():
+		if uv2s[i].x > 0.5:
+			bloom += 1
+			# A few centimetres across, no more.
+			assert_float(uvs[i].length()).is_less(0.05)
+	# A middle and a rim of ten petals' points on each of the four stems.
+	assert_int(bloom).is_equal(4 * 11)
+
+
+func test_tufts_know_the_slope_they_stand_on() -> void:
+	# So blades scattered across a patch sit on a bank instead of floating.
+	var grown: IslandGrass.Growth = _grass.growth(Vector2i(-4, 10))
+	assert_int(grown.blade_slopes.size()).is_equal(grown.blades.size())
+	assert_int(grown.blades.size()).is_greater(100)
+	var checked: int = 0
+	for i: int in mini(grown.blades.size(), 200):
+		var at: Vector3 = grown.blades[i].origin
+		var rise: Vector2 = Vector2(_height(at.x + 0.3, at.z) - _height(at.x - 0.3, at.z),
+				_height(at.x, at.z + 0.3) - _height(at.x, at.z - 0.3)) / 0.6
+		if is_nan(rise.x) or is_nan(rise.y) or rise.length() > 1.5:
+			continue
+		assert_float(grown.blade_slopes[i].distance_to(rise)).is_less(0.35)
+		checked += 1
+	assert_int(checked).is_greater(50)
+
+
+func test_the_player_pushes_the_grass_aside() -> void:
+	# The group IslandGrass looks for is the player's.
+	assert_str(String(IslandGrass.PUSHER_GROUP)).is_equal(String(Player3D.GROUP))
+	_carpet_at(LOOKS[2])
+	_grass.push_from(Vector3(1.0, 14.3, 30.0))
+	var seen: int = 0
+	for child: Node in _grass.get_children():
+		if child is MultiMeshInstance3D:
+			var material: ShaderMaterial = (child as MultiMeshInstance3D).material_override as ShaderMaterial
+			var at: Vector3 = material.get_shader_parameter(&"push_at")
+			assert_vector(at).is_equal(Vector3(1.0, 14.3, 30.0))
+			assert_float(material.get_shader_parameter(&"push_radius")).is_greater(0.3)
+			seen += 1
+	assert_int(seen).is_greater(0)
+
+
+func test_the_island_grass_uses_the_meadow_shader_and_the_cove_keeps_its_own() -> void:
+	for child: Node in _carpet_at(LOOKS[2]):
+		var material: ShaderMaterial = (child as MultiMeshInstance3D).material_override as ShaderMaterial
+		assert_str(material.shader.resource_path).is_equal(MEADOW_SHADER)
+	# The cove's grass (GrassPatch) is drawn as it always was.
+	var cove: String = FileAccess.get_file_as_string("res://scenes/prototype/islands/cove.tscn")
+	assert_str(cove).contains("res://shaders/grass_blade.gdshader")
+	assert_str(cove).not_contains("meadow_grass")
 
 
 ## Grows the carpet round [param at] all at once and returns its drawn nodes.
