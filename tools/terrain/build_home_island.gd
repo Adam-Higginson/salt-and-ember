@@ -356,6 +356,11 @@ func _carve_stream() -> void:
 			break
 		beds.append(lowest)
 	var count: int = beds.size()
+	# No sheer drops: where the ground falls off an edge the bed is worn back
+	# into it as a chute, no steeper than [constant HomeIslandShape.STREAM_CHUTE],
+	# as a stream wears a gully. A sheer notch hid the fall at the back of it.
+	for k: int in range(count - 2, -1, -1):
+		beds[k] = minf(beds[k], beds[k + 1] + HomeIslandShape.STREAM_CHUTE * (far[k + 1] - far[k]))
 	# Pools and falls where it is steep: each pool lies level at the height
 	# of its lower end, so the fall is at its head.
 	var at_point: int = 0
@@ -363,7 +368,10 @@ func _carve_stream() -> void:
 	while at_point < count - 1:
 		var ahead: int = mini(at_point + roundi(1.0 / STREAM_STEP), count - 1)
 		var slope: float = (beds[at_point] - beds[ahead]) / maxf(far[ahead] - far[at_point], 0.01)
-		if slope < HomeIslandShape.STREAM_STEEP:
+		# Not on a face steeper than about 40 degrees either: a pool cut level
+		# into that is a slot metres deep, the fall hidden at the back of it.
+		# There the stream runs down the face.
+		if slope < HomeIslandShape.STREAM_STEEP or slope > HomeIslandShape.STREAM_SHEER:
 			at_point += 1
 			continue
 		var length: float = clampf(HomeIslandShape.STREAM_FALL / slope,
@@ -383,17 +391,34 @@ func _carve_stream() -> void:
 	# it up to it.
 	for k: int in range(count - 2, -1, -1):
 		beds[k] = maxf(beds[k], beds[k + 1])
-	# Cut it.
+	# A plunge pool at each fall's foot: the bed is wider there, narrowing
+	# again downstream.
+	var widen: PackedFloat32Array = PackedFloat32Array()
+	var since_fall: float = INF
+	for k: int in count:
+		if k > 0 and beds[k - 1] - beds[k] > HomeIslandShape.STREAM_PLUNGE_FROM:
+			since_fall = 0.0
+		else:
+			since_fall += STREAM_STEP
+		widen.append(1.0 + HomeIslandShape.STREAM_PLUNGE_WIDER
+				* clampf(1.0 - since_fall / HomeIslandShape.STREAM_PLUNGE_REACH, 0.0, 1.0))
+	# Cut it. Each spot of ground takes its height from the nearest point of
+	# the course only: cut with a round brush at every point, a deep pool
+	# also scooped out the ground upstream of the fall above it, and the
+	# water, which never runs uphill, then ran under the ground from there on.
+	var nearest: Dictionary[int, float] = {}
+	var targets: Dictionary[int, float] = {}
 	for k: int in count:
 		var at: Vector2 = points[k]
-		var half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[k])
+		var half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[k]) * widen[k]
 		var reach: float = half + HomeIslandShape.STREAM_BANK
 		for j: int in range(_row_of(at.y - reach), _row_of(at.y + reach) + 1):
 			for i: int in range(_column_of(at.x - reach), _column_of(at.x + reach) + 1):
 				var x: float = ORIGIN.x + i * SPACING
 				var z: float = ORIGIN.y + j * SPACING
 				var off: float = Vector2(x, z).distance_to(at)
-				if off > reach:
+				var index: int = j * WIDTH + i
+				if off > reach or off >= nearest.get(index, INF):
 					continue
 				var target: float = beds[k] + maxf(off - half, 0.0) * STREAM_BANK_SLOPE
 				# A path's walkway only dips into its ford, however deep the
@@ -402,8 +427,10 @@ func _carve_stream() -> void:
 				if path.x != INF:
 					target = maxf(target, path.y - HomeIslandShape.STREAM_FORD
 							- maxf(path.x - HomeIslandShape.PATH_HALF_WIDTH - 0.1, 0.0) * 5.0)
-				var index: int = j * WIDTH + i
-				_heights[index] = minf(_heights[index], target)
+				nearest[index] = off
+				targets[index] = target
+	for index: int in targets:
+		_heights[index] = minf(_heights[index], targets[index])
 	print("BUILD_HOME_ISLAND stream %.0f m, %d pools, from %.1f m to the sea" % [
 			far[count - 1], pools, beds[0]])
 

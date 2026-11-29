@@ -242,8 +242,20 @@ const STREAM_FAR: float = 6.0
 ## starts to step, and each fall is about [constant STREAM_FALL] metres, its
 ## pool between [constant STREAM_POOL] metres long.
 const STREAM_STEEP: float = 0.18
+## Steeper than this (rise over run) it doesn't step: it runs down the face.
+const STREAM_SHEER: float = 0.85
+## The steepest the bed ever is (rise over run, about 50 degrees): where the
+## ground is sheerer the bed is worn back into it as a chute.
+const STREAM_CHUTE: float = 1.2
 const STREAM_FALL: float = 0.9
 const STREAM_POOL: Vector2 = Vector2(1.0, 2.6)
+## At the foot of a fall taller than [constant STREAM_PLUNGE_FROM] metres
+## there is a plunge pool: the bed is [constant STREAM_PLUNGE_WIDER] wider
+## (as a share of its width), narrowing back over
+## [constant STREAM_PLUNGE_REACH] metres downstream.
+const STREAM_PLUNGE_FROM: float = 0.3
+const STREAM_PLUNGE_WIDER: float = 0.9
+const STREAM_PLUNGE_REACH: float = 1.8
 ## Where it crosses a path it is a ford: the walkway dips this far, and
 ## stepping stones stand in it.
 const STREAM_FORD: float = 0.22

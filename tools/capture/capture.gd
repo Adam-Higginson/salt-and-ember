@@ -46,6 +46,8 @@ const EXIT_FAILED: int = 1
 const EXIT_USAGE: int = 2
 ## Frames drawn after each --vary value before its shots.
 const VARY_FRAMES: int = 30
+## Frames drawn after a terrain is told to follow a view, before its shot.
+const TERRAIN_FRAMES: int = 6
 
 var _opts: CaptureOptions = null
 var _scene: Node = null
@@ -187,11 +189,29 @@ func _shoot(view: CaptureView, camera: Camera3D, scene_camera: Camera3D) -> Imag
 		camera.near = view.near
 		camera.far = view.far
 		camera.make_current()
+		# A Terrain3D draws its ground in full detail only round the camera
+		# it follows, the game's own. Left alone, the ground under this view
+		# is drawn coarse (a slope bulges metres out of place and hides
+		# what stands on it), so every terrain is told to follow this one.
+		for terrain: Node in _terrains(root):
+			terrain.call(&"set_camera", camera)
+		for frame: int in TERRAIN_FRAMES:
+			await process_frame
 	# A couple of frames so the new view is drawn, then the one we want.
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return root.get_texture().get_image()
+
+
+## Every Terrain3D under [param node].
+func _terrains(node: Node) -> Array[Node]:
+	var found: Array[Node] = []
+	if node.is_class("Terrain3D"):
+		found.append(node)
+	for child: Node in node.get_children():
+		found.append_array(_terrains(child))
+	return found
 
 
 func _write(views: Array[CaptureView], toggles: Array[CaptureToggle], shots: Dictionary,

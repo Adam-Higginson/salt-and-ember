@@ -20,10 +20,12 @@ const ACROSS: int = 7
 ## How deep the water lies over the bed, and how far past the bed's edge the
 ## ribbon reaches (it thins to nothing where it meets the bank), in metres.
 const DEPTH: float = 0.2
-const PAST_BED: float = 0.45
-## How deep it runs down a fall: still clear of the bed's stones, which the
-## terrain raises a few centimetres near the camera.
-const FALL_DEPTH: float = 0.18
+const PAST_BED: float = 0.3
+## How deep it runs down a fall: thick, because steep ground is rough (the
+## terrain's own triangles, and the stones it raises near the camera, stand
+## well clear of the smooth height worked out for it), and thin water there
+## showed only as a strip down the middle.
+const FALL_DEPTH: float = 0.5
 ## An edge of the water lies no higher than this above the ground under it,
 ## so it always ends in the bank, never in the air.
 const EDGE_OVER: float = -0.02
@@ -48,7 +50,7 @@ const PATH_CLEAR: float = 1.4
 const STEPPING_EVERY: float = 0.75
 const STEPPING_PAST: float = 0.5
 ## Below a fall the water is churned white for this many metres.
-const CHURN_REACH: float = 1.6
+const CHURN_REACH: float = 1.8
 ## A fall at least this tall (metres) gets rocks at its lip and foot, each
 ## lip rock this big; one at least [constant SPRAY_FROM] tall gets spray.
 const FALL_LEAST: float = 0.3
@@ -143,8 +145,10 @@ func build(stone_material: Material) -> void:
 		var across: Vector2 = flow.orthogonal()
 		var steep: float = steeps[i]
 		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[i])
-		# Narrower and thinner where it falls: a chute, not a sheet.
-		var half: float = (bed_half + PAST_BED) * lerpf(1.0, 0.7, steep)
+		# Narrower and thinner where it falls (a chute, not a sheet), and
+		# wide in the plunge pool at its foot.
+		var half: float = (bed_half * (1.0 + HomeIslandShape.STREAM_PLUNGE_WIDER * churns[i])
+				+ PAST_BED) * lerpf(1.0, 0.7, steep)
 		var deep: float = lerpf(DEPTH, FALL_DEPTH, steep)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
 		# Several points across, each no higher over the ground under it than
@@ -154,7 +158,11 @@ func build(stone_material: Material) -> void:
 		for column: int in ACROSS:
 			var side: float = column * 2.0 / (ACROSS - 1) - 1.0
 			var spot: Vector2 = point + across * side * half
-			var over: float = EDGE_OVER if column == 0 or column == ACROSS - 1 else deep
+			# Deepest down the middle, thinning to nothing at the edges, so
+			# where it reaches past the channel it lies in the bank, not on it.
+			# On a fall it keeps its depth nearly to the edge.
+			var thin: float = lerpf(side * side, pow(absf(side), 6.0), steep)
+			var over: float = lerpf(deep, EDGE_OVER, thin)
 			vertices.append(Vector3(spot.x, minf(surface[i], _height(spot) + over), spot.y))
 			uvs.append(Vector2(side * 0.5 + 0.5, far[i]))
 			colours.append(Color(steep, churns[i], 0.0, shows))
@@ -167,6 +175,10 @@ func build(stone_material: Material) -> void:
 						base + 1, base + ACROSS + 1, base + ACROSS]))
 		# Stones along the banks and in the water, but not on a path.
 		if _shape.path_at(point.x, point.y).x < PATH_CLEAR:
+			continue
+		# None on a fall or in its plunge pool: they heaped up there and hid
+		# the water (the falls have their own rocks).
+		if steep > 0.2 or churns[i] > 0.35:
 			continue
 		for side: float in [-1.0, 1.0]:
 			if _rng.randf() > BANK_CHANCE:
@@ -231,8 +243,9 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 		if _shape.path_at(points[lip].x, points[lip].y).x > PATH_CLEAR:
 			for side: float in [-1.0, 1.0]:
 				var size: float = _rng.randf_range(LIP_SIZE.x, LIP_SIZE.y)
-				var at: Vector2 = points[lip] + across * side * (size * 0.5 + 0.28) + flow * 0.1
-				spots.append(_stone(at, surface[lip] + size * 0.42, size))
+				# A little back from the edge, standing on the ground there.
+				var at: Vector2 = points[lip] + across * side * (size * 0.5 + 0.3) - flow * 0.3
+				spots.append(_stone(at, _height(at) + size * 0.6, size))
 				tints.append(_tint())
 		for k: int in _rng.randi_range(2, 3):
 			var size: float = _rng.randf_range(0.28, 0.5)
@@ -240,7 +253,7 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 					+ flow * _rng.randf_range(0.15, 0.7)
 			if _shape.path_at(at.x, at.y).x < PATH_CLEAR:
 				continue
-			spots.append(_stone(at, surface[last] + size * 0.3, size))
+			spots.append(_stone(at, _height(at) + size * 0.55, size))
 			tints.append(_tint())
 		if height >= SPRAY_FROM:
 			_add_spray(points[last] + flow * 0.15, surface[last], height)
