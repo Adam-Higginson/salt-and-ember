@@ -944,6 +944,18 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **`top_level`.** A node with `top_level = true` ignores its parent's transform, so its position is a world position wherever it is parented. *Ours:* `SmallLife` and its parts.
 
+## The capture tool, screenshots with no editor (#280)
+
+**A script as the main loop (`-s`).** `godot -s res://tools/capture/capture.gd` runs a script that `extends SceneTree` instead of the game's main scene. Its `_initialize()` is where it starts, and it can `await` frames and call `quit(code)` to end with an exit code. Everything after a lone `--` on the command line is ours, read with `OS.get_cmdline_user_args()`. *Ours:* `tools/capture/capture.gd`.
+
+**Rendering from the command line.** `--headless` uses a dummy display, so nothing is drawn. Without it Godot opens a real window and draws, which is how a script can take screenshots. `DisplayServer.window_set_size` sets the window, and `Window.content_scale_stretch = FRACTIONAL` lets a project that scales by whole multiples (ours does, in steps of 480x270) draw at exactly the size asked for. *Ours:* the `--size` option.
+
+**Reading the picture back.** `await RenderingServer.frame_post_draw`, then `get_root().get_texture().get_image()` gives an `Image` of what was just drawn; `Image.save_png` writes it.
+
+**Drawing with `Image` alone.** `Image.create`, `fill_rect`, `blit_rect` and `resize` build a picture pixel by pixel with no rendering, so they run in the tests and on any machine. Image can't draw text, so `CaptureFont` is a small 5x7 pixel font kept as numbers. *Ours:* `CaptureSheet` and `CaptureFont`.
+
+**Stopping time for a picture.** `SceneTree.paused = true` and `Engine.time_scale = 0` stop physics, animation and shader `TIME`, so two shots in one run match exactly. A camera under physics interpolation would still show where it was last tick, so the capture camera turns `physics_interpolation_mode` off. *Ours:* `--freeze`.
+
 ## Warm light on the water, haze and far islands (#274, #275)
 
 **Uniform arrays.** A shader can take a fixed-size array (`uniform vec4 lamp_spot[LAMP_LIMIT];`, the size a `#define`); GDScript sets the whole array at once with a `PackedVector4Array` of exactly that length (`set_shader_parameter`), and a `uniform int` says how many are in use. Instance uniforms can't be arrays, so this goes on the material. *Ours:* `LampReflections` hands the dusk water up to 16 lamps every frame.
@@ -969,3 +981,31 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **A script that extends another of ours.** `SeaStack extends KeepClear` gets the wall's `radius` and `hold_off()` for nothing and adds its own size, so `HomeWaters` treats a stack as one more wall in its `walls` list. *Ours:* `scripts/terrain/sea_stack.gd`.
 
 **Fading a mesh's edges with its vertex colours.** With `transparency` set to *Alpha* and *Vertex Color > Use as Albedo* on, each vertex's colour alpha says how see-through the mesh is there, blended smoothly across each triangle, so a strip can fade out at its edges instead of ending in a line. See-through things are drawn after solid ones, sorted by distance, and don't write depth. *Ours:* `FarIslands`, whose skylines, ends and feet fade into the haze.
+
+## The ship finds you (#231)
+
+**A clip that drives a script through a property.** An `AnimationPlayer` track can key any property, including one a script declares itself. `climb` on `ShipFindsYou` is a plain `float` with a setter, and the `climb_aboard` clip keys it from 0.25 to 1 (`NodePath(".:climb")`); each time the clip changes it, the setter puts you that far up the ladder. So the timing lives on the timeline, where you can scrub it, and the placing lives in code. *Ours:* `swims_to_the_ladder` and `climb_aboard` in `ship_finds_you.tscn`.
+
+**Keying one part of a property.** A value track's path can end in a sub-property: `Surfacing/Afloat/You:position:y` keys only the height, so whatever sets x and z is left alone. *Ours:* the `surfaces` clip brings you up from under the water.
+
+**A stage that rides on something else.** A node can be built in one scene and moved under another node when the game runs: `reparent(ship, false)` keeps its *local* transform, so things laid out in the ship's own space (bow is -z) land in the right place on her, wherever she sails. *Ours:* `ShipFindsYou` keeps its `OnTheShip` node (the rope ladder) in its own scene, so the ship's scene isn't touched, and hands it to the ship at the start.
+
+**Asking where a moving thing will be.** To meet a ship, put the meeting place where she'll stop: `Ship.transform_along(distance)` says where she'd stand that far along her route, and `stopping_distance()` how far she slides while heaving to. *Ours:* the surfacing stage is put down about 80 m ahead of her, and she sails up and heaves to beside it.
+
+**Tests at a faster pace (`Engine.time_scale` in a test).** A test that has to sit through 45 seconds of cutscene sets `Engine.time_scale = 4.0`: every physics tick then counts four times as much game time, so the waits, tweens and the ship all finish in a quarter of the ticks. Put it back to 1 in `after_test()`, or every later test runs fast too. *Ours:* `ship_finds_you_test.gd`.
+
+**A label that flashes brighter than white.** A `Control`'s `modulate` multiplies its colour, and values above 1 (`Color(1.6, 1.6, 1.75)`) push the letters to full white, which then settles to the real colour as the tween eases it down. `pivot_offset` (here the control's middle) is the point it scales about, so the letters shrink to their size from the centre rather than the top-left. *Ours:* `TitleDrop`.
+
+## The title, the flow manager and the boot (#232)
+
+**A main scene that only routes.** `run/main_scene` (Project Settings > Application > Run) is what F5 opens. Ours is `scenes/boot.tscn`, one node with a script that looks for a save and calls `get_tree().change_scene_to_file()` to the opening or the nameboard. With no art in it, it loads instantly. *Ours:* `Boot`.
+
+**Changing scene, and chaining scenes yourself.** `change_scene_to_file()` frees the current scene and loads another. The flow manager does the other thing: it instantiates a beat's scene (`PackedScene.instantiate()`), adds it as its own child, and frees it for the next. Between them a `ScreenFade` hides the swap. At the end it moves the last scene to `get_tree().root` and sets `get_tree().current_scene`, so the game carries on in it. *Ours:* `OpeningFlow`.
+
+**Setting a scene's properties before it's in the tree.** An instanced scene's nodes exist as soon as `instantiate()` returns, but `_ready()` only runs once it's added. Changing an export first (`title.enabled = true`) changes how it starts up. *Ours:* a `FlowBeat`'s `prepare`.
+
+**Callables as hooks.** A `Callable` holds a function you can call later; a lambda (`func(root: Node) -> void: ...`) makes one on the spot. *Ours:* `FlowBeat.prepare` and `start`.
+
+**A camera you make and move yourself.** A `Camera3D` made in code (`Camera3D.new()`, `add_child`, `make_current()`) can be placed anywhere, and `Transform3D.interpolate_with()` blends two placements, turning smoothly as it moves. *Ours:* `HomeTitle` starts one close on the swinging lantern, then sweeps it back over the boat and ends it exactly on the rowing camera.
+
+**A gradient from vertex position.** A `canvas_item` shader can pass `VERTEX.y` to the fragment stage in a `varying`, so a label's text is coloured by where it sits on the line instead of by each glyph's own UV (which would restart every letter). *Ours:* `shaders/logo_gradient.gdshader` on the title's name, set up by `LogoLabel`.
