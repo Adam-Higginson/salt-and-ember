@@ -150,6 +150,28 @@ func test_grounded_props_meet_the_ground() -> void:
 				"%s is buried" % world.get_path_to(prop)).is_greater(0.0)
 
 
+func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
+	# The islanders' marks were once typed by hand and left some of them in a
+	# hillside or hovering: each mark and each person (settled) is on the ground.
+	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
+	for i: int in 3:
+		await get_tree().physics_frame
+	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var islanders: Node3D = world.get_node("Islanders") as Node3D
+	var spots: Array[Node] = islanders.get_node("Spots").get_children()
+	assert_int(spots.size()).is_greater(5)
+	var standing: Array[Node3D] = []
+	for spot: Node in spots:
+		standing.append(spot as Node3D)
+	for name: String in ["Fisherman", "Gardener", "BellRinger", "Twin"]:
+		standing.append(islanders.get_node(name) as Node3D)
+	for node: Node3D in standing:
+		var ground: float = terrain.data.get_height(node.global_position)
+		assert_float(node.global_position.y - ground).override_failure_message(
+				"%s is %.2f m off the ground" % [node.name, node.global_position.y - ground]
+				).is_between(-0.05, 0.05)
+
+
 func test_the_flower_pots_are_grounded() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
 	await get_tree().process_frame

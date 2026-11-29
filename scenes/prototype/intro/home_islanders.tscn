@@ -5,32 +5,87 @@
 [ext_resource type="Resource" path="res://data/people/fisherman.tres" id="3_fisherman"]
 [ext_resource type="Resource" path="res://data/people/gardener.tres" id="4_gardener"]
 [ext_resource type="Resource" path="res://data/people/bell_ringer.tres" id="5_bell"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="6_snap"]
+
+[sub_resource type="BoxMesh" id="Bed"]
+size = Vector3(1.5, 0.3, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Soil"]
+albedo_color = Color(0.27, 0.19, 0.13, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="NetPile"]
+size = Vector3(1.3, 0.2, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="Net"]
+albedo_color = Color(0.55, 0.47, 0.32, 1)
+roughness = 1.0
 
 [node name="HomeIslanders" type="Node3D"]
 
 [node name="Spots" type="Node3D" parent="."]
 
 [node name="FishermanNets" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 1.6, 13.5)
+transform = Transform3D(0.9037, 0, 0.4281, 0, 1, 0, -0.4281, 0, 0.9037, 39.6, 1.6, 15.8)
 
 [node name="FishermanBasket" type="Marker3D" parent="Spots"]
-transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 33.0, 1.6, 17.5)
+transform = Transform3D(0.8321, 0, -0.5547, 0, 1, 0, 0.5547, 0, 0.8321, 36.5, 1.9, 19.5)
 
 [node name="GardenerBeds" type="Marker3D" parent="Spots"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.0, 14.29, 30.6)
+transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 10.19, 35.5)
 
 [node name="GardenerWater" type="Marker3D" parent="Spots"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.0, 14.29, 31.2)
+transform = Transform3D(0.8619, 0, 0.5070, 0, 1, 0, -0.5070, 0, 0.8619, 29.5, 10.24, 33.5)
 
 [node name="BellTowerSpot" type="Marker3D" parent="Spots"]
 editor_description = "Where the bell tower will stand (#301). The bell-ringer waits here until it does."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 24.46, 41.2)
+transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)
 
 [node name="CottageDoor" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
 
+[node name="Beds" type="Node3D" parent="."]
+editor_description = "Greybox vegetable beds beside the gardener (her GardenerBeds spot), on Cottage2's terrace. Each drops onto the ground when the scene starts."
+
+[node name="Bed1" type="MeshInstance3D" parent="Beds"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24.8, 10.1, 33.4)
+material_override = SubResource("Soil")
+mesh = SubResource("Bed")
+
+[node name="GroundSnap" type="Node" parent="Beds/Bed1"]
+script = ExtResource("6_snap")
+sink = 0.05
+
+[node name="Bed2" type="MeshInstance3D" parent="Beds"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24.8, 10.1, 35.2)
+material_override = SubResource("Soil")
+mesh = SubResource("Bed")
+
+[node name="GroundSnap" type="Node" parent="Beds/Bed2"]
+script = ExtResource("6_snap")
+sink = 0.05
+
+[node name="Bed3" type="MeshInstance3D" parent="Beds"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24.8, 10.1, 37.0)
+material_override = SubResource("Soil")
+mesh = SubResource("Bed")
+
+[node name="GroundSnap" type="Node" parent="Beds/Bed3"]
+script = ExtResource("6_snap")
+sink = 0.05
+
+[node name="NetPile" type="MeshInstance3D" parent="."]
+editor_description = "Greybox pile of the fisherman's nets at his feet, by the jetty's root."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.0, 1.7, 16.3)
+material_override = SubResource("Net")
+mesh = SubResource("NetPile")
+
+[node name="GroundSnap" type="Node" parent="NetPile"]
+script = ExtResource("6_snap")
+sink = 0.05
+
 [node name="Fisherman" parent="." instance=ExtResource("1_islander")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 1.6, 13.5)
+transform = Transform3D(0.9037, 0, 0.4281, 0, 1, 0, -0.4281, 0, 0.9037, 39.6, 1.6, 15.8)
 person = ExtResource("3_fisherman")
 talk = &"fisherman"
 
@@ -61,7 +116,7 @@ home_animation = &"Idle_03"
 errand_animation = &"Male_Bend_Over_Pick_Up"
 
 [node name="Gardener" parent="." instance=ExtResource("1_islander")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.0, 14.29, 30.6)
+transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 10.19, 35.5)
 person = ExtResource("4_gardener")
 talk = &"gardener"
 
@@ -92,7 +147,7 @@ home_animation = &"Idle_03"
 errand_animation = &"Female_Crouch_Pick_Up_Place_Side"
 
 [node name="BellRinger" parent="." instance=ExtResource("1_islander")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 24.46, 41.2)
+transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)
 person = ExtResource("5_bell")
 talk = &"bell_ringer"
 
