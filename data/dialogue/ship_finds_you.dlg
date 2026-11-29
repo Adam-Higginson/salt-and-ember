@@ -1,0 +1,70 @@
+# The opening's fifth beat (#231): the ship finds you. Played by ShipFindsYou
+# (scripts/story/ship_finds_you.gd) on its stage in scenes/prototype/sea.tscn,
+# which is scenes/prototype/intro/ship_finds_you.tscn. Placeholder writing:
+# rewrite freely.
+#
+# Each section is one beat, and ShipFindsYou follows them by name, so keep
+# the names: start (you surface), what_is_left (the boat's name, and him),
+# the_bell (her bell in the fog, and her dark hull sliding alongside),
+# her_name (lightning, and the title) and the_ladder (the climb). It never
+# waits for a button: the ship is coming whatever you do. She heaves to about
+# 26 seconds in (ShipFindsYou's Approach Seconds), so the waits are written
+# for her to be out of sight for the first two sections, passing during the
+# third, and stopping during the title.
+#
+# Shots (@shot) and marks (@place) are Marker3Ds in ship_finds_you.tscn: under
+# Surfacing/Afloat they bob with the boat. The clips (surfaces, climb_aboard)
+# are in its Clips AnimationPlayer. "lantern" is him, held in your arms on the
+# LanternHeld mark. The sounds are hooks: gasp and bell have no recordings yet,
+# so they're silent; ShipFindsYou rings the ship's own bell as well.
+
+# White, from the rescue. You come up through it, clinging to the upturned
+# boat, him in your arms, barely lit.
+~ start
+@hide player
+@place lantern lantern_held
+@look lantern tired
+@shot surface_close cut
+@start surfaces
+@sound gasp
+@fade in 2.5
+@wait 0.8
+-> what_is_left
+
+# What's left: half the boat's name on the bow, and him. One faint line.
+~ what_is_left
+@shot the_boats_name
+@wait 2.6
+@shot his_glass
+@say lantern 3.0 ...still here. Both of us.
+@wait 3.4
+-> the_bell
+
+# A bell, somewhere in the fog. Then a ship, big and dark, coming out of it
+# and sliding alongside. Nobody calls out.
+~ the_bell
+@sound bell
+@shot she_looms
+@wait 4.5
+@shot alongside
+@wait 10.0
+-> her_name
+
+# Her stern, dark. Then lightning, and her name: the title.
+~ her_name
+@shot her_stern
+@wait 1.4
+@lightning
+@title_drop
+@wait 0.6
+-> the_ladder
+
+# A rope ladder trailing in the water. You climb it, carrying him, and come
+# over her side onto the dark deck.
+~ the_ladder
+@shot the_ladder
+@wait 1.6
+@shot up_the_ladder
+@play climb_aboard
+@fade out 0.8
+@shot free cut
