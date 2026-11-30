@@ -1,6 +1,6 @@
 extends GameTestSuite
 ## Tests for Menu, and the game's menu (res://data/menu.tres). The expected
-## prices mirror the MVP menu section of docs/GDD.md.
+## prices mirror the MVP menu section of docs/gdd/README.md.
 
 var _catalog: Catalog
 var _salad: Item

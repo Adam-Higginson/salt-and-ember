@@ -1,6 +1,6 @@
 extends GameTestSuite
 ## Tests for Bill: what a customer pays for a dish. The rules mirror the
-## Serving section of docs/GDD.md: the menu price, plus a quality tip (★★ 25%,
+## Serving section of docs/gdd/README.md: the menu price, plus a quality tip (★★ 25%,
 ## ★★★ 50%) and a loved-dish tip (25%), each rounded up.
 
 var _catalog: Catalog

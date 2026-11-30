@@ -1,0 +1,23 @@
+---
+name: art-assets
+description: "Third-party art and audio, the private art backup repo (restaurant-assets), cloning the art into a new worktree, and generating 3D models with Meshy (costs real credits). Use when adding or changing anything in assets/third_party/, making a Meshy model, or setting up a new PC or worktree that needs the real art."
+---
+
+The rules in CLAUDE.md still hold: `assets/third_party/` is gitignored and never committed, and Meshy credits are real money (say what a step costs and wait for the go-ahead).
+
+## Art backup and third-party assets
+- **The art is backed up in a private repo (#142).** `assets/third_party/` is its own git repo, a clone of the private `Adam-Higginson/restaurant-assets` (the packs, Meshy models and ambient sounds, `.import` files included). Its `.gitattributes` turns off line-ending conversion so it's a byte-for-byte copy.
+  - **Back up** after adding a pack or making a Meshy model: in `assets/third_party/`, `git add -A`, commit with the issue in the message (`Adam-Higginson/salt-and-ember#<n>`), and push. Say when a task changed the art, so the user knows to back it up.
+  - **New PC or worktree, if the task needs the real art:** `git clone https://github.com/Adam-Higginson/restaurant-assets.git assets/third_party`, then import (`godot_console.exe --headless --path . --import`). Clone, don't copy, so the copy is a working backup too.
+  - It stays private: it holds the raw packs, which we ship inside builds but don't re-host.
+
+- Our own placeholder art (generated, not third-party) lives in `assets/placeholder/` and is committed. Its cloth, paper and painted textures are painted soft by `tools/textures/paint_placeholders.sh` from the pixel-art originals in `tools/textures/originals/` (#135): change an original or a recipe and run it again; don't hand-edit the painted PNGs.
+- Two exceptions are committed because the game needs them to look and sound the same for everyone, each with its licence file beside it: fonts under the SIL Open Font Licence in `assets/fonts/`, and CC0 sounds in `assets/audio/`. Anything else third-party still needs asking first.
+
+## Meshy (3D models)
+- We have a paid Meshy subscription (about 1,100 credits a month, reset monthly) for generating crew and creature models. The Meshy CLI (`meshy`, npm `meshy-cli` 0.8) is installed and signed in, and the `meshy-3d-generation` skill drives it.
+- Credits are real money: before any paid step, say what it is and what it costs (a picture 9, an edit 12, a model 15, a rig 5, an animation 3), and wait for the user's go-ahead. Show the concept picture and get it approved before making the model.
+- Generated files go in `assets/third_party/meshy/<name>/`, gitignored: never commit them. The greybox stays as the fallback.
+- `ThirdPartyModel` loads models directly from their imported files. Rigged characters can use a stylised material.
+- The recipe, the prompts that worked and the gotchas (scale the node, never `fit_size`; turn it 180 degrees) are in `docs/meshy.md`.
+

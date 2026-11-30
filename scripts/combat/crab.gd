@@ -7,7 +7,7 @@ extends CharacterBody3D
 ## damage off the crab's health, shown as a number popping up; a hit on a
 ## crab flipped onto its back is a critical, for double. When its health is
 ## gone it dies, and leaves its meat behind to pick up. See Combat in
-## docs/GDD.md.
+## docs/gdd/combat.md.
 ##
 ## Its [member level] sets its health and how good its meat is. "Lv 1" floats
 ## over its head.

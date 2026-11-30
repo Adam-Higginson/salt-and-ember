@@ -11,6 +11,9 @@ const ERRAND: Vector3 = Vector3(3, 0, -3)
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
 ## Ticks for the 3 m stroll at 0.9 m/s, with some to spare.
 const STROLL_TICKS: int = 5 * 60
+## Ticks for the home island's longest stroll (the fisherman's, about 5 m),
+## with some to spare.
+const ROUND_TICKS: int = 8 * 60
 
 var _player: Player3D
 var _person: Crewmate
@@ -177,6 +180,67 @@ func test_the_islanders_start_at_their_spots_and_the_ringer_has_nowhere_to_go() 
 	assert_object((islanders.get_node("Fisherman/Routine") as Islander).errand).is_not_null()
 
 
+func test_every_islander_plays_the_animation_that_fits_what_they_are_doing() -> void:
+	# The gardener walked on the spot at her errand forever (#318): this
+	# runs each islander's whole round and checks what they play at each
+	# step. (The twin's figure animates itself, so isn't checked here.)
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+	var rounds: Array[Islander] = []
+	for node_name: String in ["Fisherman", "Gardener", "BellRinger"]:
+		var routine: Islander = islanders.get_node(node_name + "/Routine") as Islander
+		_assert_playing(routine, CrewAnimator.Mood.IDLE, routine.home_animation, "at home")
+		if routine.errand != null:
+			routine.errand_seconds = Vector2(60.0, 60.0)
+			assert_bool(routine.set_off()).is_true()
+			rounds.append(routine)
+	await physics_ticks(runner, 30)
+	for routine: Islander in rounds:
+		_assert_playing(routine, CrewAnimator.Mood.WALK, routine.animator.walk_animation,
+				"on the way")
+
+	await physics_ticks(runner, ROUND_TICKS)
+
+	for routine: Islander in rounds:
+		assert_int(routine.place).override_failure_message(
+				"%s never got to their errand" % routine.crewmate.name).is_equal(Islander.Place.ERRAND)
+		_assert_playing(routine, CrewAnimator.Mood.IDLE, routine.errand_animation, "at the errand")
+		routine.send_home()
+	await physics_ticks(runner, ROUND_TICKS)
+	for routine: Islander in rounds:
+		assert_int(routine.place).is_equal(Islander.Place.HOME)
+		_assert_playing(routine, CrewAnimator.Mood.IDLE, routine.home_animation, "back home")
+
+
+func test_every_animation_an_islander_names_is_in_their_files() -> void:
+	# Only with the art there (not in CI): each islander's model has every
+	# clip their animator and routine ask for, borrowed ones included.
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+	for node_name: String in ["Fisherman", "Gardener", "BellRinger"]:
+		var model: ThirdPartyModel = islanders.get_node(node_name + "/Model/Meshy") as ThirdPartyModel
+		if model.model == null:
+			continue
+		var player: AnimationPlayer = model.model.find_children(
+				"*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		var animator: CrewAnimator = islanders.get_node(node_name + "/Animator") as CrewAnimator
+		var routine: Islander = islanders.get_node(node_name + "/Routine") as Islander
+		var wanted: Array[StringName] = animator.talk_animations.duplicate()
+		wanted.append_array([routine.home_animation, animator.listen_animation,
+				animator.walk_animation])
+		if routine.errand != null:
+			wanted.append(routine.errand_animation)
+		for clip: StringName in wanted:
+			assert_bool(player.has_animation(clip)).override_failure_message(
+					"%s's model hasn't got %s" % [node_name, clip]).is_true()
+
+
 func test_your_twin_is_the_kid_you_didnt_choose() -> void:
 	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
 	var girl: CharacterParts = load("res://data/characters/kid_girl.tres") as CharacterParts
@@ -197,6 +261,17 @@ func test_the_twins_model_is_set_to_the_other_kid_and_follows_a_change() -> void
 
 	Game.set_look(PlayerLook.Body.GIRL)
 	assert_object(figure.parts_override).is_same(figure.boy)
+
+
+# Asserts [param routine]'s islander is in [param mood], playing [param clip].
+func _assert_playing(routine: Islander, mood: CrewAnimator.Mood, clip: StringName,
+		when: String) -> void:
+	var who: String = routine.crewmate.name
+	assert_int(routine.animator.mood).override_failure_message(
+			"%s is in mood %d %s" % [who, routine.animator.mood, when]).is_equal(mood)
+	assert_str(routine.animator.animation).override_failure_message(
+			"%s plays %s %s, not %s" % [who, routine.animator.animation, when, clip]) \
+			.is_equal(clip)
 
 
 # A world with a player and a conversation on a floor.

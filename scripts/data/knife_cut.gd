@@ -6,7 +6,7 @@ extends Resource
 ##
 ## [KnifeCombo] decides which cut comes next; the [Duellist] lands it on
 ## whatever is in reach; the [CharacterModel] plays its animation; [HitFeel]
-## and [DuelSounds] give it its freeze and sound. See Combat in docs/GDD.md.
+## and [DuelSounds] give it its freeze and sound. See Combat in docs/gdd/combat.md.
 
 ## Stable internal name, e.g. &"chop".
 @export var id: StringName = &""

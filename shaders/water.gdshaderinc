@@ -94,6 +94,15 @@ uniform float far_blend : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 far_color : source_color = vec4(0.5, 0.34, 0.52, 1.0);
 uniform float far_start = 40.0;
 uniform float far_end = 260.0;
+// The horizon's haze (#318): the far water melts into the sky just over the
+// horizon that way (dusk_sky() looked at level, times [horizon_haze_tint]),
+// warm towards the sun and violet away, between [horizon_haze_start] and
+// [horizon_haze_end] metres from the camera, as much as [horizon_haze] (0 is
+// none), so the sea meets the sky softly, as a real horizon does.
+uniform float horizon_haze : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 horizon_haze_tint : source_color = vec4(1.0);
+uniform float horizon_haze_start = 450.0;
+uniform float horizon_haze_end = 1150.0;
 // 0 is soft foam; towards 1 it's cut into crisp painted shapes.
 uniform float foam_crisp : hint_range(0.0, 1.0) = 0.0;
 // Painted wave shapes: a few short peaked waves (a few metres long) worked
@@ -319,11 +328,16 @@ void vertex() {
 	float crest = 0.0;
 	float most_peaked = -1.0;
 	v_wave_dir = vec2(0.0, -1.0);
+	// How much wave this point has: its colour's alpha. A mesh without
+	// colours reads 1 (full waves); the far sea's skirt (SeaSkirt,
+	// scripts/sea/sea_skirt.gd) fades its waves out, as its points are too far
+	// apart to show them.
+	float wave_share = COLOR.a;
 	for (int i = 0; i < wave_count; i++) {
 		vec2 dir = wave_a[i].xy;
 		float k = wave_a[i].z;
 		float phase = k * (dot(dir, still) - wave_a[i].w * wave_time);
-		float amp = wave_b[i].x;
+		float amp = wave_b[i].x * wave_share;
 		float side = wave_b[i].y;
 		float s = sin(phase);
 		float c = cos(phase);
@@ -649,6 +663,13 @@ void fragment() {
 		float far = smoothstep(far_start, far_end, length(v_world - CAMERA_POSITION_WORLD)) * far_blend;
 		ALBEDO = mix(ALBEDO, far_color.rgb, far);
 		EMISSION = mix(EMISSION, far_color.rgb * 0.7, far);
+	}
+	if (horizon_haze > 0.0) {
+		vec3 away = v_world - CAMERA_POSITION_WORLD;
+		float haze = smoothstep(horizon_haze_start, horizon_haze_end, length(away)) * horizon_haze;
+		vec3 level = normalize(vec3(away.x, 0.0, away.z) + vec3(0.0001, 0.0, 0.0));
+		ALBEDO = mix(ALBEDO, vec3(0.0), haze);
+		EMISSION = mix(EMISSION, dusk_sky(level) * horizon_haze_tint.rgb, haze);
 	}
 	vec3 sun_dir = sun_toward;
 	vec2 sun_flat = normalize(sun_dir.xz + vec2(0.0001));

@@ -4,7 +4,7 @@ extends RefCounted
 ## a list of food, one piece per slot, each keeping its quality.
 ##
 ## Doesn't know where the food came from: the shop fills the crate today, and
-## farms will later. See Storage in docs/GDD.md.
+## farms will later. See Storage in docs/gdd/crew-cooking-storage.md.
 
 ## Emitted whenever food goes in or comes out.
 signal changed

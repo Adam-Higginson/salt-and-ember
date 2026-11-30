@@ -2,7 +2,7 @@ class_name StorageProp
 extends StaticBody2D
 ## A container in the restaurant: the fridge, the cupboard or the delivery
 ## crate. Interact puts the top of the stack away if it fits here, and
-## otherwise opens a panel to take food out. See Storage in docs/GDD.md.
+## otherwise opens a panel to take food out. See Storage in docs/gdd/crew-cooking-storage.md.
 
 const LID_COLOR: Color = Color(1, 1, 1, 0.25)
 ## A strip along the top edge marks it as a container rather than a counter.

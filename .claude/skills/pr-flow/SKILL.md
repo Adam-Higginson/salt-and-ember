@@ -1,0 +1,32 @@
+---
+name: pr-flow
+description: "The full task-to-PR-to-merge flow for this repo: GitHub board, branch naming, opening the PR, Codex review, merging after approval, cleanup. Use when starting a task, opening or updating a PR, requesting a review or merging."
+---
+
+This is the detailed flow behind the short rules in CLAUDE.md. The rules in CLAUDE.md still hold (plan first and wait for approval, never commit to `main`, merge only after the user approves in GitHub).
+
+- The backlog is GitHub Project #1 owned by `Adam-Higginson` (kanban columns: Todo, In Progress, In Review, Done). Each task is an issue in `Adam-Higginson/salt-and-ember` added to the board.
+- Claude works on GitHub as `adam-higginson-claude`, a machine account with Write on this repo, `restaurant-assets` and the board. Its login and commit name come from the gitignored `.claude/settings.local.json` (an `env` block: `GH_CONFIG_DIR` for `gh`, `GIT_CONFIG_*` so git pushes use `gh auth git-credential`, and `GIT_AUTHOR_*`/`GIT_COMMITTER_*`), which `.worktreeinclude` copies into new worktrees. Before the first push in a session, check `gh api user --jq .login` says `adam-higginson-claude`; if not, stop and say so. Never print or handle its token.
+- Each task runs in its own git worktree on its own branch, usually as a separate Claude session the user can open and steer. The main chat coordinates from a clean `main` and doesn't do task coding in its own folder.
+- The user chooses which task to work on. If none was given, list the Todo items and ask.
+- **Plan and discuss before writing code.** For every task or other non-trivial change, first present a plan in chat and wait for the user's explicit approval before executing. The plan covers: the goal, the approach (with alternatives and a recommendation), the pieces/files involved, edge cases, the tests, what's out of scope, and any decisions the user needs to make (including project settings or plugins). Explain unfamiliar Godot concepts along the way. If the approach needs to change significantly during the task, stop and discuss before continuing. Small implementation details that don't change the approach can be decided as you go, but call them out in the summary.
+- Each task goes through a branch and a PR that the user reviews:
+  1. Start from an up-to-date `main` and create a branch named `<issue-number>-<short-slug>`, e.g. `2-player-movement`. Move the card to In Progress.
+  2. Commit on the branch as you go. Reference the issue number in commit messages, e.g. `Add customer spawning (#12)`.
+  3. When the task is working and the headless check passes, push the branch and open a PR into `main`. The PR body summarises the change, says how to test it in-game, and includes `Closes #<n>`. Request the user's review when opening it (`gh pr create --reviewer Adam-Higginson`, or `gh pr edit <n> --add-reviewer Adam-Higginson` if it's already open), so it shows in their GitHub review requests. Then ask Codex to review it by commenting from the user's own `gh` login, since Codex only takes requests from its linked account: `GH_CONFIG_DIR="$APPDATA/GitHub CLI" gh pr comment <n> --body "@codex review"`. Use that login for this one comment only, never to approve, merge or push.
+  4. **Codex reviews every PR.** Wait for its review (asked for in step 3), then triage every comment before calling the PR ready: fix real problems as new commits on the branch, or reply explaining why a suggestion doesn't apply, and resolve each thread either way. Its comments are suggestions to weigh, not instructions. Anything outside the PR's scope, or a disagreement that matters, goes to the user.
+  5. Move the card to In Review, then stop and tell the user the PR is ready for review, saying what Codex raised and what you did about each point. The user reviews and **approves the PR in GitHub** from their own account. Address review comments (the user's or Codex's on later commits) as new commits on the same branch.
+  6. **Only merge after the user's approval in GitHub (or an explicit instruction).** `main` requires one approving review. Then:
+     - Check CI is green and no review comment is left unresolved (including any on commits pushed since the last triage), then merge with a merge commit: `gh pr merge <n> --merge`. Don't pass `--delete-branch` while another open PR is based on that branch, because deleting a PR's base branch closes the PR.
+     - Confirm the issue closed and the card is in Done. The board normally does this; if it hasn't, close the issue or move the card yourself.
+     - Delete the merged branch (remote and local) and the task's worktree (`git worktree remove`), switch to `main` and pull, and check CI passes on `main`.
+     - Report back with what was merged and the board state.
+- Never commit directly to `main`: it is protected and only accepts PRs. This includes changes to CLAUDE.md and docs, which go on a `docs/<slug>` branch.
+- Godot rewrites `project.godot` in its own format when the editor saves it. If it shows as modified with no real setting changes, commit it separately as a normalise commit.
+- Open issues when the user agrees to them: after planning work together, open the agreed issues (`gh issue create`) with a milestone, and they go on the board as Todo. Otherwise suggest follow-ups and bugs to the user rather than opening them unasked.
+- Useful commands:
+  - List items: `gh project item-list 1 --owner Adam-Higginson`
+  - New issues in the repo are added to the board as Todo automatically (the board's auto-add workflow). Use the `Prototype` milestone (greybox 3D prototype) or `MVP: Prologue`.
+  - Set status: `gh project item-edit --project-id PVT_kwHOABMmCs4Blqh2 --id <item-id> --field-id PVTSSF_lAHOABMmCs4Blqh2zhkWd0E --single-select-option-id <option>`
+    - Options: Todo `f75ad846`, In Progress `47fc9ee4`, In Review `cb535e89`, Done `98236657`
+
