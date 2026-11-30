@@ -549,8 +549,8 @@ shape = SubResource("Shape_Shelter")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 6.3, 0)
 script = ExtResource("187_trigger")
 cutscene = &"deck_talk"
-requires = &"warmed_lantern"
-done = &"deck_talk"
+requires = &"ship_warmed_lantern"
+done = &"ship_deck_talk"
 
 [node name="Shape" type="CollisionShape3D" parent="DeckTalk"]
 shape = SubResource("Shape_DeckTalk")

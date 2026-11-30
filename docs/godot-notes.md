@@ -644,7 +644,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **One scene shared by two.** The conversation and its cue handlers are a scene of their own (`scenes/prototype/story.tscn`), instanced in both the sea and the cove. Each place fills in what it differs by: the instance's children can have their settings changed from the outer scene (its `player`, its `fade`), and extra nodes can hang under them (the sea's intro sounds and the cove's anchor clunk under `Story/SoundCues`).
 
-**Changing scene.** `get_tree().change_scene_to_file(path)` throws the whole current scene away and loads another. Anything that should survive the trip has to live outside it: ours is in the `Game` autoload, which is why the story's flags (`arriving`, `at_cove`) carry the voyage across. *Ours:* `TravelCues` (`@travel cove`) and `Opening` (carrying a voyage on at the island). Tests can't let it happen (it would replace the test's own scene), so both have a setting to only say they would.
+**Changing scene.** `get_tree().change_scene_to_file(path)` throws the whole current scene away and loads another. Anything that should survive the trip has to live outside it: ours is in the `Game` autoload, which is why the story's flags (`arriving`, `cove_arrived`) carry the voyage across. *Ours:* `TravelCues` (`@travel cove`) and `Opening` (carrying a voyage on at the island). Tests can't let it happen (it would replace the test's own scene), so both have a setting to only say they would.
 
 **`Area3D` as a trigger.** An `Area3D` with a collision shape notices bodies coming in (`body_entered`) without stopping them. *Ours:* `StoryTrigger` at the top of the hatch ramp plays the deck talk when you walk into it, once.
 
@@ -1196,3 +1196,20 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Passing a value from `fragment()` to `light()`.** A `varying` set in `fragment()` can be read in `light()`, so each pixel can tell its light step something about itself. *Ours:* `v_glow` says how near a blade's tip a pixel is, so the sun shines through the tips and not the roots.
 
 **Light through thin things.** Leaves and blades let light through, so a sun behind them makes them glow. In `light()`, `dot(VIEW, -LIGHT)` is 1 when you look straight towards the light through the surface; raised to a power, it gives a glow that tightens round the sun. *Ours:* `glow` and `glow_tightness` in `meadow_grass.gdshader`.
+
+
+## The story registry and problem checker (#324)
+
+**`@tool` scripts.** A script with `@tool` on its first line also runs inside the editor, not only in the game. Without it, an instance in the editor is a hollow stand-in that never runs its functions. Guard game-only code with `if Engine.is_editor_hint(): return`. *Ours:* `StoryTrigger` and `StoryRegistry` are `@tool`, so the editor can check a trigger's names; `StoryTrigger._ready` returns early in the editor so it never connects its signal there.
+
+**`_get_configuration_warnings()` (the yellow triangle).** A `@tool` node can return a list of sentences from this function, and the editor draws a yellow triangle beside the node in the Scene dock with them as its tooltip. Call `update_configuration_warnings()` whenever something it depends on changes (we do it in the setters of the exported fields). *Ours:* `StoryTrigger` warns when `cutscene` has no `.dlg` file or `requires`/`done` isn't in `data/story/registry.txt`.
+
+**`@export_custom(hint, hint_string)`.** Like `@export`, but you choose the Inspector hint yourself. `PROPERTY_HINT_NONE` with a text such as `"story:flag"` changes nothing you see; the text is a tag our checker reads from the script. *Ours:* every field that holds a flag, cutscene or section name carries one, so `StoryCheck` knows which fields in a scene to look names up for.
+
+**Reading a scene as text.** A `.tscn` file is plain text: a header line per node (`[node name="Doorway" type="Marker3D" parent="Marks" groups=["marks"]]`) followed by `field = value` lines. Reading it as text, rather than loading it, answers the same on every machine, even where a model it needs isn't installed. *Ours:* `SceneText` and `StoryCheck`.
+
+**A script that runs by itself (`--script`).** `godot --headless --path . --script res://x.gd` runs a script that `extends SceneTree`: its `_init()` is the program, and `quit(code)` ends it with an exit code (1 stops a build). Autoloads such as `Game` aren't set up yet, so code that names them won't compile there. *Ours:* `tools/story/check_problems.gd`, run by `tools/story/check.sh`.
+
+**`EditorScript`.** A script that `extends EditorScript` and has `@tool` gets `_run()` called when you choose File > Run (Ctrl+Shift+X) with it open in the script editor, with `print` going to the Output panel. It's how to add a "button" to the editor without a plugin. *Ours:* `tools/story/check_for_problems.gd` runs the checker and prints its list.
+
+**A flag that gets a new name.** Flags are saved with the voyage, so renaming one would lose that progress. `DialogueState.RENAMED` maps old names to new, and `restore()` applies it when a save loads.

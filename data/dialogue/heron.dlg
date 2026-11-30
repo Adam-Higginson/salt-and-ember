@@ -3,15 +3,15 @@
 # for how these files are written.
 
 ~ start
-? captain_asleep
+? ship_captain_asleep
 -> asleep
-? not met_heron
+? not ship_met_heron
 -> first
-? deck_talk and not at_cove
+? ship_deck_talk and not cove_arrived
 -> bedtime
-? lantern_low and read_fire_spirits and not fetched_water
+? ship_lantern_low and ship_read_fire_spirits and not ship_fetched_water
 -> hint_water
-? lantern_low
+? ship_lantern_low
 -> still_low
 ? morning
 -> at_the_wheel
@@ -25,9 +25,9 @@ heron: Bit of a rough night out there, isn't it?
 # once the stove is lit and he's coughed. One weak exchange, then he's asleep
 # again until the first meal brings him round (remedy.dlg).
 ~ asleep
-? not stove_lit
+? not ship_stove_lit
 -> asleep_cold
-? not captain_stirred
+? not ship_captain_stirred
 -> stirs
 narrator: He's asleep again, breathing slow. The stove's warmth will have to do.
 -> END
@@ -50,8 +50,8 @@ narrator: You got the *Cooking Pot*! Set it on the *hob* to cook in it.
 @put_away
 @wait 0.6
 narrator: His head sinks back. He's asleep again.
-set captain_stirred
-set met_heron
+set ship_captain_stirred
+set ship_met_heron
 lantern: ...He gave us the pot. Try the old cookbook by the stove.
 -> END
 
@@ -98,7 +98,7 @@ heron: Try not to burn the ship down.
 -> met
 
 ~ met
-set met_heron
+set ship_met_heron
 @shot free
 -> END
 
@@ -111,9 +111,9 @@ heron: Fog's lifting. About time.
 
 ~ ask
 - How's the weather looking? -> weather
-? not asked_heading
+? not ship_asked_heading
 - Where are we headed? -> heading
-? asked_heading
+? ship_asked_heading
 - Tell me about that light again. -> light
 ? sailing
 - Who's steering? -> steering
@@ -127,7 +127,7 @@ heron: Clearing. Don't trust it.
 -> ask
 
 ~ heading
-set asked_heading
+set ship_asked_heading
 heron: Wherever that lamp of yours says. Again.
 heron: There's a *light* off the bow, most nights. He's sure it's your home.
 heron: He's been sure before.
@@ -165,7 +165,7 @@ heron: Any luck with the soup?
 - (Leave) -> END
 
 ~ fresh_water
-set asked_fresh_water
+set ship_asked_fresh_water
 heron: Rain barrel on deck. We might as well get something out of this weather.
 -> END
 

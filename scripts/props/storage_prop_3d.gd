@@ -73,7 +73,7 @@ func use_prompt(arms: Arms) -> String:
 
 func _can_restock() -> bool:
 	return not remedy_reserve.is_empty() and Game.dialogue.is_set(LanternSpirit.LOW_FLAG) \
-			and Game.dialogue.is_set(&"read_fire_spirits") and not _contents.is_full()
+			and Game.dialogue.is_set(&"ship_read_fire_spirits") and not _contents.is_full()
 
 
 func _on_interacted(player: Player3D) -> void:

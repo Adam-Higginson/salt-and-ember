@@ -69,10 +69,10 @@ func test_each_section_ends_the_conversation_rather_than_running_on() -> void:
 
 func test_a_guard_belongs_to_the_next_statement_only() -> void:
 	var tree: DialogueTree = DialogueScript.parse(
-			"? met_heron and day >= 2\nheron: You again.\n? else\nheron: Who are you?\nheron: Hm.")
+			"? ship_met_heron and day >= 2\nheron: You again.\n? else\nheron: Who are you?\nheron: Hm.")
 
 	assert_array(tree.errors).is_empty()
-	assert_str(tree.steps[0].guard).is_equal("met_heron and day >= 2")
+	assert_str(tree.steps[0].guard).is_equal("ship_met_heron and day >= 2")
 	assert_bool(tree.steps[1].is_else).is_true()
 	assert_str(tree.steps[2].guard).is_empty()
 	assert_bool(tree.steps[2].is_else).is_false()
@@ -80,7 +80,7 @@ func test_a_guard_belongs_to_the_next_statement_only() -> void:
 
 func test_set_and_clear_change_flags() -> void:
 	var tree: DialogueTree = DialogueScript.parse(
-			"set met\nset visits + 2\nset visits - 1\nset mood = 3\nclear news_fish")
+			"set met\nset visits + 2\nset visits - 1\nset mood = 3\nclear ship_news_fish")
 
 	assert_array(tree.errors).is_empty()
 	assert_int(tree.steps[0].amount).is_equal(1)
@@ -90,7 +90,7 @@ func test_set_and_clear_change_flags() -> void:
 	assert_int(tree.steps[2].amount).is_equal(-1)
 	assert_int(tree.steps[3].change).is_equal(DialogueStep.Change.TO)
 	assert_int(tree.steps[3].amount).is_equal(3)
-	assert_str(String(tree.steps[4].flag)).is_equal("news_fish")
+	assert_str(String(tree.steps[4].flag)).is_equal("ship_news_fish")
 	assert_int(tree.steps[4].amount).is_equal(0)
 
 
@@ -141,7 +141,7 @@ func test_a_line_that_cant_be_read_is_reported_and_the_rest_still_reads() -> voi
 
 
 func test_a_guard_with_nothing_after_it_is_reported() -> void:
-	var tree: DialogueTree = DialogueScript.parse("~ start\nheron: Hm.\n? met_heron")
+	var tree: DialogueTree = DialogueScript.parse("~ start\nheron: Hm.\n? ship_met_heron")
 
 	assert_int(tree.errors.size()).is_equal(1)
 	assert_str(tree.errors[0]).contains("line 3")

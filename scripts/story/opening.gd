@@ -54,10 +54,12 @@ const ISLAND_SCENE: String = "res://scenes/prototype/islands/cove.tscn"
 ## Where they wake, in the ship's space: by their bunk.
 @export var wake_spot: Vector3 = Vector3(3.6, 1.05, 13.45)
 ## The cutscene the game opens with: a file in data/dialogue.
-@export var cutscene: StringName = &"intro"
+@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+var cutscene: StringName = &"intro"
 ## The section of the cutscene to begin at. Set it to a later section's
 ## name to open the game on that beat while you're tuning it.
-@export var start_section: StringName = DialogueTree.START
+@export_custom(PROPERTY_HINT_NONE, "story:section@cutscene")
+var start_section: StringName = DialogueTree.START
 ## Whether to carry on a saved voyage, if there is one.
 @export var load_save: bool = true
 ## How long a saved voyage's title holds before the fade, in seconds.

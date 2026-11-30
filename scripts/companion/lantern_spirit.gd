@@ -37,7 +37,7 @@ const MOMENTS: StringName = &"moments"
 ## The story flag that says he's gone low (#158): home from the sea small
 ## and blue, and silent until he's fed (#155). Set by the intro,
 ## cleared by the remedy, saved with the voyage.
-const LOW_FLAG: StringName = &"lantern_low"
+const LOW_FLAG: StringName = &"ship_lantern_low"
 ## While he's low his flame leans, barely, toward a node in this group: the
 ## galley's hob, the one nudge he can still give.
 const LONGS_FOR_GROUP: StringName = &"lantern_longs_for"

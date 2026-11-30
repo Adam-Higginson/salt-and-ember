@@ -1,0 +1,571 @@
+class_name StoryCheck
+extends RefCounted
+## The game's "Check For Problems": reads every dialogue file, script and
+## scene as text and lists each name that doesn't lead anywhere, so a
+## misspelling is found before you play.
+##
+## It checks, against the [StoryRegistry] and against each other:
+## [br]- flags in a [code].dlg[/code] file (set, clear, or in a [code]?[/code]
+## condition), in scripts (set_flag, is_set, a [code]*_FLAG[/code] constant) and
+## in scene fields tagged [code]story:flag[/code] are all in the registry;
+## [br]- a cutscene or section a tagged scene field names is a real file and
+## section;
+## [br]- every [code]@play[/code], [code]@start[/code] or [code]@queue[/code] names
+## a clip, and every [code]@shot[/code], [code]@place[/code], [code]@go[/code],
+## [code]@walk[/code], [code]@send[/code] and [code]@face[/code] names a shot, mark
+## or someone, that some scene really has;
+## [br]- every track of every animation points at a node that is in its scene;
+## [br]- no scene has mesh data saved into it (the public repo must hold none of
+## a third-party model), unless the registry lists it as our own.
+##
+## Mistakes are [constant Severity.ERROR]; the tests fail on them. A flag that
+## is set but never read is only a [constant Severity.WARNING].
+##
+## Scenes are read as text, never loaded, so the answer is the same whether or
+## not the third-party art is on this machine. Marks, shots and clips are
+## matched across all the scenes together, not scene by scene: that catches
+## every misspelling, but not a real name that is in a different scene from the
+## cutscene using it.
+##
+## [codeblock]
+## var check: StoryCheck = StoryCheck.new()
+## check.check_everything()
+## print(check.report())
+## [/codeblock]
+
+enum Severity { ERROR, WARNING }
+
+## The cues that name a clip, as the first word after them.
+const CLIP_CUES: PackedStringArray = ["play", "start", "queue"]
+## The cues that name a mark as the second word after them.
+const MARK_CUES: PackedStringArray = ["place", "go", "walk", "send", "face"]
+## What [code]@walk[/code] and [code]@send[/code] may say instead of a mark.
+const HOME: String = "home"
+## What a script calls the player and the lantern, and the camera's free shot. The
+## same as [ActorCues] and [ShotCues] say, written out here so this can be read
+## without the game's autoloads (a test keeps them in step).
+const PLAYER: String = "player"
+const LANTERN: String = "lantern"
+const FREE_SHOT: String = "free"
+const DIALOGUE_FOLDER: String = "res://data/dialogue"
+const SCRIPT_FOLDERS: PackedStringArray = ["res://scripts", "res://ui"]
+const SCENE_FOLDERS: PackedStringArray = ["res://scenes"]
+const MESH_FOLDERS: PackedStringArray = ["res://scenes", "res://data", "res://assets/placeholder"]
+## The saved mesh types that hold a model's vertices.
+const MESH_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh"]
+## What a field is tagged with, in
+## [code]@export_custom(PROPERTY_HINT_NONE, "story:flag")[/code]. After
+## [code]story:[/code] come [code]flag[/code], [code]cutscene[/code] (a file in
+## data/dialogue), [code]section:look[/code] (a section of look.dlg) or
+## [code]section@cutscene[/code] (a section of the file the field called
+## [code]cutscene[/code] names).
+const TAG_PREFIX: String = "story:"
+
+## Everything that's wrong so far.
+var problems: Array[Problem] = []
+## The registry the names are checked against.
+var registry: StoryRegistry
+## How many dialogue files, scripts and scenes were read.
+var dialogues_read: int = 0
+var scripts_read: int = 0
+var scenes_read: int = 0
+
+var _marks: Dictionary[String, String] = {}
+var _shots: Dictionary[String, String] = {}
+var _clips: Dictionary[String, String] = {}
+var _actors: Dictionary[String, bool] = {}
+## Where each flag is set, and whether anything reads it.
+var _sets: Dictionary[StringName, String] = {}
+var _reads: Dictionary[StringName, bool] = {}
+var _trees: Dictionary[StringName, DialogueTree] = {}
+## Script path to the fields in it that name something in the story.
+var _tagged: Dictionary[String, Array] = {}
+var _seen: Dictionary[String, bool] = {}
+## Scene path to the script on its root, kept once found.
+var _root_scripts: Dictionary[String, String] = {}
+
+
+## One thing wrong, and where.
+class Problem extends RefCounted:
+	var severity: Severity
+	## What kind: flag, cutscene, section, clip, shot, mark, track, mesh,
+	## registry, syntax or unused.
+	var category: StringName
+	## The file (and line or node) it's in.
+	var place: String
+	var message: String
+
+	func _init(new_severity: Severity, new_category: StringName, new_place: String,
+			new_message: String) -> void:
+		severity = new_severity
+		category = new_category
+		place = new_place
+		message = new_message
+
+	## One line, as printed.
+	func text() -> String:
+		var label: String = "ERROR  " if severity == Severity.ERROR else "warning"
+		return "%s [%s] %s: %s" % [label, category, place, message]
+
+
+func _init(use: StoryRegistry = null) -> void:
+	registry = use if use != null else StoryRegistry.load_default()
+	for person: Person in Catalog.load_default().crew:
+		_actors[String(person.id)] = true
+	_actors[PLAYER] = true
+	_actors[LANTERN] = true
+
+
+## Reads the whole game: the registry, every scene, every script, every
+## dialogue file.
+func check_everything() -> void:
+	check_registry()
+	# Scripts first: they say which scene fields to check.
+	for folder: String in SCRIPT_FOLDERS:
+		for path: String in _files_under(folder, ["gd"]):
+			check_script_text(path, FileAccess.get_file_as_string(path))
+	for folder: String in SCENE_FOLDERS:
+		for path: String in _files_under(folder, ["tscn"]):
+			check_scene_text(path, FileAccess.get_file_as_string(path))
+	for folder: String in MESH_FOLDERS:
+		for path: String in _files_under(folder, ["tscn", "tres"]):
+			check_meshes(path, FileAccess.get_file_as_string(path))
+	for id: StringName in DialogueLibrary.all_ids():
+		var path: String = "%s/%s%s" % [DIALOGUE_FOLDER, id, DialogueLibrary.ENDING]
+		check_dialogue_text(id, FileAccess.get_file_as_string(path))
+	check_entries()
+	check_usage()
+
+
+## The problems of kind [param severity], one line each.
+func lines(severity: Severity) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for problem: Problem in problems:
+		if problem.severity == severity:
+			found.append(problem.text())
+	return found
+
+
+## Whether a scene has a mark (a Marker3D in the group "marks") called
+## [param name], as a script says it.
+func has_mark(name: String) -> bool:
+	return _marks.has(name)
+
+
+## Whether a scene has a shot called [param name].
+func has_shot(name: String) -> bool:
+	return _shots.has(name)
+
+
+## Whether a scene has a clip called [param name] in an AnimationPlayer in the
+## group "clips".
+func has_clip(name: String) -> bool:
+	return _clips.has(name)
+
+
+## Whether anything is wrong that should stop the game being built.
+func has_errors() -> bool:
+	return not lines(Severity.ERROR).is_empty()
+
+
+## Every problem, errors first, with a count at the end: what a person reads.
+func report() -> String:
+	var out: PackedStringArray = PackedStringArray()
+	out.append_array(lines(Severity.ERROR))
+	out.append_array(lines(Severity.WARNING))
+	out.append("Checked %d dialogue files, %d scripts and %d scenes: %d errors, %d warnings." % [
+			dialogues_read, scripts_read, scenes_read, lines(Severity.ERROR).size(),
+			lines(Severity.WARNING).size()])
+	return "\n".join(out)
+
+
+## Checks the registry file's own lines, that its flags are prefixed, and that
+## the files it names are there.
+func check_registry() -> void:
+	for message: String in registry.errors:
+		_add(Severity.ERROR, &"registry", StoryRegistry.PATH, message)
+	for name: StringName in registry.flags:
+		if StoryRegistry.is_family(name) or registry.has_prefix(name):
+			continue
+		_add(Severity.ERROR, &"registry", StoryRegistry.PATH,
+				"the flag '%s' doesn't start with a prefix (%s): put the island or quest first, "
+				% [name, _prefix_list()] + "like home_fish")
+	for path: String in registry.own_meshes:
+		if not FileAccess.file_exists(path):
+			_add(Severity.ERROR, &"registry", StoryRegistry.PATH,
+					"own_mesh '%s' isn't a file any more" % path)
+
+
+## Checks that each entry in the registry is a section that exists in the
+## dialogue files read so far.
+func check_entries() -> void:
+	for entry: StringName in registry.entries:
+		var parts: PackedStringArray = String(entry).split(".", true, 1)
+		if parts.size() < 2 or not _trees.has(StringName(parts[0])):
+			_add(Severity.ERROR, &"section", StoryRegistry.PATH,
+					"entry '%s': there's no dialogue file called '%s'" % [entry, parts[0]])
+		elif not _trees[StringName(parts[0])].has_section(StringName(parts[1])):
+			_add(Severity.ERROR, &"section", StoryRegistry.PATH,
+					"entry '%s': %s.dlg has no section '~ %s'" % [entry, parts[0], parts[1]])
+
+
+## Warns about flags that are set but never read, and registered flags nothing
+## uses. Call it after everything has been read.
+func check_usage() -> void:
+	for flag: StringName in _sets:
+		if _reads.has(flag) or not registry.flags.has(flag):
+			continue
+		_add(Severity.WARNING, &"unused", _sets[flag],
+				"'%s' is set but nothing reads it" % flag)
+	for flag: StringName in registry.flags:
+		if StoryRegistry.is_family(flag) or _sets.has(flag) or _reads.has(flag):
+			continue
+		_add(Severity.WARNING, &"unused", StoryRegistry.PATH,
+				"'%s' is registered but nothing uses it" % flag)
+
+
+## Checks one dialogue file's text, called [param id]: its syntax, each flag
+## it sets or asks about, and each name its cues use. Read the scenes first
+## (see [method check_scene_text]), or the cues' names have nothing to match.
+func check_dialogue_text(id: StringName, text: String) -> void:
+	dialogues_read += 1
+	var tree: DialogueTree = DialogueScript.parse(text, id, DialogueLibrary.is_remarks(id))
+	_trees[id] = tree
+	for message: String in tree.errors:
+		_add(Severity.ERROR, &"syntax", "%s.dlg" % id, message)
+	for section: StringName in tree.section_guards:
+		_read_condition(tree.section_guards[section], "%s.dlg, ~ %s" % [id, section])
+	for step: DialogueStep in tree.steps:
+		var place: String = "%s.dlg line %d" % [id, step.line_number]
+		if not step.guard.is_empty():
+			_read_condition(step.guard, place)
+		if step.kind == DialogueStep.Kind.SET:
+			_flag_set(step.flag, place)
+		elif step.kind == DialogueStep.Kind.CUE:
+			_check_cue(step, place)
+
+
+## Checks one script's text: the flags it names, and any fields tagged for the
+## story (see [constant TAG_PREFIX]), with their starting values.
+func check_script_text(path: String, text: String) -> void:
+	scripts_read += 1
+	text = _without_comments(text)
+	for found: RegExMatch in SceneText.regex("writes",
+			"\\b(?:dialogue|state)\\.(?:set_flag|add|clear)\\(\\s*&\"([a-z_][a-z0-9_.]*)\"") \
+			.search_all(text):
+		_flag_set(StringName(found.get_string(1)), path)
+	# The lantern's tell(moment, &"flag") sets one as well.
+	for found: RegExMatch in SceneText.regex("tells",
+			"\\b_?tell\\(\\s*(?:\\w+\\s*,\\s*)?&\"[a-z_]+\"\\s*,\\s*&\"([a-z_][a-z0-9_.]*)\"") \
+			.search_all(text):
+		_flag_set(StringName(found.get_string(1)), path)
+	for found: RegExMatch in SceneText.regex("reads",
+			"\\b(?:dialogue|state)\\.(?:is_set|value)\\(\\s*&\"([a-z_][a-z0-9_.]*)\"") \
+			.search_all(text):
+		_flag_read(StringName(found.get_string(1)), path)
+	# const SOMETHING_FLAG: StringName = &"x", or const FLAGS: Array[StringName] = [...]
+	for found: RegExMatch in SceneText.regex("constants",
+			"const\\s+\\w*FLAGS?\\w*\\s*:[^=\\n]*=\\s*(?:\\[[^\\]]*\\]|&\"[^\"]*\")") \
+			.search_all(text):
+		for quoted: RegExMatch in SceneText.regex("quoted", "&?\"([^\"]+)\"") \
+				.search_all(found.get_string()):
+			_flag_mention(StringName(quoted.get_string(1)), path)
+	var tags: Array[Tag] = []
+	for found: RegExMatch in SceneText.regex("tags", "@export_custom\\(\\s*PROPERTY_HINT_NONE\\s*,"
+			+ "\\s*\"" + TAG_PREFIX + "(flag|cutscene|section)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
+			+ "\\s*var\\s+(\\w+)\\s*:\\s*\\w+(?:\\s*=\\s*(&?\"[^\"]*\"))?").search_all(text):
+		var tag: Tag = Tag.new()
+		tag.kind = found.get_string(1)
+		tag.file = found.get_string(2)
+		tag.sibling = found.get_string(3)
+		tag.variable = found.get_string(4)
+		tag.start = SceneText.unquote(found.get_string(5))
+		tags.append(tag)
+	if tags.is_empty():
+		return
+	_tagged[path] = tags
+	var starts: Dictionary[String, String] = {}
+	for tag: Tag in tags:
+		starts[tag.variable] = tag.start
+	for tag: Tag in tags:
+		var sibling: String = starts.get(tag.sibling, "")
+		_check_field(tag, tag.start, sibling, "%s (%s)" % [path, tag.variable])
+
+
+## Checks one scene's text: the marks, shots, clips and props it has, its
+## animation tracks, and the tagged fields it sets.
+func check_scene_text(path: String, text: String) -> void:
+	scenes_read += 1
+	var scene: SceneText = SceneText.parse(text)
+	var known: Dictionary[String, bool] = scene.node_paths()
+	for node: SceneText.SceneNode in scene.nodes:
+		var key: String = node.name.to_snake_case()
+		if node.type == "Marker3D" and node.groups.has("marks"):
+			_marks[key] = path
+		if node.type == "Marker3D" and node.groups.has("shots"):
+			_shots[key] = path
+		if node.groups.has("props"):
+			_actors[key] = true
+	for node: SceneText.SceneNode in scene.nodes:
+		if node.type != "AnimationPlayer":
+			continue
+		for library_id: String in node.library_ids:
+			var named: Dictionary = scene.libraries.get(library_id, {})
+			for clip: String in named:
+				if node.groups.has("clips"):
+					_clips[clip] = path
+				var tracks: PackedStringArray = scene.animations.get(str(named[clip]), PackedStringArray())
+				if not scene.is_inherited():
+					_check_tracks(path, node, tracks, known, scene)
+	_check_scene_fields(path, scene)
+
+
+## Checks one scene or resource's text for a mesh saved into it.
+func check_meshes(path: String, text: String) -> void:
+	if registry.own_meshes.has(path):
+		return
+	for mesh: String in MESH_TYPES:
+		if text.contains("type=\"%s\"" % mesh):
+			_add(Severity.ERROR, &"mesh", path,
+					"has %s data saved in it. A model from third-party art must never be saved "
+					% mesh + "into a scene (this repo is public). If this one is our own, "
+					+ "list it in the registry: own_mesh %s" % path)
+			return
+
+
+# ---- flags -----------------------------------------------------------------
+
+# A flag a script or dialogue sets.
+func _flag_set(flag: StringName, place: String) -> void:
+	if not _sets.has(flag):
+		_sets[flag] = place
+	var problem: String = registry.flag_problem(flag)
+	if not problem.is_empty():
+		_add(Severity.ERROR, &"flag", place, problem)
+
+
+# A flag or fact something asks about.
+func _flag_read(flag: StringName, place: String) -> void:
+	_reads[flag] = true
+	if not registry.knows_name(flag):
+		_add(Severity.ERROR, &"flag", place, registry.unknown_name(flag))
+
+
+# A flag named in a constant or a field: it may be set, read or both.
+func _flag_mention(flag: StringName, place: String) -> void:
+	if flag == &"":
+		return
+	if not _sets.has(flag):
+		_sets[flag] = place
+	_flag_read(flag, place)
+
+
+func _read_condition(condition: String, place: String) -> void:
+	for name: StringName in DialogueCondition.names_in(condition):
+		_flag_read(name, place)
+
+
+# ---- cues ------------------------------------------------------------------
+
+func _check_cue(step: DialogueStep, place: String) -> void:
+	var cue: String = String(step.cue)
+	if CLIP_CUES.has(cue) and not step.args.is_empty():
+		if not _clips.has(step.args[0]):
+			_add(Severity.ERROR, &"clip", place,
+					"@%s %s: no AnimationPlayer in the group 'clips' has a clip called '%s'%s"
+					% [cue, step.args[0], step.args[0], _near(step.args[0], _clips.keys())])
+	elif cue == "shot" and not step.args.is_empty():
+		if step.args[0] != FREE_SHOT and not _shots.has(step.args[0]):
+			_add(Severity.ERROR, &"shot", place,
+					"@shot %s: no Marker3D in the group 'shots' is called that%s"
+					% [step.args[0], _near(step.args[0], _shots.keys())])
+	elif MARK_CUES.has(cue) and step.args.size() >= 2:
+		var mark: String = step.args[1]
+		var fine: bool = _marks.has(mark)
+		if cue == "face":
+			fine = fine or _actors.has(mark)
+		elif cue == "walk" or cue == "send":
+			fine = fine or mark == HOME
+		if not fine:
+			_add(Severity.ERROR, &"mark", place,
+					"@%s %s %s: no Marker3D in the group 'marks' is called '%s'%s"
+					% [cue, step.args[0], mark, mark, _near(mark, _marks.keys())])
+
+
+# ". Did you mean 'x'?" for the one of [param among] nearest [param name].
+func _near(name: String, among: Array) -> String:
+	var best: String = ""
+	var best_score: float = 0.55
+	for candidate: Variant in among:
+		var score: float = name.similarity(str(candidate))
+		if score > best_score:
+			best_score = score
+			best = str(candidate)
+	return ". Did you mean '%s'?" % best if not best.is_empty() else ""
+
+
+# ---- scenes ----------------------------------------------------------------
+
+# Checks that each track of one animation of [param player] leads to a node.
+func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStringArray,
+		known: Dictionary[String, bool], scene: SceneText) -> void:
+	var root_node: RegExMatch = SceneText.regex("node_path", "NodePath\\(\"([^\"]*)\"\\)") \
+			.search(player.field("root_node"))
+	var root: String = _join_path(player.path,
+			root_node.get_string(1) if root_node != null else "..")
+	for track: String in tracks:
+		var node_part: String = track.get_slice(":", 0)
+		if node_part.contains("%") or node_part.begins_with("/"):
+			continue
+		var target: String = _join_path(root, node_part)
+		if target.is_empty() or known.has(target) or target.begins_with(".."):
+			continue
+		# Inside another scene put in here, which we can't see.
+		var inside_another_scene: bool = false
+		for node: SceneText.SceneNode in scene.nodes:
+			if node.is_scene and target.begins_with("%s/" % node.path):
+				inside_another_scene = true
+		if not inside_another_scene:
+			_add_once(Severity.ERROR, &"track", "%s, AnimationPlayer %s" % [path, player.name],
+					"a track points at '%s', which isn't a node in this scene" % target)
+
+
+# Joins [param base] and [param relative], taking out each "." and "..".
+func _join_path(base: String, relative: String) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for piece: String in ("%s/%s" % [base, relative]).split("/", false):
+		if piece == ".":
+			continue
+		if piece == ".." and not parts.is_empty() and parts[parts.size() - 1] != "..":
+			parts.remove_at(parts.size() - 1)
+		else:
+			parts.append(piece)
+	return "/".join(parts)
+
+
+# Checks the tagged fields a scene's nodes set. A field a node leaves alone
+# was checked once, with its script's own starting value.
+func _check_scene_fields(path: String, scene: SceneText) -> void:
+	for node: SceneText.SceneNode in scene.nodes:
+		var script_path: String = scene.scripts.get(node.script_id, "")
+		if script_path.is_empty() and node.is_scene:
+			# A scene put in here: its script is its root's.
+			script_path = _root_script_of(scene.scene_file(node.scene_id))
+		if script_path.is_empty() or not _tagged.has(script_path):
+			continue
+		for tag: Tag in _tagged[script_path]:
+			var value: String = SceneText.unquote(node.field(tag.variable))
+			if value.is_empty():
+				continue
+			_check_field(tag, value, SceneText.unquote(node.field(tag.sibling)),
+					"%s, node %s (%s)" % [path, node.name, tag.variable])
+
+
+# The script on the root of the scene at [param scene_path], or "" if it has
+# none. Follows a scene that is itself another scene with changes.
+func _root_script_of(scene_path: String, depth: int = 0) -> String:
+	if scene_path.is_empty() or depth > 4 or not FileAccess.file_exists(scene_path):
+		return ""
+	if not _root_scripts.has(scene_path):
+		var scene: SceneText = SceneText.parse(FileAccess.get_file_as_string(scene_path))
+		var root: SceneText.SceneNode = scene.nodes[0] if not scene.nodes.is_empty() else null
+		var found: String = ""
+		if root != null:
+			found = scene.scripts.get(root.script_id, "")
+			if found.is_empty() and root.is_scene:
+				found = _root_script_of(scene.scene_file(root.scene_id), depth + 1)
+		_root_scripts[scene_path] = found
+	return _root_scripts[scene_path]
+
+
+# Checks the value of a tagged field. [param sibling] is what the field it
+# depends on holds, for story:section@cutscene.
+func _check_field(tag: Tag, value: String, sibling: String, place: String) -> void:
+	if value.is_empty():
+		return
+	match tag.kind:
+		"flag":
+			_flag_mention(StringName(value), place)
+		"cutscene":
+			if not _has_dialogue_file(value):
+				_add(Severity.ERROR, &"cutscene", place,
+						"there's no file data/dialogue/%s%s" % [value, DialogueLibrary.ENDING])
+		"section":
+			var file: String = tag.file if not tag.file.is_empty() else sibling
+			if _has_dialogue_file(file) and not _tree_in_file(file).has_section(
+					StringName(value)):
+				_add(Severity.ERROR, &"section", place,
+						"%s.dlg has no section '~ %s'" % [file, value])
+
+
+func _has_dialogue_file(file: String) -> bool:
+	return not file.is_empty() and FileAccess.file_exists(
+			"%s/%s%s" % [DIALOGUE_FOLDER, file, DialogueLibrary.ENDING])
+
+
+# The conversation in data/dialogue/[param file].dlg, read once.
+func _tree_in_file(file: String) -> DialogueTree:
+	var id: StringName = StringName(file)
+	if not _trees.has(id):
+		_trees[id] = DialogueScript.parse(FileAccess.get_file_as_string(
+				"%s/%s%s" % [DIALOGUE_FOLDER, file, DialogueLibrary.ENDING]), id,
+				DialogueLibrary.is_remarks(id))
+	return _trees[id]
+
+
+# ---- reading text ----------------------------------------------------------
+
+func _add(severity: Severity, category: StringName, place: String, message: String) -> void:
+	problems.append(Problem.new(severity, category, place, message))
+
+
+# As [method _add], unless this same problem has been added already.
+func _add_once(severity: Severity, category: StringName, place: String, message: String) -> void:
+	var key: String = "%s|%s|%s" % [category, place, message]
+	if _seen.has(key):
+		return
+	_seen[key] = true
+	_add(severity, category, place, message)
+
+
+func _prefix_list() -> String:
+	var found: PackedStringArray = PackedStringArray()
+	for prefix: StringName in registry.prefixes:
+		found.append("%s_" % prefix)
+	return ", ".join(found)
+
+
+# [param text] without the lines that are only a comment, so a name in a doc
+# example isn't taken for one the game uses.
+func _without_comments(text: String) -> String:
+	var kept: PackedStringArray = PackedStringArray()
+	for line: String in text.split("\n"):
+		if not line.strip_edges().begins_with("#"):
+			kept.append(line)
+	return "\n".join(kept)
+
+
+# Every file under [param folder] (and its folders) ending in one of
+# [param endings], by path.
+func _files_under(folder: String, endings: PackedStringArray) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for file: String in DirAccess.get_files_at(folder):
+		if endings.has(file.get_extension()):
+			found.append("%s/%s" % [folder, file])
+	for sub: String in DirAccess.get_directories_at(folder):
+		found.append_array(_files_under("%s/%s" % [folder, sub], endings))
+	return found
+
+
+
+## A field tagged for the story, read from its script.
+class Tag extends RefCounted:
+	## flag, cutscene or section.
+	var kind: String = ""
+	## For a section: the file it's in, or "" if it's in the file another field names.
+	var file: String = ""
+	## For a section: the field that names its file.
+	var sibling: String = ""
+	var variable: String = ""
+	## What the script gives it to begin with.
+	var start: String = ""

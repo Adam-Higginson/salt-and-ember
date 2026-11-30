@@ -28,7 +28,7 @@ func test_the_deck_talk_waits_for_the_soup_and_plays_once() -> void:
 
 	# Before the soup, nothing.
 	assert_bool(trigger.play_for(player)).is_false()
-	Game.dialogue.set_flag(&"warmed_lantern")
+	Game.dialogue.set_flag(&"ship_warmed_lantern")
 	assert_bool(trigger.play_for(player)).is_true()
 	assert_array(started).is_equal([&"deck_talk"])
 	conversation.skip()
@@ -40,7 +40,7 @@ func test_the_deck_talk_waits_for_the_soup_and_plays_once() -> void:
 
 
 func test_coming_up_on_deck_starts_the_deck_talk() -> void:
-	Game.dialogue.set_flag(&"warmed_lantern")
+	Game.dialogue.set_flag(&"ship_warmed_lantern")
 	var rig: Array[Node3D] = new_moored_ship_with_player(Vector3(0, 1.05, 6))
 	var ship: Ship = rig[0] as Ship
 	var player: Player3D = rig[1] as Player3D
@@ -63,7 +63,7 @@ func test_the_deck_talk_has_the_scripts_lines_and_sends_you_to_bed() -> void:
 			"heron: We're still heading for the island.", "heron: Probably wet.",
 			"lantern: Everything's wet!", "heron: Get some sleep. We'll make land by morning."]:
 		assert_str(text).contains(line)
-	assert_str(text).contains("set deck_talk")
+	assert_str(text).contains("set ship_deck_talk")
 	assert_str(text).contains("@rain")
 
 

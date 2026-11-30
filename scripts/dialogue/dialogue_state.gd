@@ -10,6 +10,35 @@ extends RefCounted
 ## Emitted when a flag changes.
 signal flag_changed(flag: StringName, value: int)
 
+## Flags that have been renamed, by their old name, so a voyage saved before
+## the rename keeps its progress (see [method restore]). Every new name must be
+## in the story registry (data/story/registry.txt).
+const RENAMED: Dictionary[StringName, StringName] = {
+	&"arriving": &"cove_arriving",
+	&"at_cove": &"cove_arrived",
+	&"asked_follow": &"ship_asked_follow",
+	&"asked_fresh_water": &"ship_asked_fresh_water",
+	&"asked_heading": &"ship_asked_heading",
+	&"captain_asleep": &"ship_captain_asleep",
+	&"captain_stirred": &"ship_captain_stirred",
+	&"deck_talk": &"ship_deck_talk",
+	&"met_heron": &"ship_met_heron",
+	&"news_fish": &"ship_news_fish",
+	&"overheard_new_cook": &"ship_overheard_new_cook",
+	&"said_a_cook": &"ship_said_a_cook",
+	&"stove_lit": &"ship_stove_lit",
+	&"warmed_lantern": &"ship_warmed_lantern",
+	&"lantern_low": &"ship_lantern_low",
+	&"fetched_water": &"ship_fetched_water",
+	&"cooked_remedy": &"ship_cooked_remedy",
+	&"read_fire_spirits": &"ship_read_fire_spirits",
+	&"served_plain_soup": &"ship_served_plain_soup",
+	&"supper_plain_soup": &"ship_supper_plain_soup",
+	&"first_quest_begun": &"ship_first_quest_begun",
+	&"opened_galley_chest": &"ship_opened_galley_chest",
+	&"opened_beach_chest": &"cove_opened_beach_chest",
+}
+
 var _flags: Dictionary[StringName, int] = {}
 ## Each fact's name, and a function taking nothing and returning an int.
 var _facts: Dictionary[StringName, Callable] = {}
@@ -85,13 +114,16 @@ func to_dict() -> Dictionary:
 	return data
 
 
-## Puts saved flags back, replacing the ones there now.
+## Puts saved flags back, replacing the ones there now. A flag saved under
+## a name that has since changed (see [constant RENAMED]) comes back under
+## its new one.
 func restore(data: Dictionary) -> void:
 	_flags.clear()
 	for key: Variant in data:
 		var amount: int = int(str(data[key]).to_float())
 		if amount != 0:
-			_flags[StringName(str(key))] = amount
+			var name: StringName = StringName(str(key))
+			_flags[RENAMED.get(name, name)] = amount
 
 
 # A flag's value, 0 if it's never been set.

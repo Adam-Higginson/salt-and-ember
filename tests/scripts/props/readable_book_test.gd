@@ -61,13 +61,13 @@ func test_pressing_interact_at_the_shelf_opens_it_and_remembers() -> void:
 	player.face_towards(ship.to_global(BOOK_AT))
 	await physics_ticks(runner, 3)
 	assert_str(detector.interact_prompt()).is_equal("Read the old book")
-	assert_bool(Game.dialogue.is_set(&"read_fire_spirits")).is_false()
+	assert_bool(Game.dialogue.is_set(&"ship_read_fire_spirits")).is_false()
 
 	await press(runner, "interact")
 
 	assert_bool(view.is_open()).is_true()
 	assert_str(view.reading.left_page().heading).is_equal("A Remedy")
-	assert_bool(Game.dialogue.is_set(&"read_fire_spirits")).is_true()
+	assert_bool(Game.dialogue.is_set(&"ship_read_fire_spirits")).is_true()
 
 
 func test_with_no_book_view_it_does_not_open_or_remember() -> void:
@@ -77,4 +77,4 @@ func test_with_no_book_view_it_does_not_open_or_remember() -> void:
 	auto_free(old_book)
 
 	assert_bool(old_book.read()).is_false()
-	assert_bool(Game.dialogue.is_set(&"read_fire_spirits")).is_false()
+	assert_bool(Game.dialogue.is_set(&"ship_read_fire_spirits")).is_false()

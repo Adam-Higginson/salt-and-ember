@@ -4,7 +4,7 @@
 # writing: rewrite freely. His murmurs while you look for the stove, and the
 # captain's few words, are in scripts/story/ship_awakening.gd and heron.dlg.
 #
-# The flag stove_lit is what lights it: setting it makes the flame pass, the
+# The flag ship_stove_lit is what lights it: setting it makes the flame pass, the
 # lights come up from the galley outwards, and him go dimmer.
 
 ~ start
@@ -18,7 +18,7 @@ lantern: ...Stove. Of course.
 lantern: Just a little. It doesn't hurt.
 @look lantern effort
 @wait 0.8
-set stove_lit
+set ship_stove_lit
 @wait 1.6
 @look lantern tired
 lantern: ...There.

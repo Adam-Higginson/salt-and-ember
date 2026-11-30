@@ -14,7 +14,8 @@ const CUTSCENE: StringName = &"look"
 ## What it is, after "Look at": [code]the chart[/code].
 @export var what: String = "the chart"
 ## The section of look.dlg it plays.
-@export var lines: StringName = &""
+@export_custom(PROPERTY_HINT_NONE, "story:section:look")
+var lines: StringName = &""
 
 @onready var _reach: Interactable3D = $Reach
 

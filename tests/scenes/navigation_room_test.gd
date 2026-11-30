@@ -52,7 +52,7 @@ func test_the_cookbook_is_in_the_galley() -> void:
 
 	var book: ReadableBook = ship.get_node_or_null("Galley/OldCookbook") as ReadableBook
 	assert_object(book).is_not_null()
-	assert_str(String(book.read_flag)).is_equal("read_fire_spirits")
+	assert_str(String(book.read_flag)).is_equal("ship_read_fire_spirits")
 	assert_object(ship.find_child("OldCookbook", true, false)).is_same(book)
 
 

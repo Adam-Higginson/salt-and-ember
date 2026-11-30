@@ -16,7 +16,7 @@ extends Node
 signal arrived
 
 ## Set by the voyage cutscene as you leave the sea: arrive with a cutscene.
-const ARRIVING_FLAG: StringName = &"arriving"
+const ARRIVING_FLAG: StringName = &"cove_arriving"
 ## Set once you're here. The bunk stops sailing you on, and a saved voyage
 ## carries on here.
 const ARRIVED_FLAG: StringName = Bedside.ARRIVED_FLAG
@@ -30,7 +30,8 @@ const ARRIVED_FLAG: StringName = Bedside.ARRIVED_FLAG
 ## The screen fade, black until the cutscene fades in.
 @export var fade: ScreenFade
 ## The cutscene: a file in [code]data/dialogue[/code].
-@export var cutscene: StringName = &"arrival"
+@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+var cutscene: StringName = &"arrival"
 ## Where she starts from, measured from her anchorage, in metres.
 @export var sail_from: Vector3 = Vector3(60, 0, 0)
 ## How long she takes to come in to her anchorage, in seconds.

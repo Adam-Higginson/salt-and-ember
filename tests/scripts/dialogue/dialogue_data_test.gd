@@ -89,7 +89,7 @@ func test_the_heron_greets_you_differently_once_youve_met() -> void:
 	runner.start(_read(&"heron"), state)
 	var first_words: String = said[0]
 	runner.stop()
-	state.set_flag(&"met_heron")
+	state.set_flag(&"ship_met_heron")
 	said.clear()
 	runner.start(_read(&"heron"), state)
 
@@ -98,7 +98,7 @@ func test_the_heron_greets_you_differently_once_youve_met() -> void:
 
 func test_the_lantern_brings_up_a_fish_he_didnt_see_once() -> void:
 	var state: DialogueState = DialogueState.new()
-	state.set_flag(&"news_fish")
+	state.set_flag(&"ship_news_fish")
 	var runner: DialogueRunner = DialogueRunner.new()
 	var said: PackedStringArray = PackedStringArray()
 	runner.line_shown.connect(func(line: DialogueStep) -> void: said.append(line.text))
@@ -106,7 +106,7 @@ func test_the_lantern_brings_up_a_fish_he_didnt_see_once() -> void:
 	runner.start(_read(&"lantern"), state)
 
 	assert_str(said[0]).contains("fish")
-	assert_bool(state.is_set(&"news_fish")).is_false()
+	assert_bool(state.is_set(&"ship_news_fish")).is_false()
 
 
 func _read(id: StringName) -> DialogueTree:
