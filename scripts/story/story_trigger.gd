@@ -20,7 +20,7 @@ var cutscene: StringName = &"":
 		cutscene = value
 		update_configuration_warnings()
 ## The flag that must be set before it plays. Empty plays it any time.
-@export_custom(PROPERTY_HINT_NONE, "story:flag")
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
 var requires: StringName = &"":
 	set(value):
 		requires = value

@@ -55,7 +55,8 @@ const MESH_FOLDERS: PackedStringArray = ["res://scenes", "res://data", "res://as
 const MESH_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh"]
 ## What a field is tagged with, in
 ## [code]@export_custom(PROPERTY_HINT_NONE, "story:flag")[/code]. After
-## [code]story:[/code] come [code]flag[/code], [code]cutscene[/code] (a file in
+## [code]story:[/code] come [code]flag[/code] (a flag the node sets, so not a fact),
+## [code]condition[/code] (a flag or fact it only asks about), [code]cutscene[/code] (a file in
 ## data/dialogue), [code]section:look[/code] (a section of look.dlg) or
 ## [code]section@cutscene[/code] (a section of the file the field called
 ## [code]cutscene[/code] names).
@@ -272,7 +273,7 @@ func check_script_text(path: String, text: String) -> void:
 			_flag_mention(StringName(quoted.get_string(1)), path)
 	var tags: Array[Tag] = []
 	for found: RegExMatch in SceneText.regex("tags", "@export_custom\\(\\s*PROPERTY_HINT_NONE\\s*,"
-			+ "\\s*\"" + TAG_PREFIX + "(flag|cutscene|section)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
+			+ "\\s*\"" + TAG_PREFIX + "(flag|condition|cutscene|section)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
 			+ "\\s*var\\s+(\\w+)\\s*:\\s*\\w+(?:\\s*=\\s*(&?\"[^\"]*\"))?").search_all(text):
 		var tag: Tag = Tag.new()
 		tag.kind = found.get_string(1)
@@ -352,11 +353,15 @@ func _flag_read(flag: StringName, place: String) -> void:
 
 
 # A flag named in a constant or a field: it may be set, read or both.
-func _flag_mention(flag: StringName, place: String) -> void:
+func _flag_mention(flag: StringName, place: String, writes: bool = false) -> void:
 	if flag == &"":
 		return
 	if not _sets.has(flag):
 		_sets[flag] = place
+	if writes and not registry.flag_problem(flag).is_empty():
+		_add(Severity.ERROR, &"flag", place, registry.flag_problem(flag))
+		_reads[flag] = true
+		return
 	_flag_read(flag, place)
 
 
@@ -453,12 +458,29 @@ func _check_scene_fields(path: String, scene: SceneText) -> void:
 			script_path = _root_script_of(scene.scene_file(node.scene_id))
 		if script_path.is_empty() or not _tagged.has(script_path):
 			continue
-		for tag: Tag in _tagged[script_path]:
-			var value: String = SceneText.unquote(node.field(tag.variable))
-			if value.is_empty():
+		var tags: Array[Tag] = []
+		tags.assign(_tagged[script_path])
+		for tag: Tag in tags:
+			# A field the scene leaves alone has its script's starting value. It is
+			# only checked again here if the field it depends on has changed.
+			var given: bool = node.fields.has(tag.variable)
+			var sibling_given: bool = not tag.sibling.is_empty() and node.fields.has(tag.sibling)
+			if not given and not sibling_given:
 				continue
-			_check_field(tag, value, SceneText.unquote(node.field(tag.sibling)),
+			var value: String = SceneText.unquote(node.field(tag.variable)) if given else tag.start
+			var sibling: String = _start_of(tags, tag.sibling)
+			if sibling_given:
+				sibling = SceneText.unquote(node.field(tag.sibling))
+			_check_field(tag, value, sibling,
 					"%s, node %s (%s)" % [path, node.name, tag.variable])
+
+
+# What the script gives the field called [param variable] to begin with, or "".
+func _start_of(tags: Array[Tag], variable: String) -> String:
+	for tag: Tag in tags:
+		if tag.variable == variable:
+			return tag.start
+	return ""
 
 
 # The script on the root of the scene at [param scene_path], or "" if it has
@@ -485,6 +507,8 @@ func _check_field(tag: Tag, value: String, sibling: String, place: String) -> vo
 		return
 	match tag.kind:
 		"flag":
+			_flag_mention(StringName(value), place, true)
+		"condition":
 			_flag_mention(StringName(value), place)
 		"cutscene":
 			if not _has_dialogue_file(value):

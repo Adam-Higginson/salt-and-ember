@@ -359,3 +359,68 @@ func _assert_one_error(check: StoryCheck, category: StringName, says: String) ->
 	if errors.size() == 1:
 		assert_str(String(errors[0].category)).is_equal(String(category))
 		assert_str(errors[0].text()).contains(says)
+
+
+func test_a_section_is_checked_against_the_cutscene_its_script_defaults_to() -> void:
+	var check: StoryCheck = _check()
+	check.check_script_text("res://scripts/opening.gd", """
+	@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+	var cutscene: StringName = &"look"
+	@export_custom(PROPERTY_HINT_NONE, "story:section@cutscene")
+	var start_section: StringName = &""
+	""")
+	# The scene changes only the section, so the cutscene is the script's: look.
+	check.check_scene_text("res://scenes/opening.tscn", """
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/opening.gd" id="1_o"]
+
+[node name="Opening" type="Node"]
+script = ExtResource("1_o")
+start_section = &"no_such_section"
+""")
+
+	_assert_one_error(check, &"section", "look.dlg has no section '~ no_such_section'")
+
+
+func test_changing_only_the_cutscene_rechecks_the_sections_start() -> void:
+	var check: StoryCheck = _check()
+	check.check_script_text("res://scripts/opening.gd", """
+	@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+	var cutscene: StringName = &"look"
+	@export_custom(PROPERTY_HINT_NONE, "story:section@cutscene")
+	var start_section: StringName = &"water_jug"
+	""")
+	check.check_scene_text("res://scenes/opening.tscn", """
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/opening.gd" id="1_o"]
+
+[node name="Opening" type="Node"]
+script = ExtResource("1_o")
+cutscene = &"heron"
+""")
+
+	_assert_one_error(check, &"section", "heron.dlg has no section '~ water_jug'")
+
+
+func test_a_fact_is_fine_to_ask_about_but_not_to_set_in_a_scene_field() -> void:
+	var check: StoryCheck = _check()
+	check.check_script_text("res://scripts/trigger.gd", """
+	@export_custom(PROPERTY_HINT_NONE, "story:condition")
+	var requires: StringName = &""
+	@export_custom(PROPERTY_HINT_NONE, "story:flag")
+	var done: StringName = &""
+	""")
+	check.check_scene_text("res://scenes/trigger.tscn", """
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/trigger.gd" id="1_t"]
+
+[node name="Trigger" type="Area3D"]
+script = ExtResource("1_t")
+requires = &"night"
+done = &"night"
+""")
+
+	_assert_one_error(check, &"flag", "'night' is a fact")
