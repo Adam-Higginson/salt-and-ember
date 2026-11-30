@@ -130,7 +130,7 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 				var at: Vector2 = Vector2(b.x, b.z) + side * _rng.randf_range(-0.55, 0.55)
 				var size: float = _rng.randf_range(STEPPING_SIZE.x, STEPPING_SIZE.y)
 				var thick: float = size * _rng.randf_range(0.25, 0.4)
-				var height: float = _height(at)
+				var height: float = _height(at, b.y)
 				var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
 						* Basis(Vector3.RIGHT, _rng.randf_range(-0.05, 0.05)) \
 						* Basis.from_scale(Vector3(size, thick, size * _rng.randf_range(0.6, 1.0)))
@@ -148,7 +148,7 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 			var share: float = _rng.randf()
 			var at: Vector2 = Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), share) + side * out
 			var size: float = lerpf(PEBBLE_SIZE.x, PEBBLE_SIZE.y, pow(_rng.randf(), 2.5))
-			var height: float = _height(at)
+			var height: float = _height(at, lerpf(a.y, b.y, share))
 			if absf(height - lerpf(a.y, b.y, share)) > PEBBLE_LEVEL:
 				continue
 			var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
@@ -166,13 +166,14 @@ func _near_a_step(line: PathLine, at: Vector2) -> bool:
 	return false
 
 
-func _height(at: Vector2) -> float:
+## The ground's height at [param at]; without a ground, [param fallback] (the
+## path's own height there).
+func _height(at: Vector2, fallback: float) -> float:
 	if ground.is_valid():
 		var h: float = ground.call(at.x, at.y)
 		if not is_nan(h):
 			return h
-	# No terrain (a test with none): sea level.
-	return 0.0
+	return fallback
 
 
 func _tint() -> Color:
