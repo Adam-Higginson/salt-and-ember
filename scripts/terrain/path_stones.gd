@@ -32,22 +32,37 @@ const PEBBLE_OUT: float = 1.3
 ## above it, where it hung in the air or stuck to a wall.
 const PEBBLE_LEVEL: float = 0.2
 
+## The walkway's width the steps span, and how far a step stands proud of
+## the ramp under it, in metres.
+const STEP_WIDTH: float = 1.5
+const STEP_PROUD: float = 0.1
+
+## What the stones are seeded from, and how wide a step is.
+var seed_value: int = 306
+var step_width: float = STEP_WIDTH
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
+
+## Where every stone went, by kind ("Steps", "SteppingStones", "Pebbles"): so
+## tests can measure them (a headless MultiMesh keeps no transforms).
+var placed: Dictionary[String, Array] = {}
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-## Builds every stone. [param stone_material] draws them.
-func build(stone_material: Material) -> void:
-	_rng.seed = 306
+## Builds every stone along [param lines] (the home island's own paths when
+## there are none given). [param stone_material] draws them.
+func build(stone_material: Material, lines: Array[PathLine] = []) -> void:
+	_rng.seed = seed_value
+	if lines.is_empty():
+		lines = HomeIslandShape.lines()
 	var step_spots: Array[Transform3D] = []
 	var step_tints: PackedColorArray = PackedColorArray()
 	var flat_spots: Array[Transform3D] = []
 	var flat_tints: PackedColorArray = PackedColorArray()
 	var pebble_spots: Array[Transform3D] = []
 	var pebble_tints: PackedColorArray = PackedColorArray()
-	for line: PathLine in HomeIslandShape.lines():
+	for line: PathLine in lines:
 		_steps(line, step_spots, step_tints)
 		_on_the_track(line, flat_spots, flat_tints, pebble_spots, pebble_tints)
 	_add("Steps", step_spots, step_tints, stone_material, 0, StoneMesh.SLAB)
@@ -66,7 +81,7 @@ func _steps(line: PathLine, spots: Array[Transform3D], tints: PackedColorArray) 
 			pieces = 2
 		elif roll < 0.55:
 			pieces = 3
-		var width: float = IslandDressing.STEP_WIDTH + _rng.randf_range(-0.1, 0.15)
+		var width: float = step_width + _rng.randf_range(-0.1, 0.15)
 		# Where the stones split, a little off the even share.
 		var cuts: PackedFloat32Array = PackedFloat32Array([0.0])
 		for k: int in range(1, pieces):
@@ -81,7 +96,7 @@ func _steps(line: PathLine, spots: Array[Transform3D], tints: PackedColorArray) 
 			var wide: float = to - from - STEP_GAP
 			var deep: float = size.y + _rng.randf_range(0.0, 0.08)
 			var thick: float = size.x + STEP_DEPTH
-			var middle: Vector3 = Vector3(step.x, step.y + IslandDressing.STEP_PROUD, step.z) \
+			var middle: Vector3 = Vector3(step.x, step.y + STEP_PROUD, step.z) \
 					+ across * (from + to) * 0.5 + forward * _rng.randf_range(-0.03, 0.03)
 			# Each stone turned and tipped a little; the odd one sunk at one end.
 			var sunk: float = _rng.randf_range(0.02, 0.05) if _rng.randf() < 0.25 else 0.0
@@ -128,7 +143,7 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 			# Kicked to the sides: more of them past the walkway's edge.
 			if absf(out) < 0.5 and _rng.randf() < 0.6:
 				out = signf(out + 0.001) * _rng.randf_range(0.6, PEBBLE_OUT)
-			if on_steps and absf(out) < IslandDressing.STEP_WIDTH * 0.5:
+			if on_steps and absf(out) < step_width * 0.5:
 				continue
 			var share: float = _rng.randf()
 			var at: Vector2 = Vector2(a.x, a.z).lerp(Vector2(b.x, b.z), share) + side * out
@@ -178,6 +193,7 @@ func _poisson(mean: float) -> int:
 ## a MultiMesh a shape, under a node named [param title].
 func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		stone_material: Material, seed_base: int, kind: Dictionary) -> void:
+	placed[title] = spots.duplicate()
 	var group: Node3D = Node3D.new()
 	group.name = title
 	add_child(group)
