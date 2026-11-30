@@ -1242,3 +1242,14 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 **Pausing the tree.** `get_tree().paused = true` stops every node whose `process_mode` is the default (Inherit); a node set to `PROCESS_MODE_ALWAYS` keeps running. The hub is `ALWAYS`, so its console works while the game is held still behind it.
 
 **`call_deferred`.** Runs a function at the end of the current frame instead of now. *Ours:* `HomeWaters` skips the title with `title.skip.call_deferred()` so every child's `_ready` has finished first.
+
+
+## Drag-in story entities and editor stand-ins (#326)
+
+**Prefab** = a saved scene you drag into another (FileSystem dock → viewport or Scene dock). Ours are in `scenes/story/`: `story_trigger.tscn`, `speech_spot.tscn`, `activity_spot.tscn`, `npc.tscn`. You fill their Inspector fields; no code. Their scripts are `@tool`, so the yellow-triangle warnings (`_get_configuration_warnings`) show in the editor.
+
+**Entity id** (`StoryEntityId`): each placed entity has an `id` field, filled with a made-up one when you drop it in (the script runs deferred from `_ready`, because the scene's `owner` is set a moment later). Its once-flag is `once.<id>` (RPG Maker's "self-switch"). Copy and paste copies the id: the editor warns and `StoryCheck` fails on duplicates; clear the id on the copy to get a new one. Used by `StoryTrigger`, `SpeechSpot`, `ActivitySpot`, `ScheduleRow`.
+
+**Schedules:** an NPC's `ScheduleRunner` has `ScheduleRow` children. Each row: `when` (a condition on flags/facts), `window` (time of day) and `activity` (the tag of an `ActivitySpot`). The LAST matching row wins, like RPG Maker event pages: put the everyday row first, exceptions below. The runner walks to the nearest free spot with that tag and claims it. `Islander` is not run by this (#329 converts them).
+
+**Editor stand-in:** `CharacterModel` is `@tool` and, with `show_in_editor` on, builds the character in the editor so you can place and pose them (`editor_body`, `editor_pose`, `editor_pose_at`). Nodes added by script without an `owner` are never saved into the `.tscn`; that is why no third-party mesh gets committed. Used on the twin (`twin.tscn`).

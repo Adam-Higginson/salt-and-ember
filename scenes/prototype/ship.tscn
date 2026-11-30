@@ -548,6 +548,7 @@ shape = SubResource("Shape_Shelter")
 [node name="DeckTalk" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 6.3, 0)
 script = ExtResource("187_trigger")
+id = &"deck_talk"
 cutscene = &"deck_talk"
 requires = &"ship_warmed_lantern"
 done = &"ship_deck_talk"
