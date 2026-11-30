@@ -1,9 +1,18 @@
 name: Tests
 
+# Skipped when a change touches only documentation: nothing under tests, scripts
+# or the project reads docs/ or the .md files, and the tests are not a required
+# check on main, so a docs-only PR is not left waiting on them.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
 
 permissions:
   contents: read
