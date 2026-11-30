@@ -5,12 +5,17 @@ extends SceneTree
 ## waterline, flagstones on the path) and a tint for it, and saves Terrain3D's
 ## region files, texture list and material under data/terrain/home_island/,
 ## with the plan of where the rock, trees and plants go ([IslandPlan]).
-## Run it again after changing the shape or the textures; hand sculpting in the
-## editor is kept only until you do. From the project folder:
-##   godot_console.exe --headless --path . --script tools/terrain/build_home_island.gd
+## LOCKED (#317): the island is hand-edited in the editor now, and running this
+## would overwrite the sculpting, painting and the trees, rocks and cliffs that
+## were placed by hand. It refuses to run unless given `-- --overwrite-hand-edits`
+## (do that only on purpose, in a throwaway worktree). From the project
+## folder:
+##   godot_console.exe --headless --path . --script tools/terrain/build_home_island.gd \n##       -- --overwrite-hand-edits
 ## Add `-- --preview=C:/somewhere/island.png` to also save a top-down picture
 ## (height shading, coloured by texture) to check the layout without playing.
 
+## The flag that unlocks the tool: without it, it does nothing (#317).
+const OVERWRITE_FLAG: String = "--overwrite-hand-edits"
 const DIRECTORY: String = "res://data/terrain/home_island"
 const TEXTURES: String = "res://assets/placeholder/textures/terrain/"
 ## One vertex every half metre; each region is 256 of them, so 128 m square.
@@ -112,6 +117,12 @@ const LAYERS: Array[Dictionary] = [
 
 
 func _initialize() -> void:
+	if not OS.get_cmdline_user_args().has(OVERWRITE_FLAG):
+		push_error(("build_home_island.gd is locked: the home island is hand-edited in the "
+				+ "editor now (#317) and this would overwrite those edits. Nothing was "
+				+ "changed. To rebuild on purpose, pass `-- %s`.") % OVERWRITE_FLAG)
+		quit(1)
+		return
 	_run()
 
 
