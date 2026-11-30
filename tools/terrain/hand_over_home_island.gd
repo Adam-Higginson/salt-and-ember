@@ -183,6 +183,8 @@ func _piece_scene(spot: IslandPlanner.Spot, info: IslandModelStore.Info) -> Pack
 	piece.name = file.to_pascal_case()
 	piece.model = spot.model
 	piece.model_box = info.box
+	# The editor's own "group": a click on its drawn meshes picks the piece.
+	piece.set_meta(&"_edit_group_", true)
 	match spot.kind:
 		IslandPlanner.Kind.CLIFF:
 			piece.stand_in = "standin_cliff"

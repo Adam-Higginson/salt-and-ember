@@ -8,3 +8,4 @@ model = "res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_5
 model_box = AABB(-0.21657367, -0.0041458555, -0.20099898, 0.41859323, 0.10082686, 0.3462583)
 far_range = 150.0
 casts_shadow = false
+metadata/_edit_group_ = true

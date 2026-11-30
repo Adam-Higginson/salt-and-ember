@@ -7,3 +7,4 @@ script = ExtResource("1_hxr8m")
 model = "res://assets/third_party/meshy/cliff_corner/model/model.glb"
 stand_in = "standin_cliff"
 model_box = AABB(-0.446045, -0.375732, -0.408447, 0.913574, 0.74658203, 0.818847)
+metadata/_edit_group_ = true

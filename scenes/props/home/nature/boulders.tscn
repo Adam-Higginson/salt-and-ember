@@ -7,3 +7,4 @@ script = ExtResource("1_qoa5a")
 model = "res://assets/third_party/meshy/boulders/model/model.glb"
 stand_in = "standin_boulder"
 model_box = AABB(-0.427979, -0.2146, -0.474365, 0.852051, 0.427735, 0.953125)
+metadata/_edit_group_ = true

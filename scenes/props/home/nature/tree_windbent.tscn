@@ -7,3 +7,4 @@ script = ExtResource("1_so4n5")
 model = "res://assets/third_party/meshy/tree_windbent/model/model.glb"
 stand_in = "standin_tree"
 model_box = AABB(-0.474854, -0.326416, -0.341553, 0.949708, 0.644531, 0.67627)
+metadata/_edit_group_ = true
