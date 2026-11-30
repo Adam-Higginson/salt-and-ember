@@ -122,6 +122,9 @@ func speak() -> bool:
 		var remark: Remark = Remark.from_section(tree, section)
 		if not DialogueCondition.holds(remark.guard, Game.dialogue):
 			return false
+		for needed: StringName in remark.speakers:
+			if not speakers.has(needed):
+				return false
 		_playback = RemarkPlayback.new()
 		if not _playback.start(remark, speakers, Game.dialogue):
 			return false

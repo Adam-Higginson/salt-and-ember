@@ -466,3 +466,40 @@ func test_a_runner_stops_walking_when_its_schedule_clears() -> void:
 	assert_bool(runner.refresh()).is_true()
 	assert_bool(walker.is_walking).is_false()
 	assert_bool(bench.is_free()).is_true()
+
+
+func test_a_remark_needing_somebody_who_is_not_there_is_not_said_or_used_up() -> void:
+	var spot: SpeechSpot = auto_free(SpeechSpot.new())
+	spot.id = &"s9"
+	spot.who = &"heron"
+	spot.file = &"ambient"
+	spot.section = &"the_soup_question"
+	spot.once = true
+	var speaker: Speaker = auto_free(Speaker.new())
+	speaker.who = &"heron"
+	add_child(speaker)
+	add_child(spot)
+
+	assert_bool(spot.speak()).is_false()
+	assert_bool(Game.dialogue.is_set(&"once.s9")).is_false()
+
+
+func test_a_runner_gives_back_its_idle_when_it_leaves_an_animated_spot() -> void:
+	var person: Node3D = auto_free(Node3D.new())
+	var animator: CrewAnimator = auto_free(CrewAnimator.new())
+	animator.idle_animation = &"Idle"
+	var runner: ScheduleRunner = ScheduleRunner.new()
+	runner.animator = animator
+	person.add_child(runner)
+	add_child(person)
+	_row(runner, &"home_fish", &"mend")
+	var nets: ActivitySpot = _spot(&"mend")
+	nets.animation = &"Mend"
+	Game.dialogue.set_flag(&"home_fish")
+	runner.refresh()
+	runner._on_arrived()
+	assert_str(animator.idle_animation).is_equal("Mend")
+
+	Game.dialogue.clear(&"home_fish")
+	runner.refresh()
+	assert_str(animator.idle_animation).is_equal("Idle")

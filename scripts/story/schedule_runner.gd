@@ -39,6 +39,9 @@ var spot: ActivitySpot = null:
 var _activity: StringName = &""
 var _spot: ActivitySpot = null
 var _check_in: float = 0.0
+## The idle they had before a spot changed it, while one has.
+var _baseline_idle: StringName = &""
+var _idle_changed: bool = false
 
 
 func _ready() -> void:
@@ -85,6 +88,7 @@ func refresh() -> bool:
 			return false
 	if next == null and _spot != null and walker != null:
 		walker.stop()
+	_restore_idle()
 	_release()
 	_activity = wanted
 	_spot = next
@@ -139,8 +143,19 @@ func _position() -> Vector3:
 
 
 func _on_arrived() -> void:
-	if _spot != null and animator != null and _spot.animation != &"":
-		animator.set_idle(_spot.animation)
+	if _spot == null or animator == null or _spot.animation == &"":
+		return
+	if not _idle_changed:
+		_baseline_idle = animator.idle_animation
+		_idle_changed = true
+	animator.set_idle(_spot.animation)
+
+
+# Gives back the idle they had before a spot's animation.
+func _restore_idle() -> void:
+	if _idle_changed and animator != null:
+		animator.set_idle(_baseline_idle)
+	_idle_changed = false
 
 
 func _is_talking() -> bool:
