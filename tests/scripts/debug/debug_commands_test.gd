@@ -50,7 +50,7 @@ func test_flag_lists_what_is_set() -> void:
 
 func test_bad_lines_are_errors_not_crashes() -> void:
 	for line: String in ["flag set", "flag nonsense home_fish", "goto", "run", "dance",
-			"beat no_such_beat"]:
+			"beat no_such_beat", "run .", "goto"]:
 		_commands.execute(line)
 		assert_bool(_commands.ok).is_false()
 	assert_str(_commands.execute("")).is_empty()

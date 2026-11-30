@@ -59,6 +59,9 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 		found.append("scene: %s isn't there" % scene)
 	if run != "":
 		var parts: PackedStringArray = run.split(".", false, 1)
+		if parts.is_empty():
+			found.append("run: '%s' names no cutscene" % run)
+			return found
 		var tree: DialogueTree = DialogueLibrary.find(StringName(parts[0]))
 		if tree == null:
 			found.append("run: there's no cutscene called '%s'" % parts[0])

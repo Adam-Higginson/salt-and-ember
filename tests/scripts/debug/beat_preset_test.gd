@@ -94,3 +94,32 @@ func test_presets_come_in_picker_order() -> void:
 	for preset: BeatPreset in BeatLibrary.all():
 		ids.append(preset.id())
 	assert_array(ids).is_equal([&"home_opening", &"home_ashore", &"home_stew"])
+
+
+func test_a_run_of_just_a_dot_is_a_problem_not_a_crash() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.run = "."
+	assert_int(preset.problems(StoryRegistry.load_default()).size()).is_equal(1)
+
+
+func test_a_chosen_beat_wins_over_the_scenes_own_preset() -> void:
+	var hub: DebugHub = (Engine.get_main_loop() as SceneTree).root.get_node("DebugTools") as DebugHub
+	var preset: BeatPreset = BeatPreset.new()
+	preset.flags = {&"home_fish": 1}
+	for chosen: bool in [true, false]:
+		Game.dialogue.reset()
+		Game.dialogue.set_flag(&"ship_met_heron")
+		var root: Node = Node.new()
+		var start: StartAtBeat = StartAtBeat.new()
+		start.preset = preset
+		root.add_child(start)
+		start.owner = root
+		hub.chosen_root_id = root.get_instance_id() if chosen else 0
+		auto_free(root)
+		(Engine.get_main_loop() as SceneTree).root.add_child(root)
+		# Stood aside: the flags the hub set are untouched. Otherwise reset to the preset's.
+		assert_bool(Game.dialogue.is_set(&"ship_met_heron")).is_equal(chosen)
+		assert_bool(Game.dialogue.is_set(&"home_fish")).is_equal(not chosen)
+		root.free()
+	hub.chosen_root_id = 0
+	Game.dialogue.reset()

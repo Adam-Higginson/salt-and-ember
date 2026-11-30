@@ -35,6 +35,9 @@ var commands: DebugCommands = null
 var pending: BeatPreset = null
 ## The path of the scene [member pending] is for.
 var pending_scene: String = ""
+## The instance id of the scene root the hub last started a beat on. A
+## [StartAtBeat] in that scene stands aside: the beat you chose wins.
+var chosen_root_id: int = 0
 
 var _flag_changed_at: Dictionary[StringName, float] = {}
 var _history: PackedStringArray = PackedStringArray()
@@ -133,6 +136,7 @@ func _on_node_added(node: Node) -> void:
 			and node.scene_file_path == pending_scene:
 		var preset: BeatPreset = pending
 		pending = null
+		chosen_root_id = node.get_instance_id()
 		BeatStarter.prepare(preset, node, Game.dialogue)
 		node.ready.connect(_settle_after_ready.bind(preset), CONNECT_ONE_SHOT)
 		return

@@ -83,6 +83,8 @@ func run_cutscene(target: String) -> String:
 	if target.is_empty():
 		return _fail("run what? Give a file, or file.section.")
 	var parts: PackedStringArray = target.split(".", false, 1)
+	if parts.is_empty():
+		return _fail("run what? Give a file, or file.section.")
 	var file: StringName = StringName(parts[0])
 	var section: StringName = StringName(parts[1]) if parts.size() > 1 else DialogueTree.START
 	var script: DialogueTree = DialogueLibrary.find(file)

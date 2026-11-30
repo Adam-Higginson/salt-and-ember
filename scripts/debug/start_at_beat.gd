@@ -6,6 +6,9 @@ extends Node
 ## cutscene plays. It does nothing in a released game, and nothing when
 ## [member preset] is empty, so it's safe to leave in the scene.
 ##
+## A beat picked with F3 or the console wins over this one: this node stands
+## aside for a scene the hub has just started a beat on.
+##
 ## Make it the scene root's first child, so it gets to work before the
 ## others are ready.
 
@@ -17,6 +20,9 @@ func _enter_tree() -> void:
 	if not OS.is_debug_build() or preset == null or Engine.is_editor_hint():
 		return
 	var root: Node = owner if owner != null else get_parent()
+	var hub: DebugHub = get_tree().root.get_node_or_null("DebugTools") as DebugHub
+	if hub != null and hub.chosen_root_id == root.get_instance_id():
+		return
 	BeatStarter.prepare(preset, root, Game.dialogue)
 	root.ready.connect(_settle, CONNECT_ONE_SHOT)
 
