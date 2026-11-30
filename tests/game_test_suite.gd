@@ -28,6 +28,10 @@ func _init() -> void:
 	# with or without them (CI has none). CharacterModel's own tests turn it
 	# back on with small stand-in files.
 	CharacterModel.packs_enabled = false
+	# Growing the grass round the camera every frame made each frame on the
+	# home island about 20 times slower, with nothing drawn (#333). The
+	# grass's own tests grow it themselves.
+	IslandGrass.grows_by_itself = false
 
 
 ## Removes this process's test save when the suite is freed, so runs don't

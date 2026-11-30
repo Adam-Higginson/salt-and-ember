@@ -75,7 +75,7 @@ func _wire_motes() -> void:
 	for cottage: Node3D in cottages:
 		buildings.append(Vector2(cottage.global_position.x, cottage.global_position.z))
 	_motes.avoid = buildings
-	_motes.scatter(HomeIslandShape.new())
+	_motes.scatter(HomeIslandShape.shared())
 
 
 func _wire_washing() -> void:
