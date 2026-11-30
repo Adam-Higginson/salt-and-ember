@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/intro/home_waters.gd" id="1_beat"]
+[ext_resource type="Script" path="res://scripts/debug/start_at_beat.gd" id="2_start_at_beat"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="2_sea"]
 [ext_resource type="Resource" path="res://data/sea/dusk_swell.tres" id="3_swell"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="4_boat"]
@@ -252,6 +253,9 @@ tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
 title = NodePath("Title")
 walk = NodePath("Walk")
+
+[node name="StartAtBeat" type="Node" parent="."]
+script = ExtResource("2_start_at_beat")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("26_env")

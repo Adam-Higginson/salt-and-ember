@@ -1,0 +1,96 @@
+extends GameTestSuite
+## Tests for the beat presets (#325): every one saved in data/beats is
+## valid against the story registry, and starting one sets exactly its flags.
+
+const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
+
+
+func test_the_starting_presets_are_there() -> void:
+	for id: StringName in [&"home_opening", &"home_ashore", &"home_stew"]:
+		assert_object(BeatLibrary.find(id)).is_not_null()
+	assert_object(BeatLibrary.find(&"no_such_beat")).is_null()
+
+
+func test_every_preset_is_valid() -> void:
+	var registry: StoryRegistry = StoryRegistry.load_default()
+	for preset: BeatPreset in BeatLibrary.all():
+		assert_str(preset.title).is_not_empty()
+		assert_array(preset.problems(registry)).is_empty()
+
+
+func test_a_misspelt_flag_is_a_problem() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.flags = {&"home_fsh": 1}
+	var problems: PackedStringArray = preset.problems(StoryRegistry.load_default())
+	assert_int(problems.size()).is_equal(1)
+	assert_str(problems[0]).contains("home_fish")
+
+
+func test_a_missing_scene_or_cutscene_is_a_problem() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.scene = "res://scenes/nowhere.tscn"
+	preset.run = "no_such_cutscene"
+	assert_int(preset.problems(StoryRegistry.load_default()).size()).is_equal(2)
+	preset.scene = HOME
+	preset.run = "home_wake.no_such_section"
+	assert_int(preset.problems(StoryRegistry.load_default()).size()).is_equal(1)
+
+
+func test_the_id_is_the_file_name() -> void:
+	assert_str(String(BeatLibrary.find(&"home_stew").id())).is_equal("home_stew")
+	var fresh: BeatPreset = BeatPreset.new()
+	fresh.title = "Cove Arrival"
+	assert_str(String(fresh.id())).is_equal("cove_arrival")
+
+
+func test_preparing_sets_exactly_the_presets_flags() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"ship_met_heron")
+	var preset: BeatPreset = BeatLibrary.find(&"home_stew")
+	var stand_in: Node = auto_free(Node.new())
+	BeatStarter.prepare(preset, stand_in, state)
+	assert_bool(state.is_set(&"ship_met_heron")).is_false()
+	for flag: StringName in preset.flags:
+		assert_bool(state.is_set(flag)).is_true()
+	assert_int(state.to_dict().size()).is_equal(preset.flags.size())
+
+
+func test_the_opening_starts_without_the_title() -> void:
+	var waters: HomeWaters = (load(HOME) as PackedScene).instantiate() as HomeWaters
+	waters.title.pullback_seconds = 0.2
+	assert_bool(waters.title.enabled).is_false()
+	BeatStarter.prepare(BeatLibrary.find(&"home_opening"), waters, DialogueState.new())
+	assert_bool(waters.title.enabled).is_true()
+	auto_free(waters)
+	var runner: GdUnitSceneRunner = scene_runner(waters)
+	var walk: HomeWalk = waters.walk
+	if waters.title.phase != HomeTitle.Phase.DONE:
+		await wait_for_signal(waters.title.started, 8.0)
+	assert_int(waters.title.phase).is_equal(HomeTitle.Phase.DONE)
+	assert_bool(walk.walks).is_true()
+	assert_bool(walk.is_talking()).is_true()
+	await physics_ticks(runner, 2)
+	Conversation.find(waters).stop()
+	await physics_ticks(runner, 2)
+
+
+func test_the_ashore_beat_leaves_you_free_to_walk() -> void:
+	var waters: HomeWaters = (load(HOME) as PackedScene).instantiate() as HomeWaters
+	waters.title.pullback_seconds = 0.2
+	BeatStarter.prepare(BeatLibrary.find(&"home_ashore"), waters, DialogueState.new())
+	auto_free(waters)
+	var runner: GdUnitSceneRunner = scene_runner(waters)
+	var walk: HomeWalk = waters.walk
+	assert_str(String(walk.view_talk)).is_empty()
+	if walk.phase == HomeWalk.Phase.ASHORE:
+		await wait_for_signal(walk.came_ashore, 8.0)
+	await physics_ticks(runner, 2)
+	assert_bool(walk.is_talking()).is_false()
+	assert_bool(walk.player.controls_enabled).is_true()
+
+
+func test_presets_come_in_picker_order() -> void:
+	var ids: Array[StringName] = []
+	for preset: BeatPreset in BeatLibrary.all():
+		ids.append(preset.id())
+	assert_array(ids).is_equal([&"home_opening", &"home_ashore", &"home_stew"])

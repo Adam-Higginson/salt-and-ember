@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Home: the opening cutscene"
+order = 10
+note = "Skips the title and plays the opening cutscene from the jetty."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 1
+spawn = &""
+

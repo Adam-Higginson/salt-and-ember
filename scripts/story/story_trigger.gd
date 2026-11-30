@@ -13,6 +13,9 @@ extends Area3D
 ## that isn't in [code]data/story/registry.txt[/code]) shows a yellow triangle
 ## beside the node, with what's wrong (#324).
 
+## Emitted when the trigger plays its cutscene, with the cutscene's name.
+signal played(cutscene: StringName)
+
 ## The cutscene to play: a file in [code]data/dialogue[/code].
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
 var cutscene: StringName = &"":
@@ -60,6 +63,7 @@ func play_for(player: Player3D) -> bool:
 		return false
 	if done != &"":
 		Game.dialogue.set_flag(done)
+	played.emit(cutscene)
 	return true
 
 

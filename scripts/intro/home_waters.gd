@@ -110,6 +110,8 @@ var at_buoy: bool = false
 var _start: Vector3 = Vector3.ZERO
 var _start_distance: float = 1.0
 var _home_fog: float = 0.0
+## Whether this run skips the title (see [method begin_at_opening]).
+var _skip_title: bool = false
 ## Seconds spent out in the fog since the last nudge.
 var _far_seconds: float = 0.0
 var _nudges: int = 0
@@ -134,8 +136,24 @@ func _ready() -> void:
 	if title != null and title.enabled:
 		# The boat and your sibling's call wait for the title.
 		title.started.connect(_on_title_started)
+		if _skip_title:
+			title.skip.call_deferred()
 	else:
 		_call_from_the_window()
+
+
+## Makes this run open as a new game does but without the title (#325): you
+## stand on the jetty and the opening cutscene plays, or, with
+## [param skip_cutscene], you're free to walk at once. Call it before the scene
+## is ready (see [BeatStarter]); it only needs the title and the walk to be there.
+func begin_at_opening(skip_cutscene: bool = false) -> void:
+	if title == null:
+		return
+	title.enabled = true
+	_skip_title = true
+	if skip_cutscene and walk != null:
+		walk.view_talk = &""
+		walk.hold_seconds = 0.0
 
 
 func _process(_delta: float) -> void:

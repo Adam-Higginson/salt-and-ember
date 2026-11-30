@@ -1,0 +1,165 @@
+class_name DebugCommands
+extends RefCounted
+## The console's commands (#325), with no screen of their own so tests can
+## run them: [method execute] takes a typed line and returns what to show.
+##
+##   flag                       lists the flags that are set
+##   flag set <name> [n]        sets a flag (to 1, or n)
+##   flag clear <name>          clears it
+##   goto <mark>                puts the player at a mark (or any named node)
+##   run <file[.section]>       plays a cutscene from data/dialogue
+##   beat [preset]              starts at a beat; without a name, lists them
+##   help                       lists these
+##
+## Flag names are checked against [StoryRegistry], so a misspelt one is
+## refused (with a guess) rather than quietly doing nothing.
+
+## What [code]help[/code] says.
+const HELP: PackedStringArray = [
+	"flag                    list the flags that are set",
+	"flag set <name> [n]     set a flag",
+	"flag clear <name>       clear a flag",
+	"goto <mark>             stand at a mark",
+	"run <file[.section]>    play a cutscene",
+	"beat [preset]           start at a beat (no name: list them)",
+]
+
+## Whether the last command did what it said. False means its answer is an
+## error.
+var ok: bool = true
+## Called with a [BeatPreset] to start it. The debug hub sets this; it
+## changes scenes, so tests give it a recorder instead.
+var beat_starter: Callable = Callable()
+
+var _tree: SceneTree = null
+var _state: DialogueState = null
+var _registry: StoryRegistry = null
+
+
+func _init(tree: SceneTree, state: DialogueState, registry: StoryRegistry) -> void:
+	_tree = tree
+	_state = state
+	_registry = registry
+
+
+## Runs one typed line and returns the answer to show.
+func execute(line: String) -> String:
+	ok = true
+	var words: PackedStringArray = line.strip_edges().split(" ", false)
+	if words.is_empty():
+		return ""
+	var rest: PackedStringArray = words.slice(1)
+	match words[0].to_lower():
+		"help":
+			return "\n".join(HELP)
+		"flag":
+			return _flag(rest)
+		"goto":
+			return goto_mark(rest[0] if not rest.is_empty() else "")
+		"run":
+			return run_cutscene(rest[0] if not rest.is_empty() else "")
+		"beat":
+			return _beat(rest)
+	return _fail("Unknown command '%s'. Try help." % words[0])
+
+
+## Puts the player at the mark called [param mark_name]. Marks are the
+## markers in the group "marks"; any other node of that name will do too.
+func goto_mark(mark_name: String) -> String:
+	if mark_name.is_empty():
+		return _fail("goto what? Give a mark's name.")
+	var spot: Node3D = _find_spot(mark_name)
+	if spot == null:
+		return _fail("There's no mark called '%s' in this scene." % mark_name)
+	var player: Player3D = _tree.get_first_node_in_group(Player3D.GROUP) as Player3D
+	if player == null or not player.visible:
+		return _fail("There's no player on foot in this scene to move.")
+	Island.stand_at(player, spot)
+	return "Went to %s." % mark_name
+
+
+## Plays the cutscene [param target], "file" or "file.section".
+func run_cutscene(target: String) -> String:
+	if target.is_empty():
+		return _fail("run what? Give a file, or file.section.")
+	var parts: PackedStringArray = target.split(".", false, 1)
+	var file: StringName = StringName(parts[0])
+	var section: StringName = StringName(parts[1]) if parts.size() > 1 else DialogueTree.START
+	var script: DialogueTree = DialogueLibrary.find(file)
+	if script == null:
+		return _fail("There's no cutscene called '%s' (data/dialogue/%s.dlg)." % [file, file])
+	if not script.has_section(section):
+		return _fail("'%s' has no section '%s'." % [file, section])
+	var conversation: Conversation = _tree.get_first_node_in_group(Conversation.GROUP) \
+			as Conversation
+	var player: Player3D = _tree.get_first_node_in_group(Player3D.GROUP) as Player3D
+	if conversation == null:
+		return _fail("This scene has no Conversation to play it in.")
+	if not conversation.play_tree(script, player, section):
+		return _fail("Couldn't start it: something is already playing.")
+	return "Running %s." % target
+
+
+func _flag(rest: PackedStringArray) -> String:
+	if rest.is_empty():
+		return _list_flags()
+	if rest.size() < 2:
+		return _fail("flag %s what? Give a flag's name." % rest[0])
+	var flag: StringName = StringName(rest[1])
+	var verb: String = rest[0].to_lower()
+	if verb != "set" and verb != "clear":
+		return _fail("flag set <name> or flag clear <name>.")
+	var problem: String = _registry.flag_problem(flag)
+	if not problem.is_empty():
+		return _fail(problem)
+	if verb == "clear":
+		_state.clear(flag)
+		return "%s cleared" % flag
+	var amount: int = rest[2].to_int() if rest.size() > 2 else 1
+	_state.set_flag(flag, amount)
+	return "%s = %d" % [flag, _state.value(flag)]
+
+
+func _list_flags() -> String:
+	var shown: Dictionary = _state.to_dict()
+	if shown.is_empty():
+		return "No flags are set."
+	var names: Array = shown.keys()
+	names.sort()
+	var lines: PackedStringArray = PackedStringArray()
+	for flag_name: String in names:
+		lines.append("%s = %s" % [flag_name, shown[flag_name]])
+	return "\n".join(lines)
+
+
+func _beat(rest: PackedStringArray) -> String:
+	if rest.is_empty():
+		var lines: PackedStringArray = PackedStringArray()
+		for each: BeatPreset in BeatLibrary.all():
+			lines.append("%s: %s" % [each.id(), each.title])
+		return "\n".join(lines) if not lines.is_empty() else "No beats in data/beats yet."
+	var preset: BeatPreset = BeatLibrary.find(StringName(rest[0]))
+	if preset == null:
+		return _fail("There's no beat called '%s'. Type beat to list them." % rest[0])
+	var problems: PackedStringArray = preset.problems(_registry)
+	if not problems.is_empty():
+		return _fail("Beat '%s' has a problem: %s" % [rest[0], problems[0]])
+	if not beat_starter.is_valid():
+		return _fail("Starting a beat isn't available here.")
+	beat_starter.call(preset)
+	return "Starting %s." % preset.id()
+
+
+func _find_spot(mark_name: String) -> Node3D:
+	for node: Node in _tree.get_nodes_in_group(&"marks"):
+		if node.name == mark_name and node is Node3D:
+			return node as Node3D
+	var scene: Node = _tree.current_scene
+	if scene == null:
+		return null
+	return scene.find_child(mark_name, true, false) as Node3D
+
+
+func _fail(message: String) -> String:
+	ok = false
+	return message
