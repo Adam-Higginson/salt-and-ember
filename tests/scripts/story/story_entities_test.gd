@@ -528,3 +528,33 @@ func test_a_remark_waits_while_any_of_its_speakers_is_busy() -> void:
 	lantern.hush()
 	assert_bool(spot.speak()).is_true()
 	Game.dialogue.remove_fact(&"night")
+
+
+func test_a_hidden_duplicate_of_a_person_does_not_take_the_line() -> void:
+	var spot: SpeechSpot = auto_free(SpeechSpot.new())
+	spot.id = &"s11"
+	spot.who = &"twin"
+	spot.line = "Over here."
+	spot.once = true
+	var porch: Speaker = auto_free(Speaker.new())
+	porch.who = &"twin"
+	var kitchen_twin: Node3D = auto_free(Node3D.new())
+	var kitchen: Speaker = Speaker.new()
+	kitchen.who = &"twin"
+	kitchen_twin.add_child(kitchen)
+	add_child(porch)
+	# Added last, so it would win the lookup if it counted; then hidden as set_present does.
+	add_child(kitchen_twin)
+	kitchen_twin.visible = false
+	kitchen_twin.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(spot)
+
+	assert_bool(spot.speak()).is_true()
+	assert_str(porch.saying).is_equal("Over here.")
+	assert_str(kitchen.saying).is_empty()
+
+
+func test_filling_an_id_that_has_nowhere_to_come_from_changes_nothing() -> void:
+	var spot: ActivitySpot = auto_free(ActivitySpot.new())
+	spot._fill_id()
+	assert_str(spot.id).is_empty()
