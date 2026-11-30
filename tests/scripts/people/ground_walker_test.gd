@@ -124,10 +124,56 @@ func test_stopping_ends_the_walk_without_arriving() -> void:
 	assert_int(ended[0]).is_equal(1)
 
 
-func _build() -> void:
+func test_they_arrive_when_the_ground_under_them_is_lower_than_the_mark() -> void:
+	# The gardener walked on the spot at her water butt forever (#318): the
+	# ground's height read where she set off was 3 cm above the ground under
+	# her feet beside it, and every step up was put back on the ground.
+	_build(true)
+	var ground: FlatGroundWalker = _walker as FlatGroundWalker
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	var arrived: Array[int] = [0]
+	_walker.arrived.connect(func() -> void: arrived[0] += 1)
+	ground.level = 0.03
+	_walker.walk_to(_mark)
+	ground.level = 0.0
+
+	await physics_ticks(runner, WALK_TICKS)
+
+	assert_int(arrived[0]).is_equal(1)
+	assert_bool(_walker.is_walking).is_false()
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
+
+
+## A walker on ground that's level everywhere, at [member level].
+class FlatGroundWalker:
+	extends GroundWalker
+
+	var level: float = 0.0
+
+	func _ground_height(_point: Vector3) -> float:
+		return level
+
+
+func _build(flat_ground: bool = false) -> void:
 	_player = new_player_3d_on_floor()
 	_person = ISLANDER.instantiate() as Crewmate
+	if flat_ground:
+		_swap_walker(FlatGroundWalker.new())
 	_person.position = START
 	_player.get_parent().add_child(_person)
 	_walker = _person.get_node("Walker") as GroundWalker
 	_mark = new_marker(_player.get_parent(), &"marks", "Spot", MARK)
+
+
+# Puts [param walker] in the islander's place of its own, before it's in the
+# tree, so their routine and animator use it.
+func _swap_walker(walker: GroundWalker) -> void:
+	var old: GroundWalker = _person.get_node("Walker") as GroundWalker
+	walker.speed = old.speed
+	_person.remove_child(old)
+	old.free()
+	walker.name = "Walker"
+	_person.add_child(walker)
+	(_person.get_node("Animator") as CrewAnimator).walker = walker
+	(_person.get_node("Routine") as Islander).walker = walker

@@ -104,6 +104,17 @@ const TUCKED_HAIR_BIT: int = 30
 ## ([code]meshy_prop.gdshader[/code]: depth, grain and lit windows). Not with
 ## a [member style].
 @export var surface: ShaderMaterial = null
+## Draws the back of every surface too (#318): for a model made as one mesh
+## whose thin parts are a single layer, like an islander's hat brim, which
+## vanishes when seen from underneath otherwise. With a [member style] its
+## back faces are drawn as the inside of cloth (shaded), where the stylised
+## shader would throw them away; without one, its materials stop culling
+## them (not culling: drawing both sides).
+@export var double_sided: bool = false:
+	set(value):
+		double_sided = value
+		if is_inside_tree():
+			dress()
 
 ## Every model loaded this run, kept so the next copy of a scene doesn't load
 ## it from disk again: the ship is made many times in the tests, and freeing it
@@ -144,8 +155,10 @@ func dress() -> bool:
 	add_child(model)
 	_wear(model)
 	_fit(model)
-	if style != null or tint != Color.WHITE or opaque or surface != null:
+	if style != null or tint != Color.WHITE or opaque or surface != null or double_sided:
 		_convert(model, {})
+	if double_sided and style != null:
+		_show_insides(model)
 	if not casts_shadow:
 		_cast_no_shadows(model)
 	_show_stand_ins(false)
@@ -237,11 +250,13 @@ func _material_for(source: BaseMaterial3D) -> Material:
 		drawn.set_shader_parameter(&"tint", source.albedo_color * tint)
 		return drawn
 	var base: BaseMaterial3D = source
-	if tint != Color.WHITE or opaque:
+	if tint != Color.WHITE or opaque or double_sided:
 		base = source.duplicate() as BaseMaterial3D
 		base.albedo_color *= tint
 		if opaque:
 			base.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		if double_sided:
+			base.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if style == null:
 		return base
 	var material: ShaderMaterial = style.make_material(base)
@@ -345,6 +360,14 @@ func _cast_no_shadows(node: Node) -> void:
 		shape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child: Node in node.get_children():
 		_cast_no_shadows(child)
+
+
+# Marks every mesh in [param node] as cloth for the stylised shader, so its
+# back faces are drawn as an inside rather than thrown away (see
+# [member double_sided]).
+func _show_insides(node: Node) -> void:
+	for found: Node in node.find_children("*", "MeshInstance3D", true, false):
+		(found as MeshInstance3D).set_instance_shader_parameter(&"cloth", 1.0)
 
 
 # Shows or hides the greybox. In the editor this is done on the renderer

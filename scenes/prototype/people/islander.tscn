@@ -72,6 +72,7 @@ mesh = SubResource("Hat")
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 script = ExtResource("4_model")
 stand_ins = [NodePath("../Coat"), NodePath("../Face"), NodePath("../Hat")]
+double_sided = true
 
 [node name="Head" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)

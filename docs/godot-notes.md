@@ -1183,6 +1183,18 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **Turning a direction by the turn between two others.** `Quaternion(from, to)` is the rotation that takes direction `from` onto `to`; multiplying another direction by it turns that one the same way. *Ours:* as the sky's sun sinks, `EveningLight` turns the sea's, spray's and wake's sun directions by the same amount, so their sun stays where the sky paints it.
 
+## Islanders' hats, stuck walks and the sea to the horizon (#318)
+
+**Back faces and culling.** Every triangle has a front and a back. To save work, Godot normally doesn't draw a triangle seen from behind ("back-face culling", a material's `cull_mode`); that's fine for closed shapes, whose backs are always hidden, but a thin part made of one layer (a hat brim) vanishes when you see it from the other side. `CULL_DISABLED` draws both sides. Our stylised character shader draws both sides but throws backs away itself unless the mesh's `cloth` instance uniform is 1, when it shades them as the cloth's inside. *Ours:* `ThirdPartyModel.double_sided`, on for every islander, so the gardener's brim shows from below.
+
+**Arriving on uneven ground.** A walker that measures its way in 3D can chase a point it never reaches if something else (snapping to the ground) keeps changing its height. Measure across the ground (x and z) and let the ground set the height. *Ours:* `GroundWalker._level_the_way`.
+
+**A mesh's edge must match point for point to join.** Two meshes drawn with the same wave shader move each point by where it is in the world, so if the edge points of one sit exactly on the edge points of the other, they move together and no crack opens. *Ours:* `SeaSkirt` builds a ring of far water whose inner edge is the sea plane's edge, read from the `PlaneMesh`'s size and subdivisions.
+
+**`COLOR` defaults to white.** A shader reading `COLOR` on a mesh with no vertex colours gets `vec4(1.0)`, so a new use of the vertex colour changes nothing on meshes without one. *Ours:* the water shader scales its waves by `COLOR.a`: the plane has no colours (full waves), and `SeaSkirt` fades them out over its first 160 m, where its points are too far apart to show them.
+
+**Haze to the horizon.** The camera draws nothing past its `far` distance (1200 m at home), so a sea that reaches it ends in a hard line. Fading the far water into the colour of the sky just above the horizon, looked at in the same direction, softens it the way real air does. *Ours:* the water shader's `horizon_haze` settings, on in `water_dusk.tres`.
+
 ## Grass blade by blade (#319)
 
 **Building geometry in the vertex shader.** A mesh's vertices don't have to sit where they'll be drawn. Each vertex can carry plain numbers instead (which blade it belongs to, how far up it, which side), and `vertex()` works out the real position from them every frame. That is how one small mesh becomes thousands of different blades that bend, lean in the wind and part round your feet at no CPU cost. *Ours:* `shaders/meadow_grass.gdshader`, fed by `IslandGrass.patch_mesh`.
