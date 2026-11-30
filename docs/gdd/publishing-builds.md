@@ -1,0 +1,16 @@
+# Game Design Document: Publishing builds
+
+Part of the GDD. Index: [README.md](README.md).
+
+## Publishing builds (#143)
+Anyone can download the latest build from the repo's **Releases** page: a Windows zip and a Mac zip (universal, for Intel and Apple Silicon Macs).
+- **Publishing is by hand:** *Actions > Publish build > Run workflow*, on `main`. GitHub builds the game from `main` and the private art repo, checks the exported game starts without errors, and creates a release. Its notes say how to open the game on each system and list the PRs merged since the last build.
+- **Each build is named by the day it was built and its commit**, e.g. `2026.11.23 (a1b2c3d)`: the release's title, its tag (`build-2026.11.23-a1b2c3d`) and the zips (`SaltAndEmber-2026.11.23-a1b2c3d-windows.zip`). The name shows small and faint in the corner of the title while it waits for a button, so a player can say which build they played. From the editor it says `dev`.
+- **Builds are release exports:** no debug keys, no console window.
+- **Builds open fullscreen (#196):** Godot's borderless fullscreen, which covers the screen like a window and alt-tabs at once (`display/window/size/mode.release`). Alt+Enter or F11 switches between fullscreen and a window, anywhere in the game. Run from the editor, the game opens in a window.
+- **Only the art the game uses goes in**, about 140 MB of game data instead of the gigabyte of packs.
+- **Neither system trusts the game yet.** Windows shows "Windows protected your PC" (*More info > Run anyway*): signing costs money. The Mac build is signed ad hoc, not by Apple, so macOS stops it the first time (*System Settings > Privacy & Security > Open Anyway*). Nobody has tried the Mac build yet.
+- **A pull request that changes how builds are made does a dry run:** the same build, kept as a download on the workflow run (for a week) instead of published.
+- Credits for every pack, font and sound go in `CREDITS.txt`, which ships in every zip with the fonts' licences.
+- To try a build without publishing: `tools/build/export.sh` in Git Bash (needs the art and the Godot export templates). The builds land in `builds/`.
+

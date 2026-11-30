@@ -4,7 +4,7 @@ extends Arms
 ## tools and items together, with one slot selected. The selected slot is what
 ## the player holds: an item there shows above their head, and Interact uses
 ## it. Picking something up puts it in the first free slot and selects it.
-## See the Player section of docs/GDD.md.
+## See the Player section of docs/gdd/player.md.
 ##
 ## It extends [Arms] so every rule written for arms (counters, the pantry,
 ## the plate rack, the container panel) works with it unchanged:

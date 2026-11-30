@@ -4,7 +4,7 @@ extends Resource
 ## tool under res://data/tools/.
 ##
 ## Tools never go in the player's arms, and utensils never go on the belt. See
-## the Player section of docs/GDD.md.
+## the Player section of docs/gdd/player.md.
 
 ## Stable internal name (e.g. &"chefs_knife"). Saves will refer to this, so don't change it.
 @export var id: StringName = &""

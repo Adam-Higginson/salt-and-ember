@@ -11,7 +11,7 @@ extends Area3D
 ## decides what happens. The player's [InteractionDetector3D] finds it.
 
 ## Emitted when the player interacts with this while it is enabled. See
-## Controls in docs/GDD.md.
+## Controls in docs/gdd/player.md.
 signal interacted(player: Player3D)
 ## Emitted when the player uses the item in their selected slot on this while
 ## it is enabled.

@@ -1,7 +1,7 @@
 extends GameTestSuite
 ## Tests for the game data: res://data/catalog.tres and the item, element and
 ## reaction files it lists. The expected values mirror the Cooking and MVP menu
-## sections of docs/GDD.md, so if either changes, update both deliberately.
+## sections of docs/gdd/README.md, so if either changes, update both deliberately.
 
 ## Items with no reaction producing them: what the shop and the kitchen provide.
 const RAW: Array[String] = [
@@ -120,7 +120,7 @@ func test_storage_kinds_match_design_doc() -> void:
 
 
 # --- Townsfolk -------------------------------------------------------------------
-# The cast mirrors the Customers section of docs/GDD.md.
+# The cast mirrors the Customers section of docs/gdd/README.md.
 
 func test_catalog_has_the_six_townsfolk() -> void:
 	var ids: Array[StringName] = []

@@ -5,7 +5,7 @@ extends RefCounted
 ## click) takes from here ([method take_into]); the 2D galley's one button
 ## does both ([method exchange_with]). A vessel here (a chopping board, a
 ## plate) takes food from the arms, and a tool works on what's in it. See
-## "Vessels and fittings" in docs/GDD.md.
+## "Vessels and fittings" in docs/gdd/crew-cooking-storage.md.
 ##
 ## Plain logic with no node, so any counter (the 3D galley's for now) can
 ## wrap one, and its rules are tested without a running scene.
