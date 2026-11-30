@@ -28,6 +28,8 @@ enum DayPart {
 var id: StringName = &"":
 	set(value):
 		id = value
+		if value == &"" and Engine.is_editor_hint() and is_inside_tree():
+			_fill_id.call_deferred()
 		update_configuration_warnings()
 ## Only matches if this holds: a flag or fact, or several joined by
 ## [code]and[/code] ([code]home_fish and not home_stew[/code]). Empty ignores

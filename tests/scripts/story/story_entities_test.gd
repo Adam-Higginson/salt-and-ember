@@ -429,3 +429,40 @@ only_if = &"night and and"
 
 	assert_int(_errors_in(check, &"person")).is_equal(1)
 	assert_int(_errors_in(check, &"flag")).is_equal(2)
+
+
+# ---- review fixes ----------------------------------------------------------------
+
+func test_a_guarded_remark_section_is_not_said_when_its_guard_fails() -> void:
+	var spot: SpeechSpot = auto_free(SpeechSpot.new())
+	spot.who = &"heron"
+	spot.file = &"ambient"
+	# Guarded by "night and ship_met_heron and not ship_overheard_new_cook".
+	spot.section = &"about_the_new_cook"
+	var speaker: Speaker = auto_free(Speaker.new())
+	speaker.who = &"heron"
+	add_child(speaker)
+	add_child(spot)
+
+	assert_bool(spot.speak()).is_false()
+	assert_bool(Game.dialogue.is_set(&"ship_overheard_new_cook")).is_false()
+
+
+func test_a_runner_stops_walking_when_its_schedule_clears() -> void:
+	var person: Node3D = auto_free(Node3D.new())
+	var walker: GroundWalker = GroundWalker.new()
+	var runner: ScheduleRunner = ScheduleRunner.new()
+	runner.walker = walker
+	person.add_child(walker)
+	person.add_child(runner)
+	add_child(person)
+	_row(runner, &"home_fish", &"sit")
+	var bench: ActivitySpot = _spot(&"sit", Vector3(5, 0, 0))
+	Game.dialogue.set_flag(&"home_fish")
+	runner.refresh()
+	assert_bool(walker.is_walking).is_true()
+
+	Game.dialogue.clear(&"home_fish")
+	assert_bool(runner.refresh()).is_true()
+	assert_bool(walker.is_walking).is_false()
+	assert_bool(bench.is_free()).is_true()

@@ -83,6 +83,8 @@ func refresh() -> bool:
 		next = free_spot(wanted)
 		if next == null:
 			return false
+	if next == null and _spot != null and walker != null:
+		walker.stop()
 	_release()
 	_activity = wanted
 	_spot = next

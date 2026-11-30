@@ -25,6 +25,8 @@ signal fired(trigger: StoryTrigger, what: StringName)
 var id: StringName = &"":
 	set(value):
 		id = value
+		if value == &"" and Engine.is_editor_hint() and is_inside_tree():
+			_fill_id.call_deferred()
 		update_configuration_warnings()
 ## Off: goes off once. On: every time you walk in (the once-flag is not used).
 @export var repeat: bool = false

@@ -20,6 +20,8 @@ signal spoke(spot: SpeechSpot, who: StringName, what: String)
 var id: StringName = &"":
 	set(value):
 		id = value
+		if value == &"" and Engine.is_editor_hint() and is_inside_tree():
+			_fill_id.call_deferred()
 		update_configuration_warnings()
 ## Who speaks: a person's id ([code]twin[/code], [code]gardener[/code]).
 @export_custom(PROPERTY_HINT_NONE, "story:person")
@@ -73,6 +75,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _in_conversation():
+		if _playback != null:
+			_playback.stop()
+		return
 	_cooldown -= delta
 	_check_in -= delta
 	if _check_in > 0.0:
@@ -103,6 +109,8 @@ func is_ready_to_speak() -> bool:
 func speak() -> bool:
 	if not is_ready_to_speak():
 		return false
+	if _in_conversation():
+		return false
 	var speakers: Dictionary[StringName, Speaker] = _speakers()
 	var speaker: Speaker = speakers.get(who)
 	if speaker == null or speaker.is_busy():
@@ -111,8 +119,11 @@ func speak() -> bool:
 		var tree: DialogueTree = DialogueLibrary.find(file)
 		if tree == null or not tree.has_section(section):
 			return false
+		var remark: Remark = Remark.from_section(tree, section)
+		if not DialogueCondition.holds(remark.guard, Game.dialogue):
+			return false
 		_playback = RemarkPlayback.new()
-		if not _playback.start(Remark.from_section(tree, section), speakers, Game.dialogue):
+		if not _playback.start(remark, speakers, Game.dialogue):
 			return false
 	elif not line.is_empty():
 		speaker.say(line)
@@ -141,6 +152,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 	if not problem.is_empty():
 		warnings.append("only_if: %s." % problem)
 	return warnings
+
+
+# Whether a conversation or cutscene is on: nothing is said over it.
+func _in_conversation() -> bool:
+	var conversation: Conversation = Conversation.find(self)
+	return conversation != null and conversation.is_active()
 
 
 # Everybody who could speak: every [Speaker] in the scene, by who.

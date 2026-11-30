@@ -19,6 +19,8 @@ signal occupant_changed(occupant: Object)
 var id: StringName = &"":
 	set(value):
 		id = value
+		if value == &"" and Engine.is_editor_hint() and is_inside_tree():
+			_fill_id.call_deferred()
 		update_configuration_warnings()
 ## What happens here: [code]sit[/code], [code]mend_nets[/code]. A [ScheduleRow]
 ## asks for this tag.
