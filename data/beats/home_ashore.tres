@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Home: free on the island"
+order = 20
+note = "Skips the title and the cutscene: you start the errand on the jetty."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &""
+

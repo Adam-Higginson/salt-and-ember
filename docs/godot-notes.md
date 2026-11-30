@@ -1227,6 +1227,22 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A flag that gets a new name.** Flags are saved with the voyage, so renaming one would lose that progress. `DialogueState.RENAMED` maps old names to new, and `restore()` applies it when a save loads.
 
+## Start at beat, the debug overlay and console (#325)
+
+**Autoload.** A script (or scene) listed under Project Settings > Globals > Autoload is created once at start-up, before any scene, and lives for the whole run, across scene changes. It is reachable everywhere by its name. *Ours:* `DebugTools` (`scripts/debug/debug_hub.gd`) holds the debug log, the overlay, the beat picker and the console. In a released game it frees itself in `_ready`.
+
+**`OS.is_debug_build()`.** True when the game is run from the editor (F5/F6) or from a debug export, false in a release export. Every debug tool checks it, so none of them can leak into a player's game.
+
+**`SceneTree.node_added`.** A signal emitted for every node as it enters the tree, before that node's `_ready`. An autoload can listen to it to notice nodes it never created. *Ours:* the hub connects to each new `Conversation` and `StoryTrigger` to log them, and uses it to catch a scene's root entering the tree, so it can set flags and tell the scene how to open before any `_ready` runs.
+
+**`_enter_tree()` vs `_ready()`.** `_enter_tree` runs when a node joins the tree, parent first; `_ready` runs once the node and all its children have joined, children first. Anything that must happen before the scene starts up (like `HomeTitle.enabled`, which `HomeWalk` reads in its own `_ready`) has to be done in `_enter_tree` or earlier. *Ours:* `StartAtBeat._enter_tree`.
+
+**Resources as presets.** A script that `extends Resource` with `class_name` and `@export` fields becomes a new kind of file you can create in the editor (FileSystem > right-click > New Resource) and fill in in the Inspector, with nothing to code. *Ours:* `BeatPreset` in `data/beats/*.tres`; a typed `Dictionary[StringName, int]` holds its flags.
+
+**Pausing the tree.** `get_tree().paused = true` stops every node whose `process_mode` is the default (Inherit); a node set to `PROCESS_MODE_ALWAYS` keeps running. The hub is `ALWAYS`, so its console works while the game is held still behind it.
+
+**`call_deferred`.** Runs a function at the end of the current frame instead of now. *Ours:* `HomeWaters` skips the title with `title.skip.call_deferred()` so every child's `_ready` has finished first.
+
 
 ## Drag-in story entities and editor stand-ins (#326)
 

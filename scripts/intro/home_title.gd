@@ -242,6 +242,23 @@ func begin() -> void:
 		_prompt_tween.tween_property(prompt, "modulate:a", 1.0, prompt_fade)
 
 
+## Skips the title for testing (#325): no button, no question. Does nothing
+## unless the title is holding. You're whoever [member Game.look] says, and
+## the pull-back (or its hand-over to [HomeWalk]) goes on as usual. Returns
+## whether it skipped.
+func skip() -> bool:
+	if phase != Phase.HELD:
+		return false
+	phase = Phase.CHOOSING
+	_settle_the_swing()
+	if _prompt_tween != null and _prompt_tween.is_valid():
+		_prompt_tween.kill()
+	if lettering != null:
+		lettering.visible = false
+	_on_chosen(Game.look)
+	return true
+
+
 ## A button was pressed on the title: the swing settles, he wakes, the
 ## lettering goes and the question shows. Does nothing unless the title is
 ## holding for a button. Returns whether it moved on.

@@ -15,6 +15,9 @@ extends Area3D
 ## that isn't in [code]data/story/registry.txt[/code]) shows a yellow triangle
 ## beside the node, with what's wrong (#324).
 
+## Emitted when the trigger plays its cutscene, with the cutscene's name.
+signal played(cutscene: StringName)
+
 ## Emitted when it goes off, with what it did (the cutscene, or the flag set).
 ## A debug log can listen to this.
 signal fired(trigger: StoryTrigger, what: StringName)
@@ -30,6 +33,7 @@ var id: StringName = &"":
 		update_configuration_warnings()
 ## Off: goes off once. On: every time you walk in (the once-flag is not used).
 @export var repeat: bool = false
+
 ## The cutscene to play: a file in [code]data/dialogue[/code].
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
 var cutscene: StringName = &"":
@@ -110,6 +114,8 @@ func play_for(player: Player3D) -> bool:
 			Game.dialogue.set_flag(StoryEntityId.once_flag(id))
 	if done != &"":
 		Game.dialogue.set_flag(done)
+	if cutscene != &"":
+		played.emit(cutscene)
 	fired.emit(self, cutscene if cutscene != &"" else done)
 	return true
 
