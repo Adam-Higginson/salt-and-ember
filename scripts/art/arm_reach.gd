@@ -1,3 +1,4 @@
+@tool
 class_name ArmReach
 extends SkeletonModifier3D
 ## Lifts one arm of a character towards a point, leaving the rest of the

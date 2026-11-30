@@ -1,3 +1,4 @@
+@tool
 class_name FloatingLegs
 extends SkeletonModifier3D
 ## Makes a character's legs hang as they do in water instead of standing:

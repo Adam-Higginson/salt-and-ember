@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/crewmate.gd" id="1_crewmate"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_reach"]
+[ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="3_speaker"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="4_model"]
+[ext_resource type="Script" path="res://scripts/people/crew_animator.gd" id="5_animator"]
+[ext_resource type="Script" path="res://scripts/people/ground_walker.gd" id="6_walker"]
+[ext_resource type="Script" path="res://scripts/story/schedule_runner.gd" id="7_runner"]
+
+[sub_resource type="BoxShape3D" id="Reach"]
+size = Vector3(1.6, 1.8, 1.6)
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.32
+height = 1.7
+
+[sub_resource type="CapsuleMesh" id="Coat"]
+radius = 0.28
+height = 1.15
+radial_segments = 10
+rings = 3
+
+[sub_resource type="SphereMesh" id="Face"]
+radius = 0.16
+height = 0.32
+radial_segments = 10
+rings = 5
+
+[sub_resource type="CylinderMesh" id="Hat"]
+top_radius = 0.17
+bottom_radius = 0.26
+height = 0.14
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Skin"]
+albedo_color = Color(0.86, 0.68, 0.55, 1)
+roughness = 1.0
+
+[node name="Npc" type="StaticBody3D"]
+script = ExtResource("1_crewmate")
+
+[node name="Reach" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+script = ExtResource("2_reach")
+focus_height = 1.85
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("Reach")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("Body")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Coat" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+mesh = SubResource("Coat")
+
+[node name="Face" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+material_override = SubResource("Skin")
+mesh = SubResource("Face")
+
+[node name="Hat" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+mesh = SubResource("Hat")
+
+[node name="Meshy" type="Node3D" parent="Model" node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+script = ExtResource("4_model")
+stand_ins = [NodePath("../Coat"), NodePath("../Face"), NodePath("../Hat")]
+double_sided = true
+
+[node name="Head" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
+script = ExtResource("3_speaker")
+
+[node name="Walker" type="Node" parent="."]
+script = ExtResource("6_walker")
+speed = 0.9
+
+[node name="Animator" type="Node" parent="." node_paths=PackedStringArray("crewmate", "model", "walker")]
+script = ExtResource("5_animator")
+crewmate = NodePath("..")
+model = NodePath("../Model/Meshy")
+walker = NodePath("../Walker")
+
+[node name="Schedule" type="Node" parent="." node_paths=PackedStringArray("crewmate", "walker", "animator")]
+script = ExtResource("7_runner")
+crewmate = NodePath("..")
+walker = NodePath("../Walker")
+animator = NodePath("../Animator")

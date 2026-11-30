@@ -1,3 +1,4 @@
+@tool
 class_name CharacterModel
 extends Node3D
 ## The player's body: a Quaternius character put together from pack files
@@ -194,6 +195,32 @@ const CHOP_CONTACT: float = 0.62
 ## Empty to idle as usual.
 @export var held_animation: StringName = &""
 @export var held_at: float = 0.0
+## Show the character in the editor, so you can place and pose them (#326).
+## The nodes it builds are never saved into the scene (they have no owner), so
+## no third-party mesh ends up in a .tscn.
+@export var show_in_editor: bool = false:
+	set(value):
+		show_in_editor = value
+		if is_inside_tree() and Engine.is_editor_hint():
+			dress()
+## In the editor: which kid to show (the game picks by the player's look).
+@export var editor_body: PlayerLook.Body = PlayerLook.Body.BOY:
+	set(value):
+		editor_body = value
+		if is_inside_tree() and Engine.is_editor_hint():
+			dress()
+## In the editor: the animation to hold (a name in the model's clips: Sit,
+## Idle...), [member editor_pose_at] seconds in. Empty shows the idle.
+@export var editor_pose: StringName = &"":
+	set(value):
+		editor_pose = value
+		if is_inside_tree() and Engine.is_editor_hint():
+			dress()
+@export var editor_pose_at: float = 0.0:
+	set(value):
+		editor_pose_at = value
+		if is_inside_tree() and Engine.is_editor_hint():
+			dress()
 ## Whether the character's eyes are shut: asleep, or out cold. A clip can
 ## move it.
 @export var eyes_shut: bool = false:
@@ -380,6 +407,11 @@ var _recovery: StringName = &""
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		# Only the preview runs in the editor: no player, no game state.
+		set_process(false)
+		dress()
+		return
 	if player != null:
 		_duellist = player.get_node_or_null("Duellist") as Duellist
 	if _duellist != null:
@@ -439,7 +471,12 @@ func _process(delta: float) -> void:
 ## showing; if any file is missing the greybox shows instead.
 func dress() -> bool:
 	_undress()
-	var parts: CharacterParts = girl if Game.look == PlayerLook.Body.GIRL else boy
+	var editing: bool = Engine.is_editor_hint()
+	if editing and not show_in_editor:
+		_show_stand_ins(true)
+		return false
+	var look: PlayerLook.Body = editor_body if editing else Game.look
+	var parts: CharacterParts = girl if look == PlayerLook.Body.GIRL else boy
 	if parts_override != null:
 		parts = parts_override
 	if not packs_enabled or parts == null or not parts.is_complete():
@@ -931,8 +968,7 @@ func _build(parts: CharacterParts) -> void:
 	skeleton.add_child(_legs)
 	pose = Pose.IDLE
 	play(Pose.IDLE)
-	if not held_animation.is_empty():
-		hold(held_animation, held_at)
+	_hold_chosen()
 
 
 ## The bone this character's skeleton has for [param pack_name], the packs'
@@ -984,8 +1020,7 @@ func _build_whole(parts: CharacterParts) -> void:
 	_hook_whole()
 	pose = Pose.IDLE
 	play(Pose.IDLE)
-	if not held_animation.is_empty():
-		hold(held_animation, held_at)
+	_hold_chosen()
 
 
 func _whole_hand(called: String) -> Node3D:
@@ -1634,3 +1669,14 @@ func _strike_hold_up(up: bool) -> void:
 		return
 	pose = Pose.IDLE
 	_animator.play(StringName("%s/%s" % [LIBRARY, idle_animation]), hold_up_blend * 0.6)
+
+
+# Holds the pose to hold: in the editor the [member editor_pose] if there is
+# one, and otherwise [member held_animation].
+func _hold_chosen() -> void:
+	if Engine.is_editor_hint():
+		if not editor_pose.is_empty():
+			hold(editor_pose, editor_pose_at)
+		return
+	if not held_animation.is_empty():
+		hold(held_animation, held_at)

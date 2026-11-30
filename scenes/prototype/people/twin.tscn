@@ -24,6 +24,9 @@ boy = ExtResource("3_boy")
 girl = ExtResource("4_girl")
 animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
 stand_ins = [NodePath("../Coat"), NodePath("../Face"), NodePath("../Hat")]
+show_in_editor = true
+editor_body = 1
+editor_pose = &"Sitting_Idle"
 
 [node name="Head" parent="." index="3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
