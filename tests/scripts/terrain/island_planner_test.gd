@@ -719,16 +719,15 @@ func test_props_stand_by_the_doors_the_jetty_and_on_the_coves() -> void:
 func test_the_props_are_dropped_onto_the_ground() -> void:
 	var island: Node3D = _dressed_island()
 	var props: int = 0
-	for child: Node in island.get_node("Dressing").get_children():
-		if not child.name.begins_with("Prop"):
-			continue
+	# The props are nodes in the scene, placed by hand now (#317).
+	for child: Node in island.get_node("Objects/Props").get_children():
 		props += 1
 		var prop: Node3D = child as Node3D
 		assert_bool(prop.is_in_group(GroundSnap.GROUNDED_GROUP)).is_true()
 		var meets: Vector2 = GroundSnap.measure(prop, _terrain)
 		assert_float(meets.x).override_failure_message("%s floats" % prop.name).is_between(-0.6, 0.02)
 		assert_float(meets.y).override_failure_message("%s is buried" % prop.name).is_greater(0.05)
-	assert_int(props).is_equal(_of(IslandPlanner.Kind.PROP).size())
+	assert_int(props).is_equal(12)
 
 
 func _dressed_island() -> Node3D:

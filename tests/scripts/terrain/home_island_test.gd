@@ -9,6 +9,8 @@ const HOME_WATERS: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How far a building may be from the ground's height at its middle: its shelf
 ## is flat, but the heightmap is a vertex every half metre.
 const TOLERANCE: float = 0.6
+## How far above the ground a cottage's origin may stand, hand-raised (#317).
+const COTTAGE_RAISE: float = 2.5
 ## The pieces that never move: the ground is shaped to meet them.
 const FIXED: PackedStringArray = ["Island/JettyCottage", "Island/Cottage2",
 		"Island/Cottage3", "Island/Cottage4", "Island/Cottage5", "Island/Cottage6",
@@ -132,7 +134,9 @@ func test_every_dressing_piece_is_grounded() -> void:
 		# The plants are drawn through MultiMeshes and checked by the planner's
 		# tests; the paths' stones likewise, by the stair path's (#306), and the
 		# drystone walls by their own (#316).
-		if piece is IslandPlants or piece is PathStones or piece is DrystoneWalls:
+		# The stream's water follows the ground itself (#316).
+		if piece is IslandPlants or piece is PathStones or piece is DrystoneWalls \
+				or piece is StreamWater:
 			continue
 		assert_bool(piece.is_in_group(GroundSnap.GROUNDED_GROUP)).override_failure_message(
 				"%s wasn't dropped onto the ground" % piece.name).is_true()
@@ -191,9 +195,12 @@ func test_home_waters_props_sit_on_the_terrain() -> void:
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
 		var ground: float = GroundSnap.height_at(terrain, (prop.global_position).x, (prop.global_position).z)
+		# The cottages were raised by hand (#317) so their doors clear the
+		# ground: their foundations go deep, so their origins stand above it.
+		var up: float = COTTAGE_RAISE if path.contains("Cottage") else TOLERANCE
 		assert_float(prop.global_position.y - ground).override_failure_message(
 				"%s is %.2f m off the ground" % [path, prop.global_position.y - ground]
-				).is_between(-TOLERANCE, TOLERANCE)
+				).is_between(-TOLERANCE, up)
 
 
 func test_no_fixed_piece_hangs_over_the_ground() -> void:

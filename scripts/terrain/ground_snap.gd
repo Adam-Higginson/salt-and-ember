@@ -136,8 +136,10 @@ static func height_over(terrain: Terrain3D, x: float, z: float) -> float:
 	if is_nan(a) or is_nan(b) or is_nan(c) or is_nan(d):
 		return a
 	# Split along a to d, then along b to c.
-	var first: float = a + (b - a) * tx + (d - b) * tz if tx >= tz 			else a + (c - a) * tz + (d - c) * tx
-	var second: float = a + (b - a) * tx + (c - a) * tz if tx + tz <= 1.0 			else d + (c - d) * (1.0 - tx) + (b - d) * (1.0 - tz)
+	var first: float = a + (b - a) * tx + (d - b) * tz if tx >= tz \
+			else a + (c - a) * tz + (d - c) * tx
+	var second: float = a + (b - a) * tx + (c - a) * tz if tx + tz <= 1.0 \
+			else d + (c - d) * (1.0 - tx) + (b - d) * (1.0 - tz)
 	return maxf(first, second)
 
 

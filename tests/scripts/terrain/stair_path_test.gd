@@ -6,6 +6,9 @@ extends GameTestSuite
 ## that reads from the sea.
 
 const HOME_WATERS: String = "res://scenes/prototype/intro/home_waters.tscn"
+const ISLAND: String = "res://scenes/props/home/home_island.tscn"
+## How far from its pad a hand-placed lamp may stand, in metres.
+const HAND_PLACED: float = 1.5
 ## Half the walkable width kept clear from the path's middle line.
 const WALK: float = HomeIslandShape.PATH_HALF_WIDTH
 
@@ -187,13 +190,14 @@ func test_lamps_stand_beside_the_path_all_the_way_up() -> void:
 
 
 func test_every_lamp_on_the_island_is_one_the_shape_knows() -> void:
-	# Read from home waters' file (without building the whole scene).
+	# Read from the island's file (without building the whole scene). The lamps
+	# are placed by hand now (#317), so a lamp may stand a little off its pad.
 	var post: Node3D = auto_free((load("res://scenes/props/home/lamp_post.tscn") as PackedScene).instantiate())
 	var hook: Vector3 = (post.get_node("LanternHook") as Node3D).position
-	var state: SceneState = (load(HOME_WATERS) as PackedScene).get_state()
+	var state: SceneState = (load(ISLAND) as PackedScene).get_state()
 	var on_land: int = 0
 	for node: int in state.get_node_count():
-		if not String(state.get_node_path(node)).begins_with("./Island/Lamps/Lamp"):
+		if not String(state.get_node_path(node)).contains("Lamps/Lamp"):
 			continue
 		var position: Vector3 = Vector3.ZERO
 		var rotation: Vector3 = Vector3.ZERO
@@ -203,12 +207,17 @@ func test_every_lamp_on_the_island_is_one_the_shape_knows() -> void:
 					position = state.get_node_property_value(node, property)
 				&"rotation":
 					rotation = state.get_node_property_value(node, property)
-		if position.y < 1.5:
+				&"transform":
+					# Saved from the editor as a whole transform.
+					var placed: Transform3D = state.get_node_property_value(node, property)
+					position = placed.origin
+					rotation = placed.basis.get_euler()
+		if position.y < 1.3:
 			continue  # On the jetty's deck.
 		on_land += 1
 		var known: bool = false
 		for spot: Vector3 in HomeIslandShape.LAMPS:
-			if spot.distance_to(position) < 0.05:
+			if spot.distance_to(position) < HAND_PLACED:
 				known = true
 		assert_bool(known).override_failure_message("%s has no pad in HomeIslandShape.LAMPS" % [
 				state.get_node_name(node)]).is_true()
