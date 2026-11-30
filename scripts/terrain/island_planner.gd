@@ -140,17 +140,20 @@ const CLIFF_PIECES: Vector2i = Vector2i(60, 110)
 const BOULDERS: Vector2i = Vector2i(8, 20)
 ## The clutter (#281): pebble clusters and grass tufts along the paths' edges,
 ## pebbles at the cliffs' feet and on the coves, and props.
-const PATH_PEBBLES: Vector2i = Vector2i(60, 170)
+const PATH_PEBBLES: Vector2i = Vector2i(20, 170)
 const PATH_TUFTS: Vector2i = Vector2i(70, 220)
 const FOOT_PEBBLES: Vector2i = Vector2i(20, 70)
 const COVE_PEBBLES: Vector2i = Vector2i(16, 60)
-const PROPS: Vector2i = Vector2i(10, 40)
+const PROPS: Vector2i = Vector2i(6, 40)
 ## Pebbles and tufts line a path from where its stones end (0.95 m from its
 ## middle) out to here, inside the low walls (about 1.7 m out).
 const PATH_EDGE: Vector2 = Vector2(1.05, 1.6)
 ## Steepest ground, in degrees, the clutter is put on: pebbles and tufts, and
-## a prop (crates and barrels stand upright).
-const PEBBLE_SLOPE: float = 42.0
+## a prop (crates and barrels stand upright). Pebbles only on ground a stone
+## would rest on (#316): laid on a steep bank a cluster stretched down it
+## like scales, or hung over its edge.
+const PEBBLE_SLOPE: float = 18.0
+const TUFT_SLOPE: float = 42.0
 const PROP_SLOPE: float = 14.0
 ## Driftwood lies along the slope (the coves are steep above the tide).
 const DRIFTWOOD_SLOPE: float = 30.0
@@ -165,6 +168,9 @@ const MAJOR_MIN: Vector2 = Vector2(5.0, 4.0)
 const MAJOR_MAX: Vector2 = Vector2(10.0, 8.0)
 const SECONDARY_MIN: Vector2 = Vector2(2.0, 2.0)
 const SECONDARY_MAX: Vector2 = Vector2(5.0, 4.0)
+## How likely a major formation is to get a ledge. None do (#316): the kit's
+## face laid on its side read up close as a slab hanging in the air.
+const LEDGE_CHANCE: float = 0.0
 ## A ledge across a formation: (width, height), smallest and largest.
 const LEDGE_MIN: Vector2 = Vector2(3.0, 0.5)
 const LEDGE_MAX: Vector2 = Vector2(7.0, 1.5)
@@ -542,7 +548,7 @@ func _build_formation(site: Vector4, major: bool) -> bool:
 			"lean": lean + _rng.randf_range(-0.03, 0.03),
 		})
 	var ledge: Dictionary = {}
-	if major and _rng.randf() < 0.55:
+	if major and _rng.randf() < LEDGE_CHANCE:
 		ledge = {
 			"wide": _rng.randf_range(LEDGE_MIN.x + 0.3, minf(LEDGE_MAX.x - 0.3, width)),
 			"tall": _rng.randf_range(LEDGE_MIN.y + 0.1, LEDGE_MAX.y - 0.2),
@@ -1455,7 +1461,7 @@ func _place_path_edges() -> void:
 				var size: float = _rng.randf()
 				var at: Vector2 = a + along * t + along.orthogonal() * side * out
 				t += _rng.randf_range(0.5, 1.4)
-				if not _edge_ok(at):
+				if not _edge_ok(at, PEBBLE_SLOPE if pebble else TUFT_SLOPE):
 					continue
 				if pebble and pebbles < PATH_PEBBLES.y:
 					_add_clutter(Kind.PEBBLE, _choose(IslandModels.PATH_PEBBLES), at,
@@ -1470,11 +1476,12 @@ func _place_path_edges() -> void:
 
 
 ## Whether [param at], beside a path, is a spot for a pebble or a tuft: off
-## the stones (of this stretch and any other), on dry ground not too steep,
+## the stones (of this stretch and any other), on dry ground no steeper than
+## [param steepest] degrees,
 ## clear of the doorsteps, lamps, washing line and cottages.
-func _edge_ok(at: Vector2) -> bool:
+func _edge_ok(at: Vector2, steepest: float) -> bool:
 	var ground: float = _h(at.x, at.y)
-	if is_nan(ground) or ground < 0.6 or slope_deg(at.x, at.y) > PEBBLE_SLOPE:
+	if is_nan(ground) or ground < 0.6 or slope_deg(at.x, at.y) > steepest:
 		return false
 	return _clutter_clear(at, PATH_EDGE.x) and _free(at, 0.1)
 
@@ -1756,6 +1763,11 @@ func _clear(at: Vector2, path_clear: float, shelf_clear: float, door_extra: floa
 
 ## Whether there is room for something [param room] metres out from (x, z).
 func _free(at: Vector2, room: float) -> bool:
+	# Nothing grows on a crop plot, on a garden's wall or in the stream (#316).
+	if _shape.plot_distance(at.x, at.y, true) < room + 0.6:
+		return false
+	if _shape.stream_at(at.x, at.y).x < HomeIslandShape.STREAM_BED * 1.6 + room + 0.5:
+		return false
 	for taken: Vector3 in _taken:
 		if Vector2(taken.x, taken.y).distance_to(at) < room + taken.z:
 			return false

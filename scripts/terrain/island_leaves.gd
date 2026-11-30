@@ -1,3 +1,4 @@
+@tool
 class_name IslandLeaves
 extends RefCounted
 ## The one look for the island's plants and rock. Swaps the Quaternius kit's

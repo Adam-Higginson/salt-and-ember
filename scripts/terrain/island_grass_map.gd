@@ -108,11 +108,23 @@ static func bake(sample: Callable) -> IslandGrassMap:
 	map.step = STEP
 	map.width = int(AREA.size.x / STEP) + 1
 	map.height = int(AREA.size.y / STEP) + 1
-	map.values.resize(map.width * map.height)
-	for j: int in map.height:
-		for i: int in map.width:
+	# Each row is worked out on its own, shared out over the processor's cores
+	# (#316), then the rows are joined in order.
+	var width: int = map.width
+	var rows: Array[PackedByteArray] = []
+	rows.resize(map.height)
+	var task: int = WorkerThreadPool.add_group_task(func(j: int) -> void:
+		var row: PackedByteArray = PackedByteArray()
+		row.resize(width)
+		for i: int in width:
 			var value: float = sample.call(AREA.position.x + i * STEP, AREA.position.y + j * STEP)
-			map.values[j * map.width + i] = clampi(roundi(value * 255.0), 0, 255)
+			row[i] = clampi(roundi(value * 255.0), 0, 255)
+		rows[j] = row, map.height)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var joined: PackedByteArray = PackedByteArray()
+	for row: PackedByteArray in rows:
+		joined.append_array(row)
+	map.values = joined
 	return map
 
 

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_ndp44"]
+
+[node name="PebbleRound5" type="Node3D" unique_id=362607799]
+script = ExtResource("1_ndp44")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_5.gltf"
+model_box = AABB(-0.21657367, -0.0041458555, -0.20099898, 0.41859323, 0.10082686, 0.3462583)
+far_range = 150.0
+casts_shadow = false
+metadata/_edit_group_ = true

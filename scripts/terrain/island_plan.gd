@@ -29,6 +29,11 @@ const PATH: String = "res://data/terrain/home_island/plan.res"
 ## Bit 0: a ledge; bit 1: stands on a cliff piece's top; bit 2: rock in a
 ## path's bank (#306).
 @export var flags: PackedInt32Array = PackedInt32Array()
+## How far above the ground each spot stood when the island was handed over
+## to hand-editing (#317), in metres: the scatter that is still drawn from
+## this plan is stood this far over the ground as it is now, so it follows
+## sculpting. Empty in a plan that hasn't been through the handover.
+@export var lifts: PackedFloat64Array = PackedFloat64Array()
 
 
 ## A plan holding [param spots].

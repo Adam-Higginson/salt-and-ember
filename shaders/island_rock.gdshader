@@ -72,6 +72,10 @@ uniform float crack_thin = 0.93;
 uniform float detail_bump = 1.2;
 group_uniforms;
 
+// A hand-placed piece's foot and top (see vertex()): the ground's height at
+// its foot, its top's height, 1 if the top is set, 1 if the foot is.
+instance uniform vec4 piece_heights = vec4(0.0);
+
 varying vec3 v_world;
 varying float v_foot;
 varying float v_has_foot;
@@ -82,10 +86,14 @@ void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// The ground's height at the piece's foot, set per instance (alpha 1 when
 	// it is set), and the height of its top (blue 1 when that is set).
-	v_foot = INSTANCE_CUSTOM.r;
-	v_has_foot = INSTANCE_CUSTOM.a;
-	v_top = INSTANCE_CUSTOM.g;
-	v_has_top = INSTANCE_CUSTOM.b;
+	// In a MultiMesh (the sea stacks) they come as the instance's custom data;
+	// a piece placed by hand ([IslandPiece], #317) sets piece_heights. Whichever
+	// isn't used is zero.
+	vec4 heights = INSTANCE_CUSTOM + piece_heights;
+	v_foot = heights.r;
+	v_has_foot = heights.a;
+	v_top = heights.g;
+	v_has_top = heights.b;
 }
 
 // A cheap value noise over the world, for ragged edges.

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_hw0xi"]
+
+[node name="CommonTree5" type="Node3D" unique_id=1550272869]
+script = ExtResource("1_hw0xi")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/CommonTree_5.gltf"
+stand_in = "standin_tree"
+model_box = AABB(-1.9123546, -0.24277201, -2.162448, 3.6711655, 7.00624, 4.2196503)
+metadata/_edit_group_ = true

@@ -136,6 +136,9 @@ class Growth extends RefCounted:
 
 
 func _ready() -> void:
+	# It grows round the camera: the capture tool keeps nodes in this group
+	# running while it freezes the game (tools/capture/capture.gd).
+	add_to_group(&"follows_camera")
 	_map = IslandGrassMap.load_baked()
 	_blade_mesh = patch_mesh(tuft_blades, spacing * 2.2, blade_segments, false)
 	_flower_mesh = patch_mesh(4, spacing * 0.8, 3, true)
@@ -254,7 +257,7 @@ func growth(cell: Vector2i) -> Growth:
 			var thick: float = _map.density(at.x, at.y)
 			if keep >= thick:
 				continue
-			var ground: float = terrain.data.get_height(Vector3(at.x, 0.0, at.y))
+			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
 			if is_nan(ground):
 				continue
 			var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)

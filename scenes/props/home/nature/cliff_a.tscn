@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_ptoni"]
+
+[node name="CliffA" type="Node3D" unique_id=1493098726 groups=["island_rock"]]
+script = ExtResource("1_ptoni")
+model = "res://assets/third_party/meshy/cliff_a/model/model.glb"
+stand_in = "standin_cliff"
+model_box = AABB(-0.477295, -0.301514, -0.302979, 0.951172, 0.598145, 0.61279297)
+metadata/_edit_group_ = true

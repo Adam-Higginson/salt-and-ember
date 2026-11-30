@@ -46,6 +46,12 @@ const EXIT_FAILED: int = 1
 const EXIT_USAGE: int = 2
 ## Frames drawn after each --vary value before its shots.
 const VARY_FRAMES: int = 30
+## Frames drawn after a view's camera is set, before its shot: for the
+## terrain and the grass to be redrawn round it.
+const TERRAIN_FRAMES: int = 40
+## Nodes in this group draw themselves round the camera (the grass carpet):
+## they keep running while the game is frozen.
+const FOLLOWS_CAMERA_GROUP: StringName = &"follows_camera"
 
 var _opts: CaptureOptions = null
 var _scene: Node = null
@@ -137,6 +143,15 @@ func _settle() -> void:
 	if _opts.freeze:
 		paused = true
 		Engine.time_scale = 0.0
+		# What draws itself round the camera has to keep doing so while the
+		# game is frozen, or every view but the game's own shows it as it was
+		# drawn for somewhere else: a Terrain3D's ground coarse (a slope
+		# bulges metres out of place and hides what stands on it), the grass
+		# carpet missing. Frozen time means nothing else about them moves.
+		for terrain: Node in _terrains(root):
+			terrain.process_mode = Node.PROCESS_MODE_ALWAYS
+		for follower: Node in get_nodes_in_group(FOLLOWS_CAMERA_GROUP):
+			follower.process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 ## Takes every view in every state. Returns {state: {view name: Image}}.
@@ -187,11 +202,30 @@ func _shoot(view: CaptureView, camera: Camera3D, scene_camera: Camera3D) -> Imag
 		camera.near = view.near
 		camera.far = view.far
 		camera.make_current()
+		# A Terrain3D draws its ground in full detail only round the camera
+		# it follows, the game's own, so every terrain is told to follow
+		# this one.
+		for terrain: Node in _terrains(root):
+			terrain.call(&"set_camera", camera)
+			terrain.call(&"set_clipmap_target", camera)
+			terrain.call(&"snap")
+		for frame: int in TERRAIN_FRAMES:
+			await process_frame
 	# A couple of frames so the new view is drawn, then the one we want.
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return root.get_texture().get_image()
+
+
+## Every Terrain3D under [param node].
+func _terrains(node: Node) -> Array[Node]:
+	var found: Array[Node] = []
+	if node.is_class("Terrain3D"):
+		found.append(node)
+	for child: Node in node.get_children():
+		found.append_array(_terrains(child))
+	return found
 
 
 func _write(views: Array[CaptureView], toggles: Array[CaptureToggle], shots: Dictionary,

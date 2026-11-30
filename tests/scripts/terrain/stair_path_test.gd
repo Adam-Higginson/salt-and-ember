@@ -6,6 +6,9 @@ extends GameTestSuite
 ## that reads from the sea.
 
 const HOME_WATERS: String = "res://scenes/prototype/intro/home_waters.tscn"
+const ISLAND: String = "res://scenes/props/home/home_island.tscn"
+## How far from its pad a hand-placed lamp may stand, in metres.
+const HAND_PLACED: float = 1.5
 ## Half the walkable width kept clear from the path's middle line.
 const WALK: float = HomeIslandShape.PATH_HALF_WIDTH
 
@@ -92,7 +95,7 @@ func test_every_step_sits_in_the_ground_under_the_path() -> void:
 	var terrain: Terrain3D = island.get_node("Terrain") as Terrain3D
 	for step: Transform3D in IslandDressing.step_transforms():
 		var size: Vector3 = step.basis.get_scale()
-		var ground: float = terrain.data.get_height(step.origin)
+		var ground: float = GroundSnap.height_at(terrain, (step.origin).x, (step.origin).z)
 		if _near_a_turn(Vector2(step.origin.x, step.origin.z)):
 			continue
 		# Its foot is below the ground, its top above it: no gap, not buried
@@ -187,13 +190,14 @@ func test_lamps_stand_beside_the_path_all_the_way_up() -> void:
 
 
 func test_every_lamp_on_the_island_is_one_the_shape_knows() -> void:
-	# Read from home waters' file (without building the whole scene).
+	# Read from the island's file (without building the whole scene). The lamps
+	# are placed by hand now (#317), so a lamp may stand a little off its pad.
 	var post: Node3D = auto_free((load("res://scenes/props/home/lamp_post.tscn") as PackedScene).instantiate())
 	var hook: Vector3 = (post.get_node("LanternHook") as Node3D).position
-	var state: SceneState = (load(HOME_WATERS) as PackedScene).get_state()
+	var state: SceneState = (load(ISLAND) as PackedScene).get_state()
 	var on_land: int = 0
 	for node: int in state.get_node_count():
-		if not String(state.get_node_path(node)).begins_with("./Island/Lamps/Lamp"):
+		if not String(state.get_node_path(node)).contains("Lamps/Lamp"):
 			continue
 		var position: Vector3 = Vector3.ZERO
 		var rotation: Vector3 = Vector3.ZERO
@@ -203,12 +207,17 @@ func test_every_lamp_on_the_island_is_one_the_shape_knows() -> void:
 					position = state.get_node_property_value(node, property)
 				&"rotation":
 					rotation = state.get_node_property_value(node, property)
-		if position.y < 1.5:
+				&"transform":
+					# Saved from the editor as a whole transform.
+					var placed: Transform3D = state.get_node_property_value(node, property)
+					position = placed.origin
+					rotation = placed.basis.get_euler()
+		if position.y < 1.3:
 			continue  # On the jetty's deck.
 		on_land += 1
 		var known: bool = false
 		for spot: Vector3 in HomeIslandShape.LAMPS:
-			if spot.distance_to(position) < 0.05:
+			if spot.distance_to(position) < HAND_PLACED:
 				known = true
 		assert_bool(known).override_failure_message("%s has no pad in HomeIslandShape.LAMPS" % [
 				state.get_node_name(node)]).is_true()
@@ -227,21 +236,15 @@ func test_the_path_keeps_climbing_past_the_lamps() -> void:
 				assert_float(_shape.height_at(at.x, at.z)).is_equal_approx(_shape.path_at(at.x, at.z).y, 0.05)
 
 
-func test_walls_and_lamps_stay_out_of_the_way() -> void:
+func test_no_walls_are_built_and_lamps_stay_out_of_the_way() -> void:
 	var island: Node3D = auto_free((load("res://scenes/props/home/home_island.tscn") as PackedScene).instantiate())
 	add_child(island)
-	var walls: int = 0
+	# The box retaining walls are gone (#316): they looked wrong up close.
+	# The walls there are now are stonework ([DrystoneWalls]).
 	for child: Node in island.get_node("Dressing").get_children():
-		var wall: MeshInstance3D = child as MeshInstance3D
-		if wall == null or not String(wall.name).begins_with("PathWall"):
-			continue
-		walls += 1
-		var size: Vector3 = (wall.mesh as BoxMesh).size
-		# Its inner face, half its thickness in from its middle.
-		var middle: Vector3 = wall.global_position
-		assert_float(_shape.path_at(middle.x, middle.z).x - size.z * 0.5).is_greater(WALK)
-	# A wall where there's a reason for one, not a kerb all the way.
-	assert_int(walls).is_between(3, 60)
+		var box: MeshInstance3D = child as MeshInstance3D
+		assert_bool(box != null and box.mesh is BoxMesh).override_failure_message(
+				"%s is a box wall" % child.name).is_false()
 	for lamp: Vector3 in HomeIslandShape.LAMPS:
 		assert_float(_shape.path_at(lamp.x, lamp.z).x).is_greater(WALK + 0.3)
 

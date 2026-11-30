@@ -9,6 +9,8 @@ const HOME_WATERS: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How far a building may be from the ground's height at its middle: its shelf
 ## is flat, but the heightmap is a vertex every half metre.
 const TOLERANCE: float = 0.6
+## How far above the ground a cottage's origin may stand, hand-raised (#317).
+const COTTAGE_RAISE: float = 2.5
 ## The pieces that never move: the ground is shaped to meet them.
 const FIXED: PackedStringArray = ["Island/JettyCottage", "Island/Cottage2",
 		"Island/Cottage3", "Island/Cottage4", "Island/Cottage5", "Island/Cottage6",
@@ -43,6 +45,9 @@ func test_the_summit_is_flat_under_the_mooring() -> void:
 	# Flat out to the edge of the mooring's stone ring, all the way round.
 	for i: int in 12:
 		var at: Vector2 = HomeIslandShape.CENTRE + Vector2.from_angle(TAU * i / 12.0) * 6.5
+		# Where a path comes onto it, the walkway cuts through its rim (#306).
+		if _shape.path_at(at.x, at.y).x < HomeIslandShape.PATH_HALF_WIDTH + 1.0:
+			continue
 		assert_float(_shape.height_at(at.x, at.y)).override_failure_message(
 				"The summit at %s" % at).is_equal_approx(HomeIslandShape.SUMMIT, 0.3)
 
@@ -98,7 +103,8 @@ func test_the_sea_facing_side_is_rock_with_grass_on_top() -> void:
 	var shares: PackedFloat32Array = paint.seen_shares(Vector2(0.0, 1.0), 1.5)
 	var rock: float = shares[HomeIslandPaint.ROCK] + shares[HomeIslandPaint.WET_ROCK]
 	assert_float(rock).is_between(0.35, 0.75)
-	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.25)
+	# A little less grass since turf keeps off the banks you walk past (#316).
+	assert_float(shares[HomeIslandPaint.GRASS]).is_greater(0.2)
 	assert_float(shares[HomeIslandPaint.FLAGSTONE]).is_less(0.08)
 
 
@@ -125,7 +131,7 @@ func test_the_island_scene_loads_with_its_regions() -> void:
 	var terrain: Terrain3D = island.get_node("Terrain") as Terrain3D
 	# Six 128 m regions: the island grew past z 0 and z 128 (#270).
 	assert_int(terrain.data.get_region_count()).is_equal(6)
-	assert_float(terrain.data.get_height(Vector3(0.0, 0.0, 70.0))).is_equal_approx(
+	assert_float(GroundSnap.height_at(terrain, 0.0, 70.0)).is_equal_approx(
 			HomeIslandShape.SUMMIT, 0.5)
 	assert_bool(island.has_node("Dressing")).is_true()
 	assert_bool(terrain.is_in_group(GroundSnap.GROUND_GROUP)).is_true()
@@ -137,8 +143,11 @@ func test_every_dressing_piece_is_grounded() -> void:
 	assert_int(dressing.get_child_count()).is_greater(0)
 	for piece: Node in dressing.get_children():
 		# The plants are drawn through MultiMeshes and checked by the planner's
-		# tests; the paths' stones likewise, by the stair path's (#306).
-		if piece is IslandPlants or piece is PathStones:
+		# tests; the paths' stones likewise, by the stair path's (#306), and the
+		# drystone walls by their own (#316).
+		# The stream's water follows the ground itself (#316).
+		if piece is IslandPlants or piece is PathStones or piece is DrystoneWalls \
+				or piece is StreamWater:
 			continue
 		assert_bool(piece.is_in_group(GroundSnap.GROUNDED_GROUP)).override_failure_message(
 				"%s wasn't dropped onto the ground" % piece.name).is_true()
@@ -150,7 +159,7 @@ func test_grounded_props_meet_the_ground() -> void:
 	# deeper than it needs, and not swallowed.
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
 	await get_tree().process_frame
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var grounded: Array[Node] = get_tree().get_nodes_in_group(GroundSnap.GROUNDED_GROUP)
 	assert_int(grounded.size()).is_greater(10)
 	for node: Node in grounded:
@@ -168,7 +177,7 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
 	for i: int in 3:
 		await get_tree().physics_frame
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var islanders: Node3D = world.get_node("Islanders") as Node3D
 	var spots: Array[Node] = islanders.get_node("Spots").get_children()
 	assert_int(spots.size()).is_greater(5)
@@ -178,7 +187,7 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 	for name: String in ["Fisherman", "Gardener", "BellRinger", "Twin"]:
 		standing.append(islanders.get_node(name) as Node3D)
 	for node: Node3D in standing:
-		var ground: float = terrain.data.get_height(node.global_position)
+		var ground: float = GroundSnap.height_at(terrain, (node.global_position).x, (node.global_position).z)
 		assert_float(node.global_position.y - ground).override_failure_message(
 				"%s is %.2f m off the ground" % [node.name, node.global_position.y - ground]
 				).is_between(-0.05, 0.05)
@@ -193,20 +202,23 @@ func test_the_flower_pots_are_grounded() -> void:
 
 func test_home_waters_props_sit_on_the_terrain() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
-		var ground: float = terrain.data.get_height(prop.global_position)
+		var ground: float = GroundSnap.height_at(terrain, (prop.global_position).x, (prop.global_position).z)
+		# The cottages were raised by hand (#317) so their doors clear the
+		# ground: their foundations go deep, so their origins stand above it.
+		var up: float = COTTAGE_RAISE if path.contains("Cottage") else TOLERANCE
 		assert_float(prop.global_position.y - ground).override_failure_message(
 				"%s is %.2f m off the ground" % [path, prop.global_position.y - ground]
-				).is_between(-TOLERANCE, TOLERANCE)
+				).is_between(-TOLERANCE, up)
 
 
 func test_no_fixed_piece_hangs_over_the_ground() -> void:
 	# The ground comes up to meet every edge of a fixed piece's footprint, so
 	# no corner of a cottage, the mooring's ring or a lamp's foot hovers.
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	for path: String in FIXED:
 		var prop: Node3D = world.get_node(path) as Node3D
 		var gap: float = GroundSnap.measure(prop, terrain).x
@@ -224,16 +236,16 @@ func test_no_fixed_piece_hangs_over_the_ground() -> void:
 
 func test_the_jetty_stands_in_water_beside_the_beach() -> void:
 	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
-	var terrain: Terrain3D = world.get_node("Island/Terrain/Terrain") as Terrain3D
+	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var jetty: Node3D = world.get_node("Island/Jetty") as Node3D
 	# Its sea end is in deep enough water for the boat, its land end is dry.
 	var sea_end: Vector3 = jetty.global_position + Vector3(0.0, 0.0, -4.0)
 	var land_end: Vector3 = jetty.global_position + Vector3(0.0, 0.0, 5.0)
-	assert_float(terrain.data.get_height(sea_end)).is_less(-0.5)
-	assert_float(terrain.data.get_height(land_end)).is_greater_equal(-0.5)
+	assert_float(GroundSnap.height_at(terrain, (sea_end).x, (sea_end).z)).is_less(-0.5)
+	assert_float(GroundSnap.height_at(terrain, (land_end).x, (land_end).z)).is_greater_equal(-0.5)
 	# The sea floor comes up to its piles' feet, so they don't stop short.
 	for z: float in [-6.0, -3.0, 0.0]:
-		var under: float = terrain.data.get_height(jetty.global_position + Vector3(0.0, 0.0, z))
+		var under: float = GroundSnap.height_at(terrain, (jetty.global_position + Vector3(0.0, 0.0, z)).x, (jetty.global_position + Vector3(0.0, 0.0, z)).z)
 		assert_float(under).is_equal_approx(HomeIslandShape.JETTY_BED, 0.3)
 
 

@@ -15,6 +15,11 @@ const SHINGLE: int = 3
 const FLAGSTONE: int = 4
 ## The paths' worn earth, and soil on the steep banks beside them (#306).
 const EARTH: int = 5
+## The stream's bed (#316): the shingle's picture again, but with no relief
+## (see the build tool's LAYERS). The terrain pushes each texture's bumps out
+## near the camera, and on the bed's steep stretches the rock's and the
+## shingle's stood half a metre proud of the ground the water was laid on.
+const STREAM_BED: int = 6
 
 ## Slopes (rise over run) between which grass gives way to rock, before the
 ## noise moves them: rock starts to show at about 42 degrees and has taken
@@ -33,7 +38,7 @@ const LEDGE_SHARE: float = 0.4
 const LEDGE_STEEPEST: float = 2.6
 ## How far from the path's middle (none within, full from, metres) the ledges
 ## start: you only see them from the sea.
-const LEDGE_PATH_CLEAR: Vector2 = Vector2(4.0, 9.0)
+const LEDGE_PATH_CLEAR: Vector2 = Vector2(12.0, 22.0)
 ## How far broad, slow noise moves those slopes either way (about 6 degrees),
 ## so grass spills over some ledges and down some cracks, and the edge
 ## between them wanders in big shapes, not fine ones.
@@ -66,8 +71,15 @@ const PATH_STONES: float = 0.95
 ## about 45, and soil shows in pockets from about [constant SOIL_FROM] (24
 ## degrees) on the way. Further off the island keeps its green bands for the
 ## view from the sea.
-const NEAR_PATH: Vector2 = Vector2(4.0, 8.0)
+const NEAR_PATH: Vector2 = Vector2(9.0, 15.0)
 const NEAR_PATH_STEEPEN: float = 0.3
+## A bank of the stream steeper than this (rise over run) is painted rock.
+const STREAM_BANK_ROCK: float = 0.6
+## The stream's own texture reaches this far past its bed's edge, metres:
+## short of it, so every pebble lies under the water, which is wider.
+const STREAM_BED_PAST: float = -0.2
+## Damp earth lines the stream out to this far past its bed's edge, metres.
+const STREAM_DAMP: float = 0.9
 const SOIL_FROM: float = 0.45
 const SOIL_TO: float = 0.75
 
@@ -196,6 +208,38 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 	if worn_ring > 0.02 and h > HomeIslandShape.SUMMIT - 1.0:
 		spot.overlay = EARTH
 		spot.blend = worn_ring
+	# Tilled earth on the crop plots, and wet stones in the stream's bed
+	# with shingle along its edges (#316).
+	var plot: float = 1.0 - smoothstep(0.0, 0.5, _shape.plot_distance(x, z, true))
+	if plot > 0.02:
+		spot.base = GRASS
+		spot.overlay = EARTH
+		spot.blend = plot
+	var stream_spot: Vector2 = _shape.stream_at(x, z)
+	var stream: float = stream_spot.x
+	if stream < HomeIslandShape.STREAM_FAR and h > 0.3:
+		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(
+				stream_spot.y * HomeIslandShape.stream_length())
+		if stream < bed_half + HomeIslandShape.STREAM_BANK:
+			if stream < bed_half + STREAM_BED_PAST:
+				# The bed, short of its edge: pebbles with no relief, all of
+				# them under the water, whatever the slope would have painted.
+				spot.base = STREAM_BED
+				spot.overlay = STREAM_BED
+				spot.blend = 0.0
+			elif slope > STREAM_BANK_ROCK:
+				# A steep bank cut by the stream is bare rock, not pebbles
+				# smeared down a wall.
+				spot.base = ROCK
+				spot.overlay = ROCK
+				spot.blend = 0.0
+			elif stream < bed_half + STREAM_DAMP:
+				# The water's edge and a little past it: damp earth. No
+				# pebbles show beside the water, and earth has almost no
+				# relief to stand up through its shallow edge.
+				spot.overlay = EARTH
+				spot.blend = 1.0 - smoothstep(bed_half + STREAM_DAMP * 0.55, bed_half + STREAM_DAMP,
+						stream + _edge.get_noise_2d(x * 1.7, z * 1.7) * 0.25)
 	# The path's worn earth (#306), on top of everything.
 	if path_weight > 0.02:
 		spot.overlay = EARTH
@@ -211,7 +255,7 @@ func spot_at(x: float, z: float, h: float, slope: float, lip: float = 0.0) -> Sp
 ## [param step] metres; it ignores what hides behind what.
 func seen_shares(looking: Vector2, step: float = 1.0) -> PackedFloat32Array:
 	var shares: PackedFloat32Array = PackedFloat32Array()
-	shares.resize(6)
+	shares.resize(7)
 	var towards: Vector2 = -looking.normalized()
 	var total: float = 0.0
 	var reach: float = HomeIslandShape.WALL_RADIUS

@@ -106,6 +106,9 @@ const FRACTURE_CELL: Vector2 = Vector2(4.5, 10.0)
 const FRACTURE_SHIFT: float = 2.4
 const FRACTURE_TILT: float = 0.45
 const FRACTURE_CREVICE: float = 0.6
+## The blocks fade out between these distances (metres) from a path or a
+## fixed piece's footing.
+const FRACTURE_CLEAR: Vector2 = Vector2(5.0, 11.0)
 
 ## The grassy shoulders: centre (x, z), half sizes of the oval (along its own
 ## turned axes), yaw (radians), the height at its middle ("top") and at its
@@ -189,14 +192,81 @@ const SHELF_MARGIN: float = 2.5
 ## path's height there (x, height, z), so its foot doesn't hang over a slope.
 const LAMPS: Array[Vector3] = [
 	Vector3(34.9, 1.60, 14.8), Vector3(29.8, 5.49, 27.7), Vector3(17.6, 10.13, 21.5),
-	Vector3(11.5, 15.57, 34.8), Vector3(0.3, 20.84, 39.8), Vector3(-6.6, 26.45, 46.9),
-	Vector3(9.8, 26.80, 50.0), Vector3(0.3, 38.60, 59.7), Vector3(33.0, 19.91, 68.7),
-	Vector3(25.9, 28.03, 70.9), Vector3(13.8, 34.95, 72.6), Vector3(-6.8, 32.30, 53.2),
-	Vector3(-13.4, 34.50, 58.9), Vector3(9.1, 25.80, 42.0),
+	Vector3(14.8, 14.37, 33.1), Vector3(0.3, 22.08, 39.8), Vector3(-9.5, 26.33, 40.2),
+	Vector3(9.8, 26.80, 50.0), Vector3(0.3, 38.60, 59.7), Vector3(48.0, 19.50, 68.4),
+	Vector3(22.85, 29.40, 70.15), Vector3(10.3, 35.60, 92.95), Vector3(-6.8, 32.30, 53.2),
+	Vector3(-14.5, 34.50, 57.5), Vector3(9.1, 25.80, 42.0),
 ]
 const LAMP_PAD: float = 1.8
+## Where the bell tower stands (#301), on its terrace above the fifth
+## cottage, and how much ground round it is kept as it is (x, height, z).
+const BELL_TOWER: Vector3 = Vector3(4.0, 26.61, 46.0)
+const BELL_TOWER_PAD: float = 3.0
 ## How far from the path's middle its stairs run on untouched by a lamp's pad.
 const LAMP_CLEAR: float = 1.0
+## Walled patches of level ground (#316), each held up on its downhill sides
+## by a drystone wall ([DrystoneWalls]): centre (x, z), half sizes (metres)
+## and yaw (radians, as the shelves'). The crop plots ("crop") are small
+## level patches cut into gentle slopes near the cottages, tilled earth, each
+## level at the ground's height at its centre: plots, not fields, to show how
+## the island's people feed themselves.
+const PLOTS: Array[Dictionary] = [
+	{"name": "PlotWest", "centre": Vector2(-25.0, 53.0), "half": Vector2(4.0, 3.0), "yaw": 0.0,
+		"crop": true},
+	{"name": "PlotEast", "centre": Vector2(26.0, 53.0), "half": Vector2(4.0, 3.0), "yaw": 0.0,
+		"crop": true},
+	{"name": "PlotHigh", "centre": Vector2(30.0, 83.0), "half": Vector2(4.0, 3.0), "yaw": 0.0,
+		"crop": true},
+]
+## The stream's course (#316), from its spring at the foot of the summit's
+## rock band down past the fifth and third cottages to the sea on the jetty
+## side (x, z). It crosses the third cottage's path, where the walkway is
+## kept (a trough and stepping stones go there). [constant STREAM_BED] is
+## half the width of its flat bed, [constant STREAM_BANK] how far its banks
+## reach beyond that, and [constant STREAM_DEEP] how far the bed lies below
+## the ground it runs through, in metres.
+const STREAM: PackedVector2Array = [
+	Vector2(-17.5, 62.0), Vector2(-18.4, 58.5), Vector2(-16.8, 55.0), Vector2(-18.2, 51.5),
+	Vector2(-17.2, 47.5), Vector2(-17.6, 43.5), Vector2(-15.2, 40.6), Vector2(-13.4, 38.2),
+	Vector2(-12.6, 35.0), Vector2(-11.0, 31.9),
+	# Below the third cottage's path (#316), as the painting has it: down the
+	# bank onto the grassy terrace that faces the sea and west along it, over
+	# its edge in one tall fall to the low terrace above the shore, back east
+	# across that, and over the sea cliff into the sea. From a boat it is one
+	# stream crossing two terraces between two falls.
+	Vector2(-12.8, 28.6), Vector2(-15.5, 26.2), Vector2(-18.5, 25.0), Vector2(-21.0, 23.2),
+	Vector2(-21.6, 20.4), Vector2(-22.0, 17.8), Vector2(-19.5, 15.8), Vector2(-16.5, 14.6),
+	Vector2(-14.0, 12.6), Vector2(-12.8, 10.2), Vector2(-12.4, 6.0),
+]
+const STREAM_BED: float = 1.0
+const STREAM_BANK: float = 1.5
+const STREAM_DEEP: float = 0.55
+## Beyond this many metres from the stream nothing asks about it.
+const STREAM_FAR: float = 6.0
+## The bed is long, nearly level pools with a ledge between each and the
+## next, which the water spills over (#316): from the sea it has to read as
+## one stream gathering and falling, not a run of rapids. Where the ground
+## falls steeper than the first of [constant STREAM_STEEP] (rise over run) a
+## pool is cut level into it, between [constant STREAM_POOL] metres long,
+## with a fall at its head between [constant STREAM_FALL] metres tall (each
+## ledge its own height). Where the ground is steeper than
+## [constant STREAM_SHEER] it is a cliff, and the stream goes over it in one
+## fall, down a face no steeper than [constant STREAM_CHUTE].
+const STREAM_STEEP: float = 0.06
+const STREAM_SHEER: float = 0.85
+const STREAM_CHUTE: float = 3.0
+const STREAM_FALL: Vector2 = Vector2(0.7, 1.9)
+const STREAM_POOL: Vector2 = Vector2(3.5, 11.0)
+## At the foot of a fall taller than [constant STREAM_PLUNGE_FROM] metres
+## there is a plunge pool: the bed is [constant STREAM_PLUNGE_WIDER] wider
+## (as a share of its width), narrowing back over
+## [constant STREAM_PLUNGE_REACH] metres downstream.
+const STREAM_PLUNGE_FROM: float = 0.3
+const STREAM_PLUNGE_WIDER: float = 0.45
+const STREAM_PLUNGE_REACH: float = 2.5
+## Where it crosses a path it is a ford: the walkway dips this far, and
+## stepping stones stand in it.
+const STREAM_FORD: float = 0.22
 ## The jetty (x, z of its middle): the sea floor under it comes up to meet
 ## its piles, which reach this far down.
 const JETTY: Vector2 = Vector2(37.8, 9.5)
@@ -212,30 +282,44 @@ static var paths: Array[PackedVector3Array] = [
 	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(35.3, 1.6, 16.5), Vector3(31.7, 3.5, 22.5),
 	Vector3(28.3, 5.49, 26.7), Vector3(24.2, 7.05, 22.5), Vector3(17.5, 10.13, 23.3),
 	Vector3(13.3, 14.37, 31.7),
-	Vector3(4.2, 18.66, 35.8), Vector3(-5.0, 22.46, 40.0), Vector3(-2.9, 24.46, 43.0),
-	Vector3(-5.8, 26.45, 45.3),
+	# Up to the fifth cottage's terrace in two long legs and a turn onto it
+	# (#316): the path used to climb to the cottage's door and double back
+	# under itself, and where the two crossed a walker stuck. The door has its
+	# own short path now (below).
+	Vector3(4.2, 19.2, 35.8), Vector3(-3.0, 23.3, 39.0), Vector3(0.5, 25.3, 43.4),
 	# Up the rock band below the summit (#306): east across the terrace (round
 	# the south of the bell tower's spot, #301), north to the band, back west
-	# on a ledge climbing along it, then east again over the summit's grassy
-	# cap, so it zig-zags instead of climbing straight up.
-	Vector3(0.5, 25.6, 42.2), Vector3(8.0, 25.8, 43.0), Vector3(8.5, 26.8, 49.0),
+	# on a ledge climbing along it, a flat landing to turn on (#316: the turn
+	# was a point, its two legs on top of each other), then east again over
+	# the summit's grassy cap.
+	Vector3(8.0, 25.8, 43.0), Vector3(8.5, 26.8, 49.0),
 	Vector3(0.5, 29.9, 50.4),
-	Vector3(-6.0, 32.3, 54.5), Vector3(-12.0, 34.5, 58.6), Vector3(-1.0, 38.6, 60.2),
+	Vector3(-6.0, 32.3, 54.5), Vector3(-11.5, 34.5, 57.2), Vector3(-13.8, 34.5, 59.6),
+	Vector3(-1.0, 38.6, 60.2),
 	Vector3(-4.2, 40.0, 64.6)]),
-	# Along the hillside to the third cottage.
+	# Along the hillside to the third cottage, and round its corner to its
+	# door (#316: every path used to stop at a cottage's side wall).
 	PackedVector3Array([Vector3(13.3, 14.37, 31.7), Vector3(5.0, 14.29, 30.3), Vector3(-6.7, 14.29, 31.7),
-	Vector3(-16.7, 14.29, 33.3), Vector3(-19.2, 14.29, 36.7)]),
-	# From the second cottage up to the fourth.
-	PackedVector3Array([Vector3(27.5, 9.84, 30.5), Vector3(30.0, 10.6, 36.7), Vector3(34.2, 12.98, 45.0),
-	Vector3(35.8, 15.58, 53.3), Vector3(35.0, 16.42, 56.7)]),
+	Vector3(-16.7, 14.29, 33.3), Vector3(-21.6, 14.29, 29.8), Vector3(-26.0, 14.29, 32.8)]),
+	# From beside the second cottage up to the fourth, and round to its door.
+	PackedVector3Array([Vector3(28.4, 9.84, 31.4), Vector3(30.0, 10.6, 36.7), Vector3(34.2, 12.98, 45.0),
+	Vector3(35.8, 15.58, 53.3), Vector3(39.8, 16.42, 53.6), Vector3(41.2, 16.42, 58.75)]),
 	# From the jetty's land end up the front garden to the jetty cottage's
 	# door (#281).
 	PackedVector3Array([Vector3(39.3, 1.6, 15.0), Vector3(41.6, 1.6, 16.4), Vector3(42.8, 1.6, 18.2)]),
-	# From the fourth cottage to the sixth, and on to the summit.
-	PackedVector3Array([Vector3(35.0, 16.42, 62.5), Vector3(32.5, 19.61, 66.7), Vector3(27.5, 24.0, 71.7),
-	Vector3(25.5, 26.07, 74.7), Vector3(24.2, 28.14, 71.3), Vector3(18.3, 31.17, 69.2),
-	Vector3(17.3, 33.21, 72.6), Vector3(14.2, 35.25, 70.8), Vector3(10.7, 37.6, 68.8),
-	Vector3(9.2, 40.0, 72.5), Vector3(6.0, 40.0, 71.5)]),
+	# From the fourth cottage's door to the sixth's, and on to the summit
+	# (#316; it used to zig-zag straight up both rock bands in legs a few
+	# metres long, too tight to walk). Up to a landing at the first band's
+	# foot, one long ramp west across the band's face to the terrace above,
+	# north past the sixth cottage's door, then round the north end of the
+	# summit's band where it is lowest and back south over the grassy cap.
+	PackedVector3Array([Vector3(41.2, 16.42, 58.75), Vector3(44.5, 17.6, 62.5), Vector3(46.5, 19.5, 66.6),
+	Vector3(45.6, 19.5, 69.6), Vector3(24.0, 29.4, 71.3),
+	Vector3(21.6, 31.17, 81.0), Vector3(22.5, 30.5, 89.0), Vector3(11.0, 35.6, 91.5),
+	Vector3(7.0, 39.6, 83.0), Vector3(6.0, 40.0, 71.5)]),
+	# From the main path's turn onto the fifth cottage's terrace to its door
+	# (#316).
+	PackedVector3Array([Vector3(0.5, 25.3, 43.4), Vector3(-6.8, 26.3, 41.6), Vector3(-11.9, 26.45, 42.4)]),
 ]
 
 ## The steepest a stretch of path climbs (degrees): stairs, not a ladder.
@@ -300,9 +384,13 @@ static var _piece_to: PackedVector3Array = PackedVector3Array()
 static var _piece_line: PackedInt32Array = PackedInt32Array()
 static var _piece_along: PackedFloat32Array = PackedFloat32Array()
 static var _cells: Dictionary = {}
+## The stream's rounded course, the box it lies in and how far along it each
+## of its points is (see [method stream_course]).
+static var _stream: PackedVector2Array = PackedVector2Array()
+static var _stream_box: Rect2 = Rect2()
+static var _stream_along: PackedFloat32Array = PackedFloat32Array()
 ## The one shape most callers share (see [method shared]).
 static var _shared: HomeIslandShape = null
-
 
 
 ## One shape for everyone to read (#333). A shape never changes once built,
@@ -364,7 +452,13 @@ func height_at(x: float, z: float) -> float:
 			_rough(x, z + e) - _rough(x, z - e)).length() / (2.0 * e)
 	var steep: float = smoothstep(0.75, 1.4, slope)
 	if steep > 0.0 and h > 0.0:
-		h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0)
+		# Not beside a path or a cottage (#316): seen from a metre away the
+		# blocks' steps and crevices read as gaps and teeth in the ground.
+		var near: Vector2 = _nearest_piece(x, z, ceili(FRACTURE_CLEAR.y / PATH_CELL))
+		var clear: float = 1.0 if near.x == INF else smoothstep(FRACTURE_CLEAR.x, FRACTURE_CLEAR.y, near.x)
+		clear *= smoothstep(FRACTURE_CLEAR.x, FRACTURE_CLEAR.y, footing_distance(x, z))
+		if clear > 0.0:
+			h += _fracture(x, z) * steep * clampf(h / 2.0, 0.0, 1.0) * clear
 	h = _lay_shelves(x, z, h)
 	h = _lay_path(x, z, h, slope)
 	h = _keep_shelves(x, z, h)
@@ -382,6 +476,109 @@ func path_at(x: float, z: float) -> Vector2:
 		return near
 	# Far from every path: look at them all.
 	return _nearest_piece(x, z, -1)
+
+
+## [method path_at], looking no further than [param within] metres: x is INF
+## when no path is that near. Quick, for code that asks about every spot.
+func path_within(x: float, z: float, within: float) -> Vector2:
+	return _nearest_piece(x, z, ceili(within / PATH_CELL))
+
+
+## How far (x, z) is outside the nearest footing of a fixed piece, in metres
+## (0 or less on one): a cottage's shelf, a lamp's pad, the bell tower's
+## terrace or the summit's plateau.
+func footing_distance(x: float, z: float) -> float:
+	var nearest: float = Vector2(x, z).distance_to(CENTRE) - PLATEAU_RADIUS
+	nearest = minf(nearest, Vector2(x - BELL_TOWER.x, z - BELL_TOWER.z).length() - BELL_TOWER_PAD)
+	for lamp: Vector3 in LAMPS:
+		nearest = minf(nearest, Vector2(x - lamp.x, z - lamp.z).length() - LAMP_PAD)
+	for i: int in SHELVES.size():
+		nearest = minf(nearest, outside_shelf(i, x, z))
+	return minf(nearest, plot_distance(x, z))
+
+
+## How far (x, z) is outside the nearest walled patch ([constant PLOTS]), in
+## metres: 0 on one. With [param crops_only], only the crop plots count.
+func plot_distance(x: float, z: float, crops_only: bool = false) -> float:
+	var nearest: float = INF
+	for plot: Dictionary in PLOTS:
+		var crop: bool = plot["crop"]
+		if crops_only and not crop:
+			continue
+		nearest = minf(nearest, outside_patch(plot, x, z))
+	return nearest
+
+
+## How far (x, z) is outside [param patch] (one of [constant PLOTS]).
+static func outside_patch(patch: Dictionary, x: float, z: float) -> float:
+	var centre: Vector2 = patch["centre"]
+	var half: Vector2 = patch["half"]
+	var yaw: float = patch["yaw"]
+	var local: Vector2 = Vector2(x - centre.x, z - centre.y).rotated(yaw)
+	var out: Vector2 = Vector2(absf(local.x) - half.x, absf(local.y) - half.y)
+	return Vector2(maxf(out.x, 0.0), maxf(out.y, 0.0)).length()
+
+
+## The stream's course as it runs: [constant STREAM] with its corners
+## rounded, so the bed and the water bend rather than kink.
+static func stream_course() -> PackedVector2Array:
+	if not _stream.is_empty():
+		return _stream
+	var course: PackedVector2Array = STREAM
+	for pass_index: int in 2:
+		var rounded: PackedVector2Array = PackedVector2Array([course[0]])
+		for i: int in course.size() - 1:
+			rounded.append(course[i].lerp(course[i + 1], 0.25))
+			rounded.append(course[i].lerp(course[i + 1], 0.75))
+		rounded.append(course[course.size() - 1])
+		course = rounded
+	var low: Vector2 = course[0]
+	var high: Vector2 = course[0]
+	var along: PackedFloat32Array = PackedFloat32Array([0.0])
+	for i: int in range(1, course.size()):
+		low = low.min(course[i])
+		high = high.max(course[i])
+		along.append(along[i - 1] + course[i - 1].distance_to(course[i]))
+	_stream_box = Rect2(low, high - low)
+	_stream_along = along
+	_stream = course
+	return _stream
+
+
+## How long the stream's course is, in metres.
+static func stream_length() -> float:
+	stream_course()
+	return _stream_along[_stream_along.size() - 1]
+
+
+## How wide the stream is [param far] metres along its course, as a multiple
+## of [constant STREAM_BED]: it swells and narrows as it goes, and starts as
+## a small pool at its spring.
+static func stream_width(far: float) -> float:
+	var swell: float = 0.5 + 0.5 * sin(far * 0.83 + 1.3) * sin(far * 0.31 + 0.4)
+	var pool: float = 1.0 - smoothstep(0.0, 3.0, far)
+	return 0.8 + 0.45 * swell + 0.6 * pool
+
+
+## How far (x, z) is from the middle of the stream, in metres, and how far
+## along its course the nearest point is (0 at the spring, 1 at the sea): x
+## the distance, y the share. Further than [constant STREAM_FAR] from it, x is
+## INF (it is asked about every spot, so it answers quickly far away).
+func stream_at(x: float, z: float) -> Vector2:
+	var course: PackedVector2Array = stream_course()
+	if not _stream_box.grow(STREAM_FAR).has_point(Vector2(x, z)):
+		return Vector2(INF, 0.0)
+	var p: Vector2 = Vector2(x, z)
+	var best: Vector2 = Vector2(INF, 0.0)
+	var total: float = _stream_along[_stream_along.size() - 1]
+	for i: int in course.size() - 1:
+		var a: Vector2 = course[i]
+		var ab: Vector2 = course[i + 1] - a
+		var t: float = clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var d: float = p.distance_to(a + ab * t)
+		if d < best.x:
+			best = Vector2(d, (_stream_along[i] + ab.length() * t) / total)
+	return best
 
 
 ## The paths as you walk them (#306): smooth lines with their steps, worked

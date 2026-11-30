@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="1_vcyrt"]
+
+[node name="RockMedium1" type="Node3D" unique_id=2120253603]
+script = ExtResource("1_vcyrt")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Rock_Medium_1.gltf"
+model_box = AABB(-1.7272873, -0.27113134, -1.1498833, 3.2251484, 2.2597966, 2.9891365)
+far_range = 150.0
+casts_shadow = false
+metadata/_edit_group_ = true

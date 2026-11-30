@@ -48,5 +48,5 @@ func _physics_process(_delta: float) -> void:
 func is_safe(spot: Vector3) -> bool:
 	if spot.y > deck_height:
 		return true
-	var ground: float = terrain.data.get_height(spot)
+	var ground: float = GroundSnap.height_at(terrain, spot.x, spot.z)
 	return not is_nan(ground) and ground > -wade_depth

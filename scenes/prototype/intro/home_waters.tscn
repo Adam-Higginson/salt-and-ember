@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/intro/home_waters.gd" id="1_beat"]
-[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="41_ground_snap"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="2_sea"]
 [ext_resource type="Resource" path="res://data/sea/dusk_swell.tres" id="3_swell"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="4_boat"]
@@ -9,15 +8,8 @@
 [ext_resource type="Script" path="res://scripts/sea/keep_clear.gd" id="6_wall"]
 [ext_resource type="Script" path="res://scripts/intro/hanging_chain.gd" id="7_chain"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="8_speaker"]
-[ext_resource type="Script" path="res://scripts/weather/sound_spot.gd" id="10_sound"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/home_island.tscn" id="14_island"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/mooring.tscn" id="20_mooring"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/jetty_cottage.tscn" id="21_jetty_cottage"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="40_pots"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/jetty.tscn" id="22_jetty"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/buoy.tscn" id="23_buoy"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/cottage.tscn" id="24_cottage"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="25_lamp_post"]
 [ext_resource type="Script" path="res://scripts/intro/buoy_tending.gd" id="36_tending"]
 [ext_resource type="Script" path="res://scripts/intro/bow_lantern.gd" id="37_bow_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/chain_hand.tscn" id="38_chain_hand"]
@@ -334,119 +326,7 @@ target = NodePath("../Rowboat")
 [node name="HomeCentre" type="Marker3D" parent="."]
 position = Vector3(-5, 0, -30)
 
-[node name="Island" type="Node3D" parent="."]
-
-[node name="Terrain" parent="Island" instance=ExtResource("14_island")]
-
-[node name="Wall" type="Marker3D" parent="Island"]
-position = Vector3(0, 0, 70)
-script = ExtResource("6_wall")
-radius = 70.0
-
-[node name="Mooring" parent="Island" instance=ExtResource("20_mooring")]
-position = Vector3(0, 40, 70)
-
-[node name="JettyCottage" parent="Island" instance=ExtResource("21_jetty_cottage")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.8, 1.6, 23)
-
-[node name="HydrangeaPots" parent="Island/JettyCottage" instance=ExtResource("40_pots")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, 3.7)
-
-[node name="GroundSnap" type="Node" parent="Island/JettyCottage/HydrangeaPots"]
-script = ExtResource("41_ground_snap")
-sink = 0.05
-
-[node name="Cottage2" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.8638, 0, 0.5039, 0, 1, 0, -0.5039, 0, -0.8638, 23.3, 9.83, 30)
-
-[node name="Cottage3" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.3, 14.29, 36.7)
-
-[node name="Cottage4" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 36.7, 16.42, 60)
-
-[node name="Cottage5" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(-0.9191, 0, -0.3939, 0, 1, 0, 0.3939, 0, -0.9191, -10, 26.45, 46.7)
-
-[node name="Cottage6" parent="Island" instance=ExtResource("24_cottage")]
-transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 31.17, 80)
-
-[node name="Jetty" parent="Island" instance=ExtResource("22_jetty")]
-position = Vector3(37.8, 0, 9.5)
-
-[node name="Lamps" type="Node3D" parent="Island"]
-
-[node name="Lamp1" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(39.6, 1.33, 5)
-
-[node name="Lamp2" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(39.6, 1.33, 11.5)
-
-[node name="Lamp3" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(34.9, 1.6, 14.8)
-rotation = Vector3(0, -2.566, 0)
-
-[node name="Lamp4" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(29.8, 5.49, 27.7)
-rotation = Vector3(0, 0.698, 0)
-
-[node name="Lamp5" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(17.6, 10.13, 21.5)
-rotation = Vector3(0, -3.124, 0)
-
-[node name="Lamp6" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(11.5, 15.57, 34.8)
-rotation = Vector3(0, 0.367, 0)
-
-[node name="Lamp7" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(0.3, 20.84, 39.8)
-rotation = Vector3(0, 0.803, 0)
-
-[node name="Lamp8" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-6.6, 26.45, 46.9)
-rotation = Vector3(0, -0.576, 0)
-
-[node name="Lamp9" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(9.8, 26.8, 50)
-rotation = Vector3(0, 0.908, 0)
-
-[node name="Lamp10" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(0.3, 38.6, 59.7)
-rotation = Vector3(0, 1.972, 0)
-
-[node name="Lamp11" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(33, 19.91, 68.7)
-rotation = Vector3(0, 0.506, 0)
-
-[node name="Lamp12" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(25.9, 28.03, 70.9)
-rotation = Vector3(0, 1.937, 0)
-
-[node name="Lamp13" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(13.8, 34.95, 72.6)
-rotation = Vector3(0, -0.524, 0)
-
-[node name="Lamp14" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-6.8, 32.3, 53.2)
-rotation = Vector3(0, -2.566, 0)
-
-[node name="Lamp15" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(-13.4, 34.5, 58.9)
-rotation = Vector3(0, -1.344, 0)
-
-[node name="Lamp16" parent="Island/Lamps" instance=ExtResource("25_lamp_post")]
-position = Vector3(9.1, 25.8, 42)
-rotation = Vector3(0, 2.339, 0)
-
-[node name="Bells" type="AudioStreamPlayer3D" parent="Island"]
-position = Vector3(0, 28, 56.7)
-volume_db = -10.0
-unit_size = 30.0
-script = ExtResource("10_sound")
-recordings = Array[String](["res://assets/audio/intro/island_bells.mp3"])
-min_gap = 20.0
-max_gap = 45.0
-fade_after = 14.0
+[node name="Island" parent="." instance=ExtResource("14_island")]
 
 [node name="SoundBed" parent="." node_paths=PackedStringArray("boat") instance=ExtResource("90_sound_bed")]
 boat = NodePath("../Rowboat")
@@ -843,7 +723,7 @@ shape = SubResource("BoardingReach")
 [node name="ShoreGuard" type="Node" parent="." node_paths=PackedStringArray("terrain", "player")]
 editor_description = "Keeps you on the island (#294): you can wade, not swim. See ShoreGuard."
 script = ExtResource("105_guard")
-terrain = NodePath("../Island/Terrain/Terrain")
+terrain = NodePath("../Island/Terrain")
 player = NodePath("../Player")
 
 [node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "rowing_help", "walking_help", "conversation", "summit", "flight", "opening_camera", "view_camera")]

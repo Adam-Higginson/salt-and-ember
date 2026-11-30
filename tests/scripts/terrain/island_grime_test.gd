@@ -50,7 +50,7 @@ func test_every_decal_sits_on_the_ground() -> void:
 	for group: Node in _grime.get_children():
 		for child: Node in group.get_children():
 			var decal: Decal = child as Decal
-			var ground: float = _terrain.data.get_height(decal.position)
+			var ground: float = GroundSnap.height_at(_terrain, (decal.position).x, (decal.position).z)
 			# The ground passes through the decal's box.
 			assert_float(absf(decal.position.y - ground)).is_less(decal.size.y * 0.5)
 
