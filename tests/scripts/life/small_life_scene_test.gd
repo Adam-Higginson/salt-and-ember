@@ -46,10 +46,10 @@ func test_the_washing_line_stays_clear_of_the_cottage_door() -> void:
 
 
 func test_the_washing_line_is_on_flat_dry_ground() -> void:
-	var shape: HomeIslandShape = HomeIslandShape.new()
+	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
 	var heights: Array[float] = []
 	for at: Vector3 in _points_along(_line()):
-		heights.append(shape.height_at(at.x, at.z))
+		heights.append(GroundSnap.height_or_sea(terrain, at.x, at.z))
 	for height: float in heights:
 		assert_float(height).is_between(1.0, 2.2)
 	assert_float(heights.max() - heights.min()).is_less(0.5)

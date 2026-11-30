@@ -156,8 +156,8 @@ func _height(at: Vector2) -> float:
 		var h: float = ground.call(at.x, at.y)
 		if not is_nan(h):
 			return h
-	# The shared shape: making one for each stone took minutes (#333).
-	return HomeIslandShape.shared().path_at(at.x, at.y).y
+	# No terrain (a test with none): sea level.
+	return 0.0
 
 
 func _tint() -> Color:

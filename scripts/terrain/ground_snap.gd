@@ -143,6 +143,24 @@ static func height_over(terrain: Terrain3D, x: float, z: float) -> float:
 	return maxf(first, second)
 
 
+## The ground's height at (x, z) on [param terrain], or 0.0 (sea level) when
+## there is no terrain, or none under that spot: for things that fly or float
+## over the island and must not need it loaded (gulls, motes, #330).
+static func height_or_sea(terrain: Terrain3D, x: float, z: float) -> float:
+	if terrain == null:
+		return 0.0
+	var height: float = height_at(terrain, x, z)
+	return 0.0 if is_nan(height) else height
+
+
+## The island's Terrain3D: the first node in the [code]ground[/code] group of
+## [param tree], or null (no tree, or no terrain).
+static func terrain_in(tree: SceneTree) -> Terrain3D:
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(GROUND_GROUP) as Terrain3D
+
+
 ## The lowest (x) and highest (y) ground under [param points]. NAN if there's
 ## no ground there.
 static func ground_under(terrain: Terrain3D, points: PackedVector3Array) -> Vector2:
