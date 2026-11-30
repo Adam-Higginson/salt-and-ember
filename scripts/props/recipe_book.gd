@@ -60,23 +60,23 @@ static func make_journal() -> Book:
 		next = "Read the old cookbook by the galley stove."
 		entries.append("The captain gave me a pot and told me where to look. Then he asked "
 				+ "if Lantern had managed to get off the table yet. I said he'd tried.")
-	if state.is_set(&"read_fire_spirits"):
+	if state.is_set(&"ship_read_fire_spirits"):
 		next = "Find fresh water for the soup."
 		entries.append("The cookbook says a little fire. I've put chilli in stranger things. "
 				+ "Or at least whoever wrote these recipes has.")
-		if state.is_set(&"asked_fresh_water"):
+		if state.is_set(&"ship_asked_fresh_water"):
 			next = "Fill the pot at the rain barrel on deck."
-		if state.is_set(&"fetched_water"):
+		if state.is_set(&"ship_fetched_water"):
 			next = "Make spicy tomato soup in the galley."
-		if state.is_set(&"served_plain_soup"):
+		if state.is_set(&"ship_served_plain_soup"):
 			next = "Heat the plain soup again with chopped chilli."
-		if state.is_set(&"cooked_remedy"):
+		if state.is_set(&"ship_cooked_remedy"):
 			next = "Set a bowl at Lantern's place and ring the galley bell."
-	if state.is_set(&"warmed_lantern"):
+	if state.is_set(&"ship_warmed_lantern"):
 		next = "Lantern is warm again."
 		entries.append("I was looking at the captain when the light came back. "
 				+ "I saw it on his face first.")
-	if not state.is_set(&"has_saucepan") and not state.is_set(&"warmed_lantern"):
+	if not state.is_set(&"has_saucepan") and not state.is_set(&"ship_warmed_lantern"):
 		next = "Find the captain at the wheel."
 	var book: Book = Book.new()
 	book.title = "Journal"
@@ -88,7 +88,7 @@ static func make_journal() -> Book:
 	])))
 	var recipes: Array[Recipe] = Catalog.load_default().recipes
 	for recipe: Recipe in recipes:
-		if recipe.id == &"spicy_tomato_soup" and not state.is_set(&"read_fire_spirits"):
+		if recipe.id == &"spicy_tomato_soup" and not state.is_set(&"ship_read_fire_spirits"):
 			continue
 		var steps: PackedStringArray = recipe.steps.duplicate()
 		if recipe.id == &"tomato_soup":

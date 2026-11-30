@@ -19,11 +19,11 @@
 
 # The first quest (#158): you've read the old book and still have no water.
 # He grumbles about it, sideways, as you pass.
-? lantern_low and read_fire_spirits and not fetched_water
+? ship_lantern_low and ship_read_fire_spirits and not ship_fetched_water
 ~ water_grumble [priority 1] [cooldown 90]
 heron: Soup wants water. Not the sea's. [thought]
 
-? lantern_low
+? ship_lantern_low
 ~ watching_the_lantern [weight 2]
 heron: Hm. Still blue. [thought]
 
@@ -73,7 +73,7 @@ lantern: One plank, two plank, three plank... I've lost count again.
 ~ lantern_humming [weight 2]
 lantern: La la... la? [sound]
 
-? not met_heron
+? not ship_met_heron
 ~ lantern_waiting
 lantern: Go on, say hello to him. He only looks cross. [thought]
 
@@ -102,12 +102,12 @@ heron: There's always a drip.
 lantern: Plink! [shout]
 
 # Said once, soon after you've met him: it comes before the others.
-? night and met_heron and not overheard_new_cook
+? night and ship_met_heron and not ship_overheard_new_cook
 ~ about_the_new_cook [priority 1]
 heron: Your friend there. Did they say where they're from?
 lantern: Home. Same as me. We're going together.
 heron: Hm. [thought]
-set overheard_new_cook
+set ship_overheard_new_cook
 
 ? night
 ~ who_pulled_who [cooldown 300]

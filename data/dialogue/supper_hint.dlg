@@ -12,7 +12,7 @@
 lantern: Mm. Thank you. That was kind.
 lantern: I'm still so cold, though...
 lantern: Something warmer, maybe? Something with a bit of fire in it.
-? supper_plain_soup
+? ship_supper_plain_soup
 lantern: Could you make this one a little fiercer? There's plenty left.
 @home lantern
 @send heron wheel

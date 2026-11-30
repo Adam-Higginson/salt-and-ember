@@ -29,7 +29,7 @@ size = Vector3(0.5, 0.5, 0.5)
 script = ExtResource("1_book")
 book = ExtResource("2_spirits")
 prompt = "Read the old book"
-read_flag = &"read_fire_spirits"
+read_flag = &"ship_read_fire_spirits"
 
 [node name="Back" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.006, 0)

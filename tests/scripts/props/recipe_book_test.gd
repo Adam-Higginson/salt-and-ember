@@ -56,7 +56,7 @@ func test_it_lies_by_the_lantern_and_picking_it_up_opens_your_journal() -> void:
 	assert_bool(conversation.is_active()).is_false()
 
 	assert_bool(Game.dialogue.is_set(RecipeBook.OWNED_FLAG)).is_true()
-	assert_bool(Game.dialogue.is_set(&"said_a_cook")).is_true()
+	assert_bool(Game.dialogue.is_set(&"ship_said_a_cook")).is_true()
 	assert_bool(player.toolbar.has_tool(&"recipe_book")).is_false()
 	await physics_ticks(runner, 2)
 	assert_int(opened[0]).is_equal(1)
@@ -106,8 +106,8 @@ func test_journal_recipes_unlock_with_the_cookbook_and_fit_the_page() -> void:
 	var early: Book = RecipeBook.make_journal()
 	for page: BookPage in early.pages:
 		assert_str(page.heading).is_not_equal("Spicy Tomato Soup")
-	for flag: StringName in [&"has_saucepan", &"read_fire_spirits", &"fetched_water",
-			&"cooked_remedy", &"warmed_lantern"]:
+	for flag: StringName in [&"has_saucepan", &"ship_read_fire_spirits", &"ship_fetched_water",
+			&"ship_cooked_remedy", &"ship_warmed_lantern"]:
 		Game.dialogue.set_flag(flag)
 	var finished: Book = RecipeBook.make_journal()
 	var has_remedy: bool = false

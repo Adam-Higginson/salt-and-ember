@@ -117,7 +117,7 @@ func test_plain_soup_keeps_lantern_cold_and_leaves_the_batch_to_finish() -> void
 	await physics_ticks(runner, int(table.eat_seconds * 60.0) + 10)
 	# Plain soup is returned after he gives the hint.
 	assert_bool(Game.dialogue.is_set(LanternSpirit.LOW_FLAG)).is_true()
-	assert_bool(Game.dialogue.is_set(&"served_plain_soup")).is_true()
+	assert_bool(Game.dialogue.is_set(&"ship_served_plain_soup")).is_true()
 	assert_int(bowl.contents.get_contents().size()).is_equal(1)
 	assert_bool(table.pick_up(player.arms)).is_true()
 

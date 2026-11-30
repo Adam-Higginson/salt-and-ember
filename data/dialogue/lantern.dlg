@@ -7,11 +7,11 @@
 # asks about the first one waiting, then forgets it.
 
 ~ start
-? lantern_low
+? ship_lantern_low
 -> low
-? deck_talk and not at_cove
+? ship_deck_talk and not cove_arrived
 -> bedtime
-? news_fish
+? ship_news_fish
 -> fish
 ? morning
 lantern: Morning! Did you sleep? I don't. I just glow quieter.
@@ -20,7 +20,7 @@ lantern: There you are. I kept your place warm. Well. Warm-ish.
 -> ask
 
 ~ fish
-clear news_fish
+clear ship_news_fish
 lantern: You smell of fish. Was it a good fish?
 - A fine one. -> fish_fine
 - It looked like it knew the way. -> fish_knew
@@ -35,9 +35,9 @@ lantern: They always do. They never say.
 
 ~ ask
 - Where's home, do you think? -> home
-? not asked_follow
+? not ship_asked_follow
 - Why don't you come with me? -> follow
-? met_heron
+? ship_met_heron
 - Is the captain always like that? -> captain
 - Just saying hello. -> bye
 
@@ -49,7 +49,7 @@ lantern: Close. I know exactly where it is. Roughly.
 -> ask
 
 ~ follow
-set asked_follow
+set ship_asked_follow
 lantern: I'd like to. But somebody has to keep your bunk warm.
 lantern: And you always come back here. So this is where I'll be.
 -> ask
@@ -68,7 +68,7 @@ lantern: Hello! And goodbye. And hello again, later.
 # remedy, he's himself again (#155).
 ~ low
 lantern: Oh, hello again!
-? read_fire_spirits
+? ship_read_fire_spirits
 -> spicy
 lantern: I'm feeling a little better. I think.
 @look lantern tired

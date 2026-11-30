@@ -18,6 +18,7 @@ The full design lives in `docs/gdd/`, split by topic. Before a gameplay task rea
 ## Architecture
 - Dish and ingredient definitions are Resource files under `res://data/`.
 - Keep gameplay logic out of UI scripts.
+- Every story flag and fact is listed in `data/story/registry.txt` (new flags start with `home_`, `ship_` or `cove_`). Add a flag there before using it. `tools/story/check.sh` (and the tests) fail on a name that is misspelt or missing: flags, cutscenes, marks, shots, clips, animation tracks.
 
 ## Public repo
 - This repo is public. Third-party art and audio go in `assets/third_party/`, which is gitignored: never commit anything from it, and never commit keys or tokens.

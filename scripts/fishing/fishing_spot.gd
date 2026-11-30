@@ -88,7 +88,7 @@ func _on_interacted(player: Player3D) -> void:
 				var fish: ItemInstance = ItemInstance.new(fish_now)
 				if player.toolbar.add(fish):
 					caught.emit(fish)
-					_tell(player, &"caught", &"news_fish")
+					_tell(player, &"caught", &"ship_news_fish")
 
 
 # The lantern reacts to [param moment] if he's near enough to have seen;

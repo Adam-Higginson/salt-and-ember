@@ -33,6 +33,18 @@ static func error_in(condition: String) -> String:
 	return ""
 
 
+## The flag and fact names [param condition] asks about, in order (see
+## [StoryCheck]). A condition that can't be read gives none.
+static func names_in(condition: String) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for check: String in _checks(condition):
+		var words: PackedStringArray = check.split(" ", false)
+		if not _is_well_formed(words):
+			continue
+		found.append(StringName(words[1] if words.size() == 2 else words[0]))
+	return found
+
+
 # The checks of a condition: the parts between each "and".
 static func _checks(condition: String) -> PackedStringArray:
 	var padded: String = " %s " % condition.strip_edges()

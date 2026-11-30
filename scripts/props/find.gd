@@ -29,7 +29,8 @@ const FLAG_PREFIX: String = "find_"
 ## What Interact says before [member what]: "Take" or "Look at".
 @export var verb: String = "Look at"
 ## The section of look.dlg that plays. Empty for none.
-@export var lines: StringName = &""
+@export_custom(PROPERTY_HINT_NONE, "story:section:look")
+var lines: StringName = &""
 ## Whether it goes in your pockets (and is gone from here), or can only be
 ## looked at, as often as you like.
 @export var keepsake: bool = false

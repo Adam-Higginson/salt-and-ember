@@ -11,7 +11,7 @@ extends Node3D
 ## the captain stops hinting.
 
 ## The story flag set the first time water is fetched from here.
-const FETCHED_FLAG: StringName = &"fetched_water"
+const FETCHED_FLAG: StringName = &"ship_fetched_water"
 
 ## What it gives.
 @export var water: Item

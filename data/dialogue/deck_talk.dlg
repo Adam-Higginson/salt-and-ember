@@ -1,14 +1,14 @@
 # The deck talk, the Prologue's Scene 6 (#187). Played by the DeckTalk
 # trigger (a StoryTrigger at the top of the hatch ramp) the first time you
-# come up on deck after the lantern's soup (the flag warmed_lantern). The
+# come up on deck after the lantern's soup (the flag ship_warmed_lantern). The
 # rain is easing. The captain is at the wheel, the lantern beside him, and
 # they're mid-talk as you come up. Your side is the reply you pick.
 #
 # It ends with them sending you to bed: sleeping in your bunk now sails on
-# through the night to the island (Bedside, the flag deck_talk).
+# through the night to the island (Bedside, the flag ship_deck_talk).
 
 ~ start
-set deck_talk
+set ship_deck_talk
 @rain 0.2 8.0
 @place heron wheel
 @place lantern beside_the_helm

@@ -1,0 +1,74 @@
+# The story registry: every flag, fact and entry section the story uses.
+#
+# Anything a .dlg file, script or scene says (set, clear, a ? condition,
+# set_flag, is_set, a flag field on a node) must be listed here, or the
+# problem checker fails and the tests with it. That is how a misspelt name is
+# caught before you play. Run it yourself: tools/story/check.sh
+#
+# One line each:   <kind> <name> <one-line note>
+#   prefix  an island or quest every flag name starts with (then an underscore)
+#   flag    a number the story remembers and saves; 0 means "not set"
+#   fact    something the game works out; scripts read it but can't set it
+#   entry   file.section: a section code starts directly, not by a jump
+#   own_mesh  a scene whose saved meshes are our own work
+# A * on the end makes a family, for names the game builds as it goes.
+#
+# To add a flag: pick its prefix, add a line here, then use it.
+
+# ---- Prefixes ---------------------------------------------------------------
+prefix home Home island: the last evening there.
+prefix ship The ship, its crew and the first quest aboard.
+prefix cove The first island, the cove.
+
+# ---- Home island: the last evening's errand ---------------------------------
+flag home_asked Your twin has asked you to fetch the fish and herbs.
+flag home_fish The fish for the stew is caught.
+flag home_herbs The herbs for the stew are picked.
+flag home_chain You have put a hand on the chain.
+flag home_bells The sundown bells have been rung.
+flag home_stew The stew is made and your twin has taken it.
+
+# ---- Ship: the lantern, the captain and the first quest ---------------------
+flag ship_lantern_low The lantern spirit is dim and tired, until you feed him the remedy.
+flag ship_captain_asleep The captain is asleep in his cabin, until the first meal.
+flag ship_captain_stirred The captain has coughed and stirred in his sleep.
+flag ship_stove_lit The galley stove has been lit (the waking cutscene sets it).
+flag ship_first_quest_begun The first quest (the lantern's soup) has begun.
+flag ship_met_heron You have spoken to Heron.
+flag ship_asked_heading You asked Heron where the ship is heading.
+flag ship_asked_follow You asked the lantern to come with you.
+flag ship_asked_fresh_water You asked Heron where to get fresh water.
+flag ship_said_a_cook You told the lantern you are a cook.
+flag ship_overheard_new_cook The crew have been overheard talking about the new cook.
+flag ship_read_fire_spirits You read the old book on fire spirits.
+flag ship_fetched_water You fetched water from the rain barrel.
+flag ship_cooked_remedy You cooked the remedy on the hob.
+flag ship_served_plain_soup You served the lantern plain tomato soup (he ate it sadly).
+flag ship_supper_plain_soup The lantern is eating plain soup right now (set while the hint plays).
+flag ship_warmed_lantern The lantern ate the remedy and is warm again.
+flag ship_deck_talk The talk on deck after the lantern's soup has been had.
+flag ship_news_fish Something you caught is news the lantern will pass on.
+flag ship_opened_galley_chest The chest in the galley has been opened.
+
+# ---- Cove: the first island -------------------------------------------------
+flag cove_arriving The ship is on its way into the cove: the arrival plays on landing.
+flag cove_arrived The ship has reached the cove.
+flag cove_opened_beach_chest The chest on the cove beach has been opened.
+
+# ---- Families the game builds as it goes ------------------------------------
+flag talked.* How many times you have talked to someone: talked.heron, talked.lantern.
+flag find_* An optional find you have picked up or looked at: find_shell.
+flag job_* A side job's state, saved as one number: job_crabs.
+flag has_* You own that tool or book: has_frying_pan, has_recipe_book.
+
+# ---- Facts the game works out (read only) -----------------------------------
+fact night It is night on the ship's clock.
+fact morning It is morning on the ship's clock.
+fact day Which day at sea it is, from 1.
+fact raining It is raining hard enough to notice.
+fact sailing The ship is under way.
+fact saved_voyage There is a saved voyage to carry on.
+fact *_at_post A crewmate is at their usual spot for the time of day: heron_at_post.
+
+# ---- Scenes whose saved meshes are ours --------------------------------------
+own_mesh res://scenes/prototype/deck/upper_deck.tscn The pointed bow's planking and deck, built from code for the greybox deck (#90), not from any pack.

@@ -366,7 +366,7 @@ lantern: But I can't let you go.
 @home lantern
 @face lantern sleeping_you
 @look lantern worried
-set lantern_low
+set ship_lantern_low
 @shot in_your_bunk cut
 @fade out 3.0
 @wait 1.5
