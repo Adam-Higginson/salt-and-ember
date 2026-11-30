@@ -6,7 +6,7 @@ extends Node
 ## A child of the [Player3D]. It holds no rules of its own: [Hearts],
 ## [ParryWindow], [KnifeCombo] and [DefeatLoss] do the deciding, and this
 ## connects them to the buttons, the toolbar, the lantern and the little
-## knife and pan on the player's model. See Combat in docs/GDD.md.
+## knife and pan on the player's model. See Combat in docs/gdd/combat.md.
 ##
 ## - Use tool, with nothing here for a tool to work on, cuts with the knife
 ##   at whatever is in front (the [InteractionDetector3D] says when): taps

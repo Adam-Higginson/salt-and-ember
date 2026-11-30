@@ -1,7 +1,7 @@
 class_name Bill
 extends RefCounted
 ## What a customer pays for a dish: the menu price, a tip for its quality and a
-## tip if it's a dish they love. See Serving in docs/GDD.md.
+## tip if it's a dish they love. See Serving in docs/gdd/README.md.
 
 ## The quality tip as a percentage of the price, indexed by stars (index 0 is
 ## unused).

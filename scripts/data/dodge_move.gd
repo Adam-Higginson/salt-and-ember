@@ -7,7 +7,7 @@ extends Resource
 ## [Dodge] picks which from the stick and lock-on; [Player3D] carries it
 ## out; the [CharacterModel] plays its animation. A dodge has no moment of
 ## being untouchable: it just gets you out of a blow's way. See Combat in
-## docs/GDD.md.
+## docs/gdd/combat.md.
 
 ## Stable internal name, e.g. &"sidehop".
 @export var id: StringName = &""

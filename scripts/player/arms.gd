@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## The last item in the stack is the top one, and only the top one is active:
 ## putting down uses it and anything picked up goes on top. See the Player
-## section of docs/GDD.md.
+## section of docs/gdd/player.md.
 
 ## Emitted whenever the stack's contents or order change.
 signal changed

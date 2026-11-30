@@ -3,7 +3,7 @@ extends StaticBody2D
 ## A kitchen counter. Holds one item, food or a utensil, and swaps it with the
 ## player's arms on Interact. A vessel on it (a chopping board, a plate) takes
 ## food from the arms, and Use tool works on what's in it. See "Vessels and
-## fittings" in docs/GDD.md.
+## fittings" in docs/gdd/crew-cooking-storage.md.
 
 ## Emitted when an item is put on or taken off, with the new item (or null).
 ## Not emitted when food goes in or out of a vessel on the counter.

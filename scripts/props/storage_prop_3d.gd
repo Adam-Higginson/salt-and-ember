@@ -2,7 +2,7 @@ class_name StorageProp3D
 extends StaticBody3D
 ## A container in 3D: the galley pantry, and later the hold. Interact opens a
 ## panel to take food out; Use puts the held food away, if it fits here. See
-## Storage in docs/GDD.md.
+## Storage in docs/gdd/crew-cooking-storage.md.
 ##
 ## The rules live in [StorageContents]; this node connects it to the player
 ## and to its [ContainerPanel].

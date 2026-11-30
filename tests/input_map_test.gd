@@ -29,7 +29,7 @@ func test_every_action_has_keyboard_and_controller_bindings() -> void:
 
 func test_one_button_does_everything() -> void:
 	# E and Space, and X and A on a controller, are the same action. See
-	# Controls in docs/GDD.md.
+	# Controls in docs/gdd/player.md.
 	assert_bool(InputMap.has_action(&"pick_up")).is_false()
 	var keys: Array[Key] = []
 	var buttons: Array[JoyButton] = []
@@ -69,7 +69,7 @@ func test_the_mouse_buttons_interact_and_use_tools() -> void:
 
 func test_lock_on_and_parry_are_on_the_triggers_q_and_r() -> void:
 	# Like OoT: target on the left trigger, shield on the right. See Controls
-	# in docs/GDD.md.
+	# in docs/gdd/player.md.
 	assert_array(_keys(&"lock_on")).contains_exactly([KEY_Q])
 	assert_array(_mouse_buttons(&"lock_on")).contains_exactly([MOUSE_BUTTON_MIDDLE])
 	assert_array(_axes(&"lock_on")).contains_exactly([JOY_AXIS_TRIGGER_LEFT])
