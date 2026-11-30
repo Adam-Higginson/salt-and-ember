@@ -45,6 +45,11 @@ const BANK_SHORTEST: float = 1.5
 
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
+## How far (x, z) is from the nearest path, for keeping stones off the
+## walkway; without one the island's shape answers.
+var path_distance: Callable = Callable()
+## What the stones are seeded from, for [method lay].
+var seed_value: int = 316
 ## How many stones were laid, and how many metres of wall, for the tests.
 var stones: int = 0
 var length: float = 0.0
@@ -53,7 +58,6 @@ var length: float = 0.0
 var spots: Array[Transform3D] = []
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _shape: HomeIslandShape = HomeIslandShape.new()
 var _tints: PackedColorArray = PackedColorArray()
 
 
@@ -66,6 +70,20 @@ func build(stone_material: Material) -> void:
 	for patch: Dictionary in HomeIslandShape.PLOTS:
 		_wall_round(patch)
 	_walls_under_gardens()
+	stones = spots.size()
+	_add(stone_material)
+
+
+## Builds one wall: its face along [param face] (x, z), looking along
+## [param outs], its top at [param tops] (a height a point), with no stone
+## nearer a path than [param path_clear] (#330, [IslandWall]).
+func lay(stone_material: Material, face: PackedVector2Array, outs: PackedVector2Array,
+		tops: PackedFloat32Array, path_clear: float) -> void:
+	_rng.seed = seed_value
+	spots = []
+	_tints = PackedColorArray()
+	length = 0.0
+	_wall_line(face, outs, tops, path_clear)
 	stones = spots.size()
 	_add(stone_material)
 
@@ -135,9 +153,15 @@ func _walls_under_gardens() -> void:
 					tops = PackedFloat32Array()
 
 
+func _path_near(at: Vector2) -> float:
+	if path_distance.is_valid():
+		return path_distance.call(at.x, at.y)
+	return HomeIslandShape.shared().path_at(at.x, at.y).x
+
+
 func _in_a_garden(at: Vector2) -> bool:
 	for i: int in HomeIslandShape.SHELVES.size():
-		if _shape.outside_shelf(i, at.x, at.y) < BANK_GARDEN:
+		if HomeIslandShape.shared().outside_shelf(i, at.x, at.y) < BANK_GARDEN:
 			return true
 	return false
 
@@ -183,7 +207,7 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 			var foot: float = _height(middle + out * 0.45)
 			if top - foot < LEAST or course_top < foot - 0.1:
 				continue
-			if path_clear > 0.0 and _shape.path_at(middle.x, middle.y).x < path_clear:
+			if path_clear > 0.0 and _path_near(middle) < path_clear:
 				continue
 			var yaw: float = spot["yaw"]
 			var basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.05, 0.05)) \
@@ -213,7 +237,7 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 		var top: float = spot["top"]
 		if top - _height(middle + out * 0.45) < LEAST:
 			continue
-		if path_clear > 0.0 and _shape.path_at(middle.x, middle.y).x < path_clear:
+		if path_clear > 0.0 and _path_near(middle) < path_clear:
 			continue
 		var yaw: float = spot["yaw"]
 		var basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.12, 0.12)) \
@@ -249,7 +273,7 @@ func _height(at: Vector2) -> float:
 		var h: float = ground.call(at.x, at.y)
 		if not is_nan(h):
 			return h
-	return _shape.height_at(at.x, at.y)
+	return HomeIslandShape.shared().height_at(at.x, at.y)
 
 
 func _tint() -> Color:
