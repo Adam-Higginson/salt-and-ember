@@ -503,3 +503,28 @@ func test_a_runner_gives_back_its_idle_when_it_leaves_an_animated_spot() -> void
 	Game.dialogue.clear(&"home_fish")
 	runner.refresh()
 	assert_str(animator.idle_animation).is_equal("Idle")
+
+
+func test_a_remark_waits_while_any_of_its_speakers_is_busy() -> void:
+	var spot: SpeechSpot = auto_free(SpeechSpot.new())
+	spot.id = &"s10"
+	spot.who = &"heron"
+	spot.file = &"ambient"
+	spot.section = &"the_soup_question"
+	spot.once = true
+	var heron: Speaker = auto_free(Speaker.new())
+	heron.who = &"heron"
+	var lantern: Speaker = auto_free(Speaker.new())
+	lantern.who = &"lantern"
+	add_child(heron)
+	add_child(lantern)
+	add_child(spot)
+	Game.dialogue.set_fact(&"night", func() -> int: return 1)
+	lantern.say("Something else.")
+
+	assert_bool(spot.speak()).is_false()
+	assert_bool(Game.dialogue.is_set(&"once.s10")).is_false()
+	# Free again, the same spot goes ahead: it was the busy speaker that held it.
+	lantern.hush()
+	assert_bool(spot.speak()).is_true()
+	Game.dialogue.remove_fact(&"night")

@@ -123,7 +123,7 @@ func speak() -> bool:
 		if not DialogueCondition.holds(remark.guard, Game.dialogue):
 			return false
 		for needed: StringName in remark.speakers:
-			if not speakers.has(needed):
+			if not speakers.has(needed) or speakers[needed].is_busy():
 				return false
 		_playback = RemarkPlayback.new()
 		if not _playback.start(remark, speakers, Game.dialogue):
