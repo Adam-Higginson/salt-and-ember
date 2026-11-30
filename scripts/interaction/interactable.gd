@@ -8,7 +8,7 @@ extends Area2D
 
 ## Emitted when the player acts on this while it is enabled. The one button
 ## does everything: if what they're holding goes here, it goes in; otherwise
-## they use the object. See Controls in docs/GDD.md.
+## they use the object. See Controls in docs/gdd/player.md.
 signal interacted(player: Player)
 ## Emitted when the player uses a belt tool on this while it is enabled.
 signal tool_used(player: Player, tool: HandTool)

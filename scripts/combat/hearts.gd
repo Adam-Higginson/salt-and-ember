@@ -2,7 +2,7 @@ class_name Hearts
 extends RefCounted
 ## The player's health, counted in half-hearts so a hit can cost half a heart
 ## without fractions: three hearts are six halves. Plain data with no node, so
-## the rules can be tested on their own. See Combat in docs/GDD.md.
+## the rules can be tested on their own. See Combat in docs/gdd/combat.md.
 
 ## Emitted whenever the number of half-hearts changes.
 signal changed(halves: int)

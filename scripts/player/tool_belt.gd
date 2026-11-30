@@ -1,7 +1,7 @@
 class_name ToolBelt
 extends RefCounted
 ## The player's tool belt: a row of slots for hand tools, always with them,
-## with one slot selected at a time. See the Player section of docs/GDD.md.
+## with one slot selected at a time. See the Player section of docs/gdd/player.md.
 ##
 ## Any slot can be selected, empty or not. Using the selected tool needs empty
 ## arms; that rule is checked where Use tool is routed, not here.

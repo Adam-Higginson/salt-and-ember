@@ -50,7 +50,7 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## pick up takes its top food item, and the vessel itself only once it's empty
 ## (a chopping board or pan).
 @export var carried_whole: bool = false
-## Which container it can be put away in. See Storage in docs/GDD.md.
+## Which container it can be put away in. See Storage in docs/gdd/crew-cooking-storage.md.
 @export var storage: StorageKind = StorageKind.NONE
 ## For vessels, how it's drawn (see [ItemModel]).
 @export var vessel_shape: VesselShape = VesselShape.FLAT

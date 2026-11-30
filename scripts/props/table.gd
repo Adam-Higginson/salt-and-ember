@@ -2,7 +2,7 @@ class_name Table
 extends StaticBody2D
 ## A dining table with one seat. Interact at the table offers the top
 ## of the player's stack to whoever is sitting there, and their plate sits on
-## the table while they eat. See Serving in docs/GDD.md.
+## the table while they eat. See Serving in docs/gdd/README.md.
 
 ## Where the plate sits, on the half of the table nearest the seat.
 const PLATE_RECT: Rect2 = Rect2(-5, -3, 10, 10)
