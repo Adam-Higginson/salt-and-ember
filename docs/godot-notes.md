@@ -2,6 +2,8 @@
 
 A growing glossary of the Godot concepts this project uses: what each one is, in a couple of lines, and where to find it in our code. Each PR adds the new concepts it introduces.
 
+> **This file is large (about 190 KB). Don't read it whole:** list its headings with `grep -n "^#" docs/godot-notes.md`, then read only the section you need.
+
 ## Basics
 
 **Node and scene.** Everything in Godot is a tree of nodes. A scene (`.tscn`) is a saved tree that can be placed inside other scenes as a single node, like a prefab. *Ours:* `scenes/props/fridge.tscn` is one scene, placed many times.
