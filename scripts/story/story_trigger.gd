@@ -146,5 +146,9 @@ func _on_body_entered(body: Node3D) -> void:
 		play_for(player)
 
 
+# Only assigns when there is a new id: assigning an empty one again would run the
+# setter, which schedules this again, for ever (a prefab root has no owner).
 func _fill_id() -> void:
-	id = StoryEntityId.filled(self, id)
+	var made: StringName = StoryEntityId.filled(self, id)
+	if made != id:
+		id = made

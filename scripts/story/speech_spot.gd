@@ -168,10 +168,16 @@ func _speakers() -> Dictionary[StringName, Speaker]:
 	var found: Dictionary[StringName, Speaker] = {}
 	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
 		var speaker: Speaker = node as Speaker
-		if speaker != null and speaker.who != &"":
+		# Somebody hidden (a person away, see Crewmate.set_present) is not there to speak.
+		if speaker != null and speaker.who != &"" and speaker.can_process() \
+				and speaker.is_visible_in_tree():
 			found[speaker.who] = speaker
 	return found
 
 
+# Only assigns when there is a new id: assigning an empty one again would run the
+# setter, which schedules this again, for ever (a prefab root has no owner).
 func _fill_id() -> void:
-	id = StoryEntityId.filled(self, id)
+	var made: StringName = StoryEntityId.filled(self, id)
+	if made != id:
+		id = made
