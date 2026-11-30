@@ -1,6 +1,6 @@
 ---
 name: seeing-the-game
-description: How to take screenshots and before/after comparison sheets (tools/capture/) and how to play-check the running game through the godot-ai editor connection. Use when you need to look at a scene, compare a look against a painting, or test a visual or gameplay change in the editor.
+description: "How to take screenshots and before/after comparison sheets (tools/capture/) and how to play-check the running game through the godot-ai editor connection. Use when you need to look at a scene, compare a look against a painting, or test a visual or gameplay change in the editor."
 ---
 
 ## Seeing the game (screenshots with `tools/capture/`, play-checks with godot-ai)

@@ -1,7 +1,8 @@
 extends GameTestSuite
 ## Tests for the game data: res://data/catalog.tres and the item, element and
-## reaction files it lists. The expected values mirror the Cooking and MVP menu
-## sections of docs/gdd/README.md, so if either changes, update both deliberately.
+## reaction files it lists. The expected values mirror the Cooking section
+## (docs/gdd/crew-cooking-storage.md) and the old MVP menu section, so if
+## either changes, update both deliberately.
 
 ## Items with no reaction producing them: what the shop and the kitchen provide.
 const RAW: Array[String] = [

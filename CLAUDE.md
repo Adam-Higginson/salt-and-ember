@@ -73,7 +73,7 @@ Claude writes the code, all of it: nothing is left as an exercise. The user is l
 - Suites extend `GameTestSuite` (`tests/game_test_suite.gd`), not `GdUnitTestSuite` directly. Use its helpers: `physics_ticks(runner, n)` to wait, `walk(runner, action, ticks)` to move the player, `place_player(runner, pos)` to position it. Add new shared helpers there rather than copying them between suites.
 - When a test waits for movement or physics (areas, collisions), wait on physics ticks (`physics_ticks`), never `simulate_frames`. Rendered frames vary with machine speed, so frame-based waits can pass locally and fail in CI.
 - Run all tests from the command line (Git Bash): `./run_tests.sh` (about 25 seconds; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. Never run `-a res://tests` for the whole suite (over two minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
-- CI (`.github/workflows/tests.yml`) runs the tests on every PR and on pushes to `main`. A PR is only ready for review when the tests pass both locally and in CI.
+- CI (`.github/workflows/tests.yml`) runs the tests on every PR and on pushes to `main`. A PR is only ready for review when the tests pass both locally and in CI. If CI fails with "Godot hung", read the backtrace it prints before re-running (details in `.claude/rules/testing-details.md`).
 
 ## Seeing the game
 The `seeing-the-game` skill has the details. In short:
@@ -83,7 +83,8 @@ The `seeing-the-game` skill has the details. In short:
 ## Builds
 - The user publishes a build by hand (*Actions > Publish build*); never start a publish run yourself unless asked.
 - Every file the game loads by a path in a string is found by `ExportList` (`scripts/build/`) only if the full `res://assets/third_party/...` path is written in a scene, resource, script or `.dlg` file. A path built up in code isn't seen: add it to `ExportList`.
-- Add a credit to `CREDITS.txt` whenever a new pack, font or sound comes in. The rest (new file kinds, trying a build locally) is in `.claude/rules/builds.md`.
+- A new kind of plain-text (non-resource) file the game reads, like `.dlg`, must be added to both presets' `include_filter` in `export_presets.cfg`.
+- Add a credit to `CREDITS.txt` whenever a new pack, font or sound comes in. Trying a build locally is covered in `.claude/rules/builds.md`.
 
 ## Code style
 Follow the official GDScript style guide. Godot enforces some of it: in project settings, missing types and unsafe calls/casts are **errors**, and unused or shadowed variables are warnings. `tests/code_standards_test.gd` loads every script under `scripts/`, `ui/` and `tests/`, so CI fails if any script breaks these rules. It also fails on a tab after a line's indent: a long line whose `\` and line break were lost when it was edited by a script, joining the next line on.

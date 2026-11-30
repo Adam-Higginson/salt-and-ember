@@ -1,6 +1,6 @@
 ---
 name: pr-flow
-description: The full task-to-PR-to-merge flow for this repo: GitHub board, branch naming, opening the PR, Codex review, merging after approval, cleanup. Use when starting a task, opening or updating a PR, requesting a review or merging.
+description: "The full task-to-PR-to-merge flow for this repo: GitHub board, branch naming, opening the PR, Codex review, merging after approval, cleanup. Use when starting a task, opening or updating a PR, requesting a review or merging."
 ---
 
 This is the detailed flow behind the short rules in CLAUDE.md. The rules in CLAUDE.md still hold (plan first and wait for approval, never commit to `main`, merge only after the user approves in GitHub).

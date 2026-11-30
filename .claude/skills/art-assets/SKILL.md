@@ -1,6 +1,6 @@
 ---
 name: art-assets
-description: Third-party art and audio, the private art backup repo (restaurant-assets), cloning the art into a new worktree, and generating 3D models with Meshy (costs real credits). Use when adding or changing anything in assets/third_party/, making a Meshy model, or setting up a new PC or worktree that needs the real art.
+description: "Third-party art and audio, the private art backup repo (restaurant-assets), cloning the art into a new worktree, and generating 3D models with Meshy (costs real credits). Use when adding or changing anything in assets/third_party/, making a Meshy model, or setting up a new PC or worktree that needs the real art."
 ---
 
 The rules in CLAUDE.md still hold: `assets/third_party/` is gitignored and never committed, and Meshy credits are real money (say what a step costs and wait for the go-ahead).
