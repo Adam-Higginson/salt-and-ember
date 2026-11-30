@@ -23,7 +23,8 @@
 #   JOBS=12 ./run_tests.sh                          ...across 12 copies
 #   JOBS=1 ./run_tests.sh                           ...one after another
 #   ./run_tests.sh -a res://tests/scripts/sea       one folder or suite
-# Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe.
+# Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe, and GODOT_ARGS
+# for anything more to pass Godot (CI passes --audio-driver Dummy).
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
 if [ ! -f "$godot" ]; then
@@ -35,7 +36,9 @@ fi
 # --remote-debug at port 0 stops Godot dropping into its interactive debugger
 # on a script error (the port is never open, so it always fails to connect).
 run_godot() {
-    "$godot" --path . --fixed-fps 60 -s -d --remote-debug tcp://127.0.0.1:0 \
+    # GODOT_ARGS is left unquoted on purpose, to split into its arguments.
+    # shellcheck disable=SC2086
+    "$godot" --path . --fixed-fps 60 $GODOT_ARGS -s -d --remote-debug tcp://127.0.0.1:0 \
         res://addons/gdUnit4/bin/GdUnitCmdTool.gd "$@" -c --headless --ignoreHeadlessMode
 }
 

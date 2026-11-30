@@ -91,6 +91,11 @@ const PUSHER_GROUP: StringName = &"player"
 	Color(0.86, 0.72, 0.3), Color(0.8, 0.5, 0.62), Color(0.62, 0.52, 0.74),
 ])
 
+## Whether the grass grows round the camera by itself, every frame. Tests
+## turn it off (#333): it cost about 40 ms a frame with nothing drawn, in
+## every test on the home island. The grass's own tests call [method update]
+## themselves.
+static var grows_by_itself: bool = true
 ## The squares grown so far, by their place on the grid.
 var chunks: Dictionary[Vector2i, Chunk] = {}
 
@@ -139,7 +144,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not enabled or _map == null or terrain == null:
+	if not enabled or not grows_by_itself or _map == null or terrain == null:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:

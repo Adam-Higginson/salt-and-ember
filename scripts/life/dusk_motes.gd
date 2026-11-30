@@ -39,7 +39,7 @@ func _ready() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = _glow_quad()
-	scatter(HomeIslandShape.new())
+	scatter(HomeIslandShape.shared())
 
 
 func _process(delta: float) -> void:
