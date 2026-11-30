@@ -94,18 +94,20 @@ jobs:
           done
           if [ -n "$stalled" ] && kill -0 $pid 2>/dev/null; then
             godots=$(pgrep -f GdUnitCmdTool || true)
-            sudo apt-get install -y -qq gdb > /dev/null 2>&1
+            sudo apt-get install -y -qq gdb > /dev/null 2>&1 || true
             for godot_pid in $godots; do
               echo "::group::Every thread's stack in Godot $godot_pid (gdb)"
               sudo gdb -batch -p $godot_pid -ex "info threads" -ex "thread apply all bt" 2>&1 | tail -300
               echo "::endgroup::"
-              kill -SEGV $godot_pid 2>/dev/null
+              kill -SEGV $godot_pid 2>/dev/null || true
             done
             sleep 15
-            for godot_pid in $godots; do kill -KILL $godot_pid 2>/dev/null; done
+            for godot_pid in $godots; do kill -KILL $godot_pid 2>/dev/null || true; done
           fi
-          wait $pid
-          code=$?
+          # GitHub runs this with bash -e, so a failing wait would end the step
+          # here, before the logs below are printed.
+          code=0
+          wait $pid || code=$?
           for log in reports/shard_*.log; do
             echo "::group::$log"
             cat "$log"
