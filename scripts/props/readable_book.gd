@@ -2,14 +2,15 @@ class_name ReadableBook
 extends Node3D
 ## A book in the world you can read (Interact): it opens [member book] in the
 ## [BookView]. Reading it can set a flag, so the story knows you have (the
-## old book on fire spirits sets [code]read_fire_spirits[/code], #159).
+## old book on fire spirits sets [code]ship_read_fire_spirits[/code], #159).
 
 ## The book it opens.
 @export var book: Book
 ## What the Interact prompt says.
 @export var prompt: String = "Read the book"
 ## A flag set in [member GameState.dialogue] when it's read, or none.
-@export var read_flag: StringName = &""
+@export_custom(PROPERTY_HINT_NONE, "story:flag")
+var read_flag: StringName = &""
 
 @onready var _reach: Interactable3D = $Reach
 

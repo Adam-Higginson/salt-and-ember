@@ -43,13 +43,13 @@ enum Step {
 
 ## Set (and kept) while the captain is asleep, cold, in the cabin's lee. The
 ## first meal clears it (#244).
-const ASLEEP_FLAG: StringName = &"captain_asleep"
+const ASLEEP_FLAG: StringName = &"ship_captain_asleep"
 ## Set when the lantern has lit the stove.
-const STOVE_FLAG: StringName = &"stove_lit"
+const STOVE_FLAG: StringName = &"ship_stove_lit"
 ## Set by the captain's talk once he's said his few words.
-const STIRRED_FLAG: StringName = &"captain_stirred"
+const STIRRED_FLAG: StringName = &"ship_captain_stirred"
 ## Set when it's over and the first quest begins.
-const QUEST_FLAG: StringName = &"first_quest_begun"
+const QUEST_FLAG: StringName = &"ship_first_quest_begun"
 ## The cutscene file: a section [code]stove[/code].
 const CUTSCENE: StringName = &"awakening"
 
@@ -192,7 +192,7 @@ func is_captain_asleep() -> bool:
 
 
 # The cutscene, if there is one to play it with, and then the lighting (which
-# the script may already have started with its stove_lit flag).
+# the script may already have started with its ship_stove_lit flag).
 func _play_stove(who: Player3D) -> void:
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and conversation.play(CUTSCENE, who, &"stove"):

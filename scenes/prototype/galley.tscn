@@ -738,7 +738,7 @@ transform = Transform3D(-0.8569, 0, 0.5155, 0, 1, 0, -0.5155, 0, -0.8569, 4.55, 
 [node name="GalleyChest" parent="." instance=ExtResource("320_chest")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.65, 1, 3.2)
 contents = ExtResource("321_knife")
-flag = &"opened_galley_chest"
+flag = &"ship_opened_galley_chest"
 
 [node name="Motes" type="GPUParticles3D" parent="." unique_id=2009697152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.3, 4.8)

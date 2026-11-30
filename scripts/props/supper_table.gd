@@ -30,10 +30,12 @@ const GROUP: StringName = &"supper_tables"
 @export var remedy: Item
 ## The cutscene the remedy plays: a file in [code]data/dialogue[/code]. It
 ## clears his low flag.
-@export var remedy_scene: StringName = &"remedy"
+@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+var remedy_scene: StringName = &"remedy"
 ## The cutscene of him eating something else while he's low, hinting at
 ## what he needs.
-@export var hint_scene: StringName = &"supper_hint"
+@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+var hint_scene: StringName = &"supper_hint"
 
 ## The bowl or plate set here, with its dish, or null.
 var place: ItemInstance:
@@ -189,8 +191,8 @@ func _eat_sadly(player: Player3D, spirit: LanternSpirit, food: ItemInstance) -> 
 	shared.emit(food, 0.0)
 	var plain: bool = food.item.id == &"tomato_soup"
 	if plain:
-		Game.dialogue.set_flag(&"served_plain_soup")
-		Game.dialogue.set_flag(&"supper_plain_soup")
+		Game.dialogue.set_flag(&"ship_served_plain_soup")
+		Game.dialogue.set_flag(&"ship_supper_plain_soup")
 	var conversation: Conversation = Conversation.find(self)
 	var played: bool = conversation != null and conversation.play(hint_scene, player)
 	if not played and spirit != null:
@@ -200,7 +202,7 @@ func _eat_sadly(player: Player3D, spirit: LanternSpirit, food: ItemInstance) -> 
 			await conversation.ended
 		else:
 			await get_tree().create_timer(eat_seconds).timeout
-		Game.dialogue.clear(&"supper_plain_soup")
+		Game.dialogue.clear(&"ship_supper_plain_soup")
 		_eating = false
 		return
 	_finish_eating.call_deferred(food, eat_seconds)

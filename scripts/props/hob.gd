@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 
 func _remember_remedy(food: ItemInstance) -> void:
 	if food.item.id == &"spicy_tomato_soup":
-		Game.dialogue.set_flag(&"cooked_remedy")
+		Game.dialogue.set_flag(&"ship_cooked_remedy")
 
 
 func _on_item_changed(item: ItemInstance) -> void:

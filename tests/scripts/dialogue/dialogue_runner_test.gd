@@ -76,25 +76,25 @@ func test_a_choice_out_of_range_is_ignored() -> void:
 
 
 func test_a_guard_skips_only_the_statement_after_it() -> void:
-	_start("? met_heron\nheron: You again.\nheron: Hm.")
+	_start("? ship_met_heron\nheron: You again.\nheron: Hm.")
 
 	assert_array(_said).contains_exactly(["heron: Hm."])
 
 
 func test_a_guard_that_holds_lets_its_statement_run() -> void:
-	_state.set_flag(&"met_heron")
-	_start("? met_heron\nheron: You again.\nheron: Hm.")
+	_state.set_flag(&"ship_met_heron")
+	_start("? ship_met_heron\nheron: You again.\nheron: Hm.")
 
 	assert_array(_said).contains_exactly(["heron: You again."])
 
 
 func test_else_runs_only_when_the_guard_before_it_failed() -> void:
-	_start("? met_heron\nheron: You again.\n? else\nheron: Who are you?")
+	_start("? ship_met_heron\nheron: You again.\n? else\nheron: Who are you?")
 	assert_array(_said).contains_exactly(["heron: Who are you?"])
 
 	before_test()
-	_state.set_flag(&"met_heron")
-	_start("? met_heron\nheron: You again.\n? else\nheron: Who are you?")
+	_state.set_flag(&"ship_met_heron")
+	_start("? ship_met_heron\nheron: You again.\n? else\nheron: Who are you?")
 	_runner.advance()
 	assert_array(_said).contains_exactly(["heron: You again."])
 
@@ -107,12 +107,12 @@ func test_a_guard_on_a_jump_branches_a_whole_section() -> void:
 
 
 func test_set_add_and_clear_change_the_flags() -> void:
-	_state.set_flag(&"news_fish")
-	_start("set met_heron\nset visits + 2\nset visits + 1\nclear news_fish\nheron: Hm.")
+	_state.set_flag(&"ship_news_fish")
+	_start("set ship_met_heron\nset visits + 2\nset visits + 1\nclear ship_news_fish\nheron: Hm.")
 
-	assert_int(_state.value(&"met_heron")).is_equal(1)
+	assert_int(_state.value(&"ship_met_heron")).is_equal(1)
 	assert_int(_state.value(&"visits")).is_equal(3)
-	assert_int(_state.value(&"news_fish")).is_equal(0)
+	assert_int(_state.value(&"ship_news_fish")).is_equal(0)
 
 
 func test_a_flag_set_earlier_changes_a_guard_later_in_the_same_talk() -> void:
@@ -122,8 +122,8 @@ func test_a_flag_set_earlier_changes_a_guard_later_in_the_same_talk() -> void:
 
 
 func test_choices_whose_guard_fails_are_left_out() -> void:
-	_state.set_flag(&"asked_heading")
-	_start("- Weather? -> END\n? not asked_heading\n- Heading? -> END\n- Bye. -> END")
+	_state.set_flag(&"ship_asked_heading")
+	_start("- Weather? -> END\n? not ship_asked_heading\n- Heading? -> END\n- Bye. -> END")
 
 	var texts: PackedStringArray = PackedStringArray()
 	for choice: DialogueStep in _runner.choices:

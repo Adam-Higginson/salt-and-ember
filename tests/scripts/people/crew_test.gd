@@ -113,17 +113,17 @@ func test_near_him_he_says_it_and_far_from_him_its_news_for_later() -> void:
 	await physics_ticks(runner, 5)
 
 	assert_bool(spirit.is_in_earshot()).is_true()
-	assert_bool(spirit.tell(&"caught", &"news_fish")).is_true()
+	assert_bool(spirit.tell(&"caught", &"ship_news_fish")).is_true()
 	var said: String = spirit.saying()
 	assert_bool(said in moment_lines(&"caught")).is_true()
-	assert_bool(Game.dialogue.is_set(&"news_fish")).is_false()
+	assert_bool(Game.dialogue.is_set(&"ship_news_fish")).is_false()
 
 	place_player_3d(runner, ON_DECK)
 	await physics_ticks(runner, 5)
 	assert_bool(spirit.is_in_earshot()).is_false()
-	assert_bool(spirit.tell(&"caught", &"news_fish")).is_false()
+	assert_bool(spirit.tell(&"caught", &"ship_news_fish")).is_false()
 	assert_str(spirit.saying()).is_equal(said)
-	assert_bool(Game.dialogue.is_set(&"news_fish")).is_true()
+	assert_bool(Game.dialogue.is_set(&"ship_news_fish")).is_true()
 
 
 func test_told_to_leave_home_he_follows_at_your_shoulder() -> void:

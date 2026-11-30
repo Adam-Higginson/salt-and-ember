@@ -52,6 +52,6 @@ heron: Hm?
 @shot the_lookout cut
 @look lantern surprised
 lantern: Look!
-set arriving
+set cove_arriving
 @fade out 2.0
 @travel cove

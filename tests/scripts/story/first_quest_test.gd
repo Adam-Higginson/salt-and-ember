@@ -27,8 +27,8 @@ func test_low_he_is_dim_tired_and_silent_with_his_glass_whole() -> void:
 	assert_int(spirit.everyday_expression()).is_equal(LanternFace.Look.TIRED)
 	assert_bool(spirit.face().cracked).is_false()
 	assert_float(spirit.warmth).is_equal(spirit.min_warmth)
-	assert_bool(spirit.tell(&"caught", &"news_fish")).is_false()
-	assert_bool(Game.dialogue.is_set(&"news_fish")).is_false()
+	assert_bool(spirit.tell(&"caught", &"ship_news_fish")).is_false()
+	assert_bool(Game.dialogue.is_set(&"ship_news_fish")).is_false()
 	spirit.remark(&"caught")
 	assert_str(spirit.saying()).is_empty()
 	assert_bool((spirit.get_node("Voice") as Speaker).muted).is_true()
@@ -165,12 +165,12 @@ func test_filling_a_pan_at_the_butt_remembers_you_fetched_water() -> void:
 
 func test_the_captain_sends_you_to_the_books_then_hints_at_the_water() -> void:
 	var state: DialogueState = DialogueState.new()
-	state.set_flag(&"met_heron")
+	state.set_flag(&"ship_met_heron")
 	state.set_flag(LanternSpirit.LOW_FLAG)
 
 	var before_reading: String = " ".join(_said(&"heron", state)).to_lower()
 	assert_str(before_reading).contains("cookbook")
-	state.set_flag(&"read_fire_spirits")
+	state.set_flag(&"ship_read_fire_spirits")
 	var after_reading: String = " ".join(_said(&"heron", state)).to_lower()
 	assert_str(after_reading).contains("soup")
 	assert_str(after_reading).not_contains("rain")
@@ -197,7 +197,7 @@ func test_low_once_youve_read_the_old_book_he_thinks_of_spicy_food() -> void:
 	var state: DialogueState = DialogueState.new()
 	state.set_fact(&"night", func() -> int: return 1)
 	state.set_flag(LanternSpirit.LOW_FLAG)
-	state.set_flag(&"read_fire_spirits")
+	state.set_flag(&"ship_read_fire_spirits")
 
 	assert_array(Array(_said(&"lantern", state))).is_equal(["Oh, hello again!", "Spicy food?",
 			"I do like spicy food.", "I don't think I've ever had any, though."])

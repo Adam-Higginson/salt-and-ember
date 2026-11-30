@@ -394,7 +394,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21.00, 1.0, 7.64)
 [node name="BeachChest" parent="." instance=ExtResource("187_chest")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.8, 0.28, 5.6)
 item = ExtResource("40_pan")
-flag = &"opened_beach_chest"
+flag = &"cove_opened_beach_chest"
 
 [node name="NearCrab" parent="." instance=ExtResource("37_crab")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.00, 1.6, 1.94)

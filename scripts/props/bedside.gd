@@ -19,15 +19,16 @@ signal woke(morning: bool)
 signal voyage_began
 
 ## Set by the deck talk: you've been sent to bed, and the island's next.
-const BOUND_FLAG: StringName = &"deck_talk"
+const BOUND_FLAG: StringName = &"ship_deck_talk"
 ## Set once you've reached the island: the voyage is behind you.
-const ARRIVED_FLAG: StringName = &"at_cove"
+const ARRIVED_FLAG: StringName = &"cove_arrived"
 
 ## How long you're asleep, with the screen black, in seconds.
 @export var sleep_seconds: float = 1.4
 ## The cutscene that plays when you sleep on the way to the island: a file
 ## in [code]data/dialogue[/code].
-@export var voyage_scene: StringName = &"voyage"
+@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+var voyage_scene: StringName = &"voyage"
 
 ## Whether you're asleep right now.
 var is_sleeping: bool:

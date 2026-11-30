@@ -19,7 +19,7 @@ lantern: Are you a cook?
 - (Hesitate, then nod) -> a_cook
 
 ~ a_cook
-set said_a_cook
+set ship_said_a_cook
 lantern: Oh!
 lantern: Well, that's something!
 heron: Come up on deck when you're ready.

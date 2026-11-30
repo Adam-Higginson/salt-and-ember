@@ -101,7 +101,7 @@ func test_starting_again_carries_on_the_voyage() -> void:
 
 func test_what_conversations_remember_is_saved_and_comes_back() -> void:
 	var state: DialogueState = DialogueState.new()
-	state.set_flag(&"met_heron")
+	state.set_flag(&"ship_met_heron")
 	state.add(&"talked.heron", 3)
 
 	assert_bool(SaveGame.write(SaveGame.capture(null, 1.0, state))).is_true()
@@ -109,7 +109,7 @@ func test_what_conversations_remember_is_saved_and_comes_back() -> void:
 	other.set_flag(&"stale")
 	SaveGame.restore(SaveGame.read(), null, null, other)
 
-	assert_bool(other.is_set(&"met_heron")).is_true()
+	assert_bool(other.is_set(&"ship_met_heron")).is_true()
 	assert_int(other.value(&"talked.heron")).is_equal(3)
 	assert_bool(other.is_set(&"stale")).is_false()
 

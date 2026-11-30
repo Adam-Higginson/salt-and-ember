@@ -32,8 +32,9 @@ const CUTSCENE: StringName = &"chest"
 ## cove's beach (#187).
 @export var item: Item
 ## The conversation flag set once it's opened, so it stays open in a saved
-## voyage. Each chest needs its own ([code]opened_galley_chest[/code]).
-@export var flag: StringName = &""
+## voyage. Each chest needs its own ([code]ship_opened_galley_chest[/code]).
+@export_custom(PROPERTY_HINT_NONE, "story:flag")
+var flag: StringName = &""
 ## How far the lid swings open, in degrees, and how long it takes.
 @export var open_degrees: float = 105.0
 @export var open_seconds: float = 0.8
