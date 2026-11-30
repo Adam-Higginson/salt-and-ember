@@ -300,6 +300,18 @@ static var _piece_to: PackedVector3Array = PackedVector3Array()
 static var _piece_line: PackedInt32Array = PackedInt32Array()
 static var _piece_along: PackedFloat32Array = PackedFloat32Array()
 static var _cells: Dictionary = {}
+## The one shape most callers share (see [method shared]).
+static var _shared: HomeIslandShape = null
+
+
+
+## One shape for everyone to read (#333). A shape never changes once built,
+## and building one takes about 60 ms, so code that only reads heights and
+## paths uses this rather than making its own.
+static func shared() -> HomeIslandShape:
+	if _shared == null:
+		_shared = HomeIslandShape.new()
+	return _shared
 
 
 func _init() -> void:

@@ -54,7 +54,7 @@ const PROP_SINK: float = 0.04
 ## The plants, once built.
 var plants: IslandPlants = null
 
-var _shape: HomeIslandShape = HomeIslandShape.new()
+var _shape: HomeIslandShape = HomeIslandShape.shared()
 
 
 func _ready() -> void:

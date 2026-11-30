@@ -31,8 +31,6 @@ const MAX_DRIFT: float = 3.75
 ## sweeps close to the boat or the camera.
 const GROUND_MARGIN: float = 9.0
 const FLUSHED_HEIGHT: Vector2 = Vector2(13.0, 17.0)
-## The land's heights, for keeping loops clear of it.
-static var _shape: HomeIslandShape = null
 
 ## Changes how this gull behaves (its nerve, which way it circles, how long it
 ## stays away). The same seed always gives the same gull.
@@ -115,12 +113,11 @@ func step(delta: float, boat: Vector3, wind: WindModel) -> void:
 ## The height a loop round [param centre] at [param radius] should be flown at:
 ## [param wanted], or higher if the ground under any of it needs the margin.
 static func loop_height(centre: Vector2, radius: float, wanted: float) -> float:
-	if _shape == null:
-		_shape = HomeIslandShape.new()
+	var shape: HomeIslandShape = HomeIslandShape.shared()
 	var highest: float = -INF
 	for i: int in 96:
 		var at: Vector2 = centre + Vector2.from_angle(TAU * float(i) / 96.0) * radius
-		highest = maxf(highest, _shape.height_at(at.x, at.y))
+		highest = maxf(highest, shape.height_at(at.x, at.y))
 	return maxf(wanted, highest + GROUND_MARGIN)
 
 
