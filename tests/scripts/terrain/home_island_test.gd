@@ -22,6 +22,17 @@ const HOVER: float = 0.1
 var _shape: HomeIslandShape = HomeIslandShape.new()
 
 
+func test_the_shared_shape_is_made_once_and_matches_a_new_one() -> void:
+	# Everyone reading the island shares one shape (#333): the same one each
+	# time, with the same ground as a freshly made one.
+	assert_object(HomeIslandShape.shared()).is_same(HomeIslandShape.shared())
+	for at: Vector2 in [Vector2(0, 0), Vector2(12, -8), Vector2(-30, 25), Vector2(90, 90)]:
+		assert_float(HomeIslandShape.shared().height_at(at.x, at.y)).is_equal_approx(
+				_shape.height_at(at.x, at.y), 0.0001)
+		assert_vector(HomeIslandShape.shared().path_at(at.x, at.y)).is_equal_approx(
+				_shape.path_at(at.x, at.y), Vector2(0.0001, 0.0001))
+
+
 func test_the_shapes_shelves_are_at_their_buildings_heights() -> void:
 	for shelf: Dictionary in HomeIslandShape.SHELVES:
 		var pos: Vector3 = shelf["pos"]

@@ -19,7 +19,7 @@ jobs:
     name: gdUnit4
     runs-on: ubuntu-latest
     # A backstop: the test run below stops itself well before this.
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -47,52 +47,85 @@ jobs:
           "$GODOT" --version
           "$GODOT" --headless --path . --import
 
-      # The same command gdUnit4-action ran, through gdUnit's own command line tool:
-      # --headless: nothing is drawn, like run_tests.sh. Drawn on the CPU-only
-      #   runner, every frame of the lit 3D scenes made CI take nearly ten minutes.
-      # -c runs every test instead of stopping a suite at its first failure.
-      # --fixed-fps 60 runs frames back to back at a fixed 1/60 s each instead
-      #   of waiting for the real clock, so the suite finishes in a minute or two.
-      # --ignoreHeadlessMode lets gdUnit v6 run scene tests headless.
+      # How long each suite took last time, so run_tests.sh can share the
+      # suites out evenly between the copies of Godot. A PR's run reads the
+      # times main's last run saved; every run saves its own.
+      - name: Restore the suite times
+        uses: actions/cache/restore@v4
+        with:
+          path: reports/suite_times.txt
+          key: suite-times-${{ github.run_id }}
+          restore-keys: suite-times-
+
+      # run_tests.sh, as on our own machines: the suites split across one copy
+      # of Godot per core (the runner has four), headless, with -c and
+      # --fixed-fps 60 (see its header). Each copy's output is in
+      # reports/shard_<n>.log.
       #
-      # If Godot hasn't finished after 8 minutes it has hung (it has, now and
-      # then, after every test passed). Then:
-      # 1. gdb attaches and prints every thread's stack, which works even when
-      #    Godot is stuck so late in shutting down that its own crash handler
-      #    is already off.
+      # A hang (Godot has, now and then, stuck after every test passed) shows
+      # as every copy going quiet. If no copy has written a line for 3 minutes
+      # (no test takes a minute), or the whole run passes 13 minutes, then:
+      # 1. gdb attaches to each copy still running and prints every thread's
+      #    stack, which works even when Godot is stuck so late in shutting down
+      #    that its own crash handler is already off.
       # 2. SIGSEGV makes Godot's crash handler print its own backtrace,
       #    including the GDScript one, if it's still on.
+      # A copy that finished just as the check fired is not a hang: then the
+      # run's own exit code stands (#333).
       - name: Run the tests
         run: |
-          "$GODOT" --path . -s -d --remote-debug tcp://127.0.0.1:0 \
-              res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
-              --headless --audio-driver Dummy --add res://tests \
-              -c --fixed-fps 60 --ignoreHeadlessMode > godot.log 2>&1 &
+          export GODOT_BIN="$GODOT" GODOT_ARGS="--audio-driver Dummy" JOBS=$(nproc)
+          mkdir -p reports
+          ./run_tests.sh > run_tests.log 2>&1 &
           pid=$!
-          tail -f --pid=$pid godot.log &
-          for second in $(seq 480); do
-            kill -0 $pid 2>/dev/null || break
-            sleep 1
+          started=$(date +%s)
+          stalled=""
+          while kill -0 $pid 2>/dev/null; do
+            sleep 5
+            now=$(date +%s)
+            newest=$(stat -c %Y reports/shard_*.log 2>/dev/null | sort -n | tail -1)
+            newest=${newest:-$started}
+            if [ $(( now - newest )) -ge 180 ]; then
+              stalled="no copy of Godot has written anything for 3 minutes"
+            elif [ $(( now - started )) -ge 780 ]; then
+              stalled="the tests have run for 13 minutes"
+            fi
+            [ -n "$stalled" ] && break
           done
-          if kill -0 $pid 2>/dev/null; then
-            echo "::group::Every thread's stack (gdb)"
-            sudo apt-get install -y -qq gdb > /dev/null 2>&1
-            sudo gdb -batch -p $pid -ex "info threads" -ex "thread apply all bt" 2>&1 | tail -300
-            echo "::endgroup::"
-            kill -SEGV $pid
+          if [ -n "$stalled" ] && kill -0 $pid 2>/dev/null; then
+            godots=$(pgrep -f GdUnitCmdTool || true)
+            sudo apt-get install -y -qq gdb > /dev/null 2>&1 || true
+            for godot_pid in $godots; do
+              echo "::group::Every thread's stack in Godot $godot_pid (gdb)"
+              sudo gdb -batch -p $godot_pid -ex "info threads" -ex "thread apply all bt" 2>&1 | tail -300
+              echo "::endgroup::"
+              kill -SEGV $godot_pid 2>/dev/null || true
+            done
             sleep 15
-            kill -KILL $pid 2>/dev/null
-            wait $pid 2>/dev/null
-            sleep 1
-            echo "::error::Godot hung and was stopped after 8 minutes. The thread stacks and backtrace above show where it was stuck."
-            echo "Run tests ends with 124"
+            for godot_pid in $godots; do kill -KILL $godot_pid 2>/dev/null || true; done
+          fi
+          # GitHub runs this with bash -e, so a failing wait would end the step
+          # here, before the logs below are printed.
+          code=0
+          wait $pid || code=$?
+          for log in reports/shard_*.log; do
+            echo "::group::$log"
+            cat "$log"
+            echo "::endgroup::"
+          done
+          cat run_tests.log
+          if [ -n "$stalled" ] && [ $code -ne 0 ]; then
+            echo "::error::Godot hung and was stopped: $stalled. The thread stacks and backtrace in the shard logs above show where it was stuck."
             exit 124
           fi
-          wait $pid
-          code=$?
-          sleep 1
-          echo "Run tests ends with $code"
           exit $code
+
+      - name: Save the suite times
+        if: ${{ success() }}
+        uses: actions/cache/save@v4
+        with:
+          path: reports/suite_times.txt
+          key: suite-times-${{ github.run_id }}
 
       # The reporter creates its check run, then updates it half a second later.
       # GitHub sometimes hasn't caught up and answers the update with 404, which
@@ -119,5 +152,5 @@ jobs:
         with:
           name: godot-log
           path: |
-            godot.log
+            run_tests.log
             reports/

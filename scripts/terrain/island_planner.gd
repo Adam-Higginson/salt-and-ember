@@ -210,7 +210,7 @@ const SLOPE_STEP: float = 0.75
 ## The formations, once planned.
 var formations: Array[Formation] = []
 
-var _shape: HomeIslandShape = HomeIslandShape.new()
+var _shape: HomeIslandShape = HomeIslandShape.shared()
 var _height: Callable
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _spots: Array[Spot] = []

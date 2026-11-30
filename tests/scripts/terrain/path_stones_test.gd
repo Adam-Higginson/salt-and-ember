@@ -52,3 +52,14 @@ func test_the_paths_get_steps_stepping_stones_and_pebbles() -> void:
 	assert_int(counts["Steps"]).is_between(steps, steps * 3)
 	assert_int(counts["SteppingStones"]).is_greater(20)
 	assert_int(counts["Pebbles"]).is_greater(300)
+
+
+func test_the_stones_are_quick_to_lay_without_a_ground() -> void:
+	# Without a ground each stone reads the island's shape. Making a new shape
+	# for every stone took minutes on CI (#333); it should take well under a
+	# second, so ten seconds still allows for a slow runner.
+	var stones: PathStones = auto_free(PathStones.new())
+	add_child(stones)
+	var started: int = Time.get_ticks_msec()
+	stones.build(IslandDressing.STONE_MATERIAL)
+	assert_int(Time.get_ticks_msec() - started).is_less(10000)

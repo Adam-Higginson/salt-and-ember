@@ -369,3 +369,23 @@ func _carpet_at(at: Vector3) -> Array[Node]:
 
 func _height(x: float, z: float) -> float:
 	return GroundSnap.height_at(_terrain, x, z)
+
+
+func test_it_grows_round_the_camera_by_itself_unless_tests_turn_that_off() -> void:
+	# The test base turns growing by itself off (#333); the game leaves it on.
+	assert_bool(IslandGrass.grows_by_itself).is_false()
+	var island: Node3D = auto_free((load(ISLAND) as PackedScene).instantiate() as Node3D)
+	var camera: Camera3D = Camera3D.new()
+	camera.position = LOOKS[2]
+	island.add_child(camera)
+	add_child(island)
+	camera.make_current()
+	var grass: IslandGrass = island.get_node("Grass") as IslandGrass
+	for i: int in 3:
+		await get_tree().process_frame
+	assert_int(grass.chunks.size()).is_equal(0)
+	IslandGrass.grows_by_itself = true
+	for i: int in 3:
+		await get_tree().process_frame
+	IslandGrass.grows_by_itself = false
+	assert_int(grass.chunks.size()).is_greater(0)
