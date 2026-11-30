@@ -77,16 +77,37 @@ var stones: int = 0
 var stepping_stones: int = 0
 var sprays: int = 0
 
-var _shape: HomeIslandShape = HomeIslandShape.new()
+## The course (x, z), from the spring down to the sea. Empty: the island's own
+## ([method HomeIslandShape.stream_course]).
+var course: PackedVector2Array = PackedVector2Array()
+## Half the width of the flat bed, and how much wider the plunge pool at a
+## fall's foot is (as a share), in metres.
+var bed: float = HomeIslandShape.STREAM_BED
+var plunge_wider: float = HomeIslandShape.STREAM_PLUNGE_WIDER
+## How much the stream swells and narrows as it goes (a share of its width).
+var swell_amount: float = 0.45
+## What the water's randomness is seeded from.
+var seed_value: int = 317
+## How far (x, z) is from the nearest path; without it the island's shape
+## answers.
+var path_distance: Callable = Callable()
+## The paths' walked points, for the fords; without them the island's own.
+var walked_paths: Array[PackedVector3Array] = []
+## Whether [member walked_paths] is the answer even when it is empty.
+var own_paths: bool = false
+
+var _along: PackedFloat32Array = PackedFloat32Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _puff_mesh: QuadMesh = null
 
 
 ## Lays the water and the stones. [param stone_material] draws the stones.
 func build(stone_material: Material) -> void:
-	_rng.seed = 317
+	_rng.seed = seed_value
 	# Where each cross-piece is, how far along, and the water's height there.
-	var course: PackedVector2Array = HomeIslandShape.stream_course()
+	if course.is_empty():
+		course = HomeIslandShape.stream_course()
+	_measure()
 	var points: PackedVector2Array = PackedVector2Array()
 	var far: PackedFloat32Array = PackedFloat32Array()
 	var surface: PackedFloat32Array = PackedFloat32Array()
@@ -150,10 +171,10 @@ func build(stone_material: Material) -> void:
 		var flow: Vector2 = (points[ahead] - points[behind]).normalized()
 		var across: Vector2 = flow.orthogonal()
 		var steep: float = steeps[i]
-		var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(far[i])
+		var bed_half: float = bed * width_at(far[i])
 		# As wide as its bed all the way down a fall (narrower, the bed's
 		# pebbles showed beside it), and wide in the plunge pool at its foot.
-		var half: float = (bed_half * (1.0 + HomeIslandShape.STREAM_PLUNGE_WIDER * churns[i])
+		var half: float = (bed_half * (1.0 + plunge_wider * churns[i])
 				+ PAST_BED)
 		var deep: float = lerpf(DEPTH, FALL_DEPTH, steep)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
@@ -184,7 +205,7 @@ func build(stone_material: Material) -> void:
 				indices.append_array(PackedInt32Array([base, base + 1, base + ACROSS,
 						base + 1, base + ACROSS + 1, base + ACROSS]))
 		# Stones along the banks and in the water, but not on a path.
-		if _shape.path_at(point.x, point.y).x < PATH_CLEAR:
+		if _path_near(Vector2(point.x, point.y)) < PATH_CLEAR:
 			continue
 		# None on a fall or in its plunge pool: they heaped up there and hid
 		# the water (the falls have their own rocks).
@@ -252,7 +273,7 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 			continue
 		var flow: Vector2 = (points[last] - points[lip]).normalized()
 		var across: Vector2 = flow.orthogonal()
-		if _shape.path_at(points[lip].x, points[lip].y).x > PATH_CLEAR:
+		if _path_near(Vector2(points[lip].x, points[lip].y)) > PATH_CLEAR:
 			for side: float in [-1.0, 1.0]:
 				var size: float = _rng.randf_range(LIP_SIZE.x, LIP_SIZE.y)
 				# A little back from the edge, standing on the ground there.
@@ -265,7 +286,7 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 			var side: float = -1.0 if k % 2 == 0 else 1.0
 			var at: Vector2 = points[last] + across * side * _rng.randf_range(1.05, 1.5) \
 					+ flow * _rng.randf_range(0.0, 0.9)
-			if _shape.path_at(at.x, at.y).x < PATH_CLEAR:
+			if _path_near(Vector2(at.x, at.y)) < PATH_CLEAR:
 				continue
 			spots.append(_stone(at, _height(at) + size * 0.55, size))
 			tints.append(_tint())
@@ -373,14 +394,13 @@ func _round_fade() -> GradientTexture2D:
 func _lay_stepping_stones(stone_material: Material) -> void:
 	var spots: Array[Transform3D] = []
 	var tints: PackedColorArray = PackedColorArray()
-	for path: PackedVector3Array in HomeIslandShape.walked(STEPPING_EVERY):
+	for path: PackedVector3Array in _walked():
 		for i: int in path.size():
 			var here: Vector3 = path[i]
-			var stream: Vector2 = _shape.stream_at(here.x, here.z)
+			var stream: Vector2 = stream_at(here.x, here.z)
 			if stream.x == INF:
 				continue
-			var bed_half: float = HomeIslandShape.STREAM_BED * HomeIslandShape.stream_width(
-					stream.y * HomeIslandShape.stream_length())
+			var bed_half: float = bed * width_at(stream.y * _along[_along.size() - 1])
 			if stream.x > bed_half + STEPPING_PAST:
 				continue
 			var next: Vector3 = path[mini(i + 1, path.size() - 1)]
@@ -468,4 +488,56 @@ func _height(at: Vector2) -> float:
 		var h: float = ground.call(at.x, at.y)
 		if not is_nan(h):
 			return h
-	return _shape.height_at(at.x, at.y)
+	return HomeIslandShape.shared().height_at(at.x, at.y)
+
+
+## How wide the stream is [param far] metres along its course, as a multiple
+## of [member bed]: it swells and narrows as it goes, and starts as a small
+## pool at its spring.
+func width_at(far: float) -> float:
+	var swell: float = 0.5 + 0.5 * sin(far * 0.83 + 1.3) * sin(far * 0.31 + 0.4)
+	var pool: float = 1.0 - smoothstep(0.0, 3.0, far)
+	return 0.8 + swell_amount * swell + 0.6 * pool
+
+
+## How far (x, z) is from the middle of the stream and how far along it the
+## nearest point is (0 at the spring, 1 at the sea): x the distance (INF
+## when there is no course), y the share.
+func stream_at(x: float, z: float) -> Vector2:
+	_measure()
+	var p: Vector2 = Vector2(x, z)
+	var best: Vector2 = Vector2(INF, 0.0)
+	if _along.size() < 2:
+		return best
+	var total: float = _along[_along.size() - 1]
+	for i: int in course.size() - 1:
+		var a: Vector2 = course[i]
+		var ab: Vector2 = course[i + 1] - a
+		var t: float = clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.000001), 0.0, 1.0)
+		var d: float = p.distance_to(a + ab * t)
+		if d < best.x:
+			best = Vector2(d, (_along[i] + ab.length() * t) / maxf(total, 0.001))
+	return best
+
+
+## The distance along the course of each of its points.
+func _measure() -> void:
+	if course.is_empty():
+		course = HomeIslandShape.stream_course()
+	if _along.size() == course.size():
+		return
+	_along = PackedFloat32Array([0.0])
+	for i: int in range(1, course.size()):
+		_along.append(_along[i - 1] + course[i - 1].distance_to(course[i]))
+
+
+func _path_near(at: Vector2) -> float:
+	if path_distance.is_valid():
+		return path_distance.call(at.x, at.y)
+	return HomeIslandShape.shared().path_at(at.x, at.y).x
+
+
+func _walked() -> Array[PackedVector3Array]:
+	if own_paths or not walked_paths.is_empty():
+		return walked_paths
+	return HomeIslandShape.walked(STEPPING_EVERY)
