@@ -105,6 +105,12 @@ func drawn_count() -> int:
 func _keep(made: Node3D) -> void:
 	made.set_meta(_DRAWN, true)
 	add_child(made, false, INTERNAL_MODE_BACK)
+	# The editor only lets you click what has an owner. Owned by this piece
+	# (as an instanced scene's own nodes are), a click on it picks the piece,
+	# and it still isn't saved with the scene the piece is in. Not when this
+	# piece is itself the scene being edited: there it would be saved.
+	if Engine.is_editor_hint() and get_tree().edited_scene_root != self:
+		made.owner = self
 
 
 ## Tells the rock's shader where the ground at its foot and its own top are
