@@ -49,7 +49,7 @@ func test_saving_the_island_writes_no_geometry_even_as_the_editor_owns_the_drawn
 	for piece: Node in island.find_children("*", "IslandPiece", true, false):
 		pieces += 1
 		for child: Node in piece.get_children(true):
-			if child.has_meta(&"island_piece_drawn"):
+			if child.has_meta(&"unsaved_drawn"):
 				child.owner = piece
 	assert_int(pieces).is_greater(100)
 	var packed: PackedScene = PackedScene.new()
@@ -62,7 +62,7 @@ func test_saving_the_island_writes_no_geometry_even_as_the_editor_owns_the_drawn
 	assert_str(text).is_not_empty()
 	assert_array(_geometry_in(text)).override_failure_message(
 			"Saving the island wrote geometry into it").is_empty()
-	assert_bool(text.contains("island_piece_drawn")).is_false()
+	assert_bool(text.contains("unsaved_drawn")).is_false()
 
 
 func _region_times() -> Dictionary:
