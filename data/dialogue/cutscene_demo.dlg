@@ -1,0 +1,25 @@
+# A demo of the cutscene commands on the home island (#328). It is not part
+# of the story: delete this file, data/beats/demo_sit.tres and the
+# CutsceneDemo node in home_waters.tscn when you no longer want it.
+# Try it: F5, then F3 and pick "Demo: sit and talk". Edit, save, F8 to replay
+# in place, F7 to restart the whole beat.
+#
+# The .dlg is the spine: lines, @anim, @place and @shot cuts live here.
+# Timeline clips (@play) are only for camera moves and motion between lines.
+# Nothing here stands anybody up at the end, so your twin stays sat (the
+# island's routine waits). Add "@anim twin Sitting_Exit" to stand them, and
+# "@home twin" to hand them back to their routine.
+
+~ start
+@place player demo_seat_left
+@place twin demo_seat_right
+@shot demo_wide cut
+@anim player Sitting_Enter hold
+@anim twin Sitting_Enter hold
+@wait 1.5
+@anim player Sitting_Idle loop
+@anim twin Sitting_Idle loop
+twin: (a placeholder line: write your own.)
+@shot demo_close cut
+lantern: (a placeholder line from the lantern.)
+twin: (and one more from your twin.)

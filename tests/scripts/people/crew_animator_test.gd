@@ -97,6 +97,43 @@ func test_plays_the_models_animations_and_loops_them() -> void:
 	assert_str(player.current_animation).is_equal(IDLE)
 
 
+func test_a_directed_pose_holds_against_the_talk_moods_until_released() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+
+	assert_bool(animator.direct(LISTEN, &"hold")).is_true()
+	animator.hear_line(HERON_PERSON)
+
+	assert_bool(animator.is_directed()).is_true()
+	assert_str(player.current_animation).is_equal(LISTEN)
+	# Held, it doesn't loop; and once let go the clip loops as it did before.
+	assert_int(player.get_animation(LISTEN).loop_mode).is_equal(Animation.LOOP_NONE)
+	animator.release_pose()
+	assert_int(player.get_animation(LISTEN).loop_mode).is_equal(Animation.LOOP_LINEAR)
+	assert_str(player.current_animation).is_equal(TALK_A)
+
+
+func test_a_directed_pose_played_once_hands_back_when_it_ends() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	player.get_animation(LISTEN).length = 0.1
+
+	assert_bool(animator.direct(LISTEN)).is_true()
+	assert_bool(animator.is_directed()).is_true()
+	await get_tree().create_timer(0.3).timeout
+
+	assert_bool(animator.is_directed()).is_false()
+	assert_str(player.current_animation).is_equal(IDLE)
+
+
+func test_directing_a_clip_the_model_hasnt_got_is_refused() -> void:
+	var animator: CrewAnimator = _animator()
+	_dress_with_stand_in(animator)
+
+	assert_bool(animator.direct(&"nothing", &"loop")).is_false()
+	assert_bool(animator.is_directed()).is_false()
+
+
 func test_an_idle_chosen_later_loops_too() -> void:
 	var animator: CrewAnimator = _animator()
 	var player: AnimationPlayer = _dress_with_stand_in(animator)

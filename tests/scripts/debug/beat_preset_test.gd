@@ -91,9 +91,12 @@ func test_the_ashore_beat_leaves_you_free_to_walk() -> void:
 
 func test_presets_come_in_picker_order() -> void:
 	var ids: Array[StringName] = []
+	var story: Array[StringName] = [&"home_opening", &"home_ashore", &"home_stew"]
 	for preset: BeatPreset in BeatLibrary.all():
-		ids.append(preset.id())
-	assert_array(ids).is_equal([&"home_opening", &"home_ashore", &"home_stew"])
+		# The demo beats (#328) come after, and can be deleted: not checked here.
+		if story.has(preset.id()):
+			ids.append(preset.id())
+	assert_array(ids).is_equal(story)
 
 
 func test_a_run_of_just_a_dot_is_a_problem_not_a_crash() -> void:

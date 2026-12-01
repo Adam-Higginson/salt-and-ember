@@ -41,6 +41,12 @@ const CLIP_CUES: PackedStringArray = ["play", "start", "queue"]
 const MARK_CUES: PackedStringArray = ["place", "go", "walk", "send", "face"]
 ## What [code]@walk[/code] and [code]@send[/code] may say instead of a mark.
 const HOME: String = "home"
+## The people whose clips [code]@anim[/code] checks: the ones whose model is a
+## kid's [CharacterModel], whose clip names are in data/characters. The other
+## islanders' clips come from Meshy files that aren't in the repo (or CI), so
+## they aren't checked: a wrong one is a warning in the game when it plays.
+const KID_ACTORS: PackedStringArray = ["player", "twin"]
+const CHARACTER_FOLDER: String = "res://data/characters"
 ## What a script calls the player and the lantern, and the camera's free shot. The
 ## same as [ActorCues] and [ShotCues] say, written out here so this can be read
 ## without the game's autoloads (a test keeps them in step).
@@ -77,6 +83,8 @@ var _marks: Dictionary[String, String] = {}
 var _shots: Dictionary[String, String] = {}
 var _clips: Dictionary[String, String] = {}
 var _actors: Dictionary[String, bool] = {}
+## The clip names the kids' models can play, found the first time a script needs them.
+var _kid_clips: Dictionary[String, bool] = {}
 ## Where each flag is set, and whether anything reads it.
 var _sets: Dictionary[StringName, String] = {}
 var _reads: Dictionary[StringName, bool] = {}
@@ -464,6 +472,8 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 			_add(Severity.ERROR, &"shot", place,
 					"@shot %s: no Marker3D in the group 'shots' is called that%s"
 					% [step.args[0], _near(step.args[0], _shots.keys())])
+	elif cue == "anim" and step.args.size() >= 2:
+		_check_anim(step.args[0], step.args[1], place)
 	elif cue == "quest" and step.args.size() == 2 and step.args[0] == "start":
 		if not _all_quests().has(StringName(step.args[1])):
 			_add(Severity.ERROR, &"quest", place,
@@ -480,6 +490,33 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 			_add(Severity.ERROR, &"mark", place,
 					"@%s %s %s: no Marker3D in the group 'marks' is called '%s'%s"
 					% [cue, step.args[0], mark, mark, _near(mark, _marks.keys())])
+
+
+# @anim [param who] [param clip]: who is somebody, and a kid's clip exists.
+func _check_anim(who: String, clip: String, place: String) -> void:
+	if not _actors.has(who):
+		_add(Severity.ERROR, &"actor", place,
+				"@anim %s %s: nobody is called '%s'%s (a crewmate's Person id, 'player' or "
+				% [who, clip, who, _near(who, _actors.keys())] + "'lantern')")
+		return
+	if not KID_ACTORS.has(who):
+		return
+	if _kid_clips.is_empty():
+		_load_kid_clips()
+	if not _kid_clips.has(clip):
+		_add(Severity.ERROR, &"anim", place,
+				"@anim %s %s: the kids' models (data/characters) have no clip called '%s'%s"
+				% [who, clip, clip, _near(clip, _kid_clips.keys())])
+
+
+# Reads the names of the clips every character in data/characters can play.
+func _load_kid_clips() -> void:
+	for path: String in _files_under(CHARACTER_FOLDER, ["tres"]):
+		var parts: CharacterParts = load(path) as CharacterParts
+		if parts == null:
+			continue
+		for clip: StringName in parts.whole_clips:
+			_kid_clips[String(clip)] = true
 
 
 # ". Did you mean 'x'?" for the one of [param among] nearest [param name].

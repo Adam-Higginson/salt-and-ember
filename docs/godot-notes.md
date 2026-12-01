@@ -1272,6 +1272,23 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 
 **Editor stand-in:** `CharacterModel` is `@tool` and, with `show_in_editor` on, builds the character in the editor so you can place and pose them (`editor_body`, `editor_pose`, `editor_pose_at`). Nodes added by script without an `owner` are never saved into the `.tscn`; that is why no third-party mesh gets committed. Used on the twin (`twin.tscn`).
 
+
+## Cutscene commands on the home island (#328)
+
+**Cue handlers under `Story`.** A `.dlg` line starting with `@` is a *cue*. Each cue is answered by a small node (a `CueHandler`) under the scene's `Story` node: `ShotCues` hears `@shot`, `ActorCues` hears `@place @face @walk @send @home @hide @show @go @anim`, `SpeechCues` hears `@say`, `WaitCues` hears `@wait`, `FadeCues` hears `@fade`, `ClipCues` hears `@play @start @queue`. A scene with a cue but no handler for it warns and carries on. *Ours:* `home_waters.tscn` has all of them (open it, expand `Story`, click each: `ActorCues` and `ShotCues` have a `player` in the Inspector).
+
+**Marks and shots.** A mark is a `Marker3D` in the group `marks`; a shot is a `Marker3D` in the group `shots`. Its node name, in snake_case, is the name the `.dlg` uses (`DemoSeatLeft` or `demo_seat_left`). The blue arrow in the viewport is its `-Z`: the way a person faces on a mark, and the way the camera looks from a shot. Groups are set in the Node dock, Groups tab.
+
+**`Crewmate.directed`.** "A cutscene is directing this person." Any `ActorCues` cue that names a crewmate or islander turns it on, and their routine (`Islander`'s round, or a `ScheduleRunner`'s rows) waits while it is on. It stays on after the cutscene ends, so they stay exactly where it left them, in the pose it left them in. You change that per scene in the `.dlg`: write nothing (they stay), `@anim twin Sitting_Exit` (they stand), `@home twin` (back to their routine). The player always gets control back and stands: the cutscene's end drops any pose on them.
+
+**`@anim who clip [hold|loop]`.** Plays an animation by name and never waits (two people can sit at once; pace with `@wait`). No word: play once, then back to idle. `hold`: play once and freeze on the last frame. `loop`: go round until the next `@anim`. Kids' models (the player and the twin, `CharacterModel`) and Meshy models (`CrewAnimator`) have their own backends: both have `direct(clip, mode)` and `release_pose()`, and while a pose is directed, the walk/idle driver and the talk and listen moods leave the animation alone.
+
+**F7 and F8.** F8 (`CutsceneKeys`) re-reads the last cutscene's `.dlg` and replays it in place, without reloading anything: the quick loop for editing lines. F7 (`DebugHub.restart_beat`) reloads the whole scene with the last beat preset (picked with F3, the console, or an F6 `StartAtBeat`): a clean start. Both only work in debug builds.
+
+**The `.dlg` is the spine.** Lines, `@anim`, `@place` and `@shot` cuts are written in the `.dlg`. Timeline clips (`@play` and `@start` on an `AnimationPlayer` in the group `clips`) are only for camera moves and motion between lines. Don't put lines on a timeline: method-call tracks don't fire while you scrub in the editor, so the preview would differ from what plays.
+
+**Two crewmates with one Person.** `home_waters` has the twin on the porch (`Islanders/Twin`) and a second twin in the kitchen (`Kitchen/Twin`, 300 m up). `ActorCues.find_actor` takes the first crewmate with that id in the tree, and `Islanders` comes before `Kitchen`, so `@place twin ...` is the porch twin.
+
 ## Quests as data (#327)
 
 **A custom `Resource` is a file you edit in the Inspector.** Extend `Resource`, give it a `class_name`, mark fields `@export`, and right-click in the FileSystem dock → *New Resource* offers it by name. It saves as a text `.tres` you can commit and read. Ours: `Quest` (`scripts/story/quest/quest.gd`) saved in `data/quests/`. Load one with `load("res://data/quests/home_errand.tres") as Quest`.
