@@ -114,6 +114,12 @@ func test_the_fisherman_only_gives_the_fish_once_your_twin_has_asked() -> void:
 	assert_bool(await _talk_to(&"fisherman")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_fish")).is_true()
 	assert_bool(_walk.player.toolbar.has_item(&"herring")).is_true()
+	# Given once: the quest's reward, not that and the talk's hold-up as well.
+	var herrings: int = 0
+	for item: ItemInstance in _walk.player.toolbar.get_items():
+		if item.item.id == &"herring":
+			herrings += 1
+	assert_int(herrings).is_equal(1)
 
 
 # --- The herbs --------------------------------------------------------------

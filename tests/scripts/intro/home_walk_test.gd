@@ -321,11 +321,14 @@ func test_the_lantern_talks_over_the_held_view_and_it_waits_for_him() -> void:
 	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
 	assert_bool(talk.is_active()).is_true()
 	assert_bool(_walk.is_talking()).is_true()
+	# The errand is given by the cue at the end of the talk (#327).
+	assert_bool(Game.quests.is_started(&"home_errand")).is_false()
 	await physics_ticks(_runner, 60)
 	assert_bool(_walk.is_holding()).is_true()
 	assert_bool(_walk.player.controls_enabled).is_false()
 	await _talk_to_the_end(talk)
 	assert_bool(talk.is_active()).is_false()
+	assert_bool(Game.quests.is_started(&"home_errand")).is_true()
 	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
 	assert_bool(_walk.player.controls_enabled).is_true()
 	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
@@ -338,6 +341,8 @@ func test_skipping_the_cutscene_still_lands_you_ashore_with_him() -> void:
 	await physics_ticks(_runner, 20)
 	talk.skip()
 	await _talk_to_the_end(talk)
+	# Skipped, the @quest cue still happens.
+	assert_bool(Game.quests.is_started(&"home_errand")).is_true()
 	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
 	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
 	assert_bool(bow.is_following()).is_false()
