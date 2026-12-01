@@ -15,5 +15,6 @@ flags = Dictionary[StringName, int]({
 &"home_bells": 1,
 &"home_chain": 1,
 &"home_fish": 1,
-&"home_herbs": 1
+&"home_herbs": 1,
+&"quest.home_errand.started": 1
 })

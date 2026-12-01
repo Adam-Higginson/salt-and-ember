@@ -52,6 +52,7 @@
 [ext_resource type="Resource" path="res://data/items/herring.tres" id="113_herring"]
 [ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
+[ext_resource type="Script" path="res://scripts/cutscene/quest_cues.gd" id="130_quest_cues"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 [ext_resource type="Script" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
 
@@ -705,6 +706,10 @@ libraries/ = SubResource("AnimationLibrary_clips")
 
 [node name="ClipCues" type="Node" parent="Story"]
 script = ExtResource("109_clips")
+
+[node name="QuestCues" type="Node" parent="Story"]
+editor_description = "Answers @quest start <quest> in a cutscene or conversation (#327): gives you that quest, from data/quests."
+script = ExtResource("130_quest_cues")
 
 
 [node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud") groups=["hides_while_sitting"]]
