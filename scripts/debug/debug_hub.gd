@@ -8,6 +8,11 @@ extends CanvasLayer
 ##   F3               the beat picker: press 1 to 9 to start at that beat
 ##   F4 or `          the console (see [DebugCommands]); Enter runs a line,
 ##                    Esc closes, Up and Down bring back old lines
+##   F7               restart the beat: loads the scene again with the last
+##                    beat started (from F3, the console or F6)
+##
+## (F8, in a scene with [CutsceneKeys], replays the last cutscene in place
+## after you edit its .dlg; F7 starts the whole beat clean.)
 ##
 ## The log records flags changing, cutscenes starting, cues firing and
 ## triggers going off. In a released game this node frees itself and nothing
@@ -31,6 +36,9 @@ const REFRESH_SECONDS: float = 0.25
 var log: DebugLog = DebugLog.new()
 ## The console's commands.
 var commands: DebugCommands = null
+## The last beat started, with F3, the console or a scene's [StartAtBeat] (F6):
+## what F7 starts again.
+var last_beat: BeatPreset = null
 ## The beat to start in the next scene to load, if one is on its way.
 var pending: BeatPreset = null
 ## The path of the scene [member pending] is for.
@@ -69,7 +77,7 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	log.added.connect(_on_log_added)
-	log.add("debug", "F1 overlay, F3 beats, F4 console")
+	log.add("debug", "F1 overlay, F3 beats, F4 console, F7 restart beat")
 
 
 func _process(delta: float) -> void:
@@ -93,6 +101,9 @@ func _input(event: InputEvent) -> void:
 		_toggle_picker()
 	elif key.keycode == KEY_F4 or key.physical_keycode == KEY_QUOTELEFT:
 		_toggle_console()
+	elif key.keycode == KEY_F7:
+		_close_windows()
+		restart_beat()
 	elif key.keycode == KEY_ESCAPE and (_picker.visible or _console.visible):
 		_close_windows()
 	elif _picker.visible and key.keycode >= KEY_1 and key.keycode <= KEY_9:
@@ -110,6 +121,7 @@ func _input(event: InputEvent) -> void:
 ## the running one) and loads that scene afresh, so the beat always starts the
 ## same way.
 func start_beat(preset: BeatPreset) -> void:
+	last_beat = preset
 	var path: String = preset.scene
 	if path == "" and get_tree().current_scene != null:
 		path = get_tree().current_scene.scene_file_path
@@ -123,9 +135,20 @@ func start_beat(preset: BeatPreset) -> void:
 	get_tree().change_scene_to_file(path)
 
 
+## Starts the last beat again (F7), clean: the scene loads afresh. Returns
+## whether there was a beat to restart.
+func restart_beat() -> bool:
+	if last_beat == null:
+		log.add("beat", "no beat to restart (F3 to pick one)")
+		return false
+	start_beat(last_beat)
+	return true
+
+
 ## Does the part of the preset that needs a ready scene: the spawn and the
 ## cutscene. Logs what each said.
 func settle(preset: BeatPreset) -> void:
+	last_beat = preset
 	for said: String in BeatStarter.settle(preset, commands):
 		log.add("beat", said)
 
