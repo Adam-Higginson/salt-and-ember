@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Demo: sit and talk"
+order = 90
+note = "The cutscene commands demo (#328): you and your twin sit and talk; see data/dialogue/cutscene_demo.dlg."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"CottageStep"
+run = "cutscene_demo"

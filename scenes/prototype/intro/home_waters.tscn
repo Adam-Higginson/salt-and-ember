@@ -819,6 +819,25 @@ walk = NodePath("../Walk")
 editor_description = "Your twin's kitchen (#299), built out of sight 300 m above the island. StewBeat fades you in to it from the cottage door; see home_stew.tscn."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 300, 0)
 
+[node name="CutsceneDemo" type="Node3D" parent="."]
+editor_description = "A removable demo of the cutscene commands (#328): you and your twin sit by the cottage and talk. Marks are Marker3Ds in group 'marks' (their -Z, the blue arrow, is the way they face); shots are Marker3Ds in group 'shots' (the camera sits where they are, looking along -Z). The script is data/dialogue/cutscene_demo.dlg; start it from F3 (Demo: sit and talk). Delete this node, that file and data/beats/demo_sit.tres to remove it."
+
+[node name="demo_seat_left" type="Marker3D" parent="CutsceneDemo" groups=["marks"]]
+editor_description = "Where you sit, facing along -Z (towards the other seat)."
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 38.6, 1.65, 18)
+
+[node name="demo_seat_right" type="Marker3D" parent="CutsceneDemo" groups=["marks"]]
+editor_description = "Where your twin sits, facing you."
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 40.2, 1.65, 18)
+
+[node name="demo_wide" type="Marker3D" parent="CutsceneDemo" groups=["shots"]]
+editor_description = "The wide shot: both of them, from the south."
+transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 39.4, 3.4, 22)
+
+[node name="demo_close" type="Marker3D" parent="CutsceneDemo" groups=["shots"]]
+editor_description = "The close shot: nearer, lower."
+transform = Transform3D(1, 0, 0, 0, 0.9903, 0.1392, 0, -0.1392, 0.9903, 39.4, 2.5, 20.2)
+
 [node name="CottageStep" type="Marker3D" parent="."]
 editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.0, 1.7, 18.6)
