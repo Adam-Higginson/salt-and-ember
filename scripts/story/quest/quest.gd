@@ -111,6 +111,8 @@ func _stage_problems(each: QuestStage, seen: Dictionary[StringName, bool],
 	var place: String = "stage '%s'" % each.id
 	if each.id == &"" or not _is_name(String(each.id)):
 		found.append("%s: its id must be lower case with underscores" % place)
+	if each.id == &"started" or each.id == &"done":
+		found.append("%s: 'started' and 'done' are the quest's own flags; use another id" % place)
 	if seen.has(each.id):
 		found.append("%s: two stages have this id" % place)
 	seen[each.id] = true

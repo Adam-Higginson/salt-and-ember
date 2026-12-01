@@ -137,7 +137,7 @@ func _on_node_added(node: Node) -> void:
 		var preset: BeatPreset = pending
 		pending = null
 		chosen_root_id = node.get_instance_id()
-		BeatStarter.prepare(preset, node, Game.dialogue)
+		BeatStarter.prepare(preset, node, Game.dialogue, Game.quests)
 		node.ready.connect(_settle_after_ready.bind(preset), CONNECT_ONE_SHOT)
 		return
 	var conversation: Conversation = node as Conversation
