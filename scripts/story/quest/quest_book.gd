@@ -190,6 +190,19 @@ func quietly(change: Callable) -> void:
 		_settle(false)
 
 
+## One line about where [param id] is, for the debug overlay and console:
+## "home_errand: fish (2/7)", "home_errand: done (7/7)" or "home_errand: not started".
+func status(id: StringName) -> String:
+	var quest: Quest = find(id)
+	if quest == null:
+		return "%s: no such quest" % id
+	if not is_started(id):
+		return "%s: not started" % id
+	var stage: QuestStage = current_stage(id)
+	var where: String = "done" if is_done(id) else (String(stage.id) if stage != null else "?")
+	return "%s: %s (%d/%d)" % [id, where, done_count(id), quest.stages.size()]
+
+
 ## A debug jump: makes [param stage_id] the current stage of [param id], going
 ## back or forward, with no actions run. The stages before it become done (their
 ## conditions are made true where that is possible), it and the later ones not.

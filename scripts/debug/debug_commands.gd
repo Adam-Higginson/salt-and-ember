@@ -9,6 +9,8 @@ extends RefCounted
 ##   goto <mark>                puts the player at a mark (or any named node)
 ##   run <file[.section]>       plays a cutscene from data/dialogue
 ##   beat [preset]              starts at a beat; without a name, lists them
+##   quest                      lists the quests and where each is up to
+##   quest set <quest> <stage>  jumps a quest to a stage (running nothing)
 ##   help                       lists these
 ##
 ## Flag names are checked against [StoryRegistry], so a misspelt one is
@@ -22,6 +24,8 @@ const HELP: PackedStringArray = [
 	"goto <mark>             stand at a mark",
 	"run <file[.section]>    play a cutscene",
 	"beat [preset]           start at a beat (no name: list them)",
+	"quest                   list the quests and where each is",
+	"quest set <quest> <stage>  jump a quest to a stage (no rewards)",
 ]
 
 ## Whether the last command did what it said. False means its answer is an
@@ -34,12 +38,15 @@ var beat_starter: Callable = Callable()
 var _tree: SceneTree = null
 var _state: DialogueState = null
 var _registry: StoryRegistry = null
+var _quests: QuestBook = null
 
 
-func _init(tree: SceneTree, state: DialogueState, registry: StoryRegistry) -> void:
+func _init(tree: SceneTree, state: DialogueState, registry: StoryRegistry,
+		quests: QuestBook = null) -> void:
 	_tree = tree
 	_state = state
 	_registry = registry
+	_quests = quests
 
 
 ## Runs one typed line and returns the answer to show.
@@ -60,6 +67,8 @@ func execute(line: String) -> String:
 			return run_cutscene(rest[0] if not rest.is_empty() else "")
 		"beat":
 			return _beat(rest)
+		"quest":
+			return _quest(rest)
 	return _fail("Unknown command '%s'. Try help." % words[0])
 
 
@@ -120,6 +129,23 @@ func _flag(rest: PackedStringArray) -> String:
 	var amount: int = rest[2].to_int() if rest.size() > 2 else 1
 	_state.set_flag(flag, amount)
 	return "%s = %d" % [flag, _state.value(flag)]
+
+
+func _quest(rest: PackedStringArray) -> String:
+	if _quests == null:
+		return _fail("There are no quests here.")
+	if rest.is_empty():
+		var lines: PackedStringArray = PackedStringArray()
+		for each: Quest in _quests.all():
+			lines.append(_quests.status(each.id))
+		return "
+".join(lines) if not lines.is_empty() else "No quests in data/quests yet."
+	if rest[0].to_lower() != "set" or rest.size() < 3:
+		return _fail("quest, or quest set <quest> <stage>.")
+	var why: String = _quests.set_stage(StringName(rest[1]), StringName(rest[2]))
+	if not why.is_empty():
+		return _fail(why)
+	return _quests.status(StringName(rest[1]))
 
 
 func _list_flags() -> String:

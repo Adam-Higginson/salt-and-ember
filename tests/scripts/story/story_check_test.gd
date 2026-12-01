@@ -349,6 +349,95 @@ func _check(registry_text: String = REGISTRY_TEXT) -> StoryCheck:
 	return StoryCheck.new(StoryRegistry.parse(registry_text))
 
 
+# ---- quests (#327) -----------------------------------------------------------
+
+func test_a_quest_with_a_misspelt_flag_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	var stage: QuestStage = QuestStage.new()
+	stage.id = &"fish"
+	stage.done_when = "home_fsh"
+	var quest: Quest = Quest.new()
+	quest.id = &"errand"
+	quest.stages = [stage]
+	check.check_quest(quest, "res://data/quests/errand.tres")
+
+	_assert_one_error(check, &"quest", "'home_fsh' isn't in the registry")
+
+
+func test_an_unknown_hint_target_is_an_error_from_the_scenes_marks() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/a.tscn", """
+[gd_scene format=3]
+
+[node name="Root" type="Node3D"]
+
+[node name="Doorway" type="Marker3D" parent="." groups=["marks"]]
+""")
+	var stage: QuestStage = QuestStage.new()
+	stage.id = &"fish"
+	stage.done_when = "home_fish"
+	stage.hint_target = &"doorway"
+	var quest: Quest = Quest.new()
+	quest.id = &"errand"
+	quest.stages = [stage]
+	check.check_quest(quest, "res://data/quests/errand.tres")
+	assert_bool(check.has_errors()).is_false()
+	stage.hint_target = &"doorwya"
+	check.check_quest(quest, "res://data/quests/errand.tres")
+	_assert_one_error(check, &"quest", "hint_target 'doorwya'")
+
+
+func test_a_quest_cue_for_a_quest_with_no_file_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk",
+			"~ start
+@quest start home_errand
+@quest start home_eranda
+heron: Hm.
+")
+
+	_assert_one_error(check, &"quest", "@quest start home_eranda")
+	assert_str(check.report()).contains("Did you mean 'home_errand'?")
+
+
+func test_a_flag_naming_a_stage_the_quest_does_not_have_is_an_error() -> void:
+	var check: StoryCheck = _check(REGISTRY_TEXT + "
+flag quest.* A quest's progress.
+")
+	check.check_dialogue_text(&"talk",
+			"~ start
+? quest.home_errand.fish
+heron: Hm.
+"
+			+ "? quest.home_errand.started
+heron: Hm.
+"
+			+ "? quest.home_errand.fsh
+heron: Hm.
+")
+
+	_assert_one_error(check, &"quest", "quest home_errand has no stage 'fsh'")
+
+
+func test_a_tagged_quest_field_must_be_a_quest_file() -> void:
+	var check: StoryCheck = _check()
+	check.check_script_text("res://scripts/light.gd", """
+	@export_custom(PROPERTY_HINT_NONE, "story:quest")
+	var quest: StringName = &"home_errand"
+	""")
+	check.check_scene_text("res://scenes/light.tscn", """
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/light.gd" id="1_l"]
+
+[node name="Light" type="Node"]
+script = ExtResource("1_l")
+quest = &"home_eranda"
+""")
+
+	_assert_one_error(check, &"quest", "there's no quest data/quests/home_eranda.tres")
+
+
 # Asserts [param check] found exactly one error, of this kind, saying this.
 func _assert_one_error(check: StoryCheck, category: StringName, says: String) -> void:
 	var errors: Array[StoryCheck.Problem] = []
