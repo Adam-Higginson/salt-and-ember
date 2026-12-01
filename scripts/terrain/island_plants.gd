@@ -1,6 +1,7 @@
+@tool
 class_name IslandPlants
 extends Node3D
-## Draws what [IslandPlanner] plans: trees, shrubs, flowers, grass and rocks
+## Draws what [IslandMeadow] and [IslandSpot] plans: trees, shrubs, flowers, grass and rocks
 ## from the Quaternius Stylized Nature kit, in the island's olive (see
 ## [IslandLeaves]). Every model is one [MultiMeshInstance3D] per mesh, so a
 ## hillside of a few hundred plants is a few dozen draw calls, however many
@@ -12,19 +13,19 @@ extends Node3D
 
 ## How far down each kind is sunk into the ground, in metres.
 const SINK: Dictionary[int, float] = {
-	IslandPlanner.Kind.TREE: 0.15,
-	IslandPlanner.Kind.SAPLING: 0.1,
-	IslandPlanner.Kind.SHRUB: 0.08,
-	IslandPlanner.Kind.SCRUB: 0.05,
-	IslandPlanner.Kind.FLOWER: 0.03,
-	IslandPlanner.Kind.GRASS: 0.03,
-	IslandPlanner.Kind.ROCK: 0.12,
-	IslandPlanner.Kind.CLIFF: 0.0,
-	IslandPlanner.Kind.BOULDER: 0.0,
-	IslandPlanner.Kind.LANDMARK: 0.3,
-	IslandPlanner.Kind.PEBBLE: 0.03,
-	IslandPlanner.Kind.TUFT: 0.03,
-	IslandPlanner.Kind.PROP: 0.0,
+	IslandSpot.Kind.TREE: 0.15,
+	IslandSpot.Kind.SAPLING: 0.1,
+	IslandSpot.Kind.SHRUB: 0.08,
+	IslandSpot.Kind.SCRUB: 0.05,
+	IslandSpot.Kind.FLOWER: 0.03,
+	IslandSpot.Kind.GRASS: 0.03,
+	IslandSpot.Kind.ROCK: 0.12,
+	IslandSpot.Kind.CLIFF: 0.0,
+	IslandSpot.Kind.BOULDER: 0.0,
+	IslandSpot.Kind.LANDMARK: 0.3,
+	IslandSpot.Kind.PEBBLE: 0.03,
+	IslandSpot.Kind.TUFT: 0.03,
+	IslandSpot.Kind.PROP: 0.0,
 }
 ## Beyond this many metres from the camera, grass and flowers are not drawn.
 const SMALL_RANGE: float = 90.0
@@ -40,11 +41,11 @@ var use_art: bool = ResourceLoader.exists(IslandModels.PROBE)
 
 
 ## Draws [param spots]. Call once, after adding this node to the tree.
-func populate(spots: Array[IslandPlanner.Spot]) -> void:
+func populate(spots: Array[IslandSpot]) -> void:
 	var groups: Dictionary[String, Array] = {}
-	for spot: IslandPlanner.Spot in spots:
-		# Props are scenes of their own, stood on the ground by IslandDressing.
-		if spot.kind == IslandPlanner.Kind.PROP:
+	for spot: IslandSpot in spots:
+		# Props are scenes of their own, stood on the ground by the island.
+		if spot.kind == IslandSpot.Kind.PROP:
 			continue
 		var model: String = _key_for(spot)
 		if model == "":
@@ -53,11 +54,11 @@ func populate(spots: Array[IslandPlanner.Spot]) -> void:
 		# (the same pebbles are a loose rock and a path's edge, #281).
 		var key: String = "%s#%d" % [model, spot.kind]
 		if not groups.has(key):
-			var fresh: Array[IslandPlanner.Spot] = []
+			var fresh: Array[IslandSpot] = []
 			groups[key] = fresh
-		(groups[key] as Array[IslandPlanner.Spot]).append(spot)
+		(groups[key] as Array[IslandSpot]).append(spot)
 	for key: String in groups:
-		var group: Array[IslandPlanner.Spot] = groups[key]
+		var group: Array[IslandSpot] = groups[key]
 		var info: IslandModelStore.Info = _info(key.get_slice("#", 0))
 		if info == null:
 			continue
@@ -68,25 +69,25 @@ func populate(spots: Array[IslandPlanner.Spot]) -> void:
 
 
 ## The model's path, or a stand-in's name; empty for what has no stand-in.
-func _key_for(spot: IslandPlanner.Spot) -> String:
+func _key_for(spot: IslandSpot) -> String:
 	if use_art:
 		return spot.model
 	match spot.kind:
-		IslandPlanner.Kind.CLIFF:
+		IslandSpot.Kind.CLIFF:
 			return "standin_cliff"
-		IslandPlanner.Kind.BOULDER:
+		IslandSpot.Kind.BOULDER:
 			return "standin_boulder"
-		IslandPlanner.Kind.TREE, IslandPlanner.Kind.SAPLING, IslandPlanner.Kind.LANDMARK:
+		IslandSpot.Kind.TREE, IslandSpot.Kind.SAPLING, IslandSpot.Kind.LANDMARK:
 			return "standin_tree"
-		IslandPlanner.Kind.SHRUB, IslandPlanner.Kind.SCRUB:
+		IslandSpot.Kind.SHRUB, IslandSpot.Kind.SCRUB:
 			return "standin_shrub"
-		IslandPlanner.Kind.ROCK:
+		IslandSpot.Kind.ROCK:
 			return "standin_rock"
 	return ""
 
 
 func _instance_group(key: String, mesh_index: int, info: IslandModelStore.Info,
-		group: Array[IslandPlanner.Spot]) -> void:
+		group: Array[IslandSpot]) -> void:
 	var multi: MultiMesh = MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	# Rock is told the ground's height at its foot, to sink into it (see
@@ -106,17 +107,17 @@ func _instance_group(key: String, mesh_index: int, info: IslandModelStore.Info,
 	node.name = "%s_%d" % [key.get_slice("#", 0).get_file().get_basename(), mesh_index]
 	node.multimesh = multi
 	var kind: int = group[0].kind
-	if kind == IslandPlanner.Kind.GRASS or kind == IslandPlanner.Kind.FLOWER:
+	if kind == IslandSpot.Kind.GRASS or kind == IslandSpot.Kind.FLOWER:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = SMALL_RANGE
 		node.visibility_range_end_margin = 12.0
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	elif kind == IslandPlanner.Kind.PEBBLE or kind == IslandPlanner.Kind.TUFT:
+	elif kind == IslandSpot.Kind.PEBBLE or kind == IslandSpot.Kind.TUFT:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = CLUTTER_RANGE
 		node.visibility_range_end_margin = 8.0
 		node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	elif kind == IslandPlanner.Kind.SCRUB or kind == IslandPlanner.Kind.ROCK:
+	elif kind == IslandSpot.Kind.SCRUB or kind == IslandSpot.Kind.ROCK:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = SCRUB_RANGE
 		node.visibility_range_end_margin = 20.0
@@ -125,9 +126,9 @@ func _instance_group(key: String, mesh_index: int, info: IslandModelStore.Info,
 
 
 ## Leafy crowns over the landmark trees' painted canopies (#306, [TreeCrowns]).
-func _crown(group: Array[IslandPlanner.Spot], info: IslandModelStore.Info) -> void:
+func _crown(group: Array[IslandSpot], info: IslandModelStore.Info) -> void:
 	var placements: Array[Transform3D] = []
-	for spot: IslandPlanner.Spot in group:
+	for spot: IslandSpot in group:
 		placements.append(transform_for(spot, info))
 	var crowns: MultiMeshInstance3D = TreeCrowns.build(info.meshes[0], placements, LEAF_CARDS)
 	if crowns != null:
@@ -136,10 +137,10 @@ func _crown(group: Array[IslandPlanner.Spot], info: IslandModelStore.Info) -> vo
 
 ## Where one plant goes: turned, leaned, scaled to its height, its lowest
 ## point on the ground (and a little under).
-static func transform_for(spot: IslandPlanner.Spot, info: IslandModelStore.Info) -> Transform3D:
+static func transform_for(spot: IslandSpot, info: IslandModelStore.Info) -> Transform3D:
 	if info.fit != Vector3.ZERO:
 		var stretch: Vector3 = info.fit / info.box.size * spot.scale3
-		var turned: Basis = IslandPlanner.piece_turn(spot) * Basis.from_scale(stretch)
+		var turned: Basis = IslandSpot.piece_turn(spot) * Basis.from_scale(stretch)
 		# Stand it so the middle of its footprint is at the spot and its lowest
 		# point is on it, whichever way it is turned.
 		var low: float = INF

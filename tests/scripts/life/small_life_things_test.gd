@@ -72,16 +72,17 @@ func _motes(seed_value: int = 258) -> DuskMotes:
 
 
 func test_motes_are_sparse_and_low_over_land() -> void:
+	var terrain: Terrain3D = new_test_terrain(3.0)
 	var motes: DuskMotes = _motes()
-	var shape: HomeIslandShape = HomeIslandShape.new()
 	assert_int(motes.anchors.size()).is_between(1, 16)
 	for at: Vector3 in motes.anchors:
-		var ground: float = shape.height_at(at.x, at.z)
+		var ground: float = GroundSnap.height_or_sea(terrain, at.x, at.z)
 		assert_float(ground).is_greater(2.5)
 		assert_float(at.y - ground).is_between(0.4, 1.8)
 
 
 func test_every_mote_stays_inside_the_island_bounds() -> void:
+	new_test_terrain(3.0)
 	for seed_value: int in [1, 2, 3, 4, 258]:
 		var motes: DuskMotes = _motes(seed_value)
 		for at: Vector3 in motes.anchors:
@@ -93,17 +94,19 @@ func test_every_mote_stays_inside_the_island_bounds() -> void:
 
 
 func test_motes_keep_clear_of_buildings() -> void:
+	new_test_terrain(3.0)
 	var motes: DuskMotes = auto_free(DuskMotes.new())
 	add_child(motes)
 	var building: Vector2 = Vector2(14.0, 46.0)
 	motes.avoid = PackedVector2Array([building])
-	motes.scatter(HomeIslandShape.new())
+	motes.scatter()
 	# Each drift's centre keeps clear; its motes spread up to 2.2 m round it.
 	for at: Vector3 in motes.anchors:
 		assert_float(Vector2(at.x, at.z).distance_to(building)).is_greater(motes.avoid_radius - 2.3)
 
 
 func test_motes_are_the_same_for_a_seed_and_vanish_by_day() -> void:
+	new_test_terrain(3.0)
 	var one: DuskMotes = _motes(6)
 	var two: DuskMotes = _motes(6)
 	assert_array(Array(one.anchors)).is_equal(Array(two.anchors))

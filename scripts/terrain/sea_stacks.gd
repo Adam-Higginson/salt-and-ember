@@ -31,7 +31,7 @@ var rock: IslandPlants = null
 
 
 func _ready() -> void:
-	var spots: Array[IslandPlanner.Spot] = []
+	var spots: Array[IslandSpot] = []
 	for stack: SeaStack in stacks():
 		spots.append_array(plan(stack.centre(), stack.width, stack.height, stack.seed_value))
 	rock = IslandPlants.new()
@@ -66,11 +66,11 @@ func rocks() -> PackedVector3Array:
 ## The cliff pieces and boulders one stack is built from, standing at
 ## [param centre] (x, z), [param width] across at the waterline and
 ## [param height] tall above the sea. The same every time for a seed.
-static func plan(centre: Vector2, width: float, height: float, seed_value: int) -> Array[IslandPlanner.Spot]:
+static func plan(centre: Vector2, width: float, height: float, seed_value: int) -> Array[IslandSpot]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var spots: Array[IslandPlanner.Spot] = []
-	var dip: float = rng.randf_range(IslandPlanner.DIP.x, IslandPlanner.DIP.y)
+	var spots: Array[IslandSpot] = []
+	var dip: float = rng.randf_range(IslandSpot.DIP.x, IslandSpot.DIP.y)
 	var turn: float = rng.randf() * TAU
 	# The core: a corner piece as tall as the stack.
 	var core: float = width * 0.72
@@ -94,8 +94,8 @@ static func plan(centre: Vector2, width: float, height: float, seed_value: int) 
 		var out: Vector2 = Vector2(sin(angle), cos(angle))
 		var grow: float = width * rng.randf_range(0.07, 0.1)
 		var top: float = rng.randf_range(0.5, 1.0)
-		var boulder: IslandPlanner.Spot = IslandPlanner.Spot.new()
-		boulder.kind = IslandPlanner.Kind.BOULDER
+		var boulder: IslandSpot = IslandSpot.new()
+		boulder.kind = IslandSpot.Kind.BOULDER
 		boulder.model = IslandModels.BOULDER_MODEL
 		boulder.yaw = angle + rng.randf_range(-0.6, 0.6)
 		# Only its top shows: it reaches down out of sight in the water.
@@ -110,10 +110,10 @@ static func plan(centre: Vector2, width: float, height: float, seed_value: int) 
 
 ## How far the furthest corner of [param spots] reaches from
 ## [param centre], flat across the water.
-static func reach(spots: Array[IslandPlanner.Spot], centre: Vector2) -> float:
+static func reach(spots: Array[IslandSpot], centre: Vector2) -> float:
 	var furthest: float = 0.0
-	for spot: IslandPlanner.Spot in spots:
-		for corner: Vector3 in IslandPlanner.piece_corners(spot):
+	for spot: IslandSpot in spots:
+		for corner: Vector3 in IslandSpot.piece_corners(spot):
 			furthest = maxf(furthest, Vector2(corner.x, corner.z).distance_to(centre))
 	return furthest
 
@@ -122,19 +122,19 @@ static func reach(spots: Array[IslandPlanner.Spot], centre: Vector2) -> float:
 ## height, depth, before it is tilted), facing [param yaw], its foot
 ## [constant DEPTH] under the sea and its highest corner at [param top].
 static func _piece(model: String, at: Vector2, yaw: float, size: Vector3, dip: float, lean: float,
-		top: float) -> IslandPlanner.Spot:
+		top: float) -> IslandSpot:
 	var fit: Vector3 = IslandModels.FIT[model]
 	var stretch: Vector3 = size / fit
 	# Taller than wide, but never stretched up more than the island's pieces.
-	stretch.x = clampf(stretch.x, stretch.y / IslandPlanner.MAX_STRETCH, stretch.y)
-	var spot: IslandPlanner.Spot = IslandPlanner.Spot.new()
-	spot.kind = IslandPlanner.Kind.CLIFF
+	stretch.x = clampf(stretch.x, stretch.y / IslandSpot.MAX_STRETCH, stretch.y)
+	var spot: IslandSpot = IslandSpot.new()
+	spot.kind = IslandSpot.Kind.CLIFF
 	spot.model = model
 	spot.yaw = yaw
 	# Every piece dips the same way across the world, as the island's do.
 	var facing: Vector2 = Vector2(sin(yaw), cos(yaw))
 	var across: Vector2 = Vector2(facing.y, -facing.x)
-	spot.dip = dip * (1.0 if across.dot(IslandPlanner.STRATA) >= 0.0 else -1.0)
+	spot.dip = dip * (1.0 if across.dot(IslandSpot.STRATA) >= 0.0 else -1.0)
 	spot.lean = Vector2(lean, 0.0)
 	spot.scale3 = stretch
 	spot.size = fit.y * stretch.y
@@ -143,7 +143,7 @@ static func _piece(model: String, at: Vector2, yaw: float, size: Vector3, dip: f
 	# Its tilt moves its top: lift or lower it so the highest corner is at
 	# [param top].
 	var high: float = -INF
-	for corner: Vector3 in IslandPlanner.piece_corners(spot):
+	for corner: Vector3 in IslandSpot.piece_corners(spot):
 		high = maxf(high, corner.y)
 	spot.position.y += top - high
 	return spot

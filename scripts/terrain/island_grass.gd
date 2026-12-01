@@ -1,3 +1,4 @@
+@tool
 class_name IslandGrass
 extends Node3D
 ## The near grass carpet on the home island (#281): dense short blades and
@@ -16,9 +17,8 @@ extends Node3D
 ## square near the camera gets its tufts once (where, how big, which way they
 ## face, all from the square's own seed, so the same square always grows the
 ## same grass) and draws them as two [MultiMesh]es, blades and flowers. How
-## thick the grass is anywhere comes from [IslandGrassMap], baked with the
-## terrain: none on the paths, rock, shingle or steep ground, round the doors,
-## the washing line or the lamps. Squares that fall out of reach are freed.
+## thick the grass is anywhere comes from the painted ground (#330): grass or meadow only; none on the
+## paths, rock, shingle or steep ground, nor round the cottages or the lamps. Squares that fall out of reach are freed.
 ##
 ## Every tuft has its own number from 0 to 1 (its "rank"), and a square's
 ## tufts are stored lowest rank first. Further out the carpet is thinner: a
@@ -45,11 +45,29 @@ const REACH: float = 0.9
 ## kept as its own name here so tools that load the island alone don't need
 ## the player's script; a test keeps them the same).
 const PUSHER_GROUP: StringName = &"player"
+## The texture slots grass grows on: the grass itself, and the meadow (which
+## looks the same, and is where plants are scattered, #330).
+const GRASS: int = 0
+const MEADOW: int = 7
+## The groups whose members grass keeps clear of.
+const LAMP_GROUP: StringName = &"lamp"
+const COTTAGE_GROUP: StringName = &"cottage"
+## Where the carpet is thick: ground steeper than SLOPE.x degrees thins and
+## is bare by SLOPE.y; below SEA_CLEAR.x metres it's bare, full by .y.
+const SLOPE: Vector2 = Vector2(40.0, 56.0)
+const SEA_CLEAR: Vector2 = Vector2(1.0, 1.4)
+## How far grass keeps from a path's middle (bare to full), a lamp's post and
+## a cottage's middle, in metres.
+const PATH_CLEAR: Vector2 = Vector2(1.0, 1.45)
+const LAMP_CLEAR: Vector2 = Vector2(0.75, 1.1)
+const COTTAGE_CLEAR: Vector2 = Vector2(3.6, 4.6)
 
 ## Where the ground's heights and colours are read from.
 @export var terrain: Terrain3D = null
 ## Whether the carpet grows at all.
 @export var enabled: bool = true
+## The middle of the island (x, z): the grass is greener the nearer it.
+@export var centre: Vector2 = Vector2(0.0, 70.0)
 ## Metres from the camera: a full carpet out to [member fade_full], none from
 ## [member fade_gone].
 @export var fade_full: float = 16.0
@@ -99,7 +117,8 @@ static var grows_by_itself: bool = true
 ## The squares grown so far, by their place on the grid.
 var chunks: Dictionary[Vector2i, Chunk] = {}
 
-var _map: IslandGrassMap = null
+var _clearers: PackedVector4Array = PackedVector4Array()
+var _clearers_built: bool = false
 var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
@@ -139,7 +158,6 @@ func _ready() -> void:
 	# It grows round the camera: the capture tool keeps nodes in this group
 	# running while it freezes the game (tools/capture/capture.gd).
 	add_to_group(&"follows_camera")
-	_map = IslandGrassMap.load_baked()
 	_blade_mesh = patch_mesh(tuft_blades, spacing * 2.2, blade_segments, false)
 	_flower_mesh = patch_mesh(4, spacing * 0.8, 3, true)
 	_blade_material = _material(false)
@@ -147,7 +165,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not enabled or not grows_by_itself or _map == null or terrain == null:
+	if not enabled or not grows_by_itself or terrain == null:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
@@ -194,7 +212,7 @@ func update(at: Vector3, most: int = -1) -> void:
 ## the nearest first.
 func squares_near(at: Vector3) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
-	if _map == null:
+	if terrain == null:
 		return found
 	var reach: int = ceili(fade_gone / CHUNK)
 	var middle: Vector2i = Vector2i(floori(at.x / CHUNK), floori(at.z / CHUNK))
@@ -204,7 +222,7 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 			var near: float = _nearest(cell, at)
 			if near > fade_gone or near + CHUNK * sqrt(2.0) < fade_in.x:
 				continue
-			if _map.most_in(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * CHUNK)) <= 0.0:
+			if not _any_grass(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * CHUNK)):
 				continue
 			found.append(cell)
 	found.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
@@ -254,7 +272,7 @@ func growth(cell: Vector2i) -> Growth:
 			var pick: float = rng.randf()
 			var hue: int = rng.randi()
 			var at: Vector2 = corner + (Vector2(i, j) + jitter) * spacing
-			var thick: float = _map.density(at.x, at.y)
+			var thick: float = density(at.x, at.y)
 			if keep >= thick:
 				continue
 			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
@@ -499,6 +517,38 @@ func _nearest(cell: Vector2i, at: Vector3) -> float:
 	return near.distance_to(Vector2(at.x, at.z))
 
 
+## How thick the carpet is at (x, z), 0 to 1, from the painted ground (#330):
+## grass only where the ground's base texture is grass or meadow, fading out
+## on steep ground and by the sea, and kept clear of the paths, the lamps and
+## the cottages.
+func density(x: float, z: float) -> float:
+	if terrain == null:
+		return 0.0
+	var at: Vector3 = Vector3(x, 0.0, z)
+	var id: int = terrain.data.get_control_base_id(at)
+	if id != GRASS and id != MEADOW:
+		return 0.0
+	var height: float = GroundSnap.height_at(terrain, x, z)
+	if is_nan(height):
+		return 0.0
+	var thick: float = smoothstep(SEA_CLEAR.x, SEA_CLEAR.y, height)
+	var normal: Vector3 = terrain.data.get_normal(at)
+	if not is_nan(normal.x):
+		thick *= 1.0 - smoothstep(SLOPE.x, SLOPE.y, rad_to_deg(acos(clampf(normal.y, -1.0, 1.0))))
+	if thick <= 0.0:
+		return 0.0
+	if is_inside_tree():
+		thick *= _clear(IslandPaths.nearest(get_tree(), x, z).x, PATH_CLEAR)
+	for spot: Vector4 in _clearing():
+		thick *= smoothstep(spot.z, spot.z + spot.w, Vector2(spot.x, spot.y).distance_to(Vector2(x, z)))
+	return clampf(thick, 0.0, 1.0)
+
+
+## Forgets the lamps and cottages found, so the next question looks again.
+func refresh_clearers() -> void:
+	_clearers_built = false
+
+
 ## The ground's rise per metre along x and z at (x, z), from its normal, so
 ## blades scattered across a tuft's patch sit on a bank. Ground steeper than
 ## 60 degrees (no grass grows there) counts as flat.
@@ -529,7 +579,7 @@ func _flower_odds(at: Vector2) -> float:
 ## higher up the island, where the headlands' salt wind doesn't reach.
 func _greenness(at: Vector2) -> float:
 	var patch: float = smoothstep(0.25, 0.75, _noise(at * 0.07 + Vector2(-13.0, 52.0)))
-	var away: float = smoothstep(45.0, 25.0, at.distance_to(HomeIslandShape.CENTRE))
+	var away: float = smoothstep(45.0, 25.0, at.distance_to(centre))
 	return clampf(patch * 0.7 + away * 0.3, 0.0, 1.0)
 
 
@@ -579,3 +629,43 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"flower_heads", heads)
 	material.set_shader_parameter(&"head_scale", 1.1)
 	return material
+
+
+## 0 up to [param clear].x from something, rising to 1 by [param clear].y.
+func _clear(distance: float, clear: Vector2) -> float:
+	return smoothstep(clear.x, clear.y, distance)
+
+
+## Whether anything grows in [param rect] (x, z): the painted ground there
+## on a few points across it, without the clearances (a quick yes).
+func _any_grass(rect: Rect2) -> bool:
+	if terrain == null:
+		return false
+	for j: int in 5:
+		for i: int in 5:
+			var at: Vector3 = Vector3(rect.position.x + rect.size.x * i * 0.25, 0.0,
+					rect.position.y + rect.size.y * j * 0.25)
+			var id: int = terrain.data.get_control_base_id(at)
+			if id == GRASS or id == MEADOW:
+				return true
+	return false
+
+
+## The things grass keeps clear of, found by group: x, z, how far from their
+## middle it is kept clear (z) and the width of the fade out (w).
+func _clearing() -> PackedVector4Array:
+	if _clearers_built or not is_inside_tree():
+		return _clearers
+	_clearers = PackedVector4Array()
+	for node: Node in get_tree().get_nodes_in_group(LAMP_GROUP):
+		var lamp: Node3D = node as Node3D
+		if lamp != null:
+			_clearers.append(Vector4(lamp.global_position.x, lamp.global_position.z,
+					LAMP_CLEAR.x, LAMP_CLEAR.y - LAMP_CLEAR.x))
+	for node: Node in get_tree().get_nodes_in_group(COTTAGE_GROUP):
+		var cottage: Node3D = node as Node3D
+		if cottage != null:
+			_clearers.append(Vector4(cottage.global_position.x, cottage.global_position.z,
+					COTTAGE_CLEAR.x, COTTAGE_CLEAR.y - COTTAGE_CLEAR.x))
+	_clearers_built = true
+	return _clearers

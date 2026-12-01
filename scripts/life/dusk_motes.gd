@@ -5,13 +5,15 @@ extends MultiMeshInstance3D
 ## Each one wanders in a slow loop and blinks softly; they vanish as
 ## [member dusk] falls to nothing, so by day there are none.
 ##
-## Where they go is picked from [HomeIslandShape], the numbers the terrain was
-## made from, so they sit just above the ground without needing the terrain
-## loaded, and always on gentle grass, not rock, beach or cliff.
+## Where they go is picked from the island's terrain (the node in group
+## [code]ground[/code]; sea level where there is none), so they sit just above
+## the ground and always on gentle grass, not rock, beach or cliff.
 
 ## How many drifts there are, and how many motes in each.
 @export var drifts: int = 4
 @export var per_drift: int = 3
+## The middle of the island (x, z) the drifts are spread round.
+@export var centre: Vector2 = Vector2(0.0, 70.0)
 ## 1 at dusk, 0 in daylight: how visible they are.
 @export_range(0.0, 1.0) var dusk: float = 1.0:
 	set(value):
@@ -39,7 +41,7 @@ func _ready() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = _glow_quad()
-	scatter(HomeIslandShape.shared())
+	scatter()
 
 
 func _process(delta: float) -> void:
@@ -49,7 +51,8 @@ func _process(delta: float) -> void:
 
 ## Picks the spots: [member drifts] clusters on gentle grass above the beach,
 ## each with [member per_drift] motes within a couple of metres.
-func scatter(shape: HomeIslandShape) -> void:
+func scatter() -> void:
+	var terrain: Terrain3D = GroundSnap.terrain_in(get_tree())
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	anchors = PackedVector3Array()
@@ -58,15 +61,15 @@ func scatter(shape: HomeIslandShape) -> void:
 	var found: int = 0
 	while found < drifts and tries < 400:
 		tries += 1
-		var spot: Vector2 = HomeIslandShape.CENTRE + Vector2.from_angle(rng.randf() * TAU) \
+		var spot: Vector2 = centre + Vector2.from_angle(rng.randf() * TAU) \
 				* rng.randf_range(7.0, 32.0)
-		if not _is_gentle_grass(shape, spot) or _near_building(spot):
+		if not _is_gentle_grass(terrain, spot) or _near_building(spot):
 			continue
 		found += 1
 		for i: int in per_drift:
 			var at: Vector2 = spot + Vector2.from_angle(rng.randf() * TAU) \
 					* rng.randf_range(0.0, 2.2)
-			var ground: float = shape.height_at(at.x, at.y)
+			var ground: float = GroundSnap.height_or_sea(terrain, at.x, at.y)
 			anchors.append(Vector3(at.x, ground + rng.randf_range(height_range.x, height_range.y),
 					at.y))
 			_phases.append(rng.randf() * TAU)
@@ -99,17 +102,17 @@ func _place() -> void:
 		multimesh.set_instance_color(i, Color(1.0, 0.82, 0.45, glow_at(i, _time)))
 
 
-func _is_gentle_grass(shape: HomeIslandShape, at: Vector2) -> bool:
-	var h: float = shape.height_at(at.x, at.y)
+func _is_gentle_grass(terrain: Terrain3D, at: Vector2) -> bool:
+	var h: float = GroundSnap.height_or_sea(terrain, at.x, at.y)
 	if h < 2.5:
 		return false
 	# Flat enough to be grass: not a bank or a cliff.
-	var rise: float = maxf(absf(shape.height_at(at.x + 1.5, at.y) - h),
-			absf(shape.height_at(at.x, at.y + 1.5) - h))
+	var rise: float = maxf(absf(GroundSnap.height_or_sea(terrain, at.x + 1.5, at.y) - h),
+			absf(GroundSnap.height_or_sea(terrain, at.x, at.y + 1.5) - h))
 	if rise > 1.0:
 		return false
 	# And not on the path's flagstones.
-	return shape.path_at(at.x, at.y).x > 2.0
+	return not is_inside_tree() or IslandPaths.nearest(get_tree(), at.x, at.y).x > 2.0
 
 
 func _near_building(at: Vector2) -> bool:

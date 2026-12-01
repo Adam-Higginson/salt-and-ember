@@ -395,3 +395,34 @@ func talk_through(runner: GdUnitSceneRunner, conversation: Conversation, crewmat
 		await physics_ticks(runner, 2)
 	conversation.choices_offered.disconnect(on_offered)
 	return not conversation.is_active()
+
+
+## A small Terrain3D for tests that need ground but not the home island: flat
+## at [param height], covering [param regions] (in region units, each 128 m at
+## the home island's half-metre spacing; the default is x from -128 to 128 and
+## z from -128 to 256, enough for the home island), in the
+## [code]ground[/code] group so [GroundSnap] finds it. [param shape] may
+## reshape the heights: it gets the world x, z of each vertex and returns the
+## height. Added to the suite (so freed with it). (#330)
+func new_test_terrain(height: float = 0.0, shape: Callable = Callable(),
+		regions: Rect2i = Rect2i(-1, -1, 2, 3)) -> Terrain3D:
+	var terrain: Terrain3D = auto_free(Terrain3D.new())
+	terrain.vertex_spacing = 0.5
+	terrain.add_to_group(GroundSnap.GROUND_GROUP)
+	add_child(terrain)
+	var size: int = terrain.region_size
+	for rx: int in range(regions.position.x, regions.end.x):
+		for rz: int in range(regions.position.y, regions.end.y):
+			var region: Terrain3DRegion = terrain.data.add_region_blank(Vector2i(rx, rz), false)
+			var map: Image = region.get_height_map()
+			if shape.is_valid():
+				for px: int in size:
+					for pz: int in size:
+						var x: float = (float(rx * size + px)) * 0.5
+						var z: float = (float(rz * size + pz)) * 0.5
+						var h: float = shape.call(x, z)
+						map.set_pixel(px, pz, Color(h, 0.0, 0.0, 1.0))
+			else:
+				map.fill(Color(height, 0.0, 0.0, 1.0))
+	terrain.data.update_maps(Terrain3DRegion.TYPE_HEIGHT, true, false)
+	return terrain

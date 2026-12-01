@@ -1,7 +1,8 @@
+@tool
 class_name PathLine
 extends RefCounted
 ## One of the home island's paths as you walk it (#306), worked out from its
-## control points ([member HomeIslandShape.paths]): a smooth line with rounded
+## control points (an [IslandPath]'s points): a smooth line with rounded
 ## turns and a gentle sideways swing on long stretches, and how it climbs:
 ## earth ramps where it's gentle, and short flights of stone steps between
 ## earthen landings where it's steep, as in the painted reference. The turns

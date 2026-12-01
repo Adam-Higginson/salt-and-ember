@@ -85,7 +85,7 @@ func circle(centre: Vector2, radius: float, height: float, angle: float) -> void
 	_rng.seed = seed_value
 	circuit_centre = centre
 	circuit_radius = radius
-	circuit_height = loop_height(centre, radius, height)
+	circuit_height = loop_height(centre, radius, height, _ground())
 	turn_direction = 1.0 if _rng.randf() < 0.5 else -1.0
 	state = State.CIRCLING
 	position = Vector3(centre.x + cos(angle) * radius, circuit_height,
@@ -112,12 +112,12 @@ func step(delta: float, boat: Vector3, wind: WindModel) -> void:
 
 ## The height a loop round [param centre] at [param radius] should be flown at:
 ## [param wanted], or higher if the ground under any of it needs the margin.
-static func loop_height(centre: Vector2, radius: float, wanted: float) -> float:
-	var shape: HomeIslandShape = HomeIslandShape.shared()
+static func loop_height(centre: Vector2, radius: float, wanted: float,
+		terrain: Terrain3D = null) -> float:
 	var highest: float = -INF
 	for i: int in 96:
 		var at: Vector2 = centre + Vector2.from_angle(TAU * float(i) / 96.0) * radius
-		highest = maxf(highest, shape.height_at(at.x, at.y))
+		highest = maxf(highest, GroundSnap.height_or_sea(terrain, at.x, at.y))
 	return maxf(wanted, highest + GROUND_MARGIN)
 
 
@@ -150,7 +150,7 @@ func _take_off(boat: Vector3, away_for: float = -1.0) -> void:
 	circuit_centre = Vector2(position.x, position.z) + flat * 10.0
 	circuit_radius = _rng.randf_range(10.0, 14.0)
 	circuit_height = loop_height(circuit_centre, circuit_radius,
-			position.y + _rng.randf_range(FLUSHED_HEIGHT.x, FLUSHED_HEIGHT.y))
+			position.y + _rng.randf_range(FLUSHED_HEIGHT.x, FLUSHED_HEIGHT.y), _ground())
 	turn_direction = 1.0 if _rng.randf() < 0.5 else -1.0
 	took_off.emit()
 
@@ -208,6 +208,10 @@ func _step_landing(delta: float, boat: Vector3) -> void:
 
 ## Where the middle of the loop is now: it drifts a little downwind (only so
 ## far as [constant MAX_DRIFT]).
+func _ground() -> Terrain3D:
+	return GroundSnap.terrain_in(get_tree() if is_inside_tree() else null)
+
+
 func _loop_centre(wind: WindModel) -> Vector2:
 	return circuit_centre + wind.direction() * minf(wind.push() * DRIFT, MAX_DRIFT)
 

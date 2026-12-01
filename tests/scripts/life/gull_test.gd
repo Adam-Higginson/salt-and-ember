@@ -140,7 +140,7 @@ func test_the_same_seed_gives_the_same_flight() -> void:
 
 
 func test_circling_loops_stay_well_above_the_terrain() -> void:
-	var shape: HomeIslandShape = HomeIslandShape.new()
+	var terrain: Terrain3D = new_test_terrain(14.0)
 	# Every loop a gull can fly: the circlers' and a flushed gull's from each
 	# kind of fixed spot, sampled all the way round with the bob added.
 	var loops: Array[Gull] = []
@@ -158,12 +158,12 @@ func test_circling_loops_stay_well_above_the_terrain() -> void:
 		for i: int in 64:
 			var at: Vector2 = gull.circuit_centre + Vector2.from_angle(TAU * float(i) / 64.0) \
 					* gull.circuit_radius
-			assert_float(gull.circuit_height - 1.2 - shape.height_at(at.x, at.y)) \
+			assert_float(gull.circuit_height - 1.2 - GroundSnap.height_or_sea(terrain, at.x, at.y)) \
 					.is_greater(Gull.GROUND_MARGIN - 1.7)
 
 
 func test_a_flushed_gull_never_flies_into_the_ground() -> void:
-	var shape: HomeIslandShape = HomeIslandShape.new()
+	var terrain: Terrain3D = new_test_terrain(6.0)
 	for spot: Vector3 in [Vector3(28.3, 8.5, 26.7), Vector3(-5.0, 25.5, 40.0),
 			Vector3(23.3, 16.3, 30.0)]:
 		var gull: Gull = _gull(4)
@@ -173,7 +173,7 @@ func test_a_flushed_gull_never_flies_into_the_ground() -> void:
 		for i: int in 4000:
 			gull.step(STEP, FAR_BOAT, _wind)
 			if not gull.is_perched():
-				var ground: float = shape.height_at(gull.position.x, gull.position.z)
+				var ground: float = GroundSnap.height_or_sea(terrain, gull.position.x, gull.position.z)
 				assert_float(gull.position.y).is_greater(ground - 0.3)
 
 

@@ -95,5 +95,17 @@ uv_scale = 0.25
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_meadow"]
+name = "Meadow"
+id = 7
+albedo_texture = ExtResource("1_tutie")
+normal_texture = ExtResource("2_7pfcn")
+normal_depth = 0.8
+displacement_scale = 0.08
+displacement_offset = -0.5
+uv_scale = 0.14285715
+detiling_rotation = 0.4
+detiling_shift = 0.3
+
 [resource]
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_vio3i"), SubResource("Terrain3DTextureAsset_tpbm7"), SubResource("Terrain3DTextureAsset_meirq"), SubResource("Terrain3DTextureAsset_vscpm"), SubResource("Terrain3DTextureAsset_bafph"), SubResource("Terrain3DTextureAsset_27a26"), SubResource("Terrain3DTextureAsset_wrx3g")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_vio3i"), SubResource("Terrain3DTextureAsset_tpbm7"), SubResource("Terrain3DTextureAsset_meirq"), SubResource("Terrain3DTextureAsset_vscpm"), SubResource("Terrain3DTextureAsset_bafph"), SubResource("Terrain3DTextureAsset_27a26"), SubResource("Terrain3DTextureAsset_wrx3g"), SubResource("Terrain3DTextureAsset_meadow")])

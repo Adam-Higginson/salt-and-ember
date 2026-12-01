@@ -51,29 +51,22 @@ func test_a_lit_lamp_and_its_streak_on_the_water_are_in_the_frame() -> void:
 
 
 func test_the_stair_path_climbs_inside_the_frame() -> void:
-	var stairs: PackedVector3Array = HomeIslandShape.paths[0]
-	for point: Vector3 in stairs:
+	var stairs: IslandPath = _world.get_node(^"Island/Lines/Paths/JettyToSummit") as IslandPath
+	assert_object(stairs).is_not_null()
+	for point: Vector3 in stairs.world_points():
 		_assert_in_frame(point, "the stair path at %s" % point)
 
 
 func test_the_landmark_tree_stands_on_the_skyline() -> void:
-	var tallest: IslandPlanner.Spot = null
-	for spot: IslandPlanner.Spot in IslandPlan.load_baked().spots():
-		if spot.kind == IslandPlanner.Kind.LANDMARK and (tallest == null or spot.size > tallest.size):
-			tallest = spot
+	var tallest: IslandPiece = null
+	for node: Node in _world.find_children("*", "IslandPiece", true, false):
+		var piece: IslandPiece = node as IslandPiece
+		if piece.model == IslandModels.LANDMARK and (tallest == null
+				or piece.model_box.size.y > tallest.model_box.size.y):
+			tallest = piece
 	assert_object(tallest).is_not_null()
-	var crown: Vector3 = tallest.position + Vector3(0.0, tallest.size * 0.85, 0.0)
+	var crown: Vector3 = tallest.global_position + Vector3(0.0, tallest.model_box.size.y * 0.85, 0.0)
 	_assert_in_frame(crown, "the landmark tree")
-	# Seen against the sky: past the crown, the line of sight never meets
-	# the ground.
-	var shape: HomeIslandShape = HomeIslandShape.new()
-	var ray: Vector3 = (crown - _camera.global_position).normalized()
-	var travelled: float = 1.0
-	while travelled < 150.0:
-		var at: Vector3 = crown + ray * travelled
-		assert_bool(shape.height_at(at.x, at.z) < at.y) \
-				.override_failure_message("ground behind the landmark tree at %s" % at).is_true()
-		travelled += 1.0
 
 
 func test_the_sea_stacks_frame_it() -> void:

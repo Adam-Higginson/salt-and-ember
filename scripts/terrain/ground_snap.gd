@@ -1,3 +1,4 @@
+@tool
 class_name GroundSnap
 extends Node
 ## Drops its parent onto the ground when the scene starts, so a prop placed
@@ -8,7 +9,7 @@ extends Node
 ## footprint, then [member sink] lower, so no edge shows a gap on a slope.
 ##
 ## The static functions do the same for code that places things itself
-## ([IslandDressing]) and let tests measure any prop against the ground.
+## (the island's curves) and let tests measure any prop against the ground.
 ## Everything dropped is put in the [code]grounded[/code] group, which the
 ## tests walk.
 
@@ -141,6 +142,24 @@ static func height_over(terrain: Terrain3D, x: float, z: float) -> float:
 	var second: float = a + (b - a) * tx + (c - a) * tz if tx + tz <= 1.0 \
 			else d + (c - d) * (1.0 - tx) + (b - d) * (1.0 - tz)
 	return maxf(first, second)
+
+
+## The ground's height at (x, z) on [param terrain], or 0.0 (sea level) when
+## there is no terrain, or none under that spot: for things that fly or float
+## over the island and must not need it loaded (gulls, motes, #330).
+static func height_or_sea(terrain: Terrain3D, x: float, z: float) -> float:
+	if terrain == null:
+		return 0.0
+	var height: float = height_at(terrain, x, z)
+	return 0.0 if is_nan(height) else height
+
+
+## The island's Terrain3D: the first node in the [code]ground[/code] group of
+## [param tree], or null (no tree, or no terrain).
+static func terrain_in(tree: SceneTree) -> Terrain3D:
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(GROUND_GROUP) as Terrain3D
 
 
 ## The lowest (x) and highest (y) ground under [param points]. NAN if there's

@@ -1,0 +1,89 @@
+extends GameTestSuite
+## The editable stream (#330): water on the ground, the same every run, fords
+## where a path crosses, and Fit ground digs and paints the bed.
+
+
+func _down(_x: float, z: float) -> float:
+	return 6.0 - z * 0.12
+
+
+func _stream(points: Array[Vector2]) -> IslandStream:
+	var stream: IslandStream = auto_free(IslandStream.new())
+	stream.curve = Curve3D.new()
+	for at: Vector2 in points:
+		stream.curve.add_point(Vector3(at.x, 0.0, at.y))
+	add_child(stream)
+	return stream
+
+
+func _run() -> Array[Vector2]:
+	return [Vector2(30, 5), Vector2(32, 15), Vector2(29, 25), Vector2(31, 35)]
+
+
+func test_the_water_is_laid_over_the_ground() -> void:
+	var terrain: Terrain3D = new_test_terrain(0.0, _down)
+	var stream: IslandStream = _stream(_run())
+	assert_object(stream.water).is_not_null()
+	assert_float(stream.water.run).is_greater(20.0)
+	assert_float(stream.water.top).is_greater(stream.water.bottom - 0.001)
+	assert_float(stream.water.top).is_less(GroundSnap.height_over(terrain, 30.0, 5.0) + 1.0)
+
+
+func test_it_is_the_same_every_run() -> void:
+	new_test_terrain(0.0, _down)
+	var one: IslandStream = _stream(_run())
+	var two: IslandStream = _stream(_run())
+	assert_float(one.water.run).is_equal(two.water.run)
+	assert_int(one.water.stones).is_equal(two.water.stones)
+	assert_int(one.water.falls).is_equal(two.water.falls)
+
+
+func test_a_path_crossing_the_stream_gets_a_ford() -> void:
+	new_test_terrain(0.0, _down)
+	var path: IslandPath = auto_free(IslandPath.new())
+	path.curve = Curve3D.new()
+	path.curve.add_point(Vector3(20, 4.8, 15))
+	path.curve.add_point(Vector3(44, 4.8, 15))
+	add_child(path)
+	var stream: IslandStream = _stream(_run())
+	assert_int(stream.water.stepping_stones).is_greater(0)
+
+
+func test_no_path_means_no_ford() -> void:
+	new_test_terrain(0.0, _down)
+	assert_int(_stream(_run()).water.stepping_stones).is_equal(0)
+
+
+func test_rounding_cuts_the_corners() -> void:
+	new_test_terrain(0.0, _down)
+	var stream: IslandStream = _stream(_run())
+	assert_int(stream.course().size()).is_greater(_run().size() * 3)
+	stream.rounding_passes = 0
+	assert_int(stream.course().size()).is_equal(_run().size())
+
+
+func test_fit_ground_digs_and_paints_the_bed_and_leaves_the_banks() -> void:
+	var terrain: Terrain3D = new_test_terrain(4.0)
+	var stream: IslandStream = _stream(_run())
+	var far: float = GroundSnap.height_at(terrain, 70.0, 70.0)
+	stream.fit_now(terrain)
+	assert_float(GroundSnap.height_at(terrain, 31.5, 15.0)).is_less(4.0 - stream.deep + 0.1)
+	assert_int(terrain.data.get_control_base_id(Vector3(31.5, 0.0, 15.0))).is_equal(IslandStream.STREAM_BED)
+	assert_float(GroundSnap.height_at(terrain, 70.0, 70.0)).is_equal(far)
+
+
+func test_fitting_again_digs_no_deeper() -> void:
+	var terrain: Terrain3D = new_test_terrain(4.0)
+	var stream: IslandStream = _stream(_run())
+	stream.fit_now(terrain)
+	var once: float = GroundSnap.height_at(terrain, 31.5, 15.0)
+	stream.fit_now(terrain)
+	assert_float(GroundSnap.height_at(terrain, 31.5, 15.0)).is_equal_approx(once, 0.02)
+
+
+func test_a_moved_curve_draws_where_it_is_not_twice_over() -> void:
+	new_test_terrain(0.0, _down)
+	var stream: IslandStream = _stream(_run())
+	var plain: float = stream.water.top
+	stream.position = Vector3(0.0, 0.0, 0.0)
+	assert_float(plain).is_equal(stream.water.top)

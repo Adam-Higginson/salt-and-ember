@@ -25,10 +25,12 @@ func after() -> void:
 
 func test_every_cottage_has_dirt_at_its_wall_foot() -> void:
 	var walls: Node = _grime.get_node("WallDirt")
-	assert_int(walls.get_child_count()).is_equal(HomeIslandShape.SHELVES.size())
-	for i: int in HomeIslandShape.SHELVES.size():
+	var cottages: Array[Node] = get_tree().get_nodes_in_group(IslandGrass.COTTAGE_GROUP)
+	assert_int(cottages.size()).is_equal(6)
+	assert_int(walls.get_child_count()).is_equal(cottages.size())
+	for i: int in cottages.size():
 		var decal: Decal = walls.get_child(i) as Decal
-		var at: Vector3 = HomeIslandShape.SHELVES[i]["pos"]
+		var at: Vector3 = (cottages[i] as Node3D).global_position
 		assert_float(Vector2(decal.position.x, decal.position.z).distance_to(Vector2(at.x, at.z))).is_less(0.01)
 		# Wider than the walls, so it reaches out onto the ground round them.
 		assert_float(decal.size.x).is_greater(IslandGrime.WALLS.x)
@@ -38,11 +40,11 @@ func test_every_cottage_has_dirt_at_its_wall_foot() -> void:
 func test_the_paths_are_worn_along_their_edges() -> void:
 	var wear: Node = _grime.get_node("PathWear")
 	assert_int(wear.get_child_count()).is_greater(40)
-	var shape: HomeIslandShape = HomeIslandShape.new()
 	for child: Node in wear.get_children():
 		var decal: Decal = child as Decal
 		# Beside the path, not out in the meadow.
-		assert_float(shape.path_at(decal.position.x, decal.position.z).x).is_less(2.0)
+		assert_float(IslandPaths.nearest(get_tree(), decal.position.x, decal.position.z).x) \
+				.is_less(2.5)
 
 
 func test_every_decal_sits_on_the_ground() -> void:

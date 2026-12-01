@@ -20,8 +20,6 @@ extends Node3D
 const ROCK_GROUP: StringName = &"island_rock"
 ## The landmark trees' leafy crowns (#306).
 const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/leaf_card.tres")
-# Marks the nodes this script made, so building again replaces them.
-const _DRAWN: StringName = &"island_piece_drawn"
 
 ## The model file, under res://assets/third_party/.
 @export_file("*.gltf", "*.glb") var model: String = "":
@@ -64,10 +62,7 @@ func _notification(what: int) -> void:
 
 ## Draws the model (or the stand-in), replacing whatever was drawn before.
 func build() -> void:
-	for child: Node in get_children(true):
-		if child.has_meta(_DRAWN):
-			remove_child(child)
-			child.queue_free()
+	Unsaved.clear(self)
 	_meshes.clear()
 	var art: bool = IslandModelStore.has_art and not model.is_empty() \
 			and ResourceLoader.exists(model)
@@ -85,7 +80,7 @@ func build() -> void:
 			drawn.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_keep(drawn)
+		Unsaved.keep(self, drawn)
 		_meshes.append(drawn)
 	_box = info.box
 	_is_rock = art and info.fit != Vector3.ZERO
@@ -99,18 +94,6 @@ func build() -> void:
 ## How many meshes are drawn.
 func drawn_count() -> int:
 	return _meshes.size()
-
-
-## Adds a node this script made: never saved, and replaced by [method build].
-func _keep(made: Node3D) -> void:
-	made.set_meta(_DRAWN, true)
-	add_child(made, false, INTERNAL_MODE_BACK)
-	# The editor only lets you click what has an owner. Owned by this piece
-	# (as an instanced scene's own nodes are), a click on it picks the piece,
-	# and it still isn't saved with the scene the piece is in. Not when this
-	# piece is itself the scene being edited: there it would be saved.
-	if Engine.is_editor_hint() and get_tree().edited_scene_root != self:
-		made.owner = self
 
 
 ## Tells the rock's shader where the ground at its foot and its own top are
@@ -134,7 +117,7 @@ func _crown(trunk: Mesh) -> void:
 	if crown == null:
 		return
 	crown.transform = global_transform.affine_inverse()
-	_keep(crown)
+	Unsaved.keep(self, crown)
 
 
 ## Where a stand-in's meshes go so they fill [member model_box]: a rock is

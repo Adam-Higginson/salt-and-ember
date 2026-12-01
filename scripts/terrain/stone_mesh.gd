@@ -1,3 +1,4 @@
+@tool
 class_name StoneMesh
 extends RefCounted
 ## Rounded, irregular stones built in code (#306), for the paths' steps,
