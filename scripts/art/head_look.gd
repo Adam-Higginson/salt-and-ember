@@ -1,3 +1,4 @@
+@tool
 class_name HeadLook
 extends SkeletonModifier3D
 ## Turns a character's head to look at a point, leaving the rest of the

@@ -82,6 +82,10 @@ var _trees: Dictionary[StringName, DialogueTree] = {}
 ## Script path to the fields in it that name something in the story.
 var _tagged: Dictionary[String, Array] = {}
 var _seen: Dictionary[String, bool] = {}
+## The activities the [ActivitySpot]s have, with where, and the ones schedule
+## rows ask for, as [tag, place] pairs.
+var _spot_tags: Dictionary[StringName, String] = {}
+var _activity_uses: Array[Array] = []
 ## Scene path to the script on its root, kept once found.
 var _root_scripts: Dictionary[String, String] = {}
 
@@ -211,8 +215,19 @@ func check_entries() -> void:
 
 
 ## Warns about flags that are set but never read, and registered flags nothing
-## uses. Call it after everything has been read.
+## uses; fails on a schedule row asking for an activity no [ActivitySpot] has,
+## and warns about a spot nobody asks for. Call it after everything has been read.
 func check_usage() -> void:
+	var asked: Dictionary[StringName, bool] = {}
+	for use: Array in _activity_uses:
+		asked[use[0]] = true
+		if not _spot_tags.has(use[0]):
+			_add(Severity.ERROR, &"activity", str(use[1]),
+					"no ActivitySpot has the activity '%s'" % str(use[0]))
+	for tag: StringName in _spot_tags:
+		if not asked.has(tag):
+			_add(Severity.WARNING, &"unused", String(_spot_tags[tag]),
+					"nobody's schedule asks for the activity '%s'" % tag)
 	for flag: StringName in _sets:
 		if _reads.has(flag) or not registry.flags.has(flag):
 			continue
@@ -273,7 +288,7 @@ func check_script_text(path: String, text: String) -> void:
 			_flag_mention(StringName(quoted.get_string(1)), path)
 	var tags: Array[Tag] = []
 	for found: RegExMatch in SceneText.regex("tags", "@export_custom\\(\\s*PROPERTY_HINT_NONE\\s*,"
-			+ "\\s*\"" + TAG_PREFIX + "(flag|condition|cutscene|section)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
+			+ "\\s*\"" + TAG_PREFIX + "(flag|condition|cutscene|section|id|person|activity|spot)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
 			+ "\\s*var\\s+(\\w+)\\s*:\\s*\\w+(?:\\s*=\\s*(&?\"[^\"]*\"))?").search_all(text):
 		var tag: Tag = Tag.new()
 		tag.kind = found.get_string(1)
@@ -451,6 +466,7 @@ func _join_path(base: String, relative: String) -> String:
 # Checks the tagged fields a scene's nodes set. A field a node leaves alone
 # was checked once, with its script's own starting value.
 func _check_scene_fields(path: String, scene: SceneText) -> void:
+	var ids: Dictionary[String, String] = {}
 	for node: SceneText.SceneNode in scene.nodes:
 		var script_path: String = scene.scripts.get(node.script_id, "")
 		if script_path.is_empty() and node.is_scene:
@@ -461,6 +477,9 @@ func _check_scene_fields(path: String, scene: SceneText) -> void:
 		var tags: Array[Tag] = []
 		tags.assign(_tagged[script_path])
 		for tag: Tag in tags:
+			if tag.kind == "id":
+				_check_id(path, node, tag, ids)
+				continue
 			# A field the scene leaves alone has its script's starting value. It is
 			# only checked again here if the field it depends on has changed.
 			var given: bool = node.fields.has(tag.variable)
@@ -473,6 +492,26 @@ func _check_scene_fields(path: String, scene: SceneText) -> void:
 				sibling = SceneText.unquote(node.field(tag.sibling))
 			_check_field(tag, value, sibling,
 					"%s, node %s (%s)" % [path, node.name, tag.variable])
+
+
+# Checks a placed entity's id: it must have one, and no other entity in the
+# scene may share it (a copy and paste), or their once-flags would be one.
+# [param ids] is the ids met so far in this scene. A scene's root is the
+# prefab itself, whose id stays empty.
+func _check_id(path: String, node: SceneText.SceneNode, tag: Tag,
+		ids: Dictionary[String, String]) -> void:
+	if node.path.is_empty():
+		return
+	var place: String = "%s, node %s" % [path, node.name]
+	var value: String = SceneText.unquote(node.field(tag.variable))
+	if value.is_empty():
+		_add(Severity.ERROR, &"id", place,
+				"has no id: open the scene in the editor (one is made when it's dropped in)")
+	elif ids.has(value):
+		_add(Severity.ERROR, &"id", place,
+				"the id '%s' is also on %s: clear one so it gets a new one" % [value, ids[value]])
+	else:
+		ids[value] = node.name
 
 
 # What the script gives the field called [param variable] to begin with, or "".
@@ -509,7 +548,19 @@ func _check_field(tag: Tag, value: String, sibling: String, place: String) -> vo
 		"flag":
 			_flag_mention(StringName(value), place, true)
 		"condition":
-			_flag_mention(StringName(value), place)
+			var unreadable: String = DialogueCondition.error_in(value)
+			if unreadable.is_empty():
+				_read_condition(value, place)
+			else:
+				_add(Severity.ERROR, &"flag", place, unreadable)
+		"person":
+			if not FileAccess.file_exists("res://data/people/%s.tres" % value):
+				_add(Severity.ERROR, &"person", place,
+						"there's no person data/people/%s.tres" % value)
+		"spot":
+			_spot_tags[StringName(value)] = place
+		"activity":
+			_activity_uses.append([StringName(value), place])
 		"cutscene":
 			if not _has_dialogue_file(value):
 				_add(Severity.ERROR, &"cutscene", place,
