@@ -23,6 +23,12 @@ var head: Speaker:
 	get:
 		return _head
 
+## A cutscene is directing them (#328): their routine waits, whether it's an
+## [Islander]'s round or a [ScheduleRunner]'s rows. A cue that names them in
+## [ActorCues] sets it, and it stays on after the cutscene ends so they keep
+## standing where it left them; [code]@home[/code] clears it.
+var directed: bool = false
+
 ## The way the model is turning to face, as a turn about the up axis in the
 ## body's own space. 0 is the way they stand when left alone.
 var _facing: float = 0.0

@@ -24,6 +24,8 @@ const USAGE: Dictionary[StringName, String] = {
 	&"go": "@go lantern room_middle (the lantern floats to a mark and stays)",
 	&"walk": "@walk heron water_butt (they walk to a mark, or 'home'; the script waits)",
 	&"send": "@send heron water_butt (they set off for a mark, or 'home'; the script goes on)",
+	&"anim": "@anim twin Sitting_Idle loop (who, an animation's name, and 'hold' or 'loop' "
+			+ "after if you like; it never waits, pace it with @wait)",
 	&"stage": "@stage underwater or @stage off, with 'cut' after to cut instead of fade",
 	&"play": "@play lantern_descends",
 	&"start": "@start drifting",
@@ -87,6 +89,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return not args.is_empty() and ["interact", "any"].has(args[0])
 		&"place", &"face", &"go", &"walk", &"send":
 			return args.size() == 2
+		&"anim":
+			return args.size() == 2 or (args.size() == 3 and ["hold", "loop"].has(args[2]))
 		&"stage":
 			return args.size() == 1 or (args.size() == 2 and args[1] == "cut")
 		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read", \

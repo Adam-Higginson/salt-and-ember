@@ -89,6 +89,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _place == Place.TO_ERRAND or _place == Place.TO_HOME:
 		return
+	# A cutscene is directing them: the round waits (#328).
+	if crewmate.directed:
+		return
 	if errand == null or walker == null or _is_talking():
 		return
 	_wait -= delta

@@ -16,7 +16,21 @@ extends CueHandler
 ##                          waits until they arrive
 ## @send heron water_butt   they set off walking there; the script goes on
 ## @walk heron home         walk back to their usual spot (@send too)
+## @anim twin Sitting_Idle loop   play an animation by name; never waits
 ## [/codeblock]
+##
+## [code]@anim who clip[/code] plays the clip once, then they go back to
+## idle; [code]hold[/code] after it plays once and freezes on the last frame;
+## [code]loop[/code] goes round until the next [code]@anim[/code] (or the
+## cutscene's end, for the player). The script carries on at once: pace it
+## with [code]@wait[/code]. A clip the model hasn't got (CI has no art) is a
+## warning, and the script goes on.
+##
+## A crewmate or islander named by any cue here is "directed" (see
+## [member Crewmate.directed]): their routine waits, and they stay exactly
+## where the cutscene left them, in the pose it left them in, after it ends.
+## Write nothing to keep it so; [code]@anim twin Sitting_Exit[/code] stands
+## them up; [code]@home twin[/code] hands them back to their routine.
 ##
 ## Someone is named by their [member Person.id] ([code]heron[/code]),
 ## [code]player[/code], or [code]lantern[/code] (the lantern spirit: placed on
@@ -47,11 +61,11 @@ const HOME: String = "home"
 
 ## Walks a cue started that are still under way: each walker, and the mark
 ## it's walking to. Skipping finishes them at once.
-var _walks: Dictionary[CrewWalker, Node3D] = {}
+var _walks: Dictionary[PersonWalker, Node3D] = {}
 
 
 func cues() -> Array[StringName]:
-	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send"]
+	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim"]
 
 
 ## Whoever (or whatever) is called [param who] in a script, or null: the
@@ -85,6 +99,10 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		warn("nobody and nothing is called '%s' (a crewmate's Person id, 'player', or a "
 				% args[0] + "prop in group '%s')" % PROPS)
 		return
+	# Someone a cue directs keeps their routine waiting; @home hands it back.
+	var directed: Crewmate = actor as Crewmate
+	if directed != null and cue != &"go":
+		directed.directed = cue != &"home"
 	match cue:
 		&"place":
 			_place(actor, args[1])
@@ -100,6 +118,8 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 			_go(actor, args[1])
 		&"walk", &"send":
 			_walk(actor, args[1], cue == &"walk")
+		&"anim":
+			_anim(actor, args[1], args[2] if args.size() > 2 else "")
 
 
 func _place(actor: Node3D, mark_name: String) -> void:
@@ -117,7 +137,7 @@ func _place(actor: Node3D, mark_name: String) -> void:
 		body.face_towards(ahead)
 	else:
 		# Put somewhere, they stop wherever they were walking to.
-		var walker: CrewWalker = actor.get_node_or_null("Walker") as CrewWalker
+		var walker: PersonWalker = actor.get_node_or_null("Walker") as PersonWalker
 		if walker != null:
 			walker.stop()
 		actor.global_transform = mark.global_transform
@@ -152,6 +172,8 @@ func _on_ended(_tree_id: StringName) -> void:
 	if not is_instance_valid(player):
 		return
 	_set_present(player, true)
+	# You always stand again, whatever pose a cutscene gave you.
+	_release_pose(player)
 	var spirit: LanternSpirit = find_actor(LANTERN) as LanternSpirit
 	if spirit != null:
 		spirit.face_actor(null)
@@ -161,7 +183,7 @@ func _on_ended(_tree_id: StringName) -> void:
 
 # Skipping: whoever is still walking somewhere is there at once.
 func _on_skip_started() -> void:
-	for walker: CrewWalker in _walks.keys():
+	for walker: PersonWalker in _walks.keys():
 		var mark: Node3D = _walks[walker]
 		var actor: Node3D = walker.get_parent() as Node3D
 		walker.stop()
@@ -189,9 +211,9 @@ func _go(actor: Node3D, mark_name: String) -> void:
 # script waiting until they're there if [param wait]. Skipping, they're simply
 # put there.
 func _walk(actor: Node3D, place_name: String, wait: bool) -> void:
-	var walker: CrewWalker = actor.get_node_or_null("Walker") as CrewWalker
+	var walker: PersonWalker = actor.get_node_or_null("Walker") as PersonWalker
 	if walker == null:
-		warn("'%s' can't walk (only crew with a CrewWalker called Walker can)" % actor.name)
+		warn("'%s' can't walk (only people with a walker called Walker can)" % actor.name)
 		return
 	var mark: Node3D = null
 	if place_name == HOME:
@@ -204,6 +226,8 @@ func _walk(actor: Node3D, place_name: String, wait: bool) -> void:
 		warn("nowhere called '%s' to walk to (a Marker3D in group '%s', or 'home')"
 				% [place_name, GROUP])
 		return
+	# Walking, they're out of any pose a cutscene gave them.
+	_release_pose(actor)
 	if is_skipping():
 		walker.stop()
 		actor.global_transform = mark.global_transform
@@ -237,10 +261,48 @@ func _send_home(actor: Node3D) -> void:
 		(actor as LanternSpirit).let_go()
 		return
 	_set_present(actor, true)
+	_release_pose(actor)
 	if actor is Crewmate:
 		(actor as Crewmate).rest()
+		# An islander's round takes them home from wherever they are.
+		var islander: Islander = actor.get_node_or_null("Routine") as Islander
+		if islander != null:
+			islander.send_home()
+			return
 	for child: Node in actor.get_children():
 		if child is CrewStation:
 			(child as CrewStation).return_to_post()
 			return
 	warn("'%s' has no usual spot to go home to (a CrewStation)" % actor.name)
+
+
+# Plays [param clip] on [param actor] in [param mode] ("", "hold" or "loop"):
+# on a kid's CharacterModel, or on a crewmate's CrewAnimator.
+func _anim(actor: Node3D, clip: String, mode: String) -> void:
+	var played: bool = false
+	for model: CharacterModel in _models_of(actor):
+		played = model.direct(StringName(clip), StringName(mode)) or played
+	var animator: CrewAnimator = actor.get_node_or_null("Animator") as CrewAnimator
+	if animator != null:
+		played = animator.direct(StringName(clip), StringName(mode)) or played
+	if not played:
+		warn("'%s' has no animation '%s' to play (or no model showing)" % [actor.name, clip])
+
+
+# Lets the movers take back anyone a cutscene posed.
+func _release_pose(actor: Node3D) -> void:
+	for model: CharacterModel in _models_of(actor):
+		model.release_pose()
+	var animator: CrewAnimator = actor.get_node_or_null("Animator") as CrewAnimator
+	if animator != null:
+		animator.release_pose()
+
+
+# The kid models under [param actor] (the player's, the twin's).
+func _models_of(actor: Node3D) -> Array[CharacterModel]:
+	var found: Array[CharacterModel] = []
+	for node: Node in actor.find_children("*", "Node3D", true, false):
+		var model: CharacterModel = node as CharacterModel
+		if model != null:
+			found.append(model)
+	return found

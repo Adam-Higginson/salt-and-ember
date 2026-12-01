@@ -73,6 +73,9 @@ var _talk_mood: Mood = Mood.IDLE
 var _involved: bool = false
 ## The model's animation player, or null while the greybox shows.
 var _animator: AnimationPlayer = null
+## Whether a cutscene is holding them in a pose (see [method direct]): what
+## the conversation or the walker says doesn't change the animation.
+var _directed: bool = false
 
 
 func _ready() -> void:
@@ -179,6 +182,39 @@ func play_once(clip: StringName) -> float:
 	return length
 
 
+## A cutscene's pose (#328): plays [param clip] by name in [param mode]: &""
+## once, then back to what they were doing; &"hold" once, frozen on its last
+## frame; &"loop" round and round. A held or looping pose stays until
+## [method direct] is called again or [method release_pose], whatever the
+## conversation says. Returns whether the model has that clip to play.
+func direct(clip: StringName, mode: StringName = &"") -> bool:
+	if _animator == null or clip == &"" or not _animator.has_animation(clip):
+		return false
+	_directed = false
+	if mode == &"" or mode == &"once":
+		play_once(clip)
+		return true
+	_animator.get_animation(clip).loop_mode = (
+			Animation.LOOP_LINEAR if mode == &"loop" else Animation.LOOP_NONE)
+	_animator.play(clip, blend_seconds)
+	_directed = true
+	return true
+
+
+## Lets the conversation and the walker drive the animation again after
+## [method direct], playing what they say now.
+func release_pose() -> void:
+	if not _directed:
+		return
+	_directed = false
+	_show()
+
+
+## Whether a cutscene is holding them in a pose.
+func is_directed() -> bool:
+	return _directed
+
+
 func _show() -> void:
 	_mood = Mood.WALK if _walking else _talk_mood
 	_play(blend_seconds)
@@ -186,7 +222,7 @@ func _show() -> void:
 
 func _play(blend: float) -> void:
 	var wanted: StringName = animation
-	if _animator == null or wanted == &"" or not _animator.has_animation(wanted):
+	if _directed or _animator == null or wanted == &"" or not _animator.has_animation(wanted):
 		return
 	_animator.play(wanted, blend)
 

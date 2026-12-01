@@ -7,6 +7,7 @@ extends GameTestSuite
 ## ahead (at -Z).
 
 const HERON: PackedScene = preload("res://scenes/prototype/people/heron.tscn")
+const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
 const AHEAD: Vector3 = Vector3(0, 0, -3)
 ## The mark: 4 m to the right, turned a quarter turn left (facing -X).
 const MARK: Transform3D = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(4, 0, 0))
@@ -353,6 +354,149 @@ heron: Hm.")
 	assert_bool(_conversation.is_active()).is_false()
 	assert_bool((_player.get_node("Model") as Node3D).visible).is_true()
 	assert_object(spirit.held).is_null()
+
+
+func test_directing_an_islander_stops_their_walk_and_pauses_their_routine() -> void:
+	_build()
+	var islander: Crewmate = _add_islander()
+	var routine: Islander = islander.get_node("Routine") as Islander
+	var walker: GroundWalker = islander.get_node("Walker") as GroundWalker
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	# Left alone, the round sets off almost at once.
+	await physics_ticks(runner, 12)
+	assert_int(routine.place).is_equal(Islander.Place.TO_ERRAND)
+	assert_bool(islander.directed).is_false()
+
+	play_cutscene(_conversation, _player, "@place fisherman doorway
+heron: Hm.")
+	_conversation.press()
+	await physics_ticks(runner, 5 * 60)
+
+	assert_bool(islander.directed).is_true()
+	assert_bool(walker.is_walking).is_false()
+	assert_vector(islander.global_position).is_equal_approx(MARK.origin, NEAR)
+	# Ended, and well past the three seconds they wait before trying again:
+	# still there, still waiting to be handed back.
+	assert_bool(_conversation.is_active()).is_false()
+	assert_int(routine.place).is_equal(Islander.Place.HOME)
+
+
+func test_an_islander_can_walk_to_a_mark_in_a_cutscene() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@walk fisherman doorway
+heron: Hm.")
+	await physics_ticks(runner, 8 * 60)
+
+	assert_vector(islander.global_position).is_equal_approx(MARK.origin, Vector3(0.1, 0.1, 0.1))
+	assert_bool(islander.directed).is_true()
+
+
+func test_home_hands_an_islander_back_to_their_routine() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var routine: Islander = islander.get_node("Routine") as Islander
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	play_cutscene(_conversation, _player, "@place fisherman doorway
+heron: Hm.
+@home fisherman
+heron: Back.")
+	_conversation.press()
+	await physics_ticks(runner, 3)
+
+	assert_bool(islander.directed).is_false()
+	assert_int(routine.place).is_equal(Islander.Place.TO_HOME)
+
+
+func test_anim_plays_a_clip_on_the_model_in_the_mode_asked() -> void:
+	_build()
+	var model: FakeModel = FakeModel.new()
+	_player.get_node("Model").add_child(model)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@anim player Sitting_Enter hold
+@anim player Sitting_Idle loop
+@anim player Wave
+heron: Hm.")
+
+	assert_array(model.played).is_equal([
+		"Sitting_Enter:hold", "Sitting_Idle:loop", "Wave:"])
+
+
+func test_the_cutscene_ending_lets_the_player_stand_again() -> void:
+	_build()
+	var model: FakeModel = FakeModel.new()
+	_player.get_node("Model").add_child(model)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@anim player Sitting_Idle loop
+heron: Hm.")
+	assert_bool(model.is_directed()).is_true()
+	_conversation.press()
+	await physics_ticks(runner, 3)
+
+	assert_bool(model.is_directed()).is_false()
+
+
+func test_anim_for_a_missing_clip_or_nobody_is_warned_about_and_the_script_goes_on() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@anim player NoSuchClip loop
+@anim nobody Sitting_Idle
+heron: Still here.")
+
+	assert_bool(_conversation.is_active()).is_true()
+
+
+# A kid's model that records what it was told to play, with no art needed.
+class FakeModel extends CharacterModel:
+	var played: Array[String] = []
+	var _fake_directed: bool = false
+
+
+	func direct(anim_name: StringName, mode: StringName = &"") -> bool:
+		played.append("%s:%s" % [anim_name, mode])
+		_fake_directed = true
+		return true
+
+
+	func release_pose() -> void:
+		_fake_directed = false
+
+
+	func is_directed() -> bool:
+		return _fake_directed
+
+
+# An islander (called fisherman) at the heron's usual spot, with a round that sets
+# off at once for an errand by the mark; [param with_errand] false leaves it
+# staying put. Added before the scene runs.
+func _add_islander(with_errand: bool = true) -> Crewmate:
+	var world: Node = _player.get_parent()
+	var islander: Crewmate = ISLANDER.instantiate() as Crewmate
+	var who: Person = Person.new()
+	who.id = &"fisherman"
+	islander.person = who
+	islander.position = AHEAD
+	var routine: Islander = islander.get_node("Routine") as Islander
+	routine.home_seconds = Vector2(0.1, 0.1)
+	routine.retry_seconds = 3.0
+	routine.rng = RandomNumberGenerator.new()
+	if with_errand:
+		var errand: Marker3D = Marker3D.new()
+		errand.position = Vector3(-6, 0, -3)
+		world.add_child(errand)
+		routine.errand = errand
+	world.add_child(islander)
+	return islander
 
 
 # The player, the heron ahead at their usual spot, a mark to the right, a conversation and the actor cues. Called at the start of each

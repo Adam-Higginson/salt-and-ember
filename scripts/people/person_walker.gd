@@ -56,6 +56,13 @@ func stop() -> void:
 	_end(false)
 
 
+## Sets off for [param target] (a mark), to stand on it facing the way its -Z
+## points. Returns whether they set off. The base has no way to find a path:
+## [CrewWalker] and [GroundWalker] do, so a cutscene can send either (#328).
+func walk_to(_target: Node3D) -> bool:
+	return false
+
+
 ## The way still to go (in the frame's space), for tests and the editor.
 func remaining() -> PackedVector3Array:
 	return _path.slice(_next)

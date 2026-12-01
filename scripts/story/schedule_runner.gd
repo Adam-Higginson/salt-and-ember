@@ -57,7 +57,8 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_check_in -= delta
-	if _check_in > 0.0 or _is_talking():
+	# A cutscene is directing them: the rows wait (#328).
+	if _check_in > 0.0 or _is_talking() or (crewmate != null and crewmate.directed):
 		return
 	_check_in = check_seconds
 	refresh()

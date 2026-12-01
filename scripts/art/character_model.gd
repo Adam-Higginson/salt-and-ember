@@ -404,6 +404,13 @@ var _act_left: float = 0.0
 var _act_speed: float = 1.0
 ## The recovery to play when the cut playing ends, if nothing follows it.
 var _recovery: StringName = &""
+## Whether a cutscene is holding a pose (see [method direct]), and whether it
+## hands back to the idle when it's played once.
+var _directed: bool = false
+var _directed_to_idle: bool = false
+## The clip a pose is playing, and how it looped before the pose.
+var _directed_clip: Animation = null
+var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
 
 
 func _ready() -> void:
@@ -436,6 +443,9 @@ func _process(delta: float) -> void:
 		_aim_lifts()
 	elif grip > 0.0:
 		_aim_grips()
+	if _directed:
+		_follow_directed()
+		return
 	if not shown_clip.is_empty() and not _held_up and _show_clip():
 		return
 	# Holding something up, the pose stays struck whatever else happens.
@@ -628,6 +638,42 @@ func hold(anim_name: StringName, at: float) -> bool:
 ## Whether an action is playing (see [method act]).
 func is_acting() -> bool:
 	return _act_left > 0.0
+
+
+## A cutscene's pose (#328): plays the animation [param anim_name] by name and
+## keeps the move driver (walk, idle, strike) from playing over it. [param mode]
+## is &"" to play it once and go back to idle, &"hold" to play it once and
+## freeze on its last frame, or &"loop" to go round. The pose lasts until
+## [method direct] is called again or [method release_pose]. Returns whether
+## it started (not without a character or that animation).
+func direct(anim_name: StringName, mode: StringName = &"") -> bool:
+	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
+	if _animator == null or not _animator.has_animation(full):
+		return false
+	_restore_loop()
+	var clip: Animation = _animator.get_animation(full)
+	# The clip is shared with whatever else plays it, so its own looping is
+	# put back when the pose is over.
+	_directed_clip = clip
+	_directed_loop = clip.loop_mode
+	clip.loop_mode = Animation.LOOP_LINEAR if mode == &"loop" else Animation.LOOP_NONE
+	_act_left = 0.0
+	_directed = true
+	_directed_to_idle = mode != &"hold" and mode != &"loop"
+	_animator.speed_scale = 1.0
+	_animator.play(full, blend_seconds)
+	return true
+
+
+## Gives the move driver the character back after [method direct].
+func release_pose() -> void:
+	_directed = false
+	_restore_loop()
+
+
+## Whether a cutscene is holding the character in a pose (see [method direct]).
+func is_directed() -> bool:
+	return _directed
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and
@@ -1593,6 +1639,20 @@ func _aim_lifts() -> void:
 		# The character faces -Z, so its right hand is towards +X.
 		_lifts[0].target = point - across
 		_lifts[1].target = point + across
+
+
+# A directed pose that plays once hands back to the move driver when it's done;
+# a held one stays on its last frame, a looping one goes round.
+func _follow_directed() -> void:
+	if _directed_to_idle and not _animator.is_playing():
+		release_pose()
+
+
+# Puts back how the directed clip looped before the cutscene changed it.
+func _restore_loop() -> void:
+	if _directed_clip != null:
+		_directed_clip.loop_mode = _directed_loop
+		_directed_clip = null
 
 
 # Shows [member shown_clip] at [member shown_at], paused: whoever times it
