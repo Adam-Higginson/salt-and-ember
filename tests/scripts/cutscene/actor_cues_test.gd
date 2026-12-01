@@ -396,6 +396,10 @@ heron: Hm.")
 
 	assert_bool(walker.is_walking).is_false()
 	assert_vector(islander.global_position).is_equal_approx(stopped_at, Vector3(0.1, 0.1, 0.1))
+	# And they don't turn to face where they were going.
+	var facing: float = islander.rotation.y
+	await physics_ticks(runner, 30)
+	assert_float(islander.rotation.y).is_equal_approx(facing, 0.001)
 
 
 func test_an_islander_can_walk_to_a_mark_in_a_cutscene() -> void:

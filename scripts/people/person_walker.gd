@@ -51,9 +51,11 @@ func _ready() -> void:
 	_crewmate = get_parent() as Node3D
 
 
-## Stops where they are, going nowhere.
+## Stops where they are, going nowhere: the turn they'd have made on
+## arriving is given up too, so whoever stopped them keeps their facing.
 func stop() -> void:
 	_end(false)
+	_end_yaw = NAN
 
 
 ## Sets off for [param target] (a mark), to stand on it facing the way its -Z
