@@ -86,6 +86,9 @@ func test_play_section_plays_the_cutscene() -> void:
 	var action: PlaySectionAction = PlaySectionAction.new()
 	action.cutscene = &"home_wake"
 	action.perform(_context)
+	# A moment later, so a talk finishing its own clean-up isn't started over.
+	assert_bool(conversation.is_active()).is_false()
+	await physics_ticks(_runner, 3)
 	assert_bool(conversation.is_active()).is_true()
 	assert_bool(conversation.is_cutscene()).is_true()
 
@@ -97,6 +100,7 @@ func test_play_section_waits_for_the_talk_that_is_on() -> void:
 	var action: PlaySectionAction = PlaySectionAction.new()
 	action.cutscene = &"home_wake"
 	action.perform(_context)
+	await physics_ticks(_runner, 3)
 	assert_bool(conversation.where().contains("home_wake")).is_false()
 	conversation.stop()
 	await physics_ticks(_runner, 3)

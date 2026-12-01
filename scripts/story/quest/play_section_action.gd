@@ -17,7 +17,9 @@ func perform(context: QuestContext) -> void:
 	if conversation == null or who == null:
 		context.warn(self, "no conversation or player in the scene")
 		return
-	_play_when_free(conversation, who)
+	# A moment later: the action may run from inside a conversation's own
+	# clean-up (a stage that is done by a talk counter), which must finish first.
+	_play_when_free.call_deferred(conversation, who)
 
 
 func describe() -> String:

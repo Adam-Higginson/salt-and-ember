@@ -387,6 +387,26 @@ func test_an_unknown_hint_target_is_an_error_from_the_scenes_marks() -> void:
 	_assert_one_error(check, &"quest", "hint_target 'doorwya'")
 
 
+func test_a_misspelt_quest_flag_inside_a_quest_is_an_error() -> void:
+	var check: StoryCheck = _check(REGISTRY_TEXT + "
+flag quest.* A quest's progress.
+")
+	var set_it: SetFlagAction = SetFlagAction.new()
+	set_it.flag = &"quest.home_errand.fsh"
+	var stage: QuestStage = QuestStage.new()
+	stage.id = &"fish"
+	stage.done_when = "quest.home_errand.herbz"
+	stage.on_done = [set_it]
+	var quest: Quest = Quest.new()
+	quest.id = &"errand"
+	quest.stages = [stage]
+	check.check_quest(quest, "res://data/quests/errand.tres")
+
+	var text: String = check.report()
+	assert_str(text).contains("quest home_errand has no stage 'fsh'")
+	assert_str(text).contains("quest home_errand has no stage 'herbz'")
+
+
 func test_a_quest_cue_for_a_quest_with_no_file_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk",

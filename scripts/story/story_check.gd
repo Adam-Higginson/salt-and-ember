@@ -229,10 +229,13 @@ func check_quest(quest: Quest, place: String) -> void:
 	for condition: String in conditions:
 		for name: StringName in DialogueCondition.names_in(condition):
 			_reads[name] = true
+			_check_quest_flag(name, place)
 	for action: QuestAction in actions:
 		var sets_flag: SetFlagAction = action as SetFlagAction
-		if sets_flag != null and sets_flag.flag != &"" and not _sets.has(sets_flag.flag):
-			_sets[sets_flag.flag] = place
+		if sets_flag != null and sets_flag.flag != &"":
+			if not _sets.has(sets_flag.flag):
+				_sets[sets_flag.flag] = place
+			_check_quest_flag(sets_flag.flag, place)
 
 
 ## Checks that each entry in the registry is a section that exists in the
