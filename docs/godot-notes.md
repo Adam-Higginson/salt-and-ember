@@ -1271,3 +1271,19 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 **Schedules:** an NPC's `ScheduleRunner` has `ScheduleRow` children. Each row: `when` (a condition on flags/facts), `window` (time of day) and `activity` (the tag of an `ActivitySpot`). The LAST matching row wins, like RPG Maker event pages: put the everyday row first, exceptions below. The runner walks to the nearest free spot with that tag and claims it. `Islander` is not run by this (#329 converts them).
 
 **Editor stand-in:** `CharacterModel` is `@tool` and, with `show_in_editor` on, builds the character in the editor so you can place and pose them (`editor_body`, `editor_pose`, `editor_pose_at`). Nodes added by script without an `owner` are never saved into the `.tscn`; that is why no third-party mesh gets committed. Used on the twin (`twin.tscn`).
+
+## Quests as data (#327)
+
+**A custom `Resource` is a file you edit in the Inspector.** Extend `Resource`, give it a `class_name`, mark fields `@export`, and right-click in the FileSystem dock → *New Resource* offers it by name. It saves as a text `.tres` you can commit and read. Ours: `Quest` (`scripts/story/quest/quest.gd`) saved in `data/quests/`. Load one with `load("res://data/quests/home_errand.tres") as Quest`.
+
+**A Resource holding other Resources.** `@export var stages: Array[QuestStage]` shows an Inspector list; *Add Element* then the arrow beside the empty slot offers *New QuestStage* (or Load). The saved file keeps each stage as a `[sub_resource]` block inside the quest's `.tres`, so one file is the whole quest. Click a stage in the list to unfold its fields.
+
+**Subclasses in a typed array.** `@export var on_done: Array[QuestAction]` offers *New QuestAction* **and each class that extends it with a `class_name`**: `SetFlagAction`, `PlaySectionAction`, `LanternSaysAction`, `GiveItemAction`. A new kind of reward is one new small class (extend `QuestAction`, `@export` what it needs, override `perform`, `describe` and `problems`): it appears in the picker by itself.
+
+**`@tool` on a Resource.** A script without `@tool` is only a placeholder in the editor: its properties are there but you can't call its methods. `Quest`, `QuestStage` and the actions are `@tool` so `QuestGuide` can ask `quest.problems()` and show yellow-triangle warnings in the Scene dock (a Resource has nowhere to show one itself). Static functions of plain scripts can be called from tools; instance methods can't.
+
+**Progress is flags.** A quest keeps nothing of its own: `quest.<quest>.started`, `quest.<quest>.<stage>` and `quest.<quest>.done` are ordinary flags in `Game.dialogue` (family `quest.*` in the story registry). So they're saved with the voyage, shown in the debug overlay and logged, settable from the console or a beat preset, and any `.dlg` can ask `? quest.home_errand.fish`. `QuestBook` (`Game.quests`, `scripts/story/quest/quest_book.gd`) watches `flag_changed` and does the rest: a stage is done the first time its `done_when` condition holds while the quest is started (its flag is set, its `on_done` actions run), and stays done. *Jumps run nothing:* flags changed in bulk (a restored save, `DialogueState.restored`, a beat preset, the console's `quest set`) bring the stage flags into line quietly, with `QuestBook.quietly(callable)`.
+
+**Who leans and who nudges.** `QuestGuide` (a node you drag in; `scripts/story/quest/quest_guide.gd`) moves its `lead` Marker3D to the current stage's `hint_target` (a person id like `fisherman`, or the name of a Marker3D in the group `marks`) and keeps it in the lantern's `lantern_leads_to` group. A `nudge` is a moment in the quest's remarks `.dlg` file (listed in `DialogueLibrary.REMARK_FILES`).
+
+**Listing a folder of resources.** `DirAccess.get_files_at("res://data/quests")` works in the editor; in an exported game each `.tres` is listed as `.tres.remap`, so the ending is trimmed before loading (`QuestBook.load_all`, like `BeatLibrary`).
