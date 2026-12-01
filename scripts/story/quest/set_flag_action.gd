@@ -1,3 +1,4 @@
+@tool
 class_name SetFlagAction
 extends QuestAction
 ## Sets a story flag (or clears it, with 0) when it runs.

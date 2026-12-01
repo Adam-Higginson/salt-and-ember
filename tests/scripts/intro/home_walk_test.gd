@@ -36,8 +36,7 @@ func after_test() -> void:
 
 
 func _clear_the_round() -> void:
-	for flag: StringName in HomeWalk.ERRANDS + HomeErrand.FLAGS:
-		Game.dialogue.set_flag(flag, 0)
+	Game.dialogue.reset()
 
 
 # Runs the title to the end: a button, the choice, the pull-back, the held
@@ -50,7 +49,7 @@ func _walk_ashore() -> void:
 
 
 func _do_the_round() -> void:
-	for flag: StringName in HomeWalk.ERRANDS:
+	for flag: StringName in _walk.required:
 		Game.dialogue.set_flag(flag)
 
 
@@ -98,7 +97,7 @@ func test_the_boat_says_not_yet_until_the_round_is_done() -> void:
 	assert_int(_walk.phase).is_equal(HomeWalk.Phase.ASHORE)
 	assert_int(heard.size()).is_equal(1)
 	var first: Array = heard[0]
-	assert_array(first).is_equal(HomeWalk.ERRANDS)
+	assert_array(first).is_equal(_walk.required)
 	assert_bool(_world.boat.controls_enabled).is_false()
 	Game.dialogue.set_flag(&"home_fish")
 	assert_array(_walk.missing()).is_equal([&"home_herbs", &"home_chain", &"home_stew"])

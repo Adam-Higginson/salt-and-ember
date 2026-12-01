@@ -1,3 +1,4 @@
+@tool
 class_name GiveItemAction
 extends QuestAction
 ## Gives the player an item (onto the toolbar, or at their feet if it's full),
@@ -37,11 +38,21 @@ func problems(_quest: Quest, _registry: StoryRegistry) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	if item == &"":
 		found.append("GiveItemAction has no item")
-	elif Catalog.load_default().find_item(item) == null:
+	elif not _in_catalog():
 		found.append("GiveItemAction: there's no item called '%s'" % item)
 	if count < 1:
 		found.append("GiveItemAction '%s': count must be at least 1" % item)
 	return found
+
+
+# Whether the catalog has the item. Reads its list directly: a script that
+# isn't a tool can't be asked to do anything in the editor, but its properties
+# can be read.
+func _in_catalog() -> bool:
+	for entry: Item in Catalog.load_default().items:
+		if entry.id == item:
+			return true
+	return false
 
 
 func _take_back(who: Player3D) -> void:

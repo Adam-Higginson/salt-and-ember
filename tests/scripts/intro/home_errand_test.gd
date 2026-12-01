@@ -1,8 +1,9 @@
 extends GameTestSuite
 ## Tests for the last evening's errand (#297): your twin asks, the fisherman
 ## gives you the fish, you pick the herbs (and not the beans), you put a hand
-## on the great chain, and then the sundown bells ring. Progress is counted
-## from the flags, and the lantern's flame leans toward whatever's next.
+## on the great chain, and then the sundown bells ring. The order is the quest
+## data/quests/home_errand.tres (#327): progress is counted from the flags, and
+## the lantern's flame (the Guide) leans toward whatever's next.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 
@@ -12,8 +13,14 @@ var _walk: HomeWalk = null
 var _errand: HomeErrand = null
 
 
+const NOWHERE: Vector3 = Vector3(1.0e9, 1.0e9, 1.0e9)
+const QUEST: StringName = &"home_errand"
+const ROUND: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain"]
+
+
 func before_test() -> void:
 	_clear()
+	Game.quests.start(QUEST)
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	var errand: HomeErrand = root.get_node(^"Errand") as HomeErrand
 	errand.bells_delay = 0.1
@@ -32,8 +39,7 @@ func after_test() -> void:
 
 
 func _clear() -> void:
-	for flag: StringName in HomeErrand.FLAGS + HomeWalk.ERRANDS:
-		Game.dialogue.set_flag(flag, 0)
+	Game.dialogue.reset()
 
 
 func _herb(herb_name: String) -> Gatherable3D:
@@ -58,27 +64,28 @@ func _talk_to(id: StringName) -> bool:
 
 func test_it_can_be_found_and_starts_with_nothing_done() -> void:
 	assert_object(HomeErrand.find(_world.get_tree())).is_same(_errand)
-	assert_int(_errand.steps_done).is_equal(0)
-	assert_str(String(_errand.next_step())).is_equal("home_asked")
+	assert_int(Game.quests.done_count(QUEST)).is_equal(0)
+	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("asked")
 	assert_bool(_errand.is_ready_for_stew()).is_false()
 
 
-func test_steps_done_counts_the_flags_and_says_when_it_changes() -> void:
+func test_progress_is_counted_from_the_flags_and_says_when_it_changes() -> void:
 	var counts: Array[int] = []
-	_errand.progressed.connect(func(done: int) -> void: counts.append(done))
+	Game.quests.progressed.connect(func(_quest: Quest, done: int) -> void: counts.append(done))
 	Game.dialogue.set_flag(&"home_asked")
 	Game.dialogue.set_flag(&"home_chain")
-	assert_int(_errand.steps_done).is_equal(2)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(2)
 	assert_array(counts).is_equal([1, 2])
-	# Out of order is fine: the next thing is still the first one not done.
-	assert_str(String(_errand.next_step())).is_equal("home_fish")
+	# Out of order is fine: the current stage is still the first one not done.
+	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("fish")
 
 
-func test_progress_comes_back_with_a_restored_voyage() -> void:
-	var saved: Dictionary = {&"home_asked": 1, &"home_fish": 1, &"home_herbs": 1}
+func test_progress_comes_back_with_a_restored_voyage_and_gives_nothing_again() -> void:
+	var saved: Dictionary = {&"quest.home_errand.started": 1, &"home_asked": 1,
+			&"home_fish": 1, &"home_herbs": 1}
 	Game.dialogue.restore(saved)
-	assert_int(_errand.steps_done).is_equal(3)
-	assert_int(HomeErrand.count_steps()).is_equal(3)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(3)
+	assert_bool(_walk.player.toolbar.has_item(&"herring")).is_false()
 
 
 # --- The fish ---------------------------------------------------------------
@@ -196,12 +203,12 @@ func test_the_bells_ring_once_the_round_is_done() -> void:
 	Game.dialogue.set_flag(&"home_herbs")
 	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_bells")).is_true()
-	assert_int(_errand.steps_done).is_equal(HomeErrand.STEPS)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(5)
 	assert_bool(_errand.is_ready_for_stew()).is_true()
 
 
 func test_the_bells_wait_for_your_twin_to_have_asked() -> void:
-	for flag: StringName in HomeErrand.ROUND:
+	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)
 	await physics_ticks(_runner, 30)
 	assert_bool(Game.dialogue.is_set(&"home_bells")).is_false()
@@ -211,7 +218,7 @@ func test_the_bells_ring_only_once() -> void:
 	var rang: Array[int] = [0]
 	_errand.bells_rang.connect(func() -> void: rang[0] += 1)
 	Game.dialogue.set_flag(&"home_asked")
-	for flag: StringName in HomeErrand.ROUND:
+	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)
 	await wait_for_signal(_errand.bells_rang, 3.0)
 	_errand.ring_bells()
@@ -237,31 +244,52 @@ func test_the_bells_wait_until_nobodys_talking() -> void:
 
 # --- The lantern's lean -----------------------------------------------------
 
+# Where the lantern leans after a moment on foot: the Guide's lead, or NOWHERE
+# when it isn't pointing anywhere.
+func _leans_to() -> Vector3:
+	_walk.phase = HomeWalk.Phase.ASHORE
+	await physics_ticks(_runner, 2)
+	var lead: Marker3D = _world.get_node(^"Errand/Guide/Lead") as Marker3D
+	if not lead.is_in_group(LanternSpirit.LEADS_TO_GROUP):
+		return NOWHERE
+	return lead.global_position
+
+
+func _is_at(position: Vector3, node: Node3D) -> bool:
+	return position.distance_to(node.global_position) < 0.05
+
+
 func test_the_lean_goes_to_whoevers_next() -> void:
-	assert_object(_errand.lead_target()).is_same(_crewmate(&"twin"))
+	assert_bool(_is_at(await _leans_to(), _crewmate(&"twin"))).is_true()
 	Game.dialogue.set_flag(&"home_asked")
-	assert_object(_errand.lead_target()).is_same(_crewmate(&"fisherman"))
+	assert_bool(_is_at(await _leans_to(), _crewmate(&"fisherman"))).is_true()
 	Game.dialogue.set_flag(&"home_fish")
-	assert_object(_errand.lead_target()).is_same(_crewmate(&"gardener"))
+	assert_bool(_is_at(await _leans_to(), _crewmate(&"gardener"))).is_true()
 	Game.dialogue.set_flag(&"home_herbs")
-	assert_object(_errand.lead_target()).is_same(_world.get_node(^"Errand/SummitChain"))
+	var chain_top: Node3D = _world.get_node(^"Errand/SummitChain/SummitChain") as Node3D
+	assert_bool(_is_at(await _leans_to(), chain_top)).is_true()
 	Game.dialogue.set_flag(&"home_chain")
 	# Waiting for the bells: nothing to point at.
-	assert_object(_errand.lead_target()).is_null()
+	assert_vector(await _leans_to()).is_equal(NOWHERE)
 	Game.dialogue.set_flag(&"home_bells")
-	assert_object(_errand.lead_target()).is_same(_crewmate(&"twin"))
+	assert_bool(_is_at(await _leans_to(), _crewmate(&"twin"))).is_true()
 	Game.dialogue.set_flag(&"home_stew")
-	assert_object(_errand.lead_target()).is_same(_world.boat)
+	assert_bool(_is_at(await _leans_to(), _world.get_node(^"Rowboat/Boat") as Node3D)).is_true()
+
+
+func test_herbs_before_the_fish_keeps_the_lean_on_the_fisherman() -> void:
+	Game.dialogue.set_flag(&"home_asked")
+	Game.dialogue.set_flag(&"home_herbs")
+	assert_bool(_is_at(await _leans_to(), _crewmate(&"fisherman"))).is_true()
+	assert_int(Game.quests.done_count(QUEST)).is_equal(2)
 
 
 func test_the_lead_only_leads_while_youre_on_foot() -> void:
-	var lead: Marker3D = _world.get_node(^"Errand/Lead") as Marker3D
+	var lead: Marker3D = _world.get_node(^"Errand/Guide/Lead") as Marker3D
 	# No title here: you're at the oars.
 	await physics_ticks(_runner, 2)
 	assert_bool(lead.is_in_group(LanternSpirit.LEADS_TO_GROUP)).is_false()
-	_walk.phase = HomeWalk.Phase.ASHORE
-	await physics_ticks(_runner, 2)
-	assert_bool(lead.is_in_group(LanternSpirit.LEADS_TO_GROUP)).is_true()
-	assert_vector(lead.global_position).is_equal_approx(_crewmate(&"twin").global_position,
-			Vector3(0.01, 0.01, 0.01))
+	assert_bool(_is_at(await _leans_to(), _crewmate(&"twin"))).is_true()
 	_walk.phase = HomeWalk.Phase.ROWING
+	await physics_ticks(_runner, 2)
+	assert_bool(lead.is_in_group(LanternSpirit.LEADS_TO_GROUP)).is_false()

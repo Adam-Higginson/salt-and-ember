@@ -1,3 +1,4 @@
+@tool
 class_name LanternSaysAction
 extends QuestAction
 ## The lantern spirit says something: a moment from the quest's remarks file

@@ -309,6 +309,9 @@ anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/J
 
 [node name="BoatWake" parent="Rowboat" instance=ExtResource("45_wake")]
 
+[node name="Boat" type="Marker3D" parent="Rowboat" groups=["marks"]]
+editor_description = "The mark 'boat' (#327): the quest's last stage leans the lantern here, wherever the boat is."
+
 [node name="Voice" type="Marker3D" parent="Rowboat/BowPole"]
 position = Vector3(0, 0.35, 0)
 script = ExtResource("8_speaker")

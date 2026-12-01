@@ -1,3 +1,4 @@
+@tool
 class_name QuestStage
 extends Resource
 ## One objective of a [Quest] (#327), filled in in the Inspector. It is done

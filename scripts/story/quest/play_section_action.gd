@@ -1,3 +1,4 @@
+@tool
 class_name PlaySectionAction
 extends QuestAction
 ## Plays a cutscene section ([code]data/dialogue/<cutscene>.dlg[/code]), the

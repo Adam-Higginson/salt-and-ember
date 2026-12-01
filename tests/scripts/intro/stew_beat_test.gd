@@ -37,8 +37,7 @@ func after_test() -> void:
 
 
 func _clear_flags() -> void:
-	for flag: StringName in HomeWalk.ERRANDS + HomeErrand.FLAGS:
-		Game.dialogue.set_flag(flag, 0)
+	Game.dialogue.reset()
 
 
 func _talk() -> Conversation:

@@ -1,3 +1,4 @@
+@tool
 class_name QuestAction
 extends Resource
 ## One thing a quest does (#327), as a Resource you fill in in the Inspector:

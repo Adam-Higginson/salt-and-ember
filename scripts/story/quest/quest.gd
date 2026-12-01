@@ -1,3 +1,4 @@
+@tool
 class_name Quest
 extends Resource
 ## A quest, as a file you edit in the Inspector (#327): "your twin sends you to
