@@ -1,0 +1,55 @@
+class_name GiveItemAction
+extends QuestAction
+## Gives the player an item (onto the toolbar, or at their feet if it's full),
+## or takes one back (with [member take]).
+
+## The item's id, from data/items.
+@export var item: StringName = &""
+## How many.
+@export var count: int = 1
+## Off gives; on takes the item off the toolbar.
+@export var take: bool = false
+
+
+func perform(context: QuestContext) -> void:
+	var who: Player3D = context.player()
+	if who == null:
+		context.warn(self, "no player in the scene")
+		return
+	if take:
+		_take_back(who)
+		return
+	var found: Item = Catalog.load_default().find_item(item)
+	if found == null:
+		context.warn(self, "there's no item called '%s'" % item)
+		return
+	for _i: int in count:
+		var thing: ItemInstance = ItemInstance.new(found, ItemInstance.MIN_QUALITY)
+		if not who.toolbar.add(thing):
+			Pickup3D.spawn(who.get_parent(), who.global_position + who.facing * 0.6, thing)
+
+
+func describe() -> String:
+	return "%s %s" % ["take" if take else "give", item]
+
+
+func problems(_quest: Quest, _registry: StoryRegistry) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	if item == &"":
+		found.append("GiveItemAction has no item")
+	elif Catalog.load_default().find_item(item) == null:
+		found.append("GiveItemAction: there's no item called '%s'" % item)
+	if count < 1:
+		found.append("GiveItemAction '%s': count must be at least 1" % item)
+	return found
+
+
+func _take_back(who: Player3D) -> void:
+	var left: int = count
+	for slot: int in Toolbar.SLOT_COUNT:
+		if left <= 0:
+			return
+		var held: ItemInstance = who.toolbar.get_item(slot)
+		if held != null and held.item.id == item:
+			who.toolbar.take_item(slot)
+			left -= 1
