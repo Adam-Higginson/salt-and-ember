@@ -427,7 +427,8 @@ func _check_quest_flag(flag: StringName, place: String) -> void:
 	if quest == null:
 		_add_once(Severity.ERROR, &"quest", place, "'%s': there's no quest called '%s'%s"
 				% [flag, parts[1], _near(parts[1], quests.keys())])
-	elif parts[2] != "started" and parts[2] != "done" 			and quest.stage(StringName(parts[2])) == null:
+	elif parts[2] != "started" and parts[2] != "done" \
+			and quest.stage(StringName(parts[2])) == null:
 		_add_once(Severity.ERROR, &"quest", place, "'%s': quest %s has no stage '%s'"
 				% [flag, parts[1], parts[2]])
 

@@ -166,7 +166,9 @@ func _refresh() -> void:
 	var have_herbs: bool = Game.dialogue.is_set(&"home_herbs")
 	for herb: Gatherable3D in herbs:
 		herb.set_pickable(asked and not have_herbs)
-	if DialogueCondition.holds(bells_when, Game.dialogue) 			and not Game.dialogue.is_set(&"home_bells") and not _bells_ringing 			and is_inside_tree():
+	if DialogueCondition.holds(bells_when, Game.dialogue) \
+			and not Game.dialogue.is_set(&"home_bells") and not _bells_ringing \
+			and is_inside_tree():
 		_bells_after_a_moment()
 
 
