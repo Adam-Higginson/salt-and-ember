@@ -102,7 +102,8 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	# Someone a cue directs keeps their routine waiting; @home hands it back.
 	var directed: Crewmate = actor as Crewmate
 	if directed != null and cue != &"go":
-		directed.directed = cue != &"home"
+		var heading_home: bool = (cue == &"walk" or cue == &"send") and args[1] == HOME
+		directed.directed = cue != &"home" and not heading_home
 	match cue:
 		&"place":
 			_place(actor, args[1])

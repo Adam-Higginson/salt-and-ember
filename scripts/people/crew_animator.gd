@@ -76,6 +76,11 @@ var _animator: AnimationPlayer = null
 ## Whether a cutscene is holding them in a pose (see [method direct]): what
 ## the conversation or the walker says doesn't change the animation.
 var _directed: bool = false
+## Counts poses, so a played-once pose's timer only ends its own.
+var _pose_token: int = 0
+## The clip a pose is playing, and how it looped before the pose.
+var _directed_clip: Animation = null
+var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
 
 
 func _ready() -> void:
@@ -190,14 +195,22 @@ func play_once(clip: StringName) -> float:
 func direct(clip: StringName, mode: StringName = &"") -> bool:
 	if _animator == null or clip == &"" or not _animator.has_animation(clip):
 		return false
-	_directed = false
-	if mode == &"" or mode == &"once":
-		play_once(clip)
-		return true
-	_animator.get_animation(clip).loop_mode = (
-			Animation.LOOP_LINEAR if mode == &"loop" else Animation.LOOP_NONE)
-	_animator.play(clip, blend_seconds)
+	_restore_loop()
+	var animation: Animation = _animator.get_animation(clip)
+	# The clip is shared with the idle and the talks, so its own looping is
+	# put back when the pose is over.
+	_directed_clip = animation
+	_directed_loop = animation.loop_mode
+	animation.loop_mode = Animation.LOOP_LINEAR if mode == &"loop" else Animation.LOOP_NONE
 	_directed = true
+	_pose_token += 1
+	_animator.play(clip, blend_seconds)
+	if mode == &"" or mode == &"once":
+		# Played once, then back to what they were doing.
+		var token: int = _pose_token
+		get_tree().create_timer(animation.length).timeout.connect(func() -> void:
+			if token == _pose_token:
+				release_pose())
 	return true
 
 
@@ -207,12 +220,21 @@ func release_pose() -> void:
 	if not _directed:
 		return
 	_directed = false
+	_pose_token += 1
+	_restore_loop()
 	_show()
 
 
 ## Whether a cutscene is holding them in a pose.
 func is_directed() -> bool:
 	return _directed
+
+
+# Puts back how the directed clip looped before the cutscene changed it.
+func _restore_loop() -> void:
+	if _directed_clip != null:
+		_directed_clip.loop_mode = _directed_loop
+		_directed_clip = null
 
 
 func _show() -> void:
