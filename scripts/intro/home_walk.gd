@@ -42,8 +42,6 @@ signal rowed_out
 ## Where it's up to.
 enum Phase { ROWING, ASHORE, BOARDING }
 
-## The flags the round sets: the fish, the herbs, a hand on the chain, the stew.
-const ERRANDS: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain", &"home_stew"]
 ## The moment the lantern says when the round isn't done.
 const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.

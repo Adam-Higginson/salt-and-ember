@@ -52,6 +52,7 @@
 [ext_resource type="Resource" path="res://data/items/herring.tres" id="113_herring"]
 [ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
+[ext_resource type="Script" path="res://scripts/cutscene/quest_cues.gd" id="130_quest_cues"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 [ext_resource type="Script" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
 
@@ -307,6 +308,9 @@ posts = PackedVector2Array(36.4, 4.5, 39.2, 4.5, 36.4, 8, 39.2, 8, 36.4, 11.5, 3
 anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/Jetty")]
 
 [node name="BoatWake" parent="Rowboat" instance=ExtResource("45_wake")]
+
+[node name="Boat" type="Marker3D" parent="Rowboat" groups=["marks"]]
+editor_description = "The mark 'boat' (#327): the quest's last stage leans the lantern here, wherever the boat is."
 
 [node name="Voice" type="Marker3D" parent="Rowboat/BowPole"]
 position = Vector3(0, 0.35, 0)
@@ -705,6 +709,10 @@ libraries/ = SubResource("AnimationLibrary_clips")
 
 [node name="ClipCues" type="Node" parent="Story"]
 script = ExtResource("109_clips")
+
+[node name="QuestCues" type="Node" parent="Story"]
+editor_description = "Answers @quest start <quest> in a cutscene or conversation (#327): gives you that quest, from data/quests."
+script = ExtResource("130_quest_cues")
 
 
 [node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud") groups=["hides_while_sitting"]]

@@ -9,10 +9,18 @@ extends RefCounted
 
 ## Sets the preset's flags (clearing all the others first) and tells
 ## [param root] how to open. Call it before the scene's nodes are ready.
-static func prepare(preset: BeatPreset, root: Node, state: DialogueState) -> void:
+## [param quests] (the game's) is told the flags are a jump: any quest the flags
+## put partway through is brought into line without running its actions (#327).
+static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
+		quests: QuestBook = null) -> void:
 	state.reset()
-	for flag: StringName in preset.flags:
-		state.set_flag(flag, preset.flags[flag])
+	var set_flags: Callable = func() -> void:
+		for flag: StringName in preset.flags:
+			state.set_flag(flag, preset.flags[flag])
+	if quests != null:
+		quests.quietly(set_flags)
+	else:
+		set_flags.call()
 	var waters: HomeWaters = root as HomeWaters
 	if waters != null and preset.home_entry != BeatPreset.HomeEntry.NONE:
 		waters.begin_at_opening(preset.home_entry == BeatPreset.HomeEntry.ASHORE)

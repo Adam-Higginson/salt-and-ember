@@ -14,6 +14,7 @@ var _light: EveningLight = null
 
 func before_test() -> void:
 	_clear_the_errand()
+	Game.quests.start(&"home_errand")
 
 
 func after_test() -> void:
@@ -21,8 +22,7 @@ func after_test() -> void:
 
 
 func _clear_the_errand() -> void:
-	for flag: StringName in EveningLight.ERRAND_FLAGS:
-		Game.dialogue.set_flag(flag, 0)
+	Game.dialogue.reset()
 
 
 ## Home waters, starting on the jetty after the title (so at sunset) when
@@ -88,6 +88,9 @@ func test_each_errand_done_is_a_step_in_any_order() -> void:
 	assert_int(EveningLight.step_for(3)).is_equal(EveningLight.SINKING)
 	assert_int(EveningLight.step_for(4)).is_equal(EveningLight.LAST_LIGHT)
 	assert_int(EveningLight.step_for(5)).is_equal(EveningLight.DUSK)
+	# The stew and the boat are stages too: the light stays at dusk.
+	assert_int(EveningLight.step_for(6)).is_equal(EveningLight.DUSK)
+	assert_int(EveningLight.step_for(7)).is_equal(EveningLight.DUSK)
 
 
 # --- In home waters ---

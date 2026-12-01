@@ -123,3 +123,16 @@ func test_a_chosen_beat_wins_over_the_scenes_own_preset() -> void:
 		root.free()
 	hub.chosen_root_id = 0
 	Game.dialogue.reset()
+
+
+func test_the_home_beats_put_the_errand_where_the_flags_say_with_no_rewards() -> void:
+	var cases: Dictionary[StringName, String] = {
+		&"home_ashore": "asked", &"home_stew": "stew"}
+	for id: StringName in cases:
+		var state: DialogueState = DialogueState.new()
+		var book: QuestBook = QuestBook.new(state, QuestBook.load_all())
+		book.tree = null
+		var stand_in: Node = auto_free(Node.new())
+		BeatStarter.prepare(BeatLibrary.find(id), stand_in, state, book)
+		assert_bool(book.is_active(&"home_errand")).override_failure_message(id).is_true()
+		assert_str(String(book.current_stage(&"home_errand").id)).is_equal(cases[id])

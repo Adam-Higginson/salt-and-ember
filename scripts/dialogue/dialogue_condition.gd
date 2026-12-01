@@ -45,6 +45,58 @@ static func names_in(condition: String) -> Array[StringName]:
 	return found
 
 
+## Changes the flags in [param state] so that [param condition] holds, for a
+## debug jump or a test: sets what [code]name[/code] needs, clears what
+## [code]not name[/code] needs, picks a number that passes a comparison.
+## Returns false if it can't (the condition can't be read, or it asks about a
+## fact, which can't be set). An empty condition needs nothing.
+static func satisfy(condition: String, state: DialogueState) -> bool:
+	return _force(condition, state, true)
+
+
+## Changes the flags so that [param condition] does not hold, by breaking its
+## first check (an empty condition always holds, so it can't be broken).
+## Returns false if it can't.
+static func unsatisfy(condition: String, state: DialogueState) -> bool:
+	return _force(condition, state, false)
+
+
+static func _force(condition: String, state: DialogueState, want_true: bool) -> bool:
+	if condition.strip_edges().is_empty():
+		return want_true
+	for check: String in _checks(condition):
+		var words: PackedStringArray = check.split(" ", false)
+		if not _is_well_formed(words):
+			return false
+		if not want_true and _check_holds(words, state):
+			return _set_check(words, state, false)
+		if want_true and not _check_holds(words, state):
+			if not _set_check(words, state, true):
+				return false
+	return want_true or not holds(condition, state)
+
+
+# Sets the flag a check is about so that the check comes out [param passes].
+static func _set_check(words: PackedStringArray, state: DialogueState, passes: bool) -> bool:
+	var name: StringName = StringName(words[1] if words.size() == 2 else words[0])
+	if state.is_fact(name):
+		return false
+	if words.size() == 1:
+		state.set_flag(name, 1 if passes else 0)
+	elif words.size() == 2:
+		state.set_flag(name, 0 if passes else 1)
+	else:
+		var want: int = words[2].to_int()
+		var pass_by: Dictionary = {"==": want, "!=": want + 1, "<=": want, ">=": want,
+				"<": want - 1, ">": want + 1}
+		var fail_by: Dictionary = {"==": want + 1, "!=": want, "<=": want + 1,
+				">=": want - 1, "<": want, ">": want}
+		var table: Dictionary = pass_by if passes else fail_by
+		var amount: int = table[words[1]]
+		state.set_flag(name, amount)
+	return true
+
+
 # The checks of a condition: the parts between each "and".
 static func _checks(condition: String) -> PackedStringArray:
 	var padded: String = " %s " % condition.strip_edges()

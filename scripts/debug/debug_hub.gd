@@ -63,11 +63,17 @@ func _ready() -> void:
 		return
 	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	commands = DebugCommands.new(get_tree(), Game.dialogue, StoryRegistry.load_default())
+	commands = DebugCommands.new(get_tree(), Game.dialogue, StoryRegistry.load_default(),
+			Game.quests)
 	commands.beat_starter = start_beat
 	_build_screen()
 	get_tree().node_added.connect(_on_node_added)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
+	Game.quests.started.connect(_on_quest_started)
+	Game.quests.stage_done.connect(_on_quest_stage_done)
+	Game.quests.stage_changed.connect(_on_quest_stage_changed)
+	Game.quests.finished.connect(_on_quest_finished)
+	Game.quests.action_ran.connect(_on_quest_action_ran)
 	log.added.connect(_on_log_added)
 	log.add("debug", "F1 overlay, F3 beats, F4 console")
 
@@ -137,7 +143,7 @@ func _on_node_added(node: Node) -> void:
 		var preset: BeatPreset = pending
 		pending = null
 		chosen_root_id = node.get_instance_id()
-		BeatStarter.prepare(preset, node, Game.dialogue)
+		BeatStarter.prepare(preset, node, Game.dialogue, Game.quests)
 		node.ready.connect(_settle_after_ready.bind(preset), CONNECT_ONE_SHOT)
 		return
 	var conversation: Conversation = node as Conversation
@@ -145,6 +151,11 @@ func _on_node_added(node: Node) -> void:
 		conversation.started.connect(_on_talk_started)
 		conversation.ended.connect(_on_talk_ended)
 		conversation.cue.connect(_on_cue)
+		return
+	var guide: QuestGuide = node as QuestGuide
+	if guide != null:
+		guide.led_to.connect(_on_guide_led_to)
+		guide.nudged.connect(_on_guide_nudged)
 		return
 	var trigger: StoryTrigger = node as StoryTrigger
 	if trigger != null:
@@ -160,6 +171,35 @@ func _settle_after_ready(preset: BeatPreset) -> void:
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	_flag_changed_at[flag] = Time.get_ticks_msec() / 1000.0
 	log.add("flag", "%s = %d" % [flag, value])
+
+
+func _on_quest_started(quest: Quest) -> void:
+	log.add("quest", "%s started" % quest.id)
+
+
+func _on_quest_stage_done(quest: Quest, stage: QuestStage) -> void:
+	log.add("quest", "%s: %s done" % [quest.id, stage.id])
+
+
+func _on_quest_stage_changed(quest: Quest, stage: QuestStage) -> void:
+	log.add("quest", "%s now at %s" % [quest.id, stage.id if stage != null else "(end)"])
+
+
+func _on_quest_finished(quest: Quest) -> void:
+	log.add("quest", "%s finished" % quest.id)
+
+
+func _on_quest_action_ran(quest: Quest, action: QuestAction) -> void:
+	log.add("quest", "%s runs: %s" % [quest.id, action.describe()])
+
+
+func _on_guide_led_to(quest: Quest, target: StringName) -> void:
+	log.add("quest", "lantern leans to %s%s" % [target if target != &"" else "nothing",
+			" (%s)" % quest.id if quest != null else ""])
+
+
+func _on_guide_nudged(quest: Quest, moment: StringName) -> void:
+	log.add("quest", "%s nudge: %s" % [quest.id, moment])
 
 
 func _on_talk_started(tree_id: StringName) -> void:
@@ -195,6 +235,9 @@ func _overlay_bbcode(now: float) -> String:
 		var near: String = _nearest_mark(player.global_position)
 		lines.append("player %s  %s" % [_vec(player.global_position), near])
 	lines.append(_talk_line())
+	for quest: Quest in Game.quests.all():
+		if Game.quests.is_active(quest.id):
+			lines.append("quest %s" % Game.quests.status(quest.id))
 	var shown: Dictionary = Game.dialogue.to_dict()
 	var names: Array = shown.keys()
 	names.sort()

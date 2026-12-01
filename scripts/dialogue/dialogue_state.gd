@@ -9,6 +9,10 @@ extends RefCounted
 
 ## Emitted when a flag changes.
 signal flag_changed(flag: StringName, value: int)
+## Emitted when every flag was replaced at once, by [method reset] or
+## [method restore], which emit no [signal flag_changed] of their own. The
+## quests (#327) bring themselves into line with the new flags, quietly.
+signal restored
 
 ## Flags that have been renamed, by their old name, so a voyage saved before
 ## the rename keeps its progress (see [method restore]). Every new name must be
@@ -104,6 +108,7 @@ func is_fact(name: StringName) -> bool:
 ## Forgets every flag. Facts stay.
 func reset() -> void:
 	_flags.clear()
+	restored.emit()
 
 
 ## The flags as plain data, for saving.
@@ -124,6 +129,7 @@ func restore(data: Dictionary) -> void:
 		if amount != 0:
 			var name: StringName = StringName(str(key))
 			_flags[RENAMED.get(name, name)] = amount
+	restored.emit()
 
 
 # A flag's value, 0 if it's never been set.

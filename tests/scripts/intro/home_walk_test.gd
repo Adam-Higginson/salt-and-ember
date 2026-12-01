@@ -36,8 +36,7 @@ func after_test() -> void:
 
 
 func _clear_the_round() -> void:
-	for flag: StringName in HomeWalk.ERRANDS + HomeErrand.FLAGS:
-		Game.dialogue.set_flag(flag, 0)
+	Game.dialogue.reset()
 
 
 # Runs the title to the end: a button, the choice, the pull-back, the held
@@ -50,7 +49,7 @@ func _walk_ashore() -> void:
 
 
 func _do_the_round() -> void:
-	for flag: StringName in HomeWalk.ERRANDS:
+	for flag: StringName in _walk.required:
 		Game.dialogue.set_flag(flag)
 
 
@@ -98,7 +97,7 @@ func test_the_boat_says_not_yet_until_the_round_is_done() -> void:
 	assert_int(_walk.phase).is_equal(HomeWalk.Phase.ASHORE)
 	assert_int(heard.size()).is_equal(1)
 	var first: Array = heard[0]
-	assert_array(first).is_equal(HomeWalk.ERRANDS)
+	assert_array(first).is_equal(_walk.required)
 	assert_bool(_world.boat.controls_enabled).is_false()
 	Game.dialogue.set_flag(&"home_fish")
 	assert_array(_walk.missing()).is_equal([&"home_herbs", &"home_chain", &"home_stew"])
@@ -322,11 +321,14 @@ func test_the_lantern_talks_over_the_held_view_and_it_waits_for_him() -> void:
 	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
 	assert_bool(talk.is_active()).is_true()
 	assert_bool(_walk.is_talking()).is_true()
+	# The errand is given by the cue at the end of the talk (#327).
+	assert_bool(Game.quests.is_started(&"home_errand")).is_false()
 	await physics_ticks(_runner, 60)
 	assert_bool(_walk.is_holding()).is_true()
 	assert_bool(_walk.player.controls_enabled).is_false()
 	await _talk_to_the_end(talk)
 	assert_bool(talk.is_active()).is_false()
+	assert_bool(Game.quests.is_started(&"home_errand")).is_true()
 	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
 	assert_bool(_walk.player.controls_enabled).is_true()
 	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
@@ -339,6 +341,8 @@ func test_skipping_the_cutscene_still_lands_you_ashore_with_him() -> void:
 	await physics_ticks(_runner, 20)
 	talk.skip()
 	await _talk_to_the_end(talk)
+	# Skipped, the @quest cue still happens.
+	assert_bool(Game.quests.is_started(&"home_errand")).is_true()
 	assert_bool(await wait_for_signal(_walk.came_ashore, 4.0)).is_true()
 	var bow: BowLantern = _world.get_node(^"Rowboat/BowPole/BowLantern") as BowLantern
 	assert_bool(bow.is_following()).is_false()
