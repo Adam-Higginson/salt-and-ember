@@ -54,6 +54,14 @@
 [ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 [ext_resource type="Script" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
+[ext_resource type="Script" path="res://scripts/camera/shot_cues.gd" id="130_shots"]
+[ext_resource type="Script" path="res://scripts/cutscene/actor_cues.gd" id="131_actors"]
+[ext_resource type="Script" path="res://scripts/cutscene/fade_cues.gd" id="132_fades"]
+[ext_resource type="Script" path="res://scripts/cutscene/wait_cues.gd" id="133_waits"]
+[ext_resource type="Script" path="res://scripts/cutscene/speech_cues.gd" id="134_speech"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_prompt.tscn" id="135_prompt"]
+[ext_resource type="PackedScene" path="res://ui/build_tag.tscn" id="136_tag"]
+[ext_resource type="Script" path="res://scripts/debug/cutscene_keys.gd" id="137_keys"]
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
@@ -705,6 +713,40 @@ libraries/ = SubResource("AnimationLibrary_clips")
 
 [node name="ClipCues" type="Node" parent="Story"]
 script = ExtResource("109_clips")
+
+[node name="ShotCues" type="Node" parent="Story" node_paths=PackedStringArray("player")]
+editor_description = "@shot in a .dlg (#328): cuts or glides your camera to a Marker3D in group 'shots' (the marker's name is the shot's name). Works once you're on foot."
+script = ExtResource("130_shots")
+player = NodePath("../../Player")
+
+[node name="ActorCues" type="Node" parent="Story" node_paths=PackedStringArray("player")]
+editor_description = "@place, @face, @walk, @send, @home, @hide, @show, @anim in a .dlg (#328). Names people by their Person id (twin, fisherman, ...), 'player' and 'lantern'. Marks are Marker3Ds in group 'marks'. Anyone a cue names pauses their routine and stays where the cutscene leaves them until @home."
+script = ExtResource("131_actors")
+player = NodePath("../../Player")
+
+[node name="SpeechCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt")]
+editor_description = "@say and @say_in in a .dlg (#328): short spoken lines over the action."
+script = ExtResource("134_speech")
+prompt = NodePath("../CutscenePrompt")
+
+[node name="WaitCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt", "build_tag")]
+editor_description = "@wait and @wait_for in a .dlg (#328): pace the script."
+script = ExtResource("133_waits")
+prompt = NodePath("../CutscenePrompt")
+build_tag = NodePath("../BuildTag")
+
+[node name="FadeCues" type="Node" parent="Story" node_paths=PackedStringArray("fade")]
+editor_description = "@fade in/out/white in a .dlg (#328), using the screen fade the stew also uses."
+script = ExtResource("132_fades")
+fade = NodePath("../../StewFade")
+
+[node name="CutscenePrompt" parent="Story" instance=ExtResource("135_prompt")]
+
+[node name="BuildTag" parent="Story" instance=ExtResource("136_tag")]
+
+[node name="CutsceneKeys" type="Node" parent="Story"]
+editor_description = "Debug keys (#328): F8 replays the last cutscene in place, after you edit and save its .dlg. (F7 restarts the whole beat.)"
+script = ExtResource("137_keys")
 
 
 [node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud") groups=["hides_while_sitting"]]
