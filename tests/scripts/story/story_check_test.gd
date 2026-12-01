@@ -183,6 +183,31 @@ func test_a_mark_no_scene_has_is_an_error() -> void:
 	assert_str(check.report()).contains("@face heron doorwya")
 
 
+func test_an_anim_clip_the_kids_havent_got_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start
+@anim player Sitting_Idle loop
+"
+			+ "@anim twin Sitting_Enter hold
+@anim twin Siting_Idle loop
+heron: Hm.
+")
+
+	_assert_one_error(check, &"anim", "no clip called 'Siting_Idle'. Did you mean 'Sitting_Idle'?")
+
+
+func test_an_anim_for_nobody_is_an_error_and_other_islanders_clips_are_not_checked() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start
+@anim fisherman Anything_At_All
+"
+			+ "@anim twim Sitting_Idle
+heron: Hm.
+")
+
+	_assert_one_error(check, &"actor", "nobody is called 'twim'. Did you mean 'twin'?")
+
+
 # ---- scenes ----------------------------------------------------------------
 
 func test_an_animation_track_pointing_at_no_node_is_an_error() -> void:
