@@ -23,9 +23,18 @@ static func keep(parent: Node, made: Node) -> void:
 		made.owner = parent
 
 
+## Adds [param made] like [method keep], at the world origin whatever the
+## parent's transform is: for things drawn from world-space numbers (stones,
+## water), which must not be moved a second time by their parent.
+static func keep_in_world(parent: Node3D, made: Node3D) -> void:
+	keep(parent, made)
+	if made.is_inside_tree():
+		made.global_transform = Transform3D.IDENTITY
+
+
 ## Removes every node [method keep] added under [param parent].
 static func clear(parent: Node) -> void:
 	for child: Node in parent.get_children(true):
 		if child.has_meta(DRAWN):
 			parent.remove_child(child)
-			child.queue_free()
+			child.free()

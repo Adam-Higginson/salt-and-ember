@@ -1,3 +1,4 @@
+@tool
 class_name IslandWind
 extends RefCounted
 ## How the home island's trees, shrubs and grass move in the shared wind

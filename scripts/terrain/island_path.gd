@@ -75,7 +75,7 @@ func _build() -> void:
 	stones.step_width = width - 0.2
 	stones.ground = func(x: float, z: float) -> float:
 		return GroundSnap.height_or_sea(terrain, x, z)
-	Unsaved.keep(self, stones)
+	Unsaved.keep_in_world(self, stones)
 	var lines: Array[PathLine] = [walked]
 	stones.build(STONE_MATERIAL, lines)
 	_edge_clutter(walked, terrain)
@@ -209,5 +209,5 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 		return
 	var plants: IslandPlants = IslandPlants.new()
 	plants.name = "Edges"
-	Unsaved.keep(self, plants)
+	Unsaved.keep_in_world(self, plants)
 	plants.populate(spots)

@@ -121,3 +121,18 @@ func test_points_off_the_ground_are_reported() -> void:
 	var points: Array[Vector3] = [Vector3(10, 3.0, 10), Vector3(22, 3.0, 10)]
 	var path: IslandPath = _path("A", 4, points)
 	assert_bool(" ".join(path._get_configuration_warnings()).contains("off the ground")).is_true()
+
+
+func test_a_path_under_a_moved_parent_draws_its_stones_where_they_belong() -> void:
+	new_test_terrain(HEIGHT)
+	var parent: Node3D = auto_free(Node3D.new())
+	add_child(parent)
+	parent.position = Vector3(10.0, 0.0, 0.0)
+	var path: IslandPath = auto_free(IslandPath.new())
+	path.curve = Curve3D.new()
+	for at: Vector3 in _line_points():
+		path.curve.add_point(at - Vector3(10.0, 0.0, 0.0))
+	parent.add_child(path)
+	for child: Node in path.get_children(true):
+		if child is PathStones:
+			assert_vector((child as Node3D).global_position).is_equal(Vector3.ZERO)

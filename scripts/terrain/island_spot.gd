@@ -1,3 +1,4 @@
+@tool
 class_name IslandSpot
 extends RefCounted
 ## One plant, rock or cliff piece of the home island (#260, #330): what

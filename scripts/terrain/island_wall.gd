@@ -55,7 +55,7 @@ func _build() -> void:
 	var tree: SceneTree = get_tree()
 	walls.path_distance = func(x: float, z: float) -> float:
 		return IslandPaths.nearest(tree, x, z).x
-	Unsaved.keep(self, walls)
+	Unsaved.keep_in_world(self, walls)
 	var face: PackedVector2Array = layout["face"]
 	var outs: PackedVector2Array = layout["outs"]
 	var tops: PackedFloat32Array = layout["tops"]

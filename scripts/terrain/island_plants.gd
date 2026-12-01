@@ -1,3 +1,4 @@
+@tool
 class_name IslandPlants
 extends Node3D
 ## Draws what [IslandMeadow] and [IslandSpot] plans: trees, shrubs, flowers, grass and rocks

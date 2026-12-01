@@ -1,3 +1,4 @@
+@tool
 class_name StreamWater
 extends Node3D
 ## The home island's stream (#316): its water, the stones along it and the

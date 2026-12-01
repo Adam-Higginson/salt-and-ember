@@ -1,3 +1,4 @@
+@tool
 class_name PathStones
 extends Node3D
 ## The stones of the home island's paths (#306), so they have real depth up

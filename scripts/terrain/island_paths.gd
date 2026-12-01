@@ -1,3 +1,4 @@
+@tool
 class_name IslandPaths
 extends RefCounted
 ## Asks about every [IslandPath] on the island at once (#330): how far a spot

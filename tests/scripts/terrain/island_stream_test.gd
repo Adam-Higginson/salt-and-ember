@@ -70,3 +70,20 @@ func test_fit_ground_digs_and_paints_the_bed_and_leaves_the_banks() -> void:
 	assert_float(GroundSnap.height_at(terrain, 31.5, 15.0)).is_less(4.0 - stream.deep + 0.1)
 	assert_int(terrain.data.get_control_base_id(Vector3(31.5, 0.0, 15.0))).is_equal(IslandStream.STREAM_BED)
 	assert_float(GroundSnap.height_at(terrain, 70.0, 70.0)).is_equal(far)
+
+
+func test_fitting_again_digs_no_deeper() -> void:
+	var terrain: Terrain3D = new_test_terrain(4.0)
+	var stream: IslandStream = _stream(_run())
+	stream.fit_now(terrain)
+	var once: float = GroundSnap.height_at(terrain, 31.5, 15.0)
+	stream.fit_now(terrain)
+	assert_float(GroundSnap.height_at(terrain, 31.5, 15.0)).is_equal_approx(once, 0.02)
+
+
+func test_a_moved_curve_draws_where_it_is_not_twice_over() -> void:
+	new_test_terrain(0.0, _down)
+	var stream: IslandStream = _stream(_run())
+	var plain: float = stream.water.top
+	stream.position = Vector3(0.0, 0.0, 0.0)
+	assert_float(plain).is_equal(stream.water.top)

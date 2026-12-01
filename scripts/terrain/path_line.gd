@@ -1,3 +1,4 @@
+@tool
 class_name PathLine
 extends RefCounted
 ## One of the home island's paths as you walk it (#306), worked out from its

@@ -1,3 +1,4 @@
+@tool
 class_name GroundSnap
 extends Node
 ## Drops its parent onto the ground when the scene starts, so a prop placed

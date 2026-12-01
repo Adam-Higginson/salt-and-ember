@@ -17,6 +17,9 @@ extends Path3D
 ## ([method _fit_band]), the reshaping ([method _fit]) and the drawing
 ## ([method _build]).
 
+## The group every curve is in, whatever its kind.
+const ALL_GROUP: StringName = &"island_curve"
+
 ## Emitted after every rebuild.
 signal rebuilt
 
@@ -42,6 +45,7 @@ var _generation: int = 0
 
 func _enter_tree() -> void:
 	add_to_group(_group())
+	add_to_group(ALL_GROUP)
 	if curve == null:
 		curve = Curve3D.new()
 	if not curve_changed.is_connected(_on_curve_changed):
@@ -192,7 +196,7 @@ static func vertices_in(terrain: Terrain3D, band: Rect2) -> PackedVector2Array:
 ## The name of the group this kind of curve is in (the dependants find
 ## curves by it, never by node path).
 func _group() -> StringName:
-	return &"island_curve"
+	return ALL_GROUP
 
 
 ## Draws it. The nodes go in through [method Unsaved.keep].
@@ -260,6 +264,14 @@ func _restore_ground(copy: Dictionary) -> void:
 	var terrain: Terrain3D = ground()
 	if terrain != null:
 		restore(terrain.data, copy)
+		# Undo and redo too: what stands on the ground is drawn again.
+		_rebuild_all()
+
+
+## Draws every curve again: the ground changed under them.
+func _rebuild_all() -> void:
+	if is_inside_tree():
+		get_tree().call_group(ALL_GROUP, &"rebuild")
 
 
 static func _update(data: Terrain3DData) -> void:

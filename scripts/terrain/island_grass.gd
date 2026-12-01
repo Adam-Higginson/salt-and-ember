@@ -1,3 +1,4 @@
+@tool
 class_name IslandGrass
 extends Node3D
 ## The near grass carpet on the home island (#281): dense short blades and

@@ -1,3 +1,4 @@
+@tool
 class_name DrystoneWalls
 extends Node3D
 ## Drystone retaining walls for the home island (#316): real stonework, not

@@ -99,7 +99,7 @@ func _build() -> void:
 		return IslandPaths.nearest(tree, x, z).x
 	var walked: Array[PackedVector3Array] = IslandPaths.walked(tree, StreamWater.STEPPING_EVERY)
 	water.walked_paths = walked
-	Unsaved.keep(self, water)
+	Unsaved.keep_in_world(self, water)
 	water.build(IslandPath.STONE_MATERIAL)
 
 
@@ -128,7 +128,9 @@ func _fit(data: Terrain3DData) -> void:
 		var at: float = 0.0
 		while at < piece:
 			var point: Vector2 = line[i].lerp(line[i + 1], at / maxf(piece, 0.0001))
-			var ground_here: float = GroundSnap.height_at(terrain, point.x, point.y)
+			# Read from the banks, past where the bed is cut, so fitting again
+			# digs no deeper.
+			var ground_here: float = _bank_height(terrain, line, i, point)
 			if not is_nan(ground_here):
 				level = minf(level, ground_here)
 				samples.append(Vector4(point.x, point.y, level - deep, far + at))
@@ -172,6 +174,19 @@ func _fit(data: Terrain3DData) -> void:
 			if carved.has(other) and absf(carved[other] - here_h) / step > STEEP:
 				paint(data, key.x * step, key.y * step, WET_ROCK)
 				paint(data, other.x * step, other.y * step, WET_ROCK)
+
+
+## The ground's height on the banks either side of [param point], on piece
+## [param index] of [param line], beyond the width the fit works in.
+func _bank_height(terrain: Terrain3D, line: PackedVector2Array, index: int,
+		point: Vector2) -> float:
+	var along: Vector2 = (line[index + 1] - line[index]).normalized()
+	var side: Vector2 = along.orthogonal() * (bed * 2.0 + bank + 0.5)
+	var left: float = GroundSnap.height_at(terrain, point.x + side.x, point.y + side.y)
+	var right: float = GroundSnap.height_at(terrain, point.x - side.x, point.y - side.y)
+	if is_nan(left) or is_nan(right):
+		return GroundSnap.height_at(terrain, point.x, point.y)
+	return (left + right) * 0.5
 
 
 ## The width at [param far] metres along, as a multiple of [member bed].
