@@ -381,6 +381,23 @@ heron: Hm.")
 	assert_int(routine.place).is_equal(Islander.Place.HOME)
 
 
+func test_any_cue_naming_an_islander_on_a_walk_stops_it() -> void:
+	_build()
+	var islander: Crewmate = _add_islander()
+	var walker: GroundWalker = islander.get_node("Walker") as GroundWalker
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 12)
+	assert_bool(walker.is_walking).is_true()
+	var stopped_at: Vector3 = islander.global_position
+
+	play_cutscene(_conversation, _player, "@anim fisherman Sitting_Idle loop
+heron: Hm.")
+	await physics_ticks(runner, 30)
+
+	assert_bool(walker.is_walking).is_false()
+	assert_vector(islander.global_position).is_equal_approx(stopped_at, Vector3(0.1, 0.1, 0.1))
+
+
 func test_an_islander_can_walk_to_a_mark_in_a_cutscene() -> void:
 	_build()
 	var islander: Crewmate = _add_islander(false)

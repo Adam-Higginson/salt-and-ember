@@ -104,6 +104,12 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if directed != null and cue != &"go":
 		var heading_home: bool = (cue == &"walk" or cue == &"send") and args[1] == HOME
 		directed.directed = cue != &"home" and not heading_home
+		# Taken in hand mid-walk, they stop where they are (@walk, @send and
+		# @home start or end walks of their own).
+		if directed.directed and not [&"walk", &"send"].has(cue):
+			var walker: PersonWalker = directed.get_node_or_null("Walker") as PersonWalker
+			if walker != null:
+				walker.stop()
 	match cue:
 		&"place":
 			_place(actor, args[1])
