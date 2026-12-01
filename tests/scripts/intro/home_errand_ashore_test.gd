@@ -14,6 +14,7 @@ var _errand: HomeErrand = null
 
 func before_test() -> void:
 	_clear()
+	Game.quests.start(&"home_errand")
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	root.title.enabled = true
 	root.title.settle_seconds = 0.1
@@ -45,8 +46,7 @@ func after_test() -> void:
 
 
 func _clear() -> void:
-	for flag: StringName in HomeErrand.FLAGS + HomeWalk.ERRANDS:
-		Game.dialogue.set_flag(flag, 0)
+	Game.dialogue.reset()
 
 
 func _crewmate(id: StringName) -> Crewmate:
@@ -103,4 +103,5 @@ func test_the_summit_first_still_leaves_your_twins_ask() -> void:
 	assert_bool(await talk_through(_runner, _walk.conversation, _crewmate(&"twin"), _walk.player)) \
 			.is_true()
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
-	assert_object(_errand.lead_target()).is_same(_crewmate(&"fisherman"))
+	assert_int(Game.quests.done_count(&"home_errand")).is_greater(0)
+	assert_str(String(Game.quests.current_stage(&"home_errand").id)).is_equal("fish")

@@ -64,6 +64,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
 	&"give": "@give vegetable_basket (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
+	&"quest": "@quest start home_errand (gives you that quest: a file in data/quests)",
 }
 
 
@@ -113,6 +114,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 					and (args.size() == 1 or _is_seconds(args[1]))
 		&"travel":
 			return args.size() == 1
+		&"quest":
+			return args.size() == 2 and args[0] == "start"
 		&"muffle", &"hush", &"grave", &"leaping_fish":
 			return args.size() == 1 and ["on", "off"].has(args[0])
 		&"hold_up":

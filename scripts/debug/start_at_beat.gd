@@ -23,7 +23,7 @@ func _enter_tree() -> void:
 	var hub: DebugHub = get_tree().root.get_node_or_null("DebugTools") as DebugHub
 	if hub != null and hub.chosen_root_id == root.get_instance_id():
 		return
-	BeatStarter.prepare(preset, root, Game.dialogue)
+	BeatStarter.prepare(preset, root, Game.dialogue, Game.quests)
 	root.ready.connect(_settle, CONNECT_ONE_SHOT)
 
 

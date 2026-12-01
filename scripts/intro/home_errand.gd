@@ -7,49 +7,33 @@ extends Node
 ## all three are done the bell-ringer rings the sundown bells, your cue to go
 ## back to the cottage (where the stew is #299's).
 ##
-## [b]Where it's up to is flags[/b], in [code]Game.dialogue[/code], so it's
-## saved with the voyage and the islanders' talk can check it: [constant
-## FLAGS], in order. The fish and the herbs can come in any order, and so can
-## the chain, but nobody gives you anything until your twin has asked.
-## [member steps_done] counts them, always worked out from the flags (right
-## from the start, and after a save is restored), and [signal progressed]
-## says when it changes: the light (#298) steps down by it, and the stew
-## (#299) waits for [method is_ready_for_stew].
+## [b]The order is data now[/b] (#327): the quest in
+## [code]data/quests/home_errand.tres[/code] says what the stages are (asked, fish,
+## herbs, chain, bells, stew, boat), what each one needs, what the lantern
+## leans to and says, and what the fisherman's fish gives you. Its [member guide]
+## ([QuestGuide]) moves the lantern's flame. [code]@quest start home_errand[/code]
+## in home_wake.dlg starts it. Where it's up to is flags
+## ([code]quest.home_errand.fish[/code] and so on, in [code]Game.dialogue[/code]),
+## so it's saved with the voyage and the islanders' talk can check it.
 ##
-## [b]Who does what.[/b] The words are in the islanders' .dlg files, which set
-## the flags ([code]set home_asked[/code], [code]set home_fish[/code]); this
-## hands over what they give (the fish onto your toolbar), turns the herbs
-## pickable, counts the right ones picked, rings the bells and moves
-## [member lead], where the lantern's flame leans ([constant
-## LanternSpirit.LEADS_TO_GROUP]): to whoever's next. That lean and the
-## lantern's few words ([constant TALK]) are the only guidance: no markers,
-## no quest log. If you've done nothing for [member nudge_seconds] he says
-## something gently pointed.
+## [b]What this does[/b], because it's the island's own and not a quest's:
+## turns the herbs pickable once your twin has asked, counts the right ones
+## picked, lets the gardener tease a wrong pick, rings the sundown bells once
+## [member bells_when] holds, the twin's call when you come ashore, and the
+## lantern's few words about all of those ([constant TALK]). The words
+## are in the islanders' .dlg files, which set the flags
+## ([code]set home_asked[/code], [code]set home_fish[/code]).
 ##
 ## It finds the islanders by their [member Person.id] and the bell tower
 ## (#301) by its group, so it needs no paths into other scenes. Without a
 ## tower it strikes [member bell] itself.
 
-## Emitted when [member steps_done] changes.
-signal progressed(steps_done: int)
 ## Emitted once the sundown bells have finished ringing.
 signal bells_rang
 
 ## The group it's in, to be found by [method find].
 const GROUP: StringName = &"home_errand"
-## The errand's flags, in story order: your twin asked, the fish, the herbs,
-## a hand on the chain, the sundown bells.
-const FLAGS: Array[StringName] = [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
-		&"home_bells"]
-## How many steps there are: [member steps_done] goes from 0 to this.
-const STEPS: int = 5
-## The three things the round is, in any order: once they're done, the bells.
-const ROUND: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain"]
-## The stew's flag, which is #299's: after it the lantern leans to the boat.
-const STEW: StringName = &"home_stew"
-## What the fisherman gives you.
-const FISH_ITEM: StringName = &"herring"
-## The lantern's moments for the errand: a file of remarks in data/dialogue.
+## The lantern's and the islanders' remarks for the errand: a file in data/dialogue.
 const TALK: StringName = &"home_errand"
 ## The group the bell tower (#301) is in, whose [code]ring(count)[/code] rings it.
 const BELL_TOWER_GROUP: StringName = &"bell_tower"
@@ -61,8 +45,9 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 @export var herbs: Array[Gatherable3D] = []
 ## The top of the great chain at the summit.
 @export var chain: SummitChain
-## Where the lantern's flame leans: moved to what's next.
-@export var lead: Marker3D
+## Points the lantern at what the quest wants next, and nudges: turned on while
+## you're on foot.
+@export var guide: QuestGuide
 ## Struck for the bells when there's no bell tower.
 @export var bell: AudioStreamPlayer3D
 ## Stages the fisherman's gift (@hold_up herring): given the player here.
@@ -72,6 +57,11 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 @export var fisherman: StringName = &"fisherman"
 @export var gardener: StringName = &"gardener"
 @export var bell_ringer: StringName = &"bell_ringer"
+@export_group("Bells")
+## When the sundown bells start: a condition, once the round is done (your twin
+## asked, and the fish, the herbs and the chain).
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
+var bells_when: String = "home_asked and home_fish and home_herbs and home_chain"
 @export_group("Timing")
 ## Seconds after the round is done that the bells start.
 @export var bells_delay: float = 4.0
@@ -80,21 +70,12 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 @export var strike_gap: float = 1.8
 ## Seconds after you've come ashore before your twin calls you over.
 @export var call_delay: float = 1.5
-## Seconds on foot doing nothing for the errand before the lantern nudges you.
-@export var nudge_seconds: float = 75.0
 ## How near the gardener must be to tease you about a wrong pick, in metres.
 ## Further, and the lantern does it instead.
 @export var tease_reach: float = 9.0
 
-## How many of [constant FLAGS] are set, 0 to [constant STEPS].
-var steps_done: int:
-	get:
-		return count_steps()
-
-var _last_count: int = -1
 var _bells_ringing: bool = false
 var _bells_waiting: bool = false
-var _idle: float = 0.0
 var _called: bool = false
 
 
@@ -119,33 +100,14 @@ func _exit_tree() -> void:
 		Game.dialogue.flag_changed.disconnect(_on_flag_changed)
 
 
-func _physics_process(delta: float) -> void:
-	_place_lead()
-	if not _is_on_foot() or _is_busy():
-		return
-	_idle += delta
-	if _idle >= nudge_seconds:
-		_idle = 0.0
-		_nudge()
+func _physics_process(_delta: float) -> void:
+	if guide != null:
+		guide.enabled = _is_on_foot()
 
 
 ## The errand in [param tree], or null when there's none (another island).
 static func find(tree: SceneTree) -> HomeErrand:
 	return tree.get_first_node_in_group(GROUP) as HomeErrand if tree != null else null
-
-
-## How many of [constant FLAGS] are set, from the flags themselves.
-static func count_steps() -> int:
-	var count: int = 0
-	for flag: StringName in FLAGS:
-		if Game.dialogue.is_set(flag):
-			count += 1
-	return count
-
-
-## Whether [param step] (one of [constant FLAGS]) is done.
-func is_done(step: StringName) -> bool:
-	return Game.dialogue.is_set(step)
 
 
 ## Whether the round is done and the bells have rung: the stew can start.
@@ -156,34 +118,6 @@ func is_ready_for_stew() -> bool:
 ## Whether the bells are ringing now.
 func is_ringing() -> bool:
 	return _bells_ringing
-
-
-## What's next, in story order: the flag of the first step not done, or
-## [constant STEW] once the bells have rung, or &"" once the stew's done.
-func next_step() -> StringName:
-	for flag: StringName in FLAGS:
-		if not Game.dialogue.is_set(flag):
-			return flag
-	return STEW if not Game.dialogue.is_set(STEW) else &""
-
-
-## Where the lantern leans now: whoever or whatever [method next_step] needs,
-## or null while you wait for the bells.
-func lead_target() -> Node3D:
-	match next_step():
-		&"home_asked":
-			return _person(twin)
-		&"home_fish":
-			return _person(fisherman)
-		&"home_herbs":
-			return _person(gardener)
-		&"home_chain":
-			return chain
-		&"home_bells":
-			return null
-		STEW:
-			return _person(twin)
-	return walk.boat if walk != null else null
 
 
 ## Rings the sundown bells now (unless they've rung): the bell tower if
@@ -222,50 +156,20 @@ func _person(id: StringName) -> Crewmate:
 	return null
 
 
-# Puts the fish on your toolbar (or at your feet, if it's full).
-func _give_fish() -> void:
-	var player: Player3D = walk.player if walk != null else null
-	if player == null or player.toolbar.has_item(FISH_ITEM):
-		return
-	var item: Item = Catalog.load_default().find_item(FISH_ITEM)
-	if item == null:
-		push_warning("HomeErrand: there's no item called '%s'" % FISH_ITEM)
-		return
-	var fish: ItemInstance = ItemInstance.new(item, ItemInstance.MIN_QUALITY)
-	if not player.toolbar.add(fish):
-		Pickup3D.spawn(player.get_parent(), player.global_position + player.facing * 0.6, fish)
-
-
-func _on_flag_changed(flag: StringName, value: int) -> void:
-	if not FLAGS.has(flag) and flag != STEW:
-		return
-	if flag == &"home_fish" and value > 0:
-		_give_fish()
+func _on_flag_changed(_flag: StringName, _value: int) -> void:
 	_refresh()
 
 
-# Brings everything in line with the flags: the herbs, the count, the bells.
+# Brings everything in line with the flags: the herbs, the bells.
 func _refresh() -> void:
 	var asked: bool = Game.dialogue.is_set(&"home_asked")
 	var have_herbs: bool = Game.dialogue.is_set(&"home_herbs")
 	for herb: Gatherable3D in herbs:
 		herb.set_pickable(asked and not have_herbs)
-	var count: int = count_steps()
-	if count != _last_count:
-		if _last_count >= 0:
-			_idle = 0.0
-		_last_count = count
-		progressed.emit(count)
-	if _round_done() and not Game.dialogue.is_set(&"home_bells") and not _bells_ringing \
+	if DialogueCondition.holds(bells_when, Game.dialogue) \
+			and not Game.dialogue.is_set(&"home_bells") and not _bells_ringing \
 			and is_inside_tree():
 		_bells_after_a_moment()
-
-
-func _round_done() -> bool:
-	for flag: StringName in ROUND:
-		if not Game.dialogue.is_set(flag):
-			return false
-	return Game.dialogue.is_set(&"home_asked")
 
 
 func _bells_after_a_moment() -> void:
@@ -321,14 +225,6 @@ func _on_came_ashore() -> void:
 		_islander_says(twin, &"twin_calls")
 
 
-# The lantern's gentle point at what's next, after a while doing nothing.
-func _nudge() -> void:
-	var step: StringName = next_step()
-	if step == &"" or step == &"home_bells":
-		return
-	_say(StringName("nudge_%s" % String(step).trim_prefix("home_")))
-
-
 # The islander [param id] says what they say at [param moment], from
 # [constant TALK], in speech bubbles over their head.
 func _islander_says(id: StringName, moment: StringName) -> void:
@@ -362,18 +258,3 @@ func _is_on_foot() -> bool:
 func _is_busy() -> bool:
 	var conversation: Conversation = walk.conversation if walk != null else null
 	return conversation != null and conversation.is_active()
-
-
-# Moves [member lead] to what's next, in the lantern's group only while
-# you're on foot.
-func _place_lead() -> void:
-	if lead == null:
-		return
-	var target: Node3D = lead_target() if _is_on_foot() else null
-	if target == null:
-		if lead.is_in_group(LanternSpirit.LEADS_TO_GROUP):
-			lead.remove_from_group(LanternSpirit.LEADS_TO_GROUP)
-		return
-	lead.global_position = target.global_position
-	if not lead.is_in_group(LanternSpirit.LEADS_TO_GROUP):
-		lead.add_to_group(LanternSpirit.LEADS_TO_GROUP)

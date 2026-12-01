@@ -54,6 +54,12 @@ var dialogue: DialogueState:
 	get:
 		return _dialogue
 
+## Every quest and where each is up to (#327), kept in [member dialogue]'s
+## flags. Created once and never replaced.
+var quests: QuestBook:
+	get:
+		return _quests
+
 var stats: DayStats:
 	get:
 		return _stats
@@ -82,6 +88,7 @@ var _day: int = 1
 var _clock: GameClock = GameClock.new()
 var _stats: DayStats = DayStats.new()
 var _dialogue: DialogueState = DialogueState.new()
+var _quests: QuestBook = QuestBook.load_default(_dialogue)
 var _pockets: Pockets = Pockets.new()
 var _is_open: bool = false
 var _look: PlayerLook.Body = PlayerLook.Body.BOY

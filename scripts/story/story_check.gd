@@ -65,8 +65,10 @@ const MESH_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh"]
 ## [code]condition[/code] (a flag or fact it only asks about), [code]cutscene[/code] (a file in
 ## data/dialogue), [code]section:look[/code] (a section of look.dlg) or
 ## [code]section@cutscene[/code] (a section of the file the field called
-## [code]cutscene[/code] names).
+## [code]cutscene[/code] names) or [code]quest[/code] (a file in data/quests).
 const TAG_PREFIX: String = "story:"
+## Where the quests live.
+const QUEST_FOLDER: String = "res://data/quests"
 
 ## Everything that's wrong so far.
 var problems: Array[Problem] = []
@@ -96,6 +98,9 @@ var _spot_tags: Dictionary[StringName, String] = {}
 var _activity_uses: Array[Array] = []
 ## Scene path to the script on its root, kept once found.
 var _root_scripts: Dictionary[String, String] = {}
+## The quests in data/quests by id, read the first time they're asked for.
+var _quests: Dictionary[StringName, Quest] = {}
+var _quests_read: bool = false
 
 
 ## One thing wrong, and where.
@@ -143,6 +148,8 @@ func check_everything() -> void:
 	for folder: String in MESH_FOLDERS:
 		for path: String in _files_under(folder, ["tscn", "tres"]):
 			check_meshes(path, FileAccess.get_file_as_string(path))
+	# After the scenes, which say what marks there are.
+	check_quests()
 	for id: StringName in DialogueLibrary.all_ids():
 		var path: String = "%s/%s%s" % [DIALOGUE_FOLDER, id, DialogueLibrary.ENDING]
 		check_dialogue_text(id, FileAccess.get_file_as_string(path))
@@ -207,6 +214,36 @@ func check_registry() -> void:
 		if not FileAccess.file_exists(path):
 			_add(Severity.ERROR, &"registry", StoryRegistry.PATH,
 					"own_mesh '%s' isn't a file any more" % path)
+
+
+## Checks every quest saved in data/quests (see [method check_quest]).
+func check_quests() -> void:
+	for id: StringName in _all_quests():
+		check_quest(_all_quests()[id], "%s/%s.tres" % [QUEST_FOLDER, id])
+
+
+## Checks one quest ([method Quest.problems]: conditions, flags, targets, nudge
+## lines, actions) and notes the flags it sets and asks about, so they aren't
+## reported as unused.
+func check_quest(quest: Quest, place: String) -> void:
+	for message: String in quest.problems(registry, has_mark):
+		_add(Severity.ERROR, &"quest", place, message)
+	var conditions: Array[String] = [quest.starts_when]
+	var actions: Array[QuestAction] = []
+	actions.append_array(quest.on_complete)
+	for stage: QuestStage in quest.stages:
+		conditions.append(stage.done_when)
+		actions.append_array(stage.on_done)
+	for condition: String in conditions:
+		for name: StringName in DialogueCondition.names_in(condition):
+			_reads[name] = true
+			_check_quest_flag(name, place)
+	for action: QuestAction in actions:
+		var sets_flag: SetFlagAction = action as SetFlagAction
+		if sets_flag != null and sets_flag.flag != &"":
+			if not _sets.has(sets_flag.flag):
+				_sets[sets_flag.flag] = place
+			_check_quest_flag(sets_flag.flag, place)
 
 
 ## Checks that each entry in the registry is a section that exists in the
@@ -296,7 +333,7 @@ func check_script_text(path: String, text: String) -> void:
 			_flag_mention(StringName(quoted.get_string(1)), path)
 	var tags: Array[Tag] = []
 	for found: RegExMatch in SceneText.regex("tags", "@export_custom\\(\\s*PROPERTY_HINT_NONE\\s*,"
-			+ "\\s*\"" + TAG_PREFIX + "(flag|condition|cutscene|section|id|person|activity|spot)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
+			+ "\\s*\"" + TAG_PREFIX + "(flag|condition|cutscene|section|id|person|activity|spot|quest)(?::(\\w+)|@(\\w+))?\"\\s*\\)"
 			+ "\\s*var\\s+(\\w+)\\s*:\\s*\\w+(?:\\s*=\\s*(&?\"[^\"]*\"))?").search_all(text):
 		var tag: Tag = Tag.new()
 		tag.kind = found.get_string(1)
@@ -363,6 +400,7 @@ func check_meshes(path: String, text: String) -> void:
 func _flag_set(flag: StringName, place: String) -> void:
 	if not _sets.has(flag):
 		_sets[flag] = place
+	_check_quest_flag(flag, place)
 	var problem: String = registry.flag_problem(flag)
 	if not problem.is_empty():
 		_add(Severity.ERROR, &"flag", place, problem)
@@ -371,6 +409,7 @@ func _flag_set(flag: StringName, place: String) -> void:
 # A flag or fact something asks about.
 func _flag_read(flag: StringName, place: String) -> void:
 	_reads[flag] = true
+	_check_quest_flag(flag, place)
 	if not registry.knows_name(flag):
 		_add(Severity.ERROR, &"flag", place, registry.unknown_name(flag))
 
@@ -386,6 +425,32 @@ func _flag_mention(flag: StringName, place: String, writes: bool = false) -> voi
 		_reads[flag] = true
 		return
 	_flag_read(flag, place)
+
+
+# A quest's progress flag (quest.<quest>.<stage>) must name a quest and a stage
+# that exist, or ".started" or ".done".
+func _check_quest_flag(flag: StringName, place: String) -> void:
+	var parts: PackedStringArray = String(flag).split(".")
+	if parts.size() != 3 or parts[0] != Quest.FLAG_FAMILY:
+		return
+	var quests: Dictionary[StringName, Quest] = _all_quests()
+	var quest: Quest = quests.get(StringName(parts[1]))
+	if quest == null:
+		_add_once(Severity.ERROR, &"quest", place, "'%s': there's no quest called '%s'%s"
+				% [flag, parts[1], _near(parts[1], quests.keys())])
+	elif parts[2] != "started" and parts[2] != "done" \
+			and quest.stage(StringName(parts[2])) == null:
+		_add_once(Severity.ERROR, &"quest", place, "'%s': quest %s has no stage '%s'"
+				% [flag, parts[1], parts[2]])
+
+
+# Every quest in data/quests by id, read the first time.
+func _all_quests() -> Dictionary[StringName, Quest]:
+	if not _quests_read:
+		_quests_read = true
+		for quest: Quest in QuestBook.load_all():
+			_quests[quest.id] = quest
+	return _quests
 
 
 func _read_condition(condition: String, place: String) -> void:
@@ -409,6 +474,11 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 					% [step.args[0], _near(step.args[0], _shots.keys())])
 	elif cue == "anim" and step.args.size() >= 2:
 		_check_anim(step.args[0], step.args[1], place)
+	elif cue == "quest" and step.args.size() == 2 and step.args[0] == "start":
+		if not _all_quests().has(StringName(step.args[1])):
+			_add(Severity.ERROR, &"quest", place,
+					"@quest start %s: there's no quest file data/quests/%s.tres%s"
+					% [step.args[1], step.args[1], _near(step.args[1], _all_quests().keys())])
 	elif MARK_CUES.has(cue) and step.args.size() >= 2:
 		var mark: String = step.args[1]
 		var fine: bool = _marks.has(mark)
@@ -590,6 +660,10 @@ func _check_field(tag: Tag, value: String, sibling: String, place: String) -> vo
 				_read_condition(value, place)
 			else:
 				_add(Severity.ERROR, &"flag", place, unreadable)
+		"quest":
+			if not FileAccess.file_exists("%s/%s.tres" % [QUEST_FOLDER, value]):
+				_add(Severity.ERROR, &"quest", place,
+						"there's no quest data/quests/%s.tres" % value)
 		"person":
 			if not FileAccess.file_exists("res://data/people/%s.tres" % value):
 				_add(Severity.ERROR, &"person", place,

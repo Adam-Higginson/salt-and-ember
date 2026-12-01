@@ -11,16 +11,17 @@
 [ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="9_bell"]
 [ext_resource type="Script" path="res://scripts/cutscene/chest_cues.gd" id="10_cues"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/maximize_003.ogg" id="11_fanfare"]
+[ext_resource type="Script" path="res://scripts/story/quest/quest_guide.gd" id="12_guide"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_chain"]
 radius = 1.6
 
-[node name="HomeErrand" type="Node" node_paths=PackedStringArray("herbs", "chain", "lead", "bell", "gift_cues")]
-editor_description = "The last evening at home's main path (#297): the twin's ask, the fish, the herbs, a hand on the chain, the sundown bells. Progress is the flags home_asked, home_fish, home_herbs, home_chain, home_bells (HomeErrand.steps_done). Select it to see the timings; its Walk is set where it's instanced in home_waters.tscn."
+[node name="HomeErrand" type="Node" node_paths=PackedStringArray("herbs", "chain", "guide", "bell", "gift_cues")]
+editor_description = "The last evening at home's main path (#297): the twin's ask, the fish, the herbs, a hand on the chain, the sundown bells. The order, the rewards and what the lantern says are the quest data/quests/home_errand.tres (#327); this node does the island's own part (herbs, bells, the gardener's tease). Select it to see the bells and timings; its Walk is set where it's instanced in home_waters.tscn."
 script = ExtResource("1_errand")
 herbs = [NodePath("Herbs/Thyme"), NodePath("Herbs/Parsley"), NodePath("Herbs/BeanShoots")]
 chain = NodePath("SummitChain")
-lead = NodePath("Lead")
+guide = NodePath("Guide")
 bell = NodePath("Bell")
 gift_cues = NodePath("GiftCues")
 
@@ -55,8 +56,16 @@ shape = SubResource("SphereShape3D_chain")
 [node name="Hum" type="AudioStreamPlayer3D" parent="SummitChain"]
 script = ExtResource("8_hum")
 
-[node name="Lead" type="Marker3D" parent="."]
-editor_description = "Where the lantern's flame leans: HomeErrand moves this to whoever's next and puts it in the lantern_leads_to group while you're on foot."
+[node name="SummitChain" type="Marker3D" parent="SummitChain" groups=["marks"]]
+editor_description = "The mark 'summit_chain' (#327): the quest's chain stage points the lantern here. It rides with the chain to the summit's post."
+
+[node name="Guide" type="Node" parent="." node_paths=PackedStringArray("lead")]
+editor_description = "Points the lantern at what the quest data/quests/home_errand.tres wants next (#327), and nudges you if you dawdle. HomeErrand turns it on while you're on foot."
+script = ExtResource("12_guide")
+lead = NodePath("Lead")
+
+[node name="Lead" type="Marker3D" parent="Guide"]
+editor_description = "Where the lantern's flame leans: the Guide moves this to the target and puts it in the lantern_leads_to group."
 
 [node name="Bell" type="AudioStreamPlayer3D" parent="."]
 editor_description = "The sundown bells' sound when there's no bell tower yet (#301): struck a few times at the bell-ringer."

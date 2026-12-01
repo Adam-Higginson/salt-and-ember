@@ -10,4 +10,7 @@ note = "Skips the title and the cutscene: you start the errand on the jetty."
 scene = "res://scenes/prototype/intro/home_waters.tscn"
 home_entry = 2
 spawn = &""
+flags = Dictionary[StringName, int]({
+&"quest.home_errand.started": 1
+})
 

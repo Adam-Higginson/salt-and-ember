@@ -11,3 +11,6 @@ scene = "res://scenes/prototype/intro/home_waters.tscn"
 home_entry = 2
 spawn = &"CottageStep"
 run = "cutscene_demo"
+flags = Dictionary[StringName, int]({
+&"quest.home_errand.started": 1
+})

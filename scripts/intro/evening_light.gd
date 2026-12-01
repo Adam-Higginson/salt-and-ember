@@ -35,12 +35,6 @@ const DUSK: int = 4 ## The sundown bells: the lamps come on. As home waters is b
 const GROUP: StringName = &"evening_light"
 ## The parts a look's keys can name (see [EveningLook]).
 const PARTS: PackedStringArray = ["sun", "fill", "sky_sun", "env", "sky", "water", "grade"]
-## The errand's group ([code]HomeErrand[/code], #297).
-const ERRAND_GROUP: StringName = &"home_errand"
-## The errand's flags, one per step it counts: your twin asking, the fish, the
-## herbs, the chain, the sundown bells. Listened to when there's no errand node.
-const ERRAND_FLAGS: Array[StringName] = [
-	&"home_asked", &"home_fish", &"home_herbs", &"home_chain", &"home_bells"]
 ## The uniforms a window-glow shader is dimmed by: the Meshy glass's
 ## (meshy_prop.gdshader) and a window pane's (window_pane.gdshader, #306).
 const WINDOW_GLOWS: Array[StringName] = [&"window_glow", &"glow"]
@@ -56,6 +50,10 @@ const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 @export var start_step: int = -1
 ## Whether the evening follows the errand's progress.
 @export var follow_errand: bool = true
+## The quest it follows (a file in data/quests): the light steps with how many
+## of its stages are done (#327).
+@export_custom(PROPERTY_HINT_NONE, "story:quest")
+var quest: StringName = &"home_errand"
 ## Whether [ and ] step the evening in a debug build (until #297 drives it).
 @export var debug_keys: bool = true
 
@@ -144,7 +142,7 @@ func _ready() -> void:
 	var on_the_jetty: bool = start_step < 0 and first == SUNSET
 	if follow_errand and on_the_jetty:
 		# A restored voyage comes back with some of the round already done.
-		snap_to(step_for(_errand_steps()))
+		snap_to(step_for(Game.quests.done_count(quest)))
 	else:
 		snap_to(first)
 	if follow_errand:
@@ -152,6 +150,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if Game.quests.progressed.is_connected(_on_quest_progressed):
+		Game.quests.progressed.disconnect(_on_quest_progressed)
 	# The sky, the sea and the spray share their materials with every scene
 	# that loads them: leave them as they were.
 	if _captured:
@@ -185,8 +185,9 @@ func dusk_step() -> int:
 	return looks.size()
 
 
-## The step for [param steps_done] of the errand's five (your twin asking,
-## then the fish, the herbs and the chain in any order, then the bells).
+## The step for [param steps_done] of the errand's stages (your twin asking,
+## then the fish, the herbs and the chain in any order, then the bells; the
+## stew and the boat come after the last step, so they stay at dusk).
 static func step_for(steps_done: int) -> int:
 	return clampi(steps_done - 1, SUNSET, DUSK)
 
@@ -302,42 +303,13 @@ func lanterns() -> Array[Lantern]:
 	return _lanterns
 
 
-# How many of the errand's steps are done: the errand's own count, or the
-# flags when there's no errand in the scene.
-func _errand_steps() -> int:
-	var errand: Node = _errand()
-	if errand != null:
-		var done: int = errand.get(&"steps_done")
-		return done
-	var count: int = 0
-	for flag: StringName in ERRAND_FLAGS:
-		if Game.dialogue.is_set(flag):
-			count += 1
-	return count
-
-
-func _errand() -> Node:
-	if not is_inside_tree():
-		return null
-	var errand: Node = get_tree().get_first_node_in_group(ERRAND_GROUP)
-	return errand if errand != null and errand.has_signal(&"progressed") else null
-
-
 func _listen_to_the_errand() -> void:
-	var errand: Node = _errand()
-	if errand != null:
-		errand.connect(&"progressed", _on_errand_progressed)
-	else:
-		Game.dialogue.flag_changed.connect(_on_flag_changed)
+	Game.quests.progressed.connect(_on_quest_progressed)
 
 
-func _on_errand_progressed(steps_done: int) -> void:
-	step_to(step_for(steps_done))
-
-
-func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if ERRAND_FLAGS.has(flag):
-		step_to(step_for(_errand_steps()))
+func _on_quest_progressed(which: Quest, done_count: int) -> void:
+	if which.id == quest:
+		step_to(step_for(done_count))
 
 
 func _reached(step: int) -> void:
