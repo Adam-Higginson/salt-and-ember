@@ -839,12 +839,12 @@ editor_description = "Where your twin sits, facing you."
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 40.2, 1.65, 18)
 
 [node name="demo_wide" type="Marker3D" parent="CutsceneDemo" groups=["shots"]]
-editor_description = "The wide shot: both of them, from the south."
-transform = Transform3D(1, 0, 0, 0, 0.9659, 0.2588, 0, -0.2588, 0.9659, 39.4, 3.4, 22)
+editor_description = "The wide shot: both of them from the side (looking along +X from the west)."
+transform = Transform3D(0, 0.2588, -0.9659, 0, 0.9659, 0.2588, 1, 0, 0, 34.8, 3.3, 18)
 
 [node name="demo_close" type="Marker3D" parent="CutsceneDemo" groups=["shots"]]
-editor_description = "The close shot: nearer, lower."
-transform = Transform3D(1, 0, 0, 0, 0.9903, 0.1392, 0, -0.1392, 0.9903, 39.4, 2.5, 20.2)
+editor_description = "The close shot: nearer and lower, over your shoulder."
+transform = Transform3D(0, 0.3746, -0.9272, 0, 0.9272, 0.3746, 1, 0, 0, 36.6, 3.1, 18.2)
 
 [node name="CottageStep" type="Marker3D" parent="."]
 editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
