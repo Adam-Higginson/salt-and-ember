@@ -7,6 +7,14 @@ extends RefCounted
 ##
 ## Each cue is acted on by a [CueHandler] in the scene. To add a new cue,
 ## write its handler and add a line here.
+##
+## The convention for directing a scene (#328): the [code].dlg[/code] is the
+## spine, with the lines, [code]@anim[/code], [code]@place[/code] and
+## [code]@shot[/code] cuts in it. Timeline clips ([code]@play[/code] and
+## [code]@start[/code] on an AnimationPlayer in the group [code]clips[/code])
+## are only for the camera moves and motion between lines. Lines never live
+## on a timeline: method tracks don't fire while scrubbing, so the editor
+## preview would differ from what plays.
 
 ## How each cue is written, by name. Shown when a script gets one wrong.
 const USAGE: Dictionary[StringName, String] = {
