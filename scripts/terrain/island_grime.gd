@@ -40,11 +40,15 @@ const PICTURE: int = 128
 const SEED: int = 2810
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _wear_pending: bool = false
 
 
 func _ready() -> void:
 	if enabled and terrain != null:
 		build()
+		# The wear follows the paths when one is moved (after the usual wait).
+		for node: Node in get_tree().get_nodes_in_group(IslandPath.GROUP):
+			(node as IslandPath).rebuilt.connect(_paths_changed)
 
 
 ## Lays all the grime. Each kind is a child node, so the editor's tree shows
@@ -53,20 +57,19 @@ func build() -> void:
 	_rng.seed = SEED
 	var walls: Node3D = _group("WallDirt")
 	var dirt: ImageTexture = frame_picture(DIRT_COLOR, WALLS, WALL_SPREAD)
-	for shelf: Dictionary in HomeIslandShape.SHELVES:
-		var at: Vector3 = shelf["pos"]
-		var yaw: float = shelf["yaw"]
+	for node: Node in get_tree().get_nodes_in_group(IslandGrass.COTTAGE_GROUP):
+		var cottage: Node3D = node as Node3D
+		if cottage == null:
+			continue
+		var at: Vector3 = cottage.global_position
+		var yaw: float = cottage.global_rotation.y
 		var decal: Decal = _decal(walls, dirt, Vector3(WALLS.x + WALL_SPREAD * 2.0, WALL_REACH * 2.0,
 				WALLS.y + WALL_SPREAD * 2.0), Vector3(at.x, _ground(at.x, at.z), at.z), yaw)
 		# Straight down onto the ground and sideways onto the wall's foot alike.
 		decal.normal_fade = 0.0
 		decal.upper_fade = 0.9
 		decal.lower_fade = 0.3
-	var wear: Node3D = _group("PathWear")
-	var worn: ImageTexture = blot_picture(WEAR_COLOR, 0.5, 5.0)
-	for path: PackedVector3Array in HomeIslandShape.walked(2.0):
-		for i: int in path.size() - 1:
-			_wear_along(wear, worn, path[i], path[i + 1])
+	_wear_the_paths()
 	var moss: Node3D = _group("Moss")
 	var mossy: ImageTexture = blot_picture(MOSS_COLOR, 0.8, 3.0)
 	# Round the feet of the rock placed by hand (#317): the cliff pieces and
@@ -89,6 +92,29 @@ func build() -> void:
 		patch.normal_fade = 0.0
 		patch.upper_fade = 0.6
 		patch.lower_fade = 0.4
+
+
+## Worn earth along the edges of every path ([IslandPaths]).
+func _wear_the_paths() -> void:
+	var old: Node = get_node_or_null(^"PathWear")
+	if old != null:
+		remove_child(old)
+		old.queue_free()
+	var wear: Node3D = _group("PathWear")
+	var worn: ImageTexture = blot_picture(WEAR_COLOR, 0.5, 5.0)
+	for path: PackedVector3Array in IslandPaths.walked(get_tree(), 2.0):
+		for i: int in path.size() - 1:
+			_wear_along(wear, worn, path[i], path[i + 1])
+
+
+func _paths_changed() -> void:
+	if _wear_pending:
+		return
+	_wear_pending = true
+	await get_tree().create_timer(IslandCurve.DEBOUNCE * 2.0).timeout
+	_wear_pending = false
+	if is_inside_tree():
+		_wear_the_paths()
 
 
 ## How many decals are laid, of each kind together.

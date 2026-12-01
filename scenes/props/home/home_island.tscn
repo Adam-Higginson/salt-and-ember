@@ -2,7 +2,6 @@
 
 [ext_resource type="Terrain3DAssets" uid="uid://c3lu08hu8vbj6" path="res://data/terrain/home_island/assets.tres" id="1_assets"]
 [ext_resource type="Terrain3DMaterial" uid="uid://dxuxg0ijiiwt7" path="res://data/terrain/home_island/material.tres" id="2_material"]
-[ext_resource type="Script" uid="uid://b7cfv6r70bpnf" path="res://scripts/terrain/island_dressing.gd" id="3_dressing"]
 [ext_resource type="Script" uid="uid://c4k15nludug7f" path="res://scripts/terrain/island_grass.gd" id="5_grass"]
 [ext_resource type="Script" uid="uid://dantj4f68vl1q" path="res://scripts/terrain/island_grime.gd" id="6_grime"]
 [ext_resource type="Script" uid="uid://dbndw8p05yam7" path="res://addons/terrain_3d/utils/terrain_3d_objects.gd" id="6_j17j4"]
@@ -37,6 +36,94 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/jetty.tscn" id="35_ivbcy"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="36_dk5hf"]
 [ext_resource type="Script" uid="uid://fbbpu2enghtu" path="res://scripts/weather/sound_spot.gd" id="37_2w1um"]
+[ext_resource type="Script" path="res://scripts/terrain/island_path.gd" id="37_vjmqe"]
+[ext_resource type="Script" path="res://scripts/terrain/island_wall.gd" id="38_4pimo"]
+[ext_resource type="Script" path="res://scripts/terrain/island_stream.gd" id="39_15r05"]
+[ext_resource type="Script" path="res://scripts/terrain/island_meadow.gd" id="40_33u2n"]
+
+[sub_resource type="Curve3D" id="Curve3D_ggg4d"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 39.3, 1.6, 15, 0, 0, 0, 0, 0, 0, 35.3, 1.6, 16.5, 0, 0, 0, 0, 0, 0, 31.7, 3.5, 22.5, 0, 0, 0, 0, 0, 0, 28.3, 5.49, 26.7, 0, 0, 0, 0, 0, 0, 24.2, 7.05, 22.5, 0, 0, 0, 0, 0, 0, 17.5, 10.13, 23.3, 0, 0, 0, 0, 0, 0, 13.3, 14.37, 31.7, 0, 0, 0, 0, 0, 0, 4.2, 19.2, 35.8, 0, 0, 0, 0, 0, 0, -3, 23.3, 39, 0, 0, 0, 0, 0, 0, 0.5, 25.3, 43.4, 0, 0, 0, 0, 0, 0, 8, 25.8, 43, 0, 0, 0, 0, 0, 0, 8.5, 26.8, 49, 0, 0, 0, 0, 0, 0, 0.5, 29.9, 50.4, 0, 0, 0, 0, 0, 0, -6, 32.3, 54.5, 0, 0, 0, 0, 0, 0, -11.5, 34.5, 57.2, 0, 0, 0, 0, 0, 0, -13.8, 34.5, 59.6, 0, 0, 0, 0, 0, 0, -1, 38.6, 60.2, 0, 0, 0, 0, 0, 0, -4.2, 40, 64.6),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 18
+
+[sub_resource type="Curve3D" id="Curve3D_wyk1f"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 13.3, 14.37, 31.7, 0, 0, 0, 0, 0, 0, 5, 14.29, 30.3, 0, 0, 0, 0, 0, 0, -6.7, 14.29, 31.7, 0, 0, 0, 0, 0, 0, -16.7, 14.29, 33.3, 0, 0, 0, 0, 0, 0, -21.6, 14.29, 29.8, 0, 0, 0, 0, 0, 0, -26, 14.29, 32.8),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="Curve3D_1s0k7"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 28.4, 9.84, 31.4, 0, 0, 0, 0, 0, 0, 30, 10.6, 36.7, 0, 0, 0, 0, 0, 0, 34.2, 12.98, 45, 0, 0, 0, 0, 0, 0, 35.8, 15.58, 53.3, 0, 0, 0, 0, 0, 0, 39.8, 16.42, 53.6, 0, 0, 0, 0, 0, 0, 41.2, 16.42, 58.75),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="Curve3D_1vhds"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 39.3, 1.6, 15, 0, 0, 0, 0, 0, 0, 41.6, 1.6, 16.4, 0, 0, 0, 0, 0, 0, 42.8, 1.6, 18.2),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_424xm"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 41.2, 16.42, 58.75, 0, 0, 0, 0, 0, 0, 44.5, 17.6, 62.5, 0, 0, 0, 0, 0, 0, 46.5, 19.5, 66.6, 0, 0, 0, 0, 0, 0, 45.6, 19.5, 69.6, 0, 0, 0, 0, 0, 0, 24, 29.4, 71.3, 0, 0, 0, 0, 0, 0, 21.6, 31.17, 81, 0, 0, 0, 0, 0, 0, 22.5, 30.5, 89, 0, 0, 0, 0, 0, 0, 11, 35.6, 91.5, 0, 0, 0, 0, 0, 0, 7, 39.6, 83, 0, 0, 0, 0, 0, 0, 6, 40, 71.5),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 10
+
+[sub_resource type="Curve3D" id="Curve3D_4qvo4"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0.5, 25.3, 43.4, 0, 0, 0, 0, 0, 0, -6.8, 26.3, 41.6, 0, 0, 0, 0, 0, 0, -11.9, 26.45, 42.4),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_wk327"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -29.3, 25.481813, 49.7, 0, 0, 0, 0, 0, 0, -20.7, 25.481813, 49.7, 0, 0, 0, 0, 0, 0, -20.7, 25.481813, 56.3, 0, 0, 0, 0, 0, 0, -29.3, 25.481813, 56.3),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_qerqu"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 21.7, 17.949678, 49.7, 0, 0, 0, 0, 0, 0, 30.3, 17.949678, 49.7, 0, 0, 0, 0, 0, 0, 30.3, 17.949678, 56.3, 0, 0, 0, 0, 0, 0, 21.7, 17.949678, 56.3),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_43xwt"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 25.7, 30.136442, 79.7, 0, 0, 0, 0, 0, 0, 34.3, 30.136442, 79.7, 0, 0, 0, 0, 0, 0, 34.3, 30.136442, 86.3, 0, 0, 0, 0, 0, 0, 25.7, 30.136442, 86.3),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_ayktc"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 27.067493, 10.126307, 27.069914, 0, 0, 0, 0, 0, 0, 25.957281, 9.426463, 25.89399, 0, 0, 0, 0, 0, 0, 24.96981, 8.232885, 24.873432, 0, 0, 0, 0, 0, 0, 24.464943, 8.119972, 24.371729),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_arnyt"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 22.466469, 9.393445, 24.04914, 0, 0, 0, 0, 0, 0, 20.933498, 10.11745, 24.298954),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_i5d4a"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -17.5, 25.746803, 62, 0, 0, 0, 0, 0, 0, -18.4, 25.746803, 58.5, 0, 0, 0, 0, 0, 0, -16.8, 25.746803, 55, 0, 0, 0, 0, 0, 0, -18.2, 25.515667, 51.5, 0, 0, 0, 0, 0, 0, -17.2, 25.515667, 47.5, 0, 0, 0, 0, 0, 0, -17.6, 19.223743, 43.5, 0, 0, 0, 0, 0, 0, -15.2, 19.223743, 40.6, 0, 0, 0, 0, 0, 0, -13.4, 15.806085, 38.2, 0, 0, 0, 0, 0, 0, -12.6, 14.07, 35, 0, 0, 0, 0, 0, 0, -11, 14.07, 31.9, 0, 0, 0, 0, 0, 0, -12.8, 10.556465, 28.6, 0, 0, 0, 0, 0, 0, -15.5, 10.556465, 26.2, 0, 0, 0, 0, 0, 0, -18.5, 10.556465, 25, 0, 0, 0, 0, 0, 0, -21, 6.806793, 23.2, 0, 0, 0, 0, 0, 0, -21.6, 6.785495, 20.4, 0, 0, 0, 0, 0, 0, -22, 4.453865, 17.8, 0, 0, 0, 0, 0, 0, -19.5, 4.453865, 15.8, 0, 0, 0, 0, 0, 0, -16.5, 4.453865, 14.6, 0, 0, 0, 0, 0, 0, -14, 3.3928585, 12.6, 0, 0, 0, 0, 0, 0, -12.8, 0.0844523, 10.2, 0, 0, 0, 0, 0, 0, -12.4, -3.2043335, 6),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 21
 
 [node name="HomeIsland" type="Node3D" unique_id=1561768482]
 
@@ -50,10 +137,6 @@ vertex_spacing = 0.5
 displacement_sharpness = 0.5
 top_level = true
 metadata/_edit_lock_ = true
-
-[node name="Dressing" type="Node3D" parent="." unique_id=2129054629 node_paths=PackedStringArray("terrain")]
-script = ExtResource("3_dressing")
-terrain = NodePath("../Terrain")
 
 [node name="Grass" type="Node3D" parent="." unique_id=1559258011 node_paths=PackedStringArray("terrain")]
 editor_description = "The near grass carpet (#281): short blades and wildflower clumps grown in 8 m squares round the camera, thickest close by and gone by fade_gone metres, kept off the paths, rock, steep ground, doors, lamps and the washing line by the baked grass map (data/terrain/home_island/grass_map.res). Nothing is saved: it grows when the scene runs."
@@ -887,6 +970,39 @@ transform = Transform3D(-0.83250314, 0, -0.5540203, 0, 1, 0, 0.5540203, 0, -0.83
 [node name="Crate_02" parent="Objects/Props" unique_id=1625522345 groups=["grounded"] instance=ExtResource("28_mdcjp")]
 transform = Transform3D(-0.58910364, 0, -0.8080575, 0, 1, 0, 0.8080575, 0, -0.58910364, 37.68182, 1.5600001, 21.244997)
 
+[node name="Pots1R" parent="Objects/Props" unique_id=1293462775 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 40.90001, 1.5699999, 19.313993)
+
+[node name="Pots2R" parent="Objects/Props" unique_id=1041403100 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 23.243773, 9.595365, 26.194262)
+
+[node name="Pots2L" parent="Objects/Props" unique_id=1971250346 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 26.564104, 8.994403, 28.042341)
+
+[node name="Pots3R" parent="Objects/Props" unique_id=349985428 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.8244353, 0, -0.56595623, 0, 1, 0, 0.56595623, 0, -0.8244353, -26.73295, 14.26, 35.05633)
+
+[node name="Pots3L" parent="Objects/Props" unique_id=2016963563 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.8244353, 0, -0.56595623, 0, 1, 0, 0.56595623, 0, -0.8244353, -23.600096, 14.266098, 32.905697)
+
+[node name="Pots4R" parent="Objects/Props" unique_id=1405334049 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26461408, 39.377674, 16.396496, 57.295033)
+
+[node name="Pots4L" parent="Objects/Props" unique_id=424249867 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26461408, 40.383205, 16.39, 60.959576)
+
+[node name="Pots5R" parent="Objects/Props" unique_id=1287306915 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -13.05758, 26.42, 44.433285)
+
+[node name="Pots5L" parent="Objects/Props" unique_id=1670735558 instance=ExtResource("32_a2k15")]
+transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -9.572812, 26.304476, 42.917896)
+
+[node name="Pots6R" parent="Objects/Props" unique_id=716072521 instance=ExtResource("32_a2k15")]
+transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.50557, 31.14042, 80.06672)
+
+[node name="Pots6L" parent="Objects/Props" unique_id=300375397 instance=ExtResource("32_a2k15")]
+transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 18.551212, 31.14, 83.32563)
+
 [node name="Wall" type="Marker3D" parent="." unique_id=1814338701]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 70)
 script = ExtResource("29_vvhpm")
@@ -895,7 +1011,7 @@ radius = 70.0
 [node name="Mooring" parent="." unique_id=167533782 instance=ExtResource("30_isadb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 39.907104, 70)
 
-[node name="JettyCottage" parent="." unique_id=2142073088 instance=ExtResource("31_t8d8g")]
+[node name="JettyCottage" parent="." unique_id=2142073088 groups=["cottage"] instance=ExtResource("31_t8d8g")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 42.77311, 1.6102082, 22.993776)
 
 [node name="HydrangeaPots" parent="JettyCottage" unique_id=1673339042 instance=ExtResource("32_a2k15")]
@@ -905,19 +1021,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, 3.7)
 script = ExtResource("33_y3bdf")
 sink = 0.05
 
-[node name="Cottage2" parent="." unique_id=177894798 instance=ExtResource("34_lenwi")]
+[node name="Cottage2" parent="." unique_id=177894798 groups=["cottage"] instance=ExtResource("34_lenwi")]
 transform = Transform3D(-0.7489806, 0, 0.6626415, 0, 1, 0, -0.6626415, 0, -0.7489806, 21.826504, 11.863263, 31.82431)
 
-[node name="Cottage3" parent="." unique_id=1950430378 instance=ExtResource("34_lenwi")]
+[node name="Cottage3" parent="." unique_id=1950430378 groups=["cottage"] instance=ExtResource("34_lenwi")]
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.3, 16.331516, 36.7)
 
-[node name="Cottage4" parent="." unique_id=278805883 instance=ExtResource("34_lenwi")]
+[node name="Cottage4" parent="." unique_id=278805883 groups=["cottage"] instance=ExtResource("34_lenwi")]
 transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 36.7, 18.463472, 60)
 
-[node name="Cottage5" parent="." unique_id=1927848666 instance=ExtResource("34_lenwi")]
+[node name="Cottage5" parent="." unique_id=1927848666 groups=["cottage"] instance=ExtResource("34_lenwi")]
 transform = Transform3D(-0.9994693, 0, 0.031033278, 0, 1, 0, -0.031033278, 0, -0.9994693, -10, 28.563879, 46.7)
 
-[node name="Cottage6" parent="." unique_id=1623218434 instance=ExtResource("34_lenwi")]
+[node name="Cottage6" parent="." unique_id=1623218434 groups=["cottage"] instance=ExtResource("34_lenwi")]
 transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 33.21556, 80)
 
 [node name="Jetty" parent="." unique_id=1906040218 instance=ExtResource("35_ivbcy")]
@@ -925,52 +1041,52 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 0, 9.5)
 
 [node name="Lamps" type="Node3D" parent="." unique_id=513597139]
 
-[node name="Lamp1" parent="Lamps" unique_id=1903865588 instance=ExtResource("36_dk5hf")]
+[node name="Lamp1" parent="Lamps" unique_id=1903865588 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.0060603684, 0, 0.99998164, 0, 1, 0, -0.99998164, 0, -0.0060603684, 38.660694, 1.0426054, 5.5193925)
 
-[node name="Lamp2" parent="Lamps" unique_id=1771104244 instance=ExtResource("36_dk5hf")]
+[node name="Lamp2" parent="Lamps" unique_id=1771104244 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.022946414, 0, 0.9997367, 0, 1, 0, -0.9997367, 0, -0.022946414, 38.75965, 1.183337, 11.5)
 
-[node name="Lamp3" parent="Lamps" unique_id=1445909945 instance=ExtResource("36_dk5hf")]
+[node name="Lamp3" parent="Lamps" unique_id=1445909945 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, 34.93699, 1.4978976, 14.810873)
 
-[node name="Lamp4" parent="Lamps" unique_id=748039227 instance=ExtResource("36_dk5hf")]
+[node name="Lamp4" parent="Lamps" unique_id=748039227 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.7661291, 0, 0.6426867, 0, 1, 0, -0.6426867, 0, 0.7661291, 29.8, 5.4414997, 27.7)
 
-[node name="Lamp5" parent="Lamps" unique_id=95509201 instance=ExtResource("36_dk5hf")]
+[node name="Lamp5" parent="Lamps" unique_id=95509201 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.99984527, 0, -0.017591674, 0, 1, 0, 0.017591674, 0, -0.99984527, 17.6, 10.0493355, 21.5)
 
-[node name="Lamp6" parent="Lamps" unique_id=1508381163 instance=ExtResource("36_dk5hf")]
+[node name="Lamp6" parent="Lamps" unique_id=1508381163 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.7073882, 0, 0.7068252, 0, 1, 0, -0.7068252, 0, 0.7073882, 14.8, 14.304153, 33.1)
 
-[node name="Lamp7" parent="Lamps" unique_id=391547913 instance=ExtResource("36_dk5hf")]
+[node name="Lamp7" parent="Lamps" unique_id=391547913 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.8658247, 0, 0.50034744, 0, 1, 0, -0.50034744, 0, 0.8658247, 0.4449523, 21.99609, 40.11563)
 
-[node name="Lamp8" parent="Lamps" unique_id=711325034 instance=ExtResource("36_dk5hf")]
+[node name="Lamp8" parent="Lamps" unique_id=711325034 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.98479736, 0, -0.173707, 0, 1, 0, 0.173707, 0, -0.98479736, -9.5, 26.296286, 40.2)
 
-[node name="Lamp9" parent="Lamps" unique_id=845392793 instance=ExtResource("36_dk5hf")]
+[node name="Lamp9" parent="Lamps" unique_id=845392793 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.61532354, 0, 0.78827465, 0, 1, 0, -0.78827465, 0, 0.61532354, 9.8, 26.8, 50)
 
-[node name="Lamp10" parent="Lamps" unique_id=1427624348 instance=ExtResource("36_dk5hf")]
+[node name="Lamp10" parent="Lamps" unique_id=1427624348 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.3905267, 0, 0.9205916, 0, 1, 0, -0.9205916, 0, -0.3905267, 0.3, 38.6, 59.7)
 
-[node name="Lamp11" parent="Lamps" unique_id=1465976016 instance=ExtResource("36_dk5hf")]
+[node name="Lamp11" parent="Lamps" unique_id=1465976016 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.25881606, 0, 0.96592665, 0, 1, 0, -0.96592665, 0, 0.25881606, 48, 19.417002, 68.4)
 
-[node name="Lamp12" parent="Lamps" unique_id=904493194 instance=ExtResource("36_dk5hf")]
+[node name="Lamp12" parent="Lamps" unique_id=904493194 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.76574814, 0, -0.6431406, 0, 1, 0, 0.6431406, 0, -0.76574814, 22.85, 29.4, 70.15)
 
-[node name="Lamp13" parent="Lamps" unique_id=1813808028 instance=ExtResource("36_dk5hf")]
+[node name="Lamp13" parent="Lamps" unique_id=1813808028 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.9064482, 0, -0.42231706, 0, 1, 0, 0.42231706, 0, 0.9064482, 10.3, 35.6, 92.95)
 
-[node name="Lamp14" parent="Lamps" unique_id=1355615818 instance=ExtResource("36_dk5hf")]
+[node name="Lamp14" parent="Lamps" unique_id=1355615818 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, -6.8, 32.3, 53.2)
 
-[node name="Lamp15" parent="Lamps" unique_id=1672040624 instance=ExtResource("36_dk5hf")]
+[node name="Lamp15" parent="Lamps" unique_id=1672040624 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.64284277, 0, -0.7659981, 0, 1, 0, 0.7659981, 0, -0.64284277, -14.5, 34.5, 57.5)
 
-[node name="Lamp16" parent="Lamps" unique_id=2064033510 instance=ExtResource("36_dk5hf")]
+[node name="Lamp16" parent="Lamps" unique_id=2064033510 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.6948445, 0, 0.71916, 0, 1, 0, -0.71916, 0, -0.6948445, 9.1, 25.8, 42)
 
 [node name="Bells" type="AudioStreamPlayer3D" parent="." unique_id=1764017377]
@@ -982,3 +1098,77 @@ recordings = Array[String](["res://assets/audio/intro/island_bells.mp3"])
 min_gap = 20.0
 max_gap = 45.0
 fade_after = 14.0
+
+[node name="Lines" type="Node3D" parent="." unique_id=2139155523]
+
+[node name="Paths" type="Node3D" parent="Lines" unique_id=1450010967]
+
+[node name="JettyToSummit" type="Path3D" parent="Lines/Paths" unique_id=428700555]
+curve = SubResource("Curve3D_ggg4d")
+script = ExtResource("37_vjmqe")
+seed_value = 306
+
+[node name="ToCottage3" type="Path3D" parent="Lines/Paths" unique_id=1299003517]
+curve = SubResource("Curve3D_wyk1f")
+script = ExtResource("37_vjmqe")
+seed_value = 307
+
+[node name="Cottage2ToCottage4" type="Path3D" parent="Lines/Paths" unique_id=1104249579]
+curve = SubResource("Curve3D_1s0k7")
+script = ExtResource("37_vjmqe")
+seed_value = 308
+
+[node name="JettyToJettyCottage" type="Path3D" parent="Lines/Paths" unique_id=2066560108]
+curve = SubResource("Curve3D_1vhds")
+script = ExtResource("37_vjmqe")
+seed_value = 309
+
+[node name="Cottage4ToSummit" type="Path3D" parent="Lines/Paths" unique_id=1658095654]
+curve = SubResource("Curve3D_424xm")
+script = ExtResource("37_vjmqe")
+seed_value = 310
+
+[node name="ToCottage5" type="Path3D" parent="Lines/Paths" unique_id=1758279155]
+curve = SubResource("Curve3D_4qvo4")
+script = ExtResource("37_vjmqe")
+seed_value = 311
+
+[node name="Walls" type="Node3D" parent="Lines" unique_id=1604943113]
+
+[node name="PlotWest" type="Path3D" parent="Lines/Walls" unique_id=2072641204]
+curve = SubResource("Curve3D_wk327")
+script = ExtResource("38_4pimo")
+closed = true
+seed_value = 316
+
+[node name="PlotEast" type="Path3D" parent="Lines/Walls" unique_id=1028197826]
+curve = SubResource("Curve3D_qerqu")
+script = ExtResource("38_4pimo")
+closed = true
+seed_value = 317
+
+[node name="PlotHigh" type="Path3D" parent="Lines/Walls" unique_id=334089035]
+curve = SubResource("Curve3D_43xwt")
+script = ExtResource("38_4pimo")
+closed = true
+seed_value = 318
+
+[node name="GardenWall1" type="Path3D" parent="Lines/Walls" unique_id=251724560]
+curve = SubResource("Curve3D_ayktc")
+script = ExtResource("38_4pimo")
+seed_value = 401
+
+[node name="GardenWall2" type="Path3D" parent="Lines/Walls" unique_id=455164161]
+curve = SubResource("Curve3D_arnyt")
+script = ExtResource("38_4pimo")
+seed_value = 402
+
+[node name="Stream" type="Path3D" parent="Lines" unique_id=990222099]
+curve = SubResource("Curve3D_i5d4a")
+script = ExtResource("39_15r05")
+seed_value = 317
+
+[node name="Meadow" type="Node3D" parent="." unique_id=297201987 node_paths=PackedStringArray("terrain")]
+script = ExtResource("40_33u2n")
+terrain = NodePath("../Terrain")
+per_square_metre = 0.301

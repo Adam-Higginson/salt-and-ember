@@ -50,6 +50,10 @@ var ground: Callable = Callable()
 var path_distance: Callable = Callable()
 ## What the stones are seeded from, for [method lay].
 var seed_value: int = 316
+## Set by the one-off migration (#330) to keep every wall line laid: {"face",
+## "outs", "tops", "clear"}.
+var recorded: Array[Dictionary] = []
+var recording: bool = false
 ## How many stones were laid, and how many metres of wall, for the tests.
 var stones: int = 0
 var length: float = 0.0
@@ -180,6 +184,8 @@ func _run_length(line: PackedVector2Array) -> float:
 # its foot. [param path_clear]: no stone nearer a path's middle than this.
 func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: PackedFloat32Array,
 		path_clear: float) -> void:
+	if recording:
+		recorded.append({"face": face, "outs": outs, "tops": tops, "clear": path_clear})
 	var total: float = _run_length(face)
 	if total < 0.3:
 		return
