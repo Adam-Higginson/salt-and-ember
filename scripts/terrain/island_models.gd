@@ -131,7 +131,7 @@ const TUFTS: PackedStringArray = [
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Clover_1.gltf",
 ]
 ## Props: scenes of our own (each with its Meshy model and a greybox stand-in),
-## stood on the ground by [IslandDressing] with [GroundSnap].
+## stood on the ground by the island with [GroundSnap].
 const CRATE: String = "res://scenes/prototype/props/crate.tscn"
 const BARREL: String = "res://scenes/prototype/props/barrel.tscn"
 const ROPE_COIL: String = "res://scenes/props/home/rope_coil.tscn"

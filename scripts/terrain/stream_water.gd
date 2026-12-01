@@ -3,7 +3,7 @@ extends Node3D
 ## The home island's stream (#316): its water, the stones along it and the
 ## stepping stones where it crosses a path.
 ## - The water is a ribbon laid along the stream's course
-##   ([method HomeIslandShape.stream_course]) just above its bed, from the
+##   ([member course]) just above its bed, from the
 ##   spring to the shore, as wide as the stream is there, drawn by
 ##   [code]stream_water.gdshader[/code]. It never climbs: it lies level over
 ##   each pool and falls at the pool's head, where it is drawn as white water.
@@ -77,24 +77,20 @@ var stones: int = 0
 var stepping_stones: int = 0
 var sprays: int = 0
 
-## The course (x, z), from the spring down to the sea. Empty: the island's own
-## ([method HomeIslandShape.stream_course]).
+## The course (x, z), from the spring down to the sea ([IslandStream] gives it).
 var course: PackedVector2Array = PackedVector2Array()
 ## Half the width of the flat bed, and how much wider the plunge pool at a
 ## fall's foot is (as a share), in metres.
-var bed: float = HomeIslandShape.STREAM_BED
-var plunge_wider: float = HomeIslandShape.STREAM_PLUNGE_WIDER
+var bed: float = 1.0
+var plunge_wider: float = 0.45
 ## How much the stream swells and narrows as it goes (a share of its width).
 var swell_amount: float = 0.45
 ## What the water's randomness is seeded from.
 var seed_value: int = 317
-## How far (x, z) is from the nearest path; without it the island's shape
-## answers.
+## How far (x, z) is from the nearest path (none: no path).
 var path_distance: Callable = Callable()
-## The paths' walked points, for the fords; without them the island's own.
+## The paths' walked points, for the fords.
 var walked_paths: Array[PackedVector3Array] = []
-## Whether [member walked_paths] is the answer even when it is empty.
-var own_paths: bool = false
 
 var _along: PackedFloat32Array = PackedFloat32Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -105,9 +101,9 @@ var _puff_mesh: QuadMesh = null
 func build(stone_material: Material) -> void:
 	_rng.seed = seed_value
 	# Where each cross-piece is, how far along, and the water's height there.
-	if course.is_empty():
-		course = HomeIslandShape.stream_course()
 	_measure()
+	if course.size() < 2:
+		return
 	var points: PackedVector2Array = PackedVector2Array()
 	var far: PackedFloat32Array = PackedFloat32Array()
 	var surface: PackedFloat32Array = PackedFloat32Array()
@@ -488,7 +484,7 @@ func _height(at: Vector2) -> float:
 		var h: float = ground.call(at.x, at.y)
 		if not is_nan(h):
 			return h
-	return HomeIslandShape.shared().height_at(at.x, at.y)
+	return 0.0
 
 
 ## How wide the stream is [param far] metres along its course, as a multiple
@@ -522,8 +518,6 @@ func stream_at(x: float, z: float) -> Vector2:
 
 ## The distance along the course of each of its points.
 func _measure() -> void:
-	if course.is_empty():
-		course = HomeIslandShape.stream_course()
 	if _along.size() == course.size():
 		return
 	_along = PackedFloat32Array([0.0])
@@ -534,10 +528,8 @@ func _measure() -> void:
 func _path_near(at: Vector2) -> float:
 	if path_distance.is_valid():
 		return path_distance.call(at.x, at.y)
-	return HomeIslandShape.shared().path_at(at.x, at.y).x
+	return INF
 
 
 func _walked() -> Array[PackedVector3Array]:
-	if own_paths or not walked_paths.is_empty():
-		return walked_paths
-	return HomeIslandShape.walked(STEPPING_EVERY)
+	return walked_paths

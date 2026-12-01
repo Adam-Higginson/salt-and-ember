@@ -2,11 +2,8 @@ class_name DrystoneWalls
 extends Node3D
 ## Drystone retaining walls for the home island (#316): real stonework, not
 ## boxes, and only where a wall has something to hold up.
-## - Round each crop plot ([constant HomeIslandShape.PLOTS]), along every
-##   edge where the ground outside falls away.
-## - Beside a path, where a cottage's garden stands on a steep bank above the
-##   walkway (the second cottage's, above the main path): the bank was a bare
-##   cut with its texture smeared down it.
+## Laid along an [IslandWall] (#330): a ring round a crop plot, or a run beside
+## a path, only where the ground outside falls away.
 ## Each wall is irregular stones ([StoneMesh]) laid in courses from the
 ## ground up, each course's joints staggered over the one below, with a row
 ## of thin cope stones stood on edge along the top. One MultiMesh a stone
@@ -33,15 +30,6 @@ const COPE_LONG: Vector2 = Vector2(0.14, 0.24)
 const COPE_TALL: Vector2 = Vector2(0.24, 0.34)
 ## No stone of a plot's wall stands within this of a path's middle.
 const PATH_CLEAR: float = 0.95
-## A garden wall beside a path: how far from the path's middle its face is,
-## how far beyond that the bank's top is read, how much higher than the
-## walkway that must be, how near a cottage's shelf it must be to count as
-## its garden, and the shortest run worth building, in metres.
-const BANK_FACE: float = 1.15
-const BANK_BACK: float = 1.1
-const BANK_RISE: float = 0.9
-const BANK_GARDEN: float = 3.2
-const BANK_SHORTEST: float = 1.5
 
 ## Where the ground's height is read from: x, z to height.
 var ground: Callable = Callable()
@@ -50,10 +38,6 @@ var ground: Callable = Callable()
 var path_distance: Callable = Callable()
 ## What the stones are seeded from, for [method lay].
 var seed_value: int = 316
-## Set by the one-off migration (#330) to keep every wall line laid: {"face",
-## "outs", "tops", "clear"}.
-var recorded: Array[Dictionary] = []
-var recording: bool = false
 ## How many stones were laid, and how many metres of wall, for the tests.
 var stones: int = 0
 var length: float = 0.0
@@ -63,19 +47,6 @@ var spots: Array[Transform3D] = []
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _tints: PackedColorArray = PackedColorArray()
-
-
-## Builds every wall. [param stone_material] draws the stones.
-func build(stone_material: Material) -> void:
-	_rng.seed = 316
-	spots = []
-	_tints = PackedColorArray()
-	length = 0.0
-	for patch: Dictionary in HomeIslandShape.PLOTS:
-		_wall_round(patch)
-	_walls_under_gardens()
-	stones = spots.size()
-	_add(stone_material)
 
 
 ## Builds one wall: its face along [param face] (x, z), looking along
@@ -92,82 +63,10 @@ func lay(stone_material: Material, face: PackedVector2Array, outs: PackedVector2
 	_add(stone_material)
 
 
-## The four corners of [param patch], in order round it (x, z).
-static func corners(patch: Dictionary) -> PackedVector2Array:
-	var centre: Vector2 = patch["centre"]
-	var half: Vector2 = patch["half"]
-	var yaw: float = patch["yaw"]
-	var found: PackedVector2Array = PackedVector2Array()
-	for local: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y),
-			Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
-		found.append(centre + local.rotated(-yaw))
-	return found
-
-
-func _wall_round(patch: Dictionary) -> void:
-	var centre: Vector2 = patch["centre"]
-	var level: float = _height(centre)
-	var corner: PackedVector2Array = corners(patch)
-	for side: int in 4:
-		var a: Vector2 = corner[side]
-		var b: Vector2 = corner[(side + 1) % 4]
-		var along: Vector2 = (b - a).normalized()
-		# Outwards: away from the patch's middle.
-		var out: Vector2 = along.orthogonal()
-		if out.dot((a + b) * 0.5 - centre) < 0.0:
-			out = -out
-		var face: PackedVector2Array = [a - along * FACE_OUT + out * FACE_OUT,
-				b + along * FACE_OUT + out * FACE_OUT]
-		var outs: PackedVector2Array = [out, out]
-		var tops: PackedFloat32Array = [level + PROUD, level + PROUD]
-		_wall_line(face, outs, tops, PATH_CLEAR)
-
-
-# Along every walked path, on either side: where the ground just beyond the
-# walkway stands well above it and is a cottage's garden, a wall from the
-# walkway's edge up to the garden.
-func _walls_under_gardens() -> void:
-	for path: PackedVector3Array in HomeIslandShape.walked(0.5):
-		for side: float in [1.0, -1.0]:
-			var face: PackedVector2Array = PackedVector2Array()
-			var outs: PackedVector2Array = PackedVector2Array()
-			var tops: PackedFloat32Array = PackedFloat32Array()
-			for i: int in path.size():
-				var here: Vector3 = path[i]
-				var next: Vector3 = path[mini(i + 1, path.size() - 1)]
-				var before: Vector3 = path[maxi(i - 1, 0)]
-				var along: Vector2 = Vector2(next.x - before.x, next.z - before.z)
-				var wanted: bool = false
-				if along.length() > 0.01:
-					var away: Vector2 = along.normalized().orthogonal() * side
-					var at: Vector2 = Vector2(here.x, here.z) + away * BANK_FACE
-					var back: Vector2 = at + away * BANK_BACK
-					var up: float = _height(back)
-					if up - here.y > BANK_RISE and _in_a_garden(back):
-						wanted = true
-						face.append(at)
-						# The wall faces the walkway.
-						outs.append(-away)
-						tops.append(up + PROUD)
-				if not wanted or i == path.size() - 1:
-					if _run_length(face) >= BANK_SHORTEST:
-						_wall_line(face, outs, tops, 0.0)
-					face = PackedVector2Array()
-					outs = PackedVector2Array()
-					tops = PackedFloat32Array()
-
-
 func _path_near(at: Vector2) -> float:
 	if path_distance.is_valid():
 		return path_distance.call(at.x, at.y)
-	return HomeIslandShape.shared().path_at(at.x, at.y).x
-
-
-func _in_a_garden(at: Vector2) -> bool:
-	for i: int in HomeIslandShape.SHELVES.size():
-		if HomeIslandShape.shared().outside_shelf(i, at.x, at.y) < BANK_GARDEN:
-			return true
-	return false
+	return INF
 
 
 func _run_length(line: PackedVector2Array) -> float:
@@ -184,8 +83,6 @@ func _run_length(line: PackedVector2Array) -> float:
 # its foot. [param path_clear]: no stone nearer a path's middle than this.
 func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: PackedFloat32Array,
 		path_clear: float) -> void:
-	if recording:
-		recorded.append({"face": face, "outs": outs, "tops": tops, "clear": path_clear})
 	var total: float = _run_length(face)
 	if total < 0.3:
 		return
@@ -279,7 +176,7 @@ func _height(at: Vector2) -> float:
 		var h: float = ground.call(at.x, at.y)
 		if not is_nan(h):
 			return h
-	return HomeIslandShape.shared().height_at(at.x, at.y)
+	return 0.0
 
 
 func _tint() -> Color:

@@ -6,7 +6,7 @@ extends Node3D
 ## sunk in the worn earth of the landings and ramps; and pebbles and grit
 ## along the edges and over the track. One MultiMesh a kind, the stones built
 ## by [StoneMesh] and drawn by [code]path_stone.gdshader[/code]. Everything is
-## placed from the walked paths ([method HomeIslandShape.lines]) and the
+## placed from the walked paths ([PathLine], from an [IslandPath]) and the
 ## ground's heights, the same every run (seeded).
 
 ## How many stone shapes there are of each kind, to choose between.
@@ -50,12 +50,9 @@ var placed: Dictionary[String, Array] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-## Builds every stone along [param lines] (the home island's own paths when
-## there are none given). [param stone_material] draws them.
-func build(stone_material: Material, lines: Array[PathLine] = []) -> void:
+## Builds every stone along [param lines]. [param stone_material] draws them.
+func build(stone_material: Material, lines: Array[PathLine]) -> void:
 	_rng.seed = seed_value
-	if lines.is_empty():
-		lines = HomeIslandShape.lines()
 	var step_spots: Array[Transform3D] = []
 	var step_tints: PackedColorArray = PackedColorArray()
 	var flat_spots: Array[Transform3D] = []

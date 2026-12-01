@@ -1,7 +1,7 @@
 extends GameTestSuite
 ## You can walk every path of the home island from end to end, both ways
 ## (#316): a body the player's size, moving as the player does, is steered
-## along each walked line ([method HomeIslandShape.lines]) over the terrain's
+## along each walked line ([method IslandPaths.lines]) over the terrain's
 ## own collision and has to arrive. It catches a flight too steep to climb,
 ## a bank or a rock across the way, and a hole in the ground.
 
@@ -47,7 +47,7 @@ func test_every_path_can_be_walked_up_and_down() -> void:
 	auto_free(island)
 	var runner: GdUnitSceneRunner = scene_runner(island)
 	await physics_ticks(runner, 5)
-	var lines: Array[PathLine] = HomeIslandShape.lines()
+	var lines: Array[PathLine] = IslandPaths.lines(get_tree())
 	for index: int in lines.size():
 		for downhill: bool in [false, true]:
 			var way: PackedVector3Array = lines[index].points.duplicate()

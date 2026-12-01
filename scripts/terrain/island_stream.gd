@@ -99,7 +99,6 @@ func _build() -> void:
 		return IslandPaths.nearest(tree, x, z).x
 	var walked: Array[PackedVector3Array] = IslandPaths.walked(tree, StreamWater.STEPPING_EVERY)
 	water.walked_paths = walked
-	water.own_paths = true
 	Unsaved.keep(self, water)
 	water.build(IslandPath.STONE_MATERIAL)
 

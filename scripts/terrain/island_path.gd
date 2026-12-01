@@ -165,7 +165,7 @@ func _nearest_on(walked: PathLine, at: Vector2) -> Vector2:
 func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
-	var spots: Array[IslandPlanner.Spot] = []
+	var spots: Array[IslandSpot] = []
 	var at_every: float = 1.0 / maxf(edge_density, 0.01)
 	var next: float = rng.randf_range(0.0, at_every)
 	var run: float = 0.0
@@ -190,16 +190,16 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 					if terrain != null else lerpf(a.y, b.y, share)
 			if is_nan(height) or absf(height - lerpf(a.y, b.y, share)) > 0.25:
 				continue
-			var spot: IslandPlanner.Spot = IslandPlanner.Spot.new()
+			var spot: IslandSpot = IslandSpot.new()
 			spot.yaw = rng.randf() * TAU
 			spot.lean = Vector2(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.08, 0.08))
 			spot.position = Vector3(spot_at.x, height, spot_at.y)
 			if pebble:
-				spot.kind = IslandPlanner.Kind.PEBBLE
+				spot.kind = IslandSpot.Kind.PEBBLE
 				spot.model = IslandModels.PATH_PEBBLES[rng.randi() % IslandModels.PATH_PEBBLES.size()]
 				spot.size = lerpf(0.1, 0.2, size)
 			else:
-				spot.kind = IslandPlanner.Kind.TUFT
+				spot.kind = IslandSpot.Kind.TUFT
 				spot.model = IslandModels.TUFTS[rng.randi() % IslandModels.TUFTS.size()]
 				spot.size = lerpf(0.45, 0.8, size) if spot.model.contains("Tall") \
 						else lerpf(0.3, 0.55, size)

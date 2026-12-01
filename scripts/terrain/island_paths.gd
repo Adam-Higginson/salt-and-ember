@@ -44,7 +44,7 @@ static func nearest(tree: SceneTree, x: float, z: float) -> Vector2:
 		return best
 	var p: Vector2 = Vector2(x, z)
 	var cell: Vector2i = _cell_of(x, z)
-	var reach: int = 1
+	var reach: int = 0
 	# Widen the search until what was found can't be beaten by a farther cell.
 	while reach <= 40:
 		for cz: int in range(cell.y - reach, cell.y + reach + 1):

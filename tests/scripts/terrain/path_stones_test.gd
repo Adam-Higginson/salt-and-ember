@@ -37,10 +37,20 @@ func test_a_stones_faces_point_outwards() -> void:
 	assert_int(outward).is_greater(vertices.size() * 9 / 10)
 
 
+func _lines() -> Array[PathLine]:
+	var controls: PackedVector3Array = PackedVector3Array([Vector3(39.3, 1.6, 15.0),
+			Vector3(35.3, 1.6, 16.5), Vector3(31.7, 3.5, 22.5), Vector3(28.3, 5.49, 26.7),
+			Vector3(24.2, 7.05, 22.5), Vector3(17.5, 10.13, 23.3), Vector3(13.3, 14.37, 31.7),
+			Vector3(4.2, 19.2, 35.8), Vector3(-3.0, 23.3, 39.0)])
+	var lines: Array[PathLine] = [PathLine.from_controls(controls, 306)]
+	return lines
+
+
 func test_the_paths_get_steps_stepping_stones_and_pebbles() -> void:
 	var stones: PathStones = auto_free(PathStones.new())
 	add_child(stones)
-	stones.build(IslandDressing.STONE_MATERIAL)
+	var lines: Array[PathLine] = _lines()
+	stones.build(IslandPath.STONE_MATERIAL, lines)
 	var counts: Dictionary[String, int] = {}
 	for group: Node in stones.get_children():
 		var total: int = 0
@@ -48,18 +58,15 @@ func test_the_paths_get_steps_stepping_stones_and_pebbles() -> void:
 			total += (drawn as MultiMeshInstance3D).multimesh.instance_count
 		counts[group.name] = total
 	# Each step is one to three stones.
-	var steps: int = IslandDressing.step_transforms().size()
+	var steps: int = lines[0].steps.size()
 	assert_int(counts["Steps"]).is_between(steps, steps * 3)
-	assert_int(counts["SteppingStones"]).is_greater(20)
-	assert_int(counts["Pebbles"]).is_greater(300)
+	assert_int(counts["SteppingStones"]).is_greater(2)
+	assert_int(counts["Pebbles"]).is_greater(100)
 
 
 func test_the_stones_are_quick_to_lay_without_a_ground() -> void:
-	# Without a ground each stone reads the island's shape. Making a new shape
-	# for every stone took minutes on CI (#333); it should take well under a
-	# second, so ten seconds still allows for a slow runner.
 	var stones: PathStones = auto_free(PathStones.new())
 	add_child(stones)
 	var started: int = Time.get_ticks_msec()
-	stones.build(IslandDressing.STONE_MATERIAL)
+	stones.build(IslandPath.STONE_MATERIAL, _lines())
 	assert_int(Time.get_ticks_msec() - started).is_less(10000)

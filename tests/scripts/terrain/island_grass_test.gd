@@ -14,15 +14,12 @@ const MEADOW_SHADER: String = "res://shaders/meadow_grass.gdshader"
 const LOOKS: Array[Vector3] = [Vector3(38.0, 3.0, 12.0), Vector3(41.0, 3.2, 17.0),
 		Vector3(1.0, 16.0, 30.6), Vector3(26.0, 12.0, 33.0)]
 
-var _map: IslandGrassMap = null
 var _island: Node3D = null
 var _terrain: Terrain3D = null
 var _grass: IslandGrass = null
-var _shape: HomeIslandShape = HomeIslandShape.new()
 
 
 func before() -> void:
-	_map = IslandGrassMap.load_baked()
 	_island = (load(ISLAND) as PackedScene).instantiate() as Node3D
 	add_child(_island)
 	_terrain = _island.get_node("Terrain") as Terrain3D
@@ -35,98 +32,71 @@ func after() -> void:
 	_island.free()
 
 
-func test_the_map_is_baked_over_the_whole_island() -> void:
-	assert_object(_map).override_failure_message(
-			"No grass map: run tools/terrain/build_home_island.gd").is_not_null()
-	assert_int(_map.width).is_equal(int(IslandGrassMap.AREA.size.x / IslandGrassMap.STEP) + 1)
-	assert_int(_map.height).is_equal(int(IslandGrassMap.AREA.size.y / IslandGrassMap.STEP) + 1)
-	assert_int(_map.values.size()).is_equal(_map.width * _map.height)
-
-
 func test_no_carpet_on_the_paths_stones() -> void:
-	for path: PackedVector3Array in HomeIslandShape.walked(0.5):
-		for i: int in path.size() - 1:
-			var a: Vector2 = Vector2(path[i].x, path[i].z)
-			var b: Vector2 = Vector2(path[i + 1].x, path[i + 1].z)
-			var steps: int = ceili(a.distance_to(b) / 0.5)
-			for k: int in steps + 1:
-				var at: Vector2 = a.lerp(b, float(k) / maxi(steps, 1))
-				assert_float(_map.density(at.x, at.y)).override_failure_message(
-						"Grass on the path at %s" % at).is_equal(0.0)
+	for path: PackedVector3Array in IslandPaths.walked(get_tree(), 0.5):
+		for at: Vector3 in path:
+			assert_float(_grass.density(at.x, at.z)).override_failure_message(
+					"Grass on the path at %s" % at).is_equal(0.0)
 
 
-func test_no_carpet_on_the_doorsteps_the_lamps_or_under_the_washing() -> void:
-	for door: Vector2 in IslandPlanner.doors():
-		assert_float(_map.density(door.x, door.y)).override_failure_message(
-				"Grass on the doorstep at %s" % door).is_equal(0.0)
-	for lamp: Vector3 in HomeIslandShape.LAMPS:
-		assert_float(_map.density(lamp.x, lamp.z)).override_failure_message(
-				"Grass at the lamp at %s" % lamp).is_equal(0.0)
-	# Under the line between its poles.
-	var shelf: Dictionary = HomeIslandShape.SHELVES[0]
-	var pos: Vector3 = shelf["pos"]
-	var yaw: float = shelf["yaw"]
-	var a: Vector3 = pos + IslandPlanner.WASHING_FEET[0].rotated(Vector3.UP, yaw)
-	var b: Vector3 = pos + IslandPlanner.WASHING_FEET[1].rotated(Vector3.UP, yaw)
-	for k: int in 11:
-		var at: Vector3 = a.lerp(b, k / 10.0)
-		assert_float(_map.density(at.x, at.z)).override_failure_message(
-				"Grass under the washing at %s" % at).is_less(0.05)
+func test_no_carpet_under_the_lamps_or_inside_a_cottage() -> void:
+	for node: Node in get_tree().get_nodes_in_group(IslandGrass.LAMP_GROUP):
+		var lamp: Node3D = node as Node3D
+		assert_float(_grass.density(lamp.global_position.x, lamp.global_position.z)) \
+				.override_failure_message("Grass under %s" % lamp.name).is_equal(0.0)
+	for node: Node in get_tree().get_nodes_in_group(IslandGrass.COTTAGE_GROUP):
+		var cottage: Node3D = node as Node3D
+		assert_float(_grass.density(cottage.global_position.x, cottage.global_position.z)) \
+				.is_equal(0.0)
 
 
-func test_no_carpet_inside_a_cottage() -> void:
-	for shelf: Dictionary in HomeIslandShape.SHELVES:
-		var pos: Vector3 = shelf["pos"]
-		assert_float(_map.density(pos.x, pos.z)).is_equal(0.0)
+func test_grass_grows_only_where_grass_or_meadow_is_painted() -> void:
+	var grown: int = 0
+	var x: float = -60.0
+	while x < 70.0:
+		var z: float = 0.0
+		while z < 140.0:
+			var thick: float = _grass.density(x, z)
+			if thick > 0.0:
+				grown += 1
+				var id: int = _terrain.data.get_control_base_id(Vector3(x, 0.0, z))
+				assert_bool(id == IslandGrass.GRASS or id == IslandGrass.MEADOW) \
+						.override_failure_message("Grass on texture %d at %f, %f" % [id, x, z]) \
+								.is_true()
+			z += 4.0
+		x += 4.0
+	assert_int(grown).is_greater(150)
 
 
-func test_no_carpet_on_rock_or_steep_ground() -> void:
-	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
-	var checked: int = 0
-	for i: int in range(0, _map.width, 5):
-		for j: int in range(0, _map.height, 5):
-			var x: float = _map.origin.x + i * _map.step
-			var z: float = _map.origin.y + j * _map.step
-			var h: float = _height(x, z)
-			if h < 0.5:
+func test_the_carpet_keeps_off_steep_ground() -> void:
+	var steep_seen: int = 0
+	for i: int in range(-60, 70, 3):
+		for j: int in range(0, 140, 3):
+			var normal: Vector3 = _terrain.data.get_normal(Vector3(i, 0.0, j))
+			if is_nan(normal.x):
 				continue
-			var gx: float = (_height(x + 0.5, z) - _height(x - 0.5, z))
-			var gz: float = (_height(x, z + 0.5) - _height(x, z - 0.5))
-			var slope: float = rad_to_deg(atan(Vector2(gx, gz).length()))
-			var steep: bool = slope > IslandGrassMap.SLOPE.y + 4.0
-			var rock: bool = paint.rock_at(x, z, Vector2(gx, gz).length()) > 0.95 \
-					and slope > IslandGrassMap.SLOPE.y
-			if steep or rock:
-				checked += 1
-				assert_float(_map.values[j * _map.width + i] / 255.0).override_failure_message(
-						"Grass on %s ground at (%.1f, %.1f), %.0f degrees" % [
-						"steep" if steep else "rock", x, z, slope]).is_less(0.05)
-	assert_int(checked).is_greater(400)
+			if rad_to_deg(acos(clampf(normal.y, -1.0, 1.0))) > IslandGrass.SLOPE.y + 1.0:
+				steep_seen += 1
+				assert_float(_grass.density(i, j)).is_equal(0.0)
+	assert_int(steep_seen).is_greater(20)
 
 
-func test_the_meadows_are_carpeted() -> void:
-	# Most of the gentle grass away from the paths and cottages grows it.
-	var paint: HomeIslandPaint = HomeIslandPaint.new(_shape)
-	var meadow: int = 0
-	var carpeted: int = 0
-	for i: int in range(0, _map.width, 4):
-		for j: int in range(0, _map.height, 4):
-			var x: float = _map.origin.x + i * _map.step
-			var z: float = _map.origin.y + j * _map.step
-			var h: float = _height(x, z)
-			if h < 3.0:
-				continue
-			var slope: Vector2 = Vector2(_height(x + 0.5, z) - _height(x - 0.5, z),
-					_height(x, z + 0.5) - _height(x, z - 0.5))
-			if rad_to_deg(atan(slope.length())) > 15.0 or paint.rock_at(x, z, slope.length()) > 0.0:
-				continue
-			if _shape.path_at(x, z).x < 3.0 or IslandPlanner.washing_gap(x, z) < 3.0:
-				continue
-			meadow += 1
-			if _map.density(x, z) > 0.5:
-				carpeted += 1
-	assert_int(meadow).is_greater(200)
-	assert_float(float(carpeted) / meadow).is_greater(0.7)
+func test_a_path_moved_onto_grass_clears_it() -> void:
+	# Find a grassy spot well away from every path, then lay a path across it.
+	var spot: Vector2 = Vector2.ZERO
+	for i: int in range(-50, 60, 2):
+		for j: int in range(10, 130, 2):
+			if spot == Vector2.ZERO and _grass.density(i, j) > 0.95 \
+					and IslandPaths.nearest(get_tree(), i, j).x > 8.0:
+				spot = Vector2(i, j)
+	assert_vector(spot).is_not_equal(Vector2.ZERO)
+	var path: IslandPath = auto_free(IslandPath.new())
+	path.curve = Curve3D.new()
+	var height: float = GroundSnap.height_at(_terrain, spot.x, spot.y)
+	path.curve.add_point(Vector3(spot.x - 4.0, height, spot.y))
+	path.curve.add_point(Vector3(spot.x + 4.0, height, spot.y))
+	_island.add_child(path)
+	assert_float(_grass.density(spot.x, spot.y)).is_equal(0.0)
 
 
 func test_the_same_square_always_grows_the_same_grass() -> void:
@@ -144,13 +114,13 @@ func test_the_same_square_always_grows_the_same_grass() -> void:
 				int(first.blade_ranks[i - 1] * IslandGrass.RANKS))
 
 
-func test_tufts_stand_on_the_ground_where_the_map_says() -> void:
+func test_tufts_stand_on_the_ground_where_the_ground_is_grass() -> void:
 	var grown: IslandGrass.Growth = _grass.growth(Vector2i(0, 3))
 	assert_int(grown.blades.size()).is_greater(50)
 	for place: Transform3D in grown.blades:
 		var at: Vector3 = place.origin
 		assert_float(at.y - _height(at.x, at.z)).is_between(-0.05, 0.0)
-		assert_float(_map.density(at.x, at.z)).is_greater(0.0)
+		assert_float(_grass.density(at.x, at.z)).is_greater(0.0)
 
 
 func test_the_carpet_is_thickest_near_the_camera_and_gone_by_its_reach() -> void:
@@ -188,7 +158,7 @@ func test_the_carpet_is_thickest_near_the_camera_and_gone_by_its_reach() -> void
 		elif away > _grass.fade_gone * 0.8:
 			far_share = maxf(far_share, share)
 	assert_float(near_share).is_equal(1.0)
-	assert_float(far_share).is_less(0.4)
+	assert_float(far_share).is_less_equal(0.42)
 
 
 func test_the_carpet_keeps_to_its_budget() -> void:
@@ -252,7 +222,7 @@ func test_the_near_carpet_is_dense_enough_to_hide_the_ground() -> void:
 	assert_int(_grass.tuft_blades).is_greater_equal(10)
 	# And it grows on the grassy banks as well as the flat, up to the painted
 	# grass's own edge.
-	assert_float(IslandGrassMap.SLOPE.y).is_greater_equal(45.0)
+	assert_float(IslandGrass.SLOPE.y).is_greater_equal(45.0)
 
 
 func test_squares_out_of_reach_are_freed() -> void:

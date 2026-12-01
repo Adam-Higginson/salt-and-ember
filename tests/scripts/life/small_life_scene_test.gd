@@ -29,9 +29,8 @@ func _points_along(line: WashingLine) -> Array[Vector3]:
 
 
 func test_the_washing_line_stays_clear_of_the_path() -> void:
-	var shape: HomeIslandShape = HomeIslandShape.new()
 	for at: Vector3 in _points_along(_line()):
-		assert_float(shape.path_at(at.x, at.z).x).is_greater(PATH_CLEARANCE)
+		assert_float(IslandPaths.nearest(get_tree(), at.x, at.z).x).is_greater(PATH_CLEARANCE)
 
 
 func test_the_washing_line_stays_clear_of_the_cottage_door() -> void:

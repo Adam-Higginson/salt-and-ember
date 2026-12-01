@@ -1,12 +1,9 @@
 extends GameTestSuite
-## Guards for hand-editing the home island in the editor (#317): the build tool
-## that would overwrite the hand edits stays locked, and saving the island
-## scene never writes third-party model geometry into it (this repo is public,
+## Guards for hand-editing the home island in the editor (#317, #330): saving
+## the island scene, curves included, never writes third-party model geometry into it (this repo is public,
 ## and the art lives in a private one).
 
 const ISLAND: String = "res://scenes/props/home/home_island.tscn"
-const BUILD_TOOL: String = "res://tools/terrain/build_home_island.gd"
-const TERRAIN_DATA: String = "res://data/terrain/home_island"
 ## Resource types that hold a model's geometry. A scene that contains one has
 ## the model's triangles saved into it.
 const GEOMETRY_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh", "ArrayOccluder3D",
@@ -16,19 +13,6 @@ const GEOMETRY_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh", "ArrayOc
 const OWN_GEOMETRY: PackedStringArray = ["res://scenes/prototype/deck/upper_deck.tscn"]
 ## A list of points this long, in a scene, is a mesh's vertices.
 const BIG_ARRAY: int = 2000
-
-
-func test_the_build_tool_refuses_to_run_without_its_flag() -> void:
-	var before: Dictionary = _region_times()
-	assert_dict(before).is_not_empty()
-	var output: Array = []
-	var code: int = OS.execute(OS.get_executable_path(), ["--headless", "--path",
-			ProjectSettings.globalize_path("res://"), "--script", BUILD_TOOL], output, true)
-	assert_int(code).override_failure_message(
-			"The build tool ran without --overwrite-hand-edits:\n%s" % [output]).is_not_equal(0)
-	assert_str(str(output)).contains("locked")
-	assert_dict(_region_times()).override_failure_message(
-			"The build tool changed the island's terrain files").is_equal(before)
 
 
 func test_no_scene_or_data_file_holds_model_geometry() -> void:
@@ -48,10 +32,10 @@ func test_saving_the_island_writes_no_geometry_even_as_the_editor_owns_the_drawn
 	var pieces: int = 0
 	for piece: Node in island.find_children("*", "IslandPiece", true, false):
 		pieces += 1
-		for child: Node in piece.get_children(true):
-			if child.has_meta(&"unsaved_drawn"):
-				child.owner = piece
 	assert_int(pieces).is_greater(100)
+	var drawn: int = _own_the_drawn(island)
+	# The curves drew their stones, water and walls too.
+	assert_int(drawn).is_greater(100)
 	var packed: PackedScene = PackedScene.new()
 	assert_int(packed.pack(island)).is_equal(OK)
 	var path: String = "user://island_saved%s_%d.tscn" % [OS.get_environment("TEST_SHARD"),
@@ -63,14 +47,23 @@ func test_saving_the_island_writes_no_geometry_even_as_the_editor_owns_the_drawn
 	assert_array(_geometry_in(text)).override_failure_message(
 			"Saving the island wrote geometry into it").is_empty()
 	assert_bool(text.contains("unsaved_drawn")).is_false()
+	# The curves are saved; what they drew is not.
+	assert_bool(text.contains("IslandPath") or text.contains("island_path.gd")).is_true()
+	for generated: String in ["PathStones", "StreamWater", "WallStones", "MultiMesh", "Edges"]:
+		assert_bool(text.contains(generated)).override_failure_message(
+				"The saved island holds %s" % generated).is_false()
 
 
-func _region_times() -> Dictionary:
-	var times: Dictionary = {}
-	for file: String in DirAccess.get_files_at(TERRAIN_DATA):
-		var path: String = TERRAIN_DATA.path_join(file)
-		times[path] = FileAccess.get_modified_time(path)
-	return times
+## What the editor does to everything drawn: owned by the node that drew it, so
+## a click picks it, but not by the scene, so it isn't saved. Returns how many.
+func _own_the_drawn(node: Node) -> int:
+	var count: int = 0
+	for child: Node in node.get_children(true):
+		if child.has_meta(Unsaved.DRAWN):
+			child.owner = node
+			count += 1
+		count += _own_the_drawn(child)
+	return count
 
 
 func _scan(dir: String, out: Array[String]) -> void:

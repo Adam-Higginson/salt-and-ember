@@ -16,9 +16,8 @@ extends Node3D
 ## square near the camera gets its tufts once (where, how big, which way they
 ## face, all from the square's own seed, so the same square always grows the
 ## same grass) and draws them as two [MultiMesh]es, blades and flowers. How
-## thick the grass is anywhere comes from [IslandGrassMap], baked with the
-## terrain: none on the paths, rock, shingle or steep ground, round the doors,
-## the washing line or the lamps. Squares that fall out of reach are freed.
+## thick the grass is anywhere comes from the painted ground (#330): grass or meadow only; none on the
+## paths, rock, shingle or steep ground, nor round the cottages or the lamps. Squares that fall out of reach are freed.
 ##
 ## Every tuft has its own number from 0 to 1 (its "rank"), and a square's
 ## tufts are stored lowest rank first. Further out the carpet is thinner: a

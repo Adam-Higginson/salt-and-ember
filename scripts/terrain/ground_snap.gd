@@ -8,7 +8,7 @@ extends Node
 ## footprint, then [member sink] lower, so no edge shows a gap on a slope.
 ##
 ## The static functions do the same for code that places things itself
-## ([IslandDressing]) and let tests measure any prop against the ground.
+## (the island's curves) and let tests measure any prop against the ground.
 ## Everything dropped is put in the [code]grounded[/code] group, which the
 ## tests walk.
 

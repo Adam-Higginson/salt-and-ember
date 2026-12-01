@@ -112,8 +112,7 @@ func _is_gentle_grass(terrain: Terrain3D, at: Vector2) -> bool:
 	if rise > 1.0:
 		return false
 	# And not on the path's flagstones.
-	# TODO(#330 step 3): IslandPaths.nearest replaces the shape.
-	return HomeIslandShape.shared().path_at(at.x, at.y).x > 2.0
+	return not is_inside_tree() or IslandPaths.nearest(get_tree(), at.x, at.y).x > 2.0
 
 
 func _near_building(at: Vector2) -> bool:
