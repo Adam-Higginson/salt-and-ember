@@ -1,6 +1,6 @@
 # Working in the editor
 
-How you build Salt and Ember yourself in the Godot editor: the ground, cutscenes, quests and triggers. Start with the first exercise below. It takes about 15 minutes and touches every tool once. The sections after it are for looking things up.
+How you build Salt and Ember yourself in the Godot editor: the ground, cutscenes, quests and triggers. Start with the first exercise below. It takes about 15 minutes and touches every tool once. "Making anything new" and its second exercise then show how a new thing goes from an idea to the game. The sections after that are for looking things up.
 
 **Keeping this page true:** every PR that changes an editor tool updates its section here.
 
@@ -185,6 +185,274 @@ git branch -D try/first-exercise
 
 Then tell Claude what was wrong or unclear in these steps.
 
+## Making anything new
+
+An island, a dungeon, a new deck on the ship, a locked door, a creature: each goes through the same six steps. The second exercise below walks them once with something tiny.
+
+**This part is a plan.** Nobody has taken a real thing through it yet. Change it when it turns out wrong.
+
+### The six steps
+
+| Step | You | Claude |
+|---|---|---|
+| 1. Brief | Write half a page (the form is under "The forms") | Asks questions, and says what looks too big |
+| 2. Sort | Agree the piles | Sorts the brief into three piles: **build today**, **missing lever**, **new kind of thing** |
+| 3. Smallest playable version | Build the "today" pile with stand-in boxes and placeholder lines. Start it from a beat | Nothing yet |
+| 4. Fill the gaps | Say yes or no to each plan. Try each piece when it arrives | A plan for each gap, then the piece |
+| 5. Art | Approve each picture, then each model | Says the cost before every paid step |
+| 6. Look and proof | Judge it in the running game | A look pass, the checker, a scripted play-through, and this guide updated |
+
+- **A missing lever** is a tool that exists but doesn't reach: a command that does nothing here, a number you can't get at.
+- **A new kind of thing** is something no piece does yet.
+- **What you make pulls the tools.** Claude builds a piece only when something you're making needs it.
+- **Art comes last,** because a model for something you later cut still costs credits.
+
+### What changes with the kind of thing
+
+| New thing | Who goes first | Smallest playable version | Claude's part |
+|---|---|---|---|
+| A place (an island, a dungeon, a deck) | You | A greybox scene | A blank place to start from, and gaps as you hit them |
+| A kind of thing in a place (a door and key, a switch, a creature) | You say what; Claude builds | A demo beat with one of it | A piece you drag in, with fields you agreed first |
+| A rule of the game (duels, sailing, saving, a change to cooking) | Claude, after you agree the design | A small test room | A plan, the build, and the numbers you'd tune |
+| Story (a cutscene, a quest, lines) | You | F6 at a beat | Missing commands |
+| Art and sound | You approve | A stand-in swapped out | Lists what's needed with the cost, makes it, brings it in |
+
+- **Most new things are several rows at once.** A dungeon would be a place, plus a few new kinds (a locked door, a key, a switch), plus perhaps one new rule (how its rooms load). Sorting it into rows is step 2.
+- **A rule is the one row you can't greybox,** because there is no piece to drag in until the rule exists. Claude builds a test room first and you judge how it feels. The nearest thing today is the duel arena, `scenes/prototype/islands/duel_arena.tscn`.
+
+### Second exercise: the stuck gate (about 20 minutes)
+
+Do the first exercise first. This one uses the same clicks, plus adding a box.
+
+You will take one tiny new thing through steps 1 to 4: read its brief, sort it, build what you can, find the gaps by playing, and write the requests. Everything is thrown away at the end.
+
+**The brief.** Step 1, written for you this time:
+
+> **The stuck gate.** An old gate stands across the path above the jetty cottage. As you walk up to it, your twin calls out that it sticks. It creaks, then swings open, and it stays open.
+
+#### 1. Sort it
+
+Put each of these in a pile before you open the answer: **build today**, **missing lever** or **new kind of thing**.
+
+1. Something standing across the path.
+2. Your twin's line as you walk up.
+3. The game remembering that the gate is open.
+4. The creak.
+5. The gate swinging open.
+
+<details>
+<summary>The answer</summary>
+
+| | Pile | Why |
+|---|---|---|
+| 1 | Build today | A stand-in box |
+| 2 | Build today | A trigger that plays a section of a `.dlg` file |
+| 3 | Build today | A flag |
+| 4 | Missing lever | `@sound` is a real command, but nothing on the home island listens for it |
+| 5 | New kind of thing | No piece changes when a flag is set |
+
+You couldn't have known 4 and 5 without trying. That's normal. Sort by your best guess and let the build show you the rest. Claude's sort in step 2 is there to catch these early.
+
+</details>
+
+#### 2. Build the "today" pile
+
+**Before you start.** Make a throwaway branch, as in the first exercise:
+
+```powershell
+git switch main
+```
+```powershell
+git pull
+```
+```powershell
+git switch -c try/second-exercise
+```
+
+Then open the project in Godot and wait for the import bar to finish.
+
+**The flag.**
+
+1. Open `data/story/registry.txt` in a text editor.
+2. Under the line for `home_stew`, add this line and save:
+
+```
+flag home_gate_open The old gate on the path is open (the second editor exercise).
+```
+
+**The line.**
+
+3. In the text editor make a new file, `data/dialogue/old_gate.dlg`, with these four lines:
+
+```
+~ start
+twin: Mind the old gate. It sticks.
+@sound creak
+set home_gate_open
+```
+
+**The stand-in.**
+
+4. In Godot open `scenes/prototype/intro/home_waters.tscn`.
+5. In the Scene dock right-click `CutsceneDemo` > **Add Child Node**, type `MeshInstance3D` and press **Create**.
+6. In the Inspector click the empty **Mesh** slot and choose **New BoxMesh**. Click the box picture that appears, and set **Size** to `0.3`, `1.5`, `2`.
+7. Open **Transform** and set **Position** to `31.7`, `4.3`, `22.5`. Press F to fly there.
+8. Press F2 and name it `GateStandIn`.
+
+**The trigger.**
+
+9. Drag `scenes/story/story_trigger.tscn` from the FileSystem dock onto `CutsceneDemo`.
+10. Set its **Position** to `31.7`, `3.5`, `22.5`.
+11. Set **Cutscene** to `old_gate`. Leave **Done** empty: the `.dlg` sets the flag this time.
+12. Press Ctrl+S.
+
+- **You should see:** a white slab standing on the path, inside the trigger's wire box.
+- **If the slab lies along the path, not across it:** set its **Rotation** y to `90`.
+
+#### 3. Play it and find the gaps
+
+1. Click `StartAtBeat` and drag `data/beats/demo_sit.tres` into its **Preset** slot. Press F6.
+2. Press F1 for the overlay, then E through the demo talk.
+3. Walk up the path to the slab.
+
+- **You should see** your twin's line. Press E. The log then shows `@sound creak` and `flag home_gate_open = 1`.
+- **Gap one: no creak.** The log shows the command ran, and nothing played. That is the missing lever.
+- **Gap two: the slab doesn't move,** and you can walk straight through it. Nothing reads `home_gate_open`. That is the new kind of thing.
+- **If your twin says nothing:** check the spelling of `old_gate` in **Cutscene**, and that the file is in `data/dialogue/`.
+
+4. Run the checker, as in step 7 of the first exercise.
+
+- **You should see** no errors, and this warning: `warning [unused] old_gate.dlg line 4: 'home_gate_open' is set but nothing reads it`. The checker has found gap two for you. It can't find gap one.
+
+#### 4. Write the two requests
+
+Fill in the two forms from "The forms" below: one missing lever, one new kind of thing. Write yours before you open these.
+
+<details>
+<summary>How they might read</summary>
+
+**Missing lever:** I tried `@sound creak` in `old_gate.dlg` on the home island and expected to hear a creak. The log shows the command ran, with no sound.
+
+**New kind of thing:**
+- **What the player sees and does:** a gate that swings open when its flag is set. It is already open if you come back later.
+- **Where I'd use it first:** the path above the jetty cottage.
+- **What I want to set in the Inspector:** which flag opens it, how far it swings, how long it takes, whether it blocks you while shut.
+- **What it must never do:** shut you in.
+
+</details>
+
+**Don't send these two.** They are practice. The `@sound` gap is real, and Claude already has it on a list.
+
+**What comes back for a new kind** is a plan that starts with the list of fields, before anything is built. For the gate it might read:
+
+> A piece you drag in. Fields: **Open When** (a flag or condition), **Swing Degrees**, **Seconds**, **Blocks When Shut**. A yellow triangle if **Open When** is empty or misspelt. The checker reads **Open When**. The F1 log says when it opens. A demo beat, "Demo: the gate".
+
+That reply is made up: no such piece exists. You change the list until it holds everything you'd want to tune, and say yes. Only then does Claude build it.
+
+#### Put it all back
+
+Close Godot first. Then:
+
+```powershell
+git restore .
+```
+```powershell
+Remove-Item data/dialogue/old_gate.dlg
+```
+```powershell
+git status
+```
+
+`git status` should list nothing. If it lists a file, tell Claude before going on. Then:
+
+```powershell
+git switch main
+```
+```powershell
+git branch -D try/second-exercise
+```
+
+#### Now a real one
+
+Pick the next real thing you want in the game. Write its brief with the form below and send it to Claude. Half a page is enough.
+
+### Check yourself
+
+For each, say which row of the table it is and who does what first. Then open the answer.
+
+1. A locked door that opens when you carry its key.
+2. The jetty path should be wider.
+3. A cave under the cliffs of a new island.
+4. Crabs can be stunned by the lantern's light.
+5. The fisherman says a new line once you have the fish.
+6. Making a trigger's box wider took you six clicks.
+7. A model for a new creature.
+
+<details>
+<summary>The answers</summary>
+
+1. **A new kind of thing.** You say what it does and what you'd tune. Claude replies with the fields. Its first playable version is a demo beat with one door.
+2. **Nothing new.** Select the path and change **Width**. Always look for a lever that's already there first.
+3. **A place.** You greybox it. There is no blank place to start from yet, so the first request is for one.
+4. **A rule of the game.** Agree the design first. Claude plans it, then builds it into a test room (the duel arena has two crabs), and you judge how it feels.
+5. **Story.** Try it today: a speech spot with **Who** `fisherman`, your **Line**, and **Only If** `home_fish`. If he stays silent, you've found a missing lever: send one line.
+6. **A missing lever.** One line to Claude: what you tried, where, and what you expected.
+7. **Art.** It comes after the greybox plays well. Claude says the cost first (a picture 9 credits, a model 15, a rig 5, each animation 3). You approve the picture before the model is made.
+
+</details>
+
+### The forms
+
+Copy one, fill it in and send it to Claude. What comes back is a plan. Nothing is built until you say yes.
+
+**A brief** (half a page):
+
+```
+Name:
+What it's for in the story:
+What the player does, in order:
+What's new about it:
+What I'd want to change later:
+Reference pictures:
+Not part of this:
+```
+
+**A missing lever** (one line):
+
+```
+I tried ... in ... and expected ...
+```
+
+**A new kind of thing:**
+
+```
+What the player sees and does:
+Where I'd use it first:
+What I want to set in the Inspector:
+What it must never do:
+```
+
+**A look pass:** see "Who does what" at the top.
+
+### What a new piece comes with
+
+So that you can use a piece without reading its code, expect each new one to arrive with:
+
+- a scene you drag in, with the fields you agreed;
+- a yellow triangle when a field is empty or wrong;
+- its names read by the checker;
+- a line in the F1 log when it does something;
+- a demo beat that shows one working;
+- its own entry in this guide, and a "try this" on the PR.
+
+If one is missing, say so on the PR.
+
+### Not in place yet
+
+- **A blank place to start from.** There is no starter scene with ground, sea, light and the story nodes. Today a new place begins as a request to Claude.
+- **A home for test rooms.** The duel arena is the only one, and nothing says where the next goes.
+- **A real run.** These steps have not been tried on a real thing.
+
 ---
 
 ## Landscape
@@ -305,3 +573,5 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - Name fields are plain text boxes. The checker is what catches a misspelling.
 - The checker hangs if run before Godot has re-read the scripts after a pull. Open the project in Godot first.
 - F7 and F8 haven't been tried in a live session.
+- There is no blank place to start a new island or room from.
+- "Making anything new" is a plan. No real thing has been through its six steps.
