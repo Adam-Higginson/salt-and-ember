@@ -148,6 +148,8 @@ Leave **Remarks**, **Nudge** and **Hint Target** empty for now (see "Known limit
 
 In the picture: **1** the trigger in the Scene dock, **2** the trigger on the slope (the arrows mark it), **3** **Done** in the Inspector.
 
+In the editor this spot looks like grass beside the stone steps. In the running game it is an earth path.
+
 - **You should see:** a wire box 4 metres wide across the path. **ID** has filled itself in. A yellow triangle beside the node goes away once **Done** is set.
 - **Later, to place one by eye:** drag the prefab into the 3D view, or move it with W. Keep a trigger's box clear of where a beat puts you, or it goes off at once.
 
@@ -160,6 +162,8 @@ In the picture: **1** the trigger in the Scene dock, **2** the trigger on the sl
 ![The Preset slot on the StartAtBeat node](img/editor-guide/beat-preset.jpg)
 
 ![The game started at the demo beat](img/editor-guide/game-beat.jpg)
+
+The picture shows the first line of the demo talk. You are in the middle, seen from behind.
 
 - **You should see:** no title screen. You and your twin sit by the cottage and the demo conversation starts.
 - **If you start at the title or at the oars:** press F3 and pick "Demo: sit and talk".
@@ -178,7 +182,7 @@ In the picture: **1** what is true now (the scene, where you are, what's playing
 6. Change a line in the `.dlg` again, save, and press F8 in the game.
 
 - **After the talk you should see** `quest first_steps: walk (0/1)` in the overlay, and `first_steps started` in the log. (`home_errand` is listed too. The beat starts it.)
-- **In the trigger you should see** `flag home_first_steps = 1` and `first_steps finished` in the log, and the overlay line becomes `quest first_steps: done (1/1)`.
+- **In the trigger you should see** `flag home_first_steps = 1` and `first_steps finished` in the log, and the overlay line becomes `quest first_steps: done (1/1)`. The log can cover that line; the two log lines are enough.
 - **If the quest never starts:** check the spelling of `@quest start first_steps`. The log shows each cue as it runs.
 - **If the quest finishes the moment it starts:** the trigger's box is where the beat puts you. Check its position and press F7.
 - **If walking in does nothing:** press F4 and type `flag`. If `home_first_steps` is already listed, it went off earlier. Press F7 for a clean start.
@@ -239,11 +243,11 @@ An island, a dungeon, a new deck on the ship, a locked door, a creature: each go
 
 ```mermaid
 flowchart LR
-    A["1. Brief<br/>you write"] --> B["2. Sort<br/>Claude sorts, you agree"]
-    B --> C["3. Smallest playable version<br/>you build"]
-    C --> D["4. Fill the gaps<br/>Claude builds, you try"]
-    D --> E["5. Art<br/>you approve"]
-    E --> F["6. Look and proof<br/>both"]
+    A["Step 1: Brief<br/>you write"] --> B["Step 2: Sort<br/>Claude sorts, you agree"]
+    B --> C["Step 3: Smallest playable version<br/>you build"]
+    C --> D["Step 4: Fill the gaps<br/>Claude builds, you try"]
+    D --> E["Step 5: Art<br/>you approve"]
+    E --> F["Step 6: Look and proof<br/>both"]
     D -. "playing shows a new gap" .-> C
 ```
 
