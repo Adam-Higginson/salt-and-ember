@@ -70,6 +70,9 @@ Claude writes the code, all of it: nothing is left as an exercise. The user is l
 - **An editor tour** (in the test steps): click-by-click where to look. Open this scene, select this node, see this Inspector setting, watch the Remote tree while it runs.
 - **Glossary updates:** add each new Godot concept to `docs/godot-notes.md` (what it is in two lines, and where it's used in our code).
 
+## The editor guide
+`docs/working-in-the-editor.md` is the user's guide to building in the editor: landscape, cutscenes, quests, triggers, beats and the checker, with a first exercise. Every PR that changes an editor tool updates its section of the guide in the same PR, and its "Known limits" list. Read only the section you need.
+
 ## Testing
 - Unit tests use the gdUnit4 plugin (`addons/gdUnit4`, v6.2.1). Don't edit files in `addons/`.
 - Tests live in `tests/`, mirroring the script path: `scripts/player.gd` → `tests/scripts/player_test.gd`. Each suite `extends GameTestSuite` and has typed `func test_<behaviour>() -> void` cases.
