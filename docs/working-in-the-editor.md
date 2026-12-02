@@ -2,7 +2,7 @@
 
 How you build Salt and Ember yourself in the Godot editor: the ground, cutscenes, quests and triggers. Start with the first exercise below. It takes about 15 minutes and touches every tool once. "Making anything new" and its second exercise then show how a new thing goes from an idea to the game. The sections after that are for looking things up.
 
-**Keeping this page true:** every PR that changes an editor tool updates its section here.
+**Keeping this page true:** every PR that changes an editor tool updates its section here, and its picture if it has one. How the pictures are taken is in `docs/img/editor-guide/README.md`.
 
 ## Words used here
 
