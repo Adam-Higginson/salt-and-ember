@@ -1,0 +1,653 @@
+# Working in the editor
+
+How you build Salt and Ember yourself in the Godot editor: the ground, cutscenes, quests and triggers. Start with the first exercise below. It takes about 15 minutes and touches every tool once. "Making anything new" and its second exercise then show how a new thing goes from an idea to the game. The sections after that are for looking things up.
+
+**Keeping this page true:** every PR that changes an editor tool updates its section here, and its picture if it has one. How the pictures are taken is in `docs/img/editor-guide/README.md`.
+
+## Words used here
+
+| Word | What it means |
+|---|---|
+| Scene | A file ending `.tscn`: a place or a thing, made of nodes |
+| Node | One item in a scene: a tree, a light, a trigger |
+| Scene dock | The list of the open scene's nodes, at the top left of the editor |
+| FileSystem dock | The project's files, at the bottom left |
+| Inspector | The panel on the right. It shows the settings of whatever is selected |
+| Prefab | A ready-made scene you drag into another scene |
+| Resource | A data file ending `.tres`, such as a quest or a beat. You edit it in the Inspector |
+| `.dlg` file | A text file holding a conversation or a cutscene |
+| Flag | A named number the story remembers, such as `home_fish`. 0 means "not set" |
+| Trigger | An invisible box that goes off when you walk into it |
+| Mark, shot | A named point where someone stands, or where the camera sits |
+| Beat | A story moment you can start the game at |
+| Stand-in, greybox | A plain shape used until the real art exists |
+| Lever | A setting you can change yourself in the editor, with no code |
+| Checker | A tool that lists every misspelt or missing name |
+
+![The Godot editor with its main parts numbered](img/editor-guide/editor-map.jpg)
+
+In the picture: **1** the Scene dock, **2** the FileSystem dock, **3** the 3D view, **4** the Inspector, **5** the bottom panel (Output, and the ground's textures), **6** the run buttons.
+
+## Who does what
+
+- **You** design, wire, play and tune.
+- **Claude** builds the tools, the checks and new commands, does look passes, and moves existing story onto these tools when you ask.
+- **A missing lever.** If you'd have to ask Claude to change a coordinate, an order, a number or a name, a lever is missing. Ask for the lever, not the change. One line is enough: what you tried, where, and what you expected.
+- **A look pass.** Tell Claude which view, which reference picture, and what's wrong in your own words. Judge the result in the running game, not from a still.
+- **Tool PRs** come with a "try this". Do it in the editor before you approve.
+- **Saving your work.** For now, ask Claude to commit it. A save script is planned.
+
+## The loop
+
+Edit, play from a beat, look, replay, check, save.
+
+| Key | What it does (debug builds only) |
+|---|---|
+| F6 | Run the open scene. With a beat on its `StartAtBeat` node, it starts there |
+| F1 | Overlay: scene, where you are, what's playing, flags, quests and a log |
+| F3 | Beat picker: press a number or click |
+| F4 or ` | Console. Type `help` |
+| F7 | Restart the last beat from clean |
+| F8 | Replay the last cutscene in place, re-reading its `.dlg` file |
+| E | Interact, and next line in a conversation |
+
+F7 and F8 are also the editor's own Pause and Stop keys, and nobody has tried them in a live session yet. If F8 closes the game, use the console instead: `run cutscene_demo` replays a cutscene and `beat demo_sit` restarts a beat. Tell Claude which happened.
+
+## First exercise (about 15 minutes)
+
+You will paint the ground, move a path, change a line, make a tiny quest with a trigger, play it from a beat and run the checker. Everything is thrown away at the end.
+
+### Before you start
+
+1. In PowerShell, in the project folder you open in Godot, get the latest `main` and make a throwaway branch:
+
+```powershell
+git switch main
+```
+```powershell
+git pull
+```
+```powershell
+git switch -c try/first-exercise
+```
+
+2. Open the project in Godot and wait for the import bar to finish. Do this after every pull. The checker in step 7 hangs if Godot hasn't re-read the scripts since the pull.
+
+### 1. Paint and sculpt the ground
+
+![The island scene with the ground selected](img/editor-guide/terrain-tools.jpg)
+
+In the picture: **1** `Terrain` in the Scene dock, **2** the tools on the left edge, **3** the textures, **4** hints and brush settings.
+
+1. In the FileSystem dock open `scenes/props/home/home_island.tscn`.
+2. In the Scene dock click `Terrain`. It has a padlock, so clicks in the 3D view pass through it; pick it in the dock.
+3. In the Scene dock click `JettyCottage`, press F to fly there, then click `Terrain` again.
+4. On the left edge of the 3D view, click **Paint Texture** (hover to see the names).
+5. In the **Terrain3D** panel at the bottom, click **Worn earth**.
+6. Drag on the grass behind the cottage (the side away from its door).
+7. Click **Raise** on the left edge and drag there to lift a small mound. Hold Ctrl to lower, Shift to smooth. Keep the mound behind the cottage: the demo in step 5 sits you by the door.
+8. Press Ctrl+S.
+
+- **You should see:** a brown patch and a mound. Brush size and strength are in the bar along the bottom of the 3D view.
+- **If nothing happens:** `Terrain` isn't selected. The tools only show while it is.
+
+### 2. Drag a path point
+
+![A path selected in the island scene](img/editor-guide/path-points.jpg)
+
+In the picture: **1** the path in the Scene dock, **2** its points (the small squares), **3** its settings and buttons in the Inspector.
+
+1. In the Scene dock open `Lines` > `Paths` and click `JettyToJettyCottage`.
+2. In the 3D view, drag its middle point about half a metre sideways.
+3. Press Ctrl+S.
+
+- **You should see:** after a moment, the path's stones follow the point. Ctrl+Z undoes it.
+- **If a yellow triangle appears on the path:** a point is off the ground. In the Inspector press **Snap points to ground**.
+
+### 3. Change a line
+
+1. Open `data/dialogue/cutscene_demo.dlg` in a text editor such as VS Code or Notepad.
+2. Change the twin's first placeholder line to anything you like.
+3. Add these two lines at the very end, then save:
+
+```
+twin: Go and stand on the path for me, would you?
+@quest start first_steps
+```
+
+### 4. Make a tiny quest with a trigger
+
+**The flag.** Every flag must be listed before you use it.
+
+1. Open `data/story/registry.txt` in the text editor.
+2. Under the line for `home_stew`, add this line and save:
+
+```
+flag home_first_steps You stood where your twin asked (the editor exercise).
+```
+
+**The quest file.**
+
+3. In Godot's FileSystem dock, right-click `data/quests` > **Create New** > **Resource...**, pick **Quest**, and save it as `first_steps.tres`.
+4. Double-click the file. In the Inspector set **ID** to `first_steps` (it must match the file name).
+5. Open **Stages**, press **Add Element**, click the empty slot and choose **New QuestStage**, then click the new stage to open it.
+6. Set the stage's **ID** to `walk` and **Done When** to `home_first_steps`.
+7. Press Ctrl+S.
+
+Leave **Remarks**, **Nudge** and **Hint Target** empty for now (see "Known limits").
+
+**The trigger.**
+
+8. Open `scenes/prototype/intro/home_waters.tscn`.
+9. Drag `scenes/story/story_trigger.tscn` from the FileSystem dock onto the `CutsceneDemo` node in the Scene dock.
+10. With the new `StoryTrigger` selected, open **Transform** in the Inspector and set **Position** to `31.7`, `3.5`, `22.5`. That is a point on the path, about ten steps up from the seats. Press F to fly there.
+11. Set **Done** to `home_first_steps`.
+12. Press Ctrl+S.
+
+![The trigger selected, with its fields in the Inspector](img/editor-guide/trigger.jpg)
+
+In the picture: **1** the trigger in the Scene dock, **2** the trigger on the slope (the arrows mark it), **3** **Done** in the Inspector.
+
+In the editor this spot looks like grass beside the stone steps. In the running game it is an earth path.
+
+- **You should see:** a wire box 4 metres wide across the path. **ID** has filled itself in. A yellow triangle beside the node goes away once **Done** is set.
+- **Later, to place one by eye:** drag the prefab into the 3D view, or move it with W. Keep a trigger's box clear of where a beat puts you, or it goes off at once.
+
+### 5. Start at the beat with F6
+
+1. Still in `home_waters.tscn`, click `StartAtBeat` (the first node under the root).
+2. Drag `data/beats/demo_sit.tres` from the FileSystem dock into its **Preset** slot in the Inspector.
+3. Press F6.
+
+![The Preset slot on the StartAtBeat node](img/editor-guide/beat-preset.jpg)
+
+![The game started at the demo beat](img/editor-guide/game-beat.jpg)
+
+The picture shows the first line of the demo talk. You are in the middle, seen from behind.
+
+- **You should see:** no title screen. You and your twin sit by the cottage and the demo conversation starts.
+- **If you start at the title or at the oars:** press F3 and pick "Demo: sit and talk".
+
+### 6. Check it in the game
+
+![The F1 overlay during the demo talk](img/editor-guide/overlay.jpg)
+
+In the picture: **1** what is true now (the scene, where you are, what's playing, quests and flags), **2** the log of what just happened.
+
+1. Press F1 for the overlay.
+2. Press E to move through the lines. Your changed line and the new one appear.
+3. When the talk ends, look at the overlay.
+4. Walk up the path into the trigger.
+5. Walk round the cottage to the patch and mound, and look at the path you moved.
+6. Change a line in the `.dlg` again, save, and press F8 in the game.
+
+- **After the talk you should see** `quest first_steps: walk (0/1)` in the overlay, and `first_steps started` in the log. (`home_errand` is listed too. The beat starts it.)
+- **In the trigger you should see** `flag home_first_steps = 1` and `first_steps finished` in the log, and the overlay line becomes `quest first_steps: done (1/1)`. The log can cover that line; the two log lines are enough.
+- **If the quest never starts:** check the spelling of `@quest start first_steps`. The log shows each cue as it runs.
+- **If the quest finishes the moment it starts:** the trigger's box is where the beat puts you. Check its position and press F7.
+- **If walking in does nothing:** press F4 and type `flag`. If `home_first_steps` is already listed, it went off earlier. Press F7 for a clean start.
+
+### 7. Run the checker
+
+1. In Godot open `tools/story/check_for_problems.gd` and choose **File > Run** in the script editor (Ctrl+Shift+X).
+2. Read the Output panel at the bottom.
+
+- **You should see** a last line like `Checked 27 dialogue files, 388 scripts and 224 scenes: 0 errors, 1 warnings.` and `Check For Problems: no errors.` The one warning today is about `ship_said_a_cook`.
+- **Ignore two lines** that start `ERROR: Failed to load script` and `ERROR: 2 resources still in use`. They are noise. A real problem has its kind in square brackets, like `ERROR   [quest]`.
+
+3. Now break something on purpose. In `first_steps.tres` change **Done When** to `home_first_stps`, save, and run the checker again.
+
+- **You should see:**
+  `ERROR   [quest] res://data/quests/first_steps.tres: stage 'walk' done_when: 'home_first_stps' isn't in the registry (res://data/story/registry.txt). Did you mean 'home_first_steps'?`
+
+4. Put the spelling back.
+
+The same check from PowerShell, if you prefer:
+
+```powershell
+& "C:\Godot\godot_console.exe" --headless --path . --script res://tools/story/check_problems.gd
+```
+
+### Put it all back
+
+Close Godot first, so it doesn't save over what you restore. Then:
+
+```powershell
+git restore .
+```
+```powershell
+Remove-Item data/quests/first_steps.tres
+```
+```powershell
+git status
+```
+
+`git status` should list nothing. If it lists a file, tell Claude before going on. Then:
+
+```powershell
+git switch main
+```
+```powershell
+git branch -D try/first-exercise
+```
+
+Then tell Claude what was wrong or unclear in these steps.
+
+## Making anything new
+
+An island, a dungeon, a new deck on the ship, a locked door, a creature: each goes through the same six steps. The second exercise below walks them once with something tiny.
+
+**This part is a plan.** Nobody has taken a real thing through it yet. Change it when it turns out wrong.
+
+### The six steps
+
+```mermaid
+flowchart LR
+    A["Step 1: Brief<br/>you write"] --> B["Step 2: Sort<br/>Claude sorts, you agree"]
+    B --> C["Step 3: Smallest playable version<br/>you build"]
+    C --> D["Step 4: Fill the gaps<br/>Claude builds, you try"]
+    D --> E["Step 5: Art<br/>you approve"]
+    E --> F["Step 6: Look and proof<br/>both"]
+    D -. "playing shows a new gap" .-> C
+```
+
+The sort in step 2 asks two questions of each part of the brief:
+
+```mermaid
+flowchart TD
+    Q1{"Can I build it today<br/>with pieces in the editor?"}
+    Q1 -- Yes --> T["Build today"]
+    Q1 -- No --> Q2{"Is there a tool for it<br/>that doesn't reach here?"}
+    Q2 -- Yes --> L["Missing lever:<br/>one line to Claude"]
+    Q2 -- No --> N["New kind of thing:<br/>fill in the form"]
+```
+
+| Step | You | Claude |
+|---|---|---|
+| 1. Brief | Write half a page (the form is under "The forms") | Asks questions, and says what looks too big |
+| 2. Sort | Agree the piles | Sorts the brief into three piles: **build today**, **missing lever**, **new kind of thing** |
+| 3. Smallest playable version | Build the "today" pile with stand-in boxes and placeholder lines. Start it from a beat | Nothing yet |
+| 4. Fill the gaps | Say yes or no to each plan. Try each piece when it arrives | A plan for each gap, then the piece |
+| 5. Art | Approve each picture, then each model | Says the cost before every paid step |
+| 6. Look and proof | Judge it in the running game | A look pass, the checker, a scripted play-through, and this guide updated |
+
+- **A missing lever** is a tool that exists but doesn't reach: a command that does nothing here, a number you can't get at.
+- **A new kind of thing** is something no piece does yet.
+- **What you make pulls the tools.** Claude builds a piece only when something you're making needs it.
+- **Art comes last,** because a model for something you later cut still costs credits.
+
+### What changes with the kind of thing
+
+| New thing | Who goes first | Smallest playable version | Claude's part |
+|---|---|---|---|
+| A place (an island, a dungeon, a deck) | You | A greybox scene | A blank place to start from, and gaps as you hit them |
+| A kind of thing in a place (a door and key, a switch, a creature) | You say what; Claude builds | A demo beat with one of it | A piece you drag in, with fields you agreed first |
+| A rule of the game (duels, sailing, saving, a change to cooking) | Claude, after you agree the design | A small test room | A plan, the build, and the numbers you'd tune |
+| Story (a cutscene, a quest, lines) | You | F6 at a beat | Missing commands |
+| Art and sound | You approve | A stand-in swapped out | Lists what's needed with the cost, makes it, brings it in |
+
+- **Most new things are several rows at once.** A dungeon would be a place, plus a few new kinds (a locked door, a key, a switch), plus perhaps one new rule (how its rooms load). Sorting it into rows is step 2.
+- **A rule is the one row you can't greybox,** because there is no piece to drag in until the rule exists. Claude builds a test room first and you judge how it feels. The nearest thing today is the duel arena, `scenes/prototype/islands/duel_arena.tscn`.
+
+### Second exercise: the stuck gate (about 20 minutes)
+
+Do the first exercise first. This one uses the same clicks, plus adding a box.
+
+You will take one tiny new thing through steps 1 to 4: read its brief, sort it, build what you can, find the gaps by playing, and write the requests. Everything is thrown away at the end.
+
+**The brief.** Step 1, written for you this time:
+
+> **The stuck gate.** An old gate stands across the path above the jetty cottage. As you walk up to it, your twin calls out that it sticks. It creaks, then swings open, and it stays open.
+
+#### 1. Sort it
+
+Put each of these in a pile before you open the answer: **build today**, **missing lever** or **new kind of thing**.
+
+1. Something standing across the path.
+2. Your twin's line as you walk up.
+3. The game remembering that the gate is open.
+4. The creak.
+5. The gate swinging open.
+
+<details>
+<summary>The answer</summary>
+
+| | Pile | Why |
+|---|---|---|
+| 1 | Build today | A stand-in box |
+| 2 | Build today | A trigger that plays a section of a `.dlg` file |
+| 3 | Build today | A flag |
+| 4 | Missing lever | `@sound` is a real command, but nothing on the home island listens for it |
+| 5 | New kind of thing | No piece you can drag in opens or moves when a flag is set. The treasure chest is the nearest: it stays open once its own flag is set |
+
+You couldn't have known 4 and 5 without trying. That's normal. Sort by your best guess and let the build show you the rest. Claude's sort in step 2 is there to catch these early.
+
+</details>
+
+#### 2. Build the "today" pile
+
+**Before you start.** Make a throwaway branch, as in the first exercise:
+
+```powershell
+git switch main
+```
+```powershell
+git pull
+```
+```powershell
+git switch -c try/second-exercise
+```
+
+Then open the project in Godot and wait for the import bar to finish.
+
+**The flag.**
+
+1. Open `data/story/registry.txt` in a text editor.
+2. Under the line for `home_stew`, add this line and save:
+
+```
+flag home_gate_open The old gate on the path is open (the second editor exercise).
+```
+
+**The line.**
+
+3. In the text editor make a new file, `data/dialogue/old_gate.dlg`, with these four lines:
+
+```
+~ start
+twin: Mind the old gate. It sticks.
+@sound creak
+set home_gate_open
+```
+
+**The stand-in.**
+
+4. In Godot open `scenes/prototype/intro/home_waters.tscn`.
+5. In the Scene dock right-click `CutsceneDemo` > **Add Child Node**, type `MeshInstance3D` and press **Create**.
+6. In the Inspector click the empty **Mesh** slot and choose **New BoxMesh**. Click the box picture that appears, and set **Size** to `0.3`, `1.5`, `2`.
+7. Open **Transform** and set **Position** to `31.7`, `4.3`, `22.5`. Press F to fly there.
+8. In the Scene dock right-click the new node > **Rename**, and name it `GateStandIn`.
+
+**The trigger.**
+
+9. Drag `scenes/story/story_trigger.tscn` from the FileSystem dock onto `CutsceneDemo`.
+10. Set its **Position** to `31.7`, `3.5`, `22.5`.
+11. Set **Cutscene** to `old_gate`. Leave **Done** empty: the `.dlg` sets the flag this time.
+12. Press Ctrl+S.
+
+![The stand-in slab selected in the editor](img/editor-guide/gate-editor.jpg)
+
+In the picture: **1** `GateStandIn` in the Scene dock, **2** the slab, **3** the **Mesh** slot with its box.
+
+- **You should see:** a white slab standing on the path, inside the trigger's wire box.
+- **If the slab lies along the path, not across it:** set its **Rotation** y to `90`.
+
+#### 3. Play it and find the gaps
+
+1. Click `StartAtBeat` and drag `data/beats/demo_sit.tres` into its **Preset** slot. Press F6.
+2. Press F1 for the overlay, then E through the demo talk.
+3. Walk up the path to the slab.
+
+![Your twin's line as you reach the slab](img/editor-guide/game-gate.jpg)
+
+- **You should see** your twin's line, with the white slab beside you. Press E. The log then shows `@sound creak` and `flag home_gate_open = 1`.
+- **Gap one: no creak.** The log shows the command ran, and nothing played. That is the missing lever.
+- **Gap two: the slab doesn't move,** and you can walk straight through it. Nothing reads `home_gate_open`. That is the new kind of thing.
+- **If your twin says nothing:** check the spelling of `old_gate` in **Cutscene**, and that the file is in `data/dialogue/`.
+
+4. Close the game, then run the checker, as in step 7 of the first exercise.
+
+- **You should see** no errors, and this warning: `warning [unused] old_gate.dlg line 4: 'home_gate_open' is set but nothing reads it`. The checker has found gap two for you. It can't find gap one.
+
+#### 4. Write the two requests
+
+Fill in the two forms from "The forms" below: one missing lever, one new kind of thing. Write yours before you open these.
+
+<details>
+<summary>How they might read</summary>
+
+**Missing lever:** I tried `@sound creak` in `old_gate.dlg` on the home island and expected to hear a creak. The log shows the command ran, with no sound.
+
+**New kind of thing:**
+- **What the player sees and does:** a gate that swings open when its flag is set. It is already open if you come back later.
+- **Where I'd use it first:** the path above the jetty cottage.
+- **What I want to set in the Inspector:** which flag opens it, how far it swings, how long it takes, whether it blocks you while shut.
+- **What it must never do:** shut you in.
+
+</details>
+
+**Don't send these two.** They are practice. The `@sound` gap is real, and Claude already has it on a list.
+
+**What comes back for a new kind** is a plan that starts with the list of fields, before anything is built. For the gate it might read:
+
+> A piece you drag in. Fields: **Open When** (a flag or condition), **Swing Degrees**, **Seconds**, **Blocks When Shut**. A yellow triangle if **Open When** is empty or misspelt. The checker reads **Open When**. The F1 log says when it opens. A demo beat, "Demo: the gate".
+
+That reply is made up: no such piece exists. You change the list until it holds everything you'd want to tune, and say yes. Only then does Claude build it.
+
+#### Put it all back
+
+Close Godot first. Then:
+
+```powershell
+git restore .
+```
+```powershell
+Remove-Item data/dialogue/old_gate.dlg
+```
+```powershell
+git status
+```
+
+`git status` should list nothing. If it lists a file, tell Claude before going on. Then:
+
+```powershell
+git switch main
+```
+```powershell
+git branch -D try/second-exercise
+```
+
+#### Now a real one
+
+Your first real one is already agreed: the opening and the bells of the last evening (#329). Write its brief with the form below and send it to Claude. Half a page is enough.
+
+### Check yourself
+
+For each, say which row of the table it is and who does what first. Then open the answer.
+
+1. A locked door that opens when you carry its key.
+2. The jetty path should be wider.
+3. A cave under the cliffs of a new island.
+4. Crabs can be stunned by the lantern's light.
+5. The fisherman says a new line once you have the fish.
+6. Making a trigger's box wider took you six clicks.
+7. A model for a new creature.
+
+<details>
+<summary>The answers</summary>
+
+1. **A new kind of thing.** You say what it does and what you'd tune. Claude replies with the fields. Its first playable version is a demo beat with one door.
+2. **Nothing new.** Select the path and change **Width**. Always look for a lever that's already there first.
+3. **A place.** You greybox it. There is no blank place to start from yet, so the first request is for one.
+4. **A rule of the game.** Agree the design first. Claude plans it, then builds it into a test room (the duel arena is the nearest today), and you judge how it feels.
+5. **Story.** Try it today: a speech spot with **Who** `fisherman`, your **Line**, and **Only If** `home_fish`. If he stays silent, you've found a missing lever: send one line.
+6. **A missing lever.** One line to Claude: what you tried, where, and what you expected.
+7. **Art.** It comes after the greybox plays well. Claude says the cost first (a picture 9 credits, a model 15, a rig 5, each animation 3). You approve the picture before the model is made.
+
+</details>
+
+### The forms
+
+Copy one, fill it in and send it to Claude. What comes back is a plan. Nothing is built until you say yes.
+
+**A brief** (half a page):
+
+```
+Name:
+What it's for in the story:
+What the player does, in order:
+What's new about it:
+What I'd want to change later:
+Reference pictures:
+Not part of this:
+```
+
+**A missing lever** (one line):
+
+```
+I tried ... in ... and expected ...
+```
+
+**A new kind of thing:**
+
+```
+What the player sees and does:
+Where I'd use it first:
+What I want to set in the Inspector:
+What it must never do:
+```
+
+**A look pass:** see "Who does what" at the top.
+
+### What a new piece comes with
+
+So that you can use a piece without reading its code, expect each new one to arrive with:
+
+- a scene you drag in, with the fields you agreed;
+- a yellow triangle when a field is empty or wrong;
+- its names read by the checker;
+- a line in the F1 log when it does something;
+- a demo beat that shows one working;
+- its own entry in this guide, and a "try this" on the PR.
+
+If one is missing, say so on the PR.
+
+### Not in place yet
+
+- **A blank place to start from.** There is no starter scene with ground, sea, light and the story nodes. Today a new place begins as a request to Claude.
+- **A home for test rooms.** The duel arena is the nearest thing to one, and nothing says where the next goes.
+- **A real run.** These steps have not been tried on a real thing.
+
+---
+
+## Landscape
+
+Scene: `scenes/props/home/home_island.tscn`.
+
+| To do this | Do this |
+|---|---|
+| Sculpt or paint | Click `Terrain` in the Scene dock. Tools are on the left edge of the 3D view, brush settings along the bottom, textures in the **Terrain3D** bottom panel |
+| Make plants grow | Paint **Meadow**. It looks like grass in the editor; the plants appear when you run |
+| Clear grass | Paint **Worn earth** or any other non-grass texture |
+| Move a tree, rock or cliff | Click it in the 3D view. W moves, E turns, R scales. It keeps its height over the ground |
+| Add a tree, rock or cliff | Drag a scene from `scenes/props/home/nature/` onto `Objects/Trees`, `Rocks` or `Cliffs`. Ctrl+D copies one |
+| Move a cottage or lamp | They are under the scene's root and under `Lamps` |
+| Reshape a path, wall or stream | `Lines` > `Paths`, `Walls` or `Stream`. Drag the points |
+| Sit a path into a hillside | Select it and press **Fit ground** in the Inspector. It carves the ground to the path, and Ctrl+Z undoes it. **Snap points to ground** moves the points instead of the ground |
+| Change a path's width or stone layout | **Width**, **Bank Width**, **Edge Density** and **Seed Value** in the Inspector |
+| Tune the grass | `Grass` and `FarGrass`: the **Look** group in the Inspector |
+
+- **Saved:** the ground, in `data/terrain/home_island/`, and the curves and pieces in the scene.
+- **Not saved:** stones, steps, grass and plants. They are rebuilt from the curves and paint each time.
+- **If a piece shows as a plain box:** the art folder isn't in this copy of the project. The game still runs.
+
+## Cutscenes
+
+A cutscene is a `.dlg` text file in `data/dialogue/`. The file says what happens in order: lines, where people stand, which animation, which camera shot. `data/dialogue/cutscene_demo.dlg` is a working example; the beat "Demo: sit and talk" plays it.
+
+```
+~ start                          a section
+twin: Evening.                   someone speaks
+@place twin demo_seat_right      put someone on a mark
+@anim twin Sitting_Idle loop     play an animation (add hold or loop)
+@shot demo_wide cut              move the camera to a shot (cut, or glide without it)
+@wait 1.5                        wait
+@walk fisherman some_mark        walk to a mark; the script waits
+@home twin                       hand someone back to their routine
+set home_fish                    set a flag
+? home_fish                      the next line only runs if this holds
+- (Ask about the tide) -> tide   a reply the player can pick
+-> END                           finish
+```
+
+| To do this | Do this |
+|---|---|
+| Add a mark (a place to stand) | In the scene add a **Marker3D**. In the Node dock > **Groups** add it to `marks`. Its node name in lower case with underscores is the mark's name. People face along the marker's -Z; the two demo seats face each other, so select one to see which way that is |
+| Add a shot | The same, in the group `shots`. Use the 3D view's **Preview** to frame it |
+| See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
+| Replay after an edit | F8 in the game, or `run <file>` in the console |
+
+- **If a command does nothing on the home island:** fifteen of the forty commands have no handler there and are skipped without a word. The ones you might reach for are `@sound`, `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
+- **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
+- **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
+- **If a mark or shot isn't found:** the Marker3D isn't in the group, or its name changed. The checker lists it.
+- **Someone stays where the cutscene left them** until you write `@home <who>`.
+
+## Quests
+
+A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
+
+| Field | What it's for |
+|---|---|
+| **ID** | Must match the file name |
+| **Stages** | The objectives, in order. The current one is the first not done |
+| Stage **Done When** | A flag, or several joined by `and`. Empty means never done by itself |
+| Stage **Hint Target** | Where the lantern leans: a person's id (`fisherman`) or a mark's name |
+| Stage **On Done** | What happens then: give an item, set a flag, play a section, have the lantern speak |
+| Stage **Nudge** | What the lantern says if you dawdle: a moment in the quest's **Remarks** file |
+
+- **Start one** with `@quest start <id>` in a `.dlg`, or by filling in **Starts When**.
+- **Move it on** by setting the flag a stage waits for: `set <flag>` in a `.dlg`, or a trigger's **Done**.
+- **Add a flag** to `data/story/registry.txt` before you use it. Flags start with `home_`, `ship_` or `cove_`.
+- **Jump while testing:** `quest set <quest> <stage>` in the console. It gives no rewards.
+- **A beat starts quests quietly.** Flags set by a beat run no actions, so nothing is given twice.
+- **If the lantern doesn't lean:** the hint target must be a person or mark in this scene, and the scene needs a `QuestGuide` node switched on. On the home island that happens while you're on foot in the errand. The checker catches a misspelt target, not a target in the wrong scene.
+
+## Triggers and people
+
+Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow triangle beside a node tells you what's wrong with it.
+
+| Prefab | What it does | Fields |
+|---|---|---|
+| `story_trigger.tscn` | Goes off when you walk into its box | **Cutscene** and **Section** to play; **Done**, a flag to set; **Requires**, a condition; **Repeat** |
+| `speech_spot.tscn` | Someone says a line when you come near | **Who**, **Line** (or **File** and **Section**), **Radius**, **Only If**, **Once**, **Cooldown Seconds** |
+| `activity_spot.tscn` | A place where someone does something | **Activity** (a tag, such as `sit`), **Animation** |
+| `npc.tscn` | A person who follows a schedule | Add `ScheduleRow` nodes under its `Schedule`: **When**, **Window**, **Activity**. The last row that matches wins |
+
+- **ID** fills itself in. If you copy a node with Ctrl+D, both show a triangle; clear the copy's **ID** and it gets a new one.
+- **To resize a trigger's box:** right-click the trigger > **Editable Children**, select `Shape`, click its shape in the Inspector and choose **Make Unique**, then drag the handles. Without Make Unique every trigger changes size together.
+- **If a speech spot stays silent:** the person in **Who** isn't in this scene, or is busy. Nothing warns you.
+- **Islanders on the home island** still use their older routine, not schedules.
+
+## Beats
+
+A beat is a story moment you can start at. Beats are files in `data/beats/`.
+
+- **Make one:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
+- **Use it:** F3 in the game, `beat <name>` in the console, or drag it onto a scene's `StartAtBeat` node for F6.
+- A beat clears every flag, then sets its own, so it always starts the same way.
+- There are four today, all on the home island.
+
+## The checker
+
+It reads every `.dlg` file, script and scene and lists each name that leads nowhere: flags, sections, marks, shots, clips, quests and animations.
+
+- **In the editor:** open `tools/story/check_for_problems.gd`, then **File > Run** (Ctrl+Shift+X).
+- **In PowerShell:** the command in step 7 of the exercise.
+- **Real problems** have their kind in square brackets. Ignore the noise lines named in step 7.
+- **It can't tell** that a real mark is in a different scene from the cutscene that uses it, or that a command has no handler in a scene.
+
+## Known limits (2 December 2026)
+
+- A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
+- Fifteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
+- `@shot` only works on foot.
+- Two twins share one name on the home island.
+- A trigger's box can't be sized from its own Inspector.
+- Name fields are plain text boxes. The checker is what catches a misspelling.
+- The checker hangs if run before Godot has re-read the scripts after a pull. Open the project in Godot first.
+- F7 and F8 haven't been tried in a live session.
+- The F1 overlay's log covers its list of flags once more than a few are set.
+- There is no blank place to start a new island or room from.
+- "Making anything new" is a plan. No real thing has been through its six steps.
