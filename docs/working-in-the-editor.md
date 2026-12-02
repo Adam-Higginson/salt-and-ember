@@ -249,7 +249,7 @@ Put each of these in a pile before you open the answer: **build today**, **missi
 | 2 | Build today | A trigger that plays a section of a `.dlg` file |
 | 3 | Build today | A flag |
 | 4 | Missing lever | `@sound` is a real command, but nothing on the home island listens for it |
-| 5 | New kind of thing | No piece changes when a flag is set |
+| 5 | New kind of thing | No piece you can drag in opens or moves when a flag is set. The treasure chest is the nearest: it stays open once its own flag is set |
 
 You couldn't have known 4 and 5 without trying. That's normal. Sort by your best guess and let the build show you the rest. Claude's sort in step 2 is there to catch these early.
 
@@ -297,7 +297,7 @@ set home_gate_open
 5. In the Scene dock right-click `CutsceneDemo` > **Add Child Node**, type `MeshInstance3D` and press **Create**.
 6. In the Inspector click the empty **Mesh** slot and choose **New BoxMesh**. Click the box picture that appears, and set **Size** to `0.3`, `1.5`, `2`.
 7. Open **Transform** and set **Position** to `31.7`, `4.3`, `22.5`. Press F to fly there.
-8. Press F2 and name it `GateStandIn`.
+8. In the Scene dock right-click the new node > **Rename**, and name it `GateStandIn`.
 
 **The trigger.**
 
@@ -320,7 +320,7 @@ set home_gate_open
 - **Gap two: the slab doesn't move,** and you can walk straight through it. Nothing reads `home_gate_open`. That is the new kind of thing.
 - **If your twin says nothing:** check the spelling of `old_gate` in **Cutscene**, and that the file is in `data/dialogue/`.
 
-4. Run the checker, as in step 7 of the first exercise.
+4. Close the game, then run the checker, as in step 7 of the first exercise.
 
 - **You should see** no errors, and this warning: `warning [unused] old_gate.dlg line 4: 'home_gate_open' is set but nothing reads it`. The checker has found gap two for you. It can't find gap one.
 
@@ -374,7 +374,7 @@ git branch -D try/second-exercise
 
 #### Now a real one
 
-Pick the next real thing you want in the game. Write its brief with the form below and send it to Claude. Half a page is enough.
+Your first real one is already agreed: the opening and the bells of the last evening (#329). Write its brief with the form below and send it to Claude. Half a page is enough.
 
 ### Check yourself
 
@@ -394,7 +394,7 @@ For each, say which row of the table it is and who does what first. Then open th
 1. **A new kind of thing.** You say what it does and what you'd tune. Claude replies with the fields. Its first playable version is a demo beat with one door.
 2. **Nothing new.** Select the path and change **Width**. Always look for a lever that's already there first.
 3. **A place.** You greybox it. There is no blank place to start from yet, so the first request is for one.
-4. **A rule of the game.** Agree the design first. Claude plans it, then builds it into a test room (the duel arena has two crabs), and you judge how it feels.
+4. **A rule of the game.** Agree the design first. Claude plans it, then builds it into a test room (the duel arena is the nearest today), and you judge how it feels.
 5. **Story.** Try it today: a speech spot with **Who** `fisherman`, your **Line**, and **Only If** `home_fish`. If he stays silent, you've found a missing lever: send one line.
 6. **A missing lever.** One line to Claude: what you tried, where, and what you expected.
 7. **Art.** It comes after the greybox plays well. Claude says the cost first (a picture 9 credits, a model 15, a rig 5, each animation 3). You approve the picture before the model is made.
@@ -450,7 +450,7 @@ If one is missing, say so on the PR.
 ### Not in place yet
 
 - **A blank place to start from.** There is no starter scene with ground, sea, light and the story nodes. Today a new place begins as a request to Claude.
-- **A home for test rooms.** The duel arena is the only one, and nothing says where the next goes.
+- **A home for test rooms.** The duel arena is the nearest thing to one, and nothing says where the next goes.
 - **A real run.** These steps have not been tried on a real thing.
 
 ---
