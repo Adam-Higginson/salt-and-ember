@@ -6,8 +6,8 @@ How you build Salt and Ember yourself in the Godot editor: the ground, cutscenes
 
 ## Who does what
 
-- **You** design, wire, play and tune. Wire the first of every kind of thing yourself.
-- **Claude** builds the tools, the checks and new commands, and does look passes. Once you've wired one of a kind, Claude can do repeats for you if you ask.
+- **You** design, wire, play and tune.
+- **Claude** builds the tools, the checks and new commands, does look passes, and moves existing story onto these tools when you ask.
 - **A missing lever.** If you'd have to ask Claude to change a coordinate, an order, a number or a name, a lever is missing. Ask for the lever, not the change. One line is enough: what you tried, where, and what you expected.
 - **A look pass.** Tell Claude which view, which reference picture, and what's wrong in your own words. Judge the result in the running game, not from a still.
 - **Tool PRs** come with a "try this". Do it in the editor before you approve.
@@ -56,8 +56,8 @@ git switch -c try/first-exercise
 3. In the Scene dock click `JettyCottage`, press F to fly there, then click `Terrain` again.
 4. On the left edge of the 3D view, click **Paint Texture** (hover to see the names).
 5. In the **Terrain3D** panel at the bottom, click **Worn earth**.
-6. Drag on the grass a few steps from the cottage door.
-7. Click **Raise** on the left edge and drag to lift a small mound. Hold Ctrl to lower, Shift to smooth.
+6. Drag on the grass behind the cottage (the side away from its door).
+7. Click **Raise** on the left edge and drag there to lift a small mound. Hold Ctrl to lower, Shift to smooth. Keep the mound behind the cottage: the demo in step 5 sits you by the door.
 8. Press Ctrl+S.
 
 - **You should see:** a brown patch and a mound. Brush size and strength are in the bar along the bottom of the 3D view.
@@ -107,14 +107,13 @@ Leave **Remarks**, **Nudge** and **Hint Target** empty for now (see "Known limit
 **The trigger.**
 
 8. Open `scenes/prototype/intro/home_waters.tscn`.
-9. In the Scene dock open `CutsceneDemo`, click `demo_seat_left` and press F to fly there.
-10. Drag `scenes/story/story_trigger.tscn` from the FileSystem dock into the 3D view. Drop it on the path where it starts to climb, about ten steps from the seat markers.
-11. With the new `StoryTrigger` selected, set **Done** to `home_first_steps` in the Inspector.
+9. Drag `scenes/story/story_trigger.tscn` from the FileSystem dock onto the `CutsceneDemo` node in the Scene dock.
+10. With the new `StoryTrigger` selected, open **Transform** in the Inspector and set **Position** to `31.7`, `3.5`, `22.5`. That is a point on the path, about ten steps up from the seats. Press F to fly there.
+11. Set **Done** to `home_first_steps`.
 12. Press Ctrl+S.
 
-- **You should see:** a wire box 4 metres wide where you dropped it. **Id** has filled itself in. A yellow triangle beside the node goes away once **Done** is set.
-- **If the box lands under the ground or in the air:** in the Inspector open **Transform** and set **Position** to `31.7`, `3.5`, `22.5`. That is a point on the path.
-- **Keep the box clear** of the two seat markers and the cottage step. If you start the scene standing inside it, it goes off at once.
+- **You should see:** a wire box 4 metres wide across the path. **Id** has filled itself in. A yellow triangle beside the node goes away once **Done** is set.
+- **Later, to place one by eye:** drag the prefab into the 3D view, or move it with W. Keep a trigger's box clear of where a beat puts you, or it goes off at once.
 
 ### 5. Start at the beat with F6
 
@@ -123,6 +122,7 @@ Leave **Remarks**, **Nudge** and **Hint Target** empty for now (see "Known limit
 3. Press F6.
 
 - **You should see:** no title screen. You and your twin sit by the cottage and the demo conversation starts.
+- **If you start at the title or at the oars:** press F3 and pick "Demo: sit and talk".
 
 ### 6. Check it in the game
 
@@ -130,13 +130,13 @@ Leave **Remarks**, **Nudge** and **Hint Target** empty for now (see "Known limit
 2. Press E to move through the lines. Your changed line and the new one appear.
 3. When the talk ends, look at the overlay.
 4. Walk up the path into the trigger.
-5. Look at the patch you painted and the path you moved.
+5. Walk round the cottage to the patch and mound, and look at the path you moved.
 6. Change a line in the `.dlg` again, save, and press F8 in the game.
 
 - **After the talk you should see** `quest first_steps: walk (0/1)` in the overlay, and `first_steps started` in the log. (`home_errand` is listed too. The beat starts it.)
 - **In the trigger you should see** `flag home_first_steps = 1` and `first_steps finished` in the log, and the overlay line becomes `quest first_steps: done (1/1)`.
 - **If the quest never starts:** check the spelling of `@quest start first_steps`. The log shows each cue as it runs.
-- **If the quest finishes the moment it starts:** the trigger box covers a seat or the cottage step. Move it and press F7.
+- **If the quest finishes the moment it starts:** the trigger's box is where the beat puts you. Check its position and press F7.
 - **If walking in does nothing:** press F4 and type `flag`. If `home_first_steps` is already listed, it went off earlier. Press F7 for a clean start.
 
 ### 7. Run the checker
@@ -170,6 +170,12 @@ git restore .
 ```powershell
 Remove-Item data/quests/first_steps.tres
 ```
+```powershell
+git status
+```
+
+`git status` should list nothing. If it lists a file, tell Claude before going on. Then:
+
 ```powershell
 git switch main
 ```
@@ -228,7 +234,8 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game, or `run <file>` in the console |
 
-- **If a command does nothing on the home island:** five commands have no handler there yet and are skipped without a word: `@sound`, `@look`, `@clear`, `@travel` and `@read`.
+- **If a command does nothing on the home island:** fifteen of the forty commands have no handler there and are skipped without a word. The ones you might reach for are `@sound`, `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
 - **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
 - **If a mark or shot isn't found:** the Marker3D isn't in the group, or its name changed. The checker lists it.
@@ -252,7 +259,7 @@ A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 - **Add a flag** to `data/story/registry.txt` before you use it. Flags start with `home_`, `ship_` or `cove_`.
 - **Jump while testing:** `quest set <quest> <stage>` in the console. It gives no rewards.
 - **A beat starts quests quietly.** Flags set by a beat run no actions, so nothing is given twice.
-- **If the lantern doesn't lean:** the hint target isn't a person or mark in this scene. The checker says so.
+- **If the lantern doesn't lean:** the hint target must be a person or mark in this scene, and the scene needs a `QuestGuide` node switched on. On the home island that happens while you're on foot in the errand. The checker catches a misspelt target, not a target in the wrong scene.
 
 ## Triggers and people
 
@@ -291,7 +298,7 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 ## Known limits (2 December 2026)
 
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
-- Five commands do nothing on the home island: `@sound`, `@look`, `@clear`, `@travel`, `@read`.
+- Fifteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - `@shot` only works on foot.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
