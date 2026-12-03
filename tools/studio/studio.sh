@@ -55,7 +55,7 @@ die() {
 	printf '%s\n' "$*" >&2
 	exit 1
 }
-g() { git -C "$WS" -c core.quotePath=false "$@"; }
+g() { git -C "$WS" -c core.quotePath=false -c core.safecrlf=false "$@"; }
 art() { git -C "$WS/assets/third_party" -c core.quotePath=false "$@"; }
 # A path as the user would write it.
 shown() { if command -v cygpath > /dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
@@ -148,6 +148,13 @@ Save what you want to keep, close Godot, then $1 again." ;;
 art_changes() {
 	local all
 	all="$(art status --porcelain --untracked-files=all)"
+	printf '%s\n' "$all" | grep -v '\.import"\{0,1\}$' || true
+}
+
+# Changed art files that are tracked, apart from .import files.
+art_tracked_changes() {
+	local all
+	all="$(art status --porcelain --untracked-files=no)"
 	printf '%s\n' "$all" | grep -v '\.import"\{0,1\}$' || true
 }
 
@@ -458,6 +465,23 @@ restore_art_imports() {
 	rm -rf "$aside"
 }
 
+# After a good update ours have been replaced by the update's. A copy is kept:
+# someone may have changed an import setting on purpose.
+keep_art_imports() {
+	local aside="$STATE/art-aside" kept count
+	[ -d "$aside" ] || return 0
+	count="$({ cat "$aside/modified.patch" 2> /dev/null || true; } | grep -c '^diff --git ' || true)"
+	count=$((count + $(find "$aside/new" -type f | wc -l)))
+	if [ "$count" -eq 0 ]; then
+		rm -rf "$aside"
+		return 0
+	fi
+	kept="$STATE/art-imports-$(date +%Y%m%d-%H%M%S)-$$"
+	mv "$aside" "$kept"
+	say "The art update replaced $count import-settings file(s) that were changed here."
+	say "The old ones are kept in $(shown "$kept")."
+}
+
 # Keeps a copy of anything uncommitted before it is undone, so a file saved
 # during a failed update is never lost.
 keep_aside() {
@@ -465,7 +489,7 @@ keep_aside() {
 	[ -n "$(g status --porcelain --untracked-files=all)" ] || return 0
 	rm -f "$index"
 	GIT_INDEX_FILE="$index" git -C "$WS" read-tree HEAD
-	GIT_INDEX_FILE="$index" git -C "$WS" add -A
+	GIT_INDEX_FILE="$index" g add -A
 	tree="$(GIT_INDEX_FILE="$index" git -C "$WS" write-tree)"
 	commit="$(g commit-tree "$tree" -p HEAD -m "Kept aside while undoing an update")"
 	ref="refs/studio/aside/$(date +%Y%m%d-%H%M%S)-$$"
@@ -476,21 +500,17 @@ keep_aside() {
 
 # Puts the game and the art back as the state file says, then checks they are.
 put_back() {
-	local pre_game pre_art smoked problem=""
+	local pre_game pre_art problem=""
 	pre_game="$(state_value pre_game)"
 	pre_art="$(state_value pre_art)"
-	smoked="$(state_value smoked)"
 	[ -n "$pre_game" ] && [ -n "$pre_art" ] \
 		|| die "The note of what to go back to ($STATE/update) is damaged: ask Claude."
 	keep_aside
-	# reset --hard is safe here: nothing of this update has been pushed, and
-	# everything from before it is in a checkpoint.
-	if [ "$(g rev-parse studio)" != "$pre_game" ] || [ -n "$smoked" ]; then
-		g reset -q --hard "$pre_game" && g diff --quiet "$pre_game" -- || problem="the game"
-	fi
-	if [ -n "$smoked" ]; then
-		g clean -qfd -e /assets/third_party/ || true
-	fi
+	# Everything from before the update is in a checkpoint, nothing of the update
+	# has been pushed, and keep_aside holds what is here now. So the folder can
+	# be put back exactly, even from a half-applied update.
+	g reset -q --hard "$pre_game" || true
+	g clean -qfd -e /assets/third_party/ || true
 	if [ "$(art rev-parse HEAD)" != "$pre_art" ]; then
 		discard_update_imports "$pre_art" "$(art rev-parse HEAD)"
 		# --keep, never --hard: the art may hold work that is nowhere else.
@@ -498,11 +518,14 @@ put_back() {
 	fi
 	restore_art_imports
 
-	[ "$(g rev-parse studio)" = "$pre_game" ] || problem="the game"
-	[ "$(art rev-parse HEAD)" = "$pre_art" ] || problem="${problem:+$problem and }the art"
+	[ "$(g rev-parse studio)" = "$pre_game" ] && [ -z "$(g status --porcelain --untracked-files=all)" ] \
+		|| problem="the game"
+	[ "$(art rev-parse HEAD)" = "$pre_art" ] \
+		&& [ "$(art_tracked_changes)" = "$(cat "$STATE/update-art")" ] \
+		|| problem="${problem:+$problem and }the art"
 	[ -z "$problem" ] || die "COULD NOT put back $problem. Don't carry on working: ask Claude.
 Before the update the game was at $pre_game and the art at $pre_art."
-	rm -f "$STATE/update"
+	rm -f "$STATE/update" "$STATE/update-art"
 	say "The game and the art are back as they were before the update."
 }
 
@@ -544,7 +567,7 @@ what_came_in() {
 # ---- The commands ------------------------------------------------------------
 
 cmd_setup() {
-	local folder="" from="" backup="$BACKUP_URL" parent rev missing
+	local folder="" from="" backup="$BACKUP_URL" parent rev missing heads
 	while [ $# -gt 0 ]; do
 		case "$1" in
 			--from-backup)
@@ -575,6 +598,18 @@ cmd_setup() {
 	mkdir -p "$parent"
 	[ "$(git -C "$parent" rev-parse --is-inside-work-tree 2> /dev/null || true)" != true ] \
 		|| die "$folder is inside another Git project. Put the workspace somewhere of its own."
+	# Asked before anything is made: a backup that can't be reached is no backup,
+	# and one in use must not get a second history.
+	heads="$(GIT_TERMINAL_PROMPT=0 git ls-remote "$backup" refs/heads/studio)" \
+		|| die "Couldn't reach the backup at $backup
+(is the repository there, and are you signed in?). Nothing was made.
+Give its address with --backup <url>, or --from-backup <url> to rebuild from it."
+	if [ -n "$from" ]; then
+		[ -n "$heads" ] || die "That backup has no checkpoints in it. Nothing was made."
+	else
+		[ -z "$heads" ] || die "That backup already has checkpoints. Nothing was made.
+To rebuild from them: --from-backup $backup"
+	fi
 	WS="$(real "$parent")/$(basename "$folder")"
 	STATE="$WS/.git/studio"
 
@@ -585,13 +620,8 @@ cmd_setup() {
 	g remote add backup "$backup"
 	if [ -n "$from" ]; then
 		g fetch -q backup || die "Couldn't read the backup. Delete $(shown "$WS") and try again."
-		g rev-parse -q --verify refs/remotes/backup/studio > /dev/null \
-			|| die "That backup has no checkpoints in it. Delete $(shown "$WS") and try again."
 		g checkout -q --no-track -b studio refs/remotes/backup/studio
 	else
-		[ -z "$(GIT_TERMINAL_PROMPT=0 git -C "$WS" ls-remote backup refs/heads/studio 2> /dev/null || true)" ] \
-			|| die "That backup already has checkpoints. Delete $(shown "$WS"), then rebuild from it with
---from-backup $backup"
 		g checkout -q --no-track -b studio refs/remotes/origin/main
 	fi
 
@@ -831,7 +861,8 @@ Nothing was updated: run  .\\studio get-updates  again."
 		fi
 	fi
 
-	# From here until this file is removed, "status" calls the update unfinished.
+	# From here until "update" is removed, "status" calls the update unfinished.
+	art_tracked_changes > "$STATE/update-art"
 	printf 'pre_game=%s\npre_art=%s\n' "$pre_game" "$pre_art" > "$STATE/update"
 	say "Applying the update..."
 	if [ $game_new = yes ] && ! g merge -q --ff-only "$new_game"; then
@@ -845,16 +876,15 @@ Nothing was updated: run  .\\studio get-updates  again."
 	[ -z "${STUDIO_TEST_STOP_AFTER_APPLY:-}" ] || exit 9
 
 	say "Checking it with the real art..."
-	printf 'smoked=yes\n' >> "$STATE/update"
 	run_godot workspace import "$WS" "$IMPORT_TIMEOUT" --import
 	[ -z "$FAILURE" ] || fail_update "$FAILURE"
 	run_godot workspace start "$WS" "$START_TIMEOUT" --quit-after 300
 	[ -z "$FAILURE" ] || fail_update "$FAILURE"
 
 	[ $game_new = yes ] || commit_checkpoint "Got new art"
-	rm -f "$STATE/update"
-	rm -rf "$STATE/art-aside"
+	rm -f "$STATE/update" "$STATE/update-art"
 	say "Updated."
+	keep_art_imports
 	what_came_in "$old_base" "$pre_art" "$new_art"
 	push_backup
 }

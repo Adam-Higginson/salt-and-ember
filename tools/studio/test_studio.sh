@@ -203,6 +203,11 @@ case_setup() {
 	tool setup "$CASE/second"
 	expect_refused "setup against a used backup"
 	expect_says "--from-backup"
+	expect_no_file "$CASE/second"
+	tool setup "$CASE/third" --backup "$CASE/nowhere.git"
+	expect_refused "setup with a backup that can't be reached"
+	expect_says "Couldn't reach the backup"
+	expect_no_file "$CASE/third"
 }
 
 case_refuses_elsewhere() {
@@ -601,6 +606,9 @@ case_updates_art_import_churn() {
 	expect_file "$WS/assets/third_party/pack_a/model.png.import" "rewritten here"
 	tool get-updates
 	expect_ok "churn doesn't block an update"
+	expect_says "replaced 1 import-settings file(s)"
+	grep -q 'rewritten here' "$WS"/.git/studio/art-imports-*/modified.patch \
+		|| fail "no copy of the replaced .import"
 	expect_same "$(trailer_of Art)" "$(art_head)" "Art"
 	expect_same "$(sed -n 1p "$WS/assets/third_party/pack_a/model.png.import")" "mode=2" "import"
 }
@@ -652,6 +660,17 @@ case_updates_interrupted() {
 	tool get-updates
 	expect_ok "the update afterwards"
 	expect_file "$WS/scenes/sea.tscn" "wave = 2"
+
+	# Cut off partway through writing the files: they are new, HEAD is still old.
+	merge_into_game data/line.dlg "twin: Morning." "A new line"
+	before="$(head_of "$WS")"
+	STUDIO_TEST_STOP_AFTER_APPLY=1 tool get-updates
+	git -C "$WS" reset -q --soft "$before"
+	tool get-updates
+	expect_ok "putting back a half-applied update"
+	expect_says "back as they were"
+	expect_file "$WS/data/line.dlg" "twin: Evening."
+	expect_same "$(git -C "$WS" status --porcelain)" "" "clean"
 }
 
 case_updates_replace_the_tool() {
