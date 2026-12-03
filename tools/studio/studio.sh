@@ -333,6 +333,7 @@ run_godot() {
 		fi
 	fi
 	FAILURE=""
+	[ "$where" != staging ] || where="staging copy"
 	[ -z "$why" ] || FAILURE="Godot's $step in the $where failed: $why
 The full log: $(shown "$log")"
 }
@@ -621,7 +622,7 @@ cmd_setup() {
 }
 
 cmd_checkpoint() {
-	local message="$*"
+	local message="$*" unchanged=""
 	require_workspace
 	require_branch
 	require_no_unfinished_update
@@ -629,13 +630,14 @@ cmd_checkpoint() {
 	if godot_open "$WS"; then
 		say "Godot is open: edits you haven't saved there (Ctrl+S) aren't in this checkpoint."
 	fi
-	save_checkpoint "$message"
+	# Always made, even with nothing changed: the user may want the name as a
+	# mark to come back to.
+	refuse_big_files
+	g add -A
+	! g diff --cached --quiet || unchanged=" (no files had changed)"
+	commit_checkpoint "$message"
 	rm -f "$STATE/goback"
-	if [ "$SAVED" = yes ]; then
-		say "Checkpoint saved: $message"
-	else
-		say "Nothing has changed since your last checkpoint, so none was made."
-	fi
+	say "Checkpoint saved: $message$unchanged"
 	warn_art
 	push_backup
 }

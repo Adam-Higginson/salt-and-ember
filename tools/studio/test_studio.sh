@@ -232,8 +232,10 @@ case_checkpoint() {
 	expect_same "$(backup_head)" "$(head_of "$WS")" "backup"
 	expect_silent_on "Godot is open"
 
+	# A named checkpoint is made even with nothing changed, as a mark.
 	tool checkpoint "Again"
-	expect_says "Nothing has changed"
+	expect_says "Checkpoint saved: Again (no files had changed)"
+	expect_same "$(count_checkpoints)" 3 "checkpoints"
 
 	echo 'rewritten' >> "$WS/assets/third_party/pack_a/model.png.import"
 	echo 'rock = 3' > "$WS/scenes/island.tscn"

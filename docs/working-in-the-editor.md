@@ -35,11 +35,43 @@ In the picture: **1** the Scene dock, **2** the FileSystem dock, **3** the 3D vi
 - **A missing lever.** If you'd have to ask Claude to change a coordinate, an order, a number or a name, a lever is missing. Ask for the lever, not the change. One line is enough: what you tried, where, and what you expected.
 - **A look pass.** Tell Claude which view, which reference picture, and what's wrong in your own words. Judge the result in the running game, not from a still.
 - **Tool PRs** come with a "try this". Do it in the editor before you approve.
-- **Saving your work.** For now, ask Claude to commit it. A save script is planned.
+- **Saving your work.** Ctrl+S in Godot, then a checkpoint (below). No need to ask Claude.
+
+## Your workspace
+
+Your own copy of the game, with the art: `C:\Godot\Projects\salt-and-ember-studio`. Open **that** folder in Godot. Claude works in other copies, and only writes in yours when you ask.
+
+Three words, kept apart:
+
+| Word | What it does | How to undo it |
+|---|---|---|
+| **Save** (Ctrl+S in Godot) | Writes your edits to the files | Godot's undo, while it's open |
+| **Checkpoint** | A named snapshot of the whole workspace, also sent to a private backup | `go-back` to any checkpoint |
+| **Publish** | Changes you choose go into the real game, through a pull request you approve | Ask Claude to revert it |
+
+In PowerShell, in the workspace folder:
+
+| Command | What it does |
+|---|---|
+| `.\studio checkpoint "Moved the rocks"` | Snapshots the workspace and backs it up. Save in Godot first |
+| `.\studio checkpoints` | Lists your checkpoints, newest first, with their numbers |
+| `.\studio go-back 3` | Makes the workspace as it was at checkpoint 3. Where you were is checkpointed first, so nothing is lost. Close Godot first |
+| `.\studio go-back 3 data/dialogue/cutscene_demo.dlg` | Brings back one file |
+| `.\studio get-updates` | Brings in the latest game and art. Close Godot first. It takes a few minutes |
+| `.\studio status` | What you've changed, and what isn't backed up |
+| `.\studio backup` | Sends any checkpoints the backup doesn't have |
+
+- **Publishing:** ask Claude, for example "publish the twin's new lines". Claude lists what you've changed and you choose. It goes file by file: two changes in the same file go together. Until the pull request is merged and you've run `get-updates`, leave those files alone, or the update may report a clash.
+- **Going back across an update:** a checkpoint from before an update can't be restored whole, because that would undo the update. Bring back single files, or ask Claude. A file the update also changed is refused too.
+- **If an update fails:** your workspace is as it was. Show Claude the message.
+- **If an update was interrupted** (a power cut, a closed window): `.\studio status` says so, and `.\studio get-updates` puts things back.
+- **Art isn't in checkpoints.** New or changed art is only safe once it's in the art repository: ask Claude to back it up. `go-back` tells you if the art has moved since, and leaves it alone.
+- **Not covered:** edits you haven't saved in Godot; ignored folders (`.godot` is rebuilt, and new art is as above); your save games (Godot keeps them outside the project); anything since the last successful backup, if the PC is lost.
+- **A new PC, or a broken workspace:** Claude can rebuild it from the backup (`studio setup <folder> --from-backup <address>`).
 
 ## The loop
 
-Edit, play from a beat, look, replay, check, save.
+Edit, play from a beat, look, replay, check, save, checkpoint.
 
 | Key | What it does (debug builds only) |
 |---|---|
@@ -59,19 +91,16 @@ You will paint the ground, move a path, change a line, make a tiny quest with a 
 
 ### Before you start
 
-1. In PowerShell, in the project folder you open in Godot, get the latest `main` and make a throwaway branch:
+1. Close Godot. In PowerShell, in your workspace folder, get the latest game and mark where you start:
 
 ```powershell
-git switch main
+.\studio get-updates
 ```
 ```powershell
-git pull
-```
-```powershell
-git switch -c try/first-exercise
+.\studio checkpoint "Before the first exercise"
 ```
 
-2. Open the project in Godot and wait for the import bar to finish. Do this after every pull. The checker in step 7 hangs if Godot hasn't re-read the scripts since the pull.
+2. Open the workspace in Godot and wait for the import bar to finish.
 
 ### 1. Paint and sculpt the ground
 
@@ -210,26 +239,19 @@ The same check from PowerShell, if you prefer:
 
 ### Put it all back
 
-Close Godot first, so it doesn't save over what you restore. Then:
+Close Godot first, so it doesn't save over what you restore. Then list your checkpoints:
 
 ```powershell
-git restore .
-```
-```powershell
-Remove-Item data/quests/first_steps.tres
-```
-```powershell
-git status
+.\studio checkpoints
 ```
 
-`git status` should list nothing. If it lists a file, tell Claude before going on. Then:
+Go back to the one called "Before the first exercise", using its number (1 if you made no other checkpoint during the exercise):
 
 ```powershell
-git switch main
+.\studio go-back 1
 ```
-```powershell
-git branch -D try/first-exercise
-```
+
+`.\studio status` should then say nothing has changed. If it lists a file, tell Claude before going on.
 
 Then tell Claude what was wrong or unclear in these steps.
 
@@ -326,19 +348,16 @@ You couldn't have known 4 and 5 without trying. That's normal. Sort by your best
 
 #### 2. Build the "today" pile
 
-**Before you start.** Make a throwaway branch, as in the first exercise:
+**Before you start.** Close Godot and mark where you start, as in the first exercise:
 
 ```powershell
-git switch main
+.\studio get-updates
 ```
 ```powershell
-git pull
-```
-```powershell
-git switch -c try/second-exercise
+.\studio checkpoint "Before the second exercise"
 ```
 
-Then open the project in Godot and wait for the import bar to finish.
+Then open the workspace in Godot and wait for the import bar to finish.
 
 **The flag.**
 
@@ -426,26 +445,16 @@ That reply is made up: no such piece exists. You change the list until it holds 
 
 #### Put it all back
 
-Close Godot first. Then:
+Close Godot first. Then find the checkpoint called "Before the second exercise" and go back to it:
 
 ```powershell
-git restore .
+.\studio checkpoints
 ```
 ```powershell
-Remove-Item data/dialogue/old_gate.dlg
-```
-```powershell
-git status
+.\studio go-back 1
 ```
 
-`git status` should list nothing. If it lists a file, tell Claude before going on. Then:
-
-```powershell
-git switch main
-```
-```powershell
-git branch -D try/second-exercise
-```
+Use its number in place of 1 if you made other checkpoints since. `.\studio status` should then say nothing has changed. If it lists a file, tell Claude before going on.
 
 #### Now a real one
 
@@ -638,7 +647,14 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - **Real problems** have their kind in square brackets. Ignore the noise lines named in step 7.
 - **It can't tell** that a real mark is in a different scene from the cutscene that uses it, or that a command has no handler in a scene.
 
-## Known limits (2 December 2026)
+## Known limits (3 December 2026)
+
+- **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
+- Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
+- A checkpoint from before an update can't be restored whole.
+- `get-updates` checks that the project imports, the story checker passes and the game starts. It can't see a mistake that only shows when you play, or a broken script that nothing loads.
+- `studio` knows Godot is open by the folder in its command line. The Project Manager puts it there; a Godot started by typing `godot -e` inside the folder isn't seen.
+- `checkpoint` refuses files over 50 MB.
 
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
 - Fifteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
@@ -646,7 +662,7 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
 - Name fields are plain text boxes. The checker is what catches a misspelling.
-- The checker hangs if run before Godot has re-read the scripts after a pull. Open the project in Godot first.
+- The checker hangs if run before Godot has re-read the scripts after an update. `get-updates` re-reads them for you; elsewhere, open the project in Godot first.
 - F7 and F8 haven't been tried in a live session.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
