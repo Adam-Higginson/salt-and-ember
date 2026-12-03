@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests studio.sh on throwaway repositories in a temporary folder: bare ones
-# stand in for GitHub (the game, the art and the backup), a stub stands in for
-# Godot, and a file stands in for the list of running processes.
+# stand in for GitHub (the game, the art and the backup), stubs stand in for
+# Godot and curl, and a file stands in for the list of running processes.
 #
 # Usage (Git Bash):  tools/studio/test_studio.sh [case...]
 set -uo pipefail
@@ -13,7 +13,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # Nothing from this machine's own Git setup (signing, logins, identity).
 unset GIT_CONFIG_COUNT GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
-unset GIT_DIR GIT_WORK_TREE
+unset GIT_DIR GIT_WORK_TREE GIT_ASKPASS SSH_ASKPASS
 export GIT_CONFIG_GLOBAL="$TMP/gitconfig" GIT_CONFIG_NOSYSTEM=1
 cat > "$GIT_CONFIG_GLOBAL" << 'END'
 [user]
@@ -48,30 +48,63 @@ echo "$where $step" >> "$STUB_LOG"
 # Noise real runs print, which must not count as failure.
 if [ "$step" = check ]; then
 	echo 'SCRIPT ERROR: Compile Error: Identifier not found: Game'
+	echo '   at: GDScript::reload (res://scripts/player.gd:128)'
 	echo 'SCRIPT ERROR: Compile Error: Failed to compile depended scripts.'
-	echo 'ERROR: Failed to load script "res://tools/story/check_problems.gd" with error "x".'
-	echo 'ERROR: 2 resources still in use at exit'
+	echo 'ERROR: Failed to load script "res://tools/story/check_problems.gd" with error "Compilation failed".'
 fi
 if [ "$where $step" = "staging start" ]; then
+	# No art here: what uses it complains.
+	echo 'ERROR: Resource file not found: res://assets/third_party/pack_a/model.glb (expected type: PackedScene)'
 	echo 'ERROR: res://a.tscn:7 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/third_party/pack_a/model.glb.'
+	echo 'ERROR: res://my things/m.tres:6 - Parse Error: [ext_resource] referenced non-existent resource at: res://assets/third_party/pack_a/tex.png.'
+	echo 'ERROR: Failed loading resource: res://my things/m.tres.'
 fi
+[ "$step" = import ] || echo 'ERROR: 2 resources still in use at exit (run with --verbose for details).'
 mode=pass
 [ "${STUB_AT:-}" = "$where $step" ] && mode="${STUB_MODE:-pass}"
 case $mode in
 	fail) echo "something went wrong"; exit 1 ;;
 	hang) exec sleep 60 ;;
 	script_error) echo 'SCRIPT ERROR: Parse Error: Expected parameter name.'; exit 0 ;;
+	line) printf '%s\n' "$STUB_LINE" ;;
 	save_a_file) echo "saved while the update ran" > "${folder%-staging}/late.dlg" ;;
+	change_scene) echo "wave = 99" > "$folder/scenes/sea.tscn" ;;
+	stray_file) echo stray > "$folder/stray.txt" ;;
+	change_art) echo changed > "$folder/assets/third_party/pack_a/model.txt" ;;
+	contend)
+		# Others try the workspace while this update holds it.
+		for tried in get-updates "checkpoint x" "go-back 1" backup status; do
+			out="$(bash "$folder/tools/studio/studio.sh" $tried 2>&1)"
+			printf '%s: exit %s\n%s\n' "${tried%% *}" "$?" "$out" >> "$STUB_LOG.contend"
+		done
+		;;
+	kill)
+		# The update is cut off dead: no tidying of any kind.
+		for owner in "$folder"/.git/studio/lock/owner.*; do
+			kill -9 "${owner##*.}"
+		done
+		exit 1
+		;;
 esac
-# What a real import leaves behind: a new file, and a rewritten art .import.
+# What a real import may leave behind: new files, and a rewritten art .import.
 if [ "$where $step" = "workspace import" ]; then
 	echo "made by the import" > "$folder/generated.import"
+	echo "uid://made" > "$folder/generated.gd.uid"
 	echo "rewritten by Godot" >> "$folder/assets/third_party/pack_a/model.png.import"
 fi
 [ "$step" = check ] && echo "Checked 1 dialogue files, 1 scripts and 1 scenes: 0 errors, 0 warnings."
 exit 0
 END
 chmod +x "$TMP/godot_stub.sh"
+
+cat > "$TMP/curl_stub.sh" << 'END'
+#!/usr/bin/env bash
+# Stands in for curl asking GitHub, without signing in, whether a repository can
+# be read: answers with the status in $CURL_ANSWER, and notes what was asked.
+echo "${!#}" >> "$CURL_LOG"
+cat "$CURL_ANSWER"
+END
+chmod +x "$TMP/curl_stub.sh"
 
 
 # ---- Fixtures ----------------------------------------------------------------
@@ -87,7 +120,7 @@ make_templates() {
 	cp "$REPO/.gitattributes" "$game/.gitattributes"
 	cp "$REPO/studio.cmd" "$game/studio.cmd"
 	cp "$REPO/tools/studio/studio.sh" "$game/tools/studio/studio.sh"
-	echo 'config_version=5' > "$game/project.godot"
+	printf 'config_version=5\n\n[autoload]\n\nGame="*res://game.gd"\n\n[debug]\n' > "$game/project.godot"
 	echo 'rock = 1' > "$game/scenes/island.tscn"
 	echo 'wave = 1' > "$game/scenes/sea.tscn"
 	echo 'twin: Evening.' > "$game/data/line.dlg"
@@ -102,17 +135,31 @@ make_templates() {
 	git clone -q --bare "$art" "$TMP/template/art.git"
 }
 
-# A fresh game, art, backup and workspace for one case.
-new_workspace() {
+# A fresh game, art and backup for one case. The backup sits in a folder that
+# stands in for https://github.com/.
+fixtures() {
+	HUB="$CASE/github"
+	mkdir -p "$HUB/Adam-Higginson"
+	if command -v cygpath > /dev/null 2>&1; then HUB="$(cygpath -m "$HUB")"; fi
+	BACKUP="$HUB/Adam-Higginson/studio-backup.git"
 	cp -r "$TMP/template/game.git" "$CASE/game.git"
 	cp -r "$TMP/template/art.git" "$CASE/art.git"
-	git init -q --bare "$CASE/backup.git"
+	git init -q --bare "$BACKUP"
 	: > "$CASE/processes.txt"
+	echo 401 > "$CASE/visibility"
 	export STUDIO_GAME_URL="$CASE/game.git" STUDIO_ART_URL="$CASE/art.git"
-	export STUDIO_BACKUP_URL="$CASE/backup.git" STUDIO_PROCESSES="$CASE/processes.txt"
+	export STUDIO_BACKUP_URL="$BACKUP" STUDIO_PROCESSES="$CASE/processes.txt"
+	export STUDIO_GITHUB="$HUB/" STUDIO_CURL="$TMP/curl_stub.sh"
+	export CURL_ANSWER="$CASE/visibility" CURL_LOG="$CASE/curl.log"
 	export STUDIO_GODOT="$TMP/godot_stub.sh" STUB_LOG="$CASE/godot.log" STUB_AT="" STUB_MODE=pass
+	export STUB_LINE=""
 	: > "$STUB_LOG"
+	: > "$CURL_LOG"
 	WS="$CASE/ws"
+}
+
+new_workspace() {
+	fixtures
 	tool setup "$WS"
 	expect_ok "setup"
 }
@@ -181,7 +228,7 @@ expect_no_file() { [ ! -e "$1" ] || fail "${1#"$CASE"/} should not exist"; }
 head_of() { git -C "$1" rev-parse HEAD; }
 art_head() { git -C "$WS/assets/third_party" rev-parse HEAD; }
 main_head() { git -C "$CASE/game.git" rev-parse main; }
-backup_head() { git -C "$CASE/backup.git" rev-parse studio; }
+backup_head() { git -C "$BACKUP" rev-parse studio; }
 trailer_of() { git -C "$WS" log -1 --format="%(trailers:key=$1,valueonly,separator=%x2C)"; }
 count_checkpoints() { git -C "$WS" log --first-parent --grep='^Game-base: ' --oneline | wc -l | tr -d ' '; }
 
@@ -204,7 +251,7 @@ case_setup() {
 	expect_refused "setup against a used backup"
 	expect_says "--from-backup"
 	expect_no_file "$CASE/second"
-	tool setup "$CASE/third" --backup "$CASE/nowhere.git"
+	tool setup "$CASE/third" --backup "$HUB/Adam-Higginson/nowhere.git"
 	expect_refused "setup with a backup that can't be reached"
 	expect_says "Couldn't reach the backup"
 	expect_no_file "$CASE/third"
@@ -284,11 +331,40 @@ case_godot_detection() {
 	godot_is_open_on "${WS%ws}other"
 	tool get-updates
 	expect_ok "a Godot on another folder doesn't count"
+
+	# A window whose project can't be told stops anything that rewrites files.
+	local line
+	for line in '"C:\Godot\godot.exe" -e' 'C:\Godot\godot.exe --path . --editor' 'godot.exe'; do
+		printf '%s\n' "$line" > "$CASE/processes.txt"
+		tool get-updates
+		expect_refused "$line"
+		expect_says "isn't clear which project"
+		tool go-back 1
+		expect_refused "go-back, $line"
+	done
+	tool checkpoint "With an unclear Godot"
+	expect_ok "checkpoint with an unclear Godot"
+	expect_says "may have the workspace open"
+	# Headless checks run with "--path .", and the Project Manager says what it is.
+	for line in '"C:\Godot\godot_console.exe" --headless --path . --quit-after 300' \
+			'C:\Godot\godot.exe --project-manager' 'C:\Godot\godot.exe -p' \
+			'godot.exe --path C:/elsewhere --editor -- --path .'; do
+		printf '%s\n' "$line" > "$CASE/processes.txt"
+		tool get-updates
+		expect_ok "$line"
+	done
+	# The project file named instead of the folder.
+	local folder="$WS"
+	if command -v cygpath > /dev/null 2>&1; then folder="$(cygpath -m "$folder")"; fi
+	printf 'C:\\Godot\\godot.exe "%s/project.godot" -e\n' "$folder" > "$CASE/processes.txt"
+	tool get-updates
+	expect_refused "project.godot named"
+	expect_says "Godot has the workspace open"
 }
 
 case_backup_failure() {
 	new_workspace
-	git -C "$WS" remote set-url backup "$CASE/nowhere.git"
+	git -C "$WS" remote set-url backup "$HUB/Adam-Higginson/nowhere.git"
 	echo 'rock = 2' > "$WS/scenes/island.tscn"
 	tool checkpoint "Offline"
 	expect_ok "a checkpoint whose backup fails"
@@ -299,13 +375,13 @@ case_backup_failure() {
 	expect_says "1 checkpoint(s) NOT BACKED UP"
 	tool backup
 	expect_refused "backup that still fails"
-	git -C "$WS" remote set-url backup "$CASE/backup.git"
+	git -C "$WS" remote set-url backup "$BACKUP"
 	tool backup
 	expect_ok "backup"
 	expect_same "$(backup_head)" "$(head_of "$WS")" "backup"
 
 	# A backup that has moved elsewhere is never overwritten.
-	git clone -q -b studio "$CASE/backup.git" "$CASE/other"
+	git clone -q -b studio "$BACKUP" "$CASE/other"
 	echo other > "$CASE/other/other.txt"
 	commit_all "$CASE/other" "From another PC"
 	git -C "$CASE/other" push -q origin studio
@@ -319,15 +395,82 @@ case_backup_failure() {
 
 case_account() {
 	new_workspace
-	local bare="$CASE/backup.git"
-	if command -v cygpath > /dev/null 2>&1; then bare="$(cygpath -m "$bare")"; fi
-	git -C "$WS" remote set-url backup https://github.com/someone/backup.git
-	git -C "$WS" config "url.$bare.insteadOf" https://github.com/someone/backup.git
 	git -C "$WS" config credential.helper '!f() { echo username=stub-account; echo password=hush; }; f'
 	echo 'rock = 2' > "$WS/scenes/island.tscn"
 	tool checkpoint "Who pushed"
 	expect_says "GitHub account that pushed: stub-account"
 	expect_silent_on "hush"
+}
+
+# Nothing is sent anywhere but a private repository of the user's own.
+case_backup_destination() {
+	fixtures
+	local owner="$HUB/Adam-Higginson"
+	echo 200 > "$CASE/visibility"
+	tool setup "$WS"
+	expect_refused "setup with a public backup"
+	expect_says "PUBLIC"
+	echo 000 > "$CASE/visibility"
+	tool setup "$WS"
+	expect_refused "setup when GitHub can't be asked"
+	expect_says "couldn't be checked"
+	echo 401 > "$CASE/visibility"
+	local url
+	for url in "$owner/salt-and-ember.git" "git@github.com:Adam-Higginson/salt-and-ember" \
+			"https://someone@github.com/adam-higginson/Salt-And-Ember.git/"; do
+		tool setup "$WS" --backup "$url"
+		expect_refused "$url"
+		expect_says "the public game itself"
+	done
+	tool setup "$WS" --backup "$owner/restaurant-assets.git"
+	expect_says "the art repository"
+	for url in "$HUB/somebody-else/studio-backup.git" "$CASE/game.git" \
+			"https://evil.invalid/@github.com/Adam-Higginson/studio-backup.git"; do
+		tool setup "$WS" --backup "$url"
+		expect_refused "$url"
+		expect_says "isn't one of Adam-Higginson's repositories"
+	done
+	expect_no_file "$WS"
+
+	tool setup "$WS"
+	expect_ok "setup with a private backup"
+	grep -qF "Adam-Higginson/studio-backup.git/info/refs" "$CURL_LOG" || fail "the backup wasn't asked about"
+	local sent
+	sent="$(backup_head)"
+	# Asked again before every push. The checkpoint is saved either way.
+	echo 200 > "$CASE/visibility"
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+	tool checkpoint "Made public"
+	expect_ok "a checkpoint with a public backup"
+	expect_says "NOT BACKED UP"
+	expect_says "PUBLIC"
+	echo 000 > "$CASE/visibility"
+	echo 'rock = 3' > "$WS/scenes/island.tscn"
+	tool checkpoint "No network"
+	expect_ok "a checkpoint with no network"
+	expect_says "NOT BACKED UP"
+	tool backup
+	expect_refused "backup with no network"
+	expect_same "$(backup_head)" "$sent" "something was sent"
+	expect_same "$(trailer_of Game-base)" "$(main_head)" "the checkpoint"
+	echo 401 > "$CASE/visibility"
+
+	# Pointed at the public game by the ways Git has of rewriting an address.
+	cp -r "$CASE/game.git" "$owner/salt-and-ember.git"
+	git -C "$WS" config remote.backup.pushurl "$owner/salt-and-ember.git"
+	tool backup
+	expect_refused "pushurl at the game"
+	expect_says "the public game itself"
+	git -C "$WS" config --unset remote.backup.pushurl
+	git -C "$WS" config "url.$owner/salt-and-ember.git.pushInsteadOf" "$BACKUP"
+	tool backup
+	expect_refused "pushInsteadOf the game"
+	expect_says "the public game itself"
+	git -C "$owner/salt-and-ember.git" rev-parse -q --verify studio > /dev/null && fail "the game got a branch"
+	git -C "$WS" config --unset "url.$owner/salt-and-ember.git.pushInsteadOf"
+	tool backup
+	expect_ok "the private backup again"
+	expect_same "$(backup_head)" "$(head_of "$WS")" "backup"
 }
 
 case_big_file() {
@@ -472,6 +615,11 @@ case_updates_clean() {
 	expect_no_file "$WS-staging/assets/third_party"
 	expect_same "$(tr '\n' ',' < "$STUB_LOG")" \
 		"staging import,staging check,staging start,workspace import,workspace start," "Godot runs"
+	# Only what Godot wrote itself is left over, and it is said.
+	expect_says "Godot wrote 2 .import or .uid file(s)"
+	expect_same "$(git -C "$WS" status --porcelain | tr '\n' ',')" \
+		"?? generated.gd.uid,?? generated.import," "what the update left"
+	expect_no_file "$WS/.git/studio/lock"
 	tool get-updates
 	expect_says "already have the latest"
 
@@ -526,6 +674,18 @@ case_updates_validation_fails() {
 	expect_untouched_when "staging check" fail
 	expect_untouched_when "staging start" script_error
 
+	# Resources that don't load, and a compile error that isn't the checker's noise.
+	STUB_LINE='ERROR: Resource file not found: res://scenes/gone.glb (expected type: PackedScene)' \
+		expect_untouched_when "staging import" line
+	STUB_LINE='ERROR: Failed loading resource: res://data/broken.tres.' \
+		expect_untouched_when "staging start" line
+	STUB_LINE='ERROR: res://a.tscn:7 - Parse Error: [ext_resource] referenced non-existent resource at: res://scenes/gone.tscn.' \
+		expect_untouched_when "staging start" line
+	STUB_LINE='SCRIPT ERROR: Compile Error: Identifier not found: Wave' \
+		expect_untouched_when "staging check" line
+	STUB_LINE='ERROR: Failed to load script "res://scripts/a.gd" with error "Compilation failed".' \
+		expect_untouched_when "staging check" line
+
 	local before
 	before="$(head_of "$WS")"
 	STUB_AT="staging start" STUB_MODE=save_a_file tool get-updates
@@ -572,6 +732,12 @@ case_updates_smoke_fails() {
 	expect_file "$WS/assets/third_party/pack_a/model.png.import" "mode=0"
 	expect_same "$(backup_head)" "$(head_of "$WS")" "backup"
 	expect_no_file "$WS/.git/studio/update"
+
+	# With the art there, a missing art file is a failure too.
+	STUB_LINE='ERROR: Resource file not found: res://assets/third_party/pack_a/model.glb (expected type: PackedScene)' \
+		STUB_AT="workspace start" STUB_MODE=line tool get-updates
+	expect_refused "art missing with the art there"
+	expect_file "$WS/scenes/sea.tscn" "wave = 1"
 
 	tool get-updates
 	expect_ok "the next try"
@@ -673,6 +839,102 @@ case_updates_interrupted() {
 	expect_same "$(git -C "$WS" status --porcelain)" "" "clean"
 }
 
+case_updates_verify_the_result() {
+	new_workspace
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	push_art pack_b/thing.txt "thing"
+	local mode art_before
+	art_before="$(art_head)"
+	for mode in change_scene stray_file; do
+		STUB_AT="workspace start" STUB_MODE=$mode tool get-updates
+		expect_refused "$mode"
+		expect_says "Game files changed while it was being checked"
+		expect_says "back as they were"
+		expect_file "$WS/scenes/sea.tscn" "wave = 1"
+		expect_file "$WS/scenes/island.tscn" "rock = 2"
+		expect_no_file "$WS/stray.txt"
+		expect_same "$(art_head)" "$art_before" "art ($mode)"
+		expect_no_file "$WS/.git/studio/update"
+	done
+	# An art file changed meanwhile is never thrown away, so this needs a person.
+	STUB_AT="workspace start" STUB_MODE=change_art tool get-updates
+	expect_refused "change_art"
+	expect_says "Art files changed while it was being checked"
+	expect_says "COULD NOT put back the art"
+	expect_file "$WS/assets/third_party/pack_a/model.txt" "changed"
+	tool status
+	expect_says "AN UPDATE WAS INTERRUPTED"
+}
+
+case_lock_contention() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	push_art pack_b/thing.txt "thing"
+	STUB_AT="workspace import" STUB_MODE=contend tool get-updates
+	expect_ok "an update with others trying meanwhile"
+	expect_says "Updated."
+	expect_file "$WS/scenes/sea.tscn" "wave = 2"
+	expect_no_file "$WS/.git/studio/lock"
+	OUT="$(cat "$STUB_LOG.contend")"
+	local tried
+	for tried in get-updates checkpoint go-back backup; do
+		expect_says "$tried: exit 1"
+	done
+	expect_says "Another studio command is running"
+	expect_says "A studio command is running in this workspace now"
+	expect_silent_on "Putting things back"
+	expect_silent_on "AN UPDATE WAS INTERRUPTED"
+}
+
+case_lock_after_a_kill() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	push_art pack_b/thing.txt "thing"
+	local before art_before
+	before="$(head_of "$WS")"
+	art_before="$(art_head)"
+	STUB_AT="workspace import" STUB_MODE=kill tool get-updates
+	expect_refused "a killed update"
+	ls "$WS"/.git/studio/lock/owner.* > /dev/null 2>&1 || fail "the lock should have been left"
+	expect_file "$WS/scenes/sea.tscn" "wave = 2"
+	tool status
+	expect_says "AN UPDATE WAS INTERRUPTED"
+	tool get-updates
+	expect_ok "putting back after a kill"
+	expect_says "back as they were"
+	expect_same "$(head_of "$WS")" "$before" "HEAD"
+	expect_same "$(art_head)" "$art_before" "art"
+	expect_no_file "$WS/.git/studio/lock"
+
+	# A process number now used by something else doesn't hold the lock.
+	sleep 60 > /dev/null 2>&1 &
+	local other=$!
+	mkdir -p "$WS/.git/studio/lock"
+	: > "$WS/.git/studio/lock/owner.$other"
+	tool checkpoint "Past an old lock"
+	expect_ok "a lock left by a number someone else has"
+	expect_no_file "$WS/.git/studio/lock"
+	kill "$other" 2> /dev/null
+	wait "$other" 2> /dev/null || true
+}
+
+case_import_recovery() {
+	new_workspace
+	echo 'rewritten here' > "$WS/assets/third_party/pack_a/model.png.import"
+	push_art pack_a/model.png.import "mode=2"
+	STUDIO_TEST_STOP_AFTER_APPLY=1 tool get-updates
+	expect_refused "interrupted"
+	echo 'not a patch' > "$WS/.git/studio/art-aside/modified.patch"
+	tool get-updates
+	expect_ok "putting back when the patch won't apply"
+	expect_says "could be put back"
+	expect_says "kept in"
+	grep -q 'not a patch' "$WS"/.git/studio/art-imports-*/modified.patch \
+		|| fail "what was set aside was thrown away"
+	expect_no_file "$WS/.git/studio/art-aside"
+}
+
 case_updates_replace_the_tool() {
 	new_workspace
 	# The update changes the very script that is running it.
@@ -711,7 +973,7 @@ case_rebuild() {
 	push_art pack_b/thing.txt "thing"
 	local first="$WS"
 	WS="$CASE/rebuilt"
-	tool setup "$WS" --from-backup "$CASE/backup.git"
+	tool setup "$WS" --from-backup "$BACKUP"
 	expect_ok rebuild
 	expect_same "$(git -C "$WS" rev-parse 'HEAD^{tree}')" "$tree" "tree"
 	expect_same "$(head_of "$WS")" "$(head_of "$first")" "history"

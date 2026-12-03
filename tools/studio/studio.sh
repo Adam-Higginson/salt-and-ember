@@ -17,9 +17,10 @@
 # run anywhere that setup didn't make (git config studio.home).
 #
 # test_studio.sh stands in for the real things with environment variables:
-# STUDIO_GAME_URL, STUDIO_ART_URL, STUDIO_BACKUP_URL, STUDIO_GODOT,
-# STUDIO_PROCESSES (a file of Godot command lines), STUDIO_IMPORT_TIMEOUT,
-# STUDIO_CHECK_TIMEOUT, STUDIO_START_TIMEOUT and STUDIO_TEST_STOP_AFTER_APPLY.
+# STUDIO_GAME_URL, STUDIO_ART_URL, STUDIO_BACKUP_URL, STUDIO_GITHUB (a folder
+# for https://github.com/), STUDIO_CURL, STUDIO_GODOT, STUDIO_PROCESSES (a file
+# of Godot command lines), STUDIO_IMPORT_TIMEOUT, STUDIO_CHECK_TIMEOUT,
+# STUDIO_START_TIMEOUT and STUDIO_TEST_STOP_AFTER_APPLY.
 #
 # Careful when changing it: "set -e" is off inside a function called from an
 # "if", "&&" or "||", so functions that change anything are called plainly.
@@ -37,7 +38,16 @@ readonly BIGGEST_FILE=$((50 * 1024 * 1024))
 GAME_URL="${STUDIO_GAME_URL:-https://github.com/Adam-Higginson/salt-and-ember.git}"
 ART_URL="${STUDIO_ART_URL:-https://github.com/Adam-Higginson/restaurant-assets.git}"
 BACKUP_URL="${STUDIO_BACKUP_URL:-https://github.com/Adam-Higginson/salt-and-ember-studio-backup.git}"
+GITHUB="${STUDIO_GITHUB:-https://github.com/}"
+CURL="${STUDIO_CURL:-curl}"
 GODOT="${STUDIO_GODOT:-C:/Godot/godot_console.exe}"
+# The backup must be a private repository of this account, and neither of these.
+readonly OWNER="Adam-Higginson"
+readonly GAME_REPO="salt-and-ember"
+readonly ART_REPO="restaurant-assets"
+# Lines that mean a script or a resource didn't load. Godot exits with 0 even
+# then, so its output is all there is.
+readonly FAILURE_LINES='SCRIPT ERROR|SHADER ERROR|Parse Error|^ERROR: (Resource file not found|Failed loading resource|Failed to load resource|Failed to load script|Failed to create an autoload|Failed to instantiate|Cannot open file|Error importing|No loader found for resource)'
 # Seconds. A first import of all the art took about two minutes.
 IMPORT_TIMEOUT="${STUDIO_IMPORT_TIMEOUT:-900}"
 CHECK_TIMEOUT="${STUDIO_CHECK_TIMEOUT:-300}"
@@ -100,33 +110,108 @@ Run  .\\studio status  to see how to put things back."
 }
 
 
+# ---- One command at a time ---------------------------------------------------
+
+# The lock is a folder holding one file, owner.<process number>.
+lock_owner() {
+	local file
+	for file in "$STATE"/lock/owner.*; do
+		if [ -e "$file" ]; then
+			printf '%s' "${file##*.}"
+			return 0
+		fi
+	done
+}
+
+# Is process $1 still a running studio command? Numbers get used again, so what
+# it is running is checked too.
+studio_running() {
+	local line
+	kill -0 "$1" 2> /dev/null || return 1
+	line="$(tr '\0' ' ' 2> /dev/null < "/proc/$1/cmdline")" || return 0
+	case "$line " in
+		*[/\\[:space:]]studio.sh[[:space:]]*) return 0 ;;
+	esac
+	return 1
+}
+
+release_lock() {
+	rm -f "$STATE/lock/owner.$$"
+	rmdir "$STATE/lock" 2> /dev/null || true
+}
+
+# Held until the command ends, however it ends. A command that was killed leaves
+# it behind, and the next one takes it over.
+take_lock() {
+	local new="$STATE/lock.$$" owner
+	mkdir -p "$new"
+	: > "$new/owner.$$"
+	# Renaming onto a held lock fails, and only one command can rename a dead
+	# owner's file, so two can't both get it.
+	if ! mv -T "$new" "$STATE/lock" 2> /dev/null; then
+		rm -rf "$new"
+		owner="$(lock_owner)"
+		if [ "$owner" != "$$" ]; then
+			if [ -z "$owner" ] || studio_running "$owner" \
+					|| ! mv "$STATE/lock/owner.$owner" "$STATE/lock/owner.$$" 2> /dev/null; then
+				die "Another studio command is running in this workspace, so nothing was done.
+Wait for it to finish, then try again. (If you are sure none is, delete
+$(shown "$STATE/lock") )"
+			fi
+		fi
+	fi
+	trap release_lock EXIT
+}
+
+
 # ---- Is Godot open? ----------------------------------------------------------
 
 godot_command_lines() {
 	if [ -n "${STUDIO_PROCESSES:-}" ]; then
 		cat "$STUDIO_PROCESSES"
 	else
-		powershell.exe -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process -Filter \"Name like 'godot%' and Name <> 'godot-ai.exe'\" | ForEach-Object { \$_.CommandLine }"
+		# Windows hides some processes' command lines. Those give their name alone,
+		# which counts as a Godot whose project can't be told.
+		powershell.exe -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'; Get-CimInstance Win32_Process -Filter \"Name like 'godot%' and Name <> 'godot-ai.exe'\" | ForEach-Object { if (\$_.CommandLine) { \$_.CommandLine } else { \$_.Name } }"
 	fi
 }
 
-# 0: a Godot is running on folder $1. 1: none is. 2: couldn't find out.
+# 0: a Godot has folder $1 open. 1: none has. 2: couldn't find out. 3: one is
+# running and what it has open can't be told.
 # The Project Manager starts an editor with "--path C:/folder --editor", and
 # tools/godot_ai/open_editor.sh with --path "C:\folder" -e.
 godot_open() {
-	local want lines line
+	local want lines line project unclear=no
+	local quoted=' --path +"([^"]*)"' bare=' --path +([^ "]+)'
+	local quoted_file=' "([^"]*)/project\.godot"' bare_file=' ([^ "]+)/project\.godot '
 	want="$(plain_path "$1")"
 	lines="$(godot_command_lines 2> /dev/null)" || return 2
 	while IFS= read -r line; do
 		line="${line//$'\r'/}"
+		[ -n "$line" ] || continue
 		line="${line//\\//}"
-		line="${line,,} "
-		# Something must end the folder's name, so that "studio" doesn't match
-		# "studio-staging".
-		case "$line" in
-			*"$want"[\ \"\'/]*) return 0 ;;
+		line=" ${line,,} "
+		# After " -- " come the game's own arguments, not Godot's.
+		line="${line%% -- *} "
+		project=""
+		if [[ $line =~ $quoted ]] || [[ $line =~ $bare ]] \
+				|| [[ $line =~ $quoted_file ]] || [[ $line =~ $bare_file ]]; then
+			project="${BASH_REMATCH[1]%/}"
+		fi
+		case "$project" in
+			"$want" | "$want"/*) return 0 ;;
+			[a-z]:* | /*) ;; # Another folder.
+			*)
+				# Only a window someone could be working in matters: every headless
+				# check runs with "--path .", and the Project Manager says what it is.
+				case "$line" in
+					*" --headless "* | *" --project-manager "* | *" -p "*) ;;
+					*) unclear=yes ;;
+				esac
+				;;
 		esac
 	done <<< "$lines"
+	[ $unclear = no ] || return 3
 	return 1
 }
 
@@ -137,6 +222,9 @@ refuse_if_godot_open() {
 		0) die "Godot has the workspace open, so nothing was done.
 Save what you want to keep, close Godot, then $1 again." ;;
 		2) die "Couldn't check whether Godot is open, so nothing was done." ;;
+		3) die "A Godot is running and it isn't clear which project it has open (it wasn't
+started with a project's full path; a Project Manager window can be like that).
+Nothing was done. Save your work, close every Godot window, then $1 again." ;;
 	esac
 }
 
@@ -252,12 +340,51 @@ save_checkpoint() {
 
 # ---- The backup --------------------------------------------------------------
 
+# Only a private repository of the user's own gets the checkpoints. Sets WHY_NOT
+# to why the address $1 isn't one, or to nothing.
+check_destination() {
+	local url="$1" path="" repo code
+	WHY_NOT="it isn't one of $OWNER's repositories on GitHub"
+	case "$url" in
+		"$GITHUB"*) path="${url#"$GITHUB"}" ;;
+		https://*@github.com/*)
+			path="${url#https://}"
+			case "${path%%/*}" in
+				*@github.com) path="${path#*/}" ;;
+				*) return 0 ;;
+			esac
+			;;
+		git@github.com:*) path="${url#git@github.com:}" ;;
+		ssh://git@github.com/*) path="${url#ssh://git@github.com/}" ;;
+		*) return 0 ;;
+	esac
+	path="${path,,}"
+	path="${path%/}"
+	path="${path%.git}"
+	[[ $path =~ ^${OWNER,,}/([a-z0-9._-]+)$ ]] || return 0
+	repo="${BASH_REMATCH[1]}"
+	case "$repo" in
+		"$GAME_REPO") WHY_NOT="that is the public game itself" ;;
+		"$ART_REPO") WHY_NOT="that is the art repository" ;;
+		*)
+			# Asked without signing in: a public repository answers 200, any other 401.
+			code="$("$CURL" -q -s -o /dev/null --max-time 20 -w '%{http_code}' \
+				"$GITHUB$OWNER/$repo.git/info/refs?service=git-upload-pack")" || true
+			case "$code" in
+				401) WHY_NOT="" ;;
+				200) WHY_NOT="it is PUBLIC: anyone could read it" ;;
+				*) WHY_NOT="it couldn't be checked that it is private (is GitHub reachable?)" ;;
+			esac
+			;;
+	esac
+}
+
 # The GitHub account Git signs in as, if the backup is on GitHub.
 pushed_account() {
 	local url name="" user=""
-	url="$(g config --get remote.backup.url || true)"
+	url="$(g remote get-url --push backup 2> /dev/null || true)"
 	case "$url" in
-		https://github.com/*) ;;
+		"$GITHUB"*) ;;
 		https://*@github.com/*)
 			name="${url#https://}"
 			name="${name%%@*}"
@@ -269,7 +396,7 @@ pushed_account() {
 		printf 'protocol=https\nhost=github.com\n'
 		[ -z "$name" ] || printf 'username=%s\n' "$name"
 		printf '\n'
-	} | GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git -C "$WS" credential fill 2> /dev/null \
+	} | GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="" GCM_INTERACTIVE=never git -C "$WS" credential fill 2> /dev/null \
 		| sed -n 's/^username=//p')" || user=""
 	case "$user" in
 		"" | x-access-token | oauth2 | PersonalAccessToken) user="not known" ;;
@@ -282,6 +409,14 @@ pushed_account() {
 push_backup() {
 	local out account
 	PUSHED=no
+	# Asked of the address Git would really push to, every time.
+	check_destination "$(g remote get-url --push --all backup 2> /dev/null || true)"
+	if [ -n "$WHY_NOT" ]; then
+		say "NOT BACKED UP: it's saved in the workspace, but nothing was sent, because"
+		say "$WHY_NOT."
+		say "The next checkpoint (or  .\\studio backup ) tries again. If it says this again, ask Claude."
+		return 0
+	fi
 	if out="$(GIT_TERMINAL_PROMPT=0 git -C "$WS" push backup studio:studio 2>&1)"; then
 		PUSHED=yes
 		account="$(pushed_account)"
@@ -299,18 +434,38 @@ push_backup() {
 
 # ---- Running Godot -----------------------------------------------------------
 
-# The first line of log $3 that means Godot's run failed, if any. Godot exits
-# with 0 even when scripts are broken, so its output is all there is.
+# The first line of log $3, from a run on folder $4, that means it failed.
 first_problem() {
-	local where="$1" step="$2" log="$3" lines
-	lines="$(grep -E 'SCRIPT ERROR|Parse Error' "$log" || true)"
-	# The checker runs as a lone script, where autoload names don't compile.
+	local where="$1" step="$2" log="$3" folder="$4" lines names
+	lines="$(grep -E "$FAILURE_LINES" "$log" | tr -d '\r' || true)"
 	if [ "$step" = check ]; then
-		lines="$(printf '%s\n' "$lines" | grep -v 'SCRIPT ERROR: Compile Error:' || true)"
+		# The checker runs as a lone script, where autoload names don't compile: a
+		# healthy game prints exactly these.
+		names="$(tr -d '\r' < "$folder/project.godot" \
+			| sed -n '/^\[autoload\]$/,/^\[[a-z0-9_]*\]$/ s/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' \
+			| paste -sd '|' -)"
+		lines="$(printf '%s\n' "$lines" | grep -vxE "SCRIPT ERROR: Compile Error: (Identifier not found: (${names:-no autoloads})|Failed to compile depended scripts\.)|ERROR: Failed to load script \"res://tools/story/check_problems\.gd\" with error \"Compilation failed\"\." || true)"
 	fi
-	# Staging has no art, like CI.
 	if [ "$where" = staging ]; then
-		lines="$(printf '%s\n' "$lines" | grep -v 'res://assets/third_party/' || true)"
+		# There is no art there, as in CI. Excused: a missing art file, and the
+		# resource that uses it failing to load because of that.
+		lines="$(printf '%s\n' "$lines" | awk '
+			/^ERROR: .*:[0-9]+ - Parse Error: \[ext_resource\] referenced non-existent resource at: res:\/\/assets\/third_party\// {
+				user = $0
+				sub(/^ERROR: /, "", user)
+				sub(/:[0-9]+ - Parse Error: .*/, "", user)
+				uses_art[user] = 1
+				next
+			}
+			/^ERROR: (Resource file not found|Failed loading resource|No loader found for resource): res:\/\/assets\/third_party\// { next }
+			/^ERROR: Cannot open file .res:\/\/assets\/third_party\// { next }
+			/^ERROR: Failed loading resource: / {
+				name = $0
+				sub(/^ERROR: Failed loading resource: /, "", name)
+				sub(/\.$/, "", name)
+				if (name in uses_art) next
+			}
+			{ print }')"
 	fi
 	printf '%s\n' "$lines" | awk 'NF && !found { print; found = 1 }'
 }
@@ -334,7 +489,7 @@ run_godot() {
 			why="the story checker found problems: $(grep -m 1 '^ERROR *\[' "$log" || true)"
 		fi
 	else
-		why="$(first_problem "$where" "$step" "$log")"
+		why="$(first_problem "$where" "$step" "$log" "$folder")"
 		if [ -z "$why" ] && [ "$step" = check ] && ! grep -q '^Checked ' "$log"; then
 			why="the story checker didn't finish"
 		fi
@@ -408,11 +563,22 @@ Art-changed: $changed" || die "NOT UPDATED: Git couldn't record the update. Your
 
 state_value() { sed -n "s/^$1=//p" "$STATE/update"; }
 
+# Moves what was set aside somewhere it stays. Sets KEPT to where.
+keep_set_aside() {
+	KEPT="$STATE/art-imports-$(date +%Y%m%d-%H%M%S)-$$-$RANDOM"
+	mv "$STATE/art-aside" "$KEPT"
+}
+
 # Godot rewrites .import files as it runs. Where an art update changes one that
 # was rewritten here, set ours aside so it doesn't block the update.
 set_aside_art_imports() {
 	local aside="$STATE/art-aside" incoming mine file
 	local -a edited=()
+	# Left over from an update that was cut off: never thrown away.
+	if [ -n "$(find "$aside" -type f 2> /dev/null || true)" ]; then
+		keep_set_aside
+		say "(Import settings set aside earlier are kept in $(shown "$KEPT").)"
+	fi
 	rm -rf "$aside"
 	mkdir -p "$aside/new"
 	incoming="$(art diff --name-only --no-renames "$1" "$2" | grep '\.import$' | LC_ALL=C sort || true)"
@@ -452,23 +618,28 @@ discard_update_imports() {
 }
 
 restore_art_imports() {
-	local aside="$STATE/art-aside" file
+	local aside="$STATE/art-aside" file failed=no
 	[ -d "$aside" ] || return 0
 	if [ -s "$aside/modified.patch" ]; then
-		art apply "$aside/modified.patch" > /dev/null 2>&1 \
-			|| say "(Some .import changes of Godot's weren't put back; it will remake them.)"
+		art apply "$aside/modified.patch" > /dev/null 2>&1 || failed=yes
 	fi
 	while IFS= read -r file; do
-		mkdir -p "$WS/assets/third_party/$(dirname "$file")"
-		mv -f "$aside/new/$file" "$WS/assets/third_party/$file"
+		mkdir -p "$WS/assets/third_party/$(dirname "$file")" \
+			&& mv -f "$aside/new/$file" "$WS/assets/third_party/$file" || failed=yes
 	done < <(cd "$aside/new" 2> /dev/null && find . -type f | sed 's/^\.\///')
-	rm -rf "$aside"
+	if [ $failed = yes ]; then
+		keep_set_aside
+		say "NOT all of the art's .import files could be put back. What was set aside is kept in"
+		say "$(shown "$KEPT")"
+	else
+		rm -rf "$aside"
+	fi
 }
 
 # After a good update ours have been replaced by the update's. A copy is kept:
 # someone may have changed an import setting on purpose.
 keep_art_imports() {
-	local aside="$STATE/art-aside" kept count
+	local aside="$STATE/art-aside" count
 	[ -d "$aside" ] || return 0
 	count="$({ cat "$aside/modified.patch" 2> /dev/null || true; } | grep -c '^diff --git ' || true)"
 	count=$((count + $(find "$aside/new" -type f | wc -l)))
@@ -476,10 +647,9 @@ keep_art_imports() {
 		rm -rf "$aside"
 		return 0
 	fi
-	kept="$STATE/art-imports-$(date +%Y%m%d-%H%M%S)-$$"
-	mv "$aside" "$kept"
+	keep_set_aside
 	say "The art update replaced $count import-settings file(s) that were changed here."
-	say "The old ones are kept in $(shown "$kept")."
+	say "The old ones are kept in $(shown "$KEPT")."
 }
 
 # Keeps a copy of anything uncommitted before it is undone, so a file saved
@@ -534,6 +704,32 @@ fail_update() {
 	say "Putting the game and the art back..."
 	put_back
 	exit 1
+}
+
+# What differs from the commit, leaving out what Godot writes by itself while it
+# imports: .import files, and new .uid files.
+game_changes() {
+	local all
+	all="$(g status --porcelain --untracked-files=all)"
+	printf '%s\n' "$all" | grep -vE '^( M|\?\?) .*\.import"?$|^\?\? .*\.uid"?$|^$' || true
+}
+
+# Before an update counts as done: the game is at commit $1 with nothing but
+# Godot's own writing on top, and the art at revision $2, changed no more than
+# it was before.
+verify_update() {
+	local game="$1" rev="$2" changes
+	if [ "$(g symbolic-ref -q --short HEAD || true)" != studio ] \
+			|| [ "$(g rev-parse HEAD)" != "$game" ]; then
+		fail_update "The game isn't at the version that was checked."
+	fi
+	changes="$(game_changes)"
+	[ -z "$changes" ] || fail_update "Game files changed while it was being checked:
+$(printf '%s\n' "$changes" | sed -n '1,10p' | indented)"
+	[ "$(art rev-parse HEAD)" = "$rev" ] || fail_update "The art isn't at the revision that was checked."
+	changes="$(art_tracked_changes)"
+	[ "$changes" = "$(cat "$STATE/update-art")" ] || fail_update "Art files changed while it was being checked:
+$(printf '%s\n' "$changes" | sed -n '1,10p' | indented)"
 }
 
 # The pull requests merged into the game between commits $1 and $2, by title.
@@ -598,6 +794,10 @@ cmd_setup() {
 	mkdir -p "$parent"
 	[ "$(git -C "$parent" rev-parse --is-inside-work-tree 2> /dev/null || true)" != true ] \
 		|| die "$folder is inside another Git project. Put the workspace somewhere of its own."
+	# Checkpoints go nowhere but to a private repository of the user's own.
+	check_destination "$(git ls-remote --get-url "$backup")"
+	[ -z "$WHY_NOT" ] || die "That backup can't be used, because $WHY_NOT.
+Nothing was made."
 	# Asked before anything is made: a backup that can't be reached is no backup,
 	# and one in use must not get a second history.
 	heads="$(GIT_TERMINAL_PROMPT=0 git ls-remote "$backup" refs/heads/studio)" \
@@ -652,14 +852,18 @@ To rebuild from them: --from-backup $backup"
 }
 
 cmd_checkpoint() {
-	local message="$*" unchanged=""
+	local message="$*" unchanged="" open=0
 	require_workspace
+	take_lock
 	require_branch
 	require_no_unfinished_update
 	[ -n "$message" ] || die 'Say what this checkpoint is:  .\studio checkpoint "Moved the rocks"'
-	if godot_open "$WS"; then
-		say "Godot is open: edits you haven't saved there (Ctrl+S) aren't in this checkpoint."
-	fi
+	godot_open "$WS" || open=$?
+	case $open in
+		0) say "Godot is open: edits you haven't saved there (Ctrl+S) aren't in this checkpoint." ;;
+		3) say "A Godot is running that may have the workspace open: edits you haven't saved
+there (Ctrl+S) aren't in this checkpoint." ;;
+	esac
 	# Always made, even with nothing changed: the user may want the name as a
 	# mark to come back to.
 	refuse_big_files
@@ -674,15 +878,16 @@ cmd_checkpoint() {
 
 cmd_checkpoints() {
 	require_workspace
+	local unpushed="$STATE/unpushed.$$"
 	if g rev-parse -q --verify refs/remotes/backup/studio > /dev/null; then
-		g rev-list refs/remotes/backup/studio..studio > "$STATE/unpushed"
+		g rev-list refs/remotes/backup/studio..studio > "$unpushed"
 	else
-		g rev-list studio > "$STATE/unpushed"
+		g rev-list studio > "$unpushed"
 	fi
 	g log --first-parent --diff-merges=first-parent --name-only --grep='^Game-base: ' \
 		--date=format:'%a %d %b %H:%M' \
 		--format='%x1e%H%x1f%ad%x1f%s%x1f%(trailers:key=Game-base,valueonly,separator=%x2C)' studio \
-		| awk -v unpushed="$STATE/unpushed" '
+		| awk -v unpushed="$unpushed" '
 			BEGIN {
 				while ((getline line < unpushed) > 0) pending[line] = 1
 				RS = "\036"
@@ -701,6 +906,7 @@ cmd_checkpoints() {
 				printf "%3d. %s  %s%s\n", ++n, head[2], head[3], (head[1] in pending) ? "  [not backed up]" : ""
 				printf "       %s\n", count ? names : "(no files changed)"
 			}'
+	rm -f "$unpushed"
 }
 
 # A file as the user typed it, as a path from the workspace folder.
@@ -746,6 +952,7 @@ report_art() {
 cmd_go_back() {
 	local number="${1:-}" file="${2:-}" target was now subject when kind="" label
 	require_workspace
+	take_lock
 	require_branch
 	require_no_unfinished_update
 	[[ "$number" =~ ^[1-9][0-9]*$ ]] \
@@ -811,8 +1018,9 @@ Bringing the old one back would undo their work. Ask Claude."
 }
 
 cmd_get_updates() {
-	local pre_game pre_art up_art new_art old_base new_game game_new=no
+	local pre_game pre_art up_art new_art old_base new_game game_new=no made
 	require_workspace
+	take_lock
 	require_branch
 	refuse_if_godot_open "get updates"
 	if [ -e "$STATE/update" ]; then
@@ -875,23 +1083,33 @@ Nothing was updated: run  .\\studio get-updates  again."
 	fi
 	[ -z "${STUDIO_TEST_STOP_AFTER_APPLY:-}" ] || exit 9
 
-	say "Checking it with the real art..."
+	say "Checking it with the real art: it must import and the opening scene must start..."
 	run_godot workspace import "$WS" "$IMPORT_TIMEOUT" --import
 	[ -z "$FAILURE" ] || fail_update "$FAILURE"
 	run_godot workspace start "$WS" "$START_TIMEOUT" --quit-after 300
 	[ -z "$FAILURE" ] || fail_update "$FAILURE"
 
+	verify_update "$new_game" "$new_art"
 	[ $game_new = yes ] || commit_checkpoint "Got new art"
 	rm -f "$STATE/update" "$STATE/update-art"
-	say "Updated."
+	say "Updated. It imports and the opening scene starts; other scenes weren't opened."
+	made="$(g status --porcelain --untracked-files=all)"
+	[ -z "$made" ] || say "(While checking, Godot wrote $(printf '%s\n' "$made" | wc -l | tr -d ' ') .import or .uid file(s) of its own.
+They go in your next checkpoint.)"
 	keep_art_imports
 	what_came_in "$old_base" "$pre_art" "$new_art"
 	push_backup
 }
 
 cmd_status() {
-	local changes last count safety
+	local changes last count safety owner
 	require_workspace
+	owner="$(lock_owner)"
+	if [ -n "$owner" ] && studio_running "$owner"; then
+		say "A studio command is running in this workspace now. Ask for status again when it
+has finished."
+		return 0
+	fi
 	if [ -e "$STATE/update" ]; then
 		say "AN UPDATE WAS INTERRUPTED before it had been checked."
 		say "To put the game and art back as they were: close Godot, then run  .\\studio get-updates"
@@ -934,6 +1152,7 @@ cmd_status() {
 
 cmd_backup() {
 	require_workspace
+	take_lock
 	require_branch
 	require_no_unfinished_update
 	push_backup
