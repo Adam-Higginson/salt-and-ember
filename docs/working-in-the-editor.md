@@ -656,6 +656,7 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.
 - `get-updates` checks that the project imports, the story checker passes and the opening scene starts. It does **not** open your other scenes, so a mistake in one shows only when you play there.
+- It reads Godot's error lines, excusing the ones a healthy project prints today. A new art pack that prints a different one would stop an update (your workspace is put back): show Claude the line.
 - `studio` reads Godot's command line to see what it has open. A window it can't place stops `go-back` and `get-updates` even if it's another project's. A headless run started with `--path .` is ignored, even in your workspace. How an editor opened from the Project Manager looks hasn't been checked on your PC.
 - `checkpoint` refuses files over 50 MB.
 

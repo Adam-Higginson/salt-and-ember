@@ -60,6 +60,8 @@ if [ "$where $step" = "staging start" ]; then
 	echo 'ERROR: Failed loading resource: res://my things/m.tres.'
 fi
 [ "$step" = import ] || echo 'ERROR: 2 resources still in use at exit (run with --verbose for details).'
+# A first import of the real art says this of models that lack a texture.
+[ "$where $step" != "workspace import" ] || echo 'ERROR: Resource file not found: res:// (expected type: Texture2D)'
 mode=pass
 [ "${STUB_AT:-}" = "$where $step" ] && mode="${STUB_MODE:-pass}"
 case $mode in

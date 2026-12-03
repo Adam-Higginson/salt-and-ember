@@ -438,6 +438,12 @@ push_backup() {
 first_problem() {
 	local where="$1" step="$2" log="$3" folder="$4" lines names
 	lines="$(grep -E "$FAILURE_LINES" "$log" | tr -d '\r' || true)"
+	if [ "$step" = import ]; then
+		# A third-party model naming a texture it hasn't got asks for the empty path
+		# "res://". A first import of the art prints dozens of these.
+		lines="$(printf '%s\n' "$lines" \
+			| grep -vxE 'ERROR: Resource file not found: res:// \(expected type: [A-Za-z0-9]+\)' || true)"
+	fi
 	if [ "$step" = check ]; then
 		# The checker runs as a lone script, where autoload names don't compile: a
 		# healthy game prints exactly these.
