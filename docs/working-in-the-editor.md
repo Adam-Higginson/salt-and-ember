@@ -57,7 +57,7 @@ In PowerShell, in the workspace folder:
 | `.\studio checkpoints` | Lists your checkpoints, newest first, with their numbers |
 | `.\studio go-back 3` | Makes the workspace as it was at checkpoint 3. Where you were is checkpointed first, so nothing is lost. Close Godot first |
 | `.\studio go-back 3 data/dialogue/cutscene_demo.dlg` | Brings back one file |
-| `.\studio get-updates` | Brings in the latest game and art. Close Godot first. It takes a few minutes |
+| `.\studio get-updates` | Brings in the latest game and art. Close Godot first. It takes a few minutes, and checks that the project imports, the story checker passes and the opening scene starts |
 | `.\studio status` | What you've changed, and what isn't backed up |
 | `.\studio backup` | Sends any checkpoints the backup doesn't have |
 
@@ -65,7 +65,10 @@ In PowerShell, in the workspace folder:
 - **Going back across an update:** a checkpoint from before an update can't be restored whole, because that would undo the update. Bring back single files, or ask Claude. A file the update also changed is refused too.
 - **If an update fails:** your workspace is as it was. Show Claude the message.
 - **If an update was interrupted** (a power cut, a closed window): `.\studio status` says so, and `.\studio get-updates` puts things back.
-- **Art isn't in checkpoints.** New or changed art is only safe once it's in the art repository: ask Claude to back it up. `go-back` tells you if the art has moved since, and leaves it alone.
+- **Close Godot** for `go-back` and `get-updates`. They also refuse when a Godot is running and `studio` can't tell which project it has open (a Project Manager window, say): close every Godot window.
+- **One command at a time.** A second one started while another is running is refused.
+- **Where checkpoints go:** only to a private repository of yours on GitHub, checked before every send. If it can't be checked (no internet), the checkpoint is still saved, and says it isn't backed up.
+- **Art isn't in checkpoints.** New or changed art is only safe once it's in the art repository: ask Claude to back it up (it does that from your workspace only when you say so). `go-back` tells you if the art has moved since, and leaves it alone.
 - **Not covered:** edits you haven't saved in Godot; ignored folders (`.godot` is rebuilt, and new art is as above); your save games (Godot keeps them outside the project); anything since the last successful backup, if the PC is lost.
 - **A new PC, or a broken workspace:** Claude can rebuild it from the backup (`studio setup <folder> --from-backup <address>`).
 
@@ -652,8 +655,8 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.
-- `get-updates` checks that the project imports, the story checker passes and the game starts. It can't see a mistake that only shows when you play, or a broken script that nothing loads.
-- `studio` knows Godot is open by the folder in its command line. The Project Manager puts it there; a Godot started by typing `godot -e` inside the folder isn't seen.
+- `get-updates` checks that the project imports, the story checker passes and the opening scene starts. It does **not** open your other scenes, so a mistake in one shows only when you play there.
+- `studio` reads Godot's command line to see what it has open. A window it can't place stops `go-back` and `get-updates` even if it's another project's. A headless run started with `--path .` is ignored, even in your workspace. How an editor opened from the Project Manager looks hasn't been checked on your PC.
 - `checkpoint` refuses files over 50 MB.
 
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.

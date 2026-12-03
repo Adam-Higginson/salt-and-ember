@@ -1310,3 +1310,5 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 **`.gdignore`.** An empty file with this name makes Godot ignore its folder: nothing in it is imported or shown in the FileSystem dock. Ours is in `docs/img/`, so the guide's pictures leave no `.import` files behind.
 
 **Headless Godot doesn't fail loudly.** `godot_console.exe --headless` ends with exit code 0 even when a script has a parse error, so you have to read what it prints. `tools/studio/studio.sh` does, for `--import`, the story checker and `--quit-after`.
+
+**A missing resource isn't always a "Parse Error".** A `load()` of a file that isn't there prints a plain `ERROR: Resource file not found:` or `ERROR: Failed loading resource:`, and the game carries on. A scene that still points at a missing file also prints a `Parse Error` line for it. The studio's checks look for all of these.
