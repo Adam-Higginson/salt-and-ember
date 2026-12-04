@@ -39,7 +39,7 @@ A point is a spot where the player can press E: a crate to look in, a thing to r
 
 1. In the **Scene** panel, click the thing it belongs to.
 2. In the Quest panel, press **New interaction point**. It appears on that thing, as an orange box with its prompt.
-3. Set its **Prompt**, and what it does: **Plays** (a conversation or section), **Sets a flag**, **Then**. A point that only finishes a stage needs nothing here: set **Plays** or a **Then** so that pressing E does something you can see.
+3. Set its **Prompt**, and what it does: **Plays** (a conversation or section), **Sets a flag**, **Then**. A point that only finishes a stage needs nothing here; set **Plays** or a **Then** if you want pressing E to do something you can see.
 4. Save the location with **Ctrl+S**. The point is part of the location, not of the quest.
 
 The box is how close the player must be. To make it bigger, change **Reach Size** in the Inspector.
