@@ -12,6 +12,8 @@ signal view_moved
 
 ## How dark the part the game won't show is.
 const OUTSIDE: Color = Color(0.0, 0.0, 0.0, 0.45)
+## And around a shot's picture, where the view behind would only confuse.
+const AROUND_PICTURE: Color = Color(0.05, 0.055, 0.065, 0.93)
 ## How much narrower than the game's shape a view is before it crops a shot.
 const SLACK: float = 0.01
 ## Room kept clear at the top of the view for Godot's own buttons, design pixels.
@@ -122,10 +124,11 @@ func _draw() -> void:
 	var frame: Rect2 = GameFrame.rect_in(size)
 	if not frame.has_area() or not draws_frame():
 		return
-	draw_rect(Rect2(0, 0, size.x, frame.position.y), OUTSIDE)
-	draw_rect(Rect2(0, frame.end.y, size.x, size.y - frame.end.y), OUTSIDE)
-	draw_rect(Rect2(0, frame.position.y, frame.position.x, frame.size.y), OUTSIDE)
-	draw_rect(Rect2(frame.end.x, frame.position.y, size.x - frame.end.x, frame.size.y), OUTSIDE)
+	var shade: Color = AROUND_PICTURE if showing_shot() else OUTSIDE
+	draw_rect(Rect2(0, 0, size.x, frame.position.y), shade)
+	draw_rect(Rect2(0, frame.end.y, size.x, size.y - frame.end.y), shade)
+	draw_rect(Rect2(0, frame.position.y, frame.position.x, frame.size.y), shade)
+	draw_rect(Rect2(frame.end.x, frame.position.y, size.x - frame.end.x, frame.size.y), shade)
 	draw_rect(frame.grow(SeStyle.px(1)), SeStyle.EMBER, false, SeStyle.px(2))
 
 

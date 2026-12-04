@@ -130,8 +130,7 @@ func set_to_view() -> bool:
 	if target is Camera3D:
 		_services.say("“%s” now sees what's in the game frame." % said)
 	else:
-		_services.say("“%s” now looks from where you are. It's a marker shot, with the game's own "
-				% said + "lens: the monitor shows what it sees.")
+		_services.say("“%s” moved here. A marker shot keeps the game's lens: see the monitor." % said)
 	return true
 
 
@@ -193,7 +192,7 @@ func new_mark(title: String) -> Node3D:
 	if camera == null or _refuse(mark_problem(title)):
 		return null
 	var view: Transform3D = camera.global_transform
-	var hit: Variant = _services.editor.ray_hit(view.origin, -view.basis.z)
+	var hit: Variant = _services.editor.ground_hit(view.origin, -view.basis.z)
 	var change: SceneChange = StageEdits.new_mark(root(), title,
 			StageEdits.mark_placement(view, hit))
 	_services.editor.commit(change)
@@ -227,8 +226,14 @@ func put_at_mark(person: Node3D, mark: Node3D) -> bool:
 	var who: String = title_of(person)
 	var where: String = title_of(mark)
 	_services.editor.commit(StageEdits.put_at_mark(person as Node3D, mark, who, where))
-	_services.say("%s is at %s." % [who, where])
+	_services.say("%s: now on the mark “%s”." % [who, where])
 	return true
+
+
+## Why [param person] can't be stood on a mark, or "".
+func move_problem(person: Node) -> String:
+	var found: Node3D = root()
+	return StageEdits.move_problem(person, found) if found != null else "Open a 3D location first."
 
 
 ## The person being previewed, or null.

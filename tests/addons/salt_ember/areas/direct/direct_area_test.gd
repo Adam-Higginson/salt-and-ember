@@ -152,6 +152,47 @@ func test_moving_your_view_takes_a_marker_shot_s_picture_away() -> void:
 	assert_str(_overlay().badge()).is_equal("Moving: Door")
 
 
+func test_someone_who_cant_be_moved_isnt_offered_a_mark() -> void:
+	_stand_someone("Owned", "res://data/people/heron.tres", true)
+	_stand_someone("Inner", "res://data/people/wren.tres", false)
+	_services.location_opened(PATH)
+	await _show()
+
+	_services.workspace.set_selection(
+			WorkspaceThing.from_node(_room.get_node("Inner"), _room))
+	await get_tree().process_frame
+
+	var card: Dictionary = _first("card")
+	assert_str(str(card["meta"])).contains("another scene")
+	var actions: Array = card["actions"]
+	assert_array(actions.map(
+			func(action: Dictionary) -> String: return action["label"])) \
+			.contains_exactly(["Preview a performance…"])
+
+	_services.workspace.set_selection(
+			WorkspaceThing.from_node(_room.get_node("ByTheDoor"), _room))
+	await get_tree().process_frame
+	_services.commands.run(SeDirectArea.PUT_SOMEONE)
+
+	var offered: Array = _first("picker")["items"]
+	assert_array(offered.map(func(item: Dictionary) -> String: return item["id"])) \
+			.contains_exactly(["Owned"])
+
+
+# Someone in the room: part of it if [param owned], else of a scene inside it.
+func _stand_someone(node_name: String, person: String, owned: bool) -> void:
+	var script: GDScript = GDScript.new()
+	script.source_code = "extends Node3D\nvar person: Resource\n"
+	script.reload()
+	var someone: Node3D = Node3D.new()
+	someone.name = node_name
+	someone.set_script(script)
+	someone.set(&"person", load(person))
+	_room.add_child(someone)
+	if owned:
+		someone.owner = _room
+
+
 # A stand-in for the editor's 3D view, [param size] big, to draw over.
 func _give_a_view(size: Vector2) -> void:
 	_editor.panel = auto_free(Control.new())

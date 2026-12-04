@@ -239,7 +239,8 @@ func _refresh_card() -> void:
 			_card.set_content("Selected · person", title, _person_facts(node as Node3D))
 			if doing:
 				others.append(_button(PREVIEW, false, "Another…"))
-			others.append(_button(PUT_AT_MARK))
+			if _director.move_problem(node).is_empty():
+				others.append(_button(PUT_AT_MARK))
 			_card.set_actions(_button(STOP_PREVIEW if doing else PREVIEW, true), others)
 		WorkspaceThing.TIMELINE:
 			_card.set_content("Selected · timeline", title, _timeline_facts(thing))
@@ -272,8 +273,11 @@ func _person_facts(person: Node3D) -> String:
 	if _director.previewing() == person:
 		return "Doing [b]%s[/b], as a preview: the scene isn't changed." \
 				% WorkspaceNames.performance(_director.performing())
+	var stuck: String = _director.move_problem(person)
+	if not stuck.is_empty():
+		return stuck
 	var mark: String = _mark_under(person)
-	return "At [b]%s[/b]" % mark if not mark.is_empty() else "Not on a mark."
+	return "On the mark [b]%s[/b]" % mark if not mark.is_empty() else "Not on a mark."
 
 
 func _timeline_facts(thing: WorkspaceThing) -> String:
@@ -374,12 +378,18 @@ func _refresh_people(root: Node3D) -> void:
 		if node == null:
 			continue
 		var doing: bool = _director.previewing() == node
-		var state: String = WorkspaceNames.performance(_director.performing()) if doing \
-				else _mark_under(node)
+		var state: String = ""
+		if doing:
+			state = WorkspaceNames.performance(_director.performing())
+		elif thing.id == "lantern":
+			state = "by your shoulder"
+		elif _director.move_problem(node).is_empty():
+			state = _mark_under(node)
 		var row: SeListRow = SeListRow.new(thing.title, state,
 				services.editor.icon(&"CharacterBody3D"))
 		row.selected = subject != null and subject.node_path == thing.node_path
 		row.chosen.connect(_select.bind(thing.node_path))
+		row.activated.connect(_choose_for.bind(PREVIEW, thing.node_path, row))
 		if doing:
 			row.add_action(services.editor.icon(&"Stop"), "Stop preview", _director.stop_preview)
 		else:
@@ -480,7 +490,11 @@ func _choose_for(what: StringName, node_path: String, anchor: Control) -> void:
 			_picker.set_items(items)
 		PUT_SOMEONE:
 			for person: WorkspaceThing in direct.people(location):
-				items.append(SePickerItem.new(person.node_path, person.title, "", person.id))
+				if _director.move_problem(_director.node_at(person.node_path)).is_empty():
+					items.append(SePickerItem.new(person.node_path, person.title, "", person.id))
+			if items.is_empty():
+				services.say("Nobody here can be put on a mark.", true)
+				return
 			_picker.set_items(items)
 		PREVIEW:
 			var person: Node = _director.node_at(node_path)

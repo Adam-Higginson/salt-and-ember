@@ -17,7 +17,7 @@ var size_of_view: Vector2 = Vector2(1280, 720)
 ## The view's overlay panel and Preview box, if a test gives them.
 var panel: Control = null
 var preview: CheckBox = null
-## What a ray into the open location meets, or null.
+## Where a look into the open location comes down, or null.
 var hit: Variant = null
 ## The animations opened, as "player:animation".
 var animations: Array[String] = []
@@ -98,7 +98,7 @@ func preview_box() -> CheckBox:
 	return preview
 
 
-func ray_hit(_from: Vector3, _direction: Vector3) -> Variant:
+func ground_hit(_from: Vector3, _direction: Vector3) -> Variant:
 	return hit
 
 

@@ -1,0 +1,99 @@
+extends GameTestSuite
+## The monitor: which shot it is looking from, scrubbing a shot's move, and
+## what it says when it has nothing to show.
+
+const PATH: String = "res://scenes/direct_monitor_room.tscn"
+
+var _editor: SeFakeEditor
+var _services: SeServices
+var _monitor: SeMonitor
+
+
+func before_test() -> void:
+	_editor = SeFakeEditor.new()
+	_services = SeServices.new(_editor)
+	_editor.root = _build_room()
+	_editor.root_path = PATH
+	_services.location_opened(PATH)
+	_monitor = auto_free(SeMonitor.new(_services))
+	_monitor.size = Vector2(340, 400)
+	add_child(_monitor)
+
+
+func after_test() -> void:
+	_services.shutdown()
+	await get_tree().process_frame
+
+
+func test_it_looks_from_the_line_s_shot() -> void:
+	_monitor.show_line_shot(PATH, "wide")
+
+	assert_str(str(_monitor.se_report()["shot"])).is_equal("Wide")
+	assert_vector(_camera().global_position).is_equal_approx(
+			Vector3(0, 1, 3), Vector3.ONE * 0.001)
+
+
+func test_a_shot_that_moves_can_be_scrubbed() -> void:
+	_monitor.show_line_shot(PATH, "wide")
+	assert_str(str(_monitor.se_report()["caption"])).contains("0.0 of 2.0 s")
+
+	_scrub().value = 2.0
+
+	assert_str(str(_monitor.se_report()["caption"])).contains("2.0 of 2.0 s")
+	assert_vector(_camera().global_position).is_equal_approx(
+			Vector3(0, 1, 1), Vector3.ONE * 0.001)
+
+
+func test_a_free_line_says_the_game_s_camera_is_used() -> void:
+	_monitor.show_line_shot(PATH, "free")
+
+	assert_bool(_monitor.se_report()["showing"]).is_false()
+	assert_str(str(_monitor.se_report()["notice"])).contains("own camera")
+
+
+func test_a_shot_somewhere_else_offers_to_open_it() -> void:
+	_monitor.show_line_shot("res://scenes/workshop/workshop.tscn", "wide")
+
+	var notice: Dictionary = _monitor.se_report()["notice"]
+	assert_str(str(notice["action"])).starts_with("Open ")
+
+
+func test_live_with_nothing_running_says_to_play() -> void:
+	_monitor.set_mode(SeMonitor.LIVE)
+
+	assert_str(str(_monitor.se_report()["notice"])).contains("Play a moment")
+
+
+func _camera() -> Camera3D:
+	return _monitor.find_children("*", "Camera3D", true, false)[0]
+
+
+func _scrub() -> HSlider:
+	return _monitor.find_children("*", "HSlider", true, false)[0]
+
+
+# A room with one camera shot and a move that pushes it in over two seconds.
+func _build_room() -> Node3D:
+	var room: Node3D = auto_free(Node3D.new())
+	room.name = "Room"
+	room.scene_file_path = PATH
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.position = Vector3(0, 1, 3)
+	shot.add_to_group(&"shots")
+	room.add_child(shot)
+	var clip: Animation = Animation.new()
+	clip.length = 2.0
+	var track: int = clip.add_track(Animation.TYPE_VALUE)
+	clip.track_set_path(track, NodePath("Wide:position"))
+	clip.track_insert_key(track, 0.0, Vector3(0, 1, 3))
+	clip.track_insert_key(track, 2.0, Vector3(0, 1, 1))
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"push_in", clip)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Moves"
+	player.add_to_group(&"clips")
+	player.add_animation_library(&"", library)
+	room.add_child(player)
+	add_child(room)
+	return room

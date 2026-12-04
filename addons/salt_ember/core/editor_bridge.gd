@@ -4,6 +4,11 @@ extends RefCounted
 ## The one place the workspace talks to [EditorInterface]. Everything else
 ## asks this, so tests can give it a stand-in and run outside the editor.
 
+## The least a surface's normal points up to be something to stand on.
+const FLOOR_NORMAL: float = 0.7
+## How far back from a wall [method ground_hit] looks down, metres.
+const STEP_BACK: float = 0.4
+
 
 ## The editor's own theme: the kit builds its look from it.
 func theme() -> Theme:
@@ -135,19 +140,38 @@ func preview_box() -> CheckBox:
 	return null
 
 
-## Where a line from [param from] towards [param direction] first meets
-## something solid in the open location, or null if it meets nothing.
-func ray_hit(from: Vector3, direction: Vector3) -> Variant:
+## Where someone could stand along a line from [param from] towards [param
+## direction] in the open location, or null: the first solid thing it meets, or
+## the ground below it if that is a wall or a side. People
+## ([CharacterBody3D]s) are looked through.
+func ground_hit(from: Vector3, direction: Vector3) -> Variant:
 	var root: Node3D = edited_root() as Node3D
 	if root == null:
 		return null
-	var space: PhysicsDirectSpaceState3D = root.get_world_3d().direct_space_state
-	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(
-			from, from + direction.normalized() * 100.0))
-	return hit.get("position")
+	var skip: Array[RID] = []
+	for body: Node in root.find_children("*", "CharacterBody3D", true, false):
+		skip.append((body as CharacterBody3D).get_rid())
+	var along: Vector3 = direction.normalized()
+	var met: Dictionary = _ray(root, from, from + along * 100.0, skip)
+	if met.is_empty():
+		return null
+	var normal: Vector3 = met["normal"]
+	if normal.y >= FLOOR_NORMAL:
+		return met["position"]
+	# Step back towards the viewer, clear of the side, and look down.
+	var at: Vector3 = met["position"]
+	var above: Vector3 = at - along * STEP_BACK
+	return _ray(root, above, above + Vector3.DOWN * 100.0, skip).get("position")
 
 
 ## Opens [param animation] of [param player] in the Animation panel.
 func open_animation(player: AnimationPlayer, animation: StringName) -> void:
 	player.assigned_animation = animation
 	select_node(player)
+
+
+# What the segment from [param from] to [param to] meets first, as
+# [method PhysicsDirectSpaceState3D.intersect_ray] says it.
+static func _ray(root: Node3D, from: Vector3, to: Vector3, skip: Array[RID]) -> Dictionary:
+	return root.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, skip))
