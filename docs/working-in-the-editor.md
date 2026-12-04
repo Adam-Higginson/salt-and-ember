@@ -59,14 +59,14 @@ In PowerShell, in the workspace folder:
 | `.\studio go-back 3 data/dialogue/cutscene_demo.dlg` | Brings back one file |
 | `.\studio get-updates` | Brings in the latest game and art. Close Godot first. It takes a few minutes, and checks that the project imports, the story checker passes and the opening scene starts |
 | `.\studio status` | What you've changed, and what isn't backed up |
-| `.\studio updates-waiting` | Says what `get-updates` would bring in, without bringing it. Takes a few seconds and changes nothing |
+| `.\studio updates-waiting` | Says what `get-updates` would bring in, without bringing it. Takes a few seconds and leaves your files alone |
 | `.\studio backup` | Sends any checkpoints the backup doesn't have |
 
 `updates-waiting` answers in short `name=value` lines, written for the workspace panel: `waiting=2` and a `change=` line for each, `art_waiting=yes` for new art, `checked=no` if GitHub couldn't be reached.
 
 - **From the workspace panel** (its Studio area is still to come, #350), these will be buttons:
   - **Checkpoint** saves everything in Godot, then makes the checkpoint (`checkpoint --from-editor`). It refuses whatever `checkpoint` refuses.
-  - **Get updates** opens a window of its own and closes Godot (`get-updates --reopen`). The update runs there with every check, then Godot opens again, updated or not. **Keep that window open**; closing it while it's still waiting for Godot cancels. If Godot hasn't closed after five minutes, nothing is updated.
+  - **Get updates** opens a window of its own and closes Godot (`get-updates --reopen`). The update runs there with every check, then Godot opens again, updated or not. **Keep that window open**; closing it while it's still waiting for Godot cancels. If Godot hasn't closed after five minutes, or another Godot is still open that might have your workspace, nothing is updated, and the window says which.
 - **Publishing:** ask Claude, for example "publish the twin's new lines". Claude lists what you've changed and you choose. It goes file by file: two changes in the same file go together. Until the pull request is merged and you've run `get-updates`, leave those files alone, or the update may report a clash.
 - **Going back across an update:** a checkpoint from before an update can't be restored whole, because that would undo the update. Bring back single files, or ask Claude. A file the update also changed is refused too.
 - **If an update fails:** your workspace is as it was. Show Claude the message.
@@ -693,7 +693,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
 
-## Known limits (3 December 2026)
+## Known limits (4 December 2026)
 
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
@@ -703,7 +703,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - `studio` reads Godot's command line to see what it has open. A window it can't place stops `go-back` and `get-updates` even if it's another project's. A headless run started with `--path .` is ignored, even in your workspace. How an editor opened from the Project Manager looks hasn't been checked on your PC.
 - `checkpoint` refuses files over 50 MB.
 - `updates-waiting` needs the internet. For art it only says that there is something new, not what.
-- `get-updates --reopen` doesn't open Godot again if it can't tell whether a Godot already has your workspace open, or if the update didn't finish: its window stays open and says what to do. It has run on a throwaway copy, not yet in your workspace.
+- `get-updates --reopen` doesn't open Godot again if it can't tell whether a Godot already has your workspace open, or if the update didn't finish: its window stays open and says what to do. If you cancel Godot's closing (a "save changes?" box, say), the update still starts if Godot closes within five minutes: close the update window to cancel. It has run on a throwaway copy, not yet in your workspace.
+- Your Git signs commits. A checkpoint made from the editor may ask for your passphrase in a box of its own; this hasn't been tried on your PC.
 
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
