@@ -229,28 +229,15 @@ func test_a_cue_the_game_drops_doesnt_split_a_menu() -> void:
 
 
 func test_removing_a_section_takes_every_question_waiting_on_it() -> void:
-	var source: String = "? morning
-# note
-? night
-~ spare
-heron: S.
-
-~ other
-heron: O.
-"
+	var source: String = "? morning\n# note\n? night\n~ spare\nheron: S.\n\n~ other\nheron: O.\n"
 	var document: DlgDocument = DlgDocument.from_text(source, true)
 
 	assert_object(document.remove_section(&"spare")).is_not_null()
-	assert_str(document.text()).is_equal("~ other
-heron: O.
-")
+	assert_str(document.text()).is_equal("~ other\nheron: O.\n")
 
 
 func test_a_stray_question_is_never_put_onto_something_else() -> void:
-	var source: String = "~ a
-heron: A.
-? night
-"
+	var source: String = "~ a\nheron: A.\n? night\n"
 	var document: DlgDocument = DlgDocument.from_text(source, true)
 
 	assert_object(document.add_section(&"b")).is_null()
@@ -260,15 +247,7 @@ heron: A.
 
 func test_an_edit_never_wakes_a_second_section_of_the_same_name() -> void:
 	# The game ignores the second "~ a", so "x: 3." belongs to b.
-	var source: String = "~ start
--> a
-~ a
-x: 1.
-~ b
-x: 2.
-~ a
-x: 3.
-"
+	var source: String = "~ start\n-> a\n~ a\nx: 1.\n~ b\nx: 2.\n~ a\nx: 3.\n"
 	var document: DlgDocument = DlgDocument.from_text(source)
 
 	assert_object(document.rename_section(&"a", &"c")).is_null()
@@ -277,10 +256,7 @@ x: 3.
 
 
 func test_a_broken_cue_with_a_question_can_still_be_mended() -> void:
-	var document: DlgDocument = DlgDocument.from_text("~ start
-? night
-@shot
-")
+	var document: DlgDocument = DlgDocument.from_text("~ start\n? night\n@shot\n")
 
 	assert_object(document.set_cue_args(3, PackedStringArray(["stove_nook"]))).is_not_null()
 	assert_array(document.errors()).is_empty()
