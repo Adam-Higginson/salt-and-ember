@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_preset")
+chapter = "Home"
 title = "Home: ready to cook the stew"
 order = 30
 note = "Fish, herbs, chain and bells done: the stew is next, at the cottage."

@@ -26,12 +26,16 @@ static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 		waters.begin_at_opening(preset.home_entry == BeatPreset.HomeEntry.ASHORE)
 
 
-## Puts the player at the preset's spawn and starts its cutscene, once the
-## scene is ready. Returns what each step said, so the log can show it.
+## Puts the player at the preset's spawn, jumps its quest to its stage and
+## starts its cutscene, once the scene is ready. The stage is set before the
+## cutscene so the cutscene sees it. Returns what each step said, so the log
+## can show it.
 static func settle(preset: BeatPreset, commands: DebugCommands) -> PackedStringArray:
 	var said: PackedStringArray = PackedStringArray()
 	if preset.spawn != &"":
 		said.append(commands.goto_mark(String(preset.spawn)))
+	if preset.quest != &"" and preset.stage != &"":
+		said.append(commands.set_quest_stage(preset.quest, preset.stage))
 	if preset.run != "":
 		said.append(commands.run_cutscene(preset.run))
 	return said

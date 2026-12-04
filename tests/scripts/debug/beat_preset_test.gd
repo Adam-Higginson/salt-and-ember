@@ -139,3 +139,46 @@ func test_the_home_beats_put_the_errand_where_the_flags_say_with_no_rewards() ->
 		BeatStarter.prepare(BeatLibrary.find(id), stand_in, state, book)
 		assert_bool(book.is_active(&"home_errand")).override_failure_message(id).is_true()
 		assert_str(String(book.current_stage(&"home_errand").id)).is_equal(cases[id])
+
+
+func test_the_kind_is_worked_out_unless_it_is_said() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	assert_int(preset.shown_kind()).is_equal(BeatPreset.Kind.PLAY)
+	preset.run = "home_wake"
+	assert_int(preset.shown_kind()).is_equal(BeatPreset.Kind.CUTSCENE)
+	preset.quest = &"home_errand"
+	assert_int(preset.shown_kind()).is_equal(BeatPreset.Kind.QUEST)
+	preset.kind = BeatPreset.Kind.CONVERSATION
+	assert_int(preset.shown_kind()).is_equal(BeatPreset.Kind.CONVERSATION)
+	assert_int(BeatLibrary.find(&"home_opening").shown_kind()).is_equal(
+			BeatPreset.Kind.CUTSCENE)
+
+
+func test_a_missing_quest_or_stage_is_a_problem() -> void:
+	var registry: StoryRegistry = StoryRegistry.load_default()
+	var preset: BeatPreset = BeatPreset.new()
+	preset.stage = &"stew"
+	assert_str(preset.problems(registry)[0]).contains("names no quest")
+	preset.quest = &"no_such_quest"
+	assert_str(preset.problems(registry)[0]).contains("no_such_quest")
+	preset.quest = &"home_errand"
+	preset.stage = &"no_such_stage"
+	assert_str(preset.problems(registry)[0]).contains("no_such_stage")
+	preset.stage = &"stew"
+	assert_array(preset.problems(registry)).is_empty()
+
+
+func test_settling_jumps_the_presets_quest_to_its_stage() -> void:
+	var state: DialogueState = DialogueState.new()
+	var book: QuestBook = QuestBook.new(state, QuestBook.load_all())
+	book.tree = null
+	var commands: DebugCommands = DebugCommands.new(get_tree(), state,
+			StoryRegistry.load_default(), book)
+	var preset: BeatPreset = BeatPreset.new()
+	preset.quest = &"home_errand"
+	preset.stage = &"chain"
+
+	var said: PackedStringArray = BeatStarter.settle(preset, commands)
+
+	assert_str(String(book.current_stage(&"home_errand").id)).is_equal("chain")
+	assert_str(said[0]).contains("chain")

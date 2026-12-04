@@ -142,10 +142,19 @@ func _quest(rest: PackedStringArray) -> String:
 ".join(lines) if not lines.is_empty() else "No quests in data/quests yet."
 	if rest[0].to_lower() != "set" or rest.size() < 3:
 		return _fail("quest, or quest set <quest> <stage>.")
-	var why: String = _quests.set_stage(StringName(rest[1]), StringName(rest[2]))
+	return set_quest_stage(StringName(rest[1]), StringName(rest[2]))
+
+
+## Jumps quest [param quest] to [param stage] (no actions run), as
+## [code]quest set[/code] does. Returns where it now is, or what went wrong.
+func set_quest_stage(quest: StringName, stage: StringName) -> String:
+	ok = true
+	if _quests == null:
+		return _fail("There are no quests here.")
+	var why: String = _quests.set_stage(quest, stage)
 	if not why.is_empty():
 		return _fail(why)
-	return _quests.status(StringName(rest[1]))
+	return _quests.status(quest)
 
 
 func _list_flags() -> String:
