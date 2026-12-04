@@ -36,3 +36,22 @@ This is the detailed flow behind the short rules in CLAUDE.md. The rules in CLAU
   - Set status: `gh project item-edit --project-id PVT_kwHOABMmCs4Blqh2 --id <item-id> --field-id PVTSSF_lAHOABMmCs4Blqh2zhkWd0E --single-select-option-id <option>`
     - Options: Todo `f75ad846`, In Progress `47fc9ee4`, In Review `cb535e89`, Done `98236657`
 
+## Publishing from the user's workspace (#344)
+The user authors in their own clone, `C:\Godot\Projects\salt-and-ember-studio`, on its branch `studio`, saving checkpoints with `studio`. The rules for it are in CLAUDE.md ("The user's workspace"). Publishing is you taking the changes they choose into a normal PR. It needs no write to the workspace.
+
+1. **Read it without touching it**, from your own worktree on a new branch from `origin/main`:
+   `git fetch origin`, then `git fetch C:/Godot/Projects/salt-and-ember-studio studio`. `FETCH_HEAD` is their latest checkpoint. First ask them to save in Godot and checkpoint: `git -C C:/Godot/Projects/salt-and-ember-studio --no-optional-locks status --short` shows what isn't in one.
+2. **The workspace must contain the current `origin/main`:** `git merge-base --is-ancestor origin/main FETCH_HEAD`. If it doesn't, stop and ask them to run `.\studio get-updates`. This is what makes taking files whole safe: they can't undo engineering work.
+3. **List what's unpublished:** `git diff --stat origin/main FETCH_HEAD`. Group it into features in plain words and let them choose.
+4. **Selection is per file.** Say so: features that share a file (often `home_waters.tscn`, `data/story/registry.txt`) go together unless you split it by hand.
+   - Take the chosen files with `git checkout FETCH_HEAD -- <files>` (`git rm` for ones they deleted). Include each new file's `.uid` or `.import` companion.
+5. **Check the branch:** the story checker (`tools/story/check.sh`), the headless start, `./run_tests.sh`, and that every art path the chosen files name is in the art repo (with the art cloned, run `git -C assets/third_party fetch`, then):
+   `grep -ohE 'res://assets/third_party/[^"#]+' <files> | sort -u | sed 's|res://assets/third_party/||' | while read -r p; do git -C assets/third_party cat-file -e "origin/main:$p" 2>/dev/null || echo "MISSING from the art repo: $p"; done`
+   The checker has known blind spots (see the editor guide), so don't call the checks complete.
+   - **Art that is missing from the art repo** has to be backed up first. Ask the user: with their OK in this conversation you may commit and push those files (with their `.import` companions, never `add -A`) inside the workspace's `assets/third_party/`, to `restaurant-assets` only. This is the one exception to never pushing there (CLAUDE.md), and it doesn't extend to the game repo.
+6. **PR as usual:** content only (scenes, `.dlg`, data) gets CI; scripts included gets Codex.
+7. **After the merge** their next `get-updates` brings it back: the published files are identical on both sides, and unpublished work stays. Tell them to leave the published files alone until then, or the update may report a clash.
+
+**Before an engineering task changes a scene**, check the workspace for unpublished changes to it, and agree the order with the user:
+`git fetch C:/Godot/Projects/salt-and-ember-studio studio`, then `git diff --stat origin/main...FETCH_HEAD -- <scene>`, plus the `status` command above.
+

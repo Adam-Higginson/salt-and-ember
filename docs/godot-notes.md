@@ -1304,3 +1304,11 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 **Who leans and who nudges.** `QuestGuide` (a node you drag in; `scripts/story/quest/quest_guide.gd`) moves its `lead` Marker3D to the current stage's `hint_target` (a person id like `fisherman`, or the name of a Marker3D in the group `marks`) and keeps it in the lantern's `lantern_leads_to` group. A `nudge` is a moment in the quest's remarks `.dlg` file (listed in `DialogueLibrary.REMARK_FILES`).
 
 **Listing a folder of resources.** `DirAccess.get_files_at("res://data/quests")` works in the editor; in an exported game each `.tres` is listed as `.tres.remap`, so the ending is trimmed before loading (`QuestBook.load_all`, like `BeatLibrary`).
+
+## The studio workspace (#344)
+
+**`.gdignore`.** An empty file with this name makes Godot ignore its folder: nothing in it is imported or shown in the FileSystem dock. Ours is in `docs/img/`, so the guide's pictures leave no `.import` files behind.
+
+**Headless Godot doesn't fail loudly.** `godot_console.exe --headless` ends with exit code 0 even when a script has a parse error, so you have to read what it prints. `tools/studio/studio.sh` does, for `--import`, the story checker and `--quit-after`.
+
+**A missing resource isn't always a "Parse Error".** A `load()` of a file that isn't there prints a plain `ERROR: Resource file not found:` or `ERROR: Failed loading resource:`, and the game carries on. A scene that still points at a missing file also prints a `Parse Error` line for it. The studio's checks look for all of these.

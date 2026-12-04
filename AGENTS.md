@@ -49,6 +49,14 @@ The full flow (branch, PR, Codex, merge, board commands) is in `.claude/skills/p
 - `CLAUDE.md` is the Claude Code copy of these rules. Change it with this file.
 - Open issues only when the user agrees to them (use the `Prototype` or `MVP: Prologue` milestone); otherwise suggest follow-ups and bugs to the user.
 
+## The user's workspace
+- `C:\Godot\Projects\salt-and-ember-studio` (and its `-staging` copy) is the **user's own**: where they author in Godot, run by `tools/studio/studio.sh` (`docs/working-in-the-editor.md`, "Your workspace"). You may read it and `git fetch` from it.
+- Write there only when the user asks in this conversation, only after they have saved in Godot, with a checkpoint before and after (`.\studio checkpoint "..."`).
+- Never switch branches, reset, clean, stash, pull, rebase or push there (`studio` itself sends checkpoints to the private backup). Never run Godot on it except to read the user's open editor, and never `project_run` it (it saves open scenes).
+- **One exception, to back up art:** when the user authorises it in the current conversation, you may commit and push inside the workspace's `assets/third_party/`, to the private art repo (`restaurant-assets`) and nowhere else, staging only the files meant to be backed up. It never lets you push the workspace's game repo: nothing from the game workspace goes to the public repo except through a pull request.
+- **Enforced:** it's a separate clone, pushing from it to the public game repo is disabled, and `studio` sends checkpoints only to a private repository of the user's. **Everything else is only this rule.**
+- Publishing their work is in `.claude/skills/pr-flow/SKILL.md`. Before a task changes a scene, check the workspace for unpublished changes to it and agree the order with the user.
+
 ## Workflow
 - After each change, run the project headless to catch script errors:
   `C:\Godot\godot_console.exe --headless --path . --quit-after 300`

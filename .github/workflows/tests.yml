@@ -51,6 +51,11 @@ jobs:
           mv /home/runner/godot/${package} "$GODOT"
           chmod u+x "$GODOT"
 
+      # The user's workspace commands (#344). It needs only Git and bash (Godot
+      # is stubbed), so it runs first and fails fast.
+      - name: Test the studio commands
+        run: bash tools/studio/test_studio.sh
+
       - name: Import the project
         run: |
           "$GODOT" --version
