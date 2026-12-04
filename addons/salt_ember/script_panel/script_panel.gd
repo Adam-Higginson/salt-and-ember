@@ -911,7 +911,8 @@ func _step_through(back: bool) -> void:
 # A choice made in a popup or a banner leaves the keyboard nowhere: bring it
 # back, so that the next Ctrl+Z means the conversation and not the scene.
 func _keep_keyboard() -> void:
-	if is_visible_in_tree() and not has_focus_inside():
+	# Never taken from somewhere the user has since clicked.
+	if is_visible_in_tree() and get_viewport().gui_get_focus_owner() == null:
 		grab_focus()
 
 

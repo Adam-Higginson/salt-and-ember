@@ -238,15 +238,46 @@ func test_undo_takes_typing_back_before_it_means_the_conversation() -> void:
 func test_the_keyboard_stays_after_a_section_is_clicked() -> void:
 	_write(TEXT + "\n~ later\ntwin: Third.\n")
 	var panel: SeScriptPanel = await _laid_out()
-	var pill: Button = null
-	for node: Node in panel.find_children("*", "Button", true, false):
-		if (node as Button).text == "Later":
-			pill = node as Button
 
-	await _click(pill)
+	await _click(_button(panel, "Later"))
 
 	assert_str(String(panel.section())).is_equal("later")
 	assert_bool(panel.has_focus_inside()).is_true()
+
+
+func test_clicking_away_keeps_the_words_and_leaves_the_keyboard_there() -> void:
+	var panel: SeScriptPanel = await _laid_out()
+	var elsewhere: LineEdit = auto_free(LineEdit.new())
+	add_child(elsewhere)
+	elsewhere.position = Vector2(1000.0, 10.0)
+	elsewhere.size = Vector2(200.0, 40.0)
+	var line: DlgLine = panel.model().sections()[0].statements[1]
+	await _click(panel.card_view().field_for(line.id))
+	SeDriver.type_text(get_tree().root, "Kept.")
+
+	await _click(elsewhere)
+
+	assert_str(panel.model().text()).contains("twin: Kept.")
+	# Or the next Ctrl+Z would undo the conversation instead of what's there.
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(elsewhere)
+
+
+func test_the_keyboard_stays_after_each_of_the_banners_buttons() -> void:
+	var panel: SeScriptPanel = await _laid_out()
+	panel.grab_focus()
+	_run(SeScriptPanel.COMMAND_LINE)
+	await _settle()
+	for label: String in ["Compare", "Take theirs", "Keep mine"]:
+		if label == "Keep mine":
+			_run(SeScriptPanel.COMMAND_UNDO)
+		_write(TEXT.replace("Second.", "Theirs, before %s." % label))
+		_services.documents.check_disk()
+		await _settle()
+
+		await _click(_button(panel, label))
+
+		assert_bool(panel.has_focus_inside()) \
+				.override_failure_message("The keyboard left after %s" % label).is_true()
 
 
 func test_a_conversation_that_has_gone_says_so_and_offers_another() -> void:
@@ -280,6 +311,15 @@ func _laid_out() -> SeScriptPanel:
 	panel.size = Vector2(900.0, 700.0)
 	await _settle()
 	return panel
+
+
+func _button(panel: SeScriptPanel, label: String) -> Button:
+	for node: Node in panel.find_children("*", "Button", true, false):
+		var button: Button = node as Button
+		if button.text == label and button.is_visible_in_tree():
+			return button
+	fail("No button %s on screen." % label)
+	return null
 
 
 func _settle() -> void:
