@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_preset")
+chapter = "Home"
 title = "Home: free on the island"
 order = 20
 note = "Skips the title and the cutscene: you start the errand on the jetty."

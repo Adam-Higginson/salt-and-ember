@@ -81,7 +81,7 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 |---|---|
 | F6 | Run the open scene. With a beat on its `StartAtBeat` node, it starts there |
 | F1 | Overlay: scene, where you are, what's playing, flags, quests and a log |
-| F3 | Beat picker: press a number or click |
+| F3 | Moment picker, by chapter: press a moment's key (1 to 9, then A to Z), use arrows and Enter, or click |
 | F4 or ` | Console. Type `help` |
 | F7 | Restart the last beat from clean |
 | F8 | Replay the last cutscene in place, re-reading its `.dlg` file |
@@ -662,10 +662,13 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.
 
-- **Make one:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
+- **Make one:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Chapter**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
+- **Chapter** groups moments in the F3 picker, chapters in the order of their first moment. A moment with none is listed under **Other**.
+- **Kind** says whether it's a cutscene, a conversation, play or a quest. Leave it on **Auto** and it is worked out.
+- **Quest** and **Stage** (a quest in `data/quests` and one of its stages) jump that quest to the stage once the scene is up, before the cutscene starts, running none of its rewards.
 - **Use it:** F3 in the game, `beat <name>` in the console, or drag it onto a scene's `StartAtBeat` node for F6.
 - A beat clears every flag, then sets its own, so it always starts the same way.
-- There are four today, all on the home island.
+- The home island's are in the chapter **Home**.
 
 ## The checker
 

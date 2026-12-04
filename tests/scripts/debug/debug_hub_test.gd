@@ -46,3 +46,14 @@ func _hub() -> StubHub:
 	add_child(hub)
 	auto_free(hub)
 	return hub
+
+
+func test_the_picker_keys_go_past_nine() -> void:
+	assert_int(DebugHub.picker_index(KEY_1)).is_equal(0)
+	assert_int(DebugHub.picker_index(KEY_9)).is_equal(8)
+	assert_int(DebugHub.picker_index(KEY_A)).is_equal(9)
+	assert_int(DebugHub.picker_index(KEY_F3)).is_equal(-1)
+	for index: int in 35:
+		var key: Key = OS.find_keycode_from_string(DebugHub.picker_key_name(index))
+		assert_int(DebugHub.picker_index(key)).is_equal(index)
+	assert_str(DebugHub.picker_key_name(35)).is_empty()

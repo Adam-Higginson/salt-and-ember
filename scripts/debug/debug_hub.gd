@@ -5,7 +5,8 @@ extends CanvasLayer
 ##
 ##   F1               the overlay: scene, player, what's playing, the flags
 ##                    (changed ones glow) and the event log
-##   F3               the beat picker: press 1 to 9 to start at that beat
+##   F3               the moment picker, by chapter: press a moment's key (1 to
+##                    9, then A to Z), or use the arrows and Enter
 ##   F4 or `          the console (see [DebugCommands]); Enter runs a line,
 ##                    Esc closes, Up and Down bring back old lines
 ##   F7               restart the beat: loads the scene again with the last
@@ -29,6 +30,8 @@ const LOG_SHOW_SECONDS: float = 6.0
 const FONT_SIZE: int = 10
 ## Log lines the screen shows.
 const LOG_LINES: int = 12
+## How tall the picker's list can be before it scrolls, in the game's pixels.
+const PICKER_HEIGHT: float = 200.0
 ## How often the overlay's text is rebuilt, in seconds.
 const REFRESH_SECONDS: float = 0.25
 
@@ -112,8 +115,8 @@ func _input(event: InputEvent) -> void:
 		restart_beat()
 	elif key.keycode == KEY_ESCAPE and (_picker.visible or _console.visible):
 		_close_windows()
-	elif _picker.visible and key.keycode >= KEY_1 and key.keycode <= KEY_9:
-		var index: int = key.keycode - KEY_1
+	elif _picker.visible and picker_index(key.keycode) >= 0:
+		var index: int = picker_index(key.keycode)
 		if index < _picker_beats.size():
 			var chosen: BeatPreset = _picker_beats[index]
 			_close_windows()
@@ -158,6 +161,26 @@ func settle(preset: BeatPreset) -> void:
 	for said: String in BeatStarter.settle(preset, commands):
 		log.add("beat", said)
 
+
+
+## The moment a key picks in the F3 picker: 1 to 9 for the first nine, then A
+## to Z. -1 for any other key.
+static func picker_index(keycode: Key) -> int:
+	if keycode >= KEY_1 and keycode <= KEY_9:
+		return keycode - KEY_1
+	if keycode >= KEY_A and keycode <= KEY_Z:
+		return 9 + keycode - KEY_A
+	return -1
+
+
+## The key named on the picker's [param index]th moment, or "" past the end of
+## the keys (click it, or use the arrows).
+static func picker_key_name(index: int) -> String:
+	if index < 9:
+		return str(index + 1)
+	if index < 35:
+		return char("A".unicode_at(0) + index - 9)
+	return ""
 
 
 func _on_node_added(node: Node) -> void:
@@ -302,28 +325,56 @@ func _toggle_picker() -> void:
 		_close_windows()
 		return
 	_close_windows()
-	_picker_beats = BeatLibrary.all()
 	for child: Node in _picker_list.get_children():
+		_picker_list.remove_child(child)
 		child.queue_free()
-	var heading: Label = Label.new()
-	heading.text = "Start at a beat (press its number)"
-	heading.add_theme_font_size_override(&"font_size", FONT_SIZE)
-	_picker_list.add_child(heading)
-	for index: int in mini(_picker_beats.size(), 9):
-		var preset: BeatPreset = _picker_beats[index]
-		var button: Button = Button.new()
-		button.text = "%d  %s: %s" % [index + 1, preset.id(), preset.title]
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.add_theme_font_size_override(&"font_size", FONT_SIZE)
-		button.add_theme_constant_override(&"h_separation", 4)
-		button.pressed.connect(_on_picked.bind(preset))
-		_picker_list.add_child(button)
-	if _picker_beats.is_empty():
-		var none: Label = Label.new()
-		none.text = "No beats in data/beats yet."
-		none.add_theme_font_size_override(&"font_size", FONT_SIZE)
-		_picker_list.add_child(none)
+	var presets: Array[BeatPreset] = BeatLibrary.all()
+	_picker_beats = []
+	_picker_list.add_child(_picker_text("Start at a moment (press its key, or use arrows and Enter)"))
+	var column: VBoxContainer = VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override(&"separation", 1)
+	var first: Button = null
+	for chapter: String in BeatLibrary.chapters_in(presets):
+		var heading: Label = _picker_text(chapter)
+		heading.add_theme_color_override(&"font_color", Color("#ffd866"))
+		column.add_child(heading)
+		for preset: BeatPreset in BeatLibrary.in_chapter_of(presets, chapter):
+			var button: Button = _picker_button(preset, _picker_beats.size())
+			_picker_beats.append(preset)
+			column.add_child(button)
+			if first == null:
+				first = button
+	if presets.is_empty():
+		column.add_child(_picker_text("No moments in data/beats yet."))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(column)
+	_picker_list.add_child(scroll)
 	_open(_picker)
+	scroll.custom_minimum_size = Vector2(
+			column.get_combined_minimum_size().x + 8.0,
+			minf(column.get_combined_minimum_size().y, PICKER_HEIGHT))
+	if first != null:
+		first.grab_focus.call_deferred()
+
+
+func _picker_text(text: String) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	return label
+
+
+func _picker_button(preset: BeatPreset, index: int) -> Button:
+	var button: Button = Button.new()
+	button.text = "%s  %s: %s" % [picker_key_name(index), preset.id(), preset.title]
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	button.add_theme_constant_override(&"h_separation", 4)
+	button.pressed.connect(_on_picked.bind(preset))
+	return button
 
 
 func _on_picked(preset: BeatPreset) -> void:

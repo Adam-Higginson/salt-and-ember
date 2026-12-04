@@ -1,3 +1,4 @@
+@tool
 class_name BeatPreset
 extends Resource
 ## A named story moment to start at (#325): which scene to play, which flags
@@ -6,6 +7,10 @@ extends Resource
 ## [code]data/beats[/code]), fill it in in the Inspector, and it shows up in
 ## the beat picker (F3) and the console's [code]beat[/code] command. Put it on
 ## a [StartAtBeat] node and F6 on a scene starts there.
+##
+## [code]@tool[/code] so the editor workspace (#350) can read one. The
+## workspace must not call [method problems] (it reads dialogue files with
+## scripts that don't run in the editor): the story check does that.
 
 ## How a home-waters beat opens. Other scenes ignore it.
 enum HomeEntry {
@@ -17,10 +22,28 @@ enum HomeEntry {
 	ASHORE,
 }
 
+## What playing the moment shows you, for lists that mark each one.
+enum Kind {
+	## Worked out from what the moment does (see [method shown_kind]).
+	AUTO,
+	CUTSCENE,
+	CONVERSATION,
+	PLAY,
+	QUEST,
+}
+
+## The heading for moments that have no [member chapter].
+const NO_CHAPTER: String = "Other"
+
 ## What the picker shows.
 @export var title: String = ""
+## The run of moments it belongs to; moments are listed under it, chapters in
+## the order of their first moment. Empty puts it under "Other".
+@export var chapter: String = ""
 ## Where it sits in the picker: lower comes first, then by file name.
 @export var order: int = 0
+## Whether this is a cutscene, a conversation, play or a quest. Auto guesses.
+@export var kind: Kind = Kind.AUTO
 ## What this beat is for, one line.
 @export_multiline var note: String = ""
 ## The scene to play. Empty means whichever scene is running.
@@ -36,6 +59,11 @@ enum HomeEntry {
 ## A cutscene to play once the scene is up: a file in data/dialogue, or
 ## "file.section" to start at a section. Empty plays nothing.
 @export var run: String = ""
+## A quest (a file name in data/quests) this moment is about. With [member
+## stage] set, starting the moment jumps the quest to that stage.
+@export var quest: StringName = &""
+## The quest stage the moment starts at. Needs [member quest].
+@export var stage: StringName = &""
 
 
 ## The id the console and the picker use: the file's name without its ending,
@@ -46,9 +74,27 @@ func id() -> StringName:
 	return StringName(title.to_lower().replace(" ", "_"))
 
 
+## [member chapter], or [constant NO_CHAPTER] if it has none.
+func chapter_label() -> String:
+	return chapter if not chapter.is_empty() else NO_CHAPTER
+
+
+## [member kind], or if that is [code]AUTO[/code] a guess: a quest, a cutscene
+## (it runs one, or opens home waters on one) or else play.
+func shown_kind() -> Kind:
+	if kind != Kind.AUTO:
+		return kind
+	if quest != &"":
+		return Kind.QUEST
+	if not run.is_empty() or home_entry == HomeEntry.OPENING:
+		return Kind.CUTSCENE
+	return Kind.PLAY
+
+
 ## Everything wrong with this preset, one sentence each: a flag that isn't
 ## in [param registry], a flag that is a fact, a scene or cutscene file that
-## isn't there, a section that doesn't exist. Empty if it's fine.
+## isn't there, a section or a quest stage that doesn't exist. Empty if it's
+## fine.
 func problems(registry: StoryRegistry) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	for flag: StringName in flags:
@@ -57,14 +103,34 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 			found.append("flag: %s" % why)
 	if scene != "" and not ResourceLoader.exists(scene):
 		found.append("scene: %s isn't there" % scene)
-	if run != "":
-		var parts: PackedStringArray = run.split(".", false, 1)
-		if parts.is_empty():
-			found.append("run: '%s' names no cutscene" % run)
-			return found
-		var tree: DialogueTree = DialogueLibrary.find(StringName(parts[0]))
-		if tree == null:
-			found.append("run: there's no cutscene called '%s'" % parts[0])
-		elif parts.size() > 1 and not tree.has_section(StringName(parts[1])):
-			found.append("run: '%s' has no section '%s'" % [parts[0], parts[1]])
+	_check_run(found)
+	_check_quest(found)
 	return found
+
+
+func _check_run(found: PackedStringArray) -> void:
+	if run == "":
+		return
+	var parts: PackedStringArray = run.split(".", false, 1)
+	if parts.is_empty():
+		found.append("run: '%s' names no cutscene" % run)
+		return
+	var tree: DialogueTree = DialogueLibrary.find(StringName(parts[0]))
+	if tree == null:
+		found.append("run: there's no cutscene called '%s'" % parts[0])
+	elif parts.size() > 1 and not tree.has_section(StringName(parts[1])):
+		found.append("run: '%s' has no section '%s'" % [parts[0], parts[1]])
+
+
+func _check_quest(found: PackedStringArray) -> void:
+	if quest == &"":
+		if stage != &"":
+			found.append("stage: '%s' names no quest" % stage)
+		return
+	for each: Quest in QuestBook.load_all():
+		if each.id != quest:
+			continue
+		if stage != &"" and each.stage(stage) == null:
+			found.append("stage: quest '%s' has no stage '%s'" % [quest, stage])
+		return
+	found.append("quest: there's no quest called '%s'" % quest)
