@@ -92,6 +92,9 @@ var _last_player: Player3D = null
 var _last_speaker: Crewmate = null
 ## Whether what's in the box was said in passing (see [method say_aside]).
 var _aside: bool = false
+## What was said in passing, and who by.
+var _aside_text: String = ""
+var _aside_speaker: StringName = &""
 var _last_was_cutscene: bool = false
 
 
@@ -228,6 +231,55 @@ func where() -> String:
 	return "%s%s, line %d" % [_tree_id, DialogueLibrary.ENDING, _runner.line_number()]
 
 
+## The line of the script file showing: the line being said, the choice the
+## cursor is on, or the cue the script is waiting at. 0 when nothing's under way.
+func line_number() -> int:
+	if not _active:
+		return 0
+	if _runner.line != null:
+		return _runner.line.line_number
+	if _runner.is_choosing():
+		return _runner.choices[_selected].line_number
+	return _runner.line_number()
+
+
+## The words on screen: the line being said, the choice the cursor is on, or
+## something said in passing. "" when there are none (a cue is working).
+func shown_text() -> String:
+	if not _active:
+		return ""
+	if _aside:
+		return _aside_text
+	if _runner.line != null:
+		return _runner.line.text
+	if _runner.is_choosing():
+		return _runner.choices[_selected].text
+	return ""
+
+
+## Who says [method shown_text]: a [Person]'s id, or &"" for a narrator or
+## when nothing is said.
+func shown_speaker() -> StringName:
+	if not _active:
+		return &""
+	if _aside:
+		return _aside_speaker
+	if _runner.line != null:
+		return _runner.line.speaker
+	if _runner.is_choosing():
+		return DialogueStep.HERO
+	return &""
+
+
+## Whether the script is waiting for the player to press something: to read
+## on from a line, or to pick a choice. A cue that holds it for a press
+## ([code]@wait_for[/code]) isn't counted here.
+func is_waiting_for_player() -> bool:
+	if not _active or _runner.is_held():
+		return false
+	return _runner.line != null or _runner.is_choosing()
+
+
 ## Makes the script wait for [param by], a node acting on a cue, until it
 ## calls [method release] with the number this returns. Returns -1, holding
 ## nothing, if nothing's under way or a cutscene is being skipped (so
@@ -304,6 +356,8 @@ func stop() -> void:
 ## [SpeechCues].
 func say_aside(speaker_id: StringName, text: String) -> void:
 	_aside = true
+	_aside_text = text
+	_aside_speaker = speaker_id
 	if box != null:
 		box.show_line(_people.find_person(speaker_id), text, true, false)
 

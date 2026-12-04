@@ -75,6 +75,7 @@ func execute(line: String) -> String:
 ## Puts the player at the mark called [param mark_name]. Marks are the
 ## markers in the group "marks"; any other node of that name will do too.
 func goto_mark(mark_name: String) -> String:
+	ok = true
 	if mark_name.is_empty():
 		return _fail("goto what? Give a mark's name.")
 	var spot: Node3D = _find_spot(mark_name)
@@ -89,6 +90,7 @@ func goto_mark(mark_name: String) -> String:
 
 ## Plays the cutscene [param target], "file" or "file.section".
 func run_cutscene(target: String) -> String:
+	ok = true
 	if target.is_empty():
 		return _fail("run what? Give a file, or file.section.")
 	var parts: PackedStringArray = target.split(".", false, 1)

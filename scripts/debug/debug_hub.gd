@@ -9,11 +9,17 @@ extends CanvasLayer
 ##                    9, then A to Z), or use the arrows and Enter
 ##   F4 or `          the console (see [DebugCommands]); Enter runs a line,
 ##                    Esc closes, Up and Down bring back old lines
-##   F7               restart the beat: loads the scene again with the last
-##                    beat started (from F3, the console or F6)
+##   F7               restart the moment: loads the scene again with the last
+##                    moment started (from F3, the console, F6 or the editor
+##                    workspace)
+##   F8               replay the last cutscene or conversation in place, after
+##                    you edit its .dlg
 ##
-## (F8, in a scene with [CutsceneKeys], replays the last cutscene in place
-## after you edit its .dlg; F7 starts the whole beat clean.)
+## F7 and F8 are also Godot's own Pause and Stop keys: with Godot's defaults,
+## F8 closes the game. The workspace (#350) offers to move Godot's keys.
+##
+## The editor workspace drives the same functions over a live link (see
+## [WorkspaceLink]), and can start the game at a moment (see [LaunchRequest]).
 ##
 ## The log records flags changing, cutscenes starting, cues firing and
 ## triggers going off. In a released game this node frees itself and nothing
@@ -42,13 +48,20 @@ var commands: DebugCommands = null
 ## The last beat started, with F3, the console or a scene's [StartAtBeat] (F6):
 ## what F7 starts again.
 var last_beat: BeatPreset = null
+## What the last start asked for beyond its moment (a section, a quest stage),
+## or null: F7 asks for the same again.
+var last_request: LaunchRequest = null
 ## The beat to start in the next scene to load, if one is on its way.
 var pending: BeatPreset = null
+## The extras to settle [member pending] with, or null.
+var pending_request: LaunchRequest = null
 ## The path of the scene [member pending] is for.
 var pending_scene: String = ""
 ## The instance id of the scene root the hub last started a beat on. A
 ## [StartAtBeat] in that scene stands aside: the beat you chose wins.
 var chosen_root_id: int = 0
+## The live link to the editor workspace, or null (no debugger, or a test).
+var link: WorkspaceLink = null
 
 var _flag_changed_at: Dictionary[StringName, float] = {}
 var _history: PackedStringArray = PackedStringArray()
@@ -68,6 +81,29 @@ var _console: PanelContainer = null
 var _console_line: LineEdit = null
 
 
+func _init() -> void:
+	# Before the main scene loads, so problems while it loads are sent too.
+	if OS.is_debug_build() and not Engine.is_editor_hint() and _link_wanted():
+		WorkspaceLink.collect_problems()
+
+
+# Autoloads join the tree before the main scene does, and are ready after it:
+# so anything that must see the scene arrive is set up here.
+func _enter_tree() -> void:
+	if not OS.is_debug_build():
+		return
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+	# Only the real hub talks to the editor: tests make their own.
+	if get_parent() != get_tree().root or name != &"DebugTools":
+		return
+	if _link_wanted() and link == null:
+		link = WorkspaceLink.new()
+		link.hub = self
+		add_child(link)
+	take_launch_request(LaunchRequest.PATH, EngineDebugger.is_active())
+
+
 func _ready() -> void:
 	if not OS.is_debug_build():
 		queue_free()
@@ -78,7 +114,6 @@ func _ready() -> void:
 			Game.quests)
 	commands.beat_starter = start_beat
 	_build_screen()
-	get_tree().node_added.connect(_on_node_added)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	Game.quests.started.connect(_on_quest_started)
 	Game.quests.stage_done.connect(_on_quest_stage_done)
@@ -86,7 +121,7 @@ func _ready() -> void:
 	Game.quests.finished.connect(_on_quest_finished)
 	Game.quests.action_ran.connect(_on_quest_action_ran)
 	log.added.connect(_on_log_added)
-	log.add("debug", "F1 overlay, F3 beats, F4 console, F7 restart beat")
+	log.add("debug", "F1 overlay, F3 moments, F4 console, F7 restart, F8 replay")
 
 
 func _process(delta: float) -> void:
@@ -104,15 +139,18 @@ func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
+	# F7 and F8 with Shift or Ctrl are Godot's own once its keys are moved.
 	if key.keycode == KEY_F1:
 		_overlay.visible = not _overlay.visible
 	elif key.keycode == KEY_F3:
 		_toggle_picker()
 	elif key.keycode == KEY_F4 or key.physical_keycode == KEY_QUOTELEFT:
 		_toggle_console()
-	elif key.keycode == KEY_F7:
-		_close_windows()
+	elif key.get_keycode_with_modifiers() == KEY_F7:
 		restart_beat()
+	elif InputMap.has_action(CutsceneKeys.REPLAY_ACTION) \
+			and key.is_action_pressed(CutsceneKeys.REPLAY_ACTION, false, true):
+		replay_cutscene()
 	elif key.keycode == KEY_ESCAPE and (_picker.visible or _console.visible):
 		_close_windows()
 	elif _picker.visible and picker_index(key.keycode) >= 0:
@@ -128,16 +166,20 @@ func _input(event: InputEvent) -> void:
 
 ## Starts at [param preset]: sets it to be applied to the scene it names (or
 ## the running one) and loads that scene afresh, so the beat always starts the
-## same way.
-func start_beat(preset: BeatPreset) -> void:
+## same way. [param request], if given, names a section or quest stage in place
+## of the moment's own. The picker, the console, F7 and the editor all end here.
+func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
+	_close_windows()
 	last_beat = preset
-	var path: String = preset.scene
+	last_request = request
+	var path: String = scene_path(preset.scene)
 	if path == "" and get_tree().current_scene != null:
 		path = get_tree().current_scene.scene_file_path
 	if path == "":
-		log.add("beat", "%s: no scene to load" % preset.id())
+		report("%s: there's no scene to load." % preset.id())
 		return
 	pending = preset
+	pending_request = request
 	pending_scene = path
 	log.add("beat", "%s (%s)" % [preset.id(), path.get_file()])
 	get_tree().paused = false
@@ -147,20 +189,89 @@ func start_beat(preset: BeatPreset) -> void:
 ## Starts the last beat again (F7), clean: the scene loads afresh. Returns
 ## whether there was a beat to restart.
 func restart_beat() -> bool:
+	_close_windows()
 	if last_beat == null:
 		log.add("beat", "no beat to restart (F3 to pick one)")
+		if link != null:
+			link.report("No moment to restart yet: start one first.")
 		return false
-	start_beat(last_beat)
+	start_beat(last_beat, last_request)
 	return true
 
 
-## Does the part of the preset that needs a ready scene: the spawn and the
-## cutscene. Logs what each said.
-func settle(preset: BeatPreset) -> void:
-	last_beat = preset
-	for said: String in BeatStarter.settle(preset, commands):
-		log.add("beat", said)
+## Starts the moment [param request] names, as the editor workspace asks.
+## Returns whether there is such a moment.
+func start_launch(request: LaunchRequest) -> bool:
+	var preset: BeatPreset = BeatLibrary.find(request.moment)
+	if preset == null:
+		report("There's no moment called '%s'." % request.moment)
+		return false
+	start_beat(preset, request)
+	return true
 
+
+## Replays the last cutscene or conversation in place, reading its file afresh
+## (F8; see [method Conversation.replay]). Returns whether anything started.
+func replay_cutscene() -> bool:
+	_close_windows()
+	var conversation: Conversation = Conversation.find(self)
+	if conversation != null and conversation.replay():
+		log.add("beat", "replaying %s" % conversation.talking)
+		return true
+	report("Nothing to replay: no cutscene or conversation has played here yet.")
+	return false
+
+
+## Called as the game starts, before the main scene's nodes are ready: if the
+## editor left a request (see [LaunchRequest]), the scene it is starting is
+## set up for that moment, so it is up in one load. Returns whether it was.
+func take_launch_request(path: String, debugger_active: bool) -> bool:
+	var request: LaunchRequest = LaunchRequest.take(path, debugger_active,
+			Time.get_unix_time_from_system())
+	if request == null:
+		return false
+	var preset: BeatPreset = BeatLibrary.find(request.moment)
+	if preset == null:
+		report("There's no moment called '%s'." % request.moment)
+		return false
+	var main: Node = get_tree().current_scene
+	var running: String = main.scene_file_path if main != null else ""
+	var wanted: String = scene_path(preset.scene)
+	if running.is_empty() or (not wanted.is_empty() and wanted != running):
+		report("%s starts in %s, but the game started %s, so it wasn't applied."
+				% [preset.id(), wanted.get_file(), running.get_file()])
+		return false
+	last_beat = preset
+	last_request = request
+	pending = preset
+	pending_request = request
+	pending_scene = running
+	log.add("beat", "%s (%s), asked for by the editor" % [preset.id(), running.get_file()])
+	return true
+
+
+## Something the tools couldn't do: logged, and told to the workspace.
+func report(text: String) -> void:
+	log.add("error", text)
+	if link != null:
+		link.report(text)
+
+
+## [param scene] as a [code]res://[/code] path: the Inspector may save a
+## [code]uid://[/code] one.
+static func scene_path(scene: String) -> String:
+	return ResourceUID.ensure_path(scene) if scene.begins_with("uid://") else scene
+
+
+## Does the part of the preset that needs a ready scene: the spawn, the quest
+## stage and the cutscene. Logs what each said.
+func settle(preset: BeatPreset, request: LaunchRequest = null) -> void:
+	last_beat = preset
+	last_request = request
+	for said: String in BeatStarter.settle(preset, commands, request):
+		log.add("beat", said)
+	if link != null:
+		link.moment_started(preset.id())
 
 
 ## The moment a key picks in the F3 picker: 1 to 9 for the first nine, then A
@@ -183,14 +294,22 @@ static func picker_key_name(index: int) -> String:
 	return ""
 
 
+static func _link_wanted() -> bool:
+	return WorkspaceLink.is_wanted(EngineDebugger.is_active(), OS.get_cmdline_args())
+
+
 func _on_node_added(node: Node) -> void:
+	if link != null:
+		link.watch(node)
 	if pending != null and node.get_parent() == get_tree().root \
 			and node.scene_file_path == pending_scene:
 		var preset: BeatPreset = pending
+		var request: LaunchRequest = pending_request
 		pending = null
+		pending_request = null
 		chosen_root_id = node.get_instance_id()
-		BeatStarter.prepare(preset, node, Game.dialogue, Game.quests)
-		node.ready.connect(_settle_after_ready.bind(preset), CONNECT_ONE_SHOT)
+		BeatStarter.prepare(preset, node, Game.dialogue, Game.quests, request)
+		node.ready.connect(_settle_after_ready.bind(preset, request), CONNECT_ONE_SHOT)
 		return
 	var conversation: Conversation = node as Conversation
 	if conversation != null:
@@ -208,10 +327,10 @@ func _on_node_added(node: Node) -> void:
 		trigger.played.connect(_on_trigger_played.bind(trigger))
 
 
-func _settle_after_ready(preset: BeatPreset) -> void:
+func _settle_after_ready(preset: BeatPreset, request: LaunchRequest) -> void:
 	# A frame later, so every node's own start-up has finished.
 	await get_tree().process_frame
-	settle(preset)
+	settle(preset, request)
 
 
 func _on_flag_changed(flag: StringName, value: int) -> void:
@@ -430,7 +549,7 @@ func _open(window: Control) -> void:
 
 
 func _close_windows() -> void:
-	if not (_picker.visible or _console.visible):
+	if _picker == null or not (_picker.visible or _console.visible):
 		return
 	_picker.visible = false
 	_console.visible = false
