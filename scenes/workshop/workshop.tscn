@@ -143,7 +143,7 @@ preset = ExtResource("beat")
 environment = SubResource("Air")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.7809, -0.4877, 0.3904, 0, 0.6249, 0.7807, -0.6247, -0.6096, 0.488, 4, 8, 5)
+transform = Transform3D(0.78086881, -0.48771195, 0.39036003, 0, 0.62488094, 0.78072006, -0.62469505, -0.60963994, 0.48795004, 4, 8, 5)
 light_color = Color(1, 0.94, 0.84, 1)
 shadow_enabled = true
 
@@ -271,16 +271,16 @@ position = Vector3(0, 0, 0)
 [node name="Shots" type="Node3D" parent="."]
 
 [node name="TheWholeRoom" type="Marker3D" parent="Shots" groups=["shots"]]
-transform = Transform3D(0.7926, -0.1991, 0.5763, 0, 0.9452, 0.3266, -0.6097, -0.2588, 0.7492, 5.5, 4, 6)
+transform = Transform3D(0.79262399, -0.19910774, 0.57628406, 0, 0.94517614, 0.32656097, -0.60971076, -0.25884006, 0.74916928, 5.5, 4, 6)
 
 [node name="TwinClose" type="Marker3D" parent="Shots" groups=["shots"]]
-transform = Transform3D(0.7241, -0.1057, 0.6815, 0, 0.9882, 0.1533, -0.6897, -0.111, 0.7156, 0.2, 1.6, 0.8)
+transform = Transform3D(0.72413793, -0.10574988, 0.68149924, 0, 0.9881739, 0.15333733, -0.68965517, -0.11103738, 0.71557421, 0.2, 1.6, 0.8)
 
 [node name="AtTheWindow" type="Marker3D" parent="Shots" groups=["shots"]]
-transform = Transform3D(0.9037, 0.0703, -0.4223, 0, 0.9864, 0.1642, 0.4281, -0.1484, 0.8915, 2, 1.8, -0.8)
+transform = Transform3D(0.90373784, 0.07029945, -0.42227468, 0, 0.98642408, 0.16421793, 0.42808634, -0.14840996, 0.89146877, 2, 1.8, -0.8)
 
 [node name="LowAndWide" type="Camera3D" parent="Shots" groups=["shots"]]
-transform = Transform3D(0.9013, -0.0559, -0.4297, 0, 0.9917, -0.1289, 0.4333, 0.1162, 0.8937, -2.4, 0.8, 2.2)
+transform = Transform3D(0.90125242, -0.05585332, -0.4296795, 0, 0.9916571, -0.12890385, 0.43329443, 0.11617491, 0.89373336, -2.4, 0.8, 2.2)
 fov = 55
 
 [node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
