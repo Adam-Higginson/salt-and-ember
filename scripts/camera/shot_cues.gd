@@ -8,9 +8,10 @@ extends CueHandler
 ## back with a glide, and [code]@shot free cut[/code] with a cut. A
 ## conversation with no [code]@shot[/code] never moves the camera.
 ##
-## A shot is a [Marker3D] placed where the camera should be, in the group
-## [constant GROUP], named for the cue: the marker [code]StoveNook[/code]
-## answers [code]@shot stove_nook[/code].
+## A shot is a [Marker3D] or a [Camera3D] placed where the camera should be,
+## in the group [constant GROUP], named for the cue: the node
+## [code]StoveNook[/code] answers [code]@shot stove_nook[/code]. A Camera3D
+## also brings its field of view, and can be framed with the editor's Preview.
 
 ## The cue this listens for.
 const CUE: StringName = &"shot"
@@ -18,7 +19,7 @@ const CUE: StringName = &"shot"
 const FREE: String = "free"
 ## The word after a shot's name that cuts to it instead of gliding.
 const CUT: String = "cut"
-## The group shot markers are in.
+## The group shots are in.
 const GROUP: StringName = &"shots"
 
 ## The player whose camera it moves.
@@ -29,9 +30,15 @@ func cues() -> Array[StringName]:
 	return [CUE]
 
 
-## The shot marker called [param shot_name], or null.
-func find_shot(shot_name: String) -> Marker3D:
-	return find_marker(GROUP, shot_name)
+## The shot called [param shot_name], a [Marker3D] or a [Camera3D], or null.
+func find_shot(shot_name: String) -> Node3D:
+	if not is_inside_tree():
+		return null
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		if (node is Marker3D or node is Camera3D) \
+				and String(node.name).to_snake_case() == shot_name:
+			return node as Node3D
+	return null
 
 
 func _perform(_cue: StringName, args: PackedStringArray) -> void:
@@ -41,9 +48,9 @@ func _perform(_cue: StringName, args: PackedStringArray) -> void:
 	if args.is_empty() or args[0] == FREE:
 		player.camera_rig.release_shot(cut)
 		return
-	var shot: Marker3D = find_shot(args[0])
+	var shot: Node3D = find_shot(args[0])
 	if shot == null:
-		warn("no shot called '%s' (a Marker3D in group '%s')" % [args[0], GROUP])
+		warn("no shot called '%s' (a Marker3D or Camera3D in group '%s')" % [args[0], GROUP])
 		return
 	player.camera_rig.hold_shot(shot, cut)
 

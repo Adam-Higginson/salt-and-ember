@@ -170,6 +170,23 @@ func test_a_shot_no_scene_has_is_an_error() -> void:
 	_assert_one_error(check, &"shot", "stove_nok")
 
 
+func test_a_camera_in_the_group_shots_is_a_shot() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", """
+[gd_scene format=3]
+
+[node name="Root" type="Node3D"]
+
+[node name="Reverse" type="Camera3D" parent="." groups=["shots"]]
+
+[node name="Spare" type="Camera3D" parent="."]
+""")
+	check.check_dialogue_text(&"talk", "~ start\n@shot reverse\n@shot spare\nheron: Hm.\n")
+
+	_assert_one_error(check, &"shot",
+			"@shot spare: no Marker3D or Camera3D in the group 'shots' is called that")
+
+
 func test_a_mark_no_scene_has_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_scene_text("res://scenes/x.tscn", _good_scene())

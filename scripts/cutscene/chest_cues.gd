@@ -70,7 +70,7 @@ var _sound: AudioStreamPlayer = null
 var _gift_shot: Marker3D = null
 ## The shot the camera was holding before the scene began (the captain's
 ## conversation by the stove), to go back to after; null for the free camera.
-var _shot_before: Marker3D = null
+var _shot_before: Node3D = null
 ## Whether a scene is under way (a chest opening or a gift held up), so the
 ## shot from before it is remembered once, not replaced by its own shots.
 var _staging: bool = false

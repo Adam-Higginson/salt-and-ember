@@ -755,7 +755,7 @@ func _mark(mark_name: String) -> Marker3D:
 	return (_sea.get_node("Story/ActorCues") as ActorCues).find_mark(mark_name)
 
 
-func _shot(shot_name: String) -> Marker3D:
+func _shot(shot_name: String) -> Node3D:
 	return (_sea.get_node("Story/ShotCues") as ShotCues).find_shot(shot_name)
 
 
