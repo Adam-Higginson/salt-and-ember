@@ -8,8 +8,10 @@ extends RefCounted
 var _history: UndoRedo = UndoRedo.new()
 
 
-## Starts an undo step on what [param context] belongs to.
-func create_action(label: String, _context: Object) -> void:
+## Starts an undo step on what [param context] belongs to. A step that writes
+## its own file passes [param marks_unsaved] as false, so Godot doesn't ask to
+## save anything on its account.
+func create_action(label: String, _context: Object, _marks_unsaved: bool = true) -> void:
 	_history.create_action(label)
 
 

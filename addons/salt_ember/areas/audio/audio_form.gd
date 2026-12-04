@@ -36,6 +36,8 @@ func _init(editor: SeEditor) -> void:
 	_titles = VBoxContainer.new()
 	lines.add_child(_titles)
 	_file = _button("Choose a sound file…", editor.icon(&"AudioStreamPlayer"), &"SeButton")
+	_file.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_file.clip_text = true
 	_file.pressed.connect(func() -> void: recording_wanted.emit())
 	lines.add_child(SeField.new("Sound file", _file))
 	_name = LineEdit.new()
@@ -153,5 +155,4 @@ func _button(text: String, icon: Texture2D, variation: StringName) -> Button:
 	button.text = text
 	button.icon = icon
 	button.theme_type_variation = variation
-	button.clip_text = true
 	return button

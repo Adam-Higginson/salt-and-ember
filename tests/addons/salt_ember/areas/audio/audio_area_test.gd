@@ -44,7 +44,7 @@ var _editor: SeFakeEditor
 var _services: SeServices
 var _hooks: FakeHooks
 var _view: SeDockView
-var _area: SeAudioArea
+var _area: SeAudioPanel
 
 
 func before_test() -> void:
@@ -73,10 +73,10 @@ func before_test() -> void:
 	_view = auto_free(SeDockView.new(_services))
 	_view.size = Vector2(640, 1400)
 	add_child(_view)
-	_area = _view.area(&"audio") as SeAudioArea
+	_services.show_area(&"audio")
+	_area = (_view.area(&"audio") as SeAudioArea).panel as SeAudioPanel
 	_hooks = FakeHooks.new()
 	_area.hooks = _hooks
-	_services.show_area(&"audio")
 	await _settle()
 
 
@@ -86,6 +86,21 @@ func after_test() -> void:
 	_services.shutdown()
 	await get_tree().process_frame
 	SeAudioTestFiles.remove(_folder)
+
+
+func test_the_panel_is_not_loaded_until_the_area_is_wanted() -> void:
+	var services: SeServices = SeServices.new(SeFakeEditor.new())
+	services.areas.assign(_services.areas)
+	var view: SeDockView = auto_free(SeDockView.new(services))
+	add_child(view)
+	var area: SeAudioArea = view.area(&"audio") as SeAudioArea
+
+	assert_object(area.panel).is_null()
+	assert_bool(services.commands.find(SeAudioArea.STOP_HERE).is_enabled()).is_false()
+	assert_bool(services.commands.run(SeAudioArea.NEW_TRACK)).is_true()
+	assert_object(area.panel).is_not_null()
+	assert_str(String(view.current_area())).is_equal("audio")
+	services.shutdown()
 
 
 func test_it_lists_the_music_and_the_sounds() -> void:
@@ -106,7 +121,7 @@ func test_searching_narrows_the_lists_and_says_when_nothing_matches() -> void:
 
 
 func test_choosing_a_track_shows_what_it_is_and_where_it_is_used() -> void:
-	_area.choose(SeAudioArea.Kind.MUSIC, "low_tide")
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
 	await _settle()
 
 	var card: Dictionary = _item("card")
@@ -115,12 +130,12 @@ func test_choosing_a_track_shows_what_it_is_and_where_it_is_used() -> void:
 
 
 func test_listening_plays_one_thing_and_stops() -> void:
-	_area.choose(SeAudioArea.Kind.MUSIC, "low_tide")
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
 	assert_bool(_services.commands.run(SeAudioArea.LISTEN)).is_true()
 	assert_bool(_area.audition.is_playing()).is_true()
 	var first: String = _area.audition.key()
 
-	_area.choose(SeAudioArea.Kind.SOUND, "bells")
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
 	_services.commands.run(SeAudioArea.LISTEN)
 	assert_str(_area.audition.key()).is_not_equal(first)
 	assert_int(_players(_area.audition)).is_equal(1)
@@ -130,7 +145,7 @@ func test_listening_plays_one_thing_and_stops() -> void:
 
 
 func test_listening_stops_when_the_area_is_left_or_the_game_starts() -> void:
-	_area.choose(SeAudioArea.Kind.MUSIC, "low_tide")
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
 	_services.commands.run(SeAudioArea.LISTEN)
 
 	_services.show_area(&"home")
@@ -146,7 +161,7 @@ func test_music_goes_before_the_chosen_line_with_the_chosen_fade() -> void:
 	assert_bool(_services.commands.find(SeAudioArea.ADD_MUSIC).is_enabled()).is_false()
 	_area.use_conversation(&"talk")
 	await _settle()
-	_area.choose(SeAudioArea.Kind.MUSIC, "low_tide")
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
 	_area.use_spot(_spot("Fisher: Sit down."))
 
 	assert_bool(_services.commands.run(SeAudioArea.ADD_MUSIC)).is_true()
@@ -165,7 +180,7 @@ func test_music_goes_before_the_chosen_line_with_the_chosen_fade() -> void:
 func test_undo_takes_the_cue_out_and_the_banner_says_so() -> void:
 	var before: String = _text()
 	_area.use_conversation(&"talk")
-	_area.choose(SeAudioArea.Kind.SOUND, "bells")
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
 	await _settle()
 	_services.commands.run(SeAudioArea.ADD_SOUND)
 	assert_str(_text()).contains("@sound bells\n")
@@ -208,7 +223,7 @@ func test_a_new_track_is_made_from_a_file_and_chosen() -> void:
 
 
 func test_a_sound_file_can_be_made_into_a_sound() -> void:
-	_area.choose(SeAudioArea.Kind.FILE, SeAudioTestFiles.RECORDING)
+	_area.choose(SeAudioPanel.Kind.FILE, SeAudioTestFiles.RECORDING)
 
 	assert_bool(_services.commands.run(SeAudioArea.SOUND_FROM_FILE)).is_true()
 
@@ -221,7 +236,7 @@ func test_a_sound_goes_on_the_open_location_s_timeline() -> void:
 	var root: Node3D = auto_free(SeAudioTestFiles.location())
 	add_child(root)
 	_editor.root = root
-	_area.choose(SeAudioArea.Kind.SOUND, "bells")
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
 	await _settle()
 
 	assert_bool(_services.commands.run(SeAudioArea.ADD_TO_TIMELINE)).is_true()
@@ -229,22 +244,31 @@ func test_a_sound_goes_on_the_open_location_s_timeline() -> void:
 	var clip: Animation = (root.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
 	assert_int(clip.find_track(^"BellsSound", Animation.TYPE_AUDIO)).is_greater_equal(0)
 	assert_array(_hooks.timelines).contains_exactly(["arrive"])
+	await _settle()
+	assert_array(_banners()).contains(
+			["Added “Bells” to Arrive, at the start. Ctrl+Z takes it out; save the location to keep it."])
+
+	_hooks.history.undo()
+	await _settle()
+
+	assert_int(clip.get_track_count()).is_equal(0)
+	assert_array(_banners()).contains(["Taken off the timeline again."])
 
 
 func test_a_location_with_no_timeline_cannot_take_a_sound() -> void:
-	_area.choose(SeAudioArea.Kind.SOUND, "bells")
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
 
 	assert_bool(_services.commands.find(SeAudioArea.ADD_TO_TIMELINE).is_enabled()).is_false()
 
 
 func test_a_deleted_track_is_no_longer_chosen() -> void:
-	_area.choose(SeAudioArea.Kind.MUSIC, "low_tide")
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
 
 	DirAccess.remove_absolute(_folder.path_join("music/low_tide.tres"))
 	_services.catalog.clear()
 	await _settle()
 
-	assert_int(_area.chosen_kind()).is_equal(SeAudioArea.Kind.NONE)
+	assert_int(_area.chosen_kind()).is_equal(SeAudioPanel.Kind.NONE)
 	assert_str(str(_item("notice").get("text", ""))).contains("no music yet")
 
 
@@ -271,6 +295,14 @@ func _players(parent: Node) -> int:
 		if child is AudioStreamPlayer:
 			count += 1
 	return count
+
+
+func _banners() -> Array[String]:
+	var found: Array[String] = []
+	for item: Dictionary in _view.report()["items"]:
+		if item["kind"] == "banner":
+			found.append(str(item["text"]))
+	return found
 
 
 func _item(kind: String) -> Dictionary:

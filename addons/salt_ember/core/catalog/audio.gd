@@ -70,6 +70,11 @@ var dialogue_folder: String = SeCatalogStory.DIALOGUE
 var script_folders: PackedStringArray = ["res://scripts"]
 var mention_folders: PackedStringArray = MENTION_FOLDERS
 
+# Reading every script and the top of every scene takes a few tenths of a
+# second, so what was read is kept past [method clear] and a file is read again
+# only when it changes: path -> [modified time, the text worth searching].
+var _texts: Dictionary[String, Array] = {}
+
 
 static func of(catalog: SeCatalog) -> SeCatalogAudio:
 	return catalog.domain(&"audio") as SeCatalogAudio
@@ -249,7 +254,7 @@ func _read_script_uses(verb: StringName, into: Dictionary[StringName, Array]) ->
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
 		for path: String in files_in(folder, ".gd"):
-			var text: String = FileAccess.get_file_as_string(path)
+			var text: String = _kept_text(path)
 			for match_found: RegExMatch in named.search_all(text):
 				var use: Use = Use.new()
 				use.kind = "script"
@@ -283,19 +288,70 @@ func _read_file_uses(path: String) -> Array:
 				use.words = "Music track" if kind == "music" else "Sound"
 				found.append(use)
 	var quoted: String = "\"%s\"" % path
+	var mentions: Array = cached(&"mentions", _read_mentions)
+	for pair: Array in mentions:
+		var text: String = pair[1]
+		if text.contains(quoted):
+			var use: Use = Use.new()
+			use.kind = "file"
+			use.path = pair[0]
+			use.place = use.path.get_file()
+			use.words = "Names this file"
+			found.append(use)
+	return found
+
+
+# Every scene, resource and script that could name a sound file, as
+# [path, the part that would]. Read once for all the files asked about.
+func _read_mentions() -> Array:
+	var found: Array = []
 	for folder: String in mention_folders:
 		if not DirAccess.dir_exists_absolute(folder):
 			continue
-		for ending: String in [".tscn", ".tres", ".gd"]:
-			for file: String in files_in(folder, ending):
-				# A track or sound is listed above, by its title.
-				if file.begins_with(music_folder + "/") or file.begins_with(sound_folder + "/"):
-					continue
-				if FileAccess.get_file_as_string(file).contains(quoted):
-					var use: Use = Use.new()
-					use.kind = "file"
-					use.path = file
-					use.place = file.get_file()
-					use.words = "Names this file"
-					found.append(use)
+		for file: String in files_in(folder, ""):
+			# A track or sound is listed by its title, not as a file.
+			if file.begins_with(music_folder + "/") or file.begins_with(sound_folder + "/"):
+				continue
+			if not file.get_extension() in ["gd", "tscn", "tres"]:
+				continue
+			var text: String = _kept_text(file)
+			if not text.is_empty():
+				found.append([file, text])
 	return found
+
+
+# What of a script, scene or resource file is worth searching for audio.
+func _kept_text(path: String) -> String:
+	var changed: int = FileAccess.get_modified_time(path)
+	var kept: Array = _texts.get(path, [])
+	if not kept.is_empty() and kept[0] == changed:
+		return kept[1]
+	var text: String = _script_naming_audio(path) if path.ends_with(".gd") else _references_in(path)
+	_texts[path] = [changed, text]
+	return text
+
+
+# A script's text if it could name music or a sound, else "".
+static func _script_naming_audio(path: String) -> String:
+	var text: String = FileAccess.get_file_as_string(path)
+	if text.contains("_music(") or text.contains("_sound(") or text.contains("/audio/"):
+		return text
+	return ""
+
+
+# The top of a scene or resource file, where it names the files it uses. The
+# rest can be megabytes of mesh and terrain.
+static func _references_in(path: String) -> String:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	var head: PackedStringArray = PackedStringArray()
+	while not file.eof_reached():
+		var line: String = file.get_line()
+		var section: bool = line.begins_with("[")
+		var heading: bool = line.begins_with("[gd_") or line.begins_with("[ext_resource")
+		if section and not heading:
+			break
+		head.append(line)
+	# Only searched for a quoted path, so the line breaks don't matter.
+	return " ".join(head)

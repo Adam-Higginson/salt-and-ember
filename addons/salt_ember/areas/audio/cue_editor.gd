@@ -24,6 +24,8 @@ class Spot extends RefCounted:
 	var detail: String
 	## Whether a [code]?[/code] can skip the line, which the cue won't share.
 	var guarded: bool = false
+	## Whether someone says it.
+	var spoken: bool = false
 
 
 ## One cue that was put in.
@@ -84,6 +86,7 @@ func spots(path: String) -> Array[Spot]:
 			spot.label = describe_line(line)
 			spot.detail = "line %d" % line.number
 			spot.guarded = not line.guard.is_empty() or line.is_else
+			spot.spoken = line.kind == DlgLine.Kind.SPOKEN
 			found.append(spot)
 		if _can_add_at_end(section):
 			var end: Spot = Spot.new()
@@ -146,7 +149,8 @@ func add(path: String, spot: Spot, verb: StringName, args: PackedStringArray,
 	last_added = added
 	last_path = path
 	if undo != null:
-		undo.create_action("Add %s" % added.words, self)
+		# The file is already written: nothing is left to save.
+		undo.create_action("Add %s" % added.words, self, false)
 		undo.do_method(self, &"put_back", [added])
 		undo.undo_method(self, &"take_back", [added])
 		undo.commit_action(false)

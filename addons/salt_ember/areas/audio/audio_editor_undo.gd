@@ -10,8 +10,8 @@ func _init(manager: EditorUndoRedoManager) -> void:
 	_manager = manager
 
 
-func create_action(label: String, context: Object) -> void:
-	_manager.create_action(label, UndoRedo.MERGE_DISABLE, context)
+func create_action(label: String, context: Object, marks_unsaved: bool = true) -> void:
+	_manager.create_action(label, UndoRedo.MERGE_DISABLE, context, false, marks_unsaved)
 
 
 func do_method(object: Object, method: StringName, args: Array = []) -> void:

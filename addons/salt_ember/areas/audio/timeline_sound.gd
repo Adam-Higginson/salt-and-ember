@@ -78,9 +78,11 @@ static func node_name(title: String) -> String:
 ## Adds [param stream] at [param time] to the clip [param animation] of
 ## [param player] in the location [param root]. [param settings] may set the new
 ## player node's [code]volume_db[/code], [code]pitch_scale[/code] and
-## [code]bus[/code]. Returns why not in words, or "".
+## [code]bus[/code]. [param note] is told when it goes in and is undone.
+## Returns why not in words, or "".
 static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animation: StringName,
-		time: float, stream: AudioStream, title: String, settings: Dictionary = {}) -> String:
+		time: float, stream: AudioStream, title: String, settings: Dictionary = {},
+		note: SeTimelineNote = null) -> String:
 	if root == null or player == null or not player.has_animation(animation):
 		return "There's no timeline to add it to."
 	if stream == null:
@@ -133,5 +135,8 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 	if made != null:
 		# Last, so the track that points at it is already gone.
 		undo.undo_method(root, &"remove_child", [made])
+	if note != null:
+		undo.do_method(note, &"set_applied", [true])
+		undo.undo_method(note, &"set_applied", [false])
 	undo.commit_action()
 	return ""
