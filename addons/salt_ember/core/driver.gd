@@ -14,7 +14,8 @@ extends Node
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
-## screenshot {path, target: editor | dock | picker};
+## screenshot {path, target: editor | dock | picker | a panel's id};
+## panel {id} (brings a bottom panel up; press, row and state see it too);
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything.
 
@@ -51,8 +52,13 @@ func answer(request: Dictionary) -> Dictionary:
 	if is_inside_tree():
 		await get_tree().process_frame
 		await get_tree().process_frame
+	var panels: Dictionary = {}
+	for panel: SePanel in _services.panels:
+		if panel.is_visible_in_tree():
+			panels[String(panel.id)] = {"items": panel.report(),
+					"size": [roundi(panel.size.x), roundi(panel.size.y)]}
 	return {"ok": error.is_empty(), "error": error, "state": _view.report(),
-			"timings": SePerf.timings(), "screen": _screen()}
+			"panels": panels, "timings": SePerf.timings(), "screen": _screen()}
 
 
 func _poll() -> void:
@@ -93,6 +99,11 @@ func _do(request: Dictionary) -> String:
 			return ""
 		"show":
 			_services.commands.run(&"dock.show")
+		"panel":
+			var panel_id: StringName = StringName(str(request.get("id", "")))
+			if _services.panel(panel_id) == null:
+				return "No panel %s." % panel_id
+			_services.show_panel(panel_id)
 		"area":
 			var id: StringName = StringName(str(request.get("id", "")))
 			if not _view.area_ids().has(id):
@@ -143,19 +154,33 @@ func _do(request: Dictionary) -> String:
 
 
 func _press(label: String) -> String:
-	for node: Node in _view.find_children("*", "Button", true, false):
-		var button: Button = node as Button
-		if button.text == label and button.is_visible_in_tree():
-			if button.disabled:
-				return "%s is greyed out." % label
-			button.pressed.emit()
-			return ""
+	for root: Node in _roots():
+		for node: Node in root.find_children("*", "Button", true, false):
+			var button: Button = node as Button
+			if button.text == label and button.is_visible_in_tree():
+				if button.disabled:
+					return "%s is greyed out." % label
+				button.pressed.emit()
+				return ""
 	return "No button %s on screen." % label
 
 
+# Where the driver looks for controls: the dock, then the panels on screen.
+func _roots() -> Array[Node]:
+	var found: Array[Node] = [_view]
+	for panel: SePanel in _services.panels:
+		if panel.is_visible_in_tree():
+			found.append(panel)
+	return found
+
+
 func _row(title: String, action: String) -> String:
-	var area: SeArea = _view.area(_view.current_area())
-	for node: Node in area.find_children("*", "PanelContainer", true, false):
+	var places: Array[Node] = [_view.area(_view.current_area())]
+	places.append_array(_roots().slice(1))
+	var candidates: Array[Node] = []
+	for place: Node in places:
+		candidates.append_array(place.find_children("*", "PanelContainer", true, false))
+	for node: Node in candidates:
 		var row: SeListRow = node as SeListRow
 		if row == null or row.title() != title or not row.is_visible_in_tree():
 			continue
@@ -225,6 +250,12 @@ func _screenshot(path: String, target: String) -> String:
 	if path.is_empty():
 		return "Where to? Give a path."
 	var window: Window = get_window()
+	var panel: SePanel = _services.panel(StringName(target))
+	if panel != null:
+		if not panel.is_visible_in_tree():
+			return "The %s panel isn't on screen." % panel.title
+		# It may be floating, in a window of its own.
+		window = panel.get_window()
 	if target == "picker":
 		window = _view.location_picker()
 		if not window.visible:
@@ -239,6 +270,8 @@ func _screenshot(path: String, target: String) -> String:
 		if not _view.is_visible_in_tree():
 			return "The dock isn't on screen."
 		image = image.get_region(Rect2i(_view.get_global_rect()))
+	elif panel != null:
+		image = image.get_region(Rect2i(panel.get_global_rect()))
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if image.save_png(path) != OK:
 		return "Couldn't save %s." % path

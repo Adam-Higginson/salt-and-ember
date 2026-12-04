@@ -59,3 +59,17 @@ func select_node(node: Node) -> void:
 ## Whether any open scene has changes not yet saved.
 func has_unsaved_scenes() -> bool:
 	return not EditorInterface.get_unsaved_scenes().is_empty()
+
+
+## Does a change a panel makes, on the editor's undo history, so Ctrl+Z takes
+## it back. [param context] says which history: the resource being edited.
+func commit(label: String, context: Object, make: Callable, unmake: Callable) -> void:
+	var history: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	history.create_action(label, UndoRedo.MERGE_DISABLE, context)
+	history.add_do_method(self, &"_run_change", make)
+	history.add_undo_method(self, &"_run_change", unmake)
+	history.commit_action()
+
+
+func _run_change(change: Callable) -> void:
+	change.call()

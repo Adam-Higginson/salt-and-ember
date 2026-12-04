@@ -52,3 +52,21 @@ func select_node(node: Node) -> void:
 
 func has_unsaved_scenes() -> bool:
 	return unsaved_scenes
+
+
+## The changes made through [method commit], so a test can undo and redo them.
+var history: UndoRedo = null
+
+
+func commit(label: String, _context: Object, make: Callable, unmake: Callable) -> void:
+	if history == null:
+		history = UndoRedo.new()
+	history.create_action(label)
+	history.add_do_method(make)
+	history.add_undo_method(unmake)
+	history.commit_action()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and history != null:
+		history.free()

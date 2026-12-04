@@ -15,6 +15,8 @@ var _plugin: EditorPlugin
 var _services: SeServices
 var _dock: EditorDock
 var _view: SeDockView
+# The dock each bottom panel is in, by the panel's id.
+var _panel_docks: Dictionary[StringName, EditorDock] = {}
 
 
 ## Starts the workspace for [param plugin], or returns null and touches
@@ -31,6 +33,10 @@ static func start(plugin: Node, display_name: String) -> SeHost:
 func stop() -> void:
 	_services.shutdown()
 	_disconnect_editor()
+	for panel_dock: EditorDock in _panel_docks.values():
+		_plugin.remove_dock(panel_dock)
+		panel_dock.queue_free()
+	_panel_docks.clear()
 	_plugin.remove_dock(_dock)
 	_dock.queue_free()
 	_dock = null
@@ -77,6 +83,11 @@ func _open(plugin: EditorPlugin) -> void:
 	_dock.available_layouts = EditorDock.DOCK_LAYOUT_VERTICAL | EditorDock.DOCK_LAYOUT_FLOATING
 	_dock.add_child(_view)
 	_plugin.add_dock(_dock)
+	# Areas may have added panels while the view was being made, or add later.
+	for panel: SePanel in _services.panels:
+		_dock_panel(panel)
+	_services.panel_added.connect(_dock_panel)
+	_services.panel_requested.connect(_show_panel)
 	_connect_editor()
 	_opened_current.call_deferred()
 	if SeGate.is_on(SeGate.DRIVE_VARIABLE):
@@ -103,6 +114,9 @@ func _disconnect_editor() -> void:
 	EditorInterface.get_selection().selection_changed.disconnect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.disconnect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.disconnect(_view.apply_theme)
+	for panel: SePanel in _services.panels:
+		if EditorInterface.get_base_control().theme_changed.is_connected(panel.apply_theme):
+			EditorInterface.get_base_control().theme_changed.disconnect(panel.apply_theme)
 	_plugin.get_undo_redo().history_changed.disconnect(_on_history_changed)
 	_plugin.get_undo_redo().version_changed.disconnect(_on_history_changed)
 	_plugin.get_window().focus_entered.disconnect(_on_focused)
@@ -113,6 +127,23 @@ func _disconnect_editor() -> void:
 
 func _show_dock() -> void:
 	_dock.make_visible()
+
+
+func _dock_panel(panel: SePanel) -> void:
+	var made: EditorDock = EditorDock.new()
+	made.title = panel.title
+	made.layout_key = "salt_ember_%s" % panel.id
+	made.default_slot = EditorDock.DOCK_SLOT_BOTTOM
+	made.available_layouts = EditorDock.DOCK_LAYOUT_HORIZONTAL | EditorDock.DOCK_LAYOUT_FLOATING
+	made.add_child(panel)
+	_plugin.add_dock(made)
+	_panel_docks[panel.id] = made
+	EditorInterface.get_base_control().theme_changed.connect(panel.apply_theme)
+
+
+func _show_panel(id: StringName) -> void:
+	if _panel_docks.has(id):
+		_panel_docks[id].make_visible()
 
 
 # Once the editor has finished building: what is open, and (the very first

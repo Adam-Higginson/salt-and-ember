@@ -9,6 +9,10 @@ extends RefCounted
 signal area_requested(id: StringName)
 ## Something to say on the status line.
 signal status_message(text: String, bad: bool)
+## A panel for the bottom of the editor was added.
+signal panel_added(panel: SePanel)
+## Something asks for the panel [param id] to be brought into view.
+signal panel_requested(id: StringName)
 
 var editor: SeEditor
 var workspace: SeWorkspace
@@ -18,6 +22,8 @@ var documents: SeDocuments
 var commands: SeCommands
 var jobs: SeJobs
 var areas: Array[SeAreaRegistry.Info] = []
+## The panels along the bottom of the editor.
+var panels: Array[SePanel] = []
 
 # A location being opened, and what to select once it is.
 var _opening: String = ""
@@ -44,6 +50,36 @@ func say(text: String, bad: bool = false) -> void:
 
 func show_area(id: StringName) -> void:
 	area_requested.emit(id)
+
+
+## Adds a panel along the bottom of the editor. [param make] returns its
+## content, and runs the first time the panel is seen. Asking again for an id
+## already added returns that panel.
+func add_panel(id: StringName, title: String, make: Callable) -> SePanel:
+	var found: SePanel = panel(id)
+	if found != null:
+		return found
+	var made: SePanel = SePanel.new(id, title, make, editor)
+	panels.append(made)
+	panel_added.emit(made)
+	return made
+
+
+## The panel [param id], or null.
+func panel(id: StringName) -> SePanel:
+	for each: SePanel in panels:
+		if each.id == id:
+			return each
+	return null
+
+
+## Brings the panel [param id] into view, with its content made.
+func show_panel(id: StringName) -> void:
+	var found: SePanel = panel(id)
+	if found == null:
+		return
+	found.content()
+	panel_requested.emit(id)
 
 
 ## Opens the location at [param path] in the 3D view, and selects the part at
