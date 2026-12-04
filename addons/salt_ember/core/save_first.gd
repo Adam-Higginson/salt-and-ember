@@ -29,10 +29,7 @@ func _init(editor: SeEditor, documents: SeDocuments, catalog: SeCatalog, say: Ca
 ## Everything not saved, in plain words.
 func waiting() -> PackedStringArray:
 	var found: PackedStringArray = _documents.unsaved_titles()
-	var places: SeCatalogPlaces = SeCatalogPlaces.of(_catalog)
-	for path: String in _editor.unsaved_scene_paths():
-		var title: String = places.name_of(path) if not path.is_empty() else "a new scene"
-		found.append("%s (the scene)" % title)
+	found.append_array(_unsaved_scenes())
 	return found
 
 
@@ -62,7 +59,14 @@ func save_all_and_continue() -> void:
 	_then = Callable()
 	_editor.save_all_scenes()
 	var failed: PackedStringArray = _documents.save_all()
+	# The editor doesn't say whether the scenes saved, so look again. A new one
+	# has no file name to be saved under.
+	var nameless: bool = _editor.unsaved_scene_paths().has("")
+	failed.append_array(_unsaved_scenes())
 	settled.emit()
+	if nameless:
+		_say.call("A new scene has no file name yet. Save or close it, then try again.", true)
+		return
 	if not failed.is_empty():
 		_say.call("Not saved: %s." % ", ".join(failed), true)
 		return
@@ -75,3 +79,12 @@ func cancel() -> void:
 	_then = Callable()
 	settled.emit()
 	_say.call("Cancelled. Nothing was saved or started.", false)
+
+
+func _unsaved_scenes() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	var places: SeCatalogPlaces = SeCatalogPlaces.of(_catalog)
+	for path: String in _editor.unsaved_scene_paths():
+		var title: String = places.name_of(path) if not path.is_empty() else "a new scene"
+		found.append("%s (the scene)" % title)
+	return found

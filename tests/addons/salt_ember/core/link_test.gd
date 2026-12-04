@@ -55,6 +55,18 @@ func test_it_keeps_what_the_game_says() -> void:
 	assert_int(_link.problems.size()).is_equal(1)
 
 
+# A scene run by hand afterwards isn't the moment that played before it.
+func test_the_moment_is_forgotten_when_the_game_stops() -> void:
+	_link.expect(&"workshop")
+	_link.session_started()
+	assert_str(String(_link.moment)).is_equal("workshop")
+
+	_link.session_stopped()
+	_link.session_started()
+
+	assert_str(String(_link.moment)).is_empty()
+
+
 # Now playing says how long ago the moment began, not the game.
 func test_a_moment_starting_again_restarts_its_clock() -> void:
 	_link.session_started()

@@ -142,6 +142,39 @@ func test_a_failed_save_stops_the_play() -> void:
 	assert_array(_said).contains(["Not saved: Notes."])
 
 
+func test_a_scene_left_unsaved_stops_the_play() -> void:
+	_editor.unsaved_paths = PackedStringArray([WORKSHOP])
+	_editor.unsaveable_paths = PackedStringArray([WORKSHOP])
+	_services.player.play(&"workshop")
+
+	_services.save_first.save_all_and_continue()
+
+	assert_array(_editor.played).is_empty()
+	assert_array(_said).contains(["Not saved: Workshop (the scene)."])
+
+
+# A new scene has no name to be saved under, so it is still unsaved afterwards.
+func test_a_new_scene_with_no_name_says_what_to_do() -> void:
+	_editor.unsaved_paths = PackedStringArray([""])
+	_editor.unsaveable_paths = PackedStringArray([""])
+	_services.player.play(&"workshop")
+
+	_services.save_first.save_all_and_continue()
+
+	assert_array(_editor.played).is_empty()
+	assert_array(_said).contains(
+			["A new scene has no file name yet. Save or close it, then try again."])
+
+
+func test_two_pictures_at_once_get_two_names() -> void:
+	_services.link.session_started()
+
+	var first: String = _services.player.picture()
+	var second: String = _services.player.picture()
+
+	assert_str(second).is_not_equal(first)
+
+
 func test_replay_and_restart_need_a_running_game() -> void:
 	assert_bool(_services.player.replay()).is_false()
 	assert_bool(_services.player.restart()).is_false()

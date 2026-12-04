@@ -26,6 +26,7 @@ var _save_first: SeSaveFirst
 var _workspace: SeWorkspace
 var _catalog: SeCatalog
 var _say: Callable
+var _pictures_asked: PackedStringArray = PackedStringArray()
 
 
 func _init(editor: SeEditor, link: SeLink, save_first: SeSaveFirst, workspace: SeWorkspace,
@@ -111,16 +112,29 @@ func restart() -> bool:
 ## go, or "" if there's no game to ask.
 func picture() -> String:
 	var named: String = String(_link.moment) if _link.moment != &"" else "game"
-	var path: String = pictures_dir.path_join("%s %s.png" % [stamp(), named])
+	var path: String = _unused_picture_path("%s %s" % [stamp(), named])
 	if not _link.picture(path):
 		_say.call("There's no running game to take a picture of.", true)
 		return ""
+	_pictures_asked.append(path)
 	return path
 
 
 ## The time now as it can go in a file's name: "2026-12-04 21.05.09".
 static func stamp() -> String:
 	return Time.get_datetime_string_from_system(false, true).replace(":", ".")
+
+
+# The stamp is to the second and the game writes the file later, so two pictures
+# asked for within a second still need a name each.
+func _unused_picture_path(wanted: String) -> String:
+	var base: String = pictures_dir.path_join(wanted)
+	var path: String = base + ".png"
+	var number: int = 2
+	while _pictures_asked.has(path) or FileAccess.file_exists(path):
+		path = "%s %d.png" % [base, number]
+		number += 1
+	return path
 
 
 # A game that is linked and awake changes moment where it is; otherwise one is

@@ -28,7 +28,8 @@ const PROBLEM_LIMIT: int = 200
 var running: bool = false
 ## Whether the game is frozen on an error or breakpoint.
 var broken: bool = false
-## The moment last asked for or reported up, or &"".
+## The moment last asked for or reported up, or &"". Forgotten when the game
+## goes away, so the next one isn't taken for it.
 var moment: StringName = &""
 ## The last [constant LinkMessages.NOW], or empty when nothing is said to play.
 var now: Dictionary = {}
@@ -66,6 +67,7 @@ func session_stopped() -> void:
 	running = false
 	broken = false
 	now = {}
+	_set_moment(&"")
 	now_changed.emit()
 	broken_changed.emit(false)
 	running_changed.emit(false)

@@ -14,6 +14,8 @@ var played: Array[String] = []
 var stops: int = 0
 var scene_saves: int = 0
 var unsaved_paths: PackedStringArray = PackedStringArray()
+## Scenes that saving everything leaves unsaved.
+var unsaveable_paths: PackedStringArray = PackedStringArray()
 var shortcuts: Dictionary[String, Array] = {}
 var settings: Dictionary[String, Variant] = {}
 var game_menu: PopupMenu = null
@@ -27,8 +29,8 @@ func unsaved_scene_paths() -> PackedStringArray:
 
 func save_all_scenes() -> void:
 	scene_saves += 1
-	unsaved_paths = PackedStringArray()
-	unsaved_scenes = false
+	unsaved_paths = unsaveable_paths.duplicate()
+	unsaved_scenes = not unsaveable_paths.is_empty()
 
 
 func play_scene(path: String) -> void:
