@@ -48,6 +48,15 @@ func is_built() -> bool:
 	return _content != null
 
 
+## Its content's picker while that is up, or null. Content with a picker has a
+## [code]picker()[/code] method.
+func open_picker() -> SePicker:
+	if _content == null or not _content.has_method(&"picker"):
+		return null
+	var found: SePicker = _content.call(&"picker")
+	return found if found != null and found.visible else null
+
+
 ## What's on it, for the driver and tests: what each kit control says of itself.
 func report() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []

@@ -8,9 +8,9 @@ extends Node3D
 ## While the player faces it and [member requires] holds, Interact does what it
 ## says: plays [member cutscene] (a conversation, from [member section]), sets
 ## [member done], and runs [member actions] (the same ones a quest does). Once,
-## unless [member repeat]: it remembers in its own flag [code]once.<id>[/code],
-## like a [StoryTrigger] (see [StoryEntityId]). A quest stage waits for a point
-## by waiting for its [member done] flag.
+## unless [member repeat]. Used or not is remembered in its own flag
+## [code]once.<id>[/code] (see [StoryEntityId]), so a quest stage can wait for
+## any point without a flag of your own.
 ##
 ## Its child [code]Reach[/code] is the [Interactable3D] the player's detector
 ## finds; [member reach_size] sizes it as the game starts. In the editor it
@@ -148,10 +148,11 @@ func use_for(player: Player3D) -> bool:
 		var start: StringName = section if section != &"" else DialogueTree.START
 		if not conversation.play(cutscene, player, start):
 			return false
+	# Remembered even when it repeats: quests wait for this.
+	if id != &"":
+		Game.dialogue.set_flag(StoryEntityId.once_flag(id))
 	if not repeat:
 		_fired = true
-		if id != &"":
-			Game.dialogue.set_flag(StoryEntityId.once_flag(id))
 	if done != &"":
 		Game.dialogue.set_flag(done)
 	_run_actions(player)

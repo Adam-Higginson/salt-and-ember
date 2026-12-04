@@ -71,5 +71,41 @@ func commit(label: String, context: Object, make: Callable, unmake: Callable) ->
 	history.commit_action()
 
 
+## Sets a property of a node in the open scene, on that scene's undo history.
+func set_node_value(label: String, node: Node, property: StringName, value: Variant) -> void:
+	var history: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	history.create_action(label, UndoRedo.MERGE_DISABLE, node)
+	history.add_do_property(node, property, value)
+	history.add_undo_property(node, property, node.get(property))
+	history.commit_action()
+
+
+## Sets several properties of a node in the open scene as one change.
+func set_node_values(label: String, node: Node, values: Dictionary[StringName, Variant]) -> void:
+	var history: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	history.create_action(label, UndoRedo.MERGE_DISABLE, node)
+	for property: StringName in values:
+		history.add_do_property(node, property, values[property])
+		history.add_undo_property(node, property, node.get(property))
+	history.commit_action()
+
+
+## Adds [param child] under [param parent] in the open scene, undoably.
+func add_node(label: String, parent: Node, child: Node) -> void:
+	var history: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	var root: Node = edited_root()
+	history.create_action(label, UndoRedo.MERGE_DISABLE, parent)
+	history.add_do_method(parent, &"add_child", child, true)
+	history.add_do_method(child, &"set_owner", root)
+	history.add_do_reference(child)
+	history.add_undo_method(parent, &"remove_child", child)
+	history.commit_action()
+
+
+## Tells the editor a file was written, so the FileSystem dock shows it.
+func file_made(path: String) -> void:
+	EditorInterface.get_resource_filesystem().update_file(path)
+
+
 func _run_change(change: Callable) -> void:
 	change.call()

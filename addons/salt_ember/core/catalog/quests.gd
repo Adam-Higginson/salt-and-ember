@@ -10,6 +10,9 @@ extends SeCatalogDomain
 const QUESTS: String = "res://data/quests"
 const ITEMS: String = "res://data/items"
 
+## Where the quests are. Tests point it at a folder of their own.
+var folder: String = QUESTS
+
 
 ## Someone in the open location you can talk to.
 class Talker extends RefCounted:
@@ -28,6 +31,16 @@ class Spot extends RefCounted:
 	var node_path: String
 	## Whether it is a point you use, not a trigger you walk into.
 	var used: bool
+	## The flag a quest waits for: [member done], or the one the point keeps of
+	## having been used. &"" if it keeps none (a repeating trigger).
+	var waits_for: StringName
+
+
+## A mark in the open location.
+class Mark extends RefCounted:
+	var title: String
+	var name: StringName
+	var node_path: String
 
 
 static func of(catalog: SeCatalog) -> SeCatalogQuests:
@@ -106,6 +119,25 @@ func spots() -> Array[Spot]:
 				else WorkspaceNames.words(node.name.to_snake_case())
 		each.done = point.done if point != null else trigger.done
 		each.node_path = str(root.get_path_to(node))
+		var id: StringName = point.id if point != null else trigger.id
+		each.waits_for = each.done
+		if each.waits_for == &"" and id != &"" and (point != null or not trigger.repeat):
+			each.waits_for = StoryEntityId.once_flag(id)
+		found.append(each)
+	return found
+
+
+## The marks in the open location.
+func marks() -> Array[Mark]:
+	var found: Array[Mark] = []
+	var root: Node = owner().editor.edited_root()
+	for node: Node in _parts_of(root):
+		if not node.is_in_group(WorkspaceThing.MARKS_GROUP):
+			continue
+		var each: Mark = Mark.new()
+		each.name = node.name
+		each.title = WorkspaceNames.words(String(node.name).to_snake_case())
+		each.node_path = str(root.get_path_to(node))
 		found.append(each)
 	return found
 
@@ -119,9 +151,9 @@ func names() -> WorkspaceQuestWords.Names:
 	for each: Talker in talkers():
 		made.talkers[String(each.talk)] = each.title
 	for each: Spot in spots():
-		if each.done != &"":
+		if each.waits_for != &"":
 			var how: String = "Used" if each.used else "Reached"
-			made.set_by[String(each.done)] = "%s “%s”" % [how, each.title]
+			made.set_by[String(each.waits_for)] = "%s “%s”" % [how, each.title]
 	for each: Quest in quests():
 		made.quests[String(each.id)] = each.title
 	return made
@@ -133,7 +165,7 @@ func _read_registry() -> StoryRegistry:
 
 func _read_quests() -> Array:
 	var found: Array[Quest] = []
-	for path: String in files_in(QUESTS, ".tres"):
+	for path: String in files_in(folder, ".tres"):
 		var each: Quest = load(path) as Quest
 		if each != null:
 			found.append(each)

@@ -13,6 +13,9 @@ signal status_message(text: String, bad: bool)
 signal panel_added(panel: SePanel)
 ## Something asks for the panel [param id] to be brought into view.
 signal panel_requested(id: StringName)
+## The editor's undo history moved: something in a scene or a resource was
+## changed, undone or redone.
+signal history_changed
 
 var editor: SeEditor
 var workspace: SeWorkspace

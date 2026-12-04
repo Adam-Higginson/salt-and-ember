@@ -10,7 +10,8 @@ extends Node
 ##
 ## Requests, by [code]do[/code]:
 ## state; show (bring the dock forward); area {id}; command {id};
-## press {label}; row {title, action?}; type {text}; choose {id};
+## press {label}; row {title, action?}; type {text} and choose {id} (in whichever
+## picker is up);
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
@@ -118,9 +119,9 @@ func _do(request: Dictionary) -> String:
 		"row":
 			return _row(str(request.get("title", "")), str(request.get("action", "")))
 		"type":
-			_view.location_picker().search(str(request.get("text", "")))
+			_picker().search(str(request.get("text", "")))
 		"choose":
-			if not _view.location_picker().choose(str(request.get("id", ""))):
+			if not _picker().choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
 		"open":
 			if not _services.open_location(str(request.get("scene", ""))):
@@ -163,6 +164,15 @@ func _press(label: String) -> String:
 				button.pressed.emit()
 				return ""
 	return "No button %s on screen." % label
+
+
+# The picker that is up: a panel's, else the dock's.
+func _picker() -> SePicker:
+	for panel: SePanel in _services.panels:
+		var found: SePicker = panel.open_picker()
+		if found != null:
+			return found
+	return _view.location_picker()
 
 
 # Where the driver looks for controls: the dock, then the panels on screen.
@@ -213,7 +223,7 @@ func _key(keys: String, target: String) -> String:
 		return "No such key: %s." % keys
 	var window: Window = get_window()
 	if target == "picker":
-		window = _view.location_picker()
+		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
 	for pressed: bool in [true, false]:
@@ -257,7 +267,7 @@ func _screenshot(path: String, target: String) -> String:
 		# It may be floating, in a window of its own.
 		window = panel.get_window()
 	if target == "picker":
-		window = _view.location_picker()
+		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
 	# The editor only draws when something changes: ask for a fresh frame.

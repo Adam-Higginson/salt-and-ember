@@ -192,6 +192,7 @@ func _on_files_changed() -> void:
 
 
 func _on_history_changed() -> void:
+	_services.history_changed.emit()
 	_view.refresh_saved.call_deferred()
 
 

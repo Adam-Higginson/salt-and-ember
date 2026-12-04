@@ -20,6 +20,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	_editor.forget_history()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_path))
 
 

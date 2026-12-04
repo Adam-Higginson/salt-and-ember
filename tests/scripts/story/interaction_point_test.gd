@@ -53,7 +53,8 @@ func test_a_repeating_point_can_be_used_again() -> void:
 	point.repeat = true
 	assert_bool(point.use_for(null)).is_true()
 	assert_bool(point.use_for(null)).is_true()
-	assert_bool(Game.dialogue.is_set(&"once.p1")).is_false()
+	# Still remembered as used, for a quest waiting for it.
+	assert_bool(Game.dialogue.is_set(&"once.p1")).is_true()
 
 
 func test_it_waits_for_what_it_requires() -> void:
