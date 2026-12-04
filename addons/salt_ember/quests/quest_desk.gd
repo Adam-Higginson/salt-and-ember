@@ -561,10 +561,19 @@ func _flag_choices(prefix: String, group: String) -> Array[SePickerItem]:
 	for flag: StringName in registry.flag_names():
 		if StoryRegistry.is_family(flag):
 			continue
-		found.append(SePickerItem.new(prefix + String(flag),
-				WorkspaceNames.words(String(flag)), group, registry.flags[flag]))
+		found.append(flag_item(prefix + String(flag), flag, group, registry.flags[flag]))
 	found.append(SePickerItem.new(NEW_FLAG, "New flag…", group))
 	return found
+
+
+## A flag in a picker: grouped by the place its name starts with, which the name
+## then leaves out so that it fits.
+static func flag_item(id: String, flag: StringName, group: String, note: String) -> SePickerItem:
+	var place: String = String(flag).get_slice("_", 0)
+	if place in ["home", "ship", "cove"]:
+		return SePickerItem.new(id, WorkspaceNames.words(String(flag).substr(place.length() + 1)),
+				"%s: %s" % [group, place], note)
+	return SePickerItem.new(id, WorkspaceNames.words(String(flag)), group, note)
 
 
 # A story trigger at the mark at [param path], and the flag it sets. One made

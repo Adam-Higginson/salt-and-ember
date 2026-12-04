@@ -512,8 +512,7 @@ func _point_flag_choices() -> Array[SePickerItem]:
 	var registry: StoryRegistry = _desk.catalog().registry()
 	for flag: StringName in registry.flag_names():
 		if not StoryRegistry.is_family(flag):
-			found.append(SePickerItem.new(String(flag), WorkspaceNames.words(String(flag)),
-					"Flags", registry.flags[flag]))
+			found.append(SeQuestDesk.flag_item(String(flag), flag, "Flags", registry.flags[flag]))
 	found.append(SePickerItem.new(SeQuestDesk.NEW_FLAG, "New flag…", "Flags"))
 	return found
 
