@@ -1,3 +1,4 @@
+@tool
 class_name DialogueStep
 extends Resource
 ## One statement of a dialogue script: somebody's line, a reply to pick, a

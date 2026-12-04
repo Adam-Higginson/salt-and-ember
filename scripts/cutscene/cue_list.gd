@@ -1,3 +1,4 @@
+@tool
 class_name CueList
 extends RefCounted
 ## Every cue a script can give the scene (the lines that start with @), and

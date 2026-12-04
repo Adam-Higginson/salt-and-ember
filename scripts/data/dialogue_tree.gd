@@ -1,3 +1,4 @@
+@tool
 class_name DialogueTree
 extends Resource
 ## A whole conversation, parsed from a [code].dlg[/code] script by
