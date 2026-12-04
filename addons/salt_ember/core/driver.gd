@@ -107,9 +107,9 @@ func _do(request: Dictionary) -> String:
 		"row":
 			return _row(str(request.get("title", "")), str(request.get("action", "")))
 		"type":
-			_view.location_picker().search(str(request.get("text", "")))
+			_view.open_picker().search(str(request.get("text", "")))
 		"choose":
-			if not _view.location_picker().choose(str(request.get("id", ""))):
+			if not _view.open_picker().choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
 		"open":
 			if not _services.open_location(str(request.get("scene", ""))):
@@ -188,7 +188,7 @@ func _key(keys: String, target: String) -> String:
 		return "No such key: %s." % keys
 	var window: Window = get_window()
 	if target == "picker":
-		window = _view.location_picker()
+		window = _view.open_picker()
 		if not window.visible:
 			return "The picker isn't open."
 	for pressed: bool in [true, false]:
@@ -226,7 +226,7 @@ func _screenshot(path: String, target: String) -> String:
 		return "Where to? Give a path."
 	var window: Window = get_window()
 	if target == "picker":
-		window = _view.location_picker()
+		window = _view.open_picker()
 		if not window.visible:
 			return "The picker isn't open."
 	# The editor only draws when something changes: ask for a fresh frame.

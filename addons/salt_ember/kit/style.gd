@@ -63,6 +63,7 @@ static func build_theme(editor_theme: Theme) -> Theme:
 	_label(theme, &"SeOk", OK, main_size - px(1), null)
 	_label(theme, &"SeBad", BAD, main_size - px(1), null)
 	_label(theme, &"SeUnsaved", EMBER, main_size - px(1), null)
+	_label(theme, &"SeWarn", WARN, main_size, null)
 
 	theme.set_type_variation(&"SeMeta", &"RichTextLabel")
 	theme.set_color(&"default_color", &"SeMeta", dim)
@@ -90,6 +91,9 @@ static func build_theme(editor_theme: Theme) -> Theme:
 	footer.border_color = edge
 	footer.border_width_top = px(1)
 	_panel(theme, &"SeFooter", footer)
+
+	_toggle(theme, font)
+	_progress(theme, row_hover)
 
 	_tab(theme, font, dim, main_size)
 	_button(theme, &"SePrimary", base.lerp(EMBER, 0.2), base.lerp(EMBER, 0.3), EMBER, EMBER_TEXT)
@@ -138,6 +142,22 @@ static func _label(theme: Theme, variation: StringName, color: Color, size: int,
 static func _panel(theme: Theme, variation: StringName, box: StyleBox) -> void:
 	theme.set_type_variation(variation, &"PanelContainer")
 	theme.set_stylebox(&"panel", variation, box)
+
+
+# A tick box that lines up with the buttons beside it.
+static func _toggle(theme: Theme, font: Color) -> void:
+	theme.set_type_variation(&"SeToggle", &"CheckBox")
+	theme.set_color(&"font_color", &"SeToggle", font)
+	theme.set_constant(&"h_separation", &"SeToggle", px(SPACE_XS))
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		theme.set_stylebox(state, &"SeToggle", _box(Color.TRANSPARENT, Color.TRANSPARENT,
+				RADIUS_CONTROL, SPACE_XS, SPACE_XS))
+
+
+static func _progress(theme: Theme, track: Color) -> void:
+	theme.set_type_variation(&"SeProgress", &"ProgressBar")
+	theme.set_stylebox(&"background", &"SeProgress", _box(track, Color.TRANSPARENT, 2, 0, 0))
+	theme.set_stylebox(&"fill", &"SeProgress", _box(EMBER, Color.TRANSPARENT, 2, 0, 0))
 
 
 static func _button(theme: Theme, variation: StringName, fill: Color, hover: Color,
