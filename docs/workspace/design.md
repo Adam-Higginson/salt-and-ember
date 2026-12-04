@@ -293,13 +293,13 @@ Each item lists its riskiest part. Do that first, with the fallback named.
   - the story check in the background, on save (after 2 s with no further saves) and on request;
   - every message in plain words, opening the place it's about.
 - **Studio (#350):** see "Studio" above.
-- **Direct (#351):**
-  - **Shots** in the open location, with pictures. Riskiest: pictures of a heavy island (fallback: render on click).
-  - **Look through**, with the 16:9 game frame drawn over the 3D view. Riskiest: steering the editor camera (fallback: the monitor only).
+- **Direct (#351):** the three risky parts have been tried; see "Direct: what the spikes found" at the end.
+  - **Shots** in the open location, with pictures, taken as the list needs them (rendering on click isn't needed).
+  - **Look through**, through Godot's own camera Preview, which draws the game's frame.
   - **Shot actions:** Set to my view, and New shot from my view. A new shot is a Camera3D in `shots`, named from a typed title; the title is kept as node metadata.
   - **The monitor:** the selected line's shot, or Live, which follows the shot named by Now playing and is rendered in the editor, not streamed.
   - **Marks:** new mark here, and go there.
-  - **People:** select, put at a mark, and ▶ performance preview in the editor, restored on stop. Riskiest: clips that today load only at runtime (fallback: preview in the monitor's own world).
+  - **People:** select, put at a mark, and ▶ performance preview in the editor, restored on stop. It plays in the open scene (see the spike results); no preview world is needed.
   - **Timelines:** open in the Animation panel with the clip selected. A new move goes in the location's own library.
   - **The runtime change:** `@shot` accepts Camera3D shots, and the rig copies their FOV.
 - **Script (#352):**
@@ -335,3 +335,66 @@ Each item lists its riskiest part. Do that first, with the fallback named.
   - props and assets with pictures from `EditorResourcePreview`, dragged into the 3D view (drag data in Godot's own "files" form);
   - light, weather and the painted look as presets to preview and apply;
   - terrain tools one click away (selects the Terrain3D node).
+
+## Direct: what the spikes found (#351)
+
+Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). Taken over runs before and after the workspace plugin landed, often with other editors and a game running, so read the times as high rather than low. To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
+
+The helpers the area builds on are in `scripts/workspace/direct/`:
+
+| Class | What it does |
+|---|---|
+| `ShotPose` | Where a Camera3D or Marker3D shot looks from, and how wide, as the game shows it |
+| `ShotPicture` | Takes a picture of a pose with an offscreen view of the open scene's own world |
+| `ShotThumbs` | The picture cache: file names, old pictures removed, loading |
+| `GameFrame` | The game's 16:9 frame inside any view, and the FOV to match it |
+| `PerformancePreview` | Plays a performance on a person through a double, and puts everything back |
+
+### (a) Shot pictures, 192×108: they work, no fallback needed
+
+| | `home_waters` | ship |
+|---|---|---|
+| Idle editor, worst frame | 8 ms | 9–15 ms |
+| One picture, from asking to having it | 8–40 ms (mostly under 20) | 19–46 ms |
+| Of that, reading it back (stalls the editor) | 0.6–11 ms | 5–14 ms |
+| Worst whole frame while taking them, saving included | 52 ms | 51 ms |
+| Pixels changed by drawing 4 frames, not 1 | 5.7% | 0% |
+| Pixels changed by also drawing the editor's layers | 21% (gizmos) | 12% |
+| PNG: size, save, load | 30 KB, 6–11 ms, under 7 ms | 39 KB, 10–15 ms, under 1 ms |
+| Lossless WebP: size, save, load | 26 KB, 6–11 ms, under 5 ms | 30 KB, 10–13 ms, under 1 ms |
+
+- On `home_waters` the 4-frame difference is the water moving: two one-frame pictures taken moments apart differ by 4.4–4.6% too.
+- **Do this:**
+  - one frame, and only the game's 20 layers (`ShotPicture`'s defaults);
+  - lossless WebP in `res://.godot/salt_ember/thumbs/`, named `<shot>-<look>.webp` (`ShotThumbs`);
+  - at most one picture a frame, and only for a shot that is new or has moved. All 31 on the ship take about a second.
+- **List shots from `SeCatalogDirect.shots()`** (the `shots` group), never every camera: Terrain3D and the HUD make cameras of their own.
+- **The key doesn't see the scene change** (a moved wall, new light): give the list a "Refresh pictures" command.
+- **A picture shows what the editor shows.** People whose `show_in_editor` is off (you, your twin in the boat) are greybox stand-ins, and what the game only builds as it runs is missing.
+- Not measured: the monitor's larger, live view. Godot's own viewport timers read 0 here, so there is no CPU against GPU split.
+
+### (b) Look through: use Godot's own Preview
+
+- **Steering the editor camera half works.** Setting its `global_transform` holds (selecting a node leaves it alone) and moving carries on from there. Its FOV can't be set: within a second it is back to the editor's 70°, so it never shows the shot's framing.
+- **Preview** (the tick box on a selected Camera3D) shows exactly the shot, with its FOV, draws the game's frame, and follows the node as it moves.
+- **Pilot** (Preview and Pilot ticked, then Shift+F and WASD) moves the shot itself, as one undo step; Ctrl+Z puts it back exactly.
+- **From code**, Preview can only be ticked by finding the viewport's check box labelled "Preview". That is the editor's insides and may break with a Godot update. Setting Pilot from code did nothing.
+- **A frame drawn over the view** works as a plain `Control` on the viewport's panel. `_forward_3d_draw_over_viewport` wasn't tried (it needs the plugin). Camera3D shots don't need either.
+- **Every shot in the game today is a Marker3D** (the `shots` group holds 31 on the ship and 2 on `home_waters`), so Preview covers none of them yet. It covers new shots, which are cameras. (`home_waters`' `DownTheJetty` and `OverYourShoulder` are cameras of a timeline, not in the group.)
+- **Do this, for a Camera3D shot:**
+  - **Look through** = select the shot and tick Preview. If the box can't be found, select the shot and say "Tick Preview at the top left of the view";
+  - to adjust, the user ticks Pilot;
+  - keep **Set to my view** (the editor camera's transform can be read), and show Preview after it, because the view it copied was 70° wide;
+- **Do this, for a Marker3D shot:** the monitor shows it exactly. Look through steers the editor camera there and says the view is only close: the right place and direction, but 70° against the game's 75°, so a little less than the shot. Turning the old markers into cameras isn't proposed: scripts read some camera markers as `Marker3D`, so each would need checking first.
+
+### (c) Performance preview: it works in the open scene
+
+- **Everyone tried plays:** you and your twins (`Sitting_Idle`, `Walk`), the three islanders and the heron, borrowed clips included.
+- **Cost:** the double is built in 50–90 ms for you and your twins and 9–32 ms for the others. The first build in an editor can take 150 ms, and the heron's first took 120 ms. Stopping takes under 2 ms.
+- **The scene stays as it was:** nothing is marked unsaved, and pictures before and after match. The double is never owned by the scene, so it can't be saved; the real person is hidden on the renderer only.
+- **Do this:** use `PerformancePreview`; no preview world is needed. Call `stop()` when the selection or the scene changes (changing scene tabs mid-preview wasn't tried).
+
+### Also seen (not from the workspace)
+
+- Changing scene tabs prints `character_model.gd` `_place_hands: !is_inside_tree()` errors.
+- Once, an editor started after one had been force-stopped, with the `boot`, `home_waters` and ship tabs all open, ran out of D3D12 descriptors and printed errors without stop, before any spike had run. It didn't recur with one tab open at the start.

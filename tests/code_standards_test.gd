@@ -5,9 +5,11 @@ extends GdUnitTestSuite
 ## line break lost, leaving the next line's tabs in the middle) fails too.
 
 ## [code]addons/salt_ember[/code] is ours (the editor workspace); the rest of
-## [code]addons/[/code] is third-party and isn't checked.
+## [code]addons/[/code] is third-party and isn't checked. tools/workspace holds
+## EditorScripts, which nothing else compiles until someone runs one.
 const SCRIPT_DIRS: Array[String] = [
 	"res://scripts", "res://ui", "res://tests", "res://addons/salt_ember",
+	"res://tools/workspace",
 ]
 
 
