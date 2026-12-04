@@ -34,6 +34,11 @@ func focus() -> void:
 	_field.grab_focus()
 
 
+## What the empty field asks for.
+func placeholder() -> String:
+	return _field.placeholder_text
+
+
 ## Gives the name in the field, if there is one.
 func submit() -> void:
 	var text: String = _field.text.strip_edges()

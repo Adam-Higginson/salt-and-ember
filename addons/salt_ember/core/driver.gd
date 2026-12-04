@@ -17,6 +17,7 @@ extends Node
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
 ## screenshot {path, target: editor | dock | picker | a panel's id};
 ## panel {id} (brings a bottom panel up; press, row and state see it too);
+## name {text, placeholder?} (types a name into a name row on screen);
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything.
 
@@ -116,6 +117,8 @@ func _do(request: Dictionary) -> String:
 				return "The command %s didn't run (unknown, or not possible now)." % command
 		"press":
 			return _press(str(request.get("label", "")))
+		"name":
+			return _name(str(request.get("text", "")), str(request.get("placeholder", "")))
 		"row":
 			return _row(str(request.get("title", "")), str(request.get("action", "")))
 		"type":
@@ -182,6 +185,21 @@ func _roots() -> Array[Node]:
 		if panel.is_visible_in_tree():
 			found.append(panel)
 	return found
+
+
+# Types a name into a name row on screen, and gives it.
+func _name(text: String, placeholder: String) -> String:
+	for root: Node in _roots():
+		for node: Node in root.find_children("*", "HBoxContainer", true, false):
+			var row: SeNameRow = node as SeNameRow
+			if row == null or not row.is_visible_in_tree():
+				continue
+			if not placeholder.is_empty() and row.placeholder() != placeholder:
+				continue
+			row.type(text)
+			row.submit()
+			return ""
+	return "No name field on screen."
 
 
 func _row(title: String, action: String) -> String:

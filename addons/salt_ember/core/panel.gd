@@ -7,6 +7,9 @@ extends MarginContainer
 ## seen, so a panel nobody opens costs nothing. [SeHost] puts each in a dock of
 ## its own.
 
+## The panel's least height, in design pixels: as the Script panel's.
+const MIN_HEIGHT: int = 260
+
 var id: StringName
 var title: String
 
@@ -23,7 +26,7 @@ func _init(panel_id: StringName, panel_title: String, make: Callable,
 	_make = make
 	_editor = bridge
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	custom_minimum_size.y = SeStyle.px(SeStyle.ROW_HEIGHT * 4)
+	custom_minimum_size.y = SeStyle.px(MIN_HEIGHT)
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
 		add_theme_constant_override(side, SeStyle.px(SeStyle.SPACE_S))
 	apply_theme()

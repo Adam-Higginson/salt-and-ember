@@ -11,11 +11,13 @@ var _rows: VBoxContainer = null
 
 
 func setup(services: SeServices) -> void:
+	var started: int = SePerf.start()
 	_services = services
 	_desk = SeQuestDesk.new(services)
 	_desk.register(services.commands)
 	services.add_panel(SeQuestDesk.PANEL, "Quest", _make_panel)
 	_desk.changed.connect(_on_changed)
+	SePerf.report("quests setup", started)
 
 
 ## What the section and the panel work on, for tests.

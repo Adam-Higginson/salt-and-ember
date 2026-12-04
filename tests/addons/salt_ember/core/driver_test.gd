@@ -128,3 +128,21 @@ func test_choose_goes_to_a_bottom_panel_s_picker_while_it_is_up() -> void:
 
 	assert_bool(reply["ok"]).is_true()
 	assert_array(picked).contains_exactly(["one"])
+
+
+func test_a_name_is_typed_into_a_name_row_on_a_panel() -> void:
+	var panel: SePanel = _services.add_panel(&"names", "Names",
+			func() -> Control: return SeNameRow.new("Name it", "Make"))
+	auto_free(panel)
+	add_child(panel)
+	var row: SeNameRow = panel.content()
+	var given: Array[String] = []
+	row.named.connect(func(text: String) -> void: given.append(text))
+
+	var reply: Dictionary = await _driver.answer(
+			{"do": "name", "placeholder": "Name it", "text": "Oil"})
+
+	assert_bool(reply["ok"]).is_true()
+	assert_array(given).contains_exactly(["Oil"])
+	assert_str(str((await _driver.answer({"do": "name", "placeholder": "Other",
+			"text": "x"}))["error"])).contains("No name field")
