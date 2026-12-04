@@ -154,6 +154,23 @@ func _condition_problems(condition: String, place: String, registry: StoryRegist
 	for name: StringName in DialogueCondition.names_in(condition):
 		if not registry.knows_name(name):
 			found.append("%s: %s" % [place, registry.unknown_name(name)])
+		else:
+			_name_problems(name, place, found)
+
+
+# A family name that leads nowhere (an item or a conversation that isn't
+# there) is registered, but would never come true.
+func _name_problems(name: StringName, place: String, found: PackedStringArray) -> void:
+	var parts: PackedStringArray = String(name).split(".")
+	if parts[0] == "holds" and parts.size() == 2:
+		if not FileAccess.file_exists("res://data/items/%s.tres" % parts[1]):
+			found.append("%s: there's no item called '%s'" % [place, parts[1]])
+	elif parts[0] == "talked" and parts.size() == 3:
+		var tree: DialogueTree = DialogueLibrary.find(StringName(parts[1]))
+		if tree == null:
+			found.append("%s: there's no conversation called '%s'" % [place, parts[1]])
+		elif not tree.has_section(StringName(parts[2])):
+			found.append("%s: %s.dlg has no section '%s'" % [place, parts[1], parts[2]])
 
 
 func _action_problems(actions: Array[QuestAction], place: String, registry: StoryRegistry,

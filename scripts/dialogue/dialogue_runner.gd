@@ -49,6 +49,8 @@ var _line_number: int = 0
 ## Whether the script stopped at a cue to wait for its holds, and so should
 ## carry on by itself when the last one is released.
 var _waiting_on_holds: bool = false
+## The sections it has been into since it started, in the order met.
+var _visited: Array[StringName] = []
 
 
 ## Starts [param tree] at [param section], reading and changing flags in
@@ -64,8 +66,16 @@ func start(tree: DialogueTree, state: DialogueState,
 	_guard_held = true
 	_holds = 0
 	_waiting_on_holds = false
+	_visited = [section]
 	_run()
 	return true
+
+
+## The sections the script has been into since it started: where it began and
+## every one it jumped to. Kept after it ends, so the conversation can record
+## what was heard.
+func visited_sections() -> Array[StringName]:
+	return _visited.duplicate()
 
 
 ## Whether a conversation is under way.
@@ -234,3 +244,5 @@ func _jump(target: StringName) -> void:
 		stop()
 		return
 	_next = _tree.sections[target]
+	if not _visited.has(target):
+		_visited.append(target)

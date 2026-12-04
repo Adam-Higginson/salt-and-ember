@@ -203,6 +203,13 @@ func status(id: StringName) -> String:
 	return "%s: %s (%d/%d)" % [id, where, done_count(id), quest.stages.size()]
 
 
+## Looks again at every stage, for a condition that changed without a flag
+## changing (a fact, such as [code]holds.herbs[/code] as the player picks one
+## up). Acts like a flag changing: actions run.
+func recheck() -> void:
+	_on_flag_changed(&"", 0)
+
+
 ## A debug jump: makes [param stage_id] the current stage of [param id], going
 ## back or forward, with no actions run. The stages before it become done (their
 ## conditions are made true where that is possible), it and the later ones not.

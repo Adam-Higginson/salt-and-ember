@@ -8,8 +8,12 @@ extends Resource
 ## lantern leans.
 
 ## This stage's name: lower case with underscores. Its progress flag is
-## [code]quest.<quest>.<id>[/code].
+## [code]quest.<quest>.<id>[/code], which saves, moments and conversations may
+## say, so it is never changed after it is made.
 @export var id: StringName = &""
+## What the editor calls the stage ("Ask your twin"). Empty shows the id in
+## words. The game doesn't show it.
+@export var title: String = ""
 ## What makes the stage done: a flag or fact ([code]home_fish[/code]), or
 ## several joined by [code]and[/code]. Empty means it is never done by itself
 ## (a last "get to the boat" stage the story ends some other way).

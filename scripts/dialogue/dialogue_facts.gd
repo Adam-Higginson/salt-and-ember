@@ -14,12 +14,19 @@ extends Node
 ##                  time of day (the captain by his stove at night), and not
 ##                  off somewhere (on deck for a drink): one for each of the
 ##                  crew, by their id (#176)
+## holds.herbs      whether the player has that item on the toolbar, one for
+##                  each file in data/items (#354)
 ## [/codeblock]
+##
+## A fact changing sets no flag, so when the toolbar changes this asks the
+## quest book to look again: a stage waiting for an item is done as you get it.
 
 ## How hard it must rain (0 to 1) to count as raining.
 const RAINING_FROM: float = 0.3
 ## How near their usual spot someone must be to count as at it, in metres.
 const AT_POST_WITHIN: float = 1.5
+## Where the items are: every file is one [code]holds.<id>[/code] fact.
+const ITEMS: String = "res://data/items"
 
 ## The ship, for [code]sailing[/code].
 @export var ship: Ship
@@ -43,11 +50,39 @@ func _ready() -> void:
 		var id: StringName = person.id
 		state.set_fact(fact, func() -> int: return 1 if is_at_post(id) else 0)
 		_names.append(fact)
+	for id: StringName in item_ids():
+		var fact: StringName = StringName("holds.%s" % id)
+		state.set_fact(fact, func() -> int: return 1 if is_holding(id) else 0)
+		_names.append(fact)
+	# The player may not be ready yet, or may come in later.
+	_watch_players.call_deferred()
 
 
 func _exit_tree() -> void:
 	for fact: StringName in _names:
 		Game.dialogue.remove_fact(fact)
+	if get_tree().node_added.is_connected(_watch_player):
+		get_tree().node_added.disconnect(_watch_player)
+
+
+## Every item's id, from the files in [constant ITEMS].
+static func item_ids() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for file: String in DirAccess.get_files_at(ITEMS):
+		# An exported game lists resources with a .remap ending.
+		var name_of_file: String = file.trim_suffix(".remap")
+		if name_of_file.ends_with(".tres"):
+			found.append(StringName(name_of_file.get_basename()))
+	return found
+
+
+## Whether the player has the item [param id] on the toolbar. False if there's
+## no player.
+func is_holding(id: StringName) -> bool:
+	if not is_inside_tree():
+		return false
+	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
+	return player != null and player.toolbar.has_item(id)
 
 
 ## Whether the crewmate whose person is [param id] is within
@@ -67,6 +102,30 @@ func is_at_post(id: StringName) -> bool:
 				gap.y = 0.0
 				return gap.length() <= AT_POST_WITHIN
 	return false
+
+
+func _watch_players() -> void:
+	if not is_inside_tree():
+		return
+	for player: Node in get_tree().get_nodes_in_group(Player3D.GROUP):
+		_watch_player(player)
+	if not get_tree().node_added.is_connected(_watch_player):
+		get_tree().node_added.connect(_watch_player)
+
+
+func _watch_player(node: Node) -> void:
+	var player: Player3D = node as Player3D
+	if player == null:
+		return
+	if not player.is_node_ready():
+		await player.ready
+	if is_inside_tree() and not player.toolbar.changed.is_connected(_on_toolbar_changed):
+		player.toolbar.changed.connect(_on_toolbar_changed)
+
+
+func _on_toolbar_changed() -> void:
+	if Game.quests != null:
+		Game.quests.recheck()
 
 
 func _is_morning() -> bool:

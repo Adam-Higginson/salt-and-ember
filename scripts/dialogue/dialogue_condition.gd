@@ -34,6 +34,14 @@ static func error_in(condition: String) -> String:
 	return ""
 
 
+## The checks of [param condition], the parts between each [code]and[/code],
+## as written (see [WorkspaceCondition]). An empty condition has none.
+static func checks_of(condition: String) -> PackedStringArray:
+	if condition.strip_edges().is_empty():
+		return PackedStringArray()
+	return _checks(condition)
+
+
 ## The flag and fact names [param condition] asks about, in order (see
 ## [StoryCheck]). A condition that can't be read gives none.
 static func names_in(condition: String) -> Array[StringName]:
