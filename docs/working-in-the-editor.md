@@ -719,6 +719,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
+- [Direct](workspace/guide/direct.md): camera shots, where people stand, what they do and moves over time.
 
 ## Known limits (4 December 2026)
 
@@ -734,6 +735,12 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Your Git signs commits. A checkpoint made from the editor may ask for your passphrase in a box of its own; this hasn't been tried on your PC.
 
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
+- Direct: most older shots are plain points, which always use the game's own lens. **Set to my view** moves them but can't give them your frame's width.
+- Direct: **New mark here** needs something solid to stand on; where a place has none, the mark goes to height 0.
+- Direct: the lantern and people inside another scene can't be put on a mark.
+- Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
+- Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
+- Direct: **Live** on its screen has nothing to follow until Play is built.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.

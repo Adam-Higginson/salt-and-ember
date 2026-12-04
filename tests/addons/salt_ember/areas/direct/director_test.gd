@@ -131,6 +131,25 @@ func test_looking_through_a_marker_steers_your_view() -> void:
 	assert_object(_director.looking()).is_same(marker)
 
 
+func test_stop_looking_after_a_marker_gives_you_your_view_back() -> void:
+	var before: Vector3 = _editor.camera.global_position
+	await _director.look_through(_room.get_node("Shots/Door") as Node3D)
+
+	_director.stop_looking()
+
+	assert_vector(_editor.camera.global_position).is_equal_approx(before, Vector3.ONE * 0.001)
+
+
+func test_stop_looking_leaves_a_view_you_have_moved() -> void:
+	await _director.look_through(_room.get_node("Shots/Door") as Node3D)
+	_editor.camera.global_position += Vector3(0, 0, 1)
+	var moved: Vector3 = _editor.camera.global_position
+
+	_director.stop_looking()
+
+	assert_vector(_editor.camera.global_position).is_equal_approx(moved, Vector3.ONE * 0.001)
+
+
 func test_nothing_new_is_made_while_looking_through_a_shot() -> void:
 	_editor.preview = auto_free(CheckBox.new())
 	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)

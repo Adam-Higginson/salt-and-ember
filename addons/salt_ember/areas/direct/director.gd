@@ -27,6 +27,11 @@ var _previewing: String = ""
 var _performing: StringName = &""
 ## The node path of the shot looked through, or "".
 var _looking: String = ""
+## Whether your view was steered to a marker shot, where it was before, and
+## where it was put.
+var _steered: bool = false
+var _view_before: Transform3D = Transform3D.IDENTITY
+var _view_put: Transform3D = Transform3D.IDENTITY
 
 
 ## [param preview] must be in the tree, outside the edited scene.
@@ -127,6 +132,8 @@ func set_to_view() -> bool:
 	var said: String = title_of(target)
 	var fov: float = GameFrame.fov_in_frame(camera.fov, _services.editor.view_size())
 	_services.editor.commit(StageEdits.set_to_view(target, camera.global_transform, said, fov))
+	# The view is the shot's now: Stop looking leaves you in it.
+	_steered = false
 	if target is Camera3D:
 		_services.say("“%s” now sees what's in the game frame." % said)
 	else:
@@ -152,12 +159,24 @@ func look_through(target: Node3D = null) -> void:
 		await _tick_preview(target)
 	else:
 		_untick_preview()
-		_steer(ShotPose.of(target).transform)
+		var camera: Camera3D = _services.editor.view_camera()
+		# From one marker shot to another, your own view is still the first.
+		if camera != null and not _where_put(camera):
+			_view_before = camera.global_transform
+		_view_put = ShotPose.of(target).transform
+		_steered = camera != null
+		_steer(_view_put)
 		looking_changed.emit()
 
 
+## Back to your own view. After a marker shot, only if you haven't moved from
+## where it put you.
 func stop_looking() -> void:
 	_untick_preview()
+	var camera: Camera3D = _services.editor.view_camera()
+	if camera != null and _where_put(camera):
+		_steer(_view_before)
+	_steered = false
 	if _looking.is_empty():
 		return
 	_looking = ""
@@ -342,6 +361,11 @@ func _own_view() -> Camera3D:
 	if camera == null:
 		_refuse("The 3D view isn't ready yet.")
 	return camera
+
+
+# Whether [param camera] is still where a marker shot put it.
+func _where_put(camera: Camera3D) -> bool:
+	return _steered and camera.global_transform.is_equal_approx(_view_put)
 
 
 func _steer(to: Transform3D) -> void:

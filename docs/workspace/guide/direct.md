@@ -1,0 +1,62 @@
+# Direct
+
+Direct is where you compose a scene: the camera shots, where people stand, what they do, and the moves over time. It works on the location that is open. Open it with its tab in the **Salt & Ember** panel, or **Alt+Shift+3**.
+
+It stages what is already there. Putting new things into a place is World's job.
+
+## What's on it
+
+| Part | What it does |
+|---|---|
+| The card at the top | What you have selected, where a conversation uses it, and what you can do with it |
+| The screen under it (**This shot** / **Live**) | What the shot sees, at the game's shape. A shot that moves has a slider to scrub it |
+| **Shots here** | A picture of each shot. Click one to select it; double-click to look through it. The ↻ takes the pictures again |
+| **Marks here** | The spots people stand on. **→** moves your view there. **New mark here** adds one |
+| **People here** | Who is in the place. **▶** previews something they can do |
+| **Timelines here** | The moves. Opening one shows it in the Animation panel |
+| **Hide game frame**, at the bottom | The ember frame over your view |
+
+### The ember frame
+
+While Direct is open, a **16:9** frame sits over your 3D view. The game's screen is that shape, whatever shape your editor window is. What is inside the frame is what a new shot holds.
+
+## Try it (about five minutes)
+
+Use the workshop, which isn't part of the game. Don't save: step 11 puts everything back.
+
+1. At the top of the panel, click the location, type `work` and press **Enter**. Then click the **Direct** tab.
+2. Under **Shots here**, click **Low and wide**. The card says it is used in **Workshop, line 4**, and the screen above shows what it sees.
+3. Press **Look through**. Your view shows the shot. Press **Stop looking**.
+4. Fly your view somewhere you like (hold the right mouse button and use **W A S D**). Press **New shot from my view**, type `Over the bench` and press **Enter**. A new picture appears, holding exactly what was inside the ember frame.
+5. Move your view a little and press **Set to my view**. The shot and its picture move. **Ctrl+Z** takes it back; **Ctrl+Shift+Z** does it again.
+6. Click **At the window**, then **Look through**. It is an older kind of shot (a plain point), so your view goes there and its picture stays until you move. Press **Stop looking** without moving: you are back where you were.
+7. Under **People here**, press **▶** beside **Your twin** and choose **Chop**. They do it in the view. Press **Stop preview**: they are exactly as they were. A preview changes nothing in the scene.
+8. With your twin still selected, press **Put at a mark…** and choose **By the window**. They are there now. **Ctrl+Z** puts them back.
+9. Click the **Low and wide** picture, press **New push-in**, type `Slow push-in` and press **Enter**. The move opens in the Animation panel.
+10. Drag the slider under the screen in the panel: it shows the shot at each moment of the move.
+11. Press **Ctrl+Z** until the bottom line says **All saved**.
+
+## Changing a shot
+
+- **A new shot** is a real camera. To fly it directly instead of using **Set to my view**: **Look through**, tick **Pilot** at the top left of the view, then **Shift+F** and **W A S D**. **Ctrl+Z** undoes the whole flight.
+- **Set to my view** works from your own view. If you are looking through a camera, press **Stop looking** first.
+- **A marker shot** (most of the older ones) can be moved the same way, but it always uses the game's own lens, so it may hold a little more or less than your frame did. The screen in the panel shows what it really sees.
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| Alt+Shift+3 | Show Direct |
+| Ctrl+Z / Ctrl+Shift+Z | Godot's own undo and redo; everything here uses it |
+| Double-click a shot | Look through it |
+| Double-click a mark | Go there |
+| Double-click a person | Choose something for them to do |
+
+## If something is wrong
+
+- **No ember frame.** It shows only while Direct is the open tab. Scroll to the bottom of the panel: **Show game frame**.
+- **"You're looking through a shot."** Press **Stop looking**, move your view, then try again.
+- **"Tick Preview at the top left of the view".** Do that: the workspace couldn't find the box itself (a newer Godot may have moved it).
+- **A person "can't be previewed".** Their art is missing here; they show as a plain shape.
+- **The pictures look old.** Press **↻** beside **Shots here**: moving a wall or changing the light doesn't retake them.
+- **"Open … to see this shot".** The line you picked is somewhere else; press the button.
