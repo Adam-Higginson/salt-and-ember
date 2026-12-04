@@ -13,14 +13,26 @@
 #   studio status
 #   studio backup
 #
+# For the editor workspace (#350), which runs this and never Git:
+#   studio status --plain
+#   studio updates-waiting
+#   studio checkpoint --from-editor ("message" | --message-file <file>)
+#   studio get-updates --reopen [--editor-pid <n>] [--editor-exe <path>]
+# What the first three print, and what the last writes to
+# .git/studio/last_update, is "key=value" lines, starting with format=1.
+# scripts/workspace/studio_status.gd reads them.
+#
 # Every command but setup works on the clone this script is in, and refuses to
 # run anywhere that setup didn't make (git config studio.home).
 #
 # test_studio.sh stands in for the real things with environment variables:
 # STUDIO_GAME_URL, STUDIO_ART_URL, STUDIO_BACKUP_URL, STUDIO_GITHUB (a folder
 # for https://github.com/), STUDIO_CURL, STUDIO_GODOT, STUDIO_PROCESSES (a file
-# of Godot command lines), STUDIO_IMPORT_TIMEOUT, STUDIO_CHECK_TIMEOUT,
-# STUDIO_START_TIMEOUT and STUDIO_TEST_STOP_AFTER_APPLY.
+# of Godot command lines), STUDIO_PIDS (a file of running process numbers),
+# STUDIO_OPEN_EDITOR (run instead of tools/godot_ai/open_editor.sh),
+# STUDIO_IMPORT_TIMEOUT, STUDIO_CHECK_TIMEOUT, STUDIO_START_TIMEOUT,
+# STUDIO_FETCH_TIMEOUT, STUDIO_CLOSE_TIMEOUT, STUDIO_CLOSE_POLL and
+# STUDIO_TEST_STOP_AFTER_APPLY.
 #
 # Careful when changing it: "set -e" is off inside a function called from an
 # "if", "&&" or "||", so functions that change anything are called plainly.
@@ -52,10 +64,22 @@ readonly FAILURE_LINES='SCRIPT ERROR|SHADER ERROR|Parse Error|^ERROR: (Resource 
 IMPORT_TIMEOUT="${STUDIO_IMPORT_TIMEOUT:-900}"
 CHECK_TIMEOUT="${STUDIO_CHECK_TIMEOUT:-300}"
 START_TIMEOUT="${STUDIO_START_TIMEOUT:-300}"
+# Seconds updates-waiting waits for GitHub before giving up.
+FETCH_TIMEOUT="${STUDIO_FETCH_TIMEOUT:-20}"
+# Seconds get-updates --reopen waits for Godot to close, and between looks.
+CLOSE_TIMEOUT="${STUDIO_CLOSE_TIMEOUT:-300}"
+CLOSE_POLL="${STUDIO_CLOSE_POLL:-1}"
 
 SELF="${BASH_SOURCE[0]//\\//}"
 WS="$(cd "$(dirname "$SELF")/../.." && pwd)"
 STATE="$WS/.git/studio"
+
+# Whether this command holds the lock.
+LOCKED=no
+# A function to run as the command ends, however it ends, given the exit code.
+AT_EXIT=""
+# Why a command refused, as one word for the editor.
+REASON=""
 
 
 # ---- Small helpers -----------------------------------------------------------
@@ -71,6 +95,25 @@ art() { git -C "$WS/assets/third_party" -c core.quotePath=false "$@"; }
 shown() { if command -v cygpath > /dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
 real() { (cd "$1" 2> /dev/null && pwd -P); }
 indented() { sed '/./s/^/  /'; }
+# One "key=value" line for the editor. A value is always kept to one line.
+pair() {
+	local value="${2//$'\r'/}"
+	printf '%s=%s\n' "$1" "${value//$'\n'/ }"
+}
+# A "key=value" line for every line read.
+pairs() {
+	local line
+	while IFS= read -r line || [ -n "$line" ]; do pair "$1" "$line"; done
+}
+yes_if() { if "$@"; then echo yes; else echo no; fi; }
+
+# Set as the EXIT trap, so it runs however the command ends.
+finish() {
+	local code=$?
+	set +e
+	[ "$LOCKED" != yes ] || release_lock
+	[ -z "$AT_EXIT" ] || "$AT_EXIT" "$code"
+}
 
 # Lower case with forward slashes, for comparing Windows paths.
 plain_path() {
@@ -89,23 +132,35 @@ require_workspace() {
 	# its settings but has a .git file.
 	if [ ! -d "$WS/.git" ] \
 			|| [ "$(git -C "$WS" config --local --bool studio.home 2> /dev/null || true)" != true ]; then
+		REASON=not_a_workspace
 		die "$(shown "$WS") isn't a studio workspace, so nothing was done.
 Run this in the folder that 'studio setup' made."
 	fi
-	[ -e "$WS/assets/third_party/.git" ] \
-		|| die "assets/third_party isn't a copy of the art repository: ask Claude."
+	if [ ! -e "$WS/assets/third_party/.git" ]; then
+		REASON=no_art_copy
+		die "assets/third_party isn't a copy of the art repository: ask Claude."
+	fi
 	mkdir -p "$STATE"
 }
 
+on_studio_branch() { [ "$(g symbolic-ref -q --short HEAD || true)" = studio ]; }
+half_done_git() { [ -e "$WS/.git/MERGE_HEAD" ] || [ -d "$WS/.git/rebase-merge" ]; }
+
 require_branch() {
-	[ "$(g symbolic-ref -q --short HEAD || true)" = studio ] \
-		|| die "The workspace isn't on its 'studio' branch. Nothing was done: ask Claude."
-	[ ! -e "$WS/.git/MERGE_HEAD" ] && [ ! -d "$WS/.git/rebase-merge" ] \
-		|| die "Someone left a Git merge or rebase half done here. Nothing was done: ask Claude."
+	if ! on_studio_branch; then
+		REASON=wrong_branch
+		die "The workspace isn't on its 'studio' branch. Nothing was done: ask Claude."
+	fi
+	if half_done_git; then
+		REASON=git_unfinished
+		die "Someone left a Git merge or rebase half done here. Nothing was done: ask Claude."
+	fi
 }
 
 require_no_unfinished_update() {
-	[ ! -e "$STATE/update" ] || die "An update was interrupted before it had been checked, so nothing was done.
+	[ -e "$STATE/update" ] || return 0
+	REASON=update_interrupted
+	die "An update was interrupted before it had been checked, so nothing was done.
 Run  .\\studio status  to see how to put things back."
 }
 
@@ -138,6 +193,14 @@ studio_running() {
 release_lock() {
 	rm -f "$STATE/lock/owner.$$"
 	rmdir "$STATE/lock" 2> /dev/null || true
+	LOCKED=no
+}
+
+# Is a studio command running in this workspace now?
+command_running() {
+	local owner
+	owner="$(lock_owner)"
+	[ -n "$owner" ] && studio_running "$owner"
 }
 
 # Held until the command ends, however it ends. A command that was killed leaves
@@ -154,13 +217,14 @@ take_lock() {
 		if [ "$owner" != "$$" ]; then
 			if [ -z "$owner" ] || studio_running "$owner" \
 					|| ! mv "$STATE/lock/owner.$owner" "$STATE/lock/owner.$$" 2> /dev/null; then
+				REASON=locked
 				die "Another studio command is running in this workspace, so nothing was done.
 Wait for it to finish, then try again. (If you are sure none is, delete
 $(shown "$STATE/lock") )"
 			fi
 		fi
 	fi
-	trap release_lock EXIT
+	LOCKED=yes
 }
 
 
@@ -249,15 +313,19 @@ art_tracked_changes() {
 warn_art() {
 	local changes
 	changes="$(art_changes)"
+	ART_UNSAVED="$(printf '%s' "$changes" | grep -c '' || true)"
 	if [ -n "$changes" ]; then
 		say "Note: $(printf '%s\n' "$changes" | wc -l | tr -d ' ') new or changed art files are in NO checkpoint. Art belongs to the art"
 		say "repository: ask Claude to back it up."
 		printf '%s\n' "$changes" | sed -n '1,8p' | indented
 	fi
-	if ! art merge-base --is-ancestor HEAD '@{upstream}' 2> /dev/null; then
+	if art_unpushed; then
 		say "Note: the art's revision isn't in restaurant-assets yet, so a rebuild couldn't fetch it."
 	fi
 }
+
+# Is the art's revision one restaurant-assets doesn't have yet?
+art_unpushed() { ! art merge-base --is-ancestor HEAD '@{upstream}' 2> /dev/null; }
 
 # Of a sorted list of folders, only those whose parents aren't listed.
 topmost() {
@@ -306,7 +374,10 @@ commit_checkpoint() {
 	[ -z "$(art_changes)" ] || changed=yes
 	g commit -q --allow-empty -m "$1" -m "Game-base: $base
 Art: $rev
-Art-changed: $changed" || die "Git couldn't make the checkpoint (see above). Your files are untouched."
+Art-changed: $changed" || {
+		REASON=git_failed
+		die "Git couldn't make the checkpoint (see above). Your files are untouched."
+	}
 }
 
 refuse_big_files() {
@@ -320,7 +391,9 @@ refuse_big_files() {
 			big+="  $path"$'\n'
 		fi
 	done < <(g status --porcelain -z --untracked-files=all)
-	[ -z "$big" ] || die "Nothing was saved. These files are over 50 MB, and GitHub would refuse the backup:
+	[ -n "$big" ] || return 0
+	REASON=big_files
+	die "Nothing was saved. These files are over 50 MB, and GitHub would refuse the backup:
 ${big}Move them out of the project (big art belongs in the art folder), then try again."
 }
 
@@ -857,25 +930,83 @@ To rebuild from them: --from-backup $backup"
 	say "Open that folder in Godot. The first import takes a few minutes."
 }
 
+# What the editor is told about a checkpoint.
+CHECKPOINTED=no
+MESSAGE=""
+FILES=0
+ART_UNSAVED=0
+PUSHED=no
+
+# The editor reads lines, not sentences: what a person would be told is held
+# back, and goes in the report as "text=" lines.
+report_as_pairs() {
+	REPORT="$(mktemp)"
+	exec 3>&1 4>&2
+	exec > "$REPORT" 2>&1
+	AT_EXIT=report_checkpoint
+}
+
+report_checkpoint() {
+	exec 1>&3 2>&4
+	pair format 1
+	if [ "$CHECKPOINTED" = yes ]; then
+		pair result ok
+	elif [ -n "$REASON" ]; then
+		pair result refused
+		pair reason "$REASON"
+	else
+		pair result failed
+	fi
+	pair message "$MESSAGE"
+	if [ "$CHECKPOINTED" = yes ]; then
+		pair files "$FILES"
+		pair backed_up "$PUSHED"
+		pair art_changes "$ART_UNSAVED"
+	fi
+	pairs text < "$REPORT"
+	rm -f "$REPORT"
+}
+
 cmd_checkpoint() {
-	local message="$*" unchanged="" open=0
+	local from_editor=no message unchanged="" open=0
+	if [ "${1:-}" = --from-editor ]; then
+		from_editor=yes
+		shift
+		report_as_pairs
+		# The editor puts the message in a file: between Windows and bash, quotes,
+		# "*" and a leading "@" in an argument don't arrive as typed.
+		if [ "${1:-}" = --message-file ]; then
+			message="$(tr '\r\n' '  ' < "${2:-}" || true)"
+			set -- "${message%"${message##*[![:space:]]}"}"
+		fi
+	fi
+	message="$*"
+	MESSAGE="$message"
 	require_workspace
 	take_lock
 	require_branch
 	require_no_unfinished_update
-	[ -n "$message" ] || die 'Say what this checkpoint is:  .\studio checkpoint "Moved the rocks"'
-	godot_open "$WS" || open=$?
-	case $open in
-		0) say "Godot is open: edits you haven't saved there (Ctrl+S) aren't in this checkpoint." ;;
-		3) say "A Godot is running that may have the workspace open: edits you haven't saved
+	if [ -z "$message" ]; then
+		REASON=no_message
+		die 'Say what this checkpoint is:  .\studio checkpoint "Moved the rocks"'
+	fi
+	# The editor saves everything before it asks, so it needs no warning.
+	if [ $from_editor = no ]; then
+		godot_open "$WS" || open=$?
+		case $open in
+			0) say "Godot is open: edits you haven't saved there (Ctrl+S) aren't in this checkpoint." ;;
+			3) say "A Godot is running that may have the workspace open: edits you haven't saved
 there (Ctrl+S) aren't in this checkpoint." ;;
-	esac
+		esac
+	fi
 	# Always made, even with nothing changed: the user may want the name as a
 	# mark to come back to.
 	refuse_big_files
 	g add -A
 	! g diff --cached --quiet || unchanged=" (no files had changed)"
+	FILES="$(g diff --cached --name-only | grep -c '' || true)"
 	commit_checkpoint "$message"
+	CHECKPOINTED=yes
 	rm -f "$STATE/goback"
 	say "Checkpoint saved: $message$unchanged"
 	warn_art
@@ -1024,9 +1155,23 @@ Bringing the old one back would undo their work. Ask Claude."
 }
 
 cmd_get_updates() {
-	local pre_game pre_art up_art new_art old_base new_game game_new=no made
+	case "${1:-}" in
+		"") ;;
+		--reopen)
+			shift
+			update_and_reopen "$@"
+			return
+			;;
+		*) die "Unknown option: $1" ;;
+	esac
 	require_workspace
 	take_lock
+	run_update
+}
+
+# get-updates, once the lock is held.
+run_update() {
+	local pre_game pre_art up_art new_art old_base new_game game_new=no made
 	require_branch
 	refuse_if_godot_open "get updates"
 	if [ -e "$STATE/update" ]; then
@@ -1107,11 +1252,266 @@ They go in your next checkpoint.)"
 	push_backup
 }
 
-cmd_status() {
-	local changes last count safety owner
+
+# ---- Updates asked for from the editor ---------------------------------------
+
+# Is Windows process number $1 still there? If it can't be told, it is.
+process_running() {
+	local out
+	if [ -n "${STUDIO_PIDS:-}" ]; then
+		grep -qx "$1" "$STUDIO_PIDS"
+		return
+	fi
+	out="$(powershell.exe -NoProfile -NonInteractive -Command "if (Get-Process -Id $1 -ErrorAction SilentlyContinue) { 'running' } else { 'ended' }" 2> /dev/null)" || return 0
+	[[ $out != *ended* ]]
+}
+
+# Waits until the editor that asked (process $1, if given) has ended and no
+# Godot has the workspace open. Fails if that takes too long. It only looks.
+wait_for_godot_to_close() {
+	local pid="$1" deadline=$((SECONDS + CLOSE_TIMEOUT)) found now said=""
+	while true; do
+		found=0
+		if [ -z "$pid" ] || ! process_running "$pid"; then
+			godot_open "$WS" || found=$?
+		fi
+		case $found in
+			1) return 0 ;;
+			2) now="Couldn't check whether Godot is open. Trying again..." ;;
+			3) now="A Godot is running and it isn't clear which project it has open. Close every
+Godot window to carry on." ;;
+			*) now="Waiting for Godot to close..." ;;
+		esac
+		[ "$now" = "$said" ] || say "$now"
+		said="$now"
+		[ "$SECONDS" -lt "$deadline" ] || return 1
+		sleep "$CLOSE_POLL"
+	done
+}
+
+# What the editor shows once it is open again: result $1, in the words $2, with
+# the end of log $3. Written whole or not at all, and never fatal: it's only a
+# report.
+record_update() {
+	local new="$STATE/last_update.$$" attempt
+	{
+		pair format 1
+		pair result "$1"
+		pair time "$(date +%s)"
+		pair when "$(date '+%a %d %b %H:%M')"
+		pair summary "$2"
+		[ -z "${3:-}" ] || tail -n 60 "$3" | pairs text
+	} > "$new" || true
+	# Windows won't replace a file that is being read at that very moment.
+	for attempt in 1 2 3 4 5; do
+		! mv -f "$new" "$STATE/last_update" 2> /dev/null || return 0
+		sleep 0.2
+	done
+	rm -f "$new"
+}
+
+update_summary() {
+	case "$1" in
+		updated) say "Updated to the latest game and art." ;;
+		up_to_date) say "You already had the latest game and art." ;;
+		put_back) say "An interrupted update was put back. Get updates again when you're ready." ;;
+		not_updated) say "Not updated: your workspace is as it was." ;;
+		unfinished) say "The update didn't finish. Don't carry on working here until it's sorted: run  .\\studio status , or ask Claude." ;;
+	esac
+}
+
+# Opens the editor on the workspace by tools/godot_ai/open_editor.sh, with Godot
+# $1 if given. Only when no Godot has it open: never a second editor on it.
+reopen_editor() {
+	local found=0
+	godot_open "$WS" || found=$?
+	case $found in
+		0)
+			say "Godot already has the workspace open, so it wasn't opened again."
+			return 0
+			;;
+		1) ;;
+		*)
+			say "Godot wasn't opened again, because it couldn't be told whether one already has
+the workspace open. Close every Godot window, then open your workspace."
+			return 1
+			;;
+	esac
+	[ -z "$1" ] || export GODOT_EDITOR="$(shown "$1")"
+	say "Opening Godot again..."
+	if [ -n "${STUDIO_OPEN_EDITOR:-}" ]; then
+		! "$STUDIO_OPEN_EDITOR" "$WS" || return 0
+	else
+		! bash "$WS/tools/godot_ai/open_editor.sh" "$WS" || return 0
+	fi
+	say "Godot couldn't be opened. Open your workspace in Godot yourself."
+	return 1
+}
+
+# The window the editor starts for an update closes when the command ends, so it
+# is kept open when there is something in it to read.
+KEEP_WINDOW=yes
+hold_window() {
+	[ "$KEEP_WINDOW" = yes ] && [ -t 0 ] && [ -t 1 ] || return 0
+	read -r -p "Press Enter to close this window. " _ || true
+}
+
+# For the editor's "Get updates": it starts this in a window of its own, then
+# closes. Updates once it has, and opens it again whether that worked or not.
+update_and_reopen() {
+	local editor_pid="" editor_exe="" had_update=no base art_was code=0 result console
+	AT_EXIT=hold_window
+	while [ $# -gt 0 ]; do
+		case "$1" in
+			--editor-pid)
+				[[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || die "--editor-pid needs the editor's process number."
+				editor_pid="$2"
+				shift 2
+				;;
+			--editor-exe)
+				[ -n "${2:-}" ] || die "--editor-exe needs the path of Godot."
+				editor_exe="$2"
+				shift 2
+				;;
+			*) die "Unknown option: $1" ;;
+		esac
+	done
 	require_workspace
-	owner="$(lock_owner)"
-	if [ -n "$owner" ] && studio_running "$owner"; then
+	# Held to the end, so nothing else starts while Godot is closing.
+	take_lock
+	mkdir -p "$STATE/logs"
+	# The editor waits to see this before it closes.
+	record_update waiting "Waiting for Godot to close."
+	say "Getting updates. First Godot has to close. To cancel, close this window now."
+	if ! wait_for_godot_to_close "$editor_pid"; then
+		record_update timed_out "Godot didn't close, so nothing was updated."
+		die "Godot didn't close in time, so nothing was updated."
+	fi
+
+	[ ! -e "$STATE/update" ] || had_update=yes
+	base="$(game_base 2> /dev/null || true)"
+	art_was="$(art rev-parse HEAD 2> /dev/null || true)"
+	record_update running "Updating. Keep the update window open."
+	say "Godot has closed. Keep this window open until Godot opens again."
+	console="$STATE/logs/update-window.log"
+	# The update ends its shell when it refuses or fails, so it runs in one of
+	# its own. It needs "set -e" in there, which bash turns off for anything
+	# tested by "if", "&&" or "||": hence this shape.
+	set +e
+	(
+		set -e
+		run_update
+	) 2>&1 | tee "$console"
+	code=${PIPESTATUS[0]}
+	set -e
+
+	# Told from what is there now, not from what was printed.
+	if [ -e "$STATE/update" ]; then
+		result=unfinished
+	elif [ $had_update = yes ]; then
+		result=not_updated
+		[ "$code" -ne 0 ] || result=put_back
+	elif [ "$(game_base 2> /dev/null || true)" != "$base" ] \
+			|| [ "$(art rev-parse HEAD 2> /dev/null || true)" != "$art_was" ]; then
+		result=updated
+	elif [ "$code" -eq 0 ]; then
+		result=up_to_date
+	else
+		result=not_updated
+	fi
+	record_update "$result" "$(update_summary "$result")" "$console"
+	say ""
+	update_summary "$result"
+	# A workspace that may be half updated isn't one to open and work in.
+	[ $result != unfinished ] || exit 1
+	# Released first, so the editor opens on a workspace with nothing running.
+	release_lock
+	if reopen_editor "$editor_exe"; then
+		KEEP_WINDOW=no
+	fi
+	[ $result != not_updated ] || exit 1
+}
+
+
+# ---- Status ------------------------------------------------------------------
+
+# The number, as "checkpoints" lists them, of the checkpoint taken just before an
+# interrupted go-back.
+goback_number() {
+	checkpoint_shas | awk -v sha="$(cat "$STATE/goback")" '$1 == sha { print NR }'
+}
+
+status_plain() {
+	local list="$STATE/status.$$" entry code path changed=0 scenes=no files="" art_list
+	local last time when message
+	# A look must never get in the way: without this, "git status" takes the
+	# index lock to tidy it, and a checkpoint running at that moment fails.
+	export GIT_OPTIONAL_LOCKS=0
+	require_workspace
+	pair format 1
+	# A running command's half-done work would look like trouble.
+	if command_running; then
+		pair running yes
+		return 0
+	fi
+	pair running no
+	pair on_studio_branch "$(yes_if on_studio_branch)"
+	pair git_unfinished "$(yes_if half_done_git)"
+	pair interrupted_update "$(yes_if test -e "$STATE/update")"
+	pair interrupted_go_back "$(yes_if test -e "$STATE/goback")"
+	if [ -e "$STATE/goback" ]; then
+		path="$(goback_number)"
+		pair go_back_number "${path:-1}"
+	fi
+
+	g status --porcelain -z --untracked-files=all > "$list"
+	while IFS= read -r -d '' entry; do
+		code="${entry:0:2}"
+		path="${entry:3}"
+		case "$code" in
+			*R* | *C*) IFS= read -r -d '' _ || true ;;
+		esac
+		changed=$((changed + 1))
+		case "$path" in
+			*.tscn | *.scn) scenes=yes ;;
+		esac
+		[ $changed -gt 100 ] || files+="${code// /} $path"$'\n'
+	done < "$list"
+	rm -f "$list"
+	pair changed "$changed"
+	pair scenes_changed "$scenes"
+	printf '%s' "$files" | pairs file
+
+	last="$(g log -1 --first-parent --grep='^Game-base: ' --date=format:'%a %d %b %H:%M' \
+		--format='%ct%x1f%ad%x1f%s' studio)"
+	IFS=$'\x1f' read -r time when message <<< "$last" || true
+	pair checkpoint_time "$time"
+	pair checkpoint_when "$when"
+	pair checkpoint_message "$message"
+
+	if g rev-parse -q --verify refs/remotes/backup/studio > /dev/null; then
+		pair has_backup yes
+		pair not_backed_up "$(g rev-list --first-parent --count refs/remotes/backup/studio..studio)"
+	else
+		pair has_backup no
+		pair not_backed_up "$(checkpoint_shas | grep -c '' || true)"
+	fi
+
+	art_list="$(art_changes)"
+	pair art_changes "$(printf '%s' "$art_list" | grep -c '' || true)"
+	pair art_moved "$(yes_if test "$(trailer studio Art)" != "$(art rev-parse HEAD)")"
+	pair art_unpushed "$(yes_if art_unpushed)"
+}
+
+cmd_status() {
+	local changes last count safety
+	if [ "$*" = --plain ]; then
+		status_plain
+		return 0
+	fi
+	[ $# -eq 0 ] || die "Unknown option: $*"
+	require_workspace
+	if command_running; then
 		say "A studio command is running in this workspace now. Ask for status again when it
 has finished."
 		return 0
@@ -1122,12 +1522,11 @@ has finished."
 		say "(They were at $(state_value pre_game | cut -c1-10) and $(state_value pre_art | cut -c1-10). Until then nothing else saves or restores.)"
 	fi
 	if [ -e "$STATE/goback" ]; then
-		safety="$(checkpoint_shas | awk -v sha="$(cat "$STATE/goback")" '$1 == sha { print NR }')"
+		safety="$(goback_number)"
 		say "GOING BACK WAS INTERRUPTED partway. To return to how things were just before it:"
 		say "close Godot, then run  .\\studio go-back ${safety:-1}"
 	fi
-	[ "$(g symbolic-ref -q --short HEAD || true)" = studio ] \
-		|| say "The workspace isn't on its 'studio' branch: ask Claude."
+	on_studio_branch || say "The workspace isn't on its 'studio' branch: ask Claude."
 	[ ! -e "$WS/.git/MERGE_HEAD" ] || say "A Git merge was left half done here: ask Claude."
 
 	last="$(g log -1 --first-parent --grep='^Game-base: ' --date=format:'%a %d %b %H:%M' \
@@ -1165,6 +1564,57 @@ cmd_backup() {
 	[ "$PUSHED" = yes ]
 }
 
+cmd_updates_waiting() {
+	local log head="$STATE/art-head.$$" branch count remote=""
+	# The editor runs this in the background: nothing may stop to ask for a
+	# password or get in another command's way.
+	export GIT_OPTIONAL_LOCKS=0 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=""
+	[ $# -eq 0 ] || die "Unknown option: $*"
+	require_workspace
+	pair format 1
+	if command_running; then
+		pair running yes
+		return 0
+	fi
+	pair running no
+	mkdir -p "$STATE/logs"
+	log="$STATE/logs/updates-waiting.log"
+	: > "$log"
+
+	# Into a ref of its own: nothing any other command reads is moved. The lock a
+	# cut-off look may have left on that ref is no one else's.
+	rm -f "$WS/.git/refs/studio/waiting.lock"
+	if timeout -k 5 "$FETCH_TIMEOUT" git -C "$WS" fetch -q --no-tags --no-write-fetch-head \
+			--no-auto-maintenance --no-recurse-submodules --refmap= \
+			origin +refs/heads/main:refs/studio/waiting >> "$log" 2>&1; then
+		count="$(g rev-list --first-parent --count studio..refs/studio/waiting)"
+		pair checked yes
+		pair waiting "$count"
+		[ "$count" -eq 0 ] \
+			|| list_updates studio refs/studio/waiting | sed -e 's/^  - //' -e 's/^  //' | pairs change
+	else
+		pair checked no
+	fi
+
+	# The art is gigabytes, so it is only asked where it has got to.
+	branch="$(art rev-parse --abbrev-ref '@{upstream}' 2>> "$log" || true)"
+	if [ -n "$branch" ] && timeout -k 5 "$FETCH_TIMEOUT" git -C "$WS/assets/third_party" \
+			ls-remote origin "refs/heads/${branch#*/}" > "$head" 2>> "$log"; then
+		remote="$(cut -f1 "$head")"
+	fi
+	rm -f "$head"
+	if [ -z "$remote" ]; then
+		pair art_checked no
+		return 0
+	fi
+	pair art_checked yes
+	if art merge-base --is-ancestor "$remote" HEAD 2> /dev/null; then
+		pair art_waiting no
+	else
+		pair art_waiting yes
+	fi
+}
+
 usage() {
 	cat << 'END'
 studio checkpoint "message"   save a snapshot of the whole workspace, and back it up
@@ -1172,21 +1622,27 @@ studio checkpoints            list the snapshots
 studio go-back <n> [file]     make the workspace, or one file, as at snapshot n
 studio get-updates            bring in the latest game and art
 studio status                 what has changed, and what is backed up
+studio updates-waiting        how many changes are waiting, without taking them
 studio backup                 send any snapshots not yet backed up
 studio setup <folder> [--from-backup <url>] [--backup <url>]   make a workspace
+
+The editor workspace also uses: status --plain, checkpoint --from-editor and
+get-updates --reopen.
 END
 }
 
 main() {
 	local command="${1:-}"
+	trap finish EXIT
 	[ $# -eq 0 ] || shift
 	case "$command" in
 		setup) cmd_setup "$@" ;;
 		checkpoint) cmd_checkpoint "$@" ;;
 		checkpoints) cmd_checkpoints ;;
 		go-back) cmd_go_back "$@" ;;
-		get-updates) cmd_get_updates ;;
-		status) cmd_status ;;
+		get-updates) cmd_get_updates "$@" ;;
+		status) cmd_status "$@" ;;
+		updates-waiting) cmd_updates_waiting "$@" ;;
 		backup) cmd_backup ;;
 		"" | help | --help | -h) usage ;;
 		*)

@@ -1,0 +1,8 @@
+format=1
+result=ok
+message=Moved the rock
+files=1
+backed_up=yes
+art_changes=0
+text=Checkpoint saved: Moved the rock
+text=Backed up. GitHub account that pushed: someone

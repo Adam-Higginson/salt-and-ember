@@ -73,6 +73,8 @@ case $mode in
 	change_scene) echo "wave = 99" > "$folder/scenes/sea.tscn" ;;
 	stray_file) echo stray > "$folder/stray.txt" ;;
 	change_art) echo changed > "$folder/assets/third_party/pack_a/model.txt" ;;
+	open_godot) printf 'godot.exe --path %s --editor\n' "${folder%-staging}" > "$STUDIO_PROCESSES" ;;
+	open_unclear_godot) echo 'godot.exe -e' > "$STUDIO_PROCESSES" ;;
 	contend)
 		# Others try the workspace while this update holds it.
 		for tried in get-updates "checkpoint x" "go-back 1" backup status; do
@@ -108,6 +110,18 @@ cat "$CURL_ANSWER"
 END
 chmod +x "$TMP/curl_stub.sh"
 
+cat > "$TMP/editor_stub.sh" << 'END'
+#!/usr/bin/env bash
+# Stands in for tools/godot_ai/open_editor.sh: notes what it was asked to open,
+# with which Godot, whether a studio command still held the workspace, and what
+# the editor would read there.
+locked=no
+[ ! -d "$1/.git/studio/lock" ] || locked=yes
+echo "opened $1 locked=$locked $(grep '^result=' "$1/.git/studio/last_update") godot=${GODOT_EDITOR:-default}" >> "$EDITOR_LOG"
+exit "${EDITOR_CODE:-0}"
+END
+chmod +x "$TMP/editor_stub.sh"
+
 
 # ---- Fixtures ----------------------------------------------------------------
 
@@ -117,11 +131,12 @@ commit_all() {
 
 make_templates() {
 	local game="$TMP/template/gamework" art="$TMP/template/artwork"
-	mkdir -p "$game/scenes" "$game/data" "$game/tools/studio" "$art/pack_a"
+	mkdir -p "$game/scenes" "$game/data" "$game/tools/studio" "$game/tools/godot_ai" "$art/pack_a"
 	printf '.godot/\nassets/third_party/\n' > "$game/.gitignore"
 	cp "$REPO/.gitattributes" "$game/.gitattributes"
 	cp "$REPO/studio.cmd" "$game/studio.cmd"
 	cp "$REPO/tools/studio/studio.sh" "$game/tools/studio/studio.sh"
+	cp "$REPO/tools/godot_ai/open_editor.sh" "$game/tools/godot_ai/open_editor.sh"
 	printf 'config_version=5\n\n[autoload]\n\nGame="*res://game.gd"\n\n[debug]\n' > "$game/project.godot"
 	echo 'rock = 1' > "$game/scenes/island.tscn"
 	echo 'wave = 1' > "$game/scenes/sea.tscn"
@@ -155,8 +170,12 @@ fixtures() {
 	export CURL_ANSWER="$CASE/visibility" CURL_LOG="$CASE/curl.log"
 	export STUDIO_GODOT="$TMP/godot_stub.sh" STUB_LOG="$CASE/godot.log" STUB_AT="" STUB_MODE=pass
 	export STUB_LINE=""
+	export STUDIO_PIDS="$CASE/pids.txt" STUDIO_CLOSE_POLL=0.2 STUDIO_CLOSE_TIMEOUT=60
+	export STUDIO_OPEN_EDITOR="$TMP/editor_stub.sh" EDITOR_LOG="$CASE/editor.log" EDITOR_CODE=0
 	: > "$STUB_LOG"
 	: > "$CURL_LOG"
+	: > "$STUDIO_PIDS"
+	: > "$EDITOR_LOG"
 	WS="$CASE/ws"
 }
 
@@ -206,7 +225,7 @@ godot_is_open_on() {
 tool() {
 	local script="$WS/tools/studio/studio.sh"
 	[ "$1" != setup ] || script="$REPO/tools/studio/studio.sh"
-	OUT="$(bash "$script" "$@" 2>&1)"
+	OUT="$(bash "$script" "$@" 2>&1 < /dev/null)"
 	CODE=$?
 }
 
@@ -226,6 +245,57 @@ expect_file() {
 	[ "$got" = "$2" ] || fail "${1#"$CASE"/} holds '$got', not '$2'"
 }
 expect_no_file() { [ ! -e "$1" ] || fail "${1#"$CASE"/} should not exist"; }
+
+expect_line() { grep -qxF -- "$1" <<< "$OUT" || fail "expected a line: $1"; }
+expect_no_line() { ! grep -qE -- "$1" <<< "$OUT" || fail "expected no line like: $1"; }
+# Nothing but "key=value" lines, for the editor, starting with the format.
+expect_pairs_only() {
+	[ "$(head -n 1 <<< "$OUT")" = "format=1" ] || fail "the first line should be format=1"
+	! grep -qvE '^[a-z_]+=' <<< "$OUT" || fail "a line that isn't key=value"
+}
+# The keys printed are the keys in the sample the GDScript parser is tested on.
+expect_keys_of() {
+	local sample="$REPO/tests/scripts/workspace/fixtures/$1" got want
+	got="$(grep -oE '^[a-z_]+=' <<< "$OUT" | LC_ALL=C sort -u)"
+	want="$(grep -oE '^[a-z_]+=' "$sample" | LC_ALL=C sort -u)"
+	[ "$got" = "$want" ] || fail "keys differ from $1: got $(echo $got) want $(echo $want)"
+}
+expect_opened() {
+	grep -qE "^opened .*/ws locked=no result=$1 " "$EDITOR_LOG" \
+		|| fail "the editor should have been opened with result=$1: $(cat "$EDITOR_LOG")"
+	[ "$(wc -l < "$EDITOR_LOG")" -eq 1 ] || fail "the editor was opened more than once"
+}
+expect_not_opened() { [ ! -s "$EDITOR_LOG" ] || fail "no editor should have been opened: $(cat "$EDITOR_LOG")"; }
+expect_report() {
+	grep -qx "result=$1" "$WS/.git/studio/last_update" 2> /dev/null \
+		|| fail "last_update should say result=$1: $(cat "$WS/.git/studio/last_update" 2> /dev/null)"
+}
+
+# A process that looks like a studio command, holding the workspace's lock.
+hold_lock() {
+	bash -c 'sleep 60; :' x/studio.sh > /dev/null 2>&1 &
+	HOLDER=$!
+	mkdir -p "$WS/.git/studio/lock"
+	: > "$WS/.git/studio/lock/owner.$HOLDER"
+}
+drop_lock() {
+	kill "$HOLDER" 2> /dev/null
+	wait "$HOLDER" 2> /dev/null || true
+	rm -rf "$WS/.git/studio/lock"
+}
+
+# Everything a look must leave alone: files, the index and every ref of the game
+# and the art, but for the ref updates-waiting keeps for itself.
+fingerprint() {
+	local repo
+	for repo in "$WS" "$WS/assets/third_party"; do
+		git -C "$repo" for-each-ref | grep -v 'refs/studio/waiting'
+		git -C "$repo" rev-parse HEAD
+		cksum < "$repo/.git/index"
+		[ ! -e "$repo/.git/FETCH_HEAD" ] || cksum < "$repo/.git/FETCH_HEAD"
+	done
+	git -C "$WS" --no-optional-locks status --porcelain --untracked-files=all
+}
 
 head_of() { git -C "$1" rev-parse HEAD; }
 art_head() { git -C "$WS/assets/third_party" rev-parse HEAD; }
@@ -1008,6 +1078,514 @@ case_publish_subset() {
 	expect_file "$WS/scenes/sea.tscn" "wave = 7"
 	expect_same "$(git -C "$WS" diff --name-only origin/main studio -- scenes)" \
 		"scenes/sea.tscn" "what is still unpublished"
+}
+
+
+# ---- For the editor (#350) ---------------------------------------------------
+
+case_status_plain() {
+	new_workspace
+	tool status --plain
+	expect_ok "status --plain"
+	expect_pairs_only
+	local line
+	for line in running=no on_studio_branch=yes git_unfinished=no interrupted_update=no \
+			interrupted_go_back=no changed=0 scenes_changed=no "checkpoint_message=Workspace set up" \
+			has_backup=yes not_backed_up=0 art_changes=0 art_moved=no art_unpushed=no; do
+		expect_line "$line"
+	done
+	grep -qE '^checkpoint_time=[0-9]+$' <<< "$OUT" || fail "checkpoint_time"
+
+	echo 'twin: Night.' > "$WS/data/line.dlg"
+	tool status --plain
+	expect_line "changed=1"
+	expect_line "scenes_changed=no"
+	expect_line "file=M data/line.dlg"
+
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+	echo 'new' > "$WS/data/my new line.dlg"
+	git -C "$WS" mv scenes/sea.tscn scenes/ocean.tscn
+	echo gate > "$WS/assets/third_party/gate.glb"
+	tool status --plain
+	expect_line "changed=4"
+	expect_line "scenes_changed=yes"
+	expect_line "file=?? data/my new line.dlg"
+	expect_line "file=R scenes/ocean.tscn"
+	expect_line "art_changes=1"
+
+	# A message is one value, whatever it holds. Unbacked checkpoints are counted.
+	git -C "$WS" remote set-url backup "$HUB/Adam-Higginson/nowhere.git"
+	tool checkpoint 'size = 2 "big" *'
+	tool status --plain
+	expect_line 'checkpoint_message=size = 2 "big" *'
+	expect_line "changed=0"
+	expect_line "not_backed_up=1"
+
+	# A rich state, for the sample's keys.
+	echo 'rock = 3' > "$WS/scenes/island.tscn"
+	git -C "$WS" rev-parse HEAD > "$WS/.git/studio/goback"
+	git -C "$WS" rev-parse HEAD > "$WS/.git/MERGE_HEAD"
+	tool status --plain
+	expect_line "interrupted_go_back=yes"
+	expect_line "go_back_number=1"
+	expect_line "git_unfinished=yes"
+	expect_keys_of studio_status_plain.txt
+	rm "$WS/.git/studio/goback" "$WS/.git/MERGE_HEAD"
+
+	git -C "$WS" update-ref -d refs/remotes/backup/studio
+	tool status --plain
+	expect_line "has_backup=no"
+	expect_line "not_backed_up=2"
+
+	git -C "$WS" checkout -q -b elsewhere
+	tool status --plain
+	expect_line "on_studio_branch=no"
+
+	tool status --plane
+	expect_refused "an unknown option"
+}
+
+case_status_plain_interrupted_and_busy() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	STUDIO_TEST_STOP_AFTER_APPLY=1 tool get-updates
+	tool status --plain
+	expect_ok "status after an interrupted update"
+	expect_line "interrupted_update=yes"
+
+	# While a command runs, its half-done work isn't reported.
+	hold_lock
+	tool status --plain
+	expect_ok "status while busy"
+	expect_same "$OUT" "$(printf 'format=1\nrunning=yes')" "busy"
+	drop_lock
+	tool status --plain
+	expect_line "running=no"
+}
+
+# It is polled, so it must never touch the index or get in a command's way.
+case_status_plain_only_looks() {
+	new_workspace
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+	touch -d '2001-01-01' "$WS/scenes/sea.tscn" "$WS/assets/third_party/pack_a/model.txt"
+	local before
+	before="$(fingerprint)"
+	tool status --plain
+	expect_ok "status --plain"
+	expect_same "$(fingerprint)" "$before" "something changed"
+	expect_no_file "$WS/.git/studio/lock"
+	# Another Git command's lock on the index doesn't stop it either.
+	: > "$WS/.git/index.lock"
+	tool status --plain
+	expect_ok "status with the index locked"
+	expect_line "changed=1"
+	rm "$WS/.git/index.lock"
+}
+
+case_updates_waiting() {
+	new_workspace
+	local before
+	before="$(fingerprint)"
+	tool updates-waiting
+	expect_ok "updates-waiting"
+	expect_pairs_only
+	expect_line "running=no"
+	expect_line "checked=yes"
+	expect_line "waiting=0"
+	expect_line "art_checked=yes"
+	expect_line "art_waiting=no"
+	expect_same "$(fingerprint)" "$before" "something changed"
+
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	merge_into_game data/line.dlg "twin: Morning." "A new line"
+	push_art pack_b/thing.txt "thing"
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+	before="$(fingerprint)"
+	tool updates-waiting
+	expect_line "waiting=2"
+	expect_line "change=A new line"
+	expect_line "change=Bigger waves"
+	expect_line "art_waiting=yes"
+	expect_keys_of studio_updates_waiting.txt
+	expect_same "$(fingerprint)" "$before" "something changed"
+	expect_file "$WS/scenes/sea.tscn" "wave = 1"
+	expect_file "$WS/scenes/island.tscn" "rock = 2"
+
+	tool get-updates
+	expect_ok "the update afterwards"
+	tool updates-waiting
+	expect_line "waiting=0"
+	expect_line "art_waiting=no"
+
+	# Art of the user's own that isn't sent yet isn't art waiting to come in.
+	echo gate > "$WS/assets/third_party/gate.glb"
+	commit_all "$WS/assets/third_party" "My gate"
+	tool updates-waiting
+	expect_line "art_waiting=no"
+
+	hold_lock
+	tool updates-waiting
+	expect_same "$OUT" "$(printf 'format=1\nrunning=yes')" "busy"
+	drop_lock
+}
+
+case_updates_waiting_offline() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	git -C "$WS" remote set-url origin "$CASE/nowhere.git"
+	git -C "$WS/assets/third_party" remote set-url origin "$CASE/nowhere-art.git"
+	local before
+	before="$(fingerprint)"
+	tool updates-waiting
+	expect_ok "offline"
+	expect_pairs_only
+	expect_line "checked=no"
+	expect_line "art_checked=no"
+	expect_no_line '^waiting='
+	expect_same "$(fingerprint)" "$before" "something changed"
+
+	# A connection that never answers is given up on.
+	git -C "$WS" config protocol.ext.allow always
+	git -C "$WS" remote set-url origin "ext::sleep 40"
+	local started=$SECONDS
+	STUDIO_FETCH_TIMEOUT=2 tool updates-waiting
+	expect_ok "a hung connection"
+	expect_line "checked=no"
+	[ $((SECONDS - started)) -lt 30 ] || fail "it waited $((SECONDS - started)) seconds"
+
+	git clone -q "$CASE/game.git" "$CASE/plain"
+	OUT="$(bash "$CASE/plain/tools/studio/studio.sh" updates-waiting 2>&1)"
+	CODE=$?
+	expect_refused "updates-waiting in a plain clone"
+}
+
+case_checkpoint_from_editor() {
+	new_workspace
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+	godot_is_open_on "$WS"
+	tool checkpoint --from-editor "Moved the rock"
+	expect_ok "a checkpoint from the editor"
+	expect_pairs_only
+	expect_line "result=ok"
+	expect_line "message=Moved the rock"
+	expect_line "files=1"
+	expect_line "backed_up=yes"
+	expect_line "art_changes=0"
+	expect_line "text=Checkpoint saved: Moved the rock"
+	expect_silent_on "Godot is open"
+	expect_keys_of studio_checkpoint.txt
+	expect_same "$(backup_head)" "$(head_of "$WS")" "backup"
+	expect_no_file "$WS/.git/studio/lock"
+	echo 'godot.exe -e' > "$CASE/processes.txt"
+	tool checkpoint --from-editor "Unclear Godot"
+	expect_silent_on "may have the workspace open"
+
+	# From a file, so that nothing in it is changed on the way.
+	local message='Say "hi" to * and @all, 100% {a,b} \ café'
+	printf '%s\n' "$message" > "$CASE/message.txt"
+	tool checkpoint --from-editor --message-file "$CASE/message.txt"
+	expect_ok "a message from a file"
+	expect_line "message=$message"
+	expect_same "$(git -C "$WS" log -1 --format=%s)" "$message" "the message"
+	printf 'Two\r\nlines\n' > "$CASE/message.txt"
+	tool checkpoint --from-editor --message-file "$CASE/message.txt"
+	expect_same "$(git -C "$WS" log -1 --format=%s)" "Two  lines" "one line"
+	expect_same "$(trailer_of Game-base)" "$(main_head)" "Game-base"
+
+	# Saved, though not backed up.
+	git -C "$WS" remote set-url backup "$HUB/Adam-Higginson/nowhere.git"
+	echo gate > "$WS/assets/third_party/gate.glb"
+	tool checkpoint --from-editor "Offline"
+	expect_ok "a checkpoint whose backup fails"
+	expect_line "result=ok"
+	expect_line "backed_up=no"
+	expect_line "art_changes=1"
+	expect_says "text=NOT BACKED UP"
+}
+
+# Every refusal "checkpoint" has, it still has for the editor.
+case_checkpoint_from_editor_refusals() {
+	new_workspace
+	local before
+	echo 'rock = 2' > "$WS/scenes/island.tscn"
+
+	refused() {
+		expect_refused "$1"
+		expect_pairs_only
+		expect_line "result=refused"
+		expect_line "reason=$1"
+		grep -q '^text=' <<< "$OUT" || fail "$1: nothing said in words"
+		expect_same "$(head_of "$WS")" "$before" "HEAD ($1)"
+	}
+	before="$(head_of "$WS")"
+
+	tool checkpoint --from-editor ""
+	refused no_message
+	tool checkpoint --from-editor
+	refused no_message
+	tool checkpoint --from-editor --message-file "$CASE/not-there.txt"
+	refused no_message
+
+	truncate -s 51M "$WS/scenes/huge.bin"
+	tool checkpoint --from-editor "Too big"
+	refused big_files
+	expect_says "text=  scenes/huge.bin"
+	rm "$WS/scenes/huge.bin"
+
+	git -C "$WS" rev-parse HEAD > "$WS/.git/MERGE_HEAD"
+	tool checkpoint --from-editor "x"
+	refused git_unfinished
+	rm "$WS/.git/MERGE_HEAD"
+
+	git -C "$WS" checkout -q -b elsewhere
+	tool checkpoint --from-editor "x"
+	refused wrong_branch
+	git -C "$WS" checkout -q studio
+
+	: > "$WS/.git/studio/update"
+	tool checkpoint --from-editor "x"
+	refused update_interrupted
+	rm "$WS/.git/studio/update"
+
+	hold_lock
+	tool checkpoint --from-editor "x"
+	refused locked
+	drop_lock
+
+	mv "$WS/assets/third_party/.git" "$CASE/art-git"
+	tool checkpoint --from-editor "x"
+	refused no_art_copy
+	mv "$CASE/art-git" "$WS/assets/third_party/.git"
+
+	git clone -q "$CASE/game.git" "$CASE/plain"
+	OUT="$(bash "$CASE/plain/tools/studio/studio.sh" checkpoint --from-editor x 2>&1)"
+	CODE=$?
+	expect_refused "a plain clone"
+	expect_line "result=refused"
+	expect_line "reason=not_a_workspace"
+	expect_no_file "$CASE/plain/.git/studio"
+
+	# Something unforeseen is reported too, and saves nothing.
+	: > "$WS/.git/index.lock"
+	tool checkpoint --from-editor "x"
+	expect_refused "the index locked"
+	expect_line "result=failed"
+	expect_says "index.lock"
+	expect_same "$(head_of "$WS")" "$before" "HEAD"
+	expect_no_file "$WS/.git/studio/lock"
+	rm "$WS/.git/index.lock"
+	expect_file "$WS/scenes/island.tscn" "rock = 2"
+}
+
+# Godot open on the workspace, as editor process 4242, closing after a moment.
+editor_closes_soon() {
+	godot_is_open_on "$WS"
+	echo 4242 > "$STUDIO_PIDS"
+	(
+		sleep 2
+		: > "$CASE/processes.txt"
+		sleep 1
+		: > "$STUDIO_PIDS"
+	) &
+}
+
+case_reopen() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	push_art pack_b/thing.txt "thing"
+	editor_closes_soon
+	tool get-updates --reopen --editor-pid 4242 --editor-exe "$CASE/my godot.exe"
+	wait
+	expect_ok "update and reopen"
+	expect_says "Waiting for Godot to close..."
+	expect_says "Updated to the latest game and art."
+	expect_file "$WS/scenes/sea.tscn" "wave = 2"
+	expect_file "$WS/assets/third_party/pack_b/thing.txt" "thing"
+	expect_opened updated
+	grep -qE 'godot=.*my godot\.exe$' "$EDITOR_LOG" || fail "the editor's own Godot: $(cat "$EDITOR_LOG")"
+	expect_report updated
+	expect_no_file "$WS/.git/studio/lock"
+	OUT="$(cat "$WS/.git/studio/last_update")"
+	expect_pairs_only
+	expect_line "summary=Updated to the latest game and art."
+	expect_line "text=  - Bigger waves"
+	expect_keys_of studio_last_update.txt
+
+	: > "$EDITOR_LOG"
+	tool get-updates --reopen
+	expect_ok "nothing to update"
+	expect_opened up_to_date
+	expect_report up_to_date
+}
+
+# Nothing is touched, and no second editor is opened, until Godot has closed.
+case_reopen_waits() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	local before
+	before="$(head_of "$WS")"
+	nothing_happened() {
+		expect_refused "$1"
+		expect_report timed_out
+		expect_not_opened
+		expect_same "$(head_of "$WS")" "$before" "HEAD ($1)"
+		expect_file "$WS/scenes/sea.tscn" "wave = 1"
+		expect_same "$(cat "$STUB_LOG")" "" "no Godot runs ($1)"
+		expect_no_file "$WS/.git/studio/lock"
+	}
+	export STUDIO_CLOSE_TIMEOUT=2
+	godot_is_open_on "$WS"
+	tool get-updates --reopen
+	nothing_happened "still open"
+	# Godot looks closed, but the editor that asked is still there.
+	: > "$CASE/processes.txt"
+	echo 4242 > "$STUDIO_PIDS"
+	tool get-updates --reopen --editor-pid 4242
+	nothing_happened "its process still there"
+	: > "$STUDIO_PIDS"
+	echo 'godot.exe -e' > "$CASE/processes.txt"
+	tool get-updates --reopen --editor-pid 4242
+	nothing_happened "an unclear Godot"
+	expect_says "Close every"
+}
+
+case_reopen_refused() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+
+	not_updated() {
+		expect_refused "$1"
+		expect_report not_updated
+		expect_opened not_updated
+		expect_file "$WS/scenes/sea.tscn" "wave = $2"
+		expect_no_file "$WS/.git/studio/update"
+		expect_no_file "$WS/.git/studio/lock"
+		: > "$EDITOR_LOG"
+	}
+	STUB_AT="staging check" STUB_MODE=fail tool get-updates --reopen
+	not_updated "failed in the staging copy" 1
+	expect_says "NOT UPDATED"
+	STUB_AT="workspace start" STUB_MODE=script_error tool get-updates --reopen
+	not_updated "failed in the workspace" 1
+	expect_says "back as they were"
+
+	# A plain command failing partway must stop the update, as it does without
+	# --reopen: here, before anything is applied.
+	mkdir "$WS/.git/studio/update-art"
+	tool get-updates --reopen
+	rmdir "$WS/.git/studio/update-art"
+	not_updated "a command failing partway" 1
+
+	echo 'wave = 9' > "$WS/scenes/sea.tscn"
+	tool get-updates --reopen
+	not_updated "a clash" 9
+	expect_says "clash"
+}
+
+# The user opens Godot again while the update runs.
+case_reopen_godot_opened_meanwhile() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	STUB_AT="staging start" STUB_MODE=open_godot tool get-updates --reopen
+	expect_refused "opened while preparing"
+	expect_report not_updated
+	expect_not_opened
+	expect_file "$WS/scenes/sea.tscn" "wave = 1"
+	expect_says "already has the workspace open"
+
+	: > "$CASE/processes.txt"
+	STUB_AT="workspace start" STUB_MODE=open_godot tool get-updates --reopen
+	expect_ok "opened after applying"
+	expect_report updated
+	expect_not_opened
+
+	: > "$CASE/processes.txt"
+	merge_into_game data/line.dlg "twin: Morning." "A new line"
+	STUB_AT="workspace start" STUB_MODE=open_unclear_godot tool get-updates --reopen
+	expect_ok "an unclear Godot after applying"
+	expect_report updated
+	expect_not_opened
+	expect_says "Godot wasn't opened again"
+}
+
+case_reopen_interrupted() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	local before
+	before="$(head_of "$WS")"
+	# Left half done: no editor is opened on it.
+	STUDIO_TEST_STOP_AFTER_APPLY=1 tool get-updates --reopen
+	expect_refused "interrupted"
+	expect_report unfinished
+	expect_not_opened
+	tool status --plain
+	expect_line "interrupted_update=yes"
+
+	tool get-updates --reopen
+	expect_ok "putting it back"
+	expect_report put_back
+	expect_opened put_back
+	expect_same "$(head_of "$WS")" "$before" "HEAD"
+	expect_file "$WS/scenes/sea.tscn" "wave = 1"
+
+	# It can't be put back: that needs a person, not an editor.
+	: > "$EDITOR_LOG"
+	STUB_AT="workspace start" STUB_MODE=change_art tool get-updates --reopen
+	expect_refused "can't be put back"
+	expect_says "COULD NOT put back"
+	expect_report unfinished
+	expect_not_opened
+}
+
+case_reopen_refuses_early() {
+	new_workspace
+	merge_into_game scenes/sea.tscn "wave = 2" "Bigger waves"
+	hold_lock
+	tool get-updates --reopen
+	expect_refused "while another command runs"
+	expect_says "Another studio command is running"
+	expect_no_file "$WS/.git/studio/last_update"
+	expect_not_opened
+	drop_lock
+
+	local args
+	for args in "--reopen --editor-pid x" "--reopen --editor-pid" "--reopen --editor-exe" \
+			"--reopen --bogus" "--bogus"; do
+		# shellcheck disable=SC2086
+		tool get-updates $args
+		expect_refused "$args"
+		expect_file "$WS/scenes/sea.tscn" "wave = 1"
+	done
+	expect_not_opened
+
+	git clone -q "$CASE/game.git" "$CASE/plain"
+	OUT="$(bash "$CASE/plain/tools/studio/studio.sh" get-updates --reopen 2>&1 < /dev/null)"
+	CODE=$?
+	expect_refused "a plain clone"
+	expect_not_opened
+}
+
+case_reopen_editor_fails() {
+	new_workspace
+	EDITOR_CODE=1 tool get-updates --reopen
+	expect_ok "an editor that won't open"
+	expect_says "Open your workspace in Godot yourself"
+	expect_report up_to_date
+}
+
+# Through the real tools/godot_ai/open_editor.sh, with Windows Explorer stubbed.
+case_reopen_uses_open_editor() {
+	new_workspace
+	mkdir -p "$CASE/bin"
+	printf '#!/usr/bin/env bash\nbat="$1"\ncommand -v cygpath > /dev/null && bat="$(cygpath -u "$1")"\ncat "$bat" >> "$EDITOR_LOG"\n' \
+		> "$CASE/bin/explorer.exe"
+	command -v cygpath > /dev/null 2>&1 || printf '#!/bin/sh\necho "$2"\n' > "$CASE/bin/cygpath"
+	chmod +x "$CASE/bin"/*
+	unset STUDIO_OPEN_EDITOR
+	PATH="$CASE/bin:$PATH" tool get-updates --reopen
+	expect_ok "reopening"
+	grep -q 'start "" ".*godot.exe" --path ".*ws" -e' "$EDITOR_LOG" \
+		|| fail "Godot wasn't started on the workspace: $(cat "$EDITOR_LOG")"
 }
 
 
