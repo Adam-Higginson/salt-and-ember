@@ -1,0 +1,29 @@
+﻿# A fixture for the workspace's dialogue model.
+# Its comments and spacing must survive every edit.
+
+~ start
+@fade in 2.0
+? morning
+-> morning_talk
+twin: There you are. [thought]
+narrator: The kettle ticks.
+set home_fixture_seen
+-> ask
+
+# About the next part.
+~ morning_talk
+lantern: It's bright.
+-> ask
+
+~ ask
+- What's for supper? -> supper
+? not home_fixture_seen
+- Never mind. -> END
+
+~ supper
+? raining
+twin: Soup.
+? else
+twin: Fish stew.
+@wait 0.5
+-> END

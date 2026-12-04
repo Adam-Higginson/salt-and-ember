@@ -3,3 +3,6 @@
 
 # cmd.exe wants Windows line endings.
 *.cmd text eol=crlf
+
+# Byte-exact fixtures: their CRLF endings, BOM and missing newline are the test.
+tests/scripts/workspace/dlg/fixtures/*.dlg -text
