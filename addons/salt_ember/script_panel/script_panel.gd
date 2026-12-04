@@ -225,8 +225,18 @@ func open_conversation(id: StringName, at_section: StringName = &"") -> bool:
 	if _document != null and id == _conversation:
 		show_section(at_section if not at_section.is_empty() else _section)
 		return true
+	return _open(id, _path_of(id), at_section)
+
+
+## Opens the [code].dlg[/code] file at [param path], wherever it is.
+func open_file(path: String, at_section: StringName = &"") -> bool:
+	build()
+	return _open(StringName(path.get_file().get_basename()), path, at_section)
+
+
+# [param path] is "" for a conversation that isn't there.
+func _open(id: StringName, path: String, at_section: StringName) -> bool:
 	_commit_typing()
-	var path: String = _path_of(id)
 	var next: SeDlgDocument = services.documents.find(path) as SeDlgDocument
 	if next == null and not path.is_empty():
 		next = SeDlgDocument.open(path)
@@ -654,12 +664,12 @@ func _refresh() -> void:
 # The cards are only rebuilt when what they show changed, and never under
 # words being typed unless the conversation itself did.
 func _draw_cards() -> void:
-	var key: String = "%s|%d|%s|%s" % [_document.path, _document.model.version, _section,
-			_location]
-	if key != _shown_key:
+	if _cards_key() != _shown_key:
 		var had_focus: bool = has_focus_inside()
 		var at: int = _scroll.scroll_vertical
-		_shown_key = key
+		# Words still being typed go in before their field goes.
+		_commit_typing()
+		_shown_key = _cards_key()
 		_cards.show_cards(_document.model, _section, services.catalog,
 				SeScriptNames.new(services, _location))
 		_scroll.set_deferred(&"scroll_vertical", at)
@@ -674,10 +684,20 @@ func _draw_cards() -> void:
 		_cards.edit(_edit_next)
 		_edit_next = 0
 	if _reveal_next != 0:
-		var card: SeEntryCard = _cards.card_node(_reveal_next)
-		if card != null:
-			_scroll.ensure_control_visible.call_deferred(card)
+		_reveal.call_deferred(_reveal_next)
 		_reveal_next = 0
+
+
+# What the cards on screen were drawn from.
+func _cards_key() -> String:
+	return "%s|%d|%s|%s" % [_document.path, _document.model.version, _section, _location]
+
+
+# Scrolls to a card, once it has its place.
+func _reveal(card_id: int) -> void:
+	var card: SeEntryCard = _cards.card_node(card_id)
+	if card != null and _scroll.is_ancestor_of(card):
+		_scroll.ensure_control_visible(card)
 
 
 func _refresh_toolbar_and_commands() -> void:

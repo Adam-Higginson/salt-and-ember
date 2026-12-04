@@ -66,8 +66,7 @@ func begin_edit() -> void:
 	_edit.text_changed.connect(typed.emit)
 	add_child(_edit)
 	_label.visible = false
-	_edit.grab_focus.call_deferred()
-	_edit.select_all.call_deferred()
+	_take_keyboard.call_deferred()
 
 
 ## Takes what has been typed, if it differs, and closes the box.
@@ -95,6 +94,13 @@ func type(text: String) -> void:
 	begin_edit()
 	_edit.text = text
 	typed.emit()
+
+
+# Later in the frame, by which time the box may have gone again.
+func _take_keyboard() -> void:
+	if _edit != null and _edit.is_inside_tree():
+		_edit.grab_focus()
+		_edit.select_all()
 
 
 func _close() -> void:

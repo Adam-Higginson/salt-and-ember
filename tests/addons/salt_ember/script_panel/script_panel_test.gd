@@ -1,0 +1,235 @@
+extends GameTestSuite
+## The Script panel with a stand-in editor: what it shows, and that its commands
+## add, undo, save and look after outside changes.
+
+const TEXT: String = """~ start
+@shot the_whole_room cut
+twin: First.
+lantern: Second.
+"""
+
+var _editor: SeFakeEditor
+var _services: SeServices
+var _folder: String
+var _path: String
+var _said: PackedStringArray = PackedStringArray()
+
+
+func before_test() -> void:
+	_editor = SeFakeEditor.new()
+	_services = SeServices.new(_editor)
+	_said = PackedStringArray()
+	_services.status_message.connect(func(text: String, _bad: bool) -> void:
+			_said.append(text))
+	_folder = "user://script_panel%s_%d" % [OS.get_environment("TEST_SHARD"),
+			OS.get_process_id()]
+	DirAccess.make_dir_recursive_absolute(_folder)
+	# The name of a real conversation, so there's a moment to play it in.
+	_path = _folder.path_join("workshop.dlg")
+	_write(TEXT)
+
+
+func after_test() -> void:
+	_services.shutdown()
+	for file: String in DirAccess.get_files_at(_folder):
+		DirAccess.remove_absolute(_folder.path_join(file))
+	DirAccess.remove_absolute(_folder)
+	await get_tree().process_frame
+
+
+func test_it_shows_the_sections_cards() -> void:
+	var panel: SeScriptPanel = _open()
+
+	var cards: Array = panel.se_report()["cards"]
+
+	assert_int(cards.size()).is_equal(2)
+	assert_str(str(cards[0]["who"])).is_equal("Your twin")
+	assert_str(str(cards[0]["words"])).contains("First.")
+	assert_str(str(cards[0]["chips"])).contains("The whole room · cut")
+	assert_str(str(panel.se_report()["save"]["text"])).is_equal("✓ Saved")
+
+
+func test_adding_a_line_can_be_undone_and_redone() -> void:
+	var panel: SeScriptPanel = _open()
+
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.refresh_now()
+	assert_int(_cards(panel).size()).is_equal(3)
+	assert_bool(panel.document().is_dirty()).is_true()
+
+	_run(SeScriptPanel.COMMAND_UNDO)
+	panel.refresh_now()
+	assert_int(_cards(panel).size()).is_equal(2)
+	assert_bool(panel.document().is_dirty()).is_false()
+
+	_run(SeScriptPanel.COMMAND_REDO)
+	panel.refresh_now()
+	assert_int(_cards(panel).size()).is_equal(3)
+
+
+func test_words_being_typed_count_as_unsaved_and_are_saved() -> void:
+	var panel: SeScriptPanel = _open()
+	var line: DlgLine = panel.model().sections()[0].statements[1]
+
+	panel.card_view().field_for(line.id).type("Typed, not yet taken.")
+
+	assert_str(_services.documents.unsaved_status("")).contains("Workshop")
+	_run(SeScriptPanel.COMMAND_SAVE)
+	assert_str(_read()).is_equal(TEXT.replace("First.", "Typed, not yet taken."))
+	assert_bool(panel.document().is_dirty()).is_false()
+
+
+func test_its_keys_belong_to_it_only_while_it_has_the_keyboard() -> void:
+	var panel: SeScriptPanel = _open()
+	var undo: InputEventKey = InputEventKey.new()
+	undo.keycode = KEY_Z
+	undo.ctrl_pressed = true
+	undo.pressed = true
+
+	assert_bool(_services.commands.handle_key(undo)).is_false()
+
+	# Even with nothing to undo, so the scene isn't undone instead.
+	panel.grab_focus()
+	assert_bool(_services.commands.handle_key(undo)).is_true()
+
+
+func test_a_change_made_outside_is_not_overwritten() -> void:
+	var panel: SeScriptPanel = _open()
+	_run(SeScriptPanel.COMMAND_LINE)
+	_write(TEXT.replace("Second.", "Theirs."))
+
+	_services.documents.check_disk()
+	panel.refresh_now()
+
+	var banner: Dictionary = panel.se_report()["banner"]
+	var actions: PackedStringArray = banner["actions"]
+	assert_array(Array(actions)).contains_exactly(["Compare", "Take theirs", "Keep mine"])
+	_run(SeScriptPanel.COMMAND_SAVE)
+	assert_str(_read()).contains("Theirs.")
+	assert_str(_read()).not_contains("…")
+
+	panel.toggle_compare()
+	panel.refresh_now()
+	assert_str(str(panel.se_report()["compare"])).contains("Theirs.")
+
+	panel.keep_mine()
+	_run(SeScriptPanel.COMMAND_SAVE)
+	assert_str(_read()).contains("…")
+	assert_str(_read()).not_contains("Theirs.")
+
+
+func test_taking_theirs_can_be_undone() -> void:
+	var panel: SeScriptPanel = _open()
+	_run(SeScriptPanel.COMMAND_LINE)
+	_write(TEXT.replace("Second.", "Theirs."))
+	_services.documents.check_disk()
+
+	panel.take_theirs()
+	panel.refresh_now()
+	assert_str(panel.model().text()).contains("Theirs.")
+	assert_bool(panel.document().is_dirty()).is_false()
+
+	_run(SeScriptPanel.COMMAND_UNDO)
+	assert_str(panel.model().text()).contains("…")
+	assert_bool(panel.document().is_dirty()).is_true()
+	assert_bool(panel.document().conflicted).is_true()
+
+
+func test_a_saved_conversation_changed_outside_is_read_again() -> void:
+	var panel: SeScriptPanel = _open()
+	panel.select_card(panel.cards_now()[1].id)
+	_write(TEXT.replace("Second.", "Theirs."))
+
+	_services.documents.check_disk()
+	panel.refresh_now()
+
+	var cards: Array = _cards(panel)
+	assert_str(str(cards[1]["words"])).contains("Theirs.")
+	# The same place is still the one in hand.
+	var selected: bool = cards[1]["selected"]
+	assert_bool(selected).is_true()
+	assert_str(" ".join(_said)).contains("read again")
+
+
+func test_a_camera_cut_is_chosen_from_a_picker() -> void:
+	var panel: SeScriptPanel = _open()
+	panel.select_card(panel.cards_now()[1].id)
+
+	_run(SeScriptPanel.COMMAND_CAMERA)
+	assert_bool(panel.popups.picker.choose("=free")).is_true()
+
+	assert_str(panel.model().text()).contains("@shot free\nlantern: Second.")
+
+
+func test_a_choice_and_a_new_branch() -> void:
+	var panel: SeScriptPanel = _open()
+	panel.select_card(panel.cards_now()[1].id)
+	_run(SeScriptPanel.COMMAND_CHOICE)
+	panel.refresh_now()
+	var reply: int = panel.cards_now()[2].reply_ids[0]
+
+	assert_bool(panel.apply(ScriptEdits.branch_to_new_section(panel.model(), reply,
+			"You ring", &"twin"))).is_true()
+	panel.refresh_now()
+
+	assert_str(panel.model().text()).contains("-> you_ring")
+	assert_str(str(panel.se_report()["pills"]["pills"])).contains("You ring")
+
+
+func test_playing_saves_first_and_starts_where_the_conversation_plays() -> void:
+	var panel: SeScriptPanel = _open()
+	panel.launch_path = _folder.path_join("launch.cfg")
+	_run(SeScriptPanel.COMMAND_LINE)
+
+	_run(SeScriptPanel.COMMAND_PLAY)
+
+	assert_bool(panel.document().is_dirty()).is_false()
+	assert_array(_editor.played).contains_exactly(["res://scenes/workshop/workshop.tscn"])
+	var note: LaunchRequest = LaunchRequest.take(panel.launch_path, true,
+			Time.get_unix_time_from_system())
+	assert_str(note.run).is_equal("workshop.start")
+
+
+func test_a_conversation_that_has_gone_says_so_and_offers_another() -> void:
+	var panel: SeScriptPanel = _panel()
+
+	panel.open_conversation(&"no_such_conversation")
+	panel.refresh_now()
+
+	var notice: Dictionary = panel.se_report()["notice"]
+	assert_str(str(notice["text"])).contains("isn't there")
+	assert_str(str(notice["action"])).is_equal("Choose a conversation")
+
+
+func _panel() -> SeScriptPanel:
+	var panel: SeScriptPanel = auto_free(SeScriptPanel.new(_services))
+	add_child(panel)
+	panel.build()
+	return panel
+
+
+func _open() -> SeScriptPanel:
+	var panel: SeScriptPanel = _panel()
+	assert_bool(panel.open_file(_path)).is_true()
+	panel.refresh_now()
+	return panel
+
+
+func _cards(panel: SeScriptPanel) -> Array:
+	var cards: Array = panel.se_report()["cards"]
+	return cards
+
+
+func _run(command: StringName) -> void:
+	assert_bool(_services.commands.run(command)) \
+			.override_failure_message("%s didn't run" % command).is_true()
+
+
+func _write(text: String) -> void:
+	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _read() -> String:
+	return FileAccess.get_file_as_string(_path)
