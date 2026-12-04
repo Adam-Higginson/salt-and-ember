@@ -208,6 +208,26 @@ func test_an_else_never_ends_up_answering_another_question() -> void:
 	assert_object(document.remove_statement(12)).is_not_null()
 
 
+func test_an_else_is_followed_past_statements_the_game_drops() -> void:
+	# The game can't read line 5, so it never asks "? night": the else answers "? morning".
+	var source: String = "~ start\n? morning\ntwin: A.\n? night\nbroken\n? else\ntwin: B.\n"
+	var document: DlgDocument = DlgDocument.from_text(source)
+
+	assert_object(document.remove_statement(3)).is_null()
+	assert_str(document.last_error).contains("? else")
+	assert_str(document.text()).is_equal(source)
+
+	assert_object(document.remove_statement(5)).is_not_null()
+	assert_str(document.text()).is_equal(source.replace("? night\nbroken\n", ""))
+
+
+func test_a_cue_the_game_drops_doesnt_split_a_menu() -> void:
+	var source: String = "~ start\n- One -> END\n@nonsense\n- Two -> END\n"
+	var document: DlgDocument = DlgDocument.from_text(source)
+
+	assert_int(document.section_named(&"start").menu_at(2).size()).is_equal(2)
+
+
 func test_moving_takes_the_guard_along() -> void:
 	var document: DlgDocument = DlgDocument.from_text(TALK)
 	var id: int = document.line_at(5).id

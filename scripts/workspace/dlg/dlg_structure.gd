@@ -89,7 +89,8 @@ func _number_menus(section: DlgSection) -> void:
 			if first == 0:
 				first = statement.number
 			statement.choice_number = first
-		elif statement.kind != DlgLine.Kind.OTHER:
+		# One the game drops doesn't come between two replies.
+		elif _makes_a_step(statement):
 			first = 0
 
 

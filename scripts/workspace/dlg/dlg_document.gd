@@ -61,8 +61,7 @@ var _has_bom: bool = false
 var _loaded_bytes: PackedByteArray = PackedByteArray()
 # Worked out when first asked for, and forgotten at each change.
 var _structure: DlgStructure = null
-var _errors: PackedStringArray = PackedStringArray()
-var _errors_known: bool = false
+var _tree: DialogueTree = null
 var _hash: String = ""
 
 
@@ -202,10 +201,7 @@ func jumps_to(section_name: StringName) -> Array[DlgLine]:
 
 ## The mistakes the game's parser finds, as [member DialogueTree.errors].
 func errors() -> PackedStringArray:
-	if not _errors_known:
-		_errors = _parse_errors(_lines)
-		_errors_known = true
-	return _errors
+	return _parsed().errors
 
 
 ## Applies an edit this document returned, to undo or redo, and returns its opposite. Null if
@@ -639,10 +635,11 @@ func _commit(stored: PackedStringArray, ids: PackedInt32Array, label: String, ne
 	stored = _with_endings(stored)
 	if stored == _lines and ids == _ids:
 		return _nothing()
-	var added: String = _first_new_error(errors(), _parse_errors(stored))
+	var after: DialogueTree = _parse(stored)
+	var added: String = _first_new_error(errors(), after.errors)
 	if not added.is_empty():
 		return _refuse(added.left(1).to_upper() + added.substr(1))
-	if _moves_an_else(_built(), DlgStructure.read(stored, ids)):
+	if _moves_an_else(_else_answers(_parsed(), _ids), _else_answers(after, ids)):
 		return _refuse("That would make a '? else' answer a different '?'. Change the "
 				+ "'? else' line's statement first.")
 	# Only the stretch that differs goes in the edit.
@@ -676,7 +673,7 @@ func _replace_all(stored: PackedStringArray, ids: PackedInt32Array) -> void:
 	_lines = stored.duplicate()
 	_ids = ids.duplicate()
 	_structure = null
-	_errors_known = false
+	_tree = null
 	_hash = ""
 	version += 1
 
@@ -730,8 +727,15 @@ func _take_id() -> int:
 	return _next_id - 1
 
 
-func _parse_errors(stored: PackedStringArray) -> PackedStringArray:
-	return DialogueScript.parse("".join(stored), &"", is_remarks).errors
+# What the game would make of [param stored].
+func _parse(stored: PackedStringArray) -> DialogueTree:
+	return DialogueScript.parse("".join(stored), &"", is_remarks)
+
+
+func _parsed() -> DialogueTree:
+	if _tree == null:
+		_tree = _parse(_lines)
+	return _tree
 
 
 func _can_edit() -> bool:
@@ -866,23 +870,25 @@ static func _without_number(message: String) -> String:
 
 
 # Whether a "? else" that stays would answer a different "?" than before.
-static func _moves_an_else(before: DlgStructure, after: DlgStructure) -> bool:
-	var was: Dictionary[int, int] = _else_answers(before)
-	var now: Dictionary[int, int] = _else_answers(after)
+static func _moves_an_else(was: Dictionary[int, int], now: Dictionary[int, int]) -> bool:
 	for id: int in now:
 		if was.has(id) and was[id] != now[id]:
 			return true
 	return false
 
 
-# For each "? else" statement, the id of the guarded statement it answers (0 for none).
-static func _else_answers(structure: DlgStructure) -> Dictionary[int, int]:
+# For each "? else" statement, the id of the guarded statement before it in its section
+# (0 for none). Read from the parser's steps, which leave out a statement the game can't
+# read, and its "?" with it.
+static func _else_answers(tree: DialogueTree, ids: PackedInt32Array) -> Dictionary[int, int]:
 	var answers: Dictionary[int, int] = {}
-	for section: DlgSection in structure.sections:
-		var guarded: int = 0
-		for statement: DlgLine in section.statements:
-			if statement.is_else:
-				answers[statement.id] = guarded
-			elif not statement.guard.is_empty():
-				guarded = statement.id
+	var guarded: int = 0
+	for step: DialogueStep in tree.steps:
+		if step.line_number == 0:
+			# The end the parser puts after each section.
+			guarded = 0
+		elif step.is_else:
+			answers[ids[step.line_number - 1]] = guarded
+		elif not step.guard.is_empty():
+			guarded = ids[step.line_number - 1]
 	return answers
