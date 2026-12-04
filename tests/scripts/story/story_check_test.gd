@@ -200,6 +200,73 @@ func test_a_mark_no_scene_has_is_an_error() -> void:
 	assert_str(check.report()).contains("@face heron doorwya")
 
 
+func test_a_music_track_there_isnt_one_of_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start
+@music sunset_sit 2
+@music stop 1
+"
+			+ "@music crossfade sunset_sit
+@music sunset_sot
+heron: Hm.
+")
+
+	_assert_one_error(check, &"music", "there's no track res://data/audio/music/sunset_sot.tres. "
+			+ "Did you mean 'sunset_sit'?")
+
+
+func test_a_track_there_isnt_is_caught_in_a_crossfade_too() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start
+@music crossfade storm 3
+heron: Hm.
+")
+
+	_assert_one_error(check, &"music", "storm")
+
+
+func test_a_sound_neither_a_scene_nor_the_library_has_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", "
+".join([
+		"[gd_scene format=3]",
+		"[ext_resource type=\"Script\" path=\"res://scripts/cutscene/sound_cues.gd\" id=\"1\"]",
+		"[node name=\"Root\" type=\"Node3D\"]",
+		"[node name=\"SoundCues\" type=\"Node\" parent=\".\"]",
+		"script = ExtResource(\"1\")",
+		"[node name=\"DoorSlam\" type=\"AudioStreamPlayer\" parent=\"SoundCues\"]",
+		"[node name=\"Elsewhere\" type=\"AudioStreamPlayer\" parent=\".\"]",
+		"",
+	]))
+
+	check.check_dialogue_text(&"talk",
+			"~ start
+@sound door_slam
+@sound confirm
+@sound elsewhere
+heron: Hm.
+")
+
+	assert_bool(check.has_scene_sound("door_slam")).is_true()
+	_assert_one_error(check, &"sound", "@sound elsewhere")
+
+
+func test_a_recording_must_be_there_and_written_as_a_path() -> void:
+	var check: StoryCheck = _check()
+	check.check_recording(&"music", "a.tres", "res://assets/third_party/audio/not_here.ogg")
+	check.check_recording(&"music", "b.tres", "res://assets/audio/ui/confirmation_001.wav")
+	assert_array(Array(check.lines(StoryCheck.Severity.ERROR))).is_empty()
+
+	check.check_recording(&"music", "c.tres", "")
+	check.check_recording(&"music", "d.tres", "uid://abc123")
+	check.check_recording(&"music", "e.tres", "res://assets/audio/nothing.ogg")
+
+	assert_int(check.lines(StoryCheck.Severity.ERROR).size()).is_equal(3)
+	assert_str(check.report()).contains("c.tres: has no recording")
+	assert_str(check.report()).contains("d.tres: its recording must be a res:// path")
+	assert_str(check.report()).contains("e.tres: there's no file res://assets/audio/nothing.ogg")
+
+
 func test_an_anim_clip_the_kids_havent_got_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start
