@@ -21,6 +21,7 @@ Game="*res://scripts/state/game_state.gd"
 FullscreenToggle="*res://scripts/app/window_toggle.gd"
 Wind="*res://scripts/wind/wind_driver.gd"
 DebugTools="*res://scripts/debug/debug_hub.gd"
+Audio="*res://scripts/audio/audio_service.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [debug]

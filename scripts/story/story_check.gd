@@ -14,6 +14,9 @@ extends RefCounted
 ## a clip, and every [code]@shot[/code], [code]@place[/code], [code]@go[/code],
 ## [code]@walk[/code], [code]@send[/code] and [code]@face[/code] names a shot, mark
 ## or someone, that some scene really has;
+## [br]- every [code]@music[/code] names a track in data/audio/music, and every
+## [code]@sound[/code] a sound in data/audio/sounds or under a [SoundCues] node,
+## and each track and sound has its recording;
 ## [br]- every track of every animation points at a node that is in its scene;
 ## [br]- no scene has mesh data saved into it (the public repo must hold none of
 ## a third-party model), unless the registry lists it as our own.
@@ -69,6 +72,10 @@ const MESH_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh"]
 const TAG_PREFIX: String = "story:"
 ## Where the quests live.
 const QUEST_FOLDER: String = "res://data/quests"
+## A scene node with this script holds sounds of its own for [code]@sound[/code].
+const SOUND_CUES_SCRIPT: String = "res://scripts/cutscene/sound_cues.gd"
+## The words [code]@music[/code] uses itself, so no track can be called them.
+const MUSIC_WORDS: PackedStringArray = ["stop", "crossfade"]
 
 ## Everything that's wrong so far.
 var problems: Array[Problem] = []
@@ -83,6 +90,8 @@ var _marks: Dictionary[String, String] = {}
 var _shots: Dictionary[String, String] = {}
 var _clips: Dictionary[String, String] = {}
 var _actors: Dictionary[String, bool] = {}
+## The sounds the scenes' [SoundCues] nodes have.
+var _scene_sounds: Dictionary[String, bool] = {}
 ## The clip names the kids' models can play, found the first time a script needs them.
 var _kid_clips: Dictionary[String, bool] = {}
 ## Where each flag is set, and whether anything reads it.
@@ -106,8 +115,8 @@ var _quests_read: bool = false
 ## One thing wrong, and where.
 class Problem extends RefCounted:
 	var severity: Severity
-	## What kind: flag, cutscene, section, clip, shot, mark, track, mesh,
-	## registry, syntax or unused.
+	## What kind: flag, cutscene, section, clip, shot, mark, music, sound, track,
+	## mesh, registry, syntax or unused.
 	var category: StringName
 	## The file (and line or node) it's in.
 	var place: String
@@ -148,6 +157,7 @@ func check_everything() -> void:
 	for folder: String in MESH_FOLDERS:
 		for path: String in _files_under(folder, ["tscn", "tres"]):
 			check_meshes(path, FileAccess.get_file_as_string(path))
+	check_audio()
 	# After the scenes, which say what marks there are.
 	check_quests()
 	for id: StringName in DialogueLibrary.all_ids():
@@ -183,6 +193,11 @@ func has_clip(name: String) -> bool:
 	return _clips.has(name)
 
 
+## Whether a scene's [SoundCues] node has a sound called [param name].
+func has_scene_sound(name: String) -> bool:
+	return _scene_sounds.has(name)
+
+
 ## Whether anything is wrong that should stop the game being built.
 func has_errors() -> bool:
 	return not lines(Severity.ERROR).is_empty()
@@ -214,6 +229,43 @@ func check_registry() -> void:
 		if not FileAccess.file_exists(path):
 			_add(Severity.ERROR, &"registry", StoryRegistry.PATH,
 					"own_mesh '%s' isn't a file any more" % path)
+
+
+## Checks every track in data/audio/music and sound in data/audio/sounds (see
+## [method check_recording]), and that no track is called by one of
+## [constant MUSIC_WORDS].
+func check_audio() -> void:
+	for id: StringName in AudioLibrary.music_ids():
+		var path: String = "%s/%s.tres" % [AudioLibrary.MUSIC_FOLDER, id]
+		var track: MusicTrack = AudioLibrary.music(id)
+		if track == null:
+			_add(Severity.ERROR, &"music", path, "isn't a MusicTrack")
+			continue
+		if MUSIC_WORDS.has(String(id)):
+			_add(Severity.ERROR, &"music", path,
+					"can't be called '%s': @music uses that word" % id)
+		check_recording(&"music", path, track.recording)
+	for id: StringName in AudioLibrary.sound_ids():
+		var path: String = "%s/%s.tres" % [AudioLibrary.SOUND_FOLDER, id]
+		var clip: SoundClip = AudioLibrary.sound(id)
+		if clip == null:
+			_add(Severity.ERROR, &"sound", path, "isn't a SoundClip")
+			continue
+		check_recording(&"sound", path, clip.recording)
+
+
+## Checks one track's or sound's recording: it has one, written as a path (so
+## a build carries it), and it's there. Third-party files, which aren't in the
+## repo, needn't be on this machine.
+func check_recording(category: StringName, place: String, recording: String) -> void:
+	if recording.is_empty():
+		_add(Severity.ERROR, category, place, "has no recording")
+	elif not recording.begins_with("res://"):
+		_add(Severity.ERROR, category, place, ("its recording must be a res:// path, not '%s' "
+				% recording) + "(a build wouldn't carry it)")
+	elif not recording.begins_with(ExportList.THIRD_PARTY) \
+			and not FileAccess.file_exists(recording):
+		_add(Severity.ERROR, category, place, "there's no file %s" % recording)
 
 
 ## Checks every quest saved in data/quests (see [method check_quest]).
@@ -367,6 +419,7 @@ func check_scene_text(path: String, text: String) -> void:
 			_shots[key] = path
 		if node.groups.has("props"):
 			_actors[key] = true
+	_read_scene_sounds(scene)
 	for node: SceneText.SceneNode in scene.nodes:
 		if node.type != "AnimationPlayer":
 			continue
@@ -474,6 +527,10 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 					% [step.args[0], _near(step.args[0], _shots.keys())])
 	elif cue == "anim" and step.args.size() >= 2:
 		_check_anim(step.args[0], step.args[1], place)
+	elif cue == "music" and not step.args.is_empty():
+		_check_music(step.args, place)
+	elif cue == "sound" and not step.args.is_empty():
+		_check_sound(step.args[0], place)
 	elif cue == "quest" and step.args.size() == 2 and step.args[0] == "start":
 		if not _all_quests().has(StringName(step.args[1])):
 			_add(Severity.ERROR, &"quest", place,
@@ -490,6 +547,29 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 			_add(Severity.ERROR, &"mark", place,
 					"@%s %s %s: no Marker3D in the group 'marks' is called '%s'%s"
 					% [cue, step.args[0], mark, mark, _near(mark, _marks.keys())])
+
+
+# @music: the track it names exists.
+func _check_music(args: PackedStringArray, place: String) -> void:
+	if args[0] == "stop":
+		return
+	var at: int = 1 if args[0] == "crossfade" else 0
+	if args.size() <= at or AudioLibrary.has_music(StringName(args[at])):
+		return
+	_add(Severity.ERROR, &"music", place, "@music %s: there's no track %s/%s.tres%s"
+			% [" ".join(args), AudioLibrary.MUSIC_FOLDER, args[at],
+			_near(args[at], AudioLibrary.music_ids())])
+
+
+# @sound: some scene's SoundCues node has it, or the library does.
+func _check_sound(sound_name: String, place: String) -> void:
+	if _scene_sounds.has(sound_name) or AudioLibrary.has_sound(StringName(sound_name)):
+		return
+	var known: Array = _scene_sounds.keys()
+	known.append_array(AudioLibrary.sound_ids())
+	_add(Severity.ERROR, &"sound", place, ("@sound %s: no SoundCues node has a sound called that, "
+			% sound_name) + "and there's no file %s/%s.tres%s"
+			% [AudioLibrary.SOUND_FOLDER, sound_name, _near(sound_name, known)])
 
 
 # @anim [param who] [param clip]: who is somebody, and a kid's clip exists.
@@ -532,6 +612,17 @@ func _near(name: String, among: Array) -> String:
 
 
 # ---- scenes ----------------------------------------------------------------
+
+# Notes the sounds each SoundCues node in a scene holds, as @sound names them.
+func _read_scene_sounds(scene: SceneText) -> void:
+	var holders: Dictionary[String, bool] = {}
+	for node: SceneText.SceneNode in scene.nodes:
+		if scene.scripts.get(node.script_id, "") == SOUND_CUES_SCRIPT:
+			holders[node.path] = true
+	for node: SceneText.SceneNode in scene.nodes:
+		if not node.path.is_empty() and holders.has(node.path.get_base_dir()):
+			_scene_sounds[node.name.to_snake_case()] = true
+
 
 # Checks that each track of one animation of [param player] leads to a node.
 func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStringArray,
