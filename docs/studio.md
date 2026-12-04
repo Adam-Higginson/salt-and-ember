@@ -12,7 +12,7 @@ Short on purpose. The GDD (`docs/gdd/`) says what the game is. This page says wh
 | A new island | Wonder, with a little danger |
 | The galley | Care: you made this for them, and they noticed |
 
-**What makes it ours:** "You find your way home by taste and tune."
+**What makes it ours:** a cosy Ocarina of Time where the map is a recipe and a song.
 
 ## Principles
 
@@ -74,7 +74,7 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 
 - 3 Dec 2026: your own workspace with checkpoints, a private backup and publishing through Claude (#344).
 - 3 Dec 2026: roles are flexible; you pick the mode each time.
-- 4 Dec 2026: this page.
+- 4 Dec 2026: this page: the feelings, the line and the five principles agreed as drafted.
 
 ## Friction log
 
