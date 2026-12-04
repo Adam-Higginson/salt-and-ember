@@ -77,6 +77,13 @@ func items() -> Dictionary[StringName, String]:
 	return found
 
 
+## The game's catalogue of items, held on to once read: the quest's checks load
+## it for every "give", and with nothing holding it each load is a tenth of a
+## second.
+func game_catalog() -> Resource:
+	return cached(&"game_catalog", _read_game_catalog)
+
+
 ## Who can be talked to in the open location.
 func talkers() -> Array[Talker]:
 	var found: Array[Talker] = []
@@ -157,6 +164,10 @@ func names() -> WorkspaceQuestWords.Names:
 	for each: Quest in quests():
 		made.quests[String(each.id)] = each.title
 	return made
+
+
+func _read_game_catalog() -> Resource:
+	return load(Catalog.PATH)
 
 
 func _read_registry() -> StoryRegistry:

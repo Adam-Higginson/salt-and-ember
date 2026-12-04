@@ -75,6 +75,7 @@ func refresh() -> void:
 		_stale = true
 		return
 	_stale = false
+	var started: int = SePerf.start()
 	var made: Quest = _desk.quest()
 	_quest_chip.text = "%s ▾" % (_title_of(made) if made != null else "No quest")
 	_quest_chip.disabled = made == null
@@ -101,6 +102,7 @@ func refresh() -> void:
 				_fill_stage(made, chosen)
 		_:
 			_fill_quest(made)
+	SePerf.report("quest panel refresh", started)
 
 
 ## The panel's own chooser, for the driver and tests.

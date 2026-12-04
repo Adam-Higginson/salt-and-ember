@@ -449,6 +449,7 @@ func problems() -> Array[Problem]:
 	if made == null:
 		return found
 	var head: RegEx = RegEx.create_from_string("^stage '([^']*)'")
+	catalog().game_catalog()
 	for message: String in made.problems(catalog().registry()):
 		var each: Problem = Problem.new()
 		each.text = WorkspaceQuestWords.problem(message, made)
