@@ -30,6 +30,7 @@ func _init(area: SeWorldArea) -> void:
 	add_child(_card)
 	_browser = SeBrowser.new()
 	_browser.pictures = _picture
+	_browser.stamp = _stamp
 	_browser.drag_data = _drag_data
 	_browser.chosen.connect(_on_chosen)
 	_browser.activated.connect(_on_activated)
@@ -154,6 +155,7 @@ func _refresh_library() -> void:
 		_listed = "\n".join(signature)
 		var icon_name: StringName = &"CharacterBody3D" if _category == CHARACTERS else &"PackedScene"
 		_browser.set_items(items, _area.services.editor.icon(icon_name))
+	_browser.refresh_pictures()
 
 
 func _catalog() -> SeCatalogWorld:
@@ -172,6 +174,17 @@ func _picture(id: String, done: Callable) -> void:
 		_area.character_picture(person, done)
 	else:
 		_area.picture(id, done)
+
+
+# When what a tile pictures was last saved.
+func _stamp(id: String) -> int:
+	var person: SeCatalogWorld.Character = _person(id)
+	if person == null:
+		return FileAccess.get_modified_time(id)
+	var latest: int = FileAccess.get_modified_time(person.scene)
+	if not person.copied_from.is_empty():
+		latest = maxi(latest, FileAccess.get_modified_time(person.copied_from))
+	return latest
 
 
 func _drag_data(id: String) -> Variant:

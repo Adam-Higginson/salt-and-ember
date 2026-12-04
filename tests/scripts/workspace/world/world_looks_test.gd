@@ -93,11 +93,48 @@ func test_the_painted_preview_hangs_a_filter_and_takes_it_down() -> void:
 	var cameras: Array[Camera3D] = [camera]
 	var parts: Dictionary[String, Object] = {}
 
+	var second: Camera3D = auto_free(Camera3D.new())
+	add_child(second)
+	cameras.append(second)
+
 	preview.present(cameras, parts, null, PaintedPicture.settings_of())
 	assert_object(camera.get_node_or_null(NodePath(WorldPreview.FILTER_NAME))).is_not_null()
+	# One does every view.
+	assert_int(second.get_child_count()).is_equal(0)
 	preview.clear()
 
 	assert_int(camera.get_child_count()).is_equal(0)
+
+
+func test_rain_offered_is_what_the_time_of_day_would_let_fall() -> void:
+	var root: Node3D = _room()
+	var time: TimeOfDay = TimeOfDay.new()
+	root.add_child(time)
+	root.add_child(Weather.new())
+
+	time.clear = 0.5
+	var part: WorldLook = _look(root, "weather:downpour")
+	assert_float(part.values["weather:intensity"]).is_equal_approx(0.4, 0.001)
+	assert_bool(part.blocked).is_false()
+
+	time.clear = 1.0
+	var none: WorldLook = _look(root, "weather:downpour")
+	for change: Array in none.changes:
+		var object: Object = change[0]
+		var property: StringName = change[1]
+		object.set(property, change[2])
+	assert_float(none.values["weather:intensity"]).is_equal(0.0)
+	assert_bool(none.blocked).is_true()
+	# The numbers are set, but nothing falls: not "in use".
+	assert_bool(none.is_applied()).is_false()
+	assert_bool(_look(root, "weather:dry").blocked).is_false()
+
+
+func _look(root: Node, id: String) -> WorldLook:
+	for look: WorldLook in WorldLooks.for_scene(root, PackedStringArray()):
+		if look.id == id:
+			return look
+	return null
 
 
 func _room() -> Node3D:

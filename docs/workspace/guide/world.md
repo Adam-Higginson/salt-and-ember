@@ -40,7 +40,7 @@ Click a look to **preview** it: the 3D view changes, the scene doesn't. A box at
 
 **Show in the 3D view**, under Painted look, shows the game's painted look while you build (**Alt+Shift+L**). **Turn on in this location** is the saved setting.
 
-Time of day and weather only exist at sea, so elsewhere **Open the sea** takes you there.
+Time of day and weather only exist at sea, so elsewhere **Open the sea** takes you there. The time of day eases the rain off: with **Clear day** applied nothing falls, so the harder rains can't be applied until you apply another time of day.
 
 ## The ground
 

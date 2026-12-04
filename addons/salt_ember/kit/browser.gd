@@ -24,6 +24,9 @@ const LINE: int = 11
 var pictures: Callable
 ## Called with a tile's id; returns what a drag of it carries, or null.
 var drag_data: Callable
+## Called with a tile's id; returns when what it pictures last changed. Not set
+## means pictures are never asked for again.
+var stamp: Callable
 
 var _category: Button
 var _picker: SePicker
@@ -36,6 +39,7 @@ var _items: Array[SePickerItem] = []
 var _icon: Texture2D
 var _found: Dictionary[String, Texture2D] = {}
 var _asked: Dictionary[String, bool] = {}
+var _stamps: Dictionary[String, int] = {}
 var _selected: String = ""
 
 
@@ -166,6 +170,13 @@ func set_picture(id: String, picture: Texture2D) -> void:
 			_grid.set_item_icon(index, picture)
 
 
+## Asks again for the picture of every tile shown whose source has changed.
+func refresh_pictures() -> void:
+	for index: int in _grid.item_count:
+		var item: SePickerItem = _grid.get_item_metadata(index)
+		_ask_if_needed(item.id)
+
+
 func se_report() -> Dictionary:
 	var tiles: Array[Dictionary] = []
 	for index: int in _grid.item_count:
@@ -203,13 +214,22 @@ func _fill() -> void:
 				item.label if item.detail.is_empty() else "%s\n%s" % [item.label, item.detail])
 		if item.id == _selected:
 			_grid.select(index)
-		if not _found.has(item.id) and not _asked.has(item.id) and pictures.is_valid():
-			_asked[item.id] = true
-			_ask(item.id)
+		_ask_if_needed(item.id)
 	_empty.visible = wanted.is_empty() and not _items.is_empty()
 
 
-func _ask(id: String) -> void:
+# The old picture stays on the tile until the new one arrives.
+func _ask_if_needed(id: String) -> void:
+	if not pictures.is_valid():
+		return
+	var changed: bool = false
+	if stamp.is_valid():
+		var now: int = stamp.call(id)
+		changed = _stamps.get(id, now) != now
+		_stamps[id] = now
+	if _asked.has(id) and not changed:
+		return
+	_asked[id] = true
 	pictures.call(id, func(picture: Texture2D) -> void: set_picture(id, picture))
 
 

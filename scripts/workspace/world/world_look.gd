@@ -23,6 +23,8 @@ var environment: Environment = null
 var changes: Array[Array] = []
 ## What the preview can't show, in a sentence, or "".
 var note: String = ""
+## Applying it would change nothing the game shows; [member note] says why.
+var blocked: bool = false
 
 
 static func make(look_id: String, look_title: String, look_group: String) -> WorldLook:
@@ -41,7 +43,7 @@ func change(object: Object, property: StringName, value: Variant) -> WorldLook:
 
 ## Whether the location already has what applying would set.
 func is_applied() -> bool:
-	if changes.is_empty():
+	if changes.is_empty() or blocked:
 		return false
 	for each: Array in changes:
 		var object: Object = each[0]

@@ -208,13 +208,21 @@ static func _rains(root: Node) -> Array[WorldLook]:
 	if weather == null:
 		return found
 	var time: Node = find_script(root, TIME_OF_DAY)
+	var clear: float = _number(time, &"clear", 0.0) if time != null else 0.0
 	for each: Array in RAINS:
 		var id: String = each[0]
 		var title: String = each[1]
 		var rain: float = each[2]
 		var look: WorldLook = WorldLook.make("weather:" + id, title, WorldLook.WEATHER)
-		look.values["weather:intensity"] = rain
+		# The time of day eases the rain off as it clears ([SeaLight]).
+		var falls: float = SeaLight.number_of(rain, rain, 0.0, 0.0, clear)
+		look.values["weather:intensity"] = falls
 		look.note = "The preview shows wet surfaces; falling rain shows when you play."
+		if rain > 0.0 and is_zero_approx(falls):
+			look.blocked = true
+			look.note = "A clear day has no rain. Apply another time of day first."
+		elif falls < rain:
+			look.note = "The sky is partly clear, so less rain falls."
 		if time != null:
 			# The time of day sets the rain, so its rains are what change.
 			look.change(time, &"night_rain", rain)

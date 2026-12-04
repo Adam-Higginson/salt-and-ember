@@ -67,7 +67,8 @@ func register_commands(commands: SeCommands) -> void:
 			.with_icon(&"Save").when(has_location))
 	commands.add(SeCommand.new(APPLY_LOOK, "Apply to this location", _apply_look)
 			.with_icon(&"ImportCheck").with_tooltip("make the game use it")
-			.when(func() -> bool: return _look != null and not _look.is_applied()))
+			.when(func() -> bool:
+				return _look != null and not _look.blocked and not _look.is_applied()))
 	commands.add(SeCommand.new(STOP_PREVIEW, "Stop previewing", stop_preview)
 			.with_icon(&"Stop").with_tooltip("show the scene as it is")
 			.when(func() -> bool: return _look != null or _painted_view))

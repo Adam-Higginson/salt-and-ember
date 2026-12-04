@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## The environment is a copy put on the editor's cameras; the lights, the sea
 ## and the wet surfaces are told through the RenderingServer; the painted
-## filter hangs off the cameras. [method clear] puts every one of them back.
+## filter hangs off one of the cameras. [method clear] puts every one back.
 
 const FILTER_NAME: String = "SaltEmberPaintedPreview"
 const LIGHTS: PackedStringArray = ["sun", "fill", "sky_sun", "moon"]
@@ -51,14 +51,19 @@ func present(cameras: Array[Camera3D], parts: Dictionary[String, Object], look: 
 					environment, saturation, keep)
 			for property: StringName in overrides:
 				environment.set(property, overrides[property])
+	var first: Camera3D = null
 	for camera: Camera3D in cameras:
 		if camera == null:
 			continue
+		if first == null:
+			first = camera
 		_cameras[camera] = camera.environment
 		if environment != null:
 			camera.environment = environment
-		if not painted.is_empty():
-			_hang_filter(camera, painted)
+	# One filter does every view: it covers the screen of whichever camera
+	# draws it, so one on each camera would paint each view several times over.
+	if not painted.is_empty() and first != null:
+		_hang_filter(first, painted)
 	_show_lights(parts, values)
 	_show_water(parts, values)
 	if values.has("weather:intensity"):
