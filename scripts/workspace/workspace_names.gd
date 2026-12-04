@@ -12,6 +12,22 @@ const KNOWN_AS: Dictionary[StringName, String] = {
 }
 
 
+## Performances a pack names for its engineers, as you'd say them.
+const PERFORMANCES: Dictionary[StringName, String] = {
+	&"Sitting_Enter": "Sitting down",
+	&"Sitting_Idle": "Sitting idle",
+	&"Sitting_Exit": "Standing up",
+}
+
+
+## What to call the performance (animation) [param clip], such as
+## [code]Sitting_Enter[/code]: "Sitting down".
+static func performance(clip: StringName) -> String:
+	if PERFORMANCES.has(clip):
+		return PERFORMANCES[clip]
+	return words(String(clip).get_file())
+
+
 ## [code]home_waters[/code] and [code]OverYourShoulder[/code] as plain words:
 ## "Home waters", "Over your shoulder".
 static func words(id: String) -> String:
