@@ -20,6 +20,14 @@ func test_moments_with_no_chapter_are_listed_last_as_other() -> void:
 	assert_str(String(other[0].id())).is_equal("loose")
 
 
+func test_a_chapter_typed_as_other_is_the_same_heading() -> void:
+	var presets: Array[BeatPreset] = [
+		_moment("named", "Other", 10), _moment("unnamed", "", 20), _moment("home", "Home", 30)]
+
+	assert_array(Array(BeatLibrary.chapters_in(presets))).contains_exactly(["Home", "Other"])
+	assert_int(BeatLibrary.in_chapter_of(presets, "Other").size()).is_equal(2)
+
+
 func test_a_chapters_moments_are_in_picker_order() -> void:
 	var presets: Array[BeatPreset] = [
 		_moment("b", "Home", 20), _moment("c", "Away", 5), _moment("a", "Home", 10)]

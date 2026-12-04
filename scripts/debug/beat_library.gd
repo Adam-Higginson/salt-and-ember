@@ -50,17 +50,18 @@ static func chapters() -> PackedStringArray:
 
 ## The chapter headings of [param presets] ([method BeatPreset.chapter_label]),
 ## in the order of each chapter's first moment, with "Other" (moments with no
-## chapter) last.
+## chapter, or typed as "Other") last.
 static func chapters_in(presets: Array[BeatPreset]) -> PackedStringArray:
 	var ordered: Array[BeatPreset] = presets.duplicate()
 	sort(ordered)
 	var found: PackedStringArray = PackedStringArray()
 	var other: bool = false
 	for preset: BeatPreset in ordered:
-		if preset.chapter.is_empty():
+		var heading: String = preset.chapter_label()
+		if heading == BeatPreset.NO_CHAPTER:
 			other = true
-		elif not found.has(preset.chapter):
-			found.append(preset.chapter)
+		elif not found.has(heading):
+			found.append(heading)
 	if other:
 		found.append(BeatPreset.NO_CHAPTER)
 	return found
