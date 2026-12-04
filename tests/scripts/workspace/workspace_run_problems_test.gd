@@ -51,7 +51,8 @@ func test_a_file_inside_godot_is_swapped_for_the_one_its_message_names() -> void
 			+ "res://data/terrain/home_island/assets.tres", "warning", "resource_format_text.cpp", 501)
 
 	assert_str(WorkspaceRunProblems.plain(moved)).is_equal(
-			"assets.tres has a new id, so Godot found it by its name. Nothing is broken.")
+			"The scene's id for assets.tres doesn't match it, so Godot found it by name. "
+			+ "Nothing is broken.")
 	assert_str(WorkspaceRunProblems.place(moved)).is_equal("home_island.tscn, line 3")
 	# Loaded again by a script (Restart the moment), it is still the scene's.
 	moved["file"] = "res://scripts/debug/debug_hub.gd"

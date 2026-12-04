@@ -128,8 +128,10 @@ func set_shortcut_events(path: String, events: Array[InputEvent]) -> void:
 	var shortcut: Shortcut = settings.get_shortcut(path)
 	if shortcut == null:
 		return
+	# As Godot's own settings dialog does it: change the registered shortcut, which
+	# keeps its default, so Godot saves the difference.
 	shortcut.events = events
-	settings.add_shortcut(path, shortcut)
+	settings.mark_setting_changed("shortcuts")
 
 
 ## The editor's own setting [param name], or null.

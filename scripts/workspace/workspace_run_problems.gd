@@ -34,7 +34,7 @@ const _PLAIN: Array[Array] = [
 	["^(?:Failed loading resource|Resource file not found|Cannot open file):? '?(res://[^'\\s]+)",
 			"A file couldn't be loaded: %s."],
 	["invalid UID: uid://\\w+ - using text path instead: (res://\\S+)",
-			"%s has a new id, so Godot found it by its name. Nothing is broken."],
+			"The scene's id for %s doesn't match it, so Godot found it by name. Nothing is broken."],
 	["Change collision mode to (a) non-editor mode for releases",
 			"Terrain3D's reminder about %s release build."],
 	["Interpolated Camera3D triggered from outside physics process: \"(/root/.+?)\"",
