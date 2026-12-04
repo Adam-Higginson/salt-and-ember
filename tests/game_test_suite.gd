@@ -53,6 +53,25 @@ func physics_ticks(runner: GdUnitSceneRunner, ticks: int) -> void:
 		await tree.physics_frame
 
 
+## Waits until [param emitted] fires or [param ticks] physics ticks pass, and
+## returns whether it fired. For what the game's own clock times (a cutscene
+## step, lamps coming on): a busy machine runs the same ticks, only more
+## slowly. [method wait_for_signal] is for what takes real time.
+func signal_within_ticks(runner: GdUnitSceneRunner, emitted: Signal, ticks: int) -> bool:
+	# A Dictionary, because a lambda gets a copy of a plain bool.
+	var state: Dictionary[String, bool] = {"fired": false}
+	var on_emitted: Callable = func(..._args: Array) -> void:
+		state["fired"] = true
+	emitted.connect(on_emitted)
+	for tick: int in ticks:
+		if state["fired"]:
+			break
+		await physics_ticks(runner, 1)
+	if is_instance_valid(emitted.get_object()) and emitted.is_connected(on_emitted):
+		emitted.disconnect(on_emitted)
+	return state["fired"]
+
+
 ## Waits until [param emitted] fires or [param seconds] of real time pass,
 ## and returns whether it fired. Keeps counting while the game is paused,
 ## unlike gdUnit's own waits, which stall then.
