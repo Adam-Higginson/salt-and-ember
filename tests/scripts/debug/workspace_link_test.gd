@@ -147,6 +147,15 @@ func test_a_conversation_is_said_line_by_line_until_it_ends() -> void:
 	assert_str(first["shot"]).is_equal("wide")
 	assert_bool(first["waiting"]).is_true()
 
+	# Said in passing while the script gets on (@say): it is on screen too.
+	conversation.say_aside(&"gardener", "Still here.")
+	link.send_now()
+
+	var aside: Dictionary = _sent[-1][1]
+	assert_str(aside["text"]).is_equal("Still here.")
+	assert_str(aside["speaker"]).is_equal("gardener")
+	conversation.end_aside()
+
 	conversation.stop()
 	link.send_now()
 

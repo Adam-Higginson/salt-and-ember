@@ -92,6 +92,9 @@ var _last_player: Player3D = null
 var _last_speaker: Crewmate = null
 ## Whether what's in the box was said in passing (see [method say_aside]).
 var _aside: bool = false
+## What was said in passing, and who by.
+var _aside_text: String = ""
+var _aside_speaker: StringName = &""
 var _last_was_cutscene: bool = false
 
 
@@ -240,11 +243,13 @@ func line_number() -> int:
 	return _runner.line_number()
 
 
-## The words on screen: the line being said, or the choice the cursor is on.
-## "" when there are none (a cue is working).
+## The words on screen: the line being said, the choice the cursor is on, or
+## something said in passing. "" when there are none (a cue is working).
 func shown_text() -> String:
 	if not _active:
 		return ""
+	if _aside:
+		return _aside_text
 	if _runner.line != null:
 		return _runner.line.text
 	if _runner.is_choosing():
@@ -257,6 +262,8 @@ func shown_text() -> String:
 func shown_speaker() -> StringName:
 	if not _active:
 		return &""
+	if _aside:
+		return _aside_speaker
 	if _runner.line != null:
 		return _runner.line.speaker
 	if _runner.is_choosing():
@@ -349,6 +356,8 @@ func stop() -> void:
 ## [SpeechCues].
 func say_aside(speaker_id: StringName, text: String) -> void:
 	_aside = true
+	_aside_text = text
+	_aside_speaker = speaker_id
 	if box != null:
 		box.show_line(_people.find_person(speaker_id), text, true, false)
 
