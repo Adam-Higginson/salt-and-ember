@@ -7,7 +7,7 @@ extends Node
 
 var picker: SePicker
 var menu: PopupMenu
-var prompt: SeNamePrompt
+var prompt: SeScriptNamePrompt
 
 var _on_pick: Callable
 var _on_name: Callable
@@ -23,7 +23,7 @@ func _init() -> void:
 	menu = PopupMenu.new()
 	menu.id_pressed.connect(_on_menu_id)
 	add_child(menu)
-	prompt = SeNamePrompt.new()
+	prompt = SeScriptNamePrompt.new()
 	prompt.named.connect(_on_named)
 	add_child(prompt)
 	_player = AudioStreamPlayer.new()

@@ -1,5 +1,5 @@
 @tool
-class_name SeNamePrompt
+class_name SeScriptNamePrompt
 extends PopupPanel
 ## A small box asking for a name ("What should the new section be called?"). Enter
 ## or the button takes it; Esc closes.

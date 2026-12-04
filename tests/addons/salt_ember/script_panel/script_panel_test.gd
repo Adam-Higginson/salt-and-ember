@@ -291,6 +291,60 @@ func test_a_conversation_that_has_gone_says_so_and_offers_another() -> void:
 	assert_str(str(notice["action"])).is_equal("Choose a conversation")
 
 
+func test_a_file_line_number_chooses_its_card() -> void:
+	_write(TEXT + "\n~ later\ntwin: Third.\n")
+	var panel: SeScriptPanel = _open()
+
+	panel.show_file_line(7)
+
+	assert_str(String(panel.section())).is_equal("later")
+	assert_bool(panel.selected_card().has_line(panel.model().line_at(7).id)).is_true()
+	# A cue's line chooses the card it happens with; a line that isn't there, nothing.
+	panel.show_file_line(2)
+	panel.show_file_line(99)
+	assert_str(String(panel.section())).is_equal("start")
+	assert_bool(panel.selected_card().has_line(panel.model().line_at(2).id)).is_true()
+
+
+func test_script_open_shows_the_conversation_another_area_chose() -> void:
+	var panel: SeScriptPanel = _unseen_panel()
+	var asked: Array[bool] = []
+	panel.show_requested.connect(func() -> void: asked.append(true))
+	_services.workspace.set_conversation(&"workshop", &"start")
+
+	_run(SeScriptPanel.COMMAND_OPEN)
+
+	assert_array(asked).is_not_empty()
+	assert_str(panel.document().path).ends_with("workshop.dlg")
+
+
+func test_another_area_asking_for_a_line_chooses_it_in_a_panel_never_seen() -> void:
+	# The signal is the Story area's; stand in for it where it isn't yet.
+	if not _services.has_signal(SeScriptPanel.WANTED_SIGNAL):
+		_services.add_user_signal(SeScriptPanel.WANTED_SIGNAL)
+	var panel: SeScriptPanel = _unseen_panel()
+	var real: SeDlgDocument = SeDlgDocument.open("res://data/dialogue/workshop.dlg")
+	var number: int = 0
+	for section: DlgSection in real.model.sections():
+		for line: DlgLine in section.statements:
+			if not line.speaker.is_empty():
+				number = line.number
+
+	_services.emit_signal(SeScriptPanel.WANTED_SIGNAL, &"workshop", &"start", number)
+	_run(SeScriptPanel.COMMAND_OPEN)
+
+	var wanted: int = panel.model().line_at(number).id
+	assert_bool(panel.selected_card().has_line(wanted)).is_true()
+
+
+# A panel in a closed bottom panel: nothing is built yet.
+func _unseen_panel() -> SeScriptPanel:
+	var panel: SeScriptPanel = auto_free(SeScriptPanel.new(_services))
+	panel.visible = false
+	add_child(panel)
+	return panel
+
+
 func _panel() -> SeScriptPanel:
 	var panel: SeScriptPanel = auto_free(SeScriptPanel.new(_services))
 	add_child(panel)

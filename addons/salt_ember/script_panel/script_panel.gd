@@ -13,6 +13,7 @@ extends VBoxContainer
 signal show_requested
 
 const COMMAND_SHOW: StringName = &"script.show"
+const COMMAND_OPEN: StringName = &"script.open"
 const COMMAND_CHOOSE: StringName = &"script.choose"
 const COMMAND_SAVE: StringName = &"script.save"
 const COMMAND_UNDO: StringName = &"script.undo"
@@ -33,6 +34,9 @@ const ADD_ROW: Array[Array] = [
 	[COMMAND_CAMERA, "+ Camera"], [COMMAND_MOVE, "+ Move"], [COMMAND_SOUND, "+ Sound"],
 	[COMMAND_MORE, "More…"],
 ]
+
+## Another area asks for a conversation and a line of its file, if it can.
+const WANTED_SIGNAL: StringName = &"conversation_wanted"
 
 ## The panel's least height, in design pixels.
 const MIN_HEIGHT: int = 260
@@ -89,6 +93,9 @@ func _init(shared: SeServices = null) -> void:
 	services.documents.reloaded.connect(_on_reloaded)
 	services.documents.conflicted.connect(_on_conflicted)
 	services.catalog.cleared.connect(_on_catalog_cleared)
+	# Story's, and not there in every version of the workspace.
+	if services.has_signal(WANTED_SIGNAL):
+		services.connect(WANTED_SIGNAL, open_at)
 	visibility_changed.connect(_on_visibility_changed)
 
 
@@ -269,6 +276,25 @@ func show_section(name: StringName) -> void:
 		_comparing = false
 	services.workspace.set_conversation(_conversation, _section)
 	_queue_refresh()
+
+
+## Opens [param id] at [param at_section], and at the line [param file_line] of its
+## file unless that is 0. Returns whether there is such a conversation.
+func open_at(id: StringName, at_section: StringName = &"", file_line: int = 0) -> bool:
+	if not open_conversation(id, at_section):
+		return false
+	show_file_line(file_line)
+	return true
+
+
+## Selects the card holding line [param number] of the file, counted from 1 as in
+## the checker's problems. A number the file hasn't got does nothing.
+func show_file_line(number: int) -> void:
+	if _document == null:
+		return
+	var line: DlgLine = _document.model.line_at(number)
+	if line != null:
+		show_line(line.id)
 
 
 ## Selects the card holding the line [param line_id], showing its section.
@@ -538,9 +564,9 @@ func _bring_into_view(control: Control) -> void:
 
 func _add_commands() -> void:
 	var commands: SeCommands = services.commands
-	commands.add(SeCommand.new(COMMAND_SHOW, "Show the Script panel", func() -> void:
-			show_requested.emit()
-			build()))
+	commands.add(SeCommand.new(COMMAND_SHOW, "Show the Script panel", _show_self))
+	commands.add(SeCommand.new(COMMAND_OPEN, "Open this conversation in the Script panel",
+			_open_current))
 	commands.add(SeCommand.new(COMMAND_CHOOSE, "Choose a conversation", _choose)
 			.with_icon(&"Load"))
 	commands.add(SeCommand.new(COMMAND_SAVE, "Save the conversation", save)
@@ -830,6 +856,18 @@ func _choose() -> void:
 			return a.group < b.group or (a.group == b.group and a.label < b.label))
 	popups.ask(items, func(id: String) -> void:
 			open_conversation(StringName(id)), _title)
+
+
+func _show_self() -> void:
+	show_requested.emit()
+	build()
+
+
+# The workspace's conversation, for an area that has just chosen one.
+func _open_current() -> void:
+	_show_self()
+	if not services.workspace.conversation.is_empty():
+		open_conversation(services.workspace.conversation, services.workspace.section)
 
 
 func _open_first() -> void:
