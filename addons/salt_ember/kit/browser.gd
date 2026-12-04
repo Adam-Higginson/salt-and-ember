@@ -13,9 +13,12 @@ signal chosen(id: String)
 ## Double click, or Enter, on a tile.
 signal activated(id: String)
 
-const HEIGHT: int = 280
-const PICTURE: int = 56
-const TILE: int = 80
+## The grid's least height; it takes whatever more there is.
+const HEIGHT: int = 190
+const PICTURE: int = 60
+const TILE: int = 88
+## About as many letters as one line under a tile holds.
+const LINE: int = 11
 
 ## Called with a tile's id and a callable taking its [Texture2D].
 var pictures: Callable
@@ -61,6 +64,8 @@ func _init() -> void:
 	_grid.fixed_icon_size = Vector2i(SeStyle.px(PICTURE), SeStyle.px(PICTURE))
 	_grid.max_text_lines = 2
 	_grid.custom_minimum_size.y = SeStyle.px(HEIGHT)
+	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_grid.item_selected.connect(_on_selected)
 	_grid.item_activated.connect(_on_activated)
 	_grid.set_drag_forwarding(_drag_from_grid, Callable(), Callable())
@@ -165,7 +170,8 @@ func se_report() -> Dictionary:
 	var tiles: Array[Dictionary] = []
 	for index: int in _grid.item_count:
 		var item: SePickerItem = _grid.get_item_metadata(index)
-		tiles.append({"id": item.id, "title": item.label, "picture": _found.has(item.id)})
+		tiles.append({"id": item.id, "title": item.label, "detail": item.detail,
+				"picture": _found.has(item.id)})
 	return {
 		"kind": "browser", "category": _category.text, "search": _search.text,
 		"selected": _selected, "tiles": tiles,
@@ -173,14 +179,28 @@ func se_report() -> Dictionary:
 	}
 
 
+## A tile's name, broken between words if it's long: left to itself the grid
+## breaks inside one.
+static func tile_text(title: String) -> String:
+	if title.length() <= LINE:
+		return title
+	var middle: int = title.length() >> 1
+	var best: int = -1
+	for at: int in title.length():
+		if title[at] == " " and (best < 0 or absi(at - middle) < absi(best - middle)):
+			best = at
+	return title if best < 0 else "%s\n%s" % [title.left(best), title.substr(best + 1)]
+
+
 func _fill() -> void:
 	_grid.clear()
 	var wanted: Array[SePickerItem] = SePicker.filtered(_items, _search.text)
 	for item: SePickerItem in wanted:
 		var picture: Texture2D = _found.get(item.id, _icon)
-		var index: int = _grid.add_item(item.label, picture)
+		var index: int = _grid.add_item(tile_text(item.label), picture)
 		_grid.set_item_metadata(index, item)
-		_grid.set_item_tooltip(index, "%s\n%s" % [item.label, item.detail])
+		_grid.set_item_tooltip(index,
+				item.label if item.detail.is_empty() else "%s\n%s" % [item.label, item.detail])
 		if item.id == _selected:
 			_grid.select(index)
 		if not _found.has(item.id) and not _asked.has(item.id) and pictures.is_valid():

@@ -9,7 +9,7 @@ extends SeArea
 
 const ORDER: int = 50
 const TITLE: String = "World"
-const ICON: String = "World3D"
+const ICON: String = "Environment"
 const ENTRIES: Array = [
 	{"label": "Add characters and props", "icon": "Add"},
 	{"label": "Change the light and weather", "icon": "DirectionalLight3D"},
@@ -47,6 +47,7 @@ var _look: WorldLook = null
 var _painted_view: bool = false
 var _preview: WorldPreview = WorldPreview.new()
 var _mark_picker: SePicker
+var _pictures: WorldAssetPicture
 
 
 func register_commands(commands: SeCommands) -> void:
@@ -74,7 +75,7 @@ func register_commands(commands: SeCommands) -> void:
 			.with_icon(&"HeightMapShape3D").with_tooltip("sculpt and paint the ground")
 			.when(has_location))
 	commands.add(SeCommand.new(OPEN_SEA, "Open the sea", _open_sea)
-			.with_icon(&"World3D").with_tooltip("the location with weather and a time of day"))
+			.with_icon(&"PackedScene").with_tooltip("the location with weather and a time of day"))
 	services.workspace.location_changed.connect(_on_location_changed)
 	services.workspace.edited.connect(mark_stale)
 
@@ -119,11 +120,12 @@ func stop_preview() -> void:
 
 
 func _build() -> void:
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_segments = SeSegments.new()
 	add_child(_segments)
-	_segments.add_part(PLACES, "Places", services.editor.icon(&"World3D"))
+	_segments.add_part(PLACES, "Places", services.editor.icon(&"PackedScene"))
 	_segments.add_part(ADD, "Add", services.editor.icon(&"Add"))
-	_segments.add_part(LOOK, "Look", services.editor.icon(&"Environment"))
+	_segments.add_part(LOOK, "Look", services.editor.icon(&"PreviewSun"))
 	_places = SeWorldPlacesPage.new(self)
 	_add = SeWorldAddPage.new(self)
 	_look_page = SeWorldLookPage.new(self)
@@ -131,6 +133,9 @@ func _build() -> void:
 	for page: Control in _pages.values():
 		page.visible = false
 		add_child(page)
+	_pictures = WorldAssetPicture.new()
+	_pictures.allowed = _may_draw_pictures
+	add_child(_pictures)
 	_mark_picker = SePicker.new()
 	_mark_picker.picked.connect(_place_at_mark)
 	add_child(_mark_picker)
@@ -141,6 +146,7 @@ func _build() -> void:
 func _refresh() -> void:
 	for id: StringName in _pages:
 		_pages[id].visible = id == _page
+	_pictures.resume()
 	match _page:
 		PLACES:
 			_places.refresh()
@@ -155,6 +161,32 @@ func _notification(what: int) -> void:
 	super(what)
 	if what == NOTIFICATION_PREDELETE:
 		_preview.clear()
+
+
+## Hands [param done] a picture of the asset at [param path] when there is one.
+func picture(path: String, done: Callable) -> void:
+	# Godot's previewer draws materials; scenes and models are drawn here.
+	if path.get_extension() == "tres":
+		services.editor.preview(path, done)
+	else:
+		_pictures.request(path, done)
+
+
+## Hands [param done] a picture of [param person], dressed as they are placed
+## and turned to face us.
+func character_picture(person: SeCatalogWorld.Character, done: Callable) -> void:
+	var source: int = (FileAccess.get_modified_time(person.copied_from)
+			if not person.copied_from.is_empty() else 0)
+	_pictures.request(person.scene, done, "%s-%d" % [person.id, source],
+			func(node: Node) -> void:
+				_dress(node, person)
+				var spatial: Node3D = node as Node3D
+				if spatial != null:
+					spatial.rotation.y = PI)
+
+
+func _may_draw_pictures() -> bool:
+	return is_visible_in_tree() and not services.workspace.running
 
 
 ## The picker of marks, for the driver and tests.
@@ -240,7 +272,7 @@ func _place_at_mark(node_path: String) -> void:
 		return
 	var global: Transform3D = WorldPlacement.global_of(mark)
 	_place(WorldPlacement.standing(global.origin, WorldPlacement.yaw_of(global.basis)),
-			"at %s" % WorkspaceNames.words(String(mark.name)))
+			"at the mark “%s”" % WorkspaceNames.words(String(mark.name)))
 
 
 # Instances the chosen thing at [param global] as one step to undo.
@@ -269,8 +301,13 @@ func _place(global: Transform3D, where: String) -> void:
 	var spatial: Node3D = node as Node3D
 	var parent: Node = parent_for_next()
 	if spatial != null:
+		var origin: Vector3 = global.origin
+		if _chosen is SeCatalogWorld.Asset:
+			var box: AABB = WorldAssetPicture.bounds_of(spatial)
+			box.position -= spatial.position
+			origin.y += WorldPlacement.lift_for(box)
 		var turned: Transform3D = Transform3D(
-				global.basis.scaled_local(spatial.transform.basis.get_scale()), global.origin)
+				global.basis.scaled_local(spatial.transform.basis.get_scale()), origin)
 		spatial.transform = WorldPlacement.local_to(parent, turned)
 	services.editor.add_node_undoably("Salt & Ember: add %s" % title, parent, node, root, editable)
 	services.editor.select_node(node)

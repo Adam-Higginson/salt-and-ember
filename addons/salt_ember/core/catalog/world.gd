@@ -136,10 +136,10 @@ func terrain_scenes() -> PackedStringArray:
 
 func _read_characters() -> Array:
 	var found: Array[Character] = []
-	var scenes: PackedStringArray = files_in(SCENES, ".tscn")
+	var placed: Dictionary[String, PackedStringArray] = _placed_people()
 	for path: String in files_in(PEOPLE, ".tres"):
 		var id: StringName = StringName(path.get_file().get_basename())
-		var each: Character = _character(id, path, scenes)
+		var each: Character = _character(id, path, placed)
 		if each != null:
 			found.append(each)
 	found.sort_custom(func(a: Character, b: Character) -> bool:
@@ -156,10 +156,35 @@ static func _rank(id: StringName) -> int:
 	return at if at >= 0 else FIRST.size()
 
 
+# Who already stands somewhere as an instance: each person's resource path to
+# [code][the body's scene, the scene they stand in][/code]. Read from the
+# files' text, since loading a location to look is slow.
+func _placed_people() -> Dictionary[String, PackedStringArray]:
+	var found: Dictionary[String, PackedStringArray] = {}
+	for path: String in files_in(SCENES, ".tscn"):
+		var text: String = FileAccess.get_file_as_string(path)
+		if not text.contains(PEOPLE + "/"):
+			continue
+		var people: Dictionary[String, String] = {}
+		for line: String in text.split("
+"):
+			if line.begins_with("[ext_resource") and line.contains(PEOPLE + "/"):
+				people["ExtResource(\"%s\")" % SceneText.attribute(line, "id")] = (
+						SceneText.attribute(line, "path"))
+		var scene: SceneText = SceneText.parse(text)
+		for node: SceneText.SceneNode in scene.nodes:
+			var person: String = people.get(node.field("person").strip_edges(), "")
+			var body: String = scene.scene_file(node.scene_id)
+			if not person.is_empty() and not body.is_empty() and not found.has(person):
+				found[person] = PackedStringArray([body, path])
+	return found
+
+
 # Somebody has a look if they have a scene of their own, or already stand
 # somewhere in the game. The rest of data/people are the old restaurant's
 # customers, who have no 3D figure.
-func _character(id: StringName, person: String, scenes: PackedStringArray) -> Character:
+func _character(id: StringName, person: String,
+		placed: Dictionary[String, PackedStringArray]) -> Character:
 	var each: Character = Character.new()
 	each.id = id
 	each.person = person
@@ -168,23 +193,10 @@ func _character(id: StringName, person: String, scenes: PackedStringArray) -> Ch
 		each.scene = OWN_SCENES[id]
 	elif ResourceLoader.exists(own):
 		each.scene = own
-	else:
-		for path: String in scenes:
-			if not FileAccess.get_file_as_string(path).contains(person):
-				continue
-			var scene: PackedScene = load(path) as PackedScene
-			if scene == null:
-				continue
-			var state: SceneState = scene.get_state()
-			var index: int = WorldRecipe.find_person(state, person)
-			if index < 0:
-				continue
-			var body: String = WorldRecipe.instance_of(state, index)
-			if body.is_empty():
-				continue
-			each.scene = body
-			each.copied_from = path
-			break
+	elif placed.has(person):
+		var where: PackedStringArray = placed[person]
+		each.scene = where[0]
+		each.copied_from = where[1]
 	if each.scene.is_empty() or not FileAccess.file_exists(each.scene):
 		return null
 	var resource: Resource = load(person)
@@ -193,28 +205,47 @@ func _character(id: StringName, person: String, scenes: PackedStringArray) -> Ch
 	return each
 
 
+# Only whether there is something under each heading: listing them all waits
+# until one is shown.
 func _read_categories() -> Array:
 	var found: Array[Category] = []
 	for row: Array in OURS:
 		var id: String = row[0]
 		var title: String = row[1]
-		_add_category(found, StringName(id), title)
-	_add_category(found, &"finds", "Things to gather")
+		var folder: String = row[2]
+		var ending: String = row[3]
+		if _has_file(folder, PackedStringArray([ending]), false):
+			_add_category(found, StringName(id), title)
+	if ResourceLoader.exists(FINDS[0]):
+		_add_category(found, &"finds", "Things to gather")
 	if DirAccess.dir_exists_absolute(THIRD_PARTY):
 		for pack: String in DirAccess.get_directories_at(THIRD_PARTY):
-			if not NOT_PACKS.has(pack):
+			if not NOT_PACKS.has(pack) and _has_file(
+					THIRD_PARTY.path_join(pack), MODEL_ENDINGS, true):
 				_add_category(found, StringName("pack:" + pack), WorkspaceNames.words(pack))
-		_add_category(found, &"meshy", "Our models (Meshy)")
+		if not _meshy_models().is_empty():
+			_add_category(found, &"meshy", "Our models (Meshy)")
 	return found
 
 
 func _add_category(found: Array[Category], id: StringName, title: String) -> void:
-	if assets(id).is_empty():
-		return
 	var category: Category = Category.new()
 	category.id = id
 	category.title = title
 	found.append(category)
+
+
+static func _has_file(folder: String, endings: PackedStringArray, deep: bool) -> bool:
+	if not DirAccess.dir_exists_absolute(folder):
+		return false
+	for file: String in DirAccess.get_files_at(folder):
+		if endings.has("." + file.get_extension()):
+			return true
+	if deep:
+		for inner: String in DirAccess.get_directories_at(folder):
+			if _has_file(folder.path_join(inner), endings, true):
+				return true
+	return false
 
 
 func _read_assets(category: StringName) -> Array:
@@ -277,10 +308,14 @@ func _meshy_models() -> PackedStringArray:
 static func _is_3d(path: String) -> bool:
 	if not path.ends_with(".tscn"):
 		return true
-	var scene: SceneText = SceneText.parse(FileAccess.get_file_as_string(path))
-	if scene.nodes.is_empty():
+	# The root's header is enough: parsing the whole of every prop is slow.
+	var text: String = FileAccess.get_file_as_string(path)
+	var at: int = text.find("
+[node ")
+	if at < 0:
 		return false
-	var type: String = scene.nodes[0].type
+	var type: String = SceneText.attribute(text.substr(at + 1).get_slice("
+", 0), "type")
 	return not (type.ends_with("2D") or type == "Control" or type == "CanvasLayer"
 			or type.ends_with("Container"))
 

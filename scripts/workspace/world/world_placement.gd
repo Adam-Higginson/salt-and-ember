@@ -72,6 +72,14 @@ static func standing(spot: Vector3, yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw), spot)
 
 
+## How far up something has to go to rest on what it's placed on. [param box]
+## is what is seen of it, measured from its origin. Only what is mostly below
+## its origin moves (a lantern on its cord); a sunk foot or root stays as made.
+static func lift_for(box: AABB) -> float:
+	var below: float = -box.position.y
+	return below if box.size.y > 0.0 and below >= box.size.y * 0.5 - 0.001 else 0.0
+
+
 ## Whether [param node] is a plain group of things: a bare Node3D of this
 ## location's own, which is what the user would drop more things into.
 static func is_folder(node: Node, root: Node) -> bool:

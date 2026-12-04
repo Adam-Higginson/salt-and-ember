@@ -103,6 +103,12 @@ func test_a_card_takes_one_main_action_and_three_others() -> void:
 	assert_bool(is_instance_valid(others[4])).is_false()
 
 
+func test_a_long_tile_name_is_broken_between_words() -> void:
+	assert_str(SeBrowser.tile_text("Lantern perch")).is_equal("Lantern\nperch")
+	assert_str(SeBrowser.tile_text("Your twin")).is_equal("Your twin")
+	assert_str(SeBrowser.tile_text("Weathervanes")).is_equal("Weathervanes")
+
+
 func _ids(items: Array[SePickerItem]) -> Array[String]:
 	var found: Array[String] = []
 	for item: SePickerItem in items:

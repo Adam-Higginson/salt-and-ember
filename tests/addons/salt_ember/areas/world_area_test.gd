@@ -3,6 +3,7 @@ extends GameTestSuite
 
 const ROOM: String = "res://tests/fixtures/world/room.tscn"
 const CRATE: String = "res://scenes/prototype/props/crate.tscn"
+const LANTERN: String = "res://scenes/prototype/props/lantern.tscn"
 const SKY: String = "res://data/art/environments/home_dusk.tres"
 const WORLD: StringName = &"world"
 
@@ -46,18 +47,19 @@ func test_a_character_is_placed_where_the_view_looks_facing_it() -> void:
 	assert_vector(front).is_equal_approx(to_eye.normalized(), Vector3.ONE * 0.001)
 
 
-func test_the_card_and_the_row_say_who_is_already_here() -> void:
+func test_the_card_and_the_tile_say_who_is_already_here() -> void:
 	var area: SeWorldArea = await _in_the_room()
 	area.show_page(SeWorldArea.ADD)
-	area.choose(_world().character(&"twin"))
 	await _settle()
-	assert_str(str(_row("Your twin")["secondary"])).is_empty()
+	assert_bool(_find_browser(area).select("Your twin")).is_true()
+	await _settle()
+	assert_str(str(_tile("Your twin")["detail"])).is_empty()
 
 	_services.commands.run(SeWorldArea.PLACE_CENTRE)
 	await _settle()
 
-	assert_str(str(_row("Your twin")["secondary"])).is_equal("here")
-	assert_str(str(_first("card")["meta"])).contains("Already in this location")
+	assert_str(str(_tile("Your twin")["detail"])).is_equal("Already here")
+	assert_str(str(_first("card")["meta"])).contains("Already here")
 
 
 func test_a_prop_goes_into_the_selected_group_at_a_mark() -> void:
@@ -74,11 +76,47 @@ func test_a_prop_goes_into_the_selected_group_at_a_mark() -> void:
 			Vector3(3, 0, 4), Vector3.ONE * 0.001)
 
 
+func test_a_hanging_prop_rests_on_the_floor_rather_than_under_it() -> void:
+	var area: SeWorldArea = await _in_the_room()
+	area.choose(_world().asset(&"greybox", LANTERN))
+
+	assert_bool(_services.commands.run(SeWorldArea.PLACE_MARK)).is_true()
+	assert_bool(area.mark_picker().choose("Marks/ByTheDoor")).is_true()
+
+	var lantern: Node3D = _room.get_node(^"Lantern") as Node3D
+	assert_float(WorldPlacement.global_of(lantern).origin.y).is_between(0.6, 0.9)
+
+
+func test_only_the_page_shown_is_pressed() -> void:
+	var area: SeWorldArea = await _in_the_room()
+
+	area.show_page(SeWorldArea.LOOK)
+
+	var pressed: Array[String] = []
+	for node: Node in area.find_children("*", "Button", true, false):
+		var button: Button = node as Button
+		if button.toggle_mode and button.button_pressed:
+			pressed.append(button.text)
+	assert_array(pressed).contains_exactly(["Look"])
+
+
 func test_a_material_cannot_be_placed() -> void:
 	var area: SeWorldArea = await _in_the_room()
 	area.choose(_world().assets(&"materials")[0])
 
 	assert_bool(_services.commands.find(SeWorldArea.PLACE_CENTRE).is_enabled()).is_false()
+
+
+func test_only_somebody_with_a_scene_of_their_own_can_be_dragged() -> void:
+	var area: SeWorldArea = await _in_the_room()
+	area.show_page(SeWorldArea.ADD)
+	await _settle()
+	var browser: SeBrowser = _find_browser(area)
+
+	assert_object(browser.drag_data.call("character:fisherman")).is_null()
+	var data: Dictionary = browser.drag_data.call("character:twin")
+	var files: PackedStringArray = data["files"]
+	assert_array(Array(files)).contains_exactly(["res://scenes/prototype/people/twin.tscn"])
 
 
 func test_a_tile_drags_as_a_file_the_3d_view_takes() -> void:
@@ -92,7 +130,16 @@ func test_a_tile_drags_as_a_file_the_3d_view_takes() -> void:
 	assert_str(str(data["type"])).is_equal("files")
 	var files: PackedStringArray = data["files"]
 	assert_array(Array(files)).contains_exactly([CRATE])
-	assert_array(_editor.previews_asked).contains([CRATE])
+
+
+func test_materials_are_pictured_by_godot_itself() -> void:
+	var area: SeWorldArea = await _in_the_room()
+	var material: String = _world().assets(&"materials")[0].path
+
+	area.picture(material, func(_picture: Texture2D) -> void: pass)
+	area.picture(CRATE, func(_picture: Texture2D) -> void: pass)
+
+	assert_array(_editor.previews_asked).contains_exactly([material])
 
 
 func test_a_sky_is_previewed_and_applied_only_when_asked() -> void:
@@ -249,8 +296,8 @@ func _first(kind: String) -> Dictionary:
 	return {}
 
 
-func _row(title: String) -> Dictionary:
-	for item: Dictionary in _view.report()["items"]:
-		if item["kind"] == "row" and item["title"] == title:
-			return item
+func _tile(title: String) -> Dictionary:
+	for tile: Dictionary in _first("browser")["tiles"]:
+		if tile["title"] == title:
+			return tile
 	return {}

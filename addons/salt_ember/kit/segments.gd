@@ -36,7 +36,9 @@ func choose(id: StringName) -> void:
 	if not _buttons.has(id):
 		return
 	current = id
-	_buttons[id].set_pressed_no_signal(true)
+	# Setting a button without its signal leaves the group's others pressed.
+	for other: StringName in _buttons:
+		_buttons[other].set_pressed_no_signal(other == id)
 	chosen.emit(id)
 
 

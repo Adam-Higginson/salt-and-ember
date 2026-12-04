@@ -187,6 +187,8 @@ func _build_host() -> void:
 	add_child(scroll)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# So an area that wants the whole height can take it.
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
 		margin.add_theme_constant_override(side, SeStyle.px(SeStyle.SPACE_S))
 	scroll.add_child(margin)
@@ -196,7 +198,7 @@ func _build_host() -> void:
 
 func _register_commands() -> void:
 	_services.commands.add(SeCommand.new(LOCATION_COMMAND, "Choose a location…",
-			_open_location_picker).with_icon(&"World3D").with_tooltip("open another place"))
+			_open_location_picker).with_icon(&"PackedScene").with_tooltip("open another place"))
 
 
 func _build_areas() -> void:

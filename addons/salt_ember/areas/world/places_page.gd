@@ -72,9 +72,13 @@ func _refresh_card() -> void:
 func _refresh_recent() -> void:
 	var services: SeServices = _area.services
 	var current: String = services.editor.edited_scene_path()
+	# The same places the chooser offers, so the two never disagree.
+	var known: Dictionary[String, bool] = {}
+	for place: SeCatalogPlaces.Location in SeCatalogPlaces.of(services.catalog).locations():
+		known[place.path] = true
 	var paths: PackedStringArray = PackedStringArray()
 	for path: String in services.memory.recent_locations():
-		if path != current and paths.size() < RECENT_SHOWN and ResourceLoader.exists(path):
+		if path != current and paths.size() < RECENT_SHOWN and known.has(path):
 			paths.append(path)
 	_recent_heading.visible = not paths.is_empty()
 	_recent.visible = _recent_heading.visible

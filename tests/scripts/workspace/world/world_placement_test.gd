@@ -43,6 +43,21 @@ func test_a_character_turns_to_face_the_view() -> void:
 	assert_float(WorldPlacement.yaw_of(Basis(Vector3.UP, yaw))).is_equal_approx(yaw, 0.001)
 
 
+func test_something_hanging_below_its_origin_is_lifted_to_rest_on_its_bottom() -> void:
+	var hanging: AABB = AABB(Vector3(-0.1, -0.75, -0.1), Vector3(0.2, 0.75, 0.2))
+	var centred: AABB = AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+
+	assert_float(WorldPlacement.lift_for(hanging)).is_equal_approx(0.75, 0.001)
+	assert_float(WorldPlacement.lift_for(centred)).is_equal_approx(0.5, 0.001)
+
+
+func test_something_standing_with_a_sunk_foot_is_left_as_made() -> void:
+	var sunk: AABB = AABB(Vector3(-0.5, -0.1, -0.5), Vector3.ONE)
+
+	assert_float(WorldPlacement.lift_for(sunk)).is_equal(0.0)
+	assert_float(WorldPlacement.lift_for(AABB())).is_equal(0.0)
+
+
 func test_it_goes_into_the_selected_group_or_beside_the_last_one() -> void:
 	var root: Node3D = auto_free(Node3D.new())
 	var props: Node3D = _child(root, root, "Props", Node3D.new()) as Node3D

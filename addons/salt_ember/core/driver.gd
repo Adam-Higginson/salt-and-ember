@@ -13,7 +13,8 @@ extends Node
 ## press {label}; row {title, action?}; type {text}; choose {id} (in whichever
 ## chooser is open, else the location one);
 ## tile {title, action?: activate} (a picture grid's tile); search {text} (the
-## grid's search); drag {title} (a tile, with the mouse, into the 3D view);
+## grid's search); drag {title, warp?} (a tile, with the mouse, into the 3D
+## view: Godot takes the drop only where the real pointer is, so warp borrows it);
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
@@ -122,7 +123,8 @@ func _do(request: Dictionary) -> String:
 				return "No picture grid on screen."
 			browser.search(str(request.get("text", "")))
 		"drag":
-			return await _drag(str(request.get("title", "")))
+			var warp: bool = request.get("warp", false) == true
+			return await _drag(str(request.get("title", "")), warp)
 		"open":
 			if not _services.open_location(str(request.get("scene", ""))):
 				return "Couldn't open that."
@@ -208,8 +210,11 @@ func _tile(title: String, action: String) -> String:
 	return "" if found else "No tile %s in the grid." % title
 
 
-# A real drag with the mouse, from a tile to the middle of the first 3D view.
-func _drag(title: String) -> String:
+# A drag with the mouse, from a tile to the middle of the first 3D view. Godot
+# finds what takes a drop from the real pointer, not from pushed events, so
+# with [param warp] the pointer is borrowed for the drag and put back, and the
+# editor is kept above other windows for that moment.
+func _drag(title: String, warp: bool) -> String:
 	var browser: SeBrowser = _browser()
 	if browser == null or not browser.select(title):
 		return "No tile %s in the grid." % title
@@ -220,6 +225,26 @@ func _drag(title: String) -> String:
 		return "The 3D view isn't on screen."
 	var to: Vector2 = view.get_global_rect().get_center()
 	var window: Window = get_window()
+	var home: Vector2i = DisplayServer.mouse_get_position()
+	if warp:
+		await get_tree().create_timer(0.6).timeout
+		if (DisplayServer.mouse_get_position() != home
+				or DisplayServer.mouse_get_button_state() != 0):
+			return "The mouse is in use: try again."
+	var on_top: bool = window.always_on_top
+	if warp:
+		window.always_on_top = true
+		await get_tree().process_frame
+		window.warp_mouse(to)
+		await get_tree().process_frame
+	var problem: String = await _drag_over(window, from, to)
+	if warp:
+		window.warp_mouse(Vector2(home - window.position))
+		window.always_on_top = on_top
+	return problem
+
+
+func _drag_over(window: Window, from: Vector2, to: Vector2) -> String:
 	window.push_input(_click(from, true))
 	var last: Vector2 = from
 	for step: int in range(1, 9):
@@ -232,8 +257,17 @@ func _drag(title: String) -> String:
 		window.push_input(motion)
 		last = at
 		await get_tree().process_frame
+	if not window.gui_is_dragging():
+		window.push_input(_click(to, false))
+		return "No drag started at %s." % from
 	window.push_input(_click(to, false))
-	return ""
+	await get_tree().process_frame
+	if window.gui_is_drag_successful():
+		return ""
+	var pointer: Vector2i = DisplayServer.mouse_get_position()
+	return "Nothing took the drop at %s (pointer %s, editor window under it: %s)." % [
+		to, pointer - window.position,
+		DisplayServer.get_window_at_screen_position(pointer) == window.get_window_id()]
 
 
 func _click(at: Vector2, pressed: bool) -> InputEventMouseButton:
