@@ -60,9 +60,9 @@ class Job extends Node:
 			await _preview(lens)
 		if _frame != null:
 			_frame.queue_free()
-		if not EditorInterface.get_unsaved_scenes().is_empty():
-			_say("the scene was marked unsaved, reloading it without saving")
-			EditorInterface.reload_scene_from_path(root.scene_file_path)
+		# Only said, never reloaded: a reload would throw away unsaved edits that
+		# were there before this ran.
+		_say("unsaved scenes after: %s" % [EditorInterface.get_unsaved_scenes()])
 		_say("done")
 		finished.emit()
 		queue_free()

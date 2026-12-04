@@ -299,7 +299,7 @@ Each item lists its riskiest part. Do that first, with the fallback named.
   - **Shot actions:** Set to my view, and New shot from my view. A new shot is a Camera3D in `shots`, named from a typed title; the title is kept as node metadata.
   - **The monitor:** the selected line's shot, or Live, which follows the shot named by Now playing and is rendered in the editor, not streamed.
   - **Marks:** new mark here, and go there.
-  - **People:** select, put at a mark, and ▶ performance preview in the editor, restored on stop. Riskiest: clips that today load only at runtime (fallback: preview in the monitor's own world).
+  - **People:** select, put at a mark, and ▶ performance preview in the editor, restored on stop. It plays in the open scene (see the spike results); no preview world is needed.
   - **Timelines:** open in the Animation panel with the clip selected. A new move goes in the location's own library.
   - **The runtime change:** `@shot` accepts Camera3D shots, and the rig copies their FOV.
 - **Script (#352):**
@@ -338,7 +338,7 @@ Each item lists its riskiest part. Do that first, with the fallback named.
 
 ## Direct: what the spikes found (#351)
 
-Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
+Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). Other editors and a game were running, and the workspace plugin wasn't in yet, so read the times as high rather than low. To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
 
 The helpers the area builds on are in `scripts/workspace/direct/`:
 
@@ -379,11 +379,12 @@ The helpers the area builds on are in `scripts/workspace/direct/`:
 - **Pilot** (Preview and Pilot ticked, then Shift+F and WASD) moves the shot itself, as one undo step; Ctrl+Z puts it back exactly.
 - **From code**, Preview can only be ticked by finding the viewport's check box labelled "Preview". That is the editor's insides and may break with a Godot update. Setting Pilot from code did nothing.
 - **A frame drawn over the view** works as a plain `Control` on the viewport's panel. `_forward_3d_draw_over_viewport` wasn't tried (it needs the plugin). Camera3D shots don't need either.
-- **Do this:**
+- **Every shot in the game today is a Marker3D** (the `shots` group holds 31 on the ship and 2 on `home_waters`), so Preview covers none of them yet. It covers new shots, which are cameras. (`home_waters`' `DownTheJetty` and `OverYourShoulder` are cameras of a timeline, not in the group.)
+- **Do this, for a Camera3D shot:**
   - **Look through** = select the shot and tick Preview. If the box can't be found, select the shot and say "Tick Preview at the top left of the view";
   - to adjust, the user ticks Pilot;
   - keep **Set to my view** (the editor camera's transform can be read), and show Preview after it, because the view it copied was 70° wide;
-  - **Marker3D shots** have no Preview: show them in the monitor.
+- **Do this, for a Marker3D shot:** the monitor shows it exactly. Look through steers the editor camera there and says the view is only close: the right place and direction, but 70° against the game's 75°, so a little less than the shot. Turning markers into cameras isn't proposed: some code expects a Marker3D.
 
 ### (c) Performance preview: it works in the open scene
 
