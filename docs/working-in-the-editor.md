@@ -619,7 +619,7 @@ Music has its own player that is always on, so it works in every scene and carri
 - **Duck under dialogue:** tick **Duck Under Dialogue** on a track and it drops by **Duck Db** while words are on screen.
 - **Make a sound:** the same, in `data/audio/sounds`, choosing **SoundClip**. A scene's own `SoundCues` sound of the same name still wins there.
 - **Third-party recordings** must be written as their full `res://assets/third_party/...` path, which picking the file in the Inspector does.
-- **F8 (replay)** puts back whatever was on when that part first began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game or a loaded voyage does the same.
+- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
 - **If you hear nothing:** the checker lists a misspelt name. A third-party recording that isn't on this machine is silent without complaint.
 
 ## Quests
@@ -693,7 +693,7 @@ Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Aud
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
-- Music isn't saved with the voyage: a loaded game is quiet until a cue asks for music.
+- Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
 - `@music` can't be put on a Timeline: only a `.dlg` can start it.
 - `@shot` only works on foot.
 - Two twins share one name on the home island.

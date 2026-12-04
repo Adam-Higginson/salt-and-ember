@@ -112,12 +112,26 @@ func test_a_jump_to_another_moment_takes_the_music_out() -> void:
 	var runner: GdUnitSceneRunner = await _world()
 	Audio.play_music(&"sunset_sit", 0.0)
 
-	# A beat, a new game and a loaded voyage all replace the flags at once.
+	# A beat, F7 and a new game all start the story over.
 	Game.dialogue.reset()
 
 	assert_str(String(Audio.music.current())).is_empty()
 	await physics_ticks(runner, 40)
 	assert_int(Audio.music.sounding()).is_equal(0)
+
+
+func test_loading_a_saved_voyage_leaves_the_titles_music_on() -> void:
+	var runner: GdUnitSceneRunner = await _world()
+	play_cutscene(_conversation, _player, "@music sunset_sit 0
+heron: Welcome back.")
+
+	# The Opening loads the voyage once the title cutscene is over.
+	_conversation.press()
+	Game.dialogue.restore({"ship_met_heron": 1})
+	await physics_ticks(runner, 40)
+
+	assert_str(String(Audio.music.current())).is_equal("sunset_sit")
+	assert_float(Audio.music.level_of(&"sunset_sit")).is_equal(1.0)
 
 
 func test_a_moment_that_asks_for_the_same_track_brings_it_back_without_restarting() -> void:

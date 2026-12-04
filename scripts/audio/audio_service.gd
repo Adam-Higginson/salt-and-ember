@@ -10,11 +10,12 @@ extends Node
 ## [br]- [code]@sound bell[/code], when the scene has no [SoundCues] sound of that
 ## name: it plays the one in [constant AudioLibrary.SOUND_FOLDER].
 ##
-## Restarting and replaying leave sensible music. When every flag is replaced
-## at once (a beat, a new game, a loaded voyage) the music goes out, and the
-## scene's own cues bring in what they want. Replaying a conversation puts back
-## the music that was on when that part first began. Asking for what's already
-## on never starts it again.
+## Restarting and replaying leave sensible music. When the story starts over
+## (a beat, F7, a new game) the music goes out, and the scene's own cues bring
+## in what they want. Carrying on a saved voyage leaves it playing, so what the
+## title asked for carries into the day. Replaying a conversation puts back the
+## music that was on when that part last began. Asking for what's already on
+## never starts it again.
 
 ## Emitted when what's playing changes: music starts, stops or finishes
 ## fading, or a one-off sound plays.
@@ -22,7 +23,7 @@ signal changed
 ## Emitted when a one-off sound is asked for.
 signal sound_played(id: StringName)
 
-## Seconds the music takes to go when the story jumps (a beat, a loaded voyage).
+## Seconds the music takes to go when the story starts over.
 const RESTART_FADE: float = 0.5
 ## Seconds the music takes to change back when a conversation is replayed.
 const REPLAY_FADE: float = 0.3
@@ -47,7 +48,7 @@ func _ready() -> void:
 	add_child(music)
 	music.changed.connect(func() -> void: changed.emit())
 	get_tree().node_added.connect(_on_node_added)
-	Game.dialogue.restored.connect(_on_story_replaced)
+	Game.dialogue.cleared.connect(_on_story_cleared)
 
 
 func _physics_process(_delta: float) -> void:
@@ -144,9 +145,10 @@ func _end_sound(player: AudioStreamPlayer) -> void:
 	changed.emit()
 
 
-# Every flag was replaced at once: the moment has jumped. The scene that
-# follows says what it wants to hear.
-func _on_story_replaced() -> void:
+# The story started over: the moment has jumped, and the scene that follows
+# says what it wants to hear. A saved voyage coming back isn't this: the
+# Opening loads it after the title cutscene, whose music has to carry on.
+func _on_story_cleared() -> void:
 	reset(RESTART_FADE)
 
 
