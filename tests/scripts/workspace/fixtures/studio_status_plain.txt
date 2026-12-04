@@ -1,0 +1,19 @@
+format=1
+running=no
+on_studio_branch=yes
+git_unfinished=no
+interrupted_update=no
+interrupted_go_back=yes
+go_back_number=3
+changed=2
+scenes_changed=yes
+file=M scenes/island.tscn
+file=?? data/dialogue/my new line.dlg
+checkpoint_time=1764861600
+checkpoint_when=Fri 04 Dec 15:20
+checkpoint_message=Rocks = 2 "big" ones
+has_backup=yes
+not_backed_up=1
+art_changes=4
+art_moved=no
+art_unpushed=yes

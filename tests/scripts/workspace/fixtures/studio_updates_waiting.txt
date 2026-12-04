@@ -1,0 +1,8 @@
+format=1
+running=no
+checked=yes
+waiting=2
+change=A new line
+change=Bigger waves
+art_checked=yes
+art_waiting=yes
