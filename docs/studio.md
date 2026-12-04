@@ -12,19 +12,19 @@ Short on purpose. The GDD (`docs/gdd/`) says what the game is. This page says wh
 | A new island | Wonder, with a little danger |
 | The galley | Care: you made this for them, and they noticed |
 
-**What makes it ours:** DRAFT, in your words: "You find your way home by taste and tune."
+**What makes it ours:** "You find your way home by taste and tune."
 
 ## Principles
 
-The GDD's five pillars stand. These add to them; each has a test.
+The GDD's five pillars stand. Of the six principles first suggested, one is already a pillar (warmth against wilderness is *Safe hearth, dangerous shore*). Two sharpen pillars (rituals: *Hands-on*; curiosity: *Wonder*), and three are new (attachment, silence, placed by hand). Each has a test.
 
 1. **Attachment before loss.** Before the game takes something away, you have used it, been helped by it or helped it. You miss it because of what you did, not what you were told.
    *Test: what has the player done with this person or place before losing it?*
 2. **Rituals, not chores.** Cooking, rowing, tending the lantern, fishing: small things done by hand. A ritual changes or means more each time; one that only repeats gets shortened or cut.
    *Test: is the fifth time still worth doing?*
-3. **Silence is a choice.** Music is rare and earned. Most of the time you hear the place: sea, wind, bells, people. A tune lands harder after quiet.
+3. **Silence is a choice.** The score runs underneath (see the GDD's Music), but quiet is a tool. Some moments land harder with only the place: sea, wind, bells, people. Then the music coming back is an event.
    *Test: would this moment be stronger with less sound?*
-4. **Curiosity, not markers.** People, light and sound lead you; there's no marker, minimap or quest log (see the GDD's Quests).
+4. **Curiosity, not markers.** People, light and sound lead you. No markers, exclamation marks or quest log (the GDD's Quests).
    *Test: would a player find it with the overlay off?*
 5. **Placed by hand.** Every prop, path and person is somewhere for a reason. Models can be generated; where they go is authored.
    *Test: can you say why it's here?*
@@ -33,8 +33,7 @@ The GDD's five pillars stand. These add to them; each has a test.
 
 - Markers, logs, minimaps and checklists.
 - Grind: tasks that repeat without changing.
-- Taking the camera away for something the player could have seen or done.
-- Music under everything.
+- Music that never stops to breathe.
 - A menu where a place could be.
 - More stuff instead of better composition and light.
 
@@ -60,7 +59,7 @@ The GDD's five pillars stand. These add to them; each has a test.
 - *Studio:* your workspace (`salt-and-ember-studio`). Places, cutscenes, quests, looks. Save, checkpoint, and publish through Claude.
 - *Engineering:* Claude's own copies. Scripts, tools and new levers, as pull requests. They reach you through `get-updates`.
 
-**Claude in your editor** (godot-ai) only looks: your selection, the open scene, pictures, logs, the running game. It never runs the project, saves, opens scenes, changes the selection, moves your camera or edits, unless you ask at that moment.
+**Claude in your editor** (godot-ai; first tried in the bells session, until then Claude uses only its own editor) only looks: your selection, the open scene, pictures, logs, the running game. It never runs the project, saves, opens scenes, changes the selection, moves your camera or edits, unless you ask at that moment.
 
 **Honest notes.** Claude keeps what it saw apart from what it thinks, and never claims to have played something it didn't.
 
