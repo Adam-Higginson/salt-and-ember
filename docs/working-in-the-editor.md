@@ -586,7 +586,9 @@ set home_fish                    set a flag
 | To do this | Do this |
 |---|---|
 | Add a mark (a place to stand) | In the scene add a **Marker3D**. In the **Groups** tab (beside Inspector and Signals), tick `marks`, or press **+** to add it. Its node name in lower case with underscores is the mark's name. People face along the marker's -Z; the two demo seats face each other, so select one to see which way that is |
-| Add a shot | The same, in the group `shots`. Use the 3D view's **Preview** to frame it |
+| Add a shot | Add a **Camera3D** and put it in the group `shots`, the same way. Its node name is the shot's name. Leave **Current** off |
+| Frame a shot | Move your own view to the picture you want, select the camera, then the 3D view's **Perspective** button > **Align Transform with View**. Tick **Preview** (top left of the view) to check it. The camera's **Fov** in the Inspector is how wide the shot is, and the game uses it |
+| A shot as a Marker3D | Older shots are Marker3Ds and still work. They have only a place and an angle (looking along -Z), no **Preview** and no **Fov** of their own |
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game, or `run <file>` in the console |
 
@@ -594,7 +596,8 @@ set home_fish                    set a flag
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
 - **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
-- **If a mark or shot isn't found:** the Marker3D isn't in the group, or its name changed. The checker lists it.
+- **If a mark or shot isn't found:** the node isn't in the group (a mark is a Marker3D; a shot is a Camera3D or Marker3D), or its name changed. The checker lists it.
+- **The game uses only a shot camera's place, angle and Fov.** Its other settings (near, far, effects) stay yours in the editor.
 - **Someone stays where the cutscene left them** until you write `@home <who>`.
 
 ## Quests

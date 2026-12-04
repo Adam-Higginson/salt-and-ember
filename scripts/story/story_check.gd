@@ -363,7 +363,7 @@ func check_scene_text(path: String, text: String) -> void:
 		var key: String = node.name.to_snake_case()
 		if node.type == "Marker3D" and node.groups.has("marks"):
 			_marks[key] = path
-		if node.type == "Marker3D" and node.groups.has("shots"):
+		if (node.type == "Marker3D" or node.type == "Camera3D") and node.groups.has("shots"):
 			_shots[key] = path
 		if node.groups.has("props"):
 			_actors[key] = true
@@ -470,7 +470,7 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 	elif cue == "shot" and not step.args.is_empty():
 		if step.args[0] != FREE_SHOT and not _shots.has(step.args[0]):
 			_add(Severity.ERROR, &"shot", place,
-					"@shot %s: no Marker3D in the group 'shots' is called that%s"
+					"@shot %s: no Marker3D or Camera3D in the group 'shots' is called that%s"
 					% [step.args[0], _near(step.args[0], _shots.keys())])
 	elif cue == "anim" and step.args.size() >= 2:
 		_check_anim(step.args[0], step.args[1], place)

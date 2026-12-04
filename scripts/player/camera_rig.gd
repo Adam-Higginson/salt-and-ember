@@ -11,7 +11,8 @@ extends Node3D
 ## Inside a [CameraZone] (the galley), the camera glides to the zone's fixed
 ## shot instead, and glides back when the player leaves. A cutscene can ask
 ## for a shot of its own with [method hold_shot], which wins over any zone
-## until [method release_shot]. While the player is locked on to something
+## until [method release_shot]; a [Camera3D] shot also lends its field of
+## view, which is given back afterwards. While the player is locked on to something
 ## ([member look_target]) the free camera swings round behind the player,
 ## a little to one side, so both stay in view, and can't be turned. The spring arm only
 ## moves a [code]FreeSpot[/code] marker, where the free camera would be; the
@@ -95,7 +96,7 @@ var blend: float:
 ## Movement follows this, so "up" always walks away from the camera.
 var view_yaw: float:
 	get:
-		var shot: Marker3D = _current_shot()
+		var shot: Node3D = _current_shot()
 		if shot == null:
 			return yaw
 		return lerp_angle(yaw, yaw_of(shot.global_basis), blend_curve(_blend))
@@ -118,10 +119,10 @@ var look_target: Node3D = null
 
 ## Zones the player is inside, in the order they entered. The last one wins.
 var _zones: Array[CameraZone] = []
-## A shot asked for by a cutscene, or null.
-var _held: Marker3D = null
+## A shot asked for by a cutscene (a Marker3D or a Camera3D), or null.
+var _held: Node3D = null
 ## The shot being glided to, or back from after leaving its zone.
-var _last_shot: Marker3D
+var _last_shot: Node3D
 var _blend: float = 0.0
 ## How far the camera is being shaken, in metres, fading away.
 var _shake: float = 0.0
@@ -131,6 +132,8 @@ var _shake: float = 0.0
 @onready var _arm: SpringArm3D = $Pitch/SpringArm3D
 @onready var _free_spot: Marker3D = $Pitch/SpringArm3D/FreeSpot
 @onready var _camera: Camera3D = $Camera3D
+## The camera's own field of view, given back after a Camera3D shot.
+@onready var _own_fov: float = _camera.fov
 
 
 func _ready() -> void:
@@ -227,11 +230,12 @@ func leave_zone(zone: CameraZone) -> void:
 		_last_shot = still_in.shot
 
 
-## Glides to [param shot] and stays there, whatever zone the player is in,
+## Glides to [param shot] (a Marker3D, or a Camera3D whose field of view comes
+## with it) and stays there, whatever zone the player is in,
 ## until [method release_shot]. From the free camera it glides; from another
 ## shot it cuts, as a film would. Set [param cut] to cut straight to it from
 ## the free camera too.
-func hold_shot(shot: Marker3D, cut: bool = false) -> void:
+func hold_shot(shot: Node3D, cut: bool = false) -> void:
 	_held = shot
 	_last_shot = shot
 	if cut:
@@ -239,7 +243,7 @@ func hold_shot(shot: Marker3D, cut: bool = false) -> void:
 
 
 ## The shot being held now (see [method hold_shot]), or null.
-func held_shot() -> Marker3D:
+func held_shot() -> Node3D:
 	return _held if is_instance_valid(_held) else null
 
 
@@ -273,6 +277,15 @@ static func yaw_of(rotation_basis: Basis) -> float:
 ## The yaw that looks along [param direction], ignoring any up or down in it.
 static func yaw_along(direction: Vector3) -> float:
 	return atan2(-direction.x, -direction.z)
+
+
+## The field of view [param lens] shows up and down on a screen [param aspect]
+## (width over height) wide, in degrees. The rig's camera keeps its height, so
+## a camera that keeps its width is converted to frame the same.
+static func vertical_fov(lens: Camera3D, aspect: float) -> float:
+	if lens.keep_aspect == Camera3D.KEEP_HEIGHT or aspect <= 0.0:
+		return lens.fov
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(lens.fov) / 2.0) / aspect))
 
 
 ## Shapes the glide: [param t] runs steadily from 0 to 1 over
@@ -327,19 +340,28 @@ func _update_blend(delta: float) -> void:
 
 
 # Puts the camera between the free spot and the current shot, by the blend.
+# Its field of view goes the same way, to the shot's if it's a Camera3D.
 func _place_camera() -> void:
 	var free: Transform3D = _free_spot.global_transform
-	var shot: Marker3D = _current_shot()
+	var shot: Node3D = _current_shot()
 	if shot == null:
 		_camera.global_transform = free
+		_camera.fov = _own_fov
 		return
+	var along: float = blend_curve(_blend)
 	# The shot rides the ship, so read where it's drawn this frame.
 	var fixed: Transform3D = shot.get_global_transform_interpolated()
-	_camera.global_transform = free.interpolate_with(fixed, blend_curve(_blend))
+	_camera.global_transform = free.interpolate_with(fixed, along)
+	var lens: Camera3D = shot as Camera3D
+	var shot_fov: float = _own_fov
+	if lens != null:
+		var screen: Vector2 = get_viewport().get_visible_rect().size
+		shot_fov = vertical_fov(lens, screen.x / screen.y)
+	_camera.fov = lerpf(_own_fov, shot_fov, along)
 
 
 # The shot being used or glided back from, or null on the free camera.
-func _current_shot() -> Marker3D:
+func _current_shot() -> Node3D:
 	if _blend <= 0.0 and not is_fixed:
 		return null
 	if not is_instance_valid(_last_shot):
