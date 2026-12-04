@@ -50,7 +50,8 @@ static func plain(problem: Dictionary) -> String:
 		var pattern: String = entry[0]
 		var found: RegExMatch = RegEx.create_from_string(pattern).search(text)
 		if found != null:
-			var caught: String = found.get_string(1)
+			# Godot's own sentence often ends the path with a full stop.
+			var caught: String = found.get_string(1).trim_suffix(".")
 			if caught.begins_with("res://"):
 				caught = caught.get_file()
 			var sentence: String = entry[1]

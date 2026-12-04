@@ -504,11 +504,14 @@ func _take_picture() -> void:
 
 func _toggle_inside() -> void:
 	var inside: bool = not _window.is_inside()
-	if not _window.set_inside(inside):
+	if _window.set_inside(inside):
+		services.say("The next game opens %s."
+				% ("inside Godot" if inside else "in its own window"))
+	else:
 		services.say("Couldn't change it. Open the Game tab and tick or untick "
 				+ "'Embed Game on Next Play' in its menu.", true)
-		return
-	services.say("The next game opens %s." % ("inside Godot" if inside else "in its own window"))
+	# The tick box shows what Godot says, however it was asked.
+	services.commands.refresh()
 
 
 func _move_keys() -> void:

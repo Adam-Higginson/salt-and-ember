@@ -9,6 +9,75 @@ var unsaved_scenes: bool = false
 var opened: Array[String] = []
 var screens: Array[String] = []
 var selected: Node = null
+var playing: bool = false
+var played: Array[String] = []
+var stops: int = 0
+var scene_saves: int = 0
+var unsaved_paths: PackedStringArray = PackedStringArray()
+var shortcuts: Dictionary[String, Array] = {}
+var settings: Dictionary[String, Variant] = {}
+var game_menu: PopupMenu = null
+var opened_scripts: Array[String] = []
+var shown_files: Array[String] = []
+
+
+func unsaved_scene_paths() -> PackedStringArray:
+	return unsaved_paths
+
+
+func save_all_scenes() -> void:
+	scene_saves += 1
+	unsaved_paths = PackedStringArray()
+	unsaved_scenes = false
+
+
+func play_scene(path: String) -> void:
+	played.append(path)
+	playing = true
+
+
+func stop_playing() -> void:
+	stops += 1
+	playing = false
+
+
+func is_playing() -> bool:
+	return playing
+
+
+func edit_script_at(path: String, line: int) -> void:
+	opened_scripts.append("%s:%d" % [path, line])
+
+
+func edit_resource(_path: String) -> void:
+	pass
+
+
+func show_file(path: String) -> void:
+	shown_files.append(path)
+
+
+func has_shortcut(path: String) -> bool:
+	return shortcuts.has(path)
+
+
+func shortcut_events(path: String) -> Array[InputEvent]:
+	var found: Array[InputEvent] = []
+	var kept: Array = shortcuts.get(path, [])
+	found.assign(kept)
+	return found
+
+
+func set_shortcut_events(path: String, events: Array[InputEvent]) -> void:
+	shortcuts[path] = events
+
+
+func editor_setting(name: String) -> Variant:
+	return settings.get(name)
+
+
+func game_window_menu() -> PopupMenu:
+	return game_menu
 
 
 func theme() -> Theme:
