@@ -15,6 +15,8 @@ Use greybox placeholder shapes until real art is added.
 
 The full design lives in `docs/gdd/`, split by topic. Before a gameplay task read `docs/gdd/README.md` (the index: one line per file, and every heading mapped to its file), then only the sections you need; never read the whole design. Keep it up to date when the design changes: edit the file that holds the section, and the index if you add or rename a heading. (`docs/GDD.md` is only a pointer to it now.)
 
+Before a design or creative task, read `docs/studio.md`: what the game should feel like, the tests for a new idea, how the user and the agents work together, the current focus and the friction log. Use its principles when proposing or challenging a feature.
+
 ## Architecture
 - Dish and ingredient definitions are Resource files under `res://data/`.
 - Keep gameplay logic out of UI scripts.
@@ -69,10 +71,10 @@ The full flow (branch, PR, Codex, merge, board commands) is in `.claude/skills/p
   Put the same testing steps in the PR body.
 
 ## Keeping the user in the loop
-The coding agent writes the code, all of it: nothing is left as an exercise. The user is learning Godot and wants to understand everything that goes in, so every code PR includes:
-- **How it works** (in the PR body): the scene tree, which script does what, how signals and data flow, and any new Godot concept in plain terms.
-- **An editor tour** (in the test steps): click-by-click where to look. Open this scene, select this node, see this Inspector setting, watch the Remote tree while it runs.
-- **Glossary updates:** add each new Godot concept to `docs/godot-notes.md` (what it is in two lines, and where it's used in our code).
+The coding agent writes the code, all of it: nothing is left as an exercise. The user learns by doing in the editor, not by reading (decided 1 December 2026), so every code PR includes:
+- **Try it in the editor** (in the test steps): click-by-click what to open, select, change and play, and what they should see. Make it easy: the user tries it before approving.
+- **At most one short concept** in plain terms, when the PR brings a Godot idea the user will meet in the editor. No "How it works" essay.
+- `docs/godot-notes.md` is reference only. Add an entry only for a concept the user will meet in the editor.
 
 ## The editor guide
 `docs/working-in-the-editor.md` is the user's guide to building in the editor: landscape, cutscenes, quests, triggers, beats and the checker, with a first exercise. Every PR that changes an editor tool updates its section of the guide in the same PR, and its "Known limits" list. Read only the section you need.
