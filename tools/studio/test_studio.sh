@@ -1447,6 +1447,9 @@ case_reopen_waits() {
 	tool get-updates --reopen --editor-pid 4242
 	nothing_happened "an unclear Godot"
 	expect_says "Close every"
+	# The report says why: not that Godot didn't close.
+	grep -q '^summary=A Godot was running that may have had the workspace open' \
+		"$WS/.git/studio/last_update" || fail "the report should say why"
 }
 
 case_reopen_refused() {

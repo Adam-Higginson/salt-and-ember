@@ -1266,6 +1266,9 @@ process_running() {
 	[[ $out != *ended* ]]
 }
 
+# The last answer godot_open gave while waiting.
+WAIT_FOUND=0
+
 # Waits until the editor that asked (process $1, if given) has ended and no
 # Godot has the workspace open. Fails if that takes too long. It only looks.
 wait_for_godot_to_close() {
@@ -1275,6 +1278,7 @@ wait_for_godot_to_close() {
 		if [ -z "$pid" ] || ! process_running "$pid"; then
 			godot_open "$WS" || found=$?
 		fi
+		WAIT_FOUND=$found
 		case $found in
 			1) return 0 ;;
 			2) now="Couldn't check whether Godot is open. Trying again..." ;;
@@ -1359,7 +1363,7 @@ hold_window() {
 # For the editor's "Get updates": it starts this in a window of its own, then
 # closes. Updates once it has, and opens it again whether that worked or not.
 update_and_reopen() {
-	local editor_pid="" editor_exe="" had_update=no base art_was code=0 result console
+	local editor_pid="" editor_exe="" had_update=no base art_was code=0 result console why
 	AT_EXIT=hold_window
 	while [ $# -gt 0 ]; do
 		case "$1" in
@@ -1384,8 +1388,13 @@ update_and_reopen() {
 	record_update waiting "Waiting for Godot to close."
 	say "Getting updates. First Godot has to close. To cancel, close this window now."
 	if ! wait_for_godot_to_close "$editor_pid"; then
-		record_update timed_out "Godot didn't close, so nothing was updated."
-		die "Godot didn't close in time, so nothing was updated."
+		case $WAIT_FOUND in
+			2) why="It couldn't be checked whether Godot was open, so nothing was updated." ;;
+			3) why="A Godot was running that may have had the workspace open, so nothing was updated. Close every Godot window, then get updates again." ;;
+			*) why="Godot didn't close in time, so nothing was updated." ;;
+		esac
+		record_update timed_out "$why"
+		die "$why"
 	fi
 
 	[ ! -e "$STATE/update" ] || had_update=yes
