@@ -7,6 +7,10 @@ extends RefCounted
 var lines: Array[DlgLine] = []
 var sections: Array[DlgSection] = []
 
+# The numbers of the lines the game makes a step of. One it drops starts no section and
+# parts no menu.
+var _steps: Dictionary[int, bool] = {}
+
 
 ## A stored line without its ending.
 static func content_of(stored: String) -> String:
@@ -17,9 +21,13 @@ static func content_of(stored: String) -> String:
 	return stored
 
 
-## Reads [param stored] (each line with its ending), whose ids are [param ids].
-static func read(stored: PackedStringArray, ids: PackedInt32Array) -> DlgStructure:
+## Reads [param stored] (each line with its ending), whose ids are [param ids] and which the
+## game reads as [param tree].
+static func read(stored: PackedStringArray, ids: PackedInt32Array,
+		tree: DialogueTree) -> DlgStructure:
 	var found: DlgStructure = DlgStructure.new()
+	for step: DialogueStep in tree.steps:
+		found._steps[step.line_number] = true
 	for index: int in stored.size():
 		var line: DlgLine = DlgLine.classify(content_of(stored[index]))
 		line.number = index + 1
@@ -75,7 +83,7 @@ func _group() -> void:
 			guards.clear()
 			sections.append(current)
 		elif line.is_statement():
-			if current == null and _makes_a_step(line):
+			if current == null and _steps.has(line.number):
 				current = DlgSection.new()
 				current.name = DialogueTree.START
 				sections.append(current)
@@ -92,13 +100,6 @@ func _group() -> void:
 		_number_menus(section)
 
 
-# Whether the game makes a step of it, and so would start "start" for it.
-func _makes_a_step(line: DlgLine) -> bool:
-	if line.kind == DlgLine.Kind.OTHER:
-		return false
-	return line.kind != DlgLine.Kind.CUE or CueList.error_in(line.verb, line.args).is_empty()
-
-
 func _number_menus(section: DlgSection) -> void:
 	var first: int = 0
 	for statement: DlgLine in section.statements:
@@ -107,7 +108,7 @@ func _number_menus(section: DlgSection) -> void:
 				first = statement.number
 			statement.choice_number = first
 		# One the game drops doesn't come between two replies.
-		elif _makes_a_step(statement):
+		elif _steps.has(statement.number):
 			first = 0
 
 

@@ -435,7 +435,8 @@ func move_statement(number: int, to_index: int) -> DlgEdit:
 	stored.append_array(_lines.slice(number))
 	var ids: PackedInt32Array = _ids.slice(0, start)
 	ids.append_array(_ids.slice(number))
-	var without: DlgSection = DlgStructure.read(stored, ids).section_named(section.name)
+	var without: DlgSection = DlgStructure.read(stored, ids, _parse(stored)) \
+			.section_named(section.name)
 	if without == null:
 		return _refuse("'%s' can't be rearranged until its mistakes are fixed." % section.name)
 	var at: int = _insert_index(without, to_index)
@@ -635,6 +636,10 @@ func _commit(stored: PackedStringArray, ids: PackedInt32Array, label: String, ne
 	stored = _with_endings(stored)
 	if stored == _lines and ids == _ids:
 		return _nothing()
+	# One entry is one line, as the parser counts them, or every number after it would be wrong.
+	for entry: String in stored:
+		if DlgStructure.content_of(entry).contains("\n"):
+			return _refuse("That would put a line break in the middle of a line.")
 	var after: DialogueTree = _parse(stored)
 	var added: String = _first_new_error(errors(), after.errors)
 	if not added.is_empty():
@@ -642,7 +647,7 @@ func _commit(stored: PackedStringArray, ids: PackedInt32Array, label: String, ne
 	if _moves_an_else(_else_answers(_parsed(), _ids), _else_answers(after, ids)):
 		return _refuse("That would make a '? else' answer a different '?'. Change the "
 				+ "'? else' line's statement first.")
-	if _moves_a_line(_built().places(), DlgStructure.read(stored, ids).places()):
+	if _moves_a_line(_built().places(), DlgStructure.read(stored, ids, after).places()):
 		return _refuse("That would put another line in a different section or under a "
 				+ "different '?'. Fix the file's mistakes first.")
 	# Only the stretch that differs goes in the edit.
@@ -666,6 +671,7 @@ func _commit(stored: PackedStringArray, ids: PackedInt32Array, label: String, ne
 	edit.back_focus_id = back_focus
 	edit.before_hash = text_hash()
 	_replace_all(stored, ids)
+	_tree = after
 	edit.after_hash = text_hash()
 	focus_id = next_focus
 	changed.emit()
@@ -683,7 +689,7 @@ func _replace_all(stored: PackedStringArray, ids: PackedInt32Array) -> void:
 
 func _built() -> DlgStructure:
 	if _structure == null:
-		_structure = DlgStructure.read(_lines, _ids)
+		_structure = DlgStructure.read(_lines, _ids, _parsed())
 	return _structure
 
 
@@ -758,7 +764,9 @@ func _expect(number: int, kind: DlgLine.Kind) -> DlgLine:
 
 
 func _name_error(section_name: StringName) -> String:
-	if DialogueScript.name_pattern.search(String(section_name)) == null:
+	# The pattern's "$" also matches before a last line break.
+	if _has_break(String(section_name)) \
+			or DialogueScript.name_pattern.search(String(section_name)) == null:
 		return "A section's name is in lower case, like 'at_the_wheel'."
 	if section_named(section_name) != null:
 		return "There's already a section called '%s'." % section_name

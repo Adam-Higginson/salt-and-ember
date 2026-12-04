@@ -262,6 +262,26 @@ func test_a_broken_cue_with_a_question_can_still_be_mended() -> void:
 	assert_array(document.errors()).is_empty()
 
 
+func test_a_name_with_a_line_break_in_it_is_refused() -> void:
+	var document: DlgDocument = DlgDocument.from_text(TALK)
+
+	assert_object(document.add_section(&"new\n")).is_null()
+	assert_object(document.rename_section(&"chat", &"talk\n")).is_null()
+	assert_object(document.set_speaker(10, &"twin\n")).is_null()
+	assert_object(document.insert_set(&"chat", 0, &"home_flag\n")).is_null()
+	assert_str(document.text()).is_equal(TALK)
+
+
+func test_remarks_start_nothing_for_a_line_the_game_drops() -> void:
+	# Remarks can't offer a reply, so the game drops line 1 and "~ start" is the first "start".
+	var source: String = "- A -> END\n~ start\nheron: Hi.\n"
+	var document: DlgDocument = DlgDocument.from_text(source, true)
+
+	assert_int(document.section_named(&"start").header_number).is_equal(2)
+	assert_object(document.remove_statement(1)).is_not_null()
+	assert_str(document.text()).is_equal("~ start\nheron: Hi.\n")
+
+
 func test_moving_takes_the_guard_along() -> void:
 	var document: DlgDocument = DlgDocument.from_text(TALK)
 	var id: int = document.line_at(5).id
