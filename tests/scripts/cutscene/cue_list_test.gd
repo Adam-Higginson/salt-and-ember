@@ -21,6 +21,9 @@ func test_every_cue_written_properly_is_fine() -> void:
 		"sound splash", "muffle on", "muffle off", "hush on", "hush off", "lightning",
 		"look hook_lantern determined", "look lantern asleep", "look lantern fogged",
 		"look lantern mended", "who_are_you", "title_drop", "quest start home_errand",
+		"music sunset_sit", "music sunset_sit 0", "music sunset_sit 2.5",
+		"music crossfade sunset_sit", "music crossfade sunset_sit 4.0",
+		"music stop", "music stop 3",
 	]
 	for written: String in fine:
 		assert_str(_error(written)).override_failure_message("@%s" % written).is_empty()
@@ -45,6 +48,9 @@ func test_a_cue_written_wrongly_says_how_its_written() -> void:
 		"look", "look lantern", "look lantern grumpy", "look lantern calm now",
 		"who_are_you now", "title_drop SALT AND EMBER", "quest", "quest start",
 		"quest begin home_errand", "quest start a b",
+		"music", "music sunset_sit soon", "music sunset_sit -1", "music sunset_sit 2 3",
+		"music crossfade", "music crossfade sunset_sit soon", "music crossfade sunset_sit 1 2",
+		"music crossfade stop", "music stop soon", "music stop 1 2",
 	]
 	for written: String in wrong:
 		var cue: String = written.split(" ")[0]

@@ -40,6 +40,9 @@ signal skip_started
 ## Emitted when the skipping is over: at the cutscene's end, or at a choice,
 ## which is never picked for you.
 signal skip_ended
+## Emitted by [method replay] once the old run has stopped, before the new one
+## starts at the section [param from].
+signal replaying(tree_id: StringName, from: StringName)
 
 ## The group this node joins, so it can be found.
 const GROUP: StringName = &"conversation"
@@ -189,6 +192,14 @@ func play_tree(tree: DialogueTree, player: Player3D,
 ## Whether a conversation is under way.
 func is_active() -> bool:
 	return _active
+
+
+## Whether there are words on screen: a line, the replies, or something said
+## in passing. (Without a box, as in tests: a line or choice is being waited on.)
+func is_showing_words() -> bool:
+	if box != null:
+		return box.visible
+	return _active and not _runner.is_held()
 
 
 ## Whether what's under way is a cutscene (started with [method play]).
@@ -354,6 +365,7 @@ func replay() -> bool:
 		from = DialogueTree.START
 	var speaker: Crewmate = _last_speaker if is_instance_valid(_last_speaker) else null
 	stop()
+	replaying.emit(tree.id, from)
 	return _start(tree, _last_player, speaker, from, _last_was_cutscene)
 
 

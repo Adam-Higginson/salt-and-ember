@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SoundClip" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_clip.gd" id="1_clip"]
+
+[resource]
+script = ExtResource("1_clip")
+title = "Low ring"
+recording = "res://assets/audio/intro/impactBell_heavy_001.ogg"
+volume_db = -10.0
+pitch_scale = 0.62

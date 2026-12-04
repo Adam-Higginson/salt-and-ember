@@ -5,8 +5,10 @@ extends RefCounted
 ## as it reads, so a mistyped one is reported with its line number instead of
 ## quietly doing nothing.
 ##
-## Each cue is acted on by a [CueHandler] in the scene. To add a new cue,
-## write its handler and add a line here.
+## Each cue is acted on by a [CueHandler] in the scene, except
+## [code]@music[/code] and [code]@sound[/code], which the [AudioService]
+## autoload hears wherever you are. To add a new cue, write its handler and
+## add a line here.
 ##
 ## The convention for directing a scene (#328): the [code].dlg[/code] is the
 ## spine, with the lines, [code]@anim[/code], [code]@place[/code] and
@@ -41,7 +43,9 @@ const USAGE: Dictionary[StringName, String] = {
 	&"say": "@say lantern 2.0 Someone in the water! (who, seconds it's up for, the words)",
 	&"say_in": "@say_in 3.5 lantern 2.0 Come on. (seconds until, who, seconds it's up for, "
 			+ "the words)",
-	&"sound": "@sound splash",
+	&"sound": "@sound splash (the scene's own sound, or one in data/audio/sounds)",
+	&"music": "@music sunset_sit (a track in data/audio/music, with seconds to come up "
+			+ "over if you like), @music crossfade sunset_sit 3.0, or @music stop 2.0",
 	&"muffle": "@muffle on or @muffle off",
 	&"hush": "@hush on or @hush off",
 	&"grave": "@grave on or @grave off (the Grave of the Lanterns' faint lights far below the sea)",
@@ -114,6 +118,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 					and (args.size() == 1 or _is_seconds(args[1]))
 		&"travel":
 			return args.size() == 1
+		&"music":
+			return _fits_music(args)
 		&"quest":
 			return args.size() == 2 and args[0] == "start"
 		&"muffle", &"hush", &"grave", &"leaping_fish":
@@ -125,6 +131,18 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"look":
 			return args.size() == 2 and LanternFace.knows(args[1])
 	return false
+
+
+# "<track> [seconds]", "crossfade <track> [seconds]" or "stop [seconds]".
+static func _fits_music(args: PackedStringArray) -> bool:
+	var after: int = 1
+	if args.is_empty():
+		return false
+	if args[0] == "crossfade":
+		after = 2
+		if args.size() < 2 or ["crossfade", "stop"].has(args[1]):
+			return false
+	return args.size() == after or (args.size() == after + 1 and _is_seconds(args[after]))
 
 
 static func _is_seconds(word: String) -> bool:
