@@ -50,3 +50,14 @@ func test_a_clip_selector_after_a_path_is_not_part_of_the_path() -> void:
 	var text: String = "borrowed = {&\"Talk\": \"res://assets/third_party/m/anim.glb#Talk_with_Hands_Open\"}"
 
 	assert_array(Array(ExportList.named_in(text))).contains_exactly(["res://assets/third_party/m/anim.glb"])
+
+
+func test_the_editor_workspace_never_goes_into_a_build() -> void:
+	assert_bool(ExportList.is_left_out("res://addons/salt_ember/plugin.gd")).is_true()
+	var presets: ConfigFile = ConfigFile.new()
+	assert_int(presets.load("res://export_presets.cfg")).is_equal(OK)
+	for section: String in presets.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var left_out: String = presets.get_value(section, "exclude_filter")
+		assert_str(left_out).contains("addons/salt_ember/*")

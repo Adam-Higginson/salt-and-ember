@@ -17,6 +17,7 @@ extends RefCounted
 const LEFT_OUT: PackedStringArray = [
 	"res://.godot",
 	"res://addons/gdUnit4",
+	"res://addons/salt_ember",
 	"res://assets/third_party",
 	"res://builds",
 	"res://docs",

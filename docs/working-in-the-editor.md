@@ -683,6 +683,10 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 
 Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Audio, World, Play and Studio, with a Script panel for conversations. It is being built in steps (#349 to #356; the plan is `docs/workspace/plan.md`). Each part's guide is added to `docs/workspace/guide/` as it arrives, and linked here.
 
+Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
+
+- [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
+
 ## Known limits (3 December 2026)
 
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.

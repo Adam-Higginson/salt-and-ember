@@ -1,0 +1,208 @@
+@tool
+class_name SeDriver
+extends Node
+## Lets a script work the real dock, for testing it (godot-ai can't click it).
+## It runs only in an editor started with [code]SALT_EMBER_DRIVE=1[/code]
+## ([code]tools/godot_ai/open_editor.sh --drive[/code]). Requests are JSON
+## files in its inbox; each is answered in the outbox under the same name with
+## [code]ok[/code], [code]error[/code] and the dock's visible [code]state[/code].
+## [code]tools/workspace/drive.sh[/code] sends one and waits.
+##
+## Requests, by [code]do[/code]:
+## state; show (bring the dock forward); area {id}; command {id};
+## press {label}; row {title, action?}; type {text}; choose {id};
+## open {scene}; select {node}; window {width, height, x?};
+## screenshot {path, target: editor | dock | picker};
+## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
+## state. Neither saves anything.
+
+const FOLDER: String = "res://.godot/salt_ember/drive"
+const POLL_SECONDS: float = 0.2
+
+var _services: SeServices
+var _view: SeDockView
+var _folder: String
+var _busy: bool = false
+
+
+func _init(services: SeServices, view: SeDockView, folder: String = FOLDER) -> void:
+	_services = services
+	_view = view
+	_folder = folder
+	name = "SaltEmberDriver"
+
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(_folder.path_join("inbox"))
+	DirAccess.make_dir_recursive_absolute(_folder.path_join("outbox"))
+	var timer: Timer = Timer.new()
+	timer.wait_time = POLL_SECONDS
+	timer.autostart = true
+	timer.timeout.connect(_poll)
+	add_child(timer)
+
+
+## Does one request and says what can be seen afterwards.
+func answer(request: Dictionary) -> Dictionary:
+	var error: String = await _do(request)
+	# Let deferred refreshes happen before looking.
+	if is_inside_tree():
+		await get_tree().process_frame
+		await get_tree().process_frame
+	return {"ok": error.is_empty(), "error": error, "state": _view.report()}
+
+
+func _poll() -> void:
+	if _busy:
+		return
+	var inbox: String = _folder.path_join("inbox")
+	for file: String in DirAccess.get_files_at(inbox):
+		if not file.ends_with(".json"):
+			continue
+		_busy = true
+		var path: String = inbox.path_join(file)
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		DirAccess.remove_absolute(path)
+		var reply: Dictionary = {"ok": false, "error": "That isn't a JSON object."}
+		if parsed is Dictionary:
+			var request: Dictionary = parsed
+			reply = await answer(request)
+		_write(_folder.path_join("outbox").path_join(file), reply)
+		_busy = false
+		return
+
+
+# Written whole and then renamed, so the script never reads half an answer.
+func _write(path: String, reply: Dictionary) -> void:
+	var file: FileAccess = FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(reply, "\t"))
+	file.close()
+	DirAccess.rename_absolute(path + ".tmp", path)
+
+
+# Returns what went wrong, or "".
+func _do(request: Dictionary) -> String:
+	var what: String = str(request.get("do", ""))
+	match what:
+		"state":
+			return ""
+		"show":
+			_services.commands.run(&"dock.show")
+		"area":
+			var id: StringName = StringName(str(request.get("id", "")))
+			if not _view.area_ids().has(id):
+				return "No area %s." % id
+			_services.show_area(id)
+		"command":
+			var command: StringName = StringName(str(request.get("id", "")))
+			if not _services.commands.run(command):
+				return "The command %s didn't run (unknown, or not possible now)." % command
+		"press":
+			return _press(str(request.get("label", "")))
+		"row":
+			return _row(str(request.get("title", "")), str(request.get("action", "")))
+		"type":
+			_view.location_picker().search(str(request.get("text", "")))
+		"choose":
+			if not _view.location_picker().choose(str(request.get("id", ""))):
+				return "The picker isn't showing that."
+		"open":
+			if not _services.open_location(str(request.get("scene", ""))):
+				return "Couldn't open that."
+		"select":
+			var root: Node = _services.editor.edited_root()
+			var node: Node = null
+			if root != null:
+				node = root.get_node_or_null(NodePath(str(request.get("node", ""))))
+			if node == null:
+				return "No such node in the open scene."
+			_services.editor.select_node(node)
+		"nudge", "undo":
+			return _change(what, str(request.get("node", "")))
+		"window":
+			var window: Window = get_window()
+			var width: int = request.get("width", window.size.x)
+			var height: int = request.get("height", window.size.y)
+			var left: int = request.get("x", window.position.x)
+			window.mode = Window.MODE_WINDOWED
+			window.size = Vector2i(width, height)
+			window.position = Vector2i(left, window.position.y)
+		"screenshot":
+			return await _screenshot(str(request.get("path", "")),
+					str(request.get("target", "editor")))
+		_:
+			return "Unknown request: %s." % what
+	return ""
+
+
+func _press(label: String) -> String:
+	for node: Node in _view.find_children("*", "Button", true, false):
+		var button: Button = node as Button
+		if button.text == label and button.is_visible_in_tree():
+			if button.disabled:
+				return "%s is greyed out." % label
+			button.pressed.emit()
+			return ""
+	return "No button %s on screen." % label
+
+
+func _row(title: String, action: String) -> String:
+	var area: SeArea = _view.area(_view.current_area())
+	for node: Node in area.find_children("*", "PanelContainer", true, false):
+		var row: SeListRow = node as SeListRow
+		if row == null or row.title() != title or not row.is_visible_in_tree():
+			continue
+		if action.is_empty():
+			row.activated.emit()
+			return ""
+		for button: Node in row.find_children("*", "Button", true, false):
+			if (button as Button).tooltip_text == action:
+				(button as Button).pressed.emit()
+				return ""
+		return "The row %s has no %s." % [title, action]
+	return "No row %s on screen." % title
+
+
+# An undoable move of a node, or an undo of the open scene: never saved.
+func _change(what: String, node_path: String) -> String:
+	var root: Node = _services.editor.edited_root()
+	if root == null:
+		return "No scene is open."
+	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	if what == "undo":
+		var history: UndoRedo = undo.get_history_undo_redo(undo.get_object_history_id(root))
+		return "" if history.undo() else "Nothing to undo."
+	var node: Node3D = root.get_node_or_null(NodePath(node_path)) as Node3D
+	if node == null:
+		return "No such 3D node in the open scene."
+	undo.create_action("Salt & Ember driver: nudge")
+	undo.add_do_property(node, &"position", node.position + Vector3(0.5, 0.0, 0.0))
+	undo.add_undo_property(node, &"position", node.position)
+	undo.commit_action()
+	return ""
+
+
+func _screenshot(path: String, target: String) -> String:
+	if path.is_empty():
+		return "Where to? Give a path."
+	var window: Window = get_window()
+	if target == "picker":
+		window = _view.location_picker()
+		if not window.visible:
+			return "The picker isn't open."
+	# The editor only draws when something changes: ask for a fresh frame.
+	EditorInterface.get_base_control().queue_redraw()
+	await RenderingServer.frame_post_draw
+	var image: Image = window.get_texture().get_image()
+	if image == null:
+		return "Nothing has been drawn."
+	if target == "dock":
+		if not _view.is_visible_in_tree():
+			return "The dock isn't on screen."
+		image = image.get_region(Rect2i(_view.get_global_rect()))
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if image.save_png(path) != OK:
+		return "Couldn't save %s." % path
+	return ""

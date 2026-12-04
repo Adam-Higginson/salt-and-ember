@@ -4,7 +4,11 @@ extends GdUnitTestSuite
 ## reads every line, so a long line joined back up by mistake (its "\" and
 ## line break lost, leaving the next line's tabs in the middle) fails too.
 
-const SCRIPT_DIRS: Array[String] = ["res://scripts", "res://ui", "res://tests"]
+## [code]addons/salt_ember[/code] is ours (the editor workspace); the rest of
+## [code]addons/[/code] is third-party and isn't checked.
+const SCRIPT_DIRS: Array[String] = [
+	"res://scripts", "res://ui", "res://tests", "res://addons/salt_ember",
+]
 
 
 func test_all_project_scripts_compile() -> void:
