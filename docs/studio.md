@@ -63,18 +63,19 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 
 **Honest notes.** Claude keeps what it saw apart from what it thinks, and never claims to have played something it didn't.
 
-**No tools on spec.** A new tool or lever is built when real work hits a wall (the friction log below), not in advance.
+**No tools on spec.** A new tool or lever is built when real work hits a wall (the friction log below), not in advance. The editor workspace is the agreed exception: session 0 showed where the walls are, and it is built as one product (`docs/workspace/plan.md`).
 
 ## Now
 
-- **Focus:** the sundown bells, made together.
-- **Then:** what the bells teach us about cutscenes, sound and light.
+- **Focus:** the Salt & Ember editor workspace, being built (#349 to #356, `docs/workspace/plan.md`).
+- **Then:** directing the real opening with it, together.
 
 ## Decisions
 
 - 3 Dec 2026: your own workspace with checkpoints, a private backup and publishing through Claude (#344).
 - 3 Dec 2026: roles are flexible; you pick the mode each time.
 - 4 Dec 2026: this page: the feelings, the line and the five principles agreed as drafted.
+- 4 Dec 2026: build the Salt & Ember editor workspace, all six areas, as your main creative environment. Claude delivers it without plan approvals, interrupting you only for the five reasons in `docs/workspace/plan.md`.
 
 ## Friction log
 
@@ -83,3 +84,15 @@ What got in the way in real work. Newest last; strike through when fixed.
 1. ~~"Press F to fly there" did nothing with the Scene dock focused~~ (#347).
 2. Saving a scene makes Godot rewrite files you didn't touch (IDs, material settings, terrain). Harmless, but noise when publishing. Open: publish Godot's tidying once?
 3. The first import rewrites 168 of the art's `.import` files. `studio` ignores them. Open: save them in the art repo once?
+
+From session 0 (4 Dec, directing a little scene together). The workspace answers each:
+
+4. Two scenes with similar names: hard to know which to open (Home, Story).
+5. A Marker3D shot shows nothing when selected. Preview is hidden until found, and it follows the selected camera, not the one playing (Direct).
+6. The 3D view's shape doesn't match the game's 16:9 (Direct).
+7. Adding a shot took six steps and typed names. Groups were in a tab you couldn't see (Direct).
+8. Starting a beat loads twice (lag), and every run prints 12 red errors (Play).
+9. F8 closed the game: it is Godot's Stop key (Play).
+10. "Saved, I think?": no clear saved state (the status line).
+11. Nothing shows what's playing; the music seemed missing (Play, Audio).
+12. A new move and its RESET went into the shared Clips library (Direct).
