@@ -1,0 +1,44 @@
+@tool
+class_name ShotPicture
+extends Node
+## Takes a picture of a shot: an offscreen view of an existing 3D world, looking
+## from a [ShotPose]. Add it to the tree outside the edited scene (the editor's
+## base control, say), so it is never saved into it, then await [method take].
+## One at a time: a second call while one is being drawn would change it.
+
+## The layers a picture sees: the game's 20, not the editor's own layers for
+## gizmos and the grid.
+const GAME_LAYERS: int = (1 << 20) - 1
+
+## Frames to let the view be drawn before reading it back.
+var frames_to_wait: int = 1
+
+var _viewport: SubViewport
+var _camera: Camera3D
+
+
+func _init(size: Vector2i = ShotThumbs.SIZE) -> void:
+	_viewport = SubViewport.new()
+	_viewport.name = "ShotView"
+	_viewport.size = size
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_viewport)
+	_camera = Camera3D.new()
+	_camera.cull_mask = GAME_LAYERS
+	_viewport.add_child(_camera)
+
+
+## The offscreen view's own RID, for measuring how long it takes to draw.
+func view_rid() -> RID:
+	return _viewport.get_viewport_rid()
+
+
+## The picture of [param pose] in [param world], once it has been drawn.
+func take(world: World3D, pose: ShotPose) -> Image:
+	_viewport.world_3d = world
+	pose.apply_to(_camera)
+	_camera.make_current()
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	for frame: int in maxi(frames_to_wait, 1):
+		await RenderingServer.frame_post_draw
+	return _viewport.get_texture().get_image()
