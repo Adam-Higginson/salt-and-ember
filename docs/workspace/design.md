@@ -384,7 +384,7 @@ The helpers the area builds on are in `scripts/workspace/direct/`:
   - **Look through** = select the shot and tick Preview. If the box can't be found, select the shot and say "Tick Preview at the top left of the view";
   - to adjust, the user ticks Pilot;
   - keep **Set to my view** (the editor camera's transform can be read), and show Preview after it, because the view it copied was 70° wide;
-- **Do this, for a Marker3D shot:** the monitor shows it exactly. Look through steers the editor camera there and says the view is only close: the right place and direction, but 70° against the game's 75°, so a little less than the shot. Turning markers into cameras isn't proposed: some code expects a Marker3D.
+- **Do this, for a Marker3D shot:** the monitor shows it exactly. Look through steers the editor camera there and says the view is only close: the right place and direction, but 70° against the game's 75°, so a little less than the shot. Turning the old markers into cameras isn't proposed: scripts read some camera markers as `Marker3D`, so each would need checking first.
 
 ### (c) Performance preview: it works in the open scene
 
