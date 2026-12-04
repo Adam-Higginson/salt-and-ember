@@ -44,17 +44,10 @@ func test_an_old_note_is_ignored_and_removed() -> void:
 	assert_bool(FileAccess.file_exists(_path)).is_false()
 
 
-func test_without_a_debugger_a_fresh_note_is_left_for_the_game_it_was_for() -> void:
+func test_without_a_debugger_a_fresh_note_is_not_honoured_but_is_removed() -> void:
 	LaunchRequest.make(&"home_stew").write(_path, NOW)
 
 	assert_object(LaunchRequest.take(_path, false, NOW)).is_null()
-	assert_bool(FileAccess.file_exists(_path)).is_true()
-
-
-func test_without_a_debugger_an_old_note_is_still_removed() -> void:
-	LaunchRequest.make(&"home_stew").write(_path, NOW)
-
-	assert_object(LaunchRequest.take(_path, false, NOW + 60.0)).is_null()
 	assert_bool(FileAccess.file_exists(_path)).is_false()
 
 
@@ -68,6 +61,8 @@ func test_a_broken_note_is_removed() -> void:
 
 
 func test_a_test_run_never_honours_a_note() -> void:
+	# The suite runs from the command line, here and in CI: no debugger.
+	assert_bool(EngineDebugger.is_active()).is_false()
 	LaunchRequest.make(&"home_stew").write(_path)
 
 	# The real hub, asked as it asks itself when the game starts.
@@ -75,6 +70,8 @@ func test_a_test_run_never_honours_a_note() -> void:
 
 	assert_object(DebugTools.pending).is_null()
 	assert_object(DebugTools.link).is_null()
+	# Turned away for want of a debugger, not later for being in the wrong scene.
+	assert_bool(DebugTools.log.has("error", "wasn't applied")).is_false()
 
 
 func test_a_request_goes_through_a_message_unchanged() -> void:

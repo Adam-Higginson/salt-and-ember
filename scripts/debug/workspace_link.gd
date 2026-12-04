@@ -28,7 +28,6 @@ var _sent: String = LinkMessages.signature(_idle())
 ## The last @shot still held, and whether a @wait_for is waiting for a press.
 var _shot: String = ""
 var _waiting_cue: bool = false
-var _sound_cues: Array[SoundCues] = []
 var _seen_problems: Dictionary[String, bool] = {}
 
 
@@ -93,7 +92,7 @@ func receive(message: String, data: Array) -> bool:
 	return true
 
 
-## Notes what the link needs to follow as it joins the scene.
+## Follows [param node], if it is a conversation, as it joins the scene.
 func watch(node: Node) -> void:
 	var conversation: Conversation = node as Conversation
 	if conversation != null:
@@ -102,10 +101,6 @@ func watch(node: Node) -> void:
 		conversation.line_said.connect(_on_line_said)
 		conversation.advanced.connect(_on_advanced)
 		conversation.cue.connect(_on_cue)
-		return
-	var sounds: SoundCues = node as SoundCues
-	if sounds != null:
-		_sound_cues.append(sounds)
 
 
 ## Tells the editor a moment is up.
@@ -178,24 +173,17 @@ func _clips() -> Array[Dictionary]:
 	return found
 
 
-# What's playing, music and one-off sounds. The Audio autoload (#353) says,
-# where it exists; otherwise the cutscene's sounds are found by their players.
+# What's playing, music and one-off sounds: the library's, which [AudioService]
+# knows, and the scene's own, which are players under its [SoundCues].
 func _audio_now() -> Dictionary:
-	var audio: Node = get_tree().root.get_node_or_null(^"Audio")
-	if audio != null and audio.has_method(&"now_playing"):
-		var said: Variant = audio.call(&"now_playing")
-		if said is Dictionary:
-			return said
-	var sounds: Array = []
-	for cues: SoundCues in _sound_cues.duplicate():
-		if not is_instance_valid(cues):
-			_sound_cues.erase(cues)
-			continue
+	var audio: Dictionary = Audio.now_playing()
+	var sounds: Array = audio.get("sounds", [])
+	for cues: Node in get_tree().get_nodes_in_group(SoundCues.GROUP):
 		for child: Node in cues.get_children():
 			var player: AudioStreamPlayer = child as AudioStreamPlayer
 			if player != null and player.playing:
 				sounds.append(String(child.name).to_snake_case())
-	return {"music": {}, "sounds": sounds}
+	return {"music": audio.get("music", {}), "sounds": sounds}
 
 
 func _on_talk_changed(_tree_id: StringName) -> void:

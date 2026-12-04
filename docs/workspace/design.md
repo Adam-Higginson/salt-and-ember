@@ -118,8 +118,8 @@ There is one instance of each, owned by `plugin.gd` and handed to every area.
 - **`Link`:** the live link to the running game: an `EditorDebuggerPlugin` with the capture prefix `salt_ember`. The game side is `WorkspaceLink` in `DebugHub` (debug builds only), using `EngineDebugger.register_message_capture`. Messages:
   - game to editor:
     - `salt_ember:started` {moment};
-    - `salt_ember:now` {conversation, section, line, text, shot, clips: [{name, pos, length}], music, sounds}, at most 5 a second, only while something plays;
-    - `salt_ember:error` {text}.
+    - `salt_ember:now` {conversation, section, line, text, speaker, shot, waiting, clips: [{name, pos, length}], music, sounds}, sent when it changes and at most 5 a second; when it all stops, one says nothing is playing;
+    - `salt_ember:error` {text, kind, file, line}.
   - editor to game: `salt_ember:replay`, `salt_ember:restart`, `salt_ember:start` {launch request}.
   - The game says nothing unless it was run with `--salt-ember-link` (`LinkMessages.RUN_ARG`), which the plugin appends to every run in `EditorPlugin._run_scene`: Godot warns about every message that nothing captures.
   - It must coexist with godot-ai's own capture.

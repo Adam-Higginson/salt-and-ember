@@ -81,10 +81,8 @@ func write(path: String = PATH, now: float = -1.0) -> Error:
 ## (see [method EngineDebugger.is_active]) and written less than
 ## [constant MAX_AGE_SECONDS] before [param now]. Otherwise null.
 ##
-## It can be taken once: a game with a debugger removes it whatever it says.
-## Without a debugger (a test run, the story check) a fresh note is left for
-## the game it was meant for, which may still be loading; a stale or broken
-## one is removed.
+## It can be taken once: looking at the note removes it, whatever it says and
+## whatever the answer.
 static func take(path: String, debugger_active: bool, now: float) -> LaunchRequest:
 	if not FileAccess.file_exists(path):
 		return null
@@ -95,8 +93,7 @@ static func take(path: String, debugger_active: bool, now: float) -> LaunchReque
 		written = float(str(file.get_value(_SECTION, "written_at", 0.0)))
 	var age: float = now - written
 	var fresh: bool = read and age >= -_SKEW_SECONDS and age < MAX_AGE_SECONDS
-	if debugger_active or not fresh:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	if not debugger_active or not fresh:
 		return null
 	var data: Dictionary = {}

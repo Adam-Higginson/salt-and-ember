@@ -100,12 +100,12 @@ F7 and F8 are also Godot's own Pause and Stop keys. As Godot comes, **F8 closes 
 
 1. In Godot, **Editor > Editor Settings**, then the **Shortcuts** tab.
 2. Search `Running Project`.
-3. **Pause Running Project:** change its key from F7 to **Shift+F7** (the pencil beside it).
+3. **Pause Running Project:** change its key from F7 to **Shift+F7**.
 4. **Stop Running Project:** change its key from F8 to **Shift+F8**.
 5. Close the window, then start the game again.
 
 - **You should see:** F7 restarts, F8 replays, and the game stays open. Shift+F8 stops it.
-- **To undo:** the arrow beside each of the two shortcuts puts Godot's key back.
+- **To undo:** set the two back to F7 and F8.
 - **Without moving them:** F7 works; for replay press F4 and type `run cutscene_demo`.
 
 ## First exercise (about 15 minutes)

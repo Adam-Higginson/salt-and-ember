@@ -150,6 +150,18 @@ func test_a_conversation_is_said_line_by_line_until_it_ends() -> void:
 	assert_bool(LinkMessages.is_playing(last)).is_false()
 
 
+func test_a_scenes_own_sound_is_named_while_it_plays() -> void:
+	var cues: SoundCues = auto_free(SoundCues.new())
+	var gull: AudioStreamPlayer = AudioStreamPlayer.new()
+	gull.name = "SeaGull"
+	gull.stream = AudioStreamGenerator.new()
+	cues.add_child(gull)
+	add_child(cues)
+	gull.play()
+
+	assert_array(_link().now_snapshot()["sounds"]).contains(["sea_gull"])
+
+
 # A link that notes what it would send, and only sends when a test asks it to.
 func _link() -> WorkspaceLink:
 	var link: WorkspaceLink = WorkspaceLink.new()
