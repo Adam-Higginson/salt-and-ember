@@ -89,11 +89,24 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 | F1 | Overlay: scene, where you are, what's playing, flags, quests and a log |
 | F3 | Moment picker, by chapter: press a moment's key (1 to 9, then A to Z), use arrows and Enter, or click |
 | F4 or ` | Console. Type `help` |
-| F7 | Restart the last beat from clean |
-| F8 | Replay the last cutscene in place, re-reading its `.dlg` file |
+| F7 | Restart: the last moment you started, from clean |
+| F8 | Replay: the last cutscene or conversation, in place, re-reading its `.dlg` file |
+| F2 | Painted look on or off, to compare (home waters, the cove and the sea; it was F7) |
 | E | Interact, and next line in a conversation |
 
-F7 and F8 are also Godot's own Pause and Stop keys: in session 0 (4 December 2026) F8 closed the game. Until the workspace's Play area gives you Replay and Restart buttons (#350), use the console: `run cutscene_demo` replays a cutscene and `beat demo_sit` restarts a beat.
+### Free up F7 and F8 (once)
+
+F7 and F8 are also Godot's own Pause and Stop keys. As Godot comes, **F8 closes the game**. Move Godot's two keys and both are the game's:
+
+1. In Godot, **Editor > Editor Settings**, then the **Shortcuts** tab.
+2. Search `Running Project`.
+3. **Pause Running Project:** change its key from F7 to **Shift+F7** (the pencil beside it).
+4. **Stop Running Project:** change its key from F8 to **Shift+F8**.
+5. Close the window, then start the game again.
+
+- **You should see:** F7 restarts, F8 replays, and the game stays open. Shift+F8 stops it.
+- **To undo:** the arrow beside each of the two shortcuts puts Godot's key back.
+- **Without moving them:** F7 works; for replay press F4 and type `run cutscene_demo`.
 
 ## First exercise (about 15 minutes)
 
@@ -218,7 +231,7 @@ In the picture: **1** what is true now (the scene, where you are, what's playing
 3. When the talk ends, look at the overlay.
 4. Walk up the path into the trigger.
 5. Walk round the cottage to the patch and mound, and look at the path you moved.
-6. Change a line in the `.dlg` again, save, and press F8 in the game.
+6. Change a line in the `.dlg` again, save, and press F8 in the game (free up F7 and F8 first: see "The loop").
 
 - **After the talk you should see** `quest first_steps: walk (0/1)` in the overlay, and `first_steps started` in the log. (`home_errand` is listed too. The beat starts it.)
 - **In the trigger you should see** `flag home_first_steps = 1` and `first_steps finished` in the log, and the overlay line becomes `quest first_steps: done (1/1)`. The log can cover that line; the two log lines are enough.
@@ -598,7 +611,7 @@ set home_fish                    set a flag
 | Frame a shot | Move your own view to the picture you want, select the camera, then the 3D view's **Perspective** button > **Align Transform with View**. Tick **Preview** (top left of the view) to check it. The camera's **Fov** in the Inspector is how wide the shot is, and the game uses it |
 | A shot as a Marker3D | Older shots are Marker3Ds and still work. They have only a place and an angle (looking along -Z), no **Preview** and no **Fov** of their own |
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
-| Replay after an edit | F8 in the game, or `run <file>` in the console |
+| Replay after an edit | F8 in the game (see "Free up F7 and F8"), or `run <file>` in the console |
 
 - **If a command does nothing on the home island:** fourteen of the forty-one commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
@@ -672,7 +685,7 @@ A beat is a story moment you can start at. Beats are files in `data/beats/`.
 - **Chapter** groups moments in the F3 picker, chapters in the order of their first moment. A moment with none is listed under **Other**.
 - **Kind** says whether it's a cutscene, a conversation, play or a quest. Leave it on **Auto** and it is worked out.
 - **Quest** and **Stage** (a quest in `data/quests` and one of its stages) jump that quest to the stage once the scene is up, before the cutscene starts, running none of its rewards.
-- **Use it:** F3 in the game, `beat <name>` in the console, or drag it onto a scene's `StartAtBeat` node for F6.
+- **Use it:** F3 in the game, `beat <name>` in the console, or drag it onto a scene's `StartAtBeat` node for F6. F7 starts it again from clean.
 - A beat clears every flag, then sets its own, so it always starts the same way.
 - The home island's are in the chapter **Home**.
 
@@ -717,7 +730,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - A trigger's box can't be sized from its own Inspector.
 - Name fields are plain text boxes. The checker is what catches a misspelling.
 - The checker hangs if run before Godot has re-read the scripts after an update. `get-updates` re-reads them for you; elsewhere, open the project in Godot first.
-- F8 closes the game (it is Godot's Stop key) and F7 pauses it. Use the console until the workspace's Play buttons arrive (#350).
+- With Godot's own keys, F8 closes the game, and F7 pauses it if the editor has the keyboard: move them (see "Free up F7 and F8").
+- Replay starts the script's section again, but a clip that is still playing carries on from where it was. Press F7 to see a beat from the start.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
