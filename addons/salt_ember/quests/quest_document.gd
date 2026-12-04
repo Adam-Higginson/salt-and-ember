@@ -32,6 +32,8 @@ func is_dirty() -> bool:
 func changed_on_disk() -> bool:
 	if not super():
 		return false
+	if not FileAccess.file_exists(path):
+		return true
 	var written: Quest = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Quest
 	if written == null or state_of(written) != state_of(quest):
 		return true
