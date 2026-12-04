@@ -338,7 +338,7 @@ Each item lists its riskiest part. Do that first, with the fallback named.
 
 ## Direct: what the spikes found (#351)
 
-Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). Other editors and a game were running, and the workspace plugin wasn't in yet, so read the times as high rather than low. To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
+Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). Taken over runs before and after the workspace plugin landed, often with other editors and a game running, so read the times as high rather than low. To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
 
 The helpers the area builds on are in `scripts/workspace/direct/`:
 
@@ -354,17 +354,18 @@ The helpers the area builds on are in `scripts/workspace/direct/`:
 
 | | `home_waters` | ship |
 |---|---|---|
-| Idle editor, worst frame | 8 ms | 15 ms |
-| One picture, from asking to having it | 11–40 ms (mostly under 20) | 25–46 ms |
-| Of that, reading it back (stalls the editor) | 0.6–5 ms | 5–14 ms |
-| Worst frame while taking them | 40 ms | 46 ms |
-| Pixels changed by waiting 4 frames, not 1 | 4.6% (moving water) | 0% |
+| Idle editor, worst frame | 8 ms | 9–15 ms |
+| One picture, from asking to having it | 8–40 ms (mostly under 20) | 19–46 ms |
+| Of that, reading it back (stalls the editor) | 0.6–11 ms | 5–14 ms |
+| Worst whole frame while taking them, saving included | 52 ms | 51 ms |
+| Pixels changed by drawing 4 frames, not 1 | 5.7% | 0% |
 | Pixels changed by also drawing the editor's layers | 21% (gizmos) | 12% |
-| PNG: size, save, load | 30 KB, 7 ms, 7 ms | 39 KB, 15 ms, 0.7 ms |
-| Lossless WebP: size, save, load | 26 KB, 6 ms, 5 ms | 30 KB, 13 ms, 0.5 ms |
+| PNG: size, save, load | 30 KB, 6–11 ms, under 7 ms | 39 KB, 10–15 ms, under 1 ms |
+| Lossless WebP: size, save, load | 26 KB, 6–11 ms, under 5 ms | 30 KB, 10–13 ms, under 1 ms |
 
+- On `home_waters` the 4-frame difference is the water moving: two one-frame pictures taken moments apart differ by 4.4–4.6% too.
 - **Do this:**
-  - one frame's wait, and only the game's 20 layers (`ShotPicture`'s defaults);
+  - one frame, and only the game's 20 layers (`ShotPicture`'s defaults);
   - lossless WebP in `res://.godot/salt_ember/thumbs/`, named `<shot>-<look>.webp` (`ShotThumbs`);
   - at most one picture a frame, and only for a shot that is new or has moved. All 31 on the ship take about a second.
 - **List shots from `SeCatalogDirect.shots()`** (the `shots` group), never every camera: Terrain3D and the HUD make cameras of their own.
@@ -389,7 +390,7 @@ The helpers the area builds on are in `scripts/workspace/direct/`:
 ### (c) Performance preview: it works in the open scene
 
 - **Everyone tried plays:** you and your twins (`Sitting_Idle`, `Walk`), the three islanders and the heron, borrowed clips included.
-- **Cost:** the double is built in 70–90 ms for you and your twins and 9–25 ms for the others. The first build in an editor can take 150 ms, and the heron's first took 120 ms. Stopping takes under 2 ms.
+- **Cost:** the double is built in 50–90 ms for you and your twins and 9–32 ms for the others. The first build in an editor can take 150 ms, and the heron's first took 120 ms. Stopping takes under 2 ms.
 - **The scene stays as it was:** nothing is marked unsaved, and pictures before and after match. The double is never owned by the scene, so it can't be saved; the real person is hidden on the renderer only.
 - **Do this:** use `PerformancePreview`; no preview world is needed. Call `stop()` when the selection or the scene changes (changing scene tabs mid-preview wasn't tried).
 
