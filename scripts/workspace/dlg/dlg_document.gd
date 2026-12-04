@@ -642,6 +642,9 @@ func _commit(stored: PackedStringArray, ids: PackedInt32Array, label: String, ne
 	if _moves_an_else(_else_answers(_parsed(), _ids), _else_answers(after, ids)):
 		return _refuse("That would make a '? else' answer a different '?'. Change the "
 				+ "'? else' line's statement first.")
+	if _moves_a_line(_built().places(), DlgStructure.read(stored, ids).places()):
+		return _refuse("That would put another line in a different section or under a "
+				+ "different '?'. Fix the file's mistakes first.")
 	# Only the stretch that differs goes in the edit.
 	var limit: int = mini(_lines.size(), stored.size())
 	var top: int = 0
@@ -867,6 +870,19 @@ static func _without_number(message: String) -> String:
 	if message.begins_with("line "):
 		return message.substr(message.find(": ") + 2)
 	return message
+
+
+# Whether a line that stays would end up under another "~" or "?" line, or a new one would
+# pick up a "?" already there (see [method DlgStructure.places]). No edit means to.
+static func _moves_a_line(was: Dictionary[int, Vector2i],
+		now: Dictionary[int, Vector2i]) -> bool:
+	for id: int in now:
+		if was.has(id):
+			if was[id] != now[id]:
+				return true
+		elif now[id].y != 0:
+			return true
+	return false
 
 
 # Whether a "? else" that stays would answer a different "?" than before.

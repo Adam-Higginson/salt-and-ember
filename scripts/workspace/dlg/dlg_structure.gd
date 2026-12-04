@@ -38,6 +38,23 @@ func section_named(name: StringName) -> DlgSection:
 	return null
 
 
+## For each statement and [code]~[/code] line, by id: x is the [code]~[/code] line it's under
+## (0 for none), y the [code]?[/code] line waiting on it (0 for none).
+func places() -> Dictionary[int, Vector2i]:
+	var found: Dictionary[int, Vector2i] = {}
+	var header: int = 0
+	var waiting: int = 0
+	for line: DlgLine in lines:
+		if line.kind == DlgLine.Kind.GUARD:
+			waiting = line.id
+		elif line.kind == DlgLine.Kind.SECTION or line.is_statement():
+			if line.kind == DlgLine.Kind.SECTION:
+				header = line.id
+			found[line.id] = Vector2i(header, waiting)
+			waiting = 0
+	return found
+
+
 # Sorts the statements into sections and gives each its guard.
 func _group() -> void:
 	var current: DlgSection = null
@@ -120,15 +137,14 @@ func _first_of(section: DlgSection) -> int:
 		var statement: DlgLine = section.statements[0]
 		return statement.guard_number if statement.guard_number > 0 else statement.number
 	var first: int = section.header_number - 1
-	# A ? above the ~ line guards the section, even past comments and blank lines.
+	# Every ? waiting on the ~ line is the section's, past comments and blank lines.
 	var look: int = first - 1
 	while look >= 0 and (lines[look].kind == DlgLine.Kind.BLANK
-			or lines[look].kind == DlgLine.Kind.COMMENT):
+			or lines[look].kind == DlgLine.Kind.COMMENT
+			or lines[look].kind == DlgLine.Kind.GUARD):
+		if lines[look].kind == DlgLine.Kind.GUARD:
+			first = look
 		look -= 1
-	if look >= 0 and lines[look].kind == DlgLine.Kind.GUARD:
-		first = look
-		while first > 0 and lines[first - 1].kind == DlgLine.Kind.GUARD:
-			first -= 1
 	# Comments right above are about the section, except the ones heading the file.
 	var top: int = first
 	while top > 0 and lines[top - 1].kind == DlgLine.Kind.COMMENT:
