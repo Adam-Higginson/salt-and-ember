@@ -19,7 +19,7 @@
 @wait 1.5
 @anim player Sitting_Idle loop
 @anim twin Sitting_Idle loop
-twin: (a placeholder line: write your own.)
+twin: (Hello I'm testing.)
 @shot demo_close cut
 lantern: (a placeholder line from the lantern.)
 twin: (and one more from your twin.)
