@@ -5,6 +5,10 @@ extends GameTestSuite
 ## words, and then the first quest.
 
 const SEA: String = "res://scenes/prototype/sea.tscn"
+# The most game time to wait, in physics ticks (60 a second), well past what
+# each takes.
+const LIGHTS_TICKS: int = 1800
+const COUGH_TICKS: int = 600
 
 var _sea: Node
 var _awakening: ShipAwakening
@@ -126,7 +130,7 @@ func test_the_lights_come_on_from_the_galley_outwards() -> void:
 	var early: int = _lights.lit_count()
 	assert_int(early).is_greater(0)
 	assert_bool(_lights.is_dark).is_true()
-	assert_bool(await wait_for_signal(_lights.all_lit, 12.0)).is_true()
+	assert_bool(await signal_within_ticks(runner, _lights.all_lit, LIGHTS_TICKS)).is_true()
 	assert_int(_lights.lit_count()).is_greater(early)
 	assert_bool(windows.dimmed).is_false()
 	assert_bool(_lights.is_dark).is_false()
@@ -152,7 +156,7 @@ func test_darkening_twice_keeps_each_lights_own_brightness_for_the_restore() -> 
 	_lights.go_dark()
 	_lights.go_dark()
 	_lights.bring_up()
-	assert_bool(await wait_for_signal(_lights.all_lit, 12.0)).is_true()
+	assert_bool(await signal_within_ticks(runner, _lights.all_lit, LIGHTS_TICKS)).is_true()
 	for index: int in lamps.size():
 		assert_float(lamps[index].light_energy).is_equal_approx(energies[index], 0.001)
 
@@ -177,7 +181,7 @@ func test_the_cough_and_the_captains_words_come_after_the_stove_once() -> void:
 
 	_awakening.light_stove(_player)
 	await _finish_cutscene(runner)
-	assert_bool(await wait_for_signal(_awakening.captain_called, 6.0)).is_true()
+	assert_bool(await signal_within_ticks(runner, _awakening.captain_called, COUGH_TICKS)).is_true()
 	assert_int(_awakening.stage).is_equal(ShipAwakening.Step.CAPTAIN_CALLS)
 	assert_bool(Game.dialogue.is_set(ShipAwakening.QUEST_FLAG)).is_false()
 
@@ -205,7 +209,7 @@ func test_the_first_quest_starts_afterwards() -> void:
 	_awakening.cough_after = 0.2
 	_awakening.light_stove(_player)
 	await _finish_cutscene(runner)
-	assert_bool(await wait_for_signal(_awakening.captain_called, 6.0)).is_true()
+	assert_bool(await signal_within_ticks(runner, _awakening.captain_called, COUGH_TICKS)).is_true()
 	_captain().start_talking(_player)
 	await _finish_cutscene(runner)
 
