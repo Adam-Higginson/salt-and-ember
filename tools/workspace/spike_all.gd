@@ -11,6 +11,7 @@ extends EditorScript
 
 
 func _run() -> void:
+	print("SPIKE starting")
 	EditorInterface.get_base_control().add_child(Job.new())
 
 

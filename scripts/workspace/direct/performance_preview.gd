@@ -116,8 +116,12 @@ func double_node() -> Node3D:
 ## Removes the double and shows the real character again. Safe to call twice.
 func stop() -> void:
 	if is_instance_valid(_double):
+		# The editor reports a null material if one goes before the mesh drawn
+		# with it, so what the double draws with is held until it has gone.
+		var held: Array[Resource] = _drawn_with(_double)
 		_double.get_parent().remove_child(_double)
 		_double.free()
+		held.clear()
 	_double = null
 	_animator = null
 	for mesh: VisualInstance3D in _hidden:
@@ -214,6 +218,17 @@ func _full_name(clip: StringName) -> StringName:
 		if _animator.has_animation(full):
 			return full
 	return &""
+
+
+# The meshes and materials under [param figure].
+func _drawn_with(figure: Node3D) -> Array[Resource]:
+	var found: Array[Resource] = []
+	for node: Node in figure.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		found.append_array([mesh.mesh, mesh.material_override, mesh.material_overlay])
+		for surface: int in mesh.get_surface_override_material_count():
+			found.append(mesh.get_surface_override_material(surface))
+	return found
 
 
 # Hides the real character on the renderer only, so the scene is untouched.

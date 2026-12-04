@@ -25,9 +25,10 @@ class Job extends Node:
 	signal finished
 
 	const Report: GDScript = preload("res://tools/workspace/spike_report.gd")
-	## Clips to try, in order; the first two a character has are played.
-	const TRIED: Array[StringName] = [&"Sitting_Idle", &"Wave", &"Cheer", &"Walk",
-			&"Talk", &"Idle"]
+	## Clips to try, in order; the first two a character has are played. The
+	## crew's own are lower case or numbered.
+	const TRIED: Array[StringName] = [&"Sitting_Idle", &"walk", &"Walk", &"Idle_02",
+			&"Idle_03", &"Idle"]
 
 	var root: Node3D
 	var _report: RefCounted
