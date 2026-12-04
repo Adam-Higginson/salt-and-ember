@@ -10,7 +10,7 @@ extends Node
 ##
 ## Requests, by [code]do[/code]:
 ## state; show (bring the dock forward); area {id}; command {id};
-## press {label}; row {title, action?}; type {text}; choose {id};
+## press {label}; row {title, action?}; type {text}; choose {id}; name {text};
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
@@ -109,8 +109,17 @@ func _do(request: Dictionary) -> String:
 		"type":
 			_view.location_picker().search(str(request.get("text", "")))
 		"choose":
-			if not _view.location_picker().choose(str(request.get("id", ""))):
+			var picker: SePicker = _open_picker()
+			if not picker.choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
+		"name":
+			# Types a new thing's name into the open prompt and accepts it.
+			var prompt: SeNamePrompt = _open_prompt()
+			if prompt == null:
+				return "Nothing is asking for a name."
+			prompt.write(str(request.get("text", "")))
+			if not prompt.accept():
+				return "That name won't do: %s" % prompt.se_report()["problem"]
 		"open":
 			if not _services.open_location(str(request.get("scene", ""))):
 				return "Couldn't open that."
@@ -140,6 +149,23 @@ func _do(request: Dictionary) -> String:
 		_:
 			return "Unknown request: %s." % what
 	return ""
+
+
+# The picker an area has open, else the location chooser.
+func _open_picker() -> SePicker:
+	for node: Node in _view.find_children("*", "PopupPanel", true, false):
+		var picker: SePicker = node as SePicker
+		if picker != null and picker.visible:
+			return picker
+	return _view.location_picker()
+
+
+func _open_prompt() -> SeNamePrompt:
+	for node: Node in _view.find_children("*", "PopupPanel", true, false):
+		var prompt: SeNamePrompt = node as SeNamePrompt
+		if prompt != null and prompt.visible:
+			return prompt
+	return null
 
 
 func _press(label: String) -> String:

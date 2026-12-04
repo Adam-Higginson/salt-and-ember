@@ -96,6 +96,16 @@ static func build_theme(editor_theme: Theme) -> Theme:
 	_button(theme, &"SeButton", row_hover, base.lerp(font, 0.18), edge, font)
 	_button(theme, &"SeChip", row_hover, base.lerp(font, 0.18), edge, font, 12)
 	_button(theme, &"SeFlat", Color.TRANSPARENT, row_hover, Color.TRANSPARENT, font)
+	_button(theme, &"SeTile", row, row_hover, Color.TRANSPARENT, font)
+	_button(theme, &"SeTileSelected", base.lerp(EMBER, 0.16), base.lerp(EMBER, 0.22), EMBER, EMBER_TEXT)
+	_button(theme, &"SeTileNew", Color.TRANSPARENT, row_hover, base.lerp(font, 0.3), dim)
+	_button(theme, &"SeSegment", row, row_hover, edge, dim, 0)
+	theme.set_stylebox(&"pressed", &"SeSegment",
+			_box(base.lerp(EMBER, 0.2), EMBER, 0, SPACE_S, SPACE_XS))
+	theme.set_stylebox(&"hover_pressed", &"SeSegment",
+			_box(base.lerp(EMBER, 0.26), EMBER, 0, SPACE_S, SPACE_XS))
+	theme.set_color(&"font_pressed_color", &"SeSegment", EMBER_TEXT)
+	theme.set_color(&"font_hover_pressed_color", &"SeSegment", EMBER_TEXT)
 	return theme
 
 

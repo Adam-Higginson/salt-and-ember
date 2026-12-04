@@ -9,6 +9,23 @@ var unsaved_scenes: bool = false
 var opened: Array[String] = []
 var screens: Array[String] = []
 var selected: Node = null
+## The undo history [method commit] performs on.
+var history: UndoRedo = UndoRedo.new()
+## The 3D view: its camera (a test makes one) and size.
+var camera: Camera3D = null
+var size_of_view: Vector2 = Vector2(1280, 720)
+## The view's overlay panel and Preview box, if a test gives them.
+var panel: Control = null
+var preview: CheckBox = null
+## What a ray into the open location meets, or null.
+var hit: Variant = null
+## The animations opened, as "player:animation".
+var animations: Array[String] = []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		history.free()
 
 
 func theme() -> Theme:
@@ -52,3 +69,32 @@ func select_node(node: Node) -> void:
 
 func has_unsaved_scenes() -> bool:
 	return unsaved_scenes
+
+
+func commit(change: SceneChange) -> void:
+	change.apply_to(history)
+
+
+func view_camera() -> Camera3D:
+	return camera
+
+
+func view_size() -> Vector2:
+	return size_of_view
+
+
+func view_panel() -> Control:
+	return panel
+
+
+func preview_box() -> CheckBox:
+	return preview
+
+
+func ray_hit(_from: Vector3, _direction: Vector3) -> Variant:
+	return hit
+
+
+func open_animation(player: AnimationPlayer, animation: StringName) -> void:
+	animations.append("%s:%s" % [player.name, animation])
+	selected = player

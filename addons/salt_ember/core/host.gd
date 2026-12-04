@@ -161,6 +161,7 @@ func _on_files_changed() -> void:
 
 
 func _on_history_changed() -> void:
+	_services.scene_edited.emit()
 	_view.refresh_saved.call_deferred()
 
 

@@ -123,6 +123,41 @@ func moves(location: String) -> Array[Move]:
 	return found
 
 
+## Where the conversations that play in [param location] use [param name] with
+## one of [param cues] (see [constant ScriptUses.SHOT_CUES] and the others).
+func uses(location: String, cues: Dictionary[StringName, int], name: String) \
+		-> Array[ScriptUses.Use]:
+	var found: Array[ScriptUses.Use] = []
+	var talks: Dictionary = cached(StringName("talks:" + location), _read_talks.bind(location))
+	for id: StringName in talks:
+		var text: String = talks[id]
+		found.append_array(ScriptUses.in_text(id, text, cues, name))
+	return found
+
+
+# The text of each conversation that plays in [param location]: those one of its
+# moments runs, and those whose every shot is one of its own.
+func _read_talks(location: String) -> Dictionary:
+	var run: PackedStringArray = PackedStringArray()
+	var story: SeCatalogStory = SeCatalogStory.of(owner())
+	for moment: SeCatalogStory.Moment in story.moments():
+		if moment.scene == location and not moment.run.is_empty():
+			run.append(moment.run.get_slice(".", 0))
+	var here: PackedStringArray = PackedStringArray()
+	for shot: WorkspaceThing in shots(location):
+		here.append(shot.id)
+	var found: Dictionary = {}
+	for talk: SeCatalogStory.Talk in story.conversations():
+		var text: String = FileAccess.get_file_as_string(talk.path)
+		var wanted: PackedStringArray = ScriptUses.shot_names(text)
+		var plays_here: bool = run.has(String(talk.id))
+		if not plays_here and not wanted.is_empty():
+			plays_here = Array(wanted).all(func(name: String) -> bool: return here.has(name))
+		if plays_here:
+			found[talk.id] = text
+	return found
+
+
 func _clip_player(found: Dictionary[String, ClipPlayer], path: String,
 		node_name: String) -> ClipPlayer:
 	if not found.has(path):

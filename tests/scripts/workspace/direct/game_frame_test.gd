@@ -37,3 +37,13 @@ func test_a_tall_view_sees_further_so_the_frame_still_holds_the_games_picture() 
 	var frame: Rect2 = GameFrame.rect_in(view)
 	var inside: float = tan(deg_to_rad(seen) / 2.0) * frame.size.y / view.y
 	assert_float(inside).is_equal_approx(tan(deg_to_rad(30.0)), 0.0001)
+
+
+func test_what_the_frame_holds_is_the_view_s_fov_the_other_way_round() -> void:
+	var view: Vector2 = Vector2(1600, 1500)
+
+	var held: float = GameFrame.fov_in_frame(GameFrame.view_fov(60.0, view), view)
+
+	assert_float(held).is_equal_approx(60.0, 0.001)
+	# A view wider than the frame holds all it sees, up and down.
+	assert_float(GameFrame.fov_in_frame(70.0, Vector2(2000, 900))).is_equal_approx(70.0, 0.001)

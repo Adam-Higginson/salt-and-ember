@@ -22,6 +22,18 @@ static func rect_in(view: Vector2, aspect: float = ASPECT) -> Rect2:
 	return Rect2((view - size) / 2.0, size)
 
 
+## The other way round from [method view_fov]: how wide, up and down in
+## degrees, what's inside the frame is when a view [param view] big sees
+## [param seen_fov]. A shot made from the view gets this, so it holds what the
+## frame held.
+static func fov_in_frame(seen_fov: float, view: Vector2, aspect: float = ASPECT) -> float:
+	var frame: Rect2 = rect_in(view, aspect)
+	if view.y <= 0.0 or frame.size.y <= 0.0:
+		return seen_fov
+	var half: float = tan(deg_to_rad(seen_fov) / 2.0) * frame.size.y / view.y
+	return rad_to_deg(2.0 * atan(half))
+
+
 ## The field of view, up and down in degrees, a view [param view] big needs for
 ## its [method rect_in] frame to show what a game camera with [param frame_fov]
 ## does. For a camera that keeps its height. A view that is already wider than

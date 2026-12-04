@@ -1,0 +1,258 @@
+@tool
+class_name SeMonitor
+extends VBoxContainer
+## What a shot shows, at the game's shape, drawn in the editor from the open
+## location (nothing is streamed from the game). It shows either the shot it is
+## given ("Line's shot": the Script panel gives it the selected line's) or,
+## "Live", whatever shot the running game says it is on. A shot that a move
+## moves can be scrubbed.
+##
+## Make one, add it where it goes, and call [method show_line_shot].
+
+const LINE: StringName = &"line"
+const LIVE: StringName = &"live"
+## The size it is drawn at, design pixels.
+const DRAWN: Vector2i = Vector2i(480, 270)
+
+var _services: SeServices
+var _switch: SeSegmented
+var _screen: AspectRatioContainer
+var _picture: TextureRect
+var _scrub: HSlider
+var _caption: Label
+var _notice: SeNotice
+var _viewport: SubViewport
+var _camera: Camera3D
+## The location and shot given for "Line's shot", and what to say with it.
+var _location: String = ""
+var _shot: String = ""
+var _said: String = ""
+## What to say with no shot given.
+var _hint: String = "Pick a line to see its shot."
+## The move scrubbed, if the shot on screen has one.
+var _move: ShotMotion.Moving = null
+## The shot node on screen, or null.
+var _on_screen: Node3D = null
+## The live link to the running game, if the workspace has one.
+var _link: Object = null
+
+
+## [param first] names the switch's first side, where the host's words differ.
+func _init(services: SeServices, first: String = "Line's shot") -> void:
+	_services = services
+	add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS))
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_switch = SeSegmented.new()
+	_switch.add_choice(LINE, first)
+	_switch.add_choice(LIVE, "Live", "follow the camera of the running game")
+	_switch.chosen.connect(refresh.unbind(1))
+	add_child(_switch)
+	_screen = AspectRatioContainer.new()
+	_screen.ratio = GameFrame.ASPECT
+	_screen.resized.connect(_fit_screen)
+	add_child(_screen)
+	_picture = TextureRect.new()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_SCALE
+	_screen.add_child(_picture)
+	_viewport = SubViewport.new()
+	_viewport.size = Vector2i(SeStyle.px(DRAWN.x), SeStyle.px(DRAWN.y))
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_viewport)
+	_camera = Camera3D.new()
+	_camera.cull_mask = ShotPicture.GAME_LAYERS
+	_viewport.add_child(_camera)
+	_picture.texture = _viewport.get_texture()
+	_scrub = HSlider.new()
+	_scrub.step = 0.01
+	_scrub.tooltip_text = "Where along the shot's move to look from."
+	_scrub.value_changed.connect(_on_scrubbed.unbind(1))
+	add_child(_scrub)
+	_caption = Label.new()
+	_caption.theme_type_variation = &"SeSmall"
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_caption)
+	_notice = SeNotice.new()
+	add_child(_notice)
+	# Play's link to the game, once the workspace has one (#350).
+	var link: Variant = services.get(&"link")
+	if link is Object:
+		_link = link
+	if _link != null and _link.has_signal(&"now_changed"):
+		_link.connect(&"now_changed", _on_now_changed)
+	services.scene_edited.connect(refresh)
+	services.workspace.location_changed.connect(refresh.unbind(1))
+	services.workspace.running_changed.connect(refresh.unbind(1))
+
+
+## Shows the shot a script calls [param shot] in [param location], with
+## [param caption] under it. "" or "free" means the line has no shot.
+func show_line_shot(location: String, shot: String, caption: String = "") -> void:
+	_location = location
+	_shot = "" if shot == "free" else shot
+	_said = caption
+	_hint = "The game's own camera: no shot is held here."
+	refresh()
+
+
+## Shows no shot, saying [param hint] instead.
+func clear_line_shot(hint: String) -> void:
+	_location = ""
+	_shot = ""
+	_said = ""
+	_hint = hint
+	refresh()
+
+
+func mode() -> StringName:
+	return _switch.selected()
+
+
+func set_mode(wanted: StringName) -> void:
+	_switch.select(wanted)
+	refresh()
+
+
+## Draws what it should be showing now.
+func refresh() -> void:
+	if not is_inside_tree() or not is_visible_in_tree():
+		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	if mode() == LIVE:
+		_refresh_live()
+		return
+	if _shot.is_empty():
+		_say_instead(_hint)
+		return
+	if _services.workspace.location != _location:
+		var place: String = SeCatalogPlaces.of(_services.catalog).name_of(_location)
+		var open: Button = Button.new()
+		open.theme_type_variation = &"SeButton"
+		open.text = "Open %s" % place
+		open.pressed.connect(func() -> void: _services.open_location(_location))
+		_say_instead("Open %s to see this shot." % place, open)
+		return
+	var shot: Node3D = _find(_shot)
+	if shot == null:
+		_say_instead("There's no shot called “%s” here." % WorkspaceNames.words(_shot))
+		return
+	_set_scrub(shot)
+	_look_from(shot, _scrub.value if _move != null else 0.0)
+	_caption.text = _said if _move == null else "%s%s %.1f of %.1f s" % [
+			"%s · " % _said if not _said.is_empty() else "",
+			WorkspaceNames.words(String(_move.animation).get_file()), _scrub.value, _move.length]
+
+
+func se_report() -> Dictionary:
+	return {
+		"kind": "monitor", "mode": _switch.se_report()["selected"],
+		"showing": _on_screen != null, "shot": String(_on_screen.name) if _on_screen != null else "",
+		"caption": _caption.text if _caption.visible else "",
+		"scrub": _scrub.value if _scrub.visible else -1.0,
+		"notice": _notice.se_report() if _notice.visible else {},
+	}
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _viewport != null:
+		refresh.call_deferred()
+
+
+# Live: the shot the game says, as far along its move as the game is.
+func _refresh_live() -> void:
+	var running: bool = _link != null and _link.get(&"running") == true
+	if not running:
+		_say_instead("Play a moment, and this follows its camera.")
+		return
+	var now: Dictionary = _link.get(&"now")
+	var name: String = str(now.get("shot", ""))
+	if name.is_empty() or name == "free":
+		_say_instead("The game's own camera: no shot is held now.")
+		return
+	var shot: Node3D = _find(name)
+	if shot == null:
+		_say_instead("The game is on “%s”, which isn't in the location open here."
+				% WorkspaceNames.words(name))
+		return
+	_move = null
+	_scrub.visible = false
+	var at: float = 0.0
+	var clips: Array = now.get("clips", [])
+	for move: ShotMotion.Moving in ShotMotion.moves_of(_services.editor.edited_root(), shot):
+		for clip: Dictionary in clips:
+			if str(clip.get("name", "")).get_file() == String(move.animation).get_file():
+				_move = move
+				at = clip.get("pos", 0.0)
+	_look_from(shot, at)
+	_caption.text = "Live · %s" % WorkspaceNames.words(name)
+
+
+# The open location's shot a script calls [param id], or null.
+func _find(id: String) -> Node3D:
+	var root: Node = _services.editor.edited_root()
+	if root == null:
+		return null
+	for thing: WorkspaceThing in SeCatalogDirect.of(_services.catalog) \
+			.shots(_services.workspace.location):
+		if thing.id == id:
+			return root.get_node_or_null(NodePath(thing.node_path)) as Node3D
+	return null
+
+
+func _set_scrub(shot: Node3D) -> void:
+	var moves: Array[ShotMotion.Moving] = ShotMotion.moves_of(
+			_services.editor.edited_root(), shot)
+	var same: bool = _move != null and not moves.is_empty() \
+			and _move.animation == moves[0].animation and _on_screen == shot
+	_move = moves[0] if not moves.is_empty() else null
+	_scrub.visible = _move != null
+	if _move != null:
+		_scrub.max_value = _move.length
+		if not same:
+			_scrub.set_value_no_signal(0.0)
+
+
+func _pose_of(shot: Node3D, at: float) -> ShotPose:
+	if _move != null and is_instance_valid(_move.player):
+		return ShotMotion.pose_at(shot, _move.player, _move.animation, at)
+	return ShotPose.of(shot)
+
+
+func _look_from(shot: Node3D, at: float) -> void:
+	_on_screen = shot
+	_notice.visible = false
+	_screen.visible = true
+	_caption.visible = true
+	_viewport.world_3d = shot.get_world_3d()
+	_pose_of(shot, at).apply_to(_camera)
+	_camera.make_current()
+	# The editor only draws what changed, so ask for one drawing of this.
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_picture.queue_redraw()
+
+
+func _say_instead(text: String, action: Button = null) -> void:
+	_on_screen = null
+	_move = null
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_screen.visible = false
+	_scrub.visible = false
+	_caption.visible = false
+	_notice.visible = true
+	_notice.set_content(text, _services.editor.icon(&"Camera3D"), action)
+
+
+# As tall as the game's shape wants at this width.
+func _fit_screen() -> void:
+	var tall: float = floorf(_screen.size.x / GameFrame.ASPECT)
+	if not is_equal_approx(_screen.custom_minimum_size.y, tall):
+		_screen.custom_minimum_size.y = tall
+
+
+func _on_scrubbed() -> void:
+	refresh()
+
+
+func _on_now_changed() -> void:
+	if mode() == LIVE:
+		refresh()

@@ -9,6 +9,8 @@ extends RefCounted
 signal area_requested(id: StringName)
 ## Something to say on the status line.
 signal status_message(text: String, bad: bool)
+## The open scene was changed in a way undo knows about (or undone, or redone).
+signal scene_edited
 
 var editor: SeEditor
 var workspace: SeWorkspace
