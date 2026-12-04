@@ -53,6 +53,10 @@ func test_a_file_inside_godot_is_swapped_for_the_one_its_message_names() -> void
 	assert_str(WorkspaceRunProblems.plain(moved)).is_equal(
 			"assets.tres has a new id, so Godot found it by its name. Nothing is broken.")
 	assert_str(WorkspaceRunProblems.place(moved)).is_equal("home_island.tscn, line 3")
+	# Loaded again by a script (Restart the moment), it is still the scene's.
+	moved["file"] = "res://scripts/debug/debug_hub.gd"
+	assert_str(WorkspaceRunProblems.place(moved)).is_equal("home_island.tscn, line 3")
+	assert_bool(WorkspaceRunProblems.opens_a_script(moved)).is_false()
 	assert_str(WorkspaceRunProblems.place(
 			LinkMessages.problem("No.", "warning", "variant_utility.cpp", 1033))).is_empty()
 
@@ -63,6 +67,8 @@ func test_the_openings_known_messages_say_why_they_dont_matter() -> void:
 
 	assert_bool(WorkspaceRunProblems.is_noise(camera)).is_true()
 	assert_str(WorkspaceRunProblems.why_noise(camera)).contains("possibly benign")
+	assert_str(WorkspaceRunProblems.plain(camera)) \
+			.is_equal("The camera “A” moved between two physics ticks.")
 	assert_str(WorkspaceRunProblems.why_noise(LinkMessages.problem("It broke."))).is_empty()
 
 

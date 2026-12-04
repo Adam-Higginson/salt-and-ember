@@ -162,6 +162,13 @@ func test_this_runs_errors_are_listed_plainly_and_open_the_script() -> void:
 	assert_str(str(row["secondary"])).is_equal("a.gd, line 7")
 	assert_str(str(row["action"])).is_equal("Open")
 
+	# The same thing said again (the moment restarted) is one row.
+	_services.link.receive(LinkMessages.ERROR, [LinkMessages.problem(
+			"Cannot call method 'open' on a null value.", "script", "res://scripts/a.gd", 7)])
+	var rows: Array = Array(_facts()).filter(
+			func(text: String) -> bool: return text.begins_with("Something the game needed"))
+	assert_int(rows.size()).is_equal(1)
+
 
 func test_a_message_the_dock_caused_is_said_on_the_status_line() -> void:
 	await _open()

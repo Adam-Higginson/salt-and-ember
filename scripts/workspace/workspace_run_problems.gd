@@ -35,6 +35,10 @@ const _PLAIN: Array[Array] = [
 			"A file couldn't be loaded: %s."],
 	["invalid UID: uid://\\w+ - using text path instead: (res://\\S+)",
 			"%s has a new id, so Godot found it by its name. Nothing is broken."],
+	["Change collision mode to (a) non-editor mode for releases",
+			"Terrain3D's reminder about %s release build."],
+	["Interpolated Camera3D triggered from outside physics process: \"(/root/.+?)\"",
+			"The camera “%s” moved between two physics ticks."],
 ]
 
 
@@ -71,6 +75,8 @@ static func plain(problem: Dictionary) -> String:
 			var caught: String = found.get_string(1).trim_suffix(".")
 			if caught.begins_with("res://"):
 				caught = caught.get_file()
+			elif caught.begins_with("/root/"):
+				caught = WorkspaceNames.words(caught.get_file())
 			var sentence: String = entry[1]
 			return sentence % caught
 	var first: String = text.get_slice("\n", 0)
@@ -81,19 +87,18 @@ static func plain(problem: Dictionary) -> String:
 	return first
 
 
-## Where [param problem] came from, as "file, line 12", or "". A file inside
-## Godot itself is no help to anyone, so where Godot reports one, the file its
-## message starts with is given instead, if it names one.
+## Where [param problem] came from, as "file, line 12", or "". The file a
+## message starts with is the one at fault (Godot reports whoever happened to be
+## loading it, or a file of its own, which is no help to anyone).
 static func place(problem: Dictionary) -> String:
 	var file: String = str(problem.get("file", ""))
 	var line: int = problem.get("line", 0)
-	if not file.begins_with("res://"):
-		var named: RegExMatch = RegEx.create_from_string("^(res://[^:]+):(\\d+) ") \
-				.search(str(problem.get("text", "")))
-		if named == null:
-			return ""
+	var named: RegExMatch = _named_file(problem)
+	if named != null:
 		file = named.get_string(1)
 		line = named.get_string(2).to_int()
+	elif not file.begins_with("res://"):
+		return ""
 	var name: String = file.get_file()
 	return "%s, line %d" % [name, line] if line > 0 else name
 
@@ -101,4 +106,9 @@ static func place(problem: Dictionary) -> String:
 ## Whether [param problem] points at a script of ours that can be opened.
 static func opens_a_script(problem: Dictionary) -> bool:
 	var file: String = str(problem.get("file", ""))
-	return file.begins_with("res://") and file.ends_with(".gd")
+	return _named_file(problem) == null and file.begins_with("res://") and file.ends_with(".gd")
+
+
+# "res://a.tscn:3 - ..." names the file and line itself.
+static func _named_file(problem: Dictionary) -> RegExMatch:
+	return RegEx.create_from_string("^(res://[^:]+):(\\d+) ").search(str(problem.get("text", "")))

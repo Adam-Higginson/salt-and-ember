@@ -386,7 +386,14 @@ func _show_problems() -> void:
 		child.queue_free()
 	var listed: Array[Dictionary] = []
 	var hidden: int = 0
+	# Restarting the moment loads the scene again and says the same things.
+	var said: Dictionary[String, bool] = {}
 	for problem: Dictionary in services.link.problems:
+		var line: String = "%s|%s" % [
+				WorkspaceRunProblems.plain(problem), WorkspaceRunProblems.place(problem)]
+		if said.has(line):
+			continue
+		said[line] = true
 		var noise: bool = WorkspaceRunProblems.is_noise(problem)
 		if noise:
 			hidden += 1
