@@ -6,6 +6,7 @@ extends GameTestSuite
 func test_every_conversation_saves_byte_for_byte() -> void:
 	var paths: PackedStringArray = DlgTestFiles.game_files()
 	assert_int(paths.size()).is_greater_equal(27)
+	assert_int(DlgTestFiles.fixture_files().size()).is_equal(4)
 
 	for path: String in DlgTestFiles.every_file():
 		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)

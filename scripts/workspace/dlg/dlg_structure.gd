@@ -109,6 +109,9 @@ func _measure() -> void:
 		while last + 1 < next_first and lines[last].kind == DlgLine.Kind.COMMENT:
 			last += 1
 		section.last_number = last
+		# Its comments and ? above the ~ line are its own, not the section before's.
+		for number: int in range(section.first_number, last + 1):
+			lines[number - 1].section = section.name
 
 
 func _first_of(section: DlgSection) -> int:

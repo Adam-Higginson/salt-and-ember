@@ -52,6 +52,18 @@ func test_the_sections_and_what_they_hold() -> void:
 		return "%s:%d" % [line.section, line.number])).is_equal(["start:5", "chat:15"])
 
 
+func test_what_sits_above_a_section_belongs_to_it() -> void:
+	var talk: DlgDocument = DlgDocument.from_text(TALK)
+	var remarks: DlgDocument = DlgDocument.from_text(REMARKS, true)
+	var unheaded: DlgDocument = DlgDocument.from_text("# About.\n\n? morning\nheron: Hm.\n")
+
+	assert_that(talk.line_at(8).section).is_equal(&"chat")
+	assert_that(talk.line_at(7).section).is_equal(&"start")
+	assert_that(remarks.line_at(3).section).is_equal(&"pipe")
+	assert_that(unheaded.line_at(3).section).is_equal(&"start")
+	assert_that(unheaded.line_at(1).section).is_equal(&"")
+
+
 func test_changing_words_keeps_the_tag() -> void:
 	var document: DlgDocument = DlgDocument.from_text(TALK)
 
