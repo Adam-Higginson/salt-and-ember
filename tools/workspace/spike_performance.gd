@@ -7,7 +7,7 @@ extends EditorScript
 ##
 ## Open home_waters (you and your twin) or ship (the heron's borrowed clips),
 ## then File > Run. The scene is only read and never saved.
-## Output: res://.godot/salt_ember/spike/performance.log and *.png.
+## Output: res://.godot/salt_ember/spike/<scene>/performance.log and *.png.
 
 
 func _run() -> void:

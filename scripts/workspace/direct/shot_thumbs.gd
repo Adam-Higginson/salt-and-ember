@@ -14,7 +14,7 @@ extends RefCounted
 const FOLDER: String = "res://.godot/salt_ember/thumbs"
 ## A picture's size in pixels, the game's shape.
 const SIZE: Vector2i = Vector2i(192, 108)
-## The file type: WebP is a few times smaller than PNG at this size.
+## The file type: lossless WebP, a little smaller than PNG at this size.
 const ENDING: String = ".webp"
 ## How close two cameras must be to share a picture.
 const STEP: float = 0.001

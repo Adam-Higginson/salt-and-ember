@@ -6,7 +6,7 @@ extends EditorScript
 ##
 ## Open a 3D scene (home_waters is the heavy one), then File > Run
 ## (Ctrl+Shift+X). The scene is only read: nothing is added to it or saved.
-## Output: res://.godot/salt_ember/spike/shot_pictures.log and *.png.
+## Output: res://.godot/salt_ember/spike/<scene>/shot_pictures.log and *.png.
 
 
 func _run() -> void:

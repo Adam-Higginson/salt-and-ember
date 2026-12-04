@@ -7,7 +7,7 @@ extends EditorScript
 ##
 ## Open home_waters, then File > Run. It reads the scene, moves only the view
 ## and the Preview box, puts them back, and never saves.
-## Output: res://.godot/salt_ember/spike/look_through.log and *.png.
+## Output: res://.godot/salt_ember/spike/<scene>/look_through.log and *.png.
 
 
 func _run() -> void:
