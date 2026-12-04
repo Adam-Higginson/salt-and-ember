@@ -121,6 +121,7 @@ There is one instance of each, owned by `plugin.gd` and handed to every area.
     - `salt_ember:now` {conversation, section, line, text, shot, clips: [{name, pos, length}], music, sounds}, at most 5 a second, only while something plays;
     - `salt_ember:error` {text}.
   - editor to game: `salt_ember:replay`, `salt_ember:restart`, `salt_ember:start` {launch request}.
+  - The game says nothing unless it was run with `--salt-ember-link` (`LinkMessages.RUN_ARG`), which the plugin appends to every run in `EditorPlugin._run_scene`: Godot warns about every message that nothing captures.
   - It must coexist with godot-ai's own capture.
 - **`Driver`:** for testing the real editor (see "Testing").
 

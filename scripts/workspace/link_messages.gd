@@ -6,7 +6,16 @@ extends RefCounted
 ## and tests can check them. The game's end is [WorkspaceLink]; the editor's
 ## is an [EditorDebuggerPlugin] capturing [constant CAPTURE].
 ##
-## Every message carries one Dictionary: [code]data[0][/code].
+## The game says nothing unless it was run with [constant RUN_ARG]: the editor
+## warns about every message that nothing captures. The workspace's plugin adds
+## it to every run (F5 and F6 too):
+## [codeblock]
+## func _run_scene(_scene: String, args: PackedStringArray) -> PackedStringArray:
+##     args.append(LinkMessages.RUN_ARG)
+##     return args
+## [/codeblock]
+##
+## Messages from the game carry one Dictionary: [code]data[0][/code].
 ##
 ## Game to editor (the editor's plugin sees the full name):
 ## - [constant STARTED] [code]{moment}[/code]: a moment is up.
@@ -24,6 +33,8 @@ extends RefCounted
 
 ## The capture prefix.
 const CAPTURE: String = "salt_ember"
+## The command-line argument saying an editor is there to capture the messages.
+const RUN_ARG: String = "--salt-ember-link"
 const STARTED: String = "salt_ember:started"
 const NOW: String = "salt_ember:now"
 const ERROR: String = "salt_ember:error"

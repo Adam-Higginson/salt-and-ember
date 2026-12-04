@@ -83,7 +83,7 @@ var _console_line: LineEdit = null
 
 func _init() -> void:
 	# Before the main scene loads, so problems while it loads are sent too.
-	if OS.is_debug_build() and EngineDebugger.is_active() and not Engine.is_editor_hint():
+	if OS.is_debug_build() and not Engine.is_editor_hint() and _link_wanted():
 		WorkspaceLink.collect_problems()
 
 
@@ -97,7 +97,7 @@ func _enter_tree() -> void:
 	# Only the real hub talks to the editor: tests make their own.
 	if get_parent() != get_tree().root or name != &"DebugTools":
 		return
-	if EngineDebugger.is_active() and link == null:
+	if _link_wanted() and link == null:
 		link = WorkspaceLink.new()
 		link.hub = self
 		add_child(link)
@@ -292,6 +292,10 @@ static func picker_key_name(index: int) -> String:
 	if index < 35:
 		return char("A".unicode_at(0) + index - 9)
 	return ""
+
+
+static func _link_wanted() -> bool:
+	return WorkspaceLink.is_wanted(EngineDebugger.is_active(), OS.get_cmdline_args())
 
 
 func _on_node_added(node: Node) -> void:

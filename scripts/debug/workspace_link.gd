@@ -1,9 +1,9 @@
 class_name WorkspaceLink
 extends Node
 ## The game's end of the live link to the editor workspace (#350): see
-## [LinkMessages] for what is said. The debug hub adds one as a child, in a
-## debug build started by the editor only. It has its own message capture, so
-## godot-ai's carries on beside it.
+## [LinkMessages] for what is said. The debug hub adds one as a child, only
+## where it [method is_wanted]. It has its own message capture, so godot-ai's
+## carries on beside it.
 ##
 ## Replay, restart and start call the same functions on the hub as F8, F7 and
 ## the moment picker.
@@ -30,6 +30,12 @@ var _shot: String = ""
 var _waiting_cue: bool = false
 var _sound_cues: Array[SoundCues] = []
 var _seen_problems: Dictionary[String, bool] = {}
+
+
+## Whether there is an editor workspace to link to: a debugger is attached and
+## the run was given [constant LinkMessages.RUN_ARG] (in [param args]).
+static func is_wanted(debugger_active: bool, args: PackedStringArray) -> bool:
+	return debugger_active and args.has(LinkMessages.RUN_ARG)
 
 
 ## Starts collecting the engine's errors and warnings, to be sent once the

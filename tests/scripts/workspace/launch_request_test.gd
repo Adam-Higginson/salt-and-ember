@@ -74,7 +74,7 @@ func test_a_test_run_never_honours_a_note() -> void:
 	assert_bool(DebugTools.take_launch_request(_path, EngineDebugger.is_active())).is_false()
 
 	assert_object(DebugTools.pending).is_null()
-	assert_bool(DebugTools.link != null).is_equal(EngineDebugger.is_active())
+	assert_object(DebugTools.link).is_null()
 
 
 func test_a_request_goes_through_a_message_unchanged() -> void:

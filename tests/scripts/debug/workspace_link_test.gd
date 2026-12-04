@@ -40,6 +40,15 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
+func test_the_link_needs_both_a_debugger_and_the_editors_word() -> void:
+	var run: PackedStringArray = PackedStringArray(["--scene", "a.tscn", LinkMessages.RUN_ARG])
+
+	assert_bool(WorkspaceLink.is_wanted(true, run)).is_true()
+	assert_bool(WorkspaceLink.is_wanted(false, run)).is_false()
+	# Run from an editor with no workspace listening: every message would warn.
+	assert_bool(WorkspaceLink.is_wanted(true, PackedStringArray(["--scene", "a.tscn"]))).is_false()
+
+
 func test_the_editors_messages_call_what_the_keys_call() -> void:
 	var link: WorkspaceLink = _link()
 	var hub: RecordingHub = auto_free(RecordingHub.new())
