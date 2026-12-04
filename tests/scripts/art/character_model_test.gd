@@ -17,6 +17,24 @@ func after_test() -> void:
 	Game.set_look(PlayerLook.Body.BOY)
 
 
+# --- Leaving the scene -----------------------------------------------------------
+
+
+func test_the_hands_are_left_alone_once_the_character_has_left_the_tree() -> void:
+	# A skeleton can still say it has moved after its scene has been taken out
+	# of the tree (starting a moment from the running game does this, #350),
+	# and asking where a node outside the tree is prints an error.
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	var skeleton: Skeleton3D = auto_free(Skeleton3D.new())
+	skeleton.add_bone("hand")
+	model.skeleton = skeleton
+	var hand: Node3D = auto_free(Node3D.new())
+	model._hand_bones[hand] = 0
+	model._hand_fixes[hand] = Basis.IDENTITY
+
+	await assert_error(model._place_hands).is_success()
+
+
 # --- Building it -----------------------------------------------------------------
 
 

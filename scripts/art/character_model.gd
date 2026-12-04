@@ -1225,9 +1225,10 @@ func _hand_fix(side: String, pack_hand: Basis, pack_forearm: Vector3) -> Basis:
 
 
 # Puts a whole character's hand nodes on its hand bones, each time the
-# skeleton has moved.
+# skeleton has moved. It can still say so after its scene has been taken out
+# of the tree, where nothing has a place in the world to ask for.
 func _place_hands() -> void:
-	if skeleton == null or not is_instance_valid(skeleton):
+	if skeleton == null or not is_instance_valid(skeleton) or not skeleton.is_inside_tree():
 		return
 	for hand: Node3D in _hand_bones:
 		var bone: int = _hand_bones[hand]

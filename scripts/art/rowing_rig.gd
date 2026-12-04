@@ -247,9 +247,12 @@ func _wrists_as_nodes() -> Array[Node3D]:
 	return nodes
 
 
-# Keeps where each forearm ended up, once the skeleton is posed.
+# Keeps where each forearm ended up, once the skeleton is posed. It can still
+# be posed after the rower's scene has been taken out of the tree.
 func _remember_forearms() -> void:
 	if character == null or character.skeleton == null or not active:
+		return
+	if not character.skeleton.is_inside_tree():
 		return
 	for side: int in 2:
 		var suffix: String = "_l" if side == 0 else "_r"

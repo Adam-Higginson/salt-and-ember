@@ -101,4 +101,7 @@ func _put_on_ground() -> void:
 
 
 func _settle() -> void:
+	# Put off to the end of the first frame: the scene may be gone by then.
+	if not is_inside_tree():
+		return
 	_put_on_ground()

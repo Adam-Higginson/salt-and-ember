@@ -149,6 +149,9 @@ func _basis_for(index: int, wind: WindModel) -> Basis:
 
 
 func _snap() -> void:
+	# Put off to the end of the first frame: the scene may be gone by then.
+	if not is_inside_tree():
+		return
 	var terrain: Terrain3D = get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) \
 			as Terrain3D
 	if terrain == null:

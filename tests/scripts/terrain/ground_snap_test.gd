@@ -55,6 +55,14 @@ func test_a_snap_node_drops_its_parent_when_the_scene_starts() -> void:
 	assert_float(GroundSnap.measure(pot, _terrain).x).is_between(-0.2, 0.0)
 
 
+func test_a_snap_node_does_nothing_if_the_scene_has_already_gone() -> void:
+	# It snaps a frame after the scene starts. Starting a moment straight away
+	# takes the scene out of the tree first (#350).
+	var snap: GroundSnap = auto_free(GroundSnap.new())
+
+	await assert_error(snap._snap).is_success()
+
+
 func _box(size: Vector3, at: Vector3) -> MeshInstance3D:
 	var box: MeshInstance3D = MeshInstance3D.new()
 	var mesh: BoxMesh = BoxMesh.new()

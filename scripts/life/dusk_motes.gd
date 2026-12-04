@@ -36,6 +36,9 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	# The motes are placed afresh every drawn frame, so there's nothing for
+	# Godot to smooth between physics ticks (and it warns if asked to).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

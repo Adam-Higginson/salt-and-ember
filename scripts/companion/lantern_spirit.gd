@@ -563,7 +563,10 @@ func _carrier() -> Node3D:
 
 # Finds his home, if the scene has one, and goes to where he belongs.
 func _settle() -> void:
-	if is_inside_tree() and not _left_home:
+	# Put off to the end of the first frame: the scene may be gone by then.
+	if not is_inside_tree():
+		return
+	if not _left_home:
 		home = get_tree().get_first_node_in_group(HOME_GROUP) as Node3D
 	snap_to_player()
 
