@@ -6,8 +6,8 @@ extends RefCounted
 ## change made outside without that being chosen.
 ##
 ## A subclass says what it holds: [method is_dirty], [method _text_to_save],
-## [method _take_text] and [method _mark_saved]. Emit [signal changed] when
-## what it holds changes.
+## [method _take_text] and [method _mark_saved] (or [method _take_file] and
+## [method _write] for bytes). Emit [signal changed] when what it holds changes.
 
 ## What it holds, or whether it's saved, changed.
 signal changed
@@ -47,14 +47,24 @@ func _mark_saved() -> void:
 	pass
 
 
+## Override to read the file some other way than as text (as bytes, to keep a
+## BOM), instead of [method _take_text].
+func _take_file() -> void:
+	_take_text(FileAccess.get_file_as_string(path))
+
+
+## Override to write some other way than [method _text_to_save] as text.
+func _write(file: FileAccess) -> void:
+	file.store_string(_text_to_save())
+
+
 ## Reads the file afresh, dropping any unsaved edits.
 func reload() -> Error:
 	if not FileAccess.file_exists(path):
 		return ERR_FILE_NOT_FOUND
-	var text: String = FileAccess.get_file_as_string(path)
 	_disk_hash = _hash_of(path)
 	conflicted = false
-	_take_text(text)
+	_take_file()
 	changed.emit()
 	return OK
 
@@ -69,7 +79,7 @@ func save() -> Error:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(_text_to_save())
+	_write(file)
 	file.close()
 	_disk_hash = _hash_of(path)
 	_mark_saved()
