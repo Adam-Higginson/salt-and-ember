@@ -1,0 +1,27 @@
+# The workshop (#349): a small place to try the editor workspace. Not part of
+# the story, so rewrite it, break it or add to it as you like.
+#
+# It plays as the moment "Workshop: try things out" (F3 in the game, or F6 on
+# scenes/workshop/workshop.tscn), and again if you talk to your twin there.
+
+~ start
+? home_workshop_met
+-> again
+@shot the_whole_room cut
+@face twin player
+twin: So this is the workshop. Anything you break in here stays in here.
+set home_workshop_met
+@shot twin_close
+twin: Move the marks, change the shots, rewrite what I say.
+lantern: And mind the bell. I'm very attached to that bell.
+@shot low_and_wide
+@play bell_swings
+lantern: See? Somebody always rings it.
+@shot at_the_window
+@walk twin by_the_window
+twin: There. Your turn.
+@shot free
+
+~ again
+@face twin player
+twin: Back again? Good. Try something.

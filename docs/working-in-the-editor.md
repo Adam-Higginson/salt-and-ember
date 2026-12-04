@@ -692,6 +692,7 @@ Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Aud
 Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
+- [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
 
 ## Known limits (4 December 2026)
 

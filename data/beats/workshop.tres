@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Workshop"
+title = "Workshop: try things out"
+order = 900
+note = "A small place for trying the editor workspace. Not part of the game."
+scene = "res://scenes/workshop/workshop.tscn"
+spawn = &"WorkshopStart"
+run = "workshop"
