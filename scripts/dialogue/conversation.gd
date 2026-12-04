@@ -501,6 +501,9 @@ func _on_finished() -> void:
 		_player.controls_enabled = true
 	if is_instance_valid(_speaker):
 		_speaker.rest()
+	# And which parts were heard, so a quest can wait for one: talked.heron.news.
+	for heard: StringName in _runner.visited_sections():
+		Game.dialogue.add(StringName("talked.%s.%s" % [_tree_id, heard]))
 	# So scripts can tell a first meeting from a fifth: talked.heron.
 	Game.dialogue.add(StringName("talked.%s" % _tree_id))
 	_player = null

@@ -59,7 +59,7 @@ flag cove_arrived The ship has reached the cove.
 flag cove_opened_beach_chest The chest on the cove beach has been opened.
 
 # ---- Families the game builds as it goes ------------------------------------
-flag talked.* How many times you have talked to someone: talked.heron, talked.lantern.
+flag talked.* How many times you have talked to someone, or heard a part: talked.heron, talked.heron.news.
 flag once.* A placed story entity (trigger, speech spot) has gone off: once.<its id>.
 flag quest.* A quest's progress, kept by the QuestBook: quest.<quest>.started, quest.<quest>.<stage>, quest.<quest>.done.
 flag find_* An optional find you have picked up or looked at: find_shell.
@@ -74,6 +74,7 @@ fact raining It is raining hard enough to notice.
 fact sailing The ship is under way.
 fact saved_voyage There is a saved voyage to carry on.
 fact *_at_post A crewmate is at their usual spot for the time of day: heron_at_post.
+fact holds.* The player has that item on the toolbar: holds.herbs.
 
 # ---- Scenes whose saved meshes are ours --------------------------------------
 own_mesh res://scenes/prototype/deck/upper_deck.tscn The pointed bow's planking and deck, built from code for the greybox deck (#90), not from any pack.
