@@ -16,6 +16,9 @@ var shots: Array[WorkspaceThing] = []
 ## Each move (animation) of a clips AnimationPlayer: name to that player's
 ## node path.
 var moves: Dictionary[String, String] = {}
+## Each move's length in seconds, and whether it loops, by name.
+var move_lengths: Dictionary[String, float] = {}
+var move_loops: Dictionary[String, bool] = {}
 
 
 ## Reads [param text], a scene file's contents.
@@ -34,10 +37,16 @@ static func parse(text: String) -> WorkspaceSceneIndex:
 				var clips: Dictionary = scene.libraries.get(library_id, {})
 				for clip: String in clips:
 					if clip != "RESET":
+						var animation: String = clips[clip]
 						index.moves[clip] = node.path
+						index.move_lengths[clip] = scene.animation_lengths.get(animation, 1.0)
+						index.move_loops[clip] = scene.looping.get(animation, false)
 	return index
 
 
 static func _thing(kind: StringName, node: SceneText.SceneNode) -> WorkspaceThing:
-	return WorkspaceThing.make(kind, node.name.to_snake_case(),
-			WorkspaceNames.words(node.name), node.path)
+	# A title the workspace kept on the node wins over its name.
+	var title: String = SceneText.unquote(node.field("metadata/" + WorkspaceThing.TITLE_META))
+	if title.is_empty():
+		title = WorkspaceNames.words(node.name)
+	return WorkspaceThing.make(kind, node.name.to_snake_case(), title, node.path)

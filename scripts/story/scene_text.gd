@@ -12,6 +12,13 @@ extends RefCounted
 var scripts: Dictionary[String, String] = {}
 ## Each other scene put in here: its id in the file, to its path.
 var scenes: Dictionary[String, String] = {}
+## Each other resource the scene uses (not a script or a scene): its id in the
+## file, to its path.
+var resources: Dictionary[String, String] = {}
+## Each animation's id, to its length in seconds.
+var animation_lengths: Dictionary[String, float] = {}
+## The ids of the animations that loop.
+var looping: Dictionary[String, bool] = {}
 ## Every node, in file order.
 var nodes: Array[SceneNode] = []
 ## Each animation library's id, to a dictionary of its clips (name to the
@@ -69,6 +76,8 @@ static func parse(text: String) -> SceneText:
 				scene.scripts[attribute(line, "id")] = attribute(line, "path")
 			elif line.contains("type=\"PackedScene\""):
 				scene.scenes[attribute(line, "id")] = attribute(line, "path")
+			else:
+				scene.resources[attribute(line, "id")] = attribute(line, "path")
 		elif line.begins_with("[sub_resource"):
 			var type: String = attribute(line, "type")
 			if type == "AnimationLibrary" or type == "Animation":
@@ -167,8 +176,22 @@ func _close_block(kind: String, node: SceneNode, id: String, body: PackedStringA
 					"tracks/\\d+/path = NodePath\\(\"([^\"]*)\"\\)").search_all(joined):
 				paths.append(found.get_string(1))
 			animations[id] = paths
+			# Godot leaves out what's at its default: one second, not looping.
+			animation_lengths[id] = 1.0
+			for raw: String in body:
+				if raw.begins_with("length = "):
+					animation_lengths[id] = raw.substr(9).to_float()
+				elif raw.begins_with("loop_mode = ") and raw.substr(12).to_int() != 0:
+					looping[id] = true
 
 
 ## The path of the scene the file calls [param id], or "".
 func scene_file(id: String) -> String:
 	return scenes.get(id, "")
+
+
+## The path of the resource a field written as [code]ExtResource("id")[/code]
+## points at, or "".
+func resource_named_by(value: String) -> String:
+	var found: RegExMatch = regex("ext", "ExtResource\\(\"([^\"]+)\"\\)").search(value)
+	return resources.get(found.get_string(1), "") if found != null else ""

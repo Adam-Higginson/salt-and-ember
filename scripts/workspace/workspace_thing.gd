@@ -15,6 +15,8 @@ const PART: StringName = &"part"
 const SHOTS_GROUP: StringName = &"shots"
 const MARKS_GROUP: StringName = &"marks"
 const CLIPS_GROUP: StringName = &"clips"
+## The node metadata holding a title the user typed (see [method from_node]).
+const TITLE_META: String = "title"
 
 ## One of the constants above.
 var kind: StringName = PART
@@ -42,6 +44,9 @@ static func from_node(node: Node, root: Node) -> WorkspaceThing:
 	var path: String = String(root.get_path_to(node)) if root != node else "."
 	var snake: String = String(node.name).to_snake_case()
 	var words: String = WorkspaceNames.words(String(node.name))
+	var kept: String = str(node.get_meta(TITLE_META, ""))
+	if not kept.is_empty():
+		words = kept
 	if node.is_in_group(SHOTS_GROUP):
 		return make(SHOT, snake, words, path)
 	if node.is_in_group(MARKS_GROUP):
@@ -59,6 +64,8 @@ static func _person_of(node: Node) -> StringName:
 	var script: Script = node.get_script()
 	if script != null and script.resource_path.ends_with("/player_3d.gd"):
 		return &"player"
+	if script != null and script.resource_path.ends_with("/lantern_spirit.gd"):
+		return &"lantern"
 	var value: Variant = node.get(&"person")
 	if value is Resource:
 		var person: Resource = value
