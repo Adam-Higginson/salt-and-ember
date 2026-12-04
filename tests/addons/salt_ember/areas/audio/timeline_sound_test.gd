@@ -94,6 +94,22 @@ func test_undo_puts_back_the_key_that_was_replaced() -> void:
 	assert_object(_clip.audio_track_get_key_stream(0, 0)).is_same(other)
 
 
+func test_a_sound_that_plays_differently_gets_a_player_of_its_own() -> void:
+	var quiet: Dictionary = {"volume_db": -6.0}
+	SeTimelineSound.add(_undo, _root, _player, &"arrive", 0.5, _stream, "Bells", quiet)
+	SeTimelineSound.add(_undo, _root, _player, &"arrive", 1.0, _stream, "Bells")
+	SeTimelineSound.add(_undo, _root, _player, &"arrive", 1.5, _stream, "Bells", quiet)
+
+	var first: AudioStreamPlayer = _root.get_node("BellsSound") as AudioStreamPlayer
+	var second: AudioStreamPlayer = _root.get_node("BellsSound2") as AudioStreamPlayer
+	assert_float(first.volume_db).is_equal_approx(-6.0, 0.001)
+	assert_float(second.volume_db).is_equal_approx(0.0, 0.001)
+	# The third sounds like the first, so it shares that one.
+	assert_object(_root.get_node_or_null("BellsSound3")).is_null()
+	assert_int(_clip.track_get_key_count(_clip.find_track(^"BellsSound", Animation.TYPE_AUDIO))) \
+			.is_equal(2)
+
+
 func test_what_cannot_be_added_says_why_and_changes_nothing() -> void:
 	var late: String = SeTimelineSound.add(_undo, _root, _player, &"arrive", 5.0, _stream, "A")
 	var missing: String = SeTimelineSound.add(_undo, _root, _player, &"arrive", 0.0, null, "A")

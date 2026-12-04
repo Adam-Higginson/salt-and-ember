@@ -676,10 +676,12 @@ func _on_picked(id: String) -> void:
 		"timeline":
 			var players: Array[AnimationPlayer] = \
 					SeTimelineSound.players(services.editor.edited_root())
-			var index: int = id.get_slice("/", 0).to_int()
+			# "player/timeline", and a timeline in a library has a slash of its own.
+			var split: int = id.find("/")
+			var index: int = id.left(split).to_int()
 			if index < players.size():
 				_timeline_player = players[index]
-				_timeline_name = StringName(id.get_slice("/", 1))
+				_timeline_name = StringName(id.substr(split + 1))
 				hooks.show_timeline(_timeline_player, _timeline_name)
 				_fill_use()
 
@@ -738,12 +740,15 @@ func _add(verb: StringName, args: PackedStringArray) -> void:
 	var added: SeCueEditor.Added = cues.add(talk.path, _spot, verb, args, hooks.undo_history())
 	if added == null:
 		return
-	var where: String = "before “%s”" % _shortened(added.line_label)
-	if _spot_is_end(added):
-		where = "at the end of %s" % talk.title
+	var where: String = "at the end of %s." % talk.title
+	if not _spot_is_end(added):
+		var line: String = _shortened(added.line_label)
+		# A line that ends its own sentence needs no full stop after the quote.
+		var stop: String = "" if line.right(1) in [".", "?", "!", "…"] else "."
+		where = "before “%s”%s" % [line, stop]
 	var warning: String = " It plays even when that line is skipped." if added.guarded else ""
 	_shown = added
-	_shown_text = "Added: %s, %s.%s" % [words, where, warning]
+	_shown_text = "Added: %s, %s%s" % [words, where, warning]
 	_show_result(_shown_text, true)
 	services.say("Added to %s." % talk.title)
 

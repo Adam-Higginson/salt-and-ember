@@ -35,8 +35,8 @@ Everything here can be undone. It uses the workshop, which isn't part of the gam
 
 **Crossfade to a second piece**
 
-8. Under **Sound files** press **Show**, and click **Island bells**.
-9. On the card press **Make music**. Press **Listen** if you like, then **Create the track**.
+8. Type `bells` in **Search**, and click **Island bells** under **Sound files**.
+9. On the card press **Make music**. Press **Listen** if you like, then **Create the track**. Then empty the search box.
 10. Click **Just before** and choose **The lantern: See? Somebody always rings it.**
 11. Open the fade list, choose **Crossfade over 4 s**, and press **Add music here**.
 
@@ -49,7 +49,7 @@ Everything here can be undone. It uses the workshop, which isn't part of the gam
 **A sound on a timeline**
 
 15. Under **Sounds** click **Low ring**.
-16. Under **Or on a timeline**, check it says **Bell swings**. In the **Animation** panel at the bottom, drag the playhead to about 0.5 s.
+16. Under **Or on a timeline**, click **Bell swings** and choose it: the **Animation** panel opens at the bottom. Click its time ruler at about 0.5 s.
 17. Press **Add to the timeline**. A new sound track appears in the Animation panel, and the bottom line says the scene is unsaved.
 18. Press **Ctrl+Z**: the track goes. (To keep one, press **Ctrl+S** instead.)
 

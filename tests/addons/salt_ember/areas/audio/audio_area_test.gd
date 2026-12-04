@@ -171,7 +171,7 @@ func test_music_goes_before_the_chosen_line_with_the_chosen_fade() -> void:
 	assert_array(_hooks.added).contains([_path])
 	var banner: Dictionary = _item("banner")
 	assert_str(str(banner["text"])).contains("Fade in Low tide over 2 s") \
-			.contains("Sit down.")
+			.ends_with("before “Fisher: Sit down.”")
 	# The line stays chosen, so a second cue goes after the first.
 	assert_str(_area.spot().label).is_equal("Fisher: Sit down.")
 	assert_str(str(_item("card")["meta"])).contains("Used in").contains("Talk")
@@ -255,6 +255,26 @@ func test_a_sound_goes_on_the_open_location_s_timeline() -> void:
 	assert_array(_banners()).contains(["Taken off the timeline again."])
 
 
+func test_a_timeline_in_a_named_library_is_the_one_added_to() -> void:
+	var root: Node3D = auto_free(SeAudioTestFiles.location())
+	add_child(root)
+	var swing: Animation = Animation.new()
+	swing.length = 2.0
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"swing", swing)
+	(root.get_node("Clips") as AnimationPlayer).add_animation_library(&"extra", library)
+	_editor.root = root
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
+	await _settle()
+
+	_press("Arrive ▾")
+	assert_bool(_area.picker().choose("0/extra/swing")).is_true()
+	assert_bool(_services.commands.run(SeAudioArea.ADD_TO_TIMELINE)).is_true()
+
+	assert_int(swing.get_track_count()).is_equal(1)
+	assert_array(_hooks.timelines).contains(["extra/swing"])
+
+
 func test_a_location_with_no_timeline_cannot_take_a_sound() -> void:
 	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
 
@@ -270,6 +290,15 @@ func test_a_deleted_track_is_no_longer_chosen() -> void:
 
 	assert_int(_area.chosen_kind()).is_equal(SeAudioPanel.Kind.NONE)
 	assert_str(str(_item("notice").get("text", ""))).contains("no music yet")
+
+
+func _press(label: String) -> void:
+	for node: Node in _view.find_children("*", "Button", true, false):
+		var button: Button = node as Button
+		if button.text == label:
+			button.pressed.emit()
+			return
+	fail("No button %s." % label)
 
 
 func _settle() -> void:

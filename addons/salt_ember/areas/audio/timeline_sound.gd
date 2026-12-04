@@ -94,8 +94,21 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 	if time < 0.0 or time >= clip.length:
 		return "That's past the end of the timeline (it's %s s long)." \
 				% String.num(clip.length, 2)
+	var volume: float = settings.get("volume_db", 0.0)
+	var pitch: float = settings.get("pitch_scale", 1.0)
+	var bus: StringName = settings.get("bus", &"Master")
+	if AudioServer.get_bus_index(bus) < 0:
+		bus = &"Master"
+	# A player already there is shared only if it plays a sound the same way: two
+	# sounds with one title, or one edited since, get their own.
 	var name: String = node_name(title)
+	var number: int = 2
 	var sounder: Node = root.get_node_or_null(NodePath(name))
+	while sounder is AudioStreamPlayer \
+			and not _plays_as(sounder as AudioStreamPlayer, volume, pitch, bus):
+		name = "%s%d" % [node_name(title), number]
+		number += 1
+		sounder = root.get_node_or_null(NodePath(name))
 	if sounder != null and not sounder is AudioStreamPlayer:
 		return "Something else here is already called %s." % name
 	var anim_root: Node = player.get_node_or_null(player.root_node)
@@ -109,10 +122,9 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 	if sounder == null:
 		made = AudioStreamPlayer.new()
 		made.name = name
-		made.volume_db = settings.get("volume_db", 0.0)
-		made.pitch_scale = settings.get("pitch_scale", 1.0)
-		var bus: StringName = settings.get("bus", &"Master")
-		made.bus = bus if AudioServer.get_bus_index(bus) >= 0 else &"Master"
+		made.volume_db = volume
+		made.pitch_scale = pitch
+		made.bus = bus
 		undo.do_method(root, &"add_child", [made, true])
 		undo.do_method(made, &"set_owner", [root])
 		undo.do_reference(made)
@@ -140,3 +152,9 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 		undo.undo_method(note, &"set_applied", [false])
 	undo.commit_action()
 	return ""
+
+
+static func _plays_as(player: AudioStreamPlayer, volume: float, pitch: float,
+		bus: StringName) -> bool:
+	return is_equal_approx(player.volume_db, volume) \
+			and is_equal_approx(player.pitch_scale, pitch) and player.bus == bus
