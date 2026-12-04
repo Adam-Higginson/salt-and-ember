@@ -8,10 +8,12 @@ var _editor: SeFakeEditor
 var _services: SeServices
 
 
+# Home alone, whatever areas have been built since, so these tests keep
+# meaning the same as areas arrive.
 func before_test() -> void:
 	_editor = SeFakeEditor.new()
 	_services = SeServices.new(_editor)
-	_services.areas = SeAreaRegistry.discover()
+	_services.areas = _home_alone()
 
 
 func after_test() -> void:
@@ -31,7 +33,7 @@ func test_it_opens_on_home_with_somewhere_to_start() -> void:
 
 func test_home_shows_where_you_left_off() -> void:
 	_services.memory.remember(SeMemory.LOCATION, LOCATION)
-	_services.memory.remember(SeMemory.SELECTION, "Shots/OverYourShoulder")
+	_select_there("Shots/OverYourShoulder")
 
 	var view: SeDockView = await _view()
 
@@ -43,7 +45,7 @@ func test_home_shows_where_you_left_off() -> void:
 
 func test_continue_goes_back_to_the_location_and_selection() -> void:
 	_services.memory.remember(SeMemory.LOCATION, LOCATION)
-	_services.memory.remember(SeMemory.SELECTION, "Shots/Wide")
+	_select_there("Shots/Wide")
 	await _view()
 
 	assert_bool(_services.commands.run(SeHomeArea.CONTINUE_COMMAND)).is_true()
@@ -135,10 +137,10 @@ func test_entry_points_come_from_the_areas_that_are_there() -> void:
 func test_an_area_is_built_when_first_shown_and_idle_while_hidden() -> void:
 	_services.areas.append_array(SeAreaRegistry.discover(FIXTURES))
 	var view: SeDockView = await _view()
-	var direct: SeArea = view.area(&"direct")
+	var direct: SeArea = view.area(&"fixture_direct")
 	assert_bool(direct.is_built()).is_false()
 
-	_services.show_area(&"direct")
+	_services.show_area(&"fixture_direct")
 	assert_bool(direct.is_built()).is_true()
 	assert_int(direct.get(&"refreshed")).is_equal(1)
 
@@ -147,10 +149,24 @@ func test_an_area_is_built_when_first_shown_and_idle_while_hidden() -> void:
 	await get_tree().process_frame
 	assert_int(direct.get(&"refreshed")).is_equal(1)
 
-	_services.show_area(&"direct")
+	_services.show_area(&"fixture_direct")
 	assert_int(direct.get(&"refreshed")).is_equal(2)
 	# And Home remembers it as where you were.
-	assert_str(_services.memory.text(SeMemory.AREA)).is_equal("direct")
+	assert_str(_services.memory.text(SeMemory.AREA)).is_equal("fixture_direct")
+
+
+func _home_alone() -> Array[SeAreaRegistry.Info]:
+	var found: Array[SeAreaRegistry.Info] = []
+	for info: SeAreaRegistry.Info in SeAreaRegistry.discover():
+		if info.id == SeDockView.HOME:
+			found.append(info)
+	return found
+
+
+# Remembers the cove with [param node_path] selected in it.
+func _select_there(node_path: String) -> void:
+	_services.memory.remember(SeMemory.SELECTION, node_path)
+	_services.memory.remember(SeMemory.SELECTION_AT, LOCATION)
 
 
 func _view() -> SeDockView:

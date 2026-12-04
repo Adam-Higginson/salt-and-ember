@@ -16,8 +16,8 @@ func test_areas_come_in_their_order_with_their_entry_points() -> void:
 	var areas: Array[SeAreaRegistry.Info] = SeAreaRegistry.discover(FIXTURES)
 
 	assert_int(areas.size()).is_equal(2)
-	assert_str(String(areas[0].id)).is_equal("story")
-	assert_str(String(areas[1].id)).is_equal("direct")
+	assert_str(String(areas[0].id)).is_equal("fixture_story")
+	assert_str(String(areas[1].id)).is_equal("fixture_direct")
 	assert_array(areas[0].entries).is_empty()
 	assert_int(areas[1].entries.size()).is_equal(1)
 

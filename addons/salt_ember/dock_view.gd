@@ -207,6 +207,7 @@ func _build_areas() -> void:
 
 
 func _open_location_picker() -> void:
+	var started: int = SePerf.start()
 	var items: Array[SePickerItem] = []
 	for place: SeCatalogPlaces.Location in SeCatalogPlaces.of(_services.catalog).locations():
 		items.append(SePickerItem.new(place.path, place.title, "",
@@ -214,6 +215,7 @@ func _open_location_picker() -> void:
 	_picker.set_items(items)
 	if _location.is_visible_in_tree():
 		_picker.open_under(_location)
+	SePerf.report("location chooser", started)
 
 
 func _on_location_picked(path: String) -> void:

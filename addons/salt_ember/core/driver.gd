@@ -12,6 +12,8 @@ extends Node
 ## state; show (bring the dock forward); area {id}; command {id};
 ## press {label}; row {title, action?}; type {text}; choose {id};
 ## open {scene}; select {node}; window {width, height, x?};
+## key {keys, target?: editor | picker}, a real key press such as
+## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
 ## screenshot {path, target: editor | dock | picker};
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything.
@@ -49,7 +51,8 @@ func answer(request: Dictionary) -> Dictionary:
 	if is_inside_tree():
 		await get_tree().process_frame
 		await get_tree().process_frame
-	return {"ok": error.is_empty(), "error": error, "state": _view.report()}
+	return {"ok": error.is_empty(), "error": error, "state": _view.report(),
+			"timings": SePerf.timings(), "screen": _screen()}
 
 
 func _poll() -> void:
@@ -119,6 +122,8 @@ func _do(request: Dictionary) -> String:
 			if node == null:
 				return "No such node in the open scene."
 			_services.editor.select_node(node)
+		"key":
+			return _key(str(request.get("keys", "")), str(request.get("target", "editor")))
 		"nudge", "undo":
 			return _change(what, str(request.get("node", "")))
 		"window":
@@ -163,6 +168,38 @@ func _row(title: String, action: String) -> String:
 				return ""
 		return "The row %s has no %s." % [title, action]
 	return "No row %s on screen." % title
+
+
+# Which main screen is up, what's selected, and whether the dock shows.
+func _screen() -> Dictionary:
+	var selected: PackedStringArray = PackedStringArray()
+	var root: Node = _services.editor.edited_root()
+	for node: Node in _services.editor.selected_nodes():
+		if root != null:
+			selected.append(String(root.get_path_to(node)))
+	return {"scene": _services.editor.edited_scene_path(), "selected": selected,
+			"dock_on_screen": _view.is_visible_in_tree()}
+
+
+# Pushes a key press and release through a window's input, as a keyboard does.
+func _key(keys: String, target: String) -> String:
+	var code: int = OS.find_keycode_from_string(keys)
+	if code == KEY_NONE:
+		return "No such key: %s." % keys
+	var window: Window = get_window()
+	if target == "picker":
+		window = _view.location_picker()
+		if not window.visible:
+			return "The picker isn't open."
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = (code & KEY_CODE_MASK) as Key
+		event.ctrl_pressed = code & KEY_MASK_CTRL != 0
+		event.alt_pressed = code & KEY_MASK_ALT != 0
+		event.shift_pressed = code & KEY_MASK_SHIFT != 0
+		event.pressed = pressed
+		window.push_input(event)
+	return ""
 
 
 # An undoable move of a node, or an undo of the open scene: never saved.

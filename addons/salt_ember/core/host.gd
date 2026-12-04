@@ -66,6 +66,8 @@ func _open(plugin: EditorPlugin) -> void:
 	_services.commands.add(SeCommand.new(SHOW_COMMAND, "Show Salt & Ember", _show_dock)
 			.with_keys(SHOW_KEY))
 	_view = SeDockView.new(_services)
+	# Asking for an area (Alt+Shift+1 to 7) also brings a hidden dock forward.
+	_services.area_requested.connect(_show_dock.unbind(1))
 	_dock = EditorDock.new()
 	_dock.title = "Salt & Ember"
 	_dock.layout_key = "salt_ember"
@@ -145,7 +147,10 @@ func _on_selection_changed() -> void:
 	var root: Node = _services.editor.edited_root()
 	var nodes: Array[Node] = _services.editor.selected_nodes()
 	var thing: WorkspaceThing = null
-	if root != null and nodes.size() == 1:
+	# While Godot is changing scenes its selection can be reported before the
+	# new location is: that one belongs to neither, so it's left.
+	if root != null and nodes.size() == 1 \
+			and root.scene_file_path == _services.workspace.location:
 		thing = WorkspaceThing.from_node(nodes[0], root)
 	_services.workspace.set_selection(thing)
 

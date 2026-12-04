@@ -48,6 +48,9 @@ func moments() -> Array[Moment]:
 
 ## The moment [param id], or null.
 func moment(id: StringName) -> Moment:
+	# Asking for none of them mustn't read them all.
+	if id.is_empty():
+		return null
 	for each: Moment in moments():
 		if each.id == id:
 			return each
@@ -72,6 +75,9 @@ func conversations() -> Array[Talk]:
 
 ## The conversation [param id], or null.
 func conversation(id: StringName) -> Talk:
+	# Asking for none of them mustn't read them all.
+	if id.is_empty():
+		return null
 	for each: Talk in conversations():
 		if each.id == id:
 			return each

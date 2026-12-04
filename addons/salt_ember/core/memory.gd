@@ -7,8 +7,10 @@ extends RefCounted
 
 const AREA: StringName = &"area"
 const LOCATION: StringName = &"location"
-## The selected part, as a node path from the location's root.
+## The selected part, as a node path from its location's root. Read it with
+## [method selection], which only gives it for the location it belongs to.
 const SELECTION: StringName = &"selection"
+const SELECTION_AT: StringName = &"selection_location"
 const MOMENT: StringName = &"moment"
 const CONVERSATION: StringName = &"conversation"
 const SECTION: StringName = &"section"
@@ -62,6 +64,13 @@ func set_flag(key: StringName, value: bool) -> void:
 	_store.write(String(key), value)
 
 
+## The part selected at the remembered location, or "". A selection made
+## somewhere else isn't forgotten, so opening other scenes (as Godot does when
+## it restores several at start-up) loses nothing.
+func selection() -> String:
+	return text(SELECTION) if text(SELECTION_AT) == text(LOCATION) else ""
+
+
 ## Whether there is somewhere to carry on from.
 func has_a_place() -> bool:
 	return not text(LOCATION).is_empty()
@@ -76,11 +85,7 @@ func attach(workspace: SeWorkspace) -> void:
 
 
 func _on_location_changed(path: String) -> void:
-	if path.is_empty():
-		return
-	# A selection belongs to its location.
-	if path != text(LOCATION):
-		remember(SELECTION, "")
+	if not path.is_empty():
 		remember(LOCATION, path)
 
 
@@ -88,6 +93,7 @@ func _on_selection_changed(thing: WorkspaceThing) -> void:
 	# Nothing selected (as when the editor starts) isn't worth remembering.
 	if thing != null and thing.node_path != ".":
 		remember(SELECTION, thing.node_path)
+		remember(SELECTION_AT, text(LOCATION))
 
 
 func _on_moment_changed(moment: StringName) -> void:

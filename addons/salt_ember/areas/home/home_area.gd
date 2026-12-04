@@ -85,7 +85,7 @@ func _refresh_card() -> void:
 		details.append("From [b]%s[/b]" % moment.title)
 	if not place.is_empty() and title != place:
 		details.append("In [b]%s[/b]" % place)
-	var selected: String = memory.text(SeMemory.SELECTION)
+	var selected: String = memory.selection()
 	if not selected.is_empty():
 		details.append("Selected [b]%s[/b]" % WorkspaceNames.words(selected.get_file()))
 	var last_area: SeAreaRegistry.Info = _area_info(StringName(memory.text(SeMemory.AREA)))
@@ -125,7 +125,7 @@ func _continue() -> void:
 	var memory: SeMemory = services.memory
 	# Read it all first: opening the location records the new place.
 	var location: String = memory.text(SeMemory.LOCATION)
-	var selected: String = memory.text(SeMemory.SELECTION)
+	var selected: String = memory.selection()
 	var moment: String = memory.text(SeMemory.MOMENT)
 	var conversation: String = memory.text(SeMemory.CONVERSATION)
 	var section: String = memory.text(SeMemory.SECTION)

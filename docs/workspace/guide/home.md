@@ -43,4 +43,5 @@ Each area you get later has its own number: Story 2, Direct 3, Audio 4, World 5,
 ## If something is wrong
 
 - **No Salt & Ember tab.** *Project > Project Settings > Plugins*: "Salt & Ember workspace" must be ticked.
-- **The panel is empty or red lines appear in Output.** Show Claude the lines.
+- **Red lines in Output when the cove opens.** Ones that mention `scripts/islands` are an old island problem, not the panel's; the exercise still works.
+- **The panel is empty, or a red line mentions `salt_ember`.** Show Claude the lines.

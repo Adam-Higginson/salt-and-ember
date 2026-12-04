@@ -74,4 +74,6 @@ func _refresh_if_stale() -> void:
 	if not _stale or not _built:
 		return
 	_stale = false
+	var started: int = SePerf.start()
 	_refresh()
+	SePerf.report("area refresh", started)

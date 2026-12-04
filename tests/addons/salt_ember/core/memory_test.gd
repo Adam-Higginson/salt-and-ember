@@ -33,11 +33,23 @@ func test_closing_everything_does_not_forget_the_place() -> void:
 func test_a_selection_belongs_to_its_location() -> void:
 	_workspace.set_location("res://a.tscn")
 	_workspace.set_selection(_thing("Marks/Door"))
-	assert_str(_memory.text(SeMemory.SELECTION)).is_equal("Marks/Door")
+	assert_str(_memory.selection()).is_equal("Marks/Door")
 
 	_workspace.set_location("res://b.tscn")
 
-	assert_str(_memory.text(SeMemory.SELECTION)).is_empty()
+	assert_str(_memory.selection()).is_empty()
+
+
+# Godot restores its open scenes one by one at start-up.
+func test_passing_through_other_scenes_loses_nothing() -> void:
+	_workspace.set_location("res://a.tscn")
+	_workspace.set_selection(_thing("Marks/Door"))
+
+	_workspace.set_location("res://b.tscn")
+	_workspace.set_location("res://c.tscn")
+	_workspace.set_location("res://a.tscn")
+
+	assert_str(_memory.selection()).is_equal("Marks/Door")
 
 
 func test_selecting_nothing_or_the_root_is_not_remembered() -> void:
@@ -47,7 +59,7 @@ func test_selecting_nothing_or_the_root_is_not_remembered() -> void:
 	_workspace.set_selection(null)
 	_workspace.set_selection(_thing("."))
 
-	assert_str(_memory.text(SeMemory.SELECTION)).is_equal("Marks/Door")
+	assert_str(_memory.selection()).is_equal("Marks/Door")
 
 
 func test_the_conversation_and_section_are_remembered() -> void:

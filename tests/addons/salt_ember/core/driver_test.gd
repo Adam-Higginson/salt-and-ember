@@ -11,7 +11,11 @@ var _folder: String
 func before_test() -> void:
 	_editor = SeFakeEditor.new()
 	_services = SeServices.new(_editor)
-	_services.areas = SeAreaRegistry.discover()
+	# Home and a stand-in, whatever areas have been built since.
+	_services.areas = SeAreaRegistry.discover("res://tests/fixtures/salt_ember_areas")
+	for info: SeAreaRegistry.Info in SeAreaRegistry.discover():
+		if info.id == SeDockView.HOME:
+			_services.areas.push_front(info)
 	_view = auto_free(SeDockView.new(_services))
 	_view.size = Vector2(420, 900)
 	add_child(_view)
@@ -60,6 +64,20 @@ func test_it_says_why_it_could_not() -> void:
 	assert_str(str(greyed["error"])).contains("didn't run")
 	assert_str(str(unknown["error"])).contains("Unknown")
 	assert_str(str(area["error"])).contains("No area")
+
+
+func test_a_key_press_goes_through_godot_s_input() -> void:
+	var reply: Dictionary = await _driver.answer({"do": "key", "keys": "Alt+Shift+3"})
+
+	assert_bool(reply["ok"]).is_true()
+	assert_str(str(reply["state"]["area"])).is_equal("fixture_direct")
+
+
+func test_it_reports_how_long_things_took() -> void:
+	var reply: Dictionary = await _driver.answer({"do": "state"})
+
+	var timings: Dictionary = reply["timings"]
+	assert_bool(timings.has("area refresh")).is_true()
 
 
 func test_a_request_file_is_answered_under_the_same_name() -> void:
