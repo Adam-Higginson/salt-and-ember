@@ -216,6 +216,9 @@ func _settle() -> void:
 			_remove(voice)
 		else:
 			_apply(voice)
+	if _voices.is_empty():
+		# The next track starts ducked or not as things are by then.
+		_duck = _duck_target
 	set_physics_process(not _voices.is_empty())
 
 
