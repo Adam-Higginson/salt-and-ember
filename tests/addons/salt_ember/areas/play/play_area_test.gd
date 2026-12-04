@@ -258,6 +258,19 @@ func test_it_says_where_to_tick_when_it_cant() -> void:
 	assert_str(window.why_not()).contains("every project")
 
 
+# A button as wide as its words once pushed the whole dock wider at half screen.
+func test_nothing_in_it_widens_the_dock() -> void:
+	await _open()
+	# The dock at its narrowest, less the margin each side of an area.
+	var room: float = float(SeStyle.px(SeStyle.DOCK_WIDTH - 2 * SeStyle.SPACE_S))
+	assert_float(_area.get_combined_minimum_size().x).is_less_equal(room)
+
+	_services.commands.run(SePlayArea.MOVE_KEYS)
+	await get_tree().process_frame
+
+	assert_float(_area.get_combined_minimum_size().x).is_less_equal(room)
+
+
 func test_home_offers_playing_from_a_moment() -> void:
 	var view: SeDockView = await _view_of_all()
 

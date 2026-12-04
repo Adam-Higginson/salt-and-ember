@@ -151,9 +151,10 @@ func _build() -> void:
 			services.editor.icon(&"StatusError"),
 			SeCommandButton.new(services.commands, STOP, services.editor))
 	add_child(_broken)
+	# Not the ember one: Play above is already the main action here.
 	_idle = SeNotice.new("Nothing is running. Press Play to start the moment.",
 			services.editor.icon(&"Info"),
-			SeCommandButton.new(services.commands, PLAY, services.editor, true))
+			SeCommandButton.new(services.commands, PLAY, services.editor))
 	add_child(_idle)
 	_facts = _column()
 	_picture_fact = SeFact.new()
@@ -219,11 +220,16 @@ func _show_chosen() -> void:
 	_choose.text = "%s  ▾" % moment.title
 	var scene: String = services.player.scene_of(moment.id)
 	var parts: PackedStringArray = PackedStringArray()
+	var place: String = ""
 	if not scene.is_empty():
-		parts.append("In %s" % SeCatalogPlaces.of(services.catalog).name_of(scene))
+		place = SeCatalogPlaces.of(services.catalog).name_of(scene)
+		parts.append("In %s" % place)
+	var run: String = ""
 	if not moment.run.is_empty():
-		parts.append("runs %s" % _run_title(moment.run))
-	if not moment.chapter.is_empty():
+		run = _run_title(moment.run)
+		parts.append("starts with “%s”" % run)
+	# Not said twice: the workshop's chapter is the place's own name.
+	if not moment.chapter.is_empty() and moment.chapter != place and moment.chapter != run:
 		parts.append(moment.chapter)
 	_about.text = " · ".join(parts)
 	_about.tooltip_text = moment.note
@@ -440,13 +446,21 @@ func _show_keys() -> void:
 		var back: Button = null
 		if _keys.are_ours():
 			said += " Godot's Pause and Stop are on Shift+F7 and Shift+F8 (for every project)."
-			back = SeCommandButton.new(services.commands, KEYS_BACK, services.editor)
+			back = _wrapping(SeCommandButton.new(services.commands, KEYS_BACK, services.editor))
 		_keys_box.add_child(SeNotice.new(said, services.editor.icon(&"StatusSuccess"), back))
 		return
 	_keys_box.add_child(SeNotice.new("Godot uses F7 to pause and F8 to stop, so pressing F8 "
 			+ "closes the game. This moves Godot's two keys to Shift+F7 and Shift+F8, for every "
 			+ "project, from the next game you start.", services.editor.icon(&"StatusWarning"),
-			SeCommandButton.new(services.commands, MOVE_KEYS, services.editor)))
+			_wrapping(SeCommandButton.new(services.commands, MOVE_KEYS, services.editor))))
+
+
+# A button is as wide as its words unless told to wrap them, and these are long
+# enough to push the whole dock wider.
+static func _wrapping(button: Button) -> Button:
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return button
 
 
 # Restart and Replay are F7 and F8 only while Godot isn't using them.

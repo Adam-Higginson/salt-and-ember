@@ -19,9 +19,9 @@ func add(button: Control) -> void:
 	button.custom_minimum_size.y = SeStyle.px(SeStyle.ROW_HEIGHT)
 	var as_button: Button = button as Button
 	if as_button != null:
-		# A narrow dock trims a long label rather than push the others out.
-		as_button.clip_text = true
-		as_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# A narrow dock wraps a long label: it is never cut off, and never
+		# pushes the others out.
+		as_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(button)
 
 
