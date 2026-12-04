@@ -37,7 +37,7 @@ var id: StringName = &"":
 	set(value):
 		prompt = value
 		_redraw()
-## Off: it works once. On: every time (the once-flag is not used).
+## Off: it works once. On: every time.
 @export var repeat: bool = false
 
 ## The conversation to play: a file in [code]data/dialogue[/code]. Empty plays none.
@@ -113,7 +113,7 @@ func story_id() -> StringName:
 	return id
 
 
-## Whether it has been used already (and isn't a [member repeat]).
+## Whether it has been used already, even if it is a [member repeat].
 func has_fired() -> bool:
 	if _fired:
 		return true

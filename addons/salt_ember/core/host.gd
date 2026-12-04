@@ -131,7 +131,8 @@ func _show_dock() -> void:
 
 func _dock_panel(panel: SePanel) -> void:
 	var made: EditorDock = EditorDock.new()
-	made.title = panel.title
+	# Marked as ours, as the other bottom panels are.
+	made.title = "◆ %s" % panel.title
 	made.layout_key = "salt_ember_%s" % panel.id
 	made.default_slot = EditorDock.DOCK_SLOT_BOTTOM
 	made.available_layouts = EditorDock.DOCK_LAYOUT_HORIZONTAL | EditorDock.DOCK_LAYOUT_FLOATING

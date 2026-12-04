@@ -61,6 +61,12 @@ func _init(desk: SeQuestDesk) -> void:
 	refresh()
 
 
+func _notification(what: int) -> void:
+	# What changed while it was out of sight is shown when it is next seen.
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _stale and is_visible_in_tree():
+		_queue_refresh()
+
+
 ## Fills the panel from the desk.
 func refresh() -> void:
 	_queued = false
@@ -384,10 +390,24 @@ func _show_advanced(target: Resource, property: StringName, id_text: String) -> 
 
 # ---- choosing ------------------------------------------------------------------
 
-func _pick(items: Array[SePickerItem], anchor: Control, then: Callable) -> void:
+# [param anchor_of] returns what the picker opens under.
+func _pick(items: Array[SePickerItem], anchor_of: Callable, then: Callable) -> void:
 	_on_pick = then
 	_picker.set_items(items)
-	if anchor != null and anchor.is_inside_tree() and anchor.is_visible_in_tree():
+	_open_picker(anchor_of)
+
+
+# Opened a frame on: a tab just brought up, or a button just made, has no place
+# on screen yet.
+func _open_picker(anchor_of: Callable) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	var found: Variant = anchor_of.call()
+	if not is_instance_valid(found):
+		return
+	var anchor: Control = found
+	if anchor.is_inside_tree() and anchor.is_visible_in_tree():
 		_picker.open_under(anchor)
 
 
@@ -420,7 +440,8 @@ func _ask_check() -> void:
 		return
 	var target: Resource = chosen if chosen != null else made
 	var property: StringName = &"done_when" if chosen != null else &"starts_when"
-	_pick(_desk.check_choices(), _check_button, func(id: String) -> void:
+	_pick(_desk.check_choices(), func() -> Control: return _check_button,
+			func(id: String) -> void:
 			if id == SeQuestDesk.NEW_FLAG:
 				_name_flag(&"check")
 			else:
@@ -434,13 +455,14 @@ func _ask_action() -> void:
 	if _desk.view == SeQuestDesk.View.POINT:
 		var chosen: InteractionPoint = _desk.point()
 		if chosen != null:
-			_pick(_desk.action_choices(), _action_button, func(id: String) -> void:
-					_add_point_action(id))
+			_pick(_desk.action_choices(), func() -> Control: return _action_button,
+					_add_point_action)
 		return
 	var at: QuestStage = _desk.stage() if _desk.view == SeQuestDesk.View.STAGE else null
 	var target: Resource = at if at != null else made
 	var property: StringName = &"on_done" if at != null else &"on_complete"
-	_pick(_desk.action_choices(), _action_button, func(id: String) -> void:
+	_pick(_desk.action_choices(), func() -> Control: return _action_button,
+			func(id: String) -> void:
 			if id == SeQuestDesk.NEW_FLAG:
 				_name_flag(&"action")
 			else:
@@ -505,7 +527,8 @@ func _pick_quest() -> void:
 	var items: Array[SePickerItem] = []
 	for each: Quest in _desk.quests():
 		items.append(SePickerItem.new(String(each.id), _title_of(each), "", String(each.id)))
-	_pick(items, _quest_chip, func(id: String) -> void: _desk.choose(StringName(id)))
+	_pick(items, func() -> Control: return _quest_chip,
+			func(id: String) -> void: _desk.choose(StringName(id)))
 
 
 func _name_flag(part: StringName) -> void:
@@ -572,7 +595,7 @@ func _chooser(shown: String, items: Callable, then: Callable) -> Button:
 	button.clip_text = true
 	button.pressed.connect(func() -> void:
 			var offered: Array[SePickerItem] = items.call()
-			_pick(offered, button, then))
+			_pick(offered, func() -> Control: return button, then))
 	return button
 
 
@@ -602,6 +625,10 @@ func _focus(row: SeNameRow) -> void:
 
 
 func _queue_refresh() -> void:
+	# Out of sight, it does nothing: every edit in the editor would rebuild it.
+	if is_inside_tree() and not is_visible_in_tree():
+		_stale = true
+		return
 	if not _queued:
 		_queued = true
 		refresh.call_deferred()
