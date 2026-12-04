@@ -10,7 +10,10 @@ extends Node
 ##
 ## Requests, by [code]do[/code]:
 ## state; show (bring the dock forward); area {id}; command {id};
-## press {label}; row {title, action?}; type {text}; choose {id};
+## press {label}; row {title, action?}; type {text}; choose {id} (in whichever
+## chooser is open, else the location one);
+## tile {title, action?: activate} (a picture grid's tile); search {text} (the
+## grid's search); drag {title} (a tile, with the mouse, into the 3D view);
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
@@ -107,10 +110,19 @@ func _do(request: Dictionary) -> String:
 		"row":
 			return _row(str(request.get("title", "")), str(request.get("action", "")))
 		"type":
-			_view.location_picker().search(str(request.get("text", "")))
+			_picker().search(str(request.get("text", "")))
 		"choose":
-			if not _view.location_picker().choose(str(request.get("id", ""))):
+			if not _picker().choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
+		"tile":
+			return _tile(str(request.get("title", "")), str(request.get("action", "")))
+		"search":
+			var browser: SeBrowser = _browser()
+			if browser == null:
+				return "No picture grid on screen."
+			browser.search(str(request.get("text", "")))
+		"drag":
+			return await _drag(str(request.get("title", "")))
 		"open":
 			if not _services.open_location(str(request.get("scene", ""))):
 				return "Couldn't open that."
@@ -170,6 +182,70 @@ func _row(title: String, action: String) -> String:
 	return "No row %s on screen." % title
 
 
+# The chooser that's open, or the location one.
+func _picker() -> SePicker:
+	if not _view.location_picker().visible:
+		for node: Node in _view.find_children("*", "PopupPanel", true, false):
+			var picker: SePicker = node as SePicker
+			if picker != null and picker.visible:
+				return picker
+	return _view.location_picker()
+
+
+func _browser() -> SeBrowser:
+	for node: Node in _view.find_children("*", "VBoxContainer", true, false):
+		var browser: SeBrowser = node as SeBrowser
+		if browser != null and browser.is_visible_in_tree():
+			return browser
+	return null
+
+
+func _tile(title: String, action: String) -> String:
+	var browser: SeBrowser = _browser()
+	if browser == null:
+		return "No picture grid on screen."
+	var found: bool = browser.activate(title) if action == "activate" else browser.select(title)
+	return "" if found else "No tile %s in the grid." % title
+
+
+# A real drag with the mouse, from a tile to the middle of the first 3D view.
+func _drag(title: String) -> String:
+	var browser: SeBrowser = _browser()
+	if browser == null or not browser.select(title):
+		return "No tile %s in the grid." % title
+	await get_tree().process_frame
+	var from: Vector2 = browser.tile_centre(title)
+	var view: Control = EditorInterface.get_editor_viewport_3d(0).get_parent() as Control
+	if view == null or not view.is_visible_in_tree():
+		return "The 3D view isn't on screen."
+	var to: Vector2 = view.get_global_rect().get_center()
+	var window: Window = get_window()
+	window.push_input(_click(from, true))
+	var last: Vector2 = from
+	for step: int in range(1, 9):
+		var at: Vector2 = from.lerp(to, step / 8.0)
+		var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+		motion.position = at
+		motion.global_position = at
+		motion.relative = at - last
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		window.push_input(motion)
+		last = at
+		await get_tree().process_frame
+	window.push_input(_click(to, false))
+	return ""
+
+
+func _click(at: Vector2, pressed: bool) -> InputEventMouseButton:
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.position = at
+	click.global_position = at
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	click.pressed = pressed
+	return click
+
+
 # Which main screen is up, what's selected, and whether the dock shows.
 func _screen() -> Dictionary:
 	var selected: PackedStringArray = PackedStringArray()
@@ -188,7 +264,7 @@ func _key(keys: String, target: String) -> String:
 		return "No such key: %s." % keys
 	var window: Window = get_window()
 	if target == "picker":
-		window = _view.location_picker()
+		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
 	for pressed: bool in [true, false]:
@@ -226,7 +302,7 @@ func _screenshot(path: String, target: String) -> String:
 		return "Where to? Give a path."
 	var window: Window = get_window()
 	if target == "picker":
-		window = _view.location_picker()
+		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
 	# The editor only draws when something changes: ask for a fresh frame.

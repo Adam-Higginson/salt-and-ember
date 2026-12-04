@@ -90,6 +90,17 @@ func test_the_location_picker_opens_the_one_chosen() -> void:
 	assert_array(_editor.opened).contains_exactly([LOCATION])
 
 
+func test_the_location_picker_lists_the_recent_ones_first() -> void:
+	var view: SeDockView = await _view()
+	_services.location_opened(LOCATION)
+
+	var items: Array[SePickerItem] = view.location_items()
+
+	assert_str(items[0].id).is_equal(LOCATION)
+	assert_str(items[0].group).is_equal("Recent")
+	assert_str(items[1].group).is_equal("All")
+
+
 func test_unsaved_work_shows_in_the_header_and_footer() -> void:
 	var view: SeDockView = await _view()
 	assert_bool(view.report()["unsaved_dot"]).is_false()
