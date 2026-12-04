@@ -1,0 +1,15 @@
+﻿# Awkward on purpose: tabs, spacing, mixed endings and lines it can't read.
+
+~   start   
+	@wait    1.5   
+	twin   :   Spaced out, with an ’ and a é.   [sound]  
+  something nobody understands
+  # an indented comment
+-    Go on    ->    next
+
+
+~ next
+set   home_fixture_seen   +   2
+@music play harbour
+: Nobody says this.
+->    END

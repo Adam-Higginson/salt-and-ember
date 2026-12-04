@@ -1,3 +1,4 @@
+@tool
 class_name DialogueCondition
 extends RefCounted
 ## Reads the conditions written after a [code]?[/code] in a dialogue script,

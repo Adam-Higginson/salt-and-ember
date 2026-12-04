@@ -1,3 +1,4 @@
+@tool
 class_name Remark
 extends RefCounted
 ## Something said in passing: one section of a file of remarks in

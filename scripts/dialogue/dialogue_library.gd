@@ -1,3 +1,4 @@
+@tool
 class_name DialogueLibrary
 extends RefCounted
 ## Finds conversations by name. Each is a [code].dlg[/code] text file in

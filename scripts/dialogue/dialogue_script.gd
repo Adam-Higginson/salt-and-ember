@@ -1,3 +1,4 @@
+@tool
 class_name DialogueScript
 extends RefCounted
 ## Reads a conversation written as plain text (a [code].dlg[/code] file) into
@@ -38,13 +39,15 @@ extends RefCounted
 
 const _NAME: String = "[a-z_][a-z0-9_.]*"
 
-static var _line_pattern: RegEx = RegEx.create_from_string(
+# The patterns a statement is read by. Public so the workspace's [DlgLine] reads
+# lines exactly as the game does.
+static var line_pattern: RegEx = RegEx.create_from_string(
 		"^(%s)?\\s*:\\s*(.*?)(?:\\s*\\[([a-z_]+)\\])?$" % _NAME)
-static var _choice_pattern: RegEx = RegEx.create_from_string(
+static var choice_pattern: RegEx = RegEx.create_from_string(
 		"^-\\s*(.+?)\\s*->\\s*([A-Za-z_][A-Za-z0-9_.]*)$")
-static var _set_pattern: RegEx = RegEx.create_from_string(
+static var set_pattern: RegEx = RegEx.create_from_string(
 		"^set\\s+(%s)(?:\\s*([+\\-=])\\s*(\\d+))?$" % _NAME)
-static var _name_pattern: RegEx = RegEx.create_from_string("^%s$" % _NAME)
+static var name_pattern: RegEx = RegEx.create_from_string("^%s$" % _NAME)
 static var _tag_pattern: RegEx = RegEx.create_from_string("\\[([^\\]]*)\\]")
 
 
@@ -115,7 +118,7 @@ static func _begin_section(tree: DialogueTree, header: String, number: int, rema
 	var tags_at: int = header.find("[")
 	if tags_at >= 0:
 		name = header.substr(0, tags_at).strip_edges()
-	if _name_pattern.search(name) == null:
+	if name_pattern.search(name) == null:
 		_error(tree, number, "a section needs a name in lower case, like '~ start'")
 		return
 	if tree.sections.has(StringName(name)):
@@ -173,7 +176,7 @@ static func _read_statement(tree: DialogueTree, line: String, number: int,
 		if remarks:
 			_error(tree, number, "a remark can't offer choices")
 			return null
-		var choice: RegExMatch = _choice_pattern.search(line)
+		var choice: RegExMatch = choice_pattern.search(line)
 		if choice == null:
 			_error(tree, number, "a choice is written '- What you say -> section'")
 			return null
@@ -198,7 +201,7 @@ static func _read_statement(tree: DialogueTree, line: String, number: int,
 			return null
 		return step
 	if line.begins_with("set ") or line == "set":
-		var setting: RegExMatch = _set_pattern.search(line)
+		var setting: RegExMatch = set_pattern.search(line)
 		if setting == null:
 			_error(tree, number, "set is written 'set flag', 'set flag + 1' or 'set flag = 3'")
 			return null
@@ -215,14 +218,14 @@ static func _read_statement(tree: DialogueTree, line: String, number: int,
 		return step
 	if line.begins_with("clear ") or line == "clear":
 		var flag: String = line.substr(5).strip_edges()
-		if _name_pattern.search(flag) == null:
+		if name_pattern.search(flag) == null:
 			_error(tree, number, "clear is written 'clear flag'")
 			return null
 		step.kind = DialogueStep.Kind.SET
 		step.flag = StringName(flag)
 		step.amount = 0
 		return step
-	var said: RegExMatch = _line_pattern.search(line)
+	var said: RegExMatch = line_pattern.search(line)
 	if said == null or said.get_string(2).is_empty():
 		_error(tree, number, "can't read '%s'. A line is written 'speaker: words'" % line)
 		return null

@@ -2,9 +2,9 @@
 class_name WorkspaceDialogueIndex
 extends RefCounted
 ## The few facts about a [code].dlg[/code] file the editor workspace lists,
-## read straight from its text. The editor can't run the game's own reader
-## (its static patterns aren't set up outside the game). The full line model
-## is [code]scripts/workspace/dlg/[/code].
+## read straight from its text, which is quicker than parsing every file. The
+## full line model, which does run the game's own reader, is
+## [code]scripts/workspace/dlg/[/code].
 
 
 ## The names of the sections in [param text], in order, once each.
