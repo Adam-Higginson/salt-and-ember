@@ -34,9 +34,10 @@ var moment: StringName = &""
 var now: Dictionary = {}
 ## This run's problems (see [method LinkMessages.problem]), each once.
 var problems: Array[Dictionary] = []
-## When the game connected and when [member now] arrived, from
-## [method Time.get_ticks_msec].
+## When the game connected, when the moment last came up (a restart counts)
+## and when [member now] arrived, from [method Time.get_ticks_msec].
 var started_msec: int = 0
+var moment_msec: int = 0
 var now_msec: int = 0
 
 ## Sends ([param message], [param data]) to the running game and says whether
@@ -50,6 +51,7 @@ func session_started() -> void:
 	broken = false
 	now = {}
 	started_msec = Time.get_ticks_msec()
+	moment_msec = started_msec
 	if not problems.is_empty():
 		problems.clear()
 	problems_changed.emit()
@@ -86,6 +88,7 @@ func receive(message: String, data: Array) -> bool:
 		said = data[0]
 	match message:
 		LinkMessages.STARTED:
+			moment_msec = Time.get_ticks_msec()
 			_set_moment(StringName(str(said.get("moment", ""))))
 		LinkMessages.NOW:
 			now = said

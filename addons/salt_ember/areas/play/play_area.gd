@@ -144,6 +144,9 @@ func _build() -> void:
 	_grid = SeButtonGrid.new(buttons)
 	add_child(_grid)
 	_inside_note = _small()
+	_picture_fact = SeFact.new()
+	_picture_fact.visible = false
+	add_child(_picture_fact)
 
 	add_child(SeSectionHeader.new("Now playing"))
 	_broken = SeNotice.new(
@@ -157,9 +160,6 @@ func _build() -> void:
 			SeCommandButton.new(services.commands, PLAY, services.editor))
 	add_child(_idle)
 	_facts = _column()
-	_picture_fact = SeFact.new()
-	_picture_fact.visible = false
-	add_child(_picture_fact)
 
 	add_child(SeSectionHeader.new("This run"))
 	_problems = _column()
@@ -283,7 +283,7 @@ func _describe(into: Array[Dictionary]) -> void:
 	var story: SeCatalogStory = SeCatalogStory.of(services.catalog)
 	var moment: SeCatalogStory.Moment = story.moment(link.moment)
 	var title: String = moment.title if moment != null else "The game is running"
-	var since: float = (Time.get_ticks_msec() - link.started_msec) / 1000.0
+	var since: float = (Time.get_ticks_msec() - link.moment_msec) / 1000.0
 	into.append(_row(title, &"Play", "Started %s ago" % WorkspaceNowPlaying.clock(since),
 			SeFact.Tone.GOOD))
 	var now: Dictionary = link.now
@@ -565,11 +565,20 @@ func _open_picker() -> void:
 	for chapter: String in chapters:
 		for moment: SeCatalogStory.Moment in story.moments():
 			if moment.chapter == chapter:
-				items.append(SePickerItem.new(String(moment.id), moment.title,
+				items.append(SePickerItem.new(String(moment.id), _under_heading(moment),
 						chapter if not chapter.is_empty() else "Other", String(moment.id)))
 	_picker.set_items(items)
 	if _choose.is_visible_in_tree():
 		_picker.open_under(_choose)
+
+
+# "Home: the opening" under the heading HOME is just "The opening": at half
+# screen the chooser has no room to say it twice.
+static func _under_heading(moment: SeCatalogStory.Moment) -> String:
+	var rest: String = moment.title.trim_prefix(moment.chapter + ": ")
+	if moment.chapter.is_empty() or rest == moment.title or rest.is_empty():
+		return moment.title
+	return rest[0].to_upper() + rest.substr(1)
 
 
 func _on_picked(id: String) -> void:
@@ -609,7 +618,8 @@ func _on_picture_taken(path: String, error: String) -> void:
 	_picture_path = path
 	_picture_error = error
 	if error.is_empty():
-		services.say("Picture saved in %s." % path.get_base_dir())
+		services.say("Picture saved in your Pictures, in the “%s” folder."
+				% path.get_base_dir().get_file())
 	else:
 		services.say("The picture wasn't saved. %s" % error, true)
 	if is_built() and is_visible_in_tree():

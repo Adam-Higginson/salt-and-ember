@@ -48,6 +48,9 @@ func test_a_line_reads_as_who_said_what() -> void:
 			"Warm stones…")).is_equal("Line 3 of 5 · The lantern: “Warm stones…”")
 	assert_str(WorkspaceNowPlaying.line_text({}, "", "Hm.")).is_equal("“Hm.”")
 	assert_str(WorkspaceNowPlaying.line_text({}, "", "")).is_empty()
+	# Between lines (a move or a walk is happening) it isn't "on" a line.
+	assert_str(WorkspaceNowPlaying.line_text({"index": 3, "total": 5}, "", "")) \
+			.is_equal("After line 3 of 5")
 
 
 func test_clocks_and_moves() -> void:

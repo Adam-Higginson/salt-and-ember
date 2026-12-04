@@ -55,6 +55,17 @@ func test_it_keeps_what_the_game_says() -> void:
 	assert_int(_link.problems.size()).is_equal(1)
 
 
+# Now playing says how long ago the moment began, not the game.
+func test_a_moment_starting_again_restarts_its_clock() -> void:
+	_link.session_started()
+	_link.receive(LinkMessages.STARTED, [LinkMessages.started(&"workshop")])
+	_link.moment_msec = 0
+
+	_link.receive(LinkMessages.STARTED, [LinkMessages.started(&"workshop")])
+
+	assert_int(_link.moment_msec).is_greater(0)
+
+
 func test_a_picture_answer_is_passed_on() -> void:
 	var told: Array[String] = []
 	_link.picture_taken.connect(func(path: String, error: String) -> void:

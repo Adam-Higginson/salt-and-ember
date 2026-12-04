@@ -68,6 +68,8 @@ func test_the_picker_groups_moments_by_chapter_and_choosing_one_keeps_it() -> vo
 	var items: Array = _area.picker().se_report()["items"]
 	var workshop: Array = items.filter(func(each: Dictionary) -> bool: return each["id"] == "workshop")
 	assert_str(str(workshop[0]["group"])).is_equal("Workshop")
+	# The heading says "Workshop", so the line doesn't say it again.
+	assert_str(str(workshop[0]["label"])).is_equal("Try things out")
 	assert_bool(_area.picker().choose("workshop")).is_true()
 
 	assert_str(String(_services.workspace.moment)).is_equal("workshop")

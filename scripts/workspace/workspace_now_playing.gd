@@ -31,12 +31,15 @@ static func position_in(document: DlgDocument, section: StringName, line_number:
 
 
 ## "Line 3 of 5 · The lantern: “Warm stones…”", or the parts of it that are
-## known. [param speaker] is the name as said ("The lantern"), or "".
+## known. [param speaker] is the name as said ("The lantern"), or "". With
+## nothing being said it is "After line 3 of 5": the script is doing something
+## else until the next one.
 static func line_text(position: Dictionary, speaker: String, text: String) -> String:
 	var parts: PackedStringArray = PackedStringArray()
-	if not position.is_empty():
-		parts.append("Line %d of %d" % [position["index"], position["total"]])
 	var said: String = text.strip_edges()
+	if not position.is_empty():
+		var format: String = "Line %d of %d" if not said.is_empty() else "After line %d of %d"
+		parts.append(format % [position["index"], position["total"]])
 	if not said.is_empty():
 		said = "“%s”" % said
 		parts.append("%s: %s" % [speaker, said] if not speaker.is_empty() else said)
