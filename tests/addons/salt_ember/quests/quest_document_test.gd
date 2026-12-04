@@ -123,6 +123,19 @@ func test_saving_over_a_change_made_outside_is_refused_until_chosen() -> void:
 	assert_int(document.save()).is_equal(OK)
 
 
+func test_godot_writing_the_quest_itself_counts_as_saving_it() -> void:
+	var document: SeQuestDocument = _open()
+	document.add_stage("Ask your twin")
+	# What Ctrl+S does to a loaded quest, behind the document's back.
+	assert_int(ResourceSaver.save(document.quest, _path)).is_equal(OK)
+
+	assert_bool(document.changed_on_disk()).is_false()
+	assert_bool(document.is_dirty()).is_false()
+	document.add_stage("Look in the crate")
+	assert_int(document.save()).is_equal(OK)
+	assert_bool(document.conflicted).is_false()
+
+
 func test_reading_again_drops_unsaved_stages_and_edits() -> void:
 	var document: SeQuestDocument = _open()
 	var stage: QuestStage = document.add_stage("Kept")

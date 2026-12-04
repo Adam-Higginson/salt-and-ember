@@ -26,6 +26,22 @@ func is_dirty() -> bool:
 	return state_of(quest) != _saved_state
 
 
+## Whether somebody else changed the file. Godot's own save (Ctrl+S) writes a
+## loaded quest too: a file holding just what the quest holds is that, and is
+## taken as saved.
+func changed_on_disk() -> bool:
+	if not super():
+		return false
+	var written: Quest = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Quest
+	if written == null or state_of(written) != state_of(quest):
+		return true
+	_disk_hash = _hash_of(path)
+	_saved_state = state_of(quest)
+	conflicted = false
+	changed.emit()
+	return false
+
+
 func save() -> Error:
 	if changed_on_disk():
 		conflicted = true
