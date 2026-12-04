@@ -505,11 +505,9 @@ func _performance_items(who: StringName) -> Array[SePickerItem]:
 		items.append(SePickerItem.new("=%s" % option.id,
 				ScriptCue.plain_name(ScriptCue.MOTION, String(option.id)),
 				option.group, String(option.id)))
-	if not script.is_here(_panel.location(), who):
-		var where: String = _where()
-		var said: String = "Open %s to see all they can do" % where if not where.is_empty() \
-				else "Open where they are to see all they can do"
-		items.append(SePickerItem.new("@home", said, "More"))
+	if items.is_empty():
+		items.append(SePickerItem.new("@home", "No performances found for them here",
+				"Nothing to pick"))
 	return items
 
 

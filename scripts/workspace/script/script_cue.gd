@@ -37,11 +37,6 @@ const ICONS: Dictionary[StringName, StringName] = {
 	MUSIC: &"AudioStreamMP3", FADE: &"ColorRect", REMEMBER: &"PinPressed", OTHER: &"Tools",
 }
 
-## Performance names the clip's own name doesn't say plainly.
-const PERFORMANCES: Dictionary[String, String] = {
-	"Sitting_Enter": "Sitting down", "Sitting_Exit": "Standing up",
-}
-
 const _FAMILIES: Dictionary[StringName, StringName] = {
 	&"shot": CAMERA, &"anim": PERFORMANCE, &"play": MOVE, &"start": MOVE, &"queue": MOVE,
 	&"place": PLACE, &"face": PLACE, &"hide": PLACE, &"show": PLACE, &"home": PLACE,
@@ -68,7 +63,7 @@ static func plain_name(kind: StringName, id: String) -> String:
 	if kind == PERSON:
 		return "You" if id == "player" else WorkspaceNames.person(StringName(id))
 	if kind == MOTION:
-		return PERFORMANCES.get(id, WorkspaceNames.words(id))
+		return WorkspaceNames.performance(StringName(id))
 	return WorkspaceNames.words(id)
 
 

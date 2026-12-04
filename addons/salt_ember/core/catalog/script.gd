@@ -48,43 +48,36 @@ func person_color(id: StringName) -> Color:
 	return Color.WHITE
 
 
-## What [param who] can be asked to do. With [param location] open, everything
-## their model has; otherwise what conversations already ask for (theirs
-## first).
+## What [param who] can be asked to do: everything their model has in
+## [param location] ([SeCatalogDirect] reads it, open or not), then what
+## conversations already ask of them. Where there's no model to read, what
+## others are asked to do as well.
 func performances(location: String, who: StringName) -> Array[Option]:
 	var found: Array[Option] = []
 	var listed: Dictionary[String, bool] = {}
-	var figure: Node = _person_node(location, who)
-	if figure != null:
-		for clip: String in _clips_of(figure):
-			found.append(_option(StringName(clip), WorkspaceNames.words(clip), "",
-					"They can do"))
-			listed[clip] = true
+	if not location.is_empty():
+		var direct: SeCatalogDirect = SeCatalogDirect.of(owner())
+		for each: SeCatalogDirect.PersonPerformance in direct.performances(location, who):
+			found.append(_option(each.id, each.title, "", "They can do"))
+			listed[String(each.id)] = true
+	var has_model: bool = not found.is_empty()
 	var used: Dictionary = cached(&"anim_used", _read_anim_used)
 	var theirs: PackedStringArray = used.get(String(who), PackedStringArray())
-	var others: PackedStringArray = PackedStringArray()
-	for person: String in used:
-		var clips: PackedStringArray = used[person]
-		if person != String(who):
-			others.append_array(clips)
 	for clip: String in theirs:
 		if not listed.has(clip):
-			found.append(_option(StringName(clip), WorkspaceNames.words(clip), "",
-					"Used before"))
+			found.append(_option(StringName(clip), WorkspaceNames.performance(StringName(clip)),
+					"", "Used before"))
 			listed[clip] = true
-	if figure == null:
-		for clip: String in others:
+	if has_model:
+		return found
+	for person: String in used:
+		var clips: PackedStringArray = used[person]
+		for clip: String in clips:
 			if not listed.has(clip):
-				found.append(_option(StringName(clip), WorkspaceNames.words(clip), "",
-						"Used by others"))
+				found.append(_option(StringName(clip),
+						WorkspaceNames.performance(StringName(clip)), "", "Used by others"))
 				listed[clip] = true
 	return found
-
-
-## Whether [param who] is in the open location at [param location], so that
-## [method performances] knows everything they can do.
-func is_here(location: String, who: StringName) -> bool:
-	return _person_node(location, who) != null
 
 
 ## The location's own sounds, then those in data/audio/sounds.
@@ -210,75 +203,6 @@ func _read_flags() -> Array:
 				WorkspaceNames.words(parts[1].trim_prefix(prefix + "_")),
 				parts[2] if parts.size() > 2 else "", WorkspaceNames.words(prefix)))
 	return options
-
-
-# The node for [param who] in the open location, if [param location] is open.
-func _person_node(location: String, who: StringName) -> Node:
-	var root: Node = owner().editor.edited_root()
-	if root == null or location.is_empty() or root.scene_file_path != location:
-		return null
-	var waiting: Array[Node] = [root]
-	while not waiting.is_empty():
-		var node: Node = waiting.pop_front()
-		var thing: WorkspaceThing = WorkspaceThing.from_node(node, root)
-		if thing.kind == WorkspaceThing.PERSON and thing.id == String(who):
-			return node
-		waiting.append_array(node.get_children())
-	return null
-
-
-# Every animation the person's model can play. Read as properties: in the
-# editor a script without @tool is a placeholder.
-func _clips_of(person: Node) -> PackedStringArray:
-	var files: PackedStringArray = PackedStringArray()
-	var borrowed: PackedStringArray = PackedStringArray()
-	var nodes: Array[Node] = [person]
-	nodes.append_array(person.find_children("*", "", true, false))
-	for node: Node in nodes:
-		var animation_files: Variant = node.get(&"animation_files")
-		if animation_files is PackedStringArray:
-			var more: PackedStringArray = animation_files
-			files.append_array(more)
-		var model: Variant = node.get(&"model")
-		if model is PackedScene:
-			var scene: PackedScene = model
-			files.append(scene.resource_path)
-		var extra: Variant = node.get(&"borrowed")
-		if extra is Dictionary:
-			var clips: Dictionary = extra
-			for clip: Variant in clips:
-				borrowed.append(str(clip))
-		var walk: Variant = node.get(&"walk_animation_from")
-		if walk is String and not str(walk).is_empty():
-			borrowed.append(str(node.get(&"walk_animation")))
-	var found: Dictionary[String, bool] = {}
-	for path: String in files:
-		var inside: PackedStringArray = cached(StringName("clips:" + path), _read_clips.bind(path))
-		for clip: String in inside:
-			found[clip] = true
-	for clip: String in borrowed:
-		found[clip] = true
-	var names: PackedStringArray = PackedStringArray(found.keys())
-	names.sort()
-	return names
-
-
-# The animations a model file holds; none without its art.
-static func _read_clips(path: String) -> PackedStringArray:
-	var names: PackedStringArray = PackedStringArray()
-	if not ResourceLoader.exists(path):
-		return names
-	var scene: PackedScene = load(path) as PackedScene
-	if scene == null:
-		return names
-	var made: Node = scene.instantiate()
-	for node: Node in made.find_children("*", "AnimationPlayer", true, false):
-		for full: String in (node as AnimationPlayer).get_animation_list():
-			var clip: String = full.get_slice("/", 1) if full.contains("/") else full
-			if clip != "RESET" and not clip.to_lower().contains("tpose"):
-				names.append(clip)
-	made.free()
-	return names
 
 
 # The sounds of the location's SoundCues nodes, as @sound names them.
