@@ -197,10 +197,9 @@ class Job extends Node:
 
 
 	func _a_camera() -> Camera3D:
-		for node: Node in root.find_children("*", "Camera3D", true, false):
-			if node.name == "OverYourShoulder":
-				return node as Camera3D
-		var cameras: Array[Node] = root.find_children("*", "Camera3D", true, false)
+		for node: Node in root.find_children("OverYourShoulder", "Camera3D", true, true):
+			return node as Camera3D
+		var cameras: Array[Node] = root.find_children("*", "Camera3D", true, true)
 		return cameras[0] as Camera3D if not cameras.is_empty() else null
 
 

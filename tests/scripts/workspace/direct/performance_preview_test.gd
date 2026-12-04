@@ -68,6 +68,19 @@ func test_the_double_plays_a_clip_round_without_changing_the_shared_one() -> voi
 	assert_int(animator.get_animation(&"Wave").loop_mode).is_equal(Animation.LOOP_NONE)
 
 
+func test_the_double_plays_even_where_its_place_is_frozen() -> void:
+	_build()
+	# As the kitchen's twin is while the island is what you are playing.
+	_world.process_mode = Node.PROCESS_MODE_DISABLED
+
+	_preview.show_on(_figure)
+
+	var double: Node3D = _preview.double_node()
+	assert_bool(double.can_process()).is_true()
+	# Its own walk-and-idle code stays out of the way of the clip.
+	assert_bool(double.is_processing()).is_false()
+
+
 func test_stopping_removes_the_double_and_is_safe_to_repeat() -> void:
 	_build()
 	_preview.show_on(_figure)

@@ -51,6 +51,11 @@ func show_on(figure: Node3D, animator: Node = null) -> bool:
 		return false
 	_double.name = "%sPreview" % figure.name
 	parent.add_child(_double)
+	# A CharacterModel's own _process walks or idles it, over whatever we play.
+	# In the editor it is already off; this keeps it off anywhere.
+	_double.set_process(false)
+	# And it plays even where the real one's parent is frozen.
+	_double.process_mode = Node.PROCESS_MODE_ALWAYS
 	_double.transform = figure.transform
 	_animator = _find_animator(_double)
 	if _animator == null:

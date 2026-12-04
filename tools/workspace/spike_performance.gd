@@ -57,9 +57,7 @@ class Job extends Node:
 
 	func _try(preview: PerformancePreview, picture: ShotPicture, figure: Node3D) -> void:
 		var name: String = String(root.get_path_to(figure)).replace("/", "_")
-		var animator: Node = figure.get_parent().get_node_or_null("Animator")
-		if animator == null:
-			animator = figure.get_parent().get_parent().get_node_or_null("Animator")
+		var animator: Node = _animator_of(figure)
 		var pose: ShotPose = _looking_at(figure)
 		var world: World3D = root.get_world_3d()
 		_report.call("keep", await picture.take(world, pose), "%s_before" % name)
@@ -90,16 +88,30 @@ class Job extends Node:
 		_report.call("keep", await picture.take(world, pose), "%s_after" % name)
 
 
-	# Every CharacterModel, and every dressed model with a CrewAnimator beside it.
+	# Every CharacterModel, and the model of everyone else with an Animator (the
+	# heron's is two nodes down, at Model/Meshy).
 	func _figures() -> Array[Node3D]:
 		var found: Array[Node3D] = []
 		for node: Node in root.find_children("*", "Node3D", true, false):
 			if node is CharacterModel:
 				found.append(node as Node3D)
-			elif node is ThirdPartyModel and not node.get_parent() is CharacterModel \
-					and node.get_parent().get_node_or_null("Animator") != null:
-				found.append(node as Node3D)
+		for node: Node in root.find_children("Animator", "Node", true, false):
+			var figure: Node3D = PerformancePreview.figure_in(node.get_parent())
+			if figure != null and not found.has(figure):
+				found.append(figure)
 		return found
+
+
+	# The Animator of the person the figure belongs to, if they have one.
+	func _animator_of(figure: Node3D) -> Node:
+		var person: Node = figure.get_parent()
+		for level: int in 2:
+			if person == null:
+				break
+			if person.has_node("Animator"):
+				return person.get_node("Animator")
+			person = person.get_parent()
+		return null
 
 
 	# A pose just in front of the character, looking at its chest.

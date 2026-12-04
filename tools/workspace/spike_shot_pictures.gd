@@ -77,9 +77,10 @@ class Job extends Node:
 		queue_free()
 
 
+	# Only what the scene saved: Terrain3D and the HUD make cameras of their own.
 	func _shots() -> Array[Node3D]:
 		var found: Array[Node3D] = []
-		for node: Node in root.find_children("*", "Node3D", true, false):
+		for node: Node in root.find_children("*", "Node3D", true, true):
 			if node is Camera3D or (node is Marker3D and node.is_in_group(ShotCues.GROUP)):
 				found.append(node as Node3D)
 		return found
