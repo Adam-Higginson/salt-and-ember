@@ -1,24 +1,21 @@
-[gd_resource type="Resource" script_class="Quest" format=3]
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://cxccy0pfeflno"]
 
-[ext_resource type="Script" path="res://scripts/story/quest/quest.gd" id="1_quest"]
-[ext_resource type="Script" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
-[ext_resource type="Script" path="res://scripts/story/quest/quest_action.gd" id="3_action"]
-[ext_resource type="Script" path="res://scripts/story/quest/give_item_action.gd" id="4_give"]
-
-[sub_resource type="Resource" id="Give_herring"]
-script = ExtResource("4_give")
-item = &"herring"
-count = 1
-take = false
+[ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1_quest"]
+[ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="3_action"]
+[ext_resource type="Script" uid="uid://bgubpxeiamu2x" path="res://scripts/story/quest/give_item_action.gd" id="4_give"]
 
 [sub_resource type="Resource" id="Stage_asked"]
 script = ExtResource("2_stage")
 id = &"asked"
 done_when = "home_asked"
-on_done = Array[ExtResource("3_action")]([])
 hint_target = &"twin"
 nudge = &"nudge_asked"
 journal = "Your twin wants a fish and herbs for the stew."
+
+[sub_resource type="Resource" id="Give_herring"]
+script = ExtResource("4_give")
+item = &"herring"
 
 [sub_resource type="Resource" id="Stage_fish"]
 script = ExtResource("2_stage")
@@ -33,7 +30,6 @@ journal = "The fisherman has the fish."
 script = ExtResource("2_stage")
 id = &"herbs"
 done_when = "home_herbs"
-on_done = Array[ExtResource("3_action")]([])
 hint_target = &"gardener"
 nudge = &"nudge_herbs"
 journal = "Thyme and parsley from the gardener's beds."
@@ -42,7 +38,6 @@ journal = "Thyme and parsley from the gardener's beds."
 script = ExtResource("2_stage")
 id = &"chain"
 done_when = "home_chain"
-on_done = Array[ExtResource("3_action")]([])
 hint_target = &"summit_chain"
 nudge = &"nudge_chain"
 journal = "A hand on the great chain at the summit."
@@ -51,14 +46,12 @@ journal = "A hand on the great chain at the summit."
 script = ExtResource("2_stage")
 id = &"bells"
 done_when = "home_bells"
-on_done = Array[ExtResource("3_action")]([])
 journal = "Wait for the sundown bells."
 
 [sub_resource type="Resource" id="Stage_stew"]
 script = ExtResource("2_stage")
 id = &"stew"
 done_when = "home_stew"
-on_done = Array[ExtResource("3_action")]([])
 hint_target = &"twin"
 nudge = &"nudge_stew"
 journal = "Back to the cottage for the stew."
@@ -66,8 +59,6 @@ journal = "Back to the cottage for the stew."
 [sub_resource type="Resource" id="Stage_boat"]
 script = ExtResource("2_stage")
 id = &"boat"
-done_when = ""
-on_done = Array[ExtResource("3_action")]([])
 hint_target = &"boat"
 journal = "Down to the boat."
 
@@ -77,7 +68,5 @@ id = &"home_errand"
 title = "The last evening"
 journal = "Your twin's stew wants a fish, herbs, and the round you've done a hundred times."
 priority = 10
-starts_when = ""
 remarks = &"home_errand"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_chain"), SubResource("Stage_bells"), SubResource("Stage_stew"), SubResource("Stage_boat")])
-on_complete = Array[ExtResource("3_action")]([])
