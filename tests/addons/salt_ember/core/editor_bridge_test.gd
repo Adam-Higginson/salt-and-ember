@@ -34,10 +34,18 @@ func test_a_mark_comes_down_on_the_floor() -> void:
 
 
 func test_people_are_looked_through() -> void:
-	_solid(CharacterBody3D.new(), Vector3(1, 2, 1), Vector3(0, 1, 2))
+	# An islander is a still body, the player a walking one.
+	var still: StaticBody3D = StaticBody3D.new()
+	_solid(still, Vector3(1, 2, 0.4), Vector3(0, 1, 2.5))
+	var someone: Node3D = Node3D.new()
+	_room.add_child(someone)
+	var walking: CharacterBody3D = CharacterBody3D.new()
+	_solid(walking, Vector3(1, 2, 0.4), Vector3(0, 1, 1.5))
+	walking.reparent(someone)
 	await _settle()
 
-	var at: Vector3 = _editor.ground_hit(Vector3(0, 2, 4), Vector3(0, -1, -2))
+	var people: Array[Node] = [still, someone]
+	var at: Vector3 = _editor.ground_hit(Vector3(0, 2, 4), Vector3(0, -1, -2), people)
 
 	assert_vector(at).is_equal_approx(Vector3(0, 0, 0), Vector3.ONE * 0.01)
 

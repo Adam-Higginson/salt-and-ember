@@ -340,6 +340,8 @@ Each item lists its riskiest part. Do that first, with the fallback named.
 
 ## Direct: what the spikes found (#351)
 
+These are the findings the area was built from. Where its advice differs from the **Direct** bullets above, the bullets say what was built.
+
 Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). Taken over runs before and after the workspace plugin landed, often with other editors and a game running, so read the times as high rather than low. To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
 
 The helpers the area builds on are in `scripts/workspace/direct/`:

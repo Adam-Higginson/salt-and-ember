@@ -150,6 +150,20 @@ func test_stop_looking_leaves_a_view_you_have_moved() -> void:
 	assert_vector(_editor.camera.global_position).is_equal_approx(moved, Vector3.ONE * 0.001)
 
 
+func test_a_camera_shot_after_a_marker_leaves_your_view_where_it_is() -> void:
+	_editor.preview = auto_free(CheckBox.new())
+	var marker: Node3D = _room.get_node("Shots/Door") as Node3D
+	_choose("Shots/Door")
+	await _director.look_through(marker)
+	_choose("Shots/Wide")
+	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)
+
+	_director.stop_looking()
+
+	assert_vector(_editor.camera.global_position).is_equal_approx(
+			marker.global_position, Vector3.ONE * 0.001)
+
+
 func test_nothing_new_is_made_while_looking_through_a_shot() -> void:
 	_editor.preview = auto_free(CheckBox.new())
 	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)
@@ -166,6 +180,7 @@ func test_a_new_mark_goes_where_the_view_s_middle_lands() -> void:
 
 	assert_vector(mark.global_position).is_equal_approx(Vector3(1, 0, 1), Vector3.ONE * 0.001)
 	assert_bool(mark.is_in_group(WorkspaceThing.MARKS_GROUP)).is_true()
+	assert_array(_editor.looked_through).contains_exactly([_room.get_node("Visitor")])
 
 
 func test_someone_is_put_on_a_mark_and_undone() -> void:

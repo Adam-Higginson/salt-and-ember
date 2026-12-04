@@ -19,6 +19,8 @@ var panel: Control = null
 var preview: CheckBox = null
 ## Where a look into the open location comes down, or null.
 var hit: Variant = null
+## The nodes the last [method ground_hit] was told to look through.
+var looked_through: Array[Node] = []
 ## The animations opened, as "player:animation".
 var animations: Array[String] = []
 
@@ -98,7 +100,8 @@ func preview_box() -> CheckBox:
 	return preview
 
 
-func ground_hit(_from: Vector3, _direction: Vector3) -> Variant:
+func ground_hit(_from: Vector3, _direction: Vector3, through: Array[Node] = []) -> Variant:
+	looked_through = through
 	return hit
 
 

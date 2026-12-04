@@ -74,13 +74,8 @@ func _init(services: SeServices, first: String = "Line's shot") -> void:
 	add_child(_caption)
 	_notice = SeNotice.new()
 	add_child(_notice)
-	# Play's link to the game, once the workspace has one (#350).
-	var link: Variant = services.get(&"link")
-	if link is Object:
-		_link = link
-	if _link != null and _link.has_signal(&"now_changed"):
-		_link.connect(&"now_changed", _on_now_changed)
-	services.scene_edited.connect(refresh)
+	# Deferred: Godot says so in the middle of reloading a location, too.
+	services.scene_edited.connect(refresh, CONNECT_DEFERRED)
 	services.workspace.location_changed.connect(refresh.unbind(1))
 	services.workspace.running_changed.connect(refresh.unbind(1))
 
@@ -113,8 +108,25 @@ func set_mode(wanted: StringName) -> void:
 	refresh()
 
 
+## Follows [param link], Play's link to the running game. Without this, the
+## services' own is taken as soon as they have one.
+func follow(link: Object) -> void:
+	if _link != null or link == null:
+		return
+	_link = link
+	if link.has_signal(&"now_changed"):
+		link.connect(&"now_changed", _on_now_changed)
+	if link.has_signal(&"running_changed"):
+		link.connect(&"running_changed", _on_now_changed.unbind(1))
+
+
 ## Draws what it should be showing now.
 func refresh() -> void:
+	# Looked up here: the link may be given to the services after this is made.
+	var found: Variant = _services.get(&"link")
+	if found is Object:
+		var link: Object = found
+		follow(link)
 	if not is_inside_tree() or not is_visible_in_tree():
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
@@ -146,7 +158,8 @@ func refresh() -> void:
 func se_report() -> Dictionary:
 	return {
 		"kind": "monitor", "mode": _switch.se_report()["selected"],
-		"showing": _on_screen != null, "shot": String(_on_screen.name) if _on_screen != null else "",
+		"showing": is_instance_valid(_on_screen),
+		"shot": String(_on_screen.name) if is_instance_valid(_on_screen) else "",
 		"caption": _caption.text if _caption.visible else "",
 		"scrub": _scrub.value if _scrub.visible else -1.0,
 		"notice": _notice.se_report() if _notice.visible else {},
@@ -195,7 +208,9 @@ func _find(id: String) -> Node3D:
 	for thing: WorkspaceThing in SeCatalogDirect.of(_services.catalog) \
 			.shots(_services.workspace.location):
 		if thing.id == id:
-			return root.get_node_or_null(NodePath(thing.node_path)) as Node3D
+			var found: Node3D = root.get_node_or_null(NodePath(thing.node_path)) as Node3D
+			# One that's on its way out can't be looked from.
+			return found if found != null and found.is_inside_tree() else null
 	return null
 
 

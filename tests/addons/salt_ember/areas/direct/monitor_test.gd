@@ -4,6 +4,14 @@ extends GameTestSuite
 
 const PATH: String = "res://scenes/direct_monitor_room.tscn"
 
+## Play's link to the game, as the monitor reads it.
+class FakeLink extends RefCounted:
+	signal now_changed
+	signal running_changed(running: bool)
+	var running: bool = false
+	var now: Dictionary = {}
+
+
 var _editor: SeFakeEditor
 var _services: SeServices
 var _monitor: SeMonitor
@@ -58,10 +66,47 @@ func test_a_shot_somewhere_else_offers_to_open_it() -> void:
 	assert_str(str(notice["action"])).starts_with("Open ")
 
 
+func test_it_survives_the_location_being_reloaded() -> void:
+	_monitor.show_line_shot(PATH, "wide")
+	var old: Node = _editor.root
+	# Godot takes the old location out of the tree before the new one is in.
+	remove_child(old)
+
+	await assert_error(_monitor.refresh).is_success()
+	assert_bool(_monitor.se_report()["showing"]).is_false()
+
+	old.free()
+	_editor.root = _build_room()
+	await assert_error(_monitor.refresh).is_success()
+
+	assert_str(str(_monitor.se_report()["shot"])).is_equal("Wide")
+
+
 func test_live_with_nothing_running_says_to_play() -> void:
 	_monitor.set_mode(SeMonitor.LIVE)
 
 	assert_str(str(_monitor.se_report()["notice"])).contains("Play a moment")
+
+
+func test_live_follows_the_game_s_shot_and_how_far_its_move_is() -> void:
+	var link: FakeLink = FakeLink.new()
+	_monitor.follow(link)
+	_monitor.set_mode(SeMonitor.LIVE)
+	assert_str(str(_monitor.se_report()["notice"])).contains("Play a moment")
+
+	link.running = true
+	link.now = {"shot": "wide", "clips": [{"name": "push_in", "pos": 2.0, "length": 2.0}]}
+	link.now_changed.emit()
+
+	assert_str(str(_monitor.se_report()["shot"])).is_equal("Wide")
+	assert_str(str(_monitor.se_report()["caption"])).contains("Live")
+	assert_vector(_camera().global_position).is_equal_approx(
+			Vector3(0, 1, 1), Vector3.ONE * 0.001)
+
+	link.running = false
+	link.running_changed.emit(false)
+
+	assert_bool(_monitor.se_report()["showing"]).is_false()
 
 
 func _camera() -> Camera3D:

@@ -142,15 +142,19 @@ func preview_box() -> CheckBox:
 
 ## Where someone could stand along a line from [param from] towards [param
 ## direction] in the open location, or null: the first solid thing it meets, or
-## the ground below it if that is a wall or a side. People
-## ([CharacterBody3D]s) are looked through.
-func ground_hit(from: Vector3, direction: Vector3) -> Variant:
+## the ground below it if that is a wall or a side. The bodies of [param
+## through] (people) are looked through.
+func ground_hit(from: Vector3, direction: Vector3, through: Array[Node] = []) -> Variant:
 	var root: Node3D = edited_root() as Node3D
 	if root == null:
 		return null
 	var skip: Array[RID] = []
-	for body: Node in root.find_children("*", "CharacterBody3D", true, false):
-		skip.append((body as CharacterBody3D).get_rid())
+	for node: Node in through:
+		var inside: Array[Node] = node.find_children("*", "CollisionObject3D", true, false)
+		inside.append(node)
+		for body: Node in inside:
+			if body is CollisionObject3D:
+				skip.append((body as CollisionObject3D).get_rid())
 	var along: Vector3 = direction.normalized()
 	var met: Dictionary = _ray(root, from, from + along * 100.0, skip)
 	if met.is_empty():

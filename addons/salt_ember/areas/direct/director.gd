@@ -172,11 +172,13 @@ func look_through(target: Node3D = null) -> void:
 ## Back to your own view. After a marker shot, only if you haven't moved from
 ## where it put you.
 func stop_looking() -> void:
+	# Read first: unticking Preview clears the look.
+	var target: Node = node_at(_looking)
 	_untick_preview()
 	var camera: Camera3D = _services.editor.view_camera()
-	if camera != null and _where_put(camera):
+	if target != null and not target is Camera3D and camera != null and _where_put(camera):
 		_steer(_view_before)
-	_steered = false
+		_steered = false
 	if _looking.is_empty():
 		return
 	_looking = ""
@@ -211,7 +213,7 @@ func new_mark(title: String) -> Node3D:
 	if camera == null or _refuse(mark_problem(title)):
 		return null
 	var view: Transform3D = camera.global_transform
-	var hit: Variant = _services.editor.ground_hit(view.origin, -view.basis.z)
+	var hit: Variant = _services.editor.ground_hit(view.origin, -view.basis.z, _people())
 	var change: SceneChange = StageEdits.new_mark(root(), title,
 			StageEdits.mark_placement(view, hit))
 	_services.editor.commit(change)
@@ -347,6 +349,17 @@ func _refuse(problem: String) -> bool:
 	return true
 
 
+# The nodes of everyone in the location.
+func _people() -> Array[Node]:
+	var found: Array[Node] = []
+	for thing: WorkspaceThing in SeCatalogDirect.of(_services.catalog) \
+			.people(_services.workspace.location):
+		var person: Node = node_at(thing.node_path)
+		if person != null:
+			found.append(person)
+	return found
+
+
 # Your own view's camera, or null (said) if there isn't one or it's showing a
 # shot.
 func _own_view() -> Camera3D:
@@ -418,6 +431,8 @@ func _on_selection_changed(thing: WorkspaceThing) -> void:
 
 func _on_location_changed(_path: String) -> void:
 	stop_preview()
+	# The view you had was another location's.
+	_steered = false
 	if not _looking.is_empty():
 		_looking = ""
 		looking_changed.emit()
