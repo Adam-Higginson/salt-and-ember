@@ -104,5 +104,6 @@ func _on_faded() -> void:
 
 # Stands at [member hand_at] on the mooring.
 func _stand_at_mooring() -> void:
-	if mooring != null:
+	# Put off from _ready: the scene may be gone again by now.
+	if mooring != null and is_inside_tree():
 		global_position = mooring.to_global(hand_at)

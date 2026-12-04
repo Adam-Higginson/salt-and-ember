@@ -188,6 +188,9 @@ static func measure(prop: Node3D, terrain: Terrain3D) -> Vector2:
 
 
 func _snap() -> void:
+	# The scene may be gone again by now (a moment started straight away).
+	if not is_inside_tree():
+		return
 	var prop: Node3D = get_parent() as Node3D
 	var terrain: Terrain3D = get_tree().get_first_node_in_group(GROUND_GROUP) as Terrain3D
 	if prop != null and terrain != null:
