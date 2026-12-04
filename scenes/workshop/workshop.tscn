@@ -16,6 +16,7 @@
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_horizon_color = Color(0.72, 0.68, 0.62, 1)
 ground_horizon_color = Color(0.72, 0.68, 0.62, 1)
+ground_bottom_color = Color(0.5, 0.47, 0.43, 1)
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMaterial")
@@ -165,7 +166,7 @@ mesh = SubResource("BenchMesh")
 shape = SubResource("BenchShape")
 
 [node name="Table" type="StaticBody3D" parent="."]
-position = Vector3(2, 0.4, -3.2)
+position = Vector3(1.3, 0.4, -5.4)
 
 [node name="Mesh" type="MeshInstance3D" parent="Table"]
 mesh = SubResource("TableMesh")
@@ -276,11 +277,11 @@ transform = Transform3D(0.7926, -0.1991, 0.5763, 0, 0.9452, 0.3266, -0.6097, -0.
 transform = Transform3D(0.7241, -0.1057, 0.6815, 0, 0.9882, 0.1533, -0.6897, -0.111, 0.7156, 0.2, 1.6, 0.8)
 
 [node name="AtTheWindow" type="Marker3D" parent="Shots" groups=["shots"]]
-transform = Transform3D(0.7719, 0.1136, -0.6255, 0, 0.9839, 0.1787, 0.6357, -0.1379, 0.7595, 0.8, 1.9, -1)
+transform = Transform3D(0.9037, 0.0703, -0.4223, 0, 0.9864, 0.1642, 0.4281, -0.1484, 0.8915, 2, 1.8, -0.8)
 
 [node name="LowAndWide" type="Camera3D" parent="Shots" groups=["shots"]]
-transform = Transform3D(0.7071, -0.0258, -0.7066, 0, 0.9993, -0.0366, 0.7071, 0.0258, 0.7066, -5.2, 0.9, 3.6)
-fov = 62
+transform = Transform3D(0.9013, -0.0559, -0.4297, 0, 0.9917, -0.1289, 0.4333, 0.1162, 0.8937, -2.4, 0.8, 2.2)
+fov = 55
 
 [node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
 libraries/ = SubResource("WorkshopClips")
