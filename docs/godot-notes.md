@@ -1312,3 +1312,11 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 **Headless Godot doesn't fail loudly.** `godot_console.exe --headless` ends with exit code 0 even when a script has a parse error, so you have to read what it prints. `tools/studio/studio.sh` does, for `--import`, the story checker and `--quit-after`.
 
 **A missing resource isn't always a "Parse Error".** A `load()` of a file that isn't there prints a plain `ERROR: Resource file not found:` or `ERROR: Failed loading resource:`, and the game carries on. A scene that still points at a missing file also prints a `Parse Error` line for it. The studio's checks look for all of these.
+
+## Music and sound (#353)
+
+**Audio buses.** The **Audio** panel at the bottom of the editor shows the mixing desk: each strip is a bus, and a player sends its sound to one. `Music` is the score's, so its volume or an effect there changes all music and nothing else.
+
+**An autoload outlives scenes.** `Audio` (Project Settings > Globals) is a node that stays when the scene changes, which is why music carries on from one scene into the next.
+
+**Raw paths and `uid://`.** `@export_file` saves a picked file as a `uid://`. `@export_file_path` saves the `res://` path as written, which `ExportList` needs to find third-party files in a build.

@@ -323,7 +323,7 @@ You will take one tiny new thing through steps 1 to 4: read its brief, sort it, 
 
 **The brief.** Step 1, written for you this time:
 
-> **The stuck gate.** An old gate stands across the path above the jetty cottage. As you walk up to it, your twin calls out that it sticks. It creaks, then swings open, and it stays open.
+> **The stuck gate.** An old gate stands across the path above the jetty cottage. As you walk up to it, your twin calls out that it sticks. Your lantern looks worried. The gate swings open, and it stays open.
 
 #### 1. Sort it
 
@@ -332,7 +332,7 @@ Put each of these in a pile before you open the answer: **build today**, **missi
 1. Something standing across the path.
 2. Your twin's line as you walk up.
 3. The game remembering that the gate is open.
-4. The creak.
+4. The lantern looking worried.
 5. The gate swinging open.
 
 <details>
@@ -343,7 +343,7 @@ Put each of these in a pile before you open the answer: **build today**, **missi
 | 1 | Build today | A stand-in box |
 | 2 | Build today | A trigger that plays a section of a `.dlg` file |
 | 3 | Build today | A flag |
-| 4 | Missing lever | `@sound` is a real command, but nothing on the home island listens for it |
+| 4 | Missing lever | `@look` is a real command, but nothing on the home island listens for it |
 | 5 | New kind of thing | No piece you can drag in opens or moves when a flag is set. The treasure chest is the nearest: it stays open once its own flag is set |
 
 You couldn't have known 4 and 5 without trying. That's normal. Sort by your best guess and let the build show you the rest. Claude's sort in step 2 is there to catch these early.
@@ -379,7 +379,7 @@ flag home_gate_open The old gate on the path is open (the second editor exercise
 ```
 ~ start
 twin: Mind the old gate. It sticks.
-@sound creak
+@look lantern worried
 set home_gate_open
 ```
 
@@ -413,8 +413,8 @@ In the picture: **1** `GateStandIn` in the Scene dock, **2** the slab, **3** the
 
 ![Your twin's line as you reach the slab](img/editor-guide/game-gate.jpg)
 
-- **You should see** your twin's line, with the white slab beside you. Press E. The log then shows `@sound creak` and `flag home_gate_open = 1`.
-- **Gap one: no creak.** The log shows the command ran, and nothing played. That is the missing lever.
+- **You should see** your twin's line, with the white slab beside you. Press E. The log then shows `@look lantern worried` and `flag home_gate_open = 1`.
+- **Gap one: no worried look.** The log shows the command ran, and the lantern's face didn't change. That is the missing lever.
 - **Gap two: the slab doesn't move,** and you can walk straight through it. Nothing reads `home_gate_open`. That is the new kind of thing.
 - **If your twin says nothing:** check the spelling of `old_gate` in **Cutscene**, and that the file is in `data/dialogue/`.
 
@@ -429,7 +429,7 @@ Fill in the two forms from "The forms" below: one missing lever, one new kind of
 <details>
 <summary>How they might read</summary>
 
-**Missing lever:** I tried `@sound creak` in `old_gate.dlg` on the home island and expected to hear a creak. The log shows the command ran, with no sound.
+**Missing lever:** I tried `@look lantern worried` in `old_gate.dlg` on the home island and expected the lantern to look worried. The log shows the command ran, and the face didn't change.
 
 **New kind of thing:**
 - **What the player sees and does:** a gate that swings open when its flag is set. It is already open if you come back later.
@@ -439,7 +439,7 @@ Fill in the two forms from "The forms" below: one missing lever, one new kind of
 
 </details>
 
-**Don't send these two.** They are practice. The `@sound` gap is real, and Claude already has it on a list.
+**Don't send these two.** They are practice. The `@look` gap is real, and it is listed under Known limits.
 
 **What comes back for a new kind** is a plan that starts with the list of fields, before anything is built. For the gate it might read:
 
@@ -574,6 +574,8 @@ twin: Evening.                   someone speaks
 @place twin demo_seat_right      put someone on a mark
 @anim twin Sitting_Idle loop     play an animation (add hold or loop)
 @shot demo_wide cut              move the camera to a shot (cut, or glide without it)
+@music sunset_sit 2.0            start a music track, fading in over 2 seconds
+@sound confirm                   play a sound once
 @wait 1.5                        wait
 @walk fisherman some_mark        walk to a mark; the script waits
 @home twin                       hand someone back to their routine
@@ -592,13 +594,33 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game, or `run <file>` in the console |
 
-- **If a command does nothing on the home island:** fifteen of the forty commands have no handler there and are skipped without a word. The ones you might reach for are `@sound`, `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **If a command does nothing on the home island:** fourteen of the forty-one commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
 - **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
 - **If a mark or shot isn't found:** the node isn't in the group (a mark is a Marker3D; a shot is a Camera3D or Marker3D), or its name changed. The checker lists it.
 - **The game uses only a shot camera's place, angle and Fov.** Its other settings (near, far, effects) stay yours in the editor.
 - **Someone stays where the cutscene left them** until you write `@home <who>`.
+
+### Music and sound
+
+Music has its own player that is always on, so it works in every scene and carries on from a cutscene into play until a cue changes it.
+
+| To do this | Write this |
+|---|---|
+| Start a track (whatever was on goes in half a second) | `@music sunset_sit` or `@music sunset_sit 3.0` (seconds to fade in; 0 is at once) |
+| Change from one track to another, overlapping | `@music crossfade sunset_sit 4.0` |
+| Silence | `@music stop` or `@music stop 4.0` (seconds to fade out) |
+| A one-off sound | `@sound bell` |
+
+- **Without a number** a start takes 1 second, a crossfade 2 and a stop 2. The script doesn't wait for the music: add `@wait` if it should.
+- **Naming the track that's already on does nothing.** It never starts again from the top.
+- **Make a track:** right-click `data/audio/music` > **Create New** > **Resource...** > **MusicTrack**. The file name is what the script says (`my_tune.tres` is `@music my_tune`). In the Inspector set **Title**, **Recording** (pick the sound file), **Loop** and **Volume Db**.
+- **Duck under dialogue:** tick **Duck Under Dialogue** on a track and it drops by **Duck Db** while words are on screen.
+- **Make a sound:** the same, in `data/audio/sounds`, choosing **SoundClip**. A scene's own `SoundCues` sound of the same name still wins there.
+- **Third-party recordings** must be written as their full `res://assets/third_party/...` path, which picking the file in the Inspector does.
+- **F8 (replay)** puts back whatever was on when that part first began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game or a loaded voyage does the same.
+- **If you hear nothing:** the checker lists a misspelt name. A third-party recording that isn't on this machine is silent without complaint.
 
 ## Quests
 
@@ -647,7 +669,7 @@ A beat is a story moment you can start at. Beats are files in `data/beats/`.
 
 ## The checker
 
-It reads every `.dlg` file, script and scene and lists each name that leads nowhere: flags, sections, marks, shots, clips, quests and animations.
+It reads every `.dlg` file, script and scene and lists each name that leads nowhere: flags, sections, marks, shots, clips, quests, animations, music tracks and sounds.
 
 - **In the editor:** open `tools/story/check_for_problems.gd`, then **File > Run** (Ctrl+Shift+X).
 - **In PowerShell:** the command in step 7 of the exercise.
@@ -669,7 +691,10 @@ Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Aud
 - `checkpoint` refuses files over 50 MB.
 
 - A new quest's lantern lines (**Remarks** and **Nudge**) need Claude to list the file in a script first.
-- Fifteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
+- Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
+- The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
+- Music isn't saved with the voyage: a loaded game is quiet until a cue asks for music.
+- `@music` can't be put on a Timeline: only a `.dlg` can start it.
 - `@shot` only works on foot.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
