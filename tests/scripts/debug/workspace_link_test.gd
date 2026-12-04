@@ -58,6 +58,12 @@ func test_the_editors_messages_call_what_the_keys_call() -> void:
 	assert_bool(link.receive("restart", [])).is_true()
 	assert_bool(link.receive("start", [{"moment": "home_stew", "run": "stew"}])).is_true()
 
+	# Nothing is done while the message is being handed over (it can arrive in
+	# the middle of any script), only once that has finished.
+	assert_array(Array(hub.asked)).is_empty()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 	assert_array(Array(hub.asked)).is_equal(["replay", "restart", "start"])
 	assert_str(String(hub.wanted.moment)).is_equal("home_stew")
 	assert_str(hub.wanted.run).is_equal("stew")

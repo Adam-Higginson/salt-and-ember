@@ -71,12 +71,16 @@ func _process(delta: float) -> void:
 
 ## Acts on a message from the editor, named without its "salt_ember:" start.
 ## Returns whether it was one of ours.
+##
+## The work is done a moment later, never here: the debugger hands a message
+## over in the middle of whatever script is running, and loading a scene from
+## there pulls the nodes out from under it.
 func receive(message: String, data: Array) -> bool:
 	var full: String = "%s:%s" % [LinkMessages.CAPTURE, message]
 	if full == LinkMessages.REPLAY:
-		hub.replay_cutscene()
+		hub.replay_cutscene.call_deferred()
 	elif full == LinkMessages.RESTART:
-		hub.restart_beat()
+		hub.restart_beat.call_deferred()
 	elif full == LinkMessages.START:
 		var first: Variant = data[0] if not data.is_empty() else null
 		var request: LaunchRequest = null
@@ -86,7 +90,7 @@ func receive(message: String, data: Array) -> bool:
 		if request == null:
 			report("The editor asked to start a moment without naming one.")
 		else:
-			hub.start_launch(request)
+			hub.start_launch.call_deferred(request)
 	else:
 		return false
 	return true
