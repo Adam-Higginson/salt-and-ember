@@ -8,6 +8,7 @@ extends VBoxContainer
 signal card_chosen(card_id: int)
 signal words_committed(line_id: int, words: String)
 signal typed
+signal history_asked(redo: bool)
 signal speaker_pressed(line_id: int, anchor: Control)
 signal chip_pressed(card_id: int, line_id: int, anchor: Control)
 signal performance_asked(card_id: int, anchor: Control)
@@ -145,6 +146,7 @@ func _add_card(card: ScriptView.Card) -> void:
 	shown.chosen.connect(func() -> void: card_chosen.emit(card.id))
 	shown.menu_pressed.connect(func(at: Vector2) -> void: menu_asked.emit(card.id, at))
 	shown.focus_entered.connect(func() -> void: card_chosen.emit(card.id))
+	shown.set_meta(&"card_id", card.id)
 	_cards[card.id] = shown
 	add_child(shown)
 
@@ -210,6 +212,7 @@ func _words(line_id: int, text: String, hint: String) -> SeWordsField:
 	field.committed.connect(func(words: String) -> void:
 			words_committed.emit(line_id, words))
 	field.typed.connect(typed.emit)
+	field.history_asked.connect(history_asked.emit)
 	_fields[line_id] = field
 	return field
 

@@ -275,7 +275,7 @@ static func _read_clips(path: String) -> PackedStringArray:
 	for node: Node in made.find_children("*", "AnimationPlayer", true, false):
 		for full: String in (node as AnimationPlayer).get_animation_list():
 			var clip: String = full.get_slice("/", 1) if full.contains("/") else full
-			if clip != "RESET":
+			if clip != "RESET" and not clip.to_lower().contains("tpose"):
 				names.append(clip)
 	made.free()
 	return names

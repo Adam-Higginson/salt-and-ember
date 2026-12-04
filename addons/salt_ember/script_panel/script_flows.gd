@@ -438,7 +438,7 @@ func _people_items(prefix: String) -> Array[SePickerItem]:
 	for person: SeCatalogScript.Option in _script_catalog().speakers():
 		var in_it: bool = here.has(person.id)
 		var item: SePickerItem = SePickerItem.new(prefix + String(person.id), person.title,
-				"In this conversation" if in_it else "Everyone", String(person.id))
+				"Speaking here" if in_it else "Everyone", String(person.id))
 		(items if in_it else rest).append(item)
 		has_player = has_player or person.id == &"player"
 	# You never speak a line, but you walk, look and sit.
@@ -504,7 +504,7 @@ func _performance_items(who: StringName) -> Array[SePickerItem]:
 	for option: SeCatalogScript.Option in script.performances(_panel.location(), who):
 		items.append(SePickerItem.new("=%s" % option.id,
 				ScriptCue.plain_name(ScriptCue.MOTION, String(option.id)),
-				"%s: %s" % [_person(who), option.group.to_lower()], String(option.id)))
+				option.group, String(option.id)))
 	if not script.is_here(_panel.location(), who):
 		var where: String = _where()
 		var said: String = "Open %s to see all they can do" % where if not where.is_empty() \

@@ -311,6 +311,7 @@ func apply(step: ScriptStep, edit: bool = false) -> bool:
 		return false
 	if not step.is_empty() and step.focus_id != 0:
 		show_line(step.focus_id, edit)
+	_keep_keyboard()
 	_queue_refresh()
 	return true
 
@@ -383,6 +384,7 @@ func keep_mine() -> void:
 		return
 	_commit_typing()
 	_document.keep_mine()
+	_keep_keyboard()
 	_comparing = false
 	services.say("Keeping yours. Save to write it over what's on disk.")
 	_queue_refresh()
@@ -397,6 +399,7 @@ func take_theirs() -> void:
 	_comparing = false
 	_selected = 0
 	_shown_key = ""
+	_keep_keyboard()
 	services.say("Took what's on disk. Undo brings yours back.")
 	_queue_refresh()
 
@@ -490,7 +493,8 @@ func _drive_click(label: String, nth: int) -> String:
 		if button.disabled:
 			return "%s is greyed out." % label
 		await _bring_into_view(button)
-		SeDriver.click(button)
+		button.grab_focus()
+		button.pressed.emit()
 		return ""
 	return "No button %s on screen." % label
 
@@ -502,9 +506,12 @@ func _drive_words(card: int, nth: int) -> String:
 			.filter(func(node: Node) -> bool: return node is SeWordsField)
 	if nth >= fields.size():
 		return "Card %d has no words %d." % [card, nth]
-	var field: Control = fields[nth] as Control
+	var field: SeWordsField = fields[nth] as SeWordsField
 	await _bring_into_view(field)
-	SeDriver.click(field, MOUSE_BUTTON_LEFT, Vector2(12, 8))
+	# As a click on the words does: the card is chosen and the box opens.
+	var card_id: int = _cards.get_child(card).get_meta(&"card_id")
+	select_card(card_id)
+	field.begin_edit()
 	return ""
 
 
@@ -536,20 +543,20 @@ func _add_commands() -> void:
 			build()))
 	commands.add(SeCommand.new(COMMAND_CHOOSE, "Choose a conversation", _choose)
 			.with_icon(&"Load"))
-	commands.add(SeCommand.new(COMMAND_SAVE, "Save", save)
+	commands.add(SeCommand.new(COMMAND_SAVE, "Save the conversation", save)
 			.with_keys(KEY_MASK_CTRL | KEY_S)
 			.with_tooltip("write this conversation to its file")
 			.keys_only_when(has_focus_inside)
 			.when(can_save))
-	commands.add(SeCommand.new(COMMAND_UNDO, "Undo", undo)
+	commands.add(SeCommand.new(COMMAND_UNDO, "Undo in the conversation", undo)
 			.with_keys(KEY_MASK_CTRL | KEY_Z)
 			.keys_only_when(has_focus_inside)
 			.when(func() -> bool: return _document != null and _document.can_undo()))
-	commands.add(SeCommand.new(COMMAND_REDO, "Redo", redo)
+	commands.add(SeCommand.new(COMMAND_REDO, "Redo in the conversation", redo)
 			.with_keys(KEY_MASK_CTRL | KEY_Y)
 			.keys_only_when(has_focus_inside)
 			.when(func() -> bool: return _document != null and _document.can_redo()))
-	commands.add(SeCommand.new(COMMAND_REDO_TOO, "Redo", redo)
+	commands.add(SeCommand.new(COMMAND_REDO_TOO, "Redo in the conversation", redo)
 			.with_keys(KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_Z)
 			.keys_only_when(has_focus_inside)
 			.when(func() -> bool: return _document != null and _document.can_redo()))
@@ -627,6 +634,11 @@ func _connect_cards() -> void:
 			_flows.add_reply(card_id))
 	_cards.reply_menu_asked.connect(_flows.reply_menu)
 	_cards.menu_asked.connect(_flows.card_menu)
+	_cards.history_asked.connect(func(again: bool) -> void:
+			if again:
+				redo()
+			else:
+				undo())
 
 
 # ---- redrawing ---------------------------------------------------------------
@@ -642,6 +654,16 @@ func _refresh() -> void:
 	_queued = false
 	if not _built:
 		return
+	# Redrawing replaces what was clicked (a pill, a chip), and the keyboard goes
+	# with it. It must stay in the panel, or the next Ctrl+Z would undo something
+	# in the scene.
+	var had_keyboard: bool = has_focus_inside()
+	_redraw()
+	if had_keyboard:
+		_keep_keyboard()
+
+
+func _redraw() -> void:
 	_location = SeCatalogScript.of(services.catalog).location_for(_conversation,
 			services.workspace.location) if not _conversation.is_empty() else ""
 	_refresh_toolbar_and_commands()
@@ -665,7 +687,6 @@ func _refresh() -> void:
 # words being typed unless the conversation itself did.
 func _draw_cards() -> void:
 	if _cards_key() != _shown_key:
-		var had_focus: bool = has_focus_inside()
 		var at: int = _scroll.scroll_vertical
 		# Words still being typed go in before their field goes.
 		_commit_typing()
@@ -673,10 +694,6 @@ func _draw_cards() -> void:
 		_cards.show_cards(_document.model, _section, services.catalog,
 				SeScriptNames.new(services, _location))
 		_scroll.set_deferred(&"scroll_vertical", at)
-		# A redraw must not drop the keyboard out of the panel, or the next
-		# Ctrl+Z would undo something in the scene.
-		if had_focus and not has_focus_inside():
-			grab_focus()
 	if _selected != 0 and card_by_id(_selected) == null:
 		_selected = 0
 	_cards.select(_selected)
@@ -854,9 +871,14 @@ func _leave_document() -> void:
 	_document = null
 
 
+# Taking what's being typed closes its box, which would drop the keyboard.
 func _commit_typing() -> void:
-	if _cards != null:
-		_cards.commit_all()
+	if _cards == null:
+		return
+	var had_keyboard: bool = has_focus_inside()
+	_cards.commit_all()
+	if had_keyboard:
+		_keep_keyboard()
 
 
 func _writable() -> bool:
@@ -882,7 +904,15 @@ func _step_through(back: bool) -> void:
 	else:
 		services.say("%s: %s." % ["Undid" if back else "Redid", label])
 		show_line(focus)
+	_keep_keyboard()
 	_queue_refresh()
+
+
+# A choice made in a popup or a banner leaves the keyboard nowhere: bring it
+# back, so that the next Ctrl+Z means the conversation and not the scene.
+func _keep_keyboard() -> void:
+	if is_visible_in_tree() and not has_focus_inside():
+		grab_focus()
 
 
 # A moment that runs this conversation, best the one where the open location is;

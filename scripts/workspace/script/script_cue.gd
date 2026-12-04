@@ -18,7 +18,7 @@ const PAUSE: StringName = &"pause"
 const SOUND: StringName = &"sound"
 const MUSIC: StringName = &"music"
 const FADE: StringName = &"fade"
-const FLAG: StringName = &"flag"
+const REMEMBER: StringName = &"flag"
 const OTHER: StringName = &"other"
 
 ## The kinds a name is asked for.
@@ -34,7 +34,7 @@ const TRACK: StringName = &"music"
 const ICONS: Dictionary[StringName, StringName] = {
 	CAMERA: &"Camera3D", PERFORMANCE: &"CharacterBody3D", MOVE: &"AnimationPlayer",
 	PLACE: &"Marker3D", PAUSE: &"Timer", SOUND: &"AudioStreamPlayer",
-	MUSIC: &"AudioStreamMP3", FADE: &"ColorRect", FLAG: &"PinPressed", OTHER: &"Tools",
+	MUSIC: &"AudioStreamMP3", FADE: &"ColorRect", REMEMBER: &"PinPressed", OTHER: &"Tools",
 }
 
 ## Performance names the clip's own name doesn't say plainly.
@@ -53,7 +53,7 @@ const _FAMILIES: Dictionary[StringName, StringName] = {
 ## Which family the statement [param line] belongs to.
 static func family(line: DlgLine) -> StringName:
 	if line.kind == DlgLine.Kind.SET:
-		return FLAG
+		return REMEMBER
 	if line.kind == DlgLine.Kind.CUE:
 		return _FAMILIES.get(line.verb, OTHER)
 	return OTHER

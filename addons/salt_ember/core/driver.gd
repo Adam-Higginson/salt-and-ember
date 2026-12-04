@@ -20,7 +20,8 @@ extends Node
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
 ## screenshot {path, target: editor | dock | picker};
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
-## state. Neither saves anything.
+## state. Neither saves anything. focus does what coming back to the editor
+## does (files changed outside are noticed).
 ##
 ## A panel outside the dock registers with [method add_panel]: it is reported
 ## under [code]panels[/code], takes [code]panel {id, act, ...}[/code] requests in
@@ -59,25 +60,6 @@ func _ready() -> void:
 ## [code]se_popup() -> Window[/code].
 func add_panel(id: String, panel: Control) -> void:
 	_panels[id] = panel
-
-
-## A real click on [param control], at its middle or at [param at] within it.
-static func click(control: Control, button: MouseButton = MOUSE_BUTTON_LEFT,
-		at: Vector2 = Vector2(-1, -1)) -> void:
-	var window: Window = control.get_window()
-	var position: Vector2 = control.get_global_rect().position \
-			+ (control.size / 2.0 if at.x < 0.0 else at)
-	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
-	motion.position = position
-	motion.global_position = position
-	window.push_input(motion)
-	for pressed: bool in [true, false]:
-		var event: InputEventMouseButton = InputEventMouseButton.new()
-		event.position = position
-		event.global_position = position
-		event.button_index = button
-		event.pressed = pressed
-		window.push_input(event)
 
 
 ## Types [param text] into whatever has the keyboard in [param window].
@@ -141,6 +123,8 @@ func _do(request: Dictionary) -> String:
 	match what:
 		"state":
 			return ""
+		"focus":
+			get_window().focus_entered.emit()
 		"show":
 			_services.commands.run(&"dock.show")
 		"area":

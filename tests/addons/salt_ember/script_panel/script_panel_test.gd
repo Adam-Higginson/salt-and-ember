@@ -190,6 +190,65 @@ func test_playing_saves_first_and_starts_where_the_conversation_plays() -> void:
 	assert_str(note.run).is_equal("workshop.start")
 
 
+func test_clicking_words_opens_them_to_type_and_chooses_the_card() -> void:
+	var panel: SeScriptPanel = await _laid_out()
+	var line: DlgLine = panel.model().sections()[0].statements[2]
+	var field: SeWordsField = panel.card_view().field_for(line.id)
+
+	await _click(field)
+
+	assert_bool(field.is_editing()).is_true()
+	var selected: bool = _cards(panel)[1]["selected"]
+	assert_bool(selected).is_true()
+
+
+func test_ctrl_z_straight_after_adding_a_line_takes_the_line_back() -> void:
+	var panel: SeScriptPanel = await _laid_out()
+	panel.grab_focus()
+	_run(SeScriptPanel.COMMAND_LINE)
+	await _settle()
+	# The new line is open to type into.
+	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(TextEdit)
+
+	await _press(KEY_Z, true)
+
+	assert_int(_cards(panel).size()).is_equal(2)
+	assert_str(panel.model().text()).is_equal(TEXT)
+	assert_bool(panel.has_focus_inside()).is_true()
+
+
+func test_undo_takes_typing_back_before_it_means_the_conversation() -> void:
+	var panel: SeScriptPanel = await _laid_out()
+	var line: DlgLine = panel.model().sections()[0].statements[1]
+	var field: SeWordsField = panel.card_view().field_for(line.id)
+	await _click(field)
+
+	# Nothing typed yet: the words aren't blanked.
+	await _press(KEY_Z, true)
+	assert_str(field.current_text()).is_equal("First.")
+
+	await _click(field)
+	SeDriver.type_text(get_tree().root, "New words.")
+	await _press(KEY_ENTER, false)
+
+	assert_str(panel.model().text()).contains("twin: New words.")
+	assert_bool(panel.has_focus_inside()).is_true()
+
+
+func test_the_keyboard_stays_after_a_section_is_clicked() -> void:
+	_write(TEXT + "\n~ later\ntwin: Third.\n")
+	var panel: SeScriptPanel = await _laid_out()
+	var pill: Button = null
+	for node: Node in panel.find_children("*", "Button", true, false):
+		if (node as Button).text == "Later":
+			pill = node as Button
+
+	await _click(pill)
+
+	assert_str(String(panel.section())).is_equal("later")
+	assert_bool(panel.has_focus_inside()).is_true()
+
+
 func test_a_conversation_that_has_gone_says_so_and_offers_another() -> void:
 	var panel: SeScriptPanel = _panel()
 
@@ -213,6 +272,41 @@ func _open() -> SeScriptPanel:
 	assert_bool(panel.open_file(_path)).is_true()
 	panel.refresh_now()
 	return panel
+
+
+# Open at half-screen width with everything in its place, so it can be clicked.
+func _laid_out() -> SeScriptPanel:
+	var panel: SeScriptPanel = _open()
+	panel.size = Vector2(900.0, 700.0)
+	await _settle()
+	return panel
+
+
+func _settle() -> void:
+	for frame: int in 3:
+		await get_tree().process_frame
+
+
+func _click(control: Control) -> void:
+	var at: Vector2 = control.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		get_viewport().push_input(event, true)
+	await _settle()
+
+
+func _press(key: Key, ctrl: bool) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = key
+		event.ctrl_pressed = ctrl
+		event.pressed = pressed
+		get_viewport().push_input(event)
+	await _settle()
 
 
 func _cards(panel: SeScriptPanel) -> Array:

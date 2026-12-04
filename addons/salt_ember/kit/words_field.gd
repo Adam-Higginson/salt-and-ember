@@ -11,6 +11,9 @@ signal committed(text: String)
 signal closed
 ## Something was typed: [method pending] may now say otherwise.
 signal typed
+## Undo or redo was pressed with nothing typed to take back or put back, so it
+## means whatever holds these words.
+signal history_asked(redo: bool)
 
 var words: String = ""
 ## Whether it can be typed into.
@@ -61,6 +64,8 @@ func begin_edit() -> void:
 	_edit.scroll_fit_content_height = true
 	_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_edit.text = words
+	# Or the first undo would empty the box: filling it counts as a step.
+	_edit.clear_undo_history()
 	_edit.gui_input.connect(_on_edit_input)
 	_edit.focus_exited.connect(_on_focus_exited)
 	_edit.text_changed.connect(typed.emit)
@@ -121,14 +126,35 @@ func _on_label_input(event: InputEvent) -> void:
 
 func _on_edit_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null or not key.pressed:
 		return
-	if key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER:
+	var redo: bool = key.is_action_pressed(&"ui_redo", true, true)
+	var undo: bool = key.is_action_pressed(&"ui_undo", true, true)
+	if (redo and not _edit.has_redo()) or (undo and not _edit.has_undo()):
 		_edit.accept_event()
-		commit.call_deferred()
+		history_asked.emit.call_deferred(redo)
+	elif key.echo:
+		return
+	elif key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER:
+		_edit.accept_event()
+		_finish.call_deferred(true)
 	elif key.keycode == KEY_ESCAPE:
 		_edit.accept_event()
-		cancel.call_deferred()
+		_finish.call_deferred(false)
+
+
+# Closing from the keyboard leaves the keyboard on whatever holds these words,
+# so that the next key (Ctrl+Z, say) still means this place.
+func _finish(keep: bool) -> void:
+	var holder: Control = get_parent() as Control
+	while holder != null and holder.focus_mode == Control.FOCUS_NONE:
+		holder = holder.get_parent() as Control
+	if keep:
+		commit()
+	else:
+		cancel()
+	if holder != null and holder.is_inside_tree():
+		holder.grab_focus()
 
 
 func _on_focus_exited() -> void:

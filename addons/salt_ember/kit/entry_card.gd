@@ -13,7 +13,7 @@ signal who_pressed
 ## The ⋯ button was pressed; [param at] is where to open a menu, on screen.
 signal menu_pressed(at: Vector2)
 
-const WHO_WIDTH: int = 92
+const WHO_WIDTH: int = 108
 
 var body: VBoxContainer
 var selected: bool = false:
@@ -46,6 +46,7 @@ func _init(who: String = "", who_color: Color = Color.WHITE, who_hint: String = 
 	_who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_who.custom_minimum_size.x = SeStyle.px(WHO_WIDTH)
 	_who.clip_text = true
+	_who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_who.mouse_filter = Control.MOUSE_FILTER_STOP if who_clickable else Control.MOUSE_FILTER_PASS
 	_who.focus_mode = Control.FOCUS_ALL if who_clickable else Control.FOCUS_NONE
 	_who.pressed.connect(who_pressed.emit)
@@ -76,7 +77,8 @@ func _init(who: String = "", who_color: Color = Color.WHITE, who_hint: String = 
 
 func set_who(who: String, color: Color = Color.WHITE, hint: String = "") -> void:
 	_who.text = who
-	_who.tooltip_text = hint
+	# A long name is trimmed on the card, so the hint says it whole.
+	_who.tooltip_text = "%s\n%s" % [who, hint] if not hint.is_empty() else who
 	for name: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color",
 			&"font_focus_color", &"font_hover_pressed_color"]:
 		_who.add_theme_color_override(name, color)
