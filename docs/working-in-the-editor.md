@@ -69,6 +69,7 @@ In PowerShell, in the workspace folder:
 - **One command at a time.** A second one started while another is running is refused.
 - **Where checkpoints go:** only to a private repository of yours on GitHub, checked before every send. If it can't be checked (no internet), the checkpoint is still saved, and says it isn't backed up.
 - **Art isn't in checkpoints.** New or changed art is only safe once it's in the art repository: ask Claude to back it up (it does that from your workspace only when you say so). `go-back` tells you if the art has moved since, and leaves it alone.
+- **Godot tidies other files when you save.** Saving a scene can rewrite files you didn't touch (IDs, a material's settings), so a checkpoint may list more files than you changed. It's harmless. When you publish, Claude says which files are your work and which are Godot's tidying.
 - **Not covered:** edits you haven't saved in Godot; ignored folders (`.godot` is rebuilt, and new art is as above); your save games (Godot keeps them outside the project); anything since the last successful backup, if the PC is lost.
 - **A new PC, or a broken workspace:** Claude can rebuild it from the backup (`studio setup <folder> --from-backup <address>`).
 
@@ -113,7 +114,7 @@ In the picture: **1** `Terrain` in the Scene dock, **2** the tools on the left e
 
 1. In the FileSystem dock open `scenes/props/home/home_island.tscn`.
 2. In the Scene dock click `Terrain`. It has a padlock, so clicks in the 3D view pass through it; pick it in the dock.
-3. In the Scene dock click `JettyCottage`, press F to fly there, then click `Terrain` again.
+3. In the Scene dock click `JettyCottage`, move the mouse over the 3D view and press F to fly there (or use **View** > **Focus Selection** above the 3D view), then click `Terrain` again.
 4. On the left edge of the 3D view, click **Paint Texture** (hover to see the names).
 5. In the **Terrain3D** panel at the bottom, click **Worn earth**.
 6. Drag on the grass behind the cottage (the side away from its door).
@@ -172,7 +173,7 @@ Leave **Remarks**, **Nudge** and **Hint Target** empty for now (see "Known limit
 
 8. Open `scenes/prototype/intro/home_waters.tscn`.
 9. Drag `scenes/story/story_trigger.tscn` from the FileSystem dock onto the `CutsceneDemo` node in the Scene dock.
-10. With the new `StoryTrigger` selected, open **Transform** in the Inspector and set **Position** to `31.7`, `3.5`, `22.5`. That is a point on the path, about ten steps up from the seats. Press F to fly there.
+10. With the new `StoryTrigger` selected, open **Transform** in the Inspector and set **Position** to `31.7`, `3.5`, `22.5`. That is a point on the path, about ten steps up from the seats. Move the mouse over the 3D view and press F to fly there.
 11. Set **Done** to `home_first_steps`.
 12. Press Ctrl+S.
 
@@ -387,7 +388,7 @@ set home_gate_open
 4. In Godot open `scenes/prototype/intro/home_waters.tscn`.
 5. In the Scene dock right-click `CutsceneDemo` > **Add Child Node**, type `MeshInstance3D` and press **Create**.
 6. In the Inspector click the empty **Mesh** slot and choose **New BoxMesh**. Click the box picture that appears, and set **Size** to `0.3`, `1.5`, `2`.
-7. Open **Transform** and set **Position** to `31.7`, `4.3`, `22.5`. Press F to fly there.
+7. Open **Transform** and set **Position** to `31.7`, `4.3`, `22.5`. Move the mouse over the 3D view and press F to fly there.
 8. In the Scene dock right-click the new node > **Rename**, and name it `GateStandIn`.
 
 **The trigger.**
