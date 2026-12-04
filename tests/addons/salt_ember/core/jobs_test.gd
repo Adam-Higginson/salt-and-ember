@@ -40,6 +40,8 @@ func test_a_program_is_run_and_its_output_read() -> void:
 
 	await _until_done(1)
 
+	if _done.is_empty():
+		return
 	var result: SeJobs.Result = _done[0]
 	assert_int(result.exit_code).is_equal(0)
 	assert_str(result.output).contains(str(Engine.get_version_info()["major"]))
@@ -53,5 +55,9 @@ func _slowly(answer: String) -> String:
 func _until_done(count: int) -> void:
 	var deadline: int = Time.get_ticks_msec() + 20000
 	while _done.size() < count and Time.get_ticks_msec() < deadline:
+		# run_tests.sh doesn't wait for the real clock between frames, and
+		# gdUnit's own time limit counts game time: without this sleep a job
+		# taking a second uses all of it up.
+		OS.delay_msec(10)
 		await get_tree().process_frame
 	assert_int(_done.size()).is_greater_equal(count)
