@@ -58,7 +58,7 @@ Use these words in the UI, and only these. Code names can differ, as the table s
 | Interaction point | Something you press E at | the existing trigger and interact system |
 | Checkpoint, Backup, Updates | Studio | `studio` commands |
 
-People are named as the player knows them ("Your twin", "The lantern"), using one map from speaker id to name that `Catalog` builds from `data/characters` and the registry.
+People are named as the player knows them ("Your twin", "The lantern"), from one place: `WorkspaceNames.person` (a few set names such as "Your twin", else the person's `display_name` in `data/people`, which is where names live; `data/characters` holds looks).
 
 ## Code layout
 
@@ -76,9 +76,11 @@ tests/scripts/workspace/      tests for the above
 docs/workspace/guide/<area>.md   the user's guide, one file per area
 ```
 
-- **Areas are discovered, not listed.** The dock scans `areas/*/` for `*_area.gd` and sorts by each area's `ORDER`. Adding an area touches no shared file.
-- **Standards:** `tests/code_standards_test.gd` checks `res://addons/salt_ember` as well, from #349 on. `addons/salt_ember/` is ours and may be edited; the rule against editing `addons/` covers third-party add-ons.
-- **Exports:** the export presets exclude `addons/salt_ember/*`. #349 checks that an export still builds.
+- **Areas are discovered, not listed.** The dock scans `areas/*/` for `*_area.gd` and sorts by each area's `ORDER` (Home 10, Story 20, Direct 30, Audio 40, World 50, Play 60, Studio 70). Adding an area touches no shared file.
+- **Everything the plugin runs is `@tool`**, including `scripts/workspace/` and anything it calls elsewhere in `scripts/`. In the editor, a script without it never sets up its `static var`s, and a resource made from it loads as a placeholder: its properties can be read (`resource.get(&"title")`), but calling its methods fails. So the plugin reads the game's resources by property, and reads scenes and `.dlg` files with its own `@tool` readers.
+- **`plugin.gd` is only Godot's way in.** It starts and stops `SeHost` (`core/host.gd`), which refuses to start headless; a test covers that.
+- **Standards:** `tests/code_standards_test.gd` checks `res://addons/salt_ember` as well, from #349 on, and `project.godot` turns warnings-as-errors back on for that folder (Godot skips `addons/` by default). `addons/salt_ember/` is ours and may be edited; the rule against editing `addons/` covers third-party add-ons.
+- **Exports:** the export presets exclude `addons/salt_ember/*` and `ExportList` leaves it out. #349 checks that an export still builds.
 
 ## Shared services (`core/`)
 
@@ -190,6 +192,7 @@ Feedback goes in the dock (a notice, a banner, the status line), never as a moda
   - **If no:** pick other keys, shown on the buttons.
 - `painted_look.gd` also uses F7 for its look toggle. That moves to a command in World (#355) with another key.
 - In the editor, the dock's commands handle the same keys and send them over `Link`, so buttons and keys do the same thing.
+- **The dock's own keys:** Alt+Shift+E shows it, and Alt+Shift+1 to 7 show the areas (their `ORDER` / 10). Ctrl+Alt is avoided: Godot uses some of it, and on a UK keyboard AltGr is Ctrl+Alt.
 
 ## Studio
 

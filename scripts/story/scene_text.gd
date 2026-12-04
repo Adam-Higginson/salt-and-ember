@@ -1,3 +1,4 @@
+@tool
 class_name SceneText
 extends RefCounted
 ## A scene (a [code].tscn[/code] file) read as plain text, never loaded: its
