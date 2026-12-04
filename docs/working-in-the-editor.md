@@ -719,6 +719,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
+- [Audio](workspace/guide/audio.md): hear music and sounds, and put them into conversations and onto timelines.
 
 ## Known limits (4 December 2026)
 
@@ -738,6 +739,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
 - `@music` can't be put on a Timeline: only a `.dlg` can start it.
+- The workspace's Audio tab can't yet show what the running game is playing, or play from the panel.
 - `@shot` only works on foot.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
