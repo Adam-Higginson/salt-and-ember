@@ -58,7 +58,7 @@ Don't save at the end if you don't want to keep it. The quest file itself is wri
 1. Open the **workshop** from the location at the top of the Salt & Ember panel.
 2. **Story** > **Quests** > **New quest**. Type `Fetch the lantern oil` and press **Enter**.
 3. On the left, type `Ask your twin` under the stages and press **Enter**.
-4. Beside **Complete when**, press **Add** and choose **Twin** under **Talk to someone here**.
+4. Beside **Complete when**, press **Add** and choose **Your twin** under **Talk to someone here**.
 5. Add a second stage: `Look in the crate`.
 6. In the **Scene** panel, click **Crate**. Back in the Quest panel, press **New interaction point**.
 7. Click **Look in the crate** on the left, press **Add** beside **Complete when**, and choose your new point under **Use something here**.
