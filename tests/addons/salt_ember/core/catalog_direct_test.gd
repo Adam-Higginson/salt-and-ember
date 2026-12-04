@@ -124,6 +124,64 @@ func test_someone_with_no_art_has_no_performances() -> void:
 	assert_array(found).is_empty()
 
 
+func test_what_a_containing_scene_changes_about_someone_is_kept() -> void:
+	# As the islanders: their model and borrowed clips are chosen where they're put.
+	var suffix: String = "%s_%d" % [OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+	var own: String = "user://catalog_person%s.tscn" % suffix
+	var islanders: String = "user://catalog_islanders%s.tscn" % suffix
+	var place: String = "user://catalog_place%s.tscn" % suffix
+	_write(own, """[gd_scene format=3]
+
+[node name="Someone" type="Node3D"]
+
+[node name="Meshy" type="Node3D" parent="."]
+""")
+	_write(islanders, """[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="%s" id="1"]
+[ext_resource type="Resource" path="res://data/people/heron.tres" id="2"]
+
+[node name="Islanders" type="Node3D"]
+
+[node name="Visitor" parent="." instance=ExtResource("1")]
+person = ExtResource("2")
+
+[node name="Meshy" parent="Visitor" index="0"]
+editor_description = "chosen where they're put"
+
+[editable path="Visitor"]
+""" % own)
+	_write(place, """[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="%s" id="1"]
+
+[node name="Place" type="Node3D"]
+
+[node name="Islanders" parent="." instance=ExtResource("1")]
+""" % islanders)
+
+	var people: Array[ScenePeople.Found] = ScenePeople.of(place)
+
+	assert_array(people).has_size(1)
+	assert_str(people[0].path).is_equal("Islanders/Visitor")
+	assert_str(people[0].scene).is_equal(own)
+	var changes: Array[ScenePeople.Change] = ScenePeople.changes_to(people[0])
+	var meshy: Array = changes.filter(func(change: ScenePeople.Change) -> bool:
+			return change.property == &"editor_description")
+	assert_array(meshy).has_size(1)
+	var change: ScenePeople.Change = meshy[0]
+	assert_str(String(change.node)).is_equal("Meshy")
+	assert_str(str(change.value)).is_equal("chosen where they're put")
+	for file: String in [own, islanders, place]:
+		DirAccess.remove_absolute(file)
+
+
+func test_someone_only_placed_needs_no_scene_loaded() -> void:
+	for person: ScenePeople.Found in ScenePeople.of(WORKSHOP):
+		if person.id == &"twin":
+			assert_array(person.within).is_empty()
+
+
 func test_a_typed_title_wins_over_the_node_s_name() -> void:
 	var root: Node3D = _open(Node3D.new())
 	var shot: Camera3D = Camera3D.new()
@@ -195,6 +253,12 @@ var person: Resource
 	library.add_animation(&"RESET", Animation.new())
 	player.add_animation_library(&"", library)
 	return room
+
+
+func _write(path: String, text: String) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
 
 
 # Puts [param root] in the tree as the open scene.

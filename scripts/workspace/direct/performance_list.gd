@@ -17,15 +17,21 @@ static func of(person: Node) -> PackedStringArray:
 	var preview: PerformancePreview = PerformancePreview.new()
 	var names: PackedStringArray = PackedStringArray()
 	if preview.show_on(figure, person.get_node_or_null(^"Animator")):
-		names = preview.clips()
+		for clip: String in preview.clips():
+			# "Armature|clip0|baselayer" and the like are left over from the
+			# modelling tool, not something anyone would ask for.
+			if not clip.contains("|"):
+				names.append(clip)
 	preview.stop()
 	preview.free()
 	return names
 
 
 ## The same for the person whose scene is the file [param path], loaded for a
-## moment out of sight and thrown away.
-static func of_scene(path: String) -> PackedStringArray:
+## moment out of sight and thrown away, with [param changes] set on it as where
+## they're placed does (see [method ScenePeople.changes_to]).
+static func of_scene(path: String,
+		changes: Array[ScenePeople.Change] = []) -> PackedStringArray:
 	if not ResourceLoader.exists(path):
 		return PackedStringArray()
 	var packed: PackedScene = load(path) as PackedScene
@@ -37,6 +43,11 @@ static func of_scene(path: String) -> PackedStringArray:
 	holder.visible = false
 	tree.root.add_child(holder)
 	var person: Node = packed.instantiate()
+	# Before it's in the tree: some of it only reads these as it starts.
+	for change: ScenePeople.Change in changes:
+		var node: Node = person.get_node_or_null(change.node)
+		if node != null:
+			node.set(change.property, change.value)
 	holder.add_child(person)
 	var names: PackedStringArray = of(person)
 	tree.root.remove_child(holder)

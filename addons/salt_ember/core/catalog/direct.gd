@@ -149,7 +149,12 @@ func _read_performances(location: String, person_id: StringName) -> Array:
 	if node != null:
 		names = PerformanceList.of(node)
 	else:
-		names = PerformanceList.of_scene(_scene_of(location, person_id))
+		var changes: Array[ScenePeople.Change] = []
+		for each: ScenePeople.Found in _people_in_file(location):
+			if each.id == person_id:
+				changes = ScenePeople.changes_to(each)
+				break
+		names = PerformanceList.of_scene(_scene_of(location, person_id), changes)
 	var found: Array[PersonPerformance] = []
 	for clip: String in names:
 		var each: PersonPerformance = PersonPerformance.new()
