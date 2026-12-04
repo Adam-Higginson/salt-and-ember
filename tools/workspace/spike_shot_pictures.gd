@@ -27,6 +27,8 @@ class Job extends Node:
 
 	var root: Node3D
 	var _report: RefCounted
+	var _frame_started: float = 0.0
+	var _worst: float = 0.0
 
 
 	func _ready() -> void:
@@ -45,7 +47,11 @@ class Job extends Node:
 		RenderingServer.viewport_set_measure_render_time(picture.view_rid(), true)
 		var idle: float = await _worst_frame_ms(20)
 		_say("idle editor, worst of 20 frames: %.1f ms" % idle)
-		var worst_with: float = 0.0
+		# Every whole frame from here to after the last save, so no work is missed.
+		await get_tree().process_frame
+		_frame_started = Time.get_ticks_usec() / 1000.0
+		_worst = 0.0
+		get_tree().process_frame.connect(_count_frame)
 		for shot: Node3D in shots:
 			var pose: ShotPose = ShotPose.of(shot)
 			if pose == null:
@@ -54,8 +60,6 @@ class Job extends Node:
 			var image: Image = await picture.take(world, pose)
 			var total: float = Time.get_ticks_usec() / 1000.0 - from
 			await get_tree().process_frame
-			var after: float = Time.get_ticks_usec() / 1000.0 - from
-			worst_with = maxf(worst_with, after)
 			var cpu: float = RenderingServer.viewport_get_measured_render_time_cpu(
 					picture.view_rid())
 			var gpu: float = RenderingServer.viewport_get_measured_render_time_gpu(
@@ -66,7 +70,10 @@ class Job extends Node:
 					editor_camera.global_position.distance_to(pose.transform.origin), total,
 					picture.last_readback_usec / 1000.0, cpu, gpu])
 			_report.call("keep", image, name)
-		_say("worst frame while taking pictures: %.1f ms" % worst_with)
+		# One more, for the frame the last save is in.
+		await get_tree().process_frame
+		get_tree().process_frame.disconnect(_count_frame)
+		_say("worst frame while taking pictures: %.1f ms" % _worst)
 		if not shots.is_empty():
 			await _compare_frames(picture, world, shots[0])
 			await _gizmos(picture, world, shots[0])
@@ -88,6 +95,13 @@ class Job extends Node:
 
 	func _say(text: String) -> void:
 		_report.call("note", text)
+
+
+	# Each editor frame while pictures are taken, their saving included.
+	func _count_frame() -> void:
+		var now: float = Time.get_ticks_usec() / 1000.0
+		_worst = maxf(_worst, now - _frame_started)
+		_frame_started = now
 
 
 	# The longest of [param count] editor frames, in milliseconds.

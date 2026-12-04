@@ -10,7 +10,7 @@ extends Node
 ## gizmos and the grid.
 const GAME_LAYERS: int = (1 << 20) - 1
 
-## Frames to let the view be drawn before reading it back.
+## Frames to draw the view before reading it back.
 var frames_to_wait: int = 1
 ## The layers it sees (see [constant GAME_LAYERS]).
 var layers: int = GAME_LAYERS
@@ -37,15 +37,20 @@ func view_rid() -> RID:
 	return _viewport.get_viewport_rid()
 
 
-## The picture of [param pose] in [param world], once it has been drawn.
+## The picture of [param pose] in [param world], once it has been drawn. Null
+## when running headless, where nothing is drawn.
 func take(world: World3D, pose: ShotPose) -> Image:
 	_viewport.world_3d = world
 	pose.apply_to(_camera)
 	_camera.cull_mask = layers
 	_camera.make_current()
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# Drawn again every frame waited for: UPDATE_ONCE would draw only the first.
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for frame: int in maxi(frames_to_wait, 1):
 		await RenderingServer.frame_post_draw
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if DisplayServer.get_name() == "headless":
+		return null
 	var started: int = Time.get_ticks_usec()
 	var picture: Image = _viewport.get_texture().get_image()
 	last_readback_usec = Time.get_ticks_usec() - started
