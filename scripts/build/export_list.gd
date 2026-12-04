@@ -22,6 +22,8 @@ const LEFT_OUT: PackedStringArray = [
 	"res://builds",
 	"res://docs",
 	"res://reports",
+	# A place to try the editor workspace, not part of the game (#349).
+	"res://scenes/workshop",
 	"res://tests",
 	"res://tools",
 ]

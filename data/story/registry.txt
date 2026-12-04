@@ -28,6 +28,9 @@ flag home_chain You have put a hand on the chain.
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
 
+# ---- Workshop: a place to try the editor workspace, not the game ------------
+flag home_workshop_met Your twin has welcomed you to the workshop.
+
 # ---- Ship: the lantern, the captain and the first quest ---------------------
 flag ship_lantern_low The lantern spirit is dim and tired, until you feed him the remedy.
 flag ship_captain_asleep The captain is asleep in his cabin, until the first meal.

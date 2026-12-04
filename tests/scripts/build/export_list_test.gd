@@ -61,3 +61,15 @@ func test_the_editor_workspace_never_goes_into_a_build() -> void:
 			continue
 		var left_out: String = presets.get_value(section, "exclude_filter")
 		assert_str(left_out).contains("addons/salt_ember/*")
+
+
+func test_the_workshop_never_goes_into_a_build() -> void:
+	assert_bool(ExportList.is_left_out("res://scenes/workshop/workshop.tscn")).is_true()
+	var presets: ConfigFile = ConfigFile.new()
+	assert_int(presets.load("res://export_presets.cfg")).is_equal(OK)
+	for section: String in presets.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var left_out: String = presets.get_value(section, "exclude_filter")
+		assert_str(left_out).contains("scenes/workshop/*")
+		assert_str(left_out).contains("data/dialogue/workshop.dlg")
