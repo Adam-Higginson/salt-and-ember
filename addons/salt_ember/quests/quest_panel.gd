@@ -237,8 +237,11 @@ func _fill_stage(made: Quest, each: QuestStage) -> void:
 	var document: SeQuestDocument = _desk.document()
 	_show_problems(each.id)
 	_right.add_child(SeSectionHeader.new("Stage"))
-	_field("Title", _line(each.title, func(text: String) -> void:
-			document.set_value("Rename the stage", each, &"title", text.strip_edges())))
+	var title: LineEdit = _line(each.title, func(text: String) -> void:
+			document.set_value("Rename the stage", each, &"title", text.strip_edges()))
+	# What the lists call it while it has none.
+	title.placeholder_text = WorkspaceNames.words(String(each.id))
+	_field("Title", title)
 	_field("Journal", _words(each.journal, func(text: String) -> void:
 			document.set_value("Change the journal", each, &"journal", text)))
 	_header_with("Complete when", &"quest.add_check", true)
