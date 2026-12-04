@@ -7,6 +7,8 @@ extends RefCounted
 ## How the Game tab's embed tick box starts its text.
 const GAME_EMBED_ITEM: String = "Embed Game"
 
+var _game_menu: PopupMenu
+
 
 ## The editor's own theme: the kit builds its look from it.
 func theme() -> Theme:
@@ -142,11 +144,15 @@ func editor_setting(name: String) -> Variant:
 
 ## The menu of the Game tab that holds "Embed Game on Next Play", or null.
 func game_window_menu() -> PopupMenu:
+	# Kept once found: looking for it walks the whole editor, and Play asks often.
+	if is_instance_valid(_game_menu):
+		return _game_menu
 	for view: Node in EditorInterface.get_base_control().find_children("*", "GameView", true,
 			false):
 		for node: Node in view.find_children("*", "PopupMenu", true, false):
 			var popup: PopupMenu = node as PopupMenu
 			for index: int in popup.item_count:
 				if popup.get_item_text(index).begins_with(GAME_EMBED_ITEM):
+					_game_menu = popup
 					return popup
 	return null

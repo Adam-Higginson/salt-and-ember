@@ -76,6 +76,8 @@ These work while the editor has the keyboard. Inside the game, F7 and F8 are the
 
 ## Known limits
 
+- **Use F7 and F8** hasn't been pressed in a real editor yet. The first time, restart Godot afterwards and check **Editor Settings > Shortcuts** shows Shift+F7 for Pause Running Project and Shift+F8 for Stop Running Project.
+- Close any other Godot windows before pressing it: each saves its own settings as it closes, so one that was already open could put the old keys back. If that happens, press the button again.
 - Choose **Replay this part** while a move is still playing and the move carries on from where it was. Restart starts it from the beginning.
 - A changed resource (a `.tres` you edited in the Inspector) isn't in the "Not saved yet" list. Save it first.
 - Home's list of keys shows F7 and F8 only after it is next opened.
