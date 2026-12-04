@@ -87,7 +87,7 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 | F8 | Replay the last cutscene in place, re-reading its `.dlg` file |
 | E | Interact, and next line in a conversation |
 
-F7 and F8 are also the editor's own Pause and Stop keys, and nobody has tried them in a live session yet. If F8 closes the game, use the console instead: `run cutscene_demo` replays a cutscene and `beat demo_sit` restarts a beat. Tell Claude which happened.
+F7 and F8 are also Godot's own Pause and Stop keys: in session 0 (4 December 2026) F8 closed the game. Until the workspace's Play area gives you Replay and Restart buttons (#350), use the console: `run cutscene_demo` replays a cutscene and `beat demo_sit` restarts a beat.
 
 ## First exercise (about 15 minutes)
 
@@ -585,7 +585,7 @@ set home_fish                    set a flag
 
 | To do this | Do this |
 |---|---|
-| Add a mark (a place to stand) | In the scene add a **Marker3D**. In the Node dock > **Groups** add it to `marks`. Its node name in lower case with underscores is the mark's name. People face along the marker's -Z; the two demo seats face each other, so select one to see which way that is |
+| Add a mark (a place to stand) | In the scene add a **Marker3D**. In the **Groups** tab (beside Inspector and Signals), tick `marks`, or press **+** to add it. Its node name in lower case with underscores is the mark's name. People face along the marker's -Z; the two demo seats face each other, so select one to see which way that is |
 | Add a shot | The same, in the group `shots`. Use the 3D view's **Preview** to frame it |
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game, or `run <file>` in the console |
@@ -651,6 +651,10 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - **Real problems** have their kind in square brackets. Ignore the noise lines named in step 7.
 - **It can't tell** that a real mark is in a different scene from the cutscene that uses it, or that a command has no handler in a scene.
 
+## The Salt & Ember workspace (being built)
+
+Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Audio, World, Play and Studio, with a Script panel for conversations. It is being built in steps (#349 to #356; the plan is `docs/workspace/plan.md`). Each part's guide is added to `docs/workspace/guide/` as it arrives, and linked here.
+
 ## Known limits (3 December 2026)
 
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
@@ -668,7 +672,7 @@ It reads every `.dlg` file, script and scene and lists each name that leads nowh
 - A trigger's box can't be sized from its own Inspector.
 - Name fields are plain text boxes. The checker is what catches a misspelling.
 - The checker hangs if run before Godot has re-read the scripts after an update. `get-updates` re-reads them for you; elsewhere, open the project in Godot first.
-- F7 and F8 haven't been tried in a live session.
+- F8 closes the game (it is Godot's Stop key) and F7 pauses it. Use the console until the workspace's Play buttons arrive (#350).
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
