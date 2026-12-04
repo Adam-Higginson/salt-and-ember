@@ -91,6 +91,7 @@ There is one instance of each, owned by `plugin.gd` and handed to every area.
   - Keeps the last area, location, selection path, moment, conversation and section, and timeline.
   - Home's "Where you left off" reads it.
 - **`Catalog`:** the one way to list content. Everything else asks it; nobody walks folders themselves.
+  - It is split into one file per domain (`core/catalog/<domain>.gd`: places, story, direct, audio, quests, world), so areas built in parallel add their own queries without colliding.
   - Lists locations, marks, shots, people, clips, performances, moments and chapters, conversations and sections, quests and stages, flags, music and sounds.
   - Built lazily and cached. It is cleared on `EditorFileSystem.filesystem_changed` and on scene changes.
   - It reads files and scene text without instancing heavy scenes; the open scene is read from its live tree.

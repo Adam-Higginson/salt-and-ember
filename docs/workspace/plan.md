@@ -34,26 +34,40 @@ The user's words:
 ## Sessions and models
 
 - **Coordinator** (Opus): keeps this plan and design.md, starts workers, checks direction, and reports to the user after each increment. It acts on finished work and doesn't watch.
-- **Workers** (Sonnet): at most two at once (CLAUDE.md's cap), each in its own worktree, one PR at a time. They use Haiku subagents for read-only searching.
+- **Workers** (Sonnet): as many at once as there is independent work. On 4 December the user lifted CLAUDE.md's two-session cap for this programme. Each worker has its own worktree and works on one PR at a time, using Haiku subagents for read-only searching.
 - **Codex and CI** review the code. The coordinator doesn't re-review what they cover.
 - **Screenshots** go to `C:\Godot\Projects\salt-and-ember-notes\workspace\shots\<issue>\`, named for what they show.
 
 ## Order
 
-| Phase | Worker A | Worker B |
-|---|---|---|
-| 1 | #349 Foundation | #352a Lossless dialogue model (pure logic, no UI) |
-| 2 | #350 Frame | #351 Direct |
-| 3 | #352b Script panel | #353 Audio |
-| 4 | #354 Quests | #355 World |
-| 5 | #356 Polish and end-to-end acceptance (one worker with the coordinator) | |
+**Phase 1: everything that doesn't need the dock (now, in parallel)**
 
-Why this order:
-- Everything waits on the foundation.
-- The dialogue model needs no UI, and it is the one piece with no fallback.
-- The Script panel uses Direct's pickers.
-- Quests need Frame's way of starting from a moment.
-- World depends on the least.
+| Session | Piece |
+|---|---|
+| ws-foundation | #349 Foundation: plugin, dock, kit, services, Home, Driver, workshop |
+| ws-dlg-model | #352a Lossless dialogue model (pure logic) |
+| ws-frame-game | #350a Frame, game side: the F7/F8 spike, launch requests and one-load start, the game end of the link, moments with chapters, the per-run errors |
+| ws-studio | #350b Studio tooling: what `studio.sh` needs for the dock, with its tests |
+| ws-direct-engine | #351a Direct, engine side: `@shot` takes Camera3D shots and their FOV; spikes for pictures, look-through and performance preview |
+| ws-audio-runtime | #353a Audio runtime: the persistent music player, `@music`, track data, fades |
+
+**Phase 2: the areas, once #349 has merged (in parallel)**
+
+| Piece | Uses |
+|---|---|
+| #350c Frame areas: Play, Story, Studio, Problems, Home completed | 350a, 350b |
+| #351b Direct area and the monitor | 351a |
+| #352b Script panel | 352a, plus Direct's Catalog queries (whoever arrives first adds them) |
+| #353b Audio area | 353a |
+| #354 Quests | 350a (stage launch) |
+| #355 World | |
+
+**Phase 3:** #356 polish and end-to-end acceptance (one worker with the coordinator).
+
+**Why:**
+- Phase 1 is everything that needs no dock: runtime, tools, logic and spikes.
+- Phase 2 builds the areas on the kit the foundation sets, so they look and behave alike.
+- Catalog is split into one file per domain so parallel areas don't collide.
 
 A large increment goes in two or three PRs, each usable on its own.
 
@@ -61,14 +75,14 @@ A large increment goes in two or three PRs, each usable on its own.
 
 | Issue | Piece | PRs | State |
 |---|---|---|---|
-| #349 | Foundation: plugin, dock, kit, services, test driver, workshop | | Starting |
-| #350 | Frame: playtest, live link, problems, Studio, story overview, Home | | Waiting on #349 |
-| #351 | Direct: shots, pictures, monitor, placement, performances, timelines | | Waiting on #349 |
-| #352 | Script: (a) lossless dialogue model, (b) the panel | | (a) starting |
-| #353 | Audio: library, auditioning, persistent music, fades | | Phase 3 |
-| #354 | Quests: stages, conditions, interaction points, stage previews | | Phase 4 |
-| #355 | World: locations, characters, props, assets, light and weather | | Phase 4 |
-| #356 | Polish and end-to-end acceptance | | Phase 5 |
+| #349 | Foundation: plugin, dock, kit, services, test driver, workshop | | Started |
+| #350 | Frame: (a) game side, (b) Studio tooling, (c) the areas | | (a) and (b) started |
+| #351 | Direct: (a) engine side and spikes, (b) the area | | (a) started |
+| #352 | Script: (a) lossless dialogue model, (b) the panel | | (a) started |
+| #353 | Audio: (a) runtime, (b) the area | | (a) started |
+| #354 | Quests: stages, conditions, interaction points, stage previews | | Phase 2 |
+| #355 | World: locations, characters, props, assets, light and weather | | Phase 2 |
+| #356 | Polish and end-to-end acceptance | | Phase 3 |
 
 ## Increment reports
 
@@ -95,6 +109,6 @@ This is recorded with screenshots as evidence that the parts work together. Afte
 
 ## Decisions made
 
-- 4 Dec 2026: two Sonnet workers beside the coordinator.
+- 4 Dec 2026: two Sonnet workers beside the coordinator. Later the same day the user lifted the cap: as many as there is independent work.
 - 4 Dec 2026: programme PRs merge after CI and Codex (the standing approval above).
 - 4 Dec 2026: changes are proved in a workshop location, not in the user's unpublished session-0 demo (design.md, "Proving ground").
