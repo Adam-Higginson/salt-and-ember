@@ -121,6 +121,8 @@ func _watch_player(node: Node) -> void:
 		await player.ready
 	if is_inside_tree() and not player.toolbar.changed.is_connected(_on_toolbar_changed):
 		player.toolbar.changed.connect(_on_toolbar_changed)
+		# What they hold already was put there before anyone was listening.
+		_on_toolbar_changed()
 
 
 func _on_toolbar_changed() -> void:

@@ -191,6 +191,30 @@ func test_a_stage_waiting_for_a_talk_or_a_part_is_done_when_it_ends() -> void:
 	assert_bool(unheard.is_done(&"other_quest")).is_false()
 
 
+func test_an_item_held_before_the_facts_arrive_still_counts() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 3)
+	player.toolbar.add(ItemInstance.new(load("res://data/items/herbs.tres") as Item))
+	var stage: QuestStage = QuestStage.new()
+	stage.id = &"one"
+	stage.done_when = "holds.herbs"
+	var quest: Quest = Quest.new()
+	quest.id = &"held_quest"
+	quest.stages = [stage]
+	var game_quests: Array[Quest] = Game.quests.all()
+	game_quests.append(quest)
+	Game.quests.start(&"held_quest")
+
+	var facts: DialogueFacts = DialogueFacts.new()
+	player.get_parent().add_child(facts)
+	await physics_ticks(runner, 3)
+	var done: bool = Game.quests.is_done(&"held_quest")
+	game_quests.erase(quest)
+
+	assert_bool(done).is_true()
+
+
 func test_a_stage_waiting_for_an_item_is_done_as_it_is_picked_up() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var facts: DialogueFacts = DialogueFacts.new()
