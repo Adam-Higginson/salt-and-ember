@@ -1565,6 +1565,21 @@ case_reopen_refuses_early() {
 	expect_not_opened
 }
 
+case_reopen_replaces_the_tool() {
+	new_workspace
+	# The update changes the very script that will go on to open the editor.
+	local newer
+	newer="$(sed '2i # A newer studio.\n# With more lines, so everything after moves.' \
+		"$WS/tools/studio/studio.sh")"
+	merge_into_game tools/studio/studio.sh "$newer" "Newer studio script"
+	tool get-updates --reopen
+	expect_ok "updating the tool itself"
+	expect_opened updated
+	expect_report updated
+	grep -q 'A newer studio' "$WS/tools/studio/studio.sh" || fail "the script wasn't updated"
+	expect_no_file "$WS/.git/studio/lock"
+}
+
 case_reopen_editor_fails() {
 	new_workspace
 	EDITOR_CODE=1 tool get-updates --reopen

@@ -1304,7 +1304,7 @@ record_update() {
 	} > "$new" || true
 	# Windows won't replace a file that is being read at that very moment.
 	for attempt in 1 2 3 4 5; do
-		! mv -f "$new" "$STATE/last_update" 2> /dev/null || return 0
+		mv -f "$new" "$STATE/last_update" 2> /dev/null && return 0
 		sleep 0.2
 	done
 	rm -f "$new"
@@ -1340,9 +1340,9 @@ the workspace open. Close every Godot window, then open your workspace."
 	[ -z "$1" ] || export GODOT_EDITOR="$(shown "$1")"
 	say "Opening Godot again..."
 	if [ -n "${STUDIO_OPEN_EDITOR:-}" ]; then
-		! "$STUDIO_OPEN_EDITOR" "$WS" || return 0
+		"$STUDIO_OPEN_EDITOR" "$WS" && return 0
 	else
-		! bash "$WS/tools/godot_ai/open_editor.sh" "$WS" || return 0
+		bash "$WS/tools/godot_ai/open_editor.sh" "$WS" && return 0
 	fi
 	say "Godot couldn't be opened. Open your workspace in Godot yourself."
 	return 1
