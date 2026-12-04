@@ -14,7 +14,7 @@ extends Node
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
-## screenshot {path, target: editor | dock | picker};
+## screenshot {path, target: editor | dock | picker | popup};
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything.
 
@@ -255,6 +255,13 @@ func _screenshot(path: String, target: String) -> String:
 		window = _view.location_picker()
 		if not window.visible:
 			return "The picker isn't open."
+	elif target == "popup":
+		# Whatever an area has open: a name prompt or a picker.
+		window = _open_prompt()
+		if window == null:
+			window = _open_picker()
+		if not window.visible:
+			return "Nothing is open."
 	# The editor only draws when something changes: ask for a fresh frame.
 	EditorInterface.get_base_control().queue_redraw()
 	await RenderingServer.frame_post_draw

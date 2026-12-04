@@ -93,6 +93,82 @@ func test_new_shot_asks_for_a_name_and_adds_it() -> void:
 	assert_bool(_room.has_node("Shots/LowAndWide")).is_true()
 
 
+func test_the_game_frame_is_over_the_view_only_while_direct_is_shown() -> void:
+	_give_a_view(Vector2(1000, 1500))
+	_services.location_opened(PATH)
+	await _show()
+
+	var overlay: SeFrameOverlay = _overlay()
+	assert_bool(overlay.visible).is_true()
+	assert_str(overlay.badge()).is_equal("Game frame 16:9")
+
+	_services.show_area(&"home")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_bool(overlay.visible).is_false()
+
+
+func test_looking_through_a_camera_in_a_tall_view_shows_the_whole_shot() -> void:
+	_give_a_view(Vector2(1000, 1500))
+	_editor.preview = auto_free(CheckBox.new())
+	add_child(_editor.preview)
+	_services.location_opened(PATH)
+	await _show()
+	var director: SeDirector = _area().director()
+
+	await director.look_through(_room.get_node("Wide") as Node3D)
+	await get_tree().process_frame
+
+	assert_bool(_overlay().showing_shot()).is_true()
+	assert_str(_overlay().badge()).contains("Looking through: Wide")
+
+	# A view wide enough holds the whole shot in Godot's own Preview.
+	_editor.panel.size = Vector2(1600, 800)
+	await get_tree().process_frame
+
+	assert_bool(_overlay().showing_shot()).is_false()
+
+
+func test_moving_your_view_takes_a_marker_shot_s_picture_away() -> void:
+	_give_a_view(Vector2(1600, 800))
+	var door: Marker3D = Marker3D.new()
+	door.name = "Door"
+	door.add_to_group(&"shots")
+	door.position = Vector3(1, 1, 1)
+	_room.add_child(door)
+	_services.location_opened(PATH)
+	await _show()
+
+	await _area().director().look_through(door)
+	await get_tree().process_frame
+	assert_bool(_overlay().showing_shot()).is_true()
+
+	_editor.camera.global_position += Vector3(0, 0, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_bool(_overlay().showing_shot()).is_false()
+	assert_str(_overlay().badge()).is_equal("Moving: Door")
+
+
+# A stand-in for the editor's 3D view, [param size] big, to draw over.
+func _give_a_view(size: Vector2) -> void:
+	_editor.panel = auto_free(Control.new())
+	_editor.panel.size = size
+	add_child(_editor.panel)
+
+
+func _area() -> SeDirectArea:
+	return _view.find_children("*", "", true, false).filter(
+			func(node: Node) -> bool: return node is SeDirectArea)[0]
+
+
+func _overlay() -> SeFrameOverlay:
+	return _editor.panel.get_children().filter(
+			func(node: Node) -> bool: return node is SeFrameOverlay)[0]
+
+
 # Shows Direct and lets it build and refresh.
 func _show() -> void:
 	_services.show_area(&"direct")

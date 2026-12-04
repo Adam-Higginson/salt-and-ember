@@ -58,15 +58,38 @@ func test_a_name_that_wont_do_adds_nothing() -> void:
 
 
 func test_set_to_my_view_needs_a_shot_then_moves_it() -> void:
+	_editor.size_of_view = Vector2(1000, 1000)
 	assert_bool(_director.set_to_view()).is_false()
 	_choose("Shots/Wide")
 
 	assert_bool(_director.set_to_view()).is_true()
 
-	var shot: Node3D = _room.get_node("Shots/Wide") as Node3D
+	var shot: Camera3D = _room.get_node("Shots/Wide") as Camera3D
 	assert_vector(shot.global_position).is_equal_approx(Vector3(0, 2, 6), Vector3.ONE * 0.001)
+	# And holds what the game's frame held in your square view.
+	assert_float(shot.fov).is_equal_approx(
+			GameFrame.fov_in_frame(70.0, Vector2(1000, 1000)), 0.001)
 	_editor.history.undo()
 	assert_vector(shot.position).is_equal_approx(Vector3(1, 1, 1), Vector3.ONE * 0.001)
+	assert_float(shot.fov).is_equal_approx(75.0, 0.001)
+
+
+func test_set_to_my_view_on_a_marker_says_it_keeps_the_game_s_lens() -> void:
+	_choose("Shots/Door")
+
+	assert_bool(_director.set_to_view()).is_true()
+
+	assert_str(_said.back()).contains("marker shot")
+
+
+func test_the_game_frame_shows_until_you_hide_it() -> void:
+	assert_bool(_director.game_frame_on()).is_true()
+
+	_director.toggle_game_frame()
+
+	assert_bool(_director.game_frame_on()).is_false()
+	_director.toggle_game_frame()
+	assert_bool(_director.game_frame_on()).is_true()
 
 
 func test_looking_through_a_camera_ticks_godot_s_preview() -> void:
@@ -98,14 +121,13 @@ func test_without_the_preview_box_you_are_told_to_tick_it() -> void:
 	assert_str(_said.back()).contains("Tick Preview")
 
 
-func test_looking_through_a_marker_steers_your_view_and_says_it_is_close() -> void:
+func test_looking_through_a_marker_steers_your_view() -> void:
 	var marker: Node3D = _room.get_node("Shots/Door") as Node3D
 
 	await _director.look_through(marker)
 
 	assert_vector(_editor.camera.global_position).is_equal_approx(
 			marker.global_position, Vector3.ONE * 0.001)
-	assert_str(_said.back()).contains("close")
 	assert_object(_director.looking()).is_same(marker)
 
 

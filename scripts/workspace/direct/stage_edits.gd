@@ -74,10 +74,18 @@ static func new_mark(root: Node3D, title: String, at: Transform3D) -> SceneChang
 	return _new_spot(root, Marker3D.new(), title, at, WorkspaceThing.MARKS_GROUP)
 
 
-## Moves [param shot] to see from [param view]. A Camera3D keeps its lens.
-static func set_to_view(shot: Node3D, view: Transform3D, title: String) -> SceneChange:
+## Moves [param shot] to see from [param view]. A Camera3D also takes
+## [param fov], how wide up and down in degrees (0 keeps its own); a marker
+## has no lens of its own to set.
+static func set_to_view(shot: Node3D, view: Transform3D, title: String,
+		fov: float = 0.0) -> SceneChange:
 	var change: SceneChange = SceneChange.new("Set to my view: %s" % title)
 	change.set_property(shot, &"transform", _local(shot, view), shot.transform)
+	var lens: Camera3D = shot as Camera3D
+	if lens != null and fov > 0.0:
+		if lens.keep_aspect != Camera3D.KEEP_HEIGHT:
+			change.set_property(lens, &"keep_aspect", Camera3D.KEEP_HEIGHT, lens.keep_aspect)
+		change.set_property(lens, &"fov", fov, lens.fov)
 	return change
 
 

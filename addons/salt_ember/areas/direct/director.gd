@@ -11,8 +11,10 @@ signal looking_changed
 ## A preview started or stopped.
 signal preview_changed
 
-## Set in [SeMemory] while the game's frame is drawn over the view.
-const GAME_FRAME_FLAG: StringName = &"direct.game_frame"
+## Set in [SeMemory] once the game's frame over the view has been hidden. It
+## shows otherwise: a tall view holds more than the game's screen does, so
+## without it you can't see what a new shot will take in.
+const GAME_FRAME_HIDDEN_FLAG: StringName = &"direct.game_frame_hidden"
 ## How many frames Godot's Preview box may take to appear.
 const PREVIEW_FRAMES: int = 10
 ## Said when something needs your own view while you're looking through a shot.
@@ -113,7 +115,8 @@ func new_shot(title: String) -> Node3D:
 	return change.added as Node3D
 
 
-## Moves the shot to see what your view sees. A camera keeps its lens.
+## Moves the shot to see what's in the game's frame over your view. A camera
+## takes the frame's width of lens too; a marker always has the game's own.
 func set_to_view() -> bool:
 	var target: Node3D = shot()
 	if target == null:
@@ -122,14 +125,19 @@ func set_to_view() -> bool:
 	if camera == null:
 		return false
 	var said: String = title_of(target)
-	_services.editor.commit(StageEdits.set_to_view(target, camera.global_transform, said))
-	_services.say("“%s” now sees what your view sees." % said)
+	var fov: float = GameFrame.fov_in_frame(camera.fov, _services.editor.view_size())
+	_services.editor.commit(StageEdits.set_to_view(target, camera.global_transform, said, fov))
+	if target is Camera3D:
+		_services.say("“%s” now sees what's in the game frame." % said)
+	else:
+		_services.say("“%s” now looks from where you are. It's a marker shot, with the game's own "
+				% said + "lens: the monitor shows what it sees.")
 	return true
 
 
 ## Shows what [param target] sees (the selected shot by default). A camera is
-## shown exactly, by Godot's Preview; a marker shot steers your view there,
-## which is only close.
+## shown by Godot's Preview; a marker shot steers your view there. The area
+## draws the shot's own picture over the view where neither shows it whole.
 func look_through(target: Node3D = null) -> void:
 	if target == null:
 		target = shot()
@@ -147,8 +155,6 @@ func look_through(target: Node3D = null) -> void:
 		_untick_preview()
 		_steer(ShotPose.of(target).transform)
 		looking_changed.emit()
-		_services.say("Your view is only close to “%s”: a little narrower. The monitor shows it exactly."
-				% title_of(target))
 
 
 func stop_looking() -> void:
@@ -162,12 +168,12 @@ func stop_looking() -> void:
 # --- The game's frame
 
 func game_frame_on() -> bool:
-	return _services.memory.is_set(GAME_FRAME_FLAG)
+	return not _services.memory.is_set(GAME_FRAME_HIDDEN_FLAG)
 
 
 ## Draws the game's 16:9 frame over the view, or stops.
 func toggle_game_frame() -> void:
-	_services.memory.set_flag(GAME_FRAME_FLAG, not game_frame_on())
+	_services.memory.set_flag(GAME_FRAME_HIDDEN_FLAG, game_frame_on())
 	looking_changed.emit()
 
 

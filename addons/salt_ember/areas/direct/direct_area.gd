@@ -46,6 +46,8 @@ var _naming: StringName = &""
 var _tiles: Dictionary[String, SePictureTile] = {}
 ## The shot last shown in the monitor: it stays while something else is selected.
 var _monitored: String = ""
+## Whether you've moved your view since looking through a marker shot.
+var _view_moved: bool = false
 
 var _nothing: SeNotice
 var _body: VBoxContainer
@@ -108,6 +110,7 @@ func register_commands(commands: SeCommands) -> void:
 			"motion over time; a push-in if a shot is selected", _ask.bind(NEW_MOVE),
 			_in_location)
 
+	_director.looking_changed.connect(func() -> void: _view_moved = false)
 	_director.looking_changed.connect(_on_director_changed)
 	_director.preview_changed.connect(_on_director_changed)
 	services.workspace.location_changed.connect(_update_overlay.unbind(1))
@@ -189,6 +192,9 @@ func _notification(what: int) -> void:
 			_director.shutdown()
 		if is_instance_valid(_overlay):
 			_overlay.queue_free()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and _director != null:
+		# The game's frame is only over the view while Direct is on screen.
+		_update_overlay.call_deferred()
 
 
 # --- The card
@@ -554,26 +560,43 @@ func _wants_pictures() -> bool:
 
 func _update_overlay() -> void:
 	var looking: Node3D = _director.looking()
+	var framing: bool = _director.game_frame_on() and is_visible_in_tree()
 	var wanted: bool = _director.root() != null and not services.workspace.running \
-			and (looking != null or _director.game_frame_on())
+			and (looking != null or framing)
 	if not is_instance_valid(_overlay):
 		if not wanted:
 			return
-		var panel: Control = services.editor.view_panel()
-		if panel == null:
-			return
 		_overlay = SeFrameOverlay.new()
-		panel.add_child(_overlay)
+		if not services.editor.add_over_view(_overlay):
+			_overlay.free()
+			return
+		_overlay.view_moved.connect(_on_view_moved)
 	_overlay.visible = wanted
 	if not wanted:
+		_overlay.clear_shot()
 		return
 	if looking == null:
+		_overlay.clear_shot()
 		_overlay.say("Game frame 16:9", "A new shot from your view holds what's inside.", true)
 		return
-	var camera: bool = looking is Camera3D
-	_overlay.say("Looking through: %s · game frame 16:9" % _director.title_of(looking),
-			"Tick Pilot to fly the shot, or Stop looking to move your own view." if camera
-			else "Only close. Move your view, then “Set to my view” in the dock.", not camera)
+	var badge: String = "Looking through: %s · game frame 16:9" % _director.title_of(looking)
+	if looking is Camera3D:
+		# Godot's Preview draws the frame itself, unless the view crops it.
+		_overlay.say(badge, "Tick Pilot to fly the shot, or Stop looking to move your own view.",
+				false)
+		_overlay.show_shot(looking, true)
+	elif _view_moved:
+		_overlay.clear_shot()
+		_overlay.say("Moving: %s" % _director.title_of(looking),
+				"“Set to my view” moves the shot here; the monitor shows what it sees.", false)
+	else:
+		_overlay.say(badge, "Move your view, then “Set to my view” in the dock.", false)
+		_overlay.show_shot(looking, false, services.editor.view_camera())
+
+
+func _on_view_moved() -> void:
+	_view_moved = true
+	_update_overlay()
 
 
 func _on_director_changed() -> void:

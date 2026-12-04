@@ -102,6 +102,25 @@ func view_panel() -> Control:
 	return container.get_parent() as Control if container != null else null
 
 
+## Draws [param over] on the first 3D view, under Godot's own buttons on it.
+## False if there's no view to put it on.
+func add_over_view(over: Control) -> bool:
+	var panel: Control = view_panel()
+	if panel == null:
+		return false
+	# The buttons (Perspective, Preview) sit in a plain control over the
+	# picture: first in that, [param over] is drawn above the picture only.
+	var holder: Node = preview_box()
+	while holder != null and holder.get_parent() != panel:
+		holder = holder.get_parent()
+	if holder != null and holder.get_class() == "Control":
+		holder.add_child(over)
+		holder.move_child(over, 0)
+	else:
+		panel.add_child(over)
+	return true
+
+
 ## The view's own "Preview" tick box, shown while a camera is selected: looking
 ## through it is ticking this. Null if it can't be found (Godot's insides, so a
 ## new version may move it).

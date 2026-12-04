@@ -83,6 +83,21 @@ func test_set_to_view_moves_the_shot_keeping_its_lens_and_undoes() -> void:
 	assert_bool(shot.transform.is_equal_approx(before)).is_true()
 
 
+func test_set_to_view_gives_a_camera_the_width_asked_for_and_undoes() -> void:
+	var shot: Camera3D = Camera3D.new()
+	shot.fov = 60.0
+	shot.keep_aspect = Camera3D.KEEP_WIDTH
+	_room.add_child(shot)
+
+	_do(StageEdits.set_to_view(shot, Transform3D.IDENTITY, "Close", 29.5))
+
+	assert_float(shot.fov).is_equal_approx(29.5, 0.001)
+	assert_int(shot.keep_aspect).is_equal(Camera3D.KEEP_HEIGHT)
+	_history.undo()
+	assert_float(shot.fov).is_equal_approx(60.0, 0.001)
+	assert_int(shot.keep_aspect).is_equal(Camera3D.KEEP_WIDTH)
+
+
 func test_a_mark_goes_where_the_view_meets_the_floor_facing_you() -> void:
 	var view: Transform3D = Transform3D(Basis.looking_at(Vector3(0, -1, -1)), Vector3(0, 2, 4))
 

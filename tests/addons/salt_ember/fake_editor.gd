@@ -87,6 +87,13 @@ func view_panel() -> Control:
 	return panel
 
 
+func add_over_view(over: Control) -> bool:
+	if panel == null:
+		return false
+	panel.add_child(over)
+	return true
+
+
 func preview_box() -> CheckBox:
 	return preview
 
