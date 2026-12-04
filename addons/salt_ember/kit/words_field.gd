@@ -9,6 +9,8 @@ extends MarginContainer
 signal committed(text: String)
 ## The box closed without a change.
 signal closed
+## Something was typed: [method pending] may now say otherwise.
+signal typed
 
 var words: String = ""
 ## Whether it can be typed into.
@@ -61,6 +63,7 @@ func begin_edit() -> void:
 	_edit.text = words
 	_edit.gui_input.connect(_on_edit_input)
 	_edit.focus_exited.connect(_on_focus_exited)
+	_edit.text_changed.connect(typed.emit)
 	add_child(_edit)
 	_label.visible = false
 	_edit.grab_focus.call_deferred()
@@ -91,6 +94,7 @@ func cancel() -> void:
 func type(text: String) -> void:
 	begin_edit()
 	_edit.text = text
+	typed.emit()
 
 
 func _close() -> void:

@@ -21,6 +21,11 @@ extends Node
 ## screenshot {path, target: editor | dock | picker};
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything.
+##
+## A panel outside the dock registers with [method add_panel]: it is reported
+## under [code]panels[/code], takes [code]panel {id, act, ...}[/code] requests in
+## its own [code]se_drive[/code], and its id is a screenshot target
+## ([code]<id>_popup[/code] for the popup it has open).
 
 const FOLDER: String = "res://.godot/salt_ember/drive"
 const POLL_SECONDS: float = 0.2
@@ -29,6 +34,7 @@ var _services: SeServices
 var _view: SeDockView
 var _folder: String
 var _busy: bool = false
+var _panels: Dictionary[String, Control] = {}
 
 
 func _init(services: SeServices, view: SeDockView, folder: String = FOLDER) -> void:
@@ -48,6 +54,43 @@ func _ready() -> void:
 	add_child(timer)
 
 
+## Also works [param panel], known as [param id]. It has [code]se_report()[/code],
+## [code]se_drive(request) -> String[/code] and
+## [code]se_popup() -> Window[/code].
+func add_panel(id: String, panel: Control) -> void:
+	_panels[id] = panel
+
+
+## A real click on [param control], at its middle or at [param at] within it.
+static func click(control: Control, button: MouseButton = MOUSE_BUTTON_LEFT,
+		at: Vector2 = Vector2(-1, -1)) -> void:
+	var window: Window = control.get_window()
+	var position: Vector2 = control.get_global_rect().position \
+			+ (control.size / 2.0 if at.x < 0.0 else at)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = position
+	motion.global_position = position
+	window.push_input(motion)
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.position = position
+		event.global_position = position
+		event.button_index = button
+		event.pressed = pressed
+		window.push_input(event)
+
+
+## Types [param text] into whatever has the keyboard in [param window].
+static func type_text(window: Window, text: String) -> void:
+	for letter: String in text:
+		for pressed: bool in [true, false]:
+			var event: InputEventKey = InputEventKey.new()
+			event.unicode = letter.unicode_at(0)
+			event.keycode = OS.find_keycode_from_string(letter.to_upper())
+			event.pressed = pressed
+			window.push_input(event)
+
+
 ## Does one request and says what can be seen afterwards.
 func answer(request: Dictionary) -> Dictionary:
 	var error: String = await _do(request)
@@ -55,8 +98,11 @@ func answer(request: Dictionary) -> Dictionary:
 	if is_inside_tree():
 		await get_tree().process_frame
 		await get_tree().process_frame
+	var panels: Dictionary = {}
+	for id: String in _panels:
+		panels[id] = _panels[id].call(&"se_report")
 	return {"ok": error.is_empty(), "error": error, "state": _view.report(),
-			"timings": SePerf.timings(), "screen": _screen()}
+			"panels": panels, "timings": SePerf.timings(), "screen": _screen()}
 
 
 func _poll() -> void:
@@ -151,6 +197,12 @@ func _do(request: Dictionary) -> String:
 		"screenshot":
 			return await _screenshot(str(request.get("path", "")),
 					str(request.get("target", "editor")))
+		"panel":
+			var id: String = str(request.get("id", ""))
+			if not _panels.has(id):
+				return "No panel %s." % id
+			var said: Variant = await _panels[id].call(&"se_drive", request)
+			return str(said)
 		_:
 			return "Unknown request: %s." % what
 	return ""
@@ -339,6 +391,11 @@ func _screenshot(path: String, target: String) -> String:
 		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
+	elif target.ends_with("_popup") and _panels.has(target.trim_suffix("_popup")):
+		var popup: Variant = _panels[target.trim_suffix("_popup")].call(&"se_popup")
+		if not popup is Window:
+			return "No popup is open."
+		window = popup
 	# The editor only draws when something changes: ask for a fresh frame.
 	EditorInterface.get_base_control().queue_redraw()
 	await RenderingServer.frame_post_draw
@@ -349,6 +406,10 @@ func _screenshot(path: String, target: String) -> String:
 		if not _view.is_visible_in_tree():
 			return "The dock isn't on screen."
 		image = image.get_region(Rect2i(_view.get_global_rect()))
+	elif _panels.has(target):
+		if not _panels[target].is_visible_in_tree():
+			return "The %s panel isn't on screen." % target
+		image = image.get_region(Rect2i(_panels[target].get_global_rect()))
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if image.save_png(path) != OK:
 		return "Couldn't save %s." % path
