@@ -1,0 +1,888 @@
+@tool
+class_name SeAudioArea
+extends SeArea
+## Audio: the music and sounds there are, listening to them, using them in a
+## conversation or on a timeline, and making new ones from sound files.
+
+const ORDER: int = 40
+const TITLE: String = "Audio"
+const ICON: String = "AudioStreamPlayer"
+const ENTRIES: Array[Dictionary] = [{"label": "Add music", "icon": "AudioStreamPlayer"}]
+
+const LISTEN: StringName = &"audio.listen"
+const STOP_LISTENING: StringName = &"audio.stop_listening"
+const NEW_TRACK: StringName = &"audio.new_track"
+const NEW_SOUND: StringName = &"audio.new_sound"
+const TRACK_FROM_FILE: StringName = &"audio.track_from_file"
+const SOUND_FROM_FILE: StringName = &"audio.sound_from_file"
+const ADD_MUSIC: StringName = &"audio.add_music"
+const ADD_SOUND: StringName = &"audio.add_sound"
+const STOP_HERE: StringName = &"audio.stop_here"
+const ADD_TO_TIMELINE: StringName = &"audio.add_to_timeline"
+const UNDO: StringName = &"audio.undo_cue"
+const DETAILS: StringName = &"audio.details"
+const SHOW_FILE: StringName = &"audio.show_file"
+
+## What is chosen in the list.
+enum Kind { NONE, MUSIC, SOUND, FILE }
+
+## The most sound files listed at once, and places a card names.
+const MOST_FILES: int = 40
+const MOST_USES: int = 3
+## How often the listening time is shown, in seconds.
+const TICK_SECONDS: float = 1.0
+## The use block's mode for each Kind.
+const MODES: Array[String] = ["", "music", "sound", "file"]
+
+## What the area asks of Godot; a test gives its own.
+var hooks: SeAudioHooks = SeAudioHooks.new()
+var cues: SeCueEditor = SeCueEditor.new()
+var audition: SeAudition
+
+var _kind: Kind = Kind.NONE
+## The track or sound id, or the file's path.
+var _chosen: String = ""
+## Where a cue would go.
+var _conversation: StringName = &""
+var _spot: SeCueEditor.Spot = null
+var _show_files: bool = false
+var _timeline_player: AnimationPlayer = null
+var _timeline_name: StringName = &""
+## What the open chooser is for.
+var _picking: String = ""
+# The cue the banner is about, and what it said.
+var _shown: SeCueEditor.Added = null
+var _shown_text: String = ""
+
+var _search: SeSearchField
+var _card: SeCard
+var _missing: SeNotice
+var _use: SeAudioUseBlock
+var _form: SeAudioForm
+var _library: VBoxContainer
+var _music_list: VBoxContainer
+var _music_empty: SeNotice
+var _sounds_list: VBoxContainer
+var _sounds_empty: SeNotice
+var _files_toggle: Button
+var _files_list: VBoxContainer
+var _files_more: Label
+var _nothing_matches: SeNotice
+var _picker: SePicker
+var _timer: Timer
+
+
+func setup(shared: SeServices) -> void:
+	super.setup(shared)
+	audition = SeAudition.new()
+	add_child(audition)
+	audition.changed.connect(_on_audition_changed)
+	cues.person_name = _person_name
+	cues.changed.connect(_on_cues_changed)
+	services.workspace.running_changed.connect(_on_running_changed)
+
+
+func register_commands(commands: SeCommands) -> void:
+	commands.add(SeCommand.new(LISTEN, "Listen", _listen_chosen).with_icon(&"Play")
+			.with_tooltip("hear it in the editor").when(_has_choice))
+	commands.add(SeCommand.new(STOP_LISTENING, "Stop listening", _stop_listening)
+			.with_icon(&"Stop").when(_is_listening))
+	commands.add(SeCommand.new(NEW_TRACK, "New track…", _new_form.bind(true))
+			.with_icon(&"Add").with_tooltip("name a sound file as a piece of music"))
+	commands.add(SeCommand.new(NEW_SOUND, "New sound…", _new_form.bind(false))
+			.with_icon(&"Add").with_tooltip("name a sound file so conversations can play it"))
+	commands.add(SeCommand.new(TRACK_FROM_FILE, "Make music", _new_form.bind(true))
+			.with_icon(&"Add").when(func() -> bool: return _kind == Kind.FILE))
+	commands.add(SeCommand.new(SOUND_FROM_FILE, "Make a sound", _new_form.bind(false))
+			.with_icon(&"Add").when(func() -> bool: return _kind == Kind.FILE))
+	commands.add(SeCommand.new(ADD_MUSIC, "Add music here", _add_music)
+			.with_icon(&"Add").when(_can_add.bind(Kind.MUSIC)))
+	commands.add(SeCommand.new(ADD_SOUND, "Add sound here", _add_sound)
+			.with_icon(&"Add").when(_can_add.bind(Kind.SOUND)))
+	commands.add(SeCommand.new(STOP_HERE, "Stop the music here", _stop_here)
+			.with_icon(&"Stop").when(func() -> bool: return _spot != null))
+	commands.add(SeCommand.new(ADD_TO_TIMELINE, "Add to the timeline", _add_to_timeline)
+			.with_icon(&"AnimationPlayer").when(_can_add_to_timeline))
+	commands.add(SeCommand.new(UNDO, "Undo", _undo_cue).with_icon(&"UndoRedo")
+			.with_tooltip("take the last cue out again (Ctrl+Z does too)")
+			.when(func() -> bool: return cues.last_added != null))
+	commands.add(SeCommand.new(DETAILS, "Details", _edit_details).with_icon(&"Edit")
+			.with_tooltip("change it in the Inspector")
+			.when(func() -> bool: return _kind == Kind.MUSIC or _kind == Kind.SOUND))
+	commands.add(SeCommand.new(SHOW_FILE, "Show file", _show_file).with_icon(&"Folder")
+			.with_tooltip("in the FileSystem dock").when(_has_choice))
+
+
+## Chooses a track, a sound or a file (by its path).
+func choose(kind: Kind, id: String) -> void:
+	_kind = kind
+	_chosen = id
+	if _built:
+		_close_form()
+		_fill_all()
+	services.commands.refresh()
+
+
+func chosen_kind() -> Kind:
+	return _kind
+
+
+func chosen_id() -> String:
+	return _chosen
+
+
+## Sets the conversation a cue would go into.
+func use_conversation(id: StringName) -> void:
+	_conversation = id
+	_spot = null
+	services.workspace.set_conversation(id)
+	mark_stale()
+
+
+## Chooses the place in the conversation a cue goes before.
+func use_spot(spot: SeCueEditor.Spot) -> void:
+	_spot = spot
+	if _built:
+		_fill_use()
+	services.commands.refresh()
+
+
+func conversation() -> StringName:
+	return _conversation
+
+
+func spot() -> SeCueEditor.Spot:
+	return _spot
+
+
+## The places a cue can go, in the chosen conversation.
+func spots() -> Array[SeCueEditor.Spot]:
+	var talk: SeCatalogStory.Talk = _talk()
+	if talk == null:
+		return [] as Array[SeCueEditor.Spot]
+	return cues.spots(talk.path)
+
+
+func search(text: String) -> void:
+	if _built:
+		_search.text = text
+		_fill_library()
+
+
+func form() -> SeAudioForm:
+	return _form
+
+
+## Makes what the open form describes. Returns whether it did.
+func create_from_form() -> bool:
+	if _form == null or not _form.visible:
+		return false
+	var catalog: SeCatalogAudio = SeCatalogAudio.of(services.catalog)
+	var taken: Array[StringName] = []
+	for each: SeCatalogAudio.Entry in (catalog.tracks() if _form.music else catalog.sounds()):
+		taken.append(each.id)
+	var made: SeAudioFiles.Made
+	if _form.music:
+		made = SeAudioFiles.make_track(catalog.music_folder, _form.title(), _form.recording,
+				_form.loops(), _form.volume_db(), _form.ducks(), taken)
+	else:
+		made = SeAudioFiles.make_sound(catalog.sound_folder, _form.title(), _form.recording,
+				_form.volume_db(), 1.0, taken)
+	if not made.error.is_empty():
+		_form.show_problem(made.error)
+		return false
+	hooks.file_added(made.path)
+	var kind: Kind = Kind.MUSIC if _form.music else Kind.SOUND
+	var title: String = _form.title()
+	_close_form()
+	services.catalog.clear()
+	choose(kind, String(made.id))
+	services.say("Made “%s”." % title)
+	return true
+
+
+func _build() -> void:
+	_search = SeSearchField.new("Search music and sounds…")
+	_search.text_changed.connect(func(_text: String) -> void: _fill_library())
+	add_child(_search)
+	_form = SeAudioForm.new(services.editor)
+	_form.visible = false
+	_form.recording_wanted.connect(_pick_recording)
+	_form.listen_wanted.connect(_listen_form)
+	_form.create_wanted.connect(func() -> void: create_from_form())
+	_form.cancelled.connect(_close_form)
+	add_child(_form)
+	_card = SeCard.new()
+	add_child(_card)
+	_missing = SeNotice.new()
+	add_child(_missing)
+	_use = SeAudioUseBlock.new(services.commands, services.editor, {
+		"add_music": ADD_MUSIC, "add_sound": ADD_SOUND, "stop_here": STOP_HERE,
+		"timeline": ADD_TO_TIMELINE,
+	})
+	_use.conversation_wanted.connect(_pick_conversation)
+	_use.line_wanted.connect(_pick_line)
+	_use.timeline_wanted.connect(_pick_timeline)
+	add_child(_use)
+	_build_library()
+	_picker = SePicker.new()
+	_picker.picked.connect(_on_picked)
+	add_child(_picker)
+	_timer = Timer.new()
+	_timer.wait_time = TICK_SECONDS
+	_timer.timeout.connect(_fill_card)
+	add_child(_timer)
+
+
+func _build_library() -> void:
+	_library = VBoxContainer.new()
+	_library.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))
+	add_child(_library)
+	_nothing_matches = SeNotice.new()
+	_library.add_child(_nothing_matches)
+	_library.add_child(SeSectionHeader.new("Music", SeCommandButton.new(
+			services.commands, NEW_TRACK, services.editor)))
+	_music_list = _list(_library)
+	_music_empty = SeNotice.new("There's no music yet.", services.editor.icon(&"Info"),
+			SeCommandButton.new(services.commands, NEW_TRACK, services.editor, true))
+	_library.add_child(_music_empty)
+	_library.add_child(SeSectionHeader.new("Sounds", SeCommandButton.new(
+			services.commands, NEW_SOUND, services.editor)))
+	_sounds_list = _list(_library)
+	_sounds_empty = SeNotice.new("There are no sounds yet.", services.editor.icon(&"Info"),
+			SeCommandButton.new(services.commands, NEW_SOUND, services.editor, true))
+	_library.add_child(_sounds_empty)
+	_files_toggle = Button.new()
+	_files_toggle.theme_type_variation = &"SeButton"
+	_files_toggle.pressed.connect(_toggle_files)
+	_library.add_child(SeSectionHeader.new("Sound files", _files_toggle))
+	_files_list = _list(_library)
+	_files_more = Label.new()
+	_files_more.theme_type_variation = &"SeSmall"
+	_files_more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_library.add_child(_files_more)
+
+
+func _refresh() -> void:
+	_forget_missing_choice()
+	_sync_conversation()
+	_sync_spot()
+	_fill_all()
+
+
+# Godot calls the base class's too.
+func _notification(what: int) -> void:
+	# A hidden area has no Stop button on screen, so nothing keeps playing.
+	if what == NOTIFICATION_VISIBILITY_CHANGED and audition != null and not is_visible_in_tree():
+		audition.stop()
+
+
+func _fill_all() -> void:
+	_fill_library()
+	_fill_card()
+	_fill_use()
+
+
+func _fill_library() -> void:
+	var catalog: SeCatalogAudio = SeCatalogAudio.of(services.catalog)
+	var query: String = _search.text.strip_edges()
+	var tracks: Array[SeCatalogAudio.Entry] = _matching(catalog.tracks(), query)
+	var sounds: Array[SeCatalogAudio.Entry] = _matching(catalog.sounds(), query)
+	_fill_entries(_music_list, tracks, Kind.MUSIC)
+	_fill_entries(_sounds_list, sounds, Kind.SOUND)
+	_music_empty.visible = catalog.tracks().is_empty()
+	_sounds_empty.visible = catalog.sounds().is_empty()
+	var files: int = _fill_files(catalog, query)
+	var nothing: bool = not query.is_empty() and tracks.is_empty() and sounds.is_empty() \
+			and files == 0
+	_nothing_matches.visible = nothing
+	if nothing:
+		var clear: Button = Button.new()
+		clear.text = "Clear the search"
+		clear.theme_type_variation = &"SeButton"
+		clear.pressed.connect(search.bind(""))
+		_nothing_matches.set_content("Nothing matches “%s”." % query,
+				services.editor.icon(&"Search"), clear)
+
+
+# Returns how many sound files match.
+func _fill_files(catalog: SeCatalogAudio, query: String) -> int:
+	var shown: bool = _show_files or not query.is_empty()
+	_files_toggle.text = "Hide" if shown else "Show"
+	_files_toggle.disabled = not query.is_empty()
+	_clear(_files_list)
+	_files_more.visible = false
+	if not shown:
+		return 0
+	var started: int = SePerf.start()
+	var found: Array[SeCatalogAudio.SoundFile] = []
+	var words: PackedStringArray = query.to_lower().split(" ", false)
+	for each: SeCatalogAudio.SoundFile in catalog.sound_files():
+		var said: String = ("%s %s %s" % [each.name, each.group, each.path.get_file()]).to_lower()
+		if _has_every(said, words):
+			found.append(each)
+	var group: String = ""
+	for index: int in mini(found.size(), MOST_FILES):
+		var each: SeCatalogAudio.SoundFile = found[index]
+		if each.group != group:
+			group = each.group
+			var heading: Label = Label.new()
+			heading.theme_type_variation = &"SeSmall"
+			heading.text = group
+			_files_list.add_child(heading)
+		_add_row(_files_list, Kind.FILE, each.path, each.name, "")
+	if found.size() > MOST_FILES:
+		_files_more.text = "%d more. Search to narrow the list." % (found.size() - MOST_FILES)
+		_files_more.visible = true
+	elif found.is_empty() and query.is_empty():
+		_files_more.text = "No sound files found. Put them in assets/third_party/audio."
+		_files_more.visible = true
+	SePerf.report("audio files list", started)
+	return found.size()
+
+
+func _fill_entries(list: VBoxContainer, entries: Array[SeCatalogAudio.Entry], kind: Kind) -> void:
+	_clear(list)
+	for each: SeCatalogAudio.Entry in entries:
+		var secondary: String = "not on this machine"
+		if each.ready:
+			secondary = ("loops" if each.loop else "once") if kind == Kind.MUSIC else ""
+		_add_row(list, kind, String(each.id), each.title, secondary)
+
+
+func _add_row(list: VBoxContainer, kind: Kind, id: String, title: String,
+		secondary: String) -> void:
+	var icon: StringName = &"AudioStreamPlayer" if kind != Kind.FILE else &"AudioStreamWAV"
+	var row: SeListRow = SeListRow.new(title, secondary, services.editor.icon(icon))
+	row.selected = _kind == kind and _chosen == id
+	row.chosen.connect(choose.bind(kind, id))
+	row.activated.connect(_toggle_listen.bind(kind, id))
+	var playing: bool = audition.is_playing(_key(kind, id))
+	row.add_action(services.editor.icon(&"Stop" if playing else &"Play"),
+			"Stop" if playing else "Listen", _toggle_listen.bind(kind, id))
+	list.add_child(row)
+
+
+func _fill_card() -> void:
+	var catalog: SeCatalogAudio = SeCatalogAudio.of(services.catalog)
+	var entry: SeCatalogAudio.Entry = _entry()
+	_card.visible = _kind != Kind.NONE and not _form.visible
+	_missing.visible = false
+	if not _card.visible:
+		return
+	var kicker: String = "Sound file"
+	var title: String = WorkspaceNames.words(_chosen.get_file().get_basename())
+	var details: PackedStringArray = PackedStringArray()
+	var uses: Array[SeCatalogAudio.Use] = []
+	var started: int = SePerf.start()
+	if entry != null:
+		kicker = "Music" if _kind == Kind.MUSIC else "Sound"
+		title = entry.title
+		details.append(_about(entry, catalog))
+		var verb: StringName = WorkspaceAudioCues.MUSIC if _kind == Kind.MUSIC \
+				else WorkspaceAudioCues.SOUND
+		uses = catalog.cue_uses(verb, entry.id)
+		if not entry.ready:
+			_missing.set_content("Its recording isn't on this machine, so it's silent here.",
+					services.editor.icon(&"StatusWarning"), SeCommandButton.new(
+					services.commands, DETAILS, services.editor, true, "Choose another"))
+			_missing.visible = true
+	else:
+		var length: float = catalog.length_of(_chosen)
+		details.append("%s%s" % [catalog.group_of(_chosen),
+				" · %s" % _clock(length) if length > 0.0 else ""])
+		uses = catalog.file_uses(_chosen)
+	details.append(_used(uses))
+	if audition.is_playing(_key(_kind, _chosen)):
+		var total: float = audition.length()
+		details.append("[b]Listening[/b] %s%s" % [_clock(audition.position()),
+				" of %s" % _clock(total) if total > 0.0 else ""])
+	SePerf.report("audio card", started)
+	_card.set_content(kicker, title, "\n".join(details))
+	var listening: bool = audition.is_playing(_key(_kind, _chosen))
+	var primary: Button = SeCommandButton.new(services.commands,
+			STOP_LISTENING if listening else LISTEN, services.editor, true,
+			"Stop" if listening else "Listen")
+	var others: Array[Button] = []
+	if _kind == Kind.FILE:
+		others.append(SeCommandButton.new(
+				services.commands, TRACK_FROM_FILE, services.editor))
+		others.append(SeCommandButton.new(
+				services.commands, SOUND_FROM_FILE, services.editor))
+	else:
+		others.append(SeCommandButton.new(services.commands, DETAILS, services.editor))
+	others.append(SeCommandButton.new(services.commands, SHOW_FILE, services.editor))
+	_card.set_actions(primary, others)
+	_card.tooltip_text = entry.path if entry != null else _chosen
+
+
+func _about(entry: SeCatalogAudio.Entry, catalog: SeCatalogAudio) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if _kind == Kind.MUSIC:
+		parts.append("Loops" if entry.loop else "Plays once")
+	var length: float = catalog.length_of(entry.recording)
+	if length > 0.0:
+		parts.append(_clock(length))
+	if entry.volume_db != 0.0:
+		parts.append("%s dB" % String.num(entry.volume_db, 1))
+	if entry.duck:
+		parts.append("quieter while people talk")
+	return " · ".join(parts) if not parts.is_empty() else "As recorded"
+
+
+func _used(uses: Array[SeCatalogAudio.Use]) -> String:
+	if uses.is_empty():
+		return "Not used anywhere yet."
+	var said: PackedStringArray = PackedStringArray()
+	for index: int in mini(uses.size(), MOST_USES):
+		var use: SeCatalogAudio.Use = uses[index]
+		var where: String = "[b]%s[/b]" % use.place
+		if use.kind == "conversation":
+			where += " (%s, line %d)" % [use.section, use.line]
+		said.append(where)
+	var more: String = "" if uses.size() <= MOST_USES \
+			else " and %d more" % (uses.size() - MOST_USES)
+	return "Used in %s%s." % [", ".join(said), more]
+
+
+func _fill_use() -> void:
+	_use.visible = not _form.visible
+	if not _use.visible:
+		return
+	var talk: SeCatalogStory.Talk = _talk()
+	_use.set_target(talk.title if talk != null else "",
+			_spot.label if _spot != null else "", _spot.detail if _spot != null else "")
+	_use.set_mode(MODES[_kind])
+	var timeline: String = ""
+	if _kind == Kind.SOUND or _kind == Kind.FILE:
+		var target: SeTimelineSound.Target = _timeline_target()
+		if target != null:
+			var name: StringName = _timeline_of(target)
+			if name != &"":
+				timeline = "%s ▾" % WorkspaceNames.words(String(name))
+	_use.set_timeline(timeline)
+	services.commands.refresh()
+
+
+# What the editor looks at may have gone (a deleted track).
+func _forget_missing_choice() -> void:
+	var gone: bool = false
+	match _kind:
+		Kind.MUSIC, Kind.SOUND:
+			gone = _entry() == null
+		Kind.FILE:
+			gone = not FileAccess.file_exists(_chosen)
+	if gone:
+		_kind = Kind.NONE
+		_chosen = ""
+
+
+# The conversation the rest of the workspace is on, else the one chosen here,
+# else the one a moment in this location runs.
+func _sync_conversation() -> void:
+	var story: SeCatalogStory = SeCatalogStory.of(services.catalog)
+	var shared: SeCatalogStory.Talk = story.conversation(services.workspace.conversation)
+	if shared != null and not shared.remarks:
+		_conversation = shared.id
+		return
+	if story.conversation(_conversation) != null:
+		return
+	_conversation = &""
+	for moment: SeCatalogStory.Moment in story.moments():
+		if moment.run.is_empty() or services.workspace.location.is_empty() \
+				or ResourceUID.ensure_path(moment.scene) != services.workspace.location:
+			continue
+		var id: StringName = StringName(moment.run.get_slice(".", 0))
+		if story.conversation(id) != null:
+			_conversation = id
+			return
+
+
+# Keeps the chosen line while the file allows, else takes the first spoken one
+# of the current section.
+func _sync_spot() -> void:
+	var found: Array[SeCueEditor.Spot] = spots()
+	if _spot != null:
+		for each: SeCueEditor.Spot in found:
+			if each.id == _spot.id and each.section == _spot.section and each.raw == _spot.raw:
+				_spot = each
+				return
+		for each: SeCueEditor.Spot in found:
+			if each.raw == _spot.raw and each.section == _spot.section:
+				_spot = each
+				return
+	_spot = null
+	var wanted: StringName = services.workspace.section
+	for each: SeCueEditor.Spot in found:
+		if _spot == null:
+			_spot = each
+		if each.section == wanted:
+			_spot = each
+			return
+
+
+func _talk() -> SeCatalogStory.Talk:
+	return SeCatalogStory.of(services.catalog).conversation(_conversation)
+
+
+func _entry() -> SeCatalogAudio.Entry:
+	var catalog: SeCatalogAudio = SeCatalogAudio.of(services.catalog)
+	if _kind == Kind.MUSIC:
+		return catalog.track(StringName(_chosen))
+	if _kind == Kind.SOUND:
+		return catalog.sound(StringName(_chosen))
+	return null
+
+
+func _person_name(id: StringName) -> String:
+	return SeCatalogStory.of(services.catalog).person_name(id)
+
+
+func _key(kind: Kind, id: String) -> String:
+	return "%d:%s" % [kind, id]
+
+
+func _has_choice() -> bool:
+	return _kind != Kind.NONE
+
+
+func _is_listening() -> bool:
+	return audition != null and audition.is_playing()
+
+
+func _toggle_listen(kind: Kind, id: String) -> void:
+	if audition.is_playing(_key(kind, id)):
+		audition.stop()
+		return
+	choose(kind, id)
+	_listen_chosen()
+
+
+func _listen_chosen() -> void:
+	var entry: SeCatalogAudio.Entry = _entry()
+	var stream: AudioStream = null
+	var volume: float = 0.0
+	var pitch: float = 1.0
+	var bus: StringName = &"Master"
+	if entry != null:
+		volume = entry.volume_db
+		pitch = entry.pitch_scale
+		bus = entry.bus
+		if _kind == Kind.MUSIC:
+			var track: MusicTrack = load(entry.path) as MusicTrack
+			stream = track.load_stream() if track != null else null
+		elif entry.ready:
+			stream = load(entry.recording) as AudioStream
+	elif _kind == Kind.FILE and ResourceLoader.exists(_chosen):
+		stream = load(_chosen) as AudioStream
+	if not audition.play(_key(_kind, _chosen), stream, volume, pitch, bus):
+		services.say("There's nothing to hear: its recording isn't on this machine.", true)
+
+
+func _stop_listening() -> void:
+	audition.stop()
+
+
+func _listen_form() -> void:
+	if _form.recording.is_empty() or not ResourceLoader.exists(_form.recording):
+		_form.show_problem("Choose a sound file first.")
+		return
+	audition.play("form", load(_form.recording) as AudioStream, _form.volume_db())
+
+
+func _on_audition_changed() -> void:
+	if not _built:
+		return
+	if audition.is_playing():
+		_timer.start()
+	else:
+		_timer.stop()
+	_fill_library()
+	_fill_card()
+	services.commands.refresh()
+
+
+func _on_running_changed(running: bool) -> void:
+	if running:
+		audition.stop()
+
+
+func _new_form(music: bool) -> void:
+	if not _built:
+		services.show_area(&"audio")
+	if _form == null:
+		return
+	audition.stop()
+	_form.start(music, _chosen if _kind == Kind.FILE else "")
+	_form.visible = true
+	_fill_card()
+	_fill_use()
+
+
+func _close_form() -> void:
+	if _form == null or not _form.visible:
+		return
+	audition.stop()
+	_form.visible = false
+	_fill_card()
+	_fill_use()
+
+
+func _toggle_files() -> void:
+	_show_files = not _show_files
+	_fill_library()
+
+
+func _pick_conversation() -> void:
+	var items: Array[SePickerItem] = []
+	for talk: SeCatalogStory.Talk in SeCatalogStory.of(services.catalog).conversations():
+		if not talk.remarks:
+			items.append(SePickerItem.new(String(talk.id), talk.title, "",
+					talk.path.get_file()))
+	_open_picker("conversation", items, _use)
+
+
+func _pick_line() -> void:
+	var items: Array[SePickerItem] = []
+	var found: Array[SeCueEditor.Spot] = spots()
+	for index: int in found.size():
+		var each: SeCueEditor.Spot = found[index]
+		items.append(SePickerItem.new(str(index), each.label,
+				WorkspaceNames.words(String(each.section)), each.detail))
+	_open_picker("line", items, _use)
+
+
+func _pick_recording() -> void:
+	var items: Array[SePickerItem] = []
+	for each: SeCatalogAudio.SoundFile in SeCatalogAudio.of(services.catalog).sound_files():
+		items.append(SePickerItem.new(each.path, each.name, each.group, each.path.get_file()))
+	_open_picker("recording", items, _form, _preview_file)
+
+
+func _pick_timeline() -> void:
+	var items: Array[SePickerItem] = []
+	var players: Array[AnimationPlayer] = SeTimelineSound.players(services.editor.edited_root())
+	for index: int in players.size():
+		for name: String in SeTimelineSound.timelines(players[index]):
+			items.append(SePickerItem.new("%d/%s" % [index, name], WorkspaceNames.words(name),
+					String(players[index].name), name))
+	_open_picker("timeline", items, _use)
+
+
+func _preview_file(path: String) -> void:
+	if ResourceLoader.exists(path):
+		audition.play("preview:%s" % path, load(path) as AudioStream)
+
+
+func _open_picker(purpose: String, items: Array[SePickerItem], anchor: Control,
+		preview: Callable = Callable()) -> void:
+	_picking = purpose
+	_picker.set_items(items, preview, services.editor.icon(&"Play"))
+	if anchor.is_visible_in_tree():
+		_picker.open_under(anchor)
+
+
+## The chooser this area opens (tests choose through it).
+func picker() -> SePicker:
+	return _picker
+
+
+func _on_picked(id: String) -> void:
+	match _picking:
+		"conversation":
+			use_conversation(StringName(id))
+		"line":
+			var found: Array[SeCueEditor.Spot] = spots()
+			var index: int = id.to_int()
+			if index >= 0 and index < found.size():
+				use_spot(found[index])
+		"recording":
+			audition.stop()
+			_form.set_recording(id)
+		"timeline":
+			var players: Array[AnimationPlayer] = \
+					SeTimelineSound.players(services.editor.edited_root())
+			var index: int = id.get_slice("/", 0).to_int()
+			if index < players.size():
+				_timeline_player = players[index]
+				_timeline_name = StringName(id.get_slice("/", 1))
+				hooks.show_timeline(_timeline_player, _timeline_name)
+				_fill_use()
+
+
+func _can_add(kind: Kind) -> bool:
+	return _kind == kind and _spot != null
+
+
+func _add_music() -> void:
+	_add(WorkspaceAudioCues.MUSIC,
+			WorkspaceAudioCues.music_args(StringName(_chosen), _use_way()))
+
+
+func _add_sound() -> void:
+	_add(WorkspaceAudioCues.SOUND, WorkspaceAudioCues.sound_args(StringName(_chosen)))
+
+
+func _stop_here() -> void:
+	var way: WorkspaceAudioCues.Way = _use.stop_way() if _use != null \
+			else WorkspaceAudioCues.stop_ways()[0]
+	_add(WorkspaceAudioCues.MUSIC, WorkspaceAudioCues.stop_args(way))
+
+
+func _use_way() -> WorkspaceAudioCues.Way:
+	return _use.music_way() if _use != null else WorkspaceAudioCues.music_ways()[0]
+
+
+func _add(verb: StringName, args: PackedStringArray) -> void:
+	var talk: SeCatalogStory.Talk = _talk()
+	if talk == null or _spot == null:
+		services.say("Choose a conversation and a line first.", true)
+		return
+	var words: String = WorkspaceAudioCues.describe(verb, args, _title_of(verb, args))
+	# Godot's undo, so Ctrl+Z takes it out again.
+	var added: SeCueEditor.Added = cues.add(talk.path, _spot, verb, args, hooks.undo_history())
+	if added == null:
+		return
+	var where: String = "at the end of %s" % talk.title if _spot_is_end(added) \
+			else "before “%s”" % added.line_label.left(60)
+	var warning: String = " It plays even when that line is skipped." if added.guarded else ""
+	_shown = added
+	_shown_text = "Added: %s, %s.%s" % [words, where, warning]
+	_show_result(_shown_text, true)
+
+
+func _spot_is_end(added: SeCueEditor.Added) -> bool:
+	return added.line_label == "After the last line"
+
+
+func _title_of(verb: StringName, args: PackedStringArray) -> String:
+	var catalog: SeCatalogAudio = SeCatalogAudio.of(services.catalog)
+	var id: StringName = WorkspaceAudioCues.named_in(verb, args)
+	var found: SeCatalogAudio.Entry = catalog.track(id) if verb == WorkspaceAudioCues.MUSIC \
+			else catalog.sound(id)
+	return found.title if found != null else ""
+
+
+func _show_result(text: String, can_undo: bool) -> void:
+	if _use == null:
+		return
+	var choices: Array[Button] = []
+	if can_undo:
+		choices.append(SeCommandButton.new(services.commands, UNDO, services.editor))
+	_use.show_result(text, choices)
+
+
+func _undo_cue() -> void:
+	cues.take_back(cues.last_added)
+
+
+# A cue added, refused or taken back (by Ctrl+Z too): the banner follows, and
+# what's used where is read again.
+func _on_cues_changed() -> void:
+	if not cues.last_error.is_empty():
+		_show_result(cues.last_error, false)
+		services.say(cues.last_error, true)
+		return
+	if not cues.last_path.is_empty():
+		hooks.file_added(cues.last_path)
+	if _shown != null:
+		_show_result(_shown_text if _shown.applied else "Taken out again.", _shown.applied)
+	services.catalog.clear()
+
+
+func _edit_details() -> void:
+	var entry: SeCatalogAudio.Entry = _entry()
+	if entry != null:
+		hooks.edit_resource(entry.path)
+
+
+func _show_file() -> void:
+	var entry: SeCatalogAudio.Entry = _entry()
+	hooks.show_in_files(entry.path if entry != null else _chosen)
+
+
+func _timeline_target() -> SeTimelineSound.Target:
+	var selected: Array[Node] = services.editor.selected_nodes()
+	return SeTimelineSound.target(services.editor.edited_root(),
+			selected[0] if selected.size() == 1 else null, _timeline_player)
+
+
+# The clip a sound would go on: the Animation panel's, else the one chosen
+# here, else the player's first.
+func _timeline_of(target: SeTimelineSound.Target) -> StringName:
+	if target.animation != &"":
+		return target.animation
+	if _timeline_name != &"" and target.player.has_animation(_timeline_name):
+		return _timeline_name
+	var all: PackedStringArray = SeTimelineSound.timelines(target.player)
+	return StringName(all[0]) if not all.is_empty() else &""
+
+
+func _can_add_to_timeline() -> bool:
+	return (_kind == Kind.SOUND or _kind == Kind.FILE) and services != null \
+			and not SeTimelineSound.players(services.editor.edited_root()).is_empty()
+
+
+func _add_to_timeline() -> void:
+	var target: SeTimelineSound.Target = _timeline_target()
+	var name: StringName = _timeline_of(target) if target != null else &""
+	if name == &"":
+		services.say("This location has no timeline.", true)
+		return
+	var entry: SeCatalogAudio.Entry = _entry()
+	var recording: String = entry.recording if entry != null else _chosen
+	var stream: AudioStream = load(recording) as AudioStream \
+			if ResourceLoader.exists(recording) else null
+	var title: String = entry.title if entry != null \
+			else WorkspaceNames.words(_chosen.get_file().get_basename())
+	var settings: Dictionary = {}
+	if entry != null:
+		settings = {"volume_db": entry.volume_db, "pitch_scale": entry.pitch_scale,
+				"bus": entry.bus}
+	var at: float = target.position if target.animation == name else 0.0
+	var why: String = SeTimelineSound.add(hooks.undo_history(), services.editor.edited_root(),
+			target.player, name, at, stream, title, settings)
+	if not why.is_empty():
+		_show_result(why, false)
+		services.say(why, true)
+		return
+	hooks.show_timeline(target.player, name)
+	_show_result("Added “%s” to %s at %s s. Ctrl+Z takes it out; save the location to keep it."
+			% [title, WorkspaceNames.words(String(name)), String.num(at, 2)], false)
+
+
+static func _matching(entries: Array[SeCatalogAudio.Entry],
+		query: String) -> Array[SeCatalogAudio.Entry]:
+	var words: PackedStringArray = query.to_lower().split(" ", false)
+	var found: Array[SeCatalogAudio.Entry] = []
+	for each: SeCatalogAudio.Entry in entries:
+		var said: String = ("%s %s %s" % [each.title, each.id,
+				each.recording.get_file()]).to_lower()
+		if _has_every(said, words):
+			found.append(each)
+	return found
+
+
+static func _has_every(text: String, words: PackedStringArray) -> bool:
+	for word: String in words:
+		if not text.contains(word):
+			return false
+	return true
+
+
+static func _clock(seconds: float) -> String:
+	var whole: int = floori(seconds)
+	return "%d:%02d" % [whole / 60, whole % 60]
+
+
+static func _list(parent: Control) -> VBoxContainer:
+	var list: VBoxContainer = VBoxContainer.new()
+	list.add_theme_constant_override(&"separation", SeStyle.px(2))
+	parent.add_child(list)
+	return list
+
+
+static func _clear(list: Node) -> void:
+	for child: Node in list.get_children():
+		list.remove_child(child)
+		child.queue_free()
