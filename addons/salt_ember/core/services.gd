@@ -114,6 +114,11 @@ func location_opened(path: String) -> void:
 ## Stops background work: the plugin is being turned off.
 func shutdown() -> void:
 	jobs.shutdown()
+	# A panel no dock took in (as in tests) would be left over.
+	for each: SePanel in panels.duplicate():
+		if each.get_parent() == null:
+			panels.erase(each)
+			each.free()
 
 
 func _select(node_path: String) -> void:
