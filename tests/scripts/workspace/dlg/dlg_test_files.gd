@@ -64,6 +64,11 @@ static func shape_broken(before: String, after: String) -> String:
 	return ""
 
 
+## How many mistakes the game's parser finds in [param text].
+static func mistakes(text: String, remarks: bool) -> int:
+	return DialogueScript.parse(text.trim_prefix(String.chr(0xFEFF)), &"", remarks).errors.size()
+
+
 ## Where [param document]'s sections and statements differ from what the game's parser
 ## reads in the same text. Empty when they agree. Only for a file with no mistakes.
 static func differences_from_parser(document: DlgDocument) -> PackedStringArray:

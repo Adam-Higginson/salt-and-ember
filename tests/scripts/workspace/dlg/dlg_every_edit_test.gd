@@ -287,6 +287,7 @@ func _one_line(path: String, document: DlgDocument, undo: DlgEdit, number: int,
 	var after: String = document.text()
 	var redo: DlgEdit = document.apply(undo)
 	var original: String = document.text()
+	_no_new_mistakes(path, document.is_remarks, original, after)
 	assert_bool(document.to_bytes() == FileAccess.get_file_as_bytes(path)) \
 			.override_failure_message(path).is_true()
 	var lines: PackedStringArray = DlgTestFiles.lines_of(original)
@@ -303,6 +304,7 @@ func _one_line(path: String, document: DlgDocument, undo: DlgEdit, number: int,
 func _undo_and_redo(path: String, document: DlgDocument, undo: DlgEdit,
 		original: String) -> void:
 	var after: String = document.text()
+	_no_new_mistakes(path, document.is_remarks, original, after)
 	var redo: DlgEdit = document.apply(undo)
 	assert_str(document.text()).override_failure_message(path).is_equal(original)
 	assert_bool(document.is_dirty).is_false()
@@ -310,6 +312,12 @@ func _undo_and_redo(path: String, document: DlgDocument, undo: DlgEdit,
 	assert_str(document.text()).override_failure_message(path).is_equal(after)
 	document.apply(undo_again)
 	assert_str(document.text()).override_failure_message(path).is_equal(original)
+
+
+# Asks the game's own parser, not the model.
+func _no_new_mistakes(path: String, remarks: bool, before: String, after: String) -> void:
+	assert_int(DlgTestFiles.mistakes(after, remarks)).override_failure_message(path) \
+			.is_less_equal(DlgTestFiles.mistakes(before, remarks))
 
 
 func _check_contents(path: String, document: DlgDocument, expected: PackedStringArray) -> void:
