@@ -649,10 +649,21 @@ A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 |---|---|
 | **ID** | Must match the file name |
 | **Stages** | The objectives, in order. The current one is the first not done |
-| Stage **Done When** | A flag, or several joined by `and`. Empty means never done by itself |
+| Stage **Title** | What you call the stage in the editor. The player never sees it |
+| Stage **Done When** | A flag, or several joined by `and` (see the table below). Empty means never done by itself |
 | Stage **Hint Target** | Where the lantern leans: a person's id (`fisherman`) or a mark's name |
 | Stage **On Done** | What happens then: give an item, set a flag, play a section, have the lantern speak |
 | Stage **Nudge** | What the lantern says if you dawdle: a moment in the quest's **Remarks** file |
+
+A stage can wait for more than your own flags:
+
+| To wait for | Write |
+|---|---|
+| A conversation finished | `talked.workshop` (the file's name) |
+| One section of it heard | `talked.workshop.again` |
+| Something on the toolbar | `holds.herbs` (a file's name in `data/items`) |
+| Walking into a box | the **Done** flag of a trigger |
+| Pressing E on something | the **Done** flag of an interaction point |
 
 - **Start one** with `@quest start <id>` in a `.dlg`, or by filling in **Starts When**.
 - **Move it on** by setting the flag a stage waits for: `set <flag>` in a `.dlg`, or a trigger's **Done**.
@@ -668,10 +679,12 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 | Prefab | What it does | Fields |
 |---|---|---|
 | `story_trigger.tscn` | Goes off when you walk into its box | **Cutscene** and **Section** to play; **Done**, a flag to set; **Requires**, a condition; **Repeat** |
+| `interaction_point.tscn` | "Press E here": a crate to look in, a thing to ring | **Prompt**; **Cutscene** and **Section** to play; **Done**, a flag to set; **Actions** (give an item, set a flag, play a section, the lantern says); **Requires**; **Repeat**; **Reach Size** |
 | `speech_spot.tscn` | Someone says a line when you come near | **Who**, **Line** (or **File** and **Section**), **Radius**, **Only If**, **Once**, **Cooldown Seconds** |
 | `activity_spot.tscn` | A place where someone does something | **Activity** (a tag, such as `sit`), **Animation** |
 | `npc.tscn` | A person who follows a schedule | Add `ScheduleRow` nodes under its `Schedule`: **When**, **Window**, **Activity**. The last row that matches wins |
 
+- **An interaction point** goes where the thing is: drag it onto the thing in the scene tree, and it sits where the thing does. The orange box is where the player's reach must be; make **Reach Size** bigger than the thing it sits on. Its **Done** flag is set as it is used, so a stage waiting for that flag finishes as the conversation starts. To finish when the talk ends, have the stage wait for `talked.<file>.<section>` instead.
 - **ID** fills itself in. If you copy a node with Ctrl+D, both show a triangle; clear the copy's **ID** and it gets a new one.
 - **To resize a trigger's box:** right-click the trigger > **Editable Children**, select `Shape`, click its shape in the Inspector and choose **Make Unique**, then drag the handles. Without Make Unique every trigger changes size together.
 - **If a speech spot stays silent:** the person in **Who** isn't in this scene, or is busy. Nothing warns you.
