@@ -45,6 +45,27 @@ func test_where_it_happened() -> void:
 	assert_bool(WorkspaceRunProblems.opens_a_script(engine)).is_false()
 
 
+func test_a_file_inside_godot_is_swapped_for_the_one_its_message_names() -> void:
+	var moved: Dictionary = LinkMessages.problem("res://scenes/props/home/home_island.tscn:3 - "
+			+ "ext_resource, invalid UID: uid://c3lu08hu8vbj6 - using text path instead: "
+			+ "res://data/terrain/home_island/assets.tres", "warning", "resource_format_text.cpp", 501)
+
+	assert_str(WorkspaceRunProblems.plain(moved)).is_equal(
+			"assets.tres has a new id, so Godot found it by its name. Nothing is broken.")
+	assert_str(WorkspaceRunProblems.place(moved)).is_equal("home_island.tscn, line 3")
+	assert_str(WorkspaceRunProblems.place(
+			LinkMessages.problem("No.", "warning", "variant_utility.cpp", 1033))).is_empty()
+
+
+func test_the_openings_known_messages_say_why_they_dont_matter() -> void:
+	var camera: Dictionary = LinkMessages.problem("[Physics interpolation] Interpolated Camera3D "
+			+ "triggered from outside physics process: \"/root/A\" (possibly benign).", "warning")
+
+	assert_bool(WorkspaceRunProblems.is_noise(camera)).is_true()
+	assert_str(WorkspaceRunProblems.why_noise(camera)).contains("possibly benign")
+	assert_str(WorkspaceRunProblems.why_noise(LinkMessages.problem("It broke."))).is_empty()
+
+
 func test_warnings_are_told_apart() -> void:
 	assert_bool(WorkspaceRunProblems.is_warning(LinkMessages.problem("a", "warning"))).is_true()
 	assert_bool(WorkspaceRunProblems.is_warning(LinkMessages.problem("a", "error"))).is_false()

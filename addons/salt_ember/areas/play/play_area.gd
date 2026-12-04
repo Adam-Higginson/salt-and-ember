@@ -420,9 +420,11 @@ func _show_problems() -> void:
 func _problem_row(problem: Dictionary) -> SeFact:
 	var fact: SeFact = SeFact.new()
 	var warning: bool = WorkspaceRunProblems.is_warning(problem)
+	# A known message, once asked for, says why it doesn't matter.
+	var why: String = WorkspaceRunProblems.why_noise(problem)
 	fact.set_content(WorkspaceRunProblems.plain(problem),
 			services.editor.icon(&"StatusWarning" if warning else &"StatusError"),
-			WorkspaceRunProblems.place(problem),
+			why if not why.is_empty() else WorkspaceRunProblems.place(problem),
 			SeFact.Tone.PLAIN)
 	fact.tooltip_text = str(problem.get("text", ""))
 	fact.mouse_filter = Control.MOUSE_FILTER_PASS

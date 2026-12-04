@@ -7,7 +7,17 @@ extends RefCounted
 ## is only hidden, never thrown away.
 
 ## Messages to hide, each by a piece of its text and why it doesn't matter.
-const NOISE: Array[Dictionary] = []
+## Both come from the island's opening.
+const NOISE: Array[Dictionary] = [
+	{
+		"has": "Change collision mode to a non-editor mode for releases",
+		"why": "The island's ground is solid in the editor too. It only matters for a release.",
+	},
+	{
+		"has": "Interpolated Camera3D triggered from outside physics process",
+		"why": "Godot's own “possibly benign” note about a cutscene camera on the move.",
+	},
+]
 
 # The most of Godot's own sentence shown when we have no better one.
 const _LONGEST: int = 160
@@ -23,6 +33,8 @@ const _PLAIN: Array[Array] = [
 	["^Node not found: \"(.+?)\"", "A part of the scene is missing: %s."],
 	["^(?:Failed loading resource|Resource file not found|Cannot open file):? '?(res://[^'\\s]+)",
 			"A file couldn't be loaded: %s."],
+	["invalid UID: uid://\\w+ - using text path instead: (res://\\S+)",
+			"%s has a new id, so Godot found it by its name. Nothing is broken."],
 ]
 
 
@@ -33,11 +45,16 @@ static func is_warning(problem: Dictionary) -> bool:
 
 ## Whether [param problem] is known noise (see [constant NOISE]).
 static func is_noise(problem: Dictionary, noise: Array[Dictionary] = NOISE) -> bool:
+	return not why_noise(problem, noise).is_empty()
+
+
+## Why [param problem] doesn't matter, or "" if it isn't known noise.
+static func why_noise(problem: Dictionary, noise: Array[Dictionary] = NOISE) -> String:
 	var text: String = str(problem.get("text", ""))
 	for known: Dictionary in noise:
 		if text.contains(str(known["has"])):
-			return true
-	return false
+			return str(known["why"])
+	return ""
 
 
 ## [param problem] in a sentence.
@@ -64,12 +81,19 @@ static func plain(problem: Dictionary) -> String:
 	return first
 
 
-## Where [param problem] came from, as "file, line 12", or "".
+## Where [param problem] came from, as "file, line 12", or "". A file inside
+## Godot itself is no help to anyone, so where Godot reports one, the file its
+## message starts with is given instead, if it names one.
 static func place(problem: Dictionary) -> String:
 	var file: String = str(problem.get("file", ""))
-	if file.is_empty():
-		return ""
 	var line: int = problem.get("line", 0)
+	if not file.begins_with("res://"):
+		var named: RegExMatch = RegEx.create_from_string("^(res://[^:]+):(\\d+) ") \
+				.search(str(problem.get("text", "")))
+		if named == null:
+			return ""
+		file = named.get_string(1)
+		line = named.get_string(2).to_int()
 	var name: String = file.get_file()
 	return "%s, line %d" % [name, line] if line > 0 else name
 
