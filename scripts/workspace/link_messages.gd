@@ -1,0 +1,93 @@
+@tool
+class_name LinkMessages
+extends RefCounted
+## The messages of the live link between the running game and the editor
+## workspace (#350), built from plain values so both ends use the same names
+## and tests can check them. The game's end is [WorkspaceLink]; the editor's
+## is an [EditorDebuggerPlugin] capturing [constant CAPTURE].
+##
+## Every message carries one Dictionary: [code]data[0][/code].
+##
+## Game to editor (the editor's plugin sees the full name):
+## - [constant STARTED] [code]{moment}[/code]: a moment is up.
+## - [constant NOW] (see [method now]): what is playing, sent when it changes,
+##   at most 5 a second. When it all stops, one says nothing is (see
+##   [method is_playing]).
+## - [constant ERROR] [code]{text, kind, file, line}[/code]: a problem from
+##   this run (see [method problem]), each one sent once.
+##
+## Editor to game (the plugin sends the full name; the game's capture sees the
+## part after the colon):
+## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
+## - [constant RESTART]: as F7, start the moment again from clean.
+## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
+
+## The capture prefix.
+const CAPTURE: String = "salt_ember"
+const STARTED: String = "salt_ember:started"
+const NOW: String = "salt_ember:now"
+const ERROR: String = "salt_ember:error"
+const REPLAY: String = "salt_ember:replay"
+const RESTART: String = "salt_ember:restart"
+const START: String = "salt_ember:start"
+
+## The least time between two [constant NOW] messages, in seconds.
+const NOW_INTERVAL: float = 0.2
+
+
+static func started(moment: StringName) -> Dictionary:
+	return {"moment": String(moment)}
+
+
+## [param kind] is "error", "warning", "script" or "shader" from Godot, or
+## "workspace" for something the link itself couldn't do.
+static func problem(text: String, kind: String = "workspace", file: String = "",
+		line: int = 0) -> Dictionary:
+	return {"text": text, "kind": kind, "file": file, "line": line}
+
+
+## One clip that is playing.
+static func clip(name: String, position: float, length: float) -> Dictionary:
+	return {"name": name, "pos": position, "length": length}
+
+
+## What is playing. [param line] is the line of the [code].dlg[/code] file
+## showing (or holding the script), 1 and up, 0 for none; [param text] and
+## [param speaker] are what's on screen, if anything; [param shot] the last
+## [code]@shot[/code] still held; [param waiting] whether the game waits for
+## the player to press something; [param clips] as [method clip]s; [param
+## music] and [param sounds] as [code]Audio.now_playing()[/code] says.
+static func now(conversation: String, section: String, line: int, text: String,
+		speaker: String, shot: String, waiting: bool, clips: Array[Dictionary],
+		music: Dictionary, sounds: PackedStringArray) -> Dictionary:
+	return {
+		"conversation": conversation,
+		"section": section,
+		"line": line,
+		"text": text,
+		"speaker": speaker,
+		"shot": shot,
+		"waiting": waiting,
+		"clips": clips,
+		"music": music,
+		"sounds": Array(sounds),
+	}
+
+
+## Whether anything in a [method now] is playing: a conversation, a clip or a
+## one-off sound. Music on its own doesn't count: it plays for ever, so only
+## its changes are worth saying.
+static func is_playing(snapshot: Dictionary) -> bool:
+	var clips: Array = snapshot.get("clips", [])
+	var sounds: Array = snapshot.get("sounds", [])
+	return not str(snapshot.get("conversation", "")).is_empty() or not clips.is_empty() \
+			or not sounds.is_empty()
+
+
+## What two [method now]s must differ in to be worth sending again: everything
+## but how far the music has got.
+static func signature(snapshot: Dictionary) -> String:
+	var copy: Dictionary = snapshot.duplicate(true)
+	var music: Dictionary = copy.get("music", {})
+	music.erase("position")
+	return var_to_str(copy)

@@ -1,16 +1,29 @@
 extends GameTestSuite
-## Tests for F7, restarting the last beat (#328). The hub's own screens aren't
-## tested: only that it remembers the beat and starts it again.
+## Tests for restarting the last moment (F7, #328) and for what the editor
+## workspace asks of the hub (#350). The hub's own screens aren't tested.
 
 
 ## A hub that notes the beats it's told to start instead of changing scene.
 class StubHub extends DebugHub:
 	var started: Array[BeatPreset] = []
+	var requests: Array[LaunchRequest] = []
 
 
-	func start_beat(preset: BeatPreset) -> void:
+	func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
 		last_beat = preset
+		last_request = request
 		started.append(preset)
+		requests.append(request)
+
+
+# Worktrees and runs share the user folder: the name is this process's own.
+var _note: String = "user://test_hub_launch%s_%d.cfg" % [
+		OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+
+
+func after_test() -> void:
+	if FileAccess.file_exists(_note):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_note))
 
 
 func test_restart_starts_the_last_beat_again() -> void:
@@ -39,6 +52,66 @@ func test_a_beat_a_scene_started_itself_is_remembered() -> void:
 	hub.settle(preset)
 
 	assert_object(hub.last_beat).is_same(preset)
+
+
+func test_restart_asks_for_the_same_section_again() -> void:
+	var hub: StubHub = _hub()
+	var request: LaunchRequest = LaunchRequest.make(&"home_stew", "cutscene_demo")
+	hub.start_launch(request)
+
+	hub.restart_beat()
+
+	assert_array(hub.requests).is_equal([request, request])
+
+
+func test_the_editor_starts_the_moment_it_names() -> void:
+	var hub: StubHub = _hub()
+
+	assert_bool(hub.start_launch(LaunchRequest.make(&"home_stew"))).is_true()
+
+	assert_str(String(hub.started[0].id())).is_equal("home_stew")
+
+
+func test_a_moment_that_isnt_there_is_reported() -> void:
+	var hub: StubHub = _hub()
+
+	assert_bool(hub.start_launch(LaunchRequest.make(&"no_such_moment"))).is_false()
+
+	assert_array(hub.started).is_empty()
+	assert_bool(hub.log.has("error", "no_such_moment")).is_true()
+
+
+func test_a_note_for_the_scene_being_loaded_sets_it_up() -> void:
+	var hub: StubHub = _hub()
+	var preset: BeatPreset = BeatLibrary.find(&"home_stew")
+	var main: Node = Node.new()
+	main.scene_file_path = DebugHub.scene_path(preset.scene)
+	get_tree().root.add_child(main)
+	var before: Node = get_tree().current_scene
+	get_tree().current_scene = main
+	LaunchRequest.make(&"home_stew").write(_note)
+
+	var taken: bool = hub.take_launch_request(_note, true)
+
+	get_tree().current_scene = before
+	main.free()
+	assert_bool(taken).is_true()
+	assert_object(hub.pending).is_same(preset)
+	assert_str(hub.pending_scene).is_equal(DebugHub.scene_path(preset.scene))
+	assert_object(hub.last_beat).is_same(preset)
+	assert_bool(FileAccess.file_exists(_note)).is_false()
+	hub.pending = null
+
+
+func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
+	var hub: StubHub = _hub()
+	LaunchRequest.make(&"home_stew").write(_note)
+
+	assert_bool(hub.take_launch_request(_note, true)).is_false()
+
+	assert_object(hub.pending).is_null()
+	assert_bool(hub.log.has("error", "wasn't applied")).is_true()
+	assert_bool(FileAccess.file_exists(_note)).is_false()
 
 
 func _hub() -> StubHub:

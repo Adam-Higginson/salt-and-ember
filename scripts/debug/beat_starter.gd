@@ -11,8 +11,10 @@ extends RefCounted
 ## [param root] how to open. Call it before the scene's nodes are ready.
 ## [param quests] (the game's) is told the flags are a jump: any quest the flags
 ## put partway through is brought into line without running its actions (#327).
+## A [param request] for a section of its own skips the opening cutscene: it
+## would be in the way.
 static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
-		quests: QuestBook = null) -> void:
+		quests: QuestBook = null, request: LaunchRequest = null) -> void:
 	state.reset()
 	var set_flags: Callable = func() -> void:
 		for flag: StringName in preset.flags:
@@ -21,21 +23,42 @@ static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 		quests.quietly(set_flags)
 	else:
 		set_flags.call()
+	var entry: BeatPreset.HomeEntry = preset.home_entry
+	if request != null and not request.run.is_empty() and entry == BeatPreset.HomeEntry.OPENING:
+		entry = BeatPreset.HomeEntry.ASHORE
 	var waters: HomeWaters = root as HomeWaters
-	if waters != null and preset.home_entry != BeatPreset.HomeEntry.NONE:
-		waters.begin_at_opening(preset.home_entry == BeatPreset.HomeEntry.ASHORE)
+	if waters != null and entry != BeatPreset.HomeEntry.NONE:
+		waters.begin_at_opening(entry == BeatPreset.HomeEntry.ASHORE)
 
 
 ## Puts the player at the preset's spawn, jumps its quest to its stage and
 ## starts its cutscene, once the scene is ready. The stage is set before the
-## cutscene so the cutscene sees it. Returns what each step said, so the log
-## can show it.
-static func settle(preset: BeatPreset, commands: DebugCommands) -> PackedStringArray:
+## cutscene so the cutscene sees it. A [param request] names a section or quest
+## stage in place of the preset's own. Returns what each step said, so the log
+## can show it; a step that couldn't be done is also a warning.
+static func settle(preset: BeatPreset, commands: DebugCommands,
+		request: LaunchRequest = null) -> PackedStringArray:
+	var run: String = preset.run
+	var quest: StringName = preset.quest
+	var stage: StringName = preset.stage
+	if request != null:
+		if not request.run.is_empty():
+			run = request.run
+		if request.quest != &"" and request.stage != &"":
+			quest = request.quest
+			stage = request.stage
 	var said: PackedStringArray = PackedStringArray()
 	if preset.spawn != &"":
-		said.append(commands.goto_mark(String(preset.spawn)))
-	if preset.quest != &"" and preset.stage != &"":
-		said.append(commands.set_quest_stage(preset.quest, preset.stage))
-	if preset.run != "":
-		said.append(commands.run_cutscene(preset.run))
+		_note(said, preset, commands, commands.goto_mark(String(preset.spawn)))
+	if quest != &"" and stage != &"":
+		_note(said, preset, commands, commands.set_quest_stage(quest, stage))
+	if run != "":
+		_note(said, preset, commands, commands.run_cutscene(run))
 	return said
+
+
+static func _note(said: PackedStringArray, preset: BeatPreset, commands: DebugCommands,
+		answer: String) -> void:
+	said.append(answer)
+	if not commands.ok:
+		push_warning("%s: %s" % [preset.id(), answer])
