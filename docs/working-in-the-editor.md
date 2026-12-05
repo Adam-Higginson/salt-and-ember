@@ -719,9 +719,13 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
+- [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
 
 ## Known limits (4 December 2026)
 
+- World previews one look at a time: a time of day and a weather can't be tried together before applying.
+- World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
+- A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.

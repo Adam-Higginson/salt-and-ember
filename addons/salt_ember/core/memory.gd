@@ -15,6 +15,9 @@ const MOMENT: StringName = &"moment"
 const CONVERSATION: StringName = &"conversation"
 const SECTION: StringName = &"section"
 const TIMELINE: StringName = &"timeline"
+## The locations opened lately, newest first, one a line.
+const RECENT: StringName = &"recent_locations"
+const RECENT_MOST: int = 8
 
 
 ## Where memory is kept. This one forgets when freed: tests use it.
@@ -71,6 +74,23 @@ func selection() -> String:
 	return text(SELECTION) if text(SELECTION_AT) == text(LOCATION) else ""
 
 
+## The locations opened lately, newest first.
+func recent_locations() -> PackedStringArray:
+	return text(RECENT).split("\n", false)
+
+
+## [param path] was just opened.
+func add_recent_location(path: String) -> void:
+	if not path.begins_with("res://scenes/"):
+		return
+	var recent: PackedStringArray = recent_locations()
+	var at: int = recent.find(path)
+	if at >= 0:
+		recent.remove_at(at)
+	recent.insert(0, path)
+	remember(RECENT, "\n".join(recent.slice(0, RECENT_MOST)))
+
+
 ## Whether there is somewhere to carry on from.
 func has_a_place() -> bool:
 	return not text(LOCATION).is_empty()
@@ -87,6 +107,7 @@ func attach(workspace: SeWorkspace) -> void:
 func _on_location_changed(path: String) -> void:
 	if not path.is_empty():
 		remember(LOCATION, path)
+		add_recent_location(path)
 
 
 func _on_selection_changed(thing: WorkspaceThing) -> void:

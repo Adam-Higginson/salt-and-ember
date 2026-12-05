@@ -9,6 +9,12 @@ var unsaved_scenes: bool = false
 var opened: Array[String] = []
 var screens: Array[String] = []
 var selected: Node = null
+var cameras: Array[Camera3D] = []
+var hit: Variant = null
+var shown_files: Array[String] = []
+var previews_asked: Array[String] = []
+var added: Array[String] = []
+var changed: Array[String] = []
 
 
 func theme() -> Theme:
@@ -52,3 +58,36 @@ func select_node(node: Node) -> void:
 
 func has_unsaved_scenes() -> bool:
 	return unsaved_scenes
+
+
+func view_cameras() -> Array[Camera3D]:
+	return cameras
+
+
+func view_hit(_from: Vector3, _to: Vector3) -> Variant:
+	return hit
+
+
+func add_node_undoably(label: String, parent: Node, node: Node, owner_root: Node,
+		editable: bool) -> void:
+	added.append(label)
+	parent.add_child(node, true)
+	node.owner = owner_root
+	if editable:
+		owner_root.set_editable_instance(node, true)
+
+
+func set_undoably(label: String, _owner_root: Node, changes: Array[Array]) -> void:
+	changed.append(label)
+	for change: Array in changes:
+		var object: Object = change[0]
+		var property: StringName = change[1]
+		object.set(property, change[2])
+
+
+func show_file(path: String) -> void:
+	shown_files.append(path)
+
+
+func preview(path: String, _done: Callable) -> void:
+	previews_asked.append(path)

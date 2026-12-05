@@ -162,6 +162,7 @@ func _on_files_changed() -> void:
 
 func _on_history_changed() -> void:
 	_view.refresh_saved.call_deferred()
+	_services.workspace.note_edit()
 
 
 func _on_focused() -> void:
