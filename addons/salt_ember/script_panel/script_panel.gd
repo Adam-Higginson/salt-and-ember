@@ -12,22 +12,22 @@ extends VBoxContainer
 ## A command asked for the panel to be on screen.
 signal show_requested
 
-const COMMAND_SHOW: StringName = &"script.show"
-const COMMAND_OPEN: StringName = &"script.open"
-const COMMAND_CHOOSE: StringName = &"script.choose"
-const COMMAND_SAVE: StringName = &"script.save"
-const COMMAND_UNDO: StringName = &"script.undo"
-const COMMAND_REDO: StringName = &"script.redo"
-const COMMAND_REDO_TOO: StringName = &"script.redo_too"
-const COMMAND_PLAY: StringName = &"script.play"
-const COMMAND_REPLAY: StringName = &"script.replay"
-const COMMAND_LINE: StringName = &"script.add_line"
-const COMMAND_CHOICE: StringName = &"script.add_choice"
-const COMMAND_PAUSE: StringName = &"script.add_pause"
-const COMMAND_CAMERA: StringName = &"script.add_camera"
-const COMMAND_MOVE: StringName = &"script.add_move"
-const COMMAND_SOUND: StringName = &"script.add_sound"
-const COMMAND_MORE: StringName = &"script.more"
+const COMMAND_SHOW: StringName = SeScriptDock.COMMAND_SHOW
+const COMMAND_OPEN: StringName = SeScriptDock.COMMAND_OPEN
+const COMMAND_CHOOSE: StringName = SeScriptDock.COMMAND_CHOOSE
+const COMMAND_SAVE: StringName = SeScriptDock.COMMAND_SAVE
+const COMMAND_UNDO: StringName = SeScriptDock.COMMAND_UNDO
+const COMMAND_REDO: StringName = SeScriptDock.COMMAND_REDO
+const COMMAND_REDO_TOO: StringName = SeScriptDock.COMMAND_REDO_TOO
+const COMMAND_PLAY: StringName = SeScriptDock.COMMAND_PLAY
+const COMMAND_REPLAY: StringName = SeScriptDock.COMMAND_REPLAY
+const COMMAND_LINE: StringName = SeScriptDock.COMMAND_LINE
+const COMMAND_CHOICE: StringName = SeScriptDock.COMMAND_CHOICE
+const COMMAND_PAUSE: StringName = SeScriptDock.COMMAND_PAUSE
+const COMMAND_CAMERA: StringName = SeScriptDock.COMMAND_CAMERA
+const COMMAND_MOVE: StringName = SeScriptDock.COMMAND_MOVE
+const COMMAND_SOUND: StringName = SeScriptDock.COMMAND_SOUND
+const COMMAND_MORE: StringName = SeScriptDock.COMMAND_MORE
 
 ## The add row: command, its short label.
 const ADD_ROW: Array[Array] = [
@@ -43,7 +43,7 @@ const WANTED_SIGNAL: StringName = &"conversation_wanted"
 ## a few frames, even at an unfocused editor's pace.
 const REVEAL_AFTER: float = 0.2
 ## The panel's least height, in design pixels.
-const MIN_HEIGHT: int = 260
+const MIN_HEIGHT: int = SeScriptDock.MIN_HEIGHT
 ## The monitor takes this much of the panel's width, within these (design
 ## pixels): readable at half screen, and no wider than the mockup's at full.
 const MONITOR_SHARE: float = 0.3
@@ -85,7 +85,8 @@ var _add_row: HFlowContainer
 var _add_buttons: Dictionary[StringName, Button] = {}
 
 
-func _init(shared: SeServices = null) -> void:
+## [param own_commands] is false when an [SeScriptDock] registered them.
+func _init(shared: SeServices = null, own_commands: bool = true) -> void:
 	services = shared
 	name = "ScriptPanel"
 	focus_mode = Control.FOCUS_CLICK
@@ -98,7 +99,8 @@ func _init(shared: SeServices = null) -> void:
 	popups = SeScriptPopups.new()
 	add_child(popups)
 	_flows = SeScriptFlows.new(self)
-	_add_commands()
+	if own_commands:
+		SeScriptDock.add_commands(services, self)
 	services.workspace.conversation_changed.connect(_on_conversation_changed)
 	services.workspace.location_changed.connect(_on_location_changed)
 	services.documents.changed.connect(_queue_refresh)
@@ -131,6 +133,16 @@ func apply_theme() -> void:
 	popups.set_theme(built)
 	_shown_key = ""
 	_queue_refresh()
+
+
+## With [method made], what [method SeScriptDock.add_commands] asks of a panel
+## on its own, which is how the tests use it: it is already there.
+func loaded() -> Control:
+	return self
+
+
+func made() -> Control:
+	return self
 
 
 ## Builds the controls if they aren't yet.
@@ -402,6 +414,41 @@ func redo() -> void:
 	_step_through(false)
 
 
+func can_undo() -> bool:
+	return _document != null and _document.can_undo()
+
+
+func can_redo() -> bool:
+	return _document != null and _document.can_redo()
+
+
+## Whether [param command], which adds something, can be done.
+func takes(command: StringName) -> bool:
+	# A remarks file is a list of things said in passing: only lines go in it.
+	return writable() and (command == COMMAND_LINE or not _document.model.is_remarks)
+
+
+## Does [param command], which adds something to the open section.
+func add_thing(command: StringName) -> void:
+	if not _commit_typing():
+		return
+	match command:
+		COMMAND_LINE:
+			_flows.add_line()
+		COMMAND_CHOICE:
+			_flows.add_choice()
+		COMMAND_PAUSE:
+			_flows.add_pause()
+		COMMAND_CAMERA:
+			_with_button(_flows.add_camera, command)
+		COMMAND_MOVE:
+			_with_button(_flows.add_move, command)
+		COMMAND_SOUND:
+			_with_button(_flows.add_sound, command)
+		COMMAND_MORE:
+			_with_button(_flows.more_menu, command)
+
+
 ## Plays the open section, in the moment that runs this conversation (or any
 ## moment where it plays). [SePlayer] starts it, so anything not saved, this
 ## conversation too, is asked about first.
@@ -595,61 +642,6 @@ func _bring_into_view(control: Control) -> void:
 
 
 # ---- building ----------------------------------------------------------------
-
-func _add_commands() -> void:
-	var commands: SeCommands = services.commands
-	commands.add(SeCommand.new(COMMAND_SHOW, "Show the Script panel", _show_self))
-	commands.add(SeCommand.new(COMMAND_OPEN, "Open this conversation in the Script panel",
-			_open_current))
-	commands.add(SeCommand.new(COMMAND_CHOOSE, "Choose a conversation", _choose)
-			.with_icon(&"Load"))
-	commands.add(SeCommand.new(COMMAND_SAVE, "Save the conversation", save)
-			.with_keys(KEY_MASK_CTRL | KEY_S)
-			.with_tooltip("write this conversation to its file")
-			.keys_only_when(has_focus_inside)
-			.when(can_save))
-	commands.add(SeCommand.new(COMMAND_UNDO, "Undo in the conversation", undo)
-			.with_keys(KEY_MASK_CTRL | KEY_Z)
-			.keys_only_when(has_focus_inside)
-			.when(func() -> bool: return _document != null and _document.can_undo()))
-	commands.add(SeCommand.new(COMMAND_REDO, "Redo in the conversation", redo)
-			.with_keys(KEY_MASK_CTRL | KEY_Y)
-			.keys_only_when(has_focus_inside)
-			.when(func() -> bool: return _document != null and _document.can_redo()))
-	commands.add(SeCommand.new(COMMAND_REDO_TOO, "Redo in the conversation", redo)
-			.with_keys(KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_Z)
-			.keys_only_when(has_focus_inside)
-			.when(func() -> bool: return _document != null and _document.can_redo()))
-	commands.add(SeCommand.new(COMMAND_PLAY, "Play this section", play)
-			.with_icon(&"Play")
-			.with_tooltip("start the game at this section; asks before saving")
-			.when(_writable))
-	commands.add(SeCommand.new(COMMAND_REPLAY, "Replay", replay)
-			.with_icon(&"Reload")
-			.with_tooltip("in the running game, play the last conversation again")
-			.when(_is_game_listening))
-	var adds: Array[Array] = [
-		[COMMAND_LINE, "Add a line", _flows.add_line],
-		[COMMAND_CHOICE, "Add a choice", _flows.add_choice],
-		[COMMAND_PAUSE, "Add a pause", _flows.add_pause],
-		[COMMAND_CAMERA, "Add a camera cut", _with_button.bind(_flows.add_camera,
-				COMMAND_CAMERA)],
-		[COMMAND_MOVE, "Add a move", _with_button.bind(_flows.add_move, COMMAND_MOVE)],
-		[COMMAND_SOUND, "Add a sound", _with_button.bind(_flows.add_sound, COMMAND_SOUND)],
-		[COMMAND_MORE, "More things to add", _with_button.bind(_flows.more_menu, COMMAND_MORE)],
-	]
-	for entry: Array in adds:
-		var id: StringName = entry[0]
-		var label: String = entry[1]
-		var action: Callable = entry[2]
-		var enabled: Callable = _writable
-		# A remarks file is a list of things said in passing: only lines go in it.
-		if id != COMMAND_LINE:
-			enabled = func() -> bool: return _writable() and not _document.model.is_remarks
-		commands.add(SeCommand.new(id, label, func() -> void:
-				if _commit_typing():
-					action.call()).when(enabled))
-
 
 func _build_toolbar() -> void:
 	var bar: HFlowContainer = HFlowContainer.new()
@@ -878,10 +870,6 @@ func _mark_playing() -> void:
 	_playing = found
 
 
-func _is_game_listening() -> bool:
-	return services.link.running and not services.link.broken
-
-
 func _refresh_toolbar_and_commands() -> void:
 	if not _built:
 		return
@@ -983,7 +971,7 @@ func _button(label: String, action: Callable) -> Button:
 
 # ---- helpers -----------------------------------------------------------------
 
-func _choose() -> void:
+func choose() -> void:
 	show_requested.emit()
 	build()
 	var items: Array[SePickerItem] = []
@@ -997,7 +985,7 @@ func _choose() -> void:
 			open_conversation(StringName(id)), _title)
 
 
-func _show_self() -> void:
+func show_self() -> void:
 	show_requested.emit()
 	build()
 
@@ -1019,12 +1007,12 @@ func _on_play_settled() -> void:
 
 func _come_back() -> void:
 	if services.player.is_running():
-		_show_self()
+		show_self()
 
 
 # The workspace's conversation, for an area that has just chosen one.
-func _open_current() -> void:
-	_show_self()
+func open_current() -> void:
+	show_self()
 	if not services.workspace.conversation.is_empty():
 		open_conversation(services.workspace.conversation, services.workspace.section)
 
@@ -1097,7 +1085,8 @@ func _keep_to_a_section() -> void:
 	services.workspace.set_conversation(_conversation, _section)
 
 
-func _writable() -> bool:
+## Whether the open section can be written to.
+func writable() -> bool:
 	return _document != null and _document.model.read_only_reason.is_empty() \
 			and not _section.is_empty() and not _comparing
 

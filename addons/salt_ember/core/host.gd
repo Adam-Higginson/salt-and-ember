@@ -10,6 +10,8 @@ const SHOW_COMMAND: StringName = &"dock.show"
 const SHOW_KEY: int = KEY_MASK_ALT | KEY_MASK_SHIFT | KEY_E
 ## Set in [SeMemory] once the dock has been brought to the front the first time.
 const INTRODUCED: StringName = &"introduced"
+## Loaded only when the Driver is asked for: compiling it isn't free.
+const DRIVER: String = "res://addons/salt_ember/core/driver.gd"
 
 var _plugin: EditorPlugin
 var _services: SeServices
@@ -18,8 +20,9 @@ var _view: SeDockView
 # The dock each bottom panel is in, by the panel's id.
 var _panel_docks: Dictionary[StringName, EditorDock] = {}
 var _debugger: SeLinkDebugger
-var _script_panel: SeScriptPanel
+var _script_panel: SeScriptDock
 var _script_dock: EditorDock
+var _driver: Node
 
 
 ## Starts the workspace for [param plugin], or returns null and touches
@@ -129,16 +132,16 @@ func _open(plugin: EditorPlugin, started: int) -> void:
 	_services.problems.load_kept()
 	_opened_current.call_deferred()
 	if SeGate.is_on(SeGate.DRIVE_VARIABLE):
-		var driver: SeDriver = SeDriver.new(_services, _view)
-		driver.add_panel("script", _script_panel)
-		_plugin.add_child(driver)
+		_driver = (load(DRIVER) as GDScript).new(_services, _view)
+		_driver.call(&"add_panel", "script", _script_panel)
+		_plugin.add_child(_driver)
 	SePerf.report("start-up", started)
 
 
-# The Script panel (#352), in the bottom panel beside Animation. It builds
-# itself the first time it's shown.
+# The Script panel (#352), in the bottom panel beside Animation. It is made the
+# first time it's wanted.
 func _add_script_panel() -> void:
-	_script_panel = SeScriptPanel.new(_services)
+	_script_panel = SeScriptDock.new(_services)
 	_script_dock = EditorDock.new()
 	_script_dock.title = "◆ Script"
 	_script_dock.layout_key = "salt_ember_script"
@@ -181,15 +184,13 @@ func _disconnect_editor() -> void:
 	_plugin.get_undo_redo().history_changed.disconnect(_on_history_changed)
 	_plugin.get_undo_redo().version_changed.disconnect(_on_history_changed)
 	_plugin.get_window().focus_entered.disconnect(_on_focused)
-	for child: Node in _plugin.get_children():
-		if child is SeDriver:
-			child.queue_free()
+	if _driver != null:
+		_driver.queue_free()
+		_driver = null
 
 
-# A panel not yet shown takes the theme when it builds.
 func _on_theme_changed() -> void:
-	if _script_panel.theme != null:
-		_script_panel.apply_theme()
+	_script_panel.apply_theme()
 
 
 func _show_dock() -> void:
