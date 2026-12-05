@@ -9,6 +9,12 @@ extends RefCounted
 signal area_requested(id: StringName)
 ## Something to say on the status line.
 signal status_message(text: String, bad: bool)
+## A conversation is wanted at [param line] (0 for none): the Script panel
+## shows it. [member wanted_line] keeps it for a panel built later.
+signal conversation_wanted(id: StringName, section: StringName, line: int)
+
+## The Script panel's own command for showing itself.
+const SCRIPT_COMMAND: StringName = &"script.open"
 
 var editor: SeEditor
 var workspace: SeWorkspace
@@ -17,11 +23,21 @@ var catalog: SeCatalog
 var documents: SeDocuments
 var commands: SeCommands
 var jobs: SeJobs
+## The story check.
+var problems: SeProblems
+var wanted_line: int = 0
 var areas: Array[SeAreaRegistry.Info] = []
 
-# A location being opened, and what to select once it is.
+# A location being opened, and what to select or show once it is.
 var _opening: String = ""
 var _to_select: String = ""
+var _move_to_show: StringName = &""
+var _move_title: String = ""
+# While Godot is still opening, the last location asked for waits here: opening
+# one while Godot is still reopening its own scenes crashes it. A Callable
+# would keep this object alive, so it's kept as its parts.
+var _editor_opening: bool = false
+var _held: PackedStringArray = PackedStringArray()
 
 
 func _init(bridge: SeEditor, store: SeMemory.Store = null) -> void:
@@ -32,6 +48,7 @@ func _init(bridge: SeEditor, store: SeMemory.Store = null) -> void:
 	documents = SeDocuments.new()
 	commands = SeCommands.new()
 	jobs = SeJobs.new()
+	problems = SeProblems.new()
 	memory.attach(workspace)
 	workspace.changed.connect(commands.refresh)
 	documents.changed.connect(commands.refresh)
@@ -46,20 +63,71 @@ func show_area(id: StringName) -> void:
 	area_requested.emit(id)
 
 
+## Says that Godot hasn't finished opening: locations asked for wait until
+## [method editor_has_opened].
+func editor_is_opening() -> void:
+	_editor_opening = true
+
+
+## Godot has reopened its scenes, so a location that was waiting can open.
+func editor_has_opened() -> void:
+	_editor_opening = false
+	if _held.is_empty():
+		return
+	var held: PackedStringArray = _held
+	_held = PackedStringArray()
+	say("Godot is ready.")
+	_go(held[0], held[1], StringName(held[2]), held[3])
+
+
 ## Opens the location at [param path] in the 3D view, and selects the part at
 ## [param select_path] (from its root) if there is one.
 func open_location(path: String, select_path: String = "") -> bool:
-	if path.is_empty() or not FileAccess.file_exists(path):
-		say("That location isn't there any more.", true)
+	return _go(path, select_path, &"", "")
+
+
+## Opens the location at [param path] and shows [param move], a move of the
+## player at [param player_path], in the Animation panel. [param title] is
+## the move's name as it is said.
+func show_timeline(path: String, player_path: String, move: StringName, title: String) -> bool:
+	return _go(path, player_path, move, title)
+
+
+## Opens the conversation [param id] at [param section], and at [param line] if
+## it's more than 0: in the Script panel, else in Notepad until there is one.
+func open_conversation(id: StringName, section: StringName = &"start", line: int = 0) -> bool:
+	var path: String = "%s/%s.dlg" % [ProblemWords.DIALOGUE, id]
+	if id.is_empty() or not FileAccess.file_exists(path):
+		say("That conversation isn't there any more.", true)
 		return false
-	editor.show_main_screen("3D")
-	if editor.edited_scene_path() == path:
-		_select(select_path)
-		return true
-	_opening = path
-	_to_select = select_path
-	editor.open_scene(path)
+	workspace.set_conversation(id, section)
+	wanted_line = line
+	conversation_wanted.emit(id, section, line)
+	if commands.find(SCRIPT_COMMAND) != null:
+		commands.run(SCRIPT_COMMAND)
+	elif editor.open_text_file(path):
+		say("Opened in Notepad%s. Save it there; the check runs again when you come back."
+				% (" (line %d)" % line if line > 0 else ""))
 	return true
+
+
+## Takes the user to where [param said] says a problem is.
+func open_problem(said: ProblemWords.Said) -> bool:
+	match said.target:
+		ProblemWords.Target.CONVERSATION:
+			return open_conversation(said.conversation, said.section, said.line)
+		ProblemWords.Target.SCENE:
+			return open_location(said.path, said.node)
+		ProblemWords.Target.SCRIPT:
+			return editor.edit_script(said.path)
+		ProblemWords.Target.RESOURCE:
+			return editor.edit_resource(said.path)
+		ProblemWords.Target.TEXT_FILE:
+			if editor.open_text_file(said.path):
+				say("Opened in Notepad.")
+				return true
+	say("There's nothing to open for that one.", true)
+	return false
 
 
 ## [code]plugin.gd[/code] says the scene at [param path] is now the one being
@@ -69,7 +137,7 @@ func location_opened(path: String) -> void:
 	catalog.location_changed(path)
 	if path == _opening:
 		_opening = ""
-		_select(_to_select)
+		editor.when_settled(_select_in.bind(path, _to_select))
 
 
 ## Stops background work: the plugin is being turned off.
@@ -77,10 +145,44 @@ func shutdown() -> void:
 	jobs.shutdown()
 
 
+func _go(path: String, select_path: String, move: StringName, title: String) -> bool:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		say("That location isn't there any more.", true)
+		return false
+	if _editor_opening:
+		_held = PackedStringArray([path, select_path, move, title])
+		say("Godot is still opening. It will go there as soon as it's ready.")
+		return true
+	editor.show_main_screen("3D")
+	_move_to_show = move
+	_move_title = title
+	if editor.edited_scene_path() == path:
+		_opening = ""
+		_select(select_path)
+		return true
+	_opening = path
+	_to_select = select_path
+	editor.open_scene(path)
+	return true
+
+
+# After a change of scene: unless the user has gone elsewhere meanwhile.
+func _select_in(path: String, node_path: String) -> void:
+	if editor.edited_scene_path() == path:
+		_select(node_path)
+
+
 func _select(node_path: String) -> void:
+	var move: StringName = _move_to_show
+	_move_to_show = &""
 	var root: Node = editor.edited_root()
 	if node_path.is_empty() or root == null:
 		return
 	var node: Node = root.get_node_or_null(NodePath(node_path))
-	if node != null:
+	if node == null:
+		return
+	if move != &"" and node is AnimationPlayer:
+		editor.show_animation(node as AnimationPlayer, move)
+		say("Showing the move “%s” in the Animation panel." % _move_title)
+	else:
 		editor.select_node(node)
