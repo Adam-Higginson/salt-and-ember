@@ -35,6 +35,25 @@ func test_choosing_from_the_picker_gives_the_id() -> void:
 	assert_array(_picked).contains_exactly(["b"])
 
 
+func test_the_picker_gives_its_small_text_what_it_needs_and_the_name_the_rest() -> void:
+	var picker: SePicker = auto_free(SePicker.new())
+	add_child(picker)
+	var tree: Tree = picker.find_children("*", "Tree", true, false)[0] as Tree
+
+	picker.set_items([SePickerItem.new("a", "The opening cutscene", "Home", "home_opening")])
+
+	var needed: float = tree.get_theme_font(&"font").get_string_size(
+			"home_opening", HORIZONTAL_ALIGNMENT_LEFT, -1.0,
+			tree.get_theme_font_size(&"font_size")).x
+	var half: int = floori(SeStyle.px(SePicker.WIDTH) / 2.0)
+	assert_int(tree.get_column_width(1)).is_between(ceili(needed), half)
+	assert_bool(tree.is_column_expanding(1)).is_false()
+	assert_bool(tree.is_column_expanding(0)).is_true()
+	# However long the small text is, the name keeps half.
+	picker.set_items([SePickerItem.new("b", "Cove", "", "a_very_long_detail".repeat(8))])
+	assert_int(tree.get_column_width(1)).is_equal(half)
+
+
 func test_a_row_gives_its_small_text_the_room_it_needs() -> void:
 	var row: SeListRow = auto_free(SeListRow.new("Show Salt & Ember", "Alt+Shift+E"))
 	row.theme = SeStyle.build_theme(Theme.new())

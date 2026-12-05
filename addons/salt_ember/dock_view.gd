@@ -6,14 +6,13 @@ extends VBoxContainer
 
 const LOCATION_COMMAND: StringName = &"dock.location"
 const HOME: StringName = &"home"
-## The most of a location's name the header chip shows.
-const CHIP_LETTERS: int = 18
 
 var _services: SeServices
 var _areas: Dictionary[StringName, SeArea] = {}
 var _tabs: Dictionary[StringName, Button] = {}
 var _current: StringName = &""
 var _location: Button
+var _location_slot: SeChipSlot
 var _unsaved: Label
 var _playing: Label
 var _save_banner: SeBanner
@@ -195,7 +194,6 @@ func _build_header() -> void:
 	var brand: Label = Label.new()
 	brand.theme_type_variation = &"SeBrand"
 	brand.text = "◆ Salt & Ember"
-	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(brand)
 	_unsaved = Label.new()
 	_unsaved.theme_type_variation = &"SeUnsaved"
@@ -211,10 +209,10 @@ func _build_header() -> void:
 	_playing.mouse_filter = Control.MOUSE_FILTER_PASS
 	_playing.visible = false
 	line.add_child(_playing)
-	_location = Button.new()
-	_location.theme_type_variation = &"SeChip"
+	_location_slot = SeChipSlot.new()
+	_location = _location_slot.chip
 	_location.pressed.connect(func() -> void: _services.commands.run(LOCATION_COMMAND))
-	line.add_child(_location)
+	line.add_child(_location_slot)
 
 
 func _build_save_banner() -> void:
@@ -331,11 +329,7 @@ func _on_location_changed(path: String) -> void:
 	var title: String = "No location open"
 	if not path.is_empty():
 		title = SeCatalogPlaces.of(_services.catalog).name_of(path)
-	# The chip is as wide as its text, so a long name is cut here.
-	var short: String = title
-	if title.length() > CHIP_LETTERS:
-		short = title.left(CHIP_LETTERS - 1).strip_edges() + "…"
-	_location.text = "%s ▾" % short
+	_location_slot.show_title(title)
 	_location.tooltip_text = "%s\nClick to open another location." % title
 
 
