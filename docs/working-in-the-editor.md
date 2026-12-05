@@ -644,11 +644,11 @@ Music has its own player that is always on, so it works in every scene and carri
 **On a Timeline**
 
 1. In the scene, right-click the root node > **Add Child Node**, and add **TimelineAudio** (one is enough for a scene).
-2. Select the **AnimationPlayer**. In the **Animation** panel press **Add Track** > **Call Method Track**, and pick the **TimelineAudio** node.
-3. Right-click the new track where the music should change > **Insert Key**, and choose the call.
-4. Click the key. In the **Inspector**, fill in its **Args**. A new key has its name left empty (the first Arg) and the usual fade filled in.
+2. Select the **AnimationPlayer**. In the **Animation** panel press **+** (left of the time ruler) > **Call Method Track…**, pick **TimelineAudio** and press **OK**.
+3. Right-click the new track where the music should change > **Insert Key…**, and choose the call: it's one of the first four in the list.
+4. Click the key. In the **Inspector** open **Args**, then **0**, and type the name in **Value**. The usual fade is already filled in, under **1**.
 
-| Call | Args | Does |
+| Call | Args, from **0** | Does |
 |---|---|---|
 | `play_music` | track name, seconds to fade in | as `@music sunset_sit 2.0` |
 | `crossfade_music` | track name, seconds | as `@music crossfade` |
