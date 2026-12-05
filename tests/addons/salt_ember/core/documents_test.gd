@@ -71,6 +71,25 @@ func test_save_all_writes_the_unsaved_ones() -> void:
 	assert_bool(_notes.is_dirty()).is_false()
 
 
+func test_words_still_being_typed_go_in_before_saving_or_asking() -> void:
+	_documents.gathering.connect(_notes.edit.bind("typed"))
+
+	assert_str(_documents.unsaved_status("res://scenes/boot.tscn")).is_empty()
+	assert_str(_notes.text).is_equal("first")
+	assert_str(_documents.unsaved_status("")).contains("Notes")
+
+	assert_array(Array(_documents.save_all())).is_empty()
+	assert_str(FileAccess.get_file_as_string(_path)).is_equal("typed")
+
+
+func test_playing_asks_about_words_still_being_typed() -> void:
+	var services: SeServices = SeServices.new(SeFakeEditor.new())
+	services.documents.add(_notes)
+	services.documents.gathering.connect(_notes.edit.bind("typed"))
+
+	assert_bool(services.save_first.run(func() -> void: pass)).is_false()
+
+
 func test_a_clean_document_is_read_again_when_its_file_changes() -> void:
 	_write("from outside")
 

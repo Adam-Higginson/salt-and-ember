@@ -115,7 +115,7 @@ func new_shot(title: String) -> Node3D:
 		return null
 	var fov: float = GameFrame.fov_in_frame(camera.fov, _services.editor.view_size())
 	var change: SceneChange = StageEdits.new_shot(root(), title, camera.global_transform, fov)
-	_services.editor.commit(change)
+	_services.editor.commit_scene(change)
 	_services.editor.select_node(change.added)
 	_services.say("Added the shot “%s”." % title.strip_edges())
 	return change.added as Node3D
@@ -132,7 +132,7 @@ func set_to_view() -> bool:
 		return false
 	var said: String = title_of(target)
 	var fov: float = GameFrame.fov_in_frame(camera.fov, _services.editor.view_size())
-	_services.editor.commit(StageEdits.set_to_view(target, camera.global_transform, said, fov))
+	_services.editor.commit_scene(StageEdits.set_to_view(target, camera.global_transform, said, fov))
 	# The view is the shot's now: Stop looking leaves you in it.
 	_steered = false
 	if target is Camera3D:
@@ -217,7 +217,7 @@ func new_mark(title: String) -> Node3D:
 	var hit: Variant = _services.editor.ground_hit(view.origin, -view.basis.z, _people())
 	var change: SceneChange = StageEdits.new_mark(root(), title,
 			StageEdits.mark_placement(view, hit))
-	_services.editor.commit(change)
+	_services.editor.commit_scene(change)
 	_services.editor.select_node(change.added)
 	_services.say("Added the mark “%s”." % title.strip_edges())
 	return change.added as Node3D
@@ -247,7 +247,7 @@ func put_at_mark(person: Node3D, mark: Node3D) -> bool:
 	stop_preview()
 	var who: String = title_of(person)
 	var where: String = title_of(mark)
-	_services.editor.commit(StageEdits.put_at_mark(person as Node3D, mark, who, where))
+	_services.editor.commit_scene(StageEdits.put_at_mark(person as Node3D, mark, who, where))
 	_services.say("%s: now on the mark “%s”." % [who, where])
 	return true
 
@@ -322,7 +322,7 @@ func new_move(title: String) -> bool:
 	if _refuse(new_move_problem(title)):
 		return false
 	var target: Node3D = selected(WorkspaceThing.SHOT) as Node3D
-	_services.editor.commit(StageEdits.new_move(root(), title, target))
+	_services.editor.commit_scene(StageEdits.new_move(root(), title, target))
 	var id: StringName = StageEdits.move_id(title)
 	for player: SeCatalogDirect.ClipPlayer in SeCatalogDirect.of(_services.catalog) \
 			.clip_players(_services.workspace.location):

@@ -11,15 +11,16 @@ extends Node
 ## Requests, by [code]do[/code]:
 ## state; show (bring the dock forward); area {id}; command {id};
 ## press {label}; row {title, action?}; type {text}; choose {id} (in whichever
-## chooser is open, else the location one); name {text} (types an area's name
-## prompt and accepts it);
+## picker or chooser is up, else the location one); name {text, placeholder?}
+## (types into an area's name prompt or a name row on screen, and accepts);
 ## tile {title, action?: activate} (a picture grid's tile); search {text} (the
 ## grid's search); drag {title, warp?} (a tile, with the mouse, into the 3D
 ## view: Godot takes the drop only where the real pointer is, so warp borrows it);
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
-## screenshot {path, target: editor | dock | picker | popup};
+## screenshot {path, target: editor | dock | picker | popup | a panel's id};
+## panel {id} (brings a bottom panel up; press, row and state see it too);
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything. focus does what coming back to the editor
 ## does (files changed outside are noticed).
@@ -84,6 +85,10 @@ func answer(request: Dictionary) -> Dictionary:
 	var panels: Dictionary = {}
 	for id: String in _panels:
 		panels[id] = _panels[id].call(&"se_report")
+	for panel: SePanel in _services.panels:
+		if panel.is_visible_in_tree():
+			panels[String(panel.id)] = {"items": panel.report(),
+					"size": [roundi(panel.size.x), roundi(panel.size.y)]}
 	return {"ok": error.is_empty(), "error": error, "state": _view.report(),
 			"panels": panels, "timings": SePerf.timings(), "screen": _screen()}
 
@@ -139,21 +144,15 @@ func _do(request: Dictionary) -> String:
 				return "The command %s didn't run (unknown, or not possible now)." % command
 		"press":
 			return _press(str(request.get("label", "")))
+		"name":
+			return _name(str(request.get("text", "")), str(request.get("placeholder", "")))
 		"row":
 			return _row(str(request.get("title", "")), str(request.get("action", "")))
 		"type":
-			_view.open_picker().search(str(request.get("text", "")))
+			_picker().search(str(request.get("text", "")))
 		"choose":
-			if not _view.open_picker().choose(str(request.get("id", ""))):
+			if not _picker().choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
-		"name":
-			# Types a new thing's name into the open prompt and accepts it.
-			var prompt: SeNamePrompt = _open_prompt()
-			if prompt == null:
-				return "Nothing is asking for a name."
-			prompt.write(str(request.get("text", "")))
-			if not prompt.accept():
-				return "That name won't do: %s" % prompt.se_report()["problem"]
 		"tile":
 			return _tile(str(request.get("title", "")), str(request.get("action", "")))
 		"search":
@@ -192,38 +191,86 @@ func _do(request: Dictionary) -> String:
 					str(request.get("target", "editor")))
 		"panel":
 			var id: String = str(request.get("id", ""))
-			if not _panels.has(id):
+			if _panels.has(id):
+				var said: Variant = await _panels[id].call(&"se_drive", request)
+				return str(said)
+			if _services.panel(StringName(id)) == null:
 				return "No panel %s." % id
-			var said: Variant = await _panels[id].call(&"se_drive", request)
-			return str(said)
+			_services.show_panel(StringName(id))
 		_:
 			return "Unknown request: %s." % what
 	return ""
 
 
-# The name prompt an area has open, or null.
+# The name prompt that is up, or null.
 func _open_prompt() -> SeNamePrompt:
-	for node: Node in _view.find_children("*", "PopupPanel", true, false):
-		var prompt: SeNamePrompt = node as SeNamePrompt
-		if prompt != null and prompt.visible:
-			return prompt
+	for root: Node in _roots():
+		for node: Node in root.find_children("*", "PopupPanel", true, false):
+			var prompt: SeNamePrompt = node as SeNamePrompt
+			if prompt != null and prompt.visible:
+				return prompt
 	return null
 
 
 func _press(label: String) -> String:
-	for node: Node in _view.find_children("*", "Button", true, false):
-		var button: Button = node as Button
-		if button.text == label and button.is_visible_in_tree():
-			if button.disabled:
-				return "%s is greyed out." % label
-			button.pressed.emit()
-			return ""
+	for root: Node in _roots():
+		for node: Node in root.find_children("*", "Button", true, false):
+			var button: Button = node as Button
+			if button.text == label and button.is_visible_in_tree():
+				if button.disabled:
+					return "%s is greyed out." % label
+				button.pressed.emit()
+				return ""
 	return "No button %s on screen." % label
 
 
+# The picker that is up: a panel's, else the dock's.
+func _picker() -> SePicker:
+	for panel: SePanel in _services.panels:
+		var found: SePicker = panel.open_picker()
+		if found != null:
+			return found
+	return _view.open_picker()
+
+
+# Where the driver looks for controls: the dock, then the panels on screen.
+func _roots() -> Array[Node]:
+	var found: Array[Node] = [_view]
+	for panel: SePanel in _services.panels:
+		if panel.is_visible_in_tree():
+			found.append(panel)
+	return found
+
+
+# Types a new thing's name into the open prompt, or else a name row on
+# screen, and gives it.
+func _name(text: String, placeholder: String) -> String:
+	var prompt: SeNamePrompt = _open_prompt()
+	if prompt != null:
+		prompt.write(text)
+		if not prompt.accept():
+			return "That name won't do: %s" % prompt.se_report()["problem"]
+		return ""
+	for root: Node in _roots():
+		for node: Node in root.find_children("*", "HBoxContainer", true, false):
+			var row: SeNameRow = node as SeNameRow
+			if row == null or not row.is_visible_in_tree():
+				continue
+			if not placeholder.is_empty() and row.placeholder() != placeholder:
+				continue
+			row.type(text)
+			row.submit()
+			return ""
+	return "No name field on screen."
+
+
 func _row(title: String, action: String) -> String:
-	var area: SeArea = _view.area(_view.current_area())
-	for node: Node in area.find_children("*", "PanelContainer", true, false):
+	var places: Array[Node] = [_view.area(_view.current_area())]
+	places.append_array(_roots().slice(1))
+	var candidates: Array[Node] = []
+	for place: Node in places:
+		candidates.append_array(place.find_children("*", "PanelContainer", true, false))
+	for node: Node in candidates:
 		var row: SeListRow = node as SeListRow
 		if row == null or row.title() != title or not row.is_visible_in_tree():
 			continue
@@ -343,7 +390,7 @@ func _key(keys: String, target: String) -> String:
 		return "No such key: %s." % keys
 	var window: Window = get_window()
 	if target == "picker":
-		window = _view.open_picker()
+		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
 	for pressed: bool in [true, false]:
@@ -380,15 +427,21 @@ func _screenshot(path: String, target: String) -> String:
 	if path.is_empty():
 		return "Where to? Give a path."
 	var window: Window = get_window()
+	var panel: SePanel = _services.panel(StringName(target))
+	if panel != null:
+		if not panel.is_visible_in_tree():
+			return "The %s panel isn't on screen." % panel.title
+		# It may be floating, in a window of its own.
+		window = panel.get_window()
 	if target == "picker":
-		window = _view.open_picker()
+		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
 	elif target == "popup":
 		# Whatever an area has open: a name prompt or a chooser.
 		window = _open_prompt()
 		if window == null:
-			window = _view.open_picker()
+			window = _picker()
 		if not window.visible:
 			return "Nothing is open."
 	elif target.ends_with("_popup") and _panels.has(target.trim_suffix("_popup")):
@@ -406,6 +459,8 @@ func _screenshot(path: String, target: String) -> String:
 		if not _view.is_visible_in_tree():
 			return "The dock isn't on screen."
 		image = image.get_region(Rect2i(_view.get_global_rect()))
+	elif panel != null:
+		image = image.get_region(Rect2i(panel.get_global_rect()))
 	elif _panels.has(target):
 		if not _panels[target].is_visible_in_tree():
 			return "The %s panel isn't on screen." % target

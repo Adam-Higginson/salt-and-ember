@@ -122,6 +122,16 @@ func has_unsaved_scenes() -> bool:
 	return not EditorInterface.get_unsaved_scenes().is_empty()
 
 
+## Does a change a panel makes, on the editor's undo history, so Ctrl+Z takes
+## it back. [param context] says which history: the resource being edited.
+func commit(label: String, context: Object, make: Callable, unmake: Callable) -> void:
+	var history: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	history.create_action(label, UndoRedo.MERGE_DISABLE, context)
+	history.add_do_method(self, &"_run_change", make)
+	history.add_undo_method(self, &"_run_change", unmake)
+	history.commit_action()
+
+
 ## The 3D views' cameras (the editor has up to four), first view first.
 func view_cameras() -> Array[Camera3D]:
 	var found: Array[Camera3D] = []
@@ -291,7 +301,7 @@ func game_window_menu() -> PopupMenu:
 
 ## Performs [param change] on the open scene as one step of Godot's own undo,
 ## so Ctrl+Z, the unsaved mark and Save work as for anything done by hand.
-func commit(change: SceneChange) -> void:
+func commit_scene(change: SceneChange) -> void:
 	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
 	undo.create_action(change.title, UndoRedo.MERGE_DISABLE, edited_root())
 	for step: SceneChange.Step in change.does:
@@ -396,3 +406,7 @@ func ground_hit(from: Vector3, direction: Vector3, through: Array[Node] = []) ->
 static func _ray(root: Node3D, from: Vector3, to: Vector3, skip: Array[RID]) -> Dictionary:
 	return root.get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, skip))
+
+
+func _run_change(change: Callable) -> void:
+	change.call()

@@ -6,11 +6,12 @@ extends Node3D
 ## you have selected, or drag in [code]scenes/story/interaction_point.tscn[/code].
 ##
 ## While the player faces it and [member requires] holds, Interact does what it
-## says: plays [member cutscene] (a conversation, from [member section]), sets
+## says (a point with nothing else to do can still be used, so that a quest can
+## wait for it): plays [member cutscene] (a conversation, from [member section]), sets
 ## [member done], and runs [member actions] (the same ones a quest does). Once,
-## unless [member repeat]: it remembers in its own flag [code]once.<id>[/code],
-## like a [StoryTrigger] (see [StoryEntityId]). A quest stage waits for a point
-## by waiting for its [member done] flag.
+## unless [member repeat]. Used or not is remembered in its own flag
+## [code]once.<id>[/code] (see [StoryEntityId]), so a quest stage can wait for
+## any point without a flag of your own.
 ##
 ## Its child [code]Reach[/code] is the [Interactable3D] the player's detector
 ## finds; [member reach_size] sizes it as the game starts. In the editor it
@@ -37,7 +38,7 @@ var id: StringName = &"":
 	set(value):
 		prompt = value
 		_redraw()
-## Off: it works once. On: every time (the once-flag is not used).
+## Off: it works once. On: every time.
 @export var repeat: bool = false
 
 ## The conversation to play: a file in [code]data/dialogue[/code]. Empty plays none.
@@ -113,7 +114,7 @@ func story_id() -> StringName:
 	return id
 
 
-## Whether it has been used already (and isn't a [member repeat]).
+## Whether it has been used already, even if it is a [member repeat].
 func has_fired() -> bool:
 	if _fired:
 		return true
@@ -124,7 +125,7 @@ func has_fired() -> bool:
 
 ## Whether Interact would do something now.
 func is_ready_to_use() -> bool:
-	if cutscene == &"" and done == &"" and actions.is_empty():
+	if not _does_something():
 		return false
 	if not DialogueCondition.holds(String(requires), Game.dialogue):
 		return false
@@ -148,10 +149,11 @@ func use_for(player: Player3D) -> bool:
 		var start: StringName = section if section != &"" else DialogueTree.START
 		if not conversation.play(cutscene, player, start):
 			return false
+	# Remembered even when it repeats: quests wait for this.
+	if id != &"":
+		Game.dialogue.set_flag(StoryEntityId.once_flag(id))
 	if not repeat:
 		_fired = true
-		if id != &"":
-			Game.dialogue.set_flag(StoryEntityId.once_flag(id))
 	if done != &"":
 		Game.dialogue.set_flag(done)
 	_run_actions(player)
@@ -164,8 +166,8 @@ func use_for(player: Player3D) -> bool:
 ## What the editor shows beside the node: a line for each name that leads nowhere.
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = StoryEntityId.warnings_for(self, id)
-	if cutscene == &"" and done == &"" and actions.is_empty():
-		warnings.append("cutscene, done and actions are all empty: this point does nothing.")
+	if not _does_something():
+		warnings.append("no id, cutscene, done or actions: this point does nothing.")
 	elif cutscene != &"" and not FileAccess.file_exists(
 			"res://data/dialogue/%s.dlg" % cutscene):
 		warnings.append("There's no file data/dialogue/%s.dlg for the cutscene." % cutscene)
@@ -184,6 +186,11 @@ func _get_configuration_warnings() -> PackedStringArray:
 		for why: String in action.problems(null, registry):
 			warnings.append("actions: %s." % why)
 	return warnings
+
+
+# With an id, being used is itself something: [code]once.<id>[/code] is set.
+func _does_something() -> bool:
+	return id != &"" or cutscene != &"" or done != &"" or not actions.is_empty()
 
 
 func _run_actions(player: Player3D) -> void:
