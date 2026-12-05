@@ -1,6 +1,8 @@
 extends GameTestSuite
 ## The Audio area on the dock, with a stand-in editor and throwaway files.
 
+const WORKSHOP: String = "res://scenes/workshop/workshop.tscn"
+
 
 ## Records what the area asks of Godot.
 class FakeHooks extends SeAudioHooks:
@@ -26,7 +28,7 @@ class FakeHooks extends SeAudioHooks:
 		timelines.append(String(animation))
 
 
-## A story with one throwaway conversation.
+## A story with one throwaway conversation and a moment that runs it.
 class FakeStory extends SeCatalogStory:
 	var path: String
 
@@ -37,8 +39,17 @@ class FakeStory extends SeCatalogStory:
 		talk.path = path
 		return [talk]
 
+	func moments() -> Array[SeCatalogStory.Moment]:
+		var moment: SeCatalogStory.Moment = SeCatalogStory.Moment.new()
+		moment.id = &"hear_it"
+		moment.title = "Hear it"
+		moment.scene = WORKSHOP
+		moment.run = "talk"
+		return [moment]
+
 
 var _folder: String
+var _launch: String
 var _path: String
 var _editor: SeFakeEditor
 var _services: SeServices
@@ -53,8 +64,10 @@ func before_test() -> void:
 	SeAudioTestFiles.write(_path, SeAudioTestFiles.CONVERSATION)
 	_editor = SeFakeEditor.new()
 	_services = SeServices.new(_editor)
+	_launch = _folder.path_join("launch.cfg")
+	_services.player.launch_path = _launch
 	for info: SeAreaRegistry.Info in SeAreaRegistry.discover():
-		if info.id == SeDockView.HOME or info.id == &"audio":
+		if info.id == SeDockView.HOME or info.id == &"audio" or info.id == &"play":
 			_services.areas.append(info)
 	var story: FakeStory = FakeStory.new()
 	story.path = _path
@@ -293,6 +306,107 @@ func test_closing_the_scene_of_a_chosen_timeline_is_not_held_against_the_next() 
 
 	var clip: Animation = (next.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
 	assert_int(clip.get_track_count()).is_equal(1)
+
+
+func test_now_playing_says_when_the_game_is_not_running() -> void:
+	var said: Dictionary = _item("now_playing")
+
+	assert_str(str(said["text"])).is_equal("The game isn't running.")
+	assert_array(said["buttons"]).contains_exactly(["Play"])
+
+
+func test_now_playing_shows_the_music_and_sounds_the_game_reports() -> void:
+	_services.link.session_started()
+	_services.link.now = {"music": {"title": "Low tide", "position": 7.0, "length": 120.0},
+			"sounds": ["bells"]}
+	_services.link.now_msec = Time.get_ticks_msec()
+	_services.link.now_changed.emit()
+
+	var said: Dictionary = _item("now_playing")
+	assert_str(str(said["text"])).starts_with("Low tide · 0:0").contains("of 2:00")
+	assert_str(str(said["sounds"])).is_equal("Sounds: Bells")
+	assert_array(said["buttons"]).contains_exactly(["Stop", "Replay this part"])
+
+	_services.link.now = {}
+	_services.link.now_changed.emit()
+	assert_str(str(_item("now_playing")["text"])).is_equal("No music is playing.")
+	_services.link.session_stopped()
+	assert_str(str(_item("now_playing")["text"])).is_equal("The game isn't running.")
+
+
+func test_play_this_section_starts_the_game_where_the_cue_goes() -> void:
+	_area.use_conversation(&"talk")
+	await _settle()
+	_area.use_spot(_spot("Fisher: Good."))
+
+	assert_bool(_services.commands.run(SeAudioArea.PLAY_HERE)).is_true()
+
+	assert_array(_editor.played).contains_exactly([WORKSHOP])
+	assert_str(FileAccess.get_file_as_string(_launch)).contains("talk.yes")
+
+
+func test_a_cue_goes_into_the_conversation_the_script_panel_has_open() -> void:
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+	var before: String = _text()
+	_area.use_conversation(&"talk")
+	await _settle()
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
+	_area.use_spot(_spot("Fisher: Sit down."))
+
+	assert_bool(_services.commands.run(SeAudioArea.ADD_MUSIC)).is_true()
+	await _settle()
+
+	assert_str(_text()).is_equal(before)
+	assert_bool(held.is_dirty()).is_true()
+	assert_str(str(_item("banner")["text"])).contains("Not saved yet")
+
+	assert_int(held.save()).is_equal(OK)
+	await _settle()
+
+	assert_str(str(_item("banner")["text"])).starts_with("Added:") \
+			.not_contains("Not saved yet")
+	assert_str(str(_item("card")["meta"])).contains("Used in")
+
+	held.undo()
+	await _settle()
+
+	assert_array(_banners()).contains(["Taken out again."])
+	_services.documents.remove(held)
+
+
+func test_a_conversation_opened_after_the_cue_is_read_again_when_it_is_taken_out() -> void:
+	_area.use_conversation(&"talk")
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
+	await _settle()
+	_services.commands.run(SeAudioArea.ADD_SOUND)
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+
+	assert_bool(_services.commands.run(SeAudioArea.UNDO)).is_true()
+	await _settle()
+
+	assert_str(held.model.text()).is_equal(_text()).not_contains("@sound")
+	assert_bool(held.is_dirty()).is_false()
+	_services.documents.remove(held)
+
+
+func test_a_line_typed_in_the_script_panel_can_be_chosen_at_once() -> void:
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+	_area.use_conversation(&"talk")
+	await _settle()
+
+	# Not "start", which ends in a choice: nothing can come after that.
+	assert_bool(held.take(ScriptEdits.add_cue(held.model, &"yes", null, &"sound",
+			PackedStringArray(["bells"])))).is_true()
+	await _settle()
+
+	var labels: Array[String] = []
+	for spot: SeCueEditor.Spot in _area.spots():
+		labels.append(spot.label)
+	assert_array(labels).contains(["Sound: Bells"])
+	_services.documents.remove(held)
 
 
 func test_a_location_with_no_timeline_cannot_take_a_sound() -> void:

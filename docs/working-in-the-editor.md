@@ -750,7 +750,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
 - `@music` can't be put on a Timeline: only a `.dlg` can start it.
-- The workspace's Audio tab can't yet show what the running game is playing, or play from the panel.
+- The workspace's Audio tab doesn't pick up the line selected in the Script panel: choose the line in the tab.
 - `@shot` only works on foot.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.

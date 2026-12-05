@@ -42,6 +42,14 @@ var _shown_text: String = ""
 var _note: SeTimelineNote = null
 var _note_text: String = ""
 
+# A change in an open document is waiting to be read.
+var _documents_changed: bool = false
+# Whether the shown cue is in an open conversation that hasn't been saved since,
+# and the banner's words about it ("" when the banner says something else).
+var _needs_saving: bool = false
+var _cue_banner: String = ""
+
+var _now: SeAudioNowPlaying
 var _search: SeSearchField
 var _card: SeCard
 var _missing: SeNotice
@@ -68,7 +76,10 @@ func setup(shared: SeServices) -> void:
 	add_child(audition)
 	audition.changed.connect(_on_audition_changed)
 	cues.person_name = _person_name
+	cues.shared = _open_in_script
 	cues.changed.connect(_on_cues_changed)
+	services.documents.changed.connect(_on_documents_changed)
+	services.documents.written.connect(_on_document_written)
 	services.workspace.running_changed.connect(_on_running_changed)
 	_build()
 
@@ -159,6 +170,8 @@ func create_from_form() -> bool:
 
 
 func _build() -> void:
+	_now = SeAudioNowPlaying.new(services.commands, services.editor, services.link, _sound_title)
+	add_child(_now)
 	_search = SeSearchField.new("Search music and sounds…")
 	_search.text_changed.connect(func(_text: String) -> void: _fill_library())
 	add_child(_search)
@@ -174,7 +187,8 @@ func _build() -> void:
 	_missing = SeNotice.new()
 	add_child(_missing)
 	_use = SeAudioUseBlock.new(services.commands, services.editor, {
-		"add_music": SeAudioArea.ADD_MUSIC, "add_sound": SeAudioArea.ADD_SOUND, "stop_here": SeAudioArea.STOP_HERE,
+		"add_music": SeAudioArea.ADD_MUSIC, "add_sound": SeAudioArea.ADD_SOUND,
+		"stop_here": SeAudioArea.STOP_HERE, "play_here": SeAudioArea.PLAY_HERE,
 		"timeline": SeAudioArea.ADD_TO_TIMELINE,
 	})
 	_use.conversation_wanted.connect(_pick_conversation)
@@ -516,6 +530,85 @@ func _person_name(id: StringName) -> String:
 	return SeCatalogStory.of(services.catalog).person_name(id)
 
 
+func _sound_title(id: StringName) -> String:
+	var found: SeCatalogAudio.Entry = SeCatalogAudio.of(services.catalog).sound(id)
+	return found.title if found != null else WorkspaceNames.words(String(id))
+
+
+func _open_in_script(path: String) -> SeDlgDocument:
+	return services.documents.find(path) as SeDlgDocument
+
+
+# Words typed in the Script panel arrive one change at a time: read them once.
+func _on_documents_changed() -> void:
+	if not _documents_changed:
+		_documents_changed = true
+		_read_documents.call_deferred()
+
+
+func _read_documents() -> void:
+	_documents_changed = false
+	cues.sync_shared()
+	_sync_spot()
+	_fill_use()
+
+
+func _on_document_written(document: SeDocument) -> void:
+	# A saved conversation changes what's used where.
+	services.catalog.clear()
+	_fill_card()
+	if _shown != null and document == _shown.shared:
+		_needs_saving = false
+		if not _cue_banner.is_empty():
+			_show_cue()
+
+
+# What the banner says of the shown cue.
+func _show_cue() -> void:
+	var words: String = "Taken out again."
+	if _shown.applied:
+		words = _shown_text
+		if _needs_saving:
+			words += " Not saved yet: Ctrl+S in the Script panel, or Play, saves it."
+	_cue_banner = words
+	_show_result(words, _shown.applied)
+
+
+func can_play_here() -> bool:
+	return _spot != null and not services.save_first.is_asking()
+
+
+## Starts the game at the section the cue goes into, to hear it there.
+func play_here() -> void:
+	var talk: SeCatalogStory.Talk = _talk()
+	if talk == null or _spot == null:
+		services.say("Choose a conversation and a line first.", true)
+		return
+	var moment: SeCatalogStory.Moment = _moment_to_play()
+	if moment == null:
+		services.say("No moment plays %s yet, so there's nowhere to play it." % talk.title, true)
+		return
+	audition.stop()
+	services.player.play(moment.id, "%s.%s" % [_conversation, _spot.section])
+
+
+# As the Script panel chooses: a moment that runs the conversation, in the open
+# location if one does, else any moment of the open location.
+func _moment_to_play() -> SeCatalogStory.Moment:
+	var running: Array[SeCatalogStory.Moment] = SeCatalogScript.of(services.catalog) \
+			.moments_running(_conversation)
+	var here: String = services.workspace.location
+	for moment: SeCatalogStory.Moment in running:
+		if not here.is_empty() and services.player.scene_of(moment.id) == here:
+			return moment
+	if not running.is_empty():
+		return running[0]
+	for moment: SeCatalogStory.Moment in SeCatalogStory.of(services.catalog).moments():
+		if not here.is_empty() and services.player.scene_of(moment.id) == here:
+			return moment
+	return null
+
+
 func _key(kind: Kind, id: String) -> String:
 	return "%d:%s" % [kind, id]
 
@@ -749,7 +842,8 @@ func _add(verb: StringName, args: PackedStringArray) -> void:
 	var warning: String = " It plays even when that line is skipped." if added.guarded else ""
 	_shown = added
 	_shown_text = "Added: %s, %s%s" % [words, where, warning]
-	_show_result(_shown_text, true)
+	_needs_saving = added.shared != null
+	_show_cue()
 	services.say("Added to %s." % talk.title)
 
 
@@ -782,13 +876,21 @@ func undo_cue() -> void:
 # what's used where is read again.
 func _on_cues_changed() -> void:
 	if not cues.last_error.is_empty():
+		_cue_banner = ""
 		_show_result(cues.last_error, false)
 		services.say(cues.last_error, true)
 		return
-	if not cues.last_path.is_empty():
+	# With unsaved work, an open conversation isn't on disk yet. Otherwise the
+	# file was written: one opened with nothing unsaved is read again at once.
+	var held: SeDocument = services.documents.find(cues.last_path)
+	if not cues.last_path.is_empty() and (held == null or not held.is_dirty()):
 		hooks.file_added(cues.last_path)
+		services.documents.check_disk()
 	if _shown != null:
-		_show_result(_shown_text if _shown.applied else "Taken out again.", _shown.applied)
+		# Taken out of, or put back into, an open conversation: unsaved again.
+		if _shown.shared != null and services.documents.find(_shown.path) == _shown.shared:
+			_needs_saving = _shown.shared.is_dirty()
+		_show_cue()
 	services.catalog.clear()
 
 

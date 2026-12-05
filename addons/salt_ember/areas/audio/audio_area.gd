@@ -24,6 +24,7 @@ const SOUND_FROM_FILE: StringName = &"audio.sound_from_file"
 const ADD_MUSIC: StringName = &"audio.add_music"
 const ADD_SOUND: StringName = &"audio.add_sound"
 const STOP_HERE: StringName = &"audio.stop_here"
+const PLAY_HERE: StringName = &"audio.play_here"
 const ADD_TO_TIMELINE: StringName = &"audio.add_to_timeline"
 const UNDO: StringName = &"audio.undo_cue"
 const DETAILS: StringName = &"audio.details"
@@ -50,6 +51,8 @@ func register_commands(commands: SeCommands) -> void:
 	commands.add(_command(ADD_SOUND, "Add sound here", &"Add", &"add_sound", &"can_add_sound"))
 	commands.add(_command(STOP_HERE, "Stop the music here", &"Stop", &"stop_here",
 			&"can_stop_here"))
+	commands.add(_command(PLAY_HERE, "Play this section", &"Play", &"play_here",
+			&"can_play_here").with_tooltip("start the game at this part of the conversation"))
 	commands.add(_command(ADD_TO_TIMELINE, "Add to the timeline", &"AnimationPlayer",
 			&"add_to_timeline", &"can_add_to_timeline"))
 	commands.add(_command(UNDO, "Undo", &"UndoRedo", &"undo_cue", &"can_undo")
