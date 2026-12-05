@@ -55,6 +55,12 @@ func when_settled(then: Callable) -> void:
 	tree.create_timer(0.3).timeout.connect(then)
 
 
+## Closes Godot the way its close button does, so it asks about anything unsaved.
+func close_editor() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+
+
 ## Switches the main screen: "2D", "3D", "Script" or "Game".
 func show_main_screen(screen: String) -> void:
 	EditorInterface.set_main_screen_editor(screen)

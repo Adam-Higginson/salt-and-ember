@@ -12,6 +12,8 @@ signal status_message(text: String, bad: bool)
 ## A conversation is wanted at [param line] (0 for none): the Script panel
 ## shows it. [member wanted_line] keeps it for a panel built later.
 signal conversation_wanted(id: StringName, section: StringName, line: int)
+## The dock has just looked again at what is saved.
+signal saved_state_checked
 
 ## The Script panel's own command for showing itself.
 const SCRIPT_COMMAND: StringName = &"script.open"
@@ -31,6 +33,8 @@ var save_first: SeSaveFirst
 ## The story check.
 var problems: SeProblems
 var wanted_line: int = 0
+## The user's workspace: checkpoints, the backup and updates.
+var studio: SeStudio
 var areas: Array[SeAreaRegistry.Info] = []
 
 # A location being opened, and what to select or show once it is.
@@ -56,6 +60,8 @@ func _init(bridge: SeEditor, store: SeMemory.Store = null) -> void:
 	link = SeLink.new()
 	save_first = SeSaveFirst.new(bridge, documents, catalog, say)
 	player = SePlayer.new(bridge, link, save_first, workspace, catalog, say)
+	studio = SeStudio.new(bridge, save_first, memory, say)
+	studio.changed.connect(commands.refresh)
 	link.running_changed.connect(workspace.set_running)
 	link.running_changed.connect(commands.refresh.unbind(1))
 	save_first.asked.connect(commands.refresh.unbind(2))

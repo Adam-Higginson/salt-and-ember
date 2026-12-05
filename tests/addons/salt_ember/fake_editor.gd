@@ -19,6 +19,7 @@ var played: Array[String] = []
 var shown_in_file_manager: Array[String] = []
 var playing: bool = false
 var stops: int = 0
+var closes: int = 0
 var scene_saves: int = 0
 var unsaved_paths: PackedStringArray = PackedStringArray()
 ## Scenes that saving everything leaves unsaved.
@@ -58,6 +59,10 @@ func save_all_scenes() -> void:
 func play_scene(path: String) -> void:
 	played.append(path)
 	playing = true
+
+
+func close_editor() -> void:
+	closes += 1
 
 
 func stop_playing() -> void:

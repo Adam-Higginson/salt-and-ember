@@ -47,6 +47,30 @@ func test_a_program_is_run_and_its_output_read() -> void:
 	assert_str(result.output).contains(str(Engine.get_version_info()["major"]))
 
 
+# A checkpoint stopped halfway could harm the user's work, so turning the
+# plugin off waits for it instead.
+func test_shutting_down_waits_for_a_job_that_must_finish() -> void:
+	var mark: String = ProjectSettings.globalize_path("user://se_finish%s_%d.txt"
+			% [OS.get_environment("TEST_SHARD"), OS.get_process_id()])
+	if FileAccess.file_exists(mark):
+		DirAccess.remove_absolute(mark)
+	var program: String = "sh"
+	var arguments: PackedStringArray = ["-c", "sleep 1; echo done > '%s'" % mark]
+	if OS.get_name() == "Windows":
+		program = "powershell.exe"
+		arguments = ["-NoProfile", "-Command",
+				"Start-Sleep -Seconds 1; Set-Content -Path '%s' -Value done" % mark]
+	_jobs.run_process(&"checkpoint", program, arguments, _done.append, true)
+	OS.delay_msec(100)
+
+	_jobs.shutdown()
+
+	assert_bool(FileAccess.file_exists(mark)).is_true()
+	await get_tree().process_frame
+	assert_array(_done).is_empty()
+	DirAccess.remove_absolute(mark)
+
+
 func _slowly(answer: String) -> String:
 	OS.delay_msec(50)
 	return answer
