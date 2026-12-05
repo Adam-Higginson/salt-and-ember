@@ -50,7 +50,11 @@ func stop() -> void:
 
 ## What Godot shows before closing with unsaved work, or "".
 func unsaved_status(for_scene: String) -> String:
-	return _services.documents.unsaved_status(for_scene)
+	var said: String = _services.documents.unsaved_status(for_scene)
+	var checkpoint: String = _services.studio.closing_status() if for_scene.is_empty() else ""
+	if checkpoint.is_empty():
+		return said
+	return checkpoint if said.is_empty() else "%s\n%s" % [checkpoint, said]
 
 
 ## Saves our documents when Godot saves everything (Save All, or Play).
@@ -83,6 +87,8 @@ func _open(plugin: EditorPlugin) -> void:
 	_debugger = SeLinkDebugger.new(_services.link)
 	_plugin.add_debugger_plugin(_debugger)
 	_services.problems.runner = SeProblems.godot_runner(_services.jobs)
+	_services.studio.set_up(ProjectSettings.globalize_path("res://"), StudioCommand.git_bash())
+	_services.studio.runner = SeStudio.jobs_runner(_services.jobs)
 	_services.commands.add(SeCommand.new(SHOW_COMMAND, "Show Salt & Ember", _show_dock)
 			.with_keys(SHOW_KEY))
 	_view = SeDockView.new(_services)
@@ -195,6 +201,8 @@ func _opened_current() -> void:
 		_services.memory.set_flag(INTRODUCED, true)
 		_dock.make_visible()
 	_view.refresh_saved()
+	_services.studio.read_last_update()
+	_services.studio.refresh_if_old()
 
 
 func _on_scene_changed(root: Node) -> void:
@@ -207,15 +215,20 @@ func _on_scene_changed(root: Node) -> void:
 func _on_scene_saved(_path: String) -> void:
 	# The editor clears its unsaved mark after saying the scene is saved.
 	_view.refresh_saved.call_deferred()
-	_services.problems.request_soon()
+	_something_saved()
 
 
 func _on_resource_saved(_resource: Resource) -> void:
-	_services.problems.request_soon()
+	_something_saved()
 
 
 func _on_document_saved(_document: SeDocument) -> void:
+	_something_saved()
+
+
+func _something_saved() -> void:
 	_services.problems.request_soon()
+	_services.studio.refresh_soon()
 
 
 func _on_scene_closed(_path: String) -> void:
@@ -250,4 +263,5 @@ func _on_focused() -> void:
 	if _services.problems.check_if_files_changed():
 		# A conversation edited outside Godot: its sections may differ too.
 		_services.catalog.clear()
+	_services.studio.refresh_if_old()
 	_view.refresh_saved()

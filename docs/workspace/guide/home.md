@@ -16,6 +16,7 @@ Home is the first tab of the **Salt & Ember** panel. It takes you back to where 
 | The orange dot beside it | Something isn't saved yet |
 | **Where you left off** | The moment or conversation you were on, the place and what you had selected. **Continue** takes you back |
 | **The story** | Each chapter with how many moments it has, and one line saying whether anything leads nowhere. Click either to open [Story](story.md) |
+| **Your studio** | In your Studio workspace only: the last checkpoint, the backup and updates waiting. Click it to open [Studio](studio.md) |
 | **What would you like to do?** | Shortcuts to the other tabs' jobs |
 | **Keys** | Every key the panel has. Double-click one to do the same thing |
 | The line at the bottom | "All saved", or what isn't. Messages appear above it for a few seconds |
