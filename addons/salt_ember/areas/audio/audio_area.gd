@@ -26,6 +26,9 @@ const ADD_SOUND: StringName = &"audio.add_sound"
 const STOP_HERE: StringName = &"audio.stop_here"
 const PLAY_HERE: StringName = &"audio.play_here"
 const ADD_TO_TIMELINE: StringName = &"audio.add_to_timeline"
+const STOP_ON_TIMELINE: StringName = &"audio.stop_on_timeline"
+## Shows the Audio area at "Or on a timeline" (Direct's timeline card runs it).
+const SHOW_ON_TIMELINE: StringName = &"audio.show_on_timeline"
 const UNDO: StringName = &"audio.undo_cue"
 const DETAILS: StringName = &"audio.details"
 const SHOW_FILE: StringName = &"audio.show_file"
@@ -55,6 +58,10 @@ func register_commands(commands: SeCommands) -> void:
 			&"can_play_here").with_tooltip("start the game at this part of the conversation"))
 	commands.add(_command(ADD_TO_TIMELINE, "Add to the timeline", &"AnimationPlayer",
 			&"add_to_timeline", &"can_add_to_timeline"))
+	commands.add(_command(STOP_ON_TIMELINE, "Stop the music on the timeline", &"Stop",
+			&"stop_on_timeline", &"can_stop_on_timeline"))
+	commands.add(SeCommand.new(SHOW_ON_TIMELINE, "Add music or sound", _show_on_timeline)
+			.with_icon(&"AudioStreamPlayer").with_tooltip("on this timeline, in the Audio tab"))
 	commands.add(_command(UNDO, "Undo", &"UndoRedo", &"undo_cue", &"can_undo")
 			.with_tooltip("take the last cue out again (Ctrl+Z does too)"))
 	commands.add(_command(DETAILS, "Details", &"Edit", &"edit_details", &"can_edit_details")
@@ -88,6 +95,11 @@ func _can(method: StringName) -> bool:
 		return false
 	var possible: bool = panel.call(method)
 	return possible
+
+
+func _show_on_timeline() -> void:
+	services.show_area(&"audio")
+	_loaded().call(&"reveal_timeline")
 
 
 func _new(music: bool) -> void:

@@ -79,6 +79,7 @@ func before_test() -> void:
 	audio.dialogue_folder = _folder
 	audio.script_folders = PackedStringArray()
 	audio.mention_folders = PackedStringArray()
+	audio.scene_folders = PackedStringArray()
 	SeAudioFiles.make_track(audio.music_folder, "Low tide", SeAudioTestFiles.RECORDING, true,
 			0.0, false, [])
 	SeAudioFiles.make_sound(audio.sound_folder, "Bells", SeAudioTestFiles.RECORDING, 0.0,
@@ -306,6 +307,73 @@ func test_closing_the_scene_of_a_chosen_timeline_is_not_held_against_the_next() 
 
 	var clip: Animation = (next.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
 	assert_int(clip.get_track_count()).is_equal(1)
+
+
+func test_music_goes_on_the_timeline_with_the_chosen_fade() -> void:
+	var root: Node3D = auto_free(SeAudioTestFiles.location())
+	add_child(root)
+	_editor.root = root
+	_area.choose(SeAudioPanel.Kind.MUSIC, "low_tide")
+	await _settle()
+
+	assert_bool(_services.commands.run(SeAudioArea.ADD_TO_TIMELINE)).is_true()
+
+	var clip: Animation = (root.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
+	var track: int = clip.find_track(^"TimelineAudio", Animation.TYPE_METHOD)
+	assert_str(String(clip.method_track_get_name(track, 0))).is_equal("play_music")
+	assert_array(clip.method_track_get_params(track, 0)).contains_exactly([&"low_tide", 2.0])
+	assert_array(_hooks.timelines).contains_exactly(["arrive"])
+	await _settle()
+	assert_array(_banners()).contains(["Added to Arrive, at the start: Fade in Low tide over 2 s."
+			+ " It happens in the game, so nothing sounds while you scrub."
+			+ " Ctrl+Z takes it out; save the location to keep it."])
+	# Used there before the location is saved.
+	assert_str(str(_item("card").get("meta", ""))).contains("Here")
+
+	_hooks.history.undo()
+	await _settle()
+
+	assert_int(clip.get_track_count()).is_equal(0)
+	assert_array(_banners()).contains(["Taken off the timeline again."])
+	assert_str(str(_item("card").get("meta", ""))).contains("Not used anywhere yet.")
+
+
+func test_the_music_can_be_stopped_on_the_timeline_with_nothing_chosen() -> void:
+	var root: Node3D = auto_free(SeAudioTestFiles.location())
+	add_child(root)
+	_editor.root = root
+	_services.catalog.clear()
+	await _settle()
+
+	assert_bool(_services.commands.find(SeAudioArea.ADD_TO_TIMELINE).is_enabled()).is_false()
+	assert_bool(_services.commands.run(SeAudioArea.STOP_ON_TIMELINE)).is_true()
+
+	var clip: Animation = (root.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
+	assert_str(String(clip.method_track_get_name(0, 0))).is_equal("stop_music")
+	assert_array(clip.method_track_get_params(0, 0)).contains_exactly([2.0])
+
+
+func test_a_third_party_sound_goes_on_the_timeline_by_its_name() -> void:
+	# The recording need not be here: the key only names the sound.
+	var clip_data: SoundClip = SoundClip.new()
+	clip_data.title = "Waves"
+	clip_data.recording = "res://assets/third_party/audio/ship/waves_shore.ogg"
+	var audio: SeCatalogAudio = SeCatalogAudio.of(_services.catalog)
+	assert_int(ResourceSaver.save(clip_data, audio.sound_folder.path_join("waves.tres"))) \
+			.is_equal(OK)
+	_services.catalog.clear()
+	var root: Node3D = auto_free(SeAudioTestFiles.location())
+	add_child(root)
+	_editor.root = root
+	_area.choose(SeAudioPanel.Kind.SOUND, "waves")
+	await _settle()
+
+	assert_bool(_services.commands.run(SeAudioArea.ADD_TO_TIMELINE)).is_true()
+
+	var clip: Animation = (root.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
+	assert_str(String(clip.method_track_get_name(0, 0))).is_equal("play_sound")
+	assert_array(clip.method_track_get_params(0, 0)).contains_exactly([&"waves"])
+	assert_array(root.find_children("*", "AudioStreamPlayer", true, false)).is_empty()
 
 
 func test_now_playing_says_when_the_game_is_not_running() -> void:

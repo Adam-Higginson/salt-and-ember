@@ -88,8 +88,8 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 	if stream == null:
 		return "Its recording isn't on this machine."
 	if stream.resource_path.begins_with(ExportList.THIRD_PARTY):
-		return "A third-party recording can't go on a timeline: the location wouldn't " \
-				+ "load where the file is missing. Use one of the game's own sounds."
+		return "A third-party recording can't be held by the location: it wouldn't load " \
+				+ "where the file is missing. Press Make a sound first, then add that."
 	var clip: Animation = player.get_animation(animation)
 	if time < 0.0 or time >= clip.length:
 		return "That's past the end of the timeline (it's %s s long)." \
@@ -111,11 +111,9 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 		sounder = root.get_node_or_null(NodePath(name))
 	if sounder != null and not sounder is AudioStreamPlayer:
 		return "Something else here is already called %s." % name
-	var anim_root: Node = player.get_node_or_null(player.root_node)
-	if anim_root == null:
+	var path: NodePath = path_to(player, root, null, name)
+	if path.is_empty():
 		return "That timeline's player has no root to find the sound from."
-	var to_root: String = String(anim_root.get_path_to(root))
-	var path: NodePath = NodePath(name if to_root == "." else "%s/%s" % [to_root, name])
 	var track: int = clip.find_track(path, Animation.TYPE_AUDIO)
 	undo.create_action("Add sound to %s" % animation, root)
 	var made: AudioStreamPlayer = null
@@ -152,6 +150,20 @@ static func add(undo: SeAudioUndo, root: Node, player: AnimationPlayer, animatio
 		undo.undo_method(note, &"set_applied", [false])
 	undo.commit_action()
 	return ""
+
+
+## The path a track of [param player] takes to [param node], or, with none yet,
+## to the node about to be added to [param root] as [param node_name]. Empty if
+## the player has no root to start from.
+static func path_to(player: AnimationPlayer, root: Node, node: Node,
+		node_name: String = "") -> NodePath:
+	var anim_root: Node = player.get_node_or_null(player.root_node)
+	if anim_root == null:
+		return NodePath()
+	if node != null:
+		return anim_root.get_path_to(node)
+	var to_root: String = String(anim_root.get_path_to(root))
+	return NodePath(node_name if to_root == "." else "%s/%s" % [to_root, node_name])
 
 
 static func _plays_as(player: AudioStreamPlayer, volume: float, pitch: float,
