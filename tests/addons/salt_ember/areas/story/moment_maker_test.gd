@@ -109,6 +109,29 @@ func test_an_undone_moment_the_inspector_still_holds_has_no_file_to_go_to() -> v
 	assert_bool(ResourceLoader.has_cached(made.path)).is_false()
 
 
+func test_a_moment_renamed_in_the_inspector_and_not_saved_is_left_alone() -> void:
+	var made: SeMomentMaker.Made = _maker.make(_draft(WORKSHOP))
+	var held: BeatPreset = load(made.path) as BeatPreset
+	held.title = "Workshop: my own name"
+
+	assert_bool(_maker.unwrite(made.path, made.text)).is_false()
+
+	assert_bool(FileAccess.file_exists(made.path)).is_true()
+	assert_str(held.resource_path).is_equal(made.path)
+	assert_str(held.title).is_equal("Workshop: my own name")
+
+
+func test_make_moment_lights_up_once_a_location_is_picked() -> void:
+	await _open_story()
+	_services.commands.run(SeStoryArea.NEW_COMMAND)
+	await _settle()
+	assert_bool(_form_button("Make moment").disabled).is_true()
+
+	_pick(SeNewMomentForm.LOCATION, WORKSHOP)
+
+	assert_bool(_form_button("Make moment").disabled).is_false()
+
+
 func test_ctrl_z_goes_back_to_the_moment_chosen_before() -> void:
 	await _open_story()
 	_services.workspace.set_moment(&"workshop")
@@ -265,6 +288,13 @@ func _form() -> SeNewMomentForm:
 	for node: Node in area.find_children("*", "PanelContainer", true, false):
 		if node is SeNewMomentForm:
 			return node as SeNewMomentForm
+	return null
+
+
+func _form_button(label: String) -> Button:
+	for node: Node in _form().find_children("*", "Button", true, false):
+		if (node as Button).text == label:
+			return node as Button
 	return null
 
 

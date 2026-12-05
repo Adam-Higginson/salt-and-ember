@@ -170,12 +170,13 @@ func write(path: String, text: String) -> void:
 	files_changed.emit(path)
 
 
-## Takes a made file away (undo), if it still holds [param text]. False if it
-## was left because it has changed, or couldn't be taken.
+## Takes a made file away (undo), if it still holds [param text] and nothing
+## typed into it since is waiting to be saved. False if it was left because it
+## has changed, or couldn't be taken.
 func unwrite(path: String, text: String) -> bool:
 	if not FileAccess.file_exists(path):
 		return true
-	if FileAccess.get_file_as_string(path) != text:
+	if FileAccess.get_file_as_string(path) != text or _has_unsaved_edits(path):
 		return false
 	# The Inspector may still hold it: without its path, nothing Godot saves
 	# later can bring the file back.
@@ -186,6 +187,24 @@ func unwrite(path: String, text: String) -> bool:
 		return false
 	files_changed.emit(path)
 	return true
+
+
+# Changed in the Inspector and not saved yet: the file is as it was made, but
+# what Godot holds for it isn't.
+func _has_unsaved_edits(path: String) -> bool:
+	if not ResourceLoader.has_cached(path):
+		return false
+	var held: Resource = ResourceLoader.get_cached_ref(path)
+	var saved: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if saved == null:
+		return false
+	var wanted: int = PROPERTY_USAGE_SCRIPT_VARIABLE | PROPERTY_USAGE_STORAGE
+	for property: Dictionary in held.get_property_list():
+		var usage: int = property["usage"]
+		var field: StringName = property["name"]
+		if usage & wanted == wanted and held.get(field) != saved.get(field):
+			return true
+	return false
 
 
 func _folder() -> String:

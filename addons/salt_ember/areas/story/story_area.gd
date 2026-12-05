@@ -142,6 +142,7 @@ func _build() -> void:
 	_form = SeNewMomentForm.new(_maker,
 			[_command_button(MAKE_COMMAND, true), _command_button(CANCEL_COMMAND)])
 	_form.visible = false
+	_form.changed.connect(services.commands.refresh)
 	add_child(_form)
 	_made_notice = SeNotice.new()
 	_made_notice.visible = false

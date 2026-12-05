@@ -4,6 +4,9 @@ extends PanelContainer
 ## "New moment" at the top of Story: five things to pick, each from a
 ## [SePicker], what the moment will be called, and the buttons given to it.
 
+## Something was picked: what the buttons can do may have changed.
+signal changed
+
 const LOCATION: StringName = &"location"
 const SPAWN: StringName = &"spawn"
 const RUN: StringName = &"run"
@@ -190,3 +193,4 @@ func _on_picked(id: String) -> void:
 		STORY:
 			draft.story_from = StringName(id)
 	refresh()
+	changed.emit()
