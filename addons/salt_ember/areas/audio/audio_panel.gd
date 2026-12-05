@@ -41,7 +41,7 @@ var _picking: String = ""
 # The cue the banner is about, and what it said.
 var _shown: SeCueEditor.Added = null
 var _shown_text: String = ""
-# The same for the last sound put on a timeline.
+# The same for the last thing put on a timeline.
 var _note: SeTimelineNote = null
 var _note_text: String = ""
 
@@ -193,7 +193,7 @@ func _build() -> void:
 	_use = SeAudioUseBlock.new(services.commands, services.editor, {
 		"add_music": SeAudioArea.ADD_MUSIC, "add_sound": SeAudioArea.ADD_SOUND,
 		"stop_here": SeAudioArea.STOP_HERE, "play_here": SeAudioArea.PLAY_HERE,
-		"timeline": SeAudioArea.ADD_TO_TIMELINE,
+		"timeline": SeAudioArea.ADD_TO_TIMELINE, "timeline_stop": SeAudioArea.STOP_ON_TIMELINE,
 	})
 	_use.conversation_wanted.connect(_pick_conversation)
 	_use.line_wanted.connect(_pick_line)
@@ -431,6 +431,8 @@ func _used(uses: Array[SeCatalogAudio.Use]) -> String:
 		var where: String = "[b]%s[/b]" % use.place
 		if use.kind == "conversation":
 			where += " (%s, line %d)" % [use.section, use.line]
+		elif use.kind == "timeline":
+			where += " (%s timeline)" % WorkspaceNames.words(String(use.section))
 		said.append(where)
 	var more: String = "" if uses.size() <= MOST_USES \
 			else " and %d more" % (uses.size() - MOST_USES)
@@ -446,12 +448,11 @@ func _fill_use() -> void:
 			_spot.label if _spot != null else "", _spot.detail if _spot != null else "")
 	_use.set_mode(MODES[_kind])
 	var timeline: String = ""
-	if _kind == Kind.SOUND or _kind == Kind.FILE:
-		var target: SeTimelineSound.Target = _timeline_target()
-		if target != null:
-			var name: StringName = _timeline_of(target)
-			if name != &"":
-				timeline = "%s ▾" % WorkspaceNames.words(String(name))
+	var target: SeTimelineSound.Target = _timeline_target()
+	if target != null:
+		var name: StringName = _timeline_of(target)
+		if name != &"":
+			timeline = "%s ▾" % WorkspaceNames.words(String(name))
 	_use.set_timeline(timeline)
 	services.commands.refresh()
 
@@ -956,17 +957,82 @@ func _timeline_of(target: SeTimelineSound.Target) -> StringName:
 
 
 func can_add_to_timeline() -> bool:
-	return (_kind == Kind.SOUND or _kind == Kind.FILE) and services != null \
+	return _kind != Kind.NONE and can_stop_on_timeline()
+
+
+func can_stop_on_timeline() -> bool:
+	return services != null \
 			and not SeTimelineSound.players(services.editor.edited_root()).is_empty()
 
 
+## Puts what is chosen on the timeline: music and a third-party sound as keys
+## that name them, the game's own sounds as audio keys.
 func add_to_timeline() -> void:
+	var entry: SeCatalogAudio.Entry = _entry()
+	if _kind == Kind.MUSIC and entry != null:
+		var way: WorkspaceAudioCues.Way = _use.timeline_music_way() if _use != null \
+				else WorkspaceAudioCues.music_ways()[0]
+		_add_key(SeTimelineCue.music(entry.id, way), WorkspaceAudioCues.describe(
+				WorkspaceAudioCues.MUSIC,
+				WorkspaceAudioCues.music_args(entry.id, way), entry.title))
+	elif _kind == Kind.SOUND and entry != null \
+			and entry.recording.begins_with(ExportList.THIRD_PARTY):
+		# By name, so the location never holds a file that may not be there.
+		_add_key(SeTimelineCue.sound(entry.id), WorkspaceAudioCues.describe(
+				WorkspaceAudioCues.SOUND,
+				WorkspaceAudioCues.sound_args(entry.id), entry.title))
+	else:
+		_add_recording(entry)
+
+
+## Ends the music at the timeline's playhead.
+func stop_on_timeline() -> void:
+	var way: WorkspaceAudioCues.Way = _use.timeline_stop_way() if _use != null \
+			else WorkspaceAudioCues.stop_ways()[0]
+	_add_key(SeTimelineCue.stop(way), WorkspaceAudioCues.describe(
+			WorkspaceAudioCues.MUSIC, WorkspaceAudioCues.stop_args(way)))
+
+
+## Shows "Or on a timeline", for whatever opened the area to add to one.
+func reveal_timeline() -> void:
+	if _use != null:
+		_fill_use()
+		_use.reveal_timeline()
+
+
+# Where on a timeline something would go: the player, its clip and the playhead.
+# Null, having said why, with no timeline.
+func _timeline_spot() -> SeTimelineSound.Target:
 	var target: SeTimelineSound.Target = _timeline_target()
 	var name: StringName = _timeline_of(target) if target != null else &""
 	if name == &"":
 		services.say("This location has no timeline.", true)
+		return null
+	if target.animation != name:
+		target.position = 0.0
+	target.animation = name
+	return target
+
+
+func _add_key(key: SeTimelineCue.Call, what: String) -> void:
+	var target: SeTimelineSound.Target = _timeline_spot()
+	if target == null:
 		return
-	var entry: SeCatalogAudio.Entry = _entry()
+	var note: SeTimelineNote = SeTimelineNote.new()
+	var why: String = SeTimelineCue.add(hooks.undo_history(), services.editor.edited_root(),
+			target.player, target.animation, target.position, key, note)
+	var text: String = "Added to %s, %s: %s." % [
+			WorkspaceNames.words(String(target.animation)), _moment(target.position), what]
+	if note.replaced:
+		text += " It took the place of the music already there."
+	text += " It happens in the game, so nothing sounds while you scrub."
+	_put_on_timeline(why, target, note, text)
+
+
+func _add_recording(entry: SeCatalogAudio.Entry) -> void:
+	var target: SeTimelineSound.Target = _timeline_spot()
+	if target == null:
+		return
 	var recording: String = entry.recording if entry != null else _chosen
 	var stream: AudioStream = load(recording) as AudioStream \
 			if ResourceLoader.exists(recording) else null
@@ -976,27 +1042,42 @@ func add_to_timeline() -> void:
 	if entry != null:
 		settings = {"volume_db": entry.volume_db, "pitch_scale": entry.pitch_scale,
 				"bus": entry.bus}
-	var at: float = target.position if target.animation == name else 0.0
 	var note: SeTimelineNote = SeTimelineNote.new()
-	var moment: String = "at the start" if at <= 0.0 else "at %s s" % String.num(at, 2)
-	var words: String = WorkspaceNames.words(String(name))
-	var text: String = "Added “%s” to %s, %s." % [title, words, moment]
-	text += " Ctrl+Z takes it out; save the location to keep it."
 	var why: String = SeTimelineSound.add(hooks.undo_history(), services.editor.edited_root(),
-			target.player, name, at, stream, title, settings, note)
+			target.player, target.animation, target.position, stream, title, settings, note)
+	var text: String = "Added “%s” to %s, %s." % [
+			title, WorkspaceNames.words(String(target.animation)), _moment(target.position)]
+	_put_on_timeline(why, target, note, text)
+
+
+# Says how it went, and shows what was added in the Animation panel.
+func _put_on_timeline(why: String, target: SeTimelineSound.Target, note: SeTimelineNote,
+		text: String) -> void:
 	if not why.is_empty():
 		_show_timeline_result(why)
 		services.say(why, true)
 		return
 	_note = note
-	_note_text = text
+	_note_text = text + " Ctrl+Z takes it out; save the location to keep it."
 	note.changed.connect(_on_note_changed.bind(note))
-	hooks.show_timeline(target.player, name)
-	_show_timeline_result(text)
+	hooks.show_timeline(target.player, target.animation)
+	_show_timeline_result(_note_text)
+	_read_uses_again()
 
 
-# Ctrl+Z, or redo, on the last sound put on a timeline.
+func _moment(seconds: float) -> String:
+	return "at the start" if seconds <= 0.0 else "at %s s" % String.num(seconds, 2)
+
+
+# What's used where has changed in the open location.
+func _read_uses_again() -> void:
+	SeCatalogAudio.of(services.catalog).clear()
+	_fill_card()
+
+
+# Ctrl+Z, or redo, on something put on a timeline.
 func _on_note_changed(note: SeTimelineNote) -> void:
+	_read_uses_again()
 	if note == _note:
 		_show_timeline_result(_note_text if note.applied else "Taken off the timeline again.")
 

@@ -8,6 +8,9 @@ extends RefCounted
 ## the same answer on every machine, with or without the third-party art that
 ## some scenes need to load.
 
+## The script of the node whose Timeline keys start music and play sounds.
+const TIMELINE_AUDIO_SCRIPT: String = "res://scripts/audio/timeline_audio.gd"
+
 ## Each script the scene uses: its id in the file, to its path.
 var scripts: Dictionary[String, String] = {}
 ## Each other scene put in here: its id in the file, to its path.
@@ -108,6 +111,45 @@ static func parse(text: String) -> SceneText:
 			kind = "node"
 			node = _node_from(line)
 	return scene
+
+
+## The keys of the clip written as [param animation_id], played by
+## [param player], that call one of this scene's [TimelineAudio] nodes.
+func timeline_audio_calls(player: SceneNode, animation_id: String) -> Array[MethodCall]:
+	var found: Array[MethodCall] = []
+	var calls: Array = animation_calls.get(animation_id, [])
+	if calls.is_empty():
+		return found
+	var targets: Dictionary[String, bool] = {}
+	for node: SceneNode in nodes:
+		if scripts.get(node.script_id, "") == TIMELINE_AUDIO_SCRIPT:
+			targets[node.path] = true
+	var root: String = animation_root(player)
+	for keyed: MethodCall in calls:
+		if targets.has(join_path(root, keyed.path)):
+			found.append(keyed)
+	return found
+
+
+## Where [param player]'s track paths start from.
+static func animation_root(player: SceneNode) -> String:
+	var root_node: RegExMatch = regex("node_path", "NodePath\\(\"([^\"]*)\"\\)") \
+			.search(player.field("root_node"))
+	return join_path(player.path, root_node.get_string(1) if root_node != null else "..")
+
+
+## [param relative] from the node at [param base], both written as paths from the
+## scene's root.
+static func join_path(base: String, relative: String) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for piece: String in ("%s/%s" % [base, relative]).split("/", false):
+		if piece == ".":
+			continue
+		if piece == ".." and not parts.is_empty() and parts[parts.size() - 1] != "..":
+			parts.remove_at(parts.size() - 1)
+		else:
+			parts.append(piece)
+	return "/".join(parts)
 
 
 ## Whether the scene is another scene with changes (its root is a scene put

@@ -643,6 +643,10 @@ Music has its own player that is always on, so it works in every scene and carri
 
 **On a Timeline**
 
+The quick way: in the **Audio** tab, pick the music or sound, choose the timeline under **Or on a timeline**, put the playhead where it should happen and press **Add to the timeline**, or **Stop the music there**. It adds the node and the key for you (the [Audio guide](workspace/guide/audio.md) says more).
+
+By hand, or to see what it made:
+
 1. In the scene, right-click the root node > **Add Child Node**, and add **TimelineAudio** (one is enough for a scene).
 2. Select the **AnimationPlayer**. In the **Animation** panel press **+** (left of the time ruler) > **Call Method Track…**, pick **TimelineAudio** and press **OK**.
 3. Right-click the new track where the music should change > **Insert Key…**, and choose the call: it's one of the first four in the list.
@@ -784,8 +788,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
-- The Audio tab can't put music on a Timeline yet: add the call keys in Godot's Animation panel (see "Music and sound").
 - `@shot` only works on foot.
+- **Saving the cove, the sea or the workshop in Godot drops wiring** on three nodes under **Story** (**ShotCues**, **ActorCues**, **FadeCues**), and the cutscenes there then can't find you. Until that's fixed, don't keep a save of those three without asking Claude to check it.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
 - Name fields are plain text boxes. The checker is what catches a misspelling.

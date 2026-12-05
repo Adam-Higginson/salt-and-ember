@@ -215,6 +215,26 @@ func test_a_player_s_timeline_opens_at_the_move_last_open() -> void:
 	assert_array(_editor.animations_shown).contains_exactly([&"bell_swings", &"closer_in"])
 
 
+func test_a_timeline_s_card_leads_to_adding_music_to_it() -> void:
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Moves"
+	player.add_to_group(&"clips")
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"bell_swings", Animation.new())
+	player.add_animation_library(&"", library)
+	_room.add_child(player)
+	player.owner = _room
+	_services.location_opened(PATH)
+	await _show()
+	_services.workspace.set_selection(WorkspaceThing.from_node(player, _room))
+	await get_tree().process_frame
+
+	assert_bool(_services.commands.run(SeDirectArea.ADD_AUDIO)).is_true()
+
+	assert_array(_editor.animations_shown).contains([&"bell_swings"])
+	assert_str(String(_view.current_area())).is_equal("audio")
+
+
 # Someone in the room: part of it if [param owned], else of a scene inside it.
 func _stand_someone(node_name: String, person: String, owned: bool) -> void:
 	var script: GDScript = GDScript.new()
