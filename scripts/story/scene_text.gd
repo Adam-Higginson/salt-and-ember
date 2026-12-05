@@ -171,11 +171,11 @@ static func _calls(animation: String) -> Array:
 				continue
 			var first: RegExMatch = regex("first_arg", "\"args\": \\[\\s*&?\"([^\"]*)\"") \
 					.search(key.get_string())
-			var call: MethodCall = MethodCall.new()
-			call.path = paths.get(track, "")
-			call.method = method.get_string(1)
-			call.first = first.get_string(1) if first != null else ""
-			made.append(call)
+			var keyed: MethodCall = MethodCall.new()
+			keyed.path = paths.get(track, "")
+			keyed.method = method.get_string(1)
+			keyed.first = first.get_string(1) if first != null else ""
+			made.append(keyed)
 	return made
 
 
