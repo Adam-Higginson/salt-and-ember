@@ -79,6 +79,18 @@ func test_a_running_game_changes_moment_where_it_is() -> void:
 	assert_bool(FileAccess.file_exists(_launch)).is_false()
 
 
+func test_asked_for_a_fresh_game_a_running_one_is_stopped_first() -> void:
+	_services.link.session_started()
+	_editor.playing = true
+
+	_services.player.play(&"workshop", "", &"errand", &"fetch", true)
+
+	assert_array(_sent).is_empty()
+	assert_int(_editor.stops).is_equal(1)
+	assert_array(_editor.played).contains_exactly([WORKSHOP])
+	assert_bool(FileAccess.file_exists(_launch)).is_true()
+
+
 func test_a_game_frozen_on_an_error_is_stopped_and_started_afresh() -> void:
 	_services.link.session_started()
 	_services.link.session_broken(true)

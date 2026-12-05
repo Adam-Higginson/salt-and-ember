@@ -213,7 +213,7 @@ func _fill_quest(made: Quest) -> void:
 			document.set_value("Change the journal", made, &"journal", text)))
 	_header_with("Starts when", &"quest.add_check", true)
 	_show_checks(made, &"starts_when",
-			"Nothing: a conversation starts it, with @quest start %s." % made.id)
+			"Nothing: a conversation starts it.")
 	_header_with("When finished", &"quest.add_action", false)
 	_show_actions(made, &"on_complete")
 	_right.add_child(SeSectionHeader.new("The lantern"))
@@ -236,7 +236,9 @@ func _fill_quest(made: Quest) -> void:
 func _fill_stage(made: Quest, each: QuestStage) -> void:
 	var document: SeQuestDocument = _desk.document()
 	_show_problems(each.id)
-	_right.add_child(SeSectionHeader.new("Stage"))
+	_right.add_child(SeSectionHeader.new("Stage", SeCommandButton.new(
+			_services.commands, &"quest.play_stage", _services.editor)))
+	_show_play_from(made, each)
 	var title: LineEdit = _line(each.title, func(text: String) -> void:
 			document.set_value("Rename the stage", each, &"title", text.strip_edges()))
 	# What the lists call it while it has none.
@@ -267,6 +269,19 @@ func _fill_stage(made: Quest, each: QuestStage) -> void:
 		nudge.tooltip_text = "Choose the quest's lantern lines first."
 	_field("Nudges with", nudge)
 	_show_advanced(each, &"done_when", "Stage id: %s" % each.id)
+
+
+# Where "Play this stage" starts the game, and the way to change it.
+func _show_play_from(made: Quest, each: QuestStage) -> void:
+	var found: SeCatalogStory.Moment = _desk.moment_for(made.id, each.id)
+	var id: StringName = made.id
+	var keep: Callable = func(moment: String) -> void: _desk.play_from(id, StringName(moment))
+	if found == null:
+		_right.add_child(SeNotice.new("No moment starts in this location.",
+				_services.editor.icon(&"NodeWarning"),
+				_chooser("Choose where to start", _desk.moment_choices, keep)))
+		return
+	_field("Plays from", _chooser(found.title, _desk.moment_choices, keep))
 
 
 func _fill_point(made: Quest) -> void:
