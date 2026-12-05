@@ -46,26 +46,17 @@ func _init(services: SeServices, preview: PerformancePreview) -> void:
 
 ## The open location's root, if it is a 3D one.
 func root() -> Node3D:
-	var found: Node = _services.editor.edited_root()
-	if found == null or found.scene_file_path != _services.workspace.location:
-		return null
-	return found as Node3D
+	return SeDirectArea.location_root(_services)
 
 
 ## The node at [param path] from the location's root, or null.
 func node_at(path: String) -> Node:
-	var found: Node3D = root()
-	if found == null or path.is_empty():
-		return null
-	return found.get_node_or_null(NodePath(path))
+	return SeDirectArea.node_in(_services, path)
 
 
 ## The selected node if it is a [param kind] ([constant WorkspaceThing.SHOT]...).
 func selected(kind: StringName) -> Node:
-	var thing: WorkspaceThing = _services.workspace.selection
-	if thing == null or thing.kind != kind:
-		return null
-	return node_at(thing.node_path)
+	return SeDirectArea.selected_node(_services, kind)
 
 
 ## What the player calls [param node]: a shot's title, a person's name.

@@ -79,6 +79,32 @@ func test_a_selected_shot_has_look_through_first() -> void:
 	assert_bool(_services.commands.find(SeDirectArea.GO_TO_MARK).is_enabled()).is_false()
 
 
+func test_its_commands_are_asked_about_without_making_the_panel() -> void:
+	_services.location_opened(PATH)
+	_services.workspace.set_selection(
+			WorkspaceThing.from_node(_room.get_node("Wide"), _room))
+	await get_tree().process_frame
+
+	for id: StringName in [SeDirectArea.LOOK_THROUGH, SeDirectArea.SET_TO_VIEW,
+			SeDirectArea.NEW_SHOT]:
+		assert_bool(_services.commands.find(id).is_enabled()).is_true()
+	for id: StringName in [SeDirectArea.STOP_LOOKING, SeDirectArea.GO_TO_MARK,
+			SeDirectArea.OPEN_TIMELINE, SeDirectArea.STOP_PREVIEW]:
+		assert_bool(_services.commands.find(id).is_enabled()).is_false()
+	assert_object(_area().panel).is_null()
+
+
+func test_a_command_run_before_direct_was_shown_does_its_work() -> void:
+	_services.location_opened(PATH)
+	_services.workspace.set_selection(
+			WorkspaceThing.from_node(_room.get_node("Wide"), _room))
+
+	assert_bool(_services.commands.run(SeDirectArea.LOOK_THROUGH)).is_true()
+
+	assert_object(_panel().director().looking()).is_same(_room.get_node("Wide"))
+	assert_bool(_services.commands.find(SeDirectArea.STOP_LOOKING).is_enabled()).is_true()
+
+
 func test_new_shot_asks_for_a_name_and_adds_it() -> void:
 	_services.location_opened(PATH)
 	await _show()
@@ -130,7 +156,7 @@ func test_looking_through_a_camera_in_a_tall_view_shows_the_whole_shot() -> void
 	add_child(_editor.preview_tick)
 	_services.location_opened(PATH)
 	await _show()
-	var director: SeDirector = _area().director()
+	var director: SeDirector = _panel().director()
 
 	await director.look_through(_room.get_node("Wide") as Node3D)
 	await get_tree().process_frame
@@ -155,7 +181,7 @@ func test_moving_your_view_takes_a_marker_shot_s_picture_away() -> void:
 	_services.location_opened(PATH)
 	await _show()
 
-	await _area().director().look_through(door)
+	await _panel().director().look_through(door)
 	await get_tree().process_frame
 	assert_bool(_overlay().showing_shot()).is_true()
 
@@ -280,3 +306,7 @@ func _first(kind: String) -> Dictionary:
 		if item.get("kind") == kind:
 			return item
 	return {}
+
+
+func _panel() -> SeDirectPanel:
+	return _area().loaded() as SeDirectPanel
