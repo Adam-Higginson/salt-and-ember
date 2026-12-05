@@ -15,6 +15,7 @@ func before_test() -> void:
 	_audio.dialogue_folder = _folder.path_join("talk")
 	_audio.script_folders = PackedStringArray([_folder.path_join("scripts")])
 	_audio.mention_folders = PackedStringArray([_folder.path_join("mentions")])
+	_audio.scene_folders = PackedStringArray([_folder.path_join("scenes")])
 
 
 func after_test() -> void:
@@ -65,6 +66,50 @@ func test_nothing_is_made_without_a_name_or_a_recording() -> void:
 	assert_str(silent.error).is_equal("Choose a sound file.")
 	assert_str(gone.error).is_equal("That sound file isn't here.")
 	assert_bool(DirAccess.dir_exists_absolute(_audio.music_folder)).is_false()
+
+
+func test_where_music_is_used_on_a_saved_scene_s_timeline() -> void:
+	var scene: String = _audio.scene_folders[0].path_join("night_dock.tscn")
+	SeAudioTestFiles.write(scene, '''[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/timeline_audio.gd" id="1"]
+
+[sub_resource type="Animation" id="a"]
+tracks/0/type = "method"
+tracks/0/path = NodePath("TimelineAudio")
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"values": [{
+"args": [&"low_tide", 2.0],
+"method": &"play_music"
+}, {
+"args": [&"low_tide", 1.0],
+"method": &"crossfade_music"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="b"]
+_data = {
+&"arrive": SubResource("a")
+}
+
+[node name="NightDock" type="Node3D"]
+
+[node name="TimelineAudio" type="Node" parent="."]
+script = ExtResource("1")
+
+[node name="Clips" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("b")
+''')
+
+	var uses: Array[SeCatalogAudio.Use] = _audio.cue_uses(&"music", &"low_tide")
+
+	var said: Array[String] = []
+	for use: SeCatalogAudio.Use in uses:
+		said.append("%s %s %s" % [use.kind, use.place, use.section])
+	assert_array(said).contains_exactly(["timeline Night dock arrive"])
+	assert_array(_audio.cue_uses(&"sound", &"low_tide")).is_empty()
 
 
 func test_a_third_party_recording_is_written_where_the_build_finds_it() -> void:

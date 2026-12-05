@@ -8,6 +8,8 @@ signal changed
 
 ## Whether the sound is on the timeline.
 var applied: bool = false
+## Whether it took the place of a key that was there.
+var replaced: bool = false
 
 
 func set_applied(value: bool) -> void:

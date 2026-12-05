@@ -82,7 +82,6 @@ const TAG_PREFIX: String = "story:"
 const QUEST_FOLDER: String = "res://data/quests"
 ## A scene node with this script holds sounds of its own for [code]@sound[/code].
 const SOUND_CUES_SCRIPT: String = "res://scripts/cutscene/sound_cues.gd"
-const TIMELINE_AUDIO_SCRIPT: String = "res://scripts/audio/timeline_audio.gd"
 ## An array written as holding this script's class is a list of actions.
 const ACTION_SCRIPT: String = "res://scripts/story/quest/quest_action.gd"
 ## The words [code]@music[/code] uses itself, so no track can be called them.
@@ -531,8 +530,8 @@ func check_scene_text(path: String, text: String) -> void:
 				var tracks: PackedStringArray = scene.animations.get(str(named[clip]), PackedStringArray())
 				if not scene.is_inherited():
 					_check_tracks(path, node, tracks, known, scene)
-					var calls: Array = scene.animation_calls.get(str(named[clip]), [])
-					_check_timeline_audio(path, node, calls, scene)
+					_check_timeline_audio(path, node,
+							scene.timeline_audio_calls(node, str(named[clip])))
 	_check_scene_fields(path, scene)
 	_check_scene_actions(path, scene)
 
@@ -730,12 +729,12 @@ func _read_scene_sounds(scene: SceneText) -> void:
 # Checks that each track of one animation of [param player] leads to a node.
 func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStringArray,
 		known: Dictionary[String, bool], scene: SceneText) -> void:
-	var root: String = _animation_root(player)
+	var root: String = SceneText.animation_root(player)
 	for track: String in tracks:
 		var node_part: String = track.get_slice(":", 0)
 		if node_part.contains("%") or node_part.begins_with("/"):
 			continue
-		var target: String = _join_path(root, node_part)
+		var target: String = SceneText.join_path(root, node_part)
 		if target.is_empty() or known.has(target) or target.begins_with(".."):
 			continue
 		# Inside another scene put in here, which we can't see.
@@ -748,25 +747,11 @@ func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStri
 					"a track points at '%s', which isn't a node in this scene" % target)
 
 
-# Where [param player]'s track paths start from.
-func _animation_root(player: SceneText.SceneNode) -> String:
-	var root_node: RegExMatch = SceneText.regex("node_path", "NodePath\\(\"([^\"]*)\"\\)") \
-			.search(player.field("root_node"))
-	return _join_path(player.path, root_node.get_string(1) if root_node != null else "..")
-
-
 # A Timeline's keys on a TimelineAudio: something it does, naming what there is.
-func _check_timeline_audio(path: String, player: SceneText.SceneNode, calls: Array,
-		scene: SceneText) -> void:
-	var targets: Dictionary[String, bool] = {}
-	for node: SceneText.SceneNode in scene.nodes:
-		if scene.scripts.get(node.script_id, "") == TIMELINE_AUDIO_SCRIPT:
-			targets[node.path] = true
+func _check_timeline_audio(path: String, player: SceneText.SceneNode,
+		calls: Array[SceneText.MethodCall]) -> void:
 	var place: String = "%s, AnimationPlayer %s" % [path, player.name]
-	var root: String = _animation_root(player)
 	for call: SceneText.MethodCall in calls:
-		if not targets.has(_join_path(root, call.path)):
-			continue
 		# Godot adds a key with its name left empty.
 		if call.first.is_empty() and call.method in ["play_music", "crossfade_music",
 				"play_sound"]:
@@ -814,18 +799,6 @@ func _scene_has_node(path: String, node_name: String, depth: int = 0) -> bool:
 
 
 # Joins [param base] and [param relative], taking out each "." and "..".
-func _join_path(base: String, relative: String) -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	for piece: String in ("%s/%s" % [base, relative]).split("/", false):
-		if piece == ".":
-			continue
-		if piece == ".." and not parts.is_empty() and parts[parts.size() - 1] != "..":
-			parts.remove_at(parts.size() - 1)
-		else:
-			parts.append(piece)
-	return "/".join(parts)
-
-
 # Checks the tagged fields a scene's nodes set. A field a node leaves alone
 # was checked once, with its script's own starting value.
 func _check_scene_fields(path: String, scene: SceneText) -> void:

@@ -50,11 +50,12 @@ class SoundFile extends RefCounted:
 
 ## Somewhere a track, sound or file is used.
 class Use extends RefCounted:
-	## "conversation", "script", "music", "sound" or "file".
+	## "conversation", "timeline", "script", "music", "sound" or "file".
 	var kind: String
 	var path: String
-	## The conversation, track or file, in words.
+	## The conversation, location, track or file, in words.
 	var place: String
+	## The conversation's section, or the location's timeline.
 	var section: StringName
 	## The line of the file, 0 if it doesn't matter.
 	var line: int = 0
@@ -69,6 +70,7 @@ var recording_folders: PackedStringArray = RECORDING_FOLDERS
 var dialogue_folder: String = SeCatalogStory.DIALOGUE
 var script_folders: PackedStringArray = ["res://scripts"]
 var mention_folders: PackedStringArray = MENTION_FOLDERS
+var scene_folders: PackedStringArray = ["res://scenes"]
 
 # Reading every script and the top of every scene takes a few tenths of a
 # second, so what was read is kept past [method clear] and a file is read again
@@ -112,7 +114,7 @@ func sound_files() -> Array[SoundFile]:
 	return found
 
 
-## The cues and calls that ask for the music ([param verb]
+## The cues, timeline keys and calls that ask for the music ([param verb]
 ## [constant WorkspaceAudioCues.MUSIC]) or sound called [param id].
 func cue_uses(verb: StringName, id: StringName) -> Array[Use]:
 	var all: Dictionary = cached(StringName("uses.%s" % verb), _read_cue_uses.bind(verb))
@@ -242,8 +244,86 @@ func _read_cue_uses(verb: StringName) -> Dictionary:
 			use.line = line.number
 			use.words = WorkspaceAudioCues.describe(verb, line.args, _title_of(verb, id))
 			_add_use(found, id, use)
+	_read_timeline_uses(verb, found)
 	_read_script_uses(verb, found)
 	return found
+
+
+func location_changed(_path: String) -> void:
+	# The open location's timelines are read live, so another one is read now.
+	for key: StringName in _cache.keys():
+		if String(key).begins_with("uses."):
+			_cache.erase(key)
+
+
+# The keys on [TimelineAudio] nodes: the open location's from its live tree (so
+# a key just added counts before it's saved), every other scene's from its file.
+func _read_timeline_uses(verb: StringName, into: Dictionary[StringName, Array]) -> void:
+	var methods: Array[String] = ["play_sound"]
+	if verb == WorkspaceAudioCues.MUSIC:
+		methods = ["play_music", "crossfade_music"]
+	var root: Node = owner().editor.edited_root()
+	var open: String = root.scene_file_path if root != null else ""
+	if root != null:
+		_read_open_timelines(root, methods, into)
+	for folder: String in scene_folders:
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
+		for path: String in files_in(folder, ".tscn"):
+			# Only a scene that has the node can have its keys.
+			if path == open or not _kept_text(path).contains(SceneText.TIMELINE_AUDIO_SCRIPT):
+				continue
+			var scene: SceneText = SceneText.parse(FileAccess.get_file_as_string(path))
+			for node: SceneText.SceneNode in scene.nodes:
+				for library: String in node.library_ids:
+					var clips: Dictionary = scene.libraries.get(library, {})
+					for clip: String in clips:
+						for call: SceneText.MethodCall in scene.timeline_audio_calls(
+								node, str(clips[clip])):
+							if methods.has(call.method) and not call.first.is_empty():
+								_add_timeline_use(into, StringName(call.first), path,
+										StringName(clip))
+
+
+func _read_open_timelines(root: Node, methods: Array[String],
+		into: Dictionary[StringName, Array]) -> void:
+	var place: String = root.scene_file_path
+	if place.is_empty():
+		place = String(root.name)
+	for found: Node in root.find_children("*", "AnimationPlayer", true, false):
+		var player: AnimationPlayer = found as AnimationPlayer
+		var base: Node = player.get_node_or_null(player.root_node)
+		if player.owner != root or base == null:
+			continue
+		for clip: StringName in player.get_animation_list():
+			var animation: Animation = player.get_animation(clip)
+			for track: int in animation.get_track_count():
+				if animation.track_get_type(track) != Animation.TYPE_METHOD:
+					continue
+				var node: Node = base.get_node_or_null(animation.track_get_path(track))
+				var script: Script = node.get_script() if node != null else null
+				if script == null or script.resource_path != SceneText.TIMELINE_AUDIO_SCRIPT:
+					continue
+				for key: int in animation.track_get_key_count(track):
+					var method: String = String(animation.method_track_get_name(track, key))
+					var args: Array = animation.method_track_get_params(track, key)
+					if methods.has(method) and not args.is_empty() and not str(args[0]).is_empty():
+						_add_timeline_use(into, StringName(str(args[0])), place, clip)
+
+
+# One mention per timeline, however many keys it has.
+func _add_timeline_use(into: Dictionary[StringName, Array], id: StringName, scene: String,
+		clip: StringName) -> void:
+	for each: Use in into.get(id, []):
+		if each.kind == "timeline" and each.path == scene and each.section == clip:
+			return
+	var use: Use = Use.new()
+	use.kind = "timeline"
+	use.path = scene
+	use.place = WorkspaceNames.words(scene.get_file().get_basename())
+	use.section = clip
+	use.words = "A key on a timeline"
+	_add_use(into, id, use)
 
 
 func _read_script_uses(verb: StringName, into: Dictionary[StringName, Array]) -> void:
