@@ -186,6 +186,9 @@ func _refresh_live() -> void:
 		return
 	# A shot of the same name in another location is another shot.
 	var inside: Array = now.get("shot_in", [])
+	if now.has("shot_in") and inside.is_empty():
+		_say_instead("The game has no shot called “%s” to look from." % WorkspaceNames.words(name))
+		return
 	if not inside.is_empty() and not inside.has(_services.workspace.location):
 		_say_elsewhere(str(inside.back()), "The game is in %s. Open it to follow its camera.")
 		return

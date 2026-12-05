@@ -166,6 +166,13 @@ func test_live_won_t_borrow_a_shot_from_another_location() -> void:
 	link.now_changed.emit()
 	assert_bool(open.is_inside_tree()).is_true()
 
+	# A script's slip: the game holds no such shot, so none is shown for it.
+	link.now = {"shot": "wide", "shot_in": []}
+	link.now_changed.emit()
+
+	assert_bool(_monitor.se_report()["showing"]).is_false()
+	assert_str(str(_monitor.se_report()["notice"])).contains("no shot called")
+
 	# The room put inside a bigger scene is still this room.
 	link.now = {"shot": "wide", "shot_in": [PATH, "res://scenes/prototype/sea.tscn"]}
 	link.now_changed.emit()

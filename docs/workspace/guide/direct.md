@@ -61,4 +61,5 @@ Use the workshop, which isn't part of the game. Don't save: step 11 puts everyth
 - **The pictures look old.** Press **↻** beside **Shots here**: moving a wall or changing the light doesn't retake them.
 - **"Open … to see this shot".** The line you picked is somewhere else; press the button.
 - **"The game is in … Open it to follow its camera".** **Live** shows only the place you have open; press the button.
+- **"The game has no shot called …".** The script names a shot the place hasn't got. Check its spelling in the `@shot` line.
 - **You didn't turn when put at a mark.** Only your position is saved with a place. A script's `@place` turns you too.
