@@ -121,6 +121,30 @@ static func card_with(found: Array[Card], line_id: int) -> Card:
 	return null
 
 
+## Which of [param found] a running game says it is playing: it names line
+## [param number] of the file it read, and the words [param text] on screen (""
+## while a cue works). Edits since may have moved that line, so the words count
+## for more than the number. 0 when it can't be told.
+static func card_playing(found: Array[Card], document: DlgDocument, number: int,
+		text: String) -> int:
+	var at: DlgLine = document.line_at(number)
+	# A cue has no words, so with none said only a line without any will do.
+	if at != null and at.text == text:
+		var there: Card = card_with(found, at.id)
+		if there != null:
+			return there.id
+	if text.is_empty():
+		return 0
+	var saying: PackedInt32Array = PackedInt32Array()
+	for card: Card in found:
+		for line_id: int in card.statement_ids():
+			var line: DlgLine = document.line_by_id(line_id)
+			if line != null and line.text == text:
+				saying.append(card.id)
+				break
+	return saying[0] if saying.size() == 1 else 0
+
+
 ## Where in [param found] the card holding [param line_id] is, or -1.
 static func index_of(found: Array[Card], line_id: int) -> int:
 	for index: int in found.size():

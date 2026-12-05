@@ -101,6 +101,8 @@ func save_all() -> PackedStringArray:
 ## Catches files changed outside: a clean document is read again; one with
 ## edits is marked conflicted and left alone.
 func check_disk() -> void:
+	# Typed words count as unsaved: reading again mustn't pass them by.
+	gather()
 	for document: SeDocument in _documents:
 		if not document.changed_on_disk():
 			continue

@@ -15,7 +15,7 @@ A moment's card has four buttons:
 
 | Button | What it does |
 |---|---|
-| **Play from here** | Starts the game at that moment. Like F5, Godot saves your scenes first |
+| **Play from here** | Starts the game at that moment. If something isn't saved, it's listed and you press **Save all and continue** (or **Cancel**) first |
 | **Open location** | Opens the place it happens in, with the spot you start at selected |
 | **Open conversation** | Opens what it says. Greyed out if the moment plays no conversation |
 | **Show timelines** | Opens the location and shows its move in Godot's **Animation** panel |

@@ -12,6 +12,10 @@ var quest: Quest
 
 var _editor: SeEditor
 var _saved_state: String = ""
+# Goes up each time the file is read again. An edit made before that holds
+# stages and lists the quest no longer has, so undoing it does nothing rather
+# than put the old ones back over what was read.
+var _reads: int = 0
 
 
 func _init(bridge: SeEditor, made: Quest) -> void:
@@ -68,6 +72,7 @@ func reload() -> Error:
 	var fresh: Quest = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Quest
 	if fresh == null:
 		return ERR_PARSE_ERROR
+	_reads += 1
 	for property: String in _stored_properties(quest):
 		quest.set(property, fresh.get(property))
 	title = quest.title
@@ -81,11 +86,15 @@ func reload() -> Error:
 ## An undoable change: [param make] does it and [param unmake] takes it back.
 ## [signal SeDocument.changed] follows either.
 func edit(label: String, make: Callable, unmake: Callable) -> void:
-	_editor.commit(label, quest, _then_changed.bind(make), _then_changed.bind(unmake))
+	_editor.commit(label, quest, _then_changed.bind(make, _reads),
+			_then_changed.bind(unmake, _reads))
 
 
-## Sets [param property] of [param target] (the quest, a stage or an action).
+## Sets [param property] of [param target] (the quest, a stage or an action). A
+## stage or action in a file of its own is left alone: see [method has_own_file].
 func set_value(label: String, target: Resource, property: StringName, value: Variant) -> void:
+	if target != quest and has_own_file(target):
+		return
 	var before: Variant = target.get(property)
 	if typeof(before) == typeof(value) and before == value:
 		return
@@ -156,12 +165,20 @@ func remove_action(target: Resource, property: StringName, index: int) -> void:
 	set_value("Remove an action", target, property, after)
 
 
+## Whether [param part] (a stage or an action) is kept in a file of its own. The
+## quest only refers to it, so saving the quest wouldn't save a change to it.
+static func has_own_file(part: Resource) -> bool:
+	return not part.resource_path.is_empty() and not part.resource_path.contains("::")
+
+
 ## Everything [param made] holds, as text: two the same are saved the same.
 static func state_of(made: Resource) -> String:
 	return var_to_str(_values_of(made))
 
 
-func _then_changed(change: Callable) -> void:
+func _then_changed(change: Callable, made_at: int) -> void:
+	if made_at != _reads:
+		return
 	change.call()
 	title = quest.title
 	changed.emit()
@@ -191,7 +208,7 @@ static func _plain(value: Variant) -> Variant:
 	if value is Resource:
 		var resource: Resource = value
 		# One with a file of its own is named; one kept inside is read.
-		if not resource.resource_path.is_empty() and not resource.resource_path.contains("::"):
+		if has_own_file(resource):
 			return resource.resource_path
 		return _values_of(resource)
 	if value is Array:
