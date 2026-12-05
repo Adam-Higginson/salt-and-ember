@@ -197,6 +197,13 @@ static func shot_at(document: DlgDocument, line_id: int) -> String:
 	return shown
 
 
+## The shot [param card] is seen from, as [method shot_at], counting every cut
+## it holds.
+static func shot_for(document: DlgDocument, card: Card) -> String:
+	var held: PackedInt32Array = card.statement_ids()
+	return shot_at(document, held[held.size() - 1]) if not held.is_empty() else ""
+
+
 # Whether the reply [param line] is part of the menu of the last card.
 static func _continues(found: Array[Card], document: DlgDocument, line: DlgLine) -> bool:
 	if found.is_empty() or found[-1].kind != Kind.CHOICE:

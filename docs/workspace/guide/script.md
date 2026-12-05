@@ -17,15 +17,26 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 | **● Save** or **✓ Saved** | Writes it to its file (**Ctrl+S**) |
 | **▶ Play this section** | Starts the game at this section. Asks first if anything isn't saved. With the game already running, it starts again at this section, with your latest words |
 | **↻ Replay** | In the running game, plays the last conversation again, as saved. Press **Ctrl+S** first to hear a change |
+| The picture on the left | The monitor: the shot the selected line is seen from |
 | The row of names | The sections. **+ section** adds one |
 | The cards | A line, a choice ("You choose") or a jump ("Then"), in order. The chips under the words say what happens as it comes up |
 | The buttons at the bottom | Add after the selected card |
 | **⋯** on a card (or right-click) | Move up, move down, add after, remove |
 
+## The monitor
+
+The picture beside the cards. Click a card to see its shot.
+
+- **Line's shot:** the camera the line is seen from, going by the camera cuts above it in the same section (a cut on the card itself counts). With no cut yet, it says so.
+- **Live:** follows the camera of the game you're playing.
+- A shot with a move has a slider under it: drag to look along the move.
+- It draws only the location you have open. For another, it offers **Open …**.
+- It comes from the same place as Direct's monitor, so a shot looks the same in both.
+
 ## Writing
 
 - **Change words:** click them, type, press **Enter** or click elsewhere. **Esc** keeps the old words. If the words can't be written in the file (a line ending in `[something]`, say), the box stays open with them and nothing else changes until you fix them or press **Esc**.
-- **Change who says a line:** click the name on the left.
+- **Change who says a line:** click the name on the card. People speaking in the section come first, then people standing in the location, then everyone.
 - **+ Line:** adds one after the selected card, spoken by the other side of the exchange, ready to type.
 - **+ Choice:** adds two replies. Click each to write it, then click its **→ The end** to say where it goes: another section, the end, or **A new section…**. **+ reply** adds another; right-click a reply to remove it.
 - **+ Camera:** pick a shot. It cuts straight there; click the chip and choose **Glide there** to change that.
@@ -60,7 +71,7 @@ In the workshop, which isn't part of the game.
 2. Click **◆ Script** at the bottom. Click **◆ … ▾**, type `work`, press **Enter**.
 3. Click **+ section**, type `Try it`, press **Enter**. Type the first line's words and press **Enter**.
 4. Click **+ Line** and type a reply.
-5. With a card selected, click **+ Camera** and pick **Twin close**. Then **+ performance** and pick one.
+5. With a card selected, click **+ Camera** and pick **Twin close**: the monitor on the left shows it. Click the card above and the monitor says there's no cut yet. Then **+ performance** and pick one.
 6. Click **+ Choice**. Write both replies. Send one to **A new section…** and write a line there.
 7. Press **Ctrl+Z** a few times, then **Ctrl+Y** as many.
 8. Click **▶ Play this section**. The Salt & Ember panel asks about what isn't saved: click **Save all and continue**. Press **E** to move on and watch the orange card follow. Click **↻ Replay** to hear it again, and close the game's window when done.
@@ -68,7 +79,7 @@ In the workshop, which isn't part of the game.
 
 ## Not there yet
 
-- The monitor isn't beside the cards.
+- The monitor goes by one section's cuts: a shot left over from the section before isn't shown.
 - Changing the words of the line being played takes its orange fill away until you save and press **↻ Replay**.
 - A new conversation (a new file) still needs Claude.
 - Conditions can be read but not changed. Files of things said in passing only take words and new lines.

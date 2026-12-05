@@ -44,6 +44,11 @@ const WANTED_SIGNAL: StringName = &"conversation_wanted"
 const REVEAL_AFTER: float = 0.2
 ## The panel's least height, in design pixels.
 const MIN_HEIGHT: int = 260
+## The monitor takes this much of the panel's width, within these (design
+## pixels): readable at half screen, and no wider than the mockup's at full.
+const MONITOR_SHARE: float = 0.3
+const MONITOR_NARROWEST: int = 190
+const MONITOR_WIDEST: int = 330
 
 var services: SeServices
 var popups: SeScriptPopups
@@ -69,6 +74,9 @@ var _file: Label
 var _save: SeCommandButton
 var _banner: SeBanner
 var _notice: SeNotice
+var _monitor: SeMonitor
+# Holds the monitor and, beside it, the sections and cards.
+var _middle: SeSidePane
 var _pills: SePillRow
 var _scroll: ScrollContainer
 var _cards: SeScriptCards
@@ -138,6 +146,18 @@ func build() -> void:
 	_notice = SeNotice.new()
 	_notice.visible = false
 	add_child(_notice)
+	_middle = SeSidePane.new()
+	_middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_middle.share = MONITOR_SHARE
+	_middle.narrowest = SeStyle.px(MONITOR_NARROWEST)
+	_middle.widest = SeStyle.px(MONITOR_WIDEST)
+	_middle.gap = SeStyle.px(SeStyle.SPACE_S)
+	add_child(_middle)
+	_build_monitor()
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS + 2))
+	_middle.add_child(lines)
 	_pills = SePillRow.new()
 	_pills.picked.connect(func(id: String) -> void: show_section(StringName(id)))
 	_pills.menu_asked.connect(func(id: String, at: Vector2) -> void:
@@ -147,12 +167,12 @@ func build() -> void:
 	_pills.add_pressed.connect(func() -> void:
 			if _commit_typing():
 				_flows.new_section(_pills.get_screen_position()))
-	add_child(_pills)
+	lines.add_child(_pills)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
-	add_child(_scroll)
+	lines.add_child(_scroll)
 	var inside: VBoxContainer = VBoxContainer.new()
 	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(inside)
@@ -334,6 +354,7 @@ func select_card(card_id: int) -> void:
 	_selected_at = ScriptView.index_of(cards_now(), card_id)
 	if _cards != null:
 		_cards.select(card_id)
+	_show_monitor()
 	services.commands.refresh()
 
 
@@ -472,6 +493,8 @@ func se_report() -> Dictionary:
 		report["notice"] = _notice.se_report()
 	if _pills.visible:
 		report["pills"] = _pills.se_report()
+	if _middle.visible:
+		report["monitor"] = _monitor.se_report()
 	if _scroll.visible and _cards.visible:
 		var cards: Array[Dictionary] = []
 		for child: Node in _cards.get_children():
@@ -738,6 +761,7 @@ func _redraw() -> void:
 	_refresh_toolbar_and_commands()
 	_refresh_banner()
 	var showing: bool = _refresh_notice()
+	_middle.visible = showing
 	_pills.visible = showing
 	_scroll.visible = showing
 	_add_row.visible = showing and not _comparing
@@ -769,6 +793,7 @@ func _draw_cards() -> void:
 		_selected = 0
 	_publish_line()
 	_cards.select(_selected)
+	_show_monitor()
 	_mark_playing()
 	if _edit_next != 0:
 		_cards.edit(_edit_next)
@@ -781,6 +806,37 @@ func _draw_cards() -> void:
 # What the cards on screen were drawn from.
 func _cards_key() -> String:
 	return "%s|%d|%s|%s" % [_document.path, _document.model.version, _section, _location]
+
+
+# In a scroller of its own, scrolled by the wheel, so that a short panel scrolls
+# it and it never makes the bottom panel taller. No bar: one that came and went
+# would change the picture's width, and so its height.
+func _build_monitor() -> void:
+	var side: ScrollContainer = ScrollContainer.new()
+	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_middle.add_child(side)
+	_monitor = SeMonitor.new(services)
+	side.add_child(_monitor)
+
+
+# The shot the selected card is seen from, as far as its section says.
+func _show_monitor() -> void:
+	if _monitor == null:
+		return
+	var card: ScriptView.Card = selected_card()
+	if card == null:
+		_monitor.clear_line_shot("Pick a line to see its shot.")
+		return
+	var shot: String = ScriptView.shot_for(_document.model, card)
+	if shot.is_empty():
+		_monitor.clear_line_shot("No camera cut in this section up to here.")
+	elif shot != "free" and _location.is_empty():
+		_monitor.clear_line_shot("No location plays this conversation yet, "
+				+ "so there's no shot to show.")
+	else:
+		_monitor.show_line_shot(_location, shot,
+				SeScriptNames.new(services, _location).name_of(ScriptCue.SHOT, shot))
 
 
 # Scrolls to a card, once it has its place.

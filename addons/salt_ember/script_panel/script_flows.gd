@@ -431,20 +431,37 @@ func _ask_target(anchor: Control, then: Callable, to_new: Callable) -> void:
 						"Add section", anchor.get_screen_position(), to_new))
 
 
+# Those speaking in this conversation, then who else is where it plays, then
+# everyone.
 func _people_items(prefix: String) -> Array[SePickerItem]:
-	var here: Array[StringName] = _panel.model().speakers()
-	var items: Array[SePickerItem] = []
-	var rest: Array[SePickerItem] = []
-	var has_player: bool = false
+	var speaking: Array[StringName] = _panel.model().speakers()
+	var titles: Dictionary[StringName, String] = {}
 	for person: SeCatalogScript.Option in _script_catalog().speakers():
-		var in_it: bool = here.has(person.id)
-		var item: SePickerItem = SePickerItem.new(prefix + String(person.id), person.title,
-				"Speaking here" if in_it else "Everyone", String(person.id))
-		(items if in_it else rest).append(item)
-		has_player = has_player or person.id == &"player"
+		titles[person.id] = person.title
 	# You never speak a line, but you walk, look and sit.
-	if not has_player:
-		rest.append(SePickerItem.new(prefix + "player", "You", "Everyone", "player"))
+	if not titles.has(&"player"):
+		titles[&"player"] = "You"
+	var there: Dictionary[StringName, bool] = {}
+	var at: String = _panel.location()
+	if not at.is_empty():
+		for thing: WorkspaceThing in SeCatalogDirect.of(_panel.services.catalog).people(at):
+			there[StringName(thing.id)] = true
+			if not titles.has(StringName(thing.id)):
+				titles[StringName(thing.id)] = thing.title
+	var items: Array[SePickerItem] = []
+	var around: Array[SePickerItem] = []
+	var rest: Array[SePickerItem] = []
+	var around_title: String = "In %s" % _where()
+	for id: StringName in titles:
+		if speaking.has(id):
+			items.append(SePickerItem.new(prefix + String(id), titles[id], "Speaking here",
+					String(id)))
+		elif there.has(id):
+			around.append(SePickerItem.new(prefix + String(id), titles[id], around_title,
+					String(id)))
+		else:
+			rest.append(SePickerItem.new(prefix + String(id), titles[id], "Everyone", String(id)))
+	items.append_array(around)
 	items.append_array(rest)
 	return items
 

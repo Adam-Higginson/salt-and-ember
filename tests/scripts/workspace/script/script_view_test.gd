@@ -124,6 +124,18 @@ func test_the_shot_showing_at_a_line_is_the_last_one_before_it() -> void:
 	assert_str(ScriptView.shot_at(model, ScriptView.cards(model, &"again")[0].id)).is_empty()
 
 
+func test_a_card_is_seen_from_the_last_cut_it_holds() -> void:
+	var model: DlgDocument = _model()
+	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")
+
+	# Cuts before a line, none of its own, a menu, and cues with no line.
+	assert_str(ScriptView.shot_for(model, cards[2])).is_equal("close")
+	assert_str(ScriptView.shot_for(model, cards[4])).is_equal("close")
+	assert_str(ScriptView.shot_for(model, cards[3])).is_equal("close")
+	assert_str(ScriptView.shot_for(model, cards[5])).is_equal("free")
+	assert_str(ScriptView.shot_for(model, cards[0])).is_empty()
+
+
 func test_finding_the_card_a_line_is_in() -> void:
 	var model: DlgDocument = _model()
 	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")
