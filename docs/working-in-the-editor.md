@@ -64,9 +64,9 @@ In PowerShell, in the workspace folder:
 
 `updates-waiting` answers in short `name=value` lines, written for the workspace panel: `waiting=2` and a `change=` line for each, `art_waiting=yes` for new art, `checked=no` if GitHub couldn't be reached.
 
-- **From the workspace panel** (its Studio area is still to come, #350), these will be buttons:
-  - **Checkpoint** saves everything in Godot, then makes the checkpoint (`checkpoint --from-editor`). It refuses whatever `checkpoint` refuses.
-  - **Get updates** opens a window of its own and closes Godot (`get-updates --reopen`). The update runs there with every check, then Godot opens again, updated or not. **Keep that window open**; closing it while it's still waiting for Godot cancels. If Godot hasn't closed after five minutes, or another Godot is still open that might have your workspace, nothing is updated, and the window says which.
+- **From the workspace panel**, the [Studio tab](workspace/guide/studio.md) has these as buttons:
+  - **Save checkpoint** saves everything in Godot, then makes the checkpoint (`checkpoint --from-editor`). It refuses whatever `checkpoint` refuses.
+  - **Get updates…** asks first. **Update and reopen** then opens a window of its own and closes Godot (`get-updates --reopen`). The update runs there with every check, then Godot opens again, updated or not. **Keep that window open**; closing it while it's still waiting for Godot cancels. If Godot hasn't closed after five minutes, or another Godot is still open that might have your workspace, nothing is updated, and the window says which.
 - **Publishing:** ask Claude, for example "publish the twin's new lines". Claude lists what you've changed and you choose. It goes file by file: two changes in the same file go together. Until the pull request is merged and you've run `get-updates`, leave those files alone, or the update may report a clash.
 - **Going back across an update:** a checkpoint from before an update can't be restored whole, because that would undo the update. Bring back single files, or ask Claude. A file the update also changed is refused too.
 - **If an update fails:** your workspace is as it was. Show Claude the message.
@@ -725,6 +725,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Audio](workspace/guide/audio.md): hear music and sounds, and put them into conversations and onto timelines.
 - [Play](workspace/guide/play.md): start the game at any moment, see what is playing, and read what went wrong.
 - [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
+- [Studio](workspace/guide/studio.md): checkpoints, the backup and updates, in your workspace.
 
 ## Known limits (4 December 2026)
 
@@ -735,6 +736,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
 - **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
+- **Studio tab:** going back to a checkpoint is still a PowerShell command. A checkpoint that needs your signing passphrase, and the update window, haven't been tried on your PC.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.
 - `get-updates` checks that the project imports, the story checker passes and the opening scene starts. It does **not** open your other scenes, so a mistake in one shows only when you play there.
