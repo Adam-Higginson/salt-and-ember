@@ -735,6 +735,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The Script panel doesn't yet have a monitor, can't make a new conversation file and can't change a line's condition.
 - **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
 - **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
+- **Home:** **Continue** brings back a timeline only if you left with its AnimationPlayer selected. A move you pick in the Animation panel's own list is noted when you save, or when you select something else and then the AnimationPlayer again.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - **Studio tab:** going back to a checkpoint is still a PowerShell command. A checkpoint that needs your signing passphrase, and the update window, haven't been tried on your PC.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.

@@ -36,7 +36,7 @@ Nothing here changes the game, as long as you don't save.
 9. Press **Alt+Shift+2** (Story), click **Try things out**, then **Show timelines**: the Workshop opens with a move in the **Animation** panel at the bottom.
 10. Close Godot (**Don't Save** if it asks) and open it again. Home's card now says **Timeline** and the move's name. Press **Continue**: the Workshop opens with that move in the **Animation** panel.
 
-A move you pick in the Animation panel's own list is noted when you next save, close Godot or click the AnimationPlayer again.
+A move you pick in the Animation panel's own list is noted when you next save, or when you select something else and then the AnimationPlayer again.
 
 ## Keys
 
