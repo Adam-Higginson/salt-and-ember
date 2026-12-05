@@ -333,7 +333,7 @@ Each item lists its riskiest part. Do that first, with the fallback named.
     - "then" actions from pickers;
     - hints and nudges.
   - **Interaction points:** made and edited through the existing trigger and interact system.
-  - **Play this stage:** a launch request with the quest and stage.
+  - **Play this stage:** a launch request with the quest and stage. The moment it starts at is picked (one made for the stage, one about the quest, or one in the open location) and can be chosen in the panel. That moment's own cutscene and opening are left out, and a running game is restarted so it reads the quest afresh.
   - **New flags** are made by the workspace (into the registry, with the right prefix), never typed.
 - **World (#355):**
   - locations by plain name;

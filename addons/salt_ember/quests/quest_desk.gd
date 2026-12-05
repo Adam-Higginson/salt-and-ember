@@ -52,6 +52,10 @@ func register(commands: SeCommands) -> void:
 			.with_icon(&"Edit").when(_has_quest))
 	commands.add(SeCommand.new(&"quest.save", "Save quest", _save_and_say)
 			.with_icon(&"Save").when(_can_save))
+	commands.add(SeCommand.new(&"quest.play_stage", "Play this stage", _play_chosen_stage)
+			.with_icon(&"Play")
+			.with_tooltip("start the game here, saving first")
+			.when(_can_play_stage))
 	commands.add(SeCommand.new(&"quest.add_stage", "Add stage", _ask.bind(&"stage_name"))
 			.with_icon(&"Add").when(_has_quest))
 	commands.add(SeCommand.new(&"quest.add_check", "Add check", _ask.bind(&"check"))
@@ -133,6 +137,43 @@ func choose_point(path: String) -> void:
 func open(id: StringName, at_stage: StringName = &"") -> void:
 	choose(id, at_stage)
 	services.show_panel(PANEL)
+
+
+## The moment [param at_stage] of the quest [param id] is played at, or null.
+func moment_for(id: StringName, at_stage: StringName) -> SeCatalogStory.Moment:
+	return SeQuestPlay.choose(SeCatalogStory.of(services.catalog).moments(), id, at_stage,
+			services.editor.edited_scene_path(),
+			StringName(services.memory.text(_play_at_key(id))))
+
+
+## Starts the game at [param at_stage] of the quest [param id]. With no moment
+## to start from, the panel is shown on the stage, where one can be chosen.
+func play_stage(id: StringName, at_stage: StringName) -> bool:
+	var found: SeCatalogStory.Moment = moment_for(id, at_stage)
+	if found == null:
+		open(id, at_stage)
+		services.say("No moment starts in this location: choose where to start.", true)
+		return false
+	# A new game each time: a running one keeps the quests it started with.
+	if SeQuestPlay.is_made_for(found, id, at_stage):
+		return services.player.play(found.id, "", &"", &"", true)
+	return services.player.play(found.id, "", id, at_stage, true)
+
+
+## The moments a quest can be played from, for a picker.
+func moment_choices() -> Array[SePickerItem]:
+	var story: SeCatalogStory = SeCatalogStory.of(services.catalog)
+	var found: Array[SePickerItem] = []
+	for heading: String in story.headings():
+		for each: SeCatalogStory.Moment in story.moments_under(heading):
+			found.append(SePickerItem.new(String(each.id), each.title, heading, String(each.id)))
+	return found
+
+
+## Remembers [param moment] as where the quest [param id] is played from.
+func play_from(id: StringName, moment: StringName) -> void:
+	services.memory.remember(_play_at_key(id), String(moment))
+	changed.emit()
 
 
 ## The document of the chosen quest, opened if need be, or null.
@@ -680,6 +721,18 @@ func _new_point_and_show() -> void:
 		services.show_panel(PANEL)
 	else:
 		services.say(error, true)
+
+
+func _play_chosen_stage() -> void:
+	play_stage(quest_id, stage_id)
+
+
+func _can_play_stage() -> bool:
+	return view == View.STAGE and stage() != null and moment_for(quest_id, stage_id) != null
+
+
+static func _play_at_key(id: StringName) -> StringName:
+	return StringName("quest_play_from.%s" % id)
 
 
 func _has_quest() -> bool:

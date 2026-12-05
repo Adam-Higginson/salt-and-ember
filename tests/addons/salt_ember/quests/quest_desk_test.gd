@@ -270,6 +270,44 @@ func test_the_commands_follow_what_is_chosen() -> void:
 	assert_bool(save.is_enabled()).is_false()
 
 
+func test_playing_a_stage_starts_the_game_at_a_moment_in_this_location() -> void:
+	_desk.create_quest("Oil")
+	_desk.add_stage("Ask")
+	_desk.add_stage("Look")
+	var launch: String = "%s.launch" % _folder
+	_services.player.launch_path = launch
+	_services.documents.save_all()
+
+	assert_bool(_services.commands.run(&"quest.play_stage")).is_true()
+
+	assert_array(_editor.played).contains_exactly(["res://scenes/workshop/workshop.tscn"])
+	var request: LaunchRequest = LaunchRequest.take(launch, true,
+			Time.get_unix_time_from_system())
+	assert_str(String(request.moment)).is_equal("workshop")
+	assert_str(String(request.quest)).is_equal("oil")
+	assert_str(String(request.stage)).is_equal("look")
+
+
+func test_with_no_moment_here_playing_asks_where_to_start() -> void:
+	_editor.root_path = "res://scenes/nowhere.tscn"
+	_desk.create_quest("Oil")
+	_desk.add_stage("Ask")
+	var said: Array[String] = []
+	_services.status_message.connect(func(text: String, _bad: bool) -> void:
+			said.append(text))
+
+	assert_bool(_desk.play_stage(&"oil", &"ask")).is_false()
+	assert_array(_editor.played).is_empty()
+	assert_array(said).contains(["No moment starts in this location: choose where to start."])
+
+	_desk.play_from(&"oil", &"workshop")
+	assert_str(String(_desk.moment_for(&"oil", &"ask").id)).is_equal("workshop")
+	var offered: Array[String] = []
+	for item: SePickerItem in _desk.moment_choices():
+		offered.append(item.id)
+	assert_array(offered).contains(["workshop", "home_ashore"])
+
+
 func test_a_quest_changed_outside_can_be_kept_or_taken() -> void:
 	_desk.create_quest("Oil")
 	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine")

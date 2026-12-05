@@ -176,6 +176,8 @@ func open_text_file(path: String) -> bool:
 
 func show_animation(player: AnimationPlayer, move: StringName) -> void:
 	animations_shown.append(move)
+	if player.has_animation(move):
+		player.assigned_animation = move
 	selected = player
 
 

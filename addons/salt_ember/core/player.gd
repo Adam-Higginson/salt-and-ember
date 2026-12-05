@@ -75,16 +75,18 @@ func why_not(moment_id: StringName) -> String:
 ## Plays the moment [param moment_id], optionally running a conversation
 ## section instead of its own ([param run]: "file" or "file.section") or at a
 ## quest stage. Returns false if it can't be played (and says why). Unsaved
-## work is asked about first, and then it may not start at all.
+## work is asked about first, and then it may not start at all. [param fresh]
+## starts a new game even if one is running: a running game keeps the quests
+## it started with, so one just changed needs a new one.
 func play(moment_id: StringName, run: String = "", quest: StringName = &"",
-		stage: StringName = &"") -> bool:
+		stage: StringName = &"", fresh: bool = false) -> bool:
 	var reason: String = why_not(moment_id)
 	if not reason.is_empty():
 		_say.call(reason, true)
 		return false
 	_workspace.set_moment(moment_id)
 	var request: LaunchRequest = LaunchRequest.make(moment_id, run, quest, stage)
-	_save_first.run(_start.bind(request, scene_of(moment_id)), "playing")
+	_save_first.run(_start.bind(request, scene_of(moment_id), fresh), "playing")
 	return true
 
 
@@ -139,8 +141,8 @@ func _unused_picture_path(wanted: String) -> String:
 
 # A game that is linked and awake changes moment where it is; otherwise one is
 # started, and told by a note left for it (see LaunchRequest).
-func _start(request: LaunchRequest, scene: String) -> void:
-	if _link.running and not _link.broken and _link.start(request):
+func _start(request: LaunchRequest, scene: String, fresh: bool) -> void:
+	if not fresh and _link.running and not _link.broken and _link.start(request):
 		_say.call("Starting the moment in the running game.", false)
 		return
 	if _editor.is_playing():
