@@ -35,7 +35,7 @@ func setup(shared: SeServices) -> void:
 
 func _build() -> void:
 	_cannot = SeNotice.new(services.studio.why_not(), services.editor.icon(&"Info"),
-			SeCommandButton.new(services.commands, SeStudioArea.GUIDE_COMMAND, services.editor))
+			_button(SeStudioArea.GUIDE_COMMAND))
 	add_child(_cannot)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))
@@ -53,18 +53,18 @@ func _build() -> void:
 	_message.text_submitted.connect(
 			func(_words: String) -> void: services.commands.run(SeStudioArea.SAVE_COMMAND))
 	_body.add_child(_message)
-	_body.add_child(SeCommandButton.new(services.commands, SeStudioArea.SAVE_COMMAND, services.editor, true))
+	_body.add_child(_button(SeStudioArea.SAVE_COMMAND, true))
 	_result = _fact()
 	_body.add_child(SeSectionHeader.new("Updates"))
 	_waiting = _fact()
 	var buttons: HFlowContainer = HFlowContainer.new()
 	buttons.add_theme_constant_override(&"h_separation", SeStyle.px(SeStyle.SPACE_XS + 1))
-	buttons.add_child(SeCommandButton.new(services.commands, SeStudioArea.UPDATE_COMMAND, services.editor))
-	buttons.add_child(SeCommandButton.new(services.commands, SeStudioArea.LOOK_COMMAND, services.editor))
+	buttons.add_child(_button(SeStudioArea.UPDATE_COMMAND))
+	buttons.add_child(_button(SeStudioArea.LOOK_COMMAND))
 	_body.add_child(buttons)
 	var choices: Array[Button] = [
-		SeCommandButton.new(services.commands, SeStudioArea.UPDATE_NOW_COMMAND, services.editor, true),
-		SeCommandButton.new(services.commands, SeStudioArea.NOT_NOW_COMMAND, services.editor),
+		_button(SeStudioArea.UPDATE_NOW_COMMAND, true),
+		_button(SeStudioArea.NOT_NOW_COMMAND),
 	]
 	_confirm = SeBanner.new("Godot will save everything, close, update in a window of its own "
 			+ "and open again. Keep that window open until it does.", choices)
@@ -83,6 +83,10 @@ func _refresh() -> void:
 	_fill_trouble()
 	_fill_checkpoint()
 	_fill_updates()
+
+
+func _button(id: StringName, primary: bool = false) -> SeCommandButton:
+	return SeCommandButton.new(services.commands, id, services.editor, primary)
 
 
 func _fact() -> SeFact:

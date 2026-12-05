@@ -49,9 +49,9 @@ func test_a_narrow_dock_gives_a_moments_title_the_room() -> void:
 
 
 func test_a_moment_does_not_say_its_chapter_twice() -> void:
-	assert_str(SeStoryArea.title_under("Home: the stew", "Home")).is_equal("The stew")
-	assert_str(SeStoryArea.title_under("Demo: sit", "Other")).is_equal("Demo: sit")
-	assert_str(SeStoryArea.title_under("Home: ", "Home")).is_equal("Home: ")
+	assert_str(SeStoryPanel.title_under("Home: the stew", "Home")).is_equal("The stew")
+	assert_str(SeStoryPanel.title_under("Demo: sit", "Other")).is_equal("Demo: sit")
+	assert_str(SeStoryPanel.title_under("Home: ", "Home")).is_equal("Home: ")
 
 
 func test_choosing_a_moment_shows_what_can_be_done_with_it() -> void:
@@ -106,7 +106,7 @@ func test_open_location_and_open_conversation() -> void:
 
 
 func test_the_moves_a_conversation_plays_are_found() -> void:
-	var moves: PackedStringArray = SeStoryArea.moves_used("workshop")
+	var moves: PackedStringArray = SeStoryPanel.moves_used("workshop")
 
 	assert_array(Array(moves)).is_not_empty()
 

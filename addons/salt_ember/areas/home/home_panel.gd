@@ -113,7 +113,8 @@ func _refresh_card() -> void:
 		details.append("Timeline [b]%s[/b]" % SeHomeArea.move_words(move))
 	elif not selected.is_empty():
 		details.append("Selected [b]%s[/b]" % WorkspaceNames.words(selected.get_file()))
-	var last_area: SeAreaRegistry.Info = SeHomeArea.area_info(services, StringName(memory.text(SeMemory.AREA)))
+	var last_area: SeAreaRegistry.Info = SeHomeArea.area_info(
+			services, StringName(memory.text(SeMemory.AREA)))
 	if last_area != null:
 		details.append("Last in [b]%s[/b]" % last_area.title)
 	_card.set_content(kicker, title, "\n".join(details))
