@@ -44,6 +44,10 @@ var _note_text: String = ""
 
 # A change in an open document is waiting to be read.
 var _documents_changed: bool = false
+# Whether the shown cue is in an open conversation that hasn't been saved since,
+# and the banner's words about it ("" when the banner says something else).
+var _needs_saving: bool = false
+var _cue_banner: String = ""
 
 var _now: SeAudioNowPlaying
 var _search: SeSearchField
@@ -75,6 +79,7 @@ func setup(shared: SeServices) -> void:
 	cues.shared = _open_in_script
 	cues.changed.connect(_on_cues_changed)
 	services.documents.changed.connect(_on_documents_changed)
+	services.documents.written.connect(_on_document_written)
 	services.workspace.running_changed.connect(_on_running_changed)
 	_build()
 
@@ -548,6 +553,27 @@ func _read_documents() -> void:
 	_fill_use()
 
 
+func _on_document_written(document: SeDocument) -> void:
+	# A saved conversation changes what's used where.
+	services.catalog.clear()
+	_fill_card()
+	if _shown != null and document == _shown.shared:
+		_needs_saving = false
+		if not _cue_banner.is_empty():
+			_show_cue()
+
+
+# What the banner says of the shown cue.
+func _show_cue() -> void:
+	var words: String = "Taken out again."
+	if _shown.applied:
+		words = _shown_text
+		if _needs_saving:
+			words += " Not saved yet: Ctrl+S in the Script panel, or Play, saves it."
+	_cue_banner = words
+	_show_result(words, _shown.applied)
+
+
 func can_play_here() -> bool:
 	return _spot != null and not services.save_first.is_asking()
 
@@ -813,11 +839,10 @@ func _add(verb: StringName, args: PackedStringArray) -> void:
 		var stop: String = "" if line.right(1) in [".", "?", "!", "…"] else "."
 		where = "before “%s”%s" % [line, stop]
 	var warning: String = " It plays even when that line is skipped." if added.guarded else ""
-	if added.shared != null:
-		warning += " Not saved yet: Ctrl+S in the Script panel, or Play, saves it."
 	_shown = added
 	_shown_text = "Added: %s, %s%s" % [words, where, warning]
-	_show_result(_shown_text, true)
+	_needs_saving = added.shared != null
+	_show_cue()
 	services.say("Added to %s." % talk.title)
 
 
@@ -850,6 +875,7 @@ func undo_cue() -> void:
 # what's used where is read again.
 func _on_cues_changed() -> void:
 	if not cues.last_error.is_empty():
+		_cue_banner = ""
 		_show_result(cues.last_error, false)
 		services.say(cues.last_error, true)
 		return
@@ -857,7 +883,10 @@ func _on_cues_changed() -> void:
 	if not cues.last_path.is_empty() and services.documents.find(cues.last_path) == null:
 		hooks.file_added(cues.last_path)
 	if _shown != null:
-		_show_result(_shown_text if _shown.applied else "Taken out again.", _shown.applied)
+		# Taken out of, or put back into, an open conversation: unsaved again.
+		if _shown.shared != null and services.documents.find(_shown.path) == _shown.shared:
+			_needs_saving = _shown.shared.is_dirty()
+		_show_cue()
 	services.catalog.clear()
 
 

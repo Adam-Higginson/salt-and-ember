@@ -6,9 +6,10 @@ The **Audio** tab of the Salt & Ember panel (**Alt+Shift+4**): hear the game's m
 
 | Part | What it does |
 |---|---|
+| **Now playing** | What the running game has playing, with the music's time and any sounds. **Play** (the moment chosen in the Play tab), **Stop**, **Replay this part** |
 | **Search** | Narrows all three lists as you type |
 | The card (once you pick something) | What it is, how long, where it's used. **Listen** or **Stop**, **Details** (in the Inspector), **Show file** |
-| **Use it in a conversation** | Which conversation, which line it goes just before, and how it comes in. **Add music here** or **Add sound here** |
+| **Use it in a conversation** | Which conversation, which line it goes just before, and how it comes in. **Add music here** or **Add sound here**. **Play this section** starts the game there, to hear it |
 | **Stop the music here** | Silence is a choice too: ends the music before the chosen line, with the fade you pick |
 | **Or on a timeline** | For a sound: puts it on one of this location's timelines, at the playhead |
 | **Music**, **Sounds** | What conversations can play, by name. ▶ listens, one at a time |
@@ -44,25 +45,29 @@ Everything here can be undone. It uses the workshop, which isn't part of the gam
 
 12. Click **Just before** and choose your twin's **There. Your turn.**
 13. In the list by **Stop the music here** choose **Fade out over 4 s**, then press the button.
-14. Press **F6** and play through with **E**. Listen for the tune, the bells taking over, then quiet. Close the game.
+14. Press **Play this section**. (If it asks to save first, press **Save all and continue**.) The game starts at this conversation, and **Now playing** at the top of the tab names the tune and counts its time.
+15. Play through with **E**. Listen for the tune, the bells taking over, then quiet: **Now playing** follows. Press **Stop** there.
 
 **A sound on a timeline**
 
-15. Under **Sounds** click **Low ring**.
-16. Under **Or on a timeline**, click **Bell swings** and choose it: the **Animation** panel opens at the bottom. Click its time ruler at about 0.5 s.
-17. Press **Add to the timeline**. A new sound track appears in the Animation panel, and the bottom line says the scene is unsaved.
-18. Press **Ctrl+Z**: the track goes. (To keep one, press **Ctrl+S** instead.)
+16. Under **Sounds** click **Low ring**.
+17. Under **Or on a timeline**, click **Bell swings** and choose it: the **Animation** panel opens at the bottom. Click its time ruler at about 0.5 s.
+18. Press **Add to the timeline**. A new sound track appears in the Animation panel, and the bottom line says the scene is unsaved.
+19. Press **Ctrl+Z**: the track goes. (To keep one, press **Ctrl+S** instead.)
 
 **Put it back**
 
-19. Press **Ctrl+Z** until the three conversation cues are gone. Each cue is one step.
-20. Click the **Island bells** row under **Music**, press **Show file**, then in the FileSystem dock right-click the file and choose **Delete**.
+20. Press **Ctrl+Z** until the three conversation cues are gone. Each cue is one step. (If the Script panel has the conversation open, press **Ctrl+S** there afterwards.)
+21. Click the **Island bells** row under **Music**, press **Show file**, then in the FileSystem dock right-click the file and choose **Delete**.
 
-If you closed Godot before step 19, open `data/dialogue/workshop.dlg` in a text editor and delete the lines starting `@music`.
+If you closed Godot before step 20, open `data/dialogue/workshop.dlg` in a text editor and delete the lines starting `@music`.
 
 ## What a cue is
 
-A cue is a line in the conversation file, such as `@music island_bells 2.0`. Adding one **saves the conversation at once**, so playing hears it straight away; Ctrl+Z takes it out and saves again. A cue put before a line that has replies goes ahead of the whole set of replies.
+A cue is a line in the conversation file, such as `@music island_bells 2.0`. A cue put before a line that has replies goes ahead of the whole set of replies.
+
+- **The conversation isn't open in the Script panel:** adding a cue **saves it at once**, so playing hears it straight away. Ctrl+Z takes it out and saves again.
+- **It is open there:** the cue appears as part of that card at once, and is **not saved** until you press Ctrl+S there, or play. Ctrl+Z, here or there, takes it out.
 
 ## New music or a new sound
 
@@ -70,7 +75,8 @@ Press **New track…** beside **Music** (or **New sound…** beside **Sounds**),
 
 ## Known limits
 
-- **Now playing** (what the running game is playing) and playing from the panel aren't here yet. Play with **F6**.
+- The line selected in the Script panel isn't picked up yet: choose it under **Just before**.
+- **Now playing** only hears a game started from the editor.
 - A third-party recording can't go on a timeline.
 - **Where it's used** finds cues in conversations, calls in the game's code, and recordings named by scenes and resources. A path typed as plain text inside a scene isn't found.
 - The first time you pick a sound file it can take up to a second to find where it's used.
@@ -79,5 +85,6 @@ Press **New track…** beside **Music** (or **New sound…** beside **Sounds**),
 ## If something is wrong
 
 - **Add music here is greyed out.** Pick something under **Music** first (**Add sound here**: under **Sounds**), and choose a conversation and a line.
-- **It says the file has changed since, so it can't be undone here.** The conversation was edited elsewhere after the cue went in. Take the `@music` or `@sound` line out of the file yourself.
+- **It says the conversation or the file has changed since.** Something else was edited after the cue went in, so it won't undo over that. Use the Script panel's undo, or delete the `@music` or `@sound` card there.
+- **Play this section says no moment plays the conversation.** Open a location that has one (the workshop is one). Otherwise ask Claude for a moment that plays it.
 - **Nothing is heard.** Check the row doesn't say **missing**, and that your computer's volume is up.
