@@ -2,7 +2,7 @@ extends GameTestSuite
 ## The areas whose panels wait until they're wanted (#356): editor start-up
 ## makes only their commands.
 
-const LAZY: Array[StringName] = [&"home", &"story", &"world", &"play", &"studio"]
+const LAZY: Array[StringName] = [&"home", &"story", &"world", &"direct", &"play", &"studio"]
 
 var _services: SeServices
 var _view: SeDockView
@@ -72,6 +72,35 @@ func test_a_point_wanted_before_the_desk_exists_still_reaches_it() -> void:
 	assert_str(desk.point_path).is_equal("Twin/Point")
 	assert_int(desk.view).is_equal(SeQuestDesk.View.POINT)
 	assert_array(asked).contains_exactly([SeQuestDesk.PANEL])
+
+
+func test_every_method_a_command_asks_of_a_panel_is_there() -> void:
+	add_child(_view)
+	var asked: int = 0
+	for id: StringName in LAZY:
+		asked += _names_passed_on(_area(id), [&"ask", &"panel_says", &"_do"], _area(id).loaded())
+	var audio: Object = _view.area(&"audio")
+	var audio_panel: Object = audio.call(&"_loaded")
+	asked += _names_passed_on(audio, [&"_do", &"_can"], audio_panel)
+	var quests: Object = (_area(&"story") as SeStoryArea).quests
+	var desk: Object = quests.call(&"desk")
+	asked += _names_passed_on(quests, [&"_do", &"_says"], desk)
+	assert_int(asked).is_greater(60)
+
+
+# How many of [param asker]'s commands pass a method's name on to [param target]
+# through one of [param helpers]. Fails for a name [param target] hasn't got.
+func _names_passed_on(asker: Object, helpers: Array[StringName], target: Object) -> int:
+	var asked: int = 0
+	for command: SeCommand in _services.commands.all():
+		for passed: Callable in [command.action, command.enabled]:
+			if passed.get_object() != asker or not helpers.has(passed.get_method()):
+				continue
+			var method: StringName = passed.get_bound_arguments()[0]
+			asked += 1
+			assert_bool(target.has_method(method)) \
+					.override_failure_message("%s: no %s()" % [command.id, method]).is_true()
+	return asked
 
 
 func _area(id: StringName) -> SeLazyArea:
