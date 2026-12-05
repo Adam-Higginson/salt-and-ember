@@ -9,7 +9,7 @@ It stages what is already there. Putting new things into a place is World's job.
 | Part | What it does |
 |---|---|
 | The card at the top | What you have selected, where a conversation uses it, and what you can do with it |
-| The screen under it (**This shot** / **Live**) | What the shot sees, at the game's shape. A shot that moves has a slider to scrub it |
+| The screen under it (**This shot** / **Live**) | What the shot sees, at the game's shape. A shot that moves has a slider to scrub it. **Live** follows the running game's camera while a moment plays |
 | **Shots here** | A picture of each shot. Click one to select it; double-click to look through it. The ↻ takes the pictures again |
 | **Marks here** | The spots people stand on. **→** moves your view there. **New mark here** adds one |
 | **People here** | Who is in the place. **▶** previews something they can do |
@@ -55,7 +55,7 @@ Use the workshop, which isn't part of the game. Don't save: step 11 puts everyth
 ## If something is wrong
 
 - **No ember frame.** It shows only while Direct is the open tab. Scroll to the bottom of the panel: **Show game frame**.
-- **"You're looking through a shot."** Press **Stop looking**, move your view, then try again.
+- **"You're looking through a shot."** Press **Stop looking**, or untick **Preview** at the top left of the view (Godot can leave it ticked after a restart). Then move your view and try again.
 - **"Tick Preview at the top left of the view".** Do that: the workspace couldn't find the box itself (a newer Godot may have moved it).
 - **A person "can't be previewed".** Their art is missing here; they show as a plain shape.
 - **The pictures look old.** Press **↻** beside **Shots here**: moving a wall or changing the light doesn't retake them.

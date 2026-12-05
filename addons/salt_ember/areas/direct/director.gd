@@ -18,7 +18,8 @@ const GAME_FRAME_HIDDEN_FLAG: StringName = &"direct.game_frame_hidden"
 ## How many frames Godot's Preview box may take to appear.
 const PREVIEW_FRAMES: int = 10
 ## Said when something needs your own view while you're looking through a shot.
-const STOP_FIRST: String = "You're looking through a shot. Stop looking, move your view, then try again."
+const STOP_FIRST: String = ("You're looking through a shot. Press Stop looking, or untick Preview at"
+		+ " the top left of the view, then move your view and try again.")
 
 var _services: SeServices
 var _preview: PerformancePreview

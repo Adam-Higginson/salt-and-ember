@@ -179,6 +179,27 @@ func test_someone_who_cant_be_moved_isnt_offered_a_mark() -> void:
 			.contains_exactly(["Owned"])
 
 
+func test_a_player_s_timeline_opens_at_the_move_last_open() -> void:
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Moves"
+	player.add_to_group(&"clips")
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"bell_swings", Animation.new())
+	library.add_animation(&"closer_in", Animation.new())
+	player.add_animation_library(&"", library)
+	_room.add_child(player)
+	_services.location_opened(PATH)
+	await _show()
+	_services.workspace.set_selection(WorkspaceThing.from_node(player, _room))
+	await get_tree().process_frame
+
+	_services.commands.run(SeDirectArea.OPEN_TIMELINE)
+	player.assigned_animation = "closer_in"
+	_services.commands.run(SeDirectArea.OPEN_TIMELINE)
+
+	assert_array(_editor.animations_shown).contains_exactly([&"bell_swings", &"closer_in"])
+
+
 # Someone in the room: part of it if [param owned], else of a scene inside it.
 func _stand_someone(node_name: String, person: String, owned: bool) -> void:
 	var script: GDScript = GDScript.new()

@@ -539,6 +539,10 @@ func _open_selected_timeline() -> void:
 		return
 	if thing.kind == WorkspaceThing.TIMELINE:
 		var player: AnimationPlayer = _director.node_at(thing.node_path) as AnimationPlayer
+		# The one last open in the Animation panel, else the first.
+		if player.has_animation(player.assigned_animation):
+			_director.open_timeline(thing.node_path, StringName(player.assigned_animation))
+			return
 		for animation: String in player.get_animation_list():
 			if animation.get_file() != "RESET":
 				_director.open_timeline(thing.node_path, StringName(animation))
