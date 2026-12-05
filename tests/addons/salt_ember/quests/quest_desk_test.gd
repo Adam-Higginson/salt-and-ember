@@ -277,3 +277,63 @@ func test_with_no_moment_here_playing_asks_where_to_start() -> void:
 	for item: SePickerItem in _desk.moment_choices():
 		offered.append(item.id)
 	assert_array(offered).contains(["workshop", "home_ashore"])
+
+
+func test_a_quest_changed_outside_can_be_kept_or_taken() -> void:
+	_desk.create_quest("Oil")
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine")
+	var path: String = _desk.document().path
+	var theirs: Quest = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Quest
+	theirs.title = "Theirs"
+	ResourceSaver.save(theirs, path)
+
+	assert_str(_desk.save()).contains("changed on disk")
+	assert_bool(_desk.document().conflicted).is_true()
+	_desk.take_theirs()
+	assert_str(_desk.quest().title).is_equal("Theirs")
+	assert_bool(_desk.document().conflicted).is_false()
+
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine again")
+	theirs.title = "Theirs again"
+	ResourceSaver.save(theirs, path)
+	assert_str(_desk.save()).contains("changed on disk")
+	_desk.keep_mine()
+	assert_str(_desk.save()).contains("Saved")
+
+
+func test_a_quest_deleted_outside_while_edited_stays_until_you_choose() -> void:
+	_desk.create_quest("Oil")
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine")
+	var path: String = _desk.document().path
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_services.catalog.clear()
+	_desk.catalog().folder = _folder
+
+	assert_str(_desk.quest().title).is_equal("Mine")
+	_desk.save()
+	_desk.keep_mine()
+
+	assert_str(_desk.save()).contains("Saved")
+	assert_bool(FileAccess.file_exists(path)).is_true()
+
+
+func test_a_lantern_line_on_a_point_keeps_its_file() -> void:
+	_desk.create_quest("Oil")
+	_desk.set_value("Choose the lantern lines", _desk.quest(), &"remarks", &"lantern_home")
+
+	var says: LanternSaysAction = _desk.point_action_for("says:wait") as LanternSaysAction
+
+	assert_str(String(says.file)).is_equal("lantern_home")
+
+
+func test_choosing_a_quest_with_edits_lets_it_be_saved_again() -> void:
+	_desk.create_quest("Oil")
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Edited")
+	_desk.create_quest("Salt")
+	var checked: Array[bool] = []
+	_services.commands.changed.connect(func() -> void:
+			checked.append(_services.commands.find(&"quest.save").is_enabled()))
+
+	_desk.choose(&"oil")
+
+	assert_array(checked).contains([true])

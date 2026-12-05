@@ -154,6 +154,17 @@ func test_with_no_moment_here_the_stage_asks_where_to_start() -> void:
 	assert_bool(_services.commands.find(&"quest.play_stage").is_enabled()).is_false()
 
 
+func test_a_quest_changed_on_disk_asks_which_to_keep() -> void:
+	_desk.create_quest("Oil")
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine")
+	_desk.document().conflicted = true
+	_panel.refresh()
+
+	var labels: Array[String] = _button_texts(_panel)
+
+	assert_array(labels).contains(["Take theirs", "Keep mine"])
+
+
 func _button_texts(root: Node) -> Array[String]:
 	var found: Array[String] = []
 	for node: Node in root.find_children("*", "Button", true, false):
