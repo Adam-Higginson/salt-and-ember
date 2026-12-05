@@ -398,6 +398,27 @@ func test_undoing_a_new_section_goes_back_to_one_that_is_there() -> void:
 	assert_int(_cards(panel).size()).is_equal(3)
 
 
+func test_the_chosen_line_is_said_to_the_other_areas() -> void:
+	_write(TEXT + "\n~ later\ntwin: Third.\n")
+	var panel: SeScriptPanel = _open()
+	var heard: Array[int] = []
+	_services.workspace.line_changed.connect(func(line: int) -> void: heard.append(line))
+	var first: int = panel.model().sections()[0].statements[1].id
+
+	panel.show_line(first)
+	assert_int(_services.workspace.line).is_equal(first)
+	# Another section: the line belonged to the one left.
+	panel.show_section(&"later")
+	panel.refresh_now()
+	assert_int(_services.workspace.line).is_equal(0)
+	# Another area meaning another conversation clears it too.
+	panel.show_line(first)
+	_services.workspace.set_line(first)
+	_services.workspace.set_conversation(&"somewhere_else", &"start")
+	assert_int(_services.workspace.line).is_equal(0)
+	assert_array(heard).contains([first, 0])
+
+
 # A panel in a closed bottom panel: nothing is built yet.
 func _unseen_panel() -> SeScriptPanel:
 	var panel: SeScriptPanel = auto_free(SeScriptPanel.new(_services))

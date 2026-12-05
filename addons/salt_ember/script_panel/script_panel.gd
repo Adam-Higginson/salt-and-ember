@@ -256,6 +256,7 @@ func _open(id: StringName, path: String, at_section: StringName) -> bool:
 	_selected = 0
 	_comparing = false
 	_shown_key = ""
+	_publish_line()
 	if next != null:
 		services.documents.add(next)
 		next.typing = _cards.pending
@@ -322,6 +323,7 @@ func show_line(line_id: int, edit: bool = false) -> void:
 
 func select_card(card_id: int) -> void:
 	_selected = card_id
+	_publish_line()
 	_selected_at = ScriptView.index_of(cards_now(), card_id)
 	if _cards != null:
 		_cards.select(card_id)
@@ -745,6 +747,7 @@ func _draw_cards() -> void:
 		_scroll.set_deferred(&"scroll_vertical", at)
 	if _selected != 0 and card_by_id(_selected) == null:
 		_selected = 0
+	_publish_line()
 	_cards.select(_selected)
 	if _edit_next != 0:
 		_cards.edit(_edit_next)
@@ -942,6 +945,14 @@ func _commit_typing() -> bool:
 	if had_keyboard:
 		_keep_keyboard()
 	return taken
+
+
+# Other areas write into the chosen line (a sound, say), so it's only said while
+# the workspace means the conversation and section shown here.
+func _publish_line() -> void:
+	var shown: bool = _document != null and services.workspace.section == _section
+	shown = shown and services.workspace.conversation == _conversation
+	services.workspace.set_line(_selected if shown else 0)
 
 
 # An undo, or taking what's on disk, can take the open section away.
