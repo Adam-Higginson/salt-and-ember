@@ -27,6 +27,10 @@ var shortcuts: Dictionary[String, Array] = {}
 var settings: Dictionary[String, Variant] = {}
 var game_menu: PopupMenu = null
 var opened_scripts: Array[String] = []
+var scripts_edited: Array[String] = []
+var resources_edited: Array[String] = []
+var text_files: Array[String] = []
+var animations_shown: Array[StringName] = []
 
 
 func unsaved_scene_paths() -> PackedStringArray:
@@ -55,10 +59,6 @@ func is_playing() -> bool:
 
 func edit_script_at(path: String, line: int) -> void:
 	opened_scripts.append("%s:%d" % [path, line])
-
-
-func edit_resource(_path: String) -> void:
-	pass
 
 
 func show_in_file_manager(path: String) -> void:
@@ -112,6 +112,10 @@ func open_scene(path: String) -> void:
 	opened.append(path)
 
 
+func when_settled(then: Callable) -> void:
+	then.call()
+
+
 func show_main_screen(screen: String) -> void:
 	screens.append(screen)
 
@@ -125,6 +129,26 @@ func selected_nodes() -> Array[Node]:
 
 func select_node(node: Node) -> void:
 	selected = node
+
+
+func edit_script(path: String) -> bool:
+	scripts_edited.append(path)
+	return true
+
+
+func edit_resource(path: String) -> bool:
+	resources_edited.append(path)
+	return true
+
+
+func open_text_file(path: String) -> bool:
+	text_files.append(path)
+	return true
+
+
+func show_animation(player: AnimationPlayer, move: StringName) -> void:
+	animations_shown.append(move)
+	selected = player
 
 
 func has_unsaved_scenes() -> bool:

@@ -9,6 +9,8 @@ extends RefCounted
 
 ## A document was added or removed, or one changed.
 signal changed
+## A document's file was written.
+signal written(document: SeDocument)
 ## A clean document was read again because its file changed.
 signal reloaded(document: SeDocument)
 ## A document with unsaved edits has a file that changed on disk.
@@ -22,6 +24,7 @@ func add(document: SeDocument) -> void:
 		return
 	_documents.append(document)
 	document.changed.connect(_on_document_changed)
+	document.written.connect(_on_document_saved)
 	changed.emit()
 
 
@@ -30,6 +33,7 @@ func remove(document: SeDocument) -> void:
 		return
 	_documents.erase(document)
 	document.changed.disconnect(_on_document_changed)
+	document.written.disconnect(_on_document_saved)
 	changed.emit()
 
 
@@ -97,3 +101,7 @@ func check_disk() -> void:
 
 func _on_document_changed() -> void:
 	changed.emit()
+
+
+func _on_document_saved(document: SeDocument) -> void:
+	written.emit(document)

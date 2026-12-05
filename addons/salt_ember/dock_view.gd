@@ -105,16 +105,6 @@ func location_picker() -> SePicker:
 	return _picker
 
 
-## The picker that is open now (an area's own, or the location chooser), else
-## the location chooser.
-func open_picker() -> SePicker:
-	for node: Node in find_children("*", "PopupPanel", true, false):
-		var each: SePicker = node as SePicker
-		if each != null and each.visible:
-			return each
-	return _picker
-
-
 ## The question "save all first?", when it's up.
 func save_banner() -> SeBanner:
 	return _save_banner
@@ -141,6 +131,16 @@ func location_items() -> Array[SePickerItem]:
 
 static func _location_item(place: SeCatalogPlaces.Location, group: String) -> SePickerItem:
 	return SePickerItem.new(place.path, place.title, group, place.path.get_file().get_basename())
+
+
+## The chooser that is open (an area's own, or the location chooser): the one a
+## script or test is working with.
+func open_picker() -> SePicker:
+	for node: Node in find_children("*", "PopupPanel", true, false):
+		var picker: SePicker = node as SePicker
+		if picker != null and picker.visible:
+			return picker
+	return _picker
 
 
 ## What can be seen in the dock, as data: for the [code]Driver[/code] and tests.

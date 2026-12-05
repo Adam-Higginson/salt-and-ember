@@ -82,6 +82,7 @@ func _open(plugin: EditorPlugin) -> void:
 	_services.areas = SeAreaRegistry.discover()
 	_debugger = SeLinkDebugger.new(_services.link)
 	_plugin.add_debugger_plugin(_debugger)
+	_services.problems.runner = SeProblems.godot_runner(_services.jobs)
 	_services.commands.add(SeCommand.new(SHOW_COMMAND, "Show Salt & Ember", _show_dock)
 			.with_keys(SHOW_KEY))
 	_view = SeDockView.new(_services)
@@ -98,6 +99,8 @@ func _open(plugin: EditorPlugin) -> void:
 	_plugin.add_dock(_dock)
 	_add_script_panel()
 	_connect_editor()
+	_wait_for_the_editor()
+	_services.problems.load_kept()
 	_opened_current.call_deferred()
 	if SeGate.is_on(SeGate.DRIVE_VARIABLE):
 		var driver: SeDriver = SeDriver.new(_services, _view)
@@ -125,6 +128,8 @@ func _connect_editor() -> void:
 	_plugin.scene_changed.connect(_on_scene_changed)
 	_plugin.scene_saved.connect(_on_scene_saved)
 	_plugin.scene_closed.connect(_on_scene_closed)
+	_plugin.resource_saved.connect(_on_resource_saved)
+	_services.documents.written.connect(_on_document_saved)
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.connect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.connect(_view.apply_theme)
@@ -138,6 +143,8 @@ func _disconnect_editor() -> void:
 	_plugin.scene_changed.disconnect(_on_scene_changed)
 	_plugin.scene_saved.disconnect(_on_scene_saved)
 	_plugin.scene_closed.disconnect(_on_scene_closed)
+	_plugin.resource_saved.disconnect(_on_resource_saved)
+	_services.documents.written.disconnect(_on_document_saved)
 	EditorInterface.get_selection().selection_changed.disconnect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.disconnect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.disconnect(_view.apply_theme)
@@ -158,6 +165,24 @@ func _on_theme_changed() -> void:
 
 func _show_dock() -> void:
 	_dock.make_visible()
+
+
+# While Godot starts, it scans the files and then reopens the scenes that were
+# open, with the dock already clickable. Opening a location in the middle of
+# that crashes it, so the services hold one until the first scan's
+# sources_changed, which comes after the scenes are back. Turned on in an editor
+# that has been running a while, there is nothing to wait for.
+func _wait_for_the_editor() -> void:
+	var files: EditorFileSystem = EditorInterface.get_resource_filesystem()
+	if not SeGate.is_still_opening(files.is_scanning(), Engine.get_process_frames()):
+		return
+	_services.editor_is_opening()
+	files.sources_changed.connect(_on_editor_opened.unbind(1), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _on_editor_opened() -> void:
+	if _services != null:
+		_services.editor_has_opened()
 
 
 # Once the editor has finished building: what is open, and (the very first
@@ -182,6 +207,15 @@ func _on_scene_changed(root: Node) -> void:
 func _on_scene_saved(_path: String) -> void:
 	# The editor clears its unsaved mark after saying the scene is saved.
 	_view.refresh_saved.call_deferred()
+	_services.problems.request_soon()
+
+
+func _on_resource_saved(_resource: Resource) -> void:
+	_services.problems.request_soon()
+
+
+func _on_document_saved(_document: SeDocument) -> void:
+	_services.problems.request_soon()
 
 
 func _on_scene_closed(_path: String) -> void:
@@ -203,6 +237,7 @@ func _on_selection_changed() -> void:
 func _on_files_changed() -> void:
 	_services.catalog.clear()
 	_services.documents.check_disk()
+	_services.problems.request_soon()
 
 
 func _on_history_changed() -> void:
@@ -212,4 +247,7 @@ func _on_history_changed() -> void:
 
 func _on_focused() -> void:
 	_services.documents.check_disk()
+	if _services.problems.check_if_files_changed():
+		# A conversation edited outside Godot: its sections may differ too.
+		_services.catalog.clear()
 	_view.refresh_saved()
