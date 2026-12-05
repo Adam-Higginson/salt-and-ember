@@ -200,7 +200,7 @@ func _fill_last(status: StudioStatus) -> void:
 	var since: String = "Nothing has changed since."
 	if status.changed > 0:
 		since = "%d file%s changed since." % [status.changed, "" if status.changed == 1 else "s"]
-	var ago: String = SeStoryArea.ago(services.studio.now() - status.checkpoint_time)
+	var ago: String = SeWords.ago(services.studio.now() - status.checkpoint_time)
 	_last.set_content("Last checkpoint: “%s”" % status.checkpoint_message,
 			services.editor.icon(&"Time"), "%s (%s). %s" % [status.checkpoint_when, ago, since])
 

@@ -154,7 +154,7 @@ func _refresh_story() -> void:
 		icon_name = &"StatusSuccess" if problems.error_count() == 0 else &"StatusError"
 	elif problems.state == SeProblems.State.FAILED:
 		icon_name = &"StatusWarning"
-	var said: String = SeStoryArea.problem_summary(problems, Time.get_unix_time_from_system())
+	var said: String = SeWords.problem_summary(problems, Time.get_unix_time_from_system())
 	# The row's icon already says whether all is well.
 	var line: SeMessageRow = SeMessageRow.new(said.trim_prefix("✓ "), "",
 			services.editor.icon(icon_name))

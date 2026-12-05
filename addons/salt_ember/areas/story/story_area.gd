@@ -202,7 +202,7 @@ func _fill_chapters() -> void:
 	for heading: String in story.headings():
 		var moments: Array[SeCatalogStory.Moment] = story.moments_under(heading)
 		var open: bool = not _closed_chapters.has(heading)
-		var head: SeListRow = SeListRow.new(heading, _count(moments.size(), "moment"),
+		var head: SeListRow = SeListRow.new(heading, SeWords.count(moments.size(), "moment"),
 				services.editor.icon(_fold_icon(open)))
 		head.one_click = true
 		head.activated.connect(_toggle_chapter.bind(heading))
@@ -265,7 +265,7 @@ func _fill_conversations() -> void:
 		shown += 1
 		var open: bool = _open_talks.has(talk.id) and not talk.remarks
 		var about: String = "said in passing" if talk.remarks \
-				else _count(talk.sections.size(), "section")
+				else SeWords.count(talk.sections.size(), "section")
 		var row: SeListRow = SeListRow.new(talk.title, about,
 				services.editor.icon(_fold_icon(open)))
 		row.chosen.connect(_choose_talk.bind(talk.id))
@@ -322,7 +322,7 @@ func _fill_problems() -> void:
 	var notes: Array[StoryReport.Finding] = []
 	for finding: StoryReport.Finding in problems.findings:
 		(errors if finding.is_error() else notes).append(finding)
-	_problem_state.text = problem_summary(problems, Time.get_unix_time_from_system())
+	_problem_state.text = SeWords.problem_summary(problems, Time.get_unix_time_from_system())
 	_problem_state.theme_type_variation = &"SeSmall"
 	if not problems.is_checking() and problems.state == SeProblems.State.CHECKED:
 		_problem_state.theme_type_variation = &"SeOk" if errors.is_empty() else &"SeBad"
@@ -334,7 +334,8 @@ func _fill_problems() -> void:
 		_problem_rows.add_child(_problem_row(finding))
 	if notes.is_empty():
 		return
-	var toggle: SeListRow = SeListRow.new("%s worth a look" % _count(notes.size(), "thing"), "",
+	var things: String = SeWords.count(notes.size(), "thing")
+	var toggle: SeListRow = SeListRow.new("%s worth a look" % things, "",
 			services.editor.icon(_fold_icon(_notes_open)))
 	toggle.one_click = true
 	toggle.activated.connect(func() -> void:
@@ -360,21 +361,6 @@ func _problem_row(finding: StoryReport.Finding) -> SeMessageRow:
 	return row
 
 
-## The one line that says how the story check stands, as of [param now].
-static func problem_summary(problems: SeProblems, now: float) -> String:
-	if problems.is_checking():
-		return "Checking the story…"
-	if problems.state == SeProblems.State.NEVER:
-		return "Not checked yet."
-	if problems.state == SeProblems.State.FAILED:
-		return "The story couldn't be checked."
-	var errors: int = problems.error_count()
-	var when: String = ago(now - problems.checked_at)
-	if errors == 0:
-		return "✓ Nothing leads nowhere · checked %s" % when
-	return "%s · checked %s" % [_count(errors, "problem"), when]
-
-
 ## [param title] as it reads under the chapter [param chapter], without saying
 ## the chapter again: "Home: the stew" under Home is "The stew".
 static func title_under(title: String, chapter: String) -> String:
@@ -383,17 +369,6 @@ static func title_under(title: String, chapter: String) -> String:
 		return title
 	var rest: String = title.substr(lead.length())
 	return rest[0].to_upper() + rest.substr(1)
-
-
-## [param seconds] ago in words.
-static func ago(seconds: float) -> String:
-	if seconds < 60.0:
-		return "just now"
-	if seconds < 3600.0:
-		return "%d min ago" % floori(seconds / 60.0)
-	if seconds < 86400.0:
-		return "%d h ago" % floori(seconds / 3600.0)
-	return "%s ago" % _count(floori(seconds / 86400.0), "day")
 
 
 # ---- the card ---------------------------------------------------------------
@@ -457,7 +432,7 @@ func _fill_talk_card(talk: SeCatalogStory.Talk) -> void:
 	elif talk.remarks:
 		details.append("Things said in passing")
 	else:
-		details.append(_count(talk.sections.size(), "section"))
+		details.append(SeWords.count(talk.sections.size(), "section"))
 	var used: PackedStringArray = PackedStringArray()
 	for moment: SeCatalogStory.Moment in SeCatalogStory.of(services.catalog) \
 			.moments_running(talk.id):
@@ -754,10 +729,6 @@ func _reveal(problems: bool) -> void:
 
 
 # ---- small helpers ----------------------------------------------------------
-
-static func _count(number: int, word: String) -> String:
-	return "%d %s%s" % [number, word, "" if number == 1 else "s"]
-
 
 static func _fold_icon(open: bool) -> StringName:
 	return &"GuiTreeArrowDown" if open else &"GuiTreeArrowRight"
