@@ -732,7 +732,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
-- The Script panel doesn't yet highlight the line now playing, has no Replay button or monitor, can't make a new conversation file and can't change a line's condition.
+- The Script panel doesn't yet have a monitor, can't make a new conversation file and can't change a line's condition.
 - **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
 - **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.

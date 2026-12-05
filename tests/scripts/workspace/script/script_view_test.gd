@@ -52,6 +52,36 @@ func test_each_card_knows_which_statements_it_holds() -> void:
 	assert_int(total).is_equal(model.section_named(&"start").statements.size())
 
 
+func test_the_playing_card_is_found_by_its_words_and_line() -> void:
+	var model: DlgDocument = _model()
+	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")
+
+	# A line, a reply on the choice's card, and a cue a script waits at.
+	assert_int(ScriptView.card_playing(cards, model, 7, "So this is it.")).is_equal(cards[1].id)
+	assert_int(ScriptView.card_playing(cards, model, 12, "No.")).is_equal(cards[3].id)
+	assert_int(ScriptView.card_playing(cards, model, 13, "")).is_equal(cards[4].id)
+	# The number the game gave is stale: the words say which.
+	assert_int(ScriptView.card_playing(cards, model, 7, "Bye.")).is_equal(cards[4].id)
+	# A number that now falls on a line of words isn't the cue the game waits at.
+	assert_int(ScriptView.card_playing(cards, model, 7, "")).is_equal(0)
+	# Not in this section, and words that are nowhere.
+	assert_int(ScriptView.card_playing(cards, model, 18, "Back again?")).is_equal(0)
+	assert_int(ScriptView.card_playing(cards, model, 7, "Never written.")).is_equal(0)
+	assert_int(ScriptView.card_playing(cards, model, 0, "")).is_equal(0)
+
+
+func test_words_said_twice_are_told_apart_only_by_the_line() -> void:
+	var model: DlgDocument = DlgDocument.from_text("""~ start
+twin: Hm.
+lantern: Well.
+twin: Hm.
+""")
+	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")
+
+	assert_int(ScriptView.card_playing(cards, model, 4, "Hm.")).is_equal(cards[2].id)
+	assert_int(ScriptView.card_playing(cards, model, 3, "Hm.")).is_equal(0)
+
+
 func test_comments_are_shown_above_the_card_they_come_before() -> void:
 	var cards: Array[ScriptView.Card] = _cards(&"start")
 

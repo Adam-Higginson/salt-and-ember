@@ -216,6 +216,114 @@ func test_cancelling_the_question_saves_and_plays_nothing() -> void:
 	assert_array(_editor.played).is_empty()
 
 
+func test_the_line_the_running_game_plays_is_filled_as_it_moves_on() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+
+	_game_says("start", 3, "First.")
+	assert_array(_marked(panel)).contains_exactly([true, false])
+	_game_says("start", 4, "Second.")
+	assert_array(_marked(panel)).contains_exactly([false, true])
+	_services.link.session_stopped()
+
+	assert_array(_marked(panel)).contains_exactly([false, false])
+
+
+func test_a_cue_the_game_waits_at_fills_its_card() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+
+	_game_says("start", 2, "")
+
+	assert_array(_marked(panel)).contains_exactly([true, false])
+
+
+func test_the_mark_follows_the_words_when_an_edit_has_moved_them() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+	panel.select_card(panel.cards_now()[0].id)
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.refresh_now()
+
+	# The game still counts the file it read, where "Second." is line 4.
+	_game_says("start", 4, "Second.")
+
+	assert_array(_marked(panel)).contains_exactly([false, false, true])
+
+
+func test_another_section_or_conversation_playing_fills_nothing() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+
+	_game_says("again", 3, "First.")
+	assert_array(_marked(panel)).contains_exactly([false, false])
+	_game_says("start", 3, "First.", "heron")
+
+	assert_array(_marked(panel)).contains_exactly([false, false])
+	assert_str(String(panel.section())).is_equal("start")
+
+
+func test_the_mark_is_kept_when_the_cards_are_drawn_again() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+	_game_says("start", 4, "Second.")
+
+	panel.select_card(panel.cards_now()[0].id)
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.refresh_now()
+
+	assert_array(_marked(panel)).contains_exactly([false, false, true])
+
+
+func test_replay_asks_the_running_game_once_the_words_are_saved() -> void:
+	var panel: SeScriptPanel = _open()
+	var sent: Array[String] = []
+	_services.link.send = func(message: String, _data: Array) -> bool:
+		sent.append(message)
+		return true
+	assert_bool(_services.commands.run(SeScriptPanel.COMMAND_REPLAY)).is_false()
+	_services.link.session_started()
+
+	_run(SeScriptPanel.COMMAND_LINE)
+	_run(SeScriptPanel.COMMAND_REPLAY)
+	assert_array(sent).is_empty()
+	assert_str(_said[-1]).contains("Ctrl+S")
+	_run(SeScriptPanel.COMMAND_SAVE)
+	_run(SeScriptPanel.COMMAND_REPLAY)
+
+	assert_array(sent).contains_exactly([LinkMessages.REPLAY])
+	assert_bool(panel.document().is_dirty()).is_false()
+
+
+func test_the_playing_card_is_brought_into_view_even_after_being_hidden() -> void:
+	var panel: SeScriptPanel = await _long_conversation()
+	_services.link.session_started()
+
+	var scroll: ScrollContainer = panel.card_view().get_parent().get_parent() as ScrollContainer
+	panel.visible = false
+	_game_says("start", 22, "Line 21")
+	await _scrolled()
+
+	# Nothing is scrolled while there's no list to see.
+	assert_int(scroll.scroll_vertical).is_equal(0)
+	panel.visible = true
+	await _scrolled()
+	assert_bool(_in_view(panel, 20)).is_true()
+	_game_says("start", 3, "Line 2")
+	await _scrolled()
+	assert_bool(_in_view(panel, 1)).is_true()
+
+
+func test_a_card_added_halfway_down_stays_in_view() -> void:
+	var panel: SeScriptPanel = await _long_conversation()
+	panel.select_card(panel.cards_now()[4].id)
+
+	_run(SeScriptPanel.COMMAND_LINE)
+	await _scrolled()
+
+	assert_bool(_in_view(panel, 5)).is_true()
+
+
 func test_clicking_words_opens_them_to_type_and_chooses_the_card() -> void:
 	var panel: SeScriptPanel = await _laid_out()
 	var line: DlgLine = panel.model().sections()[0].statements[2]
@@ -514,6 +622,47 @@ func _press(key: Key, ctrl: bool) -> void:
 func _cards(panel: SeScriptPanel) -> Array:
 	var cards: Array = panel.se_report()["cards"]
 	return cards
+
+
+# Thirty lines, "Line 1" on the file's line 2, in a panel with room for a few.
+func _long_conversation() -> SeScriptPanel:
+	var text: String = "~ start\n"
+	for number: int in 30:
+		text += "twin: Line %d\n" % (number + 1)
+	_write(text)
+	var panel: SeScriptPanel = await _laid_out()
+	panel.size = Vector2(900.0, 400.0)
+	await _scrolled()
+	return panel
+
+
+# Long enough for the list to scroll to what it was asked to show.
+func _scrolled() -> void:
+	for frame: int in 30:
+		await get_tree().process_frame
+
+
+# Whether the whole of card [param index] can be seen in the list.
+func _in_view(panel: SeScriptPanel, index: int) -> bool:
+	var card: Control = panel.card_view().card_node(panel.cards_now()[index].id)
+	var scroll: ScrollContainer = panel.card_view().get_parent().get_parent() as ScrollContainer
+	var seen: Rect2 = scroll.get_global_rect().grow(1.0)
+	return seen.encloses(card.get_global_rect())
+
+
+# What the running game says it is playing, as the link hears it.
+func _game_says(section: String, line: int, text: String,
+		conversation: String = "workshop") -> void:
+	var clips: Array[Dictionary] = []
+	_services.link.receive(LinkMessages.NOW, [LinkMessages.now(conversation, section, line,
+			text, "", "", false, clips, {}, PackedStringArray())])
+
+
+# Which cards are filled as playing, in order.
+func _marked(panel: SeScriptPanel) -> Array:
+	return _cards(panel).map(func(card: Dictionary) -> bool:
+			var filled: bool = card["now"]
+			return filled)
 
 
 func _run(command: StringName) -> void:
