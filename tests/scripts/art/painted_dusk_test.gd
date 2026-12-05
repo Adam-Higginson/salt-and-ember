@@ -33,11 +33,13 @@ func test_the_water_shaders_dusk_dials_default_to_off() -> void:
 	assert_str(_default_of(&"sky_specular")).is_equal("0.5")
 
 
-func test_the_night_water_does_not_set_the_dusk_dials() -> void:
+func test_the_night_water_leaves_the_dusk_dials_off() -> void:
+	# Godot writes a shader's defaults into a material when it saves, so a dial
+	# may be stored, but only at the value that switches it off.
 	for dial: StringName in DUSK_DIALS:
-		assert_object(NIGHT_WATER.get_shader_parameter(dial)).is_null()
-	assert_object(NIGHT_WATER.get_shader_parameter(&"fresnel_power")).is_null()
-	assert_object(NIGHT_WATER.get_shader_parameter(&"sky_specular")).is_null()
+		assert_float(_night_value(dial)).is_equal(0.0)
+	assert_float(_night_value(&"fresnel_power")).is_equal(4.0)
+	assert_float(_night_value(&"sky_specular")).is_equal(0.5)
 
 
 func test_the_dusk_water_turns_them_on() -> void:
@@ -147,6 +149,15 @@ func test_home_waters_uses_the_dusk_environment_and_sea() -> void:
 
 
 # The text after "=" on the water shaders' (shared body's) "uniform <type> <name> ... = <value>;".
+# What the night water sets, or the shader's default where it sets nothing.
+func _night_value(uniform_name: StringName) -> float:
+	var stored: Variant = NIGHT_WATER.get_shader_parameter(uniform_name)
+	if stored == null:
+		return _default_of(uniform_name).to_float()
+	var number: float = stored
+	return number
+
+
 func _default_of(uniform_name: StringName) -> String:
 	var pattern: RegEx = RegEx.create_from_string(
 			"uniform\\s+\\w+\\s+" + String(uniform_name) + "\\b[^=;]*=\\s*([^;]+);")

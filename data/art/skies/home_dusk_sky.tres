@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cw0l4lf8spm0p"]
 
-[ext_resource type="Shader" path="res://shaders/painted_sky.gdshader" id="1_sky"]
+[ext_resource type="Shader" uid="uid://b8ui0fdj8r4ve" path="res://shaders/painted_sky.gdshader" id="1_sky"]
 
 [sub_resource type="FastNoiseLite" id="Noise_cloud"]
 noise_type = 3
@@ -9,23 +9,8 @@ frequency = 0.012
 fractal_type = 0
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture_cloud"]
-width = 512
-height = 512
-seamless = true
 noise = SubResource("Noise_cloud")
-
-[sub_resource type="FastNoiseLite" id="Noise_shape"]
-noise_type = 3
-seed = 7
-frequency = 0.05
-fractal_octaves = 4
-
-[sub_resource type="NoiseTexture3D" id="NoiseTexture_shape"]
-width = 64
-height = 64
-depth = 64
 seamless = true
-noise = SubResource("Noise_shape")
 
 [sub_resource type="FastNoiseLite" id="Noise_puffs"]
 noise_type = 2
@@ -37,36 +22,76 @@ fractal_type = 0
 width = 32
 height = 32
 depth = 32
-invert = true
-seamless = true
 noise = SubResource("Noise_puffs")
+seamless = true
+invert = true
+
+[sub_resource type="FastNoiseLite" id="Noise_shape"]
+noise_type = 3
+seed = 7
+frequency = 0.05
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture3D" id="NoiseTexture_shape"]
+noise = SubResource("Noise_shape")
+seamless = true
 
 [resource]
 shader = ExtResource("1_sky")
-shader_parameter/cloud_noise = SubResource("NoiseTexture_cloud")
-shader_parameter/cloud_shape = SubResource("NoiseTexture_shape")
-shader_parameter/cloud_puffs = SubResource("NoiseTexture_puffs")
-shader_parameter/cloud_size = 16000.0
-shader_parameter/puff_size = 2600.0
-shader_parameter/cloud_density = 0.02
-shader_parameter/light_absorption = 0.8
-shader_parameter/ambient_top = 0.4
-shader_parameter/ambient_bottom = 0.15
-shader_parameter/light_gain = 1.8
-shader_parameter/silver_lining = 1.4
-shader_parameter/glow_strength = 0.7
-shader_parameter/glow_color = Color(1, 0.42, 0.15, 1)
-shader_parameter/sun_strength = 3.0
+shader_parameter/use_scene_sun = true
+shader_parameter/sun_direction = Vector3(-0.37, 0.06, -0.93)
+shader_parameter/sun_size = 2.6
+shader_parameter/sun_softness = 0.4
 shader_parameter/sun_color = Color(1, 0.78, 0.42, 1)
-shader_parameter/shade_color = Color(0.55, 0.34, 0.58, 1)
-shader_parameter/lit_color = Color(1, 0.5, 0.27, 1)
-shader_parameter/rim_color = Color(1, 0.72, 0.38, 1)
+shader_parameter/sun_strength = 3.0
+shader_parameter/glow_color = Color(1, 0.42, 0.15, 1)
+shader_parameter/glow_strength = 0.7
 shader_parameter/glow_tightness = 9.0
-shader_parameter/mid_height = 0.08
-shader_parameter/horizon_away_color = Color(0.6, 0.36, 0.52, 1)
-shader_parameter/cloud_cover = 0.45
 shader_parameter/zenith_color = Color(0.17, 0.13, 0.33, 1)
 shader_parameter/high_color = Color(0.3, 0.22, 0.48, 1)
 shader_parameter/mid_color = Color(0.5, 0.3, 0.52, 1)
 shader_parameter/horizon_color = Color(1, 0.56, 0.26, 1)
+shader_parameter/horizon_away_color = Color(0.6, 0.36, 0.52, 1)
+shader_parameter/below_color = Color(0.3, 0.24, 0.4, 1)
+shader_parameter/mid_height = 0.08
+shader_parameter/high_height = 0.45
+shader_parameter/cloud_bottom = 1400.0
+shader_parameter/cloud_top = 3400.0
+shader_parameter/cloud_cover = 0.45
+shader_parameter/cover_patchiness = 0.9
+shader_parameter/cloud_density = 0.02
+shader_parameter/cloud_size = 16000.0
+shader_parameter/puff_size = 2600.0
+shader_parameter/puff_erode = 0.45
+shader_parameter/cloud_speed = 9.5
+shader_parameter/cloud_far = 42000.0
+shader_parameter/cloud_shape = SubResource("NoiseTexture_shape")
+shader_parameter/cloud_puffs = SubResource("NoiseTexture_puffs")
+shader_parameter/march_steps = 18
+shader_parameter/light_steps = 3
+shader_parameter/light_step = 260.0
+shader_parameter/light_absorption = 0.8
+shader_parameter/powder = 0.5
+shader_parameter/silver_lining = 1.4
+shader_parameter/silver_focus = 0.7
+shader_parameter/ambient_bottom = 0.15
+shader_parameter/ambient_top = 0.4
+shader_parameter/light_gain = 1.8
+shader_parameter/band_count = 4.0
+shader_parameter/band_softness = 0.2
 shader_parameter/shadow_color = Color(0.26, 0.19, 0.42, 1)
+shader_parameter/shade_color = Color(0.55, 0.34, 0.58, 1)
+shader_parameter/lit_color = Color(1, 0.5, 0.27, 1)
+shader_parameter/rim_color = Color(1, 0.72, 0.38, 1)
+shader_parameter/lit_strength = 1.3
+shader_parameter/cloud_haze = 0.55
+shader_parameter/edge_crisp = 0.6
+shader_parameter/cloud_noise = SubResource("NoiseTexture_cloud")
+shader_parameter/streak_cover = 0.45
+shader_parameter/streak_length = 6.0
+shader_parameter/streak_scale = 0.26
+shader_parameter/warp_amount = 0.45
+shader_parameter/drift_speed = 0.003
+shader_parameter/brush_edge = 0.18
+shader_parameter/canvas_strength = 0.025
+shader_parameter/canvas_density = 800.0
