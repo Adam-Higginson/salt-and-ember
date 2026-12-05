@@ -721,6 +721,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Story](workspace/guide/story.md): chapters and moments, playing from one, problems in plain words and the conversations.
 - [The Script panel](workspace/guide/script.md): writing conversations as cards.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
+- [Audio](workspace/guide/audio.md): hear music and sounds, and put them into conversations and onto timelines.
 - [Play](workspace/guide/play.md): start the game at any moment, see what is playing, and read what went wrong.
 - [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
 
@@ -747,6 +748,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
 - `@music` can't be put on a Timeline: only a `.dlg` can start it.
+- The workspace's Audio tab can't yet show what the running game is playing, or play from the panel.
 - `@shot` only works on foot.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.

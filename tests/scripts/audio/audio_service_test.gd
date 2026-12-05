@@ -3,6 +3,16 @@ extends GameTestSuite
 ## across scenes, replaying and restarting, ducking under dialogue, and @sound
 ## in scenes with and without their own SoundCues.
 
+
+## Notes whether a service is listening as a later node enters the tree.
+class EnteringProbe extends Node:
+	var service: AudioService
+	var heard: bool = false
+
+	func _enter_tree() -> void:
+		heard = get_tree().node_added.is_connected(Callable(service, &"_on_node_added"))
+
+
 var _player: Player3D
 var _conversation: Conversation
 var _started: Array[StringName] = []
@@ -253,6 +263,21 @@ func test_a_track_or_sound_there_isnt_one_of_says_where_in_the_script() -> void:
 		play_cutscene(_conversation, _player, "@music nothing_like_it\nheron: Hm.")
 	).is_push_warning("test.dlg, line 1: no music track called 'nothing_like_it' in "
 			+ AudioLibrary.MUSIC_FOLDER)
+
+
+# A scene the game starts on (F6, or the main scene) enters the tree before any
+# autoload's _ready, so the service can't wait until then to listen.
+func test_it_is_listening_before_the_first_scene_enters_the_tree() -> void:
+	var start: Node = auto_free(Node.new())
+	var service: AudioService = AudioService.new()
+	var probe: EnteringProbe = EnteringProbe.new()
+	probe.service = service
+	start.add_child(service)
+	start.add_child(probe)
+
+	add_child(start)
+
+	assert_bool(probe.heard).is_true()
 
 
 func test_every_track_and_sound_in_the_library_loads() -> void:
