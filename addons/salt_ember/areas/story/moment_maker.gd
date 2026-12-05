@@ -177,6 +177,10 @@ func unwrite(path: String, text: String) -> bool:
 		return true
 	if FileAccess.get_file_as_string(path) != text:
 		return false
+	# The Inspector may still hold it: without its path, nothing Godot saves
+	# later can bring the file back.
+	if ResourceLoader.has_cached(path):
+		ResourceLoader.get_cached_ref(path).resource_path = ""
 	remover.call(path)
 	if FileAccess.file_exists(path):
 		return false

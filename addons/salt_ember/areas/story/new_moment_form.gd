@@ -25,7 +25,7 @@ var draft: SeMomentMaker.Draft = SeMomentMaker.Draft.new()
 var _maker: SeMomentMaker
 var _picker: SePicker
 var _picking: StringName
-var _buttons: Dictionary[StringName, Button] = {}
+var _fields: Dictionary[StringName, SeChoiceField] = {}
 var _summary: Label
 
 
@@ -40,20 +40,12 @@ func _init(maker: SeMomentMaker, actions: Array[Button]) -> void:
 	kicker.uppercase = true
 	kicker.text = "New moment"
 	lines.add_child(kicker)
+	var arrow: Texture2D = maker.catalog.editor.icon(&"GuiOptionArrow")
 	for field: StringName in HEADINGS:
-		var heading: Label = Label.new()
-		heading.theme_type_variation = &"SeSmall"
-		heading.text = HEADINGS[field]
-		lines.add_child(heading)
-		var button: Button = Button.new()
-		button.theme_type_variation = &"SeButton"
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		button.icon = maker.catalog.editor.icon(&"GuiOptionArrow")
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		button.pressed.connect(open.bind(field))
-		_buttons[field] = button
-		lines.add_child(button)
+		var choice: SeChoiceField = SeChoiceField.new(HEADINGS[field], arrow)
+		choice.asked.connect(open.bind(field))
+		_fields[field] = choice
+		lines.add_child(choice)
 	_summary = Label.new()
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(_summary)
@@ -76,9 +68,7 @@ func start(from: SeMomentMaker.Draft) -> void:
 ## Says again what is picked: the files may have changed.
 func refresh() -> void:
 	for field: StringName in HEADINGS:
-		var value: String = value_of(field)
-		_buttons[field].text = value
-		_buttons[field].tooltip_text = "%s: %s" % [HEADINGS[field], value]
+		_fields[field].set_value(value_of(field))
 	_summary.text = "Pick a location to play it in." if draft.location.is_empty() \
 			else "Will be called “%s”, under %s." % [_maker.title_for(draft), _heading()]
 
@@ -88,7 +78,7 @@ func open(field: StringName) -> void:
 	_picking = field
 	_picker.set_items(items_for(field))
 	if is_inside_tree():
-		_picker.open_under(_buttons[field])
+		_picker.open_under(_fields[field].anchor())
 
 
 ## What [param field] is set to, in words.
@@ -168,7 +158,7 @@ func items_for(field: StringName) -> Array[SePickerItem]:
 func se_report() -> Dictionary:
 	var fields: Dictionary[String, String] = {}
 	for field: StringName in HEADINGS:
-		fields[HEADINGS[field]] = _buttons[field].text
+		fields[HEADINGS[field]] = _fields[field].value()
 	var actions: Array[Dictionary] = []
 	for node: Node in find_children("*", "Button", true, false):
 		var button: SeCommandButton = node as SeCommandButton

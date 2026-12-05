@@ -567,12 +567,11 @@ func _undo_new_moment() -> void:
 	var made: SeMomentMaker.Made = _made
 	if made == null:
 		return
-	_made = null
 	if _maker.unwrite(made.path, made.text):
-		services.workspace.set_moment(_before_made)
 		services.say("Removed “%s”. It's in the recycle bin." % made.title)
 	else:
 		services.say("“%s” has changed since it was made, so it was left." % made.title, true)
+	_made = null
 	services.commands.refresh()
 	mark_stale()
 
@@ -580,7 +579,10 @@ func _undo_new_moment() -> void:
 func _on_moment_file_changed(path: String) -> void:
 	services.editor.file_changed(path)
 	services.catalog.clear()
+	# Undone, by the button or by Ctrl+Z: back to what was chosen before.
 	if _made != null and not FileAccess.file_exists(_made.path):
+		if services.workspace.moment == _made.id:
+			services.workspace.set_moment(_before_made)
 		_made = null
 		services.commands.refresh()
 	mark_stale()

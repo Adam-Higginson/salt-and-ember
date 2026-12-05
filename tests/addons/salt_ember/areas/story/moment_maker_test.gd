@@ -98,6 +98,37 @@ func test_undoing_takes_the_file_away_and_redoing_brings_it_back() -> void:
 	assert_str(FileAccess.get_file_as_string(made.path)).is_equal(made.text)
 
 
+# The Inspector holds on to it, and Godot saves what it holds.
+func test_an_undone_moment_the_inspector_still_holds_has_no_file_to_go_to() -> void:
+	var made: SeMomentMaker.Made = _maker.make(_draft(WORKSHOP))
+	var held: BeatPreset = load(made.path) as BeatPreset
+
+	_maker.unwrite(made.path, made.text)
+
+	assert_str(held.resource_path).is_empty()
+	assert_bool(ResourceLoader.has_cached(made.path)).is_false()
+
+
+func test_ctrl_z_goes_back_to_the_moment_chosen_before() -> void:
+	await _open_story()
+	_services.workspace.set_moment(&"workshop")
+	_services.commands.run(SeStoryArea.NEW_COMMAND)
+	await _settle()
+	_services.commands.run(SeStoryArea.MAKE_COMMAND)
+	await _settle()
+	var step: Array = _editor.undoables[0]
+	var target: Object = step[1]
+	var undo: StringName = step[3]
+	var args: Array[String] = step[4]
+
+	# What Godot's history does on Ctrl+Z.
+	target.call(undo, args[0], args[1])
+	await _settle()
+
+	assert_str(String(_services.workspace.moment)).is_equal("workshop")
+	assert_bool(_services.commands.find(SeStoryArea.UNDO_COMMAND).is_enabled()).is_false()
+
+
 func test_a_moment_changed_since_it_was_made_is_left_alone() -> void:
 	var made: SeMomentMaker.Made = _maker.make(_draft(WORKSHOP))
 	var file: FileAccess = FileAccess.open(made.path, FileAccess.WRITE)
