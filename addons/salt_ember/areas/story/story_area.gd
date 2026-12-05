@@ -20,8 +20,6 @@ const NEW_COMMAND: StringName = &"story.new_moment"
 const MAKE_COMMAND: StringName = &"story.make_moment"
 const CANCEL_COMMAND: StringName = &"story.cancel_moment"
 const UNDO_COMMAND: StringName = &"story.undo_moment"
-## The Play area's own way to play the current moment, when it's there.
-const PLAY_AREA_COMMAND: StringName = &"play.play"
 ## A moment's row narrower than this doesn't name its kind.
 const KIND_NAMED_FROM: int = 320
 ## What fills the Quests part: see [method register_commands].
@@ -659,20 +657,9 @@ func _play_moment(id: StringName) -> void:
 
 func _play_current() -> void:
 	var moment: SeCatalogStory.Moment = _current_moment()
-	if moment == null:
-		return
-	if services.commands.find(PLAY_AREA_COMMAND) != null:
-		services.commands.run(PLAY_AREA_COMMAND)
-		return
-	if moment.scene.is_empty():
-		services.say("This moment names no location to play.", true)
-		return
-	# Without the Play area: leave the game its note and start it ourselves.
-	if LaunchRequest.make(moment.id).write() != OK:
-		services.say("The game couldn't be told where to start.", true)
-		return
-	services.editor.play_scene(moment.scene)
-	services.say("Playing %s." % moment.title)
+	if moment != null:
+		# As every Play does: it asks about unsaved work, or says why it can't.
+		services.player.play(moment.id)
 
 
 func _open_moment_location(id: StringName) -> void:

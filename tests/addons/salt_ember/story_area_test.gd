@@ -71,16 +71,26 @@ func test_choosing_a_moment_shows_what_can_be_done_with_it() -> void:
 	assert_str(String(_services.workspace.moment)).is_equal("workshop")
 
 
-func test_play_from_here_uses_the_play_area_when_there_is_one() -> void:
-	var played: Array[StringName] = []
-	_services.commands.add(SeCommand.new(SeStoryArea.PLAY_AREA_COMMAND, "Play",
-			func() -> void: played.append(_services.workspace.moment)))
+func test_play_from_here_asks_about_unsaved_work_first() -> void:
+	var launch: String = "user://se_story_launch%s_%d.cfg" % [
+			OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+	_services.player.launch_path = launch
+	_editor.unsaved_paths = PackedStringArray([WORKSHOP])
+	_editor.unsaved_scenes = true
 	await _show_story()
 	_row(WORKSHOP_ROW).chosen.emit()
 
 	assert_bool(_services.commands.run(SeStoryArea.PLAY_COMMAND)).is_true()
 
-	assert_array(played).contains_exactly([&"workshop"])
+	assert_bool(_services.save_first.is_asking()).is_true()
+	assert_array(_editor.played).is_empty()
+
+	_services.save_first.save_all_and_continue()
+
+	assert_array(_editor.played).contains_exactly([WORKSHOP])
+	var request: LaunchRequest = LaunchRequest.take(launch, true, Time.get_unix_time_from_system())
+	assert_str(String(request.moment)).is_equal("workshop")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(launch))
 
 
 func test_open_location_and_open_conversation() -> void:
