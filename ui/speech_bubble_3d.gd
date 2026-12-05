@@ -92,10 +92,10 @@ func say(words: String, anchor: Node3D,
 
 ## Swaps the bubble's face for another kind of bubble: a [CookBubble] over
 ## a pan. Before it's shown.
-func use_face(face: SpeechBubble) -> void:
+func use_face(new_face: SpeechBubble) -> void:
 	_viewport.remove_child(_face)
 	_face.queue_free()
-	_face = face
+	_face = new_face
 	_viewport.add_child(_face)
 
 

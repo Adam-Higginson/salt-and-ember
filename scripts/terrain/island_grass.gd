@@ -279,9 +279,10 @@ func growth(cell: Vector2i) -> Growth:
 			if is_nan(ground):
 				continue
 			var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)
-			var basis: Basis = Basis(Vector3.UP, turn).scaled(Vector3(lerpf(0.85, 1.2, size), tall,
+			var tuft_basis: Basis = Basis(Vector3.UP, turn).scaled(
+					Vector3(lerpf(0.85, 1.2, size), tall,
 					lerpf(0.85, 1.2, size)))
-			var place: Transform3D = Transform3D(basis, Vector3(at.x, ground - 0.02, at.y))
+			var place: Transform3D = Transform3D(tuft_basis, Vector3(at.x, ground - 0.02, at.y))
 			var slope: Vector2 = _slope(at)
 			if pick < _flower_odds(at):
 				grown.flowers.append(place)

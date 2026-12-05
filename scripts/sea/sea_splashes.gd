@@ -121,6 +121,7 @@ class SplashBit:
 	var seconds: float = 1.0
 	var size: float = 1.0
 	## A random number for the shader's noise, so no two look the same.
+	@warning_ignore("shadowed_global_identifier")
 	var seed: float = 0.0
 	var facing: Basis = Basis.IDENTITY
 	## A shaped piece rides the water it was thrown up from: the still-water
@@ -193,12 +194,13 @@ static func climbing(settings: WaveSettings, spot: Vector2, time: float, from: f
 
 
 ## Where on a rock's waterline (centre [param centre], radius
-## [param radius]) the waves rolling along [param rolling] break: on the side
+## [param rock_radius]) the waves rolling along [param rolling] break: on the side
 ## they come from, [param spread] (from -1 to 1) turning it up to about 70
 ## degrees either way round.
-static func rock_spot(centre: Vector2, radius: float, rolling: Vector2, spread: float) -> Vector2:
+static func rock_spot(centre: Vector2, rock_radius: float, rolling: Vector2,
+		spread: float) -> Vector2:
 	var into: Vector2 = -rolling.normalized() if rolling.length() > 0.001 else Vector2(0.0, 1.0)
-	return centre + into.rotated(clampf(spread, -1.0, 1.0) * 1.2) * radius
+	return centre + into.rotated(clampf(spread, -1.0, 1.0) * 1.2) * rock_radius
 
 
 ## The way the most peaked wave layer rolls, as x and z: splashes are thrown

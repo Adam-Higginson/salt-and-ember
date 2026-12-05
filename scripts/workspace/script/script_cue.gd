@@ -206,5 +206,5 @@ static func _music_label(name: Callable, args: PackedStringArray) -> String:
 static func _seconds(word: String) -> String:
 	if not word.is_valid_float():
 		return word
-	var written: String = "%.2f" % word.to_float()
-	return written.rstrip("0").rstrip(".")
+	var figure: String = "%.2f" % word.to_float()
+	return figure.rstrip("0").rstrip(".")

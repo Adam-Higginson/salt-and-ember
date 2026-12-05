@@ -64,9 +64,9 @@ func _process(_delta: float) -> void:
 
 
 ## The level, 0 to 1, with the listener at [param listener], the sound
-## coming from [param sources] and the wind at [param wind].
-func level_for(listener: Vector3, sources: Array[Vector3], wind: float) -> float:
-	var distance: float = BedMix.nearest_distance(listener, sources)
+## coming from [param spots] and the wind at [param wind].
+func level_for(listener: Vector3, spots: Array[Vector3], wind: float) -> float:
+	var distance: float = BedMix.nearest_distance(listener, spots)
 	var out: float = 0.0
 	if falloff == Falloff.NEAR:
 		out = BedMix.proximity(distance, near, far)

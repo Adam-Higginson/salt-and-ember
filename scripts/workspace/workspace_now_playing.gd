@@ -49,6 +49,7 @@ static func line_text(position: Dictionary, speaker: String, text: String) -> St
 ## "0:07", "1:32".
 static func clock(seconds: float) -> String:
 	var whole: int = maxi(0, floori(seconds))
+	@warning_ignore("integer_division")
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 

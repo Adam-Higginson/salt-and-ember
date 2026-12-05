@@ -80,11 +80,11 @@ func build() -> void:
 	var rails: SurfaceTool = _start()
 	var walls: PackedVector3Array = PackedVector3Array()
 	for side: Vector3 in sides:
-		for sign: float in PackedFloat32Array([-1.0, 1.0]):
-			_add_side(rails, walls, side.x, side.y, side.z, sign)
+		for flank: float in PackedFloat32Array([-1.0, 1.0]):
+			_add_side(rails, walls, side.x, side.y, side.z, flank)
 	for bulkhead: Vector4 in bulkheads:
-		for sign: float in PackedFloat32Array([-1.0, 1.0]):
-			_add_bulkhead(rails, walls, bulkhead, sign)
+		for flank: float in PackedFloat32Array([-1.0, 1.0]):
+			_add_bulkhead(rails, walls, bulkhead, flank)
 	if close_stern and not sides.is_empty():
 		_add_stern(walls, sides[sides.size() - 1].x)
 	_add_mesh("Rails", rails, rail_material)
@@ -124,7 +124,7 @@ func _add_deck(tool: SurfaceTool, floors: PackedVector3Array, y: float, from_z: 
 		to_z: float, from_x: float) -> void:
 	var span: Vector2 = span_at(y + 0.05, from_z, to_z)
 	var zs: PackedFloat32Array = _steps(span.x, span.y)
-	for sign: float in PackedFloat32Array([-1.0, 1.0]):
+	for flank: float in PackedFloat32Array([-1.0, 1.0]):
 		for at: int in zs.size() - 1:
 			var near_z: float = zs[at]
 			var far_z: float = zs[at + 1]
@@ -133,18 +133,18 @@ func _add_deck(tool: SurfaceTool, floors: PackedVector3Array, y: float, from_z: 
 			var near_in: float = 0.0 if from_x < 0.0 else minf(from_x, near_out)
 			var far_in: float = 0.0 if from_x < 0.0 else minf(from_x, far_out)
 			var quad: PackedVector3Array = PackedVector3Array([
-				Vector3(sign * near_in, y, near_z), Vector3(sign * near_out, y, near_z),
-				Vector3(sign * far_out, y, far_z), Vector3(sign * far_in, y, far_z)])
-			_quad(tool, floors, quad, Vector3.UP, sign < 0.0)
+				Vector3(flank * near_in, y, near_z), Vector3(flank * near_out, y, near_z),
+				Vector3(flank * far_out, y, far_z), Vector3(flank * far_in, y, far_z)])
+			_quad(tool, floors, quad, Vector3.UP, flank < 0.0)
 
 
 func _add_side(tool: SurfaceTool, walls: PackedVector3Array, y: float, from_z: float,
-		to_z: float, sign: float) -> void:
+		to_z: float, flank: float) -> void:
 	var span: Vector2 = span_at(y + 0.05, from_z, to_z)
 	var zs: PackedFloat32Array = _steps(span.x, span.y)
 	for at: int in zs.size() - 1:
-		var near: Vector3 = Vector3(sign * wall_at(zs[at], y), y, zs[at])
-		var far: Vector3 = Vector3(sign * wall_at(zs[at + 1], y), y, zs[at + 1])
+		var near: Vector3 = Vector3(flank * wall_at(zs[at], y), y, zs[at])
+		var far: Vector3 = Vector3(flank * wall_at(zs[at + 1], y), y, zs[at + 1])
 		walls.append_array(PackedVector3Array([near, far, far + Vector3.UP * WALL_HEIGHT,
 			near, far + Vector3.UP * WALL_HEIGHT, near + Vector3.UP * WALL_HEIGHT]))
 	# A rail on the hull's top edge, wherever that's lower than a rail would be.
@@ -154,7 +154,7 @@ func _add_side(tool: SurfaceTool, walls: PackedVector3Array, y: float, from_z: f
 		var rim: float = outline.rim_at(along)
 		var rail_top: float = y + RAIL_HEIGHT
 		if rim < rail_top - 0.1:
-			var x: float = sign * maxf(outline.half_width_at(along, rim - 0.05) - 0.08, 0.0)
+			var x: float = flank * maxf(outline.half_width_at(along, rim - 0.05) - 0.08, 0.0)
 			var foot: Vector3 = Vector3(x, rim - 0.05, along)
 			var head: Vector3 = Vector3(x, rail_top, along)
 			_box(tool, foot.lerp(head, 0.5), Vector3(0.09, head.y - foot.y, 0.09), 0.0)
@@ -167,7 +167,7 @@ func _add_side(tool: SurfaceTool, walls: PackedVector3Array, y: float, from_z: f
 
 
 func _add_bulkhead(tool: SurfaceTool, walls: PackedVector3Array, bulkhead: Vector4,
-		sign: float) -> void:
+		flank: float) -> void:
 	var y: float = bulkhead.x
 	var z: float = bulkhead.y
 	var tall: float = bulkhead.z
@@ -175,10 +175,10 @@ func _add_bulkhead(tool: SurfaceTool, walls: PackedVector3Array, bulkhead: Vecto
 	var outer: float = wall_at(z, y) + HULL_THICKNESS
 	if outer <= inner:
 		return
-	var centre: Vector3 = Vector3(sign * (inner + outer) / 2.0, y + tall / 2.0, z)
+	var centre: Vector3 = Vector3(flank * (inner + outer) / 2.0, y + tall / 2.0, z)
 	_box(tool, centre, Vector3(outer - inner, tall, 0.1), 0.0)
-	var near: Vector3 = Vector3(sign * inner, y, z)
-	var far: Vector3 = Vector3(sign * outer, y, z)
+	var near: Vector3 = Vector3(flank * inner, y, z)
+	var far: Vector3 = Vector3(flank * outer, y, z)
 	walls.append_array(PackedVector3Array([near, far, far + Vector3.UP * tall,
 		near, far + Vector3.UP * tall, near + Vector3.UP * tall]))
 

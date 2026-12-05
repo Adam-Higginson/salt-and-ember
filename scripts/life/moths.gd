@@ -87,6 +87,7 @@ func _place() -> void:
 	if multimesh == null:
 		return
 	for i: int in multimesh.instance_count:
+		@warning_ignore("integer_division")
 		var lantern: Node3D = lanterns[i / per_lamp]
 		var flame: Vector3 = lantern.global_position + Vector3(0.0, -flame_drop, 0.0)
 		var at: Vector3 = flame + offset_at(i, _time)

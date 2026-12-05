@@ -106,8 +106,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_runner.line_shown.connect(_on_line_shown)
 	_runner.choices_shown.connect(_on_choices_shown)
-	_runner.cue.connect(func(name: StringName, args: PackedStringArray) -> void:
-		cue.emit(name, args))
+	_runner.cue.connect(func(cue_name: StringName, args: PackedStringArray) -> void:
+		cue.emit(cue_name, args))
 	_runner.finished.connect(_on_finished)
 
 
@@ -161,35 +161,35 @@ static func find(from: Node) -> Conversation:
 
 ## Starts the conversation called [param tree_id] (a file in
 ## [code]data/dialogue[/code]) for [param player], with [param speaker]
-## turning to face them, at [param section]. Returns whether it started: not
+## turning to face them, at [param from_section]. Returns whether it started: not
 ## if one's already under way or there's no such conversation or section.
 func begin(tree_id: StringName, player: Player3D, speaker: Crewmate = null,
-		section: StringName = DialogueTree.START) -> bool:
+		from_section: StringName = DialogueTree.START) -> bool:
 	if _active:
 		return false
-	return begin_tree(DialogueLibrary.find(tree_id), player, speaker, section)
+	return begin_tree(DialogueLibrary.find(tree_id), player, speaker, from_section)
 
 
 ## Starts [param tree], a conversation already read (see [method begin]).
 func begin_tree(tree: DialogueTree, player: Player3D, speaker: Crewmate = null,
-		section: StringName = DialogueTree.START) -> bool:
-	return _start(tree, player, speaker, section, false)
+		from_section: StringName = DialogueTree.START) -> bool:
+	return _start(tree, player, speaker, from_section, false)
 
 
 ## Plays the cutscene called [param tree_id] (a file in
-## [code]data/dialogue[/code]) for [param player], from [param section].
+## [code]data/dialogue[/code]) for [param player], from [param from_section].
 ## Returns whether it started.
 func play(tree_id: StringName, player: Player3D,
-		section: StringName = DialogueTree.START) -> bool:
+		from_section: StringName = DialogueTree.START) -> bool:
 	if _active:
 		return false
-	return play_tree(DialogueLibrary.find(tree_id), player, section)
+	return play_tree(DialogueLibrary.find(tree_id), player, from_section)
 
 
 ## Plays [param tree], a cutscene already read (see [method play]).
 func play_tree(tree: DialogueTree, player: Player3D,
-		section: StringName = DialogueTree.START) -> bool:
-	return _start(tree, player, null, section, true)
+		from_section: StringName = DialogueTree.START) -> bool:
+	return _start(tree, player, null, from_section, true)
 
 
 ## Whether a conversation is under way.

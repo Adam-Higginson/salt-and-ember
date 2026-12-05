@@ -16,6 +16,11 @@ extends CueHandler
 
 ## The group the AnimationPlayers with clips are in.
 const GROUP: StringName = &"clips"
+## The properties whose keys move a node.
+const _MOVES: PackedStringArray = [
+	"transform", "position", "rotation", "rotation_degrees", "basis", "quaternion", "scale",
+	"global_transform", "global_position", "global_rotation", "global_basis",
+]
 
 
 func cues() -> Array[StringName]:
@@ -33,6 +38,24 @@ func find_player(clip: StringName) -> AnimationPlayer:
 	return null
 
 
+## Whether a clip of [param player]'s moves a camera that Godot smooths between
+## physics ticks, the camera itself or something carrying it.
+static func moves_a_smoothed_camera(player: AnimationPlayer) -> bool:
+	var base: Node = player.get_node_or_null(player.root_node)
+	if base == null:
+		return false
+	for clip: StringName in player.get_animation_list():
+		var animation: Animation = player.get_animation(clip)
+		for track: int in animation.get_track_count():
+			if not _moves_a_node(animation, track):
+				continue
+			var path: NodePath = animation.track_get_path(track)
+			var moved: Node = base.get_node_or_null(NodePath(path.get_concatenated_names()))
+			if moved != null and _carries_a_smoothed_camera(moved):
+				return true
+	return false
+
+
 func _perform(cue: StringName, args: PackedStringArray) -> void:
 	var clip: StringName = StringName(args[0])
 	var player: AnimationPlayer = find_player(clip)
@@ -43,6 +66,10 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if is_skipping():
 		_jump_to_end(player, clip)
 		return
+	# Keys are normally applied each drawn frame. A smoothed camera has to be
+	# moved on the physics ticks instead, for Godot to smooth it between them.
+	if moves_a_smoothed_camera(player):
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	if cue == &"queue":
 		# With nothing playing there's nothing to follow: it just starts.
 		if player.is_playing():
@@ -67,6 +94,26 @@ func _on_skip_started() -> void:
 		var player: AnimationPlayer = node as AnimationPlayer
 		if player != null and player.is_playing():
 			_jump_to_end(player, StringName(player.current_animation))
+
+
+static func _moves_a_node(animation: Animation, track: int) -> bool:
+	match animation.track_get_type(track):
+		Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D:
+			return true
+		Animation.TYPE_VALUE, Animation.TYPE_BEZIER:
+			var path: NodePath = animation.track_get_path(track)
+			return path.get_subname_count() > 0 and _MOVES.has(String(path.get_subname(0)))
+	return false
+
+
+static func _carries_a_smoothed_camera(node: Node) -> bool:
+	var cameras: Array[Node] = node.find_children("*", "Camera3D", true, false)
+	cameras.append(node)
+	for found: Node in cameras:
+		var camera: Camera3D = found as Camera3D
+		if camera != null and camera.is_physics_interpolated_and_enabled():
+			return true
+	return false
 
 
 # Puts everything [param clip] moves where it leaves it, without playing it.

@@ -54,9 +54,9 @@ class Report:
 			if at <= 0:
 				continue
 			var key: String = line.left(at)
-			var values: PackedStringArray = report._values.get(key, PackedStringArray())
-			values.append(line.substr(at + 1).trim_suffix("\r"))
-			report._values[key] = values
+			var listed: PackedStringArray = report._values.get(key, PackedStringArray())
+			listed.append(line.substr(at + 1).trim_suffix("\r"))
+			report._values[key] = listed
 		return report
 
 

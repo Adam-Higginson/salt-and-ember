@@ -57,6 +57,7 @@ static func _draw_contents(canvas: CanvasItem, food: Array[ItemInstance], inner:
 	if food.is_empty():
 		return
 	var space: int = int(minf(inner.size.x, inner.size.y))
+	@warning_ignore("integer_division")
 	var size: int = mini(space, MAX_FOOD_SIZE) if food.size() == 1 else (space - 1) / 2
 	if size <= 0:
 		return

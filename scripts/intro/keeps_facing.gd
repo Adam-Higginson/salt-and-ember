@@ -36,16 +36,16 @@ func _process(_delta: float) -> void:
 	face_now()
 
 
-## The turn about the up axis, in [param turned]'s parent's space, that
-## points its -Z at [param target]; or its turn now if they're one above
+## The turn about the up axis, in [param node]'s parent's space, that
+## points its -Z at [param toward]; or its turn now if they're one above
 ## the other.
-static func yaw_towards(turned: Node3D, target: Node3D) -> float:
-	var parent: Node3D = turned.get_parent() as Node3D
-	var to_target: Vector3 = target.global_position - turned.global_position
+static func yaw_towards(node: Node3D, toward: Node3D) -> float:
+	var parent: Node3D = node.get_parent() as Node3D
+	var to_target: Vector3 = toward.global_position - node.global_position
 	if parent != null:
 		to_target = parent.global_basis.inverse() * to_target
 	if Vector2(to_target.x, to_target.z).length() < 0.001:
-		return turned.rotation.y
+		return node.rotation.y
 	return atan2(-to_target.x, -to_target.z)
 
 

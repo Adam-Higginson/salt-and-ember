@@ -154,12 +154,12 @@ static func transform_for(spot: IslandSpot, info: IslandModelStore.Info) -> Tran
 	var size: float = spot.size / maxf(info.height, 0.001)
 	# Scaled to its height, then stretched (a windswept tree is flattened and
 	# widened), then turned.
-	var basis: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y)) \
+	var plant_basis: Basis = Basis.from_euler(Vector3(spot.lean.x, spot.yaw, spot.lean.y)) \
 			* Basis.from_scale(spot.scale3 * size)
 	var sink: float = SINK[spot.kind]
 	var origin: Vector3 = spot.position - Vector3(0.0, sink, 0.0)
 	origin.y -= info.base * size * spot.scale3.y
-	return Transform3D(basis, origin)
+	return Transform3D(plant_basis, origin)
 
 
 func _info(key: String) -> IslandModelStore.Info:

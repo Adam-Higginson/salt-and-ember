@@ -89,10 +89,10 @@ func _process(delta: float) -> void:
 		_sizzle.volume_db = lerpf(-12.0, -3.0, through)
 	elif _sizzle.playing:
 		_sizzle.stop()
-	var moment: GoldenMoment = _moment()
-	if moment != null:
+	var golden: GoldenMoment = _moment()
+	if golden != null:
 		# A pulse that quickens as the moment runs out.
-		var left: float = moment.fraction_left()
+		var left: float = golden.fraction_left()
 		var beat: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * lerpf(18.0, 7.0, left))
 		_glow.light_energy = glow_energy * (0.4 + 0.6 * beat)
 		_show_bubble(1.0, "Now!", GOLD, beat)

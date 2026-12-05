@@ -72,12 +72,12 @@ static func add_flag(document: DlgDocument, section: StringName, card: ScriptVie
 	return step
 
 
-## A jump to [param target] after [param card].
+## A jump to [param to] after [param card].
 static func add_jump(document: DlgDocument, section: StringName, card: ScriptView.Card,
-		target: StringName) -> ScriptStep:
+		to: StringName) -> ScriptStep:
 	var step: ScriptStep = ScriptStep.new("Add jump")
 	var index: int = _insert_index(document, section, card)
-	if step.take(document.insert_jump(section, index, target), document):
+	if step.take(document.insert_jump(section, index, to), document):
 		step.focus_id = document.focus_id
 	return step
 
@@ -223,11 +223,11 @@ static func add_choice(document: DlgDocument, section: StringName, after: Script
 
 ## Another reply to the choice [param card].
 static func add_reply(document: DlgDocument, section: StringName, card: ScriptView.Card,
-		text: String = NEW_WORDS, target: StringName = &"END") -> ScriptStep:
+		text: String = NEW_WORDS, to: StringName = &"END") -> ScriptStep:
 	var step: ScriptStep = ScriptStep.new("Add reply")
 	if card == null or card.kind != ScriptView.Kind.CHOICE:
 		return step.refuse(document, "Pick a choice to add a reply to.")
-	if step.take(document.insert_reply(section, card.last_index + 1, text, target), document):
+	if step.take(document.insert_reply(section, card.last_index + 1, text, to), document):
 		step.focus_id = document.focus_id
 	return step
 

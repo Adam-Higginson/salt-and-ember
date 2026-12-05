@@ -136,6 +136,49 @@ func test_a_clip_that_isnt_there_is_warned_about_and_the_script_goes_on() -> voi
 	assert_bool(_clips.is_playing()).is_false()
 
 
+func test_a_clip_that_moves_a_camera_is_ticked_with_physics() -> void:
+	# Moved once a drawn frame, a camera Godot smooths between ticks would
+	# warn (and be smoothed between the wrong places).
+	_build()
+	var camera: Camera3D = Camera3D.new()
+	_thing.add_child(camera)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	assert_int(_clips.callback_mode_process) \
+			.is_equal(AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)
+
+	play_cutscene(_conversation, _player, "@start slide")
+
+	assert_int(_clips.callback_mode_process) \
+			.is_equal(AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS)
+	await physics_ticks(runner, 40)
+	assert_float(_thing.position.x).is_equal_approx(2.0, 0.001)
+
+
+func test_a_clip_that_moves_the_camera_itself_counts_too() -> void:
+	_build()
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Thing2"
+	_thing.get_parent().add_child(camera)
+	var turn: Animation = Animation.new()
+	turn.track_set_path(turn.add_track(Animation.TYPE_ROTATION_3D), NodePath("Thing2"))
+	_clips.get_animation_library(&"").add_animation(&"turn", turn)
+
+	assert_bool(ClipCues.moves_a_smoothed_camera(_clips)).is_true()
+
+
+func test_a_camera_that_isnt_smoothed_or_isnt_moved_leaves_the_clips_be() -> void:
+	_build()
+	var still: Camera3D = Camera3D.new()
+	_thing.get_parent().add_child(still)
+	assert_bool(ClipCues.moves_a_smoothed_camera(_clips)).is_false()
+
+	var carried: Camera3D = Camera3D.new()
+	carried.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_thing.add_child(carried)
+	assert_bool(ClipCues.moves_a_smoothed_camera(_clips)).is_false()
+
+
 func test_it_finds_whichever_player_has_the_clip() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
