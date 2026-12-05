@@ -38,6 +38,11 @@ func open_scene(path: String) -> void:
 	EditorInterface.open_scene_from_path(path)
 
 
+## Plays the scene at [param path], as the editor's Play Custom Scene does.
+func play_scene(path: String) -> void:
+	EditorInterface.play_custom_scene(path)
+
+
 ## Switches the main screen: "2D", "3D", "Script" or "Game".
 func show_main_screen(screen: String) -> void:
 	EditorInterface.set_main_screen_editor(screen)

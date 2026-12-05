@@ -15,6 +15,7 @@ var shown_files: Array[String] = []
 var previews_asked: Array[String] = []
 var added: Array[String] = []
 var changed: Array[String] = []
+var played: Array[String] = []
 
 
 func theme() -> Theme:
@@ -39,6 +40,10 @@ func edited_scene_path() -> String:
 
 func open_scene(path: String) -> void:
 	opened.append(path)
+
+
+func play_scene(path: String) -> void:
+	played.append(path)
 
 
 func show_main_screen(screen: String) -> void:
