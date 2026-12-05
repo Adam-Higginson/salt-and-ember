@@ -127,6 +127,8 @@ static func _flag(flag: String, names: Names) -> String:
 	if names.set_by.has(flag):
 		return names.set_by[flag]
 	var pieces: PackedStringArray = flag.split(".")
+	if pieces[0] == "once" and pieces.size() == 2:
+		return "Used or reached something in another location"
 	if pieces[0] == "quest" and pieces.size() == 3:
 		var title: String = _named(names.quests, pieces[1])
 		if pieces[2] == "done":

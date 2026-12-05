@@ -118,6 +118,16 @@ func has_unsaved_scenes() -> bool:
 	return not EditorInterface.get_unsaved_scenes().is_empty()
 
 
+## Does a change a panel makes, on the editor's undo history, so Ctrl+Z takes
+## it back. [param context] says which history: the resource being edited.
+func commit(label: String, context: Object, make: Callable, unmake: Callable) -> void:
+	var history: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	history.create_action(label, UndoRedo.MERGE_DISABLE, context)
+	history.add_do_method(self, &"_run_change", make)
+	history.add_undo_method(self, &"_run_change", unmake)
+	history.commit_action()
+
+
 ## The 3D views' cameras (the editor has up to four), first view first.
 func view_cameras() -> Array[Camera3D]:
 	var found: Array[Camera3D] = []
@@ -283,3 +293,7 @@ func game_window_menu() -> PopupMenu:
 					_game_menu = popup
 					return popup
 	return null
+
+
+func _run_change(change: Callable) -> void:
+	change.call()

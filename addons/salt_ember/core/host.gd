@@ -15,6 +15,8 @@ var _plugin: EditorPlugin
 var _services: SeServices
 var _dock: EditorDock
 var _view: SeDockView
+# The dock each bottom panel is in, by the panel's id.
+var _panel_docks: Dictionary[StringName, EditorDock] = {}
 var _debugger: SeLinkDebugger
 var _script_panel: SeScriptPanel
 var _script_dock: EditorDock
@@ -34,6 +36,10 @@ static func start(plugin: Node, display_name: String) -> SeHost:
 func stop() -> void:
 	_services.shutdown()
 	_disconnect_editor()
+	for panel_dock: EditorDock in _panel_docks.values():
+		_plugin.remove_dock(panel_dock)
+		panel_dock.queue_free()
+	_panel_docks.clear()
 	_plugin.remove_debugger_plugin(_debugger)
 	_debugger = null
 	_plugin.remove_dock(_script_dock)
@@ -55,6 +61,12 @@ func unsaved_status(for_scene: String) -> String:
 	if checkpoint.is_empty():
 		return said
 	return checkpoint if said.is_empty() else "%s\n%s" % [checkpoint, said]
+
+
+## Before Godot saves, plays or changes tab: what is still being typed in a
+## panel goes in.
+func apply_changes() -> void:
+	_services.documents.gather()
 
 
 ## Saves our documents when Godot saves everything (Save All, or Play).
@@ -104,6 +116,11 @@ func _open(plugin: EditorPlugin) -> void:
 	_dock.add_child(_view)
 	_plugin.add_dock(_dock)
 	_add_script_panel()
+	# Areas may have added panels while the view was being made, or add later.
+	for panel: SePanel in _services.panels:
+		_dock_panel(panel)
+	_services.panel_added.connect(_dock_panel)
+	_services.panel_requested.connect(_show_panel)
 	_connect_editor()
 	_wait_for_the_editor()
 	_services.problems.load_kept()
@@ -155,6 +172,9 @@ func _disconnect_editor() -> void:
 	EditorInterface.get_resource_filesystem().filesystem_changed.disconnect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.disconnect(_view.apply_theme)
 	EditorInterface.get_base_control().theme_changed.disconnect(_on_theme_changed)
+	for panel: SePanel in _services.panels:
+		if EditorInterface.get_base_control().theme_changed.is_connected(panel.apply_theme):
+			EditorInterface.get_base_control().theme_changed.disconnect(panel.apply_theme)
 	_plugin.get_undo_redo().history_changed.disconnect(_on_history_changed)
 	_plugin.get_undo_redo().version_changed.disconnect(_on_history_changed)
 	_plugin.get_window().focus_entered.disconnect(_on_focused)
@@ -171,6 +191,24 @@ func _on_theme_changed() -> void:
 
 func _show_dock() -> void:
 	_dock.make_visible()
+
+
+func _dock_panel(panel: SePanel) -> void:
+	var made: EditorDock = EditorDock.new()
+	# Marked as ours, as the other bottom panels are.
+	made.title = "◆ %s" % panel.title
+	made.layout_key = "salt_ember_%s" % panel.id
+	made.default_slot = EditorDock.DOCK_SLOT_BOTTOM
+	made.available_layouts = EditorDock.DOCK_LAYOUT_HORIZONTAL | EditorDock.DOCK_LAYOUT_FLOATING
+	made.add_child(panel)
+	_plugin.add_dock(made)
+	_panel_docks[panel.id] = made
+	EditorInterface.get_base_control().theme_changed.connect(panel.apply_theme)
+
+
+func _show_panel(id: StringName) -> void:
+	if _panel_docks.has(id):
+		_panel_docks[id].make_visible()
 
 
 # While Godot starts, it scans the files and then reopens the scenes that were
@@ -254,6 +292,7 @@ func _on_files_changed() -> void:
 
 
 func _on_history_changed() -> void:
+	_services.history_changed.emit()
 	_view.refresh_saved.call_deferred()
 	_services.workspace.note_edit()
 
