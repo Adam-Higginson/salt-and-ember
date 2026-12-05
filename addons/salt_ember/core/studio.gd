@@ -252,7 +252,7 @@ func checkpoint_segment() -> String:
 		return ""
 	if status.checkpoint_time <= 0:
 		return "no checkpoint yet"
-	return "checkpoint %s" % SeStoryArea.ago(now() - status.checkpoint_time)
+	return "checkpoint %s" % SeWords.ago(now() - status.checkpoint_time)
 
 
 ## The footer's part about the backup, or "".

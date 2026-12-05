@@ -24,12 +24,14 @@ var _script_dock: EditorDock
 
 ## Starts the workspace for [param plugin], or returns null and touches
 ## nothing when [param display_name] says there's no screen (CI, the headless
-## checks, a command-line export).
-static func start(plugin: Node, display_name: String) -> SeHost:
+## checks, a command-line export). [param started] is when
+## [code]plugin.gd[/code] began loading this script: the start-up time counts
+## from there, compiling included.
+static func start(plugin: Node, display_name: String, started: int = 0) -> SeHost:
 	if not SeGate.should_run(display_name):
 		return null
 	var host: SeHost = SeHost.new()
-	host._open(plugin as EditorPlugin)
+	host._open(plugin as EditorPlugin, started if started > 0 else SePerf.start())
 	return host
 
 
@@ -91,8 +93,7 @@ func handle_key(event: InputEvent) -> bool:
 	return _services.commands.handle_key(event)
 
 
-func _open(plugin: EditorPlugin) -> void:
-	var started: int = SePerf.start()
+func _open(plugin: EditorPlugin, started: int) -> void:
 	_plugin = plugin
 	var bridge: SeEditor = SeEditor.new()
 	SeStyle.scale = bridge.scale()

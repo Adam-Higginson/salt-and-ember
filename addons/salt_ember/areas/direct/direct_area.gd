@@ -25,6 +25,7 @@ const PREVIEW: StringName = &"direct.preview_performance"
 const STOP_PREVIEW: StringName = &"direct.stop_preview"
 const OPEN_TIMELINE: StringName = &"direct.open_timeline"
 const NEW_MOVE: StringName = &"direct.new_move"
+const ADD_AUDIO: StringName = &"direct.add_audio"
 
 ## The card's least height, so the lists below don't jump as it changes.
 const CARD_HEIGHT: int = 104
@@ -106,6 +107,8 @@ func register_commands(commands: SeCommands) -> void:
 			_director.stop_preview, _is_previewing)
 	_command(commands, OPEN_TIMELINE, "Open in timeline", &"Animation",
 			"show the move in the Animation panel", _open_selected_timeline, _has_timeline)
+	_command(commands, ADD_AUDIO, "Add music or sound", &"AudioStreamPlayer",
+			"on this timeline, in the Audio tab", _add_audio, _has_timeline)
 	_command(commands, NEW_MOVE, "New move", &"Add",
 			"motion over time; a push-in if a shot is selected", _ask.bind(NEW_MOVE),
 			_in_location)
@@ -244,7 +247,7 @@ func _refresh_card() -> void:
 			_card.set_actions(_button(STOP_PREVIEW if doing else PREVIEW, true), others)
 		WorkspaceThing.TIMELINE:
 			_card.set_content("Selected · timeline", title, _timeline_facts(thing))
-			_card.set_actions(_button(OPEN_TIMELINE, true))
+			_card.set_actions(_button(OPEN_TIMELINE, true), [_button(ADD_AUDIO)])
 
 
 func _shot_facts(thing: WorkspaceThing, shot: Node3D) -> String:
@@ -555,6 +558,12 @@ func _open_selected_timeline() -> void:
 	if not moves.is_empty():
 		_director.open_timeline(
 				String(_director.root().get_path_to(moves[0].player)), moves[0].animation)
+
+
+# The Audio tab does the adding, to whatever the Animation panel shows.
+func _add_audio() -> void:
+	_open_selected_timeline()
+	services.commands.run(SeAudioArea.SHOW_ON_TIMELINE)
 
 
 func _refresh_pictures() -> void:
