@@ -7,6 +7,7 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 - Click **◆ Script** in the row of tabs along the bottom of Godot (beside Output and Animation). Drag the panel's top edge up for more room.
 - Choose a conversation with the **◆ name ▾** button at its top left: type part of the name and press **Enter**.
 - The panel remembers the conversation and section you were in.
+- The first time it's needed after you open Godot, there's a short pause while it loads: when you first click its tab, send it a conversation or use one of its commands. (If its tab was showing when you closed Godot, it loads as Godot opens.)
 
 ## What's on it
 

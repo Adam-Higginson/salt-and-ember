@@ -755,6 +755,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
