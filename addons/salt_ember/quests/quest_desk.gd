@@ -37,6 +37,8 @@ func _init(shared: SeServices) -> void:
 	services.workspace.changed.connect(_emit)
 	services.history_changed.connect(_emit)
 	services.documents.changed.connect(_emit)
+	# Choosing another quest or stage changes what the buttons can do.
+	changed.connect(services.commands.refresh)
 
 
 ## Adds the quest commands. Every button in the section and the panel that
@@ -76,16 +78,25 @@ func catalog() -> SeCatalogQuests:
 
 
 func quests() -> Array[Quest]:
-	return catalog().quests()
+	var found: Array[Quest] = catalog().quests()
+	# One deleted outside Godot while it had edits stays until you choose.
+	for id: StringName in _documents:
+		var held: SeQuestDocument = _documents[id]
+		if held.is_dirty() and not FileAccess.file_exists(held.path) and not found.has(held.quest):
+			found.append(held.quest)
+	return found
 
 
 ## The chosen quest, or the first there is, or null.
 func quest() -> Quest:
-	var found: Quest = catalog().quest(quest_id)
-	if found == null and not quests().is_empty():
-		found = quests()[0]
-		quest_id = found.id
-	return found
+	var all: Array[Quest] = quests()
+	for each: Quest in all:
+		if each.id == quest_id:
+			return each
+	if all.is_empty():
+		return null
+	quest_id = all[0].id
+	return all[0]
 
 
 ## The chosen stage, or null.
@@ -143,6 +154,20 @@ func document() -> SeQuestDocument:
 func is_unsaved(id: StringName) -> bool:
 	var found: SeQuestDocument = _documents.get(id)
 	return found != null and found.is_dirty()
+
+
+## The two answers to a quest that changed on disk under unsaved edits: keep
+## the panel's (the next save writes over the file), or take the file's.
+func keep_mine() -> void:
+	var open_document: SeQuestDocument = document()
+	if open_document != null:
+		open_document.keep_mine()
+
+
+func take_theirs() -> void:
+	var open_document: SeQuestDocument = document()
+	if open_document != null and open_document.reload() != OK:
+		services.say("Couldn't read %s." % open_document.title, true)
 
 
 ## Saves the chosen quest. Returns what to say.
@@ -360,6 +385,16 @@ static func action_for(id: String) -> QuestAction:
 			says.moment = StringName(rest)
 			return says
 	return null
+
+
+## [method action_for] for an interaction point: with no quest to ask when it
+## runs, a lantern line keeps the file it came from.
+func point_action_for(id: String) -> QuestAction:
+	var made: QuestAction = action_for(id)
+	var says: LanternSaysAction = made as LanternSaysAction
+	if says != null and quest() != null:
+		says.file = quest().remarks
+	return made
 
 
 ## Adds the choice [param id] to the actions [param property] of [param target].

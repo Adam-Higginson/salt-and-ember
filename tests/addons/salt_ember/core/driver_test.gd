@@ -146,3 +146,18 @@ func test_a_name_is_typed_into_a_name_row_on_a_panel() -> void:
 	assert_array(given).contains_exactly(["Oil"])
 	assert_str(str((await _driver.answer({"do": "name", "placeholder": "Other",
 			"text": "x"}))["error"])).contains("No name field")
+
+
+func test_choose_goes_to_a_chooser_an_area_has_open_in_the_dock() -> void:
+	var chooser: SePicker = SePicker.new()
+	_view.add_child(chooser)
+	var picked: Array[String] = []
+	chooser.picked.connect(func(id: String) -> void: picked.append(id))
+	var offered: Array[SePickerItem] = [SePickerItem.new("one", "One")]
+	chooser.set_items(offered)
+	chooser.open_under(_view)
+
+	var reply: Dictionary = await _driver.answer({"do": "choose", "id": "one"})
+
+	assert_bool(reply["ok"]).is_true()
+	assert_array(picked).contains_exactly(["one"])

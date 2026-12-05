@@ -125,3 +125,21 @@ func test_a_point_that_has_gone_says_so_with_a_way_back() -> void:
 			"That interaction point isn't in this location.")
 
 	assert_str(str(notice.get("action"))).is_equal("Back to the quest")
+
+
+func test_a_quest_changed_on_disk_asks_which_to_keep() -> void:
+	_desk.create_quest("Oil")
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine")
+	_desk.document().conflicted = true
+	_panel.refresh()
+
+	var labels: Array[String] = _button_texts(_panel)
+
+	assert_array(labels).contains(["Take theirs", "Keep mine"])
+
+
+func _button_texts(root: Node) -> Array[String]:
+	var found: Array[String] = []
+	for node: Node in root.find_children("*", "Button", true, false):
+		found.append((node as Button).text)
+	return found

@@ -10,6 +10,7 @@ const FIELD_WIDTH: int = 110
 
 var _desk: SeQuestDesk
 var _services: SeServices
+var _banner: SeBanner
 var _picker: SePicker
 var _on_pick: Callable = Callable()
 var _quest_chip: Button
@@ -37,6 +38,9 @@ func _init(desk: SeQuestDesk) -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_header()
+	_banner = SeBanner.new()
+	_banner.visible = false
+	add_child(_banner)
 	_new_quest = SeNameRow.new("Name your quest", "Make quest")
 	_new_quest.visible = false
 	_new_quest.named.connect(func(text: String) -> void:
@@ -80,6 +84,7 @@ func refresh() -> void:
 	_quest_chip.text = "%s ▾" % (_title_of(made) if made != null else "No quest")
 	_quest_chip.disabled = made == null
 	_unsaved.visible = made != null and _desk.is_unsaved(made.id)
+	_refresh_banner(made)
 	_empty.visible = made == null
 	_body.visible = made != null
 	_stage_name = null
@@ -130,6 +135,29 @@ func _build_header() -> void:
 	line.add_child(_unsaved)
 	line.add_child(SeCommandButton.new(_services.commands, &"quest.save", _services.editor))
 	add_child(line)
+
+
+# The one decision that can't wait: the file changed outside, under edits.
+func _refresh_banner(made: Quest) -> void:
+	var open_document: SeQuestDocument = _desk.document() if made != null else null
+	_banner.visible = open_document != null and open_document.conflicted
+	if not _banner.visible:
+		return
+	var gone: bool = not FileAccess.file_exists(open_document.path)
+	var choices: Array[Button] = []
+	if not gone:
+		choices.append(_answer("Take theirs", _desk.take_theirs))
+	choices.append(_answer("Keep mine", _desk.keep_mine))
+	_banner.set_content("%s %s. Your unsaved edits are kept until you choose." % [
+			open_document.title,
+			"was deleted outside Godot's panel" if gone else "changed on disk"], choices)
+
+
+func _answer(text: String, then: Callable) -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	button.pressed.connect(then)
+	return button
 
 
 func _column(wide: bool) -> VBoxContainer:
@@ -476,7 +504,7 @@ func _ask_action() -> void:
 
 func _add_point_action(id: String) -> void:
 	var chosen: InteractionPoint = _desk.point()
-	var made: QuestAction = SeQuestDesk.action_for(id)
+	var made: QuestAction = _desk.point_action_for(id)
 	if chosen == null or made == null:
 		if id == SeQuestDesk.NEW_FLAG:
 			_services.say("For a new flag, use “Sets a flag” above.", true)

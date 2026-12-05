@@ -220,7 +220,7 @@ func _picker() -> SePicker:
 		var found: SePicker = panel.open_picker()
 		if found != null:
 			return found
-	return _view.location_picker()
+	return _view.open_picker()
 
 
 # Where the driver looks for controls: the dock, then the panels on screen.
