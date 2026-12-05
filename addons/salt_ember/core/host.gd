@@ -32,6 +32,7 @@ static func start(plugin: Node, display_name: String) -> SeHost:
 
 
 func stop() -> void:
+	_services.note_timeline()
 	_services.shutdown()
 	_disconnect_editor()
 	_plugin.remove_debugger_plugin(_debugger)
@@ -59,6 +60,7 @@ func unsaved_status(for_scene: String) -> String:
 
 ## Saves our documents when Godot saves everything (Save All, or Play).
 func save_all() -> void:
+	_services.note_timeline()
 	var failed: PackedStringArray = _services.documents.save_all()
 	if not failed.is_empty():
 		_services.say("Not saved: %s." % ", ".join(failed), true)

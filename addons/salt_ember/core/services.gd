@@ -68,6 +68,7 @@ func _init(bridge: SeEditor, store: SeMemory.Store = null) -> void:
 	save_first.settled.connect(commands.refresh)
 	problems = SeProblems.new()
 	memory.attach(workspace)
+	workspace.selection_changed.connect(note_timeline.unbind(1))
 	workspace.changed.connect(commands.refresh)
 	documents.changed.connect(commands.refresh)
 
@@ -102,6 +103,21 @@ func editor_has_opened() -> void:
 ## [param select_path] (from its root) if there is one.
 func open_location(path: String, select_path: String = "") -> bool:
 	return _go(path, select_path, &"", "")
+
+
+## Remembers the move in the Animation panel, if an AnimationPlayer is what's
+## selected. Godot says nothing when a move is chosen there, so this is asked
+## again before saving and closing.
+func note_timeline() -> void:
+	var root: Node = editor.edited_root()
+	var nodes: Array[Node] = editor.selected_nodes()
+	# While Godot changes scenes, its selection can be the other scene's.
+	if root == null or nodes.size() != 1 or editor.edited_scene_path() != workspace.location:
+		return
+	var player: AnimationPlayer = nodes[0] as AnimationPlayer
+	if player != null and not player.assigned_animation.is_empty():
+		memory.remember_timeline(String(root.get_path_to(player)),
+				String(player.assigned_animation))
 
 
 ## Opens the location at [param path] and shows [param move], a move of the
@@ -201,6 +217,8 @@ func _select(node_path: String) -> void:
 		return
 	if move != &"" and node is AnimationPlayer:
 		editor.show_animation(node as AnimationPlayer, move)
+		# The player may have been selected already, so nothing else would say.
+		note_timeline()
 		say("Showing the move “%s” in the Animation panel." % _move_title)
 	else:
 		editor.select_node(node)

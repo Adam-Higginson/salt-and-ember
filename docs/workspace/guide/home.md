@@ -14,7 +14,7 @@ Home is the first tab of the **Salt & Ember** panel. It takes you back to where 
 |---|---|
 | The location at the top ("Cove ▾") | Which place is open. Click it to open another, by name |
 | The orange dot beside it | Something isn't saved yet |
-| **Where you left off** | The moment or conversation you were on, the place and what you had selected. **Continue** takes you back |
+| **Where you left off** | The moment or conversation you were on, the place and what you had selected. **Continue** takes you back. If you left with an AnimationPlayer selected, it names the move instead (**Timeline Bell swings**) and Continue opens it in the **Animation** panel, rather than the Script panel |
 | **The story** | Each chapter with how many moments it has, and one line saying whether anything leads nowhere. Click either to open [Story](story.md) |
 | **Your studio** | In your Studio workspace only: the last checkpoint, the backup and updates waiting. Click it to open [Studio](studio.md) |
 | **What would you like to do?** | Shortcuts to the other tabs' jobs |
@@ -33,6 +33,10 @@ Nothing here changes the game, as long as you don't save.
 6. Click another scene's tab above the 3D view, or open another location from the top of the panel. The card now shows that place instead: it follows you.
 7. Go back to the cove the same way, click **BeachChest**, then press **Continue** from any other part of Godot (the **Script** screen, say). You land in the 3D view with the chest selected.
 8. Move the chest a little with the gizmo. The orange dot appears and the bottom line says **1 unsaved: the scene**. Press **Ctrl+Z**: both go away.
+9. Press **Alt+Shift+2** (Story), click **Try things out**, then **Show timelines**: the Workshop opens with a move in the **Animation** panel at the bottom.
+10. Close Godot (**Don't Save** if it asks) and open it again. Home's card now says **Timeline** and the move's name. Press **Continue**: the Workshop opens with that move in the **Animation** panel.
+
+A move you pick in the Animation panel's own list is noted when you next save, close Godot or click the AnimationPlayer again.
 
 ## Keys
 

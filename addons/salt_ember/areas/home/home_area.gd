@@ -119,7 +119,10 @@ func _refresh_card() -> void:
 	if not place.is_empty() and title != place:
 		details.append("In [b]%s[/b]" % place)
 	var selected: String = memory.selection()
-	if not selected.is_empty():
+	var move: String = memory.timeline()
+	if not move.is_empty():
+		details.append("Timeline [b]%s[/b]" % _move_words(move))
+	elif not selected.is_empty():
 		details.append("Selected [b]%s[/b]" % WorkspaceNames.words(selected.get_file()))
 	var last_area: SeAreaRegistry.Info = _area_info(StringName(memory.text(SeMemory.AREA)))
 	if last_area != null:
@@ -233,11 +236,15 @@ func _continue() -> void:
 	# Read it all first: opening the location records the new place.
 	var location: String = memory.text(SeMemory.LOCATION)
 	var selected: String = memory.selection()
+	var move: String = memory.timeline()
 	var moment: String = memory.text(SeMemory.MOMENT)
 	var conversation: String = memory.text(SeMemory.CONVERSATION)
 	var section: String = memory.text(SeMemory.SECTION)
 	var last_area: String = memory.text(SeMemory.AREA)
-	if not location.is_empty() and not services.open_location(location, selected):
+	if not move.is_empty():
+		if not services.show_timeline(location, selected, StringName(move), _move_words(move)):
+			return
+	elif not location.is_empty() and not services.open_location(location, selected):
 		return
 	if not moment.is_empty():
 		services.workspace.set_moment(StringName(moment))
@@ -247,8 +254,9 @@ func _continue() -> void:
 	if _area_info(StringName(last_area)) != null:
 		services.show_area(StringName(last_area))
 	# The Script panel, if there is one, shows the conversation you were in. Not
-	# in Notepad: Continue shouldn't open another program.
-	if not conversation.is_empty() \
+	# in Notepad: Continue shouldn't open another program. And not over the
+	# Animation panel, if you left on a timeline: they share the bottom.
+	if move.is_empty() and not conversation.is_empty() \
 			and services.commands.find(SeServices.SCRIPT_COMMAND) != null:
 		services.open_conversation(StringName(conversation),
 				StringName(section if not section.is_empty() else "start"))
@@ -260,6 +268,11 @@ func _area_info(id: StringName) -> SeAreaRegistry.Info:
 		if info.id == id and id != SeDockView.HOME:
 			return info
 	return null
+
+
+# A move can be "library/move": only the move's own name is said.
+static func _move_words(move: String) -> String:
+	return WorkspaceNames.words(move.get_file())
 
 
 static func _clear(list: Node) -> void:

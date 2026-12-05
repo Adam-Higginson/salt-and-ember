@@ -87,6 +87,21 @@ func test_the_conversation_and_section_are_remembered() -> void:
 	assert_str(_memory.text(SeMemory.SECTION)).is_equal("greeting")
 
 
+func test_the_timeline_counts_only_while_its_player_is_still_selected() -> void:
+	_workspace.set_location("res://a.tscn")
+	_workspace.set_selection(_thing("Clips"))
+	_memory.remember_timeline("Clips", "bell_swings")
+	assert_str(_memory.timeline()).is_equal("bell_swings")
+
+	_workspace.set_selection(_thing("Marks/Door"))
+	assert_str(_memory.timeline()).is_empty()
+
+	# The same path in another location is another player.
+	_workspace.set_location("res://b.tscn")
+	_workspace.set_selection(_thing("Clips"))
+	assert_str(_memory.timeline()).is_empty()
+
+
 func test_flags() -> void:
 	assert_bool(_memory.is_set(&"introduced")).is_false()
 

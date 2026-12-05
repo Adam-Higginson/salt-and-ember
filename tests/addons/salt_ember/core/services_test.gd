@@ -69,3 +69,48 @@ func test_with_nothing_asked_for_it_opens_nothing_once_godot_is_ready() -> void:
 	_services.editor_has_opened()
 
 	assert_array(_editor.opened).is_empty()
+
+
+# Godot's Animation panel follows the selected player, however it was opened.
+func test_the_move_of_a_selected_animation_player_is_remembered() -> void:
+	var player: AnimationPlayer = _open_workshop_with_moves()
+	player.assigned_animation = &"bell_swings"
+	_editor.selected = player
+
+	_services.workspace.set_selection(WorkspaceThing.from_node(player, _editor.root))
+
+	assert_str(_services.memory.timeline()).is_equal("bell_swings")
+
+	# Chosen in Godot's own dropdown, which says nothing: saving asks again.
+	player.assigned_animation = &"lamp_glows"
+	_services.note_timeline()
+
+	assert_str(_services.memory.timeline()).is_equal("lamp_glows")
+
+
+func test_showing_another_move_of_the_selected_player_is_remembered() -> void:
+	var player: AnimationPlayer = _open_workshop_with_moves()
+	player.assigned_animation = &"bell_swings"
+	_editor.selected = player
+	_services.workspace.set_selection(WorkspaceThing.from_node(player, _editor.root))
+
+	# The selection doesn't change, so nothing else would notice.
+	_services.show_timeline(WORKSHOP, "Clips", &"lamp_glows", "Lamp glows")
+
+	assert_str(_services.memory.timeline()).is_equal("lamp_glows")
+
+
+# An open workshop with a player called Clips that has two moves.
+func _open_workshop_with_moves() -> AnimationPlayer:
+	var root: Node = auto_free(Node.new())
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Clips"
+	root.add_child(player)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"bell_swings", Animation.new())
+	library.add_animation(&"lamp_glows", Animation.new())
+	player.add_animation_library(&"", library)
+	_editor.root = root
+	_editor.root_path = WORKSHOP
+	_services.location_opened(WORKSHOP)
+	return player

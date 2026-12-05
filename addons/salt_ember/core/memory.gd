@@ -14,7 +14,11 @@ const SELECTION_AT: StringName = &"selection_location"
 const MOMENT: StringName = &"moment"
 const CONVERSATION: StringName = &"conversation"
 const SECTION: StringName = &"section"
+## The move last in the Animation panel, with its AnimationPlayer's path and
+## location. Read it with [method timeline].
 const TIMELINE: StringName = &"timeline"
+const TIMELINE_PLAYER: StringName = &"timeline_player"
+const TIMELINE_AT: StringName = &"timeline_location"
 ## The locations opened lately, newest first, one a line.
 const RECENT: StringName = &"recent_locations"
 const RECENT_MOST: int = 8
@@ -72,6 +76,23 @@ func set_flag(key: StringName, value: bool) -> void:
 ## it restores several at start-up) loses nothing.
 func selection() -> String:
 	return text(SELECTION) if text(SELECTION_AT) == text(LOCATION) else ""
+
+
+## [param move] is in the Animation panel, on the AnimationPlayer at [param
+## player_path] of the remembered location.
+func remember_timeline(player_path: String, move: String) -> void:
+	remember(TIMELINE, move)
+	remember(TIMELINE_PLAYER, player_path)
+	remember(TIMELINE_AT, text(LOCATION))
+
+
+## The move you were on, or "": only while its player is still what you had
+## selected, so an old one isn't offered for good.
+func timeline() -> String:
+	var selected: String = selection()
+	var current: bool = not selected.is_empty() and text(TIMELINE_PLAYER) == selected \
+			and text(TIMELINE_AT) == text(LOCATION)
+	return text(TIMELINE) if current else ""
 
 
 ## The locations opened lately, newest first.
