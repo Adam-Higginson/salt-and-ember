@@ -391,6 +391,63 @@ func test_a_conversation_opened_after_the_cue_is_read_again_when_it_is_taken_out
 	_services.documents.remove(held)
 
 
+func test_just_before_follows_the_line_selected_in_the_script_panel() -> void:
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+
+	_select_in_script(held, &"yes", 1)
+	await _settle()
+
+	assert_str(_area.spot().label).is_equal("Fisher: Again.")
+
+	_select_in_script(held, &"start", 1)
+	await _settle()
+
+	assert_str(_area.spot().label).is_equal("Fisher: Sit down.")
+	_services.documents.remove(held)
+
+
+func test_a_line_chosen_here_stays_until_the_script_panel_s_selection_moves() -> void:
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+	_select_in_script(held, &"yes", 1)
+	await _settle()
+
+	_area.use_spot(_spot("Fisher: Good."))
+	held.take(ScriptEdits.add_cue(held.model, &"yes", null, &"sound", PackedStringArray(["bells"])))
+	await _settle()
+
+	assert_str(_area.spot().label).is_equal("Fisher: Good.")
+
+	_select_in_script(held, &"start", 0)
+	await _settle()
+
+	assert_str(_area.spot().label).is_equal("Fisher: Evening.")
+	_services.documents.remove(held)
+
+
+func test_a_line_selected_in_another_conversation_is_not_taken() -> void:
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+	_area.use_conversation(&"talk")
+	await _settle()
+	_area.use_spot(_spot("Fisher: Good."))
+
+	# The numbers are each document's own, so the same one can turn up elsewhere.
+	_services.workspace.set_conversation(&"elsewhere", &"yes")
+	_services.workspace.set_line(held.model.section_named(&"yes").statements[1].id)
+	await _settle()
+
+	assert_str(_area.spot().label).is_equal("Fisher: Good.")
+	_services.documents.remove(held)
+
+
+# What the Script panel publishes when a line is clicked.
+func _select_in_script(held: SeDlgDocument, section: StringName, index: int) -> void:
+	_services.workspace.set_conversation(&"talk", section)
+	_services.workspace.set_line(held.model.section_named(section).statements[index].id)
+
+
 func test_a_line_typed_in_the_script_panel_can_be_chosen_at_once() -> void:
 	var held: SeDlgDocument = SeDlgDocument.open(_path)
 	_services.documents.add(held)
