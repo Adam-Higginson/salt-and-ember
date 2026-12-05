@@ -17,6 +17,9 @@ var keys: int = KEY_NONE
 ## Returns whether it can be done now. Not set means always.
 var enabled: Callable
 var action: Callable
+## Set for a key that only means this in one place (Ctrl+Z in a panel): returns
+## whether that is where the user is. Elsewhere the key is left alone.
+var key_scope: Callable
 
 
 func _init(command_id: StringName, command_label: String, command_action: Callable) -> void:
@@ -38,6 +41,17 @@ func with_keys(key_with_modifiers: int) -> SeCommand:
 func with_tooltip(text: String) -> SeCommand:
 	tooltip = text
 	return self
+
+
+## The key only runs this while [param check] returns true.
+func keys_only_when(check: Callable) -> SeCommand:
+	key_scope = check
+	return self
+
+
+## Whether its key means this command at the moment.
+func in_scope() -> bool:
+	return not key_scope.is_valid() or key_scope.call() == true
 
 
 ## [param check] returns whether the command can be done now.

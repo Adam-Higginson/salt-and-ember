@@ -15,7 +15,7 @@ const LIVE: StringName = &"live"
 const DRAWN: Vector2i = Vector2i(480, 270)
 
 var _services: SeServices
-var _switch: SeSegmented
+var _switch: SeSegments
 var _screen: AspectRatioContainer
 var _picture: TextureRect
 var _scrub: HSlider
@@ -42,9 +42,10 @@ func _init(services: SeServices, first: String = "Line's shot") -> void:
 	_services = services
 	add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_switch = SeSegmented.new()
-	_switch.add_choice(LINE, first)
-	_switch.add_choice(LIVE, "Live", "follow the camera of the running game")
+	_switch = SeSegments.new()
+	_switch.add_part(LINE, first)
+	_switch.add_part(LIVE, "Live", null, "Follow the camera of the running game.")
+	_switch.select(LINE)
 	_switch.chosen.connect(refresh.unbind(1))
 	add_child(_switch)
 	_screen = AspectRatioContainer.new()
@@ -75,7 +76,7 @@ func _init(services: SeServices, first: String = "Line's shot") -> void:
 	_notice = SeNotice.new()
 	add_child(_notice)
 	# Deferred: Godot says so in the middle of reloading a location, too.
-	services.scene_edited.connect(refresh, CONNECT_DEFERRED)
+	services.workspace.edited.connect(refresh, CONNECT_DEFERRED)
 	services.workspace.location_changed.connect(refresh.unbind(1))
 	services.workspace.running_changed.connect(refresh.unbind(1))
 
@@ -100,7 +101,7 @@ func clear_line_shot(hint: String) -> void:
 
 
 func mode() -> StringName:
-	return _switch.selected()
+	return _switch.current
 
 
 func set_mode(wanted: StringName) -> void:
@@ -157,7 +158,7 @@ func refresh() -> void:
 
 func se_report() -> Dictionary:
 	return {
-		"kind": "monitor", "mode": _switch.se_report()["selected"],
+		"kind": "monitor", "mode": _switch.se_report()["current"],
 		"showing": is_instance_valid(_on_screen),
 		"shot": String(_on_screen.name) if is_instance_valid(_on_screen) else "",
 		"caption": _caption.text if _caption.visible else "",

@@ -64,9 +64,9 @@ In PowerShell, in the workspace folder:
 
 `updates-waiting` answers in short `name=value` lines, written for the workspace panel: `waiting=2` and a `change=` line for each, `art_waiting=yes` for new art, `checked=no` if GitHub couldn't be reached.
 
-- **From the workspace panel** (its Studio area is still to come, #350), these will be buttons:
-  - **Checkpoint** saves everything in Godot, then makes the checkpoint (`checkpoint --from-editor`). It refuses whatever `checkpoint` refuses.
-  - **Get updates** opens a window of its own and closes Godot (`get-updates --reopen`). The update runs there with every check, then Godot opens again, updated or not. **Keep that window open**; closing it while it's still waiting for Godot cancels. If Godot hasn't closed after five minutes, or another Godot is still open that might have your workspace, nothing is updated, and the window says which.
+- **From the workspace panel**, the [Studio tab](workspace/guide/studio.md) has these as buttons:
+  - **Save checkpoint** saves everything in Godot, then makes the checkpoint (`checkpoint --from-editor`). It refuses whatever `checkpoint` refuses.
+  - **Get updates…** asks first. **Update and reopen** then opens a window of its own and closes Godot (`get-updates --reopen`). The update runs there with every check, then Godot opens again, updated or not. **Keep that window open**; closing it while it's still waiting for Godot cancels. If Godot hasn't closed after five minutes, or another Godot is still open that might have your workspace, nothing is updated, and the window says which.
 - **Publishing:** ask Claude, for example "publish the twin's new lines". Claude lists what you've changed and you choose. It goes file by file: two changes in the same file go together. Until the pull request is merged and you've run `get-updates`, leave those files alone, or the update may report a clash.
 - **Going back across an update:** a checkpoint from before an update can't be restored whole, because that would undo the update. Bring back single files, or ask Claude. A file the update also changed is refused too.
 - **If an update fails:** your workspace is as it was. Show Claude the message.
@@ -96,7 +96,7 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 
 ### Free up F7 and F8 (once)
 
-F7 and F8 are also Godot's own Pause and Stop keys. As Godot comes, **F8 closes the game**. Move Godot's two keys and both are the game's:
+F7 and F8 are also Godot's own Pause and Stop keys. As Godot comes, **F8 closes the game**. Move Godot's two keys and both are the game's. In the **Salt & Ember** panel's [Play](workspace/guide/play.md) tab, press **Use F7 and F8 for Restart and Replay**. Or by hand:
 
 1. In Godot, **Editor > Editor Settings**, then the **Shortcuts** tab.
 2. Search `Running Project`.
@@ -694,7 +694,8 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.
 
-- **Make one:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Chapter**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
+- **Make one with pickers:** **New moment…** on the workspace's [Story](workspace/guide/story.md) tab.
+- **Make one by hand:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Chapter**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
 - **Chapter** groups moments in the F3 picker, chapters in the order of their first moment. A moment with none is listed under **Other**.
 - **Kind** says whether it's a cutscene, a conversation, play or a quest. Leave it on **Auto** and it is worked out.
 - **Quest** and **Stage** (a quest in `data/quests` and one of its stages) jump that quest to the stage once the scene is up, before the cutscene starts, running none of its rewards.
@@ -718,12 +719,25 @@ Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Aud
 Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
+- [Story](workspace/guide/story.md): chapters and moments, playing from one, problems in plain words and the conversations.
+- [The Script panel](workspace/guide/script.md): writing conversations as cards.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
 - [Direct](workspace/guide/direct.md): camera shots, where people stand, what they do and moves over time.
+- [Audio](workspace/guide/audio.md): hear music and sounds, and put them into conversations and onto timelines.
+- [Play](workspace/guide/play.md): start the game at any moment, see what is playing, and read what went wrong.
+- [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
+- [Studio](workspace/guide/studio.md): checkpoints, the backup and updates, in your workspace.
 
 ## Known limits (4 December 2026)
 
+- World previews one look at a time: a time of day and a weather can't be tried together before applying.
+- World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
+- A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
+- The Script panel doesn't yet have a monitor, can't make a new conversation file and can't change a line's condition.
+- **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
+- **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
+- **Studio tab:** going back to a checkpoint is still a PowerShell command. A checkpoint that needs your signing passphrase, and the update window, haven't been tried on your PC.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.
 - `get-updates` checks that the project imports, the story checker passes and the opening scene starts. It does **not** open your other scenes, so a mistake in one shows only when you play there.
@@ -751,7 +765,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Name fields are plain text boxes. The checker is what catches a misspelling.
 - The checker hangs if run before Godot has re-read the scripts after an update. `get-updates` re-reads them for you; elsewhere, open the project in Godot first.
 - With Godot's own keys, F8 closes the game, and F7 pauses it if the editor has the keyboard: move them (see "Free up F7 and F8").
-- Replay starts the script's section again, but a clip that is still playing carries on from where it was. Press F7 to see a beat from the start.
+- Replay starts the script's section again, but a clip that is still playing carries on from where it was, and a section that begins by checking a flag may now take the other branch. Press F7 to see a beat from the start.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.

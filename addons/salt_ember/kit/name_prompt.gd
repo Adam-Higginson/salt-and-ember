@@ -51,19 +51,21 @@ func _init() -> void:
 
 ## Opens under [param anchor] asking [param heading], with [param accept_label]
 ## on its button. [param check] takes a name and returns why it won't do, or "".
+## [param text] is in the field to start with, selected so typing replaces it.
 func ask(anchor: Control, heading: String, accept_label: String, check: Callable,
-		placeholder: String = "") -> void:
+		placeholder: String = "", text: String = "") -> void:
 	_heading.text = heading
 	_accept.text = accept_label
 	_check = check
 	_field.placeholder_text = placeholder
-	write("")
+	write(text)
 	if anchor != null and anchor.is_visible_in_tree():
 		var at: Vector2 = anchor.get_screen_position() + Vector2(0, anchor.size.y)
 		popup(Rect2i(Vector2i(at), Vector2i.ZERO))
 		_field.grab_focus()
 	else:
 		popup_centered()
+	_field.select_all()
 
 
 ## Puts [param title] in the field, as if typed.

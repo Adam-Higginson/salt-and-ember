@@ -116,7 +116,7 @@ func register_commands(commands: SeCommands) -> void:
 	services.workspace.location_changed.connect(_update_overlay.unbind(1))
 	services.workspace.selection_changed.connect(_update_overlay.unbind(1))
 	services.workspace.running_changed.connect(_update_overlay.unbind(1))
-	services.scene_edited.connect(_on_scene_edited)
+	services.workspace.edited.connect(_on_scene_edited)
 	services.workspace.location_changed.connect(func(_path: String) -> void: _monitored = "")
 
 

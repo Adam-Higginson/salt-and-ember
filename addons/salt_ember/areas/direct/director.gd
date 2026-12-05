@@ -302,7 +302,7 @@ func open_timeline(player_path: String, move: StringName) -> bool:
 	var player: AnimationPlayer = node_at(player_path) as AnimationPlayer
 	if player == null or not player.has_animation(move):
 		return not _refuse("That timeline isn't here any more.")
-	_services.editor.open_animation(player, move)
+	_services.editor.show_animation(player, move)
 	_services.say("“%s” is open in the Animation panel."
 			% WorkspaceNames.words(String(move).get_file()))
 	return true

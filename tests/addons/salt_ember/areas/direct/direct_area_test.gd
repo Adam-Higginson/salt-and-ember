@@ -111,8 +111,8 @@ func test_the_game_frame_is_over_the_view_only_while_direct_is_shown() -> void:
 
 func test_looking_through_a_camera_in_a_tall_view_shows_the_whole_shot() -> void:
 	_give_a_view(Vector2(1000, 1500))
-	_editor.preview = auto_free(CheckBox.new())
-	add_child(_editor.preview)
+	_editor.preview_tick = auto_free(CheckBox.new())
+	add_child(_editor.preview_tick)
 	_services.location_opened(PATH)
 	await _show()
 	var director: SeDirector = _area().director()

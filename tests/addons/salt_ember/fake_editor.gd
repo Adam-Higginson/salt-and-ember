@@ -16,18 +16,109 @@ var camera: Camera3D = null
 var size_of_view: Vector2 = Vector2(1280, 720)
 ## The view's overlay panel and Preview box, if a test gives them.
 var panel: Control = null
-var preview: CheckBox = null
+var preview_tick: CheckBox = null
 ## Where a look into the open location comes down, or null.
 var hit: Variant = null
 ## The nodes the last [method ground_hit] was told to look through.
 var looked_through: Array[Node] = []
-## The animations opened, as "player:animation".
-var animations: Array[String] = []
+var cameras: Array[Camera3D] = []
+var shown_files: Array[String] = []
+var previews_asked: Array[String] = []
+var added: Array[String] = []
+var changed: Array[String] = []
+var played: Array[String] = []
+var shown_in_file_manager: Array[String] = []
+var playing: bool = false
+var stops: int = 0
+var closes: int = 0
+var scene_saves: int = 0
+var unsaved_paths: PackedStringArray = PackedStringArray()
+## Scenes that saving everything leaves unsaved.
+var unsaveable_paths: PackedStringArray = PackedStringArray()
+var shortcuts: Dictionary[String, Array] = {}
+var settings: Dictionary[String, Variant] = {}
+var game_menu: PopupMenu = null
+var opened_scripts: Array[String] = []
+var scripts_edited: Array[String] = []
+var resources_edited: Array[String] = []
+var text_files: Array[String] = []
+var animations_shown: Array[StringName] = []
+## Each [label, target, do method, undo method, args] put in the undo history.
+var undoables: Array[Array] = []
+var files_updated: Array[String] = []
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		history.free()
+
+
+func record_undoable(label: String, target: Object, do_method: StringName,
+		undo_method: StringName, args: Array[String]) -> void:
+	undoables.append([label, target, do_method, undo_method, args])
+
+
+func file_changed(path: String) -> void:
+	files_updated.append(path)
+
+
+func unsaved_scene_paths() -> PackedStringArray:
+	return unsaved_paths
+
+
+func save_all_scenes() -> void:
+	scene_saves += 1
+	unsaved_paths = unsaveable_paths.duplicate()
+	unsaved_scenes = not unsaveable_paths.is_empty()
+
+
+func play_scene(path: String) -> void:
+	played.append(path)
+	playing = true
+
+
+func close_editor() -> void:
+	closes += 1
+
+
+func stop_playing() -> void:
+	stops += 1
+	playing = false
+
+
+func is_playing() -> bool:
+	return playing
+
+
+func edit_script_at(path: String, line: int) -> void:
+	opened_scripts.append("%s:%d" % [path, line])
+
+
+func show_in_file_manager(path: String) -> void:
+	shown_in_file_manager.append(path)
+
+
+func has_shortcut(path: String) -> bool:
+	return shortcuts.has(path)
+
+
+func shortcut_events(path: String) -> Array[InputEvent]:
+	var found: Array[InputEvent] = []
+	var kept: Array = shortcuts.get(path, [])
+	found.assign(kept)
+	return found
+
+
+func set_shortcut_events(path: String, events: Array[InputEvent]) -> void:
+	shortcuts[path] = events
+
+
+func editor_setting(name: String) -> Variant:
+	return settings.get(name)
+
+
+func game_window_menu() -> PopupMenu:
+	return game_menu
 
 
 func theme() -> Theme:
@@ -54,6 +145,10 @@ func open_scene(path: String) -> void:
 	opened.append(path)
 
 
+func when_settled(then: Callable) -> void:
+	then.call()
+
+
 func show_main_screen(screen: String) -> void:
 	screens.append(screen)
 
@@ -67,6 +162,26 @@ func selected_nodes() -> Array[Node]:
 
 func select_node(node: Node) -> void:
 	selected = node
+
+
+func edit_script(path: String) -> bool:
+	scripts_edited.append(path)
+	return true
+
+
+func edit_resource(path: String) -> bool:
+	resources_edited.append(path)
+	return true
+
+
+func open_text_file(path: String) -> bool:
+	text_files.append(path)
+	return true
+
+
+func show_animation(player: AnimationPlayer, move: StringName) -> void:
+	animations_shown.append(move)
+	selected = player
 
 
 func has_unsaved_scenes() -> bool:
@@ -97,7 +212,7 @@ func add_over_view(over: Control) -> bool:
 
 
 func preview_box() -> CheckBox:
-	return preview
+	return preview_tick
 
 
 func ground_hit(_from: Vector3, _direction: Vector3, through: Array[Node] = []) -> Variant:
@@ -105,6 +220,34 @@ func ground_hit(_from: Vector3, _direction: Vector3, through: Array[Node] = []) 
 	return hit
 
 
-func open_animation(player: AnimationPlayer, animation: StringName) -> void:
-	animations.append("%s:%s" % [player.name, animation])
-	selected = player
+func view_cameras() -> Array[Camera3D]:
+	return cameras
+
+
+func view_hit(_from: Vector3, _to: Vector3) -> Variant:
+	return hit
+
+
+func add_node_undoably(label: String, parent: Node, node: Node, owner_root: Node,
+		editable: bool) -> void:
+	added.append(label)
+	parent.add_child(node, true)
+	node.owner = owner_root
+	if editable:
+		owner_root.set_editable_instance(node, true)
+
+
+func set_undoably(label: String, _owner_root: Node, changes: Array[Array]) -> void:
+	changed.append(label)
+	for change: Array in changes:
+		var object: Object = change[0]
+		var property: StringName = change[1]
+		object.set(property, change[2])
+
+
+func show_file(path: String) -> void:
+	shown_files.append(path)
+
+
+func preview(path: String, _done: Callable) -> void:
+	previews_asked.append(path)

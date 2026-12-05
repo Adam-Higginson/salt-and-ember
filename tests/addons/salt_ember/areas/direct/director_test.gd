@@ -93,24 +93,24 @@ func test_the_game_frame_shows_until_you_hide_it() -> void:
 
 
 func test_looking_through_a_camera_ticks_godot_s_preview() -> void:
-	_editor.preview = auto_free(CheckBox.new())
+	_editor.preview_tick = auto_free(CheckBox.new())
 	var shot: Node3D = _room.get_node("Shots/Wide") as Node3D
 
 	await _director.look_through(shot)
 
-	assert_bool(_editor.preview.button_pressed).is_true()
+	assert_bool(_editor.preview_tick.button_pressed).is_true()
 	assert_object(_editor.selected).is_same(shot)
 	assert_object(_director.looking()).is_same(shot)
 	_director.stop_looking()
-	assert_bool(_editor.preview.button_pressed).is_false()
+	assert_bool(_editor.preview_tick.button_pressed).is_false()
 	assert_object(_director.looking()).is_null()
 
 
 func test_unticking_preview_by_hand_stops_the_look() -> void:
-	_editor.preview = auto_free(CheckBox.new())
+	_editor.preview_tick = auto_free(CheckBox.new())
 	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)
 
-	_editor.preview.button_pressed = false
+	_editor.preview_tick.button_pressed = false
 
 	assert_object(_director.looking()).is_null()
 
@@ -151,7 +151,7 @@ func test_stop_looking_leaves_a_view_you_have_moved() -> void:
 
 
 func test_a_camera_shot_after_a_marker_leaves_your_view_where_it_is() -> void:
-	_editor.preview = auto_free(CheckBox.new())
+	_editor.preview_tick = auto_free(CheckBox.new())
 	var marker: Node3D = _room.get_node("Shots/Door") as Node3D
 	_choose("Shots/Door")
 	await _director.look_through(marker)
@@ -165,7 +165,7 @@ func test_a_camera_shot_after_a_marker_leaves_your_view_where_it_is() -> void:
 
 
 func test_nothing_new_is_made_while_looking_through_a_shot() -> void:
-	_editor.preview = auto_free(CheckBox.new())
+	_editor.preview_tick = auto_free(CheckBox.new())
 	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)
 
 	assert_object(_director.new_shot("Another")).is_null()
@@ -206,7 +206,8 @@ func test_a_new_move_on_the_selected_shot_opens_in_the_animation_panel() -> void
 
 	assert_bool(_director.new_move("Slow push-in")).is_true()
 
-	assert_array(_editor.animations).contains_exactly(["Moves:slow_push_in"])
+	assert_array(_editor.animations_shown).contains_exactly([&"slow_push_in"])
+	assert_object(_editor.selected).is_same(_room.get_node("Moves"))
 	assert_str(_said.back()).contains("push-in on")
 
 

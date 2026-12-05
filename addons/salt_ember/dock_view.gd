@@ -15,6 +15,8 @@ var _tabs: Dictionary[StringName, Button] = {}
 var _current: StringName = &""
 var _location: Button
 var _unsaved: Label
+var _playing: Label
+var _save_banner: SeBanner
 var _tab_bar: HBoxContainer
 var _host: VBoxContainer
 var _picker: SePicker
@@ -29,6 +31,7 @@ func _init(services: SeServices) -> void:
 	add_theme_constant_override(&"separation", 0)
 	apply_theme()
 	_build_header()
+	_build_save_banner()
 	_tab_bar = HBoxContainer.new()
 	_tab_bar.add_theme_constant_override(&"separation", 0)
 	add_child(_tab_bar)
@@ -44,6 +47,15 @@ func _init(services: SeServices) -> void:
 	services.status_message.connect(_status.say)
 	services.workspace.location_changed.connect(_on_location_changed)
 	services.documents.changed.connect(refresh_saved)
+	services.link.running_changed.connect(_show_playing.unbind(1))
+	services.link.moment_changed.connect(_show_playing.unbind(1))
+	services.link.now_changed.connect(_show_playing)
+	services.save_first.asked.connect(_on_save_asked)
+	services.save_first.settled.connect(_on_save_settled)
+	services.studio.changed.connect(_show_studio)
+	if services.studio.is_workspace() and services.commands.find(SeStudio.CHECKPOINT_COMMAND) != null:
+		_status.set_action(SeCommandButton.new(
+				services.commands, SeStudio.CHECKPOINT_COMMAND, services.editor))
 	_on_location_changed(services.workspace.location)
 	show_area(HOME)
 
@@ -90,6 +102,7 @@ func refresh_saved() -> void:
 	var scenes: bool = _services.editor.has_unsaved_scenes()
 	_status.set_saved(documents, scenes)
 	_unsaved.visible = scenes or not documents.is_empty()
+	_services.saved_state_checked.emit()
 
 
 ## The location chooser the header opens.
@@ -97,9 +110,49 @@ func location_picker() -> SePicker:
 	return _picker
 
 
+## The question "save all first?", when it's up.
+func save_banner() -> SeBanner:
+	return _save_banner
+
+
+## What the location chooser offers: the ones opened lately first, then the
+## rest by name.
+func location_items() -> Array[SePickerItem]:
+	var places: Array[SeCatalogPlaces.Location] = (
+			SeCatalogPlaces.of(_services.catalog).locations())
+	var recent: PackedStringArray = _services.memory.recent_locations()
+	var items: Array[SePickerItem] = []
+	var first: Array[SePickerItem] = []
+	for path: String in recent:
+		for place: SeCatalogPlaces.Location in places:
+			if place.path == path:
+				first.append(_location_item(place, "Recent"))
+	var group: String = "All" if not first.is_empty() else ""
+	for place: SeCatalogPlaces.Location in places:
+		if not recent.has(place.path):
+			items.append(_location_item(place, group))
+	return first + items
+
+
+static func _location_item(place: SeCatalogPlaces.Location, group: String) -> SePickerItem:
+	return SePickerItem.new(place.path, place.title, group, place.path.get_file().get_basename())
+
+
+## The chooser that is open (an area's own, or the location chooser): the one a
+## script or test is working with.
+func open_picker() -> SePicker:
+	for node: Node in find_children("*", "PopupPanel", true, false):
+		var picker: SePicker = node as SePicker
+		if picker != null and picker.visible:
+			return picker
+	return _picker
+
+
 ## What can be seen in the dock, as data: for the [code]Driver[/code] and tests.
 func report() -> Dictionary:
 	var items: Array[Dictionary] = []
+	if _save_banner.visible:
+		items.append(_save_banner.se_report())
 	if _areas.has(_current):
 		_collect(_areas[_current], items)
 	var tabs: Array[String] = []
@@ -108,7 +161,8 @@ func report() -> Dictionary:
 	return {
 		"area": String(_current), "tabs": tabs, "location": _location.text,
 		"unsaved_dot": _unsaved.visible, "items": items,
-		"picker": _picker.se_report(), "status": _status.se_report(),
+		"playing": _playing.visible,
+		"picker": open_picker().se_report(), "status": _status.se_report(),
 		"size": [roundi(size.x), roundi(size.y)], "on_screen": is_visible_in_tree(),
 	}
 
@@ -150,10 +204,63 @@ func _build_header() -> void:
 	_unsaved.mouse_filter = Control.MOUSE_FILTER_PASS
 	_unsaved.visible = false
 	line.add_child(_unsaved)
+	_playing = Label.new()
+	_playing.theme_type_variation = &"SeOk"
+	_playing.text = "▶"
+	_playing.tooltip_text = "The game is running."
+	_playing.mouse_filter = Control.MOUSE_FILTER_PASS
+	_playing.visible = false
+	line.add_child(_playing)
 	_location = Button.new()
 	_location.theme_type_variation = &"SeChip"
 	_location.pressed.connect(func() -> void: _services.commands.run(LOCATION_COMMAND))
 	line.add_child(_location)
+
+
+func _build_save_banner() -> void:
+	_save_banner = SeBanner.new()
+	_save_banner.visible = false
+	add_child(_save_banner)
+
+
+# The game running shows in the header, and the status line says what's on.
+func _show_playing() -> void:
+	var link: SeLink = _services.link
+	_playing.visible = link.running
+	if not link.running:
+		_status.set_segment(&"playing", "")
+		return
+	var story: SeCatalogStory = SeCatalogStory.of(_services.catalog)
+	var talk: SeCatalogStory.Talk = story.conversation(
+			StringName(str(link.now.get("conversation", ""))))
+	var moment: SeCatalogStory.Moment = story.moment(link.moment)
+	_status.set_segment(&"playing", WorkspaceNowPlaying.summary(link.now,
+			talk.title if talk != null else "", moment.title if moment != null else ""))
+
+
+# The footer's last checkpoint and backup, in the user's workspace.
+func _show_studio() -> void:
+	_status.set_segment(&"checkpoint", _services.studio.checkpoint_segment())
+	_status.set_segment(&"backup", _services.studio.backup_segment())
+
+
+func _on_save_asked(names: PackedStringArray, doing: String) -> void:
+	var save: Button = Button.new()
+	save.theme_type_variation = &"SePrimary"
+	save.text = "Save all and continue"
+	save.pressed.connect(_services.save_first.save_all_and_continue)
+	var stop: Button = Button.new()
+	stop.text = "Cancel"
+	stop.pressed.connect(_services.save_first.cancel)
+	var choices: Array[Button] = [save, stop]
+	_save_banner.set_content("Not saved yet: %s. Save everything before %s?"
+			% [", ".join(names), doing], choices)
+	_save_banner.visible = true
+	_services.commands.run(&"dock.show")
+
+
+func _on_save_settled() -> void:
+	_save_banner.visible = false
 
 
 func _build_host() -> void:
@@ -164,6 +271,8 @@ func _build_host() -> void:
 	add_child(scroll)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# So an area that wants the whole height can take it.
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
 		margin.add_theme_constant_override(side, SeStyle.px(SeStyle.SPACE_S))
 	scroll.add_child(margin)
@@ -173,7 +282,7 @@ func _build_host() -> void:
 
 func _register_commands() -> void:
 	_services.commands.add(SeCommand.new(LOCATION_COMMAND, "Choose a location…",
-			_open_location_picker).with_icon(&"World3D").with_tooltip("open another place"))
+			_open_location_picker).with_icon(&"PackedScene").with_tooltip("open another place"))
 
 
 func _build_areas() -> void:
@@ -208,11 +317,7 @@ func _build_areas() -> void:
 
 func _open_location_picker() -> void:
 	var started: int = SePerf.start()
-	var items: Array[SePickerItem] = []
-	for place: SeCatalogPlaces.Location in SeCatalogPlaces.of(_services.catalog).locations():
-		items.append(SePickerItem.new(place.path, place.title, "",
-				place.path.get_file().get_basename()))
-	_picker.set_items(items)
+	_picker.set_items(location_items())
 	if _location.is_visible_in_tree():
 		_picker.open_under(_location)
 	SePerf.report("location chooser", started)

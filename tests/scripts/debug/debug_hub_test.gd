@@ -101,6 +101,15 @@ func test_the_editor_starts_the_moment_it_names() -> void:
 	assert_str(String(hub.started[0].id())).is_equal("home_stew")
 
 
+func test_a_moment_the_editor_starts_reads_the_conversations_afresh() -> void:
+	var hub: StubHub = _hub()
+	var read_before: DialogueTree = DialogueLibrary.find(&"heron")
+
+	hub.start_launch(LaunchRequest.make(&"home_stew"))
+
+	assert_object(DialogueLibrary.find(&"heron")).is_not_same(read_before)
+
+
 func test_a_moment_that_isnt_there_is_reported() -> void:
 	var hub: StubHub = _hub()
 

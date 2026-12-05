@@ -40,6 +40,13 @@ var _section_seen: StringName = &""
 var _music_at: Dictionary[String, StringName] = {}
 
 
+# Listening for conversations starts here, not in _ready: a scene the game starts
+# on (F6, or the main scene) enters the tree before any autoload is ready.
+func _enter_tree() -> void:
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+
+
 func _ready() -> void:
 	# The music goes on while the debug tools hold the game still.
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -47,7 +54,6 @@ func _ready() -> void:
 	music.name = "Music"
 	add_child(music)
 	music.changed.connect(func() -> void: changed.emit())
-	get_tree().node_added.connect(_on_node_added)
 	Game.dialogue.cleared.connect(_on_story_cleared)
 
 

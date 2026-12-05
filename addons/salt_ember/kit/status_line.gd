@@ -13,6 +13,7 @@ var _saved: Label
 var _message: Label
 var _segments: Dictionary[StringName, Label] = {}
 var _timer: Timer
+var _action: Button = null
 
 
 func _init() -> void:
@@ -68,7 +69,19 @@ func set_segment(id: StringName, text: String) -> void:
 		label.theme_type_variation = &"SeSmall"
 		_segments[id] = label
 		_line.add_child(label)
+		if _action != null:
+			_line.move_child(_action, -1)
 	_segments[id].text = "· " + text
+
+
+## Puts [param button] (or nothing, for null) after the line's parts.
+func set_action(button: Button) -> void:
+	if _action != null:
+		_line.remove_child(_action)
+		_action.queue_free()
+	_action = button
+	if button != null:
+		_line.add_child(button)
 
 
 ## Says [param text] for a few seconds.
@@ -85,4 +98,5 @@ func se_report() -> Dictionary:
 	for label: Label in _segments.values():
 		parts.append(label.text)
 	return {"kind": "status", "text": " ".join(parts),
-			"message": _message.text if _message.visible else ""}
+			"message": _message.text if _message.visible else "",
+			"action": _action.text if _action != null else ""}
