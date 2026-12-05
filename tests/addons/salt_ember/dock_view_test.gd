@@ -74,11 +74,11 @@ func test_there_is_nothing_to_continue_at_first() -> void:
 
 func test_the_header_names_the_open_location() -> void:
 	var view: SeDockView = await _view()
-	assert_str(str(view.report()["location"])).is_equal("No location open ▾")
+	assert_str(str(view.report()["location"])).is_equal("No location open")
 
 	_services.location_opened(LOCATION)
 
-	assert_str(str(view.report()["location"])).is_equal("Cove ▾")
+	assert_str(str(view.report()["location"])).is_equal("Cove")
 
 
 func test_a_long_location_name_does_not_widen_the_dock() -> void:

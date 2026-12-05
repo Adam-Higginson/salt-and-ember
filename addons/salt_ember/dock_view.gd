@@ -140,11 +140,8 @@ static func _location_item(place: SeCatalogPlaces.Location, group: String) -> Se
 ## The chooser that is open (an area's own, or the location chooser): the one a
 ## script or test is working with.
 func open_picker() -> SePicker:
-	for node: Node in find_children("*", "PopupPanel", true, false):
-		var picker: SePicker = node as SePicker
-		if picker != null and picker.visible:
-			return picker
-	return _picker
+	var found: SePicker = SePicker.open_in(self)
+	return found if found != null else _picker
 
 
 ## What can be seen in the dock, as data: for the [code]Driver[/code] and tests.
@@ -158,7 +155,7 @@ func report() -> Dictionary:
 	for id: StringName in area_ids():
 		tabs.append(String(id))
 	return {
-		"area": String(_current), "tabs": tabs, "location": _location.text,
+		"area": String(_current), "tabs": tabs, "location": _location_slot.title(),
 		"unsaved_dot": _unsaved.visible, "items": items,
 		"playing": _playing.visible,
 		"picker": open_picker().se_report(), "status": _status.se_report(),

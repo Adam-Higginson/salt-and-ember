@@ -7,7 +7,7 @@ extends Node
 
 var picker: SePicker
 var menu: PopupMenu
-var prompt: SeScriptNamePrompt
+var prompt: SeNamePrompt
 
 var _on_pick: Callable
 var _on_name: Callable
@@ -23,7 +23,7 @@ func _init() -> void:
 	menu = PopupMenu.new()
 	menu.id_pressed.connect(_on_menu_id)
 	add_child(menu)
-	prompt = SeScriptNamePrompt.new()
+	prompt = SeNamePrompt.new()
 	prompt.named.connect(_on_named)
 	add_child(prompt)
 	_player = AudioStreamPlayer.new()
@@ -82,7 +82,7 @@ func choose_menu(label: String) -> bool:
 func ask_name(question: String, button: String, at: Vector2, on_name: Callable,
 		text: String = "") -> void:
 	_on_name = on_name
-	prompt.ask(question, button, at, text)
+	prompt.ask_at(at, question, button, text)
 
 
 ## Plays a recording so it can be heard before it's chosen.

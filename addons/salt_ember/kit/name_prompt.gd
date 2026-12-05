@@ -3,7 +3,8 @@ class_name SeNamePrompt
 extends PopupPanel
 ## Asks for the name of a new thing ("Name the new shot"), in plain words. It
 ## says why a name won't do as it is typed, and Enter accepts it. For a popup
-## under the button that asked, never a window in the middle of the screen.
+## under the button that asked ([method ask]) or at a spot on screen
+## ([method ask_at]), never a window in the middle of the screen.
 
 ## A name that will do was accepted.
 signal named(title: String)
@@ -54,11 +55,10 @@ func _init() -> void:
 ## [param text] is in the field to start with, selected so typing replaces it.
 func ask(anchor: Control, heading: String, accept_label: String, check: Callable,
 		placeholder: String = "", text: String = "") -> void:
-	_heading.text = heading
-	_accept.text = accept_label
-	_check = check
-	_field.placeholder_text = placeholder
-	write(text)
+	_set_up(heading, accept_label, check, placeholder, text)
+	_heading.theme_type_variation = &"SeHeading"
+	_heading.uppercase = true
+	_heading.autowrap_mode = TextServer.AUTOWRAP_OFF
 	if anchor != null and anchor.is_visible_in_tree():
 		var at: Vector2 = anchor.get_screen_position() + Vector2(0, anchor.size.y)
 		popup(Rect2i(Vector2i(at), Vector2i.ZERO))
@@ -66,6 +66,25 @@ func ask(anchor: Control, heading: String, accept_label: String, check: Callable
 	else:
 		popup_centered()
 	_field.select_all()
+
+
+## Asks [param question], a whole sentence, at [param at] on screen, with
+## [param text] in the field. Any name but an empty one will do.
+func ask_at(at: Vector2, question: String, accept_label: String, text: String = "") -> void:
+	_set_up(question, accept_label, Callable(), "", text)
+	_heading.theme_type_variation = &""
+	_heading.uppercase = false
+	_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	popup(Rect2i(Vector2i(at), Vector2i.ZERO))
+	# Deferred: whatever was clicked to ask may still take the focus back.
+	_field.grab_focus.call_deferred()
+	_field.select_all.call_deferred()
+
+
+## Types [param title] and takes it, as the user would.
+func answer(title: String) -> void:
+	write(title)
+	accept()
 
 
 ## Puts [param title] in the field, as if typed.
@@ -89,6 +108,15 @@ func se_report() -> Dictionary:
 	return {"kind": "name", "open": visible, "heading": _heading.text, "text": _field.text,
 			"problem": _problem.text if _problem.visible else "", "accept": _accept.text,
 			"enabled": not _accept.disabled}
+
+
+func _set_up(heading: String, accept_label: String, check: Callable, placeholder: String,
+		text: String) -> void:
+	_heading.text = heading
+	_accept.text = accept_label
+	_check = check
+	_field.placeholder_text = placeholder
+	write(text)
 
 
 func _why_not(title: String) -> String:
