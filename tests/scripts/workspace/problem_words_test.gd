@@ -126,6 +126,82 @@ func test_a_problem_on_a_node_opens_its_location_with_it_selected() -> void:
 	assert_str(said.where).not_contains("res://")
 
 
+func test_what_a_point_does_wrong_is_fixed_in_the_quest_panel() -> void:
+	var finding: StoryReport.Finding = StoryReport.Finding.new()
+	finding.category = "action"
+	finding.place = "res://scenes/x.tscn, node Marks/Doorway (actions)"
+	finding.message = "an action slot is empty"
+
+	var said: ProblemWords.Said = ProblemWords.describe(finding,
+			func(_path: String) -> String: return SCENE_TEXT)
+
+	assert_int(said.target).is_equal(ProblemWords.Target.POINT)
+	assert_str(said.node).is_equal("Marks/Doorway")
+	assert_str(said.sentence).is_equal("One of the things it does is an empty slot.")
+	assert_str(said.where).ends_with("Marks › Doorway")
+
+
+# The messages come from the actions themselves, so new wording fails here.
+func test_everything_an_action_can_get_wrong_has_plain_words() -> void:
+	var registry: StoryRegistry = StoryRegistry.parse(REGISTRY_TEXT + "fact night It is night.\n")
+	var misspelt: SetFlagAction = SetFlagAction.new()
+	misspelt.flag = &"home_fsh"
+	var fact: SetFlagAction = SetFlagAction.new()
+	fact.flag = &"night"
+	var nothing: GiveItemAction = GiveItemAction.new()
+	nothing.item = &"no_such_item"
+	nothing.count = 0
+	var no_file: LanternSaysAction = LanternSaysAction.new()
+	no_file.moment = &"hello"
+	var no_lines: LanternSaysAction = LanternSaysAction.new()
+	no_lines.moment = &"no_such_moment"
+	no_lines.file = &"home_errand"
+	var no_section: PlaySectionAction = PlaySectionAction.new()
+	no_section.cutscene = &"heron"
+	no_section.section = &"no_such_section"
+	var actions: Array[QuestAction] = [SetFlagAction.new(), misspelt, fact, GiveItemAction.new(),
+			nothing, LanternSaysAction.new(), no_file, no_lines, PlaySectionAction.new(),
+			no_section]
+
+	var messages: PackedStringArray = PackedStringArray()
+	for action: QuestAction in actions:
+		messages.append_array(action.problems(null, registry))
+
+	assert_int(messages.size()).is_equal(actions.size() + 1)
+	for message: String in messages:
+		var sentence: String = _sentence("action", message)
+		assert_str(sentence).override_failure_message("no words for: %s" % message) \
+				.not_contains("Action")
+		# A full sentence: a misspelt name goes on to ask "Did you mean ...?".
+		assert_bool(sentence.ends_with(".") or sentence.ends_with("?")).is_true()
+
+
+# Written out: finding a conversation that isn't there logs an error.
+func test_playing_a_conversation_that_has_gone() -> void:
+	assert_str(_sentence("action", "PlaySectionAction: there's no cutscene called 'gone'")) \
+			.is_equal("It plays a conversation called “gone”, which doesn't exist.")
+
+
+# A flag naming a quest's stage is checked as a quest's, but it's the point's to fix.
+func test_a_points_bad_quest_flag_is_fixed_in_the_panel_too() -> void:
+	var finding: StoryReport.Finding = StoryReport.Finding.new()
+	finding.category = "quest"
+	finding.place = "res://scenes/x.tscn, node Marks/Doorway (actions)"
+	finding.message = "quest home_errand has no stage 'fsh'"
+
+	var said: ProblemWords.Said = ProblemWords.describe(finding,
+			func(_path: String) -> String: return SCENE_TEXT)
+
+	assert_int(said.target).is_equal(ProblemWords.Target.POINT)
+
+
+func test_what_a_quest_does_wrong_says_when() -> void:
+	assert_str(_sentence("quest", "stage 'find_fish' on_done: SetFlagAction has no flag")) \
+			.is_equal("After the stage “Find fish”: It sets a flag, but no flag is chosen.")
+	assert_str(_sentence("quest", "on_complete: an action slot is empty")) \
+			.is_equal("When the quest is done: One of the things it does is an empty slot.")
+
+
 func test_something_it_has_no_words_for_is_still_a_sentence() -> void:
 	var finding: StoryReport.Finding = StoryReport.Finding.new()
 	finding.category = "new_kind"
@@ -144,6 +220,14 @@ func _said(talk: String) -> ProblemWords.Said:
 	check.check_scene_text("res://scenes/x.tscn", SCENE_TEXT)
 	check.check_dialogue_text(&"talk", talk)
 	return _first(check, &"", talk)
+
+
+func _sentence(category: String, message: String) -> String:
+	var finding: StoryReport.Finding = StoryReport.Finding.new()
+	finding.category = category
+	finding.place = "res://data/quests/errand.tres"
+	finding.message = message
+	return ProblemWords.describe(finding).sentence
 
 
 func _first(check: StoryCheck, category: StringName, talk: String) -> ProblemWords.Said:

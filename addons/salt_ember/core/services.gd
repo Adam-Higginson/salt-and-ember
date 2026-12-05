@@ -21,6 +21,9 @@ signal history_changed
 signal conversation_wanted(id: StringName, section: StringName, line: int)
 ## The dock has just looked again at what is saved.
 signal saved_state_checked
+## An interaction point at [param path] of the location being opened has
+## something wrong: the Quest panel shows it.
+signal point_wanted(path: String)
 
 ## The Script panel's own command for showing itself.
 const SCRIPT_COMMAND: StringName = &"script.open"
@@ -194,6 +197,11 @@ func open_problem(said: ProblemWords.Said) -> bool:
 			return open_conversation(said.conversation, said.section, said.line)
 		ProblemWords.Target.SCENE:
 			return open_location(said.path, said.node)
+		ProblemWords.Target.POINT:
+			if not open_location(said.path, said.node):
+				return false
+			point_wanted.emit(said.node)
+			return true
 		ProblemWords.Target.SCRIPT:
 			return editor.edit_script(said.path)
 		ProblemWords.Target.RESOURCE:

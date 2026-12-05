@@ -38,6 +38,7 @@ func _init(shared: SeServices) -> void:
 	services.workspace.changed.connect(_emit)
 	services.history_changed.connect(_emit)
 	services.documents.changed.connect(_emit)
+	services.point_wanted.connect(_on_point_wanted)
 	# Choosing another quest or stage changes what the buttons can do.
 	changed.connect(services.commands.refresh)
 
@@ -708,6 +709,12 @@ func _emit() -> void:
 
 func _open_panel() -> void:
 	services.show_panel(PANEL)
+
+
+# A problem with an interaction point was opened: the panel is where it's fixed.
+func _on_point_wanted(path: String) -> void:
+	choose_point(path)
+	_open_panel()
 
 
 func _save_and_say() -> void:

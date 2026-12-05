@@ -18,6 +18,9 @@ enum Target {
 	RESOURCE,
 	## A plain text file, such as the story's list of flags.
 	TEXT_FILE,
+	## An interaction point: its location with it selected, and the Quest panel
+	## on it.
+	POINT,
 }
 
 const DIALOGUE: String = "res://data/dialogue"
@@ -87,11 +90,17 @@ static func _place(said: Said, finding: StoryReport.Finding, reader: Callable) -
 	var extension: String = said.path.get_extension()
 	var name: String = WorkspaceNames.words(said.path.get_file().get_basename())
 	if extension == "tscn":
-		said.target = Target.SCENE
+		# A point's list of actions, whatever is wrong in it.
+		said.target = Target.POINT if finding.category == "action" \
+				or place.ends_with(" (actions)") else Target.SCENE
 		said.where = _location_name(said.path, reader)
 		if not node_name.is_empty():
 			said.node = _node_path(said.path, node_name, reader)
-			said.where += ", %s" % WorkspaceNames.words(node_name)
+			# A path ("Marks/Crate/Point") is said as the part and what it's on.
+			var named: PackedStringArray = PackedStringArray()
+			for part: String in node_name.split("/").slice(-2):
+				named.append(WorkspaceNames.words(part))
+			said.where += ", %s" % " › ".join(named)
 	elif extension == "gd":
 		said.target = Target.SCRIPT
 		said.where = "Game code: %s" % name
@@ -145,7 +154,7 @@ static func _node_path(path: String, node_name: String, reader: Callable) -> Str
 	if text.is_empty():
 		return ""
 	for node: SceneText.SceneNode in SceneText.parse(text).nodes:
-		if node.name == node_name:
+		if node.path == node_name or node.name == node_name:
 			return node.path
 	return ""
 
@@ -196,6 +205,8 @@ static func _sentence(category: String, message: String) -> String:
 			said = _audio_sentence(text, "sound", "^@sound (\\S+):")
 		"quest":
 			said = _quest_sentence(text)
+		"action":
+			said = _action_sentence(text)
 		"flag":
 			said = _flag_sentence(text)
 		"section":
@@ -254,7 +265,55 @@ static func _audio_sentence(text: String, kind: String, used: String) -> String:
 	return ""
 
 
+# What a [QuestAction] says is wrong with it, without its class name: an
+# interaction point's, or one in a quest.
+static func _action_sentence(text: String) -> String:
+	var whole: Dictionary[String, String] = {
+		"an action slot is empty": "One of the things it does is an empty slot.",
+		"SetFlagAction has no flag": "It sets a flag, but no flag is chosen.",
+		"GiveItemAction has no item": "It hands over an item, but none is chosen.",
+		"LanternSaysAction has no moment":
+				"The lantern is to say something, but no line is chosen.",
+		"PlaySectionAction has no cutscene": "It plays a conversation, but none is chosen.",
+	}
+	if whole.has(text):
+		return whole[text]
+	var section: RegExMatch = _regex("^PlaySectionAction: (\\w+)\\.dlg has no section '([^']+)'") \
+			.search(text)
+	if section != null:
+		return "It plays the section “%s” of %s, which doesn't exist." % [
+				section.get_string(2), WorkspaceNames.words(section.get_string(1))]
+	var checks: Array[PackedStringArray] = [
+		["^SetFlagAction flag: '([^']+)' isn't in the registry",
+				"It sets the flag “%s”, which isn't in the story's list."],
+		["^SetFlagAction flag: '([^']+)' is a fact",
+				"It sets “%s”, which the game works out, so it can't be set."],
+		["^GiveItemAction: there's no item called '([^']+)'",
+				"It hands over an item called “%s”, which doesn't exist."],
+		["^GiveItemAction '([^']+)': count", "It hands over no “%s”: the count must be 1 or more."],
+		["^LanternSaysAction '([^']+)': the quest has no Remarks",
+				"The lantern is to say “%s”, but no file of lines is chosen for it."],
+		["^LanternSaysAction: \\S+ has no \\[on ([^\\]]+)\\] lines",
+				"The lantern is to say “%s”, but there are no lines for that."],
+		["^PlaySectionAction: there's no cutscene called '([^']+)'",
+				"It plays a conversation called “%s”, which doesn't exist."],
+	]
+	for check: PackedStringArray in checks:
+		var said: String = _fill(text, check[0], check[1])
+		if not said.is_empty():
+			return said
+	return ""
+
+
 static func _quest_sentence(text: String) -> String:
+	var acting: RegExMatch = _regex("^(?:stage '([^']*)' on_done|on_complete): (.+)$").search(text)
+	if acting != null:
+		var wrong: String = _action_sentence(acting.get_string(2))
+		if not wrong.is_empty():
+			if acting.get_string(1).is_empty():
+				return "When the quest is done: %s" % wrong
+			return "After the stage “%s”: %s" % [
+					WorkspaceNames.words(acting.get_string(1)), wrong]
 	var missing: String = _fill(text, "there's no quest called '([^']+)'",
 			"There's no quest called “%s”.")
 	if not missing.is_empty():

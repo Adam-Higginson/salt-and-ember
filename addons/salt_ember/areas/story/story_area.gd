@@ -354,6 +354,9 @@ func _problem_row(finding: StoryReport.Finding) -> SeMessageRow:
 			&"StatusError" if finding.is_error() else &"StatusWarning"))
 	row.set_hint("%s\n%s\n%s" % [said.sentence, finding.message, finding.place])
 	row.activated.connect(services.open_problem.bind(said))
+	if said.target == ProblemWords.Target.POINT:
+		row.add_action(services.editor.icon(&"Edit"), "Fix in the Quest panel",
+				services.open_problem.bind(said))
 	return row
 
 

@@ -161,6 +161,29 @@ func test_a_point_s_words_and_what_it_does_can_be_changed_and_undone() -> void:
 	assert_str(point.prompt).is_equal("Look at the crate")
 
 
+func test_a_point_with_something_wrong_opens_the_quest_panel_on_it() -> void:
+	_editor.selected = _crate
+	_desk.new_point()
+	var path: String = _desk.point_path
+	_desk.point_path = ""
+	_desk.view = SeQuestDesk.View.QUEST
+	_services.add_panel(SeQuestDesk.PANEL, "Quest",
+			func() -> Control: return Control.new())
+	var asked: Array[StringName] = []
+	_services.panel_requested.connect(func(id: StringName) -> void: asked.append(id))
+	var said: ProblemWords.Said = ProblemWords.Said.new()
+	said.target = ProblemWords.Target.POINT
+	said.path = _editor.root_path
+	said.node = path
+
+	assert_bool(_services.open_problem(said)).is_true()
+
+	assert_int(_desk.view).is_equal(SeQuestDesk.View.POINT)
+	assert_str(_desk.point_path).is_equal(path)
+	assert_array(asked).contains_exactly([SeQuestDesk.PANEL])
+	_services.shutdown()
+
+
 func test_reaching_a_mark_makes_a_trigger_there_with_a_registered_flag() -> void:
 	_desk.create_quest("Fetch the lantern oil")
 	_desk.add_stage("Go to the window")
