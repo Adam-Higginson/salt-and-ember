@@ -216,6 +216,38 @@ func test_cancelling_the_question_saves_and_plays_nothing() -> void:
 	assert_array(_editor.played).is_empty()
 
 
+func test_playing_from_the_panel_brings_it_back_from_output() -> void:
+	var panel: SeScriptPanel = _open()
+	var asked: Array[bool] = []
+	panel.show_requested.connect(func() -> void: asked.append(true))
+
+	_run(SeScriptPanel.COMMAND_PLAY)
+	await get_tree().process_frame
+
+	assert_int(asked.size()).is_equal(1)
+
+
+func test_it_comes_back_after_the_question_only_if_the_game_started() -> void:
+	var panel: SeScriptPanel = _open()
+	var asked: Array[bool] = []
+	panel.show_requested.connect(func() -> void: asked.append(true))
+	_run(SeScriptPanel.COMMAND_LINE)
+
+	_run(SeScriptPanel.COMMAND_PLAY)
+	_services.save_first.cancel()
+	await get_tree().process_frame
+
+	assert_array(asked).is_empty()
+
+	_run(SeScriptPanel.COMMAND_PLAY)
+	await get_tree().process_frame
+	assert_array(asked).is_empty()
+	_services.save_first.save_all_and_continue()
+	await get_tree().process_frame
+
+	assert_int(asked.size()).is_equal(1)
+
+
 func test_the_line_the_running_game_plays_is_filled_as_it_moves_on() -> void:
 	var panel: SeScriptPanel = _open()
 	_services.link.session_started()

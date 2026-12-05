@@ -417,7 +417,8 @@ func play() -> void:
 		services.say("No moment plays %s yet, so there's nowhere to play it."
 				% _document.title, true)
 		return
-	services.player.play(moment.id, "%s.%s" % [_conversation, _section])
+	if services.player.play(moment.id, "%s.%s" % [_conversation, _section]):
+		_stay_in_view()
 
 
 ## Has the running game play its last cutscene or conversation again. It reads
@@ -993,6 +994,26 @@ func _choose() -> void:
 func _show_self() -> void:
 	show_requested.emit()
 	build()
+
+
+# Godot turns the bottom panel to Output as a game starts, which would hide the
+# line being played and the monitor following it, so the panel comes back. With
+# something unsaved the start waits for the answer, and so does this.
+func _stay_in_view() -> void:
+	if not services.save_first.is_asking():
+		_come_back.call_deferred()
+	elif not services.save_first.settled.is_connected(_on_play_settled):
+		services.save_first.settled.connect(_on_play_settled, CONNECT_ONE_SHOT)
+
+
+# Deferred: "Save all and continue" starts the game after saying it's settled.
+func _on_play_settled() -> void:
+	_come_back.call_deferred()
+
+
+func _come_back() -> void:
+	if services.player.is_running():
+		_show_self()
 
 
 # The workspace's conversation, for an area that has just chosen one.

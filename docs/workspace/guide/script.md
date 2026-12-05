@@ -47,7 +47,7 @@ The picture beside the cards. Click a card to see its shot.
 - **⚠ on a chip:** it names something the game can't find. Hover to see why.
 - **Sections:** click one to go to it. Right-click to **Rename…** (everything that goes to it follows) or remove it.
 
-While the game runs, the card it is playing is filled in orange and scrolls into view. This shows only while the panel is on the conversation and section being played: it never switches for you.
+Godot turns the bottom panel to its Output as a game starts; **▶ Play this section** brings the Script panel straight back. While the game runs, the card it is playing is filled in orange and scrolls into view. This shows only while the panel is on the conversation and section being played: it never switches for you.
 
 Pickers list the shots, marks and moves of the place where the conversation plays.
 
