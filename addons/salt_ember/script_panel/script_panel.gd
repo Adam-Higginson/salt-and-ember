@@ -43,8 +43,6 @@ const MIN_HEIGHT: int = 260
 
 var services: SeServices
 var popups: SeScriptPopups
-## Where "Play this section" leaves its note; tests give their own.
-var launch_path: String = LaunchRequest.PATH
 
 var _flows: SeScriptFlows
 var _document: SeDlgDocument = null
@@ -256,6 +254,7 @@ func _open(id: StringName, path: String, at_section: StringName) -> bool:
 	_selected = 0
 	_comparing = false
 	_shown_key = ""
+	_publish_line()
 	if next != null:
 		services.documents.add(next)
 		next.typing = _cards.pending
@@ -322,6 +321,7 @@ func show_line(line_id: int, edit: bool = false) -> void:
 
 func select_card(card_id: int) -> void:
 	_selected = card_id
+	_publish_line()
 	_selected_at = ScriptView.index_of(cards_now(), card_id)
 	if _cards != null:
 		_cards.select(card_id)
@@ -376,28 +376,18 @@ func redo() -> void:
 	_step_through(false)
 
 
-## Saves and plays the open section, in the moment that runs this conversation
-## (or any moment where it plays).
+## Plays the open section, in the moment that runs this conversation (or any
+## moment where it plays). [SePlayer] starts it, so anything not saved, this
+## conversation too, is asked about first.
 func play() -> void:
 	if _document == null or not _commit_typing():
-		return
-	if _document.is_dirty() and _document.save() != OK:
-		services.say("Not played: %s couldn't be saved." % _document.title, true)
-		_queue_refresh()
 		return
 	var moment: SeCatalogStory.Moment = _moment_to_play()
 	if moment == null:
 		services.say("No moment plays %s yet, so there's nowhere to play it."
 				% _document.title, true)
 		return
-	var request: LaunchRequest = LaunchRequest.make(moment.id,
-			"%s.%s" % [_conversation, _section])
-	if request.write(launch_path) != OK:
-		services.say("Couldn't leave the note that says where to start.", true)
-		return
-	services.say("Playing %s: %s." % [_document.title,
-			WorkspaceNames.words(String(_section))])
-	services.editor.play_scene(moment.scene)
+	services.player.play(moment.id, "%s.%s" % [_conversation, _section])
 
 
 ## "Compare": the unsaved conversation against what's on disk.
@@ -592,7 +582,7 @@ func _add_commands() -> void:
 			.when(func() -> bool: return _document != null and _document.can_redo()))
 	commands.add(SeCommand.new(COMMAND_PLAY, "Play this section", play)
 			.with_icon(&"Play")
-			.with_tooltip("save, then start the game at this conversation")
+			.with_tooltip("start the game at this section; asks before saving")
 			.when(_writable))
 	var adds: Array[Array] = [
 		[COMMAND_LINE, "Add a line", _flows.add_line],
@@ -745,6 +735,7 @@ func _draw_cards() -> void:
 		_scroll.set_deferred(&"scroll_vertical", at)
 	if _selected != 0 and card_by_id(_selected) == null:
 		_selected = 0
+	_publish_line()
 	_cards.select(_selected)
 	if _edit_next != 0:
 		_cards.edit(_edit_next)
@@ -944,6 +935,14 @@ func _commit_typing() -> bool:
 	return taken
 
 
+# Other areas write into the chosen line (a sound, say), so it's only said while
+# the workspace means the conversation and section shown here.
+func _publish_line() -> void:
+	var shown: bool = _document != null and services.workspace.section == _section
+	shown = shown and services.workspace.conversation == _conversation
+	services.workspace.set_line(_selected if shown else 0)
+
+
 # An undo, or taking what's on disk, can take the open section away.
 func _keep_to_a_section() -> void:
 	if _document == null or _document.model.section_named(_section) != null:
@@ -995,12 +994,12 @@ func _moment_to_play() -> SeCatalogStory.Moment:
 			.moments_running(_conversation)
 	var here: String = services.workspace.location
 	for moment: SeCatalogStory.Moment in running:
-		if moment.scene == here and not here.is_empty():
+		if not here.is_empty() and services.player.scene_of(moment.id) == here:
 			return moment
 	if not running.is_empty():
 		return running[0]
 	for moment: SeCatalogStory.Moment in SeCatalogStory.of(services.catalog).moments():
-		if moment.scene == here and not here.is_empty():
+		if not here.is_empty() and services.player.scene_of(moment.id) == here:
 			return moment
 	return null
 
