@@ -40,9 +40,13 @@ func test_a_change_is_unsaved_until_it_is_undone_or_saved() -> void:
 	assert_str(document.quest.title).is_equal("Lantern oil")
 	_editor.history.redo()
 	assert_bool(document.is_dirty()).is_true()
+	var written: Array[SeDocument] = []
+	document.written.connect(func(saved: SeDocument) -> void: written.append(saved),
+			CONNECT_ONE_SHOT)
 
 	assert_int(document.save()).is_equal(OK)
 	assert_bool(document.is_dirty()).is_false()
+	assert_int(written.size()).is_equal(1)
 
 
 func test_stages_are_added_with_ids_from_their_titles_and_can_be_undone() -> void:
