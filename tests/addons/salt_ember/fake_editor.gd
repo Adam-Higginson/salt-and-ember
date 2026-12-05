@@ -32,6 +32,8 @@ var scripts_edited: Array[String] = []
 var resources_edited: Array[String] = []
 var text_files: Array[String] = []
 var animations_shown: Array[StringName] = []
+## The changes made, so a test can undo and redo them.
+var history: UndoRedo = null
 ## Each [label, target, do method, undo method, args] put in the undo history.
 var undoables: Array[Array] = []
 var files_updated: Array[String] = []
@@ -183,18 +185,25 @@ func view_hit(_from: Vector3, _to: Vector3) -> Variant:
 func add_node_undoably(label: String, parent: Node, node: Node, owner_root: Node,
 		editable: bool) -> void:
 	added.append(label)
-	parent.add_child(node, true)
-	node.owner = owner_root
+	_history().create_action(label)
+	history.add_do_method(parent.add_child.bind(node, true))
+	history.add_do_property(node, &"owner", owner_root)
 	if editable:
-		owner_root.set_editable_instance(node, true)
+		history.add_do_method(owner_root.set_editable_instance.bind(node, true))
+	history.add_do_reference(node)
+	history.add_undo_method(parent.remove_child.bind(node))
+	history.commit_action()
 
 
 func set_undoably(label: String, _owner_root: Node, changes: Array[Array]) -> void:
 	changed.append(label)
+	_history().create_action(label)
 	for change: Array in changes:
 		var object: Object = change[0]
 		var property: StringName = change[1]
-		object.set(property, change[2])
+		history.add_do_property(object, property, change[2])
+		history.add_undo_property(object, property, object.get(property))
+	history.commit_action()
 
 
 func show_file(path: String) -> void:
@@ -203,3 +212,29 @@ func show_file(path: String) -> void:
 
 func preview(path: String, _done: Callable) -> void:
 	previews_asked.append(path)
+
+
+func commit(label: String, _context: Object, make: Callable, unmake: Callable) -> void:
+	_history().create_action(label)
+	history.add_do_method(make)
+	history.add_undo_method(unmake)
+	history.commit_action()
+
+
+## Drops the changes. Their steps hold what made them, which holds this
+## editor: a suite calls this after each test so that all of it goes.
+func forget_history() -> void:
+	if history != null:
+		history.free()
+		history = null
+
+
+func _history() -> UndoRedo:
+	if history == null:
+		history = UndoRedo.new()
+	return history
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and history != null:
+		history.free()

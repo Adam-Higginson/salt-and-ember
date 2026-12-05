@@ -1,6 +1,21 @@
 extends GameTestSuite
 ## The Driver works the dock through request files, for testing the real editor.
 
+
+# A bottom panel's content with a picker of its own.
+class PickerContent:
+	extends VBoxContainer
+	var _picker: SePicker = SePicker.new()
+
+
+	func _init() -> void:
+		add_child(_picker)
+
+
+	func picker() -> SePicker:
+		return _picker
+
+
 var _editor: SeFakeEditor
 var _services: SeServices
 var _view: SeDockView
@@ -93,3 +108,56 @@ func test_a_request_file_is_answered_under_the_same_name() -> void:
 	var reply: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(answer))
 	assert_bool(reply["ok"]).is_true()
 	assert_bool(FileAccess.file_exists(_folder.path_join("inbox/one.json"))).is_false()
+
+
+func test_choose_goes_to_a_bottom_panel_s_picker_while_it_is_up() -> void:
+	var panel: SePanel = _services.add_panel(&"fixture", "Fixture",
+			func() -> Control: return PickerContent.new())
+	auto_free(panel)
+	add_child(panel)
+	var content: PickerContent = panel.content()
+	var picked: Array[String] = []
+	content.picker().picked.connect(func(id: String) -> void: picked.append(id))
+	var offered: Array[SePickerItem] = [SePickerItem.new("one", "One")]
+	content.picker().set_items(offered)
+	assert_object(panel.open_picker()).is_null()
+	content.picker().open_under(panel)
+	assert_object(panel.open_picker()).is_same(content.picker())
+
+	var reply: Dictionary = await _driver.answer({"do": "choose", "id": "one"})
+
+	assert_bool(reply["ok"]).is_true()
+	assert_array(picked).contains_exactly(["one"])
+
+
+func test_a_name_is_typed_into_a_name_row_on_a_panel() -> void:
+	var panel: SePanel = _services.add_panel(&"names", "Names",
+			func() -> Control: return SeNameRow.new("Name it", "Make"))
+	auto_free(panel)
+	add_child(panel)
+	var row: SeNameRow = panel.content()
+	var given: Array[String] = []
+	row.named.connect(func(text: String) -> void: given.append(text))
+
+	var reply: Dictionary = await _driver.answer(
+			{"do": "name", "placeholder": "Name it", "text": "Oil"})
+
+	assert_bool(reply["ok"]).is_true()
+	assert_array(given).contains_exactly(["Oil"])
+	assert_str(str((await _driver.answer({"do": "name", "placeholder": "Other",
+			"text": "x"}))["error"])).contains("No name field")
+
+
+func test_choose_goes_to_a_chooser_an_area_has_open_in_the_dock() -> void:
+	var chooser: SePicker = SePicker.new()
+	_view.add_child(chooser)
+	var picked: Array[String] = []
+	chooser.picked.connect(func(id: String) -> void: picked.append(id))
+	var offered: Array[SePickerItem] = [SePickerItem.new("one", "One")]
+	chooser.set_items(offered)
+	chooser.open_under(_view)
+
+	var reply: Dictionary = await _driver.answer({"do": "choose", "id": "one"})
+
+	assert_bool(reply["ok"]).is_true()
+	assert_array(picked).contains_exactly(["one"])

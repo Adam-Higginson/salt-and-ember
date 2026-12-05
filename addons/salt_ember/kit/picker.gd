@@ -122,6 +122,8 @@ func _fill(query: String) -> void:
 			if not groups.has(item.group):
 				var heading: TreeItem = _tree.create_item(root)
 				heading.set_text(0, item.group.to_upper())
+				# A heading says more than half the width has room for.
+				heading.set_expand_right(0, true)
 				heading.set_selectable(0, false)
 				heading.set_selectable(1, false)
 				heading.set_custom_color(0, Color(SeStyle.EMBER, 0.8))

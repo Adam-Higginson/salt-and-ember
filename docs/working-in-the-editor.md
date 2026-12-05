@@ -663,8 +663,9 @@ A stage can wait for more than your own flags:
 | One section of it heard | `talked.workshop.again` |
 | Something on the toolbar | `holds.herbs` (a file's name in `data/items`) |
 | Walking into a box | the **Done** flag of a trigger |
-| Pressing E on something | the **Done** flag of an interaction point |
+| Pressing E on something | the **Done** flag of an interaction point, or choose the point in the [Quest panel](workspace/guide/quests.md), which needs no flag |
 
+- **Easier:** the [Quest panel](workspace/guide/quests.md) makes and edits all of this from lists, without typing names.
 - **Start one** with `@quest start <id>` in a `.dlg`, or by filling in **Starts When**.
 - **Move it on** by setting the flag a stage waits for: `set <flag>` in a `.dlg`, or a trigger's **Done**.
 - **Add a flag** to `data/story/registry.txt` before you use it. Flags start with `home_`, `ship_` or `cove_`.
@@ -684,7 +685,7 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 | `activity_spot.tscn` | A place where someone does something | **Activity** (a tag, such as `sit`), **Animation** |
 | `npc.tscn` | A person who follows a schedule | Add `ScheduleRow` nodes under its `Schedule`: **When**, **Window**, **Activity**. The last row that matches wins |
 
-- **An interaction point** goes where the thing is: drag it onto the thing in the scene tree, and it sits where the thing does. The orange box is where the player's reach must be; make **Reach Size** bigger than the thing it sits on. Its **Done** flag is set as it is used, so a stage waiting for that flag finishes as the conversation starts. To finish when the talk ends, have the stage wait for `talked.<file>.<section>` instead.
+- **An interaction point** goes where the thing is: drag it onto the thing in the scene tree, and it sits where the thing does. The orange box is where the player's reach must be; make **Reach Size** bigger than the thing it sits on. Its **Done** flag is set as it is used, and it also remembers being used (`once.<its id>`, which the [Quest panel](workspace/guide/quests.md) waits for when you choose the point), even when it repeats. So a stage waiting for either finishes as the conversation starts. To finish when the talk ends, have the stage wait for `talked.<file>.<section>` instead.
 - **ID** fills itself in. If you copy a node with Ctrl+D, both show a triangle; clear the copy's **ID** and it gets a new one.
 - **To resize a trigger's box:** right-click the trigger > **Editable Children**, select `Shape`, click its shape in the Inspector and choose **Make Unique**, then drag the handles. Without Make Unique every trigger changes size together.
 - **If a speech spot stays silent:** the person in **Who** isn't in this scene, or is busy. Nothing warns you.
@@ -725,6 +726,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Audio](workspace/guide/audio.md): hear music and sounds, and put them into conversations and onto timelines.
 - [Play](workspace/guide/play.md): start the game at any moment, see what is playing, and read what went wrong.
 - [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
+- [Quests](workspace/guide/quests.md): quests, stages and "press E here" points, chosen from lists.
 - [Studio](workspace/guide/studio.md): checkpoints, the backup and updates, in your workspace.
 
 ## Known limits (4 December 2026)

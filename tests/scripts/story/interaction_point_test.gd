@@ -53,7 +53,8 @@ func test_a_repeating_point_can_be_used_again() -> void:
 	point.repeat = true
 	assert_bool(point.use_for(null)).is_true()
 	assert_bool(point.use_for(null)).is_true()
-	assert_bool(Game.dialogue.is_set(&"once.p1")).is_false()
+	# Still remembered as used, for a quest waiting for it.
+	assert_bool(Game.dialogue.is_set(&"once.p1")).is_true()
 
 
 func test_it_waits_for_what_it_requires() -> void:
@@ -64,10 +65,22 @@ func test_it_waits_for_what_it_requires() -> void:
 	assert_bool(point.is_ready_to_use()).is_true()
 
 
-func test_a_point_with_nothing_to_do_offers_nothing() -> void:
+func test_a_point_with_nothing_to_do_and_no_id_offers_nothing() -> void:
 	var point: InteractionPoint = _point(&"")
+	point.id = &""
 	assert_bool(point.is_ready_to_use()).is_false()
 	assert_str(" ".join(point._get_configuration_warnings())).contains("does nothing")
+
+
+func test_a_bare_point_can_still_be_used_for_a_quest_to_wait_on() -> void:
+	var point: InteractionPoint = _point(&"")
+	assert_str(point.prompt_for()).is_equal("Look in the crate")
+
+	assert_bool(point.use_for(null)).is_true()
+
+	assert_bool(Game.dialogue.is_set(&"once.p1")).is_true()
+	assert_bool(point.is_ready_to_use()).is_false()
+	assert_array(Array(point._get_configuration_warnings())).is_empty()
 
 
 func test_its_actions_run() -> void:

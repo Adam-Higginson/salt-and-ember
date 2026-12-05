@@ -165,11 +165,14 @@ func _name_problems(name: StringName, place: String, found: PackedStringArray) -
 	if parts[0] == "holds" and parts.size() == 2:
 		if not FileAccess.file_exists("res://data/items/%s.tres" % parts[1]):
 			found.append("%s: there's no item called '%s'" % [place, parts[1]])
-	elif parts[0] == "talked" and parts.size() == 3:
-		var tree: DialogueTree = DialogueLibrary.find(StringName(parts[1]))
-		if tree == null:
+	elif parts[0] == "talked" and (parts.size() == 2 or parts.size() == 3):
+		# Looked for first: DialogueLibrary prints an error for a missing file.
+		if not FileAccess.file_exists(
+				"%s/%s%s" % [DialogueLibrary.FOLDER, parts[1], DialogueLibrary.ENDING]):
 			found.append("%s: there's no conversation called '%s'" % [place, parts[1]])
-		elif not tree.has_section(StringName(parts[2])):
+			return
+		var tree: DialogueTree = DialogueLibrary.find(StringName(parts[1]))
+		if parts.size() == 3 and tree != null and not tree.has_section(StringName(parts[2])):
 			found.append("%s: %s.dlg has no section '%s'" % [place, parts[1], parts[2]])
 
 

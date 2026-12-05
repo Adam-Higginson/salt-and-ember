@@ -36,6 +36,7 @@ func waiting() -> PackedStringArray:
 ## Does [param then] now if everything is saved; otherwise asks first. Returns
 ## whether it was done at once.
 func run(then: Callable, doing: String = "going on") -> bool:
+	_documents.gather()
 	var names: PackedStringArray = waiting()
 	if names.is_empty():
 		_then = Callable()

@@ -22,6 +22,11 @@ func _get_unsaved_status(for_scene: String) -> String:
 	return _host.unsaved_status(for_scene) if _host != null else ""
 
 
+func _apply_changes() -> void:
+	if _host != null:
+		_host.apply_changes()
+
+
 func _save_external_data() -> void:
 	if _host != null:
 		_host.save_all()
