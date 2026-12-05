@@ -79,9 +79,11 @@ func register_commands(commands: SeCommands) -> void:
 	commands.add(SeCommand.new(SHOW_HIDDEN, "Show known messages", ask.bind(&"toggle_hidden"))
 			.with_tooltip("list the messages that don't matter too"))
 	update_keys()
-	services.link.running_changed.connect(commands.refresh.unbind(1))
-	services.link.broken_changed.connect(commands.refresh.unbind(1))
-	services.link.moment_changed.connect(commands.refresh.unbind(1))
+	# Not commands.refresh itself: Godot refuses a second connection of it, and
+	# others make one.
+	services.link.running_changed.connect(_on_game_changed.unbind(1))
+	services.link.broken_changed.connect(_on_game_changed.unbind(1))
+	services.link.moment_changed.connect(_on_game_changed.unbind(1))
 	services.link.problems_changed.connect(_on_problems_changed)
 	services.link.picture_taken.connect(_on_picture_taken)
 
@@ -172,6 +174,11 @@ func _after_keys_changed(said: String) -> void:
 	services.commands.refresh()
 	_tell_panel(&"keys_changed")
 	services.say(said)
+
+
+# Whether a command can be done depends on the game that is running.
+func _on_game_changed() -> void:
+	services.commands.refresh()
 
 
 # What the panel shows, if it is made, has changed.

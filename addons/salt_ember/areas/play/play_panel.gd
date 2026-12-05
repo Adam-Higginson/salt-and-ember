@@ -456,6 +456,8 @@ func _on_picked(id: String) -> void:
 ## The area has moved Godot's keys, or put them back.
 func keys_changed() -> void:
 	if is_built():
+		# A button doesn't read its command's tooltip again by itself.
+		_update_keys()
 		_show_keys()
 
 
