@@ -2,10 +2,10 @@
 class_name SeCueEditor
 extends RefCounted
 ## Puts audio cues into conversations, through the lossless dialogue model, and
-## takes them back. Each cue added is one step of undo.
+## takes them back. Each cue added is one step of the editor's undo.
 ##
 ## A conversation the Script panel has open takes the cue as its own unsaved
-## work and undo step (see [member shared]). Otherwise the file is saved as the
+## work, and as a step of its undo too (see [member shared]). Otherwise the file is saved as the
 ## cue goes in, so Play hears it straight away.
 ##
 ## It only writes a file that is still as it was read, and only undoes over its
@@ -129,10 +129,10 @@ func describe_line(line: DlgLine) -> String:
 
 
 ## Puts the cue [param verb] [param args] before the line of [param spot] in
-## the conversation at [param path]. In a conversation the Script panel has open
-## it is one unsaved step there; otherwise the file is saved and one step is
-## recorded with [param undo] (the editor's, so Ctrl+Z takes it out). Returns
-## what was added, or null with [member last_error] saying why not.
+## the conversation at [param path], unsaved if the Script panel has it open and
+## saved if not, and records one step with [param undo] (the editor's, so Ctrl+Z
+## takes it out). Returns what was added, or null with [member last_error]
+## saying why not.
 func add(path: String, spot: Spot, verb: StringName, args: PackedStringArray,
 		undo: SeAudioUndo) -> Added:
 	last_error = ""
@@ -178,8 +178,9 @@ func add(path: String, spot: Spot, verb: StringName, args: PackedStringArray,
 		step.take(back, document)
 		step.focus_id = spot.id if spot.id != END_ID else document.focus_id
 		held.take(step)
-	elif undo != null:
-		# The file is already written: nothing is left to save.
+	if undo != null:
+		# Nothing of Godot's is left to save: the file is written, or the Script
+		# panel counts it as its own unsaved work.
 		undo.create_action("Add %s" % added.words, self, false)
 		undo.do_method(self, &"put_back", [added])
 		undo.undo_method(self, &"take_back", [added])
@@ -207,7 +208,11 @@ func take_back(added: Added) -> bool:
 
 ## Puts [param added] back after [method take_back].
 func put_back(added: Added) -> bool:
-	if added == null or added.applied or added.redo_edit == null:
+	if added == null or added.applied:
+		return true
+	if added.shared != null:
+		return _put_back_open(added)
+	if added.redo_edit == null:
 		return true
 	var undo: DlgEdit = _step(added, added.redo_edit)
 	if undo == null:
@@ -243,29 +248,54 @@ func sync_shared() -> void:
 # own undo while the Script panel still has it, else (saved and closed since)
 # by putting the file back, if nothing else has changed it.
 func _take_back_open(added: Added) -> bool:
-	var held: SeDlgDocument = _open_in_script(added.path)
-	if held == added.shared:
-		if not _take_typing(held) or held.model.to_bytes() != added.after:
-			return _cannot("The conversation has changed since. Undo it in the Script panel.")
-		if held.undo() < 0:
-			return _cannot("That can't be undone here. Undo it in the Script panel.")
-	else:
-		var file: FileAccess = null
-		if FileAccess.get_file_as_bytes(added.path) == added.after:
-			file = FileAccess.open(added.path, FileAccess.WRITE)
-		if file == null:
-			return _cannot("%s has changed since, so that can't be undone here."
-					% added.path.get_file())
-		file.store_buffer(added.before)
-		file.close()
+	if not _step_open(added, added.after, added.before, false):
+		return false
 	added.applied = false
 	if last_added == added:
 		last_added = null
-	if _in_script == added:
-		_in_script = null
+	changed.emit()
+	return true
+
+
+func _put_back_open(added: Added) -> bool:
+	if not _step_open(added, added.before, added.after, true):
+		return false
+	added.applied = true
+	last_added = added
+	_in_script = added
+	changed.emit()
+	return true
+
+
+# Changes the conversation from [param from] to [param to], and only from
+# exactly that: anything done to it since is left alone.
+func _step_open(added: Added, from: PackedByteArray, to: PackedByteArray, redo: bool) -> bool:
+	var held: SeDlgDocument = _open_in_script(added.path)
+	if held == added.shared:
+		if not _take_typing(held) or held.model.to_bytes() != from:
+			return _cannot("The conversation has changed since. Undo it in the Script panel.")
+		var stepped: int = held.redo() if redo else held.undo()
+		if stepped >= 0 and held.model.to_bytes() == to:
+			last_error = ""
+			last_path = added.path
+			return true
+		# Its history had something else next: put that back as it was.
+		if stepped >= 0:
+			if redo:
+				held.undo()
+			else:
+				held.redo()
+		return _cannot("That can't be done here any more. Use the Script panel's own undo.")
+	var file: FileAccess = null
+	if FileAccess.get_file_as_bytes(added.path) == from:
+		file = FileAccess.open(added.path, FileAccess.WRITE)
+	if file == null:
+		return _cannot("%s has changed since, so that can't be undone here."
+				% added.path.get_file())
+	file.store_buffer(to)
+	file.close()
 	last_error = ""
 	last_path = added.path
-	changed.emit()
 	return true
 
 

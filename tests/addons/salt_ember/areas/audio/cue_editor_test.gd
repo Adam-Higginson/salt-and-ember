@@ -149,8 +149,29 @@ func test_a_cue_goes_into_the_open_conversation_and_leaves_the_file_alone() -> v
 	assert_str(_in(held)).contains("@music sunset_sit 2.0")
 	assert_str(_text()).is_equal(before)
 	assert_str(held.undo_label()).is_equal("Add cue")
-	# Nothing in Godot's own history: the Script panel's has it.
-	assert_bool(_undo.undo()).is_false()
+
+
+func test_the_editor_s_ctrl_z_and_redo_work_on_the_open_conversation_too() -> void:
+	var held: SeDlgDocument = _held_open()
+	_add("Fisher: Sit down.", &"sunset_sit")
+
+	assert_bool(_undo.undo()).is_true()
+	assert_str(_in(held)).not_contains("@music")
+	assert_bool(_undo.redo()).is_true()
+	assert_str(_in(held)).contains("@music sunset_sit 2.0")
+
+
+func test_redo_does_not_bring_back_something_else() -> void:
+	var held: SeDlgDocument = _held_open()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	_cues.take_back(added)
+	# Another change in the Script panel, then undone there.
+	held.take(ScriptEdits.add_cue(held.model, &"yes", null, &"sound", PackedStringArray(["bells"])))
+	held.undo()
+
+	assert_bool(_cues.put_back(added)).is_false()
+
+	assert_str(_in(held)).not_contains("@sound").not_contains("@music")
 
 
 func test_taking_it_back_undoes_it_in_the_open_conversation() -> void:
