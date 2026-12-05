@@ -87,6 +87,15 @@ func is_ticking() -> bool:
 	return not _timer.is_stopped()
 
 
+func se_report() -> Dictionary:
+	var buttons: Array[String] = []
+	for button: SeCommandButton in [_play, _stop, _replay] as Array[SeCommandButton]:
+		if button.visible:
+			buttons.append(button.text)
+	return {"kind": "now_playing", "text": _music.text,
+			"sounds": _sounds.text if _sounds.visible else "", "buttons": buttons}
+
+
 func _line(variation: StringName) -> Label:
 	var label: Label = Label.new()
 	label.theme_type_variation = variation
