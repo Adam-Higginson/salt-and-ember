@@ -8,7 +8,7 @@ const GROUPS: PackedStringArray = [
 	WorldLook.SKY, WorldLook.EVENING, WorldLook.TIME, WorldLook.WEATHER,
 ]
 
-var _area: SeWorldArea
+var _area: SeWorldPanel
 var _none: SeNotice
 var _banner: SeBanner
 var _painted_heading: SeSectionHeader
@@ -22,7 +22,7 @@ var _listed: String = "-"
 var _banner_shown: String = "-"
 
 
-func _init(area: SeWorldArea) -> void:
+func _init(area: SeWorldPanel) -> void:
 	_area = area
 	var services: SeServices = area.services
 	add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))

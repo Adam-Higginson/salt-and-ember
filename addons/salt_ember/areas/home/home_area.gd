@@ -53,9 +53,10 @@ func _continue() -> void:
 		return
 	if not moment.is_empty():
 		services.workspace.set_moment(StringName(moment))
+	if section.is_empty():
+		section = "start"
 	if not conversation.is_empty():
-		services.workspace.set_conversation(
-				StringName(conversation), StringName(section if not section.is_empty() else "start"))
+		services.workspace.set_conversation(StringName(conversation), StringName(section))
 	if area_info(services, StringName(last_area)) != null:
 		services.show_area(StringName(last_area))
 	# The Script panel, if there is one, shows the conversation you were in. Not
@@ -63,6 +64,5 @@ func _continue() -> void:
 	# Animation panel, if you left on a timeline: they share the bottom.
 	if move.is_empty() and not conversation.is_empty() \
 			and services.commands.find(SeServices.SCRIPT_COMMAND) != null:
-		services.open_conversation(StringName(conversation),
-				StringName(section if not section.is_empty() else "start"))
+		services.open_conversation(StringName(conversation), StringName(section))
 	services.say("Back where you left off.")

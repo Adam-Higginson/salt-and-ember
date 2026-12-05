@@ -385,13 +385,17 @@ func _show_keys() -> void:
 		var back: Button = null
 		if _area.engine_keys.are_ours():
 			said += " Godot's Pause and Stop are on Shift+F7 and Shift+F8 (for every project)."
-			back = _wrapping(SeCommandButton.new(services.commands, SePlayArea.KEYS_BACK, services.editor))
+			back = _keys_button(SePlayArea.KEYS_BACK)
 		_keys_box.add_child(SeNotice.new(said, services.editor.icon(&"StatusSuccess"), back))
 		return
 	_keys_box.add_child(SeNotice.new("Godot uses F7 to pause and F8 to stop, so pressing F8 "
 			+ "closes the game. This moves Godot's two keys to Shift+F7 and Shift+F8, for every "
 			+ "project, from the next game you start.", services.editor.icon(&"StatusWarning"),
-			_wrapping(SeCommandButton.new(services.commands, SePlayArea.MOVE_KEYS, services.editor))))
+			_keys_button(SePlayArea.MOVE_KEYS)))
+
+
+func _keys_button(id: StringName) -> Button:
+	return _wrapping(SeCommandButton.new(services.commands, id, services.editor))
 
 
 # A button is as wide as its words unless told to wrap them, and these are long

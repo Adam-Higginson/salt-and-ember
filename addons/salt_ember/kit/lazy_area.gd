@@ -50,3 +50,11 @@ func loaded() -> SeArea:
 ## Calls [param method] of the panel, made now if need be.
 func ask(method: StringName) -> void:
 	loaded().call(method)
+
+
+## A command's condition that only the panel knows: false while it isn't made.
+func panel_says(method: StringName) -> bool:
+	if panel == null:
+		return false
+	var yes: bool = panel.call(method)
+	return yes

@@ -74,12 +74,12 @@ func register_commands(commands: SeCommands) -> void:
 	commands.add(SeCommand.new(NEW_COMMAND, "New moment…", ask.bind(&"start_new_moment"))
 			.with_icon(&"Add").with_tooltip("make a place to play from, from what you're on"))
 	commands.add(SeCommand.new(MAKE_COMMAND, "Make moment", ask.bind(&"make_moment"))
-			.with_icon(&"Add").when(_panel_says.bind(&"can_make")))
+			.with_icon(&"Add").when(panel_says.bind(&"can_make")))
 	commands.add(SeCommand.new(CANCEL_COMMAND, "Cancel", ask.bind(&"cancel_new_moment"))
-			.when(_panel_says.bind(&"is_making")))
+			.when(panel_says.bind(&"is_making")))
 	commands.add(SeCommand.new(UNDO_COMMAND, "Undo", ask.bind(&"undo_new_moment"))
 			.with_icon(&"UndoRedo").with_tooltip("take the new moment away again")
-			.when(_panel_says.bind(&"has_made")))
+			.when(panel_says.bind(&"has_made")))
 	if ResourceLoader.exists(QUESTS_SECTION):
 		var script: GDScript = load(QUESTS_SECTION) as GDScript
 		var made: Object = script.new()
@@ -130,14 +130,6 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(quests) \
 			and quests.get_parent() == null:
 		quests.free()
-
-
-# A question only the panel can answer: no, if it isn't made yet.
-func _panel_says(method: StringName) -> bool:
-	if panel == null:
-		return false
-	var yes: bool = panel.call(method)
-	return yes
 
 
 func _has_a_place() -> bool:

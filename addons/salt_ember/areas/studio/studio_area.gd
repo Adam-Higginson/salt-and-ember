@@ -62,10 +62,7 @@ func register_commands(commands: SeCommands) -> void:
 
 # Only once the panel has asked.
 func _can_update_now() -> bool:
-	if panel == null:
-		return false
-	var asking: bool = panel.call(&"is_confirming")
-	return asking and services.studio.can_update()
+	return panel_says(&"is_confirming") and services.studio.can_update()
 
 
 func _can_look() -> bool:
