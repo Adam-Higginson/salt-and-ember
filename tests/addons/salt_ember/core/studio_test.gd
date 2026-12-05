@@ -31,7 +31,7 @@ func before_test() -> void:
 	_opens = true
 	_said = []
 	_remove_report()
-	_make_workspace(_folder)
+	make_studio_copy(_folder)
 	_services.status_message.connect(func(text: String, _bad: bool) -> void: _said.append(text))
 	_studio.runner = func(kind: StringName, command: StudioCommand, finish_first: bool,
 			done: Callable) -> void:
@@ -277,12 +277,6 @@ func test_saves_read_the_status_once_they_stop() -> void:
 		then.call()
 
 	assert_array(_kinds()).contains_exactly([SeStudio.STATUS_KIND])
-
-
-func _make_workspace(folder: String) -> void:
-	DirAccess.make_dir_recursive_absolute(folder.path_join(".git/studio"))
-	var head: FileAccess = FileAccess.open(folder.path_join(".git/HEAD"), FileAccess.WRITE)
-	head.store_string("ref: refs/heads/studio\n")
 
 
 func _remove_report() -> void:

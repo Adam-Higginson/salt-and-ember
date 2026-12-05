@@ -660,6 +660,8 @@ func _connect_cards() -> void:
 	_cards.typed.connect(_refresh_toolbar_and_commands)
 	_cards.words_committed.connect(_on_words_committed)
 	_cards.typing_closed.connect(_queue_refresh)
+	_cards.typed.connect(_note_typing)
+	_cards.typing_closed.connect(_note_typing)
 	_cards.speaker_pressed.connect(func(line_id: int, anchor: Control) -> void:
 			if _commit_typing():
 				_flows.change_speaker(line_id, anchor))
@@ -701,6 +703,11 @@ func _on_words_committed(line_id: int, words: String) -> void:
 	# A line that has gone has nowhere to keep them.
 	if _document.model.line_by_id(line_id) != null:
 		_cards.field_for(line_id).refuse()
+
+
+func _note_typing() -> void:
+	if _document != null:
+		_document.note_typing()
 
 
 # ---- redrawing ---------------------------------------------------------------

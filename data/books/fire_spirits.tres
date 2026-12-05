@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="Book" format=3]
+[gd_resource type="Resource" script_class="Book" format=3 uid="uid://2wbufskhu4d"]
 
-[ext_resource type="Script" path="res://scripts/data/book.gd" id="1_book"]
-[ext_resource type="Script" path="res://scripts/data/book_page.gd" id="2_page"]
+[ext_resource type="Script" uid="uid://drrjot82guv64" path="res://scripts/data/book.gd" id="1_book"]
+[ext_resource type="Script" uid="uid://cynwdwnjw1prv" path="res://scripts/data/book_page.gd" id="2_page"]
 
 [sub_resource type="Resource" id="Title"]
 script = ExtResource("2_page")
 heading = "Of the Creatures and Spirits of the Sea"
-lines = PackedStringArray("Being an account of what lives in it and what haunts it, set down from what sailors, lamplighters and ships' cooks have told.", "With a remedy.")
+lines = PackedStringArray("Being an account of what lives in it and what haunts it, set down from what sailors, lamplighters and ships\' cooks have told.", "With a remedy.")
 
 [sub_resource type="Resource" id="Nature"]
 script = ExtResource("2_page")
@@ -26,7 +26,7 @@ lines = PackedStringArray("Oil will keep a little light going, but it does not m
 [sub_resource type="Resource" id="Remedy"]
 script = ExtResource("2_page")
 heading = "A Remedy"
-lines = PackedStringArray("When a lantern's flame grows faint, a hot broth of ripe tomatoes and red chilli may restore its warmth.", "A bowl of red soup, well spiced, set down by it while it steams. It takes its warmth from the steam.")
+lines = PackedStringArray("When a lantern\'s flame grows faint, a hot broth of ripe tomatoes and red chilli may restore its warmth.", "A bowl of red soup, well spiced, set down by it while it steams. It takes its warmth from the steam.")
 
 [sub_resource type="Resource" id="After"]
 script = ExtResource("2_page")

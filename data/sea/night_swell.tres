@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WaveSettings" format=3 uid="uid://dd7glvhgr76dr"]
 
-[ext_resource type="Script" path="res://scripts/sea/wave_layer.gd" id="1_adjfo"]
-[ext_resource type="Script" path="res://scripts/sea/wave_settings.gd" id="2_2h7sp"]
+[ext_resource type="Script" uid="uid://dd10ef5y5duvr" path="res://scripts/sea/wave_layer.gd" id="1_adjfo"]
+[ext_resource type="Script" uid="uid://dpip6p5fn0we2" path="res://scripts/sea/wave_settings.gd" id="2_2h7sp"]
 
 [sub_resource type="Resource" id="Resource_56dnl"]
 script = ExtResource("1_adjfo")

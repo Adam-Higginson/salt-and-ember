@@ -1,7 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://d136n3osroakm"]
 
-[ext_resource type="Shader" path="res://shaders/wet_surface.gdshader" id="1_shader"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/greybox_grid.png" id="2_grid"]
+[ext_resource type="Shader" uid="uid://dsyytunhbibp" path="res://shaders/wet_surface.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://ergqwdlf7fib" path="res://assets/placeholder/greybox_grid.png" id="2_grid"]
 
 [sub_resource type="FastNoiseLite" id="Noise_Puddle"]
 frequency = 0.012
@@ -10,8 +10,8 @@ fractal_octaves = 2
 [sub_resource type="NoiseTexture2D" id="Texture_Puddle"]
 width = 256
 height = 256
-seamless = true
 noise = SubResource("Noise_Puddle")
+seamless = true
 
 [sub_resource type="FastNoiseLite" id="Noise_Streak"]
 seed = 7
@@ -20,19 +20,29 @@ frequency = 0.06
 [sub_resource type="NoiseTexture2D" id="Texture_Streak"]
 width = 128
 height = 128
-seamless = true
 noise = SubResource("Noise_Streak")
+seamless = true
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
-shader_parameter/exposure = 0.0
 shader_parameter/albedo = Color(0.85, 0.5, 0.38, 1)
 shader_parameter/albedo_texture = ExtResource("2_grid")
 shader_parameter/texture_metres = 0.5
 shader_parameter/dry_roughness = 0.95
+shader_parameter/grain_bump = 1.5
 shader_parameter/plank_width = 0.0
+shader_parameter/wall_plank_width = 0.0
 shader_parameter/plank_length = 3.0
 shader_parameter/seam_darkness = 0.55
+shader_parameter/plank_tint = 0.14
+shader_parameter/plank_warp = 0.05
+shader_parameter/bevel = 0.03
+shader_parameter/wear = 0.25
+shader_parameter/width_variety = 0.0
+shader_parameter/nails = 0.0
+shader_parameter/beam_spacing = 0.9
+shader_parameter/exposure = 0.0
 shader_parameter/soak = 0.6
 shader_parameter/soaked_roughness = 0.62
 shader_parameter/puddles = 0.0
@@ -44,5 +54,4 @@ shader_parameter/ripple_rate = 1.3
 shader_parameter/ripple_strength = 0.6
 shader_parameter/streak_noise = SubResource("Texture_Streak")
 shader_parameter/streaks = 1.0
-shader_parameter/wall_plank_width = 0.0
-shader_parameter/grain_bump = 1.5
+shader_parameter/to_surface_space = Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
