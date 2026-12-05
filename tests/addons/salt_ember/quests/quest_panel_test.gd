@@ -127,6 +127,33 @@ func test_a_point_that_has_gone_says_so_with_a_way_back() -> void:
 	assert_str(str(notice.get("action"))).is_equal("Back to the quest")
 
 
+func test_a_stage_can_be_played_and_says_where_from() -> void:
+	_desk.create_quest("Oil")
+	_desk.add_stage("Ask")
+	_panel.refresh()
+
+	var labels: Array[String] = _button_texts(_panel)
+	assert_array(labels).contains(["Play this stage"])
+	assert_bool(_services.commands.find(&"quest.play_stage").is_enabled()).is_true()
+
+	_section.call(&"refresh")
+	var hints: Array[String] = []
+	for node: Node in _section.find_children("*", "Button", true, false):
+		hints.append((node as Button).tooltip_text)
+	assert_array(hints).contains(["Play this stage"])
+
+
+func test_with_no_moment_here_the_stage_asks_where_to_start() -> void:
+	_editor.root_path = "res://scenes/nowhere.tscn"
+	_desk.create_quest("Oil")
+	_desk.add_stage("Ask")
+
+	var notice: Dictionary = _said(_shown(), "notice", "No moment starts in this location.")
+
+	assert_str(str(notice.get("action"))).is_equal("Choose where to start ▾")
+	assert_bool(_services.commands.find(&"quest.play_stage").is_enabled()).is_false()
+
+
 func test_a_quest_changed_on_disk_asks_which_to_keep() -> void:
 	_desk.create_quest("Oil")
 	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Mine")

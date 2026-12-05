@@ -120,6 +120,39 @@ func test_a_requests_quest_stage_replaces_the_presets() -> void:
 	assert_str(String(book.current_stage(&"home_errand").id)).is_equal("stew")
 
 
+func test_asking_for_a_quest_stage_leaves_out_the_moments_own_cutscene() -> void:
+	var state: DialogueState = DialogueState.new()
+	var book: QuestBook = QuestBook.new(state, QuestBook.load_all())
+	book.tree = null
+	var commands: DebugCommands = DebugCommands.new(get_tree(), state,
+			StoryRegistry.load_default(), book)
+	var preset: BeatPreset = BeatPreset.new()
+	preset.run = "cutscene_demo"
+
+	var said: PackedStringArray = BeatStarter.settle(preset, commands,
+			LaunchRequest.make(&"any", "", &"home_errand", &"stew"))
+
+	# Only the quest jump said anything: no cutscene was asked for.
+	assert_int(said.size()).is_equal(1)
+	assert_str(said[0]).contains("home_errand")
+
+
+func test_asking_for_a_quest_stage_skips_the_opening_cutscene() -> void:
+	var waters: HomeWaters = (load(HOME) as PackedScene).instantiate() as HomeWaters
+	var request: LaunchRequest = LaunchRequest.make(&"home_opening", "", &"home_errand",
+			&"stew")
+
+	BeatStarter.prepare(BeatLibrary.find(&"home_opening"), waters, DialogueState.new(), null,
+			request)
+
+	assert_bool(waters.title.enabled).is_true()
+	assert_str(String(waters.walk.view_talk)).is_empty()
+	# Into the tree so that everything it makes is freed with it.
+	auto_free(waters)
+	var runner: GdUnitSceneRunner = scene_runner(waters)
+	await physics_ticks(runner, 2)
+
+
 func test_presets_come_in_picker_order() -> void:
 	var ids: Array[StringName] = []
 	var story: Array[StringName] = [&"home_opening", &"home_ashore", &"home_stew"]

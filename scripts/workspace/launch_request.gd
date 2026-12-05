@@ -31,6 +31,7 @@ var moment: StringName = &""
 ## "file.section". Empty keeps the moment's.
 var run: String = ""
 ## A quest and stage to be at instead of the moment's own. Both or neither.
+## Asked for with no [member run], the moment's own cutscene doesn't play.
 var quest: StringName = &""
 var stage: StringName = &""
 

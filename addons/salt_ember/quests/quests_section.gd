@@ -81,6 +81,8 @@ func _stage_row(of_quest: Quest, stage: QuestStage) -> SeListRow:
 	var stage_id: StringName = stage.id
 	row.chosen.connect(func() -> void: _desk.choose(quest_id, stage_id))
 	row.activated.connect(func() -> void: _desk.open(quest_id, stage_id))
+	row.add_action(_services.editor.icon(&"Play"), "Play this stage",
+			func() -> void: _desk.play_stage(quest_id, stage_id))
 	row.add_action(_services.editor.icon(&"Edit"), "Open",
 			func() -> void: _desk.open(quest_id, stage_id))
 	return row
