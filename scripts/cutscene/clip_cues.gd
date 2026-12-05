@@ -70,12 +70,14 @@ func _on_skip_started() -> void:
 
 
 # Puts everything [param clip] moves where it leaves it, without playing it.
+# Its music keys are left as they'd end; its sounds aren't heard.
 func _jump_to_end(player: AnimationPlayer, clip: StringName) -> void:
 	var animation: Animation = player.get_animation(clip)
-	player.play(clip)
-	# A looping clip has no end to jump to: it just stops where it starts.
-	if animation.loop_mode == Animation.LOOP_NONE:
-		player.seek(animation.length, true)
-	else:
-		player.seek(0.0, true)
-	player.stop(true)
+	TimelineAudio.jump_over(player, clip, func() -> void:
+		player.play(clip)
+		# A looping clip has no end to jump to: it just stops where it starts.
+		if animation.loop_mode == Animation.LOOP_NONE:
+			player.seek(animation.length, true)
+		else:
+			player.seek(0.0, true)
+		player.stop(true))
