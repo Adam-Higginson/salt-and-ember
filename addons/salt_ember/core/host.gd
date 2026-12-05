@@ -16,6 +16,8 @@ var _services: SeServices
 var _dock: EditorDock
 var _view: SeDockView
 var _debugger: SeLinkDebugger
+var _script_panel: SeScriptPanel
+var _script_dock: EditorDock
 
 
 ## Starts the workspace for [param plugin], or returns null and touches
@@ -34,6 +36,10 @@ func stop() -> void:
 	_disconnect_editor()
 	_plugin.remove_debugger_plugin(_debugger)
 	_debugger = null
+	_plugin.remove_dock(_script_dock)
+	_script_dock.queue_free()
+	_script_dock = null
+	_script_panel = null
 	_plugin.remove_dock(_dock)
 	_dock.queue_free()
 	_dock = null
@@ -90,11 +96,29 @@ func _open(plugin: EditorPlugin) -> void:
 	_dock.available_layouts = EditorDock.DOCK_LAYOUT_VERTICAL | EditorDock.DOCK_LAYOUT_FLOATING
 	_dock.add_child(_view)
 	_plugin.add_dock(_dock)
+	_add_script_panel()
 	_connect_editor()
 	_opened_current.call_deferred()
 	if SeGate.is_on(SeGate.DRIVE_VARIABLE):
-		_plugin.add_child(SeDriver.new(_services, _view))
+		var driver: SeDriver = SeDriver.new(_services, _view)
+		driver.add_panel("script", _script_panel)
+		_plugin.add_child(driver)
 	SePerf.report("start-up", started)
+
+
+# The Script panel (#352), in the bottom panel beside Animation. It builds
+# itself the first time it's shown.
+func _add_script_panel() -> void:
+	_script_panel = SeScriptPanel.new(_services)
+	_script_dock = EditorDock.new()
+	_script_dock.title = "◆ Script"
+	_script_dock.layout_key = "salt_ember_script"
+	_script_dock.default_slot = EditorDock.DOCK_SLOT_BOTTOM
+	_script_dock.available_layouts = EditorDock.DOCK_LAYOUT_HORIZONTAL \
+			| EditorDock.DOCK_LAYOUT_FLOATING
+	_script_dock.add_child(_script_panel)
+	_script_panel.show_requested.connect(_script_dock.make_visible)
+	_plugin.add_dock(_script_dock)
 
 
 func _connect_editor() -> void:
@@ -104,6 +128,7 @@ func _connect_editor() -> void:
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.connect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.connect(_view.apply_theme)
+	EditorInterface.get_base_control().theme_changed.connect(_on_theme_changed)
 	_plugin.get_undo_redo().history_changed.connect(_on_history_changed)
 	_plugin.get_undo_redo().version_changed.connect(_on_history_changed)
 	_plugin.get_window().focus_entered.connect(_on_focused)
@@ -116,12 +141,19 @@ func _disconnect_editor() -> void:
 	EditorInterface.get_selection().selection_changed.disconnect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.disconnect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.disconnect(_view.apply_theme)
+	EditorInterface.get_base_control().theme_changed.disconnect(_on_theme_changed)
 	_plugin.get_undo_redo().history_changed.disconnect(_on_history_changed)
 	_plugin.get_undo_redo().version_changed.disconnect(_on_history_changed)
 	_plugin.get_window().focus_entered.disconnect(_on_focused)
 	for child: Node in _plugin.get_children():
 		if child is SeDriver:
 			child.queue_free()
+
+
+# A panel not yet shown takes the theme when it builds.
+func _on_theme_changed() -> void:
+	if _script_panel.theme != null:
+		_script_panel.apply_theme()
 
 
 func _show_dock() -> void:
@@ -175,6 +207,7 @@ func _on_files_changed() -> void:
 
 func _on_history_changed() -> void:
 	_view.refresh_saved.call_deferred()
+	_services.workspace.note_edit()
 
 
 func _on_focused() -> void:

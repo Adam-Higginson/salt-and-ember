@@ -62,6 +62,11 @@ func open_under(anchor: Control) -> void:
 	_fill("")
 	var size_wanted: Vector2i = Vector2i(SeStyle.px(WIDTH), SeStyle.px(HEIGHT))
 	var at: Vector2 = anchor.get_screen_position() + Vector2(0, anchor.size.y)
+	# Near the bottom of the screen (as in a bottom panel) it opens above instead
+	# of covering what it is for.
+	var screen: Rect2i = DisplayServer.screen_get_usable_rect(anchor.get_window().current_screen)
+	if screen.size.y > 0 and at.y + size_wanted.y > screen.end.y:
+		at.y = anchor.get_screen_position().y - size_wanted.y
 	popup(Rect2i(Vector2i(at), size_wanted))
 	_search.grab_focus()
 

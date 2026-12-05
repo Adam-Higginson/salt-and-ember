@@ -376,7 +376,7 @@ func _show_picture() -> void:
 	show.text = "Show it"
 	show.theme_type_variation = &"SeButton"
 	show.tooltip_text = _picture_path
-	show.pressed.connect(services.editor.show_file.bind(_picture_path))
+	show.pressed.connect(services.editor.show_in_file_manager.bind(_picture_path))
 	_picture_fact.set_action(show)
 
 

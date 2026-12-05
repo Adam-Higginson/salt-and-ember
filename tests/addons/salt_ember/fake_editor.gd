@@ -9,8 +9,15 @@ var unsaved_scenes: bool = false
 var opened: Array[String] = []
 var screens: Array[String] = []
 var selected: Node = null
-var playing: bool = false
+var cameras: Array[Camera3D] = []
+var hit: Variant = null
+var shown_files: Array[String] = []
+var previews_asked: Array[String] = []
+var added: Array[String] = []
+var changed: Array[String] = []
 var played: Array[String] = []
+var shown_in_file_manager: Array[String] = []
+var playing: bool = false
 var stops: int = 0
 var scene_saves: int = 0
 var unsaved_paths: PackedStringArray = PackedStringArray()
@@ -20,7 +27,6 @@ var shortcuts: Dictionary[String, Array] = {}
 var settings: Dictionary[String, Variant] = {}
 var game_menu: PopupMenu = null
 var opened_scripts: Array[String] = []
-var shown_files: Array[String] = []
 
 
 func unsaved_scene_paths() -> PackedStringArray:
@@ -55,8 +61,8 @@ func edit_resource(_path: String) -> void:
 	pass
 
 
-func show_file(path: String) -> void:
-	shown_files.append(path)
+func show_in_file_manager(path: String) -> void:
+	shown_in_file_manager.append(path)
 
 
 func has_shortcut(path: String) -> bool:
@@ -123,3 +129,36 @@ func select_node(node: Node) -> void:
 
 func has_unsaved_scenes() -> bool:
 	return unsaved_scenes
+
+
+func view_cameras() -> Array[Camera3D]:
+	return cameras
+
+
+func view_hit(_from: Vector3, _to: Vector3) -> Variant:
+	return hit
+
+
+func add_node_undoably(label: String, parent: Node, node: Node, owner_root: Node,
+		editable: bool) -> void:
+	added.append(label)
+	parent.add_child(node, true)
+	node.owner = owner_root
+	if editable:
+		owner_root.set_editable_instance(node, true)
+
+
+func set_undoably(label: String, _owner_root: Node, changes: Array[Array]) -> void:
+	changed.append(label)
+	for change: Array in changes:
+		var object: Object = change[0]
+		var property: StringName = change[1]
+		object.set(property, change[2])
+
+
+func show_file(path: String) -> void:
+	shown_files.append(path)
+
+
+func preview(path: String, _done: Callable) -> void:
+	previews_asked.append(path)

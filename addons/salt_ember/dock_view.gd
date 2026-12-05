@@ -120,6 +120,29 @@ func save_banner() -> SeBanner:
 	return _save_banner
 
 
+## What the location chooser offers: the ones opened lately first, then the
+## rest by name.
+func location_items() -> Array[SePickerItem]:
+	var places: Array[SeCatalogPlaces.Location] = (
+			SeCatalogPlaces.of(_services.catalog).locations())
+	var recent: PackedStringArray = _services.memory.recent_locations()
+	var items: Array[SePickerItem] = []
+	var first: Array[SePickerItem] = []
+	for path: String in recent:
+		for place: SeCatalogPlaces.Location in places:
+			if place.path == path:
+				first.append(_location_item(place, "Recent"))
+	var group: String = "All" if not first.is_empty() else ""
+	for place: SeCatalogPlaces.Location in places:
+		if not recent.has(place.path):
+			items.append(_location_item(place, group))
+	return first + items
+
+
+static func _location_item(place: SeCatalogPlaces.Location, group: String) -> SePickerItem:
+	return SePickerItem.new(place.path, place.title, group, place.path.get_file().get_basename())
+
+
 ## What can be seen in the dock, as data: for the [code]Driver[/code] and tests.
 func report() -> Dictionary:
 	var items: Array[Dictionary] = []
@@ -237,6 +260,8 @@ func _build_host() -> void:
 	add_child(scroll)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# So an area that wants the whole height can take it.
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
 		margin.add_theme_constant_override(side, SeStyle.px(SeStyle.SPACE_S))
 	scroll.add_child(margin)
@@ -246,7 +271,7 @@ func _build_host() -> void:
 
 func _register_commands() -> void:
 	_services.commands.add(SeCommand.new(LOCATION_COMMAND, "Choose a location…",
-			_open_location_picker).with_icon(&"World3D").with_tooltip("open another place"))
+			_open_location_picker).with_icon(&"PackedScene").with_tooltip("open another place"))
 
 
 func _build_areas() -> void:
@@ -281,11 +306,7 @@ func _build_areas() -> void:
 
 func _open_location_picker() -> void:
 	var started: int = SePerf.start()
-	var items: Array[SePickerItem] = []
-	for place: SeCatalogPlaces.Location in SeCatalogPlaces.of(_services.catalog).locations():
-		items.append(SePickerItem.new(place.path, place.title, "",
-				place.path.get_file().get_basename()))
-	_picker.set_items(items)
+	_picker.set_items(location_items())
 	if _location.is_visible_in_tree():
 		_picker.open_under(_location)
 	SePerf.report("location chooser", started)

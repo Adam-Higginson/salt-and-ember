@@ -13,6 +13,9 @@ signal selection_changed(thing: WorkspaceThing)
 signal moment_changed(moment: StringName)
 signal conversation_changed(conversation: StringName, section: StringName)
 signal running_changed(running: bool)
+## The open location was edited, undone or redone. Not part of [signal changed]:
+## only what shows the location's contents needs it.
+signal edited
 
 ## The open location's scene path, or "".
 var location: String = ""
@@ -61,6 +64,10 @@ func set_conversation(new_conversation: StringName, new_section: StringName = &"
 	section = new_section
 	conversation_changed.emit(conversation, section)
 	changed.emit()
+
+
+func note_edit() -> void:
+	edited.emit()
 
 
 func set_running(value: bool) -> void:
