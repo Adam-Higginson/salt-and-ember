@@ -12,6 +12,9 @@ signal location_changed(path: String)
 signal selection_changed(thing: WorkspaceThing)
 signal moment_changed(moment: StringName)
 signal conversation_changed(conversation: StringName, section: StringName)
+## The line chosen in the conversation changed. Not part of [signal changed], as
+## [signal edited]: only what writes into a line needs it.
+signal line_changed(line: int)
 signal running_changed(running: bool)
 ## The open location was edited, undone or redone. Not part of [signal changed]:
 ## only what shows the location's contents needs it.
@@ -27,6 +30,9 @@ var moment: StringName = &""
 var conversation: StringName = &""
 ## The current section of [member conversation].
 var section: StringName = &""
+## The chosen line of [member section]: its [member DlgLine.id] in the open document
+## of [member conversation] (see [SeDocuments]), or 0.
+var line: int = 0
 var running: bool = false
 
 
@@ -62,8 +68,20 @@ func set_conversation(new_conversation: StringName, new_section: StringName = &"
 		return
 	conversation = new_conversation
 	section = new_section
+	# A line belongs to the section it was chosen in.
+	var had_line: bool = line != 0
+	line = 0
 	conversation_changed.emit(conversation, section)
+	if had_line:
+		line_changed.emit(line)
 	changed.emit()
+
+
+func set_line(new_line: int) -> void:
+	if new_line == line:
+		return
+	line = new_line
+	line_changed.emit(line)
 
 
 func note_edit() -> void:

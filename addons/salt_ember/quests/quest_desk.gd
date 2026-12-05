@@ -203,7 +203,7 @@ func create_quest(title: String) -> String:
 	made.take_over_path(path)
 	if ResourceSaver.save(made, path) != OK:
 		return "Couldn't save the quest."
-	services.editor.file_made(path)
+	services.editor.file_changed(path)
 	services.catalog.clear()
 	choose(made.id)
 	return ""

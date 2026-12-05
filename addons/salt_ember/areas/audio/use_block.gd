@@ -62,6 +62,7 @@ func _init(commands: SeCommands, editor: SeEditor, ids: Dictionary[String, Strin
 	stop_row.add_child(_stop_way)
 	_stop = SeCommandButton.new(commands, ids["stop_here"], editor)
 	stop_row.add_child(_stop)
+	_row().add_child(SeCommandButton.new(commands, ids["play_here"], editor))
 	_result = SeBanner.new()
 	_result.visible = false
 	add_child(_result)

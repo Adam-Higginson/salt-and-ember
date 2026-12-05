@@ -19,6 +19,7 @@ var played: Array[String] = []
 var shown_in_file_manager: Array[String] = []
 var playing: bool = false
 var stops: int = 0
+var closes: int = 0
 var scene_saves: int = 0
 var unsaved_paths: PackedStringArray = PackedStringArray()
 ## Scenes that saving everything leaves unsaved.
@@ -33,8 +34,18 @@ var text_files: Array[String] = []
 var animations_shown: Array[StringName] = []
 ## The changes made, so a test can undo and redo them.
 var history: UndoRedo = null
-## The files the workspace said it had written.
-var made_files: Array[String] = []
+## Each [label, target, do method, undo method, args] put in the undo history.
+var undoables: Array[Array] = []
+var files_updated: Array[String] = []
+
+
+func record_undoable(label: String, target: Object, do_method: StringName,
+		undo_method: StringName, args: Array[String]) -> void:
+	undoables.append([label, target, do_method, undo_method, args])
+
+
+func file_changed(path: String) -> void:
+	files_updated.append(path)
 
 
 func unsaved_scene_paths() -> PackedStringArray:
@@ -50,6 +61,10 @@ func save_all_scenes() -> void:
 func play_scene(path: String) -> void:
 	played.append(path)
 	playing = true
+
+
+func close_editor() -> void:
+	closes += 1
 
 
 func stop_playing() -> void:
@@ -204,10 +219,6 @@ func commit(label: String, _context: Object, make: Callable, unmake: Callable) -
 	history.add_do_method(make)
 	history.add_undo_method(unmake)
 	history.commit_action()
-
-
-func file_made(path: String) -> void:
-	made_files.append(path)
 
 
 ## Drops the changes. Their steps hold what made them, which holds this

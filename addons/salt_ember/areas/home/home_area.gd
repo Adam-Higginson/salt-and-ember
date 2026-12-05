@@ -11,6 +11,7 @@ const ICON: String = "Favorites"
 
 const CONTINUE_COMMAND: StringName = &"home.continue"
 const STORY: StringName = &"story"
+const STUDIO: StringName = &"studio"
 ## What Home offers of the other areas' activities, in this order:
 ## [code]label[/code], [code]icon[/code], the [code]area[/code] that must be
 ## there, and, if not just showing it, the [code]command[/code] to run.
@@ -28,6 +29,8 @@ var _card: SeCard
 var _nothing: SeNotice
 var _story_heading: SeSectionHeader
 var _story: VBoxContainer
+var _studio_heading: SeSectionHeader
+var _studio: VBoxContainer
 var _entries_heading: SeSectionHeader
 var _entries: VBoxContainer
 var _keys_heading: SeSectionHeader
@@ -37,6 +40,7 @@ var _keys: VBoxContainer
 func setup(shared: SeServices) -> void:
 	super(shared)
 	services.problems.changed.connect(mark_stale)
+	services.studio.changed.connect(mark_stale)
 
 
 func register_commands(commands: SeCommands) -> void:
@@ -58,6 +62,9 @@ func _build() -> void:
 	_story_heading = SeSectionHeader.new("The story")
 	add_child(_story_heading)
 	_story = _list()
+	_studio_heading = SeSectionHeader.new("Your studio")
+	add_child(_studio_heading)
+	_studio = _list()
 	_entries_heading = SeSectionHeader.new("What would you like to do?")
 	add_child(_entries_heading)
 	_entries = _list()
@@ -69,6 +76,7 @@ func _build() -> void:
 func _refresh() -> void:
 	_refresh_card()
 	_refresh_story()
+	_refresh_studio()
 	_refresh_entries()
 	_refresh_keys()
 
@@ -149,6 +157,27 @@ func _refresh_story() -> void:
 			services.editor.icon(icon_name))
 	line.activated.connect(services.commands.run.bind(SeStoryArea.PROBLEMS_COMMAND))
 	_story.add_child(line)
+
+
+# One line for the workspace's checkpoint, backup and updates: it leads to
+# Studio. Elsewhere there is nothing to say.
+func _refresh_studio() -> void:
+	_clear(_studio)
+	var studio: SeStudio = services.studio
+	var there: bool = _area_info(STUDIO) != null and studio.available()
+	var said: String = ""
+	if there:
+		studio.refresh_if_old()
+		studio.look_if_old()
+		said = studio.summary_line()
+	_studio_heading.visible = not said.is_empty()
+	_studio.visible = _studio_heading.visible
+	if said.is_empty():
+		return
+	var icon_name: StringName = &"StatusWarning" if studio.needs_attention() else &"StatusSuccess"
+	var line: SeMessageRow = SeMessageRow.new(said, "", services.editor.icon(icon_name))
+	line.activated.connect(services.show_area.bind(STUDIO))
+	_studio.add_child(line)
 
 
 func _refresh_entries() -> void:

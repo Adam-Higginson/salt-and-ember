@@ -8,6 +8,9 @@ const BEATS: String = "res://data/beats"
 const DIALOGUE: String = "res://data/dialogue"
 const PEOPLE: String = "res://data/people"
 
+## Where the moments are read from. Tests point it at a folder of their own.
+var beats_folder: String = BEATS
+
 
 ## A starting point you can play from (a [BeatPreset]).
 class Moment extends RefCounted:
@@ -139,7 +142,7 @@ func person_name(id: StringName) -> String:
 
 func _read_moments() -> Array:
 	var found: Array[Moment] = []
-	for path: String in files_in(BEATS, ".tres"):
+	for path: String in files_in(beats_folder, ".tres"):
 		# BeatPreset is @tool, so it can be read and asked in the editor too.
 		var preset: BeatPreset = load(path) as BeatPreset
 		if preset == null:

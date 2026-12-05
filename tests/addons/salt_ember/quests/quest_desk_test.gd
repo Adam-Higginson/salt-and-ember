@@ -87,7 +87,7 @@ func test_a_new_quest_is_a_file_named_from_its_title() -> void:
 	assert_str(String(made.id)).is_equal("fetch_the_lantern_oil")
 	assert_str(made.resource_path).is_equal(_folder.path_join("fetch_the_lantern_oil.tres"))
 	assert_bool(FileAccess.file_exists(made.resource_path)).is_true()
-	assert_array(_editor.made_files).contains([made.resource_path])
+	assert_array(_editor.files_updated).contains([made.resource_path])
 	assert_bool(_desk.is_unsaved(made.id)).is_false()
 	assert_str(_desk.create_quest("   ")).is_not_empty()
 	# The same title again gets a file of its own.
