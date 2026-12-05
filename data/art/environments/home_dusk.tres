@@ -1,11 +1,6 @@
-[gd_resource type="Environment" format=3]
+[gd_resource type="Environment" format=3 uid="uid://7godydbw43se"]
 
-[ext_resource type="Material" path="res://data/art/skies/home_dusk_sky.tres" id="1_sky"]
-
-[sub_resource type="Sky" id="Sky_dusk"]
-sky_material = ExtResource("1_sky")
-process_mode = 2
-radiance_size = 2
+[ext_resource type="Material" uid="uid://cw0l4lf8spm0p" path="res://data/art/skies/home_dusk_sky.tres" id="1_sky"]
 
 [sub_resource type="Gradient" id="Gradient_grade"]
 offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
@@ -13,7 +8,11 @@ colors = PackedColorArray(0, 0, 0.03, 1, 0.34, 0.34, 0.37, 1, 0.72, 0.7, 0.67, 1
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_grade"]
 gradient = SubResource("Gradient_grade")
-width = 256
+
+[sub_resource type="Sky" id="Sky_dusk"]
+sky_material = ExtResource("1_sky")
+process_mode = 2
+radiance_size = 2
 
 [resource]
 resource_local_to_scene = true
@@ -32,23 +31,22 @@ ssao_power = 1.6
 ssao_detail = 0.6
 ssao_horizon = 0.08
 ssao_light_affect = 0.1
-adjustment_enabled = true
-adjustment_saturation = 1.2
-adjustment_contrast = 1.12
-adjustment_color_correction = SubResource("GradientTexture1D_grade")
 glow_enabled = true
 glow_levels/2 = 0.5
 glow_levels/3 = 1.0
 glow_levels/4 = 1.0
 glow_levels/5 = 0.3
-glow_intensity = 0.3
 glow_bloom = 0.01
 glow_hdr_threshold = 1.8
 fog_enabled = true
 fog_light_color = Color(0.32, 0.28, 0.5, 1)
 fog_sun_scatter = 0.12
 fog_density = 0.0012
+fog_aerial_perspective = 0.5
 fog_sky_affect = 0.15
 fog_height = 1.5
 fog_height_density = 0.12
-fog_aerial_perspective = 0.5
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 1.2
+adjustment_color_correction = SubResource("GradientTexture1D_grade")
