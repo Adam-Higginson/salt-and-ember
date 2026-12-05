@@ -7,7 +7,7 @@ extends VBoxContainer
 ## The most recent locations listed here; the chooser has the rest.
 const RECENT_SHOWN: int = 5
 
-var _area: SeWorldArea
+var _area: SeWorldPanel
 var _card: SeCard
 var _none: SeNotice
 var _recent_heading: SeSectionHeader
@@ -19,7 +19,7 @@ var _recent_shown: String = "-"
 var _ground_shown: String = "-"
 
 
-func _init(area: SeWorldArea) -> void:
+func _init(area: SeWorldPanel) -> void:
 	_area = area
 	var services: SeServices = area.services
 	add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))

@@ -9,7 +9,7 @@ extends VBoxContainer
 const CHARACTERS: StringName = &"characters"
 const PERSON: String = "character:"
 
-var _area: SeWorldArea
+var _area: SeWorldPanel
 var _none: SeNotice
 var _card: SeCard
 var _browser: SeBrowser
@@ -17,7 +17,7 @@ var _category: StringName = CHARACTERS
 var _listed: String = "-"
 
 
-func _init(area: SeWorldArea) -> void:
+func _init(area: SeWorldPanel) -> void:
 	_area = area
 	var services: SeServices = area.services
 	add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))

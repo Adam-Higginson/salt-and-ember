@@ -65,12 +65,12 @@ func test_the_picker_groups_moments_by_chapter_and_choosing_one_keeps_it() -> vo
 	await _open()
 
 	_services.commands.run(SePlayArea.CHOOSE)
-	var items: Array = _area.picker().se_report()["items"]
+	var items: Array = _panel().picker().se_report()["items"]
 	var workshop: Array = items.filter(func(each: Dictionary) -> bool: return each["id"] == "workshop")
 	assert_str(str(workshop[0]["group"])).is_equal("Workshop")
 	# The heading says "Workshop", so the line doesn't say it again.
 	assert_str(str(workshop[0]["label"])).is_equal("Try things out")
-	assert_bool(_area.picker().choose("workshop")).is_true()
+	assert_bool(_panel().picker().choose("workshop")).is_true()
 
 	assert_str(String(_services.workspace.moment)).is_equal("workshop")
 	assert_str(_services.memory.text(SeMemory.MOMENT)).is_equal("workshop")
@@ -208,6 +208,9 @@ func test_f7_and_f8_are_only_ours_once_godots_keys_are_moved() -> void:
 	assert_bool(engine.are_ours()).is_true()
 	assert_int(restart.keys).is_equal(KEY_F7)
 	assert_int(replay.keys).is_equal(KEY_F8)
+	# The buttons' tooltips name the new keys too.
+	assert_str(_button_for(SePlayArea.RESTART).tooltip_text).is_equal(restart.hint())
+	assert_str(_button_for(SePlayArea.REPLAY).tooltip_text).is_equal(replay.hint())
 	assert_str(str(_item_with("notice", "Shift+F7")["action"])) \
 			.is_equal("Put Godot's keys back")
 	assert_bool(_services.commands.find(SePlayArea.MOVE_KEYS).is_enabled()).is_false()
@@ -216,6 +219,7 @@ func test_f7_and_f8_are_only_ours_once_godots_keys_are_moved() -> void:
 
 	assert_bool(engine.are_free()).is_false()
 	assert_int(restart.keys).is_equal(SePlayArea.RESTART_KEY)
+	assert_str(_button_for(SePlayArea.RESTART).tooltip_text).is_equal(restart.hint())
 
 
 func test_keys_the_user_set_themselves_are_left_alone() -> void:
@@ -278,6 +282,14 @@ func test_nothing_in_it_widens_the_dock() -> void:
 	await get_tree().process_frame
 
 	assert_float(_area.get_combined_minimum_size().x).is_less_equal(room)
+
+
+func test_it_leaves_the_commands_own_refresh_for_others_to_connect() -> void:
+	await _open()
+
+	# The Script panel connects it: a second connection would be an error.
+	assert_bool(_services.link.broken_changed.is_connected(
+			_services.commands.refresh.unbind(1))).is_false()
 
 
 func test_home_offers_playing_from_a_moment() -> void:
@@ -382,3 +394,15 @@ func _game_menu() -> PopupMenu:
 			if id == 6:
 				menu.set_item_disabled(1, not menu.is_item_checked(0)))
 	return menu
+
+
+func _panel() -> SePlayPanel:
+	return _area.loaded() as SePlayPanel
+
+
+func _button_for(id: StringName) -> SeCommandButton:
+	for node: Node in _panel().find_children("*", "Button", true, false):
+		var button: SeCommandButton = node as SeCommandButton
+		if button != null and button.command_id() == id:
+			return button
+	return null

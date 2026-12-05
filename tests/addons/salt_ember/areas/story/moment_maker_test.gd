@@ -278,7 +278,8 @@ func _open_story() -> void:
 	_view.size = Vector2(420, 900)
 	add_child(_view)
 	await _settle()
-	(_view.area(&"story") as SeStoryArea).maker().remover = _remove
+	var story: SeStoryArea = _view.area(&"story") as SeStoryArea
+	(story.loaded() as SeStoryPanel).maker().remover = _remove
 	_services.show_area(&"story")
 	await _settle()
 
