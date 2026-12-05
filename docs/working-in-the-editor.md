@@ -758,6 +758,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: the lantern and people inside another scene can't be put on a mark.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
+- Direct: **Live** can't know about a move that ended before you first opened **Direct** in that run.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
