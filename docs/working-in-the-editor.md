@@ -755,7 +755,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - The Script panel doesn't yet have a monitor, can't make a new conversation file and can't change a line's condition.
 - **Story:** a problem in a quest's own list of actions opens the quest file in the Inspector, not the Quest panel: fix it in the panel (**Quests** in the Story tab). A problem in a game script has nothing you can fix yourself: show Claude.
-- **Story:** the Quest panel can show a broken interaction point only if there is at least one quest, and its **Then** list may name a broken action by its class, such as "Set flag" with nothing after it: remove it and add it again.
+- **Story:** the Quest panel shows a broken interaction point only if there is at least one quest, and its **Then** list doesn't mark the broken line: a misspelt name reads as though it were right ("Set the flag Home fsh"). The sentence in **Problems** says which it is.
 - **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
 - **Home:** **Continue** brings back a timeline only if you left with its AnimationPlayer selected. A move you pick in the Animation panel's own list is noted when you save, or when you select something else and then the AnimationPlayer again; until then **Continue** shows the move noted before.
 - **Home:** what you select while Godot is still reopening your scenes, and for a moment (about a third of a second) after, isn't remembered, so **Continue** takes you to what you had selected before.

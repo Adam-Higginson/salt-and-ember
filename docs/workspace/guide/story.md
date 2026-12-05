@@ -43,7 +43,7 @@ The story is checked on its own, in the background: when Godot opens, two second
 - A **red** line stops the story working. Click it.
 - **Things worth a look** are harmless, such as a flag nothing checks yet.
 - A conversation opens in the [Script panel](script.md) along the bottom of Godot, at the line in question. Put it right there and press **Ctrl+S**.
-- An **interaction point** whose **Then** list has something missing or misspelt is listed too. Click it, or the pencil on its row (**Fix in the Quest panel**): the location opens with the point selected and the **Quest** panel shows it. Under **Then**, press **Remove** beside the broken line, add it again with **Add action**, and press **Ctrl+S**.
+- An **interaction point** whose **Then** list has something missing or misspelt is listed too. Click it, or the pencil on its row (**Fix in the Quest panel**): the location opens with the point selected and the **Quest** panel shows it. Under **Then**, press the bin beside the broken line (an empty slot reads **Do something**), add it again with **Add**, and press **Ctrl+S**.
 
 **Home** says the same in one line, with the chapters.
 
