@@ -153,9 +153,9 @@ func test_the_saved_location_shows_the_key_to_the_story_checker() -> void:
 		for library: String in node.library_ids:
 			var clips: Dictionary = scene.libraries.get(library, {})
 			for clip: String in clips:
-				for call: SceneText.MethodCall in scene.timeline_audio_calls(
+				for keyed: SceneText.MethodCall in scene.timeline_audio_calls(
 						node, str(clips[clip])):
-					found.append("%s %s %s" % [clip, call.method, call.first])
+					found.append("%s %s %s" % [clip, keyed.method, keyed.first])
 	assert_array(found).contains_exactly(["arrive play_music sunset_sit"])
 
 

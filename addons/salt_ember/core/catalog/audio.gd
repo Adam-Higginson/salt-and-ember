@@ -278,10 +278,10 @@ func _read_timeline_uses(verb: StringName, into: Dictionary[StringName, Array]) 
 				for library: String in node.library_ids:
 					var clips: Dictionary = scene.libraries.get(library, {})
 					for clip: String in clips:
-						for call: SceneText.MethodCall in scene.timeline_audio_calls(
+						for keyed: SceneText.MethodCall in scene.timeline_audio_calls(
 								node, str(clips[clip])):
-							if methods.has(call.method) and not call.first.is_empty():
-								_add_timeline_use(into, StringName(call.first), path,
+							if methods.has(keyed.method) and not keyed.first.is_empty():
+								_add_timeline_use(into, StringName(keyed.first), path,
 										StringName(clip))
 
 

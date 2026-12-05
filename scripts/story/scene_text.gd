@@ -125,9 +125,9 @@ func timeline_audio_calls(player: SceneNode, animation_id: String) -> Array[Meth
 		if scripts.get(node.script_id, "") == TIMELINE_AUDIO_SCRIPT:
 			targets[node.path] = true
 	var root: String = animation_root(player)
-	for call: MethodCall in calls:
-		if targets.has(join_path(root, call.path)):
-			found.append(call)
+	for keyed: MethodCall in calls:
+		if targets.has(join_path(root, keyed.path)):
+			found.append(keyed)
 	return found
 
 
@@ -213,11 +213,11 @@ static func _calls(animation: String) -> Array:
 				continue
 			var first: RegExMatch = regex("first_arg", "\"args\": \\[\\s*&?\"([^\"]*)\"") \
 					.search(key.get_string())
-			var call: MethodCall = MethodCall.new()
-			call.path = paths.get(track, "")
-			call.method = method.get_string(1)
-			call.first = first.get_string(1) if first != null else ""
-			made.append(call)
+			var keyed: MethodCall = MethodCall.new()
+			keyed.path = paths.get(track, "")
+			keyed.method = method.get_string(1)
+			keyed.first = first.get_string(1) if first != null else ""
+			made.append(keyed)
 	return made
 
 
