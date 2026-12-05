@@ -30,7 +30,7 @@ The picture beside the cards. Click a card to see its shot.
 - **Line's shot:** the camera the line is seen from, going by the camera cuts above it in the same section (a cut on the card itself counts). With no cut yet, it says so. A card with no words that ends by letting the camera go shows the shot it held on the way.
 - **Live:** follows the camera of the game you're playing.
 - A shot with a move has a slider under it: drag to look along the move.
-- In a short panel the picture shrinks to keep the slider and the words under it in view. Drag the panel's top edge up for a bigger one.
+- In a short panel the picture shrinks to keep the slider and the words under it in view, and those words keep to one line (hover to read them all). Drag the panel's top edge up for a bigger picture.
 - It draws only the location you have open. For another, it offers **Open …**.
 - It comes from the same place as Direct's monitor, so a shot looks the same in both.
 

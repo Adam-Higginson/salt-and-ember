@@ -177,8 +177,7 @@ func _add_cues(shown: SeEntryCard, card: ScriptView.Card, line: DlgLine) -> void
 			label = "⚠ " + label
 			hint = "%s\n%s" % [problem, hint]
 		if label.length() > CHIP_LETTERS:
-			hint = "%s
-%s" % [label, hint]
+			hint = "%s\n%s" % [label, hint]
 			label = label.left(CHIP_LETTERS - 1).strip_edges() + "…"
 		var chip: SeChip = SeChip.new(label, _tone(cue),
 				_editor.icon(ScriptCue.icon_of(cue)) if _editor != null else null, hint)

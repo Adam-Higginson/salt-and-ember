@@ -53,6 +53,24 @@ func test_a_shot_that_moves_can_be_scrubbed() -> void:
 			Vector3(0, 1, 1), Vector3.ONE * 0.001)
 
 
+func test_a_short_host_gets_one_line_under_the_picture_with_the_time_first() -> void:
+	_monitor.show_line_shot(PATH, "wide", "A shot with a rather long name to fit")
+	_monitor.fit_into(200.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var caption: Label = _monitor.find_children("*", "Label", true, false) \
+			.filter(func(each: Label) -> bool: return each.text.contains("2.0 s")).front()
+
+	assert_str(caption.text).starts_with("0.0 of 2.0 s")
+	assert_str(caption.tooltip_text).is_equal(caption.text)
+	assert_int(caption.get_line_count()).is_equal(1)
+	assert_float(_monitor.get_combined_minimum_size().y).is_less_equal(200.0)
+
+	# With all the room it wants, it reads as it did.
+	_monitor.fit_into(0.0)
+	assert_str(caption.text).ends_with("0.0 of 2.0 s")
+
+
 func test_a_free_line_says_the_game_s_camera_is_used() -> void:
 	_monitor.show_line_shot(PATH, "free")
 
