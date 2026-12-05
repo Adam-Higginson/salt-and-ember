@@ -23,6 +23,11 @@ var catalog: SeCatalog
 var documents: SeDocuments
 var commands: SeCommands
 var jobs: SeJobs
+## The live link to the running game, and the one way to start and stop it.
+var link: SeLink
+var player: SePlayer
+## "Save all and continue" before Play, Checkpoint or Update.
+var save_first: SeSaveFirst
 ## The story check.
 var problems: SeProblems
 var wanted_line: int = 0
@@ -48,6 +53,13 @@ func _init(bridge: SeEditor, store: SeMemory.Store = null) -> void:
 	documents = SeDocuments.new()
 	commands = SeCommands.new()
 	jobs = SeJobs.new()
+	link = SeLink.new()
+	save_first = SeSaveFirst.new(bridge, documents, catalog, say)
+	player = SePlayer.new(bridge, link, save_first, workspace, catalog, say)
+	link.running_changed.connect(workspace.set_running)
+	link.running_changed.connect(commands.refresh.unbind(1))
+	save_first.asked.connect(commands.refresh.unbind(2))
+	save_first.settled.connect(commands.refresh)
 	problems = SeProblems.new()
 	memory.attach(workspace)
 	workspace.changed.connect(commands.refresh)

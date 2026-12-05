@@ -15,6 +15,8 @@ var _tabs: Dictionary[StringName, Button] = {}
 var _current: StringName = &""
 var _location: Button
 var _unsaved: Label
+var _playing: Label
+var _save_banner: SeBanner
 var _tab_bar: HBoxContainer
 var _host: VBoxContainer
 var _picker: SePicker
@@ -29,6 +31,7 @@ func _init(services: SeServices) -> void:
 	add_theme_constant_override(&"separation", 0)
 	apply_theme()
 	_build_header()
+	_build_save_banner()
 	_tab_bar = HBoxContainer.new()
 	_tab_bar.add_theme_constant_override(&"separation", 0)
 	add_child(_tab_bar)
@@ -44,6 +47,11 @@ func _init(services: SeServices) -> void:
 	services.status_message.connect(_status.say)
 	services.workspace.location_changed.connect(_on_location_changed)
 	services.documents.changed.connect(refresh_saved)
+	services.link.running_changed.connect(_show_playing.unbind(1))
+	services.link.moment_changed.connect(_show_playing.unbind(1))
+	services.link.now_changed.connect(_show_playing)
+	services.save_first.asked.connect(_on_save_asked)
+	services.save_first.settled.connect(_on_save_settled)
 	_on_location_changed(services.workspace.location)
 	show_area(HOME)
 
@@ -97,6 +105,11 @@ func location_picker() -> SePicker:
 	return _picker
 
 
+## The question "save all first?", when it's up.
+func save_banner() -> SeBanner:
+	return _save_banner
+
+
 ## What the location chooser offers: the ones opened lately first, then the
 ## rest by name.
 func location_items() -> Array[SePickerItem]:
@@ -133,6 +146,8 @@ func open_picker() -> SePicker:
 ## What can be seen in the dock, as data: for the [code]Driver[/code] and tests.
 func report() -> Dictionary:
 	var items: Array[Dictionary] = []
+	if _save_banner.visible:
+		items.append(_save_banner.se_report())
 	if _areas.has(_current):
 		_collect(_areas[_current], items)
 	var tabs: Array[String] = []
@@ -141,6 +156,7 @@ func report() -> Dictionary:
 	return {
 		"area": String(_current), "tabs": tabs, "location": _location.text,
 		"unsaved_dot": _unsaved.visible, "items": items,
+		"playing": _playing.visible,
 		"picker": open_picker().se_report(), "status": _status.se_report(),
 		"size": [roundi(size.x), roundi(size.y)], "on_screen": is_visible_in_tree(),
 	}
@@ -183,10 +199,57 @@ func _build_header() -> void:
 	_unsaved.mouse_filter = Control.MOUSE_FILTER_PASS
 	_unsaved.visible = false
 	line.add_child(_unsaved)
+	_playing = Label.new()
+	_playing.theme_type_variation = &"SeOk"
+	_playing.text = "▶"
+	_playing.tooltip_text = "The game is running."
+	_playing.mouse_filter = Control.MOUSE_FILTER_PASS
+	_playing.visible = false
+	line.add_child(_playing)
 	_location = Button.new()
 	_location.theme_type_variation = &"SeChip"
 	_location.pressed.connect(func() -> void: _services.commands.run(LOCATION_COMMAND))
 	line.add_child(_location)
+
+
+func _build_save_banner() -> void:
+	_save_banner = SeBanner.new()
+	_save_banner.visible = false
+	add_child(_save_banner)
+
+
+# The game running shows in the header, and the status line says what's on.
+func _show_playing() -> void:
+	var link: SeLink = _services.link
+	_playing.visible = link.running
+	if not link.running:
+		_status.set_segment(&"playing", "")
+		return
+	var story: SeCatalogStory = SeCatalogStory.of(_services.catalog)
+	var talk: SeCatalogStory.Talk = story.conversation(
+			StringName(str(link.now.get("conversation", ""))))
+	var moment: SeCatalogStory.Moment = story.moment(link.moment)
+	_status.set_segment(&"playing", WorkspaceNowPlaying.summary(link.now,
+			talk.title if talk != null else "", moment.title if moment != null else ""))
+
+
+func _on_save_asked(names: PackedStringArray, doing: String) -> void:
+	var save: Button = Button.new()
+	save.theme_type_variation = &"SePrimary"
+	save.text = "Save all and continue"
+	save.pressed.connect(_services.save_first.save_all_and_continue)
+	var stop: Button = Button.new()
+	stop.text = "Cancel"
+	stop.pressed.connect(_services.save_first.cancel)
+	var choices: Array[Button] = [save, stop]
+	_save_banner.set_content("Not saved yet: %s. Save everything before %s?"
+			% [", ".join(names), doing], choices)
+	_save_banner.visible = true
+	_services.commands.run(&"dock.show")
+
+
+func _on_save_settled() -> void:
+	_save_banner.visible = false
 
 
 func _build_host() -> void:

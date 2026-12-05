@@ -15,6 +15,7 @@ var _plugin: EditorPlugin
 var _services: SeServices
 var _dock: EditorDock
 var _view: SeDockView
+var _debugger: SeLinkDebugger
 var _script_panel: SeScriptPanel
 var _script_dock: EditorDock
 
@@ -33,6 +34,8 @@ static func start(plugin: Node, display_name: String) -> SeHost:
 func stop() -> void:
 	_services.shutdown()
 	_disconnect_editor()
+	_plugin.remove_debugger_plugin(_debugger)
+	_debugger = null
 	_plugin.remove_dock(_script_dock)
 	_script_dock.queue_free()
 	_script_dock = null
@@ -57,6 +60,14 @@ func save_all() -> void:
 		_services.say("Not saved: %s." % ", ".join(failed), true)
 
 
+## The arguments for a game about to run: the one that says the live link has
+## someone to hear it (see [LinkMessages]).
+func run_arguments(_scene: String, args: PackedStringArray) -> PackedStringArray:
+	if not args.has(LinkMessages.RUN_ARG):
+		args.append(LinkMessages.RUN_ARG)
+	return args
+
+
 ## Runs the command whose key [param event] is. Returns whether one ran.
 func handle_key(event: InputEvent) -> bool:
 	return _services.commands.handle_key(event)
@@ -69,6 +80,8 @@ func _open(plugin: EditorPlugin) -> void:
 	SeStyle.scale = bridge.scale()
 	_services = SeServices.new(bridge, SeMemory.EditorStore.new())
 	_services.areas = SeAreaRegistry.discover()
+	_debugger = SeLinkDebugger.new(_services.link)
+	_plugin.add_debugger_plugin(_debugger)
 	_services.problems.runner = SeProblems.godot_runner(_services.jobs)
 	_services.commands.add(SeCommand.new(SHOW_COMMAND, "Show Salt & Ember", _show_dock)
 			.with_keys(SHOW_KEY))
