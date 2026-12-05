@@ -38,6 +38,8 @@ Click a look to **preview** it: the 3D view changes, the scene doesn't. A box at
 - **Apply to this location** makes the game use it (Ctrl+Z undoes it).
 - **Stop previewing** puts the view back. So does clicking the look again, or opening another location.
 
+What you apply is what the location **starts** with. The story still has the last word while you play: sleeping and loading a saved voyage set morning or night, and cutscenes can change how clear it is and how hard it rains.
+
 **Show in the 3D view**, under Painted look, shows the game's painted look while you build (**Alt+Shift+L**). **Turn on in this location** is the saved setting.
 
 Time of day and weather only exist at sea, so elsewhere **Open the sea** takes you there. The time of day eases the rain off: with **Clear day** applied nothing falls, so the harder rains can't be applied until you apply another time of day.
