@@ -109,6 +109,22 @@ func test_live_follows_the_game_s_shot_and_how_far_its_move_is() -> void:
 	assert_bool(_monitor.se_report()["showing"]).is_false()
 
 
+func test_live_stays_where_a_finished_move_left_the_shot() -> void:
+	var link: FakeLink = FakeLink.new()
+	_monitor.follow(link)
+	_monitor.set_mode(SeMonitor.LIVE)
+	link.running = true
+	link.now = {"shot": "wide", "clips": [{"name": "push_in", "pos": 1.8, "length": 2.0}]}
+	link.now_changed.emit()
+
+	# The game only reports moves that are playing: this one has ended.
+	link.now = {"shot": "wide", "clips": []}
+	link.now_changed.emit()
+
+	assert_vector(_camera().global_position).is_equal_approx(
+			Vector3(0, 1, 1), Vector3.ONE * 0.001)
+
+
 func _camera() -> Camera3D:
 	return _monitor.find_children("*", "Camera3D", true, false)[0]
 

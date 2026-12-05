@@ -76,14 +76,19 @@ static func pose_at(shot: Node3D, player: AnimationPlayer, animation: StringName
 						rotation = whole.basis.get_euler(shot.rotation_order)
 						changed = true
 					"fov":
-						fov = value
+						# Only a camera has a lens, keyed the way it keeps its shape.
+						var lens: Camera3D = shot as Camera3D
+						if lens != null:
+							var keyed: float = value
+							fov = CameraRig.upright_fov(keyed, lens.keep_aspect, GameFrame.ASPECT)
 	var parent: Node3D = shot.get_parent() as Node3D
 	var above: Transform3D = parent.global_transform if parent != null else Transform3D.IDENTITY
 	var local: Transform3D = Transform3D(Basis.from_euler(rotation, shot.rotation_order), position)
 	return ShotPose.new((above * local).orthonormalized() if changed else pose.transform, fov)
 
 
-# The tracks of [param clip] whose path is [param shot].
+# The tracks of [param clip] whose path is [param shot], but for any switched
+# off: the game doesn't play those.
 static func _tracks_on(player: AnimationPlayer, clip: Animation, shot: Node3D) -> PackedInt32Array:
 	var found: PackedInt32Array = PackedInt32Array()
 	var base: Node = player.get_node_or_null(player.root_node)
@@ -93,6 +98,8 @@ static func _tracks_on(player: AnimationPlayer, clip: Animation, shot: Node3D) -
 		var type: int = clip.track_get_type(track)
 		if type != Animation.TYPE_VALUE and type != Animation.TYPE_POSITION_3D \
 				and type != Animation.TYPE_ROTATION_3D:
+			continue
+		if not clip.track_is_enabled(track):
 			continue
 		var path: NodePath = clip.track_get_path(track)
 		var target: Node = base.get_node_or_null(NodePath(String(path.get_concatenated_names())))

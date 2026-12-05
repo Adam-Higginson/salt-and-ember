@@ -63,3 +63,24 @@ func test_a_move_that_doesnt_touch_the_shot_leaves_its_pose() -> void:
 	var pose: ShotPose = ShotMotion.pose_at(_shot, _player, &"other", 0.5)
 
 	assert_vector(pose.transform.origin).is_equal_approx(Vector3(0, 1, 4), Vector3.ONE * 0.001)
+
+
+func test_a_track_switched_off_moves_nothing() -> void:
+	var push: Animation = _player.get_animation(&"push")
+	push.track_set_enabled(0, false)
+
+	var pose: ShotPose = ShotMotion.pose_at(_shot, _player, &"push", 1.0)
+
+	assert_vector(pose.transform.origin).is_equal_approx(Vector3(0, 1, 4), Vector3.ONE * 0.001)
+	assert_float(pose.fov).is_equal_approx(45.0, 0.001)
+	push.track_set_enabled(1, false)
+	assert_array(ShotMotion.moves_of(_room, _shot)).is_empty()
+
+
+func test_a_width_lens_s_zoom_is_seen_as_the_game_sees_it() -> void:
+	_shot.keep_aspect = Camera3D.KEEP_WIDTH
+
+	var pose: ShotPose = ShotMotion.pose_at(_shot, _player, &"push", 1.0)
+
+	var upright: float = rad_to_deg(2.0 * atan(tan(deg_to_rad(45.0) / 2.0) * 9.0 / 16.0))
+	assert_float(pose.fov).is_equal_approx(upright, 0.001)

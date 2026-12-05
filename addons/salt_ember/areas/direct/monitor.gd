@@ -35,6 +35,8 @@ var _move: ShotMotion.Moving = null
 var _on_screen: Node3D = null
 ## The live link to the running game, if the workspace has one.
 var _link: Object = null
+## Where the game's moves have got to, for "Live".
+var _played: LiveMoves = LiveMoves.new()
 
 
 ## [param first] names the switch's first side, where the host's words differ.
@@ -190,14 +192,17 @@ func _refresh_live() -> void:
 		return
 	_move = null
 	_scrub.visible = false
-	var at: float = 0.0
-	var clips: Array = now.get("clips", [])
-	for move: ShotMotion.Moving in ShotMotion.moves_of(_services.editor.edited_root(), shot):
-		for clip: Dictionary in clips:
-			if str(clip.get("name", "")).get_file() == String(move.animation).get_file():
-				_move = move
-				at = clip.get("pos", 0.0)
-	_look_from(shot, at)
+	_take_report()
+	var moves: Array[ShotMotion.Moving] = ShotMotion.moves_of(
+			_services.editor.edited_root(), shot)
+	var names: PackedStringArray = PackedStringArray()
+	for move: ShotMotion.Moving in moves:
+		names.append(String(move.animation).get_file())
+	var latest: String = _played.latest(names)
+	for move: ShotMotion.Moving in moves:
+		if String(move.animation).get_file() == latest:
+			_move = move
+	_look_from(shot, _played.reached(latest))
 	_caption.text = "Live · %s" % WorkspaceNames.words(name)
 
 
@@ -270,5 +275,16 @@ func _on_scrubbed() -> void:
 
 
 func _on_now_changed() -> void:
+	# Whatever is on screen: a move seen now may have ended when Live is shown.
+	_take_report()
 	if mode() == LIVE:
 		refresh()
+
+
+func _take_report() -> void:
+	if _link == null or _link.get(&"running") != true:
+		_played.clear()
+		return
+	var now: Dictionary = _link.get(&"now")
+	var clips: Array = now.get("clips", [])
+	_played.take(clips)

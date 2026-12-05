@@ -447,6 +447,9 @@ func _go_to(node_path: String) -> void:
 # there is something to put the popup under.
 func _ask(what: StringName) -> void:
 	services.show_area(&"direct")
+	# Rather than ask for a name that would only be refused.
+	if what != NEW_MOVE and not _director.view_free():
+		return
 	_naming = what
 	match what:
 		NEW_SHOT:

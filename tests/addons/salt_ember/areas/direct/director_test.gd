@@ -106,6 +106,17 @@ func test_looking_through_a_camera_ticks_godot_s_preview() -> void:
 	assert_object(_director.looking()).is_null()
 
 
+func test_looking_through_the_camera_you_are_in_keeps_looking() -> void:
+	_editor.preview_tick = auto_free(CheckBox.new())
+	var shot: Node3D = _room.get_node("Shots/Wide")
+	await _director.look_through(shot)
+
+	await _director.look_through(shot)
+
+	assert_bool(_editor.preview_tick.button_pressed).is_true()
+	assert_object(_director.looking()).is_same(shot)
+
+
 func test_unticking_preview_by_hand_stops_the_look() -> void:
 	_editor.preview_tick = auto_free(CheckBox.new())
 	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)

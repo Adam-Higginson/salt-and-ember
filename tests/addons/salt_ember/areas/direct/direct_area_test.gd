@@ -93,6 +93,21 @@ func test_new_shot_asks_for_a_name_and_adds_it() -> void:
 	assert_bool(_room.has_node("Shots/LowAndWide")).is_true()
 
 
+func test_looking_through_a_shot_no_name_is_asked_for_only_to_be_refused() -> void:
+	_editor.preview_tick = auto_free(CheckBox.new())
+	add_child(_editor.preview_tick)
+	_editor.preview_tick.button_pressed = true
+	_services.location_opened(PATH)
+	await _show()
+
+	_services.commands.run(SeDirectArea.NEW_MARK)
+	_services.commands.run(SeDirectArea.NEW_SHOT)
+
+	for node: Node in _view.find_children("*", "PopupPanel", true, false):
+		if node is SeNamePrompt:
+			assert_bool((node as SeNamePrompt).visible).is_false()
+
+
 func test_the_game_frame_is_over_the_view_only_while_direct_is_shown() -> void:
 	_give_a_view(Vector2(1000, 1500))
 	_services.location_opened(PATH)

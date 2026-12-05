@@ -99,6 +99,11 @@ func looking() -> Node3D:
 	return found
 
 
+## Whether something can be made from your view now, saying why not.
+func view_free() -> bool:
+	return _own_view() != null
+
+
 ## Why [param title] can't name a new shot, or "".
 func shot_problem(title: String) -> String:
 	var found: Node3D = root()
@@ -152,6 +157,8 @@ func look_through(target: Node3D = null) -> void:
 	if target == null or found == null:
 		_refuse("Click a shot first.")
 		return
+	# First, while the last look is still the one the box would be ending.
+	_untick_preview()
 	_looking = String(found.get_path_to(target))
 	_services.editor.show_main_screen("3D")
 	if target is Camera3D:
@@ -159,7 +166,6 @@ func look_through(target: Node3D = null) -> void:
 		looking_changed.emit()
 		await _tick_preview(target)
 	else:
-		_untick_preview()
 		var camera: Camera3D = _services.editor.view_camera()
 		# From one marker shot to another, your own view is still the first.
 		if camera != null and not _where_put(camera):
@@ -392,7 +398,6 @@ func _steer(to: Transform3D) -> void:
 # only appears once the selection has been taken in.
 func _tick_preview(camera: Node3D) -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	_untick_preview()
 	for frame: int in PREVIEW_FRAMES:
 		await tree.process_frame
 		# Looking at something else by now.
