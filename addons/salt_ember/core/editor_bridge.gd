@@ -161,13 +161,14 @@ func set_undoably(label: String, root: Node, changes: Array[Array]) -> void:
 	undo.commit_action()
 
 
-## Adds something already done to Godot's undo history (not any scene's, so no
-## scene is marked unsaved): undo calls [param undo_method] on [param target]
-## with [param args], redo [param do_method] with them.
+## Adds something already done and on disk to Godot's undo history (not any
+## scene's): undo calls [param undo_method] on [param target] with [param args],
+## redo [param do_method] with them. Nothing is marked unsaved, or quitting
+## would ask to save what is saved already.
 func record_undoable(label: String, target: Object, do_method: StringName,
 		undo_method: StringName, args: Array[String]) -> void:
 	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
-	undo.create_action(label, UndoRedo.MERGE_DISABLE, target)
+	undo.create_action(label, UndoRedo.MERGE_DISABLE, target, false, false)
 	undo.add_do_method(target, do_method, args[0], args[1])
 	undo.add_undo_method(target, undo_method, args[0], args[1])
 	undo.commit_action(false)
