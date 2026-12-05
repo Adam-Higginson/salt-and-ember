@@ -39,6 +39,9 @@ const ADD_ROW: Array[Array] = [
 ## Another area asks for a conversation and a line of its file, if it can.
 const WANTED_SIGNAL: StringName = &"conversation_wanted"
 
+## How long after a change, in seconds, the cards have their places to scroll to:
+## a few frames, even at an unfocused editor's pace.
+const REVEAL_AFTER: float = 0.2
 ## The panel's least height, in design pixels.
 const MIN_HEIGHT: int = 260
 
@@ -774,9 +777,17 @@ func _cards_key() -> String:
 
 
 # Scrolls to a card, once it has its place.
+# Brings the card into view, once the cards are laid out: asked at once, the
+# list goes by places they haven't got yet and jumps to its end.
 func _reveal(card_id: int) -> void:
+	if is_inside_tree():
+		get_tree().create_timer(REVEAL_AFTER).timeout.connect(_scroll_to.bind(card_id))
+
+
+# A hidden list has no room to scroll in.
+func _scroll_to(card_id: int) -> void:
 	var card: SeEntryCard = _cards.card_node(card_id)
-	if card != null and _scroll.is_ancestor_of(card):
+	if card != null and _scroll.is_visible_in_tree() and _scroll.is_ancestor_of(card):
 		_scroll.ensure_control_visible(card)
 
 
@@ -1055,6 +1066,9 @@ func _on_visibility_changed() -> void:
 		build()
 		if services != null:
 			services.documents.check_disk()
+		# What the game moved on to while the panel was away.
+		if _playing != 0:
+			_reveal(_playing)
 
 
 func _on_conversation_changed(conversation: StringName, at_section: StringName) -> void:

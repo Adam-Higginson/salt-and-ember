@@ -295,6 +295,32 @@ func test_replay_asks_the_running_game_once_the_words_are_saved() -> void:
 	assert_bool(panel.document().is_dirty()).is_false()
 
 
+func test_the_playing_card_is_brought_into_view_even_after_being_hidden() -> void:
+	var panel: SeScriptPanel = await _long_conversation()
+	_services.link.session_started()
+
+	panel.visible = false
+	_game_says("start", 3, "Line 2")
+	await _scrolled()
+	panel.visible = true
+	await _scrolled()
+
+	assert_bool(_in_view(panel, 1)).is_true()
+	_game_says("start", 22, "Line 21")
+	await _scrolled()
+	assert_bool(_in_view(panel, 20)).is_true()
+
+
+func test_a_card_added_halfway_down_stays_in_view() -> void:
+	var panel: SeScriptPanel = await _long_conversation()
+	panel.select_card(panel.cards_now()[4].id)
+
+	_run(SeScriptPanel.COMMAND_LINE)
+	await _scrolled()
+
+	assert_bool(_in_view(panel, 5)).is_true()
+
+
 func test_clicking_words_opens_them_to_type_and_chooses_the_card() -> void:
 	var panel: SeScriptPanel = await _laid_out()
 	var line: DlgLine = panel.model().sections()[0].statements[2]
@@ -593,6 +619,32 @@ func _press(key: Key, ctrl: bool) -> void:
 func _cards(panel: SeScriptPanel) -> Array:
 	var cards: Array = panel.se_report()["cards"]
 	return cards
+
+
+# Thirty lines, "Line 1" on the file's line 2, in a panel with room for a few.
+func _long_conversation() -> SeScriptPanel:
+	var text: String = "~ start\n"
+	for number: int in 30:
+		text += "twin: Line %d\n" % (number + 1)
+	_write(text)
+	var panel: SeScriptPanel = await _laid_out()
+	panel.size = Vector2(900.0, 400.0)
+	await _scrolled()
+	return panel
+
+
+# Long enough for the list to scroll to what it was asked to show.
+func _scrolled() -> void:
+	for frame: int in 30:
+		await get_tree().process_frame
+
+
+# Whether the whole of card [param index] can be seen in the list.
+func _in_view(panel: SeScriptPanel, index: int) -> bool:
+	var card: Control = panel.card_view().card_node(panel.cards_now()[index].id)
+	var scroll: ScrollContainer = panel.card_view().get_parent().get_parent() as ScrollContainer
+	var seen: Rect2 = scroll.get_global_rect().grow(1.0)
+	return seen.encloses(card.get_global_rect())
 
 
 # What the running game says it is playing, as the link hears it.
