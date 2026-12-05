@@ -64,7 +64,7 @@ Everything here can be undone. It uses the workshop, which isn't part of the gam
 22. Press **Ctrl+Z**: the track goes, and the TimelineAudio node with it.
 23. Now from the other side: click **Clips** in the Scene dock, open the **Direct** tab and press **Add music or sound** on the card. You land back here, at **Or on a timeline**.
 
-To hear a key, keep it, save the location and play to a moment that runs that timeline.
+A key is heard when the game runs that timeline, so the location has to be saved first. Don't save the workshop just to try this: see the wiring limit in the [editor guide](../../working-in-the-editor.md)'s Known limits.
 
 **Put it back**
 
@@ -96,7 +96,7 @@ Press **New track…** beside **Music** (or **New sound…** beside **Sounds**),
 
 - **Now playing** only hears a game started from the editor.
 - A third-party **file** needs **Make a sound** (or **Make music**) before it can go on a timeline, so the timeline can name it.
-- **Where it's used** finds cues in conversations, keys on timelines (the open location as it stands, others as saved), calls in the game's code, and recordings named by scenes and resources. A path typed as plain text inside a scene isn't found. A game sound put on a timeline as a sound track shows under its file, not under the sound.
+- **Where it's used** finds cues in conversations, keys on timelines (a key you move or delete by hand in the Animation panel shows once the location is saved), calls in the game's code, and recordings named by scenes and resources. A path typed as plain text inside a scene isn't found. A game sound put on a timeline as a sound track shows under its file, not under the sound.
 - The first time you pick a sound file it can take up to a second to find where it's used.
 - The **Sound files** list shows 40 at a time; search to find the rest.
 

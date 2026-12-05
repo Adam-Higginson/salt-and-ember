@@ -789,6 +789,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
 - `@shot` only works on foot.
+- **Saving the cove, the sea or the workshop in Godot drops wiring** on three nodes under **Story** (**ShotCues**, **ActorCues**, **FadeCues**), and the cutscenes there then can't find you. Until that's fixed, don't keep a save of those three without asking Claude to check it.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
 - Name fields are plain text boxes. The checker is what catches a misspelling.
