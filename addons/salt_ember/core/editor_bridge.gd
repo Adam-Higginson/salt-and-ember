@@ -161,6 +161,24 @@ func set_undoably(label: String, root: Node, changes: Array[Array]) -> void:
 	undo.commit_action()
 
 
+## Adds something already done to Godot's undo history (not any scene's, so no
+## scene is marked unsaved): undo calls [param undo_method] on [param target]
+## with [param args], redo [param do_method] with them.
+func record_undoable(label: String, target: Object, do_method: StringName,
+		undo_method: StringName, args: Array[String]) -> void:
+	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	undo.create_action(label, UndoRedo.MERGE_DISABLE, target)
+	undo.add_do_method(target, do_method, args[0], args[1])
+	undo.add_undo_method(target, undo_method, args[0], args[1])
+	undo.commit_action(false)
+
+
+## Tells Godot the file at [param path] was written or removed, so the
+## FileSystem dock shows it as it is.
+func file_changed(path: String) -> void:
+	EditorInterface.get_resource_filesystem().update_file(path)
+
+
 ## Shows the file at [param path] in the FileSystem dock.
 func show_file(path: String) -> void:
 	EditorInterface.get_file_system_dock().navigate_to_path(path)

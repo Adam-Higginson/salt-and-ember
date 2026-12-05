@@ -31,6 +31,18 @@ var scripts_edited: Array[String] = []
 var resources_edited: Array[String] = []
 var text_files: Array[String] = []
 var animations_shown: Array[StringName] = []
+## Each [label, target, do method, undo method, args] put in the undo history.
+var undoables: Array[Array] = []
+var files_updated: Array[String] = []
+
+
+func record_undoable(label: String, target: Object, do_method: StringName,
+		undo_method: StringName, args: Array[String]) -> void:
+	undoables.append([label, target, do_method, undo_method, args])
+
+
+func file_changed(path: String) -> void:
+	files_updated.append(path)
 
 
 func unsaved_scene_paths() -> PackedStringArray:
