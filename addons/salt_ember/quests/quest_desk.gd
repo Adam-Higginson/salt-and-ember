@@ -328,8 +328,7 @@ func add_new_flag_check(target: Resource, property: StringName, title: String) -
 	var before: String = target.get(property)
 	var after: String = WorkspaceCondition.with_part(before,
 			WorkspaceCondition.part(WorkspaceCondition.SET, String(flag)))
-	return _edit_with_flag(
-			"Wait for a new flag", flag, title, target, property, before, after)
+	return _edit_with_flag("Wait for a new flag", flag, title, target, property, after)
 
 
 # ---- "Then" ------------------------------------------------------------------
@@ -422,8 +421,7 @@ func add_new_flag_action(target: Resource, property: StringName, title: String) 
 	var before: Array[QuestAction] = target.get(property)
 	var after: Array[QuestAction] = before.duplicate()
 	after.append(made)
-	return _edit_with_flag(
-			"Set a new flag", made.flag, title, target, property, before, after)
+	return _edit_with_flag("Set a new flag", made.flag, title, target, property, after)
 
 
 # ---- Lantern hints -------------------------------------------------------------
@@ -436,8 +434,9 @@ func target_choices() -> Array[SePickerItem]:
 		var id: String = path.get_file().get_basename()
 		found.append(SePickerItem.new(id, story.person_name(StringName(id)), "People", id))
 	for mark: SeCatalogQuests.Mark in catalog().marks():
-		found.append(SePickerItem.new(String(mark.name), mark.title, "Marks here",
-				String(mark.name)))
+		# As the lantern looks it up: [method QuestGuide.find_target].
+		var id: String = String(mark.name).to_snake_case()
+		found.append(SePickerItem.new(id, mark.title, "Marks here", String(mark.name)))
 	return found
 
 
@@ -576,32 +575,17 @@ func _register(flag: StringName, title: String) -> bool:
 
 
 # The flag is listed first, so a quest never waits for or sets one that isn't.
-# Returns what went wrong, or "".
+# It stays listed if the change is undone: something else may be using it by
+# then, and one nothing uses does no harm. Returns what went wrong, or "".
 func _edit_with_flag(label: String, flag: StringName, title: String, target: Resource,
-		property: StringName, before: Variant, after: Variant) -> String:
+		property: StringName, after: Variant) -> String:
 	var open_document: SeQuestDocument = document()
 	if open_document == null:
 		return "No quest to change."
 	if not _register(flag, title):
 		return REGISTRY_FAILED
-	open_document.edit(label, _apply_flag.bind(true, flag, title, target, property, after),
-			_apply_flag.bind(false, flag, title, target, property, before))
+	open_document.set_value(label, target, property, after)
 	return ""
-
-
-# Does or undoes an edit that comes with a new flag: the registry line follows.
-func _apply_flag(add: bool, flag: StringName, title: String, target: Resource,
-		property: StringName, value: Variant) -> void:
-	if add:
-		# Redone, it is listed again; if it can't be, the quest is left as it is.
-		if not _register(flag, title):
-			services.say(REGISTRY_FAILED, true)
-			return
-		target.set(property, value)
-	else:
-		target.set(property, value)
-		WorkspaceRegistry.new(registry_path).remove(flag)
-		services.catalog.clear()
 
 
 func _flag_choices(prefix: String, group: String) -> Array[SePickerItem]:
@@ -707,6 +691,8 @@ func _can_save() -> bool:
 
 
 func _can_add_check() -> bool:
+	if view == View.STAGE and stage() != null and SeQuestDocument.has_own_file(stage()):
+		return false
 	return view != View.POINT and quest() != null
 
 

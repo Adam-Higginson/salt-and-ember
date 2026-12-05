@@ -270,6 +270,9 @@ func _fill_stage(made: Quest, each: QuestStage) -> void:
 	var document: SeQuestDocument = _desk.document()
 	_show_problems(each.id)
 	_right.add_child(SeSectionHeader.new("Stage"))
+	if SeQuestDocument.has_own_file(each):
+		_show_own_file(each)
+		return
 	var title: LineEdit = _line(each.title, func(text: String) -> void:
 			document.set_value("Rename the stage", each, &"title", text.strip_edges()))
 	# What the lists call it while it has none.
@@ -300,6 +303,16 @@ func _fill_stage(made: Quest, each: QuestStage) -> void:
 		nudge.tooltip_text = "Choose the quest's lantern lines first."
 	_field("Nudges with", nudge)
 	_show_advanced(each, &"done_when", "Stage id: %s" % each.id)
+
+
+# The quest's file only refers to such a stage, so changes made here would be lost.
+func _show_own_file(each: QuestStage) -> void:
+	var show: Button = Button.new()
+	show.text = "Show in Inspector"
+	var path: String = each.resource_path
+	show.pressed.connect(func() -> void: _services.editor.edit_resource(path))
+	_right.add_child(SeNotice.new("This stage is a file of its own (%s). Change it there."
+			% path.get_file(), _services.editor.icon(&"Info"), show))
 
 
 func _fill_point(made: Quest) -> void:
@@ -403,6 +416,7 @@ func _count_of(give: GiveItemAction) -> SpinBox:
 	count.max_value = 99
 	count.value = give.count
 	count.tooltip_text = "How many."
+	count.editable = not SeQuestDocument.has_own_file(give)
 	var document: SeQuestDocument = _desk.document()
 	count.value_changed.connect(func(value: float) -> void:
 			document.set_value("Change how many", give, &"count", roundi(value)))

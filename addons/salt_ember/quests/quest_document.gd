@@ -88,8 +88,11 @@ func edit(label: String, make: Callable, unmake: Callable) -> void:
 			_then_changed.bind(unmake, _reads))
 
 
-## Sets [param property] of [param target] (the quest, a stage or an action).
+## Sets [param property] of [param target] (the quest, a stage or an action). A
+## stage or action in a file of its own is left alone: see [method has_own_file].
 func set_value(label: String, target: Resource, property: StringName, value: Variant) -> void:
+	if target != quest and has_own_file(target):
+		return
 	var before: Variant = target.get(property)
 	if typeof(before) == typeof(value) and before == value:
 		return
@@ -160,6 +163,12 @@ func remove_action(target: Resource, property: StringName, index: int) -> void:
 	set_value("Remove an action", target, property, after)
 
 
+## Whether [param part] (a stage or an action) is kept in a file of its own. The
+## quest only refers to it, so saving the quest wouldn't save a change to it.
+static func has_own_file(part: Resource) -> bool:
+	return not part.resource_path.is_empty() and not part.resource_path.contains("::")
+
+
 ## Everything [param made] holds, as text: two the same are saved the same.
 static func state_of(made: Resource) -> String:
 	return var_to_str(_values_of(made))
@@ -197,7 +206,7 @@ static func _plain(value: Variant) -> Variant:
 	if value is Resource:
 		var resource: Resource = value
 		# One with a file of its own is named; one kept inside is read.
-		if not resource.resource_path.is_empty() and not resource.resource_path.contains("::"):
+		if has_own_file(resource):
 			return resource.resource_path
 		return _values_of(resource)
 	if value is Array:

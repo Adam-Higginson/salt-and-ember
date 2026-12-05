@@ -181,11 +181,10 @@ func test_reaching_a_mark_makes_a_trigger_there_with_a_registered_flag() -> void
 	assert_int(_root.find_children("Reach*", "", true, false).size()).is_equal(1)
 
 
-func test_a_new_flag_is_registered_with_the_edit_and_leaves_with_its_undo() -> void:
+func test_a_new_flag_is_registered_with_the_edit_and_stays_after_its_undo() -> void:
 	_desk.create_quest("Fetch the lantern oil")
 	_desk.add_stage("Find the oil")
 	var stage: QuestStage = _desk.stage()
-	var before: String = FileAccess.get_file_as_string(_registry)
 
 	assert_str(_desk.add_new_flag_check(stage, &"done_when", "Oil found")).is_empty()
 
@@ -195,7 +194,9 @@ func test_a_new_flag_is_registered_with_the_edit_and_leaves_with_its_undo() -> v
 			.knows_flag(&"home_workshop_oil_found")).is_true()
 	_editor.history.undo()
 	assert_str(stage.done_when).is_empty()
-	assert_str(FileAccess.get_file_as_string(_registry)).is_equal(before)
+	# Something else may have started using it since.
+	assert_bool(WorkspaceRegistry.new(_registry).read()
+			.knows_flag(&"home_workshop_oil_found")).is_true()
 	_editor.history.redo()
 	assert_str(stage.done_when).is_equal("home_workshop_oil_found")
 
@@ -216,6 +217,16 @@ func test_a_flag_that_cannot_be_registered_leaves_the_quest_alone() -> void:
 
 	assert_str(stage.done_when).is_empty()
 	assert_array(stage.on_done).is_empty()
+
+
+func test_the_lantern_is_offered_marks_by_the_name_the_game_looks_for() -> void:
+	var mark: Marker3D = Marker3D.new()
+	mark.name = "ByTheWindow"
+	_root.add_child(mark)
+	mark.owner = _root
+	mark.add_to_group(WorkspaceThing.MARKS_GROUP)
+
+	assert_object(_choice(_desk.target_choices(), "by_the_window")).is_not_null()
 
 
 func test_actions_are_offered_and_made_from_their_choices() -> void:

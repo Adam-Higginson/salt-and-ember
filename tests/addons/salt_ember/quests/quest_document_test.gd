@@ -136,6 +136,21 @@ func test_godot_writing_the_quest_itself_counts_as_saving_it() -> void:
 	assert_bool(document.conflicted).is_false()
 
 
+func test_a_stage_in_a_file_of_its_own_is_left_alone() -> void:
+	var part_path: String = _path.get_basename() + "_stage.tres"
+	var part: QuestStage = QuestStage.new()
+	part.title = "Elsewhere"
+	part.take_over_path(part_path)
+	ResourceSaver.save(part, part_path)
+	var document: SeQuestDocument = _open()
+
+	document.set_value("Rename", part, &"title", "Lost on save")
+
+	assert_bool(SeQuestDocument.has_own_file(part)).is_true()
+	assert_str(part.title).is_equal("Elsewhere")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(part_path))
+
+
 func test_undo_after_reading_again_leaves_what_was_read() -> void:
 	var document: SeQuestDocument = _open()
 	var stage: QuestStage = document.add_stage("Kept")
