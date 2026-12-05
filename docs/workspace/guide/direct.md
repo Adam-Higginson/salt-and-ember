@@ -4,6 +4,8 @@ Direct is where you compose a scene: the camera shots, where people stand, what 
 
 It stages what is already there. Putting new things into a place is World's job.
 
+The first time you use it after opening Godot, there's a short pause while it loads.
+
 ## What's on it
 
 | Part | What it does |
