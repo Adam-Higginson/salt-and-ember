@@ -128,7 +128,8 @@ static func card_with(found: Array[Card], line_id: int) -> Card:
 static func card_playing(found: Array[Card], document: DlgDocument, number: int,
 		text: String) -> int:
 	var at: DlgLine = document.line_at(number)
-	if at != null and (text.is_empty() or at.text == text):
+	# A cue has no words, so with none said only a line without any will do.
+	if at != null and at.text == text:
 		var there: Card = card_with(found, at.id)
 		if there != null:
 			return there.id

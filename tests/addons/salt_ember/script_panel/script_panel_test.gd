@@ -299,16 +299,19 @@ func test_the_playing_card_is_brought_into_view_even_after_being_hidden() -> voi
 	var panel: SeScriptPanel = await _long_conversation()
 	_services.link.session_started()
 
+	var scroll: ScrollContainer = panel.card_view().get_parent().get_parent() as ScrollContainer
 	panel.visible = false
-	_game_says("start", 3, "Line 2")
-	await _scrolled()
-	panel.visible = true
-	await _scrolled()
-
-	assert_bool(_in_view(panel, 1)).is_true()
 	_game_says("start", 22, "Line 21")
 	await _scrolled()
+
+	# Nothing is scrolled while there's no list to see.
+	assert_int(scroll.scroll_vertical).is_equal(0)
+	panel.visible = true
+	await _scrolled()
 	assert_bool(_in_view(panel, 20)).is_true()
+	_game_says("start", 3, "Line 2")
+	await _scrolled()
+	assert_bool(_in_view(panel, 1)).is_true()
 
 
 func test_a_card_added_halfway_down_stays_in_view() -> void:

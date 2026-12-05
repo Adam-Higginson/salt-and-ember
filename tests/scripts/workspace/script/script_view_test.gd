@@ -62,6 +62,8 @@ func test_the_playing_card_is_found_by_its_words_and_line() -> void:
 	assert_int(ScriptView.card_playing(cards, model, 13, "")).is_equal(cards[4].id)
 	# The number the game gave is stale: the words say which.
 	assert_int(ScriptView.card_playing(cards, model, 7, "Bye.")).is_equal(cards[4].id)
+	# A number that now falls on a line of words isn't the cue the game waits at.
+	assert_int(ScriptView.card_playing(cards, model, 7, "")).is_equal(0)
 	# Not in this section, and words that are nowhere.
 	assert_int(ScriptView.card_playing(cards, model, 18, "Back again?")).is_equal(0)
 	assert_int(ScriptView.card_playing(cards, model, 7, "Never written.")).is_equal(0)

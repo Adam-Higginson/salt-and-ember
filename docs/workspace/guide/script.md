@@ -69,6 +69,7 @@ In the workshop, which isn't part of the game.
 ## Not there yet
 
 - The monitor isn't beside the cards.
+- Changing the words of the line being played takes its orange fill away until you save and press **↻ Replay**.
 - A new conversation (a new file) still needs Claude.
 - Conditions can be read but not changed. Files of things said in passing only take words and new lines.
 - Cards can't be dragged: use **⋯** > **Move up** or **Move down**.
