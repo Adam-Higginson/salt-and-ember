@@ -176,6 +176,25 @@ func test_everything_an_action_can_get_wrong_has_plain_words() -> void:
 		assert_bool(sentence.ends_with(".") or sentence.ends_with("?")).is_true()
 
 
+# Written out: finding a conversation that isn't there logs an error.
+func test_playing_a_conversation_that_has_gone() -> void:
+	assert_str(_sentence("action", "PlaySectionAction: there's no cutscene called 'gone'")) \
+			.is_equal("It plays a conversation called “gone”, which doesn't exist.")
+
+
+# A flag naming a quest's stage is checked as a quest's, but it's the point's to fix.
+func test_a_points_bad_quest_flag_is_fixed_in_the_panel_too() -> void:
+	var finding: StoryReport.Finding = StoryReport.Finding.new()
+	finding.category = "quest"
+	finding.place = "res://scenes/x.tscn, node Marks/Doorway (actions)"
+	finding.message = "quest home_errand has no stage 'fsh'"
+
+	var said: ProblemWords.Said = ProblemWords.describe(finding,
+			func(_path: String) -> String: return SCENE_TEXT)
+
+	assert_int(said.target).is_equal(ProblemWords.Target.POINT)
+
+
 func test_what_a_quest_does_wrong_says_when() -> void:
 	assert_str(_sentence("quest", "stage 'find_fish' on_done: SetFlagAction has no flag")) \
 			.is_equal("After the stage “Find fish”: It sets a flag, but no flag is chosen.")

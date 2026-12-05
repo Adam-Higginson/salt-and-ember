@@ -725,7 +725,7 @@ A beat is a story moment you can start at. Beats are files in `data/beats/`.
 
 ## The checker
 
-It reads every `.dlg` file, script and scene and lists each name that leads nowhere: flags, sections, marks, shots, clips, quests, animations, music tracks and sounds.
+It reads every `.dlg` file, script and scene and lists each name that leads nowhere: flags, sections, marks, shots, clips, quests, animations, music tracks and sounds. It also lists what a quest or an interaction point is set to do when something is missing from it: an empty slot, or a flag, item, conversation or lantern line there isn't.
 
 - **In the editor:** open `tools/story/check_for_problems.gd`, then **File > Run** (Ctrl+Shift+X).
 - **In PowerShell:** the command in step 7 of the exercise.

@@ -90,7 +90,9 @@ static func _place(said: Said, finding: StoryReport.Finding, reader: Callable) -
 	var extension: String = said.path.get_extension()
 	var name: String = WorkspaceNames.words(said.path.get_file().get_basename())
 	if extension == "tscn":
-		said.target = Target.POINT if finding.category == "action" else Target.SCENE
+		# A point's list of actions, whatever is wrong in it.
+		said.target = Target.POINT if finding.category == "action" \
+				or place.ends_with(" (actions)") else Target.SCENE
 		said.where = _location_name(said.path, reader)
 		if not node_name.is_empty():
 			said.node = _node_path(said.path, node_name, reader)
