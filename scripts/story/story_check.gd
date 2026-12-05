@@ -764,33 +764,33 @@ func _check_timeline_audio(path: String, player: SceneText.SceneNode, calls: Arr
 			targets[node.path] = true
 	var place: String = "%s, AnimationPlayer %s" % [path, player.name]
 	var root: String = _animation_root(player)
-	for call: SceneText.MethodCall in calls:
-		if not targets.has(_join_path(root, call.path)):
+	for keyed: SceneText.MethodCall in calls:
+		if not targets.has(_join_path(root, keyed.path)):
 			continue
 		# Godot adds a key with its name left empty.
-		if call.first.is_empty() and call.method in ["play_music", "crossfade_music",
+		if keyed.first.is_empty() and keyed.method in ["play_music", "crossfade_music",
 				"play_sound"]:
-			_add_once(Severity.ERROR, &"sound" if call.method == "play_sound" else &"music",
-					place, "a %s key has no name: type it in the key's first Arg" % call.method)
+			_add_once(Severity.ERROR, &"sound" if keyed.method == "play_sound" else &"music",
+					place, "a %s key has no name: type it in the key's first Arg" % keyed.method)
 			continue
-		match call.method:
+		match keyed.method:
 			"play_music", "crossfade_music":
-				if not AudioLibrary.has_music(StringName(call.first)):
+				if not AudioLibrary.has_music(StringName(keyed.first)):
 					_add_once(Severity.ERROR, &"music", place,
-							"a key plays the track '%s': there's no %s/%s.tres%s" % [call.first,
-							AudioLibrary.MUSIC_FOLDER, call.first,
-							_near(call.first, AudioLibrary.music_ids())])
+							"a key plays the track '%s': there's no %s/%s.tres%s" % [keyed.first,
+							AudioLibrary.MUSIC_FOLDER, keyed.first,
+							_near(keyed.first, AudioLibrary.music_ids())])
 			"play_sound":
-				if not AudioLibrary.has_sound(StringName(call.first)):
+				if not AudioLibrary.has_sound(StringName(keyed.first)):
 					_add_once(Severity.ERROR, &"sound", place,
-							"a key plays the sound '%s': there's no %s/%s.tres%s" % [call.first,
-							AudioLibrary.SOUND_FOLDER, call.first,
-							_near(call.first, AudioLibrary.sound_ids())])
+							"a key plays the sound '%s': there's no %s/%s.tres%s" % [keyed.first,
+							AudioLibrary.SOUND_FOLDER, keyed.first,
+							_near(keyed.first, AudioLibrary.sound_ids())])
 			"stop_music":
 				pass
 			_:
 				_add_once(Severity.ERROR, &"music", place,
-						"a key calls TimelineAudio.%s, which it doesn't have" % call.method)
+						"a key calls TimelineAudio.%s, which it doesn't have" % keyed.method)
 
 
 # A moment's scene as a path: it may be written as a uid:// one.
