@@ -6,6 +6,11 @@ extends GameTestSuite
 ## beside you, and the hand-off to the dark deck (#249).
 
 const SEA: String = "res://scenes/prototype/sea.tscn"
+# The most game time to wait, in physics ticks at four times the pace, well
+# past what each takes (about 440 and 700). The game's own clock times both,
+# so a busy machine runs the same ticks, only more slowly.
+const HEAVE_TO_TICKS: int = 1800
+const WHOLE_TICKS: int = 2400
 
 var _sea: Node
 var _finds_you: ShipFindsYou
@@ -85,7 +90,7 @@ func test_the_storm_rises_dark_and_unlit_and_its_wind_drops_once_aboard() -> voi
 func test_she_heaves_to_alongside_with_the_ladder_by_your_boat() -> void:
 	var runner: GdUnitSceneRunner = _build(true)
 	Engine.time_scale = 4.0
-	assert_bool(await wait_for_signal(_ship.hove_to, 20.0)).is_true()
+	assert_bool(await signal_within_ticks(runner, _ship.hove_to, HEAVE_TO_TICKS)).is_true()
 	Engine.time_scale = 1.0
 	var boat: Rowboat = _finds_you.get_node("Surfacing/Rowboat") as Rowboat
 	var ladder: RopeLadder = _ladder()
@@ -133,7 +138,7 @@ func test_the_beats_come_in_order_once_each_and_hand_over_to_the_dark_deck() -> 
 
 	# The whole thing, played at four times the pace.
 	Engine.time_scale = 4.0
-	assert_bool(await wait_for_signal(_finds_you.finished, 40.0)).is_true()
+	assert_bool(await signal_within_ticks(runner, _finds_you.finished, WHOLE_TICKS)).is_true()
 	Engine.time_scale = 1.0
 	await physics_ticks(runner, 5)
 
