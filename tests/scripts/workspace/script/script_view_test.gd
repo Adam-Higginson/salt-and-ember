@@ -68,6 +68,22 @@ func test_a_guarded_jump_does_not_end_the_section_for_good() -> void:
 	assert_bool(ScriptView.leaves(model, ScriptView.cards(model, &"again")[1])).is_true()
 
 
+# The game offers a menu if any reply passes, so one reply is enough to be sure.
+func test_a_choice_ends_the_section_if_it_is_always_offered() -> void:
+	var offered: Dictionary[String, bool] = {
+		"? met\n- A. -> END\n- B. -> END": true,
+		"? met\n- A. -> END\n? else\n- B. -> END": true,
+		"? met\n- A. -> END": false,
+		"? met\n- A. -> END\n? asked\n- B. -> END": false,
+	}
+	for menu: String in offered:
+		var model: DlgDocument = DlgDocument.new()
+		model.load_bytes(("~ start\n%s\n" % menu).to_utf8_buffer())
+		var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")
+		var left: bool = ScriptView.leaves(model, cards[0])
+		assert_bool(left).override_failure_message(menu).is_equal(offered[menu])
+
+
 func test_the_shot_showing_at_a_line_is_the_last_one_before_it() -> void:
 	var model: DlgDocument = _model()
 	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")

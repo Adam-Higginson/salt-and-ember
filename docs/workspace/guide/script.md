@@ -23,7 +23,7 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 
 ## Writing
 
-- **Change words:** click them, type, press **Enter** or click elsewhere. **Esc** keeps the old words.
+- **Change words:** click them, type, press **Enter** or click elsewhere. **Esc** keeps the old words. If the words can't be written in the file (a line ending in `[something]`, say), the box stays open with them and nothing else changes until you fix them or press **Esc**.
 - **Change who says a line:** click the name on the left.
 - **+ Line:** adds one after the selected card, spoken by the other side of the exchange, ready to type.
 - **+ Choice:** adds two replies. Click each to write it, then click its **→ The end** to say where it goes: another section, the end, or **A new section…**. **+ reply** adds another; right-click a reply to remove it.
@@ -70,3 +70,4 @@ In the workshop, which isn't part of the game.
 - Conditions can be read but not changed. Files of things said in passing only take words and new lines.
 - Cards can't be dragged: use **⋯** > **Move up** or **Move down**.
 - Performances are only listed where the character art is.
+- If you close Godot while a box holds words that can't be written, choosing to save can't save them.

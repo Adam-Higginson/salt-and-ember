@@ -135,11 +135,12 @@ func build() -> void:
 	_pills = SePillRow.new()
 	_pills.picked.connect(func(id: String) -> void: show_section(StringName(id)))
 	_pills.menu_asked.connect(func(id: String, at: Vector2) -> void:
-			show_section(StringName(id))
-			_flows.section_menu(StringName(id), at))
+			if _commit_typing():
+				show_section(StringName(id))
+				_flows.section_menu(StringName(id), at))
 	_pills.add_pressed.connect(func() -> void:
-			_commit_typing()
-			_flows.new_section(_pills.get_screen_position()))
+			if _commit_typing():
+				_flows.new_section(_pills.get_screen_position()))
 	add_child(_pills)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -243,7 +244,8 @@ func open_file(path: String, at_section: StringName = &"") -> bool:
 
 # [param path] is "" for a conversation that isn't there.
 func _open(id: StringName, path: String, at_section: StringName) -> bool:
-	_commit_typing()
+	if not _commit_typing():
+		return false
 	var next: SeDlgDocument = services.documents.find(path) as SeDlgDocument
 	if next == null and not path.is_empty():
 		next = SeDlgDocument.open(path)
@@ -270,7 +272,8 @@ func show_section(name: StringName) -> void:
 		return
 	var found: StringName = _existing_section(name)
 	if found != _section:
-		_commit_typing()
+		if not _commit_typing():
+			return
 		_section = found
 		_selected = 0
 		_comparing = false
@@ -337,6 +340,7 @@ func apply(step: ScriptStep, edit: bool = false) -> bool:
 		return false
 	if not step.is_empty() and step.focus_id != 0:
 		show_line(step.focus_id, edit)
+	_keep_to_a_section()
 	_keep_keyboard()
 	_queue_refresh()
 	return true
@@ -375,9 +379,8 @@ func redo() -> void:
 ## Saves and plays the open section, in the moment that runs this conversation
 ## (or any moment where it plays).
 func play() -> void:
-	if _document == null:
+	if _document == null or not _commit_typing():
 		return
-	_commit_typing()
 	if _document.is_dirty() and _document.save() != OK:
 		services.say("Not played: %s couldn't be saved." % _document.title, true)
 		_queue_refresh()
@@ -399,16 +402,16 @@ func play() -> void:
 
 ## "Compare": the unsaved conversation against what's on disk.
 func toggle_compare() -> void:
-	_commit_typing()
+	if not _commit_typing():
+		return
 	_comparing = not _comparing
 	_shown_key = ""
 	_queue_refresh()
 
 
 func keep_mine() -> void:
-	if _document == null:
+	if _document == null or not _commit_typing():
 		return
-	_commit_typing()
 	_document.keep_mine()
 	_keep_keyboard()
 	_comparing = false
@@ -417,7 +420,7 @@ func keep_mine() -> void:
 
 
 func take_theirs() -> void:
-	if _document == null:
+	if _document == null or not _commit_typing():
 		return
 	if _document.take_theirs() != OK:
 		services.say("Couldn't read %s." % _document.title, true)
@@ -425,6 +428,7 @@ func take_theirs() -> void:
 	_comparing = false
 	_selected = 0
 	_shown_key = ""
+	_keep_to_a_section()
 	_keep_keyboard()
 	services.say("Took what's on disk. Undo brings yours back.")
 	_queue_refresh()
@@ -609,8 +613,8 @@ func _add_commands() -> void:
 		if id != COMMAND_LINE:
 			enabled = func() -> bool: return _writable() and not _document.model.is_remarks
 		commands.add(SeCommand.new(id, label, func() -> void:
-				_commit_typing()
-				action.call()).when(enabled))
+				if _commit_typing():
+					action.call()).when(enabled))
 
 
 func _build_toolbar() -> void:
@@ -639,32 +643,49 @@ func _build_toolbar() -> void:
 func _connect_cards() -> void:
 	_cards.card_chosen.connect(select_card)
 	_cards.typed.connect(_refresh_toolbar_and_commands)
-	_cards.words_committed.connect(func(line_id: int, words: String) -> void:
-			if _document != null:
-				var step: ScriptStep = ScriptEdits.words(_document.model, line_id, words)
-				if not _document.take(step):
-					services.say(step.error, true)
-					_shown_key = ""
-				_queue_refresh())
-	_cards.speaker_pressed.connect(_flows.change_speaker)
+	_cards.words_committed.connect(_on_words_committed)
+	_cards.typing_closed.connect(_queue_refresh)
+	_cards.speaker_pressed.connect(func(line_id: int, anchor: Control) -> void:
+			if _commit_typing():
+				_flows.change_speaker(line_id, anchor))
 	_cards.chip_pressed.connect(func(card_id: int, line_id: int, anchor: Control) -> void:
-			_commit_typing()
-			select_card(card_id)
-			_flows.change_cue(card_id, line_id, anchor))
+			if _commit_typing():
+				select_card(card_id)
+				_flows.change_cue(card_id, line_id, anchor))
 	_cards.performance_asked.connect(func(card_id: int, anchor: Control) -> void:
-			_commit_typing()
-			_flows.add_performance(card_id, anchor))
-	_cards.target_pressed.connect(_flows.change_target)
+			if _commit_typing():
+				_flows.add_performance(card_id, anchor))
+	_cards.target_pressed.connect(func(line_id: int, anchor: Control) -> void:
+			if _commit_typing():
+				_flows.change_target(line_id, anchor))
 	_cards.reply_asked.connect(func(card_id: int) -> void:
-			_commit_typing()
-			_flows.add_reply(card_id))
-	_cards.reply_menu_asked.connect(_flows.reply_menu)
-	_cards.menu_asked.connect(_flows.card_menu)
+			if _commit_typing():
+				_flows.add_reply(card_id))
+	_cards.reply_menu_asked.connect(func(card_id: int, line_id: int, at: Vector2) -> void:
+			if _commit_typing():
+				_flows.reply_menu(card_id, line_id, at))
+	_cards.menu_asked.connect(func(card_id: int, at: Vector2) -> void:
+			if _commit_typing():
+				_flows.card_menu(card_id, at))
 	_cards.history_asked.connect(func(again: bool) -> void:
 			if again:
 				redo()
 			else:
 				undo())
+
+
+# Told by a words box before it closes: what can't be written stays in it.
+func _on_words_committed(line_id: int, words: String) -> void:
+	if _document == null:
+		return
+	var step: ScriptStep = ScriptEdits.words(_document.model, line_id, words)
+	if _document.take(step):
+		_queue_refresh()
+		return
+	services.say("%s Esc drops what you typed." % step.error, true)
+	# A line that has gone has nowhere to keep them.
+	if _document.model.line_by_id(line_id) != null:
+		_cards.field_for(line_id).refuse()
 
 
 # ---- redrawing ---------------------------------------------------------------
@@ -714,8 +735,10 @@ func _redraw() -> void:
 func _draw_cards() -> void:
 	if _cards_key() != _shown_key:
 		var at: int = _scroll.scroll_vertical
-		# Words still being typed go in before their field goes.
-		_commit_typing()
+		# Words still being typed go in before their field goes. If they can't be
+		# written, the cards stay as drawn until they're fixed or dropped.
+		if not _commit_typing():
+			return
 		_shown_key = _cards_key()
 		_cards.show_cards(_document.model, _section, services.catalog,
 				SeScriptNames.new(services, _location))
@@ -909,14 +932,25 @@ func _leave_document() -> void:
 	_document = null
 
 
-# Taking what's being typed closes its box, which would drop the keyboard.
-func _commit_typing() -> void:
+# Taking what's being typed closes its box, which would drop the keyboard. False
+# if it can't be written: the box stays, and nothing else should change under it.
+func _commit_typing() -> bool:
 	if _cards == null:
-		return
+		return true
 	var had_keyboard: bool = has_focus_inside()
-	_cards.commit_all()
+	var taken: bool = _cards.commit_all()
 	if had_keyboard:
 		_keep_keyboard()
+	return taken
+
+
+# An undo, or taking what's on disk, can take the open section away.
+func _keep_to_a_section() -> void:
+	if _document == null or _document.model.section_named(_section) != null:
+		return
+	_section = _existing_section(_section)
+	_selected = 0
+	services.workspace.set_conversation(_conversation, _section)
 
 
 func _writable() -> bool:
@@ -930,9 +964,8 @@ func _with_button(flow: Callable, command: StringName) -> void:
 
 
 func _step_through(back: bool) -> void:
-	if _document == null:
+	if _document == null or not _commit_typing():
 		return
-	_commit_typing()
 	var label: String = _document.undo_label() if back else _document.redo_label()
 	var focus: int = _document.undo() if back else _document.redo()
 	if focus == -1:
@@ -942,6 +975,7 @@ func _step_through(back: bool) -> void:
 	else:
 		services.say("%s: %s." % ["Undid" if back else "Redid", label])
 		show_line(focus)
+		_keep_to_a_section()
 	_keep_keyboard()
 	_queue_refresh()
 

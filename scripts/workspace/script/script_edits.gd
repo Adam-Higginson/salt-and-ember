@@ -93,6 +93,21 @@ static func cue_args(document: DlgDocument, id: int, args: PackedStringArray) ->
 	return step
 
 
+## The words of a [code]@music[/code] with [param track] (or "stop") for the one they
+## name: whether it crossfades, and over how many seconds, stay.
+static func music_args(args: PackedStringArray, track: String) -> PackedStringArray:
+	var crossing: bool = args.size() > 1 and args[0] == "crossfade"
+	var seconds_at: int = 2 if crossing else 1
+	var changed: PackedStringArray = PackedStringArray()
+	# There's no "crossfade stop".
+	if crossing and track != "stop":
+		changed.append("crossfade")
+	changed.append(track)
+	if args.size() > seconds_at:
+		changed.append(args[seconds_at])
+	return changed
+
+
 ## Turns the cue [param id] into another verb (a move that waits into one that
 ## plays under, say), where it is.
 static func cue_verb(document: DlgDocument, id: int, verb: StringName,

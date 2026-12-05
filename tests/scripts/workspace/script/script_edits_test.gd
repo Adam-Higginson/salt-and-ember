@@ -34,6 +34,33 @@ func test_a_line_added_at_a_choice_goes_before_it() -> void:
 	assert_str(model.text()).contains("lantern: Two.\ntwin: Before the choice.\n- Yes.")
 
 
+# bell_ringer's "ask": only the first reply has a condition, so a line after the
+# menu would never be reached.
+func test_a_line_added_at_a_partly_conditional_choice_goes_before_it() -> void:
+	var model: DlgDocument = DlgDocument.new()
+	model.load_bytes("~ ask\n? met\n- Carving. -> END\n- Goodnight. -> END\n".to_utf8_buffer())
+	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"ask")
+
+	ScriptEdits.add_line(model, &"ask", cards[0], &"twin", "Well.")
+
+	assert_str(model.text()).contains("~ ask\ntwin: Well.\n? met\n- Carving.")
+
+
+func test_choosing_another_track_keeps_how_the_music_comes_in() -> void:
+	var cases: Array[Array] = [
+		["a", "b", "b"], ["a 3.0", "b", "b 3.0"], ["crossfade a 3.0", "b", "crossfade b 3.0"],
+		["crossfade a", "b", "crossfade b"], ["crossfade a 3.0", "stop", "stop 3.0"],
+		["stop 2.0", "b", "b 2.0"],
+	]
+	for case: Array in cases:
+		var had: String = case[0]
+		var track: String = case[1]
+		var wanted: String = case[2]
+		var args: PackedStringArray = ScriptEdits.music_args(had.split(" "), track)
+		assert_str(" ".join(args)).is_equal(wanted)
+		assert_str(CueList.error_in(&"music", args)).is_empty()
+
+
 func test_with_no_card_chosen_a_line_goes_before_what_ends_the_section() -> void:
 	var model: DlgDocument = _model()
 

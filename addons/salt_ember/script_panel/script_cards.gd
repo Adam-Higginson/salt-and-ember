@@ -8,6 +8,8 @@ extends VBoxContainer
 signal card_chosen(card_id: int)
 signal words_committed(line_id: int, words: String)
 signal typed
+## A words box closed, whether or not it changed anything.
+signal typing_closed
 signal history_asked(redo: bool)
 signal speaker_pressed(line_id: int, anchor: Control)
 signal chip_pressed(card_id: int, line_id: int, anchor: Control)
@@ -93,10 +95,14 @@ func pending() -> bool:
 	return false
 
 
-## Puts everything being typed into the conversation.
-func commit_all() -> void:
+## Puts everything being typed into the conversation. False if something can't be
+## written: it stays in its box.
+func commit_all() -> bool:
+	var all_taken: bool = true
 	for field: SeWordsField in _fields.values():
-		field.commit()
+		if not field.commit():
+			all_taken = false
+	return all_taken
 
 
 ## The colour for the speaker [param who].
@@ -212,6 +218,7 @@ func _words(line_id: int, text: String, hint: String) -> SeWordsField:
 	field.committed.connect(func(words: String) -> void:
 			words_committed.emit(line_id, words))
 	field.typed.connect(typed.emit)
+	field.closed.connect(typing_closed.emit)
 	field.history_asked.connect(history_asked.emit)
 	_fields[line_id] = field
 	return field

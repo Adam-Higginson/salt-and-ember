@@ -337,6 +337,67 @@ func test_another_area_asking_for_a_line_chooses_it_in_a_panel_never_seen() -> v
 	assert_bool(panel.selected_card().has_line(wanted)).is_true()
 
 
+func test_words_that_cant_be_written_stay_in_their_box() -> void:
+	_write(TEXT + "\n~ later\ntwin: Third.\n")
+	var panel: SeScriptPanel = _open()
+	var line: DlgLine = panel.model().sections()[0].statements[1]
+	var field: SeWordsField = panel.card_view().field_for(line.id)
+	field.type("Wait [here]")
+
+	_run(SeScriptPanel.COMMAND_SAVE)
+	# Nothing else happens under them: not a new line, another section or a redraw.
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.show_section(&"later")
+	panel.take_theirs()
+	_services.catalog.cleared.emit()
+	panel.refresh_now()
+
+	assert_str(field.current_text()).is_equal("Wait [here]")
+	assert_bool(field.is_editing()).is_true()
+	assert_bool(panel.document().is_dirty()).is_true()
+	assert_str(String(panel.section())).is_equal("start")
+	assert_str(_read()).not_contains("[here]")
+	assert_str(panel.model().text()).is_equal(_read())
+	assert_str(" ".join(_said)).contains("can't be written")
+
+	field.cancel()
+	panel.refresh_now()
+	assert_bool(panel.document().is_dirty()).is_false()
+	panel.show_section(&"later")
+	assert_str(String(panel.section())).is_equal("later")
+
+
+func test_enter_on_refused_words_keeps_the_keyboard_in_the_box() -> void:
+	var panel: SeScriptPanel = await _laid_out()
+	var line: DlgLine = panel.model().sections()[0].statements[1]
+	var field: SeWordsField = panel.card_view().field_for(line.id)
+	field.begin_edit()
+	await _settle()
+	field.type("Wait [here]")
+
+	await _press(KEY_ENTER, false)
+
+	assert_bool(field.is_editing()).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(TextEdit)
+
+
+func test_undoing_a_new_section_goes_back_to_one_that_is_there() -> void:
+	var panel: SeScriptPanel = _open()
+	var name: StringName = ScriptEdits.section_name(panel.model(), "Try it")
+	var step: ScriptStep = ScriptEdits.new_section(panel.model(), "Try it", &"twin")
+	assert_bool(panel.apply(step)).is_true()
+	panel.show_section(name)
+
+	_run(SeScriptPanel.COMMAND_UNDO)
+	panel.refresh_now()
+
+	assert_str(String(panel.section())).is_equal("start")
+	assert_int(_cards(panel).size()).is_equal(2)
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.refresh_now()
+	assert_int(_cards(panel).size()).is_equal(3)
+
+
 # A panel in a closed bottom panel: nothing is built yet.
 func _unseen_panel() -> SeScriptPanel:
 	var panel: SeScriptPanel = auto_free(SeScriptPanel.new(_services))

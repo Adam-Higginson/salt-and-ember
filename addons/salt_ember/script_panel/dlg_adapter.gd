@@ -97,8 +97,11 @@ func redo_label() -> String:
 ## Undoes the last change. Returns the [member DlgLine.id] to show, 0 for none, or
 ## -1 if nothing was undone.
 func undo() -> int:
-	_flush()
 	last_error = ""
+	_flush()
+	# Words that can't be written stay in their box, and nothing else changes.
+	if _is_typing():
+		return -1
 	if _undo.is_empty():
 		return _bring_back_mine()
 	var step: ScriptStep = _undo.pop_back()
@@ -114,8 +117,10 @@ func undo() -> int:
 
 ## Redoes what was last undone, as [method undo].
 func redo() -> int:
-	_flush()
 	last_error = ""
+	_flush()
+	if _is_typing():
+		return -1
 	if _redo.is_empty():
 		return -1
 	var step: ScriptStep = _redo.pop_back()
@@ -133,6 +138,8 @@ func redo() -> int:
 ## brings it back.
 func take_theirs() -> Error:
 	_flush()
+	if _is_typing():
+		return ERR_INVALID_DATA
 	var mine: PackedByteArray = model.to_bytes()
 	var result: Error = reload()
 	if result == OK and mine != model.to_bytes():

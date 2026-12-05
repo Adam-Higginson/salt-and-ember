@@ -263,7 +263,8 @@ func change_cue(card_id: int, line_id: int, anchor: Control) -> void:
 			items = _music_items()
 			items.append(SePickerItem.new("=stop", "Stop the music", "Music"))
 			preview = _hear_music
-			take = func(value: String) -> void: _set_args(line_id, [value])
+			take = func(value: String) -> void:
+					_set_args(line_id, ScriptEdits.music_args(args, value))
 		&"fade":
 			items = _fade_items()
 			take = func(value: String) -> void:

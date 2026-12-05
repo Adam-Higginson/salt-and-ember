@@ -130,12 +130,28 @@ static func index_of(found: Array[Card], line_id: int) -> int:
 
 
 ## Whether the conversation always goes somewhere else at [param card], so that
-## nothing after it is reached. A jump or choice with a [code]?[/code] may not.
+## nothing after it is reached: a jump with no [code]?[/code], or a choice that is
+## always offered, having a reply with no condition (or a "? else" one after a
+## conditional one). The game offers a menu if any of its replies passes.
 static func leaves(document: DlgDocument, card: Card) -> bool:
-	if card.kind != Kind.CHOICE and card.kind != Kind.JUMP:
+	if card.kind == Kind.JUMP:
+		var jump: DlgLine = document.line_by_id(card.id)
+		return jump != null and jump.guard.is_empty() and not jump.is_else
+	if card.kind != Kind.CHOICE:
 		return false
-	var line: DlgLine = document.line_by_id(card.id)
-	return line != null and line.guard.is_empty() and not line.is_else
+	var conditional: bool = false
+	for reply_id: int in card.reply_ids:
+		var reply: DlgLine = document.line_by_id(reply_id)
+		if reply == null:
+			continue
+		if reply.is_else:
+			if conditional:
+				return true
+		elif reply.guard.is_empty():
+			return true
+		else:
+			conditional = true
+	return false
 
 
 ## The shot showing when the statement [param line_id] comes up: the last

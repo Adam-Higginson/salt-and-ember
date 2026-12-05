@@ -5,9 +5,10 @@ extends MarginContainer
 ## away keeps what was typed; Esc puts it back. [method pending] says whether
 ## there is typing not yet taken, so it can count as unsaved.
 
-## The user wants to keep [param text].
+## The user wants to keep [param text]. A listener that can't take it calls
+## [method refuse] before returning.
 signal committed(text: String)
-## The box closed without a change.
+## The box closed, whether or not the words changed.
 signal closed
 ## Something was typed: [method pending] may now say otherwise.
 signal typed
@@ -21,6 +22,9 @@ var editable: bool = true
 
 var _label: Label
 var _edit: TextEdit = null
+var _refused: bool = false
+# While [signal committed] is being told, so that it isn't told twice.
+var _asking: bool = false
 
 
 func _init(text: String = "", hint: String = "Click to change the words") -> void:
@@ -74,16 +78,32 @@ func begin_edit() -> void:
 	_take_keyboard.call_deferred()
 
 
-## Takes what has been typed, if it differs, and closes the box.
-func commit() -> void:
-	if _edit == null:
-		return
+## Takes what has been typed, if it differs, and closes the box. False if it was
+## refused: the box stays as it was, so that nothing typed is lost.
+func commit() -> bool:
+	if _edit == null or _asking:
+		return true
 	var typed: String = _edit.text.replace("\r", "").replace("\n", " ").strip_edges()
-	_close()
-	if typed != words and not typed.is_empty():
-		committed.emit(typed)
-	else:
+	if typed == words or typed.is_empty():
+		_close()
 		closed.emit()
+		return true
+	_asking = true
+	_refused = false
+	committed.emit(typed)
+	_asking = false
+	if _refused:
+		return false
+	if _edit != null:
+		set_words(typed)
+		_close()
+		closed.emit()
+	return true
+
+
+## Says, while [signal committed] is being told, that the words can't be taken.
+func refuse() -> void:
+	_refused = true
 
 
 ## Closes the box, keeping the words as they were.
@@ -150,7 +170,9 @@ func _finish(keep: bool) -> void:
 	while holder != null and holder.focus_mode == Control.FOCUS_NONE:
 		holder = holder.get_parent() as Control
 	if keep:
-		commit()
+		# Refused words keep their box, and the keyboard stays in it.
+		if not commit():
+			return
 	else:
 		cancel()
 	if holder != null and holder.is_inside_tree():
