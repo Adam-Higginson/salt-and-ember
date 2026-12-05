@@ -160,6 +160,11 @@ func test_a_conversation_is_said_line_by_line_until_it_ends() -> void:
 	player.get_parent().add_child(heron)
 	var conversation: Conversation = Conversation.new()
 	player.get_parent().add_child(conversation)
+	player.get_parent().scene_file_path = "res://scenes/link_room.tscn"
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	player.get_parent().add_child(shot)
 	var link: WorkspaceLink = _link()
 	link.watch(conversation)
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -178,6 +183,8 @@ func test_a_conversation_is_said_line_by_line_until_it_ends() -> void:
 	assert_str(first["speaker"]).is_equal("heron")
 	assert_int(first["line"]).is_equal(1)
 	assert_str(first["shot"]).is_equal("wide")
+	# The editor needs to know which location's "wide" this is.
+	assert_array(first["shot_in"]).is_equal(["res://scenes/link_room.tscn"])
 	assert_bool(first["waiting"]).is_true()
 
 	# Said in passing while the script gets on (@say): it is on screen too.

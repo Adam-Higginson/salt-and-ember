@@ -39,6 +39,8 @@ var _link: Object = null
 ## are of began.
 var _played: LiveMoves = LiveMoves.new()
 var _moment_began: int = 0
+## What the notice's "Open" button was made for, or "".
+var _offered: String = ""
 
 
 ## [param first] names the switch's first side, where the host's words differ.
@@ -142,12 +144,7 @@ func refresh() -> void:
 		_say_instead(_hint)
 		return
 	if _services.workspace.location != _location:
-		var place: String = SeCatalogPlaces.of(_services.catalog).name_of(_location)
-		var open: Button = Button.new()
-		open.theme_type_variation = &"SeButton"
-		open.text = "Open %s" % place
-		open.pressed.connect(func() -> void: _services.open_location(_location))
-		_say_instead("Open %s to see this shot." % place, open)
+		_say_elsewhere(_location, "Open %s to see this shot.")
 		return
 	var shot: Node3D = _find(_shot)
 	if shot == null:
@@ -186,6 +183,11 @@ func _refresh_live() -> void:
 	var name: String = str(now.get("shot", ""))
 	if name.is_empty() or name == "free":
 		_say_instead("The game's own camera: no shot is held now.")
+		return
+	# A shot of the same name in another location is another shot.
+	var inside: Array = now.get("shot_in", [])
+	if not inside.is_empty() and not inside.has(_services.workspace.location):
+		_say_elsewhere(str(inside.back()), "The game is in %s. Open it to follow its camera.")
 		return
 	var shot: Node3D = _find(name)
 	if shot == null:
@@ -243,6 +245,7 @@ func _pose_of(shot: Node3D, at: float) -> ShotPose:
 
 func _look_from(shot: Node3D, at: float) -> void:
 	_on_screen = shot
+	_offered = ""
 	_notice.visible = false
 	_screen.visible = true
 	_caption.visible = true
@@ -254,8 +257,26 @@ func _look_from(shot: Node3D, at: float) -> void:
 	_picture.queue_redraw()
 
 
+# Says the shot is somewhere else ([param text] takes the place's name), with a
+# button that opens [param location].
+func _say_elsewhere(location: String, text: String) -> void:
+	# Live asks again as the game goes on: a button replaced under the pointer
+	# would lose its click.
+	var wanted: String = location + text
+	if _notice.visible and _offered == wanted:
+		return
+	var place: String = SeCatalogPlaces.of(_services.catalog).name_of(location)
+	var open: Button = Button.new()
+	open.theme_type_variation = &"SeButton"
+	open.text = "Open %s" % place
+	open.pressed.connect(func() -> void: _services.open_location(location))
+	_say_instead(text % place, open)
+	_offered = wanted
+
+
 func _say_instead(text: String, action: Button = null) -> void:
 	_on_screen = null
+	_offered = ""
 	_move = null
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_screen.visible = false

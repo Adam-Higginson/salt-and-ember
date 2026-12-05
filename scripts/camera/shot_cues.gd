@@ -30,15 +30,19 @@ func cues() -> Array[StringName]:
 	return [CUE]
 
 
-## The shot called [param shot_name], a [Marker3D] or a [Camera3D], or null.
-func find_shot(shot_name: String) -> Node3D:
-	if not is_inside_tree():
-		return null
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
+## The shot called [param shot_name] in [param tree], a [Marker3D] or a
+## [Camera3D], or null.
+static func shot_in(tree: SceneTree, shot_name: String) -> Node3D:
+	for node: Node in tree.get_nodes_in_group(GROUP):
 		if (node is Marker3D or node is Camera3D) \
 				and String(node.name).to_snake_case() == shot_name:
 			return node as Node3D
 	return null
+
+
+## The shot called [param shot_name] that [code]@shot[/code] would hold.
+func find_shot(shot_name: String) -> Node3D:
+	return shot_in(get_tree(), shot_name) if is_inside_tree() else null
 
 
 func _perform(_cue: StringName, args: PackedStringArray) -> void:

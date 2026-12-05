@@ -94,22 +94,30 @@ static func set_to_view(shot: Node3D, view: Transform3D, title: String,
 static func move_problem(node: Node, root: Node) -> String:
 	if not node is Node3D:
 		return "That isn't something that can stand anywhere."
-	var script: Script = node.get_script()
-	if script != null and script.resource_path.ends_with("/lantern_spirit.gd"):
+	if _runs(node, ScenePeople.LANTERN_SCRIPT):
 		return "The lantern follows you. A script sends him somewhere with @go."
 	if node != root and node.owner != root:
 		return "They're part of another scene here, so they can't be moved on their own."
 	return ""
 
 
+## Whether [param node] is you, the player.
+static func is_player(node: Node) -> bool:
+	return _runs(node, ScenePeople.PLAYER_SCRIPT)
+
+
 ## Stands [param person] on [param mark], facing the way it points, as
-## [code]@place[/code] does in the game.
+## [code]@place[/code] does in the game. You are only moved: your body never
+## turns, just the model inside the player's own scene, which a location can't
+## keep.
 static func put_at_mark(person: Node3D, mark: Node3D, person_title: String,
 		mark_title: String) -> SceneChange:
 	var change: SceneChange = SceneChange.new(
 			"Put %s at %s" % [person_title.to_lower(), mark_title.to_lower()])
-	change.set_property(person, &"transform", _local(person, mark.global_transform),
-			person.transform)
+	var stood: Transform3D = _local(person, mark.global_transform)
+	if is_player(person):
+		stood.basis = person.transform.basis
+	change.set_property(person, &"transform", stood, person.transform)
 	return change
 
 
@@ -242,6 +250,12 @@ static func _free_name(parent: Node, wanted: String) -> String:
 		tried = "%s%d" % [wanted, number]
 		number += 1
 	return tried
+
+
+# Whether [param node] runs the script whose path ends in [param file].
+static func _runs(node: Node, file: String) -> bool:
+	var script: Script = node.get_script()
+	return script != null and script.resource_path.ends_with(file)
 
 
 # The local transform that puts [param node] where [param world] is, keeping its

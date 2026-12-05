@@ -145,6 +145,25 @@ func test_someone_stands_on_a_mark_as_a_script_would_put_them() -> void:
 	assert_vector(person.position).is_equal_approx(Vector3(5, 0, 5), Vector3.ONE * 0.001)
 
 
+func test_you_are_moved_to_a_mark_without_turning_your_body() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	add_child(player.get_parent())
+	var mark: Marker3D = Marker3D.new()
+	mark.position = Vector3(1, 0, 2)
+	mark.rotation.y = 1.5
+	player.get_parent().add_child(mark)
+	var before: Vector3 = player.position
+
+	_do(StageEdits.put_at_mark(player, mark, "You", "By the window"))
+
+	# Walking turns the model by the world's own angles: a turned body would
+	# have you facing wrongly for the rest of the game.
+	assert_vector(player.position).is_equal_approx(mark.position, Vector3.ONE * 0.001)
+	assert_bool(player.basis.is_equal_approx(Basis.IDENTITY)).is_true()
+	_history.undo()
+	assert_vector(player.position).is_equal_approx(before, Vector3.ONE * 0.001)
+
+
 func test_the_lantern_and_people_inside_other_scenes_arent_moved() -> void:
 	var lantern: Node3D = Node3D.new()
 	lantern.set_script(load("res://scripts/companion/lantern_spirit.gd"))

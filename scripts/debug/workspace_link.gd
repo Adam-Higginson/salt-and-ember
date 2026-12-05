@@ -193,7 +193,22 @@ func now_snapshot() -> Dictionary:
 	return LinkMessages.now(String(conversation.talking), String(conversation.section()),
 			conversation.line_number(), conversation.shown_text(),
 			String(conversation.shown_speaker()), _shot,
-			conversation.is_waiting_for_player() or _waiting_cue, _clips(), music, names)
+			conversation.is_waiting_for_player() or _waiting_cue, _clips(), music, names,
+			_scenes_around(_shot))
+
+
+# The scene files the held shot is inside, innermost first. The editor shows it
+# only from one of these: another location may have a shot of the same name.
+func _scenes_around(shot_name: String) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	if shot_name.is_empty():
+		return found
+	var at: Node = ShotCues.shot_in(get_tree(), shot_name)
+	while at != null:
+		if not at.scene_file_path.is_empty():
+			found.append(at.scene_file_path)
+		at = at.get_parent()
+	return found
 
 
 func _idle() -> Dictionary:

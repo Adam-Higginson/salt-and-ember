@@ -60,3 +60,5 @@ Use the workshop, which isn't part of the game. Don't save: step 11 puts everyth
 - **A person "can't be previewed".** Their art is missing here; they show as a plain shape.
 - **The pictures look old.** Press **↻** beside **Shots here**: moving a wall or changing the light doesn't retake them.
 - **"Open … to see this shot".** The line you picked is somewhere else; press the button.
+- **"The game is in … Open it to follow its camera".** **Live** shows only the place you have open; press the button.
+- **You didn't turn when put at a mark.** Only your position is saved with a place. A script's `@place` turns you too.

@@ -147,6 +147,32 @@ func _camera() -> Camera3D:
 	return _monitor.find_children("*", "Camera3D", true, false)[0]
 
 
+func test_live_won_t_borrow_a_shot_from_another_location() -> void:
+	var link: FakeLink = FakeLink.new()
+	_monitor.follow(link)
+	_monitor.set_mode(SeMonitor.LIVE)
+	link.running = true
+
+	# The game's "wide" is in the workshop: the room's own is another shot.
+	link.now = {"shot": "wide", "shot_in": ["res://scenes/workshop/workshop.tscn"]}
+	link.now_changed.emit()
+
+	assert_bool(_monitor.se_report()["showing"]).is_false()
+	var notice: Dictionary = _monitor.se_report()["notice"]
+	assert_str(str(notice["action"])).starts_with("Open ")
+	# The game talks on: the button under the pointer stays the one it was.
+	var open: Node = _monitor.find_children("*", "Button", true, false) \
+			.filter(func(each: Button) -> bool: return each.text.begins_with("Open ")).front()
+	link.now_changed.emit()
+	assert_bool(open.is_inside_tree()).is_true()
+
+	# The room put inside a bigger scene is still this room.
+	link.now = {"shot": "wide", "shot_in": [PATH, "res://scenes/prototype/sea.tscn"]}
+	link.now_changed.emit()
+
+	assert_str(str(_monitor.se_report()["shot"])).is_equal("Wide")
+
+
 func _scrub() -> HSlider:
 	return _monitor.find_children("*", "HSlider", true, false)[0]
 

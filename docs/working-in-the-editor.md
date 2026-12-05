@@ -756,6 +756,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: most older shots are plain points, which always use the game's own lens. **Set to my view** moves them but can't give them your frame's width.
 - Direct: **New mark here** needs something solid to stand on; where a place has none, the mark goes to height 0.
 - Direct: the lantern and people inside another scene can't be put on a mark.
+- Direct: **Put at a mark** moves you but doesn't turn you: your facing isn't saved with a place. In a scene, `@place` turns you.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
 - Direct: **Live** can't know about a move that ended before you first opened **Direct** in that run.

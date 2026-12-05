@@ -254,7 +254,10 @@ func put_at_mark(person: Node3D, mark: Node3D) -> bool:
 	var who: String = title_of(person)
 	var where: String = title_of(mark)
 	_services.editor.commit_scene(StageEdits.put_at_mark(person as Node3D, mark, who, where))
-	_services.say("%s: now on the mark “%s”." % [who, where])
+	var said: String = "%s: now on the mark “%s”." % [who, where]
+	if StageEdits.is_player(person):
+		said += " Facing as before: a script's @place turns you."
+	_services.say(said)
 	return true
 
 
