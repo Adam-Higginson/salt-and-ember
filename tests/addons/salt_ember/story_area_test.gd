@@ -178,6 +178,36 @@ func test_continue_brings_back_the_moment_and_the_conversation_to_write() -> voi
 	assert_array(wanted).contains_exactly(["workshop again"])
 
 
+func test_continue_goes_back_to_the_timeline_you_were_on() -> void:
+	var wanted: Array[StringName] = []
+	_services.conversation_wanted.connect(
+			func(id: StringName, _section: StringName, _line: int) -> void: wanted.append(id))
+	_services.commands.add(SeCommand.new(SeServices.SCRIPT_COMMAND, "Script", func() -> void: pass))
+	var root: Node = auto_free(Node.new())
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Clips"
+	root.add_child(player)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"bell_swings", Animation.new())
+	player.add_animation_library(&"", library)
+	player.assigned_animation = &"bell_swings"
+	_editor.root = root
+	_editor.root_path = WORKSHOP
+	_editor.selected = player
+	_services.memory.remember(SeMemory.CONVERSATION, "workshop")
+	_services.location_opened(WORKSHOP)
+	_services.workspace.set_selection(WorkspaceThing.from_node(player, root))
+	await _settle()
+
+	assert_str(str(_items("card")[0]["meta"])).contains("Timeline").contains("Bell swings")
+
+	assert_bool(_services.commands.run(SeHomeArea.CONTINUE_COMMAND)).is_true()
+
+	assert_array(_editor.animations_shown).contains_exactly([&"bell_swings"])
+	# The Script panel would cover the Animation panel.
+	assert_array(wanted).is_empty()
+
+
 func test_home_shows_the_chapters_and_the_activities_that_are_there() -> void:
 	var titles: Array[String] = _titles()
 

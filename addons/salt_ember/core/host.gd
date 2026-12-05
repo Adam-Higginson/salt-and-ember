@@ -34,6 +34,7 @@ static func start(plugin: Node, display_name: String) -> SeHost:
 
 
 func stop() -> void:
+	_services.note_timeline()
 	_services.shutdown()
 	_disconnect_editor()
 	for panel_dock: EditorDock in _panel_docks.values():
@@ -71,6 +72,7 @@ func apply_changes() -> void:
 
 ## Saves our documents when Godot saves everything (Save All, or Play).
 func save_all() -> void:
+	_services.note_timeline()
 	var failed: PackedStringArray = _services.documents.save_all()
 	if not failed.is_empty():
 		_services.say("Not saved: %s." % ", ".join(failed), true)
