@@ -4,7 +4,8 @@ extends GameTestSuite
 ##
 ## The clips, each half a second: "arrive" brings the music in half way;
 ## "hush" has it on from the start and stops it half way; "chime" rings at both
-## ends; "slow" (a second) brings it in at once at the start.
+## ends; "slow" (a second) brings it in at once at the start; "round" (a
+## second, looping) brings it in half way, every pass.
 
 var _player: Player3D
 var _conversation: Conversation
@@ -150,6 +151,33 @@ func test_skipping_does_not_do_again_what_the_clip_has_already_done() -> void:
 	assert_str(String(Audio.music.current())).is_empty()
 
 
+func test_skipping_a_loop_that_s_been_round_leaves_the_music_as_it_is() -> void:
+	var runner: GdUnitSceneRunner = await _built()
+	play_cutscene(_conversation, _player, "@start round
+heron: Listen.")
+	# Once round and a little way into the next pass.
+	await physics_ticks(runner, 70)
+	assert_str(String(Audio.music.current())).is_equal("sunset_sit")
+	Audio.stop_music(0.0)
+
+	_conversation.skip()
+	await physics_ticks(runner, 3)
+
+	assert_str(String(Audio.music.current())).is_empty()
+
+
+func test_a_loop_started_while_skipping_has_its_music_on() -> void:
+	var runner: GdUnitSceneRunner = await _built()
+	play_cutscene(_conversation, _player, "heron: Before.
+@start round
+set done")
+
+	_conversation.skip()
+	await physics_ticks(runner, 3)
+
+	assert_str(String(Audio.music.current())).is_equal("sunset_sit")
+
+
 # The player, a conversation, the clip cues, a TimelineAudio and an
 # AnimationPlayer whose call keys target it.
 func _built() -> GdUnitSceneRunner:
@@ -169,6 +197,9 @@ func _built() -> GdUnitSceneRunner:
 	library.add_animation(&"chime", _clip(0.5, [[0.0, &"play_sound", [&"bell"]],
 			[0.5, &"play_sound", [&"bell"]]]))
 	library.add_animation(&"slow", _clip(1.0, [[0.0, &"play_music", [&"sunset_sit", 0.0]]]))
+	var round_clip: Animation = _clip(1.0, [[0.5, &"play_music", [&"sunset_sit", 0.0]]])
+	round_clip.loop_mode = Animation.LOOP_LINEAR
+	library.add_animation(&"round", round_clip)
 	_clips.add_animation_library(&"", library)
 	_clips.add_to_group(ClipCues.GROUP)
 	world.add_child(_clips)

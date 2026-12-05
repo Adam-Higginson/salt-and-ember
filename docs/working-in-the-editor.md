@@ -646,7 +646,7 @@ Music has its own player that is always on, so it works in every scene and carri
 1. In the scene, right-click the root node > **Add Child Node**, and add **TimelineAudio** (one is enough for a scene).
 2. Select the **AnimationPlayer**. In the **Animation** panel press **Add Track** > **Call Method Track**, and pick the **TimelineAudio** node.
 3. Right-click the new track where the music should change > **Insert Key**, and choose the call.
-4. Click the key. In the **Inspector**, fill in its **Args**.
+4. Click the key. In the **Inspector**, fill in its **Args**. A new key has its name left empty (the first Arg) and the usual fade filled in.
 
 | Call | Args | Does |
 |---|---|---|
@@ -656,8 +656,9 @@ Music has its own player that is always on, so it works in every scene and carri
 | `play_sound` | sound name | plays a sound from `data/audio/sounds` once. A third-party recording goes on a Timeline this way, so the scene never holds the file |
 
 - **Nothing sounds while you scrub:** these calls happen only in the game.
-- **Skipping the cutscene** leaves the music as the Timeline would have ended it, at once, and plays no sounds.
-- **The checker** reports a track or sound name that isn't there.
+- **Skipping the cutscene** leaves the music as the Timeline would have ended it, at once (a `@music` line further on still wins), and plays no sounds.
+- **Use a clip that plays once.** A looping clip does its music again every pass, over whatever a `@music` line has asked for since; skipping one that's already going round leaves the music as it is.
+- **The checker** reports a track or sound name that's empty or isn't there.
 
 ## Quests
 

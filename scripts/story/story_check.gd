@@ -698,6 +698,12 @@ func _check_timeline_audio(path: String, player: SceneText.SceneNode, calls: Arr
 	for call: SceneText.MethodCall in calls:
 		if not targets.has(_join_path(root, call.path)):
 			continue
+		# Godot adds a key with its name left empty.
+		if call.first.is_empty() and call.method in ["play_music", "crossfade_music",
+				"play_sound"]:
+			_add_once(Severity.ERROR, &"sound" if call.method == "play_sound" else &"music",
+					place, "a %s key has no name: type it in the key's first Arg" % call.method)
+			continue
 		match call.method:
 			"play_music", "crossfade_music":
 				if not AudioLibrary.has_music(StringName(call.first)):

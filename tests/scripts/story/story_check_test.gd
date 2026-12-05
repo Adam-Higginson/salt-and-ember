@@ -369,6 +369,14 @@ func test_a_timeline_calling_what_the_node_has_not_got_is_an_error() -> void:
 	_assert_one_error(check, &"music", "stop_musik")
 
 
+func test_a_timeline_key_with_its_name_left_empty_says_so() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", CALLS_SCENE.replace("sunset_sot", "")
+			.replace("belle", "bell"))
+
+	_assert_one_error(check, &"music", "first Arg")
+
+
 func test_a_mesh_saved_into_a_scene_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	var scene: String = "[gd_scene format=3]\n\n[sub_resource type=\"ArrayMesh\" id=\"A_1\"]\n"

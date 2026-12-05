@@ -11,7 +11,9 @@ extends Node
 ##
 ## The names are the ones [code]@music[/code] and [code]@sound[/code] use, and the
 ## story checker reads them. Skipping a cutscene leaves the music as the clip
-## ends it, at once, and plays no sound.
+## ends it, at once (a later [code]@music[/code] line still wins), and plays no
+## sound. A looping clip does its keys again every pass; one already going round
+## when it's skipped leaves the music as it is.
 
 ## The calls that change the music, which a skip has to put on.
 const MUSIC_CALLS: Array[StringName] = [&"play_music", &"crossfade_music", &"stop_music"]
@@ -56,7 +58,10 @@ static func jump_over(player: AnimationPlayer, clip: StringName, jump: Callable)
 	# Keys up to here have already been played.
 	var passed: float = -1.0
 	if player.is_playing() and player.current_animation == clip:
-		passed = player.current_animation_position
+		# A loop under way puts nothing on: which pass it's on can't be told, and
+		# a key it has had would undo what the script asked for since.
+		passed = (player.current_animation_position
+				if animation.loop_mode == Animation.LOOP_NONE else animation.length)
 	var base: Node = player.get_node_or_null(player.root_node)
 	var targets: Array[TimelineAudio] = []
 	var last_at: float = -1.0
