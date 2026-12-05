@@ -13,12 +13,16 @@ const LINE: StringName = &"line"
 const LIVE: StringName = &"live"
 ## The size it is drawn at, design pixels.
 const DRAWN: Vector2i = Vector2i(480, 270)
+## The least the picture shrinks to in a short host, design pixels tall.
+const SMALLEST_PICTURE: int = 48
 
 var _services: SeServices
 var _switch: SeSegments
 var _screen: AspectRatioContainer
 var _picture: TextureRect
 var _scrub: HSlider
+# The height its host has for it, or 0 for no limit.
+var _room: float = 0.0
 var _caption: Label
 var _notice: SeNotice
 var _viewport: SubViewport
@@ -78,6 +82,8 @@ func _init(services: SeServices, first: String = "Line's shot") -> void:
 	_caption = Label.new()
 	_caption.theme_type_variation = &"SeSmall"
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# So that its hint shows: a Label ignores the mouse otherwise.
+	_caption.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_caption)
 	_notice = SeNotice.new()
 	add_child(_notice)
@@ -127,8 +133,27 @@ func follow(link: Object) -> void:
 		link.connect(&"running_changed", _on_now_changed.unbind(1))
 
 
+## Tells it the height its host has for it: the picture shrinks to leave the
+## slider and caption in view, and the caption keeps to one line, with all of it
+## on hover. 0 lets the picture be as big as its width allows.
+func fit_into(height: float) -> void:
+	var was_short: bool = _room > 0.0
+	_room = height
+	var short: bool = _room > 0.0
+	if short != was_short:
+		_caption.autowrap_mode = TextServer.AUTOWRAP_OFF if short \
+				else TextServer.AUTOWRAP_WORD_SMART
+		_caption.clip_text = short
+		_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if short \
+				else TextServer.OVERRUN_NO_TRIMMING
+		refresh()
+	_fit_screen()
+
+
 ## Draws what it should be showing now.
 func refresh() -> void:
+	# What is under the picture may come or go, which changes the room it has.
+	_fit_screen.call_deferred()
 	# Looked up here: the link may be given to the services after this is made.
 	var found: Variant = _services.get(&"link")
 	if found is Object:
@@ -152,9 +177,14 @@ func refresh() -> void:
 		return
 	_set_scrub(shot)
 	_look_from(shot, _scrub.value if _move != null else 0.0)
-	_caption.text = _said if _move == null else "%s%s %.1f of %.1f s" % [
-			"%s · " % _said if not _said.is_empty() else "",
-			WorkspaceNames.words(String(_move.animation).get_file()), _scrub.value, _move.length]
+	if _move == null:
+		_say_caption(_said)
+		return
+	var named: String = "%s%s" % ["%s · " % _said if not _said.is_empty() else "",
+			WorkspaceNames.words(String(_move.animation).get_file())]
+	var at: String = "%.1f of %.1f s" % [_scrub.value, _move.length]
+	# On one line the time leads: it's what a drag changes, and the end is cut.
+	_say_caption("%s · %s" % [at, named] if _room > 0.0 else "%s %s" % [named, at])
 
 
 func se_report() -> Dictionary:
@@ -210,7 +240,7 @@ func _refresh_live() -> void:
 		if String(move.animation).get_file() == latest:
 			_move = move
 	_look_from(shot, _played.reached(latest))
-	_caption.text = "Live · %s" % WorkspaceNames.words(name)
+	_say_caption("Live · %s" % WorkspaceNames.words(name))
 
 
 # The open location's shot a script calls [param id], or null.
@@ -260,6 +290,11 @@ func _look_from(shot: Node3D, at: float) -> void:
 	_picture.queue_redraw()
 
 
+func _say_caption(text: String) -> void:
+	_caption.text = text
+	_caption.tooltip_text = text
+
+
 # Says the shot is somewhere else ([param text] takes the place's name), with a
 # button that opens [param location].
 func _say_elsewhere(location: String, text: String) -> void:
@@ -292,8 +327,22 @@ func _say_instead(text: String, action: Button = null) -> void:
 # As tall as the game's shape wants at this width.
 func _fit_screen() -> void:
 	var tall: float = floorf(_screen.size.x / GameFrame.ASPECT)
+	if _room > 0.0:
+		var left: float = maxf(_room - _beside_picture(), SeStyle.px(SMALLEST_PICTURE))
+		tall = minf(tall, floorf(left))
 	if not is_equal_approx(_screen.custom_minimum_size.y, tall):
 		_screen.custom_minimum_size.y = tall
+
+
+# The height of everything but the picture.
+func _beside_picture() -> float:
+	var taken: float = 0.0
+	var gap: int = get_theme_constant(&"separation")
+	for node: Node in get_children():
+		var control: Control = node as Control
+		if control != null and control != _screen and control.visible:
+			taken += control.get_combined_minimum_size().y + gap
+	return taken
 
 
 func _on_scrubbed() -> void:

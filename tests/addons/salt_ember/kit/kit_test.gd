@@ -173,6 +173,32 @@ func test_a_switch_can_start_on_a_part_without_saying_so() -> void:
 	assert_array(_picked).contains_exactly(["live"])
 
 
+func test_a_side_pane_gives_way_to_what_is_beside_it() -> void:
+	var pane: SeSidePane = auto_free(SeSidePane.new())
+	var side: Control = Control.new()
+	var rest: Control = Control.new()
+	pane.add_child(side)
+	pane.add_child(rest)
+	add_child(pane)
+
+	# A share of the width, between its least and its most.
+	pane.size = Vector2(1000.0, 200.0)
+	await get_tree().process_frame
+	assert_float(side.size.x).is_equal(300.0)
+	assert_float(rest.size.x).is_equal(692.0)
+
+	# What is beside it needs more: it gives way, but not below its least.
+	rest.custom_minimum_size.x = 750.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(side.size.x).is_equal(242.0)
+	rest.custom_minimum_size.x = 900.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_float(side.size.x).is_equal(190.0)
+	assert_float(pane.get_combined_minimum_size().x).is_equal(1098.0)
+
+
 func _ids(items: Array[SePickerItem]) -> Array[String]:
 	var found: Array[String] = []
 	for item: SePickerItem in items:

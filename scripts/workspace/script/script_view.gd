@@ -197,6 +197,23 @@ static func shot_at(document: DlgDocument, line_id: int) -> String:
 	return shown
 
 
+## The shot [param card] is seen from, as [method shot_at], counting every cut
+## it holds. A card of doings alone that ends by letting the camera go is seen
+## from the shot it held on the way.
+static func shot_for(document: DlgDocument, card: Card) -> String:
+	var held: PackedInt32Array = card.statement_ids()
+	if held.is_empty():
+		return ""
+	var last: String = shot_at(document, held[held.size() - 1])
+	if last != "free" or card.kind == Kind.LINE or card.kind == Kind.CHOICE:
+		return last
+	for index: int in range(held.size() - 2, -1, -1):
+		var before: String = shot_at(document, held[index])
+		if not before.is_empty() and before != "free":
+			return before
+	return last
+
+
 # Whether the reply [param line] is part of the menu of the last card.
 static func _continues(found: Array[Card], document: DlgDocument, line: DlgLine) -> bool:
 	if found.is_empty() or found[-1].kind != Kind.CHOICE:
