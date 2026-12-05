@@ -17,6 +17,8 @@ extends RefCounted
 ## [br]- every [code]@music[/code] names a track in data/audio/music, and every
 ## [code]@sound[/code] a sound in data/audio/sounds or under a [SoundCues] node,
 ## and each track and sound has its recording;
+## [br]- every key a Timeline puts on a [TimelineAudio] is something it does,
+## naming a track or sound there is;
 ## [br]- every track of every animation points at a node that is in its scene;
 ## [br]- every moment in data/beats can be started: its scene, flags, what it runs,
 ## its quest and stage, and the spot it puts you at;
@@ -78,6 +80,7 @@ const TAG_PREFIX: String = "story:"
 const QUEST_FOLDER: String = "res://data/quests"
 ## A scene node with this script holds sounds of its own for [code]@sound[/code].
 const SOUND_CUES_SCRIPT: String = "res://scripts/cutscene/sound_cues.gd"
+const TIMELINE_AUDIO_SCRIPT: String = "res://scripts/audio/timeline_audio.gd"
 ## The words [code]@music[/code] uses itself, so no track can be called them.
 const MUSIC_WORDS: PackedStringArray = ["stop", "crossfade"]
 
@@ -460,6 +463,8 @@ func check_scene_text(path: String, text: String) -> void:
 				var tracks: PackedStringArray = scene.animations.get(str(named[clip]), PackedStringArray())
 				if not scene.is_inherited():
 					_check_tracks(path, node, tracks, known, scene)
+					var calls: Array = scene.animation_calls.get(str(named[clip]), [])
+					_check_timeline_audio(path, node, calls, scene)
 	_check_scene_fields(path, scene)
 
 
@@ -656,10 +661,7 @@ func _read_scene_sounds(scene: SceneText) -> void:
 # Checks that each track of one animation of [param player] leads to a node.
 func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStringArray,
 		known: Dictionary[String, bool], scene: SceneText) -> void:
-	var root_node: RegExMatch = SceneText.regex("node_path", "NodePath\\(\"([^\"]*)\"\\)") \
-			.search(player.field("root_node"))
-	var root: String = _join_path(player.path,
-			root_node.get_string(1) if root_node != null else "..")
+	var root: String = _animation_root(player)
 	for track: String in tracks:
 		var node_part: String = track.get_slice(":", 0)
 		if node_part.contains("%") or node_part.begins_with("/"):
@@ -675,6 +677,51 @@ func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStri
 		if not inside_another_scene:
 			_add_once(Severity.ERROR, &"track", "%s, AnimationPlayer %s" % [path, player.name],
 					"a track points at '%s', which isn't a node in this scene" % target)
+
+
+# Where [param player]'s track paths start from.
+func _animation_root(player: SceneText.SceneNode) -> String:
+	var root_node: RegExMatch = SceneText.regex("node_path", "NodePath\\(\"([^\"]*)\"\\)") \
+			.search(player.field("root_node"))
+	return _join_path(player.path, root_node.get_string(1) if root_node != null else "..")
+
+
+# A Timeline's keys on a TimelineAudio: something it does, naming what there is.
+func _check_timeline_audio(path: String, player: SceneText.SceneNode, calls: Array,
+		scene: SceneText) -> void:
+	var targets: Dictionary[String, bool] = {}
+	for node: SceneText.SceneNode in scene.nodes:
+		if scene.scripts.get(node.script_id, "") == TIMELINE_AUDIO_SCRIPT:
+			targets[node.path] = true
+	var place: String = "%s, AnimationPlayer %s" % [path, player.name]
+	var root: String = _animation_root(player)
+	for call: SceneText.MethodCall in calls:
+		if not targets.has(_join_path(root, call.path)):
+			continue
+		# Godot adds a key with its name left empty.
+		if call.first.is_empty() and call.method in ["play_music", "crossfade_music",
+				"play_sound"]:
+			_add_once(Severity.ERROR, &"sound" if call.method == "play_sound" else &"music",
+					place, "a %s key has no name: type it in the key's first Arg" % call.method)
+			continue
+		match call.method:
+			"play_music", "crossfade_music":
+				if not AudioLibrary.has_music(StringName(call.first)):
+					_add_once(Severity.ERROR, &"music", place,
+							"a key plays the track '%s': there's no %s/%s.tres%s" % [call.first,
+							AudioLibrary.MUSIC_FOLDER, call.first,
+							_near(call.first, AudioLibrary.music_ids())])
+			"play_sound":
+				if not AudioLibrary.has_sound(StringName(call.first)):
+					_add_once(Severity.ERROR, &"sound", place,
+							"a key plays the sound '%s': there's no %s/%s.tres%s" % [call.first,
+							AudioLibrary.SOUND_FOLDER, call.first,
+							_near(call.first, AudioLibrary.sound_ids())])
+			"stop_music":
+				pass
+			_:
+				_add_once(Severity.ERROR, &"music", place,
+						"a key calls TimelineAudio.%s, which it doesn't have" % call.method)
 
 
 # A moment's scene as a path: it may be written as a uid:// one.

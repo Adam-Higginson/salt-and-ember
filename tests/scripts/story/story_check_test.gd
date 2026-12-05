@@ -41,6 +41,47 @@ _data = {
 libraries/ = SubResource("AnimationLibrary_a")
 """
 
+## A Timeline whose call keys go to a TimelineAudio: one right, three wrong.
+const CALLS_SCENE: String = """
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/timeline_audio.gd" id="1_audio"]
+
+[sub_resource type="Animation" id="Animation_a"]
+tracks/0/type = "method"
+tracks/0/path = NodePath("TimelineAudio")
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5, 0.8, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{
+"args": [&"sunset_sit", 2.0],
+"method": &"play_music"
+}, {
+"args": [&"sunset_sot"],
+"method": &"crossfade_music"
+}, {
+"args": [&"belle"],
+"method": &"play_sound"
+}, {
+"args": [2.0],
+"method": &"stop_music"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_a"]
+_data = {
+&"wakes": SubResource("Animation_a")
+}
+
+[node name="Root" type="Node3D"]
+
+[node name="TimelineAudio" type="Node" parent="."]
+script = ExtResource("1_audio")
+
+[node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
+libraries/ = SubResource("AnimationLibrary_a")
+"""
+
 
 func test_the_game_as_it_is_has_no_problems() -> void:
 	var check: StoryCheck = StoryCheck.new()
@@ -309,6 +350,31 @@ func test_a_track_into_another_scene_put_in_here_is_not_checked() -> void:
 			+ "[node name=\"Marks\""))
 
 	assert_array(Array(check.lines(StoryCheck.Severity.ERROR))).is_empty()
+
+
+func test_a_timeline_key_naming_no_track_or_sound_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", CALLS_SCENE)
+
+	assert_int(check.lines(StoryCheck.Severity.ERROR).size()) \
+			.override_failure_message(check.report()).is_equal(2)
+	assert_str(check.report()).contains("sunset_sot").contains("belle")
+
+
+func test_a_timeline_calling_what_the_node_has_not_got_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", CALLS_SCENE.replace("sunset_sot", "sunset_sit")
+			.replace("belle", "bell").replace("stop_music", "stop_musik"))
+
+	_assert_one_error(check, &"music", "stop_musik")
+
+
+func test_a_timeline_key_with_its_name_left_empty_says_so() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", CALLS_SCENE.replace("sunset_sot", "")
+			.replace("belle", "bell"))
+
+	_assert_one_error(check, &"music", "first Arg")
 
 
 func test_a_mesh_saved_into_a_scene_is_an_error() -> void:
