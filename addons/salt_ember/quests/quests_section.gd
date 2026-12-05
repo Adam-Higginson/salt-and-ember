@@ -1,97 +1,112 @@
 @tool
 extends VBoxContainer
-## The Quests part of the Story area: the quests and their stages, and a way to
-## make one. Story makes one of these, calls [method setup] when the plugin
-## starts and [method refresh] each time it fills itself. The editing is in the
-## Quest panel along the bottom.
+## The Quests part of the Story area. Story makes one of these, calls
+## [method setup] when the plugin starts and [method refresh] each time it fills
+## itself. [method setup] only adds the quest commands and the Quest panel's
+## place: the quest desk, the rows and the panel are loaded the first time one
+## is wanted, so editor start-up doesn't pay for them. So nothing here may name
+## those classes. The editing is in the Quest panel along the bottom.
+
+const DESK: String = "res://addons/salt_ember/quests/quest_desk.gd"
+const LIST: String = "res://addons/salt_ember/quests/quest_list.gd"
+const PANEL_VIEW: String = "res://addons/salt_ember/quests/quest_panel.gd"
+## The Quest panel's id: [code]SeQuestDesk.PANEL[/code], said again here.
+const PANEL: StringName = &"quest"
 
 var _services: SeServices
-var _desk: SeQuestDesk
-var _rows: VBoxContainer = null
+var _desk: RefCounted = null
+var _list: VBoxContainer = null
 
 
 func setup(services: SeServices) -> void:
 	var started: int = SePerf.start()
 	_services = services
-	_desk = SeQuestDesk.new(services)
-	_desk.register(services.commands)
-	services.add_panel(SeQuestDesk.PANEL, "Quest", _make_panel)
-	_desk.changed.connect(_on_changed)
+	_add_commands(services.commands)
+	services.add_panel(PANEL, "Quest", _make_panel)
+	services.point_wanted.connect(_on_point_wanted)
 	SePerf.report("quests setup", started)
 
 
-## What the section and the panel work on, for tests.
-func desk() -> SeQuestDesk:
+## The desk the section and the panel work on, made now if it isn't yet.
+func desk() -> RefCounted:
+	if _desk == null:
+		var started: int = SePerf.start()
+		var script: GDScript = load(DESK) as GDScript
+		_desk = script.new(_services)
+		_desk.connect(&"changed", _on_changed)
+		SePerf.report("quests desk load", started)
 	return _desk
 
 
+func has_desk() -> bool:
+	return _desk != null
+
+
 func refresh() -> void:
-	if _desk == null:
+	if _services == null:
 		return
-	if _rows == null:
-		_build()
-	for child: Node in _rows.get_children():
-		_rows.remove_child(child)
-		child.queue_free()
-	var quests: Array[Quest] = _desk.quests()
-	if quests.is_empty():
-		_rows.add_child(SeNotice.new("No quests yet.", _services.editor.icon(&"Info")))
-	var chosen: Quest = _desk.quest()
-	for each: Quest in quests:
-		_rows.add_child(_quest_row(each, each == chosen))
-		if each == chosen:
-			for stage: QuestStage in each.stages:
-				if stage != null:
-					_rows.add_child(_stage_row(each, stage))
+	if _list == null:
+		var script: GDScript = load(LIST) as GDScript
+		_list = script.new(_services, desk())
+		add_child(_list)
+	_list.call(&"refresh")
 
 
-func _build() -> void:
-	add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS))
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override(&"separation", 0)
-	add_child(_rows)
-	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS))
-	buttons.add_child(SeCommandButton.new(_services.commands, &"quest.new", _services.editor))
-	add_child(buttons)
+# Methods, not lambdas: a lambda holds on to what it captures, and a command
+# would then keep the desk and the services alive for ever.
+func _add_commands(commands: SeCommands) -> void:
+	commands.add(SeCommand.new(&"quest.new", "New quest", _ask.bind(&"quest_name"))
+			.with_icon(&"Add"))
+	commands.add(SeCommand.new(&"quest.open", "Open quest", _do.bind(&"open_panel"))
+			.with_icon(&"Edit").when(_says.bind(&"has_quest")))
+	commands.add(SeCommand.new(&"quest.save", "Save quest", _do.bind(&"save_and_say"))
+			.with_icon(&"Save").when(_says.bind(&"can_save")))
+	commands.add(SeCommand.new(&"quest.play_stage", "Play this stage",
+			_do.bind(&"play_chosen_stage")).with_icon(&"Play")
+			.with_tooltip("start the game here, saving first")
+			.when(_says.bind(&"can_play_stage")))
+	commands.add(SeCommand.new(&"quest.add_stage", "Add stage", _ask.bind(&"stage_name"))
+			.with_icon(&"Add").when(_says.bind(&"has_quest")))
+	commands.add(SeCommand.new(&"quest.add_check", "Add check", _ask.bind(&"check"))
+			.with_icon(&"Add").when(_says.bind(&"can_add_check")))
+	commands.add(SeCommand.new(&"quest.add_action", "Add action", _ask.bind(&"action"))
+			.with_icon(&"Add").when(_says.bind(&"has_quest")))
+	commands.add(SeCommand.new(&"quest.new_point", "New interaction point",
+			_do.bind(&"new_point_and_show")).with_icon(&"Add")
+			.with_tooltip("on the part selected in the location")
+			.when(_says.bind(&"has_location")))
+	commands.add(SeCommand.new(&"quest.show_point", "Show in scene", _do.bind(&"show_point"))
+			.with_icon(&"Search").when(_says.bind(&"can_show_point")))
 
 
-func _quest_row(each: Quest, chosen: bool) -> SeListRow:
-	var count: int = each.stages.size()
-	var said: String = "%d stage%s" % [count, "" if count == 1 else "s"]
-	if _desk.is_unsaved(each.id):
-		said = "● %s" % said
-	var title: String = each.title if not each.title.is_empty() \
-			else WorkspaceNames.words(String(each.id))
-	var row: SeListRow = SeListRow.new(title, said, _services.editor.icon(&"CheckBox"))
-	row.selected = chosen
-	var id: StringName = each.id
-	row.chosen.connect(func() -> void: _desk.choose(id))
-	row.activated.connect(func() -> void: _desk.open(id))
-	row.add_action(_services.editor.icon(&"Edit"), "Open", func() -> void: _desk.open(id))
-	return row
+func _do(method: StringName) -> void:
+	desk().call(method)
 
 
-func _stage_row(of_quest: Quest, stage: QuestStage) -> SeListRow:
-	var title: String = stage.title if not stage.title.is_empty() \
-			else WorkspaceNames.words(String(stage.id))
-	var row: SeListRow = SeListRow.new("    %s" % title, "")
-	row.tooltip_text = title
-	var quest_id: StringName = of_quest.id
-	var stage_id: StringName = stage.id
-	row.chosen.connect(func() -> void: _desk.choose(quest_id, stage_id))
-	row.activated.connect(func() -> void: _desk.open(quest_id, stage_id))
-	row.add_action(_services.editor.icon(&"Play"), "Play this stage",
-			func() -> void: _desk.play_stage(quest_id, stage_id))
-	row.add_action(_services.editor.icon(&"Edit"), "Open",
-			func() -> void: _desk.open(quest_id, stage_id))
-	return row
+# The Quest panel asks for a name or a choice.
+func _ask(what: StringName) -> void:
+	desk().call(&"ask", what)
+
+
+# A command's condition is only asked once something offers or runs it.
+func _says(method: StringName) -> bool:
+	var yes: bool = desk().call(method)
+	return yes
+
+
+# A problem with an interaction point was opened. A desk already made hears this
+# itself; one made now has missed it.
+func _on_point_wanted(path: String) -> void:
+	if _desk == null:
+		desk().call(&"on_point_wanted", path)
 
 
 func _make_panel() -> Control:
-	return SeQuestPanel.new(_desk)
+	var script: GDScript = load(PANEL_VIEW) as GDScript
+	var made: Control = script.new(desk())
+	return made
 
 
 func _on_changed() -> void:
-	if _rows != null and is_visible_in_tree():
+	if _list != null and is_visible_in_tree():
 		refresh.call_deferred()
