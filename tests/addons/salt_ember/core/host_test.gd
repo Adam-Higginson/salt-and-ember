@@ -28,3 +28,10 @@ func test_the_driver_is_off_unless_asked_for() -> void:
 	OS.set_environment(variable, "0")
 	assert_bool(SeGate.is_on(variable)).is_false()
 	OS.unset_environment(variable)
+
+
+func test_it_waits_for_godot_only_while_godot_is_starting() -> void:
+	assert_bool(SeGate.is_still_opening(true, 6)).is_true()
+	assert_bool(SeGate.is_still_opening(false, 6)).is_true()
+	assert_bool(SeGate.is_still_opening(true, 5000)).is_true()
+	assert_bool(SeGate.is_still_opening(false, 5000)).is_false()

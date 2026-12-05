@@ -141,9 +141,9 @@ func _do(request: Dictionary) -> String:
 		"row":
 			return _row(str(request.get("title", "")), str(request.get("action", "")))
 		"type":
-			_picker().search(str(request.get("text", "")))
+			_view.open_picker().search(str(request.get("text", "")))
 		"choose":
-			if not _picker().choose(str(request.get("id", ""))):
+			if not _view.open_picker().choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
 		"tile":
 			return _tile(str(request.get("title", "")), str(request.get("action", "")))
@@ -221,15 +221,6 @@ func _row(title: String, action: String) -> String:
 
 
 # The chooser that's open, or the location one.
-func _picker() -> SePicker:
-	if not _view.location_picker().visible:
-		for node: Node in _view.find_children("*", "PopupPanel", true, false):
-			var picker: SePicker = node as SePicker
-			if picker != null and picker.visible:
-				return picker
-	return _view.location_picker()
-
-
 func _browser() -> SeBrowser:
 	for node: Node in _view.find_children("*", "VBoxContainer", true, false):
 		var browser: SeBrowser = node as SeBrowser
@@ -334,7 +325,7 @@ func _key(keys: String, target: String) -> String:
 		return "No such key: %s." % keys
 	var window: Window = get_window()
 	if target == "picker":
-		window = _picker()
+		window = _view.open_picker()
 		if not window.visible:
 			return "The picker isn't open."
 	for pressed: bool in [true, false]:
@@ -372,7 +363,7 @@ func _screenshot(path: String, target: String) -> String:
 		return "Where to? Give a path."
 	var window: Window = get_window()
 	if target == "picker":
-		window = _picker()
+		window = _view.open_picker()
 		if not window.visible:
 			return "The picker isn't open."
 	elif target.ends_with("_popup") and _panels.has(target.trim_suffix("_popup")):

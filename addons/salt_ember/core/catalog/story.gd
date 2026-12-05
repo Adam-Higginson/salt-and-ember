@@ -22,6 +22,21 @@ class Moment extends RefCounted:
 	var run: String
 	var order: int
 	var path: String
+	## What playing it shows: a [enum BeatPreset.Kind], never AUTO.
+	var kind: BeatPreset.Kind = BeatPreset.Kind.PLAY
+	var quest: StringName
+	var stage: StringName
+	## The story flags it starts with.
+	var flags: Dictionary[StringName, int]
+	var home_entry: BeatPreset.HomeEntry = BeatPreset.HomeEntry.NONE
+
+	## "Cutscene", "Conversation", "Play" or "Quest".
+	func kind_name() -> String:
+		return WorkspaceNames.words(str(BeatPreset.Kind.find_key(kind)).to_lower())
+
+	## The heading it is listed under: its chapter, or "Other".
+	func heading() -> String:
+		return chapter if not chapter.is_empty() else BeatPreset.NO_CHAPTER
 
 
 ## A conversation file.
@@ -66,6 +81,34 @@ func chapters() -> PackedStringArray:
 	return found
 
 
+## Every heading moments are listed under: the chapters, then "Other" if any
+## moment has none (see [method BeatLibrary.chapters_in]).
+func headings() -> PackedStringArray:
+	var found: PackedStringArray = chapters()
+	for each: Moment in moments():
+		if each.chapter.is_empty() and not found.has(BeatPreset.NO_CHAPTER):
+			found.append(BeatPreset.NO_CHAPTER)
+	return found
+
+
+## The moments under [param heading], in order.
+func moments_under(heading: String) -> Array[Moment]:
+	var found: Array[Moment] = []
+	for each: Moment in moments():
+		if each.heading() == heading:
+			found.append(each)
+	return found
+
+
+## The moments that run the conversation [param id].
+func moments_running(id: StringName) -> Array[Moment]:
+	var found: Array[Moment] = []
+	for each: Moment in moments():
+		if each.run == String(id) or each.run.begins_with("%s." % id):
+			found.append(each)
+	return found
+
+
 func conversations() -> Array[Talk]:
 	var found: Array[Talk] = []
 	var kept: Array = cached(&"conversations", _read_conversations)
@@ -97,30 +140,31 @@ func person_name(id: StringName) -> String:
 func _read_moments() -> Array:
 	var found: Array[Moment] = []
 	for path: String in files_in(BEATS, ".tres"):
-		var preset: Resource = load(path)
-		if preset == null or preset.get(&"title") == null:
+		# BeatPreset is @tool, so it can be read and asked in the editor too.
+		var preset: BeatPreset = load(path) as BeatPreset
+		if preset == null:
 			continue
 		var each: Moment = Moment.new()
 		each.id = StringName(path.get_file().get_basename())
 		each.path = path
-		each.title = str(preset.get(&"title"))
-		each.chapter = _text(preset, &"chapter")
-		each.note = _text(preset, &"note")
-		each.scene = _text(preset, &"scene")
-		each.spawn = StringName(_text(preset, &"spawn"))
-		each.run = _text(preset, &"run")
-		var order: Variant = preset.get(&"order")
-		if order is int:
-			each.order = order
+		each.title = preset.title
+		each.chapter = preset.chapter
+		each.note = preset.note
+		each.scene = preset.scene
+		if each.scene.begins_with("uid://"):
+			each.scene = ResourceUID.ensure_path(each.scene)
+		each.spawn = preset.spawn
+		each.run = preset.run
+		each.order = preset.order
+		each.kind = preset.shown_kind()
+		each.quest = preset.quest
+		each.stage = preset.stage
+		each.flags = preset.flags
+		each.home_entry = preset.home_entry
 		found.append(each)
 	found.sort_custom(func(a: Moment, b: Moment) -> bool:
 			return a.order < b.order or (a.order == b.order and a.id < b.id))
 	return found
-
-
-func _text(resource: Resource, property: StringName) -> String:
-	var value: Variant = resource.get(property)
-	return str(value) if value != null else ""
 
 
 func _read_conversations() -> Array:

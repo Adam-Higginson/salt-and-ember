@@ -4,6 +4,11 @@ extends RefCounted
 ## The one place the workspace talks to [EditorInterface]. Everything else
 ## asks this, so tests can give it a stand-in and run outside the editor.
 
+## How the Game tab's embed tick box starts its text.
+const GAME_EMBED_ITEM: String = "Embed Game"
+
+var _game_menu: PopupMenu
+
 
 ## The editor's own theme: the kit builds its look from it.
 func theme() -> Theme:
@@ -43,6 +48,13 @@ func play_scene(path: String) -> void:
 	EditorInterface.play_custom_scene(path)
 
 
+## Calls [param then] once Godot has finished changing scenes. Selecting or
+## showing a move while it's still restoring the new scene's panels crashes it.
+func when_settled(then: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.create_timer(0.3).timeout.connect(then)
+
+
 ## Switches the main screen: "2D", "3D", "Script" or "Game".
 func show_main_screen(screen: String) -> void:
 	EditorInterface.set_main_screen_editor(screen)
@@ -59,6 +71,40 @@ func select_node(node: Node) -> void:
 	selection.clear()
 	selection.add_node(node)
 	EditorInterface.edit_node(node)
+
+
+## Shows the script at [param path] in Godot's script editor.
+func edit_script(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	EditorInterface.edit_script(load(path) as Script)
+	EditorInterface.set_main_screen_editor("Script")
+	return true
+
+
+## Shows the resource at [param path] (a moment, a quest...) in the Inspector.
+func edit_resource(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	EditorInterface.edit_resource(load(path))
+	return true
+
+
+## Opens the text file at [param path] in Notepad (elsewhere, in whatever opens
+## it): Godot's script editor can't open a conversation from here.
+func open_text_file(path: String) -> bool:
+	var full: String = ProjectSettings.globalize_path(path)
+	if OS.get_name() == "Windows":
+		return OS.create_process("notepad.exe", PackedStringArray([full])) > 0
+	return OS.shell_open(full) == OK
+
+
+## Shows [param move] of [param player] in the Animation panel.
+func show_animation(player: AnimationPlayer, move: StringName) -> void:
+	# Which move is assigned isn't saved with the scene, so nothing is changed.
+	if player.has_animation(move):
+		player.assigned_animation = move
+	select_node(player)
 
 
 ## Whether any open scene has changes not yet saved.
@@ -131,3 +177,84 @@ func _on_preview(_path: String, picture: Texture2D, _small: Texture2D, done: Var
 	var call: Callable = done
 	if picture != null and call.is_valid():
 		call.call(picture)
+
+
+## The open scenes with changes not yet saved ("" for one never saved).
+func unsaved_scene_paths() -> PackedStringArray:
+	return EditorInterface.get_unsaved_scenes()
+
+
+func save_all_scenes() -> void:
+	EditorInterface.save_all_scenes()
+
+
+func stop_playing() -> void:
+	EditorInterface.stop_playing_scene()
+
+
+## Whether a game is running or starting.
+func is_playing() -> bool:
+	return EditorInterface.is_playing_scene()
+
+
+## Opens the script at [param path] at line [param line] (1 and up).
+func edit_script_at(path: String, line: int) -> void:
+	var script: Script = load(path) as Script
+	if script != null:
+		EditorInterface.edit_script(script, maxi(line, 1))
+		EditorInterface.set_main_screen_editor("Script")
+
+
+## Shows the file at [param path], which may be outside the project, in the
+## computer's file browser.
+func show_in_file_manager(path: String) -> void:
+	OS.shell_show_in_file_manager(path)
+
+
+## Whether the editor knows the shortcut [param path] ("editor/stop...").
+func has_shortcut(path: String) -> bool:
+	return EditorInterface.get_editor_settings().get_shortcut(path) != null
+
+
+## The keys of the editor's shortcut [param path].
+func shortcut_events(path: String) -> Array[InputEvent]:
+	var found: Array[InputEvent] = []
+	var shortcut: Shortcut = EditorInterface.get_editor_settings().get_shortcut(path)
+	if shortcut != null:
+		found.assign(shortcut.events)
+	return found
+
+
+## Changes an editor shortcut, for every project: only ever because the user
+## pressed a button that says so.
+func set_shortcut_events(path: String, events: Array[InputEvent]) -> void:
+	var settings: EditorSettings = EditorInterface.get_editor_settings()
+	var shortcut: Shortcut = settings.get_shortcut(path)
+	if shortcut == null:
+		return
+	# As Godot's own settings dialog does it: change the registered shortcut, which
+	# keeps its default, so Godot saves the difference.
+	shortcut.events = events
+	settings.mark_setting_changed("shortcuts")
+
+
+## The editor's own setting [param name], or null.
+func editor_setting(name: String) -> Variant:
+	var settings: EditorSettings = EditorInterface.get_editor_settings()
+	return settings.get_setting(name) if settings.has_setting(name) else null
+
+
+## The menu of the Game tab that holds "Embed Game on Next Play", or null.
+func game_window_menu() -> PopupMenu:
+	# Kept once found: looking for it walks the whole editor, and Play asks often.
+	if is_instance_valid(_game_menu):
+		return _game_menu
+	for view: Node in EditorInterface.get_base_control().find_children("*", "GameView", true,
+			false):
+		for node: Node in view.find_children("*", "PopupMenu", true, false):
+			var popup: PopupMenu = node as PopupMenu
+			for index: int in popup.item_count:
+				if popup.get_item_text(index).begins_with(GAME_EMBED_ITEM):
+					_game_menu = popup
+					return popup
+	return null

@@ -11,6 +11,8 @@ extends RefCounted
 
 ## What it holds, or whether it's saved, changed.
 signal changed
+## The file was written.
+signal written(document: SeDocument)
 
 var path: String = ""
 ## Plain words, for the unsaved list.
@@ -84,6 +86,7 @@ func save() -> Error:
 	_disk_hash = _hash_of(path)
 	_mark_saved()
 	changed.emit()
+	written.emit(self)
 	return OK
 
 

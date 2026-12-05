@@ -96,7 +96,7 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 
 ### Free up F7 and F8 (once)
 
-F7 and F8 are also Godot's own Pause and Stop keys. As Godot comes, **F8 closes the game**. Move Godot's two keys and both are the game's:
+F7 and F8 are also Godot's own Pause and Stop keys. As Godot comes, **F8 closes the game**. Move Godot's two keys and both are the game's. In the **Salt & Ember** panel's [Play](workspace/guide/play.md) tab, press **Use F7 and F8 for Restart and Replay**. Or by hand:
 
 1. In Godot, **Editor > Editor Settings**, then the **Shortcuts** tab.
 2. Search `Running Project`.
@@ -718,8 +718,10 @@ Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Aud
 Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
+- [Story](workspace/guide/story.md): chapters and moments, playing from one, problems in plain words and the conversations.
 - [The Script panel](workspace/guide/script.md): writing conversations as cards.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
+- [Play](workspace/guide/play.md): start the game at any moment, see what is playing, and read what went wrong.
 - [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
 
 ## Known limits (4 December 2026)
@@ -728,6 +730,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - The Script panel doesn't yet highlight the line now playing, has no Replay button or monitor, can't make a new conversation file and can't change a line's condition.
+- **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.
@@ -750,7 +753,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Name fields are plain text boxes. The checker is what catches a misspelling.
 - The checker hangs if run before Godot has re-read the scripts after an update. `get-updates` re-reads them for you; elsewhere, open the project in Godot first.
 - With Godot's own keys, F8 closes the game, and F7 pauses it if the editor has the keyboard: move them (see "Free up F7 and F8").
-- Replay starts the script's section again, but a clip that is still playing carries on from where it was. Press F7 to see a beat from the start.
+- Replay starts the script's section again, but a clip that is still playing carries on from where it was, and a section that begins by checking a flag may now take the other branch. Press F7 to see a beat from the start.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.

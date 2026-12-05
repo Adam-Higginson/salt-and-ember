@@ -16,6 +16,76 @@ var previews_asked: Array[String] = []
 var added: Array[String] = []
 var changed: Array[String] = []
 var played: Array[String] = []
+var shown_in_file_manager: Array[String] = []
+var playing: bool = false
+var stops: int = 0
+var scene_saves: int = 0
+var unsaved_paths: PackedStringArray = PackedStringArray()
+## Scenes that saving everything leaves unsaved.
+var unsaveable_paths: PackedStringArray = PackedStringArray()
+var shortcuts: Dictionary[String, Array] = {}
+var settings: Dictionary[String, Variant] = {}
+var game_menu: PopupMenu = null
+var opened_scripts: Array[String] = []
+var scripts_edited: Array[String] = []
+var resources_edited: Array[String] = []
+var text_files: Array[String] = []
+var animations_shown: Array[StringName] = []
+
+
+func unsaved_scene_paths() -> PackedStringArray:
+	return unsaved_paths
+
+
+func save_all_scenes() -> void:
+	scene_saves += 1
+	unsaved_paths = unsaveable_paths.duplicate()
+	unsaved_scenes = not unsaveable_paths.is_empty()
+
+
+func play_scene(path: String) -> void:
+	played.append(path)
+	playing = true
+
+
+func stop_playing() -> void:
+	stops += 1
+	playing = false
+
+
+func is_playing() -> bool:
+	return playing
+
+
+func edit_script_at(path: String, line: int) -> void:
+	opened_scripts.append("%s:%d" % [path, line])
+
+
+func show_in_file_manager(path: String) -> void:
+	shown_in_file_manager.append(path)
+
+
+func has_shortcut(path: String) -> bool:
+	return shortcuts.has(path)
+
+
+func shortcut_events(path: String) -> Array[InputEvent]:
+	var found: Array[InputEvent] = []
+	var kept: Array = shortcuts.get(path, [])
+	found.assign(kept)
+	return found
+
+
+func set_shortcut_events(path: String, events: Array[InputEvent]) -> void:
+	shortcuts[path] = events
+
+
+func editor_setting(name: String) -> Variant:
+	return settings.get(name)
+
+
+func game_window_menu() -> PopupMenu:
+	return game_menu
 
 
 func theme() -> Theme:
@@ -42,8 +112,8 @@ func open_scene(path: String) -> void:
 	opened.append(path)
 
 
-func play_scene(path: String) -> void:
-	played.append(path)
+func when_settled(then: Callable) -> void:
+	then.call()
 
 
 func show_main_screen(screen: String) -> void:
@@ -59,6 +129,26 @@ func selected_nodes() -> Array[Node]:
 
 func select_node(node: Node) -> void:
 	selected = node
+
+
+func edit_script(path: String) -> bool:
+	scripts_edited.append(path)
+	return true
+
+
+func edit_resource(path: String) -> bool:
+	resources_edited.append(path)
+	return true
+
+
+func open_text_file(path: String) -> bool:
+	text_files.append(path)
+	return true
+
+
+func show_animation(player: AnimationPlayer, move: StringName) -> void:
+	animations_shown.append(move)
+	selected = player
 
 
 func has_unsaved_scenes() -> bool:
