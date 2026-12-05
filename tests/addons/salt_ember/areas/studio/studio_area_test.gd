@@ -88,6 +88,8 @@ func test_save_checkpoint_makes_one_with_the_message_shown() -> void:
 
 func test_updating_asks_before_it_does_anything() -> void:
 	await _open(_folder)
+	# A short panel: the question would be below what is on screen.
+	_view.size = Vector2(280, 420)
 	await _show_studio()
 
 	_services.commands.run(SeStudioArea.UPDATE_NOW_COMMAND)
@@ -98,6 +100,7 @@ func test_updating_asks_before_it_does_anything() -> void:
 
 	assert_str(str(_items("banner")[0]["text"])).contains("close")
 	assert_array(_windows).is_empty()
+	assert_bool(_on_screen(_view.area(&"studio"))).is_true()
 
 	_services.commands.run(SeStudioArea.UPDATE_NOW_COMMAND)
 
@@ -123,6 +126,18 @@ func test_a_suggested_message_names_what_changed() -> void:
 			.is_equal("Changed Workshop and Sit")
 	assert_str(SeStudioArea.suggested_message(PackedStringArray(["A", "B", "C", "D"]))) \
 			.is_equal("Changed A, B and 2 more")
+
+
+# Whether the question is inside what the panel's scroll shows.
+func _on_screen(area: SeArea) -> bool:
+	var banner: SeBanner = null
+	for node: Node in area.find_children("*", "PanelContainer", true, false):
+		if node is SeBanner:
+			banner = node as SeBanner
+	var above: Node = area.get_parent()
+	while not above is ScrollContainer:
+		above = above.get_parent()
+	return (above as ScrollContainer).get_global_rect().encloses(banner.get_global_rect())
 
 
 func _areas() -> Array[SeAreaRegistry.Info]:

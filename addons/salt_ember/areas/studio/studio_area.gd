@@ -86,6 +86,8 @@ func _build() -> void:
 	add_child(_body)
 	_trouble = VBoxContainer.new()
 	_body.add_child(_trouble)
+	_under_way = _fact()
+	_last_update = _fact()
 	_body.add_child(SeSectionHeader.new("Checkpoint"))
 	_unsaved = _fact()
 	_last = _fact()
@@ -111,8 +113,6 @@ func _build() -> void:
 	_confirm = SeBanner.new("Godot will save everything, close, update in a window of its own "
 			+ "and open again. Keep that window open until it does.", choices)
 	_body.add_child(_confirm)
-	_under_way = _fact()
-	_last_update = _fact()
 
 
 func _refresh() -> void:
@@ -240,7 +240,11 @@ func _fill_result() -> void:
 		return
 	if said == null:
 		return
-	var words: String = "\n".join(said.text)
+	var lines: PackedStringArray = PackedStringArray()
+	for line: String in said.text:
+		if not (said.saved() and line.begins_with("Checkpoint saved:")):
+			lines.append(line)
+	var words: String = "\n".join(lines)
 	if said.saved():
 		_result.set_content("Checkpoint saved: “%s”" % said.message,
 				services.editor.icon(&"StatusSuccess"), words, SeFact.Tone.GOOD)
@@ -296,7 +300,7 @@ func _fill_waiting() -> void:
 		if updates.waiting > 0:
 			heading = "%d update%s waiting." % [updates.waiting,
 					" is" if updates.waiting == 1 else "s are"]
-		_waiting.set_content(heading, services.editor.icon(&"AssetLib"), "\n".join(titles),
+		_waiting.set_content(heading, services.editor.icon(&"MoveDown"), "\n".join(titles),
 				SeFact.Tone.NOTICE)
 
 
@@ -358,10 +362,23 @@ func _save_checkpoint() -> void:
 
 
 func _ask_to_update() -> void:
-	_confirming = true
 	services.show_area(&"studio")
-	services.commands.refresh()
-	mark_stale()
+	_set_confirming(true)
+	_reveal_confirm()
+
+
+# The panel scrolls, and the question can be below what is on screen. It is
+# brought up once the panel has laid itself out again.
+func _reveal_confirm() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var above: Node = get_parent()
+	while above != null and not above is ScrollContainer:
+		above = above.get_parent()
+	if above != null and _confirm != null and _confirm.is_visible_in_tree():
+		(above as ScrollContainer).ensure_control_visible(_confirm)
 
 
 func _can_update_now() -> bool:
