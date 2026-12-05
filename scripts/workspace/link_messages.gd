@@ -24,12 +24,15 @@ extends RefCounted
 ##   [method is_playing]).
 ## - [constant ERROR] [code]{text, kind, file, line}[/code]: a problem from
 ##   this run (see [method problem]), each one sent once.
+## - [constant PICTURE] [code]{path, error}[/code]: a picture was saved, or why
+##   it couldn't be (see [method picture]).
 ##
 ## Editor to game (the plugin sends the full name; the game's capture sees the
 ## part after the colon):
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
 ## - [constant RESTART]: as F7, start the moment again from clean.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
+## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
 
 ## The capture prefix.
 const CAPTURE: String = "salt_ember"
@@ -41,6 +44,7 @@ const ERROR: String = "salt_ember:error"
 const REPLAY: String = "salt_ember:replay"
 const RESTART: String = "salt_ember:restart"
 const START: String = "salt_ember:start"
+const PICTURE: String = "salt_ember:picture"
 
 ## The least time between two [constant NOW] messages, in seconds.
 const NOW_INTERVAL: float = 0.2
@@ -55,6 +59,11 @@ static func started(moment: StringName) -> Dictionary:
 static func problem(text: String, kind: String = "workspace", file: String = "",
 		line: int = 0) -> Dictionary:
 	return {"text": text, "kind": kind, "file": file, "line": line}
+
+
+## The answer to a picture asked for: where it went, and "" or what went wrong.
+static func picture(path: String, error: String = "") -> Dictionary:
+	return {"path": path, "error": error}
 
 
 ## One clip that is playing.

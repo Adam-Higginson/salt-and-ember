@@ -288,10 +288,10 @@ func _fill_point(made: Quest) -> void:
 		if chosen.section != &"":
 			plays = "%s › %s" % [plays, WorkspaceNames.words(String(chosen.section))]
 	_field("Plays", _chooser(plays, _play_choices, func(id: String) -> void:
-			_services.editor.set_node_values("Choose what it plays", chosen, {
-				&"cutscene": StringName(id.get_slice(".", 0)),
-				&"section": StringName(id.get_slice(".", 1)),
-			})))
+			_services.editor.set_undoably("Choose what it plays", _services.editor.edited_root(), [
+				[chosen, &"cutscene", StringName(id.get_slice(".", 0))],
+				[chosen, &"section", StringName(id.get_slice(".", 1))],
+			])))
 	_field("Sets a flag", _chooser(
 			WorkspaceNames.words(String(chosen.done)) if chosen.done != &"" else "None",
 			_point_flag_choices, _on_point_flag))

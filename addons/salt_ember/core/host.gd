@@ -17,6 +17,9 @@ var _dock: EditorDock
 var _view: SeDockView
 # The dock each bottom panel is in, by the panel's id.
 var _panel_docks: Dictionary[StringName, EditorDock] = {}
+var _debugger: SeLinkDebugger
+var _script_panel: SeScriptPanel
+var _script_dock: EditorDock
 
 
 ## Starts the workspace for [param plugin], or returns null and touches
@@ -37,6 +40,12 @@ func stop() -> void:
 		_plugin.remove_dock(panel_dock)
 		panel_dock.queue_free()
 	_panel_docks.clear()
+	_plugin.remove_debugger_plugin(_debugger)
+	_debugger = null
+	_plugin.remove_dock(_script_dock)
+	_script_dock.queue_free()
+	_script_dock = null
+	_script_panel = null
 	_plugin.remove_dock(_dock)
 	_dock.queue_free()
 	_dock = null
@@ -57,6 +66,14 @@ func save_all() -> void:
 		_services.say("Not saved: %s." % ", ".join(failed), true)
 
 
+## The arguments for a game about to run: the one that says the live link has
+## someone to hear it (see [LinkMessages]).
+func run_arguments(_scene: String, args: PackedStringArray) -> PackedStringArray:
+	if not args.has(LinkMessages.RUN_ARG):
+		args.append(LinkMessages.RUN_ARG)
+	return args
+
+
 ## Runs the command whose key [param event] is. Returns whether one ran.
 func handle_key(event: InputEvent) -> bool:
 	return _services.commands.handle_key(event)
@@ -69,6 +86,9 @@ func _open(plugin: EditorPlugin) -> void:
 	SeStyle.scale = bridge.scale()
 	_services = SeServices.new(bridge, SeMemory.EditorStore.new())
 	_services.areas = SeAreaRegistry.discover()
+	_debugger = SeLinkDebugger.new(_services.link)
+	_plugin.add_debugger_plugin(_debugger)
+	_services.problems.runner = SeProblems.godot_runner(_services.jobs)
 	_services.commands.add(SeCommand.new(SHOW_COMMAND, "Show Salt & Ember", _show_dock)
 			.with_keys(SHOW_KEY))
 	_view = SeDockView.new(_services)
@@ -83,25 +103,48 @@ func _open(plugin: EditorPlugin) -> void:
 	_dock.available_layouts = EditorDock.DOCK_LAYOUT_VERTICAL | EditorDock.DOCK_LAYOUT_FLOATING
 	_dock.add_child(_view)
 	_plugin.add_dock(_dock)
+	_add_script_panel()
 	# Areas may have added panels while the view was being made, or add later.
 	for panel: SePanel in _services.panels:
 		_dock_panel(panel)
 	_services.panel_added.connect(_dock_panel)
 	_services.panel_requested.connect(_show_panel)
 	_connect_editor()
+	_wait_for_the_editor()
+	_services.problems.load_kept()
 	_opened_current.call_deferred()
 	if SeGate.is_on(SeGate.DRIVE_VARIABLE):
-		_plugin.add_child(SeDriver.new(_services, _view))
+		var driver: SeDriver = SeDriver.new(_services, _view)
+		driver.add_panel("script", _script_panel)
+		_plugin.add_child(driver)
 	SePerf.report("start-up", started)
+
+
+# The Script panel (#352), in the bottom panel beside Animation. It builds
+# itself the first time it's shown.
+func _add_script_panel() -> void:
+	_script_panel = SeScriptPanel.new(_services)
+	_script_dock = EditorDock.new()
+	_script_dock.title = "◆ Script"
+	_script_dock.layout_key = "salt_ember_script"
+	_script_dock.default_slot = EditorDock.DOCK_SLOT_BOTTOM
+	_script_dock.available_layouts = EditorDock.DOCK_LAYOUT_HORIZONTAL \
+			| EditorDock.DOCK_LAYOUT_FLOATING
+	_script_dock.add_child(_script_panel)
+	_script_panel.show_requested.connect(_script_dock.make_visible)
+	_plugin.add_dock(_script_dock)
 
 
 func _connect_editor() -> void:
 	_plugin.scene_changed.connect(_on_scene_changed)
 	_plugin.scene_saved.connect(_on_scene_saved)
 	_plugin.scene_closed.connect(_on_scene_closed)
+	_plugin.resource_saved.connect(_on_resource_saved)
+	_services.documents.written.connect(_on_document_saved)
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.connect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.connect(_view.apply_theme)
+	EditorInterface.get_base_control().theme_changed.connect(_on_theme_changed)
 	_plugin.get_undo_redo().history_changed.connect(_on_history_changed)
 	_plugin.get_undo_redo().version_changed.connect(_on_history_changed)
 	_plugin.get_window().focus_entered.connect(_on_focused)
@@ -111,9 +154,12 @@ func _disconnect_editor() -> void:
 	_plugin.scene_changed.disconnect(_on_scene_changed)
 	_plugin.scene_saved.disconnect(_on_scene_saved)
 	_plugin.scene_closed.disconnect(_on_scene_closed)
+	_plugin.resource_saved.disconnect(_on_resource_saved)
+	_services.documents.written.disconnect(_on_document_saved)
 	EditorInterface.get_selection().selection_changed.disconnect(_on_selection_changed)
 	EditorInterface.get_resource_filesystem().filesystem_changed.disconnect(_on_files_changed)
 	EditorInterface.get_base_control().theme_changed.disconnect(_view.apply_theme)
+	EditorInterface.get_base_control().theme_changed.disconnect(_on_theme_changed)
 	for panel: SePanel in _services.panels:
 		if EditorInterface.get_base_control().theme_changed.is_connected(panel.apply_theme):
 			EditorInterface.get_base_control().theme_changed.disconnect(panel.apply_theme)
@@ -123,6 +169,12 @@ func _disconnect_editor() -> void:
 	for child: Node in _plugin.get_children():
 		if child is SeDriver:
 			child.queue_free()
+
+
+# A panel not yet shown takes the theme when it builds.
+func _on_theme_changed() -> void:
+	if _script_panel.theme != null:
+		_script_panel.apply_theme()
 
 
 func _show_dock() -> void:
@@ -147,6 +199,24 @@ func _show_panel(id: StringName) -> void:
 		_panel_docks[id].make_visible()
 
 
+# While Godot starts, it scans the files and then reopens the scenes that were
+# open, with the dock already clickable. Opening a location in the middle of
+# that crashes it, so the services hold one until the first scan's
+# sources_changed, which comes after the scenes are back. Turned on in an editor
+# that has been running a while, there is nothing to wait for.
+func _wait_for_the_editor() -> void:
+	var files: EditorFileSystem = EditorInterface.get_resource_filesystem()
+	if not SeGate.is_still_opening(files.is_scanning(), Engine.get_process_frames()):
+		return
+	_services.editor_is_opening()
+	files.sources_changed.connect(_on_editor_opened.unbind(1), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _on_editor_opened() -> void:
+	if _services != null:
+		_services.editor_has_opened()
+
+
 # Once the editor has finished building: what is open, and (the very first
 # time) bring the dock forward so it isn't missed behind another tab.
 func _opened_current() -> void:
@@ -169,6 +239,15 @@ func _on_scene_changed(root: Node) -> void:
 func _on_scene_saved(_path: String) -> void:
 	# The editor clears its unsaved mark after saying the scene is saved.
 	_view.refresh_saved.call_deferred()
+	_services.problems.request_soon()
+
+
+func _on_resource_saved(_resource: Resource) -> void:
+	_services.problems.request_soon()
+
+
+func _on_document_saved(_document: SeDocument) -> void:
+	_services.problems.request_soon()
 
 
 func _on_scene_closed(_path: String) -> void:
@@ -190,13 +269,18 @@ func _on_selection_changed() -> void:
 func _on_files_changed() -> void:
 	_services.catalog.clear()
 	_services.documents.check_disk()
+	_services.problems.request_soon()
 
 
 func _on_history_changed() -> void:
 	_services.history_changed.emit()
 	_view.refresh_saved.call_deferred()
+	_services.workspace.note_edit()
 
 
 func _on_focused() -> void:
 	_services.documents.check_disk()
+	if _services.problems.check_if_files_changed():
+		# A conversation edited outside Godot: its sections may differ too.
+		_services.catalog.clear()
 	_view.refresh_saved()

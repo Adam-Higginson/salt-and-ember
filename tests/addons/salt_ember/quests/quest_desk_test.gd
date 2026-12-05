@@ -150,7 +150,8 @@ func test_a_point_s_words_and_what_it_does_can_be_changed_and_undone() -> void:
 	var point: InteractionPoint = _desk.point()
 
 	_desk.set_point(&"prompt", "Open the crate")
-	_editor.set_node_values("Plays", point, {&"cutscene": &"workshop", &"section": &"again"})
+	_editor.set_undoably("Plays", _editor.root,
+			[[point, &"cutscene", &"workshop"], [point, &"section", &"again"]])
 
 	assert_str(point.prompt).is_equal("Open the crate")
 	assert_str(String(point.section)).is_equal("again")

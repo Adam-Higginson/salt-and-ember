@@ -13,7 +13,6 @@ extends Node
 ## compare (F7 and F8 are the debug tools' restart and replay). It leaves the
 ## scene's own time of day, weather and fog alone.
 
-const FILTER: Shader = preload("res://shaders/painted_filter.gdshader")
 const STYLE: CharacterStyle = preload("res://data/art/styles/character.tres")
 const TOGGLE_KEY: Key = KEY_F2
 const WOOD_HUE: float = 0.06
@@ -170,9 +169,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		enabled = not enabled
 
 
-## A quad over the whole screen that paints the picture. [param compare] is
-## the stencil test it's drawn under: "compare_equal" covers stylised
-## characters only, "compare_not_equal" everything else.
 ## How big the scenery's brush is at [param distance] metres, as a share of
 ## [member brush]: the same sums as the filter shader (how much painting
 ## it gets, times how much the brush has grown with distance).
@@ -181,53 +177,21 @@ func brush_share(distance: float) -> float:
 	return paint * lerpf(1.0, far_brush, smoothstep(far_start, far_end, distance))
 
 
-static func make_filter(compare: String, brush_size: float) -> MeshInstance3D:
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(2.0, 2.0)
-	var shader: Shader = Shader.new()
-	shader.code = FILTER.code.replace("// STENCIL", "stencil_mode read, %s, 1;" % compare)
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = shader
-	material.set_shader_parameter(&"brush_size", brush_size)
-	# Before everything see-through (rain, glass, light shafts), which the
-	# filter can't see and would otherwise paint over.
-	material.render_priority = -100
-	quad.material = material
-	var screen: MeshInstance3D = MeshInstance3D.new()
-	screen.name = "PaintedFilter"
-	screen.mesh = quad
-	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Never culled: the shader puts it over the whole screen.
-	screen.extra_cull_margin = 16384.0
-	return screen
-
-
 func _apply() -> void:
 	_apply_sharpness()
 	_apply_environment()
 	if enabled and _filter == null:
-		_filter = make_filter("compare_not_equal", brush)
-		_filter.add_child(make_filter("compare_equal", character_brush))
+		_filter = PaintedPicture.make_filter("compare_not_equal", brush)
+		_filter.add_child(PaintedPicture.make_filter("compare_equal", character_brush))
 		var screens: Array[MeshInstance3D] = [_filter, _filter.get_child(0) as MeshInstance3D]
+		var settings: Dictionary[StringName, Variant] = PaintedPicture.settings_of(self)
 		for screen: MeshInstance3D in screens:
 			var material: ShaderMaterial = screen.mesh.surface_get_material(0) as ShaderMaterial
-			material.set_shader_parameter(&"line_width", line_width)
-			material.set_shader_parameter(&"line_strength", line_strength)
-			material.set_shader_parameter(&"far_start", far_start)
-			material.set_shader_parameter(&"far_end", far_end)
-			material.set_shader_parameter(&"far_brush", far_brush)
-			material.set_shader_parameter(&"haze_strength", haze_strength)
-			material.set_shader_parameter(&"haze_color", haze_color)
-			material.set_shader_parameter(&"brush_flow", brush_flow)
+			PaintedPicture.set_screen_params(material, settings)
 		# Brushed edges only on the scenery's copy.
 		var scenery: ShaderMaterial = screens[0].mesh.surface_get_material(0) as ShaderMaterial
 		_scenery_material = scenery
-		scenery.set_shader_parameter(&"stroke_jitter", scenery_strokes)
-		scenery.set_shader_parameter(&"near_paint", near_paint)
-		scenery.set_shader_parameter(&"paint_from", paint_from)
-		scenery.set_shader_parameter(&"paint_mix", paint_mix)
-		scenery.set_shader_parameter(&"stroke_size", stroke_size)
-		scenery.set_shader_parameter(&"stroke_stretch", stroke_stretch)
+		PaintedPicture.set_scenery_params(scenery, settings)
 		# The rim is only on the characters' copy.
 		var people: ShaderMaterial = screens[1].mesh.surface_get_material(0) as ShaderMaterial
 		people.set_shader_parameter(&"silhouette_rim", character_rim)
@@ -312,24 +276,10 @@ func _apply_environment() -> void:
 			env.set(property, _was[property])
 		_was.clear()
 		return
-	if not keep_scene_grade:
-		# Filmic keeps bright colours saturated; AgX fades them towards white.
-		_override(env, &"tonemap_mode", Environment.TONE_MAPPER_FILMIC)
-		_override(env, &"tonemap_white", 5.0)
-		_override(env, &"adjustment_enabled", true)
-		_override(env, &"adjustment_saturation", env.adjustment_saturation * saturation)
-	# Light bounces between nearby surfaces: lantern light warms the wood
-	# around it. (SDFGI would do more, but it can't follow a moving ship.)
-	_override(env, &"ssil_enabled", true)
-	_override(env, &"ssil_radius", 2.5)
-	_override(env, &"ssil_intensity", 1.2)
-	_override(env, &"ssao_light_affect", 0.0)
-	if keep_scene_grade:
-		return
-	# Only lamps and flames bloom, not every pale thing a lamp shines on.
-	_override(env, &"glow_bloom", 0.02)
-	_override(env, &"glow_intensity", 0.7)
-	_override(env, &"glow_hdr_threshold", 1.3)
+	var overrides: Dictionary[StringName, Variant] = PaintedPicture.grade_overrides(
+			env, saturation, keep_scene_grade)
+	for property: StringName in overrides:
+		_override(env, property, overrides[property])
 
 
 func _override(env: Environment, property: StringName, value: Variant) -> void:

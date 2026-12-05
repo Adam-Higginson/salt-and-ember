@@ -9,6 +9,87 @@ var unsaved_scenes: bool = false
 var opened: Array[String] = []
 var screens: Array[String] = []
 var selected: Node = null
+var cameras: Array[Camera3D] = []
+var hit: Variant = null
+var shown_files: Array[String] = []
+var previews_asked: Array[String] = []
+var added: Array[String] = []
+var changed: Array[String] = []
+var played: Array[String] = []
+var shown_in_file_manager: Array[String] = []
+var playing: bool = false
+var stops: int = 0
+var scene_saves: int = 0
+var unsaved_paths: PackedStringArray = PackedStringArray()
+## Scenes that saving everything leaves unsaved.
+var unsaveable_paths: PackedStringArray = PackedStringArray()
+var shortcuts: Dictionary[String, Array] = {}
+var settings: Dictionary[String, Variant] = {}
+var game_menu: PopupMenu = null
+var opened_scripts: Array[String] = []
+var scripts_edited: Array[String] = []
+var resources_edited: Array[String] = []
+var text_files: Array[String] = []
+var animations_shown: Array[StringName] = []
+## The changes made, so a test can undo and redo them.
+var history: UndoRedo = null
+## The files the workspace said it had written.
+var made_files: Array[String] = []
+
+
+func unsaved_scene_paths() -> PackedStringArray:
+	return unsaved_paths
+
+
+func save_all_scenes() -> void:
+	scene_saves += 1
+	unsaved_paths = unsaveable_paths.duplicate()
+	unsaved_scenes = not unsaveable_paths.is_empty()
+
+
+func play_scene(path: String) -> void:
+	played.append(path)
+	playing = true
+
+
+func stop_playing() -> void:
+	stops += 1
+	playing = false
+
+
+func is_playing() -> bool:
+	return playing
+
+
+func edit_script_at(path: String, line: int) -> void:
+	opened_scripts.append("%s:%d" % [path, line])
+
+
+func show_in_file_manager(path: String) -> void:
+	shown_in_file_manager.append(path)
+
+
+func has_shortcut(path: String) -> bool:
+	return shortcuts.has(path)
+
+
+func shortcut_events(path: String) -> Array[InputEvent]:
+	var found: Array[InputEvent] = []
+	var kept: Array = shortcuts.get(path, [])
+	found.assign(kept)
+	return found
+
+
+func set_shortcut_events(path: String, events: Array[InputEvent]) -> void:
+	shortcuts[path] = events
+
+
+func editor_setting(name: String) -> Variant:
+	return settings.get(name)
+
+
+func game_window_menu() -> PopupMenu:
+	return game_menu
 
 
 func theme() -> Theme:
@@ -35,6 +116,10 @@ func open_scene(path: String) -> void:
 	opened.append(path)
 
 
+func when_settled(then: Callable) -> void:
+	then.call()
+
+
 func show_main_screen(screen: String) -> void:
 	screens.append(screen)
 
@@ -50,44 +135,74 @@ func select_node(node: Node) -> void:
 	selected = node
 
 
+func edit_script(path: String) -> bool:
+	scripts_edited.append(path)
+	return true
+
+
+func edit_resource(path: String) -> bool:
+	resources_edited.append(path)
+	return true
+
+
+func open_text_file(path: String) -> bool:
+	text_files.append(path)
+	return true
+
+
+func show_animation(player: AnimationPlayer, move: StringName) -> void:
+	animations_shown.append(move)
+	selected = player
+
+
 func has_unsaved_scenes() -> bool:
 	return unsaved_scenes
 
 
-## The changes made through [method commit], so a test can undo and redo them.
-var history: UndoRedo = null
-## The files the workspace said it had written.
-var made_files: Array[String] = []
+func view_cameras() -> Array[Camera3D]:
+	return cameras
+
+
+func view_hit(_from: Vector3, _to: Vector3) -> Variant:
+	return hit
+
+
+func add_node_undoably(label: String, parent: Node, node: Node, owner_root: Node,
+		editable: bool) -> void:
+	added.append(label)
+	_history().create_action(label)
+	history.add_do_method(parent.add_child.bind(node, true))
+	history.add_do_property(node, &"owner", owner_root)
+	if editable:
+		history.add_do_method(owner_root.set_editable_instance.bind(node, true))
+	history.add_do_reference(node)
+	history.add_undo_method(parent.remove_child.bind(node))
+	history.commit_action()
+
+
+func set_undoably(label: String, _owner_root: Node, changes: Array[Array]) -> void:
+	changed.append(label)
+	_history().create_action(label)
+	for change: Array in changes:
+		var object: Object = change[0]
+		var property: StringName = change[1]
+		history.add_do_property(object, property, change[2])
+		history.add_undo_property(object, property, object.get(property))
+	history.commit_action()
+
+
+func show_file(path: String) -> void:
+	shown_files.append(path)
+
+
+func preview(path: String, _done: Callable) -> void:
+	previews_asked.append(path)
 
 
 func commit(label: String, _context: Object, make: Callable, unmake: Callable) -> void:
 	_history().create_action(label)
 	history.add_do_method(make)
 	history.add_undo_method(unmake)
-	history.commit_action()
-
-
-func set_node_value(label: String, node: Node, property: StringName, value: Variant) -> void:
-	_history().create_action(label)
-	history.add_do_property(node, property, value)
-	history.add_undo_property(node, property, node.get(property))
-	history.commit_action()
-
-
-func set_node_values(label: String, node: Node, values: Dictionary[StringName, Variant]) -> void:
-	_history().create_action(label)
-	for property: StringName in values:
-		history.add_do_property(node, property, values[property])
-		history.add_undo_property(node, property, node.get(property))
-	history.commit_action()
-
-
-func add_node(label: String, parent: Node, child: Node) -> void:
-	_history().create_action(label)
-	history.add_do_method(parent.add_child.bind(child, true))
-	history.add_do_method(child.set_owner.bind(root))
-	history.add_do_reference(child)
-	history.add_undo_method(parent.remove_child.bind(child))
 	history.commit_action()
 
 

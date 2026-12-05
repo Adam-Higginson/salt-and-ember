@@ -10,8 +10,11 @@ extends Node
 ##
 ## Requests, by [code]do[/code]:
 ## state; show (bring the dock forward); area {id}; command {id};
-## press {label}; row {title, action?}; type {text} and choose {id} (in whichever
-## picker is up);
+## press {label}; row {title, action?}; type {text}; choose {id} (in whichever
+## picker or chooser is up, else the location one);
+## tile {title, action?: activate} (a picture grid's tile); search {text} (the
+## grid's search); drag {title, warp?} (a tile, with the mouse, into the 3D
+## view: Godot takes the drop only where the real pointer is, so warp borrows it);
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
@@ -19,7 +22,13 @@ extends Node
 ## panel {id} (brings a bottom panel up; press, row and state see it too);
 ## name {text, placeholder?} (types a name into a name row on screen);
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
-## state. Neither saves anything.
+## state. Neither saves anything. focus does what coming back to the editor
+## does (files changed outside are noticed).
+##
+## A panel outside the dock registers with [method add_panel]: it is reported
+## under [code]panels[/code], takes [code]panel {id, act, ...}[/code] requests in
+## its own [code]se_drive[/code], and its id is a screenshot target
+## ([code]<id>_popup[/code] for the popup it has open).
 
 const FOLDER: String = "res://.godot/salt_ember/drive"
 const POLL_SECONDS: float = 0.2
@@ -28,6 +37,7 @@ var _services: SeServices
 var _view: SeDockView
 var _folder: String
 var _busy: bool = false
+var _panels: Dictionary[String, Control] = {}
 
 
 func _init(services: SeServices, view: SeDockView, folder: String = FOLDER) -> void:
@@ -47,6 +57,24 @@ func _ready() -> void:
 	add_child(timer)
 
 
+## Also works [param panel], known as [param id]. It has [code]se_report()[/code],
+## [code]se_drive(request) -> String[/code] and
+## [code]se_popup() -> Window[/code].
+func add_panel(id: String, panel: Control) -> void:
+	_panels[id] = panel
+
+
+## Types [param text] into whatever has the keyboard in [param window].
+static func type_text(window: Window, text: String) -> void:
+	for letter: String in text:
+		for pressed: bool in [true, false]:
+			var event: InputEventKey = InputEventKey.new()
+			event.unicode = letter.unicode_at(0)
+			event.keycode = OS.find_keycode_from_string(letter.to_upper())
+			event.pressed = pressed
+			window.push_input(event)
+
+
 ## Does one request and says what can be seen afterwards.
 func answer(request: Dictionary) -> Dictionary:
 	var error: String = await _do(request)
@@ -55,6 +83,8 @@ func answer(request: Dictionary) -> Dictionary:
 		await get_tree().process_frame
 		await get_tree().process_frame
 	var panels: Dictionary = {}
+	for id: String in _panels:
+		panels[id] = _panels[id].call(&"se_report")
 	for panel: SePanel in _services.panels:
 		if panel.is_visible_in_tree():
 			panels[String(panel.id)] = {"items": panel.report(),
@@ -99,13 +129,10 @@ func _do(request: Dictionary) -> String:
 	match what:
 		"state":
 			return ""
+		"focus":
+			get_window().focus_entered.emit()
 		"show":
 			_services.commands.run(&"dock.show")
-		"panel":
-			var panel_id: StringName = StringName(str(request.get("id", "")))
-			if _services.panel(panel_id) == null:
-				return "No panel %s." % panel_id
-			_services.show_panel(panel_id)
 		"area":
 			var id: StringName = StringName(str(request.get("id", "")))
 			if not _view.area_ids().has(id):
@@ -126,6 +153,16 @@ func _do(request: Dictionary) -> String:
 		"choose":
 			if not _picker().choose(str(request.get("id", ""))):
 				return "The picker isn't showing that."
+		"tile":
+			return _tile(str(request.get("title", "")), str(request.get("action", "")))
+		"search":
+			var browser: SeBrowser = _browser()
+			if browser == null:
+				return "No picture grid on screen."
+			browser.search(str(request.get("text", "")))
+		"drag":
+			var warp: bool = request.get("warp", false) == true
+			return await _drag(str(request.get("title", "")), warp)
 		"open":
 			if not _services.open_location(str(request.get("scene", ""))):
 				return "Couldn't open that."
@@ -152,6 +189,14 @@ func _do(request: Dictionary) -> String:
 		"screenshot":
 			return await _screenshot(str(request.get("path", "")),
 					str(request.get("target", "editor")))
+		"panel":
+			var id: String = str(request.get("id", ""))
+			if _panels.has(id):
+				var said: Variant = await _panels[id].call(&"se_drive", request)
+				return str(said)
+			if _services.panel(StringName(id)) == null:
+				return "No panel %s." % id
+			_services.show_panel(StringName(id))
 		_:
 			return "Unknown request: %s." % what
 	return ""
@@ -223,6 +268,93 @@ func _row(title: String, action: String) -> String:
 	return "No row %s on screen." % title
 
 
+# The chooser that's open, or the location one.
+func _browser() -> SeBrowser:
+	for node: Node in _view.find_children("*", "VBoxContainer", true, false):
+		var browser: SeBrowser = node as SeBrowser
+		if browser != null and browser.is_visible_in_tree():
+			return browser
+	return null
+
+
+func _tile(title: String, action: String) -> String:
+	var browser: SeBrowser = _browser()
+	if browser == null:
+		return "No picture grid on screen."
+	var found: bool = browser.activate(title) if action == "activate" else browser.select(title)
+	return "" if found else "No tile %s in the grid." % title
+
+
+# A drag with the mouse, from a tile to the middle of the first 3D view. Godot
+# finds what takes a drop from the real pointer, not from pushed events, so
+# with [param warp] the pointer is borrowed for the drag and put back, and the
+# editor is kept above other windows for that moment.
+func _drag(title: String, warp: bool) -> String:
+	var browser: SeBrowser = _browser()
+	if browser == null or not browser.select(title):
+		return "No tile %s in the grid." % title
+	await get_tree().process_frame
+	var from: Vector2 = browser.tile_centre(title)
+	var view: Control = EditorInterface.get_editor_viewport_3d(0).get_parent() as Control
+	if view == null or not view.is_visible_in_tree():
+		return "The 3D view isn't on screen."
+	var to: Vector2 = view.get_global_rect().get_center()
+	var window: Window = get_window()
+	var home: Vector2i = DisplayServer.mouse_get_position()
+	if warp:
+		await get_tree().create_timer(0.6).timeout
+		if (DisplayServer.mouse_get_position() != home
+				or DisplayServer.mouse_get_button_state() != 0):
+			return "The mouse is in use: try again."
+	var on_top: bool = window.always_on_top
+	if warp:
+		window.always_on_top = true
+		await get_tree().process_frame
+		window.warp_mouse(to)
+		await get_tree().process_frame
+	var problem: String = await _drag_over(window, from, to)
+	if warp:
+		window.warp_mouse(Vector2(home - window.position))
+		window.always_on_top = on_top
+	return problem
+
+
+func _drag_over(window: Window, from: Vector2, to: Vector2) -> String:
+	window.push_input(_click(from, true))
+	var last: Vector2 = from
+	for step: int in range(1, 9):
+		var at: Vector2 = from.lerp(to, step / 8.0)
+		var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+		motion.position = at
+		motion.global_position = at
+		motion.relative = at - last
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		window.push_input(motion)
+		last = at
+		await get_tree().process_frame
+	if not window.gui_is_dragging():
+		window.push_input(_click(to, false))
+		return "No drag started at %s." % from
+	window.push_input(_click(to, false))
+	await get_tree().process_frame
+	if window.gui_is_drag_successful():
+		return ""
+	var pointer: Vector2i = DisplayServer.mouse_get_position()
+	return "Nothing took the drop at %s (pointer %s, editor window under it: %s)." % [
+		to, pointer - window.position,
+		DisplayServer.get_window_at_screen_position(pointer) == window.get_window_id()]
+
+
+func _click(at: Vector2, pressed: bool) -> InputEventMouseButton:
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.position = at
+	click.global_position = at
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+	click.pressed = pressed
+	return click
+
+
 # Which main screen is up, what's selected, and whether the dock shows.
 func _screen() -> Dictionary:
 	var selected: PackedStringArray = PackedStringArray()
@@ -288,6 +420,11 @@ func _screenshot(path: String, target: String) -> String:
 		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
+	elif target.ends_with("_popup") and _panels.has(target.trim_suffix("_popup")):
+		var popup: Variant = _panels[target.trim_suffix("_popup")].call(&"se_popup")
+		if not popup is Window:
+			return "No popup is open."
+		window = popup
 	# The editor only draws when something changes: ask for a fresh frame.
 	EditorInterface.get_base_control().queue_redraw()
 	await RenderingServer.frame_post_draw
@@ -300,6 +437,10 @@ func _screenshot(path: String, target: String) -> String:
 		image = image.get_region(Rect2i(_view.get_global_rect()))
 	elif panel != null:
 		image = image.get_region(Rect2i(panel.get_global_rect()))
+	elif _panels.has(target):
+		if not _panels[target].is_visible_in_tree():
+			return "The %s panel isn't on screen." % target
+		image = image.get_region(Rect2i(_panels[target].get_global_rect()))
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if image.save_png(path) != OK:
 		return "Couldn't save %s." % path

@@ -493,7 +493,8 @@ func new_point() -> String:
 	if parent != root:
 		made.prompt = "Look at the %s" % WorkspaceNames.words(
 				String(parent.name).to_snake_case()).to_lower()
-	services.editor.add_node("New interaction point", parent, made)
+	services.editor.add_node_undoably("New interaction point", parent, made,
+			services.editor.edited_root(), false)
 	choose_point(str(root.get_path_to(made)))
 	return ""
 
@@ -502,7 +503,8 @@ func new_point() -> String:
 func set_point(property: StringName, value: Variant) -> void:
 	var made: InteractionPoint = point()
 	if made != null:
-		services.editor.set_node_value("Change the interaction point", made, property, value)
+		services.editor.set_undoably("Change the interaction point",
+				services.editor.edited_root(), [[made, property, value]])
 
 
 ## Makes a flag called [param title] and has the chosen point set it. The
@@ -600,7 +602,7 @@ func _trigger_at(path: String) -> StringName:
 	made.name = called
 	made.done = flag
 	made.position = _position_in(root, mark)
-	services.editor.add_node("Add a place to reach", root, made)
+	services.editor.add_node_undoably("Add a place to reach", root, made, root, false)
 	return flag
 
 

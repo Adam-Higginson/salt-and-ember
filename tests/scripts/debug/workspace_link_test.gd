@@ -80,6 +80,39 @@ func test_a_start_naming_no_moment_is_answered_with_why() -> void:
 	assert_str(_sent[0][0]).is_equal(LinkMessages.ERROR)
 
 
+func test_a_picture_is_taken_where_the_editor_says_and_answered() -> void:
+	var link: WorkspaceLink = _link()
+	var path: String = "user://se_link_picture%s_%d.png" % [
+			OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+
+	assert_bool(link.receive("picture", [{"path": path}])).is_true()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# Tests draw nothing, so the answer says so rather than saving a blank one.
+	assert_array(_sent).is_equal([[LinkMessages.PICTURE,
+			{"path": path, "error": "The game hasn't drawn anything yet."}]])
+
+
+func test_a_picture_naming_no_place_is_answered_with_why() -> void:
+	_link().receive("picture", [])
+
+	assert_str(_sent[0][0]).is_equal(LinkMessages.ERROR)
+
+
+func test_a_picture_is_written_as_a_png_in_a_folder_made_for_it() -> void:
+	var folder: String = "user://se_pictures%s_%d" % [
+			OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+	var path: String = folder.path_join("one.png")
+	var image: Image = Image.create_empty(8, 8, false, Image.FORMAT_RGB8)
+
+	assert_str(WorkspaceLink.save_picture(image, path)).is_empty()
+
+	assert_vector(Image.load_from_file(path).get_size()).is_equal(Vector2i(8, 8))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(folder))
+
+
 func test_a_message_that_isnt_ours_is_left_alone() -> void:
 	assert_bool(_link().receive("something_else", [])).is_false()
 
