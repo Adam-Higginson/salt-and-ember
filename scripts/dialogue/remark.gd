@@ -47,26 +47,26 @@ var key: String:
 		return "%s/%s" % [tree.id if tree != null else &"", section]
 
 
-## Every remark in [param tree], in the order written.
-static func all_in(tree: DialogueTree) -> Array[Remark]:
+## Every remark in [param source], in the order written.
+static func all_in(source: DialogueTree) -> Array[Remark]:
 	var found: Array[Remark] = []
-	if tree == null:
+	if source == null:
 		return found
-	for section: StringName in tree.sections:
-		found.append(from_section(tree, section))
+	for each: StringName in source.sections:
+		found.append(from_section(source, each))
 	return found
 
 
-## The remark in [param tree]'s [param section], read from its header.
-static func from_section(tree: DialogueTree, section: StringName) -> Remark:
+## The remark in [param source]'s [param named], read from its header.
+static func from_section(source: DialogueTree, named: StringName) -> Remark:
 	var remark: Remark = Remark.new()
-	remark.tree = tree
-	remark.section = section
-	if tree.section_guards.has(section):
-		remark.guard = tree.section_guards[section]
+	remark.tree = source
+	remark.section = named
+	if source.section_guards.has(named):
+		remark.guard = source.section_guards[named]
 	var tags: PackedStringArray = PackedStringArray()
-	if tree.section_tags.has(section):
-		tags = tree.section_tags[section]
+	if source.section_tags.has(named):
+		tags = source.section_tags[named]
 	var cooldown_set: bool = false
 	for tag: String in tags:
 		var value: String = tag.get_slice(" ", 1)
@@ -82,26 +82,26 @@ static func from_section(tree: DialogueTree, section: StringName) -> Remark:
 				remark.moment = StringName(value)
 	if remark.moment != &"" and not cooldown_set:
 		remark.cooldown = 0.0
-	for step: DialogueStep in steps_of(tree, section):
+	for step: DialogueStep in steps_of(source, named):
 		if step.kind == DialogueStep.Kind.LINE and step.speaker != &"" \
 				and not remark.speakers.has(step.speaker):
 			remark.speakers.append(step.speaker)
 	return remark
 
 
-## The steps written in [param tree]'s [param section], up to the next section.
-static func steps_of(tree: DialogueTree, section: StringName) -> Array[DialogueStep]:
+## The steps written in [param source]'s [param named], up to the next section.
+static func steps_of(source: DialogueTree, named: StringName) -> Array[DialogueStep]:
 	var found: Array[DialogueStep] = []
-	if not tree.has_section(section):
+	if not source.has_section(named):
 		return found
-	var first: int = tree.sections[section]
-	var last: int = tree.steps.size()
-	for other: StringName in tree.sections:
-		var start: int = tree.sections[other]
+	var first: int = source.sections[named]
+	var last: int = source.steps.size()
+	for other: StringName in source.sections:
+		var start: int = source.sections[other]
 		if start > first and start < last:
 			last = start
 	for index: int in range(first, last):
-		found.append(tree.steps[index])
+		found.append(source.steps[index])
 	return found
 
 

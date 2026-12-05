@@ -98,12 +98,12 @@ func _steps(line: PathLine, spots: Array[Transform3D], tints: PackedColorArray) 
 					+ across * (from + to) * 0.5 + forward * _rng.randf_range(-0.03, 0.03)
 			# Each stone turned and tipped a little; the odd one sunk at one end.
 			var sunk: float = _rng.randf_range(0.02, 0.05) if _rng.randf() < 0.25 else 0.0
-			var basis: Basis = turn * Basis(Vector3.UP, _rng.randf_range(-0.06, 0.06)) \
+			var stone_basis: Basis = turn * Basis(Vector3.UP, _rng.randf_range(-0.06, 0.06)) \
 					* Basis(Vector3.FORWARD, _rng.randf_range(-0.02, 0.02) + sunk / maxf(wide, 0.2) \
 					* (1.0 if _rng.randf() < 0.5 else -1.0)) \
 					* Basis.from_scale(Vector3(wide, thick, deep))
 			middle.y += _rng.randf_range(-0.012, 0.012) - sunk * 0.5
-			spots.append(Transform3D(basis, middle))
+			spots.append(Transform3D(stone_basis, middle))
 			tints.append(_tint())
 
 
@@ -129,10 +129,10 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 				var size: float = _rng.randf_range(STEPPING_SIZE.x, STEPPING_SIZE.y)
 				var thick: float = size * _rng.randf_range(0.25, 0.4)
 				var height: float = _height(at, b.y)
-				var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
+				var stone_basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
 						* Basis(Vector3.RIGHT, _rng.randf_range(-0.05, 0.05)) \
 						* Basis.from_scale(Vector3(size, thick, size * _rng.randf_range(0.6, 1.0)))
-				flats.append(Transform3D(basis, Vector3(at.x, height + STEPPING_PROUD, at.y)))
+				flats.append(Transform3D(stone_basis, Vector3(at.x, height + STEPPING_PROUD, at.y)))
 				flat_tints.append(_tint())
 		# Pebbles and grit, thicker along the edges than in the middle.
 		var count: int = _poisson(PEBBLES_PER_METRE * run)
@@ -149,11 +149,11 @@ func _on_the_track(line: PathLine, flats: Array[Transform3D], flat_tints: Packed
 			var height: float = _height(at, lerpf(a.y, b.y, share))
 			if absf(height - lerpf(a.y, b.y, share)) > PEBBLE_LEVEL:
 				continue
-			var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
+			var stone_basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
 					* Basis(Vector3.RIGHT, _rng.randf_range(-0.3, 0.3)) \
 					* Basis.from_scale(Vector3(size, size * _rng.randf_range(0.5, 0.9),
 					size * _rng.randf_range(0.6, 1.0)))
-			pebbles.append(Transform3D(basis, Vector3(at.x, height + size * 0.35, at.y)))
+			pebbles.append(Transform3D(stone_basis, Vector3(at.x, height + size * 0.35, at.y)))
 			pebble_tints.append(_tint())
 
 

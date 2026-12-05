@@ -196,19 +196,19 @@ func direct(clip: StringName, mode: StringName = &"") -> bool:
 	if _animator == null or clip == &"" or not _animator.has_animation(clip):
 		return false
 	_restore_loop()
-	var animation: Animation = _animator.get_animation(clip)
+	var played: Animation = _animator.get_animation(clip)
 	# The clip is shared with the idle and the talks, so its own looping is
 	# put back when the pose is over.
-	_directed_clip = animation
-	_directed_loop = animation.loop_mode
-	animation.loop_mode = Animation.LOOP_LINEAR if mode == &"loop" else Animation.LOOP_NONE
+	_directed_clip = played
+	_directed_loop = played.loop_mode
+	played.loop_mode = Animation.LOOP_LINEAR if mode == &"loop" else Animation.LOOP_NONE
 	_directed = true
 	_pose_token += 1
 	_animator.play(clip, blend_seconds)
 	if mode == &"" or mode == &"once":
 		# Played once, then back to what they were doing.
 		var token: int = _pose_token
-		get_tree().create_timer(animation.length).timeout.connect(func() -> void:
+		get_tree().create_timer(played.length).timeout.connect(func() -> void:
 			if token == _pose_token:
 				release_pose())
 	return true
@@ -295,8 +295,8 @@ func _borrow(clip: StringName, spec: String) -> void:
 		var from: String = wanted if their.has_animation(wanted) \
 				else (names[0] if not names.is_empty() else "")
 		if from != "":
-			var animation: Animation = their.get_animation(from).duplicate() as Animation
+			var copied: Animation = their.get_animation(from).duplicate() as Animation
 			var library: AnimationLibrary = _animator.get_animation_library(&"")
 			if library != null:
-				library.add_animation(clip, animation)
+				library.add_animation(clip, copied)
 	other.free()

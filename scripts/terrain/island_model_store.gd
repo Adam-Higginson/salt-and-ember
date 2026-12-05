@@ -45,7 +45,7 @@ static func _load_art(path: String) -> Info:
 	if scene == null:
 		return null
 	var root: Node = scene.instantiate()
-	var info: Info = Info.new()
+	var loaded: Info = Info.new()
 	var low: float = INF
 	var high: float = -INF
 	var fit: Vector3 = IslandModels.FIT.get(path, Vector3.ZERO)
@@ -69,22 +69,22 @@ static func _load_art(path: String) -> Info:
 			elif material != null:
 				made.surface_set_material(surface, IslandLeaves.material_for(material,
 						maxf(source.mesh.get_aabb().size.y, 0.001)))
-		info.meshes.append(made)
+		loaded.meshes.append(made)
 		low = minf(low, source.mesh.get_aabb().position.y)
 		high = maxf(high, source.mesh.get_aabb().end.y)
 	root.free()
-	if info.meshes.is_empty():
+	if loaded.meshes.is_empty():
 		return null
-	info.base = low
-	info.height = maxf(high - low, 0.001)
-	info.fit = fit
-	info.box = box
-	return info
+	loaded.base = low
+	loaded.height = maxf(high - low, 0.001)
+	loaded.fit = fit
+	loaded.box = box
+	return loaded
 
 
 ## A stand-in, one unit tall with its foot at 0.
 static func _stand_in(key: String) -> Info:
-	var info: Info = Info.new()
+	var made: Info = Info.new()
 	match key:
 		"standin_tree":
 			var trunk: CylinderMesh = CylinderMesh.new()
@@ -99,16 +99,16 @@ static func _stand_in(key: String) -> Info:
 			crown.radial_segments = 8
 			crown.rings = 4
 			crown.material = _flat(Color(0.36, 0.5, 0.22))
-			info.meshes.append(trunk_part)
-			info.meshes.append(_lifted(crown, 0.68))
+			made.meshes.append(trunk_part)
+			made.meshes.append(_lifted(crown, 0.68))
 		"standin_cliff", "standin_boulder":
 			var rock: BoxMesh = BoxMesh.new()
 			var size: Vector3 = Vector3(8.0, 6.0, 4.0) if key == "standin_cliff" else Vector3(4.5, 2.25, 5.0)
 			rock.size = size
 			rock.material = _flat(Color(0.45, 0.4, 0.5))
-			info.meshes.append(_lifted(rock, size.y * 0.5))
-			info.fit = size
-			info.box = AABB(Vector3(-size.x * 0.5, 0.0, -size.z * 0.5), size)
+			made.meshes.append(_lifted(rock, size.y * 0.5))
+			made.fit = size
+			made.box = AABB(Vector3(-size.x * 0.5, 0.0, -size.z * 0.5), size)
 		"standin_shrub":
 			var blob: SphereMesh = SphereMesh.new()
 			blob.radius = 0.5
@@ -116,7 +116,7 @@ static func _stand_in(key: String) -> Info:
 			blob.radial_segments = 8
 			blob.rings = 4
 			blob.material = _flat(Color(0.4, 0.5, 0.25))
-			info.meshes.append(_lifted(blob, 0.45))
+			made.meshes.append(_lifted(blob, 0.45))
 		_:
 			var rock: SphereMesh = SphereMesh.new()
 			rock.radius = 0.6
@@ -124,8 +124,8 @@ static func _stand_in(key: String) -> Info:
 			rock.radial_segments = 8
 			rock.rings = 4
 			rock.material = _flat(Color(0.45, 0.42, 0.4))
-			info.meshes.append(_lifted(rock, 0.5))
-	return info
+			made.meshes.append(_lifted(rock, 0.5))
+	return made
 
 
 ## A copy of [param mesh] moved up by [param by], so it stands on y = 0.

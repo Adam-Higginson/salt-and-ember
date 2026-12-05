@@ -138,11 +138,11 @@ func spawn(centre: Vector3) -> void:
 ## points at [param segments]+1 steps along it, two to each (one each side),
 ## with UV.x the way along it, UV.y the side (-1 or 1) and the normal the
 ## path's direction. If [param curl_at] is 0 to 1, the path loops once there
-## (a loop over [param curl_span] of its length, [param curl_size] across),
+## (a loop over [param curl_span] of its length, [param curl_width] across),
 ## leaving the line's end where it would have been.
-static func build_ribbon(path_length: float, curl_at: float, curl_size: float,
+static func build_ribbon(path_length: float, curl_at: float, curl_width: float,
 		curl_span: float, segments: int) -> ArrayMesh:
-	var points: PackedVector3Array = path_points(path_length, curl_at, curl_size,
+	var points: PackedVector3Array = path_points(path_length, curl_at, curl_width,
 			curl_span, segments)
 	var vertices: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
@@ -168,14 +168,14 @@ static func build_ribbon(path_length: float, curl_at: float, curl_size: float,
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.custom_aabb = AABB(Vector3(-curl_size * 2.0, -curl_size * 2.0, -curl_size * 2.0),
-			Vector3(path_length + curl_size * 4.0, curl_size * 4.0, curl_size * 4.0))
+	mesh.custom_aabb = AABB(Vector3(-curl_width * 2.0, -curl_width * 2.0, -curl_width * 2.0),
+			Vector3(path_length + curl_width * 4.0, curl_width * 4.0, curl_width * 4.0))
 	return mesh
 
 
 ## The points of a streak's path: along +x, with a loop in the x-y plane
 ## (upright) if [param curl_at] is 0 to 1.
-static func path_points(path_length: float, curl_at: float, curl_size: float,
+static func path_points(path_length: float, curl_at: float, curl_width: float,
 		curl_span: float, segments: int) -> PackedVector3Array:
 	var points: PackedVector3Array = PackedVector3Array()
 	for i: int in segments + 1:
@@ -186,8 +186,8 @@ static func path_points(path_length: float, curl_at: float, curl_size: float,
 			var turn: float = TAU * clampf((t - curl_at) / curl_span, 0.0, 1.0)
 			# A loop: a circle added to the straight line. It's swept
 			# backwards (the minus on x) so the line doubles back on itself.
-			x -= curl_size * sin(turn) * 0.5
-			y = curl_size * 0.5 * (1.0 - cos(turn))
+			x -= curl_width * sin(turn) * 0.5
+			y = curl_width * 0.5 * (1.0 - cos(turn))
 		points.append(Vector3(x, y, 0.0))
 	return points
 
@@ -220,7 +220,7 @@ func _move(delta: float) -> void:
 # the streaks' own parent.
 func _around() -> Node3D:
 	var camera: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
-	return camera if camera != null else self
+	return camera as Node3D if camera != null else self
 
 
 func _is_sheltered() -> bool:

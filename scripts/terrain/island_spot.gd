@@ -98,7 +98,7 @@ static func piece_corners(spot: IslandSpot) -> PackedVector3Array:
 ## The size a cliff piece ends up, in metres (width, height, depth), once
 ## turned on its side or not (its dip aside).
 static func spot_size(spot: IslandSpot) -> Vector3:
-	var size: Vector3 = box_size(spot)
+	var box: Vector3 = box_size(spot)
 	if absf(spot.roll) > 0.1:
-		return Vector3(size.y, size.x, size.z)
-	return size
+		return Vector3(box.y, box.x, box.z)
+	return box

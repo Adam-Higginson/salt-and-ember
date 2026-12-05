@@ -114,11 +114,11 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 			if path_clear > 0.0 and _path_near(middle) < path_clear:
 				continue
 			var yaw: float = spot["yaw"]
-			var basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.05, 0.05)) \
+			var stone_basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.05, 0.05)) \
 					* Basis.from_scale(Vector3(long * 1.04, tall * 1.08,
 					DEEP * _rng.randf_range(0.85, 1.1)))
 			var jut: float = _rng.randf_range(-0.03, 0.04)
-			spots.append(Transform3D(basis, Vector3(middle.x + out.x * jut, course_top,
+			spots.append(Transform3D(stone_basis, Vector3(middle.x + out.x * jut, course_top,
 					middle.y + out.y * jut)))
 			_tints.append(_tint())
 			laid = true
@@ -144,10 +144,10 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 		if path_clear > 0.0 and _path_near(middle) < path_clear:
 			continue
 		var yaw: float = spot["yaw"]
-		var basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.12, 0.12)) \
+		var stone_basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.12, 0.12)) \
 				* Basis(Vector3.RIGHT, _rng.randf_range(-0.12, 0.12)) \
 				* Basis.from_scale(Vector3(thick, tall, DEEP * _rng.randf_range(0.9, 1.05)))
-		spots.append(Transform3D(basis, Vector3(middle.x + out.x * 0.02, top + tall * 0.6,
+		spots.append(Transform3D(stone_basis, Vector3(middle.x + out.x * 0.02, top + tall * 0.6,
 				middle.y + out.y * 0.02)))
 		_tints.append(_tint())
 		length += thick

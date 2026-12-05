@@ -30,12 +30,12 @@ func _process_modification() -> void:
 			amount, face_forward, most)
 
 
-## Turns [param bone] so its face points at [param look_at], a point in
+## Turns [param bone] so its face points at [param aim], a point in
 ## [param skeleton]'s space. [param forward] is which way the face points
 ## at rest. With [param how_far] below 1 it turns only that share of the
 ## way, and never more than [param limit] radians. Does nothing if the bone
 ## is missing.
-static func look(skeleton: Skeleton3D, bone: StringName, look_at: Vector3, how_far: float,
+static func look(skeleton: Skeleton3D, bone: StringName, aim: Vector3, how_far: float,
 		forward: Vector3 = Vector3.BACK, limit: float = PI) -> void:
 	var bone_index: int = skeleton.find_bone(bone)
 	if bone_index < 0:
@@ -45,7 +45,7 @@ static func look(skeleton: Skeleton3D, bone: StringName, look_at: Vector3, how_f
 	# however far the bone has turned from rest.
 	var rest: Basis = skeleton.get_bone_global_rest(bone_index).basis
 	var facing: Vector3 = (here.basis * rest.inverse() * forward).normalized()
-	var wanted: Vector3 = look_at - here.origin
+	var wanted: Vector3 = aim - here.origin
 	if facing.is_zero_approx() or wanted.is_zero_approx():
 		return
 	var turn: Quaternion = Quaternion(facing, wanted.normalized())

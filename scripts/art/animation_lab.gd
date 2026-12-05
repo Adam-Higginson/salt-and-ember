@@ -316,6 +316,7 @@ static func build_sheet(pictures: Array[Image], times: PackedFloat32Array, colum
 		var cell: Image = pictures[index].duplicate() as Image
 		cell.resize(cell_width, cell_height, Image.INTERPOLATE_BILINEAR)
 		cell.convert(Image.FORMAT_RGBA8)
+		@warning_ignore("integer_division")
 		var corner: Vector2i = Vector2i(gap + (index % cols) * (cell_width + gap),
 				head + (index / cols) * (cell_height + gap))
 		CaptureFont.draw(cell, "%.2f S" % times[index], Vector2i(8, 8), 3,

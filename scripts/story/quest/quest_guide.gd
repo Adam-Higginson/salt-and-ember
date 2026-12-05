@@ -61,8 +61,8 @@ func _physics_process(delta: float) -> void:
 	var quest: Quest = null
 	var target: Node3D = null
 	if enabled:
-		quest = book.lead_quest(func(name: StringName) -> bool:
-				return find_target(get_tree(), name) != null)
+		quest = book.lead_quest(func(wanted: StringName) -> bool:
+				return find_target(get_tree(), wanted) != null)
 		if quest != null:
 			target = find_target(get_tree(), book.current_stage(quest.id).hint_target)
 	_place(quest, target)
@@ -76,15 +76,15 @@ func _physics_process(delta: float) -> void:
 
 ## The node a target name means in [param tree]: the islander whose person's id
 ## it is, else the mark of that name. Null if neither is here.
-static func find_target(tree: SceneTree, name: StringName) -> Node3D:
-	if tree == null or name == &"":
+static func find_target(tree: SceneTree, target_name: StringName) -> Node3D:
+	if tree == null or target_name == &"":
 		return null
 	for node: Node in tree.get_nodes_in_group(Crewmate.GROUP):
 		var crewmate: Crewmate = node as Crewmate
-		if crewmate != null and crewmate.person != null and crewmate.person.id == name:
+		if crewmate != null and crewmate.person != null and crewmate.person.id == target_name:
 			return crewmate
 	for node: Node in tree.get_nodes_in_group(&"marks"):
-		if String(node.name).to_snake_case() == String(name):
+		if String(node.name).to_snake_case() == String(target_name):
 			return node as Marker3D
 	return null
 

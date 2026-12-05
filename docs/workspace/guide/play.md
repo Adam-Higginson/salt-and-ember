@@ -71,7 +71,7 @@ These work while the editor has the keyboard. Inside the game, F7 and F8 are the
 - **"The game stopped on an error."** The game is frozen. The **Debugger** panel at the bottom of Godot says where. Press **Stop**.
 - **Game inside Godot is greyed out, or doesn't take.** In the **Game** tab's **⋮** menu, tick or untick **Embed Game on Next Play** yourself.
 - **Yellow messages about an "id" on the home island** ("The scene's id for assets.tres doesn't match it..."). Nothing is broken: in the published copy of the game those two files have no id of their own, so Godot finds them by name. Your own workspace's copies have ids, so you shouldn't see these there.
-- **"known message hidden".** Notes Godot prints on every run of the opening that don't matter. **Show** lists them, with why.
+- **"known message hidden".** Notes Godot prints that don't matter. **Show** lists them, with why.
 - **The Debugger tab shows a yellow count** while This run says all is well. Those are notes for programmers about the code, not about your run.
 
 ## Known limits

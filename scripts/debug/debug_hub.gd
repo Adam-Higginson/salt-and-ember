@@ -42,6 +42,7 @@ const PICKER_HEIGHT: float = 200.0
 const REFRESH_SECONDS: float = 0.25
 
 ## What happened. Public so tests and tools can read it.
+@warning_ignore("shadowed_global_identifier")
 var log: DebugLog = DebugLog.new()
 ## The console's commands.
 var commands: DebugCommands = null
@@ -349,7 +350,7 @@ func _on_quest_stage_done(quest: Quest, stage: QuestStage) -> void:
 
 
 func _on_quest_stage_changed(quest: Quest, stage: QuestStage) -> void:
-	log.add("quest", "%s now at %s" % [quest.id, stage.id if stage != null else "(end)"])
+	log.add("quest", "%s now at %s" % [quest.id, String(stage.id) if stage != null else "(end)"])
 
 
 func _on_quest_finished(quest: Quest) -> void:
@@ -361,7 +362,7 @@ func _on_quest_action_ran(quest: Quest, action: QuestAction) -> void:
 
 
 func _on_guide_led_to(quest: Quest, target: StringName) -> void:
-	log.add("quest", "lantern leans to %s%s" % [target if target != &"" else "nothing",
+	log.add("quest", "lantern leans to %s%s" % [String(target) if target != &"" else "nothing",
 			" (%s)" % quest.id if quest != null else ""])
 
 
@@ -396,7 +397,7 @@ func _overlay_bbcode(now: float) -> String:
 	var scene: Node = get_tree().current_scene
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("[b]%s[/b]  %d fps" % [
-			scene.name if scene != null else "(no scene)", Engine.get_frames_per_second()])
+			String(scene.name) if scene != null else "(no scene)", Engine.get_frames_per_second()])
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	if player != null and player.visible:
 		var near: String = _nearest_mark(player.global_position)

@@ -127,9 +127,9 @@ func link_transform(index: int, count: int, model: Mesh) -> Transform3D:
 		return Transform3D(fitted, here - fitted * box.get_center())
 	# A torus lies flat in its own XZ plane: X across the link, Z along the
 	# chain (stretched, as a link is longer than it's wide).
-	var basis: Basis = Basis(side * link_length * 0.62, axis * link_length * 0.62,
+	var link_basis: Basis = Basis(side * link_length * 0.62, axis * link_length * 0.62,
 			along * link_length)
-	return Transform3D(basis, here)
+	return Transform3D(link_basis, here)
 
 
 # How many links fit along the chain.

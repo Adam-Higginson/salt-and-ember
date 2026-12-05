@@ -229,15 +229,16 @@ func _convert(node: Node, made: Dictionary[BaseMaterial3D, Material]) -> void:
 			made[override] = whole
 		mesh_node.material_override = whole
 	elif mesh_node != null and mesh_node.mesh != null:
-		for surface: int in mesh_node.mesh.get_surface_count():
-			var source: BaseMaterial3D = mesh_node.mesh.surface_get_material(surface) as BaseMaterial3D
+		for index: int in mesh_node.mesh.get_surface_count():
+			var source: BaseMaterial3D = \
+					mesh_node.mesh.surface_get_material(index) as BaseMaterial3D
 			if source == null:
 				continue
 			var converted: Material = made.get(source, null)
 			if converted == null:
 				converted = _material_for(source)
 				made[source] = converted
-			mesh_node.set_surface_override_material(surface, converted)
+			mesh_node.set_surface_override_material(index, converted)
 	for child: Node in node.get_children():
 		_convert(child, made)
 
@@ -277,10 +278,10 @@ func _wear(node: Node3D) -> void:
 	var skeleton: Skeleton3D = found[0] as Skeleton3D
 	var pieces: Dictionary[StringName, String] = outfit.pieces()
 	for slot: StringName in pieces:
-		var path: String = pieces[slot]
-		if not ResourceLoader.exists(path):
+		var piece_path: String = pieces[slot]
+		if not ResourceLoader.exists(piece_path):
 			continue
-		var scene: PackedScene = load(path) as PackedScene
+		var scene: PackedScene = load(piece_path) as PackedScene
 		if scene == null:
 			continue
 		var piece: Node = scene.instantiate()

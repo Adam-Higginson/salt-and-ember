@@ -53,20 +53,20 @@ var _waiting_on_holds: bool = false
 var _visited: Array[StringName] = []
 
 
-## Starts [param tree] at [param section], reading and changing flags in
+## Starts [param tree] at [param from_section], reading and changing flags in
 ## [param state]. Returns false, starting nothing, if the section is missing.
 func start(tree: DialogueTree, state: DialogueState,
-		section: StringName = DialogueTree.START) -> bool:
-	if tree == null or not tree.has_section(section):
+		from_section: StringName = DialogueTree.START) -> bool:
+	if tree == null or not tree.has_section(from_section):
 		return false
 	_tree = tree
 	_state = state
-	_next = tree.sections[section]
+	_next = tree.sections[from_section]
 	_active = true
 	_guard_held = true
 	_holds = 0
 	_waiting_on_holds = false
-	_visited = [section]
+	_visited = [from_section]
 	_run()
 	return true
 

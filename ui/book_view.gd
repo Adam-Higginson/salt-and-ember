@@ -185,9 +185,9 @@ func shown_text() -> PackedStringArray:
 ## The size [param page]'s words are set at: the largest of [constant
 ## BODY_SIZES] they fit the page at, or the smallest if none fits.
 static func body_size_for(page: BookPage) -> int:
-	for size: int in BODY_SIZES:
-		if page_height(page, size) <= TEXT_SIZE.y:
-			return size
+	for choice: int in BODY_SIZES:
+		if page_height(page, choice) <= TEXT_SIZE.y:
+			return choice
 	return BODY_SIZES[BODY_SIZES.size() - 1]
 
 
@@ -256,14 +256,14 @@ func _show_page(page: BookPage, heading: Label, lines: VBoxContainer,
 		return
 	heading.text = page.heading
 	picture.texture = page.picture
-	var size: int = body_size_for(page)
+	var body_size: int = body_size_for(page)
 	for text: String in page.lines:
 		var line: Label = Label.new()
 		line.text = text
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size = Vector2(1, 0)
 		line.add_theme_font_override("font", FONT)
-		line.add_theme_font_size_override("font_size", size)
+		line.add_theme_font_size_override("font_size", body_size)
 		line.add_theme_color_override("font_color", INK)
 		lines.add_child(line)
 

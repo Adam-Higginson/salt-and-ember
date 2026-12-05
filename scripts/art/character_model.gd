@@ -508,8 +508,8 @@ func plant_feet() -> void:
 	if skeleton == null:
 		return
 	var lowest: float = INF
-	for bone_name: String in TOE_BONES:
-		var bone: int = skeleton.find_bone(_bone(bone_name))
+	for toe_bone: String in TOE_BONES:
+		var bone: int = skeleton.find_bone(_bone(toe_bone))
 		if bone < 0:
 			return
 		var toe: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
@@ -523,8 +523,8 @@ func sole_height() -> float:
 	if skeleton == null:
 		return 0.0
 	var lowest: float = INF
-	for bone_name: String in TOE_BONES:
-		var bone: int = skeleton.find_bone(_bone(bone_name))
+	for toe_bone: String in TOE_BONES:
+		var bone: int = skeleton.find_bone(_bone(toe_bone))
 		var toe: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 		lowest = minf(lowest, to_local(toe).y)
 	return lowest - _toe_height
@@ -704,13 +704,13 @@ func animation_for(of: Pose) -> StringName:
 
 
 ## How fast to play the walk so its feet keep pace with walking at
-## [param speed] metres per second, for a walk made for [param stride_speed]:
+## [param speed] metres per second, for a walk made for [param clip_speed]:
 ## faster than normal for a quicker walk, slower for a slower one. 1 if the
 ## walk's speed isn't known.
-static func walk_playback(speed: float, stride_speed: float) -> float:
-	if stride_speed <= 0.0 or speed <= 0.0:
+static func walk_playback(speed: float, clip_speed: float) -> float:
+	if clip_speed <= 0.0 or speed <= 0.0:
 		return 1.0
-	return clampf(speed / stride_speed, 0.3, 4.0)
+	return clampf(speed / clip_speed, 0.3, 4.0)
 
 
 ## The speed the walk (or the run, when running) was made for, in metres
@@ -941,10 +941,10 @@ static func plays_once(anim_name: StringName) -> bool:
 	return false
 
 
-## How high [param skeleton]'s hips are at rest, or 0 if it has none.
-static func hip_height(skeleton: Skeleton3D) -> float:
-	var hips: int = skeleton.find_bone("pelvis")
-	return skeleton.get_bone_global_rest(hips).origin.y if hips >= 0 else 0.0
+## How high [param rig]'s hips are at rest, or 0 if it has none.
+static func hip_height(rig: Skeleton3D) -> float:
+	var hips: int = rig.find_bone("pelvis")
+	return rig.get_bone_global_rest(hips).origin.y if hips >= 0 else 0.0
 
 
 func _build(parts: CharacterParts) -> void:
@@ -1081,16 +1081,16 @@ func _whole_hand(called: String) -> Node3D:
 # Tells [param reach] about the whole character's finger bones, if it has
 # them: what they're called, which way they close, and how relaxed the hand
 # rests ([constant RELAXED_GRIP]) with a clip that doesn't move the fingers.
-func _give_fingers(reach: ArmReach, relaxed: float) -> void:
+func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 	if not _has_fingers:
 		return
-	reach.finger_names = _whole_bones
+	arm.finger_names = _whole_bones
 	# The finger bones close about their own +X.
-	reach.curl_axis = FINGER_CURL_AXIS
-	reach.thumb_axis = THUMB_CURL_AXIS
-	reach.finger_curl = FINGER_CURL
-	reach.thumb_curl = THUMB_CURL
-	reach.relaxed_grip = relaxed
+	arm.curl_axis = FINGER_CURL_AXIS
+	arm.thumb_axis = THUMB_CURL_AXIS
+	arm.finger_curl = FINGER_CURL
+	arm.thumb_curl = THUMB_CURL
+	arm.relaxed_grip = relaxed
 
 
 # Wires this to the whole character's model as it now stands: its skeleton,
@@ -1357,9 +1357,9 @@ func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 		var parent: int = skeleton.get_bone_parent(bone)
 		var above: Basis = posed[parent] if parent >= 0 else Basis.IDENTITY
 		var local: Basis = skeleton.get_bone_rest(bone).basis.orthonormalized()
-		var bone_name: String = skeleton.get_bone_name(bone)
-		if own_turns.has(bone_name):
-			var list: Array = own_turns[bone_name]
+		var bone_called: String = skeleton.get_bone_name(bone)
+		if own_turns.has(bone_called):
+			var list: Array = own_turns[bone_called]
 			for entry: Array in list:
 				var axis: Vector3 = entry[0]
 				var degrees: float = entry[1]
@@ -1370,12 +1370,12 @@ func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 		if bone == hips and lay != 0.0:
 			shown = Basis(Vector3.RIGHT, deg_to_rad(lay)) * local
 		var turn: int = clip.add_track(Animation.TYPE_ROTATION_3D)
-		clip.track_set_path(turn, NodePath("%s:%s" % [to_skeleton, bone_name]))
+		clip.track_set_path(turn, NodePath("%s:%s" % [to_skeleton, bone_called]))
 		clip.rotation_track_insert_key(turn, 0.0, shown.get_rotation_quaternion())
 		if bone == hips:
 			var rest: Vector3 = skeleton.get_bone_rest(bone).origin
 			var place: int = clip.add_track(Animation.TYPE_POSITION_3D)
-			clip.track_set_path(place, NodePath("%s:%s" % [to_skeleton, bone_name]))
+			clip.track_set_path(place, NodePath("%s:%s" % [to_skeleton, bone_called]))
 			clip.position_track_insert_key(place, 0.0, (
 					Vector3(rest.x + hips_at.x * rest.y, hips_at.y * rest.y, rest.z + hips_at.z * rest.y)
 					if lay != 0.0 else rest) / motion)

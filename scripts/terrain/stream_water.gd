@@ -119,12 +119,12 @@ func build(stone_material: Material) -> void:
 		var at: float = carried
 		while at < piece and not ended:
 			var point: Vector2 = a.lerp(b, at / piece)
-			var bed: float = _over_near(point, (b - a).normalized())
-			if bed < SHORE:
+			var bed_height: float = _over_near(point, (b - a).normalized())
+			if bed_height < SHORE:
 				ended = true
 				break
 			# Never uphill: no higher than the water just upstream.
-			level = minf(level, bed + DEPTH)
+			level = minf(level, bed_height + DEPTH)
 			points.append(point)
 			far.append(along + at)
 			surface.append(level)
@@ -404,10 +404,10 @@ func _lay_stepping_stones(stone_material: Material) -> void:
 			var before: Vector3 = path[maxi(i - 1, 0)]
 			var yaw: float = atan2(next.x - before.x, next.z - before.z) + _rng.randf_range(-0.3, 0.3)
 			var wide: float = _rng.randf_range(0.5, 0.68)
-			var basis: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(
+			var stone_basis: Basis = Basis(Vector3.UP, yaw) * Basis.from_scale(
 					Vector3(wide, 0.34, wide * _rng.randf_range(0.75, 0.95)))
 			# Its top at the walkway's own height: a dry step over the ford.
-			spots.append(Transform3D(basis, Vector3(here.x + _rng.randf_range(-0.08, 0.08),
+			spots.append(Transform3D(stone_basis, Vector3(here.x + _rng.randf_range(-0.08, 0.08),
 					here.y + 0.03, here.z + _rng.randf_range(-0.08, 0.08))))
 			tints.append(_tint())
 	stepping_stones = spots.size()
@@ -417,11 +417,11 @@ func _lay_stepping_stones(stone_material: Material) -> void:
 # A round stone [param size] metres across at [param at], its top at
 # [param stone_top]: turned and squashed a little, no two alike.
 func _stone(at: Vector2, stone_top: float, size: float) -> Transform3D:
-	var basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
+	var stone_basis: Basis = Basis(Vector3.UP, _rng.randf() * TAU) \
 			* Basis(Vector3.RIGHT, _rng.randf_range(-0.55, 0.55)) \
 			* Basis.from_scale(Vector3(size, size * _rng.randf_range(0.55, 0.85),
 			size * _rng.randf_range(0.65, 1.0)))
-	return Transform3D(basis, Vector3(at.x, stone_top, at.y))
+	return Transform3D(stone_basis, Vector3(at.x, stone_top, at.y))
 
 
 func _tint() -> Color:

@@ -69,7 +69,7 @@ static func _person_of(node: Node) -> StringName:
 	var value: Variant = node.get(&"person")
 	if value is Resource:
 		var person: Resource = value
-		var id: Variant = person.get(&"id")
-		if id != null:
-			return StringName(str(id))
+		var found_id: Variant = person.get(&"id")
+		if found_id != null:
+			return StringName(str(found_id))
 	return &""

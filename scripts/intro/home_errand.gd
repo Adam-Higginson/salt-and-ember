@@ -199,7 +199,7 @@ func _on_herb_picked(item: Item, taken: bool, herb: Gatherable3D) -> void:
 
 
 # The gardener teases you about a wrong pick, if she's near enough to see.
-func _tease(item: Item) -> void:
+func _tease(_item: Item) -> void:
 	var her: Crewmate = _person(gardener)
 	var player: Player3D = walk.player if walk != null else null
 	if her != null and player != null \
