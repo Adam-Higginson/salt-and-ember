@@ -75,7 +75,7 @@ In PowerShell, in the workspace folder:
 - **One command at a time.** A second one started while another is running is refused.
 - **Where checkpoints go:** only to a private repository of yours on GitHub, checked before every send. If it can't be checked (no internet), the checkpoint is still saved, and says it isn't backed up.
 - **Art isn't in checkpoints.** New or changed art is only safe once it's in the art repository: ask Claude to back it up (it does that from your workspace only when you say so). `go-back` tells you if the art has moved since, and leaves it alone.
-- **Godot tidies other files when you save.** Saving a scene can rewrite files you didn't touch (IDs, a material's settings), so a checkpoint may list more files than you changed. It's harmless. When you publish, Claude says which files are your work and which are Godot's tidying.
+- **Godot tidies other files when you save.** Saving a scene also writes every material, sky and the like that Godot has open and that has parts of its own. The project now keeps them as Godot writes them, so nothing should change; until your next `get-updates` (or for a file written by hand since), a checkpoint may list more files than you changed. It's harmless. When you publish, Claude says which files are your work and which are Godot's tidying.
 - **Not covered:** edits you haven't saved in Godot; ignored folders (`.godot` is rebuilt, and new art is as above); your save games (Godot keeps them outside the project); anything since the last successful backup, if the PC is lost.
 - **A new PC, or a broken workspace:** Claude can rebuild it from the backup (`studio setup <folder> --from-backup <address>`).
 
