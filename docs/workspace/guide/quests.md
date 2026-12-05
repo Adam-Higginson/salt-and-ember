@@ -33,6 +33,14 @@ On the left: **The quest**, its **Stages**, and the **Interaction points here** 
 
 "Here" means the open location: open the place first.
 
+## Play this stage
+
+On a stage, press **▶ Play this stage** (or the ▶ on its row in **Story** > **Quests**). The game starts with the quest at that stage, so you can try one part without playing up to it.
+
+- It asks you to save first, if anything is unsaved.
+- **Plays from** is the moment the game starts at: where you are and what has already happened. One is picked for you (the open location's, or one about the quest). Press it to choose another; your choice is remembered for that quest.
+- The moment's own opening cutscene is left out, unless the moment was made for that very stage.
+
 ## Interaction points
 
 A point is a spot where the player can press E: a crate to look in, a thing to ring.
@@ -65,6 +73,7 @@ Don't save at the end if you don't want to keep it. The quest file itself is wri
 7. Click **Look in the crate** on the left, press **Add** beside **Complete when**, and choose your new point under **Use something here**.
 8. Press **Ctrl+Z**: the condition goes. **Ctrl+Y**: it comes back.
 9. Press **Save quest**, and **Ctrl+S** for the location.
+10. With **Look in the crate** still chosen, press **▶ Play this stage**. The game starts in the workshop with the first stage already done. Walk to the crate and press **E**: the stage finishes, and the quest with it.
 
 ## Known limits
 
@@ -72,3 +81,5 @@ Don't save at the end if you don't want to keep it. The quest file itself is wri
 - **Give** only offers items in the game's catalogue; **Have an item** offers every item.
 - A quest can't be deleted from the panel: delete its file in the **FileSystem** panel.
 - Points and triggers are only listed for the open location.
+- Playing from a later stage marks the earlier ones done and sets what they were waiting for, but doesn't run their **Then** actions: an item an earlier stage gives you isn't in your pockets.
+- Playing a stage always starts a new game, closing one that is running.
