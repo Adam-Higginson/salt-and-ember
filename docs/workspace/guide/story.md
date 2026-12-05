@@ -22,6 +22,20 @@ A moment's card has four buttons:
 
 Just after Godot opens it is still reopening your scenes. A button that opens a place waits, says so on the line at the bottom, and goes there by itself.
 
+## A new moment
+
+**New moment…** (beside **Chapters**) makes a place to play from, without typing anything. It starts from what you're on: the open location, a mark you have selected, and the chosen moment or conversation. Change any of the five by clicking it:
+
+| Field | What it picks |
+|---|---|
+| **Location** | Where it plays |
+| **Start at** | The mark you stand on. **The usual spot** leaves you where the location puts you |
+| **Runs** | The conversation or section that starts, or **Nothing** |
+| **Quest stage** | Puts a quest at that stage, running none of its rewards |
+| **Story so far** | Which moment's story flags it starts with, or **A fresh start** |
+
+The line underneath says what it will be called and which chapter it goes under (its location's). **Make moment** writes it, chooses it, and opens it in the Inspector, where you can rename it (**Title**) or move it (**Chapter**, **Order**); press **Ctrl+S** after. **Undo** takes it away again, to the recycle bin; Ctrl+Z does too. A moment you've changed since making it is left alone.
+
 ## Problems
 
 The story is checked on its own, in the background: when Godot opens, two seconds after you save, and when you come back to Godot after editing a conversation in another program. **Check** does it now. You can carry on working while it does.
@@ -44,6 +58,9 @@ Everything here is in the workshop or only looked at. Don't save any scene.
 6. In a few seconds **Problems** says: *A move called “bell_swing” is played, but no location has it. Did you mean “bell_swings”?*
 7. Click that line. The Script panel goes to the card, with **⚠** on its chip. Click the chip, choose **Bell swings** and press **Ctrl+S**: the problem goes.
 8. Under **Home**, click **The opening cutscene**, then **▶**. (Close the game when you've seen enough.)
+9. Click **Try things out**, then **New moment…**. Click **Start at** and choose **By the bench**; click **Runs** and choose **Nothing**. The line underneath says **Will be called “Workshop: By the bench”**.
+10. Click **Make moment**, then **Play from here**: you start beside the bench. Close the game.
+11. Click **Undo** under the card: the moment goes from the list.
 
 ## If something is wrong
 

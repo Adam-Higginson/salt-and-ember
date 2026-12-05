@@ -694,7 +694,8 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.
 
-- **Make one:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Chapter**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
+- **Make one with pickers:** **New moment…** on the workspace's [Story](workspace/guide/story.md) tab.
+- **Make one by hand:** right-click `data/beats` > **Create New** > **Resource...** > **BeatPreset**. Fill in **Title**, **Chapter**, **Scene**, **Flags**, **Spawn** (a mark) and **Run** (a cutscene).
 - **Chapter** groups moments in the F3 picker, chapters in the order of their first moment. A moment with none is listed under **Other**.
 - **Kind** says whether it's a cutscene, a conversation, play or a quest. Leave it on **Auto** and it is worked out.
 - **Quest** and **Stage** (a quest in `data/quests` and one of its stages) jump that quest to the stage once the scene is up, before the cutscene starts, running none of its rewards.
@@ -732,6 +733,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - The Script panel doesn't yet highlight the line now playing, has no Replay button or monitor, can't make a new conversation file and can't change a line's condition.
 - **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
+- **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.

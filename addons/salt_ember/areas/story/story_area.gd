@@ -16,6 +16,10 @@ const TIMELINES_COMMAND: StringName = &"story.timelines"
 const WRITE_COMMAND: StringName = &"story.write"
 const PROBLEMS_COMMAND: StringName = &"story.problems"
 const CHECK_COMMAND: StringName = &"story.check"
+const NEW_COMMAND: StringName = &"story.new_moment"
+const MAKE_COMMAND: StringName = &"story.make_moment"
+const CANCEL_COMMAND: StringName = &"story.cancel_moment"
+const UNDO_COMMAND: StringName = &"story.undo_moment"
 ## The Play area's own way to play the current moment, when it's there.
 const PLAY_AREA_COMMAND: StringName = &"play.play"
 ## A moment's row narrower than this doesn't name its kind.
@@ -49,6 +53,14 @@ var _moment_rows: Dictionary[StringName, SeListRow] = {}
 var _talk_rows: Dictionary[StringName, SeListRow] = {}
 var _section_rows: Dictionary[StringName, SeListRow] = {}
 var _lists_stale: bool = true
+var _maker: SeMomentMaker
+var _form: SeNewMomentForm = null
+var _making: bool = false
+# The moment just made, while it can still be undone from here.
+var _made: SeMomentMaker.Made = null
+# The moment that was chosen before it, to go back to if it's undone.
+var _before_made: StringName = &""
+var _made_notice: SeNotice
 
 
 func setup(shared: SeServices) -> void:
@@ -57,6 +69,13 @@ func setup(shared: SeServices) -> void:
 	services.problems.changed.connect(_on_problems_changed)
 	services.workspace.moment_changed.connect(_on_moment_changed)
 	services.workspace.conversation_changed.connect(_on_conversation_changed)
+	_maker = SeMomentMaker.new(services.catalog)
+	_maker.files_changed.connect(_on_moment_file_changed)
+
+
+## What makes new moments.
+func maker() -> SeMomentMaker:
+	return _maker
 
 
 ## The Quests part, if ws-quests' section is there, is made now too, so it can
@@ -89,6 +108,16 @@ func register_commands(commands: SeCommands) -> void:
 			.with_tooltip("check that nothing in the story leads nowhere")
 			.when(func() -> bool: return not services.problems.is_checking()))
 	services.problems.changed.connect(commands.refresh)
+	commands.add(SeCommand.new(NEW_COMMAND, "New moment…", _start_new_moment)
+			.with_icon(&"Add").with_tooltip("make a place to play from, from what you're on"))
+	commands.add(SeCommand.new(MAKE_COMMAND, "Make moment", _make_moment)
+			.with_icon(&"Add").when(func() -> bool:
+				return _making and not _form.draft.location.is_empty()))
+	commands.add(SeCommand.new(CANCEL_COMMAND, "Cancel", _cancel_new_moment)
+			.when(func() -> bool: return _making))
+	commands.add(SeCommand.new(UNDO_COMMAND, "Undo", _undo_new_moment)
+			.with_icon(&"UndoRedo").with_tooltip("take the new moment away again")
+			.when(func() -> bool: return _made != null))
 	if ResourceLoader.exists(QUESTS_SECTION):
 		var script: GDScript = load(QUESTS_SECTION) as GDScript
 		var made: Object = script.new()
@@ -110,7 +139,16 @@ func _build() -> void:
 	_hint = SeNotice.new("Pick a moment to play it, or a conversation to write.",
 			services.editor.icon(&"Info"))
 	add_child(_hint)
-	add_child(SeSectionHeader.new("Chapters"))
+	_form = SeNewMomentForm.new(_maker,
+			[_command_button(MAKE_COMMAND, true), _command_button(CANCEL_COMMAND)])
+	_form.visible = false
+	_form.changed.connect(services.commands.refresh)
+	add_child(_form)
+	_made_notice = SeNotice.new()
+	_made_notice.visible = false
+	add_child(_made_notice)
+	add_child(SeSectionHeader.new("Chapters",
+			SeCommandButton.new(services.commands, NEW_COMMAND, services.editor)))
 	_chapters = _list()
 	_problems_title = SeSectionHeader.new("Problems", SeCommandButton.new(
 			services.commands, CHECK_COMMAND, services.editor, false, "Check"))
@@ -140,6 +178,7 @@ func _refresh() -> void:
 	_fill_problems()
 	_mark_selection()
 	_fill_card()
+	_fill_new_moment()
 	if _quests != null and _quests.has_method(&"refresh"):
 		_quests.call(&"refresh")
 
@@ -208,6 +247,8 @@ func _toggle_chapter(heading: String) -> void:
 
 func _choose_moment(id: StringName) -> void:
 	_focus = Focus.MOMENT
+	if _made != null and _made.id != id:
+		_made = null
 	services.workspace.set_moment(id)
 	mark_stale()
 
@@ -442,6 +483,119 @@ func _mark_selection() -> void:
 	for key: StringName in _section_rows:
 		_section_rows[key].selected = talk_chosen \
 				and key == StringName("%s/%s" % [talk, section]) and section != &"start"
+
+
+# ---- a new moment -----------------------------------------------------------
+
+# The form takes the card's place while a moment is being made.
+func _fill_new_moment() -> void:
+	_form.visible = _making
+	if _making:
+		_card.visible = false
+		_hint.visible = false
+		_form.refresh()
+	_made_notice.visible = _made != null and not _making
+	if _made_notice.visible:
+		_made_notice.set_content(
+				"Made “%s”, under %s. Rename it in the Inspector." % [_made.title, _made.chapter],
+				services.editor.icon(&"StatusSuccess"),
+				SeCommandButton.new(services.commands, UNDO_COMMAND, services.editor))
+
+
+# What's being looked at and worked on fills in as much as it can.
+func _context_draft() -> SeMomentMaker.Draft:
+	var draft: SeMomentMaker.Draft = SeMomentMaker.Draft.new()
+	var moment: SeCatalogStory.Moment = _current_moment()
+	for place: SeCatalogPlaces.Location in SeCatalogPlaces.of(services.catalog).locations():
+		if place.path == services.workspace.location:
+			draft.location = place.path
+	if draft.location.is_empty() and moment != null:
+		draft.location = moment.scene
+	if moment != null:
+		draft.story_from = moment.id
+		if moment.scene == draft.location:
+			draft.spawn = moment.spawn
+			draft.run = moment.run
+			draft.quest = moment.quest
+			draft.stage = moment.stage
+	var selected: WorkspaceThing = services.workspace.selection
+	if selected != null and selected.kind == WorkspaceThing.MARK \
+			and draft.location == services.workspace.location:
+		draft.spawn = StringName(selected.node_path.get_file())
+	var talk: SeCatalogStory.Talk = _current_talk()
+	if _focus == Focus.CONVERSATION and talk != null and not talk.remarks:
+		var section: StringName = services.workspace.section
+		draft.run = String(talk.id) if section == &"start" or section == &"" \
+				else "%s.%s" % [talk.id, section]
+	return draft
+
+
+func _start_new_moment() -> void:
+	services.show_area(&"story")
+	if not is_built():
+		return
+	_making = true
+	_made = null
+	_form.start(_context_draft())
+	services.commands.refresh()
+	mark_stale()
+	_reveal_top.call_deferred()
+
+
+func _cancel_new_moment() -> void:
+	_making = false
+	services.commands.refresh()
+	mark_stale()
+
+
+func _make_moment() -> void:
+	var made: SeMomentMaker.Made = _maker.make(_form.draft)
+	if made == null:
+		services.say("The moment couldn't be written.", true)
+		return
+	_making = false
+	_before_made = services.workspace.moment
+	_made = made
+	services.editor.record_undoable("Salt & Ember: new moment", _maker, &"write", &"unwrite",
+			[made.path, made.text])
+	_choose_moment(made.id)
+	services.editor.edit_resource(made.path)
+	services.commands.refresh()
+	services.say("Made “%s”." % made.title)
+
+
+func _undo_new_moment() -> void:
+	var made: SeMomentMaker.Made = _made
+	if made == null:
+		return
+	if _maker.unwrite(made.path, made.text):
+		services.say("Removed “%s”. It's in the recycle bin." % made.title)
+	else:
+		services.say("“%s” has changed since it was made, so it was left." % made.title, true)
+	_made = null
+	services.commands.refresh()
+	mark_stale()
+
+
+func _on_moment_file_changed(path: String) -> void:
+	services.editor.file_changed(path)
+	services.catalog.clear()
+	# Undone, by the button or by Ctrl+Z: back to what was chosen before.
+	if _made != null and not FileAccess.file_exists(_made.path):
+		if services.workspace.moment == _made.id:
+			services.workspace.set_moment(_before_made)
+		_made = null
+		services.commands.refresh()
+	mark_stale()
+
+
+func _reveal_top() -> void:
+	var parent: Node = get_parent()
+	while parent != null and not parent is ScrollContainer:
+		parent = parent.get_parent()
+	var scroll: ScrollContainer = parent as ScrollContainer
+	if scroll != null:
+		scroll.scroll_vertical = int(position.y)
 
 
 # ---- what's chosen ----------------------------------------------------------
