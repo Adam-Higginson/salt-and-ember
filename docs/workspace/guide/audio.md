@@ -15,6 +15,8 @@ The **Audio** tab of the Salt & Ember panel (**Alt+Shift+4**): hear the game's m
 | **Music**, **Sounds** | What conversations can play, by name. ▶ listens, one at a time |
 | **Sound files** | The recordings themselves. Press **Show**, or search |
 
+**Just before** follows the line you select in the Script panel, when both are on the same conversation. You can still pick another line here; it stays until you select one there.
+
 A row marked **missing** has no recording on this machine, so it's silent here.
 
 ## Try it (about ten minutes)
@@ -75,7 +77,6 @@ Press **New track…** beside **Music** (or **New sound…** beside **Sounds**),
 
 ## Known limits
 
-- The line selected in the Script panel isn't picked up yet: choose it under **Just before**.
 - **Now playing** only hears a game started from the editor.
 - A third-party recording can't go on a timeline.
 - **Where it's used** finds cues in conversations, calls in the game's code, and recordings named by scenes and resources. A path typed as plain text inside a scene isn't found.
