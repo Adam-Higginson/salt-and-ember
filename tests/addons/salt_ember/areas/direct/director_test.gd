@@ -117,6 +117,22 @@ func test_looking_through_the_camera_you_are_in_keeps_looking() -> void:
 	assert_object(_director.looking()).is_same(shot)
 
 
+func test_the_move_opened_here_is_the_one_home_comes_back_to() -> void:
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Clips"
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"lamp_glows", Animation.new())
+	player.add_animation_library(&"", library)
+	_room.add_child(player)
+	# The player is selected already, so selecting it again would say nothing.
+	_editor.selected = player
+	_services.workspace.set_selection(WorkspaceThing.from_node(player, _room))
+
+	_director.open_timeline("Clips", &"lamp_glows")
+
+	assert_str(_services.memory.timeline()).is_equal("lamp_glows")
+
+
 func test_unticking_preview_by_hand_stops_the_look() -> void:
 	_editor.preview_tick = auto_free(CheckBox.new())
 	await _director.look_through(_room.get_node("Shots/Wide") as Node3D)

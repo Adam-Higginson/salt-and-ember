@@ -310,6 +310,8 @@ func open_timeline(player_path: String, move: StringName) -> bool:
 	if player == null or not player.has_animation(move):
 		return not _refuse("That timeline isn't here any more.")
 	_services.editor.show_animation(player, move)
+	# For Home's "Continue": the player may have been selected already.
+	_services.note_timeline()
 	_services.say("“%s” is open in the Animation panel."
 			% WorkspaceNames.words(String(move).get_file()))
 	return true
