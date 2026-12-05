@@ -15,6 +15,8 @@ var scenes: Dictionary[String, String] = {}
 ## Each other resource the scene uses (not a script or a scene): its id in the
 ## file, to its path.
 var resources: Dictionary[String, String] = {}
+## Each plain Resource written inside the scene, by its id in the file.
+var written: Dictionary[String, Written] = {}
 ## Each animation's id, to its length in seconds.
 var animation_lengths: Dictionary[String, float] = {}
 ## The ids of the animations that loop.
@@ -55,6 +57,14 @@ class SceneNode extends RefCounted:
 		return fields.get(field_name, "")
 
 
+## A plain Resource written inside the scene.
+class Written extends RefCounted:
+	## The id of its script in the file, or "".
+	var script_id: String = ""
+	## The fields it sets, name to the text of the value.
+	var fields: Dictionary[String, String] = {}
+
+
 ## One key of a call track.
 class MethodCall extends RefCounted:
 	## The node path of its track.
@@ -91,7 +101,7 @@ static func parse(text: String) -> SceneText:
 				scene.resources[attribute(line, "id")] = attribute(line, "path")
 		elif line.begins_with("[sub_resource"):
 			var type: String = attribute(line, "type")
-			if type == "AnimationLibrary" or type == "Animation":
+			if type == "AnimationLibrary" or type == "Animation" or type == "Resource":
 				kind = type
 				block_id = attribute(line, "id")
 		elif line.begins_with("[node"):
@@ -207,6 +217,16 @@ func _close_block(kind: String, node: SceneNode, id: String, body: PackedStringA
 						.search_all(joined):
 					node.library_ids.append(found.get_string(1))
 			nodes.append(node)
+		"Resource":
+			var made: Written = Written.new()
+			for raw: String in body:
+				var at: int = raw.find(" = ")
+				if at > 0:
+					made.fields[raw.substr(0, at)] = raw.substr(at + 3)
+			var named: String = made.fields.get("script", "")
+			var script: RegExMatch = regex("ext", "ExtResource\\(\"([^\"]+)\"\\)").search(named)
+			made.script_id = script.get_string(1) if script != null else ""
+			written[id] = made
 		"AnimationLibrary":
 			var clips: Dictionary = {}
 			for found: RegExMatch in regex("entry",

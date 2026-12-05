@@ -20,6 +20,8 @@ extends RefCounted
 ## [br]- every key a Timeline puts on a [TimelineAudio] is something it does,
 ## naming a track or sound there is;
 ## [br]- every track of every animation points at a node that is in its scene;
+## [br]- every action a scene's node does (an [InteractionPoint]'s) is filled in and
+## names what there is, as a quest's own actions are;
 ## [br]- every moment in data/beats can be started: its scene, flags, what it runs,
 ## its quest and stage, and the spot it puts you at;
 ## [br]- no scene has mesh data saved into it (the public repo must hold none of
@@ -81,6 +83,8 @@ const QUEST_FOLDER: String = "res://data/quests"
 ## A scene node with this script holds sounds of its own for [code]@sound[/code].
 const SOUND_CUES_SCRIPT: String = "res://scripts/cutscene/sound_cues.gd"
 const TIMELINE_AUDIO_SCRIPT: String = "res://scripts/audio/timeline_audio.gd"
+## An array written as holding this script's class is a list of actions.
+const ACTION_SCRIPT: String = "res://scripts/story/quest/quest_action.gd"
 ## The words [code]@music[/code] uses itself, so no track can be called them.
 const MUSIC_WORDS: PackedStringArray = ["stop", "crossfade"]
 
@@ -123,7 +127,7 @@ var _quests_read: bool = false
 class Problem extends RefCounted:
 	var severity: Severity
 	## What kind: flag, cutscene, section, clip, shot, mark, music, sound, track,
-	## mesh, registry, moment, syntax or unused.
+	## action, mesh, registry, moment, syntax or unused.
 	var category: StringName
 	## The file (and line or node) it's in.
 	var place: String
@@ -299,11 +303,75 @@ func check_quest(quest: Quest, place: String) -> void:
 			_reads[name] = true
 			_check_quest_flag(name, place)
 	for action: QuestAction in actions:
-		var sets_flag: SetFlagAction = action as SetFlagAction
-		if sets_flag != null and sets_flag.flag != &"":
-			if not _sets.has(sets_flag.flag):
-				_sets[sets_flag.flag] = place
-			_check_quest_flag(sets_flag.flag, place)
+		_note_action(action, place)
+
+
+# Notes the flag an action sets, so it isn't reported as unused.
+func _note_action(action: QuestAction, place: String) -> void:
+	var sets_flag: SetFlagAction = action as SetFlagAction
+	if sets_flag != null and sets_flag.flag != &"":
+		if not _sets.has(sets_flag.flag):
+			_sets[sets_flag.flag] = place
+		_check_quest_flag(sets_flag.flag, place)
+
+
+# Checks the lists of actions a scene's nodes hold, as a quest's own are
+# checked. The scene isn't loaded: each action is made from what the file says.
+func _check_scene_actions(path: String, scene: SceneText) -> void:
+	for node: SceneText.SceneNode in scene.nodes:
+		for field: String in node.fields:
+			var value: String = node.fields[field]
+			var typed: RegExMatch = SceneText.regex("typed_array",
+					"^Array\\[ExtResource\\(\"([^\"]+)\"\\)\\]\\(\\[(.*)\\]\\)\\s*$").search(value)
+			if typed == null or scene.scripts.get(typed.get_string(1), "") != ACTION_SCRIPT:
+				continue
+			# By its path, not its name: several points can share a name.
+			var named: String = node.path if not node.path.is_empty() else node.name
+			var place: String = "%s, node %s (%s)" % [path, named, field]
+			for slot: String in typed.get_string(2).split(",", false):
+				_check_action_slot(slot.strip_edges(), scene, place)
+
+
+func _check_action_slot(slot: String, scene: SceneText, place: String) -> void:
+	if slot == "null":
+		_add(Severity.ERROR, &"action", place, "an action slot is empty")
+		return
+	var action: QuestAction = null
+	var found: RegExMatch = SceneText.regex("slot",
+			"^(SubResource|ExtResource)\\(\"([^\"]+)\"\\)$").search(slot)
+	if found == null:
+		return
+	if found.get_string(1) == "ExtResource":
+		var file: String = scene.resources.get(found.get_string(2), "")
+		if ResourceLoader.exists(file):
+			action = load(file) as QuestAction
+	else:
+		action = _action_from(scene, found.get_string(2))
+	if action == null:
+		_add(Severity.ERROR, &"action", place, "an action slot is empty")
+		return
+	_note_action(action, place)
+	for message: String in action.problems(null, registry):
+		_add(Severity.ERROR, &"action", place, message)
+
+
+# The action written into the scene under [param id], or null if it isn't one.
+func _action_from(scene: SceneText, id: String) -> QuestAction:
+	var written: SceneText.Written = scene.written.get(id)
+	if written == null:
+		return null
+	var script_path: String = scene.scripts.get(written.script_id, "")
+	if not ResourceLoader.exists(script_path):
+		return null
+	var script: GDScript = load(script_path) as GDScript
+	var made: Object = script.new()
+	var action: QuestAction = made as QuestAction
+	if action == null:
+		return null
+	for field: String in written.fields:
+		if field != "script" and not field.begins_with("metadata/"):
+			action.set(field, str_to_var(written.fields[field]))
+	return action
 
 
 ## Checks every moment saved in data/beats (see [method check_beat]).
@@ -438,7 +506,7 @@ func check_script_text(path: String, text: String) -> void:
 
 
 ## Checks one scene's text: the marks, shots, clips and props it has, its
-## animation tracks, and the tagged fields it sets.
+## animation tracks, the tagged fields it sets and the actions its nodes do.
 func check_scene_text(path: String, text: String) -> void:
 	scenes_read += 1
 	var scene: SceneText = SceneText.parse(text)
@@ -466,6 +534,7 @@ func check_scene_text(path: String, text: String) -> void:
 					var calls: Array = scene.animation_calls.get(str(named[clip]), [])
 					_check_timeline_audio(path, node, calls, scene)
 	_check_scene_fields(path, scene)
+	_check_scene_actions(path, scene)
 
 
 ## Checks one scene or resource's text for a mesh saved into it.

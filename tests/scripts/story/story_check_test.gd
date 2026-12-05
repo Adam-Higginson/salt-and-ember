@@ -514,6 +514,61 @@ func test_the_story_trigger_warns_in_the_editor_about_names_that_lead_nowhere() 
 	assert_str(warnings[2]).contains("a fact")
 
 
+# ---- what an interaction point does (#356) ---------------------------------
+
+func test_what_a_point_does_is_checked_as_a_quests_actions_are() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/room.tscn", _point_scene(
+			"flag = &\"home_fsh\"", "SubResource(\"Resource_a\"), null"))
+
+	var errors: Array[String] = []
+	errors.assign(check.lines(StoryCheck.Severity.ERROR))
+	assert_int(errors.size()).override_failure_message(check.report()).is_equal(2)
+	assert_str(check.report()).contains("res://scenes/room.tscn, node Marks/Point (actions)")
+	assert_str(check.report()).contains("'home_fsh' isn't in the registry")
+	assert_str(check.report()).contains("an action slot is empty")
+
+
+func test_a_point_that_does_something_there_is_is_fine() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/room.tscn", _point_scene(
+			"flag = &\"home_fish\"\nvalue = 1", "SubResource(\"Resource_a\")"))
+
+	assert_array(Array(check.lines(StoryCheck.Severity.ERROR))) \
+			.override_failure_message(check.report()).is_empty()
+
+
+func test_a_flag_only_a_point_sets_counts_as_set() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/room.tscn", _point_scene(
+			"flag = &\"home_fish\"", "SubResource(\"Resource_a\")"))
+	check.check_usage()
+
+	assert_str(check.report()).contains("'home_fish' is set but nothing reads it")
+
+
+# A room with a point that does [param slots]: Resource_a sets a flag.
+func _point_scene(fields: String, slots: String) -> String:
+	return """
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/story/quest/quest_action.gd" id="2_a"]
+[ext_resource type="Script" path="res://scripts/story/quest/set_flag_action.gd" id="3_s"]
+
+[sub_resource type="Resource" id="Resource_a"]
+script = ExtResource("3_s")
+%s
+metadata/_custom_type_script = "uid://abc"
+
+[node name="Root" type="Node3D"]
+
+[node name="Marks" type="Node3D" parent="."]
+
+[node name="Point" type="Area3D" parent="Marks"]
+actions = Array[ExtResource("2_a")]([%s])
+""" % [fields, slots]
+
+
 # The made-up scene with its track mended.
 func _good_scene() -> String:
 	return SCENE_TEXT.replace("Marks/Doorwya", "Marks/Doorway")
