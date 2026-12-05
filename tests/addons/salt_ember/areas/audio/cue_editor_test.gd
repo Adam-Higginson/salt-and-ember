@@ -138,6 +138,92 @@ func _spot(label: String) -> SeCueEditor.Spot:
 	return null
 
 
+func test_a_cue_goes_into_the_open_conversation_and_leaves_the_file_alone() -> void:
+	var held: SeDlgDocument = _held_open()
+	var before: String = _text()
+
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+
+	assert_object(added).is_not_null()
+	assert_bool(held.is_dirty()).is_true()
+	assert_str(_in(held)).contains("@music sunset_sit 2.0")
+	assert_str(_text()).is_equal(before)
+	assert_str(held.undo_label()).is_equal("Add cue")
+	# Nothing in Godot's own history: the Script panel's has it.
+	assert_bool(_undo.undo()).is_false()
+
+
+func test_taking_it_back_undoes_it_in_the_open_conversation() -> void:
+	var held: SeDlgDocument = _held_open()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+
+	assert_bool(_cues.take_back(added)).is_true()
+
+	assert_bool(held.is_dirty()).is_false()
+	assert_str(_in(held)).not_contains("@music")
+
+
+func test_it_does_not_undo_over_a_later_change_in_the_script_panel() -> void:
+	var held: SeDlgDocument = _held_open()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	held.take(ScriptEdits.add_cue(held.model, &"yes", null, &"sound", PackedStringArray(["bells"])))
+
+	assert_bool(_cues.take_back(added)).is_false()
+
+	assert_str(_cues.last_error).contains("Undo it in the Script panel")
+	assert_str(_in(held)).contains("@music sunset_sit 2.0")
+
+
+func test_an_undo_made_in_the_script_panel_is_noticed() -> void:
+	var held: SeDlgDocument = _held_open()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+
+	held.undo()
+	_cues.sync_shared()
+
+	assert_bool(added.applied).is_false()
+	assert_object(_cues.last_added).is_null()
+	held.redo()
+	_cues.sync_shared()
+	assert_bool(added.applied).is_true()
+	assert_object(_cues.last_added).is_same(added)
+
+
+func test_once_saved_and_closed_the_cue_is_taken_out_of_the_file() -> void:
+	var held: SeDlgDocument = _held_open()
+	var before: String = _text()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	assert_int(held.save()).is_equal(OK)
+	_cues.shared = func(_wanted: String) -> SeDlgDocument: return null
+
+	assert_bool(_cues.take_back(added)).is_true()
+
+	assert_str(_text()).is_equal(before)
+
+
+func test_words_still_being_typed_that_cannot_be_written_stop_it() -> void:
+	var held: SeDlgDocument = _held_open()
+	held.typing = func() -> bool: return true
+
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+
+	assert_object(added).is_null()
+	assert_str(_cues.last_error).contains("being typed in the Script panel")
+	assert_str(_in(held)).not_contains("@music")
+
+
+# The Script panel has the conversation open.
+func _held_open() -> SeDlgDocument:
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_cues.shared = func(wanted: String) -> SeDlgDocument:
+		return held if wanted == _path else null
+	return held
+
+
+func _in(held: SeDlgDocument) -> String:
+	return held.model.to_bytes().get_string_from_utf8()
+
+
 func _add(label: String, track: StringName) -> SeCueEditor.Added:
 	return _cues.add(_path, _spot(label), WorkspaceAudioCues.MUSIC,
 			WorkspaceAudioCues.music_args(track, WorkspaceAudioCues.music_ways()[0]), _undo)
