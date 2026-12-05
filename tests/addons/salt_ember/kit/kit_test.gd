@@ -158,6 +158,23 @@ func test_the_name_prompt_can_start_from_a_name() -> void:
 	assert_array(_picked).contains_exactly(["at_the_door"])
 
 
+func test_the_name_prompt_can_ask_a_question_at_a_spot() -> void:
+	var prompt: SeNamePrompt = auto_free(SeNamePrompt.new())
+	add_child(prompt)
+	prompt.named.connect(_picked.append)
+
+	prompt.ask_at(Vector2(40, 40), "How many seconds?", "Set")
+
+	assert_bool(prompt.visible).is_true()
+	assert_str(str(prompt.se_report()["heading"])).is_equal("How many seconds?")
+	prompt.answer("   ")
+	assert_bool(prompt.visible).is_true()
+	assert_array(_picked).is_empty()
+	prompt.answer("2.5")
+	assert_bool(prompt.visible).is_false()
+	assert_array(_picked).contains_exactly(["2.5"])
+
+
 func test_a_switch_can_start_on_a_part_without_saying_so() -> void:
 	var switch: SeSegments = auto_free(SeSegments.new())
 	add_child(switch)

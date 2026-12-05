@@ -27,6 +27,11 @@ func show_title(title: String) -> void:
 	queue_sort()
 
 
+## The whole title, however much of it the chip has room for.
+func title() -> String:
+	return _full
+
+
 func _get_minimum_size() -> Vector2:
 	return Vector2(0.0, chip.get_combined_minimum_size().y)
 

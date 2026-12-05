@@ -20,6 +20,16 @@ var _preview: Callable
 var _preview_icon: Texture2D
 
 
+## The picker open somewhere under [param root], or null: the one way the dock,
+## the bottom panels and so the Driver look for it.
+static func open_in(root: Node) -> SePicker:
+	for node: Node in root.find_children("*", "PopupPanel", true, false):
+		var picker: SePicker = node as SePicker
+		if picker != null and picker.visible:
+			return picker
+	return null
+
+
 func _init() -> void:
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS))

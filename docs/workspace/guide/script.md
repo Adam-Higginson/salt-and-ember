@@ -48,6 +48,7 @@ The picture beside the cards. Click a card to see its shot.
 - **Click any chip** to change it. Under **This one** are its other settings, **Happen earlier**, **Happen later** and **Remove**. A long one is cut short with **…**: hover to read all of it.
 - **⚠ on a chip:** it names something the game can't find. Hover to see why.
 - **Sections:** click one to go to it. Right-click to **Rename…** (everything that goes to it follows) or remove it.
+- **When it asks for a name** (a section, a number of seconds): **Enter** takes it, **Esc** or **Cancel** doesn't.
 
 Godot turns the bottom panel to its Output as a game starts; **▶ Play this section** brings the Script panel straight back. While the game runs, the card it is playing is filled in orange and scrolls into view. This shows only while the panel is on the conversation and section being played: it never switches for you.
 
