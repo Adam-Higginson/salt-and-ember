@@ -28,7 +28,7 @@ The story is checked on its own, in the background: when Godot opens, two second
 
 - A **red** line stops the story working. Click it.
 - **Things worth a look** are harmless, such as a flag nothing checks yet.
-- Until the Script panel arrives, a conversation opens in **Notepad**. The line at the bottom of the panel says which line to go to. Save there and come back to Godot.
+- A conversation opens in the [Script panel](script.md) along the bottom of Godot, at the line in question. Put it right there and press **Ctrl+S**.
 
 **Home** says the same in one line, with the chapters.
 
@@ -40,9 +40,9 @@ Everything here is in the workshop or only looked at. Don't save any scene.
 2. Under **Workshop**, press **▶** beside **Try things out**. The game starts and your twin welcomes you. Close it.
 3. Click **Try things out**, then **Show timelines** on the card. The workshop opens and the **Animation** panel shows the bell swinging.
 4. Click **Open location**. The 3D view shows the workshop with **WorkshopStart** selected.
-5. Click **Open conversation**. In Notepad, change `@play bell_swings` to `@play bell_swing`, save, and click back into Godot.
+5. Click **Open conversation**: the **Script** panel opens along the bottom. Now make a mistake from outside Godot: open `data/dialogue/workshop.dlg` (in the project's folder) in Notepad, change `@play bell_swings` to `@play bell_swing`, save, and click back into Godot.
 6. In a few seconds **Problems** says: *A move called “bell_swing” is played, but no location has it. Did you mean “bell_swings”?*
-7. Click that line. Notepad shows the file and the panel says which line. Put the `s` back, save, return to Godot: the problem goes.
+7. Click that line. The Script panel goes to the card, with **⚠** on its chip. Click the chip, choose **Bell swings** and press **Ctrl+S**: the problem goes.
 8. Under **Home**, click **The opening cutscene**, then **▶**. (Close the game when you've seen enough.)
 
 ## If something is wrong

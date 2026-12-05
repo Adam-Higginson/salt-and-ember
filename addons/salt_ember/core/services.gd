@@ -94,7 +94,7 @@ func show_timeline(path: String, player_path: String, move: StringName, title: S
 
 
 ## Opens the conversation [param id] at [param section], and at [param line] if
-## it's more than 0: in the Script panel, else in Notepad until there is one.
+## it's more than 0: in the Script panel, or in Notepad if there is none.
 func open_conversation(id: StringName, section: StringName = &"start", line: int = 0) -> bool:
 	var path: String = "%s/%s.dlg" % [ProblemWords.DIALOGUE, id]
 	if id.is_empty() or not FileAccess.file_exists(path):
