@@ -44,7 +44,7 @@ Cards headed **As written** hold lines the panel doesn't edit. Grey text above a
 
 ## Saving, undo and changes made elsewhere
 
-- An unsaved conversation counts like an unsaved scene: Godot asks before closing and saves it with Save All. Before playing, the Salt & Ember panel lists what isn't saved: **Save all and continue** or **Cancel**.
+- An unsaved conversation counts like an unsaved scene, from the first letter you type: words still in their box are unsaved work too, and the Salt & Ember panel's footer says so at once. Godot asks before closing and saves it with Save All. Before playing, making a checkpoint or getting updates, the panel lists what isn't saved: **Save all and continue** or **Cancel**.
 - **Ctrl+Z** inside a box you're typing in takes back typing first, then the conversation's changes.
 - If the file changes outside Godot while you have nothing unsaved, the panel just reads it again.
 - If you do have unsaved work, a yellow bar asks what to do. Nothing is overwritten until you choose:

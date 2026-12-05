@@ -34,6 +34,14 @@ func _init() -> void:
 	IslandGrass.grows_by_itself = false
 
 
+## Makes [param folder] look like the user's Studio workspace to [SeStudio],
+## which checkpoints and updates only there.
+static func make_studio_copy(folder: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder.path_join(".git/studio"))
+	var head: FileAccess = FileAccess.open(folder.path_join(".git/HEAD"), FileAccess.WRITE)
+	head.store_string("ref: refs/heads/studio\n")
+
+
 ## Removes this process's test save when the suite is freed, so runs don't
 ## leave a file each behind. Safe if there isn't one.
 static func erase_test_save() -> void:

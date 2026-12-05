@@ -21,6 +21,8 @@ var commit_typing: Callable
 
 var _undo: Array[ScriptStep] = []
 var _redo: Array[ScriptStep] = []
+# What note_typing last found.
+var _said_typing: bool = false
 # What was here before "Take theirs", so it can be had back.
 var _before_theirs: PackedByteArray = PackedByteArray()
 
@@ -42,6 +44,17 @@ static func open(file_path: String) -> SeDlgDocument:
 
 func is_dirty() -> bool:
 	return model.is_dirty or _is_typing()
+
+
+## The panel says something was typed, or a box closed. Words still in a box are
+## unsaved, so whatever shows that is told when it begins and ends, not at every
+## key.
+func note_typing() -> void:
+	var typed_now: bool = _is_typing()
+	if typed_now == _said_typing:
+		return
+	_said_typing = typed_now
+	changed.emit()
 
 
 ## Whether the file is still on disk.
