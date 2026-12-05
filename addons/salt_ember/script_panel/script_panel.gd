@@ -20,6 +20,7 @@ const COMMAND_UNDO: StringName = &"script.undo"
 const COMMAND_REDO: StringName = &"script.redo"
 const COMMAND_REDO_TOO: StringName = &"script.redo_too"
 const COMMAND_PLAY: StringName = &"script.play"
+const COMMAND_REPLAY: StringName = &"script.replay"
 const COMMAND_LINE: StringName = &"script.add_line"
 const COMMAND_CHOICE: StringName = &"script.add_choice"
 const COMMAND_PAUSE: StringName = &"script.add_pause"
@@ -50,6 +51,8 @@ var _conversation: StringName = &""
 var _section: StringName = &""
 var _selected: int = 0
 var _selected_at: int = -1
+# The card filled as playing in the running game.
+var _playing: int = 0
 var _location: String = ""
 var _built: bool = false
 var _queued: bool = false
@@ -91,6 +94,8 @@ func _init(shared: SeServices = null) -> void:
 	services.documents.reloaded.connect(_on_reloaded)
 	services.documents.conflicted.connect(_on_conflicted)
 	services.catalog.cleared.connect(_on_catalog_cleared)
+	services.link.now_changed.connect(_mark_playing)
+	services.link.broken_changed.connect(services.commands.refresh.unbind(1))
 	# Story's, and not there in every version of the workspace.
 	if services.has_signal(WANTED_SIGNAL):
 		services.connect(WANTED_SIGNAL, open_at)
@@ -252,6 +257,7 @@ func _open(id: StringName, path: String, at_section: StringName) -> bool:
 	_document = next
 	_section = &""
 	_selected = 0
+	_playing = 0
 	_comparing = false
 	_shown_key = ""
 	_publish_line()
@@ -388,6 +394,17 @@ func play() -> void:
 				% _document.title, true)
 		return
 	services.player.play(moment.id, "%s.%s" % [_conversation, _section])
+
+
+## Has the running game play its last cutscene or conversation again. It reads
+## the file, so with words not saved yet this says so rather than replay the old.
+func replay() -> void:
+	if not _commit_typing():
+		return
+	if _document != null and _document.is_dirty():
+		services.say("Not replayed: press Ctrl+S first, as Replay reads what's saved.", true)
+		return
+	services.player.replay()
 
 
 ## "Compare": the unsaved conversation against what's on disk.
@@ -584,6 +601,10 @@ func _add_commands() -> void:
 			.with_icon(&"Play")
 			.with_tooltip("start the game at this section; asks before saving")
 			.when(_writable))
+	commands.add(SeCommand.new(COMMAND_REPLAY, "Replay", replay)
+			.with_icon(&"Reload")
+			.with_tooltip("in the running game, play the last conversation again")
+			.when(_is_game_listening))
 	var adds: Array[Array] = [
 		[COMMAND_LINE, "Add a line", _flows.add_line],
 		[COMMAND_CHOICE, "Add a choice", _flows.add_choice],
@@ -628,6 +649,7 @@ func _build_toolbar() -> void:
 	_save = SeCommandButton.new(services.commands, COMMAND_SAVE, services.editor)
 	bar.add_child(_save)
 	bar.add_child(SeCommandButton.new(services.commands, COMMAND_PLAY, services.editor, true))
+	bar.add_child(SeCommandButton.new(services.commands, COMMAND_REPLAY, services.editor))
 
 
 func _connect_cards() -> void:
@@ -737,6 +759,7 @@ func _draw_cards() -> void:
 		_selected = 0
 	_publish_line()
 	_cards.select(_selected)
+	_mark_playing()
 	if _edit_next != 0:
 		_cards.edit(_edit_next)
 		_edit_next = 0
@@ -755,6 +778,27 @@ func _reveal(card_id: int) -> void:
 	var card: SeEntryCard = _cards.card_node(card_id)
 	if card != null and _scroll.is_ancestor_of(card):
 		_scroll.ensure_control_visible(card)
+
+
+# Fills the card the running game is playing, if what's shown is what it plays,
+# and brings it into view when it moves on. Never changes section by itself.
+func _mark_playing() -> void:
+	if not _built:
+		return
+	var found: int = 0
+	var now: Dictionary = services.link.now
+	if _document != null and str(now.get("conversation", "")) == String(_conversation) \
+			and str(now.get("section", "")) == String(_section):
+		found = ScriptView.card_playing(cards_now(), model(), int(str(now.get("line", 0))),
+				str(now.get("text", "")))
+	_cards.mark_now(found)
+	if found != 0 and found != _playing and not _cards.pending():
+		_reveal.call_deferred(found)
+	_playing = found
+
+
+func _is_game_listening() -> bool:
+	return services.link.running and not services.link.broken
 
 
 func _refresh_toolbar_and_commands() -> void:

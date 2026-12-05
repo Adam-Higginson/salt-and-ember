@@ -216,6 +216,85 @@ func test_cancelling_the_question_saves_and_plays_nothing() -> void:
 	assert_array(_editor.played).is_empty()
 
 
+func test_the_line_the_running_game_plays_is_filled_as_it_moves_on() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+
+	_game_says("start", 3, "First.")
+	assert_array(_marked(panel)).contains_exactly([true, false])
+	_game_says("start", 4, "Second.")
+	assert_array(_marked(panel)).contains_exactly([false, true])
+	_services.link.session_stopped()
+
+	assert_array(_marked(panel)).contains_exactly([false, false])
+
+
+func test_a_cue_the_game_waits_at_fills_its_card() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+
+	_game_says("start", 2, "")
+
+	assert_array(_marked(panel)).contains_exactly([true, false])
+
+
+func test_the_mark_follows_the_words_when_an_edit_has_moved_them() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+	panel.select_card(panel.cards_now()[0].id)
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.refresh_now()
+
+	# The game still counts the file it read, where "Second." is line 4.
+	_game_says("start", 4, "Second.")
+
+	assert_array(_marked(panel)).contains_exactly([false, false, true])
+
+
+func test_another_section_or_conversation_playing_fills_nothing() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+
+	_game_says("again", 3, "First.")
+	assert_array(_marked(panel)).contains_exactly([false, false])
+	_game_says("start", 3, "First.", "heron")
+
+	assert_array(_marked(panel)).contains_exactly([false, false])
+	assert_str(String(panel.section())).is_equal("start")
+
+
+func test_the_mark_is_kept_when_the_cards_are_drawn_again() -> void:
+	var panel: SeScriptPanel = _open()
+	_services.link.session_started()
+	_game_says("start", 4, "Second.")
+
+	panel.select_card(panel.cards_now()[0].id)
+	_run(SeScriptPanel.COMMAND_LINE)
+	panel.refresh_now()
+
+	assert_array(_marked(panel)).contains_exactly([false, false, true])
+
+
+func test_replay_asks_the_running_game_once_the_words_are_saved() -> void:
+	var panel: SeScriptPanel = _open()
+	var sent: Array[String] = []
+	_services.link.send = func(message: String, _data: Array) -> bool:
+		sent.append(message)
+		return true
+	assert_bool(_services.commands.run(SeScriptPanel.COMMAND_REPLAY)).is_false()
+	_services.link.session_started()
+
+	_run(SeScriptPanel.COMMAND_LINE)
+	_run(SeScriptPanel.COMMAND_REPLAY)
+	assert_array(sent).is_empty()
+	assert_str(_said[-1]).contains("Ctrl+S")
+	_run(SeScriptPanel.COMMAND_SAVE)
+	_run(SeScriptPanel.COMMAND_REPLAY)
+
+	assert_array(sent).contains_exactly([LinkMessages.REPLAY])
+	assert_bool(panel.document().is_dirty()).is_false()
+
+
 func test_clicking_words_opens_them_to_type_and_chooses_the_card() -> void:
 	var panel: SeScriptPanel = await _laid_out()
 	var line: DlgLine = panel.model().sections()[0].statements[2]
@@ -514,6 +593,21 @@ func _press(key: Key, ctrl: bool) -> void:
 func _cards(panel: SeScriptPanel) -> Array:
 	var cards: Array = panel.se_report()["cards"]
 	return cards
+
+
+# What the running game says it is playing, as the link hears it.
+func _game_says(section: String, line: int, text: String,
+		conversation: String = "workshop") -> void:
+	var clips: Array[Dictionary] = []
+	_services.link.receive(LinkMessages.NOW, [LinkMessages.now(conversation, section, line,
+			text, "", "", false, clips, {}, PackedStringArray())])
+
+
+# Which cards are filled as playing, in order.
+func _marked(panel: SeScriptPanel) -> Array:
+	return _cards(panel).map(func(card: Dictionary) -> bool:
+			var filled: bool = card["now"]
+			return filled)
 
 
 func _run(command: StringName) -> void:
