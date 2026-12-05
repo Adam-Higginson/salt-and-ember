@@ -100,6 +100,9 @@ static func build_theme(editor_theme: Theme) -> Theme:
 	_button(theme, &"SeButton", row_hover, base.lerp(font, 0.18), edge, font)
 	_button(theme, &"SeChip", row_hover, base.lerp(font, 0.18), edge, font, 12)
 	_button(theme, &"SeFlat", Color.TRANSPARENT, row_hover, Color.TRANSPARENT, font)
+	_button(theme, &"SeTile", row, row_hover, Color.TRANSPARENT, font)
+	_button(theme, &"SeTileSelected", base.lerp(EMBER, 0.16), base.lerp(EMBER, 0.22), EMBER, EMBER_TEXT)
+	_button(theme, &"SeTileNew", Color.TRANSPARENT, row_hover, base.lerp(font, 0.3), dim)
 	return theme
 
 

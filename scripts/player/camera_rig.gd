@@ -283,9 +283,15 @@ static func yaw_along(direction: Vector3) -> float:
 ## (width over height) wide, in degrees. The rig's camera keeps its height, so
 ## a camera that keeps its width is converted to frame the same.
 static func vertical_fov(lens: Camera3D, aspect: float) -> float:
-	if lens.keep_aspect == Camera3D.KEEP_HEIGHT or aspect <= 0.0:
-		return lens.fov
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(lens.fov) / 2.0) / aspect))
+	return upright_fov(lens.fov, lens.keep_aspect, aspect)
+
+
+## [param fov], as a lens keeping [param keep] means it, in degrees up and
+## down on a screen [param aspect] wide.
+static func upright_fov(fov: float, keep: Camera3D.KeepAspect, aspect: float) -> float:
+	if keep == Camera3D.KEEP_HEIGHT or aspect <= 0.0:
+		return fov
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) / 2.0) / aspect))
 
 
 ## Shapes the glide: [param t] runs steadily from 0 to 1 over

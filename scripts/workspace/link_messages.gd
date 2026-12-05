@@ -76,10 +76,12 @@ static func clip(name: String, position: float, length: float) -> Dictionary:
 ## [param speaker] are what's on screen, if anything; [param shot] the last
 ## [code]@shot[/code] still held; [param waiting] whether the game waits for
 ## the player to press something; [param clips] as [method clip]s; [param
-## music] and [param sounds] as [code]Audio.now_playing()[/code] says.
+## music] and [param sounds] as [code]Audio.now_playing()[/code] says; [param
+## shot_in] the scene files the held shot is inside, innermost first.
 static func now(conversation: String, section: String, line: int, text: String,
 		speaker: String, shot: String, waiting: bool, clips: Array[Dictionary],
-		music: Dictionary, sounds: PackedStringArray) -> Dictionary:
+		music: Dictionary, sounds: PackedStringArray,
+		shot_in: PackedStringArray = PackedStringArray()) -> Dictionary:
 	return {
 		"conversation": conversation,
 		"section": section,
@@ -91,6 +93,7 @@ static func now(conversation: String, section: String, line: int, text: String,
 		"clips": clips,
 		"music": music,
 		"sounds": Array(sounds),
+		"shot_in": Array(shot_in),
 	}
 
 

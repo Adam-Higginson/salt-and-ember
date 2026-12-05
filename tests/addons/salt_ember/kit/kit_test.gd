@@ -127,6 +127,33 @@ func test_a_long_tile_name_is_broken_between_words() -> void:
 	assert_str(SeBrowser.tile_text("Weathervanes")).is_equal("Weathervanes")
 
 
+func test_the_name_prompt_can_start_from_a_name() -> void:
+	var prompt: SeNamePrompt = auto_free(SeNamePrompt.new())
+	add_child(prompt)
+	prompt.named.connect(_picked.append)
+
+	prompt.ask(null, "Rename the section", "Rename", Callable(), "", "at_the_door")
+
+	assert_str(str(prompt.se_report()["text"])).is_equal("at_the_door")
+	assert_bool(prompt.accept()).is_true()
+	assert_array(_picked).contains_exactly(["at_the_door"])
+
+
+func test_a_switch_can_start_on_a_part_without_saying_so() -> void:
+	var switch: SeSegments = auto_free(SeSegments.new())
+	add_child(switch)
+	switch.add_part(&"line", "Line's shot")
+	switch.add_part(&"live", "Live")
+	switch.chosen.connect(func(id: StringName) -> void: _picked.append(String(id)))
+
+	switch.select(&"line")
+	assert_array(_picked).is_empty()
+	assert_str(str(switch.se_report()["current"])).is_equal("Line's shot")
+
+	switch.choose(&"live")
+	assert_array(_picked).contains_exactly(["live"])
+
+
 func _ids(items: Array[SePickerItem]) -> Array[String]:
 	var found: Array[String] = []
 	for item: SePickerItem in items:

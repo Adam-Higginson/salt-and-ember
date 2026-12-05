@@ -300,13 +300,14 @@ Each item lists its riskiest part. Do that first, with the fallback named.
   - every message in plain words, opening the place it's about.
 - **Studio (#350):** see "Studio" above.
 - **Direct (#351):** the three risky parts have been tried; see "Direct: what the spikes found" at the end.
-  - **Shots** in the open location, with pictures, taken as the list needs them (rendering on click isn't needed).
-  - **Look through**, through Godot's own camera Preview, which draws the game's frame.
-  - **Shot actions:** Set to my view, and New shot from my view. A new shot is a Camera3D in `shots`, named from a typed title; the title is kept as node metadata.
-  - **The monitor:** the selected line's shot, or Live, which follows the shot named by Now playing and is rendered in the editor, not streamed.
-  - **Marks:** new mark here, and go there.
-  - **People:** select, put at a mark, and ▶ performance preview in the editor, restored on stop. It plays in the open scene (see the spike results); no preview world is needed.
-  - **Timelines:** open in the Animation panel with the clip selected. A new move goes in the location's own library.
+  - **Shots** in the open location, with pictures, taken as the list needs them (rendering on click isn't needed). The selection card says what moves a shot and where a conversation uses it.
+  - **Look through**, through Godot's own camera Preview, which draws the game's frame. Godot's Preview cuts the sides off a view narrower than 16:9 (the usual half-width window), so there the workspace draws the shot's own picture in the frame. A marker shot shows that picture until you move your view.
+  - **The game's frame** is over the view whenever Direct is on screen, so you can see what a new shot will hold. Hiding it is remembered.
+  - **Shot actions:** Set to my view, and New shot from my view. A new shot is a Camera3D in `shots`, named from a typed title; the title is kept as node metadata. Both take the lens that holds what was inside the frame. A marker shot has no lens of its own: Set to my view moves it and says the game's lens is kept.
+  - **The monitor:** the selected line's shot, or Live, which follows the shot named by Now playing and is rendered in the editor, not streamed. A shot a move moves can be scrubbed.
+  - **Marks:** new mark here (on the floor in the middle of the view, looking past people, facing you), and go there.
+  - **People:** select, put at a mark, and ▶ performance preview in the editor, restored on stop. It plays in the open scene (see the spike results); no preview world is needed. The lantern and people inside another scene aren't offered a mark.
+  - **Timelines:** open in the Animation panel with the clip selected. A new move goes in the location's own library; with a shot selected it starts as a push-in on it.
   - **The runtime change:** `@shot` accepts Camera3D shots, and the rig copies their FOV.
 - **Script (#352):**
   - **(a) The model.** `.dlg` is a list of lines, each with its kind. Unknown text is kept raw.
@@ -343,6 +344,8 @@ Each item lists its riskiest part. Do that first, with the fallback named.
   - terrain tools one click away (selects the Terrain3D node).
 
 ## Direct: what the spikes found (#351)
+
+These are the findings the area was built from. Where its advice differs from the **Direct** bullets above, the bullets say what was built.
 
 Measured on 4 December 2026 in a real editor (Godot 4.7.2, Forward+, D3D12), on `home_waters` (10 cameras and shots) and the ship (31). Taken over runs before and after the workspace plugin landed, often with other editors and a game running, so read the times as high rather than low. To run them again: open `tools/workspace/spike_all.gd`, File > Run (about two minutes; nothing is saved).
 

@@ -6,7 +6,8 @@ func test_now_says_everything_the_dock_shows() -> void:
 	var clips: Array[Dictionary] = [LinkMessages.clip("walk", 0.5, 2.0)]
 
 	var now: Dictionary = LinkMessages.now("intro", "go", 12, "Hello.", "heron", "wide", true,
-			clips, {"track": "theme"}, PackedStringArray(["gull"]))
+			clips, {"track": "theme"}, PackedStringArray(["gull"]),
+			PackedStringArray(["res://room.tscn"]))
 
 	assert_dict(now).is_equal({
 		"conversation": "intro",
@@ -19,6 +20,7 @@ func test_now_says_everything_the_dock_shows() -> void:
 		"clips": [{"name": "walk", "pos": 0.5, "length": 2.0}],
 		"music": {"track": "theme"},
 		"sounds": ["gull"],
+		"shot_in": ["res://room.tscn"],
 	})
 
 

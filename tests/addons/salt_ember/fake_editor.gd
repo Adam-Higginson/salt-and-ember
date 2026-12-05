@@ -9,8 +9,19 @@ var unsaved_scenes: bool = false
 var opened: Array[String] = []
 var screens: Array[String] = []
 var selected: Node = null
-var cameras: Array[Camera3D] = []
+## The changes made, so a test can undo and redo them.
+var history: UndoRedo = UndoRedo.new()
+## The 3D view: its camera (a test makes one) and size.
+var camera: Camera3D = null
+var size_of_view: Vector2 = Vector2(1280, 720)
+## The view's overlay panel and Preview box, if a test gives them.
+var panel: Control = null
+var preview_tick: CheckBox = null
+## Where a look into the open location comes down, or null.
 var hit: Variant = null
+## The nodes the last [method ground_hit] was told to look through.
+var looked_through: Array[Node] = []
+var cameras: Array[Camera3D] = []
 var shown_files: Array[String] = []
 var previews_asked: Array[String] = []
 var added: Array[String] = []
@@ -32,8 +43,6 @@ var scripts_edited: Array[String] = []
 var resources_edited: Array[String] = []
 var text_files: Array[String] = []
 var animations_shown: Array[StringName] = []
-## The changes made, so a test can undo and redo them.
-var history: UndoRedo = null
 ## Each [label, target, do method, undo method, args] put in the undo history.
 var undoables: Array[Array] = []
 var files_updated: Array[String] = []
@@ -174,6 +183,38 @@ func show_animation(player: AnimationPlayer, move: StringName) -> void:
 
 func has_unsaved_scenes() -> bool:
 	return unsaved_scenes
+
+
+func commit_scene(change: SceneChange) -> void:
+	change.apply_to(_history())
+
+
+func view_camera() -> Camera3D:
+	return camera
+
+
+func view_size() -> Vector2:
+	return size_of_view
+
+
+func view_panel() -> Control:
+	return panel
+
+
+func add_over_view(over: Control) -> bool:
+	if panel == null:
+		return false
+	panel.add_child(over)
+	return true
+
+
+func preview_box() -> CheckBox:
+	return preview_tick
+
+
+func ground_hit(_from: Vector3, _direction: Vector3, through: Array[Node] = []) -> Variant:
+	looked_through = through
+	return hit
 
 
 func view_cameras() -> Array[Camera3D]:

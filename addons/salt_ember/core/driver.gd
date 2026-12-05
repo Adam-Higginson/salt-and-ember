@@ -11,16 +11,16 @@ extends Node
 ## Requests, by [code]do[/code]:
 ## state; show (bring the dock forward); area {id}; command {id};
 ## press {label}; row {title, action?}; type {text}; choose {id} (in whichever
-## picker or chooser is up, else the location one);
+## picker or chooser is up, else the location one); name {text, placeholder?}
+## (types into an area's name prompt or a name row on screen, and accepts);
 ## tile {title, action?: activate} (a picture grid's tile); search {text} (the
 ## grid's search); drag {title, warp?} (a tile, with the mouse, into the 3D
 ## view: Godot takes the drop only where the real pointer is, so warp borrows it);
 ## open {scene}; select {node}; window {width, height, x?};
 ## key {keys, target?: editor | picker}, a real key press such as
 ## "Alt+Shift+E" or "Ctrl+Z" put through Godot's own input handling;
-## screenshot {path, target: editor | dock | picker | a panel's id};
+## screenshot {path, target: editor | dock | picker | popup | a panel's id};
 ## panel {id} (brings a bottom panel up; press, row and state see it too);
-## name {text, placeholder?} (types a name into a name row on screen);
 ## nudge {node} (moves it a little, undoably) and undo, to try the unsaved
 ## state. Neither saves anything. focus does what coming back to the editor
 ## does (files changed outside are noticed).
@@ -202,6 +202,16 @@ func _do(request: Dictionary) -> String:
 	return ""
 
 
+# The name prompt that is up, or null.
+func _open_prompt() -> SeNamePrompt:
+	for root: Node in _roots():
+		for node: Node in root.find_children("*", "PopupPanel", true, false):
+			var prompt: SeNamePrompt = node as SeNamePrompt
+			if prompt != null and prompt.visible:
+				return prompt
+	return null
+
+
 func _press(label: String) -> String:
 	for root: Node in _roots():
 		for node: Node in root.find_children("*", "Button", true, false):
@@ -232,8 +242,15 @@ func _roots() -> Array[Node]:
 	return found
 
 
-# Types a name into a name row on screen, and gives it.
+# Types a new thing's name into the open prompt, or else a name row on
+# screen, and gives it.
 func _name(text: String, placeholder: String) -> String:
+	var prompt: SeNamePrompt = _open_prompt()
+	if prompt != null:
+		prompt.write(text)
+		if not prompt.accept():
+			return "That name won't do: %s" % prompt.se_report()["problem"]
+		return ""
 	for root: Node in _roots():
 		for node: Node in root.find_children("*", "HBoxContainer", true, false):
 			var row: SeNameRow = node as SeNameRow
@@ -420,6 +437,13 @@ func _screenshot(path: String, target: String) -> String:
 		window = _picker()
 		if not window.visible:
 			return "The picker isn't open."
+	elif target == "popup":
+		# Whatever an area has open: a name prompt or a chooser.
+		window = _open_prompt()
+		if window == null:
+			window = _picker()
+		if not window.visible:
+			return "Nothing is open."
 	elif target.ends_with("_popup") and _panels.has(target.trim_suffix("_popup")):
 		var popup: Variant = _panels[target.trim_suffix("_popup")].call(&"se_popup")
 		if not popup is Window:

@@ -4,6 +4,10 @@ extends RefCounted
 ## The one place the workspace talks to [EditorInterface]. Everything else
 ## asks this, so tests can give it a stand-in and run outside the editor.
 
+## The least a surface's normal points up to be something to stand on.
+const FLOOR_NORMAL: float = 0.7
+## How far back from a wall [method ground_hit] looks down, metres.
+const STEP_BACK: float = 0.4
 ## How the Game tab's embed tick box starts its text.
 const GAME_EMBED_ITEM: String = "Embed Game"
 
@@ -293,6 +297,115 @@ func game_window_menu() -> PopupMenu:
 					_game_menu = popup
 					return popup
 	return null
+
+
+## Performs [param change] on the open scene as one step of Godot's own undo,
+## so Ctrl+Z, the unsaved mark and Save work as for anything done by hand.
+func commit_scene(change: SceneChange) -> void:
+	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	undo.create_action(change.title, UndoRedo.MERGE_DISABLE, edited_root())
+	for step: SceneChange.Step in change.does:
+		match step.kind:
+			SceneChange.Step.Kind.PROPERTY:
+				undo.add_do_property(step.object, step.name, step.args[0])
+			SceneChange.Step.Kind.METHOD:
+				undo.callv(&"add_do_method", [step.object, step.name] + step.args)
+			SceneChange.Step.Kind.REFERENCE:
+				undo.add_do_reference(step.object)
+	for step: SceneChange.Step in change.undoes:
+		match step.kind:
+			SceneChange.Step.Kind.PROPERTY:
+				undo.add_undo_property(step.object, step.name, step.args[0])
+			SceneChange.Step.Kind.METHOD:
+				undo.callv(&"add_undo_method", [step.object, step.name] + step.args)
+			SceneChange.Step.Kind.REFERENCE:
+				undo.add_undo_reference(step.object)
+	undo.commit_action()
+
+
+## The camera of the first 3D view: what you're looking from. Null if none.
+func view_camera() -> Camera3D:
+	return EditorInterface.get_editor_viewport_3d(0).get_camera_3d()
+
+
+## The first 3D view's size.
+func view_size() -> Vector2:
+	return Vector2(EditorInterface.get_editor_viewport_3d(0).size)
+
+
+## The control the first 3D view is drawn in, for something drawn over it. Null
+## if the editor isn't laid out as expected.
+func view_panel() -> Control:
+	var container: Node = EditorInterface.get_editor_viewport_3d(0).get_parent()
+	return container.get_parent() as Control if container != null else null
+
+
+## Draws [param over] on the first 3D view, under Godot's own buttons on it.
+## False if there's no view to put it on.
+func add_over_view(over: Control) -> bool:
+	var panel: Control = view_panel()
+	if panel == null:
+		return false
+	# The buttons (Perspective, Preview) sit in a plain control over the
+	# picture: first in that, [param over] is drawn above the picture only.
+	var holder: Node = preview_box()
+	while holder != null and holder.get_parent() != panel:
+		holder = holder.get_parent()
+	if holder != null and holder.get_class() == "Control":
+		holder.add_child(over)
+		holder.move_child(over, 0)
+	else:
+		panel.add_child(over)
+	return true
+
+
+## The view's own "Preview" tick box, shown while a camera is selected: looking
+## through it is ticking this. Null if it can't be found (Godot's insides, so a
+## new version may move it).
+func preview_box() -> CheckBox:
+	var panel: Control = view_panel()
+	if panel == null:
+		return null
+	for node: Node in panel.find_children("*", "CheckBox", true, false):
+		var box: CheckBox = node as CheckBox
+		if box.text == "Preview":
+			return box
+	return null
+
+
+## Where someone could stand along a line from [param from] towards [param
+## direction] in the open location, or null: the first solid thing it meets, or
+## the ground below it if that is a wall or a side. The bodies of [param
+## through] (people) are looked through.
+func ground_hit(from: Vector3, direction: Vector3, through: Array[Node] = []) -> Variant:
+	var root: Node3D = edited_root() as Node3D
+	if root == null:
+		return null
+	var skip: Array[RID] = []
+	for node: Node in through:
+		var inside: Array[Node] = node.find_children("*", "CollisionObject3D", true, false)
+		inside.append(node)
+		for body: Node in inside:
+			if body is CollisionObject3D:
+				skip.append((body as CollisionObject3D).get_rid())
+	var along: Vector3 = direction.normalized()
+	var met: Dictionary = _ray(root, from, from + along * 100.0, skip)
+	if met.is_empty():
+		return null
+	var normal: Vector3 = met["normal"]
+	if normal.y >= FLOOR_NORMAL:
+		return met["position"]
+	# Step back towards the viewer, clear of the side, and look down.
+	var at: Vector3 = met["position"]
+	var above: Vector3 = at - along * STEP_BACK
+	return _ray(root, above, above + Vector3.DOWN * 100.0, skip).get("position")
+
+
+# What the segment from [param from] to [param to] meets first, as
+# [method PhysicsDirectSpaceState3D.intersect_ray] says it.
+static func _ray(root: Node3D, from: Vector3, to: Vector3, skip: Array[RID]) -> Dictionary:
+	return root.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, skip))
 
 
 func _run_change(change: Callable) -> void:
