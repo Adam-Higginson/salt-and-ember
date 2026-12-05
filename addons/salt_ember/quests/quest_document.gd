@@ -54,6 +54,8 @@ func save() -> Error:
 		_disk_hash = _hash_of(path)
 		_saved_state = state_of(quest)
 		changed.emit()
+		# As any document says it, so the story is checked again.
+		written.emit(self)
 	return error
 
 

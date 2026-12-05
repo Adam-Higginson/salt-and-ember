@@ -73,7 +73,7 @@ Don't save at the end if you don't want to keep it. The quest file itself is wri
 7. Click **Look in the crate** on the left, press **Add** beside **Complete when**, and choose your new point under **Use something here**.
 8. Press **Ctrl+Z**: the condition goes. **Ctrl+Y**: it comes back.
 9. Press **Save quest**, and **Ctrl+S** for the location.
-10. With **Look in the crate** still chosen, press **▶ Play this stage**. The game starts in the workshop with the first stage already done. Walk to the crate and press **E**: the stage finishes, and the quest with it.
+10. With **Look in the crate** still chosen, press **▶ Play this stage**. The game starts in the workshop with the first stage already done. Walk to the crate and press **E** (the prompt on screen names the right mouse button; both work): the stage finishes, and the quest with it. **F1** shows what the quest did.
 
 ## Known limits
 
