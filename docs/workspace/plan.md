@@ -75,14 +75,14 @@ A large increment goes in two or three PRs, each usable on its own.
 
 | Issue | Piece | PRs | State |
 |---|---|---|---|
-| #349 | Foundation: plugin, dock, kit, services, test driver, workshop | | Started |
-| #350 | Frame: (a) game side, (b) Studio tooling, (c) the areas | | (a) and (b) started |
-| #351 | Direct: (a) engine side and spikes, (b) the area | | (a) started |
-| #352 | Script: (a) lossless dialogue model, (b) the panel | | (a) started |
-| #353 | Audio: (a) runtime, (b) the area | | (a) started |
-| #354 | Quests: stages, conditions, interaction points, stage previews | | Phase 2 |
-| #355 | World: locations, characters, props, assets, light and weather | | Phase 2 |
-| #356 | Polish and end-to-end acceptance | | Phase 3 |
+| #349 | Foundation: plugin, dock, kit, services, test driver, workshop | #365, #366, #369 | Done |
+| #350 | Frame: (a) game side, (b) Studio tooling, (c) the areas | #360, #363, #364, #367, #373, #378, #379, #382, #385, #386 | Done |
+| #351 | Direct: (a) engine side and spikes, (b) the area | #359, #368, #370, #376 | Done |
+| #352 | Script: (a) lossless dialogue model, (b) the panel | #362, #375, #380, #383, #390, #399 | Done |
+| #353 | Audio: (a) runtime, (b) the area | #361, #372, #381, #384, #388, #397 | Done |
+| #354 | Quests: stages, conditions, interaction points, stage previews | #371, #377, #387 | Done |
+| #355 | World: locations, characters, props, assets, light and weather | #374 | Done |
+| #356 | Polish and end-to-end acceptance | #389, #391 to #396, #398, #400 | In progress: start-up, then part B and the acceptance |
 
 ## Increment reports
 
@@ -108,6 +108,13 @@ Done in the editor workspace, in the workshop location:
 This is recorded with screenshots as evidence that the parts work together. After it, the user directs the real opening with the workspace.
 
 ## Decisions made
+
+- 5 Dec 2026, overnight: the user asked for autonomous work through the night ("continue until the entire programme is complete").
+  - Workers merge `main` into their branch instead of rebasing, with no force-pushes.
+  - Programme PRs still merge under the standing approval above.
+- 5 Dec 2026: when Codex is at its usage limit, a fresh Claude reviewer stands in: Opus for saving and Studio, Sonnet otherwise.
+- 5 Dec 2026: Audio's music cues on timelines were built rather than dropped, because the agreed scope isn't cut.
+- 5 Dec 2026: start-up is brought under budget by thin area scripts that load their pages when first wanted.
 
 - 4 Dec 2026: two Sonnet workers beside the coordinator. Later the same day the user lifted the cap: as many as there is independent work.
 - 4 Dec 2026: programme PRs merge after CI and Codex (the standing approval above).

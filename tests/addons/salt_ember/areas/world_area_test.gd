@@ -33,7 +33,7 @@ func test_with_no_location_it_says_so_and_offers_one() -> void:
 
 
 func test_a_character_is_placed_where_the_view_looks_facing_it() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.choose(_world().character(&"twin"))
 
 	assert_bool(_services.commands.run(SeWorldArea.PLACE_CENTRE)).is_true()
@@ -48,7 +48,7 @@ func test_a_character_is_placed_where_the_view_looks_facing_it() -> void:
 
 
 func test_the_card_and_the_tile_say_who_is_already_here() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.show_page(SeWorldArea.ADD)
 	await _settle()
 	assert_bool(_find_browser(area).select("Your twin")).is_true()
@@ -63,7 +63,7 @@ func test_the_card_and_the_tile_say_who_is_already_here() -> void:
 
 
 func test_a_prop_goes_into_the_selected_group_at_a_mark() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	_editor.selected = _room.get_node(^"Props")
 	area.choose(_world().asset(&"greybox", CRATE))
 
@@ -77,7 +77,7 @@ func test_a_prop_goes_into_the_selected_group_at_a_mark() -> void:
 
 
 func test_a_hanging_prop_rests_on_the_floor_rather_than_under_it() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.choose(_world().asset(&"greybox", LANTERN))
 
 	assert_bool(_services.commands.run(SeWorldArea.PLACE_MARK)).is_true()
@@ -88,7 +88,7 @@ func test_a_hanging_prop_rests_on_the_floor_rather_than_under_it() -> void:
 
 
 func test_only_the_page_shown_is_pressed() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 
 	area.show_page(SeWorldArea.LOOK)
 
@@ -101,14 +101,14 @@ func test_only_the_page_shown_is_pressed() -> void:
 
 
 func test_a_material_cannot_be_placed() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.choose(_world().assets(&"materials")[0])
 
 	assert_bool(_services.commands.find(SeWorldArea.PLACE_CENTRE).is_enabled()).is_false()
 
 
 func test_only_somebody_with_a_scene_of_their_own_can_be_dragged() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.show_page(SeWorldArea.ADD)
 	await _settle()
 	var browser: SeBrowser = _find_browser(area)
@@ -120,7 +120,7 @@ func test_only_somebody_with_a_scene_of_their_own_can_be_dragged() -> void:
 
 
 func test_a_tile_drags_as_a_file_the_3d_view_takes() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.show_page(SeWorldArea.ADD)
 	await _settle()
 	var browser: SeBrowser = _find_browser(area)
@@ -133,7 +133,7 @@ func test_a_tile_drags_as_a_file_the_3d_view_takes() -> void:
 
 
 func test_materials_are_pictured_by_godot_itself() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	var material: String = _world().assets(&"materials")[0].path
 
 	area.picture(material, func(_picture: Texture2D) -> void: pass)
@@ -143,7 +143,7 @@ func test_materials_are_pictured_by_godot_itself() -> void:
 
 
 func test_a_sky_is_previewed_and_applied_only_when_asked() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	var air: WorldEnvironment = _room.get_node(^"Air") as WorldEnvironment
 	var own: Environment = air.environment
 	area.show_page(SeWorldArea.LOOK)
@@ -165,7 +165,7 @@ func test_a_sky_is_previewed_and_applied_only_when_asked() -> void:
 
 
 func test_stopping_a_preview_puts_the_banner_away() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.show_page(SeWorldArea.LOOK)
 	await _settle()
 	area.preview_look(_look(area, "sky:home_dusk"))
@@ -178,7 +178,7 @@ func test_stopping_a_preview_puts_the_banner_away() -> void:
 
 
 func test_a_location_with_no_weather_says_so_and_offers_the_sea() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	area.show_page(SeWorldArea.LOOK)
 	await _settle()
 
@@ -188,7 +188,7 @@ func test_a_location_with_no_weather_says_so_and_offers_the_sea() -> void:
 
 
 func test_the_painted_look_is_added_then_turned_off() -> void:
-	var area: SeWorldArea = await _in_the_room()
+	var area: SeWorldPanel = await _in_the_room()
 	assert_bool(area.painted_here()).is_false()
 
 	_services.commands.run(SeWorldArea.PAINTED_HERE)
@@ -211,7 +211,7 @@ func test_no_sculpted_ground_offers_the_location_that_has_it() -> void:
 
 
 # A room with a sky, a group for props and a mark, open in the stand-in editor.
-func _in_the_room() -> SeWorldArea:
+func _in_the_room() -> SeWorldPanel:
 	_room = auto_free(Node3D.new())
 	_room.name = "Room"
 	_room.scene_file_path = ROOM
@@ -235,7 +235,7 @@ func _in_the_room() -> SeWorldArea:
 	_editor.hit = Vector3(1, 0, -2)
 	_editor.root = _room
 	_editor.root_path = ROOM
-	var area: SeWorldArea = await _show()
+	var area: SeWorldPanel = await _show()
 	_services.location_opened(ROOM)
 	await _settle()
 	return area
@@ -247,13 +247,13 @@ func _add(parent: Node, node_name: String, node: Node) -> void:
 	node.owner = _room
 
 
-func _show() -> SeWorldArea:
+func _show() -> SeWorldPanel:
 	_view = auto_free(SeDockView.new(_services))
 	_view.size = Vector2(420, 900)
 	add_child(_view)
 	_services.show_area(WORLD)
 	await _settle()
-	return _view.area(WORLD) as SeWorldArea
+	return (_view.area(WORLD) as SeWorldArea).loaded() as SeWorldPanel
 
 
 func _settle() -> void:
@@ -273,7 +273,7 @@ func _world() -> SeCatalogWorld:
 	return SeCatalogWorld.of(_services.catalog)
 
 
-func _look(area: SeWorldArea, id: String) -> WorldLook:
+func _look(area: SeWorldPanel, id: String) -> WorldLook:
 	for look: WorldLook in WorldLooks.for_scene(_room, _world().skies()):
 		if look.id == id:
 			return look
@@ -281,7 +281,7 @@ func _look(area: SeWorldArea, id: String) -> WorldLook:
 	return null
 
 
-func _find_browser(area: SeWorldArea) -> SeBrowser:
+func _find_browser(area: SeWorldPanel) -> SeBrowser:
 	for node: Node in area.find_children("*", "VBoxContainer", true, false):
 		if node is SeBrowser:
 			return node as SeBrowser

@@ -38,37 +38,9 @@ func _init(shared: SeServices) -> void:
 	services.workspace.changed.connect(_emit)
 	services.history_changed.connect(_emit)
 	services.documents.changed.connect(_emit)
-	services.point_wanted.connect(_on_point_wanted)
+	services.point_wanted.connect(on_point_wanted)
 	# Choosing another quest or stage changes what the buttons can do.
 	changed.connect(services.commands.refresh)
-
-
-## Adds the quest commands. Every button in the section and the panel that
-## does something routine runs one of these. Methods, not lambdas: a lambda
-## holds on to the desk, which holds the commands, and neither would ever go.
-func register(commands: SeCommands) -> void:
-	commands.add(SeCommand.new(&"quest.new", "New quest", _ask.bind(&"quest_name"))
-			.with_icon(&"Add"))
-	commands.add(SeCommand.new(&"quest.open", "Open quest", _open_panel)
-			.with_icon(&"Edit").when(_has_quest))
-	commands.add(SeCommand.new(&"quest.save", "Save quest", _save_and_say)
-			.with_icon(&"Save").when(_can_save))
-	commands.add(SeCommand.new(&"quest.play_stage", "Play this stage", _play_chosen_stage)
-			.with_icon(&"Play")
-			.with_tooltip("start the game here, saving first")
-			.when(_can_play_stage))
-	commands.add(SeCommand.new(&"quest.add_stage", "Add stage", _ask.bind(&"stage_name"))
-			.with_icon(&"Add").when(_has_quest))
-	commands.add(SeCommand.new(&"quest.add_check", "Add check", _ask.bind(&"check"))
-			.with_icon(&"Add").when(_can_add_check))
-	commands.add(SeCommand.new(&"quest.add_action", "Add action", _ask.bind(&"action"))
-			.with_icon(&"Add").when(_has_quest))
-	commands.add(SeCommand.new(&"quest.new_point", "New interaction point", _new_point_and_show)
-			.with_icon(&"Add")
-			.with_tooltip("on the part selected in the location")
-			.when(_has_location))
-	commands.add(SeCommand.new(&"quest.show_point", "Show in scene", show_point)
-			.with_icon(&"Search").when(_can_show_point))
 
 
 ## Selects the chosen point in the location.
@@ -707,22 +679,22 @@ func _emit() -> void:
 	changed.emit()
 
 
-func _open_panel() -> void:
+func open_panel() -> void:
 	services.show_panel(PANEL)
 
 
 # A problem with an interaction point was opened: the panel is where it's fixed.
-func _on_point_wanted(path: String) -> void:
+func on_point_wanted(path: String) -> void:
 	choose_point(path)
-	_open_panel()
+	open_panel()
 
 
-func _save_and_say() -> void:
+func save_and_say() -> void:
 	var said: String = save()
 	services.say(said, not said.begins_with("Saved"))
 
 
-func _new_point_and_show() -> void:
+func new_point_and_show() -> void:
 	var error: String = new_point()
 	if error.is_empty():
 		services.show_panel(PANEL)
@@ -730,11 +702,11 @@ func _new_point_and_show() -> void:
 		services.say(error, true)
 
 
-func _play_chosen_stage() -> void:
+func play_chosen_stage() -> void:
 	play_stage(quest_id, stage_id)
 
 
-func _can_play_stage() -> bool:
+func can_play_stage() -> bool:
 	return view == View.STAGE and stage() != null and moment_for(quest_id, stage_id) != null
 
 
@@ -742,28 +714,29 @@ static func _play_at_key(id: StringName) -> StringName:
 	return StringName("quest_play_from.%s" % id)
 
 
-func _has_quest() -> bool:
+func has_quest() -> bool:
 	return quest() != null
 
 
-func _can_save() -> bool:
+func can_save() -> bool:
 	return quest() != null and is_unsaved(quest().id)
 
 
-func _can_add_check() -> bool:
+func can_add_check() -> bool:
 	if view == View.STAGE and stage() != null and SeQuestDocument.has_own_file(stage()):
 		return false
 	return view != View.POINT and quest() != null
 
 
-func _has_location() -> bool:
+func has_location() -> bool:
 	return services.editor.edited_root() != null
 
 
-func _can_show_point() -> bool:
+func can_show_point() -> bool:
 	return view == View.POINT and point() != null
 
 
-func _ask(what: StringName) -> void:
+## Brings up the Quest panel to ask for [param what].
+func ask(what: StringName) -> void:
 	services.show_panel(PANEL)
 	asked.emit(what)

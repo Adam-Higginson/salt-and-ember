@@ -33,14 +33,19 @@ func before_test() -> void:
 	_open_location()
 	_services = SeServices.new(_editor)
 	_services.location_opened("res://scenes/workshop/workshop.tscn")
-	_desk = SeQuestDesk.new(_services)
+	# The section is what adds the quest commands.
+	var script: GDScript = load("res://addons/salt_ember/quests/quests_section.gd")
+	var section: Node = auto_free(script.new())
+	section.call(&"setup", _services)
+	_desk = section.call(&"desk")
 	_desk.registry_path = _registry
 	_desk.catalog().folder = _folder
-	_desk.register(_services.commands)
 
 
 func after_test() -> void:
 	_editor.forget_history()
+	# Frees the Quest panel's place.
+	_services.shutdown()
 	for quest_file: String in DirAccess.get_files_at(_folder):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_folder.path_join(quest_file)))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(_folder))
@@ -181,6 +186,7 @@ func test_a_point_with_something_wrong_opens_the_quest_panel_on_it() -> void:
 	assert_int(_desk.view).is_equal(SeQuestDesk.View.POINT)
 	assert_str(_desk.point_path).is_equal(path)
 	assert_array(asked).contains_exactly([SeQuestDesk.PANEL])
+	# Frees the Quest panel it opened, before leftovers are counted.
 	_services.shutdown()
 
 
@@ -329,6 +335,8 @@ func test_with_no_moment_here_playing_asks_where_to_start() -> void:
 	for item: SePickerItem in _desk.moment_choices():
 		offered.append(item.id)
 	assert_array(offered).contains(["workshop", "home_ashore"])
+	# Frees the Quest panel it opened, before leftovers are counted.
+	_services.shutdown()
 
 
 func test_a_quest_changed_outside_can_be_kept_or_taken() -> void:
