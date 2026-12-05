@@ -151,6 +151,10 @@ func change_speaker(card_id: int, anchor: Control) -> void:
 	if line == null:
 		return
 	var items: Array[SePickerItem] = _people_items("=")
+	# No line is ever yours: you're offered for walking and looking only.
+	for index: int in range(items.size() - 1, -1, -1):
+		if items[index].id == "=player":
+			items.remove_at(index)
 	_ask(items, func(value: String) -> void:
 			_panel.apply(ScriptEdits.speaker(_panel.model(), card_id, StringName(value))),
 			anchor)
@@ -454,7 +458,7 @@ func _people_items(prefix: String) -> Array[SePickerItem]:
 	var around_title: String = "In %s" % _where()
 	for id: StringName in titles:
 		if speaking.has(id):
-			items.append(SePickerItem.new(prefix + String(id), titles[id], "Speaking here",
+			items.append(SePickerItem.new(prefix + String(id), titles[id], "Has lines",
 					String(id)))
 		elif there.has(id):
 			around.append(SePickerItem.new(prefix + String(id), titles[id], around_title,

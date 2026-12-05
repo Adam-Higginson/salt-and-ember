@@ -130,6 +130,30 @@ func test_it_takes_a_share_of_the_panel_and_never_makes_it_bigger_than_it_was() 
 			.is_equal(float(SeStyle.px(SeScriptPanel.MIN_HEIGHT)))
 
 
+func test_a_short_panel_shrinks_the_picture_to_keep_the_caption_in_view() -> void:
+	var panel: SeScriptPanel = _open()
+	_pick(panel, 1)
+	var side: Control = _monitor_side(panel)
+	var monitor: SeMonitor = side.get_child(0) as SeMonitor
+	panel.size = Vector2(1100.0, 900.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var picture: Control = monitor.find_children("*", "AspectRatioContainer", true, false)[0]
+	var full: float = picture.size.y
+
+	panel.size = Vector2(1100.0, SeStyle.px(SeScriptPanel.MIN_HEIGHT))
+	for frame: int in 4:
+		await get_tree().process_frame
+
+	assert_float(picture.size.y).is_less(full)
+	assert_float(monitor.get_combined_minimum_size().y).is_less_equal(side.size.y)
+
+	panel.size = Vector2(1100.0, 900.0)
+	for frame: int in 4:
+		await get_tree().process_frame
+	assert_float(picture.size.y).is_equal(full)
+
+
 func test_who_is_in_the_location_is_offered_before_everyone_else() -> void:
 	var panel: SeScriptPanel = _open()
 	_pick(panel, 1)
@@ -145,10 +169,28 @@ func test_who_is_in_the_location_is_offered_before_everyone_else() -> void:
 		groups[str(item["label"])] = group
 		if not order.has(group):
 			order.append(group)
-	assert_str(groups["Your twin"]).is_equal("Speaking here")
+	assert_str(groups["Your twin"]).is_equal("Has lines")
 	assert_str(groups["Gardener"]).is_equal("In Workshop")
 	assert_str(groups["Fisherman"]).is_equal("Everyone")
-	assert_array(Array(order)).contains_exactly(["Speaking here", "In Workshop", "Everyone"])
+	assert_array(Array(order)).contains_exactly(["Has lines", "In Workshop", "Everyone"])
+	# Nobody's lines are yours.
+	assert_bool(groups.has("You")).is_false()
+
+
+func test_a_long_command_is_shortened_on_its_chip_and_whole_on_hover() -> void:
+	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
+	file.store_string("~ start\n@say_in 2.5 heron 2.6 Back away from the rail.\ntwin: Hm.\n")
+	file.close()
+	var panel: SeScriptPanel = _open()
+
+	var chip: SeChip = null
+	for node: Node in panel.card_view().find_children("*", "", true, false):
+		if node is SeChip and (node as SeChip).text.begins_with("Say"):
+			chip = node as SeChip
+
+	assert_int(chip.text.length()).is_less_equal(SeScriptCards.CHIP_LETTERS)
+	assert_str(chip.text).ends_with("…")
+	assert_str(chip.tooltip_text).contains("Back away from the rail.")
 
 
 func _open() -> SeScriptPanel:

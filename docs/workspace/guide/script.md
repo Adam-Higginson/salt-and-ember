@@ -27,23 +27,24 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 
 The picture beside the cards. Click a card to see its shot.
 
-- **Line's shot:** the camera the line is seen from, going by the camera cuts above it in the same section (a cut on the card itself counts). With no cut yet, it says so.
+- **Line's shot:** the camera the line is seen from, going by the camera cuts above it in the same section (a cut on the card itself counts). With no cut yet, it says so. A card with no words that ends by letting the camera go shows the shot it held on the way.
 - **Live:** follows the camera of the game you're playing.
 - A shot with a move has a slider under it: drag to look along the move.
+- In a short panel the picture shrinks to keep the slider and the words under it in view. Drag the panel's top edge up for a bigger one.
 - It draws only the location you have open. For another, it offers **Open …**.
 - It comes from the same place as Direct's monitor, so a shot looks the same in both.
 
 ## Writing
 
 - **Change words:** click them, type, press **Enter** or click elsewhere. **Esc** keeps the old words. If the words can't be written in the file (a line ending in `[something]`, say), the box stays open with them and nothing else changes until you fix them or press **Esc**.
-- **Change who says a line:** click the name on the card. People speaking in the section come first, then people standing in the location, then everyone.
+- **Change who says a line:** click the name on the card. People with lines in this conversation come first, then others standing in the location, then everyone.
 - **+ Line:** adds one after the selected card, spoken by the other side of the exchange, ready to type.
 - **+ Choice:** adds two replies. Click each to write it, then click its **→ The end** to say where it goes: another section, the end, or **A new section…**. **+ reply** adds another; right-click a reply to remove it.
 - **+ Camera:** pick a shot. It cuts straight there; click the chip and choose **Glide there** to change that.
 - **+ Pause**, **+ Move**, **+ Sound:** the same idea. In the sound list, ▶ plays one.
 - **+ performance** (on the selected card): what the speaker does as the line comes up.
 - **More…:** walk someone, put them at a mark, turn them, music, fade, wait for a button, set a story flag, jump, new section.
-- **Click any chip** to change it. Under **This one** are its other settings, **Happen earlier**, **Happen later** and **Remove**.
+- **Click any chip** to change it. Under **This one** are its other settings, **Happen earlier**, **Happen later** and **Remove**. A long one is cut short with **…**: hover to read all of it.
 - **⚠ on a chip:** it names something the game can't find. Hover to see why.
 - **Sections:** click one to go to it. Right-click to **Rename…** (everything that goes to it follows) or remove it.
 

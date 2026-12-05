@@ -75,7 +75,7 @@ var _save: SeCommandButton
 var _banner: SeBanner
 var _notice: SeNotice
 var _monitor: SeMonitor
-# Holds the monitor and, beside it, the sections and cards.
+# Holds the monitor and, beside it, the cards.
 var _middle: SeSidePane
 var _pills: SePillRow
 var _scroll: ScrollContainer
@@ -146,18 +146,6 @@ func build() -> void:
 	_notice = SeNotice.new()
 	_notice.visible = false
 	add_child(_notice)
-	_middle = SeSidePane.new()
-	_middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_middle.share = MONITOR_SHARE
-	_middle.narrowest = SeStyle.px(MONITOR_NARROWEST)
-	_middle.widest = SeStyle.px(MONITOR_WIDEST)
-	_middle.gap = SeStyle.px(SeStyle.SPACE_S)
-	add_child(_middle)
-	_build_monitor()
-	var lines: VBoxContainer = VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_XS + 2))
-	_middle.add_child(lines)
 	_pills = SePillRow.new()
 	_pills.picked.connect(func(id: String) -> void: show_section(StringName(id)))
 	_pills.menu_asked.connect(func(id: String, at: Vector2) -> void:
@@ -167,12 +155,20 @@ func build() -> void:
 	_pills.add_pressed.connect(func() -> void:
 			if _commit_typing():
 				_flows.new_section(_pills.get_screen_position()))
-	lines.add_child(_pills)
+	add_child(_pills)
+	_middle = SeSidePane.new()
+	_middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_middle.share = MONITOR_SHARE
+	_middle.narrowest = SeStyle.px(MONITOR_NARROWEST)
+	_middle.widest = SeStyle.px(MONITOR_WIDEST)
+	_middle.gap = SeStyle.px(SeStyle.SPACE_S)
+	add_child(_middle)
+	_build_monitor()
 	_scroll = ScrollContainer.new()
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
-	lines.add_child(_scroll)
+	_middle.add_child(_scroll)
 	var inside: VBoxContainer = VBoxContainer.new()
 	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(inside)
@@ -668,6 +664,10 @@ func _build_toolbar() -> void:
 	_file.theme_type_variation = &"SeSmall"
 	_file.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_file.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# It takes what room is left, never a second row of the toolbar.
+	_file.clip_text = true
+	_file.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_file.mouse_filter = Control.MOUSE_FILTER_PASS
 	bar.add_child(_file)
 	bar.add_child(SeCommandButton.new(services.commands, COMMAND_UNDO, services.editor, false,
 			"↶ Undo"))
@@ -809,9 +809,9 @@ func _cards_key() -> String:
 	return "%s|%d|%s|%s" % [_document.path, _document.model.version, _section, _location]
 
 
-# In a scroller of its own, scrolled by the wheel, so that a short panel scrolls
-# it and it never makes the bottom panel taller. No bar: one that came and went
-# would change the picture's width, and so its height.
+# In a scroller of its own, so that it never makes the bottom panel taller. The
+# picture shrinks to what height the scroller has, to leave the slider and
+# caption in view.
 func _build_monitor() -> void:
 	var side: ScrollContainer = ScrollContainer.new()
 	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -819,13 +819,19 @@ func _build_monitor() -> void:
 	_middle.add_child(side)
 	_monitor = SeMonitor.new(services)
 	side.add_child(_monitor)
+	side.resized.connect(func() -> void: _monitor.fit_into(side.size.y))
 
 
 # The shot the selected card is seen from, as far as its section says.
 func _show_monitor() -> void:
 	if _monitor == null:
 		return
-	var card: ScriptView.Card = selected_card()
+	var started: int = SePerf.start()
+	_point_monitor(selected_card())
+	SePerf.report("script monitor", started)
+
+
+func _point_monitor(card: ScriptView.Card) -> void:
 	if card == null:
 		_monitor.clear_line_shot("Pick a line to see its shot.")
 		return

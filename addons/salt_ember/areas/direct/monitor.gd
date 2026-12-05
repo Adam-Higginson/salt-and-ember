@@ -13,12 +13,16 @@ const LINE: StringName = &"line"
 const LIVE: StringName = &"live"
 ## The size it is drawn at, design pixels.
 const DRAWN: Vector2i = Vector2i(480, 270)
+## The least the picture shrinks to in a short host, design pixels tall.
+const SMALLEST_PICTURE: int = 48
 
 var _services: SeServices
 var _switch: SeSegments
 var _screen: AspectRatioContainer
 var _picture: TextureRect
 var _scrub: HSlider
+# The height its host has for it, or 0 for no limit.
+var _room: float = 0.0
 var _caption: Label
 var _notice: SeNotice
 var _viewport: SubViewport
@@ -127,8 +131,17 @@ func follow(link: Object) -> void:
 		link.connect(&"running_changed", _on_now_changed.unbind(1))
 
 
+## Tells it the height its host has for it: the picture shrinks to leave the
+## slider and caption in view. 0 lets it be as big as its width allows.
+func fit_into(height: float) -> void:
+	_room = height
+	_fit_screen()
+
+
 ## Draws what it should be showing now.
 func refresh() -> void:
+	# What is under the picture may come or go, which changes the room it has.
+	_fit_screen.call_deferred()
 	# Looked up here: the link may be given to the services after this is made.
 	var found: Variant = _services.get(&"link")
 	if found is Object:
@@ -292,8 +305,22 @@ func _say_instead(text: String, action: Button = null) -> void:
 # As tall as the game's shape wants at this width.
 func _fit_screen() -> void:
 	var tall: float = floorf(_screen.size.x / GameFrame.ASPECT)
+	if _room > 0.0:
+		var left: float = maxf(_room - _beside_picture(), SeStyle.px(SMALLEST_PICTURE))
+		tall = minf(tall, floorf(left))
 	if not is_equal_approx(_screen.custom_minimum_size.y, tall):
 		_screen.custom_minimum_size.y = tall
+
+
+# The height of everything but the picture.
+func _beside_picture() -> float:
+	var taken: float = 0.0
+	var gap: int = get_theme_constant(&"separation")
+	for node: Node in get_children():
+		var control: Control = node as Control
+		if control != null and control != _screen and control.visible:
+			taken += control.get_combined_minimum_size().y + gap
+	return taken
 
 
 func _on_scrubbed() -> void:

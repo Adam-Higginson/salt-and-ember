@@ -19,6 +19,9 @@ signal reply_asked(card_id: int)
 signal reply_menu_asked(card_id: int, line_id: int, at: Vector2)
 signal menu_asked(card_id: int, at: Vector2)
 
+## A chip says no more than this many letters: a longer one would push the
+## panel past half a screen. All of it is in the hint.
+const CHIP_LETTERS: int = 32
 ## Speaker colours that read well on the dark editor; others come from
 ## data/people, brightened.
 const SPEAKER_COLORS: Dictionary[StringName, Color] = {
@@ -173,6 +176,10 @@ func _add_cues(shown: SeEntryCard, card: ScriptView.Card, line: DlgLine) -> void
 		if not problem.is_empty():
 			label = "⚠ " + label
 			hint = "%s\n%s" % [problem, hint]
+		if label.length() > CHIP_LETTERS:
+			hint = "%s
+%s" % [label, hint]
+			label = label.left(CHIP_LETTERS - 1).strip_edges() + "…"
 		var chip: SeChip = SeChip.new(label, _tone(cue),
 				_editor.icon(ScriptCue.icon_of(cue)) if _editor != null else null, hint)
 		chip.pressed.connect(func() -> void:

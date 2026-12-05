@@ -136,6 +136,14 @@ func test_a_card_is_seen_from_the_last_cut_it_holds() -> void:
 	assert_str(ScriptView.shot_for(model, cards[0])).is_empty()
 
 
+func test_doings_that_let_the_camera_go_are_seen_from_the_shot_they_held() -> void:
+	var model: DlgDocument = DlgDocument.from_text("~ start\n@shot close\n@wait 1\n@shot free\n")
+	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")
+
+	assert_int(cards.size()).is_equal(1)
+	assert_str(ScriptView.shot_for(model, cards[0])).is_equal("close")
+
+
 func test_finding_the_card_a_line_is_in() -> void:
 	var model: DlgDocument = _model()
 	var cards: Array[ScriptView.Card] = ScriptView.cards(model, &"start")

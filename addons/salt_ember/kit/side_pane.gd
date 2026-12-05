@@ -2,7 +2,8 @@
 class_name SeSidePane
 extends Container
 ## Two things side by side: its first child takes a share of the width, between a
-## least and a most, and its second the rest. Only the least counts towards the
+## least and a most, and its second the rest. The first gives way, down to its
+## least, when the second needs more. Only the least counts towards the
 ## container's own least width, so narrowing is never held back by how wide the
 ## first child has been.
 
@@ -16,7 +17,8 @@ var gap: float = 8.0
 ## The width the first child gets.
 func side_width() -> float:
 	var wide: float = clampf(floorf(size.x * share), narrowest, widest)
-	return maxf(wide, _child(0).get_combined_minimum_size().x)
+	var left: float = size.x - gap - _child(1).get_combined_minimum_size().x
+	return maxf(maxf(minf(wide, left), narrowest), _child(0).get_combined_minimum_size().x)
 
 
 func _get_minimum_size() -> Vector2:
