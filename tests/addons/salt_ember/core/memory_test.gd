@@ -22,6 +22,24 @@ func test_the_open_location_is_remembered() -> void:
 	assert_str(_memory.text(SeMemory.LOCATION)).is_equal("res://a.tscn")
 
 
+func test_the_locations_opened_lately_come_newest_first_without_repeats() -> void:
+	for path: String in ["res://scenes/a.tscn", "res://scenes/b.tscn", "res://scenes/a.tscn"]:
+		_memory.add_recent_location(path)
+
+	assert_array(Array(_memory.recent_locations())).contains_exactly(
+			["res://scenes/a.tscn", "res://scenes/b.tscn"])
+
+
+func test_only_so_many_recent_locations_are_kept_and_only_the_games() -> void:
+	_memory.add_recent_location("res://tests/fixtures/room.tscn")
+	assert_array(Array(_memory.recent_locations())).is_empty()
+
+	for index: int in SeMemory.RECENT_MOST + 3:
+		_memory.add_recent_location("res://scenes/%d.tscn" % index)
+
+	assert_int(_memory.recent_locations().size()).is_equal(SeMemory.RECENT_MOST)
+
+
 func test_closing_everything_does_not_forget_the_place() -> void:
 	_workspace.set_location("res://a.tscn")
 

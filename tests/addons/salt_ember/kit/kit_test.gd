@@ -103,6 +103,30 @@ func test_a_card_takes_one_main_action_and_three_others() -> void:
 	assert_bool(is_instance_valid(others[4])).is_false()
 
 
+func test_a_tile_asks_for_a_new_picture_only_once_its_source_changed() -> void:
+	var browser: SeBrowser = auto_free(SeBrowser.new())
+	var asked: Array[String] = []
+	var saved: Array[int] = [1]
+	browser.pictures = func(id: String, _done: Callable) -> void: asked.append(id)
+	browser.stamp = func(_id: String) -> int: return saved[0]
+	var items: Array[SePickerItem] = [SePickerItem.new("crate", "Crate")]
+	browser.set_items(items, null)
+
+	browser.refresh_pictures()
+	assert_int(asked.size()).is_equal(1)
+	saved[0] = 2
+	browser.refresh_pictures()
+	browser.refresh_pictures()
+
+	assert_int(asked.size()).is_equal(2)
+
+
+func test_a_long_tile_name_is_broken_between_words() -> void:
+	assert_str(SeBrowser.tile_text("Lantern perch")).is_equal("Lantern\nperch")
+	assert_str(SeBrowser.tile_text("Your twin")).is_equal("Your twin")
+	assert_str(SeBrowser.tile_text("Weathervanes")).is_equal("Weathervanes")
+
+
 func _ids(items: Array[SePickerItem]) -> Array[String]:
 	var found: Array[String] = []
 	for item: SePickerItem in items:

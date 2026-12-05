@@ -18,6 +18,8 @@ extends RefCounted
 ## [code]@sound[/code] a sound in data/audio/sounds or under a [SoundCues] node,
 ## and each track and sound has its recording;
 ## [br]- every track of every animation points at a node that is in its scene;
+## [br]- every moment in data/beats can be started: its scene, flags, what it runs,
+## its quest and stage, and the spot it puts you at;
 ## [br]- no scene has mesh data saved into it (the public repo must hold none of
 ## a third-party model), unless the registry lists it as our own.
 ##
@@ -62,6 +64,8 @@ const SCENE_FOLDERS: PackedStringArray = ["res://scenes"]
 const MESH_FOLDERS: PackedStringArray = ["res://scenes", "res://data", "res://assets/placeholder"]
 ## The saved mesh types that hold a model's vertices.
 const MESH_TYPES: PackedStringArray = ["ArrayMesh", "ImporterMesh"]
+## Where the moments live.
+const BEAT_FOLDER: String = "res://data/beats"
 ## What a field is tagged with, in
 ## [code]@export_custom(PROPERTY_HINT_NONE, "story:flag")[/code]. After
 ## [code]story:[/code] come [code]flag[/code] (a flag the node sets, so not a fact),
@@ -116,7 +120,7 @@ var _quests_read: bool = false
 class Problem extends RefCounted:
 	var severity: Severity
 	## What kind: flag, cutscene, section, clip, shot, mark, music, sound, track,
-	## mesh, registry, syntax or unused.
+	## mesh, registry, moment, syntax or unused.
 	var category: StringName
 	## The file (and line or node) it's in.
 	var place: String
@@ -160,6 +164,7 @@ func check_everything() -> void:
 	check_audio()
 	# After the scenes, which say what marks there are.
 	check_quests()
+	check_beats()
 	for id: StringName in DialogueLibrary.all_ids():
 		var path: String = "%s/%s%s" % [DIALOGUE_FOLDER, id, DialogueLibrary.ENDING]
 		check_dialogue_text(id, FileAccess.get_file_as_string(path))
@@ -296,6 +301,30 @@ func check_quest(quest: Quest, place: String) -> void:
 			if not _sets.has(sets_flag.flag):
 				_sets[sets_flag.flag] = place
 			_check_quest_flag(sets_flag.flag, place)
+
+
+## Checks every moment saved in data/beats (see [method check_beat]).
+func check_beats() -> void:
+	for path: String in _files_under(BEAT_FOLDER, ["tres"]):
+		var preset: BeatPreset = load(path) as BeatPreset
+		if preset == null:
+			_add(Severity.ERROR, &"moment", path, "can't be read as a moment")
+			continue
+		check_beat(preset, path)
+
+
+## Checks one moment: what [method BeatPreset.problems] finds, and that the spot
+## it puts you at is in its scene. A moment's flags aren't counted as setting
+## them: they are only the state it starts from.
+func check_beat(preset: BeatPreset, place: String) -> void:
+	for message: String in preset.problems(registry):
+		_add(Severity.ERROR, &"moment", place, message)
+	if preset.spawn == &"" or preset.scene.is_empty():
+		return
+	if not _scene_has_node(_scene_path(preset.scene), String(preset.spawn)):
+		_add(Severity.WARNING, &"moment", place,
+				"spawn: no node called '%s' is in the scene, so you start where it puts you"
+				% preset.spawn)
 
 
 ## Checks that each entry in the registry is a section that exists in the
@@ -646,6 +675,26 @@ func _check_tracks(path: String, player: SceneText.SceneNode, tracks: PackedStri
 		if not inside_another_scene:
 			_add_once(Severity.ERROR, &"track", "%s, AnimationPlayer %s" % [path, player.name],
 					"a track points at '%s', which isn't a node in this scene" % target)
+
+
+# A moment's scene as a path: it may be written as a uid:// one.
+func _scene_path(scene: String) -> String:
+	return ResourceUID.ensure_path(scene) if scene.begins_with("uid://") else scene
+
+
+# Whether the scene at [param path], or one put inside it, has a node called
+# [param node_name]. A scene it can't read counts as having it.
+func _scene_has_node(path: String, node_name: String, depth: int = 0) -> bool:
+	if depth > 4 or not FileAccess.file_exists(path):
+		return true
+	var scene: SceneText = SceneText.parse(FileAccess.get_file_as_string(path))
+	for node: SceneText.SceneNode in scene.nodes:
+		if node.name == node_name:
+			return true
+	for node: SceneText.SceneNode in scene.nodes:
+		if node.is_scene and _scene_has_node(scene.scene_file(node.scene_id), node_name, depth + 1):
+			return true
+	return false
 
 
 # Joins [param base] and [param relative], taking out each "." and "..".

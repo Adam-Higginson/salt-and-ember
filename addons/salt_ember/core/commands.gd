@@ -42,15 +42,20 @@ func run(id: StringName) -> bool:
 
 
 ## Runs the command whose key [param event] is. Returns whether one ran, so the
-## event can be marked as handled.
+## event can be marked as handled. A key with a scope (see
+## [method SeCommand.keys_only_when]) belongs to that place while the user is
+## there: it counts as handled even with nothing to do, so that Ctrl+Z in a panel
+## never falls through to undo something in the scene.
 func handle_key(event: InputEvent) -> bool:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return false
 	var pressed: int = key.get_keycode_with_modifiers()
 	for command: SeCommand in all():
-		if command.keys != KEY_NONE and command.keys == pressed:
-			return run(command.id)
+		if command.keys == KEY_NONE or command.keys != pressed or not command.in_scope():
+			continue
+		var ran: bool = run(command.id)
+		return ran or command.key_scope.is_valid()
 	return false
 
 
