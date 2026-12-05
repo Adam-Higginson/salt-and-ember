@@ -2,7 +2,7 @@ extends GameTestSuite
 ## The areas whose panels wait until they're wanted (#356): editor start-up
 ## makes only their commands.
 
-const LAZY: Array[StringName] = [&"home", &"story", &"studio"]
+const LAZY: Array[StringName] = [&"home", &"story", &"play", &"studio"]
 
 var _services: SeServices
 var _view: SeDockView
