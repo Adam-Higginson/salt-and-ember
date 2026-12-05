@@ -27,6 +27,9 @@ var _chosen: String = ""
 ## Where a cue would go.
 var _conversation: StringName = &""
 var _spot: SeCueEditor.Spot = null
+# The Script panel's selected line once it has been taken as that place, so a
+# choice made here afterwards stands until the selection there moves.
+var _followed_line: int = 0
 var _show_files: bool = false
 var _timeline_player: AnimationPlayer = null
 var _timeline_name: StringName = &""
@@ -81,6 +84,7 @@ func setup(shared: SeServices) -> void:
 	services.documents.changed.connect(_on_documents_changed)
 	services.documents.written.connect(_on_document_written)
 	services.workspace.running_changed.connect(_on_running_changed)
+	services.workspace.line_changed.connect(_on_line_changed)
 	_build()
 
 
@@ -486,10 +490,35 @@ func _sync_conversation() -> void:
 			return
 
 
-# Keeps the chosen line while the file allows, else takes the first spoken one
-# of the current section, else of the conversation.
+func _on_line_changed(line: int) -> void:
+	_followed_line = 0
+	if line != 0:
+		_sync_spot()
+		_fill_use()
+		services.commands.refresh()
+
+
+# The line just selected in the Script panel, if it's in this conversation.
+func _newly_selected(found: Array[SeCueEditor.Spot]) -> SeCueEditor.Spot:
+	var line: int = services.workspace.line
+	if line == 0 or line == _followed_line or services.workspace.conversation != _conversation:
+		return null
+	for each: SeCueEditor.Spot in found:
+		if each.id == line and each.section == services.workspace.section:
+			_followed_line = line
+			return each
+	return null
+
+
+# A line newly selected in the Script panel is the place. Else keeps the chosen
+# line while the file allows, else takes the first spoken one of the current
+# section, else of the conversation.
 func _sync_spot() -> void:
 	var found: Array[SeCueEditor.Spot] = spots()
+	var selected: SeCueEditor.Spot = _newly_selected(found)
+	if selected != null:
+		_spot = selected
+		return
 	if _spot != null:
 		for each: SeCueEditor.Spot in found:
 			if each.id == _spot.id and each.section == _spot.section and each.raw == _spot.raw:
