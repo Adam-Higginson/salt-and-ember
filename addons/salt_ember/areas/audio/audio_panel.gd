@@ -804,6 +804,10 @@ func show_file() -> void:
 
 
 func _timeline_target() -> SeTimelineSound.Target:
+	# A scene closed since takes its player with it, and a freed one can't even be
+	# handed on to be checked.
+	if not is_instance_valid(_timeline_player):
+		_timeline_player = null
 	var selected: Array[Node] = services.editor.selected_nodes()
 	return SeTimelineSound.target(services.editor.edited_root(),
 			selected[0] if selected.size() == 1 else null, _timeline_player)

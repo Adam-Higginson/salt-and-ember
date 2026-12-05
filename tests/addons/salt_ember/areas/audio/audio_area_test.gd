@@ -275,6 +275,26 @@ func test_a_timeline_in_a_named_library_is_the_one_added_to() -> void:
 	assert_array(_hooks.timelines).contains(["extra/swing"])
 
 
+func test_closing_the_scene_of_a_chosen_timeline_is_not_held_against_the_next() -> void:
+	var first: Node3D = SeAudioTestFiles.location()
+	add_child(first)
+	_editor.root = first
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
+	await _settle()
+	_press("Arrive ▾")
+	assert_bool(_area.picker().choose("0/arrive")).is_true()
+	# Its scene tab is closed, and another location is shown.
+	first.free()
+	var next: Node3D = auto_free(SeAudioTestFiles.location())
+	add_child(next)
+	_editor.root = next
+
+	assert_bool(_services.commands.run(SeAudioArea.ADD_TO_TIMELINE)).is_true()
+
+	var clip: Animation = (next.get_node("Clips") as AnimationPlayer).get_animation(&"arrive")
+	assert_int(clip.get_track_count()).is_equal(1)
+
+
 func test_a_location_with_no_timeline_cannot_take_a_sound() -> void:
 	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
 
