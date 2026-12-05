@@ -138,6 +138,31 @@ func test_a_quest_changed_on_disk_asks_which_to_keep() -> void:
 	assert_array(labels).contains(["Take theirs", "Keep mine"])
 
 
+func test_words_still_in_a_field_are_saved_but_an_old_field_changes_nothing() -> void:
+	_desk.create_quest("Oil")
+	_panel.refresh()
+	var title: LineEdit = _field_holding("Oil")
+	title.text = "Lamp oil"
+
+	# As Ctrl+S does, with the caret still in the field.
+	assert_array(Array(_services.documents.save_all())).is_empty()
+
+	var path: String = _desk.document().path
+	assert_str((ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Quest)
+			.title).is_equal("Lamp oil")
+	# Changed some other way while the field still shows the older words.
+	_desk.set_value("Rename the quest", _desk.quest(), &"title", "Newer")
+	_services.documents.gather()
+	assert_str(_desk.quest().title).is_equal("Newer")
+
+
+func _field_holding(text: String) -> LineEdit:
+	for node: Node in _panel.find_children("*", "LineEdit", true, false):
+		if (node as LineEdit).text == text:
+			return node as LineEdit
+	return null
+
+
 func _button_texts(root: Node) -> Array[String]:
 	var found: Array[String] = []
 	for node: Node in root.find_children("*", "Button", true, false):

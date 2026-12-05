@@ -63,6 +63,12 @@ func unsaved_status(for_scene: String) -> String:
 	return checkpoint if said.is_empty() else "%s\n%s" % [checkpoint, said]
 
 
+## Before Godot saves, plays or changes tab: what is still being typed in a
+## panel goes in.
+func apply_changes() -> void:
+	_services.documents.gather()
+
+
 ## Saves our documents when Godot saves everything (Save All, or Play).
 func save_all() -> void:
 	var failed: PackedStringArray = _services.documents.save_all()

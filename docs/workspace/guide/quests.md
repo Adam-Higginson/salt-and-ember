@@ -46,7 +46,7 @@ The box is how close the player must be. To make it bigger, change **Reach Size*
 
 ## Saving and undo
 
-- A new quest is a file straight away (`data/quests/`). Changes after that show **● Not saved** until you press **Save quest**.
+- A new quest is a file straight away (`data/quests/`). Changes after that show **● Not saved** until you press **Save quest**. Godot's **Ctrl+S** saves it too, words you are still typing included.
 - **Ctrl+Z** takes back one change at a time, in the panel or in the location.
 - If the quest's file changes outside Godot while you have edits, the panel asks first: **Take theirs** (the file) or **Keep mine** (then press **Save quest**).
 - Points and triggers belong to the location: **Ctrl+S** saves them.

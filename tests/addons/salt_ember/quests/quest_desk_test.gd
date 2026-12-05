@@ -200,6 +200,24 @@ func test_a_new_flag_is_registered_with_the_edit_and_leaves_with_its_undo() -> v
 	assert_str(stage.done_when).is_equal("home_workshop_oil_found")
 
 
+func test_a_flag_that_cannot_be_registered_leaves_the_quest_alone() -> void:
+	_desk.create_quest("Fetch the lantern oil")
+	_desk.add_stage("Find the oil")
+	var stage: QuestStage = _desk.stage()
+	# A folder that isn't there: nothing can be written into it.
+	var run: Array = [OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+	_desk.registry_path = "user://no_such_folder_%s_%d/registry.txt" % run
+
+	var checked: String = _desk.add_new_flag_check(stage, &"done_when", "Oil found")
+	var added: String = _desk.add_new_flag_action(stage, &"on_done", "Oil poured")
+
+	assert_str(checked).is_equal(SeQuestDesk.REGISTRY_FAILED)
+	assert_str(added).is_equal(SeQuestDesk.REGISTRY_FAILED)
+
+	assert_str(stage.done_when).is_empty()
+	assert_array(stage.on_done).is_empty()
+
+
 func test_actions_are_offered_and_made_from_their_choices() -> void:
 	_desk.create_quest("Fetch the lantern oil")
 	_desk.add_stage("Ask")

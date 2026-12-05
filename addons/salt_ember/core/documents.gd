@@ -15,6 +15,9 @@ signal written(document: SeDocument)
 signal reloaded(document: SeDocument)
 ## A document with unsaved edits has a file that changed on disk.
 signal conflicted(document: SeDocument)
+## Asks whoever holds words still being typed to put them where they go: a
+## panel's field applies them only when it's left.
+signal gathering
 
 var _documents: Array[SeDocument] = []
 
@@ -49,6 +52,11 @@ func all() -> Array[SeDocument]:
 	return _documents.duplicate()
 
 
+## Takes in what is still being typed, before saving or asking what is unsaved.
+func gather() -> void:
+	gathering.emit()
+
+
 ## Documents with unsaved edits.
 func unsaved() -> Array[SeDocument]:
 	var found: Array[SeDocument] = []
@@ -69,7 +77,10 @@ func unsaved_titles() -> PackedStringArray:
 ## EditorPlugin._get_unsaved_status]): "" if everything's saved. Closing a
 ## scene ([param for_scene] not empty) closes no document.
 func unsaved_status(for_scene: String) -> String:
-	if not for_scene.is_empty() or unsaved().is_empty():
+	if not for_scene.is_empty():
+		return ""
+	gather()
+	if unsaved().is_empty():
 		return ""
 	return "Salt & Ember has unsaved changes in: %s.\nSave them before closing?" \
 			% ", ".join(unsaved_titles())
@@ -77,6 +88,7 @@ func unsaved_status(for_scene: String) -> String:
 
 ## Saves everything unsaved. Returns the titles that couldn't be saved.
 func save_all() -> PackedStringArray:
+	gather()
 	var failed: PackedStringArray = PackedStringArray()
 	for document: SeDocument in unsaved():
 		if document.save() != OK:

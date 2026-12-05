@@ -18,6 +18,7 @@ const POINT_SCENE: String = "res://scenes/story/interaction_point.tscn"
 const TRIGGER_SCENE: String = "res://scenes/story/story_trigger.tscn"
 ## The id of a picker choice that asks for a new flag's name.
 const NEW_FLAG: String = "new_flag"
+const REGISTRY_FAILED: String = "Couldn't add the flag to the registry."
 
 var services: SeServices
 ## The flag registry. Tests point it at a copy.
@@ -172,6 +173,7 @@ func take_theirs() -> void:
 
 ## Saves the chosen quest. Returns what to say.
 func save() -> String:
+	services.documents.gather()
 	var open_document: SeQuestDocument = document()
 	if open_document == null:
 		return "No quest to save."
@@ -326,8 +328,8 @@ func add_new_flag_check(target: Resource, property: StringName, title: String) -
 	var before: String = target.get(property)
 	var after: String = WorkspaceCondition.with_part(before,
 			WorkspaceCondition.part(WorkspaceCondition.SET, String(flag)))
-	_edit_with_flag("Wait for a new flag", flag, title, target, property, before, after)
-	return ""
+	return _edit_with_flag(
+			"Wait for a new flag", flag, title, target, property, before, after)
 
 
 # ---- "Then" ------------------------------------------------------------------
@@ -420,8 +422,8 @@ func add_new_flag_action(target: Resource, property: StringName, title: String) 
 	var before: Array[QuestAction] = target.get(property)
 	var after: Array[QuestAction] = before.duplicate()
 	after.append(made)
-	_edit_with_flag("Set a new flag", made.flag, title, target, property, before, after)
-	return ""
+	return _edit_with_flag(
+			"Set a new flag", made.flag, title, target, property, before, after)
 
 
 # ---- Lantern hints -------------------------------------------------------------
@@ -551,7 +553,7 @@ func set_point_new_flag(title: String) -> String:
 		return "That point isn't in this location any more."
 	var flag: StringName = new_flag_name(title)
 	if not _register(flag, title):
-		return "Couldn't add the flag to the registry."
+		return REGISTRY_FAILED
 	set_point(&"done", flag)
 	return ""
 
@@ -573,21 +575,31 @@ func _register(flag: StringName, title: String) -> bool:
 	return error == OK
 
 
+# The flag is listed first, so a quest never waits for or sets one that isn't.
+# Returns what went wrong, or "".
 func _edit_with_flag(label: String, flag: StringName, title: String, target: Resource,
-		property: StringName, before: Variant, after: Variant) -> void:
+		property: StringName, before: Variant, after: Variant) -> String:
 	var open_document: SeQuestDocument = document()
-	if open_document != null:
-		open_document.edit(label, _apply_flag.bind(true, flag, title, target, property, after),
-				_apply_flag.bind(false, flag, title, target, property, before))
+	if open_document == null:
+		return "No quest to change."
+	if not _register(flag, title):
+		return REGISTRY_FAILED
+	open_document.edit(label, _apply_flag.bind(true, flag, title, target, property, after),
+			_apply_flag.bind(false, flag, title, target, property, before))
+	return ""
 
 
 # Does or undoes an edit that comes with a new flag: the registry line follows.
 func _apply_flag(add: bool, flag: StringName, title: String, target: Resource,
 		property: StringName, value: Variant) -> void:
-	target.set(property, value)
 	if add:
-		_register(flag, title)
+		# Redone, it is listed again; if it can't be, the quest is left as it is.
+		if not _register(flag, title):
+			services.say(REGISTRY_FAILED, true)
+			return
+		target.set(property, value)
 	else:
+		target.set(property, value)
 		WorkspaceRegistry.new(registry_path).remove(flag)
 		services.catalog.clear()
 

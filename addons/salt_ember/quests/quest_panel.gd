@@ -29,6 +29,8 @@ var _action_button: Control = null
 var _advanced: bool = false
 var _stale: bool = false
 var _queued: bool = false
+# What puts each field's words in, called as it is left or before a save.
+var _appliers: Array[Callable] = []
 
 
 func _init(desk: SeQuestDesk) -> void:
@@ -62,6 +64,7 @@ func _init(desk: SeQuestDesk) -> void:
 	add_child(_picker)
 	_desk.changed.connect(_queue_refresh)
 	_desk.asked.connect(_on_asked)
+	_services.documents.gathering.connect(_apply_typed)
 	refresh()
 
 
@@ -91,6 +94,7 @@ func refresh() -> void:
 	_flag_name = null
 	_check_button = null
 	_action_button = null
+	_appliers.clear()
 	_clear(_left)
 	_clear(_right)
 	if made == null:
@@ -257,6 +261,7 @@ func _fill_quest(made: Quest) -> void:
 	priority.tooltip_text = "Higher goes first when two quests want the lantern."
 	priority.value_changed.connect(func(value: float) -> void:
 			document.set_value("Change the priority", made, &"priority", roundi(value)))
+	_appliers.append(priority.apply)
 	_field("Priority", priority)
 	_show_advanced(made, &"starts_when", "Quest id: %s" % made.id)
 
@@ -401,6 +406,7 @@ func _count_of(give: GiveItemAction) -> SpinBox:
 	var document: SeQuestDocument = _desk.document()
 	count.value_changed.connect(func(value: float) -> void:
 			document.set_value("Change how many", give, &"count", roundi(value)))
+	_appliers.append(count.apply)
 	return count
 
 
@@ -606,7 +612,7 @@ func _line(value: String, commit: Callable) -> LineEdit:
 	var field: LineEdit = LineEdit.new()
 	field.text = value
 	field.text_submitted.connect(func(_text: String) -> void: field.release_focus())
-	field.focus_exited.connect(func() -> void: _commit(commit, field.text))
+	_apply_on_leaving(field, commit)
 	return field
 
 
@@ -615,7 +621,7 @@ func _words(value: String, commit: Callable) -> TextEdit:
 	field.text = value
 	field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	field.custom_minimum_size.y = SeStyle.px(SeStyle.ROW_HEIGHT * 2)
-	field.focus_exited.connect(func() -> void: _commit(commit, field.text))
+	_apply_on_leaving(field, commit)
 	return field
 
 
@@ -639,10 +645,28 @@ func _small(text: String) -> Label:
 	return said
 
 
-func _commit(commit: Callable, text: String) -> void:
-	commit.call(text)
-	if _stale:
-		_queue_refresh()
+# [param commit] gets the words of [param field] when it is left, or when
+# something is about to be saved. Only words typed since the last time: an old
+# field never puts back what has since been changed some other way.
+func _apply_on_leaving(field: Control, commit: Callable) -> void:
+	var first: String = field.get(&"text")
+	var applied: Array[String] = [first]
+	var apply: Callable = func() -> void:
+		var text: String = field.get(&"text")
+		if text != applied[0]:
+			applied[0] = text
+			commit.call(text)
+	field.focus_exited.connect(func() -> void:
+			apply.call()
+			if _stale:
+				_queue_refresh())
+	_appliers.append(apply)
+
+
+func _apply_typed() -> void:
+	for apply: Callable in _appliers.duplicate():
+		if apply.is_valid():
+			apply.call()
 
 
 func _complain(error: String) -> void:
