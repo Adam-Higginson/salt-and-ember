@@ -595,7 +595,8 @@ func play_here() -> void:
 # As the Script panel chooses: a moment that runs the conversation, in the open
 # location if one does, else any moment of the open location.
 func _moment_to_play() -> SeCatalogStory.Moment:
-	var running: Array[SeCatalogStory.Moment] = SeCatalogScript.of(services.catalog) 			.moments_running(_conversation)
+	var running: Array[SeCatalogStory.Moment] = SeCatalogScript.of(services.catalog) \
+			.moments_running(_conversation)
 	var here: String = services.workspace.location
 	for moment: SeCatalogStory.Moment in running:
 		if not here.is_empty() and services.player.scene_of(moment.id) == here:

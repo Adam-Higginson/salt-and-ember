@@ -364,7 +364,8 @@ func test_a_cue_goes_into_the_conversation_the_script_panel_has_open() -> void:
 	assert_int(held.save()).is_equal(OK)
 	await _settle()
 
-	assert_str(str(_item("banner")["text"])).starts_with("Added:") 			.not_contains("Not saved yet")
+	assert_str(str(_item("banner")["text"])).starts_with("Added:") \
+			.not_contains("Not saved yet")
 	assert_str(str(_item("card")["meta"])).contains("Used in")
 
 	held.undo()
