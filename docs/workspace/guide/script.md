@@ -15,7 +15,7 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 | **◆ Workshop ▾** | Which conversation. Click for another |
 | **↶ Undo**, **↷ Redo** | This conversation's own history (**Ctrl+Z**, **Ctrl+Y** while you're in the panel) |
 | **● Save** or **✓ Saved** | Writes it to its file (**Ctrl+S**) |
-| **▶ Play this section** | Saves, then starts the game at this section |
+| **▶ Play this section** | Starts the game at this section. Asks first if anything isn't saved. With the game already running, it starts again at this section, with your latest words |
 | The row of names | The sections. **+ section** adds one |
 | The cards | A line, a choice ("You choose") or a jump ("Then"), in order. The chips under the words say what happens as it comes up |
 | The buttons at the bottom | Add after the selected card |
@@ -41,7 +41,7 @@ Cards headed **As written** hold lines the panel doesn't edit. Grey text above a
 
 ## Saving, undo and changes made elsewhere
 
-- An unsaved conversation counts like an unsaved scene: Godot asks before closing, and saves it with Save All or when you play.
+- An unsaved conversation counts like an unsaved scene: Godot asks before closing and saves it with Save All. Before playing, the Salt & Ember panel lists what isn't saved: **Save all and continue** or **Cancel**.
 - **Ctrl+Z** inside a box you're typing in takes back typing first, then the conversation's changes.
 - If the file changes outside Godot while you have nothing unsaved, the panel just reads it again.
 - If you do have unsaved work, a yellow bar asks what to do. Nothing is overwritten until you choose:
@@ -60,7 +60,7 @@ In the workshop, which isn't part of the game.
 5. With a card selected, click **+ Camera** and pick **Twin close**. Then **+ performance** and pick one.
 6. Click **+ Choice**. Write both replies. Send one to **A new section…** and write a line there.
 7. Press **Ctrl+Z** a few times, then **Ctrl+Y** as many.
-8. Click **▶ Play this section**. Press **E** to move on, and close the game's window when done.
+8. Click **▶ Play this section**. The Salt & Ember panel asks about what isn't saved: click **Save all and continue**. Press **E** to move on, and close the game's window when done.
 9. To put the workshop back, press **Ctrl+Z** until **↶ Undo** is greyed out, then **Ctrl+S**.
 
 ## Not there yet

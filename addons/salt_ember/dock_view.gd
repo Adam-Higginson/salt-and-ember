@@ -52,6 +52,10 @@ func _init(services: SeServices) -> void:
 	services.link.now_changed.connect(_show_playing)
 	services.save_first.asked.connect(_on_save_asked)
 	services.save_first.settled.connect(_on_save_settled)
+	services.studio.changed.connect(_show_studio)
+	if services.studio.is_workspace() and services.commands.find(SeStudio.CHECKPOINT_COMMAND) != null:
+		_status.set_action(SeCommandButton.new(
+				services.commands, SeStudio.CHECKPOINT_COMMAND, services.editor))
 	_on_location_changed(services.workspace.location)
 	show_area(HOME)
 
@@ -98,6 +102,7 @@ func refresh_saved() -> void:
 	var scenes: bool = _services.editor.has_unsaved_scenes()
 	_status.set_saved(documents, scenes)
 	_unsaved.visible = scenes or not documents.is_empty()
+	_services.saved_state_checked.emit()
 
 
 ## The location chooser the header opens.
@@ -231,6 +236,12 @@ func _show_playing() -> void:
 	var moment: SeCatalogStory.Moment = story.moment(link.moment)
 	_status.set_segment(&"playing", WorkspaceNowPlaying.summary(link.now,
 			talk.title if talk != null else "", moment.title if moment != null else ""))
+
+
+# The footer's last checkpoint and backup, in the user's workspace.
+func _show_studio() -> void:
+	_status.set_segment(&"checkpoint", _services.studio.checkpoint_segment())
+	_status.set_segment(&"backup", _services.studio.backup_segment())
 
 
 func _on_save_asked(names: PackedStringArray, doing: String) -> void:

@@ -29,6 +29,8 @@ class Job extends RefCounted:
 	var task_id: int = -1
 	var pid: int = 0
 	var cancelled: bool = false
+	## Shutting down waits for it instead of killing it.
+	var finish_first: bool = false
 
 
 var _running: Dictionary[StringName, Job] = {}
@@ -45,11 +47,14 @@ func run_task(kind: StringName, work: Callable, done: Callable) -> void:
 	_add(job)
 
 
-## Runs the program [param path] and calls [param done] with a [Result].
+## Runs the program [param path] and calls [param done] with a [Result]. With
+## [param finish_first] it is never killed: turning the plugin off, or closing
+## Godot, waits for it, because stopping it halfway could harm the user's work.
 func run_process(kind: StringName, path: String, arguments: PackedStringArray,
-		done: Callable) -> void:
+		done: Callable, finish_first: bool = false) -> void:
 	var job: Job = Job.new()
 	job.kind = kind
+	job.finish_first = finish_first
 	job.work = _run_program.bind(job, path, arguments)
 	job.done = done
 	_add(job)
@@ -63,9 +68,13 @@ func is_busy(kind: StringName) -> bool:
 func shutdown() -> void:
 	_queued.clear()
 	for job: Job in _running.values():
-		job.cancelled = true
-		if job.pid > 0 and OS.is_process_running(job.pid):
-			OS.kill(job.pid)
+		if job.finish_first:
+			# Whoever asked is going away: let it end, and tell no one.
+			job.done = Callable()
+		else:
+			job.cancelled = true
+			if job.pid > 0 and OS.is_process_running(job.pid):
+				OS.kill(job.pid)
 		if job.task_id >= 0:
 			WorkerThreadPool.wait_for_task_completion(job.task_id)
 			job.task_id = -1

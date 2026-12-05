@@ -55,6 +55,12 @@ func when_settled(then: Callable) -> void:
 	tree.create_timer(0.3).timeout.connect(then)
 
 
+## Closes Godot the way its close button does, so it asks about anything unsaved.
+func close_editor() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+
+
 ## Switches the main screen: "2D", "3D", "Script" or "Game".
 func show_main_screen(screen: String) -> void:
 	EditorInterface.set_main_screen_editor(screen)
@@ -122,11 +128,6 @@ func commit(label: String, context: Object, make: Callable, unmake: Callable) ->
 	history.commit_action()
 
 
-## Tells the editor a file was written, so the FileSystem dock shows it.
-func file_made(path: String) -> void:
-	EditorInterface.get_resource_filesystem().update_file(path)
-
-
 ## The 3D views' cameras (the editor has up to four), first view first.
 func view_cameras() -> Array[Camera3D]:
 	var found: Array[Camera3D] = []
@@ -174,6 +175,25 @@ func set_undoably(label: String, root: Node, changes: Array[Array]) -> void:
 		undo.add_do_property(object, property, change[2])
 		undo.add_undo_property(object, property, object.get(property))
 	undo.commit_action()
+
+
+## Adds something already done and on disk to Godot's undo history (not any
+## scene's): undo calls [param undo_method] on [param target] with [param args],
+## redo [param do_method] with them. Nothing is marked unsaved, or quitting
+## would ask to save what is saved already.
+func record_undoable(label: String, target: Object, do_method: StringName,
+		undo_method: StringName, args: Array[String]) -> void:
+	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+	undo.create_action(label, UndoRedo.MERGE_DISABLE, target, false, false)
+	undo.add_do_method(target, do_method, args[0], args[1])
+	undo.add_undo_method(target, undo_method, args[0], args[1])
+	undo.commit_action(false)
+
+
+## Tells Godot the file at [param path] was written or removed, so the
+## FileSystem dock shows it as it is.
+func file_changed(path: String) -> void:
+	EditorInterface.get_resource_filesystem().update_file(path)
 
 
 ## Shows the file at [param path] in the FileSystem dock.

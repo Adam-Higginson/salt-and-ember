@@ -200,12 +200,14 @@ func restart_beat() -> bool:
 
 
 ## Starts the moment [param request] names, as the editor workspace asks.
-## Returns whether there is such a moment.
+## Returns whether there is such a moment. The conversations are read afresh,
+## as in a game just started: they may have been saved since this one read them.
 func start_launch(request: LaunchRequest) -> bool:
 	var preset: BeatPreset = BeatLibrary.find(request.moment)
 	if preset == null:
 		report("There's no moment called '%s'." % request.moment)
 		return false
+	DialogueLibrary.forget()
 	start_beat(preset, request)
 	return true
 

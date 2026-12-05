@@ -27,6 +27,7 @@ func before_test() -> void:
 	# The name of a real conversation, so there's a moment to play it in.
 	_path = _folder.path_join("workshop.dlg")
 	_write(TEXT)
+	_services.player.launch_path = _folder.path_join("launch.cfg")
 
 
 func after_test() -> void:
@@ -176,18 +177,43 @@ func test_a_choice_and_a_new_branch() -> void:
 	assert_str(str(panel.se_report()["pills"]["pills"])).contains("You ring")
 
 
-func test_playing_saves_first_and_starts_where_the_conversation_plays() -> void:
+func test_a_saved_conversation_plays_where_it_runs_at_once() -> void:
+	_open()
+
+	_run(SeScriptPanel.COMMAND_PLAY)
+
+	assert_array(_editor.played).contains_exactly(["res://scenes/workshop/workshop.tscn"])
+	var note: LaunchRequest = LaunchRequest.take(_services.player.launch_path, true,
+			Time.get_unix_time_from_system())
+	assert_str(note.run).is_equal("workshop.start")
+
+
+func test_playing_unsaved_words_asks_first_then_saves_and_plays() -> void:
 	var panel: SeScriptPanel = _open()
-	panel.launch_path = _folder.path_join("launch.cfg")
 	_run(SeScriptPanel.COMMAND_LINE)
 
 	_run(SeScriptPanel.COMMAND_PLAY)
 
+	assert_bool(_services.save_first.is_asking()).is_true()
+	assert_bool(panel.document().is_dirty()).is_true()
+	assert_array(_editor.played).is_empty()
+
+	_services.save_first.save_all_and_continue()
+
 	assert_bool(panel.document().is_dirty()).is_false()
 	assert_array(_editor.played).contains_exactly(["res://scenes/workshop/workshop.tscn"])
-	var note: LaunchRequest = LaunchRequest.take(panel.launch_path, true,
-			Time.get_unix_time_from_system())
-	assert_str(note.run).is_equal("workshop.start")
+
+
+func test_cancelling_the_question_saves_and_plays_nothing() -> void:
+	var panel: SeScriptPanel = _open()
+	_run(SeScriptPanel.COMMAND_LINE)
+	_run(SeScriptPanel.COMMAND_PLAY)
+
+	_services.save_first.cancel()
+
+	assert_bool(panel.document().is_dirty()).is_true()
+	assert_str(FileAccess.get_file_as_string(_path)).is_equal(TEXT)
+	assert_array(_editor.played).is_empty()
 
 
 func test_clicking_words_opens_them_to_type_and_chooses_the_card() -> void:
@@ -396,6 +422,27 @@ func test_undoing_a_new_section_goes_back_to_one_that_is_there() -> void:
 	_run(SeScriptPanel.COMMAND_LINE)
 	panel.refresh_now()
 	assert_int(_cards(panel).size()).is_equal(3)
+
+
+func test_the_chosen_line_is_said_to_the_other_areas() -> void:
+	_write(TEXT + "\n~ later\ntwin: Third.\n")
+	var panel: SeScriptPanel = _open()
+	var heard: Array[int] = []
+	_services.workspace.line_changed.connect(func(line: int) -> void: heard.append(line))
+	var first: int = panel.model().sections()[0].statements[1].id
+
+	panel.show_line(first)
+	assert_int(_services.workspace.line).is_equal(first)
+	# Another section: the line belonged to the one left.
+	panel.show_section(&"later")
+	panel.refresh_now()
+	assert_int(_services.workspace.line).is_equal(0)
+	# Another area meaning another conversation clears it too.
+	panel.show_line(first)
+	_services.workspace.set_line(first)
+	_services.workspace.set_conversation(&"somewhere_else", &"start")
+	assert_int(_services.workspace.line).is_equal(0)
+	assert_array(heard).contains([first, 0])
 
 
 # A panel in a closed bottom panel: nothing is built yet.
