@@ -119,8 +119,9 @@ There is one instance of each, owned by `plugin.gd` and handed to every area.
   - game to editor:
     - `salt_ember:started` {moment};
     - `salt_ember:now` {conversation, section, line, text, speaker, shot, waiting, clips: [{name, pos, length}], music, sounds}, sent when it changes and at most 5 a second; when it all stops, one says nothing is playing;
-    - `salt_ember:error` {text, kind, file, line}.
-  - editor to game: `salt_ember:replay`, `salt_ember:restart`, `salt_ember:start` {launch request}.
+    - `salt_ember:error` {text, kind, file, line};
+    - `salt_ember:picture` {path, error}: the answer to a picture asked for.
+  - editor to game: `salt_ember:replay`, `salt_ember:restart`, `salt_ember:start` {launch request}, `salt_ember:picture` {path}.
   - The game says nothing unless it was run with `--salt-ember-link` (`LinkMessages.RUN_ARG`), which the plugin appends to every run in `EditorPlugin._run_scene`: Godot warns about every message that nothing captures.
   - It must coexist with godot-ai's own capture.
 - **`Driver`:** for testing the real editor (see "Testing").
@@ -184,6 +185,8 @@ Feedback goes in the dock (a notice, a banner, the status line), never as a moda
   - it deletes the file whatever the outcome.
 - It then starts the moment through the existing beat path (`BeatStarter.prepare` / `settle`), in one load. A scene's own `StartAtBeat` already stands aside for a chosen beat.
 - Test runs never honour it: they have no debugger. Tests must check this.
+- **A game already running and linked changes moment where it is** (`salt_ember:start`). One frozen on an error is closed and started afresh.
+- Every area starts the game through `services.player.play(...)`, which asks about unsaved work first (`services.save_first`, a banner at the top of the dock).
 
 ## Keys
 
@@ -193,6 +196,8 @@ Feedback goes in the dock (a notice, a banner, the status line), never as a moda
   - **If no:** pick other keys, shown on the buttons.
 - `painted_look.gd` also uses F7 for its look toggle. That moves to a command in World (#355) with another key.
 - In the editor, the dock's commands handle the same keys and send them over `Link`, so buttons and keys do the same thing.
+- **Play's keys:** Alt+Shift+P (Play), X (Stop), R (Replay this part), T (Restart the moment), C (Picture). Replay and Restart are F8 and F7 instead only while Godot isn't using those two.
+- **Game inside Godot** presses the Game tab's own "Embed Game on Next Play" item (and unticks floating). A plugin's change to the setting behind it isn't noticed until Godot restarts.
 - **The dock's own keys:** Alt+Shift+E shows it, and Alt+Shift+1 to 7 show the areas (their `ORDER` / 10). Ctrl+Alt is avoided: Godot uses some of it, and on a UK keyboard AltGr is Ctrl+Alt.
 
 ## Studio

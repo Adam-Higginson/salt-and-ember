@@ -91,9 +91,43 @@ func receive(message: String, data: Array) -> bool:
 			report("The editor asked to start a moment without naming one.")
 		else:
 			hub.start_launch.call_deferred(request)
+	elif full == LinkMessages.PICTURE:
+		var asked_for: Variant = data[0] if not data.is_empty() else null
+		var path: String = ""
+		if asked_for is Dictionary:
+			var wanted: Dictionary = asked_for
+			path = str(wanted.get("path", ""))
+		if path.is_empty():
+			report("The editor asked for a picture without saying where.")
+		else:
+			take_picture.call_deferred(path)
 	else:
 		return false
 	return true
+
+
+## Saves what the game shows to [param path] once the next frame is drawn, and
+## tells the editor.
+func take_picture(path: String) -> void:
+	# Without a screen nothing is drawn, and the signal would never come.
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+	var image: Image = null
+	if DisplayServer.get_name() != "headless":
+		image = get_viewport().get_texture().get_image()
+	send.call(LinkMessages.PICTURE, [LinkMessages.picture(path, save_picture(image, path))])
+
+
+## Writes [param image] to [param path] as a PNG, making its folder. Returns ""
+## or what went wrong.
+static func save_picture(image: Image, path: String) -> String:
+	if image == null or image.is_empty():
+		return "The game hasn't drawn anything yet."
+	var made: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if made != OK:
+		return "Couldn't make the folder (%s)." % error_string(made)
+	var saved: Error = image.save_png(path)
+	return "" if saved == OK else "Couldn't save it (%s)." % error_string(saved)
 
 
 ## Follows [param node], if it is a conversation, as it joins the scene.

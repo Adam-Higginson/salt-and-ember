@@ -27,6 +27,11 @@ func _save_external_data() -> void:
 		_host.save_all()
 
 
+## Every game the editor runs (F5 and F6 too) is told there's a dock to hear it.
+func _run_scene(scene: String, args: PackedStringArray) -> PackedStringArray:
+	return _host.run_arguments(scene, args) if _host != null else args
+
+
 func _shortcut_input(event: InputEvent) -> void:
 	if _host != null and _host.handle_key(event):
 		get_viewport().set_input_as_handled()
