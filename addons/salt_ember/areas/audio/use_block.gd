@@ -128,7 +128,8 @@ func show_timeline_result(text: String) -> void:
 ## Brings "Or on a timeline" into view, if the location has a timeline.
 func reveal_timeline() -> void:
 	if _timeline_box.visible and is_inside_tree():
-		_scroll_to(_timeline_box)
+		# To the top, as the whole part is often taller than the view.
+		_scroll_to(_timeline_box, true)
 
 
 func _show(banner: SeBanner, text: String, choices: Array[Button]) -> void:
@@ -173,7 +174,7 @@ func choose_timeline_stop_way(words: String) -> void:
 
 # A confirmation and its Undo may be below the fold. Waits for its wrapped
 # text to be laid out, which takes a couple of frames.
-func _scroll_to(part: Control) -> void:
+func _scroll_to(part: Control, to_top: bool = false) -> void:
 	var tree: SceneTree = get_tree()
 	for frame: int in 3:
 		await tree.process_frame
@@ -182,8 +183,13 @@ func _scroll_to(part: Control) -> void:
 	var node: Node = get_parent()
 	while node != null and not node is ScrollContainer:
 		node = node.get_parent()
-	if node != null and part.is_visible_in_tree():
-		(node as ScrollContainer).ensure_control_visible(part)
+	if node == null or not part.is_visible_in_tree():
+		return
+	var scroll: ScrollContainer = node as ScrollContainer
+	if to_top:
+		scroll.scroll_vertical += int(part.global_position.y - scroll.global_position.y)
+	else:
+		scroll.ensure_control_visible(part)
 
 
 func _choose(choice: SeChoice, words: String) -> void:

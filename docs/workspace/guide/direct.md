@@ -13,7 +13,7 @@ It stages what is already there. Putting new things into a place is World's job.
 | **Shots here** | A picture of each shot. Click one to select it; double-click to look through it. The ↻ takes the pictures again |
 | **Marks here** | The spots people stand on. **→** moves your view there. **New mark here** adds one |
 | **People here** | Who is in the place. **▶** previews something they can do |
-| **Timelines here** | The moves. Opening one shows it in the Animation panel |
+| **Timelines here** | The moves. Opening one shows it in the Animation panel. With one selected, **Add music or sound** on the card takes you to the [Audio](audio.md) tab to put it there |
 | **Hide game frame**, at the bottom | The ember frame over your view |
 
 ### The ember frame
