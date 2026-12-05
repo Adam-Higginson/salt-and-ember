@@ -16,6 +16,7 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 | **↶ Undo**, **↷ Redo** | This conversation's own history (**Ctrl+Z**, **Ctrl+Y** while you're in the panel) |
 | **● Save** or **✓ Saved** | Writes it to its file (**Ctrl+S**) |
 | **▶ Play this section** | Starts the game at this section. Asks first if anything isn't saved. With the game already running, it starts again at this section, with your latest words |
+| **↻ Replay** | In the running game, plays the last conversation again, as saved. Press **Ctrl+S** first to hear a change |
 | The row of names | The sections. **+ section** adds one |
 | The cards | A line, a choice ("You choose") or a jump ("Then"), in order. The chips under the words say what happens as it comes up |
 | The buttons at the bottom | Add after the selected card |
@@ -34,6 +35,8 @@ Writes conversations as cards instead of text. The `.dlg` file is still the real
 - **Click any chip** to change it. Under **This one** are its other settings, **Happen earlier**, **Happen later** and **Remove**.
 - **⚠ on a chip:** it names something the game can't find. Hover to see why.
 - **Sections:** click one to go to it. Right-click to **Rename…** (everything that goes to it follows) or remove it.
+
+While the game runs, the card it is playing is filled in orange and scrolls into view. This shows only while the panel is on the conversation and section being played: it never switches for you.
 
 Pickers list the shots, marks and moves of the place where the conversation plays.
 
@@ -60,12 +63,12 @@ In the workshop, which isn't part of the game.
 5. With a card selected, click **+ Camera** and pick **Twin close**. Then **+ performance** and pick one.
 6. Click **+ Choice**. Write both replies. Send one to **A new section…** and write a line there.
 7. Press **Ctrl+Z** a few times, then **Ctrl+Y** as many.
-8. Click **▶ Play this section**. The Salt & Ember panel asks about what isn't saved: click **Save all and continue**. Press **E** to move on, and close the game's window when done.
+8. Click **▶ Play this section**. The Salt & Ember panel asks about what isn't saved: click **Save all and continue**. Press **E** to move on and watch the orange card follow. Click **↻ Replay** to hear it again, and close the game's window when done.
 9. To put the workshop back, press **Ctrl+Z** until **↶ Undo** is greyed out, then **Ctrl+S**.
 
 ## Not there yet
 
-- The line now playing isn't highlighted, there is no Replay button, and the monitor isn't beside the cards.
+- The monitor isn't beside the cards.
 - A new conversation (a new file) still needs Claude.
 - Conditions can be read but not changed. Files of things said in passing only take words and new lines.
 - Cards can't be dragged: use **⋯** > **Move up** or **Move down**.
