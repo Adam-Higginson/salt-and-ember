@@ -120,6 +120,16 @@ static func _location_item(place: SeCatalogPlaces.Location, group: String) -> Se
 	return SePickerItem.new(place.path, place.title, group, place.path.get_file().get_basename())
 
 
+## The chooser that is open (an area's own, or the location chooser): the one a
+## script or test is working with.
+func open_picker() -> SePicker:
+	for node: Node in find_children("*", "PopupPanel", true, false):
+		var picker: SePicker = node as SePicker
+		if picker != null and picker.visible:
+			return picker
+	return _picker
+
+
 ## What can be seen in the dock, as data: for the [code]Driver[/code] and tests.
 func report() -> Dictionary:
 	var items: Array[Dictionary] = []
@@ -131,7 +141,7 @@ func report() -> Dictionary:
 	return {
 		"area": String(_current), "tabs": tabs, "location": _location.text,
 		"unsaved_dot": _unsaved.visible, "items": items,
-		"picker": _picker.se_report(), "status": _status.se_report(),
+		"picker": open_picker().se_report(), "status": _status.se_report(),
 		"size": [roundi(size.x), roundi(size.y)], "on_screen": is_visible_in_tree(),
 	}
 

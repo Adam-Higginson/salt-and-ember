@@ -718,6 +718,7 @@ Our own panel in Godot, organised by what you're doing: Home, Story, Direct, Aud
 Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 - [Home](workspace/guide/home.md): where you left off, the location chooser and the keys.
+- [Story](workspace/guide/story.md): chapters and moments, playing from one, problems in plain words and the conversations.
 - [The Script panel](workspace/guide/script.md): writing conversations as cards.
 - [The workshop](workspace/guide/workshop.md): a small place, not part of the game, for trying things.
 - [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
@@ -728,6 +729,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - The Script panel doesn't yet highlight the line now playing, has no Replay button or monitor, can't make a new conversation file and can't change a line's condition.
+- **Story:** problems found in a quest's list of actions or a game script have nothing you can fix yourself: show Claude.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
 - A checkpoint from before an update can't be restored whole.

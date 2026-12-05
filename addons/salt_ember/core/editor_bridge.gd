@@ -43,6 +43,13 @@ func play_scene(path: String) -> void:
 	EditorInterface.play_custom_scene(path)
 
 
+## Calls [param then] once Godot has finished changing scenes. Selecting or
+## showing a move while it's still restoring the new scene's panels crashes it.
+func when_settled(then: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.create_timer(0.3).timeout.connect(then)
+
+
 ## Switches the main screen: "2D", "3D", "Script" or "Game".
 func show_main_screen(screen: String) -> void:
 	EditorInterface.set_main_screen_editor(screen)
@@ -59,6 +66,40 @@ func select_node(node: Node) -> void:
 	selection.clear()
 	selection.add_node(node)
 	EditorInterface.edit_node(node)
+
+
+## Shows the script at [param path] in Godot's script editor.
+func edit_script(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	EditorInterface.edit_script(load(path) as Script)
+	EditorInterface.set_main_screen_editor("Script")
+	return true
+
+
+## Shows the resource at [param path] (a moment, a quest...) in the Inspector.
+func edit_resource(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		return false
+	EditorInterface.edit_resource(load(path))
+	return true
+
+
+## Opens the text file at [param path] in Notepad (elsewhere, in whatever opens
+## it): Godot's script editor can't open a conversation from here.
+func open_text_file(path: String) -> bool:
+	var full: String = ProjectSettings.globalize_path(path)
+	if OS.get_name() == "Windows":
+		return OS.create_process("notepad.exe", PackedStringArray([full])) > 0
+	return OS.shell_open(full) == OK
+
+
+## Shows [param move] of [param player] in the Animation panel.
+func show_animation(player: AnimationPlayer, move: StringName) -> void:
+	# Which move is assigned isn't saved with the scene, so nothing is changed.
+	if player.has_animation(move):
+		player.assigned_animation = move
+	select_node(player)
 
 
 ## Whether any open scene has changes not yet saved.
