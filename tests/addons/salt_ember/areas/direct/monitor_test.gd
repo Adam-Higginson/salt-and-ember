@@ -10,6 +10,7 @@ class FakeLink extends RefCounted:
 	signal running_changed(running: bool)
 	var running: bool = false
 	var now: Dictionary = {}
+	var moment_msec: int = 0
 
 
 var _editor: SeFakeEditor
@@ -123,6 +124,23 @@ func test_live_stays_where_a_finished_move_left_the_shot() -> void:
 
 	assert_vector(_camera().global_position).is_equal_approx(
 			Vector3(0, 1, 1), Vector3.ONE * 0.001)
+
+
+func test_live_forgets_the_moves_when_a_moment_starts_again() -> void:
+	var link: FakeLink = FakeLink.new()
+	_monitor.follow(link)
+	_monitor.set_mode(SeMonitor.LIVE)
+	link.running = true
+	link.now = {"shot": "wide", "clips": [{"name": "push_in", "pos": 2.0, "length": 2.0}]}
+	link.now_changed.emit()
+
+	# F7 in the game: the scene is loaded again without the game stopping.
+	link.moment_msec = 5000
+	link.now = {"shot": "wide", "clips": []}
+	link.now_changed.emit()
+
+	assert_vector(_camera().global_position).is_equal_approx(
+			Vector3(0, 1, 3), Vector3.ONE * 0.001)
 
 
 func _camera() -> Camera3D:

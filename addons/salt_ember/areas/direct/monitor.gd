@@ -35,8 +35,10 @@ var _move: ShotMotion.Moving = null
 var _on_screen: Node3D = null
 ## The live link to the running game, if the workspace has one.
 var _link: Object = null
-## Where the game's moves have got to, for "Live".
+## Where the game's moves have got to, for "Live", and when the moment they
+## are of began.
 var _played: LiveMoves = LiveMoves.new()
+var _moment_began: int = 0
 
 
 ## [param first] names the switch's first side, where the host's words differ.
@@ -285,6 +287,11 @@ func _take_report() -> void:
 	if _link == null or _link.get(&"running") != true:
 		_played.clear()
 		return
+	# A moment started again puts every shot back, with the game still running.
+	var began: int = _link.get(&"moment_msec")
+	if began != _moment_began:
+		_moment_began = began
+		_played.clear()
 	var now: Dictionary = _link.get(&"now")
 	var clips: Array = now.get("clips", [])
 	_played.take(clips)
