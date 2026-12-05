@@ -136,6 +136,27 @@ func test_godot_writing_the_quest_itself_counts_as_saving_it() -> void:
 	assert_bool(document.conflicted).is_false()
 
 
+func test_undo_after_reading_again_leaves_what_was_read() -> void:
+	var document: SeQuestDocument = _open()
+	var stage: QuestStage = document.add_stage("Kept")
+	assert_int(document.save()).is_equal(OK)
+	document.set_value("Rename", stage, &"title", "Renamed")
+	document.add_stage("Never saved")
+	assert_int(document.reload()).is_equal(OK)
+
+	_editor.history.undo()
+	_editor.history.undo()
+	_editor.history.undo()
+
+	assert_int(document.quest.stages.size()).is_equal(1)
+	assert_str(document.quest.stages[0].title).is_equal("Kept")
+	assert_bool(document.is_dirty()).is_false()
+	# A change made since is undone as usual.
+	document.add_stage("New")
+	_editor.history.undo()
+	assert_int(document.quest.stages.size()).is_equal(1)
+
+
 func test_reading_again_drops_unsaved_stages_and_edits() -> void:
 	var document: SeQuestDocument = _open()
 	var stage: QuestStage = document.add_stage("Kept")

@@ -12,6 +12,10 @@ var quest: Quest
 
 var _editor: SeEditor
 var _saved_state: String = ""
+# Goes up each time the file is read again. An edit made before that holds
+# stages and lists the quest no longer has, so undoing it does nothing rather
+# than put the old ones back over what was read.
+var _reads: int = 0
 
 
 func _init(bridge: SeEditor, made: Quest) -> void:
@@ -66,6 +70,7 @@ func reload() -> Error:
 	var fresh: Quest = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as Quest
 	if fresh == null:
 		return ERR_PARSE_ERROR
+	_reads += 1
 	for property: String in _stored_properties(quest):
 		quest.set(property, fresh.get(property))
 	title = quest.title
@@ -79,7 +84,8 @@ func reload() -> Error:
 ## An undoable change: [param make] does it and [param unmake] takes it back.
 ## [signal SeDocument.changed] follows either.
 func edit(label: String, make: Callable, unmake: Callable) -> void:
-	_editor.commit(label, quest, _then_changed.bind(make), _then_changed.bind(unmake))
+	_editor.commit(label, quest, _then_changed.bind(make, _reads),
+			_then_changed.bind(unmake, _reads))
 
 
 ## Sets [param property] of [param target] (the quest, a stage or an action).
@@ -159,7 +165,9 @@ static func state_of(made: Resource) -> String:
 	return var_to_str(_values_of(made))
 
 
-func _then_changed(change: Callable) -> void:
+func _then_changed(change: Callable, made_at: int) -> void:
+	if made_at != _reads:
+		return
 	change.call()
 	title = quest.title
 	changed.emit()
