@@ -37,8 +37,8 @@ func _init() -> void:
 	_tree.select_mode = Tree.SELECT_ROW
 	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tree.focus_mode = Control.FOCUS_NONE
-	_tree.set_column_expand_ratio(0, 1)
-	_tree.set_column_expand_ratio(1, 1)
+	# The small text takes what it needs; the name gets the rest.
+	_tree.set_column_expand(1, false)
 	_tree.set_column_clip_content(0, true)
 	_tree.set_column_clip_content(1, true)
 	_tree.item_mouse_selected.connect(_on_clicked)
@@ -141,8 +141,23 @@ func _fill(query: String) -> void:
 			line.add_button(1, _preview_icon, 0, false, "Preview")
 		if first == null:
 			first = line
+	_size_details(query)
 	if first != null:
 		first.select(0)
+
+
+# The second column is as wide as its widest small text, up to half the picker.
+func _size_details(query: String) -> void:
+	var font: Font = _tree.get_theme_font(&"font")
+	var font_size: int = _tree.get_theme_font_size(&"font_size")
+	var widest: float = 0.0
+	for item: SePickerItem in filtered(_items, query):
+		widest = maxf(widest, font.get_string_size(
+				item.detail, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x)
+	widest += SeStyle.px(SeStyle.SPACE_S) * 2
+	if _preview.is_valid() and _preview_icon != null:
+		widest += _preview_icon.get_width() + SeStyle.px(SeStyle.SPACE_S)
+	_tree.set_column_custom_minimum_width(1, mini(ceili(widest), floori(SeStyle.px(WIDTH) / 2.0)))
 
 
 # Moves the highlight by one, skipping headings.

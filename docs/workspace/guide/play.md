@@ -81,4 +81,4 @@ These work while the editor has the keyboard. Inside the game, F7 and F8 are the
 - Choose **Replay this part** while a move is still playing and the move carries on from where it was. Restart starts it from the beginning.
 - A changed resource (a `.tres` you edited in the Inspector) isn't in the "Not saved yet" list. Save it first.
 - Home's list of keys shows F7 and F8 only after it is next opened.
-- The moment chooser cuts a long name short; hover over it to read it all.
+- A very long name in a chooser, or on the location button at the top, is cut short; hover over it to read it all.

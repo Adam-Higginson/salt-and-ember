@@ -81,6 +81,35 @@ func test_the_header_names_the_open_location() -> void:
 	assert_str(str(view.report()["location"])).is_equal("Cove ▾")
 
 
+func test_a_long_location_name_does_not_widen_the_dock() -> void:
+	var view: SeDockView = await _view()
+	var before: float = view.get_combined_minimum_size().x
+
+	_services.location_opened("res://a_very_long_location_name_that_no_header_could_hold.tscn")
+	await get_tree().process_frame
+
+	assert_float(view.get_combined_minimum_size().x).is_equal(before)
+
+
+func test_a_chip_cuts_its_title_to_the_room_and_keeps_its_arrow() -> void:
+	var slot: SeChipSlot = auto_free(SeChipSlot.new())
+	add_child(slot)
+	slot.size = Vector2(140.0, 32.0)
+
+	slot.show_title("A very long location name that cannot fit")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_str(slot.chip.text).starts_with("A ").ends_with("… ▾")
+	assert_float(slot.chip.size.x).is_less_equal(140.0)
+	assert_float(slot.chip.position.x + slot.chip.size.x).is_equal_approx(140.0, 0.5)
+	# With room again the whole title is back.
+	slot.size = Vector2(900.0, 32.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_str(slot.chip.text).is_equal("A very long location name that cannot fit ▾")
+
+
 func test_the_location_picker_opens_the_one_chosen() -> void:
 	var view: SeDockView = await _view()
 	_services.commands.run(SeDockView.LOCATION_COMMAND)
