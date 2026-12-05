@@ -86,11 +86,14 @@ func show_area(id: StringName) -> void:
 ## [method editor_has_opened].
 func editor_is_opening() -> void:
 	_editor_opening = true
+	memory.holding = true
 
 
 ## Godot has reopened its scenes, so a location that was waiting can open.
 func editor_has_opened() -> void:
 	_editor_opening = false
+	# It puts each scene's selection back a moment after opening it.
+	editor.when_settled(memory.release)
 	if _held.is_empty():
 		return
 	var held: PackedStringArray = _held

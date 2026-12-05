@@ -46,6 +46,11 @@ class EditorStore extends Store:
 		EditorInterface.get_editor_settings().set_project_metadata(SECTION, key, value)
 
 
+## True while Godot is still reopening. What it selects then is what it last
+## saved with each scene, which can be older than what you left selected, so
+## neither a selection nor a timeline is recorded.
+var holding: bool = false
+
 var _store: Store
 
 
@@ -81,6 +86,8 @@ func selection() -> String:
 ## [param move] is in the Animation panel, on the AnimationPlayer at [param
 ## player_path] of the remembered location.
 func remember_timeline(player_path: String, move: String) -> void:
+	if holding:
+		return
 	remember(TIMELINE, move)
 	remember(TIMELINE_PLAYER, player_path)
 	remember(TIMELINE_AT, text(LOCATION))
@@ -93,6 +100,11 @@ func timeline() -> String:
 	var current: bool = not selected.is_empty() and text(TIMELINE_PLAYER) == selected \
 			and text(TIMELINE_AT) == text(LOCATION)
 	return text(TIMELINE) if current else ""
+
+
+## Godot has finished reopening: what's selected from now on is yours.
+func release() -> void:
+	holding = false
 
 
 ## The locations opened lately, newest first.
@@ -133,7 +145,7 @@ func _on_location_changed(path: String) -> void:
 
 func _on_selection_changed(thing: WorkspaceThing) -> void:
 	# Nothing selected (as when the editor starts) isn't worth remembering.
-	if thing != null and thing.node_path != ".":
+	if not holding and thing != null and thing.node_path != ".":
 		remember(SELECTION, thing.node_path)
 		remember(SELECTION_AT, text(LOCATION))
 

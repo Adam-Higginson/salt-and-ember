@@ -71,6 +71,27 @@ func test_with_nothing_asked_for_it_opens_nothing_once_godot_is_ready() -> void:
 	assert_array(_editor.opened).is_empty()
 
 
+# Godot puts back what it last saved with each scene, which can be older.
+func test_what_godot_selects_while_opening_is_not_where_you_left_off() -> void:
+	_services.location_opened(WORKSHOP)
+	_select("Marks/Bench")
+	_services.editor_is_opening()
+
+	_select("Marks/Door")
+
+	assert_str(_services.memory.selection()).is_equal("Marks/Bench")
+
+	_services.editor_has_opened()
+	_select("Marks/Window")
+
+	assert_str(_services.memory.selection()).is_equal("Marks/Window")
+
+
+func _select(node_path: String) -> void:
+	_services.workspace.set_selection(
+			WorkspaceThing.make(WorkspaceThing.MARK, node_path, node_path, node_path))
+
+
 # Godot's Animation panel follows the selected player, however it was opened.
 func test_the_move_of_a_selected_animation_player_is_remembered() -> void:
 	var player: AnimationPlayer = _open_workshop_with_moves()
