@@ -29,6 +29,10 @@ func test_a_resource_written_by_hand_is_noticed() -> void:
 	var saved: String = by_hand.replace("format=3", 'format=3 uid="uid://abc"')
 	assert_bool(_lacks_an_id(by_hand)).is_true()
 	assert_bool(_lacks_an_id(saved)).is_false()
+	var refers: String = saved + "[ext_resource type=\"Script\" path=\"%s\" id=\"1\"]\n"
+	var itself: Script = get_script()
+	assert_bool(_lacks_an_id(refers % itself.resource_path)).is_true()
+	assert_bool(_lacks_an_id(refers % "res://no_such_file.gd")).is_false()
 	# Without parts of its own it is only written when somebody edits it.
 	assert_bool(_lacks_an_id('[gd_resource type="Resource" format=3]\n')).is_false()
 
@@ -37,9 +41,15 @@ func _lacks_an_id(text: String) -> bool:
 	if not "\n[sub_resource " in text:
 		return false
 	for line: String in text.split("\n"):
-		var heading: bool = line.begins_with("[gd_resource ") or line.begins_with("[ext_resource ")
-		if heading and not " uid=\"" in line:
+		if " uid=\"" in line:
+			continue
+		if line.begins_with("[gd_resource "):
 			return true
+		# Godot gives a reference an id only when what it refers to has one.
+		if line.begins_with("[ext_resource "):
+			var target: String = line.get_slice(" path=\"", 1).get_slice("\"", 0)
+			if ResourceLoader.get_resource_uid(target) != ResourceUID.INVALID_ID:
+				return true
 	return false
 
 
