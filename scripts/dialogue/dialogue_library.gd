@@ -87,7 +87,9 @@ static func all_ids() -> Array[StringName]:
 	return ids
 
 
-## Forgets what's been read, so files are read afresh. For tests and tools.
+## Forgets what's been read, so files are read afresh. For tests and tools
+## (the editor starting a moment in a running game, see [method
+## DebugHub.start_launch]).
 static func forget() -> void:
 	_trees.clear()
 	_remarks.clear()

@@ -27,6 +27,7 @@ func before_test() -> void:
 	# The name of a real conversation, so there's a moment to play it in.
 	_path = _folder.path_join("workshop.dlg")
 	_write(TEXT)
+	_services.player.launch_path = _folder.path_join("launch.cfg")
 
 
 func after_test() -> void:
@@ -176,18 +177,43 @@ func test_a_choice_and_a_new_branch() -> void:
 	assert_str(str(panel.se_report()["pills"]["pills"])).contains("You ring")
 
 
-func test_playing_saves_first_and_starts_where_the_conversation_plays() -> void:
+func test_a_saved_conversation_plays_where_it_runs_at_once() -> void:
+	_open()
+
+	_run(SeScriptPanel.COMMAND_PLAY)
+
+	assert_array(_editor.played).contains_exactly(["res://scenes/workshop/workshop.tscn"])
+	var note: LaunchRequest = LaunchRequest.take(_services.player.launch_path, true,
+			Time.get_unix_time_from_system())
+	assert_str(note.run).is_equal("workshop.start")
+
+
+func test_playing_unsaved_words_asks_first_then_saves_and_plays() -> void:
 	var panel: SeScriptPanel = _open()
-	panel.launch_path = _folder.path_join("launch.cfg")
 	_run(SeScriptPanel.COMMAND_LINE)
 
 	_run(SeScriptPanel.COMMAND_PLAY)
 
+	assert_bool(_services.save_first.is_asking()).is_true()
+	assert_bool(panel.document().is_dirty()).is_true()
+	assert_array(_editor.played).is_empty()
+
+	_services.save_first.save_all_and_continue()
+
 	assert_bool(panel.document().is_dirty()).is_false()
 	assert_array(_editor.played).contains_exactly(["res://scenes/workshop/workshop.tscn"])
-	var note: LaunchRequest = LaunchRequest.take(panel.launch_path, true,
-			Time.get_unix_time_from_system())
-	assert_str(note.run).is_equal("workshop.start")
+
+
+func test_cancelling_the_question_saves_and_plays_nothing() -> void:
+	var panel: SeScriptPanel = _open()
+	_run(SeScriptPanel.COMMAND_LINE)
+	_run(SeScriptPanel.COMMAND_PLAY)
+
+	_services.save_first.cancel()
+
+	assert_bool(panel.document().is_dirty()).is_true()
+	assert_str(FileAccess.get_file_as_string(_path)).is_equal(TEXT)
+	assert_array(_editor.played).is_empty()
 
 
 func test_clicking_words_opens_them_to_type_and_chooses_the_card() -> void:
