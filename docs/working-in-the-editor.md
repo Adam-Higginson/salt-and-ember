@@ -641,6 +641,24 @@ Music has its own player that is always on, so it works in every scene and carri
 - **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
 - **If you hear nothing:** the checker lists a misspelt name. A third-party recording that isn't on this machine is silent without complaint.
 
+**On a Timeline**
+
+1. In the scene, right-click the root node > **Add Child Node**, and add **TimelineAudio** (one is enough for a scene).
+2. Select the **AnimationPlayer**. In the **Animation** panel press **Add Track** > **Call Method Track**, and pick the **TimelineAudio** node.
+3. Right-click the new track where the music should change > **Insert Key**, and choose the call.
+4. Click the key. In the **Inspector**, fill in its **Args**.
+
+| Call | Args | Does |
+|---|---|---|
+| `play_music` | track name, seconds to fade in | as `@music sunset_sit 2.0` |
+| `crossfade_music` | track name, seconds | as `@music crossfade` |
+| `stop_music` | seconds | as `@music stop` |
+| `play_sound` | sound name | plays a sound from `data/audio/sounds` once. A third-party recording goes on a Timeline this way, so the scene never holds the file |
+
+- **Nothing sounds while you scrub:** these calls happen only in the game.
+- **Skipping the cutscene** leaves the music as the Timeline would have ended it, at once, and plays no sounds.
+- **The checker** reports a track or sound name that isn't there.
+
 ## Quests
 
 A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
@@ -751,7 +769,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
-- `@music` can't be put on a Timeline: only a `.dlg` can start it.
+- The Audio tab can't put music on a Timeline yet: add the call keys in Godot's Animation panel (see "Music and sound").
 - `@shot` only works on foot.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.

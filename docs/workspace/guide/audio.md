@@ -78,7 +78,7 @@ Press **New track…** beside **Music** (or **New sound…** beside **Sounds**),
 ## Known limits
 
 - **Now playing** only hears a game started from the editor.
-- A third-party recording can't go on a timeline.
+- This tab can't put music, or a third-party recording, on a timeline yet. By hand both work: see "On a Timeline" under "Music and sound" in the [editor guide](../../working-in-the-editor.md).
 - **Where it's used** finds cues in conversations, calls in the game's code, and recordings named by scenes and resources. A path typed as plain text inside a scene isn't found.
 - The first time you pick a sound file it can take up to a second to find where it's used.
 - The **Sound files** list shows 40 at a time; search to find the rest.

@@ -26,6 +26,8 @@ var nodes: Array[SceneNode] = []
 var libraries: Dictionary[String, Dictionary] = {}
 ## Each animation's id, to the node path of each of its tracks.
 var animations: Dictionary[String, PackedStringArray] = {}
+## Each animation's id, to the keys of its call tracks ([SceneText.MethodCall]).
+var animation_calls: Dictionary[String, Array] = {}
 
 static var _regexes: Dictionary[String, RegEx] = {}
 
@@ -51,6 +53,15 @@ class SceneNode extends RefCounted:
 	## What field [param field_name] is set to, as written, or "".
 	func field(field_name: String) -> String:
 		return fields.get(field_name, "")
+
+
+## One key of a call track.
+class MethodCall extends RefCounted:
+	## The node path of its track.
+	var path: String = ""
+	var method: String = ""
+	## Its first argument if that's a name or text, else "".
+	var first: String = ""
 
 
 ## Reads [param text], the contents of a .tscn file.
@@ -126,6 +137,38 @@ static func regex(key: String, pattern: String) -> RegEx:
 	return _regexes[key]
 
 
+# The keys of every call track of an animation written as [param animation].
+static func _calls(animation: String) -> Array:
+	var called: Dictionary[String, bool] = {}
+	for found: RegExMatch in regex("call_track", "tracks/(\\d+)/type = \"method\"") \
+			.search_all(animation):
+		called[found.get_string(1)] = true
+	var paths: Dictionary[String, String] = {}
+	for found: RegExMatch in regex("track_path",
+			"tracks/(\\d+)/path = NodePath\\(\"([^\"]*)\"\\)").search_all(animation):
+		paths[found.get_string(1)] = found.get_string(2)
+	var made: Array = []
+	# The block ends at a "}" on a line of its own: each key's ends "}," or "}]".
+	for block: RegExMatch in regex("track_keys",
+			"(?s)tracks/(\\d+)/keys = \\{(.*?)\\n\\}\\r?(?=\\n|$)").search_all(animation):
+		var track: String = block.get_string(1)
+		if not called.has(track):
+			continue
+		for key: RegExMatch in regex("call_key", "\\{[^{}]*\\}").search_all(block.get_string(2)):
+			var method: RegExMatch = regex("method", "\"method\": &?\"([^\"]*)\"") \
+					.search(key.get_string())
+			if method == null:
+				continue
+			var first: RegExMatch = regex("first_arg", "\"args\": \\[\\s*&?\"([^\"]*)\"") \
+					.search(key.get_string())
+			var call: MethodCall = MethodCall.new()
+			call.path = paths.get(track, "")
+			call.method = method.get_string(1)
+			call.first = first.get_string(1) if first != null else ""
+			made.append(call)
+	return made
+
+
 # A node's header line's facts.
 static func _node_from(header: String) -> SceneNode:
 	var node: SceneNode = SceneNode.new()
@@ -176,6 +219,7 @@ func _close_block(kind: String, node: SceneNode, id: String, body: PackedStringA
 					"tracks/\\d+/path = NodePath\\(\"([^\"]*)\"\\)").search_all(joined):
 				paths.append(found.get_string(1))
 			animations[id] = paths
+			animation_calls[id] = _calls(joined)
 			# Godot leaves out what's at its default: one second, not looping.
 			animation_lengths[id] = 1.0
 			for raw: String in body:
