@@ -375,6 +375,22 @@ func test_a_cue_goes_into_the_conversation_the_script_panel_has_open() -> void:
 	_services.documents.remove(held)
 
 
+func test_a_conversation_opened_after_the_cue_is_read_again_when_it_is_taken_out() -> void:
+	_area.use_conversation(&"talk")
+	_area.choose(SeAudioPanel.Kind.SOUND, "bells")
+	await _settle()
+	_services.commands.run(SeAudioArea.ADD_SOUND)
+	var held: SeDlgDocument = SeDlgDocument.open(_path)
+	_services.documents.add(held)
+
+	assert_bool(_services.commands.run(SeAudioArea.UNDO)).is_true()
+	await _settle()
+
+	assert_str(held.model.text()).is_equal(_text()).not_contains("@sound")
+	assert_bool(held.is_dirty()).is_false()
+	_services.documents.remove(held)
+
+
 func test_a_line_typed_in_the_script_panel_can_be_chosen_at_once() -> void:
 	var held: SeDlgDocument = SeDlgDocument.open(_path)
 	_services.documents.add(held)

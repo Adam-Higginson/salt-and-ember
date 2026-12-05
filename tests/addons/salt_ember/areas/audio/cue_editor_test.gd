@@ -233,6 +233,67 @@ func test_words_still_being_typed_that_cannot_be_written_stop_it() -> void:
 	assert_str(_in(held)).not_contains("@music")
 
 
+func test_two_cues_undone_in_the_script_panel_are_both_noticed_and_both_redone() -> void:
+	var held: SeDlgDocument = _held_open()
+	var first: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	var second: SeCueEditor.Added = _add("Fisher: Good.", &"low_tide")
+	var both: String = _in(held)
+
+	held.undo()
+	held.undo()
+	_cues.sync_shared()
+
+	assert_bool(first.applied).is_false()
+	assert_bool(second.applied).is_false()
+	# Godot's history still has both: back through them, then both again.
+	_undo.undo()
+	_undo.undo()
+	_undo.redo()
+	_undo.redo()
+	assert_str(_in(held)).is_equal(both)
+
+
+func test_a_conversation_read_from_its_file_again_says_nothing_about_the_cue() -> void:
+	var held: SeDlgDocument = _held_open()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	assert_int(held.save()).is_equal(OK)
+	assert_int(held.reload()).is_equal(OK)
+
+	_cues.sync_shared()
+
+	assert_bool(added.applied).is_true()
+
+
+func test_undo_leaves_a_conversation_opened_again_with_unsaved_work() -> void:
+	var held: SeDlgDocument = _held_open()
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	assert_int(held.save()).is_equal(OK)
+	var saved: String = _text()
+	# Closed, and opened again: another document, with a change of its own.
+	_change(_held_open())
+
+	assert_bool(_cues.take_back(added)).is_false()
+
+	assert_str(_text()).is_equal(saved)
+	assert_str(_cues.last_error).contains("unsaved work in the Script panel")
+
+
+func test_undo_leaves_the_file_of_a_conversation_opened_since_and_changed() -> void:
+	var added: SeCueEditor.Added = _add("Fisher: Sit down.", &"sunset_sit")
+	var saved: String = _text()
+	_change(_held_open())
+
+	assert_bool(_cues.take_back(added)).is_false()
+
+	assert_str(_text()).is_equal(saved)
+	assert_str(_cues.last_error).contains("unsaved work in the Script panel")
+
+
+# A change made in the Script panel itself.
+func _change(held: SeDlgDocument) -> void:
+	held.take(ScriptEdits.add_cue(held.model, &"yes", null, &"sound", PackedStringArray(["bells"])))
+
+
 # The Script panel has the conversation open.
 func _held_open() -> SeDlgDocument:
 	var held: SeDlgDocument = SeDlgDocument.open(_path)

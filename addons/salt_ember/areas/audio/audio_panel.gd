@@ -880,9 +880,12 @@ func _on_cues_changed() -> void:
 		_show_result(cues.last_error, false)
 		services.say(cues.last_error, true)
 		return
-	# An open conversation isn't on disk yet, so there's no file to read again.
-	if not cues.last_path.is_empty() and services.documents.find(cues.last_path) == null:
+	# With unsaved work, an open conversation isn't on disk yet. Otherwise the
+	# file was written: one opened with nothing unsaved is read again at once.
+	var held: SeDocument = services.documents.find(cues.last_path)
+	if not cues.last_path.is_empty() and (held == null or not held.is_dirty()):
 		hooks.file_added(cues.last_path)
+		services.documents.check_disk()
 	if _shown != null:
 		# Taken out of, or put back into, an open conversation: unsaved again.
 		if _shown.shared != null and services.documents.find(_shown.path) == _shown.shared:

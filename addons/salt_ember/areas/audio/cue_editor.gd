@@ -47,6 +47,8 @@ class Added extends RefCounted:
 	## That conversation without the cue, and with it.
 	var before: PackedByteArray
 	var after: PackedByteArray
+	## The [member DlgLine.id] of the cue's line there.
+	var line_id: int = 0
 
 
 ## Something was added, taken back or put back.
@@ -64,8 +66,9 @@ var last_error: String = ""
 var last_added: Added = null
 ## The conversation last written to, or "".
 var last_path: String = ""
-# The last cue that went into an open conversation, to notice it undone there.
-var _in_script: Added = null
+# Every cue that went into an open conversation: any of them may be undone or
+# redone there, and Godot's history still holds them all.
+var _in_script: Array[Added] = []
 
 
 ## The document of the file [param path]: the Script panel's if it has it open,
@@ -173,7 +176,8 @@ func add(path: String, spot: Spot, verb: StringName, args: PackedStringArray,
 	last_added = added
 	last_path = path
 	if held != null:
-		_in_script = added
+		added.line_id = document.focus_id
+		_in_script.append(added)
 		var step: ScriptStep = ScriptStep.new("Add cue")
 		step.take(back, document)
 		step.focus_id = spot.id if spot.id != END_ID else document.focus_id
@@ -191,6 +195,7 @@ func add(path: String, spot: Spot, verb: StringName, args: PackedStringArray,
 
 ## Takes [param added] out again. Safe to ask twice. Returns whether it's out.
 func take_back(added: Added) -> bool:
+	sync_shared()
 	if added == null or not added.applied:
 		return true
 	if added.shared != null:
@@ -208,6 +213,7 @@ func take_back(added: Added) -> bool:
 
 ## Puts [param added] back after [method take_back].
 func put_back(added: Added) -> bool:
+	sync_shared()
 	if added == null or added.applied:
 		return true
 	if added.shared != null:
@@ -224,24 +230,38 @@ func put_back(added: Added) -> bool:
 	return true
 
 
-## Notices the last cue in an open conversation being undone, or redone, in the
+## Notices cues in open conversations being taken out, or brought back, in the
 ## Script panel itself.
 func sync_shared() -> void:
-	var added: Added = _in_script
-	if added == null:
-		return
-	var now: PackedByteArray = added.shared.model.to_bytes()
-	if added.applied and now == added.before:
-		added.applied = false
-		if last_added == added:
-			last_added = null
-	elif not added.applied and now == added.after:
-		added.applied = true
+	var moved: bool = false
+	for added: Added in _in_script:
+		moved = _look(added) or moved
+	if moved:
+		last_error = ""
+		changed.emit()
+
+
+# Brings [param added] up to date by whether its line is in the open
+# conversation, however many steps ago it went or came. Returns whether it moved.
+func _look(added: Added) -> bool:
+	if _open_in_script(added.path) != added.shared:
+		return false
+	var model: DlgDocument = added.shared.model
+	var here: bool = model.line_by_id(added.line_id) != null
+	if here == added.applied or _read_again(model, added.line_id):
+		return false
+	added.applied = here
+	if here:
 		last_added = added
-	else:
-		return
-	last_error = ""
-	changed.emit()
+	elif last_added == added:
+		last_added = null
+	return true
+
+
+# A conversation read from its file again numbers every line afresh, higher than
+# any before, so a missing line then says nothing.
+static func _read_again(model: DlgDocument, id: int) -> bool:
+	return model.all_lines().all(func(line: DlgLine) -> bool: return line.id > id)
 
 
 # Takes out a cue that went into an open conversation: by that conversation's
@@ -262,7 +282,6 @@ func _put_back_open(added: Added) -> bool:
 		return false
 	added.applied = true
 	last_added = added
-	_in_script = added
 	changed.emit()
 	return true
 
@@ -286,6 +305,9 @@ func _step_open(added: Added, from: PackedByteArray, to: PackedByteArray, redo: 
 			else:
 				held.redo()
 		return _cannot("That can't be done here any more. Use the Script panel's own undo.")
+	var busy: String = _unsaved_in_script(added.path)
+	if not busy.is_empty():
+		return _cannot(busy)
 	var file: FileAccess = null
 	if FileAccess.get_file_as_bytes(added.path) == from:
 		file = FileAccess.open(added.path, FileAccess.WRITE)
@@ -311,6 +333,16 @@ func _open_in_script(path: String) -> SeDlgDocument:
 	return found
 
 
+# The Script panel may have opened the conversation since a cue was written to
+# its file. With unsaved work there, the file isn't changed under it: returns
+# why, or "". With none, it's written and the panel reads it again.
+func _unsaved_in_script(path: String) -> String:
+	var held: SeDlgDocument = _open_in_script(path)
+	if held == null or not held.is_dirty():
+		return ""
+	return "%s has unsaved work in the Script panel, so change it there." % path.get_file()
+
+
 # Puts words still being typed in the Script panel into its conversation. False
 # if they can't be written, and nothing else should change under them.
 func _take_typing(held: SeDlgDocument) -> bool:
@@ -323,9 +355,12 @@ func _take_typing(held: SeDlgDocument) -> bool:
 func _step(added: Added, edit: DlgEdit) -> DlgEdit:
 	last_error = ""
 	var document: DlgDocument = added.document
-	if not FileAccess.file_exists(added.path) \
-			or FileAccess.get_sha256(added.path) != document.saved_hash:
-		last_error = "%s has changed since, so that can't be undone here." % added.path.get_file()
+	var why: String = _unsaved_in_script(added.path)
+	if why.is_empty() and (not FileAccess.file_exists(added.path)
+			or FileAccess.get_sha256(added.path) != document.saved_hash):
+		why = "%s has changed since, so that can't be undone here." % added.path.get_file()
+	if not why.is_empty():
+		last_error = why
 		changed.emit()
 		return null
 	var opposite: DlgEdit = document.apply(edit)

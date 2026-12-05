@@ -86,5 +86,6 @@ Press **New track…** beside **Music** (or **New sound…** beside **Sounds**),
 
 - **Add music here is greyed out.** Pick something under **Music** first (**Add sound here**: under **Sounds**), and choose a conversation and a line.
 - **It says the conversation or the file has changed since.** Something else was edited after the cue went in, so it won't undo over that. Use the Script panel's undo, or delete the `@music` or `@sound` card there.
+- **It says the conversation has unsaved work in the Script panel.** You opened it there after the cue went into its file, and have changed it since. Delete the `@music` or `@sound` card there instead.
 - **Play this section says no moment plays the conversation.** Open a location that has one (the workshop is one). Otherwise ask Claude for a moment that plays it.
 - **Nothing is heard.** Check the row doesn't say **missing**, and that your computer's volume is up.
