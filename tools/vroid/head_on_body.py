@@ -334,6 +334,37 @@ for i in skin:
             seen_at[key] = i
 on_head = {patch_of(i) for i in skin if mids[i].z > head_z + 0.03}
 skin = {i for i in skin if patch_of(i) in on_head}
+# The painted shadow under the old chin is skin too dark to pass for it, and would show
+# as a blot below the new chin. It goes with the skin it touches: under the face only,
+# and only paint of the skin's own hue, which a scarf or collar isn't.
+skin_hue = SKIN_REF / np.linalg.norm(SKIN_REF)
+
+
+def key_of(v):
+    p = at[v.index]
+    return (round(p.x, 5), round(p.y, 5), round(p.z, 5))
+
+
+def shaded_skin(f):
+    c = mids[f.index]
+    if not (head_z - 0.015 < c.z < m_mid.z - 0.03 and abs(c.x - m_mid.x) < 0.05 and c.y < m_mid.y + 0.07):
+        return False
+    paint = np.array(paint_of(f), dtype=np.float64)
+    size = np.linalg.norm(paint)
+    return size > 0.08 and float(paint @ skin_hue) / size > math.cos(math.radians(6.0))
+
+
+under_chin = [f for f in bm.faces if in_body[f.index] and f.index not in skin and shaded_skin(f)]
+touched = {key_of(v) for i in skin for v in bm.faces[i].verts}
+shadow_taken = 0
+for _ in range(20):
+    more = [f for f in under_chin if f.index not in skin and any(key_of(v) in touched for v in f.verts)]
+    if not more:
+        break
+    for f in more:
+        skin.add(f.index)
+        touched.update(key_of(v) for v in f.verts)
+    shadow_taken += len(more)
 # Paint that isn't skin but sits in the skin (a brow, a lash, a mouth line): a
 # triangle with skin on two sides is face too.
 for _ in range(6):
@@ -641,7 +672,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "chin_shadow_taken": shadow_taken, "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()
