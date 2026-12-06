@@ -840,3 +840,5 @@ transform = Transform3D(0.838, -0.2312, 0.4943, 0.0, 0.9058, 0.4237, -0.5457, -0
 stream = ExtResource("187_anchor")
 volume_db = -6.0
 pitch_scale = 0.55
+
+[editable path="Story"]

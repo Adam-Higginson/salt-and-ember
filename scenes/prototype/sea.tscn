@@ -285,3 +285,5 @@ choice = NodePath("../LookChoice")
 [node name="Underwater" parent="Stages" instance=ExtResource("313_underwater")]
 
 [node name="Grave" parent="Stages" instance=ExtResource("313_grave")]
+
+[editable path="Story"]
