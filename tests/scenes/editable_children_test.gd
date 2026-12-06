@@ -53,11 +53,12 @@ const OUTER_NEW_CHILD: String = """[gd_scene format=3]
 
 const EDITABLE_LINE: String = "\n[editable path=\"Inner\"]\n"
 
-## Folders whose scenes aren't ours to fix: Godot's cache, the plugins (the
-## editor's own and third-party) and the gitignored third-party art.
-const SKIPPED_FOLDERS: Array[String] = [
-	"res://.godot", "res://addons", "res://assets/third_party",
-]
+## Folders whose scenes aren't ours to fix: the plugins (the editor's own and
+## third-party) and the gitignored third-party art. Every folder starting with a
+## dot is skipped too: Godot's cache, and [code].claude[/code], which in the
+## main checkout holds a whole copy of the repo for each worktree. (On Windows
+## the folder listing includes dot folders; on Linux it doesn't.)
+const SKIPPED_FOLDERS: Array[String] = ["res://addons", "res://assets/third_party"]
 
 var _folder: String = ""
 var _inner_path: String = ""
@@ -71,9 +72,16 @@ func before() -> void:
 
 
 func after() -> void:
-	for file: String in DirAccess.get_files_at(_folder):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_folder.path_join(file)))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(_folder))
+	_remove_all(_folder)
+
+
+## Deletes [param dir] and everything in it.
+static func _remove_all(dir: String) -> void:
+	for file: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(dir.path_join(file)))
+	for sub: String in DirAccess.get_directories_at(dir):
+		_remove_all(dir.path_join(sub))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dir))
 
 
 # --- The scan of the project's own scenes (text only, no scene loading) ---
@@ -93,6 +101,22 @@ func test_every_scene_declares_editable_children_for_what_it_changes_inside() ->
 		+ "the end of the file (in the editor: right-click the placed scene > Editable "
 		+ "Children, before changing anything inside):\n%s" % ["\n".join(problems)]
 	).is_empty()
+
+
+func test_the_scene_list_skips_folders_starting_with_a_dot() -> void:
+	var listing: String = _folder.path_join("listing")
+	DirAccess.make_dir_recursive_absolute(listing.path_join("sub"))
+	DirAccess.make_dir_recursive_absolute(listing.path_join(".claude/worktrees"))
+	_write("listing/kept.tscn", "")
+	_write("listing/sub/also_kept.tscn", "")
+	_write("listing/.claude/worktrees/not_ours.tscn", "")
+
+	var scenes: Array[String] = []
+	_collect_scenes(listing, scenes)
+	scenes.sort()
+	assert_array(scenes).contains_exactly([
+		listing.path_join("kept.tscn"), listing.path_join("sub/also_kept.tscn"),
+	])
 
 
 func test_scan_flags_an_override_inside_a_placed_scene() -> void:
@@ -254,7 +278,7 @@ static func _collect_scenes(dir: String, out: Array[String]) -> void:
 			out.append(dir.path_join(file))
 	for sub: String in DirAccess.get_directories_at(dir):
 		var path: String = dir.path_join(sub)
-		if not SKIPPED_FOLDERS.has(path):
+		if not sub.begins_with(".") and not SKIPPED_FOLDERS.has(path):
 			_collect_scenes(path, out)
 
 
