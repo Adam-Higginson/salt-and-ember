@@ -853,15 +853,29 @@ def paint_lines(obj, word):
                    if f.material_index in slots for v in f.vertices]
     nose = min((q for q in skin_points if abs(q.x) < 0.008 and q.z < eyes_now), key=lambda q: q.y)
     chin_z = min(q.z for q in skin_points if abs(q.x) < 0.02 and q.y < nose.y + 0.05)
-    mouth_z = nose.z - 0.42 * (nose.z - chin_z)
+    mouth_z, mouth_half = nose.z - 0.42 * (nose.z - chin_z), 0.02 * (eye_x_now / 0.031)
+    # The mouth itself, where the face has one as a piece of its own.
+    lips = [obj.matrix_world @ mesh.vertices[v].co for f in mesh.polygons
+            if "FaceMouth" in mesh.materials[f.material_index].name for v in f.vertices]
+    lips = [q for q in lips if q.y < nose.y + 0.04]
+    if lips:
+        mouth_z = sum(q.z for q in lips) / len(lips)
+        mouth_half = max(abs(q.x) for q in lips)
     u = eye_x_now / 0.031
     strokes, folds, smudges = [], [], []
     for side in (1.0, -1.0):
         ex = side * eye_x_now
         strokes.append(([(ex + side * dx * u, eyes_now + dz * u) for dx, dz in
                          ((-0.011, -0.0095), (-0.004, -0.013), (0.004, -0.0135), (0.012, -0.0105))], 0.0011 * u))
-        folds.append(([(side * 0.015 * u, nose.z + 0.002), (side * 0.0215 * u, (nose.z + mouth_z) / 2),
-                       (side * 0.025 * u, mouth_z + 0.004)], 0.0016 * u))
+        # The fold from the nose round the corner of the mouth: a bracket, bowed outwards,
+        # soft, strongest in its middle and fading out at both ends.
+        a = (side * 0.017 * u, nose.z - 0.003 * u)
+        b = (side * (mouth_half + 0.016 * u), (nose.z + mouth_z) / 2 + 0.002 * u)
+        c = (side * (mouth_half + 0.005 * u), mouth_z - 0.006 * u)
+        curve = [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0],
+                  (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]) for t in np.linspace(0.0, 1.0, 11)]
+        for n in range(10):
+            folds.append(([curve[n], curve[n + 1]], 0.0024 * u, math.sin(math.pi * (n + 0.5) / 10) ** 0.6))
         smudges.append((ex + side * 0.001 * u, eyes_now - 0.0115 * u, 0.011 * u, 0.0035 * u))
     # A brow: heavy by the nose, arched, thinning as it turns down past the eye.
     rise = M_BROW_RISE if M_BROW_RISE is not None else 0.75 * eye_x_now
@@ -878,7 +892,7 @@ def paint_lines(obj, word):
         if tri.material_index not in slots:
             continue
         corners = [obj.matrix_world @ mesh.vertices[v].co for v in tri.vertices]
-        if min(c.y for c in corners) > nose.y + (0.09 if BROWS else 0.05) or max(c.z for c in corners) < mouth_z - 0.01                 or min(c.z for c in corners) > top:
+        if min(c.y for c in corners) > nose.y + (0.09 if BROWS else 0.05) or max(c.z for c in corners) < mouth_z - 0.02                 or min(c.z for c in corners) > top:
             continue
         at_uv = [(uvs[l].uv.x * p_wide, uvs[l].uv.y * p_tall) for l in tri.loops]
         x0, x1 = int(min(c[0] for c in at_uv)), int(max(c[0] for c in at_uv)) + 1
@@ -900,9 +914,12 @@ def paint_lines(obj, word):
         across = (wa * corners[0].x + wb * corners[1].x + wc * corners[2].x)[inside]
         up = (wa * corners[0].z + wb * corners[1].z + wc * corners[2].z)[inside]
         back = (wa * corners[0].y + wb * corners[1].y + wc * corners[2].y)[inside]
+        folded = np.zeros(len(across), dtype=np.float32)
+        for points, half, weight in folds:
+            folded = np.maximum(folded, to_strokes(across, up, [(points, half)]) * weight)
         # The folds lie on the cheek, not on the side of the nose in front of it.
         on_cheek = np.clip((back - nose.y - 0.009 * u) / (0.004 * u), 0.0, 1.0)
-        cover = np.maximum(to_strokes(across, up, strokes) * 0.6, to_strokes(across, up, folds) * 0.2 * on_cheek)
+        cover = np.maximum(to_strokes(across, up, strokes) * 0.6, folded * 0.26 * on_cheek)
         for mx, mz, sx, sz in smudges:
             cover = np.maximum(cover, 0.22 * np.exp(-0.5 * (((across - mx) / sx) ** 2 + ((up - mz) / sz) ** 2)))
         cover = (cover * LINES)[:, None]
