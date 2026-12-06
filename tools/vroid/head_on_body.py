@@ -495,7 +495,12 @@ def is_skin(f):
 
 in_body = [root(f.verts[0].index) == body_piece for f in bm.faces]
 mids = [middle(f) for f in bm.faces]
-skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)}
+neck_at = m_arm.matrix_world @ m_arm.data.bones["Head"].head_local
+# Below the head bone only the neck is skin to take: within a hand's width of it. Further
+# out is a shoulder, a collar or a hood, whatever its colour.
+skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)
+        and (mids[f.index].z > head_z
+             or math.hypot(mids[f.index].x - neck_at.x, mids[f.index].y - neck_at.y) < 0.085)}
 # A pale shirt passes for skin too. Keep only the patches that reach the head: the
 # shoulders under the scarf are patches of their own, and stay.
 patch = {i: i for i in skin}
@@ -519,6 +524,21 @@ for i in skin:
             seen_at[key] = i
 on_head = {patch_of(i) for i in skin if mids[i].z > head_z + 0.03}
 skin = {i for i in skin if patch_of(i) in on_head}
+# A hat's faded cloth, or sunlit grey hair, can pass for skin as well. A patch of the face
+# comes down to the eyes or lower (cheeks, nose, ears, neck), or else lies wholly at the
+# front of the head (a forehead cut off by heavy brows). A patch that does neither is up
+# on the hat or the crown, and stays.
+face_front = min((mids[i].y for i in skin if abs(mids[i].z - m_mid.z) < 0.02), default=None)
+lowest, furthest_back = {}, {}
+for i in skin:
+    lowest[patch_of(i)] = min(lowest.get(patch_of(i), 1e9), mids[i].z)
+    furthest_back[patch_of(i)] = max(furthest_back.get(patch_of(i), -1e9), mids[i].y)
+SKIN_LEFT_ON_TOP = 0
+if face_front is not None:
+    of_the_face = {called for called in lowest
+                   if lowest[called] < m_mid.z + 0.04 or furthest_back[called] < face_front + 0.07}
+    SKIN_LEFT_ON_TOP = sum(1 for i in skin if patch_of(i) not in of_the_face)
+    skin = {i for i in skin if patch_of(i) in of_the_face}
 # The painted shadow under the old chin is skin too dark to pass for it, and would show
 # as a blot below the new chin. It goes with the skin it touches: under the face only,
 # and only paint of the skin's own hue, which a scarf or collar isn't.
@@ -997,11 +1017,25 @@ for v in face.data.vertices:
     if far < 0.02:
         continue
     hit, _normal, _index, reach = shell.ray_cast(skull_middle, out / far)
-    if hit is None or reach - 0.004 >= far:
+    if hit is None or reach - 0.008 >= far:
         continue
-    pulled = (out / far) * (max(reach - 0.004, far * 0.65) - far) * smooth(0.0, 0.35, covered_here)
+    pulled = (out / far) * (max(reach - 0.008, far * 0.4) - far) * smooth(0.0, 0.35, covered_here)
     for layer in face_layers:
         layer[v.index].co = layer[v.index].co + pulled
+    tucked += 1
+# The back and top of the skull belong to the neck piece: the same for them, from the
+# eyes' height up.
+for v in neck.data.vertices:
+    if v.co.z < eyes_now - 0.02 * scale:
+        continue
+    out = v.co - skull_middle
+    far = out.length
+    if far < 0.02:
+        continue
+    hit, _normal, _index, reach = shell.ray_cast(skull_middle, out / far)
+    if hit is None or reach - 0.008 >= far:
+        continue
+    v.co = v.co + (out / far) * (max(reach - 0.008, far * 0.4) - far)
     tucked += 1
 # A beard kept from the body (its chin is hidden): the new mouth and chin stay behind it.
 # Seen from the front, each point of the lower face that the beard does not already cover
@@ -1196,7 +1230,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "eyes_found": EYES_HOW, "sat_back": round(SAT_BACK, 4), "chin_hidden": CHIN_HIDDEN, "sized_by": SIZED_BY, "meshy_eye_x": round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 4), "brow_paint": None if BROW_PAINT is None else [round(c, 3) for c in BROW_PAINT], "skull_tucked": tucked, "held_behind_beard": held_back, "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "eyes_found": EYES_HOW, "sat_back": round(SAT_BACK, 4), "chin_hidden": CHIN_HIDDEN, "sized_by": SIZED_BY, "meshy_eye_x": round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 4), "brow_paint": None if BROW_PAINT is None else [round(c, 3) for c in BROW_PAINT], "skin_left_on_top": SKIN_LEFT_ON_TOP, "skull_tucked": tucked, "held_behind_beard": held_back, "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()

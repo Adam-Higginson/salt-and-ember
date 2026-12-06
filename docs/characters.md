@@ -90,9 +90,10 @@ A build takes about four minutes. It:
    skeleton names;
 4. photographs it beside the untouched original in the game;
 5. prints its checks, each failure with the option that fixes it. One of them
-   compares photographs: how much of the original head's outline the new one
-   still fills. A head at the wrong height or size, or one that lost a beard or
-   hat, fills too little and the build says so.
+   compares photographs, taken from the same spot for both: how much of the
+   original's hair, hat, beard and clothes round the face still looks the same.
+   A head at the wrong height or size, a skull showing through a cap, or a lost
+   beard changes too much and the build says so.
 
 **Passing checks means the character holds together, not that it looks like the
 person.** Likeness is judged on `look.png`, by you and then by the user.
@@ -139,9 +140,11 @@ After approving, back the character's folder up to the private art repo
 | Flat, doll-like cheeks | No blush | `"blush": 0.3` |
 | "The body's eyes were not found" | Unusual painted eyes | Run `measure`, read the eyes off its picture, give `"eyes": [x, z]` |
 | Whole head too high or low; skull through a hat; chin far from the body's own | The eyes were given or found in the wrong place | Run `measure`; correct `eyes` to what the picture shows |
-| "keeps N% of the original head's outline" warns or fails | The new head doesn't fill the old one's shape | Look at `look.png`. Wrong height: `measure` and `eyes`. Too small or big: `fit`. A beard, hat or hair gone: tell the user (a tool fix) |
+| "keeps N% of the original's hair, hat and clothes round the face" warns or fails | What was round the old face has changed | Look at `look.png`. Wrong height: `measure` and `eyes`. Too small or big: `fit`. A beard, hat or hair gone: tell the user (a tool fix) |
 | Head too small on a body with sideburns or a low fringe | Hair hides the sides of the face, so it measures narrow | The build sizes by the eyes' spacing instead and says so ("sized by"); nudge with `fit` |
-| Skull shows through a cap or flat hair | VRoid's skull is big for its face | The build draws it back inside the hat. If some still shows, lower `fit` by 0.05 |
+| Skull shows through a cap or flat hair | VRoid's skull is big for its face | The build draws it back inside the hat, front, top and back. If some still shows, lower `fit` by 0.05 |
+| A hole in a collar, hood or shoulder | Cloth near the neck of the skin's own colour was taken for skin | Below the head only the neck itself is taken. If a hole still shows, tell the user (a tool fix) |
+| A strip of scalp shows under a hat's front edge | The new forehead stands in front of the hat | The build sets the head back to the hat's edge and says by how much ("the head sits N mm back"). If a strip still shows, `"move": [0, 0.01, 0]` |
 | A beard or moustache hides the new mouth | The body's own beard is kept in front of the new face | Nothing: that is how a bearded character works. It doesn't move with the jaw |
 | The new chin or lip pokes through a kept beard on a mouth shape | The mouth opens further than the beard allows | Lower `chin` by 0.2; if it stays, tell the user |
 | An old face still looks young | The starter faces are smooth | `"lines"` up to 2 and `brows`; beyond that the face file is the limit: tell the user |

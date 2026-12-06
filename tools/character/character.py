@@ -42,11 +42,13 @@ CAST = "data/characters/cast"
 TUCK = "tools/vroid/head_on_body.py"
 PARTS_FROM = "data/characters/vroid/boy_tucked.tres"
 FACE_SHAPES = 57
-# How much of the original head's outline a candidate must still fill, in the close
-# photographs: below the first it warns, below the second it fails. The three approved
-# characters keep 0.75 to 0.89; a head put on at the wrong height, or one that lost its
-# beard and hat, keeps 0.54 to 0.69.
-OUTLINE_WARN, OUTLINE_FAIL = 0.72, 0.6
+# How much of the original's hair, hat, beard and clothes must look the same on the
+# candidate, in the close photographs (both taken from one spot): below the first it
+# warns, below the second it fails. Measured on 6 December 2026: the twins and the bell
+# ringer keep 0.84 to 0.90 and a good fisherman 0.84; a head put on at the wrong height,
+# with the skull through the cap, keeps 0.44 to 0.47, and one with a strip of scalp under
+# the cap's edge 0.71.
+KEPT_WARN, KEPT_FAIL = 0.8, 0.6
 
 # Every build option: how many numbers it takes, and the least and most each may be.
 # The first number of "brow" may also be the word "auto".
@@ -185,7 +187,7 @@ def tool_problems():
     try:
         import numpy  # noqa: F401
     except ImportError:
-        problems.append("numpy is missing (pip install numpy): the outline check needs it")
+        problems.append("numpy is missing (pip install numpy): the likeness check needs it")
     if not os.path.isdir(at("assets/third_party")):
         problems.append("assets/third_party/ is missing: clone the art (see the art-assets skill)")
     return problems
@@ -298,12 +300,13 @@ def checks_of(report, recipe, game):
     longer = report.get("longer", 1.0)
     note(0.75 <= longer <= 1.6, "warn", "lower face stretched by %.2f" % longer,
          "that is a lot; the body's chin may have been measured wrongly. Try \"chin\": 0.6")
-    if game is not None and game.get("outline") is not None:
-        kept = game["outline"]
-        fix = ("the new head does not fill the original's shape: a beard, hat or hair was lost, or the head is "
-               "the wrong size or height. Look at look.png; run `measure` and check the eyes; then \"fit\"")
-        note(kept >= OUTLINE_WARN, "fail" if kept < OUTLINE_FAIL else "warn",
-             "keeps %.0f%% of the original head's outline" % (kept * 100.0), fix)
+    if game is not None and game.get("kept") is not None:
+        kept = game["kept"]
+        fix = ("what was round the old face has changed: the skull shows through a hat or the hair, a beard or "
+               "brow went, or the head is at the wrong height or size. Look at look.png; run `measure` and "
+               "check the eyes; then \"fit\"")
+        note(kept >= KEPT_WARN, "fail" if kept < KEPT_FAIL else "warn",
+             "keeps %.0f%% of the original's hair, hat and clothes round the face" % (kept * 100.0), fix)
     if game is not None:
         note(game.get("shapes", 0) == FACE_SHAPES, "fail",
              "blend shapes in the game: %d" % game.get("shapes", 0),
@@ -320,30 +323,33 @@ def print_checks(found):
 
 
 # ---------------------------------------------------------------- pictures
-def figure_in(path):
-    """Which points of a photograph are the character: those unlike both edges of their row
-    (the stage behind is the same right across)."""
+def paint_kept(shots, name):
+    """The share of the original's hair, hat, beard and clothes that looks the same on the
+    candidate, in the two close photographs (the lesser of the two); None if they weren't
+    taken. The character is whatever is unlike both edges of its row (the stage behind is
+    the same right across); its skin is left out, since the face is meant to change."""
     import numpy
     from PIL import Image
-    seen = numpy.asarray(Image.open(path).convert("RGB"), dtype=numpy.int16)
-    left = seen[:, 2:6].mean(axis=1, keepdims=True)
-    right = seen[:, -6:-2].mean(axis=1, keepdims=True)
-    return (numpy.abs(seen - left).sum(axis=2) > 36) & (numpy.abs(seen - right).sum(axis=2) > 36)
-
-
-def outline_kept(shots, name):
-    """The share of the original's outline the candidate still fills, in the two close
-    photographs (the lesser of the two); None if they weren't taken."""
     shares = []
     for view in ("close_front_neutral", "close_angle_neutral"):
         before = os.path.join(shots, "original_%s.png" % view)
         after = os.path.join(shots, "%s_%s.png" % (name, view))
         if not (os.path.isfile(before) and os.path.isfile(after)):
             return None
-        was, now = figure_in(before), figure_in(after)
-        if was.shape != now.shape or was.sum() == 0:
+        was = numpy.asarray(Image.open(before).convert("RGB"), dtype=numpy.int16)
+        now = numpy.asarray(Image.open(after).convert("RGB"), dtype=numpy.int16)
+        if was.shape != now.shape:
             return None
-        shares.append(float((was & now).sum()) / float(was.sum()))
+        left = was[:, 2:6].mean(axis=1, keepdims=True)
+        right = was[:, -6:-2].mean(axis=1, keepdims=True)
+        figure = (numpy.abs(was - left).sum(axis=2) > 36) & (numpy.abs(was - right).sum(axis=2) > 36)
+        red, green, blue = was[..., 0], was[..., 1], was[..., 2]
+        skin = (red > blue * 1.3) & (red > green * 1.1) & (red > 120)
+        counted = figure & ~skin
+        if counted.sum() == 0:
+            return None
+        same = numpy.abs(was - now).sum(axis=2) < 75
+        shares.append(float((same & counted).sum()) / float(counted.sum()))
     return round(min(shares), 3)
 
 
@@ -429,7 +435,7 @@ def take_shots(name, number, recipe):
                 game["shapes"] = int(match.group(1))
         game["moves"] = sum(1 for clip in ("Idle_20", "Idle_60", "Walk_20", "Walk_60")
                             if os.path.isfile(os.path.join(shots, "%s_move_%s.png" % (name, clip))))
-        game["outline"] = outline_kept(shots, name)
+        game["kept"] = paint_kept(shots, name)
         evidence = at(folder + "/evidence")
         os.makedirs(evidence, exist_ok=True)
         open(os.path.join(evidence, ".gdignore"), "w").close()
