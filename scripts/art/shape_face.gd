@@ -168,9 +168,12 @@ func release() -> void:
 	asked = &""
 
 
-## The eye bones' turn, in degrees, for a gaze from [method FacePerformer.gaze_towards].
+## The eye bones' turn, in degrees, for a gaze from [method FacePerformer.gaze_towards]:
+## positive x turns to the character's left, and positive y turns the eyes
+## down (a turn about the character's side, with its face along +Z), which is
+## the gaze's own sign: negative is up.
 static func eyes_for(gaze: Vector2) -> Vector2:
-	return Vector2(gaze.x * EYE_ASIDE_DEGREES, -gaze.y * EYE_UP_DEGREES)
+	return Vector2(gaze.x * EYE_ASIDE_DEGREES, gaze.y * EYE_UP_DEGREES)
 
 
 ## Whether [param rig] carries a face of blend shapes

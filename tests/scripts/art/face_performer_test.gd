@@ -138,9 +138,11 @@ func test_gaze_can_be_pointed_at_a_thing_or_straight_ahead_on_either_face() -> v
 
 func test_eyes_turn_by_degrees_that_match_the_gaze_and_never_further() -> void:
 	assert_vector(ShapeFace.eyes_for(Vector2.ZERO)).is_equal(Vector2.ZERO)
-	# To the character's left is positive and up is positive in degrees.
+	# To the character's left is positive in degrees.
 	assert_float(ShapeFace.eyes_for(Vector2(1.0, 0.0)).x).is_equal(FacePerformer.EYE_ASIDE_DEGREES)
-	assert_float(ShapeFace.eyes_for(Vector2(0.0, -1.0)).y).is_equal(FacePerformer.EYE_UP_DEGREES)
+	# The gaze's y is negative for up, and the eyes' turn about the side axis
+	# is negative for up too (positive tips the face's +Z forward downwards).
+	assert_float(ShapeFace.eyes_for(Vector2(0.0, -1.0)).y).is_equal(-FacePerformer.EYE_UP_DEGREES)
 
 
 func test_releasing_gives_the_face_back_to_itself() -> void:
@@ -187,5 +189,8 @@ func test_a_mark_is_looked_at_exactly_and_a_person_at_head_height() -> void:
 	person.global_position = Vector3(3.0, 0.0, 0.0)
 
 	assert_vector(FacePerformer.look_point(mark)).is_equal(Vector3(1.0, 0.2, 2.0))
-	assert_float(FacePerformer.look_point(person).y).is_greater(1.0)
-	assert_float(FacePerformer.look_point(person).x).is_equal(3.0)
+	assert_vector(FacePerformer.look_point(person)).is_equal(Vector3(3.0, 0.0, 0.0))
+	var walker: CharacterBody3D = auto_free(CharacterBody3D.new())
+	add_child(walker)
+	walker.global_position = Vector3(3.0, 0.0, 0.0)
+	assert_float(FacePerformer.look_point(walker).y).is_greater(1.0)
