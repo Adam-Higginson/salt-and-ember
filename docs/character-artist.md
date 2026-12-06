@@ -50,3 +50,11 @@ The tool supports builds up to 2.16; 2.17.0 was admitted locally by adding its b
 - **pixiv's terms** forbid analysing or modifying VRoid Studio, which is how this tool works. The user chose to go on, knowing that. Exported models may be used commercially.
 - **The lab is a copy,** run as a normal user, never signed in. It can still reach the network. The driver refuses the tool calls that reach a real VRoid session.
 - **The art is not in this repo:** `assets/third_party/vroid/`. `data/characters/vroid/*.tres` name it by path.
+
+## Dressing a whole VRoid character in Meshy garments (tried 6 December 2026: it fails)
+
+The idea: VRoid makes the human, Meshy makes each garment on its own, Blender fits them. `tools/vroid/dress.sh VROID.vrm NAME SLOT=PIECE.glb ...` does it: `dress.py bare` takes VRoid's own clothes off (they are faces of the body mesh, one material each for top, bottoms and shoes) and lowers the arms to the garments' A-pose; `tools/meshy/fit_layer.py` fits each piece (`--body-height` tells it the height to scale its bands by, since a child's head is big); `dress.py wear` joins them on the one armature and removes the skin they cover.
+
+Tried with the boy's old shirt, trousers and boots (`meshy/boy/outfit_start/`, no credits spent). It fails the same way the fitted layers failed on the Meshy kids (#278, `docs/meshy.md`): the shirt front tears into holes, the feet poke through the boots, the hems are ragged. A smoother body underneath doesn't help: the trouble is pushing a garment made for no body onto a body. Meshy does make garments as hollow shells, so that was never the unknown.
+
+Not tried yet: VRoid's own garments with our textures. They are already separate pieces of the mesh, made for the body and skinned to it.
