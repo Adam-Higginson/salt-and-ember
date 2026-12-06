@@ -45,6 +45,10 @@ uniform float lash_sag = 0.3;
 // with the lids drawn down or up over the eyes and the irises moved to look.
 // tools/anim/face/face_paint.py does the same sum to preview it: keep the two
 // in step. Lengths here are in plate widths (0..1), y down.
+// Paint with holes in it (a VRoid face's brows, lashes and eye highlights are
+// little sheets, clear but for what's drawn on them): where the texture is
+// clear nothing is drawn. Off for every other material.
+uniform bool cutout = false;
 uniform bool face_on = false;
 uniform sampler2D face_plate : source_color, filter_linear_mipmap, repeat_disable;
 // The eye whites with the irises painted out; alpha is the eye's opening.
@@ -259,6 +263,9 @@ void fragment() {
 	}
 	seen_inside = FRONT_FACING ? 0.0 : 1.0;
 	vec4 painted = texture(albedo_texture, UV) * albedo_color;
+	if (cutout && painted.a < 0.5) {
+		discard;
+	}
 	if (seen_inside > 0.5) {
 		// The cloth's colour hereabouts, not its fine paint: an inside is
 		// seen in shadow, where detail doesn't show.

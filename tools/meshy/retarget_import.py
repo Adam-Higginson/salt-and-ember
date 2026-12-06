@@ -39,6 +39,9 @@ KIND is the skeleton the file has:
 - "motion_smpl": the same in prime mode (an FBX): Pelvis, Spine1..3, L_Collar,
   L_Shoulder, L_Hip, L_Knee...
 
+- "vroid": a VRoid Studio character (a VRM turned to a GLB by
+  tools/vroid/vrm_to_glb.py): J_Bip_C_Hips, J_Bip_L_UpperArm, J_Bip_L_Index1...
+
 A file Godot hasn't imported yet has no .import file: import it once first.
 """
 
@@ -167,6 +170,22 @@ for side in ("Left", "Right"):
             MAPS["meshy_fingers"][side + finger + part] = side + finger + part
     for part in ("Metacarpal", "Proximal", "Distal"):
         MAPS["meshy_fingers"][side + "Thumb" + part] = side + "Thumb" + part
+
+# A VRoid Studio character: VRM's own bone names.
+MAPS["vroid"] = {"Hips": "J_Bip_C_Hips", "Spine": "J_Bip_C_Spine", "Chest": "J_Bip_C_Chest",
+                 "UpperChest": "J_Bip_C_UpperChest", "Neck": "J_Bip_C_Neck", "Head": "J_Bip_C_Head"}
+for side, own in (("Left", "L"), ("Right", "R")):
+    for ours, theirs in (("Eye", "J_Adj_%s_FaceEye"), ("Shoulder", "J_Bip_%s_Shoulder"),
+                         ("UpperArm", "J_Bip_%s_UpperArm"), ("LowerArm", "J_Bip_%s_LowerArm"),
+                         ("Hand", "J_Bip_%s_Hand"), ("UpperLeg", "J_Bip_%s_UpperLeg"),
+                         ("LowerLeg", "J_Bip_%s_LowerLeg"), ("Foot", "J_Bip_%s_Foot"),
+                         ("Toes", "J_Bip_%s_ToeBase")):
+        MAPS["vroid"][side + ours] = theirs % own
+    for part, number in (("Metacarpal", 1), ("Proximal", 2), ("Distal", 3)):
+        MAPS["vroid"][side + "Thumb" + part] = "J_Bip_%s_Thumb%d" % (own, number)
+    for finger in ("Index", "Middle", "Ring", "Little"):
+        for part, number in (("Proximal", 1), ("Intermediate", 2), ("Distal", 3)):
+            MAPS["vroid"][side + finger + part] = "J_Bip_%s_%s%d" % (own, finger, number)
 
 # Where the skeleton is in each kind's imported scene.
 SKELETON_PATH = "Armature/Skeleton3D"

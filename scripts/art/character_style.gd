@@ -139,6 +139,11 @@ func make_material(source: BaseMaterial3D) -> ShaderMaterial:
 		if source.albedo_texture != null:
 			material.set_shader_parameter(&"albedo_texture", source.albedo_texture)
 	apply(material)
+	if source != null and source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		# Paint with holes in it: drawn only where it isn't clear, and with no
+		# outline (the outline would be drawn round the whole sheet).
+		material.set_shader_parameter(&"cutout", true)
+		material.next_pass = null
 	return material
 
 
