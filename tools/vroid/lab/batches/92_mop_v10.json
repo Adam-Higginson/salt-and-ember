@@ -1,0 +1,2011 @@
+[
+ {
+  "name": "edit_hair_structure",
+  "as": "brush",
+  "arguments": {
+   "category": "HairBack",
+   "action": "add_brush"
+  }
+ },
+ {
+  "name": "list_hair_nodes",
+  "as": "nodes",
+  "arguments": {
+   "category": "HairBack"
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0029,
+     0.0094,
+     0.0232
+    ],
+    [
+     -0.0048,
+     -0.0053,
+     0.0555
+    ],
+    [
+     -0.0059,
+     -0.028,
+     0.0821
+    ],
+    [
+     -0.0063,
+     -0.0533,
+     0.1035
+    ]
+   ],
+   "width": 0.091,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0248,
+     -0.0159,
+     0.0652
+    ],
+    [
+     0.0296,
+     -0.0398,
+     0.086
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.055,
+     -0.0478,
+     0.0769
+    ],
+    [
+     0.0345,
+     -0.0507,
+     0.1032
+    ],
+    [
+     0.0341,
+     0.0067,
+     0.147
+    ]
+   ],
+   "width": 0.088,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0169,
+     0.0132,
+     -0.0049
+    ],
+    [
+     0.0433,
+     0.0023,
+     0.0121
+    ],
+    [
+     0.0657,
+     -0.0176,
+     0.0278
+    ],
+    [
+     0.0821,
+     -0.0449,
+     0.0407
+    ],
+    [
+     0.0922,
+     -0.0759,
+     0.05
+    ],
+    [
+     0.1188,
+     -0.1227,
+     0.0722
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0705,
+     -0.0162,
+     -0.0408
+    ],
+    [
+     0.0907,
+     -0.0418,
+     -0.0414
+    ],
+    [
+     0.104,
+     -0.0724,
+     -0.0378
+    ],
+    [
+     0.1091,
+     -0.1055,
+     -0.0313
+    ],
+    [
+     0.1061,
+     -0.138,
+     -0.0235
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0895,
+     -0.0415,
+     -0.0455
+    ],
+    [
+     0.1009,
+     -0.0714,
+     -0.0511
+    ],
+    [
+     0.1046,
+     -0.1038,
+     -0.0542
+    ],
+    [
+     0.1006,
+     -0.1362,
+     -0.0545
+    ]
+   ],
+   "width": 0.08,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0154,
+     0.0114,
+     -0.0402
+    ],
+    [
+     0.036,
+     -0.0015,
+     -0.0641
+    ],
+    [
+     0.057,
+     -0.0229,
+     -0.0802
+    ],
+    [
+     0.0755,
+     -0.0509,
+     -0.0874
+    ],
+    [
+     0.0928,
+     -0.0783,
+     -0.0887
+    ],
+    [
+     0.1113,
+     -0.1026,
+     -0.0866
+    ]
+   ],
+   "width": 0.081,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0239,
+     -0.0034,
+     -0.0766
+    ],
+    [
+     0.0318,
+     -0.0238,
+     -0.101
+    ],
+    [
+     0.0368,
+     -0.05,
+     -0.1196
+    ],
+    [
+     0.0388,
+     -0.0801,
+     -0.1309
+    ],
+    [
+     0.0435,
+     -0.1261,
+     -0.1553
+    ]
+   ],
+   "width": 0.083,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0106,
+     -0.0418,
+     -0.1223
+    ],
+    [
+     -0.0074,
+     -0.0713,
+     -0.1366
+    ],
+    [
+     -0.0031,
+     -0.1034,
+     -0.1419
+    ],
+    [
+     0.0016,
+     -0.1355,
+     -0.1378
+    ],
+    [
+     0.0197,
+     -0.1412,
+     -0.1669
+    ]
+   ],
+   "width": 0.081,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0122,
+     0.0126,
+     -0.0363
+    ],
+    [
+     -0.0267,
+     0.0012,
+     -0.0654
+    ],
+    [
+     -0.0374,
+     -0.0184,
+     -0.0916
+    ],
+    [
+     -0.0438,
+     -0.0449,
+     -0.1126
+    ],
+    [
+     -0.0462,
+     -0.0746,
+     -0.1276
+    ],
+    [
+     -0.0545,
+     -0.1145,
+     -0.1699
+    ]
+   ],
+   "width": 0.093,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0673,
+     -0.0146,
+     -0.0456
+    ],
+    [
+     -0.0827,
+     -0.0385,
+     -0.0604
+    ],
+    [
+     -0.0909,
+     -0.067,
+     -0.0742
+    ],
+    [
+     -0.0917,
+     -0.0983,
+     -0.0848
+    ],
+    [
+     -0.1063,
+     -0.1381,
+     -0.1187
+    ]
+   ],
+   "width": 0.081,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0953,
+     -0.0494,
+     -0.0385
+    ],
+    [
+     -0.1062,
+     -0.0838,
+     -0.0393
+    ],
+    [
+     -0.1073,
+     -0.1203,
+     -0.0377
+    ],
+    [
+     -0.0985,
+     -0.1553,
+     -0.0341
+    ],
+    [
+     -0.1396,
+     -0.14,
+     -0.0364
+    ]
+   ],
+   "width": 0.087,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0263,
+     0.0109,
+     -0.0024
+    ],
+    [
+     -0.0545,
+     -0.004,
+     0.0123
+    ],
+    [
+     -0.0773,
+     -0.0285,
+     0.0253
+    ],
+    [
+     -0.0923,
+     -0.0603,
+     0.0353
+    ],
+    [
+     -0.1079,
+     -0.0861,
+     0.0455
+    ],
+    [
+     -0.1317,
+     -0.1051,
+     0.0598
+    ]
+   ],
+   "width": 0.077,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.045,
+     -0.0006,
+     0.02
+    ],
+    [
+     -0.0625,
+     -0.0195,
+     0.0372
+    ],
+    [
+     -0.075,
+     -0.0441,
+     0.052
+    ],
+    [
+     -0.099,
+     -0.0131,
+     0.0893
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0599,
+     -0.0308,
+     0.0569
+    ],
+    [
+     -0.0646,
+     -0.06,
+     0.0761
+    ],
+    [
+     -0.0676,
+     0.016,
+     0.1413
+    ]
+   ],
+   "width": 0.085,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0064,
+     0.0115,
+     0.0145
+    ],
+    [
+     -0.0139,
+     -0.0013,
+     0.0469
+    ],
+    [
+     -0.0208,
+     -0.0226,
+     0.0741
+    ],
+    [
+     -0.027,
+     -0.0473,
+     0.096
+    ]
+   ],
+   "width": 0.088,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0077,
+     -0.0146,
+     0.0681
+    ],
+    [
+     -0.0015,
+     -0.0381,
+     0.0904
+    ],
+    [
+     -0.0386,
+     0.0034,
+     0.1433
+    ]
+   ],
+   "width": 0.093,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0486,
+     -0.0392,
+     0.0752
+    ],
+    [
+     0.0582,
+     -0.0351,
+     0.1039
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0101,
+     0.0144,
+     -0.0093
+    ],
+    [
+     0.0357,
+     0.0066,
+     0.007
+    ],
+    [
+     0.0576,
+     -0.0095,
+     0.0237
+    ],
+    [
+     0.0742,
+     -0.0327,
+     0.0392
+    ],
+    [
+     0.0856,
+     -0.0594,
+     0.0527
+    ],
+    [
+     0.1261,
+     -0.0867,
+     0.0964
+    ]
+   ],
+   "width": 0.087,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0662,
+     -0.0095,
+     -0.0065
+    ],
+    [
+     0.0871,
+     -0.0335,
+     0.0021
+    ],
+    [
+     0.1005,
+     -0.0632,
+     0.0118
+    ],
+    [
+     0.1053,
+     -0.0962,
+     0.0206
+    ],
+    [
+     0.1028,
+     -0.1288,
+     0.0274
+    ],
+    [
+     0.133,
+     -0.1363,
+     0.0575
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0931,
+     -0.0437,
+     -0.0345
+    ],
+    [
+     0.1047,
+     -0.0765,
+     -0.0397
+    ],
+    [
+     0.1071,
+     -0.1117,
+     -0.0432
+    ],
+    [
+     0.1049,
+     -0.1434,
+     -0.0453
+    ]
+   ],
+   "width": 0.09,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0302,
+     0.0078,
+     -0.0406
+    ],
+    [
+     0.0506,
+     -0.0069,
+     -0.059
+    ],
+    [
+     0.067,
+     -0.0285,
+     -0.0749
+    ],
+    [
+     0.0784,
+     -0.0555,
+     -0.0871
+    ],
+    [
+     0.1083,
+     -0.0921,
+     -0.1169
+    ]
+   ],
+   "width": 0.091,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0106,
+     -0.0032,
+     -0.0811
+    ],
+    [
+     0.0121,
+     -0.0248,
+     -0.1084
+    ],
+    [
+     0.0111,
+     -0.0527,
+     -0.1286
+    ],
+    [
+     0.0084,
+     -0.0847,
+     -0.1398
+    ],
+    [
+     0.001,
+     -0.1285,
+     -0.1723
+    ]
+   ],
+   "width": 0.091,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0183,
+     -0.0257,
+     -0.1079
+    ],
+    [
+     0.0165,
+     -0.0583,
+     -0.1304
+    ],
+    [
+     0.0114,
+     -0.0957,
+     -0.1409
+    ],
+    [
+     0.0047,
+     -0.1341,
+     -0.1381
+    ],
+    [
+     -0.0109,
+     -0.1379,
+     -0.1748
+    ]
+   ],
+   "width": 0.073,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.009,
+     0.0116,
+     -0.043
+    ],
+    [
+     -0.0131,
+     -0.0002,
+     -0.0749
+    ],
+    [
+     -0.0106,
+     -0.0195,
+     -0.1033
+    ],
+    [
+     -0.0028,
+     -0.0365,
+     -0.1304
+    ],
+    [
+     0.0122,
+     -0.0246,
+     -0.18
+    ]
+   ],
+   "width": 0.088,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0398,
+     -0.0126,
+     -0.0817
+    ],
+    [
+     -0.0429,
+     -0.0376,
+     -0.1076
+    ],
+    [
+     -0.0387,
+     -0.0678,
+     -0.1272
+    ],
+    [
+     -0.0302,
+     -0.097,
+     -0.1416
+    ],
+    [
+     -0.0212,
+     -0.1143,
+     -0.1662
+    ]
+   ],
+   "width": 0.079,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0795,
+     -0.0461,
+     -0.0767
+    ],
+    [
+     -0.081,
+     -0.0761,
+     -0.0953
+    ],
+    [
+     -0.0743,
+     -0.1082,
+     -0.1086
+    ],
+    [
+     -0.0639,
+     -0.1373,
+     -0.1171
+    ]
+   ],
+   "width": 0.072,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0188,
+     0.0131,
+     -0.0093
+    ],
+    [
+     -0.0474,
+     0.0027,
+     -0.0029
+    ],
+    [
+     -0.0727,
+     -0.0161,
+     0.0002
+    ],
+    [
+     -0.0957,
+     -0.0363,
+     0.0006
+    ],
+    [
+     -0.1312,
+     -0.0405,
+     0.0002
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0662,
+     -0.0145,
+     0.0182
+    ],
+    [
+     -0.0848,
+     -0.0396,
+     0.0269
+    ],
+    [
+     -0.0969,
+     -0.0697,
+     0.0321
+    ],
+    [
+     -0.1016,
+     -0.1025,
+     0.0336
+    ],
+    [
+     -0.1,
+     -0.1344,
+     0.032
+    ],
+    [
+     -0.1394,
+     -0.1356,
+     0.0456
+    ]
+   ],
+   "width": 0.078,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0617,
+     -0.048,
+     0.0711
+    ],
+    [
+     -0.1046,
+     -0.0204,
+     0.0731
+    ]
+   ],
+   "width": 0.089,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0036,
+     0.0095,
+     0.0228
+    ],
+    [
+     -0.0058,
+     -0.0032,
+     0.052
+    ],
+    [
+     -0.0073,
+     -0.02,
+     0.078
+    ],
+    [
+     -0.0118,
+     0.0328,
+     0.1464
+    ]
+   ],
+   "width": 0.098,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0025,
+     -0.0059,
+     0.0565
+    ],
+    [
+     0.0099,
+     -0.0262,
+     0.0801
+    ],
+    [
+     0.0274,
+     -0.0501,
+     0.0953
+    ],
+    [
+     0.0587,
+     -0.01,
+     0.1246
+    ]
+   ],
+   "width": 0.092,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0576,
+     -0.0309,
+     0.0596
+    ],
+    [
+     0.059,
+     -0.06,
+     0.081
+    ],
+    [
+     0.0507,
+     -0.0191,
+     0.1212
+    ]
+   ],
+   "width": 0.084,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0194,
+     0.0126,
+     -0.0034
+    ],
+    [
+     0.0473,
+     -0.001,
+     0.0173
+    ],
+    [
+     0.0684,
+     -0.0254,
+     0.0378
+    ],
+    [
+     0.0809,
+     -0.0579,
+     0.0552
+    ],
+    [
+     0.0897,
+     -0.0878,
+     0.0715
+    ],
+    [
+     0.0993,
+     -0.1136,
+     0.0899
+    ]
+   ],
+   "width": 0.091,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0503,
+     0.0017,
+     -0.0121
+    ],
+    [
+     0.0753,
+     -0.0175,
+     -0.0153
+    ],
+    [
+     0.0943,
+     -0.0434,
+     -0.0212
+    ],
+    [
+     0.1056,
+     -0.0741,
+     -0.0285
+    ],
+    [
+     0.1099,
+     -0.1059,
+     -0.0358
+    ],
+    [
+     0.1374,
+     -0.1392,
+     -0.0569
+    ]
+   ],
+   "width": 0.092,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0897,
+     -0.0439,
+     -0.0499
+    ],
+    [
+     0.1037,
+     -0.0749,
+     -0.0431
+    ],
+    [
+     0.1089,
+     -0.1084,
+     -0.0323
+    ],
+    [
+     0.1047,
+     -0.1415,
+     -0.0201
+    ],
+    [
+     0.1237,
+     -0.1477,
+     0.0054
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0274,
+     0.0106,
+     -0.0276
+    ],
+    [
+     0.0525,
+     -0.0041,
+     -0.0475
+    ],
+    [
+     0.0692,
+     -0.0279,
+     -0.0705
+    ],
+    [
+     0.0807,
+     -0.0502,
+     -0.0963
+    ],
+    [
+     0.1045,
+     -0.0472,
+     -0.143
+    ]
+   ],
+   "width": 0.076,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.028,
+     0.0009,
+     -0.0651
+    ],
+    [
+     0.0436,
+     -0.0201,
+     -0.0893
+    ],
+    [
+     0.0562,
+     -0.0485,
+     -0.1063
+    ],
+    [
+     0.0645,
+     -0.0819,
+     -0.1149
+    ],
+    [
+     0.0683,
+     -0.116,
+     -0.1158
+    ],
+    [
+     0.0965,
+     -0.1364,
+     -0.1391
+    ]
+   ],
+   "width": 0.092,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     0.0258,
+     -0.0439,
+     -0.1201
+    ],
+    [
+     0.0259,
+     -0.0758,
+     -0.1345
+    ],
+    [
+     0.0234,
+     -0.1101,
+     -0.139
+    ],
+    [
+     0.0196,
+     -0.142,
+     -0.1363
+    ]
+   ],
+   "width": 0.081,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0057,
+     0.0142,
+     -0.0279
+    ],
+    [
+     -0.0212,
+     0.006,
+     -0.0566
+    ],
+    [
+     -0.0379,
+     -0.0106,
+     -0.08
+    ],
+    [
+     -0.054,
+     -0.0343,
+     -0.0965
+    ],
+    [
+     -0.0743,
+     -0.0493,
+     -0.113
+    ],
+    [
+     -0.1077,
+     -0.0516,
+     -0.1375
+    ]
+   ],
+   "width": 0.082,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.027,
+     -0.0037,
+     -0.0756
+    ],
+    [
+     -0.0409,
+     -0.026,
+     -0.0981
+    ],
+    [
+     -0.0529,
+     -0.0546,
+     -0.1127
+    ],
+    [
+     -0.0615,
+     -0.0874,
+     -0.1187
+    ],
+    [
+     -0.0661,
+     -0.1205,
+     -0.1168
+    ],
+    [
+     -0.094,
+     -0.1396,
+     -0.1322
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0842,
+     -0.0453,
+     -0.0667
+    ],
+    [
+     -0.0965,
+     -0.0752,
+     -0.0673
+    ],
+    [
+     -0.1018,
+     -0.1073,
+     -0.0631
+    ],
+    [
+     -0.0995,
+     -0.1392,
+     -0.0554
+    ]
+   ],
+   "width": 0.09,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0256,
+     0.0116,
+     -0.01
+    ],
+    [
+     -0.0736,
+     -0.0184,
+     0.0074
+    ],
+    [
+     -0.0899,
+     -0.043,
+     0.0174
+    ],
+    [
+     -0.1549,
+     -0.0501,
+     0.0556
+    ]
+   ],
+   "width": 0.092,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.071,
+     -0.0144,
+     -0.0004
+    ],
+    [
+     -0.0893,
+     -0.0396,
+     0.0117
+    ],
+    [
+     -0.0995,
+     -0.07,
+     0.0243
+    ],
+    [
+     -0.1082,
+     -0.0958,
+     0.0383
+    ],
+    [
+     -0.1418,
+     -0.1005,
+     0.067
+    ]
+   ],
+   "width": 0.099,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0705,
+     -0.0275,
+     0.0377
+    ],
+    [
+     -0.0853,
+     -0.0543,
+     0.0446
+    ],
+    [
+     -0.1309,
+     -0.0028,
+     0.0507
+    ]
+   ],
+   "width": 0.1,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0127,
+     0.0092,
+     0.0212
+    ],
+    [
+     -0.0194,
+     -0.0037,
+     0.0492
+    ],
+    [
+     -0.023,
+     -0.0204,
+     0.0751
+    ],
+    [
+     -0.0346,
+     0.0335,
+     0.1435
+    ]
+   ],
+   "width": 0.088,
+   "thickness": 0.035
+  }
+ },
+ {
+  "name": "apply_hair_preset",
+  "as": "nofront",
+  "arguments": {
+   "preset_id": "hair/HairFront/none"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/208b61987e9c4562998ae0296a84d5fb"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/7dc630b4184b4e50b76d5061c1c112bc"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/0e662c2705a0461bb25bfeafce33d8ba"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/4f973e1492bb47628f7bae32141cebb9"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/5f35ff9f8f5f448f8481c6caddb8f458"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/260a278d1b6b4cffa758bc6730563a32"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/a3eebfcbc1754041b9591e1685cb3638"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/bd7bb668e31e4a93b023e5568d9bd95d"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/1ba2c957043e4e39ba73788aaf1f48d8"
+  }
+ },
+ {
+  "name": "edit_hair_structure",
+  "arguments": {
+   "category": "HairBack",
+   "action": "remove",
+   "node_id": "d005115603cf8566d66f4a4886471e170027c130.transferable/663054d496a84d3f91124813f7e1cd28"
+  }
+ },
+ {
+  "name": "capture_review",
+  "as": "review",
+  "arguments": {
+   "label": "boy_10_mop",
+   "size": 768
+  }
+ },
+ {
+  "name": "save_as",
+  "arguments": {
+   "filename": "boy_10_mop.vroid"
+  }
+ },
+ {
+  "name": "export_vrm",
+  "as": "export",
+  "arguments": {
+   "filename": "boy_10_mop.vrm",
+   "version": 1,
+   "title": "boy_10_mop",
+   "author": "salt-and-ember"
+  }
+ }
+]

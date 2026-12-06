@@ -1,0 +1,103 @@
+[
+ {
+  "name": "edit_hair_structure",
+  "as": "brush",
+  "arguments": {
+   "category": "HairBack",
+   "action": "add_brush"
+  }
+ },
+ {
+  "name": "list_hair_nodes",
+  "as": "nodes",
+  "arguments": {
+   "category": "HairBack"
+  }
+ },
+ {
+  "name": "draw_hair_strand",
+  "arguments": {
+   "category": "HairBack",
+   "group_id": {
+    "$from": "nodes",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   },
+   "points": [
+    [
+     -0.0029,
+     0.0094,
+     0.0232
+    ],
+    [
+     -0.0038,
+     0.0067,
+     0.0376
+    ],
+    [
+     -0.0046,
+     0.002,
+     0.0516
+    ],
+    [
+     -0.0052,
+     -0.0048,
+     0.0647
+    ],
+    [
+     -0.0056,
+     -0.0137,
+     0.0764
+    ],
+    [
+     -0.0055,
+     -0.017,
+     0.0805
+    ],
+    [
+     -0.005,
+     -0.0092,
+     0.0779
+    ],
+    [
+     -0.0043,
+     0.0067,
+     0.0714
+    ],
+    [
+     -0.0034,
+     0.0302,
+     0.0593
+    ]
+   ],
+   "width": 0.091,
+   "thickness": 0.035
+  },
+  "may_fail": true
+ },
+ {
+  "name": "list_hair_nodes",
+  "as": "after",
+  "arguments": {
+   "category": "HairBack"
+  }
+ },
+ {
+  "name": "list_hair_strand_points",
+  "as": "pts",
+  "arguments": {
+   "category": "HairBack",
+   "node_id": {
+    "$from": "after",
+    "path": [
+     "nodes",
+     -1,
+     "id"
+    ]
+   }
+  }
+ }
+]

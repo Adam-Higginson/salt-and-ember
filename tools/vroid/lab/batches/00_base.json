@@ -1,0 +1,40 @@
+[
+ {
+  "name": "get_status",
+  "as": "status"
+ },
+ {
+  "name": "save_as",
+  "arguments": {
+   "expected_model": "$model",
+   "filename": "boy_00_base.vroid"
+  }
+ },
+ {
+  "name": "capture_review",
+  "arguments": {
+   "expected_model": "$model",
+   "label": "base",
+   "size": 768
+  },
+  "as": "review"
+ },
+ {
+  "name": "list_expressions",
+  "arguments": {
+   "expected_model": "$model"
+  },
+  "as": "expressions"
+ },
+ {
+  "name": "export_vrm",
+  "arguments": {
+   "expected_model": "$model",
+   "filename": "boy_00_base.vrm",
+   "version": 1,
+   "title": "boy_00_base",
+   "author": "salt-and-ember"
+  },
+  "as": "export"
+ }
+]

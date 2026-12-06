@@ -1,0 +1,50 @@
+[
+ {
+  "name": "set_face_params",
+  "as": "face",
+  "arguments": {
+   "changes": [
+    {
+     "id": "face/FaceSet/027",
+     "value": 0.0
+    },
+    {
+     "id": "face/FaceSet/023",
+     "value": 0.0
+    },
+    {
+     "id": "face/FaceSet/001",
+     "value": 0.15
+    },
+    {
+     "id": "face/FaceSet/000",
+     "value": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "capture_review",
+  "as": "review",
+  "arguments": {
+   "label": "v04",
+   "size": 768
+  }
+ },
+ {
+  "name": "save_as",
+  "arguments": {
+   "filename": "boy_04_brow.vroid"
+  }
+ },
+ {
+  "name": "export_vrm",
+  "as": "export",
+  "arguments": {
+   "filename": "boy_04_brow.vrm",
+   "version": 1,
+   "title": "boy_04_brow",
+   "author": "salt-and-ember"
+  }
+ }
+]

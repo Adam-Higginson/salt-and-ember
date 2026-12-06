@@ -1,0 +1,4 @@
+[
+	{"name": "front", "position": [1.2, 1.5, 11.5], "look_at": [0, 1.2, 14], "fov": 40},
+	{"name": "behind", "position": [-1.5, 1.8, 17], "look_at": [0, 1.1, 14], "fov": 50}
+]

@@ -1,0 +1,4 @@
+[{"name":"list_clothing_presets","as":"clothes","arguments":{"limit":200}},
+ {"name":"list_hair_presets","as":"hair","arguments":{"limit":200}},
+ {"name":"list_clothing_params","as":"cparams"},
+ {"name":"list_parameters","as":"colors","arguments":{"domain":"colors"}}]

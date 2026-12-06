@@ -1,0 +1,5 @@
+[{"name":"list_hair_groups","as":"groups"},
+ {"name":"list_hair_nodes","as":"back","arguments":{"category":"HairBack"}},
+ {"name":"list_hair_nodes","as":"front","arguments":{"category":"HairFront"}},
+ {"name":"edit_hair_structure","as":"addbrush","arguments":{"category":"HairBack","action":"add_brush"}},
+ {"name":"list_hair_nodes","as":"back2","arguments":{"category":"HairBack"}}]

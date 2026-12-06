@@ -1,0 +1,6 @@
+[{"name":"set_face_params","as":"ears","arguments":{"changes":[{"id":"face/FaceSet/076","value":0}]}},
+ {"name":"apply_hair_preset","as":"nofront","arguments":{"preset_id":"hair/HairFront/none"}},
+ {"name":"apply_hair_preset","as":"noback","arguments":{"preset_id":"hair/HairBack/none"}},
+ {"name":"capture_review","as":"review","arguments":{"label":"v13","size":768}},
+ {"name":"save_as","arguments":{"filename":"boy_13_barehead.vroid"}},
+ {"name":"export_vrm","as":"export","arguments":{"filename":"boy_13_barehead.vrm","version":1,"title":"boy_13_barehead","author":"salt-and-ember"}}]

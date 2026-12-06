@@ -1,0 +1,135 @@
+[
+ {
+  "name": "set_parameters",
+  "as": "colours",
+  "arguments": {
+   "domain": "colors",
+   "changes": [
+    {
+     "id": "colors/FaceSkin/MainColor",
+     "value": [
+      0.765,
+      0.467,
+      0.294,
+      1
+     ]
+    },
+    {
+     "id": "colors/FaceSkin/ShadowColor",
+     "value": [
+      0.56,
+      0.3,
+      0.19,
+      1
+     ]
+    },
+    {
+     "id": "colors/FaceSkin/HighlightColor",
+     "value": [
+      0.86,
+      0.6,
+      0.42,
+      1
+     ]
+    },
+    {
+     "id": "colors/Eyebrow/Color",
+     "value": [
+      0.2,
+      0.1,
+      0.06,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "set_face_params",
+  "as": "face",
+  "arguments": {
+   "changes": [
+    {
+     "id": "face/FaceSet/000",
+     "value": 0.1
+    },
+    {
+     "id": "face/FaceSet/001",
+     "value": 0.35
+    },
+    {
+     "id": "face/FaceSet/017",
+     "value": 0.1
+    },
+    {
+     "id": "face/FaceSet/018",
+     "value": 0.1
+    },
+    {
+     "id": "face/FaceSet/027",
+     "value": 0.6
+    },
+    {
+     "id": "face/FaceSet/031",
+     "value": 0.5
+    },
+    {
+     "id": "face/FaceSet/037",
+     "value": 0.0
+    },
+    {
+     "id": "face/FaceSet/042",
+     "value": 0.75
+    },
+    {
+     "id": "face/FaceSet/044",
+     "value": 0.6
+    },
+    {
+     "id": "face/FaceSet/046",
+     "value": 40
+    },
+    {
+     "id": "face/FaceSet/084",
+     "value": 1.0
+    },
+    {
+     "id": "face/FaceSet/083",
+     "value": -0.5
+    },
+    {
+     "id": "face/FaceSet/085",
+     "value": 0.5
+    },
+    {
+     "id": "face/FaceSet/076",
+     "value": 100
+    }
+   ]
+  }
+ },
+ {
+  "name": "capture_review",
+  "as": "review",
+  "arguments": {
+   "label": "v03",
+   "size": 768
+  }
+ },
+ {
+  "name": "save_as",
+  "arguments": {
+   "filename": "boy_03_face.vroid"
+  }
+ },
+ {
+  "name": "export_vrm",
+  "as": "export",
+  "arguments": {
+   "filename": "boy_03_face.vrm",
+   "version": 1,
+   "title": "boy_03_face",
+   "author": "salt-and-ember"
+  }
+ }
+]

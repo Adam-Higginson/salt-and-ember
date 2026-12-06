@@ -1,0 +1,23 @@
+[{"name":"set_face_params","as":"face","arguments":{"changes":[
+ {"id":"face/FaceSet/087","value":1.0},{"id":"face/FaceSet/086","value":0.0},
+ {"id":"face/FaceSet/000","value":-0.2},{"id":"face/FaceSet/001","value":-0.45},
+ {"id":"face/FaceSet/005","value":0.7},{"id":"face/FaceSet/015","value":0.35},
+ {"id":"face/FaceSet/017","value":-0.25},{"id":"face/FaceSet/018","value":-0.25},
+ {"id":"face/FaceSet/029","value":1.0},{"id":"face/FaceSet/022","value":-0.2},
+ {"id":"face/FaceSet/037","value":0.5},{"id":"face/FaceSet/030","value":0.4},
+ {"id":"face/FaceSet/034","value":0.7},{"id":"face/FaceSet/041","value":0.8},
+ {"id":"face/FaceSet/082","value":0.3},{"id":"face/FaceSet/079","value":0.4},
+ {"id":"face/FaceSet/042","value":0.3},{"id":"face/FaceSet/044","value":0.4},
+ {"id":"face/FaceSet/070","value":0.6},{"id":"face/FaceSet/076","value":0}]}},
+ {"name":"set_parameters","as":"colours","arguments":{"domain":"colors","changes":[
+ {"id":"colors/FaceSkin/MainColor","value":[0.87,0.62,0.45,1]},
+ {"id":"colors/FaceSkin/ShadowColor","value":[0.68,0.42,0.3,1]},
+ {"id":"colors/FaceSkin/HighlightColor","value":[0.94,0.76,0.6,1]},
+ {"id":"colors/Iris/BothEyes","value":[0.28,0.18,0.12,1]},
+ {"id":"colors/Eyebrow/Color","value":[0.16,0.13,0.11,1]},
+ {"id":"colors/Eyeline/Color","value":[0.12,0.09,0.08,1]}]}},
+ {"name":"apply_hair_preset","as":"nofront","may_fail":true,"arguments":{"preset_id":"hair/HairFront/none"}},
+ {"name":"apply_hair_preset","as":"noback","may_fail":true,"arguments":{"preset_id":"hair/HairBack/none"}},
+ {"name":"capture_review","as":"review","arguments":{"label":"b01","size":768}},
+ {"name":"save_as","arguments":{"filename":"bell_01.vroid"}},
+ {"name":"export_vrm","as":"export","arguments":{"filename":"bell_01.vrm","version":1,"title":"bell_01","author":"salt-and-ember"}}]
