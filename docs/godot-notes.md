@@ -1320,3 +1320,13 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 **An autoload outlives scenes.** `Audio` (Project Settings > Globals) is a node that stays when the scene changes, which is why music carries on from one scene into the next.
 
 **Raw paths and `uid://`.** `@export_file` saves a picked file as a `uid://`. `@export_file_path` saves the `res://` path as written, which `ExportList` needs to find third-party files in a build.
+
+## Editable Children (#410)
+
+**What it is.** A scene placed inside another (an instance) is sealed by default. Right-click the placed scene in the Scene tree and tick **Editable Children** to open it up: an arrow appears beside it in the Scene tree, its inner nodes show under it, and you can change them for this placement only. See "The stylised look and the look-dev cabin" for the first use.
+
+**Godot saves a change inside a placed scene only when that is ticked.** The tick is the line `[editable path="Rowboat"]` at the end of the scene's file. Without it, a node added or changed inside the placed scene (a lantern under the rowboat's bow pole, an override of the twin's `Walker`) still loads and plays, but the next save, or any repack, silently throws it away. A new node straight under the placed scene's own root is the exception: it needs no tick.
+
+**In the editor, tick it before you change anything inside.** The tick is the only thing that makes Godot keep the change. Once a placed scene is editable, a save also writes down every value that differs from how the inner scene's file stores it, even one that is equal when loaded (a hand-written `position` line against the `transform` Godot compares). That pins the inner scene's layout in the outer scene, so a later change inside the inner scene wouldn't reach it. Keep scenes that are placed this way saved by Godot (`rowboat.tscn` was, in #410), not hand-written.
+
+**The files we write as text are guarded.** `tests/scenes/editable_children_test.gd` reads every scene's text and fails, naming the scene and the exact line to add, when one changes something inside a placed scene without the line. Add the line at the end of the file; no editor needed.

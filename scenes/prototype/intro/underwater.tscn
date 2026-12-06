@@ -9913,3 +9913,4 @@ target = NodePath("../Castaway/Chest")
 clips = NodePath("../Clips")
 
 [editable path="Castaway"]
+[editable path="CastawayLamp"]

@@ -185,3 +185,5 @@ theme_override_font_sizes/font_size = 40
 text = "To be continued..."
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[editable path="Rowboat"]

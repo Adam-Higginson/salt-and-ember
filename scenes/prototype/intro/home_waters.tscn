@@ -883,3 +883,5 @@ herbs = ExtResource("114_herbs")
 
 [node name="Errand" parent="." node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
 walk = NodePath("../Walk")
+
+[editable path="Rowboat"]
