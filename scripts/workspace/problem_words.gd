@@ -199,6 +199,8 @@ static func _sentence(category: String, message: String) -> String:
 			if anim != null:
 				said = "%s has no performance called “%s”." % [
 						WorkspaceNames.person(StringName(anim.get_string(1))), anim.get_string(2)]
+		"face":
+			said = "The lantern has no face to move: his eyes are set with “look”."
 		"music":
 			said = _audio_sentence(text, "music", "@music .*?(\\S+): there's no track")
 		"sound":
@@ -245,6 +247,8 @@ static func _mark_sentence(text: String) -> String:
 		return ""
 	var who: String = WorkspaceNames.person(StringName(found.get_string(2)))
 	var mark: String = found.get_string(3)
+	if found.get_string(1) == "gaze":
+		return "%s is told to look at “%s”, but there's no mark or person called that." % [who, mark]
 	if found.get_string(1) == "face":
 		return "%s is told to face “%s”, but there's no mark or person called that." % [who, mark]
 	return "%s is sent to a mark called “%s”, but no location has it." % [who, mark]

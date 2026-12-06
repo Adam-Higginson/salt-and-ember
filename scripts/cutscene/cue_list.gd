@@ -37,6 +37,10 @@ const USAGE: Dictionary[StringName, String] = {
 	&"send": "@send heron water_butt (they set off for a mark, or 'home'; the script goes on)",
 	&"anim": "@anim twin Sitting_Idle loop (who, an animation's name, and 'hold' or 'loop' "
 			+ "after if you like; it never waits, pace it with @wait)",
+	&"mood": "@mood twin smile 0.5 0.3 (who, a mood: neutral, smile, worried, angry, surprised, "
+			+ "sad, or auto for what they're doing; how strongly, 0 to 1; seconds to get there)",
+	&"gaze": "@gaze twin player 0.2 (who, then a person, a mark or ahead; seconds to settle)",
+	&"blink": "@blink twin",
 	&"stage": "@stage underwater or @stage off, with 'cut' after to cut instead of fade",
 	&"play": "@play lantern_descends",
 	&"start": "@start drifting",
@@ -105,6 +109,12 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return args.size() == 2
 		&"anim":
 			return args.size() == 2 or (args.size() == 3 and ["hold", "loop"].has(args[2]))
+		&"mood":
+			return args.size() >= 2 and args.size() <= 4 and FaceMoods.knows(args[1]) 					and (args.size() < 3 or _is_unit(args[2])) 					and (args.size() < 4 or _is_seconds(args[3]))
+		&"gaze":
+			return args.size() in [2, 3] and (args.size() == 2 or _is_seconds(args[2]))
+		&"blink":
+			return args.size() == 1
 		&"stage":
 			return args.size() == 1 or (args.size() == 2 and args[1] == "cut")
 		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read", \
@@ -144,6 +154,10 @@ static func _fits_music(args: PackedStringArray) -> bool:
 		if args.size() < 2 or ["crossfade", "stop"].has(args[1]):
 			return false
 	return args.size() == after or (args.size() == after + 1 and _is_seconds(args[after]))
+
+
+static func _is_unit(word: String) -> bool:
+	return word.is_valid_float() and word.to_float() >= 0.0 and word.to_float() <= 1.0
 
 
 static func _is_seconds(word: String) -> bool:

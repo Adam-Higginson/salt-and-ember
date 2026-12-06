@@ -8,6 +8,8 @@ extends RefCounted
 ## starting [code]@[/code] is something to do.
 
 const PAUSES: PackedStringArray = ["0.5", "1.0", "1.5", "2.0", "3.0"]
+## How strongly a mood is worn, as the card offers it: the number, then its name.
+const MOOD_STRENGTHS: Array[Array] = [["0.3", "Slightly"], ["0.6", "Quite"], ["1", "Fully"]]
 
 var _panel: SeScriptPanel
 
@@ -107,6 +109,29 @@ func add_performance(card_id: int, anchor: Control, who: StringName = &"") -> vo
 						func(picked: StringName) -> void:
 							add_performance.call_deferred(card.id if card != null else 0,
 									anchor, picked)))
+
+
+## A mood for someone's face: who first, then which.
+func add_mood(anchor: Control) -> void:
+	var card: ScriptView.Card = _card_for_cue()
+	_ask_who("Whose face?", anchor, func(who: StringName) -> void:
+			_ask.call_deferred(_mood_items(), func(value: String) -> void:
+					_add_cue(card, &"mood", [String(who), value]), anchor))
+
+
+## Where someone's eyes look: who first, then at what.
+func add_gaze(anchor: Control) -> void:
+	var card: ScriptView.Card = _card_for_cue()
+	_ask_who("Who looks?", anchor, func(who: StringName) -> void:
+			_ask.call_deferred(_gaze_items(who), func(value: String) -> void:
+					_add_cue(card, &"gaze", [String(who), value]), anchor))
+
+
+## A blink for someone.
+func add_blink(anchor: Control) -> void:
+	var card: ScriptView.Card = _card_for_cue()
+	_ask_who("Who blinks?", anchor, func(who: StringName) -> void:
+			_add_cue(card, &"blink", [String(who)]))
 
 
 ## Walks, puts or turns someone: who first, then where.
@@ -237,6 +262,26 @@ func change_cue(card_id: int, line_id: int, anchor: Control) -> void:
 		&"face":
 			items = _face_items(StringName(first))
 			take = func(value: String) -> void: _set_args(line_id, [first, value])
+		&"mood":
+			items = _mood_items()
+			take = func(value: String) -> void:
+					var changed: PackedStringArray = args.duplicate()
+					changed[1] = value
+					_set_args(line_id, changed)
+			for each: Array in MOOD_STRENGTHS:
+				var strength: String = each[0]
+				_action(items, actions, "@how_" + strength, each[1], func() -> void:
+						var changed: PackedStringArray = args.duplicate()
+						if changed.size() < 3:
+							changed.resize(3)
+						changed[2] = strength
+						_set_args(line_id, changed))
+		&"gaze":
+			items = _gaze_items(StringName(first))
+			take = func(value: String) -> void:
+					var changed: PackedStringArray = args.duplicate()
+					changed[1] = value
+					_set_args(line_id, changed)
 		&"hide", &"show", &"home":
 			items = _people_items("=")
 			take = func(value: String) -> void: _set_args(line_id, [value])
@@ -337,6 +382,9 @@ func more_menu(anchor: Control) -> void:
 		["Walk someone…", add_staging.bind(&"walk", anchor)],
 		["Put someone at…", add_staging.bind(&"place", anchor)],
 		["Turn someone to…", add_staging.bind(&"face", anchor)],
+		["Mood…", add_mood.bind(anchor)],
+		["Look at…", add_gaze.bind(anchor)],
+		["Blink", add_blink.bind(anchor)],
 		[],
 		["Music…", add_music.bind(anchor)],
 		["Fade…", add_fade.bind(anchor)],
@@ -506,6 +554,23 @@ func _face_items(who: StringName) -> Array[SePickerItem]:
 	if not at.is_empty():
 		for mark: WorkspaceThing in SeCatalogDirect.of(_panel.services.catalog).marks(at):
 			items.append(SePickerItem.new("=" + mark.id, mark.title, _where(), mark.id))
+	return items
+
+
+# The moods a face can wear, then going back to what the character is doing.
+func _mood_items() -> Array[SePickerItem]:
+	var items: Array[SePickerItem] = []
+	for mood: String in FaceMoods.NAMES:
+		items.append(SePickerItem.new("=" + mood, mood.capitalize(), "Moods"))
+	items.append(SePickerItem.new("=" + FaceMoods.AUTO, "Back to what they're doing", "Moods"))
+	return items
+
+
+# Where the eyes can look: straight ahead, a person or a mark.
+func _gaze_items(who: StringName) -> Array[SePickerItem]:
+	var items: Array[SePickerItem] = [
+			SePickerItem.new("=" + FaceMoods.AHEAD, "Straight ahead", "Look")]
+	items.append_array(_face_items(who))
 	return items
 
 

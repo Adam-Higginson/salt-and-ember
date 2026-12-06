@@ -1012,6 +1012,7 @@ func _build(parts: CharacterParts) -> void:
 	_legs.name = "FloatingLegs"
 	_legs.amount = afloat
 	skeleton.add_child(_legs)
+	_wire_face()
 	pose = Pose.IDLE
 	play(Pose.IDLE)
 	_hold_chosen()
@@ -1091,6 +1092,18 @@ func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 	arm.finger_curl = FINGER_CURL
 	arm.thumb_curl = THUMB_CURL
 	arm.relaxed_grip = relaxed
+
+
+# A character whose head has blend shapes (a VRoid head) gets a [ShapeFace], so
+# its cutscenes can give it moods and gazes (#415). One is enough: it finds the
+# shapes again when the character is dressed afresh.
+func _wire_face() -> void:
+	if Engine.is_editor_hint() or get_node_or_null("Face") != null 			or not ShapeFace.has_shapes(skeleton):
+		return
+	var face: ShapeFace = ShapeFace.new()
+	face.name = "Face"
+	face.model = self
+	add_child(face)
 
 
 # Wires this to the whole character's model as it now stands: its skeleton,
