@@ -19,7 +19,14 @@ collar or scarf: the two meshes overlap there and never share a seam.
              (default 0; try 0.5).
     --tone   the head's skin tinted to the body's own skin colour: how far, 0 to 1
              (default 0; 1 for a body whose skin the VRoid face wasn't coloured for).
+    --chin   the lower face lengthened (or shortened) so the chin sits where the body's
+             own chin was, which also sets how much neck shows: how far, 0 to 1 (default 0).
+    --nose   a stronger nose: metres further out at the tip, then metres longer (downwards),
+             in VRoid's size (default 0,0; try 0.008,0.006).
+    --lines  an older face, painted into the skin after VRoid: bags under the eyes and the
+             lines from nose to mouth: how strong, 0 to 1 (default 0).
     --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
+             ("auto" puts them as far above the eyes as the body's painted brows were);
              0 as drawn to 1 flat; then, to redraw them thick and soft in the hair's colour,
              half their thickness as a part of the brow picture's height
              (default 0,0,0; try 0.012,0.6,0.13).
@@ -57,7 +64,13 @@ REACH = float(option("--reach", "1.6"))
 WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
 BLUSH = float(option("--blush", "0"))
 TONE = float(option("--tone", "0"))
-BROW_DOWN, BROW_LEVEL, BROW_THICK = (float(c) for c in (option("--brow", "0,0,0") + ",0").split(",")[:3])
+CHIN = float(option("--chin", "0"))
+NOSE_OUT, NOSE_DOWN = (float(c) for c in option("--nose", "0,0").split(","))
+LINES = float(option("--lines", "0"))
+brow_words = (option("--brow", "0,0,0") + ",0").split(",")[:3]
+BROW_AUTO = brow_words[0] == "auto"
+BROW_DOWN = 0.0 if BROW_AUTO else float(brow_words[0])
+BROW_LEVEL, BROW_THICK = float(brow_words[1]), float(brow_words[2])
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
 
@@ -105,6 +118,22 @@ def smooth(lo, hi, t):
 FACE_HEIGHT = v_mid.z - v_chin
 
 
+def chin_of(tree, x, eyes_z, size, counts=lambda index: True):
+    """The height of a face's chin: down its middle from the eyes, the place the jaw
+    turns under to the neck (the profile drops well back and stays back; an open mouth
+    comes forward again). [size] is the face's size against VRoid's, so both faces
+    are measured alike."""
+    profile = []
+    for step in range(170):
+        z = eyes_z - step * 0.001 * size
+        hit, _normal, index, _far = tree.ray_cast(Vector((x, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+        profile.append(hit.y if hit is not None and counts(index) else 9.0)
+    for step in range(40, 160):
+        if profile[step] < 8.0 and profile[step + 6] - profile[step] > 0.03 * size                 and min(profile[step + 6:]) > profile[step] + 0.02 * size:
+            return eyes_z - step * 0.001 * size
+    return None
+
+
 def rounder(co):
     """Where a point of the VRoid head goes for --round: nothing moves at the eyes or above."""
     down = (v_mid.z - co.z) / FACE_HEIGHT
@@ -120,24 +149,6 @@ if WIDEN or SHORTEN:
             point.co = rounder(point.co)
     for v in face.data.vertices:
         v.co = rounder(v.co)
-
-# --brow: VRoid's brows sit high and slanted. Each is brought down towards the eye and
-# levelled about its own middle, on every blend shape alike.
-if BROW_DOWN or BROW_LEVEL:
-    brow_slots = {i for i, m in enumerate(face.data.materials) if "FaceBrow" in m.name}
-    brow_points = {v for f in face.data.polygons if f.material_index in brow_slots for v in f.vertices}
-    for sign in (1.0, -1.0):
-        mine = [v for v in brow_points if face.data.vertices[v].co.x * sign > 0]
-        rest = [face.data.vertices[v].co.copy() for v in mine]
-        middle_of = sum(rest, Vector()) / len(rest)
-        across = np.array([p.x for p in rest])
-        slope = float(np.polyfit(across, np.array([p.z for p in rest]), 1)[0])
-        turn = Matrix.Rotation(math.atan(slope) * BROW_LEVEL, 3, "Y")
-        shift = Vector((0.0, -0.0015, -BROW_DOWN))
-        layers = [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]
-        for layer in layers:
-            for v in mine:
-                layer[v].co = middle_of + turn @ (layer[v].co - middle_of) + shift
 
 # The neck: the body's skin from a little below the neck bone up, the shoulders left out.
 neck_mesh = bmesh.new()
@@ -259,6 +270,7 @@ for i, (ra, a) in enumerate(round_ones):
         if a.x * b.x < 0 and abs(a.x - b.x) > 0.03 and off < 0.01 and sizes[ra] + sizes[rb] > most:
             most, eye_pieces = sizes[ra] + sizes[rb], {ra, rb}
 EYES_AT = option("--eyes", "")
+M_BROW_RISE = None
 if eye_pieces:
     eye_mids = [(boxes[r][0] + boxes[r][1]) / 2 for r in eye_pieces]
 else:
@@ -323,6 +335,9 @@ else:
     elif pairs:
         # Brows are a level pair too: the eyes are the lower one.
         _height, a, b = min(pairs, key=lambda pair: pair[0])
+        above = [h for h, _a, _b in pairs if 0.01 < h - _height < 0.05]
+        if above:
+            M_BROW_RISE = min(above) - _height
         eye_mids = [Vector((a[0], a[2], a[1])), Vector((b[0], b[2], b[1]))]
     else:
         raise SystemExit("no eyes found on the Meshy head: give them with --eyes x,z (metres)")
@@ -445,6 +460,11 @@ for _ in range(6):
 at_eyes = [at[v.index] for i in skin for v in bm.faces[i].verts if abs(at[v.index].z - m_mid.z) < 0.01]
 m_width = max(p.x for p in at_eyes) - min(p.x for p in at_eyes)
 m_front = min(p.y for p in at_eyes)
+# The body's own chin: straight down the middle of the face from the eyes, where the
+# skin stops or falls back to the neck.
+down_the_face = BVHTree.FromPolygons(at, [[v.index for v in f.verts] for f in bm.faces])
+m_size = m_width / v_width
+m_chin = chin_of(down_the_face, m_mid.x, m_mid.z, m_size, lambda index: index in skin)
 gone = [f for f in bm.faces if f.index in skin or root(f.verts[0].index) in eye_pieces]
 taken = len(gone)
 bmesh.ops.delete(bm, geom=gone, context="FACES")
@@ -496,6 +516,73 @@ bm.free()
 scale = m_width / v_width * FIT
 fit = (Matrix.Translation(Vector((m_mid.x, m_front, m_mid.z)) + MOVE) @ Matrix.Scale(scale, 4)
        @ Matrix.Translation(-Vector((v_mid.x, v_front, v_mid.z))))
+# --chin: below the eyes the face is stretched so its chin lands on the body's own chin.
+longer = 1.0
+skin_slots_face = {i for i, m in enumerate(face.data.materials) if "Face_00_SKIN" in m.name}
+v_tree = BVHTree.FromPolygons([v.co.copy() for v in face.data.vertices],
+                              [list(f.vertices) for f in face.data.polygons if f.material_index in skin_slots_face])
+v_chin_tip = chin_of(v_tree, v_mid.x, v_mid.z, 1.0)
+if CHIN and m_chin is not None and v_chin_tip is not None:
+    drop = v_mid.z - v_chin_tip
+    longer = 1.0 + CHIN * (((m_mid.z - m_chin) / scale) / drop - 1.0)
+    start = 0.28 * drop
+
+
+    def lengthened(co):
+        below = v_mid.z - co.z
+        if below <= start:
+            return co.copy()
+        # The whole stretch by the chin; under it the neck takes it up, so its foot stays where it was.
+        share = min((below - start) / (drop - start), 1.0) * (1.0 - smooth(drop, drop + 0.07, below))
+        return Vector((co.x, co.y, co.z - (longer - 1.0) * drop * share))
+
+
+    for layer in [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices, neck.data.vertices]:
+        for point in layer:
+            point.co = lengthened(point.co)
+
+# --nose: the tip is pushed out and down, and the bridge follows it, on every blend shape alike.
+if NOSE_OUT or NOSE_DOWN:
+    nose_points = {v for f in face.data.polygons if f.material_index in skin_slots_face for v in f.vertices}
+    middle_points = [face.data.vertices[v].co for v in nose_points
+                     if abs(face.data.vertices[v].co.x) < 0.01 and face.data.vertices[v].co.z < v_mid.z]
+    tip = min(middle_points, key=lambda co: co.y).copy()
+
+
+    def nosier(co):
+        if co.y > tip.y + 0.04:
+            return co.copy()
+        at_tip = math.exp(-((co.x / 0.022) ** 2 + ((co.z - tip.z) / 0.028) ** 2 + ((co.y - tip.y) / 0.035) ** 2))
+        up = min(max((v_mid.z - co.z) / max(v_mid.z - tip.z, 0.001), 0.0), 1.0) if co.z >= tip.z else 0.0
+        on_bridge = math.exp(-((co.x / 0.014) ** 2)) * up * (1.0 - at_tip) * math.exp(-(((co.y - tip.y) / 0.035) ** 2))
+        return Vector((co.x, co.y - NOSE_OUT * (at_tip + 0.6 * on_bridge), co.z - NOSE_DOWN * at_tip))
+
+
+    for layer in [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]:
+        for v in nose_points:
+            layer[v].co = nosier(layer[v].co)
+
+# --brow: VRoid's brows sit high and slanted. Each is brought down towards the eye and
+# levelled about its own middle, on every blend shape alike.
+if BROW_DOWN or BROW_LEVEL or BROW_AUTO:
+    brow_slots = {i for i, m in enumerate(face.data.materials) if "FaceBrow" in m.name}
+    brow_points = {v for f in face.data.polygons if f.material_index in brow_slots for v in f.vertices}
+    if BROW_AUTO and M_BROW_RISE is not None:
+        brow_now = sum((face.data.vertices[v].co.z for v in brow_points)) / len(brow_points)
+        BROW_DOWN = (brow_now - v_mid.z) - M_BROW_RISE / scale
+    for sign in (1.0, -1.0):
+        mine = [v for v in brow_points if face.data.vertices[v].co.x * sign > 0]
+        rest = [face.data.vertices[v].co.copy() for v in mine]
+        middle_of = sum(rest, Vector()) / len(rest)
+        across = np.array([p.x for p in rest])
+        slope = float(np.polyfit(across, np.array([p.z for p in rest]), 1)[0])
+        turn = Matrix.Rotation(math.atan(slope) * BROW_LEVEL, 3, "Y")
+        shift = Vector((0.0, -0.0015, -BROW_DOWN))
+        layers = [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]
+        for layer in layers:
+            for v in mine:
+                layer[v].co = middle_of + turn @ (layer[v].co - middle_of) + shift
+
 face.data.transform(fit, shape_keys=True)
 neck.data.transform(fit)
 eye_at = {side: fit @ p for side, p in v_eyes.items()}
@@ -700,7 +787,7 @@ if BROW_THICK:
         at_x = inner + along * (outer - inner) * 0.72
         away = np.hypot(xs - at_x, ys - middle_row)
         cover = np.maximum(cover, np.clip((half_thick - away) / (thick * 0.3) + 0.5, 0.0, 1.0))
-    drawn[:, :, 0:3] = [c * 0.62 for c in HAIR_PAINT]
+    drawn[:, :, 0:3] = [c * 0.8 for c in HAIR_PAINT]
     drawn[:, :, 3] = cover * cover * (3.0 - 2.0 * cover) * 0.92
     brow_image.pixels.foreach_set(drawn.ravel())
     brow_image.update()
@@ -712,6 +799,90 @@ front_now = min(p.y for p in of_material(face, "Face_00_SKIN"))
 eye_x_now = sum(abs(p.x) for p in iris_now) / len(iris_now)
 lay_out_evenly(face, "Face_00_SKIN", eyes_now, front_now, eye_x_now)
 lay_out_evenly(neck, "_SKIN", eyes_now, front_now, eye_x_now)
+
+
+def to_strokes(across, up, strokes):
+    """How near each point is to the nearest of the strokes, 0 to 1: each stroke is
+    (points, half its width), in the same across-and-up plane as the points."""
+    cover = np.zeros(len(across), dtype=np.float32)
+    for points, half in strokes:
+        nearest = np.full(len(across), 1e9, dtype=np.float32)
+        for (ax, az), (bx, bz) in zip(points, points[1:]):
+            run = max((bx - ax) ** 2 + (bz - az) ** 2, 1e-12)
+            t = np.clip(((across - ax) * (bx - ax) + (up - az) * (bz - az)) / run, 0.0, 1.0)
+            nearest = np.minimum(nearest, np.hypot(across - (ax + t * (bx - ax)), up - (az + t * (bz - az))))
+        cover = np.maximum(cover, np.clip(1.5 - nearest / half, 0.0, 1.0))
+    return cover
+
+
+def paint_lines(obj, word):
+    """--lines: the texturing step after VRoid. VRoid's skin is smooth and ageless; an
+    older face is drawn into it where the features are: a bag under each eye and the
+    line from nose to mouth. Each pixel of the skin's picture is painted by where on
+    the face it lies."""
+    mesh = obj.data
+    slots = {i for i, m in enumerate(mesh.materials) if word in m.name}
+    picture = next(n.image for i in slots for n in mesh.materials[i].node_tree.nodes
+                   if n.type == "TEX_IMAGE" and n.image)
+    p_wide, p_tall = picture.size
+    paint = np.array(picture.pixels[:], dtype=np.float32).reshape(p_tall, p_wide, 4)
+    skin_points = [obj.matrix_world @ mesh.vertices[v].co for f in mesh.polygons
+                   if f.material_index in slots for v in f.vertices]
+    nose = min((q for q in skin_points if abs(q.x) < 0.008 and q.z < eyes_now), key=lambda q: q.y)
+    chin_z = min(q.z for q in skin_points if abs(q.x) < 0.02 and q.y < nose.y + 0.05)
+    mouth_z = nose.z - 0.42 * (nose.z - chin_z)
+    u = eye_x_now / 0.031
+    strokes, folds, smudges = [], [], []
+    for side in (1.0, -1.0):
+        ex = side * eye_x_now
+        strokes.append(([(ex + side * dx * u, eyes_now + dz * u) for dx, dz in
+                         ((-0.011, -0.0095), (-0.004, -0.013), (0.004, -0.0135), (0.012, -0.0105))], 0.0011 * u))
+        folds.append(([(side * 0.015 * u, nose.z + 0.002), (side * 0.0215 * u, (nose.z + mouth_z) / 2),
+                       (side * 0.025 * u, mouth_z + 0.004)], 0.0016 * u))
+        smudges.append((ex + side * 0.001 * u, eyes_now - 0.0115 * u, 0.011 * u, 0.0035 * u))
+    uvs = mesh.uv_layers.active.data
+    mesh.calc_loop_triangles()
+    for tri in mesh.loop_triangles:
+        if tri.material_index not in slots:
+            continue
+        corners = [obj.matrix_world @ mesh.vertices[v].co for v in tri.vertices]
+        if min(c.y for c in corners) > nose.y + 0.05 or max(c.z for c in corners) < mouth_z - 0.01                 or min(c.z for c in corners) > eyes_now:
+            continue
+        at_uv = [(uvs[l].uv.x * p_wide, uvs[l].uv.y * p_tall) for l in tri.loops]
+        x0, x1 = int(min(c[0] for c in at_uv)), int(max(c[0] for c in at_uv)) + 1
+        y0, y1 = int(min(c[1] for c in at_uv)), int(max(c[1] for c in at_uv)) + 1
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, p_wide - 1), min(y1, p_tall - 1)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        gy, gx = np.mgrid[y0:y1 + 1, x0:x1 + 1].astype(np.float32) + 0.5
+        (ax, ay), (bx, by), (cx, cy) = at_uv
+        area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+        if abs(area) < 1e-9:
+            continue
+        wb = ((gx - ax) * (cy - ay) - (cx - ax) * (gy - ay)) / area
+        wc = ((bx - ax) * (gy - ay) - (gx - ax) * (by - ay)) / area
+        wa = 1.0 - wb - wc
+        inside = (wa >= -0.02) & (wb >= -0.02) & (wc >= -0.02)
+        if not inside.any():
+            continue
+        across = (wa * corners[0].x + wb * corners[1].x + wc * corners[2].x)[inside]
+        up = (wa * corners[0].z + wb * corners[1].z + wc * corners[2].z)[inside]
+        back = (wa * corners[0].y + wb * corners[1].y + wc * corners[2].y)[inside]
+        # The folds lie on the cheek, not on the side of the nose in front of it.
+        on_cheek = np.clip((back - nose.y - 0.009 * u) / (0.004 * u), 0.0, 1.0)
+        cover = np.maximum(to_strokes(across, up, strokes) * 0.6, to_strokes(across, up, folds) * 0.2 * on_cheek)
+        for mx, mz, sx, sz in smudges:
+            cover = np.maximum(cover, 0.22 * np.exp(-0.5 * (((across - mx) / sx) ** 2 + ((up - mz) / sz) ** 2)))
+        cover = (cover * LINES)[:, None]
+        patch = paint[y0:y1 + 1, x0:x1 + 1, :3]
+        patch[inside] = patch[inside] * (1.0 - cover) + patch[inside] * np.array((0.6, 0.47, 0.45)) * cover
+    picture.pixels.foreach_set(paint.ravel())
+    picture.update()
+    picture.pack()
+
+
+if LINES:
+    paint_lines(face, "Face_00_SKIN")
 
 for piece in (face, neck):
     for modifier in list(piece.modifiers):
@@ -740,7 +911,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "chin_shadow_taken": shadow_taken, "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()
