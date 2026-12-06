@@ -14,6 +14,9 @@ collar or scarf: the two meshes overlap there and never share a seam.
     --move   nudge it in metres: x across, y back, z up
     --neck   how far below the VRoid neck bone the neck piece starts (default 0.05)
     --reach  how much longer the neck is made below the chin (default 1.6)
+    --round  a rounder, younger lower face: widen,shorten (default 0,0; try 0.2,0.15).
+             The jaw and cheeks widen by that share and the chin comes up by that
+             share of the eye-to-chin height, on every blend shape alike.
 
 Writes OUT_DIR/model.glb, head.json and work/source.blend.
 """
@@ -41,6 +44,7 @@ FIT = float(option("--fit", "1.0"))
 MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
 NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
+WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
 
@@ -79,6 +83,31 @@ v_front = min(p.y for p in v_skin)
 v_chin = min(p.z for p in of_material(face, "Face_00_SKIN"))
 v_neck_z = (v_arm.matrix_world @ v_arm.data.bones["J_Bip_C_Neck"].head_local).z
 
+
+def smooth(lo, hi, t):
+    t = min(max((t - lo) / (hi - lo), 0.0), 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+FACE_HEIGHT = v_mid.z - v_chin
+
+
+def rounder(co):
+    """Where a point of the VRoid head goes for --round: nothing moves at the eyes or above."""
+    down = (v_mid.z - co.z) / FACE_HEIGHT
+    if down <= 0.0:
+        return co.copy()
+    lift = SHORTEN * FACE_HEIGHT * smooth(0.3, 1.0, down)
+    return Vector((co.x * (1.0 + WIDEN * smooth(0.0, 0.6, down)), co.y, co.z + lift))
+
+
+if WIDEN or SHORTEN:
+    for key in face.data.shape_keys.key_blocks:
+        for point in key.data:
+            point.co = rounder(point.co)
+    for v in face.data.vertices:
+        v.co = rounder(v.co)
+
 # The neck: the body's skin from a little below the neck bone up, the shoulders left out.
 neck_mesh = bmesh.new()
 neck_mesh.from_mesh(v_body.data)
@@ -90,6 +119,10 @@ gone = [f for f in neck_mesh.faces
         or any(v.co.z < v_neck_z - NECK or (abs(v.co.x) > 0.075 and v.co.z < v_chin) for v in f.verts)]
 bmesh.ops.delete(neck_mesh, geom=gone, context="FACES")
 bmesh.ops.delete(neck_mesh, geom=[v for v in neck_mesh.verts if not v.link_faces], context="VERTS")
+if WIDEN or SHORTEN:
+    for v in neck_mesh.verts:
+        v.co = rounder(v.co)
+    v_chin += SHORTEN * FACE_HEIGHT
 # Longer below the chin, so its end is well down inside the collar.
 for v in neck_mesh.verts:
     if v.co.z < v_chin:
