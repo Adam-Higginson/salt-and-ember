@@ -92,6 +92,8 @@ func _ready() -> void:
 		if parts == null or not parts.is_whole():
 			push_warning("CharacterCompare: %s isn't a whole character with its art" % path)
 			continue
+		if not rehearse.is_empty():
+			parts = _with_face_model(parts, path.get_file().get_basename())
 		var person: CharacterModel = CharacterModel.new()
 		person.parts_override = parts
 		add_child(person)
@@ -106,6 +108,13 @@ func _ready() -> void:
 	for index: int in _people.size():
 		print("COMPARE %s: face at %.3f m, blend shapes %d" % [_names[index],
 				face_height(_people[index]), shape_names(_people[index]).size()])
+	if rehearse.is_empty():
+		# The manual captures set blend shapes and eye bones themselves: a face
+		# that works by itself would overwrite them every frame.
+		for person: CharacterModel in _people:
+			var automatic: FacePerformer = FacePerformer.of(person)
+			if automatic != null:
+				automatic.set_process(false)
 	if not rehearse.is_empty():
 		await _rehearse(rehearse, rehearsal_view, every, steps)
 		get_tree().quit()
@@ -480,6 +489,21 @@ func _play_step(folder: String, tag: String, at: int, step: RehearsalScript.Step
 	return answer
 
 
+# A painted character drawn from the model its face spec needs (the one with
+# the face plate's UVs), as the face demo does; unchanged without a spec.
+func _with_face_model(parts: CharacterParts, tag: String) -> CharacterParts:
+	var path: String = "res://data/characters/faces/%s.tres" % tag
+	var spec: FaceSpec = load(path) as FaceSpec if ResourceLoader.exists(path) else null
+	if spec == null or not spec.has_art() or parts.whole_outfit == null:
+		return parts
+	var with_face: CharacterParts = parts.duplicate() as CharacterParts
+	var everyday: CharacterOutfit = parts.whole_outfit.duplicate() as CharacterOutfit
+	everyday.model = spec.model
+	with_face.whole_outfit = everyday
+	with_face.whole_wardrobe = {}
+	return with_face
+
+
 # The face a character answers to: its own if it has one, else a painted one
 # from data/characters/faces when the character has a spec there.
 func _performer_for(person: CharacterModel, tag: String) -> FacePerformer:
@@ -504,7 +528,7 @@ func _performer_for(person: CharacterModel, tag: String) -> FacePerformer:
 func _gaze_target(person: CharacterModel, aim: Vector2) -> Node3D:
 	var target: Node3D = get_node_or_null("GazeTarget") as Node3D
 	if target == null:
-		target = Node3D.new()
+		target = Marker3D.new()
 		target.name = "GazeTarget"
 		add_child(target)
 	target.global_position = _face_point(person) + Vector3(-aim.x, aim.y, -2.0)

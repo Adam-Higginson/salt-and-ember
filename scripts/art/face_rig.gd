@@ -171,7 +171,7 @@ func advance(delta: float) -> void:
 	# The eyes.
 	var aim: Vector2 = gaze
 	if look_target != null and is_instance_valid(look_target):
-		aim = _gaze_at(look_target.global_position)
+		aim = _gaze_at(look_point(look_target))
 	if blinks and aim.distance_to(_last_aim) > BLINK_ON_SHIFT:
 		blink()
 	_last_aim = aim

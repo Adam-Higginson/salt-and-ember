@@ -70,6 +70,20 @@ static func of(actor: Node) -> FacePerformer:
 	return null
 
 
+## Where to look to meet [param target]'s eyes: a mark exactly where it is, a
+## person at their head (the head bone, or head height above their feet).
+static func look_point(target: Node3D) -> Vector3:
+	if target is Marker3D:
+		return target.global_position
+	for node: Node in target.find_children("*", "Skeleton3D", true, false):
+		var rig: Skeleton3D = node as Skeleton3D
+		var head: int = rig.find_bone(&"Head")
+		if head >= 0:
+			return rig.to_global(rig.get_bone_global_pose(head).origin) \
+					+ Vector3(0.0, 0.07, 0.0) * rig.global_basis.get_scale().y
+	return target.global_position + Vector3(0.0, 1.5, 0.0)
+
+
 ## Where [param point] (in the world) is from [param model]'s eyes, as the
 ## gaze it takes: x from -1 (the character's right) to 1 (its left), y from
 ## -1 (up) to 1 (down). Zero if the character has no head to look from.

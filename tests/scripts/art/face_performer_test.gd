@@ -176,3 +176,16 @@ func test_releasing_a_painted_face_frees_its_gaze_and_expression() -> void:
 
 	assert_object(rig.look_target).is_null()
 	assert_float(rig.weights[0]).is_equal_approx(0.0, NEAR)
+
+
+func test_a_mark_is_looked_at_exactly_and_a_person_at_head_height() -> void:
+	var mark: Marker3D = auto_free(Marker3D.new())
+	var person: Node3D = auto_free(Node3D.new())
+	add_child(mark)
+	add_child(person)
+	mark.global_position = Vector3(1.0, 0.2, 2.0)
+	person.global_position = Vector3(3.0, 0.0, 0.0)
+
+	assert_vector(FacePerformer.look_point(mark)).is_equal(Vector3(1.0, 0.2, 2.0))
+	assert_float(FacePerformer.look_point(person).y).is_greater(1.0)
+	assert_float(FacePerformer.look_point(person).x).is_equal(3.0)

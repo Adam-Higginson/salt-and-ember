@@ -238,7 +238,7 @@ func advance(delta: float, mood: StringName, weight: float) -> void:
 		_gaze_wanted = Vector2(_chance.randf_range(-1.0, 1.0), _chance.randf_range(-1.0, 1.0)) * WANDER
 	var wanted_gaze: Vector2 = _gaze_wanted
 	if look_target != null and is_instance_valid(look_target):
-		wanted_gaze = eyes_for(gaze_towards(model, look_target.global_position))
+		wanted_gaze = eyes_for(gaze_towards(model, look_point(look_target)))
 	elif looks_ahead:
 		wanted_gaze = Vector2.ZERO
 	var rate: float = 14.0 if _gaze_rate < 0.0 else 3.0 / maxf(_gaze_rate, 0.001)
