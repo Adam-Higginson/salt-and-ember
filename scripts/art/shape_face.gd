@@ -42,7 +42,8 @@ const DEMO_KEYS: Dictionary[Key, StringName] = {
 ## and the most. Each lasts [member smile_seconds].
 @export var smile_every: Vector2 = Vector2(6.0, 12.0)
 @export var smile_seconds: float = 2.5
-## Lets the number keys set a mood, to try the face by hand.
+## Lets the number keys set a mood, to try the face by hand, and 9 swap
+## the twins.
 @export var demo_keys: bool = false
 ## Seeds the blinks and the drifting, so tests can repeat them.
 @export var chance_seed: int = 0:
@@ -98,8 +99,14 @@ func _process(delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if demo_keys and key != null and key.pressed and DEMO_KEYS.has(key.keycode):
+	if not demo_keys or key == null or not key.pressed or key.echo:
+		return
+	if DEMO_KEYS.has(key.keycode):
 		express(DEMO_KEYS[key.keycode])
+	elif key.keycode == KEY_9:
+		# The other twin, to compare the two faces in the same place.
+		var girl: bool = Game.look == PlayerLook.Body.GIRL
+		Game.set_look(PlayerLook.Body.BOY if girl else PlayerLook.Body.GIRL)
 
 
 ## Wears [param mood] (one of [constant MOODS]) at [param weight] until told

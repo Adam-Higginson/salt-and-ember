@@ -17,6 +17,8 @@ collar or scarf: the two meshes overlap there and never share a seam.
     --round  a rounder, younger lower face: widen,shorten (default 0,0; try 0.2,0.15).
     --blush  rosy cheeks and a touch on the nose, painted into the skin: how strong, 0 to 1
              (default 0; try 0.5).
+    --tone   the head's skin tinted to the body's own skin colour: how far, 0 to 1
+             (default 0; 1 for a body whose skin the VRoid face wasn't coloured for).
     --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
              0 as drawn to 1 flat; then, to redraw them thick and soft in the hair's colour,
              half their thickness as a part of the brow picture's height
@@ -52,6 +54,7 @@ NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
 WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
 BLUSH = float(option("--blush", "0"))
+TONE = float(option("--tone", "0"))
 BROW_DOWN, BROW_LEVEL, BROW_THICK = (float(c) for c in (option("--brow", "0,0,0") + ",0").split(",")[:3])
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
@@ -266,8 +269,30 @@ def paint_at(u, v):
     return atlas[min(max(int(v * tall), 0), tall - 1), min(max(int(u * wide), 0), wide - 1), :3]
 
 
+def paint_of(f):
+    uvs = [loop[uv0].uv for loop in f.loops]
+    mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
+    return paint_at(mid.x, mid.y)
+
+
+# This character's own skin and hair colours: the cheek under each eye, and the crown.
+# Auburn hair is as bright and warm as skin, so the two are told apart by which is nearer.
+body_faces = [f for f in bm.faces if root(f.verts[0].index) == body_piece]
+crown_z = max(at[v.index].z for f in body_faces for v in f.verts)
+cheeks, crown = [], []
+for f in body_faces:
+    c = middle(f)
+    if c.z > crown_z - 0.035:
+        crown.append(paint_of(f))
+    for eye in eye_mids:
+        if abs(c.x - eye.x) < 0.02 and abs(c.z - (eye.z - 0.035)) < 0.012 and c.y < eye.y + 0.02:
+            cheeks.append(paint_of(f))
+SKIN_REF = np.median(np.array(cheeks), axis=0)
+HAIR_REF = np.median(np.array(crown), axis=0)
+
+
 def is_skin(f):
-    """Most of the triangle's paint is skin: bright and warm, where hair is dark."""
+    """Most of the triangle's paint is skin: bright and warm, and nearer the cheek's colour than the crown's."""
     uvs = [loop[uv0].uv for loop in f.loops]
     mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
     points = [mid] + [(mid + uv) / 2 for uv in uvs]
@@ -276,7 +301,9 @@ def is_skin(f):
         r, g, b = paint_at(p.x, p.y)
         value = max(r, g, b)
         saturation = (value - min(r, g, b)) / max(value, 1e-3)
-        if value > 0.33 and r > b * 1.25 and saturation < 0.78 and g > 0.2:
+        here = np.array((r, g, b))
+        nearer = np.linalg.norm(here - SKIN_REF) < np.linalg.norm(here - HAIR_REF)
+        if nearer and value > 0.33 and r > b * 1.25 and saturation < 0.78 and g > 0.2:
             hits += 1
     return hits * 2 > len(points)
 
@@ -499,7 +526,17 @@ def lay_out_evenly(obj, word, eyes_z, front_y, eye_x):
         flushed.attribute_name = "blush"
         warm.inputs["Color2"].default_value = (*BLUSH_PAINT, 1.0)
         tree.links.new(flushed.outputs["Fac"], warm.inputs["Fac"])
-        tree.links.new(shown.outputs["Color"], warm.inputs["Color1"])
+        # --tone: the picture's usual colour brought to the body's cheek colour.
+        seen = np.array(picture.pixels[:], dtype=np.float32).reshape(-1, 4)[::97, :3]
+        usual = np.median(seen[seen.sum(axis=1) > 0.3], axis=0)
+        tint = [1.0 + TONE * ((float(want) / max(float(have), 0.02)) ** 2.2 - 1.0)
+                for want, have in zip(SKIN_REF, usual)]
+        toned = tree.nodes.new("ShaderNodeMixRGB")
+        toned.blend_type = "MULTIPLY"
+        toned.inputs["Fac"].default_value = 1.0
+        toned.inputs["Color2"].default_value = (*tint, 1.0)
+        tree.links.new(shown.outputs["Color"], toned.inputs["Color1"])
+        tree.links.new(toned.outputs["Color"], warm.inputs["Color1"])
         tree.links.new(warm.outputs["Color"], blend.inputs["Color1"])
         tree.links.new(blend.outputs["Color"], glow.inputs["Color"])
         tree.links.new(glow.outputs["Emission"], done.inputs["Surface"])
@@ -604,7 +641,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()
