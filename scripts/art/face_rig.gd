@@ -1,5 +1,5 @@
 class_name FaceRig
-extends Node
+extends FacePerformer
 ## Moves a whole character's face (#409): it blinks, looks at things, and
 ## wears expressions, each a weight that eases in and out, so a smile, a
 ## blink and a look can all be on at once. The face itself is paint (see
@@ -17,10 +17,6 @@ signal blinked
 const BLINK_SHUT: float = 0.07
 const BLINK_HELD: float = 0.04
 const BLINK_OPEN: float = 0.14
-## How far aside and up or down the eyes can look, in radians: beyond this
-## the head has to turn.
-const GAZE_ASIDE: float = 0.6
-const GAZE_UP: float = 0.42
 ## A change of gaze this big brings a blink with it, as people's do.
 const BLINK_ON_SHIFT: float = 0.7
 ## How far the eyes wander when they have nothing to look at.
@@ -28,8 +24,6 @@ const WANDER: float = 0.12
 
 ## The face.
 @export var spec: FaceSpec
-## The character whose face it is.
-@export var model: CharacterModel
 ## Blink now and then without being asked.
 @export var blinks: bool = true
 ## Seconds between blinks: the least and the most.
@@ -72,6 +66,7 @@ var _next_wander: float = 1.0
 var _materials: Array[ShaderMaterial] = []
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _warned: bool = false
+var _gaze_rate: float = -1.0
 
 
 func _ready() -> void:
@@ -105,6 +100,49 @@ func relax(seconds: float = -1.0) -> void:
 		_rates[which] = seconds if seconds >= 0.0 else expression_seconds
 
 
+## A painted face.
+func kind() -> FaceMoods.Kind:
+	return FaceMoods.Kind.PAINT
+
+
+## See [method FacePerformer.set_mood]: the mood's own expression at
+## [param intensity] and every other one fading out. A mood the face has no
+## expression like (anger) is left alone, and reported as NONE.
+func set_mood(called: StringName, intensity: float = 1.0, seconds: float = -1.0) \
+		-> FaceMoods.Support:
+	var how: FaceMoods.Support = FaceMoods.support(FaceMoods.Kind.PAINT, called)
+	if how == FaceMoods.Support.NONE or spec == null:
+		return FaceMoods.Support.NONE
+	_size_weights()
+	var wanted: Dictionary = FaceMoods.target(FaceMoods.Kind.PAINT, called, intensity)
+	for which: int in spec.expressions.size():
+		var here: bool = StringName(spec.expressions[which]) == wanted["name"]
+		_wanted[which] = wanted["weight"] if here else 0.0
+		_rates[which] = seconds if seconds >= 0.0 else expression_seconds
+	return how
+
+
+## Looks at [param target] and goes on looking as it moves.
+func gaze_at(target: Node3D, seconds: float = -1.0) -> void:
+	look_target = target
+	_gaze_rate = seconds
+
+
+## Hands the face back: no expression held, the eyes free and settling as usual.
+func release() -> void:
+	relax(0.2)
+	look_target = null
+	gaze = Vector2.ZERO
+	_gaze_rate = -1.0
+
+
+## Looks straight ahead.
+func gaze_ahead(seconds: float = -1.0) -> void:
+	look_target = null
+	gaze = Vector2.ZERO
+	_gaze_rate = seconds
+
+
 ## Blinks once, now.
 func blink() -> void:
 	if _blink_at < 0.0:
@@ -133,7 +171,7 @@ func advance(delta: float) -> void:
 	# The eyes.
 	var aim: Vector2 = gaze
 	if look_target != null and is_instance_valid(look_target):
-		aim = _gaze_at(look_target.global_position)
+		aim = _gaze_at(look_point(look_target))
 	if blinks and aim.distance_to(_last_aim) > BLINK_ON_SHIFT:
 		blink()
 	_last_aim = aim
@@ -145,8 +183,9 @@ func advance(delta: float) -> void:
 					_chance.randf_range(-WANDER, WANDER) * 0.5)
 		aim += _wander
 	aim = aim.clamp(-Vector2.ONE, Vector2.ONE)
-	looking = Vector2(ease_towards(looking.x, aim.x, gaze_seconds, delta),
-			ease_towards(looking.y, aim.y, gaze_seconds, delta))
+	var settle: float = gaze_seconds if _gaze_rate < 0.0 else _gaze_rate
+	looking = Vector2(ease_towards(looking.x, aim.x, settle, delta),
+			ease_towards(looking.y, aim.y, settle, delta))
 	# The lids: the blink, and what the expressions ask of them.
 	var asked: float = shut
 	squint = 0.0
@@ -194,17 +233,6 @@ static func has_plate(mesh: Mesh) -> bool:
 	return false
 
 
-## The gaze that looks along [param direction], given in the face's own
-## space: +Z out of the face, +X to the character's left, +Y up. Each part
-## stops at 1: the eyes turn only so far.
-static func gaze_for(direction: Vector3) -> Vector2:
-	if direction.length_squared() < 0.000001:
-		return Vector2.ZERO
-	var aside: float = atan2(direction.x, maxf(direction.z, 0.0001))
-	var up: float = atan2(direction.y, Vector2(direction.x, direction.z).length())
-	return Vector2(clampf(aside / GAZE_ASIDE, -1.0, 1.0), clampf(-up / GAZE_UP, -1.0, 1.0))
-
-
 ## [param from] moved towards [param to], most of the way there in
 ## [param seconds], whatever the frame rate.
 static func ease_towards(from: float, to: float, seconds: float, delta: float) -> float:
@@ -214,19 +242,7 @@ static func ease_towards(from: float, to: float, seconds: float, delta: float) -
 
 
 func _gaze_at(point: Vector3) -> Vector2:
-	if model == null or model.skeleton == null:
-		return Vector2.ZERO
-	var rig: Skeleton3D = model.skeleton
-	var head: int = rig.find_bone(&"Head")
-	if head < 0:
-		return Vector2.ZERO
-	# The face's own space: the skeleton's, turned as far as the head has
-	# turned from its rest.
-	var turned: Basis = rig.get_bone_global_pose(head).basis \
-			* rig.get_bone_global_rest(head).basis.inverse()
-	var face: Transform3D = rig.global_transform \
-			* Transform3D(turned, rig.get_bone_global_pose(head).origin)
-	return gaze_for(face.affine_inverse() * point)
+	return gaze_towards(model, point)
 
 
 func _size_weights() -> void:

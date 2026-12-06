@@ -17,7 +17,18 @@ extends CueHandler
 ## @send heron water_butt   they set off walking there; the script goes on
 ## @walk heron home         walk back to their usual spot (@send too)
 ## @anim twin Sitting_Idle loop   play an animation by name; never waits
+## @mood twin smile 0.5 0.3 the face's mood, how strongly (0 to 1) and over
+##                          how many seconds; they go with @anim
+## @gaze twin player 0.2    the eyes look at someone, a mark or "ahead"
+## @blink twin              a blink
 ## [/codeblock]
+##
+## The face cues (#415) work on whatever face the character has, painted or
+## blend-shape ([FacePerformer]); a face that lacks a mood does the nearest
+## thing or nothing, and the script goes on. [code]@mood who auto[/code]
+## hands the face back to what the character is doing. The player's face
+## is handed back when the cutscene ends. They never take a crewmate out of
+## their routine, as [code]@anim[/code] does.
 ##
 ## [code]@anim who clip[/code] plays the clip once, then they go back to
 ## idle; [code]hold[/code] after it plays once and freezes on the last frame;
@@ -65,7 +76,8 @@ var _walks: Dictionary[PersonWalker, Node3D] = {}
 
 
 func cues() -> Array[StringName]:
-	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim"]
+	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim",
+			&"mood", &"gaze", &"blink"]
 
 
 ## Whoever (or whatever) is called [param who] in a script, or null: the
@@ -98,6 +110,9 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if actor == null:
 		warn("nobody and nothing is called '%s' (a crewmate's Person id, 'player', or a "
 				% args[0] + "prop in group '%s')" % PROPS)
+		return
+	if [&"mood", &"gaze", &"blink"].has(cue):
+		_face_cue(actor, cue, args)
 		return
 	# Someone a cue directs keeps their routine waiting; @home hands it back.
 	var directed: Crewmate = actor as Crewmate
@@ -179,6 +194,9 @@ func _on_ended(_tree_id: StringName) -> void:
 	if not is_instance_valid(player):
 		return
 	_set_present(player, true)
+	var face: FacePerformer = FacePerformer.of(player)
+	if face != null:
+		face.release()
 	# You always stand again, whatever pose a cutscene gave you.
 	_release_pose(player)
 	var spirit: LanternSpirit = find_actor(LANTERN) as LanternSpirit
@@ -294,6 +312,55 @@ func _anim(actor: Node3D, clip: String, mode: String) -> void:
 		played = animator.direct(StringName(clip), StringName(mode)) or played
 	if not played:
 		warn("'%s' has no animation '%s' to play (or no model showing)" % [actor.name, clip])
+
+
+# @mood, @gaze and @blink: on [param actor]'s face, if it has one.
+func _face_cue(actor: Node3D, cue: StringName, args: PackedStringArray) -> void:
+	var face: FacePerformer = FacePerformer.of(actor)
+	if face == null:
+		warn("'%s' has no face to move (%s)" % [actor.name,
+				"the lantern's eyes are @look" if actor is LanternSpirit
+				else "its model has no ShapeFace or FaceRig"])
+		return
+	match cue:
+		&"blink":
+			face.blink()
+		&"mood":
+			_mood(actor, face, args)
+		&"gaze":
+			_gaze(face, args)
+
+
+func _mood(actor: Node3D, face: FacePerformer, args: PackedStringArray) -> void:
+	var called: StringName = StringName(args[1])
+	var intensity: float = args[2].to_float() if args.size() > 2 else 1.0
+	var seconds: float = -1.0
+	if args.size() > 3:
+		seconds = args[3].to_float()
+	if is_skipping():
+		seconds = 0.0
+	var how: FaceMoods.Support = face.set_mood(called, intensity, seconds)
+	if how == FaceMoods.Support.NONE:
+		warn("'%s' can't look %s: its face has no expression like it" % [actor.name, called])
+
+
+func _gaze(face: FacePerformer, args: PackedStringArray) -> void:
+	var seconds: float = -1.0
+	if args.size() > 2:
+		seconds = args[2].to_float()
+	if is_skipping():
+		seconds = 0.0
+	if args[1] == FaceMoods.AHEAD:
+		face.gaze_ahead(seconds)
+		return
+	var target: Node3D = find_mark(args[1])
+	if target == null:
+		target = find_actor(args[1])
+	if target == null:
+		warn("nothing to look at called '%s' (a mark, a crewmate, 'player' or '%s')"
+				% [args[1], FaceMoods.AHEAD])
+		return
+	face.gaze_at(target, seconds)
 
 
 # Lets the movers take back anyone a cutscene posed.

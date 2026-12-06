@@ -44,7 +44,7 @@ The picture beside the cards. Click a card to see its shot.
 - **+ Camera:** pick a shot. It cuts straight there; click the chip and choose **Glide there** to change that.
 - **+ Pause**, **+ Move**, **+ Sound:** the same idea. In the sound list, ▶ plays one.
 - **+ performance** (on the selected card): what the speaker does as the line comes up.
-- **More…:** walk someone, put them at a mark, turn them, music, fade, wait for a button, set a story flag, jump, new section.
+- **More…:** walk someone, put them at a mark, turn them, give them a mood, point their eyes, make them blink, music, fade, wait for a button, set a story flag, jump, new section.
 - **Click any chip** to change it. Under **This one** are its other settings, **Happen earlier**, **Happen later** and **Remove**. A long one is cut short with **…**: hover to read all of it.
 - **⚠ on a chip:** it names something the game can't find. Hover to see why.
 - **Sections:** click one to go to it. Right-click to **Rename…** (everything that goes to it follows) or remove it.
@@ -88,4 +88,5 @@ In the workshop, which isn't part of the game.
 - Conditions can be read but not changed. Files of things said in passing only take words and new lines.
 - Cards can't be dragged: use **⋯** > **Move up** or **Move down**.
 - Performances are only listed where the character art is.
+- A mood or look shows on its card only as words ("Heron looks worried"): the monitor and Direct don't preview a face. Play the scene, or use the rehearsal room (`tools/rehearsal/rehearse.sh`).
 - If you close Godot while a box holds words that can't be written, choosing to save can't save them.

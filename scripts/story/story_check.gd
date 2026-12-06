@@ -48,6 +48,8 @@ enum Severity { ERROR, WARNING }
 const CLIP_CUES: PackedStringArray = ["play", "start", "queue"]
 ## The cues that name a mark as the second word after them.
 const MARK_CUES: PackedStringArray = ["place", "go", "walk", "send", "face"]
+## The cues that move a face (#415).
+const FACE_CUES: PackedStringArray = ["mood", "gaze", "blink"]
 ## What [code]@walk[/code] and [code]@send[/code] may say instead of a mark.
 const HOME: String = "home"
 ## The people whose clips [code]@anim[/code] checks: the ones whose model is a
@@ -629,6 +631,8 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 					% [step.args[0], _near(step.args[0], _shots.keys())])
 	elif cue == "anim" and step.args.size() >= 2:
 		_check_anim(step.args[0], step.args[1], place)
+	elif FACE_CUES.has(cue) and not step.args.is_empty():
+		_check_face(cue, step.args, place)
 	elif cue == "music" and not step.args.is_empty():
 		_check_music(step.args, place)
 	elif cue == "sound" and not step.args.is_empty():
@@ -672,6 +676,29 @@ func _check_sound(sound_name: String, place: String) -> void:
 	_add(Severity.ERROR, &"sound", place, ("@sound %s: no SoundCues node has a sound called that, "
 			% sound_name) + "and there's no file %s/%s.tres%s"
 			% [AudioLibrary.SOUND_FOLDER, sound_name, _near(sound_name, known)])
+
+
+# @mood, @gaze and @blink: who is somebody with a face, and a gaze's target is
+# a mark, somebody, or ahead. Whether a given face has the mood is only known in
+# the game (the rehearsal room's report says), so that is not checked here.
+func _check_face(cue: String, args: PackedStringArray, place: String) -> void:
+	var who: String = args[0]
+	if not _actors.has(who):
+		_add(Severity.ERROR, &"actor", place,
+				"@%s %s: nobody is called '%s'%s (a crewmate's Person id or 'player')"
+				% [cue, who, who, _near(who, _actors.keys())])
+		return
+	if who == LANTERN:
+		_add(Severity.WARNING, &"face", place,
+				"@%s lantern: the lantern has no face to move; his eyes are @look" % cue)
+	if cue == "gaze" and args.size() >= 2:
+		var target: String = args[1]
+		if target != FaceMoods.AHEAD and not _marks.has(target) and not _actors.has(target):
+			var known: Array = _marks.keys()
+			known.append_array(_actors.keys())
+			_add(Severity.ERROR, &"mark", place,
+					"@gaze %s %s: no mark or person is called '%s'%s (or say '%s')"
+					% [who, target, target, _near(target, known), FaceMoods.AHEAD])
 
 
 # @anim [param who] [param clip]: who is somebody, and a kid's clip exists.
