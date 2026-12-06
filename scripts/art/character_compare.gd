@@ -237,12 +237,14 @@ static func _face_point_now(person: CharacterModel) -> Vector3:
 	var left: int = rig.find_bone(&"LeftEye")
 	var right: int = rig.find_bone(&"RightEye")
 	if left >= 0 and right >= 0:
-		var between: Vector3 = (rig.get_bone_global_pose(left).origin 				+ rig.get_bone_global_pose(right).origin) * 0.5
+		var between: Vector3 = (rig.get_bone_global_pose(left).origin \
+				+ rig.get_bone_global_pose(right).origin) * 0.5
 		return rig.to_global(between) - Vector3(0.0, 0.02, 0.0) * rig.global_basis.get_scale().y
 	var head: int = rig.find_bone(&"Head")
 	if head < 0:
 		return _face_point(person)
-	return rig.to_global(rig.get_bone_global_pose(head).origin) 			+ Vector3(0.0, 0.07, 0.0) * rig.global_basis.get_scale().y
+	return rig.to_global(rig.get_bone_global_pose(head).origin) \
+			+ Vector3(0.0, 0.07, 0.0) * rig.global_basis.get_scale().y
 
 
 func _photograph(folder: String, faces: Dictionary[String, Dictionary],
