@@ -16,7 +16,9 @@ collar or scarf: the two meshes overlap there and never share a seam.
     --reach  how much longer the neck is made below the chin (default 1.6)
     --round  a rounder, younger lower face: widen,shorten (default 0,0; try 0.2,0.15).
     --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
-             0 as drawn to 1 flat (default 0,0; try 0.012,0.6).
+             0 as drawn to 1 flat; then, to redraw them thick and soft in the hair's colour,
+             half their thickness as a part of the brow picture's height
+             (default 0,0,0; try 0.012,0.6,0.13).
              The jaw and cheeks widen by that share and the chin comes up by that
              share of the eye-to-chin height, on every blend shape alike.
 
@@ -47,7 +49,7 @@ MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
 NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
 WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
-BROW_DOWN, BROW_LEVEL = (float(c) for c in option("--brow", "0,0").split(","))
+BROW_DOWN, BROW_LEVEL, BROW_THICK = (float(c) for c in (option("--brow", "0,0,0") + ",0").split(",")[:3])
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
 
@@ -353,7 +355,8 @@ for f in hair_faces:
     uvs = [loop[uv0].uv for loop in f.loops]
     mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
     shades.append(paint_at(mid.x, mid.y))
-HAIR_SHADE = [float(c) ** 2.2 * 0.6 for c in np.median(np.array(shades), axis=0)]
+HAIR_PAINT = [float(c) for c in np.median(np.array(shades), axis=0)]
+HAIR_SHADE = [c ** 2.2 * 0.6 for c in HAIR_PAINT]
 inside = bmesh.ops.duplicate(bm, geom=hair_faces)
 bmesh.ops.reverse_faces(bm, faces=[g for g in inside["geom"] if isinstance(g, bmesh.types.BMFace)])
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
@@ -509,6 +512,35 @@ for poly in neck.data.polygons:
 neck.data.materials.clear()
 for _old, material in skin_only:
     neck.data.materials.append(material.copy())
+# --brow's third number: VRoid's brow is a thin inked line. It is redrawn as a short thick
+# stroke with soft edges, heavier at the nose end, in the hair's colour.
+if BROW_THICK:
+    brow_image = next(n.image for m in face.data.materials if "FaceBrow" in m.name
+                      for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image)
+    b_wide, b_tall = brow_image.size
+    drawn = np.array(brow_image.pixels[:], dtype=np.float32).reshape(b_tall, b_wide, 4)
+    inked = np.nonzero(drawn[:, :, 3] > 0.05)
+    ys, xs = np.mgrid[0:b_tall, 0:b_wide].astype(np.float32)
+    cover = np.zeros((b_tall, b_wide), dtype=np.float32)
+    thick = BROW_THICK * b_tall
+    for half in (0, 1):
+        cols = inked[1][(inked[1] >= b_wide / 2) == bool(half)]
+        rows = inked[0][(inked[1] >= b_wide / 2) == bool(half)]
+        inner, outer = (cols.min(), cols.max()) if half else (cols.max(), cols.min())
+        level = float(rows.mean())
+        # Along the brow from the nose end (0) to where the new, shorter one stops (1).
+        along = np.clip((xs - inner) / ((outer - inner) * 0.72), 0.0, 1.0)
+        middle_row = level + thick * 0.35 * np.sin(along * math.pi * 0.8)
+        half_thick = thick * (1.0 - 0.6 * along)
+        at_x = inner + along * (outer - inner) * 0.72
+        away = np.hypot(xs - at_x, ys - middle_row)
+        cover = np.maximum(cover, np.clip((half_thick - away) / (thick * 0.3) + 0.5, 0.0, 1.0))
+    drawn[:, :, 0:3] = [c * 0.62 for c in HAIR_PAINT]
+    drawn[:, :, 3] = cover * cover * (3.0 - 2.0 * cover) * 0.92
+    brow_image.pixels.foreach_set(drawn.ravel())
+    brow_image.update()
+    brow_image.pack()
+
 iris_now = of_material(face, "EyeIris")
 eyes_now = sum(p.z for p in iris_now) / len(iris_now)
 front_now = min(p.y for p in of_material(face, "Face_00_SKIN"))
