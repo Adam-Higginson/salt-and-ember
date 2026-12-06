@@ -62,3 +62,8 @@ Not tried yet: VRoid's own garments with our textures. They are already separate
 ## Dressing him in VRoid's own wardrobe (6 December 2026: works, plain)
 
 All by tool calls (batches kept in `assets/third_party/vroid/boy_09_hair/work/vroid/`): `list_clothing_presets` and `list_hair_presets` give the wardrobe (page past 200 with `offset`); `apply_clothing_preset` and `apply_hair_preset` put a piece on (`.../none` takes one off); `colorize` with `target: "texture"` and the garment's own id as `group_id` recolours it (`multiply` for a white garment, `colorize` for a coloured one). Names mislead (a "Spiky Hair Tufts" part is a pair of animal ears): look at `capture_review` after each change. The body's proportions are `set_body_params` (`boy_06_body`: head size 0.12, leg length -0.3, shoulders -0.55).
+
+## Hair (6 December 2026)
+
+- **Drawn in VRoid, strand by strand** (`tools/vroid/hair_mop.py` writes the batch; `edit_hair_structure add_brush`, then `draw_hair_strand`): works, but the result is flat blades scattered by a formula, and the user rejected it. VRoid 2.17 drops a control point closer than about 26 mm to the one before, which fails the tool's own check; space points 30 mm apart. The driver gained `{"$from": label, "path": [...]}` (an id out of an earlier answer) and `"may_fail"`.
+- **The Meshy character's own hair on the VRoid head** (`tools/vroid/meshy_hair.py MESHY.glb VROID.vrm OUT_DIR`): works. It cuts out the part of the Meshy head whose paint isn't skin, sizes it by the two faces' width at the eyes, and hangs it on the head bone. Rigid, no sway. Take VRoid's hairstyle off first and give the ears back (`boy_13_barehead`).

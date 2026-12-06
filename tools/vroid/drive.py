@@ -5,8 +5,10 @@
 
 BATCH.json is a list of {"name": tool, "arguments": {...}, "as": label}. Each
 call's answer is written to OUT_DIR/<nn>_<label>.json and its pictures beside
-it. A tool that wants "expected_model" is given the model's token as it is at
-that moment (it changes with every edit), unless the batch names one. It stops at the first failure.
+it. An argument written {"$from": label, "path": [key, index, ...]} takes that
+value out of an earlier call's answer (an id the tool made up as it went). A tool that wants "expected_model" is given the model's token as it is at
+that moment (it changes with every edit), unless the batch names one. It stops at the first failure,
+unless that call has "may_fail": true.
 
 Starts the tool's own stdio server (launch.py), which starts the lab's VRoid;
 both stop when the batch ends. Never calls attach_open_vroid: that tool reaches
@@ -26,6 +28,20 @@ from mcp.client.stdio import stdio_client
 from mcp.types import ImageContent, TextContent
 
 REFUSED = {"attach_open_vroid", "detach_open_vroid", "run_batch"}
+
+
+def resolve(value, answers):
+    """Fills in {"$from": label, "path": [...]}: a value out of an earlier call's answer."""
+    if isinstance(value, dict):
+        if "$from" in value:
+            found = answers[value["$from"]]
+            for step in value.get("path", []):
+                found = found[step]
+            return found
+        return {key: resolve(item, answers) for key, item in value.items()}
+    if isinstance(value, list):
+        return [resolve(item, answers) for item in value]
+    return value
 
 
 async def token(client):
@@ -51,11 +67,12 @@ async def run(args, batch):
                 await client.initialize()
                 wants_model = {tool.name for tool in (await client.list_tools()).tools
                                if "expected_model" in (tool.inputSchema.get("required") or [])}
+                answers = {}
                 for index, request in enumerate(batch):
                     name = request["name"]
                     if name in REFUSED:
                         raise SystemExit("refused: %s reaches outside the lab" % name)
-                    arguments = dict(request.get("arguments", {}))
+                    arguments = resolve(dict(request.get("arguments", {})), answers)
                     if name in wants_model and arguments.get("expected_model", "$model") == "$model":
                         arguments["expected_model"] = await token(client)
                     label = "%02d_%s" % (index, request.get("as", name))
@@ -72,13 +89,15 @@ async def run(args, batch):
                                 blocks.append(json.loads(block.text))
                             except ValueError:
                                 blocks.append(block.text)
+                    if blocks and "as" in request:
+                        answers[request["as"]] = blocks[0]
                     failed = response.isError or (blocks and isinstance(blocks[0], dict)
                                                   and blocks[0].get("ok") is False)
                     (out / (label + ".json")).write_text(
                         json.dumps(blocks, ensure_ascii=False, indent=1), encoding="utf-8")
                     brief = json.dumps(blocks, ensure_ascii=True)
                     print("%s %s %s" % ("FAIL" if failed else "ok  ", label, brief[:args.show]), flush=True)
-                    if failed:
+                    if failed and not request.get("may_fail"):
                         return 1
     return 0
 
