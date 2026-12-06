@@ -66,3 +66,24 @@ func test_a_mood_asked_for_by_hand_is_kept_and_an_unknown_one_ignored() -> void:
 	assert_float(face.asked_weight).is_equal(0.5)
 	face.express(&"nonsense")
 	assert_str(String(face.asked)).is_equal("")
+
+
+func test_a_character_with_the_face_shapes_is_found_and_one_without_is_not() -> void:
+	var rig: Skeleton3D = auto_free(Skeleton3D.new())
+	assert_bool(ShapeFace.has_shapes(rig)).is_false()
+	assert_bool(ShapeFace.has_shapes(null)).is_false()
+
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_blend_shape(ShapeFace.BLINK_SHAPE)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	var shape: Array = []
+	shape.resize(Mesh.ARRAY_MAX)
+	shape[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [shape])
+	var head: MeshInstance3D = MeshInstance3D.new()
+	head.mesh = mesh
+	rig.add_child(head)
+
+	assert_bool(ShapeFace.has_shapes(rig)).is_true()

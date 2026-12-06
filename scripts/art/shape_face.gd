@@ -1,5 +1,5 @@
 class_name ShapeFace
-extends Node
+extends FacePerformer
 ## Moves a face made of blend shapes (#409, the VRoid head on a Meshy body):
 ## it blinks, lets the eyes drift, and wears a mood that follows what the
 ## character is doing (a cut of the knife, a dodge, something held up).
@@ -32,8 +32,6 @@ const DEMO_KEYS: Dictionary[Key, StringName] = {
 	KEY_0: &"",
 }
 
-## The character whose face it is.
-@export var model: CharacterModel
 ## Seconds between blinks: the least and the most.
 @export var blink_every: Vector2 = Vector2(2.2, 5.5)
 ## Seconds a mood takes to come or go.
@@ -59,6 +57,10 @@ var lid: float = 0.0
 ## character is doing until it is cleared with an empty name.
 var asked: StringName = &""
 var asked_weight: float = 1.0
+## What the eyes keep on, when a cutscene says so: a thing to look at, or
+## straight ahead. Without either they drift.
+var look_target: Node3D = null
+var looks_ahead: bool = false
 
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _blink_at: float = -1.0
@@ -67,6 +69,8 @@ var _next_smile: float = 4.0
 var _smile_left: float = 0.0
 var _gaze: Vector2 = Vector2.ZERO
 var _gaze_wanted: Vector2 = Vector2.ZERO
+var _gaze_rate: float = -1.0
+var _mood_time: float = -1.0
 var _next_gaze: float = 1.0
 var _rig: Skeleton3D = null
 var _meshes: Array[MeshInstance3D] = []
@@ -116,6 +120,75 @@ func express(mood: StringName, weight: float = 1.0) -> void:
 	asked_weight = clampf(weight, 0.0, 1.0)
 
 
+## A blend-shape face.
+func kind() -> FaceMoods.Kind:
+	return FaceMoods.Kind.SHAPES
+
+
+## See [method FacePerformer.set_mood]. [code]neutral[/code] holds a calm face
+## against whatever the character is doing; [code]auto[/code] lets it follow
+## what the character does again. Others fade out, over [param seconds].
+func set_mood(called: StringName, intensity: float = 1.0, seconds: float = -1.0) \
+		-> FaceMoods.Support:
+	var how: FaceMoods.Support = FaceMoods.support(FaceMoods.Kind.SHAPES, called)
+	if how == FaceMoods.Support.NONE:
+		return how
+	_mood_time = seconds
+	if called == StringName(FaceMoods.AUTO):
+		asked = &""
+		asked_weight = 1.0
+		return how
+	var wanted: Dictionary = FaceMoods.target(FaceMoods.Kind.SHAPES, called, intensity)
+	# Neutral holds a calm face: a name that is no mood's, so all ease away.
+	asked = wanted["name"] if called != &"neutral" else &"calm"
+	asked_weight = wanted["weight"]
+	return how
+
+
+## Looks at [param target] and goes on looking as it moves.
+func gaze_at(target: Node3D, seconds: float = -1.0) -> void:
+	look_target = target
+	looks_ahead = false
+	_gaze_rate = seconds
+
+
+## Looks straight ahead and stops drifting.
+func gaze_ahead(seconds: float = -1.0) -> void:
+	look_target = null
+	looks_ahead = true
+	_gaze_rate = seconds
+
+
+## Lets the eyes drift again and the mood follow what the character does.
+func release() -> void:
+	look_target = null
+	looks_ahead = false
+	_gaze_rate = -1.0
+	_mood_time = -1.0
+	asked = &""
+
+
+## The eye bones' turn, in degrees, for a gaze from [method FacePerformer.gaze_towards]:
+## positive x turns to the character's left, and positive y turns the eyes
+## down (a turn about the character's side, with its face along +Z), which is
+## the gaze's own sign: negative is up.
+static func eyes_for(gaze: Vector2) -> Vector2:
+	return Vector2(gaze.x * EYE_ASIDE_DEGREES, gaze.y * EYE_UP_DEGREES)
+
+
+## Whether [param rig] carries a face of blend shapes
+## this can move.
+static func has_shapes(rig: Skeleton3D) -> bool:
+	if rig == null:
+		return false
+	for child: Node in rig.get_children():
+		var mesh_node: MeshInstance3D = child as MeshInstance3D
+		var shaped: bool = mesh_node != null and mesh_node.mesh is ArrayMesh
+		if shaped and mesh_node.find_blend_shape_by_name(BLINK_SHAPE) >= 0:
+			return true
+	return false
+
+
 ## The mood a character wears for what it is doing; empty for none.
 static func mood_for(pose: CharacterModel.Pose, holding_up: bool, smiling: bool) -> StringName:
 	if holding_up:
@@ -147,7 +220,8 @@ static func strength_for(pose: CharacterModel.Pose, holding_up: bool) -> float:
 ## Moves the numbers on by [param delta] seconds: [param mood] eases towards
 ## [param weight] and every other mood away, and the blinks come and go.
 func advance(delta: float, mood: StringName, weight: float) -> void:
-	var step: float = delta / maxf(mood_seconds, 0.001)
+	var time: float = _mood_time if _mood_time >= 0.0 else mood_seconds
+	var step: float = delta / maxf(time, 0.001)
 	for each: StringName in MOODS:
 		var wanted: float = weight if each == mood else 0.0
 		weights[each] = move_toward(weights[each], wanted, step)
@@ -165,7 +239,13 @@ func advance(delta: float, mood: StringName, weight: float) -> void:
 	if _next_gaze <= 0.0:
 		_next_gaze = _chance.randf_range(0.8, 2.6)
 		_gaze_wanted = Vector2(_chance.randf_range(-1.0, 1.0), _chance.randf_range(-1.0, 1.0)) * WANDER
-	_gaze = _gaze.lerp(_gaze_wanted, clampf(delta * 14.0, 0.0, 1.0))
+	var wanted_gaze: Vector2 = _gaze_wanted
+	if look_target != null and is_instance_valid(look_target):
+		wanted_gaze = eyes_for(gaze_towards(model, look_point(look_target)))
+	elif looks_ahead:
+		wanted_gaze = Vector2.ZERO
+	var rate: float = 14.0 if _gaze_rate < 0.0 else 3.0 / maxf(_gaze_rate, 0.001)
+	_gaze = _gaze.lerp(wanted_gaze, clampf(delta * rate, 0.0, 1.0))
 
 
 ## Blinks now.

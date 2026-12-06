@@ -561,6 +561,41 @@ func test_an_outfit_that_is_a_model_of_its_own_is_drawn_instead_of_the_body() ->
 	assert_object(CharacterModel.pieces_for(dressed)).is_same(dressed)
 
 
+# A whole character whose head has blend shapes gets a ShapeFace, though its
+# skeleton only arrives when the model has dressed (#415).
+func test_a_whole_character_with_face_shapes_gets_a_face() -> void:
+	var path: String = "user://shaped_whole_%d.tscn" % OS.get_process_id()
+	var scene: PackedScene = load(FIXTURES + "outfit.tscn") as PackedScene
+	var body: Node3D = scene.instantiate() as Node3D
+	var rig: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_blend_shape(ShapeFace.BLINK_SHAPE)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [arrays.duplicate()])
+	var head: MeshInstance3D = MeshInstance3D.new()
+	head.name = "ShapedHead"
+	head.mesh = mesh
+	rig.add_child(head)
+	head.owner = body
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(body)
+	body.free()
+	assert_int(ResourceSaver.save(packed, path)).is_equal(OK)
+	CharacterModel.packs_enabled = true
+	var player: Player3D = new_player_3d_on_floor()
+	var model: CharacterModel = _model(player)
+	var kid: CharacterParts = CharacterParts.new()
+	kid.whole = path
+	model.boy = kid
+	scene_runner(player.get_parent())
+
+	assert_object(model.skeleton).is_not_null()
+	assert_object(model.get_node_or_null("Face") as ShapeFace).is_not_null()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func test_without_the_kids_art_the_greybox_stays() -> void:
 	CharacterModel.packs_enabled = true
 	var player: Player3D = new_player_3d_on_floor()

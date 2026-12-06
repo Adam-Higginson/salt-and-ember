@@ -321,6 +321,40 @@ heron: Hm.
 	_assert_one_error(check, &"anim", "no clip called 'Siting_Idle'. Did you mean 'Sitting_Idle'?")
 
 
+func test_face_cues_for_nobody_or_looking_at_nothing_are_errors() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start
+@mood twim smile
+heron: Hm.
+")
+
+	_assert_one_error(check, &"actor", "nobody is called 'twim'. Did you mean 'twin'?")
+
+	var gaze: StoryCheck = _check()
+	gaze.check_dialogue_text(&"talk", "~ start
+@gaze twin ahead
+@gaze twin heron
+@gaze twin the_moon
+heron: Hm.
+")
+
+	_assert_one_error(gaze, &"mark", "no mark or person is called 'the_moon'")
+
+
+func test_a_mood_for_the_lantern_is_a_warning_not_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start
+@blink lantern
+heron: Hm.
+")
+
+	var warnings: int = 0
+	for problem: StoryCheck.Problem in check.problems:
+		assert_int(problem.severity).is_equal(StoryCheck.Severity.WARNING)
+		warnings += 1
+	assert_int(warnings).is_equal(1)
+
+
 func test_an_anim_for_nobody_is_an_error_and_other_islanders_clips_are_not_checked() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start
