@@ -476,6 +476,8 @@ gone = [f for f in bm.faces if f.index in skin or root(f.verts[0].index) in eye_
 taken = len(gone)
 bmesh.ops.delete(bm, geom=gone, context="FACES")
 # Scraps the skin left behind on the head (a painted brow, a lash): small islands, where the hair is one big one.
+# Deleting faces leaves the rest with their old numbers: number them again before counting by them.
+bm.faces.index_update()
 bm.faces.ensure_lookup_table()
 island = list(range(len(bm.faces)))
 
