@@ -46,6 +46,9 @@ var _shown: int = 0
 var _view: String = "close"
 var _side: float = 0.0
 var _drop: float = 0.0
+## Whether the camera follows the head as it moves, so every rehearsal
+## picture frames the face the same way (#415).
+var _tracking: bool = false
 
 
 func _ready() -> void:
@@ -224,6 +227,24 @@ static func _face_point(person: CharacterModel) -> Vector3:
 	return rig.to_global(rig.get_bone_global_rest(head).origin) + Vector3(0.0, 0.07, 0.0)
 
 
+# Where the face is this moment: between the eyes, or just above the head
+# bone, from the pose rather than from rest, so a walk or a nod doesn't carry
+# the face out of the picture.
+static func _face_point_now(person: CharacterModel) -> Vector3:
+	var rig: Skeleton3D = person.skeleton
+	if rig == null:
+		return _face_point(person)
+	var left: int = rig.find_bone(&"LeftEye")
+	var right: int = rig.find_bone(&"RightEye")
+	if left >= 0 and right >= 0:
+		var between: Vector3 = (rig.get_bone_global_pose(left).origin 				+ rig.get_bone_global_pose(right).origin) * 0.5
+		return rig.to_global(between) - Vector3(0.0, 0.02, 0.0) * rig.global_basis.get_scale().y
+	var head: int = rig.find_bone(&"Head")
+	if head < 0:
+		return _face_point(person)
+	return rig.to_global(rig.get_bone_global_pose(head).origin) 			+ Vector3(0.0, 0.07, 0.0) * rig.global_basis.get_scale().y
+
+
 func _photograph(folder: String, faces: Dictionary[String, Dictionary],
 		clips: PackedStringArray) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
@@ -306,6 +327,8 @@ func _save(folder: String, called: String) -> void:
 func _aim_camera() -> void:
 	var view: Vector3 = VIEWS.get(_view, VIEWS["close"])
 	var face: Vector3 = _face_point(_people[_shown])
+	if _tracking:
+		face = _face_point_now(_people[_shown])
 	if _people[_shown].position != Vector3.ZERO:
 		# The row: look at the middle of it.
 		face = Vector3(0.0, face.y, 0.0)
@@ -365,6 +388,7 @@ func _add_light(angles: Vector3, energy: float, tint: Color) -> void:
 # and one smile.
 func _rehearse(folder: String, view: String, every: int, only: PackedStringArray) -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
+	_tracking = true
 	var all: Array[RehearsalScript.Step] = RehearsalScript.only(RehearsalScript.steps(every), only)
 	for index: int in _people.size():
 		_show(index)
@@ -414,6 +438,10 @@ func _play_step(folder: String, tag: String, at: int, step: RehearsalScript.Step
 		performer.gaze_ahead(0.0)
 		set_face(person, {})
 	var played: bool = true
+	if not step.act in [RehearsalScript.Act.IDLE, RehearsalScript.Act.WALK]:
+		# A face step is judged on a still body, so every picture frames the
+		# face the same way.
+		person.hold(&"Idle", 0.5)
 	match step.act:
 		RehearsalScript.Act.IDLE:
 			played = person.direct(&"Idle", &"loop")
@@ -423,8 +451,7 @@ func _play_step(folder: String, tag: String, at: int, step: RehearsalScript.Step
 			if performer != null:
 				performer.set_mood(step.mood, step.intensity, 0.0)
 		RehearsalScript.Act.BLINK:
-			if performer != null:
-				performer.blink()
+			pass
 		RehearsalScript.Act.GAZE:
 			if performer != null:
 				performer.gaze_at(_gaze_target(person, RehearsalScript.GAZES[step.which]), 0.0)
@@ -437,6 +464,9 @@ func _play_step(folder: String, tag: String, at: int, step: RehearsalScript.Step
 	if not played:
 		answer = "n/a (no %s clip)" % ("Idle" if step.act == RehearsalScript.Act.IDLE else "Walk")
 	await _settle()
+	if step.act == RehearsalScript.Act.BLINK and performer != null:
+		# After settling: a blink is over in a quarter of a second.
+		performer.blink()
 	if step.act == RehearsalScript.Act.TRANSITION and performer != null:
 		performer.set_mood(RehearsalScript.TO_MOOD, 1.0, RehearsalScript.TRANSITION_SECONDS)
 	for picture: int in step.frames:
@@ -445,8 +475,6 @@ func _play_step(folder: String, tag: String, at: int, step: RehearsalScript.Step
 		frames.append(called)
 		for tick: int in step.every:
 			await get_tree().process_frame
-	if step.act in [RehearsalScript.Act.IDLE, RehearsalScript.Act.WALK]:
-		person.direct(&"Idle", &"loop")
 	return answer
 
 

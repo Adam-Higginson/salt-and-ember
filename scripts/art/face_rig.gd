@@ -128,6 +128,14 @@ func gaze_at(target: Node3D, seconds: float = -1.0) -> void:
 	_gaze_rate = seconds
 
 
+## Hands the face back: no expression held, the eyes free and settling as usual.
+func release() -> void:
+	relax(0.2)
+	look_target = null
+	gaze = Vector2.ZERO
+	_gaze_rate = -1.0
+
+
 ## Looks straight ahead.
 func gaze_ahead(seconds: float = -1.0) -> void:
 	look_target = null

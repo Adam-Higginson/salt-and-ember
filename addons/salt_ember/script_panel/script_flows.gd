@@ -270,7 +270,8 @@ func change_cue(card_id: int, line_id: int, anchor: Control) -> void:
 					_set_args(line_id, changed)
 			for each: Array in MOOD_STRENGTHS:
 				var strength: String = each[0]
-				_action(items, actions, "@how_" + strength, each[1], func() -> void:
+				var said: String = each[1]
+				_action(items, actions, "@how_" + strength, said, func() -> void:
 						var changed: PackedStringArray = args.duplicate()
 						if changed.size() < 3:
 							changed.resize(3)

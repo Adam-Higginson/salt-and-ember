@@ -163,3 +163,16 @@ func test_a_face_is_found_on_an_actor_under_its_model() -> void:
 	model.add_child(face)
 	assert_object(FacePerformer.of(actor)).is_same(face)
 	assert_object(FacePerformer.of(null)).is_null()
+
+
+func test_releasing_a_painted_face_frees_its_gaze_and_expression() -> void:
+	var rig: FaceRig = _paint()
+	var target: Node3D = auto_free(Node3D.new())
+	rig.set_mood(&"smile", 1.0, 0.0)
+	rig.gaze_at(target, 0.5)
+
+	rig.release()
+	rig.advance(0.5)
+
+	assert_object(rig.look_target).is_null()
+	assert_float(rig.weights[0]).is_equal_approx(0.0, NEAR)

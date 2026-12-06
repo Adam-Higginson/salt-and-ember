@@ -110,7 +110,9 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"anim":
 			return args.size() == 2 or (args.size() == 3 and ["hold", "loop"].has(args[2]))
 		&"mood":
-			return args.size() >= 2 and args.size() <= 4 and FaceMoods.knows(args[1]) 					and (args.size() < 3 or _is_unit(args[2])) 					and (args.size() < 4 or _is_seconds(args[3]))
+			return args.size() >= 2 and args.size() <= 4 and FaceMoods.knows(args[1]) \
+					and (args.size() < 3 or _is_unit(args[2])) \
+					and (args.size() < 4 or _is_seconds(args[3]))
 		&"gaze":
 			return args.size() in [2, 3] and (args.size() == 2 or _is_seconds(args[2]))
 		&"blink":
