@@ -316,7 +316,7 @@ for index, back in lean.items():
 # on to where the Meshy skin was. Every blend shape moves by the same amount.
 apart = eye_at["Left"].x - eye_at["Right"].x
 middle = Vector((0.0, 0.0, m_between.z - 0.55 * apart))
-half_wide, half_up, half_down = 0.5 * m_width, 1.4 * apart, 1.0 * apart
+half_wide, half_up, half_down = 0.5 * m_width, 1.4 * apart, 0.85 * apart
 press = {}
 for v in face.data.vertices:
     across = v.co.x / half_wide

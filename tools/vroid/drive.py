@@ -25,7 +25,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import ImageContent, TextContent
 
-REFUSED = {"attach_open_vroid", "detach_open_vroid"}
+REFUSED = {"attach_open_vroid", "detach_open_vroid", "run_batch"}
 
 
 async def token(client):
