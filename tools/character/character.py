@@ -355,6 +355,11 @@ def build(name, force=False, shots=True):
         earlier = read_json(at("%s/%s/candidates/%s/build.json" % (STORE, name, number)), {})
         if earlier.get("fingerprint") == made_from and not force:
             print("%s: candidate %s was already built from exactly this recipe, body, face and tool." % (name, number))
+            earlier_checks = read_json(at("%s/%s/candidates/%s/checks.json" % (STORE, name, number)), [])
+            if any(c["level"] == "fail" for c in earlier_checks):
+                print_checks(earlier_checks)
+                raise Stop("candidate %s failed its checks when it was built, and nothing has changed since. "
+                           "Change the recipe as the checks say, then build again." % number)
             print("Nothing rebuilt. Use --force to build it again, or `shots %s %s` for new pictures." % (name, number))
             return number
     numbers = candidates_of(name)
@@ -397,9 +402,11 @@ def shots(name, number=None):
     number = number or numbers[-1]
     if number not in numbers:
         raise Stop("%s has no candidate %s (it has %s)" % (name, number, ", ".join(numbers)))
-    game = take_shots(name, number, recipe)
     folder = "%s/%s/candidates/%s" % (STORE, name, number)
-    found = checks_of(read_json(at(folder + "/head.json"), {}), read_json(at(folder + "/recipe.json"), recipe), game)
+    # The recipe the candidate was built from, not today's: its own body stands beside it.
+    as_built = read_json(at(folder + "/recipe.json"), recipe)
+    game = take_shots(name, number, as_built)
+    found = checks_of(read_json(at(folder + "/head.json"), {}), as_built, game)
     write_json(at(folder + "/checks.json"), found)
     print_checks(found)
     print("Pictures: %s/evidence/" % folder)
@@ -417,26 +424,43 @@ def approve(name, number, replace=False):
     if number not in candidates_of(name):
         raise Stop("%s has no candidate %s" % (name, number))
     source = "%s/%s/candidates/%s" % (STORE, name, number)
+    needed = ("model.glb", "model.glb.import", "head.json", "recipe.json", "checks.json", "build.json")
+    missing = [entry for entry in needed if not os.path.isfile(at(source + "/" + entry))]
+    if missing:
+        raise Stop("candidate %s is incomplete (no %s): its build did not finish. Build again."
+                   % (number, ", ".join(missing)))
     found = read_json(at(source + "/checks.json"), [])
-    if any(c["level"] == "fail" for c in found):
+    if not found or any(c["level"] == "fail" for c in found):
         raise Stop("candidate %s failed its checks and cannot be approved" % number)
     target = "%s/%s/approved" % (STORE, name)
     already = read_json(at(target + "/approved.json"))
-    if already and not replace:
+    if (already or os.path.isdir(at(target))) and not replace:
         raise Stop("%s already has an approved character (candidate %s). Replacing it needs the user's explicit "
-                   "say-so; then run this again with --replace." % (name, already.get("candidate")))
+                   "say-so; then run this again with --replace." % (name, (already or {}).get("candidate", "unknown")))
+    # The approved copy is set aside, not deleted, until the new one is whole and imported.
+    aside = target + "_before"
+    if os.path.isdir(at(aside)):
+        shutil.rmtree(at(aside))
     if os.path.isdir(at(target)):
-        shutil.rmtree(at(target))
-    os.makedirs(at(target))
-    for entry in ("model.glb", "head.json", "recipe.json", "checks.json", "build.json"):
-        shutil.copyfile(at(source + "/" + entry), at(target + "/" + entry))
-    for entry in ("work", "evidence"):
-        if os.path.isdir(at(source + "/" + entry)):
-            shutil.copytree(at(source + "/" + entry), at(target + "/" + entry))
-    bring_into_godot(target + "/model.glb")
-    write_json(at(target + "/approved.json"), {
-        "candidate": number, "approved": datetime.datetime.now().isoformat(timespec="seconds"),
-        "replaced": already.get("candidate") if already else None})
+        os.rename(at(target), at(aside))
+    try:
+        os.makedirs(at(target))
+        for entry in ("model.glb", "head.json", "recipe.json", "checks.json", "build.json"):
+            shutil.copyfile(at(source + "/" + entry), at(target + "/" + entry))
+        for entry in ("work", "evidence"):
+            if os.path.isdir(at(source + "/" + entry)):
+                shutil.copytree(at(source + "/" + entry), at(target + "/" + entry))
+        bring_into_godot(target + "/model.glb")
+        write_json(at(target + "/approved.json"), {
+            "candidate": number, "approved": datetime.datetime.now().isoformat(timespec="seconds"),
+            "replaced": already.get("candidate") if already else None})
+    except (Stop, OSError) as wrong:
+        shutil.rmtree(at(target), ignore_errors=True)
+        if os.path.isdir(at(aside)):
+            os.rename(at(aside), at(target))
+        raise Stop("approving failed and the approved character is as it was: %s" % wrong)
+    if os.path.isdir(at(aside)):
+        shutil.rmtree(at(aside))
     os.makedirs(at(CAST), exist_ok=True)
     cast = "%s/%s.tres" % (CAST, name)
     if not os.path.isfile(at(cast)):
