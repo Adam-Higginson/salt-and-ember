@@ -790,7 +790,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
 - `@shot` only works on foot.
-- **Saving the cove, the sea or the workshop in Godot drops wiring** on three nodes under **Story** (**ShotCues**, **ActorCues**, **FadeCues**), and the cutscenes there then can't find you. Until that's fixed, don't keep a save of those three without asking Claude to check it.
+- **Saving some scenes in Godot drops changes made inside another scene they use.** A scene can hold changes to nodes inside a scene it places (the boat's lantern inside the rowboat, say). Godot keeps them on save only when that place is marked **Editable Children** (right-click it in the scene tree). The workshop, the cove and the sea are marked now. These aren't, so don't keep a save of them without asking Claude to check it: `home_waters`, `home_islanders`, `home_stew`, `grave`, `into_the_grave`, `underwater` and `upper_deck`. Your Studio copy of `home_waters` has already lost two nodes this way (**Voice** and **BowLantern** under the rowboat's bow pole). The published one still has them.
 - Two twins share one name on the home island.
 - A trigger's box can't be sized from its own Inspector.
 - Name fields are plain text boxes. The checker is what catches a misspelling.

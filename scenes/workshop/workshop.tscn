@@ -308,3 +308,5 @@ player = NodePath("../../Player")
 
 [node name="FadeCues" parent="Story" node_paths=PackedStringArray("fade")]
 fade = NodePath("../../ScreenFade")
+
+[editable path="Story"]
