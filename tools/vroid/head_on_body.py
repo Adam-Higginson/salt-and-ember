@@ -15,6 +15,8 @@ collar or scarf: the two meshes overlap there and never share a seam.
     --neck   how far below the VRoid neck bone the neck piece starts (default 0.05)
     --reach  how much longer the neck is made below the chin (default 1.6)
     --round  a rounder, younger lower face: widen,shorten (default 0,0; try 0.2,0.15).
+    --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
+             0 as drawn to 1 flat (default 0,0; try 0.012,0.6).
              The jaw and cheeks widen by that share and the chin comes up by that
              share of the eye-to-chin height, on every blend shape alike.
 
@@ -45,6 +47,7 @@ MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
 NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
 WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
+BROW_DOWN, BROW_LEVEL = (float(c) for c in option("--brow", "0,0").split(","))
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
 
@@ -107,6 +110,24 @@ if WIDEN or SHORTEN:
             point.co = rounder(point.co)
     for v in face.data.vertices:
         v.co = rounder(v.co)
+
+# --brow: VRoid's brows sit high and slanted. Each is brought down towards the eye and
+# levelled about its own middle, on every blend shape alike.
+if BROW_DOWN or BROW_LEVEL:
+    brow_slots = {i for i, m in enumerate(face.data.materials) if "FaceBrow" in m.name}
+    brow_points = {v for f in face.data.polygons if f.material_index in brow_slots for v in f.vertices}
+    for sign in (1.0, -1.0):
+        mine = [v for v in brow_points if face.data.vertices[v].co.x * sign > 0]
+        rest = [face.data.vertices[v].co.copy() for v in mine]
+        middle_of = sum(rest, Vector()) / len(rest)
+        across = np.array([p.x for p in rest])
+        slope = float(np.polyfit(across, np.array([p.z for p in rest]), 1)[0])
+        turn = Matrix.Rotation(math.atan(slope) * BROW_LEVEL, 3, "Y")
+        shift = Vector((0.0, -0.0015, -BROW_DOWN))
+        layers = [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]
+        for layer in layers:
+            for v in mine:
+                layer[v].co = middle_of + turn @ (layer[v].co - middle_of) + shift
 
 # The neck: the body's skin from a little below the neck bone up, the shoulders left out.
 neck_mesh = bmesh.new()
@@ -326,6 +347,13 @@ bmesh.ops.delete(bm, geom=scraps, context="FACES")
 # The hair was a skin over the old head. The new head is smaller, so its underside shows: give it one.
 bm.faces.ensure_lookup_table()
 hair_faces = [f for f in bm.faces if (world @ f.calc_center_median()).z > head_z + 0.01]
+# The hair's colour in shadow, for the scalp under it.
+shades = []
+for f in hair_faces:
+    uvs = [loop[uv0].uv for loop in f.loops]
+    mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
+    shades.append(paint_at(mid.x, mid.y))
+HAIR_SHADE = [float(c) ** 2.2 * 0.6 for c in np.median(np.array(shades), axis=0)]
 inside = bmesh.ops.duplicate(bm, geom=hair_faces)
 bmesh.ops.reverse_faces(bm, faces=[g for g in inside["geom"] if isinstance(g, bmesh.types.BMFace)])
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
@@ -374,7 +402,27 @@ for v in face.data.vertices:
     if rest > 0.0:
         head_group.add([v.index], rest, "REPLACE")
 
-def lay_out_evenly(obj, word):
+# The hairline, as (metres back from the front of the face, metres above the eyes):
+# across the forehead, over the ears, then down behind them to the nape.
+HAIRLINE = ((0.0, 0.078), (0.083, 0.053), (0.133, 0.048), (0.158, -0.037), (0.2, -0.047))
+
+
+def under_hair(point, eyes_z, front_y):
+    """0 where the skin shows, 1 where the hair covers it: the Meshy hair is a
+    shell made for a bigger head, and skin seen through its gaps reads as bald."""
+    back = point.y - front_y
+    line = HAIRLINE[-1][1]
+    for (a, high_a), (b, high_b) in zip(HAIRLINE, HAIRLINE[1:]):
+        if back <= b:
+            line = high_a + (high_b - high_a) * min(max((back - a) / (b - a), 0.0), 1.0)
+            break
+    # Lower at the temples, in front of the ears, where the side locks grow from.
+    if back < 0.083:
+        line -= 0.03 * smooth(0.06, 0.085, abs(point.x))
+    return smooth(-0.008, 0.008, point.z - eyes_z - line)
+
+
+def lay_out_evenly(obj, word, eyes_z, front_y):
     """VRoid lays the skin's picture out as seen from the front, so the sides get a
     sliver of it, and the game's brush strokes, which follow the layout, smear into
     streaks there. The skin is laid out afresh and its picture redrawn to match."""
@@ -394,6 +442,10 @@ def lay_out_evenly(obj, word):
     bpy.ops.mesh.select_mode(type="FACE")
     bpy.ops.uv.smart_project(angle_limit=math.radians(80.0), island_margin=0.02)
     bpy.ops.object.mode_set(mode="OBJECT")
+    covered = mesh.color_attributes.new("under_hair", "FLOAT_COLOR", "POINT")
+    for v in mesh.vertices:
+        amount = under_hair(obj.matrix_world @ v.co, eyes_z, front_y)
+        covered.data[v.index].color = (amount, amount, amount, 1.0)
     scrap = bpy.data.images.new("scrap", 8, 8)
     redrawn = {}
     for index, material in enumerate(mesh.materials):
@@ -413,7 +465,12 @@ def lay_out_evenly(obj, word):
         where.uv_map = "vroid"
         shown.image = picture
         tree.links.new(where.outputs["UV"], shown.inputs["Vector"])
-        tree.links.new(shown.outputs["Color"], glow.inputs["Color"])
+        hidden, blend = tree.nodes.new("ShaderNodeAttribute"), tree.nodes.new("ShaderNodeMixRGB")
+        hidden.attribute_name = "under_hair"
+        blend.inputs["Color2"].default_value = (*HAIR_SHADE, 1.0)
+        tree.links.new(hidden.outputs["Fac"], blend.inputs["Fac"])
+        tree.links.new(shown.outputs["Color"], blend.inputs["Color1"])
+        tree.links.new(blend.outputs["Color"], glow.inputs["Color"])
         tree.links.new(glow.outputs["Emission"], done.inputs["Surface"])
         target.image = fresh
         tree.nodes.active = target
@@ -441,6 +498,7 @@ def lay_out_evenly(obj, word):
             for corner in poly.loop_indices:
                 even[corner].uv = kept[corner].uv
     mesh.uv_layers.remove(mesh.uv_layers["vroid"])
+    mesh.color_attributes.remove(mesh.color_attributes["under_hair"])
 
 
 # The neck keeps only its skin's surface, so the two pieces don't share one to redraw twice.
@@ -451,8 +509,11 @@ for poly in neck.data.polygons:
 neck.data.materials.clear()
 for _old, material in skin_only:
     neck.data.materials.append(material.copy())
-lay_out_evenly(face, "Face_00_SKIN")
-lay_out_evenly(neck, "_SKIN")
+iris_now = of_material(face, "EyeIris")
+eyes_now = sum(p.z for p in iris_now) / len(iris_now)
+front_now = min(p.y for p in of_material(face, "Face_00_SKIN"))
+lay_out_evenly(face, "Face_00_SKIN", eyes_now, front_now)
+lay_out_evenly(neck, "_SKIN", eyes_now, front_now)
 
 for piece in (face, neck):
     for modifier in list(piece.modifiers):
