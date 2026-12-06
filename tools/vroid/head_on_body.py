@@ -23,6 +23,8 @@ collar or scarf: the two meshes overlap there and never share a seam.
              own chin was, which also sets how much neck shows: how far, 0 to 1 (default 0).
     --nose   a stronger nose: metres further out at the tip, then metres longer (downwards),
              in VRoid's size (default 0,0; try 0.008,0.006).
+    --iris   bigger irises, and lower in the eye: a scale, then metres down. VRoid's sit
+             small and high, so from a camera above the eyes look rolled up
     --brows  the brows painted into the skin instead, thick and soft as a Meshy face's
              are (1 is their usual weight), where the body's own brows were; VRoid's
              brow layer, a thin strip that crops anything thicker, is emptied
@@ -71,6 +73,7 @@ CHIN = float(option("--chin", "0"))
 NOSE_OUT, NOSE_DOWN = (float(c) for c in option("--nose", "0,0").split(","))
 LINES = float(option("--lines", "0"))
 BROWS = float(option("--brows", "0"))
+IRIS, IRIS_DOWN = (float(c) for c in option("--iris", "1,0").split(","))
 brow_words = (option("--brow", "0,0,0") + ",0").split(",")[:3]
 BROW_AUTO = brow_words[0] == "auto"
 BROW_DOWN = 0.0 if BROW_AUTO else float(brow_words[0])
@@ -544,6 +547,22 @@ if CHIN and m_chin is not None and v_chin_tip is not None:
     for layer in [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices, neck.data.vertices]:
         for point in layer:
             point.co = lengthened(point.co)
+
+# --iris: each iris grows about its own middle and sits lower, on every blend shape alike.
+if IRIS != 1.0 or IRIS_DOWN:
+    iris_slots = {i for i, m in enumerate(face.data.materials) if "EyeIris" in m.name or "EyeHighlight" in m.name}
+    iris_points = {v for f in face.data.polygons if f.material_index in iris_slots for v in f.vertices}
+    only_iris = {i for i, m in enumerate(face.data.materials) if "EyeIris" in m.name}
+    for sign in (1.0, -1.0):
+        mine = [v for v in iris_points if face.data.vertices[v].co.x * sign > 0]
+        core = [face.data.vertices[v].co for f in face.data.polygons if f.material_index in only_iris
+                for v in f.vertices if face.data.vertices[v].co.x * sign > 0]
+        middle = sum(core, Vector()) / len(core)
+        for layer in [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]:
+            for v in mine:
+                co = layer[v].co
+                layer[v].co = Vector((middle.x + (co.x - middle.x) * IRIS, co.y,
+                                      middle.z + (co.z - middle.z) * IRIS - IRIS_DOWN))
 
 # --nose: the tip is pushed out and down, and the bridge follows it, on every blend shape alike.
 if NOSE_OUT or NOSE_DOWN:
