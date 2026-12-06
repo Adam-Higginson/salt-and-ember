@@ -1,0 +1,14 @@
+{
+ "neutral": {},
+ "blink 0.5": {"blink": 0.5},
+ "blink 1": {"blink": 1.0},
+ "smile": {"smile": 1.0},
+ "worry": {"worry": 1.0},
+ "notice": {"notice": 1.0},
+ "look left": {"gaze": [-1, 0]},
+ "look right": {"gaze": [1, 0]},
+ "look up": {"gaze": [0, -1]},
+ "look down": {"gaze": [0, 1]},
+ "smile + half blink + look": {"smile": 1.0, "blink": 0.5, "gaze": [1, 0]},
+ "worry + look": {"worry": 1.0, "gaze": [-1, 0.3]}
+}
