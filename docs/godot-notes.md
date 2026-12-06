@@ -1327,6 +1327,6 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 
 **Godot saves a change inside a placed scene only when that is ticked.** The tick is the line `[editable path="Rowboat"]` at the end of the scene's file. Without it, a node added or changed inside the placed scene (a lantern under the rowboat's bow pole, an override of the twin's `Walker`) still loads and plays, but the next save, or any repack, silently throws it away. A new node straight under the placed scene's own root is the exception: it needs no tick.
 
-**In the editor, tick it before you change anything inside.** The tick is the only thing that makes Godot keep the change.
+**In the editor, tick it before you change anything inside.** The tick is the only thing that makes Godot keep the change. Once a placed scene is editable, a save also writes down every value that differs from how the inner scene's file stores it, even one that is equal when loaded (a hand-written `position` line against the `transform` Godot compares). That pins the inner scene's layout in the outer scene, so a later change inside the inner scene wouldn't reach it. Keep scenes that are placed this way saved by Godot (`rowboat.tscn` was, in #410), not hand-written.
 
 **The files we write as text are guarded.** `tests/scenes/editable_children_test.gd` reads every scene's text and fails, naming the scene and the exact line to add, when one changes something inside a placed scene without the line. Add the line at the end of the file; no editor needed.

@@ -1,26 +1,26 @@
 [gd_scene format=3]
 
-[ext_resource type="AudioStream" path="res://assets/audio/water/pot_dip.wav" id="20_catch"]
-[ext_resource type="Script" path="res://scripts/sea/rowboat.gd" id="1_boat"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="2_wood"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="3_dark"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_player.tres" id="4_player"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/lantern_body.tscn" id="5_lantern"]
-[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="6_flicker"]
-[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="7_meshy"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/rope_coil.tscn" id="8_coil"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/oil_can.tscn" id="9_can"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/boathook.tscn" id="10_hook"]
-[ext_resource type="Script" path="res://scripts/sea/rower_figure.gd" id="11_rower"]
-[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="12_character"]
-[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="13_boy"]
-[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="14_girl"]
+[ext_resource type="Script" path="res://scripts/sea/rowboat.gd" id="1_i5ubo"]
+[ext_resource type="AudioStream" path="res://assets/audio/water/pot_dip.wav" id="2_bfora"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="3_5j6qi"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="4_qjpab"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="5_t2vmw"]
+[ext_resource type="Script" path="res://scripts/sea/rower_figure.gd" id="6_8loh0"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_player.tres" id="7_86431"]
+[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="8_ymsm8"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="9_cqcsv"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="10_jat2c"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/lantern_body.tscn" id="11_nh5n0"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="12_gwssy"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/rope_coil.tscn" id="13_6ngjd"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/oil_can.tscn" id="14_8xaje"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/boathook.tscn" id="15_h8bxc"]
 
 [sub_resource type="BoxMesh" id="Bottom"]
 size = Vector3(1.1, 0.1, 2.9)
 
 [sub_resource type="BoxMesh" id="Side"]
-size = Vector3(0.08, 0.5, 3.0)
+size = Vector3(0.08, 0.5, 3)
 
 [sub_resource type="BoxMesh" id="Transom"]
 size = Vector3(1.3, 0.5, 0.08)
@@ -31,9 +31,6 @@ size = Vector3(0.7, 0.55, 0.3)
 [sub_resource type="BoxMesh" id="Thwart"]
 size = Vector3(1.2, 0.06, 0.32)
 
-[sub_resource type="BoxMesh" id="Cushion"]
-size = Vector3(0.34, 0.12, 0.3)
-
 [sub_resource type="CylinderMesh" id="Shaft"]
 top_radius = 0.03
 bottom_radius = 0.03
@@ -42,6 +39,17 @@ radial_segments = 8
 
 [sub_resource type="BoxMesh" id="Blade"]
 size = Vector3(0.55, 0.025, 0.15)
+
+[sub_resource type="CapsuleMesh" id="Body"]
+radius = 0.22
+height = 0.8
+
+[sub_resource type="SphereMesh" id="Head"]
+radius = 0.15
+height = 0.3
+
+[sub_resource type="BoxMesh" id="Cushion"]
+size = Vector3(0.34, 0.12, 0.3)
 
 [sub_resource type="CylinderMesh" id="Pole"]
 top_radius = 0.025
@@ -52,140 +60,126 @@ radial_segments = 8
 [sub_resource type="BoxMesh" id="Arm"]
 size = Vector3(0.04, 0.04, 0.5)
 
-[sub_resource type="CapsuleMesh" id="Body"]
-radius = 0.22
-height = 0.8
-
-[sub_resource type="SphereMesh" id="Head"]
-radius = 0.15
-height = 0.3
-
-[node name="Rowboat" type="Node3D"]
+[node name="Rowboat" type="Node3D" unique_id=2106455056]
 editor_description = "Meshy models (docs/meshy.md, Model library): hull assets/third_party/meshy/rowboat_hull (HullModel), oars assets/third_party/meshy/oar (OarModel, twice). Attach points: LanternHook (BowPole, where the lantern hangs), OarlockPort and OarlockStarboard (where the oars pivot; OarPort and OarStarboard sit on them). The greybox shows when the art is missing."
-script = ExtResource("1_boat")
+script = ExtResource("1_i5ubo")
 float_height = 0.3
 oar_sweep_degrees = 20.0
-catch_sound = ExtResource("20_catch")
+catch_sound = ExtResource("2_bfora")
 catch_pitch = 0.7
 
-[node name="Hull" type="Node3D" parent="."]
+[node name="Hull" type="Node3D" parent="." unique_id=1535703186]
 
-[node name="Bottom" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, -0.28, 0)
-material_override = ExtResource("2_wood")
+[node name="Bottom" type="MeshInstance3D" parent="Hull" unique_id=1440346986]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0)
+material_override = ExtResource("3_5j6qi")
 mesh = SubResource("Bottom")
 
-[node name="Starboard" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0.6, -0.05, 0)
-material_override = ExtResource("2_wood")
+[node name="Starboard" type="MeshInstance3D" parent="Hull" unique_id=1037088126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -0.05, 0)
+material_override = ExtResource("3_5j6qi")
 mesh = SubResource("Side")
 
-[node name="Port" type="MeshInstance3D" parent="Hull"]
-position = Vector3(-0.6, -0.05, 0)
-material_override = ExtResource("2_wood")
+[node name="Port" type="MeshInstance3D" parent="Hull" unique_id=633611629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, -0.05, 0)
+material_override = ExtResource("3_5j6qi")
 mesh = SubResource("Side")
 
-[node name="Transom" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, -0.05, 1.5)
-material_override = ExtResource("2_wood")
+[node name="Transom" type="MeshInstance3D" parent="Hull" unique_id=200562520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 1.5)
+material_override = ExtResource("3_5j6qi")
 mesh = SubResource("Transom")
 
-[node name="Stem" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, -0.02, -1.62)
-material_override = ExtResource("2_wood")
+[node name="Stem" type="MeshInstance3D" parent="Hull" unique_id=921916812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -1.62)
+material_override = ExtResource("3_5j6qi")
 mesh = SubResource("Stem")
 
-[node name="RowingThwart" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, 0.02, 0.45)
-material_override = ExtResource("3_dark")
+[node name="RowingThwart" type="MeshInstance3D" parent="Hull" unique_id=1920202233]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0.45)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Thwart")
 
-[node name="BowThwart" type="MeshInstance3D" parent="Hull"]
-position = Vector3(0, 0.02, -0.95)
-material_override = ExtResource("3_dark")
+[node name="BowThwart" type="MeshInstance3D" parent="Hull" unique_id=1287237346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.95)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Thwart")
 
-[node name="HullModel" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
-position = Vector3(0, -0.47, 0)
-rotation = Vector3(0, -1.5708, 0)
-scale = Vector3(3.6, 3.6, 3.6)
-script = ExtResource("7_meshy")
+[node name="HullModel" type="Node3D" parent="." unique_id=573616957 node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(-1.3031964e-05, 0, -3.6, 0, 3.6, 0, 3.6, 0, -1.3031964e-05, 0, -0.47, 0)
+script = ExtResource("5_t2vmw")
 path = "res://assets/third_party/meshy/rowboat_hull/model/model.glb"
 stand_ins = [NodePath("../Hull/Bottom"), NodePath("../Hull/Starboard"), NodePath("../Hull/Port"), NodePath("../Hull/Transom"), NodePath("../Hull/Stem"), NodePath("../Hull/RowingThwart"), NodePath("../Hull/BowThwart"), NodePath("../BowPole/Pole"), NodePath("../BowPole/Arm")]
 
-[node name="OarlockStarboard" type="Marker3D" parent="."]
-position = Vector3(0.6, 0.3, -0.06)
+[node name="OarlockStarboard" type="Marker3D" parent="." unique_id=464742487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.3, -0.06)
 
-[node name="OarlockPort" type="Marker3D" parent="."]
-position = Vector3(-0.6, 0.3, -0.06)
+[node name="OarlockPort" type="Marker3D" parent="." unique_id=834142793]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.3, -0.06)
 
-[node name="OarStarboard" type="Node3D" parent="."]
-position = Vector3(0.6, 0.3, -0.06)
+[node name="OarStarboard" type="Node3D" parent="." unique_id=2053566229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.3, -0.06)
 
-[node name="Oar" type="Node3D" parent="OarStarboard"]
-rotation = Vector3(0, 0, -0.05)
+[node name="Oar" type="Node3D" parent="OarStarboard" unique_id=749971875]
+transform = Transform3D(0.99875027, 0.04997917, 0, -0.04997917, 0.99875027, 0, 0, 0, 1, 0, 0, 0)
 
-[node name="Shaft" type="MeshInstance3D" parent="OarStarboard/Oar"]
-position = Vector3(0.55, 0, 0)
-rotation = Vector3(0, 0, -1.5708)
-material_override = ExtResource("3_dark")
+[node name="Shaft" type="MeshInstance3D" parent="OarStarboard/Oar" unique_id=31540418]
+transform = Transform3D(-3.6199901e-06, 1, 0, -1, -3.6199901e-06, 0, 0, 0, 1, 0.55, 0, 0)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Shaft")
 
-[node name="Blade" type="MeshInstance3D" parent="OarStarboard/Oar"]
-position = Vector3(1.6, 0, 0)
-material_override = ExtResource("3_dark")
+[node name="Blade" type="MeshInstance3D" parent="OarStarboard/Oar" unique_id=493237112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, 0)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Blade")
 
-[node name="Grip" type="Marker3D" parent="OarStarboard/Oar"]
-position = Vector3(-0.39, 0, 0)
+[node name="Grip" type="Marker3D" parent="OarStarboard/Oar" unique_id=453631166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, 0, 0)
 
-[node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar"]
-position = Vector3(-0.575, 0, 0)
+[node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar" unique_id=991072697]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.575, 0, 0)
 
-[node name="OarModel" type="Node3D" parent="OarStarboard/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(0.83, -0.137, 0)
-rotation = Vector3(0, 3.14159, 0)
-scale = Vector3(2.93, 2.93, 2.93)
-script = ExtResource("7_meshy")
+[node name="OarModel" type="Node3D" parent="OarStarboard/Oar" unique_id=150897391 node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(-2.93, 0, 7.4280824e-06, 0, 2.93, 0, -7.4280824e-06, 0, -2.93, 0.83, -0.137, 0)
+script = ExtResource("5_t2vmw")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
-[node name="OarPort" type="Node3D" parent="."]
-position = Vector3(-0.6, 0.3, -0.06)
+[node name="OarPort" type="Node3D" parent="." unique_id=1609370386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.3, -0.06)
 
-[node name="Oar" type="Node3D" parent="OarPort"]
-rotation = Vector3(0, 0, 0.05)
+[node name="Oar" type="Node3D" parent="OarPort" unique_id=88451686]
+transform = Transform3D(0.99875027, -0.04997917, 0, 0.04997917, 0.99875027, 0, 0, 0, 1, 0, 0, 0)
 
-[node name="Shaft" type="MeshInstance3D" parent="OarPort/Oar"]
-position = Vector3(-0.55, 0, 0)
-rotation = Vector3(0, 0, 1.5708)
-material_override = ExtResource("3_dark")
+[node name="Shaft" type="MeshInstance3D" parent="OarPort/Oar" unique_id=217305349]
+transform = Transform3D(-3.6199901e-06, -1, 0, 1, -3.6199901e-06, 0, 0, 0, 1, -0.55, 0, 0)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Shaft")
 
-[node name="Blade" type="MeshInstance3D" parent="OarPort/Oar"]
-position = Vector3(-1.6, 0, 0)
-material_override = ExtResource("3_dark")
+[node name="Blade" type="MeshInstance3D" parent="OarPort/Oar" unique_id=1709334997]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 0)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Blade")
 
-[node name="Grip" type="Marker3D" parent="OarPort/Oar"]
-position = Vector3(0.39, 0.03, 0)
+[node name="Grip" type="Marker3D" parent="OarPort/Oar" unique_id=1320926579]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.03, 0)
 
-[node name="HandleEnd" type="Marker3D" parent="OarPort/Oar"]
-position = Vector3(0.575, 0, 0)
+[node name="HandleEnd" type="Marker3D" parent="OarPort/Oar" unique_id=668840694]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.575, 0, 0)
 
-[node name="OarModel" type="Node3D" parent="OarPort/Oar" node_paths=PackedStringArray("stand_ins")]
-position = Vector3(-0.83, -0.137, 0)
-scale = Vector3(2.93, 2.93, 2.93)
-script = ExtResource("7_meshy")
+[node name="OarModel" type="Node3D" parent="OarPort/Oar" unique_id=947684132 node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(2.93, 0, 0, 0, 2.93, 0, 0, 0, 2.93, -0.83, -0.137, 0)
+script = ExtResource("5_t2vmw")
 path = "res://assets/third_party/meshy/oar/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
-[node name="Rower" type="Node3D" parent="." node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole", "look_astern")]
-position = Vector3(0, 0, -0.2)
-script = ExtResource("11_rower")
+[node name="Rower" type="Node3D" parent="." unique_id=1611250640 node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole", "look_astern")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+script = ExtResource("6_8loh0")
 character = NodePath("Character")
 port_grip = NodePath("../OarPort/Oar/Grip")
 starboard_grip = NodePath("../OarStarboard/Oar/Grip")
+seat = Vector3(0, -0.21, 0.07)
 left_elbow_pole = NodePath("ElbowPoleL")
 right_elbow_pole = NodePath("ElbowPoleR")
 left_foot_brace = NodePath("FootBraceL")
@@ -193,89 +187,88 @@ right_foot_brace = NodePath("FootBraceR")
 left_knee_pole = NodePath("KneePoleL")
 right_knee_pole = NodePath("KneePoleR")
 look_astern = NodePath("LookAstern")
-seat = Vector3(0, -0.21, 0.07)
 
-[node name="Body" type="MeshInstance3D" parent="Rower"]
-position = Vector3(0, 0.45, 0)
-material_override = ExtResource("4_player")
+[node name="Body" type="MeshInstance3D" parent="Rower" unique_id=1372282673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+material_override = ExtResource("7_86431")
 mesh = SubResource("Body")
 
-[node name="Head" type="MeshInstance3D" parent="Rower"]
-position = Vector3(0, 1.0, 0)
-material_override = ExtResource("4_player")
+[node name="Head" type="MeshInstance3D" parent="Rower" unique_id=1775925078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+material_override = ExtResource("7_86431")
 mesh = SubResource("Head")
 
-[node name="Character" type="Node3D" parent="Rower" node_paths=PackedStringArray("stand_ins")]
-script = ExtResource("12_character")
-boy = ExtResource("13_boy")
-girl = ExtResource("14_girl")
+[node name="Character" type="Node3D" parent="Rower" unique_id=1075936494 node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("8_ymsm8")
+boy = ExtResource("9_cqcsv")
+girl = ExtResource("10_jat2c")
 animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
 idle_animation = &"Sitting_Idle"
 stand_ins = [NodePath("../Body"), NodePath("../Head")]
 
-[node name="BowPole" type="Node3D" parent="."]
-position = Vector3(0, 0.475, -1.65)
+[node name="ElbowPoleL" type="Marker3D" parent="Rower" unique_id=1356829163]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.1, -0.5)
 
-[node name="LanternHook" type="Marker3D" parent="BowPole"]
+[node name="ElbowPoleR" type="Marker3D" parent="Rower" unique_id=454004219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.1, -0.5)
 
-[node name="Pole" type="MeshInstance3D" parent="BowPole"]
-position = Vector3(0, 0.05, 0.51)
-material_override = ExtResource("3_dark")
+[node name="FootBraceL" type="Marker3D" parent="Rower" unique_id=795039242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, -0.13, 0.56)
+
+[node name="FootBraceR" type="Marker3D" parent="Rower" unique_id=422458752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.09, -0.13, 0.54)
+
+[node name="KneePoleL" type="Marker3D" parent="Rower" unique_id=510327121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.8, 0.6)
+
+[node name="KneePoleR" type="Marker3D" parent="Rower" unique_id=1611125102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.8, 0.6)
+
+[node name="SeatCushion" type="MeshInstance3D" parent="Rower" unique_id=370865242]
+editor_description = "A raised seat (#291): the kid sits on it so the oar handles come at chest height, not the shoulders. Greybox until there's art."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0.07)
+material_override = ExtResource("4_qjpab")
+mesh = SubResource("Cushion")
+
+[node name="LookAstern" type="Marker3D" parent="Rower" unique_id=1517712126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 4)
+
+[node name="BowPole" type="Node3D" parent="." unique_id=1711635364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, -1.65)
+
+[node name="LanternHook" type="Marker3D" parent="BowPole" unique_id=757858889]
+
+[node name="Pole" type="MeshInstance3D" parent="BowPole" unique_id=870969852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.51)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Pole")
 
-[node name="Arm" type="MeshInstance3D" parent="BowPole"]
-position = Vector3(0, 0.15, 0.25)
-material_override = ExtResource("3_dark")
+[node name="Arm" type="MeshInstance3D" parent="BowPole" unique_id=527374780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0.25)
+material_override = ExtResource("4_qjpab")
 mesh = SubResource("Arm")
 
-[node name="Lantern" parent="BowPole" instance=ExtResource("5_lantern")]
-position = Vector3(0, -0.25, 0)
+[node name="Lantern" parent="BowPole" unique_id=1410718124 instance=ExtResource("11_nh5n0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 
-[node name="Light" type="OmniLight3D" parent="BowPole"]
-position = Vector3(0, -0.25, 0)
+[node name="Light" type="OmniLight3D" parent="BowPole" unique_id=2065702106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 light_color = Color(1, 0.72, 0.42, 1)
 light_energy = 1.6
 shadow_enabled = true
 omni_range = 10.0
-script = ExtResource("6_flicker")
+script = ExtResource("12_gwssy")
 base_energy = 1.6
 amount = 0.15
 
-[node name="Gear" type="Node3D" parent="."]
+[node name="Gear" type="Node3D" parent="." unique_id=515282102]
 editor_description = "Loose gear (Meshy props, docs/meshy.md): the rope coil and oil can lie in the bow on the floor, the boathook along the starboard side. Clear of the rower's seat and the oars."
 
-[node name="RopeCoil" parent="Gear" instance=ExtResource("8_coil")]
+[node name="RopeCoil" parent="Gear" unique_id=869601610 instance=ExtResource("13_6ngjd")]
 transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, -0.08, -0.1, -0.64)
 
-[node name="OilCan" parent="Gear" instance=ExtResource("9_can")]
+[node name="OilCan" parent="Gear" unique_id=438096991 instance=ExtResource("14_8xaje")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.34, -0.1, -0.62)
 
-[node name="Boathook" parent="Gear" instance=ExtResource("10_hook")]
+[node name="Boathook" parent="Gear" unique_id=1796949031 instance=ExtResource("15_h8bxc")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.45, 0.08, 0.5)
-
-[node name="ElbowPoleL" type="Marker3D" parent="Rower"]
-position = Vector3(0.5, 0.1, -0.5)
-
-[node name="ElbowPoleR" type="Marker3D" parent="Rower"]
-position = Vector3(-0.5, 0.1, -0.5)
-
-[node name="FootBraceL" type="Marker3D" parent="Rower"]
-position = Vector3(0.08, -0.13, 0.56)
-
-[node name="FootBraceR" type="Marker3D" parent="Rower"]
-position = Vector3(-0.09, -0.13, 0.54)
-
-[node name="KneePoleL" type="Marker3D" parent="Rower"]
-position = Vector3(0.1, 0.8, 0.6)
-
-[node name="KneePoleR" type="Marker3D" parent="Rower"]
-position = Vector3(-0.13, 0.8, 0.6)
-
-[node name="SeatCushion" type="MeshInstance3D" parent="Rower"]
-editor_description = "A raised seat (#291): the kid sits on it so the oar handles come at chest height, not the shoulders. Greybox until there's art."
-position = Vector3(0, -0.03, 0.07)
-material_override = ExtResource("3_dark")
-mesh = SubResource("Cushion")
-
-[node name="LookAstern" type="Marker3D" parent="Rower"]
-position = Vector3(0, 0.6, 4)
