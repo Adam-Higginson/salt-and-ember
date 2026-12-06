@@ -180,3 +180,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
 [node name="Routine" parent="Twin" index="6" node_paths=PackedStringArray("home")]
 home = NodePath("../../Spots/CottageDoor")
 coat_colour = Color(0.78, 0.55, 0.4, 1)
+
+[editable path="BellRinger"]
+[editable path="Fisherman"]
+[editable path="Gardener"]
+[editable path="Twin"]

@@ -185,3 +185,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.8, -0.5)
 light_color = Color(1, 0.55, 0.25, 1)
 light_energy = 1.2
 omni_range = 4.0
+
+[editable path="Twin"]
