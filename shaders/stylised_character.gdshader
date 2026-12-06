@@ -37,6 +37,47 @@ uniform vec4 lash_color : source_color = vec4(0.2, 0.12, 0.07, 1.0);
 uniform float lash_thickness = 0.14;
 uniform float lash_sag = 0.3;
 
+// A face that moves (FaceSpec and FaceRig, scripts/art/; #409). Off unless a
+// FaceRig turns it on, and then only on the face's own triangles: the ones
+// with a place on the face plate in UV2 (0,0 everywhere else, and on every
+// model without a face). The plate is the face's paint seen flat from in
+// front; this repaints the face from it, pushed about by the expressions,
+// with the lids drawn down or up over the eyes and the irises moved to look.
+// tools/anim/face/face_paint.py does the same sum to preview it: keep the two
+// in step. Lengths here are in plate widths (0..1), y down.
+uniform bool face_on = false;
+uniform sampler2D face_plate : source_color, filter_linear_mipmap, repeat_disable;
+// The eye whites with the irises painted out; alpha is the eye's opening.
+uniform sampler2D face_eyes : source_color, filter_linear_mipmap, repeat_disable;
+// The irises alone.
+uniform sampler2D face_iris : source_color, filter_linear_mipmap, repeat_disable;
+// Across each eye (a row each: the picture's left eye, then its right): the
+// opening's top and bottom edge, and where the lash ends and starts above it.
+uniform sampler2D face_edges : filter_linear, repeat_disable;
+// Each eye's left and right end (xy the left eye, zw the right), its height,
+// and its lid's colour.
+uniform vec4 face_eye_spans = vec4(0.0);
+uniform vec2 face_eye_heights = vec2(0.1);
+uniform vec3 face_lid_left : source_color = vec3(0.85, 0.56, 0.34);
+uniform vec3 face_lid_right : source_color = vec3(0.85, 0.56, 0.34);
+// The expressions' pushes: where (xy) and how wide (zw), and how far each
+// moves the paint now (its move times its expression's weight).
+uniform int face_push_count = 0;
+uniform vec4 face_pushes[32];
+uniform vec2 face_moves[32];
+// How shut the upper lids are, how far the lower lids have risen, and where
+// the eyes look (-1..1: x to the picture's right, y down).
+uniform float face_lid = 0.0;
+uniform float face_squint = 0.0;
+uniform vec2 face_gaze = vec2(0.0);
+const vec2 FACE_GAZE_REACH = vec2(0.22, 0.12);
+const float FACE_LID_REACH = 0.3;
+const float FACE_LASH_THINS = 0.4;
+const float FACE_LID_SHADE = 0.08;
+const float FACE_LID_ROOF = 0.35;
+const vec2 FACE_LID_STREAK = vec2(0.05, 0.12);
+const float FACE_PIXEL = 1.0 / 1024.0;
+
 // Where light turns to shadow, as the cosine between the surface and the
 // light: 0 is side-on, above 0 pushes more of the body into shadow.
 uniform float shadow_threshold : hint_range(-1.0, 1.0) = 0.05;
@@ -224,6 +265,88 @@ void fragment() {
 		painted = textureLod(albedo_texture, UV, 4.0) * albedo_color * inside_shade;
 	}
 	vec3 paint = painted.rgb;
+	if (face_on && seen_inside < 0.5 && (UV2.x > 0.001 || UV2.y > 0.001)) {
+		vec2 at = UV2;
+		vec2 push = vec2(0.0);
+		for (int i = 0; i < face_push_count; i++) {
+			vec2 from = (at - face_pushes[i].xy) / face_pushes[i].zw;
+			push += face_moves[i] * exp(-dot(from, from));
+		}
+		// Where on the plate this point's paint comes from.
+		vec2 q = at - push;
+		vec2 across = dFdx(at);
+		vec2 down_ = dFdy(at);
+		// How much of this point is repainted: nothing where nothing moved.
+		float changed = clamp(length(push) / (2.5 * FACE_PIXEL), 0.0, 1.0);
+		vec3 face = textureGrad(face_plate, q, across, down_).rgb;
+		float looking = smoothstep(0.0, 0.08, length(face_gaze));
+		for (int eye = 0; eye < 2; eye++) {
+			vec2 span = eye == 0 ? face_eye_spans.xy : face_eye_spans.zw;
+			float eye_height = eye == 0 ? face_eye_heights.x : face_eye_heights.y;
+			vec3 lid_colour = eye == 0 ? face_lid_left : face_lid_right;
+			float along = (q.x - span.x) / max(span.y - span.x, 0.0001);
+			// The lids reach a little past the eye's corners, easing off.
+			float past = max(max(-along, along - 1.0), 0.0) / FACE_LID_REACH;
+			if (past >= 1.0) {
+				continue;
+			}
+			float ease = (1.0 - past) * (1.0 - past);
+			vec4 edges = texture(face_edges, vec2((clamp(along, 0.0, 1.0) * 63.0 + 0.5) / 64.0,
+					(float(eye) + 0.5) / 2.0));
+			float top = edges.r;
+			float bottom = edges.g;
+			float low = edges.b;
+			float high = edges.a;
+			if (past <= 0.0) {
+				// The open eye: the white, and the iris where it's looking.
+				vec4 white = textureGrad(face_eyes, q, across, down_);
+				vec4 iris = textureGrad(face_iris, q - face_gaze * eye_height * FACE_GAZE_REACH,
+						across, down_);
+				face = mix(face, mix(white.rgb, iris.rgb, iris.a), white.a);
+				changed = max(changed, white.a * looking);
+			}
+			// The upper lid: the lash carried down (thinner as it shuts), and
+			// the skin above it stretched down after it, as a lid is. Nothing
+			// is painted in: it is all the face's own paint, moved.
+			float drop = face_lid * (bottom - low + 1.5 * FACE_PIXEL) * ease;
+			float lash = max(low - high, 0.0);
+			float shut = clamp(drop / eye_height, 0.0, 1.0);
+			float thick = lash * (1.0 - FACE_LASH_THINS * shut);
+			float roof = high - FACE_LID_ROOF * eye_height;
+			float edge = low + drop;
+			float rise = face_squint * (bottom - top) * 0.45 * ease;
+			float cheek = eye_height * 0.5;
+			float foot = bottom + cheek;
+			if (drop > 0.01 * FACE_PIXEL && q.y > roof && q.y <= edge) {
+				if (q.y > edge - thick) {
+					face = textureGrad(face_plate,
+							vec2(q.x, low - (edge - q.y) * lash / max(thick, 0.00001)),
+							across, down_).rgb;
+				} else {
+					face = textureGrad(face_plate, vec2(q.x, roof + (q.y - roof) * (high - roof)
+							/ max(edge - thick - roof, 0.00001)), across, down_).rgb;
+					// Dark paint caught in the stretch (the lash's tails, a
+					// crease) would smear into streaks: the lid's own colour
+					// there instead. Judged as it looks, not in linear light.
+					vec3 seen_lid = pow(lid_colour, vec3(1.0 / 2.2));
+					vec3 seen_face = pow(face, vec3(1.0 / 2.2));
+					float streak = clamp((max(seen_lid.r, max(seen_lid.g, seen_lid.b))
+							- max(seen_face.r, max(seen_face.g, seen_face.b)) - FACE_LID_STREAK.x)
+							/ FACE_LID_STREAK.y, 0.0, 1.0);
+					face = mix(face, lid_colour, streak);
+					face *= 1.0 - FACE_LID_SHADE * shut
+							* clamp((q.y - roof) / max(edge - roof, 0.00001), 0.0, 1.0);
+				}
+				changed = 1.0;
+			} else if (rise > 0.01 * FACE_PIXEL && q.y < foot && q.y >= bottom - rise) {
+				// The lower lid: the skin under the eye pushed up over its foot.
+				face = textureGrad(face_plate,
+						vec2(q.x, foot - (foot - q.y) * cheek / (cheek + rise)), across, down_).rgb;
+				changed = 1.0;
+			}
+		}
+		paint = mix(paint, face, changed);
+	}
 	if (recolour_strength > 0.0) {
 		// Judge the paint as it looks (sRGB), not in the linear light the
 		// texture arrives in, where pale cream reads dark and coloured.
