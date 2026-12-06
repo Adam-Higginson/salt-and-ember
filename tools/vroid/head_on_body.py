@@ -15,6 +15,8 @@ collar or scarf: the two meshes overlap there and never share a seam.
     --neck   how far below the VRoid neck bone the neck piece starts (default 0.05)
     --reach  how much longer the neck is made below the chin (default 1.6)
     --round  a rounder, younger lower face: widen,shorten (default 0,0; try 0.2,0.15).
+    --blush  rosy cheeks and a touch on the nose, painted into the skin: how strong, 0 to 1
+             (default 0; try 0.5).
     --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
              0 as drawn to 1 flat; then, to redraw them thick and soft in the hair's colour,
              half their thickness as a part of the brow picture's height
@@ -49,6 +51,7 @@ MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
 NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
 WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
+BLUSH = float(option("--blush", "0"))
 BROW_DOWN, BROW_LEVEL, BROW_THICK = (float(c) for c in (option("--brow", "0,0,0") + ",0").split(",")[:3])
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
@@ -425,7 +428,23 @@ def under_hair(point, eyes_z, front_y):
     return smooth(-0.008, 0.008, point.z - eyes_z - line)
 
 
-def lay_out_evenly(obj, word, eyes_z, front_y):
+# Blush, as the painted twins have it: warm red, in linear light.
+BLUSH_PAINT = (0.78 ** 2.2, 0.27 ** 2.2, 0.2 ** 2.2)
+
+
+def blushing(point, eyes_z, eye_x):
+    """How rosy the skin is here, 0 to 1: a soft patch on each cheek, under the
+    eye and a little outside it, and a fainter one on the nose."""
+    if point.y > 0.0:
+        return 0.0
+    low = (point.z - (eyes_z - 0.036)) / 0.013
+    cheek = (abs(point.x) - eye_x * 1.3) / 0.02
+    nose = point.x / 0.011
+    return max(math.exp(-0.5 * (cheek * cheek + low * low)),
+               0.5 * math.exp(-0.5 * (nose * nose + low * low)))
+
+
+def lay_out_evenly(obj, word, eyes_z, front_y, eye_x):
     """VRoid lays the skin's picture out as seen from the front, so the sides get a
     sliver of it, and the game's brush strokes, which follow the layout, smear into
     streaks there. The skin is laid out afresh and its picture redrawn to match."""
@@ -449,6 +468,10 @@ def lay_out_evenly(obj, word, eyes_z, front_y):
     for v in mesh.vertices:
         amount = under_hair(obj.matrix_world @ v.co, eyes_z, front_y)
         covered.data[v.index].color = (amount, amount, amount, 1.0)
+    rosy = mesh.color_attributes.new("blush", "FLOAT_COLOR", "POINT")
+    for v in mesh.vertices:
+        amount = BLUSH * blushing(obj.matrix_world @ v.co, eyes_z, eye_x)
+        rosy.data[v.index].color = (amount, amount, amount, 1.0)
     scrap = bpy.data.images.new("scrap", 8, 8)
     redrawn = {}
     for index, material in enumerate(mesh.materials):
@@ -472,7 +495,12 @@ def lay_out_evenly(obj, word, eyes_z, front_y):
         hidden.attribute_name = "under_hair"
         blend.inputs["Color2"].default_value = (*HAIR_SHADE, 1.0)
         tree.links.new(hidden.outputs["Fac"], blend.inputs["Fac"])
-        tree.links.new(shown.outputs["Color"], blend.inputs["Color1"])
+        flushed, warm = tree.nodes.new("ShaderNodeAttribute"), tree.nodes.new("ShaderNodeMixRGB")
+        flushed.attribute_name = "blush"
+        warm.inputs["Color2"].default_value = (*BLUSH_PAINT, 1.0)
+        tree.links.new(flushed.outputs["Fac"], warm.inputs["Fac"])
+        tree.links.new(shown.outputs["Color"], warm.inputs["Color1"])
+        tree.links.new(warm.outputs["Color"], blend.inputs["Color1"])
         tree.links.new(blend.outputs["Color"], glow.inputs["Color"])
         tree.links.new(glow.outputs["Emission"], done.inputs["Surface"])
         target.image = fresh
@@ -502,6 +530,7 @@ def lay_out_evenly(obj, word, eyes_z, front_y):
                 even[corner].uv = kept[corner].uv
     mesh.uv_layers.remove(mesh.uv_layers["vroid"])
     mesh.color_attributes.remove(mesh.color_attributes["under_hair"])
+    mesh.color_attributes.remove(mesh.color_attributes["blush"])
 
 
 # The neck keeps only its skin's surface, so the two pieces don't share one to redraw twice.
@@ -544,8 +573,9 @@ if BROW_THICK:
 iris_now = of_material(face, "EyeIris")
 eyes_now = sum(p.z for p in iris_now) / len(iris_now)
 front_now = min(p.y for p in of_material(face, "Face_00_SKIN"))
-lay_out_evenly(face, "Face_00_SKIN", eyes_now, front_now)
-lay_out_evenly(neck, "_SKIN", eyes_now, front_now)
+eye_x_now = sum(abs(p.x) for p in iris_now) / len(iris_now)
+lay_out_evenly(face, "Face_00_SKIN", eyes_now, front_now, eye_x_now)
+lay_out_evenly(neck, "_SKIN", eyes_now, front_now, eye_x_now)
 
 for piece in (face, neck):
     for modifier in list(piece.modifiers):
