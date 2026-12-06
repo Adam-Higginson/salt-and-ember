@@ -1,6 +1,7 @@
 """Builds a game character from its recipe: one command, no flags to compose.
 
     python tools/character/character.py check NAME
+    python tools/character/character.py measure NAME
     python tools/character/character.py build NAME [--force] [--no-shots]
     python tools/character/character.py shots NAME [CANDIDATE]
     python tools/character/character.py list [NAME]
@@ -12,6 +13,10 @@ build never touches the approved character: it makes a numbered candidate in
 from, its checks, its Blender source and its comparison sheets. `approve` is
 the only thing that changes the approved copy, and it refuses to replace one
 unless told `--replace`, which needs the user's explicit say-so.
+
+`measure` draws the body's face from the front on a centimetre grid, with the
+eyes the build finds marked, so the "eyes" option can be read off a picture
+instead of guessed.
 
 VRoid Studio is never run: the face is an exported `.vrm` file.
 
@@ -37,6 +42,11 @@ CAST = "data/characters/cast"
 TUCK = "tools/vroid/head_on_body.py"
 PARTS_FROM = "data/characters/vroid/boy_tucked.tres"
 FACE_SHAPES = 57
+# How much of the original head's outline a candidate must still fill, in the close
+# photographs: below the first it warns, below the second it fails. The three approved
+# characters keep 0.75 to 0.89; a head put on at the wrong height, or one that lost its
+# beard and hat, keeps 0.54 to 0.69.
+OUTLINE_WARN, OUTLINE_FAIL = 0.72, 0.6
 
 # Every build option: how many numbers it takes, and the least and most each may be.
 # The first number of "brow" may also be the word "auto".
@@ -172,6 +182,10 @@ def tool_problems():
         import PIL  # noqa: F401
     except ImportError:
         problems.append("Pillow is missing (pip install pillow): the sheets need it")
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        problems.append("numpy is missing (pip install numpy): the outline check needs it")
     if not os.path.isdir(at("assets/third_party")):
         problems.append("assets/third_party/ is missing: clone the art (see the art-assets skill)")
     return problems
@@ -255,8 +269,12 @@ def checks_of(report, recipe, game):
     note(shapes == FACE_SHAPES, "fail", "face blend shapes: %d (wanted %d)" % (shapes, FACE_SHAPES),
          "the face file is not a VRoid export with its Fcl_* shapes; export it again as VRM")
     scale = report.get("scale", 0.0)
-    note(0.55 <= scale <= 2.2, "fail", "head scaled by %.2f" % scale,
-         "the eyes or the face's width were measured wrongly; give the eyes with \"eyes\": [x, z]")
+    note(0.55 <= scale <= 2.2, "fail", "head scaled by %.2f, sized by %s" % (scale, report.get("sized_by", "the face's width")),
+         "the eyes or the face's width were measured wrongly; run `measure` and give the eyes with \"eyes\": [x, z]")
+    eyes_how = report.get("eyes_found")
+    if eyes_how:
+        note(True, "ok", "the body's eyes: %s, %.0f mm either side of the middle, %.3f m up"
+             % (eyes_how, report.get("meshy_eye_x", 0.0) * 1000.0, report.get("meshy_eyes", 0.0)))
     hair = report.get("hair_faces", 0)
     note(hair >= 400, "fail", "hair kept: %d triangles" % hair,
          "the hair was taken for skin; check the body's paint, or this body has no hair to keep")
@@ -268,6 +286,10 @@ def checks_of(report, recipe, game):
         note(neck_foot < head_bone - 0.02, "warn",
              "neck reaches %.0f mm below the head bone" % ((head_bone - neck_foot) * 1000.0),
              "the neck's foot may show above the collar; raise \"neck\" (default 0.05)")
+    if report.get("sat_back"):
+        note(True, "ok", "the head sits %.0f mm back, to meet the hat's edge" % (report["sat_back"] * 1000.0))
+    if report.get("chin_hidden"):
+        note(True, "ok", "the body's chin is hidden (a beard): the face is left its own length")
     gap = report.get("chin_gap")
     if gap is not None:
         stretched = float(numbers_of(options.get("chin", 0))[0]) > 0.0
@@ -276,6 +298,12 @@ def checks_of(report, recipe, game):
     longer = report.get("longer", 1.0)
     note(0.75 <= longer <= 1.6, "warn", "lower face stretched by %.2f" % longer,
          "that is a lot; the body's chin may have been measured wrongly. Try \"chin\": 0.6")
+    if game is not None and game.get("outline") is not None:
+        kept = game["outline"]
+        fix = ("the new head does not fill the original's shape: a beard, hat or hair was lost, or the head is "
+               "the wrong size or height. Look at look.png; run `measure` and check the eyes; then \"fit\"")
+        note(kept >= OUTLINE_WARN, "fail" if kept < OUTLINE_FAIL else "warn",
+             "keeps %.0f%% of the original head's outline" % (kept * 100.0), fix)
     if game is not None:
         note(game.get("shapes", 0) == FACE_SHAPES, "fail",
              "blend shapes in the game: %d" % game.get("shapes", 0),
@@ -292,6 +320,97 @@ def print_checks(found):
 
 
 # ---------------------------------------------------------------- pictures
+def figure_in(path):
+    """Which points of a photograph are the character: those unlike both edges of their row
+    (the stage behind is the same right across)."""
+    import numpy
+    from PIL import Image
+    seen = numpy.asarray(Image.open(path).convert("RGB"), dtype=numpy.int16)
+    left = seen[:, 2:6].mean(axis=1, keepdims=True)
+    right = seen[:, -6:-2].mean(axis=1, keepdims=True)
+    return (numpy.abs(seen - left).sum(axis=2) > 36) & (numpy.abs(seen - right).sum(axis=2) > 36)
+
+
+def outline_kept(shots, name):
+    """The share of the original's outline the candidate still fills, in the two close
+    photographs (the lesser of the two); None if they weren't taken."""
+    shares = []
+    for view in ("close_front_neutral", "close_angle_neutral"):
+        before = os.path.join(shots, "original_%s.png" % view)
+        after = os.path.join(shots, "%s_%s.png" % (name, view))
+        if not (os.path.isfile(before) and os.path.isfile(after)):
+            return None
+        was, now = figure_in(before), figure_in(after)
+        if was.shape != now.shape or was.sum() == 0:
+            return None
+        shares.append(float((was & now).sum()) / float(was.sum()))
+    return round(min(shares), 3)
+
+
+def measure(name):
+    """Draws the body's face on a centimetre grid, with the eyes the build finds."""
+    from PIL import Image, ImageDraw
+    problems = tool_problems()
+    if problems:
+        raise Stop("\n".join(problems))
+    recipe = load_recipe(name)
+    folder = "%s/%s/measure" % (STORE, name)
+    os.makedirs(at(folder), exist_ok=True)
+    open(at(folder + "/.gdignore"), "w").close()
+    picture = at(folder + "/measure.png")
+    with tempfile.TemporaryDirectory() as work:
+        raw = os.path.join(work, "face.png")
+        code, said = run([BLENDER, "-b", "-P", TUCK, "--", recipe["body"], recipe["face"], work, "--measure", raw])
+        found = read_json(os.path.join(work, "face.json"))
+        if found is None or not os.path.isfile(raw):
+            tail = [line for line in said.splitlines() if line.strip()][-8:]
+            raise Stop("Blender could not measure the body:\n  " + "\n  ".join(tail))
+        grow = 3
+        face = Image.open(raw).convert("RGB")
+        face = face.resize((face.width * grow, face.height * grow), Image.LANCZOS)
+    draw = ImageDraw.Draw(face)
+    per_metre = grow / found["step"]
+    top = found["low"] + face.height / per_metre
+
+    def across(x):
+        return (x - found["left"]) * per_metre
+
+    def down(z):
+        return (top - z) * per_metre
+
+    for hundredth in range(int(found["low"] * 100) + 1, int(top * 100) + 1):
+        if hundredth % 5 == 0:
+            strong = hundredth % 10 == 0
+            y = down(hundredth / 100.0)
+            draw.line([(0, y), (face.width, y)], fill=(230, 40, 40) if strong else (240, 150, 150), width=1)
+            draw.text((4, y - 12), "%.2f m" % (hundredth / 100.0), fill=(255, 255, 255),
+                      stroke_width=2, stroke_fill=(0, 0, 0))
+    for hundredth in range(-15, 16, 5):
+        x = across(hundredth / 100.0)
+        draw.line([(x, 0), (x, face.height)], fill=(40, 40, 230) if hundredth == 0 else (150, 150, 240), width=1)
+        draw.text((x + 3, face.height - 14), "%+.2f" % (hundredth / 100.0), fill=(255, 255, 255),
+                  stroke_width=2, stroke_fill=(0, 0, 0))
+    if found["eyes"]:
+        for side in (1.0, -1.0):
+            x, y = across(side * found["eyes"][0]), down(found["eyes"][1])
+            draw.ellipse([x - 9, y - 9, x + 9, y + 9], outline=(60, 255, 60), width=2)
+    face.save(picture)
+    given = recipe.get("options", {}).get("eyes")
+    print("%s: head bone %.3f m, top of the head %.3f m" % (name, found["head_bone"], found["crown"]))
+    if found["eyes"]:
+        print("  eyes found (%s): %.0f mm either side of the middle, %.3f m up  ->  \"eyes\": [%.3f, %.3f]"
+              % (found["how"], found["eyes"][0] * 1000.0, found["eyes"][1], found["eyes"][0], found["eyes"][1]))
+        if given:
+            print("  the recipe gives them, so the green rings are where the recipe says.")
+        else:
+            print("  Look at the picture: if the green rings sit on the eyes, leave \"eyes\" out of the recipe.")
+    else:
+        print("  eyes NOT found. Read them off the picture and put them in the recipe as \"eyes\": [x, z]:")
+        print("  x is how far one eye's middle is from the blue centre line, z its height, both in metres.")
+    print("  Picture: %s/measure.png (red lines every 10 cm of height, blue every 5 cm across)" % folder)
+    return found
+
+
 def take_shots(name, number, recipe):
     """Photographs the candidate beside the original in the game and lays out the sheets."""
     folder = "%s/%s/candidates/%s" % (STORE, name, number)
@@ -310,6 +429,7 @@ def take_shots(name, number, recipe):
                 game["shapes"] = int(match.group(1))
         game["moves"] = sum(1 for clip in ("Idle_20", "Idle_60", "Walk_20", "Walk_60")
                             if os.path.isfile(os.path.join(shots, "%s_move_%s.png" % (name, clip))))
+        game["outline"] = outline_kept(shots, name)
         evidence = at(folder + "/evidence")
         os.makedirs(evidence, exist_ok=True)
         open(os.path.join(evidence, ".gdignore"), "w").close()
@@ -375,7 +495,8 @@ def build(name, force=False, shots=True):
         tail = [line for line in said.splitlines() if line.strip()][-12:]
         hint = ""
         if "no eye" in said.lower():
-            hint = "\nThe body's eyes were not found. Give them with \"eyes\": [x, z] (metres from the middle, height)."
+            hint = ("\nThe body's eyes were not found. Run `python tools/character/character.py measure %s`, read "
+                    "them off the picture it draws, and give them with \"eyes\": [x, z]." % name)
         raise Stop("Blender did not make the head:\n  " + "\n  ".join(tail) + hint)
     shutil.copyfile(at("%s/%s.json" % (RECIPES, name)), at(folder + "/recipe.json"))
     bring_into_godot(folder + "/model.glb")
@@ -479,6 +600,8 @@ def main(words):
     try:
         if command == "check" and len(rest) == 1:
             check(rest[0])
+        elif command == "measure" and len(rest) == 1:
+            measure(rest[0])
         elif command == "build" and len(rest) == 1:
             build(rest[0], force="--force" in flags, shots="--no-shots" not in flags)
         elif command == "shots" and len(rest) in (1, 2):
