@@ -18,6 +18,7 @@ collar or scarf: the two meshes overlap there and never share a seam.
 Writes OUT_DIR/model.glb, head.json and work/source.blend.
 """
 import json
+import math
 import os
 import shutil
 import sys
@@ -86,7 +87,7 @@ skin_slots = {i for i, m in enumerate(v_body.data.materials) if "_SKIN" in m.nam
 deform = neck_mesh.verts.layers.deform.verify()
 gone = [f for f in neck_mesh.faces
         if f.material_index not in skin_slots
-        or any(v.co.z < v_neck_z - NECK or abs(v.co.x) > 0.075 for v in f.verts)]
+        or any(v.co.z < v_neck_z - NECK or (abs(v.co.x) > 0.075 and v.co.z < v_chin) for v in f.verts)]
 bmesh.ops.delete(neck_mesh, geom=gone, context="FACES")
 bmesh.ops.delete(neck_mesh, geom=[v for v in neck_mesh.verts if not v.link_faces], context="VERTS")
 # Longer below the chin, so its end is well down inside the collar.
@@ -236,6 +237,38 @@ m_front = min(p.y for p in at_eyes)
 gone = [f for f in bm.faces if f.index in skin or root(f.verts[0].index) in eye_pieces]
 taken = len(gone)
 bmesh.ops.delete(bm, geom=gone, context="FACES")
+# Scraps the skin left behind on the head (a painted brow, a lash): small islands, where the hair is one big one.
+bm.faces.ensure_lookup_table()
+island = list(range(len(bm.faces)))
+
+
+def island_of(i):
+    while island[i] != i:
+        island[i] = island[island[i]]
+        i = island[i]
+    return i
+
+
+first_at = {}
+for f in bm.faces:
+    for v in f.verts:
+        p = world @ v.co
+        key = (round(p.x, 5), round(p.y, 5), round(p.z, 5))
+        if key in first_at:
+            island[island_of(f.index)] = island_of(first_at[key])
+        else:
+            first_at[key] = f.index
+members = {}
+for f in bm.faces:
+    members.setdefault(island_of(f.index), []).append(f)
+scraps = [f for group in members.values() if len(group) < 80
+          and all((world @ f.calc_center_median()).z > head_z for f in group) for f in group]
+bmesh.ops.delete(bm, geom=scraps, context="FACES")
+# The hair was a skin over the old head. The new head is smaller, so its underside shows: give it one.
+bm.faces.ensure_lookup_table()
+hair_faces = [f for f in bm.faces if (world @ f.calc_center_median()).z > head_z + 0.01]
+inside = bmesh.ops.duplicate(bm, geom=hair_faces)
+bmesh.ops.reverse_faces(bm, faces=[g for g in inside["geom"] if isinstance(g, bmesh.types.BMFace)])
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
 bm.to_mesh(m_body.data)
 bm.free()
@@ -282,6 +315,86 @@ for v in face.data.vertices:
     if rest > 0.0:
         head_group.add([v.index], rest, "REPLACE")
 
+def lay_out_evenly(obj, word):
+    """VRoid lays the skin's picture out as seen from the front, so the sides get a
+    sliver of it, and the game's brush strokes, which follow the layout, smear into
+    streaks there. The skin is laid out afresh and its picture redrawn to match."""
+    scene = bpy.context.scene
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    mesh = obj.data
+    slots = [i for i, m in enumerate(mesh.materials) if word in m.name]
+    mesh.uv_layers.active.name = "vroid"
+    mesh.uv_layers.new(name="even", do_init=True)
+    mesh.uv_layers.active = mesh.uv_layers["even"]
+    mesh.uv_layers["even"].active_render = True
+    for poly in mesh.polygons:
+        poly.select = poly.material_index in slots
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(80.0), island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    scrap = bpy.data.images.new("scrap", 8, 8)
+    redrawn = {}
+    for index, material in enumerate(mesh.materials):
+        tree = material.node_tree
+        target = tree.nodes.new("ShaderNodeTexImage")
+        tree.nodes.active = target
+        if index not in slots:
+            target.image = scrap
+            redrawn[index] = (None, target)
+            continue
+        picture = next(n.image for n in tree.nodes if n.type == "TEX_IMAGE" and n.image)
+        fresh = bpy.data.images.new(obj.name + "_skin_even", 1024, 1024, alpha=False)
+        for node in [n for n in tree.nodes if n != target]:
+            tree.nodes.remove(node)
+        where, shown, glow, done = (tree.nodes.new(kind) for kind in (
+            "ShaderNodeUVMap", "ShaderNodeTexImage", "ShaderNodeEmission", "ShaderNodeOutputMaterial"))
+        where.uv_map = "vroid"
+        shown.image = picture
+        tree.links.new(where.outputs["UV"], shown.inputs["Vector"])
+        tree.links.new(shown.outputs["Color"], glow.inputs["Color"])
+        tree.links.new(glow.outputs["Emission"], done.inputs["Surface"])
+        target.image = fresh
+        tree.nodes.active = target
+        redrawn[index] = (fresh, target)
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 1
+    bpy.ops.object.bake(type="EMIT", margin=12, use_clear=False)
+    for index, (fresh, target) in redrawn.items():
+        tree = mesh.materials[index].node_tree
+        if fresh is None:
+            tree.nodes.remove(target)
+            continue
+        tree.nodes.clear()
+        shown, shader, done = (tree.nodes.new(kind) for kind in (
+            "ShaderNodeTexImage", "ShaderNodeBsdfPrincipled", "ShaderNodeOutputMaterial"))
+        shown.image = fresh
+        tree.links.new(shown.outputs["Color"], shader.inputs["Base Color"])
+        tree.links.new(shader.outputs["BSDF"], done.inputs["Surface"])
+        fresh.pack()
+    bpy.data.images.remove(scrap)
+    kept, even = mesh.uv_layers["vroid"].data, mesh.uv_layers["even"].data
+    for poly in mesh.polygons:
+        if poly.material_index not in slots:
+            for corner in poly.loop_indices:
+                even[corner].uv = kept[corner].uv
+    mesh.uv_layers.remove(mesh.uv_layers["vroid"])
+
+
+# The neck keeps only its skin's surface, so the two pieces don't share one to redraw twice.
+skin_only = [(i, m) for i, m in enumerate(neck.data.materials) if "_SKIN" in m.name]
+renumber = {old: now for now, (old, _m) in enumerate(skin_only)}
+for poly in neck.data.polygons:
+    poly.material_index = renumber[poly.material_index]
+neck.data.materials.clear()
+for _old, material in skin_only:
+    neck.data.materials.append(material.copy())
+lay_out_evenly(face, "Face_00_SKIN")
+lay_out_evenly(neck, "_SKIN")
+
 for piece in (face, neck):
     for modifier in list(piece.modifiers):
         piece.modifiers.remove(modifier)
@@ -307,7 +420,7 @@ m_arm.data.name = "Armature"
 
 neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
-          "meshy_skin_taken": taken, "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
+          "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
           "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
