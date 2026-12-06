@@ -6,7 +6,7 @@ expressions, speech and blinking; eyes on bones) and a look that isn't ours.
 This keeps the Meshy body, hair and clothes, takes its painted face skin and
 eyeballs out, and fits the VRoid face in their place, riding the Head bone.
 
-    blender -b -P tools/vroid/graft_head.py -- MESHY.glb VROID.vrm OUT_DIR [--fit sx,sy,sz] [--move x,y,z] [--tuck k] [--keep m] [--edge a,b]
+    blender -b -P tools/vroid/graft_head.py -- MESHY.glb VROID.vrm OUT_DIR [--fit sx,sy,sz] [--move x,y,z] [--tuck k] [--keep m] [--edge a,b] [--brow k] [--blush k]
 
     MESHY   = the rigged Meshy model the game draws (an outfit's own model)
     VROID   = a VRM 1.0 exported by VRoid Studio
@@ -18,6 +18,8 @@ eyeballs out, and fits the VRoid face in their place, riding the Head bone.
               the ears and the back of the head (default 0.05)
     --edge  = where the face starts and finishes taking the Meshy head's shape,
               as a share of the way from its middle to its rim (default 0.7,1.15)
+    --brow  = how much taller the brows are made (default 1.8; 1 leaves them)
+    --blush = how strong the painted blush is, with freckles (default 0.45; 0 = none)
 
 Writes into OUT_DIR:
     model.glb     the Meshy character with the VRoid face: the same bones and
@@ -56,6 +58,9 @@ FIT = option("--fit", [1.0, 1.0, 1.0])
 MOVE = option("--move", [0.0, 0.0, 0.0])
 TUCK = option("--tuck", [0.5])[0]
 KEEP = option("--keep", [0.05])[0]
+BROW = option("--brow", [1.8])[0]
+SMOOTH = int(option("--smooth", [12])[0])
+BLUSH = option("--blush", [0.45])[0]
 EDGE = option("--edge", [0.7, 1.15])
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
@@ -94,6 +99,93 @@ at_eyes = (np.abs(coords[:, 2] - v_between.z) < 0.15 * v_apart) & (coords[:, 1] 
 v_width = float(coords[at_eyes][:, 0].max() - coords[at_eyes][:, 0].min())
 bridge = at_eyes & (np.abs(coords[:, 0]) < 0.12 * v_apart)
 v_bridge_y = float(coords[bridge][:, 1].min())
+
+
+def slot_points(word):
+    slots = [i for i, m in enumerate(face.data.materials) if word in m.name]
+    return sorted({v for p in face.data.polygons if p.material_index in slots for v in p.vertices})
+
+
+# ------------------------------------------------- ours, not VRoid's: the paint
+# Thicker brows: each brow grows taller about its own middle, in every shape.
+if BROW != 1.0:
+    brow_points = slot_points("FaceBrow")
+    for side in (1.0, -1.0):
+        mine = [i for i in brow_points if coords[i][0] * side > 0]
+        middle_z = float(np.mean([coords[i][2] for i in mine]))
+        for block in face.data.shape_keys.key_blocks:
+            for i in mine:
+                block.data[i].co.z = middle_z + (block.data[i].co.z - middle_z) * BROW
+        for i in mine:
+            face.data.vertices[i].co.z = middle_z + (face.data.vertices[i].co.z - middle_z) * BROW
+
+# The skin is solid: VRoid marks it see-through at the edges, which would cost
+# it the game's dark outline.
+skin_material = [m for m in face.data.materials if "_SKIN" in m.name][0]
+picture = [n for n in skin_material.node_tree.nodes if n.type == "TEX_IMAGE"][0].image
+tree = skin_material.node_tree
+tree.nodes.clear()
+shown, shader, done = tree.nodes.new("ShaderNodeTexImage"), tree.nodes.new("ShaderNodeBsdfPrincipled"),     tree.nodes.new("ShaderNodeOutputMaterial")
+shown.image = picture
+tree.links.new(shown.outputs["Color"], shader.inputs["Base Color"])
+tree.links.new(shader.outputs["BSDF"], done.inputs["Surface"])
+skin_material.blend_method = "OPAQUE"
+
+# Blush and freckles, painted into the skin's picture. The face's picture is
+# laid out as the face seen from the front, so a place on the face (across,
+# up) is a place in the picture by one straight-line rule, fitted here.
+skin_slot = list(face.data.materials).index(skin_material)
+uv_layer = face.data.uv_layers.active.data
+seen, rows, uvs = set(), [], []
+for poly in face.data.polygons:
+    if poly.material_index != skin_slot:
+        continue
+    for corner in poly.loop_indices:
+        index = face.data.loops[corner].vertex_index
+        x, y, z = coords[index]
+        if index in seen or abs(x) > 0.8 * v_apart or abs(z - v_between.z) > 0.9 * v_apart or y > v_between.y:
+            continue
+        seen.add(index)
+        rows.append((x, z, 1.0))
+        uvs.append(uv_layer[corner].uv[:])
+rule = np.linalg.lstsq(np.array(rows), np.array(uvs), rcond=None)[0]
+wide_px, tall_px = picture.size
+paint = np.array(picture.pixels[:], dtype=np.float32).reshape(tall_px, wide_px, 4)
+per_metre = float(np.hypot(rule[0][0] * wide_px, rule[0][1] * tall_px))
+ys, xs = np.mgrid[0:tall_px, 0:wide_px]
+
+
+def dab(across, up, radius, colour, strength):
+    """A soft round dab at a place on the face (in eye-spacings from between the eyes)."""
+    u, v = np.array((across * v_apart, v_between.z + up * v_apart, 1.0)) @ rule
+    r = radius * v_apart * per_metre
+    far = np.hypot(xs - u * wide_px, ys - v * tall_px) / max(r, 1.0)
+    mask = np.clip(1.0 - far, 0.0, 1.0)
+    mask = (mask * mask * (3.0 - 2.0 * mask) * strength)[..., None]
+    paint[..., :3] = paint[..., :3] * (1.0 - mask) + np.array(colour, dtype=np.float32) * mask
+
+
+# The picture fades to see-through and dark past the face's edge, which shows
+# as streaks now the skin is solid: the fade is filled with the skin's colour.
+skin_now = np.median(paint[paint[..., 3] > 0.9][:, :3], axis=0)
+solid = paint[..., 3:4]
+paint[..., :3] = paint[..., :3] * solid + skin_now * (1.0 - solid)
+paint[..., 3] = 1.0
+if BLUSH > 0.0:
+    warm = skin_now * np.array((1.12, 0.62, 0.55))
+    for side in (1.0, -1.0):
+        dab(side * 0.62, -0.42, 0.42, warm, BLUSH)
+    dab(0.0, -0.33, 0.16, warm, BLUSH * 0.5)
+    dots = np.random.default_rng(7)
+    dark = skin_now * np.array((0.62, 0.5, 0.45))
+    for _ in range(26):
+        across, up = dots.uniform(-0.85, 0.85), dots.uniform(-0.5, -0.18)
+        if abs(across) < 0.12 and up < -0.3:
+            continue
+        dab(across, up + 0.1 * abs(across), dots.uniform(0.018, 0.03), dark, 0.55)
+picture.pixels[:] = paint.reshape(-1)
+picture.update()
+picture.pack()
 
 # --------------------------------------------------------- the Meshy character
 bpy.ops.import_scene.gltf(filepath=MESHY)
@@ -231,13 +323,15 @@ for f in skin_faces:
     mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
     paints.append(paint_at(mid.x, mid.y))
 m_skin_colour = [round(float(c), 3) for c in np.median(np.array(paints), axis=0)]
-# Only the front of the head goes: the ears and the skin behind them stay.
-keep_behind = m_between.y + KEEP
-cut = {i for i in cut if root(bm.faces[i].verts[0].index) != body_piece
-       or bm.faces[i].calc_center_median().y < keep_behind}
 chin_faces = [f for f in skin_faces if abs(f.calc_center_median().x) < 0.012
               and f.calc_center_median().y < m_between.y + 0.02]
 m_chin = min(v.co.z for f in chin_faces for v in f.verts) if chin_faces else head_z
+# Only the front of the head goes: the ears and the skin behind them stay,
+# and so does the neck below the chin.
+keep_behind = m_between.y + KEEP
+cut = {i for i in cut if root(bm.faces[i].verts[0].index) != body_piece
+       or (bm.faces[i].calc_center_median().y < keep_behind
+           and bm.faces[i].calc_center_median().z > m_chin + 0.002)}
 skin_points = np.array([v.co[:] for f in skin_faces for v in f.verts])
 m_at_eyes = (np.abs(skin_points[:, 2] - m_between.z) < 0.012) & (skin_points[:, 1] < m_between.y + 0.035)
 m_width = float(skin_points[m_at_eyes][:, 0].max() - skin_points[m_at_eyes][:, 0].min())
@@ -316,8 +410,9 @@ for index, back in lean.items():
 # on to where the Meshy skin was. Every blend shape moves by the same amount.
 apart = eye_at["Left"].x - eye_at["Right"].x
 middle = Vector((0.0, 0.0, m_between.z - 0.55 * apart))
-half_wide, half_up, half_down = 0.5 * m_width, 1.4 * apart, 0.85 * apart
-press = {}
+half_wide, half_up, half_down = 0.5 * m_width, 1.4 * apart, 0.62 * apart
+press, pressed_by = {}, {}
+core = Vector((0.0, m_between.y + 0.075, m_between.z - 0.01))
 for v in face.data.vertices:
     across = v.co.x / half_wide
     tall = (v.co.z - middle.z) / (half_up if v.co.z > middle.z else half_down)
@@ -326,12 +421,39 @@ for v in face.data.vertices:
     t = max(t * t * (3.0 - 2.0 * t), 1.0 if v.co.y > keep_behind - 0.01 else 0.0)
     if t <= 0.0:
         continue
-    on, normal, _index, _distance = shell.find_nearest(v.co)
+    # Straight out from the middle of the head, so neighbours stay neighbours;
+    # the nearest place on it where that misses.
+    out = v.co - core
+    on, normal, _index, _distance = shell.ray_cast(core, out.normalized())
+    if on is None or (on - v.co).length > 0.04:
+        on, normal, _index, _distance = shell.find_nearest(v.co)
     if on is None:
         continue
     # Past the cut the Meshy skin is still there: sit just under it.
-    under = normal * -0.003 if v.co.y > keep_behind - 0.01 else Vector((0.0, 0.0, 0.0))
+    # In front of it, sit a little proud, over any scraps of Meshy skin the
+    # cut left (shaded skin by the jaw that didn't look like skin).
+    if normal.dot(out) < 0.0:
+        normal = -normal
+    under = normal * (-0.003 if v.co.y > keep_behind - 0.01 else 0.0025)
     press[v.index] = (on + under - v.co) * t
+    pressed_by[v.index] = t
+# The Meshy head is made of flat facets, and a rim pressed on to them takes
+# their ripples, which the game's two-tone shading turns into streaks: the
+# pressed part is smoothed, more the harder it was pressed.
+near = {}
+for edge in face.data.edges:
+    a, b = edge.vertices
+    near.setdefault(a, []).append(b)
+    near.setdefault(b, []).append(a)
+at = {i: face.data.vertices[i].co + by for i, by in press.items()}
+for _ in range(SMOOTH):
+    after = {}
+    for i, t in pressed_by.items():
+        around = [at.get(j, face.data.vertices[j].co) for j in near.get(i, [])]
+        if around:
+            after[i] = at[i].lerp(sum(around, Vector((0.0, 0.0, 0.0))) / len(around), 0.5 * t)
+    at.update(after)
+press = {i: at[i] - face.data.vertices[i].co for i in press}
 for block in blocks:
     for index, by in press.items():
         block.data[index].co += by
@@ -345,9 +467,104 @@ trim.from_mesh(face.data)
 # So does its scalp and the back of its head: the Meshy hair is kept, and the
 # face only has to fill where the Meshy skin was.
 bmesh.ops.delete(trim, geom=[v for v in trim.verts if v.co.z < neck_below or v.co.z > m_skin_top + 0.004
-                             or v.co.y > keep_behind + 0.02], context="VERTS")
+                             or v.co.y > keep_behind + 0.006], context="VERTS")
 trim.to_mesh(face.data)
 trim.free()
+
+# Scraps of the old face the cut missed (skin painted too dark to look like
+# skin, by the jaw and the temples) lie just under the new one, and their dark
+# outline shows through it as streaks: whatever of the Meshy head is within a
+# few millimetres of the new face goes too.
+skin_of = BVHTree.FromPolygons([v.co.copy() for v in face.data.vertices],
+                               [list(poly.vertices) for poly in face.data.polygons])
+scraps = bmesh.new()
+scraps.from_mesh(body.data)
+gone = []
+for f in scraps.faces:
+    c = MW @ f.calc_center_median()
+    if c.z < m_chin or c.y > keep_behind:
+        continue
+    _on, _normal, _index, away = skin_of.find_nearest(c)
+    if away is not None and away < 0.006:
+        gone.append(f)
+print("scraps of the old face removed: %d" % len(gone))
+bmesh.ops.delete(scraps, geom=gone, context="FACES")
+scraps.to_mesh(body.data)
+scraps.free()
+
+# VRoid lays the skin's picture out as the face seen from the front, so the
+# sides of the face get a sliver of it. The game's shading draws brush strokes
+# along the picture's layout, and on a sliver they smear into streaks. The skin
+# is laid out afresh, evenly, and its picture is redrawn to the new layout.
+for other in bpy.context.view_layer.objects:
+    other.select_set(False)
+bpy.context.view_layer.objects.active = face
+face.select_set(True)
+old_layout = face.data.uv_layers.active
+old_layout.name = "vroid"
+face.data.uv_layers.new(name="even", do_init=True)
+face.data.uv_layers.active = face.data.uv_layers["even"]
+face.data.uv_layers["even"].active_render = True
+for poly in face.data.polygons:
+    poly.select = poly.material_index == skin_slot
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_mode(type="FACE")
+bpy.ops.uv.smart_project(angle_limit=math.radians(80.0), island_margin=0.02)
+bpy.ops.object.mode_set(mode="OBJECT")
+redrawn = bpy.data.images.new("skin_even", 1024, 1024, alpha=False)
+redrawn.generated_color = (*[float(c) for c in skin_now], 1.0)
+tree = skin_material.node_tree
+tree.nodes.clear()
+where, shown, glow, done, target = (tree.nodes.new(kind) for kind in (
+    "ShaderNodeUVMap", "ShaderNodeTexImage", "ShaderNodeEmission", "ShaderNodeOutputMaterial",
+    "ShaderNodeTexImage"))
+where.uv_map = "vroid"
+shown.image = picture
+tree.links.new(where.outputs["UV"], shown.inputs["Vector"])
+tree.links.new(shown.outputs["Color"], glow.inputs["Color"])
+tree.links.new(glow.outputs["Emission"], done.inputs["Surface"])
+target.image = redrawn
+tree.nodes.active = target
+# Every other surface needs somewhere for the bake to go: a scrap, thrown away.
+scrap = bpy.data.images.new("scrap", 8, 8)
+spare = []
+for material in face.data.materials:
+    if material != skin_material:
+        node = material.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = scrap
+        material.node_tree.nodes.active = node
+        spare.append((material, node))
+scene.render.engine = "CYCLES"
+scene.cycles.device = "CPU"
+scene.cycles.samples = 1
+bpy.ops.object.bake(type="EMIT", margin=12, use_clear=False)
+for material, node in spare:
+    material.node_tree.nodes.remove(node)
+bpy.data.images.remove(scrap)
+tree.nodes.clear()
+shown, shader, done = tree.nodes.new("ShaderNodeTexImage"), tree.nodes.new("ShaderNodeBsdfPrincipled"),     tree.nodes.new("ShaderNodeOutputMaterial")
+shown.image = redrawn
+tree.links.new(shown.outputs["Color"], shader.inputs["Base Color"])
+tree.links.new(shader.outputs["BSDF"], done.inputs["Surface"])
+redrawn.pack()
+# The other surfaces keep VRoid's layout: copied across before it goes.
+kept, fresh = face.data.uv_layers["vroid"].data, face.data.uv_layers["even"].data
+for poly in face.data.polygons:
+    if poly.material_index != skin_slot:
+        for corner in poly.loop_indices:
+            fresh[corner].uv = kept[corner].uv
+face.data.uv_layers.remove(face.data.uv_layers["vroid"])
+face.select_set(False)
+
+# The face has changed shape, so the normals it came with are wrong (they
+# shade the pressed rim in streaks): Blender works them out afresh.
+bpy.context.view_layer.objects.active = face
+face.select_set(True)
+if face.data.has_custom_normals:
+    bpy.ops.mesh.customdata_custom_splitnormals_clear()
+for poly in face.data.polygons:
+    poly.use_smooth = True
+face.select_set(False)
 
 # ------------------------------------------- on to the Meshy rig, by the head
 bpy.context.view_layer.objects.active = m_arm

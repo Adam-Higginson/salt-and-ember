@@ -15,7 +15,7 @@ Tool folder (outside the repo): `C:\Godot\vroidmcp\` holds `VRoid-MCP/` (pinned 
   `./.venv/Scripts/python.exe <repo>/tools/vroid/drive.py --tool . --lab ../lab-217 --out ../work/<step> --model <file>.vroid ../work/<step>/batch.json`
   A batch is a list of tool calls: `set_face_params`, `set_body_params`, `set_parameters` (domain `colors`), `capture_review`, `save_as`, `export_vrm`. Without `--model` it starts from a fresh base (`--variant M00`).
 - **Build the graft and bring it into the game:**
-  `bash tools/vroid/graft.sh <meshy model.glb> <face.vrm> <name> [--fit 1.15,1.1,1.1] [--tuck 0.5] [--keep 0.05] [--edge 0.7,1.15]`
+  `bash tools/vroid/graft.sh <meshy model.glb> <face.vrm> <name> [--fit 1.15,1.1,1.02] [--tuck 0.5] [--keep 0.05] [--edge 0.7,1.15] [--brow 1.8] [--blush 0.45] [--smooth 12]`
   Writes `assets/third_party/vroid/<name>/` with `graft.json` (how it was fitted, the Meshy skin's colour) and `work/source.blend`.
 - **Photograph and lay out the sheets:**
   `REFERENCE=<concept picture> bash tools/vroid/compare.sh <folder outside the repo> kid_boy <name>`
@@ -31,11 +31,16 @@ Change one thing in a batch, export, graft, shoot, read the sheets, write down w
 - **VRoid's shared colours are written once:** face skin, not face and body both.
 - **Eyebrows Length joins the brows** into one line well before its maximum.
 - **VRoid's brows, lashes and eye highlights are see-through sheets.** The stylised shader now cuts them out (`cutout`) and gives them no outline.
+- **VRoid marks the face skin see-through at its edges,** which cost it the game's dark outline. The graft makes it solid and fills the picture's faded border with skin colour.
+- **Our shader draws brush strokes along a surface's texture layout.** VRoid lays the face out as seen from the front, so the sides get a sliver and the strokes smear into dark streaks by the jaw. The graft lays the skin out afresh, evenly, and redraws its picture (a bake). This took five wrong guesses (join, normals, texture border, scraps, shadows) before reading the shader: when shading looks wrong, read the shader first.
+- **Blush, freckles and thicker brows are ours, painted by the graft** (`--blush`, `--brow`), not VRoid's.
+- **The face's rim is pressed on to the Meshy head's shape** straight out from the head's middle, then smoothed; the Meshy ears and neck stay.
 - **The Blender armature must be called "Armature"**, or the clips don't find the skeleton.
 
 ## Where it stands
 - **Works:** the whole route, with no hand work; six clearly different expressions, an open mouth with teeth and tongue, a real blink, eyes that look left, right, up and down, the head turning, Idle and Walk.
-- **Not good enough yet:** the face still reads as anime (big eyes, a small pointed chin, thin brows, no nose to speak of, flat skin with no blush or freckles, no dark rim). From the side the jaw is too sharp and there is a rough patch where the cheek meets the ear, and a gap under the chin. It is not yet as charming as the painted boy.
+- **Better than it was:** from the front and at an angle he now reads as our boy: tan skin, sea-blue eyes, blush, freckles, dark brows, the game's outline and brush shading.
+- **Not good enough yet:** the eyes are still large and glossy in the anime way and the nose is a small point; from the side the chin is deeper and sharper than the painted boy's, with a ragged notch behind the jaw and a gap under it.
 - **Not done:** the all-VRoid boy as a control beyond the first import; blush and freckles (VRoid's cheek colour can't be set this way; a painted layer or our own shader is the next thing to try); smooth transitions filmed as a clip; a second character.
 
 ## VRoid Studio 2.17.0

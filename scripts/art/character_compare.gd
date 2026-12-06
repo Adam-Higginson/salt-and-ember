@@ -306,7 +306,7 @@ func _build_stage() -> void:
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-40.0, -150.0, 0.0)
 	sun.light_energy = 1.1
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not OS.get_cmdline_user_args().has("--no-shadow")
 	add_child(sun)
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
