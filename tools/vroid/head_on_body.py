@@ -23,6 +23,9 @@ collar or scarf: the two meshes overlap there and never share a seam.
              own chin was, which also sets how much neck shows: how far, 0 to 1 (default 0).
     --nose   a stronger nose: metres further out at the tip, then metres longer (downwards),
              in VRoid's size (default 0,0; try 0.008,0.006).
+    --brows  the brows painted into the skin instead, thick and soft as a Meshy face's
+             are (1 is their usual weight), where the body's own brows were; VRoid's
+             brow layer, a thin strip that crops anything thicker, is emptied
     --lines  an older face, painted into the skin after VRoid: bags under the eyes and the
              lines from nose to mouth: how strong, 0 to 1 (default 0).
     --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
@@ -67,6 +70,7 @@ TONE = float(option("--tone", "0"))
 CHIN = float(option("--chin", "0"))
 NOSE_OUT, NOSE_DOWN = (float(c) for c in option("--nose", "0,0").split(","))
 LINES = float(option("--lines", "0"))
+BROWS = float(option("--brows", "0"))
 brow_words = (option("--brow", "0,0,0") + ",0").split(",")[:3]
 BROW_AUTO = brow_words[0] == "auto"
 BROW_DOWN = 0.0 if BROW_AUTO else float(brow_words[0])
@@ -840,13 +844,22 @@ def paint_lines(obj, word):
         folds.append(([(side * 0.015 * u, nose.z + 0.002), (side * 0.0215 * u, (nose.z + mouth_z) / 2),
                        (side * 0.025 * u, mouth_z + 0.004)], 0.0016 * u))
         smudges.append((ex + side * 0.001 * u, eyes_now - 0.0115 * u, 0.011 * u, 0.0035 * u))
+    # A brow: heavy by the nose, arched, thinning as it turns down past the eye.
+    rise = M_BROW_RISE if M_BROW_RISE is not None else 0.75 * eye_x_now
+    brows, e = [], eye_x_now
+    for side in (1.0, -1.0):
+        line = [(side * e * dx, eyes_now + rise + e * dz) for dx, dz in
+                ((0.55, -0.05), (0.85, 0.02), (1.12, 0.04), (1.36, 0.0), (1.56, -0.09))]
+        brows += [(line[0:3], 0.085 * e * BROWS), (line[2:4], 0.07 * e * BROWS), (line[3:5], 0.045 * e * BROWS)]
+    brow_paint = np.array([c * 0.85 for c in HAIR_PAINT], dtype=np.float32)
+    top = eyes_now + rise + 0.3 * e if BROWS else eyes_now
     uvs = mesh.uv_layers.active.data
     mesh.calc_loop_triangles()
     for tri in mesh.loop_triangles:
         if tri.material_index not in slots:
             continue
         corners = [obj.matrix_world @ mesh.vertices[v].co for v in tri.vertices]
-        if min(c.y for c in corners) > nose.y + 0.05 or max(c.z for c in corners) < mouth_z - 0.01                 or min(c.z for c in corners) > eyes_now:
+        if min(c.y for c in corners) > nose.y + (0.09 if BROWS else 0.05) or max(c.z for c in corners) < mouth_z - 0.01                 or min(c.z for c in corners) > top:
             continue
         at_uv = [(uvs[l].uv.x * p_wide, uvs[l].uv.y * p_tall) for l in tri.loops]
         x0, x1 = int(min(c[0] for c in at_uv)), int(max(c[0] for c in at_uv)) + 1
@@ -876,13 +889,51 @@ def paint_lines(obj, word):
         cover = (cover * LINES)[:, None]
         patch = paint[y0:y1 + 1, x0:x1 + 1, :3]
         patch[inside] = patch[inside] * (1.0 - cover) + patch[inside] * np.array((0.6, 0.47, 0.45)) * cover
+        if BROWS:
+            hairs = (to_strokes(across, up, brows) * 0.94)[:, None]
+            patch[inside] = patch[inside] * (1.0 - hairs) + brow_paint * hairs
     picture.pixels.foreach_set(paint.ravel())
     picture.update()
     picture.pack()
 
 
-if LINES:
+if LINES or BROWS:
     paint_lines(face, "Face_00_SKIN")
+if BROWS:
+    # The painted brows must still frown and lift: what VRoid's brow layer does on each
+    # blend shape is given to the skin under it, fading out around it.
+    from mathutils.kdtree import KDTree
+    brow_slots_now = {i for i, m in enumerate(face.data.materials) if "FaceBrow" in m.name}
+    skin_slots_now = {i for i, m in enumerate(face.data.materials) if "Face_00_SKIN" in m.name}
+    of_brow = sorted({v for f in face.data.polygons if f.material_index in brow_slots_now for v in f.vertices})
+    of_skin = sorted({v for f in face.data.polygons if f.material_index in skin_slots_now for v in f.vertices})
+    keys = face.data.shape_keys.key_blocks
+    basis = keys[0].data
+    near = KDTree(len(of_brow))
+    for n, v in enumerate(of_brow):
+        near.insert(basis[v].co, n)
+    near.balance()
+    led = []
+    for v in of_skin:
+        found = near.find_n(basis[v].co, 3)
+        pull = 1.0 - smooth(0.006, 0.022, found[0][2])
+        if pull > 0.0:
+            led.append((v, [of_brow[n] for _co, n, _far in found], pull))
+    for key in keys[1:]:
+        moved = {v: key.data[v].co - basis[v].co for v in of_brow}
+        if max(d.length for d in moved.values()) < 1e-5:
+            continue
+        for v, leaders, pull in led:
+            key.data[v].co = key.data[v].co + sum((moved[b] for b in leaders), Vector()) / len(leaders) * pull
+    for material in face.data.materials:
+        if "FaceBrow" in material.name:
+            for node in material.node_tree.nodes:
+                if node.type == "TEX_IMAGE" and node.image:
+                    emptied = np.array(node.image.pixels[:], dtype=np.float32)
+                    emptied[3::4] = 0.0
+                    node.image.pixels.foreach_set(emptied)
+                    node.image.update()
+                    node.image.pack()
 
 for piece in (face, neck):
     for modifier in list(piece.modifiers):
