@@ -82,7 +82,7 @@ A large increment goes in two or three PRs, each usable on its own.
 | #353 | Audio: (a) runtime, (b) the area | #361, #372, #381, #384, #388, #397 | Done |
 | #354 | Quests: stages, conditions, interaction points, stage previews | #371, #377, #387 | Done |
 | #355 | World: locations, characters, props, assets, light and weather | #374 | Done |
-| #356 | Polish and end-to-end acceptance | #389, #391 to #396, #398, #400 | In progress: start-up, then part B and the acceptance |
+| #356 | Polish and end-to-end acceptance | #389, #391 to #396, #398, #400, #402 to #406 | Done (6 Dec 2026) |
 
 ## Increment reports
 
@@ -106,6 +106,18 @@ Done in the editor workspace, in the workshop location:
 7. Validate the content and checkpoint it safely.
 
 This is recorded with screenshots as evidence that the parts work together. After it, the user directs the real opening with the workspace.
+
+**Result (5 Dec 2026, on `main` after #404, at half width):** all seven steps pass. The screenshots are `acc-*.png` in the notes folder (`workspace/shots/356/`).
+- **Step 2:** a conversation's camera cuts set the order of shots, and a timeline holds one shot's moves.
+- **Not verified:**
+  - the performance preview (the test worktree has no art);
+  - walking up to the quest's interaction point in the game;
+  - a real checkpoint, which is refused outside the Studio workspace, as designed.
+- **Start-up:** the panel opens in about 0.48 s, down from about 1.4 s (the budget is 0.5 s).
+- **Found on the walk:** a save in Godot drops nodes and overrides inside an instanced scene that has no `[editable path=...]` line. #405 fixes the workshop, cove and sea. Six more scenes have the same pattern and wait for a decision.
+- **Left for the user to decide:** these are outside the agreed design.
+  - several shots on one timeline;
+  - a new conversation file from the Script panel.
 
 ## Decisions made
 
