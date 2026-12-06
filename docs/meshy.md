@@ -2,6 +2,8 @@
 
 How the heron captain was made (#139), so the rest of the crew can follow. Meshy makes 3D models from pictures; the Meshy CLI (`meshy`, npm package `meshy-cli` 0.8) and its Claude skill (`meshy-3d-generation`) drive it from the terminal. We have a paid plan: about 1,100 credits a month, reset monthly, so the costs below are small, but every step spends them, so say what a step costs and ask before running it.
 
+**A person who needs a moving face** (blink, gaze, moods) gets it after these steps, from the rigged body, by the one-command build in `docs/characters.md`.
+
 ## The steps
 
 1. **A concept picture** (text-to-image, 9 credits; an edit with image-to-image, 12). Describe the character whole and unobstructed, in an A-pose (arms out and down), on a plain light grey background in soft studio light, in the painted style described in `docs/look.md`. Show it before going on: a new picture costs less than a new model.

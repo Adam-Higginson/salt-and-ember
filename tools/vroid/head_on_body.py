@@ -531,6 +531,11 @@ skin_slots_face = {i for i, m in enumerate(face.data.materials) if "Face_00_SKIN
 v_tree = BVHTree.FromPolygons([v.co.copy() for v in face.data.vertices],
                               [list(f.vertices) for f in face.data.polygons if f.material_index in skin_slots_face])
 v_chin_tip = chin_of(v_tree, v_mid.x, v_mid.z, 1.0)
+# How far above the body's own chin this face's chin would sit, unstretched: the neck
+# that would show. Reported whether or not --chin is used, so a build can say to use it.
+chin_gap = None
+if m_chin is not None and v_chin_tip is not None:
+    chin_gap = (m_mid.z - m_chin) - (v_mid.z - v_chin_tip) * scale
 if CHIN and m_chin is not None and v_chin_tip is not None:
     drop = v_mid.z - v_chin_tip
     longer = 1.0 + CHIN * (((m_mid.z - m_chin) / scale) / drop - 1.0)
@@ -1000,7 +1005,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()

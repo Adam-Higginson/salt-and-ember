@@ -1,0 +1,22 @@
+{
+ "name": "twin_boy",
+ "brief": "The boy twin, about ten: tousled brown hair, sea-blue eyes, red scarf, rosy cheeks. Open, curious, quick to grin.",
+ "reference": "assets/third_party/meshy/kid_boy_everyday/concept.png",
+ "technique": "tucked_head",
+ "body": "assets/third_party/meshy/kid_boy_everyday/rig/rigged_character_fingers.glb",
+ "face": "assets/third_party/characters/faces/child_boy.vrm",
+ "options": {
+  "fit": 1.22,
+  "move": [
+   0,
+   0.004,
+   -0.012
+  ],
+  "brow": [
+   0.012,
+   0.6
+  ],
+  "blush": 0.5
+ },
+ "notes": "The user prefers VRoid's own thin brows on the twins, lowered and levelled."
+}
