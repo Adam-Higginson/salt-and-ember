@@ -58,3 +58,7 @@ The idea: VRoid makes the human, Meshy makes each garment on its own, Blender fi
 Tried with the boy's old shirt, trousers and boots (`meshy/boy/outfit_start/`, no credits spent). It fails the same way the fitted layers failed on the Meshy kids (#278, `docs/meshy.md`): the shirt front tears into holes, the feet poke through the boots, the hems are ragged. A smoother body underneath doesn't help: the trouble is pushing a garment made for no body onto a body. Meshy does make garments as hollow shells, so that was never the unknown.
 
 Not tried yet: VRoid's own garments with our textures. They are already separate pieces of the mesh, made for the body and skinned to it.
+
+## Dressing him in VRoid's own wardrobe (6 December 2026: works, plain)
+
+All by tool calls (batches kept in `assets/third_party/vroid/boy_09_hair/work/vroid/`): `list_clothing_presets` and `list_hair_presets` give the wardrobe (page past 200 with `offset`); `apply_clothing_preset` and `apply_hair_preset` put a piece on (`.../none` takes one off); `colorize` with `target: "texture"` and the garment's own id as `group_id` recolours it (`multiply` for a white garment, `colorize` for a coloured one). Names mislead (a "Spiky Hair Tufts" part is a pair of animal ears): look at `capture_review` after each change. The body's proportions are `set_body_params` (`boy_06_body`: head size 0.12, leg length -0.3, shoulders -0.55).
