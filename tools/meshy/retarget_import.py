@@ -39,6 +39,8 @@ KIND is the skeleton the file has:
 - "motion_smpl": the same in prime mode (an FBX): Pelvis, Spine1..3, L_Collar,
   L_Shoulder, L_Hip, L_Knee...
 
+- "meshy_graft": a "meshy_fingers" rig given a VRoid face and eye bones by
+  tools/vroid/graft_head.py;
 - "vroid": a VRoid Studio character (a VRM turned to a GLB by
   tools/vroid/vrm_to_glb.py): J_Bip_C_Hips, J_Bip_L_UpperArm, J_Bip_L_Index1...
 
@@ -170,6 +172,10 @@ for side in ("Left", "Right"):
             MAPS["meshy_fingers"][side + finger + part] = side + finger + part
     for part in ("Metacarpal", "Proximal", "Distal"):
         MAPS["meshy_fingers"][side + "Thumb" + part] = side + "Thumb" + part
+
+# A Meshy rig with a VRoid face on it (tools/vroid/graft_head.py): the eyes
+# are on bones of their own, named as the humanoid's.
+MAPS["meshy_graft"] = dict(MAPS["meshy_fingers"], LeftEye="LeftEye", RightEye="RightEye")
 
 # A VRoid Studio character: VRM's own bone names.
 MAPS["vroid"] = {"Hips": "J_Bip_C_Hips", "Spine": "J_Bip_C_Spine", "Chest": "J_Bip_C_Chest",
