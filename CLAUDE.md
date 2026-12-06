@@ -32,6 +32,10 @@ Before a design or creative task, read `docs/studio.md`: what the game should fe
 - We have a paid Meshy subscription for crew and creature models. **Credits are real money:** before any paid step, say what it is and what it costs (a picture 9, an edit 12, a model 15, a rig 5, an animation 3), and wait for the user's go-ahead. Show the concept picture and get it approved before making the model.
 - Generated files go in `assets/third_party/meshy/<name>/`, gitignored: never commit them. The recipe and gotchas are in the `art-assets` skill and `docs/meshy.md`.
 
+## Characters
+- A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`).
+- A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**
+
 ## Working with Claude (cost and hand-offs)
 The user is on Claude Pro and runs out of weekly usage early, so cost matters.
 - **Model:** Sonnet is the default. Use Opus only to plan, and to design tools and data models. Use Haiku for read-only work (searching, reading, summarising). Never trim a task's scope to save tokens: pick a cheaper model or split the work instead.

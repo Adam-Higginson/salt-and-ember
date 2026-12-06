@@ -1,0 +1,23 @@
+{
+ "name": "twin_girl",
+ "brief": "The girl twin, about ten: auburn hair tied up with loose strands, sea-blue eyes, rosy cheeks. Steadier and warmer than her brother.",
+ "reference": "assets/third_party/meshy/kid_girl_everyday/concept.png",
+ "technique": "tucked_head",
+ "body": "assets/third_party/meshy/kid_girl_everyday/rig/rigged_character_fingers.glb",
+ "face": "assets/third_party/characters/faces/child_girl.vrm",
+ "options": {
+  "fit": 1.22,
+  "move": [
+   0,
+   0.004,
+   -0.012
+  ],
+  "brow": [
+   0.012,
+   0.6
+  ],
+  "blush": 0.5,
+  "tone": 1
+ },
+ "notes": "Tone 1 because her VRoid skin was darker than her hands."
+}
