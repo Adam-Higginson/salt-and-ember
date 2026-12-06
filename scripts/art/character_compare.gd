@@ -12,6 +12,13 @@ extends Node3D
 ## [br][code]--looks=left:20:0,up:0:10[/code] gazes to photograph on a
 ## character with eye bones: degrees to its left, then degrees up;
 ## [br][code]--turn=40[/code] also photographs the head turned that far.
+## [br][code]--rehearse=<folder>[/code] the rehearsal room (#415): plays the
+## fixed sequence of [RehearsalScript] on each character and saves its
+## pictures, a report of what each face could do, and a list of frames for
+## the strip (tools/rehearsal/rehearse.sh runs it all, with a fixed frame
+## rate so pictures repeat); [code]--view=close|talk|play[/code] and
+## [code]--every=<frames>[/code] and [code]--steps=idle,walk[/code] choose its
+## distance, its pace and its steps.
 ## Without --shots it shows the characters in a row to look at.
 
 ## The three distances: how far in front of the face, the lens, and how far
@@ -51,6 +58,10 @@ func _ready() -> void:
 	var clips: PackedStringArray = PackedStringArray(["Idle"])
 	var looks: Dictionary[String, Vector2] = {}
 	var turn: float = 0.0
+	var rehearse: String = ""
+	var rehearsal_view: String = "close"
+	var every: int = 4
+	var steps: PackedStringArray = PackedStringArray()
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--parts="):
 			paths = option.trim_prefix("--parts=").split(",")
@@ -62,6 +73,14 @@ func _ready() -> void:
 			clips = option.trim_prefix("--clips=").split(",")
 		if option.begins_with("--looks="):
 			looks = looks_from(option.trim_prefix("--looks="))
+		if option.begins_with("--rehearse="):
+			rehearse = option.trim_prefix("--rehearse=")
+		if option.begins_with("--view="):
+			rehearsal_view = option.trim_prefix("--view=")
+		if option.begins_with("--every="):
+			every = maxi(option.trim_prefix("--every=").to_int(), 1)
+		if option.begins_with("--steps="):
+			steps = option.trim_prefix("--steps=").split(",", false)
 		if option.begins_with("--turn="):
 			turn = option.trim_prefix("--turn=").to_float()
 	_build_stage()
@@ -84,6 +103,10 @@ func _ready() -> void:
 	for index: int in _people.size():
 		print("COMPARE %s: face at %.3f m, blend shapes %d" % [_names[index],
 				face_height(_people[index]), shape_names(_people[index]).size()])
+	if not rehearse.is_empty():
+		await _rehearse(rehearse, rehearsal_view, every, steps)
+		get_tree().quit()
+		return
 	if shots.is_empty():
 		for index: int in _people.size():
 			_people[index].position = Vector3((index - (_people.size() - 1) * 0.5) * 0.8, 0.0, 0.0)
@@ -294,6 +317,9 @@ func _aim_camera() -> void:
 
 # A floor, a sky and a warm key light: the face demo's stage.
 func _build_stage() -> void:
+	var rehearsing: bool = false
+	for option: String in OS.get_cmdline_user_args():
+		rehearsing = rehearsing or option.begins_with("--rehearse=")
 	var world: WorldEnvironment = WorldEnvironment.new()
 	var environment: Environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -308,6 +334,11 @@ func _build_stage() -> void:
 	sun.light_energy = 1.1
 	sun.shadow_enabled = not OS.get_cmdline_user_args().has("--no-shadow")
 	add_child(sun)
+	if rehearsing:
+		# The same three lights for every rehearsal: the key above, a cool
+		# fill from the other side, and a rim from behind to lift the hair.
+		_add_light(Vector3(-20.0, 40.0, 0.0), 0.45, Color(0.8, 0.88, 1.0))
+		_add_light(Vector3(-25.0, 10.0, 0.0), 0.6, Color(1.0, 0.9, 0.78))
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(20.0, 20.0)
@@ -316,3 +347,135 @@ func _build_stage() -> void:
 	paint.albedo_color = Color(0.55, 0.5, 0.44)
 	floor_mesh.material_override = paint
 	add_child(floor_mesh)
+
+
+func _add_light(angles: Vector3, energy: float, tint: Color) -> void:
+	var light: DirectionalLight3D = DirectionalLight3D.new()
+	light.rotation_degrees = angles
+	light.light_energy = energy
+	light.light_color = tint
+	add_child(light)
+
+
+# ---- the rehearsal room (#415) ----------------------------------------------
+
+# Plays [RehearsalScript] on each character, from [param view]: pictures,
+# a report of what each face could do, and the frames in order (for the strip).
+# Then the dialogue and gameplay distances, once each, of the neutral face
+# and one smile.
+func _rehearse(folder: String, view: String, every: int, only: PackedStringArray) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	var all: Array[RehearsalScript.Step] = RehearsalScript.only(RehearsalScript.steps(every), only)
+	for index: int in _people.size():
+		_show(index)
+		var person: CharacterModel = _people[index]
+		var tag: String = _names[index]
+		var performer: FacePerformer = _performer_for(person, tag)
+		var report: PackedStringArray = PackedStringArray()
+		var frames: PackedStringArray = PackedStringArray()
+		report.append("%s: %s face" % [tag, "no" if performer == null
+				else ("painted" if performer.kind() == FaceMoods.Kind.PAINT else "blend-shape")])
+		_view = view
+		_side = SIDES["angle"]
+		_drop = 0.0
+		await _settle()
+		for at: int in all.size():
+			var step: RehearsalScript.Step = all[at]
+			var line: String = await _play_step(folder, tag, at, step, performer, frames)
+			report.append("%02d %s: %s" % [at, step.called, line])
+		for distance: String in ["talk", "play"]:
+			_view = distance
+			for mood: String in ["neutral", "smile"]:
+				if performer != null:
+					performer.set_mood(StringName(mood), 1.0, 0.0)
+				await _settle()
+				var called: String = "%s_view_%s_%s" % [tag, distance, mood]
+				await _save(folder, called)
+				frames.append(called)
+		var written: FileAccess = FileAccess.open("%s/rehearsal_%s.txt" % [folder, tag],
+				FileAccess.WRITE)
+		written.store_string("\n".join(report) + "\n")
+		var listed: FileAccess = FileAccess.open("%s/frames_%s.txt" % [folder, tag],
+				FileAccess.WRITE)
+		listed.store_string("\n".join(frames) + "\n")
+		print("REHEARSAL %s: %d pictures" % [tag, frames.size()])
+
+
+# Plays one step and saves its pictures; says how the face answered.
+func _play_step(folder: String, tag: String, at: int, step: RehearsalScript.Step,
+		performer: FacePerformer, frames: PackedStringArray) -> String:
+	var person: CharacterModel = _people[_shown]
+	var kind: FaceMoods.Kind = performer.kind() if performer != null else FaceMoods.Kind.PAINT
+	var answer: String = RehearsalScript.answer(kind, step) if performer != null \
+			else ("ok" if step.act in [RehearsalScript.Act.IDLE, RehearsalScript.Act.WALK] \
+			else "n/a (no face)")
+	if performer != null:
+		performer.set_mood(&"neutral", 0.0, 0.0)
+		performer.gaze_ahead(0.0)
+		set_face(person, {})
+	var played: bool = true
+	match step.act:
+		RehearsalScript.Act.IDLE:
+			played = person.direct(&"Idle", &"loop")
+		RehearsalScript.Act.WALK:
+			played = person.direct(&"Walk", &"loop")
+		RehearsalScript.Act.MOOD:
+			if performer != null:
+				performer.set_mood(step.mood, step.intensity, 0.0)
+		RehearsalScript.Act.BLINK:
+			if performer != null:
+				performer.blink()
+		RehearsalScript.Act.GAZE:
+			if performer != null:
+				performer.gaze_at(_gaze_target(person, RehearsalScript.GAZES[step.which]), 0.0)
+		RehearsalScript.Act.MOUTH:
+			if performer != null and performer.kind() == FaceMoods.Kind.SHAPES:
+				set_face(person, {String(RehearsalScript.MOUTHS[step.which]): 1.0})
+		RehearsalScript.Act.TRANSITION:
+			if performer != null:
+				performer.set_mood(step.mood, 1.0, 0.0)
+	if not played:
+		answer = "n/a (no %s clip)" % ("Idle" if step.act == RehearsalScript.Act.IDLE else "Walk")
+	await _settle()
+	if step.act == RehearsalScript.Act.TRANSITION and performer != null:
+		performer.set_mood(RehearsalScript.TO_MOOD, 1.0, RehearsalScript.TRANSITION_SECONDS)
+	for picture: int in step.frames:
+		var called: String = RehearsalScript.frame_name(tag, at, step, picture)
+		await _save(folder, called)
+		frames.append(called)
+		for tick: int in step.every:
+			await get_tree().process_frame
+	if step.act in [RehearsalScript.Act.IDLE, RehearsalScript.Act.WALK]:
+		person.direct(&"Idle", &"loop")
+	return answer
+
+
+# The face a character answers to: its own if it has one, else a painted one
+# from data/characters/faces when the character has a spec there.
+func _performer_for(person: CharacterModel, tag: String) -> FacePerformer:
+	var found: FacePerformer = FacePerformer.of(person)
+	if found != null:
+		return found
+	var path: String = "res://data/characters/faces/%s.tres" % tag
+	var spec: FaceSpec = load(path) as FaceSpec if ResourceLoader.exists(path) else null
+	if spec == null or not spec.has_art():
+		return null
+	var rig: FaceRig = FaceRig.new()
+	rig.spec = spec
+	rig.model = person
+	rig.blinks = false
+	rig.wanders = false
+	person.add_child(rig)
+	return rig
+
+
+# A point 2 m in front of the character's face, [param aim] metres to its
+# left and up. The room's characters face -Z, so their left is -X.
+func _gaze_target(person: CharacterModel, aim: Vector2) -> Node3D:
+	var target: Node3D = get_node_or_null("GazeTarget") as Node3D
+	if target == null:
+		target = Node3D.new()
+		target.name = "GazeTarget"
+		add_child(target)
+	target.global_position = _face_point(person) + Vector3(-aim.x, aim.y, -2.0)
+	return target

@@ -598,6 +598,10 @@ twin: Evening.                   someone speaks
 @wait 1.5                        wait
 @walk fisherman some_mark        walk to a mark; the script waits
 @home twin                       hand someone back to their routine
+@mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral
+                                 (or auto); how strongly (0 to 1); seconds to get there
+@gaze twin player 0.2            the eyes look at someone, a mark, or ahead
+@blink twin                      a blink
 set home_fish                    set a flag
 ? home_fish                      the next line only runs if this holds
 - (Ask about the tide) -> tide   a reply the player can pick
@@ -613,13 +617,28 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game (see "Free up F7 and F8"), or `run <file>` in the console |
 
-- **If a command does nothing on the home island:** fourteen of the forty-one commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **If a command does nothing on the home island:** fourteen of the forty-four commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
 - **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
 - **If a mark or shot isn't found:** the node isn't in the group (a mark is a Marker3D; a shot is a Camera3D or Marker3D), or its name changed. The checker lists it.
 - **The game uses only a shot camera's place, angle and Fov.** Its other settings (near, far, effects) stay yours in the editor.
 - **Someone stays where the cutscene left them** until you write `@home <who>`.
+
+### Faces: mood, gaze and blink
+
+`@mood`, `@gaze` and `@blink` move a face next to the body's `@anim`: `@anim heron Sitting_Idle loop` then `@mood heron worried 0.6 0.4` and `@gaze heron player`. They work the same on a painted face and on a blend-shape face (a VRoid head), because both answer to one interface.
+
+- **The moods:** `smile`, `worried`, `angry`, `surprised`, `sad`, `neutral` (a held calm face) and `auto` (back to what the character is doing). The first number is how strongly, 0 to 1; the second is seconds to arrive. Leave both off for full strength at the face's own pace.
+- **Gaze:** a person (`player`, a crewmate), a mark, or `ahead`. The eyes keep following a person who moves. `@face` still turns the body; the eyes only go so far, so use both for a big turn.
+- **A face that lacks a mood** does the nearest thing, or nothing: a painted face has no `angry`, and `sad` is its `worried`. The game says so in its Output and the script goes on. The rehearsal room's report lists what each character can and can't do.
+- **They don't take a crewmate out of their routine**, as `@anim` does. The player's face is handed back when the cutscene ends.
+- **The checker** catches a misspelt person, mark or mood. A character with no face at all (the lantern, a prop, a model without one) is a warning in the game.
+- **In the Script panel:** **More…** > **Mood…**, **Look at…** and **Blink**. Click a mood chip to change the mood or choose how strongly.
+
+### The rehearsal room
+
+To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <folder outside the repo> <character> [<character>...]` (Git Bash; the characters are the names in `data/characters/`, for example `kid_boy` or `boy_tucked`). It plays one fixed sequence on each character, under the same three lights: idle, walk, every mood, a half smile, a blink, looking left, right, up and down, the mouth shapes, and a change from smile to sad. It saves every picture, a `rehearsal_<name>.txt` saying what the face did or couldn't, and `strip_<name>.png`, all the frames in order. Add `-- --view=talk` (or `play`) for the conversation or gameplay distance, `--every=<n>` for the frames between pictures, `--steps=idle,mood_smile` for some steps only. It needs the art and a window. The older `scenes/tools/character_compare.tscn` options (`--shots`, `--faces`, `--looks` and so on) work as before.
 
 ### Music and sound
 
@@ -786,6 +805,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
 - Direct: **Live** can't know about a move that ended before you first opened **Direct** in that run.
+- Faces: `@mood`, `@gaze` and `@blink` have no preview in Direct yet: see them by playing the scene or in the rehearsal room. Only blend-shape (VRoid) characters get a face by themselves; a painted face has to be given one.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
 - Music isn't saved with the voyage: a carried-on game has only what the title's cues asked for, until another cue asks.
