@@ -6,7 +6,7 @@ expressions, speech and blinking; eyes on bones) and a look that isn't ours.
 This keeps the Meshy body, hair and clothes, takes its painted face skin and
 eyeballs out, and fits the VRoid face in their place, riding the Head bone.
 
-    blender -b -P tools/vroid/graft_head.py -- MESHY.glb VROID.vrm OUT_DIR [--fit sx,sy,sz] [--move x,y,z] [--tuck k]
+    blender -b -P tools/vroid/graft_head.py -- MESHY.glb VROID.vrm OUT_DIR [--fit sx,sy,sz] [--move x,y,z] [--tuck k] [--keep m] [--edge a,b]
 
     MESHY   = the rigged Meshy model the game draws (an outfit's own model)
     VROID   = a VRM 1.0 exported by VRoid Studio
@@ -14,6 +14,10 @@ eyeballs out, and fits the VRoid face in their place, riding the Head bone.
     --move  = extra move in metres: to its left, back, up (default 0,0,0)
     --tuck  = how far the forehead leans back under the Meshy fringe: metres back
               for each metre above the brows (default 0.5)
+    --keep  = how far behind the eyes the Meshy skin is left alone, in metres:
+              the ears and the back of the head (default 0.05)
+    --edge  = where the face starts and finishes taking the Meshy head's shape,
+              as a share of the way from its middle to its rim (default 0.7,1.15)
 
 Writes into OUT_DIR:
     model.glb     the Meshy character with the VRoid face: the same bones and
@@ -33,6 +37,7 @@ import sys
 import tempfile
 
 import bmesh
+from mathutils.bvhtree import BVHTree
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -50,6 +55,8 @@ def option(name, default):
 FIT = option("--fit", [1.0, 1.0, 1.0])
 MOVE = option("--move", [0.0, 0.0, 0.0])
 TUCK = option("--tuck", [0.5])[0]
+KEEP = option("--keep", [0.05])[0]
+EDGE = option("--edge", [0.7, 1.15])
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
 
@@ -205,6 +212,29 @@ for _ in range(6):
         break
     cut.update(more)
 m_between = (m_eyes["Left"] + m_eyes["Right"]) / 2
+# The Meshy head as it was, to press the edge of the new face on to; and its
+# skin's usual colour, to tell the VRoid skin what to be.
+head_faces = [f for f in bm.faces if f.index in cut and root(f.verts[0].index) == body_piece]
+index_of, shell_points, shell_faces = {}, [], []
+for f in head_faces:
+    corners = []
+    for v in f.verts:
+        if v.index not in index_of:
+            index_of[v.index] = len(shell_points)
+            shell_points.append(v.co.copy())
+        corners.append(index_of[v.index])
+    shell_faces.append(corners)
+shell = BVHTree.FromPolygons(shell_points, shell_faces)
+paints = []
+for f in skin_faces:
+    uvs = [loop[uv0].uv for loop in f.loops]
+    mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
+    paints.append(paint_at(mid.x, mid.y))
+m_skin_colour = [round(float(c), 3) for c in np.median(np.array(paints), axis=0)]
+# Only the front of the head goes: the ears and the skin behind them stay.
+keep_behind = m_between.y + KEEP
+cut = {i for i in cut if root(bm.faces[i].verts[0].index) != body_piece
+       or bm.faces[i].calc_center_median().y < keep_behind}
 chin_faces = [f for f in skin_faces if abs(f.calc_center_median().x) < 0.012
               and f.calc_center_median().y < m_between.y + 0.02]
 m_chin = min(v.co.z for f in chin_faces for v in f.verts) if chin_faces else head_z
@@ -281,6 +311,33 @@ for block in blocks:
         block.data[index].co.y += back
 for index, back in lean.items():
     face.data.vertices[index].co.y += back
+# The edge of the face takes the Meshy head's own shape, so the two meet: the
+# features in the middle stay VRoid's, the jaw, cheeks and temples are pressed
+# on to where the Meshy skin was. Every blend shape moves by the same amount.
+apart = eye_at["Left"].x - eye_at["Right"].x
+middle = Vector((0.0, 0.0, m_between.z - 0.55 * apart))
+half_wide, half_up, half_down = 0.5 * m_width, 1.4 * apart, 1.0 * apart
+press = {}
+for v in face.data.vertices:
+    across = v.co.x / half_wide
+    tall = (v.co.z - middle.z) / (half_up if v.co.z > middle.z else half_down)
+    far = math.sqrt(across * across + tall * tall)
+    t = min(max((far - EDGE[0]) / (EDGE[1] - EDGE[0]), 0.0), 1.0)
+    t = max(t * t * (3.0 - 2.0 * t), 1.0 if v.co.y > keep_behind - 0.01 else 0.0)
+    if t <= 0.0:
+        continue
+    on, normal, _index, _distance = shell.find_nearest(v.co)
+    if on is None:
+        continue
+    # Past the cut the Meshy skin is still there: sit just under it.
+    under = normal * -0.003 if v.co.y > keep_behind - 0.01 else Vector((0.0, 0.0, 0.0))
+    press[v.index] = (on + under - v.co) * t
+for block in blocks:
+    for index, by in press.items():
+        block.data[index].co += by
+for index, by in press.items():
+    face.data.vertices[index].co += by
+
 # The VRoid face comes with its neck: the Meshy neck is kept, so that goes.
 neck_below = m_chin - 0.35 * (m_between.z - m_chin)
 trim = bmesh.new()
@@ -288,7 +345,7 @@ trim.from_mesh(face.data)
 # So does its scalp and the back of its head: the Meshy hair is kept, and the
 # face only has to fill where the Meshy skin was.
 bmesh.ops.delete(trim, geom=[v for v in trim.verts if v.co.z < neck_below or v.co.z > m_skin_top + 0.004
-                             or v.co.y > m_skin_back + 0.004], context="VERTS")
+                             or v.co.y > keep_behind + 0.02], context="VERTS")
 trim.to_mesh(face.data)
 trim.free()
 
@@ -339,6 +396,7 @@ for obj in list(bpy.data.objects):
 report = {
     "meshy": MESHY.replace("\\", "/"), "vroid": VROID.replace("\\", "/"),
     "scale": [round(v, 4) for v in scale], "extra_fit": FIT, "extra_move": MOVE,
+    "meshy_skin_colour": m_skin_colour, "pressed": len(press),
     "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
     "vroid_eyes_apart_fitted": round(eye_at["Left"].x - eye_at["Right"].x, 4),
     "meshy_eyes_apart": round(m_eyes["Left"].x - m_eyes["Right"].x, 4),

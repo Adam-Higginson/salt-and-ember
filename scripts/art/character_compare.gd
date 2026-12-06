@@ -8,7 +8,10 @@ extends Node3D
 ## [br][code]--shots=<folder>[/code] photographs everyone and quits;
 ## [br][code]--faces=name:Shape=1+Other=0.5,name2:...[/code] faces to
 ## photograph on a character whose mesh has blend shapes;
-## [br][code]--clips=Idle,Walk[/code] moves to photograph, part way through.
+## [br][code]--clips=Idle,Walk[/code] moves to photograph, part way through;
+## [br][code]--looks=left:20:0,up:0:10[/code] gazes to photograph on a
+## character with eye bones: degrees to its left, then degrees up;
+## [br][code]--turn=40[/code] also photographs the head turned that far.
 ## Without --shots it shows the characters in a row to look at.
 
 ## The three distances: how far in front of the face, the lens, and how far
@@ -19,6 +22,13 @@ const VIEWS: Dictionary[String, Vector3] = {
 	"play": Vector3(3.0, 60.0, 0.45),
 }
 const SIDES: Dictionary[String, float] = {"front": 0.0, "angle": 0.6}
+## Views taken once, of the neutral face, to judge the join: how far round, and
+## how far the camera drops below the face.
+const JOINS: Dictionary[String, Vector2] = {
+	"profile": Vector2(1.5, 0.0),
+	"behind": Vector2(2.4, 0.0),
+	"chin": Vector2(0.35, 0.3),
+}
 const FAR_OFF: Vector3 = Vector3(0.0, 0.0, 200.0)
 const SETTLE: int = 12
 
@@ -28,6 +38,7 @@ var _camera: Camera3D = null
 var _shown: int = 0
 var _view: String = "close"
 var _side: float = 0.0
+var _drop: float = 0.0
 
 
 func _ready() -> void:
@@ -38,6 +49,8 @@ func _ready() -> void:
 	var shots: String = ""
 	var faces: Dictionary[String, Dictionary] = {}
 	var clips: PackedStringArray = PackedStringArray(["Idle"])
+	var looks: Dictionary[String, Vector2] = {}
+	var turn: float = 0.0
 	for option: String in OS.get_cmdline_user_args():
 		if option.begins_with("--parts="):
 			paths = option.trim_prefix("--parts=").split(",")
@@ -47,6 +60,10 @@ func _ready() -> void:
 			faces = faces_from(option.trim_prefix("--faces="))
 		if option.begins_with("--clips="):
 			clips = option.trim_prefix("--clips=").split(",")
+		if option.begins_with("--looks="):
+			looks = looks_from(option.trim_prefix("--looks="))
+		if option.begins_with("--turn="):
+			turn = option.trim_prefix("--turn=").to_float()
 	_build_stage()
 	for path: String in paths:
 		var parts: CharacterParts = load(path) as CharacterParts
@@ -73,6 +90,7 @@ func _ready() -> void:
 		_view = "talk"
 		return
 	await _photograph(shots, faces, clips)
+	await _photograph_joins(shots, looks, turn)
 	get_tree().quit()
 
 
@@ -94,6 +112,38 @@ static func faces_from(text: String) -> Dictionary[String, Dictionary]:
 				weights[sides[0]] = sides[1].to_float() if sides.size() > 1 else 1.0
 		faces[halves[0]] = weights
 	return faces
+
+
+## Reads "left:20:0,up:0:10" into gazes: degrees to the character's left, then
+## degrees up.
+static func looks_from(text: String) -> Dictionary[String, Vector2]:
+	var looks: Dictionary[String, Vector2] = {}
+	for entry: String in text.split(",", false):
+		var parts: PackedStringArray = entry.split(":")
+		if parts.size() == 3:
+			looks[parts[0]] = Vector2(parts[1].to_float(), parts[2].to_float())
+	return looks
+
+
+## Turns a bone from its rest by degrees to the character's left and degrees
+## up, whichever way the bone's own axes lie. False if there is no such bone.
+static func turn_bone(person: CharacterModel, bone_name: StringName, left: float, up: float) -> bool:
+	var rig: Skeleton3D = person.skeleton
+	var bone: int = rig.find_bone(bone_name) if rig != null else -1
+	if bone < 0:
+		return false
+	var rest_global: Basis = rig.get_bone_global_rest(bone).basis.orthonormalized()
+	var wanted: Basis = Basis(Vector3.UP, deg_to_rad(left)) * Basis(Vector3.RIGHT, deg_to_rad(up))
+	var local: Basis = rest_global.inverse() * wanted * rest_global
+	var rest: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+	rig.set_bone_pose_rotation(bone, rest * local.get_rotation_quaternion())
+	return true
+
+
+## Points both eyes: degrees to the character's left, degrees up.
+static func set_gaze(person: CharacterModel, left: float, up: float) -> bool:
+	var moved: bool = turn_bone(person, &"LeftEye", left, up)
+	return turn_bone(person, &"RightEye", left, up) and moved
 
 
 ## Every blend shape on a character's meshes, by name.
@@ -184,6 +234,36 @@ func _photograph(folder: String, faces: Dictionary[String, Dictionary],
 				await _save(folder, "%s_move_%s_%d" % [tag, clip, roundi(at * 100.0)])
 
 
+# The join, the gaze and the turned head: once each, on the neutral face.
+func _photograph_joins(folder: String, looks: Dictionary[String, Vector2], turn: float) -> void:
+	for index: int in _people.size():
+		_show(index)
+		var person: CharacterModel = _people[index]
+		var tag: String = _names[index]
+		person.hold(&"Idle", 0.5)
+		set_face(person, {})
+		_view = "close"
+		for join: String in JOINS:
+			_side = JOINS[join].x
+			_drop = JOINS[join].y
+			await _settle()
+			await _save(folder, "%s_join_%s" % [tag, join])
+		_drop = 0.0
+		_side = 0.0
+		for look: String in looks:
+			if not set_gaze(person, looks[look].x, looks[look].y):
+				break
+			await _settle()
+			await _save(folder, "%s_look_%s" % [tag, look])
+		set_gaze(person, 0.0, 0.0)
+		if turn != 0.0 and turn_bone(person, &"Head", turn, 0.0):
+			for side: String in SIDES:
+				_side = SIDES[side]
+				await _settle()
+				await _save(folder, "%s_turn_%s" % [tag, side])
+			turn_bone(person, &"Head", 0.0, 0.0)
+
+
 func _show(index: int) -> void:
 	_shown = index
 	for other: int in _people.size():
@@ -208,7 +288,7 @@ func _aim_camera() -> void:
 		face = Vector3(0.0, face.y, 0.0)
 	_camera.fov = view.y
 	_camera.global_position = face + Vector3(sin(_side), 0.03, -cos(_side)) * view.x \
-			+ Vector3(0.0, 0.05, 0.0)
+			+ Vector3(0.0, 0.05 - _drop, 0.0)
 	_camera.look_at(face - Vector3(0.0, view.z, 0.0))
 
 
