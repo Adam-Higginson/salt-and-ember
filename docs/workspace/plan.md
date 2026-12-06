@@ -109,10 +109,10 @@ This is recorded with screenshots as evidence that the parts work together. Afte
 
 **Result (5 Dec 2026, on `main` after #404, at half width):** all seven steps pass. The screenshots are `acc-*.png` in the notes folder (`workspace/shots/356/`).
 - **Step 2:** a conversation's camera cuts set the order of shots, and a timeline holds one shot's moves.
-- **Not verified:**
-  - the performance preview (the test worktree has no art);
-  - walking up to the quest's interaction point in the game;
-  - a real checkpoint, which is refused outside the Studio workspace, as designed.
+- **Not repeated in the walk, but shown in their own increments:**
+  - the performance preview needs the art, which the walk's worktree didn't have. It was shown with the art in #351 (`shots/351/16-preview-sitting-half.png`);
+  - walking up to the quest's interaction point in the game was shown in #354 (`shots/354/game-01-stage-two-at-the-crate.png`).
+- **Not verified:** a real checkpoint, which is refused outside the Studio workspace, as designed. F7/F8 and Studio's checkpoint and Get updates have yet to be tried in the user's own workspace.
 - **Start-up:** the panel opens in about 0.48 s, down from about 1.4 s (the budget is 0.5 s).
 - **Found on the walk:** a save in Godot drops nodes and overrides inside an instanced scene that has no `[editable path=...]` line. #405 fixes the workshop, cove and sea. Six more scenes have the same pattern and wait for a decision.
 - **Left for the user to decide:** these are outside the agreed design.
