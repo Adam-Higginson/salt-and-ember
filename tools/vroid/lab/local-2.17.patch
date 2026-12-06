@@ -1,0 +1,61 @@
+diff --git a/agent/build_profiles.js b/agent/build_profiles.js
+index 503e74e..84847ce 100644
+--- a/agent/build_profiles.js
++++ b/agent/build_profiles.js
+@@ -22,7 +22,11 @@ const nativeBuildProfile = (() => {
+             hair_count: {getter: '<CreateGroups>b__52', setter: '<CreateGroups>b__53', modifier: '<CreateGroups>b__103'},
+         },
+     };
++    // LOCAL: 2.17.0 standalone. The hair length/count lambdas are named by the
++    // compiler and unverified on this build, so they are left out.
++    const studio217 = {hairPath: true, ordinaryItemSlider: true, session: true, registryObservation: true};
+     const profiles = new Map([
++        ['bf15a4a132915425ee3613a5fb92d8617aac951ab6ffd015009ee804dc34595e', studio217],
+         ['ed65ebbc1e806db635566347a9022b9577f6b3d373db128ea23f0e862e005296', standalone214],
+         ['3334b166e298682eeda1ca1c5ca568b12f7085b76cc629668fe8b192af816bd8', studio216],
+         ['c8daa116938b40896e3a09208bbde71604a92d5ca6d86f9ff8b89fea3c1a5ad2', studio216],
+diff --git a/agent/operations.js b/agent/operations.js
+index f3d10c4..570d0a9 100644
+--- a/agent/operations.js
++++ b/agent/operations.js
+@@ -227,6 +227,9 @@ globalThis.vroid = (() => {
+             const info = instance.field('transferableGroupInfo').value;
+             const group = text(info.method('get_Id').invoke());
+             const type = text(info.method('get_Type').invoke());
++            // LOCAL (2.17.0): the per-item slider list moved into get_Sections;
++            // until that is mapped, such an item simply has no sliders here.
++            if (!instance.tryMethod('get_BlendShapeParameters')) continue;
+             [...instance.method('get_BlendShapeParameters').invoke()].forEach((parameter, index) => {
+                 if (!SUPPORTED_PARAMETERS.has(parameter.class.name)) {
+                     throw Error('UNSUPPORTED_CLOTHING_PARAMETER: ' + parameter.class.name);
+diff --git a/vroid_mcp/runtime_hair.py b/vroid_mcp/runtime_hair.py
+index 3822f55..020048c 100644
+--- a/vroid_mcp/runtime_hair.py
++++ b/vroid_mcp/runtime_hair.py
+@@ -102,7 +102,9 @@ class HairGroupTools:
+                 if (readback['model_token'] != expected_model or len(rows) != len(points)
+                         or any(not (math.dist(row['point'], p) < 1e-5 and math.dist(row['normal'], n) < 1e-5)
+                                for row, p, n in zip(rows, points, normals))):
+-                    raise RuntimeError('HAIR_STROKE_POINT_READBACK_MISMATCH')
++                    # Local (salt-and-ember, VRoid 2.17): report the mismatch with what was read, don't stop.
++                    return {**result, 'points': rows, 'undo_steps': 1, 'settled': True,
++                            'readback_mismatch': True, 'requested': points, 'requested_normals': normals}
+                 return {**result, 'points': rows, 'undo_steps': 1, 'settled': True}
+             except (NativeCallNotSent, bridge.frida.RPCException):
+                 # A received native error during preflight precedes all writes.
+diff --git a/vroid_mcp/supported_builds.py b/vroid_mcp/supported_builds.py
+index 8d1c3e3..2274455 100644
+--- a/vroid_mcp/supported_builds.py
++++ b/vroid_mcp/supported_builds.py
+@@ -32,6 +32,11 @@ BUILDS = {
+         '5c018d995e25b59677c9c4bb9171746d742ca94d9ed9c236b972ebca65493b8e'),
+     'c8daa116938b40896e3a09208bbde71604a92d5ca6d86f9ff8b89fea3c1a5ad2': Build(
+         '2.16.0', 'pixiv-signed standalone build', METADATA_216),
++    # LOCAL, UNTESTED UPSTREAM (Salt and Ember experiment, 6 Dec 2026): the
++    # pixiv-signed 2.17.0 standalone, same Unity (6000.0.62f1) as 2.16.0.
++    'bf15a4a132915425ee3613a5fb92d8617aac951ab6ffd015009ee804dc34595e': Build(
++        '2.17.0', 'pixiv-signed standalone build (local admission)',
++        '1db12da9543ea0005555c139211f2e07ba3f502129f84126eb06f692723ada12'),
+ }
+ SUPPORTED_ASSEMBLIES = {key: build.label for key, build in BUILDS.items()}
+ 

@@ -1,0 +1,6 @@
+[{"name":"colorize","as":"shirt","arguments":{"target":"texture","color":[0.82,0.72,0.56],"group_id":"c05340b8dde3bace139ce32bcf7a38c3111685f1.transferablegroup","mode":"multiply"}},
+ {"name":"colorize","as":"legs","arguments":{"target":"texture","color":[0.40,0.25,0.16],"group_id":"a1e874d7c433940a3d0f874e528934064ade280d.transferablegroup","mode":"colorize"}},
+ {"name":"colorize","as":"boots","arguments":{"target":"texture","color":[0.50,0.30,0.17],"group_id":"03acbe1f0bcaac714ee3ff3dcbee395e71ffea4a.transferablegroup","mode":"colorize"}},
+ {"name":"capture_review","as":"review","arguments":{"label":"v08","size":768}},
+ {"name":"save_as","arguments":{"filename":"boy_08_colour.vroid"}},
+ {"name":"export_vrm","as":"export","arguments":{"filename":"boy_08_colour.vrm","version":1,"title":"boy_08_colour","author":"salt-and-ember"}}]

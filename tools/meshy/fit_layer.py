@@ -149,6 +149,10 @@ for group in body.vertex_groups:
         posed.vertex_groups.new(name=group.name)
 
 body_top = max(p.z for p in world_points(posed))
+# A body with other proportions (a child's big head) gives the height its
+# trunk and legs would have on the body the bands were measured on.
+if "--body-height" in sys.argv:
+    body_top = float(sys.argv[sys.argv.index("--body-height") + 1])
 scale_to_body = body_top / BODY_HEIGHT
 low, high = (h * scale_to_body for h in settings["band"])
 

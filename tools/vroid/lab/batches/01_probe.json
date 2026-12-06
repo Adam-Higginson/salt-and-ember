@@ -1,0 +1,8 @@
+[
+ {"name":"inspect_native_api","arguments":{"class_name":"VRoid.Studio.ClothingEditor.InstanceItem.ViewModel.InstanceItemViewModel"},"as":"instance_item"},
+ {"name":"list_face_params","as":"face"},
+ {"name":"list_body_params","as":"body"},
+ {"name":"list_expressions","as":"expressions"},
+ {"name":"screenshot","arguments":{"view":"front"},"as":"shot_front"},
+ {"name":"screenshot","arguments":{"view":"full_front"},"as":"shot_full"}
+]

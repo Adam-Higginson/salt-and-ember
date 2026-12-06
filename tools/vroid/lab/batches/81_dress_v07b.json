@@ -1,0 +1,10 @@
+[{"name":"apply_clothing_preset","as":"top","arguments":{"preset_id":"clothing/Tops/c05340b8dde3bace139ce32bcf7a38c3111685f1.transferablegroup"}},
+ {"name":"apply_clothing_preset","as":"legs","arguments":{"preset_id":"clothing/Bottoms/a1e874d7c433940a3d0f874e528934064ade280d.transferablegroup"}},
+ {"name":"apply_clothing_preset","as":"boots","arguments":{"preset_id":"clothing/Shoes/03acbe1f0bcaac714ee3ff3dcbee395e71ffea4a.transferablegroup"}},
+ {"name":"apply_hair_preset","as":"hairback","arguments":{"preset_id":"hair/HairBack/47e025a457f4d622e7b969d07c175161250804f9.transferablegroup"}},
+ {"name":"apply_hair_preset","as":"hairbase","arguments":{"preset_id":"hair/BaseHair/7d993f4ae979ad250dab513e2b6de1169a866e5e.transferablegroup"}},
+ {"name":"apply_hair_preset","as":"tufts","arguments":{"preset_id":"hair/HairHanege/762851eefbe6edc940b60a90065cbc3ac845d8ce.transferablegroup"}},
+ {"name":"capture_review","as":"review","arguments":{"label":"v07b","size":768}},
+ {"name":"list_groups","as":"groups"},
+ {"name":"list_texture_regions","as":"regions"},
+ {"name":"save_as","arguments":{"filename":"boy_07b_dressed.vroid"}}]

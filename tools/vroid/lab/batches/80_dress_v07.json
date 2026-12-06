@@ -1,0 +1,8 @@
+[{"name":"apply_clothing_preset","as":"top","arguments":{"preset_id":"clothing/Tops/e5c66d31f7619baff742def8054b98e4a555dd9f.transferablegroup"}},
+ {"name":"apply_clothing_preset","as":"legs","arguments":{"preset_id":"clothing/Bottoms/a1e874d7c433940a3d0f874e528934064ade280d.transferablegroup"}},
+ {"name":"apply_clothing_preset","as":"boots","arguments":{"preset_id":"clothing/Shoes/03acbe1f0bcaac714ee3ff3dcbee395e71ffea4a.transferablegroup"}},
+ {"name":"apply_hair_preset","as":"hair","arguments":{"preset_id":"hair/HairSet/8a83003ec15bb74e572309ba82178ce493569882.transferablegroup"}},
+ {"name":"capture_review","as":"review","arguments":{"label":"v07a","size":768}},
+ {"name":"list_clothing_params","as":"cparams"},
+ {"name":"list_parameters","as":"colors","arguments":{"domain":"colors"}},
+ {"name":"save_as","arguments":{"filename":"boy_07a_dressed.vroid"}}]

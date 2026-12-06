@@ -1,0 +1,74 @@
+[
+ {
+  "name": "set_body_params",
+  "as": "body",
+  "arguments": {
+   "changes": [
+    {
+     "id": "body/WholeBody/003",
+     "value": 0.12
+    },
+    {
+     "id": "body/WholeBody/004",
+     "value": 0.05
+    },
+    {
+     "id": "body/WholeBody/001",
+     "value": -1.0
+    },
+    {
+     "id": "body/WholeBody/011",
+     "value": -0.55
+    },
+    {
+     "id": "body/WholeBody/006",
+     "value": -0.25
+    },
+    {
+     "id": "body/WholeBody/021",
+     "value": -0.3
+    },
+    {
+     "id": "body/WholeBody/016",
+     "value": -0.2
+    },
+    {
+     "id": "body/WholeBody/018",
+     "value": 0.15
+    },
+    {
+     "id": "body/WholeBody/022",
+     "value": 0.25
+    },
+    {
+     "id": "body/WholeBody/019",
+     "value": -0.2
+    }
+   ]
+  }
+ },
+ {
+  "name": "capture_review",
+  "as": "review",
+  "arguments": {
+   "label": "v06",
+   "size": 768
+  }
+ },
+ {
+  "name": "save_as",
+  "arguments": {
+   "filename": "boy_06_body.vroid"
+  }
+ },
+ {
+  "name": "export_vrm",
+  "as": "export",
+  "arguments": {
+   "filename": "boy_06_body.vrm",
+   "version": 1,
+   "title": "boy_06_body",
+   "author": "salt-and-ember"
+  }
+ }
+]

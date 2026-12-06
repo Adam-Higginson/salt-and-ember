@@ -44,6 +44,19 @@ func test_every_surface_shares_one_outline_drawn_after_it() -> void:
 	assert_float(thickness).is_equal_approx(2.5, 0.0001)
 
 
+func test_paint_with_holes_never_gets_an_outline_even_when_the_style_is_applied_again() -> void:
+	var style: CharacterStyle = CharacterStyle.new()
+	var sheet: StandardMaterial3D = _painted()
+	sheet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	var material: ShaderMaterial = style.make_material(sheet)
+	assert_object(material.next_pass).is_null()
+
+	# A setting changes while the model is loaded: the style is written in again.
+	style.apply(material)
+	assert_object(material.next_pass).is_null()
+
+
 func test_without_an_outline_nothing_is_drawn_after_it() -> void:
 	var style: CharacterStyle = CharacterStyle.new()
 	style.outline = false

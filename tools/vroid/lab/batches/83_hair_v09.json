@@ -1,0 +1,7 @@
+[{"name":"apply_hair_preset","as":"notufts","arguments":{"preset_id":"hair/HairHanege/none"}},
+ {"name":"apply_hair_preset","as":"front","arguments":{"preset_id":"hair/HairFront/3511caeb07592f6d54c655ac14e31d2b61c414cc.transferablegroup"}},
+ {"name":"apply_hair_preset","as":"base","arguments":{"preset_id":"hair/BaseHair/d8d382c3db3c9cd152984b130070cb52c7492f98.transferablegroup"}},
+ {"name":"colorize","as":"legs","arguments":{"target":"texture","color":[0.30,0.19,0.13],"group_id":"a1e874d7c433940a3d0f874e528934064ade280d.transferablegroup","mode":"colorize"}},
+ {"name":"capture_review","as":"review","arguments":{"label":"v09","size":768}},
+ {"name":"save_as","arguments":{"filename":"boy_09_hair.vroid"}},
+ {"name":"export_vrm","as":"export","arguments":{"filename":"boy_09_hair.vrm","version":1,"title":"boy_09_hair","author":"salt-and-ember"}}]

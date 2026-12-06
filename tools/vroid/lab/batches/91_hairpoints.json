@@ -1,0 +1,5 @@
+[{"name":"list_hair_nodes","as":"back","arguments":{"category":"HairBack"}},
+ {"name":"list_hair_strand_points","as":"p1","arguments":{"category":"HairBack","node_id":{"$from":"back","path":["nodes",1,"id"]}}},
+ {"name":"list_hair_strand_points","as":"p2","arguments":{"category":"HairBack","node_id":{"$from":"back","path":["nodes",4,"id"]}}},
+ {"name":"list_hair_nodes","as":"front","arguments":{"category":"HairFront"}},
+ {"name":"list_hair_strand_points","as":"f1","arguments":{"category":"HairFront","node_id":{"$from":"front","path":["nodes",1,"id"]}}}]

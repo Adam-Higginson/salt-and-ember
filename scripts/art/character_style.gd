@@ -138,6 +138,11 @@ func make_material(source: BaseMaterial3D) -> ShaderMaterial:
 		material.set_shader_parameter(&"albedo_color", source.albedo_color)
 		if source.albedo_texture != null:
 			material.set_shader_parameter(&"albedo_texture", source.albedo_texture)
+	if source != null and source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		# Paint with holes in it: drawn only where it isn't clear, and with no
+		# outline (the outline would be drawn round the whole sheet). apply()
+		# keeps it that way each time the style changes.
+		material.set_shader_parameter(&"cutout", true)
 	apply(material)
 	return material
 
@@ -159,7 +164,8 @@ func apply(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"rim_strength", rim_strength)
 	material.set_shader_parameter(&"rim_width", rim_width)
 	material.set_shader_parameter(&"rim_color", rim_color)
-	material.next_pass = outline_material() if outline else null
+	var holes: bool = material.get_shader_parameter(&"cutout") == true
+	material.next_pass = outline_material() if outline and not holes else null
 
 
 ## The outline drawn after every stylised surface, with this style's settings.

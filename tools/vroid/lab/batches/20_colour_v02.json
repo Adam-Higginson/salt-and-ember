@@ -1,0 +1,144 @@
+[
+ {
+  "name": "set_parameters",
+  "as": "colours",
+  "arguments": {
+   "domain": "colors",
+   "changes": [
+    {
+     "id": "colors/FaceSkin/MainColor",
+     "value": [
+      0.8,
+      0.57,
+      0.4,
+      1
+     ]
+    },
+    {
+     "id": "colors/FaceSkin/ShadowColor",
+     "value": [
+      0.62,
+      0.37,
+      0.26,
+      1
+     ]
+    },
+    {
+     "id": "colors/FaceSkin/HighlightColor",
+     "value": [
+      0.9,
+      0.72,
+      0.56,
+      1
+     ]
+    },
+    {
+     "id": "colors/Iris/BothEyes",
+     "value": [
+      0.27,
+      0.55,
+      0.66,
+      1
+     ]
+    },
+    {
+     "id": "colors/Eyebrow/Color",
+     "value": [
+      0.24,
+      0.13,
+      0.08,
+      1
+     ]
+    },
+    {
+     "id": "colors/Eyeline/Color",
+     "value": [
+      0.18,
+      0.1,
+      0.07,
+      1
+     ]
+    },
+    {
+     "id": "colors/Eyelash/Color",
+     "value": [
+      0.18,
+      0.1,
+      0.07,
+      1
+     ]
+    },
+    {
+     "id": "colors/MouthLine/Color",
+     "value": [
+      0.45,
+      0.2,
+      0.16,
+      1
+     ]
+    },
+    {
+     "id": "colors/Hair/All",
+     "value": [
+      0.3,
+      0.17,
+      0.1,
+      1
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "set_face_params",
+  "as": "face",
+  "arguments": {
+   "changes": [
+    {
+     "id": "face/FaceSet/084",
+     "value": 0.8
+    },
+    {
+     "id": "face/FaceSet/082",
+     "value": -1.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "set_body_params",
+  "as": "body",
+  "arguments": {
+   "changes": [
+    {
+     "id": "body/WholeBody/003",
+     "value": 0.3
+    }
+   ]
+  }
+ },
+ {
+  "name": "capture_review",
+  "as": "review",
+  "arguments": {
+   "label": "v02",
+   "size": 768
+  }
+ },
+ {
+  "name": "save_as",
+  "arguments": {
+   "filename": "boy_02_colour.vroid"
+  }
+ },
+ {
+  "name": "export_vrm",
+  "as": "export",
+  "arguments": {
+   "filename": "boy_02_colour.vrm",
+   "version": 1,
+   "title": "boy_02_colour",
+   "author": "salt-and-ember"
+  }
+ }
+]

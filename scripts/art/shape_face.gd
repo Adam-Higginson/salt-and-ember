@@ -1,0 +1,232 @@
+class_name ShapeFace
+extends Node
+## Moves a face made of blend shapes (#409, the VRoid head on a Meshy body):
+## it blinks, lets the eyes drift, and wears a mood that follows what the
+## character is doing (a cut of the knife, a dodge, something held up).
+## Put one beside a [CharacterModel] and point [member model] at it. On a
+## character whose meshes have none of these shapes it does nothing.
+
+## The moods, and the blend shape each one is.
+const MOODS: Dictionary[StringName, StringName] = {
+	&"joy": &"Fcl_ALL_Joy",
+	&"fun": &"Fcl_ALL_Fun",
+	&"sorrow": &"Fcl_ALL_Sorrow",
+	&"angry": &"Fcl_ALL_Angry",
+	&"surprised": &"Fcl_ALL_Surprised",
+}
+## The shape that shuts the eyes.
+const BLINK_SHAPE: StringName = &"Fcl_EYE_Close"
+## Moods that shut or narrow the eyes themselves: a blink on top would
+## push the lids through the cheek, so it's held back by the mood's weight.
+const EYES_OWN: Array[StringName] = [&"joy", &"fun"]
+## The eye bones, and how far they drift, in degrees.
+const EYE_BONES: Array[StringName] = [&"LeftEye", &"RightEye"]
+const WANDER: Vector2 = Vector2(7.0, 3.0)
+## The demo's keys: a mood on each, and 0 for none.
+const DEMO_KEYS: Dictionary[Key, StringName] = {
+	KEY_1: &"joy",
+	KEY_2: &"fun",
+	KEY_3: &"sorrow",
+	KEY_4: &"angry",
+	KEY_5: &"surprised",
+	KEY_0: &"",
+}
+
+## The character whose face it is.
+@export var model: CharacterModel
+## Seconds between blinks: the least and the most.
+@export var blink_every: Vector2 = Vector2(2.2, 5.5)
+## Seconds a mood takes to come or go.
+@export var mood_seconds: float = 0.18
+## Seconds between the small smiles of a character standing idle: the least
+## and the most. Each lasts [member smile_seconds].
+@export var smile_every: Vector2 = Vector2(6.0, 12.0)
+@export var smile_seconds: float = 2.5
+## Lets the number keys set a mood, to try the face by hand, and 9 swap
+## the twins.
+@export var demo_keys: bool = false
+## Seeds the blinks and the drifting, so tests can repeat them.
+@export var chance_seed: int = 0:
+	set(value):
+		chance_seed = value
+		_chance.seed = value
+
+## Each mood's weight now.
+var weights: Dictionary[StringName, float] = {}
+## How shut the eyes are now by blinking, 0 to 1.
+var lid: float = 0.0
+## A mood asked for by hand ([method express]): it wins over what the
+## character is doing until it is cleared with an empty name.
+var asked: StringName = &""
+var asked_weight: float = 1.0
+
+var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
+var _blink_at: float = -1.0
+var _next_blink: float = 2.0
+var _next_smile: float = 4.0
+var _smile_left: float = 0.0
+var _gaze: Vector2 = Vector2.ZERO
+var _gaze_wanted: Vector2 = Vector2.ZERO
+var _next_gaze: float = 1.0
+var _rig: Skeleton3D = null
+var _meshes: Array[MeshInstance3D] = []
+var _shapes: Array[Dictionary] = []
+
+
+func _init() -> void:
+	for mood: StringName in MOODS:
+		weights[mood] = 0.0
+
+
+func _process(delta: float) -> void:
+	if model == null:
+		return
+	var mood: StringName = asked
+	var weight: float = asked_weight
+	if mood == &"":
+		_smile_left = maxf(_smile_left - delta, 0.0)
+		if model.pose == CharacterModel.Pose.IDLE and model.hold_up <= 0.0:
+			_next_smile -= delta
+			if _next_smile <= 0.0:
+				_next_smile = _chance.randf_range(smile_every.x, smile_every.y)
+				_smile_left = smile_seconds
+		mood = mood_for(model.pose, model.hold_up > 0.0, _smile_left > 0.0)
+		weight = strength_for(model.pose, model.hold_up > 0.0)
+	advance(delta, mood, weight)
+	_find_face()
+	_show()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if not demo_keys or key == null or not key.pressed or key.echo:
+		return
+	if DEMO_KEYS.has(key.keycode):
+		express(DEMO_KEYS[key.keycode])
+	elif key.keycode == KEY_9:
+		# The other twin, to compare the two faces in the same place.
+		var girl: bool = Game.look == PlayerLook.Body.GIRL
+		Game.set_look(PlayerLook.Body.BOY if girl else PlayerLook.Body.GIRL)
+
+
+## Wears [param mood] (one of [constant MOODS]) at [param weight] until told
+## otherwise; an empty name goes back to following what the character does.
+func express(mood: StringName, weight: float = 1.0) -> void:
+	asked = mood if MOODS.has(mood) else &""
+	asked_weight = clampf(weight, 0.0, 1.0)
+
+
+## The mood a character wears for what it is doing; empty for none.
+static func mood_for(pose: CharacterModel.Pose, holding_up: bool, smiling: bool) -> StringName:
+	if holding_up:
+		return &"joy"
+	match pose:
+		CharacterModel.Pose.STRIKE, CharacterModel.Pose.CHARGE, CharacterModel.Pose.PARRY:
+			return &"angry"
+		CharacterModel.Pose.DODGE:
+			return &"surprised"
+		CharacterModel.Pose.RECOVER:
+			return &"fun"
+	return &"fun" if smiling else &""
+
+
+## How strongly that mood is worn, 0 to 1.
+static func strength_for(pose: CharacterModel.Pose, holding_up: bool) -> float:
+	if holding_up:
+		return 1.0
+	match pose:
+		CharacterModel.Pose.STRIKE, CharacterModel.Pose.CHARGE:
+			return 0.85
+		CharacterModel.Pose.DODGE:
+			return 0.8
+		CharacterModel.Pose.PARRY:
+			return 0.5
+	return 0.55
+
+
+## Moves the numbers on by [param delta] seconds: [param mood] eases towards
+## [param weight] and every other mood away, and the blinks come and go.
+func advance(delta: float, mood: StringName, weight: float) -> void:
+	var step: float = delta / maxf(mood_seconds, 0.001)
+	for each: StringName in MOODS:
+		var wanted: float = weight if each == mood else 0.0
+		weights[each] = move_toward(weights[each], wanted, step)
+	if _blink_at >= 0.0:
+		_blink_at += delta
+		lid = FaceRig.blink_amount(_blink_at)
+		if _blink_at > FaceRig.BLINK_SHUT + FaceRig.BLINK_HELD + FaceRig.BLINK_OPEN:
+			_blink_at = -1.0
+			lid = 0.0
+	else:
+		_next_blink -= delta
+		if _next_blink <= 0.0:
+			blink()
+	_next_gaze -= delta
+	if _next_gaze <= 0.0:
+		_next_gaze = _chance.randf_range(0.8, 2.6)
+		_gaze_wanted = Vector2(_chance.randf_range(-1.0, 1.0), _chance.randf_range(-1.0, 1.0)) * WANDER
+	_gaze = _gaze.lerp(_gaze_wanted, clampf(delta * 14.0, 0.0, 1.0))
+
+
+## Blinks now.
+func blink() -> void:
+	_blink_at = 0.0
+	_next_blink = _chance.randf_range(blink_every.x, blink_every.y)
+
+
+## How far the blink shape is on now: the blink, held back by the moods that
+## narrow the eyes themselves.
+func blink_weight() -> float:
+	var own: float = 0.0
+	for mood: StringName in EYES_OWN:
+		own = maxf(own, weights[mood])
+	return lid * (1.0 - own)
+
+
+# The meshes with the face's shapes, looked for again when the character is rebuilt.
+func _find_face() -> void:
+	if model.skeleton == _rig and (_rig == null or not _meshes.is_empty()):
+		return
+	_rig = model.skeleton
+	_meshes.clear()
+	_shapes.clear()
+	if _rig == null:
+		return
+	for child: Node in _rig.get_children():
+		var mesh_node: MeshInstance3D = child as MeshInstance3D
+		if mesh_node == null or not mesh_node.mesh is ArrayMesh:
+			continue
+		var found: Dictionary[StringName, int] = {}
+		for shape: StringName in MOODS.values() + [BLINK_SHAPE]:
+			var index: int = mesh_node.find_blend_shape_by_name(shape)
+			if index >= 0:
+				found[shape] = index
+		if not found.is_empty():
+			_meshes.append(mesh_node)
+			_shapes.append(found)
+
+
+func _show() -> void:
+	for at: int in _meshes.size():
+		var mesh_node: MeshInstance3D = _meshes[at]
+		if not is_instance_valid(mesh_node):
+			_rig = null
+			return
+		var found: Dictionary[StringName, int] = _shapes[at]
+		for mood: StringName in MOODS:
+			if found.has(MOODS[mood]):
+				mesh_node.set_blend_shape_value(found[MOODS[mood]], weights[mood])
+		if found.has(BLINK_SHAPE):
+			mesh_node.set_blend_shape_value(found[BLINK_SHAPE], blink_weight())
+	if _rig == null or _meshes.is_empty():
+		return
+	for bone_name: StringName in EYE_BONES:
+		var bone: int = _rig.find_bone(bone_name)
+		if bone < 0:
+			continue
+		# Turned from rest about the character's own up and side, whichever way the bone's axes lie.
+		var rest_global: Basis = _rig.get_bone_global_rest(bone).basis.orthonormalized()
+		var wanted: Basis = Basis(Vector3.UP, deg_to_rad(_gaze.x)) * Basis(Vector3.RIGHT, deg_to_rad(_gaze.y))
+		var local: Basis = rest_global.inverse() * wanted * rest_global
+		var rest: Quaternion = _rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+		_rig.set_bone_pose_rotation(bone, rest * local.get_rotation_quaternion())

@@ -1,0 +1,9 @@
+[{"name":"set_face_params","as":"face","arguments":{"changes":[
+ {"id":"face/FaceSet/037","value":1.0},{"id":"face/FaceSet/030","value":0.8},
+ {"id":"face/FaceSet/034","value":1.0},{"id":"face/FaceSet/036","value":0.6},{"id":"face/FaceSet/031","value":0.5},
+ {"id":"face/FaceSet/015","value":0.6},{"id":"face/FaceSet/012","value":0.35},
+ {"id":"face/FaceSet/082","value":0.6},{"id":"face/FaceSet/079","value":0.7},
+ {"id":"face/FaceSet/001","value":-0.1}]}},
+ {"name":"capture_review","as":"review","arguments":{"label":"b03","size":768}},
+ {"name":"save_as","arguments":{"filename":"bell_03.vroid"}},
+ {"name":"export_vrm","as":"export","arguments":{"filename":"bell_03.vrm","version":1,"title":"bell_03","author":"salt-and-ember"}}]
