@@ -39,6 +39,8 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 MESHY, VROID, OUT = (os.path.abspath(p) for p in argv[:3])
@@ -256,9 +258,75 @@ for i, (ra, a) in enumerate(round_ones):
         off = abs(a.x + b.x) + abs(a.z - b.z) + abs(a.y - b.y)
         if a.x * b.x < 0 and abs(a.x - b.x) > 0.03 and off < 0.01 and sizes[ra] + sizes[rb] > most:
             most, eye_pieces = sizes[ra] + sizes[rb], {ra, rb}
-if not eye_pieces:
-    raise SystemExit("no eyeballs found on the Meshy head")
-eye_mids = [(boxes[r][0] + boxes[r][1]) / 2 for r in eye_pieces]
+EYES_AT = option("--eyes", "")
+if eye_pieces:
+    eye_mids = [(boxes[r][0] + boxes[r][1]) / 2 for r in eye_pieces]
+else:
+    # No eyeballs: the eyes are painted on. The head is looked at from the front, one
+    # ray every 2 mm, and the eyes are the level pair of dark marks with skin either side.
+    seen_from_front = BVHTree.FromPolygons(at, [[v.index for v in f.verts] for f in bm.faces])
+    crown_at = max(p.z for p in at)
+    STEP = 0.002
+    columns = [(i - 70) * STEP for i in range(141)]
+    rows = [head_z + j * STEP for j in range(int((crown_at - head_z) / STEP) + 1)]
+    value_at = np.zeros((len(rows), len(columns)), dtype=np.float32)
+    warm_at = np.zeros((len(rows), len(columns)), dtype=bool)
+    depth_at = np.zeros((len(rows), len(columns)), dtype=np.float32)
+    for j, z in enumerate(rows):
+        for i, x in enumerate(columns):
+            hit, _normal, index, _far = seen_from_front.ray_cast(Vector((x, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+            if hit is None:
+                continue
+            f = bm.faces[index]
+            shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+            uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+            r, g, b = atlas[min(max(int(uv.y * tall), 0), tall - 1), min(max(int(uv.x * wide), 0), wide - 1), :3]
+            value_at[j, i] = max(r, g, b)
+            warm_at[j, i] = max(r, g, b) > 0.45 and r > b * 1.25
+            depth_at[j, i] = hit.y
+    dark = np.zeros_like(warm_at)
+    for j in range(len(rows)):
+        skin_here = np.nonzero(warm_at[j])[0]
+        if len(skin_here) > 8:
+            dark[j, skin_here[0]:skin_here[-1]] = (value_at[j, skin_here[0]:skin_here[-1]] < 0.3)                 & (value_at[j, skin_here[0]:skin_here[-1]] > 0.0)
+    marks, label = [], np.zeros(dark.shape, dtype=np.int32)
+    for j, i in zip(*np.nonzero(dark)):
+        if label[j, i]:
+            continue
+        stack, cells = [(j, i)], []
+        label[j, i] = len(marks) + 1
+        while stack:
+            cj, ci = stack.pop()
+            cells.append((cj, ci))
+            for nj, ni in ((cj + 1, ci), (cj - 1, ci), (cj, ci + 1), (cj, ci - 1)):
+                if 0 <= nj < dark.shape[0] and 0 <= ni < dark.shape[1] and dark[nj, ni] and not label[nj, ni]:
+                    label[nj, ni] = len(marks) + 1
+                    stack.append((nj, ni))
+        marks.append(cells)
+    spots_found = []
+    for cells in marks:
+        if 3 <= len(cells) <= 150:
+            js, is_ = np.array([c[0] for c in cells]), np.array([c[1] for c in cells])
+            spots_found.append((columns[int(round(is_.mean()))], rows[int(round(js.mean()))],
+                                float(np.median(depth_at[js, is_])), len(cells)))
+    pairs = []
+    for n, a in enumerate(spots_found):
+        for b in spots_found[n + 1:]:
+            level = abs(a[1] - b[1]) < 0.008 and abs(a[0] + b[0]) < 0.012 and 0.03 < abs(a[0] - b[0]) < 0.1                 and abs(a[2] - b[2]) < 0.012
+            high_enough = (a[1] - head_z) > 0.3 * (crown_at - head_z)
+            if level and high_enough and a[0] * b[0] < 0:
+                pairs.append(((a[1] + b[1]) / 2, a, b))
+    if EYES_AT:
+        ex, ez = (float(c) for c in EYES_AT.split(","))
+        hit = seen_from_front.ray_cast(Vector((ex, -1.0, ez)), Vector((0.0, 1.0, 0.0)))[0]
+        eye_mids = [Vector((side * ex, hit.y, ez)) for side in (1.0, -1.0)]
+    elif pairs:
+        # Brows are a level pair too: the eyes are the lower one.
+        _height, a, b = min(pairs, key=lambda pair: pair[0])
+        eye_mids = [Vector((a[0], a[2], a[1])), Vector((b[0], b[2], b[1]))]
+    else:
+        raise SystemExit("no eyes found on the Meshy head: give them with --eyes x,z (metres)")
+    print("painted eyes at", [tuple(round(c, 3) for c in eye) for eye in eye_mids])
 m_mid = (eye_mids[0] + eye_mids[1]) / 2
 for r, mid in round_ones:
     if any((mid - eye).length < 0.04 for eye in eye_mids):
