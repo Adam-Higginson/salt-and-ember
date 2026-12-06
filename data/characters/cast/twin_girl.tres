@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="CharacterParts" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+[ext_resource type="Resource" path="res://data/art/outfits/kid_girl_sea.tres" id="3_sea"]
+[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="4_outfit"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +12,9 @@ hair = "res://assets/third_party/quaternius_base_characters/Universal Base Chara
 eyebrows = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Eyebrows_Regular.gltf"
 hair_colour = Color(0.45, 0.28, 0.16, 1)
 whole = "res://assets/third_party/characters/twin_girl/approved/model.glb"
+whole_wardrobe = Dictionary[StringName, ExtResource("4_outfit")]({
+&"sea": ExtResource("3_sea")
+})
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
@@ -44,3 +49,4 @@ whole_clip_names = Dictionary[StringName, String]({
 &"R2_stroke": "Animation"
 })
 whole_from_packs = PackedStringArray("Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit")
+whole_loose_hair = AABB(0.06, 0.95, -0.08, 0.16, 0.2, 0.15)
