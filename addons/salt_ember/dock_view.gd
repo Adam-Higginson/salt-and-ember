@@ -18,6 +18,7 @@ var _playing: Label
 var _save_banner: SeBanner
 var _tab_bar: HBoxContainer
 var _host: VBoxContainer
+var _scroll: ScrollContainer
 var _picker: SePicker
 var _status: SeStatusLine
 
@@ -85,6 +86,10 @@ func show_area(id: StringName) -> void:
 	if not _areas.has(id):
 		_services.say("There's no %s area yet." % id, true)
 		return
+	if id != _current:
+		# One scroll box holds every area: a new tab starts at its top, not wherever the
+		# last one was scrolled to.
+		_scroll.scroll_vertical = 0
 	_current = id
 	for other: StringName in _areas:
 		_areas[other].visible = other == id
@@ -259,18 +264,18 @@ func _on_save_settled() -> void:
 
 
 func _build_host() -> void:
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	add_child(_scroll)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# So an area that wants the whole height can take it.
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
 		margin.add_theme_constant_override(side, SeStyle.px(SeStyle.SPACE_S))
-	scroll.add_child(margin)
+	_scroll.add_child(margin)
 	_host = VBoxContainer.new()
 	margin.add_child(_host)
 

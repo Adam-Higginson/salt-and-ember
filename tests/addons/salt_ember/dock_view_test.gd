@@ -195,6 +195,31 @@ func test_an_area_is_built_when_first_shown_and_idle_while_hidden() -> void:
 	assert_str(_services.memory.text(SeMemory.AREA)).is_equal("fixture_direct")
 
 
+func test_a_new_tab_starts_at_its_top() -> void:
+	_services.areas.append_array(SeAreaRegistry.discover(FIXTURES))
+	var view: SeDockView = await _view()
+	# Home tall enough to scroll, and scrolled well down.
+	var tall: Control = auto_free(Control.new())
+	tall.custom_minimum_size = Vector2(0, 4000)
+	view.area(SeDockView.HOME).add_child(tall)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll: ScrollContainer = _scroll_box(view)
+	scroll.scroll_vertical = 1500
+	assert_int(scroll.scroll_vertical).is_greater(0)
+
+	_services.show_area(&"fixture_direct")
+	assert_int(scroll.scroll_vertical).is_equal(0)
+
+	# Showing the tab you're already on leaves you where you were.
+	_services.show_area(SeDockView.HOME)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	scroll.scroll_vertical = 1500
+	_services.show_area(SeDockView.HOME)
+	assert_int(scroll.scroll_vertical).is_equal(1500)
+
+
 func _home_alone() -> Array[SeAreaRegistry.Info]:
 	var found: Array[SeAreaRegistry.Info] = []
 	for info: SeAreaRegistry.Info in SeAreaRegistry.discover():
@@ -216,6 +241,11 @@ func _view() -> SeDockView:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return view
+
+
+# The scroll box every area sits in.
+func _scroll_box(view: SeDockView) -> ScrollContainer:
+	return view.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 
 
 # The first thing of [param kind] on screen, or an empty dictionary.
