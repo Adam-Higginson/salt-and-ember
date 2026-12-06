@@ -1,0 +1,321 @@
+"""A VRoid head on a whole Meshy character, nothing welded (Blender 4.4). A proof of concept.
+
+The Meshy character keeps its body, clothes, hair and rig. Its own face and
+neck skin (the part of the head whose paint is skin) and its eyeballs go.
+The VRoid face (with its blend shapes) and the VRoid neck are sized and
+placed by the two faces' width at the eyes and by the eyes themselves, and
+hung on the Meshy head and neck bones. The neck just reaches down inside the
+collar or scarf: the two meshes overlap there and never share a seam.
+
+    blender -b -P tools/vroid/head_on_body.py -- MESHY.glb VROID.vrm OUT_DIR
+        [--fit s] [--move x,y,z] [--neck m] [--reach k]
+
+    --fit    extra scale on the VRoid head, about the eyes (default 1.0)
+    --move   nudge it in metres: x across, y back, z up
+    --neck   how far below the VRoid neck bone the neck piece starts (default 0.05)
+    --reach  how much longer the neck is made below the chin (default 1.6)
+
+Writes OUT_DIR/model.glb, head.json and work/source.blend.
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+MESHY, VROID, OUT = (os.path.abspath(p) for p in argv[:3])
+
+
+def option(name, default):
+    return argv[argv.index(name) + 1] if name in argv else default
+
+
+FIT = float(option("--fit", "1.0"))
+MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
+NECK = float(option("--neck", "0.05"))
+REACH = float(option("--reach", "1.6"))
+os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
+open(os.path.join(OUT, "work", ".gdignore"), "w").close()
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+# ---------------------------------------------------------------- the VRoid character
+as_glb = os.path.join(tempfile.mkdtemp(), "in.glb")
+shutil.copyfile(VROID, as_glb)
+bpy.ops.import_scene.gltf(filepath=as_glb)
+v_arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
+for obj in list(bpy.data.objects):
+    if obj.type == "MESH" and obj.find_armature() != v_arm:
+        bpy.data.objects.remove(obj)
+vroid_objects = set(bpy.data.objects)
+face = bpy.data.objects["Face"]
+v_body = bpy.data.objects["Body"]
+face.data.transform(face.matrix_world, shape_keys=True)
+face.matrix_world = Matrix.Identity(4)
+
+
+def of_material(obj, word):
+    slots = {i for i, m in enumerate(obj.data.materials) if word in m.name}
+    return [obj.matrix_world @ obj.data.vertices[v].co
+            for f in obj.data.polygons if f.material_index in slots for v in f.vertices]
+
+
+iris = of_material(face, "EyeIris")
+v_eyes = {}
+for side, sign in (("Left", 1.0), ("Right", -1.0)):
+    points = [p for p in iris if p.x * sign > 0]
+    v_eyes[side] = sum(points, Vector()) / len(points)
+v_mid = (v_eyes["Left"] + v_eyes["Right"]) / 2
+v_skin = [p for p in of_material(face, "Face_00_SKIN") if abs(p.z - v_mid.z) < 0.01]
+v_width = max(p.x for p in v_skin) - min(p.x for p in v_skin)
+v_front = min(p.y for p in v_skin)
+v_chin = min(p.z for p in of_material(face, "Face_00_SKIN"))
+v_neck_z = (v_arm.matrix_world @ v_arm.data.bones["J_Bip_C_Neck"].head_local).z
+
+# The neck: the body's skin from a little below the neck bone up, the shoulders left out.
+neck_mesh = bmesh.new()
+neck_mesh.from_mesh(v_body.data)
+neck_mesh.transform(v_body.matrix_world)
+skin_slots = {i for i, m in enumerate(v_body.data.materials) if "_SKIN" in m.name}
+deform = neck_mesh.verts.layers.deform.verify()
+gone = [f for f in neck_mesh.faces
+        if f.material_index not in skin_slots
+        or any(v.co.z < v_neck_z - NECK or abs(v.co.x) > 0.075 for v in f.verts)]
+bmesh.ops.delete(neck_mesh, geom=gone, context="FACES")
+bmesh.ops.delete(neck_mesh, geom=[v for v in neck_mesh.verts if not v.link_faces], context="VERTS")
+# Longer below the chin, so its end is well down inside the collar.
+for v in neck_mesh.verts:
+    if v.co.z < v_chin:
+        v.co.z = v_chin + (v.co.z - v_chin) * REACH
+v_names = {g.index: g.name for g in v_body.vertex_groups}
+neck_weights = []
+for v in neck_mesh.verts:
+    mine = {"Head": 0.0, "neck": 0.0, "Spine": 0.0}
+    for index, weight in v[deform].items():
+        name = v_names[index]
+        mine["Head" if name == "J_Bip_C_Head" else "neck" if name == "J_Bip_C_Neck" else "Spine"] += weight
+    neck_weights.append(mine)
+neck_data = bpy.data.meshes.new("VroidNeck")
+neck_mesh.to_mesh(neck_data)
+neck_mesh.free()
+neck = bpy.data.objects.new("VroidNeck", neck_data)
+bpy.context.scene.collection.objects.link(neck)
+for material in v_body.data.materials:
+    neck_data.materials.append(material)
+for group in list(neck.vertex_groups):
+    neck.vertex_groups.remove(group)
+for name in ("Head", "neck", "Spine"):
+    group = neck.vertex_groups.new(name=name)
+    for index, mine in enumerate(neck_weights):
+        if mine[name] > 0.0:
+            group.add([index], mine[name], "REPLACE")
+
+# ---------------------------------------------------------------- the Meshy character
+before = set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=MESHY)
+new = set(bpy.data.objects) - before
+m_arm = [o for o in new if o.type == "ARMATURE"][0]
+m_body = max((o for o in new if o.type == "MESH"), key=lambda o: len(o.data.vertices))
+
+
+def bone_z(name):
+    return (m_arm.matrix_world @ m_arm.data.bones[name].head_local).z
+
+
+head_z, neck_z = bone_z("Head"), bone_z("neck")
+image = None
+for slot in m_body.material_slots:
+    for node in slot.material.node_tree.nodes:
+        if node.type == "TEX_IMAGE" and node.image:
+            image = node.image
+wide, tall = image.size
+atlas = np.array(image.pixels[:], dtype=np.float32).reshape(tall, wide, 4)
+
+bm = bmesh.new()
+bm.from_mesh(m_body.data)
+bm.faces.ensure_lookup_table()
+bm.verts.ensure_lookup_table()
+uv0 = bm.loops.layers.uv[0]
+world = m_body.matrix_world
+at = [world @ v.co for v in bm.verts]
+
+
+def middle(f):
+    return sum((at[v.index] for v in f.verts), Vector()) / len(f.verts)
+
+
+# Loose pieces (points on one spot count as one): the biggest is the body, the eyeballs a small round pair.
+parent = list(range(len(bm.verts)))
+
+
+def root(i):
+    while parent[i] != i:
+        parent[i] = parent[parent[i]]
+        i = parent[i]
+    return i
+
+
+spots = {}
+for v in bm.verts:
+    p = at[v.index]
+    key = (round(p.x, 5), round(p.y, 5), round(p.z, 5))
+    if key in spots:
+        parent[root(v.index)] = root(spots[key])
+    else:
+        spots[key] = v.index
+for e in bm.edges:
+    parent[root(e.verts[0].index)] = root(e.verts[1].index)
+sizes, boxes = {}, {}
+for v in bm.verts:
+    r, p = root(v.index), at[v.index]
+    sizes[r] = sizes.get(r, 0) + 1
+    lo, hi = boxes.setdefault(r, (p.copy(), p.copy()))
+    for i in range(3):
+        lo[i], hi[i] = min(lo[i], p[i]), max(hi[i], p[i])
+body_piece = max(sizes, key=sizes.get)
+round_ones = []
+for r, (lo, hi) in boxes.items():
+    size, mid = hi - lo, (lo + hi) / 2
+    if r != body_piece and max(size) < 0.07 and min(size) > 0.3 * max(size) and mid.z > head_z:
+        round_ones.append((r, mid))
+eye_pieces, most = set(), 0
+for i, (ra, a) in enumerate(round_ones):
+    for rb, b in round_ones[i + 1:]:
+        off = abs(a.x + b.x) + abs(a.z - b.z) + abs(a.y - b.y)
+        if a.x * b.x < 0 and abs(a.x - b.x) > 0.03 and off < 0.01 and sizes[ra] + sizes[rb] > most:
+            most, eye_pieces = sizes[ra] + sizes[rb], {ra, rb}
+if not eye_pieces:
+    raise SystemExit("no eyeballs found on the Meshy head")
+eye_mids = [(boxes[r][0] + boxes[r][1]) / 2 for r in eye_pieces]
+m_mid = (eye_mids[0] + eye_mids[1]) / 2
+for r, mid in round_ones:
+    if any((mid - eye).length < 0.04 for eye in eye_mids):
+        eye_pieces.add(r)
+
+
+def paint_at(u, v):
+    return atlas[min(max(int(v * tall), 0), tall - 1), min(max(int(u * wide), 0), wide - 1), :3]
+
+
+def is_skin(f):
+    """Most of the triangle's paint is skin: bright and warm, where hair is dark."""
+    uvs = [loop[uv0].uv for loop in f.loops]
+    mid = sum(uvs, Vector((0.0, 0.0))) / len(uvs)
+    points = [mid] + [(mid + uv) / 2 for uv in uvs]
+    hits = 0
+    for p in points:
+        r, g, b = paint_at(p.x, p.y)
+        value = max(r, g, b)
+        saturation = (value - min(r, g, b)) / max(value, 1e-3)
+        if value > 0.33 and r > b * 1.25 and saturation < 0.78 and g > 0.2:
+            hits += 1
+    return hits * 2 > len(points)
+
+
+in_body = [root(f.verts[0].index) == body_piece for f in bm.faces]
+mids = [middle(f) for f in bm.faces]
+skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)}
+# Paint that isn't skin but sits in the skin (a brow, a lash, a mouth line): a
+# triangle with skin on two sides is face too.
+for _ in range(6):
+    more = [f.index for f in bm.faces
+            if f.index not in skin and in_body[f.index] and mids[f.index].z >= head_z
+            and sum(1 for e in f.edges for g in e.link_faces if g.index in skin) >= 2]
+    if not more:
+        break
+    skin.update(more)
+at_eyes = [at[v.index] for i in skin for v in bm.faces[i].verts if abs(at[v.index].z - m_mid.z) < 0.01]
+m_width = max(p.x for p in at_eyes) - min(p.x for p in at_eyes)
+m_front = min(p.y for p in at_eyes)
+gone = [f for f in bm.faces if f.index in skin or root(f.verts[0].index) in eye_pieces]
+taken = len(gone)
+bmesh.ops.delete(bm, geom=gone, context="FACES")
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+bm.to_mesh(m_body.data)
+bm.free()
+
+# ---------------------------------------------------------------- the head onto the body
+scale = m_width / v_width * FIT
+fit = (Matrix.Translation(Vector((m_mid.x, m_front, m_mid.z)) + MOVE) @ Matrix.Scale(scale, 4)
+       @ Matrix.Translation(-Vector((v_mid.x, v_front, v_mid.z))))
+face.data.transform(fit, shape_keys=True)
+neck.data.transform(fit)
+eye_at = {side: fit @ p for side, p in v_eyes.items()}
+back = (eye_at["Left"] - eye_at["Right"]).length * 0.35
+
+bpy.context.view_layer.objects.active = m_arm
+bpy.ops.object.mode_set(mode="EDIT")
+to_arm = m_arm.matrix_world.inverted()
+for side in ("Left", "Right"):
+    pivot = eye_at[side] + Vector((0.0, back, 0.0))
+    bone = m_arm.data.edit_bones.new(side + "Eye")
+    bone.head = to_arm @ pivot
+    bone.tail = to_arm @ (pivot + Vector((0.0, 0.0, 0.03)))
+    bone.parent = m_arm.data.edit_bones["Head"]
+bpy.ops.object.mode_set(mode="OBJECT")
+
+eye_groups = {"J_Adj_L_FaceEye": "LeftEye", "J_Adj_R_FaceEye": "RightEye"}
+eye_weight = {}
+for group in face.vertex_groups:
+    if group.name in eye_groups:
+        for v in face.data.vertices:
+            for g in v.groups:
+                if g.group == group.index and g.weight > 0.0:
+                    eye_weight.setdefault(eye_groups[group.name], {})[v.index] = g.weight
+for group in list(face.vertex_groups):
+    face.vertex_groups.remove(group)
+head_group = face.vertex_groups.new(name="Head")
+spoken = {}
+for name, weights in eye_weight.items():
+    group = face.vertex_groups.new(name=name)
+    for index, weight in weights.items():
+        group.add([index], weight, "REPLACE")
+        spoken[index] = spoken.get(index, 0.0) + weight
+for v in face.data.vertices:
+    rest = 1.0 - spoken.get(v.index, 0.0)
+    if rest > 0.0:
+        head_group.add([v.index], rest, "REPLACE")
+
+for piece in (face, neck):
+    for modifier in list(piece.modifiers):
+        piece.modifiers.remove(modifier)
+    piece.parent = m_arm
+    piece.matrix_parent_inverse = m_arm.matrix_world.inverted()
+    piece.modifiers.new("Armature", "ARMATURE").object = m_arm
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = piece
+    piece.select_set(True)
+    if piece.data.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for polygon in piece.data.polygons:
+        polygon.use_smooth = True
+for obj in vroid_objects:
+    if obj != face:
+        bpy.data.objects.remove(obj)
+for armature in list(bpy.data.armatures):
+    if armature.users == 0:
+        bpy.data.armatures.remove(armature)
+# The game's clips find the skeleton by this name; VRoid's had it until now.
+m_arm.name = "Armature"
+m_arm.data.name = "Armature"
+
+neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
+report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
+          "meshy_skin_taken": taken, "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
+          "meshy_head_bone": round(head_z, 4),
+          "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+with open(os.path.join(OUT, "head.json"), "w") as handle:
+    json.dump(report, handle, indent=1)
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "work", "source.blend"))
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "model.glb"), export_format="GLB", use_selection=False,
+                          export_animations=False, export_skins=True, export_morph=True,
+                          export_morph_normal=True, export_yup=True, export_apply=False,
+                          export_tangents=False)
+print("wrote", OUT, json.dumps(report))
