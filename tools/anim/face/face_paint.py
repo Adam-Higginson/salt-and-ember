@@ -5,7 +5,6 @@ measured in plate pixels: x to the right, y DOWN, the plate PLATE pixels square.
 
     python tools/anim/face/face_paint.py find  ASSET_DIR SPEC_DIR
     python tools/anim/face/face_paint.py sheet ASSET_DIR SPEC_DIR OUT.png [--poses a,b] [--zoom]
-    python tools/anim/face/face_paint.py film  ASSET_DIR SPEC_DIR OUT.gif
     python tools/anim/face/face_paint.py export ASSET_DIR SPEC_DIR OUT.tres
 
     ASSET_DIR = assets/third_party/meshy/<name>_face/
@@ -18,7 +17,6 @@ find   looks for the two eyes and writes, into ASSET_DIR: eyes.png (the eye
        landmarks.json (each eye's box, its upper and lower edge, its lash).
 sheet  paints the poses in SPEC_DIR/poses.json with the expressions in
        SPEC_DIR/expressions.json, side by side.
-film   the same for SPEC_DIR/performance.json: a GIF.
 export writes the game's FaceSpec resource (scripts/art/face_spec.gd) from
        the landmarks and expressions, e.g. data/characters/faces/<name>.tres.
 
@@ -456,42 +454,6 @@ def sheet(asset_dir, spec_dir, out, wanted=None, zoom=False):
     print("wrote", out, page.size)
 
 
-def pose_at(track, when):
-    """A performance's pose at a time: its keys blended, eased in and out."""
-    keys = track["keys"]
-    before = [k for k in keys if k["t"] <= when]
-    after = [k for k in keys if k["t"] > when]
-    if not before:
-        return dict(keys[0]["pose"])
-    if not after:
-        return dict(before[-1]["pose"])
-    a, b = before[-1], after[0]
-    f = (when - a["t"]) / (b["t"] - a["t"])
-    f = f * f * (3 - 2 * f)
-    pose = {}
-    for name in set(a["pose"]) | set(b["pose"]):
-        va, vb = a["pose"].get(name, 0.0), b["pose"].get(name, 0.0)
-        if name == "gaze":
-            va, vb = a["pose"].get(name, [0, 0]), b["pose"].get(name, [0, 0])
-            pose[name] = [va[0] + (vb[0] - va[0]) * f, va[1] + (vb[1] - va[1]) * f]
-        else:
-            pose[name] = va + (vb - va) * f
-    return pose
-
-
-def film(asset_dir, spec_dir, out, fps=20):
-    face = Face(asset_dir, spec_dir)
-    track = json.load(open(os.path.join(spec_dir, "performance.json")))
-    box = crop_box(face, False)
-    frames = []
-    length = track["keys"][-1]["t"]
-    for i in range(int(length * fps) + 1):
-        colour = face.paint(pose_at(track, i / fps))
-        frames.append(Image.fromarray((np.clip(colour, 0, 1) * 255).astype(np.uint8)).crop(box))
-    frames[0].save(out, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0)
-    print("wrote", out, len(frames), "frames")
-
-
 def export(asset_dir, spec_dir, out):
     face = Face(asset_dir, spec_dir)
 
@@ -541,8 +503,6 @@ if __name__ == "__main__":
     elif command == "sheet":
         wanted = args[args.index("--poses") + 1].split(",") if "--poses" in args else None
         sheet(args[0], args[1], args[2], wanted, "--zoom" in args)
-    elif command == "film":
-        film(args[0], args[1], args[2])
     elif command == "export":
         export(args[0], args[1], args[2])
     else:

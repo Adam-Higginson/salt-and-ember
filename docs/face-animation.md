@@ -36,10 +36,12 @@ python tools/anim/face/face_paint.py find   assets/third_party/meshy/kid_girl_fa
 python tools/anim/face/face_paint.py sheet  assets/third_party/meshy/kid_girl_face tools/anim/face/specs/kid_girl out.png [--zoom]
 python tools/anim/face/face_paint.py export assets/third_party/meshy/kid_girl_face tools/anim/face/specs/kid_girl data/characters/faces/kid_girl.tres
 godot_console.exe --headless --path . --import
-python tools/meshy/retarget_import.py ...            (first time only: the model's bone map, as for any Meshy rig)
+python tools/meshy/retarget_import.py meshy_fingers assets/third_party/meshy/kid_girl_face/model.glb
 python tools/anim/face/set_imports.py assets/third_party/meshy/kid_girl_face
 godot_console.exe --headless --path . --import
 ```
+
+The retargeting line is needed once, the first time the folder is imported: it gives the copy the bone map every Meshy rig here has.
 
 Then look at it in the game's rendering (a window is needed: `--headless` draws nothing):
 
@@ -81,8 +83,8 @@ How good the judging was, honestly: it caught every visible fault it was shown, 
 - **Neutral is unchanged.** The living face at rest against the untouched model, same pose: at most 23 of 1.17 million pixels differ by more than 8/255 (close-up), 4 at dialogue distance, 3 at gameplay distance.
 - **Other characters are unchanged.** The face block is behind `face_on`, off by default. The untouched model drawn with the old shader and the new differs by no more than two runs of the same shader differ from each other (a few hundred edge pixels of animation timing).
 - **From an angle**: no seams, no lighting change, proportions the same (the three-quarter sheets).
-- **Together**: smile + half blink + look, and worry + look, without artefacts.
-- **Body animation**: same bones and skin; the idle, the head-look and the outfit all still work on the copy.
+- **Together**: smile + half blink + look, and worry + look, hold up at dialogue and gameplay distance. Zoomed right in, small flaws show: a faint outline where the lid's stretch starts, a nick in the iris's top edge when it looks far aside.
+- **Body animation**: `tools/meshy/compare_glb.py` on each copy against its source: the same joints, triangles, texture (same md5) and clip, with one UV set added. The idle, the head-look and the outfit all still work on the copy.
 - The evidence is in `assets/third_party/meshy/kid_girl_face/work/evidence/` (and `kid_boy_face`): contact sheets at three distances, front and angle, and the performance as GIFs and filmstrips.
 
 ## What was investigated and not used

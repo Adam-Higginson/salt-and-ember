@@ -84,10 +84,11 @@ func _ready() -> void:
 	var with_face: CharacterParts = parts.duplicate() as CharacterParts
 	# The face is the everyday outfit's: that outfit is a model of its own,
 	# so the copy with the plate's UVs stands in for it.
-	var everyday: CharacterOutfit = parts.whole_outfit.duplicate() as CharacterOutfit
-	everyday.model = _spec.model
-	with_face.whole_outfit = everyday
-	with_face.whole_wardrobe = {}
+	if _spec.has_art():
+		var everyday: CharacterOutfit = parts.whole_outfit.duplicate() as CharacterOutfit
+		everyday.model = _spec.model
+		with_face.whole_outfit = everyday
+		with_face.whole_wardrobe = {}
 	_kid = _stand(with_face)
 	_face = FaceRig.new()
 	_face.spec = _spec
@@ -96,6 +97,8 @@ func _ready() -> void:
 	_show_original(show_original)
 	_build_visitor()
 	_camera = Camera3D.new()
+	# Moved every drawn frame, not every physics tick.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera)
 	_camera.make_current()
 	_build_keys()
@@ -339,8 +342,13 @@ func _build_keys() -> void:
 
 func _keys_text() -> String:
 	var showing: String = "the ORIGINAL (no face rig)" if _showing_original else "the living face"
-	return "Showing %s\n1 blink   2 smile   3 worry   4 notice   arrows look   0 rest\n" % showing \
-			+ "5 the performance   C nearer / further   O original / living"
+	return "\n".join(PackedStringArray([
+		"Showing %s" % showing,
+		"1 blink   2 smile   3 worry   4 notice",
+		"arrows look   0 rest",
+		"5 the performance (starts after a few seconds)",
+		"C nearer / further   O original / living",
+	]))
 
 
 # A floor, a sky and a warm key light, as the kids' own photographs have.
