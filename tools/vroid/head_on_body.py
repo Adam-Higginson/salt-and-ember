@@ -120,8 +120,11 @@ gone = [f for f in neck_mesh.faces
 bmesh.ops.delete(neck_mesh, geom=gone, context="FACES")
 bmesh.ops.delete(neck_mesh, geom=[v for v in neck_mesh.verts if not v.link_faces], context="VERTS")
 if WIDEN or SHORTEN:
+    # The neck widens with the jaw only at its top: lower down it would poke out through the collar.
     for v in neck_mesh.verts:
-        v.co = rounder(v.co)
+        wide = rounder(v.co)
+        keep = 1.0 - smooth(0.0, 0.03, v_chin - v.co.z)
+        v.co = Vector((v.co.x + (wide.x - v.co.x) * keep, wide.y, wide.z))
     v_chin += SHORTEN * FACE_HEIGHT
 # Longer below the chin, so its end is well down inside the collar.
 for v in neck_mesh.verts:
@@ -255,6 +258,29 @@ def is_skin(f):
 in_body = [root(f.verts[0].index) == body_piece for f in bm.faces]
 mids = [middle(f) for f in bm.faces]
 skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)}
+# A pale shirt passes for skin too. Keep only the patches that reach the head: the
+# shoulders under the scarf are patches of their own, and stay.
+patch = {i: i for i in skin}
+
+
+def patch_of(i):
+    while patch[i] != i:
+        patch[i] = patch[patch[i]]
+        i = patch[i]
+    return i
+
+
+seen_at = {}
+for i in skin:
+    for v in bm.faces[i].verts:
+        p = at[v.index]
+        key = (round(p.x, 5), round(p.y, 5), round(p.z, 5))
+        if key in seen_at:
+            patch[patch_of(i)] = patch_of(seen_at[key])
+        else:
+            seen_at[key] = i
+on_head = {patch_of(i) for i in skin if mids[i].z > head_z + 0.03}
+skin = {i for i in skin if patch_of(i) in on_head}
 # Paint that isn't skin but sits in the skin (a brow, a lash, a mouth line): a
 # triangle with skin on two sides is face too.
 for _ in range(6):
