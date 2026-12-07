@@ -17,7 +17,7 @@ You are the character artist. The user directs how the character looks; you do t
 2. A **rigged Meshy body** (`assets/third_party/meshy/<name>/rig/*.glb`). If there is none, making one is a paid step: follow `docs/meshy.md`, show the concept picture and get it approved first.
 3. A **face file**. Pick the nearest starter in `assets/third_party/characters/faces/`: `child_boy`, `child_girl` or `man`. If none suits (a woman, an old face), say so and ask the user: a new face is made in VRoid Studio and exported as VRM.
 
-A beard, moustache, hat or grey hair on the body is kept as it is and the new face sits behind it; you need do nothing for them. Stubble and painted-on moustaches are lost: tell the user before building if the reference has them.
+A beard, moustache, hat or grey hair on the body is kept as it is and the new face sits behind it; you need do nothing for them. A bearded body keeps its whole lower face as painted (moustache, lip, beard), so its mouth never moves: say so to the user. The likeness check only sees the front: look at `join.png` yourself for the top and back of a hat. Stubble and painted-on moustaches are lost: tell the user before building if the reference has them.
 
 ## The loop
 1. **Write the recipe** `data/characters/recipes/<name>.json`. Start from the nearest existing recipe: `twin_boy` or `twin_girl` for a child, `bell_ringer` for an adult. Copy its options whole; they are the proven starting point.

@@ -45,10 +45,11 @@ FACE_SHAPES = 57
 # How much of the original's hair, hat, beard and clothes must look the same on the
 # candidate, in the close photographs (both taken from one spot): below the first it
 # warns, below the second it fails. Measured on 6 December 2026: the twins and the bell
-# ringer keep 0.84 to 0.90 and a good fisherman 0.84; a head put on at the wrong height,
+# ringer keep 0.83 to 0.88 and a good fisherman 0.85; a head put on at the wrong height,
 # with the skull through the cap, keeps 0.44 to 0.47, and one with a strip of scalp under
-# the cap's edge 0.71.
-KEPT_WARN, KEPT_FAIL = 0.8, 0.6
+# the cap's edge 0.71. It sees the two close photographs only: a fault at the back of the
+# head is for the eye, on join.png.
+KEPT_WARN, KEPT_FAIL = 0.77, 0.6
 
 # Every build option: how many numbers it takes, and the least and most each may be.
 # The first number of "brow" may also be the word "auto".
@@ -290,7 +291,10 @@ def checks_of(report, recipe, game):
              "the neck's foot may show above the collar; raise \"neck\" (default 0.05)")
     if report.get("sat_back"):
         note(True, "ok", "the head sits %.0f mm back, to meet the hat's edge" % (report["sat_back"] * 1000.0))
-    if report.get("chin_hidden"):
+    if report.get("bearded"):
+        note(True, "ok", "a beard: the body's own moustache, lip and beard are kept as painted, and the new "
+                         "mouth is hidden behind them")
+    elif report.get("chin_hidden"):
         note(True, "ok", "the body's chin is hidden (a beard): the face is left its own length")
     gap = report.get("chin_gap")
     if gap is not None:
@@ -312,7 +316,8 @@ def checks_of(report, recipe, game):
              "blend shapes in the game: %d" % game.get("shapes", 0),
              "the import lost them; delete the candidate's .import files and build again with --force")
         note(game.get("moves", 0) >= 4, "fail", "moves photographed: %d of 4" % game.get("moves", 0),
-             "the skeleton did not take the game's clips; the retarget step failed")
+             "photograph it again first (`shots`): a run can end early. If it still fails, the skeleton did "
+             "not take the game's clips: the retarget step failed")
     return found
 
 

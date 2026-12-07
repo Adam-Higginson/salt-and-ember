@@ -493,12 +493,97 @@ def is_skin(f):
     return hits * 2 > len(points)
 
 
+# A beard: seen from the front, most of the paint between the nose and the chin is not skin.
+front_of_face = BVHTree.FromPolygons(at, [[v.index for v in f.verts] for f in bm.faces])
+beard_seen, mouth_seen = 0, 0
+for step_down in range(8, 21):
+    for step_across in range(-9, 10):
+        hit, _normal, index, _far = front_of_face.ray_cast(
+            Vector((m_mid.x + step_across * 0.005, -1.0, m_mid.z - step_down * 0.005)), Vector((0.0, 1.0, 0.0)))
+        if hit is None or root(bm.faces[index].verts[0].index) != body_piece:
+            continue
+        f = bm.faces[index]
+        shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+        uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+        mouth_seen += 1
+        beard_seen += 0 if skin_paint(*paint_at(uv.x, uv.y)) else 1
+BEARD_SHARE = beard_seen / max(mouth_seen, 1)
+BEARDED = mouth_seen >= 40 and BEARD_SHARE > 0.35
+# Where the beard begins: coming down the middle of the face from the nose, the first
+# paint that is not skin (the top of the moustache, or of the beard below a bare lip).
+# From there down a bearded face is kept just as it was painted, moustache, lip and beard:
+# the new face shows above it, and its mouth works unseen behind.
+BEARD_TOP = None
+if BEARDED:
+    tops = []
+    for step_across in (-2, -1, 0, 1, 2):
+        for step_down in range(15, 60):
+            z = m_mid.z - step_down * 0.002
+            hit, _normal, index, _far = front_of_face.ray_cast(
+                Vector((m_mid.x + step_across * 0.006, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+            if hit is None or root(bm.faces[index].verts[0].index) != body_piece:
+                continue
+            f = bm.faces[index]
+            shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+            uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+            if not skin_paint(*paint_at(uv.x, uv.y)):
+                tops.append(z)
+                break
+    if len(tops) >= 3:
+        BEARD_TOP = sorted(tops)[len(tops) // 2]
+    else:
+        BEARDED = False
+# A beard is painted on big triangles, and the old skin is cut away a whole triangle at a
+# time: the beard's edge would come out in teeth and the moustache lose its middle. On a
+# bearded face, each triangle along the top of the moustache that is part skin, part not,
+# is divided (twice) so the cut follows the painted edge closely.
+BEARD_DIVIDED = 0
+
+
+def part_skin(f):
+    uvs = [loop[uv0].uv for loop in f.loops]
+    if len(uvs) != 3:
+        return False
+    hits = 0
+    for one, two, three in ((0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6), (0.34, 0.33, 0.33),
+                            (0.45, 0.45, 0.1), (0.1, 0.45, 0.45), (0.45, 0.1, 0.45)):
+        point = uvs[0] * one + uvs[1] * two + uvs[2] * three
+        hits += 1 if skin_paint(*paint_at(point.x, point.y)) else 0
+    return 0 < hits < 7
+
+
+if BEARDED:
+    for _ in range(2):
+        mixed = [f for f in bm.faces if root(f.verts[0].index) == body_piece
+                 and BEARD_TOP - 0.012 < middle(f).z < m_mid.z - 0.01 and middle(f).y < m_mid.y + 0.1
+                 and abs(middle(f).x - m_mid.x) < 0.045
+                 and part_skin(f)]
+        if not mixed:
+            break
+        BEARD_DIVIDED += len(mixed)
+        known = len(bm.verts)
+        bmesh.ops.subdivide_edges(bm, edges=list({e for f in mixed for e in f.edges}), cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bm.verts.index_update()
+        bm.faces.index_update()
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+        at = [world @ v.co for v in bm.verts]
+        # Each new point belongs to the piece of a point it is joined to.
+        parent.extend(range(known, len(bm.verts)))
+        for v in bm.verts[known:]:
+            for e in v.link_edges:
+                other = e.other_vert(v)
+                if other.index < known:
+                    parent[v.index] = root(other.index)
+                    break
 in_body = [root(f.verts[0].index) == body_piece for f in bm.faces]
 mids = [middle(f) for f in bm.faces]
 neck_at = m_arm.matrix_world @ m_arm.data.bones["Head"].head_local
 # Below the head bone only the neck is skin to take: within a hand's width of it. Further
 # out is a shoulder, a collar or a hood, whatever its colour.
 skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)
+        and (BEARD_TOP is None or mids[f.index].z > BEARD_TOP)
         and (mids[f.index].z > head_z
              or math.hypot(mids[f.index].x - neck_at.x, mids[f.index].y - neck_at.y) < 0.085)}
 # A pale shirt passes for skin too. Keep only the patches that reach the head: the
@@ -551,6 +636,8 @@ def key_of(v):
 
 
 def shaded_skin(f):
+    if BEARD_TOP is not None:
+        return False
     c = mids[f.index]
     if not (head_z - 0.015 < c.z < m_mid.z - 0.03 and abs(c.x - m_mid.x) < 0.05 and c.y < m_mid.y + 0.07):
         return False
@@ -575,6 +662,7 @@ for _ in range(20):
 for _ in range(6):
     more = [f.index for f in bm.faces
             if f.index not in skin and in_body[f.index] and mids[f.index].z >= head_z
+            and (BEARD_TOP is None or mids[f.index].z > BEARD_TOP)
             and sum(1 for e in f.edges for g in e.link_faces if g.index in skin) >= 2]
     if not more:
         break
@@ -686,7 +774,7 @@ if m_chin is not None and v_chin_tip is not None:
     chin_gap = (m_mid.z - m_chin) - (v_mid.z - v_chin_tip) * scale
 # A beard hides the body's chin: the skin stops at the moustache, which measures as a chin
 # higher than any face's. The face is then left its own length.
-CHIN_HIDDEN = chin_gap is not None and chin_gap < -0.012
+CHIN_HIDDEN = BEARDED or (chin_gap is not None and chin_gap < -0.012)
 if CHIN_HIDDEN:
     chin_gap = None
 if CHIN and not CHIN_HIDDEN and m_chin is not None and v_chin_tip is not None:
@@ -1230,7 +1318,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "eyes_found": EYES_HOW, "sat_back": round(SAT_BACK, 4), "chin_hidden": CHIN_HIDDEN, "sized_by": SIZED_BY, "meshy_eye_x": round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 4), "brow_paint": None if BROW_PAINT is None else [round(c, 3) for c in BROW_PAINT], "skin_left_on_top": SKIN_LEFT_ON_TOP, "skull_tucked": tucked, "held_behind_beard": held_back, "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "eyes_found": EYES_HOW, "sat_back": round(SAT_BACK, 4), "chin_hidden": CHIN_HIDDEN, "sized_by": SIZED_BY, "meshy_eye_x": round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 4), "brow_paint": None if BROW_PAINT is None else [round(c, 3) for c in BROW_PAINT], "skin_left_on_top": SKIN_LEFT_ON_TOP, "bearded": BEARDED, "beard_top": None if BEARD_TOP is None else round(BEARD_TOP, 4), "beard_share": round(BEARD_SHARE, 3), "beard_divided": BEARD_DIVIDED, "skull_tucked": tucked, "held_behind_beard": held_back, "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()

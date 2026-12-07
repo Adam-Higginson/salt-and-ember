@@ -15,6 +15,10 @@ Claude; this page is the reference.
 - The build cuts the body's old painted face away, tucks the VRoid head in
   under the hair and into the collar, and repaints its skin to match. Nothing
   is welded: the neck hides in the clothes.
+- A bearded body keeps its lower face just as it was painted, from the top of
+  the moustache down: moustache, lip, beard. The new face shows above it (eyes,
+  brows, nose, cheeks) and its mouth works unseen behind. The build finds a
+  beard by itself and says so.
 - Only paint of the body's own skin colour is cut away. A beard, a moustache,
   grey hair, a hat or a scarf is not skin, so it stays, and the new face sits
   behind it.
@@ -145,8 +149,9 @@ After approving, back the character's folder up to the private art repo
 | Skull shows through a cap or flat hair | VRoid's skull is big for its face | The build draws it back inside the hat, front, top and back. If some still shows, lower `fit` by 0.05 |
 | A hole in a collar, hood or shoulder | Cloth near the neck of the skin's own colour was taken for skin | Below the head only the neck itself is taken. If a hole still shows, tell the user (a tool fix) |
 | A strip of scalp shows under a hat's front edge | The new forehead stands in front of the hat | The build sets the head back to the hat's edge and says by how much ("the head sits N mm back"). If a strip still shows, `"move": [0, 0.01, 0]` |
-| A beard or moustache hides the new mouth | The body's own beard is kept in front of the new face | Nothing: that is how a bearded character works. It doesn't move with the jaw |
-| The new chin or lip pokes through a kept beard on a mouth shape | The mouth opens further than the beard allows | Lower `chin` by 0.2; if it stays, tell the user |
+| A bearded character's mouth never moves | The body's own moustache, lip and beard are kept in front of the new face | Nothing: that is how a bearded character works. His eyes and brows carry the moods |
+| The new chin or lip pokes through a kept beard on a mouth shape | The mouth opens further than the beard allows | Tell the user (a tool fix) |
+| "moves photographed: 0 of 4" | The photograph run ended early | Run `shots NAME N` again before anything else |
 | An old face still looks young | The starter faces are smooth | `"lines"` up to 2 and `brows`; beyond that the face file is the limit: tell the user |
 | Pale gap between collar and neck | The neck stops short | Raise `neck` to 0.08 |
 | A dark blot under the chin, or holes in a scarf | Paint near the old chin misread | Tell the user; this is a tool fix, not a number |
@@ -158,7 +163,11 @@ After approving, back the character's folder up to the private art repo
 - A change to any option rebuilds the whole head (about four minutes).
 - Starter faces: a boy, a girl and a man. There is no woman's face and no old
   face yet.
-- A kept beard is rigid: it follows the head, not the jaw, and hides the mouth.
+- A kept beard is rigid: it follows the head, not the jaw, and the painted mouth
+  in it does not move. Speech and smiles won't show on a bearded character.
+- The likeness check looks at the two close photographs. A fault seen only from
+  the side or behind (a skull through the back of a hat) is for the eye, on
+  `join.png`.
 - Stubble, or a thin moustache that is only paint on the skin, goes with the
   old face. A beard or hair close to the skin's own colour (sandy, ginger on a
   tan) may be taken for skin and lost.
