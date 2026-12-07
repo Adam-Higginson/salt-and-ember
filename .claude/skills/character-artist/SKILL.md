@@ -37,7 +37,7 @@ A beard, moustache, hat or grey hair on the body is kept as it is and the new fa
 ## Revising a character
 Change the recipe and build: a new numbered candidate appears beside the old ones and the approved character is untouched. Compare the new `look.png` with the approved one's. Only `approve ... --replace`, on the user's say-so, changes what the game uses.
 
-The user can also approve and replace from the Cast browser. That runs this same `approve` (with `--expect`, so only the revision they looked at), keeps `approved/history.json`-style history in `history.json`, and still only asks you to back the art up: it never pushes. Don't run `approve --replace` yourself without their say-so.
+The user can also approve and replace from the Cast browser. That runs this same `approve` (with `--expect`, so only the revision they looked at), keeps its history in `history.json`, and still only asks you to back the art up: it never pushes. Don't run `approve --replace` yourself without their say-so.
 
 ## What to tell the user at the end
 Which candidate, what the checks said, what you changed and why, what still looks wrong, and that the art needs backing up.

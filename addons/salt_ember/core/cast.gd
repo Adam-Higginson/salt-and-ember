@@ -146,6 +146,19 @@ func reference_picture(who: String) -> Texture2D:
 	return load_picture("res://" + found.reference)
 
 
+## The reference artwork the recipe names (a project-relative path), or "". Read from the
+## recipe file itself, so the pictures along the top need no call to the tool.
+func reference_of(who: String) -> String:
+	var path: String = recipes_dir.path_join(who + ".json")
+	if not FileAccess.file_exists(path):
+		return ""
+	var json: JSON = JSON.new()
+	var data: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	var recipe: Dictionary = data if data is Dictionary else {}
+	var named: String = str(recipe.get("reference", ""))
+	return named if not named.is_empty() and FileAccess.file_exists("res://" + named) else ""
+
+
 ## A picture from a file anywhere, or null.
 static func load_picture(path: String) -> Texture2D:
 	var global: String = ProjectSettings.globalize_path(path) if path.begins_with("res://") \

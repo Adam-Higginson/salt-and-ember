@@ -8,7 +8,7 @@ The **Cast** page is the fourth page of **World** (**Alt+Shift+5**, then **Cast*
 |---|---|
 | **Pictures along the top** | One per character, with its reference artwork. Click to look at it |
 | **Where it stands** | Three separate things, below |
-| **Compare** | The reference artwork, the approved character and a candidate side by side. **Look / Join / Faces / Motion** change which sheet the two characters show |
+| **Compare** | The reference artwork, the approved character and a candidate side by side. **Likeness / Join / Faces / Motion** change which sheet the two characters show |
 | **Watch them move** | Opens the rehearsal room with the approved model and the candidate next to the artwork. Drag to turn them, scroll to come closer, right-drag to raise or lower the view. Buttons make everyone smile, look left, blink, idle or walk |
 | **Candidates** | Every candidate, newest first. Click one to look at it |
 | **Checks** | Under the chosen candidate: folded away. The warnings say what to fix, for Claude |

@@ -11,7 +11,8 @@ extends VBoxContainer
 ## replace a character the game already uses.
 
 const PICTURE_HEIGHT: int = 170
-const TILE_COLUMNS_HINT: String = "Click a character"
+## What each sheet is called here ("Look" is also a page of World).
+const SHEET_TITLES: Dictionary[String, String] = {"look": "Likeness"}
 
 var _area: SeWorldPanel
 var _cast: SeCast
@@ -243,30 +244,20 @@ func _build_body() -> void:
 	_body.add_child(SeSectionHeader.new("Compare"))
 	_sheet_choice = SeSegments.new()
 	for each: String in SeCast.SHEETS:
-		_sheet_choice.add_part(StringName(each), each.capitalize())
+		_sheet_choice.add_part(StringName(each), SHEET_TITLES.get(each, each.capitalize()))
 	_sheet_choice.chosen.connect(_on_sheet_chosen)
 	_sheet_choice.select(StringName(_sheet))
 	_body.add_child(_sheet_choice)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))
 	_body.add_child(row)
-	for index: int in 3:
-		var column: VBoxContainer = VBoxContainer.new()
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(column)
-		var picture: TextureRect = TextureRect.new()
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(SeStyle.px(60), SeStyle.px(PICTURE_HEIGHT))
-		picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		column.add_child(picture)
-		var caption: Label = Label.new()
-		caption.theme_type_variation = &"SeSmall"
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(caption)
-		_column_pictures.append(picture)
-		_column_captions.append(caption)
+	# The artwork (tall) on the left; the approved character's sheet over the candidate's.
+	_compare_column(row, true)
+	var sheets: VBoxContainer = VBoxContainer.new()
+	sheets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sheets)
+	_compare_column(sheets, false)
+	_compare_column(sheets, false)
 	var watching: HBoxContainer = HBoxContainer.new()
 	_body.add_child(watching)
 	_watch = Button.new()
@@ -290,6 +281,7 @@ func _build_body() -> void:
 	_checks_toggle = Button.new()
 	_checks_toggle.toggle_mode = true
 	_checks_toggle.flat = true
+	_checks_toggle.clip_text = true
 	_checks_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_checks_toggle.toggled.connect(_on_checks_toggled)
 	_candidate_box.add_child(_checks_toggle)
@@ -313,6 +305,7 @@ func _build_body() -> void:
 	_candidate_box.add_child(_save_feedback)
 	_approve = Button.new()
 	_approve.theme_type_variation = &"SeButtonPrimary"
+	_approve.clip_text = true
 	_approve.pressed.connect(request_approve)
 	_candidate_box.add_child(_approve)
 	_approve_note = Label.new()
@@ -324,6 +317,26 @@ func _build_body() -> void:
 	_history = VBoxContainer.new()
 	_history.add_theme_constant_override(&"separation", SeStyle.px(2))
 	_body.add_child(_history)
+
+
+func _compare_column(parent: Container, tall: bool) -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if tall else Control.SIZE_EXPAND_FILL
+	parent.add_child(column)
+	var picture: TextureRect = TextureRect.new()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(SeStyle.px(130) if tall else SeStyle.px(60),
+			SeStyle.px(PICTURE_HEIGHT if tall else PICTURE_HEIGHT * 2 / 3))
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if tall else Control.SIZE_EXPAND_FILL
+	column.add_child(picture)
+	var caption: Label = Label.new()
+	caption.theme_type_variation = &"SeSmall"
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(caption)
+	_column_pictures.append(picture)
+	_column_captions.append(caption)
 
 
 # ---- showing -------------------------------------------------------------------------------
@@ -447,7 +460,7 @@ func _show_candidates(found: SeCast.Character) -> void:
 				_area.services.editor.icon(&"ImportCheck" if each.approved else &"Object"))
 		row.selected = each.number == _number
 		row.one_click = true
-		row.chosen.connect(choose_candidate.bind(each.number))
+		row.activated.connect(choose_candidate.bind(each.number))
 		_candidates.add_child(row)
 
 
@@ -517,13 +530,17 @@ func _show_history(found: SeCast.Character) -> void:
 		var replaced: String = before if before is String else ""
 		var kept: bool = found.candidate(number) != null
 		var when: String = _when(str(entry.get("approved", "")))
-		var words: String = when + ((", replaced %s" % replaced) if not replaced.is_empty() else "") 				+ ("" if kept else " (files gone)")
+		var words: String = when
+		if not replaced.is_empty():
+			words += ", replaced %s" % replaced
+		if not kept:
+			words += " (files gone)"
 		var row: SeListRow = SeListRow.new("Candidate %s" % number, words,
 				_area.services.editor.icon(&"History"))
 		row.one_click = true
 		if kept:
 			row.tooltip_text = "Look at this version: its pictures, and watch it move."
-			row.chosen.connect(choose_candidate.bind(number))
+			row.activated.connect(choose_candidate.bind(number))
 		_history.add_child(row)
 
 
@@ -589,10 +606,8 @@ func _default_candidate(found: SeCast.Character) -> String:
 
 
 func _tile_picture(who: String) -> Texture2D:
-	var found: SeCast.Character = _cast.statuses.get(who)
-	if found == null or found.reference.is_empty():
-		return null
-	return _picture_of(found.reference)
+	var named: String = _cast.reference_of(who)
+	return _picture_of(named) if not named.is_empty() else null
 
 
 func _picture_of(relative: String) -> Texture2D:

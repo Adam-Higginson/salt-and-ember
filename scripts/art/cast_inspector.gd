@@ -11,11 +11,19 @@ const MOOD_SECONDS: float = 0.25
 const MIN_DISTANCE: float = 0.35
 const MAX_DISTANCE: float = 8.0
 const SPACING: float = 0.9
+## Where the camera looks when the whole body is in view.
+const BODY_HEIGHT: float = 1.1
 ## How far ahead of the face a gaze is aimed, and how far aside or up.
 const GAZES: Dictionary[String, Vector2] = {
 	"left": Vector2(1.0, 0.0), "right": Vector2(-1.0, 0.0),
 	"up": Vector2(0.0, 0.8), "down": Vector2(0.0, -0.8),
 }
+
+## A point a character's eyes follow, kept in front of its face as it moves.
+class GazeTarget extends Marker3D:
+	var person: CharacterModel
+	var aim: Vector2 = Vector2.ZERO
+
 
 var _people: Array[CharacterModel] = []
 var _performers: Array[FacePerformer] = []
@@ -23,8 +31,8 @@ var _camera: Camera3D = null
 var _yaw: float = 0.0
 var _pitch: float = 0.05
 var _distance: float = 3.0
-var _target: Vector3 = Vector3(0.0, 0.95, 0.0)
-var _targets: Array[Node3D] = []
+var _target: Vector3 = Vector3(0.0, BODY_HEIGHT, 0.0)
+var _targets: Array[GazeTarget] = []
 var _status: Label = null
 
 
@@ -33,6 +41,7 @@ var _status: Label = null
 func setup(root: Node3D, camera: Camera3D, people: Array[CharacterModel],
 		performers: Array[FacePerformer], labels: PackedStringArray, artwork: Texture2D) -> void:
 	_camera = camera
+	_camera.fov = 45.0
 	_people = people
 	_performers = performers
 	var slots: int = people.size() + (1 if artwork != null else 0)
@@ -58,11 +67,9 @@ func setup(root: Node3D, camera: Camera3D, people: Array[CharacterModel],
 
 
 func _process(_delta: float) -> void:
-	for target: Node3D in _targets:
-		if target.has_meta(&"person"):
-			var person: CharacterModel = target.get_meta(&"person") as CharacterModel
-			if person != null and is_instance_valid(person):
-				target.global_position = _gaze_point(person, target.get_meta(&"aim") as Vector2)
+	for target: GazeTarget in _targets:
+		if is_instance_valid(target.person):
+			target.global_position = _gaze_point(target.person, target.aim)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -100,9 +107,9 @@ func look(where: String) -> void:
 		if where == "ahead":
 			performer.gaze_ahead(MOOD_SECONDS)
 			continue
-		var target: Node3D = Marker3D.new()
-		target.set_meta(&"person", _people[index])
-		target.set_meta(&"aim", GAZES[where])
+		var target: GazeTarget = GazeTarget.new()
+		target.person = _people[index]
+		target.aim = GAZES[where]
 		add_child(target)
 		_targets.append(target)
 		target.global_position = _gaze_point(_people[index], GAZES[where])
@@ -130,8 +137,8 @@ func frame(close: bool) -> void:
 	var height: float = 0.0
 	for person: CharacterModel in _people:
 		height = maxf(height, _head_y(person))
-	_target.y = height if close else 0.95
-	_distance = 0.7 + 0.1 * _people.size() if close else 1.6 + 0.9 * (_people.size() + 1)
+	_target.y = height if close else BODY_HEIGHT
+	_distance = 1.0 if close else 1.6 + 0.9 * (_people.size() + 1)
 	_aim()
 
 
@@ -146,6 +153,7 @@ func _make_controls(root: Node3D) -> void:
 	root.add_child(layer)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.position = Vector2(8.0, 8.0)
+	layer.scale = Vector2(0.6, 0.6)
 	layer.add_child(panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	panel.add_child(column)
@@ -160,12 +168,17 @@ func _make_controls(root: Node3D) -> void:
 			move(StringName(word)))
 	var more: HBoxContainer = HBoxContainer.new()
 	column.add_child(more)
-	for entry: Array in [["Blink", blink], ["Face", frame.bind(true)], ["Body", frame.bind(false)],
-			["Close", get_tree().quit]]:
-		var button: Button = Button.new()
-		button.text = entry[0]
-		button.pressed.connect(entry[1])
-		more.add_child(button)
+	_button(more, "Blink", blink)
+	_button(more, "Face", frame.bind(true))
+	_button(more, "Body", frame.bind(false))
+	_button(more, "Close", get_tree().quit)
+
+
+func _button(into: Container, title: String, action: Callable) -> void:
+	var button: Button = Button.new()
+	button.text = title
+	button.pressed.connect(action)
+	into.add_child(button)
 
 
 func _row(column: VBoxContainer, title: String, words: PackedStringArray, action: Callable) -> void:
@@ -210,14 +223,15 @@ func _head_y(person: CharacterModel) -> float:
 
 
 func _slot_x(slot: int, slots: int) -> float:
-	return (slot - (slots - 1) * 0.5) * SPACING
+	# The camera looks from the front, so the row runs the other way to read left to right.
+	return -(slot - (slots - 1) * 0.5) * SPACING
 
 
 func _caption(text: String, where: Vector3) -> Label3D:
 	var label: Label3D = Label3D.new()
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.pixel_size = 0.0025
+	label.pixel_size = 0.0011
 	label.no_depth_test = true
 	label.outline_size = 8
 	label.position = where
