@@ -369,9 +369,13 @@ def measure(name):
     os.makedirs(at(folder), exist_ok=True)
     open(at(folder + "/.gdignore"), "w").close()
     picture = at(folder + "/measure.png")
+    given = recipe.get("options", {}).get("eyes")
+    # The recipe's own "eyes" go to the measurement too, so the rings show what a build will use.
+    eyes_flag = ["--eyes", ",".join(str(number) for number in numbers_of(given))] if given else []
     with tempfile.TemporaryDirectory() as work:
         raw = os.path.join(work, "face.png")
-        code, said = run([BLENDER, "-b", "-P", TUCK, "--", recipe["body"], recipe["face"], work, "--measure", raw])
+        code, said = run([BLENDER, "-b", "-P", TUCK, "--", recipe["body"], recipe["face"], work, "--measure", raw]
+                         + eyes_flag)
         found = read_json(os.path.join(work, "face.json"))
         if found is None or not os.path.isfile(raw):
             tail = [line for line in said.splitlines() if line.strip()][-8:]
@@ -406,13 +410,14 @@ def measure(name):
             x, y = across(side * found["eyes"][0]), down(found["eyes"][1])
             draw.ellipse([x - 9, y - 9, x + 9, y + 9], outline=(60, 255, 60), width=2)
     face.save(picture)
-    given = recipe.get("options", {}).get("eyes")
     print("%s: head bone %.3f m, top of the head %.3f m" % (name, found["head_bone"], found["crown"]))
     if found["eyes"]:
         print("  eyes found (%s): %.0f mm either side of the middle, %.3f m up  ->  \"eyes\": [%.3f, %.3f]"
               % (found["how"], found["eyes"][0] * 1000.0, found["eyes"][1], found["eyes"][0], found["eyes"][1]))
-        if given:
-            print("  the recipe gives them, so the green rings are where the recipe says.")
+        if found["how"] == "given":
+            print("  these are the recipe's own \"eyes\": the green rings show where a build will put them.")
+        elif given:
+            print("  the body has eyeballs, which the build uses: the recipe's \"eyes\" are not needed.")
         else:
             print("  Look at the picture: if the green rings sit on the eyes, leave \"eyes\" out of the recipe.")
     else:
