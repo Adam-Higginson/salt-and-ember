@@ -621,6 +621,13 @@ func clip_length(anim_name: StringName) -> float:
 	return _animator.get_animation(full).length
 
 
+## The name of the animation playing now, or &"" if none is.
+func current_clip() -> StringName:
+	if _animator == null:
+		return &""
+	return StringName(String(_animator.current_animation).trim_prefix(LIBRARY + "/"))
+
+
 ## Holds the character still [param at] seconds into the animation
 ## [param anim_name], until something else plays.
 ## Returns whether there's such an animation.

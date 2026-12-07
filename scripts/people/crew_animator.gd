@@ -29,6 +29,11 @@ enum Mood {
 @export var crewmate: Crewmate
 ## The model whose animations play. Its file brings them.
 @export var model: ThirdPartyModel
+## Or a [CharacterModel] (an approved character, #421) whose clips are listed
+## in its cast file: idle, walk, talk and listen play from those by the names
+## set below, and [member walk_animation] and [member borrowed] aren't used.
+## Set, it takes the place of [member model].
+@export var character: CharacterModel
 ## The animation for [enum Mood] IDLE.
 @export var idle_animation: StringName = &""
 ## The animations for talking, taken in turn line by line, so a long talk
@@ -84,7 +89,10 @@ var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
 
 
 func _ready() -> void:
-	if model != null:
+	if character != null:
+		character.dressed.connect(_on_character_dressed)
+		_on_character_dressed(character.character != null)
+	elif model != null:
 		model.dressed.connect(_on_dressed)
 		_on_dressed(model.model != null)
 	var conversation: Conversation = Conversation.find(self)
@@ -117,6 +125,9 @@ func animation_for(for_mood: Mood, lines: int) -> StringName:
 ## their rest) and plays it now if they're idle.
 func set_idle(clip: StringName) -> void:
 	idle_animation = clip
+	if character != null:
+		_show()
+		return
 	# The file's animations play once; this one goes round until they move on.
 	if _animator != null and _animator.has_animation(clip):
 		_animator.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -179,6 +190,8 @@ func _set_mood(to: Mood) -> void:
 ## Plays [param clip] once (a drink), then goes back to what was playing.
 ## Returns how long it takes, in seconds, or 0 if the model hasn't got it.
 func play_once(clip: StringName) -> float:
+	if character != null:
+		return character.clip_length(clip) if direct(clip) else 0.0
 	if _animator == null or clip == &"" or not _animator.has_animation(clip):
 		return 0.0
 	_animator.play(clip, blend_seconds)
@@ -193,6 +206,17 @@ func play_once(clip: StringName) -> float:
 ## [method direct] is called again or [method release_pose], whatever the
 ## conversation says. Returns whether the model has that clip to play.
 func direct(clip: StringName, mode: StringName = &"") -> bool:
+	if character != null:
+		if clip == &"" or character.clip_length(clip) <= 0.0:
+			return false
+		_directed = true
+		_pose_token += 1
+		if mode == &"" or mode == &"once":
+			var token: int = _pose_token
+			get_tree().create_timer(character.clip_length(clip)).timeout.connect(func() -> void:
+				if token == _pose_token:
+					release_pose())
+		return character.direct(clip, mode)
 	if _animator == null or clip == &"" or not _animator.has_animation(clip):
 		return false
 	_restore_loop()
@@ -221,6 +245,8 @@ func release_pose() -> void:
 		return
 	_directed = false
 	_pose_token += 1
+	if character != null:
+		character.release_pose()
 	_restore_loop()
 	_show()
 
@@ -239,7 +265,30 @@ func _restore_loop() -> void:
 
 func _show() -> void:
 	_mood = Mood.WALK if _walking else _talk_mood
+	if character != null:
+		_show_character()
+		return
 	_play(blend_seconds)
+
+
+# Has the [member character] do what they're doing now. Walking and idling
+# are its own moves (it plays its walk and its idle); talking and listening
+# are held as poses over them.
+func _show_character() -> void:
+	if _directed:
+		return
+	if _mood == Mood.WALK:
+		character.release_pose()
+		character.walks = true
+		return
+	character.walks = false
+	var wanted: StringName = animation
+	if _mood != Mood.IDLE and character.clip_length(wanted) > 0.0:
+		character.direct(wanted, &"loop")
+		return
+	character.release_pose()
+	if character.clip_length(idle_animation) > 0.0:
+		character.idle_animation = idle_animation
 
 
 func _play(blend: float) -> void:
@@ -247,6 +296,11 @@ func _play(blend: float) -> void:
 	if _directed or _animator == null or wanted == &"" or not _animator.has_animation(wanted):
 		return
 	_animator.play(wanted, blend)
+
+
+func _on_character_dressed(_shown: bool) -> void:
+	# A new body has its default idle: say which they idle in.
+	_show()
 
 
 func _on_dressed(shown: bool) -> void:

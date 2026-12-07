@@ -6,6 +6,9 @@
 [ext_resource type="Resource" path="res://data/people/gardener.tres" id="4_gardener"]
 [ext_resource type="Resource" path="res://data/people/bell_ringer.tres" id="5_bell"]
 [ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="6_snap"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander_cast.tscn" id="7_cast"]
+[ext_resource type="Resource" path="res://data/characters/cast/fisherman.tres" id="8_fisherman_cast"]
+[ext_resource type="Resource" path="res://data/characters/cast/bell_ringer.tres" id="9_bell_cast"]
 
 [sub_resource type="BoxMesh" id="Bed"]
 size = Vector3(1.5, 0.3, 0.9)
@@ -84,7 +87,7 @@ mesh = SubResource("NetPile")
 script = ExtResource("6_snap")
 sink = 0.05
 
-[node name="Fisherman" parent="." instance=ExtResource("1_islander")]
+[node name="Fisherman" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.9037, 0, 0.4281, 0, 1, 0, -0.4281, 0, 0.9037, 39.6, 1.6, 15.8)
 person = ExtResource("3_fisherman")
 talk = &"fisherman"
@@ -92,21 +95,13 @@ talk = &"fisherman"
 [node name="Head" parent="Fisherman" index="3"]
 who = &"fisherman"
 
-[node name="Meshy" parent="Fisherman/Model" index="3"]
-path = "res://assets/third_party/meshy/fisherman/rig/rigged_character.glb"
+[node name="Character" parent="Fisherman/Model" index="4"]
+parts_override = ExtResource("8_fisherman_cast")
 
 [node name="Animator" parent="Fisherman" index="5"]
 idle_animation = &"Idle_03"
 talk_animations = Array[StringName]([&"Talk_with_Hands_Open", &"Talk_with_Left_Hand_on_Hip"])
 listen_animation = &"Idle_03"
-walk_animation = &"walk"
-walk_animation_from = "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
-borrowed = Dictionary[StringName, String]({
-&"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Talk_with_Hands_Open",
-&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Talk_with_Left_Hand_on_Hip",
-&"Idle_03": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Idle_03",
-&"Male_Bend_Over_Pick_Up": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb#Male_Bend_Over_Pick_Up"
-})
 
 [node name="Routine" parent="Fisherman" index="6" node_paths=PackedStringArray("home", "errand")]
 home = NodePath("../../Spots/FishermanNets")
@@ -146,7 +141,7 @@ coat_colour = Color(0.36, 0.5, 0.3, 1)
 home_animation = &"Idle_03"
 errand_animation = &"Female_Crouch_Pick_Up_Place_Side"
 
-[node name="BellRinger" parent="." instance=ExtResource("1_islander")]
+[node name="BellRinger" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)
 person = ExtResource("5_bell")
 talk = &"bell_ringer"
@@ -154,20 +149,13 @@ talk = &"bell_ringer"
 [node name="Head" parent="BellRinger" index="3"]
 who = &"bell_ringer"
 
-[node name="Meshy" parent="BellRinger/Model" index="3"]
-path = "res://assets/third_party/meshy/bell_ringer/rig/rigged_character.glb"
+[node name="Character" parent="BellRinger/Model" index="4"]
+parts_override = ExtResource("9_bell_cast")
 
 [node name="Animator" parent="BellRinger" index="5"]
 idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_Passionately", &"Talk_with_Hands_Open"])
 listen_animation = &"Idle"
-walk_animation = &"walk"
-walk_animation_from = "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
-borrowed = Dictionary[StringName, String]({
-&"Talk_Passionately": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Talk_Passionately",
-&"Talk_with_Hands_Open": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb#Talk_with_Hands_Open",
-&"Idle": "res://assets/third_party/meshy/bell_ringer/idle/animation_glb.glb"
-})
 
 [node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home")]
 home = NodePath("../../Spots/BellTowerSpot")
