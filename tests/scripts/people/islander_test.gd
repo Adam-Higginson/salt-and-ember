@@ -224,6 +224,11 @@ func test_every_animation_an_islander_names_is_in_their_files() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	await physics_ticks(runner, 2)
 	for node_name: String in ["Fisherman", "Gardener", "BellRinger"]:
+		var cast: CharacterModel = islanders.get_node_or_null(
+				node_name + "/Model/Character") as CharacterModel
+		if cast != null:
+			_assert_cast_has_its_clips(islanders, node_name, cast)
+			continue
 		var model: ThirdPartyModel = islanders.get_node(node_name + "/Model/Meshy") as ThirdPartyModel
 		if model.model == null:
 			continue
@@ -264,6 +269,64 @@ func test_the_twins_model_is_set_to_the_other_kid_and_follows_a_change() -> void
 
 
 # Asserts [param routine]'s islander is in [param mood], playing [param clip].
+# A cast islander's character has every clip their animator and routine ask
+# for, in the cast file (only checked with the art there).
+func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
+		cast: CharacterModel) -> void:
+	if cast.character == null:
+		return
+	var animator: CrewAnimator = islanders.get_node(node_name + "/Animator") as CrewAnimator
+	var routine: Islander = islanders.get_node(node_name + "/Routine") as Islander
+	var wanted: Array[StringName] = animator.talk_animations.duplicate()
+	wanted.append_array([routine.home_animation, animator.listen_animation,
+			animator.walk_animation])
+	if routine.errand != null:
+		wanted.append(routine.errand_animation)
+	for clip: StringName in wanted:
+		assert_float(cast.clip_length(clip)).override_failure_message(
+				"%s's cast file hasn't got %s" % [node_name, clip]).is_greater(0.0)
+
+
+func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_not() -> void:
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+	for node_name: String in ["Fisherman", "BellRinger"]:
+		var cast: CharacterModel = islanders.get_node(node_name + "/Model/Character") as CharacterModel
+		assert_object(cast.parts_override).is_not_null()
+		assert_object((islanders.get_node(node_name + "/Animator") as CrewAnimator).character) 				.is_same(cast)
+		# Only with the art there (not in CI) does the character show.
+		if cast.character == null:
+			continue
+		assert_object(FacePerformer.of(islanders.get_node(node_name))).is_not_null()
+	assert_object(islanders.get_node_or_null("Gardener/Model/Character")).is_null()
+	assert_object(FacePerformer.of(islanders.get_node("Gardener"))).is_null()
+
+
+func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+	var cast: CharacterModel = islanders.get_node("Fisherman/Model/Character") as CharacterModel
+	if cast.character == null:
+		return
+	var animator: CrewAnimator = islanders.get_node("Fisherman/Animator") as CrewAnimator
+	assert_str(cast.idle_animation).is_equal(&"Idle_03")
+	animator.hear_line(animator.crewmate.person)
+	assert_bool(cast.is_directed()).is_true()
+	assert_str(cast.current_clip()).is_equal(animator.animation)
+	animator.hear_end()
+	assert_bool(cast.is_directed()).is_false()
+	animator.hear_walking(true)
+	assert_bool(cast.walks).is_true()
+	animator.hear_walking(false)
+	assert_bool(cast.walks).is_false()
+
+
 func _assert_playing(routine: Islander, mood: CrewAnimator.Mood, clip: StringName,
 		when: String) -> void:
 	var who: String = routine.crewmate.name

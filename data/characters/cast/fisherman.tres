@@ -11,7 +11,10 @@ eyebrows = "res://assets/third_party/quaternius_base_characters/Universal Base C
 hair_colour = Color(0.45, 0.28, 0.16, 1)
 whole = "res://assets/third_party/characters/fisherman/approved/model.glb"
 whole_clips = Dictionary[StringName, String]({
-&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Idle": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"Male_Bend_Over_Pick_Up": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Jog_Fwd": "res://assets/third_party/meshy/kid_anims/meshy_run.glb",
 &"Sword_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
@@ -39,7 +42,7 @@ whole_clips = Dictionary[StringName, String]({
 &"R2_stroke": "res://assets/third_party/meshy/motion_tests/R2_stroke.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
-&"Idle": "Long_Breathe_and_Look_Around",
+&"Idle": "Idle_03",
 &"Chop": "retarget_clip",
 &"R2_stroke": "Animation"
 })

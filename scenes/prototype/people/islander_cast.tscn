@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="1_islander"]
+[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="2_character"]
+
+[node name="IslanderCast" instance=ExtResource("1_islander")]
+
+[node name="Meshy" parent="Model" index="3"]
+stand_ins = []
+
+[node name="Character" type="Node3D" parent="Model" index="4" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("2_character")
+stand_ins = [NodePath("../Coat"), NodePath("../Face"), NodePath("../Hat")]
+
+[node name="Animator" parent="." index="5" node_paths=PackedStringArray("character")]
+character = NodePath("../Model/Character")
+walk_animation = &"Walk"
