@@ -732,6 +732,7 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 - **To resize a trigger's box:** right-click the trigger > **Editable Children**, select `Shape`, click its shape in the Inspector and choose **Make Unique**, then drag the handles. Without Make Unique every trigger changes size together.
 - **If a speech spot stays silent:** the person in **Who** isn't in this scene, or is busy. Nothing warns you.
 - **Islanders on the home island** still use their older routine, not schedules.
+- **An islander can wear an approved character (#421).** Instance `scenes/prototype/people/islander_cast.tscn` instead of `islander.tscn`, select its `Model/Character` node and drop the character's cast file (`data/characters/cast/<name>.tres`) into **Parts Override**. It then blinks, looks about and takes `@mood`, `@gaze` and `@blink`. Its idle, talk and errand animations are the clips listed in the cast file (`Whole Clips`), named in the islander's Animator and Routine as before; without the art the greybox shows. The fisherman and the bell ringer are set up this way; the gardener still uses her Meshy model.
 
 ## Beats
 

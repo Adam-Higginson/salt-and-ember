@@ -296,11 +296,14 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 	for node_name: String in ["Fisherman", "BellRinger"]:
 		var cast: CharacterModel = islanders.get_node(node_name + "/Model/Character") as CharacterModel
 		assert_object(cast.parts_override).is_not_null()
-		assert_object((islanders.get_node(node_name + "/Animator") as CrewAnimator).character) 				.is_same(cast)
+		assert_object((islanders.get_node(node_name + "/Animator") as CrewAnimator).character).is_same(cast)
 		# Only with the art there (not in CI) does the character show.
 		if cast.character == null:
 			continue
-		assert_object(FacePerformer.of(islanders.get_node(node_name))).is_not_null()
+		var face: FacePerformer = FacePerformer.of(islanders.get_node(node_name))
+		assert_object(face).is_not_null()
+		# The cue @mood <who> smile finds this face and it can wear it.
+		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
 	assert_object(islanders.get_node_or_null("Gardener/Model/Character")).is_null()
 	assert_object(FacePerformer.of(islanders.get_node("Gardener"))).is_null()
 

@@ -29,7 +29,7 @@ func test_characters_are_the_people_with_a_look_the_main_three_first() -> void:
 func test_an_islander_is_copied_from_where_they_stand() -> void:
 	var fisherman: SeCatalogWorld.Character = _world().character(&"fisherman")
 
-	assert_str(fisherman.scene).is_equal("res://scenes/prototype/people/islander.tscn")
+	assert_str(fisherman.scene).is_equal("res://scenes/prototype/people/islander_cast.tscn")
 	assert_str(fisherman.copied_from).contains("home_islanders")
 	assert_str(_world().character(&"twin").copied_from).is_empty()
 
