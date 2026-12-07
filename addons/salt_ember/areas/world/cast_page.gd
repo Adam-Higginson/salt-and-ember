@@ -247,7 +247,6 @@ func _build_body() -> void:
 		var title: String = SHEET_TITLES.get(each, each.capitalize())
 		_sheet_choice.add_part(StringName(each), title)
 	_sheet_choice.chosen.connect(_on_sheet_chosen)
-	_sheet_choice.select(StringName(_sheet))
 	_body.add_child(_sheet_choice)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", SeStyle.px(SeStyle.SPACE_S))
@@ -421,6 +420,7 @@ func _show_backup(fact: SeFact) -> void:
 
 
 func _show_compare(found: SeCast.Character) -> void:
+	_sheet_choice.select(StringName(_sheet))
 	var reference: Texture2D = _picture_of(found.reference) if not found.reference.is_empty() \
 			else null
 	var approved_number: String = str(found.approved.get("candidate", ""))
