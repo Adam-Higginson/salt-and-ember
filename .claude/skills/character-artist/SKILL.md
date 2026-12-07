@@ -15,7 +15,7 @@ You are the character artist. The user directs how the character looks; you do t
 ## What you need before starting
 1. A **brief**: who they are, age, what should come across.
 2. A **rigged Meshy body** (`assets/third_party/meshy/<name>/rig/*.glb`). If there is none, making one is a paid step: follow `docs/meshy.md`, show the concept picture and get it approved first.
-3. A **face file**. Pick the nearest starter in `assets/third_party/characters/faces/`: `child_boy`, `child_girl` or `man`. If none suits (a woman, an old face), say so and ask the user: a new face is made in VRoid Studio and exported as VRM.
+3. A **face file**. Pick the nearest starter in `assets/third_party/characters/faces/`: `child_boy`, `child_girl`, `man` or `old_man` (narrow pale-blue eyes, grey brows, sunken cheeks). If that folder is missing or lacks one of them, the art clone is behind: `git -C assets/third_party pull --ff-only`, then import again. If none suits (a woman, other eyes), say so and ask the user: a new face is made in VRoid Studio and exported as VRM. Eye colour and shape come from the face file; no option changes them.
 
 A beard, moustache, hat or grey hair on the body is kept as it is and the new face sits behind it; you need do nothing for them. A bearded body keeps its whole lower face as painted (moustache, lip, beard), so its mouth never moves: say so to the user. The likeness check only sees the front: look at `join.png` yourself for the top and back of a hat. Stubble and painted-on moustaches are lost: tell the user before building if the reference has them.
 
@@ -26,7 +26,7 @@ A beard, moustache, hat or grey hair on the body is kept as it is and the new fa
 4. `python tools/character/character.py build <name>` (about four minutes; run it in the background). Read every line it prints. A `WARN` or `FAIL` names the option to change. Passing checks only means it holds together: whether it looks like the person is what the sheets are for.
 5. **Look at the four sheets** in the candidate's `evidence/` folder with the Read tool, in this order:
    - `look.png`: the original beside the candidate. Same person? Is the head the same size and at the same height, with its hat, hair and beard all still there? Is the chin at the same height as the original's? Does skin tone match the hands? Are the brows where the original's are, and as heavy?
-   - `join.png`: no gap at the collar, no skull through the hair, nothing pale behind the ear, the head turns without tearing.
+   - `join.png` (top row: original then candidate in profile, original then candidate from under the chin; bottom row: the candidate from behind, head turned from the front and at an angle, then the original at that angle): no gap at the collar, no skull through the hair, nothing pale behind the ear, the head turns without tearing.
    - `faces.png`: each mood reads; the blink closes fully; nothing pokes through.
    - `motion.png`: idle and walk hold together; the eyes move left, right, up and down.
 6. **Fix one fault at a time** from the table in `docs/characters.md`: change one option, build, look again. Record why in the recipe's `notes`. Three builds without progress on the same fault means stop and tell the user. A build that STOPPED without making a candidate doesn't count; progress on another fault doesn't reset the count for this one.
