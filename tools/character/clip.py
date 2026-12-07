@@ -101,10 +101,21 @@ def with_clip(text, clip, path, take):
         names[clip] = take
     else:
         names.pop(clip, None)
-    text = write_block(text, "whole_clips", clips)
+    text = without_pack(write_block(text, "whole_clips", clips), clip)
     if names or "whole_clip_names" in text:
         text = write_block(text, "whole_clip_names", names)
     return text
+
+
+def without_pack(text, clip):
+    """[text] with [clip] no longer borrowed from a pack: a pack clip is played by a slice of its
+    file (CharacterModel.act), which a clip of our own is not."""
+    found = re.search(r'(?m)^whole_from_packs = PackedStringArray\((.*)\)$', text)
+    if not found:
+        return text
+    kept = [name for name in re.findall(r'"([^"]*)"', found.group(1)) if name != clip]
+    line = "whole_from_packs = PackedStringArray(%s)" % ", ".join('"%s"' % name for name in kept)
+    return text[:found.start()] + line + text[found.end():]
 
 
 def read_text(path):
@@ -121,13 +132,20 @@ def write_text(path, text):
 # ------------------------------------------------------------- steps with tools
 def bring_in(glb, kind):
     """Imports a clip file, gives it the humanoid retargeting for its skeleton, imports again."""
-    C.run([C.GODOT, "--headless", "--path", ".", "--import"])
+    code, said = C.run([C.GODOT, "--headless", "--path", ".", "--import"])
+    if code != 0 or not os.path.isfile(C.at(glb + ".import")):
+        raise C.Stop("Godot did not import %s:\n%s" % (glb, said[-800:]))
     code, said = C.run([sys.executable, "tools/meshy/retarget_import.py", kind, "--moves-only", glb])
     if code != 0:
         raise C.Stop("retargeting %s failed:\n%s" % (glb, said[-800:]))
-    C.run([C.GODOT, "--headless", "--path", ".", "--import"])
-    if not os.path.isfile(C.at(glb + ".import")):
-        raise C.Stop("Godot did not import %s" % glb)
+    code, said = C.run([C.GODOT, "--headless", "--path", ".", "--import"])
+    if code != 0:
+        raise C.Stop("Godot did not import %s again after retargeting:\n%s" % (glb, said[-800:]))
+    # The sidecar has the retargeting in it and points at an imported file that is there.
+    text = read_text(C.at(glb + ".import"))
+    made = re.search(r'(?m)^path="(res://[^"]+)"', text)
+    if "retarget/bone_map" not in text or not made or not os.path.isfile(C.at(made.group(1)[6:])):
+        raise C.Stop("Godot did not finish importing %s with its retargeting" % glb)
 
 
 def to_glb(source, out):
@@ -329,11 +347,13 @@ def approve(name, number, replace=False, expect=None):
              "approved": datetime.datetime.now().isoformat(timespec="seconds"), "replaced": existing}
     history = C.read_json(history_path(name), [])
     cast_written = False
+    backed_up = []
     try:
         os.makedirs(C.at(clips_of(name) + "/approved"), exist_ok=True)
         for path, away in aside.items():
             if os.path.exists(C.at(path)):
                 os.replace(C.at(path), C.at(away))
+                backed_up.append(path)
         shutil.copyfile(C.at(folder + "/clip.glb"), C.at(target))
         if C.sha(C.at(target))[:16] != revision:
             raise C.Stop("the copy is not the clip that was reviewed")
@@ -343,12 +363,13 @@ def approve(name, number, replace=False, expect=None):
         C.write_json(history_path(name) + ".tmp", history + [entry])
         os.replace(history_path(name) + ".tmp", history_path(name))
     except Exception as wrong:
+        # Only what was moved aside is put back, and the files removed are only the replacements
+        # (or, with nothing replaced, the copy just made).
         for path in aside:
-            if os.path.exists(C.at(path)):
+            if (path in backed_up or not existing) and os.path.exists(C.at(path)):
                 os.remove(C.at(path))
-        for path, away in aside.items():
-            if os.path.exists(C.at(away)):
-                os.replace(C.at(away), C.at(path))
+        for path in backed_up:
+            os.replace(C.at(aside[path]), C.at(path))
         if cast_written:
             write_text(C.at(cast), before_cast)
         raise C.Stop("approving failed and %s is as it was: %s" % (name, wrong))

@@ -28,6 +28,7 @@ whole_clips = Dictionary[StringName, String]({
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip"
 })
+whole_from_packs = PackedStringArray("Roll", "Sword_Heavy_Combo")
 whole_scale = 1.0
 '''
 BASE = "assets/third_party/characters/ada"
@@ -106,6 +107,13 @@ class CastFile(unittest.TestCase):
         found = clip.read_block(text, "whole_clips")
         self.assertEqual(found["Idle"], "res://new/idle.glb")
         self.assertEqual(list(found), ["Idle", "Chop"])
+
+    def test_a_replaced_pack_clip_is_no_longer_borrowed_from_a_pack(self):
+        text = clip.with_clip(CAST, "Roll", "res://a/roll.glb", "")
+        self.assertIn('whole_from_packs = PackedStringArray("Sword_Heavy_Combo")', text)
+        text = clip.with_clip(text, "Sword_Heavy_Combo", "res://a/cleave.glb", "")
+        self.assertIn("whole_from_packs = PackedStringArray()", text)
+        self.assertEqual(clip.with_clip(CAST, "Pull_Rope", "res://a.glb", "").count("Roll"), 1)
 
     def test_a_cast_file_without_clips_is_refused(self):
         with self.assertRaises(character.Stop):
@@ -237,6 +245,26 @@ class Approving(Store):
         self.assertEqual(read(character.at(BASE + "/clips/approved/Pull_Rope.glb")), old)
         self.assertTrue(os.path.isfile(character.at(BASE + "/clips/approved/Pull_Rope.glb.import")))
         self.assertEqual(len(character.read_json(character.at(BASE + "/clips/history.json"))), 1)
+
+    def test_a_failed_backup_never_deletes_the_original(self):
+        self.add()
+        self.approve()
+        put(self.source, "better")
+        self.add()
+        real, moved = os.replace, []
+        def flaky(src, dst):
+            moved.append(src)
+            if src.endswith(".glb.import") and dst.endswith(".before"):
+                raise OSError("locked")
+            real(src, dst)
+        os.replace = flaky
+        try:
+            with self.assertRaises(character.Stop):
+                self.approve("002", replace=True)
+        finally:
+            os.replace = real
+        self.assertEqual(read(character.at(BASE + "/clips/approved/Pull_Rope.glb")), "glb:motion")
+        self.assertTrue(os.path.isfile(character.at(BASE + "/clips/approved/Pull_Rope.glb.import")))
 
     def test_a_failed_first_approval_leaves_no_file_and_no_listing(self):
         self.add()
