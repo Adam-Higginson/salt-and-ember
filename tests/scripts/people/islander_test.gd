@@ -271,7 +271,6 @@ func test_the_twins_model_is_set_to_the_other_kid_and_follows_a_change() -> void
 	assert_object(figure.parts_override).is_same(figure.boy)
 
 
-# Asserts [param routine]'s islander is in [param mood], playing [param clip].
 # A cast islander's character has every clip their animator and routine ask
 # for, in the cast file (only checked with the art there).
 func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
@@ -338,6 +337,7 @@ func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
 	assert_bool(cast.walks).is_false()
 
 
+# Asserts [param routine]'s islander is in [param mood], playing [param clip].
 func _assert_playing(routine: Islander, mood: CrewAnimator.Mood, clip: StringName,
 		when: String) -> void:
 	var who: String = routine.crewmate.name
