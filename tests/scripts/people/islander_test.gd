@@ -290,6 +290,21 @@ func test_your_twin_finds_a_face_with_the_art_and_none_without() -> void:
 
 # A cast islander's character has every clip their animator and routine ask
 # for, in the cast file (only checked with the art there).
+func test_the_bell_ringer_pulls_his_rope_at_home_with_a_clip_from_his_cast_file() -> void:
+	# The rope pull (#426) is in his cast file as data, so this holds without the art; with it,
+	# the cast test above checks the clip really plays.
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+
+	var routine: Islander = islanders.get_node("BellRinger/Routine") as Islander
+	var cast: CharacterModel = islanders.get_node("BellRinger/Model/Character") as CharacterModel
+	assert_str(String(routine.home_animation)).is_equal("Pull_Rope")
+	assert_bool(cast.parts_override.whole_clips.has(&"Pull_Rope")).is_true()
+
+
 func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
 		cast: CharacterModel) -> void:
 	if cast.character == null:

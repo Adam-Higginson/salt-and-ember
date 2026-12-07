@@ -160,7 +160,7 @@ listen_animation = &"Idle"
 [node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home")]
 home = NodePath("../../Spots/BellTowerSpot")
 coat_colour = Color(0.5, 0.28, 0.24, 1)
-home_animation = &"Idle"
+home_animation = &"Pull_Rope"
 
 [node name="Twin" parent="." instance=ExtResource("2_twin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
