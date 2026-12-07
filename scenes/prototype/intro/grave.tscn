@@ -9,6 +9,8 @@
 [ext_resource type="Shader" path="res://shaders/the_thing.gdshader" id="7_thing"]
 [ext_resource type="Script" path="res://scripts/weather/lightning_light.gd" id="8_lightning"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/ember_lantern.tscn" id="9_ember"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="UndressedBoy"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="UndressedGirl"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -1250,6 +1252,8 @@ transform = Transform3D(0.97, -0.17, 0.12, 0.18, 0.98, -0.06, -0.11, 0.08, 0.99,
 [node name="Character" parent="Overboard/Figure" index="5"]
 held_animation = &"Idle"
 eyes_shut = true
+boy = ExtResource("UndressedBoy")
+girl = ExtResource("UndressedGirl")
 undressed = true
 afloat = 1.0
 

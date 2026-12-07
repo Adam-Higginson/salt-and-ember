@@ -923,8 +923,13 @@ static func whole_clip(source: Node, anim_name: StringName, wanted: String) -> A
 ## [member CharacterParts.whole_loose_hair]).
 static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
 	var marked: ArrayMesh = ArrayMesh.new()
+	# The face's shapes (blink, mouth) must survive the copy.
+	for shape: int in body.get_blend_shape_count():
+		marked.add_blend_shape(body.get_blend_shape_name(shape))
+	marked.blend_shape_mode = body.blend_shape_mode
 	for surface: int in body.get_surface_count():
 		var arrays: Array = body.surface_get_arrays(surface)
+		var shapes: Array = body.surface_get_blend_shape_arrays(surface)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var colours: PackedColorArray = PackedColorArray()
 		colours.resize(vertices.size())
@@ -932,7 +937,7 @@ static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
 			colours[at] = Color.BLACK if box.has_point(vertices[at]) else Color.WHITE
 		arrays[Mesh.ARRAY_COLOR] = colours
 		var flags: int = body.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		marked.add_surface_from_arrays(body.surface_get_primitive_type(surface), arrays, [], {},
+		marked.add_surface_from_arrays(body.surface_get_primitive_type(surface), arrays, shapes, {},
 				flags)
 		marked.surface_set_material(surface, body.surface_get_material(surface))
 		marked.surface_set_name(surface, body.surface_get_name(surface))

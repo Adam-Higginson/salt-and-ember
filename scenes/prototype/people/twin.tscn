@@ -2,8 +2,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="1_islander"]
 [ext_resource type="Script" path="res://scripts/art/character_model.gd" id="2_character"]
-[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="3_boy"]
-[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="4_girl"]
+[ext_resource type="Resource" path="res://data/characters/cast/twin_boy.tres" id="3_boy"]
+[ext_resource type="Resource" path="res://data/characters/cast/twin_girl.tres" id="4_girl"]
 [ext_resource type="Script" path="res://scripts/people/twin_look.gd" id="5_look"]
 [ext_resource type="Resource" path="res://data/people/twin.tres" id="6_person"]
 
