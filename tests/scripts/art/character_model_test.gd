@@ -664,6 +664,22 @@ func test_loose_hair_is_marked_with_no_red() -> void:
 	assert_int(marked.get_surface_count()).is_equal(1)
 
 
+func test_the_twins_keep_their_face_in_the_sea_coat() -> void:
+	CharacterModel.packs_enabled = true
+	for path: String in ["res://data/characters/cast/twin_boy.tres",
+			"res://data/characters/cast/twin_girl.tres"]:
+		var parts: CharacterParts = load(path) as CharacterParts
+		if not parts.is_whole():
+			continue
+		var model: CharacterModel = auto_free(CharacterModel.new())
+		model.parts_override = parts
+		model.outfit_name = &"sea"
+		add_child(model)
+		var face: FacePerformer = FacePerformer.of(model)
+		assert_object(face).override_failure_message(path).is_not_null()
+		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
+
+
 func test_marking_loose_hair_keeps_the_face_shapes() -> void:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
