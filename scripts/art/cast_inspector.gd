@@ -76,8 +76,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
 		if motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			_yaw -= motion.relative.x * 0.008
-			_pitch = clampf(_pitch + motion.relative.y * 0.006, -1.2, 1.2)
+			_yaw -= motion.relative.x * 0.0049
+			_pitch = clampf(_pitch + motion.relative.y * 0.0035, -1.2, 1.2)
 			_aim()
 		elif motion.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			_target.y = clampf(_target.y + motion.relative.y * 0.003 * _distance, 0.0, 2.2)
