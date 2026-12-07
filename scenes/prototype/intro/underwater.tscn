@@ -25,6 +25,8 @@
 [ext_resource type="Script" path="res://scripts/intro/keeps_facing.gd" id="33_facing"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/ember_lantern.tscn" id="EmberLamp"]
+[ext_resource type="Resource" path="res://data/characters/kid_boy.tres" id="UndressedBoy"]
+[ext_resource type="Resource" path="res://data/characters/kid_girl.tres" id="UndressedGirl"]
 
 [sub_resource type="StandardMaterial3D" id="MoteGold"]
 transparency = 1
@@ -9158,6 +9160,8 @@ omni_range = 1.5
 transform = Transform3D(0.83711946, -0.31049567, 0.45035928, 0.15892528, 0.9258315, 0.3428978, -0.5234251, -0.21547297, 0.8243771, 0, 7.5, 0)
 
 [node name="Character" parent="Castaway" index="5" node_paths=PackedStringArray("reach_for", "watch")]
+boy = ExtResource("UndressedBoy")
+girl = ExtResource("UndressedGirl")
 undressed = true
 blend_seconds = 0.8
 reach_for = NodePath("../../Lantern/PalmLight")

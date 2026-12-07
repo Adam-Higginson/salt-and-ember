@@ -507,6 +507,11 @@ func test_the_castaway_pulled_from_the_sea_is_in_his_underwear() -> void:
 		assert_array(found).override_failure_message(path).is_not_empty()
 		for model: Node in found:
 			assert_bool((model as CharacterModel).undressed).override_failure_message(path).is_true()
+			# The approved twins are made clothed; he keeps the underwear body.
+			assert_str((model as CharacterModel).boy.resource_path).is_equal(
+					"res://data/characters/kid_boy.tres")
+			assert_str((model as CharacterModel).girl.resource_path).is_equal(
+					"res://data/characters/kid_girl.tres")
 
 
 # --- The kids (#278) -----------------------------------------------------------------
