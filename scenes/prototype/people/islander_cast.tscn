@@ -10,6 +10,7 @@ stand_ins = []
 
 [node name="Character" type="Node3D" parent="Model" index="4" node_paths=PackedStringArray("stand_ins")]
 script = ExtResource("2_character")
+show_in_editor = true
 stand_ins = [NodePath("../Coat"), NodePath("../Face"), NodePath("../Hat")]
 
 [node name="Animator" parent="." index="5" node_paths=PackedStringArray("character")]

@@ -27,6 +27,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	CharacterModel.packs_enabled = false
 	Game.dialogue.reset()
 	Game.set_look(_was_look)
 
@@ -216,6 +217,8 @@ func test_every_islander_plays_the_animation_that_fits_what_they_are_doing() -> 
 
 
 func test_every_animation_an_islander_names_is_in_their_files() -> void:
+	# The test base turns the pack files off; these need the real characters.
+	CharacterModel.packs_enabled = true
 	# Only with the art there (not in CI): each islander's model has every
 	# clip their animator and routine ask for, borrowed ones included.
 	var world: Node3D = _world()
@@ -288,6 +291,8 @@ func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
 
 
 func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_not() -> void:
+	# The test base turns the pack files off; these need the real characters.
+	CharacterModel.packs_enabled = true
 	var world: Node3D = _world()
 	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
 	world.add_child(islanders)
@@ -298,8 +303,9 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 		assert_object(cast.parts_override).is_not_null()
 		assert_object((islanders.get_node(node_name + "/Animator") as CrewAnimator).character).is_same(cast)
 		# Only with the art there (not in CI) does the character show.
-		if cast.character == null:
+		if not cast.parts_override.is_whole():
 			continue
+		assert_object(cast.character).is_not_null()
 		var face: FacePerformer = FacePerformer.of(islanders.get_node(node_name))
 		assert_object(face).is_not_null()
 		# The cue @mood <who> smile finds this face and it can wear it.
@@ -309,6 +315,8 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 
 
 func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
+	# The test base turns the pack files off; these need the real characters.
+	CharacterModel.packs_enabled = true
 	var world: Node3D = _world()
 	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
 	world.add_child(islanders)
