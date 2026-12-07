@@ -202,8 +202,7 @@ def take_sheet(parts, clip, evidence):
         code, said = C.run([sys.executable, "tools/vroid/sheet.py", shots, C.at(evidence + "/sheet.png")]
                            + rows + ["--scale", "0.5"])
         if code != 0 or not os.path.isfile(C.at(evidence + "/sheet.png")):
-            raise C.Stop("the sheet could not be made:
-%s" % said[-400:])
+            raise C.Stop("the sheet could not be made: %s" % said[-400:])
 
 
 # ---------------------------------------------------------------------- commands
