@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CharacterParts" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+outfit = "res://assets/third_party/quaternius_outfits_fantasy/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf"
+head_from = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf"
+hair = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_SimpleParted.gltf"
+eyebrows = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Eyebrows_Regular.gltf"
+hair_colour = Color(0.45, 0.28, 0.16, 1)
+whole = "res://assets/third_party/characters/fisherman/approved/model.glb"
+whole_clips = Dictionary[StringName, String]({
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
+&"Jog_Fwd": "res://assets/third_party/meshy/kid_anims/meshy_run.glb",
+&"Sword_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"Sword_Regular_A": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Sword_Regular_A_Rec": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Sword_Regular_B": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Sword_Regular_B_Rec": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Sword_Regular_C": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Sword_Heavy_Combo": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Idle_Shield": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Roll": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"Jump_Start": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"NinjaJump_Start": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Hold_Up": "res://assets/third_party/meshy/kid_anims/meshy_cheer.glb",
+&"Chop": "res://assets/third_party/meshy/kid_anims/meshy_chop.glb",
+&"Chest_Open": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Farm_Watering": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Swim_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"Zombie_Idle": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"LayToIdle": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Sitting_Enter": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"Sitting_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"Sitting_Exit": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"R2_stroke": "res://assets/third_party/meshy/motion_tests/R2_stroke.glb"
+})
+whole_clip_names = Dictionary[StringName, String]({
+&"Idle": "Long_Breathe_and_Look_Around",
+&"Chop": "retarget_clip",
+&"R2_stroke": "Animation"
+})
+whole_from_packs = PackedStringArray("Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit")

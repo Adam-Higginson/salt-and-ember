@@ -25,7 +25,7 @@ Claude; this page is the reference.
 - `ShapeFace` (`scripts/art/shape_face.gd`) moves the face in the game.
 
 VRoid Studio is never run by the build. A new face starts from a starter face
-in `assets/third_party/characters/faces/` (`child_boy`, `child_girl`, `man`).
+in `assets/third_party/characters/faces/` (`child_boy`, `child_girl`, `man`, `old_man`).
 A face none of them suits is made by hand in VRoid Studio and exported as VRM;
 `tools/vroid/drive.py` can do that by script, but nothing depends on it.
 
@@ -115,6 +115,8 @@ assets/third_party/characters/<name>/     (private art repo, never committed her
 data/characters/cast/<name>.tres          the game's handle on the approved character
 ```
 
+The painted brows (`brows`) take the colour of the body's own brows.
+
 `evidence/` holds four sheets: `look` (original beside candidate, close, at
 talking distance and at play distance), `join` (profile, under the chin,
 behind, head turned), `faces` (each mood, blink, mouth shapes) and `motion`
@@ -152,7 +154,8 @@ After approving, back the character's folder up to the private art repo
 | A bearded character's mouth never moves | The body's own moustache, lip and beard are kept in front of the new face | Nothing: that is how a bearded character works. His eyes and brows carry the moods |
 | The new chin or lip pokes through a kept beard on a mouth shape | The mouth opens further than the beard allows | Tell the user (a tool fix) |
 | "moves photographed: 0 of 4" | The photograph run ended early | Run `shots NAME N` again before anything else |
-| An old face still looks young | The starter faces are smooth | `"lines"` up to 2 and `brows`; beyond that the face file is the limit: tell the user |
+| An old face still looks young | A young starter face | Use the `old_man` face, with `"lines"` up to 2 and `brows`. Try `lines` once: if he is still too young, the face file is the limit: stop and tell the user |
+| Eyes the wrong colour or shape | They are the face file's | No option changes them: pick another starter face, or tell the user a new one is needed |
 | Pale gap between collar and neck | The neck stops short | Raise `neck` to 0.08 |
 | A dark blot under the chin, or holes in a scarf | Paint near the old chin misread | Tell the user; this is a tool fix, not a number |
 
@@ -161,8 +164,11 @@ After approving, back the character's folder up to the private art repo
 - One technique. A creature, or a person whose head is hidden, needs another.
 - The mouth does not yet move with speech, and cutscenes cannot yet set a mood.
 - A change to any option rebuilds the whole head (about four minutes).
-- Starter faces: a boy, a girl and a man. There is no woman's face and no old
-  face yet.
+- Starter faces: a boy, a girl, a man and an old man. There is no woman's face
+  yet. VRoid's sliders make no wrinkles: an old face gets only the eye bags and
+  mouth folds that `lines` paints.
+- The likeness check does not see the face itself (eyes, age): that is judged
+  on `look.png`.
 - A kept beard is rigid: it follows the head, not the jaw, and the painted mouth
   in it does not move. Speech and smiles won't show on a bearded character.
 - The likeness check looks at the two close photographs. A fault seen only from

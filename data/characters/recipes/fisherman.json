@@ -1,0 +1,26 @@
+{
+ "name": "fisherman",
+ "brief": "The old island fisherman: weathered, grey beard and moustache, navy knitted cap, yellow oilskin with a hood. Kind, narrow pale-blue eyes.",
+ "reference": "assets/third_party/meshy/fisherman/concept.png",
+ "person": "fisherman",
+ "technique": "tucked_head",
+ "body": "assets/third_party/meshy/fisherman/rig/rigged_character.glb",
+ "face": "assets/third_party/characters/faces/old_man.vrm",
+ "options": {
+  "fit": 1.0,
+  "tone": 1,
+  "chin": 1,
+  "nose": [
+   0.004,
+   0.005
+  ],
+  "lines": 2,
+  "brows": 1.3,
+  "blush": 0.3,
+  "iris": [
+   1.15,
+   0.003
+  ]
+ },
+ "notes": "The old_man face (made for him, 7 December 2026). He is bearded, so the build keeps his moustache, lip and beard as painted and his mouth does not move. lines 2 for the eye bags; iris a little larger and lower so the eyes don't look rolled up. The eyes are found by the build (measure: rings on the eyes), so no \"eyes\". Candidate 017 was built from this; not approved."
+}
