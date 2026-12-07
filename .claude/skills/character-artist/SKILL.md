@@ -31,10 +31,13 @@ A beard, moustache, hat or grey hair on the body is kept as it is and the new fa
    - `motion.png`: idle and walk hold together; the eyes move left, right, up and down.
 6. **Fix one fault at a time** from the table in `docs/characters.md`: change one option, build, look again. Record why in the recipe's `notes`. Three builds without progress on the same fault means stop and tell the user. A build that STOPPED without making a candidate doesn't count; progress on another fault doesn't reset the count for this one.
 7. **Show the user** the `look` and `faces` sheets (SendUserFile) with a short list of what is right and what is not. Likeness is their call, not yours. Ask only for artistic decisions.
-8. When the user approves: `python tools/character/character.py approve <name> <n>`, commit the recipe and the cast file on a branch, and say the art changed so it can be backed up.
+   Before building another candidate, read the user's notes: `candidates/NNN/feedback.md` beside each candidate (or `python tools/character/character.py status <name>`, whose `feedback` fields hold them). They write it in the Cast browser (World > Cast). Act on it, and say in the recipe's `notes` which you acted on. Never edit that file.
+8. When the user approves (in the Cast browser, or in chat): `python tools/character/character.py approve <name> <n>`, commit the recipe and the cast file on a branch, and say the art changed so it can be backed up.
 
 ## Revising a character
 Change the recipe and build: a new numbered candidate appears beside the old ones and the approved character is untouched. Compare the new `look.png` with the approved one's. Only `approve ... --replace`, on the user's say-so, changes what the game uses.
+
+The user can also approve and replace from the Cast browser. That runs this same `approve` (with `--expect`, so only the revision they looked at), keeps `approved/history.json`-style history in `history.json`, and still only asks you to back the art up: it never pushes. Don't run `approve --replace` yourself without their say-so.
 
 ## What to tell the user at the end
 Which candidate, what the checks said, what you changed and why, what still looks wrong, and that the art needs backing up.

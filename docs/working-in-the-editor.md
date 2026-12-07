@@ -771,6 +771,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [World](workspace/guide/world.md): build up a location, see it in other light and weather, get to the ground.
 - [Quests](workspace/guide/quests.md): quests, stages and "press E here" points, chosen from lists.
 - [Studio](workspace/guide/studio.md): checkpoints, the backup and updates, in your workspace.
+- [Cast](workspace/guide/cast.md) (World, fourth page): look at your characters, compare candidates with the artwork, watch them move, leave notes and approve.
 
 ## Known limits (4 December 2026)
 
@@ -785,6 +786,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Story:** **New moment…** only makes moments. Change one in the Inspector, and delete one in the FileSystem dock. It starts you at a mark, not at any other spot.
 - **Home:** **Continue** brings back a timeline only if you left with its AnimationPlayer selected. A move you pick in the Animation panel's own list is noted when you save, or when you select something else and then the AnimationPlayer again; until then **Continue** shows the move noted before.
 - **Home:** what you select while Godot is still reopening your scenes, and for a moment (about a third of a second) after, isn't remembered, so **Continue** takes you to what you had selected before.
+- **Cast (World):** it needs Python (the character tool) and the characters' art on this PC; without the art it lists the names and says "art not here". Approving imports the model again, which takes a minute, and Godot should stay open meanwhile. **Watch them move** opens the rehearsal room as a game window (Godot's own Run); there is no 3D view inside the panel. Nothing here pushes the art to the private repo: say so to Claude. Candidates are made by Claude, not from Godot.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - **Studio tab:** going back to a checkpoint is still a PowerShell command. A checkpoint that needs your signing passphrase, and the update window, haven't been tried on your PC.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.

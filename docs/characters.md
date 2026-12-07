@@ -75,6 +75,7 @@ python tools/character/character.py build NAME      # make a candidate, checked 
 python tools/character/character.py shots NAME [N]  # photograph a candidate again
 python tools/character/character.py list            # who has which candidates
 python tools/character/character.py approve NAME N  # make candidate N the approved character
+python tools/character/character.py status NAME     # everything the Cast browser shows, as JSON (read-only)
 ```
 
 `measure` takes about a minute. It writes
@@ -112,6 +113,8 @@ assets/third_party/characters/<name>/     (private art repo, never committed her
   candidates/001/     model.glb, recipe.json (as built), head.json, checks.json,
                       build.json, work/source.blend, evidence/*.png
   approved/           a copy of the approved candidate, and approved.json
+  history.json        every approval, oldest first (never replaced; see "Approving")
+  candidates/001/feedback.md   the user's notes on that candidate (see "Feedback")
 data/characters/cast/<name>.tres          the game's handle on the approved character
 ```
 
@@ -129,6 +132,39 @@ time. **It refuses to replace an approved character** unless run with
 `--replace`, and that needs the user's explicit say-so in the conversation.
 After approving, back the character's folder up to the private art repo
 (`art-assets` skill) and commit the cast file.
+
+- `approve --expect=REVISION` approves only if the candidate's `model.glb` is still exactly that
+  revision (the start of its hash, printed by `status`). The Cast browser always passes the one the
+  user was looking at, so a candidate rebuilt behind their back is refused.
+- A candidate that is incomplete or failed its checks is refused, by `blocked_reason` in
+  `character.py`: the one place that decides, which `status` also asks for the browser.
+- The old approved copy is set aside and put back on **any** failure (a failed import, a full disk,
+  a killed run: the next `approve` restores it first). The cast file and its `whole` path
+  (`.../approved/model.glb`) never change, so scenes keep working when the revision does.
+- Each success appends `{candidate, approved, replaced, revision}` to `history.json`, beside
+  `approved/` so replacing never loses it. The candidates are kept, so an earlier approved version
+  can be looked at again from the browser's History. A character approved before the history
+  existed has its one entry read from `approved.json`.
+- The rules are tested without Blender or art: `python tools/character/test_approve.py` (CI runs it).
+
+### Feedback
+
+The user writes notes on a candidate in the Cast browser (World > Cast): a plain file,
+`candidates/NNN/feedback.md`, beside the candidate. **Read it before making the next candidate**
+(`status NAME` shows it too): it says what to change, in the user's words. Change the recipe for it,
+build, and say in the recipe's `notes` which feedback you acted on. Don't edit or delete the file: it
+is the user's; they can clear it.
+
+### Three different things
+
+The Cast browser keeps these apart, and so should you:
+
+1. **Approval**: the user's decision on the look. `approve`.
+2. **Backing up**: the art reaches the private art repo (`art-assets` skill). Nothing in Godot pushes
+   it: the browser only shows whether Studio sees unbacked art. Claude does it.
+3. **In the game**: the game loads `approved/` through the cast file, so approving over an existing
+   character is what changes the game. The browser asks the user in a dialog before it passes
+   `--replace`.
 
 ## Faults and fixes
 
