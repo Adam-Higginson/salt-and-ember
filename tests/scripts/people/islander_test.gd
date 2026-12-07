@@ -250,8 +250,8 @@ func test_every_animation_an_islander_names_is_in_their_files() -> void:
 
 
 func test_your_twin_is_the_kid_you_didnt_choose() -> void:
-	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
-	var girl: CharacterParts = load("res://data/characters/kid_girl.tres") as CharacterParts
+	var boy: CharacterParts = load("res://data/characters/cast/twin_boy.tres") as CharacterParts
+	var girl: CharacterParts = load("res://data/characters/cast/twin_girl.tres") as CharacterParts
 
 	assert_object(TwinLook.parts_for(PlayerLook.Body.BOY, boy, girl)).is_same(girl)
 	assert_object(TwinLook.parts_for(PlayerLook.Body.GIRL, boy, girl)).is_same(boy)
@@ -269,6 +269,23 @@ func test_the_twins_model_is_set_to_the_other_kid_and_follows_a_change() -> void
 
 	Game.set_look(PlayerLook.Body.GIRL)
 	assert_object(figure.parts_override).is_same(figure.boy)
+
+
+func test_your_twin_finds_a_face_with_the_art_and_none_without() -> void:
+	CharacterModel.packs_enabled = true
+	Game.set_look(PlayerLook.Body.BOY)
+	var world: Node3D = _world()
+	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
+	world.add_child(islanders)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+	var figure: CharacterModel = islanders.get_node("Twin/Model/Character") as CharacterModel
+	var face: FacePerformer = FacePerformer.of(islanders.get_node("Twin"))
+	if figure.parts_override.is_whole():
+		assert_object(face).is_not_null()
+		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
+	else:
+		assert_object(face).is_null()
 
 
 # A cast islander's character has every clip their animator and routine ask

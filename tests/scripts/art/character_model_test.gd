@@ -511,16 +511,44 @@ func test_the_castaway_pulled_from_the_sea_is_in_his_underwear() -> void:
 
 # --- The kids (#278) -----------------------------------------------------------------
 
-func test_the_player_and_the_castaway_are_the_kids() -> void:
+func test_the_player_castaway_and_rowboat_are_the_approved_twins() -> void:
 	for path: String in ["res://scenes/prototype/player.tscn",
-			"res://scenes/prototype/intro/castaway.tscn"]:
+			"res://scenes/prototype/intro/castaway.tscn",
+			"res://scenes/prototype/intro/rowboat.tscn"]:
 		var scene: Node = (load(path) as PackedScene).instantiate()
 		auto_free(scene)
 		var model: CharacterModel = scene.find_children("*", "CharacterModel", true, false)[0] \
 				as CharacterModel
 		assert_str(model.boy.resource_path).override_failure_message(path) \
-				.is_equal("res://data/characters/kid_boy.tres")
-		assert_str(model.girl.resource_path).is_equal("res://data/characters/kid_girl.tres")
+				.is_equal("res://data/characters/cast/twin_boy.tres")
+		assert_str(model.girl.resource_path).is_equal("res://data/characters/cast/twin_girl.tres")
+
+
+func test_the_twins_keep_the_sea_coat() -> void:
+	for path: String in ["res://data/characters/cast/twin_boy.tres",
+			"res://data/characters/cast/twin_girl.tres"]:
+		var twin: CharacterParts = load(path) as CharacterParts
+		assert_bool(twin.whole_wardrobe.has(&"sea")).override_failure_message(path).is_true()
+
+
+func _twin_art_here(model: CharacterModel) -> bool:
+	var parts: CharacterParts = model.boy if Game.look == PlayerLook.Body.BOY else model.girl
+	return parts.is_whole()
+
+
+# With the art there the player's twin shows a character with a moving face;
+# without it (CI) the layered kid or greybox shows and there is no face.
+func test_the_player_finds_a_face_with_the_art_and_none_without() -> void:
+	CharacterModel.packs_enabled = true
+	var player: Player3D = new_player_3d_on_floor()
+	var model: CharacterModel = _model(player)
+	scene_runner(player.get_parent())
+	if _twin_art_here(model):
+		var face: FacePerformer = FacePerformer.of(player)
+		assert_object(face).is_not_null()
+		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
+	else:
+		assert_object(FacePerformer.of(player)).is_null()
 
 
 func test_the_kids_change_outfit_by_name() -> void:
@@ -629,6 +657,21 @@ func test_loose_hair_is_marked_with_no_red() -> void:
 	assert_float(colours[1].r).override_failure_message("outside, across").is_equal(1.0)
 	assert_float(colours[2].r).override_failure_message("outside, above").is_equal(1.0)
 	assert_int(marked.get_surface_count()).is_equal(1)
+
+
+func test_marking_loose_hair_keeps_the_face_shapes() -> void:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0.1, 1.0, 0.0), Vector3(0.5, 1.0, 0.0),
+			Vector3(0.1, 1.2, 0.0)])
+	var body: ArrayMesh = ArrayMesh.new()
+	body.add_blend_shape(ShapeFace.BLINK_SHAPE)
+	body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [arrays.duplicate()])
+
+	var marked: ArrayMesh = CharacterModel.mark_loose_hair(body, AABB(Vector3.ZERO, Vector3.ONE))
+
+	assert_int(marked.get_blend_shape_count()).is_equal(1)
+	assert_str(marked.get_blend_shape_name(0)).is_equal(ShapeFace.BLINK_SHAPE)
 
 
 func test_the_girl_tucks_her_braid_into_the_sea_coat() -> void:
