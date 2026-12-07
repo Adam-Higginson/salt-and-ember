@@ -623,7 +623,7 @@ def settle_leftover(name, target):
         return
     shutil.rmtree(at(target), ignore_errors=True)
     os.rename(at(aside), at(target))
-    print("A earlier approval was interrupted: the approved character was put back as it was.")
+    print("An earlier approval was interrupted: the approved character was put back as it was.")
 
 
 def approve(name, number, replace=False, expect=None):

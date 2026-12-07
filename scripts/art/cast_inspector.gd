@@ -12,7 +12,8 @@ const MIN_DISTANCE: float = 0.35
 const MAX_DISTANCE: float = 8.0
 const SPACING: float = 0.9
 ## Where the camera looks when the whole body is in view.
-const BODY_HEIGHT: float = 1.1
+const BODY_HEIGHT: float = 0.8
+const PANEL_SCALE: float = 0.55
 ## How far ahead of the face a gaze is aimed, and how far aside or up.
 const GAZES: Dictionary[String, Vector2] = {
 	"left": Vector2(1.0, 0.0), "right": Vector2(-1.0, 0.0),
@@ -61,9 +62,8 @@ func setup(root: Node3D, camera: Camera3D, people: Array[CharacterModel],
 		var called: String = labels[index] if index < labels.size() else ""
 		root.add_child(_caption(called, Vector3(_slot_x(slot, slots), 1.82, 0.0)))
 		slot += 1
-	_distance = 1.6 + 0.9 * slots
 	_make_controls(root)
-	_aim()
+	frame(false)
 
 
 func _process(_delta: float) -> void:
@@ -138,16 +138,21 @@ func frame(close: bool) -> void:
 	for person: CharacterModel in _people:
 		height = maxf(height, _head_y(person))
 	_target.y = height if close else BODY_HEIGHT
-	_distance = _close_distance() if close else 1.6 + 0.9 * (_people.size() + 1)
+	_distance = _close_distance() if close else maxf(2.6, _fit_distance() * 1.2)
 	_aim()
 
 
 ## Near enough for faces, but never so near that a character at the edge falls off screen.
 func _close_distance() -> float:
+	return maxf(1.0, _fit_distance())
+
+
+## How far back the camera must be for every slot to be in view side to side.
+func _fit_distance() -> float:
 	var size: Vector2 = _camera.get_viewport().get_visible_rect().size
 	var aspect: float = size.x / maxf(size.y, 1.0)
 	var half_span: float = (_people.size() * 0.5) * SPACING + 0.4
-	return maxf(1.0, half_span / (tan(deg_to_rad(_camera.fov) * 0.5) * aspect))
+	return half_span / (tan(deg_to_rad(_camera.fov) * 0.5) * aspect)
 
 
 func _aim() -> void:
@@ -160,9 +165,9 @@ func _make_controls(root: Node3D) -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
 	root.add_child(layer)
 	var panel: PanelContainer = PanelContainer.new()
-	panel.position = Vector2(8.0, 8.0)
-	layer.scale = Vector2(0.6, 0.6)
+	layer.scale = Vector2(PANEL_SCALE, PANEL_SCALE)
 	layer.add_child(panel)
+	_dock_at_bottom.call_deferred(panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	panel.add_child(column)
 	_status = Label.new()
@@ -180,6 +185,12 @@ func _make_controls(root: Node3D) -> void:
 	_button(more, "Face", frame.bind(true))
 	_button(more, "Body", frame.bind(false))
 	_button(more, "Close", get_tree().quit)
+
+
+# Along the bottom, clear of the faces; the layer's scale is why the size is divided.
+func _dock_at_bottom(panel: Control) -> void:
+	var size: Vector2 = panel.get_viewport().get_visible_rect().size / PANEL_SCALE
+	panel.position = Vector2(8.0, size.y - panel.size.y - 8.0)
 
 
 func _button(into: Container, title: String, action: Callable) -> void:
