@@ -1,3 +1,4 @@
+@tool
 class_name CastRequest
 extends RefCounted
 ## "Watch these characters move": a one-shot note the Cast browser (World, #422) leaves just

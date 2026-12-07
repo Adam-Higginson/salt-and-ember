@@ -603,13 +603,22 @@ def history_of(name):
     return [already] if already else []
 
 
-def settle_leftover(target):
+def settle_leftover(name, target):
     """An approval killed halfway leaves the old character set aside. Put it back if the new
     one never became whole; throw it away only when the new one did."""
     aside = target + "_before"
     if not os.path.isdir(at(aside)):
         return
-    if os.path.isfile(at(target + "/approved.json")):
+    done = read_json(at(target + "/approved.json"))
+    if done:
+        # Killed after approved.json but before history.json: the new approval is whole, so
+        # record it before the old one is thrown away.
+        shown = history_of(name)
+        if not any(h.get("candidate") == done.get("candidate") and h.get("approved") == done.get("approved")
+                   for h in shown):
+            path = at("%s/%s/history.json" % (STORE, name))
+            write_json(path + ".tmp", shown + [done])
+            os.replace(path + ".tmp", path)
         shutil.rmtree(at(aside))
         return
     shutil.rmtree(at(target), ignore_errors=True)
@@ -627,7 +636,7 @@ def approve(name, number, replace=False, expect=None):
         raise Stop("candidate %s is not the revision that was reviewed (reviewed %s, it is now %s): it was "
                    "rebuilt or changed. Look at it again before approving." % (number, expect, revision))
     target = "%s/%s/approved" % (STORE, name)
-    settle_leftover(target)
+    settle_leftover(name, target)
     already = read_json(at(target + "/approved.json"))
     if (already or os.path.isdir(at(target))) and not replace:
         raise Stop("%s already has an approved character (candidate %s). Replacing it needs the user's explicit "

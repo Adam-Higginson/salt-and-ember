@@ -30,6 +30,7 @@ func setup(shared: SeServices) -> void:
 	super(shared)
 	services.workspace.location_changed.connect(_on_location_changed)
 	services.workspace.edited.connect(mark_stale)
+	services.studio.changed.connect(mark_stale)
 
 
 ## The part of the area on screen.

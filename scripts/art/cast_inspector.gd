@@ -138,8 +138,16 @@ func frame(close: bool) -> void:
 	for person: CharacterModel in _people:
 		height = maxf(height, _head_y(person))
 	_target.y = height if close else BODY_HEIGHT
-	_distance = 1.0 if close else 1.6 + 0.9 * (_people.size() + 1)
+	_distance = _close_distance() if close else 1.6 + 0.9 * (_people.size() + 1)
 	_aim()
+
+
+## Near enough for faces, but never so near that a character at the edge falls off screen.
+func _close_distance() -> float:
+	var size: Vector2 = _camera.get_viewport().get_visible_rect().size
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	var half_span: float = (_people.size() * 0.5) * SPACING + 0.4
+	return maxf(1.0, half_span / (tan(deg_to_rad(_camera.fov) * 0.5) * aspect))
 
 
 func _aim() -> void:

@@ -237,6 +237,23 @@ class NeverHalfApproved(Store):
         self.assertEqual(self.model_of(self.approved_dir()), "model-001")
         self.assertTrue(os.path.isfile(self.approved_dir() + "/approved.json"))
 
+    def test_a_run_killed_before_the_history_was_written_is_recorded_by_the_next(self):
+        self.approve_once()
+        self.candidate("002")
+        character.approve("ada", "002", replace=True)
+        history = character.at("assets/third_party/characters/ada/history.json")
+        # Killed after approved.json: the new approval is whole, the history lacks it.
+        with open(history, encoding="utf-8") as handle:
+            entries = json.load(handle)
+        put(history, json.dumps(entries[:1]))
+        os.makedirs(self.approved_dir() + "_before")
+        put(self.approved_dir() + "_before/model.glb", "old")
+        self.candidate("003")
+        character.approve("ada", "003", replace=True)
+        with open(history, encoding="utf-8") as handle:
+            numbers = [entry["candidate"] for entry in json.load(handle)]
+        self.assertEqual(numbers, ["001", "002", "003"])
+
     def test_a_stale_before_folder_is_dropped_when_the_new_one_is_whole(self):
         self.approve_once()
         os.makedirs(self.approved_dir() + "_before")
