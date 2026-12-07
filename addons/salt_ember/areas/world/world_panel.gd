@@ -14,6 +14,7 @@ var _pages: Dictionary[StringName, Control] = {}
 var _places: SeWorldPlacesPage
 var _add: SeWorldAddPage
 var _look_page: SeWorldLookPage
+var _cast_page: SeWorldCastPage
 
 var _page: StringName = SeWorldArea.PLACES
 # The character or asset chosen to place: a catalog object, or null.
@@ -52,6 +53,11 @@ func previewing() -> WorldLook:
 	return _look
 
 
+## The Cast page, for tests.
+func cast_page() -> SeWorldCastPage:
+	return _cast_page
+
+
 func is_painted_view() -> bool:
 	return _painted_view
 
@@ -77,10 +83,13 @@ func _build() -> void:
 	_segments.add_part(SeWorldArea.PLACES, "Places", services.editor.icon(&"PackedScene"))
 	_segments.add_part(SeWorldArea.ADD, "Add", services.editor.icon(&"Add"))
 	_segments.add_part(SeWorldArea.LOOK, "Look", services.editor.icon(&"PreviewSun"))
+	_segments.add_part(SeWorldArea.CAST, "Cast", services.editor.icon(&"Groups"))
 	_places = SeWorldPlacesPage.new(self)
 	_add = SeWorldAddPage.new(self)
 	_look_page = SeWorldLookPage.new(self)
-	_pages = {SeWorldArea.PLACES: _places, SeWorldArea.ADD: _add, SeWorldArea.LOOK: _look_page}
+	_cast_page = SeWorldCastPage.new(self)
+	_pages = {SeWorldArea.PLACES: _places, SeWorldArea.ADD: _add, SeWorldArea.LOOK: _look_page,
+			SeWorldArea.CAST: _cast_page}
 	for page: Control in _pages.values():
 		page.visible = false
 		add_child(page)
@@ -105,6 +114,8 @@ func _refresh() -> void:
 			_add.refresh()
 		SeWorldArea.LOOK:
 			_look_page.refresh()
+		SeWorldArea.CAST:
+			_cast_page.refresh()
 	services.commands.refresh()
 
 

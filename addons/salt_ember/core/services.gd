@@ -45,6 +45,8 @@ var problems: SeProblems
 var wanted_line: int = 0
 ## The user's workspace: checkpoints, the backup and updates.
 var studio: SeStudio
+## The cast of characters and their art: the World area's Cast page (#422).
+var cast: SeCast
 var areas: Array[SeAreaRegistry.Info] = []
 ## The panels along the bottom of the editor.
 var panels: Array[SePanel] = []
@@ -73,6 +75,9 @@ func _init(bridge: SeEditor, store: SeMemory.Store = null) -> void:
 	save_first = SeSaveFirst.new(bridge, documents, catalog, say)
 	player = SePlayer.new(bridge, link, save_first, workspace, catalog, say)
 	studio = SeStudio.new(bridge, save_first, memory, say)
+	cast = SeCast.new()
+	cast.use_jobs(jobs)
+	cast.told.connect(say)
 	studio.changed.connect(commands.refresh)
 	link.running_changed.connect(workspace.set_running)
 	link.running_changed.connect(commands.refresh.unbind(1))
