@@ -97,6 +97,49 @@ func test_replacing_asks_first_and_only_a_yes_passes_replace() -> void:
 			["approve", "ada", "002", "--expect=rev002", "--replace"])
 
 
+func test_the_yes_is_to_what_was_asked_not_to_what_was_clicked_since() -> void:
+	_make_art("ada")
+	var page: SeWorldCastPage = await _show_cast()
+	_status = _ada(_candidate("001", "ok", true), _candidate("002", "ok"))
+	_status["approved"] = {"candidate": "001", "revision": "rev001"}
+	_answer_status()
+	await _settle()
+	page.request_approve()
+
+	page.choose_candidate("001")
+	page.confirm_replace()
+
+	assert_array(_calls[1]).contains_exactly(
+			["approve", "ada", "002", "--expect=rev002", "--replace"])
+
+
+func test_a_finished_approval_has_godot_look_for_the_new_files() -> void:
+	_make_art("ada")
+	var page: SeWorldCastPage = await _show_cast()
+	_status = _ada(_candidate("001", "ok"))
+	_answer_status()
+	await _settle()
+	page.request_approve()
+	var done: SeJobs.Result = SeJobs.Result.new()
+	done.exit_code = 0
+	var finish: Callable = _waiting.pop_back()
+	finish.call(done)
+
+	assert_int(_editor.rescans).is_equal(1)
+
+
+func test_choosing_the_character_shown_reads_it_again() -> void:
+	_make_art("ada")
+	var page: SeWorldCastPage = await _show_cast()
+	_status = _ada(_candidate("001", "ok"))
+	_answer_status()
+	await _settle()
+
+	page.select("ada")
+
+	assert_array(_calls.back()).contains_exactly(["status", "ada"])
+
+
 func test_a_yes_with_no_question_asked_does_nothing() -> void:
 	_make_art("ada")
 	var page: SeWorldCastPage = await _show_cast()

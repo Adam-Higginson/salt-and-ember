@@ -4,13 +4,14 @@ World is where you build up a location: open one, put people and things in it, s
 
 Everything you add is an ordinary change to the open scene: **Ctrl+Z** takes it back, and nothing is kept until you save.
 
-## The three pages
+## The four pages
 
 | Page | What it's for |
 |---|---|
 | **Places** | The open location, the ones you had open lately, and its ground |
 | **Add** | The library: people, props and materials, with pictures |
 | **Look** | The painted look, skies, time of day and weather |
+| **Cast** | Your characters: compare, watch them move, leave notes and approve ([its guide](cast.md)) |
 
 ## Adding something
 

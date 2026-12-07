@@ -13,6 +13,8 @@ extends RefCounted
 
 ## A character's status arrived, or an approval ended.
 signal changed
+## An approval finished well: the model on disk changed.
+signal approved(who: String)
 ## Something to tell the user: the text, and whether it went wrong.
 signal told(text: String, bad: bool)
 
@@ -290,6 +292,7 @@ func _on_approved(result: SeJobs.Result, who: String, number: String) -> void:
 	var said: String = _words(result, "")
 	if result.exit_code == 0:
 		told.emit("Candidate %s is now the approved %s." % [number, who.replace("_", " ")], false)
+		approved.emit(who)
 	else:
 		told.emit(said if not said.is_empty() else "Approving failed. Nothing was changed.", true)
 	refresh(who)

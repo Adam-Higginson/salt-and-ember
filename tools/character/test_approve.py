@@ -204,6 +204,27 @@ class NeverHalfApproved(Store):
         self.assertEqual(self.model_of(self.approved_dir()), "model-001")
         self.assertEqual(character.history_of("ada"), history)
 
+    def test_a_failed_set_aside_leaves_the_live_character_alone(self):
+        self.approve_once()
+        real = os.rename
+
+        def locked(a, b):
+            raise OSError("the file is in use")
+        os.rename = locked
+        try:
+            with self.assertRaises(character.Stop):
+                character.approve("ada", "002", replace=True)
+        finally:
+            os.rename = real
+        self.assertEqual(self.model_of(self.approved_dir()), "model-001")
+        self.assertTrue(os.path.isfile(self.approved_dir() + "/approved.json"))
+
+    def test_status_writes_nothing(self):
+        folder = self.candidate("001")
+        before = sorted(os.listdir(character.at(folder)))
+        character.status("ada")
+        self.assertEqual(sorted(os.listdir(character.at(folder))), before)
+
     def test_a_killed_run_is_put_back_by_the_next_one(self):
         self.approve_once()
         # What a run killed after setting the old one aside leaves: no approved, a "_before".

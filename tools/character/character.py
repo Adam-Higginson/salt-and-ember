@@ -571,21 +571,10 @@ def listing(name=None):
 
 def revision_of(folder):
     """The exact model in a candidate or approved folder: the start of its model.glb's hash.
-    What the user looked at is named by this, so approval can check it is still the same."""
+    What the user looked at is named by this, so approval can check it is still the same.
+    It writes nothing: `status` must leave the art as it found it."""
     model = at(folder + "/model.glb")
-    if not os.path.isfile(model):
-        return ""
-    stat = os.stat(model)
-    cache = at(folder + "/.revision.json")
-    known = read_json(cache, {}) if os.path.isfile(cache) else {}
-    if known.get("size") == stat.st_size and known.get("mtime") == stat.st_mtime_ns and known.get("sha"):
-        return known["sha"]
-    digest = sha(model)[:16]
-    try:
-        write_json(cache, {"size": stat.st_size, "mtime": stat.st_mtime_ns, "sha": digest})
-    except OSError:
-        pass
-    return digest
+    return sha(model)[:16] if os.path.isfile(model) else ""
 
 
 def blocked_reason(name, number):
@@ -649,10 +638,15 @@ def approve(name, number, replace=False, expect=None):
     # The approved copy is set aside, not deleted, until the new one is whole and imported.
     aside = target + "_before"
     whole = False
+    # What this run has done so far, so a failure undoes only that: never the live folder.
+    set_aside = False
+    made = False
     try:
         if os.path.isdir(at(target)):
             os.rename(at(target), at(aside))
+            set_aside = True
         os.makedirs(at(target))
+        made = True
         for entry_name in ("model.glb", "head.json", "recipe.json", "checks.json", "build.json"):
             shutil.copyfile(at(source + "/" + entry_name), at(target + "/" + entry_name))
         if sha(at(target + "/model.glb"))[:16] != revision:
@@ -671,8 +665,9 @@ def approve(name, number, replace=False, expect=None):
         raise Stop("approving failed and the approved character is as it was: %s" % wrong)
     finally:
         if not whole:
-            shutil.rmtree(at(target), ignore_errors=True)
-            if os.path.isdir(at(aside)):
+            if made:
+                shutil.rmtree(at(target), ignore_errors=True)
+            if set_aside and os.path.isdir(at(aside)):
                 os.rename(at(aside), at(target))
     if os.path.isdir(at(aside)):
         shutil.rmtree(at(aside))
@@ -717,12 +712,9 @@ def main(words):
     if not words or words[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0
-    global ROOT
     command, rest = words[0], [word for word in words[1:] if not word.startswith("--")]
     flags = {word for word in words[1:] if word.startswith("--")}
     valued = {word.split("=", 1)[0]: word.split("=", 1)[1] for word in flags if "=" in word}
-    if "--root" in valued:
-        ROOT = os.path.abspath(valued["--root"])
     try:
         if command == "check" and len(rest) == 1:
             check(rest[0])
@@ -735,10 +727,6 @@ def main(words):
         elif command == "list" and len(rest) <= 1:
             listing(*rest)
         elif command == "approve" and len(rest) == 2:
-            if "--skip-import" in flags:
-                # For tests only: the model is not imported, so the game cannot use it yet.
-                global bring_into_godot
-                bring_into_godot = lambda model: None
             approve(rest[0], rest[1], replace="--replace" in flags, expect=valued.get("--expect"))
         elif command == "status" and len(rest) == 1:
             print(json.dumps(status(rest[0])))

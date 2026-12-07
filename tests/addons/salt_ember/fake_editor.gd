@@ -53,6 +53,13 @@ func record_undoable(label: String, target: Object, do_method: StringName,
 	undoables.append([label, target, do_method, undo_method, args])
 
 
+var rescans: int = 0
+
+
+func rescan() -> void:
+	rescans += 1
+
+
 func file_changed(path: String) -> void:
 	files_updated.append(path)
 

@@ -22,6 +22,8 @@ var _sheet: String = "look"
 var _asked: Dictionary[String, bool] = {}
 var _listed: String = "-"
 var _confirming: bool = false
+## What the replace question was asked about: character, candidate and revision.
+var _pending: PackedStringArray = PackedStringArray()
 var _pictures: Dictionary[String, Texture2D] = {}
 
 var _tiles: HFlowContainer
@@ -72,7 +74,8 @@ func _init(area: SeWorldPanel) -> void:
 	_dialog.confirmed.connect(_on_replace_confirmed)
 	_dialog.canceled.connect(_on_replace_canceled)
 	add_child(_dialog)
-	_cast.changed.connect(_area.mark_stale)
+	_cast.changed.connect(_on_cast_changed)
+	_cast.approved.connect(_on_approved)
 
 
 ## The character being looked at, or "".
@@ -162,6 +165,7 @@ func request_approve() -> void:
 		_start_approval(false)
 		return
 	_confirming = true
+	_pending = PackedStringArray([_name, _number, each.revision])
 	_dialog.dialog_text = _replace_question(found, each)
 	_dialog.popup_centered(Vector2i(SeStyle.px(460), SeStyle.px(210)))
 
@@ -182,13 +186,16 @@ func watch(include_approved: bool) -> void:
 		return
 	var files: PackedStringArray = PackedStringArray()
 	var labels: PackedStringArray = PackedStringArray()
+	var chosen: SeCast.Candidate = found.candidate(_number)
 	if include_approved and not found.approved.is_empty():
 		var cast_path: String = _cast.cast_file(_name)
 		if not cast_path.is_empty():
 			files.append(cast_path)
 			labels.append("Approved (candidate %s)" % found.approved.get("candidate", "?"))
 	var parts: String = _cast.candidate_parts(_name, _number)
-	if not parts.is_empty() and not found.candidate(_number).approved:
+	# The approved candidate is already on the stage when it is shown beside itself.
+	var shown_already: bool = include_approved and chosen != null and chosen.approved
+	if not parts.is_empty() and not shown_already:
 		files.append(parts)
 		labels.append("Candidate %s" % _number)
 	if files.is_empty():
@@ -205,8 +212,7 @@ func watch(include_approved: bool) -> void:
 
 
 func _select(who: String) -> void:
-	if who == _name and _cast.statuses.has(who):
-		return
+	# Clicking the one shown reads it again: Claude may have built a new candidate.
 	_save_notes()
 	_name = who
 	_number = ""
@@ -410,13 +416,21 @@ func _show_backup(fact: SeFact) -> void:
 				+ "workspace, by Claude. This page never pushes.", SeFact.Tone.PLAIN)
 	elif state == Backup.MISSING:
 		fact.set_content("2  Backed up: not yet",
-				editor.icon(&"StatusWarning"), "%d new or changed art file%s aren't in the art "
-				% [status.art_changes, "" if status.art_changes == 1 else "s"] \
-				+ "repository. Ask Claude to back them up (nothing on this page does).",
+				editor.icon(&"StatusWarning"), _unbacked_words(status),
 				SeFact.Tone.NOTICE)
 	else:
 		fact.set_content("2  Backed up: the art repository has everything",
 				editor.icon(&"ImportCheck"), "as of the last time Studio looked.", SeFact.Tone.GOOD)
+
+
+static func _unbacked_words(status: StudioStatus) -> String:
+	var count: String = ""
+	if status.art_changes > 0:
+		count = "%d new or changed art file%s aren't in the art repository. " \
+				% [status.art_changes, "" if status.art_changes == 1 else "s"]
+	if status.art_unpushed:
+		count += "The art's latest revision isn't in the art repository yet. "
+	return count + "Ask Claude to back them up (nothing on this page does)."
 
 
 func _show_compare(found: SeCast.Character) -> void:
@@ -551,20 +565,39 @@ func _start_approval(replace: bool) -> void:
 	var each: SeCast.Candidate = found.candidate(_number) if found != null else null
 	if each == null:
 		return
-	_confirming = false
 	_cast.approve(_name, _number, each.revision, replace)
 	_area.services.say("Approving candidate %s… the model is imported again, which takes a minute."
 			% _number)
 	_area.mark_stale()
 
 
+# The answer is about what was asked: the character, candidate and revision shown when the
+# question came up, whatever has been clicked since.
 func _on_replace_confirmed() -> void:
-	if _confirming:
-		_start_approval(true)
+	if not _confirming or _pending.size() != 3:
+		return
+	_confirming = false
+	var pending: PackedStringArray = _pending
+	_pending = PackedStringArray()
+	if _cast.approve(pending[0], pending[1], pending[2], true):
+		_area.services.say("Replacing with candidate %s… the model is imported again, which "
+				% pending[1] + "takes a minute.")
+		_area.mark_stale()
 
 
 func _on_replace_canceled() -> void:
 	_confirming = false
+	_pending = PackedStringArray()
+
+
+func _on_cast_changed() -> void:
+	# A status was read again: the pictures may be new.
+	_pictures.clear()
+	_area.mark_stale()
+
+
+func _on_approved(_who: String) -> void:
+	_area.services.editor.rescan()
 
 
 func _replace_question(found: SeCast.Character, each: SeCast.Candidate) -> String:
