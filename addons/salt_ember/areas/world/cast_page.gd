@@ -244,7 +244,8 @@ func _build_body() -> void:
 	_body.add_child(SeSectionHeader.new("Compare"))
 	_sheet_choice = SeSegments.new()
 	for each: String in SeCast.SHEETS:
-		_sheet_choice.add_part(StringName(each), SHEET_TITLES.get(each, each.capitalize()))
+		var title: String = SHEET_TITLES.get(each, each.capitalize())
+		_sheet_choice.add_part(StringName(each), title)
 	_sheet_choice.chosen.connect(_on_sheet_chosen)
 	_sheet_choice.select(StringName(_sheet))
 	_body.add_child(_sheet_choice)
