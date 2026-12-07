@@ -132,6 +132,21 @@ func move(clip: StringName) -> void:
 	_say("%s%s" % [clip, "" if played else " (a character has no such move)"])
 
 
+## The moves to offer: Idle and Walk, then every clip any of [param people] has from a clip
+## file made for it (under [code]characters/NAME/clips/[/code], candidate or approved: the
+## animation artist's, #426), so a new clip can be watched before it is approved.
+static func moves_of(people: Array[CharacterModel]) -> PackedStringArray:
+	var words: PackedStringArray = PackedStringArray(["Idle", "Walk"])
+	for person: CharacterModel in people:
+		if person.parts_override == null:
+			continue
+		for clip: StringName in person.parts_override.whole_clips:
+			var path: String = person.parts_override.whole_clips[clip]
+			if "/clips/" in path and not words.has(String(clip)):
+				words.append(String(clip))
+	return words
+
+
 ## The camera close on the faces, or back for the whole body.
 func frame(close: bool) -> void:
 	var height: float = 0.0
@@ -177,7 +192,7 @@ func _make_controls(root: Node3D) -> void:
 			set_mood(StringName(word)))
 	_row(column, "Look", PackedStringArray(["ahead", "left", "right", "up", "down"]),
 			func(word: String) -> void: look(word))
-	_row(column, "Move", PackedStringArray(["Idle", "Walk"]), func(word: String) -> void:
+	_row(column, "Move", moves_of(_people), func(word: String) -> void:
 			move(StringName(word)))
 	var more: HBoxContainer = HBoxContainer.new()
 	column.add_child(more)

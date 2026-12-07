@@ -60,6 +60,9 @@ jobs:
       - name: Test the character approval rules
         run: python3 tools/character/test_approve.py
 
+      - name: Test the clip approval rules
+        run: python3 tools/character/test_clip.py
+
       - name: Import the project
         run: |
           "$GODOT" --version

@@ -195,6 +195,33 @@ The Cast browser keeps these apart, and so should you:
 | Pale gap between collar and neck | The neck stops short | Raise `neck` to 0.08 |
 | A dark blot under the chin, or holes in a scarf | Paint near the old chin misread | Tell the user; this is a tool fix, not a number |
 
+## Animating a character (#426)
+
+A new body clip for an approved character (the bell ringer pulling his rope, the fisherman mending nets) goes through `tools/character/clip.py`, the same way a body goes through `character.py`: a numbered candidate, checks, a sheet to look at, then approval. The step-by-step is the `animation-artist` skill. It is a sibling of `character.py` and uses its helpers (paths, hashing, `Stop`), because a clip belongs to an approved character and shares its store and its cast file.
+
+- `clip.py add NAME CLIP SOURCE [--take=ANIM] [--kind=KIND] [--travels]` makes `assets/third_party/characters/NAME/clips/candidates/NNN/`: `clip.glb` (retargeted onto the game's skeleton and imported), `parts.tres` (the cast file with the clip added, so the character can be watched with it), `checks.json`, `source.json`, `evidence/sheet.png` (the character at eight moments across the clip). SOURCE is a Meshy text-to-motion file (`.fbx` from prime mode, `.bvh` from swift: Blender turns it into a GLB, as in `docs/meshy.md`), or a `.glb` already on a Meshy rig (a bought library clip, kind `meshy`). CLIP is the name the game will ask for: letters, digits and underscores.
+- `clip.py list NAME`, then `clip.py watch NAME NNN`: opens the character in the Cast inspector with the candidate in the Move row (every clip from a `clips/` folder is listed there, candidate or approved), already playing. Close it with the Close button.
+- `clip.py approve NAME NNN [--expect=REVISION] [--replace]` copies the clip to `clips/approved/CLIP.glb`, imports it, and lists it in `data/characters/cast/NAME.tres` (`whole_clips`, and `whole_clip_names` for its name inside the file). The cast file is the only committed change: commit it, and back the art up. It refuses a candidate that failed its checks or is missing its files, and one made on a character that has since been replaced (add it again). A clip that is already in the cast file, bought or approved, is replaced only with `--replace`, the user's say-so. If anything fails, the clips and the cast file are as they were. It never touches the approved model. Nothing changes in the game until a scene's Routine or `Animator` asks for the new clip name.
+
+### What the checks mean
+Measured in Godot on the real character (`scripts/art/clip_check.gd`), so they hold on this skeleton, not just in the file.
+
+| Check | Fails or warns when | Fix |
+|---|---|---|
+| tracks drive the skeleton's bones | fewer than 10 do (fail) | The file was not retargeted, or the `--kind` is wrong for its skeleton. A fresh Meshy file plays but moves nothing until retargeted. |
+| it moves the body | hips, hands, feet and head move less than 2 cm (fail) | Same: not retargeted. |
+| length | under 0.4 s or over 30 s (warn) | The source is a fragment or several takes. |
+| first and last pose | more than 5 cm apart in a clip that loops (warn) | It jumps where it goes round. Trim, or name it so it plays once (below). |
+| planted feet slide | planted feet travel more than 5 cm along the floor in a standing clip (warn) | Feet skate. Look at the sheet; fix in Blender or pick another take. `--travels` marks a walk, which may move. |
+| the file's clips | several clips and no `--take` (fail), or `--take` names none | `--take=NAME`, one of the names it lists. |
+
+### Faults the checks cannot see
+- **Loops and once-only:** the game loops every body clip unless its name starts with one of `CharacterModel.ONCE_CLIPS` (`Sword_Regular`, `Sword_Heavy`, `Roll`, `Jump`, `NinjaJump`). A rope pull that should play once and stop is not one of them: the Routine or Animator that plays it decides (`CharacterModel.direct(clip, &"")` plays once), or the clip loops by design.
+- **Hands do not meet the prop:** the clip is lined up by eye. Look at the sheet, then in the game, at the rope or net; the tools do not do hand IK to a prop.
+- **Sliding when the character is placed:** a clip plays where the character stands; hips that start off-centre are moved back, but a clip that walks away does not.
+- **Wrong take:** a library file holding several clips plays the first when no `--take` is given. The tool refuses to guess when there is more than one.
+- **Meshy gives a different body proportion** than ours: the clip is retargeted, but a long reach on a small person looks wrong. Judge the sheet, not the numbers.
+
 ## Known limits
 
 - One technique. A creature, or a person whose head is hidden, needs another.
@@ -216,3 +243,7 @@ The Cast browser keeps these apart, and so should you:
 - No option sets eye colour: the eyes are the face file's.
 - The scripts in `tools/vroid/lab/` are the investigation's own; use the
   commands above instead.
+- Clips: `clip.py watch` opens the Cast inspector from the command line; the Cast page
+  in World does not list candidate clips yet. A clip is judged on its numbers and a
+  sheet, and lined up to a prop by eye. One clip is added at a time, and clips are not
+  yet in the Cast page's approve button.

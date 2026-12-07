@@ -11,7 +11,11 @@ extends Node3D
 ## [br][code]--clips=Idle,Walk[/code] moves to photograph, part way through;
 ## [br][code]--looks=left:20:0,up:0:10[/code] gazes to photograph on a
 ## character with eye bones: degrees to its left, then degrees up;
-## [br][code]--turn=40[/code] also photographs the head turned that far.
+## [br][code]--turn=40[/code] also photographs the head turned that far;
+## [br][code]--strip=Clip:8[/code] photographs the whole body at that many moments across a
+## clip, for a clip's contact sheet (#426);
+## [br][code]--watch[/code] shows the characters of --parts with the Cast inspector's controls
+## (and starts playing the first of --clips), as the Cast page's "Watch them move" does.
 ## [br][code]--rehearse=<folder>[/code] the rehearsal room (#415): plays the
 ## fixed sequence of [RehearsalScript] on each character and saves its
 ## pictures, a report of what each face could do, and a list of frames for
@@ -28,6 +32,8 @@ const VIEWS: Dictionary[String, Vector3] = {
 	"talk": Vector3(1.5, 40.0, 0.12),
 	"play": Vector3(3.0, 60.0, 0.45),
 }
+## The whole body, for a clip's contact sheet; not one of the [constant VIEWS] every build photographs.
+const BODY_VIEW: Vector3 = Vector3(3.4, 32.0, 0.8)
 const SIDES: Dictionary[String, float] = {"front": 0.0, "angle": 0.6}
 ## Views taken once, of the neutral face, to judge the join: how far round, and
 ## how far the camera drops below the face.
@@ -67,7 +73,13 @@ func _ready() -> void:
 	var rehearsal_view: String = "close"
 	var every: int = 4
 	var steps: PackedStringArray = PackedStringArray()
+	var strip: String = ""
+	var watching: bool = false
 	for option: String in OS.get_cmdline_user_args():
+		if option == "--watch":
+			watching = true
+		if option.begins_with("--strip="):
+			strip = option.trim_prefix("--strip=")
 		if option.begins_with("--parts="):
 			paths = option.trim_prefix("--parts=").split(",")
 		if option.begins_with("--shots="):
@@ -96,6 +108,10 @@ func _ready() -> void:
 		paths = watch.parts
 		rehearse = ""
 		shots = ""
+	if watching and watch == null:
+		watch = CastRequest.make(paths, PackedStringArray())
+		shots = ""
+		rehearse = ""
 	_build_stage()
 	for path: String in paths:
 		var parts: CharacterParts = load(path) as CharacterParts
@@ -123,6 +139,12 @@ func _ready() -> void:
 				face_height(_people[index]), shape_names(_people[index]).size()])
 	if watch != null:
 		_inspect(watch, watch_labels)
+		if watching and not clips.is_empty():
+			_inspector.move(StringName(clips[0]))
+		return
+	if not strip.is_empty() and not _people.is_empty():
+		await _photograph_strip(shots, strip)
+		get_tree().quit()
 		return
 	if rehearse.is_empty():
 		# The manual captures set blend shapes and eye bones themselves: a face
@@ -305,6 +327,31 @@ func _photograph(folder: String, faces: Dictionary[String, Dictionary],
 				await _save(folder, "%s_move_%s_%d" % [tag, clip, roundi(at * 100.0)])
 
 
+# A clip's whole body at "Clip:N" moments across it, from the front-angle play view, for its
+# contact sheet: the last character's clip (the one with the candidate on it).
+func _photograph_strip(folder: String, spec: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	var halves: PackedStringArray = spec.split(":")
+	var clip: StringName = StringName(halves[0])
+	var moments: int = maxi(halves[1].to_int() if halves.size() > 1 else 8, 2)
+	var index: int = _people.size() - 1
+	_show(index)
+	var person: CharacterModel = _people[index]
+	var full: StringName = StringName("%s/%s" % [CharacterModel.LIBRARY, clip])
+	var length: float = 0.0
+	for found: Node in person.find_children("*", "AnimationPlayer", true, false):
+		if (found as AnimationPlayer).has_animation(full):
+			length = (found as AnimationPlayer).get_animation(full).length
+	_view = "body"
+	_side = SIDES["angle"]
+	for moment: int in moments:
+		if not person.hold(clip, length * float(moment) / float(moments)):
+			push_warning("CharacterCompare: no clip %s" % clip)
+			return
+		await _settle()
+		await _save(folder, "strip_%02d" % moment)
+
+
 # The join, the gaze and the turned head: once each, on the neutral face.
 func _photograph_joins(folder: String, looks: Dictionary[String, Vector2], turn: float) -> void:
 	for index: int in _people.size():
@@ -352,7 +399,7 @@ func _save(folder: String, called: String) -> void:
 
 
 func _aim_camera() -> void:
-	var view: Vector3 = VIEWS.get(_view, VIEWS["close"])
+	var view: Vector3 = BODY_VIEW if _view == "body" else VIEWS.get(_view, VIEWS["close"])
 	var face: Vector3 = _people[_shown].global_position + _shared_face()
 	if _tracking:
 		face = _face_point_now(_people[_shown])
