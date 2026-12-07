@@ -200,6 +200,11 @@ func file_changed(path: String) -> void:
 	EditorInterface.get_resource_filesystem().update_file(path)
 
 
+## Has Godot look for new and changed files, so a model written outside it is imported.
+func rescan() -> void:
+	EditorInterface.get_resource_filesystem().scan()
+
+
 ## Shows the file at [param path] in the FileSystem dock.
 func show_file(path: String) -> void:
 	EditorInterface.get_file_system_dock().navigate_to_path(path)

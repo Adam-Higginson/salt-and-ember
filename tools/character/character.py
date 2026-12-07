@@ -5,7 +5,8 @@
     python tools/character/character.py build NAME [--force] [--no-shots]
     python tools/character/character.py shots NAME [CANDIDATE]
     python tools/character/character.py list [NAME]
-    python tools/character/character.py approve NAME CANDIDATE [--replace]
+    python tools/character/character.py approve NAME CANDIDATE [--replace] [--expect=REVISION]
+    python tools/character/character.py status NAME
 
 A recipe is `data/characters/recipes/NAME.json` (see `docs/characters.md`). A
 build never touches the approved character: it makes a numbered candidate in
@@ -13,6 +14,14 @@ build never touches the approved character: it makes a numbered candidate in
 from, its checks, its Blender source and its comparison sheets. `approve` is
 the only thing that changes the approved copy, and it refuses to replace one
 unless told `--replace`, which needs the user's explicit say-so.
+
+`approve --expect=REVISION` approves only if the candidate's model is still exactly that
+revision (`status` prints it): the Cast browser in Godot passes the one the user was
+looking at, so a candidate rebuilt behind their back is refused. Every approval is also
+appended to `assets/third_party/characters/NAME/history.json`, which `approve` never
+replaces, so the earlier approved versions can be looked at again (their candidates are
+kept). `status NAME` prints everything the browser shows as JSON: it is read-only, needs no
+Blender, and says for each candidate whether it can be approved and why not.
 
 `measure` draws the body's face from the front on a centimetre grid, with the
 eyes the build finds marked, so the "eyes" option can be read off a picture
@@ -33,6 +42,7 @@ import subprocess
 import sys
 import tempfile
 
+# Where the project is. Tests point it at a store of their own.
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BLENDER = os.environ.get("BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
 GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
@@ -42,6 +52,8 @@ CAST = "data/characters/cast"
 TUCK = "tools/vroid/head_on_body.py"
 PARTS_FROM = "data/characters/vroid/boy_tucked.tres"
 FACE_SHAPES = 57
+# What a candidate must hold before it can be approved.
+NEEDED = ("model.glb", "model.glb.import", "head.json", "recipe.json", "checks.json", "build.json")
 # How much of the original's hair, hat, beard and clothes must look the same on the
 # candidate, in the close photographs (both taken from one spot): below the first it
 # warns, below the second it fails. Measured on 6 December 2026: the twins and the bell
@@ -557,45 +569,115 @@ def listing(name=None):
                                                   ", ".join(candidates_of(each)) or "none"))
 
 
-def approve(name, number, replace=False):
+def revision_of(folder):
+    """The exact model in a candidate or approved folder: the start of its model.glb's hash.
+    What the user looked at is named by this, so approval can check it is still the same.
+    It writes nothing: `status` must leave the art as it found it."""
+    model = at(folder + "/model.glb")
+    return sha(model)[:16] if os.path.isfile(model) else ""
+
+
+def blocked_reason(name, number):
+    """Why a candidate cannot be approved, or "" if nothing stops it. The one place that
+    decides: `approve` and the browser's `status` both ask it."""
     if number not in candidates_of(name):
-        raise Stop("%s has no candidate %s" % (name, number))
+        return "%s has no candidate %s" % (name, number)
     source = "%s/%s/candidates/%s" % (STORE, name, number)
-    needed = ("model.glb", "model.glb.import", "head.json", "recipe.json", "checks.json", "build.json")
-    missing = [entry for entry in needed if not os.path.isfile(at(source + "/" + entry))]
+    missing = [entry for entry in NEEDED if not os.path.isfile(at(source + "/" + entry))]
     if missing:
-        raise Stop("candidate %s is incomplete (no %s): its build did not finish. Build again."
-                   % (number, ", ".join(missing)))
+        return ("candidate %s is incomplete (no %s): its build did not finish. Build again."
+                % (number, ", ".join(missing)))
     found = read_json(at(source + "/checks.json"), [])
     if not found or any(c["level"] == "fail" for c in found):
-        raise Stop("candidate %s failed its checks and cannot be approved" % number)
+        return "candidate %s failed its checks and cannot be approved" % number
+    return ""
+
+
+def history_of(name):
+    """Every approval, oldest first. A character approved before the history existed has its
+    one entry read from approved.json."""
+    path = at("%s/%s/history.json" % (STORE, name))
+    if os.path.isfile(path):
+        return read_json(path, [])
+    already = read_json(at("%s/%s/approved/approved.json" % (STORE, name)))
+    return [already] if already else []
+
+
+def settle_leftover(name, target):
+    """An approval killed halfway leaves the old character set aside. Put it back if the new
+    one never became whole; throw it away only when the new one did."""
+    aside = target + "_before"
+    if not os.path.isdir(at(aside)):
+        return
+    done = read_json(at(target + "/approved.json"))
+    if done:
+        # Killed after approved.json but before history.json: the new approval is whole, so
+        # record it before the old one is thrown away.
+        shown = history_of(name)
+        if not any(h.get("candidate") == done.get("candidate") and h.get("approved") == done.get("approved")
+                   for h in shown):
+            path = at("%s/%s/history.json" % (STORE, name))
+            write_json(path + ".tmp", shown + [done])
+            os.replace(path + ".tmp", path)
+        shutil.rmtree(at(aside))
+        return
+    shutil.rmtree(at(target), ignore_errors=True)
+    os.rename(at(aside), at(target))
+    print("An earlier approval was interrupted: the approved character was put back as it was.")
+
+
+def approve(name, number, replace=False, expect=None):
+    reason = blocked_reason(name, number)
+    if reason:
+        raise Stop(reason)
+    source = "%s/%s/candidates/%s" % (STORE, name, number)
+    revision = revision_of(source)
+    if expect and expect != revision:
+        raise Stop("candidate %s is not the revision that was reviewed (reviewed %s, it is now %s): it was "
+                   "rebuilt or changed. Look at it again before approving." % (number, expect, revision))
     target = "%s/%s/approved" % (STORE, name)
+    settle_leftover(name, target)
     already = read_json(at(target + "/approved.json"))
     if (already or os.path.isdir(at(target))) and not replace:
         raise Stop("%s already has an approved character (candidate %s). Replacing it needs the user's explicit "
                    "say-so; then run this again with --replace." % (name, (already or {}).get("candidate", "unknown")))
+    history = history_of(name)
+    entry = {"candidate": number, "approved": datetime.datetime.now().isoformat(timespec="seconds"),
+             "replaced": already.get("candidate") if already else None, "revision": revision}
     # The approved copy is set aside, not deleted, until the new one is whole and imported.
     aside = target + "_before"
-    if os.path.isdir(at(aside)):
-        shutil.rmtree(at(aside))
-    if os.path.isdir(at(target)):
-        os.rename(at(target), at(aside))
+    whole = False
+    # What this run has done so far, so a failure undoes only that: never the live folder.
+    set_aside = False
+    made = False
     try:
+        if os.path.isdir(at(target)):
+            os.rename(at(target), at(aside))
+            set_aside = True
         os.makedirs(at(target))
-        for entry in ("model.glb", "head.json", "recipe.json", "checks.json", "build.json"):
-            shutil.copyfile(at(source + "/" + entry), at(target + "/" + entry))
-        for entry in ("work", "evidence"):
-            if os.path.isdir(at(source + "/" + entry)):
-                shutil.copytree(at(source + "/" + entry), at(target + "/" + entry))
+        made = True
+        for entry_name in ("model.glb", "head.json", "recipe.json", "checks.json", "build.json"):
+            shutil.copyfile(at(source + "/" + entry_name), at(target + "/" + entry_name))
+        if sha(at(target + "/model.glb"))[:16] != revision:
+            raise Stop("the copy is not the model that was reviewed")
+        for folder_name in ("work", "evidence"):
+            if os.path.isdir(at(source + "/" + folder_name)):
+                shutil.copytree(at(source + "/" + folder_name), at(target + "/" + folder_name))
         bring_into_godot(target + "/model.glb")
-        write_json(at(target + "/approved.json"), {
-            "candidate": number, "approved": datetime.datetime.now().isoformat(timespec="seconds"),
-            "replaced": already.get("candidate") if already else None})
-    except (Stop, OSError) as wrong:
-        shutil.rmtree(at(target), ignore_errors=True)
-        if os.path.isdir(at(aside)):
-            os.rename(at(aside), at(target))
+        write_json(at(target + "/approved.json"), entry)
+        # Last, and in one step, so a failure before it leaves no half-written history.
+        history_path = at("%s/%s/history.json" % (STORE, name))
+        write_json(history_path + ".tmp", history + [entry])
+        os.replace(history_path + ".tmp", history_path)
+        whole = True
+    except Exception as wrong:
         raise Stop("approving failed and the approved character is as it was: %s" % wrong)
+    finally:
+        if not whole:
+            if made:
+                shutil.rmtree(at(target), ignore_errors=True)
+            if set_aside and os.path.isdir(at(aside)):
+                os.rename(at(aside), at(target))
     if os.path.isdir(at(aside)):
         shutil.rmtree(at(aside))
     os.makedirs(at(CAST), exist_ok=True)
@@ -607,12 +689,41 @@ def approve(name, number, replace=False):
     print("The art changed: back up %s/%s to the private art repo." % (STORE, name))
 
 
+def status(name):
+    """Everything the Cast browser shows about one character, as a dict (see `status` in main)."""
+    store = "%s/%s" % (STORE, name)
+    recipe = read_json(at("%s/%s.json" % (RECIPES, name)), {}) or {}
+    reference = recipe.get("reference", "") if isinstance(recipe, dict) else ""
+    approved = read_json(at(store + "/approved/approved.json"))
+    if approved:
+        approved = dict(approved, revision=revision_of(store + "/approved"))
+    found = []
+    for number in candidates_of(name):
+        folder = "%s/candidates/%s" % (store, number)
+        checks = read_json(at(folder + "/checks.json"), [])
+        worst = ("none" if not checks else "fail" if any(c["level"] == "fail" for c in checks)
+                 else "warn" if any(c["level"] == "warn" for c in checks) else "ok")
+        notes = ""
+        if os.path.isfile(at(folder + "/feedback.md")):
+            with open(at(folder + "/feedback.md"), encoding="utf-8") as handle:
+                notes = handle.read()
+        found.append({
+            "number": number, "revision": revision_of(folder), "checks": checks, "worst": worst,
+            "built": read_json(at(folder + "/build.json"), {}).get("built", ""),
+            "blocked": blocked_reason(name, number), "feedback": notes,
+            "approved": bool(approved) and approved.get("candidate") == number})
+    return {"name": name, "art": os.path.isdir(at(store)),
+            "reference": reference if reference and os.path.isfile(at(reference)) else "",
+            "approved": approved or None, "history": history_of(name), "candidates": found}
+
+
 def main(words):
     if not words or words[0] in ("-h", "--help", "help"):
         print(__doc__)
         return 0
     command, rest = words[0], [word for word in words[1:] if not word.startswith("--")]
     flags = {word for word in words[1:] if word.startswith("--")}
+    valued = {word.split("=", 1)[0]: word.split("=", 1)[1] for word in flags if "=" in word}
     try:
         if command == "check" and len(rest) == 1:
             check(rest[0])
@@ -625,7 +736,9 @@ def main(words):
         elif command == "list" and len(rest) <= 1:
             listing(*rest)
         elif command == "approve" and len(rest) == 2:
-            approve(rest[0], rest[1], replace="--replace" in flags)
+            approve(rest[0], rest[1], replace="--replace" in flags, expect=valued.get("--expect"))
+        elif command == "status" and len(rest) == 1:
+            print(json.dumps(status(rest[0])))
         else:
             print(__doc__)
             return 2

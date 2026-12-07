@@ -18,6 +18,7 @@ const ENTRIES: Array = [
 const PLACES: StringName = &"places"
 const ADD: StringName = &"add"
 const LOOK: StringName = &"look"
+const CAST: StringName = &"cast"
 
 const PLACE_CENTRE: StringName = &"world.place_centre"
 const PLACE_MARK: StringName = &"world.place_mark"

@@ -49,6 +49,8 @@ var _drop: float = 0.0
 ## Whether the camera follows the head as it moves, so every rehearsal
 ## picture frames the face the same way (#415).
 var _tracking: bool = false
+## The watching mode's controls, when the Cast browser asked to watch (#422).
+var _inspector: CastInspector = null
 
 
 func _ready() -> void:
@@ -86,6 +88,14 @@ func _ready() -> void:
 			steps = option.trim_prefix("--steps=").split(",", false)
 		if option.begins_with("--turn="):
 			turn = option.trim_prefix("--turn=").to_float()
+	# The Cast browser's "Watch them move" (#422): a note naming whom to show.
+	var watch: CastRequest = CastRequest.take(CastRequest.PATH, EngineDebugger.is_active(),
+			Time.get_unix_time_from_system())
+	var watch_labels: PackedStringArray = PackedStringArray()
+	if watch != null:
+		paths = watch.parts
+		rehearse = ""
+		shots = ""
 	_build_stage()
 	for path: String in paths:
 		var parts: CharacterParts = load(path) as CharacterParts
@@ -99,6 +109,9 @@ func _ready() -> void:
 		add_child(person)
 		_people.append(person)
 		_names.append(path.get_file().get_basename())
+		if watch != null:
+			watch_labels.append(watch.labels[paths.find(path)] if paths.find(path) < watch.labels.size()
+					else path.get_file().get_basename())
 	_camera = Camera3D.new()
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera)
@@ -108,6 +121,9 @@ func _ready() -> void:
 	for index: int in _people.size():
 		print("COMPARE %s: face at %.3f m, blend shapes %d" % [_names[index],
 				face_height(_people[index]), shape_names(_people[index]).size()])
+	if watch != null:
+		_inspect(watch, watch_labels)
+		return
 	if rehearse.is_empty():
 		# The manual captures set blend shapes and eye bones themselves: a face
 		# that works by itself would overwrite them every frame.
@@ -130,7 +146,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _camera != null and not _people.is_empty():
+	if _inspector == null and _camera != null and not _people.is_empty():
 		_aim_camera()
 
 
@@ -359,6 +375,20 @@ func _shared_face() -> Vector3:
 		if person.skeleton != null and person.skeleton.find_bone(&"LeftEye") >= 0:
 			return _face_point(person) - person.global_position
 	return _face_point(_people[_shown]) - _people[_shown].global_position
+
+
+# Watching mode (#422): the characters stand in a row, faces working, to be turned and played with.
+func _inspect(watch: CastRequest, labels: PackedStringArray) -> void:
+	var performers: Array[FacePerformer] = []
+	for index: int in _people.size():
+		performers.append(_performer_for(_people[index], _names[index]))
+	var artwork: Texture2D = null
+	if not watch.reference.is_empty() and FileAccess.file_exists(watch.reference):
+		var picture: Image = Image.load_from_file(ProjectSettings.globalize_path(watch.reference))
+		artwork = ImageTexture.create_from_image(picture) if picture != null else null
+	_inspector = CastInspector.new()
+	add_child(_inspector)
+	_inspector.setup(self, _camera, _people, performers, labels, artwork)
 
 
 # A floor, a sky and a warm key light: the face demo's stage.
