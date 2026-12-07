@@ -30,6 +30,8 @@ collar or scarf: the two meshes overlap there and never share a seam.
              brow layer, a thin strip that crops anything thicker, is emptied
     --lines  an older face, painted into the skin after VRoid: bags under the eyes and the
              lines from nose to mouth: how strong, 0 to 1 (default 0).
+    --eyes   where the body's eyes are, if they can't be found: metres from the middle, then
+             height. `character.py measure` draws the face on a grid to read them from.
     --brow   the brows lower and more level: metres down (in VRoid's size), then how level,
              ("auto" puts them as far above the eyes as the body's painted brows were);
              0 as drawn to 1 flat; then, to redraw them thick and soft in the hair's colour,
@@ -78,6 +80,9 @@ brow_words = (option("--brow", "0,0,0") + ",0").split(",")[:3]
 BROW_AUTO = brow_words[0] == "auto"
 BROW_DOWN = 0.0 if BROW_AUTO else float(brow_words[0])
 BROW_LEVEL, BROW_THICK = float(brow_words[1]), float(brow_words[2])
+# --measure PICTURE: only finds the body's eyes and draws its face from the front, a point
+# every millimetre, for tools/character/character.py measure. Nothing is built.
+MEASURE = option("--measure", "")
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 open(os.path.join(OUT, "work", ".gdignore"), "w").close()
 
@@ -278,6 +283,7 @@ for i, (ra, a) in enumerate(round_ones):
             most, eye_pieces = sizes[ra] + sizes[rb], {ra, rb}
 EYES_AT = option("--eyes", "")
 M_BROW_RISE = None
+EYES_HOW = "eyeballs"
 if eye_pieces:
     eye_mids = [(boxes[r][0] + boxes[r][1]) / 2 for r in eye_pieces]
 else:
@@ -291,6 +297,7 @@ else:
     value_at = np.zeros((len(rows), len(columns)), dtype=np.float32)
     warm_at = np.zeros((len(rows), len(columns)), dtype=bool)
     depth_at = np.zeros((len(rows), len(columns)), dtype=np.float32)
+    cool_at = np.zeros((len(rows), len(columns)), dtype=bool)
     for j, z in enumerate(rows):
         for i, x in enumerate(columns):
             hit, _normal, index, _far = seen_from_front.ray_cast(Vector((x, -1.0, z)), Vector((0.0, 1.0, 0.0)))
@@ -302,6 +309,7 @@ else:
             r, g, b = atlas[min(max(int(uv.y * tall), 0), tall - 1), min(max(int(uv.x * wide), 0), wide - 1), :3]
             value_at[j, i] = max(r, g, b)
             warm_at[j, i] = max(r, g, b) > 0.45 and r > b * 1.25
+            cool_at[j, i] = b > r * 0.95
             depth_at[j, i] = hit.y
     dark = np.zeros_like(warm_at)
     for j in range(len(rows)):
@@ -335,10 +343,55 @@ else:
             high_enough = (a[1] - head_z) > 0.3 * (crown_at - head_z)
             if level and high_enough and a[0] * b[0] < 0:
                 pairs.append(((a[1] + b[1]) / 2, a, b))
+    # Pale eyes (blue or grey, no dark line round them) leave no dark mark. They are then
+    # the level pair of marks that aren't skin at all, and the coolest such pair: a brow or
+    # a beard is a warm grey, a wrinkle is skin in shadow.
+    pale = None
+    if not pairs and not EYES_AT:
+        odd = np.zeros_like(warm_at)
+        for j in range(len(rows)):
+            skin_here = np.nonzero(warm_at[j])[0]
+            if len(skin_here) > 8:
+                span = slice(skin_here[0], skin_here[-1])
+                odd[j, span] = ~warm_at[j, span] & (value_at[j, span] > 0.0)
+        seen, pale_spots = np.zeros(odd.shape, dtype=bool), []
+        for j, i in zip(*np.nonzero(odd)):
+            if seen[j, i]:
+                continue
+            stack, cells = [(j, i)], []
+            seen[j, i] = True
+            while stack:
+                cj, ci = stack.pop()
+                cells.append((cj, ci))
+                for nj, ni in ((cj + 1, ci), (cj - 1, ci), (cj, ci + 1), (cj, ci - 1)):
+                    if 0 <= nj < odd.shape[0] and 0 <= ni < odd.shape[1] and odd[nj, ni] and not seen[nj, ni]:
+                        seen[nj, ni] = True
+                        stack.append((nj, ni))
+            if 3 <= len(cells) <= 150:
+                js, is_ = np.array([c[0] for c in cells]), np.array([c[1] for c in cells])
+                pale_spots.append((columns[int(round(is_.mean()))], rows[int(round(js.mean()))],
+                                   float(np.median(depth_at[js, is_])), float(cool_at[js, is_].mean())))
+        coolest = 0.5
+        for n, a in enumerate(pale_spots):
+            for b in pale_spots[n + 1:]:
+                level = (abs(a[1] - b[1]) < 0.008 and abs(a[0] + b[0]) < 0.012 and 0.03 < abs(a[0] - b[0]) < 0.1
+                         and abs(a[2] - b[2]) < 0.012)
+                high_enough = (a[1] - head_z) > 0.3 * (crown_at - head_z)
+                if level and high_enough and a[0] * b[0] < 0 and min(a[3], b[3]) > 0.25 and a[3] + b[3] > coolest:
+                    coolest, pale = a[3] + b[3], (a, b)
+    EYES_HOW = "painted, dark"
     if EYES_AT:
         ex, ez = (float(c) for c in EYES_AT.split(","))
         hit = seen_from_front.ray_cast(Vector((ex, -1.0, ez)), Vector((0.0, 1.0, 0.0)))[0]
+        if hit is None:
+            raise SystemExit("--eyes %s is off the head: nothing is there. Read them from `character.py measure`"
+                             % EYES_AT)
         eye_mids = [Vector((side * ex, hit.y, ez)) for side in (1.0, -1.0)]
+        EYES_HOW = "given"
+    elif pale:
+        a, b = pale
+        eye_mids = [Vector((a[0], a[2], a[1])), Vector((b[0], b[2], b[1]))]
+        EYES_HOW = "painted, pale"
     elif pairs:
         # Brows are a level pair too: the eyes are the lower one.
         _height, a, b = min(pairs, key=lambda pair: pair[0])
@@ -346,9 +399,44 @@ else:
         if above:
             M_BROW_RISE = min(above) - _height
         eye_mids = [Vector((a[0], a[2], a[1])), Vector((b[0], b[2], b[1]))]
+    elif MEASURE:
+        eye_mids, EYES_HOW = None, "not found"
     else:
         raise SystemExit("no eyes found on the Meshy head: give them with --eyes x,z (metres)")
-    print("painted eyes at", [tuple(round(c, 3) for c in eye) for eye in eye_mids])
+    if eye_mids:
+        print("painted eyes at", [tuple(round(c, 3) for c in eye) for eye in eye_mids])
+if MEASURE:
+    # The face as it is seen from the front, a point every millimetre, with what was found.
+    front_tree = BVHTree.FromPolygons(at, [[v.index for v in f.verts] for f in bm.faces])
+    top_at = max(p.z for p in at)
+    low, high, half, mm = head_z - 0.06, top_at + 0.02, 0.2, 0.001
+    across, up = int(round(2 * half / mm)), int(round((high - low) / mm))
+    seen_picture = np.zeros((up, across, 4), dtype=np.float32)
+    seen_picture[:, :, :] = (0.62, 0.66, 0.7, 1.0)
+    for j in range(up):
+        for i in range(across):
+            hit, _normal, index, _far = front_tree.ray_cast(Vector((-half + i * mm, -1.0, low + j * mm)),
+                                                            Vector((0.0, 1.0, 0.0)))
+            if hit is None:
+                continue
+            f = bm.faces[index]
+            shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+            uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+            seen_picture[j, i, :3] = atlas[min(max(int(uv.y * tall), 0), tall - 1),
+                                           min(max(int(uv.x * wide), 0), wide - 1), :3]
+    written = bpy.data.images.new("measure", across, up)
+    written.pixels.foreach_set(seen_picture.ravel())
+    written.filepath_raw = MEASURE
+    written.file_format = "PNG"
+    written.save()
+    found = None
+    if eye_mids:
+        found = [round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 3), round((eye_mids[0].z + eye_mids[1].z) / 2, 3)]
+    with open(os.path.splitext(MEASURE)[0] + ".json", "w") as handle:
+        json.dump({"eyes": found, "how": EYES_HOW if not eye_pieces else "eyeballs", "left": -half, "low": round(low, 4),
+                   "step": mm, "vroid_eye_x": round(abs(v_eyes["Left"].x - v_eyes["Right"].x) / 2, 4), "head_bone": round(head_z, 4), "crown": round(top_at, 4)}, handle, indent=1)
+    print("measured", MEASURE, found)
+    sys.exit(0)
 m_mid = (eye_mids[0] + eye_mids[1]) / 2
 for r, mid in round_ones:
     if any((mid - eye).length < 0.04 for eye in eye_mids):
@@ -379,6 +467,18 @@ for f in body_faces:
             cheeks.append(paint_of(f))
 SKIN_REF = np.median(np.array(cheeks), axis=0)
 HAIR_REF = np.median(np.array(crown), axis=0)
+# How strongly coloured this skin is. A grey beard, white hair or a pale cap can be nearer
+# the skin's colour than the crown's (which under a hat is the hat), but none is as coloured.
+SKIN_COLOURED = (float(max(SKIN_REF)) - float(min(SKIN_REF))) / max(float(max(SKIN_REF)), 1e-3)
+
+
+def skin_paint(r, g, b):
+    """This paint is skin: bright and warm, as coloured as the cheek, and nearer its colour than the crown's."""
+    value = max(r, g, b)
+    saturation = (value - min(r, g, b)) / max(value, 1e-3)
+    here = np.array((r, g, b))
+    nearer = np.linalg.norm(here - SKIN_REF) < np.linalg.norm(here - HAIR_REF)
+    return bool(nearer and value > 0.33 and r > b * 1.25 and SKIN_COLOURED * 0.55 < saturation < 0.78 and g > 0.2)
 
 
 def is_skin(f):
@@ -388,19 +488,104 @@ def is_skin(f):
     points = [mid] + [(mid + uv) / 2 for uv in uvs]
     hits = 0
     for p in points:
-        r, g, b = paint_at(p.x, p.y)
-        value = max(r, g, b)
-        saturation = (value - min(r, g, b)) / max(value, 1e-3)
-        here = np.array((r, g, b))
-        nearer = np.linalg.norm(here - SKIN_REF) < np.linalg.norm(here - HAIR_REF)
-        if nearer and value > 0.33 and r > b * 1.25 and saturation < 0.78 and g > 0.2:
+        if skin_paint(*paint_at(p.x, p.y)):
             hits += 1
     return hits * 2 > len(points)
 
 
+# A beard: seen from the front, most of the paint between the nose and the chin is not skin.
+front_of_face = BVHTree.FromPolygons(at, [[v.index for v in f.verts] for f in bm.faces])
+beard_seen, mouth_seen = 0, 0
+for step_down in range(8, 21):
+    for step_across in range(-9, 10):
+        hit, _normal, index, _far = front_of_face.ray_cast(
+            Vector((m_mid.x + step_across * 0.005, -1.0, m_mid.z - step_down * 0.005)), Vector((0.0, 1.0, 0.0)))
+        if hit is None or root(bm.faces[index].verts[0].index) != body_piece:
+            continue
+        f = bm.faces[index]
+        shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+        uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+        mouth_seen += 1
+        beard_seen += 0 if skin_paint(*paint_at(uv.x, uv.y)) else 1
+BEARD_SHARE = beard_seen / max(mouth_seen, 1)
+BEARDED = mouth_seen >= 40 and BEARD_SHARE > 0.35
+# Where the beard begins: coming down the middle of the face from the nose, the first
+# paint that is not skin (the top of the moustache, or of the beard below a bare lip).
+# From there down a bearded face is kept just as it was painted, moustache, lip and beard:
+# the new face shows above it, and its mouth works unseen behind.
+BEARD_TOP = None
+if BEARDED:
+    tops = []
+    for step_across in (-2, -1, 0, 1, 2):
+        for step_down in range(15, 60):
+            z = m_mid.z - step_down * 0.002
+            hit, _normal, index, _far = front_of_face.ray_cast(
+                Vector((m_mid.x + step_across * 0.006, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+            if hit is None or root(bm.faces[index].verts[0].index) != body_piece:
+                continue
+            f = bm.faces[index]
+            shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+            uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+            if not skin_paint(*paint_at(uv.x, uv.y)):
+                tops.append(z)
+                break
+    if len(tops) >= 3:
+        BEARD_TOP = sorted(tops)[len(tops) // 2]
+    else:
+        BEARDED = False
+# A beard is painted on big triangles, and the old skin is cut away a whole triangle at a
+# time: the beard's edge would come out in teeth and the moustache lose its middle. On a
+# bearded face, each triangle along the top of the moustache that is part skin, part not,
+# is divided (twice) so the cut follows the painted edge closely.
+BEARD_DIVIDED = 0
+
+
+def part_skin(f):
+    uvs = [loop[uv0].uv for loop in f.loops]
+    if len(uvs) != 3:
+        return False
+    hits = 0
+    for one, two, three in ((0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6), (0.34, 0.33, 0.33),
+                            (0.45, 0.45, 0.1), (0.1, 0.45, 0.45), (0.45, 0.1, 0.45)):
+        point = uvs[0] * one + uvs[1] * two + uvs[2] * three
+        hits += 1 if skin_paint(*paint_at(point.x, point.y)) else 0
+    return 0 < hits < 7
+
+
+if BEARDED:
+    for _ in range(2):
+        mixed = [f for f in bm.faces if root(f.verts[0].index) == body_piece
+                 and BEARD_TOP - 0.012 < middle(f).z < m_mid.z - 0.01 and middle(f).y < m_mid.y + 0.1
+                 and abs(middle(f).x - m_mid.x) < 0.045
+                 and part_skin(f)]
+        if not mixed:
+            break
+        BEARD_DIVIDED += len(mixed)
+        known = len(bm.verts)
+        bmesh.ops.subdivide_edges(bm, edges=list({e for f in mixed for e in f.edges}), cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bm.verts.index_update()
+        bm.faces.index_update()
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+        at = [world @ v.co for v in bm.verts]
+        # Each new point belongs to the piece of a point it is joined to.
+        parent.extend(range(known, len(bm.verts)))
+        for v in bm.verts[known:]:
+            for e in v.link_edges:
+                other = e.other_vert(v)
+                if other.index < known:
+                    parent[v.index] = root(other.index)
+                    break
 in_body = [root(f.verts[0].index) == body_piece for f in bm.faces]
 mids = [middle(f) for f in bm.faces]
-skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)}
+neck_at = m_arm.matrix_world @ m_arm.data.bones["Head"].head_local
+# Below the head bone only the neck is skin to take: within a hand's width of it. Further
+# out is a shoulder, a collar or a hood, whatever its colour.
+skin = {f.index for f in bm.faces if in_body[f.index] and mids[f.index].z > neck_z and is_skin(f)
+        and (BEARD_TOP is None or mids[f.index].z > BEARD_TOP)
+        and (mids[f.index].z > head_z
+             or math.hypot(mids[f.index].x - neck_at.x, mids[f.index].y - neck_at.y) < 0.085)}
 # A pale shirt passes for skin too. Keep only the patches that reach the head: the
 # shoulders under the scarf are patches of their own, and stay.
 patch = {i: i for i in skin}
@@ -424,6 +609,21 @@ for i in skin:
             seen_at[key] = i
 on_head = {patch_of(i) for i in skin if mids[i].z > head_z + 0.03}
 skin = {i for i in skin if patch_of(i) in on_head}
+# A hat's faded cloth, or sunlit grey hair, can pass for skin as well. A patch of the face
+# comes down to the eyes or lower (cheeks, nose, ears, neck), or else lies wholly at the
+# front of the head (a forehead cut off by heavy brows). A patch that does neither is up
+# on the hat or the crown, and stays.
+face_front = min((mids[i].y for i in skin if abs(mids[i].z - m_mid.z) < 0.02), default=None)
+lowest, furthest_back = {}, {}
+for i in skin:
+    lowest[patch_of(i)] = min(lowest.get(patch_of(i), 1e9), mids[i].z)
+    furthest_back[patch_of(i)] = max(furthest_back.get(patch_of(i), -1e9), mids[i].y)
+SKIN_LEFT_ON_TOP = 0
+if face_front is not None:
+    of_the_face = {called for called in lowest
+                   if lowest[called] < m_mid.z + 0.04 or furthest_back[called] < face_front + 0.07}
+    SKIN_LEFT_ON_TOP = sum(1 for i in skin if patch_of(i) not in of_the_face)
+    skin = {i for i in skin if patch_of(i) in of_the_face}
 # The painted shadow under the old chin is skin too dark to pass for it, and would show
 # as a blot below the new chin. It goes with the skin it touches: under the face only,
 # and only paint of the skin's own hue, which a scarf or collar isn't.
@@ -436,6 +636,8 @@ def key_of(v):
 
 
 def shaded_skin(f):
+    if BEARD_TOP is not None:
+        return False
     c = mids[f.index]
     if not (head_z - 0.015 < c.z < m_mid.z - 0.03 and abs(c.x - m_mid.x) < 0.05 and c.y < m_mid.y + 0.07):
         return False
@@ -460,6 +662,7 @@ for _ in range(20):
 for _ in range(6):
     more = [f.index for f in bm.faces
             if f.index not in skin and in_body[f.index] and mids[f.index].z >= head_z
+            and (BEARD_TOP is None or mids[f.index].z > BEARD_TOP)
             and sum(1 for e in f.edges for g in e.link_faces if g.index in skin) >= 2]
     if not more:
         break
@@ -467,10 +670,39 @@ for _ in range(6):
 at_eyes = [at[v.index] for i in skin for v in bm.faces[i].verts if abs(at[v.index].z - m_mid.z) < 0.01]
 m_width = max(p.x for p in at_eyes) - min(p.x for p in at_eyes)
 m_front = min(p.y for p in at_eyes)
+# Hair hanging over the temples (sideburns, a fringe swept across) hides the sides of the
+# face, and it measures narrow. The eyes don't lie: a face much narrower than its eyes'
+# spacing says is sized by the eyes instead. (A VRoid face's eyes are wider-set than a Meshy
+# face's: for the same width, 1.11 to 1.25 times, measured on the twins and the bell-ringer.)
+SIZED_BY = "the face's width"
+by_eyes = (abs(eye_mids[0].x - eye_mids[1].x) / abs(v_eyes["Left"].x - v_eyes["Right"].x)) * 1.19
+if m_width / v_width < 0.75 * by_eyes:
+    m_width = by_eyes * v_width
+    SIZED_BY = "the eyes' spacing (hair hides the sides of the face)"
 # The body's own chin: straight down the middle of the face from the eyes, where the
 # skin stops or falls back to the neck.
 down_the_face = BVHTree.FromPolygons(at, [[v.index for v in f.verts] for f in bm.faces])
 m_size = m_width / v_width
+# The body's own brows, seen from the front above each eye: paint that isn't skin. Their
+# colour is the new brows' (the crown's would be a hat's, under a hat), and their height.
+brow_seen, brow_high = [], []
+for eye in eye_mids:
+    for step_up in range(4, 19):
+        for step_across in range(-4, 5):
+            x, z = eye.x + step_across * 0.005, m_mid.z + step_up * 0.003
+            hit, _normal, index, _far = down_the_face.ray_cast(Vector((x, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+            if hit is None or not in_body[index] or hit.y > m_front + 0.03:
+                continue
+            f = bm.faces[index]
+            shares = poly_3d_calc([at[v.index] for v in f.verts], hit)
+            uv = sum((loop[uv0].uv * share for loop, share in zip(f.loops, shares)), Vector((0.0, 0.0)))
+            paint = paint_at(uv.x, uv.y)
+            if not skin_paint(*paint) and 0.08 < max(paint) < 0.92:
+                brow_seen.append(paint)
+                brow_high.append(z - m_mid.z)
+BROW_PAINT = [float(c) for c in np.median(np.array(brow_seen), axis=0)] if len(brow_seen) >= 12 else None
+if M_BROW_RISE is None and len(brow_high) >= 12:
+    M_BROW_RISE = float(np.median(np.array(brow_high)))
 m_chin = chin_of(down_the_face, m_mid.x, m_mid.z, m_size, lambda index: index in skin)
 gone = [f for f in bm.faces if f.index in skin or root(f.verts[0].index) in eye_pieces]
 taken = len(gone)
@@ -520,6 +752,10 @@ bmesh.ops.reverse_faces(bm, faces=[g for g in inside["geom"] if isinstance(g, bm
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
 bm.to_mesh(m_body.data)
 bm.free()
+# What is left of the head: hair, a hat, a beard. The new skull has to stay inside it.
+shell_points = [world @ v.co for v in m_body.data.vertices]
+shell = BVHTree.FromPolygons(shell_points, [list(f.vertices) for f in m_body.data.polygons
+                                            if min(shell_points[v].z for v in f.vertices) > head_z])
 
 # ---------------------------------------------------------------- the head onto the body
 scale = m_width / v_width * FIT
@@ -536,7 +772,12 @@ v_chin_tip = chin_of(v_tree, v_mid.x, v_mid.z, 1.0)
 chin_gap = None
 if m_chin is not None and v_chin_tip is not None:
     chin_gap = (m_mid.z - m_chin) - (v_mid.z - v_chin_tip) * scale
-if CHIN and m_chin is not None and v_chin_tip is not None:
+# A beard hides the body's chin: the skin stops at the moustache, which measures as a chin
+# higher than any face's. The face is then left its own length.
+CHIN_HIDDEN = BEARDED or (chin_gap is not None and chin_gap < -0.012)
+if CHIN_HIDDEN:
+    chin_gap = None
+if CHIN and not CHIN_HIDDEN and m_chin is not None and v_chin_tip is not None:
     drop = v_mid.z - v_chin_tip
     longer = 1.0 + CHIN * (((m_mid.z - m_chin) / scale) / drop - 1.0)
     start = 0.28 * drop
@@ -613,6 +854,28 @@ if BROW_DOWN or BROW_LEVEL or BROW_AUTO:
             for v in mine:
                 layer[v].co = middle_of + turn @ (layer[v].co - middle_of) + shift
 
+# A hat's edge lies on the forehead it was made for. Where the new forehead would stand out
+# in front of that edge, the whole head sits back until it meets it. (Hair that hangs in
+# front of the forehead is the other way round, and moves nothing.)
+SAT_BACK = 0.0
+fitted = [fit @ v.co for v in face.data.vertices]
+new_front = BVHTree.FromPolygons(fitted, [list(f.vertices) for f in face.data.polygons
+                                          if f.material_index in skin_slots_face])
+ahead = []
+for across in (-0.02, 0.0, 0.02):
+    for step_up in range(0, 40):
+        z = m_mid.z + 0.03 * scale + step_up * 0.003
+        edge, _normal, _index, _far = shell.ray_cast(Vector((m_mid.x + across, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+        brow, _normal, _index, _far = new_front.ray_cast(Vector((m_mid.x + across, -1.0, z)), Vector((0.0, 1.0, 0.0)))
+        if edge is None or brow is None:
+            continue
+        # The first thing over the forehead, going up: a hat's edge if it is on the head, not out in front of it.
+        if abs(edge.y - brow.y) < 0.05:
+            ahead.append(edge.y - brow.y)
+            break
+if len(ahead) == 3 and min(ahead) > 0.004:
+    SAT_BACK = min(sorted(ahead)[1] + 0.003, 0.04)
+    fit = Matrix.Translation(Vector((0.0, SAT_BACK, 0.0))) @ fit
 face.data.transform(fit, shape_keys=True)
 neck.data.transform(fit)
 eye_at = {side: fit @ p for side, p in v_eyes.items()}
@@ -827,6 +1090,56 @@ iris_now = of_material(face, "EyeIris")
 eyes_now = sum(p.z for p in iris_now) / len(iris_now)
 front_now = min(p.y for p in of_material(face, "Face_00_SKIN"))
 eye_x_now = sum(abs(p.x) for p in iris_now) / len(iris_now)
+# VRoid's skull is big for its face. Under thick hair that never shows; under a cap, or
+# hair combed flat, it comes through. Where the head is covered, each point of the skull
+# that reaches the hat or hair is drawn back inside it, the same on every blend shape.
+skull_middle = Vector((0.0, front_now + 0.1 * scale, eyes_now + 0.03 * scale))
+tucked = 0
+face_layers = [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]
+for v in face.data.vertices:
+    covered_here = under_hair(v.co, eyes_now, front_now)
+    if covered_here <= 0.0:
+        continue
+    out = v.co - skull_middle
+    far = out.length
+    if far < 0.02:
+        continue
+    hit, _normal, _index, reach = shell.ray_cast(skull_middle, out / far)
+    if hit is None or reach - 0.008 >= far:
+        continue
+    pulled = (out / far) * (max(reach - 0.008, far * 0.4) - far) * smooth(0.0, 0.35, covered_here)
+    for layer in face_layers:
+        layer[v.index].co = layer[v.index].co + pulled
+    tucked += 1
+# The back and top of the skull belong to the neck piece: the same for them, from the
+# eyes' height up.
+for v in neck.data.vertices:
+    if v.co.z < eyes_now - 0.02 * scale:
+        continue
+    out = v.co - skull_middle
+    far = out.length
+    if far < 0.02:
+        continue
+    hit, _normal, _index, reach = shell.ray_cast(skull_middle, out / far)
+    if hit is None or reach - 0.008 >= far:
+        continue
+    v.co = v.co + (out / far) * (max(reach - 0.008, far * 0.4) - far)
+    tucked += 1
+# A beard kept from the body (its chin is hidden): the new mouth and chin stay behind it.
+# Seen from the front, each point of the lower face that the beard does not already cover
+# is set back behind the beard there, the same on every blend shape.
+held_back = 0
+if CHIN_HIDDEN:
+    for v in face.data.vertices:
+        if v.co.z > eyes_now - 0.03 * scale or v.co.y > front_now + 0.09 * scale:
+            continue
+        hit, _normal, _index, _far = shell.ray_cast(Vector((v.co.x, -1.0, v.co.z)), Vector((0.0, 1.0, 0.0)))
+        if hit is None or hit.y > front_now + 0.09 * scale or v.co.y >= hit.y + 0.004:
+            continue
+        back = Vector((0.0, hit.y + 0.004 - v.co.y, 0.0))
+        for layer in face_layers:
+            layer[v.index].co = layer[v.index].co + back
+        held_back += 1
 lay_out_evenly(face, "Face_00_SKIN", eyes_now, front_now, eye_x_now)
 lay_out_evenly(neck, "_SKIN", eyes_now, front_now, eye_x_now)
 
@@ -891,7 +1204,7 @@ def paint_lines(obj, word):
         line = [(side * e * dx, eyes_now + rise + e * dz) for dx, dz in
                 ((0.55, -0.05), (0.85, 0.02), (1.12, 0.04), (1.36, 0.0), (1.56, -0.09))]
         brows += [(line[0:3], 0.085 * e * BROWS), (line[2:4], 0.07 * e * BROWS), (line[3:5], 0.045 * e * BROWS)]
-    brow_paint = np.array([c * 0.85 for c in HAIR_PAINT], dtype=np.float32)
+    brow_paint = np.array(BROW_PAINT if BROW_PAINT else [c * 0.85 for c in HAIR_PAINT], dtype=np.float32)
     top = eyes_now + rise + 0.3 * e if BROWS else eyes_now
     uvs = mesh.uv_layers.active.data
     mesh.calc_loop_triangles()
@@ -1005,7 +1318,7 @@ neck_low = min((neck.matrix_world @ v.co).z for v in neck.data.vertices)
 report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroid_face_width": round(v_width, 4),
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
-          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+          "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "eyes_found": EYES_HOW, "sat_back": round(SAT_BACK, 4), "chin_hidden": CHIN_HIDDEN, "sized_by": SIZED_BY, "meshy_eye_x": round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 4), "brow_paint": None if BROW_PAINT is None else [round(c, 3) for c in BROW_PAINT], "skin_left_on_top": SKIN_LEFT_ON_TOP, "bearded": BEARDED, "beard_top": None if BEARD_TOP is None else round(BEARD_TOP, 4), "beard_share": round(BEARD_SHARE, 3), "beard_divided": BEARD_DIVIDED, "skull_tucked": tucked, "held_behind_beard": held_back, "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()

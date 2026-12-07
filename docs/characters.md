@@ -15,6 +15,13 @@ Claude; this page is the reference.
 - The build cuts the body's old painted face away, tucks the VRoid head in
   under the hair and into the collar, and repaints its skin to match. Nothing
   is welded: the neck hides in the clothes.
+- A bearded body keeps its lower face just as it was painted, from the top of
+  the moustache down: moustache, lip, beard. The new face shows above it (eyes,
+  brows, nose, cheeks) and its mouth works unseen behind. The build finds a
+  beard by itself and says so.
+- Only paint of the body's own skin colour is cut away. A beard, a moustache,
+  grey hair, a hat or a scarf is not skin, so it stays, and the new face sits
+  behind it.
 - `ShapeFace` (`scripts/art/shape_face.gd`) moves the face in the game.
 
 VRoid Studio is never run by the build. A new face starts from a starter face
@@ -52,7 +59,7 @@ A face none of them suits is made by hand in VRoid Studio and exported as VRM;
 | `brow` | down, level | Keep VRoid's thin brows, lowered and levelled. | `[0.012, 0.6]` for a child |
 | `iris` | scale, down | Bigger irises, lower in the eye. | `[1.25, 0.003]` for an adult |
 | `lines` | 0–2 | Eye bags and the folds round the mouth. | 1 for middle age |
-| `eyes` | x, z | Where the body's eyes are, if the build can't find them. | only when told to |
+| `eyes` | x, z | Where the body's eyes are, if the build can't find them: metres from the centre line to one eye, then height. Read them off the `measure` picture. | only when `measure` says they weren't found, or its rings are off the eyes |
 | `neck`, `reach`, `round` | | Neck length, how far the cut reaches, a rounder jaw. | leave out |
 
 Use `brows` or `brow`, not both.
@@ -63,11 +70,20 @@ Run from the repo root in Git Bash.
 
 ```
 python tools/character/character.py check NAME      # is the recipe fit to build?
+python tools/character/character.py measure NAME    # where are the body's eyes? draws a grid picture
 python tools/character/character.py build NAME      # make a candidate, checked and photographed
 python tools/character/character.py shots NAME [N]  # photograph a candidate again
 python tools/character/character.py list            # who has which candidates
 python tools/character/character.py approve NAME N  # make candidate N the approved character
 ```
+
+`measure` takes about a minute. It writes
+`assets/third_party/characters/NAME/measure/measure.png`: the body's face from
+the front, red lines every 10 cm of height and blue every 5 cm across, each
+labelled in metres, with a green ring where the build finds each eye. Run it
+before the first build of a new body and look at the picture. Rings on the eyes:
+nothing to do. No rings, or rings on the brows or cheeks: read the eyes off the
+grid and give them as `"eyes": [x, z]`.
 
 A build takes about four minutes. It:
 
@@ -77,7 +93,14 @@ A build takes about four minutes. It:
 3. makes the next numbered candidate, imports it and hangs it on the game's
    skeleton names;
 4. photographs it beside the untouched original in the game;
-5. prints its checks, each failure with the option that fixes it.
+5. prints its checks, each failure with the option that fixes it. One of them
+   compares photographs, taken from the same spot for both: how much of the
+   original's hair, hat, beard and clothes round the face still looks the same.
+   A head at the wrong height or size, a skull showing through a cap, or a lost
+   beard changes too much and the build says so.
+
+**Passing checks means the character holds together, not that it looks like the
+person.** Likeness is judged on `look.png`, by you and then by the user.
 
 A candidate that fails a check is kept to look at but cannot be approved.
 
@@ -119,7 +142,17 @@ After approving, back the character's folder up to the private art repo
 | An adult looks like a teenager | Smooth skin | `"lines": 1`, `chin`, `brows` |
 | Nose too small or snub | VRoid's nose | `"nose": [0.004, 0.005]` |
 | Flat, doll-like cheeks | No blush | `"blush": 0.3` |
-| "The body's eyes were not found" | Unusual painted eyes | `"eyes": [x, z]`: metres from the middle, and height |
+| "The body's eyes were not found" | Unusual painted eyes | Run `measure`, read the eyes off its picture, give `"eyes": [x, z]` |
+| Whole head too high or low; skull through a hat; chin far from the body's own | The eyes were given or found in the wrong place | Run `measure`; correct `eyes` to what the picture shows |
+| "keeps N% of the original's hair, hat and clothes round the face" warns or fails | What was round the old face has changed | Look at `look.png`. Wrong height: `measure` and `eyes`. Too small or big: `fit`. A beard, hat or hair gone: tell the user (a tool fix) |
+| Head too small on a body with sideburns or a low fringe | Hair hides the sides of the face, so it measures narrow | The build sizes by the eyes' spacing instead and says so ("sized by"); nudge with `fit` |
+| Skull shows through a cap or flat hair | VRoid's skull is big for its face | The build draws it back inside the hat, front, top and back. If some still shows, lower `fit` by 0.05 |
+| A hole in a collar, hood or shoulder | Cloth near the neck of the skin's own colour was taken for skin | Below the head only the neck itself is taken. If a hole still shows, tell the user (a tool fix) |
+| A strip of scalp shows under a hat's front edge | The new forehead stands in front of the hat | The build sets the head back to the hat's edge and says by how much ("the head sits N mm back"). If a strip still shows, `"move": [0, 0.01, 0]` |
+| A bearded character's mouth never moves | The body's own moustache, lip and beard are kept in front of the new face | Nothing: that is how a bearded character works. His eyes and brows carry the moods |
+| The new chin or lip pokes through a kept beard on a mouth shape | The mouth opens further than the beard allows | Tell the user (a tool fix) |
+| "moves photographed: 0 of 4" | The photograph run ended early | Run `shots NAME N` again before anything else |
+| An old face still looks young | The starter faces are smooth | `"lines"` up to 2 and `brows`; beyond that the face file is the limit: tell the user |
 | Pale gap between collar and neck | The neck stops short | Raise `neck` to 0.08 |
 | A dark blot under the chin, or holes in a scarf | Paint near the old chin misread | Tell the user; this is a tool fix, not a number |
 
@@ -128,6 +161,16 @@ After approving, back the character's folder up to the private art repo
 - One technique. A creature, or a person whose head is hidden, needs another.
 - The mouth does not yet move with speech, and cutscenes cannot yet set a mood.
 - A change to any option rebuilds the whole head (about four minutes).
-- Starter faces: a boy, a girl and a man. There is no woman's face yet.
+- Starter faces: a boy, a girl and a man. There is no woman's face and no old
+  face yet.
+- A kept beard is rigid: it follows the head, not the jaw, and the painted mouth
+  in it does not move. Speech and smiles won't show on a bearded character.
+- The likeness check looks at the two close photographs. A fault seen only from
+  the side or behind (a skull through the back of a hat) is for the eye, on
+  `join.png`.
+- Stubble, or a thin moustache that is only paint on the skin, goes with the
+  old face. A beard or hair close to the skin's own colour (sandy, ginger on a
+  tan) may be taken for skin and lost.
+- No option sets eye colour: the eyes are the face file's.
 - The scripts in `tools/vroid/lab/` are the investigation's own; use the
   commands above instead.

@@ -337,7 +337,7 @@ func _save(folder: String, called: String) -> void:
 
 func _aim_camera() -> void:
 	var view: Vector3 = VIEWS.get(_view, VIEWS["close"])
-	var face: Vector3 = _face_point(_people[_shown])
+	var face: Vector3 = _people[_shown].global_position + _shared_face()
 	if _tracking:
 		face = _face_point_now(_people[_shown])
 	if _people[_shown].position != Vector3.ZERO:
@@ -347,6 +347,18 @@ func _aim_camera() -> void:
 	_camera.global_position = face + Vector3(sin(_side), 0.03, -cos(_side)) * view.x \
 			+ Vector3(0.0, 0.05 - _drop, 0.0)
 	_camera.look_at(face - Vector3(0.0, view.z, 0.0))
+
+
+# Where the comparison photographs aim, measured from a character's feet: the
+# same for everyone, so the original and the candidate are framed alike and
+# their pictures can be laid over each other. It is the face of the first
+# character whose eyes are known (eye bones); a body without them only gives a
+# guess from its head bone.
+func _shared_face() -> Vector3:
+	for person: CharacterModel in _people:
+		if person.skeleton != null and person.skeleton.find_bone(&"LeftEye") >= 0:
+			return _face_point(person) - person.global_position
+	return _face_point(_people[_shown]) - _people[_shown].global_position
 
 
 # A floor, a sky and a warm key light: the face demo's stage.
