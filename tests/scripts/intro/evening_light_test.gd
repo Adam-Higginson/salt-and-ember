@@ -300,3 +300,44 @@ func _glow_material(parameter: String, level: float) -> ShaderMaterial:
 func _float_of(material: ShaderMaterial, parameter: String) -> float:
 	var value: float = material.get_shader_parameter(parameter)
 	return value
+
+
+# --- Lending the light to a cutscene (@evening, #432) ---
+
+func test_the_steps_are_named_from_sunset_to_dusk() -> void:
+	await _open()
+	var names: PackedStringArray = _light.step_names()
+	assert_int(names.size()).is_equal(_light.dusk_step() + 1)
+	assert_str(names[0]).is_equal("sunset")
+	assert_str(names[names.size() - 1]).is_equal("dusk")
+	assert_int(_light.step_named("dusk")).is_equal(_light.dusk_step())
+	assert_int(_light.step_named("sunset")).is_equal(EveningLight.SUNSET)
+	# Case and stray space don't matter; a name no step has is -1.
+	assert_int(_light.step_named("  DUSK ")).is_equal(_light.dusk_step())
+	assert_int(_light.step_named("midnight")).is_equal(-1)
+
+
+func test_a_cutscene_can_ask_for_dusk_and_the_errand_gets_it_back() -> void:
+	# On the jetty the errand puts the light at sunset, which is not what the
+	# opening cinematic is composed under (#432).
+	await _open()
+	assert_int(_light.target).is_equal(EveningLight.SUNSET)
+	var cues: EveningCues = _world.get_node(^"Story/EveningCues") as EveningCues
+	cues.handle(&"evening", PackedStringArray(["dusk"]))
+	await physics_ticks(_runner, 2)
+	assert_bool(_light.is_dusk()).is_true()
+	_assert_dusk_exactly()
+	# When the cutscene ends the island's evening carries on where it was.
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	talk.ended.emit(&"opening_cinematic")
+	await physics_ticks(_runner, 2)
+	assert_int(_light.target).is_equal(EveningLight.SUNSET)
+	assert_bool(_light.is_dusk()).is_false()
+
+
+func test_a_step_no_look_has_leaves_the_light_alone() -> void:
+	await _open()
+	var cues: EveningCues = _world.get_node(^"Story/EveningCues") as EveningCues
+	cues.handle(&"evening", PackedStringArray(["midnight"]))
+	await physics_ticks(_runner, 2)
+	assert_int(_light.target).is_equal(EveningLight.SUNSET)

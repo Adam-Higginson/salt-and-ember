@@ -66,6 +66,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_ship.tscn" id="120_far_ship"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_isle.tscn" id="121_far_isle"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="122_far_birds"]
+[ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -859,6 +860,10 @@ fade = NodePath("../../StewFade")
 [node name="CutsceneKeys" type="Node" parent="Story" unique_id=2118613824]
 editor_description = "Debug keys (#328): F8 replays the last cutscene in place, after you edit and save its .dlg. (F7 restarts the whole beat.)"
 script = ExtResource("137_keys")
+
+[node name="EveningCues" type="Node" parent="Story" unique_id=1884221057]
+editor_description = "Answers @evening <step> in a cutscene (#432): plays it under that step of the island's evening light (a label in data/art/evening, or dusk), and puts the light back when the cutscene ends."
+script = ExtResource("138_evening_cues")
 
 [node name="QuestCues" type="Node" parent="Story" unique_id=2049537731]
 editor_description = "Answers @quest start <quest> in a cutscene or conversation (#327): gives you that quest, from data/quests."

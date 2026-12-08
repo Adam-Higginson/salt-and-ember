@@ -19,6 +19,12 @@
 # first note is 2.8 seconds in), and the picture fades up on that note while the
 # camera drifts in very slowly: 10 seconds from the first note. The sea, the wind
 # and the gulls are the home waters' sound bed, quietly under the piano.
+#
+# The cinematic is composed under the scene's own evening light, so it asks for
+# it by name rather than inheriting whichever step the errand has reached: at
+# the jetty's first step the horizon brightens until the sun washes into it and
+# the shot loses its sun. The light goes back when the cutscene ends.
+@evening dusk
 @fade out 0
 @shot sunset_low_and_wide cut
 @music piano_intro 0
