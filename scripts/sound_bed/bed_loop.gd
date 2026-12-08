@@ -49,11 +49,10 @@ func _ready() -> void:
 	if not Ambience.has_sound(recording):
 		set_process(false)
 		return
-	var stream_in: AudioStream = load(recording) as AudioStream
-	if stream_in is AudioStreamOggVorbis:
-		(stream_in as AudioStreamOggVorbis).loop = true
-	elif stream_in is AudioStreamWAV:
-		(stream_in as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+	var stream_in: AudioStream = looping_copy(recording)
+	if stream_in == null:
+		set_process(false)
+		return
 	stream = stream_in
 	_apply()
 	play()
@@ -61,6 +60,30 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_apply()
+
+
+## A copy of the recording at [param path], set to loop round for ever, or
+## null if the file isn't here.
+##
+## A WAV needs its loop boundaries as well as its mode: left at 0 the loop is
+## zero samples long, and the layer falls silent the moment it starts (#432).
+## It's a copy because [method @GDScript.load] hands back one shared resource
+## to every scene and test that asks for the file.
+static func looping_copy(path: String) -> AudioStream:
+	var loaded: AudioStream = load(path) as AudioStream
+	if loaded == null:
+		return null
+	var copy: AudioStream = loaded.duplicate() as AudioStream
+	if copy is AudioStreamWAV:
+		var wav: AudioStreamWAV = copy as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		# Whatever the import compressed it to, the length in seconds times
+		# the rate is the sample count the loop wants (as MusicTrack does).
+		wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
+	elif copy is AudioStreamOggVorbis:
+		(copy as AudioStreamOggVorbis).loop = true
+	return copy
 
 
 ## The level, 0 to 1, with the listener at [param listener], the sound

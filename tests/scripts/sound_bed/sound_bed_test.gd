@@ -217,3 +217,40 @@ func test_wind_can_be_set_by_hand() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(bed)
 	await physics_ticks(runner, 2)
 	assert_float(bed.wind).is_equal(0.9)
+
+
+func test_every_layer_of_the_scene_loops_its_whole_recording() -> void:
+	# A WAV set to loop with its boundaries left at 0 loops nothing and goes
+	# quiet at once (#432): every layer must come back looping end to end.
+	var packed: PackedScene = load("res://scenes/prototype/intro/sound_bed.tscn")
+	var bed: SoundBed = packed.instantiate() as SoundBed
+	auto_free(bed)
+	var checked: int = 0
+	for child: Node in bed.get_children():
+		var loop: BedLoop = child as BedLoop
+		if loop == null or not ResourceLoader.exists(loop.recording):
+			continue
+		checked += 1
+		var stream: AudioStream = BedLoop.looping_copy(loop.recording)
+		assert_object(stream).is_not_null()
+		assert_float(stream.get_length()).is_greater(0.0)
+		var wav: AudioStreamWAV = stream as AudioStreamWAV
+		if wav != null:
+			assert_int(wav.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
+			assert_int(wav.loop_begin).is_equal(0)
+			assert_int(wav.loop_end).is_greater(0)
+			# The loop runs to the end, not some fraction of it.
+			var samples: int = int(wav.get_length() * float(wav.mix_rate))
+			assert_int(wav.loop_end).is_equal(samples)
+	assert_int(checked).is_greater(0)
+
+
+func test_a_copy_loops_without_changing_the_shared_recording() -> void:
+	var path: String = "res://assets/audio/sea/open_swell.wav"
+	var shared: AudioStreamWAV = load(path) as AudioStreamWAV
+	assert_object(shared).is_not_null()
+	var before: int = shared.loop_end
+	var copy: AudioStreamWAV = BedLoop.looping_copy(path) as AudioStreamWAV
+	assert_object(copy).is_not_null()
+	assert_int(copy.loop_end).is_greater(0)
+	assert_int(shared.loop_end).is_equal(before)
