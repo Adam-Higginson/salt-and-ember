@@ -74,7 +74,8 @@ func test_the_title_ends_on_you_standing_on_the_jetty() -> void:
 	# The boat waits for you and your sibling hasn't called.
 	assert_bool(_world.boat.controls_enabled).is_false()
 	assert_str(_world.sibling.saying).is_equal("")
-	assert_bool((_world.get_node(^"Screen/WalkHelp") as CanvasItem).visible).is_true()
+	# No text telling you the controls (the user's call, 8 December 2026).
+	assert_bool((_world.get_node(^"Screen/WalkHelp") as CanvasItem).visible).is_false()
 	assert_bool((_world.get_node(^"Screen/Help") as CanvasItem).visible).is_false()
 
 
