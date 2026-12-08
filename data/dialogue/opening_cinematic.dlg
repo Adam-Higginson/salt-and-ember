@@ -16,12 +16,14 @@
 
 ~ island_wide
 # Shot 1: the sunset and the buoy. Black at once, the piano starts (its
-# first note is 2.8 seconds in), and the picture fades up on that note. The
-# camera holds still: 10 seconds from the first note.
+# first note is 2.8 seconds in), and the picture fades up on that note while the
+# camera drifts in very slowly: 10 seconds from the first note. The sea, the wind
+# and the gulls are the home waters' sound bed, quietly under the piano.
 @fade out 0
 @shot sunset_low_and_wide cut
 @music piano_intro 0
 @wait 2.8
+@start sunset_push_in
 @fade in 3.0
 @wait 7.0
 -> cottage_wide

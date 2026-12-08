@@ -84,6 +84,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	advance(delta)
+
+
+## Moves time on by [param delta] seconds: the ship sails on and rocks.
+func advance(delta: float) -> void:
 	_time += delta
 	position += heading_vector() * speed * delta
 	_rock()

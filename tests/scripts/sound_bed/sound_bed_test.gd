@@ -176,7 +176,7 @@ func test_the_home_waters_scene_has_every_layer() -> void:
 		elif child is BedShot:
 			shots += 1
 	assert_int(loops).is_equal(4)
-	assert_int(shots).is_equal(4)
+	assert_int(shots).is_equal(5)
 
 
 func test_wind_follows_the_shared_wind() -> void:
