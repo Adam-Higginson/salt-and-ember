@@ -85,6 +85,11 @@ var _crowns: MultiMeshInstance3D = null
 var _noises: Dictionary[int, FastNoiseLite] = {}
 
 
+# Built from code: a save must not write it into the scene.
+func _validate_property(property: Dictionary) -> void:
+	Unsaved.not_stored(property, [&"mesh"])
+
+
 func _ready() -> void:
 	build()
 

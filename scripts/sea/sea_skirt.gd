@@ -42,6 +42,11 @@ extends MeshInstance3D
 		_rebuild()
 
 
+# Built from code: a save must not write it into the scene.
+func _validate_property(property: Dictionary) -> void:
+	Unsaved.not_stored(property, [&"mesh", &"material_override", &"extra_cull_margin"])
+
+
 func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rebuild()
