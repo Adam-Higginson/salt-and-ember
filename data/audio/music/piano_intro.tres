@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MusicTrack" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/music_track.gd" id="1_track"]
+
+[resource]
+script = ExtResource("1_track")
+title = "Piano intro (the opening theme)"
+recording = "res://assets/third_party/audio/music/piano_intro.wav"
+loop = false

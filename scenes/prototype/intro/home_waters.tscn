@@ -366,7 +366,7 @@ environment = ExtResource("26_env")
 
 [node name="SkySun" type="DirectionalLight3D" parent="." unique_id=2016410302]
 editor_description = "The sun the sky paints (#247): its disc and glow on the horizon and the light in the clouds, matching the sun path the sea paints (water_dusk's Sky Sun Direction). It lights nothing (Sky Mode: Sky Only); the island and the boat are lit by Sun, a little higher (#260)."
-transform = Transform3D(-0.92918575, 0.020318476, -0.36905426, 0, 0.9984879, 0.054972276, 0.36961314, 0.051079456, -0.9277807, 0, 0, 0)
+transform = Transform3D(-0.92906178, 0.0045130443, -0.36989707, 0, 0.99992558, 0.012199903, 0.3699246, 0.011334464, -0.92899264, 0, 0, 0)
 light_color = Color(1, 0.78, 0.52, 1)
 light_energy = 1.1
 sky_mode = 2
@@ -742,7 +742,7 @@ peaks = 5
 seed_value = 3
 
 [node name="ArchRight" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.4, 0, -989.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.4, 0, -988.3)
 width = 280
 height = 48
 peaks = 3
@@ -750,7 +750,7 @@ seed_value = 5
 arch = true
 
 [node name="IsleFaint" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128.0, 0, -1151.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -289.4, 0, -1118.5)
 width = 200
 height = 22
 peaks = 2

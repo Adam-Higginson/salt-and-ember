@@ -1,0 +1,43 @@
+# The opening cinematic: the last ordinary evening at home. A rough cut, kept
+# apart from the real opening (home_wake.dlg), which it doesn't touch yet.
+#
+# Play it from the moment "Home: opening cinematic (draft)" in Story, or start
+# at any shot with "Play this section" in the Script panel.
+#
+# One section per principal shot. Each ends by jumping to the next, so the
+# whole thing plays through from the first. Music started in an earlier
+# section isn't playing when you start from a later one: it can't start
+# part-way through a track.
+#
+# The @wait lines are placeholders: replace them with the shot's own cards.
+
+~ start
+-> island_wide
+
+~ island_wide
+# Shot 1: the sunset and the buoy. Black at once, the piano starts (its
+# first note is 2.8 seconds in), and the picture fades up on that note. The
+# camera holds still: 10 seconds from the first note.
+@fade out 0
+@shot sunset_low_and_wide cut
+@music piano_intro 0
+@wait 2.8
+@fade in 3.0
+@wait 7.0
+-> cottage_wide
+
+~ cottage_wide
+@wait 1.0
+-> player_close
+
+~ player_close
+@wait 1.0
+-> twin_approach
+
+~ twin_approach
+@wait 1.0
+-> twins_together
+
+~ twins_together
+@wait 1.0
+-> END

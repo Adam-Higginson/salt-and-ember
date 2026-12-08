@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: opening cinematic (draft)"
+order = 15
+note = "The opening cinematic's rough cut, apart from the real opening: see data/dialogue/opening_cinematic.dlg. You start by the cottage and it plays at once."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"CottageStep"
+run = "opening_cinematic"
+flags = Dictionary[StringName, int]({
+&"quest.home_errand.started": 1
+})
