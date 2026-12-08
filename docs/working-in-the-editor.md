@@ -776,6 +776,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
 - After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.

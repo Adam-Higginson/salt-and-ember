@@ -38,3 +38,14 @@ static func clear(parent: Node) -> void:
 		if child.has_meta(DRAWN):
 			parent.remove_child(child)
 			child.free()
+
+
+## For a tool script's [code]_validate_property[/code]: when [param property]
+## is one of [param names], the script builds it from code, so it is dropped
+## from storage. The editor still shows it, but saving the scene doesn't write
+## it. Author inputs (exports) stay saved.
+static func not_stored(property: Dictionary, names: Array[StringName]) -> void:
+	var name: StringName = property[&"name"]
+	if name in names:
+		var usage: int = property[&"usage"]
+		property[&"usage"] = usage & ~PROPERTY_USAGE_STORAGE

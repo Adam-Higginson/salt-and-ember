@@ -63,6 +63,11 @@ extends MultiMeshInstance3D
 static var _loaded: Dictionary[String, Mesh] = {}
 
 
+# Built from code: a save must not write it into the scene.
+func _validate_property(property: Dictionary) -> void:
+	Unsaved.not_stored(property, [&"multimesh"])
+
+
 func _ready() -> void:
 	rebuild()
 

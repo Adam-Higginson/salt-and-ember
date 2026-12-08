@@ -64,6 +64,11 @@ extends MultiMeshInstance3D
 		_refresh()
 
 
+# Built from code: a save must not write it into the scene.
+func _validate_property(property: Dictionary) -> void:
+	Unsaved.not_stored(property, [&"multimesh"])
+
+
 func _ready() -> void:
 	grow()
 
