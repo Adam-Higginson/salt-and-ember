@@ -757,7 +757,7 @@ peaks = 2
 seed_value = 7
 
 [node name="Seabirds" parent="FarWorld" instance=ExtResource("122_far_birds")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -68.9, 0, -349.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.6, 0, -243.8)
 
 [node name="SeaStacks" type="Node3D" parent="." unique_id=1697076308 node_paths=PackedStringArray("splashes")]
 editor_description = "Three rocks standing in the sea off the island's south-west shore, like the painting's (#275): built from the island's cliff pieces by SeaStacks, so they share its rock palette. They frame HeroView on the right and give the contact foam and splashes something to hit. Each stack is also a wall the boat can't row through. They are kept clear of the row from the jetty to the buoy (a test checks it)."
