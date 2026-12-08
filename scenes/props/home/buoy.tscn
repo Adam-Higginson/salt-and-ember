@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/sea/float_on_sea.gd" id="9_float"]
 [ext_resource type="Script" path="res://scripts/intro/buoy_lamp.gd" id="10_lamp"]
 [ext_resource type="Script" path="res://scripts/intro/buoy_spot.gd" id="11_spot"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="12_meshy"]
 
 [sub_resource type="StandardMaterial3D" id="Rust"]
 albedo_color = Color(0.5, 0.23, 0.15, 1)
@@ -92,6 +93,15 @@ script = ExtResource("9_float")
 [node name="Wall" type="Marker3D" parent="."]
 script = ExtResource("6_wall")
 radius = 4.6
+
+[node name="Meshy" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+editor_description = "The Meshy buoy model (docs/meshy.md): assets/third_party/meshy/buoy, drawn over the greybox shapes in Model (fitted so its waterline is the sea and its platform is at the same height as the greybox's, 5.25 m). Gameplay (the ladder spots, the stand spot, the lamp) stays on this scene's own markers; the model is only the look. The greybox shows when the art is missing."
+position = Vector3(0, -1.52, 0)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("12_meshy")
+path = "res://assets/third_party/meshy/buoy/model/model.glb"
+fit_size = Vector3(4.46, 8, 4.5)
+stand_ins = [NodePath("../Model/Float"), NodePath("../Model/Eye1"), NodePath("../Model/Eye2"), NodePath("../Model/LegWN"), NodePath("../Model/LegWS"), NodePath("../Model/LegEN"), NodePath("../Model/LegES"), NodePath("../Model/Rail1N"), NodePath("../Model/Rail1S"), NodePath("../Model/Rail1W"), NodePath("../Model/Rail1E"), NodePath("../Model/Rail2N"), NodePath("../Model/Rail2S"), NodePath("../Model/Rail2W"), NodePath("../Model/Rail2E"), NodePath("../Model/CrossN1"), NodePath("../Model/CrossN2"), NodePath("../Model/CrossS1"), NodePath("../Model/CrossS2"), NodePath("../Model/CrossW1"), NodePath("../Model/CrossW2"), NodePath("../Model/CrossE1"), NodePath("../Model/CrossE2"), NodePath("../Model/Platform"), NodePath("../Model/Railing"), NodePath("../Model/RailPost1"), NodePath("../Model/RailPost2"), NodePath("../Model/RailPost3"), NodePath("../Model/RailPost4"), NodePath("../Model/RailPost5"), NodePath("../Model/RailPost6"), NodePath("../Model/Ladder/RailL"), NodePath("../Model/Ladder/RailR"), NodePath("../Model/Ladder/Rung1"), NodePath("../Model/Ladder/Rung2"), NodePath("../Model/Ladder/Rung3"), NodePath("../Model/Ladder/Rung4"), NodePath("../Model/Ladder/Rung5"), NodePath("../Model/Ladder/Rung6"), NodePath("../Model/Ladder/Rung7"), NodePath("../Model/Ladder/Rung8")]
 
 [node name="Model" type="Node3D" parent="."]
 

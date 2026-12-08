@@ -1,75 +1,190 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
-[ext_resource type="Script" path="res://scripts/intro/home_waters.gd" id="1_beat"]
-[ext_resource type="Script" path="res://scripts/debug/start_at_beat.gd" id="2_start_at_beat"]
+[ext_resource type="Script" uid="uid://7834ww33eeiq" path="res://scripts/intro/home_waters.gd" id="1_beat"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="2_sea"]
-[ext_resource type="Resource" path="res://data/sea/dusk_swell.tres" id="3_swell"]
+[ext_resource type="Script" uid="uid://ialj20h6pw4m" path="res://scripts/debug/start_at_beat.gd" id="2_start_at_beat"]
+[ext_resource type="Resource" uid="uid://dxkfnxbwot8g2" path="res://data/sea/dusk_swell.tres" id="3_swell"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="4_boat"]
-[ext_resource type="Script" path="res://scripts/camera/follow_camera.gd" id="5_camera"]
-[ext_resource type="Script" path="res://scripts/sea/keep_clear.gd" id="6_wall"]
-[ext_resource type="Script" path="res://scripts/intro/hanging_chain.gd" id="7_chain"]
-[ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="8_speaker"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/home_island.tscn" id="14_island"]
+[ext_resource type="Script" uid="uid://dwvyvp4go8g50" path="res://scripts/camera/follow_camera.gd" id="5_camera"]
+[ext_resource type="Script" uid="uid://b0fxmvjeqa25" path="res://scripts/sea/keep_clear.gd" id="6_wall"]
+[ext_resource type="Script" uid="uid://fyg7qe5nlpli" path="res://scripts/intro/hanging_chain.gd" id="7_chain"]
+[ext_resource type="PackedScene" uid="uid://bwd5yxqtbxme3" path="res://scenes/props/home/home_island.tscn" id="14_island"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/buoy.tscn" id="23_buoy"]
-[ext_resource type="Script" path="res://scripts/intro/buoy_tending.gd" id="36_tending"]
-[ext_resource type="Script" path="res://scripts/intro/bow_lantern.gd" id="37_bow_lantern"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/chain_hand.tscn" id="38_chain_hand"]
-[ext_resource type="Environment" path="res://data/art/environments/home_dusk.tres" id="26_env"]
-[ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="27_painted"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/water_dusk.tres" id="28_water"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/sound_bed.tscn" id="90_sound_bed"]
-[ext_resource type="Script" path="res://scripts/wind/wind_streaks.gd" id="90_wind_streaks"]
+[ext_resource type="Environment" uid="uid://7godydbw43se" path="res://data/art/environments/home_dusk.tres" id="26_env"]
+[ext_resource type="Script" uid="uid://bj51tkylaalsd" path="res://scripts/art/painted_look.gd" id="27_painted"]
+[ext_resource type="Material" uid="uid://bpd8usk4wtr0q" path="res://assets/placeholder/materials/water_dusk.tres" id="28_water"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_spray.tscn" id="29_spray"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="30_shoal"]
+[ext_resource type="Script" uid="uid://tprwnsylp173" path="res://scripts/intro/buoy_tending.gd" id="36_tending"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/chain_hand.tscn" id="38_chain_hand"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
+[ext_resource type="AudioStream" uid="uid://d3l0cqfs8ae78" path="res://assets/audio/intro/sunset_sit_placeholder.wav" id="49_xs38k"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/sound_bed.tscn" id="90_sound_bed"]
+[ext_resource type="Script" uid="uid://dlfl6gj4q16wv" path="res://scripts/wind/wind_streaks.gd" id="90_wind_streaks"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/small_life.tscn" id="91_small_life"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/lamp_reflections.tscn" id="92_lamp_reflections"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_islands.tscn" id="93_far_islands"]
-[ext_resource type="Script" path="res://scripts/terrain/sea_stacks.gd" id="94_sea_stacks"]
-[ext_resource type="Script" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
-[ext_resource type="Script" path="res://scripts/intro/home_title.gd" id="96_title"]
+[ext_resource type="Script" uid="uid://d3vsbx3ep3x8u" path="res://scripts/terrain/sea_stacks.gd" id="94_sea_stacks"]
+[ext_resource type="Script" uid="uid://33c4v2n6w5oq" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
+[ext_resource type="Script" uid="uid://bw4lsyaj8stdg" path="res://scripts/intro/home_title.gd" id="96_title"]
 [ext_resource type="PackedScene" path="res://ui/look_choice.tscn" id="97_choice"]
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="98_font"]
 [ext_resource type="FontVariation" path="res://assets/fonts/logo_font.tres" id="99_logo"]
-[ext_resource type="Script" path="res://scripts/intro/logo_label.gd" id="100_logo_label"]
-[ext_resource type="Shader" path="res://shaders/logo_gradient.gdshader" id="101_logo_shader"]
+[ext_resource type="Script" uid="uid://bfp7sr6i1o6w4" path="res://scripts/intro/logo_label.gd" id="100_logo_label"]
+[ext_resource type="Shader" uid="uid://lc2bgb4783xs" path="res://shaders/logo_gradient.gdshader" id="101_logo_shader"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="102_player"]
 [ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="103_hud"]
-[ext_resource type="Script" path="res://scripts/intro/home_walk.gd" id="104_walk"]
-[ext_resource type="Script" path="res://scripts/dialogue/conversation.gd" id="107_talk"]
-[ext_resource type="Script" path="res://scripts/intro/shore_guard.gd" id="105_guard"]
-[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
-
-[ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
-[ext_resource type="Script" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
+[ext_resource type="Script" uid="uid://bsohcvth8p4gh" path="res://scripts/intro/home_walk.gd" id="104_walk"]
+[ext_resource type="Script" uid="uid://cbgdes5yx0igq" path="res://scripts/intro/shore_guard.gd" id="105_guard"]
+[ext_resource type="Script" uid="uid://b7aj7pdgn25yj" path="res://scripts/interaction/interactable_3d.gd" id="106_interactable"]
+[ext_resource type="Script" uid="uid://blrx3grc24uhw" path="res://scripts/dialogue/conversation.gd" id="107_talk"]
+[ext_resource type="Script" uid="uid://ymybrq02ouky" path="res://scripts/intro/lantern_flight.gd" id="108_flight"]
+[ext_resource type="Script" uid="uid://c2a824dgl4awa" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_stew.tscn" id="115_kitchen"]
-[ext_resource type="Script" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
-[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="111_fade"]
-[ext_resource type="Resource" path="res://data/tools/chefs_knife.tres" id="112_knife"]
-[ext_resource type="Resource" path="res://data/items/herring.tres" id="113_herring"]
-[ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
-[ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
-[ext_resource type="Script" path="res://scripts/cutscene/quest_cues.gd" id="130_quest_cues"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
-[ext_resource type="Script" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
-[ext_resource type="Script" path="res://scripts/camera/shot_cues.gd" id="130_shots"]
-[ext_resource type="Script" path="res://scripts/cutscene/actor_cues.gd" id="131_actors"]
-[ext_resource type="Script" path="res://scripts/cutscene/fade_cues.gd" id="132_fades"]
-[ext_resource type="Script" path="res://scripts/cutscene/wait_cues.gd" id="133_waits"]
-[ext_resource type="Script" path="res://scripts/cutscene/speech_cues.gd" id="134_speech"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
+[ext_resource type="Script" uid="uid://cavj4h1tocfq1" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
+[ext_resource type="PackedScene" uid="uid://n4orl0qw4jy5" path="res://ui/screen_fade.tscn" id="111_fade"]
+[ext_resource type="Resource" uid="uid://2pj0fpxq3n5v" path="res://data/tools/chefs_knife.tres" id="112_knife"]
+[ext_resource type="Resource" uid="uid://dwdruxijwtxmu" path="res://data/items/herring.tres" id="113_herring"]
+[ext_resource type="Resource" path="res://data/items/herbs.tres" id="114_herbs"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_stew.tscn" id="115_kitchen"]
+[ext_resource type="Script" uid="uid://drxwxxy68hsp5" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
+[ext_resource type="Script" uid="uid://cof46bjwo5puo" path="res://scripts/cutscene/quest_cues.gd" id="130_quest_cues"]
+[ext_resource type="Script" uid="uid://cmraisru12jhw" path="res://scripts/camera/shot_cues.gd" id="130_shots"]
+[ext_resource type="Script" uid="uid://d0584uc3wpg67" path="res://scripts/cutscene/actor_cues.gd" id="131_actors"]
+[ext_resource type="Script" uid="uid://8d8dykhswqee" path="res://scripts/cutscene/fade_cues.gd" id="132_fades"]
+[ext_resource type="Script" uid="uid://nslbs2k2lqbu" path="res://scripts/cutscene/wait_cues.gd" id="133_waits"]
+[ext_resource type="Script" uid="uid://bu6r68wmnso0o" path="res://scripts/cutscene/speech_cues.gd" id="134_speech"]
 [ext_resource type="PackedScene" path="res://ui/cutscene_prompt.tscn" id="135_prompt"]
 [ext_resource type="PackedScene" path="res://ui/build_tag.tscn" id="136_tag"]
-[ext_resource type="Script" path="res://scripts/debug/cutscene_keys.gd" id="137_keys"]
+[ext_resource type="Script" uid="uid://cbqrkonndkb4e" path="res://scripts/debug/cutscene_keys.gd" id="137_keys"]
+[ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="8_speaker"]
+[ext_resource type="Script" path="res://scripts/intro/bow_lantern.gd" id="37_bow_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_ship.tscn" id="120_far_ship"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_isle.tscn" id="121_far_isle"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="122_far_birds"]
+[ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
+
+[sub_resource type="PlaneMesh" id="FineSea"]
+size = Vector2(480, 480)
+subdivide_width = 400
+subdivide_depth = 400
+
+[sub_resource type="StandardMaterial3D" id="ChainRust"]
+albedo_color = Color(0.33, 0.17, 0.13, 1)
+metallic = 0.4
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="SparkMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.45, 1)
+
+[sub_resource type="SphereMesh" id="SparkMesh"]
+material = SubResource("SparkMaterial")
+radius = 0.06
+height = 0.12
+radial_segments = 8
+rings = 4
+
+[sub_resource type="Gradient" id="ShadeGradient"]
+colors = PackedColorArray(0.02, 0.03, 0.06, 0, 0.02, 0.03, 0.06, 0.6)
+
+[sub_resource type="GradientTexture2D" id="Shade"]
+gradient = SubResource("ShadeGradient")
+fill_to = Vector2(0, 1)
+
+[sub_resource type="ShaderMaterial" id="LogoMaterial"]
+shader = ExtResource("101_logo_shader")
+shader_parameter/band = Vector2(0, 40)
+shader_parameter/top_color = Color(1, 0.965, 0.847, 1)
+shader_parameter/mid_color = Color(1, 0.886, 0.627, 1)
+shader_parameter/bottom_color = Color(0.941, 0.659, 0.353, 1)
 
 [sub_resource type="Curve3D" id="FlightCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 41.8, 2, 6, 0, 0, 0, 0, 0, 0, 42.6, 3.2, 5, 0, 0, 0, 0, 0, 0, 44.6, 5.2, 7.5, 0, 0, 0, 0, 0, 0, 42.5, 6.2, 10.5, 0, 0, 0, 0, 0, 0, 40.2, 4.6, 8.8, 0, 0, 0, 0, 0, 0, 40.6, 3, 6.6, 0, 0, 0, 0, 0, 0, 40.4, 2.7, 3, 0, 0, 0, 0, 0, 0, 38, 2.6, 2, 0, 0, 0, 0, 0, 0, 36.3, 2.85, 3.8),
+"points": PackedVector3Array(0, 0, 0, 0.1333332, 0.2, -0.16666667, 41.8, 2, 6, -0.46666655, -0.5333333, -0.25, 0.46666655, 0.5333333, 0.25, 42.6, 3.2, 5, 0.016666412, -0.49999997, -0.9166667, -0.016666412, 0.49999997, 0.9166667, 44.6, 5.2, 7.5, 0.73333293, 0.09999999, -0.2166667, -0.73333293, -0.09999999, 0.2166667, 42.5, 6.2, 10.5, 0.31666693, 0.5333333, 0.65000004, -0.31666693, -0.5333333, -0.65000004, 40.2, 4.6, 8.8, -0.03333346, 0.31666663, 0.9666667, 0.03333346, -0.31666663, -0.9666667, 40.6, 3, 6.6, 0.43333307, 0.066666685, 0.76666665, -0.43333307, -0.066666685, -0.76666665, 40.4, 2.7, 3, 0.6833337, -0.024999976, -0.13333333, -0.6833337, 0.024999976, 0.13333333, 38, 2.6, 2, 0.28333345, -0.041666668, -0.29999998, 0, 0, 0, 36.3, 2.85, 3.8),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 9
+
+[sub_resource type="SphereMesh" id="StandInMesh"]
+radius = 0.15
+height = 0.3
+radial_segments = 8
+rings = 4
+
+[sub_resource type="Animation" id="Animation_ftkk6"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CutsceneDemo/demo_reverse:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(49.151005, 4.832916, 16.464668)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("CutsceneDemo/demo_reverse:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(-0.26437992, 2.0184295, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_xs38k"]
+resource_name = "demo_push_in"
+length = 3.0000000000000004
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CutsceneDemo/demo_reverse:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(49.151005, 4.832916, 16.464668), Vector3(42.916092, 2.4683404, 15.552139)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("CutsceneDemo/demo_reverse:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-0.26437992, 2.0184295, 0), Vector3(0.09341246, 2.590027, 0)]
+}
+tracks/2/type = "audio"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("CutsceneDemo/AudioStreamPlayer")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("49_xs38k")
+}],
+"times": PackedFloat32Array(0)
+}
+tracks/2/use_blend = true
 
 [sub_resource type="Animation" id="Animation_wake_and_fly"]
 resource_name = "lantern_wakes_and_flies"
@@ -132,7 +247,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(2.8, 6.2),
 "transitions": PackedFloat32Array(-2, 1),
 "update": 0,
-"values": [Transform3D(0.9529, -0.0642, -0.2963, -0.0000, 0.9773, -0.2117, 0.3032, 0.2017, 0.9313, -0.5000, 0.9000, 0.6000), Transform3D(0.0303, -0.7709, -0.6363, -0.0000, 0.6366, -0.7712, 0.9995, 0.0234, 0.0193, -0.5000, 0.9000, 0.6000)]
+"values": [Transform3D(0.9529, -0.0642, -0.2963, 0, 0.9773, -0.2117, 0.3032, 0.2017, 0.9313, -0.5, 0.9, 0.6), Transform3D(0.0303, -0.7709, -0.6363, 0, 0.6366, -0.7712, 0.9995, 0.0234, 0.0193, -0.5, 0.9, 0.6)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -144,7 +259,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(6.2, 9.6),
 "transitions": PackedFloat32Array(-2, 1),
 "update": 0,
-"values": [Transform3D(-0.9110, -0.1444, -0.3862, 0.0000, 0.9366, -0.3503, 0.4124, -0.3191, -0.8533, 38.2000, 1.9000, 0.5000), Transform3D(-0.8886, -0.0902, -0.4497, 0.0000, 0.9805, -0.1967, 0.4586, -0.1748, -0.8713, 38.2000, 1.9000, 0.5000)]
+"values": [Transform3D(-0.911, -0.1444, -0.3862, 0, 0.9366, -0.3503, 0.4124, -0.3191, -0.8533, 38.2, 1.9, 0.5), Transform3D(-0.8886, -0.0902, -0.4497, 0, 0.9805, -0.1967, 0.4586, -0.1748, -0.8713, 38.2, 1.9, 0.5)]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -182,16 +297,13 @@ tracks/8/keys = {
 "values": [{
 "args": [],
 "method": &"wake_lantern"
-},
-{
+}, {
 "args": [],
 "method": &"start_flight"
-},
-{
+}, {
 "args": [],
 "method": &"lantern_pleased"
-},
-{
+}, {
 "args": [],
 "method": &"end_flight"
 }]
@@ -199,14 +311,10 @@ tracks/8/keys = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_clips"]
 _data = {
+&"RESET": SubResource("Animation_ftkk6"),
+&"demo_push_in": SubResource("Animation_xs38k"),
 &"lantern_wakes_and_flies": SubResource("Animation_wake_and_fly")
 }
-
-[sub_resource type="SphereMesh" id="StandInMesh"]
-radius = 0.15
-height = 0.3
-radial_segments = 8
-rings = 4
 
 [sub_resource type="SphereShape3D" id="BoardingReach"]
 radius = 1.5
@@ -214,46 +322,34 @@ radius = 1.5
 [sub_resource type="SphereShape3D" id="CottageDoorReach"]
 radius = 1.4
 
-[sub_resource type="ShaderMaterial" id="LogoMaterial"]
-shader = ExtResource("101_logo_shader")
+[sub_resource type="Animation" id="Animation_ale51"]
+resource_name = "sunset_push_in"
+length = 10.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/SunsetLowAndWide:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 10),
+"transitions": PackedFloat32Array(-1.6, 1),
+"update": 0,
+"values": [Vector3(0.7976813, 1.751559, -107.32105), Vector3(0, 1.8, -109.15)]
+}
 
-[sub_resource type="Gradient" id="ShadeGradient"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.02, 0.03, 0.06, 0, 0.02, 0.03, 0.06, 0.6)
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_l25m6"]
+_data = {
+&"sunset_push_in": SubResource("Animation_ale51")
+}
 
-[sub_resource type="GradientTexture2D" id="Shade"]
-gradient = SubResource("ShadeGradient")
-fill_from = Vector2(0, 0)
-fill_to = Vector2(0, 1)
-
-[sub_resource type="PlaneMesh" id="FineSea"]
-size = Vector2(480, 480)
-subdivide_width = 400
-subdivide_depth = 400
-
-[sub_resource type="StandardMaterial3D" id="ChainRust"]
-albedo_color = Color(0.33, 0.17, 0.13, 1)
-metallic = 0.4
-roughness = 0.8
-
-[sub_resource type="StandardMaterial3D" id="SparkMaterial"]
-shading_mode = 0
-albedo_color = Color(1, 0.8, 0.45, 1)
-
-[sub_resource type="SphereMesh" id="SparkMesh"]
-material = SubResource("SparkMaterial")
-radius = 0.06
-height = 0.12
-radial_segments = 8
-rings = 4
-
-[node name="HomeWaters" type="Node3D" node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "lantern", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk")]
+[node name="HomeWaters" type="Node3D" unique_id=2003548309 node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk", "lantern")]
+lantern = NodePath("Rowboat/BowPole/Voice")
 script = ExtResource("1_beat")
 boat = NodePath("Rowboat")
 sea = NodePath("SeaSurface")
 buoy = NodePath("Buoy")
 chain = NodePath("Chain")
-lantern = NodePath("Rowboat/BowPole/Voice")
 sibling = NodePath("Island/JettyCottage/SiblingVoice")
 home_centre = NodePath("HomeCentre")
 walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3")]
@@ -263,61 +359,54 @@ ending = NodePath("Screen/Ending")
 title = NodePath("Title")
 walk = NodePath("Walk")
 
-[node name="StartAtBeat" type="Node" parent="."]
+[node name="StartAtBeat" type="Node" parent="." unique_id=867120465]
 script = ExtResource("2_start_at_beat")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=884052296]
 environment = ExtResource("26_env")
 
-[node name="SkySun" type="DirectionalLight3D" parent="."]
+[node name="SkySun" type="DirectionalLight3D" parent="." unique_id=2016410302]
 editor_description = "The sun the sky paints (#247): its disc and glow on the horizon and the light in the clouds, matching the sun path the sea paints (water_dusk's Sky Sun Direction). It lights nothing (Sky Mode: Sky Only); the island and the boat are lit by Sun, a little higher (#260)."
-rotation = Vector3(-0.055, -2.763, 0)
+transform = Transform3D(-0.92906178, 0.0045130443, -0.36989707, 0, 0.99992558, 0.012199903, 0.3699246, 0.011334464, -0.92899264, 0, 0, 0)
 light_color = Color(1, 0.78, 0.52, 1)
 light_energy = 1.1
 sky_mode = 2
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=949436889]
 editor_description = "The warm key light on the island and the boat (#260): about 15 degrees up, so ledges and terraces catch it, and about 40 degrees off HeroView's line, from its right, so it rakes across the island's sea-facing slopes and they read warm gold, with faces split into lit and shaded planes (#281). A pale gold (#FFD1A0), less red than the sky's sun, so the lamps read warmer. It isn't in the sky (Sky Mode: Light Only): SkySun is."
-rotation = Vector3(-0.26, -2.53, 0)
+transform = Transform3D(-0.8187346, 0.1476085, -0.55487424, 0, 0.96638995, 0.25708055, 0.5741722, 0.21048073, -0.79121685, 0, 0, 0)
 light_color = Color(1, 0.82, 0.63, 1)
 light_energy = 1.6
 shadow_enabled = true
 directional_shadow_max_distance = 250.0
 sky_mode = 1
 
-[node name="Fill" type="DirectionalLight3D" parent="."]
+[node name="Fill" type="DirectionalLight3D" parent="." unique_id=509889698]
 editor_description = "A cool fill from the other side and above, so the faces the warm sun misses read blue-violet, not black (#260). No shadows of its own, and not in the sky."
-rotation = Vector3(-0.45, 0.7, 0)
+transform = Transform3D(0.7648422, -0.28021246, 0.58008397, 0, 0.90044713, 0.43496552, -0.64421767, -0.33268, 0.68869996, 0, 0, 0)
 light_color = Color(0.65, 0.7, 0.82, 1)
 light_energy = 0.65
 light_specular = 0.0
 sky_mode = 1
 
-[node name="SeaSurface" parent="." instance=ExtResource("2_sea")]
+[node name="SeaSurface" parent="." unique_id=692079943 instance=ExtResource("2_sea")]
 material_override = ExtResource("28_water")
 mesh = SubResource("FineSea")
 settings = ExtResource("3_swell")
 hull_half = Vector2(0, 0)
 bow_reach = 0.0
 
-[node name="Skirt" type="MeshInstance3D" parent="SeaSurface"]
+[node name="Skirt" type="MeshInstance3D" parent="SeaSurface" unique_id=642873899]
 editor_description = "The sea past FineSea's 480 m square (#318): a ring of coarse water out towards the horizon, built by SeaSkirt from its parent's plane, so from the summit the sea never ends in a straight edge. Its inner edge is the plane's edge point for point; its waves fade out over its first 160 m."
+cast_shadow = 0
 script = ExtResource("120_skirt")
 
-[node name="Rowboat" parent="." instance=ExtResource("4_boat")]
-position = Vector3(41.8, 0, 7)
+[node name="Rowboat" parent="." unique_id=435009818 instance=ExtResource("4_boat")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 0, 7)
 
-[node name="SeaSpray" parent="." node_paths=PackedStringArray("follow") instance=ExtResource("29_spray")]
-position = Vector3(41.8, 0, 7)
-follow = NodePath("../Rowboat")
-posts = PackedVector2Array(36.4, 4.5, 39.2, 4.5, 36.4, 8, 39.2, 8, 36.4, 11.5, 39.2, 11.5, 36.4, 15, 39.2, 15)
+[node name="BoatWake" parent="Rowboat" unique_id=489987003 instance=ExtResource("45_wake")]
 
-[node name="SeaShoal" parent="." node_paths=PackedStringArray("anchors") instance=ExtResource("30_shoal")]
-anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/Jetty")]
-
-[node name="BoatWake" parent="Rowboat" instance=ExtResource("45_wake")]
-
-[node name="Boat" type="Marker3D" parent="Rowboat" groups=["marks"]]
+[node name="Boat" type="Marker3D" parent="Rowboat" unique_id=321525714 groups=["marks"]]
 editor_description = "The mark 'boat' (#327): the quest's last stage leans the lantern here, wherever the boat is."
 
 [node name="Voice" type="Marker3D" parent="Rowboat/BowPole"]
@@ -331,7 +420,29 @@ face = NodePath("../Lantern")
 light = NodePath("../Light")
 voice = NodePath("../Voice")
 
-[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+[node name="OnTheHook" type="Camera3D" parent="Rowboat" unique_id=756519449]
+editor_description = "The first shot of the lantern's wake-up (#294): close on him on his hook. Placed when the title hands over exactly where the title's camera is, so there's no jump; this is only roughly there."
+transform = Transform3D(-0.7392, -0.1198, 0.6628, 0, 0.9841, 0.1778, -0.6735, 0.1314, -0.7274, 0.4, 0.375, -2.55)
+current = true
+fov = 40.0
+far = 1200.0
+
+[node name="FromTheBoat" type="Camera3D" parent="Rowboat" unique_id=2070304777]
+editor_description = "Low in the boat, looking up past the bow pole as he rises and loops out over the water. It rides the boat, so it bobs a little. Its turn is keyed in lantern_wakes_and_flies."
+transform = Transform3D(0.9529, -0.06418023, -0.29632652, 7.450389e-09, 0.9773, -0.2116719, 0.3032, 0.20170629, 0.9312979, -0.5, 0.9, 0.6)
+current = true
+fov = 60.0
+far = 1200.0
+
+[node name="SeaSpray" parent="." unique_id=1825931984 node_paths=PackedStringArray("follow") instance=ExtResource("29_spray")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 0, 7)
+follow = NodePath("../Rowboat")
+posts = PackedVector2Array(36.4, 4.5, 39.2, 4.5, 36.4, 8, 39.2, 8, 36.4, 11.5, 39.2, 11.5, 36.4, 15, 39.2, 15)
+
+[node name="SeaShoal" parent="." unique_id=1033502297 node_paths=PackedStringArray("anchors") instance=ExtResource("30_shoal")]
+anchors = [NodePath("../Rowboat"), NodePath("../Rowboat"), NodePath("../Island/Jetty")]
+
+[node name="Camera" type="Camera3D" parent="." unique_id=169483364 node_paths=PackedStringArray("target")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 2.9, 13.5)
 current = true
 fov = 60.0
@@ -339,15 +450,15 @@ far = 1200.0
 script = ExtResource("5_camera")
 target = NodePath("../Rowboat")
 
-[node name="HomeCentre" type="Marker3D" parent="."]
-position = Vector3(-5, 0, -30)
+[node name="HomeCentre" type="Marker3D" parent="." unique_id=371906151]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -30)
 
-[node name="Island" parent="." instance=ExtResource("14_island")]
+[node name="Island" parent="." unique_id=1074817450 instance=ExtResource("14_island")]
 
-[node name="SoundBed" parent="." node_paths=PackedStringArray("boat") instance=ExtResource("90_sound_bed")]
+[node name="SoundBed" parent="." unique_id=1620248037 node_paths=PackedStringArray("boat") instance=ExtResource("90_sound_bed")]
 boat = NodePath("../Rowboat")
 
-[node name="Chain" type="MultiMeshInstance3D" parent="."]
+[node name="Chain" type="MultiMeshInstance3D" parent="." unique_id=156415636]
 cast_shadow = 0
 script = ExtResource("7_chain")
 top = Vector3(-1.6, 48, 70)
@@ -358,32 +469,32 @@ thickness = 1.3
 iron = SubResource("ChainRust")
 link_model = "res://assets/third_party/meshy/chain_link/model/model.glb"
 
-[node name="ChainFoot" type="Marker3D" parent="."]
-position = Vector3(-19, 0, -113)
+[node name="ChainFoot" type="Marker3D" parent="." unique_id=2112448456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, -113)
 script = ExtResource("6_wall")
 radius = 5.5
 
-[node name="Buoy" parent="." instance=ExtResource("23_buoy")]
-position = Vector3(-10, 0, -120)
+[node name="Buoy" parent="." unique_id=1047627181 instance=ExtResource("23_buoy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -120)
 
-[node name="ChainHand" parent="Buoy" instance=ExtResource("38_chain_hand")]
-position = Vector3(-1.45, 5.3, 0)
+[node name="ChainHand" parent="Buoy" unique_id=652588880 instance=ExtResource("38_chain_hand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 5.3, 0)
 
-[node name="Spark" type="MeshInstance3D" parent="."]
+[node name="Spark" type="MeshInstance3D" parent="." unique_id=11285922]
 visible = false
 mesh = SubResource("SparkMesh")
 
-[node name="Glow" type="OmniLight3D" parent="Spark"]
+[node name="Glow" type="OmniLight3D" parent="Spark" unique_id=1558130468]
 light_color = Color(1, 0.75, 0.4, 1)
 light_energy = 1.5
 omni_range = 4.0
 
-[node name="BuoyTending" type="Node" parent="." node_paths=PackedStringArray("boat", "rower", "camera", "lantern", "buoy", "tie_point", "climb_top", "stand_spot", "lantern_perch", "lantern_spot", "spots", "chain_hand", "lamp", "spark", "prompt", "reticle")]
+[node name="BuoyTending" type="Node" parent="." unique_id=2047155204 node_paths=PackedStringArray("boat", "rower", "camera", "buoy", "tie_point", "climb_top", "stand_spot", "lantern_perch", "lantern_spot", "spots", "chain_hand", "lamp", "spark", "prompt", "reticle", "lantern")]
+lantern = NodePath("../Rowboat/BowPole/BowLantern")
 script = ExtResource("36_tending")
 boat = NodePath("../Rowboat")
 rower = NodePath("../Rowboat/Rower")
 camera = NodePath("../Camera")
-lantern = NodePath("../Rowboat/BowPole/BowLantern")
 buoy = NodePath("../Buoy")
 tie_point = NodePath("../Buoy/TieUp")
 climb_top = NodePath("../Buoy/ClimbTop")
@@ -397,34 +508,9 @@ spark = NodePath("../Spark")
 prompt = NodePath("../Screen/Prompt")
 reticle = NodePath("../Screen/Reticle")
 
-[node name="Screen" type="CanvasLayer" parent="."]
+[node name="Screen" type="CanvasLayer" parent="." unique_id=2072633204]
 
-[node name="Help" type="Label" parent="Screen"]
-anchor_right = 1.0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = 60.0
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 11
-text = "Row: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
-
-[node name="WalkHelp" type="Label" parent="Screen" groups=["hides_while_sitting"]]
-visible = false
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -110.0
-offset_right = -16.0
-offset_bottom = -64.0
-grow_vertical = 0
-horizontal_alignment = 1
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 11
-text = "Walk: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
-
-[node name="Ending" type="Label" parent="Screen"]
+[node name="Ending" type="Label" parent="Screen" unique_id=696066488]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -435,7 +521,7 @@ text = "To be continued..."
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Prompt" type="Label" parent="Screen"]
+[node name="Prompt" type="Label" parent="Screen" unique_id=1768003104]
 visible = false
 anchors_preset = 7
 anchor_left = 0.5
@@ -453,7 +539,7 @@ text = "[E]  Tie up"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Reticle" type="Label" parent="Screen"]
+[node name="Reticle" type="Label" parent="Screen" unique_id=139273579]
 visible = false
 anchors_preset = 8
 anchor_left = 0.5
@@ -471,77 +557,7 @@ text = "+"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PaintedLook" type="Node" parent="."]
-editor_description = "The painted finish (#247). Depth-aware (#270): within about 12 m things are nearly clean (near_paint 0.08), and the brush grows to full and then 1.8 times by 60 m, so the jetty and the boat stay crisp and the island from the sea stays painted."
-script = ExtResource("27_painted")
-keep_scene_grade = true
-far_start = 12.0
-far_end = 60.0
-far_brush = 1.8
-near_paint = 0.08
-paint_from = 12.0
-haze_color = Color(0.45, 0.33, 0.55, 1)
-haze_strength = 0.1
-
-[node name="WindStreaks" type="Node3D" parent="."]
-script = ExtResource("90_wind_streaks")
-
-[node name="SmallLife" parent="." node_paths=PackedStringArray("boat", "jetty", "buoy", "cottages", "lamps", "washing_cottage") instance=ExtResource("91_small_life")]
-boat = NodePath("../Rowboat")
-jetty = NodePath("../Island/Jetty")
-buoy = NodePath("../Buoy")
-cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
-lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6")]
-washing_cottage = NodePath("../Island/JettyCottage")
-
-[node name="LampReflections" parent="." node_paths=PackedStringArray("sea") instance=ExtResource("92_lamp_reflections")]
-sea = NodePath("../SeaSurface")
-
-[node name="FarIslands" parent="." instance=ExtResource("93_far_islands")]
-
-[node name="SeaStacks" type="Node3D" parent="." node_paths=PackedStringArray("splashes")]
-editor_description = "Three rocks standing in the sea off the island's south-west shore, like the painting's (#275): built from the island's cliff pieces by SeaStacks, so they share its rock palette. They frame HeroView on the right and give the contact foam and splashes something to hit. Each stack is also a wall the boat can't row through. They are kept clear of the row from the jetty to the buoy (a test checks it)."
-script = ExtResource("94_sea_stacks")
-splashes = NodePath("../SeaSpray/Splashes")
-
-[node name="Stack1" type="Marker3D" parent="SeaStacks"]
-position = Vector3(-6, 0, -16)
-script = ExtResource("95_sea_stack")
-width = 9.0
-height = 14.0
-radius = 11.0
-
-[node name="Stack2" type="Marker3D" parent="SeaStacks"]
-position = Vector3(-28, 0, -13)
-script = ExtResource("95_sea_stack")
-width = 6.0
-height = 8.0
-seed_value = 276
-radius = 8.5
-
-[node name="Stack3" type="Marker3D" parent="SeaStacks"]
-position = Vector3(-15, 0, -27)
-script = ExtResource("95_sea_stack")
-width = 4.5
-height = 5.0
-seed_value = 277
-radius = 7.0
-
-[node name="HeroView" type="Camera3D" parent="."]
-editor_description = "The home island's reference frame (#276), composed like the painting: from out at sea south-east of the jetty, 25 m up, looking north-west with a long lens (36 degrees). The jetty and its lamp streaks lead in at the lower left, the stair path climbs to the summit and the chain, the landmark tree stands on the left skyline, the chain sweeps off to the right over the sea stacks. Not the game's camera: select it and tick Preview to see the frame, and judge future island passes from it (a test keeps the landmarks in it). The sun is behind the camera's right, not in the frame: from this side of the island the sky's sun sets over the buoy, where you row to."
-transform = Transform3D(-0.9128, -0.0172, 0.408, 0, 0.9991, 0.042, -0.4084, 0.0383, -0.912, 62, 25, -92)
-fov = 36.0
-far = 1200.0
-
-[node name="LookChoice" parent="." instance=ExtResource("97_choice")]
-
-[node name="Islanders" parent="." instance=ExtResource("102_islanders")]
-
-[node name="Finds" parent="." instance=ExtResource("109_finds")]
-
-[node name="SideJobs" parent="." instance=ExtResource("110_side_jobs")]
-
-[node name="Lettering" type="Control" parent="Screen"]
+[node name="Lettering" type="Control" parent="Screen" unique_id=762119617]
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -551,9 +567,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Shade" type="TextureRect" parent="Screen/Lettering"]
+[node name="Shade" type="TextureRect" parent="Screen/Lettering" unique_id=1025439111]
 layout_mode = 1
-anchors_preset = 12
+anchors_preset = -1
 anchor_top = 0.66
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -563,9 +579,8 @@ mouse_filter = 2
 texture = SubResource("Shade")
 expand_mode = 1
 
-[node name="Name" type="Control" parent="Screen/Lettering"]
+[node name="Name" type="Control" parent="Screen/Lettering" unique_id=715748591]
 layout_mode = 1
-anchors_preset = 6
 anchor_left = 0.54
 anchor_top = 0.5
 anchor_right = 0.98
@@ -576,7 +591,7 @@ grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="GlowWide" type="Label" parent="Screen/Lettering/Name"]
+[node name="GlowWide" type="Label" parent="Screen/Lettering/Name" unique_id=270845602]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -592,7 +607,7 @@ text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="GlowNear" type="Label" parent="Screen/Lettering/Name"]
+[node name="GlowNear" type="Label" parent="Screen/Lettering/Name" unique_id=985140159]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -608,17 +623,17 @@ text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Shadow" type="Label" parent="Screen/Lettering/Name"]
+[node name="Shadow" type="Label" parent="Screen/Lettering/Name" unique_id=1616656878]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 offset_left = 1.5
 offset_top = 2.5
 offset_right = 1.5
 offset_bottom = 2.5
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(0.05, 0.03, 0.06, 0.6)
 theme_override_fonts/font = ExtResource("99_logo")
 theme_override_font_sizes/font_size = 28
@@ -626,23 +641,23 @@ text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="Screen/Lettering/Name"]
-script = ExtResource("100_logo_label")
+[node name="Text" type="Label" parent="Screen/Lettering/Name" unique_id=1756196153]
+material = SubResource("LogoMaterial")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-material = SubResource("LogoMaterial")
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("99_logo")
 theme_override_font_sizes/font_size = 28
 text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
+script = ExtResource("100_logo_label")
 
-[node name="PressAnyButton" type="Label" parent="Screen/Lettering"]
+[node name="PressAnyButton" type="Label" parent="Screen/Lettering" unique_id=2038753118]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -661,158 +676,278 @@ text = "Press any button"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Player" parent="." instance=ExtResource("102_player")]
+[node name="PaintedLook" type="Node" parent="." unique_id=1202998457]
+editor_description = "The painted finish (#247). Depth-aware (#270): within about 12 m things are nearly clean (near_paint 0.08), and the brush grows to full and then 1.8 times by 60 m, so the jetty and the boat stay crisp and the island from the sea stays painted."
+script = ExtResource("27_painted")
+keep_scene_grade = true
+far_start = 12.0
+far_end = 60.0
+far_brush = 1.8
+haze_strength = 0.1
+haze_color = Color(0.45, 0.33, 0.55, 1)
+near_paint = 0.08
+paint_from = 12.0
+
+[node name="WindStreaks" type="Node3D" parent="." unique_id=352418752]
+script = ExtResource("90_wind_streaks")
+
+[node name="SmallLife" parent="." unique_id=71140485 node_paths=PackedStringArray("boat", "jetty", "buoy", "cottages", "lamps", "washing_cottage") instance=ExtResource("91_small_life")]
+boat = NodePath("../Rowboat")
+jetty = NodePath("../Island/Jetty")
+buoy = NodePath("../Buoy")
+cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
+lamps = [NodePath("../Island/Lamps/Lamp1"), NodePath("../Island/Lamps/Lamp2"), NodePath("../Island/Lamps/Lamp3"), NodePath("../Island/Lamps/Lamp4"), NodePath("../Island/Lamps/Lamp5"), NodePath("../Island/Lamps/Lamp6")]
+washing_cottage = NodePath("../Island/JettyCottage")
+
+[node name="LampReflections" parent="." unique_id=1266421011 node_paths=PackedStringArray("sea") instance=ExtResource("92_lamp_reflections")]
+sea = NodePath("../SeaSurface")
+
+[node name="FarIslands" parent="." unique_id=2007233449 instance=ExtResource("93_far_islands")]
+
+[node name="FarWorld" type="Node3D" parent="."]
+editor_description = "The wider world beyond the home island, seen on the sunset shot's horizon: sailing ships, far islands and a sea arch, and seabirds. Every piece is its own node: move, turn, scale or recolour it, or switch it off with the eye. Ships and islands are far away, so the fog hazes them."
+
+[node name="Ships" type="Node3D" parent="FarWorld"]
+
+[node name="ShipLeft" parent="FarWorld/Ships" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -368.5, 0.2, -773.9)
+heading_degrees = 20
+hull_length = 24
+masts = 3
+speed = 0.28
+rock_seconds = 7.5
+
+[node name="ShipRight" parent="FarWorld/Ships" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95.4, 0.2, -600.0)
+heading_degrees = 296
+hull_length = 30
+masts = 3
+speed = 0.34
+sail_color = Color(0.95, 0.74, 0.58, 1)
+
+[node name="ShipTiny" parent="FarWorld/Ships" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -355.9, 0.2, -990.0)
+heading_degrees = 350
+hull_length = 20
+masts = 2
+speed = 0.22
+rock_seconds = 6.2
+
+[node name="Isles" type="Node3D" parent="FarWorld"]
+
+[node name="HillsLeft" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -517.4, 0, -905.9)
+width = 300
+height = 40
+peaks = 5
+seed_value = 3
+
+[node name="ArchRight" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.4, 0, -988.3)
+width = 280
+height = 48
+peaks = 3
+seed_value = 5
+arch = true
+
+[node name="IsleFaint" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -289.4, 0, -1118.5)
+width = 200
+height = 22
+peaks = 2
+seed_value = 7
+
+[node name="Seabirds" parent="FarWorld" instance=ExtResource("122_far_birds")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.6, 0, -243.8)
+
+[node name="SeaStacks" type="Node3D" parent="." unique_id=1697076308 node_paths=PackedStringArray("splashes")]
+editor_description = "Three rocks standing in the sea off the island's south-west shore, like the painting's (#275): built from the island's cliff pieces by SeaStacks, so they share its rock palette. They frame HeroView on the right and give the contact foam and splashes something to hit. Each stack is also a wall the boat can't row through. They are kept clear of the row from the jetty to the buoy (a test checks it)."
+script = ExtResource("94_sea_stacks")
+splashes = NodePath("../SeaSpray/Splashes")
+
+[node name="Stack1" type="Marker3D" parent="SeaStacks" unique_id=289244010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -16)
+script = ExtResource("95_sea_stack")
+width = 9.0
+height = 14.0
+radius = 11.0
+
+[node name="Stack2" type="Marker3D" parent="SeaStacks" unique_id=2091951493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -13)
+script = ExtResource("95_sea_stack")
+seed_value = 276
+radius = 8.5
+
+[node name="Stack3" type="Marker3D" parent="SeaStacks" unique_id=1030032073]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -27)
+script = ExtResource("95_sea_stack")
+width = 4.5
+height = 5.0
+seed_value = 277
+radius = 7.0
+
+[node name="HeroView" type="Camera3D" parent="." unique_id=850531226]
+editor_description = "The home island's reference frame (#276), composed like the painting: from out at sea south-east of the jetty, 25 m up, looking north-west with a long lens (36 degrees). The jetty and its lamp streaks lead in at the lower left, the stair path climbs to the summit and the chain, the landmark tree stands on the left skyline, the chain sweeps off to the right over the sea stacks. Not the game's camera: select it and tick Preview to see the frame, and judge future island passes from it (a test keeps the landmarks in it). The sun is behind the camera's right, not in the frame: from this side of the island the sky's sun sets over the buoy, where you row to."
+transform = Transform3D(-0.9128, -0.0172, 0.408, 0, 0.9991, 0.042, -0.4084, 0.0383, -0.912, 62, 25, -92)
+fov = 36.0
+far = 1200.0
+
+[node name="LookChoice" parent="." unique_id=1527409799 instance=ExtResource("97_choice")]
+
+[node name="Islanders" parent="." unique_id=2131853272 instance=ExtResource("102_islanders")]
+
+[node name="Finds" parent="." unique_id=1532469036 instance=ExtResource("109_finds")]
+
+[node name="SideJobs" parent="." unique_id=231469989 instance=ExtResource("110_side_jobs")]
+
+[node name="Player" parent="." unique_id=866860236 instance=ExtResource("102_player")]
 editor_description = "You, on foot (#294). Stood on the jetty by HomeWalk when the title ends; off and hidden when home waters starts at the oars (no title)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 
-[node name="LanternFlight" type="Path3D" parent="."]
+[node name="LanternFlight" type="Path3D" parent="." unique_id=1367350367]
 editor_description = "The lantern's first flight (#294): from his hook on the bow pole, a loop up over the boat, a swoop down past the jetty, round in front of you and in to your shoulder. Drag the points in the 3D view to change it; the first and last are moved to where he is and where he's going when he sets off, and the handles are worked out then too, so only the points in between matter."
 curve = SubResource("FlightCurve")
 script = ExtResource("108_flight")
 
-[node name="Story" type="Node" parent="."]
-editor_description = "The conversation engine (#294): the lantern's talk over the held view at the start is played by it, in the Hud3D's dialogue box, as everywhere else."
-
-[node name="Conversation" type="Node" parent="Story"]
-script = ExtResource("107_talk")
-
-[node name="Along" type="PathFollow3D" parent="LanternFlight"]
+[node name="Along" type="PathFollow3D" parent="LanternFlight" unique_id=1100477881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 2, 6)
 rotation_mode = 0
 loop = false
 
-[node name="StandIn" type="MeshInstance3D" parent="LanternFlight/Along"]
+[node name="StandIn" type="MeshInstance3D" parent="LanternFlight/Along" unique_id=1200623710]
 editor_description = "Where the lantern would be at this point of the clip: scrub lantern_wakes_and_flies (Clips) and watch it move. Hidden in the game."
 mesh = SubResource("StandInMesh")
 
-[node name="OnTheHook" type="Camera3D" parent="Rowboat"]
-editor_description = "The first shot of the lantern's wake-up (#294): close on him on his hook. Placed when the title hands over exactly where the title's camera is, so there's no jump; this is only roughly there."
-transform = Transform3D(-0.7392, -0.1198, 0.6628, 0.0000, 0.9841, 0.1778, -0.6735, 0.1314, -0.7274, 0.4000, 0.3750, -2.5500)
-fov = 40.0
-far = 1200.0
+[node name="Story" type="Node" parent="." unique_id=2141841585]
+editor_description = "The conversation engine (#294): the lantern's talk over the held view at the start is played by it, in the Hud3D's dialogue box, as everywhere else."
 
-[node name="FromTheBoat" type="Camera3D" parent="Rowboat"]
-editor_description = "Low in the boat, looking up past the bow pole as he rises and loops out over the water. It rides the boat, so it bobs a little. Its turn is keyed in lantern_wakes_and_flies."
-transform = Transform3D(0.9529, -0.0642, -0.2963, -0.0000, 0.9773, -0.2117, 0.3032, 0.2017, 0.9313, -0.5000, 0.9000, 0.6000)
-fov = 60.0
-far = 1200.0
+[node name="Conversation" type="Node" parent="Story" unique_id=1235696612]
+script = ExtResource("107_talk")
 
-[node name="Shots" type="Node3D" parent="."]
-editor_description = "The cameras of the lantern's wake-up and the held view (#294). Select one and tick Preview in the 3D view to look through it."
-
-[node name="DownTheJetty" type="Camera3D" parent="Shots"]
-editor_description = "From off the jetty's end, low over the water, facing you: he comes over the top of his loop and swoops down towards the camera. Its turn is keyed in lantern_wakes_and_flies."
-transform = Transform3D(-0.9110, -0.1444, -0.3862, 0.0000, 0.9366, -0.3503, 0.4124, -0.3191, -0.8533, 38.2000, 1.9000, 0.5000)
-fov = 50.0
-far = 1200.0
-
-[node name="OverYourShoulder" type="Camera3D" parent="Shots"]
-editor_description = "The held view (#294): over your left shoulder at the jetty's end, out into the sunset. The clip ends here and the lantern's talk plays over it; then the camera swings into yours."
-transform = Transform3D(0.9957, 0.0157, -0.0914, -0.0000, 0.9856, 0.1690, 0.0928, -0.1682, 0.9814, 37.0500, 3.0000, 7.1000)
-fov = 50.0
-far = 1200.0
-
-[node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
-editor_description = "The lantern's wake-up as a timeline clip (#294): select this and open lantern_wakes_and_flies at the bottom of the editor to scrub it. Tracks: which camera is live (each switch is a cut), the cameras' turns, how far along LanternFlight he is (progress_ratio), his spin (extra_turn), and calls to Walk (wake, set off, pleased, land). The cutscene home_wake.dlg plays it with @play."
-libraries/ = SubResource("AnimationLibrary_clips")
-
-[node name="ClipCues" type="Node" parent="Story"]
+[node name="ClipCues" type="Node" parent="Story" unique_id=1530075410]
 script = ExtResource("109_clips")
 
-[node name="ShotCues" type="Node" parent="Story" node_paths=PackedStringArray("player")]
+[node name="ShotCues" type="Node" parent="Story" unique_id=1610588854 node_paths=PackedStringArray("player")]
 editor_description = "@shot in a .dlg (#328): cuts or glides your camera to a Marker3D in group 'shots' (the marker's name is the shot's name). Works once you're on foot."
 script = ExtResource("130_shots")
 player = NodePath("../../Player")
 
-[node name="ActorCues" type="Node" parent="Story" node_paths=PackedStringArray("player")]
+[node name="ActorCues" type="Node" parent="Story" unique_id=581872837 node_paths=PackedStringArray("player")]
 editor_description = "@place, @face, @walk, @send, @home, @hide, @show, @anim in a .dlg (#328). Names people by their Person id (twin, fisherman, ...), 'player' and 'lantern'. Marks are Marker3Ds in group 'marks'. Anyone a cue names pauses their routine and stays where the cutscene leaves them until @home."
 script = ExtResource("131_actors")
 player = NodePath("../../Player")
 
-[node name="SpeechCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt")]
+[node name="SpeechCues" type="Node" parent="Story" unique_id=66928554 node_paths=PackedStringArray("prompt")]
 editor_description = "@say and @say_in in a .dlg (#328): short spoken lines over the action."
 script = ExtResource("134_speech")
 prompt = NodePath("../CutscenePrompt")
 
-[node name="WaitCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt", "build_tag")]
+[node name="WaitCues" type="Node" parent="Story" unique_id=2088925361 node_paths=PackedStringArray("prompt", "build_tag")]
 editor_description = "@wait and @wait_for in a .dlg (#328): pace the script."
 script = ExtResource("133_waits")
 prompt = NodePath("../CutscenePrompt")
 build_tag = NodePath("../BuildTag")
 
-[node name="FadeCues" type="Node" parent="Story" node_paths=PackedStringArray("fade")]
+[node name="FadeCues" type="Node" parent="Story" unique_id=272514771 node_paths=PackedStringArray("fade")]
 editor_description = "@fade in/out/white in a .dlg (#328), using the screen fade the stew also uses."
 script = ExtResource("132_fades")
 fade = NodePath("../../StewFade")
 
-[node name="CutscenePrompt" parent="Story" instance=ExtResource("135_prompt")]
+[node name="CutscenePrompt" parent="Story" unique_id=939216838 instance=ExtResource("135_prompt")]
 
-[node name="BuildTag" parent="Story" instance=ExtResource("136_tag")]
+[node name="BuildTag" parent="Story" unique_id=458758199 instance=ExtResource("136_tag")]
 
-[node name="CutsceneKeys" type="Node" parent="Story"]
+[node name="CutsceneKeys" type="Node" parent="Story" unique_id=2118613824]
 editor_description = "Debug keys (#328): F8 replays the last cutscene in place, after you edit and save its .dlg. (F7 restarts the whole beat.)"
 script = ExtResource("137_keys")
 
-[node name="QuestCues" type="Node" parent="Story"]
+[node name="EveningCues" type="Node" parent="Story" unique_id=1884221057]
+editor_description = "Answers @evening <step> in a cutscene (#432): plays it under that step of the island's evening light (a label in data/art/evening, or dusk), and puts the light back when the cutscene ends."
+script = ExtResource("138_evening_cues")
+
+[node name="QuestCues" type="Node" parent="Story" unique_id=2049537731]
 editor_description = "Answers @quest start <quest> in a cutscene or conversation (#327): gives you that quest, from data/quests."
 script = ExtResource("130_quest_cues")
 
+[node name="Shots" type="Node3D" parent="." unique_id=139092768]
+editor_description = "The cameras of the lantern's wake-up and the held view (#294). Select one and tick Preview in the 3D view to look through it."
 
-[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("103_hud") groups=["hides_while_sitting"]]
+[node name="DownTheJetty" type="Camera3D" parent="Shots" unique_id=1662036796]
+editor_description = "From off the jetty's end, low over the water, facing you: he comes over the top of his loop and swoops down towards the camera. Its turn is keyed in lantern_wakes_and_flies."
+transform = Transform3D(-0.9109998, -0.14444412, -0.3862714, 1.490112e-08, 0.9366, -0.35026655, 0.41239995, -0.31908002, -0.85328126, 38.2, 1.9, 0.5)
+current = true
+fov = 50.0
+far = 1200.0
+
+[node name="OverYourShoulder" type="Camera3D" parent="Shots" unique_id=1485681631]
+editor_description = "The held view (#294): over your left shoulder at the jetty's end, out into the sunset. The clip ends here and the lantern's talk plays over it; then the camera swings into yours."
+transform = Transform3D(0.9957, 0.0157, -0.0914, 0, 0.9856, 0.169, 0.0928, -0.1682, 0.9814, 37.05, 3, 7.1)
+current = true
+fov = 50.0
+far = 1200.0
+
+[node name="SunsetLowAndWide" type="Camera3D" parent="Shots" unique_id=1316838847 groups=["shots"]]
+transform = Transform3D(0.9160412, 0.02591302, 0.40024623, 0, 0.9979108, -0.06460744, -0.40108415, 0.059183076, 0.9141274, 0, 1.8, -109.15)
+fov = 35.0
+metadata/title = "Sunset low and wide"
+
+[node name="Clips" type="AnimationPlayer" parent="." unique_id=501825371 groups=["clips"]]
+editor_description = "The lantern's wake-up as a timeline clip (#294): select this and open lantern_wakes_and_flies at the bottom of the editor to scrub it. Tracks: which camera is live (each switch is a cut), the cameras' turns, how far along LanternFlight he is (progress_ratio), his spin (extra_turn), and calls to Walk (wake, set off, pleased, land). The cutscene home_wake.dlg plays it with @play."
+libraries/ = SubResource("AnimationLibrary_clips")
+
+[node name="Hud3D" parent="." unique_id=703893313 node_paths=PackedStringArray("player") groups=["hides_while_sitting"] instance=ExtResource("103_hud")]
 player = NodePath("../Player")
 
-[node name="JettyStand" type="Marker3D" parent="."]
+[node name="JettyStand" type="Marker3D" parent="." unique_id=1322328667]
 editor_description = "Where you stand when the title ends (#294): on the jetty's deck by the moored boat, looking out to sea (this marker's -Z)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 
-[node name="BoatSteps" type="Marker3D" parent="."]
+[node name="BoatSteps" type="Marker3D" parent="." unique_id=155335226]
 editor_description = "The boat's boarding place (#294): Interact here to row out, once the round is done."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.6, 1.5, 7)
 
-[node name="Boarding" type="Area3D" parent="BoatSteps"]
+[node name="Boarding" type="Area3D" parent="BoatSteps" unique_id=1367643788]
 script = ExtResource("106_interactable")
 
-[node name="Reach" type="CollisionShape3D" parent="BoatSteps/Boarding"]
+[node name="Reach" type="CollisionShape3D" parent="BoatSteps/Boarding" unique_id=1975128240]
 shape = SubResource("BoardingReach")
 
-[node name="ShoreGuard" type="Node" parent="." node_paths=PackedStringArray("terrain", "player")]
+[node name="ShoreGuard" type="Node" parent="." unique_id=1639460855 node_paths=PackedStringArray("terrain", "player")]
 editor_description = "Keeps you on the island (#294): you can wade, not swim. See ShoreGuard."
 script = ExtResource("105_guard")
 terrain = NodePath("../Island/Terrain")
 player = NodePath("../Player")
 
-[node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "rowing_help", "walking_help", "conversation", "summit", "flight", "opening_camera", "view_camera")]
+[node name="Walk" type="Node" parent="." unique_id=2090950340 node_paths=PackedStringArray("player", "boat", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "conversation", "summit", "flight", "opening_camera", "view_camera", "lantern")]
+lantern = NodePath("../Rowboat/BowPole/BowLantern")
 editor_description = "Walking the island before you row out (#294). See HomeWalk: it stands you on the jetty when the title ends, brings the lantern along, and starts the rowing when you get into the boat after the round is done (its `required` flags)."
 script = ExtResource("104_walk")
 player = NodePath("../Player")
 boat = NodePath("../Rowboat")
-lantern = NodePath("../Rowboat/BowPole/BowLantern")
 title = NodePath("../Title")
 rowing_camera = NodePath("../Camera")
 stand = NodePath("../JettyStand")
 rower = NodePath("../Rowboat/Rower")
 boarding = NodePath("../BoatSteps/Boarding")
 hud = NodePath("../Hud3D")
-rowing_help = NodePath("../Screen/Help")
-walking_help = NodePath("../Screen/WalkHelp")
 conversation = NodePath("../Story/Conversation")
+summit = NodePath("../Island/Mooring")
 flight = NodePath("../LanternFlight")
 opening_camera = NodePath("../Rowboat/OnTheHook")
 view_camera = NodePath("../Shots/OverYourShoulder")
-summit = NodePath("../Island/Mooring")
 
-[node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held", "hide_3d_while_held")]
+[node name="Title" type="Node" parent="." unique_id=725807408 node_paths=PackedStringArray("boat", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_3d_while_held", "lantern")]
+lantern = NodePath("../Rowboat/BowPole/BowLantern")
 script = ExtResource("96_title")
 boat = NodePath("../Rowboat")
-lantern = NodePath("../Rowboat/BowPole/BowLantern")
 rowing_camera = NodePath("../Camera")
 choice = NodePath("../LookChoice")
 lettering = NodePath("../Screen/Lettering")
 title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
-hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
 
-[node name="EveningLight" parent="." node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea", "sun_followers", "lamps_root", "cottages", "walk") instance=ExtResource("109_evening")]
+[node name="EveningLight" parent="." unique_id=493379293 node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea", "sun_followers", "lamps_root", "cottages", "walk") instance=ExtResource("109_evening")]
 world = NodePath("../WorldEnvironment")
 sun = NodePath("../Sun")
 fill = NodePath("../Fill")
@@ -823,46 +958,51 @@ lamps_root = NodePath("../Island/Lamps")
 cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
 walk = NodePath("../Walk")
 
-[node name="Kitchen" parent="." instance=ExtResource("115_kitchen")]
+[node name="Kitchen" parent="." unique_id=444035034 instance=ExtResource("115_kitchen")]
 editor_description = "Your twin's kitchen (#299), built out of sight 300 m above the island. StewBeat fades you in to it from the cottage door; see home_stew.tscn."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 300, 0)
 
-[node name="CutsceneDemo" type="Node3D" parent="."]
+[node name="CutsceneDemo" type="Node3D" parent="." unique_id=1010998523]
 editor_description = "A removable demo of the cutscene commands (#328): you and your twin sit by the cottage and talk. Marks are Marker3Ds in group 'marks' (their -Z, the blue arrow, is the way they face); shots are Marker3Ds in group 'shots' (the camera sits where they are, looking along -Z). The script is data/dialogue/cutscene_demo.dlg; start it from F3 (Demo: sit and talk). Delete this node, that file and data/beats/demo_sit.tres to remove it."
 
-[node name="demo_seat_left" type="Marker3D" parent="CutsceneDemo" groups=["marks"]]
+[node name="demo_seat_left" type="Marker3D" parent="CutsceneDemo" unique_id=629787404 groups=["marks"]]
 editor_description = "Where you sit, facing along -Z (towards the other seat)."
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 38.6, 1.65, 18)
 
-[node name="demo_seat_right" type="Marker3D" parent="CutsceneDemo" groups=["marks"]]
+[node name="demo_seat_right" type="Marker3D" parent="CutsceneDemo" unique_id=2064431545 groups=["marks"]]
 editor_description = "Where your twin sits, facing you."
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 40.2, 1.65, 18)
 
-[node name="demo_wide" type="Marker3D" parent="CutsceneDemo" groups=["shots"]]
+[node name="demo_wide" type="Marker3D" parent="CutsceneDemo" unique_id=322924203 groups=["shots"]]
 editor_description = "The wide shot: both of them from the side (looking along +X from the west)."
-transform = Transform3D(0, 0.2588, -0.9659, 0, 0.9659, 0.2588, 1, 0, 0, 34.8, 3.3, 18)
+transform = Transform3D(-0.78641903, 0.05810695, -0.61495423, 0, 0.9955358, 0.09406805, 0.61767495, 0.073976904, -0.7829083, 36.776848, 3.8397822, 14.846909)
 
-[node name="demo_close" type="Marker3D" parent="CutsceneDemo" groups=["shots"]]
+[node name="demo_close" type="Marker3D" parent="CutsceneDemo" unique_id=1356552510 groups=["shots"]]
 editor_description = "The close shot: nearer and lower, over your shoulder."
 transform = Transform3D(0, 0.3746, -0.9272, 0, 0.9272, 0.3746, 1, 0, 0, 36.6, 3.1, 18.2)
 
-[node name="CottageStep" type="Marker3D" parent="."]
-editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.0, 1.7, 18.6)
+[node name="demo_reverse" type="Marker3D" parent="CutsceneDemo" unique_id=23955101 groups=["shots"]]
+transform = Transform3D(-0.43283314, -0.23556489, 0.8701521, 0, 0.9652547, 0.2613108, -0.90147406, 0.11310396, -0.41779423, 49.151005, 4.832916, 16.464668)
 
-[node name="CottageDoor" type="Node3D" parent="."]
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="CutsceneDemo" unique_id=1972807619]
+
+[node name="CottageStep" type="Marker3D" parent="." unique_id=198928124]
+editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 1.7, 18.6)
+
+[node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.2, 2.6, 19.8)
 
-[node name="Reach" type="Area3D" parent="CottageDoor"]
+[node name="Reach" type="Area3D" parent="CottageDoor" unique_id=519089297]
 script = ExtResource("106_interactable")
 
-[node name="Shape" type="CollisionShape3D" parent="CottageDoor/Reach"]
+[node name="Shape" type="CollisionShape3D" parent="CottageDoor/Reach" unique_id=1584662908]
 shape = SubResource("CottageDoorReach")
 
-[node name="StewFade" parent="." instance=ExtResource("111_fade")]
+[node name="StewFade" parent="." unique_id=499544070 instance=ExtResource("111_fade")]
 
-[node name="Stew" type="Node" parent="." node_paths=PackedStringArray("player", "door", "inside", "outside", "board", "pot", "kitchen_twin", "porch_twin", "porch_animator", "conversation", "fade", "walk")]
+[node name="Stew" type="Node" parent="." unique_id=191086575 node_paths=PackedStringArray("player", "door", "inside", "outside", "board", "pot", "kitchen_twin", "porch_twin", "porch_animator", "conversation", "fade", "walk")]
 editor_description = "The stew at the cottage (#299): see StewBeat. Opens the cottage door once the flags home_fish and home_herbs are set (the errand, #297); tick Debug Start to try it without. Sets home_stew when your twin has taken over."
 script = ExtResource("110_stew")
 player = NodePath("../Player")
@@ -881,7 +1021,10 @@ knife = ExtResource("112_knife")
 fish = ExtResource("113_herring")
 herbs = ExtResource("114_herbs")
 
-[node name="Errand" parent="." node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
+[node name="Errand" parent="." unique_id=809833415 node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
 walk = NodePath("../Walk")
+
+[node name="Moves" type="AnimationPlayer" parent="." unique_id=731817994 groups=["clips"]]
+libraries/ = SubResource("AnimationLibrary_l25m6")
 
 [editable path="Rowboat"]

@@ -70,10 +70,6 @@ const SUMMIT_REACH: float = 4.0
 @export var boarding: Interactable3D
 ## The player's HUD, shown while you walk (its dialogue box shows the talk).
 @export var hud: CanvasLayer
-## Help text for rowing, hidden while you walk.
-@export var rowing_help: CanvasItem
-## Help text for walking, shown while you do.
-@export var walking_help: CanvasItem
 ## The world's conversation engine, which plays the cutscene.
 @export var conversation: Conversation
 ## The mooring on the summit: visiting it is the chain-tender's check.
@@ -289,8 +285,6 @@ func _stand_ready() -> void:
 		player.add_child(_shoulder)
 	if hud != null:
 		hud.visible = false
-	if walking_help != null:
-		walking_help.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -303,8 +297,6 @@ func _stand_down() -> void:
 		player.controls_enabled = false
 	if hud != null:
 		hud.visible = false
-	if walking_help != null:
-		walking_help.visible = false
 	if rowing_camera != null:
 		rowing_camera.make_current()
 
@@ -333,8 +325,6 @@ func _on_title_started() -> void:
 	_holding = true
 	_hold_time = 0.0
 	_talking = false
-	if rowing_help != null:
-		rowing_help.visible = false
 	# The conversation's Interact needs the mouse captured, as in play.
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if hud != null:
@@ -386,8 +376,6 @@ func _take_control() -> void:
 	player.controls_enabled = true
 	if hud != null:
 		hud.visible = true
-	if walking_help != null:
-		walking_help.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	came_ashore.emit()
 
@@ -441,10 +429,6 @@ func _begin_boarding() -> void:
 		rower.visible = true
 	if hud != null:
 		hud.visible = false
-	if walking_help != null:
-		walking_help.visible = false
-	if rowing_help != null:
-		rowing_help.visible = true
 
 
 # Swings the view from the camera on screen to [param goal] over [param seconds],

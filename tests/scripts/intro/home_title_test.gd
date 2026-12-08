@@ -36,7 +36,6 @@ func test_the_title_holds_the_boat_and_your_sibling() -> void:
 	assert_str(_world.sibling.saying).is_equal("")
 	assert_array(_world.played).is_empty()
 	assert_bool(_title.lettering.visible).is_true()
-	assert_bool((_world.get_node(^"Screen/Help") as CanvasItem).visible).is_false()
 
 
 func test_it_opens_close_on_the_swinging_lantern() -> void:
@@ -125,7 +124,6 @@ func test_the_choice_is_saved_in_the_game_and_play_begins() -> void:
 	assert_bool(_world.boat.controls_enabled).is_true()
 	assert_str(_world.sibling.saying).is_equal(_world.sibling_line)
 	assert_array(_world.played).is_equal([HomeWaters.SIBLING])
-	assert_bool((_world.get_node(^"Screen/Help") as CanvasItem).visible).is_true()
 
 
 func test_the_boy_is_chosen_too() -> void:

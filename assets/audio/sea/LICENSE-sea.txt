@@ -1,0 +1,15 @@
+Sounds for the opening shot's sea (the sound bed), added December 2026.
+
+gull_1.wav .. gull_4.wav
+  Trimmed and softened from "Solo Seagull Sound Effects" (Seagull Ambient 1, 3, 5
+  and Seagull Big Ambient), OpenGameArt: https://opengameart.org/content/solo-seagull-sound-effects
+  Licence: CC0 1.0 (public domain).
+
+open_swell.wav
+  A loop made here: a low synthesised swell with the recordings "wave_01" and
+  "wave_03" from "Beach Ocean Waves" (recorded by jasinski, Alkai Beach; via
+  OpenGameArt: https://opengameart.org/content/beach-ocean-waves) slowed, softened and
+  laid in. The source recordings are CC0 1.0 (public domain).
+
+soft_wind.wav
+  Made here from filtered noise (our own).

@@ -74,6 +74,8 @@ const USAGE: Dictionary[StringName, String] = {
 	&"give": "@give vegetable_basket (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
 	&"quest": "@quest start home_errand (gives you that quest: a file in data/quests)",
+	&"evening": "@evening dusk (the home island's evening light for this cutscene: a look's "
+			+ "label in data/art/evening, or 'dusk'; it goes back when the cutscene ends)",
 }
 
 
@@ -120,7 +122,7 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"stage":
 			return args.size() == 1 or (args.size() == 2 and args[1] == "cut")
 		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read", \
-			&"give", &"pay":
+			&"give", &"pay", &"evening":
 			return args.size() == 1
 		&"say":
 			return args.size() >= 3 and _is_seconds(args[1])

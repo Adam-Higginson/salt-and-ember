@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sea/far_isle.gd" id="1_isle"]
+
+[node name="FarIsle" type="MeshInstance3D"]
+editor_description = "One far island half lost in the haze (FarIsle). Move it to place it; select it to change its width, height, peaks, skyline seed, colours and whether it has a sea arch. The farther away it stands, the more the fog covers it."
+script = ExtResource("1_isle")

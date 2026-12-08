@@ -63,5 +63,10 @@ Almendra SC, copyright 2011-2012 Ana Sanfelippo (the game's name on the title)
 All four under the SIL Open Font Licence 1.1: see the licences folder.
 
 
+SEA SOUNDS (the opening shot)
+Gull calls from "Solo Seagull Sound Effects" and wave recordings from "Beach Ocean Waves"
+(recorded by jasinski), both on OpenGameArt.org and both CC0. See assets/audio/sea/LICENSE-sea.txt.
+
+
 CC0 doesn't ask for credit, but these people made the game look and sound
 the way it does. Thank you.

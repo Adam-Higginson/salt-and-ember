@@ -209,6 +209,25 @@ func step_name(step: int) -> String:
 	return looks[step].label if step >= 0 and not looks[step].label.is_empty() else str(step)
 
 
+## Every step's name, [constant SUNSET] first and dusk last. What a script
+## may write after [code]@evening[/code].
+func step_names() -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for step: int in dusk_step() + 1:
+		names.append(step_name(step))
+	return names
+
+
+## The step called [param wanted_name] (see [method step_name]), or -1 if no
+## step is. Case and surrounding space don't matter.
+func step_named(wanted_name: String) -> int:
+	var wanted: String = wanted_name.strip_edges().to_lower()
+	for step: int in dusk_step() + 1:
+		if step_name(step).to_lower() == wanted:
+			return step
+	return -1
+
+
 ## Eases the light on to [param step] over [param seconds] (by default
 ## [member step_seconds]). The evening only goes forward: an earlier step
 ## does nothing.

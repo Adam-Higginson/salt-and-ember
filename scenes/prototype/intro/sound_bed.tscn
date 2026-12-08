@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="3_shot"]
 
 [node name="SoundBed" type="Node3D"]
-editor_description = "Home waters sound bed (#256). Anchors are in the home waters' world coordinates (this scene sits at the origin): move them if the island's props move. Gulls and wind have no recording yet (Freesound 155747 and 544119 to add, #256); the swell stands in with waves_shore. Chain and cottage use Kenney impact sounds. Recordings: waves_shore.ogg is in the private art repo; the bell is Kenney's CC0 Impact Sounds. Layers with no recording stay silent. The wind layer follows the 'wind' property (the hook for #257)."
+editor_description = "Home waters sound bed (#256). Anchors are in the home waters' world coordinates (this scene sits at the origin): move them if the island's props move. The open swell, wind and gulls are recordings and loops in assets/audio/sea (see its LICENSE-sea.txt). DistantGulls calls from the seabirds' patch of sky (the Seabirds anchor) for the sunset shot. Chain and cottage use Kenney impact sounds. Recordings: waves_shore.ogg is in the private art repo; the bell is Kenney's CC0 Impact Sounds. Layers with no recording stay silent. The wind layer follows the 'wind' property (the hook for #257)."
 script = ExtResource("1_bed")
 
 [node name="Anchors" type="Node3D" parent="."]
@@ -65,33 +65,49 @@ pitch = 1.25
 
 [node name="OpenSwell" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("anchors")]
 script = ExtResource("2_loop")
-recording = "res://assets/third_party/audio/waves_shore.ogg"
+recording = "res://assets/audio/sea/open_swell.wav"
 falloff = 1
 anchors = [NodePath("../Anchors/IslandCentre")]
-near = 70.0
-far = 170.0
-max_db = -9.0
-pitch = 0.6
+near = 30.0
+far = 100.0
+max_db = -12.0
 
 [node name="Wind" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("anchors")]
 script = ExtResource("2_loop")
+recording = "res://assets/audio/sea/soft_wind.wav"
 falloff = 1
 anchors = [NodePath("../Anchors/IslandCentre")]
-near = 60.0
-far = 180.0
-max_db = -8.0
+near = 30.0
+far = 100.0
+max_db = -15.0
 follows_wind = true
 
 [node name="Gulls" type="Node" parent="." node_paths=PackedStringArray("anchors")]
 script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/audio/sea/gull_1.wav", "res://assets/audio/sea/gull_2.wav", "res://assets/audio/sea/gull_3.wav", "res://assets/audio/sea/gull_4.wav"])
 anchors = [NodePath("../Anchors/Ridge"), NodePath("../Anchors/JettyPiles"), NodePath("../Anchors/OpenWater")]
 audible_range = 110.0
 min_gap = 10.0
 max_gap = 30.0
-volume_db = -10.0
+volume_db = -16.0
 pitch_spread = 0.12
 scatter = 18.0
 lift = 14.0
+
+[node name="Seabirds" type="Marker3D" parent="Anchors"]
+position = Vector3(-38.6, 38, -243.8)
+
+[node name="DistantGulls" type="Node" parent="." node_paths=PackedStringArray("anchors")]
+script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/audio/sea/gull_1.wav", "res://assets/audio/sea/gull_2.wav", "res://assets/audio/sea/gull_3.wav", "res://assets/audio/sea/gull_4.wav"])
+anchors = [NodePath("../Anchors/Seabirds")]
+audible_range = 220.0
+min_gap = 5.0
+max_gap = 11.0
+volume_db = -12.0
+pitch_spread = 0.15
+scatter = 40.0
+lift = 10.0
 
 [node name="ChainCreak" type="Node" parent="." node_paths=PackedStringArray("anchors")]
 script = ExtResource("3_shot")
