@@ -399,31 +399,6 @@ reticle = NodePath("../Screen/Reticle")
 
 [node name="Screen" type="CanvasLayer" parent="."]
 
-[node name="Help" type="Label" parent="Screen"]
-anchor_right = 1.0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = 60.0
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 11
-text = "Row: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
-
-[node name="WalkHelp" type="Label" parent="Screen" groups=["hides_while_sitting"]]
-visible = false
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -110.0
-offset_right = -16.0
-offset_bottom = -64.0
-grow_vertical = 0
-horizontal_alignment = 1
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 11
-text = "Walk: stick or WASD. Look: mouse (click; Esc frees it) or right stick. Interact: E, Space or the south button."
-
 [node name="Ending" type="Label" parent="Screen"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -780,7 +755,7 @@ script = ExtResource("105_guard")
 terrain = NodePath("../Island/Terrain")
 player = NodePath("../Player")
 
-[node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "rowing_help", "walking_help", "conversation", "summit", "flight", "opening_camera", "view_camera")]
+[node name="Walk" type="Node" parent="." node_paths=PackedStringArray("player", "boat", "lantern", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "conversation", "summit", "flight", "opening_camera", "view_camera")]
 editor_description = "Walking the island before you row out (#294). See HomeWalk: it stands you on the jetty when the title ends, brings the lantern along, and starts the rowing when you get into the boat after the round is done (its `required` flags)."
 script = ExtResource("104_walk")
 player = NodePath("../Player")
@@ -792,15 +767,13 @@ stand = NodePath("../JettyStand")
 rower = NodePath("../Rowboat/Rower")
 boarding = NodePath("../BoatSteps/Boarding")
 hud = NodePath("../Hud3D")
-rowing_help = NodePath("../Screen/Help")
-walking_help = NodePath("../Screen/WalkHelp")
 conversation = NodePath("../Story/Conversation")
 flight = NodePath("../LanternFlight")
 opening_camera = NodePath("../Rowboat/OnTheHook")
 view_camera = NodePath("../Shots/OverYourShoulder")
 summit = NodePath("../Island/Mooring")
 
-[node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_while_held", "hide_3d_while_held")]
+[node name="Title" type="Node" parent="." node_paths=PackedStringArray("boat", "lantern", "rowing_camera", "choice", "lettering", "title_name", "prompt", "hide_3d_while_held")]
 script = ExtResource("96_title")
 boat = NodePath("../Rowboat")
 lantern = NodePath("../Rowboat/BowPole/BowLantern")
@@ -809,7 +782,6 @@ choice = NodePath("../LookChoice")
 lettering = NodePath("../Screen/Lettering")
 title_name = NodePath("../Screen/Lettering/Name")
 prompt = NodePath("../Screen/Lettering/PressAnyButton")
-hide_while_held = [NodePath("../Screen/Help")]
 hide_3d_while_held = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
 
 [node name="EveningLight" parent="." node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea", "sun_followers", "lamps_root", "cottages", "walk") instance=ExtResource("109_evening")]

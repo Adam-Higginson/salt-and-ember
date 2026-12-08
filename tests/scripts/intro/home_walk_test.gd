@@ -74,9 +74,13 @@ func test_the_title_ends_on_you_standing_on_the_jetty() -> void:
 	# The boat waits for you and your sibling hasn't called.
 	assert_bool(_world.boat.controls_enabled).is_false()
 	assert_str(_world.sibling.saying).is_equal("")
-	# No text telling you the controls (the user's call, 8 December 2026).
-	assert_bool((_world.get_node(^"Screen/WalkHelp") as CanvasItem).visible).is_false()
-	assert_bool((_world.get_node(^"Screen/Help") as CanvasItem).visible).is_false()
+
+
+# The user's call (8 December 2026): no text on screen telling you the controls,
+# walking or rowing.
+func test_there_is_no_controls_text() -> void:
+	assert_object(_world.get_node_or_null(^"Screen/Help")).is_null()
+	assert_object(_world.get_node_or_null(^"Screen/WalkHelp")).is_null()
 
 
 func test_the_lantern_floats_off_his_pole_to_your_shoulder() -> void:
@@ -119,7 +123,6 @@ func test_the_boat_takes_you_once_the_round_is_done() -> void:
 	assert_bool(_world.boat.controls_enabled).is_true()
 	assert_str(_world.sibling.saying).is_equal(_world.sibling_line)
 	assert_bool((_world.get_node(^"Rowboat/Rower") as Node3D).visible).is_true()
-	assert_bool((_world.get_node(^"Screen/Help") as CanvasItem).visible).is_true()
 	# Boarding twice does nothing.
 	assert_bool(_walk.board()).is_false()
 
