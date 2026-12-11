@@ -1,51 +1,171 @@
-# The opening cinematic: the last ordinary evening at home. A rough cut, kept
-# apart from the real opening (home_wake.dlg), which it doesn't touch yet.
+# The opening cinematic: the last ordinary evening at home. Thirteen shots,
+# cut to Adam's piano (assets/third_party/audio/music/piano_intro.wav).
 #
 # Play it from the moment "Home: opening cinematic (draft)" in Story, or start
-# at any shot with "Play this section" in the Script panel.
+# at any shot with "Play this section" in the Script panel. Music started in an
+# earlier section isn't playing when you start from a later one: it can't start
+# part-way through a track, so a single shot plays silent. That's expected.
 #
-# One section per principal shot. Each ends by jumping to the next, so the
-# whole thing plays through from the first. Music started in an earlier
-# section isn't playing when you start from a later one: it can't start
-# part-way through a track.
+# EVERY @wait IS A MUSICAL CUT. The times come from measuring the recording
+# (tools/cinematic/analyse_music.py); the whole sheet is in
+# docs/cinematic/production.md. The numbers in the comments are seconds from
+# the start of the track, so you can check a cut against the music: the first
+# note is at 2.75, the first climax (where the title lands) at 44.2, the
+# biggest moment at 90.1, and the music resolves from 128.55 and is gone by 134.
 #
-# The @wait lines are placeholders: replace them with the shot's own cards.
+# Lines are said with @say, never as plain dialogue cards, because a card waits
+# for a button press and every later cut would drift off the music. @say shows
+# the words for the seconds you give it and carries straight on, so the @wait
+# after it is what holds the shot.
+#
+# The cinematic is composed under the scene's own evening light, so it asks for
+# it by name rather than inheriting whichever step the errand has reached. The
+# light goes back when the cutscene ends.
 
 ~ start
 -> island_wide
 
 ~ island_wide
-# Shot 1: the sunset and the buoy. Black at once, the piano starts (its
-# first note is 2.8 seconds in), and the picture fades up on that note while the
-# camera drifts in very slowly: 10 seconds from the first note. The sea, the wind
-# and the gulls are the home waters' sound bed, quietly under the piano.
-#
-# The cinematic is composed under the scene's own evening light, so it asks for
-# it by name rather than inheriting whichever step the errand has reached: at
-# the jetty's first step the horizon brightens until the sun washes into it and
-# the shot loses its sun. The light goes back when the cutscene ends.
+# Shot 1, 2.75 to 21.25. The beacon at sunset. Black at once; the piano's first
+# note is 2.8 seconds in and the picture fades up on it while the camera drifts
+# in very slowly. The sea, the wind and the gulls are under the piano.
 @evening dusk
 @fade out 0
 @shot sunset_low_and_wide cut
+# Everyone is put in place now, while the camera is far out at sea.
+@place player cine_seat
+@place twin cine_path
+@anim player Sitting_Enter hold
 @music piano_intro 0
-@wait 2.8
+@wait 2.75
 @start sunset_push_in
+@anim player Sitting_Idle loop
 @fade in 3.0
-@wait 7.0
--> cottage_wide
+@wait 15.5
+-> the_chain
 
-~ cottage_wide
-@wait 1.0
--> player_close
+~ the_chain
+# Shot 2, 21.25 to 34.70. The colossal chain, low over the water, running away
+# towards the beacon. Over the quietest moment in the piece (24s) and into the
+# build that starts at 25.4.
+@shot chain_low cut
+@start chain_drift
+@wait 13.45
+-> island_reveal
 
-~ player_close
-@wait 1.0
--> twin_approach
+~ island_reveal
+# Shot 3, 34.70 to 54.45. The island itself, as the camera rises and pulls back.
+# The build arrives at 44.2: the title starts coming up at 41.0 and takes 3.2
+# seconds, so it is fully there on the climax. It holds, then fades by 54.0.
+@shot island_reveal cut
+@start island_reveal_rise
+@wait 6.3
+@start opening_title
+@wait 13.45
+-> little_details
 
-~ twin_approach
-@wait 1.0
--> twins_together
+~ little_details
+# Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
+# steps, the flowers, the warm window.
+@shot cottage_details cut
+@wait 9.55
+-> island_life
 
-~ twins_together
+~ island_life
+# Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
+@shot village_evening cut
+@wait 13.75
+-> our_protagonist
+
+~ our_protagonist
+# Shot 6, 77.75 to 89.00. Behind you on the grass, the whole sunset in front.
+# The music starts to lift at 82.
+@shot twin_seat_wide cut
+@start seat_drift
+@wait 11.25
+-> stillness
+
+~ stillness
+# Shot 7, 89.00 to 100.35. Close on your face. The loudest, most beautiful
+# moment in the piece is at 90.1, and it lands here. Your twin calls at 96.5
+# and your eyes go first.
+@shot face_close cut
+@gaze player ahead 0.8
+@wait 2.4
+@blink player
+@wait 5.1
+@say twin 2.4 Hey. You'll crick your neck.
+@gaze player twin 0.35
+@wait 1.1
+@mood player smile 0.35 0.6
+@wait 2.75
+-> twin_arrives
+
+~ twin_arrives
+# Shot 8, 100.35 to 110.25. Over your shoulder as your twin comes down the path.
+@shot twin_arrives cut
+@send twin cine_stand
+@mood twin smile 0.6 0.8
+@wait 1.2
+@say twin 2.6 Stew's on. You're wanted.
+@wait 8.7
+-> together
+
+~ together
+# Shot 9, 110.25 to 123.60. The two of them, the sea behind. The second peak is
+# at 113.6 and the hardest note in the piece at 118.6, under the teasing.
+@shot together_two_shot cut
+@place twin cine_seat_twin
+@anim twin Sitting_Enter hold
+@wait 1.4
+@anim twin Sitting_Idle loop
+@gaze twin player 0.4
+@say twin 2.6 You've been out here since the nets came in.
+@wait 3.4
+@gaze player twin 0.3
+@say player 2.4 I was counting the ships.
+@wait 2.9
+@say twin 2.8 Liar. You were counting the ones you can't see yet.
+@wait 3.3
+@mood player smile 0.55 0.5
+@say player 2.2 ...Four of them.
+@wait 2.35
+-> evening_bell
+
+~ evening_bell
+# Shot 10, 123.60 to 128.55. The bell against the evening sky, on the last loud
+# moment of the piece.
+@shot bell_close cut
+@sound bell
+@wait 4.95
+-> beacon_awaits
+
+~ beacon_awaits
+# Shot 11, 128.55 to 133.00. The beacon, far out, waiting. The music resolves.
+@shot beacon_far cut
+@gaze player ahead 0.5
+@gaze twin ahead 0.5
+@wait 4.45
+-> time_to_go
+
+~ time_to_go
+# Shot 12, 133.00 to 137.50. Your twin stands and calls you on. The music has
+# gone by now; this plays into the quiet.
+@shot time_to_go cut
+@anim twin Sitting_Exit
+@mood twin smile 0.5 0.5
 @wait 1.0
+@say twin 2.6 Come on. It'll be dark soon.
+@wait 3.5
+-> gameplay
+
+~ gameplay
+# Shot 13, from 137.50. You stand, the camera glides back into yours, and the
+# island is yours to walk around. @shot free hands the camera back with a glide;
+# the cutscene ending would do it too, but doing it here lets the glide be seen
+# before the cards stop.
+@anim player Sitting_Exit
+@send twin home
+@shot free
+@wait 1.8
 -> END

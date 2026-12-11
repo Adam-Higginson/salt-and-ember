@@ -338,9 +338,77 @@ tracks/0/keys = {
 "values": [Vector3(0.7976813, 1.751559, -107.32105), Vector3(0, 1.8, -109.15)]
 }
 
+[sub_resource type="Animation" id="Animation_opening_title"]
+resource_name = "opening_title"
+length = 13.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Screen/OpeningTitle:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 3.2, 9, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_island_reveal_rise"]
+resource_name = "island_reveal_rise"
+length = 19.75
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/IslandReveal:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 19.75),
+"transitions": PackedFloat32Array(-1.6, 1),
+"update": 0,
+"values": [Vector3(108, 5, 54), Vector3(138, 13, 68)]
+}
+
+[sub_resource type="Animation" id="Animation_chain_drift"]
+resource_name = "chain_drift"
+length = 13.45
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/ChainLow:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 13.45),
+"transitions": PackedFloat32Array(-1.6, 1),
+"update": 0,
+"values": [Vector3(-8, 7, -50), Vector3(-9.6, 6.1, -56.5)]
+}
+
+[sub_resource type="Animation" id="Animation_seat_drift"]
+resource_name = "seat_drift"
+length = 11.25
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/TwinSeatWide:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 11.25),
+"transitions": PackedFloat32Array(-1.6, 1),
+"update": 0,
+"values": [Vector3(39.2, 3.3, 21), Vector3(38.95, 3.18, 19.5)]
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_l25m6"]
 _data = {
-&"sunset_push_in": SubResource("Animation_ale51")
+&"sunset_push_in": SubResource("Animation_ale51"),
+&"opening_title": SubResource("Animation_opening_title"),
+&"island_reveal_rise": SubResource("Animation_island_reveal_rise"),
+&"chain_drift": SubResource("Animation_chain_drift"),
+&"seat_drift": SubResource("Animation_seat_drift")
 }
 
 [node name="HomeWaters" type="Node3D" unique_id=2003548309 node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk", "lantern")]
@@ -1026,5 +1094,181 @@ walk = NodePath("../Walk")
 
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=731817994 groups=["clips"]]
 libraries/ = SubResource("AnimationLibrary_l25m6")
+
+[node name="OpeningTitle" type="Control" parent="Screen" unique_id=1700000200]
+editor_description = "The game's name over the island reveal, in the opening cinematic. The timeline clip 'opening_title' on Moves fades it up, holds it and fades it out: open that clip to change when it appears and how long it lasts. Move or resize the Name child to move the lettering; its four labels are the glow, the shadow and the text, as the title screen draws them."
+modulate = Color(1, 1, 1, 0)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Name" type="Control" parent="Screen/OpeningTitle" unique_id=1700000201]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -186.0
+offset_right = 520.0
+offset_bottom = -76.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="GlowWide" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000202]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.27, 0)
+theme_override_colors/font_outline_color = Color(1, 0.65, 0.27, 0.12)
+theme_override_constants/outline_size = 41
+theme_override_fonts/font = ExtResource("99_logo")
+theme_override_font_sizes/font_size = 64
+text = "Salt and Ember"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="GlowNear" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000203]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.27, 0)
+theme_override_colors/font_outline_color = Color(1, 0.65, 0.27, 0.25)
+theme_override_constants/outline_size = 21
+theme_override_fonts/font = ExtResource("99_logo")
+theme_override_font_sizes/font_size = 64
+text = "Salt and Ember"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shadow" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000204]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_top = 5.0
+offset_right = 3.0
+offset_bottom = 5.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.05, 0.03, 0.06, 0.6)
+theme_override_fonts/font = ExtResource("99_logo")
+theme_override_font_sizes/font_size = 64
+text = "Salt and Ember"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000205]
+material = SubResource("LogoMaterial")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("99_logo")
+theme_override_font_sizes/font_size = 64
+text = "Salt and Ember"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("100_logo_label")
+
+[node name="CinematicMarks" type="Node3D" parent="." unique_id=1700000100]
+editor_description = "Marks the opening cinematic uses (see data/dialogue/opening_cinematic.dlg). Marks are Marker3Ds in group 'marks'; their -Z, the blue arrow, is the way they face."
+[node name="ChainLow" type="Camera3D" parent="Shots" unique_id=1700000001 groups=["shots"]]
+editor_description = "Shot 2: the colossal chain, low over the water, running away to the beacon."
+transform = Transform3D(0.982872, -0.0196978, 0.183233, 0, 0.994271, 0.106886, -0.184289, -0.105055, 0.977242, -8, 7, -50)
+fov = 48.0
+far = 1200.0
+
+[node name="IslandReveal" type="Camera3D" parent="Shots" unique_id=1700000002 groups=["shots"]]
+editor_description = "Shot 3: the island reveal, where the title lands. The clip island_reveal_rise starts it low and close and lifts it to here."
+transform = Transform3D(0.540758, 0.00842316, 0.841136, 0, 0.99995, -0.0100135, -0.841178, 0.00541489, 0.54073, 138, 13, 68)
+fov = 55.0
+far = 1200.0
+
+[node name="CottageDetails" type="Camera3D" parent="Shots" unique_id=1700000004 groups=["shots"]]
+editor_description = "Shot 4: the cottage's door, its window and the flowers and pots by it."
+transform = Transform3D(-0.707107, -0.0784599, -0.70274, 0, 0.993825, -0.110959, 0.707107, -0.0784599, -0.70274, 38, 2.6, 17.2)
+fov = 40.0
+far = 1200.0
+
+[node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000005 groups=["shots"]]
+editor_description = "Shot 5: the village climbing the hill in the evening, lit from behind you."
+transform = Transform3D(-0.747409, 0.160608, 0.644658, 0, 0.970339, -0.241747, -0.664364, -0.180684, -0.725241, 22, 16, 24)
+fov = 50.0
+far = 1200.0
+
+[node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
+editor_description = "Shot 6: behind the twins on the grass, the whole sunset in front of them."
+transform = Transform3D(0.927694, -0.050224, 0.369947, 0, 0.99091, 0.134526, -0.37334, -0.124799, 0.919262, 39.2, 3.3, 21)
+fov = 42.0
+far = 1200.0
+
+[node name="FaceClose" type="Camera3D" parent="Shots" unique_id=1700000007 groups=["shots"]]
+editor_description = "Shot 7: close on your face, three-quarters on, the sky behind you."
+transform = Transform3D(-0.987154, -0.00910186, 0.159511, 0, 0.998376, 0.0569683, -0.159771, 0.0562365, -0.985551, 37.88, 2.72, 13.87)
+fov = 30.0
+far = 1200.0
+
+[node name="TwinArrives" type="Camera3D" parent="Shots" unique_id=1700000008 groups=["shots"]]
+editor_description = "Shot 8: over your shoulder as your twin comes down the path."
+transform = Transform3D(-0.783111, -0.0711478, 0.617799, 0, 0.993434, 0.114407, -0.621882, 0.0895935, -0.777969, 39.6, 2.7, 14.2)
+fov = 42.0
+far = 1200.0
+
+[node name="TogetherTwoShot" type="Camera3D" parent="Shots" unique_id=1700000009 groups=["shots"]]
+editor_description = "Shot 9: the two of them side on, the sun across their faces and the sea behind."
+transform = Transform3D(0.377684, 0.100924, -0.920418, -0, 0.994042, 0.108997, 0.925935, -0.0411664, 0.375434, 34.5, 2.9, 16.85)
+fov = 42.0
+far = 1200.0
+
+[node name="BellClose" type="Camera3D" parent="Shots" unique_id=1700000010 groups=["shots"]]
+editor_description = "Shot 10: the evening bell against the sky."
+transform = Transform3D(-0.591364, 0.247556, 0.767467, 0, 0.951714, -0.306987, -0.806405, -0.181541, -0.562809, 12, 30, 40)
+fov = 35.0
+far = 1200.0
+
+[node name="BeaconFar" type="Camera3D" parent="Shots" unique_id=1700000011 groups=["shots"]]
+editor_description = "Shot 11: the beacon, far out, waiting."
+transform = Transform3D(0.945835, -0.00045626, 0.324647, 0, 0.999999, 0.0014054, -0.324648, -0.00132928, 0.945834, 36.2, 3.2, 14.6)
+fov = 30.0
+far = 1200.0
+
+[node name="TimeToGo" type="Camera3D" parent="Shots" unique_id=1700000012 groups=["shots"]]
+editor_description = "Shot 12: your twin stands and calls you on."
+transform = Transform3D(0.485643, -0.0424029, -0.873128, -0, 0.998823, -0.0485071, 0.874157, 0.0235571, 0.485071, 34.8, 2.6, 17.6)
+fov = 45.0
+far = 1200.0
+
+[node name="cine_seat" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
+editor_description = "Where you sit for the cinematic, looking down the sun's line."
+transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855, 37.6, 1.6, 15.6)
+
+[node name="cine_seat_twin" type="Marker3D" parent="CinematicMarks" unique_id=1700001002 groups=["marks"]]
+editor_description = "Where your twin sits, beside you, looking the same way."
+transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855, 38.81, 1.6, 15.12)
+
+[node name="cine_path" type="Marker3D" parent="CinematicMarks" unique_id=1700001003 groups=["marks"]]
+editor_description = "Where your twin comes from, up the path by the cottage."
+transform = Transform3D(0.780444, 0.0658412, -0.621749, -0, 0.99444, 0.105308, 0.625226, -0.0821869, 0.776105, 34.5, 2.33, 20.5)
+
+[node name="cine_stand" type="Marker3D" parent="CinematicMarks" unique_id=1700001004 groups=["marks"]]
+editor_description = "Where your twin stands when it is time to go."
+transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855, 38.4, 1.6, 16.4)
 
 [editable path="Rowboat"]

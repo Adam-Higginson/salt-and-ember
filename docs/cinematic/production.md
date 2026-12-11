@@ -58,8 +58,10 @@ brief wants the twins, not a logo. Rejected for that reason.
 
 ## The cue sheet
 
-Times are seconds from the first note of `piano_intro`, which starts at 0 s of
-the track. The cinematic's clock starts at the `@music` line.
+Times are seconds from the start of the `piano_intro` track, not from its first
+note: the recording opens with 2.75 s of silence, so shot 1 begins at 2.75. The
+cinematic's clock starts at the `@music` line, which is why every `@wait` in
+`opening_cinematic.dlg` is a gap between these times rather than one of them.
 
 | # | Shot | In | Out | Length | On the music |
 |---|---|---|---|---|---|

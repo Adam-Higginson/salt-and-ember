@@ -1,0 +1,147 @@
+extends SceneTree
+## Films a cutscene as it really plays: starts a story moment, lets it run, and
+## saves the picture at the times you ask for.
+##
+## [CaptureView] shots (tools/capture/capture.gd) are taken from a still scene,
+## so nobody is sitting where the script puts them and no title has come up.
+## This plays the moment instead, so what it saves is what a player sees.
+##
+## It must run with rendering on: --headless draws nothing.
+##
+## Usage (Git Bash; everything after the lone "--" is this tool's):
+##   C:\Godot\godot.exe --path . \
+##       -s res://tools/cinematic/film.gd -- \
+##       --scene res://scenes/prototype/intro/home_waters.tscn \
+##       --beat res://data/beats/opening_cinematic.tres \
+##       --at "6,25,45,60,80,92,104,115,126,131,136" \
+##       --out C:/path/to/folder
+##
+## Options:
+##   --scene <res:// path>   the scene to play (required)
+##   --beat <res:// path>    a BeatPreset to start at, as StartAtBeat would
+##   --at "a,b,c"            seconds from the moment the scene starts (required)
+##   --out <folder>          absolute folder for the PNGs, outside the repo
+##   --size WxH              the size of the pictures (default: the project's)
+##   --hide-ui               hide every CanvasLayer except the cinematic's own
+##
+## Prints one "FILM: <seconds> <path>" line per picture.
+
+const EXIT_USAGE: int = 2
+## Frames drawn before the clock starts, for the terrain and the first look.
+const WARM_UP: int = 30
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	var scene_path: String = ""
+	var beat_path: String = ""
+	var at_text: String = ""
+	var out: String = ""
+	var size: Vector2i = Vector2i.ZERO
+	var hide_ui: bool = false
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var i: int = 0
+	while i < args.size():
+		var next: String = args[i + 1] if i + 1 < args.size() else ""
+		match args[i]:
+			"--scene":
+				scene_path = next
+				i += 1
+			"--beat":
+				beat_path = next
+				i += 1
+			"--at":
+				at_text = next
+				i += 1
+			"--out":
+				out = next
+				i += 1
+			"--size":
+				var wh: PackedStringArray = next.split("x")
+				if wh.size() == 2:
+					size = Vector2i(int(wh[0]), int(wh[1]))
+				i += 1
+			"--hide-ui":
+				hide_ui = true
+		i += 1
+	if scene_path == "" or at_text == "" or out == "":
+		push_error("film.gd: --scene, --at and --out are all needed.")
+		quit(EXIT_USAGE)
+		return
+	await _film(scene_path, beat_path, _read_times(at_text), out, size, hide_ui)
+
+
+## The times in [param text], written "a,b,c", in order and without repeats.
+func _read_times(text: String) -> PackedFloat32Array:
+	var times: PackedFloat32Array = PackedFloat32Array()
+	for piece: String in text.split(",", false):
+		var when: float = piece.strip_edges().to_float()
+		if not times.has(when):
+			times.append(when)
+	times.sort()
+	return times
+
+
+func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
+		out: String, size: Vector2i, hide_ui: bool) -> void:
+	var packed: PackedScene = load(scene_path) as PackedScene
+	if packed == null:
+		push_error("film.gd: couldn't load %s" % scene_path)
+		quit(EXIT_USAGE)
+		return
+	if size != Vector2i.ZERO:
+		DisplayServer.window_set_size(size)
+	var scene: Node = packed.instantiate()
+	if beat_path != "":
+		_start_at(scene, beat_path)
+	root.add_child(scene)
+	current_scene = scene
+	for frame: int in WARM_UP:
+		await process_frame
+	if hide_ui:
+		_hide_other_layers(scene)
+	DirAccess.make_dir_recursive_absolute(out)
+	var started: int = Time.get_ticks_msec()
+	var next: int = 0
+	while next < times.size():
+		await process_frame
+		var clock: float = float(Time.get_ticks_msec() - started) / 1000.0
+		while next < times.size() and clock >= times[next]:
+			var path: String = "%s/film_%06.2f.png" % [out, times[next]]
+			var shot: Image = await _picture()
+			if shot != null and shot.save_png(path) == OK:
+				print("FILM: %.2f %s" % [times[next], path])
+			next += 1
+	quit(0)
+
+
+## Puts [param beat_path] into the scene's [StartAtBeat], before it is ready.
+func _start_at(scene: Node, beat_path: String) -> void:
+	var preset: Resource = load(beat_path)
+	if preset == null:
+		push_warning("film.gd: no beat at %s" % beat_path)
+		return
+	for child: Node in scene.get_children():
+		if child is StartAtBeat:
+			var starter: StartAtBeat = child as StartAtBeat
+			starter.preset = preset as BeatPreset
+			return
+	push_warning("film.gd: the scene has no StartAtBeat to start %s" % beat_path)
+
+
+## Hides every [CanvasLayer] but the cinematic's own lettering and fades.
+func _hide_other_layers(scene: Node) -> void:
+	for node: Node in scene.find_children("*", "CanvasLayer", true, false):
+		var layer: CanvasLayer = node as CanvasLayer
+		if layer != null and layer.name != &"Screen":
+			layer.visible = false
+
+
+## The picture on screen now.
+func _picture() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
