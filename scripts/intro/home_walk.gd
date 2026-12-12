@@ -10,7 +10,7 @@ extends Node
 ## control, with the free camera and Interact as on the cove; the player's
 ## own [LanternSpirit] takes the lantern over. The boat is the way out, but
 ## only once the evening's round is done: Interact on it says "not yet" until
-## every flag in [member required] is set, then you get in, the lantern goes
+## every stage of the quest ahead of [member gate_stage] is done, then you get in, the lantern goes
 ## back on his pole, and the existing rowing beat ([HomeWaters]) starts.
 ##
 ## Where it's up to: [enum Phase]. ROWING is the old start (you at the oars,
@@ -20,8 +20,9 @@ extends Node
 ## The clip calls [method wake_lantern], [method start_flight],
 ## [method lantern_pleased] and [method end_flight] from its timeline.
 ##
-## Built to be extended: each errand (#297 to #301) sets its own flag and
-## adds it to [member required] (or the stand-in below stops covering it).
+## Built to be extended: each errand (#297 to #301) sets its own flag, and the
+## quest data ([code]data/quests/home_errand.tres[/code]) says which stages
+## the boat waits for (#460), so you change the gate in the Quest panel.
 ##
 ## [b]The stand-in.[/b] Until the errands exist, visiting the mooring on the
 ## summit ([member summit]) sets every flag in [member stand_in_flags], so the
@@ -74,9 +75,12 @@ const SUMMIT_REACH: float = 4.0
 @export var conversation: Conversation
 ## The mooring on the summit: visiting it is the chain-tender's check.
 @export var summit: Node3D
-## The flags that must be set before the boat will take you.
-@export var required: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain",
-		&"home_stew"]
+## The quest that gates the boat (#460).
+@export var gate_quest: StringName = &"home_errand"
+## The boat takes you once every stage of [member gate_quest] ahead of this one
+## is done. Reorder, add or remove stages in the Quest panel and the gate
+## follows; rename this stage and [method gate_problems] says so.
+@export var gate_stage: StringName = &"boat"
 ## The flags the stand-in sets on visiting the summit. Empty now: each errand
 ## took its own out as it landed (the fish, the herbs and the chain are
 ## [HomeErrand]'s since #297, the stew is #299's).
@@ -140,6 +144,8 @@ var _lantern_sent: bool = false
 
 
 func _ready() -> void:
+	for problem: String in gate_problems():
+		push_error("HomeWalk: " + problem)
 	walks = walk_after_title and title != null and title.enabled
 	if boarding != null:
 		boarding.interacted.connect(_on_boarding_used)
@@ -185,18 +191,35 @@ func prompt() -> String:
 	return "Row out" if is_ready() else "Get in the boat"
 
 
-## Whether every flag in [member required] is set.
+## Whether every stage ahead of [member gate_stage] is done.
 func is_ready() -> bool:
 	return missing().is_empty()
 
 
-## The flags in [member required] not set yet.
+## The stages ahead of [member gate_stage] not done yet. A stage counts as done
+## when the quest marked it or its condition holds now, so it doesn't matter
+## whether the quest has been started (a skipped cutscene, a loaded moment).
 func missing() -> Array[StringName]:
 	var left: Array[StringName] = []
-	for flag: StringName in required:
-		if not Game.dialogue.is_set(flag):
-			left.append(flag)
+	var quest: Quest = Game.quests.find(gate_quest)
+	if quest == null:
+		return left
+	for stage: QuestStage in quest.stages_before(gate_stage):
+		if not Game.quests.is_stage_done(gate_quest, stage.id) \
+				and not stage.is_met(Game.dialogue):
+			left.append(stage.id)
 	return left
+
+
+## What is wrong with the gate: [member gate_quest] or [member gate_stage]
+## isn't in the quest data. Empty when it's fine.
+func gate_problems() -> Array[String]:
+	var quest: Quest = Game.quests.find(gate_quest)
+	if quest == null:
+		return ["the boat's gate_quest '%s' is not a quest" % gate_quest]
+	if quest.stage(gate_stage) == null:
+		return ["the boat's gate_stage '%s' is not a stage of %s" % [gate_stage, gate_quest]]
+	return []
 
 
 ## Whether the held view over your shoulder is up (you can't move yet).

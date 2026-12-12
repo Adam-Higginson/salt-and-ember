@@ -191,7 +191,7 @@ func quietly(change: Callable) -> void:
 
 
 ## One line about where [param id] is, for the debug overlay and console:
-## "home_errand: fish (2/7)", "home_errand: done (7/7)" or "home_errand: not started".
+## "home_errand: fish (2/9)", "home_errand: done (9/9)" or "home_errand: not started".
 func status(id: StringName) -> String:
 	var quest: Quest = find(id)
 	if quest == null:

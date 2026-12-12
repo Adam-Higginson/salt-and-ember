@@ -708,6 +708,8 @@ By hand, or to see what it made:
 
 A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 
+**The boat's gate is the quest (#460).** On the home island the boat takes you once every stage of `home_errand` *before* the stage called `boat` is done. Reorder, add or delete stages ahead of `boat` and the boat follows, with no code. Don't rename the `boat` stage: the `Walk` node's `gate_stage` names it, and the game prints an error at start (and the tests fail) if they disagree.
+
 | Field | What it's for |
 |---|---|
 | **ID** | Must match the file name |
