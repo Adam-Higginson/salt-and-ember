@@ -3,7 +3,6 @@
 [ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="1_counter"]
 [ext_resource type="Resource" path="res://data/shops/general_store.tres" id="2_shop"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="3_speaker"]
-[ext_resource type="Script" path="res://ui/purse_chip.gd" id="4_chip"]
 
 [sub_resource type="BoxMesh" id="WallMesh"]
 size = Vector3(5.0, 3.0, 0.3)
@@ -19,6 +18,12 @@ size = Vector3(2.0, 0.5, 0.08)
 
 [sub_resource type="BoxMesh" id="PostMesh"]
 size = Vector3(0.2, 2.4, 0.2)
+
+[sub_resource type="BoxShape3D" id="WallBox"]
+size = Vector3(5.0, 3.0, 0.3)
+
+[sub_resource type="BoxShape3D" id="CounterBox"]
+size = Vector3(3.2, 1.0, 0.9)
 
 [sub_resource type="StandardMaterial3D" id="Plaster"]
 albedo_color = Color(0.86, 0.8, 0.66, 1)
@@ -84,6 +89,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, -0.6)
 script = ExtResource("3_speaker")
 who = &"shopkeeper"
 
-[node name="PurseChip" type="CanvasLayer" parent="."]
-editor_description = "Shows the purse at the top right when the coins change (PurseChip). Delete this if the island already has one."
-script = ExtResource("4_chip")
+[node name="Solid" type="StaticBody3D" parent="."]
+editor_description = "The back wall and the counter are solid, so you walk round the shop, not through it."
+
+[node name="WallShape" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.6)
+shape = SubResource("WallBox")
+
+[node name="CounterShape" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.3)
+shape = SubResource("CounterBox")
