@@ -120,7 +120,7 @@ the cottage, the bench and the sightline out to sea.
 | A2 | The script: all thirteen shots, timed to the cue sheet | coordinator | **Complete** | `opening_cinematic.dlg`, story checker 0 errors |
 | A3 | Title reveal on the 44.2 s climax | coordinator | **Complete** | `Screen/OpeningTitle` + clip `opening_title` |
 | A4 | Hand-off into gameplay | coordinator | **Complete** | Filmed: the HUD returns, you stand, you can talk to your twin |
-| A5 | Re-aim the shots that missed | coordinator | **Complete** | Nine picked from rendered candidates; `TwinArrives` worked out as an over-the-shoulder line and judged from the film |
+| A5 | Re-aim the shots that missed | coordinator | **Complete** | Every shot picked from rendered candidates; shot 8 took six, and was re-staged onto the open grass rather than the steps |
 | A6 | Cuts land on the music, not on a sum of waits | coordinator | **Complete** | `@sync`; measured with `film.gd --log-cuts` |
 | B1 | Village dressing: bunting, flowers, pots | worker `village-dressing` | **Complete**, merged into this branch | PR #434, Codex clean |
 | C1 | The chain: moss, rim light, where it ends | worker `chain-look` | **Complete**, merged to main | PR #435, Codex clean |

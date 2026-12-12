@@ -62,14 +62,15 @@ Thirteen shots, in order: the beacon at sunset; the colossal chain running away
 over the water; the island revealed as the camera rises, with the game's name
 over it; the small details of home; the village on the hill; you on the grass
 with the whole sunset in front of you; a close moment of stillness; your twin
-coming down the path; the two of you together, teasing; the evening bell; the
+coming along the grass to fetch you; the two of you together, teasing; the evening bell; the
 beacon far out, waiting; your twin standing and calling you on; and then the
 camera glides back into yours and the island is yours to walk around.
 
 The whole of it is built out of the Director workspace you already have:
 cameras in a group, marks, a `.dlg` script, and timeline clips. No part of the
 opening is written into a script of its own, and nothing new was built to hold
-it except one cue, `@sync`, which is explained in section 5.
+it except one cue, `@sync`, which is what makes the cuts land on the music;
+section 4 says how closely they do.
 
 ## 3. Where each shot lives, and how to change it
 
@@ -90,6 +91,8 @@ in a script: the Director workspace you already have is the whole of it.
 - **The marks** are `Marker3D` nodes under `CinematicMarks`, in group `marks`.
   `cine_seat` and `cine_seat_twin` are the two places on the grass, `cine_path`
   is where your twin starts walking from, `cine_stand` is where they arrive.
+  Moving `cine_stand` moves where your twin ends up in shot 8, which is the
+  quickest way to change that shot.
   A mark's blue arrow (−Z) is the way the person faces.
 - **The timing** is `data/dialogue/opening_cinematic.dlg`. Every shot ends on
   an `@sync`, which is its cut, and the comment above each shot says which
@@ -165,15 +168,16 @@ so.
 
 **Things I would fix next, in the order they hurt:**
 
-1. **Shot 8, your twin arriving, is the weakest shot in the film.** It is an
-   over-the-shoulder from just behind your head, looking up the stone steps,
-   and a lantern post stands in the top left of the frame at close range. Your
-   twin climbs the steps small and mostly side-on, and for a second or two your
-   own head is the largest thing in shot. Three wider framings were rendered
-   first and were worse - all steps and grass, no sea - so this is the best of
-   four, which is not the same as good. The shot really wants your twin coming
-   along the cliff path against the sunset, which means moving the path, not
-   the camera.
+1. **Shot 8, your twin arriving, was the weakest shot and was re-staged.** It
+   used to look up a flight of stone steps hemmed in by grass: no sea, no sky,
+   and your twin a small figure with their back to us. Six framings were
+   rendered before this one. Your twin now walks along the open grass instead
+   of up the steps, and the shot holds both of you - them standing at the left,
+   you sitting and looking out, the sea and the cliff beyond. What it still
+   lacks is the sun itself: swinging far enough left to hold both of you swings
+   it out of frame, and pulling back far enough to get it brings the fisherman
+   into the foreground with his arm up. That is the compromise; it is the one
+   shot I would look at again first.
 2. **You are small in shot 6.** The camera is far enough back to hold the whole
    sunset, which is the point of the shot, but it leaves you as a figure at the
    bottom of the frame rather than the subject.
@@ -213,24 +217,56 @@ so.
 - **Nothing was tried at any size but 1280x720.** The title is centred and
   scales with the screen, but a very wide or very tall window is unchecked.
 
+### What was run, and what it said
+
+- `./run_tests.sh` - the whole suite: **4031 cases, 0 failures**, including
+  `code_standards_test`, which is the one that fails CI on an untyped variable
+  or an unsafe cast.
+- `tools/story/check.sh` - **0 errors, 1 warning**, and that warning is one
+  that was there before this work (`recipe_book.dlg` sets `ship_said_a_cook`
+  and nothing reads it).
+- `C:\Godot\godot_console.exe --headless --path . --quit-after 300` - **no
+  script errors**.
+- CI on the pull request: **green**.
+- Four new tests cover `@sync`: that it is a cue the wait handler answers, that
+  it is written with a time and an optional fallback, and that a silent track,
+  a track too short to reach the mark and no music at all are each treated as
+  nothing to wait for. That last group is what stops a cutscene hanging for
+  ever in a clone that has no art repository.
+
+Two tests that pinned this cinematic's own contents were written and then
+deliberately deleted: retiming a shot in the Script panel should not fail CI on
+a GDScript file you would never open.
+
 ## 6. Pull requests and what was merged
 
 | PR | What it did | Where it is |
 |---|---|---|
-| #435 | The great chain painted as dark wet iron, its moss cards dropped | **Merged to `main`** |
-| #434 | Village dressing: bunting, flower clusters, painted pots | Open, CI green, Codex clean; merged into the cinematic branch so you can see it |
-| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Open, on branch `cinematic-production` |
+| #435 | The great chain painted as dark wet iron, its moss cards dropped | Merged to `main` |
+| #434 | Village dressing: bunting, flower clusters, painted pots | Merged to `main` |
+| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Branch `cinematic-production` |
 
-Note that **#436 now carries #434's commits**, because the village dressing was
-merged into the cinematic branch so that the film would show the dressed
-village. Merging #436 therefore brings the bunting, the flowers and the pots
-with it; merging #434 first and then #436 gets the same result.
+**#436 carries #434's commits**, because the village dressing was merged into
+the cinematic branch first so that the film would show the dressed village.
+Merging #436 therefore brings nothing new of #434's with it; they are already
+on `main`.
 
 Both #434 and #435 were built by their own sessions, reviewed by Codex until it
-raised nothing, and checked by eye before being taken in. #435 is the only one
-on `main`: the other two are waiting for you, because the cinematic is the
-thing you asked to be able to judge and edit yourself, and merging it while you
-slept would have taken that choice away.
+raised nothing, and checked by eye in the film before being taken in.
+
+Section 28 of your brief granted merge approval, and the gates you set were met
+for each: CI green, every Codex finding fixed or answered, each shot verified
+by rendering it, no conflicts.
+
+Your workspace has no unpublished changes to any file any of this touches. The
+two edits of yours sitting there are to `data/art/evening/0_sunset.tres` and
+`data/terrain/home_island/assets.tres`, and `git diff` confirms that neither
+appears in #434, #435 or #436. So `.\studio get-updates` should bring all of
+this to you cleanly, which is what makes it something you can open and change
+rather than something you have to merge first.
+
+If you would rather any of it had not landed, `git revert -m 1 <the merge
+commit>` on a branch undoes it.
 
 The one finding worth repeating is from the chain session: the chain is **not**
 broken where it meets the sea. It crosses the surface at a shallow angle near
@@ -255,10 +291,10 @@ What was found there, so that you know what to expect:
   Both look deliberate and both are yours to publish when you want to. The
   cinematic was composed under `main`'s gold horizon; if you publish the mauve
   one, shot 1 and shot 3 will want another look.
-- `scenes/prototype/intro/home_island.tscn` is touched too, by the village
-  dressing: the bunting, the flower clusters and the painted pots are placed in
-  it. If you have dressed the village yourself since, that file will clash as
-  well.
+- `scenes/props/home/home_island.tscn` is touched too, by the village dressing:
+  the bunting, the flower clusters and the painted pots are placed in it. You
+  have nothing unpublished in it today, so it should come through cleanly; it
+  is only a clash risk if you dress the village yourself before updating.
 - `scenes/prototype/intro/home_waters.tscn` **is** touched by this work and
   could not be avoided: the shot cameras, the marks and the title all live in
   it. Every edit to it is additive - new nodes, new sub-resources, nothing

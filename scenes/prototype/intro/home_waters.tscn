@@ -1231,8 +1231,8 @@ far = 1200.0
 
 [node name="TwinArrives" type="Camera3D" parent="Shots" unique_id=1700000008 groups=["shots"]]
 editor_description = "Shot 8: over your shoulder as your twin comes down the path."
-transform = Transform3D(-0.82137, -0.114733, 0.558738, 0, 0.979561, 0.201146, -0.570396, 0.165215, -0.804582, 36.3, 3.15, 16)
-fov = 46.0
+transform = Transform3D(0.366525, -0.155188, 0.917375, 0, 0.985992, 0.166795, -0.930408, -0.0611346, 0.36139, 37.6, 2.8, 18.4)
+fov = 50.0
 far = 1200.0
 
 [node name="TogetherTwoShot" type="Camera3D" parent="Shots" unique_id=1700000009 groups=["shots"]]
@@ -1268,11 +1268,13 @@ editor_description = "Where your twin sits, on your left, facing the same way."
 transform = Transform3D(0.472284, -0.0369405, 0.880672, 0, 0.999121, 0.0419089, -0.881446, -0.0197929, 0.471869, 34.3, 1.65, 17.65)
 
 [node name="cine_path" type="Marker3D" parent="CinematicMarks" unique_id=1700001003 groups=["marks"]]
-editor_description = "Where your twin waits out of sight before they come down to you."
-transform = Transform3D(0.571923, -0.0542151, 0.818514, 0, 0.997814, 0.0660912, -0.820308, -0.037799, 0.570672, 32.5, 2.6, 21.5)
+editor_description = "Where your twin waits out of sight before they come along to you."
+transform = Transform3D(0.494361, -0.0323031, 0.868656, 0, 0.999309, 0.0371618, -0.869257, -0.0183713, 0.494019, 36.9, 1.6, 20.4)
 
 [node name="cine_stand" type="Marker3D" parent="CinematicMarks" unique_id=1700001004 groups=["marks"]]
-editor_description = "Where your twin stops when they reach you, before they sit down."
-transform = Transform3D(0.484763, -0.0372588, 0.873851, 0, 0.999092, 0.0425988, -0.874645, -0.0206503, 0.484323, 34.5, 1.7, 18.4)
+editor_description = "Where your twin stops when they reach you: just along the grass from
+     where you are sitting, facing you, before they sit down beside you. Keep
+     it clear of cine_seat - a walk that runs into someone stops there."
+transform = Transform3D(0.480666, -0.0349151, 0.876208, 0, 0.999207, 0.0398163, -0.876904, -0.0191384, 0.480285, 35.3, 1.6, 18.3)
 
 [editable path="Rowboat"]
