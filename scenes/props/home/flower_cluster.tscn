@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/flower_cluster.gd" id="1_flowers"]
+
+[node name="FlowerCluster" type="Node3D"]
+script = ExtResource("1_flowers")
+editor_description = "A clump of wild flowers of one colour (FlowerCluster): choose Kind (heather purple, foxglove pink, daisy white), Count, Radius and Height in the Inspector. They stand on the ground wherever you put it and move in the island's wind. Make a few clumps by a door or along a wall rather than scattering them evenly."

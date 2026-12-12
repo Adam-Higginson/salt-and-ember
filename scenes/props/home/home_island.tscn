@@ -40,6 +40,10 @@
 [ext_resource type="Script" path="res://scripts/terrain/island_wall.gd" id="38_4pimo"]
 [ext_resource type="Script" path="res://scripts/terrain/island_stream.gd" id="39_15r05"]
 [ext_resource type="Script" path="res://scripts/terrain/island_meadow.gd" id="40_33u2n"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/bunting.tscn" id="41_bunting"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="42_flowers"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/bunting_post.tscn" id="43_post"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/painted_pot.tscn" id="44_pot"]
 
 [sub_resource type="Curve3D" id="Curve3D_ggg4d"]
 _data = {
@@ -1172,3 +1176,205 @@ seed_value = 317
 script = ExtResource("40_33u2n")
 terrain = NodePath("../Terrain")
 per_square_metre = 0.301
+
+
+[node name="VillageDressing" type="Node3D" parent="."]
+editor_description = "Village dressing (opening-cinematic art pass): bunting, posts and clumps of wild flowers. Every piece is a reusable scene you can move, copy and tune in the Inspector."
+
+[node name="Flowers" type="Node3D" parent="VillageDressing"]
+
+[node name="Bunting" type="Node3D" parent="VillageDressing"]
+
+[node name="HeatherEast" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.6, 1.6, 21.0)
+kind = 0
+count = 130
+radius = 1.5
+height = 0.8
+seed_value = 11
+
+[node name="HeatherWest" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.8, 1.6, 22.0)
+kind = 0
+count = 110
+radius = 1.4
+height = 0.8
+seed_value = 12
+
+[node name="FoxgloveEast" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 1.6, 19.2)
+kind = 1
+count = 9
+radius = 0.55
+height = 1.15
+seed_value = 13
+
+[node name="FoxgloveWest" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.3, 1.6, 19.4)
+kind = 1
+count = 7
+radius = 0.5
+height = 1.05
+seed_value = 14
+
+[node name="DaisyFront" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.8, 1.6, 18.0)
+kind = 2
+count = 16
+radius = 0.9
+height = 0.55
+seed_value = 15
+
+[node name="DaisyWest" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.8, 1.6, 17.4)
+kind = 2
+count = 12
+radius = 0.8
+height = 0.55
+seed_value = 16
+
+[node name="DaisyPath" parent="VillageDressing/Flowers" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.5, 1.6, 18.0)
+kind = 2
+count = 12
+radius = 0.8
+height = 0.55
+seed_value = 17
+
+[node name="FrontEaves" parent="VillageDressing/Bunting" instance=ExtResource("41_bunting")]
+start = Vector3(46.9, 4.55, 19.0)
+end = Vector3(38.6, 4.55, 19.0)
+sag = 0.5
+flag_count = 10
+seed_value = 3
+
+[node name="PostEast" parent="VillageDressing/Bunting" instance=ExtResource("43_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.2, 1.6, 16.8)
+
+[node name="EastToPost" parent="VillageDressing/Bunting" instance=ExtResource("41_bunting")]
+start = Vector3(46.9, 4.5, 19.0)
+end = Vector3(50.2, 4.1, 16.8)
+sag = 0.5
+flag_count = 8
+seed_value = 5
+
+[node name="PotTeal" parent="VillageDressing" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.7, 1.62, 19.2)
+paint = Color(0.15, 0.42, 0.45, 1)
+
+[node name="PotOchre" parent="VillageDressing" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.5, 1.62, 19.2)
+paint = Color(0.8, 0.55, 0.1, 1)
+
+[node name="PotRust" parent="VillageDressing" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.2, 1.62, 18.9)
+paint = Color(0.58, 0.18, 0.12, 1)
+
+[node name="Cottage2Bunting" parent="Cottage2" instance=ExtResource("41_bunting")]
+start = Vector3(-3.05, 2.45, 3.0)
+end = Vector3(3.05, 2.45, 3.0)
+sag = 0.45
+flag_count = 9
+seed_value = 21
+
+[node name="Cottage2Foxglove" parent="Cottage2" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -2.26, 3.6)
+kind = 1
+count = 7
+radius = 0.5
+height = 1.05
+seed_value = 21
+
+[node name="Cottage2Heather" parent="Cottage2" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, -2.26, 3.9)
+kind = 0
+count = 100
+radius = 1.3
+height = 0.62
+seed_value = 22
+
+[node name="Cottage2Daisies" parent="Cottage2" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -2.26, 4.6)
+kind = 2
+count = 12
+radius = 0.8
+height = 0.5
+seed_value = 23
+
+[node name="Cottage3Bunting" parent="Cottage3" instance=ExtResource("41_bunting")]
+start = Vector3(-3.05, 2.45, 3.0)
+end = Vector3(3.05, 2.45, 3.0)
+sag = 0.45
+flag_count = 9
+seed_value = 31
+
+[node name="Cottage3Foxglove" parent="Cottage3" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -2.26, 3.6)
+kind = 1
+count = 7
+radius = 0.5
+height = 1.05
+seed_value = 31
+
+[node name="Cottage3Heather" parent="Cottage3" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, -2.26, 3.9)
+kind = 0
+count = 100
+radius = 1.3
+height = 0.62
+seed_value = 32
+
+[node name="Cottage3Daisies" parent="Cottage3" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -2.26, 4.6)
+kind = 2
+count = 12
+radius = 0.8
+height = 0.5
+seed_value = 33
+
+[node name="Cottage4Bunting" parent="Cottage4" instance=ExtResource("41_bunting")]
+start = Vector3(-3.05, 2.45, 3.0)
+end = Vector3(3.05, 2.45, 3.0)
+sag = 0.45
+flag_count = 9
+seed_value = 41
+
+[node name="Cottage4Foxglove" parent="Cottage4" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -2.26, 3.6)
+kind = 1
+count = 7
+radius = 0.5
+height = 1.05
+seed_value = 41
+
+[node name="Cottage4Heather" parent="Cottage4" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, -2.26, 3.9)
+kind = 0
+count = 100
+radius = 1.3
+height = 0.62
+seed_value = 42
+
+[node name="Cottage4Daisies" parent="Cottage4" instance=ExtResource("42_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -2.26, 4.6)
+kind = 2
+count = 12
+radius = 0.8
+height = 0.5
+seed_value = 43
+
+[node name="Cottage2PotTeal" parent="Cottage2" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -2.1, 3.3)
+paint = Color(0.15, 0.42, 0.45, 1)
+
+[node name="Cottage2PotOchre" parent="Cottage2" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, -2.1, 3.3)
+paint = Color(0.8, 0.55, 0.1, 1)
+
+[node name="Cottage3PotRust" parent="Cottage3" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -2.1, 3.3)
+paint = Color(0.58, 0.18, 0.12, 1)
+
+[node name="Cottage4PotTeal" parent="Cottage4" instance=ExtResource("44_pot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, -2.1, 3.3)
+paint = Color(0.15, 0.42, 0.45, 1)

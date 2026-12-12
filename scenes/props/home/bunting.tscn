@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/bunting.gd" id="1_bunting"]
+
+[node name="Bunting" type="Node3D"]
+script = ExtResource("1_bunting")
+editor_description = "A string of handmade bunting (Bunting): drag Start and End to the two places it is tied, change Sag, Flag Count, Colours, Sun Fade and Wind Strength in the Inspector. Moved by the island's wind in a vertex shader; no physics."
