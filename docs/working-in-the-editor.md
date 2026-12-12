@@ -722,7 +722,7 @@ A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 | Stage **Done When** | A flag, or several joined by `and` (see the table below). Empty means never done by itself |
 | Stage **Hint Target** | Where the lantern leans: a person's id (`fisherman`) or a mark's name |
 | Stage **On Done** | What happens then: give an item, set a flag, play a section, have the lantern speak |
-| Stage **Nudge** | What the lantern says if you dawdle: a moment in the quest's **Remarks** file |
+| Stage **Nudge** | What the lantern says if you dawdle: a moment in the quest's **Remarks** file. In a quest the boat waits for, he also says it (the first line under that moment) when you try the boat too soon |
 
 A stage can wait for more than your own flags:
 

@@ -185,7 +185,7 @@ func _physics_process(delta: float) -> void:
 func prompt() -> String:
 	if phase != Phase.ASHORE or _holding:
 		return ""
-	return "Row out" if is_ready() else "Get in the boat"
+	return "Row out" if is_ready() else "Look at the boat"
 
 
 ## Whether every stage of every quest the boat waits for is done.
@@ -275,14 +275,14 @@ func at_summit() -> bool:
 
 
 ## Tries to get in the boat: if the round is done, the lantern goes back on his
-## pole and the rowing begins; otherwise he says it isn't time. Returns whether
+## pole and the rowing begins; otherwise he says it isn't time, and what's left. Returns whether
 ## you got in.
 func board() -> bool:
 	if phase != Phase.ASHORE or _holding or _blend_camera != null:
 		return false
 	var left: Array[StringName] = missing()
 	if not left.is_empty():
-		_say_not_ready()
+		_say_not_ready(left)
 		refused.emit(left)
 		return false
 	_begin_boarding()
@@ -453,15 +453,49 @@ func _on_boarding_used(_who: Player3D) -> void:
 	board()
 
 
-func _say_not_ready() -> void:
+# You asked for the boat, so he always answers, over whatever he was saying:
+# not yet, and then what's left to do.
+func _say_not_ready(left: Array[StringName]) -> void:
 	var spirit: LanternSpirit = _spirit()
 	var speaker: Speaker = null
 	if spirit != null:
 		speaker = spirit.get_node_or_null("Voice") as Speaker
-	if speaker == null or speaker.is_busy():
+	if speaker == null:
 		return
-	for line: DialogueStep in HomeWaters.lines_for(NOT_READY):
+	speaker.hush()
+	for line: DialogueStep in HomeWaters.lines_for(NOT_READY) + _what_is_left(left):
 		speaker.say(line.text, Speaker.style_for(line.tag))
+
+
+# The dawdle line (a stage's Nudge) for the step to do next: of the quests the
+# boat waits for, highest priority first, the first one whose earliest missing
+# stage has such a line. Empty when none has, as while you wait for the bells.
+func _what_is_left(left: Array[StringName]) -> Array[DialogueStep]:
+	var quests: Array[Quest] = _gate_quests()
+	quests.sort_custom(func(a: Quest, b: Quest) -> bool: return a.priority > b.priority)
+	for quest: Quest in quests:
+		for stage: QuestStage in quest.stages:
+			if stage == null or stage.id not in left \
+					or Game.quests.is_stage_done(quest.id, stage.id) \
+					or stage.is_met(Game.dialogue):
+				continue
+			var lines: Array[DialogueStep] = _nudge_lines(quest, stage)
+			if not lines.is_empty():
+				return lines
+			# A later stage of this quest comes after this one: don't name it.
+			break
+	return []
+
+
+# The first of the lantern's lines for [param stage]'s Nudge that may be said.
+func _nudge_lines(quest: Quest, stage: QuestStage) -> Array[DialogueStep]:
+	if stage.nudge == &"" or quest.remarks == &"":
+		return []
+	for remark: Remark in DialogueLibrary.remarks(quest.remarks):
+		if remark.moment == stage.nudge and (remark.guard.is_empty()
+				or DialogueCondition.holds(remark.guard, Game.dialogue)):
+			return RemarkPlayback.lines_of(remark, Game.dialogue)
+	return []
 
 
 # You get in: the lantern goes back on his pole and the camera swings round to
