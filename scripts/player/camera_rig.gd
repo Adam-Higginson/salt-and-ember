@@ -134,6 +134,9 @@ var _shake: float = 0.0
 @onready var _camera: Camera3D = $Camera3D
 ## The camera's own field of view, given back after a Camera3D shot.
 @onready var _own_fov: float = _camera.fov
+## The camera's own attributes (depth of field and the rest), given back after
+## a Camera3D shot that brought its own.
+@onready var _own_attributes: CameraAttributes = _camera.attributes
 
 
 func _ready() -> void:
@@ -357,6 +360,7 @@ func _place_camera() -> void:
 	if shot == null:
 		_camera.global_transform = free
 		_camera.fov = _own_fov
+		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)
 	# The shot rides the ship, so read where it's drawn this frame.
@@ -368,6 +372,13 @@ func _place_camera() -> void:
 		var screen: Vector2 = get_viewport().get_visible_rect().size
 		shot_fov = vertical_fov(lens, screen.x / screen.y)
 	_camera.fov = lerpf(_own_fov, shot_fov, along)
+	# Attributes - depth of field above all - cannot be blended, so they swap
+	# at the half way point of a glide and at once on a cut.
+	var want: CameraAttributes = _own_attributes
+	if lens != null and lens.attributes != null and along >= 0.5:
+		want = lens.attributes
+	if _camera.attributes != want:
+		_camera.attributes = want
 
 
 # The shot being used or glided back from, or null on the free camera.

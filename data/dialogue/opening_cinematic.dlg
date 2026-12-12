@@ -53,6 +53,11 @@
 @place player cine_lookout
 @place twin cine_path
 @hide twin
+# The lantern spirit is not in the opening: you meet him later. He follows you
+# about, so in a close-up he hangs over your head wherever the camera stands,
+# which is how this was noticed. He comes back at the hand-over below, so the
+# game itself is unchanged.
+@hide lantern
 @music piano_intro 0
 @wait 2.75
 @start sunset_push_in
@@ -86,6 +91,10 @@
 # Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
 # steps, the flowers, the warm window.
 @shot cottage_details cut
+# The fisherman wanders, and he walks across this lens and stands over your
+# shoulder in the close-up later. He is out from here until the bell, where the
+# camera is up the hill and nobody sees him come back.
+@hide fisherman
 @start cottage_push
 @sync 64.00 9.55
 -> island_life
@@ -110,10 +119,6 @@
 # moment in the piece is at 90.1, and it lands here. Your twin calls at 96.5
 # and your eyes go first.
 @shot face_close cut
-# The fisherman stands just beyond your shoulder with an arm up, and in a
-# close-up that reads as somebody waving behind your head. He comes back at the
-# bell, where the camera is up the hill and nobody sees him come back.
-@hide fisherman
 # The twin comes back now, out behind the camera, so they are on their feet at
 # the top of the path ready to walk down in the next shot.
 @show twin
@@ -191,6 +196,7 @@
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
 @send twin home
+@show lantern
 @shot free
 @wait 1.8
 -> END
