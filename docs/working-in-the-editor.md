@@ -573,6 +573,7 @@ Scene: `scenes/props/home/home_island.tscn`.
 | Clear grass | Paint **Worn earth** or any other non-grass texture |
 | Move a tree, rock or cliff | Click it in the 3D view. W moves, E turns, R scales. It keeps its height over the ground |
 | Add a tree, rock or cliff | Drag a scene from `scenes/props/home/nature/` onto `Objects/Trees`, `Rocks` or `Cliffs`. Ctrl+D copies one |
+| Let one tree or rock be walked through | Click it and tick **Walk Through** under **Solid** in the Inspector. Trees and rocks stop you; pebbles and cliff pieces don't. **Solid Middle** and **Solid Half** set the trunk or body, in the model's own units |
 | Move a cottage or lamp | They are under the scene's root and under `Lamps` |
 | Reshape a path, wall or stream | `Lines` > `Paths`, `Walls` or `Stream`. Drag the points |
 | Sit a path into a hillside | Select it and press **Fit ground** in the Inspector. It carves the ground to the path, and Ctrl+Z undoes it. **Snap points to ground** moves the points instead of the ground |
@@ -817,6 +818,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
 - After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
