@@ -1,34 +1,17 @@
-[gd_resource type="Resource" script_class="Shop" format=3]
+[gd_resource type="Resource" script_class="Shop" format=3 uid="uid://cs3hopg3n3r4k"]
 
-[ext_resource type="Script" path="res://scripts/shop/shop.gd" id="1_shop"]
-[ext_resource type="Script" path="res://scripts/shop/shop_stock.gd" id="2_stock"]
-[ext_resource type="Script" path="res://scripts/story/quest/set_flag_action.gd" id="3_flag"]
-[ext_resource type="Script" path="res://scripts/story/quest/quest_action.gd" id="4_action"]
+[ext_resource type="Script" uid="uid://c2vshu3fgcwxi" path="res://scripts/shop/shop.gd" id="1_shop"]
+[ext_resource type="Script" uid="uid://078iw8q8hnyh" path="res://scripts/shop/shop_stock.gd" id="2_stock"]
+[ext_resource type="Script" uid="uid://blktxylti0wie" path="res://scripts/story/quest/set_flag_action.gd" id="3_flag"]
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="4_action"]
 
 [sub_resource type="Resource" id="OilBought"]
 script = ExtResource("3_flag")
 flag = &"home_oil"
-value = 1
 
 [sub_resource type="Resource" id="OilSpent"]
 script = ExtResource("3_flag")
 flag = &"home_spent_coin"
-value = 1
-
-[sub_resource type="Resource" id="LoafBought"]
-script = ExtResource("3_flag")
-flag = &"home_loaf"
-value = 1
-
-[sub_resource type="Resource" id="LoafSpent"]
-script = ExtResource("3_flag")
-flag = &"home_spent_coin"
-value = 1
-
-[sub_resource type="Resource" id="SpiceSpent"]
-script = ExtResource("3_flag")
-flag = &"home_spent_coin"
-value = 1
 
 [sub_resource type="Resource" id="Oil"]
 script = ExtResource("2_stock")
@@ -36,12 +19,24 @@ item = &"lamp_oil"
 price = 3
 on_bought = Array[ExtResource("4_action")]([SubResource("OilBought"), SubResource("OilSpent")])
 
+[sub_resource type="Resource" id="LoafBought"]
+script = ExtResource("3_flag")
+flag = &"home_loaf"
+
+[sub_resource type="Resource" id="LoafSpent"]
+script = ExtResource("3_flag")
+flag = &"home_spent_coin"
+
 [sub_resource type="Resource" id="Loaf"]
 script = ExtResource("2_stock")
 item = &"loaf"
 price = 2
 stock_count = 3
 on_bought = Array[ExtResource("4_action")]([SubResource("LoafBought"), SubResource("LoafSpent")])
+
+[sub_resource type="Resource" id="SpiceSpent"]
+script = ExtResource("3_flag")
+flag = &"home_spent_coin"
 
 [sub_resource type="Resource" id="Spice"]
 script = ExtResource("2_stock")
