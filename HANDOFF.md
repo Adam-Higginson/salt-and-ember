@@ -25,6 +25,11 @@ showed up as a framing that would not match the arithmetic.
 Not done: no video with sound - our tools save PNGs only. Skipping was read in
 `ClipCues` but not played. The user's workspace was never written to.
 
+12 December, from the user's own instructions that morning: no spoken lines over the music, both of them
+standing (nothing in the project sits - Sitting_Idle is not a sit), a lens pass
+on all thirteen shots (18-38 degrees, was 38-55), and a real fix for a cut to a
+clip-driven camera showing its settled framing for a frame first. PR #447.
+
 Merged to main: #435 `2a5ad132`, #434 `d577359d`, #436 `47eee26d`.
 
 Read first: `docs/cinematic/handover.md` (for the user),

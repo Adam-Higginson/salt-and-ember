@@ -368,7 +368,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 19.75),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(108, 5, 54), Vector3(138, 13, 68)]
+"values": [Vector3(112, 40, -57), Vector3(91, 34, -36)]
 }
 
 [sub_resource type="Animation" id="Animation_chain_drift"]
@@ -400,7 +400,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 11.25),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(37.55, 3.25, 20.9), Vector3(37.1, 3, 20.1)]
+"values": [Vector3(37.1, 3.4, 21.4), Vector3(36.37, 2.9, 19.61)]
 }
 
 [sub_resource type="Animation" id="Animation_cottage_push"]
@@ -432,7 +432,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 13.75),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(22, 16, 24), Vector3(19.8, 16.83, 26.48)]
+"values": [Vector3(35.6, 12.6, 29.8), Vector3(34, 12.2, 31)]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_titles"]
@@ -449,6 +449,24 @@ _data = {
 &"cottage_push": SubResource("Animation_cottage_push"),
 &"village_drift": SubResource("Animation_village_drift")
 }
+
+[sub_resource type="CameraAttributesPractical" id="Attr_CottageDetails"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 9.0
+dof_blur_far_transition = 5.0
+dof_blur_amount = 0.08
+
+[sub_resource type="CameraAttributesPractical" id="Attr_FaceClose"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 3.0
+dof_blur_far_transition = 2.5
+dof_blur_amount = 0.14
+
+[sub_resource type="CameraAttributesPractical" id="Attr_TogetherTwoShot"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 5.5
+dof_blur_far_transition = 4.0
+dof_blur_amount = 0.1
 
 [node name="HomeWaters" type="Node3D" unique_id=2003548309 node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk", "lantern")]
 lantern = NodePath("Rowboat/BowPole/Voice")
@@ -1230,91 +1248,112 @@ horizontal_alignment = 1
 vertical_alignment = 1
 script = ExtResource("100_logo_label")
 
+[node name="Buoy" type="Marker3D" parent="Buoy" groups=["marks"]]
+editor_description = "The mark 'buoy' (#453): the row stage leans the lantern here."
+
 [node name="ChainLow" type="Camera3D" parent="Shots" unique_id=1700000001 groups=["shots"]]
-editor_description = "Shot 2: the colossal chain, low over the water, running away to the beacon."
+editor_description = "Shot 2: the colossal chain, low over the water, running away to the beacon.
+     A long lens, so the links pile up on each other towards the sun."
 transform = Transform3D(0.982155, -0.0195443, 0.187054, 0, 0.994586, 0.103919, -0.188072, -0.102064, 0.976838, -2, 10, -20)
-fov = 55.0
+fov = 38.0
 far = 1200.0
 
 [node name="IslandReveal" type="Camera3D" parent="Shots" unique_id=1700000002 groups=["shots"]]
-editor_description = "Shot 3: the island reveal, where the title lands. The clip island_reveal_rise starts it low and close and lifts it to here."
-transform = Transform3D(0.540758, 0.00842316, 0.841136, 0, 0.99995, -0.0100135, -0.841178, 0.00541489, 0.54073, 138, 13, 68)
-fov = 55.0
+editor_description = "Shot 3: the island reveal, where the title lands. The island runs from about
+     x=-50 to x=50 and z=10 to z=100 and stands 40 metres at its summit, so this
+     holds the whole of it. The clip island_reveal_rise starts low on the water
+     and cranes up to here."
+transform = Transform3D(-0.707107, -0.108587, 0.698719, 0, 0.988139, 0.153565, -0.707107, 0.108587, -0.698719, 91, 34, -36)
+fov = 40.0
 far = 1200.0
 
 [node name="CottageDetails" type="Camera3D" parent="Shots" unique_id=1700000004 groups=["shots"]]
 editor_description = "Shot 4: the cottage's door, its window and the flowers and pots by it. The clip 'cottage_push' moves this one, so the Inspector shows where the push settles, not where it starts."
-transform = Transform3D(-0.707107, -0.0784599, -0.70274, 0, 0.993825, -0.110959, 0.707107, -0.0784599, -0.70274, 38.98, 2.76, 18.18)
-fov = 40.0
+transform = Transform3D(-0.707107, -0.0775437, -0.702842, 0, 0.993969, -0.109663, 0.707107, -0.0775437, -0.702842, 38.98, 2.76, 18.18)
+fov = 32.0
 far = 1200.0
+attributes = SubResource("Attr_CottageDetails")
 
 [node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000005 groups=["shots"]]
-editor_description = "Shot 5: the village climbing the hill, its chimneys going and its windows lit. The clip 'village_drift' moves this one past the near chimney, so the Inspector shows where the move settles, not where it starts."
-transform = Transform3D(-0.747409, 0.160608, 0.644658, 0, 0.970339, -0.241747, -0.664364, -0.180684, -0.725241, 19.8, 16.83, 26.48)
-fov = 50.0
-far = 1200.0
-
-[node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
-editor_description = "Shot 6: close behind you on the grass, the sunset in front of you. You fill the lower third; the sun and the chain are held above you. The clip seat_drift eases it in."
-transform = Transform3D(0.909688, -0.0489332, 0.412399, 0, 0.993034, 0.117828, -0.415292, -0.107187, 0.903351, 37.1, 3, 20.1)
-fov = 36.0
-far = 1200.0
-
-[node name="FaceClose" type="Camera3D" parent="Shots" unique_id=1700000007 groups=["shots"]]
-editor_description = "Shot 7: close on your face, side on, the sun across it and the sea behind."
-transform = Transform3D(0.302899, -0.0351796, -0.952373, -0, 0.999318, -0.0369137, 0.953023, 0.0111811, 0.302692, 34.11, 2.55, 17.61)
+editor_description = "Shot 5: village life - the gardener at the vegetable beds in the middle
+     ground, with Cottage2 and its bunting, flowers and pots behind. The
+     vegetable beds beside it and the gardener working them. The clip
+     'village_drift' moves this one, so the Inspector shows where it settles."
+transform = Transform3D(-0.499722, -0.169782, 0.849383, 0, 0.980602, 0.196011, -0.866186, 0.0979513, -0.490029, 34, 12.2, 31)
 fov = 38.0
 far = 1200.0
 
+[node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
+editor_description = "Shot 6: close behind you on the cliff, the sun straight ahead. The camera sits on the far side of you from the sun, so you are the subject and the sun is what you are looking at."
+transform = Transform3D(0.927563, 0.00344175, 0.37365, 0, 0.999958, -0.00921076, -0.373666, 0.00854357, 0.927524, 36.37, 2.9, 19.61)
+fov = 30.0
+far = 1200.0
+
+[node name="FaceClose" type="Camera3D" parent="Shots" unique_id=1700000007 groups=["shots"]]
+editor_description = "Shot 7: close on your face, side on, the sun across it and the sea behind.
+     A 26 degree lens: far enough back that the face is not distorted, with the sea behind thrown out of focus. It looks slightly down, which puts the head against the water rather than against the hanging lanterns."
+transform = Transform3D(0.476283, 0.0514553, -0.877785, -0, 0.998286, 0.058519, 0.879292, -0.0278716, 0.475467, 34.2, 3, 17.95)
+fov = 26.0
+far = 1200.0
+attributes = SubResource("Attr_FaceClose")
+
 [node name="TwinArrives" type="Camera3D" parent="Shots" unique_id=1700000008 groups=["shots"]]
-editor_description = "Shot 8: from behind and above on the grass, the sun dead ahead over the water. Your twin walks in past the lens from the right and stops at your left, so both of you and the whole sunset are in frame."
-transform = Transform3D(0.942428, -0.0502545, 0.330612, 0, 0.988644, 0.150278, -0.33441, -0.141626, 0.931725, 36.8, 3.4, 21.2)
+editor_description = "Shot 8: from behind and above, the sun dead ahead over the water. Your
+     twin walks in past the lens from the right and stops at your left, so both
+     of you and the whole sunset are in frame. This framing is #438's."
+transform = Transform3D(0.94271, -0.0500181, 0.329842, 0, 0.988697, 0.149928, -0.333613, -0.141339, 0.932054, 36.8, 3.4, 21.2)
 fov = 36.0
 far = 1200.0
 
 [node name="TogetherTwoShot" type="Camera3D" parent="Shots" unique_id=1700000009 groups=["shots"]]
-editor_description = "Shot 9: the two of them side on, the sun across their faces, the sea behind."
-transform = Transform3D(0.147392, 0.18831, -0.970987, -0, 0.981709, 0.19039, 0.989078, -0.0280619, 0.144696, 32.3, 3.1, 17.8)
-fov = 46.0
+editor_description = "Shot 9: the two of you three-quarters on with the sun on your faces, the
+     sea behind. The land rises to y=3.5 further west and drops to 0.9 just
+     here, so this camera stands over the slope down to the water."
+transform = Transform3D(-0.425797, 0, -0.904819, 0, 1, 0, 0.904819, 0, -0.425797, 32.3, 2.95, 16.3)
+fov = 32.0
 far = 1200.0
+attributes = SubResource("Attr_TogetherTwoShot")
 
 [node name="BellClose" type="Camera3D" parent="Shots" unique_id=1700000010 groups=["shots"]]
-editor_description = "Shot 10: the evening bell against the sky."
-transform = Transform3D(-0.591364, 0.247556, 0.767467, 0, 0.951714, -0.306987, -0.806405, -0.181541, -0.562809, 12, 30, 40)
-fov = 35.0
+editor_description = "Shot 10: the evening bell against the sky, from a little below and along."
+transform = Transform3D(-0.579207, 0.137883, 0.803435, 0, 0.985591, -0.169144, -0.81518, -0.0979695, -0.570862, 9, 30.4, 42.2)
+fov = 26.0
 far = 1200.0
 
 [node name="BeaconFar" type="Camera3D" parent="Shots" unique_id=1700000011 groups=["shots"]]
-editor_description = "Shot 11: the beacon, far out, waiting."
+editor_description = "Shot 11: the beacon, far out, waiting. The longest lens in the film, so the beacon and the islands behind it are as big as they can be."
 transform = Transform3D(0.950073, -0.00218293, 0.312019, 0, 0.999976, 0.00699595, -0.312027, -0.00664666, 0.95005, 34.6, 3, 15.8)
-fov = 28.0
+fov = 18.0
 far = 1200.0
 
 [node name="TimeToGo" type="Camera3D" parent="Shots" unique_id=1700000012 groups=["shots"]]
-editor_description = "Shot 12: your twin stands and calls you on."
-transform = Transform3D(0.175791, 0.251, -0.951891, -0, 0.966949, 0.254971, 0.984428, -0.0448215, 0.169981, 32.1, 3.5, 17.9)
-fov = 52.0
+editor_description = "Shot 12: your twin calls you on, the island edge under you both."
+transform = Transform3D(0.588986, -0.0110684, 0.808068, 0, 0.999906, 0.0136961, -0.808143, -0.00806679, 0.588931, 38.3, 2.95, 19.9)
+fov = 36.0
 far = 1200.0
 
-[node name="cine_seat" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
-editor_description = "Where you sit on the grass through the second half. You face the sunset."
+[node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
+editor_description = "Where you stand at the cliff edge through the second half, looking at
+     the sunset."
 transform = Transform3D(0.452025, -0.0355594, 0.891296, 0, 0.999205, 0.0398645, -0.892005, -0.0180198, 0.451665, 35.4, 1.6, 17.2)
 
-[node name="cine_seat_twin" type="Marker3D" parent="CinematicMarks" unique_id=1700001002 groups=["marks"]]
-editor_description = "Where your twin sits, on your left, facing the same way."
+[node name="cine_lookout_twin" type="Marker3D" parent="CinematicMarks" unique_id=1700001002 groups=["marks"]]
+editor_description = "Where your twin comes to stand, on your left, facing the same way."
 transform = Transform3D(0.472284, -0.0369405, 0.880672, 0, 0.999121, 0.0419089, -0.881446, -0.0197929, 0.471869, 34.3, 1.65, 17.65)
 
 [node name="cine_path" type="Marker3D" parent="CinematicMarks" unique_id=1700001003 groups=["marks"]]
 editor_description = "Where your twin waits out of sight before they come along to you."
-transform = Transform3D(0.874893, 0, 0.484316, 0, 1, 0, -0.484316, 0, 0.874893, 38.5, 1.6, 22.8)
+transform = Transform3D(0.494361, -0.0323031, 0.868656, 0, 0.999309, 0.0371618, -0.869257, -0.0183713, 0.494019, 36.9, 1.6, 20.4)
 
 [node name="cine_stand" type="Marker3D" parent="CinematicMarks" unique_id=1700001004 groups=["marks"]]
 editor_description = "Where your twin stops when they reach you: just along the grass from
-     where you are sitting, facing you, before they sit down beside you. Keep
-     it clear of cine_seat - a walk that runs into someone stops there."
-transform = Transform3D(0.447214, 0.0399601, -0.893534, 0, 0.999001, 0.0446767, 0.894427, -0.01998, 0.446767, 34.4, 1.65, 17.7)
+     where you are standing, facing you. Keep it clear of cine_lookout - a walk that runs into someone stops there."
+transform = Transform3D(0.480666, -0.0349151, 0.876208, 0, 0.999207, 0.0398163, -0.876904, -0.0191384, 0.480285, 35.3, 1.6, 18.3)
 
-[node name="Buoy" type="Marker3D" parent="Buoy" groups=["marks"]]
-editor_description = "The mark 'buoy' (#453): the row stage leans the lantern here."
+[node name="cine_gardener" type="Marker3D" parent="CinematicMarks" unique_id=1700001005 groups=["marks"]]
+editor_description = "Where the gardener stands for shot 5, at the end of the vegetable beds,
+     turned towards them. Without this they are wherever their routine has
+     taken them and the village shot can have nobody in it."
+transform = Transform3D(0.736674, -0.150981, 0.659178, 0, 0.974758, 0.223263, -0.676248, -0.164472, 0.718079, 29.5, 10.31, 33.5)
 
 [editable path="Rowboat"]

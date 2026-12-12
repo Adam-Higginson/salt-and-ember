@@ -356,12 +356,66 @@ func test_the_camera_sits_close_at_a_kid_s_shoulders() -> void:
 	assert_float(arm.spring_length).is_equal_approx(2.0, 0.001)
 
 
+# --- A shot's own lens settings ----------------------------------------------
+
+func test_a_held_camera_shot_lends_the_rig_its_attributes() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var shot: Camera3D = _add_shot_camera(rig)
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	await physics_ticks(runner, 2)
+
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 2)
+
+	# Depth of field lives on the attributes, so a shot that sets them has to
+	# have them reach the camera that is actually drawing.
+	assert_object(_camera_of(rig).attributes).is_same(shot.attributes)
+
+
+func test_the_rig_takes_its_own_attributes_back_when_the_shot_ends() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var shot: Camera3D = _add_shot_camera(rig)
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	var own: CameraAttributes = _camera_of(rig).attributes
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 2)
+
+	rig.release_shot(true)
+	await physics_ticks(runner, 2)
+
+	assert_object(_camera_of(rig).attributes).is_same(own)
+
+
+func test_a_shot_without_attributes_leaves_the_rigs_own_alone() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var shot: Camera3D = _add_shot_camera(rig)
+	shot.attributes = null
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	var own: CameraAttributes = _camera_of(rig).attributes
+
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 2)
+
+	assert_object(_camera_of(rig).attributes).is_same(own)
+
+
 func _rig_of(player: Player3D) -> CameraRig:
 	return player.get_node("CameraRig") as CameraRig
 
 
 func _camera_of(rig: CameraRig) -> Camera3D:
 	return rig.get_node("Camera3D") as Camera3D
+
+
+# A Camera3D shot 4 m up with depth of field of its own, as a cinematic shot
+# authored in the editor has.
+func _add_shot_camera(rig: CameraRig) -> Camera3D:
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "TestShot"
+	shot.attributes = CameraAttributesPractical.new()
+	rig.get_parent().get_parent().add_child(shot)
+	shot.global_position = Vector3(0, 4, 0)
+	return shot
 
 
 # A zone far from the player, so only direct enter_zone calls use it. Its

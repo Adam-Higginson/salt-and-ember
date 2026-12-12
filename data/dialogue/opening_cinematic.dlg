@@ -13,10 +13,10 @@
 # note is at 2.75, the first climax (where the title lands) at 44.2, the
 # biggest moment at 90.1, and the music resolves from 128.55 and is gone by 134.
 #
-# Lines are said with @say, never as plain dialogue cards, because a card waits
-# for a button press and every later cut would drift off the music. @say shows
-# the words for the seconds you give it and carries straight on, so the @wait
-# after it is what paces the line.
+# Nobody speaks. The music carries the scene and the two of them act with
+# their faces: @gaze, @blink and @mood. If you ever do want a line here, use
+# @say and not a plain dialogue card, because a card waits for a button press
+# and every later cut would drift off the music.
 #
 # Each shot ENDS with "@sync <the second the NEXT cut falls on> <how long this
 # shot holds without music>". @sync waits until the music itself has reached
@@ -50,17 +50,19 @@
 @fade out 0
 @shot sunset_low_and_wide cut
 # Everyone is put in place now, while the camera is far out at sea.
-@place player cine_seat
+@place player cine_lookout
 @place twin cine_path
 @hide twin
-@anim player Sitting_Enter hold
 @music piano_intro 0
 @wait 2.75
 @start sunset_push_in
-@anim player Sitting_Idle loop
-# Sitting_Idle bows the head a long way; looking ahead lifts it.
-@gaze player ahead 0.9
 @fade in 3.0
+# The lantern spirit is not in the opening: you meet him later. He follows you
+# about, so in a close-up he hangs over your head wherever the camera stands.
+# This is after the fade starts, not with the other @hide cues above, because
+# home_walk's _swap_to_spirit() shows him in the first frames and would undo an
+# earlier hide. He comes back at the hand-over, so the game is unchanged.
+@hide lantern
 @sync 21.25 15.5
 -> the_chain
 
@@ -90,6 +92,10 @@
 # Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
 # steps, the flowers, the warm window.
 @shot cottage_details cut
+# The fisherman wanders, and he walks across this lens and stands over your
+# shoulder in the close-up later. He is out from here until the bell, where the
+# camera is up the hill and nobody sees him come back.
+@hide fisherman
 @start cottage_push
 @sync 64.00 9.55
 -> island_life
@@ -97,6 +103,9 @@
 ~ island_life
 # Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
 @shot village_evening cut
+# The gardener is on a routine, so without this the village shot can have
+# nobody in it. @place holds them until @home hands the routine back.
+@place gardener cine_gardener
 @start village_drift
 @sync 77.75 13.75
 -> our_protagonist
@@ -114,10 +123,6 @@
 # moment in the piece is at 90.1, and it lands here. Your twin calls at 96.5
 # and your eyes go first.
 @shot face_close cut
-# The fisherman stands just beyond your shoulder with an arm up, and in a
-# close-up that reads as somebody waving behind your head. He comes back at the
-# bell, where the camera is up the hill and nobody sees him come back.
-@hide fisherman
 # The twin comes back now, out behind the camera, so they are on their feet at
 # the top of the path ready to walk down in the next shot.
 @show twin
@@ -125,7 +130,7 @@
 @wait 2.4
 @blink player
 @wait 5.1
-@say twin 2.4 Hey. You'll crick your neck.
+# Your twin calls from behind: no words, just your head coming round.
 @gaze player twin 0.35
 @wait 1.1
 @mood player smile 0.35 0.6
@@ -138,28 +143,26 @@
 @send twin cine_stand
 @mood twin smile 0.6 0.8
 @wait 1.2
-@say twin 2.6 Stew's on. You're wanted.
 @sync 110.25 8.7
 -> together
 
 ~ together
 # Shot 9, 110.25 to 123.60. The two of them, the sea behind. The second peak is
-# at 113.6 and the hardest note in the piece at 118.6, under the teasing.
+# at 113.6 and the hardest note in the piece at 118.6. Nobody speaks in this
+# film: the music carries it, and the two of them act with their faces.
 @shot together_two_shot cut
-@place twin cine_seat_twin
-@anim twin Sitting_Enter hold
+@place twin cine_lookout_twin
 @wait 1.4
-@anim twin Sitting_Idle loop
 @gaze twin player 0.4
-@say twin 2.6 You've been out here since the nets came in.
 @wait 3.4
 @gaze player twin 0.3
-@say player 2.4 I was counting the ships.
 @wait 2.9
-@say twin 2.8 Liar. You were counting the ones you can't see yet.
-@wait 3.3
+@mood twin smile 0.5 0.6
+@wait 1.4
+@blink player
+@wait 1.9
 @mood player smile 0.55 0.5
-@say player 2.2 ...Four of them.
+@gaze player ahead 0.5
 @sync 123.60 2.35
 -> evening_bell
 
@@ -167,9 +170,6 @@
 # Shot 10, 123.60 to 128.55. The bell against the evening sky, on the last loud
 # moment of the piece.
 @shot bell_close cut
-# The fisherman comes back here, where the camera is up the hill looking at the
-# bell and he is nowhere near the frame.
-@show fisherman
 @sound bell
 @sync 128.55 4.95
 -> beacon_awaits
@@ -186,10 +186,8 @@
 # Shot 12, 133.00 to 137.50. Your twin stands and calls you on. The music has
 # gone by now; this plays into the quiet.
 @shot time_to_go cut
-@anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
 @wait 1.0
-@say twin 2.6 Come on. It'll be dark soon.
 @sync 137.50 3.5
 -> gameplay
 
@@ -198,11 +196,16 @@
 # island is yours to walk around. @shot free hands the camera back with a glide;
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
-@anim player Sitting_Exit
 @send twin home
 # The film is staged in dusk and the errand starts in a paler sunset: ease the
 # light across the glide rather than letting it snap when the cutscene ends.
 @evening errand 3.5
+@home gardener
+# The fisherman and the lantern spirit both come back here, at the hand-over,
+# not during the film. His routine walked him into the front of shot 12 when
+# he was shown at the bell, filling a corner of the frame.
+@show fisherman
+@show lantern
 @shot free
 @wait 1.8
 -> END

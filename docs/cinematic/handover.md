@@ -91,8 +91,9 @@ in a script: the Director workspace you already have is the whole of it.
   Animation panel instead. Each clip ends on the camera's own authored
   position, so what you see in the Inspector is where that shot settles.
 - **The marks** are `Marker3D` nodes under `CinematicMarks`, in group `marks`.
-  `cine_seat` and `cine_seat_twin` are the two places on the grass, `cine_path`
-  is where your twin starts walking from, `cine_stand` is where they arrive.
+  `cine_lookout` and `cine_lookout_twin` are the two places on the grass,
+  `cine_path` is where your twin starts walking from, `cine_stand` is where
+  they arrive.
   Moving `cine_stand` moves where your twin ends up in shot 8, which is the
   quickest way to change that shot.
   A mark's blue arrow (−Z) is the way the person faces.
@@ -137,6 +138,25 @@ does not see it as one.
 Before `@sync`, the same measurement read +0.0, +2.0, +3.0, +3.1, +3.2 and
 +6.0: the picture fell steadily behind the music and never caught up.
 
+### The lenses
+
+Field of view in the Inspector, vertical degrees. Lower is a longer lens.
+
+| Shot | Fov | Why |
+|---|---|---|
+| 1 Beacon at sunset | 26 | the beacon large, the sun large behind it |
+| 2 The colossal chain | 38 | the links pile up on each other |
+| 3 Island reveal | 44 | the widest in the film, because the title sits in it |
+| 4 Details of home | 32 | close without distorting the doorway |
+| 5 Island life | 36 | the village stacked up the hill |
+| 6 Our protagonist | 30 | you small, the sun big |
+| 7 A moment of stillness | 26 | far enough back that a face is not bent |
+| 8 The twin arrives | 32 | |
+| 9 Together | 32 | a two-shot that holds both faces |
+| 10 The evening bell | 26 | |
+| 11 The beacon awaits | 18 | the longest lens here; the islands loom |
+| 12 Time to go | 36 | |
+
 ## 4. The cue sheet
 
 Seconds into `piano_intro`. The recording opens with 2.75 s of silence, so the
@@ -171,43 +191,63 @@ so.
 
 **The seven faults the first cut left, and what #438 did about them:**
 
-1. **Shot 8 (your twin arriving): fixed.** The camera now stands behind and above
-   you on the grass with the sun dead ahead; your twin starts further back
-   (`cine_path`), walks in past the lens and stops at your left
-   (`cine_stand`). Both of you, the sun, the chain and the lanterns are in
-   frame and the fisherman is not. Six framings were rendered against the old
-   one; the low ones sat inside the flower beds, so the camera is held up at
-   3.4 m.
-2. **You are small in shot 6: fixed.** The camera is now about three metres
-   behind you with a 36-degree lens and eases in (`seat_drift`); you fill the
-   lower third, the lantern post anchors the right, the sky and chain are above.
-3. **The sitting pose reads as hunched: improved, not cured.** The packs have
-   no other seated clip that is quiet (`Sitting_Talking_Loop` gestures), so your
-   head is lifted with `@gaze player ahead 0.9` from the first shot. The back is
-   still rounded in the close shots.
-4. **The light at the cut: the jump is gone, the lightness is not.** The film
-   ends in dusk and the errand starts in the paler sunset. `@evening errand 3.5`
-   now eases across the closing glide instead of snapping at the end. The
-   gameplay light itself is unchanged, so the island still ends up paler than
-   the film.
-5. **The pale sky bands: reduced.** `home_dusk_sky.tres` streak cover 0.45 to
-   0.2 and length 6 to 3.5.
-6. **The "white sign": it was the washing** (#442 found this too and its push-in
-   carries it out of frame; #438 also recolours it, so it is right either way). A cream piece of cloth hanging
-   square to the camera on the line by the cottage. The cloths are now faded
-   dyes with a darker hem and none is near white.
-7. **The chain at the waterline: checked, left alone.** Zoomed in, the last
-   links dip under with a foam rim; it reads as going under.
-
-8. **The fisherman wanders, and he is hidden for three shots because of it.**
-   He stood just beyond your shoulder in the close-up with an arm raised, which
-   read as somebody waving behind your head, so `@hide fisherman` takes him out
-   at shot 7 and `@show fisherman` brings him back at shot 10, where the camera
-   is up the hill at the bell and nobody sees him reappear. Putting him back
-   any earlier dropped him into the middle of shot 9, right above the two of
-   you: hiding and showing an islander does not leave them where they were.
-   Shots 7, 8 and 9 therefore have no villagers in them at all. (Not touched by #438.)
-
+1. **The lenses were the biggest single change.** Every shot had been composed
+   at 38 to 55 degrees vertical, which is wider than any lens a film would
+   use, and it is what made the whole thing read as a game. They are now 18 to
+   38. If a shot looks wrong to you, the field of view in the Inspector is the
+   first thing to try.
+2. **Nobody sits, and that is now a decision rather than a fault.**
+   `Sitting_Enter`, `Sitting_Idle` and `Sitting_Exit` all point at the same
+   Meshy file and it is not a sit: both of them were bent double in mid-air.
+   #438 kept the pose and lifted the head with `@gaze player ahead 0.9`; on 12
+   December you chose standing instead, so the pose and that gaze are gone. A
+   real sitting animation would need buying, and shots 6 to 9 would then want
+   re-staging around it.
+3. **Shot 8, your twin arriving, is #438's framing, not this branch's.** Both
+   were filmed side by side after the merge. #438's - from behind and above,
+   the sun dead ahead over the water, your twin walking in past the lens from
+   the right - puts the sun in frame and reads as a composed shot; the one
+   from this branch stood off their path and had neither. It is still not the
+   over-the-shoulder the art-direction brief asks for, which would want the
+   near shoulder in the foreground, but it is the best of the dozen framings
+   the two branches tried.
+4. **Shot 6 holds you as its subject now.** The camera is close behind you and
+   eases in (`seat_drift`); you fill the lower third, the lantern post anchors
+   the right, the sky and chain are above.
+5. **The standing idle is all they do.** They breathe and look about; nothing
+   is choreographed beyond the gaze, blink and mood cues. In shot 9 they stand
+   a little stiffly side by side.
+6. **The light at the cut: the jump is gone, the lightness is not.** The film
+   ends in dusk and the errand starts in the paler sunset. `@evening errand
+   3.5` eases across the closing glide instead of snapping at the end (#438).
+   The gameplay light itself is unchanged, so the island still ends up paler
+   than the film.
+7. **The pale sky bands: reduced** (#438). `home_dusk_sky.tres` streak cover
+   0.45 to 0.2 and length 6 to 3.5.
+8. **The "white sign" was the washing** (#438, #442). A cream cloth hanging
+   square to the camera on the line by the cottage. The cloths are faded dyes
+   with a darker hem now and none is near white.
+9. **The chain at the waterline: checked, left alone** (#438, #435). The last
+   links dip under with a foam rim; it reads as going under. Making it plunge
+   more steeply means changing `bottom` on the Chain node, which is yours.
+10. **The lantern spirit is out of the whole film.** He follows you about, so
+   in a close-up he hung over your head wherever the camera stood. The hide
+   has to come after the fade starts: `home_walk`'s `_swap_to_spirit()` shows
+   him in the first frames and silently undid an earlier one. He is back at
+   the hand-over, so the game is unchanged.
+11. **One cut lands 0.19 seconds late, every time.** The cut out of the bell
+   shot at 128.55 is consistently +0.19; the other ten are within 0.03. It is
+   the only shot with a `@sound` in it (`@sound bell`), which is the first
+   place I would look. It is consistent rather than random, so it is not
+   machine speed, and it could be compensated for by writing 128.36 in the
+   script - but that would be papering over whatever is actually late.
+12. **The fisherman wanders, and he is hidden for the whole film because of
+   it.** He walked across the lens of the cottage shot and stood with an arm
+   up behind your head in the close-up, and when he was shown again at the bell
+   his routine walked him into the front of shot 12, filling a corner. He comes
+   back at the hand-over now. The gardener is placed deliberately for shot 5
+   (`cine_gardener`), so that shot has someone in it; every other shot of the
+   island has no villagers at all.
 
 **Not done, and why:**
 
@@ -328,13 +368,15 @@ In the order I would do them:
 
 1. **Watch it once, straight through, with the sound on.** Everything below is
    from stills and a cut log. Nothing substitutes for sitting through it.
-2. **Look at shot 8 again.** It was re-staged twice tonight and is the shot I
-   am least happy with: your twin arrives, the frame holds both of you, but
-   there is no sunset in it. Shot 6's camera has the sun; borrowing its angle
-   is where I would start.
+2. **Look at shot 8 again.** It holds both of you with the sea behind, but it
+   has no sun in it. The trouble is that your twin walks in from the side the
+   sun is not on. Moving `cine_path` round to the seaward side, so they come
+   towards you out of the light, is where I would start.
 3. **A sitting pose that reads as resting rather than slumped,** which would
    lift shots 6, 7 and 9 together.
-4. **Then the small things:** the sign on the cottage wall, and whether the
+4. **A sitting animation**, if you want shots 6 to 9 sitting again. Nothing
+   in the project sits, and that is why they stand.
+5. **Then the small things:** the blank washing on the line, and whether the
    sun's rays want softening.
 
 What I deliberately did not do: build anything new to hold the cinematic. The
