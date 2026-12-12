@@ -145,7 +145,7 @@ func test_taking_the_short_way_home_hands_the_flame_back() -> void:
 func test_the_lantern_says_a_line_when_you_reach_the_lip_and_the_foot() -> void:
 	assert_bool(Quest.has_lines(&"home_long_way", &"lip")).is_true()
 	assert_bool(Quest.has_lines(&"home_long_way", &"down")).is_true()
-	assert_bool(Quest.has_lines(&"home_long_way", &"offer")).is_true()
+	assert_object(DialogueLibrary.find(&"home_long_offer")).is_not_null()
 
 
 func test_the_real_quest_has_no_problems() -> void:

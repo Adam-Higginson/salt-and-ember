@@ -1,0 +1,19 @@
+# The lantern offers the long way home (#465), at the head of the ridge path,
+# once the chain is done. A talk, so you can say no. First drafts: rewrite
+# freely. The walk itself is data/quests/home_long_way.tres.
+
+~ start
+lantern: Let's go home the long way, while there's light. Just you and me.
+lantern: No errand in it. Nothing to fetch. Shall we?
+- (Let's) -> offer_yes
+- (Not tonight) -> offer_no
+
+~ offer_yes
+lantern: Good. Up past the high cottage, then.
+-> END
+
+~ offer_no
+# Saying no closes the quest, so his flame never leads you up there.
+set quest.home_long_way.done
+lantern: Another evening, then. It isn't going anywhere.
+-> END

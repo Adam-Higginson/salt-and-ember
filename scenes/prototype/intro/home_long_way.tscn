@@ -1,10 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="1_trigger"]
-[ext_resource type="PackedScene" path="res://scenes/story/speech_spot.tscn" id="2_spot"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="3_hideout"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/forgotten_shrine.tscn" id="4_shrine"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/brass_cap.tscn" id="5_brass"]
+
+[sub_resource type="BoxShape3D" id="ZoneOffer"]
+size = Vector3(12, 5, 4)
 
 [sub_resource type="BoxShape3D" id="ZoneOut"]
 size = Vector3(6, 5, 6)
@@ -22,7 +24,7 @@ size = Vector3(6, 5, 6)
 size = Vector3(7, 5, 7)
 
 [node name="HomeLongWay" type="Node3D"]
-editor_description = "The long way home (#446): the ridge path from the summit round the north and east of the island and down the east flank to the jetty, over paths that were already there. The quest is data/quests/home_long_way.tres: its stages' lantern leans go to the marks below (Marker3Ds in group 'marks'; a mark's snake_case name is the stage's Hint Target) and each is done by the StoryTrigger beside it. Hideout, shrine and the brass cap are finds beside the route, not stages. The lantern's offer is the SpeechSpot at the head of the ridge path. 'Home' sets the quest's own done flag, so a player who took the short way down isn't led back by the flame."
+editor_description = "The long way home (#446): the ridge path from the summit round the north and east of the island and down the east flank to the jetty, over paths that were already there. The quest is data/quests/home_long_way.tres: its stages' lantern leans go to the marks below (Marker3Ds in group 'marks'; a mark's snake_case name is the stage's Hint Target) and each is done by the StoryTrigger beside it. Hideout, shrine and the brass cap are finds beside the route, not stages. The lantern's offer is the StoryTrigger 'Offer' at the head of the ridge path; saying no sets the quest's done flag. 'Home' sets the quest's own done flag, so a player who took the short way down isn't led back by the flame."
 
 [node name="Marks" type="Node3D" parent="."]
 
@@ -87,16 +89,15 @@ done = &"quest.home_long_way.done"
 [node name="Shape" parent="Triggers/Home" index="0"]
 shape = SubResource("ZoneHome")
 
-[node name="Offer" parent="." instance=ExtResource("2_spot")]
-editor_description = "The lantern's offer, once, as you come to the head of the ridge path after the chain."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 39.7, 76)
+[node name="Offer" parent="." instance=ExtResource("1_trigger")]
+editor_description = "The lantern's offer, once, as you come to the head of the ridge path after the chain: a talk with a yes and a no. It lies across the way to 'Out', so you are asked before you can set out."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 39.2, 74)
 id = &"long_way_offer"
-who = &"lantern"
-file = &"home_long_way"
-section = &"offer"
-only_if = &"home_chain and not home_long_out"
-radius = 6.0
-once = true
+cutscene = &"home_long_offer"
+requires = &"home_chain and not home_long_out and not quest.home_long_way.done"
+
+[node name="Shape" parent="Offer" index="0"]
+shape = SubResource("ZoneOffer")
 
 [node name="Hideout" parent="." instance=ExtResource("3_hideout")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39.2, 27.4, 80)
@@ -107,6 +108,7 @@ transform = Transform3D(0, 0, 1.6, 0, 1.6, 0, -1.6, 0, 0, 34.8, 28.5, 89.5)
 [node name="BrassCap" parent="." instance=ExtResource("5_brass")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 19.4, 67.2)
 
+[editable path="Offer"]
 [editable path="Triggers/Down"]
 [editable path="Triggers/Home"]
 [editable path="Triggers/Lip"]

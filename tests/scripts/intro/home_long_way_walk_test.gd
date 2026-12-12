@@ -104,3 +104,41 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 				as InteractionDetector3D
 		assert_str(detector.interact_prompt()).override_failure_message(
 				"wrong prompt at %s" % find.id).is_equal(find.prompt())
+
+
+# Comes to the head of the ridge path with the chain done, and gives reply
+# [param reply] (0 yes, 1 not tonight) to the lantern's offer.
+func _answer_the_offer(reply: int) -> void:
+	Game.dialogue.set_flag(&"home_chain")
+	var conversation: Conversation = _walk.conversation
+	var offered: Array[bool] = [false]
+	conversation.choices_offered.connect(func() -> void: offered[0] = true)
+	place_player_3d(_runner, Vector3(7.5, 40.5, 73.0))
+	await physics_ticks(_runner, 20)
+	assert_bool(conversation.is_active()).is_true()
+	for i: int in 60:
+		if not conversation.is_active():
+			break
+		if offered[0]:
+			offered[0] = false
+			conversation.move_choice(reply - conversation.selected_choice())
+		conversation.press()
+		await physics_ticks(_runner, 4)
+	assert_bool(conversation.is_active()).is_false()
+
+
+func test_saying_no_to_the_offer_leaves_the_ridge_alone() -> void:
+	await _answer_the_offer(1)
+	assert_bool(Game.quests.is_done(&"home_long_way")).is_true()
+	# Walking up there anyway: he still doesn't lead.
+	Game.dialogue.set_flag(&"home_long_out")
+	assert_bool(Game.quests.is_active(&"home_long_way")).is_false()
+
+
+func test_saying_yes_to_the_offer_leaves_the_long_way_to_walk() -> void:
+	await _answer_the_offer(0)
+	assert_bool(Game.quests.is_active(&"home_long_way")).is_true()
+	assert_str(String(Game.quests.current_stage(&"home_long_way").id)).is_equal("set_out")
+	place_player_3d(_runner, Vector3(7.0, 40.5, 79.0))
+	await physics_ticks(_runner, 10)
+	assert_str(String(Game.quests.current_stage(&"home_long_way").id)).is_equal("ridge")
