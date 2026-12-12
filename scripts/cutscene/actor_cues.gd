@@ -69,6 +69,10 @@ const HOME: String = "home"
 ## How far [code]@watch[/code] turns a head when the script doesn't say: most of
 ## the way, so a bowed clip is answered without the neck looking locked.
 const LOOK_FAR: float = 0.8
+## How long a head takes to settle when the script doesn't say. A head that
+## reaches its new angle in one frame reads as a machine, so the default is a
+## moment rather than nothing.
+const LOOK_SETTLE: float = 0.45
 
 ## The player, for [code]@place player ...[/code] and [code]@face ... player[/code].
 @export var player: Player3D
@@ -372,12 +376,15 @@ func _gaze(face: FacePerformer, args: PackedStringArray) -> void:
 # above whatever their clip has it doing. [code]@gaze[/code] moves the eyes in
 # the face and nothing else, so it can't answer a clip that bows the head: the
 # sitting clip drops it about forty degrees, and only this lifts it. The last
-# argument runs from the clip's own head (0) to looking straight at the
+# last-but-one argument runs from the clip's own head (0) to looking straight at the
 # target (1); the neck still stops where [member HeadLook.most] says.
 func _watch(actor: Node3D, args: PackedStringArray) -> void:
 	var how_far: float = LOOK_FAR
 	if args.size() > 2:
 		how_far = clampf(args[2].to_float(), 0.0, 1.0)
+	var settle: float = LOOK_SETTLE
+	if args.size() > 3:
+		settle = maxf(args[3].to_float(), 0.0)
 	var target: Node3D = find_mark(args[1])
 	if target == null:
 		target = find_actor(args[1])
@@ -387,7 +394,7 @@ func _watch(actor: Node3D, args: PackedStringArray) -> void:
 	var turned: bool = false
 	for model: CharacterModel in _models_of(actor):
 		model.watch = target
-		model.head_turn = how_far
+		model.turn_head(how_far, settle)
 		turned = true
 	if not turned:
 		warn("'%s' has no model with a head to turn" % actor.name)

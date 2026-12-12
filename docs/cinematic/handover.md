@@ -211,6 +211,14 @@ crane. A cutscene hands the head back at the end, like a pose.
 Use it wherever somebody sits: `Sitting_Idle` bows the head about **40 degrees**
 and `@gaze` cannot answer that, for the reason in the next section.
 
+**How fast it turns.** The fourth number is seconds to settle, easing in and
+out; leave it off and you get 0.45 s. It matters more than it sounds. The first
+version set the angle straight onto the modifier, so a head reached a
+forty-degree turn **in one frame** and the whole shot read as mechanical. In the
+two-shot the two turns are deliberately different speeds — she looks over in
+0.4 s, he has been staring at the sea and takes 0.8 s to come back, and both
+linger 1.1 s on the way out to it again — so it isn't one movement played twice.
+
 **Where it aims.** A person's node origin is at their feet, so the first version
 of this aimed one child's head at the ground in front of the other and the
 eyeline in the two-shot never landed. It now goes through

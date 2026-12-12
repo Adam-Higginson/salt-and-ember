@@ -176,6 +176,8 @@ func test_watch_turns_the_whole_head_towards_a_mark() -> void:
 	play_cutscene(_conversation, _player, "@watch player doorway 0.6\nheron: Hm.")
 
 	assert_object(model.watch).is_same(_marked("Doorway"))
+	# The turn eases, so let it finish before asking where the head got to.
+	model._process(ActorCues.LOOK_SETTLE + 0.1)
 	assert_float(model.head_turn).is_equal_approx(0.6, 0.001)
 
 
@@ -185,6 +187,7 @@ func test_watch_turns_most_of_the_way_when_the_script_gives_no_number() -> void:
 
 	play_cutscene(_conversation, _player, "@watch player doorway\nheron: Hm.")
 
+	model._process(ActorCues.LOOK_SETTLE + 0.1)
 	assert_float(model.head_turn).is_equal_approx(ActorCues.LOOK_FAR, 0.001)
 
 
@@ -206,6 +209,18 @@ func test_watching_nothing_warns_and_leaves_the_head_alone() -> void:
 	play_cutscene(_conversation, _player, "@watch player nowhere\nheron: Hm.")
 
 	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+
+
+func test_watch_settles_the_head_over_the_seconds_the_script_gives() -> void:
+	await _build()
+	var model: CharacterModel = _add_model()
+
+	play_cutscene(_conversation, _player, "@watch player doorway 0.8 0.5\nheron: Hm.")
+
+	# Given a time it eases, so it has not arrived the moment the cue runs.
+	assert_float(model.head_turn).is_less(0.8)
+	model._process(0.6)
+	assert_float(model.head_turn).is_equal_approx(0.8, 0.001)
 
 
 # A model under the player, so the head-turning cue has something to reach.

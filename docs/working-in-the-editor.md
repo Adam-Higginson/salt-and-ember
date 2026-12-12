@@ -609,7 +609,8 @@ twin: Evening.                   someone speaks
 @mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral
                                  (or auto); how strongly (0 to 1); seconds to get there
 @gaze twin player 0.2            the eyes look at someone, a mark, or ahead
-@watch twin player 0.8           the whole head turns to someone or a mark
+@watch twin player 0.8 0.5       the whole head turns to someone or a mark,
+                                 over that many seconds
 @blink twin                      a blink
 @break row 20.0                  the chain breaking (#229): hum_off, alarm, chain_falls,
                                  twin_runs, row, look_back, fog and end, each

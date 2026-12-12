@@ -310,6 +310,13 @@ const CHOP_CONTACT: float = 0.62
 		head_turn = clampf(value, 0.0, 1.0)
 		if _head != null:
 			_head.amount = head_turn
+## Where a turn started, where it is heading, how long it takes and how far
+## through it is (see [method turn_head]). Zero seconds means nothing is
+## turning and [member head_turn] is left alone.
+var _head_turn_from: float = 0.0
+var _head_turn_goal: float = 0.0
+var _head_turn_seconds: float = 0.0
+var _head_turn_gone: float = 0.0
 ## How much the legs hang as they do in water instead of standing: 0 the
 ## animation's own legs, 1 floating (see [FloatingLegs]).
 @export_range(0.0, 1.0) var afloat: float = 0.0:
@@ -431,6 +438,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Before the animator check: turning the head is a number easing towards
+	# another number, and has no reason to wait for a body that can animate.
+	if _head_turn_seconds > 0.0:
+		_head_turn_gone = minf(_head_turn_gone + delta, _head_turn_seconds)
+		head_turn = lerpf(_head_turn_from, _head_turn_goal,
+				smoothstep(0.0, 1.0, _head_turn_gone / _head_turn_seconds))
+		if _head_turn_gone >= _head_turn_seconds:
+			_head_turn_seconds = 0.0
 	if _animator == null:
 		return
 	plant_feet()
@@ -673,6 +688,22 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	_animator.speed_scale = 1.0
 	_animator.play(full, blend_seconds)
 	return true
+
+
+## Turns the head towards [member watch], from the clip's own head (0) to
+## looking straight at it (1), over [param seconds], easing in and out the way
+## a head does. A head that reaches its new angle in a single frame reads as a
+## machine, so give this a moment rather than setting [member head_turn].
+func turn_head(to: float, seconds: float = 0.0) -> void:
+	var goal: float = clampf(to, 0.0, 1.0)
+	if seconds <= 0.0:
+		_head_turn_seconds = 0.0
+		head_turn = goal
+		return
+	_head_turn_from = head_turn
+	_head_turn_goal = goal
+	_head_turn_seconds = seconds
+	_head_turn_gone = 0.0
 
 
 ## Gives the move driver the character back after [method direct].
