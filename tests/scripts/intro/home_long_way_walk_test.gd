@@ -103,4 +103,4 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 		var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
 				as InteractionDetector3D
 		assert_str(detector.interact_prompt()).override_failure_message(
-				"nothing to do at %s" % find.id).is_not_empty()
+				"wrong prompt at %s" % find.id).is_equal(find.prompt())
