@@ -23,7 +23,41 @@ extends Node3D
 ## turns straight away, so the camera follows smoothly and looking around
 ## never waits for a physics tick. It also turns with the floor the player
 ## stands on, so a turning ship doesn't swing the view round.
+##
+## Close in (#467), where a bank or a wall behind the player would shorten the
+## arm to nothing, the camera first rises over it ([member lift]): the arm is
+## tried at steeper tilts and the first that leaves [member lift_comfort]
+## metres wins. Where the arm is long enough the lift is zero and nothing
+## changes, and under a roof (below deck, indoors) the camera never rises. If the camera still ends up close, the player's meshes fade out
+## ([method fade_amount]) so it never fills the view with the back of a head.
+## People ([constant Crewmate.GROUP]) don't stop the arm at all: someone
+## standing behind the player is no wall. Instead one goes see-through while
+## they're between the camera and the player, and fades right out if the
+## camera ends up inside them.
 
+## The steps the camera rises over an obstacle by, in degrees, tried in order.
+const LIFT_STEP_DEGREES: float = 7.5
+## How far the camera can rise over an obstacle, in degrees.
+const LIFT_MAX_DEGREES: float = 45.0
+## A ceiling this close over the camera's pivot counts as a roof, in metres.
+const ROOF_METRES: float = 2.5
+## A lift that can't reach the comfort length is still taken if it gets the
+## camera this far out, in metres.
+const LIFT_WORTH: float = 0.7
+## How far above a person's feet the camera can still be inside them, in metres.
+const PERSON_TALL: float = 2.1
+## And how far below them.
+const PERSON_BELOW: float = 0.3
+## A person this far to one side of the line from the player to the camera
+## hides nothing, in metres.
+const PERSON_CLEAR: float = 0.7
+## This close to the line they're squarely in the way.
+const PERSON_BLOCKING: float = 0.35
+## How far from the player towards the camera someone must be to count as in
+## the way, in metres.
+const PERSON_AHEAD: float = 0.3
+## How see-through someone in the way goes, 0 to 1: a ghost, not gone.
+const PERSON_SEE_THROUGH: float = 0.75
 ## How far the camera can tilt down, in degrees.
 const PITCH_MIN_DEGREES: float = -70.0
 ## How far the camera can tilt up, in degrees.
@@ -38,6 +72,20 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How high above the player's feet the camera orbits, in metres: about
 ## the kid's shoulders (#278; [constant PlayerLook.HEIGHT]).
 @export var height: float = 1.2
+## How long the arm must stay (up to its own length) before the camera rises
+## over whatever is behind the player, in metres. Shorter than this and it lifts.
+@export var lift_comfort: float = 1.2
+## How quickly the camera rises over an obstacle: higher is snappier.
+@export var lift_rise_ease: float = 10.0
+## How quickly it settles back once clear. Slow on purpose: a stair is a run
+## of small ledges, and a quick fall would make the camera bob on every step.
+@export var lift_fall_ease: float = 1.2
+## From this close to the player's head the player's meshes start to fade, in
+## metres. Kept just above [member fade_end]: a half-faded character shows the
+## eyes through the back of the head, so it should pass through quickly.
+@export var fade_start: float = 0.45
+## At this distance or closer the player is fully faded out, in metres.
+@export var fade_end: float = 0.35
 ## Seconds to glide between the free camera and a zone's fixed shot.
 @export var blend_seconds: float = 0.6
 ## The closest the free camera zooms in, in metres from the player.
@@ -107,6 +155,13 @@ var zoom: float = 5.0:
 	set(value):
 		zoom = clampf(value, zoom_min, zoom_max)
 
+## How far the camera has risen over an obstacle behind the player, in
+## radians (0 on open ground). The arm is tilted up by this, so the camera
+## looks down at the player from higher.
+var lift: float:
+	get:
+		return _lift
+
 ## Whether the camera is on a fixed shot (a zone's, or one being held), so
 ## it can't be turned.
 var is_fixed: bool:
@@ -126,6 +181,13 @@ var _last_shot: Node3D
 var _blend: float = 0.0
 ## How far the camera is being shaken, in metres, fading away.
 var _shake: float = 0.0
+## The eased lift in radians, see [member lift].
+var _lift: float = 0.0
+## The meshes that are faded (the player's or a person's), by instance id,
+## and what each one's transparency was.
+var _faded: Dictionary[int, float] = {}
+## The bodies of the people the arm passes through.
+var _people: Array[RID] = []
 
 @onready var _target: Node3D = get_parent() as Node3D
 @onready var _pitch: Node3D = $Pitch
@@ -146,7 +208,16 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _notification(what: int) -> void:
+	# Switched off or taken away (the player is, while rowing): the rig stops
+	# running, so nothing must be left faded behind it.
+	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_EXIT_TREE:
+		for id: int in _faded.keys():
+			_give_back(id)
+
+
 func _process(delta: float) -> void:
+	_pass_through_people()
 	# Fixed shots are framed by hand, so the camera can't be turned in them.
 	if is_fixed:
 		pass
@@ -162,9 +233,11 @@ func _process(delta: float) -> void:
 	# runs, because the step is 1 - e^(-ease * delta).
 	_arm.spring_length = lerpf(_arm.spring_length, zoom, 1.0 - exp(-zoom_ease * delta))
 	_follow_target()
+	_update_lift(delta)
 	_update_blend(delta)
 	_place_camera()
 	_apply_shake(delta)
+	_fade_near()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -303,6 +376,29 @@ static func blend_curve(t: float) -> float:
 	return smoothstep(0.0, 1.0, t)
 
 
+## How far the player fades out with the camera [param distance] metres from
+## the player's head: 0 (solid) at [param start] or further, 1 (gone) at
+## [param end] or closer, eased between.
+static func fade_amount(distance: float, start: float, end: float) -> float:
+	if start <= end:
+		return 1.0 if distance <= end else 0.0
+	return smoothstep(0.0, 1.0, (start - distance) / (start - end))
+
+
+## Which of the arm [param lengths] to rise to: the first (the least lift)
+## that is at least [param needed]. If none is, the longest, as long as it
+## reaches [param worth]; otherwise 0, because swinging up for a camera that
+## stays on top of the player only spoils the view (the fade covers it).
+static func first_clear(lengths: Array[float], needed: float, worth: float) -> int:
+	var best: int = 0
+	for i: int in lengths.size():
+		if lengths[i] >= needed:
+			return i
+		if lengths[i] > lengths[best]:
+			best = i
+	return best if lengths[best] >= worth else 0
+
+
 # Moves the rig above where the player is drawn this frame. With physics
 # interpolation on, that's part-way between the player's last two physics
 # positions, so the camera glides instead of stepping 60 times a second.
@@ -333,6 +429,158 @@ func _follow_target() -> void:
 	if _target == null:
 		return
 	global_position = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+
+
+# Rises over whatever shortens the arm, and settles back when it's clear.
+# The goal is worked out afresh each frame from level (never from the current
+# lift, so it can't feed back on itself), and the lift eases fast up and slow down.
+func _update_lift(delta: float) -> void:
+	# Shots and the lock-on camera are framed their own way.
+	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
+	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease
+	# Nothing to rise to (a negative goal): come down as fast as it went up,
+	# rather than hang there looking at the ground while pushed in close.
+	if goal < 0.0:
+		goal = 0.0
+		ease_rate = lift_rise_ease
+	_lift = lerpf(_lift, goal, 1.0 - exp(-ease_rate * delta))
+	# A lift already in place obeys the tilt limit too: look right down while
+	# raised and the two together still mustn't roll over the top.
+	_lift = minf(_lift, maxf(pitch - deg_to_rad(PITCH_MIN_DEGREES), 0.0))
+	if absf(_lift) < 0.0005:
+		_lift = 0.0
+	_arm.rotation.x = -_lift
+
+
+# How far up to tilt the arm, in radians: none if it's long enough as it is,
+# and -1 if it's short and no tilt is worth taking. Never under a roof, where
+# rising only turns a view over the shoulder into one from the ceiling.
+func _lift_goal() -> float:
+	var needed: float = minf(_arm.spring_length, lift_comfort)
+	if _arm.shape == null or needed <= 0.0 or _clear_length(0.0) >= needed:
+		return 0.0
+	if _is_roofed():
+		return -1.0
+	# The player's own tilt counts: together they never pass the tilt limit, so
+	# looking down with a wall behind can't roll the camera over the top.
+	var room: float = minf(LIFT_MAX_DEGREES, rad_to_deg(pitch) - PITCH_MIN_DEGREES)
+	var steps: int = maxi(floori(room / LIFT_STEP_DEGREES), 0)
+	var lengths: Array[float] = [_clear_length(0.0)]
+	for i: int in range(1, steps + 1):
+		lengths.append(_clear_length(deg_to_rad(LIFT_STEP_DEGREES * i)))
+	var step: int = first_clear(lengths, needed, LIFT_WORTH)
+	return deg_to_rad(LIFT_STEP_DEGREES * step) if step > 0 else -1.0
+
+
+# Whether there's a ceiling or a roof close over the player's head.
+func _is_roofed() -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			global_position, global_position + Vector3.UP * ROOF_METRES, _arm.collision_mask)
+	var body: CollisionObject3D = _target as CollisionObject3D
+	var unseen: Array[RID] = _people.duplicate()
+	if body != null:
+		unseen.append(body.get_rid())
+	query.exclude = unseen
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+# How far the arm would reach if it were tilted up by [param lifted] radians:
+# the same sphere cast the SpringArm3D makes, from the rig along the arm.
+func _clear_length(lifted: float) -> float:
+	var length: float = _arm.spring_length
+	var along: Vector3 = (_pitch.global_basis * Basis(Vector3.RIGHT, -lifted)) * Vector3.BACK
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _arm.shape
+	query.transform = Transform3D(Basis.IDENTITY, global_position)
+	query.motion = along * length
+	query.collision_mask = _arm.collision_mask
+	var unseen: Array[RID] = _people.duplicate()
+	var body: CollisionObject3D = _target as CollisionObject3D
+	if body != null:
+		unseen.append(body.get_rid())
+	query.exclude = unseen
+	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(query)
+	if hit.is_empty():
+		return length
+	return hit[0] * length
+
+
+# Keeps people out of the arm's way, taking in anyone who has turned up.
+func _pass_through_people() -> void:
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var body: CollisionObject3D = node as CollisionObject3D
+		if body != null and not _people.has(body.get_rid()):
+			_people.append(body.get_rid())
+			_arm.add_excluded_object(body.get_rid())
+
+
+# Fades what the camera has come too close to see past (the player, or a
+# person it is standing in) and gives back what it has left. Only while the
+# rig's camera is the one on screen: an opening shot or the rowing camera
+# frames its own view. Not on a held or zone shot, nor on the lock-on camera.
+func _fade_near() -> void:
+	var wanted: Dictionary[int, float] = {}
+	var shown: float = 0.0
+	if _camera.current and not is_locked():
+		shown = 1.0 - blend_curve(_blend)
+	if _target != null and shown > 0.0:
+		var eye: Vector3 = _free_spot.global_position
+		var amount: float = fade_amount(eye.distance_to(global_position), fade_start,
+				fade_end) * shown
+		# The body, and what's carried, so nothing is left hanging in the air.
+		_want_faded(wanted, _target.get_node_or_null(^"Model"), amount)
+		_want_faded(wanted, _target.get_node_or_null(^"CarriedStack"), amount)
+		for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+			var person: Node3D = node as Node3D
+			if person != null:
+				# Their body only: what they're saying stays readable.
+				_want_faded(wanted, person.get_node_or_null(^"Model"),
+						_person_fade(person, eye) * shown)
+	for id: int in _faded.keys():
+		if not wanted.has(id):
+			_give_back(id)
+	for id: int in wanted:
+		var mesh: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
+		if not _faded.has(id):
+			_faded[id] = mesh.transparency
+		mesh.transparency = lerpf(_faded[id], 1.0, wanted[id])
+
+
+# How far a person fades with the camera at [param eye]: all the way as it
+# gets inside them, and part way while they stand between it and the player.
+func _person_fade(person: Node3D, eye: Vector3) -> float:
+	var up: float = eye.y - person.global_position.y
+	var them: Vector2 = Vector2(person.global_position.x, person.global_position.z)
+	var seen_from: Vector2 = Vector2(eye.x, eye.z)
+	var amount: float = 0.0
+	if up >= -PERSON_BELOW and up <= PERSON_TALL:
+		amount = fade_amount(them.distance_to(seen_from), PERSON_CLEAR, PERSON_BLOCKING)
+	var head: Vector2 = Vector2(global_position.x, global_position.z)
+	var line: Vector2 = seen_from - head
+	var length: float = line.length()
+	if length < 0.01 or absf(person.global_position.y - _target.global_position.y) > PERSON_TALL:
+		return amount
+	# Only someone on the camera's side of the player, not one you're facing.
+	var along: float = (them - head).dot(line / length)
+	if along > PERSON_AHEAD and along < length:
+		var aside: float = absf((them - head).cross(line / length))
+		amount = maxf(amount, fade_amount(aside, PERSON_CLEAR, PERSON_BLOCKING)
+				* PERSON_SEE_THROUGH)
+	return amount
+
+
+func _want_faded(wanted: Dictionary[int, float], root: Node, amount: float) -> void:
+	if root == null or amount <= 0.0:
+		return
+	for node: Node in root.find_children("*", "GeometryInstance3D", true, false):
+		wanted[node.get_instance_id()] = amount
+
+
+func _give_back(id: int) -> void:
+	var mesh: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
+	if mesh != null:
+		mesh.transparency = _faded[id]
+	_faded.erase(id)
 
 
 func _update_blend(delta: float) -> void:
