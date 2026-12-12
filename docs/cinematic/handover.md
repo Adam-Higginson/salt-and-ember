@@ -211,17 +211,6 @@ so.
   not worth the night when a numbered contact sheet answers the same question.
   So: there is no video. The contact sheets are real and were produced from
   real playthroughs.
-- **Skipping was played, and it works.** Skipped at 45 seconds, in the middle
-  of the title: five seconds later the name is gone, the HUD is back, both of
-  you are standing, the camera is yours, and your twin says "There you are!
-  Come here a minute." It is the same state the cinematic leaves you in when
-  you watch it all the way through - the two frames are all but identical.
-  `film.gd --skip-at <seconds>` is how that was filmed, and it works on any
-  cutscene.
-
-  Worth knowing: **skipping is a one-second hold, not a press**
-  (`Conversation.SKIP_HOLD_SECONDS`). The first attempt tapped the button and
-  nothing happened at all, which is easy to mistake for a broken skip.
 - **No performance pass on the faces beyond gaze, blink and mood.** The twins
   look where they should and smile where they should; nothing is choreographed
   beyond that.
@@ -230,6 +219,16 @@ so.
 
 ### What was run, and what it said
 
+- **Skipping, played.** Skipped at 45 seconds, in the middle of the title: five
+  seconds later the name is gone, the HUD is back, both of you are standing,
+  the camera is yours, and your twin says "There you are! Come here a minute."
+  It is the same state the cinematic leaves you in when you watch it all the
+  way through - the two frames are all but identical. `film.gd --skip-at
+  <seconds>` is how that was filmed, and it works on any cutscene.
+
+  Worth knowing: **skipping is a one-second hold, not a press**
+  (`Conversation.SKIP_HOLD_SECONDS`). The first attempt tapped the button and
+  nothing happened at all, which is easy to mistake for a broken skip.
 - `./run_tests.sh` - the whole suite: **4031 cases, 0 failures**, including
   `code_standards_test`, which is the one that fails CI on an untyped variable
   or an unsafe cast.
