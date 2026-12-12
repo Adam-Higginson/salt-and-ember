@@ -192,7 +192,8 @@ so.
    the film.
 5. **The pale sky bands: reduced.** `home_dusk_sky.tres` streak cover 0.45 to
    0.2 and length 6 to 3.5.
-6. **The "white sign": it was the washing.** A cream piece of cloth hanging
+6. **The "white sign": it was the washing** (#442 found this too and its push-in
+   carries it out of frame; #438 also recolours it, so it is right either way). A cream piece of cloth hanging
    square to the camera on the line by the cottage. The cloths are now faded
    dyes with a darker hem and none is near white.
 7. **The chain at the waterline: checked, left alone.** Zoomed in, the last
@@ -205,28 +206,8 @@ so.
    is up the hill at the bell and nobody sees him reappear. Putting him back
    any earlier dropped him into the middle of shot 9, right above the two of
    you: hiding and showing an islander does not leave them where they were.
-<<<<<<< HEAD
    Shots 7, 8 and 9 therefore have no villagers in them at all. (Not touched by #438.)
 
-=======
-   Shots 7, 8 and 9 therefore have no villagers in them at all.
-5. **The evening gets lighter when the cinematic ends.** The film is staged in
-   a deep magenta dusk and the gameplay that follows is a paler, cooler
-   evening. Nothing is wrong - it is the same evening setting - but the change
-   is visible at the cut, and the cinematic's own light is the prettier of the
-   two.
-6. **The pale diagonal bands across the sky** are the sun's rays. In a still
-   they read as flat streaks rather than light, and they cross most of the
-   film.
-7. **A blank white rectangle hangs at the left of shot 4.** Closer frames show
-   it is washing on a line between two poles, not a sign: a flat white sheet
-   with no texture or sag on it. The push-in now carries it out of frame, but
-   it is there at the start of the shot.
-8. **The chain appears to stop at the waterline.** It does not: it meets the
-   sea at a shallow angle near z -90 and carries on underneath, which the
-   separate chain branch established. In shot 2 it now reads as going under
-   rather than ending, but it is worth a look.
->>>>>>> origin/main
 
 **Not done, and why:**
 
