@@ -18,7 +18,10 @@ func before_test() -> void:
 	_counter = shops.get_node("Counter3D") as ShopCounter
 	_counter.dialogue = _dialogue
 	_counter.pockets = _pockets
-	(shops.get_node("PurseChip") as PurseChip).pockets = _pockets
+	var chip: PurseChip = PurseChip.new()
+	chip.name = "PurseChip"
+	chip.pockets = _pockets
+	shops.add_child(chip)
 	_player.get_parent().add_child(shops)
 	scene_runner(_player.get_parent())
 

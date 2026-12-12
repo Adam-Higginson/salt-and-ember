@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="1_shops"]
+[ext_resource type="Script" path="res://ui/purse_chip.gd" id="11_chip"]
 [ext_resource type="PackedScene" path="res://scenes/story/interaction_point.tscn" id="6_point"]
 [ext_resource type="Script" path="res://scripts/story/quest/give_coins_action.gd" id="7_coins"]
 [ext_resource type="Script" path="res://scripts/story/quest/quest_action.gd" id="8_action"]
@@ -78,4 +79,7 @@ id = &"playground_coins"
 prompt = "Pick up some coins"
 repeat = true
 actions = Array[ExtResource("8_action")]([SubResource("Coins")])
+[node name="PurseChip" type="CanvasLayer" parent="."]
+script = ExtResource("11_chip")
+
 [editable path="Story"]
