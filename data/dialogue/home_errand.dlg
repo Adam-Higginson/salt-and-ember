@@ -13,6 +13,7 @@
 #   got_herbs     you've picked both
 #   wrong_herb    you picked the gardener's beans and she's too far off to see
 #   hum           you've put a hand on the great chain at the summit
+#   chain_knock   the first time only: it knocked, far below (#440)
 #   bells         the sundown bells have rung: back to the cottage
 #   nudge_asked   you've done nothing for a while, and your twin's waiting
 #   nudge_fish    ...and there's still no fish
@@ -20,7 +21,8 @@
 #   nudge_chain   ...you haven't been up to the chain
 #   nudge_stew    ...the bells have gone and you're not at the cottage
 #
-# An ordinary evening: nothing is wrong. First drafts: rewrite freely.
+# An ordinary evening: nobody is worried, and the one knock down the chain
+# is waved away. First drafts: rewrite freely.
 
 ~ twin_calls [on twin_calls]
 twin: There you are! Come here a minute.
@@ -43,12 +45,17 @@ lantern: Herbs! Don't squash them in your pocket this time.
 ~ wrong_herb [on wrong_herb]
 lantern: Those are beans. She'll know. She always knows.
 
+? not home_chain
 ~ hum_1 [on hum]
 lantern: Hand flat. Feel that? That's us, being held on to.
 lantern: All night long, that. Even when nobody's listening.
 
+? home_chain
 ~ hum_2 [on hum]
 lantern: Still humming. Good chain.
+
+~ chain_knock [on chain_knock]
+lantern: Only the sea. Having a tug.
 
 ~ bells_1 [on bells]
 lantern: That's the bells. Sundown.

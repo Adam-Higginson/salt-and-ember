@@ -25,6 +25,7 @@ flag home_asked Your twin has asked you to fetch the fish and herbs.
 flag home_fish The fish for the stew is caught.
 flag home_herbs The herbs for the stew are picked.
 flag home_chain You have put a hand on the chain.
+flag home_chain_knock The chain has knocked once, the first time you touched it (#440).
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
 flag home_long_out You have set out down the ridge path from the summit, the long way home.

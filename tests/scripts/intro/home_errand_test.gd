@@ -218,6 +218,65 @@ func test_the_hum_fades_once_you_step_away() -> void:
 	assert_bool(chain.is_humming).is_false()
 
 
+# --- The knock (#440) -------------------------------------------------------
+
+func _knock() -> ChainKnock:
+	var knock: ChainKnock = _world.get_node(^"Errand/SummitChain/ChainKnock") as ChainKnock
+	knock.delay = 0.2
+	knock.answer_delay = 0.2
+	return knock
+
+
+func test_the_chain_knocks_once_after_your_first_touch() -> void:
+	var chain: SummitChain = _world.get_node(^"Errand/SummitChain") as SummitChain
+	var knock: ChainKnock = _knock()
+	var knocks: Array[int] = [0]
+	knock.knocked.connect(func() -> void: knocks[0] += 1)
+	chain.touch(_walk.player)
+	# Set as the beat starts, so a save made before the knock never replays it.
+	assert_bool(Game.dialogue.is_set(ChainKnock.FLAG)).is_true()
+	assert_int(knocks[0]).is_equal(0)
+	assert_bool(await wait_for_signal(knock.heard, 2.0)).is_true()
+	assert_int(knocks[0]).is_equal(1)
+	# The hum carries on, and another touch brings no second knock.
+	assert_bool(chain.is_humming).is_true()
+	chain.touch(_walk.player)
+	await physics_ticks(_runner, 60)
+	assert_int(knocks[0]).is_equal(1)
+
+
+func test_a_restored_evening_does_not_knock_again() -> void:
+	var chain: SummitChain = _world.get_node(^"Errand/SummitChain") as SummitChain
+	var knock: ChainKnock = _knock()
+	var knocks: Array[int] = [0]
+	knock.knocked.connect(func() -> void: knocks[0] += 1)
+	Game.dialogue.set_flag(ChainKnock.FLAG)
+	chain.touch(_walk.player)
+	await physics_ticks(_runner, 60)
+	assert_int(knocks[0]).is_equal(0)
+
+
+func test_the_lantern_waves_the_knock_away() -> void:
+	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
+	spirit.visible = true
+	_knock().heard.emit()
+	assert_str(spirit.saying()).is_equal("Only the sea. Having a tug.")
+
+
+func test_the_first_touch_always_gets_the_first_touch_words() -> void:
+	var picker: RemarkPicker = RemarkPicker.new()
+	var lines: Array[Remark] = DialogueLibrary.remarks(&"home_errand")
+	var places: Dictionary[StringName, Vector3] = {&"lantern": Vector3.ZERO}
+	var state: DialogueState = DialogueState.new()
+	for _try: int in 30:
+		var picked: Remark = picker.pick(lines, places, state, 0.0, &"hum")
+		assert_str(picked.key).contains("hum_1")
+	state.set_flag(&"home_chain")
+	for _try: int in 30:
+		var picked: Remark = picker.pick(lines, places, state, 0.0, &"hum")
+		assert_str(picked.key).contains("hum_2")
+
+
 # --- The bells --------------------------------------------------------------
 
 func test_the_bells_ring_once_the_round_is_done() -> void:

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/chain_knock.gd" id="1_knock"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/impactMetal_heavy_002.ogg" id="2_metal"]
+
+[node name="ChainKnock" type="Node3D"]
+editor_description = "The one small wrongness of the last evening (#440): a single knock far down the chain, the first time you touch it. Tune when, how loud (Volume Db) and how hard the controller tap (Tap Strength) here. Keep it easy to shrug off."
+script = ExtResource("1_knock")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="."]
+editor_description = "The knock's recording: swap the Stream for another sound. Volume and pitch are set on ChainKnock."
+stream = ExtResource("2_metal")
+unit_size = 6.0
