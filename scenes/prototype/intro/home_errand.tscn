@@ -12,15 +12,17 @@
 [ext_resource type="Script" path="res://scripts/cutscene/chest_cues.gd" id="10_cues"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/maximize_003.ogg" id="11_fanfare"]
 [ext_resource type="Script" path="res://scripts/story/quest/quest_guide.gd" id="12_guide"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/chain_knock.tscn" id="13_knock"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_chain"]
 radius = 1.6
 
-[node name="HomeErrand" type="Node" node_paths=PackedStringArray("herbs", "chain", "guide", "bell", "gift_cues")]
+[node name="HomeErrand" type="Node" node_paths=PackedStringArray("herbs", "chain", "knock", "guide", "bell", "gift_cues")]
 editor_description = "The last evening at home's main path (#297): the twin's ask, the fish, the herbs, a hand on the chain, the sundown bells. The stages, rewards and what the lantern says are the evening's quests in data/quests (#327, #465); this node does the island's own part (herbs, bells, the gardener's tease). Select it to see the bells and timings; its Walk is set where it's instanced in home_waters.tscn."
 script = ExtResource("1_errand")
 herbs = [NodePath("Herbs/Thyme"), NodePath("Herbs/Parsley"), NodePath("Herbs/BeanShoots")]
 chain = NodePath("SummitChain")
+knock = NodePath("SummitChain/ChainKnock")
 guide = NodePath("Guide")
 bell = NodePath("Bell")
 gift_cues = NodePath("GiftCues")
@@ -58,6 +60,8 @@ script = ExtResource("8_hum")
 
 [node name="SummitChain" type="Marker3D" parent="SummitChain" groups=["marks"]]
 editor_description = "The mark 'summit_chain' (#327): the quest's chain stage points the lantern here. It rides with the chain to the summit's post."
+
+[node name="ChainKnock" parent="SummitChain" instance=ExtResource("13_knock")]
 
 [node name="Guide" type="Node" parent="." node_paths=PackedStringArray("lead")]
 editor_description = "Points the lantern at what the leading quest wants next (#327), and nudges you if you dawdle. HomeErrand turns it on while you're on foot."

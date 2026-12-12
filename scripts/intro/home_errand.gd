@@ -48,6 +48,8 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 @export var herbs: Array[Gatherable3D] = []
 ## The top of the great chain at the summit.
 @export var chain: SummitChain
+## The single knock down the chain (#440): the lantern answers it.
+@export var knock: ChainKnock
 ## Points the lantern at what the quest wants next, and nudges: turned on while
 ## you're on foot.
 @export var guide: QuestGuide
@@ -86,6 +88,8 @@ func _ready() -> void:
 		chain.touched.connect(_on_chain_touched)
 		if chain.mooring == null and walk != null:
 			chain.mooring = walk.summit
+	if knock != null:
+		knock.heard.connect(_on_knock_heard)
 	if walk != null:
 		walk.came_ashore.connect(_on_came_ashore)
 		if gift_cues != null:
@@ -234,6 +238,10 @@ func _on_chain_touched() -> void:
 	_say(&"hum")
 	if not Game.dialogue.is_set(&"home_chain"):
 		Game.dialogue.set_flag(&"home_chain")
+
+
+func _on_knock_heard() -> void:
+	_say(&"chain_knock")
 
 
 func _on_came_ashore() -> void:

@@ -7,10 +7,11 @@ extends Node3D
 ## and touch it there it's something you know, and the break (#229) is that
 ## hum stopping.
 ##
-## Here nothing is wrong: the hum swells while your hand is on it, holds for
+## Here nothing is amiss with the hum: it swells while your hand is on it, holds for
 ## a few throbs, and once you step away it fades and stops (gently, unlike
 ## the break). [signal touched] is emitted every time you put your hand on
-## it; [HomeErrand] turns the first into the [code]home_chain[/code] flag.
+## it; [HomeErrand] turns the first into the [code]home_chain[/code] flag. A
+## [ChainKnock] under this node adds the one knock of the first time (#440).
 ##
 ## It stands wherever the mooring is: at [member hand_at] in [member
 ## mooring]'s own space (the foot of the iron post the chain runs from, at
@@ -67,6 +68,14 @@ func _physics_process(delta: float) -> void:
 			or _toucher.global_position.distance_to(global_position) > reach
 	if _held >= hold_seconds and away:
 		_fade_out()
+
+
+## Whether whoever touched it is still here with it: humming, not fading, and
+## within [member reach].
+func is_held() -> bool:
+	return _hum.is_humming and _fade == null and _toucher != null \
+			and is_instance_valid(_toucher) \
+			and _toucher.global_position.distance_to(global_position) <= reach
 
 
 ## What Interact would do: "Put a hand on the chain", or "" while it hums.
