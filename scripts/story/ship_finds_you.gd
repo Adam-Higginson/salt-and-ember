@@ -1,6 +1,6 @@
 class_name ShipFindsYou
 extends Node3D
-## The opening's fifth beat (#231): the ship finds you. After the rescue's
+## The opening's fourth beat (#231): the ship finds you. After the rescue's
 ## white you surface in the storm, clinging to your upturned rowboat with the
 ## lantern in your arms, barely lit. What's left of her name is on the bow. A
 ## bell tolls in the fog, and a big dark ship slides alongside with nobody
@@ -17,9 +17,9 @@ extends Node3D
 ## ([constant SECTIONS]), and it never waits for a button, because the ship is
 ## coming whatever you do (see [member approach_seconds]).
 ##
-## The flow manager (#232) calls [method begin] after the Grave's rescue
-## ([signal IntoTheGrave.finished]); until then set [member start_here] to
-## open the game on it. Its sounds are hooks: the script's
+## The opening flow (#232) calls [method begin] after the Grave's rescue
+## ([signal IntoTheGrave.finished], its "rescue" beat); to work on it alone,
+## set [member start_here] to open the game on it. Its sounds are hooks: the script's
 ## [code]@sound gasp[/code] and [code]@sound bell[/code], the ship's own bell
 ## ([member bell]), and the signals below. Without the recordings it's silent.
 

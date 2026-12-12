@@ -113,16 +113,16 @@ func test_the_last_beat_is_not_waited_on() -> void:
 	assert_array(_log).contains(["start last"])
 
 
-func test_the_default_beats_are_in_the_opening_order_with_one_not_built() -> void:
+func test_the_default_beats_are_in_the_opening_order_all_built() -> void:
 	var ids: Array[StringName] = []
 	var built: Array[StringName] = []
 	for beat: FlowBeat in OpeningFlow.default_beats():
 		ids.append(beat.id)
 		if beat.is_built():
 			built.append(beat.id)
-	assert_array(ids).is_equal([&"home_waters", &"sweep", &"grave", &"surfacing", &"awakening"])
-	# The break (#229) is built: home waters, the break, the Grave, then the ship.
-	assert_array(built).is_equal([&"home_waters", &"sweep", &"grave", &"awakening"])
+	assert_array(ids).is_equal([&"home_waters", &"sweep", &"grave", &"rescue"])
+	# Every beat is built: home waters, the break, the Grave, then the ship finds you.
+	assert_array(built).is_equal(ids)
 
 
 func test_the_flow_scene_has_a_fade_for_the_hand_overs() -> void:
@@ -177,6 +177,26 @@ func test_the_last_scene_stays_in_the_tree_when_the_flow_finishes() -> void:
 
 
 # A beat that logs its hooks and says it's done as soon as it's started.
+func test_the_rescue_beat_plays_the_ship_finding_you_and_the_nameboard_stays_out() -> void:
+	var rescue: FlowBeat = null
+	for beat: FlowBeat in OpeningFlow.default_beats():
+		if beat.id == &"rescue":
+			rescue = beat
+	assert_object(rescue).is_not_null()
+	var sea: Node = rescue.scene.instantiate()
+	rescue.prepare.call(sea)
+	auto_free(sea)
+	var runner: GdUnitSceneRunner = scene_runner(sea)
+	await physics_ticks(runner, 3)
+	var finds_you: ShipFindsYou = sea.get_node(^"ShipFindsYou") as ShipFindsYou
+	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.WAITING)
+	rescue.start.call(sea)
+	await physics_ticks(runner, 3)
+	# The rescue is on: she surfaces, and the nameboard's opening isn't also driving.
+	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.SURFACE)
+	assert_bool((sea.get_node(^"Opening") as Opening).is_playing).is_false()
+
+
 func _beat(id: StringName) -> FlowBeat:
 	var root: Node = Node.new()
 	root.set_script(STUB)
