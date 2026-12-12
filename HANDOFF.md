@@ -25,6 +25,8 @@ showed up as a framing that would not match the arithmetic.
 Not done: no video with sound - our tools save PNGs only. Skipping was read in
 `ClipCues` but not played. The user's workspace was never written to.
 
+Merged to main: #435 `2a5ad132`, #434 `d577359d`, #436 `47eee26d`.
+
 Read first: `docs/cinematic/handover.md` (for the user),
 `docs/cinematic/production.md` (backlog and what was learned the hard way),
 `docs/cinematic/brief.md` (the user's own words, kept verbatim).
