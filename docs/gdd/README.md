@@ -95,6 +95,15 @@ The new opening: rowing out to the chain, it breaks, the Grave of the Lanterns, 
 - The opening as intended (partly built)
   - The Unmooring (planned, #227 to #232; #227, #228, #230 and #231 built as greyboxes)
 
+## [The day the ships came](day-of-the-fleet.md)
+
+Planned opening. The twins spot the Returners and help the village prepare before the Fleet lands.
+
+- Six households
+- From the lookout to the landing
+- From the landing to the ship
+- Delivery and play checks
+
 ## [The last evening at home](last-evening.md)
 
 The ten minutes on foot on the home island before the Unmooring (built as the errand, #297): the twin, the fish stew, three islanders, the herbs, the chain and the bells.
