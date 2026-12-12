@@ -449,6 +449,30 @@ def recipe(old):
     return c
 
 
+def roof_tile(old):
+    """Rounded clay tiles in four courses, each lapping the one below, offset by
+    half a tile; it repeats both ways."""
+    c = Canvas(16, 16, 4, seed=29)
+    dark = pick(old, "darkest")
+    c.fill(dark)
+    # The lowest course first, so each course laps the one under it.
+    for j in range(4, -2, -1):
+        row = j % 4
+        for i in range(-1, 5):
+            x, y = i * 4 + 2 * (row % 2), j * 4
+            tone = colour(old, (x + 1) % 16, row * 4 + 1)
+
+            def tile(drop):
+                return c.rect(x + 0.15, y - 0.6 + drop, x + 3.85, y + 3.2 + drop) \
+                        | c.ellipse(x + 2.0, y + 3.2 + drop, 1.85, 0.9)
+
+            c.paint(tile(0.55), dark, 0.8)
+            c.paint(tile(0.0), tone)
+            c.paint(c.ellipse(x + 1.3, y + 2.0, 0.55, 1.5), numpy.minimum(tone * 1.14, 1.0), 0.6)
+    c.mottle(0.07, 3)
+    return c
+
+
 def rug(old):
     c = Canvas(48, 32, 4, seed=25)
     field, gold, dark = colour(old, 10, 14), colour(old, 5, 5), colour(old, 1, 1)
@@ -534,6 +558,7 @@ RECIPES = {
     "quilt_red": quilt,
     "rag_runner": rag_runner,
     "recipe": recipe,
+    "roof_tile": roof_tile,
     "rug": rug,
     "runner": runner,
     "ticking": ticking,
