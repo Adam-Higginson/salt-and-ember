@@ -1012,7 +1012,7 @@ far = 1200.0
 
 [node name="SunsetLowAndWide" type="Camera3D" parent="Shots" unique_id=1316838847 groups=["shots"]]
 transform = Transform3D(0.9160412, 0.02591302, 0.40024623, 0, 0.9979108, -0.06460744, -0.40108415, 0.059183076, 0.9141274, 0, 1.8, -109.15)
-fov = 26.0
+fov = 35.0
 metadata/title = "Sunset low and wide"
 
 [node name="Clips" type="AnimationPlayer" parent="." unique_id=501825371 groups=["clips"]]
@@ -1244,6 +1244,17 @@ text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
 script = ExtResource("100_logo_label")
+
+[node name="cine_seat" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
+editor_description = "Where you sit on the grass through the second half. You face the sunset."
+transform = Transform3D(0.452025, -0.0355594, 0.891296, 0, 0.999205, 0.0398645, -0.892005, -0.0180198, 0.451665, 35.4, 1.6, 17.2)
+
+[node name="cine_seat_twin" type="Marker3D" parent="CinematicMarks" unique_id=1700001002 groups=["marks"]]
+editor_description = "Where your twin sits, on your left, facing the same way."
+transform = Transform3D(0.472284, -0.0369405, 0.880672, 0, 0.999121, 0.0419089, -0.881446, -0.0197929, 0.471869, 34.3, 1.65, 17.65)
+
+[node name="Buoy" type="Marker3D" parent="Buoy" groups=["marks"]]
+editor_description = "The mark 'buoy' (#453): the row stage leans the lantern here."
 
 [node name="ChainLow" type="Camera3D" parent="Shots" unique_id=1700000001 groups=["shots"]]
 editor_description = "Shot 2: the colossal chain, low over the water, running away to the beacon.

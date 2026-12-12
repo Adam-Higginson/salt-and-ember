@@ -8,6 +8,9 @@ extends CanvasLayer
 ## Display only: it listens to [signal Pockets.coins_changed] and draws its
 ## label and panel in code.
 
+## The group every chip is in, so a shop window can hide them while it is open.
+const GROUP: StringName = &"purse_chips"
+
 ## How long it takes to fade in and to fade out, and how long it holds, in
 ## seconds.
 @export var fade_seconds: float = 0.25
@@ -29,6 +32,7 @@ var _tween: Tween = null
 
 func _ready() -> void:
 	layer = 20
+	add_to_group(GROUP)
 	if pockets == null:
 		pockets = Game.pockets
 	var box: StyleBoxFlat = StyleBoxFlat.new()

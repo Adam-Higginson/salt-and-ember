@@ -13,8 +13,17 @@ extends CueHandler
 ## (see [method EveningLight.step_for]). A script that means to change the
 ## evening for good should move the errand on instead.
 ##
+## [code]@evening errand 3.0[/code] hands the light back early, easing it over
+## those seconds to the step the errand is at. The opening cinematic is staged
+## in dusk, and the errand starts in a paler golden sunset: snapping between
+## them when the cutscene ends showed as a jump, so the film eases it across
+## its closing glide instead.
+##
 ## The names are the looks' labels in [code]data/art/evening[/code] and
 ## [code]dusk[/code] for the scene as it was built.
+
+## The name that means "whatever step the errand is at".
+const ERRAND: String = "errand"
 
 ## Whether a cue in this cutscene has borrowed the light.
 var _borrowed: bool = false
@@ -28,6 +37,11 @@ func _perform(_cue: StringName, args: PackedStringArray) -> void:
 	var light: EveningLight = _evening_light()
 	if light == null:
 		warn("@evening: this scene has no evening light")
+		return
+	if args[0] == ERRAND:
+		_borrowed = false
+		var seconds: float = args[1].to_float() if args.size() > 1 else 0.0
+		light.ease_to(EveningLight.step_for(Game.quests.done_count(light.quest)), seconds)
 		return
 	var step: int = light.step_named(args[0])
 	if step < 0:

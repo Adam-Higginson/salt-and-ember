@@ -1,0 +1,412 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_ship.tscn" id="120_far_ship"]
+[ext_resource type="Script" uid="uid://drxwxxy68hsp5" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_isle.tscn" id="121_far_isle"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="122_far_birds"]
+[ext_resource type="PackedScene" uid="uid://bwd5yxqtbxme3" path="res://scenes/props/home/home_island.tscn" id="14_island"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/buoy.tscn" id="23_buoy"]
+[ext_resource type="Environment" uid="uid://7godydbw43se" path="res://data/art/environments/home_dusk.tres" id="26_env"]
+[ext_resource type="Script" uid="uid://bj51tkylaalsd" path="res://scripts/art/painted_look.gd" id="27_painted"]
+[ext_resource type="Material" uid="uid://bpd8usk4wtr0q" path="res://assets/placeholder/materials/water_dusk.tres" id="28_water"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_spray.tscn" id="29_spray"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="2_sea"]
+[ext_resource type="Script" path="res://scripts/intro/bow_lantern.gd" id="37_bow_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/chain_hand.tscn" id="38_chain_hand"]
+[ext_resource type="Resource" uid="uid://dxkfnxbwot8g2" path="res://data/sea/dusk_swell.tres" id="3_swell"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/boat_wake.tscn" id="45_wake"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="4_boat"]
+[ext_resource type="Script" uid="uid://dwvyvp4go8g50" path="res://scripts/camera/follow_camera.gd" id="5_camera"]
+[ext_resource type="Script" uid="uid://fyg7qe5nlpli" path="res://scripts/intro/hanging_chain.gd" id="7_chain"]
+[ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="8_speaker"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/sound_bed.tscn" id="90_sound_bed"]
+[ext_resource type="Script" uid="uid://dlfl6gj4q16wv" path="res://scripts/wind/wind_streaks.gd" id="90_wind_streaks"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/lamp_reflections.tscn" id="92_lamp_reflections"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_islands.tscn" id="93_far_islands"]
+[ext_resource type="Script" uid="uid://d3vsbx3ep3x8u" path="res://scripts/terrain/sea_stacks.gd" id="94_sea_stacks"]
+[ext_resource type="Script" uid="uid://33c4v2n6w5oq" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
+[ext_resource type="Script" path="res://scripts/intro/the_break.gd" id="b_beat"]
+[ext_resource type="Script" path="res://scripts/sea/sea_current.gd" id="b_current"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/bell_tower.tscn" id="b_tower"]
+[ext_resource type="Script" path="res://scripts/dialogue/conversation.gd" id="b_talk"]
+[ext_resource type="Script" path="res://scripts/cutscene/sound_cues.gd" id="b_sounds"]
+[ext_resource type="Script" path="res://scripts/cutscene/wait_cues.gd" id="b_waits"]
+[ext_resource type="Script" path="res://scripts/cutscene/look_cues.gd" id="b_looks"]
+[ext_resource type="Script" path="res://scripts/cutscene/speech_cues.gd" id="b_speech"]
+[ext_resource type="Script" path="res://scripts/cutscene/break_cues.gd" id="b_break_cues"]
+[ext_resource type="PackedScene" path="res://ui/dialogue_box.tscn" id="b_box"]
+[ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="b_ring"]
+
+
+[sub_resource type="StandardMaterial3D" id="ChainRust"]
+albedo_color = Color(0.33, 0.17, 0.13, 1)
+metallic = 0.4
+roughness = 0.8
+
+[sub_resource type="PlaneMesh" id="FineSea"]
+size = Vector2(480, 480)
+subdivide_width = 400
+subdivide_depth = 400
+
+[sub_resource type="CapsuleMesh" id="TwinBody"]
+radius = 0.22
+height = 1.7
+
+[sub_resource type="StandardMaterial3D" id="TwinDark"]
+albedo_color = Color(0.16, 0.11, 0.12, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="LampGlow"]
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.3, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.22, 1)
+emission_energy_multiplier = 8.0
+
+[sub_resource type="SphereMesh" id="LampBead"]
+material = SubResource("LampGlow")
+radius = 0.36
+height = 0.72
+radial_segments = 12
+rings = 6
+
+
+[sub_resource type="Gradient" id="HaloGradient"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.72, 0.38, 1, 1, 0.5, 0.2, 0.35, 1, 0.4, 0.1, 0)
+
+[sub_resource type="GradientTexture2D" id="HaloTexture"]
+gradient = SubResource("HaloGradient")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="HaloMaterial"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_texture = SubResource("HaloTexture")
+billboard_mode = 1
+no_depth_test = true
+
+[sub_resource type="QuadMesh" id="HaloQuad"]
+material = SubResource("HaloMaterial")
+size = Vector2(10, 10)
+
+
+[node name="TheBreak" type="Node3D" node_paths=PackedStringArray("boat", "current", "camera", "sea", "world", "chain", "chain_hand", "buoy_lamp", "twin", "twin_from", "twin_to", "twin_lamp", "home_mark", "conversation", "dialogue_box", "ending")]
+script = ExtResource("b_beat")
+boat = NodePath("Rowboat")
+current = NodePath("Current")
+camera = NodePath("Camera")
+sea = NodePath("SeaSurface")
+world = NodePath("WorldEnvironment")
+chain = NodePath("Chain")
+chain_hand = NodePath("Buoy/ChainHand")
+buoy_lamp = NodePath("Buoy/Lamp")
+twin = NodePath("Twin")
+twin_from = NodePath("TwinFrom")
+twin_to = NodePath("TwinTo")
+twin_lamp = NodePath("Twin/Lamp/Light")
+home_mark = NodePath("TwinTo")
+conversation = NodePath("Story/Conversation")
+dialogue_box = NodePath("SpeechLayer/DialogueBox")
+ending = NodePath("Screen/Ending")
+
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("26_env")
+
+[node name="SkySun" type="DirectionalLight3D" parent="."]
+editor_description = "The sun the sky paints (#247): its disc and glow on the horizon and the light in the clouds, matching the sun path the sea paints (water_dusk's Sky Sun Direction). It lights nothing (Sky Mode: Sky Only); the island and the boat are lit by Sun, a little higher (#260)."
+transform = Transform3D(-0.92906178, 0.0045130443, -0.36989707, 0, 0.99992558, 0.012199903, 0.3699246, 0.011334464, -0.92899264, 0, 0, 0)
+light_color = Color(1, 0.78, 0.52, 1)
+light_energy = 1.1
+sky_mode = 2
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+editor_description = "The warm key light on the island and the boat (#260): about 15 degrees up, so ledges and terraces catch it, and about 40 degrees off HeroView's line, from its right, so it rakes across the island's sea-facing slopes and they read warm gold, with faces split into lit and shaded planes (#281). A pale gold (#FFD1A0), less red than the sky's sun, so the lamps read warmer. It isn't in the sky (Sky Mode: Light Only): SkySun is."
+transform = Transform3D(-0.8187346, 0.1476085, -0.55487424, 0, 0.96638995, 0.25708055, 0.5741722, 0.21048073, -0.79121685, 0, 0, 0)
+light_color = Color(1, 0.82, 0.63, 1)
+light_energy = 1.6
+shadow_enabled = true
+directional_shadow_max_distance = 250.0
+sky_mode = 1
+
+[node name="Fill" type="DirectionalLight3D" parent="."]
+editor_description = "A cool fill from the other side and above, so the faces the warm sun misses read blue-violet, not black (#260). No shadows of its own, and not in the sky."
+transform = Transform3D(0.7648422, -0.28021246, 0.58008397, 0, 0.90044713, 0.43496552, -0.64421767, -0.33268, 0.68869996, 0, 0, 0)
+light_color = Color(0.65, 0.7, 0.82, 1)
+light_energy = 0.65
+light_specular = 0.0
+sky_mode = 1
+
+[node name="SeaSurface" parent="." instance=ExtResource("2_sea")]
+material_override = ExtResource("28_water")
+mesh = SubResource("FineSea")
+settings = ExtResource("3_swell")
+hull_half = Vector2(0, 0)
+bow_reach = 0.0
+
+[node name="Skirt" type="MeshInstance3D" parent="SeaSurface"]
+editor_description = "The sea past FineSea's 480 m square (#318): a ring of coarse water out towards the horizon, built by SeaSkirt from its parent's plane, so from the summit the sea never ends in a straight edge. Its inner edge is the plane's edge point for point; its waves fade out over its first 160 m."
+cast_shadow = 0
+script = ExtResource("120_skirt")
+
+[node name="Rowboat" parent="." node_paths=PackedStringArray("current") instance=ExtResource("4_boat")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -13, 0, -108)
+current = NodePath("../Current")
+
+[node name="Lantern" parent="Rowboat/BowPole" index="2"]
+look_name = "bow_lantern"
+
+[node name="BoatWake" parent="Rowboat" instance=ExtResource("45_wake")]
+
+[node name="Voice" type="Marker3D" parent="Rowboat/BowPole"]
+position = Vector3(0, 0.35, 0)
+script = ExtResource("8_speaker")
+who = &"lantern"
+
+[node name="BowLantern" type="Node3D" parent="Rowboat/BowPole" node_paths=PackedStringArray("face", "light", "voice")]
+script = ExtResource("37_bow_lantern")
+face = NodePath("../Lantern")
+light = NodePath("../Light")
+voice = NodePath("../Voice")
+
+[node name="SeaSpray" parent="." node_paths=PackedStringArray("follow") instance=ExtResource("29_spray")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -108)
+follow = NodePath("../Rowboat")
+posts = PackedVector2Array(36.4, 4.5, 39.2, 4.5, 36.4, 8, 39.2, 8, 36.4, 11.5, 39.2, 11.5, 36.4, 15, 39.2, 15)
+
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 2.9, -101.5)
+current = true
+fov = 60.0
+far = 1200.0
+script = ExtResource("5_camera")
+target = NodePath("../Rowboat")
+
+[node name="Island" parent="." instance=ExtResource("14_island")]
+
+[node name="SoundBed" parent="." node_paths=PackedStringArray("boat") instance=ExtResource("90_sound_bed")]
+boat = NodePath("../Rowboat")
+
+[node name="Chain" type="MultiMeshInstance3D" parent="."]
+cast_shadow = 0
+script = ExtResource("7_chain")
+top = Vector3(-1.6, 48, 70)
+bottom = Vector3(-20, -5, -114)
+sag = 4.0
+link_length = 7.0
+thickness = 1.3
+iron = SubResource("ChainRust")
+link_model = "res://assets/third_party/meshy/chain_link/model/model.glb"
+
+[node name="Buoy" parent="." instance=ExtResource("23_buoy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -120)
+
+[node name="ChainHand" parent="Buoy" instance=ExtResource("38_chain_hand")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 5.3, 0)
+
+[node name="PaintedLook" type="Node" parent="."]
+editor_description = "The painted finish (#247). Depth-aware (#270): within about 12 m things are nearly clean (near_paint 0.08), and the brush grows to full and then 1.8 times by 60 m, so the jetty and the boat stay crisp and the island from the sea stays painted."
+script = ExtResource("27_painted")
+keep_scene_grade = true
+far_start = 12.0
+far_end = 60.0
+far_brush = 1.8
+haze_strength = 0.1
+haze_color = Color(0.45, 0.33, 0.55, 1)
+near_paint = 0.08
+paint_from = 12.0
+
+[node name="WindStreaks" type="Node3D" parent="."]
+script = ExtResource("90_wind_streaks")
+
+[node name="LampReflections" parent="." node_paths=PackedStringArray("sea") instance=ExtResource("92_lamp_reflections")]
+sea = NodePath("../SeaSurface")
+
+[node name="FarIslands" parent="." instance=ExtResource("93_far_islands")]
+
+[node name="FarWorld" type="Node3D" parent="."]
+editor_description = "The wider world beyond the home island, seen on the sunset shot's horizon: sailing ships, far islands and a sea arch, and seabirds. Every piece is its own node: move, turn, scale or recolour it, or switch it off with the eye. Ships and islands are far away, so the fog hazes them."
+
+[node name="Ships" type="Node3D" parent="FarWorld"]
+
+[node name="ShipLeft" parent="FarWorld/Ships" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -368.5, 0.2, -773.9)
+heading_degrees = 20
+hull_length = 24
+masts = 3
+speed = 0.28
+rock_seconds = 7.5
+
+[node name="ShipRight" parent="FarWorld/Ships" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95.4, 0.2, -600.0)
+heading_degrees = 296
+hull_length = 30
+masts = 3
+speed = 0.34
+sail_color = Color(0.95, 0.74, 0.58, 1)
+
+[node name="ShipTiny" parent="FarWorld/Ships" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -355.9, 0.2, -990.0)
+heading_degrees = 350
+hull_length = 20
+masts = 2
+speed = 0.22
+rock_seconds = 6.2
+
+[node name="Isles" type="Node3D" parent="FarWorld"]
+
+[node name="HillsLeft" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -517.4, 0, -905.9)
+width = 300
+height = 40
+peaks = 5
+seed_value = 3
+
+[node name="ArchRight" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.4, 0, -988.3)
+width = 280
+height = 48
+peaks = 3
+seed_value = 5
+arch = true
+
+[node name="IsleFaint" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -289.4, 0, -1118.5)
+width = 200
+height = 22
+peaks = 2
+seed_value = 7
+
+[node name="Seabirds" parent="FarWorld" instance=ExtResource("122_far_birds")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.6, 0, -243.8)
+
+[node name="SeaStacks" type="Node3D" parent="." node_paths=PackedStringArray("splashes")]
+editor_description = "Three rocks standing in the sea off the island's south-west shore, like the painting's (#275): built from the island's cliff pieces by SeaStacks, so they share its rock palette. They frame HeroView on the right and give the contact foam and splashes something to hit. Each stack is also a wall the boat can't row through. They are kept clear of the row from the jetty to the buoy (a test checks it)."
+script = ExtResource("94_sea_stacks")
+splashes = NodePath("../SeaSpray/Splashes")
+
+[node name="Stack1" type="Marker3D" parent="SeaStacks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -16)
+script = ExtResource("95_sea_stack")
+width = 9.0
+height = 14.0
+radius = 11.0
+
+[node name="Stack2" type="Marker3D" parent="SeaStacks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, -13)
+script = ExtResource("95_sea_stack")
+seed_value = 276
+radius = 8.5
+
+[node name="Stack3" type="Marker3D" parent="SeaStacks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -27)
+script = ExtResource("95_sea_stack")
+width = 4.5
+height = 5.0
+seed_value = 277
+radius = 7.0
+
+[node name="EveningLight" parent="." node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea", "sun_followers", "lamps_root", "cottages") instance=ExtResource("109_evening")]
+world = NodePath("../WorldEnvironment")
+sun = NodePath("../Sun")
+fill = NodePath("../Fill")
+sky_sun = NodePath("../SkySun")
+sea = NodePath("../SeaSurface")
+sun_followers = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
+lamps_root = NodePath("../Island/Lamps")
+cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
+
+[node name="Current" type="Node" parent="."]
+script = ExtResource("b_current")
+direction_degrees = 90.0
+speed = 4.0
+
+[node name="BellTower" parent="." instance=ExtResource("b_tower")]
+transform = Transform3D(-0.853, 0, -0.5219, 0, 1, 0, 0.5219, 0, -0.853, 4, 26.6, 46)
+
+[node name="TwinFrom" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Where your twin starts to run from: the shore end of the jetty, on the deck (#229)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 1.1, 14.4)
+
+[node name="TwinTo" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Where your twin stops: the jetty's end, with the lamp held up (#229). The camera looks back at this while home slides away."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 1.1, 4.7)
+
+[node name="Twin" type="Node3D" parent="."]
+editor_description = "Your twin, small and far, running to the jetty's end with a lamp (#229, last-evening.md). A dark greybox figure and a lamp: at this distance they are a moving point of light. Hidden until they run (@break twin_runs)."
+visible = false
+
+[node name="Body" type="MeshInstance3D" parent="Twin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+material_override = SubResource("TwinDark")
+mesh = SubResource("TwinBody")
+
+[node name="Lamp" type="MeshInstance3D" parent="Twin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.5, 0)
+cast_shadow = 0
+mesh = SubResource("LampBead")
+
+[node name="Halo" type="MeshInstance3D" parent="Twin/Lamp"]
+editor_description = "A soft glow round the lamp, so it still reads as a point of light a hundred metres off (#229)."
+cast_shadow = 0
+mesh = SubResource("HaloQuad")
+
+[node name="Light" type="OmniLight3D" parent="Twin/Lamp"]
+light_color = Color(1, 0.76, 0.42, 1)
+light_energy = 3.0
+omni_range = 9.0
+
+[node name="Story" type="Node" parent="."]
+
+[node name="Conversation" type="Node" parent="Story"]
+script = ExtResource("b_talk")
+
+[node name="SoundCues" type="Node" parent="Story"]
+script = ExtResource("b_sounds")
+
+[node name="Ring" type="AudioStreamPlayer" parent="Story/SoundCues"]
+stream = ExtResource("b_ring")
+volume_db = -6.0
+pitch_scale = 0.7
+
+[node name="WaitCues" type="Node" parent="Story"]
+script = ExtResource("b_waits")
+
+[node name="LookCues" type="Node" parent="Story"]
+script = ExtResource("b_looks")
+
+[node name="SpeechCues" type="Node" parent="Story"]
+script = ExtResource("b_speech")
+
+[node name="BreakCues" type="Node" parent="Story" node_paths=PackedStringArray("beat")]
+script = ExtResource("b_break_cues")
+beat = NodePath("../..")
+
+[node name="SpeechLayer" type="CanvasLayer" parent="."]
+layer = 17
+
+[node name="DialogueBox" parent="SpeechLayer" instance=ExtResource("b_box")]
+
+[node name="Screen" type="CanvasLayer" parent="."]
+layer = 21
+
+[node name="Ending" type="Label" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.12, 0.12, 0.16, 1)
+theme_override_font_sizes/font_size = 40
+text = "To be continued..."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[editable path="Rowboat"]

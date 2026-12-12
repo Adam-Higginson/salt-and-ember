@@ -137,6 +137,18 @@ the cottage, the bench and the sightline out to sea.
   Three of eleven first attempts were inside terrain, inside the cottage, or
   under the island. `tools/cinematic/ground.gd` answers "what is at (x, z) and
   how high is it" and turned guessing into measuring.
+- **Nor can a prop in the frame be identified by reasoning.** A lantern sat on
+  the protagonist's head in shot 7 through three re-framings, each aimed at a
+  different guess about which lantern it was. It was the lantern spirit, who
+  follows you and is in no scene file. `tools/cinematic/in_shot.gd` prints
+  everything inside a camera's frustum with its angle from the middle of the
+  frame, by name; it reads the saved scene, so anything a cue moves at run time
+  is listed where the scene puts it.
+- **A cue can be undone by game logic without a word of warning.** `@hide
+  lantern` ran at the top of the script and `home_walk`'s `_swap_to_spirit()`
+  set him visible again in the first frames. Nothing warned, because the cue
+  did find him and did hide him. If a cue looks ignored, grep for who else
+  writes that property before re-framing anything.
 - **`-s script` mode starts none of the project's autoloads.** A cutscene filmed
   that way does not run at all: the cues fail silently and the gameplay camera is
   what gets saved. `tools/cinematic/film.gd` is therefore a scene

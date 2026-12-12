@@ -610,6 +610,18 @@ twin: Evening.                   someone speaks
                                  (or auto); how strongly (0 to 1); seconds to get there
 @gaze twin player 0.2            the eyes look at someone, a mark, or ahead
 @blink twin                      a blink
+@break row 20.0                  the chain breaking (#229): hum_off, alarm, chain_falls,
+                                 twin_runs, row, look_back, fog and end, each
+                                 ending in seconds if it takes time. Only in
+                                 the_break.tscn
+@evening dusk                    the home island's evening light for this cutscene
+                                 (a look's label, or dusk); it goes back to the
+                                 errand's own light when the cutscene ends
+@evening errand 3.5              hand the light back early: ease it over 3.5
+                                 seconds to the step the errand is at. Unlike
+                                 the evening itself, this can ease back to an
+                                 earlier, paler step, so a dusk film can melt
+                                 into the sunset the player starts in
 set home_fish                    set a flag
 ? home_fish                      the next line only runs if this holds
 - (Ask about the tide) -> tide   a reply the player can pick
@@ -625,7 +637,8 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game (see "Free up F7 and F8"), or `run <file>` in the console |
 
-- **If a command does nothing on the home island:** fourteen of the forty-four commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **If a command does nothing on the home island:** fifteen of the forty-five commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **`@break` works only in `the_break.tscn`** (the chain breaking, #229): it directs one scene, so the home island skips it. To direct that beat, press F3 and pick "Home: the chain breaks", edit `data/dialogue/the_break.dlg` (the order and the lantern's words) and the `Twin`, `TwinFrom` and `TwinTo` nodes in the scene, then F8 or F3 again. The oars are given by `@break row N`: N seconds is how long the sea takes to take the steering. It must never feel like you failed to catch the chain, so keep a gap between the chain being gone and the oars, and keep the line "It's not us. It's the sea." while they are still rowing.
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
 - **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
@@ -742,6 +755,18 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 - **Islanders on the home island** still use their older routine, not schedules.
 - **An islander can wear an approved character (#421).** Instance `scenes/prototype/people/islander_cast.tscn` instead of `islander.tscn`, select its `Model/Character` node and drop the character's cast file (`data/characters/cast/<name>.tres`) into **Parts Override**. It then blinks, looks about and takes `@mood`, `@gaze` and `@blink`. Its idle, talk and errand animations are the clips listed in the cast file (`Whole Clips`), named in the islander's Animator and Routine as before; without the art the greybox shows. The fisherman and the bell ringer are set up this way; the gardener still uses her Meshy model.
 
+## Shops
+
+A shop is a file, like a quest. It lists what is for sale; a **counter** in a scene lets the player open it. Nothing here needs code.
+
+1. **Make the shop:** in the FileSystem dock, right-click `data/shops` > **New Resource** > **Shop**, save it as `bakery.tres`, and set its **Id** to `bakery` (the file's name).
+2. **Fill it in:** set a **Title**, and add rows to **Stock**. Each row is a **Shop Stock**: the **Item** (the name of a file in `data/items`, `loaf`), its **Price** in coins, **Stock Count** (-1 sells without end, otherwise how many ever), **Requires** (a flag that must hold before the row shows, `home_spice_seen`) and **On Bought** (what buying one does: the same Set Flag, Give Item and Lantern Says actions a quest stage uses). **Greeting** is an optional conversation, played once on the first visit.
+3. **Put the counter in a scene:** drag `scenes/story/shop_counter.tscn` in, move it to where the shopkeeper stands, and set its **Shop** to your file. A yellow triangle says what is wrong with the shop. `scenes/prototype/shops/home_shops.tscn` is a whole example (a greybox shopfront with a counter), made to be instanced into an island.
+4. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
+5. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file, a price under 1, a condition it can't read, or a flag that isn't in the registry.
+
+What has been sold is kept in the flags `shop.<shop>.<item>`, so it is saved with the voyage. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+
 ## Beats
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.
@@ -832,3 +857,4 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
+- **Shops:** no panel yet: a shop is made in the FileSystem dock and Inspector. Its window can't be previewed without playing. What you buy goes into your hands (or at your feet when they are full); there is no selling back, and no way yet for a shop's price to change with a flag.

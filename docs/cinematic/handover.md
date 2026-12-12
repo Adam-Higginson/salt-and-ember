@@ -189,54 +189,56 @@ and your twin rather than given to a logo.
 Everything here was seen, not assumed. Where a thing was not checked, it says
 so.
 
-**Things I would fix next, in the order they hurt:**
+**The seven faults the first cut left, and what #438 did about them:**
 
-1. **The lenses were the biggest single change, and they came last.** Every
-   shot had been composed at 38 to 55 degrees vertical, which is wider than
-   any lens a film would use, and it is what made the whole thing read as a
-   game. They are now 18 to 38. If a shot looks wrong to you, the field of
-   view in the Inspector is the first thing to try.
-2. **Nobody sits, because nothing in the project can.** `Sitting_Enter`,
-   `Sitting_Idle` and `Sitting_Exit` all point at the same Meshy file and it
-   is not a sit: both of them were bent double in mid-air with nothing under
-   them. They stand at the cliff edge instead. A real sitting animation would
-   need buying, which is yours to decide, and shots 6 to 9 would then want
+1. **The lenses were the biggest single change.** Every shot had been composed
+   at 38 to 55 degrees vertical, which is wider than any lens a film would
+   use, and it is what made the whole thing read as a game. They are now 18 to
+   38. If a shot looks wrong to you, the field of view in the Inspector is the
+   first thing to try.
+2. **Nobody sits, and that is now a decision rather than a fault.**
+   `Sitting_Enter`, `Sitting_Idle` and `Sitting_Exit` all point at the same
+   Meshy file and it is not a sit: both of them were bent double in mid-air.
+   #438 kept the pose and lifted the head with `@gaze player ahead 0.9`; on 12
+   December you chose standing instead, so the pose and that gaze are gone. A
+   real sitting animation would need buying, and shots 6 to 9 would then want
    re-staging around it.
-3. **Shot 8, your twin arriving, is the shot I am least happy with.** It has
-   been through ten framings. It now holds both of you with the sea behind,
-   which the earlier ones did not, but it has no sun in it and it is the one
-   shot that reads as a camera put somewhere rather than a shot composed. It
-   is the first thing I would look at.
-4. **You are small in shot 6.** The camera is far enough back to hold the whole
-   sunset, which is the point of the shot, but it leaves you as a figure at the
-   bottom of the frame rather than the subject.
+3. **Shot 8, your twin arriving, is still the shot I am least happy with.** It
+   has been through a dozen framings across two branches. It holds both of you
+   with the sea behind, but it is not the over-the-shoulder the art-direction
+   brief asks for, and it reads as a camera put somewhere rather than a shot
+   composed. It is the first thing I would look at. #438's framing of it, from
+   behind and above with the sun dead ahead, is in the history of this file
+   and is worth comparing against.
+4. **Shot 6 holds you as its subject now.** The camera is close behind you and
+   eases in (`seat_drift`); you fill the lower third, the lantern post anchors
+   the right, the sky and chain are above.
 5. **The standing idle is all they do.** They breathe and look about; nothing
    is choreographed beyond the gaze, blink and mood cues. In shot 9 they stand
    a little stiffly side by side.
-6. **The fisherman wanders, and he is hidden for three shots because of it.**
-   He stood just beyond your shoulder in the close-up with an arm raised, which
-   read as somebody waving behind your head, so `@hide fisherman` takes him out
-   at shot 7 and `@show fisherman` brings him back at shot 10, where the camera
-   is up the hill at the bell and nobody sees him reappear. Putting him back
-   any earlier dropped him into the middle of shot 9, right above the two of
-   you: hiding and showing an islander does not leave them where they were.
-   Shots 7, 8 and 9 therefore have no villagers in them at all.
-7. **The evening gets lighter when the cinematic ends.** The film is staged in
-   a deep magenta dusk and the gameplay that follows is a paler, cooler
-   evening. Nothing is wrong - it is the same evening setting - but the change
-   is visible at the cut, and the cinematic's own light is the prettier of the
-   two.
-8. **The pale diagonal bands across the sky** are the sun's rays. In a still
-   they read as flat streaks rather than light, and they cross most of the
-   film.
-9. **A blank white rectangle hangs at the left of shot 4.** Closer frames show
-   it is washing on a line between two poles, not a sign: a flat white sheet
-   with no texture or sag on it. The push-in now carries it out of frame, but
-   it is there at the start of the shot.
-10. **The chain appears to stop at the waterline.** It does not: it meets the
-   sea at a shallow angle near z -90 and carries on underneath, which the
-   separate chain branch established. In shot 2 it now reads as going under
-   rather than ending, but it is worth a look.
+6. **The light at the cut: the jump is gone, the lightness is not.** The film
+   ends in dusk and the errand starts in the paler sunset. `@evening errand
+   3.5` eases across the closing glide instead of snapping at the end (#438).
+   The gameplay light itself is unchanged, so the island still ends up paler
+   than the film.
+7. **The pale sky bands: reduced** (#438). `home_dusk_sky.tres` streak cover
+   0.45 to 0.2 and length 6 to 3.5.
+8. **The "white sign" was the washing** (#438, #442). A cream cloth hanging
+   square to the camera on the line by the cottage. The cloths are faded dyes
+   with a darker hem now and none is near white.
+9. **The chain at the waterline: checked, left alone** (#438, #435). The last
+   links dip under with a foam rim; it reads as going under. Making it plunge
+   more steeply means changing `bottom` on the Chain node, which is yours.
+10. **The lantern spirit is out of the whole film.** He follows you about, so
+   in a close-up he hung over your head wherever the camera stood. The hide
+   has to come after the fade starts: `home_walk`'s `_swap_to_spirit()` shows
+   him in the first frames and silently undid an earlier one. He is back at
+   the hand-over, so the game is unchanged.
+11. **The fisherman wanders, and he is hidden from shot 4 to shot 10 because
+   of it.** He walked across the lens of the cottage shot and stood with an arm
+   up behind your head in the close-up. The gardener is placed deliberately for
+   shot 5 (`cine_gardener`), so that shot has someone in it; shots 6 to 9 have
+   no villagers at all.
 
 **Not done, and why:**
 

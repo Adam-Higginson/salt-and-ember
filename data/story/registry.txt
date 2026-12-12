@@ -27,6 +27,16 @@ flag home_herbs The herbs for the stew are picked.
 flag home_chain You have put a hand on the chain.
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
+flag home_rowed_out You have got into the boat and set off from the jetty.
+flag home_at_buoy You have rowed out and tied up at the buoy.
+flag home_buoy_tended The buoy is tended.
+
+# ---- Home island: the general store (shops) ------------------------------
+flag home_oil You have bought lamp oil at the general store.
+flag home_loaf You have bought a loaf at the general store.
+flag home_spice_seen The shopkeeper has shown you the crate of spice.
+flag home_spent_coin You have spent a coin at a shop.
+flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<shop>.met is its greeting heard.
 
 # ---- Workshop: a place to try the editor workspace, not the game ------------
 flag home_workshop_met Your twin has welcomed you to the workshop.

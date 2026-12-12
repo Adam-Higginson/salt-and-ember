@@ -200,6 +200,9 @@
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
 @send twin home
+# The film is staged in dusk and the errand starts in a paler sunset: ease the
+# light across the glide rather than letting it snap when the cutscene ends.
+@evening errand 3.5
 @home gardener
 @show lantern
 @shot free

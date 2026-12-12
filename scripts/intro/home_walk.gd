@@ -472,6 +472,7 @@ func _end_swing() -> void:
 
 func _finish_boarding() -> void:
 	phase = Phase.ROWING
+	Game.dialogue.set_flag(&"home_rowed_out")
 	rowed_out.emit()
 
 
