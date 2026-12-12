@@ -150,3 +150,49 @@ func test_bells_that_could_never_ring_are_reported() -> void:
 	var problems: Array[String] = errand.bells_problems()
 	quest.starts_when = condition
 	assert_int(problems.size()).is_equal(1)
+
+
+# The long way set out on and left (#489): on the ridge stage, and it has not
+# been closed by the jetty path (an off-path walk, or a debug jump).
+func _leave_the_long_way_open(up_to_the_stew: bool) -> void:
+	Game.quests.start(&"home_errand")
+	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+			&"home_long_out"]:
+		Game.dialogue.set_flag(flag)
+	_ring_the_bells()
+	if up_to_the_stew:
+		Game.dialogue.set_flag(&"home_stew")
+	assert_str(String(Game.quests.current_stage(&"home_long_way").id)).is_equal("ridge")
+
+
+func test_after_the_stew_the_boat_leads_over_a_ridge_left_open() -> void:
+	_leave_the_long_way_open(true)
+	var here: Callable = func(_target: StringName) -> bool: return true
+	assert_str(String(Game.quests.lead_quest(here).id)).is_equal("home_last_light")
+
+
+func test_before_the_stew_the_ridge_still_leads() -> void:
+	_leave_the_long_way_open(false)
+	var here: Callable = func(_target: StringName) -> bool: return true
+	assert_str(String(Game.quests.lead_quest(here).id)).is_equal("home_long_way")
+
+
+func test_the_lantern_has_something_to_say_about_the_boat() -> void:
+	var quest: Quest = Game.quests.find(&"home_last_light")
+	var boat: QuestStage = quest.stages[0]
+	assert_str(String(boat.nudge)).is_equal("nudge_boat")
+	assert_bool(Quest.has_lines(quest.remarks, boat.nudge)).is_true()
+
+
+func test_the_lantern_stops_leading_from_the_moment_you_board() -> void:
+	await _open()
+	_leave_the_long_way_open(true)
+	var lead: Marker3D = _world.get_node(^"Errand/Guide/Lead") as Marker3D
+	_walk.phase = HomeWalk.Phase.ASHORE
+	await physics_ticks(_runner, 2)
+	assert_bool(lead.is_in_group(LanternSpirit.LEADS_TO_GROUP)).is_true()
+	# Rowing and the buoy have nowhere to point, so the ridge would be left to.
+	for phase: HomeWalk.Phase in [HomeWalk.Phase.BOARDING, HomeWalk.Phase.ROWING]:
+		_walk.phase = phase
+		await physics_ticks(_runner, 2)
+		assert_bool(lead.is_in_group(LanternSpirit.LEADS_TO_GROUP)).is_false()

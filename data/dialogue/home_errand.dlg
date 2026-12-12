@@ -19,6 +19,7 @@
 #   nudge_herbs   ...no herbs
 #   nudge_chain   ...you haven't been up to the chain
 #   nudge_stew    ...the bells have gone and you're not at the cottage
+#   nudge_boat    ...supper's made and you haven't gone down to the boat
 #
 # An ordinary evening: nothing is wrong. First drafts: rewrite freely.
 
@@ -83,3 +84,9 @@ lantern: The bells have gone. Stew, chain-tender!
 
 ~ nudge_stew_2 [on nudge_stew]
 lantern: Your twin will be wondering where you've got to.
+
+~ nudge_boat_1 [on nudge_boat]
+lantern: The boat's ready when you are.
+
+~ nudge_boat_2 [on nudge_boat]
+lantern: That buoy lamp won't light itself.
