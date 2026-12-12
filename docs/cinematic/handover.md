@@ -1,0 +1,338 @@
+# The opening cinematic: where it got to overnight
+
+Written through the night of 11–12 December 2026 and finished before 07:30.
+This is the honest account. Everything described here was rendered and looked
+at unless it says otherwise, and where something was reasoned about rather than
+seen, it says so in those words.
+
+The production backlog and the reasoning behind every timing are in
+`production.md` beside this file. The brief you wrote is kept verbatim in
+`brief.md`, because this session was compacted twice and needed to reread it.
+
+## 1. How to watch it
+
+The quickest way, in the editor:
+
+1. Open `scenes/prototype/intro/home_waters.tscn`.
+2. Go to the **Story** tab, pick the moment **Home: opening cinematic (draft)**
+   and play it. It runs about two and a half minutes and hands you the island
+   at the end.
+
+To jump to one shot, open `data/dialogue/opening_cinematic.dlg` in the Script
+panel, put the cursor in a section and use **Play this section**. The music
+cannot be started part-way through a track, so a single section plays silent
+and holds each shot for the fallback time written on its `@sync` line - the
+second number. That the fallback is taken when no music is playing has a test;
+the Script panel's own button was not exercised tonight, so if it misbehaves,
+that is where to look first.
+
+To get the pictures out of it without watching, there is a tool:
+
+```
+C:/Godot/godot.exe --path . res://tools/cinematic/film.tscn -- \
+    --scene res://scenes/prototype/intro/home_waters.tscn \
+    --beat res://data/beats/opening_cinematic.tres \
+    --size 1280x720 --log-cuts \
+    --at "4,14,22,28,34,40,44,48,52,56,60,65,70,77,82,88,92,97,102,107,110,115,119,124,128,132,137,141" \
+    --out <a folder outside the repo>
+```
+
+then
+
+```
+py -I tools/cinematic/contact_sheet.py <that folder> <out.png> \
+    --cue tools/cinematic/cues.txt
+```
+
+`--log-cuts` prints which second of the music each cut lands on, which is how
+the timing in this document was checked. `--skip-at <seconds>` holds the skip
+button at that moment, which is how the skip was checked.
+
+**Where the pictures are.** Two sheets were made from the last film and sent to
+you in the conversation: a contact sheet of all 28 frames with the track second
+and the shot on each, and a before-and-after of the three shots that were
+re-aimed. They are **not committed**. They are frames of the running game, so
+they contain the third-party art, and this repository is public; the commands
+above remake them in a minute. The frames themselves are in this session's
+scratchpad, which gets cleared, so if you want to keep a sheet, save it
+somewhere of your own.
+
+## 2. What is in it
+
+Thirteen shots, in order: the beacon at sunset; the colossal chain running away
+over the water; the island revealed as the camera rises, with the game's name
+over it; the small details of home; the village on the hill; you on the grass
+with the whole sunset in front of you; a close moment of stillness; your twin
+coming along the grass to fetch you; the two of you together, teasing; the evening bell; the
+beacon far out, waiting; your twin standing and calling you on; and then the
+camera glides back into yours and the island is yours to walk around.
+
+The whole of it is built out of the Director workspace you already have:
+cameras in a group, marks, a `.dlg` script, and timeline clips. No part of the
+opening is written into a script of its own, and nothing new was built to hold
+it except one cue, `@sync`, which is what makes the cuts land on the music;
+section 4 says how closely they do.
+
+## 3. Where each shot lives, and how to change it
+
+Everything is in `scenes/prototype/intro/home_waters.tscn` and
+`data/dialogue/opening_cinematic.dlg`. Nothing about the opening is hard-coded
+in a script: the Director workspace you already have is the whole of it.
+
+- **The shots** are `Camera3D` nodes under `Shots`, each in the group `shots`,
+  each with a line in its Inspector saying which shot it is. Move one in the
+  viewport and the cinematic uses the new framing next time it plays. To add
+  one, put a camera in the group and name it; `@shot <its_name_in_snake_case>`
+  picks it up.
+  **Four of them are driven by a clip and will ignore where you put them:**
+  `SunsetLowAndWide`, `ChainLow`, `IslandReveal` and `TwinSeatWide`. Each has a
+  timeline clip that moves it, and the clip's keys win. Change those in the
+  Animation panel instead. Each clip ends on the camera's own authored
+  position, so what you see in the Inspector is where that shot settles.
+- **The marks** are `Marker3D` nodes under `CinematicMarks`, in group `marks`.
+  `cine_seat` and `cine_seat_twin` are the two places on the grass, `cine_path`
+  is where your twin starts walking from, `cine_stand` is where they arrive.
+  Moving `cine_stand` moves where your twin ends up in shot 8, which is the
+  quickest way to change that shot.
+  A mark's blue arrow (−Z) is the way the person faces.
+- **The timing** is `data/dialogue/opening_cinematic.dlg`. Every shot ends on
+  an `@sync`, which is its cut, and the comment above each shot says which
+  seconds of the track it covers. To make a shot longer, change its `@sync` to
+  the second you want the next cut on. The cue sheet in section 4 is the same
+  list of numbers written out, so change that too or it will go stale.
+- **The camera moves** are timeline clips on the `Moves` AnimationPlayer:
+  `sunset_push_in`, `island_reveal_rise`, `chain_drift` and `seat_drift`. Open
+  one in the Animation panel to change how far or how slowly it goes.
+- **The title lettering** is `Screen/OpeningTitle`. It rests invisible; the
+  `opening_title` clip fades it up, holds it and takes it away. Move or resize
+  its `Name` child to move the words. That clip is on a player of its own,
+  `Titles`, because an AnimationPlayer plays one clip at a time: while it sat
+  on `Moves` beside the camera moves, bringing the name up stopped the reveal
+  camera rising.
+
+### How closely it actually lands
+
+Measured on the last film, with `film.gd --log-cuts` reading the music's own
+position:
+
+| Cut | Composed for | Landed on | Out by |
+|---|---|---|---|
+| 2 The chain | 21.25 | 21.42 | +0.17 |
+| 3 Island reveal | 34.70 | 34.73 | +0.03 |
+| 4 Details of home | 54.45 | 54.47 | +0.02 |
+| 5 Island life | 64.00 | 64.01 | +0.01 |
+| 6 Our protagonist | 77.75 | 77.77 | +0.02 |
+| 7 Stillness | 89.00 | 89.01 | +0.01 |
+| 8 The twin arrives | 100.35 | 100.36 | +0.01 |
+| 9 Together | 110.25 | 110.25 | 0.00 |
+| 10 The evening bell | 123.60 | 123.62 | +0.02 |
+| 11 The beacon awaits | 128.55 | 128.57 | +0.02 |
+| 12 Time to go | 133.00 | 133.02 | +0.02 |
+
+The hand-back to gameplay at 137.50 is a glide rather than a cut, so the tool
+does not see it as one.
+
+Before `@sync`, the same measurement read +0.0, +2.0, +3.0, +3.1, +3.2 and
++6.0: the picture fell steadily behind the music and never caught up.
+
+## 4. The cue sheet
+
+Seconds into `piano_intro`. The recording opens with 2.75 s of silence, so the
+first shot starts at 2.75, not at 0. Every one of these is a measured phrase
+end or a strong onset in the recording, not a round number picked by eye.
+
+| # | Shot | In | Out | Length |
+|---|---|---|---|---|
+| 1 | Beacon at sunset | 2.75 | 21.25 | 18.50 |
+| 2 | The colossal chain | 21.25 | 34.70 | 13.45 |
+| 3 | Island reveal, and the title | 34.70 | 54.45 | 19.75 |
+| 4 | Details of home | 54.45 | 64.00 | 9.55 |
+| 5 | Island life | 64.00 | 77.75 | 13.75 |
+| 6 | Our protagonist | 77.75 | 89.00 | 11.25 |
+| 7 | A moment of stillness | 89.00 | 100.35 | 11.35 |
+| 8 | The twin arrives | 100.35 | 110.25 | 9.90 |
+| 9 | Together | 110.25 | 123.60 | 13.35 |
+| 10 | The evening bell | 123.60 | 128.55 | 4.95 |
+| 11 | The beacon awaits | 128.55 | 133.00 | 4.45 |
+| 12 | Time to go | 133.00 | 137.50 | 4.50 |
+| 13 | Gameplay begins | 137.50 | - | - |
+
+The title begins to appear at 41.0 and takes 3.2 seconds, so it is fully up on
+the first climax at **44.2 s**. It holds until 50 and is gone by 54, just before
+the cut. The two bigger peaks, at 90.1 and 113.6, were deliberately left to you
+and your twin rather than given to a logo.
+
+## 5. What is placeholder, and what is wrong with it
+
+Everything here was seen, not assumed. Where a thing was not checked, it says
+so.
+
+**Things I would fix next, in the order they hurt:**
+
+1. **Shot 8, your twin arriving, was the weakest shot and was re-staged.** It
+   used to look up a flight of stone steps hemmed in by grass: no sea, no sky,
+   and your twin a small figure with their back to us. Seven framings were
+   rendered before this one. Your twin now walks along the open grass instead
+   of up the steps, and the shot holds both of you - them standing at the left,
+   you sitting and looking out, the sea and the cliff beyond. What it still
+   lacks is the sun itself: swinging far enough left to hold both of you swings
+   it out of frame, and pulling back far enough to get it brings the fisherman
+   into the foreground with his arm up. That is the compromise; it is the one
+   shot I would look at again first.
+2. **You are small in shot 6.** The camera is far enough back to hold the whole
+   sunset, which is the point of the shot, but it leaves you as a figure at the
+   bottom of the frame rather than the subject.
+3. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
+   way forward, which looks thoughtful in the side-on close-up of shot 7 and
+   looks slumped in the wider shots 6 and 9.
+4. **The evening gets lighter when the cinematic ends.** The film is staged in
+   a deep magenta dusk and the gameplay that follows is a paler, cooler
+   evening. Nothing is wrong - it is the same evening setting - but the change
+   is visible at the cut, and the cinematic's own light is the prettier of the
+   two.
+5. **The pale diagonal bands across the sky** are the sun's rays. In a still
+   they read as flat streaks rather than light, and they cross most of the
+   film.
+6. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
+   a sign waiting for its art.
+7. **The chain appears to stop at the waterline.** It does not: it meets the
+   sea at a shallow angle near z -90 and carries on underneath, which the
+   separate chain branch established. In shot 2 it now reads as going under
+   rather than ending, but it is worth a look.
+
+**Not done, and why:**
+
+- **The village dressing is in** - bunting, flower clusters and painted pots
+  were merged in before the last film, so the bunting over the cottage door in
+  shot 4, the flowers along its wall, and the line of flags above the steps in
+  shot 5 are all from PR #434.
+- **No recording of the cinematic with its soundtrack.** Our capture tools
+  write PNGs; nothing here records video or audio, and building a recorder was
+  not worth the night when a numbered contact sheet answers the same question.
+  So: there is no video. The contact sheets are real and were produced from
+  real playthroughs.
+- **No performance pass on the faces beyond gaze, blink and mood.** The twins
+  look where they should and smile where they should; nothing is choreographed
+  beyond that.
+- **Nothing was tried at any size but 1280x720.** The title is centred and
+  scales with the screen, but a very wide or very tall window is unchecked.
+
+### What was run, and what it said
+
+- **Skipping, played.** Skipped at 45 seconds, in the middle of the title: five
+  seconds later the name is gone, the HUD is back, both of you are standing,
+  the camera is yours, and your twin says "There you are! Come here a minute."
+  It is the same state the cinematic leaves you in when you watch it all the
+  way through - the two frames are all but identical. `film.gd --skip-at
+  <seconds>` is how that was filmed, and it works on any cutscene.
+
+  Worth knowing: **skipping is a one-second hold, not a press**
+  (`Conversation.SKIP_HOLD_SECONDS`). The first attempt tapped the button and
+  nothing happened at all, which is easy to mistake for a broken skip.
+- `./run_tests.sh` - the whole suite: **4031 cases, 0 failures**, including
+  `code_standards_test`, which is the one that fails CI on an untyped variable
+  or an unsafe cast.
+- `tools/story/check.sh` - **0 errors, 1 warning**, and that warning is one
+  that was there before this work (`recipe_book.dlg` sets `ship_said_a_cook`
+  and nothing reads it).
+- `C:\Godot\godot_console.exe --headless --path . --quit-after 300` - **no
+  script errors**.
+- CI on the pull request: **green**.
+- Four new tests cover `@sync`: that it is a cue the wait handler answers, that
+  it is written with a time and an optional fallback, and that a silent track,
+  a track too short to reach the mark and no music at all are each treated as
+  nothing to wait for. That last group is what stops a cutscene hanging for
+  ever in a clone that has no art repository.
+
+Two tests that pinned this cinematic's own contents were written and then
+deliberately deleted: retiming a shot in the Script panel should not fail CI on
+a GDScript file you would never open.
+
+## 6. Pull requests and what was merged
+
+| PR | What it did | Where it is |
+|---|---|---|
+| #435 | The great chain painted as dark wet iron, its moss cards dropped | Merged to `main` |
+| #434 | Village dressing: bunting, flower clusters, painted pots | Merged to `main` |
+| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Branch `cinematic-production` |
+
+**#436 carries #434's commits**, because the village dressing was merged into
+the cinematic branch first so that the film would show the dressed village.
+Merging #436 therefore brings nothing new of #434's with it; they are already
+on `main`.
+
+Both #434 and #435 were built by their own sessions, reviewed by Codex until it
+raised nothing, and checked by eye in the film before being taken in.
+
+Section 28 of your brief granted merge approval, and the gates you set were met
+for each: CI green, every Codex finding fixed or answered, each shot verified
+by rendering it, no conflicts.
+
+Your workspace has no unpublished changes to any file any of this touches. The
+two edits of yours sitting there are to `data/art/evening/0_sunset.tres` and
+`data/terrain/home_island/assets.tres`, and `git diff` confirms that neither
+appears in #434, #435 or #436. So `.\studio get-updates` should bring all of
+this to you cleanly, which is what makes it something you can open and change
+rather than something you have to merge first.
+
+If you would rather any of it had not landed, `git revert -m 1 <the merge
+commit>` on a branch undoes it.
+
+The one finding worth repeating is from the chain session: the chain is **not**
+broken where it meets the sea. It crosses the surface at a shallow angle near
+z -90 and continues beneath it.
+
+## 7. Updating your own workspace safely
+
+**Nothing was written to `C:\\Godot\\Projects\\salt-and-ember-studio`.** It was
+read once, at 23:30 on 11 December, and not touched again.
+
+What was found there, so that you know what to expect:
+
+- Nothing uncommitted: you had saved and checkpointed.
+- It is **behind `origin/main`**, so you will need `.\studio get-updates`
+  before anything here reaches you.
+- It carries two unpublished edits of your own, and **neither was touched**, on
+  purpose, to keep the clash small:
+  - `data/art/evening/0_sunset.tres` has a mauve `sky:horizon_color`
+    (`Color(1, 0.734, 0.969, 1)`) where `main` still has gold.
+  - `data/terrain/home_island/assets.tres` gains a backlit
+    `StandardMaterial3D` for the vegetation.
+  Both look deliberate and both are yours to publish when you want to. The
+  cinematic was composed under `main`'s gold horizon; if you publish the mauve
+  one, shot 1 and shot 3 will want another look.
+- `scenes/props/home/home_island.tscn` is touched too, by the village dressing:
+  the bunting, the flower clusters and the painted pots are placed in it. You
+  have nothing unpublished in it today, so it should come through cleanly; it
+  is only a clash risk if you dress the village yourself before updating.
+- `scenes/prototype/intro/home_waters.tscn` **is** touched by this work and
+  could not be avoided: the shot cameras, the marks and the title all live in
+  it. Every edit to it is additive - new nodes, new sub-resources, nothing
+  removed or re-pointed - so the update should merge, but it is the one file to
+  watch when you run `get-updates`.
+
+Leave the files this work published alone until after the update, or the update
+may report a clash on them.
+
+## 8. What I would do next
+
+In the order I would do them:
+
+1. **Watch it once, straight through, with the sound on.** Everything below is
+   from stills and a cut log. Nothing substitutes for sitting through it.
+2. **Re-stage shot 8** so your twin comes along the cliff path against the
+   sunset rather than up the steps. This is the one shot I would not ship.
+3. **A sitting pose that reads as resting rather than slumped,** which would
+   lift shots 6, 7 and 9 together.
+4. **Give the camera somewhere to be during the long holds.** Shot 5 sits
+   still for nearly fourteen seconds, and shot 4 for ten. A drift clip on each,
+   like the four already there, would be half an hour's work in the Director.
+   Shot 3 already rises throughout, which is what the title plays over.
+5. **Then the small things:** the sign on the cottage wall, and whether the
+   sun's rays want softening.
+
+What I deliberately did not do: build anything new to hold the cinematic. The
+only addition to the engine is the `@sync` cue, which is about forty lines in
+`scripts/cutscene/wait_cues.gd` and is useful to any cutscene cut to music, not
+just this one. Everything else is cameras, marks, clips and a script, which is
+to say: things you can move.

@@ -25,6 +25,11 @@ const USAGE: Dictionary[StringName, String] = {
 	&"fade": "@fade out, @fade in or @fade white, with seconds after if you like: @fade in 2.0",
 	&"title": "@title Somewhere at sea",
 	&"wait": "@wait 1.5",
+	&"sync": "@sync 34.70 13.45 (holds until the music is that many seconds into "
+			+ "its track, so the next cut lands where it was composed to however "
+			+ "much time the engine has lost; the second number is how long to "
+			+ "hold instead when no music is playing, as when you play one "
+			+ "section on its own)",
 	&"wait_for": "@wait_for interact or @wait_for any, with a prompt after if you like: "
 			+ "@wait_for interact Take his hand",
 	&"place": "@place heron doorway",
@@ -105,6 +110,9 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return not args.is_empty()
 		&"wait":
 			return args.size() == 1 and _is_seconds(args[0])
+		&"sync":
+			return args.size() in [1, 2] and _is_seconds(args[0]) \
+					and (args.size() == 1 or _is_seconds(args[1]))
 		&"wait_for":
 			return not args.is_empty() and ["interact", "any"].has(args[0])
 		&"place", &"face", &"go", &"walk", &"send":

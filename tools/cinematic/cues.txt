@@ -1,0 +1,16 @@
+# The opening cinematic's shots, as seconds into piano_intro. Used to caption
+# the contact sheet (tools/cinematic/contact_sheet.py). Keep it in step with
+# the cue sheet in docs/cinematic/production.md.
+2.75 1 Beacon at sunset
+21.25 2 The colossal chain
+34.70 3 Island reveal + title
+54.45 4 Details of home
+64.00 5 Island life
+77.75 6 Our protagonist
+89.00 7 A moment of stillness
+100.35 8 The twin arrives
+110.25 9 Together
+123.60 10 The evening bell
+128.55 11 The beacon awaits
+133.00 12 Time to go
+137.50 13 Gameplay begins
