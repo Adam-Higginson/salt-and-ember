@@ -112,6 +112,7 @@ var _wired: bool = false
 
 func _ready() -> void:
 	if debug_start:
+		Game.dialogue.set_flag(&"home_asked")
 		Game.dialogue.set_flag(FISH_FLAG)
 		Game.dialogue.set_flag(HERBS_FLAG)
 		Game.dialogue.set_flag(BELLS_FLAG)

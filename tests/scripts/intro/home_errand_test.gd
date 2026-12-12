@@ -238,6 +238,24 @@ func test_the_bells_wait_for_your_twin_to_have_asked() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_bells")).is_false()
 
 
+# #460: the boat now waits for every stage ahead of it, so the stew must never
+# be reachable without the "asked" and "bells" stages. Walks the real route:
+# the stew needs the bells, the bells need your twin to have asked.
+func test_by_the_time_the_stew_can_start_asked_and_bells_are_both_done() -> void:
+	for flag: StringName in ROUND:
+		Game.dialogue.set_flag(flag)
+	await physics_ticks(_runner, 30)
+	var stew: StewBeat = _world.get_node(^"Stew") as StewBeat
+	assert_bool(stew.has_everything()).is_false()
+	Game.dialogue.set_flag(&"home_asked")
+	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
+	assert_bool(stew.has_everything()).is_true()
+	assert_bool(Game.quests.is_stage_done(QUEST, &"asked")).is_true()
+	assert_bool(Game.quests.is_stage_done(QUEST, &"bells")).is_true()
+	Game.dialogue.set_flag(&"home_stew")
+	assert_array(_walk.missing()).is_empty()
+
+
 func test_the_bells_ring_only_once() -> void:
 	var rang: Array[int] = [0]
 	_errand.bells_rang.connect(func() -> void: rang[0] += 1)

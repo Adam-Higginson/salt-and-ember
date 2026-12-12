@@ -708,6 +708,8 @@ By hand, or to see what it made:
 
 A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 
+**The boat's gate is the quest (#460).** On the home island the boat takes you once every stage of `home_errand` *before* the stage called `boat` is done. Reorder, add or delete stages ahead of `boat` and the boat follows, with no code. Don't rename the `boat` stage: the `Walk` node's `gate_stage` names it, and the game prints an error at start (and the tests fail) if they disagree, and the boat then opens at once. A stage ahead of `boat` with no `done_when` is also reported and skipped, so a half-made stage never locks the boat.
+
 | Field | What it's for |
 |---|---|
 | **ID** | Must match the file name |
@@ -733,6 +735,8 @@ A stage can wait for more than your own flags:
 - **Move it on** by setting the flag a stage waits for: `set <flag>` in a `.dlg`, or a trigger's **Done**.
 - **Add a flag** to `data/story/registry.txt` before you use it. Flags start with `home_`, `ship_` or `cove_`.
 - **Jump while testing:** `quest set <quest> <stage>` in the console. It gives no rewards.
+- **An optional side route that outranks the main quest** (`home_long_way.tres`): give its first stage **no Hint Target**, so the lantern only leans along it once you have walked its start (a trigger sets that stage's flag); then give each later stage a target. To let the player drop out of it, add a trigger where the routes meet that sets `quest.<id>.done` (conditions have no `or`, so a skip is done like this); the lantern goes back to the other quest.
+- **A quest's lines file** (**Remarks**) must be listed in `DialogueLibrary.REMARK_FILES` (a script constant) until the editor can list it: ask Claude.
 - **A beat starts quests quietly.** Flags set by a beat run no actions, so nothing is given twice.
 - **If the lantern doesn't lean:** the hint target must be a person or mark in this scene, and the scene needs a `QuestGuide` node switched on. On the home island that happens while you're on foot in the errand. The checker catches a misspelt target, not a target in the wrong scene.
 
@@ -823,6 +827,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Home:** what you select while Godot is still reopening your scenes, and for a moment (about a third of a second) after, isn't remembered, so **Continue** takes you to what you had selected before.
 - **Cast (World):** it needs Python (the character tool) and the characters' art on this PC; without the art it lists the names and says "art not here". Approving imports the model again, which takes a minute, and Godot should stay open meanwhile. **Watch them move** opens the rehearsal room as a game window (Godot's own Run); there is no 3D view inside the panel. Nothing here pushes the art to the private repo: say so to Claude. Candidates are made by Claude, not from Godot. The Move row also lists clips Claude has made for a character (`clips/` folder); new clip candidates are made, watched (`clip.py watch`) and approved from the command line, not on this page.
 - **Bunting and flower clumps:** a flower clump settles onto the ground just after you move it (or its cottage). A heather clump can hide in the island's long grass: make it taller or put it beside a path. Painted pots do not follow the ground: put them on it by hand.
+- **Quests:** a quest's **Remarks** file must be added to `DialogueLibrary.REMARK_FILES` in a script (not yet from the panel); a stage can't be skipped by a condition (no `or`), only by a trigger that sets the quest's done flag; a speech spot can't be conditioned on a quest stage, only on its flags.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - **Studio tab:** going back to a checkpoint is still a PowerShell command. A checkpoint that needs your signing passphrase, and the update window, haven't been tried on your PC.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
