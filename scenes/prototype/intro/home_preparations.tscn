@@ -1,0 +1,180 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/home_preparations.gd" id="1_changes"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/bunting.tscn" id="2_flags"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hung_coat.tscn" id="3_coat"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="4_lamp"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pinned_letter.tscn" id="5_receipt"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="6_wood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="7_brass"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/bread.tres" id="8_bread"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="9_iron"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/painted_wood.tres" id="10_paint"]
+
+[sub_resource type="CylinderMesh" id="Stake"]
+material = ExtResource("6_wood")
+top_radius = 0.052
+bottom_radius = 0.084
+height = 2.4
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="Hook"]
+material = ExtResource("9_iron")
+size = Vector3(0.055, 0.06, 1.55)
+
+[sub_resource type="BoxMesh" id="Tray"]
+material = ExtResource("6_wood")
+size = Vector3(0.91, 0.06, 0.54)
+
+[sub_resource type="SphereMesh" id="Loaf"]
+material = ExtResource("8_bread")
+radius = 0.13
+height = 0.19
+radial_segments = 12
+rings = 6
+
+[sub_resource type="BoxMesh" id="Shutter"]
+material = ExtResource("10_paint")
+size = Vector3(0.475, 1.07, 0.16)
+
+[sub_resource type="BoxMesh" id="Batten"]
+material = ExtResource("6_wood")
+size = Vector3(0.465, 0.09, 0.045)
+
+[sub_resource type="BoxMesh" id="Latch"]
+material = ExtResource("7_brass")
+size = Vector3(0.36, 0.065, 0.06)
+
+[node name="HomePreparations" type="Node3D"]
+script = ExtResource("1_changes")
+editor_description = "The five invitations. Show a child's eye to preview a finished preparation. The dialogue flags take over at play time."
+
+[node name="Kit" type="Node3D" parent="."]
+visible = false
+position = Vector3(38.5, 1.6, 14.5)
+editor_description = "The coat faces the water. Leave it a gap between the two lines."
+
+[node name="West" type="MeshInstance3D" parent="Kit"]
+position = Vector3(-2, 1, 0)
+mesh = SubResource("Stake")
+
+[node name="CoatPost" type="MeshInstance3D" parent="Kit"]
+position = Vector3(0, 1.15, 0)
+mesh = SubResource("Stake")
+
+[node name="East" type="MeshInstance3D" parent="Kit"]
+position = Vector3(2, 1, 0)
+mesh = SubResource("Stake")
+
+[node name="UnclesCoat" parent="Kit" instance=ExtResource("3_coat")]
+position = Vector3(0, 1.86, -0.055)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="WestFlags" parent="Kit" instance=ExtResource("2_flags")]
+start = Vector3(-2, 2.1, 0)
+end = Vector3(0, 2.27, 0)
+flag_count = 4
+flag_size = 0.32
+sag = 0.17
+
+[node name="EastFlags" parent="Kit" instance=ExtResource("2_flags")]
+start = Vector3(0, 2.27, 0)
+end = Vector3(2, 2.1, 0)
+flag_count = 4
+flag_size = 0.32
+sag = 0.18
+seed_value = 19
+
+[node name="May" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 36.7, 18.463472, 60)
+editor_description = "A light for Ada's outdoor supper, near the corner facing the quay."
+
+[node name="Bracket" type="MeshInstance3D" parent="May"]
+position = Vector3(2.36, 1.48, 2.385)
+mesh = SubResource("Hook")
+
+[node name="WelcomeLight" parent="May" instance=ExtResource("4_lamp")]
+position = Vector3(2.36, 1.45, 3.1)
+light_energy = 2.2
+light_range = 4.5
+casts_shadows = false
+
+[node name="Mara" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 33.21556, 80)
+editor_description = "The shutter closes over the lower ridge window. Its depth follows the wall when the cottage art loads."
+
+[node name="Shutters" type="Node3D" parent="Mara"]
+position = Vector3(1.331, 0.347, 2.508)
+
+[node name="Left" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(-0.245, 0, 0.09)
+mesh = SubResource("Shutter")
+
+[node name="Right" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(0.245, 0, 0.09)
+mesh = SubResource("Shutter")
+
+[node name="TopLeft" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(-0.245, 0.36, 0.19)
+mesh = SubResource("Batten")
+
+[node name="TopRight" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(0.245, 0.36, 0.19)
+mesh = SubResource("Batten")
+
+[node name="BottomLeft" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(-0.245, -0.36, 0.19)
+mesh = SubResource("Batten")
+
+[node name="BottomRight" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(0.245, -0.36, 0.19)
+mesh = SubResource("Batten")
+
+[node name="Latch" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(0, -0.05, 0.2)
+mesh = SubResource("Latch")
+
+[node name="Tess" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
+editor_description = "Tess pins her first signed receipt to the counter and sets out the bread."
+
+[node name="Receipt" parent="Tess" instance=ExtResource("5_receipt")]
+position = Vector3(-0.96, 0.73, 0.154)
+scale = Vector3(1.65, 1.65, 1.65)
+
+[node name="BreadBoard" type="MeshInstance3D" parent="Tess"]
+position = Vector3(-0.95, 1.03, -0.23)
+mesh = SubResource("Tray")
+
+[node name="Rye" type="MeshInstance3D" parent="Tess/BreadBoard"]
+position = Vector3(-0.28, 0.111, 0)
+scale = Vector3(1, 1, 1.63)
+mesh = SubResource("Loaf")
+
+[node name="Rye2" type="MeshInstance3D" parent="Tess/BreadBoard"]
+position = Vector3(0, 0.111, 0)
+scale = Vector3(1, 1, 1.73)
+mesh = SubResource("Loaf")
+
+[node name="Rye3" type="MeshInstance3D" parent="Tess/BreadBoard"]
+position = Vector3(0.28, 0.111, 0)
+scale = Vector3(1, 1, 1.58)
+mesh = SubResource("Loaf")
+
+[node name="Fern" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
+editor_description = "The recruiting desk shares the store awning. Hang the garland between its two outer posts."
+
+[node name="Garland" parent="Fern" instance=ExtResource("2_flags")]
+start = Vector3(-2.6, 2.34, 1.1)
+end = Vector3(2.6, 2.34, 1.1)
+flag_count = 15
+flag_size = 0.245
+sag = 0.39
+seed_value = 57
+colours = PackedColorArray(0.23, 0.42, 0.15, 1, 0.83, 0.65, 0.28, 1, 0.34, 0.54, 0.24, 1, 0.93, 0.81, 0.6, 1)

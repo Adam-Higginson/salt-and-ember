@@ -1,8 +1,32 @@
-# The stew at the cottage (#299), the first part: you hand your twin the fish
-# and the herbs. Played by StewBeat as you come in. Placeholder writing:
-# rewrite freely.
+# The Captain's Supper. The children try out the idea of leaving while they cook.
+# Every answer leads to the same board. StewBeat owns the cooking and the door.
 
 ~ start
-twin: There you are. Fish, and herbs. Good, that's everything.
-twin: Do the fish for me? The board's there, and you can have my knife.
-twin: Don't fuss over it. It's only a fish.
+twin: I've saved the captain the good seat.
+twin: The one where you can see the ships without kneeling on it.
+twin: If they said we could sail with them to the mainland... would you?
+- (In a heartbeat.) -> keen
+- (Only if you came too.) -> together
+- (I quite like it here.) -> stay
+
+~ keen
+set home_crossing_reply = 1
+twin: Me too. I've already packed.
+twin: Well. Socks.
+-> board
+
+~ together
+set home_crossing_reply = 2
+twin: Good. I was going to say that.
+twin: I wanted you to say it first.
+-> board
+
+~ stay
+set home_crossing_reply = 3
+twin: I'd miss our lookout.
+twin: And hearing you come up the steps, two at a time.
+-> board
+
+~ board
+twin: Here, you do the fish. Three cuts on the board. I'll mind the pot.
+-> END

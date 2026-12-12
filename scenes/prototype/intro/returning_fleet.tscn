@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/returning_fleet.gd" id="1_fleet"]
+
+[node name="ReturningFleet" type="Node"]
+script = ExtResource("1_fleet")
