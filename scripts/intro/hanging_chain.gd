@@ -58,6 +58,11 @@ extends MultiMeshInstance3D
 		link_mesh = value
 		_rebuild_if_ready()
 
+## The iron the links are painted with.
+const IRON_SHADER: Shader = preload("res://shaders/chain_iron.gdshader")
+## A piece of the link mesh smaller than this share of the biggest is a moss card.
+const CARD_SHARE: float = 0.2
+
 ## Link meshes already taken from their model files, so a chain rebuilt in the
 ## editor (or the Grave's three chains) reads each file once.
 static var _loaded: Dictionary[String, Mesh] = {}
@@ -168,14 +173,80 @@ func _model_link() -> Mesh:
 	root.free()
 	if mesh == null:
 		return null
-	# Meshy's textures carry an alpha channel; the iron is solid.
-	for surface: int in mesh.get_surface_count():
-		var paint: BaseMaterial3D = mesh.surface_get_material(surface) as BaseMaterial3D
-		if paint != null:
-			paint.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	mesh = _weathered(mesh)
 	if not Engine.is_editor_hint():
 		_loaded[link_model] = mesh
 	return mesh
+
+
+# A copy of the Meshy link as dark iron: the loose moss cards (small pieces
+# standing off the link, flat triangles that show their edges) are left out,
+# and the painted rust is replaced by the chain_iron shader, which reads only
+# how light the texture is.
+func _weathered(source: Mesh) -> Mesh:
+	var result: ArrayMesh = ArrayMesh.new()
+	for surface: int in source.get_surface_count():
+		var arrays: Array = source.surface_get_arrays(surface)
+		arrays = without_cards(arrays)
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var paint: BaseMaterial3D = source.surface_get_material(surface) as BaseMaterial3D
+		var iron_paint: ShaderMaterial = ShaderMaterial.new()
+		iron_paint.shader = IRON_SHADER
+		if paint != null and paint.albedo_texture != null:
+			iron_paint.set_shader_parameter(&"albedo_texture", paint.albedo_texture)
+		result.surface_set_material(surface, iron_paint)
+	return result
+
+
+## [param arrays] with every connected piece of under [constant CARD_SHARE] of
+## the biggest piece left out: the link is one big piece, the moss cards are
+## dozens of tiny ones.
+func without_cards(arrays: Array) -> Array:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		return arrays
+	# Union-find over vertices, welding those at the same place (the texture
+	# seams split them).
+	var parent: PackedInt32Array = PackedInt32Array()
+	parent.resize(verts.size())
+	var first_at: Dictionary[Vector3i, int] = {}
+	for index: int in verts.size():
+		parent[index] = index
+		var spot: Vector3i = Vector3i((verts[index] * 10000.0).round())
+		if first_at.has(spot):
+			parent[index] = first_at[spot]
+		else:
+			first_at[spot] = index
+	var triangles: int = indices.size() / 3
+	for triangle: int in triangles:
+		var root: int = _root(parent, indices[triangle * 3])
+		for corner: int in [1, 2]:
+			var other: int = _root(parent, indices[triangle * 3 + corner])
+			if other != root:
+				parent[other] = root
+	var sizes: Dictionary[int, int] = {}
+	var biggest: int = 0
+	for triangle: int in triangles:
+		var root: int = _root(parent, indices[triangle * 3])
+		sizes[root] = sizes.get(root, 0) + 1
+		biggest = maxi(biggest, sizes[root])
+	var kept: PackedInt32Array = PackedInt32Array()
+	for triangle: int in triangles:
+		if sizes[_root(parent, indices[triangle * 3])] >= biggest * CARD_SHARE:
+			kept.append(indices[triangle * 3])
+			kept.append(indices[triangle * 3 + 1])
+			kept.append(indices[triangle * 3 + 2])
+	arrays[Mesh.ARRAY_INDEX] = kept
+	return arrays
+
+
+func _root(parent: PackedInt32Array, start: int) -> int:
+	var node: int = start
+	while parent[node] != node:
+		parent[node] = parent[parent[node]]
+		node = parent[node]
+	return node
 
 
 func _rebuild_if_ready() -> void:
