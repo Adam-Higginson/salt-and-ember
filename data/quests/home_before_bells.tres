@@ -14,6 +14,7 @@ script = ExtResource("1_quest")
 id = &"home_before_bells"
 title = "Before the Bells"
 journal = "The evening turns when the round is done."
+priority = 0
 holds_the_boat = true
 starts_when = "home_asked and home_fish and home_herbs and home_chain"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_bells")])

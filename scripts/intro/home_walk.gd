@@ -245,9 +245,13 @@ func _never_before_boarding(stage: QuestStage) -> bool:
 	var condition: String = stage.done_when.strip_edges()
 	if condition.is_empty():
 		return true
-	for flag: String in AFTER_BOARDING:
-		if condition.contains(flag):
-			return true
+	# Only a check that fails with the flag unset needs you to have boarded:
+	# "not home_rowed_out" holds on the jetty.
+	for check: String in DialogueCondition.checks_of(condition):
+		for flag: StringName in DialogueCondition.names_in(check):
+			if String(flag) in AFTER_BOARDING \
+					and not DialogueCondition.holds(check, DialogueState.new()):
+				return true
 	return false
 
 

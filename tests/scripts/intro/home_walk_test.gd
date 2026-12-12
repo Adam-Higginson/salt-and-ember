@@ -501,6 +501,19 @@ func test_a_stage_only_boarding_can_do_is_reported_and_does_not_block() -> void:
 	assert_bool(_walk.is_ready()).is_true()
 
 
+func test_a_stage_that_only_mentions_a_boarding_flag_still_holds_the_boat() -> void:
+	var early: QuestStage = QuestStage.new()
+	early.id = &"early"
+	early.done_when = "home_lamp_lit and not home_rowed_out"
+	var stages: Array[QuestStage] = (Game.quests.find(&"home_errand") as Quest).stages.duplicate()
+	stages.append(early)
+	_restage(stages)
+	assert_array(_walk.gate_problems()).is_empty()
+	for flag: StringName in ROUND:
+		Game.dialogue.set_flag(flag)
+	assert_array(_walk.missing()).is_equal([&"early"])
+
+
 func test_a_half_made_stage_is_reported_and_does_not_block_the_boat() -> void:
 	var half: QuestStage = QuestStage.new()
 	half.id = &"half"
