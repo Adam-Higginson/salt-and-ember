@@ -84,8 +84,9 @@ in a script: the Director workspace you already have is the whole of it.
   viewport and the cinematic uses the new framing next time it plays. To add
   one, put a camera in the group and name it; `@shot <its_name_in_snake_case>`
   picks it up.
-  **Four of them are driven by a clip and will ignore where you put them:**
-  `SunsetLowAndWide`, `ChainLow`, `IslandReveal` and `TwinSeatWide`. Each has a
+  **Six of them are driven by a clip and will ignore where you put them:**
+  `SunsetLowAndWide`, `ChainLow`, `IslandReveal`, `CottageDetails`,
+  `VillageEvening` and `TwinSeatWide`. Each has a
   timeline clip that moves it, and the clip's keys win. Change those in the
   Animation panel instead. Each clip ends on the camera's own authored
   position, so what you see in the Inspector is where that shot settles.
@@ -101,7 +102,8 @@ in a script: the Director workspace you already have is the whole of it.
   the second you want the next cut on. The cue sheet in section 4 is the same
   list of numbers written out, so change that too or it will go stale.
 - **The camera moves** are timeline clips on the `Moves` AnimationPlayer:
-  `sunset_push_in`, `island_reveal_rise`, `chain_drift` and `seat_drift`. Open
+  `sunset_push_in`, `island_reveal_rise`, `chain_drift`, `cottage_push`,
+  `village_drift` and `seat_drift`. Open
   one in the Animation panel to change how far or how slowly it goes.
 - **The title lettering** is `Screen/OpeningTitle`. It rests invisible; the
   `opening_title` clip fades it up, holds it and takes it away. Move or resize
@@ -201,8 +203,10 @@ so.
 6. **The pale diagonal bands across the sky** are the sun's rays. In a still
    they read as flat streaks rather than light, and they cross most of the
    film.
-7. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
-   a sign waiting for its art.
+7. **A blank white rectangle hangs at the left of shot 4.** Closer frames show
+   it is washing on a line between two poles, not a sign: a flat white sheet
+   with no texture or sag on it. The push-in now carries it out of frame, but
+   it is there at the start of the shot.
 8. **The chain appears to stop at the waterline.** It does not: it meets the
    sea at a shallow angle near z -90 and carries on underneath, which the
    separate chain branch established. In shot 2 it now reads as going under
@@ -333,11 +337,7 @@ In the order I would do them:
    is where I would start.
 3. **A sitting pose that reads as resting rather than slumped,** which would
    lift shots 6, 7 and 9 together.
-4. **Give the camera somewhere to be during the long holds.** Shot 5 sits
-   still for nearly fourteen seconds, and shot 4 for ten. A drift clip on each,
-   like the four already there, would be half an hour's work in the Director.
-   Shot 3 already rises throughout, which is what the title plays over.
-5. **Then the small things:** the sign on the cottage wall, and whether the
+4. **Then the small things:** the sign on the cottage wall, and whether the
    sun's rays want softening.
 
 What I deliberately did not do: build anything new to hold the cinematic. The
