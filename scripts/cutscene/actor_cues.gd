@@ -66,6 +66,9 @@ const LANTERN: String = "lantern"
 ## The place name for someone's usual spot, in [code]@walk[/code] and
 ## [code]@send[/code].
 const HOME: String = "home"
+## How far [code]@watch[/code] turns a head when the script doesn't say: most of
+## the way, so a bowed clip is answered without the neck looking locked.
+const LOOK_FAR: float = 0.8
 
 ## The player, for [code]@place player ...[/code] and [code]@face ... player[/code].
 @export var player: Player3D
@@ -77,7 +80,7 @@ var _walks: Dictionary[PersonWalker, Node3D] = {}
 
 func cues() -> Array[StringName]:
 	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim",
-			&"mood", &"gaze", &"blink"]
+			&"mood", &"gaze", &"blink", &"watch"]
 
 
 ## Whoever (or whatever) is called [param who] in a script, or null: the
@@ -126,6 +129,8 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 			if walker != null:
 				walker.stop()
 	match cue:
+		&"watch":
+			_watch(actor, args)
 		&"place":
 			_place(actor, args[1])
 		&"face":
@@ -363,9 +368,37 @@ func _gaze(face: FacePerformer, args: PackedStringArray) -> void:
 	face.gaze_at(target, seconds)
 
 
-# Lets the movers take back anyone a cutscene posed.
+# Turns [param actor]'s whole head towards a mark or another actor, over and
+# above whatever their clip has it doing. [code]@gaze[/code] moves the eyes in
+# the face and nothing else, so it can't answer a clip that bows the head: the
+# sitting clip drops it about forty degrees, and only this lifts it. The last
+# argument runs from the clip's own head (0) to looking straight at the
+# target (1); the neck still stops where [member HeadLook.most] says.
+func _watch(actor: Node3D, args: PackedStringArray) -> void:
+	var how_far: float = LOOK_FAR
+	if args.size() > 2:
+		how_far = clampf(args[2].to_float(), 0.0, 1.0)
+	var target: Node3D = find_mark(args[1])
+	if target == null:
+		target = find_actor(args[1])
+	if target == null:
+		warn("nothing to look at called '%s' (a mark, a crewmate or 'player')" % args[1])
+		return
+	var turned: bool = false
+	for model: CharacterModel in _models_of(actor):
+		model.watch = target
+		model.head_turn = how_far
+		turned = true
+	if not turned:
+		warn("'%s' has no model with a head to turn" % actor.name)
+
+
+# Lets the movers take back anyone a cutscene posed. A head a cue turned is
+# handed back too, or it would stay craned at a mark through the game.
 func _release_pose(actor: Node3D) -> void:
 	for model: CharacterModel in _models_of(actor):
+		model.watch = null
+		model.head_turn = 0.0
 		model.release_pose()
 	var animator: CrewAnimator = actor.get_node_or_null("Animator") as CrewAnimator
 	if animator != null:

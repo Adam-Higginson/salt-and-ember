@@ -58,6 +58,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"mood": "@mood twin smile 0.5 0.3 (who, a mood: neutral, smile, worried, angry, surprised, "
 			+ "sad, or auto for what they're doing; how strongly, 0 to 1; seconds to get there)",
 	&"gaze": "@gaze twin player 0.2 (who, then a person, a mark or ahead; seconds to settle)",
+	&"watch": "@watch twin player 0.8 (who, then a person or a mark; how far the head turns)",
 	&"blink": "@blink twin",
 	&"stage": "@stage underwater or @stage off, with 'cut' after to cut instead of fade",
 	&"play": "@play lantern_descends",
@@ -142,6 +143,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 					and (args.size() < 4 or _is_seconds(args[3]))
 		&"gaze":
 			return args.size() in [2, 3] and (args.size() == 2 or _is_seconds(args[2]))
+		&"watch":
+			return args.size() in [2, 3] and (args.size() == 2 or _is_unit(args[2]))
 		&"blink":
 			return args.size() == 1
 		&"stage":

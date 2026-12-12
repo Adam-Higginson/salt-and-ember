@@ -609,6 +609,7 @@ twin: Evening.                   someone speaks
 @mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral
                                  (or auto); how strongly (0 to 1); seconds to get there
 @gaze twin player 0.2            the eyes look at someone, a mark, or ahead
+@watch twin player 0.8           the whole head turns to someone or a mark
 @blink twin                      a blink
 @break row 20.0                  the chain breaking (#229): hum_off, alarm, chain_falls,
                                  twin_runs, row, look_back, fog and end, each
@@ -648,7 +649,7 @@ set home_fish                    set a flag
 
 ### Faces: mood, gaze and blink
 
-`@mood`, `@gaze` and `@blink` move a face next to the body's `@anim`: `@anim heron Sitting_Idle loop` then `@mood heron worried 0.6 0.4` and `@gaze heron player`. They work the same on a painted face and on a blend-shape face (a VRoid head), because both answer to one interface.
+`@mood`, `@gaze` and `@blink` move a face next to the body's `@anim`: `@anim heron Sitting_Idle loop` then `@mood heron worried 0.6 0.4` and `@gaze heron player`. `@gaze` moves the **eyes in the face** and nothing else, so it cannot answer a clip that bows the head; for that use `@watch heron player 0.8`, which turns the head itself and leaves the rest of the body as the clip has it. Sitting clips bow the head a long way, so a seated character usually wants both. They work the same on a painted face and on a blend-shape face (a VRoid head), because both answer to one interface.
 
 - **The moods:** `smile`, `worried`, `angry`, `surprised`, `sad`, `neutral` (a held calm face) and `auto` (back to what the character is doing). The first number is how strongly, 0 to 1; the second is seconds to arrive. Leave both off for full strength at the face's own pace.
 - **Gaze:** a person (`player`, a crewmate), a mark, or `ahead`. The eyes keep following a person who moves. `@face` still turns the body; the eyes only go so far, so use both for a big turn.

@@ -179,6 +179,38 @@ Field of view in the Inspector, vertical degrees. Lower is a longer lens.
 | 11 The beacon awaits | 18 | the longest lens here; the islands loom |
 | 12 Time to go | 36 | |
 
+### What they sit on, and why it had to be there
+
+`Sitting_Idle` was authored for a seat. Measured on the skeleton mid-shot, it
+puts the hips **0.535 m** above the ground with the ankles at the same height
+they stand at, which is a bench sit with the feet flat, not a sit on the floor.
+We had it playing on open grass, so for the whole of the first cut the two of
+them were squatting over a half-metre of air with the grass hiding it. That is
+the floating you could see and I twice could not: a contact shadow under a
+seated child proves nothing when the grass is 40 cm tall.
+
+The seat is `CliffBench` in `home_waters.tscn`: the Meshy bench we already owned
+from the ship's galley (`assets/third_party/meshy/bench/model/model.glb`, 2.2 m
+long, 0.5 m seat), so it cost nothing to make and the island's carpentry turns
+up again when you eat aboard. It is turned to run along the line between
+`cine_lookout` and `cine_lookout_twin`, which is what puts both of them on the
+plank rather than one in front of it. Three greybox boxes stand in for it where
+the art isn't cloned, as `ThirdPartyModel` always wants.
+
+**If you move either seat mark, turn the bench to match**, or one of them will
+be sitting beside it.
+
+### Turning a head: @watch
+
+`@watch <who> <a person or a mark> [0..1]` turns the whole head, on top of
+whatever the clip is doing. It drives `CharacterModel.watch` and `head_turn`,
+which drive a `HeadLook` skeleton modifier that was in the game all along and
+that no cue could reach. The neck stops where `HeadLook.most` says, so it can't
+crane. A cutscene hands the head back at the end, like a pose.
+
+Use it wherever somebody sits: `Sitting_Idle` bows the head about **40 degrees**
+and `@gaze` cannot answer that, for the reason in the next section.
+
 ### The gaze, and a trap in it
 
 `@gaze <who> <what> <n>` — **`n` is how many seconds the eyes take to settle on

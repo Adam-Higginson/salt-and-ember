@@ -167,3 +167,58 @@ func _build() -> void:
 	world.add_child(_actors)
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	await physics_ticks(runner, 3)
+
+
+func test_watch_turns_the_whole_head_towards_a_mark() -> void:
+	await _build()
+	var model: CharacterModel = _add_model()
+
+	play_cutscene(_conversation, _player, "@watch player Doorway 0.6\nheron: Hm.")
+
+	assert_object(model.watch).is_same(_marked("Doorway"))
+	assert_float(model.head_turn).is_equal_approx(0.6, 0.001)
+
+
+func test_watch_turns_most_of_the_way_when_the_script_gives_no_number() -> void:
+	await _build()
+	var model: CharacterModel = _add_model()
+
+	play_cutscene(_conversation, _player, "@watch player Doorway\nheron: Hm.")
+
+	assert_float(model.head_turn).is_equal_approx(ActorCues.LOOK_FAR, 0.001)
+
+
+func test_a_head_a_cutscene_turned_is_handed_back_at_the_end() -> void:
+	await _build()
+	var model: CharacterModel = _add_model()
+
+	play_cutscene(_conversation, _player, "@watch player Doorway\nheron: Hm.")
+	_conversation.press()
+
+	assert_object(model.watch).is_null()
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+
+
+func test_watching_nothing_warns_and_leaves_the_head_alone() -> void:
+	await _build()
+	var model: CharacterModel = _add_model()
+
+	play_cutscene(_conversation, _player, "@watch player Nowhere\nheron: Hm.")
+
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+
+
+# A model under the player, so the head-turning cue has something to reach.
+func _add_model() -> CharacterModel:
+	var model: CharacterModel = CharacterModel.new()
+	model.name = "Character"
+	_player.add_child(model)
+	return model
+
+
+# The mark of that name, as the cues find it.
+func _marked(called: String) -> Node3D:
+	for node: Node in get_tree().get_nodes_in_group(ActorCues.GROUP):
+		if node.name == called:
+			return node as Node3D
+	return null
