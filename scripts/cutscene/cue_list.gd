@@ -19,6 +19,19 @@ extends RefCounted
 ## on a timeline: method tracks don't fire while scrubbing, so the editor
 ## preview would differ from what plays.
 
+## What each word of [code]@break[/code] is, and whether it takes seconds
+## (#229, see [BreakCues]).
+const BREAK_WORDS: Dictionary[String, bool] = {
+	"hum_off": false,
+	"alarm": false,
+	"chain_falls": true,
+	"twin_runs": true,
+	"row": true,
+	"look_back": true,
+	"fog": true,
+	"end": false,
+}
+
 ## How each cue is written, by name. Shown when a script gets one wrong.
 const USAGE: Dictionary[StringName, String] = {
 	&"shot": "@shot stove_nook or @shot free, with 'cut' after to cut instead of glide",
@@ -79,6 +92,9 @@ const USAGE: Dictionary[StringName, String] = {
 	&"give": "@give vegetable_basket (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
 	&"quest": "@quest start home_errand (gives you that quest: a file in data/quests)",
+	&"break": "@break hum_off, alarm, end, or one of chain_falls, twin_runs, row, "
+			+ "look_back, fog with seconds after: @break chain_falls 7.0 (the chain "
+			+ "breaking, #229)",
 	&"evening": "@evening dusk (the home island's evening light for this cutscene: a look's "
 			+ "label in data/art/evening, or 'dusk'; it goes back when the cutscene ends. "
 			+ "@evening errand 3.0 hands it back early, easing over those seconds)",
@@ -157,7 +173,19 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return args.is_empty()
 		&"look":
 			return args.size() == 2 and LanternFace.knows(args[1])
+		&"break":
+			return _fits_break(args)
 	return false
+
+
+# "<word>", or "<word> <seconds>" for the words that take them. A "row" may
+# leave its seconds to the scene.
+static func _fits_break(args: PackedStringArray) -> bool:
+	if args.is_empty() or not BREAK_WORDS.has(args[0]):
+		return false
+	if args.size() == 1:
+		return not BREAK_WORDS[args[0]] or args[0] == "row"
+	return args.size() == 2 and BREAK_WORDS[args[0]] and _is_seconds(args[1])
 
 
 # "<track> [seconds]", "crossfade <track> [seconds]" or "stop [seconds]".

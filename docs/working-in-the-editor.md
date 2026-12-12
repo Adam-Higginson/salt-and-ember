@@ -610,6 +610,10 @@ twin: Evening.                   someone speaks
                                  (or auto); how strongly (0 to 1); seconds to get there
 @gaze twin player 0.2            the eyes look at someone, a mark, or ahead
 @blink twin                      a blink
+@break row 20.0                  the chain breaking (#229): hum_off, alarm, chain_falls,
+                                 twin_runs, row, look_back, fog and end, each
+                                 ending in seconds if it takes time. Only in
+                                 the_break.tscn
 @evening dusk                    the home island's evening light for this cutscene
                                  (a look's label, or dusk); it goes back to the
                                  errand's own light when the cutscene ends
@@ -633,7 +637,8 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game (see "Free up F7 and F8"), or `run <file>` in the console |
 
-- **If a command does nothing on the home island:** fourteen of the forty-four commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **If a command does nothing on the home island:** fifteen of the forty-five commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **`@break` works only in `the_break.tscn`** (the chain breaking, #229): it directs one scene, so the home island skips it. To direct that beat, press F3 and pick "Home: the chain breaks", edit `data/dialogue/the_break.dlg` (the order and the lantern's words) and the `Twin`, `TwinFrom` and `TwinTo` nodes in the scene, then F8 or F3 again. The oars are given by `@break row N`: N seconds is how long the sea takes to take the steering. It must never feel like you failed to catch the chain, so keep a gap between the chain being gone and the oars, and keep the line "It's not us. It's the sea." while they are still rowing.
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
 - **If `@place twin` or `@anim twin` moves the wrong twin:** the island has two twins, one on the porch and one in the kitchen. The command takes whichever comes first.
