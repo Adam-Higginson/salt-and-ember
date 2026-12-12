@@ -23,7 +23,18 @@ extends Node3D
 ## turns straight away, so the camera follows smoothly and looking around
 ## never waits for a physics tick. It also turns with the floor the player
 ## stands on, so a turning ship doesn't swing the view round.
+##
+## Close in (#467), where a bank or a wall behind the player would shorten the
+## arm to nothing, the camera first rises over it ([member lift]): the arm is
+## tried at steeper tilts and the first that leaves [member lift_comfort]
+## metres wins. Where the arm is long enough the lift is zero and nothing
+## changes. If the camera still ends up close, the player's meshes fade out
+## ([method fade_amount]) so it never fills the view with the back of a head.
 
+## The steps the camera rises over an obstacle by, in degrees, tried in order.
+const LIFT_STEP_DEGREES: float = 7.5
+## How far the camera can rise over an obstacle, in degrees.
+const LIFT_MAX_DEGREES: float = 45.0
 ## How far the camera can tilt down, in degrees.
 const PITCH_MIN_DEGREES: float = -70.0
 ## How far the camera can tilt up, in degrees.
@@ -38,6 +49,18 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How high above the player's feet the camera orbits, in metres: about
 ## the kid's shoulders (#278; [constant PlayerLook.HEIGHT]).
 @export var height: float = 1.2
+## How long the arm must stay (up to its own length) before the camera rises
+## over whatever is behind the player, in metres. Shorter than this and it lifts.
+@export var lift_comfort: float = 1.2
+## How quickly the camera rises over an obstacle: higher is snappier.
+@export var lift_rise_ease: float = 10.0
+## How quickly it settles back once clear. Slow on purpose: a stair is a run
+## of small ledges, and a quick fall would make the camera bob on every step.
+@export var lift_fall_ease: float = 1.2
+## From this close to the player's head the player's meshes start to fade, in metres.
+@export var fade_start: float = 1.0
+## At this distance or closer the player is fully faded out, in metres.
+@export var fade_end: float = 0.5
 ## Seconds to glide between the free camera and a zone's fixed shot.
 @export var blend_seconds: float = 0.6
 ## The closest the free camera zooms in, in metres from the player.
@@ -107,6 +130,13 @@ var zoom: float = 5.0:
 	set(value):
 		zoom = clampf(value, zoom_min, zoom_max)
 
+## How far the camera has risen over an obstacle behind the player, in
+## radians (0 on open ground). The arm is tilted up by this, so the camera
+## looks down at the player from higher.
+var lift: float:
+	get:
+		return _lift
+
 ## Whether the camera is on a fixed shot (a zone's, or one being held), so
 ## it can't be turned.
 var is_fixed: bool:
@@ -126,6 +156,10 @@ var _last_shot: Node3D
 var _blend: float = 0.0
 ## How far the camera is being shaken, in metres, fading away.
 var _shake: float = 0.0
+## The eased lift in radians, see [member lift].
+var _lift: float = 0.0
+## The player's meshes that are faded, and what each one's transparency was.
+var _faded: Dictionary[int, float] = {}
 
 @onready var _target: Node3D = get_parent() as Node3D
 @onready var _pitch: Node3D = $Pitch
@@ -162,9 +196,11 @@ func _process(delta: float) -> void:
 	# runs, because the step is 1 - e^(-ease * delta).
 	_arm.spring_length = lerpf(_arm.spring_length, zoom, 1.0 - exp(-zoom_ease * delta))
 	_follow_target()
+	_update_lift(delta)
 	_update_blend(delta)
 	_place_camera()
 	_apply_shake(delta)
+	_fade_player()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -303,6 +339,29 @@ static func blend_curve(t: float) -> float:
 	return smoothstep(0.0, 1.0, t)
 
 
+## How far the player fades out with the camera [param distance] metres from
+## the player's head: 0 (solid) at [param start] or further, 1 (gone) at
+## [param end] or closer, eased between.
+static func fade_amount(distance: float, start: float, end: float) -> float:
+	if start <= end:
+		return 1.0 if distance <= end else 0.0
+	return smoothstep(0.0, 1.0, (start - distance) / (start - end))
+
+
+## Which of the arm [param lengths] to rise to: the first (the least lift)
+## that is at least [param needed]. If none is, the longest, as long as it
+## reaches [param worth]; otherwise 0, because swinging up for a camera that
+## stays on top of the player only spoils the view (the fade covers it).
+static func first_clear(lengths: Array[float], needed: float, worth: float) -> int:
+	var best: int = 0
+	for i: int in lengths.size():
+		if lengths[i] >= needed:
+			return i
+		if lengths[i] > lengths[best]:
+			best = i
+	return best if lengths[best] >= worth else 0
+
+
 # Moves the rig above where the player is drawn this frame. With physics
 # interpolation on, that's part-way between the player's last two physics
 # positions, so the camera glides instead of stepping 60 times a second.
@@ -333,6 +392,84 @@ func _follow_target() -> void:
 	if _target == null:
 		return
 	global_position = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+
+
+# Rises over whatever shortens the arm, and settles back when it's clear.
+# The goal is worked out afresh each frame from level (never from the current
+# lift, so it can't feed back on itself), and the lift eases fast up and slow down.
+func _update_lift(delta: float) -> void:
+	# Shots and the lock-on camera are framed their own way.
+	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
+	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease
+	_lift = lerpf(_lift, goal, 1.0 - exp(-ease_rate * delta))
+	if absf(_lift) < 0.0005:
+		_lift = 0.0
+	_arm.rotation.x = -_lift
+
+
+# How far up to tilt the arm, in radians: none if it's long enough as it is.
+func _lift_goal() -> float:
+	var needed: float = minf(_arm.spring_length, lift_comfort)
+	if _arm.shape == null or needed <= 0.0 or _clear_length(0.0) >= needed:
+		return 0.0
+	# The player's own tilt counts: together they never pass the tilt limit, so
+	# looking down with a wall behind can't roll the camera over the top.
+	var room: float = minf(LIFT_MAX_DEGREES, rad_to_deg(pitch) - PITCH_MIN_DEGREES)
+	var steps: int = maxi(floori(room / LIFT_STEP_DEGREES), 0)
+	var lengths: Array[float] = [_clear_length(0.0)]
+	for i: int in range(1, steps + 1):
+		lengths.append(_clear_length(deg_to_rad(LIFT_STEP_DEGREES * i)))
+	return deg_to_rad(LIFT_STEP_DEGREES * first_clear(lengths, needed, fade_start))
+
+
+# How far the arm would reach if it were tilted up by [param lifted] radians:
+# the same sphere cast the SpringArm3D makes, from the rig along the arm.
+func _clear_length(lifted: float) -> float:
+	var length: float = _arm.spring_length
+	var along: Vector3 = (_pitch.global_basis * Basis(Vector3.RIGHT, -lifted)) * Vector3.BACK
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _arm.shape
+	query.transform = Transform3D(Basis.IDENTITY, global_position)
+	query.motion = along * length
+	query.collision_mask = _arm.collision_mask
+	var body: CollisionObject3D = _target as CollisionObject3D
+	if body != null:
+		query.exclude = [body.get_rid()]
+	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(query)
+	if hit.is_empty():
+		return length
+	return hit[0] * length
+
+
+# Fades the player's meshes as the camera comes close, and gives them back.
+# Not on a shot: a cutscene frames the player by hand.
+func _fade_player() -> void:
+	var amount: float = 0.0
+	if _target != null and not is_locked():
+		var distance: float = _free_spot.global_position.distance_to(global_position)
+		amount = fade_amount(distance, fade_start, fade_end) * (1.0 - blend_curve(_blend))
+	if amount <= 0.0:
+		_unfade_player()
+		return
+	# The body, and what's carried, so nothing is left hanging in the air.
+	for part: NodePath in [^"Model", ^"CarriedStack"]:
+		var root: Node = _target.get_node_or_null(part)
+		if root == null:
+			continue
+		for node: Node in root.find_children("*", "GeometryInstance3D", true, false):
+			var mesh: GeometryInstance3D = node as GeometryInstance3D
+			var id: int = mesh.get_instance_id()
+			if not _faded.has(id):
+				_faded[id] = mesh.transparency
+			mesh.transparency = lerpf(_faded[id], 1.0, amount)
+
+
+func _unfade_player() -> void:
+	for id: int in _faded:
+		var mesh: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
+		if mesh != null:
+			mesh.transparency = _faded[id]
+	_faded.clear()
 
 
 func _update_blend(delta: float) -> void:

@@ -356,6 +356,130 @@ func test_the_camera_sits_close_at_a_kid_s_shoulders() -> void:
 	assert_float(arm.spring_length).is_equal_approx(2.0, 0.001)
 
 
+func test_the_fade_runs_from_solid_to_gone_between_its_two_distances() -> void:
+	assert_float(CameraRig.fade_amount(2.0, 1.0, 0.5)).is_equal(0.0)
+	assert_float(CameraRig.fade_amount(1.0, 1.0, 0.5)).is_equal(0.0)
+	assert_float(CameraRig.fade_amount(0.75, 1.0, 0.5)).is_equal_approx(0.5, 0.001)
+	assert_float(CameraRig.fade_amount(0.5, 1.0, 0.5)).is_equal(1.0)
+	assert_float(CameraRig.fade_amount(0.0, 1.0, 0.5)).is_equal(1.0)
+	# A start no further than the end is a plain cut.
+	assert_float(CameraRig.fade_amount(0.4, 0.0, 0.0)).is_equal(0.0)
+
+
+func test_the_least_lift_that_is_long_enough_wins() -> void:
+	var lengths: Array[float] = [0.2, 0.9, 1.6, 2.0]
+	assert_int(CameraRig.first_clear(lengths, 1.2, 1.0)).is_equal(2)
+	assert_int(CameraRig.first_clear(lengths, 0.1, 1.0)).is_equal(0)
+	# None long enough: the longest, if it gets the camera clear of the fade.
+	assert_int(CameraRig.first_clear(lengths, 5.0, 1.0)).is_equal(3)
+	# Not even that: stay level rather than swing up for nothing.
+	var cramped: Array[float] = [0.2, 0.4, 0.6]
+	assert_int(CameraRig.first_clear(cramped, 1.2, 1.0)).is_equal(0)
+
+
+# Where the arm is long enough the camera must be exactly what it was before
+# #467. Each view is taken twice, with the lift and fade switched off and on,
+# at several tilts and zooms, up to looking up where the floor clips the arm.
+func test_where_the_arm_is_long_enough_the_camera_is_exactly_as_it_was() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var comfort: float = rig.lift_comfort
+	for view: Vector2 in [Vector2(-12, 2.0), Vector2(-70, 9.0), Vector2(-30, 1.2),
+			Vector2(0, 5.0), Vector2(15, 9.0)]:
+		var seen: Array[Transform3D] = []
+		for on: bool in [false, true]:
+			rig.lift_comfort = comfort if on else 0.0
+			rig.pitch = deg_to_rad(view.x)
+			rig.zoom = view.y
+			await physics_ticks(runner, 60)
+			seen.append(_camera_of(rig).global_transform)
+
+		assert_float(rig.lift).is_equal(0.0)
+		assert_vector(seen[1].origin).is_equal_approx(seen[0].origin, NEAR * 0.02)
+		assert_vector(seen[1].basis.z).is_equal_approx(seen[0].basis.z, NEAR * 0.02)
+		assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
+func test_looking_right_down_with_a_wall_behind_never_rolls_the_camera_over() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	player.get_parent().add_child(static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55)))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	rig.pitch = deg_to_rad(CameraRig.PITCH_MIN_DEGREES)
+
+	await physics_ticks(runner, 40)
+
+	assert_float(rad_to_deg(rig.pitch - rig.lift)) \
+			.is_greater_equal(CameraRig.PITCH_MIN_DEGREES - 0.01)
+	assert_float(_camera_of(rig).global_basis.y.y).is_greater(0.0)
+
+
+func test_a_low_wall_behind_makes_the_camera_rise_over_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	player.get_parent().add_child(static_box(Vector3(6, 1.5, 0.2), Vector3(0, 0.75, 0.7)))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+
+	assert_float(rig.lift).is_greater(0.1)
+	var head: Vector3 = rig.global_position
+	assert_float(_camera_of(rig).global_position.distance_to(head)) \
+			.is_greater_equal(rig.lift_comfort - 0.05)
+	assert_float(_camera_of(rig).global_position.y).is_greater(1.5)
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
+func test_a_wall_hard_against_your_back_fades_you_and_gives_you_back() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var wall: StaticBody3D = static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55))
+	player.get_parent().add_child(wall)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+
+	assert_float(_camera_of(rig).global_position.distance_to(rig.global_position)) \
+			.is_less(rig.fade_start)
+	assert_float(_body_of(player).transparency).is_greater(0.0)
+
+	wall.free()
+	await physics_ticks(runner, 30)
+
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
+func test_the_lift_settles_back_slowly_once_clear() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var wall: StaticBody3D = static_box(Vector3(6, 1.5, 0.2), Vector3(0, 0.75, 0.7))
+	player.get_parent().add_child(wall)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+	var raised: float = rig.lift
+
+	wall.free()
+	await physics_ticks(runner, 6)
+
+	# Still most of the way up: a stair's next ledge doesn't bob the view.
+	assert_float(rig.lift).is_greater(raised * 0.75)
+	assert_float(rig.lift).is_less(raised)
+
+
+func test_a_cutscene_shot_never_fades_the_player() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	player.get_parent().add_child(static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55)))
+	var shot: Marker3D = Marker3D.new()
+	shot.position = Vector3(0, 1.5, -0.4)
+	player.get_parent().add_child(shot)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 40)
+
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
 func _rig_of(player: Player3D) -> CameraRig:
 	return player.get_node("CameraRig") as CameraRig
 
@@ -371,3 +495,7 @@ func _add_far_zone(rig: CameraRig) -> CameraZone:
 	var zone: CameraZone = new_camera_zone(Vector3(2, 2, 2), Vector3(15, 1, 15), shot)
 	rig.get_parent().get_parent().add_child(zone)
 	return zone
+
+
+func _body_of(player: Player3D) -> GeometryInstance3D:
+	return player.get_node("Model/Body") as GeometryInstance3D
