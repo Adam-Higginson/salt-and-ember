@@ -909,7 +909,7 @@ far = 1200.0
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
 
 [node name="GeneralStore" parent="." instance=ExtResource("448_shops")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.0, 1.6, 27.2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
 
 [node name="SideJobs" parent="." unique_id=231469989 instance=ExtResource("110_side_jobs")]
 
