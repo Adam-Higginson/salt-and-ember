@@ -139,21 +139,21 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 
 ## How far into the music we are, or -1 when nothing is playing. The cue sheet
 ## is written in track seconds, so this is the number a cut has to be judged by.
-func _music_at(tree: SceneTree) -> float:
-	# The longest thing playing is the music: a track runs for minutes where a
-	# gull or a wave lasts seconds. Matching on the file's path is no good,
-	# because a stream loaded through a uid has no path to match.
-	var longest: float = 30.0
-	var found: float = -1.0
-	for node: Node in tree.root.find_children("*", "AudioStreamPlayer", true, false):
-		var player: AudioStreamPlayer = node as AudioStreamPlayer
-		if player == null or not player.playing or player.stream == null:
-			continue
-		var length: float = player.stream.get_length()
-		if length > longest:
-			longest = length
-			found = player.get_playback_position()
-	return found
+##
+## It asks the same place @sync asks, so the tool and the cutscene cannot
+## disagree. An earlier version went looking for the longest stream playing and
+## found the sea, which is a longer loop than the music and starts when the
+## scene does: every cut then looked a constant two and a half seconds late
+## when it was in fact landing exactly on the beat.
+func _music_at(_tree: SceneTree) -> float:
+	var playing: Dictionary = Audio.now_playing()
+	if not playing.has("music"):
+		return -1.0
+	var music: Dictionary = playing["music"]
+	if not music.has("position"):
+		return -1.0
+	var at: float = music["position"]
+	return at
 
 
 ## Puts [param beat_path] into the scene's [StartAtBeat], before it is ready.

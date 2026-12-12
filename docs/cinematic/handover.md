@@ -20,8 +20,10 @@ The quickest way, in the editor:
 To jump to one shot, open `data/dialogue/opening_cinematic.dlg` in the Script
 panel, put the cursor in a section and use **Play this section**. The music
 cannot be started part-way through a track, so a single section plays silent
-and holds each shot for the fallback time written on its `@sync` line. That is
-expected, not a fault.
+and holds each shot for the fallback time written on its `@sync` line - the
+second number. That the fallback is taken when no music is playing has a test;
+the Script panel's own button was not exercised tonight, so if it misbehaves,
+that is where to look first.
 
 To get the pictures out of it without watching, there is a tool:
 
@@ -118,11 +120,64 @@ and your twin rather than given to a logo.
 
 ## 5. What is placeholder, and what is wrong with it
 
-TO BE FILLED IN
+Everything here was seen, not assumed. Where a thing was not checked, it says
+so.
+
+**Things I would fix next, in the order they hurt:**
+
+1. **Shot 8, your twin arriving, is the weakest framing in the film.** It looks
+   up a flight of stone steps hemmed in by grass, with no sea and no sky, and
+   your twin reads as a small figure with their back to us. Three framings were
+   tried and this was the best of them; the shot really wants your twin coming
+   along the cliff path against the sunset, which would mean moving the path
+   itself, not the camera.
+2. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
+   way forward, which looks thoughtful in the side-on close-up of shot 7 and
+   looks slumped in the wider shots 6 and 9.
+3. **The pale diagonal bands across the sky** are the sun's rays. In a still
+   they read as flat streaks rather than light, and they cross most of the
+   film.
+4. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
+   a sign waiting for its art.
+5. **The chain appears to stop at the waterline.** It does not: it meets the
+   sea at a shallow angle near z -90 and carries on underneath, which the
+   separate chain branch established. In shot 2 it now reads as going under
+   rather than ending, but it is worth a look.
+
+**Not done, and why:**
+
+- **The village dressing is in** - bunting, flower clusters and painted pots
+  were merged in before the last film, so the village in shot 5 is the dressed
+  one.
+
+- **No recording of the cinematic with its soundtrack.** Our capture tools
+  write PNGs; nothing here records video or audio, and building a recorder was
+  not worth the night when a numbered contact sheet answers the same question.
+  So: there is no video. The contact sheets are real and were produced from
+  real playthroughs.
+- **No performance pass on the faces beyond gaze, blink and mood.** The twins
+  look where they should and smile where they should; nothing is choreographed
+  beyond that.
+- **Nothing was tried at any size but 1280x720.** The title is centred and
+  scales with the screen, but a very wide or very tall window is unchecked.
 
 ## 6. Pull requests and what was merged
 
-TO BE FILLED IN
+| PR | What it did | Where it is |
+|---|---|---|
+| #435 | The great chain painted as dark wet iron, its moss cards dropped | **Merged to `main`** |
+| #434 | Village dressing: bunting, flower clusters, painted pots | Open, CI green, Codex clean; merged into the cinematic branch so you can see it |
+| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Open, on branch `cinematic-production` |
+
+Both #434 and #435 were built by their own sessions, reviewed by Codex until it
+raised nothing, and checked by eye before being taken in. #435 is the only one
+on `main`: the other two are waiting for you, because the cinematic is the
+thing you asked to be able to judge and edit yourself, and merging it while you
+slept would have taken that choice away.
+
+The one finding worth repeating is from the chain session: the chain is **not**
+broken where it meets the sea. It crosses the surface at a shallow angle near
+z -90 and continues beneath it.
 
 ## 7. Updating your own workspace safely
 
@@ -154,4 +209,22 @@ may report a clash on them.
 
 ## 8. What I would do next
 
-TO BE FILLED IN
+In the order I would do them:
+
+1. **Watch it once, straight through, with the sound on.** Everything below is
+   from stills and a cut log. Nothing substitutes for sitting through it.
+2. **Re-stage shot 8** so your twin comes along the cliff path against the
+   sunset rather than up the steps. This is the one shot I would not ship.
+3. **A sitting pose that reads as resting rather than slumped,** which would
+   lift shots 6, 7 and 9 together.
+4. **Give the camera somewhere to be during the two longest holds** - shots 3
+   and 5 both sit still for over thirteen seconds. A drift clip on each, like
+   the four already there, would be half an hour's work in the Director.
+5. **Then the small things:** the sign on the cottage wall, and whether the
+   sun's rays want softening.
+
+What I deliberately did not do: build anything new to hold the cinematic. The
+only addition to the engine is the `@sync` cue, which is about forty lines in
+`scripts/cutscene/wait_cues.gd` and is useful to any cutscene cut to music, not
+just this one. Everything else is cameras, marks, clips and a script, which is
+to say: things you can move.

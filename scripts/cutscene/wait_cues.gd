@@ -81,7 +81,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 ## instead, which is what happens when one section is played on its own.
 func _sync_to(seconds: float, fallback: float, held: int) -> void:
 	while is_holding(held) and is_inside_tree():
-		var at: float = _music_position()
+		var at: float = _music_position(seconds)
 		if at < 0.0:
 			await pause(fallback, held)
 			return
@@ -90,13 +90,20 @@ func _sync_to(seconds: float, fallback: float, held: int) -> void:
 		await get_tree().physics_frame
 
 
-## How far into its track the music is, or -1 when none is playing.
-func _music_position() -> float:
+## How far into its track the music is, or -1 when there is nothing to wait
+## for: no music playing, a track whose recording is missing (the music lives
+## in the art repository, so a clone without it plays silence), or a track too
+## short to ever reach the point asked for. Each of those would otherwise hold
+## the cutscene for ever.
+func _music_position(seconds: float) -> float:
 	var playing: Dictionary = Audio.now_playing()
 	if not playing.has("music"):
 		return -1.0
 	var music: Dictionary = playing["music"]
-	if not music.has("position"):
+	if not music.has("position") or music.get("silent", false):
+		return -1.0
+	var length: float = music.get("length", 0.0)
+	if length > 0.0 and length < seconds:
 		return -1.0
 	var at: float = music["position"]
 	return at

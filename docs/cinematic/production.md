@@ -119,11 +119,12 @@ the cottage, the bench and the sightline out to sea.
 | A1 | Shot cameras and marks for shots 2-13 | coordinator | **Complete** | 11 cameras + 4 marks in `home_waters.tscn`, 701fd8ab |
 | A2 | The script: all thirteen shots, timed to the cue sheet | coordinator | **Complete** | `opening_cinematic.dlg`, story checker 0 errors |
 | A3 | Title reveal on the 44.2 s climax | coordinator | **Complete** | `Screen/OpeningTitle` + clip `opening_title` |
-| A4 | Hand-off into gameplay | coordinator | Written, not yet seen | `~ gameplay` section; needs filming to confirm |
-| A5 | Re-aim the shots that missed | coordinator | In progress | `village_evening` was under the island, `bell_close` saw a hillside, `face_close` pointed inland; all re-aimed, not yet seen |
-| B1 | Village dressing: bunting, flowers, shutters, pots | worker `village-dressing` | In progress | branch `claude/village-dressing-79428e` |
-| C1 | The chain: moss, rim light, where it ends | worker `chain-look` | In progress | branch `claude/chain-look-...` |
-| D1 | Character performances: gaze, mood, blink, body | coordinator | Written into the script, not yet seen | |
+| A4 | Hand-off into gameplay | coordinator | **Complete** | Filmed: the HUD returns, you stand, you can talk to your twin |
+| A5 | Re-aim the shots that missed | coordinator | **Complete** | Nine picked from rendered candidates; `TwinArrives` worked out as an over-the-shoulder line and judged from the film |
+| A6 | Cuts land on the music, not on a sum of waits | coordinator | **Complete** | `@sync`; measured with `film.gd --log-cuts` |
+| B1 | Village dressing: bunting, flowers, pots | worker `village-dressing` | **Complete**, merged into this branch | PR #434, Codex clean |
+| C1 | The chain: moss, rim light, where it ends | worker `chain-look` | **Complete**, merged to main | PR #435, Codex clean |
+| D1 | Character performances: gaze, mood, blink, body | coordinator | **Complete** as far as the cues go | Filmed; the sitting pose is a known limit |
 | F1 | Integration, tests, Codex, merge | coordinator | Pending | |
 
 ## What was learned the hard way
