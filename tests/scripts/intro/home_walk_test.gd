@@ -4,6 +4,9 @@ extends GameTestSuite
 ## boat refuses until the evening's round is done, and then you row out.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+# What the errand's stages before the boat wait for, in the quest's own words.
+const ROUND: Array[StringName] = [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+		&"home_bells", &"home_stew"]
 
 var _runner: GdUnitSceneRunner = null
 var _world: HomeWaters = null
@@ -52,11 +55,6 @@ func _walk_ashore() -> void:
 	_world.title.choice.choose(PlayerLook.Body.BOY)
 	await wait_for_signal(_walk.came_ashore, 8.0)
 	await physics_ticks(_runner, 2)
-
-
-# What the errand's stages before the boat wait for, in the quest's own words.
-const ROUND: Array[StringName] = [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
-		&"home_bells", &"home_stew"]
 
 
 func _do_the_round() -> void:
@@ -464,14 +462,29 @@ func test_the_gate_names_a_real_stage_of_a_real_quest() -> void:
 	assert_array(_walk.gate_problems()).is_empty()
 
 
-func test_a_mistyped_gate_is_reported_and_never_opens_the_boat() -> void:
+func test_a_mistyped_gate_stage_is_reported_and_opens_the_boat() -> void:
 	_walk.gate_stage = &"bote"
 	assert_int(_walk.gate_problems().size()).is_equal(1)
-	_do_the_round()
-	assert_bool(_walk.is_ready()).is_false()
-	_walk.gate_stage = &"boat"
+	assert_bool(_walk.is_ready()).is_true()
+
+
+func test_a_mistyped_gate_quest_is_reported_and_opens_the_boat() -> void:
 	_walk.gate_quest = &"nothing"
 	assert_int(_walk.gate_problems().size()).is_equal(1)
+	assert_bool(_walk.is_ready()).is_true()
+
+
+func test_a_half_made_stage_is_reported_and_does_not_block_the_boat() -> void:
+	var half: QuestStage = QuestStage.new()
+	half.id = &"half"
+	var stages: Array[QuestStage] = (Game.quests.find(&"home_errand") as Quest).stages.duplicate()
+	stages.insert(stages.size() - 3, half)
+	_restage(stages)
+	assert_int(_walk.gate_problems().size()).is_equal(1)
+	assert_str(_walk.gate_problems()[0]).contains("half")
+	for flag: StringName in ROUND:
+		Game.dialogue.set_flag(flag)
+	assert_bool(_walk.is_ready()).is_true()
 
 
 # Edits the shared quest's stages for a test and puts them back after.

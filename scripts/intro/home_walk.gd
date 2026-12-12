@@ -10,8 +10,9 @@ extends Node
 ## control, with the free camera and Interact as on the cove; the player's
 ## own [LanternSpirit] takes the lantern over. The boat is the way out, but
 ## only once the evening's round is done: Interact on it says "not yet" until
-## every stage of the quest ahead of [member gate_stage] is done, then you get in, the lantern goes
-## back on his pole, and the existing rowing beat ([HomeWaters]) starts.
+## every stage of the quest ahead of [member gate_stage] is done, then you get
+## in, the lantern goes back on his pole, and the existing rowing beat
+## ([HomeWaters]) starts.
 ##
 ## Where it's up to: [enum Phase]. ROWING is the old start (you at the oars,
 ## no walking): it's what home waters does on its own (F6) with no title.
@@ -79,7 +80,8 @@ const SUMMIT_REACH: float = 4.0
 @export var gate_quest: StringName = &"home_errand"
 ## The boat takes you once every stage of [member gate_quest] ahead of this one
 ## is done. Reorder, add or remove stages in the Quest panel and the gate
-## follows; rename this stage and [method gate_problems] says so.
+## follows. If this names no stage the gate is open (and [method gate_problems]
+## says so), so a slip in the data can never make the evening unwinnable.
 @export var gate_stage: StringName = &"boat"
 ## The flags the stand-in sets on visiting the summit. Empty now: each errand
 ## took its own out as it landed (the fish, the herbs and the chain are
@@ -199,12 +201,17 @@ func is_ready() -> bool:
 ## The stages ahead of [member gate_stage] not done yet. A stage counts as done
 ## when the quest marked it or its condition holds now, so it doesn't matter
 ## whether the quest has been started (a skipped cutscene, a loaded moment).
+## The gate fails open: no such quest or stage, or a stage with no condition
+## (it could never be done), waits for nothing, and [method gate_problems]
+## says why.
 func missing() -> Array[StringName]:
 	var left: Array[StringName] = []
 	var quest: Quest = Game.quests.find(gate_quest)
-	if quest == null:
+	if quest == null or quest.stage(gate_stage) == null:
 		return left
 	for stage: QuestStage in quest.stages_before(gate_stage):
+		if stage.done_when.strip_edges().is_empty():
+			continue
 		if not Game.quests.is_stage_done(gate_quest, stage.id) \
 				and not stage.is_met(Game.dialogue):
 			left.append(stage.id)
@@ -212,14 +219,20 @@ func missing() -> Array[StringName]:
 
 
 ## What is wrong with the gate: [member gate_quest] or [member gate_stage]
-## isn't in the quest data. Empty when it's fine.
+## isn't in the quest data, or a stage ahead of the gate has no [member
+## QuestStage.done_when] (a half-made stage). Empty when it's fine.
 func gate_problems() -> Array[String]:
 	var quest: Quest = Game.quests.find(gate_quest)
 	if quest == null:
 		return ["the boat's gate_quest '%s' is not a quest" % gate_quest]
 	if quest.stage(gate_stage) == null:
 		return ["the boat's gate_stage '%s' is not a stage of %s" % [gate_stage, gate_quest]]
-	return []
+	var problems: Array[String] = []
+	for stage: QuestStage in quest.stages_before(gate_stage):
+		if stage.done_when.strip_edges().is_empty():
+			problems.append("stage '%s' of %s is ahead of the boat but has no done_when"
+					% [stage.id, gate_quest])
+	return problems
 
 
 ## Whether the held view over your shoulder is up (you can't move yet).
