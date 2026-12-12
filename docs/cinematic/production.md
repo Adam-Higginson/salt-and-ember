@@ -116,14 +116,35 @@ the cottage, the bench and the sightline out to sea.
 |---|---|---|---|---|
 | P0 | Musical analysis and cue sheet | coordinator | **Complete** | This file |
 | P0 | Production backlog and brief preserved | coordinator | **Complete** | This file, `brief.md` |
-| A1 | Shot cameras and marks for shots 2–13 | coordinator | Pending | |
-| A2 | The script: all thirteen shots, timed to the cue sheet | coordinator | Pending | |
-| A3 | Title reveal on the 44.2 s climax | coordinator | Pending | |
-| A4 | Hand-off into gameplay | coordinator | Pending | |
-| B1 | Village dressing: bunting, flowers, shutters, pots | worker | Pending | |
-| C1 | Technical art: sky, rays, water, rim lighting | worker | Pending | |
-| D1 | Character performances: gaze, mood, blink, body | coordinator | Pending | |
+| A1 | Shot cameras and marks for shots 2-13 | coordinator | **Complete** | 11 cameras + 4 marks in `home_waters.tscn`, 701fd8ab |
+| A2 | The script: all thirteen shots, timed to the cue sheet | coordinator | **Complete** | `opening_cinematic.dlg`, story checker 0 errors |
+| A3 | Title reveal on the 44.2 s climax | coordinator | **Complete** | `Screen/OpeningTitle` + clip `opening_title` |
+| A4 | Hand-off into gameplay | coordinator | Written, not yet seen | `~ gameplay` section; needs filming to confirm |
+| A5 | Re-aim the shots that missed | coordinator | In progress | `village_evening` was under the island, `bell_close` saw a hillside, `face_close` pointed inland; all re-aimed, not yet seen |
+| B1 | Village dressing: bunting, flowers, shutters, pots | worker `village-dressing` | In progress | branch `claude/village-dressing-79428e` |
+| C1 | The chain: moss, rim light, where it ends | worker `chain-look` | In progress | branch `claude/chain-look-...` |
+| D1 | Character performances: gaze, mood, blink, body | coordinator | Written into the script, not yet seen | |
 | F1 | Integration, tests, Codex, merge | coordinator | Pending | |
+
+## What was learned the hard way
+
+- **`.tscn` `Transform3D` is row-major.** `Transform3D(a,b,c, d,e,f, g,h,i, ox,oy,oz)`
+  writes the basis *rows*, so `basis.z` is the 3rd, 6th and 9th numbers. A camera
+  written as if it were column-major points somewhere else entirely.
+- **A camera cannot be placed by reasoning about the scene; it has to be seen.**
+  Three of eleven first attempts were inside terrain, inside the cottage, or
+  under the island. `tools/cinematic/ground.gd` answers "what is at (x, z) and
+  how high is it" and turned guessing into measuring.
+- **`-s script` mode starts none of the project's autoloads.** A cutscene filmed
+  that way does not run at all: the cues fail silently and the gameplay camera is
+  what gets saved. `tools/cinematic/film.gd` is therefore a scene
+  (`film.tscn`) that Godot boots as the main scene.
+- **`@say` does not block and `@fade` does.** Every line is said with `@say` and
+  paced with `@wait`, because a plain dialogue card waits for a button press and
+  would drift every later cut off the music.
+- **`@title_drop` is the wrong tool for the opening title.** It is a fixed
+  5-second flash, it happens only once per game, and it is already spent when the
+  ship finds you (#231). The opening has its own lettering and its own clip.
 
 ## Blockers and risks
 

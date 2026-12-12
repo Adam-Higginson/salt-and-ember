@@ -35,6 +35,7 @@
 # Everyone is put in place now, while the camera is far out at sea.
 @place player cine_seat
 @place twin cine_path
+@hide twin
 @anim player Sitting_Enter hold
 @music piano_intro 0
 @wait 2.75
@@ -90,6 +91,9 @@
 # moment in the piece is at 90.1, and it lands here. Your twin calls at 96.5
 # and your eyes go first.
 @shot face_close cut
+# The twin comes back now, out behind the camera, so they are on their feet at
+# the top of the path ready to walk down in the next shot.
+@show twin
 @gaze player ahead 0.8
 @wait 2.4
 @blink player

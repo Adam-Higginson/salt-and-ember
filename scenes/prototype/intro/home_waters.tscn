@@ -1095,6 +1095,8 @@ walk = NodePath("../Walk")
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=731817994 groups=["clips"]]
 libraries/ = SubResource("AnimationLibrary_l25m6")
 
+[node name="CinematicMarks" type="Node3D" parent="." unique_id=1700000100]
+editor_description = "Marks the opening cinematic uses (see data/dialogue/opening_cinematic.dlg). Marks are Marker3Ds in group 'marks'; their -Z, the blue arrow, is the way they face."
 [node name="OpeningTitle" type="Control" parent="Screen" unique_id=1700000200]
 editor_description = "The game's name over the island reveal, in the opening cinematic. The timeline clip 'opening_title' on Moves fades it up, holds it and fades it out: open that clip to change when it appears and how long it lasts. Move or resize the Name child to move the lettering; its four labels are the glow, the shadow and the text, as the title screen draws them."
 modulate = Color(1, 1, 1, 0)
@@ -1108,15 +1110,12 @@ mouse_filter = 2
 
 [node name="Name" type="Control" parent="Screen/OpeningTitle" unique_id=1700000201]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
+anchor_left = 0.06
 anchor_top = 0.5
-anchor_right = 0.5
+anchor_right = 0.78
 anchor_bottom = 0.5
-offset_left = -520.0
-offset_top = -186.0
-offset_right = 520.0
-offset_bottom = -76.0
+offset_top = 140.0
+offset_bottom = 250.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -1132,7 +1131,7 @@ theme_override_colors/font_color = Color(1, 0.65, 0.27, 0)
 theme_override_colors/font_outline_color = Color(1, 0.65, 0.27, 0.12)
 theme_override_constants/outline_size = 41
 theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 64
+theme_override_font_sizes/font_size = 58
 text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -1148,7 +1147,7 @@ theme_override_colors/font_color = Color(1, 0.65, 0.27, 0)
 theme_override_colors/font_outline_color = Color(1, 0.65, 0.27, 0.25)
 theme_override_constants/outline_size = 21
 theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 64
+theme_override_font_sizes/font_size = 58
 text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -1166,7 +1165,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.05, 0.03, 0.06, 0.6)
 theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 64
+theme_override_font_sizes/font_size = 58
 text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -1181,14 +1180,12 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 64
+theme_override_font_sizes/font_size = 58
 text = "Salt and Ember"
 horizontal_alignment = 1
 vertical_alignment = 1
 script = ExtResource("100_logo_label")
 
-[node name="CinematicMarks" type="Node3D" parent="." unique_id=1700000100]
-editor_description = "Marks the opening cinematic uses (see data/dialogue/opening_cinematic.dlg). Marks are Marker3Ds in group 'marks'; their -Z, the blue arrow, is the way they face."
 [node name="ChainLow" type="Camera3D" parent="Shots" unique_id=1700000001 groups=["shots"]]
 editor_description = "Shot 2: the colossal chain, low over the water, running away to the beacon."
 transform = Transform3D(0.982872, -0.0196978, 0.183233, 0, 0.994271, 0.106886, -0.184289, -0.105055, 0.977242, -8, 7, -50)
@@ -1208,33 +1205,33 @@ fov = 40.0
 far = 1200.0
 
 [node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000005 groups=["shots"]]
-editor_description = "Shot 5: the village climbing the hill in the evening, lit from behind you."
-transform = Transform3D(-0.747409, 0.160608, 0.644658, 0, 0.970339, -0.241747, -0.664364, -0.180684, -0.725241, 22, 16, 24)
+editor_description = "Shot 5: the village on the hill, with the gardener at work in it."
+transform = Transform3D(-0.805056, 0.150721, -0.573732, 0, 0.967183, 0.254081, 0.593199, 0.20455, -0.778636, 20, 13.5, 26)
 fov = 50.0
 far = 1200.0
 
 [node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
 editor_description = "Shot 6: behind the twins on the grass, the whole sunset in front of them."
-transform = Transform3D(0.927694, -0.050224, 0.369947, 0, 0.99091, 0.134526, -0.37334, -0.124799, 0.919262, 39.2, 3.3, 21)
+transform = Transform3D(0.927885, -0.021539, 0.372244, 0, 0.99833, 0.057766, -0.372867, -0.0536002, 0.926335, 36.59, 3.5, 20.17)
 fov = 42.0
 far = 1200.0
 
 [node name="FaceClose" type="Camera3D" parent="Shots" unique_id=1700000007 groups=["shots"]]
-editor_description = "Shot 7: close on your face, three-quarters on, the sky behind you."
-transform = Transform3D(-0.987154, -0.00910186, 0.159511, 0, 0.998376, 0.0569683, -0.159771, 0.0562365, -0.985551, 37.88, 2.72, 13.87)
-fov = 30.0
+editor_description = "Shot 7: close on your face, side on, the sun across it and the sea behind."
+transform = Transform3D(0.302899, -0.0351796, -0.952373, -0, 0.999318, -0.0369137, 0.953023, 0.0111811, 0.302692, 34.11, 2.55, 17.61)
+fov = 38.0
 far = 1200.0
 
 [node name="TwinArrives" type="Camera3D" parent="Shots" unique_id=1700000008 groups=["shots"]]
 editor_description = "Shot 8: over your shoulder as your twin comes down the path."
-transform = Transform3D(-0.783111, -0.0711478, 0.617799, 0, 0.993434, 0.114407, -0.621882, 0.0895935, -0.777969, 39.6, 2.7, 14.2)
-fov = 42.0
+transform = Transform3D(-0.562921, -0.162905, 0.810298, 0, 0.980384, 0.197099, -0.826511, 0.110951, -0.551878, 36.35, 2.65, 17.14)
+fov = 45.0
 far = 1200.0
 
 [node name="TogetherTwoShot" type="Camera3D" parent="Shots" unique_id=1700000009 groups=["shots"]]
-editor_description = "Shot 9: the two of them side on, the sun across their faces and the sea behind."
-transform = Transform3D(0.377684, 0.100924, -0.920418, -0, 0.994042, 0.108997, 0.925935, -0.0411664, 0.375434, 34.5, 2.9, 16.85)
-fov = 42.0
+editor_description = "Shot 9: the two of them side on, the sun across their faces, the sea behind."
+transform = Transform3D(0.137275, 0.0133297, -0.990443, -0, 0.999909, 0.0134571, 0.990533, -0.00184732, 0.137263, 31.17, 2.55, 17.93)
+fov = 40.0
 far = 1200.0
 
 [node name="BellClose" type="Camera3D" parent="Shots" unique_id=1700000010 groups=["shots"]]
@@ -1245,30 +1242,30 @@ far = 1200.0
 
 [node name="BeaconFar" type="Camera3D" parent="Shots" unique_id=1700000011 groups=["shots"]]
 editor_description = "Shot 11: the beacon, far out, waiting."
-transform = Transform3D(0.945835, -0.00045626, 0.324647, 0, 0.999999, 0.0014054, -0.324648, -0.00132928, 0.945834, 36.2, 3.2, 14.6)
-fov = 30.0
+transform = Transform3D(0.950073, -0.00218293, 0.312019, 0, 0.999976, 0.00699595, -0.312027, -0.00664666, 0.95005, 34.6, 3, 15.8)
+fov = 28.0
 far = 1200.0
 
 [node name="TimeToGo" type="Camera3D" parent="Shots" unique_id=1700000012 groups=["shots"]]
 editor_description = "Shot 12: your twin stands and calls you on."
-transform = Transform3D(0.485643, -0.0424029, -0.873128, -0, 0.998823, -0.0485071, 0.874157, 0.0235571, 0.485071, 34.8, 2.6, 17.6)
-fov = 45.0
+transform = Transform3D(0.764835, 0.056633, -0.641732, -0, 0.996129, 0.0879085, 0.644226, -0.0672355, 0.761874, 32.66, 2.9, 20.02)
+fov = 48.0
 far = 1200.0
 
 [node name="cine_seat" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
-editor_description = "Where you sit for the cinematic, looking down the sun's line."
-transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855, 37.6, 1.6, 15.6)
+editor_description = "Where you sit on the grass through the second half. You face the sunset."
+transform = Transform3D(0.452025, -0.0355594, 0.891296, 0, 0.999205, 0.0398645, -0.892005, -0.0180198, 0.451665, 35.4, 1.6, 17.2)
 
 [node name="cine_seat_twin" type="Marker3D" parent="CinematicMarks" unique_id=1700001002 groups=["marks"]]
-editor_description = "Where your twin sits, beside you, looking the same way."
-transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855, 38.81, 1.6, 15.12)
+editor_description = "Where your twin sits, on your left, facing the same way."
+transform = Transform3D(0.472284, -0.0369405, 0.880672, 0, 0.999121, 0.0419089, -0.881446, -0.0197929, 0.471869, 34.3, 1.65, 17.65)
 
 [node name="cine_path" type="Marker3D" parent="CinematicMarks" unique_id=1700001003 groups=["marks"]]
-editor_description = "Where your twin comes from, up the path by the cottage."
-transform = Transform3D(0.780444, 0.0658412, -0.621749, -0, 0.99444, 0.105308, 0.625226, -0.0821869, 0.776105, 34.5, 2.33, 20.5)
+editor_description = "Where your twin waits out of sight before they come down to you."
+transform = Transform3D(0.571923, -0.0542151, 0.818514, 0, 0.997814, 0.0660912, -0.820308, -0.037799, 0.570672, 32.5, 2.6, 21.5)
 
 [node name="cine_stand" type="Marker3D" parent="CinematicMarks" unique_id=1700001004 groups=["marks"]]
-editor_description = "Where your twin stands when it is time to go."
-transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855, 38.4, 1.6, 16.4)
+editor_description = "Where your twin stops when they reach you, before they sit down."
+transform = Transform3D(0.484763, -0.0372588, 0.873851, 0, 0.999092, 0.0425988, -0.874645, -0.0206503, 0.484323, 34.5, 1.7, 18.4)
 
 [editable path="Rowboat"]

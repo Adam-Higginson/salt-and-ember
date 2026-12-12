@@ -1,4 +1,4 @@
-extends SceneTree
+extends Node
 ## Films a cutscene as it really plays: starts a story moment, lets it run, and
 ## saves the picture at the times you ask for.
 ##
@@ -6,11 +6,13 @@ extends SceneTree
 ## so nobody is sitting where the script puts them and no title has come up.
 ## This plays the moment instead, so what it saves is what a player sees.
 ##
-## It must run with rendering on: --headless draws nothing.
+## It is a scene, not a "-s" script, because the game's autoloads only exist
+## when Godot boots a main scene: run as a script, the story and dialogue
+## singletons are missing, every cutscene cue fails and the cameras never move.
+## It must also run with rendering on: --headless draws nothing.
 ##
 ## Usage (Git Bash; everything after the lone "--" is this tool's):
-##   C:\Godot\godot.exe --path . \
-##       -s res://tools/cinematic/film.gd -- \
+##   C:\Godot\godot.exe --path . res://tools/cinematic/film.tscn -- \
 ##       --scene res://scenes/prototype/intro/home_waters.tscn \
 ##       --beat res://data/beats/opening_cinematic.tres \
 ##       --at "6,25,45,60,80,92,104,115,126,131,136" \
@@ -22,26 +24,27 @@ extends SceneTree
 ##   --at "a,b,c"            seconds from the moment the scene starts (required)
 ##   --out <folder>          absolute folder for the PNGs, outside the repo
 ##   --size WxH              the size of the pictures (default: the project's)
-##   --hide-ui               hide every CanvasLayer except the cinematic's own
 ##
-## Prints one "FILM: <seconds> <path>" line per picture.
+## Prints one "FILM: <seconds> <path>" line per picture, then "FILM: done".
 
 const EXIT_USAGE: int = 2
 ## Frames drawn before the clock starts, for the terrain and the first look.
 const WARM_UP: int = 30
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_run()
 
 
 func _run() -> void:
+	# _ready() is still building the tree, and root won't take a child during
+	# it ("Parent node is busy setting up children"), so wait one frame.
+	await get_tree().process_frame
 	var scene_path: String = ""
 	var beat_path: String = ""
 	var at_text: String = ""
 	var out: String = ""
 	var size: Vector2i = Vector2i.ZERO
-	var hide_ui: bool = false
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var i: int = 0
 	while i < args.size():
@@ -64,14 +67,12 @@ func _run() -> void:
 				if wh.size() == 2:
 					size = Vector2i(int(wh[0]), int(wh[1]))
 				i += 1
-			"--hide-ui":
-				hide_ui = true
 		i += 1
 	if scene_path == "" or at_text == "" or out == "":
 		push_error("film.gd: --scene, --at and --out are all needed.")
-		quit(EXIT_USAGE)
+		get_tree().quit(EXIT_USAGE)
 		return
-	await _film(scene_path, beat_path, _read_times(at_text), out, size, hide_ui)
+	await _film(scene_path, beat_path, _read_times(at_text), out, size)
 
 
 ## The times in [param text], written "a,b,c", in order and without repeats.
@@ -86,28 +87,27 @@ func _read_times(text: String) -> PackedFloat32Array:
 
 
 func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
-		out: String, size: Vector2i, hide_ui: bool) -> void:
+		out: String, size: Vector2i) -> void:
 	var packed: PackedScene = load(scene_path) as PackedScene
 	if packed == null:
 		push_error("film.gd: couldn't load %s" % scene_path)
-		quit(EXIT_USAGE)
+		get_tree().quit(EXIT_USAGE)
 		return
 	if size != Vector2i.ZERO:
 		DisplayServer.window_set_size(size)
 	var scene: Node = packed.instantiate()
 	if beat_path != "":
 		_start_at(scene, beat_path)
-	root.add_child(scene)
-	current_scene = scene
+	var tree: SceneTree = get_tree()
+	tree.root.add_child(scene)
+	tree.current_scene = scene
 	for frame: int in WARM_UP:
-		await process_frame
-	if hide_ui:
-		_hide_other_layers(scene)
+		await tree.process_frame
 	DirAccess.make_dir_recursive_absolute(out)
 	var started: int = Time.get_ticks_msec()
 	var next: int = 0
 	while next < times.size():
-		await process_frame
+		await tree.process_frame
 		var clock: float = float(Time.get_ticks_msec() - started) / 1000.0
 		while next < times.size() and clock >= times[next]:
 			var path: String = "%s/film_%06.2f.png" % [out, times[next]]
@@ -115,7 +115,8 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 			if shot != null and shot.save_png(path) == OK:
 				print("FILM: %.2f %s" % [times[next], path])
 			next += 1
-	quit(0)
+	print("FILM: done")
+	tree.quit(0)
 
 
 ## Puts [param beat_path] into the scene's [StartAtBeat], before it is ready.
@@ -132,16 +133,8 @@ func _start_at(scene: Node, beat_path: String) -> void:
 	push_warning("film.gd: the scene has no StartAtBeat to start %s" % beat_path)
 
 
-## Hides every [CanvasLayer] but the cinematic's own lettering and fades.
-func _hide_other_layers(scene: Node) -> void:
-	for node: Node in scene.find_children("*", "CanvasLayer", true, false):
-		var layer: CanvasLayer = node as CanvasLayer
-		if layer != null and layer.name != &"Screen":
-			layer.visible = false
-
-
 ## The picture on screen now.
 func _picture() -> Image:
-	await process_frame
+	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	return root.get_texture().get_image()
+	return get_tree().root.get_texture().get_image()
