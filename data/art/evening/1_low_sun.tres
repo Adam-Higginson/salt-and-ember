@@ -40,5 +40,5 @@ values = Dictionary[String, Variant]({
 "water:sky_cloud_lit": Color(0.9825, 0.721, 0.5315, 1),
 "water:sky_cloud_shade": Color(0.543, 0.4455, 0.604, 1)
 })
-lamps = 0.34
-windows = 0.52
+lamps = 0
+windows = 0.4

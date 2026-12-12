@@ -400,7 +400,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 11.25),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(37.27, 2.91, 20.5), Vector3(36.97, 2.9, 19.76)]
+"values": [Vector3(39.5, 3.12, 19.11), Vector3(38.7, 3.1, 18.7)]
 }
 
 [sub_resource type="Animation" id="Animation_cottage_push"]
@@ -1293,8 +1293,12 @@ far = 1200.0
 attributes = SubResource("Attr_HomeAndBoy")
 
 [node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
-editor_description = "Shot 6: close behind you on the grass, the sun straight ahead. The camera sits on the far side of you from the sun, so you are the subject and the sun is what you are looking at."
-transform = Transform3D(0.927563, -0.00573582, 0.373622, 0, 0.999882, 0.0153501, -0.373666, -0.0142382, 0.927454, 36.97, 2.9, 19.76)
+editor_description = "Shot 6: close behind you on the grass, looking out along your own line of
+     sight. There is a lamp post about two metres in front of where you sit:
+     this stands far enough back, and aims along the way you are facing rather
+     than at open sea, to put the post and its hanging lantern at the top right
+     of the frame instead of through the middle of it."
+transform = Transform3D(0.452792, -0.0228248, 0.891324, 0, 0.999672, 0.0255994, -0.891616, -0.0115912, 0.452644, 38.7, 3.1, 18.7)
 fov = 30.0
 far = 1200.0
 

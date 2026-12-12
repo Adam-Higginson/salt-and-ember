@@ -59,13 +59,26 @@ somewhere of your own.
 
 ## 2. What is in it
 
-Thirteen shots, in order: the beacon at sunset; the colossal chain running away
-over the water; the island revealed as the camera rises, with the game's name
-over it; the small details of home; the village on the hill; you on the grass
-with the whole sunset in front of you; a close moment of stillness; your twin
-coming along the grass to fetch you; the two of you together, teasing; the evening bell; the
-beacon far out, waiting; your twin standing and calling you on; and then the
-camera glides back into yours and the island is yours to walk around.
+Twelve shots and a hand-over, in order: the beacon at sunset; the colossal
+chain running away over the water; the island revealed as the camera pushes in,
+with the game's name over it; the village on the hill with three islanders in
+it; the whole cliff top from out at sea, with you small on it outside your own
+door; you close on the grass with the whole sunset in front of you; a close
+moment of stillness; your twin coming along the grass to fetch you; the two of
+you sitting together; the evening bell; the beacon far out, waiting; your twin
+standing and calling you on; and then the camera glides back into yours and the
+island is yours to walk around.
+
+You are **sitting** from the first frame and stand up at the hand-over, as both
+opening paintings have it. The seat is back from the lip of the cliff: at the
+edge itself a seated pose puts the legs over the drop and reads as floating.
+The mark is `cine_lookout`; moving it moves the whole second half, so every
+camera from shot 5 on has to be re-aimed with it.
+
+The old shot 4, the push across the cottage's door and flowers, is **cut**. Its
+job is done by shot 5, which holds the door, the bunting, the lamp posts and
+the boy in one frame; cutting it is what brings the protagonist in at 64
+seconds instead of 77.75.
 
 The whole of it is built out of the Director workspace you already have:
 cameras in a group, marks, a `.dlg` script, and timeline clips. No part of the
@@ -120,17 +133,26 @@ position:
 
 | Cut | Composed for | Landed on | Out by |
 |---|---|---|---|
-| 2 The chain | 21.25 | 21.42 | +0.17 |
-| 3 Island reveal | 34.70 | 34.73 | +0.03 |
-| 4 Details of home | 54.45 | 54.47 | +0.02 |
-| 5 Island life | 64.00 | 64.01 | +0.01 |
+| 2 The chain | 21.25 | 21.28 | +0.03 |
+| 3 Island reveal | 34.70 | 34.74 | +0.04 |
+| 4 Village evening | 54.45 | 54.47 | +0.02 |
+| 5 Home and boy | 64.00 | 64.01 | +0.01 |
 | 6 Our protagonist | 77.75 | 77.77 | +0.02 |
 | 7 Stillness | 89.00 | 89.01 | +0.01 |
-| 8 The twin arrives | 100.35 | 100.36 | +0.01 |
-| 9 Together | 110.25 | 110.25 | 0.00 |
+| 8 The twin arrives | 100.35 | 100.45 | +0.10 |
+| 9 Together | 110.25 | 110.26 | +0.01 |
 | 10 The evening bell | 123.60 | 123.62 | +0.02 |
-| 11 The beacon awaits | 128.55 | 128.57 | +0.02 |
+| 11 The beacon awaits | 128.55 | **129.10** | **+0.55** |
 | 12 Time to go | 133.00 | 133.02 | +0.02 |
+
+**Cut 11 is the one that is wrong, and it has got worse.** It is the cut out
+of the bell shot, the only shot that plays a sound of its own (`@sound bell`),
+and it has drifted from +0.19 to +0.37 to +0.55 across three renders while
+every other cut stayed inside a frame and a half. That pattern says the stream
+is being loaded on the frame it is asked for and the whole game stalls for it,
+not that the beat is written wrong. The fix is to load the bell before the
+shot rather than on it; it was left alone in this pass because it is an audio
+change, not an art one, and the pass had to stay on the picture.
 
 The hand-back to gameplay at 137.50 is a glide rather than a cut, so the tool
 does not see it as one.
@@ -146,16 +168,32 @@ Field of view in the Inspector, vertical degrees. Lower is a longer lens.
 |---|---|---|
 | 1 Beacon at sunset | 26 | the beacon large, the sun large behind it |
 | 2 The colossal chain | 38 | the links pile up on each other |
-| 3 Island reveal | 44 | the widest in the film, because the title sits in it |
-| 4 Details of home | 32 | close without distorting the doorway |
-| 5 Island life | 36 | the village stacked up the hill |
-| 6 Our protagonist | 30 | you small, the sun big |
+| 3 Island reveal | 33 | low over the water, the chain across, the sky open for the title |
+| 4 Village evening | 38 | three islanders at three distances up the path |
+| 5 Home and boy | 34 | the whole cliff top from out at sea, you small on it |
+| 6 Our protagonist | 30 | you small, the sun big; the lamp post at the right edge |
 | 7 A moment of stillness | 26 | far enough back that a face is not bent |
-| 8 The twin arrives | 32 | |
-| 9 Together | 32 | a two-shot that holds both faces |
+| 8 The twin arrives | 36 | |
+| 9 Together | 34 | a two-shot that holds both faces |
 | 10 The evening bell | 26 | |
 | 11 The beacon awaits | 18 | the longest lens here; the islands loom |
 | 12 Time to go | 36 | |
+
+### The light the film plays in
+
+The film used to say `@evening dusk` and hand back to a sunset four steps
+brighter, which is why the hand-over looked like a different time of day. It
+says `@evening low_sun` now, one step from where the errand opens, so the
+hand-over is a nudge rather than a climb.
+
+The evening's own light was rebuilt in the same pass, from the second
+art-direction review's finding that the key light was barely brighter than the
+fill. Every step of `data/art/evening/` now runs a sun of 2.5 to 4.2 against a
+fill of about 0.3 and an ambient of about 0.4, the bloom threshold is below the
+sun instead of above it (1.15, was 1.8), and AgX works at a white point of 4.8
+instead of 6. The lamps still stay out until the sundown bells, which is a
+story beat with tests behind it; the cottage windows glow from sunset on, which
+is new and is a change to how the island looks in the errand as well.
 
 ## 4. The cue sheet
 
