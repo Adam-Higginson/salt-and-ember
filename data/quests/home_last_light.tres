@@ -8,6 +8,7 @@ script = ExtResource("2_stage")
 id = &"boat"
 done_when = "home_rowed_out"
 hint_target = &"boat"
+nudge = &"nudge_boat"
 journal = "Down to the boat."
 
 [sub_resource type="Resource" id="Stage_row"]
@@ -27,6 +28,7 @@ script = ExtResource("1_quest")
 id = &"home_last_light"
 title = "The Last Light"
 journal = "The buoy lamp. What tonight was always about."
-priority = 10
+priority = 30
+remarks = &"home_errand"
 starts_when = "home_asked and home_fish and home_herbs and home_chain and home_bells and home_stew"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_boat"), SubResource("Stage_row"), SubResource("Stage_buoy")])
