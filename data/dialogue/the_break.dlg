@@ -1,0 +1,59 @@
+# The opening's second beat (#229): the chain breaks and the sea takes you.
+# Played by TheBreak (scripts/intro/the_break.gd, scenes/prototype/intro/
+# the_break.tscn) as soon as the buoy is tended. Press F3 and pick "Home: the
+# chain breaks" to jump straight here and tune it.
+#
+# The one rule: it must never feel like you failed to catch it. The sea had
+# you the whole time. So you are given the oars for real, and they stop being
+# enough on their own (the current takes the steering over the seconds given
+# to @break row), and nothing you do changes when the script ends. There is
+# nothing to catch: the chain's end is in the sea before you row at all.
+#
+# The order is the point. The hum you have felt twice, at the summit and at
+# the buoy, as the sound of everything being fine, STOPS first. Then quiet.
+# Only after the quiet, the ringing. Keep the quiet long: it's the loudest
+# thing in the beat.
+#
+# Cues (see scripts/cutscene/break_cues.gd):
+#   @break hum_off         stop the hum
+#   @break alarm           ring the bell tower
+#   @break chain_falls N   the chain goes slack and slides into the sea
+#   @break twin_runs N     your twin runs to the jetty's end with a lamp
+#   @break row N           the oars are yours, and the sea takes them over N s
+#   @break look_back N     the camera swings to keep home in sight
+#   @break fog N           the fog closes
+#   @break end             over
+# Placeholder writing: rewrite freely.
+
+~ start
+# The hum, as it has been all evening.
+@wait 3.5
+@break hum_off
+# Silence. Hold it.
+@wait 3.0
+@look bow_lantern worried
+@say lantern 2.4 ...It stopped.
+@wait 3.4
+# Then, from the water, a ringing, coming up the chain.
+@sound ring
+@wait 1.2
+@break chain_falls 7.0
+@wait 2.5
+@break alarm
+@wait 2.2
+@look bow_lantern pleading
+@say lantern 1.8 The bells!
+@wait 3.4
+# The oars are yours. At first the boat answers.
+@break row 20.0
+@break twin_runs 11.0
+@say lantern 2.0 Row! Row!
+@wait 6.0
+@break look_back 7.0
+@wait 6.5
+# The sea has the boat now, whatever the oars do. He says so, quietly.
+@look bow_lantern calm
+@say lantern 3.6 It's not us. It's the sea.
+@break fog 12.0
+@wait 11.0
+@break end

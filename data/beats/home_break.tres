@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+kind = 1
+title = "Home: the chain breaks"
+order = 40
+note = "The buoy is tended: the hum stops, the chain falls, the bells ring and the sea takes you. Script: data/dialogue/the_break.dlg; scene: the_break.tscn (F6 plays it too)."
+scene = "res://scenes/prototype/intro/the_break.tscn"
+flags = Dictionary[StringName, int]({
+&"home_asked": 1,
+&"home_bells": 1,
+&"home_chain": 1,
+&"home_fish": 1,
+&"home_herbs": 1,
+&"home_stew": 1
+})
