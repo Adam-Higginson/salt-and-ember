@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="1_snap"]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.36, 0.27, 0.2, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.2, 0.19, 0.18, 1)
+metallic = 0.5
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="Pole"]
+top_radius = 0.06
+bottom_radius = 0.09
+height = 2.6
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="Cap"]
+size = Vector3(0.2, 0.06, 0.2)
+
+[sub_resource type="TorusMesh" id="Ring"]
+inner_radius = 0.035
+outer_radius = 0.055
+rings = 8
+ring_segments = 6
+
+[node name="BuntingPost" type="Node3D"]
+editor_description = "A weathered post to tie bunting to (2.6 m; the ring at the top, 2.5 m up, is where a Bunting's end goes). It drops onto the ground when the scene starts."
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.3, 0)
+material_override = SubResource("Wood")
+mesh = SubResource("Pole")
+
+[node name="Cap" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.63, 0)
+material_override = SubResource("Wood")
+mesh = SubResource("Cap")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.09, 2.5, 0)
+material_override = SubResource("Iron")
+mesh = SubResource("Ring")
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("1_snap")
+sink = 0.1
