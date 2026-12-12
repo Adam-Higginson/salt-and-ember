@@ -121,7 +121,58 @@ func test_the_boat_says_not_yet_until_the_round_is_done() -> void:
 	Game.dialogue.set_flag(&"home_fish")
 	assert_array(_walk.missing()).contains_exactly_in_any_order(
 			[&"asked", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
-	assert_str(_walk.prompt()).is_equal("Get in the boat")
+	assert_str(_walk.prompt()).is_equal("Look at the boat")
+
+
+# The lantern's voice on your shoulder, and everything he says from now on.
+func _voice() -> Speaker:
+	return _walk.player.get_node(^"LanternSpirit/Voice") as Speaker
+
+
+# What he says when you're refused the boat, first line to last.
+func _refusal() -> Array[String]:
+	var voice: Speaker = _voice()
+	voice.hush()
+	# Read fast, so the whole answer is heard in a few ticks.
+	voice.base_seconds = 0.05
+	voice.seconds_per_letter = 0.0
+	voice.pause_seconds = 0.0
+	var heard: Array[String] = []
+	var listen: Callable = func(line: String) -> void: heard.append(line)
+	voice.said.connect(listen)
+	assert_bool(_walk.board()).is_false()
+	for _tick: int in 300:
+		if not voice.is_busy():
+			break
+		await physics_ticks(_runner, 1)
+	voice.said.disconnect(listen)
+	return heard
+
+
+func test_a_refusal_is_heard_even_while_he_is_talking() -> void:
+	await _walk_ashore()
+	_voice().say("Something else entirely, and at some length.")
+	assert_bool(_voice().is_busy()).is_true()
+	assert_bool(_walk.board()).is_false()
+	assert_str(_voice().saying).is_equal("Not yet. We haven't finished the round.")
+
+
+func test_the_refusal_names_the_next_step_to_do() -> void:
+	await _walk_ashore()
+	Game.dialogue.set_flag(&"home_asked")
+	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round.",
+			"No fish yet. The nets are just down by the jetty."])
+	Game.dialogue.set_flag(&"home_fish")
+	Game.dialogue.set_flag(&"home_herbs")
+	# Supper is now waiting on the bells, so the chain is what's left to do.
+	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round.",
+			"We haven't said goodnight to the chain."])
+	Game.dialogue.set_flag(&"home_chain")
+	# Only the bells left: nothing to tell you to do.
+	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round."])
+	Game.dialogue.set_flag(&"home_bells")
+	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round.",
+			"The bells have gone. Stew, chain-tender!"])
 
 
 func test_the_boat_takes_you_once_the_round_is_done() -> void:
