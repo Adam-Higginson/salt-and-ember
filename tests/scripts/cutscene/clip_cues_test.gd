@@ -52,6 +52,34 @@ func test_start_plays_a_clip_and_carries_straight_on() -> void:
 	assert_float(_thing.position.x).is_between(5.0, 6.0)
 
 
+func test_a_clip_puts_what_it_moves_on_its_first_key_at_once() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	_thing.position.x = 9.0
+
+	play_cutscene(_conversation, _player, "@start slide\nheron: Meanwhile.")
+
+	# Not one tick later: in the frame the clip started. A cut reads where a
+	# shot is drawn this frame, so a camera left on its old spot for a frame
+	# is a frame of the wrong picture.
+	assert_float(_thing.position.x).is_equal_approx(0.0, 0.01)
+
+
+func test_the_nodes_a_clip_moves_are_the_ones_it_has_tracks_for() -> void:
+	_build()
+	var moved: Array[Node3D] = ClipCues.nodes_moved_by(_clips, &"slide")
+
+	assert_int(moved.size()).is_equal(1)
+	assert_object(moved[0]).is_same(_thing)
+
+
+func test_a_clip_that_isnt_there_moves_nothing() -> void:
+	_build()
+
+	assert_int(ClipCues.nodes_moved_by(_clips, &"nothing_like_it").size()).is_equal(0)
+
+
 func test_a_looping_clip_keeps_going_however_long_the_script_waits() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
