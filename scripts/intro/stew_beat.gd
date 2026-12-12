@@ -13,7 +13,7 @@ extends Node
 ## is graded here;
 ## [br]- [b]HERBS:[/b] the herbs are in your hands, and you put them in their pot;
 ## [br]- [b]DONE_TALK:[/b] your twin takes over ([code]home_stew_done.dlg[/code]:
-## "Go on, the tide won't wait. Back by supper.") and sets [constant STEW_FLAG],
+## "Go on, I've got the salt to argue with. Back by supper.") and sets [constant STEW_FLAG],
 ## the flag [HomeWalk] waits for. Your hands are emptied (the dish, the fish
 ## and the knife all stay at home) and you're back on the doorstep.
 ## As you get into the boat, your twin waves from the door.

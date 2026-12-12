@@ -25,13 +25,13 @@ func test_your_sibling_calls_once_at_the_start() -> void:
 	_beat.sibling.said.connect(func(line: String) -> void: calls.append(line))
 
 	# It's the first thing said, straight away.
-	assert_str(_beat.sibling.saying).is_equal("Back by supper. I'm doing the fish stew.")
+	assert_str(_beat.sibling.saying).is_equal("And don't let him talk the whole way there!")
 	assert_array(_beat.played).is_equal([HomeWaters.SIBLING])
 
 	# Long enough for the line to finish several times over.
 	await physics_ticks(_runner, 900)
 
-	assert_array(calls).is_equal(["Back by supper. I'm doing the fish stew."])
+	assert_array(calls).is_equal(["And don't let him talk the whole way there!"])
 	assert_bool(_beat.sibling.is_busy()).is_false()
 
 

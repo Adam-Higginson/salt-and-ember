@@ -49,7 +49,7 @@ twin: Go and do the chain first. You always do the chain.
 - (Off you go) -> END
 
 ~ stew
-twin: Fish stew. Same as always. Back by supper, and don't be late.
+twin: Fish stew. Same as always. Don't be late.
 -> ask
 
 # A side job (#300): your twin's toy boat, washed up in a cove. They pay
@@ -85,5 +85,5 @@ twin: You've got them! Come in, the board's ready.
 -> END
 
 ~ done
-twin: Go on, the tide won't wait. Back by supper.
+twin: Go on, I've got the salt to argue with. Back by supper.
 -> END

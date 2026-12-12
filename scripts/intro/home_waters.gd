@@ -59,7 +59,7 @@ const TOO_FAR: StringName = &"too_far"
 ## Your sibling's voice, at the lit window by the jetty.
 @export var sibling: Speaker
 ## What your sibling calls.
-@export var sibling_line: String = "Back by supper. I'm doing the fish stew."
+@export var sibling_line: String = "And don't let him talk the whole way there!"
 ## The middle of home waters: row further than [member far_radius] from here
 ## and you're out in the fog.
 @export var home_centre: Node3D

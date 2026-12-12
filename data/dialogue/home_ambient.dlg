@@ -8,8 +8,8 @@ fisherman: Hm. Snagged again. [thought]
 ~ nets_whistle
 fisherman: Hmm-hm-hmmm. [sound]
 
-~ fish_deep [cooldown 240]
-fisherman: Fish went deep today. Odd. [thought]
+~ lost_needle [cooldown 240]
+fisherman: Now where's my needle got to? [thought]
 
 ~ beans_sulking
 gardener: Come on, beans. Don't sulk. [thought]
@@ -21,7 +21,7 @@ gardener: La, la-la-la. [sound]
 bell_ringer: Not long now. [thought]
 
 ~ bell_rope
-bell_ringer: Hrm. Rope's drying out. [thought]
+bell_ringer: Rope's drying out. I'll see to it tomorrow. [thought]
 
 ~ twin_stew
 twin: Needs salt. It always needs salt. [thought]
