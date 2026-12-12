@@ -88,6 +88,24 @@ func test_progress_comes_back_with_a_restored_voyage_and_gives_nothing_again() -
 	assert_bool(_walk.player.toolbar.has_item(&"herring")).is_false()
 
 
+func test_the_row_out_and_the_buoy_are_stages_and_finish_the_errand() -> void:
+	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+			&"home_bells", &"home_stew"]:
+		Game.dialogue.set_flag(flag)
+	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("boat")
+
+	_walk._finish_boarding()
+	assert_bool(Game.dialogue.is_set(&"home_rowed_out")).is_true()
+	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("row")
+	_world._arrive()
+	assert_bool(Game.dialogue.is_set(&"home_at_buoy")).is_true()
+	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("buoy")
+	assert_bool(Game.dialogue.is_set(&"quest.home_errand.done")).is_false()
+	_world._on_tended()
+	assert_bool(Game.dialogue.is_set(&"home_buoy_tended")).is_true()
+	assert_bool(Game.dialogue.is_set(&"quest.home_errand.done")).is_true()
+
+
 # --- The fish ---------------------------------------------------------------
 
 func test_the_fish_goes_on_your_toolbar_once() -> void:

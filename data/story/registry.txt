@@ -27,6 +27,9 @@ flag home_herbs The herbs for the stew are picked.
 flag home_chain You have put a hand on the chain.
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
+flag home_rowed_out You have got into the boat and set off from the jetty.
+flag home_at_buoy You have rowed out and tied up at the buoy.
+flag home_buoy_tended The buoy is tended.
 
 # ---- Home island: the general store (shops) ------------------------------
 flag home_oil You have bought lamp oil at the general store.
