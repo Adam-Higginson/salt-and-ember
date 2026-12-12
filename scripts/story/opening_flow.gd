@@ -7,8 +7,8 @@ extends Node
 ##   1. home waters, with the title and the boy-or-girl choice ([HomeTitle]);
 ##   2. the chain breaks and you're swept away ([TheBreak], #229);
 ##   3. into the Grave ([IntoTheGrave]);
-##   4. surfacing by the ship (#231, not built yet);
-##   5. waking on the dark deck ([ShipAwakening], in the ship's scene).
+##   4. the ship finds you ([ShipFindsYou], #231, in the ship's scene), which
+##      ends by starting the awakening on the dark deck ([ShipAwakening]).
 ##
 ## A beat whose scene isn't built yet ([method FlowBeat.is_built]) is skipped,
 ## so the flow works today and picks the new ones up when [method
@@ -40,8 +40,6 @@ const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
 ## The chain breaking and the sweep (#229).
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/the_break.tscn"
-## Surfacing by the ship (#231): not built yet.
-const SURFACING_SCENE: String = ""
 
 ## The fade that hides the hand-overs. Without one, the beats just cut.
 @export var fade: ScreenFade
@@ -121,15 +119,15 @@ static func default_beats() -> Array[FlowBeat]:
 		beat.ending = null
 	grave.start = func(root: Node) -> void:
 		(root as IntoTheGrave).begin()
-	var surfacing: FlowBeat = FlowBeat.make(&"surfacing", SURFACING_SCENE)
-	var awakening: FlowBeat = FlowBeat.make(&"awakening", SHIP_SCENE)
-	awakening.waits = false
-	awakening.prepare = func(root: Node) -> void:
-		# No nameboard: the beats before have brought you to the dark deck.
+	# The ship finds you (#231), which ends by starting the awakening itself.
+	var rescue: FlowBeat = FlowBeat.make(&"rescue", SHIP_SCENE)
+	rescue.waits = false
+	rescue.prepare = func(root: Node) -> void:
+		# No nameboard: the Grave's white hands over to the surfacing.
 		(root.get_node(^"Opening") as Opening).skip = true
-	awakening.start = func(root: Node) -> void:
-		(root.get_node(^"Awakening") as ShipAwakening).begin()
-	return [home, sweep, grave, surfacing, awakening]
+	rescue.start = func(root: Node) -> void:
+		(root.get_node(^"ShipFindsYou") as ShipFindsYou).begin()
+	return [home, sweep, grave, rescue]
 
 
 ## Plays the beats from the first. Returns when the last has started.

@@ -1,14 +1,6 @@
 class_name Island
 extends Node3D
-## An island scene's root. It does four small things.
-##
-## It smooths the edges of everything drawn while the island is showing.
-## Antialiasing is a setting of the viewport (the surface the game is drawn
-## on), normally set for the whole game in the project settings. The island
-## sets it for itself when it comes in and puts it back when it leaves, so
-## the rest of the game is drawn as before (#134 decides it game-wide).
-## MSAA smooths the outlines of models, which is what an island is made of:
-## fronds, blades of grass, rocks against the sky.
+## An island scene's root. It does two small things.
 ##
 ## It puts the ship's lanterns out: it's broad daylight here.
 ##
@@ -20,8 +12,6 @@ extends Node3D
 ## skylight): put out along with the lanterns.
 const NIGHT_GLOW_GROUP: StringName = &"night_glow"
 
-## How much to smooth edges while the island is showing.
-@export var edge_smoothing: Viewport.MSAA = Viewport.MSAA_4X
 ## Whether the ship's lanterns burn here. Off by day.
 @export var lanterns_lit: bool = false
 ## The player visiting.
@@ -31,18 +21,6 @@ const NIGHT_GLOW_GROUP: StringName = &"night_glow"
 @export var start: Node3D
 ## Fall below this height and you're put back at [member start].
 @export var fall_below: float = -8.0
-
-var _smoothing_before: Viewport.MSAA = Viewport.MSAA_DISABLED
-
-
-func _enter_tree() -> void:
-	var viewport: Viewport = get_viewport()
-	_smoothing_before = viewport.msaa_3d
-	viewport.msaa_3d = edge_smoothing
-
-
-func _exit_tree() -> void:
-	get_viewport().msaa_3d = _smoothing_before
 
 
 func _ready() -> void:

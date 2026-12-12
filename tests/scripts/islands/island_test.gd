@@ -6,13 +6,13 @@ extends GameTestSuite
 const COVE: String = "res://scenes/prototype/islands/cove.tscn"
 
 
-func test_an_island_smooths_edges_while_it_shows_and_puts_it_back() -> void:
+func test_an_island_leaves_the_viewport_s_antialiasing_alone() -> void:
+	# The look is set game-wide: supersampling in the project settings (#449), no MSAA.
 	var viewport: Viewport = get_viewport()
 	var before: Viewport.MSAA = viewport.msaa_3d
 	var island: Island = Island.new()
-	island.edge_smoothing = Viewport.MSAA_2X
 	add_child(island)
-	assert_int(viewport.msaa_3d).is_equal(Viewport.MSAA_2X)
+	assert_int(viewport.msaa_3d).is_equal(before)
 	remove_child(island)
 	island.free()
 	assert_int(viewport.msaa_3d).is_equal(before)
