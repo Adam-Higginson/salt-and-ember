@@ -43,6 +43,7 @@ Use the workshop, which isn't part of the game. Don't save: step 11 puts everyth
 - **A new shot** is a real camera. To fly it directly instead of using **Set to my view**: **Look through**, tick **Pilot** at the top left of the view, then **Shift+F** and **W A S D**. **Ctrl+Z** undoes the whole flight.
 - **Set to my view** works from your own view. If you are looking through a camera, press **Stop looking** first.
 - **A marker shot** (most of the older ones) can be moved the same way, but it always uses the game's own lens, so it may hold a little more or less than your frame did. The screen in the panel shows what it really sees.
+- **A shot a clip moves ignores where you put it.** Some shots are flown by a timeline clip on an `AnimationPlayer` rather than standing still, and the clip's keys win over the camera's own position. In the opening cinematic those are `SunsetLowAndWide`, `ChainLow`, `IslandReveal` and `TwinSeatWide`. To reframe one, open the clip in Godot's **Animation** panel and move its keys. Each clip is keyed to finish on the camera's own saved position, so the Inspector still shows you where that shot settles.
 
 ## Keys
 
@@ -64,4 +65,5 @@ Use the workshop, which isn't part of the game. Don't save: step 11 puts everyth
 - **"Open … to see this shot".** The line you picked is somewhere else; press the button.
 - **"The game is in … Open it to follow its camera".** **Live** shows only the place you have open; press the button.
 - **"The game has no shot called …".** The script names a shot the place hasn't got. Check its spelling in the `@shot` line.
+- **A shot won't stay where you put it.** A timeline clip is flying it; see "A shot a clip moves" above.
 - **You didn't turn when put at a mark.** Only your position is saved with a place. A script's `@place` turns you too.

@@ -27,9 +27,12 @@ extends Node
 ##   --log-cuts              print a CUT line whenever the shot changes
 ##
 ## Prints one "FILM: <seconds> <path>" line per picture, then "FILM: done".
-## With --log-cuts it also prints "CUT: <camera> at <seconds> music=<seconds>"
-## every time the camera changes, so a cut can be checked against the music it
-## was meant to land on rather than against the wall clock.
+## With --log-cuts it also prints "CUT: at <seconds> music=<seconds> <position>"
+## every time the camera jumps, so a cut can be checked against the music it was
+## meant to land on rather than against the wall clock. It watches where the
+## camera is rather than which camera is current, because a shot is played by
+## copying its transform into the player's own rig: the current camera never
+## changes, only where it stands.
 
 const EXIT_USAGE: int = 2
 ## Frames drawn before the clock starts, for the terrain and the first look.
@@ -111,21 +114,24 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 	DirAccess.make_dir_recursive_absolute(out)
 	var started: int = Time.get_ticks_msec()
 	var next: int = 0
-	var seen: StringName = &""
+	var was: Vector3 = Vector3.INF
 	while next < times.size():
 		await tree.process_frame
 		var clock: float = float(Time.get_ticks_msec() - started) / 1000.0
 		if log_cuts:
 			var now: Camera3D = tree.root.get_camera_3d()
-			var named: StringName = now.name if now != null else &"(none)"
-			if named != seen:
-				seen = named
-				print("CUT: %s at %.2f music=%.2f" % [named, clock, _music_at(tree)])
+			if now != null:
+				var here: Vector3 = now.global_position
+				if was == Vector3.INF or here.distance_to(was) > 1.5:
+					print("CUT: at %.2f music=%.2f (%.1f, %.1f, %.1f)"
+							% [clock, _music_at(tree), here.x, here.y, here.z])
+				was = here
 		while next < times.size() and clock >= times[next]:
 			var path: String = "%s/film_%06.2f.png" % [out, times[next]]
 			var shot: Image = await _picture()
 			if shot != null and shot.save_png(path) == OK:
-				print("FILM: %.2f %s" % [times[next], path])
+				print("FILM: %.2f music=%.2f %s"
+						% [times[next], _music_at(tree), path])
 			next += 1
 	print("FILM: done")
 	tree.quit(0)
