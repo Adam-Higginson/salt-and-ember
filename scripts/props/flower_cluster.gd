@@ -68,9 +68,12 @@ const DEEPS: Array[Color] = [Color(0.34, 0.15, 0.45), Color(0.62, 0.18, 0.4),
 ## rebuilt from the settings above).
 var drawn: MultiMeshInstance3D = null
 var _material: ShaderMaterial = null
+var _regrounding: bool = false
 
 
 func _ready() -> void:
+	# So the flowers can settle onto the new ground when the clump is moved.
+	set_notify_transform(true)
 	_rebuild()
 	if follow_ground:
 		# Deferred, so the terrain has loaded wherever it is in the tree.
@@ -197,3 +200,15 @@ func _drawing() -> MultiMeshInstance3D:
 		# No owner: it is drawn fresh each time and never saved.
 		add_child(drawn)
 	return drawn
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and follow_ground and not _regrounding:
+		# One rebuild after a drag or a move, not one for every step of it.
+		_regrounding = true
+		_reground.call_deferred()
+
+
+func _reground() -> void:
+	_regrounding = false
+	_rebuild()

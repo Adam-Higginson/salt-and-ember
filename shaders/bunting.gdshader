@@ -63,7 +63,7 @@ void vertex() {
 	// Free at the tip, pinned at the string; the curve (squared) keeps the
 	// hem swinging more than the middle.
 	float free_end = UV.y * UV.y;
-	float push = (0.35 + 0.65 * (0.5 + 0.5 * wave)) * (0.3 + 0.7 * wind) * (1.0 + 0.5 * wind_gust);
+	float push = (0.35 + 0.65 * (0.5 + 0.5 * wave)) * min(wind, 1.5) * (1.0 + 0.5 * wind_gust);
 	vec2 downwind = wind_direction * swing_metres * push * free_end;
 	// A flag lifts a little as it swings (the cloth is of fixed length).
 	float lift = length(downwind) * 0.35;

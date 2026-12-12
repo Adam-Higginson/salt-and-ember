@@ -578,9 +578,12 @@ Scene: `scenes/props/home/home_island.tscn`.
 | Sit a path into a hillside | Select it and press **Fit ground** in the Inspector. It carves the ground to the path, and Ctrl+Z undoes it. **Snap points to ground** moves the points instead of the ground |
 | Change a path's width or stone layout | **Width**, **Bank Width**, **Edge Density** and **Seed Value** in the Inspector |
 | Tune the grass | `Grass` and `FarGrass`: the **Look** group in the Inspector |
+| Hang bunting | Drag `scenes/props/home/bunting.tscn` onto `VillageDressing/Bunting`. In the Inspector set **Start** and **End** (the two places it is tied, in the node's own space; a bunting parented to a cottage uses the cottage's space). Then **Sag**, **Flag Count**, **Colours**, **Sun Fade** and **Wind Strength**. It rebuilds as you type |
+| Plant a clump of flowers | Drag `scenes/props/home/flower_cluster.tscn` onto `VillageDressing/Flowers` (or onto a cottage). Pick **Kind** (heather purple, foxglove pink, daisy white), **Count**, **Radius** and **Height**. One colour per clump reads better than a mix. The flowers stand on the ground; drag the clump and they settle onto the new ground |
+| Add a painted pot | Drag `scenes/props/home/painted_pot.tscn` into the scene and pick its **Paint** (rust red, dusty teal, mustard ochre, cream linen). It carries its own small clump of flowers. A **Bunting Post** (`bunting_post.tscn`) gives a bunting something to be tied to |
 
 - **Saved:** the ground, in `data/terrain/home_island/`, and the curves and pieces in the scene.
-- **Not saved:** stones, steps, grass and plants. They are rebuilt from the curves and paint each time.
+- **Not saved:** stones, steps, grass and plants, and the flags and flowers of bunting and flower clumps (you keep their settings). They are rebuilt each time.
 - **If a piece shows as a plain box:** the art folder isn't in this copy of the project. The game still runs.
 
 ## Cutscenes
@@ -789,6 +792,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Home:** **Continue** brings back a timeline only if you left with its AnimationPlayer selected. A move you pick in the Animation panel's own list is noted when you save, or when you select something else and then the AnimationPlayer again; until then **Continue** shows the move noted before.
 - **Home:** what you select while Godot is still reopening your scenes, and for a moment (about a third of a second) after, isn't remembered, so **Continue** takes you to what you had selected before.
 - **Cast (World):** it needs Python (the character tool) and the characters' art on this PC; without the art it lists the names and says "art not here". Approving imports the model again, which takes a minute, and Godot should stay open meanwhile. **Watch them move** opens the rehearsal room as a game window (Godot's own Run); there is no 3D view inside the panel. Nothing here pushes the art to the private repo: say so to Claude. Candidates are made by Claude, not from Godot. The Move row also lists clips Claude has made for a character (`clips/` folder); new clip candidates are made, watched (`clip.py watch`) and approved from the command line, not on this page.
+- **Bunting and flower clumps:** a flower clump settles onto the ground just after you move it (or its cottage). A heather clump can hide in the island's long grass: make it taller or put it beside a path. Painted pots do not follow the ground: put them on it by hand.
 - **Your workspace** hasn't had its first real run: `studio` is tested on throwaway copies.
 - **Studio tab:** going back to a checkpoint is still a PowerShell command. A checkpoint that needs your signing passphrase, and the update window, haven't been tried on your PC.
 - Your workspace gets only merged work. To try a pull request before you approve it, open the folder Claude gives you, not your workspace.
