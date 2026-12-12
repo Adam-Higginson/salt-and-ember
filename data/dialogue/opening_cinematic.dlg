@@ -53,15 +53,16 @@
 @place player cine_lookout
 @place twin cine_path
 @hide twin
-# The lantern spirit is not in the opening: you meet him later. He follows you
-# about, so in a close-up he hangs over your head wherever the camera stands,
-# which is how this was noticed. He comes back at the hand-over below, so the
-# game itself is unchanged.
-@hide lantern
 @music piano_intro 0
 @wait 2.75
 @start sunset_push_in
 @fade in 3.0
+# The lantern spirit is not in the opening: you meet him later. He follows you
+# about, so in a close-up he hangs over your head wherever the camera stands.
+# This is after the fade starts, not with the other @hide cues above, because
+# home_walk's _swap_to_spirit() shows him in the first frames and would undo an
+# earlier hide. He comes back at the hand-over, so the game is unchanged.
+@hide lantern
 @sync 21.25 15.5
 -> the_chain
 
@@ -102,6 +103,9 @@
 ~ island_life
 # Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
 @shot village_evening cut
+# The gardener is on a routine, so without this the village shot can have
+# nobody in it. @place holds them until @home hands the routine back.
+@place gardener cine_gardener
 @start village_drift
 @sync 77.75 13.75
 -> our_protagonist
@@ -196,6 +200,7 @@
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
 @send twin home
+@home gardener
 @show lantern
 @shot free
 @wait 1.8

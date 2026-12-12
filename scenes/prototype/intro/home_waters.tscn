@@ -367,7 +367,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 19.75),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(108, 5, 54), Vector3(138, 13, 68)]
+"values": [Vector3(112, 40, -57), Vector3(91, 34, -36)]
 }
 
 [sub_resource type="Animation" id="Animation_chain_drift"]
@@ -431,7 +431,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 13.75),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(22, 16, 24), Vector3(19.8, 16.83, 26.48)]
+"values": [Vector3(35.6, 12.6, 29.8), Vector3(34, 12.2, 31)]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_titles"]
@@ -1253,9 +1253,12 @@ fov = 38.0
 far = 1200.0
 
 [node name="IslandReveal" type="Camera3D" parent="Shots" unique_id=1700000002 groups=["shots"]]
-editor_description = "Shot 3: the island reveal, where the title lands. The clip island_reveal_rise starts it low and close and lifts it to here."
-transform = Transform3D(0.540758, 0.00842316, 0.841136, 0, 0.99995, -0.0100135, -0.841178, 0.00541489, 0.54073, 138, 13, 68)
-fov = 44.0
+editor_description = "Shot 3: the island reveal, where the title lands. The island runs from about
+     x=-50 to x=50 and z=10 to z=100 and stands 40 metres at its summit, so this
+     holds the whole of it. The clip island_reveal_rise starts low on the water
+     and cranes up to here."
+transform = Transform3D(-0.707107, -0.108587, 0.698719, 0, 0.988139, 0.153565, -0.707107, 0.108587, -0.698719, 91, 34, -36)
+fov = 40.0
 far = 1200.0
 
 [node name="CottageDetails" type="Camera3D" parent="Shots" unique_id=1700000004 groups=["shots"]]
@@ -1266,9 +1269,12 @@ far = 1200.0
 attributes = SubResource("Attr_CottageDetails")
 
 [node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000005 groups=["shots"]]
-editor_description = "Shot 5: the village climbing the hill, its chimneys going and its windows lit. The clip 'village_drift' moves this one past the near chimney, so the Inspector shows where the move settles, not where it starts."
-transform = Transform3D(-0.747303, 0.160518, 0.644804, 0, 0.970384, -0.241568, -0.664483, -0.180524, -0.725171, 19.8, 16.83, 26.48)
-fov = 36.0
+editor_description = "Shot 5: village life - the gardener at the vegetable beds in the middle
+     ground, with Cottage2 and its bunting, flowers and pots behind. The
+     vegetable beds beside it and the gardener working them. The clip
+     'village_drift' moves this one, so the Inspector shows where it settles."
+transform = Transform3D(-0.499722, -0.169782, 0.849383, 0, 0.980602, 0.196011, -0.866186, 0.0979513, -0.490029, 34, 12.2, 31)
+fov = 38.0
 far = 1200.0
 
 [node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
@@ -1336,5 +1342,11 @@ transform = Transform3D(0.494361, -0.0323031, 0.868656, 0, 0.999309, 0.0371618, 
 editor_description = "Where your twin stops when they reach you: just along the grass from
      where you are standing, facing you. Keep it clear of cine_lookout - a walk that runs into someone stops there."
 transform = Transform3D(0.480666, -0.0349151, 0.876208, 0, 0.999207, 0.0398163, -0.876904, -0.0191384, 0.480285, 35.3, 1.6, 18.3)
+
+[node name="cine_gardener" type="Marker3D" parent="CinematicMarks" unique_id=1700001005 groups=["marks"]]
+editor_description = "Where the gardener stands for shot 5, at the end of the vegetable beds,
+     turned towards them. Without this they are wherever their routine has
+     taken them and the village shot can have nobody in it."
+transform = Transform3D(0.736674, -0.150981, 0.659178, 0, 0.974758, 0.223263, -0.676248, -0.164472, 0.718079, 29.5, 10.31, 33.5)
 
 [editable path="Rowboat"]
