@@ -171,3 +171,12 @@ func test_the_round_is_not_marked_until_the_peal_is_over() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_bells")).is_false()
 	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 	assert_bool(_tower.is_ringing()).is_false()
+
+
+func test_a_tower_that_never_finishes_still_marks_the_bells() -> void:
+	_tower.peal_gap = 0.1
+	# Stuck mid-peal: it takes no new ring, and never says it's done.
+	_tower.set(&"_ringing", true)
+	_errand.ring_bells()
+	assert_bool(await wait_for_signal(_errand.bells_rang, 10.0)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_bells")).is_true()

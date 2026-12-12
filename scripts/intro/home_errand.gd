@@ -40,6 +40,8 @@ const TALK: StringName = &"home_errand"
 const BELLS_QUEST: StringName = &"home_before_bells"
 ## The group the bell tower (#301) is in, whose [code]ring(count)[/code] rings it.
 const BELL_TOWER_GROUP: StringName = &"bell_tower"
+## Seconds past a peal's length before it's taken as rung whatever the tower says.
+const PEAL_GRACE: float = 2.0
 
 ## The walk ashore: the player, the conversation, the boat, and whether
 ## you're on foot yet.
@@ -150,9 +152,12 @@ func ring_bells() -> void:
 	var tower: BellTower = get_tree().get_first_node_in_group(BELL_TOWER_GROUP) as BellTower
 	if tower != null:
 		tower.ring(bell_strikes)
-		# The tower sets its own pace; wait for it to say it's done.
-		if tower.is_ringing():
-			await tower.rang
+		# The tower sets its own pace: wait while it rings. Never for longer than
+		# the peal should take, since the stew waits on these bells.
+		var waited: float = 0.0
+		while tower.is_ringing() and waited < bell_strikes * tower.peal_gap + PEAL_GRACE:
+			await get_tree().create_timer(0.1, false).timeout
+			waited += 0.1
 	else:
 		if bell != null and ringer != null:
 			bell.global_position = ringer.global_position + Vector3.UP * 4.0
