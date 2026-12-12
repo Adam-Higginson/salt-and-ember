@@ -63,6 +63,29 @@ func test_a_link_mesh_is_centred_on_the_chain() -> void:
 	assert_vector(middle).is_equal_approx(along, Vector3.ONE * 0.001)
 
 
+func test_small_loose_pieces_are_dropped() -> void:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+	# A body of ten triangles in a strip, and one separate triangle far away.
+	for step: int in 12:
+		verts.append(Vector3(step, 0.0, 0.0))
+		verts.append(Vector3(step, 1.0, 0.0))
+	for step: int in 10:
+		indices.append_array(PackedInt32Array([step * 2, step * 2 + 1, step * 2 + 2]))
+	var card: int = verts.size()
+	verts.append_array(PackedVector3Array([Vector3(50, 0, 0), Vector3(51, 0, 0),
+			Vector3(50, 1, 0)]))
+	indices.append_array(PackedInt32Array([card, card + 1, card + 2]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var chain: HangingChain = auto_free(HangingChain.new())
+	var kept: Array = chain.without_cards(arrays)
+	var left: PackedInt32Array = kept[Mesh.ARRAY_INDEX]
+	assert_int(left.size()).is_equal(30)
+
+
 func _new_chain() -> HangingChain:
 	var chain: HangingChain = HangingChain.new()
 	chain.top = Vector3.ZERO
