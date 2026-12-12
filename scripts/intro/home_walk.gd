@@ -25,10 +25,10 @@ extends Node
 ## quest data ([code]data/quests/home_errand.tres[/code]) says which stages
 ## the boat waits for (#460), so you change the gate in the Quest panel.
 ##
-## [b]The stand-in.[/b] Until the errands exist, visiting the mooring on the
-## summit ([member summit]) sets every flag in [member stand_in_flags], so the
-## opening can still be played through. Each errand takes its flag out of
-## [member stand_in_flags] when it lands.
+## [b]The stand-in.[/b] Visiting the mooring on the summit ([member summit])
+## sets every flag in [member stand_in_flags]. It is empty now, since every
+## errand sets its own flag, so the visit does nothing; it is kept as a hook for
+## trying the opening with a shortcut.
 
 ## Emitted when the held view is over and you're on foot, in control.
 signal came_ashore
