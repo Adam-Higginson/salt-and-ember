@@ -23,6 +23,18 @@ The [godot-ai](https://github.com/hi-godot/godot-ai) plugin (`addons/godot_ai/`,
 - **Open your own editor on your own worktree:** `tools/godot_ai/open_editor.sh` (the current checkout, or pass a folder). It starts Godot through Windows Explorer: an editor started directly from the Claude desktop app gets the app's private copy of `AppData\Local`, so its key file is somewhere the server can't read. Wait for the editor to connect (`editor_state` answers).
 - **Several editors can be connected at once, so name yours on every call.** Run `session_manage` with `action="list"` to find your editor's `session_id` (match it by your project path), then pass that `session_id` explicitly on every godot-ai call. Never rely on the active session and never call `session_activate`: other workers share it, and switching it would redirect their calls to your editor.
 - **Close only your own editor when done:** `tools/godot_ai/close_editor.sh` closes only the editor on that folder, and politely, so the plugin stops its server. Never force-close every Godot: other workers and the user have theirs open.
+- **`project_run` lies about a slow boot, and replays stale errors.** It waits only
+  3 seconds (`ready_wait_msec: 3000`) and this project needs about 10, so a healthy game is
+  reported as `status: "not_live"` with *"Game launched but is not responding"*. Worse, it
+  attaches `retained_errors` from **earlier editor sessions** — commonly a
+  `Parse Error: The property "holds_the_boat" is not present on the inferred type "Quest"`
+  naming `home_walk.gd` and `quest_panel.gd`. **Those errors are not real** and the property
+  does exist. Tells: `current_run_errors` is empty, `recent_errors_may_predate_run` is true,
+  and `editor_log_cursor` has not moved.
+  **Always follow `project_run` with `editor_state` and read `game_status.status`:** `"live"`
+  means the game is fine. Do not restart the editor, re-import, or delete
+  `.godot/global_script_class_cache.cfg` — none of them help, and chasing this cost a session
+  40 minutes on 12 December 2026.
 - **Running a scene:** `project_run` with `mode="custom"`, the scene's path and `autosave=False` (otherwise open scenes are saved first). Keep `input_sequence` short (tens of frames): a game running behind the editor drops to a low frame rate, and a long sequence hits the 30-second limit.
 - **After using it,** run `git status`: opening a project can make the editor rewrite `project.godot` or `.import` files. Revert anything you didn't mean to change.
 - **Each PC needs, once:** `uv` installed, and in Godot's Editor Settings, `godot_ai/telemetry_enabled` off and `godot_ai/excluded_domains` set to the same list as `--exclude-domains` in `.mcp.json`. If they differ, the server refuses Claude Code's connection. MCP servers load when a Claude Code session starts, so approve `godot-ai` in a new session.
