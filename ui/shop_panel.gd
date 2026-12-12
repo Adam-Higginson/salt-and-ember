@@ -17,7 +17,7 @@ const BRASS: Color = Color(0.93, 0.74, 0.35, 1.0)
 const CREAM: Color = Color(1.0, 0.92, 0.7, 1.0)
 const DIM: Color = Color(1.0, 0.92, 0.7, 0.45)
 const BACK: Color = Color(0.08, 0.06, 0.05, 0.94)
-const FONT_SIZE: int = 20
+const FONT_SIZE: int = 14
 
 var _session: ShopSession = null
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
@@ -89,12 +89,12 @@ func _dress() -> void:
 	box.border_color = BRASS
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(10)
-	box.set_content_margin_all(18)
+	box.set_content_margin_all(16)
 	_panel.add_theme_stylebox_override(&"panel", box)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_panel.custom_minimum_size = Vector2(480.0, 0.0)
+	_panel.custom_minimum_size = Vector2(420.0, 0.0)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 10)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -137,7 +137,7 @@ func _row_for(offer: ShopSession.Offer) -> HBoxContainer:
 	var line: HBoxContainer = HBoxContainer.new()
 	line.add_theme_constant_override(&"separation", 12)
 	var swatch: ColorRect = ColorRect.new()
-	swatch.custom_minimum_size = Vector2(26.0, 26.0)
+	swatch.custom_minimum_size = Vector2(20.0, 20.0)
 	swatch.color = offer.item.color if offer.item != null else Color.GRAY
 	var name_label: Label = Label.new()
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -145,7 +145,7 @@ func _row_for(offer: ShopSession.Offer) -> HBoxContainer:
 	var price: Label = Label.new()
 	price.text = "%d %s" % [offer.row.price, "coin" if offer.row.price == 1 else "coins"]
 	var buy: Button = Button.new()
-	buy.custom_minimum_size = Vector2(90.0, 0.0)
+	buy.custom_minimum_size = Vector2(84.0, 0.0)
 	buy.text = "Sold out" if offer.sold_out() else "Buy"
 	buy.disabled = offer.sold_out()
 	buy.pressed.connect(_on_buy.bind(offer.row.item))

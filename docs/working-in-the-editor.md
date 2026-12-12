@@ -742,6 +742,18 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 - **Islanders on the home island** still use their older routine, not schedules.
 - **An islander can wear an approved character (#421).** Instance `scenes/prototype/people/islander_cast.tscn` instead of `islander.tscn`, select its `Model/Character` node and drop the character's cast file (`data/characters/cast/<name>.tres`) into **Parts Override**. It then blinks, looks about and takes `@mood`, `@gaze` and `@blink`. Its idle, talk and errand animations are the clips listed in the cast file (`Whole Clips`), named in the islander's Animator and Routine as before; without the art the greybox shows. The fisherman and the bell ringer are set up this way; the gardener still uses her Meshy model.
 
+## Shops
+
+A shop is a file, like a quest. It lists what is for sale; a **counter** in a scene lets the player open it. Nothing here needs code.
+
+1. **Make the shop:** in the FileSystem dock, right-click `data/shops` > **New Resource** > **Shop**, save it as `bakery.tres`, and set its **Id** to `bakery` (the file's name).
+2. **Fill it in:** set a **Title**, and add rows to **Stock**. Each row is a **Shop Stock**: the **Item** (the name of a file in `data/items`, `loaf`), its **Price** in coins, **Stock Count** (-1 sells without end, otherwise how many ever), **Requires** (a flag that must hold before the row shows, `home_spice_seen`) and **On Bought** (what buying one does: the same Set Flag, Give Item and Lantern Says actions a quest stage uses). **Greeting** is an optional conversation, played once on the first visit.
+3. **Put the counter in a scene:** drag `scenes/story/shop_counter.tscn` in, move it to where the shopkeeper stands, and set its **Shop** to your file. A yellow triangle says what is wrong with the shop. `scenes/prototype/shops/home_shops.tscn` is a whole example (a greybox shopfront with a counter), made to be instanced into an island.
+4. **Try it:** play, walk up to the counter, press Interact. Coins come from the side jobs (the purse chip shows them).
+5. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file, a price under 1, a condition it can't read, or a flag that isn't in the registry.
+
+What has been sold is kept in the flags `shop.<shop>.<item>`, so it is saved with the voyage. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+
 ## Beats
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.
@@ -832,3 +844,4 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
+- **Shops:** no panel yet: a shop is made in the FileSystem dock and Inspector. Its window can't be previewed without playing. What you buy goes into your hands (or at your feet when they are full); there is no selling back, and no way yet for a shop's price to change with a flag.
