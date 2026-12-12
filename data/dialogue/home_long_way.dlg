@@ -1,14 +1,17 @@
 # The lantern on the long way home (#446): the ridge path, the east lip and the
 # way down. An ordinary evening: nothing is wrong. First drafts: rewrite freely.
 #
-# His offer of the walk is a talk with a yes and a no: home_long_offer.dlg.
-#
 # The lantern's moments:
+#   offer         at the head of the ridge path, once the chain is done
 #   nudge_ridge   you've set out and then stopped
 #   nudge_lip     ...on the ridge, and haven't gone on to the lookout
 #   nudge_down    ...at the lookout, and the light's going
 #   lip           you've reached the lookout
 #   down          you're back on the main path above the jetty
+
+~ offer [on offer]
+lantern: Let's go home the long way, while there's light. Just you and me.
+lantern: No errand in it. Nothing to fetch. Shall we?
 
 ~ nudge_ridge_1 [on nudge_ridge]
 lantern: It's this way. Past the high cottage. I think.
