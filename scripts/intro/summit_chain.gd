@@ -70,6 +70,14 @@ func _physics_process(delta: float) -> void:
 		_fade_out()
 
 
+## Whether whoever touched it is still here with it: humming, not fading, and
+## within [member reach].
+func is_held() -> bool:
+	return _hum.is_humming and _fade == null and _toucher != null \
+			and is_instance_valid(_toucher) \
+			and _toucher.global_position.distance_to(global_position) <= reach
+
+
 ## What Interact would do: "Put a hand on the chain", or "" while it hums.
 func prompt(_player: Player3D) -> String:
 	return "" if _hum.is_humming and _fade == null else "Put a hand on the chain"
