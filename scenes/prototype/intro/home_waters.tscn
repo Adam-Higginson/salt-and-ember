@@ -44,6 +44,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_long_way.tscn" id="446_long_way"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
 [ext_resource type="Script" uid="uid://cavj4h1tocfq1" path="res://scripts/intro/stew_beat.gd" id="110_stew"]
@@ -906,6 +907,9 @@ far = 1200.0
 [node name="Finds" parent="." unique_id=1532469036 instance=ExtResource("109_finds")]
 
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
+
+[node name="GeneralStore" parent="." instance=ExtResource("448_shops")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
 
 [node name="SideJobs" parent="." unique_id=231469989 instance=ExtResource("110_side_jobs")]
 
