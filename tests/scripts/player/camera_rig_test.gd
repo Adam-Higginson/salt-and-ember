@@ -448,6 +448,101 @@ func test_a_wall_hard_against_your_back_fades_you_and_gives_you_back() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+func test_someone_standing_behind_you_is_no_wall() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var person: Crewmate = _person_at(player, Vector3(0, 0, 1.0))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+
+	await physics_ticks(runner, 40)
+
+	var arm: SpringArm3D = rig.get_node("Pitch/SpringArm3D") as SpringArm3D
+	assert_float(arm.get_hit_length()).is_equal_approx(arm.spring_length, 0.01)
+	assert_float(rig.lift).is_equal(0.0)
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+	assert_object(person).is_not_null()
+
+
+func test_someone_between_you_and_the_camera_goes_see_through() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var person: Crewmate = _person_at(player, Vector3(0, 0, 0.8))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+	var mesh: MeshInstance3D = person.get_node("Model").find_children("*", "MeshInstance3D",
+			true, false)[0] as MeshInstance3D
+
+	assert_float(mesh.transparency).is_equal_approx(CameraRig.PERSON_SEE_THROUGH, 0.01)
+
+	# Turned round, they're beyond you, not in the way.
+	rig.yaw = PI
+	await physics_ticks(runner, 10)
+
+	assert_float(mesh.transparency).is_equal(0.0)
+
+
+func test_a_person_the_camera_is_inside_fades_and_comes_back() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	# The free camera sits about 2 m behind at these settings.
+	var person: Crewmate = _person_at(player, Vector3(0, 0, 1.95))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+	var meshes: Array[Node] = person.get_node("Model").find_children("*", "MeshInstance3D",
+			true, false)
+
+	assert_array(meshes).is_not_empty()
+	assert_float((meshes[0] as MeshInstance3D).transparency).is_greater(0.5)
+
+	rig.yaw = PI
+	await physics_ticks(runner, 10)
+
+	assert_float((meshes[0] as MeshInstance3D).transparency).is_equal(0.0)
+
+
+func test_tilting_down_while_raised_never_rolls_the_camera_over() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	player.get_parent().add_child(static_box(Vector3(6, 1.5, 0.2), Vector3(0, 0.75, 0.7)))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+	assert_float(rig.lift).is_greater(0.1)
+
+	rig.orbit(0.0, -500.0)
+	await physics_ticks(runner, 2)
+
+	assert_float(rad_to_deg(rig.pitch - rig.lift)) \
+			.is_greater_equal(CameraRig.PITCH_MIN_DEGREES - 0.01)
+
+
+func test_locked_on_the_camera_is_never_lifted_or_faded() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	player.get_parent().add_child(static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55)))
+	var target: Marker3D = Marker3D.new()
+	target.position = Vector3(0, 1, -4)
+	player.get_parent().add_child(target)
+	rig.look_target = target
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+
+	await physics_ticks(runner, 40)
+
+	assert_float(rig.lift).is_equal(0.0)
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
+func test_under_a_roof_the_camera_never_rises() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	player.get_parent().add_child(static_box(Vector3(6, 1.5, 0.2), Vector3(0, 0.75, 0.7)))
+	player.get_parent().add_child(static_box(Vector3(6, 0.2, 6), Vector3(0, 2.8, 0)))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+
+	await physics_ticks(runner, 40)
+
+	assert_float(rig.lift).is_equal(0.0)
+
+
 func test_the_lift_settles_back_slowly_once_clear() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
@@ -499,3 +594,11 @@ func _add_far_zone(rig: CameraRig) -> CameraZone:
 
 func _body_of(player: Player3D) -> GeometryInstance3D:
 	return player.get_node("Model/Body") as GeometryInstance3D
+
+
+func _person_at(player: Player3D, at: Vector3) -> Crewmate:
+	var scene: PackedScene = load("res://scenes/prototype/people/islander.tscn") as PackedScene
+	var person: Crewmate = scene.instantiate() as Crewmate
+	person.position = at
+	player.get_parent().add_child(person)
+	return person
