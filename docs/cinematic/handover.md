@@ -117,16 +117,16 @@ position:
 
 | Cut | Composed for | Landed on | Out by |
 |---|---|---|---|
-| 2 The chain | 21.25 | 21.43 | +0.18 |
-| 3 Island reveal | 34.70 | 34.74 | +0.04 |
-| 4 Details of home | 54.45 | 54.45 | 0.00 |
-| 5 Island life | 64.00 | 64.02 | +0.02 |
+| 2 The chain | 21.25 | 21.42 | +0.17 |
+| 3 Island reveal | 34.70 | 34.73 | +0.03 |
+| 4 Details of home | 54.45 | 54.47 | +0.02 |
+| 5 Island life | 64.00 | 64.01 | +0.01 |
 | 6 Our protagonist | 77.75 | 77.77 | +0.02 |
-| 7 Stillness | 89.00 | 89.03 | +0.03 |
-| 8 The twin arrives | 100.35 | 100.43 | +0.08 |
+| 7 Stillness | 89.00 | 89.01 | +0.01 |
+| 8 The twin arrives | 100.35 | 100.36 | +0.01 |
 | 9 Together | 110.25 | 110.25 | 0.00 |
 | 10 The evening bell | 123.60 | 123.62 | +0.02 |
-| 11 The beacon awaits | 128.55 | 128.61 | +0.06 |
+| 11 The beacon awaits | 128.55 | 128.57 | +0.02 |
 | 12 Time to go | 133.00 | 133.02 | +0.02 |
 
 The hand-back to gameplay at 137.50 is a glide rather than a cut, so the tool
