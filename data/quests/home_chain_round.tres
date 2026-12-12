@@ -9,7 +9,7 @@ id = &"chain"
 done_when = "home_chain"
 hint_target = &"summit_chain"
 nudge = &"nudge_chain"
-journal = "Say goodnight to the chain."
+journal = "A hand on the great chain at the summit."
 
 [resource]
 script = ExtResource("1_quest")

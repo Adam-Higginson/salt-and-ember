@@ -132,3 +132,21 @@ func test_jumping_to_the_last_light_leaves_the_boat_open() -> void:
 	assert_str(Game.quests.set_stage(&"home_last_light", &"boat")).is_empty()
 	await _open()
 	assert_array(_walk.missing()).is_empty()
+
+
+func test_jumping_to_the_stew_leaves_the_boat_waiting_only_for_the_stew() -> void:
+	assert_str(Game.quests.set_stage(&"home_errand", &"stew")).is_empty()
+	await _open()
+	assert_array(_walk.missing()).is_equal([&"stew"])
+
+
+func test_bells_that_could_never_ring_are_reported() -> void:
+	await _open()
+	var errand: HomeErrand = _world.get_node(^"Errand") as HomeErrand
+	assert_array(errand.bells_problems()).is_empty()
+	var quest: Quest = Game.quests.find(&"home_before_bells")
+	var condition: String = quest.starts_when
+	quest.starts_when = ""
+	var problems: Array[String] = errand.bells_problems()
+	quest.starts_when = condition
+	assert_int(problems.size()).is_equal(1)

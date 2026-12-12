@@ -37,7 +37,7 @@ journal = "Thyme and parsley from the gardener's beds."
 [sub_resource type="Resource" id="Stage_sundown"]
 script = ExtResource("2_stage")
 id = &"sundown"
-done_when = "home_bells"
+done_when = "home_chain and home_bells"
 journal = "Wait for the sundown bells."
 
 [sub_resource type="Resource" id="Stage_stew"]

@@ -90,6 +90,8 @@ func _ready() -> void:
 		walk.came_ashore.connect(_on_came_ashore)
 		if gift_cues != null:
 			gift_cues.player = walk.player
+	for problem: String in bells_problems():
+		push_error(problem)
 	_refresh()
 
 
@@ -106,6 +108,17 @@ func _physics_process(_delta: float) -> void:
 ## The errand in [param tree], or null when there's none (another island).
 static func find(tree: SceneTree) -> HomeErrand:
 	return tree.get_first_node_in_group(GROUP) as HomeErrand if tree != null else null
+
+
+## What would stop the sundown bells ringing at all: no Before the Bells quest,
+## or one with no Starts When. Empty when it's fine.
+func bells_problems() -> Array[String]:
+	var quest: Quest = Game.quests.find(BELLS_QUEST)
+	if quest == null:
+		return ["there is no quest %s, so the sundown bells never ring" % BELLS_QUEST]
+	if quest.starts_when.strip_edges().is_empty():
+		return ["quest %s has no Starts When, so the sundown bells never ring" % BELLS_QUEST]
+	return []
 
 
 ## Whether the round is done and the bells have rung: the stew can start.

@@ -17,6 +17,8 @@ On the left: **The quest**, its **Stages**, and the **Interaction points here** 
 | **Starts when** (the quest) / **Complete when** (a stage) | **Add** and choose from the list. Several must all be true |
 | **Then** (a stage) / **When finished** (the quest) | What happens: set a flag, give or take back an item, play a section, the lantern says something |
 | **The lantern** | Which lines it uses, where it leans, what it says if you dawdle |
+| **Priority** (the quest) | Who gets the lantern when two quests want it: the higher number |
+| **The boat waits for this** (the quest) | You can't row out until every stage of it is done |
 | **Advanced** | The condition as written, and the id. You shouldn't need it |
 
 **Complete when** offers:
@@ -83,4 +85,5 @@ Don't save at the end if you don't want to keep it. The quest file itself is wri
 - A quest can't be deleted from the panel: delete its file in the **FileSystem** panel.
 - Points and triggers are only listed for the open location.
 - Playing from a later stage marks the earlier ones done and sets what they were waiting for, but doesn't run their **Then** actions: an item an earlier stage gives you isn't in your pockets.
+- Playing a stage of one quest only does as much of the other quests as its **Starts when** asks for.
 - Playing a stage always starts a new game, closing one that is running.
