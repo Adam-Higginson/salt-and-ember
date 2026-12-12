@@ -1,5 +1,14 @@
 # The opening cinematic: where it got to overnight
 
+> **Superseded, 12 December 2026.** This was the handover written after the
+> first overnight pass. Parts of it are now stale — section 5 in particular
+> describes a version in which nobody sits and both children stand, which is no
+> longer true. The current truth is
+> **[HANDOVER.md](HANDOVER.md)**, and where the two disagree, that one wins.
+> Kept because its detail on the cue sheet, the merges and the workspace is
+> still accurate and not repeated elsewhere.
+
+
 Written through the night of 11–12 December 2026 and finished before 07:30.
 This is the honest account. Everything described here was rendered and looked
 at unless it says otherwise, and where something was reasoned about rather than
@@ -59,13 +68,26 @@ somewhere of your own.
 
 ## 2. What is in it
 
-Thirteen shots, in order: the beacon at sunset; the colossal chain running away
-over the water; the island revealed as the camera rises, with the game's name
-over it; the small details of home; the village on the hill; you on the grass
-with the whole sunset in front of you; a close moment of stillness; your twin
-coming along the grass to fetch you; the two of you together, teasing; the evening bell; the
-beacon far out, waiting; your twin standing and calling you on; and then the
-camera glides back into yours and the island is yours to walk around.
+Twelve shots and a hand-over, in order: the beacon at sunset; the colossal
+chain running away over the water; the island revealed as the camera pushes in,
+with the game's name over it; the village on the hill with three islanders in
+it; the whole cliff top from out at sea, with you small on it outside your own
+door; you close on the grass with the whole sunset in front of you; a close
+moment of stillness; your twin coming along the grass to fetch you; the two of
+you sitting together; the evening bell; the beacon far out, waiting; your twin
+standing and calling you on; and then the camera glides back into yours and the
+island is yours to walk around.
+
+You are **sitting** from the first frame and stand up at the hand-over, as both
+opening paintings have it. The seat is back from the lip of the cliff: at the
+edge itself a seated pose puts the legs over the drop and reads as floating.
+The mark is `cine_lookout`; moving it moves the whole second half, so every
+camera from shot 5 on has to be re-aimed with it.
+
+The old shot 4, the push across the cottage's door and flowers, is **cut**. Its
+job is done by shot 5, which holds the door, the bunting, the lamp posts and
+the boy in one frame; cutting it is what brings the protagonist in at 64
+seconds instead of 77.75.
 
 The whole of it is built out of the Director workspace you already have:
 cameras in a group, marks, a `.dlg` script, and timeline clips. No part of the
@@ -120,17 +142,26 @@ position:
 
 | Cut | Composed for | Landed on | Out by |
 |---|---|---|---|
-| 2 The chain | 21.25 | 21.42 | +0.17 |
-| 3 Island reveal | 34.70 | 34.73 | +0.03 |
-| 4 Details of home | 54.45 | 54.47 | +0.02 |
-| 5 Island life | 64.00 | 64.01 | +0.01 |
+| 2 The chain | 21.25 | 21.28 | +0.03 |
+| 3 Island reveal | 34.70 | 34.74 | +0.04 |
+| 4 Village evening | 54.45 | 54.47 | +0.02 |
+| 5 Home and boy | 64.00 | 64.01 | +0.01 |
 | 6 Our protagonist | 77.75 | 77.77 | +0.02 |
 | 7 Stillness | 89.00 | 89.01 | +0.01 |
-| 8 The twin arrives | 100.35 | 100.36 | +0.01 |
-| 9 Together | 110.25 | 110.25 | 0.00 |
+| 8 The twin arrives | 100.35 | 100.45 | +0.10 |
+| 9 Together | 110.25 | 110.26 | +0.01 |
 | 10 The evening bell | 123.60 | 123.62 | +0.02 |
-| 11 The beacon awaits | 128.55 | 128.57 | +0.02 |
+| 11 The beacon awaits | 128.55 | **129.10** | **+0.55** |
 | 12 Time to go | 133.00 | 133.02 | +0.02 |
+
+**Cut 11 is the one that is wrong, and it has got worse.** It is the cut out
+of the bell shot, the only shot that plays a sound of its own (`@sound bell`),
+and it has drifted from +0.19 to +0.37 to +0.55 across three renders while
+every other cut stayed inside a frame and a half. That pattern says the stream
+is being loaded on the frame it is asked for and the whole game stalls for it,
+not that the beat is written wrong. The fix is to load the bell before the
+shot rather than on it; it was left alone in this pass because it is an audio
+change, not an art one, and the pass had to stay on the picture.
 
 The hand-back to gameplay at 137.50 is a glide rather than a cut, so the tool
 does not see it as one.
@@ -146,16 +177,95 @@ Field of view in the Inspector, vertical degrees. Lower is a longer lens.
 |---|---|---|
 | 1 Beacon at sunset | 26 | the beacon large, the sun large behind it |
 | 2 The colossal chain | 38 | the links pile up on each other |
-| 3 Island reveal | 44 | the widest in the film, because the title sits in it |
-| 4 Details of home | 32 | close without distorting the doorway |
-| 5 Island life | 36 | the village stacked up the hill |
-| 6 Our protagonist | 30 | you small, the sun big |
+| 3 Island reveal | 33 | low over the water, the chain across, the sky open for the title |
+| 4 Village evening | 38 | three islanders at three distances up the path |
+| 5 Home and boy | 34 | the whole cliff top from out at sea, you small on it |
+| 6 Our protagonist | 30 | you small, the sun big; the lamp post at the right edge |
 | 7 A moment of stillness | 26 | far enough back that a face is not bent |
-| 8 The twin arrives | 32 | |
-| 9 Together | 32 | a two-shot that holds both faces |
+| 8 The twin arrives | 36 | |
+| 9 Together | 34 | a two-shot that holds both faces |
 | 10 The evening bell | 26 | |
 | 11 The beacon awaits | 18 | the longest lens here; the islands loom |
 | 12 Time to go | 36 | |
+
+### What they sit on, and why it had to be there
+
+`Sitting_Idle` was authored for a seat. Measured on the skeleton mid-shot, it
+puts the hips **0.535 m** above the ground with the ankles at the same height
+they stand at, which is a bench sit with the feet flat, not a sit on the floor.
+We had it playing on open grass, so for the whole of the first cut the two of
+them were squatting over a half-metre of air with the grass hiding it. That is
+the floating you could see and I twice could not: a contact shadow under a
+seated child proves nothing when the grass is 40 cm tall.
+
+The seat is `CliffBench` in `home_waters.tscn`: the Meshy bench we already owned
+from the ship's galley (`assets/third_party/meshy/bench/model/model.glb`, 2.2 m
+long, 0.5 m seat), so it cost nothing to make and the island's carpentry turns
+up again when you eat aboard. It is turned to run along the line between
+`cine_lookout` and `cine_lookout_twin`, which is what puts both of them on the
+plank rather than one in front of it. Three greybox boxes stand in for it where
+the art isn't cloned, as `ThirdPartyModel` always wants.
+
+**If you move either seat mark, turn the bench to match**, or one of them will
+be sitting beside it.
+
+### Turning a head: @watch
+
+`@watch <who> <a person or a mark> [0..1]` turns the whole head, on top of
+whatever the clip is doing. It drives `CharacterModel.watch` and `head_turn`,
+which drive a `HeadLook` skeleton modifier that was in the game all along and
+that no cue could reach. The neck stops where `HeadLook.most` says, so it can't
+crane. A cutscene hands the head back at the end, like a pose.
+
+Use it wherever somebody sits: `Sitting_Idle` bows the head about **40 degrees**
+and `@gaze` cannot answer that, for the reason in the next section.
+
+**How fast it turns.** The fourth number is seconds to settle, easing in and
+out; leave it off and you get 0.45 s. It matters more than it sounds. The first
+version set the angle straight onto the modifier, so a head reached a
+forty-degree turn **in one frame** and the whole shot read as mechanical. In the
+two-shot the two turns are deliberately different speeds — she looks over in
+0.4 s, he has been staring at the sea and takes 0.8 s to come back, and both
+linger 1.1 s on the way out to it again — so it isn't one movement played twice.
+
+**Where it aims.** A person's node origin is at their feet, so the first version
+of this aimed one child's head at the ground in front of the other and the
+eyeline in the two-shot never landed. It now goes through
+`FacePerformer.look_point()`, the same place `@gaze` aims: the watched body's
+**animated Head bone**, read fresh each frame, so the head follows a moving
+head. A `Marker3D` is still used exactly where it stands, which is what
+`cine_horizon` wants.
+
+### The gaze, and a trap in it
+
+`@gaze <who> <what> <n>` — **`n` is how many seconds the eyes take to settle on
+the new place, not how hard they look.** There is no strength to turn up. The
+second art-direction review read the bowed heads in the two-shot as a weak
+gaze; raising those numbers only slowed the glances down and changed nothing,
+which is how we found out.
+
+The bow itself comes from the `Sitting_Idle` clip, which drops the head a long
+way. `@gaze <who> ahead` lifts it, because "ahead" is a point far off at head
+height. Gazing at another actor aims at their **head bone**, not their feet, so
+that lifts it too — just not as far, because the other child's head is only a
+metre away and slightly lower. Shot 9 was answered by dropping the camera below
+their eyeline instead, which turns a bowed head into a face.
+
+### The light the film plays in
+
+The film used to say `@evening dusk` and hand back to a sunset four steps
+brighter, which is why the hand-over looked like a different time of day. It
+says `@evening low_sun` now, one step from where the errand opens, so the
+hand-over is a nudge rather than a climb.
+
+The evening's own light was rebuilt in the same pass, from the second
+art-direction review's finding that the key light was barely brighter than the
+fill. Every step of `data/art/evening/` now runs a sun of 2.5 to 4.2 against a
+fill of about 0.3 and an ambient of about 0.4, the bloom threshold is below the
+sun instead of above it (1.15, was 1.8), and AgX works at a white point of 4.8
+instead of 6. The lamps still stay out until the sundown bells, which is a
+story beat with tests behind it; the cottage windows glow from sunset on, which
+is new and is a change to how the island looks in the errand as well.
 
 ## 4. The cue sheet
 

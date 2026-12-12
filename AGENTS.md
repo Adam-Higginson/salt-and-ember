@@ -34,6 +34,21 @@ Before a design or creative task, read `docs/studio.md`: what the game should fe
 
 ## Reading the docs
 - Read `docs/gdd/README.md` then only the files you need. `docs/godot-notes.md` is about 190 KB: grep it by heading, never read it whole.
+- **This file is Codex's copy of `CLAUDE.md`.** `CLAUDE.md` is the original and the two are changed together; if they ever disagree, `CLAUDE.md` wins. Everything in it applies here: plan before coding, never commit to `main`, never spend Meshy credits without Adam's go-ahead for that step, never commit anything under `assets/third_party/`, merge only when Adam says so.
+- Before design or creative work read `docs/studio.md`. Before gameplay work read `docs/gdd/README.md`.
+
+## The opening cinematic (handed over 12 December 2026)
+Work on the opening cinematic is on branch `436-cinematic-art-pass` (PR #475, into `cinematic-clip-snap`, **not** `main`). Its handover lives in `docs/cinematics/`:
+- `docs/cinematics/HANDOVER.md` — **start here**: status, defects, next steps, and exactly how to run, preview and capture the cinematic.
+- `docs/cinematics/CREATIVE_VISION.md` — Adam's intentions and his explicit decisions, marked apart from the previous agent's interpretations. Read this before changing anything creative.
+- `docs/cinematics/STORYBOARD.md` — every shot: purpose, camera, lens, characters, music sync, intended versus actual.
+- `docs/cinematics/TECHNICAL_GUIDE.md` — the cue system, rigs, cameras, light and tools, with the traps that cost real time.
+- `docs/cinematics/EXPERIMENTS.md` — what was tried and failed, so it is not repeated.
+- `docs/cinematics/ACCEPTANCE_CRITERIA.md` — what "done" means, and what is not accepted today.
+- `docs/cinematics/baseline/` — a capture of every shot at the handover commit, to compare against.
+- `docs/cinematics/brief.md` and `production.md` — Adam's original brief and the music analysis. `legacy-handover.md` is an earlier handover and is partly stale; `HANDOVER.md` wins where they disagree.
+
+The cinematic needs the gitignored art (`assets/third_party/`, cloned from the private `restaurant-assets` repo) or the scene loads nearly empty. Judge it on rendered output, never on a green test run.
 
 ## Characters
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).

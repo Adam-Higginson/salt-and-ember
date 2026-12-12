@@ -1,0 +1,32 @@
+# Not story: a six-second look at the two of you sitting on the cliff bench,
+# so the pose can be judged without playing the whole opening (#436). Pick
+# "Check: sitting on the bench" from F3, or film it:
+#   godot.exe --path . res://tools/cinematic/film.tscn -- \
+#     --scene res://scenes/prototype/intro/home_waters.tscn \
+#     --beat res://data/beats/check_bench.tres --at "2,5,8" --out <folder>
+# It uses the real marks, the real bench and the real lenses, so what you see
+# here is what the film sees.
+
+~ start
+@evening dusk
+@place player cine_lookout
+@place twin cine_lookout_twin
+@anim player Sitting_Enter hold
+@wait 0.7
+@anim twin Sitting_Enter hold
+@watch player cine_horizon 0.75
+@watch twin cine_horizon 0.7
+@shot twin_seat_wide cut
+@wait 1.6
+@anim player Sitting_Idle loop
+@wait 0.9
+@anim twin Sitting_Talking loop
+@wait 1.6
+@shot together_two_shot cut
+@wait 3.0
+@shot face_close cut
+@wait 3.0
+@anim player Sitting_Exit
+@anim twin Sitting_Exit
+@wait 2.0
+@shot free

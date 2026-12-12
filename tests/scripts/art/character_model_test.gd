@@ -822,3 +822,44 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
 	await physics_ticks(runner, 4)
 	return bent
+
+
+# --- Turning the head ------------------------------------------------------
+
+
+func test_a_head_given_no_time_turns_at_once() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+
+	model.turn_head(0.7)
+
+	assert_float(model.head_turn).is_equal_approx(0.7, 0.001)
+
+
+func test_a_head_given_time_eases_towards_the_turn_instead_of_jumping() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+
+	model.turn_head(0.8, 0.5)
+
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+	model._process(0.1)
+	var early: float = model.head_turn
+	assert_float(early).is_greater(0.0)
+	assert_float(early).is_less(0.8)
+	model._process(0.15)
+	# Easing in and out, so the middle of the turn moves faster than its start.
+	assert_float(model.head_turn - early).is_greater(early)
+	model._process(0.3)
+	assert_float(model.head_turn).is_equal_approx(0.8, 0.001)
+
+
+func test_a_head_turned_again_part_way_carries_on_from_where_it_is() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	model.turn_head(1.0, 0.5)
+	model._process(0.25)
+	var part_way: float = model.head_turn
+
+	model.turn_head(0.0, 0.5)
+
+	assert_float(model.head_turn).is_equal_approx(part_way, 0.001)
+	model._process(0.5)
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
