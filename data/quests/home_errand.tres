@@ -60,7 +60,21 @@ journal = "Back to the cottage for the stew."
 script = ExtResource("2_stage")
 id = &"boat"
 hint_target = &"boat"
+done_when = "home_rowed_out"
 journal = "Down to the boat."
+
+[sub_resource type="Resource" id="Stage_row"]
+script = ExtResource("2_stage")
+id = &"row"
+done_when = "home_at_buoy"
+hint_target = &"buoy"
+journal = "Row out to the buoy."
+
+[sub_resource type="Resource" id="Stage_buoy"]
+script = ExtResource("2_stage")
+id = &"buoy"
+done_when = "home_buoy_tended"
+journal = "Tend the buoy."
 
 [resource]
 script = ExtResource("1_quest")
@@ -69,4 +83,4 @@ title = "The last evening"
 journal = "Your twin's stew wants a fish, herbs, and the round you've done a hundred times."
 priority = 10
 remarks = &"home_errand"
-stages = Array[ExtResource("2_stage")]([SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_chain"), SubResource("Stage_bells"), SubResource("Stage_stew"), SubResource("Stage_boat")])
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_chain"), SubResource("Stage_bells"), SubResource("Stage_stew"), SubResource("Stage_boat"), SubResource("Stage_row"), SubResource("Stage_buoy")])
