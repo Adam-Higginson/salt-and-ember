@@ -250,16 +250,15 @@ a GDScript file you would never open.
 
 ## 6. Pull requests and what was merged
 
-| PR | What it did | Where it is |
+| PR | What it did | Merge commit on `main` |
 |---|---|---|
-| #435 | The great chain painted as dark wet iron, its moss cards dropped | Merged to `main` |
-| #434 | Village dressing: bunting, flower clusters, painted pots | Merged to `main` |
-| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Branch `cinematic-production` |
+| #435 | The great chain painted as dark wet iron, its moss cards dropped | `2a5ad132` |
+| #434 | Village dressing: bunting, flower clusters, painted pots | `d577359d` |
+| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | `47eee26d` |
 
-**#436 carries #434's commits**, because the village dressing was merged into
-the cinematic branch first so that the film would show the dressed village.
-Merging #436 therefore brings nothing new of #434's with it; they are already
-on `main`.
+All three are on `main`. #436 carried #434's commits, because the village
+dressing was merged into the cinematic branch first so that the film would show
+the dressed village.
 
 Both #434 and #435 were built by their own sessions, reviewed by Codex until it
 raised nothing, and checked by eye in the film before being taken in.
@@ -276,7 +275,7 @@ this to you cleanly, which is what makes it something you can open and change
 rather than something you have to merge first.
 
 If you would rather any of it had not landed, `git revert -m 1 <the merge
-commit>` on a branch undoes it.
+commit>` on a branch undoes it - the whole cinematic is `47eee26d`.
 
 The one finding worth repeating is from the chain session: the chain is **not**
 broken where it meets the sea. It crosses the surface at a shallow angle near
