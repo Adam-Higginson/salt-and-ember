@@ -1,0 +1,161 @@
+class_name ShopSession
+extends RefCounted
+## One visit to a [Shop]: what is on the shelf now and the buying. All the
+## rules are here; the [ShopPanel] only draws them and calls [method buy].
+##
+## The purse is [member Pockets] (never negative: a sale that can't be paid is
+## refused before anything changes). What has been sold is counted in flags on
+## the [DialogueState] (see [method Shop.sold_flag]), so it saves with the
+## voyage. Tests give it their own purse and flags; the game's are
+## [code]Game.pockets[/code] and [code]Game.dialogue[/code].
+
+## Emitted after anything changes (a purchase, the purse, a flag).
+signal changed
+
+## What buying one thing came to.
+enum Result { BOUGHT, TOO_POOR, SOLD_OUT, NOT_FOR_SALE }
+
+## One row as the shopper sees it now.
+class Offer extends RefCounted:
+	## The row it was made from.
+	var row: ShopStock = null
+	## The item, or null if the file can't be read.
+	var item: Item = null
+	## How many are left, or -1 for no limit.
+	var left: int = -1
+	## Whether the purse covers it and there's some left.
+	var affordable: bool = false
+
+	## Whether none are left.
+	func sold_out() -> bool:
+		return left == 0
+
+## The shop being visited.
+var shop: Shop = null
+## What the shop remembers. Tests set their own; otherwise [code]Game.dialogue[/code].
+var dialogue: DialogueState = null
+## The purse. Tests set their own; otherwise [code]Game.pockets[/code].
+var pockets: Pockets = null
+## Who gets what is bought. Null: nobody (a test of the sums alone).
+var player: Player3D = null
+## The scene tree, for actions that look for the player, the lantern and so on.
+var tree: SceneTree = null
+
+
+func _init(shop_to_visit: Shop, state: DialogueState = null, purse: Pockets = null) -> void:
+	shop = shop_to_visit
+	dialogue = state if state != null else Game.dialogue
+	pockets = purse if purse != null else Game.pockets
+	dialogue.flag_changed.connect(_on_flag_changed)
+	pockets.coins_changed.connect(_on_coins_changed)
+
+
+## Stops listening, so a panel that closed doesn't keep this alive.
+func close() -> void:
+	if dialogue.flag_changed.is_connected(_on_flag_changed):
+		dialogue.flag_changed.disconnect(_on_flag_changed)
+	if pockets.coins_changed.is_connected(_on_coins_changed):
+		pockets.coins_changed.disconnect(_on_coins_changed)
+
+
+## The rows on the shelf now, top to bottom: those whose [member ShopStock.requires]
+## holds. A sold-out row is still there (it greys out).
+func offers() -> Array[Offer]:
+	var found: Array[Offer] = []
+	for row: ShopStock in shop.stock:
+		if row == null or not _on_shelf(row):
+			continue
+		var offer: Offer = Offer.new()
+		offer.row = row
+		offer.item = _item_file(row.item)
+		offer.left = _left(row)
+		offer.affordable = offer.left != 0 and pockets.coins >= row.price
+		found.append(offer)
+	return found
+
+
+## How many of [param item_id] the shop has sold.
+func sold(item_id: StringName) -> int:
+	return dialogue.value(Shop.sold_flag(shop.id, item_id))
+
+
+## Buys one of [param item_id]. Refuses, changing nothing, if the row isn't on
+## the shelf, none are left or the purse is short. Otherwise takes the coins,
+## counts the sale, hands the item to [member player] and runs the row's
+## [member ShopStock.on_bought].
+func buy(item_id: StringName) -> Result:
+	var row: ShopStock = shop.row_for(item_id)
+	if row == null or not _on_shelf(row):
+		return Result.NOT_FOR_SALE
+	if _left(row) == 0:
+		return Result.SOLD_OUT
+	if not pockets.spend(row.price):
+		return Result.TOO_POOR
+	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
+	_hand_over(row.item)
+	_run(row)
+	changed.emit()
+	return Result.BOUGHT
+
+
+## The words for a result, for the panel: "Bought Loaf." and so on.
+func describe(result: Result, item_id: StringName) -> String:
+	var item: Item = _item_file(item_id)
+	var name: String = item.display_name if item != null else String(item_id)
+	match result:
+		Result.BOUGHT:
+			return "Bought %s." % name
+		Result.TOO_POOR:
+			var row: ShopStock = shop.row_for(item_id)
+			var short: int = row.price - pockets.coins if row != null else 0
+			return "A coin short for the %s." % name if short == 1 \
+					else "%d coins short for the %s." % [short, name]
+		Result.SOLD_OUT:
+			return "No more %s today." % name
+		_:
+			return "That isn't for sale."
+
+
+func _on_shelf(row: ShopStock) -> bool:
+	return DialogueCondition.holds(row.requires, dialogue)
+
+
+func _left(row: ShopStock) -> int:
+	if row.stock_count < 0:
+		return -1
+	return maxi(0, row.stock_count - sold(row.item))
+
+
+func _item_file(item_id: StringName) -> Item:
+	var path: String = "res://data/items/%s.tres" % item_id
+	if not FileAccess.file_exists(path):
+		return null
+	return load(path) as Item
+
+
+# Onto the toolbar, or at the player's feet when their hands are full.
+func _hand_over(item_id: StringName) -> void:
+	var found: Item = _item_file(item_id)
+	if player == null or found == null:
+		return
+	var thing: ItemInstance = ItemInstance.new(found)
+	if not player.toolbar.add(thing):
+		Pickup3D.spawn(player.get_parent(), player.global_position + player.facing * 0.6, thing)
+
+
+func _run(row: ShopStock) -> void:
+	if row.on_bought.is_empty():
+		return
+	var context: QuestContext = QuestContext.make(null, dialogue, tree)
+	context.set_player(player)
+	for action: QuestAction in row.on_bought:
+		if action != null:
+			action.perform(context)
+
+
+func _on_flag_changed(_flag: StringName, _value: int) -> void:
+	changed.emit()
+
+
+func _on_coins_changed(_coins: int, _change: int) -> void:
+	changed.emit()
