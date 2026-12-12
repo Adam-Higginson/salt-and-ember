@@ -4,10 +4,10 @@
 [ext_resource type="Script" path="res://scripts/props/find.gd" id="2_find"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="3_interactable"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/stone.tres" id="4_stone"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="13_drystone"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="5_wood"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="6_dark"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="7_brass"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/clay.tres" id="8_clay"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/roof_tile.tres" id="8_roof"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/flame.tres" id="9_flame"]
 [ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="10_strike"]
 
@@ -68,7 +68,7 @@ script = ExtResource("1_tower")
 
 [node name="Slab" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
-material_override = ExtResource("4_stone")
+material_override = ExtResource("13_drystone")
 mesh = SubResource("Slab")
 
 [node name="Posts" type="Node3D" parent="."]
@@ -95,37 +95,37 @@ mesh = SubResource("Post")
 
 [node name="FrontBeam" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.95)
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("FrontBeam")
 
 [node name="BackBeam" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, -0.95)
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("FrontBeam")
 
 [node name="TopBeam" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.4, 0)
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("TopBeam")
 
 [node name="TopCross" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.8, 0)
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("TopBeam")
 
 [node name="BraceL" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.7071, 0.7071, 0, -0.7071, 0.7071, 0, 0, 0, 1, -0.6, 2.7, 0.95)
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("Brace")
 
 [node name="BraceR" type="MeshInstance3D" parent="."]
 transform = Transform3D(0.7071, -0.7071, 0, 0.7071, 0.7071, 0, 0, 0, 1, 0.6, 2.7, 0.95)
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("Brace")
 
 [node name="Roof" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.65, 0)
-material_override = ExtResource("8_clay")
+material_override = ExtResource("8_roof")
 mesh = SubResource("Roof")
 
 [node name="Bells" type="Node3D" parent="."]
@@ -180,7 +180,7 @@ editor_description = "The ship among lanterns, cut into the front beam (#301): a
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 1.11)
 
 [node name="Panel" type="MeshInstance3D" parent="Carving"]
-material_override = ExtResource("6_dark")
+material_override = ExtResource("5_wood")
 mesh = SubResource("Panel")
 
 [node name="Hull" type="MeshInstance3D" parent="Carving"]

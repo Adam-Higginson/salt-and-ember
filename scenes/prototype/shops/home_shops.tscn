@@ -3,6 +3,11 @@
 [ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="1_counter"]
 [ext_resource type="Resource" path="res://data/shops/general_store.tres" id="2_shop"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="3_speaker"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="4_wall"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="5_wood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/painted_wood.tres" id="6_sign"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/canvas.png" id="7_canvas"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="8_lantern"]
 
 [sub_resource type="BoxMesh" id="WallMesh"]
 size = Vector3(5.0, 3.0, 0.3)
@@ -25,36 +30,30 @@ size = Vector3(5.0, 3.0, 0.3)
 [sub_resource type="BoxShape3D" id="CounterBox"]
 size = Vector3(3.2, 1.0, 0.9)
 
-[sub_resource type="StandardMaterial3D" id="Plaster"]
-albedo_color = Color(0.86, 0.8, 0.66, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Wood"]
-albedo_color = Color(0.5, 0.34, 0.2, 1)
-roughness = 1.0
-
 [sub_resource type="StandardMaterial3D" id="Awning"]
-albedo_color = Color(0.7, 0.3, 0.26, 1)
-roughness = 1.0
-
-[sub_resource type="StandardMaterial3D" id="Sign"]
-albedo_color = Color(0.93, 0.74, 0.35, 1)
-roughness = 1.0
+albedo_color = Color(0.86, 0.36, 0.3, 1)
+albedo_texture = ExtResource("7_canvas")
+metallic_specular = 0.1
+backlight_enabled = true
+backlight = Color(0.45, 0.2, 0.16, 1)
+uv1_scale = Vector3(2, 2, 2)
+uv1_triplanar = true
+texture_filter = 3
 
 [node name="HomeShops" type="Node3D"]
 editor_description = "The home island's general store (a greybox shopfront). Self-contained: instance this scene into the island and move the root to where the shop stands. Its ShopCounter runs data/shops/general_store.tres; change the shop in the Inspector to sell something else."
 
 [node name="Shopfront" type="Node3D" parent="."]
-editor_description = "Greybox shopfront: back wall, counter, awning on two posts, a sign. Replace with art later; the ShopCounter is what matters."
+editor_description = "Shopfront: back wall, counter, awning on two posts, a sign and a lamp, in the painted village materials. Still box shapes; the ShopCounter is what matters."
 
 [node name="BackWall" type="MeshInstance3D" parent="Shopfront"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.6)
-material_override = SubResource("Plaster")
+material_override = ExtResource("4_wall")
 mesh = SubResource("WallMesh")
 
 [node name="Counter" type="MeshInstance3D" parent="Shopfront"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.3)
-material_override = SubResource("Wood")
+material_override = ExtResource("5_wood")
 mesh = SubResource("CounterMesh")
 
 [node name="Awning" type="MeshInstance3D" parent="Shopfront"]
@@ -64,18 +63,26 @@ mesh = SubResource("RoofMesh")
 
 [node name="PostLeft" type="MeshInstance3D" parent="Shopfront"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.2, 1.0)
-material_override = SubResource("Wood")
+material_override = ExtResource("5_wood")
 mesh = SubResource("PostMesh")
 
 [node name="PostRight" type="MeshInstance3D" parent="Shopfront"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.2, 1.0)
-material_override = SubResource("Wood")
+material_override = ExtResource("5_wood")
 mesh = SubResource("PostMesh")
 
 [node name="Sign" type="MeshInstance3D" parent="Shopfront"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.9)
-material_override = SubResource("Sign")
+material_override = ExtResource("6_sign")
 mesh = SubResource("SignMesh")
+
+[node name="Lantern" parent="Shopfront" instance=ExtResource("8_lantern")]
+editor_description = "The shop's own lamp under the awning. It is not under the island's Lamps, so the evening never puts it out."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 2.5, 0.5)
+light_energy = 1.3
+light_range = 5.0
+light_colour = Color(1, 0.62, 0.3, 1)
+casts_shadows = false
 
 [node name="Counter3D" parent="." instance=ExtResource("1_counter")]
 editor_description = "The shop counter. Facing it, Interact opens the General Store."
