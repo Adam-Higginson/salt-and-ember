@@ -23,6 +23,8 @@ var _session: ShopSession = null
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 ## The item whose Buy button had focus, so a redraw gives it back.
 var _focused_item: StringName = &""
+## The purse chips hidden while the window is open (it shows the purse itself).
+var _hidden_chips: Array[CanvasLayer] = []
 
 var _panel: PanelContainer = PanelContainer.new()
 var _title: Label = Label.new()
@@ -64,6 +66,11 @@ func open(session: ShopSession) -> void:
 	_title.text = session.shop.title if session.shop.title != "" else String(session.shop.id)
 	_message.text = ""
 	show()
+	for chip: Node in get_tree().get_nodes_in_group(PurseChip.GROUP):
+		var layer_node: CanvasLayer = chip as CanvasLayer
+		if layer_node != null and layer_node.visible:
+			layer_node.hide()
+			_hidden_chips.append(layer_node)
 	get_tree().paused = true
 	_mouse_mode_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -77,6 +84,10 @@ func close() -> void:
 		return
 	_session.changed.disconnect(_refresh)
 	_session.close()
+	for chip: CanvasLayer in _hidden_chips:
+		if is_instance_valid(chip):
+			chip.show()
+	_hidden_chips.clear()
 	hide()
 	get_tree().paused = false
 	Input.mouse_mode = _mouse_mode_before

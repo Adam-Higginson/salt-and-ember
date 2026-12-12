@@ -90,3 +90,13 @@ func test_a_row_hidden_by_its_flag_has_no_button() -> void:
 	_counter.visit(_player)
 
 	assert_object(_buy_button(&"spice_packet")).is_not_null()
+
+
+func test_the_purse_chip_steps_aside_while_the_window_is_open() -> void:
+	var chip: PurseChip = _counter.get_parent().get_node("PurseChip") as PurseChip
+	_counter.visit(_player)
+	assert_bool(chip.visible).is_false()
+
+	_counter.panel().close()
+
+	assert_bool(chip.visible).is_true()
