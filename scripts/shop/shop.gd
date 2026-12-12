@@ -41,7 +41,7 @@ static func met_flag(shop_id: StringName) -> StringName:
 ## The shop in [code]data/shops/<shop_id>.tres[/code], or null.
 static func load_shop(shop_id: StringName) -> Shop:
 	var path: String = "%s/%s.tres" % [FOLDER, shop_id]
-	if not FileAccess.file_exists(path):
+	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as Shop
 
@@ -98,7 +98,7 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 	if row.item == &"":
 		found.append("a row has no item")
 		place = "a row"
-	elif not FileAccess.file_exists("res://data/items/%s.tres" % row.item):
+	elif not ResourceLoader.exists("res://data/items/%s.tres" % row.item):
 		found.append("%s: there's no item file data/items/%s.tres" % [place, row.item])
 	elif seen.has(row.item):
 		found.append("%s: two rows sell this item" % place)

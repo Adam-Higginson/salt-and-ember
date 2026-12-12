@@ -127,8 +127,9 @@ func _left(row: ShopStock) -> int:
 
 
 func _item_file(item_id: StringName) -> Item:
+	# ResourceLoader, not FileAccess: an exported build remaps resource files.
 	var path: String = "res://data/items/%s.tres" % item_id
-	if not FileAccess.file_exists(path):
+	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as Item
 
