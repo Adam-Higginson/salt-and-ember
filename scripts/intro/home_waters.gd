@@ -281,6 +281,7 @@ static func lines_for(moment: StringName, turn: int = 0) -> Array[DialogueStep]:
 
 func _arrive() -> void:
 	at_buoy = true
+	Game.dialogue.set_flag(&"home_at_buoy")
 	# Let the boat glide to a stop alongside: #228 carries on from here.
 	boat.controls_enabled = false
 	# Rowing-out chatter still waiting (a distance or landmark line) is out of
@@ -321,6 +322,7 @@ func _call_from_the_window() -> void:
 
 
 func _on_tended() -> void:
+	Game.dialogue.set_flag(&"home_buoy_tended")
 	if ending != null:
 		ending.visible = true
 	buoy_tended.emit()

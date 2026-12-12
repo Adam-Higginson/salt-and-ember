@@ -1314,4 +1314,7 @@ editor_description = "Where your twin stops when they reach you: just along the 
      it clear of cine_seat - a walk that runs into someone stops there."
 transform = Transform3D(0.447214, 0.0399601, -0.893534, 0, 0.999001, 0.0446767, 0.894427, -0.01998, 0.446767, 34.4, 1.65, 17.7)
 
+[node name="Buoy" type="Marker3D" parent="Buoy" groups=["marks"]]
+editor_description = "The mark 'buoy' (#453): the row stage leans the lantern here."
+
 [editable path="Rowboat"]
