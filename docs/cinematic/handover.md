@@ -33,14 +33,14 @@ C:/Godot/godot.exe --path . res://tools/cinematic/film.tscn -- \
     --scene res://scenes/prototype/intro/home_waters.tscn \
     --beat res://data/beats/opening_cinematic.tres \
     --size 1280x720 --log-cuts \
-    --at "6,16,24,30,36,42,46,50,54,58,62,67,72,79,84,90,94,99,103,108,112,117,121,126,130,134,139,143" \
+    --at "4,14,22,28,34,40,44,48,52,56,60,65,70,77,82,88,92,97,102,107,110,115,119,124,128,132,137,141" \
     --out <a folder outside the repo>
 ```
 
 then
 
 ```
-python tools/cinematic/contact_sheet.py <that folder> <out.png> \
+py -I tools/cinematic/contact_sheet.py <that folder> <out.png> \
     --cue tools/cinematic/cues.txt
 ```
 
@@ -171,7 +171,7 @@ so.
 
 1. **Shot 8, your twin arriving, was the weakest shot and was re-staged.** It
    used to look up a flight of stone steps hemmed in by grass: no sea, no sky,
-   and your twin a small figure with their back to us. Six framings were
+   and your twin a small figure with their back to us. Seven framings were
    rendered before this one. Your twin now walks along the open grass instead
    of up the steps, and the shot holds both of you - them standing at the left,
    you sitting and looking out, the sea and the cliff beyond. What it still
