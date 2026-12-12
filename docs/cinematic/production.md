@@ -162,3 +162,31 @@ the cottage, the bench and the sightline out to sea.
 - `docs/workspace/guide/tutorial-island-intro.md` was sitting untracked in the
   task worktree, written by an earlier session and never committed. It is
   committed here so it is not lost.
+
+## What was learned the hard way, continued
+
+**A cut cannot be timed by adding up waits.** The engine loses a moment
+whenever a shot jumps somewhere new; the waits that follow know nothing about
+it, and the music does not wait. Measured, the picture fell two seconds behind
+by shot 5, three by shot 7 and six by the last shot. The `@sync` cue fixed it:
+each shot ends by waiting for the music's own position, so a lost moment costs
+that shot and nothing after it. Every cut now lands within two tenths of a
+second of its mark.
+
+**Trust the instrument only after you have checked it.** The first measurement
+said every cut was a constant 2.4 seconds late, and a whole commit was written
+explaining that as the cost of moving between sections. It was not: `film.gd`
+looked for "the longest stream playing" to find the music and found the sea,
+which is a longer loop and starts earlier. The cuts had been landing on the
+beat the whole time. A constant error across eleven measurements should have
+been the clue.
+
+**An AnimationPlayer plays one clip at a time.** The title and the island
+reveal both lived on `Moves`, so starting the title stopped the camera rising
+at exactly the moment the game's name appeared. Codex found this by reading
+`ClipCues`; no amount of looking at stills would have shown it, because each
+still looked right.
+
+**The music lives in the art repository, which is gitignored.** Anything that
+waits on a track has to treat a silent one as nothing to wait for, or a clone
+without the art will simply stop.

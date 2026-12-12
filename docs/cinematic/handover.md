@@ -1,8 +1,9 @@
 # The opening cinematic: where it got to overnight
 
 Written through the night of 11–12 December 2026 and finished before 07:30.
-This is the honest account. Anything below marked **not verified** was built but
-not seen working; treat it as a draft, not a finished thing.
+This is the honest account. Everything described here was rendered and looked
+at unless it says otherwise, and where something was reasoned about rather than
+seen, it says so in those words.
 
 The production backlog and the reasoning behind every timing are in
 `production.md` beside this file. The brief you wrote is kept verbatim in
@@ -45,6 +46,15 @@ python tools/cinematic/contact_sheet.py <that folder> <out.png> \
 
 `--log-cuts` prints which second of the music each cut lands on, which is how
 the timing in this document was checked.
+
+**Where the pictures are.** Two sheets were made from the last film and sent to
+you in the conversation: a contact sheet of all 28 frames with the track second
+and the shot on each, and a before-and-after of the three shots that were
+re-aimed. They are **not committed**. They are frames of the running game, so
+they contain the third-party art, and this repository is public; the commands
+above remake them in a minute. The frames themselves are in this session's
+scratchpad, which gets cleared, so if you want to keep a sheet, save it
+somewhere of your own.
 
 ## 2. What is in it
 
@@ -164,15 +174,18 @@ so.
    four, which is not the same as good. The shot really wants your twin coming
    along the cliff path against the sunset, which means moving the path, not
    the camera.
-2. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
+2. **You are small in shot 6.** The camera is far enough back to hold the whole
+   sunset, which is the point of the shot, but it leaves you as a figure at the
+   bottom of the frame rather than the subject.
+3. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
    way forward, which looks thoughtful in the side-on close-up of shot 7 and
    looks slumped in the wider shots 6 and 9.
-3. **The pale diagonal bands across the sky** are the sun's rays. In a still
+4. **The pale diagonal bands across the sky** are the sun's rays. In a still
    they read as flat streaks rather than light, and they cross most of the
    film.
-4. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
+5. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
    a sign waiting for its art.
-5. **The chain appears to stop at the waterline.** It does not: it meets the
+6. **The chain appears to stop at the waterline.** It does not: it meets the
    sea at a shallow angle near z -90 and carries on underneath, which the
    separate chain branch established. In shot 2 it now reads as going under
    rather than ending, but it is worth a look.
@@ -180,9 +193,9 @@ so.
 **Not done, and why:**
 
 - **The village dressing is in** - bunting, flower clusters and painted pots
-  were merged in before the last film, so the village in shot 5 is the dressed
-  one.
-
+  were merged in before the last film, so the bunting over the cottage door in
+  shot 4, the flowers along its wall, and the line of flags above the steps in
+  shot 5 are all from PR #434.
 - **No recording of the cinematic with its soundtrack.** Our capture tools
   write PNGs; nothing here records video or audio, and building a recorder was
   not worth the night when a numbered contact sheet answers the same question.
