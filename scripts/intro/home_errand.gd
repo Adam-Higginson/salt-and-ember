@@ -65,7 +65,11 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 @export_group("Timing")
 ## Seconds after the round is done that the bells start.
 @export var bells_delay: float = 4.0
-## How many times the bells are struck, and how far apart, in seconds.
+## The longest the bells wait for the chain's knock and the lantern's answer
+## (#494), in seconds. They always ring: the stew waits on them.
+@export var knock_wait_limit: float = 30.0
+## How many times the bells are struck, and (with no bell tower, which has its
+## own [member BellTower.peal_gap]) how far apart, in seconds.
 @export var bell_strikes: int = 3
 @export var strike_gap: float = 1.8
 ## Seconds after you've come ashore before your twin calls you over.
@@ -143,10 +147,12 @@ func ring_bells() -> void:
 	_bells_ringing = true
 	var ringer: Crewmate = _person(bell_ringer)
 	_islander_says(bell_ringer, &"sundown")
-	var tower: Node = get_tree().get_first_node_in_group(BELL_TOWER_GROUP)
-	if tower != null and tower.has_method(&"ring"):
-		tower.call(&"ring", bell_strikes)
-		await get_tree().create_timer(strike_gap * bell_strikes, false).timeout
+	var tower: BellTower = get_tree().get_first_node_in_group(BELL_TOWER_GROUP) as BellTower
+	if tower != null:
+		tower.ring(bell_strikes)
+		# The tower sets its own pace; wait for it to say it's done.
+		if tower.is_ringing():
+			await tower.rang
 	else:
 		if bell != null and ringer != null:
 			bell.global_position = ringer.global_position + Vector3.UP * 4.0
@@ -200,12 +206,30 @@ func _bells_after_a_moment() -> void:
 	if _bells_waiting:
 		return
 	_bells_waiting = true
+	await _chain_beat_over()
 	await get_tree().create_timer(bells_delay, false).timeout
 	# Not over somebody's words: the fisherman may still be talking.
 	while _is_busy():
 		await get_tree().create_timer(0.5, false).timeout
 	_bells_waiting = false
 	ring_bells()
+
+
+# The chain is often the last errand, so the bells would ring over its knock:
+# wait for it, and for the lantern to finish answering (#494).
+func _chain_beat_over() -> void:
+	if knock == null or not knock.is_pending():
+		return
+	var waited: float = 0.0
+	while waited < knock_wait_limit and (knock.is_pending() or _is_lantern_talking()):
+		await get_tree().create_timer(0.25, false).timeout
+		waited += 0.25
+
+
+func _is_lantern_talking() -> bool:
+	var spirit: LanternSpirit = _spirit()
+	var voice: Speaker = spirit.get_node_or_null(^"Voice") as Speaker if spirit != null else null
+	return voice != null and voice.is_busy()
 
 
 func _on_herb_picked(item: Item, taken: bool, herb: Gatherable3D) -> void:
