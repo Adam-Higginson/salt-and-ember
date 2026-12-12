@@ -59,6 +59,9 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## Half the column's width (x) and depth (z), in the model's own units. Zero:
 ## you walk through it (pebbles, and for now the cliff pieces).
 @export var solid_half: Vector2 = Vector2.ZERO
+## How wide the column still is at its top, as a share of [member solid_half]:
+## 1 is straight, for a trunk. A rock narrows from halfway up, as it does.
+@export_range(0.1, 1.0) var solid_top: float = 1.0
 ## Tick to walk through this one piece, where it is in the way.
 @export var walk_through: bool = false:
 	set(value):
@@ -126,12 +129,15 @@ func _make_solid() -> void:
 		return
 	var turned: Basis = global_basis
 	var points: PackedVector3Array = PackedVector3Array()
+	# Rings at the foot, halfway and the top.
+	var rings: Array[Vector2] = [Vector2(model_box.position.y, 1.0),
+			Vector2(model_box.get_center().y, 1.0), Vector2(model_box.end.y, solid_top)]
 	for i: int in SOLID_SIDES:
 		var angle: float = TAU * i / SOLID_SIDES
-		var x: float = solid_middle.x + cos(angle) * solid_half.x
-		var z: float = solid_middle.y + sin(angle) * solid_half.y
-		points.append(turned * Vector3(x, model_box.position.y, z))
-		points.append(turned * Vector3(x, model_box.end.y, z))
+		var out: Vector2 = Vector2(cos(angle), sin(angle)) * solid_half
+		for ring: Vector2 in rings:
+			var at: Vector2 = solid_middle + out * ring.y
+			points.append(turned * Vector3(at.x, ring.x, at.y))
 	var column: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 	column.points = points
 	var shape: CollisionShape3D = CollisionShape3D.new()

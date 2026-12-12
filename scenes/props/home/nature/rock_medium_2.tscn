@@ -8,6 +8,7 @@ model = "res://assets/third_party/quaternius_stylized_nature/glTF/Rock_Medium_2.
 model_box = AABB(-1.7136419, -0.05084159, -1.1591253, 3.0487604, 1.8989749, 2.4790716)
 solid_middle = Vector2(-0.191, 0.085)
 solid_half = Vector2(1.476, 1.213)
+solid_top = 0.6
 far_range = 150.0
 casts_shadow = false
 metadata/_edit_group_ = true
