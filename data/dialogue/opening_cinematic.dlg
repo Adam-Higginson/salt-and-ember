@@ -8,7 +8,7 @@
 #
 # EVERY @sync IS A MUSICAL CUT. The times come from measuring the recording
 # (tools/cinematic/analyse_music.py); the whole sheet is in
-# docs/cinematic/production.md. The numbers in the comments are seconds from
+# docs/cinematics/production.md. The numbers in the comments are seconds from
 # the start of the track, so you can check a cut against the music: the first
 # note is at 2.75, the first climax (where the title lands) at 44.2, the
 # biggest moment at 90.1, and the music resolves from 128.55 and is gone by 134.

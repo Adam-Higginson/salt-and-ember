@@ -1,5 +1,14 @@
 # The opening cinematic: where it got to overnight
 
+> **Superseded, 12 December 2026.** This was the handover written after the
+> first overnight pass. Parts of it are now stale — section 5 in particular
+> describes a version in which nobody sits and both children stand, which is no
+> longer true. The current truth is
+> **[HANDOVER.md](HANDOVER.md)**, and where the two disagree, that one wins.
+> Kept because its detail on the cue sheet, the merges and the workspace is
+> still accurate and not repeated elsewhere.
+
+
 Written through the night of 11–12 December 2026 and finished before 07:30.
 This is the honest account. Everything described here was rendered and looked
 at unless it says otherwise, and where something was reasoned about rather than
