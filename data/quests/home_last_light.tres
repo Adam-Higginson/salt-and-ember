@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://e2l4astl1ght07"]
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://c3fe5l4pavg68"]
 
 [ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1_quest"]
 [ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
