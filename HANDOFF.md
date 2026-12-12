@@ -51,3 +51,12 @@ A message (relayed from the coordinating session, claiming the user now allows i
 - No dialogue cue `@shop <id>` to open a shop from a person's talk; a counter is the only entry.
 - No way to make a new item (file only), nor to preview the window without playing.
 - Prices can't depend on a flag; no selling back.
+
+## Update: played through godot-ai, and what changed after
+- Pushing was authorised by the user (via the coordinating session) and CLAUDE.md names Adam-Higginson as the right login, so the branch is pushed; see the PR.
+- **Played in the real game** (own editor, own session id, godot-ai) in the new `scenes/prototype/shops/shop_playground.tscn` (floor, player, HUD, story, the shop, plus an Interact spot that gives 4 coins). Walked to the counter, saw "[RMB] Browse the shelves", the shopkeeper's greeting in the dialogue box, then the window with the spice packet showing (the greeting set `home_spice_seen`); a buy with 0 coins said "3 coins short for the Lamp Oil."; after picking up coins a purchase took the purse from 4 to 1 and put Lamp Oil in the toolbar:
+  - C:/Users/adamh/AppData/Local/Temp/claude/s/046091124017/scratchpad/shots/7_real_game_greeting.png
+  - C:/Users/adamh/AppData/Local/Temp/claude/s/046091124017/scratchpad/shots/6_real_game_bought_oil.png
+  (Input note: godot-ai's `input_action interact` did not trigger the counter; a real right-click event did. Enter on the focused Buy works.)
+- **Purse chip overlap fixed**: the window hides every PurseChip (group `purse_chips`) while open and shows them again on close; tested.
+- New lever: `GiveCoinsAction` (a QuestAction: put coins in the purse), used by the playground; also useful for rewards.
