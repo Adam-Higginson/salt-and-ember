@@ -7,6 +7,8 @@
 shopkeeper: Evening, chain-tender. Your twin was in earlier, going on about stew.
 ? else
 shopkeeper: Evening, chain-tender. Closing soon, but the lamp's lit.
+shopkeeper: Mind the flour. Dot's teaching her mum to write her name in it.
+shopkeeper: Tess wants to sign the Fleet's book herself.
 shopkeeper: A crate of spice came in from the harbour today. Take a sniff if you like.
 set home_spice_seen
 shopkeeper: Oil, bread, whatever you need. Nothing here costs more than a good day's crabbing.

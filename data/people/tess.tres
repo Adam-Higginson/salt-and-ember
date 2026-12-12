@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Person" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/person.gd" id="1_person"]
+
+[resource]
+script = ExtResource("1_person")
+id = &"tess"
+display_name = "Tess"
+role = "baker"
+color = Color(0.76, 0.47, 0.44, 1)
+voice_pitch = 1.09

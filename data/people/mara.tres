@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Person" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/person.gd" id="1_person"]
+
+[resource]
+script = ExtResource("1_person")
+id = &"mara"
+display_name = "Mara"
+role = "bell-ringer's wife"
+color = Color(0.45, 0.35, 0.59, 1)
+voice_pitch = 1.13

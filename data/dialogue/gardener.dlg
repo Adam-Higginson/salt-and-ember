@@ -27,7 +27,20 @@ gardener: Got what you came for? Don't drop it on the hill.
 - (Ask about the herbs) -> herbs
 - (Ask about the terraces) -> terraces
 - (Ask if she needs a hand) -> veg
+- (What are the seeds for?) -> seeds
 - (Say goodnight) -> END
+
+~ seeds
+? job_veg == 3
+-> parcel
+gardener: Fern's going to put her name down. Wants to see a tree you can walk inside.
+gardener: I said, if you find one, bring me a seed.
+-> ask
+
+~ parcel
+gardener: Ada sent wrapping paper back with May. For the seeds I'm packing Fern.
+gardener: If she gets all that way and finds nothing growing, she can make a start.
+-> ask
 
 ~ herbs
 ? home_asked
@@ -48,7 +61,7 @@ gardener: Every step of this hill, someone dug. Long before me, and the wall's o
 -> veg_pay
 ? job_veg == 1
 -> veg_again
-gardener: A hand? You're a good one. This basket is for the cottage up the hill, the one with the washing line. Old Mistress there can't manage the steps.
+gardener: A hand? You're a good one. This basket is for the cottage up the hill, the one with the washing line. Ada can't manage the steps.
 @give vegetable_basket
 gardener: Set it down at her door and she'll know it's from me. Then come back and I'll see you right.
 set job_veg = 1
@@ -60,7 +73,7 @@ gardener: Lost it? Here, take it again. Up the hill, the cottage with the washin
 -> ask
 
 ~ veg_pay
-gardener: She sent word down already: the whole basket, not a bean bruised. Here, two coins.
+gardener: May says they've put a chair out for you on Ada's porch. Best view of the ships. Here, two coins.
 @pay veg
 gardener: Go on, spend them on something foolish.
 -> ask

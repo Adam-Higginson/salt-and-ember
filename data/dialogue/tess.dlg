@@ -1,0 +1,37 @@
+~ start
+? home_help_tess and not home_reported
+-> helped
+? home_notice and not home_reported
+-> offer
+-> ordinary
+
+~ offer
+tess: I can pack thirty loaves before they land. It's the signing for them I'm worried about.
+- (Practise the signature together) -> assist
+- (Maybe later) -> ordinary
+
+~ assist
+narrator: You draw two winding eels in the flour. Tess joins them to the end of her name.
+set home_help_tess
+? home_helped
+set home_welcome
+set home_helped
+-> helped
+
+~ helped
+tess: Look. I did the whole receipt. Dot's going to want to frame it.
+? home_welcome
+tess: Let Nell know we're ready. She's by the jetty.
+-> END
+
+~ ordinary
+? home_spice_seen
+-> later
+tess: You haven't been in the shop yet, have you?
+tess: If you see writing on the counter, leave it there. I'm halfway through.
+-> END
+
+~ later
+tess: Dot says my S looks like an eel. She's right.
+tess: Two of them in Tess. Terrible luck.
+-> END

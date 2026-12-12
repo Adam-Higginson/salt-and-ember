@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://data/characters/cast/fisherman.tres" id="8_fisherman_cast"]
 [ext_resource type="Resource" path="res://data/characters/cast/bell_ringer.tres" id="9_bell_cast"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_neighbours.tscn" id="10_families"]
+
 [sub_resource type="BoxMesh" id="Bed"]
 size = Vector3(1.5, 0.3, 0.9)
 
@@ -168,6 +170,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
 [node name="Routine" parent="Twin" index="6" node_paths=PackedStringArray("home")]
 home = NodePath("../../Spots/CottageDoor")
 coat_colour = Color(0.78, 0.55, 0.4, 1)
+
+[node name="Neighbours" parent="." instance=ExtResource("10_families")]
 
 [editable path="BellRinger"]
 [editable path="Fisherman"]

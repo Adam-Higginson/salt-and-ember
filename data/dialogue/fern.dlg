@@ -1,0 +1,37 @@
+~ start
+? home_help_fern and not home_reported
+-> helped
+? home_notice and not home_reported
+-> offer
+-> ordinary
+
+~ offer
+fern: One garland left. I've done the rail, and Bea says it'll only get trodden on down here.
+- (Hang it over the recruiting table) -> assist
+- (Maybe later) -> ordinary
+
+~ assist
+narrator: You hold the string while Fern weaves in the last of the thyme.
+set home_help_fern
+? home_helped
+set home_welcome
+set home_helped
+-> helped
+
+~ helped
+fern: Bea will know where I went. She can follow her nose.
+? home_welcome
+fern: Let Nell know we're ready. She's by the jetty.
+-> END
+
+~ ordinary
+? job_veg == 3
+-> later
+fern: Bea offered me her greenhouse money for the passage.
+fern: I said I'd think about it. I've packed twice.
+-> END
+
+~ later
+fern: Bea's put beans in my bag. Half a pound of them.
+fern: She counts those beans, you know.
+-> END

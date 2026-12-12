@@ -21,7 +21,8 @@ twin: Fish and herbs. I'm not asking twice.
 -> remind
 
 ~ ask_for
-twin: There you are. I've got the pot on and nothing to put in it.
+twin: Nell's had word from the Returners. They're coming here to sign people up!
+twin: I've put us down for supper.
 twin: A fish off the nets, and some herbs from the beds up the hill. Thyme and parsley, not whatever that was last time.
 set home_asked
 twin: And if you see my boat...
@@ -45,7 +46,17 @@ twin: Go and do the chain first. You always do the chain.
 ~ ask
 - (Ask about the stew) -> stew
 - (Ask about the boat) -> boat
+- (Did you sign us up?) -> measure
 - (Off you go) -> END
+
+~ measure
+twin: For cooking. I did ask about sailing.
+twin: Nell got the spoon out and measured me against the pantry door.
+? job_boat == 3
+twin: I've put the atlas under the mat for next time. Don't tell.
+? else
+twin: We're a book short. A thick one.
+-> ask
 
 ~ stew
 twin: Fish stew. Same as always. Don't be late.
@@ -76,7 +87,7 @@ twin: Two coins. Don't spend it all at once.
 -> ask
 
 ~ boat_paid
-twin: It's on the shelf. Don't touch it.
+twin: It's on the shelf, sailing for the mainland. Mind the string this time.
 -> ask
 
 ~ inside
