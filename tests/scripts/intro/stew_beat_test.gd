@@ -207,12 +207,12 @@ func test_a_game_loaded_after_the_stew_is_made_stays_made() -> void:
 	assert_bool(_stew.door.enabled).is_false()
 
 
-# #455: the stew must finish for a player who walks in carrying what the
-# errand really gives them: their own knife, the herring from the quest, and
-# the thyme and parsley they picked. (The tests above start with an empty
-# toolbar, which could never show a full one.)
+# The beat is entered carrying what the errand really gives you: the herring
+# from the quest and the thyme and parsley you picked. The tests above enter by
+# setting flags with an empty toolbar. This guards the hand-over (the knife and
+# the pot herbs arriving) against a change to the toolbar's size or order.
+# Added while investigating #455 (withdrawn).
 func test_the_stew_finishes_for_a_player_carrying_the_errands_real_items() -> void:
-	_player.toolbar.set_tool(0, _stew.knife)
 	var herring: Item = load("res://data/items/herring.tres") as Item
 	var thyme: Item = load("res://data/items/thyme.tres") as Item
 	var parsley: Item = load("res://data/items/parsley.tres") as Item
