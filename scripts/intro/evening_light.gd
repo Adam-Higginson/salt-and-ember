@@ -235,6 +235,15 @@ func step_to(step: int, seconds: float = -1.0) -> void:
 	step = clampi(step, 0, dusk_step())
 	if step <= target:
 		return
+	ease_to(step, seconds)
+
+
+## Eases the light to [param step] over [param seconds] (by default
+## [member step_seconds]), forward or back. The evening itself only goes
+## forward ([method step_to]); this is for a cutscene handing the island back
+## to the errand's own light, which can be earlier than the one it played in.
+func ease_to(step: int, seconds: float = -1.0) -> void:
+	step = clampi(step, 0, dusk_step())
 	target = step
 	_kill_tween()
 	var time: float = step_seconds if seconds < 0.0 else seconds

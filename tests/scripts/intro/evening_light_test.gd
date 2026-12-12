@@ -335,6 +335,31 @@ func test_a_cutscene_can_ask_for_dusk_and_the_errand_gets_it_back() -> void:
 	assert_bool(_light.is_dusk()).is_false()
 
 
+func test_a_cutscene_can_hand_the_light_back_early_by_easing() -> void:
+	# The opening cinematic is staged in dusk; the errand starts at sunset. The
+	# film eases across its closing glide rather than snapping at its end.
+	await _open()
+	var cues: EveningCues = _world.get_node(^"Story/EveningCues") as EveningCues
+	cues.handle(&"evening", PackedStringArray(["dusk"]))
+	await physics_ticks(_runner, 2)
+	assert_bool(_light.is_dusk()).is_true()
+	cues.handle(&"evening", PackedStringArray(["errand", "0.5"]))
+	await physics_ticks(_runner, 10)
+	assert_int(_light.target).is_equal(EveningLight.SUNSET)
+	assert_float(_light.evening).is_between(0.2, float(EveningLight.DUSK) - 0.01)
+	assert_bool(_light.is_easing()).is_true()
+	assert_bool(await wait_for_signal(_light.step_reached, 2.0)).is_true()
+	assert_float(_light.evening).is_equal(float(EveningLight.SUNSET))
+	# It was handed back, not borrowed: ending the cutscene changes nothing now,
+	# and the errand's own progress still moves the light on from here.
+	var talk: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	talk.ended.emit(&"opening_cinematic")
+	await physics_ticks(_runner, 2)
+	assert_int(_light.target).is_equal(EveningLight.SUNSET)
+	_light.step_to(EveningLight.LOW_SUN, 0.0)
+	assert_int(_light.target).is_equal(EveningLight.LOW_SUN)
+
+
 func test_a_step_no_look_has_leaves_the_light_alone() -> void:
 	await _open()
 	var cues: EveningCues = _world.get_node(^"Story/EveningCues") as EveningCues

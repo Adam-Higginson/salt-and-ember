@@ -58,6 +58,8 @@
 @wait 2.75
 @start sunset_push_in
 @anim player Sitting_Idle loop
+# Sitting_Idle bows the head a long way; looking ahead lifts it.
+@gaze player ahead 0.9
 @fade in 3.0
 @sync 21.25 15.5
 -> the_chain
@@ -189,6 +191,9 @@
 # before the cards stop.
 @anim player Sitting_Exit
 @send twin home
+# The film is staged in dusk and the errand starts in a paler sunset: ease the
+# light across the glide rather than letting it snap when the cutscene ends.
+@evening errand 3.5
 @shot free
 @wait 1.8
 -> END
