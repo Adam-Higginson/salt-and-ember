@@ -213,6 +213,8 @@ func test_a_game_loaded_after_the_stew_is_made_stays_made() -> void:
 # the pot herbs arriving) against a change to the toolbar's size or order.
 # Added while investigating #455 (withdrawn).
 func test_the_stew_finishes_for_a_player_carrying_the_errands_real_items() -> void:
+	# The player starts with the chef's knife (player.tscn start_tools).
+	_player.toolbar.set_tool(0, _stew.knife)
 	var herring: Item = load("res://data/items/herring.tres") as Item
 	var thyme: Item = load("res://data/items/thyme.tres") as Item
 	var parsley: Item = load("res://data/items/parsley.tres") as Item
