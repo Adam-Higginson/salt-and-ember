@@ -44,7 +44,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="42_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/bunting_post.tscn" id="43_post"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/painted_pot.tscn" id="44_pot"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 
 [sub_resource type="Curve3D" id="Curve3D_ggg4d"]
 _data = {
@@ -1043,9 +1042,6 @@ transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 33
 
 [node name="Jetty" parent="." unique_id=1906040218 instance=ExtResource("35_ivbcy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 0, 9.5)
-
-[node name="GeneralStore" parent="." instance=ExtResource("448_shops")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 37.4, 1.6, 27.2)
 
 [node name="Lamps" type="Node3D" parent="." unique_id=513597139]
 
