@@ -90,9 +90,8 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 	var finds: Array[Find] = []
 	for node: Node in _world.find_children("*", "Node3D", true, false):
 		var find: Find = node as Find
-		if find != null and String(find.id).begins_with(("hideout_")) \
-				or find != null and String(find.id).begins_with("shrine_") \
-				or find != null and find.id == &"brass_cap":
+		if find != null and (String(find.id).begins_with("hideout_")
+				or String(find.id).begins_with("shrine_") or find.id == &"brass_cap"):
 			finds.append(find)
 	assert_int(finds.size()).is_equal(8)
 	for find: Find in finds:
