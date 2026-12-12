@@ -100,6 +100,7 @@ The new opening: rowing out to the chain, it breaks, the Grave of the Lanterns, 
 The ten minutes on foot on the home island before the Unmooring (built as the errand, #297): the twin, the fish stew, three islanders, the herbs, the chain and the bells.
 
   - The last evening at home (planned, decided 2026-11-29)
+  - The long way home, the hideout, the shrine and the brass cap (built, #446)
 
 ## [The Prologue's beats, the rescue, the title screen](prologue-beats.md)
 

@@ -1,0 +1,33 @@
+# The lantern on the long way home (#446): the ridge path, the east lip and the
+# way down. An ordinary evening: nothing is wrong. First drafts: rewrite freely.
+#
+# The lantern's moments:
+#   offer         at the head of the ridge path, once the chain is done
+#   nudge_ridge   you've set out and then stopped
+#   nudge_lip     ...on the ridge, and haven't gone on to the lookout
+#   nudge_down    ...at the lookout, and the light's going
+#   lip           you've reached the lookout
+#   down          you're back on the main path above the jetty
+
+~ offer [on offer]
+lantern: Your twin said to come down the ridge way, if there was light.
+lantern: They said it like it was nothing. It wasn't nothing. Shall we?
+
+~ nudge_ridge_1 [on nudge_ridge]
+lantern: It's this way. Past the high cottage. I think.
+
+~ nudge_ridge_2 [on nudge_ridge]
+lantern: The ridge isn't going anywhere. But the light is.
+
+~ nudge_lip_1 [on nudge_lip]
+lantern: Keep on east. You'll know when you're there.
+
+~ nudge_down_1 [on nudge_down]
+lantern: Down the east side now. The jetty's just there, look.
+
+~ lip_1 [on lip]
+lantern: There. The whole sea, and it's all ours.
+lantern: Don't tell anyone I said that. It's undignified.
+
+~ down_1 [on down]
+lantern: Home by the long way. I like it. We should do it more.

@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://dq3v7lwayhm4k"]
+
+[ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1_quest"]
+[ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="3_action"]
+[ext_resource type="Script" uid="uid://baolpo2kdpe0m" path="res://scripts/story/quest/lantern_says_action.gd" id="4_says"]
+
+[sub_resource type="Resource" id="Stage_set_out"]
+script = ExtResource("2_stage")
+id = &"set_out"
+title = "Take the ridge path"
+done_when = "home_long_out"
+journal = "Your twin said to come down the ridge way, if there was light."
+
+[sub_resource type="Resource" id="Stage_ridge"]
+script = ExtResource("2_stage")
+id = &"ridge"
+title = "Along the ridge"
+done_when = "home_long_ridge"
+hint_target = &"long_way_ridge"
+nudge = &"nudge_ridge"
+journal = "The ridge path, past the high cottage."
+
+[sub_resource type="Resource" id="Says_lip"]
+script = ExtResource("4_says")
+moment = &"lip"
+
+[sub_resource type="Resource" id="Stage_lip"]
+script = ExtResource("2_stage")
+id = &"lip"
+title = "The east lip"
+done_when = "home_long_lip"
+on_done = Array[ExtResource("3_action")]([SubResource("Says_lip")])
+hint_target = &"long_way_lip"
+nudge = &"nudge_lip"
+journal = "The lookout at the island's east edge."
+
+[sub_resource type="Resource" id="Says_down"]
+script = ExtResource("4_says")
+moment = &"down"
+
+[sub_resource type="Resource" id="Stage_down"]
+script = ExtResource("2_stage")
+id = &"down"
+title = "Down the east side"
+done_when = "home_long_down"
+on_done = Array[ExtResource("3_action")]([SubResource("Says_down")])
+hint_target = &"long_way_jetty"
+nudge = &"nudge_down"
+journal = "Down the east flank to the jetty."
+
+[resource]
+script = ExtResource("1_quest")
+id = &"home_long_way"
+title = "The long way home"
+journal = "Your twin thought you might like to come down the ridge way tonight."
+priority = 20
+starts_when = "home_chain"
+remarks = &"home_long_way"
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_set_out"), SubResource("Stage_ridge"), SubResource("Stage_lip"), SubResource("Stage_down")])
