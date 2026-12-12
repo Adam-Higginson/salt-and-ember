@@ -240,6 +240,10 @@ func hold_shot(shot: Node3D, cut: bool = false) -> void:
 	_last_shot = shot
 	if cut:
 		_blend = 1.0
+		# A shot is read through its interpolated transform, so a shot a clip
+		# has just moved would be drawn gliding from wherever it used to be.
+		# A cut has nowhere to glide from.
+		shot.reset_physics_interpolation()
 
 
 ## The shot being held now (see [method hold_shot]), or null.

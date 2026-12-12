@@ -75,9 +75,9 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		if player.is_playing():
 			player.queue(clip)
 		else:
-			player.play(clip)
+			_play_from_its_first_key(player, clip)
 		return
-	player.play(clip)
+	_play_from_its_first_key(player, clip)
 	if cue == &"start":
 		return
 	var held: int = hold()
@@ -85,6 +85,44 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 			and player.is_playing() and player.current_animation == clip:
 		await get_tree().physics_frame
 	release(held)
+
+
+## Starts [param clip] and puts the nodes it moves where its first key says,
+## in this same frame.
+##
+## [method AnimationPlayer.play] on its own only applies keys on the next step,
+## so for one frame a camera the clip moves is still wherever it was authored.
+## At a cut that is one drawn frame of the wrong shot: the island reveal, whose
+## clip starts thirty metres from where the camera node sits, flashed its last
+## framing before its first.
+func _play_from_its_first_key(player: AnimationPlayer, clip: StringName) -> void:
+	player.play(clip)
+	player.seek(0.0, true)
+	for moved: Node3D in nodes_moved_by(player, clip):
+		moved.reset_physics_interpolation()
+
+
+## Every [Node3D] that [param clip] on [param player] moves.
+##
+## A shot is drawn from its interpolated transform, so a camera this clip has
+## just put somewhere else would be drawn gliding there from where it used to
+## be. These are the nodes whose interpolation has to be forgotten for the
+## first key to be the first thing seen.
+static func nodes_moved_by(player: AnimationPlayer, clip: StringName) -> Array[Node3D]:
+	var moved: Array[Node3D] = []
+	var base: Node = player.get_node_or_null(player.root_node)
+	if base == null or not player.has_animation(clip):
+		return moved
+	var animation: Animation = player.get_animation(clip)
+	for track: int in animation.get_track_count():
+		if not _moves_a_node(animation, track):
+			continue
+		var path: NodePath = animation.track_get_path(track)
+		var node: Node3D = base.get_node_or_null(
+				NodePath(path.get_concatenated_names())) as Node3D
+		if node != null and not moved.has(node):
+			moved.append(node)
+	return moved
 
 
 func _on_skip_started() -> void:
