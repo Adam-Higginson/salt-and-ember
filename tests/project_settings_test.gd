@@ -20,3 +20,24 @@ func test_the_audio_service_is_an_autoload_and_music_has_its_own_bus() -> void:
 	assert_str(autoload).is_equal("*res://scripts/audio/audio_service.gd")
 	assert_int(AudioServer.get_bus_index(&"Music")).is_greater(0)
 
+
+
+func test_shadows_are_soft_medium_on_an_8192_atlas_and_the_picture_is_supersampled() -> void:
+	# Measured under the painted look (#449): Medium smooths the grainy Soft Low edge, the
+	# bigger atlas sharpens it, and 1.5x supersampling feeds the painted filter more pixels.
+	assert_int(ProjectSettings.get_setting(
+			"rendering/lights_and_shadows/directional_shadow/size")).is_equal(8192)
+	assert_int(ProjectSettings.get_setting(
+			"rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")).is_equal(
+			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+	assert_float(ProjectSettings.get_setting("rendering/scaling_3d/scale")).is_equal_approx(
+			1.5, 0.0001)
+	assert_int(ProjectSettings.get_setting("rendering/scaling_3d/mode", 0)).is_equal(
+			Viewport.SCALING_3D_MODE_BILINEAR)
+
+
+func test_msaa_is_off_because_supersampling_replaces_it() -> void:
+	assert_int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 0)).is_equal(
+			Viewport.MSAA_DISABLED)
+	assert_int(ProjectSettings.get_setting(
+			"rendering/lights_and_shadows/positional_shadow/atlas_size", 4096)).is_equal(4096)
