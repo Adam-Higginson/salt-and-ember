@@ -96,6 +96,13 @@ func test_the_lantern_leans_where_each_stage_points() -> void:
 	assert_bool(_leans_to() == StringName("long_way_jetty")).is_false()
 
 
+func test_touching_the_chain_last_does_not_send_you_up_the_ridge() -> void:
+	_round_done_but_the_stew()
+	assert_str(_stage_id()).is_equal("set_out")
+	# Supper and the bells have nowhere to point, and nor does the long way yet.
+	assert_str(String(_leans_to())).is_equal("")
+
+
 func test_ignoring_the_long_way_leaves_the_errands_lean_alone() -> void:
 	_state.set_flag(&"home_asked")
 	assert_bool(_leans_to() == StringName("fisherman")).is_true()
