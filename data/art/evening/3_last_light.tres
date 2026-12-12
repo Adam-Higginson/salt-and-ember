@@ -8,12 +8,12 @@ label = "last_light"
 values = Dictionary[String, Variant]({
 "sun:rotation": Vector3(-0.2888, -2.53, 0),
 "sun:light_color": Color(1, 0.82, 0.6216, 1),
-"sun:light_energy": 1.768,
+"sun:light_energy": 2.5,
 "sky_sun:rotation": Vector3(-0.0778, -2.763, 0),
 "fill:light_color": Color(0.6608, 0.7072, 0.8224, 1),
-"fill:light_energy": 0.674,
+"fill:light_energy": 0.28,
 "env:ambient_light_color": Color(0.3544, 0.392, 0.6272, 1),
-"env:ambient_light_energy": 0.874,
+"env:ambient_light_energy": 0.38,
 "env:fog_light_color": Color(0.3584, 0.3088, 0.5048, 1),
 "env:fog_sun_scatter": 0.132,
 "grade:colors": PackedColorArray(0.0018, 0.0012, 0.0288, 1, 0.3436, 0.3412, 0.3664, 1, 0.7248, 0.7024, 0.6688, 1, 1, 0.9712, 0.9, 1),
@@ -40,5 +40,5 @@ values = Dictionary[String, Variant]({
 "water:sky_cloud_lit": Color(0.956, 0.5408, 0.3672, 1),
 "water:sky_cloud_shade": Color(0.4264, 0.3024, 0.5192, 1)
 })
-lamps = 0
-windows = 0.45
+lamps = 0.74
+windows = 0.84

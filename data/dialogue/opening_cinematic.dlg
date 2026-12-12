@@ -35,9 +35,11 @@
 # repository, where the recording is missing. It belongs at the END of a shot
 # so that it holds THIS shot, which is what makes "Play this section" work.
 #
-# The cinematic is composed under the scene's own evening light, so it asks for
-# it by name rather than inheriting whichever step the errand has reached. The
-# light goes back when the cutscene ends.
+# The cinematic is composed under one named step of the evening rather than
+# inheriting whichever step the errand has reached. It asks for low_sun, which
+# is one step from the sunset the errand opens in, so the hand-over at the end
+# is a nudge rather than the four-step climb back out of dusk it used to be.
+# The light goes back when the cutscene ends.
 
 ~ start
 -> island_wide
@@ -46,13 +48,19 @@
 # Shot 1, 2.75 to 21.25. The beacon at sunset. Black at once; the piano's first
 # note is 2.8 seconds in and the picture fades up on it while the camera drifts
 # in very slowly. The sea, the wind and the gulls are under the piano.
-@evening dusk
+@evening low_sun
 @fade out 0
 @shot sunset_low_and_wide cut
 # Everyone is put in place now, while the camera is far out at sea.
 @place player cine_lookout
 @place twin cine_path
 @hide twin
+# You are already sitting when the film opens: Sitting_Enter settles the pose
+# while the camera is still far out at sea, and Sitting_Idle holds it. The
+# mark is two metres back from the edge so your legs rest on the grass.
+@anim player Sitting_Enter hold
+@anim player Sitting_Idle loop
+@gaze player ahead 0.9
 @music piano_intro 0
 @wait 2.75
 @start sunset_push_in
@@ -86,33 +94,38 @@
 @sync 41.0 6.3
 @start opening_title
 @sync 54.45 13.45
--> little_details
-
-~ little_details
-# Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
-# steps, the flowers, the warm window.
-@shot cottage_details cut
-# The fisherman wanders, and he walks across this lens and stands over your
-# shoulder in the close-up later. He is out from here until the bell, where the
-# camera is up the hill and nobody sees him come back.
-@hide fisherman
-@start cottage_push
-@sync 64.00 9.55
 -> island_life
 
 ~ island_life
-# Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
+# Shot 4, 54.45 to 64.00. The village in the evening, and the people in it.
+# Three islanders at three distances, as the village painting has it: one close
+# on the left of the lens, the gardener at the beds in the middle, one far up
+# by the cottage. All three are on routines, so without these marks the shot
+# can have nobody in it at all; @place holds them where they are put until
+# @home hands the routines back at the end.
 @shot village_evening cut
-# The gardener is on a routine, so without this the village shot can have
-# nobody in it. @place holds them until @home hands the routine back.
+@place fisherman cine_villager_near
+@anim fisherman Farm_Harvest loop
 @place gardener cine_gardener
+@place bell_ringer cine_villager_far
 @start village_drift
+@sync 64.00 9.55
+-> little_details
+
+~ little_details
+# Shot 5, 64.00 to 77.75. You, outside your own door, looking at the sea: the
+# cottage and its lantern close on the left of the lens, the flowers and the
+# warm window beside them, and you small in the middle of the frame with the
+# whole sunset in front of you. The push eases in past the cottage towards you.
+@shot home_and_boy cut
+@start cottage_push
+@blink player
 @sync 77.75 13.75
 -> our_protagonist
 
 ~ our_protagonist
-# Shot 6, 77.75 to 89.00. Behind you on the grass, the whole sunset in front.
-# The music starts to lift at 82.
+# Shot 6, 77.75 to 89.00. Close behind you on the grass, the whole sunset in
+# front. The music starts to lift at 82.
 @shot twin_seat_wide cut
 @start seat_drift
 @sync 89.00 11.25
@@ -151,17 +164,26 @@
 # at 113.6 and the hardest note in the piece at 118.6. Nobody speaks in this
 # film: the music carries it, and the two of them act with their faces.
 @shot together_two_shot cut
+# Your twin sits down beside you. Nobody speaks: the whole scene is two faces
+# finding each other and looking away again.
 @place twin cine_lookout_twin
+@anim twin Sitting_Enter hold
 @wait 1.4
+@anim twin Sitting_Idle loop
 @gaze twin player 0.4
-@wait 3.4
-@gaze player twin 0.3
-@wait 2.9
-@mood twin smile 0.5 0.6
+@wait 2.0
+@blink twin
 @wait 1.4
+@gaze player twin 0.3
+@wait 1.6
+@mood twin smile 0.55 0.7
+@wait 1.3
+@mood player smile 0.6 0.6
+@wait 1.1
 @blink player
-@wait 1.9
-@mood player smile 0.55 0.5
+@wait 1.8
+@gaze twin ahead 0.45
+@wait 1.0
 @gaze player ahead 0.5
 @sync 123.60 2.35
 -> evening_bell
@@ -186,8 +208,10 @@
 # Shot 12, 133.00 to 137.50. Your twin stands and calls you on. The music has
 # gone by now; this plays into the quiet.
 @shot time_to_go cut
+@anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
 @wait 1.0
+@gaze twin player 0.5
 @sync 137.50 3.5
 -> gameplay
 
@@ -196,15 +220,18 @@
 # island is yours to walk around. @shot free hands the camera back with a glide;
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
-@send twin home
+# You stand before the camera hands back, so the player is on their feet the
+# moment they have the controls.
+@anim player Sitting_Exit
+@wait 0.6
+@home twin
 # The film is staged in dusk and the errand starts in a paler sunset: ease the
 # light across the glide rather than letting it snap when the cutscene ends.
-@evening errand 3.5
+@evening errand 2.5
 @home gardener
-# The fisherman and the lantern spirit both come back here, at the hand-over,
-# not during the film. His routine walked him into the front of shot 12 when
-# he was shown at the bell, filling a corner of the frame.
-@show fisherman
+@home fisherman
+@home bell_ringer
+# The lantern spirit comes back here, at the hand-over, not during the film.
 @show lantern
 @shot free
 @wait 1.8

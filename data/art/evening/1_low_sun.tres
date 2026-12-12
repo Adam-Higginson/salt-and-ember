@@ -8,12 +8,12 @@ label = "low_sun"
 values = Dictionary[String, Variant]({
 "sun:rotation": Vector3(-0.416, -2.53, 0),
 "sun:light_color": Color(1, 0.82, 0.5845, 1),
-"sun:light_energy": 2.51,
+"sun:light_energy": 3.8,
 "sky_sun:rotation": Vector3(-0.1785, -2.763, 0),
 "fill:light_color": Color(0.7085, 0.739, 0.833, 1),
-"fill:light_energy": 0.78,
+"fill:light_energy": 0.31,
 "env:ambient_light_color": Color(0.418, 0.445, 0.659, 1),
-"env:ambient_light_energy": 0.98,
+"env:ambient_light_energy": 0.42,
 "env:fog_light_color": Color(0.528, 0.436, 0.526, 1),
 "env:fog_sun_scatter": 0.185,
 "grade:colors": PackedColorArray(0.0097, 0.0065, 0.0235, 1, 0.3595, 0.3465, 0.3505, 1, 0.746, 0.713, 0.6635, 1, 1, 0.9765, 0.9, 1),
@@ -40,5 +40,5 @@ values = Dictionary[String, Variant]({
 "water:sky_cloud_lit": Color(0.9825, 0.721, 0.5315, 1),
 "water:sky_cloud_shade": Color(0.543, 0.4455, 0.604, 1)
 })
-lamps = 0
-windows = 0
+lamps = 0.34
+windows = 0.52
