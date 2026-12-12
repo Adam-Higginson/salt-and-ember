@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="1_trigger"]
+[ext_resource type="PackedScene" path="res://scenes/story/speech_spot.tscn" id="2_spot"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="3_hideout"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/forgotten_shrine.tscn" id="4_shrine"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/brass_cap.tscn" id="5_brass"]
+
+[sub_resource type="BoxShape3D" id="ZoneOut"]
+size = Vector3(6, 5, 6)
+
+[sub_resource type="BoxShape3D" id="ZoneRidge"]
+size = Vector3(6, 5, 6)
+
+[sub_resource type="BoxShape3D" id="ZoneLip"]
+size = Vector3(6, 5, 6)
+
+[sub_resource type="BoxShape3D" id="ZoneDown"]
+size = Vector3(6, 5, 6)
+
+[sub_resource type="BoxShape3D" id="ZoneHome"]
+size = Vector3(7, 5, 7)
+
+[node name="HomeLongWay" type="Node3D"]
+editor_description = "The long way home (#446): the ridge path from the summit round the north and east of the island and down the east flank to the jetty, over paths that were already there. The quest is data/quests/home_long_way.tres: its stages' lantern leans go to the marks below (Marker3Ds in group 'marks'; a mark's snake_case name is the stage's Hint Target) and each is done by the StoryTrigger beside it. Hideout, shrine and the brass cap are finds beside the route, not stages. The lantern's offer is the SpeechSpot at the head of the ridge path. 'Home' sets the quest's own done flag, so a player who took the short way down isn't led back by the flame."
+
+[node name="Marks" type="Node3D" parent="."]
+
+[node name="LongWayRidge" type="Marker3D" parent="Marks" groups=["marks"]]
+editor_description = "Where the lantern leans while the stage 'ridge' is current: the ridge path past the high cottage."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 31, 85)
+
+[node name="LongWayLip" type="Marker3D" parent="Marks" groups=["marks"]]
+editor_description = "The lookout at the east lip, by the lamp post and the great tree."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 19.5, 69.5)
+
+[node name="LongWayJetty" type="Marker3D" parent="Marks" groups=["marks"]]
+editor_description = "The foot of the jetty path, where the long way ends."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 1.7, 16.5)
+
+[node name="Triggers" type="Node3D" parent="."]
+
+[node name="Out" parent="Triggers" instance=ExtResource("1_trigger")]
+editor_description = "Setting out: the head of the ridge path, six metres from the mooring. Opt-in: the lantern leads nowhere until you've walked it."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 39.2, 79)
+id = &"long_way_out"
+requires = &"home_chain"
+done = &"home_long_out"
+
+[node name="Shape" parent="Triggers/Out" index="0"]
+shape = SubResource("ZoneOut")
+
+[node name="Ridge" parent="Triggers" instance=ExtResource("1_trigger")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 30.5, 85)
+id = &"long_way_ridge"
+requires = &"home_chain"
+done = &"home_long_ridge"
+
+[node name="Shape" parent="Triggers/Ridge" index="0"]
+shape = SubResource("ZoneRidge")
+
+[node name="Lip" parent="Triggers" instance=ExtResource("1_trigger")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 19, 69.5)
+id = &"long_way_lip"
+requires = &"home_chain"
+done = &"home_long_lip"
+
+[node name="Shape" parent="Triggers/Lip" index="0"]
+shape = SubResource("ZoneLip")
+
+[node name="Down" parent="Triggers" instance=ExtResource("1_trigger")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 10, 36.7)
+id = &"long_way_down"
+requires = &"home_chain"
+done = &"home_long_down"
+
+[node name="Shape" parent="Triggers/Down" index="0"]
+shape = SubResource("ZoneDown")
+
+[node name="Home" parent="Triggers" instance=ExtResource("1_trigger")]
+editor_description = "Closes the quest for whoever came down the short way: the jetty path is where both ways meet. Its Done flag is the quest's own done flag."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 1.2, 16.5)
+id = &"long_way_home"
+requires = &"home_chain"
+done = &"quest.home_long_way.done"
+
+[node name="Shape" parent="Triggers/Home" index="0"]
+shape = SubResource("ZoneHome")
+
+[node name="Offer" parent="." instance=ExtResource("2_spot")]
+editor_description = "The lantern's offer, once, as you come to the head of the ridge path after the chain."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 39.7, 76)
+id = &"long_way_offer"
+who = &"lantern"
+file = &"home_long_way"
+section = &"offer"
+only_if = &"home_chain and not home_long_out"
+radius = 6.0
+once = true
+
+[node name="Hideout" parent="." instance=ExtResource("3_hideout")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39.2, 27.4, 80)
+
+[node name="Shrine" parent="." instance=ExtResource("4_shrine")]
+transform = Transform3D(0, 0, 1.6, 0, 1.6, 0, -1.6, 0, 0, 34.8, 28.5, 89.5)
+
+[node name="BrassCap" parent="." instance=ExtResource("5_brass")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 19.4, 67.2)

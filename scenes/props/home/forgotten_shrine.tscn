@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="1_ki2p6"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/stone.tres" id="2_o781v"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="3_jmdpo"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/path_stone.tres" id="4_hrfov"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/soot.tres" id="5_2elxk"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/find_spot.tscn" id="6_upa4q"]
+[ext_resource type="Script" path="res://scripts/props/find.gd" id="7_d2cvn"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="8_6d5fj"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="9_sxjkj"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_3vuwy"]
+
+[sub_resource type="TorusMesh" id="TorusMesh_2qln5"]
+inner_radius = 0.4
+outer_radius = 0.5
+rings = 10
+ring_segments = 6
+
+[node name="ForgottenShrine" type="Node3D" unique_id=1984389622]
+editor_description = "The forgotten shrine (#446): a low stone niche in a grove of old twisted trees, half under moss. A chain cut down a standing stone into a wave, a row of dark hand-sized iron lanterns on the ledge, one place empty. It explains nothing: keep it that way. Open side +Z; rotate to face the sea. Two Finds (look.dlg shrine_*)."
+
+[node name="GroundSnap" type="Node" parent="." unique_id=906895592]
+script = ExtResource("1_ki2p6")
+sink = 0.2
+
+[node name="Niche" type="Node3D" parent="." unique_id=472482822]
+
+[node name="Base" type="MeshInstance3D" parent="Niche" unique_id=1791182996]
+transform = Transform3D(3, 0, 0, 0, 0.5, 0, 0, 0, 1.6, 0, -0.05, 0)
+material_override = ExtResource("2_o781v")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="WallL" type="MeshInstance3D" parent="Niche" unique_id=1311095618]
+transform = Transform3D(0.49726096, 0, 0.12543416, 0, 1.1, 0, -0.052264232, 0, 1.1934264, -1.2, 0.55, -0.1)
+material_override = ExtResource("3_jmdpo")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="WallR" type="MeshInstance3D" parent="Niche" unique_id=960184683]
+transform = Transform3D(0.49445546, -0.041461304, -0.16700773, 0.02616798, 0.79890364, 0, 0.069491185, -0.0058270064, 1.1883217, 1.2, 0.4, -0.1)
+material_override = ExtResource("3_jmdpo")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Standing" type="MeshInstance3D" parent="Niche" unique_id=1563961255]
+transform = Transform3D(0.99939084, -0.06630904, 0, 0.034851667, 1.8962402, 0.018317586, -0.0018264985, -0.099377744, 0.34952033, 0, 1.1, -0.5)
+material_override = ExtResource("2_o781v")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Ledge" type="MeshInstance3D" parent="Niche" unique_id=1028313072]
+transform = Transform3D(2, 0, 0, 0, 0.12, 0, 0, 0, 0.5, 0, 0.56, 0.2)
+material_override = ExtResource("4_hrfov")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Step" type="MeshInstance3D" parent="Niche" unique_id=2104684388]
+transform = Transform3D(0.9, 0, 0, 0, 0.1, 0, 0, 0, 0.5, 0, 0.25, 0.85)
+material_override = ExtResource("4_hrfov")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link0" type="MeshInstance3D" parent="Niche" unique_id=227666928]
+transform = Transform3D(0.09, 0, 0, 0, 0.14, 0, 0, 0, 0.02, 0, 1.85, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link1" type="MeshInstance3D" parent="Niche" unique_id=255387995]
+transform = Transform3D(0.14, 0, 0, 0, 0.07, 0, 0, 0, 0.02, 0, 1.66, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link2" type="MeshInstance3D" parent="Niche" unique_id=544666077]
+transform = Transform3D(0.09, 0, 0, 0, 0.14, 0, 0, 0, 0.02, 0, 1.47, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link3" type="MeshInstance3D" parent="Niche" unique_id=219785404]
+transform = Transform3D(0.14, 0, 0, 0, 0.07, 0, 0, 0, 0.02, 0, 1.28, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link4" type="MeshInstance3D" parent="Niche" unique_id=114414047]
+transform = Transform3D(0.09, 0, 0, 0, 0.14, 0, 0, 0, 0.02, 0, 1.09, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link5" type="MeshInstance3D" parent="Niche" unique_id=1753045256]
+transform = Transform3D(0.14, 0, 0, 0, 0.07, 0, 0, 0, 0.02, 0, 0.9, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Link6" type="MeshInstance3D" parent="Niche" unique_id=351054101]
+transform = Transform3D(0.09, 0, 0, 0, 0.14, 0, 0, 0, 0.02, 0, 0.71, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Wave0" type="MeshInstance3D" parent="Niche" unique_id=1922868910]
+transform = Transform3D(0.5, 0, 0, 0, 0.025, 0, 0, 0, 0.02, 0, 0.52, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Wave1" type="MeshInstance3D" parent="Niche" unique_id=1738797376]
+transform = Transform3D(0.5, 0, 0, 0, 0.025, 0, 0, 0, 0.02, 0, 0.58, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Wave2" type="MeshInstance3D" parent="Niche" unique_id=1957552210]
+transform = Transform3D(0.5, 0, 0, 0, 0.025, 0, 0, 0, 0.02, 0, 0.64, -0.31)
+material_override = ExtResource("5_2elxk")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="DarkLanterns" type="Node3D" parent="Niche" unique_id=1186195627 instance=ExtResource("6_upa4q")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.75, 0.6)
+script = ExtResource("7_d2cvn")
+id = &"shrine_lanterns"
+what = "the lanterns"
+lines = &"shrine_lanterns"
+
+[node name="Lantern0" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=436631287]
+transform = Transform3D(0.1695859, 0, -0.0118586, 0, 0.24, 0, 0.0118586, 0, 0.1695859, -0.35, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap0" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=329156760]
+transform = Transform3D(0.19951282, 0, -0.013951294, 0, 0.045, 0, 0.013951294, 0, 0.19951282, -0.35, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Lantern1" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=1382048911]
+transform = Transform3D(0.17, 0, 0, 0, 0.24, 0, 0, 0, 0.17, -0.11, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap1" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=362197912]
+transform = Transform3D(0.2, 0, 0, 0, 0.045, 0, 0, 0, 0.2, -0.11, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Lantern2" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=642454406]
+transform = Transform3D(0.1695859, 0, 0.0118586, 0, 0.24, 0, -0.0118586, 0, 0.1695859, 0.13, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap2" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=1653002287]
+transform = Transform3D(0.19951282, 0, 0.013951294, 0, 0.045, 0, -0.013951294, 0, 0.19951282, 0.13, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Lantern3" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=426171783]
+transform = Transform3D(0.1695859, 0, -0.0118586, 0, 0.24, 0, 0.0118586, 0, 0.1695859, 0.37, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap3" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=193023383]
+transform = Transform3D(0.19951282, 0, -0.013951294, 0, 0.045, 0, 0.013951294, 0, 0.19951282, 0.37, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Lantern4" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=730546266]
+transform = Transform3D(0.17, 0, 0, 0, 0.24, 0, 0, 0, 0.17, 0.61, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap4" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=1826894710]
+transform = Transform3D(0.2, 0, 0, 0, 0.045, 0, 0, 0, 0.2, 0.61, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Lantern5" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=1279299651]
+transform = Transform3D(0.1695859, 0, 0.0118586, 0, 0.24, 0, -0.0118586, 0, 0.1695859, 0.85, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap5" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=79257624]
+transform = Transform3D(0.19951282, 0, 0.013951294, 0, 0.045, 0, -0.013951294, 0, 0.19951282, 0.85, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Lantern6" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=550660903]
+transform = Transform3D(0.1695859, 0, -0.0118586, 0, 0.24, 0, 0.0118586, 0, 0.1695859, 1.09, -0.07, -0.4)
+material_override = ExtResource("8_6d5fj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Cap6" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=1658028464]
+transform = Transform3D(0.19951282, 0, -0.013951294, 0, 0.045, 0, 0.013951294, 0, 0.19951282, 1.09, 0.07, -0.4)
+material_override = ExtResource("9_sxjkj")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="DustRing" type="MeshInstance3D" parent="Niche/DarkLanterns" unique_id=503624658]
+transform = Transform3D(0.16, 0, 0, 0, 0.16, 0, 0, 0, 0.16, 1.4, -0.17, -0.4)
+material_override = ExtResource("2_o781v")
+mesh = SubResource("TorusMesh_2qln5")
+
+[node name="CarvedStone" type="Node3D" parent="Niche" unique_id=1665041152 instance=ExtResource("6_upa4q")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 0.3)
+script = ExtResource("7_d2cvn")
+id = &"shrine_stone"
+what = "the carving"
+lines = &"shrine_stone"

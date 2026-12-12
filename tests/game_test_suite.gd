@@ -147,6 +147,32 @@ func walk(runner: GdUnitSceneRunner, action: String, ticks: int) -> void:
 	await physics_ticks(runner, 2)
 
 
+## Walks the 3D [param player] towards [param target] the way a hand on the
+## stick would: it pushes the move actions each physics tick, aimed by the
+## camera's yaw, so the real collision and floor rules apply. Returns whether
+## it got within [param reach] metres (across the ground) in [param max_ticks].
+func walk_to_3d(runner: GdUnitSceneRunner, player: Player3D, target: Vector3,
+		max_ticks: int = 240, reach: float = 1.0) -> bool:
+	var rig: CameraRig = player.get_node(^"CameraRig") as CameraRig
+	var arrived: bool = false
+	for i: int in max_ticks:
+		var flat: Vector3 = target - player.global_position
+		flat.y = 0.0
+		if flat.length() <= reach:
+			arrived = true
+			break
+		var stick: Vector3 = flat.normalized().rotated(Vector3.UP, -rig.view_yaw)
+		Input.action_press("move_right", maxf(stick.x, 0.0))
+		Input.action_press("move_left", maxf(-stick.x, 0.0))
+		Input.action_press("move_down", maxf(stick.z, 0.0))
+		Input.action_press("move_up", maxf(-stick.z, 0.0))
+		await physics_ticks(runner, 1)
+	for action: String in ["move_right", "move_left", "move_down", "move_up"]:
+		Input.action_release(action)
+	await physics_ticks(runner, 2)
+	return arrived
+
+
 ## Presses and releases [param action] once, then waits two physics ticks so
 ## the scene has handled it.
 func press(runner: GdUnitSceneRunner, action: String) -> void:

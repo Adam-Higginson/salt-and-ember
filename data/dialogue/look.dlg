@@ -22,3 +22,40 @@ narrator: You turn it over. It fits your palm, and it's cool, and you put it in 
 ~ bell_tower_carving
 narrator: Cut deep into the old beam: a ship, and a ring of lanterns round her.
 narrator: The cuts are soft with age. You can't tell what it means, only that someone wanted it kept.
+
+# The siblings' hideout under the great tree at the east lip (#446). Nothing
+# here says what the two of them are to each other: it is all in what the
+# place holds. Keep each to a line or two.
+~ hideout_height_marks
+narrator: Two columns of notches up the post, one cut neat and one cut quick. They climb side by side, year on year.
+narrator: The last pair are level.
+
+~ hideout_islands
+narrator: Pinned islands, drawn from this spot: two of every one, in two hands.
+narrator: They agree about the far one with the arch. They argue about everything else.
+
+~ hideout_spyglass
+narrator: A spyglass lashed to a fork of driftwood, aimed at one particular piece of sea.
+narrator: The brass is worn bright in two places, one higher than the other.
+
+~ hideout_tin
+narrator: A biscuit tin. A gull feather, a green bead, a coin with a hole in it, a tooth. Two of everything, as near as you can tell.
+narrator: Except the button. There's only one button.
+
+~ hideout_string
+narrator: A tin on a string. The string goes over the edge and down toward the village, taut as a fishing line.
+narrator: The knot at this end has been retied more times than it needed.
+
+# The forgotten shrine in the twisted trees (#446). Reveal nothing.
+~ shrine_lanterns
+narrator: Small iron lanterns, none bigger than a fist, in a row along the ledge. Every one is dark. Every one has been set down facing the sea.
+narrator: There's room for one more at the end, and a clean ring in the dust where one has stood.
+
+~ shrine_stone
+narrator: A chain cut down the face of the stone, link by link, and at the bottom of it a wave.
+narrator: The wave has been cut deeper than the rest. More than once, by more than one hand.
+
+# A brass find by the lamp post at the east lip (#446). Do not explain it.
+~ brass_cap
+narrator: Brass, green with salt: the cap of a lantern, its ring still on.
+narrator: It is bigger than any lantern on the island.
