@@ -50,14 +50,12 @@
 @fade out 0
 @shot sunset_low_and_wide cut
 # Everyone is put in place now, while the camera is far out at sea.
-@place player cine_seat
+@place player cine_lookout
 @place twin cine_path
 @hide twin
-@anim player Sitting_Enter hold
 @music piano_intro 0
 @wait 2.75
 @start sunset_push_in
-@anim player Sitting_Idle loop
 @fade in 3.0
 @sync 21.25 15.5
 -> the_chain
@@ -144,10 +142,8 @@
 # at 113.6 and the hardest note in the piece at 118.6. Nobody speaks in this
 # film: the music carries it, and the two of them act with their faces.
 @shot together_two_shot cut
-@place twin cine_seat_twin
-@anim twin Sitting_Enter hold
+@place twin cine_lookout_twin
 @wait 1.4
-@anim twin Sitting_Idle loop
 @gaze twin player 0.4
 @wait 3.4
 @gaze player twin 0.3
@@ -184,7 +180,6 @@
 # Shot 12, 133.00 to 137.50. Your twin stands and calls you on. The music has
 # gone by now; this plays into the quiet.
 @shot time_to_go cut
-@anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
 @wait 1.0
 @sync 137.50 3.5
@@ -195,7 +190,6 @@
 # island is yours to walk around. @shot free hands the camera back with a glide;
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
-@anim player Sitting_Exit
 @send twin home
 @shot free
 @wait 1.8
