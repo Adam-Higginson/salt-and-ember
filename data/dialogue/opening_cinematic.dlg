@@ -13,10 +13,10 @@
 # note is at 2.75, the first climax (where the title lands) at 44.2, the
 # biggest moment at 90.1, and the music resolves from 128.55 and is gone by 134.
 #
-# Lines are said with @say, never as plain dialogue cards, because a card waits
-# for a button press and every later cut would drift off the music. @say shows
-# the words for the seconds you give it and carries straight on, so the @wait
-# after it is what paces the line.
+# Nobody speaks. The music carries the scene and the two of them act with
+# their faces: @gaze, @blink and @mood. If you ever do want a line here, use
+# @say and not a plain dialogue card, because a card waits for a button press
+# and every later cut would drift off the music.
 #
 # Each shot ENDS with "@sync <the second the NEXT cut falls on> <how long this
 # shot holds without music>". @sync waits until the music itself has reached
@@ -123,7 +123,7 @@
 @wait 2.4
 @blink player
 @wait 5.1
-@say twin 2.4 Hey. You'll crick your neck.
+# Your twin calls from behind: no words, just your head coming round.
 @gaze player twin 0.35
 @wait 1.1
 @mood player smile 0.35 0.6
@@ -136,28 +136,28 @@
 @send twin cine_stand
 @mood twin smile 0.6 0.8
 @wait 1.2
-@say twin 2.6 Stew's on. You're wanted.
 @sync 110.25 8.7
 -> together
 
 ~ together
 # Shot 9, 110.25 to 123.60. The two of them, the sea behind. The second peak is
-# at 113.6 and the hardest note in the piece at 118.6, under the teasing.
+# at 113.6 and the hardest note in the piece at 118.6. Nobody speaks in this
+# film: the music carries it, and the two of them act with their faces.
 @shot together_two_shot cut
 @place twin cine_seat_twin
 @anim twin Sitting_Enter hold
 @wait 1.4
 @anim twin Sitting_Idle loop
 @gaze twin player 0.4
-@say twin 2.6 You've been out here since the nets came in.
 @wait 3.4
 @gaze player twin 0.3
-@say player 2.4 I was counting the ships.
 @wait 2.9
-@say twin 2.8 Liar. You were counting the ones you can't see yet.
-@wait 3.3
+@mood twin smile 0.5 0.6
+@wait 1.4
+@blink player
+@wait 1.9
 @mood player smile 0.55 0.5
-@say player 2.2 ...Four of them.
+@gaze player ahead 0.5
 @sync 123.60 2.35
 -> evening_bell
 
@@ -187,7 +187,6 @@
 @anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
 @wait 1.0
-@say twin 2.6 Come on. It'll be dark soon.
 @sync 137.50 3.5
 -> gameplay
 
