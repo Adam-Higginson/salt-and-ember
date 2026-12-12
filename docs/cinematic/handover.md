@@ -196,6 +196,16 @@ so.
 7. **The chain at the waterline: checked, left alone.** Zoomed in, the last
    links dip under with a foam rim; it reads as going under.
 
+8. **The fisherman wanders, and he is hidden for three shots because of it.**
+   He stood just beyond your shoulder in the close-up with an arm raised, which
+   read as somebody waving behind your head, so `@hide fisherman` takes him out
+   at shot 7 and `@show fisherman` brings him back at shot 10, where the camera
+   is up the hill at the bell and nobody sees him reappear. Putting him back
+   any earlier dropped him into the middle of shot 9, right above the two of
+   you: hiding and showing an islander does not leave them where they were.
+   Shots 7, 8 and 9 therefore have no villagers in them at all. (Not touched by #438.)
+
+
 **Not done, and why:**
 
 - **The village dressing is in** - bunting, flower clusters and painted pots
@@ -246,16 +256,15 @@ a GDScript file you would never open.
 
 ## 6. Pull requests and what was merged
 
-| PR | What it did | Where it is |
+| PR | What it did | Merge commit on `main` |
 |---|---|---|
-| #435 | The great chain painted as dark wet iron, its moss cards dropped | Merged to `main` |
-| #434 | Village dressing: bunting, flower clusters, painted pots | Merged to `main` |
-| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Branch `cinematic-production` |
+| #435 | The great chain painted as dark wet iron, its moss cards dropped | `2a5ad132` |
+| #434 | Village dressing: bunting, flower clusters, painted pots | `d577359d` |
+| #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | `47eee26d` |
 
-**#436 carries #434's commits**, because the village dressing was merged into
-the cinematic branch first so that the film would show the dressed village.
-Merging #436 therefore brings nothing new of #434's with it; they are already
-on `main`.
+All three are on `main`. #436 carried #434's commits, because the village
+dressing was merged into the cinematic branch first so that the film would show
+the dressed village.
 
 Both #434 and #435 were built by their own sessions, reviewed by Codex until it
 raised nothing, and checked by eye in the film before being taken in.
@@ -272,7 +281,7 @@ this to you cleanly, which is what makes it something you can open and change
 rather than something you have to merge first.
 
 If you would rather any of it had not landed, `git revert -m 1 <the merge
-commit>` on a branch undoes it.
+commit>` on a branch undoes it - the whole cinematic is `47eee26d`.
 
 The one finding worth repeating is from the chain session: the chain is **not**
 broken where it meets the sea. It crosses the surface at a shallow angle near
@@ -316,8 +325,10 @@ In the order I would do them:
 
 1. **Watch it once, straight through, with the sound on.** Everything below is
    from stills and a cut log. Nothing substitutes for sitting through it.
-2. **Re-stage shot 8** so your twin comes along the cliff path against the
-   sunset rather than up the steps. This is the one shot I would not ship.
+2. **Look at shot 8 again.** It was re-staged twice tonight and is the shot I
+   am least happy with: your twin arrives, the frame holds both of you, but
+   there is no sunset in it. Shot 6's camera has the sun; borrowing its angle
+   is where I would start.
 3. **A sitting pose that reads as resting rather than slumped,** which would
    lift shots 6, 7 and 9 together.
 4. **Give the camera somewhere to be during the long holds.** Shot 5 sits
