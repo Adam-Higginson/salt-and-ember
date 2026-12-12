@@ -2,6 +2,8 @@
 
 Part of the GDD. Index: [README.md](README.md).
 
+The current build follows the earlier plan below. For the replacement opening and household stories, see [The day the ships came](day-of-the-fleet.md).
+
 ### The last evening at home (planned, decided 2026-11-29)
 *Planned. Walking ashore is built (#294, "What's built (#294)" below), the islanders are built as greyboxes (#295, below), and so are the main path's errand (#297, "The errand as built" below) and the stew (#299, below); the rest isn't built yet. Agreed beat by beat with the user (2026-11-29); the lines are first drafts. It sits between the title (#232) and the row out (#227), on the island that's already there (`home_waters.tscn`: about 70 m across, the jetty cottage about 15 m from the jetty, the chain's mooring 40 m up on the summit).*
 
