@@ -27,7 +27,20 @@ fisherman: Slack water at sundown. Go when the bells go and she'll take you stra
 - (Ask about the fish) -> fish
 - (Ask about the tide) -> tide
 - (Ask if he needs a hand) -> crabs
+- (Who's the good coat for?) -> coat
 - (Say goodnight) -> END
+
+~ coat
+? job_crabs == 3
+-> buttons
+fisherman: My brother. Left it on this very post the last time they came recruiting.
+fisherman: Said he'd be warm enough where he was going.
+-> ask
+
+~ buttons
+fisherman: Otis asked me for the brass buttons while you were doing the pots.
+fisherman: Told him his great-uncle might want the coat back yet.
+-> ask
 
 ~ fish
 fisherman: Thirty years at these nets. Some days they come to you, some days they don't.

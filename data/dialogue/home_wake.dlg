@@ -14,5 +14,5 @@
 @play lantern_wakes_and_flies
 lantern: Well. Here we are again, you and me and the sunset.
 lantern: Are you ready? You can say no. I won't tell.
-lantern: Come on, then. Somewhere out there, the evening's waiting.
+lantern: Three sails off the reef! Bet you could see their flag through the spyglass at your hideout.
 @quest start home_errand

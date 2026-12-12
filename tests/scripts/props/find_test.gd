@@ -89,13 +89,14 @@ func test_the_bell_ringer_only_talks_of_the_carving_once_youve_seen_it() -> void
 	var state: DialogueState = DialogueState.new()
 	var runner: DialogueRunner = DialogueRunner.new()
 	runner.start(tree, state, &"ask")
-	assert_int(_replies(runner).size()).is_equal(2)
+	assert_int(_replies(runner).size()).is_equal(3)
+	assert_array(_replies(runner)).contains(["(Why the felt on your shutters?)"])
 	assert_array(_replies(runner)).not_contains(["(Ask about the carving)"])
 
 	state.set_flag(&"find_carving")
 	runner.start(tree, state, &"ask")
 
-	assert_int(_replies(runner).size()).is_equal(3)
+	assert_int(_replies(runner).size()).is_equal(4)
 	assert_array(_replies(runner)).contains(["(Ask about the carving)"])
 
 

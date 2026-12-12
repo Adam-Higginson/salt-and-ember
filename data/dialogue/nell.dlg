@@ -1,0 +1,55 @@
+~ start
+? home_reported
+-> done
+? home_welcome
+-> report
+? home_notice
+-> help
+? find_hideout_spyglass
+-> letter
+? home_asked
+-> later
+nell: Your twin's been up at the hideout since breakfast. Something about a flag.
+nell: Have a look through the glass. Tell me what you see.
+-> END
+
+~ later
+nell: You'll want the spyglass at your hideout. On the ridge, past the high cottage.
+nell: If it's a white arch on blue, come straight back to me.
+-> END
+
+~ letter
+nell: A white arch on blue? That's them. Listen to this.
+nell: “Volunteers for the mainland crossing. One cook, one pilot and six hands.”
+nell: Your twin asked if four small hands would count as two.
+set home_notice
+-> help
+
+~ help
+nell: They'll be off the reef till the tide turns. Could you help a couple of families?
+nell: Kit's at the nets, Tess by the shop, Fern by the beds. May and Mara are up the hill.
+? home_helped
+nell: One more will do. Then come and tell me.
+-> END
+
+~ report
+nell: All ready? Good. I was beginning to think I'd have to make a speech.
+? home_help_kit
+nell: I see Tom's put that coat out again.
+? home_help_fern
+nell: Is that thyme I can smell from here?
+? home_help_may
+nell: I can see Ada waving from the porch. Wave back.
+? home_help_tess
+nell: Tess signed for the bread herself. I kept the receipt.
+? home_help_mara
+nell: A knock? I thought it came from under the jetty.
+set home_reported
+-> done
+
+~ done
+? home_stew
+nell: I'll see to the ships. You look after that light.
+? else
+nell: Go and see how your twin's getting on with supper.
+-> END

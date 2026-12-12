@@ -25,7 +25,20 @@ bell_ringer: There. Day's done and the tide's on the turn. Off you go, chain-ten
 ? find_carving
 - (Ask about the carving) -> carving
 - (Ask about the bells) -> bells
+- (Why the felt on your shutters?) -> shutters
 - (Say goodnight) -> END
+
+~ shutters
+? home_chain
+-> tapping
+bell_ringer: Ash sleeps right under the eaves. He can feel the bells through his pillow.
+bell_ringer: His mum lined the shutters. Worth a try.
+-> ask
+
+~ tapping
+bell_ringer: Ash still feels it. Last night I climbed up and lay beside him.
+bell_ringer: I rang twice at sundown. We counted three.
+-> ask
 
 ~ bells
 bell_ringer: One for the day done, and one for the tide. The island likes to be told.

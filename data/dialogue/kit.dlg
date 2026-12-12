@@ -1,0 +1,37 @@
+~ start
+? home_help_kit and not home_reported
+-> helped
+? home_notice and not home_reported
+-> offer
+-> ordinary
+
+~ offer
+kit: Dad wants his brother's coat on the end post. The welcome flags go there too.
+- (Leave a gap between the flags) -> assist
+- (Maybe later) -> ordinary
+
+~ assist
+narrator: Kit knots a flag either side of the coat. Its empty sleeves lift in the breeze.
+set home_help_kit
+? home_helped
+set home_welcome
+set home_helped
+-> helped
+
+~ helped
+kit: See the gap? A sailor could pick that coat out from a mile away.
+? home_welcome
+kit: Let Nell know we're ready. She's by the jetty.
+-> END
+
+~ ordinary
+? job_crabs == 3
+-> later
+kit: Dad put his brother's coat out again. Every ship that comes in.
+kit: I mend the lining every winter. Don't tell him.
+-> END
+
+~ later
+kit: Thanks for helping Dad. He can watch the ships from here now.
+kit: I haven't the heart to tell him how old my uncle would be.
+-> END

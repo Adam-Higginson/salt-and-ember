@@ -37,6 +37,9 @@ narrator: They agree about the far one with the arch. They argue about everythin
 ~ hideout_spyglass
 narrator: A spyglass lashed to a fork of driftwood, aimed at one particular piece of sea.
 narrator: The brass is worn bright in two places, one higher than the other.
+narrator: Three sails beyond the reef. On the tallest mast, a white arch on blue.
+? not home_notice
+narrator: Nell will know that flag. She's down at the jetty.
 
 ~ hideout_tin
 narrator: A biscuit tin. A gull feather, a green bead, a coin with a hole in it, a tooth. Two of everything, as near as you can tell.

@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="1_islander"]
+[ext_resource type="Resource" path="res://data/people/nell.tres" id="2_nell"]
+[ext_resource type="Resource" path="res://data/people/kit.tres" id="3_kit"]
+[ext_resource type="Resource" path="res://data/people/fern.tres" id="4_fern"]
+[ext_resource type="Resource" path="res://data/people/may.tres" id="5_may"]
+[ext_resource type="Resource" path="res://data/people/len.tres" id="6_len"]
+[ext_resource type="Resource" path="res://data/people/tess.tres" id="7_tess"]
+[ext_resource type="Resource" path="res://data/people/mara.tres" id="8_mara"]
+[ext_resource type="Resource" path="res://data/people/sol.tres" id="9_sol"]
+
+[node name="Neighbours" type="Node3D"]
+
+[node name="Nell" parent="." instance=ExtResource("1_islander")]
+position = Vector3(45.6, 1.6, 18.1)
+rotation = Vector3(0, 1, 0)
+person = ExtResource("2_nell")
+talk = &"nell"
+
+[node name="Head" parent="Nell" index="3"]
+who = &"nell"
+
+[node name="Routine" parent="Nell" index="6"]
+coat_colour = Color(0.23, 0.38, 0.52, 1)
+
+[node name="Kit" parent="." instance=ExtResource("1_islander")]
+position = Vector3(38.2, 1.6, 15.7)
+rotation = Vector3(0, 2, 0)
+person = ExtResource("3_kit")
+talk = &"kit"
+
+[node name="Head" parent="Kit" index="3"]
+who = &"kit"
+
+[node name="Routine" parent="Kit" index="6"]
+coat_colour = Color(0.69, 0.33, 0.22, 1)
+
+[node name="Fern" parent="." instance=ExtResource("1_islander")]
+position = Vector3(26.9, 10, 32.5)
+rotation = Vector3(0, -2, 0)
+person = ExtResource("4_fern")
+talk = &"fern"
+
+[node name="Head" parent="Fern" index="3"]
+who = &"fern"
+
+[node name="Routine" parent="Fern" index="6"]
+coat_colour = Color(0.79, 0.58, 0.21, 1)
+
+[node name="May" parent="." instance=ExtResource("1_islander")]
+position = Vector3(40.2, 16.42, 60.3)
+rotation = Vector3(0, 1, 0)
+person = ExtResource("5_may")
+talk = &"may"
+
+[node name="Head" parent="May" index="3"]
+who = &"may"
+
+[node name="Routine" parent="May" index="6"]
+coat_colour = Color(0.34, 0.56, 0.56, 1)
+
+[node name="Len" parent="." instance=ExtResource("1_islander")]
+position = Vector3(39.5, 16.42, 64.9)
+rotation = Vector3(0, 2, 0)
+person = ExtResource("6_len")
+talk = &"len"
+
+[node name="Head" parent="Len" index="3"]
+who = &"len"
+
+[node name="Routine" parent="Len" index="6"]
+coat_colour = Color(0.58, 0.42, 0.28, 1)
+
+[node name="Tess" parent="." instance=ExtResource("1_islander")]
+position = Vector3(36.6, 1.6, 24.5)
+rotation = Vector3(0, -1, 0)
+person = ExtResource("7_tess")
+talk = &"tess"
+
+[node name="Head" parent="Tess" index="3"]
+who = &"tess"
+
+[node name="Routine" parent="Tess" index="6"]
+coat_colour = Color(0.76, 0.47, 0.44, 1)
+
+[node name="Mara" parent="." instance=ExtResource("1_islander")]
+position = Vector3(13.5, 31.17, 76.8)
+rotation = Vector3(0, 0, 0)
+person = ExtResource("8_mara")
+talk = &"mara"
+
+[node name="Head" parent="Mara" index="3"]
+who = &"mara"
+
+[node name="Routine" parent="Mara" index="6"]
+coat_colour = Color(0.45, 0.35, 0.59, 1)
+
+[node name="Sol" parent="." instance=ExtResource("1_islander")]
+position = Vector3(23.6, 9.9, 37)
+rotation = Vector3(0, 2, 0)
+person = ExtResource("9_sol")
+talk = &"sol"
+
+[node name="Head" parent="Sol" index="3"]
+who = &"sol"
+
+[node name="Routine" parent="Sol" index="6"]
+coat_colour = Color(0.43, 0.53, 0.32, 1)
+
+[editable path="Nell"]
+[editable path="Kit"]
+[editable path="Fern"]
+[editable path="May"]
+[editable path="Len"]
+[editable path="Tess"]
+[editable path="Mara"]
+[editable path="Sol"]

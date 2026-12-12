@@ -21,6 +21,15 @@ prefix ship The ship, its crew and the first quest aboard.
 prefix cove The first island, the cove.
 
 # ---- Home island: the last evening's errand ---------------------------------
+flag home_notice Nell has read the recruitment letter.
+flag home_helped One household has prepared for the Fleet.
+flag home_welcome Two distinct households are ready.
+flag home_reported Nell heard how the preparations went.
+flag home_help_kit Helped kit prepare for the landing.
+flag home_help_fern Helped fern prepare for the landing.
+flag home_help_may Helped may prepare for the landing.
+flag home_help_tess Helped tess prepare for the landing.
+flag home_help_mara Helped mara prepare for the landing.
 flag home_asked Your twin has asked you to fetch the fish and herbs.
 flag home_fish The fish for the stew is caught.
 flag home_herbs The herbs for the stew are picked.
