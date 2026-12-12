@@ -383,7 +383,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 13.45),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(-8, 7, -50), Vector3(-9.6, 6.1, -56.5)]
+"values": [Vector3(-6.4, 7.9, -43.5), Vector3(-8, 7, -50)]
 }
 
 [sub_resource type="Animation" id="Animation_seat_drift"]
@@ -399,7 +399,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 11.25),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(39.2, 3.3, 21), Vector3(38.95, 3.18, 19.5)]
+"values": [Vector3(37.15, 3.59, 21.56), Vector3(36.59, 3.5, 20.17)]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_l25m6"]

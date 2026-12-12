@@ -24,8 +24,12 @@ extends Node
 ##   --at "a,b,c"            seconds from the moment the scene starts (required)
 ##   --out <folder>          absolute folder for the PNGs, outside the repo
 ##   --size WxH              the size of the pictures (default: the project's)
+##   --log-cuts              print a CUT line whenever the shot changes
 ##
 ## Prints one "FILM: <seconds> <path>" line per picture, then "FILM: done".
+## With --log-cuts it also prints "CUT: <camera> at <seconds> music=<seconds>"
+## every time the camera changes, so a cut can be checked against the music it
+## was meant to land on rather than against the wall clock.
 
 const EXIT_USAGE: int = 2
 ## Frames drawn before the clock starts, for the terrain and the first look.
@@ -46,6 +50,7 @@ func _run() -> void:
 	var out: String = ""
 	var size: Vector2i = Vector2i.ZERO
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var log_cuts: bool = args.has("--log-cuts")
 	var i: int = 0
 	while i < args.size():
 		var next: String = args[i + 1] if i + 1 < args.size() else ""
@@ -72,7 +77,7 @@ func _run() -> void:
 		push_error("film.gd: --scene, --at and --out are all needed.")
 		get_tree().quit(EXIT_USAGE)
 		return
-	await _film(scene_path, beat_path, _read_times(at_text), out, size)
+	await _film(scene_path, beat_path, _read_times(at_text), out, size, log_cuts)
 
 
 ## The times in [param text], written "a,b,c", in order and without repeats.
@@ -87,7 +92,7 @@ func _read_times(text: String) -> PackedFloat32Array:
 
 
 func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
-		out: String, size: Vector2i) -> void:
+		out: String, size: Vector2i, log_cuts: bool) -> void:
 	var packed: PackedScene = load(scene_path) as PackedScene
 	if packed == null:
 		push_error("film.gd: couldn't load %s" % scene_path)
@@ -106,9 +111,16 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 	DirAccess.make_dir_recursive_absolute(out)
 	var started: int = Time.get_ticks_msec()
 	var next: int = 0
+	var seen: StringName = &""
 	while next < times.size():
 		await tree.process_frame
 		var clock: float = float(Time.get_ticks_msec() - started) / 1000.0
+		if log_cuts:
+			var now: Camera3D = tree.root.get_camera_3d()
+			var named: StringName = now.name if now != null else &"(none)"
+			if named != seen:
+				seen = named
+				print("CUT: %s at %.2f music=%.2f" % [named, clock, _music_at(tree)])
 		while next < times.size() and clock >= times[next]:
 			var path: String = "%s/film_%06.2f.png" % [out, times[next]]
 			var shot: Image = await _picture()
@@ -117,6 +129,17 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 			next += 1
 	print("FILM: done")
 	tree.quit(0)
+
+
+## How far into the music we are, or -1 when nothing is playing. The cue sheet
+## is written in track seconds, so this is the number a cut has to be judged by.
+func _music_at(tree: SceneTree) -> float:
+	for node: Node in tree.root.find_children("*", "AudioStreamPlayer", true, false):
+		var player: AudioStreamPlayer = node as AudioStreamPlayer
+		if player != null and player.playing and player.stream != null \
+				and player.stream.resource_path.contains("music"):
+			return player.get_playback_position()
+	return -1.0
 
 
 ## Puts [param beat_path] into the scene's [StartAtBeat], before it is ready.
