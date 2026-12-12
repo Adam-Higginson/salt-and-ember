@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/find.gd" id="1_dtvrj"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_u784d"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_uptlg"]
+radius = 1.3
+
+[node name="FindSpot" type="Node3D" unique_id=1186195627]
+script = ExtResource("1_dtvrj")
+
+[node name="Reach" type="Area3D" parent="." unique_id=1899216840]
+script = ExtResource("2_u784d")
+
+[node name="Shape" type="CollisionShape3D" parent="Reach" unique_id=1906625786]
+shape = SubResource("SphereShape3D_uptlg")

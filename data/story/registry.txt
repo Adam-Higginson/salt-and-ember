@@ -27,6 +27,10 @@ flag home_herbs The herbs for the stew are picked.
 flag home_chain You have put a hand on the chain.
 flag home_bells The sundown bells have been rung.
 flag home_stew The stew is made and your twin has taken it.
+flag home_long_out You have set out down the ridge path from the summit, the long way home.
+flag home_long_ridge You have come along the ridge, past the high cottage.
+flag home_long_lip You have reached the lookout at the island's east lip.
+flag home_long_down You have come down the east flank to the jetty path.
 flag home_rowed_out You have got into the boat and set off from the jetty.
 flag home_at_buoy You have rowed out and tied up at the buoy.
 flag home_buoy_tended The buoy is tended.
