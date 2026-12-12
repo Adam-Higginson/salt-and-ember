@@ -9,8 +9,17 @@ extends QuestAction
 
 
 func perform(_context: QuestContext) -> void:
-	if amount > 0:
-		Game.pockets.earn(amount)
+	if amount < 1:
+		return
+	# Looked up by name, not written as Game: the story checker loads this
+	# script where the autoloads aren't there, and it must still compile.
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var game: Node = tree.root.get_node_or_null(^"Game") if tree != null else null
+	if game == null:
+		return
+	var found: Variant = game.get("pockets")
+	var purse: Pockets = found
+	purse.earn(amount)
 
 
 func describe() -> String:
