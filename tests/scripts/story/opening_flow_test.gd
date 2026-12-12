@@ -177,6 +177,26 @@ func test_the_last_scene_stays_in_the_tree_when_the_flow_finishes() -> void:
 
 
 # A beat that logs its hooks and says it's done as soon as it's started.
+func test_the_rescue_beat_plays_the_ship_finding_you_and_the_nameboard_stays_out() -> void:
+	var rescue: FlowBeat = null
+	for beat: FlowBeat in OpeningFlow.default_beats():
+		if beat.id == &"rescue":
+			rescue = beat
+	assert_object(rescue).is_not_null()
+	var sea: Node = rescue.scene.instantiate()
+	rescue.prepare.call(sea)
+	auto_free(sea)
+	var runner: GdUnitSceneRunner = scene_runner(sea)
+	await physics_ticks(runner, 3)
+	var finds_you: ShipFindsYou = sea.get_node(^"ShipFindsYou") as ShipFindsYou
+	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.WAITING)
+	rescue.start.call(sea)
+	await physics_ticks(runner, 3)
+	# The rescue is on: she surfaces, and the nameboard's opening isn't also driving.
+	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.SURFACE)
+	assert_bool((sea.get_node(^"Opening") as Opening).is_playing).is_false()
+
+
 func _beat(id: StringName) -> FlowBeat:
 	var root: Node = Node.new()
 	root.set_script(STUB)
@@ -201,23 +221,3 @@ func _boot(went: Array[String]) -> Boot:
 	boot.changer = func(path: String) -> void: went.append(path)
 	add_child(boot)
 	return boot
-
-
-func test_the_rescue_beat_plays_the_ship_finding_you_and_the_nameboard_stays_out() -> void:
-	var rescue: FlowBeat = null
-	for beat: FlowBeat in OpeningFlow.default_beats():
-		if beat.id == &"rescue":
-			rescue = beat
-	assert_object(rescue).is_not_null()
-	var sea: Node = rescue.scene.instantiate()
-	rescue.prepare.call(sea)
-	auto_free(sea)
-	var runner: GdUnitSceneRunner = scene_runner(sea)
-	await physics_ticks(runner, 3)
-	var finds_you: ShipFindsYou = sea.get_node(^"ShipFindsYou") as ShipFindsYou
-	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.WAITING)
-	rescue.start.call(sea)
-	await physics_ticks(runner, 3)
-	# The rescue is on: she surfaces, and the nameboard's opening isn't also driving.
-	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.SURFACE)
-	assert_bool((sea.get_node(^"Opening") as Opening).is_playing).is_false()

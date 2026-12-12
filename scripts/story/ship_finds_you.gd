@@ -1,6 +1,6 @@
 class_name ShipFindsYou
 extends Node3D
-## The opening's fifth beat (#231): the ship finds you. After the rescue's
+## The opening's fourth beat (#231): the ship finds you. After the rescue's
 ## white you surface in the storm, clinging to your upturned rowboat with the
 ## lantern in your arms, barely lit. What's left of her name is on the bow. A
 ## bell tolls in the fog, and a big dark ship slides alongside with nobody
