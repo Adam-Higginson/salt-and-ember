@@ -39,7 +39,7 @@ lantern: Ninety-one strokes, if you don't dawdle. You're dawdling.
 
 ~ by_chain [on by_chain]
 lantern: Evening, chain.
-lantern: It hums, you know. You'll feel it when we tie up. Like a cat, only iron.
+lantern: Hear that? Right down into the water. Like a cat, only iron.
 
 ~ buoy_sighted [on buoy_sighted]
 lantern: There she is. Lamp's out again, look.
@@ -85,4 +85,4 @@ lantern: Supper, then.
 #   not_ready     you tried the boat before the evening's round was done
 
 ~ not_ready [on not_ready]
-lantern: Not yet. We haven't done the round: the fish, the herbs, the chain.
+lantern: Not yet. We haven't finished the round.

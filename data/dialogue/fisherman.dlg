@@ -14,7 +14,7 @@ fisherman: Evening. Mending, always mending. These nets eat more thread than I d
 
 ~ give_fish
 fisherman: Stew night, is it? I can see it on you.
-fisherman: Odd day. The fish went deep this morning and never came up. Never known them so quiet.
+fisherman: Slim pickings. The fish went deep this morning and never came up.
 fisherman: Still, there's always something in the basket. Here.
 set home_fish
 @hold_up herring
@@ -30,12 +30,11 @@ fisherman: Slack water at sundown. Go when the bells go and she'll take you stra
 - (Say goodnight) -> END
 
 ~ fish
-fisherman: Odd. The fish went deep today. Never known them so quiet.
-fisherman: Still, there's always something in the basket.
+fisherman: Thirty years at these nets. Some days they come to you, some days they don't.
 -> ask
 
 ~ tide
-fisherman: Slack water at sundown. Go when the bells go and she'll take you straight out.
+fisherman: Miss slack water and you're rowing uphill. Go with the bells.
 -> ask
 
 # A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
@@ -63,5 +62,5 @@ fisherman: Three coins. Don't tell the gulls.
 -> ask
 
 ~ crabs_paid
-fisherman: Pots are done, thanks to you. Go on, the tide won't wait.
+fisherman: Pots are done, thanks to you. My back owes you one.
 -> ask

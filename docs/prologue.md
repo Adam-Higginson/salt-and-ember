@@ -36,14 +36,14 @@ The first shot of the game: your island seen from the water, its lights, bells a
 
 Your sibling calls from a lit window. (As built: nobody is drawn there. Planned: your twin, whom you've just helped start the stew, says it at the cottage door and waves you off.)
 
-**SIBLING (off):** "Back by supper. I'm doing the fish stew."
+**SIBLING (off):** "And don't let him talk the whole way there!"
 
 Out in the dusk is the marker buoy, and the great chain rises from the sea to the island. You row out to it while the lantern chatters: you've done this a hundred times. His lines (first drafts, in `data/dialogue/home_waters.dlg`), each said once as it comes:
 
 - *Leaving the jetty:* **LANTERN:** "Off we go. Out to the buoy, light it, home for stew." / "Mind the third post. You always nearly hit the third post."
 - *A fifth of the way:* **LANTERN:** "Smell that? The onions are on already."
 - *Halfway:* **LANTERN:** "Halfway. I counted. I always count." / "Ninety-one strokes, if you don't dawdle. You're dawdling."
-- *Passing the chain:* **LANTERN:** "Evening, chain." / "It hums, you know. You'll feel it when we tie up. Like a cat, only iron." (To change: with the evening at home you've already felt it at the summit.)
+- *Passing the chain:* **LANTERN:** "Evening, chain." / "Hear that? Right down into the water. Like a cat, only iron."
 - *The buoy in sight:* **LANTERN:** "There she is. Lamp's out again, look." / "Don't worry. I've got plenty."
 - *Nearly there:* **LANTERN:** "Easy on the last bit, or you'll bump her and she sulks."
 - *Alongside:* **LANTERN:** "Bump. ...Gently, I said."
