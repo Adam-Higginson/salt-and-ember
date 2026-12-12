@@ -90,12 +90,14 @@
 # Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
 # steps, the flowers, the warm window.
 @shot cottage_details cut
+@start cottage_push
 @sync 64.00 9.55
 -> island_life
 
 ~ island_life
 # Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
 @shot village_evening cut
+@start village_drift
 @sync 77.75 13.75
 -> our_protagonist
 

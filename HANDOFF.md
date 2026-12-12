@@ -1,32 +1,32 @@
-# HANDOFF (#438: the opening cinematic's seven faults)
+# HANDOFF (opening cinematic, overnight 11-12 December 2026)
 
-Pictures (full paths; before/after pairs and sheets):
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/ba_8.png  (shot 8)
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/shot8_options.png  (framings D, E, G tried for shot 8; D chosen)
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/ba_6.png  (shot 6)
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/ba_sky_sign.png  (sky bands, laundry)
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/ba_handover.png  (the cut into gameplay)
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/chain_zoom.png  (fault 7 close-up)
-- C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/base_sheet.png and C:/Users/adamh/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/side-session-notes/local_578f1856-ff97-477f-9c6f-63ea86ccbbcf/438-pictures/after_sheet.png  (whole film, before and after)
+Done: the whole opening cinematic as a first cut. Thirteen shots in
+`data/dialogue/opening_cinematic.dlg`; eleven new shot cameras, four marks, the
+title (`Screen/OpeningTitle`) and four timeline clips in
+`scenes/prototype/intro/home_waters.tscn`. New cue `@sync` in
+`scripts/cutscene/wait_cues.gd` lands each cut on the music's own position.
+Tools: `tools/cinematic/film.gd` (plays a cutscene and saves frames;
+`--log-cuts` prints the track second each cut lands on) and
+`contact_sheet.py`. Full tests, headless and story check pass.
 
-## What changed, shot by shot
-- Shot 6 (TwinSeatWide + seat_drift): camera 3 m behind you, fov 36, eases in.
-- Shot 8 (TwinArrives, cine_path, cine_stand): camera behind/above, sun ahead; twin walks past the lens to your left.
-- Shots 1-9: `@gaze player ahead 0.9` lifts the bowed head (island_wide section).
-- Hand-back: `@evening errand 3.5` before `@shot free` eases the light dusk to the errand's step. New cue form, `EveningLight.ease_to` (goes backward, unlike `step_to`), tests added.
-- Sky: streak_cover 0.2, streak_length 3.5 in home_dusk_sky.tres (this sky is shared with gameplay).
-- Washing line: no near-white cloth, darker hem.
+Checked: every shot rendered and looked at. Cuts land within 0.18 s of the cue
+sheet, most within 0.03. Title fully up on the 44.2 s climax. Hand-off to
+gameplay works (HUD back, player standing, twin talkable).
 
-## Judgement calls on shot 8
-Rejected: low cameras at 1.9-2.6 m (inside flower beds, grass fills the frame); a long lens from (38.8,3.6,23.8) (sun held but pair tiny, a barrel in front); E at (37.4,3.5,20.4) fov 32 (good, but the post hid the sun). Chosen D (36.8,3.4,21.2, fov 36). The twin's walk is now about 6.5 m; it arrives by about 107 s.
+Left: nothing blocking. Shot 8 was re-staged onto the open grass after seven
+framings and now holds both of them, but it has no sun in frame; shot 6 leaves
+the player small. Both written up in `docs/cinematic/handover.md` section 5
+with everything else that is imperfect.
 
-## Not fixed / only partly
-- 3 (hunch): only gaze; no better clip exists in the packs.
-- 4: the cut is eased, but gameplay is still paler than the film. Making the start of the errand match the film means editing 0_sunset.tres, a gameplay-design call for the user.
-- 7: left as is; it reads as going under.
+Watch out: a walk that runs into someone stops there. The twin's first walk
+passed 0.28 m from the seated player and so never reached its mark, which only
+showed up as a framing that would not match the arithmetic.
 
-## Found wrong in the tooling
-- `tools/story/check.sh` does not compile here: "Identifier not found: Game" in player_3d.gd, lantern_spirit.gd, conversation.gd. Same on main without my changes. The story tests inside ./run_tests.sh pass.
-- Cut 10 to 11 lands at music 130.20 (also 130.06 before my changes), not 128.55 as handover section 3 says; I did not touch it.
-- film.gd takes about 2.5 minutes in real time. A scratch dialogue file plus a scratch beat (copy of opening_cinematic.tres with another run=) previews a few shots in 40 s.
-- A new worktree needs the art clone with core.longpaths=true then --import.
+Not done: no video with sound - our tools save PNGs only. Skipping was read in
+`ClipCues` but not played. The user's workspace was never written to.
+
+Merged to main: #435 `2a5ad132`, #434 `d577359d`, #436 `47eee26d`.
+
+Read first: `docs/cinematic/handover.md` (for the user),
+`docs/cinematic/production.md` (backlog and what was learned the hard way),
+`docs/cinematic/brief.md` (the user's own words, kept verbatim).
