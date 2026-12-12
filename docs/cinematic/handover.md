@@ -179,6 +179,21 @@ Field of view in the Inspector, vertical degrees. Lower is a longer lens.
 | 11 The beacon awaits | 18 | the longest lens here; the islands loom |
 | 12 Time to go | 36 | |
 
+### The gaze, and a trap in it
+
+`@gaze <who> <what> <n>` — **`n` is how many seconds the eyes take to settle on
+the new place, not how hard they look.** There is no strength to turn up. The
+second art-direction review read the bowed heads in the two-shot as a weak
+gaze; raising those numbers only slowed the glances down and changed nothing,
+which is how we found out.
+
+The bow itself comes from the `Sitting_Idle` clip, which drops the head a long
+way. `@gaze <who> ahead` lifts it, because "ahead" is a point far off at head
+height. Gazing at another actor aims at their **head bone**, not their feet, so
+that lifts it too — just not as far, because the other child's head is only a
+metre away and slightly lower. Shot 9 was answered by dropping the camera below
+their eyeline instead, which turns a bowed head into a face.
+
 ### The light the film plays in
 
 The film used to say `@evening dusk` and hand back to a sunset four steps
