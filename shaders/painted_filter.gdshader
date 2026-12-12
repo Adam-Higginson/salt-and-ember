@@ -88,7 +88,10 @@ uniform float paint_from = 0.0;
 // the textures instead of replacing them.
 uniform float paint_mix : hint_range(0.0, 1.0) = 1.0;
 
-const int TAPS = 4;
+// How many steps each dab samples from its middle to its edge: how finely the
+// brush is sampled, not how wide it is. 3 looks and pans like 4 for less; 2
+// is grainier in far leaves and flickers more (#471).
+const int TAPS = 3;
 
 
 void vertex() {
@@ -203,6 +206,7 @@ void fragment() {
 	float scale = VIEWPORT_SIZE.y / 1080.0;
 	vec3 colour = texture(screen_texture, SCREEN_UV).rgb;
 	vec3 seen = view_position(SCREEN_UV, INV_PROJECTION_MATRIX);
+	vec3 seen_facing = view_normal(SCREEN_UV);
 	// How far off this pixel is, from the near edge of "far" to its end.
 	float away = smoothstep(far_start, far_end, -seen.z);
 	// How much of the painting this pixel gets: [near_paint] up close, all
@@ -213,7 +217,7 @@ void fragment() {
 	// Not on the sky, which is endlessly far.
 	if (stroke_jitter > 0.0 && -seen.z < far_end * 20.0) {
 		vec3 world = (stroke_space * INV_VIEW_MATRIX * vec4(seen, 1.0)).xyz;
-		vec3 facing = (stroke_space * INV_VIEW_MATRIX * vec4(view_normal(SCREEN_UV), 0.0)).xyz;
+		vec3 facing = (stroke_space * INV_VIEW_MATRIX * vec4(seen_facing, 0.0)).xyz;
 		brush_at += stroke_offset(world, facing) * 2.0 * pixel * scale * stroke_jitter * paint;
 	}
 	if (brush_size > 0.0) {
@@ -222,10 +226,9 @@ void fragment() {
 		colour = mix(colour, dabs, paint_mix);
 	}
 	if (silhouette_rim > 0.0) {
-		float here_away = -view_position(SCREEN_UV, INV_PROJECTION_MATRIX).z;
 		vec2 toward = normalize(rim_toward) * pixel * scale * rim_width;
 		float there_away = -view_position(SCREEN_UV + toward, INV_PROJECTION_MATRIX).z;
-		float edge = smoothstep(0.25, 0.6, there_away - here_away);
+		float edge = smoothstep(0.25, 0.6, there_away + seen.z);
 		colour = mix(colour, colour * 1.4 + rim_tint.rgb * 0.22, edge * silhouette_rim);
 	}
 	if (haze_strength > 0.0) {
@@ -236,9 +239,7 @@ void fragment() {
 
 	if (line_width > 0.0) {
 		vec2 reach = pixel * scale * line_width;
-		vec3 here = view_position(SCREEN_UV, INV_PROJECTION_MATRIX);
-		float distance_here = -here.z;
-		vec3 facing = view_normal(SCREEN_UV);
+		float distance_here = -seen.z;
 		float depth_step = 0.0;
 		float turn = 0.0;
 		// Above zero where the surface bends away on every side (an edge
@@ -252,8 +253,8 @@ void fragment() {
 			vec3 there_facing = view_normal(uv);
 			depth_step += -there.z - distance_here;
 			nearest = min(nearest, -there.z);
-			turn = max(turn, 1.0 - dot(facing, there_facing));
-			bulge += dot(there_facing - facing, normalize(there - here + vec3(0.0, 0.0, 1e-6)));
+			turn = max(turn, 1.0 - dot(seen_facing, there_facing));
+			bulge += dot(there_facing - seen_facing, normalize(there - seen + vec3(0.0, 0.0, 1e-6)));
 		}
 		float fade = 1.0 - smoothstep(line_fade_distance * 0.5, line_fade_distance, nearest);
 		// The sum of the four differences is near zero on a flat surface
