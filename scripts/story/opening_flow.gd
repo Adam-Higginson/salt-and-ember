@@ -5,7 +5,7 @@ extends Node
 ## black), so a cut is never seen.
 ##
 ##   1. home waters, with the title and the boy-or-girl choice ([HomeTitle]);
-##   2. the chain breaks and you're swept away (#229, not built yet);
+##   2. the chain breaks and you're swept away ([TheBreak], #229);
 ##   3. into the Grave ([IntoTheGrave]);
 ##   4. surfacing by the ship (#231, not built yet);
 ##   5. waking on the dark deck ([ShipAwakening], in the ship's scene).
@@ -38,8 +38,8 @@ const NAMEBOARD_SCENE: String = "res://scenes/prototype/sea.tscn"
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
-## The chain breaking and the sweep (#229): not built yet.
-const SWEEP_SCENE: String = ""
+## The chain breaking and the sweep (#229).
+const SWEEP_SCENE: String = "res://scenes/prototype/intro/the_break.tscn"
 ## Surfacing by the ship (#231): not built yet.
 const SURFACING_SCENE: String = ""
 
@@ -100,7 +100,16 @@ static func default_beats() -> Array[FlowBeat]:
 			waters.ending.visible = false
 		waters.ending = null
 	var sweep: FlowBeat = FlowBeat.make(&"sweep", SWEEP_SCENE)
+	sweep.done_signal = &"finished"
 	sweep.leave_white = true
+	sweep.prepare = func(root: Node) -> void:
+		var beat: TheBreak = root as TheBreak
+		beat.begin_on_start = false
+		if beat.ending != null:
+			beat.ending.visible = false
+		beat.ending = null
+	sweep.start = func(root: Node) -> void:
+		(root as TheBreak).begin()
 	var grave: FlowBeat = FlowBeat.make(&"grave", GRAVE_SCENE)
 	grave.done_signal = &"finished"
 	grave.leave_white = true
