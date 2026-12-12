@@ -543,6 +543,37 @@ func test_under_a_roof_the_camera_never_rises() -> void:
 	assert_float(rig.lift).is_equal(0.0)
 
 
+func test_nothing_is_faded_while_another_camera_is_on_screen() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	player.get_parent().add_child(static_box(Vector3(6, 8, 0.2), Vector3(0, 4, 0.55)))
+	var other: Camera3D = Camera3D.new()
+	player.get_parent().add_child(other)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+	assert_float(_body_of(player).transparency).is_greater(0.0)
+
+	other.make_current()
+	await physics_ticks(runner, 3)
+
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
+func test_switching_the_player_off_gives_back_what_was_faded() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var person: Crewmate = _person_at(player, Vector3(0, 0, 0.8))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 40)
+	var mesh: MeshInstance3D = person.get_node("Model").find_children("*", "MeshInstance3D",
+			true, false)[0] as MeshInstance3D
+	assert_float(mesh.transparency).is_greater(0.0)
+
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+
+	assert_float(mesh.transparency).is_equal(0.0)
+	assert_object(rig).is_not_null()
+
+
 func test_the_lift_settles_back_slowly_once_clear() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)

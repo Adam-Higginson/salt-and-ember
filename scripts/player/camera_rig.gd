@@ -41,6 +41,9 @@ const LIFT_STEP_DEGREES: float = 7.5
 const LIFT_MAX_DEGREES: float = 45.0
 ## A ceiling this close over the camera's pivot counts as a roof, in metres.
 const ROOF_METRES: float = 2.5
+## A lift that can't reach the comfort length is still taken if it gets the
+## camera this far out, in metres.
+const LIFT_WORTH: float = 0.7
 ## How far above a person's feet the camera can still be inside them, in metres.
 const PERSON_TALL: float = 2.1
 ## And how far below them.
@@ -77,8 +80,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How quickly it settles back once clear. Slow on purpose: a stair is a run
 ## of small ledges, and a quick fall would make the camera bob on every step.
 @export var lift_fall_ease: float = 1.2
-## From this close to the player's head the player's meshes start to fade, in metres.
-@export var fade_start: float = 0.7
+## From this close to the player's head the player's meshes start to fade, in
+## metres. Kept just above [member fade_end]: a half-faded character shows the
+## eyes through the back of the head, so it should pass through quickly.
+@export var fade_start: float = 0.45
 ## At this distance or closer the player is fully faded out, in metres.
 @export var fade_end: float = 0.35
 ## Seconds to glide between the free camera and a zone's fixed shot.
@@ -201,6 +206,14 @@ func _ready() -> void:
 	_follow_target()
 	_place_camera()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _notification(what: int) -> void:
+	# Switched off or taken away (the player is, while rowing): the rig stops
+	# running, so nothing must be left faded behind it.
+	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_EXIT_TREE:
+		for id: int in _faded.keys():
+			_give_back(id)
 
 
 func _process(delta: float) -> void:
@@ -455,7 +468,7 @@ func _lift_goal() -> float:
 	var lengths: Array[float] = [_clear_length(0.0)]
 	for i: int in range(1, steps + 1):
 		lengths.append(_clear_length(deg_to_rad(LIFT_STEP_DEGREES * i)))
-	var step: int = first_clear(lengths, needed, fade_start)
+	var step: int = first_clear(lengths, needed, LIFT_WORTH)
 	return deg_to_rad(LIFT_STEP_DEGREES * step) if step > 0 else -1.0
 
 
@@ -502,11 +515,14 @@ func _pass_through_people() -> void:
 
 
 # Fades what the camera has come too close to see past (the player, or a
-# person it is standing in) and gives back what it has left. Not on a shot,
-# which a cutscene frames by hand, nor on the lock-on camera.
+# person it is standing in) and gives back what it has left. Only while the
+# rig's camera is the one on screen: an opening shot or the rowing camera
+# frames its own view. Not on a held or zone shot, nor on the lock-on camera.
 func _fade_near() -> void:
 	var wanted: Dictionary[int, float] = {}
-	var shown: float = 0.0 if is_locked() else 1.0 - blend_curve(_blend)
+	var shown: float = 0.0
+	if _camera.current and not is_locked():
+		shown = 1.0 - blend_curve(_blend)
 	if _target != null and shown > 0.0:
 		var eye: Vector3 = _free_spot.global_position
 		var amount: float = fade_amount(eye.distance_to(global_position), fade_start,
@@ -538,7 +554,7 @@ func _person_fade(person: Node3D, eye: Vector3) -> float:
 	var seen_from: Vector2 = Vector2(eye.x, eye.z)
 	var amount: float = 0.0
 	if up >= -PERSON_BELOW and up <= PERSON_TALL:
-		amount = fade_amount(them.distance_to(seen_from), fade_start, fade_end)
+		amount = fade_amount(them.distance_to(seen_from), PERSON_CLEAR, PERSON_BLOCKING)
 	var head: Vector2 = Vector2(global_position.x, global_position.z)
 	var line: Vector2 = seen_from - head
 	var length: float = line.length()
