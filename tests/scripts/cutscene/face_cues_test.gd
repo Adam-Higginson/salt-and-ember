@@ -173,7 +173,7 @@ func test_watch_turns_the_whole_head_towards_a_mark() -> void:
 	await _build()
 	var model: CharacterModel = _add_model()
 
-	play_cutscene(_conversation, _player, "@watch player Doorway 0.6\nheron: Hm.")
+	play_cutscene(_conversation, _player, "@watch player doorway 0.6\nheron: Hm.")
 
 	assert_object(model.watch).is_same(_marked("Doorway"))
 	assert_float(model.head_turn).is_equal_approx(0.6, 0.001)
@@ -183,7 +183,7 @@ func test_watch_turns_most_of_the_way_when_the_script_gives_no_number() -> void:
 	await _build()
 	var model: CharacterModel = _add_model()
 
-	play_cutscene(_conversation, _player, "@watch player Doorway\nheron: Hm.")
+	play_cutscene(_conversation, _player, "@watch player doorway\nheron: Hm.")
 
 	assert_float(model.head_turn).is_equal_approx(ActorCues.LOOK_FAR, 0.001)
 
@@ -192,7 +192,7 @@ func test_a_head_a_cutscene_turned_is_handed_back_at_the_end() -> void:
 	await _build()
 	var model: CharacterModel = _add_model()
 
-	play_cutscene(_conversation, _player, "@watch player Doorway\nheron: Hm.")
+	play_cutscene(_conversation, _player, "@watch player doorway\nheron: Hm.")
 	_conversation.press()
 
 	assert_object(model.watch).is_null()
@@ -203,7 +203,7 @@ func test_watching_nothing_warns_and_leaves_the_head_alone() -> void:
 	await _build()
 	var model: CharacterModel = _add_model()
 
-	play_cutscene(_conversation, _player, "@watch player Nowhere\nheron: Hm.")
+	play_cutscene(_conversation, _player, "@watch player nowhere\nheron: Hm.")
 
 	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
 

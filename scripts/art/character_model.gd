@@ -438,7 +438,10 @@ func _process(delta: float) -> void:
 	if _arm != null and is_instance_valid(reach_for):
 		_arm.target = reach_for.global_position
 	if _head != null and is_instance_valid(watch):
-		_head.target = watch.global_position
+		# A person's origin is at their feet, so watching one used to aim the
+		# head at the ground in front of them. look_point follows the watched
+		# body's animated Head bone, and leaves a Marker3D exactly where it is.
+		_head.target = FacePerformer.look_point(watch)
 	if hold_up > 0.0:
 		_aim_lifts()
 	elif grip > 0.0:

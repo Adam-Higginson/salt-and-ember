@@ -211,6 +211,14 @@ crane. A cutscene hands the head back at the end, like a pose.
 Use it wherever somebody sits: `Sitting_Idle` bows the head about **40 degrees**
 and `@gaze` cannot answer that, for the reason in the next section.
 
+**Where it aims.** A person's node origin is at their feet, so the first version
+of this aimed one child's head at the ground in front of the other and the
+eyeline in the two-shot never landed. It now goes through
+`FacePerformer.look_point()`, the same place `@gaze` aims: the watched body's
+**animated Head bone**, read fresh each frame, so the head follows a moving
+head. A `Marker3D` is still used exactly where it stands, which is what
+`cine_horizon` wants.
+
 ### The gaze, and a trap in it
 
 `@gaze <who> <what> <n>` — **`n` is how many seconds the eyes take to settle on
