@@ -402,10 +402,14 @@ tracks/0/keys = {
 "values": [Vector3(37.15, 3.59, 21.56), Vector3(36.59, 3.5, 20.17)]
 }
 
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_titles"]
+_data = {
+&"opening_title": SubResource("Animation_opening_title")
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_l25m6"]
 _data = {
 &"sunset_push_in": SubResource("Animation_ale51"),
-&"opening_title": SubResource("Animation_opening_title"),
 &"island_reveal_rise": SubResource("Animation_island_reveal_rise"),
 &"chain_drift": SubResource("Animation_chain_drift"),
 &"seat_drift": SubResource("Animation_seat_drift")
@@ -1092,13 +1096,17 @@ herbs = ExtResource("114_herbs")
 [node name="Errand" parent="." unique_id=809833415 node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
 walk = NodePath("../Walk")
 
+[node name="Titles" type="AnimationPlayer" parent="." unique_id=1700000300 groups=["clips"]]
+editor_description = "The game's name coming up over the island reveal. It has a player to itself because an AnimationPlayer plays one clip at a time: on Moves, starting the title would have stopped the reveal camera's rise halfway through. Open 'opening_title' at the bottom of the editor to change when the name appears and how long it holds."
+libraries/ = SubResource("AnimationLibrary_titles")
+
 [node name="Moves" type="AnimationPlayer" parent="." unique_id=731817994 groups=["clips"]]
 libraries/ = SubResource("AnimationLibrary_l25m6")
 
 [node name="CinematicMarks" type="Node3D" parent="." unique_id=1700000100]
 editor_description = "Marks the opening cinematic uses (see data/dialogue/opening_cinematic.dlg). Marks are Marker3Ds in group 'marks'; their -Z, the blue arrow, is the way they face."
 [node name="OpeningTitle" type="Control" parent="Screen" unique_id=1700000200]
-editor_description = "The game's name over the island reveal, in the opening cinematic. The timeline clip 'opening_title' on Moves fades it up, holds it and fades it out: open that clip to change when it appears and how long it lasts. Move or resize the Name child to move the lettering; its four labels are the glow, the shadow and the text, as the title screen draws them."
+editor_description = "The game's name over the island reveal, in the opening cinematic. The timeline clip 'opening_title' on Titles fades it up, holds it and fades it out: open that clip to change when it appears and how long it lasts. Move or resize the Name child to move the lettering; its four labels are the glow, the shadow and the text, as the title screen draws them."
 modulate = Color(1, 1, 1, 0)
 layout_mode = 3
 anchors_preset = 15

@@ -109,10 +109,15 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 	var tree: SceneTree = get_tree()
 	tree.root.add_child(scene)
 	tree.current_scene = scene
+	# The clock starts with the scene, not after the warm-up: StartAtBeat sets
+	# the cutscene going one frame after the scene is ready, so the music and
+	# the script are already running while the first frames are drawn. Counting
+	# from the end of the warm-up would put every capture several seconds late,
+	# by however long those frames happened to take.
+	var started: int = Time.get_ticks_msec()
 	for frame: int in WARM_UP:
 		await tree.process_frame
 	DirAccess.make_dir_recursive_absolute(out)
-	var started: int = Time.get_ticks_msec()
 	var next: int = 0
 	var was: Vector3 = Vector3.INF
 	while next < times.size():
