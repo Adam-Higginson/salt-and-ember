@@ -41,7 +41,7 @@ func _perform(_cue: StringName, args: PackedStringArray) -> void:
 	if args[0] == ERRAND:
 		_borrowed = false
 		var seconds: float = args[1].to_float() if args.size() > 1 else 0.0
-		light.ease_to(EveningLight.step_for(Game.quests.done_count(light.quest)), seconds)
+		light.ease_to(light.errand_step(), seconds)
 		return
 	var step: int = light.step_named(args[0])
 	if step < 0:
@@ -64,7 +64,7 @@ func _give_it_back() -> void:
 	var light: EveningLight = _evening_light()
 	if light == null:
 		return
-	light.snap_to(EveningLight.step_for(Game.quests.done_count(light.quest)))
+	light.snap_to(light.errand_step())
 
 
 func _evening_light() -> EveningLight:

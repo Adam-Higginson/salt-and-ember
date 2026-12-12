@@ -111,18 +111,18 @@ func test_run_needs_a_conversation() -> void:
 
 
 func test_quest_lists_the_quests_and_set_jumps_without_rewards() -> void:
-	var quest: Quest = QuestBook.load_all()[0]
+	var quest: Quest = load("res://data/quests/home_errand.tres") as Quest
 	var book: QuestBook = QuestBook.new(_state, [quest])
 	var commands: DebugCommands = DebugCommands.new(
 			Engine.get_main_loop() as SceneTree, _state, StoryRegistry.load_default(), book)
 	assert_str(commands.execute("quest")).is_equal("home_errand: not started")
-	var answer: String = commands.execute("quest set home_errand chain")
+	var answer: String = commands.execute("quest set home_errand herbs")
 	assert_bool(commands.ok).is_true()
-	assert_str(answer).is_equal("home_errand: chain (3/9)")
+	assert_str(answer).is_equal("home_errand: herbs (2/5)")
 	assert_bool(_state.is_set(&"home_fish")).is_true()
-	assert_str(commands.execute("quest")).is_equal("home_errand: chain (3/9)")
+	assert_str(commands.execute("quest")).is_equal("home_errand: herbs (2/5)")
 	commands.execute("quest set home_errand asked")
-	assert_str(commands.execute("quest")).is_equal("home_errand: asked (0/9)")
+	assert_str(commands.execute("quest")).is_equal("home_errand: asked (0/5)")
 	commands.execute("quest set home_errand nope")
 	assert_bool(commands.ok).is_false()
 	commands.execute("quest set nope asked")

@@ -73,7 +73,7 @@ lantern: Herbs. Up the hill, the beds with the wall round them.
 lantern: I can smell the garden from here. Can you?
 
 ~ nudge_chain_1 [on nudge_chain]
-lantern: We haven't said goodnight to the chain. Top of the hill.
+lantern: We haven't said goodnight to the chain.
 
 ~ nudge_chain_2 [on nudge_chain]
 lantern: The chain's waiting. It doesn't mind waiting. But still.

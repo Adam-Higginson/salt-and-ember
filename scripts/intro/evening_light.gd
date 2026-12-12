@@ -13,10 +13,9 @@ extends Node
 ## the break look exactly as they always have. Earlier steps are
 ## [EveningLook]s holding only what they change.
 ##
-## It follows the errand (#297): each errand done moves it on a step, in
-## whatever order they're done ([method step_for]). It listens to the
-## errand's [code]progressed[/code] signal, or with no errand in the scene to
-## the errand's dialogue flags. [method step_to] moves it on by hand.
+## It follows the errand (#297): each thing done moves it on a step, in
+## whatever order ([member step_flags], [method step_for]). [method step_to]
+## moves it on by hand.
 ## Getting into the boat always brings dusk. In a debug build the [ and ]
 ## keys step it back and forth.
 
@@ -50,10 +49,11 @@ const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 @export var start_step: int = -1
 ## Whether the evening follows the errand's progress.
 @export var follow_errand: bool = true
-## The quest it follows (a file in data/quests): the light steps with how many
-## of its stages are done (#327).
-@export_custom(PROPERTY_HINT_NONE, "story:quest")
-var quest: StringName = &"home_errand"
+## The flags it follows: the light steps with how many of them are set, in
+## whatever order. Each is one thing done on the last evening (#465).
+@export var step_flags: Array[StringName] = [
+	&"home_asked", &"home_fish", &"home_herbs", &"home_chain", &"home_bells",
+]
 ## Whether [ and ] step the evening in a debug build (until #297 drives it).
 @export var debug_keys: bool = true
 
@@ -142,7 +142,7 @@ func _ready() -> void:
 	var on_the_jetty: bool = start_step < 0 and first == SUNSET
 	if follow_errand and on_the_jetty:
 		# A restored voyage comes back with some of the round already done.
-		snap_to(step_for(Game.quests.done_count(quest)))
+		snap_to(errand_step())
 	else:
 		snap_to(first)
 	if follow_errand:
@@ -150,8 +150,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if Game.quests.progressed.is_connected(_on_quest_progressed):
-		Game.quests.progressed.disconnect(_on_quest_progressed)
+	if Game.dialogue.flag_changed.is_connected(_on_flag_changed):
+		Game.dialogue.flag_changed.disconnect(_on_flag_changed)
 	# The sky, the sea and the spray share their materials with every scene
 	# that loads them: leave them as they were.
 	if _captured:
@@ -185,11 +185,16 @@ func dusk_step() -> int:
 	return looks.size()
 
 
-## The step for [param steps_done] of the errand's stages (your twin asking,
+## The step for [param steps_done] of [member step_flags] (your twin asking,
 ## then the fish, the herbs and the chain in any order, then the bells; the
 ## stew and the boat come after the last step, so they stay at dusk).
 static func step_for(steps_done: int) -> int:
 	return clampi(steps_done - 1, SUNSET, DUSK)
+
+
+## The step the errand is at now: how many of [member step_flags] are set.
+func errand_step() -> int:
+	return step_for(_steps_done())
 
 
 ## Whether it's dusk now (the lamps lit, the light as built).
@@ -332,12 +337,20 @@ func lanterns() -> Array[Lantern]:
 
 
 func _listen_to_the_errand() -> void:
-	Game.quests.progressed.connect(_on_quest_progressed)
+	Game.dialogue.flag_changed.connect(_on_flag_changed)
 
 
-func _on_quest_progressed(which: Quest, done_count: int) -> void:
-	if which.id == quest:
-		step_to(step_for(done_count))
+func _on_flag_changed(flag: StringName, _value: int) -> void:
+	if flag in step_flags:
+		step_to(errand_step())
+
+
+func _steps_done() -> int:
+	var done: int = 0
+	for flag: StringName in step_flags:
+		if Game.dialogue.is_set(flag):
+			done += 1
+	return done
 
 
 func _reached(step: int) -> void:

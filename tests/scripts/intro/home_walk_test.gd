@@ -14,6 +14,7 @@ var _walk: HomeWalk = null
 
 
 var _stages_before_test: Array[QuestStage] = []
+var _unticked_in_test: Array[Quest] = []
 
 
 func before_test() -> void:
@@ -37,6 +38,9 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	for quest: Quest in _unticked_in_test:
+		quest.holds_the_boat = true
+	_unticked_in_test = []
 	if not _stages_before_test.is_empty():
 		(Game.quests.find(&"home_errand") as Quest).stages = _stages_before_test
 		_stages_before_test = []
@@ -111,10 +115,12 @@ func test_the_boat_says_not_yet_until_the_round_is_done() -> void:
 	assert_int(_walk.phase).is_equal(HomeWalk.Phase.ASHORE)
 	assert_int(heard.size()).is_equal(1)
 	var first: Array = heard[0]
-	assert_array(first).is_equal([&"asked", &"fish", &"herbs", &"chain", &"bells", &"stew"])
+	assert_array(first).contains_exactly_in_any_order(
+			[&"asked", &"fish", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
 	assert_bool(_world.boat.controls_enabled).is_false()
 	Game.dialogue.set_flag(&"home_fish")
-	assert_array(_walk.missing()).is_equal([&"asked", &"herbs", &"chain", &"bells", &"stew"])
+	assert_array(_walk.missing()).contains_exactly_in_any_order(
+			[&"asked", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
 	assert_str(_walk.prompt()).is_equal("Get in the boat")
 
 
@@ -162,7 +168,8 @@ func test_visiting_the_summit_no_longer_stands_in_for_anything() -> void:
 	assert_bool(_walk.at_summit()).is_true()
 	# The stew is real now (#299), so the stand-in leaves it for you to make.
 	assert_bool(_walk.is_ready()).is_false()
-	assert_array(_walk.missing()).is_equal([&"asked", &"bells", &"stew"])
+	assert_array(_walk.missing()).contains_exactly_in_any_order(
+			[&"asked", &"sundown", &"bells", &"stew"])
 	for flag: StringName in [&"home_asked", &"home_bells", &"home_stew"]:
 		Game.dialogue.set_flag(flag)
 	assert_bool(_walk.is_ready()).is_true()
@@ -458,19 +465,39 @@ func test_back_on_his_pole_he_is_his_own_size_again() -> void:
 
 # --- The gate is the quest's (#460) ---------------------------------------------
 
-func test_the_gate_names_a_real_stage_of_a_real_quest() -> void:
+func test_the_gate_as_shipped_has_nothing_wrong_with_it() -> void:
 	assert_array(_walk.gate_problems()).is_empty()
 
 
-func test_a_mistyped_gate_stage_is_reported_and_opens_the_boat() -> void:
-	_walk.gate_stage = &"bote"
+func test_the_boat_waits_for_supper_the_chain_and_the_bells_only() -> void:
+	var holding: Array[StringName] = []
+	for quest: Quest in Game.quests.all():
+		if quest.holds_the_boat:
+			holding.append(quest.id)
+	assert_array(holding).contains_exactly_in_any_order(
+			[&"home_errand", &"home_chain_round", &"home_before_bells"])
+
+
+func test_a_gate_naming_no_quest_is_reported_and_opens_the_boat() -> void:
+	for quest: Quest in Game.quests.all():
+		if quest.holds_the_boat:
+			_unticked_in_test.append(quest)
+			quest.holds_the_boat = false
 	assert_int(_walk.gate_problems().size()).is_equal(1)
 	assert_bool(_walk.is_ready()).is_true()
 
 
-func test_a_mistyped_gate_quest_is_reported_and_opens_the_boat() -> void:
-	_walk.gate_quest = &"nothing"
+func test_a_stage_only_boarding_can_do_is_reported_and_does_not_block() -> void:
+	var late: QuestStage = QuestStage.new()
+	late.id = &"late"
+	late.done_when = "home_at_buoy"
+	var stages: Array[QuestStage] = (Game.quests.find(&"home_errand") as Quest).stages.duplicate()
+	stages.append(late)
+	_restage(stages)
 	assert_int(_walk.gate_problems().size()).is_equal(1)
+	assert_str(_walk.gate_problems()[0]).contains("board first")
+	for flag: StringName in ROUND:
+		Game.dialogue.set_flag(flag)
 	assert_bool(_walk.is_ready()).is_true()
 
 
@@ -478,7 +505,7 @@ func test_a_half_made_stage_is_reported_and_does_not_block_the_boat() -> void:
 	var half: QuestStage = QuestStage.new()
 	half.id = &"half"
 	var stages: Array[QuestStage] = (Game.quests.find(&"home_errand") as Quest).stages.duplicate()
-	stages.insert(stages.size() - 3, half)
+	stages.insert(stages.size() - 1, half)
 	_restage(stages)
 	assert_int(_walk.gate_problems().size()).is_equal(1)
 	assert_str(_walk.gate_problems()[0]).contains("half")
@@ -513,7 +540,7 @@ func test_the_boat_waits_when_a_stage_is_added_ahead_of_it() -> void:
 	extra.id = &"lamp"
 	extra.done_when = "home_lamp_lit"
 	var stages: Array[QuestStage] = (Game.quests.find(&"home_errand") as Quest).stages.duplicate()
-	stages.insert(stages.size() - 3, extra)
+	stages.insert(stages.size() - 1, extra)
 	_restage(stages)
 	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)

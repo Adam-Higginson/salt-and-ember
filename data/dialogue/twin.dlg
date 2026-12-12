@@ -23,7 +23,6 @@ twin: Fish and herbs. I'm not asking twice.
 ~ ask_for
 twin: There you are. I've got the pot on and nothing to put in it.
 twin: A fish off the nets, and some herbs from the beds up the hill. Thyme and parsley, not whatever that was last time.
-twin: And if the light holds, come down the ridge way. The long way. Humour me.
 set home_asked
 twin: And if you see my boat...
 -> ask

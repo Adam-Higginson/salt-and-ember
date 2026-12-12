@@ -7,9 +7,9 @@ extends Node
 ## all three are done the bell-ringer rings the sundown bells, your cue to go
 ## back to the cottage (where the stew is #299's).
 ##
-## [b]The order is data now[/b] (#327): the quest in
-## [code]data/quests/home_errand.tres[/code] says what the stages are (asked, fish,
-## herbs, chain, bells, stew, boat), what each one needs, what the lantern
+## [b]The order is data now[/b] (#327): the evening is five quests in
+## [code]data/quests[/code] (#465, listed in docs/gdd/last-evening.md), which say
+## what the stages are, what each one needs, what the lantern
 ## leans to and says, and what the fisherman's fish gives you. Its [member guide]
 ## ([QuestGuide]) moves the lantern's flame. [code]@quest start home_errand[/code]
 ## in home_wake.dlg starts it. Where it's up to is flags
@@ -19,7 +19,7 @@ extends Node
 ## [b]What this does[/b], because it's the island's own and not a quest's:
 ## turns the herbs pickable once your twin has asked, counts the right ones
 ## picked, lets the gardener tease a wrong pick, rings the sundown bells once
-## [member bells_when] holds, the twin's call when you come ashore, and the
+## the Before the Bells quest starts, the twin's call when you come ashore, and the
 ## lantern's few words about all of those ([constant TALK]). The words
 ## are in the islanders' .dlg files, which set the flags
 ## ([code]set home_asked[/code], [code]set home_fish[/code]).
@@ -35,6 +35,9 @@ signal bells_rang
 const GROUP: StringName = &"home_errand"
 ## The lantern's and the islanders' remarks for the errand: a file in data/dialogue.
 const TALK: StringName = &"home_errand"
+## The quest whose Starts When says it is time for the sundown bells (#465):
+## change that condition in the Quest panel.
+const BELLS_QUEST: StringName = &"home_before_bells"
 ## The group the bell tower (#301) is in, whose [code]ring(count)[/code] rings it.
 const BELL_TOWER_GROUP: StringName = &"bell_tower"
 
@@ -57,11 +60,6 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 @export var fisherman: StringName = &"fisherman"
 @export var gardener: StringName = &"gardener"
 @export var bell_ringer: StringName = &"bell_ringer"
-@export_group("Bells")
-## When the sundown bells start: a condition, once the round is done (your twin
-## asked, and the fish, the herbs and the chain).
-@export_custom(PROPERTY_HINT_NONE, "story:condition")
-var bells_when: String = "home_asked and home_fish and home_herbs and home_chain"
 @export_group("Timing")
 ## Seconds after the round is done that the bells start.
 @export var bells_delay: float = 4.0
@@ -166,10 +164,19 @@ func _refresh() -> void:
 	var have_herbs: bool = Game.dialogue.is_set(&"home_herbs")
 	for herb: Gatherable3D in herbs:
 		herb.set_pickable(asked and not have_herbs)
-	if DialogueCondition.holds(bells_when, Game.dialogue) \
+	if _bells_are_due() \
 			and not Game.dialogue.is_set(&"home_bells") and not _bells_ringing \
 			and is_inside_tree():
 		_bells_after_a_moment()
+
+
+# The Before the Bells quest says when: it has started, or its condition holds.
+func _bells_are_due() -> bool:
+	if Game.quests.is_started(BELLS_QUEST):
+		return true
+	var quest: Quest = Game.quests.find(BELLS_QUEST)
+	return quest != null and not quest.starts_when.is_empty() \
+			and DialogueCondition.holds(quest.starts_when, Game.dialogue)
 
 
 func _bells_after_a_moment() -> void:

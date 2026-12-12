@@ -10,8 +10,8 @@
 #   down          you're back on the main path above the jetty
 
 ~ offer [on offer]
-lantern: Your twin said to come down the ridge way, if there was light.
-lantern: They said it like it was nothing. It wasn't nothing. Shall we?
+lantern: Let's go home the long way, while there's light. Just you and me.
+lantern: No errand in it. Nothing to fetch. Shall we?
 
 ~ nudge_ridge_1 [on nudge_ridge]
 lantern: It's this way. Past the high cottage. I think.

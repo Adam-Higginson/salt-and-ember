@@ -15,6 +15,7 @@ var _errand: HomeErrand = null
 
 const NOWHERE: Vector3 = Vector3(1.0e9, 1.0e9, 1.0e9)
 const QUEST: StringName = &"home_errand"
+const LAST_LIGHT: StringName = &"home_last_light"
 const ROUND: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain"]
 
 
@@ -71,9 +72,11 @@ func test_it_can_be_found_and_starts_with_nothing_done() -> void:
 
 func test_progress_is_counted_from_the_flags_and_says_when_it_changes() -> void:
 	var counts: Array[int] = []
-	Game.quests.progressed.connect(func(_quest: Quest, done: int) -> void: counts.append(done))
+	Game.quests.progressed.connect(func(quest: Quest, done: int) -> void:
+			if quest.id == QUEST:
+				counts.append(done))
 	Game.dialogue.set_flag(&"home_asked")
-	Game.dialogue.set_flag(&"home_chain")
+	Game.dialogue.set_flag(&"home_herbs")
 	assert_int(Game.quests.done_count(QUEST)).is_equal(2)
 	assert_array(counts).is_equal([1, 2])
 	# Out of order is fine: the current stage is still the first one not done.
@@ -88,22 +91,22 @@ func test_progress_comes_back_with_a_restored_voyage_and_gives_nothing_again() -
 	assert_bool(_walk.player.toolbar.has_item(&"herring")).is_false()
 
 
-func test_the_row_out_and_the_buoy_are_stages_and_finish_the_errand() -> void:
+func test_the_row_out_and_the_buoy_are_stages_and_finish_the_last_light() -> void:
 	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
 			&"home_bells", &"home_stew"]:
 		Game.dialogue.set_flag(flag)
-	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("boat")
+	assert_str(String(Game.quests.current_stage(LAST_LIGHT).id)).is_equal("boat")
 
 	_walk._finish_boarding()
 	assert_bool(Game.dialogue.is_set(&"home_rowed_out")).is_true()
-	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("row")
+	assert_str(String(Game.quests.current_stage(LAST_LIGHT).id)).is_equal("row")
 	_world._arrive()
 	assert_bool(Game.dialogue.is_set(&"home_at_buoy")).is_true()
-	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("buoy")
-	assert_bool(Game.dialogue.is_set(&"quest.home_errand.done")).is_false()
+	assert_str(String(Game.quests.current_stage(LAST_LIGHT).id)).is_equal("buoy")
+	assert_bool(Game.dialogue.is_set(&"quest.home_last_light.done")).is_false()
 	_world._on_tended()
 	assert_bool(Game.dialogue.is_set(&"home_buoy_tended")).is_true()
-	assert_bool(Game.dialogue.is_set(&"quest.home_errand.done")).is_true()
+	assert_bool(Game.dialogue.is_set(&"quest.home_last_light.done")).is_true()
 
 
 # --- The fish ---------------------------------------------------------------
@@ -227,7 +230,8 @@ func test_the_bells_ring_once_the_round_is_done() -> void:
 	Game.dialogue.set_flag(&"home_herbs")
 	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_bells")).is_true()
-	assert_int(Game.quests.done_count(QUEST)).is_equal(5)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(4)
+	assert_bool(Game.quests.is_done(&"home_before_bells")).is_true()
 	assert_bool(_errand.is_ready_for_stew()).is_true()
 
 
@@ -251,7 +255,7 @@ func test_by_the_time_the_stew_can_start_asked_and_bells_are_both_done() -> void
 	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 	assert_bool(stew.has_everything()).is_true()
 	assert_bool(Game.quests.is_stage_done(QUEST, &"asked")).is_true()
-	assert_bool(Game.quests.is_stage_done(QUEST, &"bells")).is_true()
+	assert_bool(Game.quests.is_stage_done(&"home_before_bells", &"bells")).is_true()
 	Game.dialogue.set_flag(&"home_stew")
 	assert_array(_walk.missing()).is_empty()
 

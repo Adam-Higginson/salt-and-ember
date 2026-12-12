@@ -52,7 +52,7 @@ journal = "Down the east flank to the jetty."
 [resource]
 script = ExtResource("1_quest")
 id = &"home_long_way"
-title = "The long way home"
+title = "One More Adventure"
 journal = "Your twin thought you might like to come down the ridge way tonight."
 priority = 20
 starts_when = "home_chain"
