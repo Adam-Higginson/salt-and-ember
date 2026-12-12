@@ -235,7 +235,13 @@ so.
    has to come after the fade starts: `home_walk`'s `_swap_to_spirit()` shows
    him in the first frames and silently undid an earlier one. He is back at
    the hand-over, so the game is unchanged.
-11. **The fisherman wanders, and he is hidden for the whole film because of
+11. **One cut lands 0.19 seconds late, every time.** The cut out of the bell
+   shot at 128.55 is consistently +0.19; the other ten are within 0.03. It is
+   the only shot with a `@sound` in it (`@sound bell`), which is the first
+   place I would look. It is consistent rather than random, so it is not
+   machine speed, and it could be compensated for by writing 128.36 in the
+   script - but that would be papering over whatever is actually late.
+12. **The fisherman wanders, and he is hidden for the whole film because of
    it.** He walked across the lens of the cottage shot and stood with an arm
    up behind your head in the close-up, and when he was shown again at the bell
    his routine walked him into the front of shot 12, filling a corner. He comes
