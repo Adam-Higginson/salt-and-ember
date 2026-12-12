@@ -399,7 +399,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 11.25),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(37.15, 3.59, 21.56), Vector3(36.59, 3.5, 20.17)]
+"values": [Vector3(37.55, 3.25, 20.9), Vector3(37.1, 3, 20.1)]
 }
 
 [sub_resource type="Animation" id="Animation_cottage_push"]
@@ -1252,9 +1252,9 @@ fov = 50.0
 far = 1200.0
 
 [node name="TwinSeatWide" type="Camera3D" parent="Shots" unique_id=1700000006 groups=["shots"]]
-editor_description = "Shot 6: behind the twins on the grass, the whole sunset in front of them."
-transform = Transform3D(0.927885, -0.021539, 0.372244, 0, 0.99833, 0.057766, -0.372867, -0.0536002, 0.926335, 36.59, 3.5, 20.17)
-fov = 42.0
+editor_description = "Shot 6: close behind you on the grass, the sunset in front of you. You fill the lower third; the sun and the chain are held above you. The clip seat_drift eases it in."
+transform = Transform3D(0.909688, -0.0489332, 0.412399, 0, 0.993034, 0.117828, -0.415292, -0.107187, 0.903351, 37.1, 3, 20.1)
+fov = 36.0
 far = 1200.0
 
 [node name="FaceClose" type="Camera3D" parent="Shots" unique_id=1700000007 groups=["shots"]]
@@ -1264,9 +1264,9 @@ fov = 38.0
 far = 1200.0
 
 [node name="TwinArrives" type="Camera3D" parent="Shots" unique_id=1700000008 groups=["shots"]]
-editor_description = "Shot 8: over your shoulder as your twin comes down the path."
-transform = Transform3D(0.366525, -0.155188, 0.917375, 0, 0.985992, 0.166795, -0.930408, -0.0611346, 0.36139, 37.6, 2.8, 18.4)
-fov = 50.0
+editor_description = "Shot 8: from behind and above on the grass, the sun dead ahead over the water. Your twin walks in past the lens from the right and stops at your left, so both of you and the whole sunset are in frame."
+transform = Transform3D(0.942428, -0.0502545, 0.330612, 0, 0.988644, 0.150278, -0.33441, -0.141626, 0.931725, 36.8, 3.4, 21.2)
+fov = 36.0
 far = 1200.0
 
 [node name="TogetherTwoShot" type="Camera3D" parent="Shots" unique_id=1700000009 groups=["shots"]]
@@ -1303,12 +1303,12 @@ transform = Transform3D(0.472284, -0.0369405, 0.880672, 0, 0.999121, 0.0419089, 
 
 [node name="cine_path" type="Marker3D" parent="CinematicMarks" unique_id=1700001003 groups=["marks"]]
 editor_description = "Where your twin waits out of sight before they come along to you."
-transform = Transform3D(0.494361, -0.0323031, 0.868656, 0, 0.999309, 0.0371618, -0.869257, -0.0183713, 0.494019, 36.9, 1.6, 20.4)
+transform = Transform3D(0.874893, 0, 0.484316, 0, 1, 0, -0.484316, 0, 0.874893, 38.5, 1.6, 22.8)
 
 [node name="cine_stand" type="Marker3D" parent="CinematicMarks" unique_id=1700001004 groups=["marks"]]
 editor_description = "Where your twin stops when they reach you: just along the grass from
      where you are sitting, facing you, before they sit down beside you. Keep
      it clear of cine_seat - a walk that runs into someone stops there."
-transform = Transform3D(0.480666, -0.0349151, 0.876208, 0, 0.999207, 0.0398163, -0.876904, -0.0191384, 0.480285, 35.3, 1.6, 18.3)
+transform = Transform3D(0.447214, 0.0399601, -0.893534, 0, 0.999001, 0.0446767, 0.894427, -0.01998, 0.446767, 34.4, 1.65, 17.7)
 
 [editable path="Rowboat"]

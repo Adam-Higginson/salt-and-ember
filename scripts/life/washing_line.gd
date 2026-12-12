@@ -9,11 +9,19 @@ extends Node3D
 ## starts (the line and the cloth are then hung from the poles' tops). With no
 ## terrain, as in a test, they stand at the heights given.
 
-## The pieces' colours: natural linen and faded dyes.
+## The pieces' colours: faded dyes and sun-bleached linen. None is near white:
+## in the opening film one pale piece hung square to the camera read as a blank
+## sign waiting for its art (#438).
 const CLOTH_COLOURS: Array[Color] = [
-	Color(0.9, 0.88, 0.8), Color(0.5, 0.6, 0.68), Color(0.8, 0.65, 0.35),
-	Color(0.92, 0.9, 0.84), Color(0.5, 0.6, 0.68),
+	Color(0.84, 0.7, 0.52), Color(0.5, 0.6, 0.68), Color(0.8, 0.65, 0.35),
+	Color(0.74, 0.5, 0.44), Color(0.5, 0.6, 0.68),
 ]
+## The hem of each piece is this much darker than its body, and this share of
+## its height: a band of weave, so no piece is one flat colour.
+const HEM_SHADE: float = 0.78
+const HEM_SHARE: float = 0.14
+## How many pixels tall the hem texture is (it is one pixel wide).
+const HEM_PIXELS: int = 24
 const POLE_HEIGHT: float = 2.4
 ## How far the line sags in the middle, in metres.
 const SAG: float = 0.14
@@ -214,5 +222,17 @@ func _material(colour: Color, two_sided: bool) -> StandardMaterial3D:
 	material.albedo_color = colour
 	material.roughness = 1.0
 	if two_sided:
+		material.albedo_texture = _hem_texture()
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
+
+
+## A one-pixel-wide strip, white with a darker band at the bottom: it tints to
+## the cloth's colour and gives each piece a hem.
+static func _hem_texture() -> ImageTexture:
+	var image: Image = Image.create(1, HEM_PIXELS, false, Image.FORMAT_RGB8)
+	var hem_rows: int = int(float(HEM_PIXELS) * HEM_SHARE)
+	for row: int in HEM_PIXELS:
+		var shade: float = HEM_SHADE if row >= HEM_PIXELS - hem_rows else 1.0
+		image.set_pixel(0, row, Color(shade, shade, shade))
+	return ImageTexture.create_from_image(image)

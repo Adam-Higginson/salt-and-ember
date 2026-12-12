@@ -610,6 +610,14 @@ twin: Evening.                   someone speaks
                                  (or auto); how strongly (0 to 1); seconds to get there
 @gaze twin player 0.2            the eyes look at someone, a mark, or ahead
 @blink twin                      a blink
+@evening dusk                    the home island's evening light for this cutscene
+                                 (a look's label, or dusk); it goes back to the
+                                 errand's own light when the cutscene ends
+@evening errand 3.5              hand the light back early: ease it over 3.5
+                                 seconds to the step the errand is at. Unlike
+                                 the evening itself, this can ease back to an
+                                 earlier, paler step, so a dusk film can melt
+                                 into the sunset the player starts in
 set home_fish                    set a flag
 ? home_fish                      the next line only runs if this holds
 - (Ask about the tide) -> tide   a reply the player can pick

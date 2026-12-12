@@ -169,48 +169,45 @@ and your twin rather than given to a logo.
 Everything here was seen, not assumed. Where a thing was not checked, it says
 so.
 
-**Things I would fix next, in the order they hurt:**
+**The seven faults the first cut left, and what #438 did about them:**
 
-1. **Shot 8, your twin arriving, was the weakest shot and was re-staged.** It
-   used to look up a flight of stone steps hemmed in by grass: no sea, no sky,
-   and your twin a small figure with their back to us. Seven framings were
-   rendered before this one. Your twin now walks along the open grass instead
-   of up the steps, and the shot holds both of you - them standing at the left,
-   you sitting and looking out, the sea and the cliff beyond. What it still
-   lacks is the sun itself: swinging far enough left to hold both of you swings
-   it out of frame, and pulling back far enough to get it brings the fisherman
-   into the foreground with his arm up. That is the compromise; it is the one
-   shot I would look at again first.
-2. **You are small in shot 6.** The camera is far enough back to hold the whole
-   sunset, which is the point of the shot, but it leaves you as a figure at the
-   bottom of the frame rather than the subject.
-3. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
-   way forward, which looks thoughtful in the side-on close-up of shot 7 and
-   looks slumped in the wider shots 6 and 9.
-4. **The fisherman wanders, and he is hidden for three shots because of it.**
+1. **Shot 8 (your twin arriving): fixed.** The camera now stands behind and above
+   you on the grass with the sun dead ahead; your twin starts further back
+   (`cine_path`), walks in past the lens and stops at your left
+   (`cine_stand`). Both of you, the sun, the chain and the lanterns are in
+   frame and the fisherman is not. Six framings were rendered against the old
+   one; the low ones sat inside the flower beds, so the camera is held up at
+   3.4 m.
+2. **You are small in shot 6: fixed.** The camera is now about three metres
+   behind you with a 36-degree lens and eases in (`seat_drift`); you fill the
+   lower third, the lantern post anchors the right, the sky and chain are above.
+3. **The sitting pose reads as hunched: improved, not cured.** The packs have
+   no other seated clip that is quiet (`Sitting_Talking_Loop` gestures), so your
+   head is lifted with `@gaze player ahead 0.9` from the first shot. The back is
+   still rounded in the close shots.
+4. **The light at the cut: the jump is gone, the lightness is not.** The film
+   ends in dusk and the errand starts in the paler sunset. `@evening errand 3.5`
+   now eases across the closing glide instead of snapping at the end. The
+   gameplay light itself is unchanged, so the island still ends up paler than
+   the film.
+5. **The pale sky bands: reduced.** `home_dusk_sky.tres` streak cover 0.45 to
+   0.2 and length 6 to 3.5.
+6. **The "white sign": it was the washing** (#442 found this too and its push-in
+   carries it out of frame; #438 also recolours it, so it is right either way). A cream piece of cloth hanging
+   square to the camera on the line by the cottage. The cloths are now faded
+   dyes with a darker hem and none is near white.
+7. **The chain at the waterline: checked, left alone.** Zoomed in, the last
+   links dip under with a foam rim; it reads as going under.
+
+8. **The fisherman wanders, and he is hidden for three shots because of it.**
    He stood just beyond your shoulder in the close-up with an arm raised, which
    read as somebody waving behind your head, so `@hide fisherman` takes him out
    at shot 7 and `@show fisherman` brings him back at shot 10, where the camera
    is up the hill at the bell and nobody sees him reappear. Putting him back
    any earlier dropped him into the middle of shot 9, right above the two of
    you: hiding and showing an islander does not leave them where they were.
-   Shots 7, 8 and 9 therefore have no villagers in them at all.
-5. **The evening gets lighter when the cinematic ends.** The film is staged in
-   a deep magenta dusk and the gameplay that follows is a paler, cooler
-   evening. Nothing is wrong - it is the same evening setting - but the change
-   is visible at the cut, and the cinematic's own light is the prettier of the
-   two.
-6. **The pale diagonal bands across the sky** are the sun's rays. In a still
-   they read as flat streaks rather than light, and they cross most of the
-   film.
-7. **A blank white rectangle hangs at the left of shot 4.** Closer frames show
-   it is washing on a line between two poles, not a sign: a flat white sheet
-   with no texture or sag on it. The push-in now carries it out of frame, but
-   it is there at the start of the shot.
-8. **The chain appears to stop at the waterline.** It does not: it meets the
-   sea at a shallow angle near z -90 and carries on underneath, which the
-   separate chain branch established. In shot 2 it now reads as going under
-   rather than ending, but it is worth a look.
+   Shots 7, 8 and 9 therefore have no villagers in them at all. (Not touched by #438.)
+
 
 **Not done, and why:**
 
