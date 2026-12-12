@@ -205,3 +205,32 @@ func test_a_game_loaded_after_the_stew_is_made_stays_made() -> void:
 	_have_everything()
 	assert_int(_stew.phase).is_equal(StewBeat.Phase.DONE)
 	assert_bool(_stew.door.enabled).is_false()
+
+
+# #455: the stew must finish for a player who walks in carrying what the
+# errand really gives them: their own knife, the herring from the quest, and
+# the thyme and parsley they picked. (The tests above start with an empty
+# toolbar, which could never show a full one.)
+func test_the_stew_finishes_for_a_player_carrying_the_errands_real_items() -> void:
+	_player.toolbar.set_tool(0, _stew.knife)
+	var herring: Item = load("res://data/items/herring.tres") as Item
+	var thyme: Item = load("res://data/items/thyme.tres") as Item
+	var parsley: Item = load("res://data/items/parsley.tres") as Item
+	assert_bool(_player.toolbar.add(ItemInstance.new(herring))).is_true()
+	assert_bool(_player.toolbar.add(ItemInstance.new(thyme))).is_true()
+	assert_bool(_player.toolbar.add(ItemInstance.new(parsley))).is_true()
+
+	await _go_in_to_the_fillet()
+	_cut_the_fish()
+	await physics_ticks(_runner, 5)
+	assert_int(_stew.phase).is_equal(StewBeat.Phase.HERBS)
+	# The pot herbs really arrived in your hands.
+	assert_bool(_player.toolbar.has_item(&"herbs")).is_true()
+
+	assert_bool(_stew.pot.slot.use_with(_player.toolbar)).is_true()
+	await physics_ticks(_runner, 3)
+	_talk().stop()
+	await physics_ticks(_runner, 5)
+
+	assert_int(_stew.phase).is_equal(StewBeat.Phase.DONE)
+	assert_bool(Game.dialogue.is_set(StewBeat.STEW_FLAG)).is_true()

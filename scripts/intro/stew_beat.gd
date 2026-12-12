@@ -182,7 +182,10 @@ func begin_herbs() -> void:
 	if _phase != Phase.FILLET:
 		return
 	_set_phase(Phase.HERBS)
-	player.toolbar.add(ItemInstance.new(herbs))
+	if not player.toolbar.add(ItemInstance.new(herbs)):
+		# Without the herbs in hand the stew can never finish (#455): say so
+		# loudly rather than leave the player stuck in the kitchen.
+		push_error("StewBeat: no free toolbar slot for the pot herbs")
 	_say("Herbs in the pot, then.")
 
 
