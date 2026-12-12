@@ -128,7 +128,6 @@ func _leave_the_chain_to_last() -> void:
 
 func test_the_bells_wait_for_the_knock_and_its_answer() -> void:
 	_leave_the_chain_to_last()
-	var at_first_strike: Array[String] = []
 	var answered_first: Array[bool] = [false]
 	_tower.struck.connect(func(strike: int) -> void:
 		if strike == 0:
@@ -164,6 +163,8 @@ func test_the_bells_ring_even_if_the_knock_never_does() -> void:
 
 func test_the_round_is_not_marked_until_the_peal_is_over() -> void:
 	_tower.peal_gap = 0.4
+	# Shorter than the peal: guessing from it would mark the bells early.
+	_errand.strike_gap = 0.05
 	_errand.ring_bells()
 	await physics_ticks(_runner, 40)
 	assert_bool(_tower.is_ringing()).is_true()
