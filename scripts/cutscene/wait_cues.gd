@@ -100,7 +100,17 @@ func _music_position(seconds: float) -> float:
 	if not playing.has("music"):
 		return -1.0
 	var music: Dictionary = playing["music"]
-	if not music.has("position") or music.get("silent", false):
+	return position_in(music, seconds)
+
+
+## Where [param music], as [method AudioService.now_playing] describes it, has
+## reached, or -1 when it will never reach [param seconds]. Taken apart from
+## the cue so each of those can be tested without a track playing.
+static func position_in(music: Dictionary, seconds: float) -> float:
+	if not music.has("position"):
+		return -1.0
+	var silent: bool = music.get("silent", false)
+	if silent:
 		return -1.0
 	var length: float = music.get("length", 0.0)
 	if length > 0.0 and length < seconds:

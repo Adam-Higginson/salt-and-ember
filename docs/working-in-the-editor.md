@@ -599,6 +599,11 @@ twin: Evening.                   someone speaks
 @music sunset_sit 2.0            start a music track, fading in over 2 seconds
 @sound confirm                   play a sound once
 @wait 1.5                        wait
+@sync 34.7 13.45                 wait until the music is 34.7 seconds into its
+                                 track, so a cut lands on the beat however much
+                                 time the engine has lost; the second number is
+                                 how long to hold when no music is playing, as
+                                 when you play one section on its own
 @walk fisherman some_mark        walk to a mark; the script waits
 @home twin                       hand someone back to their routine
 @mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral

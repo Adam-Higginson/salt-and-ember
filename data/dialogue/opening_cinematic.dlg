@@ -21,8 +21,9 @@
 # Each shot ENDS with "@sync <the second the NEXT cut falls on> <how long this
 # shot holds without music>". @sync waits until the music itself has reached
 # that second of the track, so every cut lands where it was composed to however
-# much time the engine has lost getting there. Measured: each cut lands within
-# five hundredths of a second of its mark.
+# much time the engine has lost getting there. Measured with film.gd
+# --log-cuts: every cut lands within two tenths of a second of its mark, and
+# nine of the eleven within three hundredths.
 #
 # Adding up @waits instead let the picture fall two seconds behind the music by
 # shot 5, three by shot 7 and six by the last shot, because the engine loses a

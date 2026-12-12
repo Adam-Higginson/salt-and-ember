@@ -81,15 +81,45 @@ in a script: the Director workspace you already have is the whole of it.
   `cine_seat` and `cine_seat_twin` are the two places on the grass, `cine_path`
   is where your twin starts walking from, `cine_stand` is where they arrive.
   A mark's blue arrow (−Z) is the way the person faces.
-- **The timing** is `data/dialogue/opening_cinematic.dlg`. Every `@wait` is a
-  musical cut and the comment above it says which second of the track it is.
-- **The camera moves and the title** are timeline clips on the `Moves`
-  AnimationPlayer: `sunset_push_in`, `island_reveal_rise`, `chain_drift`,
-  `seat_drift` and `opening_title`. Open one in the Animation panel to change
-  how far or how slowly it goes.
+- **The timing** is `data/dialogue/opening_cinematic.dlg`. Every shot ends on
+  an `@sync`, which is its cut, and the comment above each shot says which
+  seconds of the track it covers. To make a shot longer, change its `@sync` to
+  the second you want the next cut on. The cue sheet in section 4 is the same
+  list of numbers written out, so change that too or it will go stale.
+- **The camera moves** are timeline clips on the `Moves` AnimationPlayer:
+  `sunset_push_in`, `island_reveal_rise`, `chain_drift` and `seat_drift`. Open
+  one in the Animation panel to change how far or how slowly it goes.
 - **The title lettering** is `Screen/OpeningTitle`. It rests invisible; the
   `opening_title` clip fades it up, holds it and takes it away. Move or resize
-  its `Name` child to move the words.
+  its `Name` child to move the words. That clip is on a player of its own,
+  `Titles`, because an AnimationPlayer plays one clip at a time: while it sat
+  on `Moves` beside the camera moves, bringing the name up stopped the reveal
+  camera rising.
+
+### How closely it actually lands
+
+Measured on the last film, with `film.gd --log-cuts` reading the music's own
+position:
+
+| Cut | Composed for | Landed on | Out by |
+|---|---|---|---|
+| 2 The chain | 21.25 | 21.43 | +0.18 |
+| 3 Island reveal | 34.70 | 34.74 | +0.04 |
+| 4 Details of home | 54.45 | 54.45 | 0.00 |
+| 5 Island life | 64.00 | 64.02 | +0.02 |
+| 6 Our protagonist | 77.75 | 77.77 | +0.02 |
+| 7 Stillness | 89.00 | 89.03 | +0.03 |
+| 8 The twin arrives | 100.35 | 100.43 | +0.08 |
+| 9 Together | 110.25 | 110.25 | 0.00 |
+| 10 The evening bell | 123.60 | 123.62 | +0.02 |
+| 11 The beacon awaits | 128.55 | 128.61 | +0.06 |
+| 12 Time to go | 133.00 | 133.02 | +0.02 |
+
+The hand-back to gameplay at 137.50 is a glide rather than a cut, so the tool
+does not see it as one.
+
+Before `@sync`, the same measurement read +0.0, +2.0, +3.0, +3.1, +3.2 and
++6.0: the picture fell steadily behind the music and never caught up.
 
 ## 4. The cue sheet
 
@@ -125,12 +155,15 @@ so.
 
 **Things I would fix next, in the order they hurt:**
 
-1. **Shot 8, your twin arriving, is the weakest framing in the film.** It looks
-   up a flight of stone steps hemmed in by grass, with no sea and no sky, and
-   your twin reads as a small figure with their back to us. Three framings were
-   tried and this was the best of them; the shot really wants your twin coming
-   along the cliff path against the sunset, which would mean moving the path
-   itself, not the camera.
+1. **Shot 8, your twin arriving, is the weakest shot in the film.** It is an
+   over-the-shoulder from just behind your head, looking up the stone steps,
+   and a lantern post stands in the top left of the frame at close range. Your
+   twin climbs the steps small and mostly side-on, and for a second or two your
+   own head is the largest thing in shot. Three wider framings were rendered
+   first and were worse - all steps and grass, no sea - so this is the best of
+   four, which is not the same as good. The shot really wants your twin coming
+   along the cliff path against the sunset, which means moving the path, not
+   the camera.
 2. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
    way forward, which looks thoughtful in the side-on close-up of shot 7 and
    looks slumped in the wider shots 6 and 9.
@@ -155,6 +188,12 @@ so.
   not worth the night when a numbered contact sheet answers the same question.
   So: there is no video. The contact sheets are real and were produced from
   real playthroughs.
+- **Skipping was read, not played.** If you skip partway through, `ClipCues`
+  jumps every running clip to its end rather than letting it play on, and the
+  title's last key is invisible, so the name should not be left hanging over
+  the game. `@sync` drops out of its wait the moment the script stops holding,
+  so it cannot stall a skip either. That is what the code says; I did not sit
+  and press the button, so treat it as reasoned rather than seen.
 - **No performance pass on the faces beyond gaze, blink and mood.** The twins
   look where they should and smile where they should; nothing is choreographed
   beyond that.
@@ -168,6 +207,11 @@ so.
 | #435 | The great chain painted as dark wet iron, its moss cards dropped | **Merged to `main`** |
 | #434 | Village dressing: bunting, flower clusters, painted pots | Open, CI green, Codex clean; merged into the cinematic branch so you can see it |
 | #436 | The opening cinematic itself: thirteen shots, the title, the cue system work | Open, on branch `cinematic-production` |
+
+Note that **#436 now carries #434's commits**, because the village dressing was
+merged into the cinematic branch so that the film would show the dressed
+village. Merging #436 therefore brings the bunting, the flowers and the pots
+with it; merging #434 first and then #436 gets the same result.
 
 Both #434 and #435 were built by their own sessions, reviewed by Codex until it
 raised nothing, and checked by eye before being taken in. #435 is the only one
@@ -198,6 +242,10 @@ What was found there, so that you know what to expect:
   Both look deliberate and both are yours to publish when you want to. The
   cinematic was composed under `main`'s gold horizon; if you publish the mauve
   one, shot 1 and shot 3 will want another look.
+- `scenes/prototype/intro/home_island.tscn` is touched too, by the village
+  dressing: the bunting, the flower clusters and the painted pots are placed in
+  it. If you have dressed the village yourself since, that file will clash as
+  well.
 - `scenes/prototype/intro/home_waters.tscn` **is** touched by this work and
   could not be avoided: the shot cameras, the marks and the title all live in
   it. Every edit to it is additive - new nodes, new sub-resources, nothing
@@ -217,9 +265,10 @@ In the order I would do them:
    sunset rather than up the steps. This is the one shot I would not ship.
 3. **A sitting pose that reads as resting rather than slumped,** which would
    lift shots 6, 7 and 9 together.
-4. **Give the camera somewhere to be during the two longest holds** - shots 3
-   and 5 both sit still for over thirteen seconds. A drift clip on each, like
-   the four already there, would be half an hour's work in the Director.
+4. **Give the camera somewhere to be during the long holds.** Shot 5 sits
+   still for nearly fourteen seconds, and shot 4 for ten. A drift clip on each,
+   like the four already there, would be half an hour's work in the Director.
+   Shot 3 already rises throughout, which is what the title plays over.
 5. **Then the small things:** the sign on the cottage wall, and whether the
    sun's rays want softening.
 
