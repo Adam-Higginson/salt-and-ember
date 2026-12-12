@@ -117,6 +117,7 @@ var fill_progress: float = -1.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	collision_mask |= IslandPiece.SOLID_LAYER
 	for i: int in mini(start_tools.size(), Toolbar.SLOT_COUNT):
 		toolbar.set_tool(i, start_tools[i])
 	for item: Item in start_items:

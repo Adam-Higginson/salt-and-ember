@@ -172,6 +172,7 @@ func in_sight_of(eye: Vector3) -> bool:
 	if listening != null:
 		exclude.append(listening.get_rid())
 	query.exclude = exclude
+	query.collision_mask &= ~IslandPiece.SOLID_LAYER
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 

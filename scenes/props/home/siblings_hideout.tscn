@@ -30,6 +30,24 @@ rings = 1
 radial_segments = 10
 rings = 5
 
+[sub_resource type="BoxShape3D" id="SolidBackSheet"]
+size = Vector3(4, 2, 0.1)
+
+[sub_resource type="BoxShape3D" id="SolidBackPostL"]
+size = Vector3(0.14, 2.5, 0.14)
+
+[sub_resource type="BoxShape3D" id="SolidBackPostR"]
+size = Vector3(0.14, 2.5, 0.14)
+
+[sub_resource type="BoxShape3D" id="SolidFrontPostL"]
+size = Vector3(0.14, 1.9, 0.14)
+
+[sub_resource type="BoxShape3D" id="SolidFrontPostR"]
+size = Vector3(0.14, 1.9, 0.14)
+
+[sub_resource type="BoxShape3D" id="SolidCrate"]
+size = Vector3(0.54, 0.42, 0.54)
+
 [node name="SiblingsHideout" type="Node3D" unique_id=1821967165]
 editor_description = "The siblings' hideout (#446): a lean-to of driftwood and sailcloth on the high meadow, beside the copse at the island's east edge. Open side +Z (the sea); rotate this node to face yours. Five looks, each a Find (look.dlg hideout_*): the place says what the two of them are to each other, so no speech here does. Everything else is dressing."
 
@@ -370,3 +388,31 @@ mesh = SubResource("CylinderMesh_f36k8")
 transform = Transform3D(0.012, 0, 0, 0, 0.0116435485, -2.177297, 0, 0.0029030629, 8.732661, 0, -0.9, 4.2)
 material_override = ExtResource("11_451h4")
 mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="BackSheet" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -1.66)
+shape = SubResource("SolidBackSheet")
+
+[node name="BackPostL" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, -1.6)
+shape = SubResource("SolidBackPostL")
+
+[node name="BackPostR" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, -1.6)
+shape = SubResource("SolidBackPostR")
+
+[node name="FrontPostL" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.9, 1.1)
+shape = SubResource("SolidFrontPostL")
+
+[node name="FrontPostR" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.9, 1.1)
+shape = SubResource("SolidFrontPostR")
+
+[node name="Crate" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.15, 1)
+shape = SubResource("SolidCrate")

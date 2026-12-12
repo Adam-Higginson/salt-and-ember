@@ -18,6 +18,12 @@ extends Node3D
 ## The group rock pieces (cliffs and boulders) are in, for whatever dresses
 ## the ground round them ([IslandGrime]'s moss).
 const ROCK_GROUP: StringName = &"island_rock"
+## The physics layer of what stands solid on the island (#495). The player
+## collides with it; the camera and sight lines don't, so a trunk beside a
+## path never pulls the view in.
+const SOLID_LAYER: int = 1 << 3
+## How many sides a piece's solid column has.
+const SOLID_SIDES: int = 12
 ## The landmark trees' leafy crowns (#306).
 const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/leaf_card.tres")
 
@@ -46,6 +52,23 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## Whether it stands on the ground (a ledge laid on a cliff's face doesn't).
 @export var on_the_ground: bool = true
 
+@export_group("Solid")
+## The middle (x, z) of the column you bump into, in the model's own units: a
+## tree's trunk or a rock's body. It is as tall as [member model_box].
+@export var solid_middle: Vector2 = Vector2.ZERO
+## Half the column's width (x) and depth (z), in the model's own units. Zero:
+## you walk through it (pebbles, and for now the cliff pieces).
+@export var solid_half: Vector2 = Vector2.ZERO
+## How wide the column still is at its top, as a share of [member solid_half]:
+## 1 is straight, for a trunk. A rock narrows from halfway up, as it does.
+@export_range(0.1, 1.0) var solid_top: float = 1.0
+## Tick to walk through this one piece, where it is in the way.
+@export var walk_through: bool = false:
+	set(value):
+		walk_through = value
+		if is_node_ready():
+			build()
+
 var _meshes: Array[MeshInstance3D] = []
 var _box: AABB = AABB()
 var _is_rock: bool = false
@@ -64,6 +87,7 @@ func _notification(what: int) -> void:
 func build() -> void:
 	Unsaved.clear(self)
 	_meshes.clear()
+	_make_solid()
 	var art: bool = IslandModelStore.has_art and not model.is_empty() \
 			and ResourceLoader.exists(model)
 	var info: IslandModelStore.Info = IslandModelStore.info(model if art else stand_in)
@@ -94,6 +118,37 @@ func build() -> void:
 ## How many meshes are drawn.
 func drawn_count() -> int:
 	return _meshes.size()
+
+
+# A column round [member solid_middle]. Written down per model, never read
+# from the meshes: without the art the island must stop you in the same
+# places. Its points carry the piece's scale and turn, and its body cancels
+# them: physics shapes can't be stretched unevenly.
+func _make_solid() -> void:
+	if walk_through or solid_half.x <= 0.0 or solid_half.y <= 0.0 or not is_inside_tree():
+		return
+	var turned: Basis = global_basis
+	var points: PackedVector3Array = PackedVector3Array()
+	# Rings at the foot, halfway and the top.
+	var rings: Array[Vector2] = [Vector2(model_box.position.y, 1.0),
+			Vector2(model_box.get_center().y, 1.0), Vector2(model_box.end.y, solid_top)]
+	for i: int in SOLID_SIDES:
+		var angle: float = TAU * i / SOLID_SIDES
+		var out: Vector2 = Vector2(cos(angle), sin(angle)) * solid_half
+		for ring: Vector2 in rings:
+			var at: Vector2 = solid_middle + out * ring.y
+			points.append(turned * Vector3(at.x, ring.x, at.y))
+	var column: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	column.points = points
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = column
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Solid"
+	body.collision_layer = SOLID_LAYER
+	body.collision_mask = 0
+	body.transform = Transform3D(turned.inverse(), Vector3.ZERO)
+	body.add_child(shape)
+	Unsaved.keep(self, body)
 
 
 ## Tells the rock's shader where the ground at its foot and its own top are
