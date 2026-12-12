@@ -185,17 +185,25 @@ so.
 3. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
    way forward, which looks thoughtful in the side-on close-up of shot 7 and
    looks slumped in the wider shots 6 and 9.
-4. **The evening gets lighter when the cinematic ends.** The film is staged in
+4. **The fisherman wanders, and he is hidden for three shots because of it.**
+   He stood just beyond your shoulder in the close-up with an arm raised, which
+   read as somebody waving behind your head, so `@hide fisherman` takes him out
+   at shot 7 and `@show fisherman` brings him back at shot 10, where the camera
+   is up the hill at the bell and nobody sees him reappear. Putting him back
+   any earlier dropped him into the middle of shot 9, right above the two of
+   you: hiding and showing an islander does not leave them where they were.
+   Shots 7, 8 and 9 therefore have no villagers in them at all.
+5. **The evening gets lighter when the cinematic ends.** The film is staged in
    a deep magenta dusk and the gameplay that follows is a paler, cooler
    evening. Nothing is wrong - it is the same evening setting - but the change
    is visible at the cut, and the cinematic's own light is the prettier of the
    two.
-5. **The pale diagonal bands across the sky** are the sun's rays. In a still
+6. **The pale diagonal bands across the sky** are the sun's rays. In a still
    they read as flat streaks rather than light, and they cross most of the
    film.
-6. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
+7. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
    a sign waiting for its art.
-7. **The chain appears to stop at the waterline.** It does not: it meets the
+8. **The chain appears to stop at the waterline.** It does not: it meets the
    sea at a shallow angle near z -90 and carries on underneath, which the
    separate chain branch established. In shot 2 it now reads as going under
    rather than ending, but it is worth a look.
@@ -319,8 +327,10 @@ In the order I would do them:
 
 1. **Watch it once, straight through, with the sound on.** Everything below is
    from stills and a cut log. Nothing substitutes for sitting through it.
-2. **Re-stage shot 8** so your twin comes along the cliff path against the
-   sunset rather than up the steps. This is the one shot I would not ship.
+2. **Look at shot 8 again.** It was re-staged twice tonight and is the shot I
+   am least happy with: your twin arrives, the frame holds both of you, but
+   there is no sunset in it. Shot 6's camera has the sun; borrowing its angle
+   is where I would start.
 3. **A sitting pose that reads as resting rather than slumped,** which would
    lift shots 6, 7 and 9 together.
 4. **Give the camera somewhere to be during the long holds.** Shot 5 sits
