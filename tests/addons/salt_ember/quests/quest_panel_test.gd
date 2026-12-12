@@ -107,6 +107,20 @@ func test_an_action_is_added_from_the_picker() -> void:
 	assert_dict(_said(_shown(), "row", "Give Herring")).is_not_empty()
 
 
+func test_the_boat_tick_box_marks_the_quest() -> void:
+	_desk.create_quest("Oil")
+	_panel.refresh()
+	var made: Quest = _desk.quest()
+	var found: Array[Node] = _panel.find_children("*", "CheckBox", true, false).filter(
+			func(node: Node) -> bool: return (node as CheckBox).text == "The boat waits for this" \
+					and not node.is_queued_for_deletion())
+	assert_int(found.size()).is_equal(1)
+	var box: CheckBox = found[0] as CheckBox
+	assert_bool(box.button_pressed).is_false()
+	box.button_pressed = true
+	assert_bool(made.holds_the_boat).is_true()
+
+
 func test_a_new_point_is_listed_and_edited_in_the_panel() -> void:
 	_desk.create_quest("Oil")
 
