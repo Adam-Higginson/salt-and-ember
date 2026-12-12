@@ -6,7 +6,7 @@
 # earlier section isn't playing when you start from a later one: it can't start
 # part-way through a track, so a single shot plays silent. That's expected.
 #
-# EVERY @wait IS A MUSICAL CUT. The times come from measuring the recording
+# EVERY @sync IS A MUSICAL CUT. The times come from measuring the recording
 # (tools/cinematic/analyse_music.py); the whole sheet is in
 # docs/cinematic/production.md. The numbers in the comments are seconds from
 # the start of the track, so you can check a cut against the music: the first
@@ -16,7 +16,20 @@
 # Lines are said with @say, never as plain dialogue cards, because a card waits
 # for a button press and every later cut would drift off the music. @say shows
 # the words for the seconds you give it and carries straight on, so the @wait
-# after it is what holds the shot.
+# after it is what paces the line.
+#
+# Each shot BEGINS with "@sync <the second it cuts on> <how long without music>",
+# written above its @shot line. @sync holds until the music itself has reached
+# that second of the track, so the cut lands where it was composed to however
+# much time the engine has lost getting there. It goes at the top of the
+# section, not the bottom of the one before, because moving between sections
+# costs a couple of seconds of its own; put the sync first and that cost is
+# absorbed by the wait instead of being added to it.
+#
+# Adding up @waits instead let the picture fall three seconds behind the music
+# by the middle and six by the end. The second number is how long to hold when
+# no music is playing, which is what happens when you play one section on its
+# own.
 #
 # The cinematic is composed under the scene's own evening light, so it asks for
 # it by name rather than inheriting whichever step the errand has reached. The
@@ -42,54 +55,56 @@
 @start sunset_push_in
 @anim player Sitting_Idle loop
 @fade in 3.0
-@wait 15.5
 -> the_chain
 
 ~ the_chain
 # Shot 2, 21.25 to 34.70. The colossal chain, low over the water, running away
 # towards the beacon. Over the quietest moment in the piece (24s) and into the
 # build that starts at 25.4.
+@sync 21.25 15.5
 @shot chain_low cut
 @start chain_drift
-@wait 13.45
 -> island_reveal
 
 ~ island_reveal
 # Shot 3, 34.70 to 54.45. The island itself, as the camera rises and pulls back.
 # The build arrives at 44.2: the title starts coming up at 41.0 and takes 3.2
 # seconds, so it is fully there on the climax. It holds, then fades by 54.0.
+@sync 34.70 13.45
 @shot island_reveal cut
 @start island_reveal_rise
-@wait 6.3
+# The title comes up on the music, not on a count: it takes 3.2 seconds to
+# appear and the first climax is at 44.2.
+@sync 41.0 6.3
 @start opening_title
-@wait 13.45
 -> little_details
 
 ~ little_details
 # Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
 # steps, the flowers, the warm window.
+@sync 54.45 13.45
 @shot cottage_details cut
-@wait 9.55
 -> island_life
 
 ~ island_life
 # Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
+@sync 64.00 9.55
 @shot village_evening cut
-@wait 13.75
 -> our_protagonist
 
 ~ our_protagonist
 # Shot 6, 77.75 to 89.00. Behind you on the grass, the whole sunset in front.
 # The music starts to lift at 82.
+@sync 77.75 13.75
 @shot twin_seat_wide cut
 @start seat_drift
-@wait 11.25
 -> stillness
 
 ~ stillness
 # Shot 7, 89.00 to 100.35. Close on your face. The loudest, most beautiful
 # moment in the piece is at 90.1, and it lands here. Your twin calls at 96.5
 # and your eyes go first.
+@sync 89.00 11.25
 @shot face_close cut
 # The twin comes back now, out behind the camera, so they are on their feet at
 # the top of the path ready to walk down in the next shot.
@@ -102,22 +117,22 @@
 @gaze player twin 0.35
 @wait 1.1
 @mood player smile 0.35 0.6
-@wait 2.75
 -> twin_arrives
 
 ~ twin_arrives
 # Shot 8, 100.35 to 110.25. Over your shoulder as your twin comes down the path.
+@sync 100.35 2.75
 @shot twin_arrives cut
 @send twin cine_stand
 @mood twin smile 0.6 0.8
 @wait 1.2
 @say twin 2.6 Stew's on. You're wanted.
-@wait 8.7
 -> together
 
 ~ together
 # Shot 9, 110.25 to 123.60. The two of them, the sea behind. The second peak is
 # at 113.6 and the hardest note in the piece at 118.6, under the teasing.
+@sync 110.25 8.7
 @shot together_two_shot cut
 @place twin cine_seat_twin
 @anim twin Sitting_Enter hold
@@ -133,34 +148,33 @@
 @wait 3.3
 @mood player smile 0.55 0.5
 @say player 2.2 ...Four of them.
-@wait 2.35
 -> evening_bell
 
 ~ evening_bell
 # Shot 10, 123.60 to 128.55. The bell against the evening sky, on the last loud
 # moment of the piece.
+@sync 123.60 2.35
 @shot bell_close cut
 @sound bell
-@wait 4.95
 -> beacon_awaits
 
 ~ beacon_awaits
 # Shot 11, 128.55 to 133.00. The beacon, far out, waiting. The music resolves.
+@sync 128.55 4.95
 @shot beacon_far cut
 @gaze player ahead 0.5
 @gaze twin ahead 0.5
-@wait 4.45
 -> time_to_go
 
 ~ time_to_go
 # Shot 12, 133.00 to 137.50. Your twin stands and calls you on. The music has
 # gone by now; this plays into the quiet.
+@sync 133.00 4.45
 @shot time_to_go cut
 @anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
 @wait 1.0
 @say twin 2.6 Come on. It'll be dark soon.
-@wait 3.5
 -> gameplay
 
 ~ gameplay
@@ -168,6 +182,7 @@
 # island is yours to walk around. @shot free hands the camera back with a glide;
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
+@sync 137.50 3.5
 @anim player Sitting_Exit
 @send twin home
 @shot free

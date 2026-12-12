@@ -3,6 +3,10 @@ extends CueHandler
 ## Pauses in a cutscene. [code]@wait 1.5[/code] holds the script for that
 ## many seconds. [code]@wait_for interact[/code] holds it until the player
 ## presses Interact, however long that takes: the scene waits for them.
+## [code]@sync 34.70 13.45[/code] holds until the music is that far into its
+## track, so the next cut lands where it was composed to rather than wherever
+## the waits before it have drifted to. The second number is how long to hold
+## instead when no music is playing.
 ## [code]@wait_for any[/code] waits for any key or button at all (a title
 ## screen). Words after either are shown as a prompt while it waits:
 ## [code]@wait_for interact Take his hand[/code]. While it waits for any
@@ -23,7 +27,7 @@ var _pressed: bool = false
 
 
 func cues() -> Array[StringName]:
-	return [&"wait", &"wait_for"]
+	return [&"wait", &"sync", &"wait_for"]
 
 
 func _input(event: InputEvent) -> void:
@@ -39,6 +43,11 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	var held: int = hold()
 	if cue == &"wait":
 		await pause(args[0].to_float(), held)
+		release(held)
+		return
+	if cue == &"sync":
+		var fallback: float = args[1].to_float() if args.size() > 1 else 0.0
+		await _sync_to(args[0].to_float(), fallback, held)
 		release(held)
 		return
 	_pressed = false
@@ -57,6 +66,40 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if on_title and is_instance_valid(build_tag):
 		build_tag.hide_tag()
 	release(held)
+
+
+## Holds until the music is [param seconds] into its track.
+##
+## A cut timed by adding up waits drifts: the engine loses a moment to a hitch
+## whenever a shot jumps somewhere new, and the waits that follow know nothing
+## about it, so by the end of a long cutscene the picture can be seconds behind
+## the music it was cut to. Pinning the start of each shot to the track instead
+## means a lost moment costs that one shot and nothing after it.
+##
+## It returns at once when the music is already past that point, so a shot is
+## never held back. With no music playing it holds for [param fallback]
+## instead, which is what happens when one section is played on its own.
+func _sync_to(seconds: float, fallback: float, held: int) -> void:
+	while is_holding(held) and is_inside_tree():
+		var at: float = _music_position()
+		if at < 0.0:
+			await pause(fallback, held)
+			return
+		if at >= seconds:
+			return
+		await get_tree().physics_frame
+
+
+## How far into its track the music is, or -1 when none is playing.
+func _music_position() -> float:
+	var playing: Dictionary = Audio.now_playing()
+	if not playing.has("music"):
+		return -1.0
+	var music: Dictionary = playing["music"]
+	if not music.has("position"):
+		return -1.0
+	var at: float = music["position"]
+	return at
 
 
 func _on_pressed_while_held() -> void:

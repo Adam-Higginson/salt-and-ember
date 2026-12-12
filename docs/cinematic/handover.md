@@ -10,11 +10,54 @@ The production backlog and the reasoning behind every timing are in
 
 ## 1. How to watch it
 
-TO BE FILLED IN
+The quickest way, in the editor:
+
+1. Open `scenes/prototype/intro/home_waters.tscn`.
+2. Go to the **Story** tab, pick the moment **Home: opening cinematic (draft)**
+   and play it. It runs about two and a half minutes and hands you the island
+   at the end.
+
+To jump to one shot, open `data/dialogue/opening_cinematic.dlg` in the Script
+panel, put the cursor in a section and use **Play this section**. The music
+cannot be started part-way through a track, so a single section plays silent
+and holds each shot for the fallback time written on its `@sync` line. That is
+expected, not a fault.
+
+To get the pictures out of it without watching, there is a tool:
+
+```
+C:/Godot/godot.exe --path . res://tools/cinematic/film.tscn -- \
+    --scene res://scenes/prototype/intro/home_waters.tscn \
+    --beat res://data/beats/opening_cinematic.tres \
+    --size 1280x720 --log-cuts \
+    --at "6,16,24,30,36,42,46,50,54,58,62,67,72,79,84,90,94,99,103,108,112,117,121,126,130,134,139,143" \
+    --out <a folder outside the repo>
+```
+
+then
+
+```
+python tools/cinematic/contact_sheet.py <that folder> <out.png> \
+    --cue tools/cinematic/cues.txt
+```
+
+`--log-cuts` prints which second of the music each cut lands on, which is how
+the timing in this document was checked.
 
 ## 2. What is in it
 
-TO BE FILLED IN
+Thirteen shots, in order: the beacon at sunset; the colossal chain running away
+over the water; the island revealed as the camera rises, with the game's name
+over it; the small details of home; the village on the hill; you on the grass
+with the whole sunset in front of you; a close moment of stillness; your twin
+coming down the path; the two of you together, teasing; the evening bell; the
+beacon far out, waiting; your twin standing and calling you on; and then the
+camera glides back into yours and the island is yours to walk around.
+
+The whole of it is built out of the Director workspace you already have:
+cameras in a group, marks, a `.dlg` script, and timeline clips. No part of the
+opening is written into a script of its own, and nothing new was built to hold
+it except one cue, `@sync`, which is explained in section 5.
 
 ## 3. Where each shot lives, and how to change it
 
