@@ -170,9 +170,6 @@
 # Shot 10, 123.60 to 128.55. The bell against the evening sky, on the last loud
 # moment of the piece.
 @shot bell_close cut
-# The fisherman comes back here, where the camera is up the hill looking at the
-# bell and he is nowhere near the frame.
-@show fisherman
 @sound bell
 @sync 128.55 4.95
 -> beacon_awaits
@@ -204,6 +201,10 @@
 # light across the glide rather than letting it snap when the cutscene ends.
 @evening errand 3.5
 @home gardener
+# The fisherman and the lantern spirit both come back here, at the hand-over,
+# not during the film. His routine walked him into the front of shot 12 when
+# he was shown at the bell, filling a corner of the frame.
+@show fisherman
 @show lantern
 @shot free
 @wait 1.8

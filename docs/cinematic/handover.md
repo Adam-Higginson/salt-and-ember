@@ -203,13 +203,14 @@ so.
    December you chose standing instead, so the pose and that gaze are gone. A
    real sitting animation would need buying, and shots 6 to 9 would then want
    re-staging around it.
-3. **Shot 8, your twin arriving, is still the shot I am least happy with.** It
-   has been through a dozen framings across two branches. It holds both of you
-   with the sea behind, but it is not the over-the-shoulder the art-direction
-   brief asks for, and it reads as a camera put somewhere rather than a shot
-   composed. It is the first thing I would look at. #438's framing of it, from
-   behind and above with the sun dead ahead, is in the history of this file
-   and is worth comparing against.
+3. **Shot 8, your twin arriving, is #438's framing, not this branch's.** Both
+   were filmed side by side after the merge. #438's - from behind and above,
+   the sun dead ahead over the water, your twin walking in past the lens from
+   the right - puts the sun in frame and reads as a composed shot; the one
+   from this branch stood off their path and had neither. It is still not the
+   over-the-shoulder the art-direction brief asks for, which would want the
+   near shoulder in the foreground, but it is the best of the dozen framings
+   the two branches tried.
 4. **Shot 6 holds you as its subject now.** The camera is close behind you and
    eases in (`seat_drift`); you fill the lower third, the lantern post anchors
    the right, the sky and chain are above.
@@ -234,11 +235,13 @@ so.
    has to come after the fade starts: `home_walk`'s `_swap_to_spirit()` shows
    him in the first frames and silently undid an earlier one. He is back at
    the hand-over, so the game is unchanged.
-11. **The fisherman wanders, and he is hidden from shot 4 to shot 10 because
-   of it.** He walked across the lens of the cottage shot and stood with an arm
-   up behind your head in the close-up. The gardener is placed deliberately for
-   shot 5 (`cine_gardener`), so that shot has someone in it; shots 6 to 9 have
-   no villagers at all.
+11. **The fisherman wanders, and he is hidden for the whole film because of
+   it.** He walked across the lens of the cottage shot and stood with an arm
+   up behind your head in the close-up, and when he was shown again at the bell
+   his routine walked him into the front of shot 12, filling a corner. He comes
+   back at the hand-over now. The gardener is placed deliberately for shot 5
+   (`cine_gardener`), so that shot has someone in it; every other shot of the
+   island has no villagers at all.
 
 **Not done, and why:**
 

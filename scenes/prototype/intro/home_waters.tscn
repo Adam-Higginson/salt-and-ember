@@ -1306,10 +1306,11 @@ far = 1200.0
 attributes = SubResource("Attr_FaceClose")
 
 [node name="TwinArrives" type="Camera3D" parent="Shots" unique_id=1700000008 groups=["shots"]]
-editor_description = "Shot 8: your twin comes along the grass to you, the sea behind you both.
-     The camera stands off their path so they walk into the frame."
-transform = Transform3D(0.850265, 0.0841494, -0.519584, -0, 0.987138, 0.159872, 0.526355, -0.135934, 0.839329, 34, 3.6, 20.4)
-fov = 32.0
+editor_description = "Shot 8: from behind and above, the sun dead ahead over the water. Your
+     twin walks in past the lens from the right and stops at your left, so both
+     of you and the whole sunset are in frame. This framing is #438's."
+transform = Transform3D(0.94271, -0.0500181, 0.329842, 0, 0.988697, 0.149928, -0.333613, -0.141339, 0.932054, 36.8, 3.4, 21.2)
+fov = 36.0
 far = 1200.0
 
 [node name="TogetherTwoShot" type="Camera3D" parent="Shots" unique_id=1700000009 groups=["shots"]]
