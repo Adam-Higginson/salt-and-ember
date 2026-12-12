@@ -10,7 +10,7 @@ script = ExtResource("2_stage")
 id = &"set_out"
 title = "Take the ridge path"
 done_when = "home_long_out"
-journal = "Your twin said to come down the ridge way, if there was light."
+journal = "Go home the long way, while there's light."
 
 [sub_resource type="Resource" id="Stage_ridge"]
 script = ExtResource("2_stage")
@@ -52,8 +52,8 @@ journal = "Down the east flank to the jetty."
 [resource]
 script = ExtResource("1_quest")
 id = &"home_long_way"
-title = "The long way home"
-journal = "Your twin thought you might like to come down the ridge way tonight."
+title = "One More Adventure"
+journal = "The lantern fancies the ridge way home tonight."
 priority = 20
 starts_when = "home_chain"
 remarks = &"home_long_way"

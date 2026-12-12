@@ -112,7 +112,7 @@ func test_a_requests_quest_stage_replaces_the_presets() -> void:
 			StoryRegistry.load_default(), book)
 	var preset: BeatPreset = BeatPreset.new()
 	preset.quest = &"home_errand"
-	preset.stage = &"chain"
+	preset.stage = &"herbs"
 
 	BeatStarter.settle(preset, commands,
 			LaunchRequest.make(&"any", "", &"home_errand", &"stew"))
@@ -240,9 +240,9 @@ func test_settling_jumps_the_presets_quest_to_its_stage() -> void:
 			StoryRegistry.load_default(), book)
 	var preset: BeatPreset = BeatPreset.new()
 	preset.quest = &"home_errand"
-	preset.stage = &"chain"
+	preset.stage = &"herbs"
 
 	var said: PackedStringArray = BeatStarter.settle(preset, commands)
 
-	assert_str(String(book.current_stage(&"home_errand").id)).is_equal("chain")
-	assert_str(said[0]).contains("chain")
+	assert_str(String(book.current_stage(&"home_errand").id)).is_equal("herbs")
+	assert_str(said[0]).contains("herbs")

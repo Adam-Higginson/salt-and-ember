@@ -41,8 +41,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 1.7, 16.5)
 [node name="Triggers" type="Node3D" parent="."]
 
 [node name="Out" parent="Triggers" instance=ExtResource("1_trigger")]
-editor_description = "Setting out: the head of the ridge path, six metres from the mooring. Opt-in: the lantern leads nowhere until you've walked it."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 39.2, 79)
+editor_description = "Setting out: well down the ridge path, past where the lantern asks, so it takes a real walk to say yes. Opt-in: the lantern leads nowhere until you are here."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 35.2, 91.5)
 id = &"long_way_out"
 requires = &"home_chain"
 done = &"home_long_out"

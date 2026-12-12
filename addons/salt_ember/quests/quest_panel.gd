@@ -263,6 +263,13 @@ func _fill_quest(made: Quest) -> void:
 			document.set_value("Change the priority", made, &"priority", roundi(value)))
 	_appliers.append(priority.apply)
 	_field("Priority", priority)
+	var holds: CheckBox = CheckBox.new()
+	holds.text = "The boat waits for this"
+	holds.button_pressed = made.holds_the_boat
+	holds.tooltip_text = "You can't row out until every stage is done."
+	holds.toggled.connect(func(on: bool) -> void:
+			document.set_value("Change what the boat waits for", made, &"holds_the_boat", on))
+	_field("Boat", holds)
 	_show_advanced(made, &"starts_when", "Quest id: %s" % made.id)
 
 

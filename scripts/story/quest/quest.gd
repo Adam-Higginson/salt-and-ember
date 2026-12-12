@@ -27,6 +27,9 @@ const FLAG_FAMILY: String = "quest"
 @export_multiline var journal: String = ""
 ## When several quests are going, the lantern follows the highest number.
 @export var priority: int = 0
+## Whether the boat waits for this quest (#465): every stage must be done before
+## you can row out. A stage with no condition is skipped, so it can't lock you in.
+@export var holds_the_boat: bool = false
 ## Starts the quest by itself when this holds (a flag or fact condition).
 ## Empty means only [code]@quest start[/code] or the started flag starts it.
 @export var starts_when: String = ""

@@ -212,7 +212,8 @@ func recheck() -> void:
 
 ## A debug jump: makes [param stage_id] the current stage of [param id], going
 ## back or forward, with no actions run. The stages before it become done (their
-## conditions are made true where that is possible), it and the later ones not.
+## conditions are made true where that is possible, as is the quest's own
+## [member Quest.starts_when]), it and the later ones not.
 ## Returns "" or what went wrong.
 func set_stage(id: StringName, stage_id: StringName) -> String:
 	var quest: Quest = find(id)
@@ -223,6 +224,8 @@ func set_stage(id: StringName, stage_id: StringName) -> String:
 	quietly(func() -> void:
 		_dialogue.set_flag(Quest.started_flag(id))
 		_dialogue.clear(Quest.done_flag(id))
+		# What it takes for the quest to have started is part of the story so far.
+		DialogueCondition.satisfy(quest.starts_when, _dialogue)
 		var reached: bool = false
 		for stage: QuestStage in quest.stages:
 			reached = reached or stage.id == stage_id

@@ -104,3 +104,17 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 				as InteractionDetector3D
 		assert_str(detector.interact_prompt()).override_failure_message(
 				"wrong prompt at %s" % find.id).is_equal(find.prompt())
+
+
+# You answer the lantern's "Shall we?" by walking, so a few steps mustn't do it.
+func test_a_few_steps_past_the_offer_is_not_setting_out() -> void:
+	Game.dialogue.set_flag(&"home_chain")
+	var route: Array[Vector3] = _points("Cottage4ToSummit", true)
+	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.5)
+	await physics_ticks(_runner, 30)
+	for i: int in range(1, 5):
+		assert_bool(await walk_to_3d(_runner, player, route[i], 240, 1.6)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_long_out")).is_false()
+	for i: int in range(5, 10):
+		assert_bool(await walk_to_3d(_runner, player, route[i], 240, 1.6)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_long_out")).is_true()

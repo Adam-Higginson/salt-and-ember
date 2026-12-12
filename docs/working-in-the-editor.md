@@ -708,7 +708,11 @@ By hand, or to see what it made:
 
 A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 
-**The boat's gate is the quest (#460).** On the home island the boat takes you once every stage of `home_errand` *before* the stage called `boat` is done. Reorder, add or delete stages ahead of `boat` and the boat follows, with no code. Don't rename the `boat` stage: the `Walk` node's `gate_stage` names it, and the game prints an error at start (and the tests fail) if they disagree, and the boat then opens at once. A stage ahead of `boat` with no `done_when` is also reported and skipped, so a half-made stage never locks the boat.
+**What the boat waits for (#460, #465).** In the Quest panel, a quest has a **The boat waits for this** tick box. On the home island the boat takes you once every stage of every ticked quest is done (Supper, the chain and Before the Bells). Add, reorder or delete stages and the boat follows, with no code. The game prints an error at start, and the tests fail, if no quest is ticked (the boat is then open), or a ticked quest has a stage with no `done_when` or one that only boarding can meet (that stage is skipped, so it never locks the boat).
+
+**When the bells ring** is the **Starts when** of `home_before_bells`.
+
+**Priority** decides who gets the lantern when two quests want it: the higher number. A quest whose current stage has no **Hint Target** gets neither lean nor nudge, so the next one down takes over.
 
 | Field | What it's for |
 |---|---|

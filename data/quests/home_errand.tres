@@ -34,18 +34,10 @@ hint_target = &"gardener"
 nudge = &"nudge_herbs"
 journal = "Thyme and parsley from the gardener's beds."
 
-[sub_resource type="Resource" id="Stage_chain"]
+[sub_resource type="Resource" id="Stage_sundown"]
 script = ExtResource("2_stage")
-id = &"chain"
-done_when = "home_chain"
-hint_target = &"summit_chain"
-nudge = &"nudge_chain"
-journal = "A hand on the great chain at the summit."
-
-[sub_resource type="Resource" id="Stage_bells"]
-script = ExtResource("2_stage")
-id = &"bells"
-done_when = "home_bells"
+id = &"sundown"
+done_when = "home_chain and home_bells"
 journal = "Wait for the sundown bells."
 
 [sub_resource type="Resource" id="Stage_stew"]
@@ -56,30 +48,12 @@ hint_target = &"twin"
 nudge = &"nudge_stew"
 journal = "Back to the cottage for the stew."
 
-[sub_resource type="Resource" id="Stage_boat"]
-script = ExtResource("2_stage")
-id = &"boat"
-hint_target = &"boat"
-done_when = "home_rowed_out"
-journal = "Down to the boat."
-
-[sub_resource type="Resource" id="Stage_row"]
-script = ExtResource("2_stage")
-id = &"row"
-done_when = "home_at_buoy"
-journal = "Row out to the buoy."
-
-[sub_resource type="Resource" id="Stage_buoy"]
-script = ExtResource("2_stage")
-id = &"buoy"
-done_when = "home_buoy_tended"
-journal = "Tend the buoy."
-
 [resource]
 script = ExtResource("1_quest")
 id = &"home_errand"
-title = "The last evening"
-journal = "Your twin's stew wants a fish, herbs, and the round you've done a hundred times."
+title = "Something for Supper"
+journal = "Your twin's stew wants a fish and herbs."
 priority = 10
+holds_the_boat = true
 remarks = &"home_errand"
-stages = Array[ExtResource("2_stage")]([SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_chain"), SubResource("Stage_bells"), SubResource("Stage_stew"), SubResource("Stage_boat"), SubResource("Stage_row"), SubResource("Stage_buoy")])
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_sundown"), SubResource("Stage_stew")])

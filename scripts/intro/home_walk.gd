@@ -10,7 +10,7 @@ extends Node
 ## control, with the free camera and Interact as on the cove; the player's
 ## own [LanternSpirit] takes the lantern over. The boat is the way out, but
 ## only once the evening's round is done: Interact on it says "not yet" until
-## every stage of the quest ahead of [member gate_stage] is done, then you get
+## every stage of the quests marked "The boat waits for this" is done, then you get
 ## in, the lantern goes back on his pole, and the existing rowing beat
 ## ([HomeWaters]) starts.
 ##
@@ -22,8 +22,8 @@ extends Node
 ## [method lantern_pleased] and [method end_flight] from its timeline.
 ##
 ## Built to be extended: each errand (#297 to #301) sets its own flag, and the
-## quest data ([code]data/quests/home_errand.tres[/code]) says which stages
-## the boat waits for (#460), so you change the gate in the Quest panel.
+## quest data says which quests the boat waits for
+## (a tick box in the Quest panel, #460, #465), so you change the gate there.
 ##
 ## [b]The stand-in.[/b] Visiting the mooring on the summit ([member summit])
 ## sets every flag in [member stand_in_flags]. It is empty now, since every
@@ -50,6 +50,8 @@ const NOT_READY: StringName = &"not_ready"
 const VIEW_TALK: StringName = &"home_wake"
 ## How far the player is from the summit mooring to count as having visited it.
 const SUMMIT_REACH: float = 4.0
+## Flags only the row-out sets. A stage waiting for one can't hold the boat.
+const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "home_buoy_tended"]
 
 ## Whether a new game's title is followed by a walk ashore. Off, it ends at
 ## the oars, as it did before #294.
@@ -76,13 +78,6 @@ const SUMMIT_REACH: float = 4.0
 @export var conversation: Conversation
 ## The mooring on the summit: visiting it is the chain-tender's check.
 @export var summit: Node3D
-## The quest that gates the boat (#460).
-@export var gate_quest: StringName = &"home_errand"
-## The boat takes you once every stage of [member gate_quest] ahead of this one
-## is done. Reorder, add or remove stages in the Quest panel and the gate
-## follows. If this names no stage the gate is open (and [method gate_problems]
-## says so), so a slip in the data can never make the evening unwinnable.
-@export var gate_stage: StringName = &"boat"
 ## The flags the stand-in sets on visiting the summit. Empty now: each errand
 ## took its own out as it landed (the fish, the herbs and the chain are
 ## [HomeErrand]'s since #297, the stew is #299's).
@@ -193,46 +188,71 @@ func prompt() -> String:
 	return "Row out" if is_ready() else "Get in the boat"
 
 
-## Whether every stage ahead of [member gate_stage] is done.
+## Whether every stage of every quest the boat waits for is done.
 func is_ready() -> bool:
 	return missing().is_empty()
 
 
-## The stages ahead of [member gate_stage] not done yet. A stage counts as done
-## when the quest marked it or its condition holds now, so it doesn't matter
-## whether the quest has been started (a skipped cutscene, a loaded moment).
-## The gate fails open: no such quest or stage, or a stage with no condition
-## (it could never be done), waits for nothing, and [method gate_problems]
-## says why.
+## The stages not done yet of the quests marked [member Quest.holds_the_boat].
+## A stage counts as done when the quest marked it or its condition holds now,
+## so it doesn't matter whether the quest has been started (a skipped cutscene,
+## a loaded moment). The gate fails open: no quest marked waits for nothing, and
+## a stage that could never be done before boarding (no condition, or one only
+## the row-out can meet) is skipped; [method gate_problems] says why.
 func missing() -> Array[StringName]:
 	var left: Array[StringName] = []
-	var quest: Quest = Game.quests.find(gate_quest)
-	if quest == null or quest.stage(gate_stage) == null:
-		return left
-	for stage: QuestStage in quest.stages_before(gate_stage):
-		if stage.done_when.strip_edges().is_empty():
-			continue
-		if not Game.quests.is_stage_done(gate_quest, stage.id) \
-				and not stage.is_met(Game.dialogue):
-			left.append(stage.id)
+	for quest: Quest in _gate_quests():
+		for stage: QuestStage in quest.stages:
+			if stage == null or _never_before_boarding(stage):
+				continue
+			if not Game.quests.is_stage_done(quest.id, stage.id) \
+					and not stage.is_met(Game.dialogue):
+				left.append(stage.id)
 	return left
 
 
-## What is wrong with the gate: [member gate_quest] or [member gate_stage]
-## isn't in the quest data, or a stage ahead of the gate has no [member
-## QuestStage.done_when] (a half-made stage). Empty when it's fine.
+## What is wrong with the gate: no quest is marked for the boat to wait for, or
+## a stage of one that is has no [member QuestStage.done_when] (a half-made
+## stage) or can only be done once you've boarded. Empty when it's fine.
 func gate_problems() -> Array[String]:
-	var quest: Quest = Game.quests.find(gate_quest)
-	if quest == null:
-		return ["the boat's gate_quest '%s' is not a quest" % gate_quest]
-	if quest.stage(gate_stage) == null:
-		return ["the boat's gate_stage '%s' is not a stage of %s" % [gate_stage, gate_quest]]
+	var quests: Array[Quest] = _gate_quests()
+	if quests.is_empty():
+		return ["no quest is marked 'The boat waits for this', so the boat is open"]
 	var problems: Array[String] = []
-	for stage: QuestStage in quest.stages_before(gate_stage):
-		if stage.done_when.strip_edges().is_empty():
-			problems.append("stage '%s' of %s is ahead of the boat but has no done_when"
-					% [stage.id, gate_quest])
+	for quest: Quest in quests:
+		for stage: QuestStage in quest.stages:
+			if stage == null:
+				continue
+			if stage.done_when.strip_edges().is_empty():
+				problems.append("stage '%s' of %s holds the boat but has no done_when"
+						% [stage.id, quest.id])
+			elif _never_before_boarding(stage):
+				problems.append("stage '%s' of %s holds the boat but needs you to board first"
+						% [stage.id, quest.id])
 	return problems
+
+
+func _gate_quests() -> Array[Quest]:
+	var found: Array[Quest] = []
+	for quest: Quest in Game.quests.all():
+		if quest.holds_the_boat:
+			found.append(quest)
+	return found
+
+
+# A stage nothing but the row-out could finish would shut you out of it.
+func _never_before_boarding(stage: QuestStage) -> bool:
+	var condition: String = stage.done_when.strip_edges()
+	if condition.is_empty():
+		return true
+	# Only a check that fails with the flag unset needs you to have boarded:
+	# "not home_rowed_out" holds on the jetty.
+	for check: String in DialogueCondition.checks_of(condition):
+		for flag: StringName in DialogueCondition.names_in(check):
+			if String(flag) in AFTER_BOARDING \
+					and not DialogueCondition.holds(check, DialogueState.new()):
+				return true
+	return false
 
 
 ## Whether the held view over your shoulder is up (you can't move yet).

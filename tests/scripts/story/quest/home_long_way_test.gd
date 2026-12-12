@@ -6,6 +6,9 @@ extends GameTestSuite
 
 const QUEST_PATH: String = "res://data/quests/home_long_way.tres"
 const ERRAND_PATH: String = "res://data/quests/home_errand.tres"
+## The rest of the evening (#465).
+const OTHER_PATHS: Array[String] = ["res://data/quests/home_chain_round.tres",
+		"res://data/quests/home_before_bells.tres", "res://data/quests/home_last_light.tres"]
 ## Every name the lantern can lean to in the real scene, for a book on its own.
 const HERE: Array[StringName] = [&"twin", &"fisherman", &"gardener", &"summit_chain", &"boat",
 		&"long_way_ridge", &"long_way_lip", &"long_way_jetty"]
@@ -21,7 +24,7 @@ func before_test() -> void:
 	_state = DialogueState.new()
 	_long = load(QUEST_PATH) as Quest
 	_errand = load(ERRAND_PATH) as Quest
-	_book = QuestBook.new(_state, [_errand, _long])
+	_book = QuestBook.new(_state, _evening([_errand, _long]))
 	_book.start(&"home_errand")
 	Game.dialogue.reset()
 	Game.pockets.reset()
@@ -30,6 +33,12 @@ func before_test() -> void:
 func after_test() -> void:
 	Game.dialogue.reset()
 	Game.pockets.reset()
+
+
+func _evening(quests: Array[Quest]) -> Array[Quest]:
+	for path: String in OTHER_PATHS:
+		quests.append(load(path) as Quest)
+	return quests
 
 
 func _resolves(target: StringName) -> bool:
@@ -87,6 +96,13 @@ func test_the_lantern_leans_where_each_stage_points() -> void:
 	assert_bool(_leans_to() == StringName("long_way_jetty")).is_false()
 
 
+func test_touching_the_chain_last_does_not_send_you_up_the_ridge() -> void:
+	_round_done_but_the_stew()
+	assert_str(_stage_id()).is_equal("set_out")
+	# Supper and the bells have nowhere to point, and nor does the long way yet.
+	assert_str(String(_leans_to())).is_equal("")
+
+
 func test_ignoring_the_long_way_leaves_the_errands_lean_alone() -> void:
 	_state.set_flag(&"home_asked")
 	assert_bool(_leans_to() == StringName("fisherman")).is_true()
@@ -105,14 +121,14 @@ func test_ignoring_the_long_way_leaves_the_errands_lean_alone() -> void:
 
 func test_the_evening_finishes_with_or_without_the_long_way() -> void:
 	var alone_state: DialogueState = DialogueState.new()
-	var alone: QuestBook = QuestBook.new(alone_state, [load(ERRAND_PATH) as Quest])
+	var alone: QuestBook = QuestBook.new(alone_state, _evening([load(ERRAND_PATH) as Quest]))
 	alone.start(&"home_errand")
 	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
 			&"home_bells", &"home_stew"]:
 		_state.set_flag(flag)
 		alone_state.set_flag(flag)
 	assert_int(_book.done_count(&"home_errand")).is_equal(alone.done_count(&"home_errand"))
-	assert_str(String(_book.current_stage(&"home_errand").id)).is_equal("boat")
+	assert_str(String(_book.current_stage(&"home_last_light").id)).is_equal("boat")
 	assert_bool(_book.is_done(&"home_long_way")).is_false()
 
 
