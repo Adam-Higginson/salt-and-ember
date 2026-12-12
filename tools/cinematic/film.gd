@@ -25,6 +25,8 @@ extends Node
 ##   --out <folder>          absolute folder for the PNGs, outside the repo
 ##   --size WxH              the size of the pictures (default: the project's)
 ##   --log-cuts              print a CUT line whenever the shot changes
+##   --skip-at <seconds>     press the skip button then, to film what a player
+##                           who skips is left looking at
 ##
 ## Prints one "FILM: <seconds> <path>" line per picture, then "FILM: done".
 ## With --log-cuts it also prints "CUT: at <seconds> music=<seconds> <position>"
@@ -52,6 +54,7 @@ func _run() -> void:
 	var at_text: String = ""
 	var out: String = ""
 	var size: Vector2i = Vector2i.ZERO
+	var skip_at: float = -1.0
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var log_cuts: bool = args.has("--log-cuts")
 	var i: int = 0
@@ -70,6 +73,9 @@ func _run() -> void:
 			"--out":
 				out = next
 				i += 1
+			"--skip-at":
+				skip_at = next.to_float()
+				i += 1
 			"--size":
 				var wh: PackedStringArray = next.split("x")
 				if wh.size() == 2:
@@ -80,7 +86,7 @@ func _run() -> void:
 		push_error("film.gd: --scene, --at and --out are all needed.")
 		get_tree().quit(EXIT_USAGE)
 		return
-	await _film(scene_path, beat_path, _read_times(at_text), out, size, log_cuts)
+	await _film(scene_path, beat_path, _read_times(at_text), out, size, log_cuts, skip_at)
 
 
 ## The times in [param text], written "a,b,c", in order and without repeats.
@@ -95,7 +101,7 @@ func _read_times(text: String) -> PackedFloat32Array:
 
 
 func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
-		out: String, size: Vector2i, log_cuts: bool) -> void:
+		out: String, size: Vector2i, log_cuts: bool, skip_at: float = -1.0) -> void:
 	var packed: PackedScene = load(scene_path) as PackedScene
 	if packed == null:
 		push_error("film.gd: couldn't load %s" % scene_path)
@@ -120,9 +126,14 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 	DirAccess.make_dir_recursive_absolute(out)
 	var next: int = 0
 	var was: Vector3 = Vector3.INF
+	var skipped: bool = skip_at < 0.0
 	while next < times.size():
 		await tree.process_frame
 		var clock: float = float(Time.get_ticks_msec() - started) / 1000.0
+		if not skipped and clock >= skip_at:
+			skipped = true
+			await _press_skip()
+			print("SKIP: at %.2f music=%.2f" % [clock, _music_at(tree)])
 		if log_cuts:
 			var now: Camera3D = tree.root.get_camera_3d()
 			if now != null:
@@ -140,6 +151,21 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 			next += 1
 	print("FILM: done")
 	tree.quit(0)
+
+
+## Holds the button a player would hold to skip a cutscene, so that what
+## skipping leaves behind can be filmed: a clip still playing over the game, a
+## camera that never came back, someone left sitting down.
+##
+## It is a hold, not a press: [constant Conversation.SKIP_HOLD_SECONDS] of it,
+## and a tap does nothing at all.
+func _press_skip() -> void:
+	var until: int = Time.get_ticks_msec() \
+			+ int((Conversation.SKIP_HOLD_SECONDS + 0.4) * 1000.0)
+	Input.action_press(&"skip_cutscene")
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	Input.action_release(&"skip_cutscene")
 
 
 ## How far into the music we are, or -1 when nothing is playing. The cue sheet

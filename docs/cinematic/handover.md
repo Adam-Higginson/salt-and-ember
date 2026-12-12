@@ -45,7 +45,8 @@ python tools/cinematic/contact_sheet.py <that folder> <out.png> \
 ```
 
 `--log-cuts` prints which second of the music each cut lands on, which is how
-the timing in this document was checked.
+the timing in this document was checked. `--skip-at <seconds>` holds the skip
+button at that moment, which is how the skip was checked.
 
 **Where the pictures are.** Two sheets were made from the last film and sent to
 you in the conversation: a contact sheet of all 28 frames with the track second
@@ -184,12 +185,17 @@ so.
 3. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
    way forward, which looks thoughtful in the side-on close-up of shot 7 and
    looks slumped in the wider shots 6 and 9.
-4. **The pale diagonal bands across the sky** are the sun's rays. In a still
+4. **The evening gets lighter when the cinematic ends.** The film is staged in
+   a deep magenta dusk and the gameplay that follows is a paler, cooler
+   evening. Nothing is wrong - it is the same evening setting - but the change
+   is visible at the cut, and the cinematic's own light is the prettier of the
+   two.
+5. **The pale diagonal bands across the sky** are the sun's rays. In a still
    they read as flat streaks rather than light, and they cross most of the
    film.
-5. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
+6. **A blank white rectangle hangs on the cottage wall** through shot 4. It is
    a sign waiting for its art.
-6. **The chain appears to stop at the waterline.** It does not: it meets the
+7. **The chain appears to stop at the waterline.** It does not: it meets the
    sea at a shallow angle near z -90 and carries on underneath, which the
    separate chain branch established. In shot 2 it now reads as going under
    rather than ending, but it is worth a look.
@@ -205,12 +211,17 @@ so.
   not worth the night when a numbered contact sheet answers the same question.
   So: there is no video. The contact sheets are real and were produced from
   real playthroughs.
-- **Skipping was read, not played.** If you skip partway through, `ClipCues`
-  jumps every running clip to its end rather than letting it play on, and the
-  title's last key is invisible, so the name should not be left hanging over
-  the game. `@sync` drops out of its wait the moment the script stops holding,
-  so it cannot stall a skip either. That is what the code says; I did not sit
-  and press the button, so treat it as reasoned rather than seen.
+- **Skipping was played, and it works.** Skipped at 45 seconds, in the middle
+  of the title: five seconds later the name is gone, the HUD is back, both of
+  you are standing, the camera is yours, and your twin says "There you are!
+  Come here a minute." It is the same state the cinematic leaves you in when
+  you watch it all the way through - the two frames are all but identical.
+  `film.gd --skip-at <seconds>` is how that was filmed, and it works on any
+  cutscene.
+
+  Worth knowing: **skipping is a one-second hold, not a press**
+  (`Conversation.SKIP_HOLD_SECONDS`). The first attempt tapped the button and
+  nothing happened at all, which is easy to mistake for a broken skip.
 - **No performance pass on the faces beyond gaze, blink and mood.** The twins
   look where they should and smile where they should; nothing is choreographed
   beyond that.
