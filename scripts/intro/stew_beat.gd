@@ -182,7 +182,10 @@ func begin_herbs() -> void:
 	if _phase != Phase.FILLET:
 		return
 	_set_phase(Phase.HERBS)
-	player.toolbar.add(ItemInstance.new(herbs))
+	if not player.toolbar.add(ItemInstance.new(herbs)):
+		# The beat needs the herbs in hand to finish, so a failed add is worth shouting about
+		# (found while investigating #455, withdrawn).
+		push_error("StewBeat: no free toolbar slot for the pot herbs")
 	_say("Herbs in the pot, then.")
 
 
