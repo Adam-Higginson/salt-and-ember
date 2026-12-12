@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_pot.gd" id="1_pot"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="2_flowers"]
+
+[sub_resource type="StandardMaterial3D" id="Clay"]
+albedo_color = Color(0.7, 0.42, 0.27, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="Body"]
+top_radius = 0.2
+bottom_radius = 0.14
+height = 0.34
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="BandMesh"]
+top_radius = 0.205
+bottom_radius = 0.19
+height = 0.1
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="LipMesh"]
+top_radius = 0.225
+bottom_radius = 0.215
+height = 0.045
+radial_segments = 10
+
+[node name="PaintedPot" type="Node3D"]
+script = ExtResource("1_pot")
+editor_description = "A clay pot with a painted band (PaintedPot): choose Paint (rust, teal, ochre or cream) and, on the FlowerCluster child, which flower it holds. About 0.4 m tall; stands on the ground, a step or a sill."
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.17, 0)
+material_override = SubResource("Clay")
+mesh = SubResource("Body")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.26, 0)
+mesh = SubResource("BandMesh")
+
+[node name="Lip" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.355, 0)
+mesh = SubResource("LipMesh")
+
+[node name="Flowers" parent="." instance=ExtResource("2_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
+kind = 2
+count = 7
+radius = 0.14
+height = 0.38
+follow_ground = false
