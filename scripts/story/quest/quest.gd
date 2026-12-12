@@ -70,6 +70,17 @@ func stage(stage_id: StringName) -> QuestStage:
 	return null
 
 
+## The stages ahead of [param stage_id], in order. All of them if there's no
+## such stage, so a mistyped name can only make a gate harder, never open it.
+func stages_before(stage_id: StringName) -> Array[QuestStage]:
+	var before: Array[QuestStage] = []
+	for found: QuestStage in stages:
+		if found.id == stage_id:
+			break
+		before.append(found)
+	return before
+
+
 ## The flag for this quest's start.
 func started_flag_name() -> StringName:
 	return started_flag(id)

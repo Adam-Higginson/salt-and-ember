@@ -197,7 +197,7 @@ func test_your_twin_waves_as_you_board_once_the_stew_is_made() -> void:
 func test_the_stand_in_leaves_the_stew_to_the_real_thing() -> void:
 	var walk: HomeWalk = _world.get_node(^"Walk") as HomeWalk
 	assert_bool(walk.stand_in_flags.has(&"home_stew")).is_false()
-	assert_bool(walk.required.has(&"home_stew")).is_true()
+	assert_bool(walk.missing().has(&"stew")).is_true()
 
 
 func test_a_game_loaded_after_the_stew_is_made_stays_made() -> void:

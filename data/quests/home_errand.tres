@@ -67,7 +67,6 @@ journal = "Down to the boat."
 script = ExtResource("2_stage")
 id = &"row"
 done_when = "home_at_buoy"
-hint_target = &"buoy"
 journal = "Row out to the buoy."
 
 [sub_resource type="Resource" id="Stage_buoy"]
