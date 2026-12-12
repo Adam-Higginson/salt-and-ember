@@ -172,6 +172,7 @@ func check_everything() -> void:
 	check_audio()
 	# After the scenes, which say what marks there are.
 	check_quests()
+	check_shops()
 	check_beats()
 	for id: StringName in DialogueLibrary.all_ids():
 		var path: String = "%s/%s%s" % [DIALOGUE_FOLDER, id, DialogueLibrary.ENDING]
@@ -305,6 +306,23 @@ func check_quest(quest: Quest, place: String) -> void:
 			_check_quest_flag(name, place)
 	for action: QuestAction in actions:
 		_note_action(action, place)
+
+
+## Checks every shop saved in data/shops ([method Shop.problems]) and notes the
+## flags each reads and sets, so they aren't reported as unused.
+func check_shops() -> void:
+	for shop: Shop in Shop.load_all():
+		var place: String = "%s/%s.tres" % [Shop.FOLDER, shop.id]
+		for message: String in shop.problems(registry):
+			_add(Severity.ERROR, &"shop", place, message)
+		for row: ShopStock in shop.stock:
+			if row == null:
+				continue
+			for name: StringName in DialogueCondition.names_in(row.requires):
+				_reads[name] = true
+			for action: QuestAction in row.on_bought:
+				if action != null:
+					_note_action(action, place)
 
 
 # Notes the flag an action sets, so it isn't reported as unused.

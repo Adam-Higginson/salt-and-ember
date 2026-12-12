@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/shop/shop_counter.gd" id="1_counter"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_reach"]
+
+[sub_resource type="BoxShape3D" id="Reach"]
+size = Vector3(2.4, 1.8, 1.6)
+
+[node name="ShopCounter" type="Node3D"]
+editor_description = "A shop counter (ShopCounter): set its Shop (a file in data/shops) and Interact opens the shop. Move it to where the shopkeeper stands."
+script = ExtResource("1_counter")
+
+[node name="Reach" type="Area3D" parent="."]
+script = ExtResource("2_reach")
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("Reach")

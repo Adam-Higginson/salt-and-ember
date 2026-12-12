@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="1_counter"]
+[ext_resource type="Resource" path="res://data/shops/general_store.tres" id="2_shop"]
+[ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="3_speaker"]
+[ext_resource type="Script" path="res://ui/purse_chip.gd" id="4_chip"]
+
+[sub_resource type="BoxMesh" id="WallMesh"]
+size = Vector3(5.0, 3.0, 0.3)
+
+[sub_resource type="BoxMesh" id="CounterMesh"]
+size = Vector3(3.2, 1.0, 0.9)
+
+[sub_resource type="BoxMesh" id="RoofMesh"]
+size = Vector3(5.6, 0.2, 2.8)
+
+[sub_resource type="BoxMesh" id="SignMesh"]
+size = Vector3(2.0, 0.5, 0.08)
+
+[sub_resource type="BoxMesh" id="PostMesh"]
+size = Vector3(0.2, 2.4, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Plaster"]
+albedo_color = Color(0.86, 0.8, 0.66, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.5, 0.34, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Awning"]
+albedo_color = Color(0.7, 0.3, 0.26, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Sign"]
+albedo_color = Color(0.93, 0.74, 0.35, 1)
+roughness = 1.0
+
+[node name="HomeShops" type="Node3D"]
+editor_description = "The home island's general store (a greybox shopfront). Self-contained: instance this scene into the island and move the root to where the shop stands. Its ShopCounter runs data/shops/general_store.tres; change the shop in the Inspector to sell something else."
+
+[node name="Shopfront" type="Node3D" parent="."]
+editor_description = "Greybox shopfront: back wall, counter, awning on two posts, a sign. Replace with art later; the ShopCounter is what matters."
+
+[node name="BackWall" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.6)
+material_override = SubResource("Plaster")
+mesh = SubResource("WallMesh")
+
+[node name="Counter" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.3)
+material_override = SubResource("Wood")
+mesh = SubResource("CounterMesh")
+
+[node name="Awning" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(1, 0, 0, 0, 0.9, -0.2, 0, 0.2, 0.9, 0, 2.7, -0.2)
+material_override = SubResource("Awning")
+mesh = SubResource("RoofMesh")
+
+[node name="PostLeft" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.2, 1.0)
+material_override = SubResource("Wood")
+mesh = SubResource("PostMesh")
+
+[node name="PostRight" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.2, 1.0)
+material_override = SubResource("Wood")
+mesh = SubResource("PostMesh")
+
+[node name="Sign" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.9)
+material_override = SubResource("Sign")
+mesh = SubResource("SignMesh")
+
+[node name="Counter3D" parent="." instance=ExtResource("1_counter")]
+editor_description = "The shop counter. Facing it, Interact opens the General Store."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.9)
+shop = ExtResource("2_shop")
+prompt = "Browse the shelves"
+
+[node name="Voice" type="Marker3D" parent="."]
+editor_description = "Where the shopkeeper's words appear."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, -0.6)
+script = ExtResource("3_speaker")
+who = &"shopkeeper"
+
+[node name="PurseChip" type="CanvasLayer" parent="."]
+editor_description = "Shows the purse at the top right when the coins change (PurseChip). Delete this if the island already has one."
+script = ExtResource("4_chip")
