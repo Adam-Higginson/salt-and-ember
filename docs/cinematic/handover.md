@@ -91,8 +91,9 @@ in a script: the Director workspace you already have is the whole of it.
   Animation panel instead. Each clip ends on the camera's own authored
   position, so what you see in the Inspector is where that shot settles.
 - **The marks** are `Marker3D` nodes under `CinematicMarks`, in group `marks`.
-  `cine_seat` and `cine_seat_twin` are the two places on the grass, `cine_path`
-  is where your twin starts walking from, `cine_stand` is where they arrive.
+  `cine_lookout` and `cine_lookout_twin` are the two places on the grass,
+  `cine_path` is where your twin starts walking from, `cine_stand` is where
+  they arrive.
   Moving `cine_stand` moves where your twin ends up in shot 8, which is the
   quickest way to change that shot.
   A mark's blue arrow (−Z) is the way the person faces.
@@ -137,6 +138,25 @@ does not see it as one.
 Before `@sync`, the same measurement read +0.0, +2.0, +3.0, +3.1, +3.2 and
 +6.0: the picture fell steadily behind the music and never caught up.
 
+### The lenses
+
+Field of view in the Inspector, vertical degrees. Lower is a longer lens.
+
+| Shot | Fov | Why |
+|---|---|---|
+| 1 Beacon at sunset | 26 | the beacon large, the sun large behind it |
+| 2 The colossal chain | 38 | the links pile up on each other |
+| 3 Island reveal | 44 | the widest in the film, because the title sits in it |
+| 4 Details of home | 32 | close without distorting the doorway |
+| 5 Island life | 36 | the village stacked up the hill |
+| 6 Our protagonist | 30 | you small, the sun big |
+| 7 A moment of stillness | 26 | far enough back that a face is not bent |
+| 8 The twin arrives | 32 | |
+| 9 Together | 32 | a two-shot that holds both faces |
+| 10 The evening bell | 26 | |
+| 11 The beacon awaits | 18 | the longest lens here; the islands loom |
+| 12 Time to go | 36 | |
+
 ## 4. The cue sheet
 
 Seconds into `piano_intro`. The recording opens with 2.75 s of silence, so the
@@ -171,23 +191,29 @@ so.
 
 **Things I would fix next, in the order they hurt:**
 
-1. **Shot 8, your twin arriving, was the weakest shot and was re-staged.** It
-   used to look up a flight of stone steps hemmed in by grass: no sea, no sky,
-   and your twin a small figure with their back to us. Seven framings were
-   rendered before this one. Your twin now walks along the open grass instead
-   of up the steps, and the shot holds both of you - them standing at the left,
-   you sitting and looking out, the sea and the cliff beyond. What it still
-   lacks is the sun itself: swinging far enough left to hold both of you swings
-   it out of frame, and pulling back far enough to get it brings the fisherman
-   into the foreground with his arm up. That is the compromise; it is the one
-   shot I would look at again first.
-2. **You are small in shot 6.** The camera is far enough back to hold the whole
+1. **The lenses were the biggest single change, and they came last.** Every
+   shot had been composed at 38 to 55 degrees vertical, which is wider than
+   any lens a film would use, and it is what made the whole thing read as a
+   game. They are now 18 to 38. If a shot looks wrong to you, the field of
+   view in the Inspector is the first thing to try.
+2. **Nobody sits, because nothing in the project can.** `Sitting_Enter`,
+   `Sitting_Idle` and `Sitting_Exit` all point at the same Meshy file and it
+   is not a sit: both of them were bent double in mid-air with nothing under
+   them. They stand at the cliff edge instead. A real sitting animation would
+   need buying, which is yours to decide, and shots 6 to 9 would then want
+   re-staging around it.
+3. **Shot 8, your twin arriving, is the shot I am least happy with.** It has
+   been through ten framings. It now holds both of you with the sea behind,
+   which the earlier ones did not, but it has no sun in it and it is the one
+   shot that reads as a camera put somewhere rather than a shot composed. It
+   is the first thing I would look at.
+4. **You are small in shot 6.** The camera is far enough back to hold the whole
    sunset, which is the point of the shot, but it leaves you as a figure at the
    bottom of the frame rather than the subject.
-3. **Your sitting pose reads as hunched.** `Sitting_Idle` bows the head a long
-   way forward, which looks thoughtful in the side-on close-up of shot 7 and
-   looks slumped in the wider shots 6 and 9.
-4. **The fisherman wanders, and he is hidden for three shots because of it.**
+5. **The standing idle is all they do.** They breathe and look about; nothing
+   is choreographed beyond the gaze, blink and mood cues. In shot 9 they stand
+   a little stiffly side by side.
+6. **The fisherman wanders, and he is hidden for three shots because of it.**
    He stood just beyond your shoulder in the close-up with an arm raised, which
    read as somebody waving behind your head, so `@hide fisherman` takes him out
    at shot 7 and `@show fisherman` brings him back at shot 10, where the camera
@@ -195,19 +221,19 @@ so.
    any earlier dropped him into the middle of shot 9, right above the two of
    you: hiding and showing an islander does not leave them where they were.
    Shots 7, 8 and 9 therefore have no villagers in them at all.
-5. **The evening gets lighter when the cinematic ends.** The film is staged in
+7. **The evening gets lighter when the cinematic ends.** The film is staged in
    a deep magenta dusk and the gameplay that follows is a paler, cooler
    evening. Nothing is wrong - it is the same evening setting - but the change
    is visible at the cut, and the cinematic's own light is the prettier of the
    two.
-6. **The pale diagonal bands across the sky** are the sun's rays. In a still
+8. **The pale diagonal bands across the sky** are the sun's rays. In a still
    they read as flat streaks rather than light, and they cross most of the
    film.
-7. **A blank white rectangle hangs at the left of shot 4.** Closer frames show
+9. **A blank white rectangle hangs at the left of shot 4.** Closer frames show
    it is washing on a line between two poles, not a sign: a flat white sheet
    with no texture or sag on it. The push-in now carries it out of frame, but
    it is there at the start of the shot.
-8. **The chain appears to stop at the waterline.** It does not: it meets the
+10. **The chain appears to stop at the waterline.** It does not: it meets the
    sea at a shallow angle near z -90 and carries on underneath, which the
    separate chain branch established. In shot 2 it now reads as going under
    rather than ending, but it is worth a look.
@@ -331,13 +357,15 @@ In the order I would do them:
 
 1. **Watch it once, straight through, with the sound on.** Everything below is
    from stills and a cut log. Nothing substitutes for sitting through it.
-2. **Look at shot 8 again.** It was re-staged twice tonight and is the shot I
-   am least happy with: your twin arrives, the frame holds both of you, but
-   there is no sunset in it. Shot 6's camera has the sun; borrowing its angle
-   is where I would start.
+2. **Look at shot 8 again.** It holds both of you with the sea behind, but it
+   has no sun in it. The trouble is that your twin walks in from the side the
+   sun is not on. Moving `cine_path` round to the seaward side, so they come
+   towards you out of the light, is where I would start.
 3. **A sitting pose that reads as resting rather than slumped,** which would
    lift shots 6, 7 and 9 together.
-4. **Then the small things:** the sign on the cottage wall, and whether the
+4. **A sitting animation**, if you want shots 6 to 9 sitting again. Nothing
+   in the project sits, and that is why they stand.
+5. **Then the small things:** the blank washing on the line, and whether the
    sun's rays want softening.
 
 What I deliberately did not do: build anything new to hold the cinematic. The
