@@ -13,16 +13,27 @@ static func note(cue: StringName) -> AudioStreamWAV:
 		return _notes[cue]
 	var mix: PackedFloat32Array = PackedFloat32Array()
 	mix.resize(RATE)
-	_partial(mix, ROOT, 0.0, 0.43, 0.16)
-	_partial(mix, ROOT * 2.002, 0.0, 0.19, 0.09)
-	_partial(mix, ROOT * 3.98, 0.0, 0.09, 0.04)
-	_partial(mix, ROOT * 5.47, 0.0, 0.05, 0.018)
+	# A short hollow tap under the note. Keep the resonances out of the
+	# sustained part so fast successive hits still have a clear pitch.
+	# Leave the first beat to the shell crack and thud on a finish.
+	var onset: float = 0.055 if cue == &"Resolve" else 0.0
+	_partial(mix, ROOT * 0.5, onset, 0.34, 0.062)
+	_partial(mix, ROOT * 1.39, onset, 0.19, 0.018)
+	_partial(mix, ROOT * 2.71, onset, 0.11, 0.009)
+	_partial(mix, ROOT, onset + 0.005, 0.42, 0.21)
+	_partial(mix, ROOT * 2.003, onset + 0.008, 0.13, 0.12)
+	_partial(mix, ROOT * 4.02, onset + 0.006, 0.065, 0.052)
 	if cue == &"Resolve":
-		_partial(mix, ROOT * 0.5, 0.0, 0.2, 0.22)
-		_partial(mix, ROOT * 1.5, 0.19, 0.24, 0.17)
-		_partial(mix, ROOT * 2.0, 0.23, 0.15, 0.12)
+		# Land on A, then answer with a lower D and its octave.
+		_partial(mix, ROOT * 1.5, onset + 0.014, 0.25, 0.23)
+		_partial(mix, ROOT * 0.5, 0.145, 0.38, 0.25)
+		_partial(mix, ROOT, 0.154, 0.24, 0.24)
+		_partial(mix, ROOT * 2.0, 0.215, 0.14, 0.18)
 	elif cue == &"Chime":
-		_partial(mix, ROOT * 1.5, 0.034, 0.3, 0.21)
+		_partial(mix, ROOT * 1.5, 0.045, 0.32, 0.25)
+		_partial(mix, ROOT * 2.0, 0.105, 0.16, 0.18)
+	else:
+		_partial(mix, ROOT * 2.0, 0.09, 0.13, 0.095)
 	var pcm: PackedByteArray = PackedByteArray()
 	pcm.resize(mix.size() * 2)
 	for i: int in mix.size():

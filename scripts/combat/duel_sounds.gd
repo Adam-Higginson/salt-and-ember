@@ -76,10 +76,10 @@ func _ready() -> void:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		voice.name = cue
 		voice.stream = Bell.note(cue)
-		voice.volume_db = -10.0
+		voice.volume_db = -11.0 if cue == CHIME else -9.0
 		voice.bus = ($Slice as AudioStreamPlayer).bus
 		if cue == CHIME:
-			voice.pitch_scale = 2.0
+			voice.pitch_scale = 1.5
 		add_child(voice)
 	_duellist.parried_perfectly.connect(play.bind(CHIME))
 	_duellist.strike_landed.connect(_on_contact)
@@ -138,6 +138,7 @@ func _on_struck(hit: bool) -> void:
 			($Note as AudioStreamPlayer).pitch_scale = _pitch
 			play(NOTE)
 	_finish = false
+	_pitch = 1.0
 
 
 func _on_hurt(_halves: int) -> void:
