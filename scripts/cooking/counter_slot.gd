@@ -35,6 +35,8 @@ enum Action {
 	TAKE_FOOD,
 	## Pick up the whole item here.
 	PICK_UP,
+	## Take the frying pan off your back and put it down here (#561).
+	TAKE_DOWN_PAN,
 }
 
 var _item: ItemInstance = null
@@ -134,6 +136,8 @@ func _perform(action: Action, arms: Arms) -> bool:
 			return arms.add(food)
 		Action.PICK_UP:
 			return arms.add(take())
+		Action.TAKE_DOWN_PAN:
+			return place((arms as Toolbar).take_off_hand())
 	return false
 
 
@@ -156,14 +160,15 @@ func use_action(arms: Arms) -> Action:
 
 
 ## What Interact (right click) does here (#207): take the top food off a
-## board, or pick up the whole item, into a free toolbar slot, whatever is
-## held. [constant Action.NONE] with nothing here or no slot free.
+## board, or pick up the whole item, into a free toolbar slot (an empty pan
+## goes to a free back), whatever is held. On an empty counter with free
+## hands, the pan comes down off your back. Otherwise [constant Action.NONE].
 func take_action(arms: Arms) -> Action:
-	if _item == null or arms.is_full():
-		return Action.NONE
+	if _item == null:
+		return Action.TAKE_DOWN_PAN if _can_take_down_pan(arms) else Action.NONE
 	if _board_food() != null:
-		return Action.TAKE_FOOD
-	return Action.PICK_UP
+		return Action.NONE if arms.is_full() else Action.TAKE_FOOD
+	return Action.PICK_UP if arms.has_room_for(_item) else Action.NONE
 
 
 ## Does what [method use_action] says. Returns whether anything moved.
@@ -220,6 +225,8 @@ func _action_prompt(action: Action, arms: Arms) -> String:
 			return "Take %s" % _board_food().item.display_name
 		Action.PICK_UP:
 			return "Pick up %s" % _item.item.display_name
+		Action.TAKE_DOWN_PAN:
+			return "Put down your %s" % (arms as Toolbar).off_hand.item.display_name
 	return ""
 
 
@@ -239,6 +246,14 @@ func use_tool(tool: HandTool, grade: int = 0) -> bool:
 	if _item == null or not _item.is_vessel() or tool.element == null:
 		return false
 	return _item.contents.add_element(tool.element, grade)
+
+
+# Whether [param arms] has a pan on its back and nothing at all in hand: a
+# tool is something held, too (#207).
+func _can_take_down_pan(arms: Arms) -> bool:
+	var bar: Toolbar = arms as Toolbar
+	return bar != null and bar.off_hand != null and bar.top() == null \
+			and bar.selected_tool() == null
 
 
 # The top food on a board here (a vessel not carried whole), or null.

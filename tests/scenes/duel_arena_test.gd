@@ -19,7 +19,7 @@ func test_you_start_at_the_landing_with_a_knife_a_pan_and_some_food() -> void:
 	assert_bool(landing.is_in_group(Duellist.LANDING_GROUP)).is_true()
 	assert_object(player.toolbar.selected_tool()).is_same(KNIFE)
 	assert_bool(duellist_of(player).has_pan()).is_true()
-	assert_int(player.toolbar.size()).is_equal(4)
+	assert_int(player.toolbar.size()).is_equal(3)
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 
 

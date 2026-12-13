@@ -31,6 +31,11 @@ func is_full() -> bool:
 	return _items.size() >= CAPACITY
 
 
+## Whether [method add] would take [param _wanted].
+func has_room_for(_wanted: ItemInstance) -> bool:
+	return not is_full()
+
+
 ## The active item, or null with empty arms.
 func top() -> ItemInstance:
 	return null if _items.is_empty() else _items.back()

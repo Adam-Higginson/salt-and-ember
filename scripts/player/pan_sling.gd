@@ -65,6 +65,8 @@ func _build_strap() -> void:
 	if not is_inside_tree() or strap_path.size() < 3:
 		return
 	if _strap == null:
+		_strap = get_node_or_null("Strap") as MeshInstance3D
+	if _strap == null:
 		_strap = MeshInstance3D.new()
 		_strap.name = "Strap"
 		add_child(_strap)

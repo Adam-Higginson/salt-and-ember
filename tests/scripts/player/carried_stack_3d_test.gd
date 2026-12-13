@@ -16,7 +16,10 @@ func test_shows_nothing_with_empty_arms() -> void:
 func test_switching_from_pan_to_plate_releases_the_handle() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())
-	player.arms.add(ItemInstance.new(preload("res://data/items/frying_pan.tres")))
+	# A pan of food is carried in the hands; an empty one goes on the back.
+	var pan: ItemInstance = ItemInstance.new(preload("res://data/items/frying_pan.tres"))
+	pan.contents.add_item(ItemInstance.new(TOMATO))
+	player.arms.add(pan)
 	assert_bool(_stack(player).has_handle()).is_true()
 	player.arms.add(ItemInstance.new(PLATE))
 	assert_bool(_stack(player).has_handle()).is_false()

@@ -124,6 +124,15 @@ var knife: Node3D:
 	get:
 		return _knife
 
+## The frying pan on the player's model, wherever it's held, and the sling
+## it hangs from.
+var pan_prop: Node3D:
+	get:
+		return _pan
+var sling: PanSling:
+	get:
+		return _sling
+
 ## The cut waiting to land, or null.
 var _landing: KnifeCut = null
 ## Seconds until it lands.
@@ -264,7 +273,7 @@ func is_charging() -> bool:
 	return combo.is_charging()
 
 
-## Whether a frying pan is anywhere on the toolbar, so a parry can work.
+## Whether a frying pan is anywhere on you, back or slots, so a parry can work.
 func has_pan() -> bool:
 	return _player.toolbar.has_item(PAN_ID)
 
@@ -428,9 +437,13 @@ func _on_cut_started(cut: KnifeCut) -> void:
 	cut_started.emit(cut)
 
 
-# Takes the parry window's length and its perfect part from the pan carried.
+# Takes the parry window's length and its perfect part from the pan you carry.
 func _fit_parry_to_pan() -> void:
-	for item: ItemInstance in _player.toolbar.get_items():
+	var pans: Array[ItemInstance] = _player.toolbar.get_items()
+	# The one on your back first.
+	if _player.toolbar.off_hand != null:
+		pans.push_front(_player.toolbar.off_hand)
+	for item: ItemInstance in pans:
 		if item.item.id == PAN_ID:
 			parry.window_seconds = item.item.parry_seconds
 			parry.perfect_seconds = item.item.perfect_parry_seconds

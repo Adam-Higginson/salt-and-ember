@@ -111,7 +111,10 @@ func test_setting_your_pan_down_on_the_hob_heats_it() -> void:
 	var hob: Hob = ship.get_node("Galley/Hob") as Hob
 	player.toolbar.add(ItemInstance.new(Catalog.load_default().find_item(&"frying_pan")))
 
-	hob.slot.exchange_with(player.arms)
+	# Free hands, then Interact takes it off your back.
+	player.toolbar.select(Toolbar.SLOT_COUNT - 1)
+
+	hob.slot.take_into(player.arms)
 
 	assert_str(String(hob.heated.item.id)).is_equal("frying_pan")
 	assert_bool(player.toolbar.has_item(&"frying_pan")).is_false()

@@ -621,9 +621,11 @@ func test_defeat_returns_you_to_the_landing_with_half_your_items() -> void:
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 	assert_array(player.toolbar.get_tools()).contains_exactly([KNIFE])
 	assert_int(player.toolbar.size()).is_equal(2)
-	assert_object(player.toolbar.get_item(1).item).is_same(PAN)
-	assert_object(player.toolbar.get_item(2).item).is_same(TOMATO)
-	assert_array(lost).contains_exactly([2])
+	# The pan is on your back, where a defeat can't reach it.
+	assert_object(player.toolbar.off_hand.item).is_same(PAN)
+	assert_object(player.toolbar.get_item(1).item).is_same(TOMATO)
+	assert_object(player.toolbar.get_item(2).item).is_same(LETTUCE)
+	assert_array(lost).contains_exactly([1])
 
 
 func test_a_crab_can_beat_you_hit_by_hit() -> void:
@@ -914,3 +916,29 @@ func test_spawning_high_above_ground_is_not_a_fall() -> void:
 	await physics_ticks(runner, 100)
 	assert_bool(player.is_on_floor()).is_true()
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
+
+
+func test_the_parry_takes_its_window_from_the_pan_on_your_back_first() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var slow: Item = PAN.duplicate() as Item
+	slow.parry_seconds = 0.9
+	player.toolbar.add(ItemInstance.new(PAN))
+	player.toolbar.add(ItemInstance.new(slow))
+	await physics_ticks(runner, 2)
+
+	duellist_of(player).raise_pan()
+
+	assert_float(duellist_of(player).parry.window_seconds).is_equal(PAN.parry_seconds)
+
+
+func test_a_pan_of_food_in_your_hands_still_parries() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	pan.contents.add_item(ItemInstance.new(TOMATO))
+	player.toolbar.add(pan)
+	await physics_ticks(runner, 2)
+
+	assert_object(player.toolbar.off_hand).is_null()
+	assert_bool(duellist_of(player).has_pan()).is_true()
