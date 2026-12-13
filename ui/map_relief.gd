@@ -5,6 +5,10 @@ extends TextureRect
 
 signal clouds_parted(amount: float)
 
+# Offshore positions in projected metres. These are decorations only.
+const SHIP: Vector2 = Vector2(211, 65)
+const BALLOON: Vector2 = Vector2(-20, 128)
+const MAIL: GDScript = preload("res://scripts/sea/mail_balloon.gd")
 const PAINT: Shader = preload("res://shaders/map_relief.gdshader")
 const CAMERA_DISTANCE: float = 310.0
 const PIXELS_PER_UNIT: int = 3
@@ -35,6 +39,7 @@ func _init(chart: HomeChart) -> void:
 	_material.set_shader_parameter("lift", HomeChart.LIFT)
 	_material.set_shader_parameter("bloom", 0.0)
 	_build_surface()
+	_add_miniatures()
 
 
 func _ready() -> void:
@@ -66,6 +71,33 @@ func _build_surface() -> void:
 	island.extra_cull_margin = 50.0
 	island.material_override = _material
 	_view.add_child(island)
+
+
+func _add_miniatures() -> void:
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.light_energy = 1.55
+	_view.add_child(sun)
+	# Tip the miniatures toward the reader to show the sails and basket.
+	var berth: Node3D = Node3D.new()
+	berth.position = Vector3(SHIP.x, 0, SHIP.y / cos(HomeChart.TILT))
+	berth.rotation_degrees.x = -25
+	_view.add_child(berth)
+	var ship: FarShip = FarShip.new()
+	ship.process_mode = Node.PROCESS_MODE_DISABLED
+	ship.heading_degrees = 121
+	ship.sail_glow = 0.63
+	ship.masts = 2
+	ship.hull_length = 19
+	ship.sail_color = Color("ffecbb")
+	ship.flag_color = Color("c63f2c")
+	berth.add_child(ship)
+	var balloon: Node3D = MAIL.new()
+	balloon.process_mode = Node.PROCESS_MODE_DISABLED
+	balloon.position = Vector3(BALLOON.x, 16, BALLOON.y / cos(HomeChart.TILT))
+	balloon.rotation_degrees.x = -30
+	balloon.scale = Vector3.ONE * 0.88
+	_view.add_child(balloon)
 
 
 func _spread(amount: float) -> void:

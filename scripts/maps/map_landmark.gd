@@ -20,7 +20,7 @@ const GROUP: StringName = &"map_landmarks"
 ## Region reveals ordinary buildings on entry. Approach needs a close,
 ## unobstructed visit to this marker, even after the clouds have lifted.
 @export var discovery: Discovery = Discovery.REGION
-@export_range(0.5, 20.0, 0.5) var discovery_radius: float = 8.0
+@export_range(0.5, 20.0, 0.5) var discovery_radius: float = 3.0
 @export_range(0.0, 10.0, 0.1) var sight_height: float = 1.6
 
 

@@ -19,6 +19,7 @@ const VILLAGE: Texture2D = preload("res://assets/placeholder/map/village.png")
 const MAP_SHADER: Shader = preload("res://shaders/home_chart.gdshader")
 
 var _chart: HomeChart
+var _sea: ShaderMaterial = ShaderMaterial.new()
 var _page: ColorRect = ColorRect.new()
 var _clouds: Control = Control.new()
 var _parted: float = 0.0
@@ -45,9 +46,10 @@ func _ready() -> void:
 	_previous = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
-	var paper: ShaderMaterial = ShaderMaterial.new()
-	paper.shader = MAP_SHADER
-	_page.material = paper
+	_sea.shader = MAP_SHADER
+	_sea.set_shader_parameter("ship", MapRelief.SHIP)
+	_sea.set_shader_parameter("balloon", MapRelief.BALLOON)
+	_page.material = _sea
 	_relief = MapRelief.new(_chart)
 	_relief.clouds_parted.connect(_part_clouds)
 	_clouds.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -117,9 +119,11 @@ func _resume() -> void:
 
 
 func _update_page() -> void:
-	_centre.x = clampf(_centre.x, 0, HomeExploration.SIDE - 1)
+	_centre.x = clampf(_centre.x, MapRelief.BALLOON.x, MapRelief.SHIP.x)
 	_centre.y = clampf(_centre.y, -50.0 * HomeChart.LIFT * sin(HomeChart.TILT),
 			(HomeExploration.SIDE - 1) * cos(HomeChart.TILT))
+	_sea.set_shader_parameter("centre", _centre)
+	_sea.set_shader_parameter("span", _page.size / _scale)
 	_relief.frame(_centre, _scale, _page.size)
 	_clouds.queue_redraw()
 	_ink.queue_redraw()
@@ -269,9 +273,6 @@ func _arrow(at: Vector2, angle: float, tint: Color) -> void:
 
 func _frame(size: Vector2) -> void:
 	var mid: float = size.x / 2.0
-	_ink.draw_rect(Rect2(Vector2.ZERO, size), PAPER, false, 10)
-	for margin: float in [4.0, 6.0]:
-		_ink.draw_rect(Rect2(Vector2.ZERO, size).grow(-margin), INK, false, 0.6)
 	_ink.draw_rect(Rect2(mid - 42, 0, 84, 20), TEAL)
 	_ink.draw_string(TYPE, Vector2(mid - 42, 14), "Home Island", HORIZONTAL_ALIGNMENT_CENTER,
 			84, 12, PAPER)
@@ -287,8 +288,6 @@ func _frame(size: Vector2) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, 328, 9, PAPER)
 
 
-
-
 func _compass() -> void:
 	var centre: Vector2 = Vector2(26, 34)
 	_ink.draw_circle(centre, 13, PAPER, true, -1, true)
@@ -301,4 +300,5 @@ func _compass() -> void:
 		_ink.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(2.5, -2.5), tip]), GOLD)
 	_ink.draw_set_transform(Vector2.ZERO)
 	_ink.draw_circle(centre, 2, INK, true, -1, true)
+	_ink.draw_string_outline(TYPE, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, PAPER)
 	_ink.draw_string(TYPE, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)

@@ -36,7 +36,7 @@ func observe(player: Player3D, home: HomeExploration, delta: float) -> void:
 			home.remember_door(mark)
 
 
-## Red carries elevation. Green fades the painted sea into the paper
+## Red carries elevation. Green blends the shore into the open sea
 ## beyond the shore, independently of which regions have been visited.
 func relief() -> Image:
 	if _paint != null:
