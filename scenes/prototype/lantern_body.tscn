@@ -1,175 +1,64 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/companion/lantern_face.gd" id="1_face"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="2_iron"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/hold_dark.tres" id="3_dark"]
-[ext_resource type="Shader" path="res://shaders/lantern_flame.gdshader" id="4_glass"]
-[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="5_meshy"]
-[ext_resource type="Script" path="res://scripts/art/painted_glow.gd" id="6_glow"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="7_brass"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/guardian.glb" id="2_guardian"]
+[ext_resource type="Shader" path="res://shaders/guardian.gdshader" id="3_fire"]
 
 [sub_resource type="ShaderMaterial" id="Material_Glass"]
-render_priority = 1
-shader = ExtResource("4_glass")
-shader_parameter/box_half = Vector3(0.085, 0.1, 0.085)
-shader_parameter/wick = Vector3(0, -0.075, 0)
-shader_parameter/flame_height = 0.135
-shader_parameter/flame_width = 0.032
-shader_parameter/glow = 1.6
-shader_parameter/strength = 1.0
-shader_parameter/lean = Vector3(0, 0, 0)
-shader_parameter/swell = 1.0
-shader_parameter/backing = 0.25
-shader_parameter/fog = 0.0
-shader_parameter/streaks = 0.0
-shader_parameter/crack = 0.0
+shader = ExtResource("3_fire")
 
-[sub_resource type="BoxMesh" id="Glass"]
-size = Vector3(0.17, 0.2, 0.17)
+[sub_resource type="Gradient" id="SparkFade"]
+offsets = PackedFloat32Array(0, 0.13, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 0.8, 0.6, 0.78, 1, 0.65, 0.4, 0)
 
-[sub_resource type="CylinderMesh" id="Cap"]
-top_radius = 0.03
-bottom_radius = 0.12
-height = 0.08
-radial_segments = 8
-rings = 1
+[sub_resource type="Gradient" id="Glow"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
 
-[sub_resource type="TorusMesh" id="Ring"]
-inner_radius = 0.025
-outer_radius = 0.045
-rings = 10
-ring_segments = 4
+[sub_resource type="GradientTexture2D" id="Soft"]
+gradient = SubResource("Glow")
+width = 32
+height = 32
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0, 0.5)
 
-[sub_resource type="CylinderMesh" id="Base"]
-top_radius = 0.11
-bottom_radius = 0.09
-height = 0.05
-radial_segments = 8
-rings = 1
+[sub_resource type="StandardMaterial3D" id="SparkLight"]
+albedo_texture = SubResource("Soft")
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+blend_mode = 1
+billboard_mode = 1
+billboard_keep_scale = true
+albedo_color = Color(3, 2.5, 1.9, 1)
 
-[sub_resource type="BoxMesh" id="Post"]
-size = Vector3(0.025, 0.21, 0.025)
-
-[sub_resource type="BoxMesh" id="Eye"]
-size = Vector3(0.026, 0.048, 0.01)
-
-[sub_resource type="BoxMesh" id="DoorRail"]
-size = Vector3(0.17, 0.014, 0.008)
-
-[sub_resource type="BoxMesh" id="DoorStile"]
-size = Vector3(0.014, 0.2, 0.008)
-
-[sub_resource type="BoxMesh" id="DoorLatch"]
-size = Vector3(0.022, 0.03, 0.014)
+[sub_resource type="QuadMesh" id="Spark"]
+material = SubResource("SparkLight")
+size = Vector2(0.009, 0.014)
 
 [node name="Body" type="Node3D"]
 script = ExtResource("1_face")
 
+[node name="Shell" parent="." instance=ExtResource("2_guardian")]
+
 [node name="Glass" type="MeshInstance3D" parent="."]
 material_override = SubResource("Material_Glass")
 cast_shadow = 0
-mesh = SubResource("Glass")
 
-[node name="Cap" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
-material_override = ExtResource("2_iron")
+[node name="Embers" type="CPUParticles3D" parent="."]
+position = Vector3(0, 0.134, 0)
 cast_shadow = 0
-mesh = SubResource("Cap")
-
-[node name="Ring" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.21, 0)
-material_override = ExtResource("2_iron")
-cast_shadow = 0
-mesh = SubResource("Ring")
-
-[node name="Base" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0)
-material_override = ExtResource("2_iron")
-cast_shadow = 0
-mesh = SubResource("Base")
-
-[node name="Post1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0, -0.085)
-material_override = ExtResource("2_iron")
-cast_shadow = 0
-mesh = SubResource("Post")
-
-[node name="Post2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.085, 0, -0.085)
-material_override = ExtResource("2_iron")
-cast_shadow = 0
-mesh = SubResource("Post")
-
-[node name="Post3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0, 0.085)
-material_override = ExtResource("2_iron")
-cast_shadow = 0
-mesh = SubResource("Post")
-
-[node name="Post4" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.085, 0, 0.085)
-material_override = ExtResource("2_iron")
-cast_shadow = 0
-mesh = SubResource("Post")
-
-[node name="Eyes" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, -0.089)
-
-[node name="EyeLeft" type="MeshInstance3D" parent="Eyes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.033, 0, 0)
-material_override = ExtResource("3_dark")
-cast_shadow = 0
-mesh = SubResource("Eye")
-
-[node name="EyeRight" type="MeshInstance3D" parent="Eyes"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.033, 0, 0)
-material_override = ExtResource("3_dark")
-cast_shadow = 0
-mesh = SubResource("Eye")
-
-[node name="Door" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0, -0.094)
-
-[node name="Top" type="MeshInstance3D" parent="Door"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.085, 0.093, 0)
-material_override = ExtResource("7_brass")
-cast_shadow = 0
-mesh = SubResource("DoorRail")
-
-[node name="Bottom" type="MeshInstance3D" parent="Door"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.085, -0.093, 0)
-material_override = ExtResource("7_brass")
-cast_shadow = 0
-mesh = SubResource("DoorRail")
-
-[node name="Hinge" type="MeshInstance3D" parent="Door"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.007, 0, 0)
-material_override = ExtResource("7_brass")
-cast_shadow = 0
-mesh = SubResource("DoorStile")
-
-[node name="Edge" type="MeshInstance3D" parent="Door"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.163, 0, 0)
-material_override = ExtResource("7_brass")
-cast_shadow = 0
-mesh = SubResource("DoorStile")
-
-[node name="Latch" type="MeshInstance3D" parent="Door"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.163, -0.02, -0.006)
-material_override = ExtResource("7_brass")
-cast_shadow = 0
-mesh = SubResource("DoorLatch")
-
-[node name="Meshy" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.15, 0)
-script = ExtResource("5_meshy")
-path = "res://assets/third_party/meshy/lantern_spirit/model/model.glb"
-fit_size = Vector3(0.22, 0.38, 0.22)
-stand_ins = [NodePath("../Ring"), NodePath("../Cap"), NodePath("../Post1"), NodePath("../Post2"), NodePath("../Post3"), NodePath("../Post4"), NodePath("../Base")]
-
-[node name="Glow" type="Node" parent="." node_paths=PackedStringArray("model", "glass")]
-script = ExtResource("6_glow")
-model = NodePath("../Meshy")
-glass = NodePath("../Glass")
-cut_size = Vector3(0.2, 0.22, 0.2)
-corner = 0.085
+emitting = false
+amount = 8
+lifetime = 0.76
+randomness = 0.33
+mesh = SubResource("Spark")
+direction = Vector3(0, 1, 0)
+spread = 45.0
+gravity = Vector3(0, 0.13, 0)
+initial_velocity_min = 0.09
+initial_velocity_max = 0.24
+scale_amount_min = 0.42
+scale_amount_max = 1.0
+color_ramp = SubResource("SparkFade")

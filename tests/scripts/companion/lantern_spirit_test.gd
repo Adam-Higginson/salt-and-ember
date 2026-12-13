@@ -102,14 +102,13 @@ func test_he_blinks() -> void:
 	var rig: Array[Node3D] = new_moored_ship_with_player(DECK)
 	var runner: GdUnitSceneRunner = scene_runner(rig[0].get_parent())
 	var spirit: LanternSpirit = _spirit(rig)
-	var eyes: Node3D = spirit.get_node("Body/Eyes") as Node3D
 	var shut: bool = false
 	await runner.simulate_frames(2)
 
 	spirit.blink()
 	for i: int in 12:
 		await runner.simulate_frames(1)
-		shut = shut or eyes.scale.y < 0.5
+		shut = shut or spirit.face().aperture() < 0.5
 
 	assert_bool(shut).is_true()
 

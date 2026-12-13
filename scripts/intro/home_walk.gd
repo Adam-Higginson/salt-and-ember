@@ -427,6 +427,10 @@ func _on_pulling_back() -> void:
 		return
 	var seen_from: Camera3D = title.title_camera()
 	if seen_from != null:
+		# Continue the locked shot through the wake-up, even though the
+		# hook camera lives under the moving boat in the editor.
+		if title.boat != null and title.boat.is_ancestor_of(opening_camera):
+			opening_camera.top_level = true
 		opening_camera.global_transform = seen_from.global_transform
 		opening_camera.fov = seen_from.fov
 	title.release_lantern()
