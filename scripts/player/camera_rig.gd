@@ -592,7 +592,8 @@ func _fade_near() -> void:
 		shown = 1.0 - blend_curve(_blend)
 	var near_face: float = 0.0
 	if _camera.current and is_instance_valid(_first_person) and _current_shot() == _first_person:
-		near_face = smoothstep(0.65, 0.84, blend_curve(_blend))
+		# Partly transparent hair draws behind the eyes on the painted rigs.
+		near_face = 1.0 if blend_curve(_blend) >= 0.65 else 0.0
 	if _target != null and (shown > 0.0 or near_face > 0.0):
 		var eye: Vector3 = _free_spot.global_position
 		var amount: float = fade_amount(eye.distance_to(global_position), fade_start,
