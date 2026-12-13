@@ -12,6 +12,9 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_neighbours.tscn" id="10_families"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/returning_fleet.tscn" id="11_fleet"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_preparations.tscn" id="12_ready"]
+
 [sub_resource type="BoxMesh" id="Bed"]
 size = Vector3(1.5, 0.3, 0.9)
 
@@ -172,6 +175,10 @@ home = NodePath("../../Spots/CottageDoor")
 coat_colour = Color(0.78, 0.55, 0.4, 1)
 
 [node name="Neighbours" parent="." instance=ExtResource("10_families")]
+
+[node name="ReturningFleet" parent="." instance=ExtResource("11_fleet")]
+
+[node name="HomePreparations" parent="." instance=ExtResource("12_ready")]
 
 [editable path="BellRinger"]
 [editable path="Fisherman"]

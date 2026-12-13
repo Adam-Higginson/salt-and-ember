@@ -21,6 +21,7 @@ prefix ship The ship, its crew and the first quest aboard.
 prefix cove The first island, the cove.
 
 # ---- Home island: the last evening's errand ---------------------------------
+flag home_crossing_reply How the player answered their twin over supper (1 keen, 2 together, 3 stay).
 flag home_notice Nell has read the recruitment letter.
 flag home_helped One household has prepared for the Fleet.
 flag home_welcome Two distinct households are ready.
