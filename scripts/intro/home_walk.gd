@@ -213,6 +213,8 @@ func _physics_process(delta: float) -> void:
 		_hold_time += delta
 		if _hold_is_over():
 			_end_the_hold()
+	if not _holding and player.controls_enabled and player.is_on_floor():
+		Game.home_exploration.visit(player.global_position)
 	if player.global_position.y < fall_below:
 		Island.stand_at(player, stand)
 	# The walking lantern takes over once the view's let go, so the change
@@ -477,6 +479,7 @@ func _on_approach_arrived() -> void:
 func _on_title_started() -> void:
 	if phase != Phase.ASHORE:
 		return
+	Game.home_exploration.reset()
 	if first_watch:
 		Game.dialogue.set_flag(&"home_first_watch")
 		if view_talk == VIEW_TALK:

@@ -19,9 +19,11 @@ const VERSION: int = 2
 
 ## What's worth keeping, now, as plain data.
 static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = null,
-		look: PlayerLook.Body = PlayerLook.Body.BOY, pockets: Pockets = null) -> Dictionary:
+		look: PlayerLook.Body = PlayerLook.Body.BOY, pockets: Pockets = null,
+		home: HomeExploration = null) -> Dictionary:
 	return {
 		"version": VERSION,
+		"home_steps": home.save() if home != null else [],
 		"day": time.day if time != null else 1,
 		"morning": time != null and time.is_morning(),
 		"warmth": warmth,
@@ -71,7 +73,10 @@ static func erase() -> void:
 ## conversations remember. A save from before conversations has no flags, and
 ## that's fine; one with memories of home in it (removed in #207) still loads.
 static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
-		dialogue: DialogueState = null, pockets: Pockets = null) -> void:
+		dialogue: DialogueState = null, pockets: Pockets = null,
+		home: HomeExploration = null) -> void:
+	if home != null:
+		home.restore(data.get("home_steps", []))
 	var morning: bool = data.get("morning", false)
 	var day: int = data.get("day", 1)
 	var warmth: float = data.get("warmth", 1.0)

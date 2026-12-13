@@ -54,6 +54,9 @@ var dialogue: DialogueState:
 	get:
 		return _dialogue
 
+## The paths walked on the home island this voyage.
+var home_exploration: HomeExploration = HomeExploration.new()
+
 ## Every quest and where each is up to (#327), kept in [member dialogue]'s
 ## flags. Created once and never replaced.
 var quests: QuestBook:
@@ -105,6 +108,7 @@ func new_game() -> void:
 	_stats.reset()
 	_dialogue.reset()
 	_pockets.reset()
+	home_exploration.reset()
 	_set_money(STARTING_MONEY)
 	_is_day_over = false
 	# Clock first, so day_changed listeners already see 6:00 am.
