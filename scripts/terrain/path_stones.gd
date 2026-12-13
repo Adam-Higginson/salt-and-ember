@@ -49,10 +49,33 @@ var ground: Callable = Callable()
 var placed: Dictionary[String, Array] = {}
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _cells: Dictionary[Vector2i, Array] = {}
+
+
+class Slab:
+	var mesh: TriangleMesh
+	var spot: Transform3D
+	var inverse: Transform3D
+
+
+## Highest visible slab near the floor. The same shape is shared by all its instances.
+static func top_at(tree: SceneTree, point: Vector3, across: Vector3 = Vector3.ZERO) -> float:
+	var top: float = -INF
+	for node: Node in tree.get_nodes_in_group(&"path_slabs"):
+		var stones: PathStones = node as PathStones
+		if stones != null and stones.is_visible_in_tree():
+			top = maxf(top, stones._height_at(point))
+			if not across.is_zero_approx():
+				top = maxf(top, stones._height_at(point - across))
+				top = maxf(top, stones._height_at(point + across))
+	return top
 
 
 ## Builds every stone along [param lines]. [param stone_material] draws them.
 func build(stone_material: Material, lines: Array[PathLine]) -> void:
+	_cells.clear()
+	if not Engine.is_editor_hint():
+		add_to_group(&"path_slabs")
 	_rng.seed = seed_value
 	var step_spots: Array[Transform3D] = []
 	var step_tints: PackedColorArray = PackedColorArray()
@@ -66,6 +89,37 @@ func build(stone_material: Material, lines: Array[PathLine]) -> void:
 	_add("Steps", step_spots, step_tints, stone_material, 0, StoneMesh.SLAB)
 	_add("SteppingStones", flat_spots, flat_tints, stone_material, 100, StoneMesh.SLAB)
 	_add("Pebbles", pebble_spots, pebble_tints, stone_material, 200, StoneMesh.PEBBLE)
+
+
+func _height_at(point: Vector3) -> float:
+	var cell: Vector2i = Vector2i(Vector2(point.x, point.z).floor())
+	if not _cells.has(cell):
+		return -INF
+	var top: float = -INF
+	for slab: Slab in _cells[cell]:
+		var start: Vector3 = slab.inverse * (point + Vector3.UP * 0.45)
+		var down: Vector3 = slab.inverse.basis * Vector3.DOWN
+		var hit: Dictionary = slab.mesh.intersect_ray(start, down.normalized())
+		if not hit.is_empty():
+			var local: Vector3 = hit.position
+			var height: float = (slab.spot * local).y
+			if local.y > -0.1 and absf(height - point.y) <= 0.4:
+				top = maxf(top, height)
+	return top
+
+
+func _index_slab(mesh: TriangleMesh, spot: Transform3D, box: AABB) -> void:
+	var slab: Slab = Slab.new()
+	slab.mesh = mesh
+	slab.spot = spot
+	slab.inverse = spot.affine_inverse()
+	var bounds: AABB = spot * box
+	for x: int in range(floori(bounds.position.x), floori(bounds.end.x) + 1):
+		for z: int in range(floori(bounds.position.z), floori(bounds.end.z) + 1):
+			var cell: Vector2i = Vector2i(x, z)
+			if not _cells.has(cell):
+				_cells[cell] = []
+			_cells[cell].append(slab)
 
 
 ## Each step as one to three stones side by side across the walkway.
@@ -210,9 +264,14 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		multi.use_custom_data = true
 		multi.mesh = StoneMesh.build(seed_base + k, kind)
 		multi.instance_count = picked.size()
+		var slab: TriangleMesh = null
+		if kind == StoneMesh.SLAB and not Engine.is_editor_hint():
+			slab = multi.mesh.generate_triangle_mesh()
 		for n: int in picked.size():
 			var index: int = picked[n]
 			multi.set_instance_transform(n, spots[index])
+			if slab != null:
+				_index_slab(slab, spots[index], multi.mesh.get_aabb())
 			multi.set_instance_custom_data(n, tints[index])
 		var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		instance.name = "%s%d" % [title, k]

@@ -41,16 +41,14 @@ static func at(player: Player3D, point: Vector3) -> StringName:
 			return &"grass"
 	if floor_node != null and floor_node.is_in_group(&"sand_floor"):
 		return &"sand"
+	if is_finite(PathStones.top_at(player.get_tree(), point)):
+		return &"stone"
 	var terrain: Terrain3D = body as Terrain3D
 	if terrain == null and is_instance_valid(player.shore):
 		terrain = player.shore.terrain
 	if terrain == null and floor_node == null:
 		terrain = player.get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) as Terrain3D
 	if terrain != null and terrain.data != null and terrain.assets != null:
-		for path: Node in player.get_tree().get_nodes_in_group(IslandPath.GROUP):
-			var stones: PathStones = path.get_node_or_null("PathStones") as PathStones
-			if stones != null and _on_stone(stones, point):
-				return &"stone"
 		var layers: Vector3 = terrain.data.get_texture_id(point)
 		if layers.is_finite():
 			var id: int = int(layers.y if layers.z >= 0.5 else layers.x)
@@ -94,15 +92,3 @@ static func _beach(ground: IslandGround, point: Vector3) -> StringName:
 	if point.y >= 2.3:
 		return &"grass"
 	return &"earth" if point.y >= 1.5 else &"sand"
-
-
-static func _on_stone(stones: PathStones, point: Vector3) -> bool:
-	for kind: String in ["Steps", "SteppingStones"]:
-		var spots: Array = stones.placed.get(kind, [])
-		for spot: Transform3D in spots:
-			if point.distance_squared_to(spot.origin) > 2.25:
-				continue
-			var local: Vector3 = spot.affine_inverse() * point
-			if absf(local.x) <= 0.5 and absf(local.z) <= 0.5:
-				return true
-	return false
