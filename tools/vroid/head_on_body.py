@@ -1149,25 +1149,34 @@ if not BARE_SCALP and len(ahead) == 3 and min(ahead) > 0.004:
     fit = Matrix.Translation(Vector((0.0, SAT_BACK, 0.0))) @ fit
 face.data.transform(fit, shape_keys=True)
 neck.data.transform(fit)
+eye_at = {side: fit @ point for side, point in v_eyes.items()}
 if JAW_FORWARD:
     # A low fringe can push the whole head back until the chin meets the throat.
     # Leave the upper forehead and the back of the skull in their fitted positions.
     # Measure each offset once on the neutral pose so speech deltas stay intact.
     eye_z = (fit @ v_mid).z
     nose_y = (fit @ Vector((v_mid.x, v_front, v_mid.z))).y
+
+    def jaw_offset(point):
+        below = (eye_z - point.z) / scale
+        depth = (point.y - nose_y) / scale
+        # Keep the eyes and mouth rigid. A gradient across the eye tilts
+        # the gaze, and one across the mouth can expose teeth above a lip.
+        cheek = 0.80 * smooth(-0.070, -0.010, below)
+        jaw = 0.20 * smooth(0.014, 0.048, below)
+        return JAW_FORWARD * (cheek + jaw) * (1.0 - smooth(0.05, 0.11, depth))
+
+    # Gaze rotates around a centre behind each iris. Keep that distance
+    # unchanged when the iris moves, or a glance slides across the lids.
+    for point in eye_at.values():
+        point.y -= jaw_offset(point)
     for layers in ([key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices],
                    [neck.data.vertices]):
         for vertex in layers[-1]:
-            below = (eye_z - vertex.co.z) / scale
-            depth = (vertex.co.y - nose_y) / scale
-            # Keep the eyes and mouth rigid. A gradient across the eye tilts
-            # the gaze, and one across the mouth can expose teeth above a lip.
-            cheek = 0.80 * smooth(-0.070, -0.010, below)
-            jaw = 0.20 * smooth(0.014, 0.048, below)
-            weight = (cheek + jaw) * (1.0 - smooth(0.05, 0.11, depth))
-            if weight:
+            offset = jaw_offset(vertex.co)
+            if offset:
                 for layer in layers:
-                    layer[vertex.index].co.y -= weight * JAW_FORWARD
+                    layer[vertex.index].co.y -= offset
 if BARE_SCALP:
     # Match the rise of the uncovered crown, including the animated forehead.
     top = max(p.z for p in at if abs(p.x - m_mid.x) < 0.04)
@@ -1220,7 +1229,6 @@ if NECK_JOIN:
         v.co.y += (axis.y + y * ratio * 1.12 - v.co.y) * weight
     neck.data.update()
 
-eye_at = {side: fit @ p for side, p in v_eyes.items()}
 back = (eye_at["Left"] - eye_at["Right"]).length * 0.35
 
 bpy.context.view_layer.objects.active = m_arm
