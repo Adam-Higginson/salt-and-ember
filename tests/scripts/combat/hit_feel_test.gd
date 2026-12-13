@@ -73,6 +73,8 @@ func test_a_perfect_parry_freezes_like_a_flip() -> void:
 		await physics_ticks(runner, 1)
 
 	assert_int(_hit_stop(player).ticks_left).is_greater(HitStop.PARRY_TICKS)
+	var sounds: DuelSounds = player.get_node("DuelSounds") as DuelSounds
+	assert_int(sounds.times_played(DuelSounds.CHIME)).is_equal(1)
 
 
 func test_a_strike_that_doesnt_count_doesnt_freeze() -> void:
