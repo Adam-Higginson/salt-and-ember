@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 ## Only the skeleton moves. The player's collision capsule stays upright.
 
 const MAX_STEP: float = 0.28
+const MAX_TREAD_LIFT: float = 0.42
 
 var player: Player3D
 var body: Node3D
@@ -23,7 +24,10 @@ var _anchor: Vector3 = Vector3.ZERO
 var _offsets: Array[float] = [0.0, 0.0]
 var _normals: Array[Vector3] = [Vector3.UP, Vector3.UP]
 var _contacts: Array[float] = [0.0, 0.0]
+var _lifts: Array[float] = [0.0, 0.0]
+var _heel_depth: Array[float] = [0.0, 0.0]
 var _ease: float = 0.0
+var _rise: float = 0.0
 var _ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 
 
@@ -33,6 +37,12 @@ func _ready() -> void:
 	if hips < 0 or legs.has(-1) or toes.has(-1):
 		active = false
 		set_physics_process(false)
+		return
+	var rig: Skeleton3D = get_skeleton()
+	for side: int in 2:
+		var ankle: Vector3 = rig.get_bone_global_rest(legs[side * 3 + 2]).origin
+		var toe: Vector3 = rig.get_bone_global_rest(toes[side]).origin
+		_heel_depth[side] = sole_height + (rig.global_basis * (ankle - toe)).y
 
 
 func _physics_process(delta: float) -> void:
@@ -40,6 +50,8 @@ func _physics_process(delta: float) -> void:
 	if rig == null or not enabled or not player.is_on_floor() or player.jumping:
 		_planted = -1
 		_ease = 0.0
+		_rise = 0.0
+		_lifts.fill(0.0)
 		return
 	var support: int = -1
 	if plant < 0:
@@ -50,6 +62,9 @@ func _physics_process(delta: float) -> void:
 		_anchor += player.get_platform_velocity() * delta
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var step: float = 1.0 - exp(-24.0 * delta)
+	var floor_at: Vector3 = player.global_position
+	var top: float = PathStones.top_at(get_tree(), floor_at)
+	_rise = lerpf(_rise, clampf(top - floor_at.y, 0.0, PathStones.STEP_PROUD), step)
 	for side: int in 2:
 		var toe: Vector3 = rig.global_transform * rig.get_bone_global_pose(toes[side]).origin
 		var ankle: int = legs[side * 3 + 2]
@@ -88,6 +103,9 @@ func _process_modification() -> void:
 	var up: Vector3 = rig.global_basis.inverse() * Vector3.UP
 	var lower: float = minf(_offsets[0] * _contacts[0], _offsets[1] * _contacts[1])
 	var settle: float = clampf(lower, -0.16, 0.0) * _ease
+	# Raise the pelvis with the centre of the flight instead of crouching
+	# into both knees when the entire ramp sits below the stones.
+	settle = lerpf(settle, _rise, smoothstep(0.0, 0.05, _rise))
 	if absf(settle) > 0.001:
 		var pelvis: Transform3D = rig.get_bone_global_pose(hips)
 		pelvis.origin += up * settle
@@ -98,8 +116,37 @@ func _process_modification() -> void:
 		var ankle: int = legs[side * 3 + 2]
 		var boot: Vector3 = rig.global_transform * rig.get_bone_global_pose(ankle).origin
 		var reach: Vector3 = _reach(side, boot)
+		# Sample the current pose here. At a run the toe can cross a lip between ticks.
+		var toe: Vector3 = rig.global_transform * rig.get_bone_global_pose(toes[side]).origin
+		var lift: float = _tread_lift(boot + reach, toe + reach, side)
+		# Clear a rising edge immediately, but ease down off the back of a step.
+		_lifts[side] = maxf(lift, move_toward(_lifts[side], 0.0, 2.5 * get_process_delta_time()))
+		if _lifts[side] > 0.0 and _lifts[side] > shift:
+			shift = _lifts[side]
+			weight = 0.0
 		if not reach.is_zero_approx() or absf(shift) > 0.001 or _normals[side].y < 0.9999:
 			_fit(rig, side, up * shift + rig.global_basis.inverse() * reach, weight)
+
+
+func _tread_lift(boot: Vector3, toe: Vector3, side: int) -> float:
+	var tree: SceneTree = get_tree()
+	if not tree.has_group(&"path_slabs"):
+		return 0.0
+	var along: Vector3 = (toe - boot).slide(Vector3.UP).normalized()
+	var across: Vector3 = along.cross(Vector3.UP) * 0.04
+	var heel: Vector3 = boot - along * 0.045
+	var tip: Vector3 = toe + along * 0.04
+	var floor_y: float = player.global_position.y
+	heel.y = floor_y
+	tip.y = floor_y
+	var heel_y: float = boot.y - _heel_depth[side]
+	var toe_y: float = toe.y - sole_height
+	var lift: float = maxf(PathStones.top_at(tree, heel, across) - heel_y,
+			PathStones.top_at(tree, tip, across) - toe_y)
+	var middle: float = PathStones.top_at(tree, heel.lerp(tip, 0.5), across)
+	lift = maxf(lift, middle - (heel_y + toe_y) * 0.5)
+	var swing: float = (1.0 - _contacts[side]) * 0.025
+	return clampf(lift + 0.008 + swing, 0.0, MAX_TREAD_LIFT)
 
 
 ## Prefer the outside foot, but the other boot may be carrying the whole stride.

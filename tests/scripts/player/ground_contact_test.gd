@@ -2,6 +2,45 @@ extends GameTestSuite
 
 const Surface = preload("res://scripts/player/step_surface.gd")
 const Foley = preload("res://scripts/player/step_sound.gd")
+const Feet = preload("res://scripts/art/grounded_feet.gd")
+
+
+func test_heel_and_toe_clear_the_visible_slab_without_changing_the_floor() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var stones: PathStones = PathStones.new()
+	player.get_parent().add_child(stones)
+	var line: PathLine = PathLine.new()
+	line.steps.append(Vector4(-1.0, 0.0, -1.0, 0.2))
+	line.step_sizes.append(Vector2(0.15, 0.4))
+	stones.build(IslandPath.STONE_MATERIAL, [line])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var spot: Transform3D = stones.placed["Steps"][0]
+	var at: Vector3 = spot.origin
+	at.y = 0.0
+	var top: float = PathStones.top_at(get_tree(), at)
+	assert_float(top).is_between(spot.origin.y, spot.origin.y + 0.015)
+	assert_str(String(Surface.at(player, at))).is_equal("stone")
+	assert_bool(is_finite(PathStones.top_at(get_tree(), at + Vector3.UP))).is_false()
+	var feet: Feet = Feet.new()
+	feet.active = false
+	feet.player = player
+	feet.hips = -1
+	player.add_child(feet)
+	feet._contacts[0] = 1.0
+	var outside: Vector3 = at + spot.basis.z.normalized() * 0.29
+	assert_bool(is_finite(PathStones.top_at(get_tree(), outside))).is_false()
+	assert_float(feet._tread_lift(outside, at, 0)).is_greater(0.04)
+	assert_float(feet._tread_lift(at, outside, 0)).is_greater(0.04)
+	var edge: Vector3 = at + spot.basis.z * 0.51
+	assert_bool(is_finite(PathStones.top_at(get_tree(), edge))).is_false()
+	assert_bool(is_finite(PathStones.top_at(get_tree(), edge, spot.basis.z * 0.15))).is_true()
+	feet._contacts[0] = 0.0
+	assert_float(feet._tread_lift(at, at, 0)).is_greater(top + 0.02)
+	assert_float(feet._tread_lift(at + Vector3.UP, outside + Vector3.UP, 0)).is_zero()
+	stones.hide()
+	assert_float(feet._tread_lift(at, outside, 0)).is_zero()
+	assert_str(String(Surface.at(player, at))).is_equal("earth")
 
 
 func test_moving_across_an_authored_floor_and_stopping() -> void:
