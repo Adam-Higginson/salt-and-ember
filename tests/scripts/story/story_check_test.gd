@@ -346,6 +346,7 @@ func test_watch_needs_a_performer_and_a_real_head_target() -> void:
 	actor.check_dialogue_text(&"talk", "~ start\n@watch twim player\nheron: Hm.\n")
 	_assert_one_error(actor, &"actor", "nobody is called 'twim'")
 	var target: StoryCheck = _check()
+	target.check_scene_text("res://scenes/room.tscn", _good_scene())
 	target.check_dialogue_text(&"talk", "~ start\n@watch twin player 0.8 0.5\n"
 			+ "@watch twin doorway\n@watch twin heron\n@watch twin doorwya\nheron: Hm.\n")
 	_assert_one_error(target, &"mark", "@watch twin doorwya")
