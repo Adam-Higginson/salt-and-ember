@@ -69,6 +69,8 @@ var animation: StringName:
 var _mood: Mood = Mood.IDLE
 ## How many lines they've said in the conversation under way.
 var _lines: int = 0
+var _greetings: int = 0
+var _gestured: bool = false
 ## Whether their walker is moving them just now.
 var _walking: bool = false
 ## What the conversation has them doing, whether or not they're walking.
@@ -113,7 +115,11 @@ func animation_for(for_mood: Mood, lines: int) -> StringName:
 		Mood.TALK:
 			if talk_animations.is_empty():
 				return &""
-			return talk_animations[maxi(lines - 1, 0) % talk_animations.size()]
+			var turn: int = lines
+			if character != null and character.parts_override != null \
+					and character.parts_override.quiet_idle:
+				turn = _greetings
+			return talk_animations[maxi(turn - 1, 0) % talk_animations.size()]
 		Mood.LISTEN:
 			return listen_animation
 		Mood.WALK:
@@ -147,6 +153,7 @@ func hear_walking(moving: bool) -> void:
 ## it's with them, they listen until they speak.
 func hear_start(partner: Crewmate) -> void:
 	_lines = 0
+	_gestured = false
 	_involved = partner != null and partner == crewmate
 	if _involved:
 		_set_mood(Mood.LISTEN)
@@ -163,6 +170,8 @@ func hear_line(speaker: Person) -> void:
 				talk.box.letter_typed.connect(_letter)
 		_involved = true
 		_lines += 1
+		if _lines == 1:
+			_greetings += 1
 		_set_mood(Mood.TALK)
 	elif _involved:
 		_set_mood(Mood.LISTEN)
@@ -178,6 +187,7 @@ func hear_choices() -> void:
 func hear_end() -> void:
 	_involved = false
 	_lines = 0
+	_gestured = false
 	_set_mood(Mood.IDLE)
 
 
@@ -297,6 +307,17 @@ func _show_character() -> void:
 		return
 	character.walks = false
 	var wanted: StringName = animation
+	if character.parts_override != null and character.parts_override.quiet_idle \
+			and _mood != Mood.IDLE:
+		# Let the first gesture finish while the player reads. Waiting for
+		# an answer uses the ordinary stance, including its individual timing.
+		character.idle_animation = &"Idle"
+		if _mood == Mood.TALK and _lines == 1 and not _gestured:
+			_gestured = true
+			character.direct(wanted, &"once")
+		elif _mood == Mood.LISTEN:
+			character.release_pose()
+		return
 	if _mood != Mood.IDLE and character.clip_length(wanted) > 0.0:
 		character.direct(wanted, &"loop")
 		return

@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1")
 quiet_idle = true
-idle_pitch = -5.0
+idle_pitch = -3.0
+clothing_fit = 2
+idle_left_arm = Vector3(24, 7, 27)
+idle_right_arm = Vector3(25, 5, 20)
+idle_turn = Vector2(4, -1)
 fern_mouth = true
 whole = "res://assets/third_party/characters/fern/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({

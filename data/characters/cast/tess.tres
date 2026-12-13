@@ -5,6 +5,12 @@
 [resource]
 script = ExtResource("1")
 quiet_idle = true
+idle_hand_on_hip = 1
+idle_pitch = 3.0
+idle_left_arm = Vector3(62, 19, 0)
+idle_right_arm = Vector3(41, 8, 27)
+idle_turn = Vector2(-7, 2)
+soften_smile_at = 1.307
 whole = "res://assets/third_party/characters/tess/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",

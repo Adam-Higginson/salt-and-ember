@@ -10,6 +10,10 @@ hair = "res://assets/third_party/quaternius_base_characters/Universal Base Chara
 eyebrows = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Eyebrows_Regular.gltf"
 hair_colour = Color(0.45, 0.28, 0.16, 1)
 quiet_idle = true
+idle_pitch = 2.0
+idle_left_arm = Vector3(18, 12, 29)
+idle_right_arm = Vector3(19, 1, 16)
+idle_turn = Vector2(7, -1)
 whole = "res://assets/third_party/characters/fisherman/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
