@@ -67,6 +67,13 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="PegWood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="PegTie"]
 
+[sub_resource type="Curve3D" id="Curve3D_ShopWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 33.4, 12.97, 43.5, 0, 0, 0, 0, 0, 0, 35.3, 12.98, 42.3, 0, 0, 0, 0, 0, 0, 38, 12.98, 42, 0, 0, 0, 0, 0, 0, 40.1, 13.7, 44.8),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
 [sub_resource type="Curve3D" id="Curve3D_HiveWalk"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, 22.6, 30.643, 87, 0, 0, 0, 0, 0, 0, 25.85, 29.721, 88, 0, 0, 0, 0, 0, 0, 27, 29.571, 90, 0, 0, 0, 0, 0, 0, 26, 29.014, 92, 0, 0, 0, 0, 0, 0, 24, 28.579, 94, 0, 0, 0, 0, 0, 0, 23, 28.306, 96, 0, 0, 0, 0, 0, 0, 22.65, 27.972, 97.7, 0, 0, 0, 0, 0, 0, 21.17, 28.015, 98.38),
@@ -1181,6 +1188,14 @@ seed_value = 310
 curve = SubResource("Curve3D_4qvo4")
 script = ExtResource("37_vjmqe")
 seed_value = 311
+
+[node name="ShopWalk" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_ShopWalk")
+script = ExtResource("MeadowTrail")
+width = 1.05
+bank_width = 1.5
+edge_density = 0.0
+seed_value = 424
 
 [node name="HiveWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_HiveWalk")

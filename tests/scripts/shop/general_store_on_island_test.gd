@@ -68,17 +68,24 @@ func _hear_the_greeting() -> void:
 func test_you_can_walk_from_the_jetty_to_the_counter_and_it_offers_the_shelves() -> void:
 	var path: Path3D = _world.find_child("JettyToSummit", true, false) as Path3D
 	var start: Vector3 = path.to_global(path.curve.sample_baked(0.0))
-	var in_front: Vector3 = _counter().global_position + Vector3(-0.9, -0.5, 0.0)
 	var player: Player3D = place_player_3d(_runner, start + Vector3.UP * 1.5)
 	await physics_ticks(_runner, 30)
 
-	# Up the path first, round the cottage and the islanders, then across to it.
-	for step: Vector3 in [Vector3(35.3, 1.6, 16.5), Vector3(33.5, 3.0, 21.0)]:
-		await walk_to_3d(_runner, player, step, 240, 1.4)
-	var got_there: bool = await walk_to_3d(_runner, player, in_front, 400, 1.3)
-
-	assert_bool(got_there).override_failure_message(
-			"stuck on the way to the store, at %s" % player.global_position).is_true()
+	# Climb past the garden, then turn off the ridge onto the shop trail.
+	var route: Array[Vector3] = [
+		Vector3(35.3, 1.6, 16.5), Vector3(32, 3.5, 22.5), Vector3(28.3, 5.49, 26.7),
+		Vector3(24.2, 7.05, 22.5), Vector3(20, 9, 22.8), Vector3(20, 9.5, 25.5),
+		Vector3(23, 9.83, 27), Vector3(26.5, 9.83, 28.5), Vector3(27, 9.83, 30),
+		Vector3(28.4, 9.84, 31.4), Vector3(30, 10.6, 36.7),
+	]
+	var trail: IslandPath = _world.get_node(^"Island/Lines/Paths/ShopWalk") as IslandPath
+	route.append_array(trail.world_points())
+	for step: Vector3 in route:
+		var reached: bool = await walk_to_3d(_runner, player, step, 240, 0.75)
+		assert_bool(reached).override_failure_message(
+				"stuck at %s heading to %s" % [player.global_position, step]).is_true()
+		if not reached:
+			return
 	player.face_towards(_counter().global_position)
 	await physics_ticks(_runner, 6)
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
@@ -158,7 +165,7 @@ func test_buying_sets_the_flags_the_evening_reads() -> void:
 	Game.dialogue.set_flag(Shop.met_flag(&"general_store"))
 	_hear_the_greeting()
 	var player: Player3D = place_player_3d(_runner, _counter().global_position
-			+ Vector3(-0.9, 0.3, 0.0))
+			+ Vector3(0, 0.3, -0.9))
 	_counter().visit(player)
 
 	_buy(&"lamp_oil")
