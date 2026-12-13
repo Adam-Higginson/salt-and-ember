@@ -14,6 +14,14 @@ signal closed
 
 enum Page { THINGS, SHIP }
 
+## The brass plate under the inventory's purse, in the board's own pixels: the
+## tabs are cut from it. Its ends, pins and all, are [constant PLATE_END] wide.
+const PLATE: Rect2 = Rect2(549.0, 641.0, 350.0, 46.0)
+const PLATE_END: float = 40.0
+## How dim a tab is that isn't the page on show, and one that's locked.
+const UNLIT: Color = Color(0.5, 0.45, 0.42)
+const LOCKED: Color = Color(0.3, 0.28, 0.28)
+
 ## The group the screen is in, so others can find it.
 const GROUP: StringName = &"pause_screen"
 
@@ -40,6 +48,7 @@ var _opened_frame: int = -1
 @onready var _system: PauseSystemPage = %SystemPage
 @onready var _things_tab: Button = %ThingsTab
 @onready var _ship_tab: Button = %ShipTab
+@onready var _tabs: Control = %ThingsTab.get_parent()
 @onready var _confirm: ConfirmPanel = %ConfirmPanel
 ## Catches the mouse behind the question, which only covers its own panel.
 @onready var _shield: Control = %Shield
@@ -48,6 +57,10 @@ var _opened_frame: int = -1
 func _ready() -> void:
 	add_to_group(GROUP)
 	hide()
+	# Drawn by their parent, so the plates lie under the words.
+	_tabs.draw.connect(_draw_plates)
+	for tab: Button in [_things_tab, _ship_tab]:
+		tab.item_rect_changed.connect(_tabs.queue_redraw)
 	_things_tab.pressed.connect(show_page.bind(Page.THINGS))
 	_ship_tab.pressed.connect(show_page.bind(Page.SHIP))
 	_system.title_requested.connect(_ask_to_leave.bind(true))
@@ -174,12 +187,49 @@ func _turn_to(wanted: Page) -> void:
 	page = wanted
 	_things_tab.set_pressed_no_signal(page == Page.THINGS)
 	_ship_tab.set_pressed_no_signal(page == Page.SHIP)
+	_light_tabs()
 	if page == Page.THINGS:
 		_system.hide()
 		_inventory.bring_out()
 	else:
 		_inventory.put_away()
 		_system.bring_out()
+
+
+func _light_tabs() -> void:
+	for tab: Button in [_things_tab, _ship_tab]:
+		var ink: Color = InventoryScreen.CREAM if tab.button_pressed \
+				else Color(InventoryScreen.CREAM, 0.35 if tab.disabled else 0.7)
+		for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color",
+				&"font_hover_pressed_color", &"font_disabled_color"]:
+			tab.add_theme_color_override(state, ink)
+	_tabs.queue_redraw()
+
+
+# A brass plate under each tab: bright for the page on show.
+func _draw_plates() -> void:
+	var art: Texture2D = null
+	if ResourceLoader.exists(InventoryScreen.ART_PATH):
+		art = load(InventoryScreen.ART_PATH) as Texture2D
+	for tab: Button in [_things_tab, _ship_tab]:
+		var box: Rect2 = tab.get_rect()
+		var tint: Color = Color.WHITE if tab.button_pressed \
+				else (LOCKED if tab.disabled else UNLIT)
+		if art == null:
+			_tabs.draw_rect(box, InventoryScreen.BRASS.darkened(0.25) * tint)
+			_tabs.draw_rect(box, InventoryScreen.EDGE, false, 1.0)
+			continue
+		var end: float = PLATE_END * box.size.y / PLATE.size.y
+		var middle: float = PLATE.size.x - 2.0 * PLATE_END
+		_tabs.draw_texture_rect_region(art, Rect2(box.position, Vector2(end, box.size.y)),
+				Rect2(PLATE.position, Vector2(PLATE_END, PLATE.size.y)), tint)
+		_tabs.draw_texture_rect_region(art,
+				Rect2(box.position + Vector2(end, 0.0), Vector2(box.size.x - 2.0 * end, box.size.y)),
+				Rect2(PLATE.position + Vector2(PLATE_END, 0.0), Vector2(middle, PLATE.size.y)), tint)
+		_tabs.draw_texture_rect_region(art,
+				Rect2(box.position + Vector2(box.size.x - end, 0.0), Vector2(end, box.size.y)),
+				Rect2(PLATE.position + Vector2(PLATE.size.x - PLATE_END, 0.0),
+						Vector2(PLATE_END, PLATE.size.y)), tint)
 
 
 # Which page a press would open, or -1. Esc and Start give the inventory if

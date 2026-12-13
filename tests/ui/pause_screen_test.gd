@@ -250,6 +250,18 @@ func test_the_slider_sets_the_volume_and_the_bottom_mutes() -> void:
 	assert_float(GameSettings.volume()).is_equal_approx(0.5, 0.01)
 
 
+func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
+	await _key(KEY_ESCAPE)
+	_screen.show_page(PauseScreen.Page.SHIP)
+	await get_tree().process_frame
+	for expected: String in ["Fullscreen", "QuitToTitle", "QuitToDesktop"]:
+		await _key(KEY_DOWN)
+		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
+	for expected: String in ["QuitToTitle", "Fullscreen", "Volume"]:
+		await _key(KEY_UP)
+		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
+
+
 func test_quitting_asks_first_and_no_stays_paused() -> void:
 	var quits: Array[int] = [0]
 	_screen.quitter = func() -> void: quits[0] += 1
