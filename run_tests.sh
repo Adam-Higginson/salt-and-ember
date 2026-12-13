@@ -3,11 +3,19 @@
 #
 # With no arguments it runs every test, split across several copies of Godot
 # at once (JOBS of them: three for every four processor cores unless you say
-# otherwise, so 12 on a 16-core machine), so the whole suite takes about
-# twenty-five seconds instead of over two minutes. Each copy runs a share of the
-# test suites; the shares are balanced using how long each suite took last
-# time (kept in reports/suite_times.txt), so no copy is left with all the
-# slow ones. At the end it prints any failures and one summary.
+# otherwise, so 12 on a 16-thread machine), so the whole suite takes about
+# three and a half minutes instead of over twenty. That figure assumes one
+# test run at a time: a second run, or an open editor, shares out the same
+# cores and both slow down. Three quarters is measured rather than guessed
+# (#569): on the 8-core/16-thread machine, 8 copies took 263s, 12 took 204s
+# and 16 took 191s, so more copies than cores is faster, and 12 comes within
+# about 6% of the best while leaving room for an editor beside it.
+#
+# Each copy runs a share of the test suites; the shares are balanced using how
+# long each suite took last time (kept in reports/suite_times.txt), so no copy
+# is left with all the slow ones. A run that was sharing the machine writes
+# inflated times there, which then skews how the next run is shared out.
+# At the end it prints any failures and one summary.
 #
 # With arguments (-a ...) it runs just those in a single copy, as
 # addons/gdUnit4/runtest.sh would (we can't edit that one).
@@ -18,13 +26,31 @@
 # tests wait for a number of physics ticks, and Godot already runs them as
 # fast as one processor core can.
 #
+# --fast leaves out the slowest suites, the ones that took 10 seconds or more
+# last time, for while you're working. It is not a substitute for the full run:
+# the slow suites are the ones that walk the island and sail the ship, so run
+# the whole thing before you push. Set FAST_UNDER_MS to move the line.
+#
 # Usage (Git Bash):
 #   ./run_tests.sh                                  every test, in parallel
+#   ./run_tests.sh --fast                           ...but not the slow suites
 #   JOBS=12 ./run_tests.sh                          ...across 12 copies
 #   JOBS=1 ./run_tests.sh                           ...one after another
 #   ./run_tests.sh -a res://tests/scripts/sea       one folder or suite
 # Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe, and GODOT_ARGS
 # for anything more to pass Godot (CI passes --audio-driver Dummy).
+
+# --fast and --changed are ours, not gdUnit's, so they come off the arguments.
+fast=0
+changed=0
+while :; do
+    case "${1:-}" in
+        --fast) fast=1; shift ;;
+        --changed) changed=1; shift ;;
+        *) break ;;
+    esac
+done
+fast_under_ms="${FAST_UNDER_MS:-10000}"
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
 if [ ! -f "$godot" ]; then
@@ -57,6 +83,87 @@ if [ $# -gt 0 ]; then
     exit $exit_code
 fi
 
+# ---- --changed: work out which suites a change could have affected.
+#
+# Nothing here is hand-maintained, so nothing can go stale: a changed script
+# brings in the suite that mirrors its path (scripts/player.gd ->
+# tests/scripts/player_test.gd), plus every suite that names it by path or
+# uses its class_name. Anything that can't be mapped that way -- a scene,
+# data, a .dlg, the test base, project.godot, an addon -- means the whole
+# suite runs. Guessing wrong in the other direction hides a break, so the
+# only safe default is everything.
+pick_changed_suites() {
+    local base files file mirror name
+    base=$(git merge-base HEAD origin/main 2> /dev/null)
+    if [ -z "$base" ]; then
+        echo "No origin/main to compare with, so running every test." >&2
+        return 1
+    fi
+    files=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } \
+        | sort -u )
+    : > reports/changed_suites.txt
+    while IFS= read -r file; do
+        [ -z "$file" ] && continue
+        case "$file" in
+            tests/*_test.gd)
+                [ -f "$file" ] && echo "$file" >> reports/changed_suites.txt
+                ;;
+            scripts/*.gd | ui/*.gd)
+                found_before=$(wc -l < reports/changed_suites.txt)
+                mirror="tests/${file%.gd}_test.gd"
+                [ -f "$mirror" ] && echo "$mirror" >> reports/changed_suites.txt
+                if [ -f "$file" ]; then
+                    grep -rlF "res://$file" tests --include="*_test.gd" 2> /dev/null \
+                        >> reports/changed_suites.txt
+                    name=$(sed -n 's/^class_name \([A-Za-z0-9_]*\).*/\1/p' "$file" | head -1)
+                    if [ -n "$name" ]; then
+                        grep -rlw -e "$name" tests --include="*_test.gd" 2> /dev/null \
+                            >> reports/changed_suites.txt
+                    fi
+                fi
+                # A script no suite mentions is not an untested script: it may
+                # be reached through a scene, like scripts/intro/waking_set.gd,
+                # which has no class_name and no suite of its own but hangs on
+                # waking_set.tscn inside ship.tscn and is walked through by
+                # tests/scripts/story/opening_test.gd. Searching test text
+                # can't see that, so this runs everything rather than claim
+                # the change is covered by nothing.
+                if [ "$(wc -l < reports/changed_suites.txt)" -eq "$found_before" ]; then
+                    echo "No suite mentions $file, which may still be reached" \
+                        "through a scene, so running every test." >&2
+                    return 1
+                fi
+                ;;
+            docs/* | *.md | .github/*)
+                # Nothing under tests or scripts reads these.
+                ;;
+            *)
+                echo "$file can't be mapped to suites, so running every test." >&2
+                return 1
+                ;;
+        esac
+    done <<< "$files"
+    sort -u -o reports/changed_suites.txt reports/changed_suites.txt
+    return 0
+}
+
+if [ "$changed" = "1" ]; then
+    mkdir -p reports
+    if pick_changed_suites; then
+        picked=$(wc -l < reports/changed_suites.txt | tr -d ' ')
+        if [ "$picked" -eq 0 ]; then
+            # Only docs changed: nothing under tests or scripts reads those,
+            # which is why this is the one case that can safely run nothing.
+            echo "Only documentation changed, so there is nothing to test."
+            exit 0
+        fi
+        echo "Running the $picked suites your changes could have affected."
+        echo "They are listed in reports/changed_suites.txt."
+    else
+        changed=0
+    fi
+fi
+
 # ---- Every test: several copies of Godot at once.
 cores=$(nproc 2> /dev/null || echo 8)
 default_jobs=$(( cores * 3 / 4 ))
@@ -70,7 +177,18 @@ started=$(date +%s)
 # Deal the suites out: slowest first, each to whichever share is lightest so
 # far. A suite never timed before counts as one second.
 [ -f "$times" ] || : > "$times"
-find tests -name "*_test.gd" | sort | awk -v jobs="$jobs" -v times="$times" '
+#
+# With --fast, a suite that took fast_under_ms or more last time is left out.
+# One never timed before counts as a second, so it is always run: a test
+# written today must not be the one that gets skipped.
+left_out=0
+if [ "$changed" = "1" ]; then
+    suites() { cat reports/changed_suites.txt; }
+else
+    suites() { find tests -name "*_test.gd" | sort; }
+fi
+suites | awk -v times="$times" -v fast="$fast" \
+        -v limit="$fast_under_ms" '
     BEGIN {
         while ((getline line < times) > 0) {
             split(line, part, " ")
@@ -80,14 +198,33 @@ find tests -name "*_test.gd" | sort | awk -v jobs="$jobs" -v times="$times" '
     {
         suite = "res://" $0
         ms = (suite in took) ? took[suite] : 1000
+        if (fast == 1 && ms >= limit) {
+            print suite > "/dev/stderr"
+            next
+        }
         printf "%d %s\n", ms, suite
-    }' | sort -rn | awk -v jobs="$jobs" '
+    }' 2> reports/left_out.txt | sort -rn | awk -v jobs="$jobs" '
     {
         lightest = 0
         for (i = 1; i < jobs; i++) if (load[i] < load[lightest]) lightest = i
         load[lightest] += $1
         print $2 > ("reports/shard_" lightest ".suites")
     }'
+
+left_out=$(wc -l < reports/left_out.txt | tr -d ' ')
+# Every suite picked was a slow one, so the filter left nothing to deal out.
+# Without this the loop below would walk an unmatched glob and report a
+# "Copy *" that never existed as having stopped early.
+if ! ls reports/shard_*.suites > /dev/null 2>&1; then
+    echo "All $left_out of the suites picked took ${fast_under_ms}ms or more last time,"
+    echo "so --fast left nothing to run. Run it without --fast."
+    exit 0
+fi
+
+if [ "$fast" = "1" ]; then
+    echo "Leaving out $left_out slow suites (they took ${fast_under_ms}ms or more last time)."
+    echo "They are listed in reports/left_out.txt. Run the whole suite before you push."
+fi
 
 echo "Running the tests across $jobs copies of Godot..."
 pids=()
@@ -116,7 +253,11 @@ for i in "${!pids[@]}"; do
     fi
 done
 
-# Remember how long each suite took, for dealing them out next time.
+# Remember how long each suite took, for dealing them out next time. The new
+# times are merged over the old ones rather than replacing them: a --fast run
+# only times the suites it ran, and wiping the rest would leave them counting
+# as a second each, which would both unbalance the next full run and let them
+# slip into the next --fast one.
 plain reports/shard_*.log | awk '
     /^Run Test Suite: / { suite = $4 }
     /^Statistics: / && suite != "" {
@@ -128,7 +269,14 @@ plain reports/shard_*.log | awk '
         }
         printf "%d %s\n", ms, suite
         suite = ""
-    }' > "$times"
+    }' > "$times.fresh"
+awk '
+    NR == FNR { fresh[$2] = $1; next }
+    !($2 in fresh) { print $1, $2 }
+    END { for (suite in fresh) printf "%d %s\n", fresh[suite], suite }
+' "$times.fresh" "$times" | sort -k2 > "$times.merged"
+mv "$times.merged" "$times"
+rm -f "$times.fresh"
 
 # What failed, with gdUnit's account of why: from each FAILED line up to the
 # next test starting.

@@ -53,8 +53,20 @@ static func build() -> PackedStringArray:
 	return listed
 
 
-## Whether [param path] is in one of the [constant LEFT_OUT] folders.
+## Whether [param path] is in one of the [constant LEFT_OUT] folders, or in
+## any folder whose name starts with a ".".
+##
+## Godot ignores dot-named folders, so nothing the game can load is in one.
+## Leaving them out matters most on Windows: [DirAccess] hides only folders
+## carrying the hidden attribute, which a dot name doesn't get there, so the
+## walk below would otherwise wander into [code].claude/worktrees[/code] and
+## list every file of every git worktree nested in the checkout. That made
+## this list 156,626 paths long instead of 1,867, and its test take eleven
+## minutes (#569).
 static func is_left_out(path: String) -> bool:
+	for segment: String in path.trim_prefix("res://").split("/", false):
+		if segment.begins_with("."):
+			return true
 	for folder: String in LEFT_OUT:
 		if path == folder or path.begins_with(folder + "/"):
 			return true
@@ -84,6 +96,11 @@ static func files_under(folder: String, leave_out: bool = false) -> PackedString
 		return found
 	for file: String in dir.get_files():
 		if file.ends_with(".import") or file.ends_with(".uid"):
+			continue
+		# A dot-named file, like .mcp.json, the same as a dot-named folder:
+		# Godot ignores both. On Linux DirAccess never hands them over, so
+		# only Windows ever saw them, and .mcp.json was being exported (#569).
+		if file.begins_with("."):
 			continue
 		found.append(folder.path_join(file))
 	for inner: String in dir.get_directories():

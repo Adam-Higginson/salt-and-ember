@@ -2,6 +2,8 @@
 
 Short on purpose. The GDD (`docs/gdd/`) says what the game is. This page says what it should feel like, how to judge a new idea, and how you (the director) and Claude work together. Claude reads it before any design or creative task.
 
+For writing, `docs/voice.md` is the companion page: who each character is in one line, the rules a line has to pass, and the map of setups and payoffs a rewrite must not break. Read it before writing or rewriting dialogue.
+
 ## What it should feel like
 
 | Where | The feeling |
@@ -76,6 +78,9 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 - 3 Dec 2026: roles are flexible; you pick the mode each time.
 - 4 Dec 2026: this page: the feelings, the line and the five principles agreed as drafted.
 - 4 Dec 2026: build the Salt & Ember editor workspace, all six areas, as your main creative environment. Claude delivers it without plan approvals, interrupting you only for the five reasons in `docs/workspace/plan.md`.
+- 13 Dec 2026: the dialogue plays it straight. The humour across the home-island files was lame and the lines were too clipped, so toppers and constructed gags come off and fragments open into full sentences. Crisis scenes stay sparse. See `docs/voice.md`.
+- 13 Dec 2026: the captain keeps his dryness, as deliberate contrast to the lantern's eagerness. Nobody else gets to be dry.
+- 13 Dec 2026: your twin is named **Clem** (unisex; the twin is written they/them throughout). The speaker id stays `twin`.
 
 ## Friction log
 
