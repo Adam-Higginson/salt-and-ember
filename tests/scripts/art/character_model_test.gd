@@ -841,6 +841,31 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 	return bent
 
 
+func test_combat_and_idle_release_the_spine_joints_the_other_clip_animates() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	var rest: Quaternion = Quaternion(Vector3.RIGHT, 0.11)
+	for joint: String in ["Spine", "Chest", "UpperChest"]:
+		var bone: int = rig.add_bone(joint)
+		rig.set_bone_rest(bone, Transform3D(Basis(rest), Vector3.ZERO))
+	for missing: String in ["Spine", "UpperChest"]:
+		var clip: Animation = Animation.new()
+		var authored: Quaternion = Quaternion(Vector3.RIGHT, -0.6)
+		for joint: String in ["Spine", "Chest", "UpperChest"]:
+			if joint != missing:
+				var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+				clip.track_set_path(track, NodePath("Body/Rig:" + joint))
+				clip.rotation_track_insert_key(track, 0.0, authored)
+		CharacterModel.complete_spine(clip, rig)
+		CharacterModel.complete_spine(clip, rig)
+		assert_int(clip.get_track_count()).is_equal(3)
+		for track: int in clip.get_track_count():
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			var expected: Quaternion = rest if joint == missing else authored
+			assert_float(clip.rotation_track_interpolate(track, 0.5).angle_to(expected)) \
+					.is_less(0.001)
+
+
 func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
 	for key: StringName in ArmReach.LAYERS.get_animation_list():
 		var clip: Animation = ArmReach.LAYERS.get_animation(key)

@@ -1663,6 +1663,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			for key: int in clip.track_get_key_count(track):
 				var at: Vector3 = clip.track_get_key_value(track, key)
 				clip.track_set_key_value(track, key, at - off)
+		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
+				run_animation, parry_animation, charge_animation, strike_animation,
+				&"Jump_Start", &"NinjaJump_Start", &"Roll"] or anim_name.begins_with("Sword_")):
+			complete_spine(clip, skeleton)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
@@ -1701,6 +1705,28 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	for anim_name: StringName in library.get_animation_list():
 		_proportion(library.get_animation(anim_name), parts)
 	return library
+
+
+## The locomotion and combat packs omit different joints. Without an explicit
+## rest key, the previous clip's bend survives even after the blend has ended.
+static func complete_spine(clip: Animation, rig: Skeleton3D) -> void:
+	var path: String = ""
+	for track: int in clip.get_track_count():
+		var target: NodePath = clip.track_get_path(track)
+		if target.get_concatenated_subnames() == "Chest":
+			path = target.get_concatenated_names()
+			break
+	if path.is_empty():
+		return
+	for joint: String in ["Spine", "UpperChest"]:
+		var bone: int = rig.find_bone(joint)
+		var target: NodePath = NodePath(path + ":" + joint)
+		if bone < 0 or clip.find_track(target, Animation.TYPE_ROTATION_3D) >= 0:
+			continue
+		var rest: Basis = rig.get_bone_rest(bone).basis.orthonormalized()
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, target)
+		clip.rotation_track_insert_key(track, 0.0, rest.get_rotation_quaternion())
 
 
 # Local rotation axes fitted to the twins' retargeted seated clips. Lift
