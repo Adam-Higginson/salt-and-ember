@@ -124,6 +124,12 @@ var _swell_return: float = 0.0
 
 
 func _enter_tree() -> void:
+	# Before the shared player's _ready fills its toolbar, for both a fresh
+	# title and a restored watch. The kitchen and Kit lend their own tools.
+	if walk != null and walk.player != null and (walk.first_watch or Game.dialogue.is_set(
+			&"home_first_watch")):
+		walk.player.start_tools = []
+		walk.player.start_items = []
 	# Shelter just this instance before the title frames the boat. The sea
 	# and the hull must still sample the same waves.
 	if title == null or not title.enabled or sea == null or sea.settings == null:

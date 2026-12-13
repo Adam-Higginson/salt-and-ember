@@ -47,6 +47,36 @@ uniform float far_end = 30.0;
 uniform float far_brush : hint_range(1.0, 4.0) = 1.0;
 uniform float haze_strength : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 haze_color : source_color = vec4(1.0, 0.86, 0.72, 1.0);
+// The long-range haze, on top of the one above (#542): between
+// [haze_far_start] and [haze_far_end] metres the colour melts
+// [haze_far_strength] of the way into the sky's own horizon colour that way
+// ([haze_far_color] towards [haze_far_sun], [haze_far_color_away] away from
+// it), or into [haze_far_color_up] for things up in the sky (a balloon has
+// purple behind it, not the orange rim), so ships and balloons far out sink
+// into the air one behind another. Not on the sky. 0 strength (the default) is none of it.
+uniform float haze_far_start = 0.0;
+uniform float haze_far_end = 0.0;
+uniform float haze_far_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 haze_far_color : source_color = vec4(1.0, 0.56, 0.26, 1.0);
+uniform vec4 haze_far_color_away : source_color = vec4(0.6, 0.36, 0.52, 1.0);
+uniform vec4 haze_far_color_up : source_color = vec4(0.5, 0.3, 0.52, 1.0);
+// Towards the sun, in the world.
+uniform vec3 haze_far_sun = vec3(0.0, 0.0, -1.0);
+// Far things painted (#542). A ship or a balloon a long way off is small and
+// flat-coloured, so the brush alone does nothing to it. Past
+// [paint_far_start] metres (all of it by [paint_far_end]) its outline is broken
+// into strokes, moved up to [paint_far_strokes] pixels (at 1080p) by a pattern
+// about [paint_far_stroke_size] radians across, which holds still as the camera
+// turns; the brush is [paint_far_brush] times wider still; and the strokes are
+// a little lighter or darker than each other, by up to [paint_far_tone]. The
+// see-through sea and far islands aren't in the filter's picture. All off by
+// default.
+uniform float paint_far_start = 250.0;
+uniform float paint_far_end = 420.0;
+uniform float paint_far_strokes : hint_range(0.0, 12.0) = 0.0;
+uniform float paint_far_stroke_size = 0.008;
+uniform float paint_far_brush : hint_range(1.0, 4.0) = 1.0;
+uniform float paint_far_tone : hint_range(0.0, 0.3) = 0.0;
 // A thin bright rim along a character's outer edge, on the side towards
 // [rim_toward] (a direction on screen; y is down), so characters stand
 // out without an outline (#172): where the surface [rim_width] pixels
@@ -220,11 +250,47 @@ void fragment() {
 		vec3 facing = (stroke_space * INV_VIEW_MATRIX * vec4(seen_facing, 0.0)).xyz;
 		brush_at += stroke_offset(world, facing) * 2.0 * pixel * scale * stroke_jitter * paint;
 	}
+	// Which spot's distance the far haze below goes by: this one, unless a far
+	// stroke brings colour in from somewhere else.
+	vec2 taken_at = SCREEN_UV;
+	float stroke_tone = 0.0;
+	float far_things = 0.0;
+	if (paint_far_strokes > 0.0 || paint_far_brush > 1.0 || paint_far_tone > 0.0) {
+		float here = smoothstep(paint_far_start, paint_far_end, -seen.z);
+		if (here > 0.0) {
+			// Pinned to the direction looked in, so the strokes don't swim
+			// across the screen as the camera turns.
+			vec3 look = normalize(mat3(INV_VIEW_MATRIX) * seen);
+			vec2 at = vec2(atan(look.x, -look.z), asin(clamp(look.y, -1.0, 1.0)))
+					/ max(paint_far_stroke_size, 0.001);
+			at = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * at;
+			at.x /= max(stroke_stretch, 1.0);
+			vec2 move = vec2(stroke_noise(at), stroke_noise(at + vec2(19.7, 7.3))) - 0.5;
+			move *= 2.0 * pixel * scale * paint_far_strokes;
+			// Never from something near: a lamp post against the sky keeps its line.
+			float there = smoothstep(paint_far_start, paint_far_end,
+					-view_position(brush_at + move, INV_PROJECTION_MATRIX).z);
+			// Only round things, where this spot or the one it takes from is one:
+			// sky moved onto sky would push the clouds about.
+			if (texture(depth_texture, SCREEN_UV).r > 0.0
+					|| texture(depth_texture, brush_at + move).r > 0.0) {
+				brush_at += move * min(here, there);
+				taken_at = brush_at;
+			}
+			// Only things, never the sky (its depth is exactly 0).
+			if (texture(depth_texture, taken_at).r > 0.0) {
+				far_things = min(here, there);
+				stroke_tone = (stroke_noise(at * 1.7 + vec2(31.0, 5.0)) - 0.5) * 2.0;
+			}
+		}
+	}
 	if (brush_size > 0.0) {
 		float brush = brush_size * mix(1.0, far_brush, away) * paint;
+		brush *= mix(1.0, paint_far_brush, far_things);
 		vec3 dabs = painted(brush_at, pixel * scale * brush / float(TAPS), brush_flow * paint);
 		colour = mix(colour, dabs, paint_mix);
 	}
+	colour *= 1.0 + stroke_tone * paint_far_tone * far_things;
 	if (silhouette_rim > 0.0) {
 		vec2 toward = normalize(rim_toward) * pixel * scale * rim_width;
 		float there_away = -view_position(SCREEN_UV + toward, INV_PROJECTION_MATRIX).z;
@@ -235,6 +301,18 @@ void fragment() {
 		float bright = dot(colour, vec3(0.3, 0.5, 0.2));
 		vec3 airy = haze_color.rgb * (bright * 1.15 + 0.015);
 		colour = mix(colour, airy, away * haze_strength);
+	}
+	// The sky is left alone: its depth is exactly 0 (reversed depth).
+	if (haze_far_strength > 0.0 && texture(depth_texture, taken_at).r > 0.0) {
+		vec3 taken = view_position(taken_at, INV_PROJECTION_MATRIX);
+		vec3 ray = normalize(mat3(INV_VIEW_MATRIX) * taken);
+		float toward = max(dot(ray, haze_far_sun), 0.0);
+		vec3 horizon = mix(haze_far_color_away.rgb, haze_far_color.rgb,
+				smoothstep(0.0, 0.9, toward));
+		// The same height the sky turns to its mid colour by, roughly.
+		horizon = mix(horizon, haze_far_color_up.rgb, smoothstep(0.02, 0.15, ray.y));
+		float sunk = smoothstep(haze_far_start, haze_far_end, -taken.z);
+		colour = mix(colour, horizon, sunk * haze_far_strength);
 	}
 
 	if (line_width > 0.0) {

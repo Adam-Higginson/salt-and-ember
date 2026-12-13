@@ -96,6 +96,22 @@ func test_only_one_note_per_arc_with_a_kill_in_either_order() -> void:
 	assert_int(_sounds(player).times_played(DuelSounds.RESOLVE)).is_equal(2)
 
 
+func test_combo_rises_and_restarts_on_the_first_note() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var crab: Crab = new_crab(player, CLOSE)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var duel: Duellist = duellist_of(player)
+	var note: AudioStreamPlayer = _sounds(player).get_node("Note") as AudioStreamPlayer
+	var cuts: Array[KnifeCut] = [Duellist.CHOP, Duellist.SLICE, Duellist.CLEAVE, Duellist.CHOP]
+	var pitches: Array[float] = [1.0, 1.12246, 1.49831, 1.0]
+	for i: int in cuts.size():
+		duel.strike_landed.emit(crab, false, cuts[i])
+		duel.struck.emit(true)
+		assert_float(note.pitch_scale).is_equal_approx(pitches[i], 0.001)
+	assert_int(_sounds(player).times_played(DuelSounds.NOTE)).is_equal(4)
+
+
 func test_a_strike_that_counts_slices() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	stand_firm(player)

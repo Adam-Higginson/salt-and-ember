@@ -9,7 +9,7 @@
 -> letter
 ? home_asked
 -> later
-nell: Your twin's been up at the hideout since breakfast. Something about a flag.
+nell: See those sails? There's a spyglass on the ridge, past the high cottage.
 nell: Have a look through the glass. Tell me what you see.
 -> END
 

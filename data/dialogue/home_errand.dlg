@@ -26,6 +26,7 @@
 # is waved away. First drafts: rewrite freely.
 
 ~ twin_calls [on twin_calls]
+? not home_first_watch
 twin: They're coming. Can you see them?
 
 ~ tease [on tease]

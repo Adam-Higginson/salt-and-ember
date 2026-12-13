@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Font" path="res://assets/fonts/dialogue_font.tres" id="1_font"]
+[ext_resource type="Font" path="res://assets/fonts/book_font.tres" id="2_title"]
+
+[sub_resource type="StyleBoxFlat" id="Paper"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.07, 0.125, 0.155, 0.85)
+border_width_left = 2
+border_color = Color(0.91, 0.67, 0.35, 0.92)
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+
+[node name="WatchNote" type="PanelContainer"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -139.0
+offset_top = 48.0
+offset_right = -6.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Paper")
+
+[node name="Lines" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.52, 1)
+theme_override_fonts/font = ExtResource("2_title")
+theme_override_font_sizes/font_size = 10
+autowrap_mode = 3
+
+[node name="Next" type="Label" parent="Lines"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.965, 0.88, 1)
+theme_override_fonts/font = ExtResource("1_font")
+theme_override_font_sizes/font_size = 8
+autowrap_mode = 3

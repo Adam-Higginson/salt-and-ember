@@ -64,7 +64,7 @@ kit: I told him the last one's ashore. He said he'd wait a bit.
 ? home_net_started
 -> lesson
 kit: See what's caught in Dad's net? That's a shore crab. It was blue this morning.
-kit: Now there's fog coming out of its mouth. Here, take my knife.
+kit: Now there's fog coming out of its mouth.
 -> lesson
 
 ~ lesson
@@ -73,6 +73,7 @@ kit: The net holds it back when it snaps. Cut the knot under its chin when it go
 - (Give me a hand.) -> help_net
 
 ~ try_net
+kit: Here, borrow my knife. Just the knot, mind.
 kit: Hold Q or LT to focus. When the claws rise, press E or X to dodge.
 kit: Step close when it sags. Tap F or B to strike. Let go of focus to talk to me again.
 set home_net_started

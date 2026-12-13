@@ -916,7 +916,7 @@ text = "Press any button"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PaintedLook" type="Node" parent="." unique_id=1202998457]
+[node name="PaintedLook" type="Node" parent="." unique_id=1202998457 node_paths=PackedStringArray("haze_sky_sun")]
 editor_description = "The painted finish (#247). Depth-aware (#270): within about 12 m things are nearly clean (near_paint 0.08), and the brush grows to full and then 1.8 times by 60 m, so the jetty and the boat stay crisp and the island from the sea stays painted."
 script = ExtResource("27_painted")
 keep_scene_grade = true
@@ -925,6 +925,13 @@ far_end = 60.0
 far_brush = 1.8
 haze_strength = 0.1
 haze_color = Color(0.45, 0.33, 0.55, 1)
+haze_far_start = 120.0
+haze_far_end = 900.0
+haze_far_strength = 0.3
+paint_far_strokes = 5.0
+paint_far_brush = 2.2
+paint_far_tone = 0.1
+haze_sky_sun = NodePath("../SkySun")
 near_paint = 0.08
 paint_from = 12.0
 
@@ -952,22 +959,15 @@ sea = NodePath("../SeaSurface")
 editor_description = "The wider world beyond the home island, seen on the sunset shot's horizon: sailing ships, far islands and a sea arch, and seabirds. Every piece is its own node: move, turn, scale or recolour it, or switch it off with the eye. Ships and islands are far away, so the fog hazes them."
 
 [node name="Marigold" type="Node3D" parent="FarWorld"]
-position = Vector3(-47, 68, -365)
+position = Vector3(-94, 112, -500)
 script = ExtResource("13_mail")
 speed = 0.81
-indigo = false
-
-[node name="Kingfisher" type="Node3D" parent="FarWorld"]
-position = Vector3(-355, 110, -510)
-script = ExtResource("13_mail")
-speed = 0.96
-indigo = true
 
 [node name="Post" type="Node3D" parent="FarWorld"]
-position = Vector3(1, 83, 160)
+position = Vector3(29, 82, 353)
 script = ExtResource("13_mail")
 speed = 0.74
-indigo = false
+ochre_led = true
 
 [node name="Ships" type="Node3D" parent="FarWorld"]
 
@@ -976,6 +976,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -249, 0.2, -720)
 heading_degrees = 255
 hull_length = 24
 masts = 2
+through_fog = true
 speed = 0.28
 rock_seconds = 7.5
 
@@ -985,6 +986,7 @@ editor_description = "The approaching ship. Clips drives inbound_sail so waiting
 heading_degrees = 105.87
 hull_length = 33
 masts = 3
+through_fog = true
 speed = 0.0
 sail_color = Color(0.95, 0.74, 0.58, 1)
 
@@ -993,6 +995,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -99, 0.2, -710.0)
 heading_degrees = 75
 hull_length = 20
 masts = 1
+through_fog = true
 speed = 0.22
 rock_seconds = 6.2
 

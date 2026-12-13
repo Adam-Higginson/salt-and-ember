@@ -841,6 +841,87 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 	return bent
 
 
+func test_combat_and_idle_release_the_spine_joints_the_other_clip_animates() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	var rest: Quaternion = Quaternion(Vector3.RIGHT, 0.11)
+	for joint: String in ["Spine", "Chest", "UpperChest"]:
+		var bone: int = rig.add_bone(joint)
+		rig.set_bone_rest(bone, Transform3D(Basis(rest), Vector3.ZERO))
+	for missing: String in ["Spine", "UpperChest"]:
+		var clip: Animation = Animation.new()
+		var authored: Quaternion = Quaternion(Vector3.RIGHT, -0.6)
+		for joint: String in ["Spine", "Chest", "UpperChest"]:
+			if joint != missing:
+				var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+				clip.track_set_path(track, NodePath("Body/Rig:" + joint))
+				clip.rotation_track_insert_key(track, 0.0, authored)
+		CharacterModel.complete_spine(clip, rig)
+		CharacterModel.complete_spine(clip, rig)
+		assert_int(clip.get_track_count()).is_equal(3)
+		for track: int in clip.get_track_count():
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			var expected: Quaternion = rest if joint == missing else authored
+			assert_float(clip.rotation_track_interpolate(track, 0.5).angle_to(expected)) \
+					.is_less(0.001)
+
+
+func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
+	for key: StringName in ArmReach.LAYERS.get_animation_list():
+		var clip: Animation = ArmReach.LAYERS.get_animation(key)
+		for track: int in clip.get_track_count():
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			assert_bool(joint in ["Hips", "Root"] or joint.ends_with("Leg")
+					or joint.ends_with("Foot") or joint.ends_with("Toes")).is_false()
+			assert_int(clip.track_get_type(track)).is_equal(Animation.TYPE_ROTATION_3D)
+			if key in [&"walk", &"run"]:
+				var start: Quaternion = clip.rotation_track_interpolate(track, 0.0)
+				assert_float(start.angle_to(clip.rotation_track_interpolate(track, 1.0))) \
+						.is_less(0.001)
+
+
+func test_sidehops_mirror_the_chest_but_keep_the_arms_open() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	var chest: int = rig.add_bone("Chest")
+	var arm: int = rig.add_bone("LeftUpperArm")
+	var layer: CharacterModel.PlayablePosture = CharacterModel.PlayablePosture.new()
+	rig.add_child(layer)
+	layer.sample(&"hop", 0.0, 1.0)
+	layer.blend_motion(0.5)
+	layer._apply_motion(rig)
+	var lean: float = rig.get_bone_pose_rotation(chest).z
+	var spread: Quaternion = rig.get_bone_pose_rotation(arm)
+	rig.reset_bone_poses()
+	layer.begin_frame()
+	layer.sample(&"hop", 0.0, -1.0)
+	layer.blend_motion(0.5)
+	layer._apply_motion(rig)
+	assert_float(absf(lean)).is_greater(0.01)
+	assert_float(rig.get_bone_pose_rotation(chest).z).is_equal_approx(-lean, 0.001)
+	assert_float(rig.get_bone_pose_rotation(arm).angle_to(spread)).is_less(0.001)
+
+
+func test_interrupting_a_strike_releases_the_layer_before_a_story_pose() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	var joint: int = rig.add_bone("Chest")
+	var layer: CharacterModel.PlayablePosture = CharacterModel.PlayablePosture.new()
+	rig.add_child(layer)
+	layer.begin_frame()
+	layer.sample(&"cut_a", 0.5)
+	layer.blend_motion(0.016)
+	layer._apply_motion(rig)
+	assert_float(rig.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)).is_greater(0.01)
+	rig.reset_bone_poses()
+	layer.begin_frame()
+	layer.clear_motion()
+	layer._apply_motion(rig)
+	assert_float(rig.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)).is_less(0.001)
+
+
 func test_posture_preserves_upright_and_backward_poses_and_limits_correction() -> void:
 	assert_float(CharacterModel.PlayablePosture.correction(-0.5)).is_zero()
 	assert_float(CharacterModel.PlayablePosture.correction(PI)).is_zero()

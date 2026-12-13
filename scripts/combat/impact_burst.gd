@@ -1,11 +1,11 @@
 extends MeshInstance3D
-## A cut-paper flash held at contact. Draw all the pointed streaks and flying
+## A curved brushstroke held at contact. Draw all the pointed streaks and flying
 ## flecks in one camera-facing mesh so the first frozen frame is fully formed.
 
-const GOLD: Color = Color("ff8521")
+const GOLD: Color = Color("ffad44")
 const FOAM: Color = Color("fffbd4")
-const GLASS: Color = Color("23f6df")
-const LIFETIME: float = 0.34
+const GLASS: Color = Color("58dfca")
+const LIFETIME: float = 0.45
 
 var _ink: ImmediateMesh = ImmediateMesh.new()
 var _paint: StandardMaterial3D = StandardMaterial3D.new()
@@ -58,26 +58,59 @@ func _draw_burst() -> void:
 	_ink.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _paint)
 	var flare: float = maxf(0.0, 1.0 - _age / 0.095)
 	if flare > 0.0:
-		for i: int in 7:
-			var axis: Vector2 = Vector2.from_angle(_angle + i * TAU / 7.0)
-			var reach: float = 0.55 if i == 0 else 0.16 + 0.08 * (i % 3)
-			_shard(Vector2.ZERO, axis, reach * flare, 0.06 * flare, _accent, 0.0)
-			_shard(Vector2.ZERO, axis, reach * flare * 0.72, 0.037 * flare, FOAM, 0.01)
+		var direction: Vector2 = Vector2.from_angle(_angle)
+		# A warm silhouette under the light keeps the strike legible against
+		# a flashing shell. Leave a sliver of air between the two strokes.
+		var shade: Color = Color("257975") if _accent == GLASS else Color("c55932")
+		_sweep(direction, flare, 0.0, 0.115, shade, -0.006)
+		_sweep(direction, flare, 0.012, 0.095, _accent, 0.0)
+		_sweep(direction, flare, 0.012, 0.052, FOAM, 0.008)
+		_sweep(direction, flare, -0.145, 0.018, _accent, 0.0)
+		for i: int in 4:
+			var axis: Vector2 = direction.rotated(1.13 + i * 1.51)
+			var reach: float = 0.24 if i % 2 == 0 else 0.16
+			_shard(Vector2.ZERO, axis, reach * flare, 0.034 * flare, _accent, 0.009)
+			_shard(Vector2.ZERO, axis, reach * flare * 0.77, 0.022 * flare, FOAM, 0.01)
 	if _major and _age < 0.19:
 		_ripple(_age / 0.19)
 	# The sparks part in a fan. On a finish, a second arc curls back through it.
 	var t: float = _age / LIFETIME
-	var out: float = t * (2.0 - t)
+	var out: float = 1.0 - pow(1.0 - t, 3.0)
 	for i: int in (19 if _major else 10):
 		var axis: Vector2 = Vector2.from_angle(_angle + (i - 4.5) * 0.32 + sin(i * 5.0) * 0.1)
 		var distance: float = 0.13 + (0.51 + 0.19 * (i % 4)) * out
-		var pos: Vector2 = axis * distance + Vector2.UP * 0.32 * t * t
+		var drift: float = sin(i * 7.0 + 5.0 * t) * t * 0.13
+		var pos: Vector2 = axis * distance + axis.orthogonal() * drift
+		pos += Vector2.UP * 0.43 * t * t
 		var colour: Color = FOAM if i % 3 == 0 else _accent
 		if _major and i >= 10:
 			colour = GOLD if _accent == GLASS else GLASS
-		_shard(pos, axis, (0.09 + 0.03 * (i % 3)) * (1.0 - t), 0.021 * (1.0 - t),
-				colour, 0.02)
+		var length: float = lerpf(0.12 + 0.035 * (i % 3), 0.012, out)
+		var width: float = 0.024 * (1.0 - t * t)
+		_shard(pos, axis.rotated(2.4 * t * sin(i * 8.0)), length, width, colour, 0.02)
 	_ink.surface_end()
+
+
+# A curved, tapered mark held through the pause, then pulled out along the cut.
+func _sweep(axis: Vector2, strength: float, offset: float, width: float,
+		colour: Color, depth: float) -> void:
+	var normal: Vector2 = axis.orthogonal()
+	var a: Vector2 = Vector2.ZERO
+	var b: Vector2 = Vector2.ZERO
+	_ink.surface_set_color(colour)
+	for i: int in 13:
+		var t: float = i / 12.0
+		var bow: float = 4.0 * t * (1.0 - t)
+		var centre: Vector2 = axis * (t - 0.37 + 0.22 * (1.0 - strength))
+		centre += normal * (offset + 0.12 * (1.0 - bow))
+		var edge: Vector2 = normal * width * bow * (1.45 - t)
+		var c: Vector2 = (centre - edge) * strength
+		var d: Vector2 = (centre + edge) * strength
+		if i > 0:
+			for v: Vector2 in [a, b, c, c, b, d]:
+				_ink.surface_add_vertex(Vector3(v.x, v.y, depth))
+		a = c
+		b = d
 
 
 # Two tapered crescents open out from decisive hits.

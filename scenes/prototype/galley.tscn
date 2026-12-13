@@ -311,6 +311,7 @@ size = Vector3(9.1, 0.3, 0.34)
 size = Vector3(9.1, 0.3, 0.34)
 
 [node name="Galley" type="StaticBody3D" unique_id=1147062125]
+metadata/step_surface = "wood"
 
 [node name="GalleyCeiling" type="MeshInstance3D" parent="." unique_id=773563194]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 3.65, 4.475)

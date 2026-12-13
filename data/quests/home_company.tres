@@ -8,19 +8,19 @@
 script = ExtResource("2_stage")
 id = &"first"
 done_when = "home_helped"
-journal = "Lend a neighbour a hand."
+journal = "Ask a neighbour how you can help."
 
 [sub_resource type="Resource" id="Stage_second"]
 script = ExtResource("2_stage")
 id = &"second"
 done_when = "home_welcome"
-journal = "Help a different household."
+journal = "Help one more family."
 
 [sub_resource type="Resource" id="Stage_report"]
 script = ExtResource("2_stage")
 id = &"report"
 done_when = "home_reported"
-journal = "Tell Nell the village is ready."
+journal = "Report to Nell at the jetty when ready."
 
 [resource]
 script = ExtResource("1_quest")
