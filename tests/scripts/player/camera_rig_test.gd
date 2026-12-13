@@ -6,6 +6,23 @@ extends GameTestSuite
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
 
 
+func test_sprint_opens_the_view_then_restores_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var start: float = rig.camera.fov
+	runner.simulate_action_press("sprint")
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 30)
+	assert_float(rig.camera.fov).is_greater(start + 1.0)
+	assert_float(rig.global_position.z).is_less(player.global_position.z)
+	runner.simulate_action_release("move_up")
+	runner.simulate_action_release("sprint")
+	await physics_ticks(runner, 55)
+	assert_float(rig.camera.fov).is_equal_approx(start, 0.1)
+
+
 func test_pitch_stops_at_its_limits() -> void:
 	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
 	scene_runner(rig.get_parent().get_parent())

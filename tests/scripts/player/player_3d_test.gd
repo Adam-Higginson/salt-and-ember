@@ -256,6 +256,100 @@ func test_keeps_facing_the_same_way_after_stopping() -> void:
 	assert_vector(player.facing).is_equal_approx(Vector3.BACK, NEAR)
 
 
+func test_jump_rises_once_and_lands_while_held() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var ground: float = player.position.y
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 16)
+	assert_bool(player.jumping).is_true()
+	assert_float(player.position.y - ground).is_equal_approx(player.jump_height, 0.09)
+	await physics_ticks(runner, 30)
+	runner.simulate_action_release("jump")
+	assert_bool(player.is_on_floor()).is_true()
+	assert_bool(player.jumping).is_false()
+
+
+func test_jump_just_after_leaving_a_ledge_still_takes_off() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	player.global_position.x = 21.0
+	await physics_ticks(runner, 2)
+	assert_bool(player.is_on_floor()).is_false()
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 2)
+	runner.simulate_action_release("jump")
+	assert_bool(player.jumping).is_true()
+	assert_float(player.velocity.y).is_greater(0.0)
+
+
+func test_jump_pressed_just_before_landing_is_buffered() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 3)
+	runner.simulate_action_release("jump")
+	await physics_ticks(runner, 28)
+	assert_bool(player.is_on_floor()).is_false()
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 9)
+	runner.simulate_action_release("jump")
+	assert_bool(player.jumping).is_true()
+	assert_float(player.velocity.y).is_greater(0.0)
+
+
+func test_jump_during_dialogue_does_not_carry_over() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	player.controls_enabled = false
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 2)
+	runner.simulate_action_release("jump")
+	player.controls_enabled = true
+	await physics_ticks(runner, 3)
+	assert_bool(player.is_on_floor()).is_true()
+
+
+func test_jump_keeps_the_sailing_decks_momentum() -> void:
+	var curve: Curve3D = Curve3D.new()
+	curve.add_point(Vector3.ZERO)
+	curve.add_point(Vector3(0, 0, -200))
+	var rig: Array[Node3D] = _new_ship_with_player(curve)
+	var ship: Ship = rig[0] as Ship
+	var player: Player3D = rig[1] as Player3D
+	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
+	ship.set_sail()
+	await physics_ticks(runner, 40)
+	var start: Vector3 = ship.to_local(player.global_position)
+	runner.simulate_action_press("jump")
+	await physics_ticks(runner, 14)
+	runner.simulate_action_release("jump")
+	assert_bool(player.jumping).is_true()
+	await physics_ticks(runner, 30)
+	assert_bool(player.is_on_floor()).is_true()
+	assert_vector(ship.to_local(player.global_position)).is_equal_approx(start, Vector3.ONE * 0.2)
+
+
+func test_movement_accelerates_and_reverses_promptly() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 2)
+	assert_float(player.travel.length()).is_between(0.1, player.speed - 0.1)
+	await physics_ticks(runner, 9)
+	assert_float(player.travel.length()).is_equal_approx(player.speed, 0.05)
+	runner.simulate_action_release("move_up")
+	runner.simulate_action_press("move_down")
+	await physics_ticks(runner, 7)
+	runner.simulate_action_release("move_down")
+	assert_float(player.travel.z).is_greater(0.0)
+
+
 func test_stops_when_the_input_is_released() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -265,7 +359,8 @@ func test_stops_when_the_input_is_released() -> void:
 
 	await physics_ticks(runner, 20)
 
-	assert_vector(player.global_position).is_equal_approx(stopped_at, NEAR)
+	assert_float(player.global_position.distance_to(stopped_at)).is_less(0.16)
+	assert_float(player.travel.length()).is_zero()
 
 
 func test_falls_onto_the_floor() -> void:
@@ -367,3 +462,33 @@ func _new_ship_with_player(curve: Curve3D, speed: float = 3.0) -> Array[Node3D]:
 	player.position = ON_DECK
 	world.add_child(player)
 	return [ship, player]
+
+
+func test_holding_forward_pulls_you_onto_a_low_bank() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var world: Node3D = player.get_parent() as Node3D
+	player.shore = ShoreGuard.new()
+	player.shore.player = player
+	world.add_child(player.shore)
+	world.add_child(static_box(Vector3(5, 0.9, 4), Vector3(0, 0.45, -3.0)))
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 5)
+	await walk(runner, "move_up", 55)
+	await physics_ticks(runner, 10)
+	assert_float(player.position.y).is_equal_approx(0.9, 0.05)
+	assert_bool(player.is_on_floor()).is_true()
+
+
+func test_a_low_ceiling_blocks_the_pull_up() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var world: Node3D = player.get_parent() as Node3D
+	player.shore = ShoreGuard.new()
+	player.shore.player = player
+	world.add_child(player.shore)
+	world.add_child(static_box(Vector3(5, 0.9, 4), Vector3(0, 0.45, -3.0)))
+	world.add_child(static_box(Vector3(5, 0.2, 6), Vector3(0, 2.2, -2.0)))
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 5)
+	await walk(runner, "move_up", 55)
+	assert_float(player.position.y).is_less(0.05)
+	assert_float(player.position.z).is_greater(-0.7)

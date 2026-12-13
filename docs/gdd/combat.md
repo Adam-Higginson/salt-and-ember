@@ -50,5 +50,7 @@ OoT-style duels: lock on, read the enemy, strike at the opening.
 - **Taste weaknesses:** creatures react to food (pepper makes them sneeze, honey distracts, smoke makes them sleepy), so cooking knowledge is combat knowledge.
 
 ### Defeat
+
+On the home island a fatal fall gets a lantern rescue without inventory loss. The fall thresholds and landing rules are in [Player](player.md). This exception applies to falls only.
 When you lose a fight, **the lantern pulls you out**, echoing how you met. You reappear at the island's landing with half of what you were carrying. (Later: each rescue dims him a little, and a warm meal by the stove rekindles him.)
 
