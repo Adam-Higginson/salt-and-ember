@@ -79,6 +79,56 @@ func _build() -> void:
 	var lines: Array[PathLine] = [walked]
 	stones.build(STONE_MATERIAL, lines)
 	_edge_clutter(walked, terrain)
+	if not Engine.is_editor_hint() and terrain != null and not walked.steps.is_empty():
+		_support_steps(walked, terrain)
+
+
+# Terrain triangles sometimes cut under the ends of a flight at a bend.
+# Fill only those shallow dips. Keep the middle and the high bank on terrain.
+func _support_steps(walked: PathLine, terrain: Terrain3D) -> void:
+	var faces: PackedVector3Array = PackedVector3Array()
+	var points: PackedVector3Array = walked.points
+	var half: float = width * 0.5
+	for side: float in [-1.0, 1.0]:
+		var previous: Vector3 = Vector3.ZERO
+		var edge: Vector3 = Vector3.ZERO
+		var gap: float = INF
+		for i: int in points.size():
+			var at: Vector3 = points[i]
+			var along: Vector3 = points[mini(i + 4, points.size() - 1)] - points[maxi(i - 4, 0)]
+			var across: Vector3 = along.cross(Vector3.UP).normalized() * side
+			var outer: Vector3 = at + across * (half + 0.25) - Vector3.UP * 0.13
+			var ground_y: float = GroundSnap.height_at(terrain, outer.x, outer.z)
+			var centre_y: float = GroundSnap.height_at(terrain, at.x, at.z)
+			var depth: float = INF
+			if ground_y > 0.0 and centre_y > 0.0 and absf(centre_y - at.y) <= 0.2:
+				depth = outer.y - ground_y
+			var deeper: float = maxf(depth, gap)
+			if i > 0 and deeper > 0.0 and deeper < 0.72 and _near_step(walked, at):
+				if side < 0.0:
+					faces.append_array([previous, edge, outer, previous, outer, at])
+				else:
+					faces.append_array([previous, outer, edge, previous, at, outer])
+			previous = at
+			edge = outer
+			gap = depth
+	if faces.is_empty():
+		return
+	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	var collider: CollisionShape3D = CollisionShape3D.new()
+	collider.shape = shape
+	var support: StaticBody3D = StaticBody3D.new()
+	support.name = "StepSupport"
+	support.add_child(collider)
+	Unsaved.keep_in_world(self, support)
+
+
+func _near_step(walked: PathLine, at: Vector3) -> bool:
+	for step: Vector4 in walked.steps:
+		if at.distance_squared_to(Vector3(step.x, step.y, step.z)) < 0.64:
+			return true
+	return false
 
 
 func _fit_band() -> Rect2:
@@ -166,6 +216,7 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var spots: Array[IslandSpot] = []
+	var benches: Array[Node] = get_tree().get_nodes_in_group(&"path_bench")
 	var at_every: float = 1.0 / maxf(edge_density, 0.01)
 	var next: float = rng.randf_range(0.0, at_every)
 	var run: float = 0.0
@@ -203,7 +254,9 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 				spot.model = IslandModels.TUFTS[rng.randi() % IslandModels.TUFTS.size()]
 				spot.size = lerpf(0.45, 0.8, size) if spot.model.contains("Tall") \
 						else lerpf(0.3, 0.55, size)
-			spots.append(spot)
+			# Reject after the last random draw so later tufts and stones stay put.
+			if not _under_bench(spot.position, benches):
+				spots.append(spot)
 		run += length
 	if spots.is_empty():
 		return
@@ -211,3 +264,16 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 	plants.name = "Edges"
 	Unsaved.keep_in_world(self, plants)
 	plants.populate(spots)
+
+
+# The worn patch runs from just behind the seat to the end of the foot space.
+# The front of a bench is its local +Z. Leave the bank above it undisturbed.
+func _under_bench(at: Vector3, benches: Array[Node]) -> bool:
+	for node: Node in benches:
+		var bench: Node3D = node as Node3D
+		if bench == null:
+			continue
+		var local: Vector3 = bench.to_local(at)
+		if absf(local.y) < 0.45 and absf(local.x) < 1.18 and local.z > -0.42 and local.z < 1.0:
+			return true
+	return false

@@ -101,9 +101,10 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 ## character (not the greybox): scaled to fit a hand, the handle through the
 ## curled fingers and the blade out by the thumb. The hand bone starts at the
 ## wrist and runs along +Y to the knuckles; the right hand's fingers curl
-## round towards -X, so the hole in the fist is up and to that side.
+## round towards -X. Turn the blade edge down about the handle, allowing
+## for its centre sitting 1 cm off the model axis at this scale.
 @export var knife_grip: Transform3D = Transform3D(
-		Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.35), Vector3(-0.006, 0.097, -0.16))
+		Basis(Vector3.RIGHT, PI).scaled(Vector3.ONE * 0.35), Vector3(-0.006, 0.117, -0.16))
 ## Where the pan sits in the character's left hand, when there's a character:
 ## the handle through the curled fingers, the pan raised like a shield. The
 ## left hand mirrors the right: its fingers curl round towards +X.
@@ -137,6 +138,7 @@ var _shown: Crab = null
 ## Whether the knife and pan are in the character's hands, rather than
 ## posed by code in front of the greybox.
 var _in_hands: bool = false
+var _pan_follow_through: float = 0.0
 ## Where the knife and pan sit on the greybox, to put them back.
 var _knife_home: Transform3D
 var _pan_home: Transform3D
@@ -155,6 +157,7 @@ var _pan_home: Transform3D
 func _ready() -> void:
 	add_to_group(GROUP)
 	hearts = Hearts.new(max_hearts)
+	_player.landed.connect(_on_landed)
 	parry.recovery_seconds = parry_recovery_seconds
 	combo.chain = chain
 	combo.fillet = fillet
@@ -171,11 +174,13 @@ func _ready() -> void:
 	_pan_home = _pan.transform
 	if _character != null:
 		_character.dressed.connect(_hold)
+		_character.rigged.connect(_fit_handles)
 		_hold(_character.character != null)
 
 
 func _physics_process(delta: float) -> void:
 	parry.tick(delta)
+	_pan_follow_through = maxf(0.0, _pan_follow_through - delta)
 	combo.tick(delta)
 	_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
 	if _landing != null:
@@ -204,6 +209,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Where the player is, for whatever is fighting them.
 func position() -> Vector3:
 	return _player.global_position
+
+
+## A spent parry still shows through contact. Only ParryWindow can block a hit.
+func showing_pan() -> bool:
+	return parry.is_active() or _pan_follow_through > 0.0
 
 
 ## Use tool going down with nothing here for a tool to work on: the next cut
@@ -291,6 +301,7 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 	if parry.is_active() and has_pan():
 		var perfect: bool = parry.is_perfect()
 		parry.spend()
+		_pan_follow_through = 0.085
 		_spirit.excite()
 		parried.emit()
 		if perfect:
@@ -336,6 +347,43 @@ static func in_reach(from: Vector3, facing: Vector3, point: Vector3, reach: floa
 	return absf(ahead.angle_to(away)) <= deg_to_rad(arc_degrees) / 2.0
 
 
+## Half-hearts lost on a landing. Beyond 18 m the lantern intervenes directly.
+static func fall_cost(drop: float) -> int:
+	if drop >= 12.0:
+		return 4
+	if drop >= 8.0:
+		return 2
+	return 1 if drop >= 5.0 else 0
+
+
+func _on_landed(drop: float, takeoff: Vector3) -> void:
+	if drop < 3.0:
+		return
+	_player.camera_rig.shake(clampf(drop * 0.006, 0.02, 0.07))
+	var cost: int = fall_cost(drop)
+	if cost == 0:
+		return
+	combo.reset()
+	_landing = null
+	if drop <= 18.0:
+		hearts.hurt(cost)
+		hurt.emit(cost)
+		if not hearts.is_empty():
+			return
+	_player.reset_motion()
+	if not is_instance_valid(_player.shore):
+		_fall()
+		return
+	# A fall at home must never remove an ingredient needed for the errand.
+	_lock_on.release()
+	_player.global_position = takeoff
+	_player.reset_physics_interpolation()
+	hearts.refill()
+	_spirit.snap_to_player()
+	_spirit.excite()
+	_spirit.remark(&"pulled_out")
+
+
 # The defeat: half the items go, the lantern pulls the player back to the
 # landing, and their hearts are full again.
 func _fall() -> void:
@@ -369,6 +417,7 @@ func is_knife_out() -> bool:
 
 # A cut starting: the step forward with it, and its landing a moment later.
 func _on_cut_started(cut: KnifeCut) -> void:
+	_pan_follow_through = 0.0
 	if cut.step > 0.0:
 		_player.lunge(_player.facing * cut.step)
 	_landing = cut
@@ -444,6 +493,19 @@ static func mood_for(state: CrabCycle.State) -> LanternSpirit.Mood:
 	return LanternSpirit.Mood.CALM
 
 
+# Handle centres in the fitted props' hand space. Keep the original
+# transforms as the fallback for characters without articulated fingers.
+func _fit_handles() -> void:
+	if not _in_hands:
+		return
+	var right: Vector3 = _character.palm_contact(false)
+	var left: Vector3 = _character.palm_contact(true)
+	if not right.is_zero_approx():
+		_knife.position = knife_grip.origin + right - Vector3(-0.006, 0.107, 0.0)
+	if not left.is_zero_approx():
+		_pan.position = pan_grip.origin + left - Vector3(0.036, 0.072, 0.067)
+
+
 # Puts the knife and pan in the character's hands when [param in_hands],
 # or back on the greybox.
 func _hold(in_hands: bool) -> void:
@@ -453,6 +515,7 @@ func _hold(in_hands: bool) -> void:
 		_knife.transform = knife_grip
 		_pan.reparent(_character.left_hand, false)
 		_pan.transform = pan_grip
+		_fit_handles()
 	else:
 		if _knife.get_parent() != _model:
 			_knife.reparent(_model, false)
@@ -469,10 +532,14 @@ func _pose_knife_and_pan() -> void:
 	var fighting: bool = combo.is_cutting() or combo.is_charging()
 	# In the hand whenever it's the selected slot too (#207), when there's a
 	# hand to hold it.
-	_knife.visible = fighting or _knife_shown_left > 0.0 or (_in_hands and is_knife_out())
+	# A cutscene holding the body in a pose puts the knife away: you should not
+	# sit through the opening with a blade in your lap.
+	var posed: bool = _character != null and _character.is_directed()
+	_knife.visible = not posed and (fighting or _knife_shown_left > 0.0
+			or (_in_hands and is_knife_out()))
 	if _trail != null:
 		_trail.quiet = not fighting
 	if combo.is_cutting() and not _in_hands:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)
-	_pan.visible = parry.is_active()
+	_pan.visible = not posed and showing_pan()

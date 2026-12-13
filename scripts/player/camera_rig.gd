@@ -72,6 +72,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How high above the player's feet the camera orbits, in metres: about
 ## the kid's shoulders (#278; [constant PlayerLook.HEIGHT]).
 @export var height: float = 1.2
+@export_range(0.0, 0.8) var look_ahead: float = 0.32
+@export_range(0.0, 1.0) var sprint_pullback: float = 0.4
+@export_range(0.0, 10.0) var sprint_fov: float = 4.0
+@export_range(0.0, 30.0) var align_degrees: float = 12.0
 ## How long the arm must stay (up to its own length) before the camera rises
 ## over whatever is behind the player, in metres. Shorter than this and it lifts.
 @export var lift_comfort: float = 1.2
@@ -188,6 +192,10 @@ var _lift: float = 0.0
 var _faded: Dictionary[int, float] = {}
 ## The bodies of the people the arm passes through.
 var _people: Array[RID] = []
+var _lead: Vector3 = Vector3.ZERO
+var _pace: float = 0.0
+var _manual: float = 0.0
+var _forward_time: float = 0.0
 
 @onready var _target: Node3D = get_parent() as Node3D
 @onready var _pitch: Node3D = $Pitch
@@ -196,6 +204,9 @@ var _people: Array[RID] = []
 @onready var _camera: Camera3D = $Camera3D
 ## The camera's own field of view, given back after a Camera3D shot.
 @onready var _own_fov: float = _camera.fov
+## The camera's own attributes (depth of field and the rest), given back after
+## a Camera3D shot that brought its own.
+@onready var _own_attributes: CameraAttributes = _camera.attributes
 
 
 func _ready() -> void:
@@ -231,8 +242,9 @@ func _process(delta: float) -> void:
 	_turn_with_platform(delta)
 	# Ease towards the chosen zoom; the same each frame however fast the game
 	# runs, because the step is 1 - e^(-ease * delta).
-	_arm.spring_length = lerpf(_arm.spring_length, zoom, 1.0 - exp(-zoom_ease * delta))
-	_follow_target()
+	_follow_target(delta)
+	var distance: float = minf(zoom_max, zoom + _pace * sprint_pullback)
+	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-zoom_ease * delta))
 	_update_lift(delta)
 	_update_blend(delta)
 	_place_camera()
@@ -258,6 +270,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
 ## [param pitch_degrees] (positive looks up), keeping the tilt within its limits.
 func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
+	if not is_zero_approx(yaw_degrees) or not is_zero_approx(pitch_degrees):
+		_manual = 1.25
 	yaw += deg_to_rad(yaw_degrees)
 	pitch += deg_to_rad(pitch_degrees)
 
@@ -313,6 +327,10 @@ func hold_shot(shot: Node3D, cut: bool = false) -> void:
 	_last_shot = shot
 	if cut:
 		_blend = 1.0
+		# A shot is read through its interpolated transform, so a shot a clip
+		# has just moved would be drawn gliding from wherever it used to be.
+		# A cut has nowhere to glide from.
+		shot.reset_physics_interpolation()
 
 
 ## The shot being held now (see [method hold_shot]), or null.
@@ -425,10 +443,36 @@ func _swing_to_target(delta: float) -> void:
 	pitch = lerp_angle(pitch, deg_to_rad(lock_pitch_degrees), step)
 
 
-func _follow_target() -> void:
+func _follow_target(delta: float = 0.0) -> void:
 	if _target == null:
 		return
-	global_position = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+	var anchor: Vector3 = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+	var walker: Player3D = _target as Player3D
+	_manual = maxf(0.0, _manual - delta)
+	if walker == null or is_fixed or is_locked() or not walker.controls_enabled or delta <= 0.0:
+		_lead = Vector3.ZERO
+		_pace = 0.0
+		_forward_time = 0.0
+		global_position = anchor
+		return
+	var motion: Vector3 = walker.travel
+	var step: float = 1.0 - exp(-6.0 * delta)
+	var sprint: float = smoothstep(walker.speed, walker.speed * walker.sprint_factor,
+			motion.length()) if walker.sprint_factor > 1.0 else 0.0
+	_pace = lerpf(_pace, sprint, step)
+	_lead = _lead.lerp(motion.limit_length(4.0) * (look_ahead / 4.0), step)
+	var rise: float = global_position.y - anchor.y
+	if absf(rise) < 1.5:
+		anchor.y += clampf(rise * exp(-10.0 * delta), -0.32, 0.32)
+	global_position = anchor + _lead
+	# Only assist a sustained forward run. Never chase a sideways or backwards input.
+	var turn: float = angle_difference(yaw, yaw_along(motion))
+	if motion.length() < 2.5 or absf(turn) > deg_to_rad(50.0) or _manual > 0.0:
+		_forward_time = 0.0
+		return
+	_forward_time += delta
+	if _forward_time > 0.7:
+		yaw += clampf(turn, -1.0, 1.0) * deg_to_rad(align_degrees) * delta
 
 
 # Rises over whatever shortens the arm, and settles back when it's clear.
@@ -457,7 +501,10 @@ func _update_lift(delta: float) -> void:
 # rising only turns a view over the shoulder into one from the ceiling.
 func _lift_goal() -> float:
 	var needed: float = minf(_arm.spring_length, lift_comfort)
-	if _arm.shape == null or needed <= 0.0 or _clear_length(0.0) >= needed:
+	if _arm.shape == null or needed <= 0.0:
+		return 0.0
+	var level: float = _clear_length(0.0)
+	if level >= needed and not _hides_player(0.0, level):
 		return 0.0
 	if _is_roofed():
 		return -1.0
@@ -465,11 +512,29 @@ func _lift_goal() -> float:
 	# looking down with a wall behind can't roll the camera over the top.
 	var room: float = minf(LIFT_MAX_DEGREES, rad_to_deg(pitch) - PITCH_MIN_DEGREES)
 	var steps: int = maxi(floori(room / LIFT_STEP_DEGREES), 0)
-	var lengths: Array[float] = [_clear_length(0.0)]
+	var lengths: Array[float] = [level]
 	for i: int in range(1, steps + 1):
-		lengths.append(_clear_length(deg_to_rad(LIFT_STEP_DEGREES * i)))
-	var step: int = first_clear(lengths, needed, LIFT_WORTH)
+		var angle: float = deg_to_rad(LIFT_STEP_DEGREES * i)
+		var reach: float = _clear_length(angle)
+		if reach >= needed and not _hides_player(angle, reach):
+			return angle
+		lengths.append(reach)
+	var step: int = first_clear(lengths, INF, LIFT_WORTH)
 	return deg_to_rad(LIFT_STEP_DEGREES * step) if step > 0 else -1.0
+
+
+# A low bank can hide the torso even when the arm clears it at head height.
+func _hides_player(lifted: float, reach: float) -> bool:
+	var walker: Player3D = _target as Player3D
+	if walker == null or not walker.controls_enabled or not is_instance_valid(walker.shore):
+		return false
+	var along: Vector3 = (_pitch.global_basis * Basis(Vector3.RIGHT, -lifted)) * Vector3.BACK
+	var unseen: Array[RID] = _people.duplicate()
+	unseen.append(walker.get_rid())
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			walker.global_position + Vector3.UP * 0.42, global_position + along * reach,
+			_arm.collision_mask, unseen)
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 # Whether there's a ceiling or a roof close over the player's head.
@@ -600,7 +665,8 @@ func _place_camera() -> void:
 	var shot: Node3D = _current_shot()
 	if shot == null:
 		_camera.global_transform = free
-		_camera.fov = _own_fov
+		_camera.fov = _own_fov + _pace * sprint_fov
+		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)
 	# The shot rides the ship, so read where it's drawn this frame.
@@ -612,6 +678,13 @@ func _place_camera() -> void:
 		var screen: Vector2 = get_viewport().get_visible_rect().size
 		shot_fov = vertical_fov(lens, screen.x / screen.y)
 	_camera.fov = lerpf(_own_fov, shot_fov, along)
+	# Attributes - depth of field above all - cannot be blended, so they swap
+	# at the half way point of a glide and at once on a cut.
+	var want: CameraAttributes = _own_attributes
+	if lens != null and lens.attributes != null and along >= 0.5:
+		want = lens.attributes
+	if _camera.attributes != want:
+		_camera.attributes = want
 
 
 # The shot being used or glided back from, or null on the free camera.

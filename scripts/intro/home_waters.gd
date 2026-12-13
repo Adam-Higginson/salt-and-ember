@@ -45,6 +45,9 @@ const DISTANCE_CUES: Dictionary[StringName, float] = {
 }
 ## The moment said again and again (in turn) while you stay far out.
 const TOO_FAR: StringName = &"too_far"
+## At full swell the bow travels farther than the height of the close-up.
+const TITLE_SWELL: float = 0.04
+const SWELL_RETURN_SECONDS: float = 2.0
 
 ## The boat you row.
 @export var boat: Rowboat
@@ -115,6 +118,26 @@ var _skip_title: bool = false
 ## Seconds spent out in the fog since the last nudge.
 var _far_seconds: float = 0.0
 var _nudges: int = 0
+var _normal_waves: WaveSettings
+var _title_waves: WaveSettings
+var _swell_return: float = 0.0
+
+
+func _enter_tree() -> void:
+	# Before the shared player's _ready fills its toolbar, for both a fresh
+	# title and a restored watch. The kitchen and Kit lend their own tools.
+	if walk != null and walk.player != null and (walk.first_watch or Game.dialogue.is_set(
+			&"home_first_watch")):
+		walk.player.start_tools = []
+		walk.player.start_items = []
+	# Shelter just this instance before the title frames the boat. The sea
+	# and the hull must still sample the same waves.
+	if title == null or not title.enabled or sea == null or sea.settings == null:
+		return
+	_normal_waves = sea.settings
+	_title_waves = _normal_waves.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
+	sea.settings = _title_waves
+	_set_swell(TITLE_SWELL)
 
 
 func _ready() -> void:
@@ -156,8 +179,17 @@ func begin_at_opening(skip_cutscene: bool = false) -> void:
 		walk.hold_seconds = 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	RowingGreybox.centre_sea_under(sea, boat)
+	if _title_waves == null or title.is_holding():
+		return
+	if title.pull_handed_off and title.landing_camera != null and title.landing_camera.current:
+		return
+	_swell_return = minf(1.0, _swell_return + delta / SWELL_RETURN_SECONDS)
+	_set_swell(lerpf(TITLE_SWELL, 1.0, smoothstep(0.0, 1.0, _swell_return)))
+	if _swell_return >= 1.0:
+		sea.settings = _normal_waves
+		_title_waves = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -296,6 +328,11 @@ func _arrive() -> void:
 	elif ending != null:
 		ending.visible = true
 	reached_buoy.emit()
+
+
+func _set_swell(fraction: float) -> void:
+	for index: int in _title_waves.layers.size():
+		_title_waves.layers[index].amplitude = _normal_waves.layers[index].amplitude * fraction
 
 
 func _on_title_started() -> void:

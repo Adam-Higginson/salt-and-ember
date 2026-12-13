@@ -16,7 +16,7 @@ look_name = "lantern"
 [node name="Light" type="OmniLight3D" parent="."]
 light_color = Color(1, 0.74, 0.42, 1)
 light_energy = 1.1
-light_volumetric_fog_energy = 1.5
+light_volumetric_fog_energy = 0.55
 omni_range = 4.5
 script = ExtResource("2_flicker")
 base_energy = 1.1

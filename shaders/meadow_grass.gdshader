@@ -74,6 +74,7 @@ uniform float flutter = 0.04;
 group_uniforms push;
 // Where something pushes the grass aside (a foot's position), and how far.
 uniform vec3 push_at = vec3(0.0, -10000.0, 0.0);
+uniform vec3 push_tail = vec3(0.0);
 uniform float push_radius = 0.8;
 uniform float push_strength = 0.9;
 group_uniforms colour;
@@ -214,6 +215,16 @@ void vertex() {
 	vec2 root_xz = mix(seed_at, clump.xy, clump_pull);
 	vec2 slope = INSTANCE_CUSTOM.ba;
 	vec3 root = vec3(root_xz.x, origin.y + dot(slope, root_xz - origin.xz), root_xz.y);
+	// On a bank the tangent plane can leave a tuft hanging past the lip.
+	// Sink the exposed end more than the blades close to the sample.
+	float summit = 1.0 - smoothstep(3.5, 5.25, distance(origin.xz, vec2(14.5, 59.0)));
+	float garden = 1.0 - smoothstep(3.5, 5.25, distance(origin.xz, vec2(21.0, 41.0)));
+	float bank = max(summit, garden) * smoothstep(0.10, 0.70, length(slope));
+	float overhang = length(root_xz - origin.xz);
+	root = mix(root, origin, bank * 0.58);
+	root_xz = root.xz;
+	float surface_y = root.y;
+	root.y -= bank * (0.06 + min(0.16, overhang * 0.4)) * (1.0 - t);
 
 	// Thinning with distance: each blade has its own rank, never below its
 	// patch's (the CPU draws a patch only once the carpet is that thick).
@@ -232,6 +243,7 @@ void vertex() {
 	// Shape, shared with the clump.
 	float clump_tall = 1.0 + (clump.z * 2.0 - 1.0) * clump_height;
 	float height = blade_height * size * clump_tall * (1.0 - height_jitter * r.x) * grow;
+	height *= 1.0 - bank * (0.38 + 0.30 * r.y);
 	float width = blade_width * mix(0.7, 1.25, r.y) * sqrt(size) * grow;
 	float own_turn = r2.y * TAU;
 	float clump_turn = clump.z * TAU * 3.0;
@@ -248,9 +260,14 @@ void vertex() {
 			* sin(TIME * 4.3 + r.x * TAU + dot(root_xz, wind_direction) * 1.7);
 	// Pushed aside.
 	vec2 off = root_xz - push_at.xz;
+	// Follow the last part of the stride, letting the grass spring back behind it.
+	float span2 = dot(push_tail.xz, push_tail.xz);
+	float along_tail = clamp(dot(off, push_tail.xz) / max(span2, 0.0001), 0.0, 1.0);
+	off -= push_tail.xz * along_tail;
 	float from_push = length(off);
-	float pushed = (1.0 - smoothstep(push_radius * 0.25, push_radius, from_push))
-			* (1.0 - smoothstep(0.8, 1.6, abs(root.y - push_at.y)));
+	float pushed = (1.0 - smoothstep(push_radius * 0.25, max(push_radius, 0.001), from_push))
+			* (1.0 - smoothstep(0.18, 0.65, abs(surface_y - push_at.y - push_tail.y * along_tail)))
+			* (1.0 - 0.64 * along_tail * span2);
 	lean += off / max(from_push, 0.01) * pushed * push_strength;
 	float leaning = length(lean);
 	if (leaning > 1.3) {
@@ -268,6 +285,7 @@ void vertex() {
 	vec3 to_camera = normalize(CAMERA_POSITION_WORLD - at_stem);
 	float edge_on = 1.0 - abs(dot(face, to_camera));
 	float half_width = width * pow(1.0 - t, 0.7) * (1.0 + edge_thicken * edge_on);
+	half_width *= mix(1.0, 0.18 + 0.68 * smoothstep(0.0, 0.29, t), bank);
 	vec3 position = at_stem + across * side * half_width;
 	vec3 normal = normalize(face + across * side * roundness);
 

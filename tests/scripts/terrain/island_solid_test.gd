@@ -98,11 +98,11 @@ func test_one_piece_can_be_made_to_walk_through() -> void:
 	assert_object(_body_of(piece)).is_not_null()
 
 
-func test_a_tree_and_a_rock_stop_you() -> void:
+func test_trees_and_rocks_cannot_be_walked_through() -> void:
 	await _go_ashore()
 	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
 	for kind: String in ["tree", "rock_medium"]:
-		var stopped: int = 0
+		var blocked: int = 0
 		var tried: int = 0
 		for piece: IslandPiece in _pieces(_world):
 			if tried == 4 or not piece.scene_file_path.get_file().contains(kind):
@@ -122,10 +122,19 @@ func test_a_tree_and_a_rock_stop_you() -> void:
 				continue
 			tried += 1
 			if not await walk_to_3d(_runner, player, to, 150, 0.1):
-				stopped += 1
+				blocked += 1
+			elif kind == "rock_medium" and player.is_on_floor():
+				# A low rock can be climbed. Reaching its centre is only valid
+				# if the rock itself is supporting the player from below.
+				for i: int in player.get_slide_collision_count():
+					var hit: KinematicCollision3D = player.get_slide_collision(i)
+					if hit.get_collider() == _body_of(piece) \
+							and hit.get_normal().y >= cos(player.floor_max_angle):
+						blocked += 1
+						break
 		assert_int(tried).is_greater(0)
-		assert_int(stopped).override_failure_message(
-				"%s: stopped %d of %d" % [kind, stopped, tried]).is_equal(tried)
+		assert_int(blocked).override_failure_message(
+				"%s: blocked or climbed %d of %d" % [kind, blocked, tried]).is_equal(tried)
 
 
 # How many of [param route]'s points the player reaches in turn, colliding
@@ -140,9 +149,17 @@ func _points_reached(route: Array[Vector3], mask: int) -> int:
 	return route.size()
 
 
-# Two stretches are too steep to walk dead straight with or without the
-# solids, so this asks that they stop you nowhere you could get to before.
-func test_the_solids_stop_you_nowhere_on_a_path_that_you_could_walk_before() -> void:
+func test_outward_paths_stay_walkable_with_solids() -> void:
+	await _compare_paths(false)
+
+
+func test_return_paths_stay_walkable_with_solids() -> void:
+	await _compare_paths(true)
+
+
+# Compare each direction separately so long walks fit within the test clock.
+# A steep bend may stop a straight approach even with solids disabled.
+func _compare_paths(backwards: bool) -> void:
 	await _go_ashore()
 	var worse: PackedStringArray = []
 	for node: Node in _world.get_node(^"Island/Lines/Paths").get_children():
@@ -154,13 +171,12 @@ func test_the_solids_stop_you_nowhere_on_a_path_that_you_could_walk_before() -> 
 			route.append(path.to_global(path.curve.sample_baked(at)))
 			at += STEP
 		route.append(path.to_global(path.curve.sample_baked(length)))
-		for way: int in 2:
-			var bare: int = await _points_reached(route, 1)
-			var solid: int = await _points_reached(route, 1 | IslandPiece.SOLID_LAYER)
-			if solid < bare:
-				worse.append("%s way %d: %d of %d, was %d" % [path.name, way, solid,
-						route.size(), bare])
+		if backwards:
 			route.reverse()
+		var bare: int = await _points_reached(route, 1)
+		var solid: int = await _points_reached(route, 1 | IslandPiece.SOLID_LAYER)
+		if solid < bare:
+			worse.append("%s: %d of %d, was %d" % [path.name, solid, route.size(), bare])
 	assert_array(worse).override_failure_message("\n".join(worse)).is_empty()
 
 
@@ -353,3 +369,25 @@ func test_the_errand_can_still_be_walked_from_the_boat_to_the_chain_and_back() -
 	var back: bool = await _walk_to_stop(player, head)
 	assert_bool(back).override_failure_message("can't get back to the jetty: at %s"
 			% player.global_position).is_true()
+
+
+func test_both_entrances_allow_an_approach_and_a_jump_but_stop_at_the_back() -> void:
+	await _go_ashore()
+	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
+	for site: String in ["Hideout", "Shrine"]:
+		var building: Node3D = _world.get_node("LongWay/" + site) as Node3D
+		var start: Vector3 = building.to_global(Vector3(0.35, 0.0, 2.2))
+		start.y = GroundSnap.height_at(terrain, start.x, start.z)
+		var player: Player3D = place_player_3d(_runner, start + Vector3.UP * 0.2)
+		await physics_ticks(_runner, 30)
+		var front: float = 0.1 if site == "Hideout" else 0.95
+		var goal: Vector3 = building.to_global(Vector3(0.35, 0.0, front))
+		assert_bool(await walk_to_3d(_runner, player, goal, 100, 0.2)).is_true()
+		_runner.simulate_action_press("jump")
+		await physics_ticks(_runner, 5)
+		_runner.simulate_action_release("jump")
+		assert_bool(player.jumping).is_true()
+		await physics_ticks(_runner, 55)
+		assert_bool(player.is_on_floor()).is_true()
+		var behind: Vector3 = building.to_global(Vector3(0.35, 0.0, -2.4))
+		assert_bool(await walk_to_3d(_runner, player, behind, 120, 0.2)).is_false()

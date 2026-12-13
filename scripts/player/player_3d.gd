@@ -16,9 +16,14 @@ extends CharacterBody3D
 
 ## Emitted as a dodge (a sidehop, backflip or roll) starts.
 signal dodged(move: DodgeMove)
+## Drop from the last grounded takeoff, excluding the height of the jump.
+signal landed(drop: float, takeoff: Vector3)
+signal mantle_started(seconds: float, lip: Vector3)
 
 ## The group the player is in, so others can find them.
 const GROUP: StringName = &"player"
+const GroundContact = preload("res://scripts/player/ground_contact.gd")
+const MANTLE_SECONDS: float = 0.34
 
 ## Moving speed in metres per second: a gentle jog, the same aboard and
 ## ashore. A half-pushed stick goes at half of it.
@@ -27,8 +32,14 @@ const GROUP: StringName = &"player"
 ## left stick in).
 @export var sprint_factor: float = 1.6
 ## How fast the model turns to face the way you walk, in degrees per second.
-## Not used yet: the model turns at once.
-@export var turn_speed: float = 720.0
+@export var turn_speed: float = 960.0
+@export_range(0.02, 0.5) var launch_seconds: float = 0.12
+@export_range(0.02, 0.5) var brake_seconds: float = 0.09
+@export_range(0.1, 2.0) var jump_height: float = 0.78
+@export_range(0.15, 0.6) var rise_seconds: float = 0.28
+@export_range(0.0, 1.0) var air_control: float = 0.32
+@export_range(0.0, 0.2) var ledge_grace: float = 0.09
+@export_range(0.0, 0.25) var jump_buffer: float = 0.12
 ## How far, in degrees, you must swing the stick while walking through a
 ## camera switch before "up" follows the new camera.
 @export var reaim_degrees: float = 45.0
@@ -44,10 +55,20 @@ const GROUP: StringName = &"player"
 ## a cutscene: they stand still, but the deck still carries them as it sails.
 var controls_enabled: bool = true
 
-## The flat direction the model faces, in world space.
+## Player-driven speed over the floor, excluding the deck's own motion.
+var travel: Vector3 = Vector3.ZERO
+var acceleration: Vector3 = Vector3.ZERO
+var jumping: bool = false
+var shore: ShoreGuard
+## True once the feet have dropped clear of an edge, ignoring ordinary steps.
+var falling: bool:
+	get:
+		return _track_drop and not is_on_floor() and _takeoff.y - global_position.y > 0.35
+
+## Aim follows input immediately even while the visible model catches up.
 var facing: Vector3:
 	get:
-		return -_model.global_basis.z
+		return _aim if not _aim.is_zero_approx() else -_model.global_basis.z
 
 ## How much of their speed the player walks at: 1 normally, less while
 ## something slows them (charging the knife). Set by whatever slows them.
@@ -83,11 +104,30 @@ var camera_rig: CameraRig:
 	get:
 		return _camera_rig
 
+## World direction captured when the dodge began.
+var dodge_direction: Vector3:
+	get:
+		return _dodge_direction
+
 ## The dodge being made, or null.
 var dodge_move: DodgeMove:
 	get:
 		return _dodge if is_dodging() else null
 
+var _contact: GroundContact
+var _jump_remaining: float = 0.0
+var _can_shorten: bool = false
+var _press_time: float = 0.0
+var _mantle_from: Vector3 = Vector3.ZERO
+var _mantle_by: Vector3 = Vector3.ZERO
+var _mantle_time: float = 0.0
+var _takeoff: Vector3 = Vector3.ZERO
+var _track_drop: bool = false
+var _aim: Vector3 = Vector3.ZERO
+var _drive: Vector3 = Vector3.ZERO
+var _carry: Vector3 = Vector3.ZERO
+var _grace: float = 0.0
+var _queued: float = 0.0
 var _walking: bool = false
 ## The flat velocity a blow threw the player back with, dying away.
 var _push: Vector3 = Vector3.ZERO
@@ -107,6 +147,7 @@ var _held_input: Vector2 = Vector2.ZERO
 ## The camera zone in use when you last weren't walking through a switch.
 var _zone_seen: CameraZone
 
+@onready var _detector: InteractionDetector3D = get_node_or_null("InteractionDetector") as InteractionDetector3D
 @onready var _model: Node3D = $Model
 @onready var _camera_rig: CameraRig = $CameraRig
 
@@ -118,6 +159,11 @@ var fill_progress: float = -1.0
 func _ready() -> void:
 	add_to_group(GROUP)
 	collision_mask |= IslandPiece.SOLID_LAYER
+	_contact = GroundContact.new()
+	_contact.name = "GroundContact"
+	add_child(_contact)
+	floor_snap_length = 0.25
+	floor_constant_speed = true
 	for i: int in mini(start_tools.size(), Toolbar.SLOT_COUNT):
 		toolbar.set_tool(i, start_tools[i])
 	for item: Item in start_items:
@@ -130,35 +176,168 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not controls_enabled:
+		_track_drop = false
+	elif is_on_floor():
+		_takeoff = global_position
+		_track_drop = true
 	var input: Vector2 = Vector2.ZERO
 	_stumble_left = maxf(_stumble_left - delta, 0.0)
 	_dodge_left = maxf(_dodge_left - delta, 0.0)
 	if controls_enabled and not is_stumbling() and not is_dodging():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var direction: Vector3 = camera_relative(input, _movement_yaw(input))
-	velocity.x = direction.x * move_speed + _push.x
-	velocity.z = direction.z * move_speed + _push.z
+	var direction: Vector3 = _move_direction(input, _movement_yaw(input))
+	if _mantle_step(direction, delta):
+		return
+	if is_on_floor():
+		_carry = Vector3.ZERO
+	_update_jump(delta)
+	_steer(direction, delta)
+	# The platform already moves us on the take-off tick.
+	var carry: Vector3 = Vector3.ZERO if is_on_floor() else _carry
+	velocity.x = _drive.x + _push.x + carry.x
+	velocity.z = _drive.z + _push.z + carry.z
 	if is_dodging():
 		# Mid-dodge the stick does nothing: the dodge carries them.
 		velocity.x = _dodge_direction.x * _dodge.speed
 		velocity.z = _dodge_direction.z * _dodge.speed
+	if is_instance_valid(shore) and controls_enabled:
+		var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+		var guarded: Vector3 = shore.guard_motion(flat, _jump_remaining if jumping else 0.0, delta)
+		if guarded != flat:
+			velocity.x = guarded.x
+			velocity.z = guarded.z
+			_drive = guarded.limit_length(_drive.length())
 	_push = _push.move_toward(Vector3.ZERO, knockback_fade * delta)
 	if not is_on_floor():
-		velocity += get_gravity() * delta
+		if jumping:
+			velocity.y -= 2.0 * jump_height / (rise_seconds * rise_seconds) * delta
+		else:
+			velocity += get_gravity() * delta
 	# Moves and slides along walls. Standing on a moving body (the ship),
 	# it also adds that body's velocity, which is how the deck carries us.
+	var airborne: bool = not is_on_floor()
 	move_and_slide()
+	if is_on_floor():
+		if airborne and _track_drop and controls_enabled:
+			var drop: float = _takeoff.y - global_position.y
+			if jumping or drop >= 0.7:
+				landed.emit(maxf(drop, 0.0), _takeoff)
+		jumping = false
+		_jump_remaining = 0.0
+	var relative: Vector3 = get_real_velocity() - get_platform_velocity() - _carry
+	var previous: Vector3 = travel
+	travel = relative.slide(Vector3.UP).limit_length(_drive.length())
+	acceleration = (travel - previous) / delta
+	if is_on_wall():
+		_drive = _drive.slide(get_wall_normal()).slide(Vector3.UP)
 	_walking = not direction.is_zero_approx()
 	if is_instance_valid(lock_target):
 		face_towards(lock_target.global_position)
 	elif is_dodging():
-		_face(_dodge_direction, delta)
-	elif _walking:
-		_face(direction, delta)
+		face_towards(global_position + _dodge_direction)
+	elif controls_enabled:
+		if _walking:
+			_aim = direction.normalized()
+		if not _aim.is_zero_approx():
+			_face(_aim, delta)
+
+
+# A short, sustained push into a ledge distinguishes climbing from brushing
+# past it. Sweep the capsule on both legs of the move, even after the preflight.
+func _mantle_step(direction: Vector3, delta: float) -> bool:
+	if not is_instance_valid(shore) or not controls_enabled or is_stumbling() or is_dodging():
+		_mantle_time = 0.0
+		_press_time = 0.0
+		return false
+	if _mantle_time <= 0.0:
+		if not is_on_floor() or not is_on_wall() or direction.length() < 0.65 \
+				or direction.dot(get_wall_normal()) > -0.65 or _queued > 0.0 \
+				or is_instance_valid(lock_target) or (_detector != null and _detector.focused != null):
+			_press_time = 0.0
+			return false
+		_press_time += delta
+		if _press_time < 0.10:
+			return false
+		_press_time = 0.0
+		_mantle_by = shore.mantle_offset(direction)
+		if _mantle_by.is_zero_approx():
+			return false
+		reset_motion()
+		_mantle_from = global_position
+		_mantle_time = MANTLE_SECONDS
+		face_towards(global_position + direction)
+		var lip: Vector3 = _mantle_from + direction.normalized() * 0.44
+		lip.y += _mantle_by.y - 0.08
+		mantle_started.emit(MANTLE_SECONDS, lip)
+	_queued = 0.0
+	_mantle_time = maxf(0.0, _mantle_time - delta)
+	var t: float = 1.0 - _mantle_time / MANTLE_SECONDS
+	var lift: Vector3 = Vector3.UP * _mantle_by.y
+	var target: Vector3 = _mantle_from + lift * smoothstep(0.0, 0.56, t)
+	target += (_mantle_by - lift) * smoothstep(0.47, 1.0, t)
+	if move_and_collide(target - global_position) != null:
+		_mantle_time = 0.0
+	return true
+
+
+func _steer(direction: Vector3, delta: float) -> void:
+	if not controls_enabled or is_dodging() or is_stumbling():
+		_drive = Vector3.ZERO
+		return
+	var target: Vector3 = direction * move_speed
+	var rate: float = move_speed / launch_seconds
+	if not is_on_floor():
+		rate *= air_control
+	elif target.is_zero_approx():
+		rate = move_speed / brake_seconds
+	else:
+		# Shed sideways drift quickly when the camera or the stick turns sharply.
+		var sideways: Vector3 = _drive.slide(direction.normalized())
+		_drive -= sideways.limit_length(rate * delta)
+		if _drive.dot(target) < 0.0:
+			rate *= 1.6
+	_drive = _drive.move_toward(target, rate * delta)
+
+
+func _update_jump(delta: float) -> void:
+	_jump_remaining = maxf(0.0, _jump_remaining - delta)
+	if not controls_enabled or is_stumbling() or is_dodging():
+		_queued = 0.0
+		_grace = 0.0
+		jumping = false
+		_carry = Vector3.ZERO
+		return
+	if is_on_floor():
+		_grace = ledge_grace
+	if _queued > 0.0 and not jumping and (is_on_floor() or _grace > 0.0):
+		# Keep the deck's horizontal momentum until we land.
+		_carry = get_platform_velocity().slide(Vector3.UP)
+		velocity.y = jump_height * (2.0 - delta / rise_seconds) / rise_seconds
+		jumping = true
+		_jump_remaining = 2.0 * rise_seconds
+		_can_shorten = true
+		_queued = 0.0
+		_grace = 0.0
+	if jumping and _can_shorten and not Input.is_action_pressed("jump"):
+		_can_shorten = false
+		if velocity.y > 0.0:
+			# Cut only the remaining ascent. Repressing cannot add lift.
+			velocity.y *= 0.6
+			# The shore guard needs the shorter time back to takeoff height.
+			var gravity: float = 2.0 * jump_height / (rise_seconds * rise_seconds)
+			var rise: float = maxf(0.0, global_position.y - _takeoff.y)
+			var down: float = sqrt(velocity.y * velocity.y + 2.0 * gravity * rise)
+			_jump_remaining = minf(_jump_remaining, (velocity.y + down) / gravity)
+	_grace = maxf(0.0, _grace - delta)
+	_queued = maxf(0.0, _queued - delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("journal") and controls_enabled \
+	if event.is_action_pressed("jump") and controls_enabled:
+		_queued = maxf(jump_buffer, get_physics_process_delta_time())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("journal") and controls_enabled \
 			and Game.dialogue.is_set(RecipeBook.OWNED_FLAG):
 		get_viewport().set_input_as_handled()
 		RecipeBook.open_journal(self)
@@ -186,6 +365,27 @@ func give_owned_tools() -> void:
 		_give(tool.owned_flag)
 	for item: Item in Catalog.load_default().items:
 		_give(StringName("has_%s" % item.id))
+
+
+## Stop after a rescue or teleport, including any movement queued before it.
+func reset_motion() -> void:
+	if _contact != null:
+		_contact.reset()
+	_mantle_time = 0.0
+	_press_time = 0.0
+	_track_drop = false
+	_jump_remaining = 0.0
+	velocity = Vector3.ZERO
+	_drive = Vector3.ZERO
+	_carry = Vector3.ZERO
+	_push = Vector3.ZERO
+	_queued = 0.0
+	_grace = 0.0
+	_dodge_left = 0.0
+	jumping = false
+	travel = Vector3.ZERO
+	acceleration = Vector3.ZERO
+	_walking = false
 
 
 ## Throws the player along [param push], a flat velocity in metres per second
@@ -226,7 +426,8 @@ func dodge(move: DodgeMove, direction: Vector3) -> bool:
 ## Whether the player could dodge right now: free to act, on the ground,
 ## and not already dodging or stumbling.
 func can_dodge() -> bool:
-	return controls_enabled and is_on_floor() and not is_dodging() and not is_stumbling()
+	return controls_enabled and is_on_floor() and not is_dodging() and not is_stumbling() \
+			and _mantle_time <= 0.0
 
 
 ## Whether the player is mid-dodge.
@@ -242,10 +443,19 @@ func dodge_progress() -> float:
 
 
 ## Where the stick (or WASD) points right now, as a flat world direction
-## relative to the camera, as long as the stick is pushed; zero otherwise.
+## relative to the target in a duel or the camera while exploring.
 func stick_direction() -> Vector3:
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	return camera_relative(input, _camera_rig.view_yaw)
+	return _move_direction(input, _camera_rig.view_yaw)
+
+
+## Read the live target even when a dodge arrives before the next facing update.
+func combat_forward() -> Vector3:
+	if is_instance_valid(lock_target):
+		var offset: Vector3 = (lock_target.global_position - global_position).slide(Vector3.UP)
+		if offset.length_squared() >= 0.0001:
+			return offset.normalized()
+	return facing
 
 
 ## Whether the player is sprinting: holding sprint while they can move.
@@ -265,6 +475,7 @@ func face_towards(point: Vector3) -> void:
 	away.y = 0.0
 	if away.length() < 0.01:
 		return
+	_aim = Vector3.ZERO
 	_model.global_rotation.y = atan2(-away.x, -away.z)
 
 
@@ -273,6 +484,14 @@ func face_towards(point: Vector3) -> void:
 ## [param yaw] radians about the up axis. Pushing up walks away from the camera.
 static func camera_relative(input: Vector2, yaw: float) -> Vector3:
 	return Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+
+
+# The lock camera sits off to one side. Steering by it would make a strafe spiral.
+func _move_direction(input: Vector2, view: float) -> Vector3:
+	if not is_instance_valid(lock_target):
+		return camera_relative(input, view)
+	var forward: Vector3 = combat_forward()
+	return forward.cross(Vector3.UP) * input.x - forward * input.y
 
 
 # The camera yaw to walk by this tick. Usually the view's yaw, so in the
@@ -294,11 +513,11 @@ func _movement_yaw(input: Vector2) -> float:
 	return _move_yaw
 
 
-# Turns the model to face [param direction], a flat world direction, at
-# once. (Turning smoothly at turn_speed is still to do.)
-func _face(direction: Vector3, _delta: float) -> void:
-	# The yaw that turns the model's forward (-Z) to point along direction.
-	_model.rotation.y = atan2(-direction.x, -direction.z)
+func _face(direction: Vector3, delta: float) -> void:
+	var goal: float = atan2(-direction.x, -direction.z)
+	var angle: float = _model.global_rotation.y
+	var pivot: float = 1.25 if absf(angle_difference(angle, goal)) > PI / 2.0 else 1.0
+	_model.global_rotation.y = rotate_toward(angle, goal, deg_to_rad(turn_speed) * pivot * delta)
 
 
 # Gives the tool or item that the flag [param flag] ([code]has_<id>[/code])

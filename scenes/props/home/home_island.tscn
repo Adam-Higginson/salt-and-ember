@@ -1,5 +1,23 @@
 [gd_scene format=3 uid="uid://bwd5yxqtbxme3"]
 
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/barley_field.glb" id="BarleyField"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/kitchen_field.glb" id="KitchenField"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/back_landing.tscn" id="BackLanding"]
+[ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="MeadowTrail"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/headland_hives.tscn" id="Hives"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/barley_mill.tscn" id="Mill"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/runner_field.tscn" id="RunnerField"]
+[ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/supper_setting.tscn" id="hx_supper"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/willow_rims.glb" id="hx_willow"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/basket_porch.tscn" id="hx_Porch"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/storm_shutters.glb" id="hx_Storm"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/menders_net.tscn" id="hx_Floatline"]
+[ext_resource type="Script" path="res://scripts/islands/cottage_fitting.gd" id="hx_mount"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/garden_drier.tscn" id="hx_garden_drier"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/sage_shutters.glb" id="hx_sage_shutters"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/washday_rail.tscn" id="hx_washday_rail"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/ticking_shade.glb" id="hx_ticking_shade"]
 [ext_resource type="Terrain3DAssets" uid="uid://c3lu08hu8vbj6" path="res://data/terrain/home_island/assets.tres" id="1_assets"]
 [ext_resource type="Terrain3DMaterial" uid="uid://dxuxg0ijiiwt7" path="res://data/terrain/home_island/material.tres" id="2_material"]
 [ext_resource type="Script" uid="uid://c4k15nludug7f" path="res://scripts/terrain/island_grass.gd" id="5_grass"]
@@ -44,6 +62,30 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="42_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/bunting_post.tscn" id="43_post"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/painted_pot.tscn" id="44_pot"]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="PegWood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="PegTie"]
+
+[sub_resource type="Curve3D" id="Curve3D_HiveWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 22.6, 30.643, 87, 0, 0, 0, 0, 0, 0, 25.85, 29.721, 88, 0, 0, 0, 0, 0, 0, 27, 29.571, 90, 0, 0, 0, 0, 0, 0, 26, 29.014, 92, 0, 0, 0, 0, 0, 0, 24, 28.579, 94, 0, 0, 0, 0, 0, 0, 23, 28.306, 96, 0, 0, 0, 0, 0, 0, 22.65, 27.972, 97.7, 0, 0, 0, 0, 0, 0, 21.17, 28.015, 98.38),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[sub_resource type="Curve3D" id="Curve3D_HerbWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 28.4, 9.84, 31.4, 0, 0, 0, 0, 0, 0, 27.88, 9.98, 33.11, 0, 0, 0, 0, 0, 0, 28.16, 10.06, 35.48, 0, 0, 0, 0, 0, 0, 27.68, 9.97, 37.18),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_SupperWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 41.2, 16.42, 58.75, 0, 0, 0, 0, 0, 0, 41.18, 16.59, 60.43, 0, 0, 0, 0, 0, 0, 40.9, 16.46, 61.7, 0, 0, 0, 0, 0, 0, 39.60, 16.42, 62.91),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
 
 [sub_resource type="Curve3D" id="Curve3D_ggg4d"]
 _data = {
@@ -129,6 +171,8 @@ _data = {
 }
 point_count = 21
 
+[sub_resource type="BoxMesh" id="TieBlock"]
+
 [node name="HomeIsland" type="Node3D" unique_id=1561768482]
 
 [node name="Terrain" type="Terrain3D" parent="." unique_id=1322174078 groups=["ground"]]
@@ -173,8 +217,7 @@ terrain = NodePath("../Terrain")
 script = ExtResource("6_j17j4")
 
 [node name="TreeWindbent_01" parent="Objects/Trees" unique_id=164315317 instance=ExtResource("7_34v4g")]
-transform = Transform3D(-17.548986, 0, 10.436743, 0, 14.584248, 0, -10.436743, 0, -17.548986, 43, 25.623718, 73)
-walk_through = true
+transform = Transform3D(-7.74, 0, 6.66, 0, 11.38, 0, -6.66, 0, -7.74, 42.6, 25.17, 74.87)
 
 [node name="TreeWindbent_02" parent="Objects/Trees" unique_id=465973399 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-12.376303, 0, 6.85891, 0, 11.791519, 0, -6.85891, 0, -12.376303, -11, 43.11889, 72)
@@ -237,13 +280,13 @@ transform = Transform3D(-0.15649138, 0.018367175, -0.66632015, -0.05900926, 0.32
 transform = Transform3D(0.09460841, 0.025944449, -0.6091624, 0.066213, 0.29365596, 0.06458408, 0.60796136, -0.036019396, 0.08776146, 45.834064, 5.579385, 38.536102)
 
 [node name="TwistedTree5_02" parent="Objects/Trees" unique_id=1498881827 instance=ExtResource("12_33u2n")]
-transform = Transform3D(-0.48828113, -0.0051747737, 0.46567997, 0.027138434, 0.29742035, 0.04536642, -0.46503586, 0.022790216, -0.48630995, 41.412544, 26.834074, 82.02071)
+transform = Transform3D(-0.48828113, -0.0051747737, 0.46567997, 0.027138434, 0.29742035, 0.04536642, -0.46503586, 0.022790216, -0.48630995, 40.55, 26.99, 84.08)
 
 [node name="TwistedTree2_05" parent="Objects/Trees" unique_id=50558205 instance=ExtResource("8_uom2s")]
 transform = Transform3D(0.3964044, 0.005398757, 0.26366135, -0.020873887, 0.24935563, 0.012811701, -0.26303536, -0.011652161, 0.39633107, 39.672695, 27.01799, 85.43815)
 
 [node name="TwistedTree2_06" parent="Objects/Trees" unique_id=1846823995 instance=ExtResource("8_uom2s")]
-transform = Transform3D(-0.5409156, -0.01702903, -0.06614504, -0.04397969, 0.24749471, 0.054387514, 0.06188914, 0.027039835, -0.53946364, 37.445732, 27.080568, 87.97735)
+transform = Transform3D(-0.5409156, -0.01702903, -0.06614504, -0.04397969, 0.24749471, 0.054387514, 0.06188914, 0.027039835, -0.53946364, 36.1, 27.8, 85.85)
 
 [node name="TwistedTree2_07" parent="Objects/Trees" unique_id=2054720739 instance=ExtResource("8_uom2s")]
 transform = Transform3D(-0.563644, -0.01544996, -0.22830358, -0.028140835, 0.28215012, -0.01921191, 0.22899638, -0.00335524, -0.5642997, -27.167236, 23.167408, 92.98388)
@@ -348,7 +391,7 @@ transform = Transform3D(-2.2981858, 0, -0.15392962, 0, 2.294199, 0, 0.15497048, 
 foot_offset = -0.24233550267943824
 
 [node name="Boulders_07" parent="Objects/Rocks" unique_id=1077840476 instance=ExtResource("16_1vhds")]
-transform = Transform3D(3.5221972, 0, 0.41513792, 0, 3.5327318, 0, -0.41794506, 0, 3.4985406, 24.308157, 10.338124, 37.683388)
+transform = Transform3D(3.5221972, 0, 0.41513792, 0, 3.5327318, 0, -0.41794506, 0, 3.4985406, 24.308157, 10.652, 39.35)
 foot_offset = -0.50812435
 
 [node name="Boulders_08" parent="Objects/Rocks" unique_id=744038263 instance=ExtResource("16_1vhds")]
@@ -476,7 +519,7 @@ transform = Transform3D(0.18064044, 0.019410474, -0.3034052, -0.010273028, 0.353
 transform = Transform3D(-1.8821564, 0.008093477, 0.62948847, 0.020023227, 1.9842511, 0.03435703, -0.629222, 0.03893367, -1.8818601, 6.314308, 39.89118, 68.52356)
 
 [node name="RockMedium2_10" parent="Objects/Rocks" unique_id=1394567225 instance=ExtResource("17_424xm")]
-transform = Transform3D(-0.08594977, -0.00035108902, 0.56597966, 0.026508098, 0.57183796, 0.0043802476, -0.56535864, 0.026865266, -0.085838795, 36.689194, 1.5091052, 24.646532)
+transform = Transform3D(-0.08594977, -0.00035108902, 0.56597966, 0.026508098, 0.57183796, 0.0043802476, -0.56535864, 0.026865266, -0.085838795, 38.35, 1.75, 31.13)
 
 [node name="Cliffs" type="Node3D" parent="Objects" unique_id=931323304]
 script = ExtResource("6_j17j4")
@@ -885,7 +928,7 @@ transform = Transform3D(1.0918001, -0.30884805, 3.4918983, 0.18301052, 4.3236384
 foot_offset = -0.63999796
 
 [node name="CliffA_60" parent="Objects/Cliffs" unique_id=76317961 instance=ExtResource("24_i5d4a")]
-transform = Transform3D(-2.6095471, 0.014661532, -0.26724076, -0.0077649006, 3.8578613, 0.2358874, 0.22883205, 0.29810455, -3.0395467, 3.7990963, 26.094011, 45.47623)
+transform = Transform3D(-2.6095471, 0.014661532, -0.26724076, -0.0077649006, 3.8578613, 0.2358874, 0.22883205, 0.29810455, -3.0395467, 3.799096, 24.85, 45.47623)
 foot_offset = -0.54401207
 
 [node name="CliffA_61" parent="Objects/Cliffs" unique_id=1344978225 instance=ExtResource("24_i5d4a")]
@@ -964,7 +1007,7 @@ transform = Transform3D(-0.46893784, 0, -0.88323116, 0, 1, 0, 0.88323116, 0, -0.
 transform = Transform3D(-0.5297675, 0, -0.8481429, 0, 1, 0, 0.8481429, 0, -0.5297675, -27.608942, 14.249999, 36.23134)
 
 [node name="Barrel_02" parent="Objects/Props" unique_id=2103168853 groups=["grounded"] instance=ExtResource("27_ep6lj")]
-transform = Transform3D(0.6314155, 0, 0.7754447, 0, 1, 0, -0.7754447, 0, 0.6314155, 18.053253, 31.13, 83.42849)
+transform = Transform3D(0.6314155, 0, 0.7754447, 0, 1, 0, -0.7754447, 0, 0.6314155, 17.56, 31.13, 85.18)
 
 [node name="Crate_01" parent="Objects/Props" unique_id=1009442526 groups=["grounded"] instance=ExtResource("28_mdcjp")]
 transform = Transform3D(0.95939803, 0, 0.28205574, 0, 1, 0, -0.28205574, 0, 0.95939803, 39.813034, 1.5600001, 18.753971)
@@ -976,13 +1019,13 @@ transform = Transform3D(-0.83250314, 0, -0.5540203, 0, 1, 0, 0.5540203, 0, -0.83
 transform = Transform3D(-0.58910364, 0, -0.8080575, 0, 1, 0, 0.8080575, 0, -0.58910364, 37.68182, 1.5600001, 21.244997)
 
 [node name="Pots1R" parent="Objects/Props" unique_id=1293462775 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 40.90001, 1.5699999, 19.313993)
+transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 47.65, 1.57, 19.7)
 
 [node name="Pots2R" parent="Objects/Props" unique_id=1041403100 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 23.243773, 9.595365, 26.194262)
+transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 22.28, 9.8, 27.69)
 
 [node name="Pots2L" parent="Objects/Props" unique_id=1971250346 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 26.564104, 8.994403, 28.042341)
+transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 25.88, 9.8, 30.87)
 
 [node name="Pots3R" parent="Objects/Props" unique_id=349985428 instance=ExtResource("32_a2k15")]
 transform = Transform3D(-0.8244353, 0, -0.56595623, 0, 1, 0, 0.56595623, 0, -0.8244353, -26.73295, 14.26, 35.05633)
@@ -1000,7 +1043,7 @@ transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26
 transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -13.05758, 26.42, 44.433285)
 
 [node name="Pots5L" parent="Objects/Props" unique_id=1670735558 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -9.572812, 26.304476, 42.917896)
+transform = Transform3D(-0.999469, 0, 0.031033, 0, 1, 0, -0.031033, 0, -0.999469, -7.3, 26.42, 43.48)
 
 [node name="Pots6R" parent="Objects/Props" unique_id=716072521 instance=ExtResource("32_a2k15")]
 transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.50557, 31.14042, 80.06672)
@@ -1138,6 +1181,30 @@ curve = SubResource("Curve3D_4qvo4")
 script = ExtResource("37_vjmqe")
 seed_value = 311
 
+[node name="HiveWalk" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_HiveWalk")
+script = ExtResource("MeadowTrail")
+width = 1.06
+bank_width = 1.5
+edge_density = 0.0
+seed_value = 423
+
+[node name="HerbWalk" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_HerbWalk")
+script = ExtResource("37_vjmqe")
+width = 1.05
+bank_width = 1.2
+edge_density = 0.0
+seed_value = 421
+
+[node name="SupperWalk" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_SupperWalk")
+script = ExtResource("37_vjmqe")
+width = 1.05
+bank_width = 1.2
+edge_density = 0.0
+seed_value = 422
+
 [node name="Walls" type="Node3D" parent="Lines" unique_id=1604943113]
 
 [node name="PlotWest" type="Path3D" parent="Lines/Walls" unique_id=2072641204]
@@ -1243,20 +1310,20 @@ height = 0.55
 seed_value = 17
 
 [node name="FrontEaves" parent="VillageDressing/Bunting" instance=ExtResource("41_bunting")]
-start = Vector3(46.9, 4.55, 19.0)
-end = Vector3(38.6, 4.55, 19.0)
+start = Vector3(46.193, 4.52, 20.12)
+end = Vector3(39.373, 4.52, 20.12)
 sag = 0.5
 flag_count = 10
 seed_value = 3
 
 [node name="PostEast" parent="VillageDressing/Bunting" instance=ExtResource("43_post")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.2, 1.6, 16.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 1.6, 18.3)
 
 [node name="EastToPost" parent="VillageDressing/Bunting" instance=ExtResource("41_bunting")]
-start = Vector3(46.9, 4.5, 19.0)
-end = Vector3(50.2, 4.1, 16.8)
-sag = 0.5
-flag_count = 8
+start = Vector3(46.193, 4.52, 20.12)
+end = Vector3(49.09, 4.0, 18.3)
+sag = 0.28
+flag_count = 5
 seed_value = 5
 
 [node name="PotTeal" parent="VillageDressing" instance=ExtResource("44_pot")]
@@ -1264,25 +1331,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.7, 1.62, 19.2)
 paint = Color(0.15, 0.42, 0.45, 1)
 
 [node name="PotOchre" parent="VillageDressing" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.5, 1.62, 19.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.32, 1.595, 19.53)
 paint = Color(0.8, 0.55, 0.1, 1)
 
 [node name="PotRust" parent="VillageDressing" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.2, 1.62, 18.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.73, 1.59, 19.07)
 paint = Color(0.58, 0.18, 0.12, 1)
 
 [node name="Cottage2Bunting" parent="Cottage2" instance=ExtResource("41_bunting")]
-start = Vector3(-3.05, 2.45, 3.0)
-end = Vector3(3.05, 2.45, 3.0)
-sag = 0.45
+start = Vector3(-2.49, 2.77, 2.33)
+end = Vector3(2.49, 2.77, 2.21)
+sag = 0.39
 flag_count = 9
 seed_value = 21
 
 [node name="Cottage2Foxglove" parent="Cottage2" instance=ExtResource("42_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -2.26, 3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, -2.26, 2.25)
 kind = 1
 count = 7
-radius = 0.5
+radius = 0.38
 height = 1.05
 seed_value = 21
 
@@ -1295,7 +1362,7 @@ height = 0.62
 seed_value = 22
 
 [node name="Cottage2Daisies" parent="Cottage2" instance=ExtResource("42_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -2.26, 4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.52, -2.26, 2.14)
 kind = 2
 count = 12
 radius = 0.8
@@ -1303,14 +1370,14 @@ height = 0.5
 seed_value = 23
 
 [node name="Cottage3Bunting" parent="Cottage3" instance=ExtResource("41_bunting")]
-start = Vector3(-3.05, 2.45, 3.0)
-end = Vector3(3.05, 2.45, 3.0)
-sag = 0.45
-flag_count = 9
+start = Vector3(-2.49, 2.77, 2.33)
+end = Vector3(2.49, 2.77, 2.21)
+sag = 0.57
+flag_count = 7
 seed_value = 31
 
 [node name="Cottage3Foxglove" parent="Cottage3" instance=ExtResource("42_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -2.26, 3.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3, -2.26, 1.43)
 kind = 1
 count = 7
 radius = 0.5
@@ -1320,13 +1387,13 @@ seed_value = 31
 [node name="Cottage3Heather" parent="Cottage3" instance=ExtResource("42_flowers")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, -2.26, 3.9)
 kind = 0
-count = 100
-radius = 1.3
+count = 42
+radius = 0.78
 height = 0.62
 seed_value = 32
 
 [node name="Cottage3Daisies" parent="Cottage3" instance=ExtResource("42_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -2.26, 4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.96, -2.26, 2.08)
 kind = 2
 count = 12
 radius = 0.8
@@ -1334,30 +1401,30 @@ height = 0.5
 seed_value = 33
 
 [node name="Cottage4Bunting" parent="Cottage4" instance=ExtResource("41_bunting")]
-start = Vector3(-3.05, 2.45, 3.0)
-end = Vector3(3.05, 2.45, 3.0)
-sag = 0.45
-flag_count = 9
+start = Vector3(-2.49, 2.77, 2.33)
+end = Vector3(2.49, 2.77, 2.21)
+sag = 0.28
+flag_count = 6
 seed_value = 41
 
 [node name="Cottage4Foxglove" parent="Cottage4" instance=ExtResource("42_flowers")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -2.26, 3.6)
 kind = 1
-count = 7
-radius = 0.5
+count = 3
+radius = 0.36
 height = 1.05
 seed_value = 41
 
 [node name="Cottage4Heather" parent="Cottage4" instance=ExtResource("42_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, -2.26, 3.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.27, -2.26, 0.13)
 kind = 0
-count = 100
-radius = 1.3
+count = 38
+radius = 0.72
 height = 0.62
 seed_value = 42
 
 [node name="Cottage4Daisies" parent="Cottage4" instance=ExtResource("42_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, -2.26, 4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, -2.26, 1.4)
 kind = 2
 count = 12
 radius = 0.8
@@ -1365,17 +1432,107 @@ height = 0.5
 seed_value = 43
 
 [node name="Cottage2PotTeal" parent="Cottage2" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -2.1, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -2.043, 3.33)
 paint = Color(0.15, 0.42, 0.45, 1)
 
 [node name="Cottage2PotOchre" parent="Cottage2" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, -2.1, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.67, -2.043, 3.07)
 paint = Color(0.8, 0.55, 0.1, 1)
 
 [node name="Cottage3PotRust" parent="Cottage3" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -2.1, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, -2.05, 3.15)
 paint = Color(0.58, 0.18, 0.12, 1)
 
 [node name="Cottage4PotTeal" parent="Cottage4" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, -2.1, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, -2.035, 3.26)
 paint = Color(0.15, 0.42, 0.45, 1)
+
+[node name="EastPeg" type="MeshInstance3D" parent="VillageDressing/Bunting"]
+transform = Transform3D(0.105, 0, 0, 0, 0.118, 0, 0, 0, 1.59, 46.193, 4.52, 20.838)
+material_override = ExtResource("PegWood")
+mesh = SubResource("TieBlock")
+
+[node name="EastBinding" type="MeshInstance3D" parent="VillageDressing/Bunting"]
+transform = Transform3D(0.137, 0, 0, 0, 0.144, 0, 0, 0, 0.092, 46.193, 4.52, 20.12)
+material_override = ExtResource("PegTie")
+mesh = SubResource("TieBlock")
+
+[node name="WestPeg" type="MeshInstance3D" parent="VillageDressing/Bunting"]
+transform = Transform3D(0.105, 0, 0, 0, 0.118, 0, 0, 0, 1.59, 39.373, 4.52, 20.838)
+material_override = ExtResource("PegWood")
+mesh = SubResource("TieBlock")
+
+[node name="WestBinding" type="MeshInstance3D" parent="VillageDressing/Bunting"]
+transform = Transform3D(0.137, 0, 0, 0, 0.144, 0, 0, 0, 0.092, 39.373, 4.52, 20.12)
+material_override = ExtResource("PegTie")
+mesh = SubResource("TieBlock")
+
+[node name="HerbRack" parent="Cottage2" instance=ExtResource("hx_garden_drier")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.65, 0, 0.34)
+script = ExtResource("hx_mount")
+fallback_depth = 0.35
+
+[node name="SageShutters" parent="Cottage2" instance=ExtResource("hx_sage_shutters")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.331, 0.347, 1.736)
+script = ExtResource("hx_mount")
+fallback_depth = 0.772
+
+[node name="LinenRail" parent="Cottage5" instance=ExtResource("hx_washday_rail")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.72, -0.032, 0.125)
+script = ExtResource("hx_mount")
+fallback_depth = 0.28
+
+[node name="StripedShade" parent="Cottage5" instance=ExtResource("hx_ticking_shade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.34, 1.188, 1.744)
+script = ExtResource("hx_mount")
+fallback_depth = 0.756
+
+[node name="Mending" parent="Cottage3" instance=ExtResource("hx_Floatline")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.72, -0.255, 0.333)
+script = ExtResource("hx_mount")
+fallback_depth = 0.28
+
+[node name="StormShutters" parent="Cottage6" instance=ExtResource("hx_Storm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.331, 0.347, 1.736)
+script = ExtResource("hx_mount")
+fallback_depth = 0.772
+
+[node name="DeliveryShelter" parent="Cottage4" instance=ExtResource("hx_Porch")]
+editor_description = "The sheltered shelf beside the hill delivery mark. Keep the grass off the lantern stand and the approach open."
+transform = Transform3D(0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, 0.2631, -4.941402, -2.043472, 3.524256)
+script = ExtResource("hx_mount")
+
+[node name="WillowRims" parent="Cottage2" instance=ExtResource("hx_willow")]
+editor_description = "Low woven edging around the three herb beds. Keep aligned with Islanders/Beds and the herb marks."
+transform = Transform3D(-0.7489314, 0, -0.662598, 0, 1, 0, 0.662598, 0, -0.7489314, -3.9450318, -2.033263, 1.3864869)
+script = ExtResource("hx_mount")
+
+[node name="SupperSetting" parent="Cottage4" instance=ExtResource("hx_supper")]
+editor_description = "Ada faces the boats. Keep the basket shelf and the space for a visitor to her right clear."
+transform = Transform3D(-0.263084, 0, -0.9647415, 0, 1, 0, 0.9647415, 0, -0.263084, -4.3894958, -2.043472, 1.7673338)
+script = ExtResource("hx_mount")
+
+[node name="RunnerField" parent="." groups=["crop_field"] instance=ExtResource("RunnerField")]
+position = Vector3(-25, 25.182, 53)
+script = ExtResource("Pigment")
+
+[node name="KitchenField" parent="." groups=["crop_field"] instance=ExtResource("KitchenField")]
+position = Vector3(26, 17.65, 53)
+script = ExtResource("Pigment")
+
+[node name="BarleyField" parent="." groups=["crop_field"] instance=ExtResource("BarleyField")]
+position = Vector3(30, 29.836, 83)
+script = ExtResource("Pigment")
+barley_sway = 0.18
+
+[node name="BackLanding" parent="." groups=["keeper_landing"] instance=ExtResource("BackLanding")]
+position = Vector3(8, 5.45, 130.25)
+editor_description = "Old landing below the hives. The piles are cut to the rock and the upper gate meets the meadow."
+
+[node name="HeadlandHives" parent="." groups=["apiary"] instance=ExtResource("Hives")]
+position = Vector3(21, 27.7, 99.75)
+script = ExtResource("Pigment")
+editor_description = "The stands and wall follow this slope. Leave room on the uphill side for the keeper."
+
+[node name="BarleyMill" parent="." instance=ExtResource("Mill")]
+position = Vector3(-16.1, 14.29, 36.75)

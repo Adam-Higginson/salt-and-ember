@@ -128,7 +128,6 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	match phase:
 		Phase.HELD, Phase.CHOOSING:
-			_camera.global_transform = shot_transform()
 			_light_the_name()
 		Phase.PULLING_BACK:
 			if not pull_handed_off:
@@ -212,6 +211,9 @@ func begin() -> void:
 	enabled = true
 	if boat != null:
 		boat.controls_enabled = false
+		# Frame once at the waterline, before the first physics tick. The hook
+		# and its pendulum can move without dragging the horizon with them.
+		boat.ride()
 	for item: CanvasItem in hide_while_held:
 		item.visible = false
 	for thing: Node3D in hide_3d_while_held:

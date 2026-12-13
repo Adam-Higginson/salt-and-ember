@@ -312,7 +312,7 @@ volume_db = 8.0
 
 [node name="Slice" type="AudioStreamPlayer" parent="DuelSounds"]
 stream = ExtResource("31_slice")
-volume_db = -9.0
+volume_db = -14.0
 
 [node name="Tink" type="AudioStreamPlayer" parent="DuelSounds"]
 stream = ExtResource("32_tink")
@@ -324,7 +324,7 @@ volume_db = -10.0
 
 [node name="Clang" type="AudioStreamPlayer" parent="DuelSounds"]
 stream = ExtResource("34_clang")
-volume_db = 6.0
+volume_db = -7.0
 
 [node name="Hurt" type="AudioStreamPlayer" parent="DuelSounds"]
 stream = ExtResource("35_hurt")

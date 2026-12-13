@@ -117,6 +117,55 @@ func test_journal_recipes_unlock_with_the_cookbook_and_fit_the_page() -> void:
 	assert_bool(has_remedy).is_true()
 
 
+func test_recovery_journal_follows_the_cabin_then_the_chart_after_reloading() -> void:
+	var steps: Dictionary[StringName, String] = {
+		&"home_first_watch": "light the galley stove",
+		&"ship_stove_lit": "cabin door",
+		&"has_saucepan": "old cookbook",
+		&"ship_read_fire_spirits": "fresh water",
+		&"ship_asked_fresh_water": "rain barrel",
+		&"ship_fetched_water": "Make spicy tomato soup",
+		&"ship_served_plain_soup": "chopped chilli",
+		&"ship_cooked_remedy": "ring the galley bell",
+		&"ship_warmed_lantern": "up on deck",
+		&"ship_deck_talk": "Sleep in my bunk",
+		&"cove_arrived": "reached the cove",
+	}
+	for flag: StringName in steps:
+		Game.dialogue.set_flag(flag)
+		Game.dialogue.restore(Game.dialogue.to_dict())
+		var book: Book = RecipeBook.make_journal()
+		assert_str(book.pages[0].lines[0]).contains(steps[flag])
+		assert_str(book.pages[0].lines[1]).contains("thumbprint")
+		var recent: String = " ".join(book.pages[1].lines)
+		assert_bool(recent.contains("chart")).is_equal(Game.dialogue.is_set(&"ship_deck_talk"))
+		for page: BookPage in book.pages:
+			assert_bool(BookView.fits(page)).override_failure_message(page.heading).is_true()
+
+
+func test_only_the_old_rescue_has_the_captain_call_from_the_deck() -> void:
+	assert_str(RecipeBook.make_journal().pages[0].lines[0]).contains("wheel")
+	for route: StringName in [&"", &"home_first_watch", &"ship_captain_asleep"]:
+		var state: DialogueState = DialogueState.new()
+		if route != &"":
+			state.set_flag(route)
+		var run: DialogueRunner = DialogueRunner.new()
+		assert_bool(run.start(DialogueLibrary.find(RecipeBook.CUTSCENE), state)).is_true()
+		var called: bool = false
+		for step: int in 16:
+			if not run.is_active():
+				break
+			if run.is_choosing():
+				run.choose(0)
+			else:
+				called = called or run.line.speaker == &"heron"
+				run.advance()
+		assert_bool(run.is_active()).is_false()
+		assert_bool(called).is_equal(route == &"")
+		assert_bool(state.is_set(RecipeBook.OWNED_FLAG)).is_true()
+		assert_bool(state.is_set(&"ship_said_a_cook")).is_true()
+
+
 func test_every_recipe_page_fits_its_paper() -> void:
 	var book: Book = RecipeBook.make_book(Catalog.load_default().recipes)
 	for page: BookPage in book.pages:

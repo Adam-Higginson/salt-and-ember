@@ -61,3 +61,30 @@ func test_all_four_kinds_grow() -> void:
 	for spot: IslandSpot in _meadow(terrain).spots:
 		kinds[spot.kind] = true
 	assert_int(kinds.size()).is_equal(4)
+
+
+func test_tall_grass_follows_the_verge_without_moving_the_wildflowers() -> void:
+	var terrain: Terrain3D = new_test_terrain(3.0)
+	_painted(terrain, Rect2(5.0, 5.0, 50.0, 50.0))
+	var meadow: IslandMeadow = _meadow(terrain)
+	var original: Dictionary[Vector3, float] = {}
+	for spot: IslandSpot in meadow.spots:
+		original[spot.position] = spot.size
+	var path: IslandPath = auto_free(IslandPath.new())
+	path.curve = Curve3D.new()
+	path.curve.add_point(Vector3(6.0, 3.0, 30.0))
+	path.curve.add_point(Vector3(54.0, 3.0, 30.0))
+	add_child(path)
+	var trimmed: int = 0
+	var wild: int = 0
+	for spot: IslandSpot in meadow.scatter():
+		var at: Vector3 = spot.position
+		var distance: float = IslandPaths.nearest(get_tree(), at.x, at.z).x
+		if spot.kind == IslandSpot.Kind.GRASS and distance < 2.2:
+			assert_float(spot.size).is_less(original[at] * 0.55)
+			trimmed += 1
+		elif spot.kind != IslandSpot.Kind.GRASS or distance > 4.0:
+			assert_float(spot.size).is_equal_approx(original[at], 0.001)
+			wild += 1
+	assert_int(trimmed).is_greater(0)
+	assert_int(wild).is_greater(0)

@@ -87,3 +87,25 @@ func test_a_moved_curve_draws_where_it_is_not_twice_over() -> void:
 	var plain: float = stream.water.top
 	stream.position = Vector3(0.0, 0.0, 0.0)
 	assert_float(plain).is_equal(stream.water.top)
+
+
+func test_one_ledge_has_one_landing_even_with_a_long_level_pool() -> void:
+	var water: StreamWater = auto_free(StreamWater.new())
+	water.course = PackedVector2Array([Vector2.ZERO, Vector2(0, 12)])
+	water.ground = func(_x: float, z: float) -> float:
+		return 8.0 if z < 4.0 else 3.0
+	water.build(IslandPath.STONE_MATERIAL)
+	assert_int(water.falls).is_equal(1)
+	assert_int(water.sprays).is_equal(1)
+	assert_float(water.top - water.bottom).is_equal_approx(5.0, 0.001)
+
+
+func test_last_drop_reaches_the_sea() -> void:
+	var water: StreamWater = auto_free(StreamWater.new())
+	water.course = PackedVector2Array([Vector2.ZERO, Vector2(0, 10)])
+	water.ground = func(_x: float, z: float) -> float:
+		return 4.0 if z < 6.0 else -0.2
+	water.build(IslandPath.STONE_MATERIAL)
+	assert_int(water.falls).is_equal(1)
+	assert_float(water.bottom).is_less(0.1)
+	assert_float(water.run).is_greater(6.0)

@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/returning_fleet.gd" id="fleet"]
+
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_ship.tscn" id="120_far_ship"]
 [ext_resource type="Script" uid="uid://drxwxxy68hsp5" path="res://scripts/sea/sea_skirt.gd" id="120_skirt"]
@@ -259,6 +261,10 @@ hull_length = 20
 masts = 2
 speed = 0.22
 rock_seconds = 6.2
+
+[node name="ReturningFleet" type="Node" parent="."]
+script = ExtResource("fleet")
+ships_path = NodePath("../FarWorld/Ships")
 
 [node name="Isles" type="Node3D" parent="FarWorld"]
 

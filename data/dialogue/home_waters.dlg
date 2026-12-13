@@ -28,21 +28,21 @@
 
 ~ left_jetty [on left_jetty]
 lantern: Off we go. Out to the buoy, light it, home for stew.
-lantern: Mind the third post. You always nearly hit the third post.
+lantern: Mind that post. Do you reckon I could swim?
 
 ~ out_quarter [on out_quarter]
 lantern: Smell that? The onions are on already.
 
 ~ out_half [on out_half]
-lantern: Halfway. I counted. I always count.
-lantern: Ninety-one strokes, if you don't dawdle. You're dawdling.
+lantern: Halfway. I counted.
+lantern: I lost count when you looked back.
 
 ~ by_chain [on by_chain]
 lantern: Evening, chain.
-lantern: Hear that? Right down into the water. Like a cat, only iron.
+lantern: Same hum as up on the hill. You can feel it in your feet from here.
 
 ~ buoy_sighted [on buoy_sighted]
-lantern: There she is. Lamp's out again, look.
+lantern: There she is. There's no light in her.
 lantern: Don't worry. I've got plenty.
 
 ~ out_most [on out_most]
@@ -62,11 +62,11 @@ lantern: Rope's on. Up you go. I'll float.
 
 ~ on_platform [on on_platform]
 lantern: Still smells of rust and seaweed. Lovely.
-lantern: Chain first, then the lamp. Same as always.
+lantern: I'll take the lamp. Will you feel the chain?
 
 ~ hand_on_chain [on hand_on_chain]
 lantern: There. Feel it? Slow and steady.
-lantern: Hundred years of that, and it's never skipped a beat.
+lantern: It's the same note we heard under the bells.
 
 ~ lamp_gift [on lamp_gift]
 lantern: Just a little. Doesn't hurt.

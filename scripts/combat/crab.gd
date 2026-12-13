@@ -165,7 +165,7 @@ func _ready() -> void:
 	_level_label.text = "Lv %d" % level
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+	_flash.albedo_color = Color(1.0, 0.93, 0.72, 0.39)
 	find_meshes()
 	_find_rig()
 	if _dresser != null:
@@ -388,25 +388,36 @@ func _find_duellist() -> Duellist:
 	return _duellist
 
 
+## Finish the visible reach as the blow lands. Keep the full tell until
+## the crab has committed and can no longer turn to follow the player.
+static func extension(state: CrabCycle.State, through: float, windup: float, commit: float) -> float:
+	if state == CrabCycle.State.ATTACK:
+		return 1.0 - smoothstep(0.0, 1.0, through)
+	if state != CrabCycle.State.WINDUP or windup <= 0.0 or commit <= 0.0:
+		return 0.0
+	var reach: float = minf(commit, 0.12) / windup
+	return smoothstep(1.0 - reach, 1.0, through)
+
+
 # Poses the greybox model for the state it's in, so the fight can be read:
 # rearing and shaking (windup), thrown forward (attack), sagging (opening),
 # reeling (staggered), legs in the air (flipped), still on its back and
 # sinking (dead).
 func _act_out() -> void:
 	var tilt: float = 0.0
-	var lunge: float = 0.0
+	var reach: float = extension(cycle.state, cycle.progress, windup_seconds, commit_seconds)
+	var lunge: float = 0.7 * reach
 	var squash: float = 1.0
 	var roll: float = 0.0
 	var claws: float = 0.0
 	var through: float = cycle.progress
 	match cycle.state:
 		CrabCycle.State.WINDUP:
-			tilt = lerpf(0.0, 0.55, through)
-			claws = lerpf(0.0, 0.5, through)
-			roll = sin(_time * 40.0) * 0.06 * through
+			tilt = lerpf(0.55 * through, -0.3, reach)
+			claws = lerpf(0.5 * through, 0.1, reach)
+			roll = sin(_time * 40.0) * 0.06 * through * (1.0 - reach)
 		CrabCycle.State.ATTACK:
-			tilt = -0.3
-			lunge = sin(through * PI) * 0.7
+			tilt = -0.3 * reach
 			claws = 0.1
 		CrabCycle.State.OPENING:
 			squash = 0.75 + sin(_time * 9.0) * 0.04

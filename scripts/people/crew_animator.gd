@@ -279,6 +279,7 @@ func _show_character() -> void:
 		return
 	if _mood == Mood.WALK:
 		character.release_pose()
+		character.walking_speed = walker.speed if walker != null else 0.0
 		character.walks = true
 		return
 	character.walks = false

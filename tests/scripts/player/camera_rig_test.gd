@@ -6,6 +6,23 @@ extends GameTestSuite
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
 
 
+func test_sprint_opens_the_view_then_restores_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var start: float = rig.camera.fov
+	runner.simulate_action_press("sprint")
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 30)
+	assert_float(rig.camera.fov).is_greater(start + 1.0)
+	assert_float(rig.global_position.z).is_less(player.global_position.z)
+	runner.simulate_action_release("move_up")
+	runner.simulate_action_release("sprint")
+	await physics_ticks(runner, 55)
+	assert_float(rig.camera.fov).is_equal_approx(start, 0.1)
+
+
 func test_pitch_stops_at_its_limits() -> void:
 	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
 	scene_runner(rig.get_parent().get_parent())
@@ -531,6 +548,24 @@ func test_locked_on_the_camera_is_never_lifted_or_faded() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+func test_a_low_bank_can_hide_the_player_even_with_the_arm_clear() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var shore: ShoreGuard = ShoreGuard.new()
+	player.get_parent().add_child(shore)
+	player.shore = shore
+	var bank: StaticBody3D = static_box(Vector3(4, 1.05, 0.2), Vector3(0, 0.525, 0.9))
+	player.get_parent().add_child(bank)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	rig.pitch = 0.0
+	await physics_ticks(runner, 40)
+	assert_float(rig.lift).is_greater(0.1)
+	assert_float(rig.pitch).is_equal(0.0)
+	rig.orbit(180.0, 0.0)
+	await physics_ticks(runner, 120)
+	assert_float(rig.lift).is_less(0.1)
+
+
 func test_under_a_roof_the_camera_never_rises() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
@@ -606,12 +641,66 @@ func test_a_cutscene_shot_never_fades_the_player() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+# --- A shot's own lens settings ----------------------------------------------
+
+func test_a_held_camera_shot_lends_the_rig_its_attributes() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var shot: Camera3D = _add_shot_camera(rig)
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	await physics_ticks(runner, 2)
+
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 2)
+
+	# Depth of field lives on the attributes, so a shot that sets them has to
+	# have them reach the camera that is actually drawing.
+	assert_object(_camera_of(rig).attributes).is_same(shot.attributes)
+
+
+func test_the_rig_takes_its_own_attributes_back_when_the_shot_ends() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var shot: Camera3D = _add_shot_camera(rig)
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	var own: CameraAttributes = _camera_of(rig).attributes
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 2)
+
+	rig.release_shot(true)
+	await physics_ticks(runner, 2)
+
+	assert_object(_camera_of(rig).attributes).is_same(own)
+
+
+func test_a_shot_without_attributes_leaves_the_rigs_own_alone() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var shot: Camera3D = _add_shot_camera(rig)
+	shot.attributes = null
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	var own: CameraAttributes = _camera_of(rig).attributes
+
+	rig.hold_shot(shot, true)
+	await physics_ticks(runner, 2)
+
+	assert_object(_camera_of(rig).attributes).is_same(own)
+
+
 func _rig_of(player: Player3D) -> CameraRig:
 	return player.get_node("CameraRig") as CameraRig
 
 
 func _camera_of(rig: CameraRig) -> Camera3D:
 	return rig.get_node("Camera3D") as Camera3D
+
+
+# A Camera3D shot 4 m up with depth of field of its own, as a cinematic shot
+# authored in the editor has.
+func _add_shot_camera(rig: CameraRig) -> Camera3D:
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "TestShot"
+	shot.attributes = CameraAttributesPractical.new()
+	rig.get_parent().get_parent().add_child(shot)
+	shot.position = Vector3(0, 4, 0)
+	return shot
 
 
 # A zone far from the player, so only direct enter_zone calls use it. Its

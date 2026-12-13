@@ -9,6 +9,7 @@ extends GameTestSuite
 ## aren't in the repo): an outfit with the pack skeleton's key bones, a head,
 ## hair and an animation file with one short animation per pose.
 
+const Feet = preload("res://scripts/art/grounded_feet.gd")
 const FIXTURES: String = "res://tests/fixtures/character/"
 
 
@@ -186,6 +187,22 @@ func test_quick_walking_is_a_run_and_slow_walking_a_walk() -> void:
 	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Jog_Fwd")
 	player.speed = 2.0
 	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Walk")
+
+
+func test_a_hit_interrupts_the_swing_and_its_pending_recovery() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 3)
+	var duel: Duellist = duellist_of(player)
+	duel.strike()
+	await physics_ticks(runner, 2)
+	assert_int(model.pose).is_equal(CharacterModel.Pose.STRIKE)
+	duel.receive_hit(1, Vector3.FORWARD)
+	assert_int(model.pose).is_equal(CharacterModel.Pose.IDLE)
+	assert_bool(duel.is_striking()).is_false()
+	await physics_ticks(runner, 16)
+	assert_int(model.pose).is_not_equal(CharacterModel.Pose.RECOVER)
 
 
 func test_a_strike_plays_the_strike() -> void:
@@ -822,3 +839,231 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
 	await physics_ticks(runner, 4)
 	return bent
+
+
+func test_combat_and_idle_release_the_spine_joints_the_other_clip_animates() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	var rest: Quaternion = Quaternion(Vector3.RIGHT, 0.11)
+	for joint: String in ["Spine", "Chest", "UpperChest"]:
+		var bone: int = rig.add_bone(joint)
+		rig.set_bone_rest(bone, Transform3D(Basis(rest), Vector3.ZERO))
+	for missing: String in ["Spine", "UpperChest"]:
+		var clip: Animation = Animation.new()
+		var authored: Quaternion = Quaternion(Vector3.RIGHT, -0.6)
+		for joint: String in ["Spine", "Chest", "UpperChest"]:
+			if joint != missing:
+				var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+				clip.track_set_path(track, NodePath("Body/Rig:" + joint))
+				clip.rotation_track_insert_key(track, 0.0, authored)
+		CharacterModel.complete_spine(clip, rig)
+		CharacterModel.complete_spine(clip, rig)
+		assert_int(clip.get_track_count()).is_equal(3)
+		for track: int in clip.get_track_count():
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			var expected: Quaternion = rest if joint == missing else authored
+			assert_float(clip.rotation_track_interpolate(track, 0.5).angle_to(expected)) \
+					.is_less(0.001)
+
+
+func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
+	for key: StringName in ArmReach.LAYERS.get_animation_list():
+		var clip: Animation = ArmReach.LAYERS.get_animation(key)
+		for track: int in clip.get_track_count():
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			assert_bool(joint in ["Hips", "Root"] or joint.ends_with("Leg")
+					or joint.ends_with("Foot") or joint.ends_with("Toes")).is_false()
+			assert_int(clip.track_get_type(track)).is_equal(Animation.TYPE_ROTATION_3D)
+			if key in [&"walk", &"run"]:
+				var start: Quaternion = clip.rotation_track_interpolate(track, 0.0)
+				assert_float(start.angle_to(clip.rotation_track_interpolate(track, 1.0))) \
+						.is_less(0.001)
+
+
+func test_sidehops_mirror_the_chest_but_keep_the_arms_open() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	var chest: int = rig.add_bone("Chest")
+	var arm: int = rig.add_bone("LeftUpperArm")
+	var layer: CharacterModel.PlayablePosture = CharacterModel.PlayablePosture.new()
+	rig.add_child(layer)
+	layer.sample(&"hop", 0.0, 1.0)
+	layer.blend_motion(0.5)
+	layer._apply_motion(rig)
+	var lean: float = rig.get_bone_pose_rotation(chest).z
+	var spread: Quaternion = rig.get_bone_pose_rotation(arm)
+	rig.reset_bone_poses()
+	layer.begin_frame()
+	layer.sample(&"hop", 0.0, -1.0)
+	layer.blend_motion(0.5)
+	layer._apply_motion(rig)
+	assert_float(absf(lean)).is_greater(0.01)
+	assert_float(rig.get_bone_pose_rotation(chest).z).is_equal_approx(-lean, 0.001)
+	assert_float(rig.get_bone_pose_rotation(arm).angle_to(spread)).is_less(0.001)
+
+
+func test_interrupting_a_strike_releases_the_layer_before_a_story_pose() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	var joint: int = rig.add_bone("Chest")
+	var layer: CharacterModel.PlayablePosture = CharacterModel.PlayablePosture.new()
+	rig.add_child(layer)
+	layer.begin_frame()
+	layer.sample(&"cut_a", 0.5)
+	layer.blend_motion(0.016)
+	layer._apply_motion(rig)
+	assert_float(rig.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)).is_greater(0.01)
+	rig.reset_bone_poses()
+	layer.begin_frame()
+	layer.clear_motion()
+	layer._apply_motion(rig)
+	assert_float(rig.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)).is_less(0.001)
+
+
+func test_posture_preserves_upright_and_backward_poses_and_limits_correction() -> void:
+	assert_float(CharacterModel.PlayablePosture.correction(-0.5)).is_zero()
+	assert_float(CharacterModel.PlayablePosture.correction(PI)).is_zero()
+	assert_float(CharacterModel.PlayablePosture.correction(0.0)).is_zero()
+	assert_float(CharacterModel.PlayablePosture.correction(0.2)).is_equal_approx(0.12, 0.001)
+	assert_float(CharacterModel.PlayablePosture.correction(1.3)).is_less(0.6)
+
+
+func test_stride_reacts_to_grade_only_along_the_run() -> void:
+	var bank: Vector3 = Vector3(0, 1, 0.5).normalized()
+	var run: Vector3 = Vector3.FORWARD * 4.0
+	assert_float(CharacterModel.slope_stride(run, bank)).is_between(0.85, 0.95)
+	assert_float(CharacterModel.slope_stride(-run, bank)).is_between(1.05, 1.11)
+	assert_float(CharacterModel.slope_stride(Vector3.RIGHT * 4.0, bank)).is_equal(1.0)
+	assert_float(CharacterModel.slope_stride(Vector3.ZERO, bank)).is_equal(1.0)
+
+
+func test_pivot_prefers_the_outside_foot_without_catching_a_swinging_leg() -> void:
+	assert_int(Feet.support_foot(1, [0.9, 0.8])).is_equal(1)
+	assert_int(Feet.support_foot(1, [0.9, 0.1])).is_equal(0)
+	assert_int(Feet.support_foot(0, [0.1, 0.1])).is_equal(-1)
+
+
+func test_reversal_loads_the_outside_boot_then_releases_it() -> void:
+	for angle: float in [-2.8, 2.8]:
+		var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+		stride.advance(0.02, Vector3.FORWARD * 5.0, Vector3.FORWARD, 0.0, 3.0)
+		assert_int(stride.outside_foot()).is_equal(-1)
+		stride.advance(0.05, Vector3.ZERO, Vector3.BACK, angle, 3.0)
+		assert_int(stride.outside_foot()).is_equal(1 if angle > 0.0 else 0)
+		stride.advance(0.16, Vector3.BACK * 4.0, Vector3.BACK, 0.0, 3.0)
+		assert_int(stride.outside_foot()).is_equal(-1)
+
+
+func test_running_reversal_keeps_its_stride_through_zero_speed() -> void:
+	var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+	stride.advance(0.02, Vector3.FORWARD * 5.0, Vector3.FORWARD, 0.0, 3.0)
+	stride.advance(0.02, Vector3.ZERO, Vector3.BACK, -2.8, 3.0)
+	assert_bool(stride.pivoting()).is_true()
+	stride.advance(0.06, Vector3.BACK * 2.0, Vector3.BACK, -0.5, 3.0)
+	assert_bool(stride.pivoting()).is_true()
+	stride.advance(0.15, Vector3.BACK * 5.0, Vector3.BACK, 0.0, 3.0)
+	assert_bool(stride.pivoting()).is_false()
+
+
+func test_stopping_only_brakes_once_and_a_reset_clears_momentum() -> void:
+	var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+	stride.advance(0.02, Vector3.RIGHT * 4.0, Vector3.RIGHT, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.PUSH)
+	stride.advance(0.02, Vector3.RIGHT * 3.5, Vector3.ZERO, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.BRAKE)
+	stride.advance(0.25, Vector3.ZERO, Vector3.ZERO, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.NONE)
+	stride.advance(0.02, Vector3.LEFT * 4.0, Vector3.LEFT, 0.0, 3.0)
+	stride.reset()
+	stride.advance(0.02, Vector3.ZERO, Vector3.ZERO, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.NONE)
+
+
+func test_a_running_landing_resumes_the_stride_without_a_second_push() -> void:
+	var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+	stride.reset(true)
+	stride.advance(0.016, Vector3.FORWARD * 4.0, Vector3.FORWARD, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.NONE)
+
+
+# --- Turning the head ------------------------------------------------------
+
+
+func test_a_head_given_no_time_turns_at_once() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+
+	model.turn_head(0.7)
+
+	assert_float(model.head_turn).is_equal_approx(0.7, 0.001)
+
+
+func test_a_head_given_time_eases_towards_the_turn_instead_of_jumping() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+
+	model.turn_head(0.8, 0.5)
+
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+	model._process(0.1)
+	var early: float = model.head_turn
+	assert_float(early).is_greater(0.0)
+	assert_float(early).is_less(0.8)
+	model._process(0.15)
+	# Easing in and out, so the middle of the turn moves faster than its start.
+	assert_float(model.head_turn - early).is_greater(early)
+	model._process(0.3)
+	assert_float(model.head_turn).is_equal_approx(0.8, 0.001)
+
+
+func test_a_head_turned_again_part_way_carries_on_from_where_it_is() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	model.turn_head(1.0, 0.5)
+	model._process(0.25)
+	var part_way: float = model.head_turn
+
+	model.turn_head(0.0, 0.5)
+
+	assert_float(model.head_turn).is_equal_approx(part_way, 0.001)
+	model._process(0.5)
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+
+
+func test_hand_rest_offsets_only_the_forearms_and_preserves_the_idle_motion() -> void:
+	var idle: Animation = Animation.new()
+	var change: Quaternion = Quaternion(Vector3.FORWARD, 0.16)
+	for bone: String in ["LeftLowerArm", "RightLowerArm", "LeftHand"]:
+		var track: int = idle.add_track(Animation.TYPE_ROTATION_3D)
+		idle.track_set_path(track, NodePath("Body:" + bone))
+		idle.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+		idle.rotation_track_insert_key(track, 1.0, change)
+	CharacterModel._rest_hands(idle, 12.0)
+	for track: int in 3:
+		var start: Quaternion = idle.track_get_key_value(track, 0)
+		var end: Quaternion = idle.track_get_key_value(track, 1)
+		var angle: float = 12.0 if track < 2 else 0.0
+		assert_float(rad_to_deg(start.get_angle())).is_equal_approx(angle, 0.01)
+		assert_bool((end * start.inverse()).is_equal_approx(change)).is_true()
+
+
+func test_seated_hand_lift_matches_at_contact_and_leaves_the_standing_pose_alone() -> void:
+	var down: Animation = Animation.new()
+	for bone: String in ["LeftLowerArm", "RightLowerArm", "LeftUpperArm", "RightUpperArm", "Hips"]:
+		var track: int = down.add_track(Animation.TYPE_ROTATION_3D)
+		down.track_set_path(track, NodePath("Body:" + bone))
+		for key: int in 5:
+			down.rotation_track_insert_key(track, key * 0.25, Quaternion.IDENTITY)
+	var up: Animation = down.duplicate() as Animation
+	CharacterModel._rest_hands(down, 12.0, &"Sitting_Enter")
+	CharacterModel._rest_hands(up, 12.0, &"Sitting_Exit")
+	for track: int in 5:
+		for key: int in 5:
+			var sitting: Quaternion = down.track_get_key_value(track, key)
+			var rising: Quaternion = up.track_get_key_value(track, 4 - key)
+			assert_bool(sitting.is_equal_approx(rising)).is_true()
+			if key == 0 or track == 4:
+				assert_bool(sitting.is_equal_approx(Quaternion.IDENTITY)).is_true()
+			if key == 4 and track < 2:
+				assert_float(rad_to_deg(sitting.get_angle())).is_equal_approx(12.0, 0.01)
+			if key == 1 and track in [2, 3]:
+				assert_float(sitting.get_angle()).is_greater(0.0)

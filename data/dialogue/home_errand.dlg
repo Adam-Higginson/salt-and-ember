@@ -26,7 +26,8 @@
 # is waved away. First drafts: rewrite freely.
 
 ~ twin_calls [on twin_calls]
-twin: There you are! Come here a minute.
+? not home_first_watch
+twin: They're coming. Can you see them?
 
 ~ tease [on tease]
 gardener: Oi! Those are my bean shoots, not herbs.
@@ -97,3 +98,12 @@ lantern: The boat's ready when you are.
 
 ~ nudge_boat_2 [on nudge_boat]
 lantern: That buoy lamp won't light itself.
+
+~ nudge_roll [on nudge_roll]
+lantern: See the blue coat by the jetty? That's Vale. Let's go and listen.
+
+~ nudge_permission [on nudge_permission]
+lantern: We still need Nell's say-so. She's right by the jetty.
+
+~ nudge_peal [on nudge_peal]
+lantern: Those bells up by Ivo... can we play it on them?

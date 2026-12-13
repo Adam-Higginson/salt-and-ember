@@ -32,6 +32,18 @@ func after() -> void:
 	_island.free()
 
 
+func test_cultivated_beds_and_their_working_aisles_stay_clear() -> void:
+	var fields: Array[Node] = get_tree().get_nodes_in_group(&"crop_field")
+	assert_int(fields.size()).is_equal(3)
+	for node: Node in fields:
+		var at: Vector3 = (node as Node3D).global_position
+		for x: float in [-3.25, 0.0, 3.25]:
+			for z: float in [-2.3, 0.0, 2.3]:
+				assert_float(_grass.density(at.x + x, at.z + z)).is_zero()
+				var ground: float = GroundSnap.height_at(_terrain, at.x + x, at.z + z)
+				assert_float(ground).is_equal_approx(at.y, 0.01)
+
+
 func test_no_carpet_on_the_paths_stones() -> void:
 	for path: PackedVector3Array in IslandPaths.walked(get_tree(), 0.5):
 		for at: Vector3 in path:
@@ -97,6 +109,43 @@ func test_a_path_moved_onto_grass_clears_it() -> void:
 	path.curve.add_point(Vector3(spot.x + 4.0, height, spot.y))
 	_island.add_child(path)
 	assert_float(_grass.density(spot.x, spot.y)).is_equal(0.0)
+
+
+func test_both_grass_layers_keep_the_jetty_steps_clear() -> void:
+	var jetty: Node3D = _island.get_node("Jetty") as Node3D
+	var far: IslandGrass = _island.get_node("FarGrass") as IslandGrass
+	for nameplate: String in ["LandingShape", "Bank", "Verge"]:
+		var steps: CollisionShape3D = jetty.get_node("Walkway/" + nameplate) as CollisionShape3D
+		var shape: BoxShape3D = steps.shape as BoxShape3D
+		var box: AABB = AABB(-shape.size * 0.5, shape.size)
+		for corner: int in 8:
+			var at: Vector3 = steps.to_global(box.get_endpoint(corner))
+			assert_float(_grass.density(at.x, at.z)).is_equal(0.0)
+			assert_float(far.density(at.x, at.z)).is_equal(0.0)
+
+
+func test_a_new_path_shortens_the_verge_but_keeps_the_outer_meadow() -> void:
+	var cell: Vector2i = Vector2i(0, 3)
+	var before_path: Dictionary[Vector3, float] = {}
+	for tuft: Transform3D in _grass.growth(cell).blades:
+		before_path[tuft.origin] = tuft.basis.y.length()
+	var path: IslandPath = auto_free(IslandPath.new())
+	path.curve = Curve3D.new()
+	for x: float in [-1.0, 9.0]:
+		path.curve.add_point(Vector3(x, _height(x, 28.0), 28.0))
+	_island.add_child(path)
+	var shorter: int = 0
+	var unchanged: int = 0
+	for tuft: Transform3D in _grass.growth(cell).blades:
+		var distance: float = IslandPaths.nearest(get_tree(), tuft.origin.x, tuft.origin.z).x
+		var ratio: float = tuft.basis.y.length() / before_path[tuft.origin]
+		if distance > 1.5 and distance < 1.8 and ratio < 0.75:
+			shorter += 1
+		if distance > 2.6:
+			assert_float(ratio).is_equal_approx(1.0, 0.001)
+			unchanged += 1
+	assert_int(shorter).is_greater(0)
+	assert_int(unchanged).is_greater(0)
 
 
 func test_the_same_square_always_grows_the_same_grass() -> void:

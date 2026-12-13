@@ -21,6 +21,28 @@ prefix ship The ship, its crew and the first quest aboard.
 prefix cove The first island, the cove.
 
 # ---- Home island: the last evening's errand ---------------------------------
+flag home_crossing_reply How the player answered their twin over supper (1 keen, 2 together, 3 stay).
+flag home_notice Nell has read the recruitment letter.
+flag home_hands Active preparation (1 Kit, 2 Fern, 3 May, 4 Tess, 5 Mara).
+flag home_helped One household has prepared for the Fleet.
+flag home_welcome Two distinct households are ready.
+flag home_roll_read Vale has read the call for volunteers and offered the beacon test.
+flag home_first_watch This evening includes the nets, waking song and signal test.
+flag home_net_started Kit showed you what was tangled in the nets.
+flag home_net_clear The little boat is free.
+flag home_net_help Kit helped you at the nets.
+flag home_box_open Your twin wound the music box for you.
+flag home_lantern_awake The little light heard you play the home tune.
+flag home_bell_song_started Ivo offered the summit bells.
+flag home_bell_song The chain answered the home tune.
+flag home_beacon_answered The lights beyond the Fleet have answered.
+flag home_watch_agreed Nell agreed to the beacon test with the Fleet standing by.
+flag home_reported Nell heard how the preparations went.
+flag home_help_kit Helped kit prepare for the landing.
+flag home_help_fern Helped fern prepare for the landing.
+flag home_help_may Helped may prepare for the landing.
+flag home_help_tess Helped tess prepare for the landing.
+flag home_help_mara Helped mara prepare for the landing.
 flag home_asked Your twin has asked you to fetch the fish and herbs.
 flag home_fish The fish for the stew is caught.
 flag home_herbs The herbs for the stew are picked.
@@ -82,6 +104,7 @@ flag job_* A side job's state, saved as one number: job_crabs.
 flag has_* You own that tool or book: has_frying_pan, has_recipe_book.
 
 # ---- Facts the game works out (read only) -----------------------------------
+fact home_waiting_for_song The new watch still needs Ivo's bells before the beacon run.
 fact night It is night on the ship's clock.
 fact morning It is morning on the ship's clock.
 fact day Which day at sea it is, from 1.

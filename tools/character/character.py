@@ -67,8 +67,11 @@ KEPT_WARN, KEPT_FAIL = 0.77, 0.6
 # The first number of "brow" may also be the word "auto".
 OPTIONS = {
     "fit": (1, 0.6, 1.6),
+    "face_window": (4, 0.005, 0.2),
+    "beard_drop": (1, 0.015, 0.1),
     "move": (3, -0.05, 0.05),
     "neck": (1, 0.0, 0.15),
+    "neck_join": (1, 0.002, 0.05),
     "reach": (1, 1.0, 3.0),
     "round": (2, -0.5, 0.5),
     "brow": (3, -0.05, 1.0),

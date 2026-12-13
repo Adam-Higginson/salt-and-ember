@@ -9,17 +9,32 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/canvas.png" id="7_canvas"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="8_lantern"]
 
+[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="Dark"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/linen.tres" id="Linen"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/bread.tres" id="Crust"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="Brass"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/green_glass.tres" id="Bottle"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/crockery.tres" id="Crock"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/oil_can.tscn" id="Oil"]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="Strap"]
+
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/painted_wood.png" id="TealGrain"]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="ShopCabinet"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/meshy_prop.tres" id="ShopPaint"]
+
 [sub_resource type="BoxMesh" id="WallMesh"]
 size = Vector3(5.0, 3.0, 0.3)
 
 [sub_resource type="BoxMesh" id="CounterMesh"]
-size = Vector3(3.2, 1.0, 0.9)
+size = Vector3(3.16, 1.0, 0.872)
 
 [sub_resource type="BoxMesh" id="RoofMesh"]
-size = Vector3(5.6, 0.2, 2.8)
+size = Vector3(5.66, 0.065, 3.22)
 
 [sub_resource type="BoxMesh" id="SignMesh"]
-size = Vector3(2.0, 0.5, 0.08)
+size = Vector3(0.65, 0.4, 0.07)
 
 [sub_resource type="BoxMesh" id="PostMesh"]
 size = Vector3(0.2, 2.4, 0.2)
@@ -31,7 +46,7 @@ size = Vector3(5.0, 3.0, 0.3)
 size = Vector3(3.2, 1.0, 0.9)
 
 [sub_resource type="StandardMaterial3D" id="Awning"]
-albedo_color = Color(0.74, 0.37, 0.31, 1)
+albedo_color = Color(0.62, 0.29, 0.21, 1)
 albedo_texture = ExtResource("7_canvas")
 metallic_specular = 0.1
 backlight_enabled = true
@@ -40,11 +55,39 @@ uv1_scale = Vector3(2, 2, 2)
 uv1_triplanar = true
 texture_filter = 3
 
+[sub_resource type="BoxMesh" id="Block"]
+
+[sub_resource type="SphereMesh" id="Round"]
+radial_segments = 14
+rings = 7
+
+[sub_resource type="CylinderMesh" id="Jar"]
+height = 1.0
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Boards"]
+albedo_texture = ExtResource("TealGrain")
+metallic_specular = 0.22
+roughness = 0.93
+uv1_scale = Vector3(0.135, 0.57, 1)
+uv1_offset = Vector3(0.152, 0.12, 0)
+texture_filter = 3
+
+[sub_resource type="StandardMaterial3D" id="FadedBoards"]
+albedo_color = Color(0.8, 0.84, 0.82, 1)
+albedo_texture = ExtResource("TealGrain")
+metallic_specular = 0.22
+roughness = 0.93
+uv1_scale = Vector3(0.135, 0.57, 1)
+uv1_offset = Vector3(0.61, 0.225, 0)
+texture_filter = 3
+
 [node name="HomeShops" type="Node3D"]
-editor_description = "The home island's general store (a greybox shopfront). Self-contained: instance this scene into the island and move the root to where the shop stands. Its ShopCounter runs data/shops/general_store.tres; change the shop in the Inspector to sell something else."
+editor_description = "The home island's general store (a sheltered provision stall). Self-contained: instance this scene into the island and move the root to where the shop stands. Its ShopCounter runs data/shops/general_store.tres; change the shop in the Inspector to sell something else."
 
 [node name="Shopfront" type="Node3D" parent="."]
-editor_description = "Shopfront: back wall, counter, awning on two posts, a sign and a lamp, in the painted village materials. Still box shapes; the ShopCounter is what matters."
+editor_description = "The bread tray faces the quay. The oil tins live under cover beside the lamp. The worn centre of the counter is kept clear for the order."
 
 [node name="BackWall" type="MeshInstance3D" parent="Shopfront"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.6)
@@ -52,12 +95,12 @@ material_override = ExtResource("4_wall")
 mesh = SubResource("WallMesh")
 
 [node name="Counter" type="MeshInstance3D" parent="Shopfront"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.314)
 material_override = ExtResource("5_wood")
 mesh = SubResource("CounterMesh")
 
 [node name="Awning" type="MeshInstance3D" parent="Shopfront"]
-transform = Transform3D(1, 0, 0, 0, 0.9, -0.2, 0, 0.2, 0.9, 0, 2.7, -0.2)
+transform = Transform3D(1, 0, 0, 0, 0.976296, -0.21644, 0, 0.21644, 0.976296, 0, 2.76, -0.27)
 material_override = SubResource("Awning")
 mesh = SubResource("RoofMesh")
 
@@ -72,13 +115,13 @@ material_override = ExtResource("5_wood")
 mesh = SubResource("PostMesh")
 
 [node name="Sign" type="MeshInstance3D" parent="Shopfront"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.9)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.6, 2.026, 0.49)
 material_override = ExtResource("6_sign")
 mesh = SubResource("SignMesh")
 
 [node name="Lantern" parent="Shopfront" instance=ExtResource("8_lantern")]
 editor_description = "The shop's own lamp under the awning. It is not under the island's Lamps, so the evening never puts it out."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 2.5, 0.5)
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 1.79, 2.36, 0.94)
 light_energy = 1.3
 light_range = 5.0
 light_colour = Color(1, 0.62, 0.3, 1)
@@ -106,3 +149,528 @@ shape = SubResource("WallBox")
 [node name="CounterShape" type="CollisionShape3D" parent="Solid"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.3)
 shape = SubResource("CounterBox")
+
+[node name="Lintel" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(5.52, 0, 0, 0, 0.155, 0, 0, 0, 0.195, 0, 2.33, 1)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="Valance" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(5.64, 0, 0, 0, 0.16, 0, 0, 0, 0.06, 0, 2.342, 1.257)
+material_override = ExtResource("6_sign")
+mesh = SubResource("Block")
+
+[node name="Hem" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(5.65, 0, 0, 0, 0.024, 0, 0, 0, 0.016, 0, 2.283, 1.29)
+material_override = ExtResource("Linen")
+mesh = SubResource("Block")
+
+[node name="Ridge" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(5.47, 0, 0, 0, 0.14, 0, 0, 0, 0.37, 0, 2.966, -1.61)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="QuayRafter" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.155, 0, 0, 0, 0.132776, -0.692607, 0, 0.029436, 3.124147, -2.6, 2.673, -0.27)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="QuayJamb" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.23, 0, 0, 0, 3.0, 0, 0, 0, 0.33, -2.6, 1.5, -1.6)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="QuayKnee" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.115, 0, 0, 0, 1.268427, -0.069899, 0, 0.855565, 0.10363, -2.6, 2.106, -1.185)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="QuayBrace" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.07566, 0.585484, 0, -0.07566, 0.585484, 0, 0, 0, 0.13, -2.33, 2.03, 1)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="QuayBoot" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.258, 0, 0, 0, 0.35, 0, 0, 0, 0.258, -2.6, 0.175, 1)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="QuayCollar" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.23, 0, 0, 0, 0.05, 0, 0, 0, 0.23, -2.6, 0.355, 1)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="QuayTie" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.226, 0, 0, 0, 0.121, 0, 0, 0, 0.226, -2.6, 2.146, 1)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="QuayBatten" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.12, 0, 0, 0, 2.56, 0, 0, 0, 0.135, -1.69, 1.66, -1.385)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="QuayCanvasSeam" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.114, 0, 0, 0, 0.00781, -0.696503, 0, 0.001732, 3.141721, -2.37, 2.795, -0.263)
+material_override = ExtResource("Linen")
+mesh = SubResource("Block")
+
+[node name="BankRafter" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.155, 0, 0, 0, 0.132776, -0.692607, 0, 0.029436, 3.124147, 2.6, 2.673, -0.27)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="BankJamb" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.23, 0, 0, 0, 3.0, 0, 0, 0, 0.33, 2.6, 1.5, -1.6)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="BankKnee" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.115, 0, 0, 0, 1.268427, -0.069899, 0, 0.855565, 0.10363, 2.6, 2.106, -1.185)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="BankBrace" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.07566, -0.585484, 0, 0.07566, 0.585484, 0, 0, 0, 0.13, 2.33, 2.03, 1)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="BankBoot" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.258, 0, 0, 0, 0.35, 0, 0, 0, 0.258, 2.6, 0.175, 1)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="BankCollar" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.23, 0, 0, 0, 0.05, 0, 0, 0, 0.23, 2.6, 0.355, 1)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="BankTie" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.226, 0, 0, 0, 0.121, 0, 0, 0, 0.226, 2.6, 2.146, 1)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="BankBatten" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.12, 0, 0, 0, 2.56, 0, 0, 0, 0.135, 1.69, 1.66, -1.385)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="BankCanvasSeam" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.114, 0, 0, 0, 0.00781, -0.696503, 0, 0.001732, 3.141721, 2.37, 2.795, -0.263)
+material_override = ExtResource("Linen")
+mesh = SubResource("Block")
+
+[node name="SignRail" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.094, 0, 0, 0, 0.098, 0, 0, 0, 1.06, -2.6, 2.307, 0.56)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="SignLink0" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.027, 0, 0, 0, 0.145, 0, 0, 0, 0.035, -2.6, 2.228, 0.275)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="SignLink1" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.027, 0, 0, 0, 0.145, 0, 0, 0, 0.035, -2.6, 2.228, 0.705)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="BakerMark" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.046, 0, 0, 0, 0.239, 0, 0, 0, 0.5, -2.64, 2.025, 0.49)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="Cut0" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.013, 0, 0, 0, 0.106779, -0.009378, 0, 0.045325, 0.022092, -2.665, 2.071, 0.372)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Cut1" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.013, 0, 0, 0, 0.106779, -0.009378, 0, 0.045325, 0.022092, -2.665, 2.071, 0.487)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Cut2" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.013, 0, 0, 0, 0.106779, -0.009378, 0, 0.045325, 0.022092, -2.665, 2.071, 0.602)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="ServingBoard" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(3.36, 0, 0, 0, 0.087, 0, 0, 0, 1.02, 0, 1.035, -0.3)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="FrontEdge" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(3.28, 0, 0, 0, 0.08, 0, 0, 0, 0.068, 0, 0.939, 0.169)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="FootRail" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(3.25, 0, 0, 0, 0.14, 0, 0, 0, 0.051, 0, 0.09, 0.162)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="LeftCorner" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.135, 0, 0, 0, 0.89, 0, 0, 0, 0.064, -1.53, 0.535, 0.165)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="RightCorner" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.135, 0, 0, 0, 0.89, 0, 0, 0, 0.064, 1.53, 0.535, 0.165)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Shelf" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(3.57, 0, 0, 0, 0.075, 0, 0, 0, 0.39, 0, 1.57, -1.257)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="Lip" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(3.57, 0, 0, 0, 0.081, 0, 0, 0, 0.039, 0, 1.623, -1.056)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="CorbelL" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.11, 0, 0, 0, 0.304689, -0.048847, 0, 0.274344, 0.05425, -1.38, 1.39, -1.302)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="CorbelR" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.11, 0, 0, 0, 0.304689, -0.048847, 0, 0.274344, 0.05425, 1.38, 1.39, -1.302)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Block")
+
+[node name="Breadboard" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.983, 0, 0, 0, 0.065, 0, 0, 0, 0.672, -1.026, 1.111, -0.282)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="TeaTowel" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.91, 0, 0, 0, 0.025, 0, 0, 0, 0.637, -1.04, 1.155, -0.276)
+material_override = ExtResource("Linen")
+mesh = SubResource("Block")
+
+[node name="Loaf1" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.239021, 0, 0.074306, 0, 0.173, 0, -0.037857, 0, 0.469152, -1.32, 1.241, -0.26)
+material_override = ExtResource("Crust")
+mesh = SubResource("Round")
+
+[node name="Loaf2" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.241668, 0, 0.02486, 0, 0.173, 0, -0.012665, 0, 0.474349, -1.045, 1.241, -0.31)
+material_override = ExtResource("Crust")
+mesh = SubResource("Round")
+
+[node name="Loaf3" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.236712, 0, 0.098758, 0, 0.173, 0, -0.050315, 0, 0.46462, -0.772, 1.241, -0.24)
+material_override = ExtResource("Crust")
+mesh = SubResource("Round")
+
+[node name="OilTin1" parent="Shopfront" instance=ExtResource("Oil")]
+position = Vector3(1.23, 1.078, -0.14)
+
+[node name="OilTin2" parent="Shopfront" instance=ExtResource("Oil")]
+position = Vector3(0.854, 1.078, -0.408)
+
+[node name="OilTin3" parent="Shopfront" instance=ExtResource("Oil")]
+position = Vector3(1.361, 1.607, -1.22)
+
+[node name="OilTin4" parent="Shopfront" instance=ExtResource("Oil")]
+position = Vector3(0.92, 1.607, -1.22)
+
+[node name="Jar0" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.208, 0, 0, 0, 0.273, 0, 0, 0, 0.208, -1.439, 1.7435, -1.258)
+material_override = ExtResource("Crock")
+mesh = SubResource("Jar")
+
+[node name="Stopper0" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.1768, 0, 0, 0, 0.036, 0, 0, 0, 0.1768, -1.439, 1.895, -1.258)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Jar")
+
+[node name="Jar1" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.21, 0, 0, 0, 0.223, 0, 0, 0, 0.21, -1.163, 1.7185, -1.258)
+material_override = ExtResource("Crock")
+mesh = SubResource("Jar")
+
+[node name="Stopper1" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.1785, 0, 0, 0, 0.036, 0, 0, 0, 0.1785, -1.163, 1.845, -1.258)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Jar")
+
+[node name="Jar2" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.162, 0, 0, 0, 0.34, 0, 0, 0, 0.162, -0.93, 1.777, -1.258)
+material_override = ExtResource("Bottle")
+mesh = SubResource("Jar")
+
+[node name="Stopper2" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.1377, 0, 0, 0, 0.036, 0, 0, 0, 0.1377, -0.93, 1.962, -1.258)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Jar")
+
+[node name="Jar3" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.157, 0, 0, 0, 0.31, 0, 0, 0, 0.157, -0.729, 1.762, -1.258)
+material_override = ExtResource("Bottle")
+mesh = SubResource("Jar")
+
+[node name="Stopper3" type="MeshInstance3D" parent="Shopfront"]
+transform = Transform3D(0.13345, 0, 0, 0, 0.036, 0, 0, 0, 0.13345, -0.729, 1.932, -1.258)
+material_override = ExtResource("5_wood")
+mesh = SubResource("Jar")
+
+[node name="Joinery" type="Node3D" parent="Shopfront"]
+
+[node name="Board01" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -1.374, 0.529, 0.138)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board02" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -1.189, 0.529, 0.14)
+material_override = SubResource("FadedBoards")
+mesh = SubResource("Block")
+
+[node name="Board03" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -1.004, 0.529, 0.138)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board04" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -0.819, 0.529, 0.14)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board05" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -0.634, 0.529, 0.138)
+material_override = SubResource("FadedBoards")
+mesh = SubResource("Block")
+
+[node name="Board06" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -0.37, 0.529, 0.138)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board07" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, -0.185, 0.529, 0.14)
+material_override = SubResource("FadedBoards")
+mesh = SubResource("Block")
+
+[node name="Board08" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 0, 0.529, 0.138)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board09" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 0.185, 0.529, 0.14)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board10" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 0.37, 0.529, 0.138)
+material_override = SubResource("FadedBoards")
+mesh = SubResource("Block")
+
+[node name="Board11" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 0.634, 0.529, 0.138)
+material_override = SubResource("FadedBoards")
+mesh = SubResource("Block")
+
+[node name="Board12" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 0.819, 0.529, 0.14)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board13" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 1.004, 0.529, 0.138)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="Board14" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 1.189, 0.529, 0.14)
+material_override = SubResource("FadedBoards")
+mesh = SubResource("Block")
+
+[node name="Board15" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.18, 0, 0, 0, 0.732, 0, 0, 0, 0.048, 1.374, 0.529, 0.138)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="PortStile" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.093, 0, 0, 0, 0.754, 0, 0, 0, 0.071, -0.502, 0.529, 0.159)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="PortEndPanel" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.045, 0, 0, 0, 0.76, 0, 0, 0, 0.84, -1.589, 0.53, -0.3)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="PortSill" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.079, 0, 0, 0, 0.18, 0, 0, 0, 0.86, -1.585, 0.09, -0.3)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="PortApron" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.077, 0, 0, 0, 0.115, 0, 0, 0, 0.86, -1.585, 0.938, -0.3)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="PortBackPost" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.108, 0, 0, 0, 0.888, 0, 0, 0, 0.105, -1.559, 0.523, -0.698)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="PortUpperBand" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.247, 0, 0, 0, 0.102, 0, 0, 0, 0.027, -1.502, 0.819, 0.2)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="PortUpperReturn" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.025, 0, 0, 0, 0.102, 0, 0, 0, 0.241, -1.614, 0.819, 0.083)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="PortUpperBolt" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.049, 0, 0, 0, 0.049, 0, 0, 0, 0.022, -1.523, 0.819, 0.216)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="PortUpperStud" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.021, 0, 0, 0, 0.049, 0, 0, 0, 0.049, -1.629, 0.819, 0.057)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="PortLowerBand" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.247, 0, 0, 0, 0.102, 0, 0, 0, 0.027, -1.502, 0.236, 0.2)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="PortLowerReturn" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.025, 0, 0, 0, 0.102, 0, 0, 0, 0.241, -1.614, 0.236, 0.083)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="PortLowerBolt" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.049, 0, 0, 0, 0.049, 0, 0, 0, 0.022, -1.523, 0.236, 0.216)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="PortLowerStud" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.021, 0, 0, 0, 0.049, 0, 0, 0, 0.049, -1.629, 0.236, 0.057)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="PortTopPeg" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.043, 0, 0, 0, 0.043, 0, 0, 0, 0.018, -0.502, 0.937, 0.204)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="PortBottomPeg" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.043, 0, 0, 0, 0.043, 0, 0, 0, 0.018, -0.502, 0.087, 0.192)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="StarboardStile" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.093, 0, 0, 0, 0.754, 0, 0, 0, 0.071, 0.502, 0.529, 0.159)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="StarboardEndPanel" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.045, 0, 0, 0, 0.76, 0, 0, 0, 0.84, 1.589, 0.53, -0.3)
+material_override = SubResource("Boards")
+mesh = SubResource("Block")
+
+[node name="StarboardSill" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.079, 0, 0, 0, 0.18, 0, 0, 0, 0.86, 1.585, 0.09, -0.3)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="StarboardApron" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.077, 0, 0, 0, 0.115, 0, 0, 0, 0.86, 1.585, 0.938, -0.3)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="StarboardBackPost" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.108, 0, 0, 0, 0.888, 0, 0, 0, 0.105, 1.559, 0.523, -0.698)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="StarboardUpperBand" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.247, 0, 0, 0, 0.102, 0, 0, 0, 0.027, 1.502, 0.819, 0.2)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="StarboardUpperReturn" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.025, 0, 0, 0, 0.102, 0, 0, 0, 0.241, 1.614, 0.819, 0.083)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="StarboardUpperBolt" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.049, 0, 0, 0, 0.049, 0, 0, 0, 0.022, 1.523, 0.819, 0.216)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="StarboardUpperStud" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.021, 0, 0, 0, 0.049, 0, 0, 0, 0.049, 1.629, 0.819, 0.057)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="StarboardLowerBand" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.247, 0, 0, 0, 0.102, 0, 0, 0, 0.027, 1.502, 0.236, 0.2)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="StarboardLowerReturn" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.025, 0, 0, 0, 0.102, 0, 0, 0, 0.241, 1.614, 0.236, 0.083)
+material_override = ExtResource("Strap")
+mesh = SubResource("Block")
+
+[node name="StarboardLowerBolt" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.049, 0, 0, 0, 0.049, 0, 0, 0, 0.022, 1.523, 0.236, 0.216)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="StarboardLowerStud" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.021, 0, 0, 0, 0.049, 0, 0, 0, 0.049, 1.629, 0.236, 0.057)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="StarboardTopPeg" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.043, 0, 0, 0, 0.043, 0, 0, 0, 0.018, 0.502, 0.937, 0.204)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="StarboardBottomPeg" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.043, 0, 0, 0, 0.043, 0, 0, 0, 0.018, 0.502, 0.087, 0.192)
+material_override = ExtResource("Brass")
+mesh = SubResource("Block")
+
+[node name="Loaf" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.52, 0, 0, 0, 0.266, 0, 0, 0, 0.085, 0, 0.535, 0.165)
+material_override = ExtResource("Brass")
+mesh = SubResource("Round")
+
+[node name="Score1" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.019425, 0.065257, 0, -0.010328, 0.12273, 0, 0, 0, 0.019, -0.119, 0.571, 0.195)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Score2" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.019425, 0.065257, 0, -0.010328, 0.12273, 0, 0, 0, 0.019, 0, 0.571, 0.2)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Score3" type="MeshInstance3D" parent="Shopfront/Joinery"]
+transform = Transform3D(0.019425, 0.065257, 0, -0.010328, 0.12273, 0, 0, 0, 0.019, 0.119, 0.571, 0.195)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="ProvisionCounter" type="Node3D" parent="Shopfront" node_paths=PackedStringArray("stand_ins")]
+editor_description = "The cabinet dresses the existing counter. Keep the serving height beneath the breadboard and tins. Collision, voice and shop reach stay on HomeShops."
+position = Vector3(0, -0.014, -0.3)
+rotation = Vector3(0, 0.0000000, 0)
+script = ExtResource("ShopCabinet")
+path = "res://assets/third_party/meshy/provision_counter/model/model.glb"
+fit_size = Vector3(3.2, 1.0960, 0.9)
+stretch = true
+stand_ins = [NodePath("../Counter"), NodePath("../ServingBoard"), NodePath("../FrontEdge"), NodePath("../FootRail"), NodePath("../LeftCorner"), NodePath("../RightCorner"), NodePath("../Joinery/Board01"), NodePath("../Joinery/Board02"), NodePath("../Joinery/Board03"), NodePath("../Joinery/Board04"), NodePath("../Joinery/Board05"), NodePath("../Joinery/Board06"), NodePath("../Joinery/Board07"), NodePath("../Joinery/Board08"), NodePath("../Joinery/Board09"), NodePath("../Joinery/Board10"), NodePath("../Joinery/Board11"), NodePath("../Joinery/Board12"), NodePath("../Joinery/Board13"), NodePath("../Joinery/Board14"), NodePath("../Joinery/Board15"), NodePath("../Joinery/PortStile"), NodePath("../Joinery/PortEndPanel"), NodePath("../Joinery/PortSill"), NodePath("../Joinery/PortApron"), NodePath("../Joinery/PortBackPost"), NodePath("../Joinery/PortUpperBand"), NodePath("../Joinery/PortUpperReturn"), NodePath("../Joinery/PortUpperBolt"), NodePath("../Joinery/PortUpperStud"), NodePath("../Joinery/PortLowerBand"), NodePath("../Joinery/PortLowerReturn"), NodePath("../Joinery/PortLowerBolt"), NodePath("../Joinery/PortLowerStud"), NodePath("../Joinery/PortTopPeg"), NodePath("../Joinery/PortBottomPeg"), NodePath("../Joinery/StarboardStile"), NodePath("../Joinery/StarboardEndPanel"), NodePath("../Joinery/StarboardSill"), NodePath("../Joinery/StarboardApron"), NodePath("../Joinery/StarboardBackPost"), NodePath("../Joinery/StarboardUpperBand"), NodePath("../Joinery/StarboardUpperReturn"), NodePath("../Joinery/StarboardUpperBolt"), NodePath("../Joinery/StarboardUpperStud"), NodePath("../Joinery/StarboardLowerBand"), NodePath("../Joinery/StarboardLowerReturn"), NodePath("../Joinery/StarboardLowerBolt"), NodePath("../Joinery/StarboardLowerStud"), NodePath("../Joinery/StarboardTopPeg"), NodePath("../Joinery/StarboardBottomPeg"), NodePath("../Joinery/Loaf"), NodePath("../Joinery/Score1"), NodePath("../Joinery/Score2"), NodePath("../Joinery/Score3")]
+surface = ExtResource("ShopPaint")

@@ -1,7 +1,7 @@
 class_name Gull
 extends Node3D
-## A greybox seagull (#258): a body and head with two flapping wing quads,
-## until a model exists. It either circles for good, or sits on a
+## A seagull (#258) with a painted rig and a procedural fallback.
+## It either circles for good, or sits on a
 ## [GullPerch], flies off when the boat comes within a few metres, circles for
 ## a while and lands again once the boat has gone.
 ##
@@ -13,6 +13,8 @@ signal took_off
 signal settled
 
 enum State { PERCHED, TAKING_OFF, CIRCLING, LANDING }
+
+const PaintedGull = preload("res://scripts/life/painted_gull.gd")
 
 ## How close the boat can come to a perched gull before it flies, in metres:
 ## a few metres, with a little of each gull's own nerve added.
@@ -56,12 +58,19 @@ var _state_time: float = 0.0
 var _flap_phase: float = 0.0
 var _restless_in: float = 100.0
 var _away: Vector3 = Vector3.ZERO
+var _art: PaintedGull
 var _wing_left: Node3D = null
 var _wing_right: Node3D = null
 
 
 func _init() -> void:
-	_build()
+	_art = PaintedGull.new()
+	if _art.dress():
+		add_child(_art)
+	else:
+		_art.free()
+		_art = null
+		_build()
 
 
 ## Sets it up as a gull that sits on [param on]. If the boat is already within
@@ -218,6 +227,7 @@ func _loop_centre(wind: WindModel) -> Vector2:
 
 ## Turns and flaps it to suit what it's doing.
 func _pose(delta: float, wind: WindModel) -> void:
+	var flapping: bool = false
 	var flap: float = 1.25
 	var spread: float = 0.45
 	if state == State.PERCHED:
@@ -235,13 +245,16 @@ func _pose(delta: float, wind: WindModel) -> void:
 			basis = Basis(basis.get_rotation_quaternion().slerp(
 					face.get_rotation_quaternion(), 1.0 - exp(-6.0 * delta)))
 		# Circling gulls glide, flapping in bursts; the rest beat steadily.
-		var flapping: bool = state != State.CIRCLING \
+		flapping = state != State.CIRCLING \
 				or sin(_age * 0.5 + float(seed_value)) > 0.55
-		if flapping:
+		if flapping and _art == null:
 			_flap_phase += delta * TAU * (5.0 if state == State.TAKING_OFF else 3.2)
 			flap = sin(_flap_phase) * 0.6 + 0.1
 		else:
 			flap = 0.12
+	if _art != null:
+		_art.pose(self, delta, _state_time, flapping)
+		return
 	_wing_right.rotation.z = flap
 	_wing_left.rotation.z = -flap
 	_wing_right.scale.x = spread

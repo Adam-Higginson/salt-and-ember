@@ -19,6 +19,17 @@ const FIRST_HIT: int = 56
 const FIRST_OPENING: int = 70 + HitStop.HURT_TICKS
 
 
+func test_knife_edge_faces_the_fingers_with_the_tip_towards_the_thumb() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var grip: Transform3D = duellist_of(player).knife_grip
+	assert_bool((-grip.basis.y).normalized().is_equal_approx(Vector3.UP)).is_true()
+	assert_bool((-grip.basis.z).normalized().is_equal_approx(Vector3.BACK)).is_true()
+	# The centre of the imported handle still lands at the calibrated palm point.
+	var centre: Vector3 = grip * (Vector3(0.0, 0.01, -0.16) / 0.35)
+	assert_bool(centre.is_equal_approx(Vector3(-0.006, 0.107, 0.0))).is_true()
+
+
 # --- Being hit -------------------------------------------------------------------
 
 func test_a_crabs_hit_costs_half_a_heart() -> void:
@@ -171,6 +182,10 @@ func test_a_parry_just_in_time_flips_the_crab() -> void:
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 	assert_bool(crab.is_flipped()).is_true()
 	assert_int(flips[0]).is_equal(1)
+	assert_bool(duellist_of(player).parry.is_active()).is_false()
+	assert_bool(duellist_of(player).showing_pan()).is_true()
+	await physics_ticks(runner, HitStop.FLIP_TICKS + 10)
+	assert_bool(duellist_of(player).showing_pan()).is_false()
 
 
 func test_a_parry_too_early_doesnt_stop_the_hit() -> void:
@@ -866,3 +881,36 @@ func test_the_cheap_knife_hits_as_hard_as_its_cuts_say() -> void:
 	scene_runner(player.get_parent())
 
 	assert_float(duellist_of(player).knife_damage()).is_equal(1.0)
+
+
+func test_drop_cost_uses_half_hearts() -> void:
+	for drop: float in [0.0, 2.9, 3.0, 4.99]:
+		assert_int(Duellist.fall_cost(drop)).is_zero()
+	assert_int(Duellist.fall_cost(5.0)).is_equal(1)
+	assert_int(Duellist.fall_cost(8.0)).is_equal(2)
+	assert_int(Duellist.fall_cost(12.0)).is_equal(4)
+	assert_int(Duellist.fall_cost(18.0)).is_equal(4)
+
+
+func test_falling_from_a_shelf_charges_once_only_on_landing() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var world: Node3D = player.get_parent() as Node3D
+	world.add_child(static_box(Vector3(3, 1, 3), Vector3(0, 5.5, 0)))
+	player.position.y = 6.05
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 15)
+	await walk(runner, "move_right", 45)
+	assert_bool(player.is_on_floor()).is_false()
+	assert_int(duellist_of(player).hearts.halves).is_equal(6)
+	await physics_ticks(runner, 95)
+	assert_bool(player.is_on_floor()).is_true()
+	assert_int(duellist_of(player).hearts.halves).is_equal(5)
+
+
+func test_spawning_high_above_ground_is_not_a_fall() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	player.position.y = 9.0
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 100)
+	assert_bool(player.is_on_floor()).is_true()
+	assert_int(duellist_of(player).hearts.halves).is_equal(6)

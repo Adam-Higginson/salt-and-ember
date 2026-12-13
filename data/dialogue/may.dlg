@@ -1,0 +1,57 @@
+~ start
+? home_stew and home_reported
+-> landing
+? home_help_may and not home_reported
+-> helped
+? home_notice and not home_reported
+-> offer
+-> ordinary
+
+~ offer
+may: Ada wants to see them land. I can get her out here if you take the other end.
+- (Bring the table outside) -> assist
+- (Maybe later) -> ordinary
+
+~ assist
+? home_first_watch
+-> hands
+narrator: You ease the table through the door. May slips a blue tile under the short leg.
+set home_help_may
+? home_helped
+set home_welcome
+set home_helped
+-> helped
+
+~ hands
+set home_hands = 3
+-> END
+
+~ finished
+narrator: May gives the table a shake. The blue tile holds.
+-> helped
+
+~ helped
+may: Ada says you can have the seat with the good view. That's a first.
+? home_welcome
+may: Let Nell know we're ready. She's by the jetty.
+-> END
+
+~ ordinary
+? job_veg >= 2
+-> later
+may: If you're bringing Ada her basket, put it by the door.
+may: We eat out here now. She likes to see who's coming in.
+-> END
+
+~ later
+may: Ada saved you a seat. Mind the little blue tile under the leg.
+may: It's the only bit of her parents' kitchen that made the crossing.
+-> END
+
+~ landing
+? home_help_may
+may: Ada saw the flag from the table we moved. She knew it before they even tied up.
+? else
+may: Ada's drawn that flag on the back of an envelope.
+may: She says her dad used to draw it for her, too.
+-> END

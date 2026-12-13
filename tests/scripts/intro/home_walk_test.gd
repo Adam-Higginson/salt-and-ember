@@ -3,6 +3,7 @@ extends GameTestSuite
 ## ends on you standing on the jetty, the lantern floats to your shoulder, the
 ## boat refuses until the evening's round is done, and then you row out.
 
+const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 # What the errand's stages before the boat wait for, in the quest's own words.
 const ROUND: Array[StringName] = [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
@@ -81,8 +82,9 @@ func test_the_title_ends_on_you_standing_on_the_jetty() -> void:
 	assert_bool(player.controls_enabled).is_true()
 	assert_object(_world.get_viewport().get_camera_3d()).is_same(player.camera_rig.camera)
 	assert_object(_world.title.get_node_or_null("TitleCamera")).is_null()
-	# Held up by the deck, beside the boat.
-	assert_float(player.global_position.y).is_equal_approx(1.1, 0.06)
+	# The planks beside the boat slope down to 1.03 m at the sea end.
+	assert_bool(player.is_on_floor()).is_true()
+	assert_float(player.global_position.y).is_equal_approx(1.04, 0.04)
 	assert_float(player.global_position.distance_to(_world.boat.global_position)).is_less(6.0)
 	# The boat waits for you and your sibling hasn't called.
 	assert_bool(_world.boat.controls_enabled).is_false()
@@ -287,6 +289,32 @@ func test_you_can_walk_off_the_jetty_onto_the_land() -> void:
 	assert_float(_walk.player.global_position.y).is_greater(1.4)
 
 
+func test_the_three_gathering_points_are_in_soil_clear_of_tall_grass() -> void:
+	var grass: IslandGrass = _world.get_node(^"Island/Grass") as IslandGrass
+	var beds: Node = _world.get_node(^"Islanders/Beds")
+	var herbs: Node = _world.get_node(^"Errand/Herbs")
+	var crops: Array[String] = ["Thyme", "BeanShoots", "Parsley"]
+	await physics_ticks(_runner, 3)
+	for i: int in crops.size():
+		var bed: MeshInstance3D = beds.get_node("Bed%d" % (i + 1)) as MeshInstance3D
+		var herb: Node3D = herbs.get_node(crops[i]) as Node3D
+		var point: Vector3 = bed.to_local(herb.global_position)
+		var soil: AABB = bed.get_aabb()
+		assert_bool(soil.grow(0.02).has_point(point)).is_true()
+		assert_float(point.y).is_equal_approx(soil.end.y, 0.025)
+		assert_float(grass.density(herb.global_position.x, herb.global_position.z)).is_zero()
+
+
+func test_you_can_return_from_land_and_reach_the_outer_deck() -> void:
+	await _walk_ashore()
+	var player: Player3D = place_player_3d(_runner, Vector3(38.0, 1.9, 16.0))
+	await physics_ticks(_runner, 20)
+	await walk(_runner, "move_up", 120)
+	assert_float(player.global_position.z).is_less(12.0)
+	assert_float(player.global_position.y).is_between(1.0, 1.3)
+	assert_bool(player.is_on_floor()).is_true()
+
+
 func test_without_the_cutscene_it_ends_on_the_view_over_your_shoulder() -> void:
 	_walk.hold_seconds = 3.0
 	_world.title.press()
@@ -315,6 +343,106 @@ func test_without_the_cutscene_it_ends_on_the_view_over_your_shoulder() -> void:
 	assert_bool(bow.face.visible).is_true()
 	assert_bool(spirit.visible).is_false()
 	assert_float(bow.face.global_position.z).is_less(player.global_position.z)
+
+
+func test_both_sitting_marks_leave_room_for_the_player_in_front_of_the_rail() -> void:
+	var bench: Node3D = _world.get_node(^"CliffBench") as Node3D
+	var rail: CollisionShape3D = bench.get_node(^"Support/Rail") as CollisionShape3D
+	var box: BoxShape3D = rail.shape as BoxShape3D
+	assert_bool(bench.is_in_group(&"path_bench")).is_true()
+	var seats: Array[Marker3D] = [_walk.film_start, _walk.film_seat]
+	for seat: Marker3D in seats:
+		var at: Vector3 = seat.global_position
+		var local: Vector3 = rail.to_local(at)
+		assert_float(local.z - box.size.z * 0.5).is_greater(0.4)
+		assert_float(absf(local.x)).is_less(box.size.x * 0.5)
+		assert_float(IslandPaths.nearest(get_tree(), at.x, at.z).x).is_greater(1.3)
+	assert_float(seats[0].global_position.distance_to(seats[1].global_position)).is_greater(0.8)
+
+
+func test_the_bench_turn_releases_the_sibling_on_a_skip() -> void:
+	var sibling: CrewAnimator = _walk.film_sibling
+	assert_object(sibling.crewmate).is_same(_world.get_node(^"Islanders/Twin"))
+	assert_object(_walk.film_seat).is_same(_world.get_node(^"CinematicMarks/cine_lookout_twin"))
+	var rig: Skeleton3D = Skeleton3D.new()
+	_world.add_child(rig)
+	var turn: BenchTurn = BenchTurn.new()
+	turn.actor = sibling.crewmate
+	turn.walker = sibling.walker
+	turn.model = sibling.character
+	sibling.walker.stop()
+	sibling.crewmate.directed = true
+	rig.add_child(turn)
+	assert_bool(turn._turning()).is_true()
+	sibling.crewmate.directed = false
+	turn._process(0.01)
+	assert_bool(turn.active).is_false()
+	assert_bool(turn.is_queued_for_deletion()).is_true()
+
+
+func test_skipping_the_director_cut_gives_control_with_the_twin_in_view() -> void:
+	var home: FlowBeat = OpeningFlow.default_beats()[0]
+	home.prepare.call(_world)
+	# The fixture changes the route after _ready. Exercise the same preparation
+	# with a tiny carpet, leaving a manually paused layer alone.
+	var near: IslandGrass = _world.get_node(^"Island/Grass") as IslandGrass
+	var far: IslandGrass = _world.get_node(^"Island/FarGrass") as IslandGrass
+	far.set_process(false)
+	near.fade_gone = 1.0
+	IslandGrass.grows_by_itself = true
+	_walk._prepare_film_grass()
+	IslandGrass.grows_by_itself = false
+	assert_bool(near.is_processing()).is_false()
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.GIRL)
+	await physics_ticks(_runner, 12)
+	assert_bool(_walk.is_talking()).is_true()
+	assert_bool(_walk.player.controls_enabled).is_false()
+	var tower: BellTower = _world.get_node(^"Finds/BellTower") as BellTower
+	_walk.conversation.skip()
+	await physics_ticks(_runner, 2)
+	assert_bool(tower.is_ringing()).is_false()
+	await physics_ticks(_runner, 128)
+	assert_bool(near.is_processing()).is_true()
+	assert_bool(far.is_processing()).is_false()
+	var camera: Camera3D = _walk.player.camera_rig.camera
+	assert_object(_world.get_viewport().get_camera_3d()).is_same(camera)
+	assert_bool(_walk.player.controls_enabled).is_true()
+	assert_bool(_walk.is_holding()).is_false()
+	assert_bool(_walk.player.is_on_floor()).is_true()
+	assert_bool(_walk.is_ready()).is_false()
+	assert_bool(_walk.lantern.face.is_visible_in_tree()).is_false()
+	# A skip must leave the companion's first appearance to the family tune.
+	assert_bool((_walk.player.get_node(^"LanternSpirit") as Node3D).is_visible_in_tree()).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_lantern_awake")).is_false()
+	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+	var stage: QuestStage = Game.quests.current_stage(&"home_errand")
+	assert_object(stage).is_not_null()
+	if stage != null:
+		assert_str(String(stage.hint_target)).is_equal("twin")
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	assert_bool(twin.directed).is_false()
+	assert_bool(camera.is_position_in_frustum(twin.head.global_position)).is_true()
+	# Walking forward on release should carry us past the rail towards the cottage.
+	var start: Vector3 = _walk.player.global_position
+	await walk(_runner, "move_up", 33)
+	await physics_ticks(_runner, 15)
+	assert_bool(_walk.player.is_on_floor()).is_true()
+	assert_float(_walk.player.global_position.x - start.x).is_greater(0.5)
+
+
+func test_the_opening_bell_sounds_once_without_finishing_the_sundown_errand() -> void:
+	var tower: BellTower = _world.get_node(^"Finds/BellTower") as BellTower
+	var strikes: Array[int] = []
+	tower.struck.connect(func(index: int) -> void: strikes.append(index))
+	var talk: Conversation = _walk.conversation
+	assert_bool(talk.play(HomeWalk.OPENING_FILM, _walk.player, &"evening_bell")).is_true()
+	await physics_ticks(_runner, 45)
+	talk.skip()
+	await physics_ticks(_runner, 2)
+	assert_array(strikes).is_equal([0])
+	assert_bool(Game.dialogue.is_set(&"home_bells")).is_false()
 
 
 # Starts the cutscene, played fast, with the title done.
@@ -347,8 +475,8 @@ func test_the_title_hands_over_to_the_cutscene_without_a_jump() -> void:
 	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
 	var opening: Camera3D = _world.get_node(^"Rowboat/OnTheHook") as Camera3D
 	assert_object(_world.get_viewport().get_camera_3d()).is_same(opening)
-	# The boat bobs a little between ticks, so not quite exactly.
-	assert_float(opening.global_position.distance_to(title_view.origin)).is_less(0.1)
+	await physics_ticks(_runner, 5)
+	assert_bool(opening.global_transform.is_equal_approx(title_view)).is_true()
 
 
 func test_the_cutscene_cuts_through_its_shots_in_order() -> void:
@@ -436,8 +564,14 @@ func test_the_lines_for_the_view_are_in_the_dialogue_files() -> void:
 
 func test_you_stand_on_the_jettys_planks() -> void:
 	var jetty: Node3D = _world.get_node(^"Island/Jetty") as Node3D
-	var shape: CollisionShape3D = jetty.get_node(^"Walkway/DeckShape") as CollisionShape3D
-	var top: float = shape.position.y + (shape.shape as BoxShape3D).size.y / 2.0
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			jetty.to_global(Vector3(0, 1.8, 0)), jetty.global_position)
+	var hit: Dictionary = jetty.get_world_3d().direct_space_state.intersect_ray(query)
+	assert_object(hit.get("collider")).is_same(jetty.get_node(^"Walkway"))
+	if hit.is_empty():
+		return
+	var contact: Vector3 = hit.position
+	var top: float = jetty.to_local(contact).y
 	# The model, if the art is here; otherwise the greybox deck.
 	var planks: float = _plank_height(jetty)
 	if is_nan(planks):

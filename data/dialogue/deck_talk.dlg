@@ -25,6 +25,8 @@ lantern: I'll try.
 @face heron player
 @shot the_three cut
 @wait 0.6
+? home_first_watch
+-> gran
 heron: We've lost a little time, but we haven't lost our way.
 @face heron the_chart
 heron: We're still heading for the island.
@@ -36,6 +38,25 @@ heron: You've never been there.
 lantern: I like the look of it.
 - (Look between them) -> the_last_mark
 
+~ gran
+@face heron the_chart
+heron: Three notes, in the margin. Took me years to realise they were music.
+narrator: A, C, B. The B has a crooked little tail. You've seen it on the lid of a music box.
+- (That's my gran's writing.) -> the_cove
+- (Point to the last mark on the chart.) -> the_cove
+
+~ the_cove
+@face heron player
+heron: There's a cove here. The last place anyone saw the woman who drew this chart.
+heron: If she knew a way through the fog, someone there might know it too.
+? home_crossing_reply == 1
+lantern: We ought to find you some dry socks before we go ashore.
+? home_crossing_reply == 2
+narrator: The captain opens his log. You write two names on the same line.
+? home_crossing_reply == 3
+lantern: I'll wake you for breakfast. We can take it up to the lookout when we get back.
+-> sleep
+
 ~ the_last_mark
 @face heron player
 heron: It's the last mark on the old chart. Whatever we're looking for, there's a good chance we'll find a clue there.
@@ -43,6 +64,9 @@ lantern: I wonder what it'll be like.
 heron: Probably wet.
 @look lantern surprised
 lantern: Everything's wet!
+-> sleep
+
+~ sleep
 @wait 0.8
 heron: Get some sleep. We'll make land by morning.
 @look lantern pleased

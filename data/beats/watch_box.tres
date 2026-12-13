@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: Grandmother's music box"
+order = 37
+note = "Talk to your twin at the cottage to play the home tune."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"CottageStep"
+flags = Dictionary[StringName, int]({
+&"home_roll_read": 1,
+&"home_watch_agreed": 1,
+&"home_net_started": 1,
+&"home_net_clear": 1,
+&"home_first_watch": 1,
+&"find_hideout_spyglass": 1,
+&"home_notice": 1,
+&"home_help_tess": 1,
+&"home_help_mara": 1,
+&"home_helped": 1,
+&"home_welcome": 1,
+&"home_reported": 1,
+&"home_crossing_reply": 2,
+&"home_stew": 1,
+&"home_asked": 1,
+&"home_bells": 1,
+&"home_chain": 1,
+&"home_fish": 1,
+&"home_herbs": 1,
+&"quest.home_errand.started": 1
+})

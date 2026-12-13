@@ -1,0 +1,11 @@
+~ start
+? home_herbs
+-> later
+sol: See those sticks? Corners of the greenhouse.
+sol: Bea and I move them every year to catch a little more sun.
+-> END
+
+~ later
+sol: Fern's been avoiding me since Bea offered her the fare.
+sol: She can go. The sticks will keep.
+-> END

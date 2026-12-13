@@ -1,0 +1,57 @@
+~ start
+? home_stew and home_reported
+-> landing
+? home_help_mara and not home_reported
+-> helped
+? home_notice and not home_reported
+-> offer
+-> ordinary
+
+~ offer
+mara: Help me fasten this shutter before the welcome peal. Ash can feel every bell from bed.
+- (Hold the shutter still) -> assist
+- (Maybe later) -> ordinary
+
+~ assist
+? home_first_watch
+-> hands
+narrator: Mara drops the latch. Something taps back against your palm, deep inside the wood.
+set home_help_mara
+? home_helped
+set home_welcome
+set home_helped
+-> helped
+
+~ hands
+set home_hands = 5
+-> END
+
+~ finished
+narrator: Three knocks as the latch drops. Then a fourth, deep inside the wood.
+-> helped
+
+~ helped
+mara: I heard it too. Ivo hasn't gone near the rope yet.
+? home_welcome
+mara: Let Nell know we're ready. She's by the jetty.
+-> END
+
+~ ordinary
+? home_chain
+-> later
+mara: We put felt inside the shutters so Ash could sleep through the bells.
+mara: Now I can't hear him sneaking out.
+-> END
+
+~ later
+mara: You felt it up there too? Ivo says it's the rope.
+mara: I've never known a rope knock on the floor.
+-> END
+
+~ landing
+? home_help_mara
+mara: Ash felt that tap through the shutter again as they tied up.
+? else
+mara: Ash says there's a bell under the jetty.
+mara: He wants to show Ivo when the tide goes out.
+-> END

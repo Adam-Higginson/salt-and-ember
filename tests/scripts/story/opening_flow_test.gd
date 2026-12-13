@@ -7,9 +7,11 @@ const STUB: GDScript = preload("res://tests/scripts/story/flow_stub.gd")
 
 var _log: Array[String] = []
 var _flow: OpeningFlow = null
+var _previous_low: int
 
 
 func before_test() -> void:
+	_previous_low = Game.dialogue.value(LanternSpirit.LOW_FLAG)
 	_log = []
 	_flow = OpeningFlow.new()
 	auto_free(_flow)
@@ -18,6 +20,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	# The rescue dims the shared lantern. Later home scenes need their own starting state.
+	Game.dialogue.set_flag(LanternSpirit.LOW_FLAG, _previous_low)
 	if FileAccess.file_exists(SaveGame.path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 

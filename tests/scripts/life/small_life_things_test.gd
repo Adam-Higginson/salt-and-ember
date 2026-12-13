@@ -43,6 +43,15 @@ func test_moths_stay_close_to_their_flame() -> void:
 			assert_float(moths.offset_at(i, float(t) * 0.37).length()).is_less(1.4)
 
 
+func test_moths_circle_outside_the_glass_without_leaving_the_lamplight() -> void:
+	var moths: Moths = _moths()
+	for i: int in moths.count():
+		for tick: int in 48:
+			var at: Vector3 = moths.offset_at(i, tick * 0.15)
+			assert_float(Vector2(at.x, at.z).length()).is_greater(0.21)
+			assert_float(at.length()).is_less(moths.max_stray)
+
+
 func test_moths_are_the_same_for_a_seed() -> void:
 	var one: Moths = _moths(4)
 	var two: Moths = _moths(4)

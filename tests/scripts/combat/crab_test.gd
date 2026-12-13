@@ -48,6 +48,14 @@ func test_scuttling_in_it_plays_its_walk() -> void:
 	assert_str(String(crab.playing())).is_equal("walk")
 
 
+func test_lunge_peaks_on_the_hit_without_shortening_the_warning() -> void:
+	assert_float(Crab.extension(CrabCycle.State.WINDUP, 0.75, 0.8, 0.2)).is_zero()
+	assert_float(Crab.extension(CrabCycle.State.WINDUP, 1.0, 0.8, 0.2)).is_equal(1.0)
+	assert_float(Crab.extension(CrabCycle.State.ATTACK, 0.0, 0.8, 0.2)).is_equal(1.0)
+	assert_float(Crab.extension(CrabCycle.State.ATTACK, 0.5, 0.8, 0.2)).is_less(1.0)
+	assert_float(Crab.extension(CrabCycle.State.OPENING, 0.0, 0.8, 0.2)).is_zero()
+
+
 func test_its_claws_lift_through_its_arms_as_it_rears_up() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var crab: Crab = _new_rigged_crab(player, CLOSE)

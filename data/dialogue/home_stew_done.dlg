@@ -1,7 +1,40 @@
-# The stew at the cottage (#299), the last part: the herbs are in the pot and
-# your twin takes over. Short and kind: nothing is graded. Played by StewBeat.
-# Placeholder writing: rewrite freely.
+# Once the herbs go in, pick up the conversation from before the fillet.
+# A skipped handover or a rehearsal starting here goes straight to the bowls.
 
 ~ start
-twin: Lovely. That's in. I'll take it from here.
-twin: Go on, I've got the salt to argue with. Back by supper.
+? home_crossing_reply == 1
+-> keen
+? home_crossing_reply == 2
+-> together
+? home_crossing_reply == 3
+-> stay
+-> bowls
+
+~ keen
+twin: About those socks. Have you seen the other blue one?
+twin: Hard to set off for the mainland on one warm foot.
+-> bowls
+
+~ together
+twin: When we sign the book, let's put both names on the same line.
+twin: Then they'll have to take us together.
+-> bowls
+
+~ stay
+twin: Tomorrow morning, let's take breakfast up to the lookout.
+twin: Just us. We can watch them go.
+-> bowls
+
+~ bowls
+? home_first_watch
+narrator: Reaching for the bowls, you brush Gran's music box. Something rattles inside.
+? home_first_watch
+twin: It's that little lamp. I tried to light it once. Got jam in the works.
+? home_first_watch
+twin: Hold on. Did you hear it rattle again?
+twin: I'll keep two bowls by the stove. Yours gets the crispy bits.
+? home_reported
+twin: There they are! Quick, down to the jetty. Officer Vale's in the blue coat!
+? else
+twin: Back by supper, all right?
+-> END

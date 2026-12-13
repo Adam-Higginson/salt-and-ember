@@ -1,0 +1,80 @@
+extends Crab
+## The net holds it in place. The player's cut frees it without killing it.
+
+signal released
+
+var player: Player3D
+
+var _lock: LockOn
+var _dodge: Dodge
+var _fighter: Duellist
+var _dodged: bool = false
+
+
+func _ready() -> void:
+	super()
+	_lock = player.get_node("LockOn") as LockOn
+	_dodge = player.get_node("Dodge") as Dodge
+	_fighter = player.get_node("Duellist") as Duellist
+	player.dodged.connect(_on_dodged)
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	var distance: float = LockOn.flat_distance(player.global_position, global_position)
+	_level_label.visible = player.controls_enabled and distance <= notice_range
+	if not player.controls_enabled:
+		return
+	_fight(delta)
+	if _lock.target != self:
+		_level_label.text = "Hold Q / LT to focus"
+	elif not _dodged:
+		_level_label.text = "E / X to dodge"
+	elif not cycle.is_open():
+		_level_label.text = "Wait for it to sag"
+	elif distance > _fighter.chain[0].reach:
+		_level_label.text = "Step closer"
+	else:
+		_level_label.text = "F / B to strike"
+
+
+# While focused, take priority over nearby talk prompts. Kit's borrowed
+# knife uses the normal cut, reach and impact without occupying a slot.
+func _input(event: InputEvent) -> void:
+	if not player.controls_enabled or _lock.target != self or is_queued_for_deletion():
+		return
+	if not InteractionDetector3D.accepts_event(event, Input.mouse_mode):
+		return
+	if event.is_action_pressed(&"interact"):
+		get_viewport().set_input_as_handled()
+		_dodge.try_dodge()
+	elif event.is_action_pressed(&"use_tool"):
+		get_viewport().set_input_as_handled()
+		if not player.is_dodging() and not player.is_stumbling() and not _fighter.is_striking():
+			_fighter.combo.press()
+			_fighter.combo.release()
+
+
+func _on_dodged(_move: DodgeMove) -> void:
+	if _lock.target == self:
+		_dodged = true
+
+
+func _on_attacked() -> void:
+	# The claws hit the net, so there is no damage or knockback.
+	pass
+
+
+func take_strike(_push: Vector3 = Vector3.ZERO, _damage_done: int = 1,
+		_flips_lunging: bool = false) -> bool:
+	if _lock.target != self or not _dodged or not cycle.is_open() or not player.controls_enabled:
+		return false
+	released.emit()
+	return true
+
+
+func dismiss() -> void:
+	if _lock.target == self:
+		_lock.release()
+	remove_from_group(GROUP)
+	queue_free()

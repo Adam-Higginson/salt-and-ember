@@ -12,6 +12,18 @@ func test_the_scene_loads_and_frees_cleanly() -> void:
 	shoal.free()
 
 
+func test_even_the_first_frame_keeps_the_school_below_the_surface() -> void:
+	var shoal: SeaShoal = _world()
+	for school: int in shoal.shoals:
+		assert_float(shoal.centre(school).y).is_equal(-shoal.depth)
+	# The headless dummy renderer returns identity for every MultiMesh read.
+	if DisplayServer.get_name() == "headless":
+		return
+	for index: int in shoal.multimesh.instance_count:
+		var at: Vector3 = shoal.multimesh.get_instance_transform(index).origin
+		assert_float(at.y).is_less(-0.5)
+
+
 func test_shoals_swim_under_the_water_near_their_anchor() -> void:
 	var shoal: SeaShoal = _world()
 	var anchor: Node3D = shoal.anchors[0]

@@ -34,6 +34,9 @@ extends Node3D
 @export var handle_height: float = 0.12
 
 var _held: ItemInstance = null
+var _handle: Vector3 = Vector3.ZERO
+
+@onready var _duel: Duellist = get_node_or_null("../Duellist") as Duellist
 
 @onready var _player: Player3D = get_parent() as Player3D
 @onready var _character: CharacterModel = \
@@ -48,19 +51,32 @@ func _ready() -> void:
 	# The toolbar is the arms: one signal covers both what's held and which
 	# slot is selected.
 	_player.arms.changed.connect(_rebuild)
+	if _character != null:
+		_character.hands_placed.connect(_place)
 	_rebuild()
 
 
 func _process(_delta: float) -> void:
+	_place()
+
+
+func _place() -> void:
 	var hand: Node3D = held_in()
-	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0
-	if hand == null:
+	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 \
+			and (_duel == null or not _duel.showing_pan())
+	if not visible:
 		return
+	var palm: Vector3 = _character.palm_contact(true)
+	var centre: Vector3 = hand.global_position + Vector3.DOWN * palm_drop \
+			if palm.is_zero_approx() else hand.to_global(palm)
 	if _held == null or not _held.is_vessel():
 		# A tool (the recipe book) or a piece of food moves with the hand
 		# itself, swinging as he walks: the book flat against the palm, food
 		# resting in it.
 		var grip: Transform3D = tool_grip if _held == null else food_grip
+		if not palm.is_zero_approx():
+			grip.origin = palm + (Vector3(0.016, -0.065, 0.0) if _held == null \
+					else Vector3(0.014, 0.0, 0.0))
 		var hand_basis: Basis = hand.global_basis.orthonormalized()
 		global_transform = Transform3D(hand_basis, hand.global_position) \
 				* Transform3D(grip.basis.scaled(Vector3.ONE * held_scale), grip.origin)
@@ -68,18 +84,22 @@ func _process(_delta: float) -> void:
 	# Turned the way the hero faces.
 	if _model != null:
 		global_basis = Basis(Vector3.UP, _model.global_rotation.y).scaled(Vector3.ONE * held_scale)
-	if _held != null and _held.is_vessel() and not _held.item.carried_whole \
-			and _held.item.vessel_shape != Item.VesselShape.FLAT:
+	if has_handle():
 		# By the handle: the handle (+X) points back into the hand, the bowl
 		# out in front of it, hanging a little below.
 		global_basis = global_basis * Basis(Vector3.UP, deg_to_rad(-90.0))
-		global_position = hand.global_position + Vector3.DOWN * palm_drop \
-				- global_basis * Vector3(handle_grip, handle_height, 0.0)
+		# The hanging hand closes below its knuckles on a horizontal handle.
+		global_position = centre + Vector3.DOWN * 0.009 - global_basis * _handle
 		return
-	# The model stands on its base: lower it by half its height so its middle
-	# is in the palm.
-	var half: float = ItemModel.FOOD_SIZE * held_scale / 2.0
-	global_position = hand.global_position + Vector3.DOWN * (palm_drop + half)
+	# Carry a level dish at its near rim, clear of the player's hip.
+	var bowl: bool = _held.item.vessel_shape == Item.VesselShape.BOWL
+	var rim: Vector3 = Vector3(0.0, 0.075, 0.13) if bowl else Vector3(0.0, 0.02, 0.18)
+	global_position = centre - global_basis * rim
+
+
+## Whether the selected prop calls for fingers wrapped around a handle.
+func has_handle() -> bool:
+	return not _handle.is_zero_approx()
 
 
 ## The hand the item is held in, or null when there's no hand to hold it
@@ -101,10 +121,21 @@ func _rebuild() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	_handle = Vector3.ZERO
 	_held = _player.arms.top()
 	if _held != null:
 		_watch(_held, true)
-		add_child(ItemModel.build(_held))
+		var item: Node3D = ItemModel.build(_held)
+		add_child(item)
+		if _held.is_vessel() and not _held.item.carried_whole:
+			# The stand-in pot has two ears. The fitted pot has one long handle.
+			var real: bool = item.has_node("Model")
+			match _held.item.vessel_shape:
+				Item.VesselShape.PAN:
+					_handle = Vector3(0.32, 0.079 if real else 0.04, 0.0)
+				Item.VesselShape.POT:
+					_handle = Vector3(handle_grip, handle_height, 0.0) if real \
+							else Vector3(0.2, 0.15, 0.0)
 		return
 	var tool: HandTool = _player.toolbar.selected_tool()
 	if tool != null and not _is_knife(tool):

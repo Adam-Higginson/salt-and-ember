@@ -51,11 +51,15 @@ const GRASS: int = 0
 const MEADOW: int = 7
 ## The groups whose members grass keeps clear of.
 const LAMP_GROUP: StringName = &"lamp"
+const LANDING_GROUP: StringName = &"jetty_landing"
+const BED_GROUP: StringName = &"herb_bed"
 const COTTAGE_GROUP: StringName = &"cottage"
 ## Where the carpet is thick: ground steeper than SLOPE.x degrees thins and
 ## is bare by SLOPE.y; below SEA_CLEAR.x metres it's bare, full by .y.
 const SLOPE: Vector2 = Vector2(40.0, 56.0)
 const SEA_CLEAR: Vector2 = Vector2(1.0, 1.4)
+## Distance from the path centre where a tuft reaches its untrimmed height.
+const FULL_VERGE: float = 2.45
 ## How far grass keeps from a path's middle (bare to full), a lamp's post and
 ## a cottage's middle, in metres.
 const PATH_CLEAR: Vector2 = Vector2(1.0, 1.45)
@@ -118,12 +122,14 @@ static var grows_by_itself: bool = true
 var chunks: Dictionary[Vector2i, Chunk] = {}
 
 var _clearers: PackedVector4Array = PackedVector4Array()
+var _fields: Array[Rect2] = []
 var _clearers_built: bool = false
 var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
 var _flower_material: ShaderMaterial = null
 var _pusher: Node3D = null
+var _trail: Vector3 = Vector3.INF
 
 
 ## One square of the carpet.
@@ -164,7 +170,7 @@ func _ready() -> void:
 	_flower_material = _material(true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not enabled or not grows_by_itself or terrain == null:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
@@ -172,15 +178,25 @@ func _process(_delta: float) -> void:
 		update(camera.global_position, GROW_PER_FRAME)
 	if _pusher == null or not is_instance_valid(_pusher):
 		_pusher = get_tree().get_first_node_in_group(PUSHER_GROUP) as Node3D
-	if _pusher != null:
-		push_from(_pusher.global_position)
+	if _pusher == null or not _pusher.is_visible_in_tree():
+		if _trail.is_finite():
+			push_from(Vector3.DOWN * 10000.0)
+			_trail = Vector3.INF
+		return
+	var at: Vector3 = _pusher.global_position
+	if _trail.distance_squared_to(at) > 4.0:
+		_trail = at
+	var tail: Vector3 = (_trail - at).limit_length(0.85) * exp(-6.0 * delta)
+	_trail = at + tail
+	push_from(at, tail)
 
 
 ## Has the blades lean away from [param at] (a foot on the ground), within
 ## [member push_radius] metres.
-func push_from(at: Vector3) -> void:
+func push_from(at: Vector3, tail: Vector3 = Vector3.ZERO) -> void:
 	for material: ShaderMaterial in [_blade_material, _flower_material]:
 		material.set_shader_parameter(&"push_at", at)
+		material.set_shader_parameter(&"push_tail", tail)
 
 
 ## Grows the squares in reach of [param at] (at most [param most] new ones,
@@ -272,13 +288,16 @@ func growth(cell: Vector2i) -> Growth:
 			var pick: float = rng.randf()
 			var hue: int = rng.randi()
 			var at: Vector2 = corner + (Vector2(i, j) + jitter) * spacing
-			var thick: float = density(at.x, at.y)
+			var cover: Vector2 = _cover(at.x, at.y)
+			var thick: float = cover.x
 			if keep >= thick:
 				continue
 			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
 			if is_nan(ground):
 				continue
 			var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)
+			# Leave variation between tufts, even across a well-used verge.
+			tall *= cover.y
 			var tuft_basis: Basis = Basis(Vector3.UP, turn).scaled(
 					Vector3(lerpf(0.85, 1.2, size), tall,
 					lerpf(0.85, 1.2, size)))
@@ -523,29 +542,56 @@ func _nearest(cell: Vector2i, at: Vector3) -> float:
 ## on steep ground and by the sea, and kept clear of the paths, the lamps and
 ## the cottages.
 func density(x: float, z: float) -> float:
+	return _cover(x, z).x
+
+
+## Share of natural height beside a path. The tallest meadow plants
+## return to full size farther from the track than the grass carpet.
+static func verge_height(distance: float, full_at: float = FULL_VERGE) -> float:
+	return lerpf(0.28, 1.0, smoothstep(1.35, full_at, distance))
+
+
+# Density and relative height share the path lookup and the walk over the
+# clearings. Both grass layers use the same ground distances.
+func _cover(x: float, z: float) -> Vector2:
 	if terrain == null:
-		return 0.0
+		return Vector2.ZERO
 	var at: Vector3 = Vector3(x, 0.0, z)
 	var id: int = terrain.data.get_control_base_id(at)
 	if id != GRASS and id != MEADOW:
-		return 0.0
+		return Vector2.ZERO
 	var height: float = GroundSnap.height_at(terrain, x, z)
 	if is_nan(height):
-		return 0.0
+		return Vector2.ZERO
 	var thick: float = smoothstep(SEA_CLEAR.x, SEA_CLEAR.y, height)
 	var normal: Vector3 = terrain.data.get_normal(at)
 	if not is_nan(normal.x):
 		thick *= 1.0 - smoothstep(SLOPE.x, SLOPE.y, rad_to_deg(acos(clampf(normal.y, -1.0, 1.0))))
 	if thick <= 0.0:
-		return 0.0
+		return Vector2.ZERO
+	var verge: float = 1.0
 	if is_inside_tree():
-		thick *= _clear(IslandPaths.nearest(get_tree(), x, z).x, PATH_CLEAR)
+		var path: float = IslandPaths.capped_distance(get_tree(), x, z, FULL_VERGE)
+		thick *= _clear(path, PATH_CLEAR)
+		if thick <= 0.0:
+			return Vector2.ZERO
+		verge = verge_height(path)
+	var edge: float = INF
+	var ground: Vector2 = Vector2(x, z)
 	for spot: Vector4 in _clearing():
-		thick *= smoothstep(spot.z, spot.z + spot.w, Vector2(spot.x, spot.y).distance_to(Vector2(x, z)))
-	return clampf(thick, 0.0, 1.0)
+		var distance: float = Vector2(spot.x, spot.y).distance_to(ground)
+		thick *= smoothstep(spot.z, spot.z + spot.w, distance)
+		edge = minf(edge, distance - spot.z - spot.w)
+	for field: Rect2 in _fields:
+		if field.has_point(ground):
+			return Vector2.ZERO
+	# A yard still has flowers and soft grass. Overlapping verges take
+	# the shorter height once so the junction never becomes a bald patch.
+	var yard: float = lerpf(0.42, 1.0, smoothstep(0.38, 1.85, edge))
+	return Vector2(clampf(thick, 0.0, 1.0), minf(verge, yard))
 
 
-## Forgets the lamps and cottages found, so the next question looks again.
+## Forgets the lamps, beds, landings and cottages found, so the next question looks again.
 func refresh_clearers() -> void:
 	_clearers_built = false
 
@@ -668,5 +714,31 @@ func _clearing() -> PackedVector4Array:
 		if cottage != null:
 			_clearers.append(Vector4(cottage.global_position.x, cottage.global_position.z,
 					COTTAGE_CLEAR.x, COTTAGE_CLEAR.y - COTTAGE_CLEAR.x))
+	# Keep the edible leaves readable against soil. Cover the corners of
+	# the 0.9 x 1.5 m beds and fade back to meadow beyond the rim.
+	for node: Node in get_tree().get_nodes_in_group(BED_GROUP):
+		var bed: Node3D = node as Node3D
+		if bed != null:
+			_clearers.append(Vector4(bed.global_position.x, bed.global_position.z, 0.88, 0.32))
+	# Cover the corners of the 2.4 x 1.52 m landing. Fade out into the bank.
+	for node: Node in get_tree().get_nodes_in_group(LANDING_GROUP):
+		var landing: Node3D = node as Node3D
+		if landing != null:
+			_clearers.append(Vector4(landing.global_position.x, landing.global_position.z,
+					1.43, 0.31))
+	# The three level terraces share an east-west footprint, including the working aisle.
+	_fields.clear()
+	for node: Node in get_tree().get_nodes_in_group(&"crop_field"):
+		var centre: Vector3 = (node as Node3D).global_position
+		var half: Vector2 = Vector2(3.8, 2.8)
+		_fields.append(Rect2(Vector2(centre.x, centre.z) - half, half * 2.0))
+	for node: Node in get_tree().get_nodes_in_group(&"watermill"):
+		var mill: Node3D = node as Node3D
+		var axle: Vector2 = Vector2(mill.global_position.x, mill.global_position.z)
+		_fields.append(Rect2(axle - Vector2(3.05, 1.97), Vector2(3.82, 3.74)))
+	for node: Node in get_tree().get_nodes_in_group(&"apiary"):
+		var yard: Vector3 = (node as Node3D).global_position
+		_clearers.append(Vector4(yard.x, yard.z + 0.2, 1.25, 0.64))
+	_fields.append_array(IslandMeadow.landing_clearings(get_tree()))
 	_clearers_built = true
 	return _clearers

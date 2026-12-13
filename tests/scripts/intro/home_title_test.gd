@@ -45,9 +45,27 @@ func test_it_opens_close_on_the_swinging_lantern() -> void:
 	assert_float(camera.global_position.distance_to(lantern.global_position)).is_less(2.0)
 	assert_bool(_title.is_swinging()).is_true()
 	var swing: Node3D = _world.get_node(^"Rowboat/BowPole/TitleSwing") as Node3D
+	var view: Transform3D = camera.global_transform
 	var before: Basis = swing.basis
 	await physics_ticks(_runner, 40)
 	assert_bool(swing.basis.is_equal_approx(before)).is_false()
+	assert_bool(camera.global_transform.is_equal_approx(view)).is_true()
+	assert_float(camera.fov).is_equal_approx(_title.shot_fov, 0.001)
+
+
+func test_close_shot_stays_fixed_and_normal_waves_return_afterwards() -> void:
+	var waves: WaveSettings = load("res://data/sea/dusk_swell.tres") as WaveSettings
+	var camera: Camera3D = _title.title_camera()
+	var view: Transform3D = camera.global_transform
+	assert_object(_world.sea.settings).is_not_same(waves)
+	assert_float(_world.sea.settings.layers[0].amplitude).is_less(waves.layers[0].amplitude)
+	_title.press()
+	await physics_ticks(_runner, 35)
+	assert_bool(camera.global_transform.is_equal_approx(view)).is_true()
+	_title.choice.choose(PlayerLook.Body.BOY)
+	await wait_for_signal(_title.started)
+	await physics_ticks(_runner, 145)
+	assert_object(_world.sea.settings).is_same(waves)
 
 
 func test_the_name_is_lit_by_the_swing() -> void:

@@ -31,3 +31,6 @@ editor_pose = &"Sitting_Idle"
 [node name="Head" parent="." index="3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 who = &"twin"
+
+[node name="Animator" parent="." index="5" node_paths=PackedStringArray("character")]
+character = NodePath("../Model/Character")

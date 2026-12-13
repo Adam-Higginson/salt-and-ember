@@ -51,36 +51,30 @@ static func open_journal(player: Player3D) -> void:
 ## Builds today's pages from the milestones already recorded by the voyage.
 static func make_journal() -> Book:
 	var state: DialogueState = Game.dialogue
-	var next: String = "Find the captain at the wheel."
-	var entries: PackedStringArray = [
-		"The soup recipe is in my handwriting. Lantern asked if I was a cook. "
-		+ "I wish I'd said yes. It would be nice to know I could do something for him."
-	]
+	var first_watch: bool = state.is_set(&"home_first_watch")
+	var entries: PackedStringArray = []
+	if first_watch:
+		entries.append("There's a thumbprint of thyme on the page for fish stew. "
+				+ "I know whose it is. I'm leaving it there.")
+	else:
+		entries.append("Lantern asked if I was a cook. I nodded. "
+				+ "I hope I can make him something that helps.")
 	if state.is_set(&"has_saucepan"):
-		next = "Read the old cookbook by the galley stove."
-		entries.append("The captain gave me a pot and told me where to look. Then he asked "
-				+ "if Lantern had managed to get off the table yet. I said he'd tried.")
+		entries.append("The captain gave me his pot. It takes both hands to lift it.")
 	if state.is_set(&"ship_read_fire_spirits"):
-		next = "Find fresh water for the soup."
-		entries.append("The cookbook says a little fire. I've put chilli in stranger things. "
-				+ "Or at least whoever wrote these recipes has.")
-		if state.is_set(&"ship_asked_fresh_water"):
-			next = "Fill the pot at the rain barrel on deck."
-		if state.is_set(&"ship_fetched_water"):
-			next = "Make spicy tomato soup in the galley."
-		if state.is_set(&"ship_served_plain_soup"):
-			next = "Heat the plain soup again with chopped chilli."
-		if state.is_set(&"ship_cooked_remedy"):
-			next = "Set a bowl at Lantern's place and ring the galley bell."
+		entries.append("The cookbook says a little fire. I've put chilli in stranger things.")
 	if state.is_set(&"ship_warmed_lantern"):
-		next = "Lantern is warm again."
 		entries.append("I was looking at the captain when the light came back. "
 				+ "I saw it on his face first.")
-	if not state.is_set(&"has_saucepan") and not state.is_set(&"ship_warmed_lantern"):
-		next = "Find the captain at the wheel."
+	var heading: String = "Voyage · A Little Warmth"
+	if first_watch and state.is_set(&"ship_deck_talk"):
+		heading = "Voyage · The First Cove"
+		entries.append("Gran's crooked B, right there on the chart.")
 	var book: Book = Book.new()
 	book.title = "Journal"
-	book.pages.append(BookPage.make("Voyage · A Little Warmth", PackedStringArray(["Next · " + next, entries[0]])))
+	book.pages.append(BookPage.make(heading, PackedStringArray([
+		"Next · " + _next_step(state), entries[0]
+	])))
 	var recent: PackedStringArray = entries.slice(1)
 	book.pages.append(BookPage.make("Voyage", recent))
 	book.pages.append(BookPage.make("Recipes", PackedStringArray([
@@ -128,3 +122,29 @@ static func make_book(recipes: Array[Recipe]) -> Book:
 func _show_if_left() -> void:
 	visible = not is_taken()
 	_reach.enabled = not is_taken()
+
+
+static func _next_step(state: DialogueState) -> String:
+	if state.is_set(&"cove_arrived"):
+		return "We've reached the cove."
+	if state.is_set(&"ship_deck_talk"):
+		return "Sleep in my bunk until morning."
+	if state.is_set(&"ship_warmed_lantern"):
+		return "Go up on deck and meet the captain at the wheel."
+	if not state.is_set(&"has_saucepan"):
+		if state.is_set(&"home_first_watch") or state.is_set(&"ship_captain_asleep"):
+			if not state.is_set(&"ship_stove_lit"):
+				return "Ask Lantern to light the galley stove."
+			return "Check on the captain by his cabin door."
+		return "Find the captain at the wheel."
+	if state.is_set(&"ship_cooked_remedy"):
+		return "Set a bowl at Lantern's place and ring the galley bell."
+	if state.is_set(&"ship_served_plain_soup"):
+		return "Heat the plain soup again with chopped chilli."
+	if not state.is_set(&"ship_read_fire_spirits"):
+		return "Read the old cookbook by the galley stove."
+	if state.is_set(&"ship_fetched_water"):
+		return "Make spicy tomato soup in the galley."
+	if state.is_set(&"ship_asked_fresh_water"):
+		return "Fill the pot at the rain barrel on deck."
+	return "Find fresh water for the soup."

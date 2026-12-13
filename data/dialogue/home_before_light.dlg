@@ -1,0 +1,75 @@
+~ start
+? find_hideout_spyglass and not home_notice
+-> tell_nell
+? not home_notice
+-> notice
+? home_welcome and not home_reported
+-> report
+? not home_reported
+-> help
+? not home_asked
+-> ask
+? not home_fish
+-> fish
+? not home_herbs
+-> herbs
+? not home_chain
+-> chain
+? not home_stew
+-> stew
+? not home_roll_read
+-> roll
+? not home_watch_agreed
+-> permission
+? not home_net_clear
+-> nets
+narrator: Your twin is waiting at the cottage with Gran's music box.
+-> END
+
+~ tell_nell
+narrator: Tell Nell at the jetty about the white arch on the flag.
+-> END
+
+~ report
+narrator: The village is ready. Let Nell know when you're finished helping.
+-> END
+
+~ ask
+narrator: Ask your twin at the cottage what's needed for supper.
+-> END
+
+~ fish
+narrator: Ask the fisherman at the nets for a fish for the stew.
+-> END
+
+~ herbs
+narrator: Pick thyme and parsley in Bea's garden up the hill.
+-> END
+
+~ chain
+narrator: Check the great chain at the summit before supper.
+-> END
+
+~ notice
+narrator: Check the flag through the spyglass at the ridge hideout. Tell Nell at the jetty.
+-> END
+
+~ help
+narrator: Help two households and report back to Nell at the jetty.
+-> END
+
+~ stew
+narrator: Your twin is expecting you at the cottage for supper.
+-> END
+
+~ roll
+narrator: The officer in the blue coat has opened the book. Go and listen.
+-> END
+
+~ permission
+narrator: You still need Nell's permission to take the boat out.
+-> END
+
+~ nets
+narrator: Kit is calling from the nets.
+-> END

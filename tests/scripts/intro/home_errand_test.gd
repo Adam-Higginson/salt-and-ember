@@ -32,6 +32,7 @@ func before_test() -> void:
 	_world = root
 	_walk = root.get_node(^"Walk") as HomeWalk
 	_errand = errand
+	(root.get_tree().get_first_node_in_group(HomeErrand.BELL_TOWER_GROUP) as BellTower).peal_gap = 0.05
 	await physics_ticks(_runner, 2)
 
 

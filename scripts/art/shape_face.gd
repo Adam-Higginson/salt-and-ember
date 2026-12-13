@@ -71,6 +71,8 @@ var _gaze: Vector2 = Vector2.ZERO
 var _gaze_wanted: Vector2 = Vector2.ZERO
 var _gaze_rate: float = -1.0
 var _mood_time: float = -1.0
+var _mood_elapsed: float = 0.0
+var _mood_from: Dictionary[StringName, float] = {}
 var _next_gaze: float = 1.0
 var _rig: Skeleton3D = null
 var _meshes: Array[MeshInstance3D] = []
@@ -116,6 +118,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Wears [param mood] (one of [constant MOODS]) at [param weight] until told
 ## otherwise; an empty name goes back to following what the character does.
 func express(mood: StringName, weight: float = 1.0) -> void:
+	_mood_time = -1.0
 	asked = mood if MOODS.has(mood) else &""
 	asked_weight = clampf(weight, 0.0, 1.0)
 
@@ -134,6 +137,9 @@ func set_mood(called: StringName, intensity: float = 1.0, seconds: float = -1.0)
 	if how == FaceMoods.Support.NONE:
 		return how
 	_mood_time = seconds
+	_mood_elapsed = 0.0
+	if seconds > 0.0:
+		_mood_from = weights.duplicate()
 	if called == StringName(FaceMoods.AUTO):
 		asked = &""
 		asked_weight = 1.0
@@ -220,11 +226,24 @@ static func strength_for(pose: CharacterModel.Pose, holding_up: bool) -> float:
 ## Moves the numbers on by [param delta] seconds: [param mood] eases towards
 ## [param weight] and every other mood away, and the blinks come and go.
 func advance(delta: float, mood: StringName, weight: float) -> void:
-	var time: float = _mood_time if _mood_time >= 0.0 else mood_seconds
-	var step: float = delta / maxf(time, 0.001)
+	# A timed cue describes the whole gesture, even for a half-smile or
+	# when another cue interrupts it. Keep spontaneous reactions rate-based.
+	var timed: bool = _mood_time >= 0.0
+	var progress: float = 1.0
+	if _mood_time > 0.0:
+		_mood_elapsed += delta
+		progress = smoothstep(0.0, _mood_time, _mood_elapsed)
+	var step: float = delta / maxf(mood_seconds, 0.001)
 	for each: StringName in MOODS:
 		var wanted: float = weight if each == mood else 0.0
-		weights[each] = move_toward(weights[each], wanted, step)
+		if not timed:
+			weights[each] = move_toward(weights[each], wanted, step)
+		elif progress < 1.0:
+			weights[each] = lerpf(_mood_from[each], wanted, progress)
+		else:
+			weights[each] = wanted
+	if timed and progress >= 1.0:
+		_mood_time = -1.0
 	if _blink_at >= 0.0:
 		_blink_at += delta
 		lid = FaceRig.blink_amount(_blink_at)

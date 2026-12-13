@@ -1,0 +1,10 @@
+~ start
+? job_veg >= 2
+-> later
+len: I can do a table in an afternoon. A chair takes me a week.
+len: Gran says that's because I keep sitting down to try it.
+-> END
+
+~ later
+len: I made that chair for Gran. She's given it to you already.
+-> END

@@ -4,11 +4,16 @@ extends Node
 ## [Duellist] says what happened with its signals, and this plays the sound
 ## for it.
 ##
-## Each sound is a child [AudioStreamPlayer] named after it, whose stream is
+## Each recorded sound is a child [AudioStreamPlayer] named after it, whose stream is
 ## an [AudioStreamRandomizer] in [code]assets/audio/combat/[/code]: a few
 ## recordings, one picked at random each time (never the same twice running)
 ## at a slightly different pitch, so a repeated sound doesn't feel stamped
 ## out. The recordings are Kenney's (CC0); their licences are beside them.
+
+const Bell = preload("res://scripts/combat/lantern_bell.gd")
+const NOTE: StringName = &"Note"
+const RESOLVE: StringName = &"Resolve"
+const CHIME: StringName = &"Chime"
 
 ## The knife sweeping through the air, as a cut starts (each [KnifeCut]
 ## names its own swing sound; this is the plain one).
@@ -53,6 +58,8 @@ var _played: Dictionary[StringName, int] = {}
 var _beat_time: float = -1.0
 ## Whether the player was mid-dodge last frame, to hear them land.
 var _was_dodging: bool = false
+var _finish: bool = false
+var _pitch: float = 1.0
 
 @onready var _duellist: Duellist = $"../Duellist"
 @onready var _player: Player3D = get_parent() as Player3D
@@ -65,11 +72,23 @@ func _ready() -> void:
 	_duellist.combo.charge_cancelled.connect(_stop_charge)
 	_player.dodged.connect(func(_move: DodgeMove) -> void: play(DODGE))
 	_duellist.cut_started.connect(func(cut: KnifeCut) -> void: play(cut.sound))
+	for cue: StringName in [NOTE, RESOLVE, CHIME] as Array[StringName]:
+		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
+		voice.name = cue
+		voice.stream = Bell.note(cue)
+		voice.volume_db = -11.0 if cue == CHIME else -9.0
+		voice.bus = ($Slice as AudioStreamPlayer).bus
+		if cue == CHIME:
+			voice.pitch_scale = 1.5
+		add_child(voice)
+	_duellist.parried_perfectly.connect(play.bind(CHIME))
+	_duellist.strike_landed.connect(_on_contact)
 	_duellist.struck.connect(_on_struck)
 	_duellist.glanced.connect(play.bind(TINK))
 	_duellist.pan_raised.connect(play.bind(PAN_UP))
 	_duellist.parried.connect(play.bind(CLANG))
 	_duellist.hurt.connect(_on_hurt)
+	_player.landed.connect(_on_landed)
 
 
 func _process(delta: float) -> void:
@@ -78,7 +97,7 @@ func _process(delta: float) -> void:
 		_charge.pitch_scale = lerpf(charge_pitch_start, charge_pitch_full,
 				_duellist.combo.charge())
 	if _was_dodging and not _player.is_dodging():
-		play(LAND)
+		_on_landed(0.0, Vector3.ZERO)
 	_was_dodging = _player.is_dodging()
 
 
@@ -97,9 +116,29 @@ func times_played(sound: StringName) -> int:
 	return _played.get(sound, 0)
 
 
+# There can be many contacts before one struck signal. A kill anywhere
+# in the arc wins, regardless of the order the crabs were found in.
+func _on_contact(_crab: Crab, killed: bool, cut: KnifeCut) -> void:
+	_finish = _finish or killed
+	match cut.id:
+		&"slice":
+			_pitch = 1.12246 # E
+		&"cleave", &"fillet":
+			_pitch = 1.49831 # A
+		_:
+			_pitch = 1.0 # D
+
+
 func _on_struck(hit: bool) -> void:
 	if hit:
 		play(SLICE)
+		if _finish:
+			play(RESOLVE)
+		else:
+			($Note as AudioStreamPlayer).pitch_scale = _pitch
+			play(NOTE)
+	_finish = false
+	_pitch = 1.0
 
 
 func _on_hurt(_halves: int) -> void:
@@ -127,3 +166,15 @@ func _beat(delta: float) -> void:
 	if _beat_time >= heartbeat_seconds:
 		_beat_time -= heartbeat_seconds
 		play(HEARTBEAT)
+
+
+func _on_landed(drop: float, _takeoff: Vector3) -> void:
+	if drop > 18.0:
+		return
+	var landing: AudioStreamPlayer = get_node_or_null("Land") as AudioStreamPlayer
+	if landing == null:
+		return
+	var weight: float = clampf(drop / 8.0, 0.0, 1.0)
+	landing.pitch_scale = lerpf(1.0, 0.67, weight)
+	landing.volume_db = lerpf(-8.0, -2.0, weight)
+	play(LAND)

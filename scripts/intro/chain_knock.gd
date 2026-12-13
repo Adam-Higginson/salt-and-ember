@@ -10,8 +10,9 @@ extends Node3D
 ## makes you stop and look for a puzzle, it's too strong.
 ##
 ## It happens once a game: the [constant FLAG] is set as it sounds, so a
-## restored save never plays it again. If you've taken your hand away and
-## walked off before then, nothing happens, and it waits for your next touch.
+## restored save never plays it again. If you take your hand away before then,
+## it comes as you turn to go (no earlier than [member earliest]), without the
+## tap, so it is never lost.
 ##
 ## Tune it here in the Inspector (when, how loud, how hard the tap); the
 ## lantern's words are [code]chain_knock[/code] in
@@ -33,6 +34,8 @@ const FLAG: StringName = &"home_chain_knock"
 ## Keep it between two of the hum's rumbles, which last from 0 to 0.96 s of
 ## each 1.6 s throb: a tap during one replaces it, and the hum seems to skip.
 @export var delay: float = 9.0
+## The soonest it sounds, in seconds, however quickly you walk off.
+@export var earliest: float = 2.0
 ## Seconds from the knock to [signal heard].
 @export var answer_delay: float = 0.9
 ## How loud the knock is, in decibels: further below 0 is quieter.
@@ -52,6 +55,8 @@ var _chain: SummitChain = null
 # Seconds since the beat started, or -1 while it isn't running.
 var _clock: float = -1.0
 var _has_knocked: bool = false
+# The clock when it sounded: the answer is timed from here.
+var _knocked_at: float = 0.0
 var _rise: Tween = null
 
 @onready var _sound: AudioStreamPlayer3D = $Sound
@@ -67,14 +72,19 @@ func _physics_process(delta: float) -> void:
 	if _clock < 0.0:
 		return
 	_clock += delta
-	if not _has_knocked and _clock >= delay:
-		if not _chain.is_held():
-			_clock = -1.0
-			return
-		_knock()
-	if _has_knocked and _clock >= delay + answer_delay:
+	if not _has_knocked:
+		var held: bool = _chain.is_held()
+		if (held and _clock >= delay) or (not held and _clock >= earliest):
+			_knock(held)
+	if _has_knocked and _clock >= _knocked_at + answer_delay:
 		_clock = -1.0
 		heard.emit()
+
+
+## Whether the beat is under way: your hand has been on the chain and the
+## knock hasn't been answered yet.
+func is_pending() -> bool:
+	return _clock >= 0.0
 
 
 func _on_touched() -> void:
@@ -84,8 +94,10 @@ func _on_touched() -> void:
 	_has_knocked = false
 
 
-func _knock() -> void:
+# [param in_hand]: you're still touching it, so you feel it too.
+func _knock(in_hand: bool) -> void:
 	_has_knocked = true
+	_knocked_at = _clock
 	Game.dialogue.set_flag(FLAG)
 	_sound.volume_db = volume_db
 	_sound.pitch_scale = pitch
@@ -95,7 +107,7 @@ func _knock() -> void:
 		_rise.kill()
 	_rise = create_tween()
 	_rise.tween_property(_sound, ^"position", Vector3.ZERO, rise_seconds)
-	if tap_strength > 0.0:
+	if in_hand and tap_strength > 0.0:
 		for device: int in Input.get_connected_joypads():
 			Input.start_joy_vibration(device, tap_strength, 0.0, tap_seconds)
 	knocked.emit()

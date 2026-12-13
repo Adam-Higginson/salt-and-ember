@@ -5,26 +5,69 @@
 # the goodbye.
 #
 # Flags (see scripts/intro/home_errand.gd): home_asked, home_fish,
-# home_herbs, home_chain, home_bells; home_stew is #299's. The ask comes
-# first, whatever else is set.
+# home_herbs, home_chain, home_bells; home_stew is #299's. On first watch the flag comes
+# before the supper request.
 
 ~ start
+? home_stew and home_reported
+-> landing
+? home_first_watch and not home_notice
+-> lookout
 ? not home_asked
 -> ask_for
 ? home_stew
 -> done
+? home_first_watch and home_bells and not home_reported
+-> guests
 ? home_bells
 -> inside
 ? home_fish and home_herbs
 -> got_both
+? home_first_watch
+-> kitchen_reminder
 twin: Fish and herbs. I'm not asking twice.
 -> remind
 
+~ lookout
+? find_hideout_spyglass
+twin: A white arch on blue! Nell will know whose flag that is. She's down at the jetty.
+? else
+twin: Our spyglass is on the ridge, past the high cottage. Look for the flag on the nearest ship.
+-> END
+
 ~ ask_for
-twin: There you are. I've got the pot on and nothing to put in it.
+? home_notice
+-> supper_list
+? find_hideout_spyglass
+-> flag_seen
+twin: Three ships. I counted them twice.
+twin: Nell thinks it's the Returners. If she's right, they're coming to sign people up!
+twin: Try the spyglass at our hideout. A white arch on blue. That's their flag.
+-> ingredients
+
+~ flag_seen
+twin: A white arch on blue! Nell was right. They're coming to sign people up.
+twin: Go and tell her. She's at the jetty.
+-> ingredients
+
+~ supper_list
+twin: A cook, a pilot and six hands. Reckon they'd let us take turns being the cook?
+twin: I've put us down for supper, anyway.
+-> ingredients
+
+~ ingredients
 twin: A fish off the nets, and some herbs from the beds up the hill. Thyme and parsley, not whatever that was last time.
 set home_asked
+? home_first_watch
+-> END
 twin: And if you see my boat...
+-> ask
+
+~ kitchen_reminder
+? not home_fish
+twin: Tom's mending his nets by the jetty. Ask him for a fish for our stew.
+? else
+twin: Bea's beds are up the hill. Thyme and parsley. Leave her beans alone this time.
 -> ask
 
 ~ remind
@@ -43,9 +86,21 @@ twin: Go and do the chain first. You always do the chain.
 -> ask
 
 ~ ask
+? not home_first_watch
 - (Ask about the stew) -> stew
 - (Ask about the boat) -> boat
-- (Off you go) -> END
+? home_notice
+- (Did you sign us up?) -> measure
+- (See you in a bit.) -> END
+
+~ measure
+twin: For cooking. I did ask about sailing.
+twin: Nell got the spoon out and measured me against the pantry door.
+? job_boat == 3
+twin: I've put the atlas under the mat for next time. Don't tell.
+? else
+twin: We're a book short. A thick one.
+-> ask
 
 ~ stew
 twin: Fish stew. Same as always. Don't be late.
@@ -76,13 +131,84 @@ twin: Two coins. Don't spend it all at once.
 -> ask
 
 ~ boat_paid
-twin: It's on the shelf. Don't touch it.
+twin: It's on the shelf, sailing for the mainland. Mind the string this time.
 -> ask
+
+~ guests
+? home_welcome
+twin: Nell's waiting to hear we're ready. Go on, I'll mind the stove.
+? home_notice and not home_welcome and home_helped
+twin: One more family, then tell Nell we're ready. I'll mind the stove.
+? home_notice and not home_helped
+twin: Two families to help, then tell Nell we're ready. I'll mind the stove.
+? not home_notice and find_hideout_spyglass
+twin: Nell's at the jetty. Tell her about the white arch.
+? not home_notice and not find_hideout_spyglass
+twin: The spyglass is up at the hideout. Tell Nell about the flag.
+-> END
 
 ~ inside
 twin: You've got them! Come in, the board's ready.
 -> END
 
 ~ done
+? home_welcome
+twin: Go and tell Nell we're ready. I'll mind the pot.
+? else
 twin: Go on, I've got the salt to argue with. Back by supper.
+-> END
+
+~ landing
+? home_watch_agreed
+-> watch
+? home_roll_read
+-> refused
+twin: They're here! I had a whole speech ready and now I can't remember the first word.
+twin: You go first. Officer Vale's the one in the blue coat on the jetty.
+-> END
+
+~ refused
+? home_crossing_reply == 2
+twin: I left room for both our names and everything.
+? else
+twin: Too young. Both of us. Even standing on the rope.
+twin: Ask Nell if you can do Vale's beacon test. She's by the jetty.
+-> END
+
+~ watch
+? home_first_watch and not home_net_clear
+-> nets
+? home_first_watch and not home_lantern_awake
+-> box
+? home_first_watch and not home_bell_song
+-> song
+twin: I'll be looking out for your light. Give me a wave from the boat.
+-> END
+
+~ nets
+twin: Kit's shouting for you. Down at the nets. I'll get Gran's box out.
+-> END
+
+~ box
+narrator: Your twin slips a little key off a string around their neck.
+twin: Gran used to play this when the fog came right up to the windows.
+? job_boat == 3
+narrator: The hinge slips. Your twin props the lid open with the mast of the boat you brought back.
+? job_boat == 2
+narrator: You hand over the toy boat. Your twin props the lid open with its mast.
+? job_boat == 2
+@pay boat
+narrator: Under the lid, three notes in Gran's handwriting. A, C, B. The B has a crooked little tail.
+narrator: The little lantern is cold. Its door is sticky with jam.
+twin: I'll wind it. You play along on my flute.
+- (Take the flute.) -> wind
+- (Give me a minute.) -> END
+
+~ wind
+set home_box_open
+-> END
+
+~ song
+twin: Keep the flute. I like the way he listens to you.
+twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
 -> END

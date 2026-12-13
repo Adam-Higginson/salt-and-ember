@@ -19,6 +19,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/green_glass.tres" id="17_g8kaa"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/gull_feathers.tres" id="18_4r77k"]
 
+[ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="Stone"]
+
 [sub_resource type="BoxMesh" id="BoxMesh_3vuwy"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_f36k8"]
@@ -54,7 +56,7 @@ editor_description = "The siblings' hideout (#446): a lean-to of driftwood and s
 [node name="Shelter" type="Node3D" parent="." unique_id=1208994318]
 
 [node name="Floor" type="MeshInstance3D" parent="Shelter" unique_id=1329075232]
-transform = Transform3D(4.2, 0, 0, 0, 0.6, 0, 0, 0, 3.4, 0, -0.25, 0.1)
+transform = Transform3D(3.73, 0, 0, 0, 0.034, 0, 0, 0, 3.04, 0.06, 0.033, 0.05)
 material_override = ExtResource("1_tcbhi")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -89,7 +91,7 @@ material_override = ExtResource("4_aw8yg")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="BackSheet" type="MeshInstance3D" parent="Shelter" unique_id=90600358]
-transform = Transform3D(4, 0, 0, 0, 2, 0, 0, 0, 0.04, 0, 1.05, -1.66)
+transform = Transform3D(4, 0, 0, 0, 2.32, 0, 0, 0, 0.04, 0, 1.18, -1.66)
 material_override = ExtResource("5_65yjo")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -159,7 +161,7 @@ material_override = ExtResource("8_7rtyj")
 mesh = SubResource("CylinderMesh_f36k8")
 
 [node name="BlanketFolded" type="MeshInstance3D" parent="Shelter" unique_id=858547379]
-transform = Transform3D(0.7, 0, 0, 0, 0.12, 0, 0, 0, 0.5, -1.5, 0.1, -1.05)
+transform = Transform3D(0.7, 0, 0, 0, 0.12, 0, 0, 0, 0.5, -1.5, 0.109, -1.05)
 material_override = ExtResource("9_2fnik")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -169,7 +171,7 @@ material_override = ExtResource("10_8fm1l")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="LanternString" type="MeshInstance3D" parent="Shelter" unique_id=2063235346]
-transform = Transform3D(3.994518, 0.0007850394, 0, -0.20934384, 0.014979443, 0, 0, 0, 0.015, 0, 1.82, 1.1)
+transform = Transform3D(4, 0.000785, 0, -0.20934, 0.01498, 0, 0, 0, 0.015, 0, 1.76, 1.18)
 material_override = ExtResource("11_451h4")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -221,92 +223,92 @@ what = "the doorpost"
 lines = &"hideout_height_marks"
 
 [node name="Notch0_0" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1355419630]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.7, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.7, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_1" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=203336650]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.53, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.53, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_2" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1389091225]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.36, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.36, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_3" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1765350213]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.19, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.19, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_4" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1944628014]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.02, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, -0.02, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_5" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=255390753]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.15, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.15, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_6" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1615690101]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.32, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.32, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_7" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1518364635]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.49, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.49, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch0_8" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1892916521]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.66, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, -0.035, 0.66, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_0" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1855890000]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.715, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.715, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_1" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1853107164]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.53, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.545, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_2" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=54548372]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.345, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.375, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_3" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1534757499]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.205, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.205, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_4" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=810614021]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.02, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, -0.035, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_5" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1995599389]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.165, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.135, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_6" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1399463802]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.305, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.305, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_7" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1403398789]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.49, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.475, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Notch1_8" type="MeshInstance3D" parent="Shelter/HeightMarks" unique_id=1535458329]
-transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.675, 0.075)
+transform = Transform3D(0.06, 0, 0, 0, 0.012, 0, 0, 0, 0.01, 0.035, 0.66, -0.327)
 material_override = ExtResource("15_vftec")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -340,7 +342,7 @@ material_override = ExtResource("16_j08u8")
 mesh = SubResource("CylinderMesh_f36k8")
 
 [node name="Lens" type="MeshInstance3D" parent="Shelter/Spyglass" unique_id=1130504122]
-transform = Transform3D(0.1, 0, 0, 0, 0.004158233, -0.09781476, 0, 0.019562952, 0.020791166, 0, 0.25, 0.65)
+transform = Transform3D(0.1, 0, 0, 0, 0.004158233, -0.09781476, 0, 0.019562952, 0.020791166, 0, 0.214, 0.645)
 material_override = ExtResource("17_g8kaa")
 mesh = SubResource("CylinderMesh_f36k8")
 
@@ -375,7 +377,7 @@ what = "the string"
 lines = &"hideout_string"
 
 [node name="Stake" type="MeshInstance3D" parent="Shelter/StringAndTin" unique_id=337794691]
-transform = Transform3D(0.08, 0, 0, 0, 0.7, 0, 0, 0, 0.08, 0, -0.15, 0)
+transform = Transform3D(0.1, 0, 0, 0, 2.55, 0, 0, 0, 0.1, 0, -1.075, 0)
 material_override = ExtResource("2_nsfc8")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -385,7 +387,7 @@ material_override = ExtResource("7_w5fih")
 mesh = SubResource("CylinderMesh_f36k8")
 
 [node name="String" type="MeshInstance3D" parent="Shelter/StringAndTin" unique_id=1158100638]
-transform = Transform3D(0.012, 0, 0, 0, 0.0116435485, -2.177297, 0, 0.0029030629, 8.732661, 0, -0.9, 4.2)
+transform = Transform3D(0.012, 0, 0, 0, 0.01162, -2.19, 0, 0.00298, 8.56, 0, -0.895, 4.28)
 material_override = ExtResource("11_451h4")
 mesh = SubResource("BoxMesh_3vuwy")
 
@@ -416,3 +418,93 @@ shape = SubResource("SolidFrontPostR")
 [node name="Crate" type="CollisionShape3D" parent="Solid"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.15, 1)
 shape = SubResource("SolidCrate")
+
+[node name="RockFooting" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(4.14, 0, 0, 0, 1.01, 0, 0, 0, 3.3, 0, -0.53, 0.1)
+material_override = ExtResource("Stone")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Deck" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(4.28, 0, 0, 0, 0.084, 0, 0, 0, 3.45, 0, -0.026, 0.1)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="BraceToTin" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.071257, 0, 0.423006, 0, 0.08, 0, -0.031725, 0, 0.950087, 2.2, 0.18, 1.55)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie1" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.165586, -0.007, 0, 0.08, 0.011, -1.75, 1.775293, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie2" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.159419, -0.007, 0, 0.08, 0.011, -1.25, 1.752209, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie3" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.153251, -0.007, 0, 0.08, 0.011, -0.75, 1.729126, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie4" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.147084, -0.007, 0, 0.08, 0.011, -0.25, 1.706042, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie5" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.140916, -0.007, 0, 0.08, 0.011, 0.25, 1.682958, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie6" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.134749, -0.007, 0, 0.08, 0.011, 0.75, 1.659874, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie7" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.128581, -0.007, 0, 0.08, 0.011, 1.25, 1.636791, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LanternTie8" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.014, 0, 0, 0, 0.122414, -0.007, 0, 0.08, 0.011, 1.75, 1.613707, 1.14)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="FrontLintel" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(4.278611, -0.00293, 0, 0.10905, 0.114963, 0, 0, 0, 0.12, 0, 1.769, 1.1)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="RearLintel" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(4.348588, -0.003567, 0, 0.110834, 0.139955, 0, 0, 0, 0.14, 0, 2.357, -1.58)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="TinStand" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.49, 0, 0, 0, 0.06, 0, 0, 0, 0.34, -1.1, 0.08, -0.35)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="PortLashing" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.172, 0, 0, 0, 0.091, 0, 0, 0, 0.172, -2, 1.86467, 1.1)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="PortRafter" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.11, 0, 0, 0, 0.107181, -0.674853, 0, 0.024745, 2.92311, -2, 1.961, -0.21)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="StarboardLashing" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.172, 0, 0, 0, 0.091, 0, 0, 0, 0.172, 2, 1.65533, 1.1)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="StarboardRafter" type="MeshInstance3D" parent="Shelter"]
+transform = Transform3D(0.11, 0, 0, 0, 0.107181, -0.674853, 0, 0.024745, 2.92311, 2, 2.063, -0.21)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")

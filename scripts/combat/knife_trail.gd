@@ -50,6 +50,14 @@ func _process(delta: float) -> void:
 		_heels.remove_at(0)
 		_tips.remove_at(0)
 		_ages.remove_at(0)
+	# The skeleton finishes its modifiers after normal process callbacks.
+	if not RenderingServer.frame_pre_draw.is_connected(_sample):
+		RenderingServer.frame_pre_draw.connect(_sample, CONNECT_ONE_SHOT)
+
+
+func _sample() -> void:
+	if not is_inside_tree() or not can_process():
+		return
 	if heel != null and tip != null and heel.is_visible_in_tree() and not quiet:
 		_heels.append(heel.global_position)
 		_tips.append(tip.global_position)
@@ -66,11 +74,19 @@ func _rebuild() -> void:
 	_mesh.clear_surfaces()
 	if _ages.size() < 2:
 		return
+	# Separate bristles leave narrow gaps of background between the washes.
+	_stroke(0.12, 0.24, Color("f4ae61"), 0.36)
+	_stroke(0.41, 0.92, Color("fff2c2"), 0.72)
+	_stroke(0.97, 1.04, Color("fffbea"), 0.9)
+
+
+func _stroke(inner: float, outer: float, tint: Color, opacity: float) -> void:
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
 	for i: int in _ages.size():
-		var alpha: float = (1.0 - _ages[i] / fade_seconds) * 0.6
-		_mesh.surface_set_color(Color(1.0, 0.97, 0.9, alpha))
-		_mesh.surface_add_vertex(_heels[i])
-		_mesh.surface_set_color(Color(1.0, 0.97, 0.9, alpha))
-		_mesh.surface_add_vertex(_tips[i])
+		var strength: float = 1.0 - _ages[i] / fade_seconds
+		var width: float = (outer - inner) * strength
+		tint.a = strength * opacity
+		_mesh.surface_set_color(tint)
+		_mesh.surface_add_vertex(_heels[i].lerp(_tips[i], outer - width))
+		_mesh.surface_add_vertex(_heels[i].lerp(_tips[i], outer))
 	_mesh.surface_end()

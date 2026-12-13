@@ -61,6 +61,22 @@ func _points(path_name: String, from_end: bool) -> Array[Vector3]:
 	return found
 
 
+# The centre of a footpath may be clear while a player cutting the inside of a
+# hairpin hits a vertical lip. Use the real player and the same stride as the descent.
+func test_both_climbs_can_be_walked_up_to_the_chain() -> void:
+	for lane: String in ["JettyToSummit", "Cottage4ToSummit"]:
+		var route: Array[Vector3] = _points(lane, false)
+		var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.3)
+		await physics_ticks(_runner, 35)
+		for i: int in range(1, route.size()):
+			var reached: bool = await walk_to_3d(_runner, player, route[i], 175, 0.72)
+			assert_bool(reached).override_failure_message(
+					"%s blocked at %s towards %s" % [lane, player.global_position, route[i]]
+					).is_true()
+			if not reached:
+				return
+
+
 func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
 	var route: Array[Vector3] = []
 	route.append_array(_points("Cottage4ToSummit", true))
@@ -74,6 +90,31 @@ func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
 				% [i, route.size(), route[i], player.global_position]).is_true()
 		if not got_there:
 			return
+
+
+# The editor handles cut inside this bend. Follow the dressed steps themselves
+# and skim the low side where the terrain drops below their ends.
+func test_the_jetty_stair_bend_is_walkable_across_its_width() -> void:
+	var path: IslandPath = _world.find_child("JettyToSummit", true, false) as IslandPath
+	var stairs: Curve3D = Curve3D.new()
+	for at: Vector3 in path.line().points:
+		stairs.add_point(at)
+	for offset: float in [0.0, -0.75, 0.90]:
+		var start: Vector3 = stairs.sample_baked(40.0) + Vector3.UP * 0.24
+		var player: Player3D = place_player_3d(_runner, start)
+		player.reset_motion()
+		await physics_ticks(_runner, 20)
+		_runner.simulate_action_press("sprint")
+		for metre: int in range(41, 49):
+			var along: Vector3 = stairs.sample_baked(metre + 0.1) - stairs.sample_baked(metre - 0.1)
+			var goal: Vector3 = stairs.sample_baked(metre) + along.cross(Vector3.UP).normalized() * offset
+			var reached: bool = await walk_to_3d(_runner, player, goal, 60, 0.38)
+			if not reached:
+				_runner.simulate_action_release("sprint")
+				assert_bool(reached).override_failure_message("Stuck %s m along the steps at offset %s, %s" % [
+						metre, offset, player.global_position]).is_true()
+				return
+		_runner.simulate_action_release("sprint")
 
 
 func test_every_mark_the_quest_leans_to_is_in_the_scene() -> void:

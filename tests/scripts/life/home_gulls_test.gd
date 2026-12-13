@@ -132,3 +132,37 @@ func test_a_jetty_gull_flies_off_when_the_boat_comes_near_and_lands_again() -> v
 			break
 	assert_bool(landed[0]).is_true()
 	assert_vector(scared.position).is_equal_approx(spot, CLOSE)
+
+
+func test_post_perches_follow_the_visible_geometry_and_parent_transform() -> void:
+	_jetty.rotation.y = 0.7
+	var fallback: Array[GullPerch] = HomeGulls.jetty_perches(_jetty)
+	var post: Node3D = _jetty.get_node(^"PilePort1") as Node3D
+	var top: Vector3 = post.position + Vector3.UP * 2.0
+	assert_vector(fallback[1].point()).is_equal_approx(
+			_jetty.to_global(top - HomeGulls.REST_OFFSET), CLOSE)
+	var dressing: ThirdPartyModel = ThirdPartyModel.new()
+	dressing.name = "Model"
+	_jetty.add_child(dressing)
+	dressing.model = Node3D.new()
+	dressing.add_child(dressing.model)
+	var painted: Array[GullPerch] = HomeGulls.jetty_perches(_jetty)
+	assert_int(painted.size()).is_equal(fallback.size())
+	assert_vector(painted[1].point()).is_equal_approx(_jetty.to_global(
+			HomeGulls.PILE_CAPS[post.name] - HomeGulls.REST_OFFSET), CLOSE)
+	# An extra pile without a painted equivalent keeps its own support.
+	assert_vector(painted[0].point()).is_equal_approx(fallback[0].point(), CLOSE)
+
+
+
+func test_a_boat_at_the_buoy_tie_up_can_flush_the_gull() -> void:
+	var scene: PackedScene = load("res://scenes/props/home/buoy.tscn") as PackedScene
+	var buoy: Node3D = auto_free(scene.instantiate())
+	add_child(buoy)
+	var gull: Gull = auto_free(Gull.new())
+	add_child(gull)
+	gull.sit_on(HomeGulls.buoy_perches(buoy)[0], FAR_BOAT)
+	var tie_up: Node3D = buoy.get_node(^"TieUp") as Node3D
+	assert_float(gull.position.distance_to(tie_up.global_position)).is_less(Gull.FLEE_RANGE)
+	gull.step(STEP, tie_up.global_position, WindModel.new())
+	assert_bool(gull.is_perched()).is_false()

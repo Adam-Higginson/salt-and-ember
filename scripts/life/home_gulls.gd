@@ -13,13 +13,21 @@ extends Node3D
 ## jetty's end, so nothing circles or hangs further out than that.
 const ISLAND_CENTRE: Vector2 = Vector2(0.0, 70.0)
 const ISLAND_BOUNDS: float = 52.0
-## How high a post stands above its node's origin on the jetty, a cottage's
-## ridge above its origin and a lamp's top, in metres.
-const POST_TOP: float = 1.4
-const RIDGE_HEIGHT: float = 6.4
-const LAMP_TOP: float = 3.05
-## The buoy's top rail, in the buoy's own space.
-const BUOY_RAIL: Vector3 = Vector3(0.0, 4.5, 0.75)
+# Surface points measured in the fitted props' local axes. The painted piles
+# taper in towards the bank and the two cottage types have different ridges.
+const PILE_CAPS: Dictionary[StringName, Vector3] = {
+	&"PilePort1": Vector3(-1.055, 1.608, -4.714),
+	&"PilePort2": Vector3(-1.144, 1.693, -1.819),
+	&"PilePort3": Vector3(-1.014, 1.65, 0.935),
+	&"PilePort4": Vector3(-0.86, 1.627, 3.698),
+	&"PileStarboard1": Vector3(0.819, 1.442, -4.962),
+	&"PileStarboard2": Vector3(1.247, 1.698, -2.14),
+	&"PileStarboard3": Vector3(1.203, 1.688, 0.733),
+	&"PileStarboard4": Vector3(1.094, 1.66, 3.44),
+}
+# The resting gull's belly starts 4 cm above its pivot. Bed it 5 mm into
+# the support so a rounded cap still touches it when the wind turns.
+const REST_OFFSET: Vector3 = Vector3(0.0, 0.045, 0.0)
 
 ## The boat the gulls keep away from.
 @export var boat: Node3D = null
@@ -39,35 +47,57 @@ var gulls: Array[Gull] = []
 var candidates: Array[GullPerch] = []
 
 
-## The posts of [param jetty] (its nodes whose names start with Pile).
+## Keep pile order stable for the seeded flock. Each grey pile is centred
+## on its own origin, halfway up a four-metre cylinder.
 static func jetty_perches(jetty: Node3D) -> Array[GullPerch]:
 	var found: Array[GullPerch] = []
+	var painted: bool = _has_art(jetty)
 	for child: Node in jetty.get_children():
 		var post: Node3D = child as Node3D
-		if post != null and String(post.name).begins_with("Pile"):
-			found.append(GullPerch.make(GullPerch.Kind.JETTY, jetty,
-					post.position + Vector3(0.0, POST_TOP, 0.0)))
+		if post == null or not String(post.name).begins_with("Pile"):
+			continue
+		var top: Vector3 = post.position + Vector3.UP * 2.0
+		if painted and PILE_CAPS.has(post.name):
+			top = PILE_CAPS[post.name]
+		found.append(GullPerch.make(GullPerch.Kind.JETTY, jetty, top - REST_OFFSET))
 	return found
 
 
-## The top rail of [param buoy].
+## Sit on the rim of the float, clear of the ladder. The upper rail is too high
+## for a passing boat to reach the gull's three-dimensional flight trigger.
 static func buoy_perches(buoy: Node3D) -> Array[GullPerch]:
-	return [GullPerch.make(GullPerch.Kind.BUOY, buoy, BUOY_RAIL)] as Array[GullPerch]
+	var rim: Vector3 = Vector3(-1.16, 0.9, 1.36)
+	if _has_art(buoy, ^"Meshy"):
+		rim.y = 1.096
+	return [GullPerch.make(GullPerch.Kind.BUOY, buoy, rim - REST_OFFSET)] as Array[GullPerch]
 
 
-## Two spots along the ridge of [param cottage]'s roof.
+## The family cottage has a transverse ridge. The other five face gable out.
 static func roof_perches(cottage: Node3D) -> Array[GullPerch]:
-	var found: Array[GullPerch] = []
-	for along: float in [-1.4, 1.4]:
-		found.append(GullPerch.make(GullPerch.Kind.ROOF, cottage,
-				Vector3(0.0, RIDGE_HEIGHT, along)))
-	return found
+	var first: Vector3 = Vector3(0.0, 6.4, -1.4)
+	var second: Vector3 = Vector3(0.0, 6.4, 1.4)
+	if _has_art(cottage):
+		if cottage.has_node(^"LanternHook"):
+			first = Vector3(-1.483, 4.563, -0.357)
+			second = Vector3(1.394, 4.551, -0.363)
+		else:
+			first = Vector3(0.1, 5.483, -1.4)
+			second = Vector3(0.031, 5.741, 1.329)
+	return [
+		GullPerch.make(GullPerch.Kind.ROOF, cottage, first - REST_OFFSET),
+		GullPerch.make(GullPerch.Kind.ROOF, cottage, second - REST_OFFSET),
+	] as Array[GullPerch]
 
 
-## The top of [param lamp]'s post.
+## The crown of the lamp post.
 static func lamp_perches(lamp: Node3D) -> Array[GullPerch]:
-	return [GullPerch.make(GullPerch.Kind.LAMP, lamp, Vector3(0.0, LAMP_TOP, 0.0))] \
-			as Array[GullPerch]
+	var crown: Vector3 = Vector3.UP * (3.076 if _has_art(lamp) else 3.0)
+	return [GullPerch.make(GullPerch.Kind.LAMP, lamp, crown - REST_OFFSET)] as Array[GullPerch]
+
+
+static func _has_art(anchor: Node3D, path: NodePath = ^"Model") -> bool:
+	var dressing: ThirdPartyModel = anchor.get_node_or_null(path) as ThirdPartyModel
+	return dressing != null and dressing.model != null
 
 
 ## Whether [param at] is inside the island's bounds (x, z), as a gull must be.

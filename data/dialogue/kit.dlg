@@ -1,0 +1,92 @@
+~ start
+? home_first_watch and home_watch_agreed
+-> nets
+? home_stew and home_reported
+-> landing
+? home_help_kit and not home_reported
+-> helped
+? home_notice and not home_reported
+-> offer
+-> ordinary
+
+~ offer
+kit: Dad wants his brother's coat on the end post. The welcome flags go there too.
+- (Leave a gap between the flags) -> assist
+- (Maybe later) -> ordinary
+
+~ assist
+? home_first_watch
+-> hands
+narrator: Kit knots a flag either side of the coat. Its empty sleeves lift in the breeze.
+set home_help_kit
+? home_helped
+set home_welcome
+set home_helped
+-> helped
+
+~ hands
+set home_hands = 1
+-> END
+
+~ finished
+narrator: Kit tugs the knots. The coat lifts its empty sleeves in the breeze.
+-> helped
+
+~ helped
+kit: See the gap? A sailor could pick that coat out from a mile away.
+? home_welcome
+kit: Let Nell know we're ready. She's by the jetty.
+-> END
+
+~ ordinary
+? job_crabs == 3
+-> later
+kit: Dad put his brother's coat out again. Every ship that comes in.
+kit: I mend the lining every winter. Don't tell him.
+-> END
+
+~ later
+kit: Thanks for helping Dad. He can watch the ships from here now.
+kit: I haven't the heart to tell him how old my uncle would be.
+-> END
+
+~ landing
+? home_help_kit
+kit: Dad's still looking through that gap we left between the flags.
+? else
+kit: Dad's been counting them off the gangplank.
+kit: I told him the last one's ashore. He said he'd wait a bit.
+-> END
+
+~ nets
+? home_net_clear
+-> freed
+? home_net_started
+-> lesson
+kit: See what's caught in Dad's net? That's a shore crab. It was blue this morning.
+kit: Now there's fog coming out of its mouth.
+-> lesson
+
+~ lesson
+kit: The net holds it back when it snaps. Cut the knot under its chin when it goes slack.
+- (I'll try it.) -> try_net
+- (Give me a hand.) -> help_net
+
+~ try_net
+kit: Here, borrow my knife. Just the knot, mind.
+kit: Hold Q or LT to focus. When the claws rise, press E or X to dodge.
+kit: Step close when it sags. Tap F or B to strike. Let go of focus to talk to me again.
+set home_net_started
+-> END
+
+~ help_net
+kit: You keep the net taut. I'll get the knot.
+set home_net_help
+set home_net_started
+set home_net_clear
+-> freed
+
+~ freed
+kit: Blue again. Did you see where the fog went? Straight out to sea. Against the wind.
+kit: Your twin's at the cottage with the music box. Go on. I'll stay with Dad.
+-> END

@@ -17,6 +17,9 @@ extends SkeletonModifier3D
 ## ([code]_l[/code]).
 const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 
+## Blender poses use local offsets from each humanoid bone's rest rotation.
+const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
+
 ## The bones of the arm, from the shoulder out: upper arm, forearm, hand.
 @export var upper_bone: StringName = &"upperarm_l"
 @export var lower_bone: StringName = &"lowerarm_l"
@@ -73,6 +76,7 @@ const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 @export_range(0.0, 1.0) var relaxed_grip: float = 0.0
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
+var _fingers: Dictionary[int, Quaternion] = {}
 
 
 func _process_modification() -> void:
@@ -101,9 +105,30 @@ func _process_modification() -> void:
 	if grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
 				finger_names)
+	elif not _fingers.is_empty():
+		for bone: int in _fingers:
+			var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+			skeleton.set_bone_pose_rotation(bone, rest * _fingers[bone])
 	elif relaxed_grip > 0.0:
 		close_hand(skeleton, side, relaxed_grip * finger_curl, relaxed_grip * thumb_curl,
 				curl_axis, thumb_axis, finger_names, true)
+
+
+## Blend once per gameplay frame. Skeleton modifiers can run several times per frame.
+func shape_hand(skeleton: Skeleton3D, shape: StringName, delta: float) -> void:
+	if shape == &"":
+		_fingers.clear()
+		return
+	var clip: Animation = LAYERS.get_animation(shape)
+	var blend: float = 1.0 - exp(-32.0 * delta)
+	for track: int in clip.get_track_count():
+		var name_in_rig: String = clip.track_get_path(track).get_concatenated_subnames()
+		var bone: int = skeleton.find_bone(name_in_rig)
+		if bone < 0:
+			continue
+		var target_pose: Quaternion = clip.rotation_track_interpolate(track, 0.0)
+		var previous: Quaternion = _fingers.get(bone, target_pose)
+		_fingers[bone] = previous.slerp(target_pose, blend)
 
 
 ## Bends every joint of the fingers on [param hand_side] by

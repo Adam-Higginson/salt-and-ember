@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="Dark"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="Iron"]
+
+[sub_resource type="BoxMesh" id="Block"]
+size = Vector3(1, 1, 1)
+
+[node name="CreelArm" type="Node3D"]
+editor_description = "Bolted to the end beam of the jetty. This stays in place when the fisherman hauls his creel."
+
+[node name="LandingArm" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.125, 0, 0, 0, 0.135, 0, 0, 0, 1.01, 0, 0, 0.34)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Shoe" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.117, 0, 0, 0, 0.245, 0, 0, 0, 0.34, 0, -0.181, 0.654)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Knee" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.096, 0, 0, 0, 0.087049, -0.178942, 0, 0.058715, 0.265292, 0, -0.149, 0.421)
+material_override = ExtResource("Dark")
+mesh = SubResource("Block")
+
+[node name="Strap" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.137, 0, 0, 0, 0.148, 0, 0, 0, 0.052, 0, 0, 0.624)
+material_override = ExtResource("Iron")
+mesh = SubResource("Block")
+
+[node name="Nose" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.134, 0, 0, 0, 0.142, 0, 0, 0, 0.07, 0, 0, -0.128)
+material_override = ExtResource("Iron")
+mesh = SubResource("Block")
+
+[node name="HeelStrap" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.136, 0, 0, 0, 0.148, 0, 0, 0, 0.041, 0, 0, 0.78)
+material_override = ExtResource("Iron")
+mesh = SubResource("Block")
+
+[node name="Pin" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.042, 0, 0, 0, 0.031, 0, 0, 0, 0.036, 0, 0.08, 0.624)
+material_override = ExtResource("Iron")
+mesh = SubResource("Block")
+
+[node name="HeelPin" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.042, 0, 0, 0, 0.031, 0, 0, 0, 0.036, 0, 0.08, 0.78)
+material_override = ExtResource("Iron")
+mesh = SubResource("Block")

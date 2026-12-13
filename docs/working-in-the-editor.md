@@ -610,6 +610,7 @@ twin: Evening.                   someone speaks
 @mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral
                                  (or auto); how strongly (0 to 1); seconds to get there
 @gaze twin player 0.2            the eyes look at someone, a mark, or ahead
+@watch twin player 0.8 0.5      turn the head towards a person or a mark
 @blink twin                      a blink
 @break row 20.0                  the chain breaking (#229): hum_off, alarm, chain_falls,
                                  twin_runs, row, look_back, fog and end, each
@@ -650,6 +651,10 @@ set home_fish                    set a flag
 ### Faces: mood, gaze and blink
 
 `@mood`, `@gaze` and `@blink` move a face next to the body's `@anim`: `@anim heron Sitting_Idle loop` then `@mood heron worried 0.6 0.4` and `@gaze heron player`. They work the same on a painted face and on a blend-shape face (a VRoid head), because both answer to one interface.
+
+Use `@watch who target [amount] [seconds]` to turn the head. Use `@gaze` for the eyes. For example, after `@walk twin cine_stand`, try `@gaze twin player 0.2` and `@watch twin player 0.8 0.5`. The eyes reach the player first. The head follows over half a second, keeping some of the animated pose. Amount runs from 0 (the clip’s pose) to 1 (full turn within the rig’s limits). Defaults are 0.8 and 0.45 seconds. Use a mark at eye height to look out to sea.
+
+Watching pauses an islander’s routine. Use `@home twin` to clear the turn and return the twin to their routine. A new walk or send clears the head pose too, so put the watch after the walk. The player’s pose clears on cutscene cleanup, including a skip.
 
 - **The moods:** `smile`, `worried`, `angry`, `surprised`, `sad`, `neutral` (a held calm face) and `auto` (back to what the character is doing). The first number is how strongly, 0 to 1; the second is seconds to arrive. Leave both off for full strength at the face's own pace.
 - **Gaze:** a person (`player`, a crewmate), a mark, or `ahead`. The eyes keep following a person who moves. `@face` still turns the body; the eyes only go so far, so use both for a big turn.
@@ -854,6 +859,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
 - Direct: **Live** can't know about a move that ended before you first opened **Direct** in that run.
+- Head direction requires a character model with a movable head. Check `@watch` in the running scene. Check For Problems flags unknown performers and targets. A mark takes precedence over a person with the same name. Use `ahead` only with `@gaze` unless you have a mark with that name. End an islander’s direction with `@home` even if the camera has moved away.
 - Faces: `@mood`, `@gaze` and `@blink` have no preview in Direct yet: see them by playing the scene or in the rehearsal room. Only blend-shape (VRoid) characters get a face by themselves; a painted face has to be given one.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.

@@ -21,8 +21,8 @@ render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
-uniform vec4 shallow_colour : source_color = vec4(0.42, 0.55, 0.88, 1.0);
-uniform vec4 deep_colour : source_color = vec4(0.24, 0.31, 0.74, 1.0);
+uniform vec4 shallow_colour : source_color = vec4(0.39, 0.72, 0.70, 1.0);
+uniform vec4 deep_colour : source_color = vec4(0.13, 0.42, 0.49, 1.0);
 uniform vec4 foam_colour : source_color = vec4(0.94, 0.97, 0.98, 1.0);
 // The sky the surface mirrors, added where you look along it.
 uniform vec4 sky_colour : source_color = vec4(0.72, 0.62, 0.86, 1.0);
@@ -34,13 +34,14 @@ uniform float fall_speed = 3.2;
 uniform float full_depth = 0.3;
 uniform float foam_depth = 0.035;
 // How strongly the water's own colour covers the bed at full depth.
-uniform float opacity : hint_range(0.0, 1.0) = 0.93;
+uniform float opacity : hint_range(0.0, 1.0) = 0.81;
 // The ripples: how many span a metre across and along, how much they tilt
 // the surface, and how far they bend the bed seen through them.
 uniform vec2 ripple_scale = vec2(5.0, 1.7);
-uniform float ripple_strength : hint_range(0.0, 1.0) = 0.18;
+uniform float ripple_strength : hint_range(0.0, 1.0) = 0.11;
 uniform float refraction : hint_range(0.0, 0.1) = 0.008;
 
+varying float sheet;
 varying float steep;
 varying float churn;
 varying float shows;
@@ -81,21 +82,53 @@ float distance_behind(vec2 screen, mat4 inverse_projection) {
 }
 
 
+// Short local reflections only. Keep the sky at screen edges and where
+// the depth buffer contains no bank, tree or building along the ray.
+vec3 river_reflection(vec3 origin, vec3 ray, mat4 projection, mat4 inv_projection) {
+	vec3 sky = sky_colour.rgb;
+	float previous = 0.0;
+	for (int i = 1; i <= 12; i++) {
+		float reach = 0.06 * float(i * i);
+		vec3 at = origin + ray * reach;
+		if (at.z > -0.08) { break; }
+		vec4 clip = projection * vec4(at, 1.0);
+		vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+		vec2 margin = min(uv, 1.0 - uv);
+		float edge = smoothstep(0.0, 0.09, min(margin.x, margin.y));
+		if (edge <= 0.0) { break; }
+		float gap = -at.z - distance_behind(uv, inv_projection);
+		if (gap > 0.0 && previous < 0.0) {
+			float weight = edge * (1.0 - smoothstep(0.12, 1.1, gap));
+			return mix(sky, textureLod(screen_texture, uv, 1.7).rgb, weight);
+		}
+		previous = gap;
+	}
+	return sky;
+}
+
+
 void vertex() {
+	sheet = COLOR.b;
 	steep = COLOR.r;
 	churn = COLOR.g;
 	shows = COLOR.a;
+	// Small travelling folds on the curtains. Pools and ford stones stay level.
+	float fold = sin(UV.x * 29.0 + UV.y * 1.4 - TIME * 4.3);
+	VERTEX += cross(NORMAL, TANGENT) * (0.048 * fold * sheet);
 }
 
 
 void fragment() {
-	float speed = mix(flow_speed, fall_speed, steep);
-	float slide = TIME * speed;
-	float here = flow(UV, slide);
+	float slide = TIME * flow_speed;
+	// UV2 carries the sideways bend and lee of each stone, in course space.
+	vec2 current = UV;
+	current.x += UV2.x + 0.019 * sin(UV.y * 3.5 - slide * 3.1);
+	current.y += 0.39 * abs(UV.x - 0.5) + 0.12 * sin(UV.x * 8.0 + UV.y);
+	float here = flow(current, slide);
 	// The surface's tilt from the ripples: how the streaks change across and
 	// along.
-	float across = flow(UV + vec2(0.04, 0.0), slide) - here;
-	float along = flow(UV + vec2(0.0, 0.08), slide) - here;
+	float across = flow(current + vec2(0.04, 0.0), slide) - here;
+	float along = flow(current + vec2(0.0, 0.08), slide) - here;
 	vec2 tilt = vec2(across, along) * ripple_strength * 6.0;
 	NORMAL = normalize(NORMAL + TANGENT * tilt.x + BINORMAL * tilt.y);
 
@@ -111,6 +144,11 @@ void fragment() {
 	vec3 bed = textureLod(screen_texture, bent, 0.0).rgb;
 
 	float depth = smoothstep(0.0, full_depth, thick);
+	// Thin, wandering sunlit lines only on submerged, shallow stone.
+	vec2 pool = current * vec2(7.5, 2.7);
+	float caustic = abs(noise(pool + TIME * 0.27) - noise(pool.yx - TIME * 0.21));
+	float line = 1.0 - smoothstep(0.012, 0.06, caustic);
+	bed += line * vec3(0.33, 0.43, 0.28) * (1.0 - steep) * (1.0 - 0.7 * depth);
 	vec3 colour = mix(shallow_colour.rgb, deep_colour.rgb, depth);
 	// Brighter along the streaks' crests.
 	// A pool is calm: only faint lighter lines drawn along the flow.
@@ -120,32 +158,58 @@ void fragment() {
 	// fast. At its foot: boiling white that breaks into drifting patches.
 	// And a broken line of foam wherever the water is thin against a bank
 	// or a stone.
+	slide = TIME * fall_speed;
 	float streaks = noise(vec2(UV.x * 16.0, (UV.y - slide) * 0.8)) * 0.65
 			+ noise(vec2(UV.x * 31.0 + 3.0, (UV.y - slide * 1.3) * 1.7)) * 0.35;
-	float fall_foam = steep * mix(0.7, 1.0, smoothstep(0.3, 0.7, streaks));
+	float threads = noise(vec2(UV.x * 39.0, UV.y * 0.19 - TIME * 0.53));
+	float filaments = smoothstep(0.39, 0.68, streaks * 0.64 + threads * 0.36);
+	float fold_wave = sin(UV.y * 2.4 - TIME * 6.0 + UV.x * 18.0);
+	float runnel = noise(vec2(UV.x * 10.8 + 0.3 * fold_wave, UV.y * 0.09 - TIME * 0.24));
+	float highlights = smoothstep(0.48, 0.67, streaks * 0.36 + runnel * 0.64);
+	float fall_foam = steep * (0.14 + 0.49 * filaments + 0.36 * highlights);
+	colour = mix(colour, vec3(0.085, 0.34, 0.40), sheet * 0.83);
 	float patches = noise(vec2(UV.x * 4.5, (UV.y - slide * 0.35) * 3.2)) * 0.6 + here * 0.5;
-	float churn_foam = smoothstep(1.0 - churn * 0.95, 1.15 - churn * 0.75, patches + churn * 0.45);
-	float contact = smoothstep(foam_depth, 0.0, thick)
+	float churn_foam = smoothstep(1.0 - churn * 0.65, 1.15 - churn * 0.40, patches);
+	float contact = (1.0 - smoothstep(0.0, foam_depth, thick))
 			* smoothstep(0.3, 0.6, noise(vec2(UV.x * 6.0, (UV.y - slide * 0.5) * 4.0)));
 	// White only where the water breaks: over a lip, down a fall and where
 	// it strikes the pool below; barely a thread of it along the banks.
-	float foam = clamp(max(max(fall_foam, churn_foam), contact * 0.3), 0.0, 1.0);
+	float eddy = smoothstep(0.51, 0.65, patches) * UV2.y;
+	contact = max(contact, 0.89 * eddy);
+	float rim = smoothstep(0.46, 0.58, here) * (1.0 - smoothstep(0.03, 0.13, thick));
+	float froth = smoothstep(0.46, 0.70, patches + 0.12 * here) * churn * 0.84;
+	churn_foam = max(churn_foam, froth);
+	float foam = clamp(max(max(fall_foam, churn_foam), max(contact * 0.84, rim * 0.47)), 0.0, 1.0);
 	// A fall's white has the water's blue in the shadows between its streaks.
 	vec3 white = mix(foam_colour.rgb, mix(shallow_colour.rgb, foam_colour.rgb, 0.45),
 			steep * (1.0 - smoothstep(0.3, 0.75, streaks)));
 
 	// The sky, mirrored where you look along the water.
 	float glance = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	colour = mix(colour, sky_colour.rgb, glance * 0.3);
+	vec3 reflected = sky_colour.rgb;
+	if (steep < 0.08 && glance > 0.015) {
+		reflected = river_reflection(VERTEX, reflect(-VIEW, NORMAL),
+				PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+	}
+	float silver = smoothstep(0.67, 0.75, here) * smoothstep(0.04, 0.46, glance);
+	float mirror = (1.0 - steep) * (0.56 * glance + 0.13 * silver);
+	colour += vec3(0.15, 0.17, 0.16) * silver;
 	colour = mix(colour, white, foam);
 
 	// The water's own colour over the bed, by how deep it is; the bed is put
 	// through as light, so the sun isn't laid on it twice.
 	float cover = clamp(max(opacity * mix(0.72, 1.0, depth), foam), 0.0, 1.0);
-	ALBEDO = colour * cover;
-	EMISSION = bed * (1.0 - cover);
+	mirror *= 1.0 - foam;
+	ALBEDO = colour * cover * (1.0 - 0.34 * sheet) * (1.0 - mirror);
+	EMISSION = bed * (1.0 - cover) * (1.0 - mirror) + colour * sheet * 0.22;
+	EMISSION += reflected * mirror + vec3(0.14, 0.18, 0.19) * foam;
 	ROUGHNESS = mix(0.05, 0.6, foam);
 	SPECULAR = 0.6 * cover;
 	// Thinning to nothing at its very edge.
 	ALPHA = clamp(smoothstep(0.0, 0.05, thick) * shows, 0.0, 1.0);
+	float fringe = smoothstep(0.32, 0.50, abs(UV.x - 0.5));
+	float split = smoothstep(0.10, 0.31, 0.55 * streaks + 0.45 * runnel - fringe * 0.45);
+	float seam = smoothstep(0.027, 0.085, abs(UV.x - 0.27 + 0.034 * fold_wave));
+	split *= mix(0.15 + 0.48 * highlights, 1.0, seam);
+	ALPHA *= mix(1.0, (0.64 + filaments * 0.36) * split, sheet);
 }

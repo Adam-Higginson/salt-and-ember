@@ -63,10 +63,11 @@ void vertex() {
 	// Free at the tip, pinned at the string; the curve (squared) keeps the
 	// hem swinging more than the middle.
 	float free_end = UV.y * UV.y;
-	float push = (0.35 + 0.65 * (0.5 + 0.5 * wave)) * min(wind, 1.5) * (1.0 + 0.5 * wind_gust);
+	float gust = smoothstep(0.28, 0.9, wind_gust);
+	float push = (0.24 + 0.76 * (0.5 + 0.5 * wave)) * min(wind, 1.5) * (0.92 + 0.78 * gust);
 	vec2 downwind = wind_direction * swing_metres * push * free_end;
 	// A flag lifts a little as it swings (the cloth is of fixed length).
-	float lift = length(downwind) * 0.35;
+	float lift = length(downwind) * (0.28 + 0.27 * gust);
 	// Across the wind, a flutter that is quicker at the tip.
 	vec2 across_dir = vec2(-wind_direction.y, wind_direction.x);
 	float flick = sin(TIME * (5.0 + 3.0 * wind) + phase * 1.7 + v_rand * 6.0) * flutter_metres

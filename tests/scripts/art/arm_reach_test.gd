@@ -168,6 +168,50 @@ func test_a_grip_finds_fingers_by_the_names_the_skeleton_gives_them() -> void:
 	assert_float(other.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.0, 0.001)
 
 
+func test_a_handle_grip_does_not_stack_on_partly_closed_fingers() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	_add_fingers(skeleton, CharacterModel.PROFILE_FINGERS)
+	var arm: ArmReach = ArmReach.new()
+	skeleton.add_child(arm)
+	var middle: int = skeleton.find_bone("LeftMiddleIntermediate")
+	var tip: int = skeleton.find_bone("LeftMiddleDistal")
+	var other: int = skeleton.find_bone("RightMiddleIntermediate")
+	skeleton.set_bone_pose_rotation(middle, Quaternion(Vector3.RIGHT, 1.2))
+	arm.shape_hand(skeleton, &"pan", 0.016)
+	arm._process_modification()
+	var first: Quaternion = skeleton.get_bone_pose_rotation(middle)
+	arm.shape_hand(skeleton, &"pan", 0.016)
+	arm._process_modification()
+	assert_float(first.angle_to(skeleton.get_bone_pose_rotation(middle))).is_less(0.001)
+	assert_float(first.angle_to(Quaternion.IDENTITY)).is_less(PI / 2.0)
+	assert_float(skeleton.get_bone_pose_rotation(tip).angle_to(Quaternion.IDENTITY)) \
+			.is_less(first.angle_to(Quaternion.IDENTITY))
+	assert_float(skeleton.get_bone_pose_rotation(other).angle_to(Quaternion.IDENTITY)) \
+			.is_less(0.001)
+
+
+func test_tool_switch_blends_then_releases_for_an_authored_gesture() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	_add_fingers(skeleton, CharacterModel.PROFILE_FINGERS)
+	var arm: ArmReach = ArmReach.new()
+	skeleton.add_child(arm)
+	var joint: int = skeleton.find_bone("RightIndexProximal")
+	arm.shape_hand(skeleton, &"rest_Right", 0.016)
+	arm._process_modification()
+	var start: Quaternion = skeleton.get_bone_pose_rotation(joint)
+	arm.shape_hand(skeleton, &"knife", 0.016)
+	arm._process_modification()
+	var partial: float = start.angle_to(skeleton.get_bone_pose_rotation(joint))
+	arm.shape_hand(skeleton, &"knife", 0.5)
+	arm._process_modification()
+	assert_float(partial).is_greater(0.01)
+	assert_float(partial).is_less(start.angle_to(skeleton.get_bone_pose_rotation(joint)))
+	arm.shape_hand(skeleton, &"", 0.016)
+	skeleton.reset_bone_poses()
+	arm._process_modification()
+	assert_float(skeleton.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)).is_less(0.001)
+
+
 func test_a_relaxed_hand_leaves_fingers_the_animation_has_moved() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	_add_fingers(skeleton)

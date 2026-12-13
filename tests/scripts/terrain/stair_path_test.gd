@@ -51,8 +51,8 @@ func _steps(path: IslandPath) -> Array[Transform3D]:
 	return found
 
 
-func test_there_are_six_paths_and_none_is_steeper_than_stairs() -> void:
-	assert_int(_paths().size()).is_equal(6)
+func test_no_path_is_steeper_than_stairs() -> void:
+	assert_int(_paths().size()).is_equal(9)
 	for path: IslandPath in _paths():
 		var points: PackedVector3Array = path.world_points()
 		for i: int in points.size() - 1:
@@ -62,6 +62,19 @@ func test_there_are_six_paths_and_none_is_steeper_than_stairs() -> void:
 			assert_float(degrees).override_failure_message(
 					"%s climbs at %.0f degrees at %s" % [path.name, degrees, points[i]]) \
 					.is_less_equal(STEEPEST)
+
+
+func test_household_walks_branch_from_the_lane_and_reach_the_beds_and_supper() -> void:
+	var lane: IslandPath = _island.get_node(^"Lines/Paths/Cottage2ToCottage4") as IslandPath
+	var herbs: IslandPath = _island.get_node(^"Lines/Paths/HerbWalk") as IslandPath
+	var supper: IslandPath = _island.get_node(^"Lines/Paths/SupperWalk") as IslandPath
+	assert_float(herbs.world_points()[0].distance_to(lane.world_points()[0])).is_less(0.01)
+	assert_float(supper.world_points()[0].distance_to(lane.world_points()[-1])).is_less(0.01)
+	assert_int(herbs.line().steps.size()).is_zero()
+	var bed_edge: Vector3 = Vector3(26.15, 9.83, 37.0)
+	var chair: Node3D = _island.get_node(^"Cottage4/SupperSetting") as Node3D
+	assert_float(herbs.world_points()[-1].distance_to(bed_edge)).is_less(1.7)
+	assert_float(supper.world_points()[-1].distance_to(chair.global_position)).is_less(1.0)
 
 
 func test_the_main_path_runs_from_the_jetty_to_the_summit() -> void:
