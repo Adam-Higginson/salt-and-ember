@@ -270,8 +270,13 @@ void fragment() {
 			// Never from something near: a lamp post against the sky keeps its line.
 			float there = smoothstep(paint_far_start, paint_far_end,
 					-view_position(brush_at + move, INV_PROJECTION_MATRIX).z);
-			brush_at += move * min(here, there);
-			taken_at = brush_at;
+			// Only round things, where this spot or the one it takes from is one:
+			// sky moved onto sky would push the clouds about.
+			if (texture(depth_texture, SCREEN_UV).r > 0.0
+					|| texture(depth_texture, brush_at + move).r > 0.0) {
+				brush_at += move * min(here, there);
+				taken_at = brush_at;
+			}
 			// Only things, never the sky (its depth is exactly 0).
 			if (texture(depth_texture, taken_at).r > 0.0) {
 				far_things = min(here, there);
