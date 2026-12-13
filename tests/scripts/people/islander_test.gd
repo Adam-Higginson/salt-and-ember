@@ -321,7 +321,7 @@ func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
 				"%s's cast file hasn't got %s" % [node_name, clip]).is_greater(0.0)
 
 
-func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_not() -> void:
+func test_island_cast_has_faces_and_matching_clips_when_installed() -> void:
 	# The test base turns the pack files off; these need the real characters.
 	CharacterModel.packs_enabled = true
 	var world: Node3D = _world()
@@ -329,7 +329,10 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 	world.add_child(islanders)
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	await physics_ticks(runner, 2)
-	for node_name: String in ["Fisherman", "BellRinger"]:
+	for node_name: String in ["Fisherman", "Gardener", "BellRinger", "Neighbours/Nell",
+			"Neighbours/Kit", "Neighbours/Fern", "Neighbours/May", "Neighbours/Len",
+			"Neighbours/Tess", "Neighbours/Mara", "Neighbours/Sol", "Neighbours/Otis",
+			"Neighbours/Ada", "Neighbours/Dot", "Neighbours/Ash"]:
 		var cast: CharacterModel = islanders.get_node(node_name + "/Model/Character") as CharacterModel
 		assert_object(cast.parts_override).is_not_null()
 		assert_object((islanders.get_node(node_name + "/Animator") as CrewAnimator).character).is_same(cast)
@@ -341,8 +344,8 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 		assert_object(face).is_not_null()
 		# The cue @mood <who> smile finds this face and it can wear it.
 		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
-	assert_object(islanders.get_node_or_null("Gardener/Model/Character")).is_null()
-	assert_object(FacePerformer.of(islanders.get_node("Gardener"))).is_null()
+		assert_float(cast.stride_speed()).is_greater(0.0)
+		assert_float(cast.clip_length(&"Idle")).is_greater(0.0)
 
 
 func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
@@ -357,7 +360,7 @@ func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
 	if cast.character == null:
 		return
 	var animator: CrewAnimator = islanders.get_node("Fisherman/Animator") as CrewAnimator
-	assert_str(cast.idle_animation).is_equal(&"Idle_03")
+	assert_str(cast.idle_animation).is_equal(&"Idle")
 	animator.hear_line(animator.crewmate.person)
 	assert_bool(cast.is_directed()).is_true()
 	assert_str(cast.current_clip()).is_equal(animator.animation)

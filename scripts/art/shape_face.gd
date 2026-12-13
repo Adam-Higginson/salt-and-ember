@@ -16,6 +16,7 @@ const MOODS: Dictionary[StringName, StringName] = {
 }
 ## The shape that shuts the eyes.
 const BLINK_SHAPE: StringName = &"Fcl_EYE_Close"
+const SPEECH_SHAPE: StringName = &"Fcl_MTH_A"
 ## Moods that shut or narrow the eyes themselves: a blink on top would
 ## push the lids through the cheek, so it's held back by the mood's weight.
 const EYES_OWN: Array[StringName] = [&"joy", &"fun"]
@@ -77,6 +78,9 @@ var _next_gaze: float = 1.0
 var _rig: Skeleton3D = null
 var _meshes: Array[MeshInstance3D] = []
 var _shapes: Array[Dictionary] = []
+var _mouth: float = 0.0
+var _opening: float = 0.0
+var _voicing: bool = false
 
 
 func _init() -> void:
@@ -226,6 +230,8 @@ static func strength_for(pose: CharacterModel.Pose, holding_up: bool) -> float:
 ## Moves the numbers on by [param delta] seconds: [param mood] eases towards
 ## [param weight] and every other mood away, and the blinks come and go.
 func advance(delta: float, mood: StringName, weight: float) -> void:
+	_mouth = move_toward(_mouth, _opening, delta * 9.0)
+	_opening = move_toward(_opening, 0.0, delta * 5.5)
 	# A timed cue describes the whole gesture, even for a half-smile or
 	# when another cue interrupts it. Keep spontaneous reactions rate-based.
 	var timed: bool = _mood_time >= 0.0
@@ -282,6 +288,15 @@ func blink_weight() -> float:
 	return lid * (1.0 - own)
 
 
+## Open on vowels, then relax through the consonants and pauses between words.
+func speak_letter(letter: String) -> void:
+	if letter.to_lower() in ["a", "e", "i", "o", "u", "y"]:
+		_voicing = true
+		_opening = 0.82
+	elif letter.to_lower() in ["b", "m", "p", " "]:
+		_opening = 0.0
+
+
 # The meshes with the face's shapes, looked for again when the character is rebuilt.
 func _find_face() -> void:
 	if model.skeleton == _rig and (_rig == null or not _meshes.is_empty()):
@@ -296,7 +311,7 @@ func _find_face() -> void:
 		if mesh_node == null or not mesh_node.mesh is ArrayMesh:
 			continue
 		var found: Dictionary[StringName, int] = {}
-		for shape: StringName in MOODS.values() + [BLINK_SHAPE]:
+		for shape: StringName in MOODS.values() + [BLINK_SHAPE, SPEECH_SHAPE]:
 			var index: int = mesh_node.find_blend_shape_by_name(shape)
 			if index >= 0:
 				found[shape] = index
@@ -317,6 +332,10 @@ func _show() -> void:
 				mesh_node.set_blend_shape_value(found[MOODS[mood]], weights[mood])
 		if found.has(BLINK_SHAPE):
 			mesh_node.set_blend_shape_value(found[BLINK_SHAPE], blink_weight())
+		if _voicing and found.has(SPEECH_SHAPE):
+			mesh_node.set_blend_shape_value(found[SPEECH_SHAPE], _mouth)
+	if _mouth == 0.0 and _opening == 0.0:
+		_voicing = false
 	if _rig == null or _meshes.is_empty():
 		return
 	for bone_name: StringName in EYE_BONES:

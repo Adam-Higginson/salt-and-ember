@@ -156,6 +156,11 @@ func hear_start(partner: Crewmate) -> void:
 ## particular.
 func hear_line(speaker: Person) -> void:
 	if _is_them(speaker):
+		if character != null and character.parts_override != null \
+				and not character.parts_override.twin_detail:
+			var talk: Conversation = Conversation.find(self)
+			if talk != null and talk.box != null and not talk.box.letter_typed.is_connected(_letter):
+				talk.box.letter_typed.connect(_letter)
 		_involved = true
 		_lines += 1
 		_set_mood(Mood.TALK)
@@ -174,6 +179,14 @@ func hear_end() -> void:
 	_involved = false
 	_lines = 0
 	_set_mood(Mood.IDLE)
+
+
+func _letter(letter: String) -> void:
+	if _talk_mood != Mood.TALK or not is_instance_valid(character):
+		return
+	var face: ShapeFace = character.get_node_or_null(^"Face") as ShapeFace
+	if face != null:
+		face.speak_letter(letter)
 
 
 func _is_them(speaker: Person) -> bool:
