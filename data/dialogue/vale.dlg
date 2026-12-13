@@ -14,19 +14,25 @@ kit: Dad. That's everyone. Come and sit by me.
 nell: Up on the porch, Vale. Give Ada a wave.
 ? home_help_mara
 nell: Vale, was that your boat knocking? They felt it up at the tower.
+@mood vale smile 0.26 0.45
 vale: My gran's gran came out on the last boat. A hundred and seventeen years ago today.
+@mood vale neutral 1 0.48
 vale: Every year we sail back to the harbour mouth. We light our lamps and ask if anyone needs bringing out.
+@mood vale worried 0.55 0.4
 vale: This spring somebody said yes.
 - (What did they say?) -> answer
 - (Are you going back for them?) -> crossing
 
 ~ answer
 vale: They gave us the old harbour signal. Then they started sending names.
+@mood vale sad 0.64 0.46
 vale: We ran out of paper.
 -> crossing
 
 ~ crossing
+@mood vale neutral 1 0.36
 vale: We're going to take back the harbour. Once we have a quay we can bring them off in daylight.
+@mood vale auto
 vale: I need a cook, a pilot and six hands. Who's coming?
 ? home_crossing_reply == 1
 twin: We've packed. Well, nearly.
@@ -37,7 +43,9 @@ twin: Could we help from here? We're having breakfast up the hill tomorrow.
 ? not home_crossing_reply
 twin: Do chain-tenders count?
 narrator: Your twin stands on the thick end of the mooring rope.
+@mood vale smile 0.45 0.24
 vale: Both of you. Feet flat, please.
+@mood vale auto
 vale: Too young for the crossing. But we do need someone who knows your light.
 - (We tend it every evening.) -> test
 - (Why our light?) -> why
@@ -48,7 +56,9 @@ vale: In fog we steer by the last beacon we can hear. Tomorrow that'll be yours.
 
 ~ test
 vale: A test before we sail. Light the beacon. Line up the brass ring with my mast and send the signal.
+@mood vale worried 0.48 0.5
 vale: One white light, from the lead ship. Then straight home. Ask Nell first.
+@mood vale auto
 set home_roll_read
 -> END
 

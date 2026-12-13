@@ -9,7 +9,9 @@
 -> letter
 ? home_asked
 -> later
+@mood nell smile 0.36 0.35
 nell: Your twin's been up at the hideout since breakfast. Something about a flag.
+@mood nell auto
 nell: Have a look through the glass. Tell me what you see.
 -> END
 
@@ -19,9 +21,13 @@ nell: If it's a white arch on blue, come straight back to me.
 -> END
 
 ~ letter
+@mood nell surprised 0.38 0.24
 nell: A white arch on blue? That's them. Listen to this.
+@mood nell worried 0.74 0.48
 nell: “Volunteers for the mainland crossing. One cook, one pilot and six hands.”
+@mood nell smile 0.58 0.36
 nell: Your twin asked if four small hands would count as two.
+@mood nell auto
 set home_notice
 -> help
 
@@ -33,6 +39,17 @@ nell: One more will do. Then come and tell me.
 -> END
 
 ~ report
+? home_help_kit and home_help_fern and home_help_may and home_help_tess and home_help_mara
+-> ready
+nell: Shall I call everyone in? Once they sit down to supper, we'll never get them up again.
+- (We're ready.) -> ready
+- (Let me help another family first.) -> more
+
+~ more
+nell: Off you go. I'll save you a seat.
+-> END
+
+~ ready
 nell: All ready? Good. I was beginning to think I'd have to make a speech.
 ? home_help_kit
 nell: I see Tom's put that coat out again.
@@ -63,7 +80,9 @@ nell: Go and see Officer Vale. Blue coat, down on the jetty.
 -> END
 
 ~ permission
+@mood nell smile 0.4 0.28
 nell: Vale says you're both too young to sign. I could've saved you the walk.
+@mood nell auto
 nell: That buoy's been yours since you could row. You can do the beacon test if you like.
 nell: Shall I tell Vale you'll take the boat out?
 - (Yes. I'll do the test.) -> accept
@@ -85,7 +104,9 @@ set home_watch_agreed
 ? home_first_watch and not home_bell_song
 -> tower
 nell: Thank you, chain-tender. Take your boat out to the buoy and light the beacon.
+@mood nell worried 0.48 0.52
 nell: Wait for the ship to answer before you row back. I'll be watching too.
+@mood nell auto
 -> END
 
 ~ nets

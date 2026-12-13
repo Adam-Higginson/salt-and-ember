@@ -25,9 +25,26 @@ twin: Fish and herbs. I'm not asking twice.
 -> remind
 
 ~ ask_for
+? home_notice
+-> supper_list
+? find_hideout_spyglass
+-> flag_seen
 twin: Three ships. I counted them twice.
-twin: Nell's had word from the Returners. They're coming here to sign people up!
-twin: Try the spyglass at our hideout. I've put us down for supper.
+twin: Nell thinks it's the Returners. If she's right, they're coming to sign people up!
+twin: Try the spyglass at our hideout. A white arch on blue. That's their flag.
+-> ingredients
+
+~ flag_seen
+twin: A white arch on blue! Nell was right. They're coming to sign people up.
+twin: Go and tell her. She's at the jetty.
+-> ingredients
+
+~ supper_list
+twin: A cook, a pilot and six hands. Reckon they'd let us take turns being the cook?
+twin: I've put us down for supper, anyway.
+-> ingredients
+
+~ ingredients
 twin: A fish off the nets, and some herbs from the beds up the hill. Thyme and parsley, not whatever that was last time.
 set home_asked
 twin: And if you see my boat...
@@ -51,6 +68,7 @@ twin: Go and do the chain first. You always do the chain.
 ~ ask
 - (Ask about the stew) -> stew
 - (Ask about the boat) -> boat
+? home_notice
 - (Did you sign us up?) -> measure
 - (Off you go) -> END
 
@@ -96,10 +114,16 @@ twin: It's on the shelf, sailing for the mainland. Mind the string this time.
 -> ask
 
 ~ guests
-? not home_notice
+? home_welcome
+twin: Nell's waiting to hear we're ready. Go on, I'll mind the stove.
+? home_notice and not home_welcome and home_helped
+twin: One more family, then tell Nell we're ready. I'll mind the stove.
+? home_notice and not home_helped
+twin: Two families to help, then tell Nell we're ready. I'll mind the stove.
+? not home_notice and find_hideout_spyglass
+twin: Nell's at the jetty. Tell her about the white arch.
+? not home_notice and not find_hideout_spyglass
 twin: The spyglass is up at the hideout. Tell Nell about the flag.
-? else
-twin: Go and get two families ready for the ships. Tell Nell when you're done.
 -> END
 
 ~ inside
