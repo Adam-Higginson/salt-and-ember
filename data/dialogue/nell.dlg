@@ -26,10 +26,15 @@ set home_notice
 -> help
 
 ~ help
-nell: They'll be off the reef till the tide turns. Could you help a couple of families?
-nell: Kit's at the nets, Tess by the shop, Fern by the beds. May and Mara are up the hill.
 ? home_helped
-nell: One more will do. Then come and tell me.
+-> one_more
+nell: They'll be off the reef till the tide turns. Could you help two families?
+nell: Kit's by the jetty lantern. You'll find Tess under the bread sign.
+nell: Fern's in the garden. May and Mara are further up the hill. Take your pick.
+-> END
+
+~ one_more
+nell: One more family, then come and tell me. I've got a seat saved for you.
 -> END
 
 ~ report

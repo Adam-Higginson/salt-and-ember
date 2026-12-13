@@ -7,6 +7,13 @@ const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 const ROUTE: Array[StringName] = [&"home_sail", &"home_company", &"home_errand",
 	&"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
+const HOUSEHOLDS: Dictionary[StringName, String] = {
+	&"home_help_kit": "Kit by the jetty lantern",
+	&"home_help_tess": "Tess by the bread sign",
+	&"home_help_fern": "Fern by the scarecrow",
+	&"home_help_may": "May by the porch steps",
+	&"home_help_mara": "Mara by the red shutters",
+}
 
 var _note: PanelContainer
 var _dirty: bool = true
@@ -61,7 +68,7 @@ static func next_quest(book: QuestBook) -> Quest:
 
 ## Rebuild from the same stage as the note. Only show other work the
 ## player has discovered. The ship has its own book and recipes later.
-static func island_journal(book: QuestBook) -> Book:
+static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 	var pages: Book = Book.new()
 	pages.title = "Journal"
 	var lead: Quest = next_quest(book)
@@ -90,6 +97,14 @@ static func island_journal(book: QuestBook) -> Book:
 			lines.append(quest.journal)
 		if not lines.is_empty():
 			pages.pages.append(BookPage.make(quest.title, lines))
+		if quest.id == &"home_company" and stage != null and state.is_set(&"home_notice"):
+			var visits: PackedStringArray = []
+			for flag: StringName in HOUSEHOLDS:
+				if not state.is_set(flag):
+					visits.append(HOUSEHOLDS[flag])
+			if not visits.is_empty():
+				var title: String = "If I want to stay" if stage.id == &"report" else "Nell's list"
+				pages.pages.append(BookPage.make(title, visits))
 	return pages
 
 
@@ -98,7 +113,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
 			and _walk.player.controls_enabled and Game.quests.is_started(&"home_errand"):
 		var view: BookView = BookView.find(_walk.player)
-		if view != null and view.open(island_journal(Game.quests), _walk.player):
+		if view != null and view.open(island_journal(Game.quests, Game.dialogue), _walk.player):
 			get_viewport().set_input_as_handled()
 		return
 	var keyboard: bool = event is InputEventKey and (event as InputEventKey).keycode == KEY_M

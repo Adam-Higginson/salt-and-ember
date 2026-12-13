@@ -8,7 +8,7 @@
 script = ExtResource("2_stage")
 id = &"first"
 done_when = "home_helped"
-journal = "Ask a neighbour how you can help."
+journal = "Help any two families."
 
 [sub_resource type="Resource" id="Stage_second"]
 script = ExtResource("2_stage")
