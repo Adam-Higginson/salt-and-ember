@@ -29,11 +29,11 @@ Part of the GDD. Index: [README.md](README.md).
 - **The pan on your back (#561):** the frying pan has a home of its own, outside the twelve slots, holding one **empty** pan. It hangs across the kid's back with its handle over the right shoulder, held by a leather strap. A pan you're given or pick up empty goes there by itself; a pan with food in it is supper, carried in the hands and a slot like anything else, and it slips back to your back when it's emptied, if the back is free. A second pan is an ordinary item. It comes down only at a counter or hob: with nothing at all in hand (an empty slot selected; a knife is something held), Interact offers **Put down your Frying Pan**, and it goes straight down. A slung pan is never what you hold, so nothing else uses it.
 
 ### The pause screen (#582)
-`Esc` or Start pauses into one screen with two pages; the same buttons close it. Page one is **your things** (the inventory screen, below); page two is **the ship's business**. Q and E, the bumpers, or a click on a tab turn the page. `I` goes straight to your things.
+`Esc` or Start pauses into one screen with two pages; the same buttons close it. Page one is **Inventory** (below); page two is **Settings**. Q and E, the bumpers, or a click on a tab turn the page. `I` goes straight to the inventory.
 
-- **The ship's business** is the same painted board with a slate pinned to it: volume, fullscreen, Quit to title and Quit to desktop. The settings last for one run of the game.
+- **Settings** is the same painted board with a slate pinned to it: sound, fullscreen, Quit to title and Quit to desktop. The settings last for one run of the game.
 - **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
-- **Nobody is trapped.** The ship's business opens anywhere, conversations and cutscenes included, and the scene stands still behind it. Your things stay locked there, their tab greyed. In a cutscene Start opens it when you let go; holding Start still skips.
+- **Nobody is trapped.** Settings opens anywhere, conversations and cutscenes included, and the scene stands still behind it. The inventory stays locked there, its tab greyed. In a cutscene Start opens it when you let go; holding Start still skips.
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
 
 ### Inventory screen (#546)
@@ -81,7 +81,7 @@ Every object follows these, so new ones need no new buttons.
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
 | Pause | Esc | Start | Open or close the pause screen |
-| Your things | I | Start | Open the pause screen on your things |
-| Turn the page (paused) | Q and E | Bumpers | Between your things and the ship's business |
+| Inventory | I | Start | Open the pause screen on the inventory |
+| Turn the page (paused) | Q and E | Bumpers | Between Inventory and Settings |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.

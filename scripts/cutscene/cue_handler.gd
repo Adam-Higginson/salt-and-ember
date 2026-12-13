@@ -51,8 +51,10 @@ func hold() -> int:
 
 
 ## Lets the script carry on. See [method Conversation.release].
+## A handler being torn down with its scene (Quit to title, mid-wait) says
+## nothing: the script mustn't run on into nodes that have gone.
 func release(held: int) -> void:
-	if is_instance_valid(conversation):
+	if is_instance_valid(conversation) and is_inside_tree():
 		conversation.release(held)
 
 

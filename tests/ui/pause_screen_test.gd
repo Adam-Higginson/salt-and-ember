@@ -34,7 +34,7 @@ func after_test() -> void:
 
 # --- Opening and closing ------------------------------------------------------
 
-func test_escape_opens_your_things_and_the_same_press_does_not_close_it() -> void:
+func test_escape_opens_the_inventory_and_the_same_press_does_not_close_it() -> void:
 	await _key(KEY_ESCAPE)
 	await get_tree().process_frame
 	assert_bool(_screen.is_open()).is_true()
@@ -110,7 +110,7 @@ func test_refuses_over_a_tree_already_paused() -> void:
 	assert_bool(get_tree().paused).is_true()
 
 
-func test_a_conversation_gets_the_ships_business_with_your_things_locked() -> void:
+func test_a_conversation_gets_the_settings_with_the_inventory_locked() -> void:
 	play_cutscene(_conversation, _player, "heron: Hello.")
 	await _key(KEY_ESCAPE)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
@@ -120,13 +120,13 @@ func test_a_conversation_gets_the_ships_business_with_your_things_locked() -> vo
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
 
 
-func test_i_does_nothing_while_your_things_are_locked() -> void:
+func test_i_does_nothing_while_the_inventory_are_locked() -> void:
 	play_cutscene(_conversation, _player, "heron: Hello.")
 	await _key(KEY_I)
 	assert_bool(_screen.is_open()).is_false()
 
 
-func test_a_player_who_cannot_act_still_gets_the_ships_business() -> void:
+func test_a_player_who_cannot_act_still_gets_the_settings() -> void:
 	_player.controls_enabled = false
 	await _key(KEY_ESCAPE)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
@@ -225,7 +225,7 @@ func test_escape_is_not_the_any_button_a_cutscene_waits_for() -> void:
 	assert_int(said[0]).is_equal(0)
 
 
-# --- The ship's business ------------------------------------------------------
+# --- Settings -----------------------------------------------------------------
 
 func test_the_slider_sets_the_volume_and_the_bottom_mutes() -> void:
 	_screen.open()
@@ -275,7 +275,7 @@ func test_quitting_to_title_starts_afresh_and_unpauses() -> void:
 	assert_bool(_screen.is_open()).is_false()
 
 
-func test_a_screen_with_no_player_still_has_the_ships_business() -> void:
+func test_a_screen_with_no_player_still_has_the_settings() -> void:
 	var bare: PauseScreen = (load("res://ui/pause_screen.tscn") as PackedScene) \
 			.instantiate() as PauseScreen
 	_screen.get_parent().remove_child(_screen)

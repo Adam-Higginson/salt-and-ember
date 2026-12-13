@@ -1,13 +1,13 @@
 class_name PauseScreen
 extends CanvasLayer
-## The paused screen: your things ([InventoryScreen]) on one page and the
-## ship's business ([PauseSystemPage]) on the other. It owns the pause, the
+## The paused screen: Inventory ([InventoryScreen]) on one page and Settings
+## ([PauseSystemPage]) on the other. It owns the pause, the
 ## mouse, the paging and when it may open.
 ##
-## Your things need a player who is free to act. The ship's business opens
+## The inventory needs a player who is free to act. Settings opens
 ## anywhere, conversations and cutscenes included, so nobody is ever trapped.
 ## [member Player3D] is optional: a scene with no player (the Grave) still
-## gets the ship's business.
+## gets Settings.
 
 signal opened
 signal closed
@@ -25,7 +25,7 @@ var changer: Callable = Callable()
 var quitter: Callable = Callable()
 
 var _player: Player3D = null
-## Whether your things could be opened when the screen was.
+## Whether the inventory could be opened when the screen was.
 var _things_allowed: bool = false
 var _leaving_to_title: bool = false
 ## Start is down in a cutscene: it opens on release, unless it was held long
@@ -107,7 +107,7 @@ func can_pause() -> bool:
 	return true
 
 
-## Whether your things may be opened: not in a conversation or cutscene, over
+## Whether the inventory may be opened: not in a conversation or cutscene, over
 ## a book, or while the player can't act (chopping, asleep, and so on). Also
 ## the test for whether any other panel may open now.
 func can_open() -> bool:
@@ -156,7 +156,7 @@ func is_open() -> bool:
 	return visible
 
 
-## Turns to [param wanted], unless it's your things and they're locked.
+## Turns to [param wanted], unless it's the inventory and it's locked.
 func show_page(wanted: Page) -> void:
 	if not visible or wanted == page or (wanted == Page.THINGS and not _things_allowed):
 		return
@@ -175,8 +175,8 @@ func _turn_to(wanted: Page) -> void:
 		_system.bring_out()
 
 
-# Which page a press would open, or -1. Esc and Start give your things if
-# they're free, and the ship's business if not. I is only for your things.
+# Which page a press would open, or -1. Esc and Start give the inventory if
+# it's free, and Settings if not. I is only for the inventory.
 func _page_for(event: InputEvent) -> int:
 	var pause: bool = event.is_action_pressed(&"pause")
 	if not pause and not event.is_action_pressed(&"inventory"):
