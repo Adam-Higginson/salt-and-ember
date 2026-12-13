@@ -96,7 +96,7 @@ func _flute() -> void:
 		draw_circle(Vector2(x, 48), 9, INK.lerp(LIT, light))
 		_label(NOTES[i], x, 52, IVORY.lerp(INK, light), 11)
 		if i == 4:
-			_label("E / A", x, 76, IVORY, 9)
+			_label("E / X", x, 76, IVORY, 9)
 		else:
 			_arrow(i, Vector2(x, 72), IVORY)
 

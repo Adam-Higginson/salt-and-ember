@@ -108,6 +108,26 @@ func test_restoring_a_completed_song_releases_the_player() -> void:
 	assert_bool(_player.controls_enabled).is_true()
 
 
+func test_stick_directions_play_distinct_notes_on_the_same_axis() -> void:
+	Game.dialogue.set_flag(MusicBox.AWAKE)
+	assert_bool(_box.open_free_play()).is_true()
+	var replies: Array[int] = []
+	_box.home_tune_played.connect(func() -> void: replies.append(1))
+	var keys: Array[NodePath] = [^"A", ^"C", ^"B", ^"G"]
+	for index: int in [3, 0, 1, 2]:
+		var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		motion.axis = JOY_AXIS_LEFT_X if index % 2 == 0 else JOY_AXIS_LEFT_Y
+		motion.axis_value = -1.0 if index < 2 else 1.0
+		Input.action_press(MusicBox.NOTES[index])
+		_box._input(motion)
+		Input.action_release(MusicBox.NOTES[index])
+		motion.axis_value = 0.0
+		_box._input(motion)
+		assert_object((_box.get_node(keys[index]) as AudioStreamPlayer).stream).is_not_null()
+	assert_int(replies.size()).is_equal(1)
+	_box.cancel()
+
+
 func _press(action: StringName) -> void:
 	var event: InputEventAction = InputEventAction.new()
 	event.action = action

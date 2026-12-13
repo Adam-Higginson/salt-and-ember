@@ -82,7 +82,7 @@ func _input(event: InputEvent) -> void:
 		if _stick_held or strength < 0.65:
 			return
 	for index: int in _key_count():
-		if event.is_action_pressed(NOTES[index]):
+		if event.is_action_pressed(NOTES[index], false, event is InputEventJoypadMotion):
 			get_viewport().set_input_as_handled()
 			_stick_held = event is InputEventJoypadMotion
 			perform_note(index)
