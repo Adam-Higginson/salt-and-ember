@@ -1,4 +1,6 @@
 ~ start
+? home_stew and home_reported
+-> landing
 ? home_help_mara and not home_reported
 -> helped
 ? home_notice and not home_reported
@@ -34,4 +36,12 @@ mara: Now I can't hear him sneaking out.
 ~ later
 mara: You felt it up there too? Ivo says it's the rope.
 mara: I've never known a rope knock on the floor.
+-> END
+
+~ landing
+? home_help_mara
+mara: Ash felt that tap through the shutter again as they tied up.
+? else
+mara: Ash says there's a bell under the jetty.
+mara: He wants to show Ivo when the tide goes out.
 -> END

@@ -1,4 +1,6 @@
 ~ start
+? home_stew and home_reported
+-> landing
 ? home_help_may and not home_reported
 -> helped
 ? home_notice and not home_reported
@@ -34,4 +36,12 @@ may: We eat out here now. She likes to see who's coming in.
 ~ later
 may: Ada saved you a seat. Mind the little blue tile under the leg.
 may: It's the only bit of her parents' kitchen that made the crossing.
+-> END
+
+~ landing
+? home_help_may
+may: Ada saw the flag from the table we moved. She knew it before they even tied up.
+? else
+may: Ada's drawn that flag on the back of an envelope.
+may: She says her dad used to draw it for her, too.
 -> END

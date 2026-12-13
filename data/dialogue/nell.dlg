@@ -48,8 +48,36 @@ set home_reported
 -> done
 
 ~ done
-? home_stew
-nell: I'll see to the ships. You look after that light.
-? else
+? home_stew and home_reported
+-> landing
 nell: Go and see how your twin's getting on with supper.
+-> END
+
+~ landing
+? home_watch_agreed
+-> agreed
+? home_roll_read
+-> permission
+nell: They've landed. Your twin nearly took me off my feet getting a look.
+nell: Go and see Officer Vale. Blue coat, down on the jetty.
+-> END
+
+~ permission
+nell: Vale says you're both too young to sign. I could've saved you the walk.
+nell: That buoy's been yours since you could row. You can do the beacon test if you like.
+nell: Shall I tell Vale you'll take the boat out?
+- (Yes. I'll do the test.) -> accept
+- (I need a little longer.) -> wait
+
+~ wait
+nell: Take your time. I'll be right here.
+-> END
+
+~ accept
+set home_watch_agreed
+-> agreed
+
+~ agreed
+nell: Thank you, chain-tender. Take your boat out to the buoy and light the beacon.
+nell: Wait for the ship to answer before you row back. I'll be watching too.
 -> END

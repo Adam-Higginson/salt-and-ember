@@ -97,3 +97,9 @@ lantern: The boat's ready when you are.
 
 ~ nudge_boat_2 [on nudge_boat]
 lantern: That buoy lamp won't light itself.
+
+~ nudge_roll [on nudge_roll]
+lantern: See the blue coat by the jetty? That's Vale. Let's go and listen.
+
+~ nudge_permission [on nudge_permission]
+lantern: We still need Nell's say-so. She's right by the jetty.

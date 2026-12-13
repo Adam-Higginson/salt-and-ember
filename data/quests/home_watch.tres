@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://b8dd31gw4tjbk"]
+
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="1_03r1s"]
+[ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1_quest"]
+[ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
+
+[sub_resource type="Resource" id="Stage_permission"]
+script = ExtResource("2_stage")
+id = &"permission"
+done_when = "home_watch_agreed"
+hint_target = &"nell"
+nudge = &"nudge_permission"
+journal = "Ask Nell about the beacon test at the jetty."
+
+[resource]
+script = ExtResource("1_quest")
+id = &"home_watch"
+title = "Too Young to Sail"
+priority = 40
+starts_when = "home_roll_read and not home_rowed_out"
+remarks = &"home_errand"
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_permission")])

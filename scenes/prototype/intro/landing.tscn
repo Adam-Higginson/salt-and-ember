@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/landing.gd" id="1_landing"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="2_cast"]
+[ext_resource type="Resource" path="res://data/people/vale.tres" id="3_vale"]
+[ext_resource type="Resource" path="res://data/people/orrin.tres" id="4_orrin"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/returner_launch.tscn" id="5_launch"]
+
+[node name="Landing" type="Node3D"]
+script = ExtResource("1_landing")
+
+[node name="ReturnerLaunch" parent="." instance=ExtResource("5_launch")]
+
+[node name="TessSpot" type="Marker3D" parent="."]
+position = Vector3(47.5, 1.6, 17.65)
+rotation = Vector3(0, 1.18, 0)
+
+[node name="FernSpot" type="Marker3D" parent="."]
+position = Vector3(48.7, 1.6, 19.6)
+rotation = Vector3(0, 0.93, 0)
+
+[node name="Vale" parent="." instance=ExtResource("2_cast")]
+position = Vector3(44.4, 1.6, 16.4)
+rotation = Vector3(0, -2.9, 0)
+person = ExtResource("3_vale")
+talk = &"vale"
+
+[node name="Head" parent="Vale" index="3"]
+who = &"vale"
+
+[node name="Routine" parent="Vale" index="6"]
+coat_colour = Color(0.09, 0.25, 0.65, 1)
+
+[node name="Orrin" parent="." instance=ExtResource("2_cast")]
+position = Vector3(42.5, 1.6, 15.5)
+rotation = Vector3(0, -2.3, 0)
+person = ExtResource("4_orrin")
+talk = &"orrin"
+
+[node name="Head" parent="Orrin" index="3"]
+who = &"orrin"
+
+[node name="Routine" parent="Orrin" index="6"]
+coat_colour = Color(0.64, 0.35, 0.13, 1)
+
+[editable path="Vale"]
+[editable path="Orrin"]

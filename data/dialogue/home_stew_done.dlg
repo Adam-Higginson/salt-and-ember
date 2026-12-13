@@ -27,5 +27,8 @@ twin: Just us. We can watch them go.
 
 ~ bowls
 twin: I'll keep two bowls by the stove. Yours gets the crispy bits.
+? home_reported
+twin: There they are! Quick, down to the jetty. Officer Vale's in the blue coat!
+? else
 twin: Back by supper, all right?
 -> END
