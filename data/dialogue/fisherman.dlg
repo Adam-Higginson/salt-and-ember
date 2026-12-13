@@ -20,6 +20,8 @@ set home_fish
 @hold_up herring
 narrator: You got a *Herring*! For your twin's stew.
 @put_away
+? home_first_watch
+-> END
 fisherman: Slack water at sundown. Go when the bells go and she'll take you straight out.
 -> ask
 

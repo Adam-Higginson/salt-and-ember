@@ -1,6 +1,8 @@
 extends GameTestSuite
 ## Exercise the actual island, including the F3 shortcut and both performances.
 
+const Watch = preload("res://scripts/intro/first_watch.gd")
+
 var _saved: Dictionary
 
 
@@ -30,12 +32,94 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	world.title.choice.choose(PlayerLook.Body.BOY)
 	await physics_ticks(runner, 45)
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
+	assert_bool((world.walk.hud.get_node(^"WatchNote") as Control).visible).is_false()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
 	var spirit: LanternSpirit = world.walk.player.get_node(^"LanternSpirit") as LanternSpirit
 	assert_bool(spirit.visible).is_false()
 	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 	assert_bool(world.walk.player.controls_enabled).is_true()
+	var duel: Duellist = duellist_of(world.walk.player)
+	assert_bool(duel.strike()).is_false()
+	assert_bool(duel.raise_pan()).is_false()
+	var note: Control = world.walk.hud.get_node(^"WatchNote") as Control
+	assert_bool(note.visible).is_true()
+	var entry: Label = note.get_node(^"Lines/Next") as Label
+	assert_str(entry.text).contains("spyglass")
+	Game.dialogue.set_flag(&"find_hideout_spyglass")
+	await physics_ticks(runner, 3)
+	assert_str(entry.text).contains("Nell")
+
+
+func test_bench_holds_until_a_separate_stand_press() -> void:
+	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
+		Game.dialogue.reset()
+		var opening: FlowBeat = OpeningFlow.default_beats()[0]
+		var world: HomeWaters = opening.scene.instantiate() as HomeWaters
+		auto_free(world)
+		opening.prepare.call(world)
+		var runner: GdUnitSceneRunner = scene_runner(world)
+		world.title.settle_seconds = 0.05
+		world.title.pullback_seconds = 0.1
+		world.title.lettering_fade = 0.05
+		world.title.press()
+		world.title.choice.choose(body)
+		await physics_ticks(runner, 45)
+		var talk: Conversation = world.walk.conversation
+		# Start at the last shot, retaining the selected sibling and real HUD.
+		talk.stop()
+		var twin: Crewmate = world.get_node(^"Islanders/Twin") as Crewmate
+		twin.set_present(true)
+		twin.global_transform = world.walk.film_seat.global_transform
+		assert_bool(talk.play(HomeWalk.OPENING_FILM, world.walk.player, &"time_to_go")).is_true()
+		for tick: int in 150:
+			if talk.section() == &"seat":
+				break
+			if talk.is_showing_words():
+				talk.press()
+			await physics_ticks(runner, 4)
+		assert_str(String(talk.section())).is_equal("seat")
+		assert_str(talk.shown_text()).contains("Stand up")
+		await physics_ticks(runner, 80)
+		assert_bool(world.walk.player.controls_enabled).is_false()
+		assert_bool(Game.quests.is_started(&"home_errand")).is_false()
+		talk.press()
+		assert_str(String(talk.section())).is_equal("gameplay")
+		await physics_ticks(runner, 310)
+		assert_bool(talk.is_active()).is_false()
+		assert_bool(world.walk.player.controls_enabled).is_true()
+		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+		world.queue_free()
+		await get_tree().process_frame
+
+
+func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
+	Game.dialogue.set_flag(&"home_first_watch")
+	Game.quests.start(&"home_errand")
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_sail")
+	_choose(&"twin", 0)
+	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
+	Game.dialogue.set_flag(&"find_hideout_spyglass")
+	_choose(&"twin", 0)
+	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
+	_choose(&"nell", 0)
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_company")
+	Game.dialogue.set_flag(&"home_helped")
+	Game.dialogue.set_flag(&"home_welcome")
+	_choose(&"nell", 0)
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_errand")
+	_choose(&"twin", 0)
+	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
+	Game.quests.quietly(func() -> void: _choose(&"fisherman", 0))
+	Game.dialogue.set_flag(&"home_herbs")
+	var saved: Dictionary = Game.dialogue.to_dict()
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_chain_round")
+	Game.dialogue.set_flag(&"home_chain")
+	Game.dialogue.set_flag(&"home_bells")
+	Game.dialogue.set_flag(&"home_stew")
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_landing")
+	Game.dialogue.restore(saved)
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_chain_round")
 
 
 func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void:
@@ -46,6 +130,8 @@ func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void
 	var spirit: LanternSpirit = walk.player.get_node(^"LanternSpirit") as LanternSpirit
 	var box: MusicBox = world.get_node(^"Islanders/MusicBox") as MusicBox
 	assert_bool(spirit.visible or walk.is_ready()).is_false()
+	assert_bool(walk.player.toolbar.has_tool(&"chefs_knife")).is_false()
+	assert_bool(walk.player.toolbar.has_item(&"frying_pan")).is_false()
 	assert_bool(Game.quests.is_active(&"home_music_box")).is_true()
 	assert_bool(box.open_free_play()).is_false()
 	_choose(&"twin", 0)
@@ -104,6 +190,7 @@ func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 		var stub: Node = auto_free(Node.new())
 		BeatStarter.prepare(preset, stub, state, book)
 		assert_bool(book.is_active(goals[id])).override_failure_message(id).is_true()
+		assert_object(Watch.next_quest(book)).is_same(book.find(goals[id]))
 
 
 func _moment(id: StringName) -> HomeWaters:

@@ -5,12 +5,14 @@
 # the goodbye.
 #
 # Flags (see scripts/intro/home_errand.gd): home_asked, home_fish,
-# home_herbs, home_chain, home_bells; home_stew is #299's. The ask comes
-# first, whatever else is set.
+# home_herbs, home_chain, home_bells; home_stew is #299's. On first watch the flag comes
+# before the supper request.
 
 ~ start
 ? home_stew and home_reported
 -> landing
+? home_first_watch and not home_notice
+-> lookout
 ? not home_asked
 -> ask_for
 ? home_stew
@@ -21,8 +23,17 @@
 -> inside
 ? home_fish and home_herbs
 -> got_both
+? home_first_watch
+-> kitchen_reminder
 twin: Fish and herbs. I'm not asking twice.
 -> remind
+
+~ lookout
+? find_hideout_spyglass
+twin: A white arch on blue! Nell will know whose flag that is. She's down at the jetty.
+? else
+twin: Our spyglass is on the ridge, past the high cottage. Look for the flag on the nearest ship.
+-> END
 
 ~ ask_for
 ? home_notice
@@ -47,7 +58,16 @@ twin: I've put us down for supper, anyway.
 ~ ingredients
 twin: A fish off the nets, and some herbs from the beds up the hill. Thyme and parsley, not whatever that was last time.
 set home_asked
+? home_first_watch
+-> END
 twin: And if you see my boat...
+-> ask
+
+~ kitchen_reminder
+? not home_fish
+twin: Tom's mending his nets by the jetty. Ask him for a fish for our stew.
+? else
+twin: Bea's beds are up the hill. Thyme and parsley. Leave her beans alone this time.
 -> ask
 
 ~ remind
@@ -66,11 +86,12 @@ twin: Go and do the chain first. You always do the chain.
 -> ask
 
 ~ ask
+? not home_first_watch
 - (Ask about the stew) -> stew
 - (Ask about the boat) -> boat
 ? home_notice
 - (Did you sign us up?) -> measure
-- (Off you go) -> END
+- (See you in a bit.) -> END
 
 ~ measure
 twin: For cooking. I did ask about sailing.
