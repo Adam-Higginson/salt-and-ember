@@ -189,6 +189,38 @@ func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void
 	walk.conversation.stop()
 
 
+func test_returning_the_toy_after_the_music_box_pays_once_and_keeps_the_hint() -> void:
+	var purse: Dictionary = Game.pockets.to_dict()
+	for moment: StringName in [&"watch_flute", &"watch_reply"]:
+		var world: HomeWaters = _moment(moment)
+		var runner: GdUnitSceneRunner = scene_runner(world)
+		await physics_ticks(runner, 90)
+		var player: Player3D = world.walk.player
+		var toy: Haul = world.get_node(^"SideJobs/ToyBoat") as Haul
+		assert_bool(toy.pick_up(player)).is_true()
+		var before: int = Game.pockets.coins
+		var hint: String = "bell tower" if moment == &"watch_flute" else "wave"
+		for visit: int in 2:
+			var talk: Conversation = world.walk.conversation
+			assert_bool(talk.begin(&"twin", player)).is_true()
+			var words: String = ""
+			for step: int in 20:
+				if not talk.is_active():
+					break
+				words += talk.shown_text()
+				talk.press()
+				await physics_ticks(runner, 2)
+			assert_bool(talk.is_active()).is_false()
+			assert_bool(words.contains("Two coins")).is_equal(visit == 0)
+			assert_str(words).contains(hint)
+			assert_int(Game.pockets.coins).is_equal(before + 2)
+			assert_int(Game.dialogue.value(&"job_boat")).is_equal(SideJob.State.PAID)
+			assert_bool(player.toolbar.has_item(&"toy_boat")).is_false()
+		world.queue_free()
+		await get_tree().process_frame
+		Game.pockets.restore(purse)
+
+
 func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 	var goals: Dictionary[StringName, StringName] = {
 		&"watch_nets": &"home_nets", &"watch_box": &"home_music_box",

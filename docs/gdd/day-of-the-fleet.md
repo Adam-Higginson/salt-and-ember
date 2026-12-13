@@ -28,7 +28,7 @@ Match the four descriptive locations to the dressing pass before placing actors.
 
 5. **Too Young to Sail.** The twins try to enlist. The officer needs qualified local help checking the beacon. Nell agrees to the familiar round, with the Fleet standing by.
 6. **Something in the Nets.** A fog-touched crab has trapped Otis's boat. Teach focus, dodge or parry, then strike against a clear opening. Kit can help. No inventory loss. Use a plain focus cue until the lantern wakes.
-7. **The Sleeping Lantern.** Your twin takes the music box key off their neck. If you recovered the toy boat, they prop the lid open with its mast. Play A, C, B. Two eyes appear. He asks for it again. Offer visual cues, replay and untimed input. His first flight ends in the laundry. Warm him over the stew.
+7. **The Sleeping Lantern.** Your twin takes the music box key off their neck. If you recovered the toy boat, they prop the lid open with its mast. Play A, C, B. Two eyes appear. He asks for it again. Offer visual cues, replay and untimed input. If you find the boat after the lantern wakes, your twin still takes it back and pays the two coins before reminding you where to go. His first flight ends in the laundry. Warm him over the stew.
 8. **The Song of the Chain.** Play the phrase on the summit bells. The chain replies from below. Ivo silences it. The ridge shrine offers an optional glimpse of an older coastline. Give no answer yet.
 9. **The Last Light.** Row, tie up, touch the humming chain, give flame and send the phrase. The officer's ship replies correctly. The test is over.
 10. **The Answer.** Distant lights repeat it beyond the chart. A flare rises. The hum stops. Leave silence before the impact. The old network was waking before the twins touched it.
