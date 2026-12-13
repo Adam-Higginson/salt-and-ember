@@ -6,6 +6,7 @@
 script = ExtResource("1_db6y0")
 id = &"cheese"
 display_name = "Cheese"
+lore = "A wedge with a hard rind and a soft heart."
 color = Color(0.98, 0.85, 0.3, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_cheese.gltf"

@@ -28,6 +28,11 @@ const TRUNK_BONES: PackedStringArray = ["Spine02", "Spine01", "Spine", "Chest", 
 ## The shins, half under the trousers and half in the boots.
 const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "RightLowerLeg"]
 
+## What the inventory screen calls the clothes and the boots, and says of them.
+@export var title: String = ""
+@export_multiline var lore: String = ""
+@export var boots_title: String = ""
+@export_multiline var boots_lore: String = ""
 ## The character already wearing this outfit, as one whole rigged model on
 ## the same skeleton as its body (named the same, and retargeted on import
 ## the same way, so its moves play on it): worn, it's drawn instead of the

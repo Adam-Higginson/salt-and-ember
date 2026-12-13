@@ -22,6 +22,8 @@ var stand_in: Color = Color.TRANSPARENT:
 	set(value):
 		stand_in = value
 		queue_redraw()
+## What its card says, or null for an empty box.
+var note: InventoryNote = null
 ## Whether this is the slot you're holding.
 var selected: bool = false:
 	set(value):

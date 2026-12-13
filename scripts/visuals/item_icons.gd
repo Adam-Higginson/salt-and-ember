@@ -17,6 +17,8 @@ const SIZE: int = 96
 ## Which way the camera looks at the model from: in front, a little above
 ## and to one side, as a shop window shows a thing.
 const VIEW_FROM: Vector3 = Vector3(0.55, 0.75, 1.0)
+## Which way it looks at clothes and keepsakes: straight on, a little above.
+const FRONT_FROM: Vector3 = Vector3(0.2, 0.25, 1.0)
 ## How much room is left round the model, as a share of its size.
 const MARGIN: float = 1.15
 ## How far a tool is turned, lying across its picture, in degrees.
@@ -30,6 +32,9 @@ var _icons: Dictionary[String, Texture2D] = {}
 var _queue: Array[String] = []
 var _items: Dictionary[String, ItemInstance] = {}
 var _tools: Dictionary[String, HandTool] = {}
+var _models: Dictionary[String, String] = {}
+var _scenes: Dictionary[String, PackedScene] = {}
+var _shirts: Dictionary[String, String] = {}
 ## Keys whose picture came out empty (nothing is drawn here): not tried again.
 var _blank: Dictionary[String, bool] = {}
 var _busy: bool = false
@@ -86,6 +91,39 @@ func icon_for_tool(tool: HandTool) -> Texture2D:
 	return _icon(key)
 
 
+## A picture of the model file at [param path], seen from the front (a piece
+## of clothing), or null if it hasn't been taken yet or the file isn't there.
+func icon_for_model(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var key: String = "model:" + path
+	if not _icons.has(key):
+		_models[key] = path
+	return _icon(key)
+
+
+## A picture of the shirt on the whole character model at [param path], lifted
+## off it, or null if it hasn't been taken yet or the file isn't there.
+func icon_for_shirt(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var key: String = "shirt:" + path
+	if not _icons.has(key):
+		_shirts[key] = path
+	return _icon(key)
+
+
+## A picture of [param scene], seen from the front, or null if it hasn't been
+## taken yet.
+func icon_for_scene(scene: PackedScene) -> Texture2D:
+	if scene == null:
+		return null
+	var key: String = "scene:" + scene.resource_path
+	if not _icons.has(key):
+		_scenes[key] = scene
+	return _icon(key)
+
+
 ## What a picture of [param instance] is kept under: the item, and for a
 ## plate or bowl what's on it. Two tomatoes share one picture.
 static func key_of(instance: ItemInstance) -> String:
@@ -121,10 +159,10 @@ func _take_next() -> void:
 		return
 	_busy = true
 	var key: String = _queue[0]
-	var model: Node3D = ItemModel.build(_items[key]) if _items.has(key) \
-			else _tool_model(_tools[key])
+	var model: Node3D = _build(key)
+	var view: Vector3 = VIEW_FROM if _items.has(key) or _tools.has(key) else FRONT_FROM
 	_stage.add_child(model)
-	_frame(model)
+	_frame(model, view)
 	# A few frames, not one: a material drawn for the first time can take a
 	# frame or two to be ready, and would be missing from the picture.
 	_studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -138,6 +176,9 @@ func _take_next() -> void:
 	_queue.erase(key)
 	_items.erase(key)
 	_tools.erase(key)
+	_models.erase(key)
+	_scenes.erase(key)
+	_shirts.erase(key)
 	if image == null or image.is_empty():
 		_blank[key] = true
 	else:
@@ -146,6 +187,21 @@ func _take_next() -> void:
 		icon_made.emit(key)
 	_busy = false
 	_take_next.call_deferred()
+
+
+func _build(key: String) -> Node3D:
+	if _items.has(key):
+		return ItemModel.build(_items[key])
+	if _tools.has(key):
+		return _tool_model(_tools[key])
+	if _shirts.has(key):
+		var whole: Node3D = (load(_shirts[key]) as PackedScene).instantiate() as Node3D
+		var shirt: Node3D = GarmentCutout.cut(whole, GarmentCutout.SHIRT_BONES)
+		whole.free()
+		return shirt
+	var scene: PackedScene = _scenes[key] if _scenes.has(key) \
+			else load(_models[key]) as PackedScene
+	return scene.instantiate() as Node3D
 
 
 # A tool's own model to photograph (a bar in its colour without one), lying
@@ -171,7 +227,7 @@ func _tool_model(tool: HandTool) -> Node3D:
 
 
 # Points the camera at [param model] so it fills the picture.
-func _frame(model: Node3D) -> void:
+func _frame(model: Node3D, view: Vector3) -> void:
 	var bounds: AABB = _bounds_of(model)
 	if bounds.size == Vector3.ZERO:
 		bounds = AABB(Vector3(-0.1, 0.0, -0.1), Vector3(0.2, 0.2, 0.2))
@@ -180,7 +236,7 @@ func _frame(model: Node3D) -> void:
 	_camera.size = reach * MARGIN * 0.8
 	_camera.near = 0.01
 	_camera.far = reach * 4.0 + 1.0
-	_camera.position = centre + VIEW_FROM.normalized() * (reach * 2.0 + 0.5)
+	_camera.position = centre + view.normalized() * (reach * 2.0 + 0.5)
 	_camera.look_at(centre)
 
 

@@ -6,6 +6,7 @@
 script = ExtResource("1_20fn5")
 id = &"onion"
 display_name = "Onion"
+lore = "Every good supper on the island began with one."
 color = Color(0.75, 0.6, 0.8, 1)
 storage = 2
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"

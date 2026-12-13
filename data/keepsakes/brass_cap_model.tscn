@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="1_brass"]
+
+[sub_resource type="CylinderMesh" id="Body"]
+top_radius = 0.14
+bottom_radius = 0.17
+height = 0.12
+
+[sub_resource type="CylinderMesh" id="Crown"]
+top_radius = 0.05
+bottom_radius = 0.11
+height = 0.09
+
+[sub_resource type="TorusMesh" id="Ring"]
+inner_radius = 0.045
+outer_radius = 0.07
+
+[node name="BrassCap" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+material_override = ExtResource("1_brass")
+mesh = SubResource("Body")
+
+[node name="Crown" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+material_override = ExtResource("1_brass")
+mesh = SubResource("Crown")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.2, 0)
+material_override = ExtResource("1_brass")
+mesh = SubResource("Ring")

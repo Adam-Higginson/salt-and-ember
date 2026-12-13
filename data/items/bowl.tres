@@ -6,6 +6,7 @@
 script = ExtResource("1_item")
 id = &"bowl"
 display_name = "Bowl"
+lore = "A plain bowl. Whatever's in it goes to someone who's hungry."
 color = Color(0.93, 0.9, 0.82, 1)
 capacity = 1
 carried_whole = true

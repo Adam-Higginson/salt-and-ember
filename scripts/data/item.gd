@@ -18,6 +18,8 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## Stable internal name (e.g. &"sliced_tomato"). Saves will refer to this, so don't change it.
 @export var id: StringName = &""
 @export var display_name: String = ""
+## A line or two for the inventory screen's card.
+@export_multiline var lore: String = ""
 ## Placeholder colour until there's real art, and the greybox's colour
 ## while the real model isn't there.
 @export var color: Color = Color.WHITE

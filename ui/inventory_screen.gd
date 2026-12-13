@@ -13,6 +13,8 @@ signal closed
 ## The painted backing (ChatGPT, kept in the private art repo). Without it the
 ## panel and its recesses are drawn here.
 const ART_PATH: String = "res://assets/third_party/ui/inventory_panel.png"
+## The group the screen is in, so the player can find it.
+const GROUP: StringName = &"inventory_screen"
 const COLUMNS: int = Toolbar.SLOT_COUNT
 const ROWS: int = 3
 const GAP: float = 2.0
@@ -22,26 +24,17 @@ const EDGE: Color = Color(0.24, 0.14, 0.08)
 const BRASS: Color = Color(0.9, 0.7, 0.35)
 const RECESS: Color = Color(0.16, 0.11, 0.12, 0.92)
 const GLOW: Color = Color(1.0, 0.72, 0.42, 0.34)
-const STRAP: Color = Color(0.42, 0.24, 0.12)
 const CREAM: Color = Color(0.98, 0.93, 0.82)
-## What the frames call each outfit, by [member CharacterModel.outfit_name].
-const OUTFIT_NAMES: Dictionary[StringName, String] = {
-	&"": "Everyday clothes",
-	&"sea": "Sea coat",
-}
-const BOOT_NAMES: Dictionary[StringName, String] = {
-	&"": "Everyday boots",
-	&"sea": "Sea boots",
-}
-## What's worn by someone left in only what their model was made in (the
-## castaway).
-const UNDRESSED_NAME: String = "Vest and shorts"
 
 var _player: Player3D = null
 var _icons: ItemIcons = null
 var _slots: Array[InventorySlot] = []
 var _glow: GradientTexture2D = null
 var _painted: bool = false
+## The mouse mode before opening, put back on closing.
+var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+## The frame it opened on: the press that opened it mustn't close it.
+var _opened_frame: int = -1
 
 @onready var _panel: Panel = %Panel
 @onready var _niche: Control = %Niche
@@ -52,17 +45,21 @@ var _painted: bool = false
 @onready var _off_hand: InventoryFrame = %OffHandFrame
 @onready var _purse: Label = %Purse
 @onready var _grid: Control = %Grid
-@onready var _straps: Control = %Straps
+@onready var _card: InventoryCard = %Card
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	hide()
 	_dress_panel()
 	_build_slots()
 	if not _painted:
 		_panel.draw.connect(_draw_trim)
 	_niche.draw.connect(_draw_niche)
-	_straps.draw.connect(_draw_straps)
+	for frame: InventoryFrame in _frames():
+		frame.focus_entered.connect(func() -> void: _show_card(frame, frame.note))
+	for slot: InventorySlot in _slots:
+		slot.focus_entered.connect(func() -> void: _show_card(slot, slot.note))
 
 
 ## Reads [param player]'s toolbar and clothes, with pictures from [param icons].
@@ -71,18 +68,75 @@ func setup(player: Player3D, icons: ItemIcons) -> void:
 	_icons = icons
 	_icons.icon_made.connect(func(_key: String) -> void:
 		if visible:
-			_refresh_slots())
+			_refresh())
 	# The first build of the figure takes long enough to feel, so it's done
 	# as the world loads rather than on the first opening.
-	_refresh_worn.call_deferred()
+	_refresh.call_deferred()
 
 
-func open() -> void:
-	if visible or _player == null:
+func _unhandled_input(event: InputEvent) -> void:
+	# The press that opened the screen mustn't close it again.
+	if not visible or Engine.get_process_frames() == _opened_frame:
 		return
+	if event.is_action_pressed("inventory") or event.is_action_pressed("ui_cancel"):
+		# So nothing else also reacts to this press.
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func _exit_tree() -> void:
+	# Never leave the game paused behind a screen that's gone.
+	if visible:
+		get_tree().paused = false
+
+
+## The world's inventory screen, looked for from [param from], or null if
+## there's none.
+static func find(from: Node) -> InventoryScreen:
+	if from == null or not from.is_inside_tree():
+		return null
+	return from.get_tree().get_first_node_in_group(GROUP) as InventoryScreen
+
+
+## Whether [param event] is a press that will open the screen, so that nothing
+## else should act on it (Esc also frees the mouse).
+static func claims(from: Node, event: InputEvent) -> bool:
+	if not event.is_action_pressed("inventory"):
+		return false
+	var screen: InventoryScreen = find(from)
+	return screen != null and screen.can_open()
+
+
+## Whether it may open now: not while it's open already, while the tree is
+## paused (another panel is up, and closing this one would unpause under it),
+## in a conversation or cutscene, over a book, or while the player can't act
+## (chopping, asleep, and so on).
+func can_open() -> bool:
+	if _player == null or visible or get_tree().paused or not _player.controls_enabled:
+		return false
+	var conversation: Conversation = Conversation.find(self)
+	if conversation != null and conversation.is_active():
+		return false
+	var book: BookView = BookView.find(self)
+	return book == null or not book.is_open()
+
+
+## Shows the screen, pauses the game and frees the mouse, if it
+## [method can_open].
+func open() -> void:
+	if not can_open():
+		return
+	_opened_frame = Engine.get_process_frames()
 	show()
 	_refresh()
 	_doll.set_live(true)
+	get_tree().paused = true
+	_mouse_mode_before = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Somewhere for the D-pad to start from: the box you're holding.
+	_slots[_player.toolbar.selected_index].grab_focus()
+	# The card waits to be asked for.
+	_card.hide()
 	opened.emit()
 
 
@@ -91,6 +145,8 @@ func close() -> void:
 		return
 	_doll.set_live(false)
 	hide()
+	get_tree().paused = false
+	Input.mouse_mode = _mouse_mode_before
 	closed.emit()
 
 
@@ -110,26 +166,34 @@ func _refresh() -> void:
 	_refresh_off_hand()
 
 
+func _frames() -> Array[InventoryFrame]:
+	return [_outfit, _boots, _keepsake, _off_hand]
+
+
 func _refresh_worn() -> void:
 	var model: CharacterModel = _player.get_node_or_null("Model/Character") as CharacterModel
-	var outfit: StringName = &""
-	var undressed: bool = false
+	var wearing: CharacterOutfit = null
 	if model != null:
-		outfit = model.outfit_name
-		undressed = model.undressed
 		var parts: CharacterParts = model.chosen_parts(Game.look)
 		if parts != null:
-			_doll.show_kid(parts, outfit, undressed)
-	var at_sea: bool = outfit == &"sea"
-	_outfit.at_sea = at_sea
-	_boots.at_sea = at_sea
-	_outfit.worn = UNDRESSED_NAME if undressed else OUTFIT_NAMES.get(outfit, OUTFIT_NAMES[&""])
-	_boots.worn = "" if undressed else BOOT_NAMES.get(outfit, BOOT_NAMES[&""])
+			_doll.show_kid(parts, model.outfit_name, model.undressed)
+			wearing = InventoryFacts.worn(
+					CharacterModel.outfit_for(parts, model.undressed, model.outfit_name),
+					model.undressed, Game.look)
+	_outfit.filled = wearing != null
+	_boots.filled = wearing != null
+	_outfit.picture = null if wearing == null else _shirt_picture(wearing)
+	_boots.picture = null if wearing == null else _icons.icon_for_model(wearing.feet)
+	_outfit.note = InventoryFacts.for_outfit(wearing)
+	_boots.note = InventoryFacts.for_boots(wearing)
 
 
-# The pan you parry with: today that is any pan you carry.
-func _refresh_off_hand() -> void:
-	_off_hand.worn = "Frying pan" if _player.toolbar.has_item(Duellist.PAN_ID) else ""
+# The shirt or coat as an object: its own layer, or cut off the model when the
+# outfit is a whole model of its own.
+func _shirt_picture(outfit: CharacterOutfit) -> Texture2D:
+	if outfit.is_model():
+		return _icons.icon_for_shirt(outfit.model)
+	return _icons.icon_for_model(outfit.top)
 
 
 func _refresh_slots() -> void:
@@ -140,26 +204,50 @@ func _refresh_slots() -> void:
 		var item: ItemInstance = toolbar.get_item(i)
 		var picture: Texture2D = null
 		var stand_in: Color = Color.TRANSPARENT
+		var note: InventoryNote = null
 		if tool != null:
 			picture = _icons.icon_for_tool(tool)
 			stand_in = tool.color
+			note = InventoryFacts.for_tool(tool)
 		elif item != null:
 			picture = _icons.icon_for_item(item)
 			stand_in = item.item.color
+			note = InventoryFacts.for_item(item)
 		slot.picture = picture
 		slot.stand_in = stand_in if picture == null else Color.TRANSPARENT
 		slot.selected = i == toolbar.selected_index
+		slot.note = note
+
+
+# The pan you parry with: today that is any pan you carry.
+func _refresh_off_hand() -> void:
+	var pan: ItemInstance = null
+	for piece: ItemInstance in _player.toolbar.get_items():
+		if piece.item.id == Duellist.PAN_ID:
+			pan = piece
+			break
+	_off_hand.filled = pan != null
+	_off_hand.picture = null if pan == null else _icons.icon_for_item(pan)
+	_off_hand.note = InventoryFacts.for_off_hand(pan)
 
 
 func _refresh_purse() -> void:
 	var coins: int = Game.pockets.coins
-	var parts: PackedStringArray = ["%d %s" % [coins, "coin" if coins == 1 else "coins"]]
 	var keepsakes: Array[StringName] = Game.pockets.keepsakes()
-	for id: StringName in keepsakes:
-		parts.append(String(id).capitalize())
-	_purse.text = "  ·  ".join(parts)
-	var latest: StringName = &"" if keepsakes.is_empty() else keepsakes[keepsakes.size() - 1]
-	_keepsake.worn = String(latest).capitalize()
+	_purse.text = "%d %s" % [coins, "coin" if coins == 1 else "coins"]
+	var latest: Keepsake = null
+	if not keepsakes.is_empty():
+		latest = InventoryFacts.keepsake(keepsakes[keepsakes.size() - 1])
+	_keepsake.filled = not keepsakes.is_empty()
+	_keepsake.picture = null if latest == null else _icons.icon_for_scene(latest.model)
+	_keepsake.note = InventoryFacts.for_keepsakes(keepsakes)
+
+
+func _show_card(from: Control, note: InventoryNote) -> void:
+	if note == null:
+		_card.hide()
+	else:
+		_card.show_note(note, from.get_global_rect())
 
 
 func _build_slots() -> void:
@@ -172,7 +260,6 @@ func _build_slots() -> void:
 			if row > 0:
 				slot.lock()
 			_slots.append(slot)
-	_grid.move_child(_straps, -1)
 
 
 func _dress_panel() -> void:
@@ -186,7 +273,7 @@ func _dress_panel() -> void:
 		back = StyleBoxTexture.new()
 		back.texture = load(ART_PATH) as Texture2D
 		_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		for frame: InventoryFrame in [_outfit, _boots, _keepsake, _off_hand]:
+		for frame: InventoryFrame in _frames():
 			frame.painted = true
 	_panel.add_theme_stylebox_override(&"panel", back)
 	_purse.add_theme_color_override(&"font_color", CREAM)
@@ -243,21 +330,3 @@ func _draw_shadow() -> void:
 	_niche.draw_circle(Vector2.ZERO, 28.0, Color(0.55, 0.38, 0.22, 0.35))
 	_niche.draw_circle(Vector2.ZERO, 20.0, Color(0.05, 0.03, 0.02, 0.45))
 	_niche.draw_set_transform(Vector2.ZERO)
-
-
-# Two leather straps, buckled, across the rows of the bag.
-func _draw_straps() -> void:
-	var top: float = InventorySlot.SIZE + GAP - 1.0
-	var bottom: float = _grid.size.y + 4.0
-	for x: float in [64.0, _grid.size.x - 74.0]:
-		_straps.draw_rect(Rect2(x + 2.0, top + 2.0, 10.0, bottom - top), Color(0, 0, 0, 0.35))
-		_straps.draw_rect(Rect2(x, top, 10.0, bottom - top), STRAP)
-		_straps.draw_rect(Rect2(x, top, 10.0, bottom - top), EDGE, false, 1.0)
-		for y: float in range(top + 3.0, bottom - 2.0, 4.0):
-			_straps.draw_rect(Rect2(x + 2.0, y, 1.0, 2.0), STRAP.lightened(0.4))
-			_straps.draw_rect(Rect2(x + 7.0, y, 1.0, 2.0), STRAP.lightened(0.4))
-		var buckle: Rect2 = Rect2(x - 2.0, top + 19.0, 14.0, 11.0)
-		_straps.draw_rect(buckle, EDGE, false, 3.0)
-		_straps.draw_rect(buckle, BRASS, false, 1.5)
-		_straps.draw_line(Vector2(x + 5.0, buckle.position.y), Vector2(x + 5.0, buckle.end.y - 2.0),
-				BRASS, 1.5)
