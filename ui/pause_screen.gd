@@ -41,6 +41,8 @@ var _opened_frame: int = -1
 @onready var _things_tab: Button = %ThingsTab
 @onready var _ship_tab: Button = %ShipTab
 @onready var _confirm: ConfirmPanel = %ConfirmPanel
+## Catches the mouse behind the question, which only covers its own panel.
+@onready var _shield: Control = %Shield
 
 
 func _ready() -> void:
@@ -162,7 +164,8 @@ func is_open() -> bool:
 
 ## Turns to [param wanted], unless it's the inventory and it's locked.
 func show_page(wanted: Page) -> void:
-	if not visible or wanted == page or (wanted == Page.THINGS and not _things_allowed):
+	if not visible or _confirm.is_open() or wanted == page \
+			or (wanted == Page.THINGS and not _things_allowed):
 		return
 	_turn_to(wanted)
 
@@ -232,16 +235,19 @@ func _ask_to_leave(to_title: bool) -> void:
 	var warning: String = "You'll wake again at your last sleep in your bunk." \
 			if Boot.has_saved_voyage() \
 			else "Nothing is saved yet: sleep in your bunk to keep your voyage."
+	_shield.show()
 	_confirm.ask("Quit to title?" if to_title else "Quit the game?", warning)
 
 
 # The panel unpauses on any answer, and staying means staying paused.
 func _on_stayed() -> void:
+	_shield.hide()
 	get_tree().paused = true
 	_system.bring_out()
 
 
 func _leave() -> void:
+	_shield.hide()
 	if not _leaving_to_title:
 		if quitter.is_valid():
 			quitter.call()

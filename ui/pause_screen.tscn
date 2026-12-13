@@ -158,6 +158,16 @@ theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 0.7)
 theme_override_font_sizes/font_size = 8
 text = "E / RB"
 
+[node name="Shield" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
 [node name="ConfirmPanel" parent="." instance=ExtResource("4_confirm")]
 unique_name_in_owner = true
 layer = 102

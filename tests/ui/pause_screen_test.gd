@@ -264,6 +264,17 @@ func test_quitting_asks_first_and_no_stays_paused() -> void:
 	assert_bool(get_tree().paused).is_true()
 
 
+func test_the_page_cannot_be_turned_behind_the_question() -> void:
+	await _key(KEY_ESCAPE)
+	_screen.show_page(PauseScreen.Page.SHIP)
+	(_node("QuitToDesktop") as Button).pressed.emit()
+	_screen.show_page(PauseScreen.Page.THINGS)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	assert_bool((_node("Shield") as Control).visible).is_true()
+	(_confirm().find_child("NoButton") as Button).pressed.emit()
+	assert_bool((_node("Shield") as Control).visible).is_false()
+
+
 func test_yes_leaves_the_game() -> void:
 	var quits: Array[int] = [0]
 	_screen.quitter = func() -> void: quits[0] += 1
