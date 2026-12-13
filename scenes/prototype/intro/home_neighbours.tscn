@@ -202,7 +202,7 @@ position = Vector3(37.6, 1.6, 24.0)
 rotation = Vector3(0, -1, 0)
 
 [node name="Ash" parent="." instance=ExtResource("1_islander")]
-position = Vector3(20.55, 31.22, 83.35)
+position = Vector3(22.25, 31.22, 82.35)
 rotation = Vector3(0, 1.11, 0)
 person = ExtResource("home_ash")
 talk = &"ash"
@@ -225,7 +225,7 @@ home_seconds = Vector2(8, 13)
 errand_seconds = Vector2(5, 9)
 
 [node name="AshSpot" type="Marker3D" parent="."]
-position = Vector3(21.06, 31.22, 81.12)
+position = Vector3(23.75, 31.22, 80.25)
 rotation = Vector3(0, 1, 0)
 
 [editable path="Nell"]
