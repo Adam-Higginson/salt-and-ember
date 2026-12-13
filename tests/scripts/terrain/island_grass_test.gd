@@ -101,13 +101,15 @@ func test_a_path_moved_onto_grass_clears_it() -> void:
 
 func test_both_grass_layers_keep_the_jetty_steps_clear() -> void:
 	var jetty: Node3D = _island.get_node("Jetty") as Node3D
-	var steps: CollisionShape3D = jetty.get_node("Walkway/LandingShape") as CollisionShape3D
-	var shape: ConvexPolygonShape3D = steps.shape as ConvexPolygonShape3D
 	var far: IslandGrass = _island.get_node("FarGrass") as IslandGrass
-	for point: Vector3 in shape.points:
-		var at: Vector3 = steps.to_global(point)
-		assert_float(_grass.density(at.x, at.z)).is_equal(0.0)
-		assert_float(far.density(at.x, at.z)).is_equal(0.0)
+	for nameplate: String in ["LandingShape", "Bank", "Verge"]:
+		var steps: CollisionShape3D = jetty.get_node("Walkway/" + nameplate) as CollisionShape3D
+		var shape: BoxShape3D = steps.shape as BoxShape3D
+		var box: AABB = AABB(-shape.size * 0.5, shape.size)
+		for corner: int in 8:
+			var at: Vector3 = steps.to_global(box.get_endpoint(corner))
+			assert_float(_grass.density(at.x, at.z)).is_equal(0.0)
+			assert_float(far.density(at.x, at.z)).is_equal(0.0)
 
 
 func test_a_new_path_shortens_the_verge_but_keeps_the_outer_meadow() -> void:

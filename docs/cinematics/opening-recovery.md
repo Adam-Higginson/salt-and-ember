@@ -372,7 +372,7 @@ the full rendered run. Do not treat the test logs as clean or as full CI.
 
 ## The lookout and the evening bell
 
-Local candidate for #436. The island team also worked on this prop.
+Integration for #511, following #436. The island team also worked on this prop.
 Compare their current bell_tower.tscn before integrating. The combined
 preview retains their elevated ship carving at 3.65 m. Keep its reach
 area, the four posts, slab collision and BellTower strike signals intact.
@@ -384,10 +384,12 @@ The first route went past the turn and doubled back. The new marks
 shorten the crossing and leave room for three weight transfers. The twin
 looks at the other child first, checks the seat and begins to sit at
 109.79 s. The cut at 110.25 s now falls during the same animation.
-The private animation trial is only in the preview. Neither approved
-character model has changed. A checkout alone uses the existing sitting
-clips. Keep the private Enter, Talking and Exit takes for both rigs together
-until Adam accepts the performance and the private art is backed up.
+The private art commit 77fdcced contains Enter, Talking and Exit for
+both casts. Refresh restaurant-assets before starting the game. These
+clips also apply in the bench preview and director demo. Neither character
+model changed. Earlier notes on trial-only clips and a wake-up on release
+are historical. With #509, the film and skip both lead into home_sail.
+The companion stays asleep until the home tune plays.
 On the revised Enter, sampled vertices near the end of the left hand
 were within about 5 mm of the nominal seat plane during the hold.
 This is a proxy for contact and excludes the blend into the next clip.

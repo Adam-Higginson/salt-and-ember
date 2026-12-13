@@ -3,8 +3,8 @@ extends Node
 ## The last evening at home. Fresh games run [constant OPENING_FILM] from
 ## the title choice into the cottage errand. The earlier lantern flight
 ## ([constant VIEW_TALK]) is still available to scenes and tests that
-## explicitly select it. Both release the walking companion and use the
-## same quest gates on the boat. Boarding sends the lantern to the bow
+## explicitly select it. On first watch the companion stays asleep until
+## the home tune plays. Both paths use the same quest gates. Boarding sends the lantern to the bow
 ## and starts the rowing beat in [HomeWaters].
 ##
 ## Where it's up to: [enum Phase]. ROWING is the old start (you at the oars,
