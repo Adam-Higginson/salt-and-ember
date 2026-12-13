@@ -10,7 +10,7 @@ id = &"peal"
 done_when = "home_bell_song"
 hint_target = &"bell_ringer"
 nudge = &"nudge_peal"
-journal = "Ask Ivo at the tower to let you play the bells."
+journal = "Ask the bell-ringer at the tower to let you play."
 
 [resource]
 script = ExtResource("1_quest")

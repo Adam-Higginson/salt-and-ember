@@ -8,13 +8,13 @@
 script = ExtResource("2_stage")
 id = &"watch"
 done_when = "find_hideout_spyglass"
-journal = "Look through the spyglass at the twins’ hideout."
+journal = "Try the ridge spyglass past the high cottage."
 
 [sub_resource type="Resource" id="Stage_notice"]
 script = ExtResource("2_stage")
 id = &"notice"
 done_when = "home_notice"
-journal = "Ask Nell at the jetty about the pennant."
+journal = "Tell Nell at the jetty about the flag."
 
 [resource]
 script = ExtResource("1_quest")
