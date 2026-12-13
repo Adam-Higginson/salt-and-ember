@@ -412,7 +412,11 @@ func test_skipping_the_director_cut_gives_control_with_the_twin_in_view() -> voi
 	assert_bool(_walk.player.is_on_floor()).is_true()
 	assert_bool(_walk.is_ready()).is_false()
 	assert_bool(_walk.lantern.face.is_visible_in_tree()).is_false()
-	assert_bool((_walk.player.get_node(^"LanternSpirit") as Node3D).is_visible_in_tree()).is_true()
+	# A skip must leave the companion's first appearance to the family tune.
+	assert_bool((_walk.player.get_node(^"LanternSpirit") as Node3D).is_visible_in_tree()).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_lantern_awake")).is_false()
+	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 	var stage: QuestStage = Game.quests.current_stage(&"home_errand")
 	assert_object(stage).is_not_null()
 	if stage != null:
