@@ -14,6 +14,7 @@ var _offset: Vector2
 var _steady: float
 var _leading: bool = false
 var _waiting: PackedVector3Array
+var _route: PackedVector3Array
 var _racing: bool = false
 var _speed: float
 var _space: float
@@ -105,6 +106,7 @@ func _lead() -> void:
 		_twin.reset_physics_interpolation()
 	# Wait beside the entrance so the player can walk onto the deck.
 	path[path.size() - 1] = _waiting_spot()
+	_route = path
 	_leading = true
 	_walker.speed = 3.8
 	_walker.personal_space = 0.0
@@ -119,12 +121,13 @@ func _physics_process(_delta: float) -> void:
 		_twin.global_transform = _home
 		return
 	var gap: float = _player.global_position.distance_to(_twin.global_position)
-	if _walker.is_walking and (gap > 7.0 or not _player.controls_enabled):
+	var ahead: bool = gap >= 4.5 and _player_ahead()
+	if _walker.is_walking and ((gap > 7.0 and not ahead) or not _player.controls_enabled):
 		_waiting = _walker.remaining()
 		_walker.stop()
 		_animator.release_pose()
 		_twin.face_towards(_player.global_position)
-	elif not _waiting.is_empty() and gap < 4.5 and _player.controls_enabled:
+	elif not _waiting.is_empty() and (gap < 4.5 or ahead) and _player.controls_enabled:
 		_walker.walk_via(_waiting)
 		_waiting.clear()
 		_animator.direct(&"Jog_Fwd", &"loop")
@@ -132,6 +135,22 @@ func _physics_process(_delta: float) -> void:
 		_animator.release_pose()
 		_twin.face_towards(_glass.global_position)
 		set_physics_process(false)
+
+
+# The walker flattens heights as it follows terrain. Use the original bends
+# so someone on the stairs below a switchback cannot pull the guide uphill.
+func _player_ahead() -> bool:
+	var left: int = _walker.remaining().size() if _walker.is_walking else _waiting.size()
+	var start: Vector3 = _twin.global_position
+	for i: int in range(_route.size() - left, _route.size()):
+		var end: Vector3 = _route[i]
+		if not start.is_equal_approx(end):
+			var nearest: Vector3 = Geometry3D.get_closest_point_to_segment(
+					_player.global_position, start, end)
+			if nearest.distance_to(_player.global_position) < 3.5:
+				return true
+		start = end
+	return false
 
 
 func _waiting_spot() -> Vector3:

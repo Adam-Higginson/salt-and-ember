@@ -66,6 +66,12 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	place_player_3d(runner, twin.global_position + Vector3.FORWARD * 2.0)
 	await physics_ticks(runner, 8)
 	assert_bool(walker.is_walking).is_true()
+	# Sprint past the guide, then wait at the cottage around the bend.
+	place_player_3d(runner, Vector3(17.5, 10.4, 23.3))
+	var waiting_at: Vector3 = twin.global_position
+	await physics_ticks(runner, 45)
+	assert_bool(walker.is_walking).is_true()
+	assert_float(twin.global_position.distance_to(waiting_at)).is_greater(1.5)
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 5)
 	assert_bool(walker.is_walking).is_true()

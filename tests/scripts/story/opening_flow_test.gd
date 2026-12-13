@@ -94,7 +94,12 @@ func test_new_game_from_a_save_keeps_the_file_and_reaches_the_island_film() -> v
 	assert_float(home.boat.global_position.distance_to(offshore)).is_greater(100.0)
 	assert_array(home.played).is_empty()
 	assert_bool(home.walk.conversation.is_active()).is_true()
-	assert_int(light.target).is_equal(EveningLight.SUNSET)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(light.target).is_equal(light.dusk_step())
+	var filter: Node3D = home.get_node_or_null(^"PaintedLook/PaintedFilter") as Node3D
+	assert_object(filter).is_not_null()
+	assert_bool(filter.is_visible_in_tree()).is_true()
 	assert_float(home.boat.global_position.distance_to(home.home_centre.global_position)) \
 			.is_less(home.far_radius)
 	assert_int(SaveGame.look_of(SaveGame.read())).is_equal(PlayerLook.Body.GIRL)
