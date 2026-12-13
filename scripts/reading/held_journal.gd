@@ -3,6 +3,7 @@ extends TextureRect
 ## reader's hands. The near geometry has its own depth buffer, even at a wall.
 
 const Leaf = preload("res://scripts/reading/journal_leaf.gd")
+const Grip = preload("res://scripts/reading/journal_grip.gd")
 const PAPER: Shader = preload("res://shaders/journal_paper.gdshader")
 const LEATHER: Material = preload("res://assets/placeholder/materials/leather.tres")
 
@@ -15,6 +16,7 @@ var _fold: MeshInstance3D
 var _turning: Tween
 var _index: int = -1
 var _hands: Array[Node3D] = []
+var _lift: Tween
 
 
 func _ready() -> void:
@@ -49,13 +51,12 @@ func _ready() -> void:
 	_book.rotation_degrees = Vector3(-9, 0, -1.4)
 	for side: int in [-1, 1]:
 		_binding(side)
-		_hands.append(_grip(side))
 		_leaves.append(_sheet(side))
 	_fold = _paper(1)
 	_fold.visible = false
-	var lift: Tween = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	lift.tween_property(_book, "position:y", 0.055, 0.42).from(-2.3)
-	lift.parallel().tween_property(_book, "rotation:x", deg_to_rad(-9.0), 0.42).from(-0.81)
+	_lift = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_lift.tween_property(_book, "position:y", 0.055, 0.42).from(-2.3)
+	_lift.parallel().tween_property(_book, "rotation:x", deg_to_rad(-9.0), 0.42).from(-0.81)
 
 
 func _fit() -> void:
@@ -64,6 +65,16 @@ func _fit() -> void:
 
 
 func present(player: Player3D) -> void:
+	for side: int in [-1, 1]:
+		var grip: MeshInstance3D = Grip.make(player, side)
+		if grip == null:
+			_hands.append(_grip(side))
+		else:
+			var hand: Node3D = Node3D.new()
+			hand.position = Vector3(side * 1.67, -0.63, 0.0)
+			_book.add_child(hand)
+			hand.add_child(grip)
+			_hands.append(hand)
 	_rig = player.camera_rig
 	_shot = Marker3D.new()
 	player.add_child(_shot)
@@ -73,7 +84,22 @@ func present(player: Player3D) -> void:
 	_rig.hold_shot(_shot, false, true)
 
 
+func lower(seconds: float) -> void:
+	_release()
+	_lift.kill()
+	_lift = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_lift.tween_property(_book, "position:y", -2.65, seconds)
+	_lift.tween_property(_book, "rotation:x", -0.81, seconds)
+	_lift.chain().tween_callback(queue_free)
+
+
 func _exit_tree() -> void:
+	_release()
+
+
+func _release() -> void:
+	if not is_instance_valid(_shot):
+		return
 	if is_instance_valid(_rig) and _rig.held_shot() == _shot:
 		_rig.release_shot()
 		# The rig still samples this marker as it glides back into third person.
@@ -81,6 +107,7 @@ func _exit_tree() -> void:
 			var returning: Tween = _shot.create_tween()
 			returning.tween_interval(_rig.blend_seconds + 0.1)
 			returning.tween_callback(_shot.queue_free)
+			_shot = null
 			return
 	if is_instance_valid(_shot):
 		_shot.queue_free()

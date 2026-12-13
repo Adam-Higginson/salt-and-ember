@@ -16,6 +16,7 @@ signal closed(book: Book)
 signal page_turned
 
 const HeldJournal = preload("res://scripts/reading/held_journal.gd")
+const LOWER_SECONDS: float = 0.39
 ## The group the view is in, so a prop can find it.
 const GROUP: StringName = &"book_view"
 ## The old-book face the words are set in (IM Fell English, SIL Open Font
@@ -57,6 +58,7 @@ var reading: BookReading:
 		return _reading
 
 var _physical: HeldJournal
+var _lowering: HeldJournal
 var _reading: BookReading = null
 var _player: Player3D = null
 ## The frame the book opened on: the press that opened it mustn't close it.
@@ -134,6 +136,10 @@ func open(book: Book, player: Player3D = null) -> bool:
 	if is_open() or book == null:
 		return false
 	_reading = BookReading.new(book)
+	if is_instance_valid(_lowering):
+		_lowering.hide()
+		_lowering.queue_free()
+	_prompt.show()
 	_player = player
 	if is_instance_valid(_player):
 		_player.controls_enabled = false
@@ -163,16 +169,26 @@ func close() -> void:
 	if not is_open():
 		return
 	var book: Book = _reading.book
+	var lowering: bool = _physical != null
 	if _physical != null:
-		remove_child(_physical)
-		_physical.queue_free()
+		_prompt.hide()
+		_lowering = _physical
+		_lowering.lower(LOWER_SECONDS)
 		_physical = null
 	_reading = null
 	if is_instance_valid(_player):
 		_player.controls_enabled = true
 	_player = null
 	_play(CLOSE_SOUND, CLOSE_DB)
-	_fade_to(0.0).tween_callback(hide)
+	if lowering:
+		if _tween != null:
+			_tween.kill()
+		_tween = create_tween()
+		_tween.tween_interval(LOWER_SECONDS * 0.5)
+		_tween.tween_property(self, "modulate:a", 0.0, LOWER_SECONDS * 0.5)
+		_tween.tween_callback(hide)
+	else:
+		_fade_to(0.0).tween_callback(hide)
 	closed.emit(book)
 
 
