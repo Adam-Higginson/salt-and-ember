@@ -18,6 +18,16 @@ func before_test() -> void:
 	_guard = root.get_node(^"ShoreGuard") as ShoreGuard
 
 
+func test_footfalls_follow_the_deck_then_meadow_earth_and_flagstones() -> void:
+	await physics_ticks(_runner, 8)
+	const Surface = preload("res://scripts/player/step_surface.gd")
+	var player: Player3D = _guard.player
+	assert_str(String(Surface.at(player, Vector3(38.3, 1.38, 6.5)))).is_equal("wood")
+	assert_str(String(Surface.at(player, Vector3(6, 0.78, 2)))).is_equal("grass")
+	assert_str(String(Surface.at(player, Vector3(40, 1.60, 18)))).is_equal("earth")
+	assert_str(String(Surface.at(player, Vector3(36, 1.60, 26)))).is_equal("stone")
+
+
 func test_the_jetty_deck_is_safe_over_deep_water() -> void:
 	assert_bool(_guard.is_safe(Vector3(38.3, 1.4, 6.5))).is_true()
 
