@@ -69,9 +69,12 @@ uniform float grave_share : hint_range(0.0, 1.0) = 0.06;
 // How much the surface mirrors the dusk sky below instead of the flat
 // [sky_reflection] colour: 0 is the night sea, 1 the dusk sky.
 uniform float reflect_sky : hint_range(0.0, 1.0) = 0.0;
-// The dusk sky as the water sees it: the horizon, the rosy middle, overhead.
-// Match these to the sky shader's colours.
+// The dusk sky as the water sees it: the horizon (towards the sun, and away
+// from it), the rosy middle, overhead. These are the sky shader's own
+// horizon_color, horizon_away_color, mid_color and zenith_color: a test keeps
+// them the same at every step of the evening, so the sea meets the sky.
 uniform vec4 sky_horizon : source_color = vec4(1.0, 0.42, 0.16, 1.0);
+uniform vec4 sky_horizon_away : source_color = vec4(1.0, 0.42, 0.16, 1.0);
 uniform vec4 sky_mid : source_color = vec4(0.66, 0.34, 0.55, 1.0);
 uniform vec4 sky_zenith : source_color = vec4(0.1, 0.07, 0.27, 1.0);
 // The direction towards the sun (world space) and its colour. Match the Sun
@@ -95,8 +98,8 @@ uniform vec4 far_color : source_color = vec4(0.5, 0.34, 0.52, 1.0);
 uniform float far_start = 40.0;
 uniform float far_end = 260.0;
 // The horizon's haze (#318): the far water melts into the sky just over the
-// horizon that way (dusk_sky() looked at level, times [horizon_haze_tint]),
-// warm towards the sun and violet away, between [horizon_haze_start] and
+// horizon that way (dusk_sky() looked at level, times [horizon_haze_tint]:
+// white is the sky's own colour), warm towards the sun and rose away, between [horizon_haze_start] and
 // [horizon_haze_end] metres from the camera, as much as [horizon_haze] (0 is
 // none), so the sea meets the sky softly, as a real horizon does.
 uniform float horizon_haze : hint_range(0.0, 1.0) = 0.0;
@@ -448,9 +451,10 @@ float grave_lights(vec3 world, vec3 eye, float time) {
 // (coral towards the sun, violet away) when [sky_clouds] is on.
 vec3 dusk_sky(vec3 r) {
 	float h = clamp(r.y, 0.0, 1.0);
-	vec3 c = mix(sky_horizon.rgb, sky_mid.rgb, smoothstep(0.0, 0.12, h));
-	c = mix(c, sky_zenith.rgb, smoothstep(0.1, 0.7, h));
 	float toward = max(dot(r, normalize(sky_sun_direction)), 0.0);
+	vec3 horizon = mix(sky_horizon_away.rgb, sky_horizon.rgb, smoothstep(0.0, 0.9, toward));
+	vec3 c = mix(horizon, sky_mid.rgb, smoothstep(0.0, 0.12, h));
+	c = mix(c, sky_zenith.rgb, smoothstep(0.1, 0.7, h));
 	c += sky_sun_color.rgb * (pow(toward, 24.0) * 0.35 + pow(toward, 120.0) * 1.0);
 	if (sky_clouds > 0.0) {
 		vec2 plane = r.xz / (h + 0.25) * sky_cloud_scale;
