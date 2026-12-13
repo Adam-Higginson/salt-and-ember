@@ -416,6 +416,7 @@ var _directed_to_idle: bool = false
 var _directed_clip: Animation = null
 var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
 var _airborne: bool = false
+var _stride_change: StrideChange = StrideChange.new()
 var _brace_left: float = 0.0
 var _brace_point: Vector3 = Vector3.ZERO
 var _landing_left: float = 0.0
@@ -469,6 +470,8 @@ func _process(delta: float) -> void:
 		_animator.speed_scale = 1.0
 		return
 	var walking: bool = player.travel.length() > 0.12 if player != null else walks
+	if _stride_change.pivoting() and player != null and player.is_walking:
+		walking = true
 	if player != null and _airborne and pose == Pose.JUMP:
 		return
 	var charging: bool = _duellist != null and _duellist.is_charging()
@@ -517,6 +520,17 @@ func _move_body(delta: float) -> void:
 			tilt.y = tilt.z * 0.6
 			var grade: float = -player.get_floor_normal().dot(motion.normalized())
 			tilt.x -= clampf(grade * 0.28, -0.12, 0.18) * smoothstep(0.15, 2.0, motion.length())
+	var exploring: bool = player.controls_enabled and not _directed and not _held_up \
+			and not player.is_dodging() and not player.is_stumbling() and _brace_left <= 0.0 \
+			and shown_clip.is_empty() and not is_instance_valid(player.lock_target) \
+			and not is_instance_valid(reach_for) and (_duellist == null or (not _duellist.is_charging() \
+			and not _duellist.parry.is_active()))
+	if exploring and player.is_on_floor() and not in_air and _act_left <= 0.0:
+		var forward: Vector3 = -get_parent_node_3d().global_basis.z
+		_stride_change.advance(delta, motion, player.facing if player.is_walking else Vector3.ZERO,
+				forward.signed_angle_to(player.facing, Vector3.UP), run_from)
+	else:
+		_stride_change.reset(player.is_walking)
 	if is_instance_valid(_feet):
 		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
 				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
@@ -525,10 +539,28 @@ func _move_body(delta: float) -> void:
 	var bend: float = sin(PI * pow(_landing_left / 0.28, 2.0)) * _landing_weight
 	if _directed or player.jumping or not player.controls_enabled:
 		bend = 0.0
-	if is_instance_valid(_knees):
-		_knees.amount = bend
-	position.y = -0.105 * bend * bend
 	tilt.x -= 0.16 * bend
+	# Compress over the planted foot, then unwind into the next stride.
+	var weight: float = _stride_change.weight()
+	match _stride_change.kind:
+		StrideChange.Kind.PUSH:
+			tilt.x -= 0.11 * weight
+			bend = maxf(bend, 0.33 * weight)
+		StrideChange.Kind.PIVOT:
+			tilt.y += _stride_change.side * 0.18 * weight
+			bend = maxf(bend, 0.54 * weight)
+		StrideChange.Kind.BRAKE:
+			tilt.x += 0.12 * weight
+			bend = maxf(bend, 0.46 * weight)
+	var tuck: float = 0.0
+	if exploring and in_air and pose == Pose.JUMP:
+		# Open the knees again on descent, even on drops longer than the jump clip.
+		var lift: float = player.velocity.y * player.rise_seconds / (2.0 * player.jump_height)
+		tuck = 0.34 * (1.0 - smoothstep(0.0, 0.95, absf(lift))) if player.jumping else 0.0
+		tilt.x = -0.12 * clampf(lift, -0.5, 1.0) - 0.06 * smoothstep(0.0, 4.0, motion.length())
+	if is_instance_valid(_knees):
+		_knees.amount = bend + tuck
+	position.y = -0.105 * bend * bend
 	if _brace_left > 0.0 and _arm != null:
 		_brace_left = maxf(0.0, _brace_left - delta)
 		if _directed or is_instance_valid(reach_for) or not player.controls_enabled:
@@ -753,7 +785,7 @@ func is_running() -> bool:
 	if player == null or _run_stride_speed <= 0.0:
 		return false
 	var pace: float = player.travel.length() if not player.travel.is_zero_approx() else player.move_speed
-	return pace >= run_from
+	return pace >= run_from or _stride_change.pivoting()
 
 
 ## The animation played for [param of].
@@ -1909,6 +1941,54 @@ func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	_dust.amount = int(16.0 * _landing_weight)
 	_dust.restart()
 	_dust.emitting = true
+
+
+## One transition per change of intent. Keep a running reversal in the jog
+## cycle while travel briefly passes through zero.
+class StrideChange extends RefCounted:
+	enum Kind { NONE, PUSH, PIVOT, BRAKE }
+
+	var kind: Kind = Kind.NONE
+	var side: float = 0.0
+	var _previous: Vector3 = Vector3.ZERO
+	var _moving: bool = false
+	var _phase: float = 1.0
+	var _strength: float = 0.0
+
+	func advance(delta: float, travel: Vector3, intent: Vector3, angle: float, run: float) -> void:
+		var moving: bool = not intent.is_zero_approx()
+		var speed: float = _previous.length()
+		if not moving and _moving and speed > 1.0:
+			_begin(Kind.BRAKE, speed)
+		elif moving and not _moving and travel.length() > 0.1:
+			_begin(Kind.PUSH, run)
+		elif moving and speed >= run and _previous.normalized().dot(intent) < -0.5 \
+				and not pivoting():
+			_begin(Kind.PIVOT, speed)
+			side = signf(angle)
+		_previous = travel
+		_moving = moving
+		_phase = minf(1.0, _phase + delta / (0.23 if kind == Kind.BRAKE else 0.18))
+		if _phase >= 1.0:
+			kind = Kind.NONE
+
+	# Continuing a run after landing or a dodge is not another push-off.
+	func reset(moving: bool = false) -> void:
+		_previous = Vector3.ZERO
+		_moving = moving
+		_phase = 1.0
+		kind = Kind.NONE
+
+	func pivoting() -> bool:
+		return kind == Kind.PIVOT
+
+	func weight() -> float:
+		return sin(PI * _phase) * _strength if kind != Kind.NONE else 0.0
+
+	func _begin(next: Kind, speed: float) -> void:
+		kind = next
+		_strength = smoothstep(0.5, 4.0, speed)
+		_phase = 0.0
 
 
 ## Add a short crouch over the playing stride. Bend each knee twice as far
