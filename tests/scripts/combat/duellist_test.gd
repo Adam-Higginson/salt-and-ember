@@ -19,6 +19,17 @@ const FIRST_HIT: int = 56
 const FIRST_OPENING: int = 70 + HitStop.HURT_TICKS
 
 
+func test_knife_edge_faces_the_fingers_with_the_tip_towards_the_thumb() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var grip: Transform3D = duellist_of(player).knife_grip
+	assert_bool((-grip.basis.y).normalized().is_equal_approx(Vector3.UP)).is_true()
+	assert_bool((-grip.basis.z).normalized().is_equal_approx(Vector3.BACK)).is_true()
+	# The centre of the imported handle still lands at the calibrated palm point.
+	var centre: Vector3 = grip * (Vector3(0.0, 0.01, -0.16) / 0.35)
+	assert_bool(centre.is_equal_approx(Vector3(-0.006, 0.107, 0.0))).is_true()
+
+
 # --- Being hit -------------------------------------------------------------------
 
 func test_a_crabs_hit_costs_half_a_heart() -> void:

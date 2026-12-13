@@ -126,7 +126,6 @@ const RELAXED_GRIP: float = 0.3
 const FINGER_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
 const THUMB_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
 const FINGER_CURL: float = 0.95
-const HANDLE_CURL: float = 1.22
 const THUMB_CURL: float = 0.6
 ## Poses a whole character has no clip for, made here ([method _pose_clip])
 ## and filed under the names the game asks for: hanging limp (the castaway
@@ -480,20 +479,12 @@ func _process(delta: float) -> void:
 	if player != null:
 		_move_body(delta)
 		if _has_fingers and _duellist != null and _chop_arm != null:
-			# Only close fingers left unkeyed by the clip. Directed poses,
-			# lifting and explicit reach targets keep their authored grip.
+			# Keep directed lifts, reaches and story grips in charge of the hands.
 			var free: bool = not _directed and hold_up <= 0.0 and grip <= 0.0 \
 					and shown_clip.is_empty() and not is_instance_valid(reach_for)
-			var cutting: bool = free and _duellist.knife.visible
-			_chop_arm.relaxed_grip = 1.0 if cutting else RELAXED_GRIP
-			_chop_arm.finger_curl = HANDLE_CURL if cutting else FINGER_CURL
-			_arm.finger_curl = FINGER_CURL
-			if grip <= 0.0:
-				var handle: bool = _duellist.showing_pan() or (_carried != null \
-						and _carried.has_handle())
-				_arm.relaxed_grip = 1.0 if free and handle else RELAXED_GRIP
-				if free and handle and hand_grip <= 0.0:
-					_arm.finger_curl = HANDLE_CURL
+			_chop_arm.holding_handle = free and _duellist.knife.visible
+			_arm.holding_handle = free and hand_grip <= 0.0 and (_duellist.showing_pan() \
+					or (_carried != null and _carried.has_handle()))
 	plant_feet()
 	_turn_for_flip()
 	if _arm != null and is_instance_valid(reach_for):

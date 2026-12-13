@@ -168,6 +168,26 @@ func test_a_grip_finds_fingers_by_the_names_the_skeleton_gives_them() -> void:
 	assert_float(other.angle_to(Quaternion.IDENTITY)).is_equal_approx(0.0, 0.001)
 
 
+func test_a_handle_grip_does_not_stack_on_partly_closed_fingers() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	_add_fingers(skeleton)
+	var arm: ArmReach = ArmReach.new()
+	auto_free(arm)
+	var middle: int = skeleton.find_bone("middle_02_l")
+	var tip: int = skeleton.find_bone("middle_03_l")
+	var other: int = skeleton.find_bone("middle_02_r")
+	skeleton.set_bone_pose_rotation(middle, Quaternion(Vector3.RIGHT, 1.2))
+	arm.pose_handle(skeleton)
+	var first: Quaternion = skeleton.get_bone_pose_rotation(middle)
+	arm.pose_handle(skeleton)
+	assert_float(first.angle_to(skeleton.get_bone_pose_rotation(middle))).is_less(0.001)
+	assert_float(first.angle_to(Quaternion.IDENTITY)).is_less(PI / 2.0)
+	assert_float(skeleton.get_bone_pose_rotation(tip).angle_to(Quaternion.IDENTITY)) \
+			.is_less(first.angle_to(Quaternion.IDENTITY))
+	assert_float(skeleton.get_bone_pose_rotation(other).angle_to(Quaternion.IDENTITY)) \
+			.is_less(0.001)
+
+
 func test_a_relaxed_hand_leaves_fingers_the_animation_has_moved() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	_add_fingers(skeleton)

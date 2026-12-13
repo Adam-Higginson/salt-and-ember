@@ -101,9 +101,10 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 ## character (not the greybox): scaled to fit a hand, the handle through the
 ## curled fingers and the blade out by the thumb. The hand bone starts at the
 ## wrist and runs along +Y to the knuckles; the right hand's fingers curl
-## round towards -X, so the hole in the fist is up and to that side.
+## round towards -X. Turn the blade edge down about the handle, allowing
+## for its centre sitting 1 cm off the model axis at this scale.
 @export var knife_grip: Transform3D = Transform3D(
-		Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.35), Vector3(-0.006, 0.097, -0.16))
+		Basis(Vector3.RIGHT, PI).scaled(Vector3.ONE * 0.35), Vector3(-0.006, 0.117, -0.16))
 ## Where the pan sits in the character's left hand, when there's a character:
 ## the handle through the curled fingers, the pan raised like a shield. The
 ## left hand mirrors the right: its fingers curl round towards +X.
