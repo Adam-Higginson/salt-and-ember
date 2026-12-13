@@ -11,7 +11,7 @@ extends CanvasLayer
 ## Emitted after the panel has closed.
 signal closed
 
-const FONT_SIZE: int = 8
+const FONT_SIZE: int = 9
 ## The pantry's look (#207): a painted wood back, shelves for rows, and a
 ## paper label for its name.
 const WOOD: Texture2D = preload("res://assets/placeholder/textures/weathered_wood.png")

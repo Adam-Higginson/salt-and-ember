@@ -59,7 +59,7 @@ offset_right = 120.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_font_sizes/font_size = 8
+theme_type_variation = &"HudLabel"
 horizontal_alignment = 1
 script = ExtResource("3_held")
 
@@ -78,12 +78,12 @@ script = ExtResource("4_prompt")
 
 [node name="InteractLine" type="Label" parent="ActionPrompt"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_type_variation = &"HudLabel"
 horizontal_alignment = 2
 
 [node name="ToolLine" type="Label" parent="ActionPrompt"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 8
+theme_type_variation = &"HudLabel"
 horizontal_alignment = 2
 
 [node name="HeartsBar" type="Control" parent="."]

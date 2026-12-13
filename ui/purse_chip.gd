@@ -38,17 +38,18 @@ func _ready() -> void:
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	box.bg_color = Color(0.08, 0.06, 0.05, 0.82)
 	box.border_color = Color(0.93, 0.74, 0.35, 1.0)
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(8)
-	box.set_content_margin_all(10)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(4)
+	box.set_content_margin_all(4)
 	_panel.add_theme_stylebox_override(&"panel", box)
 	_label.add_theme_color_override(&"font_color", Color(1.0, 0.92, 0.7, 1.0))
-	_label.add_theme_font_size_override(&"font_size", 20)
+	_label.add_theme_font_size_override(&"font_size", 9)
 	_panel.add_child(_label)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = 24.0
-	_panel.offset_right = -24.0
+	# Below the action prompt's lines, which have the corner.
+	_panel.offset_top = 56.0
+	_panel.offset_right = -6.0
 	_panel.modulate.a = 0.0
 	add_child(_panel)
 	pockets.coins_changed.connect(_on_coins_changed)

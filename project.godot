@@ -54,6 +54,10 @@ window/size/mode.release=3
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/salt_ember/plugin.cfg")
 
+[gui]
+
+theme/custom="res://ui/game_theme.tres"
+
 [input]
 
 toggle_fullscreen={

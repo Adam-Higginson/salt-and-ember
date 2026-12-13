@@ -105,7 +105,7 @@ func _draw_zone(bar: Rect2, width: float, colour: Color) -> void:
 
 func _draw_words(words: String) -> void:
 	var font: Font = get_theme_default_font()
-	var font_size: int = 8
+	var font_size: int = 9
 	var width: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at: Vector2 = Vector2(roundf(size.x / 2.0 - width / 2.0), 10)
 	draw_string(font, at + Vector2(1, 1), words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, SHADOW)

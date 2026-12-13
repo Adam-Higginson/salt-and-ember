@@ -1,6 +1,8 @@
 extends Control
 ## A brass eyepiece. The inner ring fills while the pennant is in the centre.
 
+const HINT_FONT: Font = preload("res://assets/fonts/book_font.tres")
+
 var focus: float = 0.0:
 	set(value):
 		focus = clampf(value, 0.0, 1.0)
@@ -23,5 +25,5 @@ func _draw() -> void:
 	if focus > 0.0:
 		draw_arc(centre, radius * 0.21, -PI / 2, TAU * focus - PI / 2, 64, brass, 4.0, true)
 	var hint: String = "Centre the flag    •    Move to aim    •    E / X to steady    •    Esc / B to lower"
-	draw_string(ThemeDB.fallback_font, Vector2(0, size.y * 0.97), hint,
+	draw_string(HINT_FONT, Vector2(0, size.y * 0.97), hint,
 			HORIZONTAL_ALIGNMENT_CENTER, size.x, clampi(int(size.y * 0.03), 11, 24), brass)
