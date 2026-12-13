@@ -1,5 +1,5 @@
 """Blender 4.4 -b -P tools/art/ridge_shop.py. Metres, -Y faces the trail."""
-from math import cos, sin, pi
+from math import cos, sin, pi, hypot
 from pathlib import Path
 from random import Random
 
@@ -119,21 +119,25 @@ def finish(name):
 
 # The shelf falls towards the sea and down the approach. Sink the perimeter
 # blocks into the slope, leaving only a few exposed courses at the edge.
-for j in range(9):
+for j in range(7):
     y = 1.35-j*.48
-    half = [2.61,2.7,2.77,2.92,2.93,2.9,2.48,1.83,1.22][j]
-    x = -half + [.0,.0,.0,.0,.0,.1,.29,.42,.81][j]
+    half = [2.61,2.7,2.77,2.92,2.93,2.76,2.15][j]
+    x = -half + [.0,.0,.0,.0,.0,.16,.37][j]
     while x < half-.06:
         width = rng.uniform(.45,.89)
         if half-x < width+.32:
             width = half-x
-        top = [.43,.35,.27,.21,.134,.035,-.043,-.088,-.157][j] + rng.uniform(-.013,.013)
+        # Local X crosses the contour now the shop turns towards the steps.
+        along = y*.978 + (x+width/2)*.208
+        top = .238 + .185*along + rng.uniform(-.013,.013)
+        if x > 2.05:
+            top -= .11
         block(x+width/2,y,top,width-.012,.469,.65,rng.choice(stone),rng.uniform(.033,.071))
         x += width
 for side in (-1,1):
     for layer in range(2):
         w = .53-.08*layer
-        block(side*2.6,-1,.17+layer*.19,w,w,.22 if layer else .77,stone[1+layer],.046)
+        block(side*2.6,-1,.23+layer*.19,w,w,.22 if layer else .77,stone[1+layer],.046)
     for k in range(4):
         block(side*2.6,-1,1.48+k*.032,.196,.196,.029,linen,.009)
 finish("Quay stone")
@@ -158,6 +162,14 @@ for panel in range(5):
                 mat = linen if 8 < i <= 16 else rust
                 face([prev[k-1],prev[k],row[k],row[k-1]],gilt if k==14 else mat)
         prev = row
+# Bed the fabric on timber at the two gables and close the daylight at the ridge.
+for side in (-1,1):
+    first = len(bm.verts)
+    block(side*2.61,.28,2.48,.185,3.17,.168,umber)
+    for v in list(bm.verts)[first:]:
+        v.co.z += .226*(v.co.y+1.26)
+block(0,1.58,3.105,5.42,.25,.26,umber)
+block(0,-1.18,2.51,5.43,.14,.15,oak)
 finish("Five sails")
 
 # A carved loaf swinging on two brass links.
@@ -205,4 +217,60 @@ for side,fruit in [(-1,orange),(1,apple)]:
                     oval(u+.022,v,h+.078,.044,.019,.013,leaf,.46)
 finish("Fruit crates")
 bpy.ops.export_scene.gltf(filepath=str(out/"ridge_shop.glb"),export_format="GLB",
+                          export_animations=False)
+
+# Second export in island coordinates relative to the bend (35, 13, 41).
+# Each point gives X, Z and the cap height. Use a plain closed collision
+# strip so the player slides past the uneven joints between individual rocks.
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete()
+rim = [(34.6,40.9,13.48),(37,41.05,13.58),(39,41.26,13.83),
+       (40.6,41.93,14.05),(41.85,43.1,14.37),(42.82,44.8,14.62),
+       (43.31,46.5,14.86),(43.42,48.4,15.24)]
+
+
+def spans():
+    for a,b in zip(rim,rim[1:]):
+        dx,dz = b[0]-a[0],b[1]-a[1]
+        length = hypot(dx,dz)
+        yield a,b,length,dx/length,dz/length
+
+
+def lay(a,b,length,tx,tz,brick):
+    first = len(bm.verts)
+    block(*brick)
+    bm.verts.ensure_lookup_table()
+    for v in list(bm.verts)[first:]:
+        u,t,h = v.co
+        v.co = (a[0]-35+u*tx+t*tz,41-a[1]-u*tz+t*tx,
+                a[2]-13+h+(b[2]-a[2])*u/length)
+
+
+def course(a,b,length,tx,tz,layer):
+    start = 0
+    while start < length:
+        width = rng.uniform(.43,.72)
+        if length-start < width+.3:
+            width = length-start
+        mid = start+width/2
+        cap = layer == 0
+        depth = .53 if cap else rng.uniform(.406,.48)
+        mat = rng.choice(stone[:3] if cap else stone[2:])
+        # Bend each brick into the course and pitch its top with the path.
+        # Lap the ends at changes of direction to close the outside joints.
+        left = .07 if start == 0 else .006
+        right = .07 if start+width >= length-.001 else .006
+        mid += (right-left)/2
+        lay(a,b,length,tx,tz,(mid,0,-.2*layer,width+left+right,depth,.217,mat,.043))
+        start += width
+
+
+for span in spans():
+    for layer in range(13):
+        course(*span,layer)
+finish("Salt weathered parapet")
+for a,b,length,tx,tz in spans():
+    lay(a,b,length,tx,tz,(length/2,0,0,length+.1,.46,1.94,oak))
+finish("Parapet-colonly")
+bpy.ops.export_scene.gltf(filepath=str(out/"ridge_wall.glb"),export_format="GLB",
                           export_animations=False)

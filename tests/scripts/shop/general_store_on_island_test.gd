@@ -140,6 +140,20 @@ func test_the_store_is_clear_of_the_evenings_other_places() -> void:
 					"the store is %.1f m from the mark %s" % [near, mark.name]).is_greater(1.0)
 
 
+func test_the_wall_stops_the_player_at_the_bend_and_beside_the_counter() -> void:
+	var player: Player3D = place_player_3d(_runner, Vector3(37, 14, 42.9))
+	await physics_ticks(_runner, 30)
+	var over_bend: bool = await walk_to_3d(_runner, player, Vector3(37, 12, 39), 90, 0.3)
+	assert_bool(over_bend).is_false()
+	assert_float(player.global_position.z).is_between(41.2, 42.2)
+	player = place_player_3d(_runner, Vector3(40.5, 14.5, 45))
+	await physics_ticks(_runner, 30)
+	var over_edge: bool = await walk_to_3d(_runner, player, Vector3(45, 12, 45), 80, 0.3)
+	assert_bool(over_edge).is_false()
+	assert_float(player.global_position.x).is_between(41.7, 43.2)
+	assert_bool(player.is_on_floor()).is_true()
+
+
 func test_the_receipt_and_garland_follow_the_store() -> void:
 	var shop: Node3D = _world.get_node(^"GeneralStore") as Node3D
 	var prep: Node = _world.find_child("HomePreparations", true, false)

@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/barley_field.glb" id="BarleyField"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/kitchen_field.glb" id="KitchenField"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/back_landing.tscn" id="BackLanding"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/shop/ridge_wall.glb" id="RidgeWall"]
 [ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="MeadowTrail"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/headland_hives.tscn" id="Hives"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/mill_bridge.tscn" id="Bridge"]
@@ -69,7 +70,7 @@
 
 [sub_resource type="Curve3D" id="Curve3D_ShopWalk"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 33.4, 12.97, 43.5, 0, 0, 0, 0, 0, 0, 35.3, 12.98, 42.3, 0, 0, 0, 0, 0, 0, 38, 12.98, 42, 0, 0, 0, 0, 0, 0, 40.1, 13.7, 44.8),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 33.4, 12.97, 43.5, 0, 0, 0, 0, 0, 0, 35.5, 13, 42.8, 0, 0, 0, 0, 0, 0, 37.9, 13.32, 43.1, 0, 0, 0, 0, 0, 0, 39.08, 13.7, 44.94),
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
@@ -1151,6 +1152,9 @@ recordings = Array[String](["res://assets/audio/intro/island_bells.mp3"])
 min_gap = 20.0
 max_gap = 45.0
 fade_after = 14.0
+
+[node name="ShopParapet" parent="." instance=ExtResource("RidgeWall")]
+position = Vector3(35, 13, 41)
 
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
