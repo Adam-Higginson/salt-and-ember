@@ -432,6 +432,9 @@ var _brace_point: Vector3 = Vector3.ZERO
 var _landing_left: float = 0.0
 var _landing_weight: float = 0.0
 var _feet: GroundedFeet
+var _posture: PlayablePosture
+var _recoil_left: float = 0.0
+var _hop_side: float = 0.0
 var _knees: LandingBend
 var _dust: CPUParticles3D
 
@@ -446,6 +449,7 @@ func _ready() -> void:
 		_duellist = player.get_node_or_null("Duellist") as Duellist
 	if _duellist != null:
 		_duellist.cut_started.connect(_on_cut_started)
+		_duellist.hurt.connect(_on_hurt)
 	if player != null:
 		player.dodged.connect(_on_dodged)
 		player.landed.connect(_on_landed)
@@ -490,6 +494,10 @@ func _process(delta: float) -> void:
 		return
 	# Holding something up, the pose stays struck whatever else happens.
 	if _held_up:
+		_animator.speed_scale = 1.0
+		return
+	if _recoil_left > 0.0 and player != null and player.is_stumbling() and _act_left <= 0.0:
+		play(Pose.IDLE)
 		_animator.speed_scale = 1.0
 		return
 	var walking: bool = player.travel.length() > 0.12 if player != null else walks
@@ -548,6 +556,10 @@ func _move_body(delta: float) -> void:
 			and shown_clip.is_empty() and not is_instance_valid(player.lock_target) \
 			and not is_instance_valid(reach_for) and (_duellist == null or (not _duellist.is_charging() \
 			and not _duellist.parry.is_active()))
+	var locked: bool = is_instance_valid(player.lock_target) and player.controls_enabled \
+			and not _directed and not _held_up and not in_air and not player.is_dodging() \
+			and not player.is_stumbling() and _act_left <= 0.0 and player.is_on_floor() \
+			and shown_clip.is_empty() and not is_instance_valid(reach_for)
 	var scale_goal: float = 1.0
 	if exploring and player.is_on_floor() and not in_air and _act_left <= 0.0:
 		var forward: Vector3 = -get_parent_node_3d().global_basis.z
@@ -561,6 +573,8 @@ func _move_body(delta: float) -> void:
 		# Change reach and cadence together so the stance foot keeps pace.
 		_stride_scale = lerpf(_stride_scale, scale_goal, 1.0 - exp(-12.0 * delta))
 		_feet.stride_scale = _stride_scale
+		var circling: bool = locked and motion.length() > 0.12 and is_instance_valid(_posture)
+		_feet.steering = motion.normalized() if circling else Vector3.ZERO
 		_feet.plant = _stride_change.outside_foot()
 		_feet.pressure = _stride_change.weight()
 		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
@@ -589,6 +603,23 @@ func _move_body(delta: float) -> void:
 		var lift: float = player.velocity.y * player.rise_seconds / (2.0 * player.jump_height)
 		tuck = 0.34 * (1.0 - smoothstep(0.0, 0.95, absf(lift))) if player.jumping else 0.0
 		tilt.x = -0.12 * clampf(lift, -0.5, 1.0) - 0.06 * smoothstep(0.0, 4.0, motion.length())
+	_recoil_left = maxf(0.0, _recoil_left - delta)
+	var recoil: float = sin(PI * pow(_recoil_left / 0.30, 2.0)) if player.is_stumbling() else 0.0
+	var hop: float = _hop_side * sin(PI * player.dodge_progress()) if player.is_dodging() else 0.0
+	if is_instance_valid(_posture):
+		_posture.enabled = player.controls_enabled and not _directed and not _held_up \
+				and not chopping and not is_instance_valid(reach_for) and shown_clip.is_empty() \
+				and _brace_left <= 0.0 and afloat <= 0.0 and (pose != Pose.DODGE or hop != 0.0)
+		_posture.hop = hop
+		var ready: bool = locked and pose in [Pose.IDLE, Pose.WALK] and recoil <= 0.0
+		_posture.guard_weight = move_toward(_posture.guard_weight, 1.0 if ready else 0.0,
+				delta * (8.0 if ready else 18.0))
+		_posture.recoil = recoil
+		_posture.stance = lerpf(_posture.stance, 1.0 if locked else 0.0, 1.0 - exp(-20.0 * delta))
+		if _posture.enabled:
+			bend = maxf(bend, maxf(0.23 * _posture.stance, 0.42 * recoil))
+			tilt.z -= 0.12 * hop
+			tilt.y += 0.24 * recoil
 	if is_instance_valid(_knees):
 		_knees.amount = bend + tuck
 	position.y = -0.105 * bend * bend
@@ -841,6 +872,9 @@ func is_directed() -> bool:
 ## there's a run to play.
 func is_running() -> bool:
 	if player == null or _run_stride_speed <= 0.0:
+		return false
+	if is_instance_valid(_posture) and is_instance_valid(player.lock_target) \
+			and not player.is_sprinting():
 		return false
 	var pace: float = player.travel.length() if not player.travel.is_zero_approx() else player.move_speed
 	return pace >= run_from or _stride_change.pivoting()
@@ -1267,6 +1301,9 @@ func _build_whole(parts: CharacterParts) -> void:
 func _whole_hand(called: String) -> Node3D:
 	var hand: Node3D = Node3D.new()
 	hand.name = called
+	# The hand is evaluated at render time. Interpolating it again trails the wrist.
+	if player != null:
+		hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(hand)
 	_hand_fixes[hand] = Basis.IDENTITY
 	_hand_bones[hand] = -1
@@ -1337,6 +1374,8 @@ func _hook_whole() -> void:
 	if _whole_moves == null:
 		_whole_moves = _whole_library(_whole_parts)
 	_animator.add_animation_library(LIBRARY, _whole_moves)
+	if is_instance_valid(_posture) and _whole_moves.has_animation(charge_animation):
+		_posture.read_guard(_whole_moves.get_animation(charge_animation), skeleton)
 	_hand_bones[right_hand] = skeleton.find_bone(_bone("hand_r"))
 	_hand_bones[left_hand] = skeleton.find_bone(_bone("hand_l"))
 	_hand_fixes[right_hand] = _hand_fix("_r", PACK_HAND_RIGHT, PACK_FOREARM_RIGHT)
@@ -1464,11 +1503,14 @@ func _hand_fix(side: String, pack_hand: Basis, pack_forearm: Vector3) -> Basis:
 func _place_hands() -> void:
 	if skeleton == null or not is_instance_valid(skeleton) or not skeleton.is_inside_tree():
 		return
+	var frame: Transform3D = skeleton.global_transform
+	if player != null and not Engine.is_in_physics_frame():
+		frame = skeleton.get_global_transform_interpolated()
 	for hand: Node3D in _hand_bones:
 		var bone: int = _hand_bones[hand]
 		if bone < 0 or not is_instance_valid(hand):
 			continue
-		var at: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(bone)
+		var at: Transform3D = frame * skeleton.get_bone_global_pose(bone)
 		hand.global_transform = Transform3D(
 				at.basis.orthonormalized() * _hand_fixes[hand], at.origin)
 	# Where the head is, for drawn closed eyes.
@@ -1844,7 +1886,21 @@ func _show_eyes() -> void:
 # A dodge: plays its stretch of its animation.
 func _on_dodged(move: DodgeMove) -> void:
 	_recovery = &""
+	_hop_side = 0.0
+	if move.id == &"sidehop":
+		_hop_side = signf(player.dodge_direction.dot(Dodge.right_of(player.combat_forward())))
 	act(move.animation, move.animation_from, move.animation_length, move.seconds, Pose.DODGE)
+
+
+# A cancelled swing must not keep playing or queue its recovery through the hit.
+func _on_hurt(_halves: int) -> void:
+	if _directed or not player.controls_enabled:
+		return
+	_recovery = &""
+	_recoil_left = 0.30
+	if pose in [Pose.STRIKE, Pose.RECOVER, Pose.DODGE, Pose.CHARGE]:
+		_act_left = 0.0
+		play(Pose.IDLE)
 
 
 # Through a backflip, turns the character head over heels backwards, once
@@ -1915,6 +1971,8 @@ func _undress() -> void:
 	_chop_arm = null
 	_head = null
 	_legs = null
+	_posture = null
+	_recoil_left = 0.0
 	_act_left = 0.0
 	_recovery = &""
 
@@ -2054,6 +2112,14 @@ func _fit_knees() -> void:
 	for side: String in ["_l", "_r"]:
 		for joint: String in ["thigh", "calf", "foot"]:
 			_knees.bones.append(skeleton.find_bone(_bone(joint + side)))
+	if _whole and _has_fingers:
+		_posture = PlayablePosture.new()
+		_posture.body = self
+		_posture.hips = skeleton.find_bone("Hips")
+		_posture.spine = skeleton.find_bone("Spine")
+		_posture.neck = skeleton.find_bone("Neck")
+		_posture.legs = _knees.bones
+		skeleton.add_child(_posture)
 	skeleton.add_child(_knees)
 	_feet = GroundedFeet.new()
 	_feet.player = player
@@ -2172,6 +2238,81 @@ class StrideChange extends RefCounted:
 		kind = next
 		_strength = smoothstep(0.5, 4.0, speed)
 		_phase = 0.0
+
+
+## Keep some of each clip's lean, without flattening the slope or sprint tilt
+## applied on the parent. No change to the hips, foot contacts or root motion.
+class PlayablePosture extends SkeletonModifier3D:
+	var body: Node3D
+	var hips: int
+	var spine: int
+	var neck: int
+	var legs: Array[int] = []
+	var enabled: bool = false
+	var hop: float = 0.0
+	var stance: float = 0.0
+	var recoil: float = 0.0
+	var guard_weight: float = 0.0
+	var guard: Dictionary[int, Quaternion] = {}
+
+	# Take only the arms from the ready pose so the feet can move independently.
+	func read_guard(clip: Animation, rig: Skeleton3D) -> void:
+		for track: int in clip.get_track_count():
+			if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+				continue
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			if joint.ends_with("UpperArm") or joint.ends_with("LowerArm") or joint.ends_with("Hand"):
+				var index: int = rig.find_bone(joint)
+				if index >= 0:
+					guard[index] = clip.rotation_track_interpolate(track, 0.0)
+
+	static func correction(lean: float) -> float:
+		# A neutral eight-degree lean becomes three. Keep the follow-through.
+		# Ignore inverted frames while the roll blends back into locomotion.
+		var upright: float = 1.0 - smoothstep(deg_to_rad(70.0), deg_to_rad(95.0), lean)
+		return clampf(lean * 0.60, 0.0, deg_to_rad(32.0)) * upright
+
+	func _process_modification() -> void:
+		if not enabled or mini(hips, mini(spine, neck)) < 0:
+			return
+		var rig: Skeleton3D = get_skeleton()
+		var local: Basis = rig.global_basis.inverse() * body.global_basis
+		var pelvis: Vector3 = rig.get_bone_global_pose(hips).origin
+		var upright: Vector3 = local.inverse() * (rig.get_bone_global_pose(neck).origin - pelvis)
+		var lean: float = atan2(-upright.z, upright.y)
+		var angle: float = correction(lean) + recoil * 0.31
+		var turn: Basis = Basis(local.x.normalized(), angle)
+		var torso: Transform3D = rig.get_bone_global_pose(spine)
+		torso.origin = pelvis + turn * (torso.origin - pelvis)
+		torso.basis = turn * torso.basis
+		rig.set_bone_global_pose(spine, torso)
+		if guard_weight > 0.0:
+			for index: int in guard:
+				var current: Quaternion = rig.get_bone_pose_rotation(index)
+				rig.set_bone_pose_rotation(index, current.slerp(guard[index], 0.78 * guard_weight))
+		if legs.has(-1) or (is_zero_approx(hop) and stance < 0.001):
+			return
+		# Open the stance and lead a hop with the travelling knee.
+		for i: int in 2:
+			var side: float = -1.0 if i == 0 else 1.0
+			var thigh: int = legs[i * 3]
+			var lead: float = maxf(side * hop, 0.0)
+			var trail: float = maxf(-side * hop, 0.0)
+			if absf(hop) > 0.001:
+				for joint: int in [thigh, legs[i * 3 + 1]]:
+					var current: Quaternion = rig.get_bone_pose_rotation(joint)
+					var rest: Quaternion = rig.get_bone_rest(joint).basis.get_rotation_quaternion()
+					rig.set_bone_pose_rotation(joint, current.slerp(rest, absf(hop)))
+			var pose: Transform3D = rig.get_bone_global_pose(thigh)
+			pose.basis = pose.basis.rotated(local.x.normalized(), 0.62 * lead + 0.12 * trail)
+			var spread: float = 0.065 * stance * side + side * (0.42 * lead + 0.15 * trail)
+			pose.basis = pose.basis.rotated(local.z.normalized(), spread)
+			rig.set_bone_global_pose(thigh, pose)
+			if absf(hop) > 0.001:
+				var calf: int = legs[i * 3 + 1]
+				var shin: Transform3D = rig.get_bone_global_pose(calf)
+				shin.basis = shin.basis.rotated(local.x.normalized(), -0.91 * lead - 0.64 * trail)
+				rig.set_bone_global_pose(calf, shin)
 
 
 ## Add a short crouch over the playing stride. Bend each knee twice as far

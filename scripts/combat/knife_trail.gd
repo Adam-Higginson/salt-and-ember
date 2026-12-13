@@ -50,6 +50,14 @@ func _process(delta: float) -> void:
 		_heels.remove_at(0)
 		_tips.remove_at(0)
 		_ages.remove_at(0)
+	# The skeleton finishes its modifiers after normal process callbacks.
+	if not RenderingServer.frame_pre_draw.is_connected(_sample):
+		RenderingServer.frame_pre_draw.connect(_sample, CONNECT_ONE_SHOT)
+
+
+func _sample() -> void:
+	if not is_inside_tree() or not can_process():
+		return
 	if heel != null and tip != null and heel.is_visible_in_tree() and not quiet:
 		_heels.append(heel.global_position)
 		_tips.append(tip.global_position)

@@ -12,6 +12,7 @@ var toes: Array[int] = []
 var enabled: bool = false
 var sole_height: float = 0.0
 var stride_scale: float = 1.0
+var steering: Vector3 = Vector3.ZERO
 ## Outside boot during a pivot, left 0, right 1, free -1.
 var plant: int = -1
 var pressure: float = 0.0
@@ -113,6 +114,9 @@ func _reach(side: int, boot: Vector3) -> Vector3:
 		return offset.limit_length(0.16) * pressure * _contacts[side]
 	var along: Vector3 = -body.global_basis.z.slide(Vector3.UP).normalized()
 	var extension: float = (boot - body.global_position).dot(along)
+	if not steering.is_zero_approx():
+		# Redirect the ankle sweep while the upper body faces the target.
+		return (steering - along) * clampf(extension, -0.30, 0.30) * _ease
 	return along * clampf(extension * (stride_scale - 1.0), -0.06, 0.06) * _ease
 
 
