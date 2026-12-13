@@ -64,6 +64,9 @@ def option(name, default):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
+# Optional measurements relative to the midpoint of the eyes, in metres.
+FACE_WINDOW = tuple(float(v) for v in option("--face_window", "").split(",") if v)
+BEARD_DROP = float(option("--beard_drop", "0"))
 FIT = float(option("--fit", "1.0"))
 MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
 NECK = float(option("--neck", "0.05"))
@@ -533,6 +536,10 @@ if BEARDED:
         BEARD_TOP = sorted(tops)[len(tops) // 2]
     else:
         BEARDED = False
+if BEARD_DROP:
+    BEARDED = True
+    BEARD_TOP = m_mid.z - BEARD_DROP
+
 # A beard is painted on big triangles, and the old skin is cut away a whole triangle at a
 # time: the beard's edge would come out in teeth and the moustache lose its middle. On a
 # bearded face, each triangle along the top of the moustache that is part skin, part not,
@@ -667,6 +674,26 @@ for _ in range(6):
     if not more:
         break
     skin.update(more)
+# On painted heads the brow, lip and eyelids can be joined to the hair, while
+# the hair itself can be the colour of a cheek. Use the measured window only
+# on the front surface. Keep the back of the skull and the neck cut independent.
+if FACE_WINDOW:
+    half_width, forehead, jaw, depth = FACE_WINDOW
+    for f in bm.faces:
+        i = f.index
+        c = mids[i]
+        if not in_body[i] or c.z <= neck_z:
+            continue
+        x, y, z = c - m_mid
+        if BEARDED and c.z <= BEARD_TOP:
+            skin.discard(i)
+        elif z > forehead or (z > -jaw and abs(x) > half_width):
+            skin.discard(i)
+        elif z > -jaw and y < depth:
+            skin.add(i)
+    if not any(abs(mids[i].z - m_mid.z) < 0.01 for i in skin):
+        raise ValueError("face_window misses the face at eye height; check measure and depth")
+
 at_eyes = [at[v.index] for i in skin for v in bm.faces[i].verts if abs(at[v.index].z - m_mid.z) < 0.01]
 m_width = max(p.x for p in at_eyes) - min(p.x for p in at_eyes)
 m_front = min(p.y for p in at_eyes)
@@ -676,7 +703,10 @@ m_front = min(p.y for p in at_eyes)
 # face's: for the same width, 1.11 to 1.25 times, measured on the twins and the bell-ringer.)
 SIZED_BY = "the face's width"
 by_eyes = (abs(eye_mids[0].x - eye_mids[1].x) / abs(v_eyes["Left"].x - v_eyes["Right"].x)) * 1.19
-if m_width / v_width < 0.75 * by_eyes:
+if FACE_WINDOW:
+    m_width = 2 * half_width
+    SIZED_BY = "the measured face window"
+elif m_width / v_width < 0.75 * by_eyes:
     m_width = by_eyes * v_width
     SIZED_BY = "the eyes' spacing (hair hides the sides of the face)"
 # The body's own chin: straight down the middle of the face from the eyes, where the

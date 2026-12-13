@@ -60,9 +60,18 @@ A face none of them suits is made by hand in VRoid Studio and exported as VRM;
 | `iris` | scale, down | Bigger irises, lower in the eye. | `[1.25, 0.003]` for an adult |
 | `lines` | 0–2 | Eye bags and the folds round the mouth. | 1 for middle age |
 | `eyes` | x, z | Where the body's eyes are, if the build can't find them: metres from the centre line to one eye, then height. Read them off the `measure` picture. | only when `measure` says they weren't found, or its rings are off the eyes |
+| `face_window` | Half-width, forehead height, jaw drop, depth behind the eyes, all in metres | Optional. Use the measurement grid when curls disappear or painted features remain. The window width sets the base face width before `fit`. |
+| `beard_drop` | Distance down from the eyes to the top of the moustache in metres | Optional. Keeps the original lower face when automatic detection misses a beard. This hides mouth movement. |
 | `neck`, `reach`, `round` | | Neck length, how far the cut reaches, a rounder jaw. | leave out |
 
 Use `brows` or `brow`, not both.
+
+Leave both boundaries out for automatic fitting. For a manual cut, read the distances
+from the midpoint between the eyes. For example, `"face_window": [0.09, 0.05, 0.12, 0.08]`
+clears a front patch 18 cm wide, from 5 cm above the eyes to 12 cm below, reaching
+8 cm behind them. Check the profile and underside in `join.png` for cuts into hair
+or ears. Compare the blink and speech poses for a second set of eyes or lips even
+when the automated checks pass. A beard boundary takes priority over that patch.
 
 ## The commands
 
