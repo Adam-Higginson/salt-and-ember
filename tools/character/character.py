@@ -68,6 +68,7 @@ KEPT_WARN, KEPT_FAIL = 0.77, 0.6
 OPTIONS = {
     "fit": (1, 0.6, 1.6),
     "face_window": (4, 0.005, 0.2),
+    "beard_mouth": (3, 0.006, 0.14),
     "beard_drop": (1, 0.015, 0.1),
     "move": (3, -0.05, 0.05),
     "neck": (1, 0.0, 0.15),
@@ -145,6 +146,8 @@ def recipe_problems(recipe, name, files=True):
         return problems + ["\"options\" must be an object"]
     if "native_neck" in options and "neck_join" in options:
         problems.append("native_neck and neck_join are different fittings, choose one")
+    if "beard_mouth" in options and not ("native_neck" in options and "beard_drop" in options):
+        problems.append("beard_mouth requires native_neck and beard_drop")
     if "bare_scalp" in options and "native_neck" not in options:
         problems.append("bare_scalp requires native_neck")
     for key, value in options.items():
@@ -314,7 +317,9 @@ def checks_of(report, recipe, game):
              "the neck's foot may show above the collar; raise \"neck\" (default 0.05)")
     if report.get("sat_back"):
         note(True, "ok", "the head sits %.0f mm back, to meet the hat's edge" % (report["sat_back"] * 1000.0))
-    if report.get("bearded"):
+    if report.get("beard_mouth"):
+        note(True, "ok", "beard opened for the animated mouth; check speech from the front and side")
+    elif report.get("bearded"):
         note(True, "ok", "a beard: the body's own moustache, lip and beard are kept as painted, and the new "
                          "mouth is hidden behind them")
     elif report.get("chin_hidden"):
