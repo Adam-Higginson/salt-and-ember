@@ -290,7 +290,7 @@ func test_your_twin_finds_a_face_with_the_art_and_none_without() -> void:
 
 # A cast islander's character has every clip their animator and routine ask
 # for, in the cast file (only checked with the art there).
-func test_the_bell_ringer_pulls_his_rope_at_home_with_a_clip_from_his_cast_file() -> void:
+func test_the_bell_ringer_keeps_his_rope_pull_for_the_bells() -> void:
 	# The rope pull (#426) is in his cast file as data, so this holds without the art; with it,
 	# the cast test above checks the clip really plays.
 	var world: Node3D = _world()
@@ -301,7 +301,8 @@ func test_the_bell_ringer_pulls_his_rope_at_home_with_a_clip_from_his_cast_file(
 
 	var routine: Islander = islanders.get_node("BellRinger/Routine") as Islander
 	var cast: CharacterModel = islanders.get_node("BellRinger/Model/Character") as CharacterModel
-	assert_str(String(routine.home_animation)).is_equal("Pull_Rope")
+	assert_str(String(routine.home_animation)).is_equal("Idle")
+	assert_bool(cast.parts_override.quiet_idle).is_true()
 	assert_bool(cast.parts_override.whole_clips.has(&"Pull_Rope")).is_true()
 
 
@@ -321,7 +322,7 @@ func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
 				"%s's cast file hasn't got %s" % [node_name, clip]).is_greater(0.0)
 
 
-func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_not() -> void:
+func test_island_cast_has_faces_and_matching_clips_when_installed() -> void:
 	# The test base turns the pack files off; these need the real characters.
 	CharacterModel.packs_enabled = true
 	var world: Node3D = _world()
@@ -329,7 +330,10 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 	world.add_child(islanders)
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	await physics_ticks(runner, 2)
-	for node_name: String in ["Fisherman", "BellRinger"]:
+	for node_name: String in ["Fisherman", "Gardener", "BellRinger", "Neighbours/Nell",
+			"Neighbours/Kit", "Neighbours/Fern", "Neighbours/May", "Neighbours/Len",
+			"Neighbours/Tess", "Neighbours/Mara", "Neighbours/Sol", "Neighbours/Otis",
+			"Neighbours/Ada", "Neighbours/Dot", "Neighbours/Ash"]:
 		var cast: CharacterModel = islanders.get_node(node_name + "/Model/Character") as CharacterModel
 		assert_object(cast.parts_override).is_not_null()
 		assert_object((islanders.get_node(node_name + "/Animator") as CrewAnimator).character).is_same(cast)
@@ -339,10 +343,30 @@ func test_a_cast_islander_shows_a_character_with_a_face_and_the_gardener_does_no
 		assert_object(cast.character).is_not_null()
 		var face: FacePerformer = FacePerformer.of(islanders.get_node(node_name))
 		assert_object(face).is_not_null()
+		if node_name == "Neighbours/Fern":
+			assert_object((face as ShapeFace).mouth_material).is_not_null()
 		# The cue @mood <who> smile finds this face and it can wear it.
 		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
-	assert_object(islanders.get_node_or_null("Gardener/Model/Character")).is_null()
-	assert_object(FacePerformer.of(islanders.get_node("Gardener"))).is_null()
+		assert_float(cast.stride_speed()).is_greater(0.0)
+		assert_float(cast.clip_length(&"Idle")).is_greater(0.0)
+
+
+func test_a_conversation_keeps_the_villagers_stance_under_the_gesture() -> void:
+	var idle: Animation = Animation.new()
+	var talk: Animation = Animation.new()
+	for joint: String in ["LeftFoot", "RightUpperLeg", "LeftUpperArm"]:
+		for clip: Animation in [idle, talk]:
+			var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+			clip.track_set_path(track, NodePath("Body:" + joint))
+			clip.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+			if clip == talk:
+				clip.rotation_track_insert_key(track, 0.5, Quaternion(Vector3.RIGHT, 0.5))
+	CharacterModel._standing_gesture(talk, idle)
+	for track: int in 2:
+		var foot: Quaternion = talk.rotation_track_interpolate(track, 0.5)
+		assert_float(foot.angle_to(Quaternion.IDENTITY)).is_less(0.001)
+	var arm: Quaternion = talk.rotation_track_interpolate(2, 0.5)
+	assert_float(arm.angle_to(Quaternion.IDENTITY)).is_between(0.35, 0.45)
 
 
 func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
@@ -357,10 +381,14 @@ func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
 	if cast.character == null:
 		return
 	var animator: CrewAnimator = islanders.get_node("Fisherman/Animator") as CrewAnimator
-	assert_str(cast.idle_animation).is_equal(&"Idle_03")
+	assert_str(cast.idle_animation).is_equal(&"Idle")
 	animator.hear_line(animator.crewmate.person)
 	assert_bool(cast.is_directed()).is_true()
 	assert_str(cast.current_clip()).is_equal(animator.animation)
+	animator.hear_choices()
+	assert_bool(cast.is_directed()).is_false()
+	animator.hear_line(animator.crewmate.person)
+	assert_bool(cast.is_directed()).is_false()
 	animator.hear_end()
 	assert_bool(cast.is_directed()).is_false()
 	animator.hear_walking(true)

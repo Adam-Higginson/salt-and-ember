@@ -8,7 +8,8 @@ extends Resource
 ## The files live in the gitignored assets/third_party/, so these are paths,
 ## not loaded resources: a fresh clone without them falls back to the greybox.
 ## [CharacterModel] puts the parts together.
-##
+enum ClothingFit { ORIGINAL, APRON, JACKET }
+
 ## The outfit: clothes, hands and boots, rigged.
 @export_file("*.gltf", "*.glb") var outfit: String = ""
 ## The base character whose head is used. Only the head and neck are kept.
@@ -25,6 +26,25 @@ extends Resource
 ## the parts above when the file is there (#172). Its clothes are
 ## [member whole_outfit]; its moves are [member whole_clips].
 @export_file("*.glb", "*.gltf") var whole: String = ""
+## Soften the shared look-around and keep the resting expression neutral.
+@export var quiet_idle: bool = false
+## Degrees of upper arm clearance, backswing and elbow bend for the idle.
+@export var idle_left_arm: Vector3 = Vector3(10, 6, 16)
+@export var idle_right_arm: Vector3 = Vector3(10, 6, 16)
+## Resting chest turn and side tilt in degrees.
+@export var idle_turn: Vector2 = Vector2.ZERO
+## Hand resting at the waist. Leave both arms free for work and speech.
+@export_enum("Neither", "Left", "Right") var idle_hand_on_hip: int = 0
+## Height of a fixed upturned mouth on the original mesh. Zero leaves it alone.
+@export var soften_smile_at: float = 0.0
+## Extra forward tilt in degrees to balance this body's neck over the feet.
+@export var idle_pitch: float = 0.0
+## Correct the imported upper-body bind on these two specific outfits.
+@export var clothing_fit: ClothingFit = ClothingFit.ORIGINAL
+## Replace the grin painted into Fern's original skin with her speaking mouth.
+@export var fern_mouth: bool = false
+## Draw the underside of thin fabric built into the body, such as a hat brim.
+@export var two_sided_cloth: bool = false
 ## Distance in metres from the toe joint to the sole when planted. Leave at zero
 ## to estimate it from the rest bounds when the footwear has not been measured.
 @export_range(0.0, 0.2, 0.001) var sole_depth: float = 0.0

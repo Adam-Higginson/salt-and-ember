@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CharacterParts" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quiet_idle = true
+clothing_fit = 1
+idle_pitch = 5.0
+idle_left_arm = Vector3(15, 7, 24)
+idle_right_arm = Vector3(21, 10, 27)
+idle_turn = Vector2(4, -1)
+two_sided_cloth = true
+whole = "res://assets/third_party/characters/gardener/source_face/model.glb"
+whole_clips = Dictionary[StringName, String]({
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
+&"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Idle_03": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Female_Crouch_Pick_Up_Place_Side": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb"
+})
+whole_clip_names = Dictionary[StringName, String]({
+&"Idle": "Long_Breathe_and_Look_Around"
+})

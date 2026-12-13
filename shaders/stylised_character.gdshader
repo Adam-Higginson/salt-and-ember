@@ -232,6 +232,8 @@ vec2 closed_eye(vec3 at, vec4 eye, float tilt) {
 // Only the approved twin surfaces carry these rest-pose colour channels.
 uniform bool twin_body = false;
 uniform bool twin_cheeks = false;
+// Only Fern's personal material enables this, with zero for closed lips.
+uniform float fern_opening = -1.0;
 uniform vec4 scarf_dye : source_color = vec4(0.0);
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
@@ -312,6 +314,24 @@ vec3 sun_kissed(vec3 paint, vec3 cheek) {
 }
 
 
+// Fern's second UV holds distances in metres from her original painted grin.
+vec3 fern_lips(vec3 paint, vec2 point) {
+	float x = abs(point.x);
+	float patch = (1.0 - smoothstep(0.036, 0.045, x))
+			* smoothstep(-0.036, -0.026, point.y) * (1.0 - smoothstep(0.009, 0.015, point.y));
+	vec3 skin = vec3(0.65, 0.23, 0.099) * (1.0 - x * 4.0);
+	float u = x / 1.12;
+	float line = point.y + 0.005 - 5.4 * u * u;
+	float taper = 1.0 - pow(min(1.0, u / 0.022), 2.0);
+	float opening = fern_opening * taper * 0.005;
+	float dist = abs(line + opening * 0.7);
+	float lip = (1.0 - smoothstep(0.0005 * taper, 0.002 + opening, dist))
+			* (1.0 - smoothstep(0.016, 0.023, u));
+	skin = mix(skin, vec3(0.53, 0.112, 0.065), 0.52 * taper * (1.0 - smoothstep(0.003, 0.007, dist)));
+	return mix(paint, mix(skin, vec3(0.095, 0.018, 0.012), lip), patch);
+}
+
+
 void fragment() {
 	if (covered > 0.5 || (!FRONT_FACING && cloth < 0.5)) {
 		discard;
@@ -327,6 +347,9 @@ void fragment() {
 		painted = textureLod(albedo_texture, UV, 4.0) * albedo_color * inside_shade;
 	}
 	vec3 paint = painted.rgb;
+	if (fern_opening >= 0.0) {
+		paint = fern_lips(paint, UV2);
+	}
 	if (face_on && seen_inside < 0.5 && (UV2.x > 0.001 || UV2.y > 0.001)) {
 		vec2 at = UV2;
 		vec2 push = vec2(0.0);

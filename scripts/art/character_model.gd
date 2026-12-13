@@ -548,6 +548,9 @@ func _process(delta: float) -> void:
 	var speed: float = player.travel.length() if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
 	_animator.speed_scale = walk_playback(speed, stride * _stride_scale) if pose == Pose.WALK else 1.0
+	if pose == Pose.IDLE and idle_animation == &"Idle" and _whole_parts != null \
+			and _whole_parts.quiet_idle:
+		_animator.speed_scale = 0.81 + float(_whole_parts.whole.hash() % 21) * 0.01
 
 
 # Tilt the artwork only. The collision capsule and interaction reach stay upright.
@@ -779,6 +782,9 @@ func play(next: Pose) -> void:
 	if anim == chop_animation:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	_animator.play(full, blend_seconds)
+	if anim == &"Idle" and _whole_parts != null and _whole_parts.quiet_idle:
+		var phase: float = float(_whole_parts.whole.hash() % 997) / 997.0
+		_animator.seek(phase * _animator.current_animation_length)
 
 
 ## Plays a one-off action as [param as_pose]: [param length] seconds of the
@@ -1429,14 +1435,21 @@ func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 # A character whose head has blend shapes (a VRoid head) gets a [ShapeFace], so
 # its cutscenes can give it moods and gazes (#415). One is enough: it finds the
 # shapes again when the character is dressed afresh.
-func _wire_face() -> void:
-	if Engine.is_editor_hint() or get_node_or_null("Face") != null:
+func _wire_face(mouth: ShaderMaterial) -> void:
+	if Engine.is_editor_hint():
+		return
+	var existing: ShapeFace = get_node_or_null("Face") as ShapeFace
+	if existing != null:
+		existing.mouth_material = mouth
 		return
 	if not ShapeFace.has_shapes(skeleton):
 		return
 	var face: ShapeFace = ShapeFace.new()
 	face.name = "Face"
 	face.model = self
+	face.mouth_material = mouth
+	if _whole_parts != null and _whole_parts.quiet_idle:
+		face.quiet_rest(_whole_parts.whole.hash())
 	add_child(face)
 
 
@@ -1535,17 +1548,25 @@ func _hook_whole() -> void:
 	# with no one light burning it out.
 	_whole_meshes.clear()
 	_whole_hips = skeleton.find_bone(_bone("pelvis"))
+	var mouth: ShaderMaterial = null
 	for found: Node in dresser.model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
 		mesh_node.set_instance_shader_parameter(&"surface_gloss", _whole_parts.surface_gloss)
+		if _whole_parts.two_sided_cloth:
+			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_whole_meshes.append(mesh_node)
 		# The hair's box is measured on the body; an outfit's own model has
 		# other points.
 		var is_body: bool = dresser.path == _whole_parts.whole \
 				and not String(mesh_node.name).begins_with("Outfit_")
 		var mark_hair: bool = _whole_parts.whole_loose_hair.has_volume() or _whole_parts.twin_detail
+		if is_body and _whole_parts.clothing_fit != CharacterParts.ClothingFit.ORIGINAL:
+			_fit_clothing(mesh_node, _whole_parts.clothing_fit)
+		if is_body and mesh_node.mesh is ArrayMesh and (
+				_whole_parts.fern_mouth or _whole_parts.soften_smile_at > 0.0):
+			mouth = _prepare_resting_mouth(mesh_node)
 		if is_body and mark_hair and mesh_node.mesh is ArrayMesh:
 			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
 					_whole_parts.whole_loose_hair)
@@ -1558,8 +1579,97 @@ func _hook_whole() -> void:
 	var was: Pose = pose
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
-	_wire_face()
+	_wire_face(mouth)
 	rigged.emit()
+
+
+# The import straightened the skeleton but left opposing bends in the
+# apron and a half-turn in Fern's cuffs. Match just those binds to the
+# upright skeleton on a private skin. Preserve the head and legs.
+func _fit_clothing(node: MeshInstance3D, fit: CharacterParts.ClothingFit) -> void:
+	if node.skin == null:
+		return
+	var skin: Skin = node.skin.duplicate() as Skin
+	for index: int in skin.get_bind_count():
+		var joint: String = String(skin.get_bind_name(index))
+		var bone: int = skeleton.find_bone(joint)
+		if bone < 0:
+			continue
+		var bind: Transform3D = skeleton.get_bone_global_rest(bone)
+		if fit == CharacterParts.ClothingFit.JACKET:
+			# The source jacket is cut below the imported shoulder line.
+			if joint.ends_with("Arm") or joint.ends_with("Hand"):
+				bind.origin.y -= 0.145
+			elif joint.ends_with("Shoulder"):
+				bind.origin.y -= 0.09
+			elif joint == "UpperChest":
+				bind.origin.y -= 0.07
+			elif joint not in ["Hips", "Spine", "Chest"]:
+				continue
+		elif joint not in ["Hips", "Spine", "Chest", "UpperChest"]:
+			continue
+		skin.set_bind_pose(index, bind.affine_inverse())
+	node.skin = skin
+
+
+# Relax just the corners in the original skin. Relative shapes store deltas,
+# while absolute shapes need the same displacement as the base mesh.
+static func _relax_smile(points: PackedVector3Array, shapes: Array, height: float) -> void:
+	for index: int in points.size():
+		var point: Vector3 = points[index]
+		var x: float = absf(point.x)
+		var y: float = absf(point.y - height)
+		if point.z <= 0.035 or x >= 0.060 or y >= 0.034:
+			continue
+		var amount: float = smoothstep(0.035, 0.065, point.z) \
+				* (1.0 - smoothstep(0.039, 0.060, x)) * (1.0 - smoothstep(0.012, 0.034, y))
+		var drop: float = 0.005 * smoothstep(0.002, 0.041, x)
+		var shift: Vector3 = Vector3(-point.x * 0.07, 0.0005 - drop, 0.0) * amount
+		points[index] += shift
+		for shape: Array in shapes:
+			shape[Mesh.ARRAY_VERTEX][index] += shift
+
+
+# The first surface is the painted skin. Store Fern's mouth plane on the
+# undeformed mesh so the paint follows her head, jaw and cheeks in every pose.
+func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
+	var skin: ArrayMesh = node.mesh as ArrayMesh
+	if skin.get_surface_count() == 0 or node.find_blend_shape_by_name(ShapeFace.SPEECH_SHAPE) < 0:
+		return null
+	var original: ShaderMaterial = node.get_active_material(0) as ShaderMaterial
+	if _whole_parts.fern_mouth and original == null:
+		return null
+	var arrays: Array = skin.surface_get_arrays(0)
+	var shapes: Array = skin.surface_get_blend_shape_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if _whole_parts.fern_mouth:
+		var plane: PackedVector2Array = []
+		for point: Vector3 in points:
+			var local: Vector2 = Vector2(point.x, point.y - 1.214)
+			plane.append(local if point.z > 0.045 else Vector2.ONE)
+		arrays[Mesh.ARRAY_TEX_UV2] = plane
+	else:
+		var absolute: bool = skin.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
+		_relax_smile(points, shapes if absolute else [], _whole_parts.soften_smile_at)
+		arrays[Mesh.ARRAY_VERTEX] = points
+	var marked: ArrayMesh = ArrayMesh.new()
+	for index: int in skin.get_blend_shape_count():
+		marked.add_blend_shape(skin.get_blend_shape_name(index))
+	marked.blend_shape_mode = skin.blend_shape_mode
+	for surface: int in skin.get_surface_count():
+		var data: Array = arrays if surface == 0 else skin.surface_get_arrays(surface)
+		var flags: int = skin.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		var targets: Array = shapes if surface == 0 else skin.surface_get_blend_shape_arrays(surface)
+		marked.add_surface_from_arrays(skin.surface_get_primitive_type(surface), data, targets, {}, flags)
+		marked.surface_set_material(surface, skin.surface_get_material(surface))
+		marked.surface_set_name(surface, skin.surface_get_name(surface))
+	node.mesh = marked
+	if not _whole_parts.fern_mouth:
+		return null
+	var personal: ShaderMaterial = original.duplicate() as ShaderMaterial
+	personal.set_shader_parameter(&"fern_opening", 0.0)
+	node.set_surface_override_material(0, personal)
+	return personal
 
 
 func _apply_twin_detail(node: MeshInstance3D) -> void:
@@ -1638,6 +1748,140 @@ func _place_hands() -> void:
 				mesh_node.set_instance_shader_parameter(&"round_axis", along)
 
 
+# The rest pose has both arms out sideways. Describe each segment in the
+# chest's frame, then convert to its parent's axes. This keeps palms facing
+# the thighs even when different rigs roll their arm bones differently.
+func _resting_arm(joint: String, index: int, rest: Quaternion) -> Quaternion:
+	var left: bool = joint.begins_with("Left")
+	var side: float = 1.0 if left else -1.0
+	var fit: Vector3 = _whole_parts.idle_left_arm if left else _whole_parts.idle_right_arm
+	var drop: Quaternion = Quaternion(Vector3.BACK, deg_to_rad(-side * 5.0))
+	var upper: Quaternion = Quaternion(Vector3.RIGHT, deg_to_rad(fit.y)) \
+			* Quaternion(Vector3.BACK, deg_to_rad(side * (fit.x - 90.0)))
+	var forearm: Quaternion = Quaternion(Vector3.RIGHT, deg_to_rad(fit.y - fit.z)) \
+			* Quaternion(Vector3.BACK, deg_to_rad(side * (fit.x * 0.3 - 90.0)))
+	var wrist: Quaternion = Quaternion(Vector3.RIGHT, deg_to_rad((fit.y - fit.z) * 0.55)) \
+			* Quaternion(Vector3.BACK, deg_to_rad(-side * 92.0))
+	if _whole_parts.idle_hand_on_hip == (1 if left else 2):
+		forearm = Quaternion(Vector3.RIGHT, deg_to_rad(-54.0)) \
+				* Quaternion(Vector3.BACK, deg_to_rad(-side * 117.0))
+		wrist = Quaternion(Vector3.RIGHT, deg_to_rad(-31.0)) \
+				* Quaternion(Vector3.BACK, deg_to_rad(-side * 99.0))
+	var change: Quaternion = drop
+	if joint.ends_with("UpperArm"):
+		change = drop.inverse() * upper
+	elif joint.ends_with("LowerArm"):
+		change = upper.inverse() * forearm
+	elif joint.ends_with("Hand"):
+		change = forearm.inverse() * wrist
+	var parent: int = skeleton.get_bone_parent(index)
+	var frame: Basis = skeleton.get_bone_global_rest(parent).basis.orthonormalized()
+	var axes: Quaternion = frame.get_rotation_quaternion()
+	return axes.inverse() * change * axes * rest
+
+
+# The humanoid import straightens each skeleton into the same pose, even
+# when that tips boots onto their toes. The skin retains the standing angles
+# the artist actually gave each leg. Keep a little movement around those.
+func _standing_legs() -> Dictionary[StringName, Quaternion]:
+	var result: Dictionary[StringName, Quaternion] = {}
+	var binds: Dictionary[StringName, Basis] = {}
+	for child: Node in skeleton.get_children():
+		var body: MeshInstance3D = child as MeshInstance3D
+		if body == null or body.skin == null:
+			continue
+		for i: int in body.skin.get_bind_count():
+			var joint: StringName = body.skin.get_bind_name(i)
+			binds[joint] = body.skin.get_bind_pose(i).basis.inverse().orthonormalized()
+		if binds.has(&"LeftFoot"):
+			break
+	for side: String in ["Left", "Right"]:
+		var hips: int = skeleton.find_bone("Hips")
+		if hips < 0:
+			break
+		var parent: Basis = skeleton.get_bone_global_rest(hips).basis.orthonormalized()
+		for part: String in ["UpperLeg", "LowerLeg", "Foot", "Toes"]:
+			var joint: StringName = StringName(side + part)
+			if not binds.has(joint):
+				break
+			result[joint] = (parent.inverse() * binds[joint]).get_rotation_quaternion()
+			parent = binds[joint]
+	return result
+
+
+func _quiet_stance(clip: Animation) -> void:
+	# The borrowed idle starts bent at the waist. Let each rig supply its own
+	# upright spine and stance while the clip supplies the breathing.
+	complete_spine(clip, skeleton)
+	var legs: Dictionary[StringName, Quaternion] = _standing_legs()
+	for track: int in clip.get_track_count():
+		var joint: String = String(clip.track_get_path(track).get_concatenated_subnames())
+		var index: int = skeleton.find_bone(joint)
+		if index < 0 or clip.track_get_key_count(track) == 0:
+			continue
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			var first: Quaternion = clip.track_get_key_value(track, 0)
+			var base: Quaternion = first
+			var rest: Basis = skeleton.get_bone_rest(index).basis.orthonormalized()
+			var arm: bool = joint.ends_with("Arm") or joint.ends_with("Shoulder") \
+					or joint.ends_with("Hand")
+			if arm:
+				base = _resting_arm(joint, index, rest.get_rotation_quaternion())
+			elif legs.has(joint):
+				base = legs[joint]
+			elif joint in ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"]:
+				base = rest.get_rotation_quaternion()
+				if joint == "Chest" or joint == "Head":
+					var angles: Vector2 = _whole_parts.idle_turn
+					if joint == "Head":
+						angles *= -0.6
+					base = Quaternion(Vector3.UP, deg_to_rad(angles.x)) \
+							* Quaternion(Vector3.BACK, deg_to_rad(angles.y)) * base
+			for key: int in clip.track_get_key_count(track):
+				var turn: Quaternion = clip.track_get_key_value(track, key)
+				var resting: Quaternion = base.slerp(turn, 0.16)
+				if arm or legs.has(joint):
+					resting = base * first.inverse() * first.slerp(turn, 0.13)
+				if joint == "Spine":
+					# Balance the forward offset of the neck over the planted heels.
+					var pitch: float = deg_to_rad(_whole_parts.idle_pitch)
+					resting = Quaternion(Vector3.RIGHT, pitch) * resting
+				elif joint == "Neck":
+					resting = Quaternion(Vector3.RIGHT, deg_to_rad(5.0)) * resting
+				clip.track_set_key_value(track, key, resting)
+		elif clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
+			var start: Vector3 = clip.track_get_key_value(track, 0)
+			var offset: float = 0.0
+			if joint == "Hips" and not legs.is_empty() and skeleton.motion_scale > 0.0:
+				offset = skeleton.get_bone_rest(index).origin.y / skeleton.motion_scale - start.y
+			for key: int in clip.track_get_key_count(track):
+				var shift: Vector3 = clip.track_get_key_value(track, key)
+				var at: Vector3 = start.lerp(shift, 0.16)
+				at.y += offset
+				clip.track_set_key_value(track, key, at)
+
+
+# Borrow the gesture without stepping out into the source actor's stance.
+static func _standing_gesture(talk: Animation, idle: Animation) -> void:
+	for track: int in talk.get_track_count():
+		var kind: Animation.TrackType = talk.track_get_type(track)
+		var path: NodePath = talk.track_get_path(track)
+		var source: int = idle.find_track(path, kind)
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		var bone: String = String(path.get_concatenated_subnames())
+		if bone == "Hips" or bone.ends_with("Leg") or bone.ends_with("Foot") \
+				or bone.ends_with("Toes"):
+			for key: int in talk.track_get_key_count(track):
+				talk.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+		elif kind == Animation.TYPE_ROTATION_3D:
+			var base: Quaternion = idle.track_get_key_value(source, 0)
+			var share: float = 0.45 if bone in ["Spine", "Chest", "Neck", "Head"] else 0.8
+			for key: int in talk.track_get_key_count(track):
+				var turn: Quaternion = talk.track_get_key_value(track, key)
+				talk.track_set_key_value(track, key, base.slerp(turn, share))
+
+
 # A whole character's moves: each of its clips under the name the game asks
 # for. A clip plays where the character stands (one that starts off-centre is
 # moved back), and loops unless it's a strike or a tumble.
@@ -1679,6 +1923,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			for key: int in clip.track_get_key_count(track):
 				var at: Vector3 = clip.track_get_key_value(track, key)
 				clip.track_set_key_value(track, key, at - off)
+		if parts.quiet_idle and anim_name == &"Idle":
+			_quiet_stance(clip)
 		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
 				run_animation, parry_animation, charge_animation, strike_animation,
 				&"Jump_Start", &"NinjaJump_Start", &"Roll"] or anim_name.begins_with("Sword_")):
@@ -1687,6 +1933,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
 		source.free()
+	if parts.quiet_idle and library.has_animation(&"Idle"):
+		for move: StringName in library.get_animation_list():
+			if move.begins_with("Talk_"):
+				_standing_gesture(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:
