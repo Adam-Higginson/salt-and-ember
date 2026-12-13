@@ -142,6 +142,8 @@ func prompt() -> String:
 ## Whether the fish and herbs are both in hand and the sundown bells have
 ## rung (their flags are set).
 func has_everything() -> bool:
+	if Game.dialogue.is_set(&"home_first_watch") and not Game.dialogue.is_set(&"home_reported"):
+		return false
 	return Game.dialogue.is_set(FISH_FLAG) and Game.dialogue.is_set(HERBS_FLAG) \
 			and Game.dialogue.is_set(BELLS_FLAG)
 
@@ -248,7 +250,8 @@ func _wire() -> void:
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if flag == FISH_FLAG or flag == HERBS_FLAG or flag == BELLS_FLAG or flag == STEW_FLAG:
+	if flag == FISH_FLAG or flag == HERBS_FLAG or flag == BELLS_FLAG or flag == STEW_FLAG \
+			or flag == &"home_reported":
 		_refresh()
 
 

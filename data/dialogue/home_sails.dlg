@@ -1,0 +1,5 @@
+~ start
+twin: You see those three sails? I've been counting them all afternoon.
+twin: Try the spyglass at our hideout. I'll save you a place at supper.
+@quest start home_errand
+-> END

@@ -180,7 +180,7 @@ func begin() -> bool:
 	beat = Beat.HUMMING
 	if buoy_lamp != null:
 		buoy_lamp.light_up()
-	if chain_hand != null:
+	if chain_hand != null and not Game.dialogue.is_set(&"home_beacon_answered"):
 		chain_hand.start_hum()
 	if conversation == null or not conversation.play(LINES, null, DialogueTree.START):
 		push_warning("TheBreak: couldn't play '%s'" % LINES)

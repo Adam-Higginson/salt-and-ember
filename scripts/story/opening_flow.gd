@@ -93,7 +93,9 @@ static func default_beats() -> Array[FlowBeat]:
 	home.prepare = func(root: Node) -> void:
 		var waters: HomeWaters = root as HomeWaters
 		waters.title.enabled = true
-		waters.walk.view_talk = HomeWalk.OPENING_FILM
+		if waters.walk != null:
+			waters.walk.first_watch = true
+			waters.walk.view_talk = HomeWalk.OPENING_FILM
 		# Keep the prompt and the choice. Save the name for the piano swell.
 		if waters.title.title_name != null:
 			waters.title.title_name.visible = false

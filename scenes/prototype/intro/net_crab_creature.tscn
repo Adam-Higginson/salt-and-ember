@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/intro/net_crab_creature.gd" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="Mist"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.5, 0.8, 0.82, 0.21)
+
+[sub_resource type="SphereMesh" id="Puff"]
+material = SubResource("Mist")
+radius = 0.21
+height = 0.31
+radial_segments = 8
+rings = 4
+
+[node name="NetCrabCreature" instance=ExtResource("1")]
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("2")
+windup_seconds = 1.7
+attack_seconds = 0.32
+opening_seconds = 2.8
+scuttle_speed = 0.0
+
+[node name="Mist" type="CPUParticles3D" parent="."]
+position = Vector3(0, 0.25, -0.3)
+mesh = SubResource("Puff")
+amount = 12
+lifetime = 1.6
+direction = Vector3(0, 1, -1)
+spread = 75.0
+gravity = Vector3(0, 0.33, 0)
+initial_velocity_min = 0.19
+initial_velocity_max = 0.46
+scale_amount_min = 0.55

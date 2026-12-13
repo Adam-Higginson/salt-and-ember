@@ -35,6 +35,8 @@ Match the four descriptive locations to the dressing pass before placing actors.
 11. **The Unmooring.** The chain parts before control returns. Row towards the twin and optionally answer their tune. The current separates you. The island survives. In the Grave, reach for the friend you woke and receive his light.
 12. **A Little Warmth.** On the ship, finish a meal independently for the fading lantern. His response to the steam recalls the kitchen. The first lead home is a song or a taste.
 
+On a new game the music box wakes the lantern. The twin lends you a pocket flute. While exploring home, press M or click the right stick. Left, up, right, down and interact play A, C, B, G and high E. Esc or B puts it away. The lantern sings along to A, C, B at any pace. Performing that tune with Ivo at the summit advances the watch. Free play never skips the tower. The opening score plays independently.
+
 ## Delivery and play checks
 
 Land in order. Keep each section independently playable from the editor. Use existing Quest resources, dialogue, triggers and activities. Register facts before use. Keep mechanical actions in typed scripts. Preserve the existing start and old saves until the replacement connects to the ship.

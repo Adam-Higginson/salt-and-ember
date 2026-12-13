@@ -1,0 +1,22 @@
+~ start
+narrator: Two eyes open in the glass.
+lantern: Again?
+twin: Did you just say that?
+lantern: The bit at the end. I haven't heard the bit at the end in such a long time.
+- (Where did you hear it?) -> where
+- (Are you cold?) -> cold
+
+~ where
+lantern: In a kitchen. There was a window just like yours.
+-> warm
+
+~ cold
+lantern: A little. Is that stew?
+-> warm
+
+~ warm
+narrator: Your twin holds the bowl under him. The glass mists up from the inside.
+twin: Keep my flute. Try those three notes again and see if he sings along.
+twin: Take him up to Ivo. See if he'll let you try it on the tower bells.
+narrator: Play freely on foot with M or a click of the right stick. Esc or B puts the flute away.
+-> END

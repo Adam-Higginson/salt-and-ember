@@ -1,4 +1,6 @@
 ~ start
+? home_first_watch and home_watch_agreed
+-> nets
 ? home_stew and home_reported
 -> landing
 ? home_help_kit and not home_reported
@@ -44,4 +46,36 @@ kit: Dad's still looking through that gap we left between the flags.
 ? else
 kit: Dad's been counting them off the gangplank.
 kit: I told him the last one's ashore. He said he'd wait a bit.
+-> END
+
+~ nets
+? home_net_clear
+-> freed
+? home_net_started
+-> lesson
+kit: See what's caught in Dad's net? That's a shore crab. It was blue this morning.
+kit: Now there's fog coming out of its mouth. Here, take my knife.
+-> lesson
+
+~ lesson
+kit: The net holds it back when it snaps. Cut the knot under its chin when it goes slack.
+- (I'll try it.) -> try_net
+- (Give me a hand.) -> help_net
+
+~ try_net
+kit: Hold Q or LT to focus. When the claws rise, press E or X to dodge.
+kit: Step close when it sags. Tap F or B to strike. Let go of focus to talk to me again.
+set home_net_started
+-> END
+
+~ help_net
+kit: You keep the net taut. I'll get the knot.
+set home_net_help
+set home_net_started
+set home_net_clear
+-> freed
+
+~ freed
+kit: Blue again. Did you see where the fog went? Straight out to sea. Against the wind.
+kit: Your twin's at the cottage with the music box. Go on. I'll stay with Dad.
 -> END

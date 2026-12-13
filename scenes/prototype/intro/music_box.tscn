@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/music_box.gd" id="1_box"]
+[ext_resource type="Script" path="res://scripts/intro/music_box_face.gd" id="2_face"]
+
+[node name="MusicBox" type="CanvasLayer"]
+layer = 12
+visible = false
+script = ExtResource("1_box")
+
+[node name="Instrument" type="Control" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -120.0
+offset_top = -117.0
+offset_right = 120.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_face")
+
+[node name="A" type="AudioStreamPlayer" parent="."]
+volume_db = -8.0
+
+[node name="C" type="AudioStreamPlayer" parent="."]
+volume_db = -8.0
+
+[node name="B" type="AudioStreamPlayer" parent="."]
+volume_db = -8.0
+
+[node name="G" type="AudioStreamPlayer" parent="."]
+volume_db = -8.0
+
+[node name="E" type="AudioStreamPlayer" parent="."]
+volume_db = -8.0

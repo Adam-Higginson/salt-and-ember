@@ -281,11 +281,9 @@
 @home gardener
 @home fisherman
 @home bell_ringer
-# The lantern spirit comes back here, at the hand-over, not during the film.
+# The music box wakes the spirit later on first watch.
 @shot free
-@wait 1.85
-@show lantern
-@wait 0.9
+@wait 2.75
 @music stop 0.4
 @quest start home_errand
 -> END

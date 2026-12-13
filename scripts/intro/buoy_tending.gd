@@ -49,6 +49,8 @@ enum Phase {
 	ON_BUOY,
 	## Climbing back down into the boat.
 	CLIMBING_DOWN,
+	## The agreed watch sends its phrase and waits for the Fleet.
+	ANSWERING,
 	## Done: back in the boat.
 	TENDED,
 }
@@ -160,6 +162,10 @@ var _zoom_before: float = 6.5
 var _lamp_seconds: float = 0.0
 var _gift_start: float = 1.0
 var _stand: Node3D = Node3D.new()
+var _answer: BeaconAnswer
+
+@onready var _flagship: Node3D = get_node_or_null("../FarWorld/Ships/ShipRight") as Node3D
+@onready var _sound_bed: SoundBed = get_node_or_null("../SoundBed") as SoundBed
 
 
 func _ready() -> void:
@@ -196,6 +202,12 @@ func _physics_process(delta: float) -> void:
 		Phase.CLIMBING_DOWN:
 			_hold_boat()
 			_climb_step(delta, false)
+		Phase.ANSWERING:
+			_hold_boat()
+			if _answer.advance(delta):
+				Game.dialogue.set_flag(&"home_beacon_answered")
+				phase = Phase.TENDED
+				tended.emit()
 		Phase.TENDED:
 			_hold_boat()
 	_update_prompt()
@@ -415,6 +427,15 @@ func _finish() -> void:
 	camera.target = boat
 	camera.hold_look = false
 	camera.zoom_to(_zoom_before)
+	if _watch_agreed():
+		if lantern.voice != null:
+			lantern.voice.hush()
+		_answer = BeaconAnswer.new()
+		_answer.name = "BeaconAnswer"
+		add_child(_answer)
+		_answer.begin(lamp, chain_hand, _flagship, _sound_bed)
+		phase = Phase.ANSWERING
+		return
 	phase = Phase.TENDED
 	_say(SUPPER)
 	tended.emit()
@@ -453,6 +474,11 @@ func _light_lamp(spot: BuoySpot) -> bool:
 	_lamp_seconds = 0.0
 	lantern.carry_to(lantern_spot, lamp)
 	return true
+
+
+func _watch_agreed() -> bool:
+	return Game.dialogue.is_set(&"home_watch_agreed") \
+			and Game.dialogue.is_set(&"home_lantern_awake")
 
 
 func _climb_down() -> bool:
@@ -545,6 +571,8 @@ func prompt_text() -> String:
 		Phase.ON_BUOY:
 			if focused == null or focused.used or _is_busy():
 				return ""
+			if focused.kind == BuoySpot.Kind.LADDER and is_ready_to_leave() and _watch_agreed():
+				return "Climb down and signal the Fleet"
 			return focused.prompt_text
 	return ""
 
