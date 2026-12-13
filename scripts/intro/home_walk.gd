@@ -72,6 +72,10 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 @export var hud: CanvasLayer
 ## The world's conversation engine, which plays the cutscene.
 @export var conversation: Conversation
+## The screen fade the opening film's [code]@fade[/code] cues drive. The title
+## bows out to black through it, so the jetty and the change of camera are
+## never seen between the title and the film's first shot (#573).
+@export var film_fade: ScreenFade
 ## The mooring on the summit: visiting it is the chain-tender's check.
 @export var summit: Node3D
 ## The flags the stand-in sets on visiting the summit. Empty now: each errand
@@ -169,6 +173,10 @@ func _ready() -> void:
 			film_sibling.walker.walking_changed.connect(_on_approach_stride)
 			film_sibling.walker.arrived.connect(_on_approach_arrived)
 	if title != null:
+		# Only the film: the lantern's flight carries the camera over without
+		# a cut, so that hand-over must not be covered.
+		if view_talk == OPENING_FILM:
+			title.exit_fade = film_fade
 		title.pull_handed_off = opening_camera != null
 		title.landing_camera = opening_camera if opening_camera != null else view_camera
 		title.pulling_back.connect(_on_pulling_back)
@@ -425,6 +433,11 @@ func _stand_down() -> void:
 # You've said who you are: you're there on the jetty, and the title hands
 # over to the cutscene, its first camera exactly where the title's is.
 func _on_pulling_back() -> void:
+	# The title normally bows out through the same fade before it gets here.
+	# If it hasn't, put the black up now: showing the model below and changing
+	# the camera in [method _on_title_started] must not be seen (#573).
+	if view_talk == OPENING_FILM and film_fade != null and not film_fade.is_covering():
+		film_fade.cover_now()
 	var model: Node3D = player.get_node_or_null("Model") as Node3D
 	if model != null:
 		model.visible = true
