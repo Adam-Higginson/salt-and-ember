@@ -15,9 +15,7 @@ gardener: Evening. Careful where you put your boots, those are my beans.
 -> ask
 
 ~ help_yourself
-@mood gardener smile 0.46 0.32
 gardener: Stew night? Go on, help yourself.
-@mood gardener auto
 gardener: Thyme's by the first bed, parsley by the far one. The middle's my beans, and I count them.
 -> ask
 
@@ -35,19 +33,13 @@ gardener: Got what you came for? Don't drop it on the hill.
 ~ seeds
 ? job_veg == 3
 -> parcel
-@mood gardener worried 0.76 0.5
 gardener: Fern's going to put her name down. Wants to see a tree you can walk inside.
-@mood gardener smile 0.4 0.46
 gardener: I said, if you find one, bring me a seed.
-@mood gardener auto
 -> ask
 
 ~ parcel
-@mood gardener sad 0.36 0.45
 gardener: Ada sent wrapping paper back with May. For the seeds I'm packing Fern.
-@mood gardener smile 0.47 0.38
 gardener: If she gets all that way and finds nothing growing, she can make a start.
-@mood gardener auto
 -> ask
 
 ~ herbs
@@ -83,9 +75,7 @@ gardener: Lost it? Here, take it again. Up the hill, the cottage with the washin
 ~ veg_pay
 gardener: May says they've put a chair out for you on Ada's porch. Best view of the ships. Here, two coins.
 @pay veg
-@mood gardener smile 0.68 0.25
 gardener: Go on, spend them on something foolish.
-@mood gardener auto
 -> ask
 
 ~ veg_paid
