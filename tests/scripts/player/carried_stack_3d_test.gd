@@ -13,6 +13,15 @@ func test_shows_nothing_with_empty_arms() -> void:
 	assert_int(_stack(player).get_child_count()).is_equal(0)
 
 
+func test_switching_from_pan_to_plate_releases_the_handle() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	player.arms.add(ItemInstance.new(preload("res://data/items/frying_pan.tres")))
+	assert_bool(_stack(player).has_handle()).is_true()
+	player.arms.add(ItemInstance.new(PLATE))
+	assert_bool(_stack(player).has_handle()).is_false()
+
+
 func test_shows_the_carried_item() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())
