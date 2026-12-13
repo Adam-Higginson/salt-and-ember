@@ -64,7 +64,37 @@ def oval(x,y,z,a,b,c,mat,angle=0):
         f.smooth = True
 
 
-def pigment():
+def stone_palette():
+    """Sixteen washes, with chalk on the exposed rims and lichen in the pits."""
+    noise = np.random.default_rng(713)
+    y,x = np.mgrid[:1024,:1024]/256
+    def field(scale):
+        grid = noise.normal(size=(scale*4+1,scale*4+1))
+        u,v = x*scale,y*scale
+        i,j = u.astype(int),v.astype(int)
+        s,t = u-i,v-j
+        def row(k):
+            return grid[k,i]*(1-s)+grid[k,i+1]*s
+        return row(j)*(1-t)+row(j+1)*t
+    broad = .65*field(4)+.4*field(9)
+    marks = .47*field(21)+.32*field(39)+.19*field(82)
+    grain = field(173)
+    pit = np.clip((-marks-.27*broad-.4)*2,0,1)
+    rim = np.maximum(abs(x%1-.5),abs(y%1-.5))
+    dry = np.clip((rim+.044*marks-.28)*6,0,1)
+    moss = np.clip((field(5)+.5*marks+.22*grain-1.0)*2,0,1)
+    tones = np.array([[.64,.54,.46],[.55,.49,.47],[.68,.56,.42],[.55,.46,.42],
+                      [.58,.51,.5],[.6,.49,.4],[.5,.45,.46],[.57,.5,.41],
+                      [.67,.56,.44],[.57,.49,.48],[.68,.55,.46],[.56,.49,.44],
+                      [.76,.65,.52],[.66,.59,.52],[.72,.6,.46],[.66,.55,.49]])
+    base = tones[y.astype(int)*4+x.astype(int)]
+    light = .105*broad+.085*marks+.034*grain+.115*dry-.09*pit
+    rgb = base+light[:,:,None]
+    rgb += moss[:,:,None]*np.array([-.06,.04,-.14])
+    return np.clip(rgb,0,1)
+
+
+def pigment(wall=False):
     """Layer broad patches of pigment and fine, broken bristle marks."""
     noise = np.random.default_rng(448)
     y,x = np.mgrid[:512,:512]/512
@@ -83,9 +113,11 @@ def pigment():
         i,j = (index//4)*256,(index%4)*256
         shade = np.clip(tone[:256,:256],.52,1)
         pixels[i:i+256,j:j+256,:3] = shade[:,:,None]*np.power(color,1/2.2)
+    if wall:
+        pixels[:,:,:3] = stone_palette()
     image.pixels = pixels.ravel()
     image.pack()
-    mat = bpy.data.materials.new("Sunwashed")
+    mat = bpy.data.materials.new("RidgeStone" if wall else "Sunwashed")
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
     texture = nodes.new("ShaderNodeTexImage")
@@ -99,11 +131,15 @@ def pigment():
 wash = pigment()
 
 
-def finish(name):
+def finish(name,stone_uv=False):
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.clear()
     mesh.materials.append(wash)
+    if stone_uv:
+        obj = bpy.data.objects.new(name,mesh)
+        bpy.context.collection.objects.link(obj)
+        return
     uv = mesh.uv_layers.new()
     for poly in mesh.polygons:
         index = poly.material_index
@@ -224,6 +260,8 @@ bpy.ops.export_scene.gltf(filepath=str(out/"ridge_shop.glb"),export_format="GLB"
 # strip so the player slides past the uneven joints between individual rocks.
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete()
+bpy.data.images["Dry brush"].name = "Shop pigment"
+wash = pigment(wall=True)
 rim = [(34.6,40.9,13.48),(37,41.05,13.58),(39,41.26,13.83),
        (40.6,41.93,14.05),(41.85,43.1,14.37),(42.82,44.8,14.62),
        (43.31,46.5,14.86),(43.42,48.4,15.24)]
@@ -246,29 +284,70 @@ def lay(a,b,length,tx,tz,brick):
                 a[2]-13+h+(b[2]-a[2])*u/length)
 
 
-def course(a,b,length,tx,tz,layer):
-    start = 0
-    while start < length:
-        width = rng.uniform(.43,.72)
-        if length-start < width+.3:
-            width = length-start
-        mid = start+width/2
-        cap = layer == 0
-        depth = .53 if cap else rng.uniform(.406,.48)
-        mat = rng.choice(stone[:3] if cap else stone[2:])
-        # Bend each brick into the course and pitch its top with the path.
-        # Lap the ends at changes of direction to close the outside joints.
-        left = .07 if start == 0 else .006
-        right = .07 if start+width >= length-.001 else .006
-        mid += (right-left)/2
-        lay(a,b,length,tx,tz,(mid,0,-.2*layer,width+left+right,depth,.217,mat,.043))
-        start += width
+def rock(span, start, end, top, bottom, cap):
+    a,b,length,tx,tz = span
+    w = (end-start)*.5
+    mid = start+w
+    d = rng.uniform(.255,.305) if cap else rng.uniform(.195,.265)
+    tile = rng.randrange(12,16) if cap else rng.randrange(12)
+    # A broken octagon with a broad shoulder and a narrower chipped crown.
+    corners = [(-.8,-1),(.68,-1),(1,-.62),(1,.59),(.7,1),(-.77,1),(-1,.64),(-1,-.56)]
+    outline = [(u*rng.uniform(.93,1.09),v*rng.uniform(.93,1.08)) for u,v in corners]
+    pitch = rng.uniform(-.034,.034)
+    lean = rng.uniform(-.038,.038)
+    previous = None
+    coords = {}
+    def facet(vertices,side):
+        f = bm.faces.new(vertices)
+        for loop in f.loops:
+            u,v,z = coords[loop.vert]
+            if side:
+                u,v = (v if side in (2,6) else u),2*z-1
+            loop[uv_layer].uv = ((tile%4+.5+.4*u)/4,(tile//4+.5+.4*v)/4)
+    for level,scale in [(0,.77),(.16,1),(.75,1),(1,.78)]:
+        ring = []
+        for u,v in outline:
+            s = scale+rng.uniform(-.09,.09)
+            along = mid+w*u*s+lean*(level-.5)
+            across = d*v*s
+            h = bottom+(top-bottom)*level+pitch*u+rng.uniform(-.023,.023)
+            vertex = bm.verts.new((a[0]-35+along*tx+across*tz,
+                                  41-a[1]-along*tz+across*tx,
+                                  a[2]-13+h+(b[2]-a[2])*along/length))
+            coords[vertex] = (u*s,v*s,level)
+            ring.append(vertex)
+        if previous:
+            for k in range(8):
+                facet([previous[k-1],previous[k],ring[k],ring[k-1]],k or 8)
+        else:
+            facet(ring[::-1],0)
+        previous = ring
+    facet(ring,0)
 
 
+uv_layer = bm.loops.layers.uv.new()
 for span in spans():
-    for layer in range(13):
-        course(*span,layer)
-finish("Salt weathered parapet")
+    length = span[2]
+    for layer in range(7):
+        start = 0
+        while start < length:
+            width = rng.uniform(.34,.8) if layer else rng.uniform(.29,.61)
+            if length-start < width+.26:
+                width = length-start
+            left = start-(.095 if start == 0 else .021)
+            right = start+width+(.095 if start+width >= length-.001 else .021)
+            if layer == 0:
+                rock(span,left,right,rng.uniform(-.045,.032),-.234,True)
+            else:
+                top = -.18-.41*(layer-1)
+                if rng.random() < .48:
+                    rock(span,left,right,top,top-.46,False)
+                else:
+                    split = top-rng.uniform(.155,.244)
+                    rock(span,left,right,top,split-.024,False)
+                    rock(span,left,right,split+.02,top-.46,False)
+            start += width
+finish("Salt weathered parapet",stone_uv=True)
 for a,b,length,tx,tz in spans():
     lay(a,b,length,tx,tz,(length/2,0,0,length+.1,.46,1.94,oak))
 finish("Parapet-colonly")
