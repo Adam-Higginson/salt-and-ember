@@ -8,8 +8,8 @@
 -> ordinary
 
 ~ offer
-fern: One garland left. I've done the rail, and Bea says it'll only get trodden on down here.
-- (Hang it over the recruiting table) -> assist
+fern: Can you take this garland up to the shop? Hang it over the counter, under the awning.
+- (Take the garland) -> assist
 - (Maybe later) -> ordinary
 
 ~ assist
@@ -27,8 +27,8 @@ set home_hands = 2
 -> END
 
 ~ finished
-narrator: Fern lifts the garland over her head. For a moment you can smell the whole garden.
--> helped
+narrator: The thyme brushes your sleeve as you tie the garland above the counter.
+-> END
 
 ~ helped
 fern: Bea will know where I went. She can follow her nose.

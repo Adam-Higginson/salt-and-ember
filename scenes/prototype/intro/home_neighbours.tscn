@@ -135,7 +135,7 @@ listen_animation = &"Idle"
 coat_colour = Color(0.58, 0.42, 0.28, 1)
 
 [node name="Tess" parent="." instance=ExtResource("1_islander")]
-position = Vector3(36.6, 1.6, 24.5)
+position = Vector3(37.45, 13.78, 45.58)
 rotation = Vector3(0, -1, 0)
 person = ExtResource("7_tess")
 talk = &"tess"
@@ -248,8 +248,8 @@ position = Vector3(36.2, 1.6, 17.7)
 rotation = Vector3(0, -1, 0)
 
 [node name="Ada" parent="." instance=ExtResource("1_islander")]
-position = Vector3(41.7, 16.42, 60.3)
-rotation = Vector3(0, 1.05, 0)
+position = Vector3(42.22, 16.42, 55.86)
+rotation = Vector3(0, 2.67, 0)
 person = ExtResource("home_ada")
 talk = &"ada"
 
@@ -268,7 +268,7 @@ listen_animation = &"Idle"
 coat_colour = Color(0.37, 0.4, 0.69, 1)
 
 [node name="Dot" parent="." instance=ExtResource("1_islander")]
-position = Vector3(37.6, 1.6, 22.5)
+position = Vector3(36.55, 13.7, 44.2)
 rotation = Vector3(0, 2.68, 0)
 person = ExtResource("home_dot")
 talk = &"dot"
@@ -300,7 +300,7 @@ home_seconds = Vector2(7, 12)
 errand_seconds = Vector2(5, 9)
 
 [node name="DotSpot" type="Marker3D" parent="."]
-position = Vector3(37.6, 1.6, 24.0)
+position = Vector3(36.57, 13.75, 45.25)
 rotation = Vector3(0, -1, 0)
 
 [node name="Ash" parent="." instance=ExtResource("1_islander")]

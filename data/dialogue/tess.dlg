@@ -8,8 +8,8 @@
 -> ordinary
 
 ~ offer
-tess: I can pack thirty loaves before they land. It's the signing for them I'm worried about.
-- (Practise the signature together) -> assist
+tess: Can you show me how to write an S in the flour? I need two for my name.
+- (Show Tess how to write an S) -> assist
 - (Maybe later) -> ordinary
 
 ~ assist
@@ -27,7 +27,7 @@ set home_hands = 4
 -> END
 
 ~ finished
-narrator: Tess copies the two eels onto the receipt. Dot claps her floury hands.
+narrator: Tess signs the receipt herself. Dot claps her floury hands.
 -> helped
 
 ~ helped

@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="1_model"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="2_wood"]
+
+[sub_resource type="BoxMesh" id="Top"]
+material = ExtResource("2_wood")
+size = Vector3(1.6, 0.09, 0.86)
+
+[sub_resource type="BoxMesh" id="Leg"]
+material = ExtResource("2_wood")
+size = Vector3(0.1, 0.75, 0.1)
+
+[sub_resource type="BoxShape3D" id="Body"]
+size = Vector3(1.52, 0.82, 0.78)
+
+[node name="WorkTable" type="StaticBody3D"]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.41, 0)
+shape = SubResource("Body")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.775, 0)
+mesh = SubResource("Top")
+
+[node name="Leg0" type="MeshInstance3D" parent="."]
+position = Vector3(-0.66, 0.375, -0.31)
+mesh = SubResource("Leg")
+
+[node name="Leg1" type="MeshInstance3D" parent="."]
+position = Vector3(0.66, 0.375, -0.31)
+mesh = SubResource("Leg")
+
+[node name="Leg2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.66, 0.375, 0.31)
+mesh = SubResource("Leg")
+
+[node name="Leg3" type="MeshInstance3D" parent="."]
+position = Vector3(0.66, 0.375, 0.31)
+mesh = SubResource("Leg")
+
+[node name="Wood" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("1_model")
+path = "res://assets/third_party/meshy/crew_table/model/model.glb"
+fit_size = Vector3(1.6, 0.82, 0.86)
+stretch = true
+stand_ins = [NodePath("../Top"), NodePath("../Leg0"), NodePath("../Leg1"), NodePath("../Leg2"), NodePath("../Leg3")]

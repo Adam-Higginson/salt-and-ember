@@ -8,8 +8,8 @@
 -> ordinary
 
 ~ offer
-may: Ada wants to see them land. I can get her out here if you take the other end.
-- (Bring the table outside) -> assist
+may: Can you lift the other end of this table and carry it to Ada's chair? She wants to see the ships.
+- (Help May move the table) -> assist
 - (Maybe later) -> ordinary
 
 ~ assist
@@ -27,7 +27,7 @@ set home_hands = 3
 -> END
 
 ~ finished
-narrator: May gives the table a shake. The blue tile holds.
+narrator: May checks the short leg. The blue tile holds.
 -> helped
 
 ~ helped

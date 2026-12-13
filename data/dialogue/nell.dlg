@@ -28,9 +28,8 @@ set home_notice
 ~ help
 ? home_helped
 -> one_more
-nell: They'll be off the reef till the tide turns. Could you help two families?
-nell: Kit's by the jetty lantern. You'll find Tess under the bread sign.
-nell: Fern's in the garden. May and Mara are further up the hill. Take your pick.
+nell: Help any two families, then come back here for supper.
+nell: Kit's by the jetty lantern if you want to start close by.
 -> END
 
 ~ one_more

@@ -11,6 +11,15 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="9_iron"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/painted_wood.tres" id="10_paint"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/work_table.tscn" id="11_table"]
+[sub_resource type="StandardMaterial3D" id="White"]
+albedo_color = Color(0.99, 0.91, 0.73, 1)
+
+[sub_resource type="SphereMesh" id="Flour"]
+material = SubResource("White")
+radius = 0.5
+height = 1.0
+
 [sub_resource type="CylinderMesh" id="Stake"]
 material = ExtResource("6_wood")
 top_radius = 0.052
@@ -41,6 +50,19 @@ size = Vector3(0.475, 1.07, 0.16)
 [sub_resource type="BoxMesh" id="Batten"]
 material = ExtResource("6_wood")
 size = Vector3(0.465, 0.09, 0.045)
+
+[sub_resource type="CylinderMesh" id="Cord"]
+material = ExtResource("6_wood")
+top_radius = 0.025
+bottom_radius = 0.028
+height = 1.09
+
+[sub_resource type="TorusMesh" id="Grip"]
+material = ExtResource("7_brass")
+inner_radius = 0.078
+outer_radius = 0.116
+rings = 14
+ring_segments = 6
 
 [sub_resource type="BoxMesh" id="Latch"]
 material = ExtResource("7_brass")
@@ -133,6 +155,15 @@ mesh = SubResource("Batten")
 position = Vector3(0.245, -0.36, 0.19)
 mesh = SubResource("Batten")
 
+[node name="Cord" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(0.16, -0.76, 0.22)
+mesh = SubResource("Cord")
+
+[node name="Ring" type="MeshInstance3D" parent="Mara/Shutters"]
+position = Vector3(0.16, -1.39, 0.22)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Grip")
+
 [node name="Latch" type="MeshInstance3D" parent="Mara/Shutters"]
 position = Vector3(0, -0.05, 0.2)
 mesh = SubResource("Latch")
@@ -174,7 +205,26 @@ editor_description = "The recruiting desk shares the store awning. Hang the garl
 start = Vector3(-2.6, 2.34, 1.5)
 end = Vector3(2.6, 2.34, 1.5)
 flag_count = 15
-flag_size = 0.245
+flag_size = 0.105
 sag = 0.39
 seed_value = 57
 colours = PackedColorArray(0.23, 0.42, 0.15, 1, 0.83, 0.65, 0.28, 1, 0.34, 0.54, 0.24, 1, 0.93, 0.81, 0.6, 1)
+
+[node name="Porch" type="Node3D" parent="."]
+position = Vector3(40.2, 16.42, 59.15)
+
+[node name="Table" type="Node3D" parent="Porch"]
+
+[node name="Bakery" type="Node3D" parent="."]
+position = Vector3(37.46, 13.72, 44.73)
+
+[node name="FlourView" type="Marker3D" parent="Bakery"]
+position = Vector3(0, 2.35, -0.56)
+rotation = Vector3(-1.22, 3.141593, 0)
+
+[node name="Counter" parent="Bakery" instance=ExtResource("11_table")]
+
+[node name="Flour" type="MeshInstance3D" parent="Bakery"]
+position = Vector3(0, 0.827, 0)
+scale = Vector3(1.26, 0.036, 0.72)
+mesh = SubResource("Flour")
