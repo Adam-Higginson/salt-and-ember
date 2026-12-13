@@ -13,6 +13,7 @@ on:
       - .github/workflows/publish.yml
       - export_presets.cfg
       - project.godot
+      - icon.png
       - scripts/build/**
       - tools/build/**
       - CREDITS.txt
