@@ -47,6 +47,8 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(note.visible).is_true()
 	var entry: Label = note.get_node(^"Lines/Next") as Label
 	assert_str(entry.text).contains("spyglass")
+	var before: Book = Watch.island_journal(Game.quests, Game.dialogue)
+	assert_bool(before.pages[0].pennant).is_false()
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
 	await physics_ticks(runner, 3)
 	assert_str(entry.text).contains("Nell")
@@ -58,13 +60,42 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_str(view.reading.left_page().lines[0]).contains("Nell")
 	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
 	assert_bool(view.reading.left_page().handwritten).is_true()
+	assert_bool(view.reading.left_page().pennant).is_true()
+	assert_object(world.walk.player.camera_rig.held_shot()).is_not_null()
 	assert_bool(note.visible).is_false()
 	assert_bool(Game.dialogue.is_set(RecipeBook.OWNED_FLAG)).is_false()
 	await press(runner, "journal")
 	assert_bool(view.is_open()).is_false()
+	assert_object(world.walk.player.camera_rig.held_shot()).is_null()
 	assert_bool(world.walk.player.controls_enabled).is_true()
 	await physics_ticks(runner, 40)
 	assert_bool(inventory.can_open()).is_true()
+
+
+func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
+	var original: PlayerLook.Body = Game.look
+	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
+		Game.set_look(body)
+		var world: HomeWaters = _moment(&"welcome_jobs")
+		var runner: GdUnitSceneRunner = scene_runner(world)
+		await physics_ticks(runner, 95)
+		var player: Player3D = world.walk.player
+		var view: BookView = BookView.find(player)
+		await press(runner, "journal")
+		assert_bool(view.is_open()).is_true()
+		assert_object(player.camera_rig.held_shot()).is_not_null()
+		assert_bool(view.turn_forward()).is_true()
+		await physics_ticks(runner, 6)
+		assert_bool(view.turn_back()).is_true()
+		assert_int(view.reading.left_index).is_equal(0)
+		view.close()
+		await physics_ticks(runner, 52)
+		assert_object(player.camera_rig.held_shot()).is_null()
+		assert_bool(player.controls_enabled).is_true()
+		assert_bool(InventoryScreen.find(player).can_open()).is_true()
+		world.queue_free()
+		await get_tree().process_frame
+	Game.set_look(original)
 
 
 func test_bench_holds_until_a_separate_stand_press() -> void:

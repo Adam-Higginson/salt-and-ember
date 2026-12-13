@@ -12,6 +12,8 @@ extends Resource
 
 ## Personal notes use the writer's hand. Printed books keep their usual type.
 var handwritten: bool = false
+## The twin sketches the pennant only after looking through the spyglass.
+var pennant: bool = false
 
 
 ## A page headed [param page_heading] with [param page_lines] on it.

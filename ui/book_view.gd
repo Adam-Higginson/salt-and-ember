@@ -15,6 +15,7 @@ signal closed(book: Book)
 ## Emitted when a page is turned, forward or back.
 signal page_turned
 
+const HeldJournal = preload("res://scripts/reading/held_journal.gd")
 ## The group the view is in, so a prop can find it.
 const GROUP: StringName = &"book_view"
 ## The old-book face the words are set in (IM Fell English, SIL Open Font
@@ -55,6 +56,7 @@ var reading: BookReading:
 	get:
 		return _reading
 
+var _physical: HeldJournal
 var _reading: BookReading = null
 var _player: Player3D = null
 ## The frame the book opened on: the press that opened it mustn't close it.
@@ -65,6 +67,7 @@ var _last_flip: int = -1
 ## The page-turning directions being held now.
 var _held: Dictionary[StringName, bool] = {}
 
+@onready var _spread: Control = $Spread
 @onready var _left_heading: Label = %LeftHeading
 @onready var _left_lines: VBoxContainer = %LeftLines
 @onready var _left_picture: TextureRect = %LeftPicture
@@ -135,6 +138,14 @@ func open(book: Book, player: Player3D = null) -> bool:
 	if is_instance_valid(_player):
 		_player.controls_enabled = false
 	_opened_frame = Engine.get_process_frames()
+	_spread.visible = true
+	if _player != null and _reading.left_page() != null and _reading.left_page().handwritten \
+			and _player.camera_rig.held_shot() == null:
+		_physical = HeldJournal.new()
+		add_child(_physical)
+		move_child(_physical, _prompt.get_index())
+		_physical.present(_player)
+		_spread.visible = false
 	_held.clear()
 	_show_pages()
 	_refresh_prompt()
@@ -151,6 +162,10 @@ func close() -> void:
 	if not is_open():
 		return
 	var book: Book = _reading.book
+	if _physical != null:
+		remove_child(_physical)
+		_physical.queue_free()
+		_physical = null
 	_reading = null
 	if is_instance_valid(_player):
 		_player.controls_enabled = true
@@ -242,6 +257,8 @@ func _turned(did_turn: bool) -> bool:
 
 
 func _show_pages() -> void:
+	if _physical != null:
+		_physical.show_spread(_reading)
 	var left_number: int = _reading.left_index + 1
 	_show_page(_reading.left_page(), _left_heading, _left_lines, _left_picture)
 	_show_page(_reading.right_page(), _right_heading, _right_lines, _right_picture)
