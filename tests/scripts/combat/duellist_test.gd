@@ -171,6 +171,10 @@ func test_a_parry_just_in_time_flips_the_crab() -> void:
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 	assert_bool(crab.is_flipped()).is_true()
 	assert_int(flips[0]).is_equal(1)
+	assert_bool(duellist_of(player).parry.is_active()).is_false()
+	assert_bool(duellist_of(player).showing_pan()).is_true()
+	await physics_ticks(runner, HitStop.FLIP_TICKS + 10)
+	assert_bool(duellist_of(player).showing_pan()).is_false()
 
 
 func test_a_parry_too_early_doesnt_stop_the_hit() -> void:

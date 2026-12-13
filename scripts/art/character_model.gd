@@ -28,6 +28,8 @@ extends Node3D
 ## Emitted after the model is built or taken down. [param shown] says
 ## whether the character is showing (true) or the greybox is (false).
 signal dressed(shown: bool)
+## Hand props that stay level can now use the final animated wrist.
+signal hands_placed
 ## Emitted when a whole character's skeleton is wired up (built, or made
 ## again by a new outfit): what adds its own modifiers to [member skeleton]
 ## adds them again then ([RowingRig]).
@@ -124,6 +126,7 @@ const RELAXED_GRIP: float = 0.3
 const FINGER_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
 const THUMB_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
 const FINGER_CURL: float = 0.95
+const HANDLE_CURL: float = 1.22
 const THUMB_CURL: float = 0.6
 ## Poses a whole character has no clip for, made here ([method _pose_clip])
 ## and filed under the names the game asks for: hanging limp (the castaway
@@ -403,6 +406,7 @@ var _head: HeadLook = null
 ## What lets the legs hang when afloat.
 var _legs: FloatingLegs = null
 var _duellist: Duellist = null
+var _carried: CarriedStack3D = null
 ## How high a toe joint is when its boot's sole is on the floor, in metres
 ## above this node: measured from the rest pose when the character is built.
 var _toe_height: float = 0.0
@@ -447,6 +451,7 @@ func _ready() -> void:
 		return
 	if player != null:
 		_duellist = player.get_node_or_null("Duellist") as Duellist
+		_carried = player.get_node_or_null("CarriedStack") as CarriedStack3D
 	if _duellist != null:
 		_duellist.cut_started.connect(_on_cut_started)
 		_duellist.hurt.connect(_on_hurt)
@@ -474,6 +479,21 @@ func _process(delta: float) -> void:
 		return
 	if player != null:
 		_move_body(delta)
+		if _has_fingers and _duellist != null and _chop_arm != null:
+			# Only close fingers left unkeyed by the clip. Directed poses,
+			# lifting and explicit reach targets keep their authored grip.
+			var free: bool = not _directed and hold_up <= 0.0 and grip <= 0.0 \
+					and shown_clip.is_empty() and not is_instance_valid(reach_for)
+			var cutting: bool = free and _duellist.knife.visible
+			_chop_arm.relaxed_grip = 1.0 if cutting else RELAXED_GRIP
+			_chop_arm.finger_curl = HANDLE_CURL if cutting else FINGER_CURL
+			_arm.finger_curl = FINGER_CURL
+			if grip <= 0.0:
+				var handle: bool = _duellist.showing_pan() or (_carried != null \
+						and _carried.has_handle())
+				_arm.relaxed_grip = 1.0 if free and handle else RELAXED_GRIP
+				if free and handle and hand_grip <= 0.0:
+					_arm.finger_curl = HANDLE_CURL
 	plant_feet()
 	_turn_for_flip()
 	if _arm != null and is_instance_valid(reach_for):
@@ -506,7 +526,7 @@ func _process(delta: float) -> void:
 	if player != null and _airborne and pose == Pose.JUMP:
 		return
 	var charging: bool = _duellist != null and _duellist.is_charging()
-	var parrying: bool = _duellist != null and _duellist.parry.is_active()
+	var parrying: bool = _duellist != null and _duellist.showing_pan()
 	var wanted: Pose = pose_for(walking, false, parrying, charging)
 	if _act_left > 0.0:
 		_act_left -= delta
@@ -555,7 +575,7 @@ func _move_body(delta: float) -> void:
 			and not player.is_dodging() and not player.is_stumbling() and _brace_left <= 0.0 \
 			and shown_clip.is_empty() and not is_instance_valid(player.lock_target) \
 			and not is_instance_valid(reach_for) and (_duellist == null or (not _duellist.is_charging() \
-			and not _duellist.parry.is_active()))
+			and not _duellist.showing_pan()))
 	var locked: bool = is_instance_valid(player.lock_target) and player.controls_enabled \
 			and not _directed and not _held_up and not in_air and not player.is_dodging() \
 			and not player.is_stumbling() and _act_left <= 0.0 and player.is_on_floor() \
@@ -866,6 +886,24 @@ func release_pose() -> void:
 ## Whether a cutscene is holding the character in a pose (see [method direct]).
 func is_directed() -> bool:
 	return _directed
+
+
+## The centre of a closed grip in the hand node's axes. Wrist origins differ
+## even on the two playable rigs. Measure from the middle knuckle instead.
+func palm_contact(left: bool) -> Vector3:
+	var hand: Node3D = left_hand if left else right_hand
+	if not _has_fingers or not _hand_bones.has(hand):
+		return Vector3.ZERO
+	var index: int = skeleton.find_bone(_bone("middle_01_l" if left else "middle_01_r"))
+	var wrist: int = _hand_bones[hand]
+	if index < 0 or wrist < 0:
+		return Vector3.ZERO
+	var root: Transform3D = skeleton.global_transform
+	var at: Transform3D = root * skeleton.get_bone_global_rest(wrist)
+	var knuckle: Vector3 = root * skeleton.get_bone_global_rest(index).origin
+	var axes: Basis = at.basis.orthonormalized() * _hand_fixes[hand]
+	return axes.inverse() * (knuckle - at.origin) \
+			+ Vector3(0.019 if left else -0.019, -0.016, -0.006)
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and
@@ -1513,6 +1551,8 @@ func _place_hands() -> void:
 		var at: Transform3D = frame * skeleton.get_bone_global_pose(bone)
 		hand.global_transform = Transform3D(
 				at.basis.orthonormalized() * _hand_fixes[hand], at.origin)
+	if player != null:
+		hands_placed.emit()
 	# Where the head is, for drawn closed eyes.
 	if _whole_head >= 0 and not _eye_bodies.is_empty():
 		var head: Transform3D = skeleton.get_bone_global_pose(_whole_head)

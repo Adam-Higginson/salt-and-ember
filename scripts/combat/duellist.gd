@@ -137,6 +137,7 @@ var _shown: Crab = null
 ## Whether the knife and pan are in the character's hands, rather than
 ## posed by code in front of the greybox.
 var _in_hands: bool = false
+var _pan_follow_through: float = 0.0
 ## Where the knife and pan sit on the greybox, to put them back.
 var _knife_home: Transform3D
 var _pan_home: Transform3D
@@ -172,11 +173,13 @@ func _ready() -> void:
 	_pan_home = _pan.transform
 	if _character != null:
 		_character.dressed.connect(_hold)
+		_character.rigged.connect(_fit_handles)
 		_hold(_character.character != null)
 
 
 func _physics_process(delta: float) -> void:
 	parry.tick(delta)
+	_pan_follow_through = maxf(0.0, _pan_follow_through - delta)
 	combo.tick(delta)
 	_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
 	if _landing != null:
@@ -205,6 +208,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Where the player is, for whatever is fighting them.
 func position() -> Vector3:
 	return _player.global_position
+
+
+## A spent parry still shows through contact. Only ParryWindow can block a hit.
+func showing_pan() -> bool:
+	return parry.is_active() or _pan_follow_through > 0.0
 
 
 ## Use tool going down with nothing here for a tool to work on: the next cut
@@ -292,6 +300,7 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 	if parry.is_active() and has_pan():
 		var perfect: bool = parry.is_perfect()
 		parry.spend()
+		_pan_follow_through = 0.085
 		_spirit.excite()
 		parried.emit()
 		if perfect:
@@ -407,6 +416,7 @@ func is_knife_out() -> bool:
 
 # A cut starting: the step forward with it, and its landing a moment later.
 func _on_cut_started(cut: KnifeCut) -> void:
+	_pan_follow_through = 0.0
 	if cut.step > 0.0:
 		_player.lunge(_player.facing * cut.step)
 	_landing = cut
@@ -482,6 +492,19 @@ static func mood_for(state: CrabCycle.State) -> LanternSpirit.Mood:
 	return LanternSpirit.Mood.CALM
 
 
+# Handle centres in the fitted props' hand space. Keep the original
+# transforms as the fallback for characters without articulated fingers.
+func _fit_handles() -> void:
+	if not _in_hands:
+		return
+	var right: Vector3 = _character.palm_contact(false)
+	var left: Vector3 = _character.palm_contact(true)
+	if not right.is_zero_approx():
+		_knife.position = knife_grip.origin + right - Vector3(-0.006, 0.107, 0.0)
+	if not left.is_zero_approx():
+		_pan.position = pan_grip.origin + left - Vector3(0.036, 0.072, 0.067)
+
+
 # Puts the knife and pan in the character's hands when [param in_hands],
 # or back on the greybox.
 func _hold(in_hands: bool) -> void:
@@ -491,6 +514,7 @@ func _hold(in_hands: bool) -> void:
 		_knife.transform = knife_grip
 		_pan.reparent(_character.left_hand, false)
 		_pan.transform = pan_grip
+		_fit_handles()
 	else:
 		if _knife.get_parent() != _model:
 			_knife.reparent(_model, false)
@@ -517,4 +541,4 @@ func _pose_knife_and_pan() -> void:
 	if combo.is_cutting() and not _in_hands:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)
-	_pan.visible = parry.is_active()
+	_pan.visible = not posed and showing_pan()
