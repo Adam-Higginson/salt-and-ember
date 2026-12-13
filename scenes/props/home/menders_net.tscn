@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/menders_net.glb" id="Art"]
+
+[sub_resource type="BoxShape3D" id="hx_mending"]
+size = Vector3(2.39, 1.27, 0.26)
+
+[node name="Mending" instance=ExtResource("Art")]
+
+[node name="Frame" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Frame"]
+position = Vector3(0, -0.216, 0.13)
+shape = SubResource("hx_mending")

@@ -3,6 +3,7 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="13_wood"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="14_meshy"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/meshy_prop.tres" id="306_prop"]
+[ext_resource type="Script" path="res://scripts/terrain/harbour_timber.gd" id="Timber"]
 
 [sub_resource type="BoxMesh" id="Deck"]
 size = Vector3(3, 0.25, 11)
@@ -29,7 +30,8 @@ size = Vector3(2.4, 0.2, 0.450000)
 size = Vector3(2.4, 0.2, 0.325576)
 
 [node name="Jetty" type="Node3D"]
-editor_description = "Meshy model (docs/meshy.md, Model library): assets/third_party/meshy/jetty, drawn by the Model node (turned a quarter so its length runs along Z, sea end at -Z). Attach point: TieUp (the bollards at the sea end, where the boat ties up). The greybox shows when the art is missing."
+script = ExtResource("Timber")
+editor_description = "At runtime the painted jetty gets rope fenders. Without the private model, a cedar deck replaces the editor blocks. TieUp marks the bollards at the sea end (-Z)."
 
 [node name="Deck" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.975, 0)

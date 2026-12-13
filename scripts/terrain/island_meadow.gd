@@ -58,6 +58,20 @@ func build() -> void:
 	plants.populate(spots)
 
 
+## Both the grass carpet and the taller meadow plants can pierce the top steps.
+static func landing_clearings(tree: SceneTree) -> Array[Rect2]:
+	var areas: Array[Rect2] = []
+	for node: Node in tree.get_nodes_in_group(&"keeper_landing"):
+		var landing: Vector3 = (node as Node3D).global_position
+		var start: Vector2 = Vector2(landing.x + 15.55, landing.z - 26.35)
+		areas.append(Rect2(start, Vector2(2.9, 8.2)))
+		# The two short flights through the bank share a grass-covered elbow.
+		var elbow: Vector2 = Vector2(landing.x, landing.z - 11.4)
+		areas.append(Rect2(elbow - Vector2(1.45, 7.8), Vector2(2.9, 9.25)))
+		areas.append(Rect2(elbow - Vector2(1.45, 1.45), Vector2(8.9, 2.9)))
+	return areas
+
+
 ## The spots the meadow grows: one try for each [member cell] square.
 func scatter() -> Array[IslandSpot]:
 	var found: Array[IslandSpot] = []
@@ -67,6 +81,9 @@ func scatter() -> Array[IslandSpot]:
 	rng.seed = seed_value
 	var chance: float = per_square_metre * cell * cell
 	var tree: SceneTree = get_tree() if is_inside_tree() else null
+	var clearings: Array[Rect2] = []
+	if tree != null:
+		clearings = landing_clearings(tree)
 	var x: float = area.position.x
 	while x < area.end.x:
 		var z: float = area.position.y
@@ -94,6 +111,8 @@ func scatter() -> Array[IslandSpot]:
 				distance = IslandPaths.nearest(tree, at.x, at.y).x
 			if distance < PATH_CLEAR:
 				continue
+			if _under_stairs(at, clearings):
+				continue
 			var index: int = _kind_index(kind_roll)
 			var spot: IslandSpot = IslandSpot.new()
 			spot.kind = KINDS[index]
@@ -109,6 +128,13 @@ func scatter() -> Array[IslandSpot]:
 			found.append(spot)
 		x += cell
 	return found
+
+
+func _under_stairs(at: Vector2, clearings: Array[Rect2]) -> bool:
+	for clearing: Rect2 in clearings:
+		if clearing.has_point(at):
+			return true
+	return false
 
 
 func _kind_index(roll: float) -> int:

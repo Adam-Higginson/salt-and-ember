@@ -1,0 +1,23 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://djom1w57rawkv"]
+
+[ext_resource type="Texture2D" uid="uid://cvsc5xk3dm2hx" path="res://assets/placeholder/materials/soft_grain.tres" id="Grain"]
+
+[sub_resource type="Gradient" id="Hearth"]
+offsets = PackedFloat32Array(0, 0.71, 1)
+colors = PackedColorArray(0.71, 0.39, 0.19, 1, 1, 0.79, 0.53, 1, 0.93, 0.63, 0.35, 1)
+
+[sub_resource type="GradientTexture2D" id="LitPane"]
+gradient = SubResource("Hearth")
+width = 4
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[resource]
+albedo_color = Color(0.53, 0.28, 0.136, 1)
+albedo_texture = ExtResource("Grain")
+roughness = 0.63
+emission_enabled = true
+emission = Color(1, 0.87, 0.72, 1)
+emission_energy_multiplier = 1.23
+emission_operator = 1
+emission_texture = SubResource("LitPane")

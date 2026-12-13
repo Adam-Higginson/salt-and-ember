@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b05f5bcmrfo0c"]
+
+[ext_resource type="Shader" path="res://shaders/crop_field.gdshader" id="Field"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/earth_albedo.webp" id="Earth"]
+
+[resource]
+shader = ExtResource("Field")
+shader_parameter/earth = ExtResource("Earth")

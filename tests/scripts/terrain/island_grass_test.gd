@@ -32,6 +32,18 @@ func after() -> void:
 	_island.free()
 
 
+func test_cultivated_beds_and_their_working_aisles_stay_clear() -> void:
+	var fields: Array[Node] = get_tree().get_nodes_in_group(&"crop_field")
+	assert_int(fields.size()).is_equal(3)
+	for node: Node in fields:
+		var at: Vector3 = (node as Node3D).global_position
+		for x: float in [-3.25, 0.0, 3.25]:
+			for z: float in [-2.3, 0.0, 2.3]:
+				assert_float(_grass.density(at.x + x, at.z + z)).is_zero()
+				var ground: float = GroundSnap.height_at(_terrain, at.x + x, at.z + z)
+				assert_float(ground).is_equal_approx(at.y, 0.01)
+
+
 func test_no_carpet_on_the_paths_stones() -> void:
 	for path: PackedVector3Array in IslandPaths.walked(get_tree(), 0.5):
 		for at: Vector3 in path:

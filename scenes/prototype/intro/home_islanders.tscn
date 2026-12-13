@@ -63,7 +63,7 @@ transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
 
 [node name="Beds" type="Node3D" parent="."]
-editor_description = "Soil under the three herb patches. GroundSnap leaves 4 cm exposed at the stems. Move only with the matching Errand/Herbs markers."
+editor_description = "Soil under the three herb patches. GroundSnap leaves 2–4 cm exposed to suit the slope. Move only with the matching Errand/Herbs markers."
 
 [node name="Bed1" type="MeshInstance3D" parent="Beds" groups=["herb_bed"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25.7, 9.72, 33.4)
@@ -72,7 +72,7 @@ mesh = SubResource("Bed")
 
 [node name="GroundSnap" type="Node" parent="Beds/Bed1"]
 script = ExtResource("6_snap")
-sink = 0.25
+sink = 0.275
 
 [node name="Bed2" type="MeshInstance3D" parent="Beds" groups=["herb_bed"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25.7, 9.72, 35.2)
@@ -81,7 +81,7 @@ mesh = SubResource("Bed")
 
 [node name="GroundSnap" type="Node" parent="Beds/Bed2"]
 script = ExtResource("6_snap")
-sink = 0.25
+sink = 0.26
 
 [node name="Bed3" type="MeshInstance3D" parent="Beds" groups=["herb_bed"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25.7, 9.72, 37.0)
@@ -90,7 +90,7 @@ mesh = SubResource("Bed")
 
 [node name="GroundSnap" type="Node" parent="Beds/Bed3"]
 script = ExtResource("6_snap")
-sink = 0.25
+sink = 0.28
 
 [node name="NetPile" type="MeshInstance3D" parent="."]
 editor_description = "Greybox pile of the fisherman's nets at his feet, by the jetty's root."

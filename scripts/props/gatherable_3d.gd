@@ -8,8 +8,7 @@ extends Node3D
 ##
 ## Whether it can be picked at all is [member Interactable3D.enabled] on its
 ## [code]Interactable[/code] (see [method set_pickable]): the errand turns it
-## on once you've been asked for herbs. The greybox is a few leafy blobs in
-## the item's colour, built in code.
+## on once you've been asked for herbs.
 ##
 ## Scene: [code]scenes/props/gatherable.tscn[/code] (this, an
 ## [Interactable3D] with a sphere, and a [GroundSnap] so it sits on the bed
@@ -18,6 +17,12 @@ extends Node3D
 ## Emitted when you try to pick it: [param taken] says whether anything came
 ## away (false for a wrong pick, or a full toolbar).
 signal picked(item: Item, taken: bool)
+
+const CROPS: Dictionary[StringName, PackedScene] = {
+	&"thyme": preload("res://assets/placeholder/crops/thyme.glb"),
+	&"parsley": preload("res://assets/placeholder/crops/parsley.glb"),
+	&"bean_shoots": preload("res://assets/placeholder/crops/bean_shoots.glb"),
+}
 
 ## What grows here.
 @export var item: Item
@@ -80,8 +85,14 @@ func is_pickable() -> bool:
 	return _interactable.enabled
 
 
-# The greybox clump: a few squashed spheres in the item's colour.
+# Both authored crops and the fallback share the same pick and hide behaviour.
 func _grow_leaves() -> void:
+	if item != null and CROPS.has(item.id):
+		_leaves = CROPS[item.id].instantiate() as Node3D
+		PaintedCrop.paint(_leaves)
+		_leaves.name = "Leaves"
+		add_child(_leaves)
+		return
 	_leaves = Node3D.new()
 	_leaves.name = "Leaves"
 	add_child(_leaves)

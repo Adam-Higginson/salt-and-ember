@@ -1,9 +1,16 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/loft_joinery.glb" id="Joinery"]
+[ext_resource type="Script" path="res://scripts/islands/cottage_fitting.gd" id="Fit"]
+[ext_resource type="Material" path="res://assets/placeholder/households/lamplit.tres" id="Glass"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/window_glow.tres" id="12_glow"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="13_meshy"]
 [ext_resource type="Script" path="res://scripts/wind/wind_smoke.gd" id="90_wind_smoke"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/meshy_building.tres" id="306_building"]
+
+
+[sub_resource type="BoxMesh" id="Casement"]
+size = Vector3(1.011, 0.964, 0.022)
 
 [sub_resource type="StandardMaterial3D" id="Wall"]
 albedo_color = Color(0.86, 0.8, 0.74, 1)
@@ -157,3 +164,13 @@ editor_description = "The cottage is solid (#294): you walk round it, not throug
 
 [node name="WallsShape" type="CollisionShape3D" parent="Walls"]
 shape = SubResource("WallsShape")
+
+[node name="Joinery" parent="." instance=ExtResource("Joinery")]
+script = ExtResource("Fit")
+stonework_only = true
+
+[node name="Glass" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0.131, 3.068, 1.793)
+cast_shadow = 0
+material_override = ExtResource("Glass")
+mesh = SubResource("Casement")

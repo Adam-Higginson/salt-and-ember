@@ -61,6 +61,22 @@ func _points(path_name: String, from_end: bool) -> Array[Vector3]:
 	return found
 
 
+# The centre of a footpath may be clear while a player cutting the inside of a
+# hairpin hits a vertical lip. Use the real player and the same stride as the descent.
+func test_both_climbs_can_be_walked_up_to_the_chain() -> void:
+	for lane: String in ["JettyToSummit", "Cottage4ToSummit"]:
+		var route: Array[Vector3] = _points(lane, false)
+		var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.3)
+		await physics_ticks(_runner, 35)
+		for i: int in range(1, route.size()):
+			var reached: bool = await walk_to_3d(_runner, player, route[i], 175, 0.72)
+			assert_bool(reached).override_failure_message(
+					"%s blocked at %s towards %s" % [lane, player.global_position, route[i]]
+					).is_true()
+			if not reached:
+				return
+
+
 func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
 	var route: Array[Vector3] = []
 	route.append_array(_points("Cottage4ToSummit", true))
