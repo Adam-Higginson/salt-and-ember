@@ -19,7 +19,7 @@ const MAP_SHADER: Shader = preload("res://shaders/home_chart.gdshader")
 var _chart: HomeChart
 var _page: ColorRect = ColorRect.new()
 var _ink: Control = Control.new()
-var _paint: ShaderMaterial = ShaderMaterial.new()
+var _relief: MapRelief
 var _centre: Vector2
 var _scale: float = 6.0
 var _previous: Input.MouseMode
@@ -32,7 +32,7 @@ func _init(chart: HomeChart, pad: bool, can_read: bool) -> void:
 	_chart = chart
 	_pad = pad
 	_can_read = can_read
-	_centre = chart.position
+	_centre = chart.project(chart.position)
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -41,22 +41,17 @@ func _ready() -> void:
 	_previous = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
-	_paint.shader = MAP_SHADER
-	_paint.set_shader_parameter("relief", ImageTexture.create_from_image(_chart.relief))
-	_paint.set_shader_parameter("wash", ImageTexture.create_from_image(_chart.wash))
-	_paint.set_shader_parameter("trail", ImageTexture.create_from_image(_chart.lines))
-	_paint.set_shader_parameter("old_wash", ImageTexture.create_from_image(_chart.previous))
-	_paint.set_shader_parameter("bloom", 0.0)
-	_page.material = _paint
-	for sheet: Control in [_page, _ink]:
+	var paper: ShaderMaterial = ShaderMaterial.new()
+	paper.shader = MAP_SHADER
+	_page.material = paper
+	_relief = MapRelief.new(_chart)
+	for sheet: Control in [_page, _relief, _ink]:
 		add_child(sheet)
 		sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_ink.draw.connect(_draw_map)
 	_page.resized.connect(_update_page)
 	_update_page()
-	var spread: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	spread.tween_property(_paint, "shader_parameter/bloom", 1.0, 0.55)
 
 
 func _exit_tree() -> void:
@@ -92,7 +87,7 @@ func _input(event: InputEvent) -> void:
 			or event.is_action_pressed("ui_page_down"):
 		_scale = maxf(2.0, _scale / 1.25)
 	elif event.is_action_pressed("ui_accept"):
-		_centre = _chart.position
+		_centre = _chart.project(_chart.position)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_centre -= (event as InputEventMouseMotion).relative / _scale
 	else:
@@ -113,14 +108,15 @@ func _resume() -> void:
 
 
 func _update_page() -> void:
-	_centre = _centre.clampf(0.0, HomeExploration.SIDE - 1.0)
-	_paint.set_shader_parameter("centre", _centre)
-	_paint.set_shader_parameter("span", _page.size / _scale)
+	_centre.x = clampf(_centre.x, 0, HomeExploration.SIDE - 1)
+	_centre.y = clampf(_centre.y, -50.0 * HomeChart.LIFT * sin(HomeChart.TILT),
+			(HomeExploration.SIDE - 1) * cos(HomeChart.TILT))
+	_relief.frame(_centre, _scale, _page.size)
 	_ink.queue_redraw()
 
 
 func _screen(at: Vector2) -> Vector2:
-	return _page.size * 0.5 + (at - _centre) * _scale
+	return _page.size * 0.5 + (_chart.project(at) - _centre) * _scale
 
 
 func _draw_map() -> void:

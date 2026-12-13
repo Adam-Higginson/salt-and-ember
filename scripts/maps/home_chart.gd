@@ -3,6 +3,10 @@ extends RefCounted
 ## Snapshot the world when the book opens. Coordinates belong to the
 ## live scene. Two cottages may share a name without sharing a symbol.
 
+const TILT: float = 28.0 * PI / 180.0
+const LIFT: float = 0.68
+
+
 class Place:
 	var at: Vector2
 	var caption: String
@@ -27,17 +31,39 @@ var heading: float
 func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 	position = HomeExploration.point(walk.player.global_position)
 	var aim: Vector3 = walk.player.facing
-	heading = Vector2(aim.x, aim.z).angle() + PI / 2.0
+	heading = Vector2(aim.x, aim.z * cos(TILT)).angle() + PI / 2.0
 	wash = exploration.wash()
 	previous = exploration.turn_page()
 	var root: Node = walk.get_parent()
 	var survey: HomeSurvey = walk.survey
 	if survey == null:
 		survey = HomeSurvey.new(GroundSnap.terrain_in(root.get_tree()))
-	relief = survey.relief(wash)
 	lines = survey.lines.sheet(root)
 	places = landmarks(root, exploration)
+	# A distant sketch can be visible beyond the edge of the walked ground.
+	for place: Place in places:
+		survey.sample_rim(Vector2i(place.at.round()))
+	survey.sample_rim(Vector2i(position.round()))
+	relief = survey.relief(wash)
 	_landscape(root)
+
+
+## Same orthographic projection as the mesh camera. Sample between grid
+## points so small player movements don't make the arrow jump up a step.
+func project(at: Vector2) -> Vector2:
+	return project_over(relief, at)
+
+
+static func project_over(image: Image, at: Vector2) -> Vector2:
+	var last: int = HomeExploration.SIDE - 1
+	var origin: Vector2i = Vector2i(at.floor()).clampi(0, last - 1)
+	var share: Vector2 = (at - Vector2(origin)).clampf(0, 1)
+	var top: float = lerpf(_elevation(image, origin), _elevation(image, origin + Vector2i.RIGHT),
+			share.x)
+	var bottom: float = lerpf(_elevation(image, origin + Vector2i.DOWN),
+			_elevation(image, origin + Vector2i.ONE), share.x)
+	var height: float = lerpf(top, bottom, share.y)
+	return Vector2(at.x, at.y * cos(TILT) - height * LIFT * sin(TILT))
 
 
 static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
@@ -59,6 +85,10 @@ static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
 		place.angle = -mark.global_rotation.y if mark.follow_rotation else 0.0
 		found.append(place)
 	return found
+
+
+static func _elevation(image: Image, cell: Vector2i) -> float:
+	return maxf(0.0, image.get_pixelv(cell).r * 50.0 - 4.0)
 
 
 func _landscape(root: Node) -> void:

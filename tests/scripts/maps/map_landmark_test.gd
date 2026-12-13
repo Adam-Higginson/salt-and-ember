@@ -2,7 +2,7 @@ extends GameTestSuite
 
 
 class Ridge extends HomeSurvey:
-	func height(cell: Vector2i) -> float:
+	func _read_height(cell: Vector2i) -> float:
 		return 6.0 if cell.x == 99 else 0.0
 
 
@@ -129,3 +129,27 @@ func test_moving_the_path_parent_clears_the_old_line_and_caches_the_new_one() ->
 	assert_object(lines.sheet(root)).is_same(moved)
 	trail.hide()
 	assert_float(lines.sheet(root).get_pixel(99, 58).r).is_zero()
+
+
+func test_projecting_sea_level_a_slope_and_the_edge_of_the_page() -> void:
+	var size: int = HomeExploration.SIDE
+	var grid: Image = Image.create_empty(size, size, false, Image.FORMAT_RF)
+	var shore: Vector2 = HomeChart.project_over(grid, Vector2(4, 10))
+	assert_float(shore.y).is_equal_approx(10 * cos(HomeChart.TILT), 0.001)
+	grid.set_pixel(4, 10, Color(0.08, 0, 0))
+	grid.set_pixel(5, 10, Color(0.88, 0, 0))
+	var slope: Vector2 = HomeChart.project_over(grid, Vector2(4.5, 10))
+	assert_float(slope.x).is_equal(4.5)
+	assert_float(slope.y).is_equal_approx(shore.y - 20 * HomeChart.LIFT * sin(HomeChart.TILT), 0.001)
+	var edge: Vector2 = HomeChart.project_over(grid, Vector2(size - 1, size - 1))
+	assert_float(edge.y).is_equal_approx((size - 1) * cos(HomeChart.TILT), 0.001)
+
+
+func test_the_mesh_continues_past_the_last_ink_without_revealing_more_ground() -> void:
+	var survey: Ridge = Ridge.new(null)
+	var mask: Image = Image.create_empty(HomeExploration.SIDE, HomeExploration.SIDE,
+			false, Image.FORMAT_R8)
+	mask.set_pixel(98, 48, Color.WHITE)
+	var relief: Image = survey.relief(mask)
+	assert_float(relief.get_pixel(99, 48).r).is_equal_approx(0.2, 0.005)
+	assert_float(mask.get_pixel(99, 48).r).is_zero()

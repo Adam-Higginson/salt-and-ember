@@ -8,6 +8,7 @@ var lines: ChartLines = ChartLines.new()
 var _paint: Image = Image.create_empty(HomeExploration.SIDE, HomeExploration.SIDE,
 		false, Image.FORMAT_R8)
 var _painted: int = 0
+var _rim: Dictionary[Vector2i, bool] = {}
 var _terrain: Terrain3D
 var _heights: Dictionary[Vector2i, float] = {}
 var _until_scan: float = 0.0
@@ -21,13 +22,17 @@ func _init(terrain: Terrain3D) -> void:
 
 
 func height(cell: Vector2i) -> float:
+	if not _heights.has(cell):
+		_heights[cell] = _read_height(cell)
+	return _heights[cell]
+
+
+func _read_height(cell: Vector2i) -> float:
 	if not is_instance_valid(_terrain) or _terrain.data == null:
 		return 0.0
-	if not _heights.has(cell):
-		var at: Vector2i = cell + HomeExploration.ORIGIN
-		var h: float = GroundSnap.height_at(_terrain, at.x, at.y)
-		_heights[cell] = h if is_finite(h) else -4.0
-	return _heights[cell]
+	var at: Vector2i = cell + HomeExploration.ORIGIN
+	var h: float = GroundSnap.height_at(_terrain, at.x, at.y)
+	return h if is_finite(h) else -4.0
 
 
 ## Only run physics queries here, never from UI input or draw callbacks.
@@ -50,12 +55,25 @@ func observe(player: Player3D, home: HomeExploration, delta: float) -> void:
 			home.discover(mark, level)
 
 
-## Paint only explored ground. Restored ink may precede the first survey.
+## A narrow hidden rim keeps the mesh from dropping to sea level at
+## the edge of the ink. Only the discovery texture controls visibility.
+func sample_rim(centre: Vector2i) -> void:
+	for y: int in range(centre.y - 1, centre.y + 2):
+		for x: int in range(centre.x - 1, centre.x + 2):
+			if HomeExploration.BOUNDS.has_point(Vector2i(x, y)):
+				height(Vector2i(x, y))
+
+
+## Restored ink may precede the first survey.
 func relief(wash: Image) -> Image:
 	for y: int in HomeExploration.SIDE:
 		for x: int in HomeExploration.SIDE:
-			if wash.get_pixel(x, y).r > 0.0:
-				height(Vector2i(x, y))
+			if wash.get_pixel(x, y).r <= 0.0:
+				continue
+			var at: Vector2i = Vector2i(x, y)
+			if not _rim.has(at):
+				sample_rim(at)
+				_rim[at] = true
 	var cells: Array[Vector2i] = _heights.keys()
 	for i: int in range(_painted, cells.size()):
 		var cell: Vector2i = cells[i]
@@ -67,5 +85,6 @@ func relief(wash: Image) -> Image:
 
 func _clear() -> void:
 	_heights.clear()
+	_rim.clear()
 	_painted = 0
 	_paint.fill(Color.BLACK)
