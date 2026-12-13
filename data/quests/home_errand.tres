@@ -11,7 +11,8 @@ id = &"asked"
 done_when = "home_asked"
 hint_target = &"twin"
 nudge = &"nudge_asked"
-journal = "Ask your twin at the cottage about supper."
+objective = "Ask your twin at the cottage about supper."
+journal = "Everyone's heading home. I'll meet my twin at our cottage and see what's needed for supper."
 
 [sub_resource type="Resource" id="Give_herring"]
 script = ExtResource("4_give")
@@ -24,7 +25,8 @@ done_when = "home_fish"
 on_done = Array[ExtResource("3_action")]([SubResource("Give_herring")])
 hint_target = &"fisherman"
 nudge = &"nudge_fish"
-journal = "Ask the fisherman at the jetty for a fish."
+objective = "Ask the fisherman at the jetty for a fish."
+journal = "We're making stew. I'll ask Tom for a fish. He'll be mending his nets down by the jetty."
 
 [sub_resource type="Resource" id="Stage_herbs"]
 script = ExtResource("2_stage")
@@ -32,13 +34,15 @@ id = &"herbs"
 done_when = "home_herbs"
 hint_target = &"gardener"
 nudge = &"nudge_herbs"
-journal = "Pick thyme and parsley in the beds uphill."
+objective = "Pick thyme and parsley in the beds uphill."
+journal = "Thyme and parsley for the stew. I'll pick some from Bea's garden up the hill."
 
 [sub_resource type="Resource" id="Stage_sundown"]
 script = ExtResource("2_stage")
 id = &"sundown"
 done_when = "home_chain and home_bells"
-journal = "Wait for the sundown bells."
+objective = "Wait for the sundown bells."
+journal = "The fish and herbs are ready. I'll go in when the bells ring."
 
 [sub_resource type="Resource" id="Stage_stew"]
 script = ExtResource("2_stage")
@@ -46,13 +50,14 @@ id = &"stew"
 done_when = "home_stew"
 hint_target = &"twin"
 nudge = &"nudge_stew"
-journal = "Back to the cottage for the stew."
+objective = "Back to the cottage for the stew."
+journal = "The bells have rung. My twin's waiting at the cottage. I'll do the fish."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_errand"
-title = "Something for Supper"
-journal = "Your twin's stew wants a fish and herbs."
+title = "Supper"
+journal = "We made the stew together. There are two bowls by the stove, just for us."
 priority = 10
 holds_the_boat = true
 remarks = &"home_errand"

@@ -10,12 +10,14 @@ id = &"roll"
 done_when = "home_roll_read"
 hint_target = &"vale"
 nudge = &"nudge_roll"
-journal = "Meet Vale in the blue coat by the jetty."
+objective = "Meet Vale in the blue coat by the jetty."
+journal = "They're ashore. I'll go down to the jetty and find Vale, the one in the blue coat."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_landing"
-title = "The Returners"
+title = "At the jetty"
+journal = "Vale asked us both to stand with our feet flat. We're still too young for the crossing."
 priority = 40
 starts_when = "home_reported and home_stew and not home_rowed_out"
 remarks = &"home_errand"

@@ -10,12 +10,14 @@ id = &"peal"
 done_when = "home_bell_song"
 hint_target = &"bell_ringer"
 nudge = &"nudge_peal"
-journal = "Ask the bell-ringer at the tower to let you play."
+objective = "Ask the bell-ringer at the tower to let you play."
+journal = "The little lamp knows Gran's tune. I'd like to hear it on the bells.\nI'll ask Ivo at the tower if I can play."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_song_of_chain"
-title = "The Song of the Chain"
+title = "Gran's tune"
+journal = "When the bells went quiet, the tune came back from under my feet. Ivo heard it too."
 priority = 45
 starts_when = "home_first_watch and home_lantern_awake and not home_rowed_out"
 remarks = &"home_errand"

@@ -21,7 +21,7 @@ const GROUP: StringName = &"book_view"
 ## Licence), cut from the Fell types of the 1670s.
 const FONT: Font = preload("res://assets/fonts/book_font.tres")
 const HAND: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
-const HAND_SIZES: Array[int] = [14, 13, 12, 11]
+const HAND_SIZES: Array[int] = [12, 11]
 ## The sizes the words of a page may be set at, largest first: a page too full
 ## for one is set at the next.
 const BODY_SIZES: Array[int] = [11, 10, 9]

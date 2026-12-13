@@ -7,12 +7,19 @@ const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 const ROUTE: Array[StringName] = [&"home_sail", &"home_company", &"home_errand",
 	&"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
-const HOUSEHOLDS: Dictionary[StringName, String] = {
-	&"home_help_kit": "Kit by the jetty lantern",
-	&"home_help_tess": "Tess by the bread sign",
-	&"home_help_fern": "Fern by the scarecrow",
-	&"home_help_may": "May by the porch steps",
-	&"home_help_mara": "Mara by the red shutters",
+const WHERE: Dictionary[StringName, String] = {
+	&"home_help_kit": "Kit's by the jetty lamp.",
+	&"home_help_tess": "Tess is under the bread sign.",
+	&"home_help_fern": "Fern's by the scarecrow.",
+	&"home_help_may": "May's on Ada's porch.",
+	&"home_help_mara": "Mara lives behind the red shutters.",
+}
+const FIRST_VISIT: Dictionary[StringName, String] = {
+	&"home_help_kit": "We left a gap for Tom's coat. The wind lifted both sleeves.",
+	&"home_help_tess": "Tess signed for the bread. I could still see her name in the flour.",
+	&"home_help_fern": "I helped Fern with the garland. My hands still smell of thyme.",
+	&"home_help_may": "May and I carried the table out. Now Ada can see the ships.",
+	&"home_help_mara": "We latched the shutter. I felt a fourth knock through the wood.",
 }
 
 var _note: PanelContainer
@@ -45,7 +52,10 @@ func _process(_delta: float) -> void:
 		var heading: Label = _note.get_node(^"Lines/Title") as Label
 		var body: Label = _note.get_node(^"Lines/Next") as Label
 		heading.text = quest.title if quest != null else ""
-		body.text = Game.quests.current_stage(quest.id).journal if quest != null else ""
+		body.text = ""
+		if quest != null:
+			var stage: QuestStage = Game.quests.current_stage(quest.id)
+			body.text = stage.journal if stage.objective.is_empty() else stage.objective
 		_note.size.y = 0.0
 		_has_entry = not body.text.is_empty()
 	_note.visible = Game.dialogue.is_set(&"home_first_watch") and _walk.phase == HomeWalk.Phase.ASHORE \
@@ -85,27 +95,39 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 				and (book.is_active(&"home_sail") or book.is_active(&"home_company")):
 			continue
 		var stage: QuestStage = book.current_stage(quest.id)
-		var lines: PackedStringArray = []
-		if stage == null:
-			lines.append("Complete")
-		elif quest.id == &"home_errand" and stage.id == &"sundown" \
+		if quest.id == &"home_errand" and stage != null and stage.id == &"sundown" \
 				and book.is_active(&"home_chain_round"):
 			continue
-		elif not stage.journal.is_empty():
-			lines.append(stage.journal)
-		if not quest.journal.is_empty() and not lines.has(quest.journal):
-			lines.append(quest.journal)
-		if not lines.is_empty():
-			pages.pages.append(BookPage.make(quest.title, lines))
-		if quest.id == &"home_company" and stage != null and state.is_set(&"home_notice"):
-			var visits: PackedStringArray = []
-			for flag: StringName in HOUSEHOLDS:
-				if not state.is_set(flag):
-					visits.append(HOUSEHOLDS[flag])
-			if not visits.is_empty():
-				var title: String = "If I want to stay" if stage.id == &"report" else "Nell's list"
-				pages.pages.append(BookPage.make(title, visits))
+		if quest.id == &"home_company" and stage != null:
+			_write_visits(pages, quest, stage, state)
+		else:
+			_write(pages, quest.title, quest.journal if stage == null else stage.journal)
 	return pages
+
+
+static func _write(pages: Book, heading: String, words: String) -> void:
+	if words.is_empty():
+		return
+	var page: BookPage = BookPage.make(heading, words.split("\n"))
+	page.handwritten = true
+	pages.pages.append(page)
+
+
+static func _write_visits(pages: Book, quest: Quest, stage: QuestStage,
+		state: DialogueState) -> void:
+	var places: PackedStringArray = []
+	var entry: String = stage.journal
+	for flag: StringName in WHERE:
+		if not state.is_set(flag):
+			places.append(WHERE[flag])
+		elif stage.id == &"second":
+			entry = FIRST_VISIT[flag] + "\n" + entry
+	if places.is_empty():
+		entry = "That's everyone. I'll tell Nell at the jetty we're ready for supper."
+	_write(pages, quest.title, entry)
+	if state.is_set(&"home_notice") and not places.is_empty():
+		var heading: String = "Who else?" if stage.id == &"report" else "Where is everyone?"
+		_write(pages, heading, " ".join(places))
 
 
 func _unhandled_input(event: InputEvent) -> void:

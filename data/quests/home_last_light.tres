@@ -9,25 +9,28 @@ id = &"boat"
 done_when = "home_rowed_out"
 hint_target = &"boat"
 nudge = &"nudge_boat"
-journal = "Down to the boat."
+objective = "Down to the boat."
+journal = "It's time to take our boat out from the jetty. I'll light the beacon and wait for the ship to answer."
 
 [sub_resource type="Resource" id="Stage_row"]
 script = ExtResource("2_stage")
 id = &"row"
 done_when = "home_at_buoy"
-journal = "Row out to the buoy."
+objective = "Row out to the buoy."
+journal = "I'll row out to our buoy. I know every link of that chain."
 
 [sub_resource type="Resource" id="Stage_buoy"]
 script = ExtResource("2_stage")
 id = &"buoy"
 done_when = "home_buoy_tended"
-journal = "Tend the buoy."
+objective = "Tend the buoy."
+journal = "I'll check the chain and light the lamp. From the top I can line up the ring with Vale's mast."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_last_light"
-title = "The Last Light"
-journal = "The last crossing of the evening."
+title = "Last light"
+journal = "I sent our light out to the ships."
 priority = 30
 remarks = &"home_errand"
 starts_when = "home_asked and home_fish and home_herbs and home_chain and home_bells and home_stew and not home_waiting_for_song"

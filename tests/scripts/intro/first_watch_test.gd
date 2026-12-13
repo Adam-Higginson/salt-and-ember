@@ -55,7 +55,9 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(view.is_open()).is_true()
 	var inventory: InventoryScreen = InventoryScreen.find(world.walk.player)
 	assert_bool(inventory.can_open()).is_false()
-	assert_str(view.reading.left_page().lines[0]).is_equal(entry.text)
+	assert_str(view.reading.left_page().lines[0]).contains("Nell")
+	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
+	assert_bool(view.reading.left_page().handwritten).is_true()
 	assert_bool(note.visible).is_false()
 	assert_bool(Game.dialogue.is_set(RecipeBook.OWNED_FLAG)).is_false()
 	await press(runner, "journal")
@@ -166,12 +168,34 @@ func test_nells_directions_only_show_unfinished_visits_after_restoring() -> void
 			assert_bool(visits.contains(person)).is_equal(not state.is_set(Hands.DONE[job]))
 		if done < 5:
 			assert_str(journal.pages[1].heading).is_equal(
-					"If I want to stay" if done >= 2 else "Nell's list")
+					"Who else?" if done >= 2 else "Where is everyone?")
 			assert_bool(BookView.fits(journal.pages[1])).is_true()
+		else:
+			assert_str(journal.pages[0].lines[0]).contains("That's everyone")
+		assert_bool(BookView.fits(journal.pages[0])).is_true()
+		if done == 1:
+			assert_int(journal.pages[0].lines.size()).is_equal(2)
+			assert_str(journal.pages[0].lines[1]).contains("One more family")
 		if done >= 2:
 			assert_str(journal.pages[0].lines[0]).contains("Nell")
 			state.set_flag(&"home_reported")
 			assert_str(_directions(Watch.island_journal(book, state))).is_empty()
+
+
+func test_every_island_entry_fits_in_handwriting_and_has_a_short_hud_reminder() -> void:
+	for quest: Quest in Game.quests.all():
+		if not String(quest.id).begins_with("home_"):
+			continue
+		var notes: Book = Book.new()
+		Watch._write(notes, quest.title, quest.journal)
+		for stage: QuestStage in quest.stages:
+			assert_bool(stage.objective.is_empty()).is_false()
+			Watch._write(notes, quest.title, stage.journal)
+		assert_int(notes.pages.size()).is_equal(quest.stages.size() + 1)
+		for page: BookPage in notes.pages:
+			assert_bool(page.handwritten).is_true()
+			assert_bool(BookView.fits(page)).override_failure_message(
+					"%s overflows: %s" % [page.heading, page.lines]).is_true()
 
 
 func test_boat_reminder_counts_down_until_nell_can_call_everyone_in() -> void:
@@ -292,7 +316,7 @@ func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 
 func _directions(journal: Book) -> String:
 	for page: BookPage in journal.pages:
-		if page.heading in ["Nell's list", "If I want to stay"]:
+		if page.heading in ["Where is everyone?", "Who else?"]:
 			return " ".join(page.lines)
 	return ""
 
