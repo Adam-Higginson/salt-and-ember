@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/inventory_screen.gd" id="1_screen"]
+[ext_resource type="Script" path="res://ui/inventory_doll.gd" id="2_doll"]
+[ext_resource type="Script" path="res://ui/inventory_frame.gd" id="3_frame"]
+
+[node name="InventoryScreen" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.03, 0.07, 0.62)
+
+[node name="Panel" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -170.0
+offset_top = -126.0
+offset_right = 170.0
+offset_bottom = 126.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Niche" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 116.0
+offset_top = 7.0
+offset_right = 224.0
+offset_bottom = 153.0
+mouse_filter = 2
+
+[node name="Doll" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 122.0
+offset_top = 6.0
+offset_right = 218.0
+offset_bottom = 154.0
+script = ExtResource("2_doll")
+
+[node name="OutfitFrame" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 20.0
+offset_right = 116.0
+offset_bottom = 74.0
+mouse_filter = 2
+script = ExtResource("3_frame")
+
+[node name="BootsFrame" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 88.0
+offset_right = 116.0
+offset_bottom = 142.0
+mouse_filter = 2
+script = ExtResource("3_frame")
+kind = 1
+
+[node name="KeepsakeFrame" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 224.0
+offset_top = 54.0
+offset_right = 330.0
+offset_bottom = 108.0
+mouse_filter = 2
+script = ExtResource("3_frame")
+kind = 2
+
+[node name="Purse" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 8.0
+offset_top = 154.0
+offset_right = 332.0
+offset_bottom = 166.0
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+
+[node name="Grid" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 15.0
+offset_top = 168.0
+offset_right = 325.0
+offset_bottom = 244.0
+mouse_filter = 2
+
+[node name="Straps" type="Control" parent="Panel/Grid"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
