@@ -47,7 +47,7 @@ vale: In fog we steer by the last beacon we can hear. Tomorrow that'll be yours.
 -> test
 
 ~ test
-vale: A test before we sail. Light your beacon as usual. Watch for our reply.
+vale: A test before we sail. Light the beacon. Line up the brass ring with my mast and send the signal.
 vale: One white light, from the lead ship. Then straight home. Ask Nell first.
 set home_roll_read
 -> END

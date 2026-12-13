@@ -15,6 +15,9 @@ clear ship_captain_asleep
 @place lantern lantern_arrives
 @shot supper_wide cut
 @look lantern surprised
+? home_first_watch
+lantern: At home there were two bowls.
+? else
 lantern: Oh! What's that?
 @wait 0.6
 lantern: Is that... for me?
@@ -28,6 +31,9 @@ lantern: You made that?
 @look lantern tired
 lantern: Well, I...
 @wait 1.0
+? home_first_watch
+narrator: His glass mists up from the inside. Just like it did by the cottage door.
+? else
 lantern: I've never had soup before.
 @shot lantern_table
 @go lantern supper_bowl
@@ -61,6 +67,16 @@ lantern: Look! Look at me!
 heron: I can see.
 lantern: They made me soup!
 heron: Yes. I gathered that.
+? home_first_watch
+lantern: I can even sing again.
+? home_first_watch
+narrator: He hums the first two notes of Gran's tune. The captain whistles the third.
+? home_first_watch
+heron: Who taught you that?
+? home_first_watch
+@wait 0.7
+? home_first_watch
+heron: Come up to the wheel when you're ready. There's something on my chart.
 @face heron player
 @send heron wheel
 @wait 0.8

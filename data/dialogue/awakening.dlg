@@ -13,6 +13,9 @@
 ~ stove
 @go lantern stove_flame
 @look lantern determined
+? home_first_watch
+lantern: Two bowls. By the stove.
+? else
 lantern: ...Stove. Of course.
 @wait 0.6
 lantern: Just a little. It doesn't hurt.

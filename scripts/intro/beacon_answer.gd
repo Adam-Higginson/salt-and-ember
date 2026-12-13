@@ -21,6 +21,8 @@ var _lamp: BuoyLamp
 var _hand: ChainHand
 var _ship: Node3D
 var _bed: SoundBed
+var _flare_origin: Vector3
+var _escaping: Array[FarShip] = []
 var _view: Camera3D
 var _song: AudioStreamPlayer
 var _outgoing: MeshInstance3D
@@ -84,6 +86,13 @@ func advance(delta: float) -> bool:
 		_song.play()
 	if previous < FLARE_AT and elapsed >= FLARE_AT:
 		beat = Beat.FLARE
+		_flare_origin = _mast()
+		if _ship != null:
+			for sibling: Node in _ship.get_parent().get_children():
+				if sibling is FarShip:
+					_escaping.append(sibling as FarShip)
+	if elapsed > FLARE_AT:
+		_scatter(elapsed - maxf(previous, FLARE_AT))
 	if previous < SILENT_AT and elapsed >= SILENT_AT:
 		beat = Beat.SILENCE
 		_hand.stop_hum()
@@ -94,6 +103,17 @@ func advance(delta: float) -> bool:
 		beat = Beat.DONE
 	_draw_signal()
 	return beat == Beat.DONE
+
+
+# The launches turn outwards, away from the blue lights, while their
+# warning keeps climbing above the spot where Vale fired it.
+func _scatter(delta: float) -> void:
+	for vessel: FarShip in _escaping:
+		var target: float = 95.0 if vessel.global_position.x > 0.0 else 265.0
+		var bearing: float = rotate_toward(deg_to_rad(vessel.heading_degrees),
+				deg_to_rad(target), deg_to_rad(25.0) * delta)
+		vessel.heading_degrees = wrapf(rad_to_deg(bearing), 0.0, 360.0)
+		vessel.speed = move_toward(vessel.speed, 6.5, 2.0 * delta)
 
 
 func _mast() -> Vector3:
@@ -126,7 +146,7 @@ func _draw_signal() -> void:
 			flare.visible = false
 			continue
 		var rise: float = 30.0 * t - 6.0 * t * t
-		flare.global_position = _mast() + Vector3.UP * rise + _view.global_basis.x * t * 5.0
+		flare.global_position = _flare_origin + Vector3.UP * rise + _view.global_basis.x * t * 5.0
 		_size(flare, 13.0 if i == 0 else 4.0 * (1.0 - float(i) / TRAIL_COUNT))
 
 

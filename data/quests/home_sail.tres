@@ -20,5 +20,6 @@ journal = "Ask Nell at the jetty about the pennant."
 script = ExtResource("1_quest")
 id = &"home_sail"
 title = "A Sail on the Horizon"
+priority = 25
 starts_when = "quest.home_errand.started"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_watch"), SubResource("Stage_notice")])
