@@ -47,6 +47,21 @@ uniform float far_end = 30.0;
 uniform float far_brush : hint_range(1.0, 4.0) = 1.0;
 uniform float haze_strength : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 haze_color : source_color = vec4(1.0, 0.86, 0.72, 1.0);
+// The long-range haze, on top of the one above (#542): between
+// [haze_far_start] and [haze_far_end] metres the colour melts
+// [haze_far_strength] of the way into the sky's own horizon colour that way
+// ([haze_far_color] towards [haze_far_sun], [haze_far_color_away] away from
+// it), or into [haze_far_color_up] for things up in the sky (a balloon has
+// purple behind it, not the orange rim), so ships and balloons far out sink
+// into the air one behind another. Not on the sky. 0 strength (the default) is none of it.
+uniform float haze_far_start = 0.0;
+uniform float haze_far_end = 0.0;
+uniform float haze_far_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 haze_far_color : source_color = vec4(1.0, 0.56, 0.26, 1.0);
+uniform vec4 haze_far_color_away : source_color = vec4(0.6, 0.36, 0.52, 1.0);
+uniform vec4 haze_far_color_up : source_color = vec4(0.5, 0.3, 0.52, 1.0);
+// Towards the sun, in the world.
+uniform vec3 haze_far_sun = vec3(0.0, 0.0, -1.0);
 // A thin bright rim along a character's outer edge, on the side towards
 // [rim_toward] (a direction on screen; y is down), so characters stand
 // out without an outline (#172): where the surface [rim_width] pixels
@@ -235,6 +250,17 @@ void fragment() {
 		float bright = dot(colour, vec3(0.3, 0.5, 0.2));
 		vec3 airy = haze_color.rgb * (bright * 1.15 + 0.015);
 		colour = mix(colour, airy, away * haze_strength);
+	}
+	// The sky is left alone: its depth is exactly 0 (reversed depth).
+	if (haze_far_strength > 0.0 && texture(depth_texture, SCREEN_UV).r > 0.0) {
+		vec3 ray = normalize(mat3(INV_VIEW_MATRIX) * seen);
+		float toward = max(dot(ray, haze_far_sun), 0.0);
+		vec3 horizon = mix(haze_far_color_away.rgb, haze_far_color.rgb,
+				smoothstep(0.0, 0.9, toward));
+		// The same height the sky turns to its mid colour by, roughly.
+		horizon = mix(horizon, haze_far_color_up.rgb, smoothstep(0.02, 0.15, ray.y));
+		float sunk = smoothstep(haze_far_start, haze_far_end, -seen.z);
+		colour = mix(colour, horizon, sunk * haze_far_strength);
 	}
 
 	if (line_width > 0.0) {

@@ -56,6 +56,23 @@ const SURFACE: Dictionary[StringName, Variant] = {
 @export_range(1.0, 4.0) var far_brush: float = 1.6
 @export_range(0.0, 1.0) var haze_strength: float = 0.35
 @export var haze_color: Color = Color(1.0, 0.86, 0.72)
+## A second, long-range haze for scenes with things far out at sea (#542):
+## between [member haze_far_start] and [member haze_far_end] metres colours
+## melt [member haze_far_strength] of the way into the sky's horizon colour
+## ([member haze_far_color] towards the sun, [member haze_far_color_away] away
+## from it, and [member haze_far_color_up] for things up in the sky). The sky
+## itself is left alone. 0 strength is none. Near things are as
+## [member haze_strength] leaves them.
+@export var haze_far_start: float = 0.0
+@export var haze_far_end: float = 0.0
+@export_range(0.0, 1.0) var haze_far_strength: float = 0.0
+@export var haze_far_color: Color = Color(1.0, 0.56, 0.26)
+@export var haze_far_color_away: Color = Color(0.6, 0.36, 0.52)
+@export var haze_far_color_up: Color = Color(0.5, 0.3, 0.52)
+## The sun the sky paints. Set, the far haze's colours follow the world's sky
+## material as it is each frame, so it keeps up with the evening; the three
+## colours above are then only what the editor previews.
+@export var haze_sky_sun: DirectionalLight3D
 ## A thin bright rim along the characters' outer edge, on the side towards
 ## [member rim_toward] on screen (y is down): how strong (0 is none), how
 ## wide in pixels at 1080p, and its tint. Characters stand out with it,
@@ -107,6 +124,8 @@ const SURFACE: Dictionary[StringName, Variant] = {
 var _filter: MeshInstance3D
 ## The scenery copy's material, told where [member stroke_anchor] is.
 var _scenery_material: ShaderMaterial
+## Both copies' materials, told the sky's colours for the far haze.
+var _screen_materials: Array[ShaderMaterial] = []
 var _style: CharacterStyle
 # The look for shelled creatures: two steps of shade, a wet shine, a firmer line.
 var _shell_style: CharacterStyle
@@ -151,6 +170,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
+	_follow_the_sky()
 	if _scenery_material != null and is_instance_valid(stroke_anchor):
 		_scenery_material.set_shader_parameter(&"stroke_space",
 				Projection(stroke_anchor.get_global_transform_interpolated().affine_inverse()))
@@ -167,6 +187,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if OS.is_debug_build() and key != null and key.pressed and not key.echo \
 			and key.keycode == TOGGLE_KEY:
 		enabled = not enabled
+
+
+## The far haze's colours and sun, read from the sky as it is now.
+func _follow_the_sky() -> void:
+	if haze_far_strength <= 0.0 or haze_sky_sun == null or world == null \
+			or world.environment == null or world.environment.sky == null:
+		return
+	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
+	if sky == null:
+		return
+	for material: ShaderMaterial in _screen_materials:
+		material.set_shader_parameter(&"haze_far_color", sky.get_shader_parameter(&"horizon_color"))
+		material.set_shader_parameter(&"haze_far_color_away",
+				sky.get_shader_parameter(&"horizon_away_color"))
+		material.set_shader_parameter(&"haze_far_color_up",
+				sky.get_shader_parameter(&"mid_color"))
+		material.set_shader_parameter(&"haze_far_sun", haze_sky_sun.global_basis.z.normalized())
 
 
 ## How big the scenery's brush is at [param distance] metres, as a share of
@@ -188,6 +225,7 @@ func _apply() -> void:
 		for screen: MeshInstance3D in screens:
 			var material: ShaderMaterial = screen.mesh.surface_get_material(0) as ShaderMaterial
 			PaintedPicture.set_screen_params(material, settings)
+			_screen_materials.append(material)
 		# Brushed edges only on the scenery's copy.
 		var scenery: ShaderMaterial = screens[0].mesh.surface_get_material(0) as ShaderMaterial
 		_scenery_material = scenery

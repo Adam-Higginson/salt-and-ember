@@ -12,7 +12,8 @@ const SETTINGS: Array[StringName] = [
 	&"saturation", &"keep_scene_grade", &"brush", &"line_width", &"line_strength", &"far_start",
 	&"far_end", &"far_brush", &"haze_strength", &"haze_color", &"brush_flow",
 	&"scenery_strokes", &"near_paint", &"paint_from", &"paint_mix", &"stroke_size",
-	&"stroke_stretch",
+	&"stroke_stretch", &"haze_far_start", &"haze_far_end", &"haze_far_strength",
+	&"haze_far_color", &"haze_far_color_away", &"haze_far_color_up",
 ]
 
 
@@ -31,7 +32,9 @@ static func settings_of(look: Node = null) -> Dictionary[StringName, Variant]:
 static func set_screen_params(material: ShaderMaterial,
 		settings: Dictionary[StringName, Variant]) -> void:
 	for setting: StringName in [&"line_width", &"line_strength", &"far_start", &"far_end",
-			&"far_brush", &"haze_strength", &"haze_color", &"brush_flow"]:
+			&"far_brush", &"haze_strength", &"haze_color", &"brush_flow", &"haze_far_start",
+			&"haze_far_end", &"haze_far_strength", &"haze_far_color", &"haze_far_color_away",
+			&"haze_far_color_up"]:
 		material.set_shader_parameter(setting, settings[setting])
 
 
