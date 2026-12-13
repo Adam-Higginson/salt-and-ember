@@ -29,7 +29,7 @@ func test_the_water_paints_the_skys_colours_at_each_evening_step() -> void:
 	var files: PackedStringArray = ResourceLoader.list_directory(LOOKS)
 	assert_int(files.size()).is_equal(4)
 	for file: String in files:
-		var look: EveningLook = load(LOOKS.path_join(file)) as EveningLook
+		var look: EveningLook = _fresh(LOOKS.path_join(file)) as EveningLook
 		for sky_name: String in PAIRS:
 			var water_name: String = PAIRS[sky_name]
 			# Whatever a look leaves out is as it is at dusk.
@@ -41,7 +41,12 @@ func test_the_water_paints_the_skys_colours_at_each_evening_step() -> void:
 					.is_true()
 
 
+# A copy straight from the file: the evening light writes to the shared one.
+func _fresh(path: String) -> Resource:
+	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+
+
 func _dusk(path: String, parameter: String) -> Color:
-	var material: ShaderMaterial = load(path) as ShaderMaterial
+	var material: ShaderMaterial = _fresh(path) as ShaderMaterial
 	var value: Color = material.get_shader_parameter(parameter)
 	return value
