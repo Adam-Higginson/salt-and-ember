@@ -33,6 +33,17 @@ nell: One more will do. Then come and tell me.
 -> END
 
 ~ report
+? home_help_kit and home_help_fern and home_help_may and home_help_tess and home_help_mara
+-> ready
+nell: Shall I call everyone in? Once they sit down to supper, we'll never get them up again.
+- (We're ready.) -> ready
+- (Let me help another family first.) -> more
+
+~ more
+nell: Off you go. I'll save you a seat.
+-> END
+
+~ ready
 nell: All ready? Good. I was beginning to think I'd have to make a speech.
 ? home_help_kit
 nell: I see Tom's put that coat out again.
