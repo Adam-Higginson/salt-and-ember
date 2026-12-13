@@ -475,8 +475,8 @@ func test_the_title_hands_over_to_the_cutscene_without_a_jump() -> void:
 	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
 	var opening: Camera3D = _world.get_node(^"Rowboat/OnTheHook") as Camera3D
 	assert_object(_world.get_viewport().get_camera_3d()).is_same(opening)
-	# The boat bobs a little between ticks, so not quite exactly.
-	assert_float(opening.global_position.distance_to(title_view.origin)).is_less(0.1)
+	await physics_ticks(_runner, 5)
+	assert_bool(opening.global_transform.is_equal_approx(title_view)).is_true()
 
 
 func test_the_cutscene_cuts_through_its_shots_in_order() -> void:
