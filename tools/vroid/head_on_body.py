@@ -69,6 +69,7 @@ FACE_WINDOW = tuple(float(v) for v in option("--face_window", "").split(",") if 
 BEARD_DROP = float(option("--beard_drop", "0"))
 FIT = float(option("--fit", "1.0"))
 MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
+NECK_JOIN = float(option("--neck_join", "0"))
 NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
 WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
@@ -694,6 +695,22 @@ if FACE_WINDOW:
     if not any(abs(mids[i].z - m_mid.z) < 0.01 for i in skin):
         raise ValueError("face_window misses the face at eye height; check measure and depth")
 
+# Keep the whole collar, including triangles crossing the cut. A centroid test
+# can take a wedge out of the shoulder even when the new neck is long enough.
+if NECK_JOIN:
+    if head_z <= neck_z:
+        raise ValueError("neck_join requires a head bone above the neck")
+    join_z = head_z - min(NECK_JOIN, (head_z - neck_z) * 0.7)
+    skin = {i for i in skin if min(at[v.index].z for v in bm.faces[i].verts) > join_z}
+    if not BEARDED:
+        # Painted stubble sometimes survives below the mouth as a second jaw.
+        # Limit the cut to the front of the chin, clear of the collar and ears.
+        for i, c in enumerate(mids):
+            if (in_body[i] and join_z < c.z < m_mid.z - 0.04
+                    and abs(c.x - neck_at.x) < 0.067 and c.y < neck_at.y - 0.065
+                    and min(at[v.index].z for v in bm.faces[i].verts) > join_z):
+                skin.add(i)
+
 at_eyes = [at[v.index] for i in skin for v in bm.faces[i].verts if abs(at[v.index].z - m_mid.z) < 0.01]
 m_width = max(p.x for p in at_eyes) - min(p.x for p in at_eyes)
 m_front = min(p.y for p in at_eyes)
@@ -736,6 +753,21 @@ if M_BROW_RISE is None and len(brow_high) >= 12:
 m_chin = chin_of(down_the_face, m_mid.x, m_mid.z, m_size, lambda index: index in skin)
 gone = [f for f in bm.faces if f.index in skin or root(f.verts[0].index) in eye_pieces]
 taken = len(gone)
+if NECK_JOIN and not BEARDED:
+    # Tuck the exposed rim inside the donor neck. Treat UV seam copies alike.
+    rim = {key_of(v) for i in skin for v in bm.faces[i].verts if at[v.index].z < head_z}
+    local = world.inverted()
+    for v in bm.verts:
+        if key_of(v) not in rim:
+            continue
+        point = at[v.index].copy()
+        offset = point - neck_at
+        radius_xy = math.hypot(offset.x, offset.y)
+        if 0.001 < radius_xy < 0.115:
+            fraction = min(1.0, (head_z - neck_z) * 0.42 / radius_xy)
+            point.x = neck_at.x + offset.x * fraction
+            point.y = neck_at.y + offset.y * fraction
+            v.co = local @ point
 bmesh.ops.delete(bm, geom=gone, context="FACES")
 # Scraps the skin left behind on the head (a painted brow, a lash): small islands, where the hair is one big one.
 # Deleting faces leaves the rest with their old numbers: number them again before counting by them.
@@ -908,6 +940,33 @@ if len(ahead) == 3 and min(ahead) > 0.004:
     fit = Matrix.Translation(Vector((0.0, SAT_BACK, 0.0))) @ fit
 face.data.transform(fit, shape_keys=True)
 neck.data.transform(fit)
+if NECK_JOIN:
+    # Align the replacement neck with the original bone axis, tapering its foot
+    # inside the existing neck. Preserve the jaw and the weights at the top.
+    foot = m_arm.matrix_world @ m_arm.data.bones["neck"].head_local
+    # The source and donor heads may have very different depths. Centre each
+    # horizontal slice before shaping it. Do not shrink the visible throat.
+    shaft = [v.co.copy() for v in neck.data.vertices if v.co.z < head_z + 0.018]
+    radius = min(0.065, (head_z - neck_z) * 0.78)
+    for v in neck.data.vertices:
+        z = v.co.z
+        if z >= head_z + 0.018:
+            continue
+        weight = 1.0 - smooth(join_z, head_z + 0.018, z)
+        along = min(1.0, max(0.0, (z - neck_z) / (head_z - neck_z)))
+        axis = foot.lerp(neck_at, along)
+        band = [p for p in shaft if abs(p.z - z) < 0.01]
+        x = v.co.x - (max(p.x for p in band) + min(p.x for p in band)) / 2
+        y = v.co.y - (max(p.y for p in band) + min(p.y for p in band)) / 2
+        width = radius * (0.35 + 0.65 * smooth(neck_z - 0.025, join_z, z))
+        # A retained beard already includes the original throat.
+        if BEARDED:
+            width *= 0.38
+        ratio = width / max(0.005, math.hypot(x, y))
+        v.co.x += (axis.x + x * ratio - v.co.x) * weight
+        v.co.y += (axis.y + y * ratio * 1.12 - v.co.y) * weight
+    neck.data.update()
+
 eye_at = {side: fit @ p for side, p in v_eyes.items()}
 back = (eye_at["Left"] - eye_at["Right"]).length * 0.35
 

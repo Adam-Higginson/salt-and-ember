@@ -62,6 +62,7 @@ A face none of them suits is made by hand in VRoid Studio and exported as VRM;
 | `eyes` | x, z | Where the body's eyes are, if the build can't find them: metres from the centre line to one eye, then height. Read them off the `measure` picture. | only when `measure` says they weren't found, or its rings are off the eyes |
 | `face_window` | Half-width, forehead height, jaw drop, depth behind the eyes, all in metres | Optional. Use the measurement grid when curls disappear or painted features remain. The window width sets the base face width before `fit`. |
 | `beard_drop` | Distance down from the eyes to the top of the moustache in metres | Optional. Keeps the original lower face when automatic detection misses a beard. This hides mouth movement. |
+| `neck_join` | Distance below the head bone in metres | Optional. Start at 0.014 for an open collar. Protects the original neck and shoulders, and tapers the replacement inside. Check from below and during a turn. |
 | `neck`, `reach`, `round` | | Neck length, how far the cut reaches, a rounder jaw. | leave out |
 
 Use `brows` or `brow`, not both.

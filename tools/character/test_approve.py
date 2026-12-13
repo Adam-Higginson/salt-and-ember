@@ -35,6 +35,8 @@ class FaceBounds(unittest.TestCase):
         self.assertEqual(["--beard_drop", "0.043", "--face_window", "0.09,0.05,0.12,0.08"],
                          character.flags_of(options))
         self.assertEqual([], character.flags_of({}))
+        self.assertEqual([], self.problems(neck_join=0.014))
+        self.assertTrue(self.problems(neck_join=0.12))
 
     def test_reject_missing_dimensions_and_invalid_distances(self):
         for window in ([0.1] * 3, [0.1] * 5, [0, 0.05, 0.1, 0.08], [0.09, 0.05, 1, 0.08]):
