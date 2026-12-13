@@ -11,7 +11,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/wool.tres" id="9_2fnik"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/brown_wool.tres" id="10_8fm1l"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/rope.tres" id="11_451h4"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/quilt_gold.tres" id="12_r47my"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/chart.tres" id="Map"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/canvas.png" id="Canvas"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/find_spot.tscn" id="13_caqrp"]
 [ext_resource type="Script" path="res://scripts/props/find.gd" id="14_85ipv"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/soot.tres" id="15_vftec"]
@@ -20,6 +21,34 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/gull_feathers.tres" id="18_4r77k"]
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="Stone"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/painted_wood.tres" id="DeckOak"]
+
+[sub_resource type="QuadMesh" id="Paper"]
+
+[sub_resource type="StandardMaterial3D" id="HoneyPaper"]
+albedo_color = Color(1, 0.84, 0.48, 1)
+albedo_texture = ExtResource("Canvas")
+roughness = 0.95
+emission_enabled = true
+emission = Color(1, 0.65, 0.24, 1)
+emission_energy_multiplier = 0.82
+
+[sub_resource type="StandardMaterial3D" id="RosePaper"]
+albedo_color = Color(0.95, 0.4, 0.28, 1)
+albedo_texture = ExtResource("Canvas")
+roughness = 0.95
+emission_enabled = true
+emission = Color(1, 0.36, 0.18, 1)
+emission_energy_multiplier = 0.45
+
+[sub_resource type="BoxShape3D" id="Landing"]
+size = Vector3(6.12, 0.44, 2.27)
+
+[sub_resource type="BoxShape3D" id="Rail"]
+size = Vector3(6.2, 0.72, 0.17)
+
+[sub_resource type="BoxShape3D" id="EndRail"]
+size = Vector3(0.17, 0.72, 2.1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_3vuwy"]
 
@@ -54,6 +83,13 @@ size = Vector3(0.54, 0.42, 0.54)
 editor_description = "The siblings' hideout (#446): a lean-to of driftwood and sailcloth on the high meadow, beside the copse at the island's east edge. Open side +Z (the sea); rotate this node to face yours. Five looks, each a Find (look.dlg hideout_*): the place says what the two of them are to each other, so no speech here does. Everything else is dressing."
 
 [node name="Shelter" type="Node3D" parent="." unique_id=1208994318]
+
+[node name="PaperGlow" type="OmniLight3D" parent="Shelter"]
+position = Vector3(0.05, 1.4, 0.46)
+light_color = Color(1, 0.71, 0.41, 1)
+light_energy = 1.48
+omni_range = 3.75
+omni_attenuation = 0.67
 
 [node name="Floor" type="MeshInstance3D" parent="Shelter" unique_id=1329075232]
 transform = Transform3D(3.73, 0, 0, 0, 0.034, 0, 0, 0, 3.04, 0.06, 0.033, 0.05)
@@ -103,42 +139,42 @@ mesh = SubResource("BoxMesh_3vuwy")
 [node name="Drawing0" type="MeshInstance3D" parent="Shelter" unique_id=690259237]
 transform = Transform3D(0.38, 0, 0, 0, 0.3, 0, 0, 0, 0.01, -0.8, 1.55, -1.54)
 material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+mesh = SubResource("Paper")
 
 [node name="Drawing1" type="MeshInstance3D" parent="Shelter" unique_id=689209914]
 transform = Transform3D(0.37791833, 0.03135854, 0, -0.039720815, 0.2983566, 0, 0, 0, 0.01, -0.2, 1.5, -1.54)
-material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+material_override = ExtResource("Map")
+mesh = SubResource("Paper")
 
 [node name="Drawing2" type="MeshInstance3D" parent="Shelter" unique_id=1438565680]
 transform = Transform3D(0.37907434, -0.020926941, 0, 0.026507458, 0.29926923, 0, 0, 0, 0.01, 0.45, 1.58, -1.54)
 material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+mesh = SubResource("Paper")
 
 [node name="Drawing3" type="MeshInstance3D" parent="Shelter" unique_id=970091772]
 transform = Transform3D(0.3794792, 0.01570079, 0, -0.019887663, 0.29958886, 0, 0, 0, 0.01, 0.85, 1.45, -1.54)
-material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+material_override = ExtResource("Map")
+mesh = SubResource("Paper")
 
 [node name="Drawing4" type="MeshInstance3D" parent="Shelter" unique_id=2085248143]
 transform = Transform3D(0.378554, -0.026146723, 0, 0.03311918, 0.29885843, 0, 0, 0, 0.01, -0.7, 1, -1.54)
 material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+mesh = SubResource("Paper")
 
 [node name="Drawing5" type="MeshInstance3D" parent="Shelter" unique_id=242177461]
 transform = Transform3D(0.37976852, 0.010469849, 0, -0.013261808, 0.29981726, 0, 0, 0, 0.01, -0.1, 1.05, -1.54)
-material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+material_override = ExtResource("Map")
+mesh = SubResource("Paper")
 
 [node name="Drawing6" type="MeshInstance3D" parent="Shelter" unique_id=1412773621]
 transform = Transform3D(0.37716752, -0.036560807, 0, 0.04631035, 0.29776385, 0, 0, 0, 0.01, 0.5, 0.98, -1.54)
-material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+material_override = ExtResource("Map")
+mesh = SubResource("Paper")
 
 [node name="Drawing7" type="MeshInstance3D" parent="Shelter" unique_id=562775696]
 transform = Transform3D(0.378554, 0.026146723, 0, -0.03311918, 0.29885843, 0, 0, 0, 0.01, 0.9, 1.05, -1.54)
 material_override = ExtResource("6_g232p")
-mesh = SubResource("BoxMesh_3vuwy")
+mesh = SubResource("Paper")
 
 [node name="Crate" type="MeshInstance3D" parent="Shelter" unique_id=1296804654]
 transform = Transform3D(0.54464746, 0, 0.07654521, 0, 0.42, 0, -0.07654521, 0, 0.54464746, -0.55, 0.15, 1)
@@ -177,42 +213,42 @@ mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="PaperLantern0" type="MeshInstance3D" parent="Shelter" unique_id=853089596]
 transform = Transform3D(0.2, 0, 0, 0, 0.24, 0, 0, 0, 0.2, -1.75, 1.62, 1.1)
-material_override = ExtResource("12_r47my")
+material_override = SubResource("HoneyPaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern1" type="MeshInstance3D" parent="Shelter" unique_id=1089355120]
 transform = Transform3D(0.1662851, -0.05613616, 0, 0.035344988, 0.26409987, 0, 0, 0, 0.22, -1.25, 1.6, 1.1)
-material_override = ExtResource("4_aw8yg")
+material_override = SubResource("RosePaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern2" type="MeshInstance3D" parent="Shelter" unique_id=1774150564]
 transform = Transform3D(0.2, 0, 0, 0, 0.24, 0, 0, 0, 0.2, -0.75, 1.58, 1.1)
-material_override = ExtResource("12_r47my")
+material_override = SubResource("HoneyPaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern3" type="MeshInstance3D" parent="Shelter" unique_id=1199472027]
 transform = Transform3D(0.1662851, -0.05613616, 0, 0.035344988, 0.26409987, 0, 0, 0, 0.22, -0.25, 1.56, 1.1)
-material_override = ExtResource("4_aw8yg")
+material_override = SubResource("RosePaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern4" type="MeshInstance3D" parent="Shelter" unique_id=551879201]
 transform = Transform3D(0.2, 0, 0, 0, 0.24, 0, 0, 0, 0.2, 0.25, 1.54, 1.1)
-material_override = ExtResource("12_r47my")
+material_override = SubResource("HoneyPaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern5" type="MeshInstance3D" parent="Shelter" unique_id=1627432608]
 transform = Transform3D(0.1662851, -0.05613616, 0, 0.035344988, 0.26409987, 0, 0, 0, 0.22, 0.75, 1.52, 1.1)
-material_override = ExtResource("4_aw8yg")
+material_override = SubResource("RosePaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern6" type="MeshInstance3D" parent="Shelter" unique_id=1029852048]
 transform = Transform3D(0.2, 0, 0, 0, 0.24, 0, 0, 0, 0.2, 1.25, 1.5, 1.1)
-material_override = ExtResource("12_r47my")
+material_override = SubResource("HoneyPaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="PaperLantern7" type="MeshInstance3D" parent="Shelter" unique_id=269596309]
 transform = Transform3D(0.1662851, -0.05613616, 0, 0.035344988, 0.26409987, 0, 0, 0, 0.22, 1.75, 1.48, 1.1)
-material_override = ExtResource("4_aw8yg")
+material_override = SubResource("RosePaper")
 mesh = SubResource("SphereMesh_gwavq")
 
 [node name="HeightMarks" type="Node3D" parent="Shelter" unique_id=1186195627 instance=ExtResource("13_caqrp")]
@@ -508,3 +544,219 @@ mesh = SubResource("BoxMesh_3vuwy")
 transform = Transform3D(0.11, 0, 0, 0, 0.107181, -0.674853, 0, 0.024745, 2.92311, 2, 2.063, -0.21)
 material_override = ExtResource("2_nsfc8")
 mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Foredeck" type="Node3D" parent="."]
+editor_description = "The trail meets the open end. Low rails keep the sea in view."
+
+[node name="Board1" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-2.72, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board2" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-2.38, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board3" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-2.04, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board4" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-1.7, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board5" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-1.36, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board6" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-1.02, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board7" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-0.68, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board8" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-0.34, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board9" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board10" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0.34, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board11" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0.68, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board12" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(1.02, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board13" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(1.36, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board14" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(1.7, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board15" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(2.04, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board16" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(2.38, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board17" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(2.72, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Board18" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(3.06, -0.047, 2.62)
+scale = Vector3(0.331, 0.134, 2.27)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="InnerBeam" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0.17, -0.21, 1.72)
+scale = Vector3(6.12, 0.21, 0.19)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="OuterBeam" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0.17, -0.21, 3.46)
+scale = Vector3(6.12, 0.21, 0.19)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Pile0" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-2.8, -1.06, 3.66)
+scale = Vector3(0.17, 3.62, 0.17)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Binding0" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-2.8, 0.61, 3.66)
+scale = Vector3(0.195, 0.112, 0.195)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Pile1" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-0.81, -1.06, 3.66)
+scale = Vector3(0.17, 3.62, 0.17)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Binding1" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-0.81, 0.61, 3.66)
+scale = Vector3(0.195, 0.112, 0.195)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Pile2" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(1.18, -1.06, 3.66)
+scale = Vector3(0.17, 3.62, 0.17)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Binding2" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(1.18, 0.61, 3.66)
+scale = Vector3(0.195, 0.112, 0.195)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Pile3" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(3.16, -1.06, 3.66)
+scale = Vector3(0.17, 3.62, 0.17)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Binding3" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(3.16, 0.61, 3.66)
+scale = Vector3(0.195, 0.112, 0.195)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Guard" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0.18, 0.64, 3.66)
+scale = Vector3(6.2, 0.112, 0.115)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Line" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(0.18, 0.3, 3.66)
+scale = Vector3(6.05, 0.035, 0.035)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="EndPile" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(3.16, -0.87, 1.66)
+scale = Vector3(0.17, 3.26, 0.17)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="EndGuard" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(3.16, 0.64, 2.66)
+scale = Vector3(0.11, 0.114, 2)
+material_override = ExtResource("2_nsfc8")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="EndLine" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(3.16, 0.3, 2.66)
+scale = Vector3(0.035, 0.035, 2)
+material_override = ExtResource("11_451h4")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Underfoot" type="StaticBody3D" parent="Foredeck"]
+collision_mask = 0
+
+[node name="Landing" type="CollisionShape3D" parent="Foredeck/Underfoot"]
+position = Vector3(0.17, -0.2, 2.62)
+shape = SubResource("Landing")
+
+[node name="Rail" type="CollisionShape3D" parent="Solid"]
+position = Vector3(0.18, 0.36, 3.66)
+shape = SubResource("Rail")
+
+[node name="EndRail" type="CollisionShape3D" parent="Solid"]
+position = Vector3(3.16, 0.36, 2.66)
+shape = SubResource("EndRail")
