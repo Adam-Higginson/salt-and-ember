@@ -1188,7 +1188,7 @@ script = ExtResource("105_guard")
 terrain = NodePath("../Island/Terrain")
 player = NodePath("../Player")
 
-[node name="Walk" type="Node" parent="." unique_id=2090950340 node_paths=PackedStringArray("player", "boat", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "conversation", "summit", "flight", "opening_camera", "view_camera", "lantern", "film_start", "film_destination", "film_sibling", "film_seat")]
+[node name="Walk" type="Node" parent="." unique_id=2090950340 node_paths=PackedStringArray("player", "boat", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "conversation", "film_fade", "summit", "flight", "opening_camera", "view_camera", "lantern", "film_start", "film_destination", "film_sibling", "film_seat")]
 lantern = NodePath("../Rowboat/BowPole/BowLantern")
 editor_description = "Walking the island before you row out (#294). See HomeWalk: it stands you on the jetty when the title ends, brings the lantern along, and starts the rowing when you get into the boat after the round is done (its `required` flags)."
 script = ExtResource("104_walk")
@@ -1201,6 +1201,7 @@ rower = NodePath("../Rowboat/Rower")
 boarding = NodePath("../BoatSteps/Boarding")
 hud = NodePath("../Hud3D")
 conversation = NodePath("../Story/Conversation")
+film_fade = NodePath("../StewFade")
 summit = NodePath("../Island/Mooring")
 flight = NodePath("../LanternFlight")
 opening_camera = NodePath("../Rowboat/OnTheHook")

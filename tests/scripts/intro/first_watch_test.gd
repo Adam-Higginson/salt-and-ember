@@ -28,6 +28,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	world.title.settle_seconds = 0.05
 	world.title.pullback_seconds = 0.1
 	world.title.lettering_fade = 0.05
+	world.title.exit_fade_seconds = 0.05
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	world.title.press()
 	world.title.choice.choose(PlayerLook.Body.BOY)
@@ -145,6 +146,7 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		world.title.settle_seconds = 0.05
 		world.title.pullback_seconds = 0.1
 		world.title.lettering_fade = 0.05
+		world.title.exit_fade_seconds = 0.05
 		world.title.press()
 		world.title.choice.choose(body)
 		await physics_ticks(runner, 45)

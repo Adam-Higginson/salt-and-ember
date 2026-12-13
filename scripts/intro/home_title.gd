@@ -33,6 +33,10 @@ enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 ## The group the title is in.
 const GROUP: StringName = &"home_title"
 
+## How long the sweep in towards the island takes, in seconds: the menu's last
+## move, once you've said who you are.
+const SWEEP_SECONDS: float = 2.4
+
 ## Whether this scene opens on the title.
 @export var enabled: bool = false
 ## The boat you row: held still until the title is done.
@@ -45,6 +49,12 @@ const GROUP: StringName = &"home_title"
 ## the player standing on the jetty (#294, [HomeWalk]). Unset ends on the
 ## rowing camera.
 @export var landing_camera: Camera3D
+## The fade the title bows out through once you've answered, so the hand-over
+## to whatever plays next is never seen: the shot that follows places the
+## player and takes the camera (#573). [HomeWalk] sets this for the opening
+## film, which opens on black of its own and lifts this same fade. Unset, the
+## hand-over cuts, which is what the lantern's flight wants.
+@export var exit_fade: ScreenFade
 ## The "Who are you?" screen.
 @export var choice: LookChoice
 ## The game's name and the prompt, shown while held.
@@ -89,6 +99,9 @@ const GROUP: StringName = &"home_title"
 @export var lettering_fade: float = 0.6
 ## How long the swing takes to settle once a button is pressed.
 @export var settle_seconds: float = 1.2
+## How long the title's last shot takes to dissolve into [member exit_fade],
+## in seconds. Ignored when there is no fade to bow out through.
+@export var exit_fade_seconds: float = 0.9
 ## How long the camera takes to draw back to the boat, in seconds.
 @export var pullback_seconds: float = 5.0
 ## How far the camera swings out to the side on the way back, in metres, so
@@ -396,23 +409,42 @@ func _fade_lettering() -> void:
 func _on_chosen(body: PlayerLook.Body) -> void:
 	chosen_body = body
 	Game.set_look(body)
-	if voyage_menu != null and choice != null and _camera != null:
-		var eye: Vector3 = _camera.global_position
-		var destination: Vector3 = eye + Vector3.UP * 6.0 + (_island - eye).normalized() * 72.0
-		var target: Vector3 = _island + Vector3.UP * 6.0
-		var facing: Quaternion = Basis.looking_at(target - destination).get_rotation_quaternion()
-		var sweep: Tween = create_tween().set_parallel()
-		sweep.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		sweep.tween_property(_camera, "global_position", destination, 2.4)
-		sweep.tween_property(_camera, "quaternion", facing, 2.4)
-		sweep.tween_property(_camera, "fov", 36.0, 2.4)
-		await sweep.finished
-		boat.heading = _heading
-		lantern.light.level = _glow
-		boat.global_position = _mooring
-		boat.ride()
-		boat.reset_physics_interpolation()
+	var swept: bool = voyage_menu != null and choice != null and _camera != null
+	if swept:
+		await _sweep_to_the_island()
+	# Bow out to black before anything hands over (#573): what follows shows
+	# the player where they have been standing all along and changes the
+	# camera to its own, and neither should be seen. Putting the boat back
+	# waits for the black too, for the same reason.
+	if exit_fade != null:
+		await exit_fade.fade_out(exit_fade_seconds)
+	if swept:
+		_put_the_boat_back()
 	_pull_back()
+
+
+# The menu's last move: out from the lantern and in towards the island.
+func _sweep_to_the_island() -> void:
+	var eye: Vector3 = _camera.global_position
+	var destination: Vector3 = eye + Vector3.UP * 6.0 + (_island - eye).normalized() * 72.0
+	var target: Vector3 = _island + Vector3.UP * 6.0
+	var facing: Quaternion = Basis.looking_at(target - destination).get_rotation_quaternion()
+	var sweep: Tween = create_tween().set_parallel()
+	sweep.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sweep.tween_property(_camera, "global_position", destination, SWEEP_SECONDS)
+	sweep.tween_property(_camera, "quaternion", facing, SWEEP_SECONDS)
+	sweep.tween_property(_camera, "fov", 36.0, SWEEP_SECONDS)
+	await sweep.finished
+
+
+# [method frame_island] moved the boat out to compose the island behind the
+# lantern: this puts it back on its real mooring, where the pull-back starts.
+func _put_the_boat_back() -> void:
+	boat.heading = _heading
+	lantern.light.level = _glow
+	boat.global_position = _mooring
+	boat.ride()
+	boat.reset_physics_interpolation()
 
 
 # Draws the title camera back from the lantern to the rowing camera, which has
