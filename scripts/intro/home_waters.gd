@@ -158,6 +158,12 @@ func _ready() -> void:
 		walk.rowed_out.connect(_set_off)
 	if title != null and title.enabled:
 		# The boat and your sibling's call wait for the title.
+		if title.voyage_menu != null:
+			var evening: EveningLight = get_node(^"EveningLight") as EveningLight
+			var previous: int = evening.target
+			evening.snap_to(EveningLight.LAST_LIGHT)
+			title.pulling_back.connect(evening.snap_to.bind(previous), CONNECT_ONE_SHOT)
+			title.frame_island(home_centre.global_position)
 		title.started.connect(_on_title_started)
 		if _skip_title:
 			title.skip.call_deferred()
@@ -207,6 +213,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if boat == null:
+		return
+	# The title boat is offshore for the camera, not on its rowing route.
+	if title != null and title.voyage_menu != null and title.is_holding():
 		return
 	for wall: KeepClear in walls:
 		wall.hold_off(boat)

@@ -463,6 +463,16 @@ func test_skipping_the_intro_ends_it_with_everything_put_away() -> void:
 	assert_bool((_ship.get_node("WakingSet/Props/SeatedYou") as Node3D).visible).is_false()
 
 
+func test_direct_continue_stages_the_welcome_without_the_ship_menu() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.5))
+	_build(&"carry_on", true)
+	var runner: GdUnitSceneRunner = scene_runner(_sea)
+	await physics_ticks(runner, 25)
+	assert_bool(_hook_lantern().is_visible_in_tree()).is_true()
+	var face: LanternFace = _hook_lantern().get_node("Body") as LanternFace
+	assert_int(face.expression).is_equal(LanternFace.Look.PLEASED)
+
+
 func test_a_saved_voyage_carries_on_after_the_title_instead_of_the_rescue() -> void:
 	SaveGame.write({"version": SaveGame.VERSION, "memories": [], "day": 5, "morning": true,
 			"warmth": 0.5})

@@ -54,6 +54,10 @@
 # you. Then to black, and the Opening loads the voyage and shows which day it is.
 ~ carry_on
 @continue_voyage
+# Continue can enter here directly from the offshore menu.
+@hide heron
+@play takes_watch
+@shot the_board cut
 @look hook_lantern pleased
 @play welcome
 @wait 0.8

@@ -51,12 +51,11 @@ Built (#119, #120, rebuilt in #183): the descent, the reach, the light going int
 **Left for later.** The hum that becomes the home song, which waits for music; the sea glowing back at him as he passes.
 
 ### The title screen keeps your voyage
-*Planned, #232: a new voyage no longer opens on the nameboard. It opens on home waters at dusk (the Unmooring), and the ship's name appears when she finds you (#231). A saved voyage still opens on the nameboard, since you live aboard by then, and Continue and Start a new voyage keep working (#151). Where "who are you" is asked is open. Everything below is the title as built.*
 
-It's the same nameboard on every launch (built), but it carries where you are.
-- **The hour:** storm and night on a new voyage; grey dawn and quieter rain if you last slept till morning.
-- **His warmth:** the glow on the letters is him, so it's as warm or as dim as you've kept him. A dim title screen means he hasn't been fed.
-- **The crew:** each crew member who decides to stay cuts a small mark into the wood beside the name (a heron, a mossy stone). Nobody explains them. By the end the board is a record of the trip.
-- **A saved voyage:** on your press the box asks **Continue your voyage** or **Start a new voyage** (#151). Continued, he doesn't dive: he turns from the board toward the cabin lights, as if to say "there you are again", and the day's card follows. A new voyage asks who you are and goes under as on a first launch; the old save stays until you first sleep in your bunk, which replaces it. There's one voyage at a time: no save slots.
-- **Built so far:** the save is only loaded once Continue is chosen, in the dark after the title, so starting again has nothing to undo. That means the board always shows a new voyage's stormy night for now; the hour and warmth above would come back by setting just those from the save before the title (and back again if you start a new voyage).
+The gold loading bar follows the opening scenes as they load. When the island is ready, the title opens offshore with Lantern asleep on the bow. The logo catches his light as he swings.
 
+- **New Game** rings a bell and wakes Lantern. Choose who you are, then the camera sweeps towards home. The same lettering returns on the piano swell. The boat is back at its mooring before the film starts.
+- **Continue** is available and selected by default when a compatible save exists. It goes straight to the ship's welcome and restores your voyage, including a return to the cove when appropriate. Starting again leaves that save alone until the next sleep in your bunk replaces it.
+- **Settings** toggles sound and fullscreen for this session.
+
+For later, the ship's nameboard could reflect the hour, Lantern's warmth and a small carved mark for each crewmate who stays.
