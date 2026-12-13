@@ -109,6 +109,7 @@ pick_changed_suites() {
                 [ -f "$file" ] && echo "$file" >> reports/changed_suites.txt
                 ;;
             scripts/*.gd | ui/*.gd)
+                found_before=$(wc -l < reports/changed_suites.txt)
                 mirror="tests/${file%.gd}_test.gd"
                 [ -f "$mirror" ] && echo "$mirror" >> reports/changed_suites.txt
                 if [ -f "$file" ]; then
@@ -119,6 +120,18 @@ pick_changed_suites() {
                         grep -rlw -e "$name" tests --include="*_test.gd" 2> /dev/null \
                             >> reports/changed_suites.txt
                     fi
+                fi
+                # A script no suite mentions is not an untested script: it may
+                # be reached through a scene, like scripts/intro/waking_set.gd,
+                # which has no class_name and no suite of its own but hangs on
+                # waking_set.tscn inside ship.tscn and is walked through by
+                # tests/scripts/story/opening_test.gd. Searching test text
+                # can't see that, so this runs everything rather than claim
+                # the change is covered by nothing.
+                if [ "$(wc -l < reports/changed_suites.txt)" -eq "$found_before" ]; then
+                    echo "No suite mentions $file, which may still be reached" \
+                        "through a scene, so running every test." >&2
+                    return 1
                 fi
                 ;;
             docs/* | *.md | .github/*)
@@ -139,7 +152,9 @@ if [ "$changed" = "1" ]; then
     if pick_changed_suites; then
         picked=$(wc -l < reports/changed_suites.txt | tr -d ' ')
         if [ "$picked" -eq 0 ]; then
-            echo "Nothing changed that any suite covers. Run without --changed to be sure."
+            # Only docs changed: nothing under tests or scripts reads those,
+            # which is why this is the one case that can safely run nothing.
+            echo "Only documentation changed, so there is nothing to test."
             exit 0
         fi
         echo "Running the $picked suites your changes could have affected."
@@ -197,6 +212,15 @@ suites | awk -v times="$times" -v fast="$fast" \
     }'
 
 left_out=$(wc -l < reports/left_out.txt | tr -d ' ')
+# Every suite picked was a slow one, so the filter left nothing to deal out.
+# Without this the loop below would walk an unmatched glob and report a
+# "Copy *" that never existed as having stopped early.
+if ! ls reports/shard_*.suites > /dev/null 2>&1; then
+    echo "All $left_out of the suites picked took ${fast_under_ms}ms or more last time,"
+    echo "so --fast left nothing to run. Run it without --fast."
+    exit 0
+fi
+
 if [ "$fast" = "1" ]; then
     echo "Leaving out $left_out slow suites (they took ${fast_under_ms}ms or more last time)."
     echo "They are listed in reports/left_out.txt. Run the whole suite before you push."
