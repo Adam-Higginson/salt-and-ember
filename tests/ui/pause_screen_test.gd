@@ -213,6 +213,17 @@ func test_a_cutscene_stands_still_while_paused() -> void:
 	assert_int(said[0]).is_equal(1)
 
 
+func test_the_score_holds_with_a_paused_cutscene_and_not_otherwise() -> void:
+	play_cutscene(_conversation, _player, "@wait 30\nheron: After.")
+	await _key(KEY_ESCAPE)
+	assert_bool(Audio.music.can_process()).is_false()
+	await _key(KEY_ESCAPE)
+	assert_bool(Audio.music.can_process()).is_true()
+	_conversation.stop()
+	await _key(KEY_ESCAPE)
+	assert_bool(Audio.music.can_process()).is_true()
+
+
 func test_escape_is_not_the_any_button_a_cutscene_waits_for() -> void:
 	var said: Array[int] = [0]
 	_conversation.line_said.connect(func(_speaker: Person) -> void: said[0] += 1)

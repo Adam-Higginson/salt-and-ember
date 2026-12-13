@@ -33,7 +33,7 @@ Part of the GDD. Index: [README.md](README.md).
 
 - **Settings** is the same painted board with a slate pinned to it: sound, fullscreen, Quit to title and Quit to desktop. The settings last for one run of the game.
 - **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
-- **Nobody is trapped.** Settings opens anywhere, conversations and cutscenes included, and the scene stands still behind it. The inventory stays locked there, its tab greyed. In a cutscene Start opens it when you let go; holding Start still skips.
+- **Nobody is trapped.** Settings opens anywhere, conversations and cutscenes included, and the scene stands still behind it, its music included. The inventory stays locked there, its tab greyed. In a cutscene Start opens it when you let go; holding Start still skips.
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
 
 ### Inventory screen (#546)

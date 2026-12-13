@@ -132,6 +132,12 @@ func now_playing() -> Dictionary:
 	return {"music": music.now_playing(), "sounds": sounds_playing()}
 
 
+## Holds the score where it is for as long as the tree is paused (a cutscene's
+## shots are timed to it), or lets it play on through a pause again.
+func hold_music(held: bool) -> void:
+	music.process_mode = Node.PROCESS_MODE_PAUSABLE if held else Node.PROCESS_MODE_INHERIT
+
+
 ## Quietens everything, over [param fade] seconds for the music, and forgets
 ## what was on when each section began.
 func reset(fade: float = 0.0) -> void:

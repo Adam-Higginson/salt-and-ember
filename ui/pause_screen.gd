@@ -78,6 +78,7 @@ func _exit_tree() -> void:
 	# Never leave the game paused behind a screen that's gone.
 	if visible:
 		get_tree().paused = false
+		Audio.hold_music(false)
 
 
 ## The world's pause screen, looked for from [param from], or null if there's
@@ -132,6 +133,8 @@ func open(wanted: Page = Page.THINGS) -> void:
 	_opened_frame = Engine.get_process_frames()
 	_focus_before = get_viewport().gui_get_focus_owner()
 	_mouse_mode_before = Input.mouse_mode
+	var conversation: Conversation = Conversation.find(self)
+	Audio.hold_music(conversation != null and conversation.is_active())
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show()
@@ -146,6 +149,7 @@ func close() -> void:
 	_inventory.put_away()
 	hide()
 	get_tree().paused = false
+	Audio.hold_music(false)
 	Input.mouse_mode = _mouse_mode_before
 	if is_instance_valid(_focus_before) and _focus_before.is_visible_in_tree():
 		_focus_before.grab_focus()
@@ -248,6 +252,7 @@ func _leave() -> void:
 	var tree: SceneTree = get_tree()
 	_inventory.put_away()
 	hide()
+	Audio.hold_music(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if changer.is_valid():
 		changer.call(OpeningFlow.FLOW_SCENE)
