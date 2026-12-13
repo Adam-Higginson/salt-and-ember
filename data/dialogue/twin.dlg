@@ -9,6 +9,8 @@
 # first, whatever else is set.
 
 ~ start
+? home_stew and home_reported
+-> landing
 ? not home_asked
 -> ask_for
 ? home_stew
@@ -95,5 +97,29 @@ twin: You've got them! Come in, the board's ready.
 -> END
 
 ~ done
+? home_welcome
+twin: Go and tell Nell we're ready. I'll mind the pot.
+? else
 twin: Go on, I've got the salt to argue with. Back by supper.
+-> END
+
+~ landing
+? home_watch_agreed
+-> watch
+? home_roll_read
+-> refused
+twin: They're here! I had a whole speech ready and now I can't remember the first word.
+twin: You go first. Officer Vale's the one in the blue coat on the jetty.
+-> END
+
+~ refused
+? home_crossing_reply == 2
+twin: I left room for both our names and everything.
+? else
+twin: Too young. Both of us. Even standing on the rope.
+twin: Ask Nell if you can do Vale's beacon test. She's by the jetty.
+-> END
+
+~ watch
+twin: I'll be looking out for your light. Give me a wave from the boat.
 -> END

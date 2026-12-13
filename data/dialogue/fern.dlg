@@ -1,4 +1,6 @@
 ~ start
+? home_stew and home_reported
+-> landing
 ? home_help_fern and not home_reported
 -> helped
 ? home_notice and not home_reported
@@ -34,4 +36,12 @@ fern: I said I'd think about it. I've packed twice.
 ~ later
 fern: Bea's put beans in my bag. Half a pound of them.
 fern: She counts those beans, you know.
+-> END
+
+~ landing
+? home_help_fern
+fern: Bea came straight to the garland. Said she recognised her thyme.
+? else
+fern: I thought Bea would try to talk me out of signing.
+fern: She just took my bag and stood beside me in the queue.
 -> END

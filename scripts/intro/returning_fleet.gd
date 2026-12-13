@@ -127,13 +127,20 @@ class Course:
 		bearing = atan2(toward.x, -toward.z)
 		ship.speed = 0.0
 		ship.flag_color = Color("19518c")
-		var cloth: MeshInstance3D = ship.get_node(^"Body/Pennant/Cloth") as MeshInstance3D
-		# The white arch on blue is the signal Nell asks the twins to find.
-		cloth.scale = Vector3(1.5, 2.7, 1.0)
-		cloth.position.z *= 1.5
+		# A built hull has a separate cloth quad. The painted ships carry
+		# their own tapered mesh on the same mast pivot.
+		var mast: Node3D = ship.get_node(^"Body/Pennant") as Node3D
+		var cloth: MeshInstance3D = mast as MeshInstance3D
 		var paint: ShaderMaterial = ShaderMaterial.new()
 		paint.shader = preload("res://shaders/returner_flag.gdshader")
-		paint.set_shader_parameter("length_m", ship.hull_length)
+		if cloth != null:
+			cloth.scale *= Vector3(1.0, 1.9, 1.2)
+			paint.set_shader_parameter("streamer", true)
+		else:
+			cloth = mast.get_node(^"Cloth") as MeshInstance3D
+			cloth.scale = Vector3(1.5, 2.7, 1.0)
+			cloth.position.z *= 1.5
+			paint.set_shader_parameter("length_m", ship.hull_length)
 		cloth.material_override = paint
 
 

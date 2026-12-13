@@ -1,4 +1,6 @@
 ~ start
+? home_stew and home_reported
+-> landing
 ? home_help_kit and not home_reported
 -> helped
 ? home_notice and not home_reported
@@ -34,4 +36,12 @@ kit: I mend the lining every winter. Don't tell him.
 ~ later
 kit: Thanks for helping Dad. He can watch the ships from here now.
 kit: I haven't the heart to tell him how old my uncle would be.
+-> END
+
+~ landing
+? home_help_kit
+kit: Dad's still looking through that gap we left between the flags.
+? else
+kit: Dad's been counting them off the gangplank.
+kit: I told him the last one's ashore. He said he'd wait a bit.
 -> END

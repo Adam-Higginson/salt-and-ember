@@ -25,6 +25,8 @@ flag home_crossing_reply How the player answered their twin over supper (1 keen,
 flag home_notice Nell has read the recruitment letter.
 flag home_helped One household has prepared for the Fleet.
 flag home_welcome Two distinct households are ready.
+flag home_roll_read Vale has read the call for volunteers and offered the beacon test.
+flag home_watch_agreed Nell agreed to the beacon test with the Fleet standing by.
 flag home_reported Nell heard how the preparations went.
 flag home_help_kit Helped kit prepare for the landing.
 flag home_help_fern Helped fern prepare for the landing.

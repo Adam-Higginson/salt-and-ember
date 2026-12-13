@@ -1,4 +1,6 @@
 ~ start
+? home_stew and home_reported
+-> landing
 ? home_help_tess and not home_reported
 -> helped
 ? home_notice and not home_reported
@@ -34,4 +36,11 @@ tess: If you see writing on the counter, leave it there. I'm halfway through.
 ~ later
 tess: Dot says my S looks like an eel. She's right.
 tess: Two of them in Tess. Terrible luck.
+-> END
+
+~ landing
+? home_help_tess
+tess: Two perfect eels, right there in the Fleet's book. Dot ran all the way home to tell her aunt.
+? else
+tess: I signed my own name. Dot held the inkpot steady with both hands.
 -> END

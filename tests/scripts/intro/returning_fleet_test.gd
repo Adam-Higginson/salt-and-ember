@@ -69,5 +69,10 @@ func test_break_keeps_the_fleet_at_the_reef() -> void:
 		assert_vector(ship.position).is_equal_approx(
 				ReturningFleet.ANCHORAGES[ship_name], Vector3.ONE * 0.01)
 		assert_float(ship.speed).is_zero()
-		assert_object(ship.get_node_or_null(^"Body/Pennant/Cloth")).is_not_null()
+		var mast: Node = ship.get_node(^"Body/Pennant")
+		var cloth: MeshInstance3D = mast as MeshInstance3D
+		if cloth == null:
+			cloth = mast.get_node(^"Cloth") as MeshInstance3D
+		var paint: ShaderMaterial = cloth.material_override as ShaderMaterial
+		assert_object(paint.shader).is_equal(preload("res://shaders/returner_flag.gdshader"))
 		assert_bool(ship.flag_color == Color("19518c")).is_true()

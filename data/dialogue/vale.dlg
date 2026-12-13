@@ -1,0 +1,61 @@
+~ start
+? home_watch_agreed
+-> watch
+? home_roll_read
+-> wait_for_nell
+narrator: The officer shakes the spray off a little book. Tom is still looking into the empty launch.
+? home_help_tess
+tess: Let me go first. Before I forget the second S.
+? home_help_fern
+fern: Here. I'll hold the page flat for you.
+? home_help_kit
+kit: Dad. That's everyone. Come and sit by me.
+? home_help_may
+nell: Up on the porch, Vale. Give Ada a wave.
+? home_help_mara
+nell: Vale, was that your boat knocking? They felt it up at the tower.
+vale: My gran's gran came out on the last boat. A hundred and seventeen years ago today.
+vale: Every year we sail back to the harbour mouth. We light our lamps and ask if anyone needs bringing out.
+vale: This spring somebody said yes.
+- (What did they say?) -> answer
+- (Are you going back for them?) -> crossing
+
+~ answer
+vale: They gave us the old harbour signal. Then they started sending names.
+vale: We ran out of paper.
+-> crossing
+
+~ crossing
+vale: We're going to take back the harbour. Once we have a quay we can bring them off in daylight.
+vale: I need a cook, a pilot and six hands. Who's coming?
+? home_crossing_reply == 1
+twin: We've packed. Well, nearly.
+? home_crossing_reply == 2
+twin: Can you fit two names on one line?
+? home_crossing_reply == 3
+twin: Could we help from here? We're having breakfast up the hill tomorrow.
+? not home_crossing_reply
+twin: Do chain-tenders count?
+narrator: Your twin stands on the thick end of the mooring rope.
+vale: Both of you. Feet flat, please.
+vale: Too young for the crossing. But we do need someone who knows your light.
+- (We tend it every evening.) -> test
+- (Why our light?) -> why
+
+~ why
+vale: In fog we steer by the last beacon we can hear. Tomorrow that'll be yours.
+-> test
+
+~ test
+vale: A test before we sail. Light your beacon as usual. Watch for our reply.
+vale: One white light, from the lead ship. Then straight home. Ask Nell first.
+set home_roll_read
+-> END
+
+~ wait_for_nell
+vale: Nell's in charge of this harbour. She gets the last word.
+-> END
+
+~ watch
+vale: One white light from us. We'll wait until you're back.
+-> END
