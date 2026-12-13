@@ -81,17 +81,22 @@ func test_new_game_from_a_save_keeps_the_file_and_reaches_the_island_film() -> v
 	var home: HomeWaters = _flow.scene as HomeWaters
 	var menu: VoyageMenu = home.title.voyage_menu
 	assert_bool(menu.has_save).is_true()
-	var mooring: Vector3 = home.title.boat.global_position
-	assert_float(mooring.distance_to(home.home_centre.global_position)).is_greater(170.0)
+	var light: EveningLight = home.get_node(^"EveningLight") as EveningLight
+	assert_int(light.target).is_equal(EveningLight.LAST_LIGHT)
+	var offshore: Vector3 = home.title.boat.global_position
+	assert_float(offshore.distance_to(home.home_centre.global_position)).is_greater(170.0)
 	assert_array(home.played).is_empty()
 	(menu.find_child("NewGame", true, false) as Button).pressed.emit()
 	await wait_for_signal(home.title.choice.visibility_changed, 8.0)
 	assert_bool(home.title.choice.is_open()).is_true()
 	home.title.choice.choose(PlayerLook.Body.BOY)
 	assert_bool(await wait_for_signal(home.title.started, 10.0)).is_true()
-	assert_float(home.boat.global_position.distance_to(mooring)).is_greater(100.0)
+	assert_float(home.boat.global_position.distance_to(offshore)).is_greater(100.0)
 	assert_array(home.played).is_empty()
 	assert_bool(home.walk.conversation.is_active()).is_true()
+	assert_int(light.target).is_equal(EveningLight.SUNSET)
+	assert_float(home.boat.global_position.distance_to(home.home_centre.global_position)) \
+			.is_less(home.far_radius)
 	assert_int(SaveGame.look_of(SaveGame.read())).is_equal(PlayerLook.Body.GIRL)
 	home.walk.conversation.stop()
 

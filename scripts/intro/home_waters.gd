@@ -159,6 +159,10 @@ func _ready() -> void:
 	if title != null and title.enabled:
 		# The boat and your sibling's call wait for the title.
 		if title.voyage_menu != null:
+			var evening: EveningLight = get_node(^"EveningLight") as EveningLight
+			var previous: int = evening.target
+			evening.snap_to(EveningLight.LAST_LIGHT)
+			title.pulling_back.connect(evening.snap_to.bind(previous), CONNECT_ONE_SHOT)
 			title.frame_island(home_centre.global_position)
 		title.started.connect(_on_title_started)
 		if _skip_title:

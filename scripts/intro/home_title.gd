@@ -109,6 +109,8 @@ var name_light: float = 0.0
 ## Only the full game supplies the menu. Rehearsals keep their press-to-start cue.
 var voyage_menu: VoyageMenu
 
+var _heading: float
+var _glow: float
 var _mooring: Vector3
 var _island: Vector3
 var _camera: Camera3D = null
@@ -209,7 +211,11 @@ func end_pull() -> void:
 func frame_island(center: Vector3) -> void:
 	_mooring = boat.global_position
 	_island = center
-	boat.global_position = center + Vector3(-202, 0, -168)
+	_heading = boat.heading
+	_glow = lantern.light.level
+	lantern.light.level = 0.32
+	boat.heading = 2.69
+	boat.global_position = center + Vector3(106, 0, 467)
 	boat.ride()
 	boat.reset_physics_interpolation()
 	_camera.global_transform = shot_transform()
@@ -392,6 +398,8 @@ func _on_chosen(body: PlayerLook.Body) -> void:
 		sweep.tween_property(_camera, "quaternion", facing, 2.4)
 		sweep.tween_property(_camera, "fov", 36.0, 2.4)
 		await sweep.finished
+		boat.heading = _heading
+		lantern.light.level = _glow
 		boat.global_position = _mooring
 		boat.ride()
 		boat.reset_physics_interpolation()

@@ -215,7 +215,7 @@ func _play(beat: FlowBeat) -> void:
 		waters.title.voyage_menu = VoyageMenu.new()
 		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
 		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
-		waters.title.look_offset.x = 0.51
+		waters.title.look_offset.x = 0.57
 		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)
 		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarStarboard") as Node3D)
 		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarPort") as Node3D)
