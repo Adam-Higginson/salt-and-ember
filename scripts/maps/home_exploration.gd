@@ -1,133 +1,127 @@
 class_name HomeExploration
 extends RefCounted
-## World metres, east and south. An explored cell keeps the strongest
-## wash seen from any viewpoint, even if the route back is later blocked.
+## The voyage remembers region IDs and visits to secret doors. Ordinary
+## landmarks always follow the region at their current world position.
 
 const ORIGIN: Vector2i = Vector2i(-96, -48)
 const SIDE: int = 192
-const RADIUS: int = 11
 const BOUNDS: Rect2i = Rect2i(0, 0, SIDE, SIDE)
+const REGIONS: MapRegions = preload("res://data/maps/home_regions.tres")
 
-var _steps: Dictionary[int, bool] = {}
-var _places: Dictionary[String, int] = {}
-var _recognised: Dictionary[int, int] = {}
-var _wash: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
-var _last_page: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
+var _regions: Array[String] = []
+var _doors: Array[String] = []
+var _owners: Array[String] = []
+var _last_cell: Vector2i = -Vector2i.ONE
+var _wash: Image
+var _last_page: Image
 
 
 static func point(world: Vector3) -> Vector2:
 	return Vector2(world.x, world.z) - Vector2(ORIGIN)
 
 
-func visit(world: Vector3, survey: HomeSurvey = null) -> void:
+func visit(world: Vector3) -> void:
 	var cell: Vector2i = Vector2i(point(world).round())
-	var index: int = cell.y * SIDE + cell.x
-	if not BOUNDS.has_point(cell) or _steps.has(index):
+	if cell == _last_cell or not BOUNDS.has_point(cell):
 		return
-	_steps[index] = true
-	_paint(cell, world.y + 1.5, survey)
+	_last_cell = cell
+	_learn(REGIONS.region_at(cell + ORIGIN))
 
 
 func reset() -> void:
-	_steps.clear()
-	_places.clear()
-	_recognised.clear()
-	_wash.fill(Color.BLACK)
-	_last_page.fill(Color.BLACK)
+	_regions.clear()
+	_doors.clear()
+	_last_cell = -Vector2i.ONE
+	_wash = null
+	_last_page = null
 
 
-func save() -> Array[int]:
-	return _steps.keys()
+func save() -> Array[String]:
+	return _regions.duplicate()
 
 
 func discoveries() -> Dictionary:
-	return {
-		"ink": Marshalls.raw_to_base64(_wash.get_data()),
-		"places": _places.duplicate(),
-	}
+	return {"regions": save(), "doors": _doors.duplicate()}
 
 
-func restore(saved: Variant, details: Variant = null) -> void:
+func restore(steps: Variant, details: Variant = null) -> void:
 	reset()
-	if saved is Array:
-		for value: Variant in saved:
-			if (value is float or value is int) and value >= 0 and value < SIDE * SIDE:
-				var index: float = value
-				_steps[int(index)] = true
 	if details is Dictionary:
 		var data: Dictionary = details
-		var ink: String = str(data.get("ink", ""))
-		if ink.length() == ceili(float(SIDE * SIDE) / 3.0) * 4:
-			var bytes: PackedByteArray = Marshalls.base64_to_raw(ink)
-			if bytes.size() == SIDE * SIDE:
-				_wash.set_data(SIDE, SIDE, false, Image.FORMAT_R8, bytes)
-				_last_page.copy_from(_wash)
-				_restore_places(data.get("places", {}))
-				return
-	for index: int in _steps:
-		_paint(Vector2i(index % SIDE, floori(float(index) / SIDE)), 0.0, null)
+		var regions: Variant = data.get("regions")
+		if regions is Array:
+			for id: Variant in regions:
+				if id is String and REGIONS.anchors.has(id):
+					_learn(str(id))
+		var doors: Variant = data.get("doors")
+		if doors is Array:
+			for key: Variant in doors:
+				if key is String and not _doors.has(str(key)):
+					_doors.append(str(key))
+		_restore_visits(data.get("places"))
+	# Older voyages saved metre-grid indices. A footprint counts as entry,
+	# but ground seen from a distance doesn't.
+	if steps is Array:
+		for value: Variant in steps:
+			if (value is float or value is int) and value >= 0 and value < SIDE * SIDE:
+				var index: float = value
+				var cell: Vector2i = Vector2i(int(index) % SIDE, floori(index / SIDE))
+				_learn(REGIONS.region_at(cell + ORIGIN))
+	if not _regions.is_empty():
+		_last_page = wash()
 
 
-func knowledge(mark: MapLandmark) -> int:
-	var level: int = _places.get(mark.key(), 0)
-	# Keep a familiar building when it moves within explored ground.
-	# An undiscovered destination or a secret entrance still needs a visit.
+func knows(mark: MapLandmark) -> bool:
+	if mark.discovery == MapLandmark.Discovery.HIDDEN:
+		return false
+	if mark.discovery == MapLandmark.Discovery.APPROACH:
+		return _doors.has(mark.key())
 	var cell: Vector2i = Vector2i(point(mark.global_position).round())
-	if mark.discovery == MapLandmark.Discovery.SIGHT and BOUNDS.has_point(cell) \
-			and _wash.get_pixelv(cell).r > 0.5:
-		var remembered: int = _recognised.get(mark.get_instance_id(), 0)
-		level = maxi(level, remembered)
-	return level
+	return BOUNDS.has_point(cell) and _regions.has(REGIONS.region_at(cell + ORIGIN))
 
 
-func discover(mark: MapLandmark, level: int) -> void:
-	var known: int = maxi(level, knowledge(mark))
-	_places[mark.key()] = known
-	_recognised[mark.get_instance_id()] = known
+func remember_door(mark: MapLandmark) -> void:
+	if not knows(mark):
+		_doors.append(mark.key())
 
 
 func wash() -> Image:
+	if _wash != null:
+		return _wash
+	if _owners.is_empty():
+		for y: int in SIDE:
+			for x: int in SIDE:
+				_owners.append(REGIONS.region_at(Vector2i(x, y) + ORIGIN))
+	var ink: PackedByteArray = PackedByteArray()
+	ink.resize(SIDE * SIDE)
+	for i: int in ink.size():
+		if _regions.has(_owners[i]):
+			ink[i] = 255
+	_wash = Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_R8, ink)
 	return _wash
 
 
-## Keep old ink steady while the latest discoveries spread across the page.
+## Immutable snapshots keep the old ink steady as the new clouds part.
 func turn_page() -> Image:
 	var previous: Image = _last_page
-	_last_page = _wash.duplicate()
+	_last_page = wash()
+	if previous == null:
+		return Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
 	return previous
 
 
-func _restore_places(saved: Variant) -> void:
+func _learn(id: String) -> void:
+	if not id.is_empty() and not _regions.has(id):
+		_regions.append(id)
+		_wash = null
+
+
+func _restore_visits(saved: Variant) -> void:
 	if saved is Dictionary:
 		var entries: Dictionary = saved
 		for key: Variant in entries:
 			var value: Variant = entries[key]
 			if key is String and (value is float or value is int):
 				var level: float = value
-				if level == 1.0 or level == 2.0:
-					_places[str(key)] = int(level)
-
-
-func _paint(centre: Vector2i, eye: float, survey: HomeSurvey) -> void:
-	for y: int in range(maxi(0, centre.y - RADIUS), mini(SIDE, centre.y + RADIUS + 1)):
-		for x: int in range(maxi(0, centre.x - RADIUS), mini(SIDE, centre.x + RADIUS + 1)):
-			var cell: Vector2i = Vector2i(x, y)
-			var strength: float = (RADIUS - centre.distance_to(cell)) / 4.0
-			if minf(strength, 1.0) <= _wash.get_pixelv(cell).r:
-				continue
-			if survey != null and not _above_horizon(centre, cell, eye, survey):
-				continue
-			_wash.set_pixelv(cell, Color(minf(strength, 1.0), 0, 0))
-
-
-# The first ridge is visible. Ground behind it must clear that ridge to show.
-func _above_horizon(start: Vector2i, end: Vector2i, eye: float, survey: HomeSurvey) -> bool:
-	var delta: Vector2i = (end - start).abs()
-	var steps: int = maxi(delta.x, delta.y)
-	var target: float = maxf(0.0, survey.height(end)) + 0.45
-	for i: int in range(1, steps):
-		var t: float = float(i) / steps
-		var cell: Vector2i = Vector2i(Vector2(start).lerp(Vector2(end), t).round())
-		if survey.height(cell) > lerpf(eye, target, t) + 0.25:
-			return false
-	return true
+				if level == 2.0:
+					_doors.append(str(key))

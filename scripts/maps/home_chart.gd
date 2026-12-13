@@ -40,11 +40,7 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 		survey = HomeSurvey.new(GroundSnap.terrain_in(root.get_tree()))
 	lines = survey.lines.sheet(root)
 	places = landmarks(root, exploration)
-	# A distant sketch can be visible beyond the edge of the walked ground.
-	for place: Place in places:
-		survey.sample_rim(Vector2i(place.at.round()))
-	survey.sample_rim(Vector2i(position.round()))
-	relief = survey.relief(wash)
+	relief = survey.relief()
 	_landscape(root)
 
 
@@ -72,12 +68,11 @@ static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
 		var mark: MapLandmark = node as MapLandmark
 		if mark == null or not root.is_ancestor_of(mark) or not mark.available():
 			continue
-		var level: int = exploration.knowledge(mark)
-		if level == 0 or (level < 2 and mark.discovery == MapLandmark.Discovery.APPROACH):
+		if not exploration.knows(mark):
 			continue
 		var place: Place = Place.new()
 		place.at = HomeExploration.point(mark.global_position)
-		place.caption = mark.caption() if level >= 2 else ""
+		place.caption = mark.caption()
 		place.picture = mark.picture
 		place.illustration = mark.illustration
 		place.extent = mark.size_on_page

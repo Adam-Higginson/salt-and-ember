@@ -77,5 +77,5 @@ void fragment() {
 	}
 	paint = clamp(paint + fleck * .045, vec3(0.), vec3(1.));
 	ALBEDO = OUTPUT_IS_SRGB ? paint : pow(paint, vec3(2.2));
-	ALPHA = ink;
+	ALPHA = ink * smoothstep(.05, .95, texture(relief, uv).g + (pigment - .5) * .32);
 }

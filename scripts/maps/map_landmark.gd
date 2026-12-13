@@ -4,7 +4,7 @@ extends Marker3D
 ## so it can sit at the front door instead of the centre of a large model.
 
 enum Picture { COTTAGE, JETTY, CHAIN, SHOP, MILL, BRIDGE, GARDEN, ENTRANCE }
-enum Discovery { SIGHT, APPROACH, HIDDEN }
+enum Discovery { REGION, APPROACH, HIDDEN }
 
 const GROUP: StringName = &"map_landmarks"
 
@@ -17,9 +17,9 @@ const GROUP: StringName = &"map_landmarks"
 @export var illustration: Texture2D
 @export_range(8, 64, 1) var size_on_page: float = 29.0
 @export var follow_rotation: bool = true
-## Sight sketches the building before you learn its name. Approach keeps
-## even the sketch hidden until you reach the entrance.
-@export var discovery: Discovery = Discovery.SIGHT
+## Region reveals ordinary buildings on entry. Approach needs a close,
+## unobstructed visit to this marker, even after the clouds have lifted.
+@export var discovery: Discovery = Discovery.REGION
 @export_range(0.5, 20.0, 0.5) var discovery_radius: float = 8.0
 @export_range(0.0, 10.0, 0.1) var sight_height: float = 1.6
 

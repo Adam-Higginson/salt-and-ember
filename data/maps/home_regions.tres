@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MapRegions" format=3]
+
+[ext_resource type="Script" path="res://scripts/maps/map_regions.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+anchors = Dictionary[String, PackedVector2Array]({
+"jetty": PackedVector2Array(38, 10, 42, 23, 30, 17),
+"garden_store": PackedVector2Array(22, 32, 40, 47, 37, 60),
+"mill_valley": PackedVector2Array(-23, 37, -10, 47, -9, 24),
+"great_chain": PackedVector2Array(0, 70, 6, 55, -16, 72),
+"ridge_hives": PackedVector2Array(17, 80, 21, 100, -6, 96),
+"back_landing": PackedVector2Array(8, 130, 8, 119)
+})

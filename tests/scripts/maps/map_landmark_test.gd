@@ -11,18 +11,6 @@ class Trail extends IslandPath:
 		pass
 
 
-func test_a_ridge_hides_the_ground_beyond_it() -> void:
-	var home: HomeExploration = HomeExploration.new()
-	home.visit(Vector3.ZERO, Ridge.new(null))
-	assert_float(home.wash().get_pixel(99, 48).r).is_equal(1.0)
-	assert_float(home.wash().get_pixel(101, 48).r).is_zero()
-	var restored: HomeExploration = HomeExploration.new()
-	restored.restore(home.save(), JSON.parse_string(JSON.stringify(home.discoveries())))
-	assert_float(restored.wash().get_pixel(101, 48).r).is_zero()
-	assert_float(home.turn_page().get_pixel(99, 48).r).is_zero()
-	assert_float(home.turn_page().get_pixel(99, 48).r).is_equal(1.0)
-
-
 func test_duplicating_turning_renaming_hiding_and_removing_a_cottage() -> void:
 	var root: Node3D = Node3D.new()
 	auto_free(root)
@@ -39,7 +27,7 @@ func test_duplicating_turning_renaming_hiding_and_removing_a_cottage() -> void:
 	for building: Node3D in [cottage, copy]:
 		var mark: MapLandmark = building.get_node("MapLandmark") as MapLandmark
 		mark.display_name = "A cottage"
-		home.discover(mark, 2)
+		home.visit(mark.global_position)
 	var places: Array[HomeChart.Place] = HomeChart.landmarks(root, home)
 	assert_int(places.size()).is_equal(2)
 	assert_float(places[1].angle).is_equal_approx(-0.5, 0.01)
@@ -63,25 +51,27 @@ func test_the_store_follows_its_own_scene_across_the_shop_clearing_move() -> voi
 	var runner: GdUnitSceneRunner = scene_runner(root)
 	await physics_ticks(runner, 2)
 	var home: HomeExploration = HomeExploration.new()
-	var mark: MapLandmark = shop.get_node("MapLandmark") as MapLandmark
 	shop.position = Vector3(36.6, 1.6, 26.8)
-	home.discover(mark, 2)
-	for at: Vector3 in [shop.position, Vector3(39.9, 13.85, 46.6)]:
-		home.visit(at)
-		shop.position = at
-		var places: Array[HomeChart.Place] = HomeChart.landmarks(root, home)
-		assert_int(places.size()).is_equal(1)
-		assert_vector(places[0].at).is_equal(HomeExploration.point(at))
-		assert_str(places[0].caption).is_equal("General Store")
+	home.visit(Vector3(38, 1, 10))
+	assert_int(HomeChart.landmarks(root, home).size()).is_equal(1)
+	shop.position = Vector3(39.9, 13.85, 46.6)
+	assert_int(HomeChart.landmarks(root, home).size()).is_zero()
+	home.visit(Vector3(22, 10, 32))
+	var places: Array[HomeChart.Place] = HomeChart.landmarks(root, home)
+	assert_int(places.size()).is_equal(1)
+	assert_vector(places[0].at).is_equal(HomeExploration.point(shop.position))
+	assert_str(places[0].caption).is_equal("General Store")
 
 
-func test_sight_requires_a_clear_view_and_an_entrance_needs_a_visit() -> void:
+func test_secret_entrance_requires_a_close_clear_visit_even_after_region_entry() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var root: Node = player.get_parent()
 	var building: Node3D = Node3D.new()
 	root.add_child(building)
-	building.position.x = 12.0
+	building.position.x = 6.0
 	var mark: MapLandmark = MapLandmark.new()
+	mark.discovery = MapLandmark.Discovery.APPROACH
+	mark.discovery_radius = 2.0
 	building.add_child(mark)
 	var wall: StaticBody3D = static_box(Vector3(1, 5, 5), Vector3(3, 2, 0))
 	root.add_child(wall)
@@ -90,22 +80,25 @@ func test_sight_requires_a_clear_view_and_an_entrance_needs_a_visit() -> void:
 	var home: HomeExploration = HomeExploration.new()
 	var survey: HomeSurvey = HomeSurvey.new(null)
 	survey.observe(player, home, 0.2)
-	assert_int(home.knowledge(mark)).is_zero()
+	home.visit(mark.global_position)
+	mark.discovery = MapLandmark.Discovery.REGION
+	assert_bool(home.knows(mark)).is_true()
+	mark.discovery = MapLandmark.Discovery.APPROACH
+	mark.discovery_radius = 8.0
+	survey.observe(player, home, 0.2)
+	assert_bool(home.knows(mark)).is_false()
 	wall.queue_free()
 	await physics_ticks(runner, 3)
-	survey.observe(player, home, 0.2)
-	assert_int(home.knowledge(mark)).is_equal(1)
-	assert_str(HomeChart.landmarks(root, home)[0].caption).is_empty()
-	mark.discovery = MapLandmark.Discovery.APPROACH
 	mark.discovery_radius = 2.0
+	survey.observe(player, home, 0.2)
 	assert_int(HomeChart.landmarks(root, home).size()).is_zero()
-	place_player_3d(runner, Vector3(11, 0, 0))
+	place_player_3d(runner, Vector3(5, 0, 0))
 	await physics_ticks(runner, 2)
 	survey.observe(player, home, 0.2)
-	assert_int(home.knowledge(mark)).is_equal(2)
+	assert_bool(home.knows(mark)).is_true()
 	var copy: HomeExploration = HomeExploration.new()
-	copy.restore(home.save(), JSON.parse_string(JSON.stringify(home.discoveries())))
-	assert_int(copy.knowledge(mark)).is_equal(2)
+	copy.restore([], JSON.parse_string(JSON.stringify(home.discoveries())))
+	assert_bool(copy.knows(mark)).is_true()
 	mark.discovery = MapLandmark.Discovery.HIDDEN
 	assert_int(HomeChart.landmarks(root, copy).size()).is_zero()
 
@@ -145,11 +138,10 @@ func test_projecting_sea_level_a_slope_and_the_edge_of_the_page() -> void:
 	assert_float(edge.y).is_equal_approx((size - 1) * cos(HomeChart.TILT), 0.001)
 
 
-func test_the_mesh_continues_past_the_last_ink_without_revealing_more_ground() -> void:
+func test_relief_is_cached_and_fades_to_paper_only_offshore() -> void:
 	var survey: Ridge = Ridge.new(null)
-	var mask: Image = Image.create_empty(HomeExploration.SIDE, HomeExploration.SIDE,
-			false, Image.FORMAT_R8)
-	mask.set_pixel(98, 48, Color.WHITE)
-	var relief: Image = survey.relief(mask)
+	var relief: Image = survey.relief()
 	assert_float(relief.get_pixel(99, 48).r).is_equal_approx(0.2, 0.005)
-	assert_float(mask.get_pixel(99, 48).r).is_zero()
+	assert_float(relief.get_pixel(99, 48).g).is_equal(1.0)
+	assert_float(relief.get_pixel(75, 48).g).is_zero()
+	assert_object(survey.relief()).is_same(relief)

@@ -23,7 +23,6 @@ static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = nu
 		home: HomeExploration = null) -> Dictionary:
 	return {
 		"version": VERSION,
-		"home_steps": home.save() if home != null else [],
 		"home_map": home.discoveries() if home != null else {},
 		"day": time.day if time != null else 1,
 		"morning": time != null and time.is_morning(),
