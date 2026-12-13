@@ -217,6 +217,7 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 	rng.seed = seed_value * 7919 + 13
 	var spots: Array[IslandSpot] = []
 	var benches: Array[Node] = get_tree().get_nodes_in_group(&"path_bench")
+	var landings: Array[Node] = get_tree().get_nodes_in_group(&"path_landing")
 	var at_every: float = 1.0 / maxf(edge_density, 0.01)
 	var next: float = rng.randf_range(0.0, at_every)
 	var run: float = 0.0
@@ -255,7 +256,8 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 				spot.size = lerpf(0.45, 0.8, size) if spot.model.contains("Tall") \
 						else lerpf(0.3, 0.55, size)
 			# Reject after the last random draw so later tufts and stones stay put.
-			if not _under_bench(spot.position, benches):
+			if not _under_bench(spot.position, benches) \
+					and not PathStones.on_landing(spot.position, landings, spot.size * 0.5):
 				spots.append(spot)
 		run += length
 	if spots.is_empty():

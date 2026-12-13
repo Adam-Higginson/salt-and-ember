@@ -38,6 +38,7 @@ The faces of the twins and the islanders were made with VRoid Studio
 
 
 SOUND
+Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
 Kenney (kenney.nl), CC0
   Impact Sounds, Interface Sounds, RPG Audio
 

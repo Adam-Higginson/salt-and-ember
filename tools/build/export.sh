@@ -43,6 +43,10 @@ restore() {
 }
 trap restore EXIT
 
+# The Terrain3D editor UI expects a selected terrain even in headless exports.
+# Leave its native runtime enabled. The EXIT trap restores the editor setup.
+sed -E 's@"res://addons/terrain_3d/plugin\.cfg", ?@@g' builds/project.godot.bak > project.godot
+
 echo "== Importing"
 "$GODOT" --headless --path . --import
 echo "== Stamping the build and listing its files"
@@ -68,9 +72,15 @@ cp CREDITS.txt builds/extras/
 cp assets/fonts/OFL-*.txt builds/extras/licences/
 cp -r builds/extras/. builds/windows/
 
-# Run the exported game data for ten seconds with this Godot, headless: a
-# missing file or a broken script shows up as an error. Its user folder is
-# a scratch one, so it never sees or writes a real save.
+# The smoke test supplies host libraries, so check the actual release libraries
+# independently before running it.
+test -s builds/windows/libterrain.windows.release.x86_64.dll || {
+	echo "error: Windows build is missing Terrain3D" >&2
+	exit 1
+}
+framework='Salt and Ember.app/Contents/Frameworks/libterrain.macos.release.framework'
+unzip -tq builds/macos/SaltAndEmber.zip "$framework/libterrain.macos.release"
+
 echo "== Starting the exported game"
 scratch="$(pwd)/builds/smoke_user"
 mkdir -p "$scratch"
@@ -90,17 +100,17 @@ while IFS= read -r extension; do
 		cp -r "$plugin/bin" "$smoke/$plugin/"
 	fi
 done < <(find addons -name "*.gdextension")
+driver="$(pwd)/tools/build/smoke.gd"
+status=0
 (cd "$smoke" && APPDATA="$scratch" XDG_DATA_HOME="$scratch" "$GODOT" --headless \
-	--main-pack SaltAndEmber.pck --quit-after 600 > ../smoke.log 2>&1) || true
+	--main-pack SaltAndEmber.pck --script "$driver" --quit-after 7200 \
+	> ../smoke.log 2>&1) || status=$?
 rm -rf "$scratch" "$smoke"
-# "Resources still in use at exit" is printed by every run of the game, from
-# the editor too, as it quits: not a fault in the build.
-if grep -E "ERROR|Parse Error" builds/smoke.log | grep -v "resources still in use at exit"; then
-	echo "error: the exported game reported errors (builds/smoke.log)." >&2
-	exit 1
-fi
-if ! grep -q "Godot Engine" builds/smoke.log; then
-	echo "error: the exported game didn't start (builds/smoke.log)." >&2
+# Require positive evidence of reaching play, including when Godot exits early
+# with status zero. The usual resources-still-in-use message is shutdown noise.
+if (( status != 0 )) || ! grep -Fxq "Reached the opening conversation" builds/smoke.log ||
+	grep -E "ERROR|Parse Error" builds/smoke.log | grep -v "resources still in use at exit"; then
+	echo "error: exported game failed the New Game check (exit $status)." >&2
 	cat builds/smoke.log >&2
 	exit 1
 fi

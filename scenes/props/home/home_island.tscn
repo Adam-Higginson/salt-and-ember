@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/back_landing.tscn" id="BackLanding"]
 [ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="MeadowTrail"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/headland_hives.tscn" id="Hives"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/mill_bridge.tscn" id="Bridge"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/barley_mill.tscn" id="Mill"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/runner_field.tscn" id="RunnerField"]
 [ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
@@ -1536,3 +1537,7 @@ editor_description = "The stands and wall follow this slope. Leave room on the u
 
 [node name="BarleyMill" parent="." instance=ExtResource("Mill")]
 position = Vector3(-16.1, 14.29, 36.75)
+
+[node name="MillBridge" parent="." instance=ExtResource("Bridge")]
+position = Vector3(-11.5, 14.65, 32.47)
+rotation = Vector3(0, 0.158655, 0)
