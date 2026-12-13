@@ -15,6 +15,7 @@ const CELL: float = 3.0
 static var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 static var _from: PackedVector3Array = PackedVector3Array()
 static var _to: PackedVector3Array = PackedVector3Array()
+static var _half_span: float = 0.0
 static var _built_for: int = 0
 static var _stamp: int = 0
 
@@ -63,6 +64,29 @@ static func nearest(tree: SceneTree, x: float, z: float) -> Vector2:
 	return best
 
 
+## Nearest horizontal distance capped at limit. Ground cover stops changing
+## beyond this distance, so it never needs to search the rest of the island.
+static func capped_distance(tree: SceneTree, x: float, z: float, limit: float) -> float:
+	_prepare(tree)
+	if _from.is_empty():
+		return limit
+	# Pieces are indexed at their midpoints. Include those just outside the
+	# search square whose ends can still reach inside it.
+	var reach: float = limit + _half_span
+	var low: Vector2i = _cell_of(x - reach, z - reach)
+	var high: Vector2i = _cell_of(x + reach, z + reach)
+	var p: Vector2 = Vector2(x, z)
+	var best: float = limit
+	for cz: int in range(low.y, high.y + 1):
+		for cx: int in range(low.x, high.x + 1):
+			var cell: Vector2i = Vector2i(cx, cz)
+			if not _cells.has(cell):
+				continue
+			for i: int in _cells[cell]:
+				best = minf(best, _to_piece(p, i).x)
+	return best
+
+
 ## Every path's points (x, height, z), one array a path, about every
 ## [param spacing] metres along it (never closer than the line's own quarter
 ## metre): for laying things along the paths in even steps.
@@ -89,12 +113,15 @@ static func _prepare(tree: SceneTree) -> void:
 		return
 	_built_for = key
 	_cells = {}
+	_half_span = 0.0
 	_from = PackedVector3Array()
 	_to = PackedVector3Array()
 	for line: PathLine in lines(tree):
 		for k: int in line.points.size() - 1:
 			var a: Vector3 = line.points[k]
 			var b: Vector3 = line.points[k + 1]
+			var span: float = maxf(absf(a.x - b.x), absf(a.z - b.z))
+			_half_span = maxf(_half_span, span * 0.5)
 			var index: int = _from.size()
 			_from.append(a)
 			_to.append(b)

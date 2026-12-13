@@ -1,18 +1,11 @@
 class_name HomeWalk
 extends Node
-## The last evening at home, on foot (#294). Once you've said who you are on
-## the title, the lantern wakes on his hook and flies to your shoulder, a
-## cutscene ([constant VIEW_TALK]): a timeline clip in the scene's
-## [code]Clips[/code] (the cameras and his flight, which you can scrub in the
-## editor) and then his talk, in the dialogue box. It ends on the view over
-## your shoulder ([member view_camera]), you at the jetty's end looking into
-## the sunset. Then the camera swings round into your own and you're in
-## control, with the free camera and Interact as on the cove; the player's
-## own [LanternSpirit] takes the lantern over. The boat is the way out, but
-## only once the evening's round is done: Interact on it says "not yet" until
-## every stage of the quests marked "The boat waits for this" is done, then you get
-## in, the lantern goes back on his pole, and the existing rowing beat
-## ([HomeWaters]) starts.
+## The last evening at home. Fresh games run [constant OPENING_FILM] from
+## the title choice into the cottage errand. The earlier lantern flight
+## ([constant VIEW_TALK]) is still available to scenes and tests that
+## explicitly select it. Both release the walking companion and use the
+## same quest gates on the boat. Boarding sends the lantern to the bow
+## and starts the rowing beat in [HomeWaters].
 ##
 ## Where it's up to: [enum Phase]. ROWING is the old start (you at the oars,
 ## no walking): it's what home waters does on its own (F6) with no title.
@@ -48,6 +41,9 @@ enum Phase { ROWING, ASHORE, BOARDING }
 const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.
 const VIEW_TALK: StringName = &"home_wake"
+## The director cut has its own camera glide and no flying bow lantern.
+const OPENING_FILM: StringName = &"opening_cinematic"
+const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 ## How far the player is from the summit mooring to count as having visited it.
 const SUMMIT_REACH: float = 4.0
 ## Flags only the row-out sets. A stage waiting for one can't hold the boat.
@@ -96,6 +92,14 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 @export var opening_camera: Camera3D
 ## The view over your shoulder the cutscene ends on.
 @export var view_camera: Camera3D
+## The film may still be fading from black when the free camera is set.
+## Use the standing mark, since the player can still be at the jetty.
+@export var film_start: Marker3D
+## Where the player should be looking as the director releases the last shot.
+@export var film_destination: Marker3D
+## The sibling's approach and final standing mark in the opening film.
+@export var film_sibling: CrewAnimator
+@export var film_seat: Marker3D
 ## How long he takes to yawn and stretch on his hook, in seconds.
 @export var wake_seconds: float = 2.2
 ## How long he takes to grow to the walking lantern's size as he settles
@@ -125,6 +129,7 @@ var _holding: bool = false
 var _hold_time: float = 0.0
 ## Whether the cutscene has been started.
 var _talking: bool = false
+var _film_grass: Array[IslandGrass] = []
 var _blend_camera: Camera3D = null
 var _blend_goal: Camera3D = null
 var _blend_then: Callable = Callable()
@@ -151,11 +156,46 @@ func _ready() -> void:
 		_stand_down()
 		return
 	_stand_ready()
+	if view_talk == OPENING_FILM:
+		# Wait for the island's paths and clearings to register before first draw.
+		_prepare_film_grass.call_deferred()
+		if film_sibling != null and film_sibling.walker != null and film_seat != null:
+			film_sibling.walker.walking_changed.connect(_on_approach_stride)
+			film_sibling.walker.arrived.connect(_on_approach_arrived)
 	if title != null:
 		title.pull_handed_off = opening_camera != null
 		title.landing_camera = opening_camera if opening_camera != null else view_camera
 		title.pulling_back.connect(_on_pulling_back)
 		title.started.connect(_on_title_started)
+
+
+# The only ground close to the lens is the village and the lookout. Both fit
+# in one carpet. Grow it once before the title, instead of throwing it away
+# over the water and rebuilding it even for a shot looking up at the bell.
+func _prepare_film_grass() -> void:
+	if film_start == null or not IslandGrass.grows_by_itself or not _film_grass.is_empty():
+		return
+	for node: Node in get_tree().get_nodes_in_group(&"follows_camera"):
+		var grass: IslandGrass = node as IslandGrass
+		if grass == null or not get_parent().is_ancestor_of(grass):
+			continue
+		if not grass.enabled or not grass.is_processing() or grass.terrain == null:
+			continue
+		grass.set_process(false)
+		_film_grass.append(grass)
+		# Include the first walking view, a short boom behind the player.
+		var anchor: Vector3 = film_start.global_position
+		if film_destination != null:
+			anchor = anchor.move_toward(film_destination.global_position, -2.4)
+		grass.update(anchor)
+		grass.push_from(film_start.global_position)
+
+
+func _release_film_grass() -> void:
+	for grass: IslandGrass in _film_grass:
+		if is_instance_valid(grass):
+			grass.set_process(true)
+	_film_grass.clear()
 
 
 func _process(_delta: float) -> void:
@@ -291,6 +331,17 @@ func board() -> bool:
 	return true
 
 
+## The opening's single tower stroke. Seeking to the last frame on skip
+## can also dispatch a method key, sometimes after the conversation ends.
+func strike_evening_bell() -> void:
+	if conversation == null or conversation.is_skipping() \
+			or conversation.section() != &"evening_bell":
+		return
+	var tower: BellTower = get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
+	if tower != null:
+		tower.ring()
+
+
 ## Called by the clip: he yawns and stretches on his hook.
 func wake_lantern() -> void:
 	if lantern != null:
@@ -375,6 +426,41 @@ func _on_pulling_back() -> void:
 	title.end_pull()
 
 
+func _approaching_seat() -> bool:
+	return _talking and view_talk == OPENING_FILM and conversation.section() == &"twin_arrives" \
+			and film_sibling.character != null and film_sibling.character.skeleton != null
+
+
+func _on_approach_stride(moving: bool) -> void:
+	if moving and _approaching_seat():
+		# Match the cadence of the approach on both casts. At the boy's
+		# native cadence his shin meets the plank on the last stride.
+		var body: CharacterModel = film_sibling.character
+		if body.stride_speed() > 0.0:
+			body.walking_speed = film_sibling.walker.speed * body.stride_speed() / 1.17
+
+
+func _on_approach_arrived() -> void:
+	if not _approaching_seat():
+		return
+	var actor: Crewmate = film_sibling.crewmate
+	if actor == null or actor.global_position.distance_to(film_seat.global_position) > 0.1:
+		return
+	var body: CharacterModel = film_sibling.character
+	if body.skeleton.find_bone("Hips") < 0:
+		return
+	for bone: String in ["foot_l", "foot_r", "calf_l", "calf_r", "thigh_l", "thigh_r"]:
+		if body.skeleton.find_bone(body.bone_name(bone)) < 0:
+			return
+	var turn: BenchTurn = BenchTurn.new()
+	turn.actor = actor
+	turn.model = body
+	turn.walker = film_sibling.walker
+	turn.yaw = actor.rotation.y
+	turn.sweep = angle_difference(turn.yaw, film_seat.rotation.y)
+	body.skeleton.add_child(turn)
+
+
 # The title is done: the cutscene plays (or, without one, he floats to you
 # and the view over your shoulder is held a moment).
 func _on_title_started() -> void:
@@ -387,8 +473,17 @@ func _on_title_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if hud != null:
 		hud.visible = true
+	if view_talk == OPENING_FILM:
+		# The director takes its return camera from the current viewport.
+		player.camera_rig.camera.make_current()
+		if lantern != null:
+			lantern.set_shown(false)
 	if view_talk != &"" and conversation != null:
 		_talking = conversation.play(view_talk, player)
+		if _talking and view_talk == OPENING_FILM \
+				and film_start != null and film_destination != null:
+			var direction: Vector3 = film_destination.global_position - film_start.global_position
+			player.camera_rig.look_along(direction)
 		if _talking:
 			conversation.ended.connect(_on_talk_ended, CONNECT_ONE_SHOT)
 	if not _talking:
@@ -416,8 +511,12 @@ func _hold_is_over() -> bool:
 # swings round to your own.
 func _end_the_hold() -> void:
 	_holding = false
+	_release_film_grass()
 	# The conversation gave you your feet back when it ended: not yet.
 	player.controls_enabled = false
+	if view_talk == OPENING_FILM and _talking:
+		_finish_opening_film()
+		return
 	# Skipped, the clip's last calls may not have happened: he's at your side.
 	if lantern != null and (lantern.is_following() or not _lantern_sent):
 		end_flight()
@@ -428,6 +527,25 @@ func _end_the_hold() -> void:
 		spirit.let_go()
 	_shoulder.position = _spirit_offset()
 	_swing_camera(player.camera_rig.camera, hand_over_seconds, _take_control)
+
+
+# The director has already returned the view with @shot free. Cover skips
+# too: settle the companion at the new start and keep the bow lantern dark
+# until the walk sends it back to the boat.
+func _finish_opening_film() -> void:
+	_shoulder.position = _spirit_offset()
+	if lantern != null:
+		lantern.carry_to(_shoulder)
+		lantern.set_shown(false)
+		_lantern_sent = true
+		_swapped = true
+	var spirit: LanternSpirit = _spirit()
+	if spirit != null:
+		spirit.let_go()
+		spirit.snap_to_player()
+		spirit.visible = true
+	player.camera_rig.camera.make_current()
+	_take_control()
 
 
 func _take_control() -> void:

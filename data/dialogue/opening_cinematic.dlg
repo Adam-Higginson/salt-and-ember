@@ -1,196 +1,265 @@
 # The opening cinematic: the last ordinary evening at home. Thirteen shots,
 # cut to Adam's piano (assets/third_party/audio/music/piano_intro.wav).
 #
-# Play it from the moment "Home: opening cinematic (draft)" in Story, or start
-# at any shot with "Play this section" in the Script panel. Music started in an
-# earlier section isn't playing when you start from a later one: it can't start
-# part-way through a track, so a single shot plays silent. That's expected.
+# A fresh New Game runs this after the choice. The Story moment plays the
+# same cut without the title menu. Use New Game to check the final call.
+# Play this section starts without earlier music or staging.
 #
-# EVERY @sync IS A MUSICAL CUT. The times come from measuring the recording
-# (tools/cinematic/analyse_music.py); the whole sheet is in
-# docs/cinematic/production.md. The numbers in the comments are seconds from
-# the start of the track, so you can check a cut against the music: the first
-# note is at 2.75, the first climax (where the title lands) at 44.2, the
-# biggest moment at 90.1, and the music resolves from 128.55 and is gone by 134.
+# @sync follows Adam's piano. Times below are relative to the piano, after the cards.
+# The title crests at 44.12. Hold the face over 90.1 and the look at 118.6.
+# The last note starts at 132.75. See docs/cinematics/opening-recovery.md.
 #
-# Lines are said with @say, never as plain dialogue cards, because a card waits
-# for a button press and every later cut would drift off the music. @say shows
-# the words for the seconds you give it and carries straight on, so the @wait
-# after it is what paces the line.
+# Nobody speaks. The music carries the scene and the two of them act with
+# their faces: @gaze, @blink and @mood. If you ever do want a line here, use
+# @say and not a plain dialogue card, because a card waits for a button press
+# and every later cut would drift off the music.
 #
-# Each shot ENDS with "@sync <the second the NEXT cut falls on> <how long this
-# shot holds without music>". @sync waits until the music itself has reached
-# that second of the track, so every cut lands where it was composed to however
-# much time the engine has lost getting there. Measured with film.gd
-# --log-cuts: every cut lands within two tenths of a second of its mark, and
-# ten of the eleven within three hundredths.
-#
-# Adding up @waits instead let the picture fall two seconds behind the music by
-# shot 5, three by shot 7 and six by the last shot, because the engine loses a
-# moment whenever a shot jumps somewhere new and the waits that follow know
-# nothing about it, while the music plays on regardless.
+# Cuts and mid-shot accents use "@sync <track time> <wait without music>".
+# A late move can delay one cut. The next sync returns to the score.
 #
 # The second number is how long to hold when no music is playing: playing one
 # section on its own from the Script panel, or a clone without the art
 # repository, where the recording is missing. It belongs at the END of a shot
-# so that it holds THIS shot, which is what makes "Play this section" work.
+# or between gestures, measured from the preceding cue.
 #
-# The cinematic is composed under the scene's own evening light, so it asks for
-# it by name rather than inheriting whichever step the errand has reached. The
-# light goes back when the cutscene ends.
+# The cinematic holds dusk. Fade to the errand's light over the last shot.
+# The light goes back when the cutscene ends.
 
 ~ start
 -> island_wide
 
 ~ island_wide
-# Shot 1, 2.75 to 21.25. The beacon at sunset. Black at once; the piano's first
+# Shot 1, 2.76 to 21.82. The beacon at sunset. Black at once; the piano's first
 # note is 2.8 seconds in and the picture fades up on it while the camera drifts
 # in very slowly. The sea, the wind and the gulls are under the piano.
 @evening dusk
 @fade out 0
 @shot sunset_low_and_wide cut
 # Everyone is put in place now, while the camera is far out at sea.
-@place player cine_seat
+@place player cine_lookout
 @place twin cine_path
 @hide twin
-@anim player Sitting_Enter hold
-@music piano_intro 0
-@wait 2.75
-@start sunset_push_in
+# Start already seated. The loop carries the hip offset from Sitting_Enter.
 @anim player Sitting_Idle loop
-# Sitting_Idle bows the head a long way; looking ahead lifts it.
 @gaze player ahead 0.9
+# Sitting_Idle bows the head about forty degrees and the eyes alone cannot
+# answer that: @watch turns the head itself, out to the horizon he is watching.
+@watch player cine_horizon 0.95
+# The second line fades during the silence before the first note.
+@start opening_words
+@wait 7.5
+@music piano_intro 0
+@start inbound_sail
+@sync 2.76 2.76
+@start sunset_push_in
 @fade in 3.0
-@sync 21.25 15.5
+# The Story preview can have an active companion. Keep it out of the film.
+@hide lantern
+@sync 21.82 16.06
 -> the_chain
 
 ~ the_chain
-# Shot 2, 21.25 to 34.70. The colossal chain, low over the water, running away
+# Shot 2, 21.82 to 35.22. The colossal chain, low over the water, running away
 # towards the beacon. Over the quietest moment in the piece (24s) and into the
 # build that starts at 25.4.
 @shot chain_low cut
 @start chain_drift
-@sync 34.70 13.45
+@sync 35.22 13.40
 -> island_reveal
 
 ~ island_reveal
-# Shot 3, 34.70 to 54.45. The island itself, as the camera rises and pulls back.
-# The build arrives at 44.2: the title starts coming up at 41.0 and takes 3.2
+# Shot 3, 35.22 to 54.63. The island itself, as the camera rises and pulls back.
+# The build arrives at 44.12: the title starts coming up at 40.90 and takes 3.2
 # seconds, so it is fully there on the climax. It holds, then fades by 54.0.
 @shot island_reveal cut
 @start island_reveal_rise
 # The title comes up on the music, not on a count: it takes 3.2 seconds to
-# appear and the first climax is at 44.2.
-@sync 41.0 6.3
+# appear and the first climax is at 44.12.
+@sync 40.90 5.68
 @start opening_title
-@sync 54.45 13.45
--> little_details
-
-~ little_details
-# Shot 4, 54.45 to 64.00. The small things: the lantern on its bracket, the
-# steps, the flowers, the warm window.
-@shot cottage_details cut
-@start cottage_push
-@sync 64.00 9.55
+@sync 54.63 13.73
 -> island_life
 
 ~ island_life
-# Shot 5, 64.00 to 77.75. The village in the evening, and the people in it.
+# Shot 4, 54.63 to 63.46. The village in the evening, and the people in it.
+# Three islanders at three distances, as the village painting has it: one close
+# on the left of the lens, the gardener at the beds in the middle, one far up
+# by the cottage. All three are on routines, so without these marks the shot
+# can have nobody in it at all; @place holds them where they are put until
+# @home hands the routines back at the end.
 @shot village_evening cut
+@place fisherman cine_villager_near
+@place gardener cine_gardener
+@anim gardener Female_Crouch_Pick_Up_Place_Side loop
+@place bell_ringer cine_villager_far
+@anim fisherman Talk_with_Left_Hand_on_Hip loop
+@watch fisherman cine_horizon 0.65 1.6
+@anim bell_ringer Idle loop
+@watch bell_ringer cine_horizon 0.75 1.3
 @start village_drift
-@sync 77.75 13.75
+@sync 63.46 8.83
+-> little_details
+
+~ little_details
+# Shot 5, 63.46 to 78.99. The gull and post frame the cottage on the left.
+# Come in across the grass to the small figure waiting outside.
+@shot home_and_boy cut
+@start cottage_push
+@blink player
+@sync 78.99 15.53
 -> our_protagonist
 
 ~ our_protagonist
-# Shot 6, 77.75 to 89.00. Behind you on the grass, the whole sunset in front.
-# The music starts to lift at 82.
+# Shot 6, 78.99 to 89.00. Close behind you on the grass, the whole sunset in
+# front. The music starts to lift at 82.
 @shot twin_seat_wide cut
 @start seat_drift
-@sync 89.00 11.25
+# Save the first smile for the sound of the approaching sibling.
+@mood player neutral 1 0.45
+@sync 89.00 10.01
 -> stillness
 
 ~ stillness
-# Shot 7, 89.00 to 100.35. Close on your face. The loudest, most beautiful
-# moment in the piece is at 90.1, and it lands here. Your twin calls at 96.5
+# Shot 7, 89.00 to 99.83. Close on your face. The loudest, most beautiful
+# moment in the piece is at 90.1, and it lands here. Your twin calls at 96.7
 # and your eyes go first.
 @shot face_close cut
-# The fisherman stands just beyond your shoulder with an arm up, and in a
-# close-up that reads as somebody waving behind your head. He comes back at the
-# bell, where the camera is up the hill and nobody sees him come back.
-@hide fisherman
-# The twin comes back now, out behind the camera, so they are on their feet at
-# the top of the path ready to walk down in the next shot.
-@show twin
-@gaze player ahead 0.8
-@wait 2.4
+# Keep the camera-relative white ribbons out of the faces. The grass still moves.
+@hide wind_streaks
+# Leave the approach empty until the reverse angle.
+@gaze player ahead 0.9
+@sync 91.30 2.30
 @blink player
-@wait 5.1
-@say twin 2.4 Hey. You'll crick your neck.
-@gaze player twin 0.35
-@wait 1.1
-@mood player smile 0.35 0.6
-@sync 100.35 2.75
+# A quiet exhale, then the gaze lifts back towards the light.
+@watch player cine_horizon 0.80 1.10
+@sync 93.82 2.52
+@watch player cine_horizon 0.96 1.4
+@sync 96.65 2.83
+# Your twin calls from behind: no words, just your head coming round.
+@mood player surprised 0.16 0.28
+@gaze player cine_call 0.60
+@wait 0.19
+@watch player cine_call 0.94 0.85
+@gaze player ahead 0.45
+@wait 0.30
+@mood player neutral 1 0.62
+@sync 98.08 0.94
+@mood player smile 0.24 0.70
+@sync 99.83 1.75
 -> twin_arrives
 
 ~ twin_arrives
-# Shot 8, 100.35 to 110.25. Over your shoulder as your twin comes down the path.
+# Shot 8, 99.83 to 110.25. Over your shoulder as your twin comes down the path.
 @shot twin_arrives cut
-@send twin cine_stand
-@mood twin smile 0.6 0.8
-@wait 1.2
-@say twin 2.6 Stew's on. You're wanted.
-@sync 110.25 8.7
+@start follow_arrival
+@show twin
+@mood twin smile 0.18 0.8
+@gaze twin ahead 0.2
+# Follow the path in front. Let the seated child follow the crossing.
+@walk twin cine_lamp_side
+@watch player twin 0.85 0.55
+@watch twin player 0.69 0.56
+@walk twin cine_stand
+@watch twin cine_lookout_twin 0.48 0.46
+@walk twin cine_bench_front
+@watch player cine_horizon 0.94 1.3
+@walk twin cine_lookout_twin
+# Weight transfers onto the last foot. Cut on the dip, while still in motion.
+@wait 1.26
+@sync 109.79 0.27
+@anim twin Sitting_Enter hold
+@watch twin cine_horizon 0.92 0.87
+@sync 110.25 0.46
 -> together
 
 ~ together
-# Shot 9, 110.25 to 123.60. The two of them, the sea behind. The second peak is
-# at 113.6 and the hardest note in the piece at 118.6, under the teasing.
+# Continue the same sit over the cut. The clasp follows the settling breath.
 @shot together_two_shot cut
-@place twin cine_seat_twin
-@anim twin Sitting_Enter hold
-@wait 1.4
-@anim twin Sitting_Idle loop
-@gaze twin player 0.4
-@say twin 2.6 You've been out here since the nets came in.
-@wait 3.4
-@gaze player twin 0.3
-@say player 2.4 I was counting the ships.
-@wait 2.9
-@say twin 2.8 Liar. You were counting the ones you can't see yet.
-@wait 3.3
-@mood player smile 0.55 0.5
-@say player 2.2 ...Four of them.
-@sync 123.60 2.35
+@start shared_look
+@sync 111.26 1.01
+# Clasp hands once, then rest. Let the heads and eyes carry the reply.
+@anim twin Sitting_Talking hold
+# Let the clasp settle. Eyes lead, then the head arrives at the 113.65 accent.
+@sync 112.48 0.83
+@gaze twin player 0.24
+@wait 0.18
+@watch twin player 0.98 0.93
+@sync 113.26 0.60
+@gaze twin ahead 0.55
+@sync 114.60 1.34
+@blink twin
+# The answer takes two phrases. The camera comes to rest with the second smile.
+@sync 115.46 0.86
+@blink player
+@sync 115.68 0.22
+@gaze player twin 0.22
+@wait 0.22
+@watch player twin 0.98 0.86
+@sync 116.42 0.52
+@gaze player ahead 0.55
+@mood twin smile 0.62 0.7
+@sync 117.94 1.52
+@mood player smile 0.68 0.63
+# A small dip and recovery as the smile lands.
+@sync 118.58 0.64
+@watch player twin 0.86 0.34
+@sync 119.00 0.42
+@watch player twin 0.98 0.50
+@sync 119.94 0.94
+@blink player
+@sync 120.80 0.86
+@mood twin smile 0.31 1.1
+@gaze twin ahead 0.45
+@watch twin cine_horizon 0.92 1.1
+@sync 121.72 0.92
+@mood player smile 0.32 1.2
+@gaze player ahead 0.5
+@watch player cine_horizon 0.95 1.1
+@sync 123.60 1.88
 -> evening_bell
 
 ~ evening_bell
 # Shot 10, 123.60 to 128.55. The bell against the evening sky, on the last loud
 # moment of the piece.
 @shot bell_close cut
-# The fisherman comes back here, where the camera is up the hill looking at the
-# bell and he is nowhere near the frame.
-@show fisherman
-@sound bell
+@show wind_streaks
+# One physical strike. Leave the later sundown quest peal to the bell-ringer.
+@start evening_strike
 @sync 128.55 4.95
 -> beacon_awaits
 
 ~ beacon_awaits
-# Shot 11, 128.55 to 133.00. The beacon, far out, waiting. The music resolves.
+# Shot 11, 128.55 to 132.50. The beacon, far out, waiting. The music resolves.
 @shot beacon_far cut
 @gaze player ahead 0.5
 @gaze twin ahead 0.5
-@sync 133.00 4.45
+@watch player cine_horizon 0.95 1.1
+@sync 132.50 3.95
 -> time_to_go
 
 ~ time_to_go
-# Shot 12, 133.00 to 137.50. Your twin stands and calls you on. The music has
-# gone by now; this plays into the quiet.
+# Shot 12, 132.50 to 137.50. Your twin stands and calls you on. Rise on the
+# last note at 132.75. Leave its decay for the walk away.
 @shot time_to_go cut
+@gaze twin player 0.42
+@watch twin player 0.95 0.65
+@sync 132.70 0.20
 @anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
-@wait 1.0
-@say twin 2.6 Come on. It'll be dark soon.
-@sync 137.50 3.5
+# Follow the invitation from the bench before getting up to join them.
+@gaze player twin 0.22
+@wait 0.23
+@watch player twin 0.96 0.84
+@wait 0.61
+@gaze player ahead 0.38
+@wait 0.28
+@gaze twin ahead 0.35
+@watch twin cine_horizon 0.86 0.72
+@wait 0.8
+@walk twin cine_step_out
+@send twin cine_lamp_side
+@watch player cine_horizon 0.81 1.18
+@sync 137.50 1.3
 -> gameplay
 
 ~ gameplay
@@ -198,11 +267,25 @@
 # island is yours to walk around. @shot free hands the camera back with a glide;
 # the cutscene ending would do it too, but doing it here lets the glide be seen
 # before the cards stop.
+# You stand before the camera hands back, so the player is on their feet the
+# moment they have the controls.
+@watch player cine_horizon 0.95 0.8
 @anim player Sitting_Exit
-@send twin home
+# Hand the walk to the home routine before the lamp turns them back to the bench.
+@wait 0.37
+@home twin
+@wait 1.15
 # The film is staged in dusk and the errand starts in a paler sunset: ease the
 # light across the glide rather than letting it snap when the cutscene ends.
-@evening errand 3.5
+@evening errand 4.0
+@home gardener
+@home fisherman
+@home bell_ringer
+# The lantern spirit comes back here, at the hand-over, not during the film.
 @shot free
-@wait 1.8
+@wait 1.85
+@show lantern
+@wait 0.9
+@music stop 0.4
+@quest start home_errand
 -> END

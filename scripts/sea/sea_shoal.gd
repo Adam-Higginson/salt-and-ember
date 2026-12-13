@@ -72,6 +72,7 @@ func _ready() -> void:
 	for shoal: int in shoals:
 		var home: Vector3 = _anchor_spot(shoal)
 		var start: Vector3 = home + _random_offset(roam)
+		start.y = _still_level() - depth
 		_centres.append(start)
 		_velocities.append(Vector3.ZERO)
 		_targets.append(home + _random_offset(roam))
@@ -159,6 +160,12 @@ func _swim(shoal: int, delta: float) -> void:
 func _place_fish() -> void:
 	if multimesh == null:
 		return
+	# Keep the dorsal fins below even the lowest trough, including frame one.
+	var ceiling: float = _still_level() - fish_length * 0.22
+	var ocean: Sea = _sea as Sea
+	if ocean != null and ocean.settings != null:
+		for layer: WaveLayer in ocean.settings.used_layers():
+			ceiling -= absf(layer.amplitude)
 	for shoal: int in shoals:
 		var heading: Vector3 = _velocities[shoal]
 		heading.y = 0.0
@@ -176,8 +183,13 @@ func _place_fish() -> void:
 			var weave: float = sin(_time * 0.9 + beat) * 0.25
 			var spot: Vector3 = _centres[shoal] + side * (place.x + weave) \
 					- heading * place.z * spread + Vector3.UP * place.y
+			var rise: float = _time * 0.72 + beat
+			spot.y = minf(ceiling, spot.y + 0.055 * sin(rise))
 			var facing: Vector3 = (heading + side * cos(_time * 0.9 + beat) * 0.2).normalized()
-			var turned: Basis = Basis.looking_at(facing, Vector3.UP).scaled(Vector3.ONE * fish_length)
+			facing.y = 0.05 * cos(rise)
+			var turned: Basis = Basis.looking_at(facing, Vector3.UP)
+			turned = turned.rotated(turned.z, 0.17 * sin(_time * 0.9 + beat))
+			turned = turned.scaled(Vector3.ONE * fish_length)
 			multimesh.set_instance_transform(index, Transform3D(turned, spot))
 
 

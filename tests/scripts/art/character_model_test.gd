@@ -822,3 +822,84 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
 	await physics_ticks(runner, 4)
 	return bent
+
+
+# --- Turning the head ------------------------------------------------------
+
+
+func test_a_head_given_no_time_turns_at_once() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+
+	model.turn_head(0.7)
+
+	assert_float(model.head_turn).is_equal_approx(0.7, 0.001)
+
+
+func test_a_head_given_time_eases_towards_the_turn_instead_of_jumping() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+
+	model.turn_head(0.8, 0.5)
+
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+	model._process(0.1)
+	var early: float = model.head_turn
+	assert_float(early).is_greater(0.0)
+	assert_float(early).is_less(0.8)
+	model._process(0.15)
+	# Easing in and out, so the middle of the turn moves faster than its start.
+	assert_float(model.head_turn - early).is_greater(early)
+	model._process(0.3)
+	assert_float(model.head_turn).is_equal_approx(0.8, 0.001)
+
+
+func test_a_head_turned_again_part_way_carries_on_from_where_it_is() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	model.turn_head(1.0, 0.5)
+	model._process(0.25)
+	var part_way: float = model.head_turn
+
+	model.turn_head(0.0, 0.5)
+
+	assert_float(model.head_turn).is_equal_approx(part_way, 0.001)
+	model._process(0.5)
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.001)
+
+
+func test_hand_rest_offsets_only_the_forearms_and_preserves_the_idle_motion() -> void:
+	var idle: Animation = Animation.new()
+	var change: Quaternion = Quaternion(Vector3.FORWARD, 0.16)
+	for bone: String in ["LeftLowerArm", "RightLowerArm", "LeftHand"]:
+		var track: int = idle.add_track(Animation.TYPE_ROTATION_3D)
+		idle.track_set_path(track, NodePath("Body:" + bone))
+		idle.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+		idle.rotation_track_insert_key(track, 1.0, change)
+	CharacterModel._rest_hands(idle, 12.0)
+	for track: int in 3:
+		var start: Quaternion = idle.track_get_key_value(track, 0)
+		var end: Quaternion = idle.track_get_key_value(track, 1)
+		var angle: float = 12.0 if track < 2 else 0.0
+		assert_float(rad_to_deg(start.get_angle())).is_equal_approx(angle, 0.01)
+		assert_bool((end * start.inverse()).is_equal_approx(change)).is_true()
+
+
+func test_seated_hand_lift_matches_at_contact_and_leaves_the_standing_pose_alone() -> void:
+	var down: Animation = Animation.new()
+	for bone: String in ["LeftLowerArm", "RightLowerArm", "LeftUpperArm", "RightUpperArm", "Hips"]:
+		var track: int = down.add_track(Animation.TYPE_ROTATION_3D)
+		down.track_set_path(track, NodePath("Body:" + bone))
+		for key: int in 5:
+			down.rotation_track_insert_key(track, key * 0.25, Quaternion.IDENTITY)
+	var up: Animation = down.duplicate() as Animation
+	CharacterModel._rest_hands(down, 12.0, &"Sitting_Enter")
+	CharacterModel._rest_hands(up, 12.0, &"Sitting_Exit")
+	for track: int in 5:
+		for key: int in 5:
+			var sitting: Quaternion = down.track_get_key_value(track, key)
+			var rising: Quaternion = up.track_get_key_value(track, 4 - key)
+			assert_bool(sitting.is_equal_approx(rising)).is_true()
+			if key == 0 or track == 4:
+				assert_bool(sitting.is_equal_approx(Quaternion.IDENTITY)).is_true()
+			if key == 4 and track < 2:
+				assert_float(rad_to_deg(sitting.get_angle())).is_equal_approx(12.0, 0.01)
+			if key == 1 and track in [2, 3]:
+				assert_float(sitting.get_angle()).is_greater(0.0)

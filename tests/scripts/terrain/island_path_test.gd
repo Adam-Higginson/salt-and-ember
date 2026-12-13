@@ -136,3 +136,47 @@ func test_a_path_under_a_moved_parent_draws_its_stones_where_they_belong() -> vo
 	for child: Node in path.get_children(true):
 		if child is PathStones:
 			assert_vector((child as Node3D).global_position).is_equal(Vector3.ZERO)
+
+
+func test_bench_keeps_the_seat_and_boot_space_clear_as_it_turns() -> void:
+	var path: IslandPath = _path("Coast", 4, _line_points())
+	var bench: Node3D = auto_free(Node3D.new())
+	bench.position = Vector3(16.0, HEIGHT, 13.0)
+	bench.rotation.y = 0.72
+	add_child(bench)
+	var benches: Array[Node] = [bench]
+	for x: float in [-0.8, 0.8]:
+		for z: float in [-0.15, 0.4, 0.86]:
+			assert_bool(path._under_bench(bench.to_global(Vector3(x, 0.04, z)), benches)).is_true()
+	var bank: Vector3 = bench.to_global(Vector3(0, 0, -0.65))
+	assert_bool(path._under_bench(bank, benches)).is_false()
+	assert_bool(path._under_bench(bench.position + Vector3.UP, benches)).is_false()
+	bench.rotate_y(PI)
+	assert_bool(path._under_bench(bank, benches)).is_true()
+
+
+func test_verge_distance_matches_full_search_across_cell_edges() -> void:
+	var cap: float = IslandGrass.FULL_VERGE
+	assert_float(IslandPaths.capped_distance(get_tree(), 0.0, 0.0, cap)).is_equal(cap)
+	new_test_terrain(HEIGHT)
+	var path: IslandPath = _path("Verge", 17, [
+		Vector3(-6.01, HEIGHT, -3.0), Vector3(3.01, HEIGHT, 0.0)])
+	var tip: float = IslandPaths.capped_distance(get_tree(), 3.01, 0.0, cap)
+	assert_float(tip).is_equal_approx(0.0, 0.00001)
+	for pass_index: int in 2:
+		for x: float in [-8.45, -6.01, -3.0, -0.01, 0.0, 3.0, 5.45, 12.0]:
+			for z: float in [-5.45, -3.0, -0.1, 0.0, 2.4, 3.01]:
+				var full: float = IslandPaths.nearest(get_tree(), x, z).x
+				var clipped: float = IslandPaths.capped_distance(get_tree(), x, z, cap)
+				assert_float(clipped).is_equal_approx(minf(full, cap), 0.00001)
+		if pass_index == 0:
+			path.curve.set_point_position(1, Vector3(-2.5, HEIGHT, 3.1))
+			path.rebuild()
+			assert_float(IslandPaths.capped_distance(get_tree(), 3.01, 0.0, cap)).is_equal(cap)
+
+
+func test_verge_reaches_an_endpoint_with_its_midpoint_in_the_next_cell() -> void:
+	new_test_terrain(HEIGHT)
+	_path("Short", 4, [Vector3(-0.01, HEIGHT, 0), Vector3(0.23, HEIGHT, 0)])
+	var found: float = IslandPaths.capped_distance(get_tree(), -2.455, 0, IslandGrass.FULL_VERGE)
+	assert_float(found).is_equal_approx(2.445, 0.00001)

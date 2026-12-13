@@ -140,7 +140,7 @@ const PACK_FOREARM_LEFT: Vector3 = Vector3(1, 0, 0)
 const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tres")
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Sword_Regular", "Sword_Heavy", "Roll", "Jump",
-		"NinjaJump"]
+		"NinjaJump", "Sitting_Enter", "Sitting_Exit"]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -284,6 +284,8 @@ const CHOP_CONTACT: float = 0.62
 ## Whether it walks when there's no [member player] to follow: a figure a
 ## script moves (you climbing the buoy, #278).
 @export var walks: bool = false
+## World speed supplied by CrewAnimator while a person walks a route.
+var walking_speed: float = 0.0
 ## Where the hands meet when held up, above the head, in metres: how high
 ## over the head bone, how far in front of it, and how far apart the hands are.
 @export var hold_up_height: float = 0.6
@@ -310,6 +312,13 @@ const CHOP_CONTACT: float = 0.62
 		head_turn = clampf(value, 0.0, 1.0)
 		if _head != null:
 			_head.amount = head_turn
+## Where a turn started, where it is heading, how long it takes and how far
+## through it is (see [method turn_head]). Zero seconds means nothing is
+## turning and [member head_turn] is left alone.
+var _head_turn_from: float = 0.0
+var _head_turn_goal: float = 0.0
+var _head_turn_seconds: float = 0.0
+var _head_turn_gone: float = 0.0
 ## How much the legs hang as they do in water instead of standing: 0 the
 ## animation's own legs, 1 floating (see [FloatingLegs]).
 @export_range(0.0, 1.0) var afloat: float = 0.0:
@@ -431,6 +440,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Before the animator check: turning the head is a number easing towards
+	# another number, and has no reason to wait for a body that can animate.
+	if _head_turn_seconds > 0.0:
+		_head_turn_gone = minf(_head_turn_gone + delta, _head_turn_seconds)
+		var eased: float = smoothstep(0.0, 1.0, _head_turn_gone / _head_turn_seconds)
+		head_turn = lerpf(_head_turn_from, _head_turn_goal, eased)
+		if _head != null:
+			_head.progress = eased
+		if _head_turn_gone >= _head_turn_seconds:
+			_head_turn_seconds = 0.0
 	if _animator == null:
 		return
 	plant_feet()
@@ -438,7 +457,10 @@ func _process(delta: float) -> void:
 	if _arm != null and is_instance_valid(reach_for):
 		_arm.target = reach_for.global_position
 	if _head != null and is_instance_valid(watch):
-		_head.target = watch.global_position
+		# A person's origin is at their feet, so watching one used to aim the
+		# head at the ground in front of them. look_point follows the watched
+		# body's animated Head bone, and leaves a Marker3D exactly where it is.
+		_head.target = FacePerformer.look_point(watch)
 	if hold_up > 0.0:
 		_aim_lifts()
 	elif grip > 0.0:
@@ -472,7 +494,7 @@ func _process(delta: float) -> void:
 			return
 	play(wanted)
 	# Walk in step: the walk plays as fast as the feet must go to keep up.
-	var speed: float = player.move_speed if player != null else 0.0
+	var speed: float = player.move_speed if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
 	_animator.speed_scale = walk_playback(speed, stride) if pose == Pose.WALK else 1.0
 
@@ -668,8 +690,35 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	_directed = true
 	_directed_to_idle = mode != &"hold" and mode != &"loop"
 	_animator.speed_scale = 1.0
-	_animator.play(full, blend_seconds)
+	# Give the hands time to come together after sitting down.
+	var clasp: bool = anim_name == &"Sitting_Talking" \
+			and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY)
+	_animator.play(full, 0.42 if clasp else blend_seconds)
 	return true
+
+
+## Turns the head towards [member watch], from the clip's own head (0) to
+## looking straight at it (1), over [param seconds], easing in and out the way
+## a head does. A head that reaches its new angle in a single frame reads as a
+## machine, so give this a moment rather than setting [member head_turn].
+func turn_head(to: float, seconds: float = 0.0) -> void:
+	var goal: float = clampf(to, 0.0, 1.0)
+	if _head != null:
+		_head.upright = is_instance_valid(watch) and goal > 0.0
+		_head.progress = 1.0
+		if seconds > 0.0:
+			_head.previous_target = _head.target
+			if head_turn <= 0.0 and is_instance_valid(watch):
+				_head.previous_target = FacePerformer.look_point(watch)
+			_head.progress = 0.0
+	if seconds <= 0.0:
+		_head_turn_seconds = 0.0
+		head_turn = goal
+		return
+	_head_turn_from = head_turn
+	_head_turn_goal = goal
+	_head_turn_seconds = seconds
+	_head_turn_gone = 0.0
 
 
 ## Gives the move driver the character back after [method direct].
@@ -921,7 +970,7 @@ static func whole_clip(source: Node, anim_name: StringName, wanted: String) -> A
 ## space) have no red in their vertex colour, and every other point is
 ## white: the loose hair an outfit that tucks hair in hides (see
 ## [member CharacterParts.whole_loose_hair]).
-static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
+static func mark_loose_hair(body: ArrayMesh, box: AABB, twin_detail: bool = false) -> ArrayMesh:
 	var marked: ArrayMesh = ArrayMesh.new()
 	# The face's shapes (blink, mouth) must survive the copy.
 	for shape: int in body.get_blend_shape_count():
@@ -935,6 +984,10 @@ static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
 		colours.resize(vertices.size())
 		for at: int in vertices.size():
 			colours[at] = Color.BLACK if box.has_point(vertices[at]) else Color.WHITE
+		if twin_detail:
+			var surface_name: String = body.surface_get_name(surface)
+			if surface_name == "Material_0" or surface_name.contains("Face_00_SKIN"):
+				_mark_twin(vertices, colours, surface_name != "Material_0")
 		arrays[Mesh.ARRAY_COLOR] = colours
 		var flags: int = body.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		marked.add_surface_from_arrays(body.surface_get_primitive_type(surface), arrays, shapes, {},
@@ -942,6 +995,27 @@ static func mark_loose_hair(body: ArrayMesh, box: AABB) -> ArrayMesh:
 		marked.surface_set_material(surface, body.surface_get_material(surface))
 		marked.surface_set_name(surface, body.surface_get_name(surface))
 	return marked
+
+
+# Rest coordinates stay attached to the skin through every pose and expression.
+# Keep red for tucked hair. Green controls flex, blue bounds the scarf. On the
+# separate face surface use GBA for the cheek plane and front mask instead.
+static func _mark_twin(vertices: PackedVector3Array, colours: PackedColorArray,
+		face_skin: bool) -> void:
+	for i: int in vertices.size():
+		var v: Vector3 = vertices[i]
+		if face_skin:
+			colours[i] = Color(1.0, clampf(0.5 + v.x * 4.0, 0.0, 1.0),
+					clampf(0.5 + (v.y - 1.22) * 5.0, 0.0, 1.0), smoothstep(0.01, 0.05, v.z))
+			continue
+		var crown: float = smoothstep(1.33, 1.45, v.y)
+		var fringe: float = smoothstep(0.072, 0.115, v.z) * smoothstep(1.24, 1.29, v.y)
+		var locks: float = smoothstep(0.095, 0.15, absf(v.x)) * smoothstep(1.145, 1.21, v.y)
+		var nape: float = smoothstep(0.082, 0.105, -v.z) * smoothstep(1.15, 1.18, v.y)
+		nape *= 1.0 - smoothstep(1.18, 1.27, v.y)
+		var flex: float = maxf(maxf(crown, nape), maxf(locks, fringe)) * 0.58
+		var scarf: float = smoothstep(0.98, 1.015, v.y) * (1.0 - smoothstep(1.14, 1.16, v.y))
+		colours[i] = Color(colours[i].r, flex, scarf, 1.0)
 
 
 ## Whether a whole character's clip for the animation [param anim_name] plays
@@ -1142,7 +1216,9 @@ func _hook_whole() -> void:
 		var with_fingers: Dictionary[String, String] = PROFILE_BONES.duplicate()
 		with_fingers.merge(PROFILE_FINGERS)
 		_whole_bones = with_fingers
-	_toe_height = _rest_toe_height()
+	_toe_height = _whole_parts.sole_depth
+	if _toe_height <= 0.0:
+		_toe_height = _rest_toe_height()
 	_animator = AnimationPlayer.new()
 	dresser.model.add_child(_animator)
 	if _whole_moves == null:
@@ -1208,14 +1284,18 @@ func _hook_whole() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
+		mesh_node.set_instance_shader_parameter(&"surface_gloss", _whole_parts.surface_gloss)
 		_whole_meshes.append(mesh_node)
 		# The hair's box is measured on the body; an outfit's own model has
 		# other points.
 		var is_body: bool = dresser.path == _whole_parts.whole \
 				and not String(mesh_node.name).begins_with("Outfit_")
-		if is_body and _whole_parts.whole_loose_hair.has_volume() and mesh_node.mesh is ArrayMesh:
+		var mark_hair: bool = _whole_parts.whole_loose_hair.has_volume() or _whole_parts.twin_detail
+		if is_body and mark_hair and mesh_node.mesh is ArrayMesh:
 			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
 					_whole_parts.whole_loose_hair)
+			if _whole_parts.twin_detail:
+				_apply_twin_detail(mesh_node)
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
 			_whole_parts.whole_closed_eyes if _whole_head >= 0 else null)
@@ -1227,13 +1307,27 @@ func _hook_whole() -> void:
 	rigged.emit()
 
 
+func _apply_twin_detail(node: MeshInstance3D) -> void:
+	var mesh: ArrayMesh = node.mesh as ArrayMesh
+	for surface: int in mesh.get_surface_count():
+		var mat: ShaderMaterial = node.get_active_material(surface) as ShaderMaterial
+		if mat == null:
+			continue
+		var surface_name: String = mesh.surface_get_name(surface)
+		if surface_name == "Material_0":
+			mat.set_shader_parameter(&"twin_body", true)
+			mat.set_shader_parameter(&"scarf_dye", _whole_parts.scarf_dye)
+		elif surface_name.contains("Face_00_SKIN"):
+			mat.set_shader_parameter(&"twin_cheeks", true)
+
+
 # [param body] with its loose hair in [param box] marked, made once for
 # this character, so changing clothes doesn't mark it again. (Kept here, not
 # for every character: a mesh kept past the end of the game is reported as
 # leaked.)
 func _with_hair_marked(body: ArrayMesh, box: AABB) -> ArrayMesh:
 	if not _hair_marked.has(body):
-		_hair_marked[body] = mark_loose_hair(body, box)
+		_hair_marked[body] = mark_loose_hair(body, box, _whole_parts.twin_detail)
 	return _hair_marked[body]
 
 
@@ -1329,6 +1423,11 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
 		source.free()
+	_align_sitting_clips(library)
+	if parts.seated_lift > 0.0:
+		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:
+			if library.has_animation(move):
+				_rest_hands(library.get_animation(move), parts.seated_lift, move)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
 		library.add_animation(HOLD_UP_STILL,
@@ -1358,6 +1457,70 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	for anim_name: StringName in library.get_animation_list():
 		_proportion(library.get_animation(anim_name), parts)
 	return library
+
+
+# Local rotation axes fitted to the twins' retargeted seated clips. Lift
+# the wrists clear of the thighs, and let the elbows swing out as the knees
+# pass the hands. Only the copied arm keys change. Keep the planted feet.
+static func _rest_hands(clip: Animation, degrees: float, move: StringName = &"Sitting_Idle") -> void:
+	var idle: bool = move == &"Sitting_Idle"
+	var axes: Dictionary[StringName, Vector3] = {
+		&"LeftLowerArm": Vector3(0.867, 0.096, 0.488) if idle else Vector3(0.9, 0.01, 0.4),
+		&"RightLowerArm": Vector3(0.613, -0.307, -0.729) if idle else Vector3(0.95, 0.04, -0.32),
+	}
+	if not idle:
+		axes[&"LeftUpperArm"] = Vector3(-0.5, -0.67, -0.55)
+		axes[&"RightUpperArm"] = Vector3(-0.68, 0.45, 0.57)
+	for track: int in clip.get_track_count():
+		var bone: StringName = clip.track_get_path(track).get_concatenated_subnames()
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D or not axes.has(bone):
+			continue
+		var axis: Vector3 = axes[bone].normalized()
+		for key: int in clip.track_get_key_count(track):
+			var angle: float = degrees
+			if not idle:
+				var seated: float = clip.track_get_key_time(track, key) / clip.length
+				if move == &"Sitting_Exit":
+					seated = 1.0 - seated
+				if bone == &"LeftUpperArm" or bone == &"RightUpperArm":
+					var spread: float = 0.42 if bone == &"LeftUpperArm" else 1.45
+					angle *= spread * smoothstep(0.0, 0.15, seated)
+					angle *= 1.0 - smoothstep(0.32, 0.63, seated)
+				else:
+					angle *= smoothstep(0.0, 0.25, seated)
+			var rest_key: Quaternion = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, rest_key * Quaternion(axis, deg_to_rad(angle)))
+
+
+# The standing mark is under the boots. Centring every clip independently
+# throws away the backward travel made while sitting down. Carry that offset
+# into both seated loops and the start of the rise, in the rig's own units.
+func _align_sitting_clips(library: AnimationLibrary) -> void:
+	if not library.has_animation(&"Sitting_Enter"):
+		return
+	var enter: Animation = library.get_animation(&"Sitting_Enter")
+	for i: int in enter.get_track_count():
+		var path: NodePath = enter.track_get_path(i)
+		if enter.track_get_type(i) != Animation.TYPE_POSITION_3D \
+				or path.get_concatenated_subnames() != _bone("pelvis"):
+			continue
+		var last: int = enter.track_get_key_count(i) - 1
+		if last <= 0:
+			return
+		var from: Vector3 = enter.track_get_key_value(i, 0)
+		var to: Vector3 = enter.track_get_key_value(i, last)
+		var travel: Vector3 = (to - from) * Vector3(1, 0, 1)
+		for clip_name: StringName in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit"]:
+			if not library.has_animation(clip_name):
+				continue
+			var clip: Animation = library.get_animation(clip_name)
+			var track: int = clip.find_track(path, Animation.TYPE_POSITION_3D)
+			if track < 0:
+				continue
+			for key: int in clip.track_get_key_count(track):
+				var at: Vector3 = clip.track_get_key_value(track, key)
+				clip.track_set_key_value(track, key, at + travel)
+		return
 
 
 # A still pose as a clip: the skeleton at rest, with the bones in

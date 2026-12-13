@@ -71,7 +71,7 @@ func _prompt_beside(spot: Vector3, away: Vector3) -> String:
 
 func test_your_twin_calls_you_over_as_you_come_ashore() -> void:
 	await physics_ticks(_runner, 20)
-	assert_str(_crewmate(&"twin").head.saying).is_equal("There you are! Come here a minute.")
+	assert_str(_crewmate(&"twin").head.saying).is_equal("They're coming. Can you see them?")
 
 
 func test_you_can_reach_both_herbs_on_foot() -> void:

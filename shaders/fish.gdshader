@@ -12,17 +12,29 @@ uniform float wag_speed = 11.0;
 // (the sea's shoals, SeaShoal). 0 is none (the cove's).
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 
-varying float v_up;
-
 void vertex() {
-	// Each fish wags to its own beat.
+	// A travelling bend speeds up and coasts. The nose stays nearly still.
 	float beat = float(INSTANCE_ID) * 1.7;
-	VERTEX.x += sin(TIME * wag_speed + beat - UV.x * 3.0) * wag * UV.x * UV.x;
-	v_up = NORMAL.y;
+	float pulse = sin(TIME * 2.1 + beat);
+	float phase = TIME * wag_speed + beat + 0.9 * pulse - UV.x * 5.0;
+	float swing = wag * (0.84 + 0.16 * pulse);
+	VERTEX.x += sin(phase) * swing * UV.x * UV.x;
+	// Tilt the normals with the bend so the silver flashes travel too.
+	float slope = swing * UV.x * (2.0 * sin(phase) - 5.0 * UV.x * cos(phase));
+	NORMAL = normalize(vec3(NORMAL.xy, NORMAL.z - slope * NORMAL.x));
 }
 
 void fragment() {
-	ALBEDO = mix(belly_color.rgb, back_color.rgb, smoothstep(-0.3, 0.4, v_up));
+	float y = UV.y - 0.5;
+	vec3 flank = mix(belly_color.rgb, back_color.rgb, smoothstep(-0.04, 0.075, y));
+	// A fine bright lateral line, dark gill and amber-ringed eye.
+	float line = 1.0 - smoothstep(0.003, 0.012, abs(y - 0.01));
+	flank = mix(flank, belly_color.rgb, line * smoothstep(0.17, 0.24, UV.x) * 0.85);
+	float gill = abs(UV.x - 0.195 + 5.0 * y * y);
+	flank *= 0.74 + 0.26 * smoothstep(0.002, 0.01, gill);
+	float eye = length(vec2(UV.x - 0.105, y - 0.015));
+	flank = mix(vec3(0.95, 0.69, 0.25), flank, smoothstep(0.022, 0.028, eye));
+	ALBEDO = mix(vec3(0.009, 0.018, 0.03), flank, smoothstep(0.013, 0.018, eye));
 	EMISSION = ALBEDO * glow;
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.6;

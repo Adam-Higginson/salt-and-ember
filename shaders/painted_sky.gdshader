@@ -208,7 +208,8 @@ float cumulus_at(vec3 p, bool puffs) {
 	if (height <= 0.0 || height >= 1.0) {
 		return 0.0;
 	}
-	vec3 q = p - vec3(wind_travel.x, 0.0, wind_travel.y) * cloud_speed;
+	vec3 travel = vec3(wind_travel.x, 0.0, wind_travel.y) * cloud_speed;
+	vec3 q = p - travel;
 	// Patchy cover: some parts of the sky are banks, some are clear.
 	float patchy = texture(cloud_noise, q.xz / (cloud_size * 3.0)).r - 0.5;
 	float cover = clamp(cloud_cover + patchy * cover_patchiness, 0.0, 1.0);
@@ -217,7 +218,9 @@ float cumulus_at(vec3 p, bool puffs) {
 	float base = texture(cloud_shape, q / cloud_size * vec3(1.0, 2.2, 1.0)).r;
 	float shape = remap01(base * profile, 1.0 - cover, 1.0);
 	if (puffs && shape > 0.0) {
-		float puff = texture(cloud_puffs, q / puff_size).r;
+		// Wind rolls the little curls across the slower bank. Separate
+		// translations keep the bank from stretching over a long session.
+		float puff = texture(cloud_puffs, (q - travel * 0.28) / puff_size).r;
 		shape = remap01(shape, (1.0 - puff) * puff_erode, 1.0);
 	}
 	return shape * cloud_density;
@@ -251,7 +254,9 @@ vec4 cumulus(vec3 dir, vec3 sun, bool baking) {
 	// Start each ray a fixed random part of a step in, so the steps don't
 	// show as rings. Tied to the direction, so it never crawls.
 	float jitter = fract(sin(dot(floor(dir * 900.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-	float t = t_in + dt * jitter;
+	// Keep the sample mostly centred. A full step of jitter breaks thin
+	// moving contours into sparkling dots, especially against the sun.
+	float t = t_in + dt * mix(0.5, jitter, 0.38);
 	float c = dot(dir, sun);
 	float phase = mix(1.0, phase_hg(c, silver_focus), silver_lining * 0.35);
 
@@ -288,12 +293,15 @@ vec4 cumulus(vec3 dir, vec3 sun, bool baking) {
 	if (alpha < 0.001) {
 		return vec4(0.0);
 	}
-	float light = light_sum / alpha;
+	// The setting sun picks out the thin, translucent outskirts. Leave
+	// opaque interiors cool so the warm edge reads against them.
+	float rim = smoothstep(0.65, 1.0, c) * (1.0 - alpha);
+	float light = light_sum / alpha + rim * 0.32 * silver_lining;
 	float dist = dist_sum / alpha;
 	// Painted: the light is cut into a few soft bands, then coloured.
 	vec3 col = cloud_paint(posterise(light * light_gain, band_count, band_softness));
 	// Far clouds sink into the horizon's colour, and fade out at the far edge.
-	float far = smoothstep(cloud_far * 0.25, cloud_far, dist);
+	float far = smoothstep(cloud_far * 0.12, cloud_far * 0.83, dist);
 	col = mix(col, horizon_at(max(c, 0.0)) * 0.9, far * cloud_haze);
 	alpha *= 1.0 - smoothstep(cloud_far * 0.6, cloud_far, dist);
 	return vec4(col * alpha, alpha);
@@ -335,8 +343,9 @@ void sky() {
 			vec2 sun_plane = normalize(sun.xz + vec2(0.0001));
 			// Carried along by the shared wind, the way the cumulus is: subtract its
 			// travel so the streaks move with it, and stand still in a calm.
-			vec2 wind_2d = wind_travel * drift_speed;
-			vec2 sp = vec2(plane.x / streak_length, plane.y) * streak_scale - wind_2d;
+			// Stretch the streaks without stretching the wind along X.
+			vec2 sp = (plane * streak_scale - wind_travel * drift_speed)
+					/ vec2(streak_length, 1.0);
 			int octaves = AT_CUBEMAP_PASS ? 2 : 4;
 			float s = streak_field(sp, octaves, warp_amount * 0.5);
 			float s_sun = streak_field(sp + vec2(sun_plane.x / streak_length, sun_plane.y) * 0.08,

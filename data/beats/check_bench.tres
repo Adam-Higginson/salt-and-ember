@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Check: sitting on the bench"
+order = 91
+note = "A six-second look at the cliff bench pose (#436): see data/dialogue/check_bench.dlg."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"CottageStep"
+run = "check_bench"
+flags = Dictionary[StringName, int]({
+&"quest.home_errand.started": 1
+})

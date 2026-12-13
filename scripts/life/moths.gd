@@ -1,7 +1,7 @@
 class_name Moths
 extends MultiMeshInstance3D
 ## A few moths flitting round each lit lamp (#258). One [MultiMesh] draws them
-## all (each a pair of tiny wing quads), and each moth's wander is a sum of
+## all (each a pair of hinged wings), and each moth's wander is a sum of
 ## sines of the time, so it's the same for a given seed and needs no physics.
 ## A lantern that's put out loses its moths.
 
@@ -69,11 +69,13 @@ func offset_at(index: int, time: float) -> Vector3:
 	var phase: Vector3 = _phases[index]
 	var rate: Vector3 = _rates[index]
 	var stray: float = _strays[index]
-	var flutter: float = 0.06 * sin(time * 11.0 + phase.x)
-	return Vector3(
-			stray * sin(time * rate.x + phase.x) + flutter,
-			0.2 * sin(time * rate.y + phase.y) + 0.08,
-			stray * cos(time * rate.z + phase.z) + flutter)
+	var angle: float = phase.x + time * rate.x + 0.38 * sin(time * rate.z + phase.z)
+	var reach: float = 0.5 + 0.5 * sin(time * rate.y + phase.y)
+	# Stay outside the glass even at the closest approach.
+	var radius: float = lerpf(0.22, 0.32 + 0.54 * stray, reach)
+	var lift: float = 0.09 + 0.21 * sin(time * rate.y * 1.37 + phase.z)
+	lift += 0.032 * sin(time * 9.0 + phase.x)
+	return Vector3(radius * sin(angle), lift, radius * cos(angle)).limit_length(max_stray)
 
 
 ## Whether the lantern [param index] hangs from is burning.
@@ -82,43 +84,49 @@ func is_lit(lantern: Node3D) -> bool:
 	return lamp == null or lamp.lit
 
 
-@warning_ignore("integer_division")
 func _place() -> void:
 	if multimesh == null:
 		return
 	for i: int in multimesh.instance_count:
 		@warning_ignore("integer_division")
 		var lantern: Node3D = lanterns[i / per_lamp]
-		var flame: Vector3 = lantern.global_position + Vector3(0.0, -flame_drop, 0.0)
-		var at: Vector3 = flame + offset_at(i, _time)
-		var flap: float = 0.35 + 0.65 * absf(sin(_time * 26.0 + _phases[i].z))
-		var turn: Basis = Basis(Vector3.UP, _time * _rates[i].x + _phases[i].x)
-		var scaled: Basis = turn.scaled(Vector3(flap, 1.0, 1.0))
+		var flame: Vector3 = lantern.global_position + Vector3.DOWN * flame_drop
+		var offset: Vector3 = offset_at(i, _time)
+		var forward: Vector3 = offset_at(i, _time + 0.055) - offset
+		var turn: Basis = Basis.IDENTITY
 		if not is_lit(lantern):
-			scaled = Basis.from_scale(Vector3.ZERO)
-		multimesh.set_instance_transform(i, Transform3D(scaled, at))
+			turn = Basis.from_scale(Vector3.ZERO)
+		elif Vector2(forward.x, forward.z).length_squared() > 0.0000001:
+			turn = Basis.looking_at(forward).rotated(forward.normalized(), 0.31)
+		var pose: Transform3D = Transform3D(turn, flame + offset)
+		multimesh.set_instance_transform(i, global_transform.affine_inverse() * pose)
 
 
-## Two small wing quads in a shallow V, in a warm cream that the lamplight
-## warms further.
+## Forewings and scalloped hindwings share a hinge along the thorax.
 func _wing_pair() -> ArrayMesh:
 	var surface: SurfaceTool = SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side: float in [-1.0, 1.0]:
-		var lift: float = 0.04
-		var corners: Array[Vector3] = [
-			Vector3(0.0, 0.0, -0.045), Vector3(0.08 * side, lift, -0.05),
-			Vector3(0.08 * side, lift, 0.05), Vector3(0.0, 0.0, 0.045),
+		var rim: Array[Vector2] = [
+			Vector2(0, -22), Vector2(39, -41), Vector2(63, -43), Vector2(71, -34),
+			Vector2(61, -9), Vector2(38, 4), Vector2(47, 11), Vector2(39, 27),
+			Vector2(26, 32), Vector2(12, 27), Vector2(0, 13),
 		]
-		for corner: int in [0, 1, 2, 0, 2, 3]:
+		for j: int in range(1, rim.size() - 1):
+			for k: int in [0, j, j + 1]:
+				var v: Vector2 = rim[k] * 0.001
+				surface.set_normal(Vector3.UP)
+				surface.set_uv(Vector2(v.x, v.y))
+				surface.add_vertex(Vector3(v.x * side, 0.0, v.y))
+		var body: Array[Vector3] = [
+			Vector3(0, 0.003, -0.03), Vector3(0.007 * side, 0, -0.012),
+			Vector3(0, 0.002, 0.032),
+		]
+		for point: Vector3 in body:
 			surface.set_normal(Vector3.UP)
-			surface.add_vertex(corners[corner])
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = Color(0.86, 0.8, 0.66)
-	material.emission_enabled = true
-	material.emission = Color(0.55, 0.48, 0.3)
-	material.emission_energy_multiplier = 0.35
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.roughness = 1.0
+			surface.set_uv(Vector2(-1, 0))
+			surface.add_vertex(point)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = preload("res://shaders/lamp_moth.gdshader")
 	surface.set_material(material)
 	return surface.commit()

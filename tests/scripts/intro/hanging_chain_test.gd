@@ -86,6 +86,25 @@ func test_small_loose_pieces_are_dropped() -> void:
 	assert_int(left.size()).is_equal(30)
 
 
+func test_wind_moves_the_span_without_moving_either_end_link() -> void:
+	var chain: HangingChain = _new_chain()
+	var links: MultiMesh = chain.multimesh
+	var last: int = chain.link_count() - 1
+	var first_pose: Transform3D = chain.link_transform(0, last + 1, null)
+	var last_pose: Transform3D = chain.link_transform(last, last + 1, null)
+	var rest: Vector3 = chain.point_at(0.5)
+	chain.sway_metres = 0.48
+	var wind: WindModel = WindModel.new()
+	wind.advance(3.2)
+	chain.advance_sway(wind, 3.2)
+	assert_float(rest.distance_to(chain.point_at(0.5))).is_between(0.05, 0.48)
+	assert_bool(chain.link_transform(0, last + 1, null).is_equal_approx(first_pose)).is_true()
+	assert_bool(chain.link_transform(last, last + 1, null).is_equal_approx(last_pose)).is_true()
+	assert_object(chain.multimesh).is_same(links)
+	chain.sway_metres = 0.0
+	assert_bool(chain.point_at(0.5).is_equal_approx(rest)).is_true()
+
+
 func _new_chain() -> HangingChain:
 	var chain: HangingChain = HangingChain.new()
 	chain.top = Vector3.ZERO

@@ -20,14 +20,25 @@ extends SkeletonModifier3D
 @export var most: float = 1.2
 ## Where it's looking, in the world.
 var target: Vector3 = Vector3.ZERO
+## Start of a directed eyeline change. Interpolate angles, never metres:
+## a distant horizon and a nearby face need equal weight at mid-turn.
+var previous_target: Vector3 = Vector3.ZERO
+var progress: float = 1.0
+var upright: bool = false
 
 
 func _process_modification() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	if skeleton == null or amount <= 0.0:
 		return
-	look(skeleton, head_bone, skeleton.global_transform.affine_inverse() * target,
-			amount, face_forward, most)
+	var local: Vector3 = skeleton.to_local(target)
+	if progress < 1.0:
+		var index: int = skeleton.find_bone(head_bone)
+		if index >= 0:
+			var pivot: Vector3 = skeleton.get_bone_global_pose(index).origin
+			var start: Vector3 = pivot.direction_to(skeleton.to_local(previous_target))
+			local = pivot + start.slerp(pivot.direction_to(local), progress)
+	look(skeleton, head_bone, local, amount, face_forward, most, upright)
 
 
 ## Turns [param bone] so its face points at [param aim], a point in
@@ -36,7 +47,7 @@ func _process_modification() -> void:
 ## way, and never more than [param limit] radians. Does nothing if the bone
 ## is missing.
 static func look(skeleton: Skeleton3D, bone: StringName, aim: Vector3, how_far: float,
-		forward: Vector3 = Vector3.BACK, limit: float = PI) -> void:
+		forward: Vector3 = Vector3.BACK, limit: float = PI, level: bool = false) -> void:
 	var bone_index: int = skeleton.find_bone(bone)
 	if bone_index < 0:
 		return
@@ -55,6 +66,15 @@ static func look(skeleton: Skeleton3D, bone: StringName, aim: Vector3, how_far: 
 		share *= limit / angle
 	turn = Quaternion.IDENTITY.slerp(turn, share)
 	var turned: Basis = Basis(turn) * here.basis
+	# A sideways swing from a bowed pose rolls the face into the shoulder.
+	# For a directed look use the rig's upright frame and bound yaw and pitch
+	# separately. Preserve some of the performance via the amount blend.
+	if level and forward == Vector3.BACK:
+		var yaw: float = clampf(atan2(wanted.x, wanted.z), -limit, limit)
+		var pitch: float = clampf(-wanted.normalized().y, -0.60, 0.60)
+		var goal: Basis = Basis.from_euler(Vector3(asin(pitch), yaw, 0.0)) * rest
+		turned = here.basis.orthonormalized().slerp(goal.orthonormalized(),
+				clampf(how_far, 0.0, 1.0))
 	var parent_index: int = skeleton.get_bone_parent(bone_index)
 	var above: Basis = Basis.IDENTITY
 	if parent_index >= 0:
