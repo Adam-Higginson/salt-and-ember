@@ -416,6 +416,7 @@ var _stride_speed: float = 0.0
 var _run_stride_speed: float = 0.0
 ## Seconds left of the action playing (see [method act]), or 0.
 var _act_left: float = 0.0
+var _act_duration: float = 0.0
 ## How fast the action plays, against normal speed.
 var _act_speed: float = 1.0
 ## The recovery to play when the cut playing ends, if nothing follows it.
@@ -482,9 +483,15 @@ func _process(delta: float) -> void:
 			# Keep directed lifts, reaches and story grips in charge of the hands.
 			var free: bool = not _directed and hold_up <= 0.0 and grip <= 0.0 \
 					and shown_clip.is_empty() and not is_instance_valid(reach_for)
-			_chop_arm.holding_handle = free and _duellist.knife.visible
-			_arm.holding_handle = free and hand_grip <= 0.0 and (_duellist.showing_pan() \
-					or (_carried != null and _carried.has_handle()))
+			free = free and player.controls_enabled and not chopping and _brace_left <= 0.0
+			var right: StringName = &"knife" if _duellist.knife.visible else &"rest_Right"
+			var left: StringName = &"rest_Left"
+			if _duellist.showing_pan() or (_carried != null and _carried.has_handle()):
+				left = &"pan"
+			elif _carried != null and _carried.shown() != null:
+				left = &"carry"
+			_chop_arm.shape_hand(skeleton, right if free else &"", delta)
+			_arm.shape_hand(skeleton, left if free and hand_grip <= 0.0 else &"", delta)
 	plant_feet()
 	_turn_for_flip()
 	if _arm != null and is_instance_valid(reach_for):
@@ -620,13 +627,14 @@ func _move_body(delta: float) -> void:
 	if is_instance_valid(_posture):
 		_posture.enabled = player.controls_enabled and not _directed and not _held_up \
 				and not chopping and not is_instance_valid(reach_for) and shown_clip.is_empty() \
-				and _brace_left <= 0.0 and afloat <= 0.0 and (pose != Pose.DODGE or hop != 0.0)
+				and _brace_left <= 0.0 and afloat <= 0.0 and (pose != Pose.DODGE or player.is_dodging())
 		_posture.hop = hop
 		var ready: bool = locked and pose in [Pose.IDLE, Pose.WALK] and recoil <= 0.0
 		_posture.guard_weight = move_toward(_posture.guard_weight, 1.0 if ready else 0.0,
 				delta * (8.0 if ready else 18.0))
 		_posture.recoil = recoil
 		_posture.stance = lerpf(_posture.stance, 1.0 if locked else 0.0, 1.0 - exp(-20.0 * delta))
+		_layer_motion(delta, in_air, weight, bend)
 		if _posture.enabled:
 			bend = maxf(bend, maxf(0.23 * _posture.stance, 0.42 * recoil))
 			tilt.z -= 0.12 * hop
@@ -644,6 +652,55 @@ func _move_body(delta: float) -> void:
 		_arm.target = _brace_point
 	_airborne = in_air
 	rotation = rotation.lerp(tilt, 1.0 - exp(-15.0 * delta))
+
+
+# Offset the playing clip, leaving its root, planted feet and gameplay clock untouched.
+func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> void:
+	var layer: PlayablePosture = _posture
+	layer.begin_frame()
+	if not layer.enabled or grip > 0.0 or hold_up > 0.0 or hand_grip > 0.0:
+		layer.clear_motion()
+		return
+	var through: float = 1.0 - _act_left / maxf(0.001, _act_duration)
+	if layer.recoil > 0.0:
+		layer.sample(&"recoil", 0.0, layer.recoil)
+	elif player.is_dodging():
+		if _hop_side != 0.0:
+			layer.sample(&"hop", 0.0, absf(layer.hop))
+		else:
+			layer.sample(&"roll", player.dodge_progress())
+	elif in_air and pose == Pose.JUMP:
+		var rise: float = player.velocity.y * player.rise_seconds / (2.0 * player.jump_height)
+		layer.sample(&"air", clampf(0.5 - rise * 0.44, 0.0, 1.0))
+	elif pose == Pose.STRIKE and _act_left > 0.0:
+		var cut: StringName = &"finish"
+		if _animator.current_animation.ends_with("Regular_A"):
+			cut = &"cut_a"
+		elif _animator.current_animation.ends_with("Regular_B"):
+			cut = &"cut_b"
+		layer.sample(cut, through)
+	elif pose == Pose.RECOVER and _act_left > 0.0:
+		layer.sample(&"recover", through)
+	elif pose == Pose.PARRY:
+		layer.sample(&"parry")
+	elif pose == Pose.CHARGE:
+		layer.sample(&"guard")
+	else:
+		if pose == Pose.WALK and _animator.is_playing():
+			var length: float = maxf(0.001, _animator.current_animation_length)
+			var cycle: float = _animator.current_animation_position / length
+			layer.sample(&"run" if is_running() else &"walk", cycle, 1.0 - layer.guard_weight)
+		layer.sample(&"guard", 0.0, layer.guard_weight)
+		if _landing_left > 0.0:
+			layer.sample(&"land", 0.0, bend)
+		match _stride_change.kind:
+			StrideChange.Kind.PUSH:
+				layer.sample(&"push", 0.0, weight)
+			StrideChange.Kind.BRAKE:
+				layer.sample(&"brake", 0.0, weight)
+			StrideChange.Kind.PIVOT:
+				layer.sample(&"turn", 0.0, weight * _stride_change.side)
+	layer.blend_motion(delta)
 
 
 ## Builds the character for who the player is now. Returns whether it's
@@ -740,6 +797,7 @@ func act(anim_name: StringName, from: float, length: float, seconds: float,
 	_act_speed = maxf(span, 0.01) / seconds
 	_animator.speed_scale = _act_speed
 	_act_left = seconds
+	_act_duration = seconds
 	pose = as_pose
 	return true
 
@@ -2274,7 +2332,7 @@ class StrideChange extends RefCounted:
 ## Keep some of each clip's lean, without flattening the slope or sprint tilt
 ## applied on the parent. No change to the hips, foot contacts or root motion.
 class PlayablePosture extends SkeletonModifier3D:
-	var body: Node3D
+	var body: CharacterModel
 	var hips: int
 	var spine: int
 	var neck: int
@@ -2285,6 +2343,43 @@ class PlayablePosture extends SkeletonModifier3D:
 	var recoil: float = 0.0
 	var guard_weight: float = 0.0
 	var guard: Dictionary[int, Quaternion] = {}
+
+	var _target: Dictionary[int, Quaternion] = {}
+	var _motion: Dictionary[int, Quaternion] = {}
+
+	func begin_frame() -> void:
+		_target.clear()
+
+	func clear_motion() -> void:
+		_motion.clear()
+
+	func sample(key: StringName, phase: float = 0.0, weight: float = 1.0) -> void:
+		if absf(weight) < 0.001:
+			return
+		var clip: Animation = ArmReach.LAYERS.get_animation(key)
+		var rig: Skeleton3D = get_skeleton()
+		for track: int in clip.get_track_count():
+			var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+			var index: int = rig.find_bone(joint)
+			if index < 0:
+				continue
+			var offset: Quaternion = clip.rotation_track_interpolate(track, clampf(phase, 0.0, 1.0))
+			var previous: Quaternion = _target.get(index, Quaternion.IDENTITY)
+			_target[index] = previous * Quaternion.IDENTITY.slerp(offset, weight)
+
+	func blend_motion(delta: float) -> void:
+		var blend: float = 1.0 - exp(-36.0 * delta)
+		for index: int in _target:
+			if not _motion.has(index):
+				_motion[index] = Quaternion.IDENTITY
+		for index: int in _motion:
+			var goal: Quaternion = _target.get(index, Quaternion.IDENTITY)
+			_motion[index] = _motion[index].slerp(goal, blend)
+
+	func _apply_motion(rig: Skeleton3D) -> void:
+		for index: int in _motion:
+			var rotation: Quaternion = rig.get_bone_pose_rotation(index)
+			rig.set_bone_pose_rotation(index, rotation * _motion[index])
 
 	# Take only the arms from the ready pose so the feet can move independently.
 	func read_guard(clip: Animation, rig: Skeleton3D) -> void:
@@ -2308,6 +2403,9 @@ class PlayablePosture extends SkeletonModifier3D:
 			return
 		var rig: Skeleton3D = get_skeleton()
 		var local: Basis = rig.global_basis.inverse() * body.global_basis
+		if body.pose == Pose.DODGE and is_zero_approx(hop):
+			_apply_motion(rig)
+			return
 		var pelvis: Vector3 = rig.get_bone_global_pose(hips).origin
 		var upright: Vector3 = local.inverse() * (rig.get_bone_global_pose(neck).origin - pelvis)
 		var lean: float = atan2(-upright.z, upright.y)
@@ -2321,6 +2419,7 @@ class PlayablePosture extends SkeletonModifier3D:
 			for index: int in guard:
 				var current: Quaternion = rig.get_bone_pose_rotation(index)
 				rig.set_bone_pose_rotation(index, current.slerp(guard[index], 0.78 * guard_weight))
+		_apply_motion(rig)
 		if legs.has(-1) or (is_zero_approx(hop) and stance < 0.001):
 			return
 		# Open the stance and lead a hop with the travelling knee.

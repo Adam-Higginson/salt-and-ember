@@ -17,9 +17,8 @@ extends SkeletonModifier3D
 ## ([code]_l[/code]).
 const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 
-# From the knuckle to the tip. Most of the bend is in the first two joints.
-const HANDLE_FINGERS: Vector3 = Vector3(1.43, 1.43, 0.72)
-const HANDLE_THUMB: Vector3 = Vector3(0.59, 0.52, 0.4)
+## Blender poses use local offsets from each humanoid bone's rest rotation.
+const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 
 ## The bones of the arm, from the shoulder out: upper arm, forearm, hand.
 @export var upper_bone: StringName = &"upperarm_l"
@@ -77,8 +76,7 @@ const HANDLE_THUMB: Vector3 = Vector3(0.59, 0.52, 0.4)
 @export_range(0.0, 1.0) var relaxed_grip: float = 0.0
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
-## Use a consistent fist across clips, even ones with partly keyed fingers.
-var holding_handle: bool = false
+var _fingers: Dictionary[int, Quaternion] = {}
 
 
 func _process_modification() -> void:
@@ -107,27 +105,30 @@ func _process_modification() -> void:
 	if grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
 				finger_names)
-	elif holding_handle:
-		pose_handle(skeleton)
+	elif not _fingers.is_empty():
+		for bone: int in _fingers:
+			var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+			skeleton.set_bone_pose_rotation(bone, rest * _fingers[bone])
 	elif relaxed_grip > 0.0:
 		close_hand(skeleton, side, relaxed_grip * finger_curl, relaxed_grip * thumb_curl,
 				curl_axis, thumb_axis, finger_names, true)
 
 
-## Pose the fingers relative to rest so a grip never adds to an animated fist.
-func pose_handle(skeleton: Skeleton3D) -> void:
-	for finger: String in FINGERS:
-		_pose_digit(skeleton, finger, HANDLE_FINGERS, curl_axis)
-	_pose_digit(skeleton, "thumb", HANDLE_THUMB, thumb_axis)
-
-
-func _pose_digit(skeleton: Skeleton3D, digit: String, angles: Vector3, axis: Vector3) -> void:
-	for i: int in 3:
-		var key: String = "%s_0%d%s" % [digit, i + 1, side]
-		var bone: int = skeleton.find_bone(_named(finger_names, key))
-		if bone >= 0:
-			var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
-			skeleton.set_bone_pose_rotation(bone, rest * Quaternion(axis.normalized(), angles[i]))
+## Blend once per gameplay frame. Skeleton modifiers can run several times per frame.
+func shape_hand(skeleton: Skeleton3D, shape: StringName, delta: float) -> void:
+	if shape == &"":
+		_fingers.clear()
+		return
+	var clip: Animation = LAYERS.get_animation(shape)
+	var blend: float = 1.0 - exp(-32.0 * delta)
+	for track: int in clip.get_track_count():
+		var name_in_rig: String = clip.track_get_path(track).get_concatenated_subnames()
+		var bone: int = skeleton.find_bone(name_in_rig)
+		if bone < 0:
+			continue
+		var target_pose: Quaternion = clip.rotation_track_interpolate(track, 0.0)
+		var previous: Quaternion = _fingers.get(bone, target_pose)
+		_fingers[bone] = previous.slerp(target_pose, blend)
 
 
 ## Bends every joint of the fingers on [param hand_side] by
