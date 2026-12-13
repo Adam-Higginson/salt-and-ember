@@ -548,6 +548,24 @@ func test_locked_on_the_camera_is_never_lifted_or_faded() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+func test_a_low_bank_can_hide_the_player_even_with_the_arm_clear() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var shore: ShoreGuard = ShoreGuard.new()
+	player.get_parent().add_child(shore)
+	player.shore = shore
+	var bank: StaticBody3D = static_box(Vector3(4, 1.05, 0.2), Vector3(0, 0.525, 0.9))
+	player.get_parent().add_child(bank)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	rig.pitch = 0.0
+	await physics_ticks(runner, 40)
+	assert_float(rig.lift).is_greater(0.1)
+	assert_float(rig.pitch).is_equal(0.0)
+	rig.orbit(180.0, 0.0)
+	await physics_ticks(runner, 120)
+	assert_float(rig.lift).is_less(0.1)
+
+
 func test_under_a_roof_the_camera_never_rises() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
