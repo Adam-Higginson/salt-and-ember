@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/mooring_steps.gd" id="steps"]
+
 [ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
 
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="14_meshy"]
@@ -33,8 +35,23 @@ outer_radius = 0.85
 rings = 24
 ring_segments = 10
 
+[sub_resource type="CapsuleShape3D" id="Iron"]
+radius = 0.87
+height = 6.65
+
 [node name="Mooring" type="Node3D"]
 editor_description = "Meshy model (docs/meshy.md, Model library): assets/third_party/meshy/mooring, drawn by the Model node (turned so its eye looks out along Z). Attach point: ChainEye, the eye on top of the leaning post, where the great chain's first link passes through (home_waters.tscn starts its Chain there). The greybox shows when the art is missing."
+
+[node name="Solid" type="StaticBody3D" parent="."]
+editor_description = "A continuous slope over the stone courses and a solid leaning post up to the chain eye."
+
+[node name="Steps" type="CollisionShape3D" parent="Solid"]
+script = ExtResource("steps")
+
+[node name="Post" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.59, 4.98, 0)
+rotation = Vector3(0, 0, 0.265)
+shape = SubResource("Iron")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 position = Vector3(0, 1, 0)

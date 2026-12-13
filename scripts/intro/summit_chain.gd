@@ -29,9 +29,8 @@ signal settled
 ## The mooring this is the top of. Unset, it stays where it was put.
 @export var mooring: Node3D
 ## Where your hand goes, in the mooring's own space: the post's foot, about
-## chest high above the ground you stand on (the plinth has no collision, so
-## you stand at the mooring's own height).
-@export var hand_at: Vector3 = Vector3(-0.6, 1.3, 0.0)
+## chest high above the walkable stone platform.
+@export var hand_at: Vector3 = Vector3(0.0, 2.92, 0.0)
 ## Seconds the hum holds at the least, once you've put your hand on it.
 @export var hold_seconds: float = 5.0
 ## How far away you must be, in metres, for the hum to start fading.
