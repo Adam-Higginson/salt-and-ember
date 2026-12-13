@@ -9,10 +9,20 @@ const GOLD: Color = Color("#ffca78")
 var progress: float = 0.0
 var failed: bool = false
 var _time: float = 0.0
+var _painting: Control = Control.new()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The painting is a child so it alone is smoothed: the project default is nearest,
+	# which turns it into blocks, and linear here would soften the caption.
+	_painting.name = "Painting"
+	_painting.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_painting.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_painting.show_behind_parent = true
+	_painting.draw.connect(_draw_painting)
+	add_child(_painting)
+	_painting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _process(delta: float) -> void:
@@ -21,9 +31,6 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var extent: Vector2 = DUSK.get_size()
-	extent *= maxf(size.x / extent.x, size.y / extent.y)
-	draw_texture_rect(DUSK, Rect2((size - extent) / 2.0, extent), false)
 	var caption: String = "Loading" if not failed else "Load failed · Press Enter to retry"
 	var baseline: Vector2 = Vector2(0, size.y * 0.84)
 	draw_string(FONT, baseline, caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color.FLORAL_WHITE)
@@ -49,3 +56,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if failed and event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		get_tree().reload_current_scene()
+
+
+## Where the painting is drawn to cover an area, centred, as the boot splash does.
+static func cover(area: Vector2) -> Rect2:
+	var extent: Vector2 = DUSK.get_size()
+	extent *= maxf(area.x / extent.x, area.y / extent.y)
+	return Rect2((area - extent) / 2.0, extent)
+
+
+func _draw_painting() -> void:
+	_painting.draw_texture_rect(DUSK, cover(_painting.size), false)
