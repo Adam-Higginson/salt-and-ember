@@ -83,7 +83,9 @@ func turn_by(radians: float) -> void:
 func show_kid(parts: CharacterParts, outfit_name: StringName, undressed: bool) -> void:
 	if _figure != null:
 		if _figure.parts_override == parts and _figure.undressed == undressed:
-			_figure.outfit_name = outfit_name
+			# Assigning dresses the model again, even in the same clothes.
+			if _figure.outfit_name != outfit_name:
+				_figure.outfit_name = outfit_name
 			return
 		_pivot.remove_child(_figure)
 		_figure.queue_free()

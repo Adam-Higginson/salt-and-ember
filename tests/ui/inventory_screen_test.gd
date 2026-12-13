@@ -157,6 +157,42 @@ func test_picking_a_box_shows_its_card() -> void:
 	assert_object(_card().note()).is_null()
 
 
+func test_pressing_the_box_already_held_shows_its_card() -> void:
+	_screen.open()
+	var held: InventorySlot = _screen.get_slots()[_player.toolbar.selected_index]
+	held.pressed.emit()
+	assert_str(_card().note().title).is_equal("Cheap Chef's Knife")
+
+
+func test_accepting_on_a_focused_frame_shows_its_card_again() -> void:
+	_screen.open()
+	var frame: InventoryFrame = _frame("OffHandFrame")
+	frame.grab_focus()
+	_card().hide()
+	var accept: InputEventAction = InputEventAction.new()
+	accept.action = &"ui_accept"
+	accept.pressed = true
+	frame.gui_input.emit(accept)
+	assert_str(_card().note().title).is_equal("Off hand")
+
+
+func test_the_figure_stands_still_until_the_screen_opens() -> void:
+	var doll: InventoryDoll = _screen.find_child("Doll", true, false) as InventoryDoll
+	assert_int(doll.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+	_screen.open()
+	assert_int(doll.process_mode).is_not_equal(Node.PROCESS_MODE_DISABLED)
+	_screen.close()
+	assert_int(doll.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+
+
+func test_refuses_while_a_book_is_still_fading_shut() -> void:
+	var books: BookView = BookView.find(_screen)
+	books.open(load("res://data/books/fire_spirits.tres") as Book)
+	books.close()
+	_screen.open()
+	assert_bool(_screen.is_open()).is_false()
+
+
 # --- The frames ---------------------------------------------------------------
 
 func test_the_off_hand_holds_the_pan_you_carry() -> void:

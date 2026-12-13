@@ -59,9 +59,13 @@ func _ready() -> void:
 	_niche.draw.connect(_draw_niche)
 	for frame: InventoryFrame in _frames():
 		frame.focus_entered.connect(func() -> void: _show_card(frame, frame.note))
+		frame.gui_input.connect(_on_frame_input.bind(frame))
 	for slot: InventorySlot in _slots:
 		slot.focus_entered.connect(func() -> void: _show_card(slot, slot.note))
+		slot.pressed.connect(func() -> void: _show_card(slot, slot.note))
 	_route_focus()
+	# Still until the screen is first opened.
+	_doll.set_live(false)
 
 
 ## Reads [param player]'s toolbar and clothes, with pictures from [param icons].
@@ -120,7 +124,8 @@ func can_open() -> bool:
 	if conversation != null and conversation.is_active():
 		return false
 	var book: BookView = BookView.find(self)
-	return book == null or not book.is_open()
+	# Still on screen while it fades shut, and pausing then would leave it there.
+	return book == null or not book.visible
 
 
 ## Shows the screen, pauses the game and frees the mouse, if it
@@ -256,6 +261,13 @@ func _refresh_purse() -> void:
 	_keepsake.filled = not keepsakes.is_empty()
 	_keepsake.picture = null if latest == null else _icons.icon_for_scene(latest.model)
 	_keepsake.note = InventoryFacts.for_keepsakes(keepsakes)
+
+
+func _on_frame_input(event: InputEvent, frame: InventoryFrame) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if event.is_action_pressed("ui_accept") \
+			or (click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT):
+		_show_card(frame, frame.note)
 
 
 func _show_card(from: Control, note: InventoryNote) -> void:
