@@ -1,0 +1,11 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://assets/fonts/book_font.tres" id="1_ujnqx"]
+
+[resource]
+default_font = ExtResource("1_ujnqx")
+default_font_size = 9
+HudLabel/base_type = &"Label"
+HudLabel/colors/font_color = Color(0.98, 0.93, 0.82, 1)
+HudLabel/colors/font_outline_color = Color(0.075, 0.094, 0.188, 1)
+HudLabel/constants/outline_size = 2

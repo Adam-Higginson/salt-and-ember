@@ -7,6 +7,9 @@ const TOLERANCE: float = 0.032
 const GOLD: Color = Color("ffd68b")
 const MILK: Color = Color("fff6dc")
 const INK: Color = Color("112131ec")
+## The book face: the hints are sentences.
+const HINT_FONT: Font = preload("res://assets/fonts/book_font.tres")
+const HINT_SIZE: int = 10
 
 var bearing: float = 0.23
 var assisted: bool = false
@@ -59,8 +62,8 @@ func _draw() -> void:
 		hint = "Send the harbour signal     E / X"
 	elif assisted:
 		hint = "Hold E / X to steady the sight, then tap to signal"
-	var font: Font = ThemeDB.fallback_font
-	var width: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var font: Font = HINT_FONT
+	var width: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, HINT_SIZE).x
 	var origin: Vector2 = Vector2((size.x - width) / 2.0, size.y * 0.8)
-	draw_rect(Rect2(origin - Vector2(16, 23), Vector2(width + 32, 34)), INK)
-	draw_string(font, origin, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, MILK)
+	draw_rect(Rect2(origin - Vector2(8, 12), Vector2(width + 16, 17)), INK)
+	draw_string(font, origin, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, HINT_SIZE, MILK)

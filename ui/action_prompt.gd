@@ -38,6 +38,8 @@ var _player: Player3D = null
 
 
 func _ready() -> void:
+	_journal_line.theme_type_variation = &"HudLabel"
+	_journal_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_journal_line)
 	_journal_line.hide()
 	add_child(_fill_bar)
