@@ -24,6 +24,7 @@ static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = nu
 	return {
 		"version": VERSION,
 		"home_steps": home.save() if home != null else [],
+		"home_map": home.discoveries() if home != null else {},
 		"day": time.day if time != null else 1,
 		"morning": time != null and time.is_morning(),
 		"warmth": warmth,
@@ -76,7 +77,7 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 		dialogue: DialogueState = null, pockets: Pockets = null,
 		home: HomeExploration = null) -> void:
 	if home != null:
-		home.restore(data.get("home_steps", []))
+		home.restore(data.get("home_steps", []), data.get("home_map"))
 	var morning: bool = data.get("morning", false)
 	var day: int = data.get("day", 1)
 	var warmth: float = data.get("warmth", 1.0)

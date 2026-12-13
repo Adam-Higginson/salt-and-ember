@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+
 [ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="1_counter"]
 [ext_resource type="Resource" path="res://data/shops/general_store.tres" id="2_shop"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="3_speaker"]
@@ -674,3 +676,8 @@ fit_size = Vector3(3.2, 1.0960, 0.9)
 stretch = true
 stand_ins = [NodePath("../Counter"), NodePath("../ServingBoard"), NodePath("../FrontEdge"), NodePath("../FootRail"), NodePath("../LeftCorner"), NodePath("../RightCorner"), NodePath("../Joinery/Board01"), NodePath("../Joinery/Board02"), NodePath("../Joinery/Board03"), NodePath("../Joinery/Board04"), NodePath("../Joinery/Board05"), NodePath("../Joinery/Board06"), NodePath("../Joinery/Board07"), NodePath("../Joinery/Board08"), NodePath("../Joinery/Board09"), NodePath("../Joinery/Board10"), NodePath("../Joinery/Board11"), NodePath("../Joinery/Board12"), NodePath("../Joinery/Board13"), NodePath("../Joinery/Board14"), NodePath("../Joinery/Board15"), NodePath("../Joinery/PortStile"), NodePath("../Joinery/PortEndPanel"), NodePath("../Joinery/PortSill"), NodePath("../Joinery/PortApron"), NodePath("../Joinery/PortBackPost"), NodePath("../Joinery/PortUpperBand"), NodePath("../Joinery/PortUpperReturn"), NodePath("../Joinery/PortUpperBolt"), NodePath("../Joinery/PortUpperStud"), NodePath("../Joinery/PortLowerBand"), NodePath("../Joinery/PortLowerReturn"), NodePath("../Joinery/PortLowerBolt"), NodePath("../Joinery/PortLowerStud"), NodePath("../Joinery/PortTopPeg"), NodePath("../Joinery/PortBottomPeg"), NodePath("../Joinery/StarboardStile"), NodePath("../Joinery/StarboardEndPanel"), NodePath("../Joinery/StarboardSill"), NodePath("../Joinery/StarboardApron"), NodePath("../Joinery/StarboardBackPost"), NodePath("../Joinery/StarboardUpperBand"), NodePath("../Joinery/StarboardUpperReturn"), NodePath("../Joinery/StarboardUpperBolt"), NodePath("../Joinery/StarboardUpperStud"), NodePath("../Joinery/StarboardLowerBand"), NodePath("../Joinery/StarboardLowerReturn"), NodePath("../Joinery/StarboardLowerBolt"), NodePath("../Joinery/StarboardLowerStud"), NodePath("../Joinery/StarboardTopPeg"), NodePath("../Joinery/StarboardBottomPeg"), NodePath("../Joinery/Loaf"), NodePath("../Joinery/Score1"), NodePath("../Joinery/Score2"), NodePath("../Joinery/Score3")]
 surface = ExtResource("ShopPaint")
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+script = ExtResource("map_landmark")
+picture = 3
+display_name = "General Store"

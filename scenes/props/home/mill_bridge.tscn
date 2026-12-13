@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+
 [ext_resource type="PackedScene" path="res://assets/placeholder/mill/footbridge.glb" id="Model"]
 [ext_resource type="Script" path="res://scripts/islands/mill_bridge.gd" id="Bridge"]
 [ext_resource type="Script" path="res://scripts/props/motes.gd" id="Motes"]
@@ -131,3 +133,7 @@ script = ExtResource("Sound")
 recordings = Array[String](["res://assets/audio/water/brass_tap.ogg"])
 min_gap = 15
 max_gap = 32
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+script = ExtResource("map_landmark")
+picture = 5

@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/quay_joinery.glb" id="Joinery"]
 [ext_resource type="Script" path="res://scripts/islands/cottage_fitting.gd" id="Fit"]
 [ext_resource type="Material" path="res://assets/placeholder/households/lamplit.tres" id="Glass"]
@@ -214,3 +216,7 @@ position = Vector3(-3.202, 2.091, -0.523)
 cast_shadow = 0
 material_override = ExtResource("Glass")
 mesh = SubResource("Casement")
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+script = ExtResource("map_landmark")
+picture = 0

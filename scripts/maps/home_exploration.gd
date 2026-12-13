@@ -1,57 +1,120 @@
 class_name HomeExploration
 extends RefCounted
-## One sample per metre walked, east and south in world space. Keep only the
-## footprints in the save so the ink can follow edits to the island.
+## World metres, east and south. An explored cell keeps the strongest
+## wash seen from any viewpoint, even if the route back is later blocked.
 
 const ORIGIN: Vector2i = Vector2i(-96, -48)
 const SIDE: int = 192
 const RADIUS: int = 11
+const BOUNDS: Rect2i = Rect2i(0, 0, SIDE, SIDE)
 
 var _steps: Dictionary[int, bool] = {}
-var _painted: int = 0
+var _places: Dictionary[String, int] = {}
 var _wash: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
+var _last_page: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
 
 
 static func point(world: Vector3) -> Vector2:
 	return Vector2(world.x, world.z) - Vector2(ORIGIN)
 
 
-func visit(world: Vector3) -> void:
+func visit(world: Vector3, survey: HomeSurvey = null) -> void:
 	var cell: Vector2i = Vector2i(point(world).round())
-	if Rect2i(0, 0, SIDE, SIDE).has_point(cell):
-		_steps[cell.y * SIDE + cell.x] = true
+	var index: int = cell.y * SIDE + cell.x
+	if not BOUNDS.has_point(cell) or _steps.has(index):
+		return
+	_steps[index] = true
+	_paint(cell, world.y + 1.5, survey)
 
 
 func reset() -> void:
 	_steps.clear()
-	_painted = 0
+	_places.clear()
 	_wash.fill(Color.BLACK)
+	_last_page.fill(Color.BLACK)
 
 
 func save() -> Array[int]:
 	return _steps.keys()
 
 
-func restore(saved: Variant) -> void:
+func discoveries() -> Dictionary:
+	return {
+		"ink": Marshalls.raw_to_base64(_wash.get_data()),
+		"places": _places.duplicate(),
+	}
+
+
+func restore(saved: Variant, details: Variant = null) -> void:
 	reset()
 	if saved is Array:
 		for value: Variant in saved:
 			if (value is float or value is int) and value >= 0 and value < SIDE * SIDE:
 				var index: float = value
 				_steps[int(index)] = true
+	if details is Dictionary:
+		var data: Dictionary = details
+		var ink: String = str(data.get("ink", ""))
+		if ink.length() == SIDE * SIDE * 4 / 3:
+			var bytes: PackedByteArray = Marshalls.base64_to_raw(ink)
+			if bytes.size() == SIDE * SIDE:
+				_wash.set_data(SIDE, SIDE, false, Image.FORMAT_R8, bytes)
+				_last_page.copy_from(_wash)
+				_restore_places(data.get("places", {}))
+				return
+	for index: int in _steps:
+		_paint(Vector2i(index % SIDE, floori(float(index) / SIDE)), 0.0, null)
 
 
-## Soft edge to the wash. Overlapping steps take the strongest ink.
+func knowledge(mark: MapLandmark) -> int:
+	return _places.get(mark.key(), 0)
+
+
+func discover(mark: MapLandmark, level: int) -> void:
+	_places[mark.key()] = maxi(level, knowledge(mark))
+
+
 func wash() -> Image:
-	# Dictionary keys keep insertion order. Only paint the new part of the walk.
-	var steps: Array[int] = _steps.keys()
-	for i: int in range(_painted, steps.size()):
-		var index: int = steps[i]
-		var centre: Vector2i = Vector2i(index % SIDE, floori(float(index) / SIDE))
-		for y: int in range(maxi(0, centre.y - RADIUS), mini(SIDE, centre.y + RADIUS + 1)):
-			for x: int in range(maxi(0, centre.x - RADIUS), mini(SIDE, centre.x + RADIUS + 1)):
-				var strength: float = (RADIUS - centre.distance_to(Vector2i(x, y))) / 4.0
-				if strength > _wash.get_pixel(x, y).r:
-					_wash.set_pixel(x, y, Color(minf(strength, 1.0), 0, 0))
-	_painted = steps.size()
 	return _wash
+
+
+## Keep old ink steady while the latest discoveries spread across the page.
+func turn_page() -> Image:
+	var previous: Image = _last_page
+	_last_page = _wash.duplicate()
+	return previous
+
+
+func _restore_places(saved: Variant) -> void:
+	if saved is Dictionary:
+		var entries: Dictionary = saved
+		for key: Variant in entries:
+			var value: Variant = entries[key]
+			if key is String and value in [1, 2]:
+				var level: float = value
+				_places[str(key)] = int(level)
+
+
+func _paint(centre: Vector2i, eye: float, survey: HomeSurvey) -> void:
+	for y: int in range(maxi(0, centre.y - RADIUS), mini(SIDE, centre.y + RADIUS + 1)):
+		for x: int in range(maxi(0, centre.x - RADIUS), mini(SIDE, centre.x + RADIUS + 1)):
+			var cell: Vector2i = Vector2i(x, y)
+			var strength: float = (RADIUS - centre.distance_to(cell)) / 4.0
+			if minf(strength, 1.0) <= _wash.get_pixelv(cell).r:
+				continue
+			if survey != null and not _above_horizon(centre, cell, eye, survey):
+				continue
+			_wash.set_pixelv(cell, Color(minf(strength, 1.0), 0, 0))
+
+
+# The first ridge is visible. Ground behind it must clear that ridge to show.
+func _above_horizon(start: Vector2i, end: Vector2i, eye: float, survey: HomeSurvey) -> bool:
+	var delta: Vector2i = (end - start).abs()
+	var steps: int = maxi(delta.x, delta.y)
+	var target: float = maxf(0.0, survey.height(end)) + 0.45
+	for i: int in range(1, steps):
+		var t: float = float(i) / steps
+		var cell: Vector2i = Vector2i(Vector2(start).lerp(Vector2(end), t).round())
+		if survey.height(cell) > lerpf(eye, target, t) + 0.25:
+			return false
+	return true

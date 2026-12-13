@@ -119,6 +119,7 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 @export var boarding_seconds: float = 1.8
 
 ## Where it's up to.
+var survey: HomeSurvey
 var phase: Phase = Phase.ROWING
 ## Whether this run walks the island first: there's a title, and
 ## [member walk_after_title]. Decided when the scene starts.
@@ -158,6 +159,7 @@ func _ready() -> void:
 	if not walks:
 		_stand_down()
 		return
+	survey = HomeSurvey.new(GroundSnap.terrain_in(get_tree()))
 	_stand_ready()
 	if view_talk == OPENING_FILM:
 		# Wait for the island's paths and clearings to register before first draw.
@@ -214,7 +216,8 @@ func _physics_process(delta: float) -> void:
 		if _hold_is_over():
 			_end_the_hold()
 	if not _holding and player.controls_enabled and player.is_on_floor():
-		Game.home_exploration.visit(player.global_position)
+		if survey != null:
+			survey.observe(player, Game.home_exploration, delta)
 	if player.global_position.y < fall_below:
 		Island.stand_at(player, stand)
 	# The walking lantern takes over once the view's let go, so the change
