@@ -867,11 +867,38 @@ if NATIVE_NECK and bridge:
     groups = m_body.vertex_groups
     inverse = world.inverted()
     rim = [(at[v.index].copy(), list(v[deform].items())) for v in ring]
-    paint = min((f for f in bm.faces if (abs(mids[f.index].z - section) < 0.02
-                 and (mids[f.index] - centre).length < 0.105)
-                 or (HIGH_COLLAR and f.index in skin and abs(mids[f.index].z - m_mid.z) < 0.035)),
-                key=lambda f: np.linalg.norm(paint_of(f) - SKIN_REF))
-    swatch = sum((loop[uv0].uv for loop in paint.loops), Vector((0, 0))) / len(paint.loops)
+    # Unwrap the new throat as a strip. Its bottom row inherits the actual
+    # collar edge around the neck, including the shadow on the far side.
+    # Fade into the same cheek tone the face bake uses at the jaw.
+    edge = []
+    for v in ring:
+        colours = [paint_at(*loop[uv0].uv) for loop in v.link_loops
+                   if loop.face.index not in skin]
+        shade = np.median(colours, axis=0) if colours else SKIN_REF
+        edge.append(shade if skin_paint(*shade) else SKIN_REF)
+    # Space the samples by arc length so dense seams don't stretch the paint.
+    arc = np.cumsum([0.0] + [(ring[i].co - ring[i - 1].co).length for i in range(len(ring))])
+    arc /= arc[-1]
+    width, height = 256, 64
+    around = np.arange(width) / width
+    colours = np.array([edge[-1]] + edge)
+    row = np.stack([np.interp(around, arc, channel) for channel in colours.T], axis=1)
+    ramp = np.ones((height, width, 4), dtype=np.float32)
+    for y in range(height):
+        t = smooth(0.0, 0.76, y / (height - 1))
+        ramp[y, :, :3] = (1 - t) * row + t * SKIN_REF
+    strip = bpy.data.images.new("Throat", width, height, alpha=False)
+    strip.pixels.foreach_set(ramp.ravel())
+    strip.pack()
+    throat_material = bpy.data.materials.new("Throat")
+    throat_material.use_nodes = True
+    tree = throat_material.node_tree
+    texture = tree.nodes.new("ShaderNodeTexImage")
+    texture.image = strip
+    shader = next(node for node in tree.nodes if node.type == "BSDF_PRINCIPLED")
+    tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    throat_slot = len(m_body.data.materials)
+    m_body.data.materials.append(throat_material)
     lower = ring
     for step in range(1, 7):
         t = step / 6.0
@@ -896,8 +923,12 @@ if NATIVE_NECK and bridge:
         for i in range(len(upper)):
             f = bm.faces.new((lower[i-1], lower[i], upper[i], upper[i-1]))
             f.smooth = True
+            f.material_index = throat_slot
             for loop in f.loops:
-                loop[uv0].uv = swatch
+                right = loop.vert in (lower[i], upper[i])
+                level = step if loop.vert in (upper[i-1], upper[i]) else step - 1
+                loop[uv0].uv = (arc[i + int(right)] + 0.5 / width,
+                                (0.5 + (height - 1) * level / 6.0) / height)
         lower = upper
 elif NATIVE_NECK:
     # Ease the body's upper neck into the jaw. UV splits at the same position
@@ -971,7 +1002,8 @@ scraps = [f for group in members.values() if len(group) < 80
 bmesh.ops.delete(bm, geom=scraps, context="FACES")
 # The hair was a skin over the old head. The new head is smaller, so its underside shows: give it one.
 bm.faces.ensure_lookup_table()
-hair_faces = [f for f in bm.faces if (world @ f.calc_center_median()).z > head_z + 0.01]
+hair_faces = [f for f in bm.faces if (world @ f.calc_center_median()).z > head_z + 0.01
+              and not (NATIVE_NECK and bridge and f.material_index == throat_slot)]
 # The hair's colour in shadow, for the scalp under it.
 shades = []
 for f in hair_faces:
