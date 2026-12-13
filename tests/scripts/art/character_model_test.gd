@@ -824,6 +824,38 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 	return bent
 
 
+func test_running_reversal_keeps_its_stride_through_zero_speed() -> void:
+	var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+	stride.advance(0.02, Vector3.FORWARD * 5.0, Vector3.FORWARD, 0.0, 3.0)
+	stride.advance(0.02, Vector3.ZERO, Vector3.BACK, -2.8, 3.0)
+	assert_bool(stride.pivoting()).is_true()
+	stride.advance(0.06, Vector3.BACK * 2.0, Vector3.BACK, -0.5, 3.0)
+	assert_bool(stride.pivoting()).is_true()
+	stride.advance(0.15, Vector3.BACK * 5.0, Vector3.BACK, 0.0, 3.0)
+	assert_bool(stride.pivoting()).is_false()
+
+
+func test_stopping_only_brakes_once_and_a_reset_clears_momentum() -> void:
+	var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+	stride.advance(0.02, Vector3.RIGHT * 4.0, Vector3.RIGHT, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.PUSH)
+	stride.advance(0.02, Vector3.RIGHT * 3.5, Vector3.ZERO, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.BRAKE)
+	stride.advance(0.25, Vector3.ZERO, Vector3.ZERO, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.NONE)
+	stride.advance(0.02, Vector3.LEFT * 4.0, Vector3.LEFT, 0.0, 3.0)
+	stride.reset()
+	stride.advance(0.02, Vector3.ZERO, Vector3.ZERO, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.NONE)
+
+
+func test_a_running_landing_resumes_the_stride_without_a_second_push() -> void:
+	var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+	stride.reset(true)
+	stride.advance(0.016, Vector3.FORWARD * 4.0, Vector3.FORWARD, 0.0, 3.0)
+	assert_int(stride.kind).is_equal(CharacterModel.StrideChange.Kind.NONE)
+
+
 # --- Turning the head ------------------------------------------------------
 
 
