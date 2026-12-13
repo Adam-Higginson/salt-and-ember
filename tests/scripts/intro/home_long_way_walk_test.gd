@@ -76,6 +76,31 @@ func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
 			return
 
 
+# The editor handles cut inside this bend. Follow the dressed steps themselves
+# and skim the low side where the terrain drops below their ends.
+func test_the_jetty_stair_bend_is_walkable_across_its_width() -> void:
+	var path: IslandPath = _world.find_child("JettyToSummit", true, false) as IslandPath
+	var stairs: Curve3D = Curve3D.new()
+	for at: Vector3 in path.line().points:
+		stairs.add_point(at)
+	for offset: float in [0.0, -0.75, 0.90]:
+		var start: Vector3 = stairs.sample_baked(40.0) + Vector3.UP * 0.24
+		var player: Player3D = place_player_3d(_runner, start)
+		player.reset_motion()
+		await physics_ticks(_runner, 20)
+		_runner.simulate_action_press("sprint")
+		for metre: int in range(41, 49):
+			var along: Vector3 = stairs.sample_baked(metre + 0.1) - stairs.sample_baked(metre - 0.1)
+			var goal: Vector3 = stairs.sample_baked(metre) + along.cross(Vector3.UP).normalized() * offset
+			var reached: bool = await walk_to_3d(_runner, player, goal, 60, 0.38)
+			if not reached:
+				_runner.simulate_action_release("sprint")
+				assert_bool(reached).override_failure_message("Stuck %s m along the steps at offset %s, %s" % [
+						metre, offset, player.global_position]).is_true()
+				return
+		_runner.simulate_action_release("sprint")
+
+
 func test_every_mark_the_quest_leans_to_is_in_the_scene() -> void:
 	var quest: Quest = Game.quests.find(&"home_long_way")
 	for stage: QuestStage in quest.stages:

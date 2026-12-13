@@ -501,7 +501,10 @@ func _update_lift(delta: float) -> void:
 # rising only turns a view over the shoulder into one from the ceiling.
 func _lift_goal() -> float:
 	var needed: float = minf(_arm.spring_length, lift_comfort)
-	if _arm.shape == null or needed <= 0.0 or _clear_length(0.0) >= needed:
+	if _arm.shape == null or needed <= 0.0:
+		return 0.0
+	var level: float = _clear_length(0.0)
+	if level >= needed and not _hides_player(0.0, level):
 		return 0.0
 	if _is_roofed():
 		return -1.0
@@ -509,11 +512,29 @@ func _lift_goal() -> float:
 	# looking down with a wall behind can't roll the camera over the top.
 	var room: float = minf(LIFT_MAX_DEGREES, rad_to_deg(pitch) - PITCH_MIN_DEGREES)
 	var steps: int = maxi(floori(room / LIFT_STEP_DEGREES), 0)
-	var lengths: Array[float] = [_clear_length(0.0)]
+	var lengths: Array[float] = [level]
 	for i: int in range(1, steps + 1):
-		lengths.append(_clear_length(deg_to_rad(LIFT_STEP_DEGREES * i)))
-	var step: int = first_clear(lengths, needed, LIFT_WORTH)
+		var angle: float = deg_to_rad(LIFT_STEP_DEGREES * i)
+		var reach: float = _clear_length(angle)
+		if reach >= needed and not _hides_player(angle, reach):
+			return angle
+		lengths.append(reach)
+	var step: int = first_clear(lengths, INF, LIFT_WORTH)
 	return deg_to_rad(LIFT_STEP_DEGREES * step) if step > 0 else -1.0
+
+
+# A low bank can hide the torso even when the arm clears it at head height.
+func _hides_player(lifted: float, reach: float) -> bool:
+	var walker: Player3D = _target as Player3D
+	if walker == null or not walker.controls_enabled or not is_instance_valid(walker.shore):
+		return false
+	var along: Vector3 = (_pitch.global_basis * Basis(Vector3.RIGHT, -lifted)) * Vector3.BACK
+	var unseen: Array[RID] = _people.duplicate()
+	unseen.append(walker.get_rid())
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			walker.global_position + Vector3.UP * 0.42, global_position + along * reach,
+			_arm.collision_mask, unseen)
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 # Whether there's a ceiling or a roof close over the player's head.

@@ -34,6 +34,14 @@ func _line_points() -> Array[Vector3]:
 			Vector3(26, HEIGHT, 18)]
 
 
+func test_steps_above_unfitted_ground_do_not_make_a_bridge() -> void:
+	new_test_terrain(HEIGHT)
+	var path: IslandPath = _path("Floating", 4, [
+			Vector3(10, HEIGHT + 0.4, 10), Vector3(15, HEIGHT + 2.4, 10)])
+	assert_bool(path.line().steps.is_empty()).is_false()
+	assert_object(path.get_node_or_null("StepSupport")).is_null()
+
+
 func test_the_same_seed_lays_the_same_stones() -> void:
 	new_test_terrain(HEIGHT)
 	var one: PackedVector3Array = _stones(_path("A", 4, _line_points()))
