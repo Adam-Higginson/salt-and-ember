@@ -85,6 +85,7 @@ const USAGE: Dictionary[StringName, String] = {
 			+ "determined, worried, pleading, effort, tired, asleep, pleased; or for his "
 			+ "glass: fogged, clear, streaked, dry, cracked, mended)",
 	&"who_are_you": "@who_are_you (asks a boy or a girl, and waits for the answer)",
+	&"new_voyage": "@new_voyage (start on the home island, leaving the save intact)",
 	&"continue_voyage": "@continue_voyage (the title chose to carry on the saved voyage)",
 	&"open": "@open (the chest being opened swings open, with you stepping up to it)",
 	&"hold_up": "@hold_up (you turn round and hold up what was in the chest), or "
@@ -174,7 +175,7 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return args.size() == 1 and ["on", "off"].has(args[0])
 		&"hold_up":
 			return args.size() <= 1
-		&"lightning", &"title_drop", &"who_are_you", &"continue_voyage", &"open", &"put_away":
+		&"lightning", &"title_drop", &"who_are_you", &"continue_voyage", &"new_voyage", &"open", &"put_away":
 			return args.is_empty()
 		&"look":
 			return args.size() == 2 and LanternFace.knows(args[1])

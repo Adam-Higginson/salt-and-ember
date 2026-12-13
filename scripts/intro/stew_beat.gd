@@ -108,6 +108,7 @@ var phase: Phase = Phase.WAITING:
 
 var _phase: Phase = Phase.WAITING
 var _wired: bool = false
+var _set_aside: Array[ItemInstance] = []
 
 
 func _ready() -> void:
@@ -154,6 +155,12 @@ func has_everything() -> bool:
 func enter() -> void:
 	if _phase != Phase.READY:
 		return
+	# Unload the basket before borrowing the knife. Even a full toolbar
+	# leaves space for both cooking steps. Keep each actual job item.
+	for item: ItemInstance in player.toolbar.get_items():
+		if item.item.id not in [&"herring", &"thyme", &"parsley"]:
+			_set_aside.append(item)
+	empty_hands()
 	_set_phase(Phase.HAND_OVER)
 	player.controls_enabled = false
 	await _cover()
@@ -208,6 +215,9 @@ func finish() -> void:
 		return
 	Game.dialogue.set_flag(STEW_FLAG)
 	empty_hands()
+	for item: ItemInstance in _set_aside:
+		player.toolbar.add(item)
+	_set_aside.clear()
 	player.controls_enabled = false
 	await _cover()
 	kitchen_twin.set_present(false)

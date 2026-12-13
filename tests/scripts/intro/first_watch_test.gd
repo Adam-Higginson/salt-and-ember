@@ -49,6 +49,15 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
 	await physics_ticks(runner, 3)
 	assert_str(entry.text).contains("Nell")
+	await press(runner, "journal")
+	var view: BookView = BookView.find(world.walk.player)
+	assert_bool(view.is_open()).is_true()
+	assert_str(view.reading.left_page().lines[0]).is_equal(entry.text)
+	assert_bool(note.visible).is_false()
+	assert_bool(Game.dialogue.is_set(RecipeBook.OWNED_FLAG)).is_false()
+	await press(runner, "journal")
+	assert_bool(view.is_open()).is_false()
+	assert_bool(world.walk.player.controls_enabled).is_true()
 
 
 func test_bench_holds_until_a_separate_stand_press() -> void:
@@ -191,6 +200,10 @@ func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 		BeatStarter.prepare(preset, stub, state, book)
 		assert_bool(book.is_active(goals[id])).override_failure_message(id).is_true()
 		assert_object(Watch.next_quest(book)).is_same(book.find(goals[id]))
+		var journal: Book = Watch.island_journal(book)
+		assert_str(journal.pages[0].heading).is_equal(book.find(goals[id]).title)
+		for page: BookPage in journal.pages:
+			assert_bool(BookView.fits(page)).override_failure_message(page.heading).is_true()
 
 
 func _moment(id: StringName) -> HomeWaters:

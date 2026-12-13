@@ -48,7 +48,12 @@
 # old save until you next sleep in your bunk, which replaces it.
 ~ voyage_menu
 - Continue your voyage -> carry_on
-- Start a new voyage -> who_are_you
+- Start a new voyage -> start_again
+
+~ start_again
+@fade out 0.6
+@new_voyage
+-> END
 
 # A saved voyage: he turns from her name to the lit windows, pleased to see
 # you. Then to black, and the Opening loads the voyage and shows which day it is.

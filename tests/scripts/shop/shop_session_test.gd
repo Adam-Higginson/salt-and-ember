@@ -57,18 +57,19 @@ func test_the_refusal_says_how_short_you_are() -> void:
 	assert_str(words).is_equal("A coin short for the Lamp Oil.")
 
 
-func test_limited_stock_runs_out() -> void:
-	_pockets.earn(20)
-
-	for i: int in 3:
-		assert_int(_session.buy(&"loaf")).is_equal(ShopSession.Result.BOUGHT)
-	var fourth: ShopSession.Result = _session.buy(&"loaf")
-
-	assert_int(fourth).is_equal(ShopSession.Result.SOLD_OUT)
-	assert_int(_pockets.coins).is_equal(14)
-	var loaf: ShopSession.Offer = _offer(&"loaf")
-	assert_bool(loaf.sold_out()).is_true()
-	assert_bool(loaf.affordable).is_false()
+func test_bread_and_spice_leave_enough_for_oil_in_either_order() -> void:
+	for first: StringName in [&"loaf", &"spice_packet"]:
+		_dialogue.reset()
+		_dialogue.set_flag(&"home_spice_seen")
+		_pockets.earn(7)
+		var second: StringName = &"loaf" if first == &"spice_packet" else &"spice_packet"
+		for item: StringName in [first, second]:
+			assert_int(_session.buy(item)).is_equal(ShopSession.Result.BOUGHT)
+			assert_int(_session.buy(item)).is_equal(ShopSession.Result.SOLD_OUT)
+			assert_bool(_offer(item).affordable).is_false()
+		assert_int(_pockets.coins).is_equal(3)
+		assert_int(_session.buy(&"lamp_oil")).is_equal(ShopSession.Result.BOUGHT)
+		assert_int(_pockets.coins).is_equal(0)
 
 
 func test_unlimited_stock_never_runs_out() -> void:
@@ -131,8 +132,7 @@ func test_a_purchase_survives_a_save_and_a_restore() -> void:
 	assert_int(later.sold(&"loaf")).is_equal(1)
 	assert_int(later.sold(&"lamp_oil")).is_equal(1)
 	assert_bool(dialogue.is_set(&"home_oil")).is_true()
-	# What was sold stays sold: two loaves are left of three.
-	assert_int(_find(later, &"loaf").left).is_equal(2)
+	assert_bool(_find(later, &"loaf").sold_out()).is_true()
 	later.close()
 
 

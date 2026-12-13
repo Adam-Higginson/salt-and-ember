@@ -59,7 +59,45 @@ static func next_quest(book: QuestBook) -> Quest:
 	return null
 
 
+## Rebuild from the same stage as the note. Only show other work the
+## player has discovered. The ship has its own book and recipes later.
+static func island_journal(book: QuestBook) -> Book:
+	var pages: Book = Book.new()
+	pages.title = "Journal"
+	var lead: Quest = next_quest(book)
+	var quests: Array[Quest] = book.all().duplicate()
+	if lead != null:
+		quests.erase(lead)
+		quests.push_front(lead)
+	for quest: Quest in quests:
+		if not String(quest.id).begins_with("home_") or not book.is_started(quest.id):
+			continue
+		if quest.id == &"home_errand" and book.is_active(&"home_sail"):
+			continue
+		var stage: QuestStage = book.current_stage(quest.id)
+		var lines: PackedStringArray = []
+		if stage == null:
+			lines.append("Complete")
+		elif quest.id == &"home_errand" and stage.id == &"sundown" \
+				and book.is_active(&"home_chain_round"):
+			continue
+		elif not stage.journal.is_empty():
+			lines.append(stage.journal)
+		if not quest.journal.is_empty() and not lines.has(quest.journal):
+			lines.append(quest.journal)
+		if not lines.is_empty():
+			pages.pages.append(BookPage.make(quest.title, lines))
+	return pages
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"journal") and _walk != null and _walk.player != null \
+			and _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
+			and _walk.player.controls_enabled and Game.quests.is_started(&"home_errand"):
+		var view: BookView = BookView.find(_walk.player)
+		if view != null and view.open(island_journal(Game.quests), _walk.player):
+			get_viewport().set_input_as_handled()
+		return
 	var keyboard: bool = event is InputEventKey and (event as InputEventKey).keycode == KEY_M
 	var stick: bool = event is InputEventJoypadButton and (
 			event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK
