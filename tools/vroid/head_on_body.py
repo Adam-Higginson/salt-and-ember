@@ -737,10 +737,11 @@ if NATIVE_NECK:
         if p.z < high and (distance < radius * 1.65 or p.z < head_z - 0.015 or
                            (not BEARDED and abs(p.x - axis.x) < 0.065 and p.y < axis.y)):
             skin.discard(i)
-        elif not BEARDED and head_z - 0.015 < p.z < m_mid.z - 0.04 and abs(p.x - axis.x) < 0.065 and p.y < axis.y - radius:
+        elif (not BEARDED and head_z - 0.015 < p.z < m_mid.z - 0.04
+              and abs(p.x - axis.x) < 0.065 and p.y < axis.y - radius):
             skin.add(i)
-        if BARE_SCALP and p.z > m_mid.z and abs(p.x - m_mid.x) < 0.091 and p.y < m_mid.y + 0.21:
-            if skin_paint(*paint_of(bm.faces[i])) or abs(p.x - m_mid.x) < 0.076:
+        if BARE_SCALP and p.z > m_mid.z - 0.016 and abs(p.x - m_mid.x) < 0.091 and p.y < m_mid.y + 0.23:
+            if skin_paint(*paint_of(bm.faces[i])) or abs(p.x - m_mid.x) < 0.082:
                 skin.add(i)
     if len(samples) >= 6:
         SKIN_REF = 0.3 * SKIN_REF + 0.7 * np.percentile(samples, 80, axis=0)
@@ -1279,15 +1280,17 @@ skull_middle = Vector((0.0, front_now + 0.1 * scale, eyes_now + 0.03 * scale))
 tucked = 0
 face_layers = [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]
 if BARE_SCALP:
-    # The side hair contains ears. Keep the expressive face's ears under it
-    # on every expression rather than showing a second pair above the beard.
-    for v in face.data.vertices:
-        side = abs(v.co.x - m_mid.x)
-        depth = v.co.y - front_now
-        cover = smooth(0.058, 0.084, side) * smooth(0.046, 0.084, depth)
-        if cover > 0:
-            for layer in face_layers:
-                layer[v.index].co.x *= 1.0 - 0.32 * cover
+    # The face and cranium share a seam. Apply the same deformation on both
+    # sides and fade it out above the ears, clear of the exposed temples.
+    for layers in (face_layers, [neck.data.vertices]):
+        for v in layers[-1]:
+            side = abs(v.co.x - m_mid.x)
+            depth = v.co.y - front_now
+            cover = smooth(0.068, 0.092, side) * smooth(0.056, 0.092, depth)
+            cover *= 1.0 - smooth(eyes_now - 0.006, eyes_now + 0.018, v.co.z)
+            if cover > 0:
+                for layer in layers:
+                    layer[v.index].co.x *= 1.0 - 0.21 * cover
 for v in face.data.vertices:
     covered_here = under_hair(v.co, eyes_now, front_now)
     if covered_here <= 0.0:
