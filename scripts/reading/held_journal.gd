@@ -12,6 +12,8 @@ var _book: Node3D
 var _rig: CameraRig
 var _shot: Marker3D
 var _leaves: Array[SubViewport] = []
+var _next_leaves: Array[SubViewport] = []
+var _paper_faces: Array[ShaderMaterial] = []
 var _fold: MeshInstance3D
 var _turning: Tween
 var _index: int = -1
@@ -52,6 +54,7 @@ func _ready() -> void:
 	for side: int in [-1, 1]:
 		_binding(side)
 		_leaves.append(_sheet(side))
+		_next_leaves.append(_ink(null, 0))
 	_fold = _paper(1)
 	_fold.visible = false
 	_lift = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -120,29 +123,29 @@ func show_spread(reading: BookReading) -> void:
 	var right: bool = next > _index
 	var moving: int = 1 if right else 0
 	var back: int = 1 - moving
-	var old: SubViewport = _leaves[moving]
 	var pages: Array[BookPage] = [reading.left_page(), reading.right_page()]
 	if _index >= 0:
-		# Four faces are visible through a turn. Keep the old lower page
-		# and redraw only the newly exposed page and the turning sheet.
-		var extra: SubViewport = _ink(pages[back], next + back + 1)
+		# The viewport draws after this frame. Keep the already printed front
+		# on the fold while both new pages draw underneath it.
+		for i: int in 2:
+			_paint(_next_leaves[i], pages[i], next + i + 1)
 		_turning = create_tween()
 		var material: ShaderMaterial = _fold.material_override as ShaderMaterial
 		material.set_shader_parameter("side", 1.0 if right else -1.0)
-		material.set_shader_parameter("reverse_ink", extra.get_texture())
+		material.set_shader_parameter("ink", _leaves[moving].get_texture())
+		material.set_shader_parameter("reverse_ink", _next_leaves[back].get_texture())
+		_paper_faces[moving].set_shader_parameter("ink", _next_leaves[moving].get_texture())
 		_fold.position.z = 0.009
 		_fold.visible = true
-		# Keep the front ink while the page beneath it changes.
-		var top: SubViewport = _ink((old.get_child(0) as Leaf).page, _index + moving + 1)
-		material.set_shader_parameter("ink", top.get_texture())
 		material.set_shader_parameter("turn", 0.0)
-		_paint(old, pages[moving], next + moving + 1)
 		_turning.tween_method(_curl, 0.0, 1.0, 0.42).set_trans(Tween.TRANS_SINE)
 		_turning.tween_callback(func() -> void:
-			_paint(_leaves[back], pages[back], next + back + 1)
+			# The landing page and the back of the fold must share the same ink.
+			_paper_faces[back].set_shader_parameter("ink", _next_leaves[back].get_texture())
 			_fold.visible = false
-			top.queue_free()
-			extra.queue_free())
+			var previous: Array[SubViewport] = _leaves
+			_leaves = _next_leaves
+			_next_leaves = previous)
 	else:
 		for i: int in 2:
 			_paint(_leaves[i], pages[i], i + 1)
@@ -180,6 +183,7 @@ func _sheet(side: int) -> SubViewport:
 	var sheet: SubViewport = _ink(null, 0)
 	var paper: MeshInstance3D = _paper(side)
 	var material: ShaderMaterial = paper.material_override as ShaderMaterial
+	_paper_faces.append(material)
 	material.set_shader_parameter("ink", sheet.get_texture())
 	return sheet
 
