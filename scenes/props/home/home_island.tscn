@@ -236,9 +236,6 @@ transform = Transform3D(-11.496055, 0, 6.1394506, 0, 10.86061, 0, -6.1394506, 0,
 [node name="TreeWindbent_04" parent="Objects/Trees" unique_id=535786891 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-10.859332, 0, 3.5315776, 0, 9.929701, 0, -3.5315776, 0, -10.859332, -41, 23.405289, 68)
 
-[node name="TreeWindbent_05" parent="Objects/Trees" unique_id=283067366 instance=ExtResource("7_34v4g")]
-transform = Transform3D(-9.268038, 0, 4.6040406, 0, 8.998791, 0, -4.6040406, 0, -9.268038, 38, 16.216965, 47)
-
 [node name="TreeWindbent_06" parent="Objects/Trees" unique_id=1776953688 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-7.8544745, 0, 3.3354259, 0, 7.757579, 0, -3.3354259, 0, -7.8544745, -35, 13.95985, 39)
 

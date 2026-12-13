@@ -937,7 +937,7 @@ paint_from = 12.0
 
 [node name="GardenDrift" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("sources")]
 script = ExtResource("13_drift")
-sources = [NodePath("../Island/VillageDressing/Flowers/DaisyWest"), NodePath("../Island/VillageDressing/Flowers/FoxgloveWest"), NodePath("../Island/Objects/Trees/TwistedTree2_01"), NodePath("../Island/Objects/Trees/TreeWindbent_05"), NodePath("../Island/Objects/Trees/CommonTree5_04")]
+sources = [NodePath("../Island/VillageDressing/Flowers/DaisyWest"), NodePath("../Island/VillageDressing/Flowers/FoxgloveWest"), NodePath("../Island/Objects/Trees/TwistedTree2_01"), NodePath("../Island/Objects/Trees/CommonTree5_04")]
 
 [node name="WindStreaks" type="Node3D" parent="." unique_id=352418752 groups=["props"]]
 script = ExtResource("90_wind_streaks")

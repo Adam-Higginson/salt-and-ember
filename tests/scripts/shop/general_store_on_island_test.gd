@@ -140,6 +140,14 @@ func test_the_store_is_clear_of_the_evenings_other_places() -> void:
 					"the store is %.1f m from the mark %s" % [near, mark.name]).is_greater(1.0)
 
 
+func test_the_receipt_and_garland_follow_the_store() -> void:
+	var shop: Node3D = _world.get_node(^"GeneralStore") as Node3D
+	var prep: Node = _world.find_child("HomePreparations", true, false)
+	for helper: String in ["Tess", "Fern"]:
+		var props: Node3D = prep.get_node(NodePath(helper)) as Node3D
+		assert_bool(props.global_transform.is_equal_approx(shop.global_transform)).is_true()
+
+
 func test_the_store_does_not_touch_the_jetty_cottage() -> void:
 	var cottage: Node3D = _world.find_child("JettyCottage", true, false) as Node3D
 	var nearest: float = INF
