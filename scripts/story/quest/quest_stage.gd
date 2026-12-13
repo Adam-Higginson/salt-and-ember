@@ -27,7 +27,9 @@ extends Resource
 ## What the lantern says if you dawdle here: a moment in the quest's remarks
 ## file. Empty says nothing.
 @export var nudge: StringName = &""
-## What the journal says about this stage, one line.
+## A short on-screen reminder. If empty the stage uses its journal entry.
+@export var objective: String = ""
+## What the player writes while this stage is current.
 @export_multiline var journal: String = ""
 
 

@@ -2,6 +2,7 @@ extends GameTestSuite
 ## Exercise the actual island, including the F3 shortcut and both performances.
 
 const Watch = preload("res://scripts/intro/first_watch.gd")
+const Hands = preload("res://scripts/intro/helping_hands.gd")
 
 var _saved: Dictionary
 
@@ -49,6 +50,21 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
 	await physics_ticks(runner, 3)
 	assert_str(entry.text).contains("Nell")
+	await press(runner, "journal")
+	var view: BookView = BookView.find(world.walk.player)
+	assert_bool(view.is_open()).is_true()
+	var inventory: InventoryScreen = InventoryScreen.find(world.walk.player)
+	assert_bool(inventory.can_open()).is_false()
+	assert_str(view.reading.left_page().lines[0]).contains("Nell")
+	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
+	assert_bool(view.reading.left_page().handwritten).is_true()
+	assert_bool(note.visible).is_false()
+	assert_bool(Game.dialogue.is_set(RecipeBook.OWNED_FLAG)).is_false()
+	await press(runner, "journal")
+	assert_bool(view.is_open()).is_false()
+	assert_bool(world.walk.player.controls_enabled).is_true()
+	await physics_ticks(runner, 40)
+	assert_bool(inventory.can_open()).is_true()
 
 
 func test_bench_holds_until_a_separate_stand_press() -> void:
@@ -104,10 +120,14 @@ func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
 	_choose(&"nell", 0)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_company")
+	var supper: String = Game.quests.find(&"home_errand").title
+	for page: BookPage in Watch.island_journal(Game.quests, Game.dialogue).pages:
+		assert_str(page.heading).is_not_equal(supper)
 	Game.dialogue.set_flag(&"home_helped")
 	Game.dialogue.set_flag(&"home_welcome")
 	_choose(&"nell", 0)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_errand")
+	assert_str(Watch.island_journal(Game.quests, Game.dialogue).pages[0].heading).is_equal(supper)
 	_choose(&"twin", 0)
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
 	Game.quests.quietly(func() -> void: _choose(&"fisherman", 0))
@@ -120,6 +140,71 @@ func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_landing")
 	Game.dialogue.restore(saved)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_chain_round")
+
+
+func test_nells_directions_only_show_unfinished_visits_after_restoring() -> void:
+	var state: DialogueState = DialogueState.new()
+	var book: QuestBook = QuestBook.load_default(state)
+	book.tree = null
+	var saved: Dictionary = {"home_first_watch": 1, "quest.home_errand.started": 1,
+			"find_hideout_spyglass": 1}
+	state.restore(saved)
+	assert_str(_directions(Watch.island_journal(book, state))).is_empty()
+	saved["home_notice"] = 1
+	for mask: int in 32:
+		var flags: Dictionary = saved.duplicate()
+		var done: int = 0
+		for job: int in range(1, Hands.DONE.size()):
+			if mask & (1 << (job - 1)):
+				flags[Hands.DONE[job]] = 1
+				done += 1
+		flags["home_helped"] = int(done >= 1)
+		flags["home_welcome"] = int(done >= 2)
+		state.restore(flags)
+		var journal: Book = Watch.island_journal(book, state)
+		var visits: String = _directions(journal)
+		for job: int in range(1, Hands.DONE.size()):
+			var person: String = String(Hands.PEOPLE[job]).capitalize()
+			assert_bool(visits.contains(person)).is_equal(not state.is_set(Hands.DONE[job]))
+		if done < 5:
+			assert_str(journal.pages[1].heading).is_equal(
+					"Who else?" if done >= 2 else "Where is everyone?")
+			assert_bool(BookView.fits(journal.pages[1])).is_true()
+		else:
+			assert_str(journal.pages[0].lines[0]).contains("That's everyone")
+		assert_bool(BookView.fits(journal.pages[0])).is_true()
+		if done == 1:
+			assert_int(journal.pages[0].lines.size()).is_equal(2)
+			assert_str(journal.pages[0].lines[1]).contains("One more family")
+		if done >= 2:
+			assert_str(journal.pages[0].lines[0]).contains("Nell")
+			state.set_flag(&"home_reported")
+			assert_str(_directions(Watch.island_journal(book, state))).is_empty()
+
+
+func test_every_island_entry_fits_in_handwriting_and_has_a_short_hud_reminder() -> void:
+	for quest: Quest in Game.quests.all():
+		if not String(quest.id).begins_with("home_"):
+			continue
+		var notes: Book = Book.new()
+		Watch._write(notes, quest.title, quest.journal)
+		for stage: QuestStage in quest.stages:
+			assert_bool(stage.objective.is_empty()).is_false()
+			Watch._write(notes, quest.title, stage.journal)
+		assert_int(notes.pages.size()).is_equal(quest.stages.size() + 1)
+		for page: BookPage in notes.pages:
+			assert_bool(page.handwritten).is_true()
+			assert_bool(BookView.fits(page)).override_failure_message(
+					"%s overflows: %s" % [page.heading, page.lines]).is_true()
+
+
+func test_boat_reminder_counts_down_until_nell_can_call_everyone_in() -> void:
+	Game.dialogue.set_flag(&"home_notice")
+	assert_str(_boat_reminder()).contains("two households")
+	Game.dialogue.set_flag(&"home_helped")
+	assert_str(_boat_reminder()).contains("one more family")
+	Game.dialogue.set_flag(&"home_welcome")
+	assert_str(_boat_reminder()).contains("village is ready")
 
 
 func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void:
@@ -176,6 +261,38 @@ func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void
 	walk.conversation.stop()
 
 
+func test_returning_the_toy_after_the_music_box_pays_once_and_keeps_the_hint() -> void:
+	var purse: Dictionary = Game.pockets.to_dict()
+	for moment: StringName in [&"watch_flute", &"watch_reply"]:
+		var world: HomeWaters = _moment(moment)
+		var runner: GdUnitSceneRunner = scene_runner(world)
+		await physics_ticks(runner, 90)
+		var player: Player3D = world.walk.player
+		var toy: Haul = world.get_node(^"SideJobs/ToyBoat") as Haul
+		assert_bool(toy.pick_up(player)).is_true()
+		var before: int = Game.pockets.coins
+		var hint: String = "bell tower" if moment == &"watch_flute" else "wave"
+		for visit: int in 2:
+			var talk: Conversation = world.walk.conversation
+			assert_bool(talk.begin(&"twin", player)).is_true()
+			var words: String = ""
+			for step: int in 20:
+				if not talk.is_active():
+					break
+				words += talk.shown_text()
+				talk.press()
+				await physics_ticks(runner, 2)
+			assert_bool(talk.is_active()).is_false()
+			assert_bool(words.contains("Two coins")).is_equal(visit == 0)
+			assert_str(words).contains(hint)
+			assert_int(Game.pockets.coins).is_equal(before + 2)
+			assert_int(Game.dialogue.value(&"job_boat")).is_equal(SideJob.State.PAID)
+			assert_bool(player.toolbar.has_item(&"toy_boat")).is_false()
+		world.queue_free()
+		await get_tree().process_frame
+		Game.pockets.restore(purse)
+
+
 func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 	var goals: Dictionary[StringName, StringName] = {
 		&"watch_nets": &"home_nets", &"watch_box": &"home_music_box",
@@ -191,6 +308,23 @@ func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 		BeatStarter.prepare(preset, stub, state, book)
 		assert_bool(book.is_active(goals[id])).override_failure_message(id).is_true()
 		assert_object(Watch.next_quest(book)).is_same(book.find(goals[id]))
+		var journal: Book = Watch.island_journal(book, state)
+		assert_str(journal.pages[0].heading).is_equal(book.find(goals[id]).title)
+		for page: BookPage in journal.pages:
+			assert_bool(BookView.fits(page)).override_failure_message(page.heading).is_true()
+
+
+func _directions(journal: Book) -> String:
+	for page: BookPage in journal.pages:
+		if page.heading in ["Where is everyone?", "Who else?"]:
+			return " ".join(page.lines)
+	return ""
+
+
+func _boat_reminder() -> String:
+	var talk: DialogueRunner = DialogueRunner.new()
+	assert_bool(talk.start(DialogueLibrary.find(&"home_before_light"), Game.dialogue)).is_true()
+	return talk.line.text
 
 
 func _moment(id: StringName) -> HomeWaters:

@@ -9,12 +9,14 @@ script = ExtResource("2_stage")
 id = &"wake"
 done_when = "home_lantern_awake"
 hint_target = &"twin"
-journal = "Meet your twin at the cottage and play Gran's music box."
+objective = "Meet your twin at the cottage and play Gran's music box."
+journal = "I heard something rattle inside Gran's music box. I'll meet my twin at the cottage and we'll try playing it."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_music_box"
-title = "The Sleeping Lantern"
+title = "Gran's music box"
+journal = "I played Gran's tune. Two eyes opened in the glass. He asked me to play it again."
 priority = 45
 starts_when = "home_first_watch and home_net_clear and not home_rowed_out"
 remarks = &"home_errand"

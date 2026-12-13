@@ -20,6 +20,8 @@ const GROUP: StringName = &"book_view"
 ## The old-book face the words are set in (IM Fell English, SIL Open Font
 ## Licence), cut from the Fell types of the 1670s.
 const FONT: Font = preload("res://assets/fonts/book_font.tres")
+const HAND: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
+const HAND_SIZES: Array[int] = [12, 11]
 ## The sizes the words of a page may be set at, largest first: a page too full
 ## for one is set at the next.
 const BODY_SIZES: Array[int] = [11, 10, 9]
@@ -185,21 +187,23 @@ func shown_text() -> PackedStringArray:
 ## The size [param page]'s words are set at: the largest of [constant
 ## BODY_SIZES] they fit the page at, or the smallest if none fits.
 static func body_size_for(page: BookPage) -> int:
-	for choice: int in BODY_SIZES:
+	var sizes: Array[int] = HAND_SIZES if page.handwritten else BODY_SIZES
+	for choice: int in sizes:
 		if page_height(page, choice) <= TEXT_SIZE.y:
 			return choice
-	return BODY_SIZES[BODY_SIZES.size() - 1]
+	return sizes[-1]
 
 
 ## How tall [param page] stands with its words at [param body_size].
 static func page_height(page: BookPage, body_size: int) -> float:
 	var width: float = TEXT_SIZE.x
 	var height: float = 0.0
+	var font: Font = HAND if page.handwritten else FONT
 	if not page.heading.is_empty():
-		height += FONT.get_multiline_string_size(page.heading, HORIZONTAL_ALIGNMENT_CENTER,
+		height += font.get_multiline_string_size(page.heading, HORIZONTAL_ALIGNMENT_CENTER,
 				width, HEADING_SIZE).y + LINE_GAP
 	for line: String in page.lines:
-		height += FONT.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, width,
+		height += font.get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, width,
 				body_size).y + LINE_GAP
 	if page.picture != null:
 		height += page.picture.get_height() + LINE_GAP
@@ -208,7 +212,7 @@ static func page_height(page: BookPage, body_size: int) -> float:
 
 ## Whether [param page] fits its paper at the smallest size.
 static func fits(page: BookPage) -> bool:
-	return page_height(page, BODY_SIZES[BODY_SIZES.size() - 1]) <= TEXT_SIZE.y
+	return page_height(page, HAND_SIZES[-1] if page.handwritten else BODY_SIZES[-1]) <= TEXT_SIZE.y
 
 
 # Whether [param event] pushes [param action] from let go to held. A stick
@@ -254,6 +258,10 @@ func _show_page(page: BookPage, heading: Label, lines: VBoxContainer,
 	picture.visible = page != null and page.picture != null
 	if page == null:
 		return
+	var font: Font = HAND if page.handwritten else FONT
+	heading.add_theme_font_override("font", font)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if page.handwritten \
+			else HORIZONTAL_ALIGNMENT_CENTER
 	heading.text = page.heading
 	picture.texture = page.picture
 	var body_size: int = body_size_for(page)
@@ -262,7 +270,7 @@ func _show_page(page: BookPage, heading: Label, lines: VBoxContainer,
 		line.text = text
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size = Vector2(1, 0)
-		line.add_theme_font_override("font", FONT)
+		line.add_theme_font_override("font", font)
 		line.add_theme_font_size_override("font_size", body_size)
 		line.add_theme_color_override("font_color", INK)
 		lines.add_child(line)

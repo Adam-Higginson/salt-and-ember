@@ -140,7 +140,25 @@ func _enter_tree() -> void:
 	_set_swell(TITLE_SWELL)
 
 
+# Jo stays behind the counter. Keep the existing voice marker and a single
+# interaction even when the player approaches from the side.
+func _staff_store() -> void:
+	var counter: ShopCounter = get_node_or_null(^"GeneralStore/Counter3D") as ShopCounter
+	if counter == null:
+		return
+	var jo: Crewmate = (preload("res://scenes/prototype/people/islander.tscn")
+			as PackedScene).instantiate() as Crewmate
+	jo.name = "Jo"
+	jo.person = preload("res://data/people/shopkeeper.tres")
+	jo.position = Vector3(0, 0, -1.08)
+	jo.rotation.y = PI
+	(jo.get_node(^"Reach/Shape") as CollisionShape3D).disabled = true
+	counter.get_parent().add_child(jo)
+	counter.keeper = jo
+
+
 func _ready() -> void:
+	_staff_store()
 	# Run after the boat has moved each tick, so the walls see where it went.
 	process_physics_priority = 10
 	RowingGreybox.clear_hull_cutout(sea)

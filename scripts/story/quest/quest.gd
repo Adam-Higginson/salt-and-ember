@@ -23,7 +23,7 @@ const FLAG_FAMILY: String = "quest"
 @export var id: StringName = &""
 ## What a journal would call it.
 @export var title: String = ""
-## A sentence for the journal.
+## What the player remembers in the journal after finishing this quest.
 @export_multiline var journal: String = ""
 ## When several quests are going, the lantern follows the highest number.
 @export var priority: int = 0

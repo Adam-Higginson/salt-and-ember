@@ -9,13 +9,14 @@ id = &"chain"
 done_when = "home_chain"
 hint_target = &"summit_chain"
 nudge = &"nudge_chain"
-journal = "A hand on the great chain at the summit."
+objective = "A hand on the great chain at the summit."
+journal = "Before supper I'll check the chain at the top of the island. I always put my hand on it and listen."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_chain_round"
-title = "The Chain That Holds Us"
-journal = "You are the chain-tender."
+title = "The chain"
+journal = "I felt the chain hum all the way up my arm."
 priority = 5
 holds_the_boat = true
 starts_when = "quest.home_errand.started"

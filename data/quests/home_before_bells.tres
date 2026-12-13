@@ -7,13 +7,14 @@
 script = ExtResource("2_stage")
 id = &"bells"
 done_when = "home_bells"
-journal = "Wait for the sundown bells."
+objective = "Wait for the sundown bells."
+journal = "It's nearly sundown. I'm listening for the bells."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_before_bells"
-title = "Before the Bells"
-journal = "The evening turns when the round is done."
+title = "The bells"
+journal = "I heard the bells carry out across the water."
 priority = 0
 holds_the_boat = true
 starts_when = "home_asked and home_fish and home_herbs and home_chain"
