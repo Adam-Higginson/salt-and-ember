@@ -9,6 +9,7 @@ extends GameTestSuite
 ## aren't in the repo): an outfit with the pack skeleton's key bones, a head,
 ## hair and an animation file with one short animation per pose.
 
+const Feet = preload("res://scripts/art/grounded_feet.gd")
 const FIXTURES: String = "res://tests/fixtures/character/"
 
 
@@ -822,6 +823,32 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
 	await physics_ticks(runner, 4)
 	return bent
+
+
+func test_stride_reacts_to_grade_only_along_the_run() -> void:
+	var bank: Vector3 = Vector3(0, 1, 0.5).normalized()
+	var run: Vector3 = Vector3.FORWARD * 4.0
+	assert_float(CharacterModel.slope_stride(run, bank)).is_between(0.85, 0.95)
+	assert_float(CharacterModel.slope_stride(-run, bank)).is_between(1.05, 1.11)
+	assert_float(CharacterModel.slope_stride(Vector3.RIGHT * 4.0, bank)).is_equal(1.0)
+	assert_float(CharacterModel.slope_stride(Vector3.ZERO, bank)).is_equal(1.0)
+
+
+func test_pivot_prefers_the_outside_foot_without_catching_a_swinging_leg() -> void:
+	assert_int(Feet.support_foot(1, [0.9, 0.8])).is_equal(1)
+	assert_int(Feet.support_foot(1, [0.9, 0.1])).is_equal(0)
+	assert_int(Feet.support_foot(0, [0.1, 0.1])).is_equal(-1)
+
+
+func test_reversal_loads_the_outside_boot_then_releases_it() -> void:
+	for angle: float in [-2.8, 2.8]:
+		var stride: CharacterModel.StrideChange = CharacterModel.StrideChange.new()
+		stride.advance(0.02, Vector3.FORWARD * 5.0, Vector3.FORWARD, 0.0, 3.0)
+		assert_int(stride.outside_foot()).is_equal(-1)
+		stride.advance(0.05, Vector3.ZERO, Vector3.BACK, angle, 3.0)
+		assert_int(stride.outside_foot()).is_equal(1 if angle > 0.0 else 0)
+		stride.advance(0.16, Vector3.BACK * 4.0, Vector3.BACK, 0.0, 3.0)
+		assert_int(stride.outside_foot()).is_equal(-1)
 
 
 func test_running_reversal_keeps_its_stride_through_zero_speed() -> void:

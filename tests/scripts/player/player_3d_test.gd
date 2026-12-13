@@ -271,6 +271,32 @@ func test_jump_rises_once_and_lands_while_held() -> void:
 	assert_bool(player.jumping).is_false()
 
 
+func test_release_during_ascent_varies_height_without_a_second_boost() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var ground: float = player.position.y
+	var peaks: Array[float] = []
+	for held: int in [2, 8, 20]:
+		runner.simulate_action_press("jump")
+		var peak: float = 0.0
+		for tick: int in 40:
+			if tick == held:
+				runner.simulate_action_release("jump")
+			if held == 2 and tick == 5:
+				var before: float = player.velocity.y
+				runner.simulate_action_press("jump")
+				assert_float(player.velocity.y).is_less_equal(before)
+			await physics_ticks(runner, 1)
+			peak = maxf(peak, player.position.y - ground)
+		runner.simulate_action_release("jump")
+		assert_bool(player.is_on_floor()).is_true()
+		peaks.append(peak)
+	assert_float(peaks[0]).is_between(0.25, 0.5)
+	assert_float(peaks[1]).is_between(peaks[0] + 0.05, peaks[2] - 0.04)
+	assert_float(peaks[2]).is_equal_approx(player.jump_height, 0.05)
+
+
 func test_jump_just_after_leaving_a_ledge_still_takes_off() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -290,9 +316,9 @@ func test_jump_pressed_just_before_landing_is_buffered() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 5)
 	runner.simulate_action_press("jump")
-	await physics_ticks(runner, 3)
+	await physics_ticks(runner, 23)
 	runner.simulate_action_release("jump")
-	await physics_ticks(runner, 28)
+	await physics_ticks(runner, 8)
 	assert_bool(player.is_on_floor()).is_false()
 	runner.simulate_action_press("jump")
 	await physics_ticks(runner, 9)

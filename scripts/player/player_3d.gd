@@ -109,6 +109,7 @@ var dodge_move: DodgeMove:
 		return _dodge if is_dodging() else null
 
 var _jump_remaining: float = 0.0
+var _can_shorten: bool = false
 var _press_time: float = 0.0
 var _mantle_from: Vector3 = Vector3.ZERO
 var _mantle_by: Vector3 = Vector3.ZERO
@@ -304,8 +305,19 @@ func _update_jump(delta: float) -> void:
 		velocity.y = jump_height * (2.0 - delta / rise_seconds) / rise_seconds
 		jumping = true
 		_jump_remaining = 2.0 * rise_seconds
+		_can_shorten = true
 		_queued = 0.0
 		_grace = 0.0
+	if jumping and _can_shorten and not Input.is_action_pressed("jump"):
+		_can_shorten = false
+		if velocity.y > 0.0:
+			# Cut only the remaining ascent. Repressing cannot add lift.
+			velocity.y *= 0.6
+			# The shore guard needs the shorter time back to takeoff height.
+			var gravity: float = 2.0 * jump_height / (rise_seconds * rise_seconds)
+			var rise: float = maxf(0.0, global_position.y - _takeoff.y)
+			var down: float = sqrt(velocity.y * velocity.y + 2.0 * gravity * rise)
+			_jump_remaining = minf(_jump_remaining, (velocity.y + down) / gravity)
 	_grace = maxf(0.0, _grace - delta)
 	_queued = maxf(0.0, _queued - delta)
 
