@@ -138,8 +138,10 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 			finds.append(find)
 	assert_int(finds.size()).is_equal(8)
 	for find: Find in finds:
-		var player: Player3D = place_player_3d(_runner,
-				find.global_position + Vector3(0.9, 1.6, 0.0))
+		var approach: Vector3 = Vector3(0.9, 1.6, 0.0)
+		if String(find.id).begins_with("shrine_"):
+			approach = Vector3(0.0, 1.6, -0.9)
+		var player: Player3D = place_player_3d(_runner, find.global_position + approach)
 		await physics_ticks(_runner, 40)
 		player.face_towards(find.global_position)
 		await physics_ticks(_runner, 6)
@@ -147,6 +149,57 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 				as InteractionDetector3D
 		assert_str(detector.interact_prompt()).override_failure_message(
 				"wrong prompt at %s" % find.id).is_equal(find.prompt())
+
+
+func test_the_fork_leads_to_the_shrine_drawings_and_spyglass_and_back() -> void:
+	var route: Array[Vector3] = _points("HiveWalk", false)
+	route.resize(1)
+	route.append_array(_points("LookoutWalk", false))
+	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP)
+	await physics_ticks(_runner, 25)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	for point: Vector3 in route:
+		if not await _reach(player, point):
+			return
+		if absf(point.x - 31.0) < 1.25:
+			var lamps: Find = _world.get_node(^"LongWay/Shrine/Niche/DarkLanterns") as Find
+			await _inspect_from(player, detector, lamps, Vector3(0, 0, -0.95))
+	var shelter: Node3D = _world.get_node(^"LongWay/Hideout/Shelter") as Node3D
+	if not await _reach(player, shelter.to_global(Vector3(-1.9, 0, 2.35))):
+		return
+	if not await _reach(player, shelter.to_global(Vector3(0.45, 0, 2.35))):
+		return
+	await _inspect_from(player, detector, shelter.get_node(^"Spyglass") as Find,
+			Vector3(0.9, 0, 0))
+	if not await _reach(player, shelter.to_global(Vector3(0.45, 0, 1.9))):
+		return
+	await _inspect_from(player, detector, shelter.get_node(^"IslandDrawings") as Find,
+			Vector3(0.9, 0, -0.3))
+	if not await _reach(player, shelter.to_global(Vector3(0.5, 0, 2.35))):
+		return
+	if not await _reach(player, shelter.to_global(Vector3(-2.1, 0, 2.35))):
+		return
+	route.reverse()
+	for point: Vector3 in route:
+		if not await _reach(player, point):
+			return
+
+
+func _reach(player: Player3D, point: Vector3) -> bool:
+	var reached: bool = await walk_to_3d(_runner, player, point, 155, 0.35)
+	assert_bool(reached).override_failure_message("Stopped at %s going to %s" % [
+			player.global_position, point]).is_true()
+	return reached
+
+
+func _inspect_from(player: Player3D, detector: InteractionDetector3D, find: Find,
+		offset: Vector3) -> void:
+	if not await _reach(player, find.global_position + offset):
+		return
+	player.face_towards(find.global_position)
+	await physics_ticks(_runner, 6)
+	assert_str(detector.interact_prompt()).is_equal(find.prompt())
 
 
 # You answer the lantern's "Shall we?" by walking, so a few steps mustn't do it.

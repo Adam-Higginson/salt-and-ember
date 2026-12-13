@@ -5,6 +5,15 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="3_hideout"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/forgotten_shrine.tscn" id="4_shrine"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/brass_cap.tscn" id="5_brass"]
+[ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="6_walk"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="7_flowers"]
+
+[sub_resource type="Curve3D" id="RidgeTrail"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 25.85, 29.72, 88, 0, 0, 0, 0, 0, 0, 28.25, 29.62, 88.3, 0, 0, 0, 0, 0, 0, 31, 29.16, 88.6, 0, 0, 0, 0, 0, 0, 34.6, 28.1, 88.25, 0, 0, 0, 0, 0, 0, 37.6, 27.55, 86.8, 0, 0, 0, 0, 0, 0, 37.95, 27.7, 84.7, 0, 0, 0, 0, 0, 0, 39.4, 27.55, 83.18, 0, 0, 0, 0, 0, 0, 40.6, 27.33, 82.55),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
 
 [sub_resource type="BoxShape3D" id="ZoneOut"]
 size = Vector3(6, 5, 6)
@@ -98,11 +107,68 @@ only_if = &"home_chain and not home_long_out"
 radius = 6.0
 once = true
 
+[node name="LookoutWalk" type="Path3D" parent="."]
+editor_description = "Fork off HiveWalk alongside the high plot wall. The seaward end follows the opening between the trees to the spyglass deck."
+curve = SubResource("RidgeTrail")
+script = ExtResource("6_walk")
+seed_value = 572
+width = 1.28
+bank_width = 1.5
+edge_density = 0.15
+
 [node name="Hideout" parent="." instance=ExtResource("3_hideout")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39.2, 27.4, 80)
 
 [node name="Shrine" parent="." instance=ExtResource("4_shrine")]
-transform = Transform3D(0, 0, 1.6, 0, 1.6, 0, -1.6, 0, 0, 34.8, 28.5, 89.5)
+transform = Transform3D(-1.3, 0, 0, 0, 1.3, 0, 0, 0, -1.3, 31, 29, 90.55)
+
+[node name="Foxgloves" parent="." instance=ExtResource("7_flowers")]
+position = Vector3(29.05, 29, 89.9)
+kind = 1
+count = 18
+radius = 0.64
+height = 0.92
+seed_value = 572
+
+[node name="Heather" parent="." instance=ExtResource("7_flowers")]
+position = Vector3(32.8, 28.8, 89.7)
+kind = 0
+count = 19
+radius = 0.7
+height = 0.5
+seed_value = 573
+
+[node name="Daisies" parent="." instance=ExtResource("7_flowers")]
+position = Vector3(29.6, 29, 89.4)
+kind = 2
+count = 20
+radius = 0.46
+height = 0.38
+seed_value = 574
+
+[node name="CottageTurn" parent="." instance=ExtResource("7_flowers")]
+position = Vector3(25, 30, 86.9)
+kind = 1
+count = 21
+radius = 0.56
+height = 0.85
+seed_value = 575
+
+[node name="WallEnd" parent="." instance=ExtResource("7_flowers")]
+position = Vector3(34.7, 28.4, 87)
+kind = 0
+count = 22
+radius = 0.67
+height = 0.52
+seed_value = 576
+
+[node name="AtTheDeck" parent="." instance=ExtResource("7_flowers")]
+position = Vector3(39.2, 27.6, 82.32)
+kind = 1
+count = 23
+radius = 0.5
+height = 0.7
+seed_value = 577
 
 [node name="BrassCap" parent="." instance=ExtResource("5_brass")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 19.4, 67.2)
