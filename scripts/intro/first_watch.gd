@@ -101,7 +101,10 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 		if quest.id == &"home_company" and stage != null:
 			_write_visits(pages, quest, stage, state)
 		else:
-			_write(pages, quest.title, quest.journal if stage == null else stage.journal)
+			var entry: String = quest.journal if stage == null else stage.journal
+			_write(pages, quest.title, entry)
+			if quest.id == &"home_sail" and not entry.is_empty():
+				pages.pages[-1].pennant = state.is_set(&"find_hideout_spyglass")
 	return pages
 
 

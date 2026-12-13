@@ -180,6 +180,7 @@ var look_target: Node3D = null
 var _zones: Array[CameraZone] = []
 ## A shot asked for by a cutscene (a Marker3D or a Camera3D), or null.
 var _held: Node3D = null
+var _first_person: Node3D
 ## The shot being glided to, or back from after leaving its zone.
 var _last_shot: Node3D
 var _blend: float = 0.0
@@ -322,8 +323,9 @@ func leave_zone(zone: CameraZone) -> void:
 ## until [method release_shot]. From the free camera it glides; from another
 ## shot it cuts, as a film would. Set [param cut] to cut straight to it from
 ## the free camera too.
-func hold_shot(shot: Node3D, cut: bool = false) -> void:
+func hold_shot(shot: Node3D, cut: bool = false, first_person: bool = false) -> void:
 	_held = shot
+	_first_person = shot if first_person else null
 	_last_shot = shot
 	if cut:
 		_blend = 1.0
@@ -582,16 +584,21 @@ func _pass_through_people() -> void:
 # Fades what the camera has come too close to see past (the player, or a
 # person it is standing in) and gives back what it has left. Only while the
 # rig's camera is the one on screen: an opening shot or the rowing camera
-# frames its own view. Not on a held or zone shot, nor on the lock-on camera.
+# frames its own view. First-person shots also clear the body on the way back.
 func _fade_near() -> void:
 	var wanted: Dictionary[int, float] = {}
 	var shown: float = 0.0
 	if _camera.current and not is_locked():
 		shown = 1.0 - blend_curve(_blend)
-	if _target != null and shown > 0.0:
+	var near_face: float = 0.0
+	if _camera.current and is_instance_valid(_first_person) and _current_shot() == _first_person:
+		# Partly transparent hair draws behind the eyes on the painted rigs.
+		near_face = 1.0 if blend_curve(_blend) >= 0.65 else 0.0
+	if _target != null and (shown > 0.0 or near_face > 0.0):
 		var eye: Vector3 = _free_spot.global_position
 		var amount: float = fade_amount(eye.distance_to(global_position), fade_start,
 				fade_end) * shown
+		amount = maxf(amount, near_face)
 		# The body, and what's carried, so nothing is left hanging in the air.
 		_want_faded(wanted, _target.get_node_or_null(^"Model"), amount)
 		_want_faded(wanted, _target.get_node_or_null(^"CarriedStack"), amount)
