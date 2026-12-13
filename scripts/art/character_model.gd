@@ -653,6 +653,14 @@ func _move_body(delta: float) -> void:
 	rotation = rotation.lerp(tilt, 1.0 - exp(-15.0 * delta))
 
 
+## The parts this is built from when the player is [param look]: the [member
+## parts_override] if there is one.
+func chosen_parts(look: PlayerLook.Body) -> CharacterParts:
+	if parts_override != null:
+		return parts_override
+	return girl if look == PlayerLook.Body.GIRL else boy
+
+
 # Offset the playing clip, leaving its root, planted feet and gameplay clock untouched.
 func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> void:
 	var layer: PlayablePosture = _posture
@@ -710,10 +718,7 @@ func dress() -> bool:
 	if editing and not show_in_editor:
 		_show_stand_ins(true)
 		return false
-	var look: PlayerLook.Body = editor_body if editing else Game.look
-	var parts: CharacterParts = girl if look == PlayerLook.Body.GIRL else boy
-	if parts_override != null:
-		parts = parts_override
+	var parts: CharacterParts = chosen_parts(editor_body if editing else Game.look)
 	if not packs_enabled or parts == null or not parts.is_complete():
 		_show_stand_ins(true)
 		dressed.emit(false)

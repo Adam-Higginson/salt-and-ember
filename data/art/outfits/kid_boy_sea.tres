@@ -10,3 +10,7 @@ closed_top = true
 tucks_hair = true
 legs = "res://assets/third_party/meshy/kid_boy/layers/sea_legs.glb"
 feet = "res://assets/third_party/meshy/kid_boy/layers/sea_feet.glb"
+title = "Sea coat"
+lore = "Oiled against the spray. The crew say a coat like this is what makes you one of them."
+boots_title = "Sea boots"
+boots_lore = "Tall enough for a swamped deck."

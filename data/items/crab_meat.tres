@@ -6,6 +6,7 @@
 script = ExtResource("1_item")
 id = &"crab_meat"
 display_name = "Crab Meat"
+lore = "A lot of work for a little sweetness. Worth it."
 color = Color(0.95, 0.78, 0.72, 1)
 storage = 1
 model_path = "res://assets/third_party/meshy/crab_meat/model/model.glb"

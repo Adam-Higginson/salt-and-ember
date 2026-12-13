@@ -6,6 +6,7 @@
 script = ExtResource("1_f4vid")
 id = &"garden_salad"
 display_name = "Garden Salad"
+lore = "Something green, for people who have had fish all week."
 color = Color(0.5, 0.8, 0.4, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_lettuce_chopped.gltf"

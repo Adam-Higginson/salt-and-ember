@@ -24,7 +24,7 @@ A tiny complete story arc, *The Grave of the Lanterns* (`docs/prologue.md`), abo
 Before the Prologue, a greybox **Prototype** milestone proves the hardest new pieces without story or art: the sailing ship, the 3D player and free camera, camera zones, 3D cooking, the lantern, the duel, ship to island, and a galley mood pass (#60–#68).
 
 ## Out of scope for the MVP
-Taking the wheel, the sea chart, storms, bosses, more islands, crew field abilities, trading and shops (coins come in with the home island, but nothing to spend them on yet), weather, the lantern dimming, saving and loading, menus and settings, real art.
+Taking the wheel, the sea chart, storms, bosses, more islands, crew field abilities, trading and shops (coins come in with the home island, but nothing to spend them on yet), weather, the lantern dimming, saving and loading, settings and menus other than the inventory screen (#546), real art.
 
 ## Open questions
 - The player character's name and look, and where "who are you" is asked now the opening starts on home waters (#232). (The game's title is settled: Salt and Ember.)

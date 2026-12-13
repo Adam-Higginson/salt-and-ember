@@ -6,5 +6,6 @@
 script = ExtResource("1_wqma0")
 id = &"grilled_cheese"
 display_name = "Grilled Cheese"
+lore = "Crisp outside. Gone in a minute."
 color = Color(0.95, 0.75, 0.35, 1)
 storage = 1

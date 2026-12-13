@@ -6,6 +6,7 @@
 script = ExtResource("1_item")
 id = &"pan_fried_herring"
 display_name = "Pan-fried Herring"
+lore = "Crisp skin, caught at the golden moment or near it."
 color = Color(0.86, 0.6, 0.28, 1)
 storage = 1
 model_path = "res://assets/third_party/meshy/herring_fillet/model/model.glb"

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Keepsake" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/keepsake.gd" id="1_keepsake"]
+[ext_resource type="PackedScene" path="res://data/keepsakes/brass_cap_model.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_keepsake")
+id = &"brass_cap"
+display_name = "Brass lantern cap"
+lore = "Something the sea threw up under the lookout lamp. Nobody can say what lantern it came off."
+model = ExtResource("2_model")

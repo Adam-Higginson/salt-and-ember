@@ -10,3 +10,7 @@ elbow_sleeves = true
 closed_top = true
 legs = "res://assets/third_party/meshy/kid_boy/layers/start_legs.glb"
 feet = "res://assets/third_party/meshy/kid_boy/layers/start_feet.glb"
+title = "Everyday clothes"
+lore = "A linen shirt and trousers that have been patched more than once. They smell of home: smoke and fish stew."
+boots_title = "Everyday boots"
+boots_lore = "Good for wet steps and the long path up to the chain."
