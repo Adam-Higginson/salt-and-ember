@@ -69,6 +69,8 @@ FACE_WINDOW = tuple(float(v) for v in option("--face_window", "").split(",") if 
 BEARD_DROP = float(option("--beard_drop", "0"))
 FIT = float(option("--fit", "1.0"))
 MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
+NATIVE_NECK = float(option("--native_neck", "0"))
+BARE_SCALP = bool(float(option("--bare_scalp", "0")))
 NECK_JOIN = float(option("--neck_join", "0"))
 NECK = float(option("--neck", "0.05"))
 REACH = float(option("--reach", "1.6"))
@@ -711,6 +713,38 @@ if NECK_JOIN:
                     and min(at[v.index].z for v in bm.faces[i].verts) > join_z):
                 skin.add(i)
 
+if NATIVE_NECK:
+    # Retain the continuous skin from the clavicles to the underside of the jaw.
+    # The old chin may reach below the head pivot, particularly on children.
+    if head_z <= neck_z or NECK_JOIN:
+        raise ValueError("native_neck needs a rising neck and replaces neck_join")
+    base = m_arm.matrix_world @ m_arm.data.bones["neck"].head_local
+    def throat_axis(z):
+        return base.lerp(neck_at, min(1.0, max(0.0, (z - neck_z) / (head_z - neck_z))))
+
+    radius = min(0.055, (head_z - neck_z) * 0.65)
+    high = head_z + NATIVE_NECK
+    samples = []
+    for i, p in enumerate(mids):
+        if not in_body[i]:
+            continue
+        axis = throat_axis(p.z)
+        distance = math.hypot(p.x - axis.x, p.y - axis.y)
+        if neck_z < p.z < head_z and distance < radius * 1.5 and p.y < axis.y:
+            shade = paint_of(bm.faces[i])
+            if skin_paint(*shade):
+                samples.append(shade)
+        if p.z < high and (distance < radius * 1.65 or p.z < head_z - 0.015 or
+                           (not BEARDED and abs(p.x - axis.x) < 0.065 and p.y < axis.y)):
+            skin.discard(i)
+        elif not BEARDED and head_z - 0.015 < p.z < m_mid.z - 0.04 and abs(p.x - axis.x) < 0.065 and p.y < axis.y - radius:
+            skin.add(i)
+        if BARE_SCALP and p.z > m_mid.z and abs(p.x - m_mid.x) < 0.091 and p.y < m_mid.y + 0.21:
+            if skin_paint(*paint_of(bm.faces[i])) or abs(p.x - m_mid.x) < 0.076:
+                skin.add(i)
+    if len(samples) >= 6:
+        SKIN_REF = 0.3 * SKIN_REF + 0.7 * np.percentile(samples, 80, axis=0)
+
 at_eyes = [at[v.index] for i in skin for v in bm.faces[i].verts if abs(at[v.index].z - m_mid.z) < 0.01]
 m_width = max(p.x for p in at_eyes) - min(p.x for p in at_eyes)
 m_front = min(p.y for p in at_eyes)
@@ -768,6 +802,38 @@ if NECK_JOIN and not BEARDED:
             point.x = neck_at.x + offset.x * fraction
             point.y = neck_at.y + offset.y * fraction
             v.co = local @ point
+if NATIVE_NECK:
+    # Ease the body's upper neck into the jaw. UV splits at the same position
+    # receive the same location and weights, even when one borders the cut.
+    inverse = world.inverted()
+    groups = m_body.vertex_groups
+    deform = bm.verts.layers.deform.verify()
+    for v in bm.verts:
+        p = at[v.index]
+        if not neck_z < p.z < high + 0.012:
+            continue
+        axis = throat_axis(p.z)
+        delta = p - axis
+        distance = math.hypot(delta.x, delta.y)
+        front = not BEARDED and abs(delta.x) < 0.073 and delta.y < 0
+        if (distance > radius * 1.65 and not front) or distance < 0.001:
+            continue
+        # Turn the underside of the old chin upwards inside the new jaw.
+        # The front of a low chin can hang well below the head pivot.
+        z = p.z
+        if front:
+            z += 0.038 * smooth(radius, radius + 0.048, -delta.y) * smooth(neck_z, head_z - 0.012, z)
+        influence = smooth(neck_z, head_z, z)
+        target = radius * (1.0 - 0.43 * smooth(head_z - 0.008, high + 0.02, z))
+        scale_xy = 1 + influence * (target / distance - 1)
+        v.co = inverse @ Vector((axis.x + delta.x * scale_xy, axis.y + delta.y * scale_xy, z))
+        blend = smooth(neck_z, high, z)
+        weights = v[deform]
+        for index, old in list(weights.items()):
+            weights[index] = old * (1 - influence)
+        for name, share in (("Head", blend), ("neck", 1 - blend)):
+            index = groups[name].index
+            weights[index] = dict(weights.items()).get(index, 0.0) + influence * share
 bmesh.ops.delete(bm, geom=gone, context="FACES")
 # Scraps the skin left behind on the head (a painted brow, a lash): small islands, where the hair is one big one.
 # Deleting faces leaves the rest with their old numbers: number them again before counting by them.
@@ -935,11 +1001,36 @@ for across in (-0.02, 0.0, 0.02):
         if abs(edge.y - brow.y) < 0.05:
             ahead.append(edge.y - brow.y)
             break
-if len(ahead) == 3 and min(ahead) > 0.004:
+if not BARE_SCALP and len(ahead) == 3 and min(ahead) > 0.004:
     SAT_BACK = min(sorted(ahead)[1] + 0.003, 0.04)
     fit = Matrix.Translation(Vector((0.0, SAT_BACK, 0.0))) @ fit
 face.data.transform(fit, shape_keys=True)
 neck.data.transform(fit)
+if BARE_SCALP:
+    # Match the rise of the uncovered crown, including the animated forehead.
+    top = max(p.z for p in at if abs(p.x - m_mid.x) < 0.04)
+    low = m_mid.z + 0.025
+    donor = max(v.co.z for v in neck.data.vertices)
+    ratio = min(1.0, max(0.50, (top - low - 0.015) / max(0.001, donor - low)))
+    for points in [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices, neck.data.vertices]:
+        for v in points:
+            if v.co.z > low:
+                v.co.z = low + (v.co.z - low) * ratio
+if NATIVE_NECK:
+    # End the donor under the jaw, leaving only the original throat exposed.
+    # Clip before baking UVs so the hidden foot never folds onto one point.
+    throat = bmesh.new()
+    throat.from_mesh(neck.data)
+    bmesh.ops.bisect_plane(throat, geom=list(throat.verts) + list(throat.edges) + list(throat.faces),
+                           plane_co=(0, 0, head_z), plane_no=(0, 0, 1), clear_inner=True)
+    throat.to_mesh(neck.data)
+    throat.free()
+    for v in neck.data.vertices:
+        if v.co.z < high + 0.015:
+            t = smooth(head_z, high + 0.015, v.co.z)
+            inside = Vector((neck_at.x, neck_at.y, head_z + 0.002))
+            v.co = inside.lerp(v.co, 0.1 + 0.9 * t)
+    neck.data.update()
 if NECK_JOIN:
     # Align the replacement neck with the original bone axis, tapering its foot
     # inside the existing neck. Preserve the jaw and the weights at the top.
@@ -1011,6 +1102,8 @@ HAIRLINE = ((0.0, 0.078), (0.083, 0.053), (0.133, 0.048), (0.158, -0.037), (0.2,
 def under_hair(point, eyes_z, front_y):
     """0 where the skin shows, 1 where the hair covers it: the Meshy hair is a
     shell made for a bigger head, and skin seen through its gaps reads as bald."""
+    if BARE_SCALP:
+        return 0.0
     back = point.y - front_y
     line = HAIRLINE[-1][1]
     for (a, high_a), (b, high_b) in zip(HAIRLINE, HAIRLINE[1:]):
@@ -1185,6 +1278,16 @@ eye_x_now = sum(abs(p.x) for p in iris_now) / len(iris_now)
 skull_middle = Vector((0.0, front_now + 0.1 * scale, eyes_now + 0.03 * scale))
 tucked = 0
 face_layers = [key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices]
+if BARE_SCALP:
+    # The side hair contains ears. Keep the expressive face's ears under it
+    # on every expression rather than showing a second pair above the beard.
+    for v in face.data.vertices:
+        side = abs(v.co.x - m_mid.x)
+        depth = v.co.y - front_now
+        cover = smooth(0.058, 0.084, side) * smooth(0.046, 0.084, depth)
+        if cover > 0:
+            for layer in face_layers:
+                layer[v.index].co.x *= 1.0 - 0.32 * cover
 for v in face.data.vertices:
     covered_here = under_hair(v.co, eyes_now, front_now)
     if covered_here <= 0.0:
@@ -1203,7 +1306,7 @@ for v in face.data.vertices:
 # The back and top of the skull belong to the neck piece: the same for them, from the
 # eyes' height up.
 for v in neck.data.vertices:
-    if v.co.z < eyes_now - 0.02 * scale:
+    if BARE_SCALP or v.co.z < eyes_now - 0.02 * scale:
         continue
     out = v.co - skull_middle
     far = out.length
@@ -1408,6 +1511,8 @@ report = {"scale": round(scale, 4), "meshy_face_width": round(m_width, 4), "vroi
           "meshy_skin_taken": taken, "scraps": len(scraps), "hair_faces": len(hair_faces), "neck_bottom": round(neck_low, 4), "meshy_neck_bone": round(neck_z, 4),
           "meshy_head_bone": round(head_z, 4),
           "chin_shadow_taken": shadow_taken, "meshy_eyes": round(m_mid.z, 4), "meshy_chin": None if m_chin is None else round(m_chin, 4), "vroid_chin_drop": None if v_chin_tip is None else round(v_mid.z - v_chin_tip, 4), "chin_gap": None if chin_gap is None else round(chin_gap, 4), "longer": round(longer, 3), "brow_down": round(BROW_DOWN, 4), "skin_paint": [round(float(c), 3) for c in SKIN_REF], "hair_paint": [round(float(c), 3) for c in HAIR_REF], "eyes_found": EYES_HOW, "sat_back": round(SAT_BACK, 4), "chin_hidden": CHIN_HIDDEN, "sized_by": SIZED_BY, "meshy_eye_x": round((abs(eye_mids[0].x) + abs(eye_mids[1].x)) / 2, 4), "brow_paint": None if BROW_PAINT is None else [round(c, 3) for c in BROW_PAINT], "skin_left_on_top": SKIN_LEFT_ON_TOP, "bearded": BEARDED, "beard_top": None if BEARD_TOP is None else round(BEARD_TOP, 4), "beard_share": round(BEARD_SHARE, 3), "beard_divided": BEARD_DIVIDED, "skull_tucked": tucked, "held_behind_beard": held_back, "blend_shapes": len(face.data.shape_keys.key_blocks) - 1}
+if NATIVE_NECK:
+    report["native_neck"] = True
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()

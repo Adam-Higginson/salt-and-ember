@@ -71,6 +71,8 @@ OPTIONS = {
     "beard_drop": (1, 0.015, 0.1),
     "move": (3, -0.05, 0.05),
     "neck": (1, 0.0, 0.15),
+    "native_neck": (1, 0.005, 0.045),
+    "bare_scalp": (1, 1, 1),
     "neck_join": (1, 0.002, 0.05),
     "reach": (1, 1.0, 3.0),
     "round": (2, -0.5, 0.5),
@@ -141,6 +143,10 @@ def recipe_problems(recipe, name, files=True):
     options = recipe.get("options", {})
     if not isinstance(options, dict):
         return problems + ["\"options\" must be an object"]
+    if "native_neck" in options and "neck_join" in options:
+        problems.append("native_neck and neck_join are different fittings, choose one")
+    if "bare_scalp" in options and "native_neck" not in options:
+        problems.append("bare_scalp requires native_neck")
     for key, value in options.items():
         if key not in OPTIONS:
             problems.append("unknown option '%s' (known: %s)" % (key, ", ".join(sorted(OPTIONS))))
@@ -300,7 +306,9 @@ def checks_of(report, recipe, game):
     note(skin >= 150, "fail", "old face removed: %d triangles" % skin,
          "the old face was not found, so two faces will show; check the eyes were found")
     neck_foot, head_bone = report.get("neck_bottom"), report.get("meshy_head_bone")
-    if neck_foot is not None and head_bone is not None:
+    if report.get("native_neck"):
+        note(True, "ok", "original neck retained; inspect the jaw from below and during turns")
+    elif neck_foot is not None and head_bone is not None:
         note(neck_foot < head_bone - 0.02, "warn",
              "neck reaches %.0f mm below the head bone" % ((head_bone - neck_foot) * 1000.0),
              "the neck's foot may show above the collar; raise \"neck\" (default 0.05)")

@@ -29,6 +29,15 @@ class FaceBounds(unittest.TestCase):
                       technique="tucked_head", options=options)
         return character.recipe_problems(recipe, "study", files=False)
 
+    def test_native_neck_is_an_alternative_to_the_tapered_neck(self):
+        self.assertEqual([], self.problems(native_neck=0.021))
+        self.assertEqual([], self.problems(native_neck=0.021, bare_scalp=1))
+        self.assertTrue(self.problems(native_neck=0.021, neck_join=0.014))
+        self.assertTrue(self.problems(native_neck=-0.01))
+        self.assertTrue(self.problems(native_neck=0.1))
+        self.assertTrue(self.problems(bare_scalp=1))
+        self.assertTrue(self.problems(native_neck=0.021, bare_scalp=0))
+
     def test_optional_bounds_pass_through_in_metres(self):
         options = dict(face_window=[0.09, 0.05, 0.12, 0.08], beard_drop=0.043)
         self.assertEqual([], self.problems(**options))
