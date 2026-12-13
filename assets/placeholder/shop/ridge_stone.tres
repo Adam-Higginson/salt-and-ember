@@ -1,8 +1,7 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dw5364u8chjui"]
 
 [ext_resource type="Shader" uid="uid://jk04xxxkie30" path="res://shaders/meshy_prop.gdshader" id="1_shader"]
-
-[ext_resource type="Texture2D" path="res://assets/placeholder/shop/ridge_wall_Dry brush.png" id="Stone"]
+[ext_resource type="Texture2D" uid="uid://dklad5rcwtx6o" path="res://assets/placeholder/shop/ridge_wall_Dry brush.png" id="Stone"]
 
 [sub_resource type="FastNoiseLite" id="Grain"]
 noise_type = 3
