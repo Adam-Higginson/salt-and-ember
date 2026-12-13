@@ -54,13 +54,13 @@ static func at(player: Player3D, point: Vector3) -> StringName:
 		var layers: Vector3 = terrain.data.get_texture_id(point)
 		if layers.is_finite():
 			var id: int = int(layers.y if layers.z >= 0.5 else layers.x)
-			if terrain.assets.resource_path == HOME_PALETTE and id >= 0 and id < HOME.size():
-				return HOME[id]
 			var textures: Array = terrain.assets.get_texture_list()
 			if id >= 0 and id < textures.size():
 				var texture: Terrain3DTextureAsset = textures[id]
 				if texture != null:
 					return painted(texture.name)
+			if terrain.assets.resource_path == HOME_PALETTE and id >= 0 and id < HOME.size():
+				return HOME[id]
 	return &"earth"
 
 

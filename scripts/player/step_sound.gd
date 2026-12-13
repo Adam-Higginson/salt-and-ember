@@ -17,13 +17,17 @@ static func clip(surface: StringName, take: int) -> AudioStreamWAV:
 	var mix: PackedFloat32Array = PackedFloat32Array()
 	mix.resize(roundi(RATE * 0.29))
 	var pitch: float = rng.randf_range(0.92, 1.08)
-	_tone(mix, 0.0, 102.0 * pitch, 0.29, 0.028)
+	_tone(mix, 0.0, 102.0 * pitch, 0.22, 0.025)
 	_rustle(mix, rng, 0.0, 0.38, 0.032, 0.13)
 	match surface:
 		&"wood":
-			_tone(mix, 0.002, 173.0 * pitch, 0.32, 0.055)
-			_tone(mix, 0.004, 386.0 * pitch, 0.18, 0.026)
-			_rustle(mix, rng, 0.002, 0.5, 0.013, 0.54)
+			_tone(mix, 0.002, 173.0 * pitch, 0.17, 0.042)
+			_tone(mix, 0.004, 386.0 * pitch, 0.09, 0.024)
+			_rustle(mix, rng, 0.002, 0.48, 0.013, 0.54)
+			# A softer sole scuff follows the heel, with a slightly different gap.
+			var gap: float = rng.randf_range(0.027, 0.052)
+			_rustle(mix, rng, gap, 0.27, 0.036, 0.32)
+			_tone(mix, gap, 141.0 * pitch, 0.095, 0.028)
 		&"stone", &"wet_rock":
 			_rustle(mix, rng, 0.002, 0.63, 0.012, 0.88)
 			_tone(mix, 0.003, 780.0 * pitch, 0.19, 0.01)
