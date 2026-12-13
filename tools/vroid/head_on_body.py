@@ -1547,14 +1547,14 @@ def paint_lines(obj, word):
         smudges.append((ex + side * 0.001 * u, eyes_now - 0.0115 * u, 0.011 * u, 0.0035 * u))
     # A brow: heavy by the nose, arched, thinning as it turns down past the eye.
     rise = M_BROW_RISE if M_BROW_RISE is not None else 0.75 * eye_x_now
+    if BARE_SCALP:
+        rise = 0.685 * eye_x_now
     brows, e = [], eye_x_now
     for side in (1.0, -1.0):
         line = [(side * e * dx, eyes_now + rise + e * dz) for dx, dz in
                 ((0.55, -0.05), (0.85, 0.02), (1.12, 0.04), (1.36, 0.0), (1.56, -0.09))]
         brows += [(line[0:3], 0.085 * e * BROWS), (line[2:4], 0.07 * e * BROWS), (line[3:5], 0.045 * e * BROWS)]
     brow_paint = np.array(BROW_PAINT if BROW_PAINT else [c * 0.85 for c in HAIR_PAINT], dtype=np.float32)
-    if BARE_SCALP:
-        rise = 0.685 * eye_x_now
     if BARE_SCALP and np.mean(brow_paint) >= np.mean(SKIN_REF) * 0.8:
         # A bald crown can be misidentified as a sample of eyebrow hair.
         brow_paint = SKIN_REF * 0.42
