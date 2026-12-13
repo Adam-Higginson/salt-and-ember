@@ -8,6 +8,7 @@ uniform float seed = 0.0;
 uniform float strength = 1.0;
 uniform float swell = 1.0;
 uniform vec3 lean;
+uniform float clarity : hint_range(0.0, 1.0) = 0.52;
 uniform float fog;
 uniform float streaks;
 uniform float crack;
@@ -32,7 +33,7 @@ float ink(float distance_to_edge, float pixel) {
 
 // Draw a mirrored pair on the curved surface. The lids slide over the irises
 // instead of squeezing the pupils as he blinks.
-vec3 portrait(vec3 glass, float angle, float y, float pixel, vec3 tint) {
+vec3 portrait(vec3 glass, float angle, float y, float pixel, vec3 tint, out float mask) {
 	float side = sign(angle);
 	float width = 0.215 * min(shape.x, 1.36);
 	float x = (abs(angle) - 0.377) / width;
@@ -49,7 +50,8 @@ vec3 portrait(vec3 glass, float angle, float y, float pixel, vec3 tint) {
 	eye += vec3(2.4, 2.0, 1.5) * ink(sparkle - 0.033, pixel);
 	eye += vec3(1.0, 0.72, 0.3) * ink(length(pupil - vec2(0.055, -0.04)) - 0.014, pixel);
 	float inside = ink(edge + 0.019 + 0.014 * q.y, pixel) * smoothstep(0.34, 0.68, shape.y);
-	return mix(glass, mix(brown, eye, inside), ink(edge, pixel));
+	mask = ink(edge, pixel);
+	return mix(glass, mix(brown, eye, inside), mask);
 }
 
 // A tapered chain of overlapping flame segments. Project each segment
@@ -114,14 +116,24 @@ void fragment() {
 	// The spirit stays behind the door. The weather belongs on its glass.
 	float pane = front ? 1.0 - smoothstep(0.0, 0.13, opening) : 1.0;
 	colour = mix(colour, mix(tint, vec3(1.0), 0.62), 0.72 * fog * pane);
+	// Let the scene show through between the eyes and around the flame.
+	// Reflections, condensation and the thick rim catch more of the light.
+	float opaque = smoothstep(0.0, 0.18, heat);
+	opaque = max(opaque, smoothstep(0.983, 1.0, reflection) * smoothstep(0.55, 0.9, up));
+	opaque = max(opaque, max(rim, 0.92 * fog) * pane);
 	if (front) {
-		colour = portrait(colour, angle, pos.y, pixel, tint);
+		float eyes;
+		colour = portrait(colour, angle, pos.y, pixel, tint, eyes);
+		opaque = max(opaque, eyes);
 		colour *= 1.0 - crack * pane * ink(abs(angle - 0.08*sin(up*21.0)) - 0.012, pixel)
 				* step(0.48, up);
 	}
 	if (streaks > 0.0) {
 		vec3 wet = rain_on_glass(vec2(angle*0.64, up), seed, 1.0, TIME) * streaks * pane;
+		opaque = max(opaque, wet.x);
 		colour = colour * (1.0 - 0.22 * wet.z) + tint * wet.x * 0.18 + wet.y;
 	}
 	ALBEDO = colour;
+	float transmission = mix(clarity, 0.88, front ? opening : 0.0);
+	ALPHA = 1.0 - transmission * (1.0 - opaque);
 }

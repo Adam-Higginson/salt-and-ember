@@ -105,6 +105,12 @@ const BRASS: Shader = preload("res://shaders/guardian_brass.gdshader")
 @export_range(0.0, 2.5) var swell: float = 1.0
 ## How far the door in the front of his glass is open: 0 shut, 1 wide.
 @export_range(0.0, 1.0) var door: float = 0.0
+## How much of the world shows through the clear panes, leaving his eyes and fire solid.
+@export_range(0.0, 1.0, 0.01) var glass_clarity: float = 0.52:
+	set(value):
+		glass_clarity = clampf(value, 0.0, 1.0)
+		if _glass_material != null:
+			_glass_material.set_shader_parameter("clarity", glass_clarity)
 ## Whether his glass is clouded over: he's flustered.
 @export var fogged: bool = false
 ## Whether rain is running down his glass.
@@ -178,6 +184,7 @@ func _ready() -> void:
 	# His own copies, so one lantern's look never changes another's.
 	_glass_material = (_glass.material_override as ShaderMaterial).duplicate() as ShaderMaterial
 	_glass.material_override = _glass_material
+	_glass_material.set_shader_parameter("clarity", glass_clarity)
 	# Keep his spirit inside when the real glass door swings outwards.
 	_glass.mesh = _panel.mesh
 	_glass.transform = _shell.transform * _door.transform

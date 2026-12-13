@@ -209,12 +209,22 @@ func test_each_lantern_has_its_own_glass_so_one_doesnt_change_another() -> void:
 	assert_float(_glass_number(other, "fog")).is_equal(0.0)
 
 
+func test_clarity_changes_only_his_own_panes_and_stays_in_range() -> void:
+	var one: LanternFace = _new_face()
+	var other: LanternFace = _new_face()
+	one.glass_clarity = 1.5
+	assert_float(_glass_number(one, "clarity")).is_equal(1.0)
+	assert_float(_glass_number(other, "clarity")).is_equal_approx(0.52, 0.001)
+	one.glass_clarity = -0.1
+	assert_float(_glass_number(one, "clarity")).is_equal(0.0)
+
+
 func test_his_glass_shader_has_a_dial_for_everything_he_sends() -> void:
 	# A shader quietly ignores a value it has no uniform for, so check the
 	# glass's shader declares each one (read from its code: headless test
 	# runs don't compile shaders).
 	var code: String = _glass(_new_face()).shader.code
-	for uniform: String in ["float seed", "float strength", "vec3 lean", "float swell",
+	for uniform: String in ["float clarity", "float seed", "float strength", "vec3 lean", "float swell",
 			"float fog", "float streaks", "float crack"]:
 		assert_str(code).override_failure_message("no uniform %s" % uniform) \
 				.contains("uniform %s" % uniform)
