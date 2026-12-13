@@ -1,0 +1,46 @@
+extends Node
+## Drive the packaged opening from outside the pack. No test code ships with the game.
+
+var _stage: String = "boot"
+
+
+func _ready() -> void:
+	var tree: SceneTree = get_tree()
+	tree.create_timer(120.0).timeout.connect(_timeout)
+	var main: String = ProjectSettings.get_setting("application/run/main_scene")
+	if tree.change_scene_to_file(main) != OK:
+		tree.quit(1)
+		return
+	_stage = "loading home waters"
+	while not tree.current_scene is OpeningFlow:
+		await tree.process_frame
+	var flow: OpeningFlow = tree.current_scene as OpeningFlow
+	while not flow.scene is HomeWaters:
+		await tree.process_frame
+	var home: HomeWaters = flow.scene as HomeWaters
+	_stage = "New Game"
+	var menu: VoyageMenu = home.title.voyage_menu
+	var start: Button = menu.find_child("NewGame", true, false) as Button
+	if start == null or start.disabled or not start.is_visible_in_tree():
+		push_error("New Game is unavailable")
+		tree.quit(1)
+		return
+	start.pressed.emit()
+	_stage = "character choice"
+	while not home.title.choice.is_open():
+		await tree.process_frame
+	home.title.choice.choose(PlayerLook.Body.BOY)
+	_stage = "opening conversation"
+	await home.title.started
+	await tree.physics_frame
+	if not home.walk.conversation.is_active():
+		push_error("New Game did not reach the opening conversation")
+		tree.quit(1)
+		return
+	print("Reached the opening conversation")
+	tree.quit()
+
+
+func _timeout() -> void:
+	push_error("Export stalled at %s" % _stage)
+	get_tree().quit(1)

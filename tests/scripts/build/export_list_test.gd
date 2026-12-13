@@ -40,6 +40,7 @@ func test_the_list_has_the_game_and_none_of_the_tests() -> void:
 	assert_bool(listed.has(str(ProjectSettings.get_setting("application/run/main_scene")))).is_true()
 	assert_bool(listed.has("res://scripts/build/export_list.gd")).is_true()
 	assert_bool(listed.has("res://ui/build_tag.tscn")).is_true()
+	assert_bool(listed.has("res://addons/terrain_3d/terrain.gdextension")).is_true()
 	for path: String in listed:
 		assert_bool(path.begins_with("res://tests/") or path.begins_with("res://tools/")) \
 				.override_failure_message("%s shouldn't be exported" % path).is_false()
