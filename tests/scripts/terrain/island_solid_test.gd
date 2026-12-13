@@ -143,6 +143,8 @@ func test_trees_and_rocks_cannot_be_walked_through() -> void:
 # with [param mask].
 func _points_reached(route: Array[Vector3], mask: int) -> int:
 	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.0)
+	# Teleporting between trials must not carry momentum or a mantle across.
+	player.reset_motion()
 	player.collision_mask = mask
 	await physics_ticks(_runner, 30)
 	for i: int in range(1, route.size()):
