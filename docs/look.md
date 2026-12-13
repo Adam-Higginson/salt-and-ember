@@ -95,7 +95,7 @@ Home waters has its own sky, grade and sea; the rest of the game is untouched. T
 | The sky: gradient, sun, 3D painted clouds | `shaders/painted_sky.gdshader`, set in `data/art/skies/home_dusk_sky.tres` | Groups in the Inspector: *Sun* (disc, warm glow), *Sky Colors* (orange horizon on the sun's side, rose away), *Cumulus* (heights, cover, patchiness, density, size, wind), *Cumulus Light* (steps, Beer's law absorption, powder, silver lining, ambient, light gain), *Cloud Paint* (band count and softness, the four light colours, edge crispness), *Streaks* (high stratus), *Painted Finish* (ragged edges, canvas weave). |
 | The grade, fog, glow | `data/art/environments/home_dusk.tres` | Ambient (a cool blue-violet; the warm light comes only from the `Sun`), Tonemap (AgX), Adjustments (saturation 1.2, contrast 1.12 and the colour ramp), Fog (thin indigo, density 0.0012, so the buoy stays readable, warmed towards the sun by `fog_sun_scatter` 0.12: see *Haze and far islands* below), Glow (threshold 1.8). |
 | The sea | `assets/placeholder/materials/water_dusk.tres` (shader `shaders/water_clear.gdshader`; the body shared with the night sea is `shaders/water.gdshaderinc`) | `deep_color` (navy), `paint_waves` (+ length, speed: short peaked wave strokes), `reflection_bands` and `reflection_floor` (painted steps on the wave faces, and how much sky near faces still catch), `glitter` and `sun_path` (+ width, colour: the orange column of sun), `sky_clouds` (stand-in clouds in the reflection), `sky_specular` (Godot's own reflection, 0 here: the shader paints it), `far_blend`, `foam_crisp`, and the sky colours/sun direction it mirrors. |
-| Painted picture | the `PaintedLook` node, `keep_scene_grade` on | `haze_color` (dusky violet), `haze_strength` (0.1: more washed the picture out). With `keep_scene_grade` it leaves tone mapping, saturation and glow to the Environment, so the scene is graded once. |
+| Painted picture | the `PaintedLook` node, `keep_scene_grade` on | `haze_color` (dusky violet), `haze_strength` (0.1: more washed the picture out), the near haze; the long-range one is in *The sea meets the sky* below. With `keep_scene_grade` it leaves tone mapping, saturation and glow to the Environment, so the scene is graded once. |
 | Lamp halos | `Halo` on the hanging lantern in `scenes/props/home/lamp_post.tscn` (it swings with it), material `assets/placeholder/materials/lamp_halo.tres` | The material's colour alpha (strength) and the quad's size. |
 
 The sun's direction is read from the `Sun` node by the sky, but the water can't read it: if you turn the `Sun`, change *Sky Sun Direction* in `water_dusk.tres` (and *Sun Direction* on the spray's dab, piece, mist and drop materials in `sea_spray.tscn`, and on the wake's material in `boat_wake.tscn`) to match. The night materials (`water.tres`) leave every dusk dial at 0, so the Grave and the ship's sea look as before.
@@ -152,6 +152,18 @@ How it works: every wave face is a little mirror. For each lamp, the shader work
 A lamp put out (`Lantern.lit = false`, which hides its light) loses its streak at once; the buoy's lamp gains one when it's lit. A lantern swinging in the wind moves its streak. The night seas have none of this: the code is inside `CLEAR_WATER`, and a test checks the night water's shader and material have no trace of it.
 
 Cost (GPU timer, RTX 4090, 1920x1080, averaged over 600 to 1200 frames, the streaks switched on and off in turn): about 0.01 to 0.03 ms a frame where streaks show (from the sea, the jetty and the start). Looking away from the lamps it's within the timer's noise there (a toggle that changes nothing moved those cheap 1 ms frames by up to 0.1 ms). Most water is far from most lamps, or has the lamp on the camera's side, and leaves the loop on the first test.
+
+### The sea meets the sky (#542)
+
+Three things make the horizon soft and let far things recede. All three take the sky's own colours, so if you change the sky's gradient, change the water with it (a test checks).
+
+| Part | File | Dials |
+|---|---|---|
+| The far water | `water_dusk.tres` and the four looks in `data/art/evening/` | `sky_horizon`, `sky_horizon_away`, `sky_mid` and `sky_zenith` are the sky's `horizon_color`, `horizon_away_color`, `mid_color` and `zenith_color` (a look's `water:` keys beside its `sky:` keys). The water mirrors them, and between `horizon_haze_start` (250 m) and `horizon_haze_end` (800 m) melts into the colour over the horizon that way. `horizon_haze_tint` (1.1, 1, 0.98) is a little warmth to make up for the fog, which cools the far water. |
+| Ships and balloons | the `PaintedLook` node, group *Picture* | `haze_far_start` (120 m), `haze_far_end` (900 m) and `haze_far_strength` (0.5; 0 is off) melt far things into the sky behind them: the horizon colour low down, the mid colour higher up. `haze_sky_sun` (the `SkySun` node) keeps the colours following the evening. It's off in every other scene. |
+| Mail balloons | `FarWorld/Marigold` and `Post`, shader `shaders/mail_balloon.gdshader` | Weathered ochre, cream and burgundy; `ochre_led` swaps which leads. Only the burner shines by itself. |
+
+The far island silhouettes are see-through at their edges, so `PaintedLook` never sees them: the scene's fog hazes them, as below.
 
 ### Haze and far islands (#275)
 
