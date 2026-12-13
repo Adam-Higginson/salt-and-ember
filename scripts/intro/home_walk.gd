@@ -118,8 +118,9 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 ## Seconds the camera takes to swing from the jetty to the rowing view.
 @export var boarding_seconds: float = 1.8
 
-## Where it's up to.
+## Terrain and line caches for this walk only.
 var survey: HomeSurvey
+## Where it's up to.
 var phase: Phase = Phase.ROWING
 ## Whether this run walks the island first: there's a title, and
 ## [member walk_after_title]. Decided when the scene starts.
@@ -215,9 +216,8 @@ func _physics_process(delta: float) -> void:
 		_hold_time += delta
 		if _hold_is_over():
 			_end_the_hold()
-	if not _holding and player.controls_enabled and player.is_on_floor():
-		if survey != null:
-			survey.observe(player, Game.home_exploration, delta)
+	if survey != null and not _holding and player.controls_enabled and player.is_on_floor():
+		survey.observe(player, Game.home_exploration, delta)
 	if player.global_position.y < fall_below:
 		Island.stand_at(player, stand)
 	# The walking lantern takes over once the view's let go, so the change

@@ -3,6 +3,11 @@ extends RefCounted
 ## Height samples belong to one loaded island. A terrain edit invalidates
 ## them without disturbing the player's saved discoveries.
 
+var lines: ChartLines = ChartLines.new()
+
+var _paint: Image = Image.create_empty(HomeExploration.SIDE, HomeExploration.SIDE,
+		false, Image.FORMAT_R8)
+var _painted: int = 0
 var _terrain: Terrain3D
 var _heights: Dictionary[Vector2i, float] = {}
 var _until_scan: float = 0.0
@@ -45,5 +50,22 @@ func observe(player: Player3D, home: HomeExploration, delta: float) -> void:
 			home.discover(mark, level)
 
 
+## Paint only explored ground. Restored ink may precede the first survey.
+func relief(wash: Image) -> Image:
+	for y: int in HomeExploration.SIDE:
+		for x: int in HomeExploration.SIDE:
+			if wash.get_pixel(x, y).r > 0.0:
+				height(Vector2i(x, y))
+	var cells: Array[Vector2i] = _heights.keys()
+	for i: int in range(_painted, cells.size()):
+		var cell: Vector2i = cells[i]
+		var level: float = clampf((_heights[cell] + 4.0) / 50.0, 0, 1)
+		_paint.set_pixelv(cell, Color(level, 0, 0))
+	_painted = cells.size()
+	return _paint
+
+
 func _clear() -> void:
 	_heights.clear()
+	_painted = 0
+	_paint.fill(Color.BLACK)

@@ -10,6 +10,7 @@ const BOUNDS: Rect2i = Rect2i(0, 0, SIDE, SIDE)
 
 var _steps: Dictionary[int, bool] = {}
 var _places: Dictionary[String, int] = {}
+var _recognised: Dictionary[int, int] = {}
 var _wash: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
 var _last_page: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
 
@@ -30,6 +31,7 @@ func visit(world: Vector3, survey: HomeSurvey = null) -> void:
 func reset() -> void:
 	_steps.clear()
 	_places.clear()
+	_recognised.clear()
 	_wash.fill(Color.BLACK)
 	_last_page.fill(Color.BLACK)
 
@@ -67,11 +69,21 @@ func restore(saved: Variant, details: Variant = null) -> void:
 
 
 func knowledge(mark: MapLandmark) -> int:
-	return _places.get(mark.key(), 0)
+	var level: int = _places.get(mark.key(), 0)
+	# Keep a familiar building when it moves within explored ground.
+	# An undiscovered destination or a secret entrance still needs a visit.
+	var cell: Vector2i = Vector2i(point(mark.global_position).round())
+	if mark.discovery == MapLandmark.Discovery.SIGHT and BOUNDS.has_point(cell) \
+			and _wash.get_pixelv(cell).r > 0.5:
+		var remembered: int = _recognised.get(mark.get_instance_id(), 0)
+		level = maxi(level, remembered)
+	return level
 
 
 func discover(mark: MapLandmark, level: int) -> void:
-	_places[mark.key()] = maxi(level, knowledge(mark))
+	var known: int = maxi(level, knowledge(mark))
+	_places[mark.key()] = known
+	_recognised[mark.get_instance_id()] = known
 
 
 func wash() -> Image:
@@ -90,9 +102,10 @@ func _restore_places(saved: Variant) -> void:
 		var entries: Dictionary = saved
 		for key: Variant in entries:
 			var value: Variant = entries[key]
-			if key is String and value in [1, 2]:
+			if key is String and (value is float or value is int):
 				var level: float = value
-				_places[str(key)] = int(level)
+				if level == 1.0 or level == 2.0:
+					_places[str(key)] = int(level)
 
 
 func _paint(centre: Vector2i, eye: float, survey: HomeSurvey) -> void:
