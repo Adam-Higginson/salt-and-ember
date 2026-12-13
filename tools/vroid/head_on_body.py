@@ -768,9 +768,10 @@ if NATIVE_NECK:
             hue = dye / max(np.linalg.norm(dye), 1e-5)
             # Grey stubble can match the coat. Keep the projecting front
             # of the old jaw inside the cut even when it is discoloured.
-            jaw = (abs(p.x - axis.x) < 0.068 and p.y < axis.y - radius * 1.25
-                   and p.z > head_z - 0.025)
-            if not jaw and np.linalg.norm(hue - skin_hue) > 0.14:
+            jaw_floor = m_mid.z - FACE_WINDOW[2] if FACE_WINDOW else head_z - 0.025
+            projecting_jaw = (abs(p.x - axis.x) < 0.068 and p.y < axis.y - radius * 1.25
+                              and p.z > jaw_floor)
+            if not projecting_jaw and np.linalg.norm(hue - skin_hue) > 0.14:
                 skin.discard(i)
         if BARE_SCALP and p.z > m_mid.z - 0.016 and abs(p.x - m_mid.x) < 0.092 and p.y < m_mid.y + 0.23:
             # The crown itself is skin, so the usual comparison with the
