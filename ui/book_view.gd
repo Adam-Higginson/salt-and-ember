@@ -139,7 +139,8 @@ func open(book: Book, player: Player3D = null) -> bool:
 		_player.controls_enabled = false
 	_opened_frame = Engine.get_process_frames()
 	_spread.visible = true
-	if _player != null and _reading.left_page() != null and _reading.left_page().handwritten \
+	if is_instance_valid(_player) and is_instance_valid(_player.camera_rig) \
+			and _reading.left_page() != null and _reading.left_page().handwritten \
 			and _player.camera_rig.held_shot() == null:
 		_physical = HeldJournal.new()
 		add_child(_physical)

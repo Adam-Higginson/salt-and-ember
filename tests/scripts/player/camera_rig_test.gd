@@ -465,6 +465,22 @@ func test_a_wall_hard_against_your_back_fades_you_and_gives_you_back() -> void:
 	assert_float(_body_of(player).transparency).is_equal(0.0)
 
 
+func test_first_person_clears_the_body_and_restores_it_after_reading() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var eyes: Marker3D = Marker3D.new()
+	player.add_child(eyes)
+	eyes.position.y = PlayerLook.HEIGHT - 0.15
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 10)
+	rig.hold_shot(eyes, false, true)
+	await physics_ticks(runner, 45)
+	assert_float(_body_of(player).transparency).is_equal(1.0)
+	rig.release_shot()
+	await physics_ticks(runner, 45)
+	assert_float(_body_of(player).transparency).is_equal(0.0)
+
+
 func test_someone_standing_behind_you_is_no_wall() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)

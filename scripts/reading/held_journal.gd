@@ -70,7 +70,7 @@ func present(player: Player3D) -> void:
 	_shot.position = Vector3.UP * (PlayerLook.HEIGHT - 0.15)
 	_shot.global_basis = Basis.looking_at(player.facing + Vector3.DOWN * 1.24)
 	_shot.reset_physics_interpolation()
-	_rig.hold_shot(_shot)
+	_rig.hold_shot(_shot, false, true)
 
 
 func _exit_tree() -> void:
