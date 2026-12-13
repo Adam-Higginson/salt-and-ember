@@ -6,7 +6,8 @@ const BALLOON: PackedScene = preload("res://assets/placeholder/sky/mail_balloon.
 const CLOTH: Shader = preload("res://shaders/mail_balloon.gdshader")
 
 @export var speed: float = 0.85
-@export var indigo: bool = false
+## Led by ochre rather than burgundy, so two balloons aren't twins.
+@export var ochre_led: bool = false
 
 var _flight: Node3D
 var _age: float = 0.0
@@ -18,7 +19,7 @@ func _ready() -> void:
 	_age = fposmod(position.x, 19.0)
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = CLOTH
-	material.set_shader_parameter(&"indigo", indigo)
+	material.set_shader_parameter(&"ochre_led", ochre_led)
 	material.set_shader_parameter(&"offset", _age)
 	for part: Node in _flight.find_children("*", "MeshInstance3D", true, false):
 		(part as MeshInstance3D).material_override = material

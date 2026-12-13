@@ -95,14 +95,28 @@ uniform vec4 far_color : source_color = vec4(0.5, 0.34, 0.52, 1.0);
 uniform float far_start = 40.0;
 uniform float far_end = 260.0;
 // The horizon's haze (#318): the far water melts into the sky just over the
-// horizon that way (dusk_sky() looked at level, times [horizon_haze_tint]),
-// warm towards the sun and violet away, between [horizon_haze_start] and
-// [horizon_haze_end] metres from the camera, as much as [horizon_haze] (0 is
-// none), so the sea meets the sky softly, as a real horizon does.
+// horizon that way, warm towards the sun and rose away, between
+// [horizon_haze_start] and [horizon_haze_end] metres from the camera, as much
+// as [horizon_haze] (0 is none), so the sea meets the sky softly, as a real
+// horizon does.
 uniform float horizon_haze : hint_range(0.0, 1.0) = 0.0;
+// The sky's colour over the horizon, towards the sun and away from it. These
+// are the sky shader's horizon_color and horizon_away_color (a test keeps them
+// the same at every step of the evening), kept apart from the [sky_horizon]
+// the water mirrors, so the near sea stays navy (#542).
+uniform vec4 horizon_haze_color : source_color = vec4(1.0, 0.42, 0.16, 1.0);
+uniform vec4 horizon_haze_color_away : source_color = vec4(1.0, 0.42, 0.16, 1.0);
+// Multiplies them: white is the sky's own colour.
 uniform vec4 horizon_haze_tint : source_color = vec4(1.0);
 uniform float horizon_haze_start = 450.0;
 uniform float horizon_haze_end = 1150.0;
+// The very edge (#542): between [horizon_fade_start] and [horizon_fade_end]
+// metres the see-through water fades out altogether, so the sky itself shows
+// there and the two meet with no line. Haze alone can't do it: the fog cools
+// the far water after it's painted, but never the sky behind. Only the clear
+// water fades, and only where [horizon_haze] is on.
+uniform float horizon_fade_start = 350.0;
+uniform float horizon_fade_end = 1100.0;
 // 0 is soft foam; towards 1 it's cut into crisp painted shapes.
 uniform float foam_crisp : hint_range(0.0, 1.0) = 0.0;
 // Painted wave shapes: a few short peaked waves (a few metres long) worked
@@ -463,6 +477,15 @@ vec3 dusk_sky(vec3 r) {
 	return c;
 }
 
+// The sky just over the horizon in the level direction [level] (unit), sun
+// glow and all, as shaders/painted_sky.gdshader draws it there.
+vec3 horizon_sky(vec3 level) {
+	float toward = max(dot(level, normalize(sky_sun_direction)), 0.0);
+	vec3 c = mix(horizon_haze_color_away.rgb, horizon_haze_color.rgb,
+			smoothstep(0.0, 0.9, toward));
+	return c + sky_sun_color.rgb * (pow(toward, 24.0) * 0.35 + pow(toward, 120.0) * 1.0);
+}
+
 // The slope (x, z) of the painted waves at [p]: five short waves with peaked
 // crests (exp(sin) makes the crest narrow and the trough broad), their
 // positions bent by [warp] so the shapes look drawn rather than ruled.
@@ -683,8 +706,13 @@ void fragment() {
 		float haze = smoothstep(horizon_haze_start, horizon_haze_end, length(away)) * horizon_haze;
 		vec3 level = normalize(vec3(away.x, 0.0, away.z) + vec3(0.0001, 0.0, 0.0));
 		ALBEDO = mix(ALBEDO, vec3(0.0), haze);
-		EMISSION = mix(EMISSION, dusk_sky(level) * horizon_haze_tint.rgb, haze);
+		EMISSION = mix(EMISSION, horizon_sky(level) * horizon_haze_tint.rgb, haze);
 	}
+#ifdef CLEAR_WATER
+	float edge = smoothstep(horizon_fade_start, horizon_fade_end,
+			length(v_world - CAMERA_POSITION_WORLD));
+	ALPHA = 1.0 - edge * horizon_haze;
+#endif
 	vec3 sun_dir = sun_toward;
 	vec2 sun_flat = normalize(sun_dir.xz + vec2(0.0001));
 	if (glitter > 0.0) {

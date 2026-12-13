@@ -31,6 +31,8 @@ values = Dictionary[String, Variant]({
 "water:sky_horizon": Color(0.56, 0.4585, 0.559, 1),
 "water:sky_mid": Color(0.264, 0.323, 0.556, 1),
 "water:sky_zenith": Color(0.185, 0.244, 0.476, 1),
+"water:horizon_haze_color": Color(1, 0.716, 0.403, 1),
+"water:horizon_haze_color_away": Color(0.782, 0.581, 0.585, 1),
 "water:sky_sun_color": Color(1, 0.769, 0.475, 1),
 "water:glitter_color": Color(1, 0.762, 0.441, 1),
 "water:sky_reflection": Color(0.5075, 0.504, 0.604, 1),

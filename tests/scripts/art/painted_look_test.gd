@@ -29,6 +29,15 @@ func test_other_scenes_keep_their_painting() -> void:
 	assert_float(look.brush_share(look.far_end)).is_equal_approx(look.far_brush, 0.0001)
 
 
+func test_other_scenes_have_no_far_haze_or_far_paint() -> void:
+	# Only a scene that asks for them (home waters) gets the long-range haze and paint.
+	var look: PaintedLook = auto_free(PaintedLook.new())
+	assert_float(look.haze_far_strength).is_equal(0.0)
+	assert_float(look.paint_far_strokes).is_equal(0.0)
+	assert_float(look.paint_far_brush).is_equal(1.0)
+	assert_float(look.paint_far_tone).is_equal(0.0)
+
+
 func test_the_filter_shader_reads_where_the_painting_starts() -> void:
 	var code: String = (load("res://shaders/painted_filter.gdshader") as Shader).code
 	assert_bool(code.contains("uniform float paint_from")).is_true()
