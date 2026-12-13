@@ -40,12 +40,16 @@
 # Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe, and GODOT_ARGS
 # for anything more to pass Godot (CI passes --audio-driver Dummy).
 
-# --fast is ours, not gdUnit's, so it's taken off the arguments here.
+# --fast and --changed are ours, not gdUnit's, so they come off the arguments.
 fast=0
-if [ "${1:-}" = "--fast" ]; then
-    fast=1
-    shift
-fi
+changed=0
+while :; do
+    case "${1:-}" in
+        --fast) fast=1; shift ;;
+        --changed) changed=1; shift ;;
+        *) break ;;
+    esac
+done
 fast_under_ms="${FAST_UNDER_MS:-10000}"
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
@@ -79,6 +83,72 @@ if [ $# -gt 0 ]; then
     exit $exit_code
 fi
 
+# ---- --changed: work out which suites a change could have affected.
+#
+# Nothing here is hand-maintained, so nothing can go stale: a changed script
+# brings in the suite that mirrors its path (scripts/player.gd ->
+# tests/scripts/player_test.gd), plus every suite that names it by path or
+# uses its class_name. Anything that can't be mapped that way -- a scene,
+# data, a .dlg, the test base, project.godot, an addon -- means the whole
+# suite runs. Guessing wrong in the other direction hides a break, so the
+# only safe default is everything.
+pick_changed_suites() {
+    local base files file mirror name
+    base=$(git merge-base HEAD origin/main 2> /dev/null)
+    if [ -z "$base" ]; then
+        echo "No origin/main to compare with, so running every test." >&2
+        return 1
+    fi
+    files=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } \
+        | sort -u )
+    : > reports/changed_suites.txt
+    while IFS= read -r file; do
+        [ -z "$file" ] && continue
+        case "$file" in
+            tests/*_test.gd)
+                [ -f "$file" ] && echo "$file" >> reports/changed_suites.txt
+                ;;
+            scripts/*.gd | ui/*.gd)
+                mirror="tests/${file%.gd}_test.gd"
+                [ -f "$mirror" ] && echo "$mirror" >> reports/changed_suites.txt
+                if [ -f "$file" ]; then
+                    grep -rlF "res://$file" tests --include="*_test.gd" 2> /dev/null \
+                        >> reports/changed_suites.txt
+                    name=$(sed -n 's/^class_name \([A-Za-z0-9_]*\).*/\1/p' "$file" | head -1)
+                    if [ -n "$name" ]; then
+                        grep -rlw -e "$name" tests --include="*_test.gd" 2> /dev/null \
+                            >> reports/changed_suites.txt
+                    fi
+                fi
+                ;;
+            docs/* | *.md | .github/*)
+                # Nothing under tests or scripts reads these.
+                ;;
+            *)
+                echo "$file can't be mapped to suites, so running every test." >&2
+                return 1
+                ;;
+        esac
+    done <<< "$files"
+    sort -u -o reports/changed_suites.txt reports/changed_suites.txt
+    return 0
+}
+
+if [ "$changed" = "1" ]; then
+    mkdir -p reports
+    if pick_changed_suites; then
+        picked=$(wc -l < reports/changed_suites.txt | tr -d ' ')
+        if [ "$picked" -eq 0 ]; then
+            echo "Nothing changed that any suite covers. Run without --changed to be sure."
+            exit 0
+        fi
+        echo "Running the $picked suites your changes could have affected."
+        echo "They are listed in reports/changed_suites.txt."
+    else
+        changed=0
+    fi
+fi
+
 # ---- Every test: several copies of Godot at once.
 cores=$(nproc 2> /dev/null || echo 8)
 default_jobs=$(( cores * 3 / 4 ))
@@ -97,7 +167,12 @@ started=$(date +%s)
 # One never timed before counts as a second, so it is always run: a test
 # written today must not be the one that gets skipped.
 left_out=0
-find tests -name "*_test.gd" | sort | awk -v times="$times" -v fast="$fast" \
+if [ "$changed" = "1" ]; then
+    suites() { cat reports/changed_suites.txt; }
+else
+    suites() { find tests -name "*_test.gd" | sort; }
+fi
+suites | awk -v times="$times" -v fast="$fast" \
         -v limit="$fast_under_ms" '
     BEGIN {
         while ((getline line < times) > 0) {
