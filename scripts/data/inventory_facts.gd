@@ -102,9 +102,14 @@ static func name_of(id: StringName) -> String:
 	return String(id).capitalize() if kept == null else kept.display_name
 
 
-## The off hand holding [param pan], or empty (null).
-static func for_off_hand(pan: ItemInstance) -> InventoryNote:
+## The off hand holding [param pan] on your back, or empty (null): then
+## [param carrying_one] says the pan is in one of the boxes below.
+static func for_off_hand(pan: ItemInstance, carrying_one: bool = false) -> InventoryNote:
 	if pan == null:
 		return InventoryNote.new("Off hand", PackedStringArray(),
-				"For something to put between you and whatever's swinging.")
-	return for_item(pan)
+				"Your pan is among what you're carrying. Empty, it goes back on your back."
+				if carrying_one
+				else "For something to put between you and whatever's swinging.")
+	var note: InventoryNote = for_item(pan)
+	note.stats.insert(0, "On your back")
+	return note

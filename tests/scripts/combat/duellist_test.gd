@@ -621,9 +621,11 @@ func test_defeat_returns_you_to_the_landing_with_half_your_items() -> void:
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 	assert_array(player.toolbar.get_tools()).contains_exactly([KNIFE])
 	assert_int(player.toolbar.size()).is_equal(2)
-	assert_object(player.toolbar.get_item(1).item).is_same(PAN)
-	assert_object(player.toolbar.get_item(2).item).is_same(TOMATO)
-	assert_array(lost).contains_exactly([2])
+	# The pan is on your back, where a defeat can't reach it.
+	assert_object(player.toolbar.off_hand.item).is_same(PAN)
+	assert_object(player.toolbar.get_item(1).item).is_same(TOMATO)
+	assert_object(player.toolbar.get_item(2).item).is_same(LETTUCE)
+	assert_array(lost).contains_exactly([1])
 
 
 func test_a_crab_can_beat_you_hit_by_hit() -> void:
@@ -914,3 +916,62 @@ func test_spawning_high_above_ground_is_not_a_fall() -> void:
 	await physics_ticks(runner, 100)
 	assert_bool(player.is_on_floor()).is_true()
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
+
+
+func test_the_parry_takes_its_window_from_the_pan_on_your_back_first() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var slow: Item = PAN.duplicate() as Item
+	slow.parry_seconds = 0.9
+	player.toolbar.add(ItemInstance.new(PAN))
+	player.toolbar.add(ItemInstance.new(slow))
+	await physics_ticks(runner, 2)
+
+	duellist_of(player).raise_pan()
+
+	assert_float(duellist_of(player).parry.window_seconds).is_equal(PAN.parry_seconds)
+
+
+func test_a_pan_of_food_in_your_hands_still_parries() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	pan.contents.add_item(ItemInstance.new(TOMATO))
+	player.toolbar.add(pan)
+	await physics_ticks(runner, 2)
+
+	assert_object(player.toolbar.off_hand).is_null()
+	assert_bool(duellist_of(player).has_pan()).is_true()
+
+
+# The greybox's three homes for the pan (#561), which is all CI has.
+func test_the_pan_hangs_behind_you_leaves_to_parry_and_goes_with_the_slot() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var duellist: Duellist = duellist_of(player)
+	await physics_ticks(runner, 2)
+	assert_bool(duellist.pan_prop.visible).is_false()
+	assert_bool(duellist.sling.visible).is_false()
+
+	player.toolbar.add(ItemInstance.new(PAN))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_object(duellist.pan_prop.get_parent()).is_same(duellist.sling)
+	assert_bool(duellist.pan_prop.visible).is_true()
+	assert_bool(duellist.sling.visible).is_true()
+
+	duellist.raise_pan()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_object(duellist.pan_prop.get_parent()).is_not_same(duellist.sling)
+	assert_bool(duellist.pan_prop.visible).is_true()
+
+	await physics_ticks(runner, 60)
+	player.toolbar.take_off_hand()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_bool(duellist.pan_prop.visible).is_false()
+	assert_bool(duellist.sling.visible).is_false()

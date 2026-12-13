@@ -88,8 +88,7 @@ func test_an_owned_item_is_put_on_the_toolbar_once() -> void:
 func test_an_owned_item_put_down_isnt_handed_back() -> void:
 	var player: Player3D = _player_without_tools()
 	Game.dialogue.set_flag(&"has_frying_pan")
-	player.toolbar.select(0)
-	player.toolbar.take_top()
+	player.toolbar.take_off_hand()
 
 	Game.dialogue.set_flag(KNIFE.owned_flag)
 
@@ -126,6 +125,8 @@ func _player_without_tools() -> Player3D:
 
 func _count(player: Player3D, id: StringName) -> int:
 	var found: int = 0
+	if player.toolbar.off_hand != null and player.toolbar.off_hand.item.id == id:
+		found += 1
 	for item: ItemInstance in player.toolbar.get_items():
 		if item.item.id == id:
 			found += 1

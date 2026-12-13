@@ -21,6 +21,7 @@ const LOOK_HEIGHT: float = 0.72
 var _studio: SubViewport
 var _pivot: Node3D
 var _figure: CharacterModel = null
+var _sling: PanSling = null
 var _dragging: bool = false
 
 
@@ -100,6 +101,42 @@ func show_kid(parts: CharacterParts, outfit_name: StringName, undressed: bool) -
 ## The figure standing there, or null before [method show_kid].
 func figure() -> CharacterModel:
 	return _figure
+
+
+## Hangs a copy of the player's slung pan, [param pan] on [param sling], on the
+## figure's back, or takes it off (null). Nothing to hang it on without the art.
+func wear_pan(pan: Node3D, sling: PanSling) -> void:
+	# The screen redraws often: leave the one that's already hanging there.
+	if pan != null and is_instance_valid(_sling) and _figure != null \
+			and _sling.get_parent() == _figure.back:
+		return
+	if is_instance_valid(_sling):
+		_sling.get_parent().remove_child(_sling)
+		_sling.queue_free()
+	_sling = null
+	if pan == null or _figure == null or _figure.back == null:
+		return
+	var source: ThirdPartyModel = pan.get_node_or_null("PanModel") as ThirdPartyModel
+	if source == null:
+		return
+	_sling = PanSling.new()
+	_sling.pan_position = sling.pan_position
+	_sling.lean_degrees = sling.lean_degrees
+	_sling.tip_degrees = sling.tip_degrees
+	_sling.pan_scale = sling.pan_scale
+	_sling.strap_path = sling.strap_path
+	_sling.strap_width = sling.strap_width
+	_sling.strap_thickness = sling.strap_thickness
+	_sling.strap_colour = sling.strap_colour
+	_figure.back.add_child(_sling)
+	var hung: Node3D = Node3D.new()
+	hung.transform = _sling.pan_transform()
+	_sling.add_child(hung)
+	var model: ThirdPartyModel = ThirdPartyModel.new()
+	model.path = source.path
+	model.fit_size = source.fit_size
+	model.transform = source.transform
+	hung.add_child(model)
 
 
 ## Draws and animates them while [param live], and costs nothing otherwise.

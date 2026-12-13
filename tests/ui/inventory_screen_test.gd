@@ -115,7 +115,7 @@ func test_the_first_row_mirrors_the_toolbar_in_slot_order() -> void:
 	var knife: HandTool = load("res://data/tools/chefs_knife.tres") as HandTool
 	_player.toolbar.add_tool(knife)
 	_player.toolbar.add(_piece(&"tomato"))
-	_player.toolbar.add(_piece(&"frying_pan"))
+	_player.toolbar.add(_piece(&"plate"))
 	# The hands swap what they hold; let the old one be freed.
 	await physics_ticks(_runner, 1)
 	_screen.open()
@@ -123,7 +123,7 @@ func test_the_first_row_mirrors_the_toolbar_in_slot_order() -> void:
 	for i: int in 3:
 		titles.append(_screen.get_slots()[i].note.title)
 	assert_array(titles).contains_exactly(
-			["Cheap Chef's Knife", "Tomato", "Frying Pan"])
+			["Cheap Chef's Knife", "Tomato", "Plate"])
 	assert_object(_screen.get_slots()[3].note).is_null()
 
 

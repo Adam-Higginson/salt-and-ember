@@ -34,6 +34,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/charged.tres" id="46_charged"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/dodge.tres" id="47_dodge"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/land.tres" id="48_land"]
+[ext_resource type="Script" path="res://scripts/player/pan_sling.gd" id="49_sling"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_raosb"]
 radius = 0.4
@@ -228,6 +229,10 @@ script = ExtResource("37_model")
 path = "res://assets/third_party/meshy/frying_pan/model/model.glb"
 fit_size = Vector3(10, 10, 0.7)
 stand_ins = [NodePath("../Plate")]
+
+[node name="PanSling" type="Node3D" parent="Model"]
+visible = false
+script = ExtResource("49_sling")
 
 [node name="Sparks" type="CPUParticles3D" parent="Model"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -0.6)

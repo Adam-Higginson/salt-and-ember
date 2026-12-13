@@ -239,16 +239,16 @@ func _refresh_slots() -> void:
 		slot.note = note
 
 
-# The pan you parry with: today that is any pan you carry.
+# The pan on your back.
 func _refresh_off_hand() -> void:
-	var pan: ItemInstance = null
-	for piece: ItemInstance in _player.toolbar.get_items():
-		if piece.item.id == Duellist.PAN_ID:
-			pan = piece
-			break
+	var pan: ItemInstance = _player.toolbar.off_hand
 	_off_hand.filled = pan != null
 	_off_hand.picture = null if pan == null else _icons.icon_for_item(pan)
-	_off_hand.note = InventoryFacts.for_off_hand(pan)
+	_off_hand.note = InventoryFacts.for_off_hand(pan,
+			_player.toolbar.has_item(Duellist.PAN_ID))
+	var duellist: Duellist = _player.get_node_or_null("Duellist") as Duellist
+	if duellist != null:
+		_doll.wear_pan(duellist.pan_prop if pan != null else null, duellist.sling)
 
 
 func _refresh_purse() -> void:

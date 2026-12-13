@@ -316,3 +316,21 @@ func test_chopping_puts_the_character_in_its_chopping_stance() -> void:
 	assert_bool(model.chopping).is_true()
 	counter.stop_chopping()
 	assert_bool(model.chopping).is_false()
+
+
+# --- The pan off your back (#561) ---------------------------------------------
+
+func test_interact_takes_the_pan_off_your_back_onto_the_counter() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var counter: Counter3D = _add_counter(player, null)
+	player.toolbar.add(ItemInstance.new(preload("res://data/items/frying_pan.tres")))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	# An empty slot selected, after the start tools are handed out: free hands.
+	player.toolbar.select(Toolbar.SLOT_COUNT - 1)
+	var pan: ItemInstance = player.toolbar.off_hand
+	await physics_ticks(runner, 5)
+
+	await press(runner, "interact")
+
+	assert_object(counter.slot.get_item()).is_same(pan)
+	assert_object(player.toolbar.off_hand).is_null()

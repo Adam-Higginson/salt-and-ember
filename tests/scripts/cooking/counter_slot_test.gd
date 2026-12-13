@@ -603,3 +603,61 @@ func test_soup_requires_a_bowl_and_a_plain_batch_can_go_back() -> void:
 	assert_object(arms.top().contents.get_contents()[0]).is_same(original)
 	assert_bool(slot.use_with(arms)).is_true()
 	assert_object(slot.get_item().contents.get_contents()[0]).is_same(original)
+
+
+# --- The pan off your back (#561) ---------------------------------------------
+
+func test_an_empty_counter_offers_the_pan_to_free_hands() -> void:
+	var hand: Toolbar = _with_a_slung_pan()
+	var counter: CounterSlot = CounterSlot.new()
+	var pan: ItemInstance = hand.off_hand
+
+	assert_int(counter.take_action(hand)).is_equal(CounterSlot.Action.TAKE_DOWN_PAN)
+	assert_str(counter.take_prompt(hand)).is_equal("Put down your Frying Pan")
+	assert_bool(counter.take_into(hand)).is_true()
+
+	assert_object(counter.get_item()).is_same(pan)
+	assert_object(hand.off_hand).is_null()
+
+
+func test_the_pan_is_not_offered_with_something_held() -> void:
+	var hand: Toolbar = _with_a_slung_pan()
+	hand.add(ItemInstance.new(TOMATO))
+
+	assert_int(CounterSlot.new().take_action(hand)).is_equal(CounterSlot.Action.NONE)
+
+
+func test_a_tool_counts_as_something_held() -> void:
+	var hand: Toolbar = _with_a_slung_pan()
+	hand.set_tool(0, preload("res://data/tools/chefs_knife.tres"))
+
+	assert_int(CounterSlot.new().take_action(hand)).is_equal(CounterSlot.Action.NONE)
+
+
+func test_a_taken_counter_does_not_offer_the_pan() -> void:
+	var hand: Toolbar = _with_a_slung_pan()
+
+	assert_int(CounterSlot.new(BOARD).take_action(hand)).is_equal(CounterSlot.Action.PICK_UP)
+
+
+func test_the_slung_pan_is_not_what_you_hold() -> void:
+	var hand: Toolbar = _with_a_slung_pan()
+
+	assert_int(CounterSlot.new().use_action(hand)).is_equal(CounterSlot.Action.NONE)
+
+
+func test_picking_the_empty_pan_up_slings_it_again() -> void:
+	var hand: Toolbar = _with_a_slung_pan()
+	var counter: CounterSlot = CounterSlot.new()
+	counter.take_into(hand)
+
+	assert_bool(counter.take_into(hand)).is_true()
+
+	assert_object(hand.off_hand).is_not_null()
+	assert_bool(counter.is_empty()).is_true()
+
+
+func _with_a_slung_pan() -> Toolbar:
+	var hand: Toolbar = Toolbar.new()
+	hand.add(ItemInstance.new(preload("res://data/items/frying_pan.tres")))
+	return hand

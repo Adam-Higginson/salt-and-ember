@@ -187,3 +187,13 @@ func _build() -> GdUnitSceneRunner:
 	_cues.player = _player
 	world.add_child(_cues)
 	return scene_runner(world)
+
+
+func test_a_full_toolbar_still_takes_a_pan_on_your_back() -> void:
+	_build()
+	for i: int in Toolbar.SLOT_COUNT:
+		_player.toolbar.add(ItemInstance.new(TOMATO))
+	_chest.contents = null
+	_chest.item = PAN
+
+	assert_str(_chest.prompt(_player)).is_equal("Open")

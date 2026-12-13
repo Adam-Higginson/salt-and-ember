@@ -5,6 +5,7 @@ extends GameTestSuite
 const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
 const LETTUCE: Item = preload("res://data/items/lettuce.tres")
+const PAN: Item = preload("res://data/items/frying_pan.tres")
 
 var _toolbar: Toolbar
 var _changes: int = 0
@@ -190,3 +191,97 @@ func test_add_tool_fails_when_every_slot_is_taken() -> void:
 
 	assert_bool(_toolbar.add_tool(KNIFE)).is_false()
 	assert_bool(_toolbar.has_tool(&"chefs_knife")).is_false()
+
+
+# --- The pan on the back (#561) ----------------------------------------------
+
+func test_an_empty_pan_goes_to_the_back_and_takes_no_slot() -> void:
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	_toolbar.select(3)
+
+	assert_bool(_toolbar.add(pan)).is_true()
+
+	assert_object(_toolbar.off_hand).is_same(pan)
+	assert_int(_toolbar.size()).is_equal(0)
+	assert_int(_toolbar.selected_index).is_equal(3)
+	assert_object(_toolbar.top()).is_null()
+	assert_bool(_toolbar.has_item(&"frying_pan")).is_true()
+	assert_int(_changes).is_greater(0)
+
+
+func test_a_pan_with_food_in_it_goes_in_a_slot() -> void:
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	pan.contents.add_item(ItemInstance.new(TOMATO))
+
+	_toolbar.add(pan)
+
+	assert_object(_toolbar.off_hand).is_null()
+	assert_object(_toolbar.top()).is_same(pan)
+
+
+func test_a_second_pan_goes_in_a_slot() -> void:
+	_toolbar.add(ItemInstance.new(PAN))
+	var second: ItemInstance = ItemInstance.new(PAN)
+
+	_toolbar.add(second)
+
+	assert_object(_toolbar.top()).is_same(second)
+
+
+func test_a_pan_emptied_in_a_slot_returns_to_the_back() -> void:
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	var food: ItemInstance = ItemInstance.new(TOMATO)
+	pan.contents.add_item(food)
+	_toolbar.add(pan)
+	var slot: int = _toolbar.selected_index
+
+	pan.contents.remove_item(food)
+
+	assert_object(_toolbar.off_hand).is_same(pan)
+	assert_object(_toolbar.get_item(slot)).is_null()
+
+
+func test_an_emptied_pan_stays_put_while_the_back_is_taken() -> void:
+	_toolbar.add(ItemInstance.new(PAN))
+	var second: ItemInstance = ItemInstance.new(PAN)
+	var food: ItemInstance = ItemInstance.new(TOMATO)
+	second.contents.add_item(food)
+	_toolbar.add(second)
+
+	second.contents.remove_item(food)
+
+	assert_object(_toolbar.top()).is_same(second)
+
+
+func test_the_slung_pan_is_still_watched() -> void:
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	_toolbar.add(pan)
+	var heard: Array[int] = [0]
+	_toolbar.vessel_contents_changed.connect(func() -> void: heard[0] += 1)
+
+	pan.contents.add_item(ItemInstance.new(TOMATO))
+
+	assert_int(heard[0]).is_greater(0)
+
+
+func test_a_full_toolbar_still_has_room_for_an_empty_pan() -> void:
+	for i: int in range(1, Toolbar.SLOT_COUNT):
+		_toolbar.add(ItemInstance.new(TOMATO))
+	var fish: ItemInstance = ItemInstance.new(PAN)
+	fish.contents.add_item(ItemInstance.new(LETTUCE))
+
+	assert_bool(_toolbar.has_room_for(fish)).is_false()
+	assert_bool(_toolbar.add(fish)).is_false()
+	assert_bool(_toolbar.has_room_for(ItemInstance.new(PAN))).is_true()
+	assert_bool(_toolbar.add(ItemInstance.new(PAN))).is_true()
+
+
+func test_taking_the_pan_down_empties_the_back() -> void:
+	var pan: ItemInstance = ItemInstance.new(PAN)
+	_toolbar.add(pan)
+
+	assert_object(_toolbar.take_off_hand()).is_same(pan)
+
+	assert_object(_toolbar.off_hand).is_null()
+	assert_bool(_toolbar.has_item(&"frying_pan")).is_false()
+	assert_object(_toolbar.take_off_hand()).is_null()

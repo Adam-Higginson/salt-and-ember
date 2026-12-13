@@ -365,6 +365,10 @@ var pose: Pose = Pose.IDLE
 var right_hand: Node3D = null
 ## The character's left hand, which holds the pan, or null.
 var left_hand: Node3D = null
+## A mount between the shoulders, following the upper spine, or null. Its
+## axes are the character's own as it stands at rest: +X to its right, +Z
+## behind it. The slung frying pan hangs from it.
+var back: Node3D = null
 
 var _animator: AnimationPlayer = null
 ## Whether the character showing is a whole one (Meshy), and its parts.
@@ -1294,6 +1298,11 @@ func _build(parts: CharacterParts) -> void:
 		_animator.get_animation(stance).loop_mode = Animation.LOOP_LINEAR
 	right_hand = _hand("hand_r")
 	left_hand = _hand("hand_l")
+	var spine: BoneAttachment3D = _hand("spine_03")
+	back = Node3D.new()
+	back.name = "Back"
+	spine.add_child(back)
+	back.basis = _upright_fix(skeleton.find_bone("spine_03"))
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
 	_show_eyes()
@@ -1382,6 +1391,7 @@ func _build_whole(parts: CharacterParts) -> void:
 	add_child(dresser)
 	right_hand = _whole_hand("HandR")
 	left_hand = _whole_hand("HandL")
+	back = _whole_hand("Back")
 	dresser.dressed.connect(func(_shown: bool) -> void: _hook_whole())
 	_hook_whole()
 	pose = Pose.IDLE
@@ -1469,6 +1479,8 @@ func _hook_whole() -> void:
 		_posture.read_guard(_whole_moves.get_animation(charge_animation), skeleton)
 	_hand_bones[right_hand] = skeleton.find_bone(_bone("hand_r"))
 	_hand_bones[left_hand] = skeleton.find_bone(_bone("hand_l"))
+	_hand_bones[back] = skeleton.find_bone(_bone("spine_03"))
+	_hand_fixes[back] = _upright_fix(_hand_bones[back])
 	_hand_fixes[right_hand] = _hand_fix("_r", PACK_HAND_RIGHT, PACK_FOREARM_RIGHT)
 	_hand_fixes[left_hand] = _hand_fix("_l", PACK_HAND_LEFT, PACK_FOREARM_LEFT)
 	skeleton.skeleton_updated.connect(_place_hands)
@@ -2063,6 +2075,15 @@ func _hand(bone: String) -> BoneAttachment3D:
 	return hand
 
 
+# What turns a node on [param bone] so that, at rest, its axes are the
+# character's own (+Z behind: the models face +Z, turned about to walk).
+func _upright_fix(bone: int) -> Basis:
+	if bone < 0:
+		return Basis.IDENTITY
+	var rest: Basis = skeleton.get_bone_global_rest(bone).basis.orthonormalized()
+	return rest.inverse() * Basis(Vector3.UP, PI)
+
+
 func _undress() -> void:
 	# A whole character's hands are ours, not its skeleton's.
 	for hand: Node3D in _hand_fixes:
@@ -2084,6 +2105,7 @@ func _undress() -> void:
 	skeleton = null
 	right_hand = null
 	left_hand = null
+	back = null
 	_animator = null
 	_arm = null
 	_lifts.clear()

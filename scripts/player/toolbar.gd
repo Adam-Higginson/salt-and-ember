@@ -11,11 +11,24 @@ extends Arms
 ## [method top] is the selected item, [method add] fills the first free slot,
 ## [method take_top] empties the selected slot, and [method is_full] means no
 ## slot is free. Arms' own stack is never used.
+##
+## The frying pan has a home of its own besides: [member off_hand], on the
+## player's back. An empty pan goes there by itself, and comes off only to be
+## put down on a counter ([method take_off_hand]).
 
 ## Emitted when the contents of any vessel on the toolbar change.
 signal vessel_contents_changed
 
 const SLOT_COUNT: int = 12
+## The item whose home is on the player's back (see [member off_hand]).
+const PAN_ID: StringName = &"frying_pan"
+
+## The empty frying pan slung on the player's back, or null. Outside the
+## slots: it is never the selected item, so nothing uses it until it's taken
+## down (#207).
+var off_hand: ItemInstance:
+	get:
+		return _off_hand
 
 ## The selected slot, from 0 to SLOT_COUNT - 1. Change it with select().
 var selected_index: int:
@@ -23,6 +36,7 @@ var selected_index: int:
 		return _selected
 
 var _selected: int = 0
+var _off_hand: ItemInstance = null
 ## Each slot holds a tool, an item, or neither; never both.
 var _tools: Array[HandTool] = []
 var _slot_items: Array[ItemInstance] = []
@@ -64,11 +78,17 @@ func top() -> ItemInstance:
 
 
 ## Puts [param item] in the first free slot and selects it. With no free slot,
-## changes nothing and returns false.
+## changes nothing and returns false. An empty frying pan goes on the back
+## instead when that is free.
 func add(item: ItemInstance) -> bool:
 	if item == null:
 		push_error("Toolbar: item is null")
 		return false
+	if _off_hand == null and _belongs_on_back(item):
+		_off_hand = item
+		_watch_vessel(item, true)
+		changed.emit()
+		return true
 	var slot: int = _free_slot()
 	if slot == -1:
 		return false
@@ -77,6 +97,25 @@ func add(item: ItemInstance) -> bool:
 	_selected = slot
 	changed.emit()
 	return true
+
+
+## Whether [method add] would take [param item]: a free slot, or for an empty
+## pan, a free back.
+func has_room_for(item: ItemInstance) -> bool:
+	if _off_hand == null and _belongs_on_back(item):
+		return true
+	return not is_full()
+
+
+## Takes the pan off the back and returns it, or null if it isn't there.
+func take_off_hand() -> ItemInstance:
+	var item: ItemInstance = _off_hand
+	if item == null:
+		return null
+	_watch_vessel(item, false)
+	_off_hand = null
+	changed.emit()
+	return item
 
 
 ## Removes and returns the selected item, or null if none is selected. The
@@ -104,8 +143,10 @@ func take_item(index: int) -> ItemInstance:
 
 
 ## Whether any slot holds an item of the kind with this [param id]
-## (e.g. &"frying_pan"), selected or not.
+## (e.g. &"frying_pan"), selected or not. The pan on the back counts.
 func has_item(id: StringName) -> bool:
+	if _off_hand != null and _off_hand.item.id == id:
+		return true
 	for item: ItemInstance in _slot_items:
 		if item != null and item.item.id == id:
 			return true
@@ -208,6 +249,21 @@ func _free_slot() -> int:
 	return -1
 
 
+# A pan emptied while it's in a slot goes back where it lives, if that's free.
+func _sling_if_emptied(item: ItemInstance) -> void:
+	var slot: int = _slot_items.find(item)
+	if slot == -1 or _off_hand != null or not _belongs_on_back(item):
+		return
+	_slot_items[slot] = null
+	_off_hand = item
+	changed.emit()
+
+
+func _belongs_on_back(item: ItemInstance) -> bool:
+	return item.item.id == PAN_ID and item.is_vessel() \
+			and item.contents.get_contents().is_empty()
+
+
 func _is_valid(index: int) -> bool:
 	return index >= 0 and index < SLOT_COUNT
 
@@ -216,11 +272,13 @@ func _watch_vessel(item: ItemInstance, watching: bool) -> void:
 	if not item.is_vessel():
 		return
 	var change: Signal = item.contents.contents_changed
-	if watching and not change.is_connected(_on_vessel_changed):
-		change.connect(_on_vessel_changed)
-	elif not watching and change.is_connected(_on_vessel_changed):
-		change.disconnect(_on_vessel_changed)
+	var heard: Callable = _on_vessel_changed.bind(item)
+	if watching and not change.is_connected(heard):
+		change.connect(heard)
+	elif not watching and change.is_connected(heard):
+		change.disconnect(heard)
 
 
-func _on_vessel_changed() -> void:
+func _on_vessel_changed(item: ItemInstance) -> void:
+	_sling_if_emptied(item)
 	vessel_contents_changed.emit()
