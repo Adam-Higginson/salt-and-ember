@@ -175,7 +175,7 @@ func _physics_process(delta: float) -> void:
 	_dodge_left = maxf(_dodge_left - delta, 0.0)
 	if controls_enabled and not is_stumbling() and not is_dodging():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var direction: Vector3 = camera_relative(input, _movement_yaw(input))
+	var direction: Vector3 = _move_direction(input, _movement_yaw(input))
 	if _mantle_step(direction, delta):
 		return
 	if is_on_floor():
@@ -430,10 +430,19 @@ func dodge_progress() -> float:
 
 
 ## Where the stick (or WASD) points right now, as a flat world direction
-## relative to the camera, as long as the stick is pushed; zero otherwise.
+## relative to the target in a duel or the camera while exploring.
 func stick_direction() -> Vector3:
 	var input: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	return camera_relative(input, _camera_rig.view_yaw)
+	return _move_direction(input, _camera_rig.view_yaw)
+
+
+## Read the live target even when a dodge arrives before the next facing update.
+func combat_forward() -> Vector3:
+	if is_instance_valid(lock_target):
+		var offset: Vector3 = (lock_target.global_position - global_position).slide(Vector3.UP)
+		if offset.length_squared() >= 0.0001:
+			return offset.normalized()
+	return facing
 
 
 ## Whether the player is sprinting: holding sprint while they can move.
@@ -462,6 +471,14 @@ func face_towards(point: Vector3) -> void:
 ## [param yaw] radians about the up axis. Pushing up walks away from the camera.
 static func camera_relative(input: Vector2, yaw: float) -> Vector3:
 	return Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, yaw)
+
+
+# The lock camera sits off to one side. Steering by it would make a strafe spiral.
+func _move_direction(input: Vector2, view: float) -> Vector3:
+	if not is_instance_valid(lock_target):
+		return camera_relative(input, view)
+	var forward: Vector3 = combat_forward()
+	return forward.cross(Vector3.UP) * input.x - forward * input.y
 
 
 # The camera yaw to walk by this tick. Usually the view's yaw, so in the

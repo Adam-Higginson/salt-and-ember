@@ -165,6 +165,40 @@ func test_locked_on_you_face_the_target_while_walking_sideways() -> void:
 	await release(runner, "lock_on")
 
 
+func test_strafing_either_way_keeps_range_with_an_offset_camera() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var crab: Crab = _passive_crab(player, AHEAD)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	await hold(runner, "lock_on")
+	await physics_ticks(runner, 60)
+	for action: String in ["move_left", "move_right"]:
+		var start: Vector3 = player.global_position
+		await walk(runner, action, 60)
+		var distance: float = LockOn.flat_distance(player.global_position, crab.global_position)
+		assert_float(distance).is_equal_approx(4.0, 0.18)
+		assert_float(start.distance_to(player.global_position)).is_greater(2.5)
+	await release(runner, "lock_on")
+
+
+func test_approach_tracks_a_moving_target_and_releases_to_the_camera() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var crab: Crab = _passive_crab(player, AHEAD)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	await hold(runner, "lock_on")
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 2)
+	crab.global_position = player.global_position + Vector3.RIGHT * 1.2
+	assert_float(player.stick_direction().dot(Vector3.RIGHT)).is_greater(0.99)
+	crab.global_position = player.global_position
+	assert_float(player.stick_direction().length()).is_equal_approx(1.0, 0.01)
+	await release(runner, "lock_on")
+	var view: Vector3 = Player3D.camera_relative(Vector2.UP, player.camera_rig.view_yaw)
+	assert_float(player.stick_direction().dot(view)).is_greater(0.99)
+	runner.simulate_action_release("move_up")
+
+
 func test_let_go_you_face_the_way_you_walk_again() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	_passive_crab(player, AHEAD)
