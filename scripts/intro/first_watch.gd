@@ -22,6 +22,8 @@ const FIRST_VISIT: Dictionary[StringName, String] = {
 	&"home_help_mara": "We latched the shutter. I felt a fourth knock through the wood.",
 }
 
+var _away: Dictionary[Crewmate, bool] = {}
+var _filming: bool = false
 var _note: PanelContainer
 var _dirty: bool = true
 var _remaining: float = 0.0
@@ -39,12 +41,51 @@ func _ready() -> void:
 		_note = NOTE.instantiate() as PanelContainer
 		_walk.hud.add_child(_note)
 	_walk.came_ashore.connect(_restore)
+	if _walk.conversation != null:
+		_walk.conversation.started.connect(_start_film)
+		_walk.conversation.ended.connect(_end_film)
 	_box.home_tune_played.connect(_sing_along)
 	Game.dialogue.restored.connect(_restore)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 
 
+func _start_film(tree_id: StringName) -> void:
+	if tree_id != HomeWalk.OPENING_FILM:
+		return
+	_filming = true
+	Chatter.hush_all(get_tree())
+	for node: Node in get_parent().find_children("*", "Crewmate", true, false):
+		var neighbour: Crewmate = node as Crewmate
+		if neighbour == _twin or not neighbour.is_present():
+			continue
+		_away[neighbour] = neighbour.head.muted
+		neighbour.head.muted = true
+		neighbour.set_present(false)
+
+
+func _end_film(tree_id: StringName) -> void:
+	if tree_id != HomeWalk.OPENING_FILM:
+		return
+	_filming = false
+	_return_neighbours(_walk.first_watch and _walk.film_start != null)
+
+
+func _return_neighbours(keep_bench_quiet: bool) -> void:
+	for neighbour: Crewmate in _away.keys():
+		if keep_bench_quiet and neighbour.name in [
+				&"Kit", &"Otis", &"Fisherman", &"Nell", &"Tess", &"Dot"]:
+			continue
+		neighbour.head.muted = _away[neighbour]
+		neighbour.set_present(true)
+		_away.erase(neighbour)
+
+
 func _process(delta: float) -> void:
+	# Keep the jetty empty until the player clears the bend, even on a skip.
+	if not _filming and not _away.is_empty() and (
+			_walk.player.global_position.distance_to(_walk.film_start.global_position) > 15.0
+			or Game.dialogue.is_set(&"find_hideout_spyglass")):
+		_return_neighbours(false)
 	if _note == null:
 		return
 	if _dirty:

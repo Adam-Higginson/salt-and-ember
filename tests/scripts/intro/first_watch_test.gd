@@ -34,8 +34,15 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	await physics_ticks(runner, 45)
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
 	assert_bool((world.walk.hud.get_node(^"WatchNote") as Control).visible).is_false()
+	var kit: Crewmate = world.get_node(^"Islanders/Neighbours/Kit") as Crewmate
+	var gardener: Crewmate = world.get_node(^"Islanders/Gardener") as Crewmate
+	assert_bool(gardener.is_present()).is_false()
+	assert_bool(kit.is_present()).is_false()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
+	assert_bool(gardener.is_present()).is_true()
+	assert_bool(kit.is_present()).is_false()
+	assert_bool(kit.head.muted).is_true()
 	var spirit: LanternSpirit = world.walk.player.get_node(^"LanternSpirit") as LanternSpirit
 	assert_bool(spirit.visible).is_false()
 	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
@@ -71,6 +78,8 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var waiting_at: Vector3 = twin.global_position
 	await physics_ticks(runner, 45)
 	assert_bool(walker.is_walking).is_true()
+	assert_bool(kit.is_present()).is_true()
+	assert_bool(kit.head.muted).is_false()
 	assert_float(twin.global_position.distance_to(waiting_at)).is_greater(1.5)
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 5)

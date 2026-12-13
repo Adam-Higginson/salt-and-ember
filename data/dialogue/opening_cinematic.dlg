@@ -20,8 +20,7 @@
 # repository, where the recording is missing. It belongs at the END of a shot
 # or between gestures, measured from the preceding cue.
 #
-# The cinematic holds dusk. Fade to the errand's light over the last shot.
-# The light goes back when the cutscene ends.
+# First watch keeps dusk through the handover.
 
 ~ start
 -> island_wide
@@ -36,7 +35,6 @@
 # Everyone is put in place now, while the camera is far out at sea.
 @place player cine_lookout
 @place twin cine_path
-@place otis cine_kit_side
 @hide twin
 # Start already seated. The loop carries the hip offset from Sitting_Enter.
 @anim player Sitting_Idle loop
@@ -80,21 +78,8 @@
 -> island_life
 
 ~ island_life
-# Shot 4, 54.63 to 63.46. The village in the evening, and the people in it.
-# Three islanders at three distances, as the village painting has it: one close
-# on the left of the lens, the gardener at the beds in the middle, one far up
-# by the cottage. All three are on routines, so without these marks the shot
-# can have nobody in it at all; @place holds them where they are put until
-# @home hands the routines back at the end.
+# Shot 4, 54.63 to 63.46. Drift over the quiet gardens.
 @shot village_evening cut
-@place fisherman cine_villager_near
-@place gardener cine_gardener
-@anim gardener Female_Crouch_Pick_Up_Place_Side loop
-@place bell_ringer cine_villager_far
-@anim fisherman Talk_with_Left_Hand_on_Hip loop
-@watch fisherman cine_horizon 0.65 1.6
-@anim bell_ringer Idle loop
-@watch bell_ringer cine_horizon 0.75 1.3
 @start village_drift
 @sync 63.46 8.83
 -> little_details
@@ -287,13 +272,9 @@ twin: Come on, our spyglass is up past the garden. Follow me!
 @wait 1.52
 # First watch keeps the same low sun when we return to play.
 @evening errand 4.0
-@home gardener
-@home fisherman
-@home bell_ringer
 # The music box wakes the spirit later on first watch.
 @shot free
 @wait 2.75
 @music stop 0.4
-@home otis
 @quest start home_errand
 -> END
