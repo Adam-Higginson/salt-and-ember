@@ -25,6 +25,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="23_ring"]
 [ext_resource type="AudioStream" path="res://assets/audio/intro/grasp.tres" id="24_grasp"]
 [ext_resource type="Script" path="res://scripts/audio/optional_sound.gd" id="25_optional"]
+[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="582_pause"]
 
 [sub_resource type="ProceduralSkyMaterial" id="NightSky"]
 sky_top_color = Color(0.02, 0.03, 0.05, 1)
@@ -185,5 +186,7 @@ theme_override_font_sizes/font_size = 40
 text = "To be continued..."
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="PauseScreen" parent="." instance=ExtResource("582_pause")]
 
 [editable path="Rowboat"]

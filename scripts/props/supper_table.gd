@@ -159,7 +159,7 @@ func _invite_captain() -> void:
 			var walker: CrewWalker = crew.get_node_or_null("Walker") as CrewWalker
 			if walker != null and walker.walk_to(seat):
 				await walker.walk_ended
-				await get_tree().create_timer(eat_seconds).timeout
+				await get_tree().create_timer(eat_seconds, false).timeout
 				if is_instance_valid(walker):
 					walker.walk_home()
 			return
@@ -201,7 +201,7 @@ func _eat_sadly(player: Player3D, spirit: LanternSpirit, food: ItemInstance) -> 
 		if played:
 			await conversation.ended
 		else:
-			await get_tree().create_timer(eat_seconds).timeout
+			await get_tree().create_timer(eat_seconds, false).timeout
 		Game.dialogue.clear(&"ship_supper_plain_soup")
 		_eating = false
 		return
@@ -210,7 +210,7 @@ func _eat_sadly(player: Player3D, spirit: LanternSpirit, food: ItemInstance) -> 
 
 # After [param seconds], [param food] is gone and the bowl is left empty.
 func _finish_eating(food: ItemInstance, seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await get_tree().create_timer(seconds, false).timeout
 	_clear(food)
 
 

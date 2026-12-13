@@ -60,7 +60,7 @@ func ring(count: int = 1, gap: float = -1.0) -> void:
 	var step: float = peal_gap if gap < 0.0 else gap
 	for i: int in count:
 		_strike_bell(i)
-		await get_tree().create_timer(step).timeout
+		await get_tree().create_timer(step, false).timeout
 	_ringing = false
 	rang.emit(count)
 

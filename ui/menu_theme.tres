@@ -1,0 +1,53 @@
+[gd_resource type="Theme" format=3 uid="uid://bts1as288dssw"]
+
+[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="1_title"]
+
+[sub_resource type="StyleBoxEmpty" id="none"]
+
+[sub_resource type="PlaceholderTexture2D" id="no_grabber"]
+
+[sub_resource type="StyleBoxFlat" id="board"]
+content_margin_left = 14.0
+content_margin_top = 9.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.19, 0.12, 0.08, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9, 0.7, 0.35, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 6
+
+[resource]
+default_font = ExtResource("1_title")
+default_font_size = 10
+Button/colors/font_color = Color(1, 0.98, 0.94, 1)
+Button/colors/font_disabled_color = Color(0.98, 0.93, 0.82, 0.32)
+Button/colors/font_focus_color = Color(1, 0.804, 0.447, 1)
+Button/colors/font_hover_color = Color(1, 0.804, 0.447, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.804, 0.447, 1)
+Button/colors/font_outline_color = Color(0.075, 0.094, 0.188, 1)
+Button/colors/font_pressed_color = Color(1, 0.804, 0.447, 1)
+Button/constants/outline_size = 3
+Button/styles/disabled = SubResource("none")
+Button/styles/focus = SubResource("none")
+Button/styles/hover = SubResource("none")
+Button/styles/hover_pressed = SubResource("none")
+Button/styles/normal = SubResource("none")
+Button/styles/pressed = SubResource("none")
+HSlider/icons/grabber = SubResource("no_grabber")
+HSlider/icons/grabber_disabled = SubResource("no_grabber")
+HSlider/icons/grabber_highlight = SubResource("no_grabber")
+HSlider/styles/grabber_area = SubResource("none")
+HSlider/styles/grabber_area_highlight = SubResource("none")
+HSlider/styles/slider = SubResource("none")
+Label/colors/font_color = Color(0.98, 0.93, 0.82, 1)
+Label/colors/font_outline_color = Color(0.075, 0.094, 0.188, 1)
+Label/constants/outline_size = 2
+PanelContainer/styles/panel = SubResource("board")

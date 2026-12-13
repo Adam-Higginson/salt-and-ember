@@ -26,6 +26,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	get_tree().paused = false
 	Game.set_look(_look)
 	Game.dialogue.restore(_flags)
 	Game.pockets.restore(_pockets)
@@ -156,6 +157,24 @@ func test_each_beat_is_prepared_before_it_is_in_the_tree_and_started_after() -> 
 	await wait_for_signal(_flow.finished)
 	assert_bool(seen["in_tree_at_prepare"]).is_false()
 	assert_bool(seen["in_tree_at_start"]).is_true()
+
+
+func test_a_hand_over_waits_while_the_game_is_paused() -> void:
+	var held: FlowBeat = _beat(&"a")
+	held.start = func(_root: Node) -> void: pass
+	_flow.beats = [held, _beat(&"b")]
+	_flow.begin()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var first: Node = _flow.scene
+	get_tree().paused = true
+	first.emit_signal(&"done")
+	for i: int in 5:
+		await get_tree().process_frame
+	assert_object(_flow.scene).is_same(first)
+	get_tree().paused = false
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_array(_flow.played).is_equal([&"a", &"b"])
 
 
 func test_a_beat_that_is_not_built_is_skipped_cleanly() -> void:

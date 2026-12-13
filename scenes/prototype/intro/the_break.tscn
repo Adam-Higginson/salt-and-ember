@@ -39,6 +39,7 @@
 [ext_resource type="Script" path="res://scripts/cutscene/break_cues.gd" id="b_break_cues"]
 [ext_resource type="PackedScene" path="res://ui/dialogue_box.tscn" id="b_box"]
 [ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="b_ring"]
+[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="582_pause"]
 
 
 [sub_resource type="StandardMaterial3D" id="ChainRust"]
@@ -413,5 +414,7 @@ theme_override_font_sizes/font_size = 40
 text = "To be continued..."
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="PauseScreen" parent="." instance=ExtResource("582_pause")]
 
 [editable path="Rowboat"]

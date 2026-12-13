@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/pause_screen.gd" id="1_pause"]
+[ext_resource type="PackedScene" path="res://ui/inventory_screen.tscn" id="2_things"]
+[ext_resource type="Script" path="res://ui/pause_system_page.gd" id="3_system"]
+[ext_resource type="PackedScene" path="res://ui/confirm_panel.tscn" id="4_confirm"]
+[ext_resource type="Theme" uid="uid://bts1as288dssw" path="res://ui/menu_theme.tres" id="5_theme"]
+
+[node name="PauseScreen" type="CanvasLayer"]
+process_mode = 3
+layer = 101
+script = ExtResource("1_pause")
+
+[node name="Dim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.03, 0.07, 0.62)
+
+[node name="InventoryScreen" parent="." instance=ExtResource("2_things")]
+unique_name_in_owner = true
+
+[node name="SystemPage" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("5_theme")
+script = ExtResource("3_system")
+
+[node name="Board" type="Panel" parent="SystemPage"]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -170.0
+offset_top = -126.0
+offset_right = 170.0
+offset_bottom = 126.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Options" type="VBoxContainer" parent="SystemPage/Board"]
+layout_mode = 0
+offset_left = 91.0
+offset_top = 20.0
+offset_right = 241.0
+offset_bottom = 146.0
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="VolumeLabel" type="Label" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Sound"
+horizontal_alignment = 1
+
+[node name="Volume" type="HSlider" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+max_value = 1.0
+step = 0.1
+
+[node name="Fullscreen" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fullscreen: Off"
+
+[node name="Quitting" type="VBoxContainer" parent="SystemPage/Board"]
+layout_mode = 0
+offset_left = 95.0
+offset_top = 172.0
+offset_right = 245.0
+offset_bottom = 232.0
+theme_override_constants/separation = 9
+alignment = 1
+
+[node name="QuitToTitle" type="Button" parent="SystemPage/Board/Quitting"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit to title"
+
+[node name="QuitToDesktop" type="Button" parent="SystemPage/Board/Quitting"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quit to desktop"
+
+[node name="Tabs" type="HBoxContainer" parent="."]
+theme = ExtResource("5_theme")
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -126.0
+offset_right = 150.0
+offset_bottom = -113.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="PreviousHint" type="Label" parent="Tabs"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 0.7)
+theme_override_font_sizes/font_size = 8
+text = "Q / LB"
+
+[node name="ThingsTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 13)
+focus_mode = 0
+toggle_mode = true
+theme_override_font_sizes/font_size = 8
+text = "Inventory"
+
+[node name="ShipTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 13)
+focus_mode = 0
+toggle_mode = true
+theme_override_font_sizes/font_size = 8
+text = "Settings"
+
+[node name="NextHint" type="Label" parent="Tabs"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 0.7)
+theme_override_font_sizes/font_size = 8
+text = "E / RB"
+
+[node name="Shield" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ConfirmPanel" parent="." instance=ExtResource("4_confirm")]
+unique_name_in_owner = true
+layer = 102
+

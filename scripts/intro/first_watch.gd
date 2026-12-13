@@ -182,8 +182,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			or _walk.is_holding() or not _walk.player.controls_enabled or get_tree().paused:
 		return
 	if event.is_action_pressed(&"local_map"):
-		var inventory: InventoryScreen = InventoryScreen.find(_walk.player)
-		if inventory == null or not inventory.can_open():
+		var paused: PauseScreen = PauseScreen.find(_walk.player)
+		if paused == null or not paused.can_open():
 			return
 		var chart: HomeChart = HomeChart.new(_walk, Game.home_exploration)
 		var sheet: LocalMap = LocalMap.new(chart, event is InputEventJoypadButton,

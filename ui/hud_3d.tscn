@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://ui/dialogue_box.tscn" id="20_box"]
 [ext_resource type="Script" path="res://ui/dialogue_sounds.gd" id="21_sounds"]
 [ext_resource type="PackedScene" path="res://ui/book_view.tscn" id="22_book"]
-[ext_resource type="PackedScene" path="res://ui/inventory_screen.tscn" id="23_inventory"]
+[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="23_inventory"]
 [ext_resource type="Script" path="res://ui/hud_3d.gd" id="1_hud"]
 [ext_resource type="Script" path="res://ui/toolbar_bar.gd" id="2_belt"]
 [ext_resource type="Script" path="res://ui/held_item_label_3d.gd" id="3_held"]
@@ -102,10 +102,7 @@ offset_bottom = 18.0
 mouse_filter = 2
 script = ExtResource("13_chop")
 
-[node name="InventoryLayer" type="CanvasLayer" parent="."]
-layer = 15
-
-[node name="InventoryScreen" parent="InventoryLayer" instance=ExtResource("23_inventory")]
+[node name="PauseScreen" parent="." instance=ExtResource("23_inventory")]
 unique_name_in_owner = true
 
 [node name="BookLayer" type="CanvasLayer" parent="."]

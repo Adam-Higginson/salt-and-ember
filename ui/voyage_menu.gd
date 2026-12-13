@@ -38,8 +38,8 @@ func _ready() -> void:
 	resume.focus_mode = FOCUS_ALL if has_save else FOCUS_NONE
 	_button(_main, "Settings", _toggle_settings)
 	_button(_main, "Quit", get_tree().quit)
-	_button(_settings, "Toggle sound", _toggle_sound)
-	_button(_settings, "Fullscreen", _toggle_screen)
+	_button(_settings, "Toggle sound", GameSettings.toggle_sound)
+	_button(_settings, "Fullscreen", GameSettings.toggle_fullscreen)
 	_button(_settings, "Back", _toggle_settings)
 	resized.connect(_layout)
 	_layout()
@@ -140,16 +140,6 @@ func _toggle_settings() -> void:
 	var entry: Node = _settings.get_child(0) if _settings.visible else _main.get_child(2)
 	var first: Control = entry as Control
 	first.grab_focus()
-
-
-func _toggle_sound() -> void:
-	AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
-
-
-func _toggle_screen() -> void:
-	var window: Window = get_window()
-	var full: bool = window.mode == Window.MODE_FULLSCREEN
-	window.mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 
 
 func _start() -> void:

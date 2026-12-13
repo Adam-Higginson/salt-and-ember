@@ -5,16 +5,13 @@ extends Control
 ## along the bottom. Row one is the [Toolbar]; the other two are a bag that
 ## doesn't exist yet, drawn strapped shut.
 ##
-## Display only: nothing is moved, worn or taken off here.
-
-signal opened
-signal closed
+##
+## Display only: nothing is moved, worn or taken off here. It's page one of the
+## [PauseScreen], which does the pausing, the mouse and the buttons.
 
 ## The painted backing (ChatGPT, kept in the private art repo). Without it the
 ## panel and its recesses are drawn here.
 const ART_PATH: String = "res://assets/third_party/ui/inventory_panel.png"
-## The group the screen is in, so the player can find it.
-const GROUP: StringName = &"inventory_screen"
 const COLUMNS: int = Toolbar.SLOT_COUNT
 const PURSE_FONT: Font = preload("res://assets/fonts/title_font.tres")
 const ROWS: int = 3
@@ -32,10 +29,6 @@ var _icons: ItemIcons = null
 var _slots: Array[InventorySlot] = []
 var _glow: GradientTexture2D = null
 var _painted: bool = false
-## The mouse mode before opening, put back on closing.
-var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
-## The frame it opened on: the press that opened it mustn't close it.
-var _opened_frame: int = -1
 
 @onready var _panel: Panel = %Panel
 @onready var _niche: Control = %Niche
@@ -50,12 +43,11 @@ var _opened_frame: int = -1
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
 	hide()
 	_dress_panel()
 	_build_slots()
 	if not _painted:
-		_panel.draw.connect(_draw_trim)
+		_panel.draw.connect(draw_trim.bind(_panel))
 	_niche.draw.connect(_draw_niche)
 	for frame: InventoryFrame in _frames():
 		frame.focus_entered.connect(func() -> void: _show_card(frame, frame.note))
@@ -73,92 +65,29 @@ func setup(player: Player3D, icons: ItemIcons) -> void:
 	_player = player
 	_icons = icons
 	_icons.icon_made.connect(func(_key: String) -> void:
-		if visible:
+		if is_visible_in_tree():
 			_refresh())
 	# The first build of the figure takes long enough to feel, so it's done
 	# as the world loads rather than on the first opening.
 	_refresh.call_deferred()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# The press that opened the screen mustn't close it again.
-	if not visible or Engine.get_process_frames() == _opened_frame:
-		return
-	if event.is_action_pressed("inventory") or event.is_action_pressed("ui_cancel"):
-		# So nothing else also reacts to this press.
-		get_viewport().set_input_as_handled()
-		close()
-
-
-func _exit_tree() -> void:
-	# Never leave the game paused behind a screen that's gone.
-	if visible:
-		get_tree().paused = false
-
-
-## The world's inventory screen, looked for from [param from], or null if
-## there's none.
-static func find(from: Node) -> InventoryScreen:
-	if from == null or not from.is_inside_tree():
-		return null
-	return from.get_tree().get_first_node_in_group(GROUP) as InventoryScreen
-
-
-## Whether [param event] is a press that will open the screen, so that nothing
-## else should act on it (Esc also frees the mouse).
-static func claims(from: Node, event: InputEvent) -> bool:
-	if not event.is_action_pressed("inventory"):
-		return false
-	var screen: InventoryScreen = find(from)
-	return screen != null and screen.can_open()
-
-
-## Whether it may open now: not while it's open already, while the tree is
-## paused (another panel is up, and closing this one would unpause under it),
-## in a conversation or cutscene, over a book, or while the player can't act
-## (chopping, asleep, and so on).
-func can_open() -> bool:
-	if _player == null or visible or get_tree().paused or not _player.controls_enabled:
-		return false
-	var conversation: Conversation = Conversation.find(self)
-	if conversation != null and conversation.is_active():
-		return false
-	var book: BookView = BookView.find(self)
-	# Still on screen while it fades shut, and pausing then would leave it there.
-	return book == null or not book.visible
-
-
-## Shows the screen, pauses the game and frees the mouse, if it
-## [method can_open].
-func open() -> void:
-	if not can_open():
-		return
-	_opened_frame = Engine.get_process_frames()
+## Shows the page, up to date, with the box you're holding ready.
+func bring_out() -> void:
 	show()
 	_refresh()
 	_doll.set_live(true)
-	get_tree().paused = true
-	_mouse_mode_before = Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# Somewhere for the D-pad to start from: the box you're holding.
 	_slots[_player.toolbar.selected_index].grab_focus()
 	# The card waits to be asked for.
 	_card.hide()
-	opened.emit()
 
 
-func close() -> void:
-	if not visible:
-		return
+func put_away() -> void:
 	_doll.set_live(false)
+	_card.hide()
 	hide()
-	get_tree().paused = false
-	Input.mouse_mode = _mouse_mode_before
-	closed.emit()
 
-
-func is_open() -> bool:
-	return visible
 
 
 ## The boxes, row by row, the toolbar's first.
@@ -317,16 +246,16 @@ func _dress_panel() -> void:
 	_glow.fill_to = Vector2(0.5, 0.0)
 
 
-# The panel's edge: a dark rim, a brass line inside it and a pin in each
-# corner.
-func _draw_trim() -> void:
-	var box: Rect2 = Rect2(Vector2.ZERO, _panel.size)
-	_panel.draw_rect(box.grow(1.5), EDGE, false, 3.0)
-	_panel.draw_rect(box.grow(-2.5), BRASS.darkened(0.35), false, 1.0)
+## The edge of a drawn board: a dark rim, a brass line inside it and a pin in
+## each corner.
+static func draw_trim(panel: Control) -> void:
+	var box: Rect2 = Rect2(Vector2.ZERO, panel.size)
+	panel.draw_rect(box.grow(1.5), EDGE, false, 3.0)
+	panel.draw_rect(box.grow(-2.5), BRASS.darkened(0.35), false, 1.0)
 	for x: float in [6.0, box.size.x - 6.0]:
 		for y: float in [6.0, box.size.y - 6.0]:
-			_panel.draw_circle(Vector2(x, y), 2.5, EDGE)
-			_panel.draw_circle(Vector2(x, y), 1.7, BRASS, true, -1.0, true)
+			panel.draw_circle(Vector2(x, y), 2.5, EDGE)
+			panel.draw_circle(Vector2(x, y), 1.7, BRASS, true, -1.0, true)
 
 
 # The arched alcove they stand in: dark at the edges, lamp-warm behind them,

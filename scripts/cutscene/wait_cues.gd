@@ -31,6 +31,9 @@ func cues() -> Array[StringName]:
 
 
 func _input(event: InputEvent) -> void:
+	# The pause screen's buttons aren't "any button".
+	if PauseScreen.claims(self, event):
+		return
 	if _waiting_for != "any" or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventKey or event is InputEventJoypadButton \
@@ -85,7 +88,7 @@ func _sync_to(seconds: float, fallback: float, held: int) -> void:
 		if at < 0.0:
 			await pause(fallback, held)
 			return
-		if at >= seconds:
+		if at >= seconds and not get_tree().paused:
 			return
 		await get_tree().physics_frame
 

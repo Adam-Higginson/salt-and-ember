@@ -63,7 +63,7 @@ func play(grade: int) -> void:
 		_swing(player)
 	var delay: float = chop_seconds * CharacterModel.CHOP_CONTACT if player != null else 0.0
 	if delay > 0.0:
-		await get_tree().create_timer(delay).timeout
+		await get_tree().create_timer(delay, false).timeout
 	if not is_inside_tree():
 		return
 	_land(player, grade)

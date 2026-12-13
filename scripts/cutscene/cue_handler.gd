@@ -51,9 +51,19 @@ func hold() -> int:
 
 
 ## Lets the script carry on. See [method Conversation.release].
+## A handler being torn down with its scene (Quit to title, mid-wait) says
+## nothing: the script mustn't run on into nodes that have gone.
+## Some cues finish on things that run through a pause (the screen fade): the
+## script still waits for the game.
 func release(held: int) -> void:
-	if is_instance_valid(conversation):
-		conversation.release(held)
+	if not is_instance_valid(conversation) or not is_inside_tree():
+		return
+	if get_tree().paused:
+		# A lambda each time, so two waiting holds don't clash, and it goes
+		# with this node if that is torn down.
+		get_tree().process_frame.connect(func() -> void: release(held), CONNECT_ONE_SHOT)
+		return
+	conversation.release(held)
 
 
 ## Whether the hold numbered [param held] is still open. False once the
@@ -74,7 +84,9 @@ func pause(seconds: float, held: int) -> void:
 	var left: float = seconds
 	while left > 0.0 and is_holding(held) and is_inside_tree():
 		await get_tree().physics_frame
-		left -= get_physics_process_delta_time()
+		# physics_frame still fires while the game is paused.
+		if not get_tree().paused:
+			left -= get_physics_process_delta_time()
 
 
 ## The [Marker3D] in [param group] named for [param marker_name]: the

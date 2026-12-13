@@ -207,6 +207,10 @@ func _play(beat: FlowBeat) -> void:
 			await fade.fade_to_white()
 		else:
 			await fade.fade_out()
+	# The fade runs on through a pause. The swap mustn't: it would take the
+	# pause screen, which is in the outgoing scene, with it.
+	while is_inside_tree() and get_tree().paused:
+		await get_tree().process_frame
 	var next: Node = beat.scene.instantiate()
 	if beat.prepare.is_valid():
 		beat.prepare.call(next)

@@ -258,7 +258,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		zoom -= zoom_step
 	elif event.is_action_pressed("zoom_out"):
 		zoom += zoom_step
-	elif event.is_action_pressed("ui_cancel") and not InventoryScreen.claims(self, event):
+	elif event.is_action_pressed("ui_cancel") and not PauseScreen.claims(self, event):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
