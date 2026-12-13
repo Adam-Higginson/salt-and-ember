@@ -26,6 +26,15 @@ flag home_notice Nell has read the recruitment letter.
 flag home_helped One household has prepared for the Fleet.
 flag home_welcome Two distinct households are ready.
 flag home_roll_read Vale has read the call for volunteers and offered the beacon test.
+flag home_first_watch This evening includes the nets, waking song and signal test.
+flag home_net_started Kit showed you what was tangled in the nets.
+flag home_net_clear The little boat is free.
+flag home_net_help Kit helped you at the nets.
+flag home_box_open Your twin wound the music box for you.
+flag home_lantern_awake The little light heard you play the home tune.
+flag home_bell_song_started Ivo offered the summit bells.
+flag home_bell_song The chain answered the home tune.
+flag home_beacon_answered The lights beyond the Fleet have answered.
 flag home_watch_agreed Nell agreed to the beacon test with the Fleet standing by.
 flag home_reported Nell heard how the preparations went.
 flag home_help_kit Helped kit prepare for the landing.

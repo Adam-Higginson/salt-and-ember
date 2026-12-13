@@ -119,6 +119,9 @@ var phase: Phase = Phase.ROWING
 ## Whether this run walks the island first: there's a title, and
 ## [member walk_after_title]. Decided when the scene starts.
 var walks: bool = false
+## The full prologue defers the spirit until the music box. Earlier standalone
+## rehearsals can still select the old flight explicitly.
+var first_watch: bool = false
 
 ## Whether the view over your shoulder is being held.
 var _holding: bool = false
@@ -236,7 +239,11 @@ func _gate_quests() -> Array[Quest]:
 	var found: Array[Quest] = []
 	for quest: Quest in Game.quests.all():
 		# Only a landing the player triggered changes the old evening's route.
-		var at_quay: bool = quest.id in [&"home_landing", &"home_watch"]
+		var at_quay: bool = quest.id in [&"home_landing", &"home_watch",
+				&"home_nets", &"home_music_box", &"home_song_of_chain"]
+		if Game.dialogue.is_set(&"home_first_watch") and quest.id in [
+				&"home_sail", &"home_company"]:
+			at_quay = true
 		if quest.holds_the_boat or (at_quay and Game.quests.is_active(quest.id)):
 			found.append(quest)
 	return found
@@ -380,6 +387,10 @@ func _on_pulling_back() -> void:
 func _on_title_started() -> void:
 	if phase != Phase.ASHORE:
 		return
+	if first_watch:
+		Game.dialogue.set_flag(&"home_first_watch")
+		if view_talk == VIEW_TALK:
+			view_talk = &"home_sails"
 	_holding = true
 	_hold_time = 0.0
 	_talking = false
@@ -394,7 +405,7 @@ func _on_title_started() -> void:
 	if not _talking:
 		if view_camera != null:
 			view_camera.make_current()
-		if lantern != null and _shoulder != null:
+		if lantern != null and _shoulder != null and not _sleeping():
 			lantern.carry_to(_shoulder)
 			_lantern_sent = true
 
@@ -418,6 +429,12 @@ func _end_the_hold() -> void:
 	_holding = false
 	# The conversation gave you your feet back when it ended: not yet.
 	player.controls_enabled = false
+	if _sleeping():
+		_swapped = true
+		if lantern != null:
+			lantern.set_shown(false)
+		_swing_camera(player.camera_rig.camera, hand_over_seconds, _take_control)
+		return
 	# Skipped, the clip's last calls may not have happened: he's at your side.
 	if lantern != null and (lantern.is_following() or not _lantern_sent):
 		end_flight()
@@ -430,7 +447,17 @@ func _end_the_hold() -> void:
 	_swing_camera(player.camera_rig.camera, hand_over_seconds, _take_control)
 
 
+func _sleeping() -> bool:
+	return Game.dialogue.is_set(&"home_first_watch") and not Game.dialogue.is_set(
+			&"home_lantern_awake")
+
+
 func _take_control() -> void:
+	if _sleeping():
+		_hide_spirit()
+		# Skipping the opening can bypass its last quest cue.
+		if not Game.quests.is_started(&"home_errand"):
+			Game.quests.start(&"home_errand")
 	player.controls_enabled = true
 	if hud != null:
 		hud.visible = true
@@ -458,6 +485,9 @@ func _on_boarding_used(_who: Player3D) -> void:
 # You asked for the boat, so he always answers, over whatever he was saying:
 # not yet, and then what's left to do.
 func _say_not_ready(left: Array[StringName]) -> void:
+	if _sleeping() and conversation != null:
+		conversation.play(&"home_before_light", player)
+		return
 	var spirit: LanternSpirit = _spirit()
 	var speaker: Speaker = null
 	if spirit != null:

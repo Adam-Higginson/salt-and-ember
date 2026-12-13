@@ -15,6 +15,8 @@
 -> ask_for
 ? home_stew
 -> done
+? home_first_watch and home_bells and not home_reported
+-> guests
 ? home_bells
 -> inside
 ? home_fish and home_herbs
@@ -92,6 +94,13 @@ twin: Two coins. Don't spend it all at once.
 twin: It's on the shelf, sailing for the mainland. Mind the string this time.
 -> ask
 
+~ guests
+? not home_notice
+twin: The spyglass is up at the hideout. Tell Nell about the flag.
+? else
+twin: Go and get two families ready for the ships. Tell Nell when you're done.
+-> END
+
 ~ inside
 twin: You've got them! Come in, the board's ready.
 -> END
@@ -121,5 +130,32 @@ twin: Ask Nell if you can do Vale's beacon test. She's by the jetty.
 -> END
 
 ~ watch
+? home_first_watch and not home_net_clear
+-> nets
+? home_first_watch and not home_lantern_awake
+-> box
+? home_first_watch and not home_bell_song
+-> song
 twin: I'll be looking out for your light. Give me a wave from the boat.
+-> END
+
+~ nets
+twin: Kit's shouting for you. Down at the nets. I'll get Gran's box out.
+-> END
+
+~ box
+narrator: Your twin slips a little key off a string around their neck.
+twin: Gran used to play this when the fog came right up to the windows.
+narrator: Inside the lid is a tiny lantern. Cold as a stone.
+twin: I'll wind it. You play along on my flute.
+- (Take the flute.) -> wind
+- (Give me a minute.) -> END
+
+~ wind
+set home_box_open
+-> END
+
+~ song
+twin: Keep the flute. I like the way he listens to you.
+twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
 -> END

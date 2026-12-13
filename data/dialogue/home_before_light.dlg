@@ -1,0 +1,39 @@
+~ start
+? not home_notice
+-> notice
+? not home_reported
+-> help
+? not home_stew
+-> stew
+? not home_roll_read
+-> roll
+? not home_watch_agreed
+-> permission
+? not home_net_clear
+-> nets
+narrator: Your twin is waiting at the cottage with Gran's music box.
+-> END
+
+~ notice
+narrator: Check the flag through the spyglass at the ridge hideout. Tell Nell at the jetty.
+-> END
+
+~ help
+narrator: Help two households and report back to Nell at the jetty.
+-> END
+
+~ stew
+narrator: Your twin is expecting you at the cottage for supper.
+-> END
+
+~ roll
+narrator: The officer in the blue coat has opened the book. Go and listen.
+-> END
+
+~ permission
+narrator: You still need Nell's permission to take the boat out.
+-> END
+
+~ nets
+narrator: Kit is calling from the nets.
+-> END
