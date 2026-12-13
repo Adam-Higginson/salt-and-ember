@@ -75,6 +75,8 @@ func test_both_climbs_can_be_walked_up_to_the_chain() -> void:
 					).is_true()
 			if not reached:
 				return
+	assert_array(Game.home_exploration.save()).contains(["jetty", "garden_store", "mill_valley",
+			"great_chain", "ridge_hives"])
 
 
 func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
