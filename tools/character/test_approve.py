@@ -23,6 +23,28 @@ def put(path, text="x"):
         handle.write(text)
 
 
+class FaceBounds(unittest.TestCase):
+    def problems(self, **options):
+        recipe = dict(name="study", brief="Fitting study", body="body.glb", face="face.vrm",
+                      technique="tucked_head", options=options)
+        return character.recipe_problems(recipe, "study", files=False)
+
+    def test_optional_bounds_pass_through_in_metres(self):
+        options = dict(face_window=[0.09, 0.05, 0.12, 0.08], beard_drop=0.043)
+        self.assertEqual([], self.problems(**options))
+        self.assertEqual(["--beard_drop", "0.043", "--face_window", "0.09,0.05,0.12,0.08"],
+                         character.flags_of(options))
+        self.assertEqual([], character.flags_of({}))
+        self.assertEqual([], self.problems(neck_join=0.014))
+        self.assertTrue(self.problems(neck_join=0.12))
+
+    def test_reject_missing_dimensions_and_invalid_distances(self):
+        for window in ([0.1] * 3, [0.1] * 5, [0, 0.05, 0.1, 0.08], [0.09, 0.05, 1, 0.08]):
+            self.assertTrue(self.problems(face_window=window))
+        for drop in (-0.05, 0, 0.4, True):
+            self.assertTrue(self.problems(beard_drop=drop))
+
+
 class Store(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
