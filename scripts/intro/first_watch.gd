@@ -131,22 +131,30 @@ static func _write_visits(pages: Book, quest: Quest, stage: QuestStage,
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"journal") and _walk != null and _walk.player != null \
-			and _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
-			and _walk.player.controls_enabled and Game.quests.is_started(&"home_errand"):
-		var view: BookView = BookView.find(_walk.player)
-		if view != null and view.open(island_journal(Game.quests, Game.dialogue), _walk.player):
-			get_viewport().set_input_as_handled()
+	if _walk == null or _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE \
+			or _walk.is_holding() or not _walk.player.controls_enabled or get_tree().paused:
 		return
-	var keyboard: bool = event is InputEventKey and (event as InputEventKey).keycode == KEY_M
-	var stick: bool = event is InputEventJoypadButton and (
-			event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK
-	if not (keyboard or stick) or not event.is_pressed() or event.is_echo():
-		return
-	if _walk == null or _walk.phase != HomeWalk.Phase.ASHORE or _walk.player == null:
-		return
-	if _walk.player.can_dodge() and not _walk.is_holding() and _box.open_free_play():
+	if event.is_action_pressed(&"local_map"):
+		var inventory: InventoryScreen = InventoryScreen.find(_walk.player)
+		if inventory == null or not inventory.can_open():
+			return
+		var chart: HomeChart = HomeChart.new(_walk, Game.home_exploration)
+		var sheet: LocalMap = LocalMap.new(chart, event is InputEventJoypadButton,
+				Game.quests.is_started(&"home_errand"))
+		sheet.journal_requested.connect(_read_journal)
+		add_child(sheet)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"journal") and _read_journal():
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"pocket_flute") and _walk.player.can_dodge() \
+			and _box.open_free_play():
+		get_viewport().set_input_as_handled()
+
+
+func _read_journal() -> bool:
+	var view: BookView = BookView.find(_walk.player)
+	return view != null and Game.quests.is_started(&"home_errand") \
+			and view.open(island_journal(Game.quests, Game.dialogue), _walk.player)
 
 
 func _restore() -> void:

@@ -68,7 +68,9 @@ Every object follows these, so new ones need no new buttons.
 | Lock-on (hold) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
+| Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
+| Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
+| Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
 | Inventory | I or Esc | Start | Open or close the inventory screen |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.
-

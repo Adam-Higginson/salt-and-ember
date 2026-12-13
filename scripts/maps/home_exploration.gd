@@ -8,6 +8,8 @@ const SIDE: int = 192
 const RADIUS: int = 11
 
 var _steps: Dictionary[int, bool] = {}
+var _painted: int = 0
+var _wash: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
 
 
 static func point(world: Vector3) -> Vector2:
@@ -22,6 +24,8 @@ func visit(world: Vector3) -> void:
 
 func reset() -> void:
 	_steps.clear()
+	_painted = 0
+	_wash.fill(Color.BLACK)
 
 
 func save() -> Array[int]:
@@ -39,12 +43,15 @@ func restore(saved: Variant) -> void:
 
 ## Soft edge to the wash. Overlapping steps take the strongest ink.
 func wash() -> Image:
-	var image: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_R8)
-	for index: int in _steps:
+	# Dictionary keys keep insertion order. Only paint the new part of the walk.
+	var steps: Array[int] = _steps.keys()
+	for i: int in range(_painted, steps.size()):
+		var index: int = steps[i]
 		var centre: Vector2i = Vector2i(index % SIDE, floori(float(index) / SIDE))
 		for y: int in range(maxi(0, centre.y - RADIUS), mini(SIDE, centre.y + RADIUS + 1)):
 			for x: int in range(maxi(0, centre.x - RADIUS), mini(SIDE, centre.x + RADIUS + 1)):
 				var strength: float = (RADIUS - centre.distance_to(Vector2i(x, y))) / 4.0
-				if strength > image.get_pixel(x, y).r:
-					image.set_pixel(x, y, Color(minf(strength, 1.0), 0, 0))
-	return image
+				if strength > _wash.get_pixel(x, y).r:
+					_wash.set_pixel(x, y, Color(minf(strength, 1.0), 0, 0))
+	_painted = steps.size()
+	return _wash

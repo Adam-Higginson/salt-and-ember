@@ -4,7 +4,7 @@ extends GameTestSuite
 
 const ACTIONS: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
-	&"interact", &"use_tool", &"lock_on", &"parry", &"sprint",
+	&"interact", &"use_tool", &"lock_on", &"parry", &"sprint", &"local_map", &"pocket_flute", &"map_read",
 ]
 
 
