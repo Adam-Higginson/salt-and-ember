@@ -106,6 +106,13 @@ uniform float horizon_haze : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 horizon_haze_tint : source_color = vec4(1.0);
 uniform float horizon_haze_start = 450.0;
 uniform float horizon_haze_end = 1150.0;
+// The very edge (#542): between [horizon_fade_start] and [horizon_fade_end]
+// metres the see-through water fades out altogether, so the sky itself shows
+// there and the two meet with no line. Haze alone can't do it: the fog cools
+// the far water after it's painted, but never the sky behind. Only the clear
+// water fades, and only where [horizon_haze] is on.
+uniform float horizon_fade_start = 350.0;
+uniform float horizon_fade_end = 1100.0;
 // 0 is soft foam; towards 1 it's cut into crisp painted shapes.
 uniform float foam_crisp : hint_range(0.0, 1.0) = 0.0;
 // Painted wave shapes: a few short peaked waves (a few metres long) worked
@@ -689,6 +696,11 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(0.0), haze);
 		EMISSION = mix(EMISSION, dusk_sky(level) * horizon_haze_tint.rgb, haze);
 	}
+#ifdef CLEAR_WATER
+	float edge = smoothstep(horizon_fade_start, horizon_fade_end,
+			length(v_world - CAMERA_POSITION_WORLD));
+	ALPHA = 1.0 - edge * horizon_haze;
+#endif
 	vec3 sun_dir = sun_toward;
 	vec2 sun_flat = normalize(sun_dir.xz + vec2(0.0001));
 	if (glitter > 0.0) {
