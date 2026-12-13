@@ -16,6 +16,7 @@ const CUTTER: PackedScene = preload("res://assets/placeholder/fleet/voyager_1.gl
 const BRIG: PackedScene = preload("res://assets/placeholder/fleet/voyager_2.glb")
 const BARQUE: PackedScene = preload("res://assets/placeholder/fleet/voyager_3.glb")
 const CANVAS: Shader = preload("res://shaders/far_canvas.gdshader")
+const CANVAS_CLEAR: Shader = preload("res://shaders/far_canvas_clear.gdshader")
 
 ## The way it sails, as a compass bearing: 0 is north (-Z), 90 is east (+X).
 @export_range(0.0, 360.0) var heading_degrees: float = 90.0:
@@ -59,6 +60,13 @@ const CANVAS: Shader = preload("res://shaders/far_canvas.gdshader")
 @export var flag_color: Color = Color(0.72, 0.2, 0.18):
 	set(value):
 		flag_color = value
+		if is_node_ready():
+			build()
+## Stands out of the scene's fog, so its painted shape and colours show. For
+## scenes whose [PaintedLook] hazes far things itself.
+@export var through_fog: bool = false:
+	set(value):
+		through_fog = value
 		if is_node_ready():
 			build()
 @export_group("Rocking")
@@ -117,10 +125,12 @@ func build() -> void:
 	var timber: StandardMaterial3D = StandardMaterial3D.new()
 	timber.albedo_color = hull_color
 	timber.roughness = 1.0
+	timber.disable_fog = through_fog
 	var window: StandardMaterial3D = StandardMaterial3D.new()
 	window.albedo_color = Color(0.88, 0.55, 0.18)
 	window.emission_enabled = true
 	window.emission = Color(1.0, 0.55, 0.13)
+	window.disable_fog = through_fog
 	for child: Node in _body.get_children():
 		var piece: MeshInstance3D = child as MeshInstance3D
 		if piece == null:
@@ -135,16 +145,32 @@ func build() -> void:
 				piece.set_surface_override_material(3, window)
 		else:
 			piece.material_override = canvas
+		if through_fog:
+			_clear_of_fog(piece)
 	_rock()
 
 
 func _cloth(tint: Color, glow: float, streamer: bool) -> ShaderMaterial:
 	var cloth: ShaderMaterial = ShaderMaterial.new()
-	cloth.shader = CANVAS
+	cloth.shader = CANVAS_CLEAR if through_fog else CANVAS
 	cloth.set_shader_parameter(&"cloth_tint", tint)
 	cloth.set_shader_parameter(&"sunlight", glow)
 	cloth.set_shader_parameter(&"streamer", streamer)
 	return cloth
+
+
+# The surfaces still wearing the model's own paint (the trim and the deck) get
+# a fog-free copy of it.
+func _clear_of_fog(piece: MeshInstance3D) -> void:
+	if piece.material_override != null:
+		return
+	for surface: int in piece.mesh.get_surface_count():
+		var worn: BaseMaterial3D = piece.get_active_material(surface) as BaseMaterial3D
+		if worn == null or worn.disable_fog:
+			continue
+		var clear: BaseMaterial3D = worn.duplicate() as BaseMaterial3D
+		clear.disable_fog = true
+		piece.set_surface_override_material(surface, clear)
 
 
 # Turns the ship so its bow (-Z) points along the heading.

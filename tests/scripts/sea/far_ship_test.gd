@@ -31,6 +31,22 @@ func test_fewer_masts_means_fewer_sails() -> void:
 	assert_object(body.get_node_or_null(^"Mast2")).is_not_null()
 
 
+func test_a_ship_can_stand_out_of_the_fog() -> void:
+	var ship: FarShip = _ship()
+	ship.through_fog = true
+	for child: Node in ship.get_node(^"Body").get_children():
+		var piece: MeshInstance3D = child as MeshInstance3D
+		if piece == null:
+			continue
+		for surface: int in piece.mesh.get_surface_count():
+			var worn: Material = piece.get_active_material(surface)
+			if worn is BaseMaterial3D:
+				assert_bool((worn as BaseMaterial3D).disable_fog).is_true()
+			else:
+				var cloth: Shader = (worn as ShaderMaterial).shader
+				assert_bool(cloth.code.contains("fog_disabled")).is_true()
+
+
 func test_the_heading_is_a_compass_bearing() -> void:
 	var ship: FarShip = _ship()
 	ship.heading_degrees = 0.0

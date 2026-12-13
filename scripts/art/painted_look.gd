@@ -69,6 +69,14 @@ const SURFACE: Dictionary[StringName, Variant] = {
 @export var haze_far_color: Color = Color(1.0, 0.56, 0.26)
 @export var haze_far_color_away: Color = Color(0.6, 0.36, 0.52)
 @export var haze_far_color_up: Color = Color(0.5, 0.3, 0.52)
+## Things further off than this are painted boldly: see [code]paint_far_*[/code]
+## in shaders/painted_filter.gdshader. 0 strokes, 1 brush and 0 tone are none.
+@export var paint_far_start: float = 250.0
+@export var paint_far_end: float = 420.0
+@export_range(0.0, 12.0) var paint_far_strokes: float = 0.0
+@export var paint_far_stroke_size: float = 0.008
+@export_range(1.0, 4.0) var paint_far_brush: float = 1.0
+@export_range(0.0, 0.3) var paint_far_tone: float = 0.0
 ## The sun the sky paints. Set, the far haze's colours follow the world's sky
 ## material as it is each frame, so it keeps up with the evening; the three
 ## colours above are then only what the editor previews.

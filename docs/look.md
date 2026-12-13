@@ -155,13 +155,15 @@ Cost (GPU timer, RTX 4090, 1920x1080, averaged over 600 to 1200 frames, the stre
 
 ### The sea meets the sky (#542)
 
-Three things make the horizon soft and let far things recede. The first two take the sky's own horizon colours, so if you change the sky's horizon, change the water with it (a test checks).
+These make the horizon soft, and make far things recede and read as painted. The first two take the sky's own horizon colours, so if you change the sky's horizon, change the water with it (a test checks).
 
 | Part | File | Dials |
 |---|---|---|
 | The far water | `water_dusk.tres` and the four looks in `data/art/evening/` | `horizon_haze_color` and `horizon_haze_color_away` are the sky's `horizon_color` and `horizon_away_color` (a look's `water:` keys beside its `sky:` keys). Between `horizon_haze_start` (250 m) and `horizon_haze_end` (800 m) the water melts into the colour over the horizon that way. `horizon_haze_tint` (1.1, 1, 0.98) is a little warmth to make up for the fog, which cools the far water. Last, between `horizon_fade_start` (350 m) and `horizon_fade_end` (1100 m) the see-through water fades out so the sky itself shows at the edge: fog cools the water but not the sky behind it, so haze alone leaves a line. The `sky_*` colours the water mirrors are its own, a deeper navy than the sky, so the near sea stays deep. |
-| Ships and balloons | the `PaintedLook` node, group *Picture* | `haze_far_start` (120 m), `haze_far_end` (900 m) and `haze_far_strength` (0.5; 0 is off) melt far things into the sky behind them: the horizon colour low down, the mid colour higher up. `haze_sky_sun` (the `SkySun` node) keeps the colours following the evening. It's off in every other scene. |
-| Mail balloons | `FarWorld/Marigold` and `Post`, shader `shaders/mail_balloon.gdshader` | Weathered ochre, cream and burgundy; `ochre_led` swaps which leads. Only the burner shines by itself. |
+| Ships and balloons, haze | the `PaintedLook` node, group *Picture* | `haze_far_start` (120 m), `haze_far_end` (900 m) and `haze_far_strength` (0.3; 0 is off) melt far things into the sky behind them: the horizon colour low down, the mid colour higher up. `haze_sky_sun` (the `SkySun` node) keeps the colours following the evening. |
+| Ships and balloons, paint | the same node | Small far things need bolder painting than the brush gives. From `paint_far_start` (250 m) to `paint_far_end` (420 m): `paint_far_strokes` (5 px; breaks outlines into strokes), `paint_far_brush` (2.2 times wider dabs) and `paint_far_tone` (0.1; lighter and darker strokes). Off in every other scene. |
+| Out of the fog | `through_fog` on each ship in `FarWorld/Ships`; the balloons' shader always | The scene's fog took half their colour at 600 m, so they ignore it and leave the receding to the haze above. |
+| Mail balloons | `FarWorld/Marigold` and `Post`, shader `shaders/mail_balloon.gdshader` | Weathered ochre, cream and burgundy; `ochre_led` swaps which leads. A faint lift of their own colour, and the burner's flicker. |
 
 The far island silhouettes are see-through at their edges, so `PaintedLook` never sees them: the scene's fog hazes them, as below.
 

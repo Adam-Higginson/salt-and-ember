@@ -927,7 +927,10 @@ haze_strength = 0.1
 haze_color = Color(0.45, 0.33, 0.55, 1)
 haze_far_start = 120.0
 haze_far_end = 900.0
-haze_far_strength = 0.5
+haze_far_strength = 0.3
+paint_far_strokes = 5.0
+paint_far_brush = 2.2
+paint_far_tone = 0.1
 haze_sky_sun = NodePath("../SkySun")
 near_paint = 0.08
 paint_from = 12.0
@@ -973,6 +976,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -249, 0.2, -720)
 heading_degrees = 255
 hull_length = 24
 masts = 2
+through_fog = true
 speed = 0.28
 rock_seconds = 7.5
 
@@ -982,6 +986,7 @@ editor_description = "The approaching ship. Clips drives inbound_sail so waiting
 heading_degrees = 105.87
 hull_length = 33
 masts = 3
+through_fog = true
 speed = 0.0
 sail_color = Color(0.95, 0.74, 0.58, 1)
 
@@ -990,6 +995,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -99, 0.2, -710.0)
 heading_degrees = 75
 hull_length = 20
 masts = 1
+through_fog = true
 speed = 0.22
 rock_seconds = 6.2
 

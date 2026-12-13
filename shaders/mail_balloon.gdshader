@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
+// No fog: it took half their colour. The painted filter's far haze sinks them
+// into the air instead (#542).
+render_mode cull_disabled, specular_disabled, fog_disabled;
 
 // The mail balloon's cloth in weathered ochre, cream and burgundy (brief
 // section 18), recoloured from the model's own vertex colours. It takes the
@@ -40,5 +42,5 @@ void fragment() {
 	float pulse = smoothstep(0.92, 0.996, cos((TIME + offset) * 0.34));
 	float fire = pulse * (1.0 - smoothstep(0.2, 8.2, abs(height + 10.1)));
 	ALBEDO = dye;
-	EMISSION = vec3(1.0, 0.36, 0.055) * fire * 1.8;
+	EMISSION = vec3(1.0, 0.36, 0.055) * fire * 0.7 + ALBEDO * 0.1;
 }
