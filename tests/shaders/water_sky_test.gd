@@ -1,21 +1,20 @@
 extends GameTestSuite
-## The far sea melts into the sky by painting the sky's own colours, held in
-## the water's material and in each evening look (#542). If the two drift
-## apart, the horizon turns back into a hard line, so they're checked here.
+## The far sea melts into the sky by painting the sky's own horizon colours,
+## held in the water's material and in each evening look (#542). If the two
+## drift apart, the horizon turns back into a hard line, so they're checked
+## here. (The sky colours the water mirrors are its own, a deeper navy.)
 
 const SKY: String = "res://data/art/skies/home_dusk_sky.tres"
 const WATER: String = "res://assets/placeholder/materials/water_dusk.tres"
 const LOOKS: String = "res://data/art/evening"
 ## The sky shader's colour, and the water's colour that must be the same.
 const PAIRS: Dictionary[String, String] = {
-	"horizon_color": "sky_horizon",
-	"horizon_away_color": "sky_horizon_away",
-	"mid_color": "sky_mid",
-	"zenith_color": "sky_zenith",
+	"horizon_color": "horizon_haze_color",
+	"horizon_away_color": "horizon_haze_color_away",
 }
 
 
-func test_the_water_paints_the_skys_colours_at_dusk() -> void:
+func test_the_horizon_haze_paints_the_skys_horizon_at_dusk() -> void:
 	for sky_name: String in PAIRS:
 		var sky: Color = _dusk(SKY, sky_name)
 		var water: Color = _dusk(WATER, PAIRS[sky_name])
@@ -25,7 +24,7 @@ func test_the_water_paints_the_skys_colours_at_dusk() -> void:
 				.is_true()
 
 
-func test_the_water_paints_the_skys_colours_at_each_evening_step() -> void:
+func test_the_horizon_haze_paints_the_skys_horizon_at_each_evening_step() -> void:
 	var files: PackedStringArray = ResourceLoader.list_directory(LOOKS)
 	assert_int(files.size()).is_equal(4)
 	for file: String in files:

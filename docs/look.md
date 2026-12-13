@@ -100,7 +100,7 @@ Home waters has its own sky, grade and sea; the rest of the game is untouched. T
 
 The sun's direction is read from the `Sun` node by the sky, but the water can't read it: if you turn the `Sun`, change *Sky Sun Direction* in `water_dusk.tres` (and *Sun Direction* on the spray's dab, piece, mist and drop materials in `sea_spray.tscn`, and on the wake's material in `boat_wake.tscn`) to match. The night materials (`water.tres`) leave every dusk dial at 0, so the Grave and the ship's sea look as before.
 
-The look (#247, third pass) is matched to a repaint of our own frame: a cool, dark world with warm focal points. Deep indigo sea with violet-lit wave strokes, mirroring the sky (#542); a vivid orange-gold sun path straight down the water; a purple sky with big soft cumulus, coral and orange on the sun side and violet underneath; a glowing orange horizon band; lanterns that really glow. Warm colour is saved for the sun, its path, the horizon, sunlit clouds and lamps.
+The look (#247, third pass) is matched to a repaint of our own frame: a cool, dark world with warm focal points. Deep navy and indigo sea with violet-lit wave strokes; a vivid orange-gold sun path straight down the water; a purple sky with big soft cumulus, coral and orange on the sun side and violet underneath; a glowing orange horizon band; lanterns that really glow. Warm colour is saved for the sun, its path, the horizon, sunlit clouds and lamps.
 
 The clouds are raymarched (see *Raymarching* and *Beer's law* in `docs/godot-notes.md`), then painted: the light is cut into four soft bands and the outline is cut sharp and roughened with brush noise. If they look too busy, lower *Cloud Cover* or raise *Band Softness*; for fatter lit sides, raise *Light Gain* or lower *Light Absorption*.
 
@@ -155,11 +155,11 @@ Cost (GPU timer, RTX 4090, 1920x1080, averaged over 600 to 1200 frames, the stre
 
 ### The sea meets the sky (#542)
 
-Three things make the horizon soft and let far things recede. All three take the sky's own colours, so if you change the sky's gradient, change the water with it (a test checks).
+Three things make the horizon soft and let far things recede. The first two take the sky's own horizon colours, so if you change the sky's horizon, change the water with it (a test checks).
 
 | Part | File | Dials |
 |---|---|---|
-| The far water | `water_dusk.tres` and the four looks in `data/art/evening/` | `sky_horizon`, `sky_horizon_away`, `sky_mid` and `sky_zenith` are the sky's `horizon_color`, `horizon_away_color`, `mid_color` and `zenith_color` (a look's `water:` keys beside its `sky:` keys). The water mirrors them, and between `horizon_haze_start` (250 m) and `horizon_haze_end` (800 m) melts into the colour over the horizon that way. `horizon_haze_tint` (1.1, 1, 0.98) is a little warmth to make up for the fog, which cools the far water. Last, between `horizon_fade_start` (350 m) and `horizon_fade_end` (1100 m) the see-through water fades out so the sky itself shows at the edge: fog cools the water but not the sky behind it, so haze alone leaves a line. |
+| The far water | `water_dusk.tres` and the four looks in `data/art/evening/` | `horizon_haze_color` and `horizon_haze_color_away` are the sky's `horizon_color` and `horizon_away_color` (a look's `water:` keys beside its `sky:` keys). Between `horizon_haze_start` (250 m) and `horizon_haze_end` (800 m) the water melts into the colour over the horizon that way. `horizon_haze_tint` (1.1, 1, 0.98) is a little warmth to make up for the fog, which cools the far water. Last, between `horizon_fade_start` (350 m) and `horizon_fade_end` (1100 m) the see-through water fades out so the sky itself shows at the edge: fog cools the water but not the sky behind it, so haze alone leaves a line. The `sky_*` colours the water mirrors are its own, a deeper navy than the sky, so the near sea stays deep. |
 | Ships and balloons | the `PaintedLook` node, group *Picture* | `haze_far_start` (120 m), `haze_far_end` (900 m) and `haze_far_strength` (0.5; 0 is off) melt far things into the sky behind them: the horizon colour low down, the mid colour higher up. `haze_sky_sun` (the `SkySun` node) keeps the colours following the evening. It's off in every other scene. |
 | Mail balloons | `FarWorld/Marigold` and `Post`, shader `shaders/mail_balloon.gdshader` | Weathered ochre, cream and burgundy; `ochre_led` swaps which leads. Only the burner shines by itself. |
 
