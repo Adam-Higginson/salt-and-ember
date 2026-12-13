@@ -11,6 +11,13 @@ var legs: Array[int] = []
 var toes: Array[int] = []
 var enabled: bool = false
 var sole_height: float = 0.0
+var stride_scale: float = 1.0
+## Outside boot during a pivot, left 0, right 1, free -1.
+var plant: int = -1
+var pressure: float = 0.0
+
+var _planted: int = -1
+var _anchor: Vector3 = Vector3.ZERO
 
 var _offsets: Array[float] = [0.0, 0.0]
 var _normals: Array[Vector3] = [Vector3.UP, Vector3.UP]
@@ -30,15 +37,26 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var rig: Skeleton3D = get_skeleton()
 	if rig == null or not enabled or not player.is_on_floor() or player.jumping:
+		_planted = -1
 		_ease = 0.0
 		return
+	var support: int = -1
+	if plant < 0:
+		_planted = -1
+	elif _planted < 0:
+		support = support_foot(plant, _contacts)
+	else:
+		_anchor += player.get_platform_velocity() * delta
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var step: float = 1.0 - exp(-24.0 * delta)
 	for side: int in 2:
 		var toe: Vector3 = rig.global_transform * rig.get_bone_global_pose(toes[side]).origin
 		var ankle: int = legs[side * 3 + 2]
 		var boot: Vector3 = rig.global_transform * rig.get_bone_global_pose(ankle).origin
-		var at: Vector3 = boot
+		if side == support:
+			_planted = side
+			_anchor = boot
+		var at: Vector3 = boot + _reach(side, boot)
 		at.y = player.global_position.y
 		_ray.from = at + Vector3.UP * (MAX_STEP + 0.06)
 		_ray.to = at - Vector3.UP * (MAX_STEP + 0.06)
@@ -74,8 +92,28 @@ func _process_modification() -> void:
 	for side: int in 2:
 		var weight: float = _contacts[side] * _ease
 		var shift: float = (_offsets[side] * _ease - settle) * _contacts[side]
-		if absf(shift) > 0.001 or _normals[side].y < 0.9999:
-			_fit(rig, side, up * shift, weight)
+		var ankle: int = legs[side * 3 + 2]
+		var boot: Vector3 = rig.global_transform * rig.get_bone_global_pose(ankle).origin
+		var reach: Vector3 = _reach(side, boot)
+		if not reach.is_zero_approx() or absf(shift) > 0.001 or _normals[side].y < 0.9999:
+			_fit(rig, side, up * shift + rig.global_basis.inverse() * reach, weight)
+
+
+## Prefer the outside foot, but the other boot may be carrying the whole stride.
+static func support_foot(outside: int, contacts: Array[float]) -> int:
+	if contacts[outside] > 0.35:
+		return outside
+	return 1 - outside if contacts[1 - outside] > 0.35 else -1
+
+
+func _reach(side: int, boot: Vector3) -> Vector3:
+	if side == _planted and plant >= 0:
+		# Let the boot roll off as the new stride takes over.
+		var offset: Vector3 = (_anchor - boot).slide(Vector3.UP)
+		return offset.limit_length(0.16) * pressure * _contacts[side]
+	var along: Vector3 = -body.global_basis.z.slide(Vector3.UP).normalized()
+	var extension: float = (boot - body.global_position).dot(along)
+	return along * clampf(extension * (stride_scale - 1.0), -0.06, 0.06) * _ease
 
 
 func _fit(rig: Skeleton3D, side: int, lift: Vector3, weight: float) -> void:

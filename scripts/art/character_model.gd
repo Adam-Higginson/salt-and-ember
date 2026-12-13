@@ -426,6 +426,7 @@ var _directed_clip: Animation = null
 var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
 var _airborne: bool = false
 var _stride_change: StrideChange = StrideChange.new()
+var _stride_scale: float = 1.0
 var _brace_left: float = 0.0
 var _brace_point: Vector3 = Vector3.ZERO
 var _landing_left: float = 0.0
@@ -517,7 +518,7 @@ func _process(delta: float) -> void:
 	# Walk in step: the walk plays as fast as the feet must go to keep up.
 	var speed: float = player.travel.length() if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
-	_animator.speed_scale = walk_playback(speed, stride) if pose == Pose.WALK else 1.0
+	_animator.speed_scale = walk_playback(speed, stride * _stride_scale) if pose == Pose.WALK else 1.0
 
 
 # Tilt the artwork only. The collision capsule and interaction reach stay upright.
@@ -547,13 +548,21 @@ func _move_body(delta: float) -> void:
 			and shown_clip.is_empty() and not is_instance_valid(player.lock_target) \
 			and not is_instance_valid(reach_for) and (_duellist == null or (not _duellist.is_charging() \
 			and not _duellist.parry.is_active()))
+	var scale_goal: float = 1.0
 	if exploring and player.is_on_floor() and not in_air and _act_left <= 0.0:
 		var forward: Vector3 = -get_parent_node_3d().global_basis.z
 		_stride_change.advance(delta, motion, player.facing if player.is_walking else Vector3.ZERO,
 				forward.signed_angle_to(player.facing, Vector3.UP), run_from)
+		if not _stride_change.pivoting():
+			scale_goal = slope_stride(motion, player.get_floor_normal())
 	else:
 		_stride_change.reset(player.is_walking)
 	if is_instance_valid(_feet):
+		# Change reach and cadence together so the stance foot keeps pace.
+		_stride_scale = lerpf(_stride_scale, scale_goal, 1.0 - exp(-12.0 * delta))
+		_feet.stride_scale = _stride_scale
+		_feet.plant = _stride_change.outside_foot()
+		_feet.pressure = _stride_change.weight()
 		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
 				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
 				and not player.is_stumbling() and _act_left <= 0.0 and shown_clip.is_empty()
@@ -2105,6 +2114,13 @@ func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	_dust.emitting = true
 
 
+## A shorter, quicker climb and a longer downhill reach. Cross slopes stay neutral.
+static func slope_stride(motion: Vector3, normal: Vector3) -> float:
+	var grade: float = -normal.dot(motion.normalized())
+	var running: float = smoothstep(1.0, 3.0, motion.length())
+	return 1.0 - clampf(grade * 0.32, -0.10, 0.15) * running
+
+
 ## One transition per change of intent. Keep a running reversal in the jog
 ## cycle while travel briefly passes through zero.
 class StrideChange extends RefCounted:
@@ -2143,6 +2159,11 @@ class StrideChange extends RefCounted:
 
 	func pivoting() -> bool:
 		return kind == Kind.PIVOT
+
+	func outside_foot() -> int:
+		if not pivoting():
+			return -1
+		return 1 if side > 0.0 else 0
 
 	func weight() -> float:
 		return sin(PI * _phase) * _strength if kind != Kind.NONE else 0.0

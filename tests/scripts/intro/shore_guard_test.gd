@@ -82,7 +82,15 @@ func test_outward_jump_stays_over_the_jetty_even_with_air_steering() -> void:
 	assert_float(player.travel.length()).is_zero()
 
 
+func test_tapping_jump_stays_on_the_visible_planks() -> void:
+	await _sprint_to_jetty_end(2)
+
+
 func test_sprint_jump_stops_before_the_end_of_the_visible_planks() -> void:
+	await _sprint_to_jetty_end(45)
+
+
+func _sprint_to_jetty_end(held: int) -> void:
 	var player: Player3D = _guard.player
 	await physics_ticks(_runner, 30)
 	player.controls_enabled = true
@@ -92,6 +100,8 @@ func test_sprint_jump_stops_before_the_end_of_the_visible_planks() -> void:
 	await physics_ticks(_runner, 10)
 	_runner.simulate_action_press("jump")
 	for tick: int in 45:
+		if tick == held:
+			_runner.simulate_action_release("jump")
 		await physics_ticks(_runner, 1)
 		assert_float(player.global_position.z).is_greater(4.6)
 	_runner.simulate_action_release("jump")
