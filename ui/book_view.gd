@@ -15,6 +15,8 @@ signal closed(book: Book)
 ## Emitted when a page is turned, forward or back.
 signal page_turned
 
+const HeldJournal = preload("res://scripts/reading/held_journal.gd")
+const LOWER_SECONDS: float = 0.39
 ## The group the view is in, so a prop can find it.
 const GROUP: StringName = &"book_view"
 ## The old-book face the words are set in (IM Fell English, SIL Open Font
@@ -55,6 +57,8 @@ var reading: BookReading:
 	get:
 		return _reading
 
+var _physical: HeldJournal
+var _lowering: HeldJournal
 var _reading: BookReading = null
 var _player: Player3D = null
 ## The frame the book opened on: the press that opened it mustn't close it.
@@ -65,6 +69,7 @@ var _last_flip: int = -1
 ## The page-turning directions being held now.
 var _held: Dictionary[StringName, bool] = {}
 
+@onready var _spread: Control = $Spread
 @onready var _left_heading: Label = %LeftHeading
 @onready var _left_lines: VBoxContainer = %LeftLines
 @onready var _left_picture: TextureRect = %LeftPicture
@@ -131,10 +136,23 @@ func open(book: Book, player: Player3D = null) -> bool:
 	if is_open() or book == null:
 		return false
 	_reading = BookReading.new(book)
+	if is_instance_valid(_lowering):
+		_lowering.hide()
+		_lowering.queue_free()
+	_prompt.show()
 	_player = player
 	if is_instance_valid(_player):
 		_player.controls_enabled = false
 	_opened_frame = Engine.get_process_frames()
+	_spread.visible = true
+	if is_instance_valid(_player) and is_instance_valid(_player.camera_rig) \
+			and _reading.left_page() != null and _reading.left_page().handwritten \
+			and _player.camera_rig.held_shot() == null:
+		_physical = HeldJournal.new()
+		add_child(_physical)
+		move_child(_physical, _prompt.get_index())
+		_physical.present(_player)
+		_spread.visible = false
 	_held.clear()
 	_show_pages()
 	_refresh_prompt()
@@ -151,12 +169,26 @@ func close() -> void:
 	if not is_open():
 		return
 	var book: Book = _reading.book
+	var lowering: bool = _physical != null
+	if _physical != null:
+		_prompt.hide()
+		_lowering = _physical
+		_lowering.lower(LOWER_SECONDS)
+		_physical = null
 	_reading = null
 	if is_instance_valid(_player):
 		_player.controls_enabled = true
 	_player = null
 	_play(CLOSE_SOUND, CLOSE_DB)
-	_fade_to(0.0).tween_callback(hide)
+	if lowering:
+		if _tween != null:
+			_tween.kill()
+		_tween = create_tween()
+		_tween.tween_interval(LOWER_SECONDS * 0.5)
+		_tween.tween_property(self, "modulate:a", 0.0, LOWER_SECONDS * 0.5)
+		_tween.tween_callback(hide)
+	else:
+		_fade_to(0.0).tween_callback(hide)
 	closed.emit(book)
 
 
@@ -242,6 +274,8 @@ func _turned(did_turn: bool) -> bool:
 
 
 func _show_pages() -> void:
+	if _physical != null:
+		_physical.show_spread(_reading)
 	var left_number: int = _reading.left_index + 1
 	_show_page(_reading.left_page(), _left_heading, _left_lines, _left_picture)
 	_show_page(_reading.right_page(), _right_heading, _right_lines, _right_picture)
