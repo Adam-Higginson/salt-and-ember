@@ -158,6 +158,7 @@ var fill_progress: float = -1.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	collision_mask |= IslandPiece.SOLID_LAYER
 	_contact = GroundContact.new()
 	_contact.name = "GroundContact"
 	add_child(_contact)

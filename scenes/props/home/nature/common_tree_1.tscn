@@ -7,4 +7,6 @@ script = ExtResource("1_jprpu")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/CommonTree_1.gltf"
 stand_in = "standin_tree"
 model_box = AABB(-2.1944587, -0.24277201, -2.224519, 4.311423, 7.264786, 4.577714)
+solid_middle = Vector2(0.001, 0.299)
+solid_half = Vector2(0.292, 0.292)
 metadata/_edit_group_ = true
