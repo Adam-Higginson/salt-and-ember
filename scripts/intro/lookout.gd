@@ -103,6 +103,8 @@ func _lead() -> void:
 	if nearest > 0 or _twin.global_position.distance_to(path[0]) > 2.0:
 		_twin.global_position = path[nearest]
 		_twin.reset_physics_interpolation()
+	# Wait beside the entrance so the player can walk onto the deck.
+	path[path.size() - 1] = _waiting_spot()
 	_leading = true
 	_walker.speed = 3.8
 	_walker.personal_space = 0.0
@@ -130,6 +132,10 @@ func _physics_process(_delta: float) -> void:
 		_animator.release_pose()
 		_twin.face_towards(_glass.global_position)
 		set_physics_process(false)
+
+
+func _waiting_spot() -> Vector3:
+	return Vector3(39.2, 27.4, 82.15)
 
 
 func _stop_leading() -> void:
@@ -230,7 +236,7 @@ func _confirm() -> void:
 		_stop_leading()
 	else:
 		_home = _twin.global_transform
-	_twin.global_position = Vector3(40.6, 27.33, 82.55)
+	_twin.global_position = _waiting_spot()
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_player.global_position)
 	_glass.complete(_player, &"pennant")
