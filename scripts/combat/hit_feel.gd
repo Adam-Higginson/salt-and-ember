@@ -9,6 +9,8 @@ extends Node
 ## The screen's flash, fog and colour drain are the HUD's [HurtOverlay];
 ## the sounds are [DuelSounds].
 
+const ImpactBurst = preload("res://scripts/combat/impact_burst.gd")
+
 ## The name of the low-pass effect on the Master bus that muffles the sound.
 const MUFFLE_EFFECT: StringName = &"Muffle"
 ## The muffle's cutoff at its deepest, in Hz: only the low end gets through.
@@ -105,9 +107,25 @@ static func strike_ticks(cut: KnifeCut, killed: bool, flipped: bool,
 func _on_strike_landed(crab: Crab, killed: bool, cut: KnifeCut) -> void:
 	var flipped: bool = crab.is_flipped() and cut.flips_lunging
 	_hit_stop.freeze(strike_ticks(cut, killed, flipped, crab.last_hit_critical))
+	var travel: Vector3 = Duellist.flat_direction(_model.global_position, crab.global_position)
+	var contact: Vector3 = crab.global_position + Vector3.UP * 0.43 - travel * 0.28
+	var major: bool = killed or flipped
+	var size: float = 1.05 if crab.last_hit_critical or cut.hitstop_ticks >= 7 else 0.8
+	if major:
+		size = 1.32
+	_burst(contact, travel, size, major)
 	# The bigger the blow, the bigger the shake.
 	var shake: float = strike_shake * float(cut.hitstop_ticks) / 4.0
 	_camera_rig.shake(kill_shake if killed or flipped else shake)
+
+
+func _burst(point: Vector3, travel: Vector3, size: float, major: bool,
+		parry: bool = false) -> void:
+	if get_viewport().get_camera_3d() == null:
+		return
+	var burst: ImpactBurst = ImpactBurst.new()
+	add_child(burst)
+	burst.start(_hit_stop, point, travel, size, major, parry)
 
 
 func _on_parried() -> void:
@@ -118,6 +136,7 @@ func _on_parried() -> void:
 
 func _on_parried_perfectly() -> void:
 	_hit_stop.freeze(HitStop.FLIP_TICKS)
+	_burst(_sparks.global_position, -_model.global_basis.z, 1.15, true, true)
 	_camera_rig.shake(kill_shake)
 
 

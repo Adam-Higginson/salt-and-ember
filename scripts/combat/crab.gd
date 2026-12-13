@@ -165,7 +165,7 @@ func _ready() -> void:
 	_level_label.text = "Lv %d" % level
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+	_flash.albedo_color = Color(1.0, 0.93, 0.72, 0.39)
 	find_meshes()
 	_find_rig()
 	if _dresser != null:
