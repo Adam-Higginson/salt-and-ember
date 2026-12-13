@@ -33,8 +33,26 @@ outer_radius = 0.85
 rings = 24
 ring_segments = 10
 
+[sub_resource type="ConvexPolygonShape3D" id="StoneSteps"]
+points = PackedVector3Array(6.25, -0.12, 0, 5.944, -0.12, 1.931, 5.056, -0.12, 3.674, 3.674, -0.12, 5.056, 1.931, -0.12, 5.944, 0, -0.12, 6.25, -1.931, -0.12, 5.944, -3.674, -0.12, 5.056, -5.056, -0.12, 3.674, -5.944, -0.12, 1.931, -6.25, -0.12, 0, -5.944, -0.12, -1.931, -5.056, -0.12, -3.674, -3.674, -0.12, -5.056, -1.931, -0.12, -5.944, 0, -0.12, -6.25, 1.931, -0.12, -5.944, 3.674, -0.12, -5.056, 5.056, -0.12, -3.674, 5.944, -0.12, -1.931, 3.73, 1.88, 0, 3.547, 1.88, 1.153, 3.018, 1.88, 2.192, 2.192, 1.88, 3.018, 1.153, 1.88, 3.547, 0, 1.88, 3.73, -1.153, 1.88, 3.547, -2.192, 1.88, 3.018, -3.018, 1.88, 2.192, -3.547, 1.88, 1.153, -3.73, 1.88, 0, -3.547, 1.88, -1.153, -3.018, 1.88, -2.192, -2.192, 1.88, -3.018, -1.153, 1.88, -3.547, 0, 1.88, -3.73, 1.153, 1.88, -3.547, 2.192, 1.88, -3.018, 3.018, 1.88, -2.192, 3.547, 1.88, -1.153)
+
+[sub_resource type="CapsuleShape3D" id="Iron"]
+radius = 0.87
+height = 6.65
+
 [node name="Mooring" type="Node3D"]
 editor_description = "Meshy model (docs/meshy.md, Model library): assets/third_party/meshy/mooring, drawn by the Model node (turned so its eye looks out along Z). Attach point: ChainEye, the eye on top of the leaning post, where the great chain's first link passes through (home_waters.tscn starts its Chain there). The greybox shows when the art is missing."
+
+[node name="Solid" type="StaticBody3D" parent="."]
+editor_description = "A continuous slope over the stone courses and a solid leaning post up to the chain eye."
+
+[node name="Steps" type="CollisionShape3D" parent="Solid"]
+shape = SubResource("StoneSteps")
+
+[node name="Post" type="CollisionShape3D" parent="Solid"]
+position = Vector3(-0.59, 4.98, 0)
+rotation = Vector3(0, 0, 0.265)
+shape = SubResource("Iron")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 position = Vector3(0, 1, 0)

@@ -90,12 +90,28 @@ func test_you_can_reach_the_chain_on_foot() -> void:
 			.is_equal("Put a hand on the chain")
 
 
+func test_climb_the_stone_steps_but_stop_at_the_iron() -> void:
+	var centre: Vector3 = _walk.summit.global_position
+	var player: Player3D = place_player_3d(_runner, centre + Vector3(6.5, 1.2, 0.0))
+	await physics_ticks(_runner, 35)
+	assert_bool(await walk_to_3d(_runner, player, centre, 240, 1.45)).is_true()
+	assert_float(player.global_position.y - centre.y).is_greater(1.7)
+	assert_bool(await walk_to_3d(_runner, player, centre, 45, 0.5)).is_false()
+	assert_float(player.global_position.x - centre.x).is_greater(0.85)
+	player.face_towards(centre)
+	await physics_ticks(_runner, 5)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	assert_str(detector.interact_prompt()).is_equal("Put a hand on the chain")
+	assert_bool(_walk.at_summit()).is_true()
+
+
 func test_the_summit_first_still_leaves_your_twins_ask() -> void:
 	# Up to the summit and a hand on the chain before anything else: #305's
 	# stand-in used to set flags here, and nothing may skip your twin's ask.
 	var chain: SummitChain = _world.get_node(^"Errand/SummitChain") as SummitChain
 	var summit: Node3D = _world.get_node(^"Island/Mooring") as Node3D
-	place_player_3d(_runner, summit.global_position + Vector3(0.0, 0.5, 0.0))
+	place_player_3d(_runner, summit.global_position + Vector3(1.4, 2.0, 0.0))
 	await physics_ticks(_runner, 5)
 	chain.touch(_walk.player)
 	assert_bool(Game.dialogue.is_set(&"home_chain")).is_true()
