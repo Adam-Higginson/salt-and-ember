@@ -7,7 +7,7 @@
 script = ExtResource("1_tool")
 id = &"chefs_knife"
 display_name = "Cheap Chef's Knife"
-lore = "The cheapest knife on the stall, and yours. It goes through an onion, and through fog if it has to."
+lore = "Nothing fancy, and yours. It goes through an onion, and through fog if it has to."
 verb = "Chop"
 color = Color(0.78, 0.8, 0.84, 1)
 element = ExtResource("2_cut")

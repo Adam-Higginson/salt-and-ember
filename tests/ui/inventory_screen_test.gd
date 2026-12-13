@@ -80,6 +80,34 @@ func test_refuses_over_an_open_book() -> void:
 	assert_bool(_screen.is_open()).is_false()
 
 
+# --- The press that ends something else ---------------------------------------
+
+func test_the_cancel_that_closes_a_container_does_not_open_it() -> void:
+	var panel: ContainerPanel = (load("res://ui/container_panel.tscn") as PackedScene) \
+			.instantiate() as ContainerPanel
+	_player.get_parent().add_child(panel)
+	panel.open("Fridge", StorageContents.new(Item.StorageKind.FRIDGE, 12), _player.toolbar)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _tap(&"ui_cancel")
+	assert_bool(panel.is_open()).is_false()
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_the_cancel_that_stops_chopping_does_not_open_it() -> void:
+	var counter: Counter3D = (load("res://scenes/prototype/props/counter.tscn") as PackedScene) \
+			.instantiate() as Counter3D
+	counter.start_item = Catalog.load_default().find_item(&"chopping_board")
+	_player.get_parent().add_child(counter)
+	counter.slot.get_item().contents.add_item(_piece(&"tomato"))
+	await physics_ticks(_runner, 2)
+	var knife: HandTool = load("res://data/tools/chefs_knife.tres") as HandTool
+	assert_bool(counter.start_chopping(_player, knife)).is_true()
+	await _tap(&"ui_cancel")
+	assert_bool(counter.is_chopping()).is_false()
+	assert_bool(_screen.is_open()).is_false()
+
+
 # --- The boxes ----------------------------------------------------------------
 
 func test_the_first_row_mirrors_the_toolbar_in_slot_order() -> void:

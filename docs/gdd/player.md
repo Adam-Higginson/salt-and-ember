@@ -36,7 +36,7 @@ Part of the GDD. Index: [README.md](README.md).
 
 ### Camera
 - The free camera looks slightly ahead, softens changes in height and widens during a sprint. A sustained forward run gently steers the view. Moving the mouse or right stick suspends this assistance.
-- **Free third-person camera** everywhere you walk: on deck, below deck in the galley, and on islands, orbited with the right stick or mouse. A spring arm pulls it in when a wall or the mast is in the way. Where that would bring it close (a bank or a wall behind you), it first rises and looks down over the obstacle (out in the open only, never under a ceiling), and if it still ends up right on top of you your character fades out, so it never looks into the back of your head (#467). People don't stop the camera: one standing between it and you goes see-through. Cutscene shots, zone shots and lock-on are neither raised nor faded. It keeps its direction in the world when the ship turns, rather than turning with the deck. With a mouse, the cursor is captured while playing: Esc frees it and a click captures it again.
+- **Free third-person camera** everywhere you walk: on deck, below deck in the galley, and on islands, orbited with the right stick or mouse. A spring arm pulls it in when a wall or the mast is in the way. Where that would bring it close (a bank or a wall behind you), it first rises and looks down over the obstacle (out in the open only, never under a ceiling), and if it still ends up right on top of you your character fades out, so it never looks into the back of your head (#467). People don't stop the camera: one standing between it and you goes see-through. Cutscene shots, zone shots and lock-on are neither raised nor faded. It keeps its direction in the world when the ship turns, rather than turning with the deck. With a mouse, the cursor is captured while playing: opening the inventory with Esc (or any panel) frees it, Esc still frees it where the inventory can't open, and a click captures it again.
 - **The galley is roomy enough for the free camera** (a plank ceiling 2.65 m up and the full width of the hull), so cooking uses the same camera and controls as everywhere else. Below deck, the ceilings and their beams stop the camera's spring arm, so it's pulled in under them rather than rising into the space below the deck. We tried a fixed shot there first (#63), but it looked at the player's back while they cooked at the counters.
 - **Fixed, framed shots** are kept for spaces too tight for the free camera, like your bunk or an island shop, as in OoT's houses. A *camera zone* blends to its shot as you walk in, and back to the free camera's angle from before as you leave. The camera can't be turned in a fixed shot. Movement always follows the active camera, except that if the camera switches while you hold a direction, you keep walking the same way until you let go or swing the stick, so a switch never turns you round.
 - **Lock-on** frames the player and the target together: the free camera swings round behind the player and a little to one side (see Combat). A fixed shot wins over it.
@@ -55,7 +55,7 @@ Every object follows these, so new ones need no new buttons.
 |---|---|---|---|
 | Move | WASD / arrows | Left stick | Walk, relative to the camera |
 | Jump | Space | A | Tap to hop or hold for a full jump. In a conversation these buttons still advance the line or choose a reply. |
-| Camera | Mouse (Esc frees the cursor) | Right stick | Orbit the free camera |
+| Camera | Mouse | Right stick | Orbit the free camera |
 | Interact | E / right click | X | Pick up, take, open, ring, talk, gather. In a conversation: next line, or pick the reply. Chopping: stop |
 | Move (in a conversation) | W and S / arrows | Left stick or D-pad | Move between replies |
 | Skip a cutscene | Hold Tab | Hold Start | Held for a second, runs the cutscene to its end |
@@ -66,7 +66,7 @@ Every object follows these, so new ones need no new buttons.
 | Lock-on (hold) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
-| Inventory | I or Esc (Esc also frees the mouse) | Start | Open or close the inventory screen |
+| Inventory | I or Esc | Start | Open or close the inventory screen |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.
 

@@ -6,7 +6,7 @@
 script = ExtResource("1_tool")
 id = &"recipe_book"
 display_name = "Recipe Book"
-lore = "Thumbprints, stains and notes in the margins. Some of the hands are ones you know."
+lore = "Thumbprints, stains and notes in the margins. Somebody cooked from this for years."
 verb = "Read the recipe book"
 color = Color(0.42, 0.24, 0.14, 1)
 model_path = "res://assets/third_party/meshy/book/model/model.glb"
