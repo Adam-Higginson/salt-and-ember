@@ -128,6 +128,7 @@ var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
 var _flower_material: ShaderMaterial = null
 var _pusher: Node3D = null
+var _trail: Vector3 = Vector3.INF
 
 
 ## One square of the carpet.
@@ -168,7 +169,7 @@ func _ready() -> void:
 	_flower_material = _material(true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not enabled or not grows_by_itself or terrain == null:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
@@ -176,15 +177,25 @@ func _process(_delta: float) -> void:
 		update(camera.global_position, GROW_PER_FRAME)
 	if _pusher == null or not is_instance_valid(_pusher):
 		_pusher = get_tree().get_first_node_in_group(PUSHER_GROUP) as Node3D
-	if _pusher != null:
-		push_from(_pusher.global_position)
+	if _pusher == null or not _pusher.is_visible_in_tree():
+		if _trail.is_finite():
+			push_from(Vector3.DOWN * 10000.0)
+			_trail = Vector3.INF
+		return
+	var at: Vector3 = _pusher.global_position
+	if _trail.distance_squared_to(at) > 4.0:
+		_trail = at
+	var tail: Vector3 = (_trail - at).limit_length(0.85) * exp(-6.0 * delta)
+	_trail = at + tail
+	push_from(at, tail)
 
 
 ## Has the blades lean away from [param at] (a foot on the ground), within
 ## [member push_radius] metres.
-func push_from(at: Vector3) -> void:
+func push_from(at: Vector3, tail: Vector3 = Vector3.ZERO) -> void:
 	for material: ShaderMaterial in [_blade_material, _flower_material]:
 		material.set_shader_parameter(&"push_at", at)
+		material.set_shader_parameter(&"push_tail", tail)
 
 
 ## Grows the squares in reach of [param at] (at most [param most] new ones,

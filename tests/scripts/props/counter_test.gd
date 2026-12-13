@@ -350,7 +350,7 @@ func test_pressing_interact_at_a_counter_takes_and_puts_back() -> void:
 	assert_object(counter.get_item()).is_same(tomato)
 
 
-func test_space_and_e_both_take_and_put_back() -> void:
+func test_space_leaves_the_item_and_e_takes_and_puts_it_back() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MAIN_SCENE)
 	var player: Player = place_player(runner, BELOW_COUNTER_1)
 	var counter: Counter = runner.find_child("Counter1") as Counter
@@ -359,6 +359,9 @@ func test_space_and_e_both_take_and_put_back() -> void:
 	await walk(runner, "move_up", 20)
 
 	runner.simulate_key_pressed(KEY_SPACE)
+	await physics_ticks(runner, 2)
+	assert_object(counter.get_item()).is_same(tomato)
+	runner.simulate_key_pressed(KEY_E)
 	await physics_ticks(runner, 2)
 	assert_object(player.arms.top()).is_same(tomato)
 

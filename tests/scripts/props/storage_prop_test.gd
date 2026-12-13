@@ -206,14 +206,13 @@ func test_taking_from_the_crate_in_the_game() -> void:
 	assert_int(crate.contents.size()).is_equal(9)
 
 
-func test_opening_with_space_doesnt_also_take_the_first_row() -> void:
-	# Space is also ui_accept, which presses the focused button.
+func test_opening_with_e_doesnt_also_take_the_first_row() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MAIN_SCENE)
 	var player: Player = place_player(runner, ABOVE_CRATE)
 	var crate: StorageProp = runner.find_child("Crate") as StorageProp
 	await walk(runner, "move_down", 10)
 
-	runner.simulate_key_pressed(KEY_SPACE)
+	runner.simulate_key_pressed(KEY_E)
 	await runner.await_input_processed()
 	await get_tree().create_timer(0.1, true).timeout
 

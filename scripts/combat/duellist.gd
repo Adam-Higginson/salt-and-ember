@@ -155,6 +155,7 @@ var _pan_home: Transform3D
 func _ready() -> void:
 	add_to_group(GROUP)
 	hearts = Hearts.new(max_hearts)
+	_player.landed.connect(_on_landed)
 	parry.recovery_seconds = parry_recovery_seconds
 	combo.chain = chain
 	combo.fillet = fillet
@@ -334,6 +335,43 @@ static func in_reach(from: Vector3, facing: Vector3, point: Vector3, reach: floa
 	if away.length() < 0.01 or ahead.length() < 0.01 or arc_degrees >= 360.0:
 		return true
 	return absf(ahead.angle_to(away)) <= deg_to_rad(arc_degrees) / 2.0
+
+
+## Half-hearts lost on a landing. Beyond 18 m the lantern intervenes directly.
+static func fall_cost(drop: float) -> int:
+	if drop >= 12.0:
+		return 4
+	if drop >= 8.0:
+		return 2
+	return 1 if drop >= 5.0 else 0
+
+
+func _on_landed(drop: float, takeoff: Vector3) -> void:
+	if drop < 3.0:
+		return
+	_player.camera_rig.shake(clampf(drop * 0.006, 0.02, 0.07))
+	var cost: int = fall_cost(drop)
+	if cost == 0:
+		return
+	combo.reset()
+	_landing = null
+	if drop <= 18.0:
+		hearts.hurt(cost)
+		hurt.emit(cost)
+		if not hearts.is_empty():
+			return
+	_player.reset_motion()
+	if not is_instance_valid(_player.shore):
+		_fall()
+		return
+	# A fall at home must never remove an ingredient needed for the errand.
+	_lock_on.release()
+	_player.global_position = takeoff
+	_player.reset_physics_interpolation()
+	hearts.refill()
+	_spirit.snap_to_player()
+	_spirit.excite()
+	_spirit.remark(&"pulled_out")
 
 
 # The defeat: half the items go, the lantern pulls the player back to the

@@ -46,6 +46,7 @@ enum Pose {
 	RECOVER,
 	## A sidehop, backflip or roll.
 	DODGE,
+	JUMP,
 }
 
 ## The toe joints, which the feet are planted by.
@@ -55,6 +56,7 @@ const HEAD_BONES: PackedStringArray = ["Head", "neck_01"]
 ## Bones whose position the animations may move (the whole body's sway and
 ## bob). Every other bone only turns, keeping our proportions.
 const MOVING_BONES: PackedStringArray = ["root", "pelvis"]
+const GroundedFeet: GDScript = preload("res://scripts/art/grounded_feet.gd")
 ## How a whole character's hand bone is scaled holding something (it has
 ## no finger bones to curl): shorter along the fingers and a little broader,
 ## it reads as a fist.
@@ -173,6 +175,8 @@ const CHOP_CONTACT: float = 0.62
 @export var run_animation: StringName = &"Jog_Fwd"
 ## The walking speed, in metres per second, from which the walk is a run.
 @export var run_from: float = 3.0
+@export_range(0.0, 15.0) var bank_degrees: float = 9.0
+@export_range(0.0, 12.0) var sprint_lean: float = 6.0
 ## The animation for a cut whose own animation isn't in the library.
 @export var strike_animation: StringName = &"Sword_Regular_A"
 @export var parry_animation: StringName = &"Idle_Shield"
@@ -420,6 +424,14 @@ var _directed_to_idle: bool = false
 ## The clip a pose is playing, and how it looped before the pose.
 var _directed_clip: Animation = null
 var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
+var _airborne: bool = false
+var _brace_left: float = 0.0
+var _brace_point: Vector3 = Vector3.ZERO
+var _landing_left: float = 0.0
+var _landing_weight: float = 0.0
+var _feet: GroundedFeet
+var _knees: LandingBend
+var _dust: CPUParticles3D
 
 
 func _ready() -> void:
@@ -434,6 +446,8 @@ func _ready() -> void:
 		_duellist.cut_started.connect(_on_cut_started)
 	if player != null:
 		player.dodged.connect(_on_dodged)
+		player.landed.connect(_on_landed)
+		player.mantle_started.connect(_on_mantle_started)
 	if not Engine.is_editor_hint():
 		Game.look_changed.connect(func(_body: PlayerLook.Body) -> void: dress())
 	dress()
@@ -452,6 +466,8 @@ func _process(delta: float) -> void:
 			_head_turn_seconds = 0.0
 	if _animator == null:
 		return
+	if player != null:
+		_move_body(delta)
 	plant_feet()
 	_turn_for_flip()
 	if _arm != null and is_instance_valid(reach_for):
@@ -474,7 +490,9 @@ func _process(delta: float) -> void:
 	if _held_up:
 		_animator.speed_scale = 1.0
 		return
-	var walking: bool = player.is_walking if player != null else walks
+	var walking: bool = player.travel.length() > 0.12 if player != null else walks
+	if player != null and _airborne and pose == Pose.JUMP:
+		return
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.parry.is_active()
 	var wanted: Pose = pose_for(walking, false, parrying, charging)
@@ -494,9 +512,55 @@ func _process(delta: float) -> void:
 			return
 	play(wanted)
 	# Walk in step: the walk plays as fast as the feet must go to keep up.
-	var speed: float = player.move_speed if player != null else walking_speed
+	var speed: float = player.travel.length() if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
 	_animator.speed_scale = walk_playback(speed, stride) if pose == Pose.WALK else 1.0
+
+
+# Tilt the artwork only. The collision capsule and interaction reach stay upright.
+func _move_body(delta: float) -> void:
+	var motion: Vector3 = player.travel
+	var change: Vector3 = player.acceleration
+	var in_air: bool = player.jumping or player.falling
+	var tilt: Vector3 = Vector3.ZERO
+	if player.controls_enabled and not _directed and not player.is_dodging() and not _held_up:
+		if in_air and not _airborne:
+			_recovery = &""
+			var start: float = 0.0 if player.jumping else 0.18
+			act(&"Jump_Start", start, 0.5 - start, 2.0 * player.rise_seconds, Pose.JUMP)
+		elif _airborne and not in_air and pose == Pose.JUMP:
+			_act_left = 0.0
+		if player.is_on_floor() and not player.is_stumbling():
+			var local: Vector3 = get_parent_node_3d().global_basis.inverse() * change
+			var run: float = smoothstep(player.speed, player.speed * maxf(1.01, player.sprint_factor),
+					motion.length())
+			tilt.x = deg_to_rad(clampf(local.z * 0.18, -5.0, 4.0) - run * sprint_lean)
+			tilt.z = -deg_to_rad(bank_degrees) * clampf(local.x / 32.0, -1.0, 1.0)
+			tilt.y = tilt.z * 0.6
+			var grade: float = -player.get_floor_normal().dot(motion.normalized())
+			tilt.x -= clampf(grade * 0.28, -0.12, 0.18) * smoothstep(0.15, 2.0, motion.length())
+	if is_instance_valid(_feet):
+		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
+				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
+				and not player.is_stumbling() and _act_left <= 0.0 and shown_clip.is_empty()
+	_landing_left = maxf(0.0, _landing_left - delta)
+	var bend: float = sin(PI * pow(_landing_left / 0.28, 2.0)) * _landing_weight
+	if _directed or player.jumping or not player.controls_enabled:
+		bend = 0.0
+	if is_instance_valid(_knees):
+		_knees.amount = bend
+	position.y = -0.105 * bend * bend
+	tilt.x -= 0.16 * bend
+	if _brace_left > 0.0 and _arm != null:
+		_brace_left = maxf(0.0, _brace_left - delta)
+		if _directed or is_instance_valid(reach_for) or not player.controls_enabled:
+			_brace_left = 0.0
+		var brace: float = sin(PI * _brace_left / Player3D.MANTLE_SECONDS)
+		tilt.x -= 0.22 * brace
+		_arm.amount = lerpf(reach, 1.0, brace)
+		_arm.target = _brace_point
+	_airborne = in_air
+	rotation = rotation.lerp(tilt, 1.0 - exp(-15.0 * delta))
 
 
 ## Builds the character for who the player is now. Returns whether it's
@@ -735,7 +799,10 @@ func is_directed() -> bool:
 ## Whether walking is quick enough to be a run (see [member run_from]), and
 ## there's a run to play.
 func is_running() -> bool:
-	return player != null and player.move_speed >= run_from and _run_stride_speed > 0.0
+	if player == null or _run_stride_speed <= 0.0:
+		return false
+	var pace: float = player.travel.length() if not player.travel.is_zero_approx() else player.move_speed
+	return pace >= run_from
 
 
 ## The animation played for [param of].
@@ -1045,6 +1112,7 @@ func _build(parts: CharacterParts) -> void:
 	skeleton = character.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	# Measured on the outfit alone: its boots are what stand on the floor.
 	_toe_height = _rest_toe_height()
+	_fit_knees()
 	_add_head(parts.head_from)
 	if not parts.hair.is_empty():
 		_add_meshes(parts.hair, parts.hair_colour)
@@ -1219,6 +1287,10 @@ func _hook_whole() -> void:
 	_toe_height = _whole_parts.sole_depth
 	if _toe_height <= 0.0:
 		_toe_height = _rest_toe_height()
+	# Match the player controller's boot offset without changing the seated cast.
+	if player != null and _has_fingers:
+		_toe_height = minf(_toe_height, 0.041)
+	_fit_knees()
 	_animator = AnimationPlayer.new()
 	dresser.model.add_child(_animator)
 	if _whole_moves == null:
@@ -1931,3 +2003,90 @@ func _hold_chosen() -> void:
 		return
 	if not held_animation.is_empty():
 		hold(held_animation, held_at)
+
+
+func _fit_knees() -> void:
+	if player == null or Engine.is_editor_hint():
+		return
+	_knees = LandingBend.new()
+	_knees.body = self
+	for side: String in ["_l", "_r"]:
+		for joint: String in ["thigh", "calf", "foot"]:
+			_knees.bones.append(skeleton.find_bone(_bone(joint + side)))
+	skeleton.add_child(_knees)
+	_feet = GroundedFeet.new()
+	_feet.player = player
+	_feet.body = get_parent_node_3d()
+	_feet.hips = skeleton.find_bone(_bone("pelvis"))
+	_feet.legs = _knees.bones
+	_feet.sole_height = _toe_height
+	for toe: String in TOE_BONES:
+		_feet.toes.append(skeleton.find_bone(_bone(toe)))
+	skeleton.add_child(_feet)
+
+
+func _on_mantle_started(seconds: float, lip: Vector3) -> void:
+	if not _directed and not _held_up:
+		_brace_left = seconds
+		_brace_point = lip - get_parent_node_3d().global_basis.x * 0.21
+		act(&"Jump_Start", 0.0, 0.43, seconds, Pose.JUMP)
+
+
+func _on_landed(drop: float, _takeoff: Vector3) -> void:
+	if drop > 18.0 or _directed or not is_visible_in_tree():
+		return
+	_landing_weight = clampf(0.28 + drop * 0.09, 0.28, 1.0)
+	_landing_left = 0.28
+	if drop < 3.0 or player.global_position.y < 0.0 or _animator == null:
+		return
+	if is_instance_valid(player.shore) and player.shore.in_shallows(player.global_position):
+		return
+	if _dust == null:
+		_dust = CPUParticles3D.new()
+		_dust.emitting = false
+		_dust.one_shot = true
+		_dust.local_coords = false
+		_dust.lifetime = 0.32
+		_dust.explosiveness = 1.0
+		_dust.direction = Vector3.UP
+		_dust.spread = 78.0
+		_dust.initial_velocity_min = 0.6
+		_dust.initial_velocity_max = 1.6
+		_dust.gravity = Vector3.DOWN * 4.0
+		_dust.scale_amount_min = 0.02
+		_dust.scale_amount_max = 0.065
+		var fade: Gradient = Gradient.new()
+		fade.colors = PackedColorArray([Color(0.9, 0.75, 0.52, 0.55), Color(0.8, 0.7, 0.6, 0)])
+		_dust.color_ramp = fade
+		var grain: SphereMesh = SphereMesh.new()
+		grain.radial_segments = 5
+		grain.rings = 2
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		grain.material = material
+		_dust.mesh = grain
+		add_child(_dust)
+	_dust.position.y = 0.06
+	_dust.amount = int(16.0 * _landing_weight)
+	_dust.restart()
+	_dust.emitting = true
+
+
+## Add a short crouch over the playing stride. Bend each knee twice as far
+## as the hip so the foot stays beneath the body and the sole stays level.
+class LandingBend extends SkeletonModifier3D:
+	var body: Node3D
+	var bones: Array[int] = []
+	var amount: float = 0.0
+
+	func _process_modification() -> void:
+		if amount <= 0.001 or bones.has(-1):
+			return
+		var rig: Skeleton3D = get_skeleton()
+		var axis: Vector3 = (rig.global_basis.inverse() * body.global_basis.x).normalized()
+		for i: int in bones.size():
+			var pose: Transform3D = rig.get_bone_global_pose(bones[i])
+			var angle: float = amount * (0.50 if i % 3 != 1 else -1.0)
+			pose.basis = pose.basis.rotated(axis, angle)
+			rig.set_bone_global_pose(bones[i], pose)
