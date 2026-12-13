@@ -3,11 +3,19 @@
 #
 # With no arguments it runs every test, split across several copies of Godot
 # at once (JOBS of them: three for every four processor cores unless you say
-# otherwise, so 12 on a 16-core machine), so the whole suite takes about
-# twenty-five seconds instead of over two minutes. Each copy runs a share of the
-# test suites; the shares are balanced using how long each suite took last
-# time (kept in reports/suite_times.txt), so no copy is left with all the
-# slow ones. At the end it prints any failures and one summary.
+# otherwise, so 12 on a 16-thread machine), so the whole suite takes about
+# three and a half minutes instead of over twenty. That figure assumes one
+# test run at a time: a second run, or an open editor, shares out the same
+# cores and both slow down. Three quarters is measured rather than guessed
+# (#569): on the 8-core/16-thread machine, 8 copies took 263s, 12 took 204s
+# and 16 took 191s, so more copies than cores is faster, and 12 comes within
+# about 6% of the best while leaving room for an editor beside it.
+#
+# Each copy runs a share of the test suites; the shares are balanced using how
+# long each suite took last time (kept in reports/suite_times.txt), so no copy
+# is left with all the slow ones. A run that was sharing the machine writes
+# inflated times there, which then skews how the next run is shared out.
+# At the end it prints any failures and one summary.
 #
 # With arguments (-a ...) it runs just those in a single copy, as
 # addons/gdUnit4/runtest.sh would (we can't edit that one).
