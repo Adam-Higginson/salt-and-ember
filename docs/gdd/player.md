@@ -25,6 +25,15 @@ Part of the GDD. Index: [README.md](README.md).
 - **Only what you hold is used (#207).** Use works the selected slot and nothing else on the toolbar: the knife chops or swings only when it's the selected slot; holding a tomato, Use puts it down; holding nothing, Use does nothing.
 - **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left.
 
+### Inventory screen (#546)
+`I`, `Esc` or Start opens it and the same buttons close it; the world pauses behind it and the cursor is freed. It won't open over a conversation, a cutscene, a book, chopping or another panel.
+
+- **You, in the middle:** the kid as they're dressed now, lit, turned with a mouse drag or a stick.
+- **What you wear, in frames:** outfit, boots, keepsake and off hand, each a picture of the real thing. The off hand shows the frying pan you carry. Nothing is put on or taken off here.
+- **The toolbar** is the first of three rows of boxes. The other two are locked: there's no bag yet.
+- **Pick anything** (click it, or move to it with the D-pad) for a card with its name, the numbers the game really uses, and a line of lore. The lore lives with each thing's definition under `data/`.
+- Coins sit under the figure.
+
 ### Camera
 - The free camera looks slightly ahead, softens changes in height and widens during a sprint. A sustained forward run gently steers the view. Moving the mouse or right stick suspends this assistance.
 - **Free third-person camera** everywhere you walk: on deck, below deck in the galley, and on islands, orbited with the right stick or mouse. A spring arm pulls it in when a wall or the mast is in the way. Where that would bring it close (a bank or a wall behind you), it first rises and looks down over the obstacle (out in the open only, never under a ceiling), and if it still ends up right on top of you your character fades out, so it never looks into the back of your head (#467). People don't stop the camera: one standing between it and you goes see-through. Cutscene shots, zone shots and lock-on are neither raised nor faded. It keeps its direction in the world when the ship turns, rather than turning with the deck. With a mouse, the cursor is captured while playing: Esc frees it and a click captures it again.
@@ -57,6 +66,7 @@ Every object follows these, so new ones need no new buttons.
 | Lock-on (hold) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
+| Inventory | I or Esc (Esc also frees the mouse) | Start | Open or close the inventory screen |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.
 
