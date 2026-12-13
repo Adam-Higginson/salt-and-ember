@@ -76,7 +76,7 @@ func _ready() -> void:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		voice.name = cue
 		voice.stream = Bell.note(cue)
-		voice.volume_db = -9.0 if cue == CHIME else -6.5
+		voice.volume_db = -11.0 if cue == CHIME else -9.0
 		voice.bus = ($Slice as AudioStreamPlayer).bus
 		if cue == CHIME:
 			voice.pitch_scale = 1.5
