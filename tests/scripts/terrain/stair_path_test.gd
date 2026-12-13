@@ -52,7 +52,7 @@ func _steps(path: IslandPath) -> Array[Transform3D]:
 
 
 func test_no_path_is_steeper_than_stairs() -> void:
-	assert_int(_paths().size()).is_equal(8)
+	assert_int(_paths().size()).is_equal(9)
 	for path: IslandPath in _paths():
 		var points: PackedVector3Array = path.world_points()
 		for i: int in points.size() - 1:

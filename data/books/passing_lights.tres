@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="Book" format=3]
+[gd_resource type="Resource" script_class="Book" format=3 uid="uid://b84jhuu437g3e"]
 
 [ext_resource type="Script" uid="uid://drrjot82guv64" path="res://scripts/data/book.gd" id="1_book"]
 [ext_resource type="Script" uid="uid://cynwdwnjw1prv" path="res://scripts/data/book_page.gd" id="2_page"]
 
-[ext_resource type="Texture2D" path="res://assets/placeholder/households/keeper_arch.svg" id="arch"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/households/keeper_lights.svg" id="lights"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/households/keeper_knot.svg" id="knot"]
+[ext_resource type="Texture2D" uid="uid://c7ne12kkuf42i" path="res://assets/placeholder/households/keeper_arch.svg" id="arch"]
+[ext_resource type="Texture2D" uid="uid://ciasp7k4r8ltq" path="res://assets/placeholder/households/keeper_lights.svg" id="lights"]
+[ext_resource type="Texture2D" uid="uid://dckspf1jwt27c" path="res://assets/placeholder/households/keeper_knot.svg" id="knot"]
 
 [sub_resource type="Resource" id="Page0"]
 script = ExtResource("2_page")
