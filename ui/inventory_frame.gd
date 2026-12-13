@@ -26,6 +26,13 @@ const CLOTH: Texture2D = preload("res://assets/placeholder/textures/canvas.png")
 
 @export var kind: Kind = Kind.OUTFIT
 
+## Whether the panel's painting already has a recess here, so only the piece
+## and its name are drawn.
+var painted: bool = false:
+	set(value):
+		painted = value
+		queue_redraw()
+
 ## The name under the frame. Empty shows the frame empty.
 var worn: String = "":
 	set(value):
@@ -46,11 +53,12 @@ func _draw() -> void:
 	var shrink: float = BOX / ART
 	draw_set_transform(Vector2((size.x - BOX) / 2.0, 0.0), 0.0, Vector2(shrink, shrink))
 	var box: Rect2 = Rect2(0.0, 0.0, ART, ART)
-	draw_rect(box, FILL)
-	draw_rect(box.grow(-0.5), BRASS_DARK, false, 1.0)
-	for corner: Vector2 in [box.position, Vector2(box.end.x - 4.0, box.position.y),
-			Vector2(box.position.x, box.end.y - 4.0), box.end - Vector2(4.0, 4.0)]:
-		draw_rect(Rect2(corner, Vector2(4.0, 4.0)), BRASS)
+	if not painted:
+		draw_rect(box, FILL)
+		draw_rect(box.grow(-0.5), BRASS_DARK, false, 1.0)
+		for corner: Vector2 in [box.position, Vector2(box.end.x - 4.0, box.position.y),
+				Vector2(box.position.x, box.end.y - 4.0), box.end - Vector2(4.0, 4.0)]:
+			draw_rect(Rect2(corner, Vector2(4.0, 4.0)), BRASS)
 	var at: Vector2 = box.position
 	var empty: bool = worn.is_empty()
 	match kind:

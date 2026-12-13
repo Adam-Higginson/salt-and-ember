@@ -10,6 +10,9 @@ extends Control
 signal opened
 signal closed
 
+## The painted backing (ChatGPT, kept in the private art repo). Without it the
+## panel and its recesses are drawn here.
+const ART_PATH: String = "res://assets/third_party/ui/inventory_panel.png"
 const COLUMNS: int = Toolbar.SLOT_COUNT
 const ROWS: int = 3
 const GAP: float = 2.0
@@ -38,6 +41,7 @@ var _player: Player3D = null
 var _icons: ItemIcons = null
 var _slots: Array[InventorySlot] = []
 var _glow: GradientTexture2D = null
+var _painted: bool = false
 
 @onready var _panel: Panel = %Panel
 @onready var _niche: Control = %Niche
@@ -55,7 +59,8 @@ func _ready() -> void:
 	hide()
 	_dress_panel()
 	_build_slots()
-	_panel.draw.connect(_draw_trim)
+	if not _painted:
+		_panel.draw.connect(_draw_trim)
 	_niche.draw.connect(_draw_niche)
 	_straps.draw.connect(_draw_straps)
 
@@ -176,6 +181,13 @@ func _dress_panel() -> void:
 	back.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	back.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	back.modulate_color = WOOD_TINT
+	_painted = ResourceLoader.exists(ART_PATH)
+	if _painted:
+		back = StyleBoxTexture.new()
+		back.texture = load(ART_PATH) as Texture2D
+		_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		for frame: InventoryFrame in [_outfit, _boots, _keepsake, _off_hand]:
+			frame.painted = true
 	_panel.add_theme_stylebox_override(&"panel", back)
 	_purse.add_theme_color_override(&"font_color", CREAM)
 	_purse.add_theme_color_override(&"font_outline_color", EDGE)
@@ -205,6 +217,9 @@ func _draw_trim() -> void:
 # The arched alcove they stand in: dark at the edges, lamp-warm behind them,
 # with their shadow on its floor.
 func _draw_niche() -> void:
+	if _painted:
+		_draw_shadow()
+		return
 	var box: Rect2 = Rect2(Vector2.ZERO, _niche.size)
 	var radius: float = box.size.x / 2.0
 	var arch: PackedVector2Array = PackedVector2Array([Vector2(0.0, box.size.y)])
@@ -214,15 +229,20 @@ func _draw_niche() -> void:
 	arch.append(box.size)
 	_niche.draw_colored_polygon(arch, RECESS)
 	_niche.draw_texture_rect(_glow, Rect2(4.0, 14.0, box.size.x - 8.0, box.size.y - 22.0), false)
-	var floor_at: Vector2 = Vector2(radius, box.size.y - 7.0)
-	_niche.draw_set_transform(floor_at, 0.0, Vector2(1.0, 0.24))
-	_niche.draw_circle(Vector2.ZERO, 32.0, Color(0.55, 0.38, 0.22, 0.45))
-	_niche.draw_circle(Vector2.ZERO, 22.0, Color(0.05, 0.03, 0.02, 0.45))
-	_niche.draw_set_transform(Vector2.ZERO)
+	_draw_shadow()
 	var rim: PackedVector2Array = arch.duplicate()
 	rim.append(arch[0])
 	_niche.draw_polyline(rim, EDGE, 3.0, true)
 	_niche.draw_polyline(rim, BRASS.darkened(0.25), 1.0, true)
+
+
+# Their shadow on the floor of the alcove.
+func _draw_shadow() -> void:
+	var floor_at: Vector2 = Vector2(_niche.size.x / 2.0, _niche.size.y - 13.0)
+	_niche.draw_set_transform(floor_at, 0.0, Vector2(1.0, 0.24))
+	_niche.draw_circle(Vector2.ZERO, 28.0, Color(0.55, 0.38, 0.22, 0.35))
+	_niche.draw_circle(Vector2.ZERO, 20.0, Color(0.05, 0.03, 0.02, 0.45))
+	_niche.draw_set_transform(Vector2.ZERO)
 
 
 # Two leather straps, buckled, across the rows of the bag.

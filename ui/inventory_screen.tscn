@@ -41,38 +41,38 @@ grow_vertical = 2
 [node name="Niche" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 116.0
-offset_top = 7.0
-offset_right = 224.0
+offset_left = 112.0
+offset_top = 18.0
+offset_right = 227.0
 offset_bottom = 153.0
 mouse_filter = 2
 
 [node name="Doll" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 122.0
-offset_top = 6.0
-offset_right = 218.0
-offset_bottom = 154.0
+offset_left = 127.0
+offset_top = 17.0
+offset_right = 213.0
+offset_bottom = 148.0
 script = ExtResource("2_doll")
 
 [node name="OutfitFrame" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 10.0
-offset_top = 5.0
-offset_right = 116.0
-offset_bottom = 56.0
+offset_left = 19.0
+offset_top = 13.0
+offset_right = 125.0
+offset_bottom = 61.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 
 [node name="BootsFrame" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 10.0
-offset_top = 56.0
-offset_right = 116.0
-offset_bottom = 107.0
+offset_left = 19.0
+offset_top = 60.0
+offset_right = 125.0
+offset_bottom = 108.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 kind = 1
@@ -80,10 +80,10 @@ kind = 1
 [node name="KeepsakeFrame" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 10.0
-offset_top = 107.0
-offset_right = 116.0
-offset_bottom = 158.0
+offset_left = 19.0
+offset_top = 108.0
+offset_right = 125.0
+offset_bottom = 156.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 kind = 2
@@ -91,10 +91,10 @@ kind = 2
 [node name="OffHandFrame" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 224.0
-offset_top = 56.0
-offset_right = 330.0
-offset_bottom = 107.0
+offset_left = 216.0
+offset_top = 60.0
+offset_right = 322.0
+offset_bottom = 111.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 kind = 3
@@ -102,10 +102,10 @@ kind = 3
 [node name="Purse" type="Label" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 8.0
-offset_top = 154.0
-offset_right = 332.0
-offset_bottom = 166.0
+offset_left = 112.0
+offset_top = 148.0
+offset_right = 228.0
+offset_bottom = 160.0
 theme_override_font_sizes/font_size = 8
 horizontal_alignment = 1
 
@@ -113,9 +113,9 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 15.0
-offset_top = 168.0
+offset_top = 163.0
 offset_right = 325.0
-offset_bottom = 244.0
+offset_bottom = 239.0
 mouse_filter = 2
 
 [node name="Straps" type="Control" parent="Panel/Grid"]
