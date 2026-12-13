@@ -123,15 +123,17 @@ func test_trees_and_rocks_cannot_be_walked_through() -> void:
 			tried += 1
 			if not await walk_to_3d(_runner, player, to, 150, 0.1):
 				blocked += 1
-			elif kind == "rock_medium" and player.is_on_floor():
-				# A low rock can be climbed. Reaching its centre is only valid
-				# if the rock itself is supporting the player from below.
-				for i: int in player.get_slide_collision_count():
-					var hit: KinematicCollision3D = player.get_slide_collision(i)
-					if hit.get_collider() == _body_of(piece) \
-							and hit.get_normal().y >= cos(player.floor_max_angle):
-						blocked += 1
-						break
+			elif kind == "rock_medium":
+				# Reaching the centre in XZ can mean a climb. Let the mantle finish
+				# and verify the actual rock is directly beneath the boots.
+				await physics_ticks(_runner, 30)
+				var feet: Vector3 = player.global_position
+				var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+						feet + Vector3.UP * 0.12, feet - Vector3.UP * 0.12,
+						player.collision_mask, [player.get_rid()])
+				var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(ray)
+				if player.is_on_floor() and hit.get("collider") == _body_of(piece):
+					blocked += 1
 		assert_int(tried).is_greater(0)
 		assert_int(blocked).override_failure_message(
 				"%s: blocked or climbed %d of %d" % [kind, blocked, tried]).is_equal(tried)
