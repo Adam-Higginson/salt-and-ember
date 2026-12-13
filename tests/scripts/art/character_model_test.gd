@@ -189,6 +189,22 @@ func test_quick_walking_is_a_run_and_slow_walking_a_walk() -> void:
 	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Walk")
 
 
+func test_a_hit_interrupts_the_swing_and_its_pending_recovery() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 3)
+	var duel: Duellist = duellist_of(player)
+	duel.strike()
+	await physics_ticks(runner, 2)
+	assert_int(model.pose).is_equal(CharacterModel.Pose.STRIKE)
+	duel.receive_hit(1, Vector3.FORWARD)
+	assert_int(model.pose).is_equal(CharacterModel.Pose.IDLE)
+	assert_bool(duel.is_striking()).is_false()
+	await physics_ticks(runner, 16)
+	assert_int(model.pose).is_not_equal(CharacterModel.Pose.RECOVER)
+
+
 func test_a_strike_plays_the_strike() -> void:
 	var player: Player3D = _new_dressed_player()
 	var model: CharacterModel = _model(player)
@@ -823,6 +839,14 @@ func _bend_rowing(finger_share: float) -> Dictionary[String, float]:
 			bent[side] = rest.angle_to(kid.skeleton.get_bone_pose_rotation(index)))
 	await physics_ticks(runner, 4)
 	return bent
+
+
+func test_posture_preserves_upright_and_backward_poses_and_limits_correction() -> void:
+	assert_float(CharacterModel.PlayablePosture.correction(-0.5)).is_zero()
+	assert_float(CharacterModel.PlayablePosture.correction(PI)).is_zero()
+	assert_float(CharacterModel.PlayablePosture.correction(0.0)).is_zero()
+	assert_float(CharacterModel.PlayablePosture.correction(0.2)).is_equal_approx(0.12, 0.001)
+	assert_float(CharacterModel.PlayablePosture.correction(1.3)).is_less(0.6)
 
 
 func test_stride_reacts_to_grade_only_along_the_run() -> void:

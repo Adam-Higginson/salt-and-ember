@@ -103,6 +103,11 @@ var camera_rig: CameraRig:
 	get:
 		return _camera_rig
 
+## World direction captured when the dodge began.
+var dodge_direction: Vector3:
+	get:
+		return _dodge_direction
+
 ## The dodge being made, or null.
 var dodge_move: DodgeMove:
 	get:

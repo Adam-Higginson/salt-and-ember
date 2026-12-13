@@ -62,6 +62,7 @@ func test_locked_on_interact_and_right_sidehops_right() -> void:
 	runner.simulate_action_press("move_right")
 	await press(runner, "interact")
 	assert_bool(player.is_dodging()).is_true()
+	assert_float(player.dodge_direction.dot(Vector3.RIGHT)).is_greater(0.95)
 	await physics_ticks(runner, 30)
 	runner.simulate_action_release("move_right")
 
