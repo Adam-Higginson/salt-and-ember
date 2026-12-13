@@ -4,9 +4,27 @@ extends Node3D
 
 var _homes: Dictionary[Crewmate, Transform3D] = {}
 var _spots: Dictionary[Crewmate, Marker3D] = {}
+var _hud_was_visible: bool
+var _shot: Camera3D
+var _previous: Camera3D
+var _berth: Vector3
+var _arrival: Tween
+var _posts: Dictionary[Crewmate, Transform3D] = {}
+
+@onready var _hud: Hud3D = get_node_or_null("../../Hud3D") as Hud3D
+@onready var _stew: StewBeat = get_node_or_null("../../Stew") as StewBeat
+@onready var _launch: Node3D = $ReturnerLaunch
+@onready var _vale: Crewmate = $Vale
+@onready var _pilot: Crewmate = $Orrin
+@onready var _bow: Node3D = $ReturnerLaunch/BowLine
+@onready var _stern: Node3D = $ReturnerLaunch/SternLine
 
 
 func _ready() -> void:
+	set_process_input(false)
+	_berth = _launch.position
+	if _stew != null:
+		_stew.finished.connect(_arrive)
 	for resident: String in ["Tess", "Fern"]:
 		var person: Crewmate = get_node_or_null("../Neighbours/" + resident) as Crewmate
 		if person != null:
@@ -22,7 +40,75 @@ func _on_flag_changed(flag: StringName, _value: int) -> void:
 		_stage()
 
 
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_dock()
+
+
+# Only the live walk out of the kitchen plays this. Loading a save puts
+# everyone directly on the quay, even if the player skipped the crossing.
+func _arrive() -> void:
+	if not visible or _shot != null or not Game.dialogue.is_set(&"home_first_watch"):
+		return
+	if Game.dialogue.is_set(&"home_roll_read") or not _stew.player.controls_enabled:
+		return
+	_previous = get_viewport().get_camera_3d()
+	if _previous == null:
+		return
+	_stew.player.controls_enabled = false
+	if _hud != null:
+		_hud_was_visible = _hud.visible
+		_hud.hide()
+	_posts = {_vale: _vale.transform, _pilot: _pilot.transform}
+	_bow.hide()
+	_stern.hide()
+	_shot = Camera3D.new()
+	_shot.fov = 46.0
+	add_child(_shot)
+	_shot.position = _berth + Vector3(-5.4, 2.2, 3.4)
+	_approach(0.0)
+	_shot.make_current()
+	set_process_input(true)
+	_arrival = create_tween()
+	_arrival.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_arrival.tween_method(_approach, 0.0, 1.0, 3.7)
+	_arrival.tween_callback(_dock)
+
+
+func _approach(t: float) -> void:
+	_launch.position = _berth + Vector3(-1.6, 0.0, -12.0) * (1.0 - t)
+	_launch.position.y += sin(t * TAU * 2.0) * 0.07
+	_vale.position = _launch.position + Vector3(0.0, 0.43, 1.1)
+	_pilot.position = _launch.position + Vector3(0.0, 0.43, -1.1)
+	_vale.rotation.y = PI
+	_pilot.rotation.y = 2.6
+	_shot.look_at(_launch.global_position + Vector3.UP * 1.15)
+
+
+func _dock() -> void:
+	if _shot == null:
+		return
+	set_process_input(false)
+	_arrival.kill()
+	_launch.position = _berth
+	_bow.show()
+	_stern.show()
+	for actor: Crewmate in _posts:
+		actor.transform = _posts[actor]
+		actor.reset_physics_interpolation()
+	_posts.clear()
+	if is_instance_valid(_previous):
+		_previous.make_current()
+	_shot.queue_free()
+	_shot = null
+	_stew.player.controls_enabled = true
+	if _hud != null:
+		_hud.visible = _hud_was_visible
+
+
 func _stage() -> void:
+	_dock()
 	var here: bool = Game.dialogue.is_set(&"home_stew") and Game.dialogue.is_set(&"home_reported")
 	visible = here
 	for visitor: Node in get_children():

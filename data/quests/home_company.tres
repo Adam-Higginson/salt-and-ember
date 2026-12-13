@@ -26,5 +26,6 @@ journal = "Tell Nell the village is ready."
 script = ExtResource("1_quest")
 id = &"home_company"
 title = "Getting Ready for Company"
+priority = 25
 starts_when = "quest.home_sail.done"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_first"), SubResource("Stage_second"), SubResource("Stage_report")])

@@ -1,0 +1,19 @@
+~ start
+? home_stew and home_reported
+-> flag
+? home_help_may
+-> chair
+ada: May brings me supper out here. Len brings the table.
+ada: He tried carrying both once. We had to peel the dumplings off the path.
+-> END
+
+~ chair
+ada: Sit by me when they land. Best seat in the house.
+ada: Mind the wobbly leg. My mother's kitchen is holding it up.
+-> END
+
+~ flag
+ada: That little curl on their flag. See it?
+ada: My dad painted it on every tile he made at the old harbour.
+ada: I've got one left. Here, under my chair.
+-> END

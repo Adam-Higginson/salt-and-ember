@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/lookout.gd" id="71_glass"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/helping_hands.tscn" id="70_hands"]
+
 [ext_resource type="Script" path="res://scripts/intro/first_watch.gd" id="14_watch"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/music_box.tscn" id="15_box"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/net_crab.tscn" id="16_nets"]
@@ -185,6 +189,11 @@ coat_colour = Color(0.78, 0.55, 0.4, 1)
 [node name="ReturningFleet" parent="." instance=ExtResource("11_fleet")]
 
 [node name="HomePreparations" parent="." instance=ExtResource("12_ready")]
+
+[node name="Lookout" type="Node" parent="."]
+script = ExtResource("71_glass")
+
+[node name="HelpingHands" parent="." instance=ExtResource("70_hands")]
 
 [node name="Landing" parent="." instance=ExtResource("13_landing")]
 

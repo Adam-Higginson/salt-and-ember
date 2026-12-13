@@ -146,7 +146,14 @@ twin: Kit's shouting for you. Down at the nets. I'll get Gran's box out.
 ~ box
 narrator: Your twin slips a little key off a string around their neck.
 twin: Gran used to play this when the fog came right up to the windows.
-narrator: Inside the lid is a tiny lantern. Cold as a stone.
+? job_boat == 3
+narrator: The hinge slips. Your twin props the lid open with the mast of the boat you brought back.
+? job_boat == 2
+narrator: You hand over the toy boat. Your twin props the lid open with its mast.
+? job_boat == 2
+@pay boat
+narrator: Under the lid, three notes in Gran's handwriting. A, C, B. The B has a crooked little tail.
+narrator: The little lantern is cold. Its door is sticky with jam.
 twin: I'll wind it. You play along on my flute.
 - (Take the flute.) -> wind
 - (Give me a minute.) -> END

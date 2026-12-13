@@ -62,13 +62,27 @@ func _wake() -> void:
 	spirit.visible = true
 	spirit.excite()
 	spirit.hum()
+	# First he overshoots the lid. The player catches him in front of their chest.
+	var player: Player3D = _walk.player
+	var hands: Vector3 = LanternSpirit.follow_spot(player.global_position,
+			player.facing, Vector3(0.13, 1.04, -0.52))
+	var crest: Vector3 = lid.global_position.lerp(hands, 0.5) + Vector3.UP * 1.0
 	var rise: Tween = create_tween()
-	rise.tween_property(lid, ^"position:y", 1.95, 1.2).set_trans(Tween.TRANS_SINE)
-	rise.tween_property(lid, ^"position:y", 1.62, 0.45)
-	rise.tween_callback(spirit.let_go)
-	rise.tween_callback(lid.queue_free)
+	rise.tween_property(lid, ^"global_position", crest, 0.54).set_trans(Tween.TRANS_QUAD) \
+			.set_ease(Tween.EASE_OUT)
+	rise.tween_property(lid, ^"global_position", hands, 0.43).set_trans(Tween.TRANS_QUAD) \
+			.set_ease(Tween.EASE_IN)
+	rise.tween_interval(0.65)
+	rise.tween_callback(_finish_catch.bind(spirit, lid))
 	if _walk.conversation != null:
 		_walk.conversation.play(&"first_light", _walk.player)
+
+
+func _finish_catch(spirit: LanternSpirit, lid: Marker3D) -> void:
+	# An early skip may already have given him a new target.
+	if spirit.held == lid:
+		spirit.let_go()
+	lid.queue_free()
 
 
 func _reply() -> void:

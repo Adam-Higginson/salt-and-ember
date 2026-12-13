@@ -72,6 +72,39 @@ func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
 	assert_bool(walk.is_ready()).is_true()
 
 
+func test_the_launch_docks_after_supper_even_if_skipped() -> void:
+	var world: HomeWaters = (load("res://scenes/prototype/intro/home_waters.tscn")
+			as PackedScene).instantiate() as HomeWaters
+	auto_free(world)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 5)
+	var landing: Node = world.get_node(^"Islanders/Landing")
+	var boat: Node3D = landing.get_node(^"ReturnerLaunch") as Node3D
+	var vale: Crewmate = landing.get_node(^"Vale") as Crewmate
+	var berth: Vector3 = boat.position
+	var post: Vector3 = vale.position
+	var stew: StewBeat = world.get_node(^"Stew") as StewBeat
+	for flag: StringName in [&"home_first_watch", &"home_reported", &"home_stew"]:
+		Game.dialogue.set_flag(flag)
+	var original: Camera3D = world.get_viewport().get_camera_3d()
+	for skip: bool in [true, false]:
+		stew.player.controls_enabled = true
+		stew.finished.emit()
+		assert_bool(stew.player.controls_enabled).is_false()
+		assert_float(boat.position.distance_to(berth)).is_greater(10.0)
+		if skip:
+			var event: InputEventAction = InputEventAction.new()
+			event.action = &"interact"
+			event.pressed = true
+			landing.call(&"_input", event)
+		else:
+			await physics_ticks(runner, 250)
+		assert_bool(stew.player.controls_enabled).is_true()
+		assert_vector(boat.position).is_equal(berth)
+		assert_vector(vale.position).is_equal(post)
+		assert_object(world.get_viewport().get_camera_3d()).is_same(original)
+
+
 func _talk(state: DialogueState, who: StringName, choices: Array[int]) -> void:
 	var talk: DialogueRunner = DialogueRunner.new()
 	assert_bool(talk.start(DialogueLibrary.find(who), state)).is_true()

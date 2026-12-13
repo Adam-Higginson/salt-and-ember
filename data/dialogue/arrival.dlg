@@ -27,6 +27,9 @@ lantern: The island?
 heron: The last mark on the chart.
 @wait 1.0
 heron: We've finally found it.
+? home_first_watch
+lantern: Do you think anyone here will remember her?
+? else
 lantern: So... what are we looking for?
 @face heron player
 heron: That's what we're here to find out.

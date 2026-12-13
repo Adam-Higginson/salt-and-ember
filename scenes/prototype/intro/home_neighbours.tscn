@@ -10,6 +10,16 @@
 [ext_resource type="Resource" path="res://data/people/mara.tres" id="8_mara"]
 [ext_resource type="Resource" path="res://data/people/sol.tres" id="9_sol"]
 
+[ext_resource type="Resource" path="res://data/people/otis.tres" id="home_otis"]
+[ext_resource type="Resource" path="res://data/people/ada.tres" id="home_ada"]
+[ext_resource type="Resource" path="res://data/people/dot.tres" id="home_dot"]
+[ext_resource type="Resource" path="res://data/people/ash.tres" id="home_ash"]
+[ext_resource type="Script" path="res://scripts/dialogue/chatter.gd" id="15_chatter"]
+
+[sub_resource type="CapsuleShape3D" id="ChildBody"]
+radius = 0.22
+height = 1.13
+
 [node name="Neighbours" type="Node3D"]
 
 [node name="Nell" parent="." instance=ExtResource("1_islander")]
@@ -105,8 +115,118 @@ talk = &"sol"
 [node name="Head" parent="Sol" index="3"]
 who = &"sol"
 
-[node name="Routine" parent="Sol" index="6"]
+[node name="Routine" parent="Sol" index="6" node_paths=PackedStringArray("errand")]
+errand = NodePath("../../SeedTray")
+home_seconds = Vector2(8, 18)
 coat_colour = Color(0.43, 0.53, 0.32, 1)
+
+[node name="PorchTalk" type="Node" parent="."]
+script = ExtResource("15_chatter")
+files = Array[StringName]([&"home_ambient"])
+earshot = 7.0
+near = 6.6
+first_wait_min = 4.0
+first_wait_max = 6.0
+gap_min = 7.0
+gap_max = 12.0
+retry_seconds = 1.0
+
+[node name="SeedTray" type="Marker3D" parent="."]
+position = Vector3(24.5, 10, 29.5)
+rotation = Vector3(0, -2.46, 0)
+
+[node name="Otis" parent="." instance=ExtResource("1_islander")]
+position = Vector3(36.2, 1.6, 15.7)
+rotation = Vector3(0, -1.57, 0)
+person = ExtResource("home_otis")
+talk = &"otis"
+
+[node name="Shape" parent="Otis" index="1"]
+position = Vector3(0, 0.565, 0)
+shape = SubResource("ChildBody")
+
+[node name="Model" parent="Otis" index="2"]
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Head" parent="Otis" index="3"]
+position = Vector3(0, 1.48, 0)
+who = &"otis"
+
+[node name="Routine" parent="Otis" index="6" node_paths=PackedStringArray("errand")]
+coat_colour = Color(0.23, 0.61, 0.66, 1)
+errand = NodePath("../../OtisSpot")
+home_seconds = Vector2(5, 10)
+errand_seconds = Vector2(5, 9)
+
+[node name="OtisSpot" type="Marker3D" parent="."]
+position = Vector3(36.2, 1.6, 17.7)
+rotation = Vector3(0, -1, 0)
+
+[node name="Ada" parent="." instance=ExtResource("1_islander")]
+position = Vector3(41.7, 16.42, 60.3)
+rotation = Vector3(0, 1.05, 0)
+person = ExtResource("home_ada")
+talk = &"ada"
+
+[node name="Head" parent="Ada" index="3"]
+who = &"ada"
+
+[node name="Routine" parent="Ada" index="6"]
+coat_colour = Color(0.37, 0.4, 0.69, 1)
+
+[node name="Dot" parent="." instance=ExtResource("1_islander")]
+position = Vector3(37.6, 1.6, 22.5)
+rotation = Vector3(0, 2.68, 0)
+person = ExtResource("home_dot")
+talk = &"dot"
+
+[node name="Shape" parent="Dot" index="1"]
+position = Vector3(0, 0.565, 0)
+shape = SubResource("ChildBody")
+
+[node name="Model" parent="Dot" index="2"]
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Head" parent="Dot" index="3"]
+position = Vector3(0, 1.48, 0)
+who = &"dot"
+
+[node name="Routine" parent="Dot" index="6" node_paths=PackedStringArray("errand")]
+coat_colour = Color(0.94, 0.64, 0.18, 1)
+errand = NodePath("../../DotSpot")
+home_seconds = Vector2(7, 12)
+errand_seconds = Vector2(5, 9)
+
+[node name="DotSpot" type="Marker3D" parent="."]
+position = Vector3(37.6, 1.6, 24.0)
+rotation = Vector3(0, -1, 0)
+
+[node name="Ash" parent="." instance=ExtResource("1_islander")]
+position = Vector3(22.25, 31.22, 82.35)
+rotation = Vector3(0, 1.11, 0)
+person = ExtResource("home_ash")
+talk = &"ash"
+
+[node name="Shape" parent="Ash" index="1"]
+position = Vector3(0, 0.565, 0)
+shape = SubResource("ChildBody")
+
+[node name="Model" parent="Ash" index="2"]
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Head" parent="Ash" index="3"]
+position = Vector3(0, 1.48, 0)
+who = &"ash"
+
+[node name="Routine" parent="Ash" index="6" node_paths=PackedStringArray("errand")]
+coat_colour = Color(0.7, 0.32, 0.27, 1)
+errand = NodePath("../../AshSpot")
+home_seconds = Vector2(8, 13)
+errand_seconds = Vector2(5, 9)
+
+[node name="AshSpot" type="Marker3D" parent="."]
+position = Vector3(22.25, 31.22, 79.35)
+rotation = Vector3(0, 1, 0)
 
 [editable path="Nell"]
 [editable path="Kit"]
@@ -116,3 +236,7 @@ coat_colour = Color(0.43, 0.53, 0.32, 1)
 [editable path="Tess"]
 [editable path="Mara"]
 [editable path="Sol"]
+[editable path="Otis"]
+[editable path="Ada"]
+[editable path="Dot"]
+[editable path="Ash"]

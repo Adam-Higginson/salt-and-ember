@@ -1,6 +1,5 @@
 # What the islanders say in passing on the home island, overheard in speech
 # bubbles as you walk by (#295). Same format as ambient.dlg.
-# Placeholder writing: rewrite freely.
 
 ~ nets_snagged [weight 2]
 fisherman: Hm. Snagged again. [thought]
@@ -25,3 +24,82 @@ bell_ringer: Rope's drying out. I'll see to it tomorrow. [thought]
 
 ~ twin_stew
 twin: Needs salt. It always needs salt. [thought]
+
+? not home_stew
+~ stand_still [priority 2] [cooldown 300]
+nell: Heels down. I'm measuring you.
+twin: The book's part of my shoe.
+
+? home_stew and not home_roll_read
+~ our_names [priority 2] [cooldown 300]
+twin: Nell, if they ask how old we are...
+nell: I was there, love. Both times.
+
+? home_roll_read
+~ keep_supper [priority 2] [cooldown 300]
+nell: Did you put the lid on?
+twin: Two bowls. One upside down on the other.
+
+? not home_help_kit and not home_stew
+~ buttons [priority 2] [cooldown 300]
+otis: Can I have one off the cuff?
+kit: Ask Grandad.
+otis: He said ask you.
+
+? home_help_kit and not home_stew
+~ sleeves [priority 2] [cooldown 300]
+otis: Look, Mum. The coat's waving.
+kit: Wave back then.
+
+? home_stew
+~ watching [priority 2] [cooldown 300]
+otis: How will we know him?
+kit: Grandad will.
+
+? not home_help_fern and not home_stew
+~ passage [priority 2] [cooldown 300]
+fern: That's your greenhouse money.
+sol: Glass can wait a year. Can you?
+
+? home_help_fern and not home_stew
+~ stowaways [priority 2] [cooldown 300]
+fern: What's rattling in my bag?
+sol: Bea's best beans. Don't tell her I told you.
+
+? not home_help_may and not home_stew
+~ dumplings [priority 2] [cooldown 300]
+ada: Are we having dumplings?
+may: You saw me make them.
+ada: I like hearing you say it.
+
+? home_help_may
+~ seat [priority 2] [cooldown 300]
+len: Shall I take that chair in?
+ada: Leave it. Someone might come.
+
+? not home_help_tess and not home_stew
+~ flour [priority 2] [cooldown 300]
+dot: Round the bend, Mum. Now back the other way.
+tess: That's a lovely S.
+dot: That's your elbow.
+
+? home_help_tess and not home_stew
+~ receipt [priority 2] [cooldown 300]
+tess: Dot, where's that receipt?
+dot: It's drying. Don't put the kettle on.
+
+? home_stew
+~ ink [priority 2] [cooldown 300]
+fern: I'll hold the book.
+tess: Hold my other hand instead.
+
+? not home_help_mara and not home_bells
+~ bedtime [priority 2] [cooldown 300]
+mara: I thought you were asleep.
+ash: I am. I'm talking in it.
+
+? home_help_mara
+~ extra [priority 2] [cooldown 300]
+ash: There. Four.
+mara: That last one was the door.
+ash: It's doing it with the door open.

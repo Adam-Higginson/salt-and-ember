@@ -15,11 +15,21 @@ kit: Dad wants his brother's coat on the end post. The welcome flags go there to
 - (Maybe later) -> ordinary
 
 ~ assist
+? home_first_watch
+-> hands
 narrator: Kit knots a flag either side of the coat. Its empty sleeves lift in the breeze.
 set home_help_kit
 ? home_helped
 set home_welcome
 set home_helped
+-> helped
+
+~ hands
+set home_hands = 1
+-> END
+
+~ finished
+narrator: Kit tugs the knots. The coat lifts its empty sleeves in the breeze.
 -> helped
 
 ~ helped
