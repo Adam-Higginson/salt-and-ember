@@ -1,8 +1,5 @@
-# Picking up the recipe book from the lantern's table by your bunk (#184,
-# the Prologue's Scene 2; #206). Played by the RecipeBook prop. You hold it
-# up and it's yours: it goes on your toolbar, to read later (select it and
-# Use it, wherever you are). It doesn't open here. The lantern, right
-# beside it, asks about it. The captain calls from up on deck.
+# The journal opens when the conversation ends. It may be found before
+# the captain wakes, or even after the meal.
 
 ~ start
 @hold_up recipe_book
@@ -10,6 +7,8 @@ set has_recipe_book
 narrator: You got your *Journal*! Small, battered, the corners frayed.
 @put_away
 @shot by_the_lantern
+? home_first_watch
+-> stew
 lantern: What's that?
 - (Show him the book) -> shown
 
@@ -22,5 +21,18 @@ lantern: Are you a cook?
 set ship_said_a_cook
 lantern: Oh!
 lantern: Well, that's something!
+? not ship_captain_asleep and not ship_captain_stirred
 heron: Come up on deck when you're ready.
 @shot free cut
+-> END
+
+~ stew
+narrator: The book falls open at the fish stew. A little green thumbprint by the thyme.
+lantern: Is that the one I could smell when I woke up?
+- (We make it together.) -> together
+
+~ together
+set ship_said_a_cook
+lantern: Leave the page turned down. I'd like to find that one again.
+@shot free cut
+-> END
