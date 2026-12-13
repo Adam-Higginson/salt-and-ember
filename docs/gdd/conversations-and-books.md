@@ -2,6 +2,8 @@
 
 Part of the GDD. Index: [README.md](README.md).
 
+This page is how conversations *work*. For how they should *sound* — each character's voice, the rules a line has to pass, and the setups and payoffs a rewrite must not break — see `docs/voice.md`.
+
 ## Conversations
 Talking is how you get to know the crew, so it comes in two kinds (the second is #94).
 
