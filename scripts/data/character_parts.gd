@@ -29,6 +29,8 @@ extends Resource
 @export var quiet_idle: bool = false
 ## Extra forward tilt in degrees to balance this body's neck over the feet.
 @export var idle_pitch: float = 0.0
+## Replace the grin painted into Fern's original skin with her speaking mouth.
+@export var fern_mouth: bool = false
 ## Draw the underside of thin fabric built into the body, such as a hat brim.
 @export var two_sided_cloth: bool = false
 ## Distance in metres from the toe joint to the sole when planted. Leave at zero

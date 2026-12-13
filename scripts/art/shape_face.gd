@@ -52,6 +52,8 @@ const DEMO_KEYS: Dictionary[Key, StringName] = {
 
 ## Each mood's weight now.
 var weights: Dictionary[StringName, float] = {}
+## A personal material for a painted mouth that follows the jaw.
+var mouth_material: ShaderMaterial
 ## How shut the eyes are now by blinking, 0 to 1.
 var lid: float = 0.0
 ## A mood asked for by hand ([method express]): it wins over what the
@@ -330,6 +332,8 @@ func _find_face() -> void:
 
 
 func _show() -> void:
+	if _voicing and mouth_material != null:
+		mouth_material.set_shader_parameter(&"fern_opening", _mouth)
 	for at: int in _meshes.size():
 		var mesh_node: MeshInstance3D = _meshes[at]
 		if not is_instance_valid(mesh_node):

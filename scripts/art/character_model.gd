@@ -1435,14 +1435,19 @@ func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 # A character whose head has blend shapes (a VRoid head) gets a [ShapeFace], so
 # its cutscenes can give it moods and gazes (#415). One is enough: it finds the
 # shapes again when the character is dressed afresh.
-func _wire_face() -> void:
-	if Engine.is_editor_hint() or get_node_or_null("Face") != null:
+func _wire_face(mouth: ShaderMaterial) -> void:
+	if Engine.is_editor_hint():
+		return
+	var existing: ShapeFace = get_node_or_null("Face") as ShapeFace
+	if existing != null:
+		existing.mouth_material = mouth
 		return
 	if not ShapeFace.has_shapes(skeleton):
 		return
 	var face: ShapeFace = ShapeFace.new()
 	face.name = "Face"
 	face.model = self
+	face.mouth_material = mouth
 	if _whole_parts != null and _whole_parts.quiet_idle:
 		face.quiet_rest(_whole_parts.whole.hash())
 	add_child(face)
@@ -1543,6 +1548,7 @@ func _hook_whole() -> void:
 	# with no one light burning it out.
 	_whole_meshes.clear()
 	_whole_hips = skeleton.find_bone(_bone("pelvis"))
+	var mouth: ShaderMaterial = null
 	for found: Node in dresser.model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
@@ -1556,6 +1562,8 @@ func _hook_whole() -> void:
 		var is_body: bool = dresser.path == _whole_parts.whole \
 				and not String(mesh_node.name).begins_with("Outfit_")
 		var mark_hair: bool = _whole_parts.whole_loose_hair.has_volume() or _whole_parts.twin_detail
+		if is_body and _whole_parts.fern_mouth and mesh_node.mesh is ArrayMesh:
+			mouth = _prepare_fern_mouth(mesh_node)
 		if is_body and mark_hair and mesh_node.mesh is ArrayMesh:
 			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
 					_whole_parts.whole_loose_hair)
@@ -1568,8 +1576,42 @@ func _hook_whole() -> void:
 	var was: Pose = pose
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
-	_wire_face()
+	_wire_face(mouth)
 	rigged.emit()
+
+
+# Fern's first surface is her painted skin. Store the mouth plane on the undeformed
+# mesh so the paint follows her head, jaw and cheeks through every pose.
+func _prepare_fern_mouth(node: MeshInstance3D) -> ShaderMaterial:
+	var skin: ArrayMesh = node.mesh as ArrayMesh
+	if skin.get_surface_count() == 0 or node.find_blend_shape_by_name(ShapeFace.SPEECH_SHAPE) < 0:
+		return null
+	var original: ShaderMaterial = node.get_active_material(0) as ShaderMaterial
+	if original == null:
+		return null
+	var arrays: Array = skin.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var plane: PackedVector2Array = []
+	for point: Vector3 in points:
+		var local: Vector2 = Vector2(point.x, point.y - 1.214)
+		plane.append(local if point.z > 0.045 else Vector2.ONE)
+	arrays[Mesh.ARRAY_TEX_UV2] = plane
+	var marked: ArrayMesh = ArrayMesh.new()
+	for index: int in skin.get_blend_shape_count():
+		marked.add_blend_shape(skin.get_blend_shape_name(index))
+	marked.blend_shape_mode = skin.blend_shape_mode
+	for surface: int in skin.get_surface_count():
+		var data: Array = arrays if surface == 0 else skin.surface_get_arrays(surface)
+		var flags: int = skin.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		marked.add_surface_from_arrays(skin.surface_get_primitive_type(surface), data,
+				skin.surface_get_blend_shape_arrays(surface), {}, flags)
+		marked.surface_set_material(surface, skin.surface_get_material(surface))
+		marked.surface_set_name(surface, skin.surface_get_name(surface))
+	node.mesh = marked
+	var personal: ShaderMaterial = original.duplicate() as ShaderMaterial
+	personal.set_shader_parameter(&"fern_opening", 0.0)
+	node.set_surface_override_material(0, personal)
+	return personal
 
 
 func _apply_twin_detail(node: MeshInstance3D) -> void:

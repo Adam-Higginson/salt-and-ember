@@ -36,6 +36,21 @@ func test_neighbours_only_smile_on_cue() -> void:
 	assert_float(face.weights[&"joy"]).is_equal(1.0)
 
 
+func test_ferns_painted_mouth_opens_on_a_vowel_then_closes() -> void:
+	var face: ShapeFace = _face()
+	face.model = auto_free(CharacterModel.new())
+	face.mouth_material = ShaderMaterial.new()
+	face.mouth_material.shader = preload("res://shaders/stylised_character.gdshader")
+	face.speak_letter("a")
+	face._process(0.05)
+	var speaking: float = face.mouth_material.get_shader_parameter(&"fern_opening")
+	assert_float(speaking).is_greater(0.0)
+	face.speak_letter("m")
+	face._process(0.15)
+	var resting: float = face.mouth_material.get_shader_parameter(&"fern_opening")
+	assert_float(resting).is_equal(0.0)
+
+
 func test_a_mood_eases_in_and_the_last_one_eases_out() -> void:
 	var face: ShapeFace = _face()
 	face.advance(face.mood_seconds * 0.5, &"angry", 1.0)
