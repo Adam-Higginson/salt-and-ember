@@ -252,7 +252,7 @@ twin: Three sails. You owe me a button.
 twin: I was counting that gull.
 @gaze twin ahead 0.35
 twin: Hang on. Can you make out the flag?
-twin: Let's try our spyglass. Up on the ridge, past the high cottage.
+twin: Come on, our spyglass is up past the garden. Follow me!
 -> rise
 
 ~ rise
@@ -269,11 +269,11 @@ twin: Let's try our spyglass. Up on the ridge, past the high cottage.
 @watch twin cine_horizon 0.86 0.72
 @wait 0.8
 @walk twin cine_step_out
-@send twin cine_lamp_side
 @watch player cine_horizon 0.81 1.18
 @wait 1.3
 ? home_first_watch
 -> seat
+@home twin
 -> gameplay
 
 ~ seat
@@ -283,10 +283,8 @@ twin: Let's try our spyglass. Up on the ridge, past the high cottage.
 # The player takes the lead. Finish the rise before returning the camera.
 @watch player cine_horizon 0.95 0.8
 @anim player Sitting_Exit
-# Hand the walk to the home routine before the lamp turns them back to the bench.
-@wait 0.37
-@home twin
-@wait 1.15
+# Stay by the bend for the first walk uphill.
+@wait 1.52
 # The film is staged in dusk and the errand starts in a paler sunset: ease the
 # light across the glide rather than letting it snap when the cutscene ends.
 @evening errand 4.0

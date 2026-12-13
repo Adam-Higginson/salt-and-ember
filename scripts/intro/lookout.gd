@@ -12,11 +12,14 @@ var _player: Player3D
 var _lens: Lens
 var _offset: Vector2
 var _steady: float
+var _leading: bool = false
+var _waiting: PackedVector3Array
 var _racing: bool = false
 var _speed: float
 var _space: float
 var _home: Transform3D
 
+@onready var _walk: HomeWalk = get_node_or_null(^"../../Walk") as HomeWalk
 @onready var _glass: Find = get_node_or_null(
 		^"../../LongWay/Hideout/Shelter/Spyglass") as Find
 @onready var _ship: FarShip = get_node_or_null(^"../../FarWorld/Ships/ShipRight") as FarShip
@@ -26,12 +29,111 @@ var _home: Transform3D
 
 
 func _ready() -> void:
+	set_physics_process(false)
 	set_process(false)
 	set_process_input(false)
 	if _glass == null or _ship == null:
 		return
 	_glass.inspect_first = _inspect
 	Game.dialogue.restored.connect(_reset)
+	if _walk != null:
+		_walk.came_ashore.connect(_lead)
+		Game.dialogue.restored.connect(_resume)
+
+
+func _resume() -> void:
+	_lead.call_deferred()
+
+
+# Use the path marks in the landscape, so moving a bend moves both walks.
+func _trail() -> PackedVector3Array:
+	var points: PackedVector3Array = []
+	_append(points, ^"../../Island/Lines/Paths/JettyToSummit", 1, 4)
+	_append(points, ^"../../Island/Lines/Paths/Cottage2ToCottage4")
+	_append(points, ^"../../Island/Lines/Paths/Cottage4ToSummit", 1, 6)
+	_append(points, ^"../../Island/Lines/Paths/HiveWalk", 0, 1)
+	if has_node(^"../../LongWay/LookoutWalk"):
+		_append(points, ^"../../LongWay/LookoutWalk")
+	else:
+		# Older islands have no surfaced fork beyond the hives.
+		points.append_array(PackedVector3Array([Vector3(26, 29.7, 88), Vector3(31, 29, 88.6),
+				Vector3(37.6, 27.55, 86.8), Vector3(38, 27.7, 84.7), Vector3(40.6, 27.3, 82.5)]))
+	return points
+
+
+func _append(points: PackedVector3Array, path: NodePath, start: int = 0, end: int = -1) -> void:
+	var line: Path3D = get_node_or_null(path) as Path3D
+	if line == null or line.curve == null:
+		return
+	var count: int = line.curve.point_count
+	for i: int in range(start, count if end < 0 else mini(count, end)):
+		points.append(line.to_global(line.curve.get_point_position(i)))
+
+
+func _lead() -> void:
+	if _leading or _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
+			or not Game.dialogue.is_set(&"home_first_watch") \
+			or Game.dialogue.is_set(&"find_hideout_spyglass") \
+			or not Game.quests.is_active(&"home_sail"):
+		return
+	var path: PackedVector3Array = _trail()
+	if path.is_empty():
+		return
+	_player = _walk.player
+	_home = ($"../Spots/CottageDoor" as Node3D).global_transform
+	_speed = _walker.speed
+	_space = _walker.personal_space
+	_walker.stop()
+	_animator.release_pose()
+	_twin.directed = false
+	_twin.set_present(true)
+	# A skip can leave the sibling at any of the film's marks. On load,
+	# pick up from the closest bend to the player.
+	var nearest: int = 0
+	for i: int in path.size():
+		if path[i].distance_to(_player.global_position) < \
+				path[nearest].distance_to(_player.global_position):
+			nearest = i
+	if nearest > 0 or _twin.global_position.distance_to(path[0]) > 2.0:
+		_twin.global_position = path[nearest]
+		_twin.reset_physics_interpolation()
+	_leading = true
+	_walker.speed = 3.8
+	_walker.personal_space = 0.0
+	_walker.walk_via(path.slice(nearest))
+	_animator.direct(&"Jog_Fwd", &"loop")
+	set_physics_process(true)
+
+
+func _physics_process(_delta: float) -> void:
+	if Game.dialogue.is_set(&"find_hideout_spyglass"):
+		_stop_leading()
+		_twin.global_transform = _home
+		return
+	var gap: float = _player.global_position.distance_to(_twin.global_position)
+	if _walker.is_walking and (gap > 7.0 or not _player.controls_enabled):
+		_waiting = _walker.remaining()
+		_walker.stop()
+		_animator.release_pose()
+		_twin.face_towards(_player.global_position)
+	elif not _waiting.is_empty() and gap < 4.5 and _player.controls_enabled:
+		_walker.walk_via(_waiting)
+		_waiting.clear()
+		_animator.direct(&"Jog_Fwd", &"loop")
+	elif not _walker.is_walking and _waiting.is_empty():
+		_animator.release_pose()
+		_twin.face_towards(_glass.global_position)
+		set_physics_process(false)
+
+
+func _stop_leading() -> void:
+	_leading = false
+	set_physics_process(false)
+	_waiting.clear()
+	_walker.stop()
+	_animator.release_pose()
+	_walker.speed = _speed
+	_walker.personal_space = _space
 
 
 func _exit_tree() -> void:
@@ -118,8 +220,11 @@ func _close() -> void:
 
 func _confirm() -> void:
 	_close()
-	_home = _twin.global_transform
-	_twin.global_position = Vector3(40.9, 26.5, 76.6)
+	if _leading:
+		_stop_leading()
+	else:
+		_home = _twin.global_transform
+	_twin.global_position = Vector3(40.6, 27.33, 82.55)
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_player.global_position)
 	_glass.complete(_player, &"pennant")
@@ -137,14 +242,10 @@ func _start_race(_talk: StringName) -> void:
 	_walker.speed = 4.2
 	_walker.personal_space = 0.0
 	_racing = true
-	# Follow the east lip and the bends past Ada's porch and the garden.
-	var route: PackedVector3Array = PackedVector3Array([
-		Vector3(39, 25, 71), Vector3(45.6, 19.5, 69.6), Vector3(46.5, 19.5, 66.6),
-		Vector3(44.5, 17.6, 62.5), Vector3(41.2, 16.42, 58.75), Vector3(39.8, 16.4, 53.6),
-		Vector3(35.8, 15.58, 53.3), Vector3(34.2, 13, 45), Vector3(30, 10.6, 36.7),
-		Vector3(28.4, 9.8, 31.4), Vector3(28.3, 5.5, 26.7), Vector3(31.7, 3.5, 22.5),
-		Vector3(35.3, 1.6, 16.5), Vector3(39, 1.6, 17.8), _home.origin,
-	])
+	var route: PackedVector3Array = _trail()
+	route.reverse()
+	route.append(Vector3(39, 1.6, 17.8))
+	route.append(_home.origin)
 	_walker.walk_ended.connect(_finish, CONNECT_ONE_SHOT)
 	_walker.walk_via(route, -_home.basis.z)
 	_animator.direct(&"Jog_Fwd", &"loop")
@@ -160,6 +261,9 @@ func _finish() -> void:
 
 
 func _reset() -> void:
+	if _leading:
+		_stop_leading()
+		_twin.global_transform = _home
 	if _camera != null:
 		_close()
 	var conversation: Conversation = Conversation.find(self)

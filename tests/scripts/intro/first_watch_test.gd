@@ -47,6 +47,23 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(note.visible).is_true()
 	var entry: Label = note.get_node(^"Lines/Next") as Label
 	assert_str(entry.text).contains("spyglass")
+	var twin: Crewmate = world.walk.film_sibling.crewmate
+	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
+	assert_bool(walker.is_walking).is_true()
+	await physics_ticks(runner, 400)
+	assert_bool(note.visible).is_false()
+	assert_bool(walker.is_walking).is_false()
+	assert_float(twin.global_position.z).is_greater(world.walk.player.global_position.z)
+	Game.dialogue.set_flag(&"home_help_kit")
+	await physics_ticks(runner, 2)
+	assert_bool(note.visible).is_false()
+	place_player_3d(runner, twin.global_position + Vector3.FORWARD * 2.0)
+	await physics_ticks(runner, 8)
+	assert_bool(walker.is_walking).is_true()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	assert_bool(walker.is_walking).is_true()
+	assert_bool(note.visible).is_true()
 	var before: Book = Watch.island_journal(Game.quests, Game.dialogue)
 	assert_bool(before.pages[0].pennant).is_false()
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
@@ -172,6 +189,7 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
 		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)
 		world.queue_free()
 		await get_tree().process_frame
 

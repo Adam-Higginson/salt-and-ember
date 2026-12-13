@@ -42,6 +42,7 @@ const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.
 const VIEW_TALK: StringName = &"home_wake"
 ## The director cut has its own camera glide and no flying bow lantern.
+const UPHILL: Vector3 = Vector3(-5.0, 0.0, 5.5)
 const OPENING_FILM: StringName = &"opening_cinematic"
 const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 ## How far the player is from the summit mooring to count as having visited it.
@@ -504,6 +505,9 @@ func _on_title_started() -> void:
 		if _talking and view_talk == OPENING_FILM \
 				and film_start != null and film_destination != null:
 			var direction: Vector3 = film_destination.global_position - film_start.global_position
+			# Aim the director's return glide uphill before it starts.
+			if first_watch:
+				direction = UPHILL
 			player.camera_rig.look_along(direction)
 		if _talking:
 			conversation.ended.connect(_on_talk_ended, CONNECT_ONE_SHOT)
@@ -571,6 +575,8 @@ func _finish_opening_film() -> void:
 		_swapped = true
 		if lantern != null:
 			lantern.set_shown(false)
+		player.camera_rig.look_along(UPHILL)
+		player.face_towards(player.global_position + UPHILL)
 		player.camera_rig.camera.make_current()
 		_take_control()
 		return

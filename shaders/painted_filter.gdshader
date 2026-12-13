@@ -288,6 +288,14 @@ void fragment() {
 		float brush = brush_size * mix(1.0, far_brush, away) * paint;
 		brush *= mix(1.0, paint_far_brush, far_things);
 		vec3 dabs = painted(brush_at, pixel * scale * brush / float(TAPS), brush_flow * paint);
+		// Fine rigging against a bright sail can disappear between the
+		// widely spaced taps. Blend in a short stroke across that gap.
+		if (far_things > 0.0) {
+			vec2 reach = pixel * scale * vec2(1.8, 0.85);
+			vec3 stroke = texture(screen_texture, brush_at + reach).rgb
+					+ texture(screen_texture, brush_at - reach).rgb;
+			dabs = mix(dabs, stroke * 0.5, 0.34 * far_things);
+		}
 		colour = mix(colour, dabs, paint_mix);
 	}
 	colour *= 1.0 + stroke_tone * paint_far_tone * far_things;

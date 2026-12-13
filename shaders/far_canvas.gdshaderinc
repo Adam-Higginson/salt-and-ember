@@ -8,6 +8,7 @@ uniform vec3 cloth_tint : source_color;
 uniform float sunlight = 0.35;
 uniform bool streamer = false;
 varying float fold;
+varying vec2 sail_at;
 
 void vertex() {
 	// Values in hull lengths. The painter's mask is attached to the mesh.
@@ -23,6 +24,7 @@ void vertex() {
 				dot(wind, normalize(MODEL_MATRIX[2].xyz)));
 		VERTEX += local * loose * gust * (0.017 + 0.009 * sin(phase + VERTEX.x * 16.0));
 	}
+	sail_at = vec2(VERTEX.x + VERTEX.z, VERTEX.y);
 	fold = 0.71 + 0.29 * loose;
 }
 
@@ -31,6 +33,13 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	ALBEDO = cloth_tint * fold;
+	if (!streamer) {
+		// Break the light into warm, broad strokes fixed to the billowing cloth.
+		float edge = sin(sail_at.x * 38.0 + sail_at.y * 19.0)
+				+ 0.3 * sin(sail_at.y * 95.0);
+		float wash = smoothstep(0.81, 0.87, fold + edge * 0.052);
+		ALBEDO *= mix(vec3(0.78, 0.55, 0.53), vec3(1.0, 0.96, 0.91), wash);
+	}
 	EMISSION = ALBEDO * sunlight;
 	ROUGHNESS = 1.0;
 }
