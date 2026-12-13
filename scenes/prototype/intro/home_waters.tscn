@@ -1527,6 +1527,11 @@ transform = Transform3D(-0.153374, 0.158155, -0.97543, 0, 0.987109, 0.160048, 0.
 fov = 40.0
 far = 1200.0
 
+[node name="cine_kit_side" type="Marker3D" parent="CinematicMarks" groups=["marks"]]
+editor_description = "Keep Otis beside Kit until the twins leave the bench. His usual errand crosses the lens."
+position = Vector3(35.2, 1.6, 14.65)
+rotation = Vector3(0, 1.57, 0)
+
 [node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
 editor_description = "Where you sit through the second half, looking at the sunset. Back from
      the lip of the cliff, because a seated pose puts the legs out in front

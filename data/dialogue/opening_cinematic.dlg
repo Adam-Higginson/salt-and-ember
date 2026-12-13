@@ -38,6 +38,7 @@
 # Everyone is put in place now, while the camera is far out at sea.
 @place player cine_lookout
 @place twin cine_path
+@place otis cine_kit_side
 @hide twin
 # Start already seated. The loop carries the hip offset from Sitting_Enter.
 @anim player Sitting_Idle loop
@@ -283,5 +284,6 @@
 @shot free
 @wait 2.75
 @music stop 0.4
+@home otis
 @quest start home_errand
 -> END
