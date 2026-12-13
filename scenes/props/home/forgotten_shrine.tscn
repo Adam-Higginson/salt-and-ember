@@ -17,6 +17,18 @@ outer_radius = 0.5
 rings = 10
 ring_segments = 6
 
+[sub_resource type="BoxShape3D" id="SolidWallL"]
+size = Vector3(0.5, 1.1, 1.2)
+
+[sub_resource type="BoxShape3D" id="SolidWallR"]
+size = Vector3(0.5, 0.8, 1.2)
+
+[sub_resource type="BoxShape3D" id="SolidStanding"]
+size = Vector3(1, 1.9, 0.35)
+
+[sub_resource type="BoxShape3D" id="SolidLedge"]
+size = Vector3(2, 0.12, 0.5)
+
 [sub_resource type="CylinderMesh" id="LampTin"]
 top_radius = 0.5
 bottom_radius = 0.5
@@ -200,6 +212,26 @@ script = ExtResource("7_d2cvn")
 id = &"shrine_stone"
 what = "the carving"
 lines = &"shrine_stone"
+
+[node name="Solid" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="WallL" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.55, -0.1)
+shape = SubResource("SolidWallL")
+
+[node name="WallR" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.4, -0.1)
+shape = SubResource("SolidWallR")
+
+[node name="Standing" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.5)
+shape = SubResource("SolidStanding")
+
+[node name="Ledge" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.2)
+shape = SubResource("SolidLedge")
 
 [node name="Bail0" type="MeshInstance3D" parent="Niche/DarkLanterns"]
 transform = Transform3D(0.086352, -0.010603, -0.0, 0, 0.0, -0.087, 0.010603, 0.086352, 0.0, -0.295, 0.042, -0.335)

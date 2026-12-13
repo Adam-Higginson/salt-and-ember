@@ -6,6 +6,7 @@
 script = ExtResource("1_item")
 id = &"chilli"
 display_name = "Chilli"
+lore = "Small, red and more serious than it looks."
 color = Color(0.86, 0.13, 0.08, 1)
 model_path = "res://assets/third_party/meshy/chilli/model/model.glb"
 model_offset = Vector3(-0.079, -0.04, 0)

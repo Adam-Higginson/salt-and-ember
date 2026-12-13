@@ -22,6 +22,7 @@ signal mantle_started(seconds: float, lip: Vector3)
 
 ## The group the player is in, so others can find them.
 const GROUP: StringName = &"player"
+const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const MANTLE_SECONDS: float = 0.34
 
 ## Moving speed in metres per second: a gentle jog, the same aboard and
@@ -113,6 +114,7 @@ var dodge_move: DodgeMove:
 	get:
 		return _dodge if is_dodging() else null
 
+var _contact: GroundContact
 var _jump_remaining: float = 0.0
 var _can_shorten: bool = false
 var _press_time: float = 0.0
@@ -156,6 +158,10 @@ var fill_progress: float = -1.0
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	collision_mask |= IslandPiece.SOLID_LAYER
+	_contact = GroundContact.new()
+	_contact.name = "GroundContact"
+	add_child(_contact)
 	floor_snap_length = 0.25
 	floor_constant_speed = true
 	for i: int in mini(start_tools.size(), Toolbar.SLOT_COUNT):
@@ -335,6 +341,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			and Game.dialogue.is_set(RecipeBook.OWNED_FLAG):
 		get_viewport().set_input_as_handled()
 		RecipeBook.open_journal(self)
+	elif InventoryScreen.claims(self, event):
+		get_viewport().set_input_as_handled()
+		InventoryScreen.find(self).open()
 	elif event.is_action_pressed("select_slot_next"):
 		get_viewport().set_input_as_handled()
 		toolbar.select_next()
@@ -363,6 +372,8 @@ func give_owned_tools() -> void:
 
 ## Stop after a rescue or teleport, including any movement queued before it.
 func reset_motion() -> void:
+	if _contact != null:
+		_contact.reset()
 	_mantle_time = 0.0
 	_press_time = 0.0
 	_track_drop = false

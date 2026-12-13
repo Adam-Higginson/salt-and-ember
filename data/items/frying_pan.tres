@@ -6,6 +6,7 @@
 script = ExtResource("1_item")
 id = &"frying_pan"
 display_name = "Frying Pan"
+lore = "Black, heavy and seasoned by a hundred suppers. It has stopped worse things than a splash of fat."
 color = Color(0.34, 0.32, 0.31, 1)
 model_path = "res://assets/third_party/meshy/frying_pan/model/model.glb"
 model_size = Vector3(2, 2, 0.4)

@@ -340,6 +340,25 @@ func test_jump_during_dialogue_does_not_carry_over() -> void:
 	assert_bool(player.is_on_floor()).is_true()
 
 
+func test_sailing_alone_makes_no_footsteps_but_walking_plays_wood() -> void:
+	var curve: Curve3D = Curve3D.new()
+	curve.add_point(Vector3.ZERO)
+	curve.add_point(Vector3(0, 0, -200))
+	var rig: Array[Node3D] = _new_ship_with_player(curve)
+	var ship: Ship = rig[0] as Ship
+	var player: Player3D = rig[1] as Player3D
+	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
+	var steps: Array[StringName] = []
+	player._contact.sounded.connect(func(kind: StringName, _land: bool, _skid: bool) -> void:
+		steps.append(kind))
+	ship.set_sail()
+	await physics_ticks(runner, 50)
+	assert_array(steps).is_empty()
+	await walk(runner, "move_up", 40)
+	assert_array(steps).is_not_empty()
+	assert_str(String(steps[0])).is_equal("wood")
+
+
 func test_jump_keeps_the_sailing_decks_momentum() -> void:
 	var curve: Curve3D = Curve3D.new()
 	curve.add_point(Vector3.ZERO)

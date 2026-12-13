@@ -6,5 +6,6 @@
 script = ExtResource("1_qi3ko")
 id = &"tomato_soup"
 display_name = "Tomato Soup"
+lore = "Simple, red and hot. Good for a cold watch."
 color = Color(0.85, 0.35, 0.25, 1)
 liquid = true

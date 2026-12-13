@@ -204,6 +204,7 @@ func clear_of_walls(from: Vector3, want: Vector3) -> Vector3:
 		return want
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, want)
 	query.exclude = [player.get_rid()]
+	query.collision_mask &= ~IslandPiece.SOLID_LAYER
 	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return want

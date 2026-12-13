@@ -6,6 +6,7 @@
 script = ExtResource("1_myuw4")
 id = &"lettuce"
 display_name = "Lettuce"
+lore = "Crisp, if you're quick about it."
 color = Color(0.45, 0.75, 0.35, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_lettuce.gltf"

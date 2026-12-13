@@ -22,9 +22,6 @@ extends Node
 @export_range(0.45, 1.4) var mantle_height: float = 1.12
 
 var _rings: Array[SplashRing] = []
-var _stride: float = 0.0
-var _side: float = 1.0
-var _landed: bool = false
 var _last_safe: Vector3 = Vector3.ZERO
 var _has_safe: bool = false
 
@@ -39,7 +36,6 @@ func _ready() -> void:
 	process_physics_priority = 10
 	if player != null:
 		player.shore = self
-		player.landed.connect(_on_landed)
 
 
 func _physics_process(delta: float) -> void:
@@ -56,10 +52,7 @@ func _physics_process(delta: float) -> void:
 		player.global_position = _last_safe
 		player.reset_motion()
 		player.reset_physics_interpolation()
-		_landed = false
-		_stride = 0.0
 	_update_wake(delta)
-	_landed = false
 
 
 ## Whether [param spot] is somewhere you may stand: the land there is above
@@ -161,10 +154,6 @@ func in_shallows(spot: Vector3) -> bool:
 			and spot.y + 0.015 < FloatOnSea.surface_height(_sea, spot)
 
 
-func _on_landed(drop: float, _takeoff: Vector3) -> void:
-	_landed = drop <= 18.0
-
-
 func _update_wake(delta: float) -> void:
 	if _sea == null:
 		return
@@ -172,29 +161,19 @@ func _update_wake(delta: float) -> void:
 		if ring.is_showing():
 			ring.spread += delta / 0.62
 			ring.global_position.y = FloatOnSea.surface_height(_sea, ring.global_position) + 0.022
-	var at: Vector3 = player.global_position
-	if not player.controls_enabled or not player.is_on_floor() or player.is_dodging() \
-			or not player.is_visible_in_tree() or not in_shallows(at):
-		_stride = 0.0
+
+
+## Sound and spray share the same foot plant.
+func splash_step(at: Vector3, speed: float, landed: bool) -> void:
+	if not in_shallows(at):
 		return
-	var speed: float = player.travel.length()
-	_stride += speed * delta
-	var spacing: float = lerpf(0.52, 1.05, smoothstep(0.0, 5.0, speed))
-	if not _landed and (_stride < spacing or speed < 0.1):
-		return
-	_stride = 0.0
-	if not _landed:
-		at += player.travel.normalized().cross(Vector3.UP) * 0.1 * _side
-		_side = -_side
-		if not in_shallows(at):
-			return
 	at.y = FloatOnSea.surface_height(_sea, at) + 0.022
-	var size: float = 0.94 if _landed else lerpf(0.48, 0.76, smoothstep(1.0, 5.0, speed))
+	var size: float = 0.94 if landed else lerpf(0.48, 0.76, smoothstep(1.0, 5.0, speed))
 	var ripple: SplashRing = _free_ring()
 	ripple.global_position = at
 	ripple.scale = Vector3.ONE * size
 	ripple.spread = 0.01
-	if _spray != null and (_landed or speed >= 3.0):
+	if _spray != null and (landed or speed >= 3.0):
 		_spray.splash(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, 0.1, size * 0.65)
 
 

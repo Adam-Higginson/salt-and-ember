@@ -6,6 +6,7 @@
 script = ExtResource("1_cprrl")
 id = &"sliced_tomato"
 display_name = "Sliced Tomato"
+lore = "Neat rounds, with the juice running."
 color = Color(0.95, 0.45, 0.4, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_tomato_slices.gltf"

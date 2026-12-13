@@ -70,9 +70,6 @@ var is_playing: bool:
 	get:
 		return _playing
 
-## Tests can record the destination without changing the test runner's scene.
-var changer: Callable = Callable()
-
 var _playing: bool = false
 
 @onready var _fade: ScreenFade = $ScreenFade
@@ -109,18 +106,7 @@ func _play() -> void:
 	Game.dialogue.set_fact(SAVED_FACT, func() -> int: return 1 if has_save else 0)
 	if _voyage != null:
 		_voyage.continued = false
-		_voyage.started_again = false
 	var played: bool = await _play_cutscene()
-	if has_save and played and _voyage != null and _voyage.started_again:
-		_playing = false
-		player.controls_enabled = false
-		Game.dialogue.remove_fact(SAVED_FACT)
-		Game.new_game()
-		if changer.is_valid():
-			changer.call(OpeningFlow.FLOW_SCENE)
-		else:
-			get_tree().change_scene_to_file.call_deferred(OpeningFlow.FLOW_SCENE)
-		return
 	# With nothing to play the title with or nothing to hear its choice (a
 	# bare test scene), a saved voyage just carries on.
 	var chose_to_continue: bool = _voyage == null or _voyage.continued

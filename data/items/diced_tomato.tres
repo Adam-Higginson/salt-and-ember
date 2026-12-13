@@ -6,6 +6,7 @@
 script = ExtResource("1_g2sbe")
 id = &"diced_tomato"
 display_name = "Diced Tomato"
+lore = "Ready for the pot."
 color = Color(0.75, 0.15, 0.15, 1)
 storage = 1
 model_path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_tomato_slice.gltf"

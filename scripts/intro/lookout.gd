@@ -40,13 +40,15 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Marked first, so the same press doesn't open the inventory once you can
+	# move again.
+	get_viewport().set_input_as_handled()
 	if event.is_action_pressed(&"ui_cancel"):
 		_close()
 	elif event.is_action_pressed(&"interact"):
 		_offset = Vector2.ZERO
 	elif event is InputEventMouseMotion:
 		_shift((event as InputEventMouseMotion).relative * 0.0015)
-	get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:

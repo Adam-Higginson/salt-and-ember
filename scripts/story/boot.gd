@@ -1,10 +1,8 @@
 class_name Boot
 extends Node
-## The game's first scene (#232): nothing to see, it only decides where to
-## go. A new game goes to the opening ([OpeningFlow]); a saved voyage goes to
-## the nameboard, the way it always did. See [method OpeningFlow.route].
+## Both fresh and saved voyages begin at the live home waters menu.
 
-## Whether to go as soon as it's in the tree. Tests turn it off.
+## Whether to start immediately. Tests turn this off.
 @export var go_on_start: bool = true
 
 ## Changes the scene, given its path. Tests swap it for a recorder.
@@ -21,14 +19,9 @@ static func has_saved_voyage() -> bool:
 	return not SaveGame.read().is_empty()
 
 
-## Where this game goes.
-static func destination() -> String:
-	return OpeningFlow.scene_for(OpeningFlow.route(has_saved_voyage()))
-
-
-## Goes there.
+## Goes to the shared title.
 func go() -> void:
-	var path: String = destination()
+	var path: String = OpeningFlow.FLOW_SCENE
 	if changer.is_valid():
 		changer.call(path)
 	else:

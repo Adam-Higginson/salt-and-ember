@@ -209,7 +209,12 @@ func test_closing_the_scene_leaves_the_shared_sky_and_sea_as_they_were() -> void
 	await get_tree().process_frame
 	var light: EveningLight = root.get_node(^"EveningLight") as EveningLight
 	assert_float(light.evening).is_equal(0.0)
-	assert_that(water.get_shader_parameter("sky_sun_color")).is_not_equal(sun_colour)
+	# Another scene can already have set the shared sea to sunset. Exercise both
+	# title and film lighting, then verify the exact original state returns.
+	var sunset: Color = water.get_shader_parameter("sky_sun_color")
+	assert_that(sunset).is_equal(light.looks[EveningLight.SUNSET].values["water:sky_sun_color"])
+	light.snap_to(EveningLight.LAST_LIGHT)
+	assert_that(water.get_shader_parameter("sky_sun_color")).is_not_equal(sunset)
 	root.free()
 	assert_that(water.get_shader_parameter("sky_sun_color")).is_equal(sun_colour)
 	assert_that(water.get_shader_parameter("sky_sun_direction")).is_equal(sun_direction)

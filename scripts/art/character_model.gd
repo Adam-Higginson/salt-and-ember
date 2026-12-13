@@ -440,7 +440,6 @@ var _posture: PlayablePosture
 var _recoil_left: float = 0.0
 var _hop_side: float = 0.0
 var _knees: LandingBend
-var _dust: CPUParticles3D
 
 
 func _ready() -> void:
@@ -654,6 +653,14 @@ func _move_body(delta: float) -> void:
 	rotation = rotation.lerp(tilt, 1.0 - exp(-15.0 * delta))
 
 
+## The parts this is built from when the player is [param look]: the [member
+## parts_override] if there is one.
+func chosen_parts(look: PlayerLook.Body) -> CharacterParts:
+	if parts_override != null:
+		return parts_override
+	return girl if look == PlayerLook.Body.GIRL else boy
+
+
 # Offset the playing clip, leaving its root, planted feet and gameplay clock untouched.
 func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> void:
 	var layer: PlayablePosture = _posture
@@ -711,10 +718,7 @@ func dress() -> bool:
 	if editing and not show_in_editor:
 		_show_stand_ins(true)
 		return false
-	var look: PlayerLook.Body = editor_body if editing else Game.look
-	var parts: CharacterParts = girl if look == PlayerLook.Body.GIRL else boy
-	if parts_override != null:
-		parts = parts_override
+	var parts: CharacterParts = chosen_parts(editor_body if editing else Game.look)
 	if not packs_enabled or parts == null or not parts.is_complete():
 		_show_stand_ins(true)
 		dressed.emit(false)
@@ -2259,40 +2263,27 @@ func _on_landed(drop: float, _takeoff: Vector3) -> void:
 		return
 	_landing_weight = clampf(0.28 + drop * 0.09, 0.28, 1.0)
 	_landing_left = 0.28
-	if drop < 3.0 or player.global_position.y < 0.0 or _animator == null:
-		return
-	if is_instance_valid(player.shore) and player.shore.in_shallows(player.global_position):
-		return
-	if _dust == null:
-		_dust = CPUParticles3D.new()
-		_dust.emitting = false
-		_dust.one_shot = true
-		_dust.local_coords = false
-		_dust.lifetime = 0.32
-		_dust.explosiveness = 1.0
-		_dust.direction = Vector3.UP
-		_dust.spread = 78.0
-		_dust.initial_velocity_min = 0.6
-		_dust.initial_velocity_max = 1.6
-		_dust.gravity = Vector3.DOWN * 4.0
-		_dust.scale_amount_min = 0.02
-		_dust.scale_amount_max = 0.065
-		var fade: Gradient = Gradient.new()
-		fade.colors = PackedColorArray([Color(0.9, 0.75, 0.52, 0.55), Color(0.8, 0.7, 0.6, 0)])
-		_dust.color_ramp = fade
-		var grain: SphereMesh = SphereMesh.new()
-		grain.radial_segments = 5
-		grain.rings = 2
-		var material: StandardMaterial3D = StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo = true
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		grain.material = material
-		_dust.mesh = grain
-		add_child(_dust)
-	_dust.position.y = 0.06
-	_dust.amount = int(16.0 * _landing_weight)
-	_dust.restart()
-	_dust.emitting = true
+
+
+## Phase of the actual locomotion clip. Directed animation and actions stay quiet.
+func step_cycle() -> float:
+	if _directed or _held_up or pose != Pose.WALK or _animator == null \
+			or not _animator.is_playing() or _animator.current_animation_length <= 0.0:
+		return -1.0
+	return _animator.current_animation_position / _animator.current_animation_length
+
+
+## Project the animated ankle onto the supporting plane, including on slopes.
+func footprint(left: bool) -> Vector3:
+	var index: int = skeleton.find_bone(_bone("foot_l" if left else "foot_r"))
+	var centre: Vector3 = player.global_position
+	if index < 0:
+		return centre
+	var point: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(index).origin)
+	var normal: Vector3 = player.get_floor_normal()
+	var offset: Vector3 = (point - centre).slide(Vector3.UP).limit_length(0.38)
+	offset.y = -normal.dot(offset) / maxf(0.5, normal.y)
+	return centre + offset
 
 
 ## A shorter, quicker climb and a longer downhill reach. Cross slopes stay neutral.

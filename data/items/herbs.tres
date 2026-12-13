@@ -6,5 +6,6 @@
 script = ExtResource("1_item")
 id = &"herbs"
 display_name = "Herbs"
+lore = "Picked where the garden wall keeps off the wind."
 color = Color(0.36, 0.62, 0.3, 1)
 model_size = Vector3(0.26, 0.2, 0.2)

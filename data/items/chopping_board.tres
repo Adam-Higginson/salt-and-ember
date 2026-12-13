@@ -6,6 +6,7 @@
 script = ExtResource("1_7rpax")
 id = &"chopping_board"
 display_name = "Chopping Board"
+lore = "Scored all over. You can read a year of suppers in it."
 color = Color(0.7, 0.5, 0.3, 1)
 model_path = "res://assets/third_party/meshy/chopping_board/model/model.glb"
 model_size = Vector3(0.34, 1, 0.5)

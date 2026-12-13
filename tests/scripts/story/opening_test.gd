@@ -463,6 +463,16 @@ func test_skipping_the_intro_ends_it_with_everything_put_away() -> void:
 	assert_bool((_ship.get_node("WakingSet/Props/SeatedYou") as Node3D).visible).is_false()
 
 
+func test_direct_continue_stages_the_welcome_without_the_ship_menu() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.5))
+	_build(&"carry_on", true)
+	var runner: GdUnitSceneRunner = scene_runner(_sea)
+	await physics_ticks(runner, 25)
+	assert_bool(_hook_lantern().is_visible_in_tree()).is_true()
+	var face: LanternFace = _hook_lantern().get_node("Body") as LanternFace
+	assert_int(face.expression).is_equal(LanternFace.Look.PLEASED)
+
+
 func test_a_saved_voyage_carries_on_after_the_title_instead_of_the_rescue() -> void:
 	SaveGame.write({"version": SaveGame.VERSION, "memories": [], "day": 5, "morning": true,
 			"warmth": 0.5})
@@ -689,23 +699,28 @@ func test_a_saved_voyage_asks_to_continue_or_start_again_before_loading() -> voi
 	assert_int(time.day).is_not_equal(5)
 
 
-func test_start_again_reaches_home_without_loading_or_erasing_the_save() -> void:
+func test_a_new_voyage_asks_who_you_are_and_keeps_the_old_save() -> void:
 	SaveGame.write({"version": SaveGame.VERSION, "memories": [], "day": 5,
 			"morning": true, "warmth": 0.5, "look": "girl"})
-	assert_str(Boot.destination()).is_equal(OpeningFlow.NAMEBOARD_SCENE)
 	_build(DialogueTree.START, true)
-	var routes: Array[String] = []
-	_opening.changer = func(path: String) -> void: routes.append(path)
+	_choice_cues().ask = true
+	var choice: LookChoice = _sea.get_node("LookChoice") as LookChoice
 	var runner: GdUnitSceneRunner = scene_runner(_sea)
 	await physics_ticks(runner, 240)
+
 	runner.simulate_key_pressed(KEY_ENTER)
 	await _choose_voyage(runner, NEW)
-	await physics_ticks(runner, 90)
-	assert_array(routes).contains_exactly([OpeningFlow.FLOW_SCENE])
-	assert_bool(_opening.is_playing).is_false()
-	assert_bool(Game.dialogue.is_set(&"saved_voyage")).is_false()
-	var day: int = SaveGame.read().get("day", 0)
-	assert_int(day).is_equal(5)
+
+	assert_bool(await _reaches(runner, &"who_are_you")).is_true()
+	await physics_ticks(runner, 60)
+	assert_bool(choice.is_open()).is_true()
+	choice.choose(PlayerLook.Body.BOY)
+	assert_bool(await _reaches(runner, &"the_stern")).is_true()
+	# The saved voyage wasn't loaded, and is still there until you next sleep.
+	var time: TimeOfDay = _sea.get_node("TimeOfDay") as TimeOfDay
+	assert_int(time.day).is_not_equal(5)
+	assert_int(Game.look).is_equal(PlayerLook.Body.BOY)
+	assert_bool(SaveGame.exists()).is_true()
 
 
 func _choice_cues() -> ChoiceCues:

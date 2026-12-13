@@ -7,4 +7,6 @@ script = ExtResource("1_wv4v5")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/TwistedTree_5.gltf"
 stand_in = "standin_tree"
 model_box = AABB(-3.7464373, -0.20147468, -6.338997, 9.494712, 15.662176, 9.387029)
+solid_middle = Vector2(-0.053, -0.202)
+solid_half = Vector2(0.692, 0.683)
 metadata/_edit_group_ = true
