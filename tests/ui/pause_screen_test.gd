@@ -18,7 +18,6 @@ func before_test() -> void:
 	_player = new_player_3d_on_floor()
 	_conversation = new_conversation(_player)
 	var waits: WaitCues = WaitCues.new()
-	waits.conversation = _conversation
 	_player.get_parent().add_child(waits)
 	var hud: Hud3D = new_hud_3d(_player)
 	_screen = hud.find_child("PauseScreen", true, false) as PauseScreen

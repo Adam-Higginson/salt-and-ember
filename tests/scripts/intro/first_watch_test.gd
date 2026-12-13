@@ -56,7 +56,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var view: BookView = BookView.find(world.walk.player)
 	assert_bool(view.is_open()).is_true()
 	var paused: PauseScreen = PauseScreen.find(world.walk.player)
-	assert_bool(inventory.can_open()).is_false()
+	assert_bool(paused.can_open()).is_false()
 	assert_str(view.reading.left_page().lines[0]).contains("Nell")
 	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
 	assert_bool(view.reading.left_page().handwritten).is_true()
@@ -69,7 +69,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_object(world.walk.player.camera_rig.held_shot()).is_null()
 	assert_bool(world.walk.player.controls_enabled).is_true()
 	await physics_ticks(runner, 40)
-	assert_bool(inventory.can_open()).is_true()
+	assert_bool(paused.can_open()).is_true()
 	assert_bool(Game.home_exploration.save().is_empty()).is_false()
 	var original_mouse: Input.MouseMode = Input.mouse_mode
 	var toggle: InputEventJoypadButton = InputEventJoypadButton.new()
@@ -78,7 +78,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	world.get_viewport().push_input(toggle)
 	assert_bool(get_tree().paused).is_true()
 	assert_bool(view.is_open()).is_false()
-	assert_bool(inventory.can_open()).is_false()
+	assert_bool(paused.can_open()).is_false()
 	var close: InputEventKey = InputEventKey.new()
 	close.physical_keycode = KEY_M
 	close.pressed = true

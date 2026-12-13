@@ -28,8 +28,16 @@ Part of the GDD. Index: [README.md](README.md).
 - **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left.
 - **The pan on your back (#561):** the frying pan has a home of its own, outside the twelve slots, holding one **empty** pan. It hangs across the kid's back with its handle over the right shoulder, held by a leather strap. A pan you're given or pick up empty goes there by itself; a pan with food in it is supper, carried in the hands and a slot like anything else, and it slips back to your back when it's emptied, if the back is free. A second pan is an ordinary item. It comes down only at a counter or hob: with nothing at all in hand (an empty slot selected; a knife is something held), Interact offers **Put down your Frying Pan**, and it goes straight down. A slung pan is never what you hold, so nothing else uses it.
 
+### The pause screen (#582)
+`Esc` or Start pauses into one screen with two pages; the same buttons close it. Page one is **your things** (the inventory screen, below); page two is **the ship's business**. Q and E, the bumpers, or a click on a tab turn the page. `I` goes straight to your things.
+
+- **The ship's business** is the same painted board with a slate pinned to it: volume, fullscreen, Quit to title and Quit to desktop. The settings last for one run of the game.
+- **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
+- **Nobody is trapped.** The ship's business opens anywhere, conversations and cutscenes included, and the scene stands still behind it. Your things stay locked there, their tab greyed. In a cutscene Start opens it when you let go; holding Start still skips.
+- It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
+
 ### Inventory screen (#546)
-`I`, `Esc` or Start opens it and the same buttons close it; the world pauses behind it and the cursor is freed. It won't open over a conversation, a cutscene, a book, chopping or another panel.
+Page one of the pause screen. `I` jumps straight to it, as `Esc` and Start do when you're free to act; the world pauses behind it and the cursor is freed. It can't be opened in a conversation or cutscene, over a book or while chopping.
 
 - **You, in the middle:** the kid as they're dressed now, lit, turned with a mouse drag or a stick.
 - **What you wear, in frames:** outfit, boots, keepsake and off hand, each a picture of the real thing. The off hand shows the pan on your back, and the figure wears it; a pan you're carrying instead is named on its card. Nothing is put on or taken off here.
@@ -39,7 +47,7 @@ Part of the GDD. Index: [README.md](README.md).
 
 ### Camera
 - The free camera looks slightly ahead, softens changes in height and widens during a sprint. A sustained forward run gently steers the view. Moving the mouse or right stick suspends this assistance.
-- **Free third-person camera** everywhere you walk: on deck, below deck in the galley, and on islands, orbited with the right stick or mouse. A spring arm pulls it in when a wall or the mast is in the way. Where that would bring it close (a bank or a wall behind you), it first rises and looks down over the obstacle (out in the open only, never under a ceiling), and if it still ends up right on top of you your character fades out, so it never looks into the back of your head (#467). People don't stop the camera: one standing between it and you goes see-through. Cutscene shots, zone shots and lock-on are neither raised nor faded. It keeps its direction in the world when the ship turns, rather than turning with the deck. With a mouse, the cursor is captured while playing: opening the inventory with Esc (or any panel) frees it, Esc still frees it where the inventory can't open, and a click captures it again.
+- **Free third-person camera** everywhere you walk: on deck, below deck in the galley, and on islands, orbited with the right stick or mouse. A spring arm pulls it in when a wall or the mast is in the way. Where that would bring it close (a bank or a wall behind you), it first rises and looks down over the obstacle (out in the open only, never under a ceiling), and if it still ends up right on top of you your character fades out, so it never looks into the back of your head (#467). People don't stop the camera: one standing between it and you goes see-through. Cutscene shots, zone shots and lock-on are neither raised nor faded. It keeps its direction in the world when the ship turns, rather than turning with the deck. With a mouse, the cursor is captured while playing: the pause screen (Esc) and every panel free it, and a click captures it again.
 - **The galley is roomy enough for the free camera** (a plank ceiling 2.65 m up and the full width of the hull), so cooking uses the same camera and controls as everywhere else. Below deck, the ceilings and their beams stop the camera's spring arm, so it's pulled in under them rather than rising into the space below the deck. We tried a fixed shot there first (#63), but it looked at the player's back while they cooked at the counters.
 - **Fixed, framed shots** are kept for spaces too tight for the free camera, like your bunk or an island shop, as in OoT's houses. A *camera zone* blends to its shot as you walk in, and back to the free camera's angle from before as you leave. The camera can't be turned in a fixed shot. Movement always follows the active camera, except that if the camera switches while you hold a direction, you keep walking the same way until you let go or swing the stick, so a switch never turns you round.
 - **Lock-on** frames the player and the target together: the free camera swings round behind the player and a little to one side (see Combat). A fixed shot wins over it.
@@ -72,6 +80,8 @@ Every object follows these, so new ones need no new buttons.
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
-| Inventory | I or Esc | Start | Open or close the inventory screen |
+| Pause | Esc | Start | Open or close the pause screen |
+| Your things | I | Start | Open the pause screen on your things |
+| Turn the page (paused) | Q and E | Bumpers | Between your things and the ship's business |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.
