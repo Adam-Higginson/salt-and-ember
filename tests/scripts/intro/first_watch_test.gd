@@ -19,7 +19,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	auto_free(world)
 	opening.prepare.call(world)
 	assert_bool(world.walk.first_watch).is_true()
-	world.walk.view_talk = HomeWalk.VIEW_TALK
+	assert_str(str(world.walk.view_talk)).is_equal("opening_cinematic")
 	world.walk.hold_seconds = 0.0
 	world.walk.hand_over_seconds = 0.1
 	world.title.settle_seconds = 0.05

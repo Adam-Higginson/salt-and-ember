@@ -178,6 +178,8 @@ instance uniform float ball_form = 0.0;
 instance uniform vec3 ball_centre = vec3(0.0);
 instance uniform float ball_radius = 1.0;
 instance uniform float shell = 0.0;
+// Painted skin can carry its own highlights. Keep the silhouette rim.
+instance uniform float surface_gloss = 1.0;
 
 // How high this point is above the model's feet, in metres.
 varying float height;
@@ -227,7 +229,24 @@ vec2 closed_eye(vec3 at, vec4 eye, float tilt) {
 }
 
 
+// Only the approved twin surfaces carry these rest-pose colour channels.
+uniform bool twin_body = false;
+uniform bool twin_cheeks = false;
+uniform vec4 scarf_dye : source_color = vec4(0.0);
+global uniform vec2 wind_direction;
+global uniform float wind_strength;
+global uniform float wind_gust;
+
+
 void vertex() {
+	if (twin_body && COLOR.g > 0.0) {
+		float phase = TIME * 3.4 + MODEL_MATRIX[3].x * 0.2 + VERTEX.x * 13.0;
+		float flex = (0.004 + wind_gust * 0.004) * COLOR.g * clamp(wind_strength, 0.0, 1.4);
+		vec3 breeze = vec3(wind_direction.x, 0.0, wind_direction.y);
+		breeze *= 0.58 + 0.5 * sin(phase) + 0.21 * sin(phase * 2.17);
+		breeze.y = 0.23 * sin(phase + 0.8);
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * breeze * flex;
+	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	covered = hidden_bones == 0 ? 0.0 : under_cloth(BONE_INDICES, BONE_WEIGHTS);
 	if (((uint(hidden_bones) >> 30u) & 1u) == 1u && COLOR.r < 0.5) {
@@ -254,6 +273,42 @@ void vertex() {
 		shaded = normalize(mix(shaded, outward, round_form));
 	}
 	shade_normal = MODELVIEW_NORMAL_MATRIX * shaded;
+}
+
+
+// A random number from 0 to 1 for each whole-numbered spot.
+float brush_hash(vec2 spot) {
+	return fract(sin(dot(spot, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+
+// Smooth noise: the random numbers blended between spots.
+float brush_noise(vec2 at) {
+	vec2 cell = floor(at);
+	vec2 f = fract(at);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(brush_hash(cell), brush_hash(cell + vec2(1.0, 0.0)), f.x),
+			mix(brush_hash(cell + vec2(0.0, 1.0)), brush_hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+
+// Model-space freckles. Fade fine marks before they become subpixel noise.
+vec3 sun_kissed(vec3 paint, vec3 cheek) {
+	vec2 p = (cheek.xy - 0.5) * vec2(250.0, 200.0);
+	vec2 spot = vec2(abs(p.x) - 41.0, p.y + 7.0) / vec2(27.0, 19.0);
+	float blush = exp(-dot(spot, spot)) * cheek.z;
+	float wash = brush_noise(p * vec2(0.08, 0.16)) - 0.5;
+	paint *= 1.0 + blush * vec3(0.04, -0.17, -0.09) + wash * cheek.z * 0.065;
+	vec2 field = p / 9.0;
+	vec2 cell = floor(field);
+	float seed = brush_hash(cell);
+	vec2 centre = 0.24 + 0.52 * vec2(seed, brush_hash(cell + 31.0));
+	float width = max(0.04, 0.5 * length(fwidth(field)));
+	float radius = mix(0.105, 0.21, seed);
+	float dot_mask = 1.0 - smoothstep(radius - width, radius + width, distance(fract(field), centre));
+	float band = (1.0 - smoothstep(5.0, 15.0, abs(p.y))) * (1.0 - smoothstep(44.0, 63.0, abs(p.x)));
+	float freckles = dot_mask * band * cheek.z * smoothstep(0.28, 0.55, seed);
+	return paint * (1.0 - vec3(0.30, 0.45, 0.48) * freckles * (1.0 - smoothstep(0.19, 0.52, width)));
 }
 
 
@@ -394,6 +449,15 @@ void fragment() {
 		over = mix(over, paint * vec3(1.45, 1.05, 0.85), smoothstep(0.72, 0.9, speckle) * 0.8);
 		paint = mix(paint, mix(under, over, top), shell);
 	}
+	if (twin_body && scarf_dye.a > 0.0) {
+		// Dye only the original crimson, retaining its painted folds.
+		float red = (paint.r - max(paint.b, paint.g)) / max(0.001, paint.r);
+		float dye = smoothstep(0.64, 0.805, red) * COLOR.b * scarf_dye.a;
+		paint = mix(paint, scarf_dye.rgb * paint.r * 4.3, dye);
+	}
+	if (twin_cheeks) {
+		paint = sun_kissed(paint, COLOR.gba);
+	}
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
 	METALLIC = 0.0;
@@ -404,21 +468,6 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 }
 
-
-// A random number from 0 to 1 for each whole-numbered spot.
-float brush_hash(vec2 spot) {
-	return fract(sin(dot(spot, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-
-// Smooth noise: the random numbers blended between spots.
-float brush_noise(vec2 at) {
-	vec2 cell = floor(at);
-	vec2 f = fract(at);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(brush_hash(cell), brush_hash(cell + vec2(1.0, 0.0)), f.x),
-			mix(brush_hash(cell + vec2(0.0, 1.0)), brush_hash(cell + vec2(1.0, 1.0)), f.x), f.y);
-}
 
 
 // Short painted strokes at [param uv], 0 to 1: noise stretched along one
@@ -469,7 +518,7 @@ void light() {
 	vec3 half_way = normalize(VIEW + LIGHT);
 	float shine = smoothstep(1.0 - specular_size - specular_softness,
 			1.0 - specular_size + specular_softness, dot(shading, half_way));
-	SPECULAR_LIGHT += light * shine * specular_strength * lit;
+	SPECULAR_LIGHT += light * shine * specular_strength * surface_gloss * lit;
 
 	// The rim: the edge seen side-on, on the side the light reaches.
 	float edge_on = 1.0 - clamp(dot(normalize(true_normal), VIEW), 0.0, 1.0);

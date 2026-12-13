@@ -3,5 +3,5 @@
 [ext_resource type="Script" path="res://scripts/sea/far_ship.gd" id="1_ship"]
 
 [node name="FarShip" type="Node3D"]
-editor_description = "A sailing ship far out on the sea, on its own journey (FarShip). Move and turn it to place it; select it to change its size, masts, colours, speed and rocking in the Inspector. At this distance only the silhouette matters, so it is built in code from a few shapes and the scene's fog hazes it."
+editor_description = "A sailing ship far out on the sea, on its own journey (FarShip). Move and turn it to place it; select it to change its size, masts, colours, speed and rocking in the Inspector. The mast count selects a Blender hull and rig. The wind fills the sails and carries the pennant."
 script = ExtResource("1_ship")

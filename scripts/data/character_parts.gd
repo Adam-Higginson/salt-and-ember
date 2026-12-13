@@ -25,6 +25,14 @@ extends Resource
 ## the parts above when the file is there (#172). Its clothes are
 ## [member whole_outfit]; its moves are [member whole_clips].
 @export_file("*.glb", "*.gltf") var whole: String = ""
+## Distance in metres from the toe joint to the sole when planted. Leave at zero
+## to estimate it from the rest bounds when the footwear has not been measured.
+@export_range(0.0, 0.2, 0.001) var sole_depth: float = 0.0
+## Scale direct highlights on the whole model without changing shared materials.
+@export_range(0.0, 1.0) var surface_gloss: float = 1.0
+## Forearm lift in degrees for the seated idle, sitting down and rising.
+## The twins also ease their elbows out as their hands pass their knees.
+@export_range(0.0, 20.0) var seated_lift: float = 0.0
 ## What the whole character wears every day.
 @export var whole_outfit: CharacterOutfit
 ## The other outfits it can change into, by name (&"sea": the sea coat and
@@ -60,6 +68,10 @@ extends Resource
 ## what's in it, or it would poke through the coat as it moves. An empty
 ## box for none.
 @export var whole_loose_hair: AABB = AABB()
+## Only for the approved twins. Their rest poses define the hair, cheeks and scarf.
+@export var twin_detail: bool = false
+## Leave transparent to keep the scarf's original dye.
+@export var scarf_dye: Color = Color.TRANSPARENT
 
 ## Every file this look needs. It's only built if all of them are there.
 func files() -> PackedStringArray:

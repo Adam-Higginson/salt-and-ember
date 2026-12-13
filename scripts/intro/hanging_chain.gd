@@ -58,6 +58,13 @@ extends MultiMeshInstance3D
 		link_mesh = value
 		_rebuild_if_ready()
 
+## Maximum crosswind travel in metres at midspan. Only the long sea span moves.
+@export_range(0.0, 1.0) var sway_metres: float = 0.0:
+	set(value):
+		sway_metres = value
+		if is_node_ready():
+			_set_motion()
+
 ## The iron the links are painted with.
 const IRON_SHADER: Shader = preload("res://shaders/chain_iron.gdshader")
 ## A piece of the link mesh smaller than this share of the biggest is a moss card.
@@ -68,6 +75,39 @@ const CARD_SHARE: float = 0.2
 static var _loaded: Dictionary[String, Mesh] = {}
 
 
+var _crosswind: Vector3 = Vector3.ZERO
+var _fitted: Mesh
+
+
+func _set_motion() -> void:
+	var active: bool = sway_metres > 0.0 and not Engine.is_editor_hint()
+	set_physics_process(active)
+	if not active and _crosswind != Vector3.ZERO:
+		_crosswind = Vector3.ZERO
+		_pose_links()
+
+
+func _physics_process(delta: float) -> void:
+	advance_sway(WindModel.shared, delta)
+
+
+## The span takes time to respond to gusts, even if the wind stops suddenly.
+func advance_sway(wind: WindModel, delta: float) -> void:
+	var across: Vector3 = Vector3.UP.cross(bottom - top).normalized()
+	var breeze: Vector2 = wind.velocity().limit_length(1.0)
+	var pressure: float = across.dot(Vector3(breeze.x, 0.0, breeze.y))
+	var swing: float = 0.24 + 0.76 * sin(wind.time * TAU / 12.8)
+	var target: Vector3 = across * pressure * swing * sway_metres
+	_crosswind = _crosswind.lerp(target, 1.0 - exp(-delta * 0.92))
+	_pose_links()
+
+
+func _pose_links() -> void:
+	var count: int = link_count()
+	for index: int in count:
+		multimesh.set_instance_transform(index, link_transform(index, count, _fitted))
+
+
 # Built from code: a save must not write it into the scene.
 func _validate_property(property: Dictionary) -> void:
 	Unsaved.not_stored(property, [&"multimesh"])
@@ -75,6 +115,7 @@ func _validate_property(property: Dictionary) -> void:
 
 func _ready() -> void:
 	rebuild()
+	_set_motion()
 
 
 ## How many links the chain has.
@@ -88,13 +129,16 @@ func point_at(share: float) -> Vector3:
 	var middle: Vector3 = (top + bottom) * 0.5 + Vector3.DOWN * sag * 2.0
 	var a: Vector3 = top.lerp(middle, share)
 	var b: Vector3 = middle.lerp(bottom, share)
-	return a.lerp(b, share)
+	# Hold the end links and their tangents rigid at the mooring and seabed.
+	var weight: float = smoothstep(0.06, 0.50, minf(share, 1.0 - share))
+	return a.lerp(b, share) + _crosswind * weight
 
 
 ## Builds the links again.
 func rebuild() -> void:
 	var count: int = _planned_count()
 	var model: Mesh = _model_link()
+	_fitted = model
 	var torus: TorusMesh = null
 	if model == null:
 		torus = TorusMesh.new()

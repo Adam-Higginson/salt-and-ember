@@ -78,6 +78,31 @@ func test_a_transition_takes_the_seconds_it_is_given() -> void:
 	assert_float(face.weights[&"surprised"]).is_equal_approx(1.0, NEAR)
 
 
+func test_a_partial_smile_uses_the_full_cue_and_can_be_interrupted() -> void:
+	var face: ShapeFace = _shapes()
+	face.set_mood(&"smile", 0.24, 0.0)
+	face.advance(0.01, face.asked, face.asked_weight)
+	face.set_mood(&"smile", 0.68, 0.6)
+	face.advance(0.3, face.asked, face.asked_weight)
+	assert_float(face.weights[&"fun"]).is_equal_approx(0.46, NEAR)
+	face.set_mood(&"surprised", 0.18, 0.4)
+	face.advance(0.2, face.asked, face.asked_weight)
+	assert_float(face.weights[&"fun"]).is_equal_approx(0.23, NEAR)
+	assert_float(face.weights[&"surprised"]).is_equal_approx(0.09, NEAR)
+	face.advance(0.25, face.asked, face.asked_weight)
+	assert_float(face.weights[&"fun"]).is_equal(0.0)
+	assert_float(face.weights[&"surprised"]).is_equal_approx(0.18, NEAR)
+
+
+func test_release_during_a_timed_mood_returns_to_the_normal_rate() -> void:
+	var face: ShapeFace = _shapes()
+	face.set_mood(&"smile", 0.8, 3.0)
+	face.advance(1.5, face.asked, face.asked_weight)
+	face.release()
+	face.advance(face.mood_seconds, &"", 0.0)
+	assert_float(face.weights[&"fun"]).is_equal(0.0)
+
+
 func test_neutral_holds_a_calm_face_and_auto_hands_it_back() -> void:
 	var face: ShapeFace = _shapes()
 	face.set_mood(&"neutral", 1.0, 0.0)

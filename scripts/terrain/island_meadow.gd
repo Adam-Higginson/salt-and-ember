@@ -89,15 +89,20 @@ func scatter() -> Array[IslandSpot]:
 			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
 			if is_nan(ground):
 				continue
-			if tree != null and IslandPaths.nearest(tree, at.x, at.y).x < PATH_CLEAR:
+			var distance: float = INF
+			if tree != null:
+				distance = IslandPaths.nearest(tree, at.x, at.y).x
+			if distance < PATH_CLEAR:
 				continue
 			var index: int = _kind_index(kind_roll)
 			var spot: IslandSpot = IslandSpot.new()
 			spot.kind = KINDS[index]
 			spot.model = _model_for(spot.kind, model_roll)
 			spot.size = lerpf(SIZES[index].x, SIZES[index].y, size_roll)
-			if spot.kind == IslandSpot.Kind.GRASS and spot.model.contains("Tall"):
-				spot.size *= 1.6
+			if spot.kind == IslandSpot.Kind.GRASS:
+				if spot.model.contains("Tall"):
+					spot.size *= 1.6
+				spot.size *= IslandGrass.verge_height(distance, 3.8)
 			spot.yaw = yaw
 			spot.lean = lean
 			spot.position = Vector3(at.x, ground, at.y)

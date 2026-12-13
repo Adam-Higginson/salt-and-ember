@@ -963,7 +963,7 @@ transform = Transform3D(-0.46893784, 0, -0.88323116, 0, 1, 0, 0.88323116, 0, -0.
 transform = Transform3D(-0.5297675, 0, -0.8481429, 0, 1, 0, 0.8481429, 0, -0.5297675, -27.608942, 14.249999, 36.23134)
 
 [node name="Barrel_02" parent="Objects/Props" unique_id=2103168853 groups=["grounded"] instance=ExtResource("27_ep6lj")]
-transform = Transform3D(0.6314155, 0, 0.7754447, 0, 1, 0, -0.7754447, 0, 0.6314155, 18.053253, 31.13, 83.42849)
+transform = Transform3D(0.6314155, 0, 0.7754447, 0, 1, 0, -0.7754447, 0, 0.6314155, 17.56, 31.13, 85.18)
 
 [node name="Crate_01" parent="Objects/Props" unique_id=1009442526 groups=["grounded"] instance=ExtResource("28_mdcjp")]
 transform = Transform3D(0.95939803, 0, 0.28205574, 0, 1, 0, -0.28205574, 0, 0.95939803, 39.813034, 1.5600001, 18.753971)
@@ -975,13 +975,13 @@ transform = Transform3D(-0.83250314, 0, -0.5540203, 0, 1, 0, 0.5540203, 0, -0.83
 transform = Transform3D(-0.58910364, 0, -0.8080575, 0, 1, 0, 0.8080575, 0, -0.58910364, 37.68182, 1.5600001, 21.244997)
 
 [node name="Pots1R" parent="Objects/Props" unique_id=1293462775 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 40.90001, 1.5699999, 19.313993)
+transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 47.65, 1.57, 19.7)
 
 [node name="Pots2R" parent="Objects/Props" unique_id=1041403100 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 23.243773, 9.595365, 26.194262)
+transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 22.28, 9.8, 27.69)
 
 [node name="Pots2L" parent="Objects/Props" unique_id=1971250346 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 26.564104, 8.994403, 28.042341)
+transform = Transform3D(-0.87377125, 0, 0.4863371, 0, 1, 0, -0.4863371, 0, -0.87377125, 25.88, 9.8, 30.87)
 
 [node name="Pots3R" parent="Objects/Props" unique_id=349985428 instance=ExtResource("32_a2k15")]
 transform = Transform3D(-0.8244353, 0, -0.56595623, 0, 1, 0, 0.56595623, 0, -0.8244353, -26.73295, 14.26, 35.05633)
@@ -1249,13 +1249,13 @@ flag_count = 10
 seed_value = 3
 
 [node name="PostEast" parent="VillageDressing/Bunting" instance=ExtResource("43_post")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.2, 1.6, 16.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 1.6, 18.3)
 
 [node name="EastToPost" parent="VillageDressing/Bunting" instance=ExtResource("41_bunting")]
 start = Vector3(46.9, 4.5, 19.0)
-end = Vector3(50.2, 4.1, 16.8)
-sag = 0.5
-flag_count = 8
+end = Vector3(49.09, 4.0, 18.3)
+sag = 0.28
+flag_count = 5
 seed_value = 5
 
 [node name="PotTeal" parent="VillageDressing" instance=ExtResource("44_pot")]
@@ -1263,7 +1263,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.7, 1.62, 19.2)
 paint = Color(0.15, 0.42, 0.45, 1)
 
 [node name="PotOchre" parent="VillageDressing" instance=ExtResource("44_pot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.5, 1.62, 19.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.32, 1.62, 19.53)
 paint = Color(0.8, 0.55, 0.1, 1)
 
 [node name="PotRust" parent="VillageDressing" instance=ExtResource("44_pot")]

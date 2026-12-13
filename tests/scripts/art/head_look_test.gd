@@ -38,6 +38,17 @@ func test_a_neck_only_turns_so_far() -> void:
 	assert_float(_facing(skeleton).angle_to(Vector3.BACK)).is_equal_approx(1.0, 0.01)
 
 
+func test_a_sideways_look_from_a_bow_keeps_the_eyes_level() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	var index: int = skeleton.find_bone("Head")
+	skeleton.set_bone_pose_rotation(index, Quaternion(Vector3.RIGHT, PI / 4.0))
+	var neighbour: Vector3 = _joint(skeleton, "Head") + Vector3.RIGHT
+	HeadLook.look(skeleton, &"Head", neighbour, 1.0, Vector3.BACK, 1.2, true)
+	var pose: Basis = skeleton.get_bone_global_pose(index).basis
+	assert_vector(pose.y).is_equal_approx(Vector3.UP, NEAR)
+	assert_float(pose.z.angle_to(Vector3.BACK)).is_equal_approx(1.2, 0.01)
+
+
 func test_turning_the_head_moves_nothing_else() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	var foot: Vector3 = _joint(skeleton, "foot_l")

@@ -166,6 +166,7 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var spots: Array[IslandSpot] = []
+	var benches: Array[Node] = get_tree().get_nodes_in_group(&"path_bench")
 	var at_every: float = 1.0 / maxf(edge_density, 0.01)
 	var next: float = rng.randf_range(0.0, at_every)
 	var run: float = 0.0
@@ -203,7 +204,9 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 				spot.model = IslandModels.TUFTS[rng.randi() % IslandModels.TUFTS.size()]
 				spot.size = lerpf(0.45, 0.8, size) if spot.model.contains("Tall") \
 						else lerpf(0.3, 0.55, size)
-			spots.append(spot)
+			# Reject after the last random draw so later tufts and stones stay put.
+			if not _under_bench(spot.position, benches):
+				spots.append(spot)
 		run += length
 	if spots.is_empty():
 		return
@@ -211,3 +214,16 @@ func _edge_clutter(walked: PathLine, terrain: Terrain3D) -> void:
 	plants.name = "Edges"
 	Unsaved.keep_in_world(self, plants)
 	plants.populate(spots)
+
+
+# The worn patch runs from just behind the seat to the end of the foot space.
+# The front of a bench is its local +Z. Leave the bank above it undisturbed.
+func _under_bench(at: Vector3, benches: Array[Node]) -> bool:
+	for node: Node in benches:
+		var bench: Node3D = node as Node3D
+		if bench == null:
+			continue
+		var local: Vector3 = bench.to_local(at)
+		if absf(local.y) < 0.45 and absf(local.x) < 1.18 and local.z > -0.42 and local.z < 1.0:
+			return true
+	return false

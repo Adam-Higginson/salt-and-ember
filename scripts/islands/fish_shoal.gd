@@ -115,47 +115,53 @@ func fish_position(index: int) -> Vector3:
 	return _fish_transform(index).origin
 
 
-## One fish, one unit long, its nose towards -Z (the way looking_at faces):
-## a body of eight triangles and a tail of one. UV.x runs from nose (0) to
-## tail (1); the shader (shaders/fish.gdshader) wags it more the further
-## back. Shared with [SeaShoal].
+## One herring facing -Z. Each section describes distance from the nose,
+## half-width and half-height. The shader paints the flank in body coordinates.
 static func fish_mesh() -> ArrayMesh:
-	var nose: Vector3 = Vector3(0.0, 0.0, -0.5)
-	var top: Vector3 = Vector3(0.0, 0.15, -0.12)
-	var bottom: Vector3 = Vector3(0.0, -0.13, -0.12)
-	var left: Vector3 = Vector3(-0.07, 0.0, -0.12)
-	var right: Vector3 = Vector3(0.07, 0.0, -0.12)
-	var waist: Vector3 = Vector3(0.0, 0.0, 0.3)
-	var fin_top: Vector3 = Vector3(0.0, 0.15, 0.5)
-	var fin_bottom: Vector3 = Vector3(0.0, -0.15, 0.5)
-	var faces: Array[Vector3] = [
-		nose, top, right, nose, right, bottom, nose, bottom, left, nose, left, top,
-		waist, right, top, waist, bottom, right, waist, left, bottom, waist, top, left,
-		waist, fin_top, fin_bottom,
+	var sections: Array[Vector3] = [
+		Vector3(0.0, 0.0, 0.0), Vector3(0.09, 0.049, 0.057),
+		Vector3(0.21, 0.068, 0.096), Vector3(0.36, 0.073, 0.108),
+		Vector3(0.53, 0.059, 0.09), Vector3(0.68, 0.036, 0.052),
+		Vector3(0.79, 0.017, 0.026), Vector3(0.86, 0.0, 0.0),
 	]
-	var points: PackedVector3Array = PackedVector3Array()
-	var normals: PackedVector3Array = PackedVector3Array()
-	var uvs: PackedVector2Array = PackedVector2Array()
-	for corner: int in range(0, faces.size(), 3):
-		var a: Vector3 = faces[corner]
-		var b: Vector3 = faces[corner + 1]
-		var c: Vector3 = faces[corner + 2]
-		var facing: Vector3 = (c - a).cross(b - a).normalized()
-		# Whichever way round the corners were listed, face outwards.
-		if facing.dot((a + b + c) / 3.0 - Vector3(0.0, 0.0, -0.1)) < 0.0:
-			facing = -facing
-		for point: Vector3 in [a, b, c]:
-			points.append(point)
-			normals.append(facing)
-			uvs.append(Vector2(point.z + 0.5, 0.5))
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: int in range(1, sections.size()):
+		var front: Vector3 = sections[ring - 1]
+		var rear: Vector3 = sections[ring]
+		for side: int in 10:
+			var a: Vector2 = Vector2.from_angle(TAU * side / 10.0)
+			var b: Vector2 = Vector2.from_angle(TAU * ((side + 1) % 10) / 10.0)
+			var fa: Vector3 = Vector3(a.x * front.y, a.y * front.z, front.x - 0.5)
+			var fb: Vector3 = Vector3(b.x * front.y, b.y * front.z, front.x - 0.5)
+			var ra: Vector3 = Vector3(a.x * rear.y, a.y * rear.z, rear.x - 0.5)
+			var rb: Vector3 = Vector3(b.x * rear.y, b.y * rear.z, rear.x - 0.5)
+			if front.y > 0.0:
+				_triangle(tool, fa, ra, fb)
+			if rear.y > 0.0:
+				_triangle(tool, fb, ra, rb)
+	# Keep the mirrored fin normals separate where the tail lobes meet.
+	tool.set_smooth_group(-1)
+	# Forked tail, a short dorsal and paired swept pectorals.
+	for sign_x: float in [-1.0, 1.0]:
+		_triangle(tool, Vector3(0, 0, 0.27), Vector3(0, 0, 0.40),
+				Vector3(0, sign_x * 0.14, 0.5))
+		_triangle(tool, Vector3(0, 0, 0.27), Vector3(0, sign_x * 0.14, 0.5),
+				Vector3(0, sign_x * 0.078, 0.355))
+		_triangle(tool, Vector3(sign_x * 0.055, 0.0, -0.27),
+				Vector3(sign_x * 0.063, -0.044, -0.17),
+				Vector3(sign_x * 0.138, -0.063, -0.07))
+	_triangle(tool, Vector3(0, 0.087, -0.13), Vector3(0, 0.164, 0.02),
+			Vector3(0, 0.064, 0.10))
+	tool.index()
+	tool.generate_normals()
+	return tool.commit()
+
+
+static func _triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	for point: Vector3 in [a, b, c]:
+		tool.set_uv(Vector2(point.z + 0.5, point.y + 0.5))
+		tool.add_vertex(point)
 
 
 func _place_fish() -> void:
@@ -188,7 +194,7 @@ func _fish_transform(index: int) -> Transform3D:
 # closer to the seabed than a hand's width, and never out of the water.
 func _swim_height(x: float, z: float, offset: float) -> float:
 	var seabed: float = shape.height_at(x, z)
-	return minf(maxf(-swim_depth + offset, seabed + 0.12), -0.06)
+	return minf(maxf(-swim_depth + offset, seabed + 0.12), -maxf(0.06, fish_length * 0.20))
 
 
 func _too_close() -> bool:
