@@ -19,11 +19,44 @@ permissions:
   checks: write
   pull-requests: write
 
+# A new push to a pull request takes over from the run already going: nobody is
+# waiting on the old one. A push to main is never cancelled, so it always gets
+# to save its suite times for the next run to balance by. Each push to main
+# therefore gets a group of its own, because a run left waiting in a group is
+# replaced by a newer one whatever cancel-in-progress says.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name == 'pull_request'
+    && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   GODOT_VERSION: '4.7.2-stable'
   GODOT: /home/runner/godot/godot
 
 jobs:
+  # The tool tests, which need no Godot at all: the studio commands run
+  # against a stub of it, and the character tools are plain Python. They used
+  # to run ahead of the tests in the same job, holding everything up for about
+  # a minute; running beside them they cost nothing (#569).
+  tools:
+    name: Tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # The user's workspace commands (#344). It needs only Git and bash.
+      - name: Test the studio commands
+        run: bash tools/studio/test_studio.sh
+
+      # The approval rules of the character tool (#422): a made-up store, no Blender or art.
+      - name: Test the character approval rules
+        run: python3 tools/character/test_approve.py
+
+      - name: Test the clip approval rules
+        run: python3 tools/character/test_clip.py
+
   gdunit4:
     name: gdUnit4
     runs-on: ubuntu-latest
@@ -50,18 +83,6 @@ jobs:
           unzip -q ${package}.zip -d /home/runner/godot
           mv /home/runner/godot/${package} "$GODOT"
           chmod u+x "$GODOT"
-
-      # The user's workspace commands (#344). It needs only Git and bash (Godot
-      # is stubbed), so it runs first and fails fast.
-      - name: Test the studio commands
-        run: bash tools/studio/test_studio.sh
-
-      # The approval rules of the character tool (#422): a made-up store, no Blender or art.
-      - name: Test the character approval rules
-        run: python3 tools/character/test_approve.py
-
-      - name: Test the clip approval rules
-        run: python3 tools/character/test_clip.py
 
       - name: Import the project
         run: |
