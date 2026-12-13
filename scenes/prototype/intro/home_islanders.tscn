@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/first_watch.gd" id="14_watch"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/music_box.tscn" id="15_box"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/net_crab.tscn" id="16_nets"]
+
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/landing.tscn" id="13_landing"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/people/islander.tscn" id="1_islander"]
@@ -183,6 +187,13 @@ coat_colour = Color(0.78, 0.55, 0.4, 1)
 [node name="HomePreparations" parent="." instance=ExtResource("12_ready")]
 
 [node name="Landing" parent="." instance=ExtResource("13_landing")]
+
+[node name="NetCrab" parent="." instance=ExtResource("16_nets")]
+
+[node name="MusicBox" parent="." instance=ExtResource("15_box")]
+
+[node name="FirstWatch" type="Node" parent="."]
+script = ExtResource("14_watch")
 
 [editable path="BellRinger"]
 [editable path="Fisherman"]

@@ -26,6 +26,8 @@
 # Placeholder writing: rewrite freely.
 
 ~ start
+? home_beacon_answered
+-> answering
 # The hum, as it has been all evening.
 @wait 3.5
 @break hum_off
@@ -34,6 +36,9 @@
 @look bow_lantern worried
 @say lantern 2.4 ...It stopped.
 @wait 3.4
+-> answering
+
+~ answering
 # Then, from the water, a ringing, coming up the chain.
 @sound ring
 @wait 1.2

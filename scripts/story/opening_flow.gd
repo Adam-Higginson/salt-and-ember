@@ -93,6 +93,8 @@ static func default_beats() -> Array[FlowBeat]:
 	home.prepare = func(root: Node) -> void:
 		var waters: HomeWaters = root as HomeWaters
 		waters.title.enabled = true
+		if waters.walk != null:
+			waters.walk.first_watch = true
 		# The flow hands over from here, not "To be continued".
 		if waters.ending != null:
 			waters.ending.visible = false

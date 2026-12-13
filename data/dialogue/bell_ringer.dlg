@@ -3,6 +3,8 @@
 # done (home_bells; scripts/intro/home_errand.gd). The tower is #301's.
 
 ~ start
+? home_lantern_awake and not home_bell_song
+-> signal
 ? home_bells
 -> rung
 ? home_fish and home_herbs and home_chain
@@ -12,6 +14,16 @@ bell_ringer: You again. Quiet night for it.
 ? else
 bell_ringer: Evening. I ring them at sundown. Never once been late.
 -> ask
+
+~ signal
+bell_ringer: Where did you hear that tune?
+bell_ringer: Your gran? Of course. Here, you take the bells. Give me those same three notes.
+- (Play the bells.) -> perform
+- (Not yet.) -> END
+
+~ perform
+set home_bell_song_started
+-> END
 
 ~ any_moment
 bell_ringer: Any moment now. Hands over your ears.

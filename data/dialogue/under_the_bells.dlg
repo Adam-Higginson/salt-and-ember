@@ -1,0 +1,11 @@
+~ start
+narrator: The last bell falls quiet. Something under your feet plays the first note back.
+lantern: I didn't do that.
+bell_ringer: Take your hands off the ropes.
+- (I already have.) -> listen
+- (Is that the chain?) -> listen
+
+~ listen
+bell_ringer: Go down to the boat. Give Vale the light and come straight back.
+bell_ringer: If you hear it again, don't finish the tune.
+-> END

@@ -78,6 +78,25 @@ set home_watch_agreed
 -> agreed
 
 ~ agreed
+? home_first_watch and not home_net_clear
+-> nets
+? home_first_watch and not home_lantern_awake
+-> key
+? home_first_watch and not home_bell_song
+-> tower
 nell: Thank you, chain-tender. Take your boat out to the buoy and light the beacon.
 nell: Wait for the ship to answer before you row back. I'll be watching too.
+-> END
+
+~ nets
+nell: I'll tell Vale. Hang on. Can you hear Kit?
+nell: Something's caught in the nets. Go and give her a hand before you take the boat.
+-> END
+
+~ key
+nell: Your twin's been waiting at the cottage with that little brass key.
+-> END
+
+~ tower
+nell: Ivo's up at the tower. Ask him to teach you the signal before you go.
 -> END
