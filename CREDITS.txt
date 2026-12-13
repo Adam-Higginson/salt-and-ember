@@ -61,7 +61,8 @@ Cinzel, copyright 2020 The Cinzel Project Authors
 Varela Round, copyright 2023 The Varela Round Project Authors
 IM Fell English, copyright 2010 Igino Marini
 Almendra SC, copyright 2011-2012 Ana Sanfelippo (the game's name on the title)
-All four under the SIL Open Font Licence 1.1: see the licences folder.
+Kalam, copyright 2014 Indian Type Foundry (the twins' island journal)
+All five under the SIL Open Font Licence 1.1. See the licences folder.
 
 
 SEA SOUNDS (the opening shot)

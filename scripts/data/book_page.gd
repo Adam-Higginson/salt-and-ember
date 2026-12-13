@@ -10,6 +10,9 @@ extends Resource
 ## A small drawing under the text, or null.
 @export var picture: Texture2D = null
 
+## Personal notes use the writer's hand. Printed books keep their usual type.
+var handwritten: bool = false
+
 
 ## A page headed [param page_heading] with [param page_lines] on it.
 static func make(page_heading: String, page_lines: PackedStringArray) -> BookPage:
