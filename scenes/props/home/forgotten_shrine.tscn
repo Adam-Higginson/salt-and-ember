@@ -8,6 +8,19 @@
 [ext_resource type="Script" path="res://scripts/props/find.gd" id="7_d2cvn"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="8_6d5fj"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="9_sxjkj"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_albedo.webp" id="Grass"]
+
+[sub_resource type="SphereMesh" id="Mound"]
+radial_segments = 9
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Moss"]
+albedo_color = Color(0.74, 0.88, 0.46, 1)
+albedo_texture = ExtResource("Grass")
+roughness = 1.0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(1.4, 1.4, 1.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_3vuwy"]
 
@@ -277,3 +290,80 @@ mesh = SubResource("BoxMesh_3vuwy")
 transform = Transform3D(0.9, 0, 0, 0, 0.29, 0, 0, 0, 0.5, 0, 0.105, 0.85)
 material_override = ExtResource("3_jmdpo")
 mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Crown" type="MeshInstance3D" parent="Niche"]
+position = Vector3(-0.065, 2.054, -0.53)
+rotation = Vector3(0, 0.023, 0)
+scale = Vector3(1.164, 0.164, 0.519)
+material_override = ExtResource("4_hrfov")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LipL" type="MeshInstance3D" parent="Niche"]
+position = Vector3(-1.2, 1.12, -0.1)
+rotation = Vector3(0, 0.105, 0)
+scale = Vector3(0.575, 0.156, 1.32)
+material_override = ExtResource("4_hrfov")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="LipR" type="MeshInstance3D" parent="Niche"]
+position = Vector3(1.18, 0.815, -0.1)
+rotation = Vector3(0, -0.14, 0)
+scale = Vector3(0.575, 0.14, 1.27)
+material_override = ExtResource("4_hrfov")
+mesh = SubResource("BoxMesh_3vuwy")
+
+[node name="Moss0" type="MeshInstance3D" parent="Niche"]
+position = Vector3(-1.23, 1.2, -0.32)
+rotation = Vector3(0, -0.07, 0)
+scale = Vector3(0.59, 0.13, 0.91)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss1" type="MeshInstance3D" parent="Niche"]
+position = Vector3(-1.14, 1.187, 0.24)
+rotation = Vector3(0, 0.12, 0)
+scale = Vector3(0.47, 0.107, 0.54)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss2" type="MeshInstance3D" parent="Niche"]
+position = Vector3(1.2, 0.88, -0.36)
+rotation = Vector3(0, -0.07, 0)
+scale = Vector3(0.58, 0.14, 0.81)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss3" type="MeshInstance3D" parent="Niche"]
+position = Vector3(1.24, 0.87, 0.08)
+rotation = Vector3(0, 0.12, 0)
+scale = Vector3(0.48, 0.1, 0.35)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss4" type="MeshInstance3D" parent="Niche"]
+position = Vector3(-0.26, 2.12, -0.5)
+rotation = Vector3(0, -0.07, 0)
+scale = Vector3(0.82, 0.13, 0.46)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss5" type="MeshInstance3D" parent="Niche"]
+position = Vector3(0.21, 2.125, -0.55)
+rotation = Vector3(0, 0.12, 0)
+scale = Vector3(0.47, 0.1, 0.44)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss6" type="MeshInstance3D" parent="Niche"]
+position = Vector3(-0.97, 0.23, 0.47)
+rotation = Vector3(0, -0.07, 0)
+scale = Vector3(0.6, 0.21, 0.38)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")
+
+[node name="Moss7" type="MeshInstance3D" parent="Niche"]
+position = Vector3(0.98, 0.24, 0.52)
+rotation = Vector3(0, 0.12, 0)
+scale = Vector3(0.52, 0.22, 0.42)
+material_override = SubResource("Moss")
+mesh = SubResource("Mound")

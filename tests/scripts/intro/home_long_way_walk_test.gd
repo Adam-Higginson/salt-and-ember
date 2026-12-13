@@ -152,19 +152,21 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 
 
 func test_the_fork_leads_to_the_shrine_drawings_and_spyglass_and_back() -> void:
-	var route: Array[Vector3] = _points("HiveWalk", false)
-	route.resize(1)
+	var route: Array[Vector3] = [_points("HiveWalk", false)[0]]
 	route.append_array(_points("LookoutWalk", false))
 	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP)
 	await physics_ticks(_runner, 25)
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
 			as InteractionDetector3D
+	var lamps: Find = _world.get_node(^"LongWay/Shrine/Niche/DarkLanterns") as Find
+	var checked_lamps: bool = false
 	for point: Vector3 in route:
 		if not await _reach(player, point):
 			return
-		if absf(point.x - 31.0) < 1.25:
-			var lamps: Find = _world.get_node(^"LongWay/Shrine/Niche/DarkLanterns") as Find
+		if not checked_lamps and point.x >= lamps.global_position.x:
 			await _inspect_from(player, detector, lamps, Vector3(0, 0, -0.95))
+			checked_lamps = true
+	assert_bool(checked_lamps).is_true()
 	var shelter: Node3D = _world.get_node(^"LongWay/Hideout/Shelter") as Node3D
 	if not await _reach(player, shelter.to_global(Vector3(-1.9, 0, 2.35))):
 		return

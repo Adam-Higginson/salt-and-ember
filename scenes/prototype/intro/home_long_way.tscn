@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/brass_cap.tscn" id="5_brass"]
 [ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="6_walk"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="7_flowers"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="8_lamp"]
 
 [sub_resource type="Curve3D" id="RidgeTrail"]
 _data = {
@@ -118,6 +119,10 @@ edge_density = 0.15
 
 [node name="Hideout" parent="." instance=ExtResource("3_hideout")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39.2, 27.4, 80)
+
+[node name="WallLamp" parent="." instance=ExtResource("8_lamp")]
+position = Vector3(25, 29.75, 87.02)
+rotation = Vector3(0, 3.141593, 0)
 
 [node name="Shrine" parent="." instance=ExtResource("4_shrine")]
 transform = Transform3D(-1.3, 0, 0, 0, 1.3, 0, 0, 0, -1.3, 31, 29, 90.55)
