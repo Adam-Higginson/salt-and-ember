@@ -16,6 +16,7 @@ const ART_PATH: String = "res://assets/third_party/ui/inventory_panel.png"
 ## The group the screen is in, so the player can find it.
 const GROUP: StringName = &"inventory_screen"
 const COLUMNS: int = Toolbar.SLOT_COUNT
+const PURSE_FONT: Font = preload("res://assets/fonts/title_font.tres")
 const ROWS: int = 3
 const GAP: float = 2.0
 const WOOD: Texture2D = preload("res://assets/placeholder/textures/weathered_wood.png")
@@ -276,6 +277,7 @@ func _dress_panel() -> void:
 		for frame: InventoryFrame in _frames():
 			frame.painted = true
 	_panel.add_theme_stylebox_override(&"panel", back)
+	_purse.add_theme_font_override(&"font", PURSE_FONT)
 	_purse.add_theme_color_override(&"font_color", CREAM)
 	_purse.add_theme_color_override(&"font_outline_color", EDGE)
 	_purse.add_theme_constant_override(&"outline_size", 2)

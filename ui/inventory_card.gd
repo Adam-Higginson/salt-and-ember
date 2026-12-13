@@ -6,8 +6,12 @@ extends Control
 const WIDTH: float = 118.0
 const PAD: float = 6.0
 const GAP: float = 3.0
+## The game's own faces: the signs' capitals for the name, the books' old print
+## for the rest.
+const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
+const BODY_FONT: Font = preload("res://assets/fonts/book_font.tres")
 const TITLE_SIZE: int = 9
-const TEXT_SIZE: int = 8
+const TEXT_SIZE: int = 9
 const PAPER: Color = Color(0.93, 0.87, 0.72)
 const INK: Color = Color(0.3, 0.18, 0.1)
 const RUBRIC: Color = Color(0.48, 0.14, 0.08)
@@ -52,37 +56,38 @@ func _draw() -> void:
 	draw_rect(box, PAPER)
 	draw_rect(box.grow(-0.5), INK, false, 1.0)
 	draw_rect(box.grow(-2.5), BRASS, false, 1.0)
-	var y: float = _write(_note.title, TITLE_SIZE, RUBRIC, PAD)
+	var y: float = _write(_note.title, TITLE_FONT, TITLE_SIZE, RUBRIC, PAD)
 	if not _note.stats.is_empty():
 		y += GAP
 		for stat: String in _note.stats:
-			y = _write(stat, TEXT_SIZE, INK, y)
+			y = _write(stat, BODY_FONT, TEXT_SIZE, INK, y)
 	if not _note.lore.is_empty():
 		y += GAP
 		draw_line(Vector2(PAD, y), Vector2(size.x - PAD, y), BRASS, 1.0)
-		_write(_note.lore, TEXT_SIZE, INK.lightened(0.12), y + GAP)
+		_write(_note.lore, BODY_FONT, TEXT_SIZE, INK.lightened(0.12), y + GAP)
 
 
 # Writes [param text] from [param top] down and returns where it ends.
-func _write(text: String, font_size: int, colour: Color, top: float) -> float:
-	var font: Font = get_theme_default_font()
+func _write(
+		text: String, font: Font, font_size: int, colour: Color, top: float
+) -> float:
 	var width: float = WIDTH - 2.0 * PAD
 	draw_multiline_string(font, Vector2(PAD, top + font.get_ascent(font_size)), text,
 			HORIZONTAL_ALIGNMENT_LEFT, width, font_size, -1, colour)
-	return top + _text_height(text, font_size)
+	return top + _text_height(text, font, font_size)
 
 
-func _text_height(text: String, font_size: int) -> float:
-	return get_theme_default_font().get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
+func _text_height(text: String, font: Font, font_size: int) -> float:
+	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
 			WIDTH - 2.0 * PAD, font_size).y
 
 
 func _height() -> float:
-	var height: float = 2.0 * PAD + _text_height(_note.title, TITLE_SIZE)
+	var height: float = 2.0 * PAD + _text_height(_note.title, TITLE_FONT, TITLE_SIZE)
 	if not _note.stats.is_empty():
 		height += GAP
 		for stat: String in _note.stats:
-			height += _text_height(stat, TEXT_SIZE)
+			height += _text_height(stat, BODY_FONT, TEXT_SIZE)
 	if not _note.lore.is_empty():
-		height += 2.0 * GAP + _text_height(_note.lore, TEXT_SIZE)
+		height += 2.0 * GAP + _text_height(_note.lore, BODY_FONT, TEXT_SIZE)
 	return height

@@ -11,6 +11,7 @@ const FONT_SIZE: int = 6
 const CAPTION_DROP: float = 6.2
 ## How far the caption may run past the box on each side.
 const CAPTION_SPILL: float = 36.0
+const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const FILL: Color = Color(0.13, 0.08, 0.05, 0.85)
 const BRASS: Color = Color(0.9, 0.7, 0.35)
 const BRASS_DARK: Color = Color(0.5, 0.35, 0.15)
@@ -59,8 +60,7 @@ func _draw() -> void:
 		draw_circle(box.get_center(), 3.0, CREAM)
 	if has_focus() or get_rect().has_point(get_parent_control().get_local_mouse_position()):
 		draw_rect(box.grow(0.5), BRASS, false, 1.0)
-	var font: Font = get_theme_default_font()
 	var at: Vector2 = Vector2(-CAPTION_SPILL, size.y + CAPTION_DROP)
 	var width: float = size.x + 2.0 * CAPTION_SPILL
-	draw_string_outline(font, at, caption, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, 2, EDGE)
-	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, CREAM)
+	draw_string_outline(FONT, at, caption, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, 2, EDGE)
+	draw_string(FONT, at, caption, HORIZONTAL_ALIGNMENT_CENTER, width, FONT_SIZE, CREAM)
