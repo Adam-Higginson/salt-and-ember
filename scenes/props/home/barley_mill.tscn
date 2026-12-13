@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/mill/mill_wheel.glb" id="Wheel"]
 [ext_resource type="Script" path="res://scripts/islands/barley_mill.gd" id="Drive"]
 
+[ext_resource type="Script" path="res://scripts/weather/sound_spot.gd" id="Sound"]
+
 [sub_resource type="BoxShape3D" id="Mill"]
 size = Vector3(2.23, 2.5, 2.61)
 
@@ -33,3 +35,24 @@ shape = SubResource("Pit")
 
 [node name="Intake" type="Marker3D" parent="." groups=["stream_intake"]]
 position = Vector3(0, 5.04, 4.06)
+
+[node name="Buckets" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 0.45, -1)
+unit_size = 5
+volume_db = -7
+max_db = -4
+max_distance = 24
+script = ExtResource("Sound")
+recordings = Array[String](["res://assets/audio/water/paddles.ogg"])
+loop = true
+
+[node name="Axle" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 1.77, 0)
+unit_size = 4
+volume_db = -12
+max_db = -9
+max_distance = 17
+script = ExtResource("Sound")
+recordings = Array[String](["res://assets/audio/water/axle.ogg"])
+min_gap = 7
+max_gap = 16

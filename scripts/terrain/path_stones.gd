@@ -71,6 +71,19 @@ static func top_at(tree: SceneTree, point: Vector3, across: Vector3 = Vector3.ZE
 	return top
 
 
+## The bridge landings cover the gravel beneath them. Work in each ramp's
+## local space so the clearance follows its angle and width.
+static func on_landing(point: Vector3, landings: Array[Node], radius: float) -> bool:
+	for node: Node in landings:
+		var landing: CollisionShape3D = node as CollisionShape3D
+		var box: BoxShape3D = landing.shape as BoxShape3D
+		var local: Vector3 = landing.to_local(point).abs()
+		var half: Vector3 = box.size * 0.5
+		if local.y < half.y + 0.45 and local.x < half.x + radius and local.z < half.z + radius:
+			return true
+	return false
+
+
 ## Builds every stone along [param lines]. [param stone_material] draws them.
 func build(stone_material: Material, lines: Array[PathLine]) -> void:
 	_cells.clear()
@@ -246,7 +259,12 @@ func _poisson(mean: float) -> int:
 ## a MultiMesh a shape, under a node named [param title].
 func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		stone_material: Material, seed_base: int, kind: Dictionary) -> void:
-	placed[title] = spots.duplicate()
+	# Filter after all random draws, retaining the original shape index for
+	# each remaining stone. Changing a bridge must not reshuffle the trail.
+	var landings: Array[Node] = []
+	if is_inside_tree() and title != "Steps":
+		landings = get_tree().get_nodes_in_group(&"path_landing")
+	placed[title] = []
 	var group: Node3D = Node3D.new()
 	group.name = title
 	add_child(group)
@@ -254,6 +272,9 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 	for k: int in SHAPES:
 		by_shape.append([])
 	for i: int in spots.size():
+		if on_landing(spots[i].origin, landings, 0.3):
+			continue
+		placed[title].append(spots[i])
 		(by_shape[i % SHAPES] as Array).append(i)
 	for k: int in SHAPES:
 		var picked: Array = by_shape[k]
