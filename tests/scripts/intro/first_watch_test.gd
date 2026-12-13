@@ -40,6 +40,12 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(spirit.visible).is_false()
 	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 	assert_bool(world.walk.player.controls_enabled).is_true()
+	var light: EveningLight = world.get_node(^"EveningLight") as EveningLight
+	assert_bool(light.is_dusk()).is_true()
+	var seat: Sit = world.get_node(^"Finds/SunsetSit") as Sit
+	assert_str(seat.prompt()).is_empty()
+	seat.use(world.walk.player)
+	assert_bool(seat.is_sitting()).is_false()
 	var duel: Duellist = duellist_of(world.walk.player)
 	assert_bool(duel.strike()).is_false()
 	assert_bool(duel.raise_pan()).is_false()
@@ -189,6 +195,7 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
 		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+		assert_bool((world.get_node(^"EveningLight") as EveningLight).is_dusk()).is_true()
 		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)
 		world.queue_free()
 		await get_tree().process_frame

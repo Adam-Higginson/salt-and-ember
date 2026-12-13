@@ -285,8 +285,7 @@ twin: Come on, our spyglass is up past the garden. Follow me!
 @anim player Sitting_Exit
 # Stay by the bend for the first walk uphill.
 @wait 1.52
-# The film is staged in dusk and the errand starts in a paler sunset: ease the
-# light across the glide rather than letting it snap when the cutscene ends.
+# First watch keeps the same low sun when we return to play.
 @evening errand 4.0
 @home gardener
 @home fisherman

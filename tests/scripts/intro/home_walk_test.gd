@@ -424,12 +424,13 @@ func test_skipping_the_director_cut_gives_control_with_the_twin_in_view() -> voi
 	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
 	assert_bool(twin.directed).is_false()
 	assert_bool(camera.is_position_in_frustum(twin.head.global_position)).is_true()
-	# Walking forward on release should carry us past the rail towards the cottage.
+	# Walking forward on release takes us uphill after the guide.
 	var start: Vector3 = _walk.player.global_position
 	await walk(_runner, "move_up", 33)
 	await physics_ticks(_runner, 15)
 	assert_bool(_walk.player.is_on_floor()).is_true()
-	assert_float(_walk.player.global_position.x - start.x).is_greater(0.5)
+	assert_float(start.x - _walk.player.global_position.x).is_greater(0.5)
+	assert_float(_walk.player.global_position.z - start.z).is_greater(0.5)
 
 
 func test_the_opening_bell_sounds_once_without_finishing_the_sundown_errand() -> void:

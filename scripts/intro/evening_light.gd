@@ -194,6 +194,10 @@ static func step_for(steps_done: int) -> int:
 
 ## The step the errand is at now: how many of [member step_flags] are set.
 func errand_step() -> int:
+	# The first watch starts under the film's low sun. Rolling the sky
+	# back to the earlier errand would also put the lamps out again.
+	if Game.dialogue.is_set(&"home_first_watch"):
+		return dusk_step()
 	return step_for(_steps_done())
 
 

@@ -48,7 +48,11 @@ func _resume() -> void:
 # Use the path marks in the landscape, so moving a bend moves both walks.
 func _trail() -> PackedVector3Array:
 	var points: PackedVector3Array = []
-	_append(points, ^"../../Island/Lines/Paths/JettyToSummit", 1, 4)
+	_append(points, ^"../../Island/Lines/Paths/JettyToSummit", 1, 6)
+	# Continue up the stairs before doubling back across the cottage porch.
+	# The direct line from the first landing meets a cliff below the garden.
+	points.append_array(PackedVector3Array([Vector3(19.8, 10.1, 26.2),
+			Vector3(23.7, 9.83, 28.65), Vector3(26.5, 9.83, 28.55)]))
 	_append(points, ^"../../Island/Lines/Paths/Cottage2ToCottage4")
 	_append(points, ^"../../Island/Lines/Paths/Cottage4ToSummit", 1, 6)
 	_append(points, ^"../../Island/Lines/Paths/HiveWalk", 0, 1)
@@ -71,6 +75,8 @@ func _append(points: PackedVector3Array, path: NodePath, start: int = 0, end: in
 
 
 func _lead() -> void:
+	if _walk.view_talk == HomeWalk.VIEW_TALK or _walk.view_talk == &"home_sails":
+		return
 	if _leading or _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
 			or not Game.dialogue.is_set(&"home_first_watch") \
 			or Game.dialogue.is_set(&"find_hideout_spyglass") \
