@@ -66,6 +66,32 @@ func test_the_hum_stops_before_the_ringing_and_the_bells() -> void:
 	assert_bool(ring.playing or not rings.is_empty()).is_true()
 
 
+func test_the_watch_gives_warning_then_answers_the_first_stroke() -> void:
+	Game.dialogue.set_flag(&"home_beacon_answered")
+	_start(false)
+	await physics_ticks(_runner, 3)
+	assert_bool(_beat.begin()).is_true()
+	assert_int(_beat.beat).is_equal(TheBreak.Beat.SILENT)
+	assert_bool(_beat.chain_hand.is_humming()).is_false()
+	var top: Vector3 = _beat.chain.top
+	assert_bool(await signal_within_ticks(_runner, _beat.alarm_rung, 120)).is_true()
+	await physics_ticks(_runner, 45)
+	assert_vector(_beat.chain.top).is_equal(top)
+	assert_bool(_beat.boat.controls_enabled).is_false()
+	_beat.boat.stroked.emit()
+	assert_bool(_beat.answered_stroke).is_false()
+	assert_bool(await signal_within_ticks(_runner, _beat.twin_ran, 60 * 15)).is_true()
+	await physics_ticks(_runner, 3)
+	assert_float(_beat.chain.top.y).is_less(-10.0)
+	assert_bool(_beat.oars_are_yours).is_true()
+	_beat.boat.stroked.emit()
+	assert_bool(_beat.answered_stroke).is_true()
+	var children: int = _beat.boat.get_child_count()
+	_beat.boat.stroked.emit()
+	assert_int(_beat.boat.get_child_count()).is_equal(children)
+	assert_bool(await signal_within_ticks(_runner, _beat.finished, 60 * 28)).is_true()
+
+
 func test_the_oars_come_only_after_the_chain_is_gone() -> void:
 	_start()
 	var order: Array[String] = []

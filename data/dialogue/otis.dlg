@@ -1,0 +1,18 @@
+~ start
+? home_net_clear
+-> freed
+? home_help_kit
+-> coat
+otis: Grandad says I can have the brass buttons when I'm big.
+otis: I've grown since breakfast. Could you tell him?
+-> END
+
+~ coat
+otis: We put his brother's coat up where he can see it from the boat.
+otis: Grandad's pretending to mend the same hole again.
+-> END
+
+~ freed
+otis: Mum says the crab's gone home.
+otis: Think his mum was cross?
+-> END

@@ -59,8 +59,14 @@ func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void
 	assert_bool(spirit.visible and spirit.is_humming()).is_true()
 	assert_bool(walk.conversation.is_active()).is_true()
 	assert_bool(walk.is_ready()).is_false()
+	assert_object(spirit.held).is_not_null()
+	await physics_ticks(runner, 70)
+	var hands: Vector3 = LanternSpirit.follow_spot(walk.player.global_position,
+			walk.player.facing, Vector3(0.13, 1.04, -0.52))
+	assert_float(spirit.goal_spot().distance_to(hands)).is_less(0.1)
 	walk.conversation.stop()
-	await physics_ticks(runner, 125)
+	await physics_ticks(runner, 55)
+	assert_object(spirit.held).is_null()
 	assert_bool(Game.quests.is_active(&"home_song_of_chain")).is_true()
 	var shortcut: InputEventKey = InputEventKey.new()
 	shortcut.keycode = KEY_M

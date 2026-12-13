@@ -13,11 +13,21 @@ fern: One garland left. I've done the rail, and Bea says it'll only get trodden 
 - (Maybe later) -> ordinary
 
 ~ assist
+? home_first_watch
+-> hands
 narrator: You hold the string while Fern weaves in the last of the thyme.
 set home_help_fern
 ? home_helped
 set home_welcome
 set home_helped
+-> helped
+
+~ hands
+set home_hands = 2
+-> END
+
+~ finished
+narrator: Fern lifts the garland over her head. For a moment you can smell the whole garden.
 -> helped
 
 ~ helped

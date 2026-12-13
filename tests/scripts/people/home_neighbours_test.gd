@@ -58,3 +58,45 @@ func _finish(talk: DialogueRunner) -> void:
 			break
 		talk.advance()
 	assert_bool(talk.is_active()).is_false()
+
+
+func test_six_households_have_an_exchange_in_earshot_before_supper() -> void:
+	var world: Node3D = (load(SCENE) as PackedScene).instantiate() as Node3D
+	auto_free(world)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 5)
+	var neighbours: Node = world.get_node(^"Islanders/Neighbours")
+	var chatter: Chatter = neighbours.get_node(^"PorchTalk") as Chatter
+	var picker: RemarkPicker = RemarkPicker.new()
+	picker.near = chatter.near
+	var state: DialogueState = DialogueState.new()
+	var places: Dictionary[StringName, Vector3] = {}
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		if not neighbours.get_parent().is_ancestor_of(node):
+			continue
+		var speaker: Speaker = node as Speaker
+		places[speaker.who] = speaker.global_position
+	for child: String in ["Otis", "Dot", "Ash", "Ada"]:
+		var resident: Crewmate = neighbours.get_node(child) as Crewmate
+		assert_str(resident.prompt()).is_equal("Talk to " + child)
+		_check_ground(world, resident)
+		var talk: DialogueRunner = DialogueRunner.new()
+		assert_bool(talk.start(DialogueLibrary.find(resident.talk), state)).is_true()
+		_finish(talk)
+	var hear: Array[StringName] = []
+	for remark: Remark in chatter.remarks:
+		if picker.can_say(remark, places, state, 0.0):
+			hear.append(remark.section)
+	for moment: StringName in [&"stand_still", &"buttons", &"passage", &"dumplings",
+			&"flour", &"bedtime"]:
+		assert_array(hear).contains([moment])
+
+
+func test_household_help_changes_what_you_overhear() -> void:
+	var state: DialogueState = DialogueState.new()
+	var picker: RemarkPicker = RemarkPicker.new()
+	var places: Dictionary[StringName, Vector3] = {&"ash": Vector3.ZERO, &"mara": Vector3.ONE}
+	var lines: Array[Remark] = DialogueLibrary.remarks(&"home_ambient")
+	assert_str(picker.pick(lines, places, state, 0.0).section).is_equal("bedtime")
+	state.set_flag(&"home_help_mara")
+	assert_str(picker.pick(lines, places, state, 0.0).section).is_equal("extra")

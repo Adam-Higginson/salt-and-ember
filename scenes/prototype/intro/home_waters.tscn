@@ -1204,7 +1204,7 @@ flight = NodePath("../LanternFlight")
 opening_camera = NodePath("../Rowboat/OnTheHook")
 view_camera = NodePath("../Shots/OverYourShoulder")
 film_start = NodePath("../CinematicMarks/cine_lookout")
-film_destination = NodePath("../CottageStep")
+film_destination = NodePath("../CinematicMarks/cine_path")
 film_sibling = NodePath("../Islanders/Twin/Animator")
 film_seat = NodePath("../CinematicMarks/cine_lookout_twin")
 

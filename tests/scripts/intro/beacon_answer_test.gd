@@ -33,10 +33,15 @@ func test_the_watch_ends_only_after_the_impossible_answers_and_silence() -> void
 	assert_int(answer.beat).is_equal(BeaconAnswer.Beat.WHITE)
 	answer.advance(BeaconAnswer.ECHO_AT - answer.elapsed)
 	assert_int(answer.beat).is_equal(BeaconAnswer.Beat.ECHOES)
+	var vale: FarShip = world.get_node(^"FarWorld/Ships/ShipRight") as FarShip
+	var heading: float = vale.heading_degrees
+	assert_float(vale.speed).is_zero()
 	answer.advance(BeaconAnswer.FLARE_AT - answer.elapsed)
 	assert_int(answer.beat).is_equal(BeaconAnswer.Beat.FLARE)
 	assert_bool(tending.chain_hand.is_humming()).is_true()
 	answer.advance(BeaconAnswer.SILENT_AT - answer.elapsed)
+	assert_float(vale.speed).is_greater(0.0)
+	assert_float(vale.heading_degrees).is_not_equal(heading)
 	assert_bool(tending.chain_hand.is_humming()).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_beacon_answered")).is_false()
 	assert_array(finished).is_empty()
@@ -55,6 +60,29 @@ func test_the_watch_without_the_awakened_lantern_keeps_the_original_exit() -> vo
 	assert_int(world.tending.phase).is_equal(BuoyTending.Phase.TENDED)
 	assert_bool(world.tending.chain_hand.is_humming()).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_beacon_answered")).is_false()
+
+
+func test_the_first_watch_waits_for_the_player_to_aim_and_send() -> void:
+	for flag: StringName in [&"home_first_watch", &"home_watch_agreed", &"home_reported",
+			&"home_lantern_awake", &"home_bell_song"]:
+		Game.dialogue.set_flag(flag)
+	var runner: GdUnitSceneRunner = scene_runner(SCENE)
+	var world: HomeWaters = runner.scene() as HomeWaters
+	await _tend(runner, world)
+	var tending: BuoyTending = world.tending
+	assert_int(tending.phase).is_equal(BuoyTending.Phase.SIGHTING)
+	var sight: BeaconSight = tending.get_node(^"BeaconSight") as BeaconSight
+	assert_bool(sight.aligned()).is_false()
+	assert_bool(tending.interact()).is_true()
+	assert_bool(sight.assisted).is_true()
+	Input.action_press("interact")
+	await physics_ticks(runner, 115)
+	Input.action_release("interact")
+	assert_bool(sight.aligned()).is_true()
+	assert_int(tending.phase).is_equal(BuoyTending.Phase.SIGHTING)
+	assert_bool(tending.interact()).is_true()
+	assert_int(tending.phase).is_equal(BuoyTending.Phase.ANSWERING)
+	assert_bool(tending.interact()).is_false()
 
 
 func _tend(runner: GdUnitSceneRunner, world: HomeWaters) -> void:

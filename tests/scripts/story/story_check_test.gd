@@ -341,6 +341,19 @@ heron: Hm.
 	_assert_one_error(gaze, &"mark", "no mark or person is called 'the_moon'")
 
 
+func test_watch_needs_a_performer_and_a_real_head_target() -> void:
+	var actor: StoryCheck = _check()
+	actor.check_dialogue_text(&"talk", "~ start\n@watch twim player\nheron: Hm.\n")
+	_assert_one_error(actor, &"actor", "nobody is called 'twim'")
+	var target: StoryCheck = _check()
+	target.check_dialogue_text(&"talk", "~ start\n@watch twin player 0.8 0.5\n"
+			+ "@watch twin doorway\n@watch twin heron\n@watch twin doorwya\nheron: Hm.\n")
+	_assert_one_error(target, &"mark", "@watch twin doorwya")
+	var ahead: StoryCheck = _check()
+	ahead.check_dialogue_text(&"talk", "~ start\n@watch twin ahead\nheron: Hm.\n")
+	_assert_one_error(ahead, &"mark", "@watch twin ahead")
+
+
 func test_a_mood_for_the_lantern_is_a_warning_not_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start

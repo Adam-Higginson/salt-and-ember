@@ -13,11 +13,21 @@ may: Ada wants to see them land. I can get her out here if you take the other en
 - (Maybe later) -> ordinary
 
 ~ assist
+? home_first_watch
+-> hands
 narrator: You ease the table through the door. May slips a blue tile under the short leg.
 set home_help_may
 ? home_helped
 set home_welcome
 set home_helped
+-> helped
+
+~ hands
+set home_hands = 3
+-> END
+
+~ finished
+narrator: May gives the table a shake. The blue tile holds.
 -> helped
 
 ~ helped

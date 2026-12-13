@@ -40,6 +40,13 @@ narrator: The brass is worn bright in two places, one higher than the other.
 narrator: Three sails beyond the reef. On the tallest mast, a white arch on blue.
 ? not home_notice
 narrator: Nell will know that flag. She's down at the jetty.
+-> END
+
+~ pennant
+twin: A white arch! That's the gate at the old harbour.
+twin: The Returners are taking names. If we get ours in first...
+twin: Race you to Nell! Last one down guts the fish.
+-> END
 
 ~ hideout_tin
 narrator: A biscuit tin. A gull feather, a green bead, a coin with a hole in it, a tooth. Two of everything, as near as you can tell.
@@ -55,6 +62,8 @@ narrator: Small iron lanterns, none bigger than a fist, in a row along the ledge
 narrator: There's room for one more at the end, and a clean ring in the dust where one has stood.
 
 ~ shrine_stone
+? home_bell_song
+-> old_harbour
 narrator: A chain cut down the face of the stone, link by link, and at the bottom of it a wave.
 narrator: The wave has been cut deeper than the rest. More than once, by more than one hand.
 
@@ -62,3 +71,10 @@ narrator: The wave has been cut deeper than the rest. More than once, by more th
 ~ brass_cap
 narrator: Brass, green with salt: the cap of a lantern, its ring still on.
 narrator: It is bigger than any lantern on the island.
+
+~ old_harbour
+narrator: In the sideways light a second line runs under the wave. Steps. Roofs. An arch just like the one on Vale's flag.
+lantern: Hold me a little lower.
+narrator: A path goes down from your cottage, past the jetty and all the way to the arch.
+lantern: Where's the sea?
+-> END

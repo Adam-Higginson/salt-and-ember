@@ -857,7 +857,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
 - Direct: **Live** can't know about a move that ended before you first opened **Direct** in that run.
-- Head direction requires a character model with a movable head. Check `@watch` in the running scene. A mark takes precedence over a person with the same name. End an islander’s direction with `@home` even if the camera has moved away.
+- Head direction requires a character model with a movable head. Check `@watch` in the running scene. Check For Problems flags unknown performers and targets. A mark takes precedence over a person with the same name. Use `ahead` only with `@gaze` unless you have a mark with that name. End an islander’s direction with `@home` even if the camera has moved away.
 - Faces: `@mood`, `@gaze` and `@blink` have no preview in Direct yet: see them by playing the scene or in the rehearsal room. Only blend-shape (VRoid) characters get a face by themselves; a painted face has to be given one.
 - Fourteen commands do nothing on the home island (listed under Cutscenes), and `@quest` does nothing on the ship or the cove.
 - The sunset sit plays its own tune, outside the music player: sit while a `@music` track is carrying on and you hear both.
