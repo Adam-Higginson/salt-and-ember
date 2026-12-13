@@ -4,14 +4,16 @@ extends GameTestSuite
 
 var _runner: GdUnitSceneRunner
 var _player: Player3D
-var _screen: InventoryScreen
+var _screen: PauseScreen
+var _things: InventoryScreen
 
 
 func before_test() -> void:
 	Game.pockets.reset()
 	_player = new_player_3d_on_floor()
 	var hud: Hud3D = new_hud_3d(_player)
-	_screen = hud.find_child("InventoryScreen", true, false) as InventoryScreen
+	_screen = hud.find_child("PauseScreen", true, false) as PauseScreen
+	_things = hud.find_child("InventoryScreen", true, false) as InventoryScreen
 	_runner = scene_runner(_player.get_parent())
 	await physics_ticks(_runner, 10)
 
@@ -121,15 +123,15 @@ func test_the_first_row_mirrors_the_toolbar_in_slot_order() -> void:
 	_screen.open()
 	var titles: Array[String] = []
 	for i: int in 3:
-		titles.append(_screen.get_slots()[i].note.title)
+		titles.append(_things.get_slots()[i].note.title)
 	assert_array(titles).contains_exactly(
 			["Cheap Chef's Knife", "Tomato", "Plate"])
-	assert_object(_screen.get_slots()[3].note).is_null()
+	assert_object(_things.get_slots()[3].note).is_null()
 
 
 func test_the_other_rows_are_locked() -> void:
 	_screen.open()
-	var slots: Array[InventorySlot] = _screen.get_slots()
+	var slots: Array[InventorySlot] = _things.get_slots()
 	assert_int(slots.size()).is_equal(InventoryScreen.COLUMNS * InventoryScreen.ROWS)
 	for i: int in range(InventoryScreen.COLUMNS, slots.size()):
 		assert_bool(slots[i].disabled).is_true()
@@ -139,7 +141,7 @@ func test_the_other_rows_are_locked() -> void:
 func test_the_box_you_hold_has_focus_and_no_card_shows_yet() -> void:
 	_player.toolbar.add(_piece(&"tomato"))
 	_screen.open()
-	assert_bool(_screen.get_slots()[_player.toolbar.selected_index].has_focus()).is_true()
+	assert_bool(_things.get_slots()[_player.toolbar.selected_index].has_focus()).is_true()
 	assert_object(_card().note()).is_null()
 
 
@@ -148,18 +150,18 @@ func test_picking_a_box_shows_its_card() -> void:
 	_player.toolbar.add(_piece(&"onion"))
 	await physics_ticks(_runner, 1)
 	_screen.open()
-	_screen.get_slots()[1].grab_focus()
+	_things.get_slots()[1].grab_focus()
 	assert_str(_card().note().title).is_equal("Tomato")
-	_screen.get_slots()[2].grab_focus()
+	_things.get_slots()[2].grab_focus()
 	assert_str(_card().note().title).is_equal("Onion")
 	assert_str(_card().note().lore).is_not_empty()
-	_screen.get_slots()[5].grab_focus()
+	_things.get_slots()[5].grab_focus()
 	assert_object(_card().note()).is_null()
 
 
 func test_pressing_the_box_already_held_shows_its_card() -> void:
 	_screen.open()
-	var held: InventorySlot = _screen.get_slots()[_player.toolbar.selected_index]
+	var held: InventorySlot = _things.get_slots()[_player.toolbar.selected_index]
 	held.pressed.emit()
 	assert_str(_card().note().title).is_equal("Cheap Chef's Knife")
 
@@ -239,7 +241,7 @@ func test_the_d_pad_crosses_between_the_frames_and_the_boxes() -> void:
 	_screen.open()
 	var keepsake: InventoryFrame = _frame("KeepsakeFrame")
 	var off_hand: InventoryFrame = _frame("OffHandFrame")
-	var slots: Array[InventorySlot] = _screen.get_slots()
+	var slots: Array[InventorySlot] = _things.get_slots()
 	assert_object(keepsake.find_valid_focus_neighbor(SIDE_RIGHT)).is_same(off_hand)
 	assert_object(off_hand.find_valid_focus_neighbor(SIDE_LEFT)).is_same(_frame("BootsFrame"))
 	assert_object(keepsake.find_valid_focus_neighbor(SIDE_BOTTOM)).is_same(slots[0])

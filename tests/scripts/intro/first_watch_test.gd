@@ -55,7 +55,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	await press(runner, "journal")
 	var view: BookView = BookView.find(world.walk.player)
 	assert_bool(view.is_open()).is_true()
-	var inventory: InventoryScreen = InventoryScreen.find(world.walk.player)
+	var paused: PauseScreen = PauseScreen.find(world.walk.player)
 	assert_bool(inventory.can_open()).is_false()
 	assert_str(view.reading.left_page().lines[0]).contains("Nell")
 	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
@@ -128,7 +128,7 @@ func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
 		assert_bool(view.visible).is_false()
 		assert_object(player.camera_rig.held_shot()).is_null()
 		assert_bool(player.controls_enabled).is_true()
-		assert_bool(InventoryScreen.find(player).can_open()).is_true()
+		assert_bool(PauseScreen.find(player).can_open()).is_true()
 		world.queue_free()
 		await get_tree().process_frame
 	Game.set_look(original)

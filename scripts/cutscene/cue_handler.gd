@@ -74,7 +74,9 @@ func pause(seconds: float, held: int) -> void:
 	var left: float = seconds
 	while left > 0.0 and is_holding(held) and is_inside_tree():
 		await get_tree().physics_frame
-		left -= get_physics_process_delta_time()
+		# physics_frame still fires while the game is paused.
+		if not get_tree().paused:
+			left -= get_physics_process_delta_time()
 
 
 ## The [Marker3D] in [param group] named for [param marker_name]: the

@@ -1,0 +1,260 @@
+class_name PauseScreen
+extends CanvasLayer
+## The paused screen: your things ([InventoryScreen]) on one page and the
+## ship's business ([PauseSystemPage]) on the other. It owns the pause, the
+## mouse, the paging and when it may open.
+##
+## Your things need a player who is free to act. The ship's business opens
+## anywhere, conversations and cutscenes included, so nobody is ever trapped.
+## [member Player3D] is optional: a scene with no player (the Grave) still
+## gets the ship's business.
+
+signal opened
+signal closed
+
+enum Page { THINGS, SHIP }
+
+## The group the screen is in, so others can find it.
+const GROUP: StringName = &"pause_screen"
+
+## The page on show.
+var page: Page = Page.THINGS
+## Changes the scene, given its path. Tests swap it for a recorder.
+var changer: Callable = Callable()
+## Leaves the game. Tests swap it for a recorder.
+var quitter: Callable = Callable()
+
+var _player: Player3D = null
+## Whether your things could be opened when the screen was.
+var _things_allowed: bool = false
+var _leaving_to_title: bool = false
+## Start is down in a cutscene: it opens on release, unless it was held long
+## enough to skip.
+var _tap_waiting: bool = false
+var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+var _focus_before: Control = null
+## The frame it opened on: the press that opened it mustn't close it.
+var _opened_frame: int = -1
+
+@onready var _inventory: InventoryScreen = %InventoryScreen
+@onready var _system: PauseSystemPage = %SystemPage
+@onready var _things_tab: Button = %ThingsTab
+@onready var _ship_tab: Button = %ShipTab
+@onready var _confirm: ConfirmPanel = %ConfirmPanel
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	hide()
+	_things_tab.pressed.connect(show_page.bind(Page.THINGS))
+	_ship_tab.pressed.connect(show_page.bind(Page.SHIP))
+	_system.title_requested.connect(_ask_to_leave.bind(true))
+	_system.desktop_requested.connect(_ask_to_leave.bind(false))
+	_confirm.confirmed.connect(_leave)
+	_confirm.cancelled.connect(_on_stayed)
+
+
+## Reads [param player]'s things for page one, with pictures from
+## [param icons].
+func setup(player: Player3D, icons: ItemIcons) -> void:
+	_player = player
+	_inventory.setup(player, icons)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _confirm.is_open():
+		return
+	if _tap_waiting and event.is_action_released(&"inventory"):
+		_tap_waiting = false
+		get_viewport().set_input_as_handled()
+		open(Page.THINGS if can_open() else Page.SHIP)
+	elif visible:
+		_input_while_open(event)
+	else:
+		_input_while_closed(event)
+
+
+func _exit_tree() -> void:
+	# Never leave the game paused behind a screen that's gone.
+	if visible:
+		get_tree().paused = false
+
+
+## The world's pause screen, looked for from [param from], or null if there's
+## none.
+static func find(from: Node) -> PauseScreen:
+	if from == null or not from.is_inside_tree():
+		return null
+	return from.get_tree().get_first_node_in_group(GROUP) as PauseScreen
+
+
+## Whether [param event] is a press the screen will act on, so that nothing
+## else should (Esc also frees the mouse).
+static func claims(from: Node, event: InputEvent) -> bool:
+	var screen: PauseScreen = find(from)
+	return screen != null and not screen.visible and screen._page_for(event) >= 0
+
+
+## Whether the screen may open at all: not while it's open already, while the
+## tree is paused (another panel is up, and closing this one would unpause
+## under it), or while the title is asking something.
+func can_pause() -> bool:
+	if visible or get_tree().paused:
+		return false
+	for node: Node in get_tree().get_nodes_in_group(HomeTitle.GROUP):
+		if (node as HomeTitle).is_asking():
+			return false
+	return true
+
+
+## Whether your things may be opened: not in a conversation or cutscene, over
+## a book, or while the player can't act (chopping, asleep, and so on). Also
+## the test for whether any other panel may open now.
+func can_open() -> bool:
+	if _player == null or not can_pause() or not _player.controls_enabled:
+		return false
+	var conversation: Conversation = Conversation.find(self)
+	if conversation != null and conversation.is_active():
+		return false
+	var book: BookView = BookView.find(self)
+	# Still on screen while it fades shut, and pausing then would leave it there.
+	return book == null or not book.visible
+
+
+## Shows [param wanted], pauses the game and frees the mouse, if that page may
+## be opened now.
+func open(wanted: Page = Page.THINGS) -> void:
+	var things: bool = can_open()
+	if not can_pause() or (wanted == Page.THINGS and not things):
+		return
+	_things_allowed = things
+	_tap_waiting = false
+	_opened_frame = Engine.get_process_frames()
+	_focus_before = get_viewport().gui_get_focus_owner()
+	_mouse_mode_before = Input.mouse_mode
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show()
+	_things_tab.disabled = not things
+	_turn_to(wanted)
+	opened.emit()
+
+
+func close() -> void:
+	if not visible:
+		return
+	_inventory.put_away()
+	hide()
+	get_tree().paused = false
+	Input.mouse_mode = _mouse_mode_before
+	if is_instance_valid(_focus_before) and _focus_before.is_visible_in_tree():
+		_focus_before.grab_focus()
+	closed.emit()
+
+
+func is_open() -> bool:
+	return visible
+
+
+## Turns to [param wanted], unless it's your things and they're locked.
+func show_page(wanted: Page) -> void:
+	if not visible or wanted == page or (wanted == Page.THINGS and not _things_allowed):
+		return
+	_turn_to(wanted)
+
+
+func _turn_to(wanted: Page) -> void:
+	page = wanted
+	_things_tab.set_pressed_no_signal(page == Page.THINGS)
+	_ship_tab.set_pressed_no_signal(page == Page.SHIP)
+	if page == Page.THINGS:
+		_system.hide()
+		_inventory.bring_out()
+	else:
+		_inventory.put_away()
+		_system.bring_out()
+
+
+# Which page a press would open, or -1. Esc and Start give your things if
+# they're free, and the ship's business if not. I is only for your things.
+func _page_for(event: InputEvent) -> int:
+	var pause: bool = event.is_action_pressed(&"pause")
+	if not pause and not event.is_action_pressed(&"inventory"):
+		return -1
+	if can_open():
+		return Page.THINGS
+	if (pause or not event is InputEventKey) and can_pause():
+		return Page.SHIP
+	return -1
+
+
+func _input_while_closed(event: InputEvent) -> void:
+	var wanted: int = _page_for(event)
+	if wanted < 0:
+		return
+	get_viewport().set_input_as_handled()
+	var conversation: Conversation = Conversation.find(self)
+	if conversation != null and conversation.is_cutscene() \
+			and event.is_action(Conversation.SKIP_ACTION):
+		# Holding this button skips the cutscene, so wait to see which it is.
+		_tap_waiting = true
+		if not conversation.skip_started.is_connected(_on_skip_started):
+			conversation.skip_started.connect(_on_skip_started)
+		return
+	open(wanted as Page)
+
+
+func _input_while_open(event: InputEvent) -> void:
+	# The press that opened the screen mustn't close it again.
+	if Engine.get_process_frames() == _opened_frame:
+		return
+	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"inventory") \
+			or event.is_action_pressed(&"ui_cancel"):
+		# So nothing else also reacts to this press.
+		get_viewport().set_input_as_handled()
+		close()
+	elif event.is_action_pressed(&"page_previous"):
+		get_viewport().set_input_as_handled()
+		show_page(Page.THINGS)
+	elif event.is_action_pressed(&"page_next"):
+		get_viewport().set_input_as_handled()
+		show_page(Page.SHIP)
+
+
+func _on_skip_started() -> void:
+	_tap_waiting = false
+
+
+func _ask_to_leave(to_title: bool) -> void:
+	_leaving_to_title = to_title
+	var warning: String = "You'll wake again at your last sleep in your bunk." \
+			if Boot.has_saved_voyage() \
+			else "Nothing is saved yet: sleep in your bunk to keep your voyage."
+	_confirm.ask("Quit to title?" if to_title else "Quit the game?", warning)
+
+
+# The panel unpauses on any answer, and staying means staying paused.
+func _on_stayed() -> void:
+	get_tree().paused = true
+	_system.bring_out()
+
+
+func _leave() -> void:
+	if not _leaving_to_title:
+		if quitter.is_valid():
+			quitter.call()
+		else:
+			get_tree().quit()
+		return
+	# Changing scene takes this screen out of the tree, so finish with it first.
+	var tree: SceneTree = get_tree()
+	_inventory.put_away()
+	hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if changer.is_valid():
+		changer.call(OpeningFlow.FLOW_SCENE)
+	else:
+		tree.change_scene_to_file(OpeningFlow.FLOW_SCENE)
+	# The title starts a voyage from nothing, as on a fresh run of the game.
+	Game.new_game()
+	closed.emit()

@@ -196,7 +196,7 @@ func play_once(clip: StringName) -> float:
 		return 0.0
 	_animator.play(clip, blend_seconds)
 	var length: float = _animator.get_animation(clip).length
-	get_tree().create_timer(length).timeout.connect(func() -> void: _play(blend_seconds))
+	get_tree().create_timer(length, false).timeout.connect(func() -> void: _play(blend_seconds))
 	return length
 
 
@@ -213,7 +213,7 @@ func direct(clip: StringName, mode: StringName = &"") -> bool:
 		_pose_token += 1
 		if mode == &"" or mode == &"once":
 			var token: int = _pose_token
-			get_tree().create_timer(character.clip_length(clip)).timeout.connect(func() -> void:
+			get_tree().create_timer(character.clip_length(clip), false).timeout.connect(func() -> void:
 				if token == _pose_token:
 					release_pose())
 		return character.direct(clip, mode)
@@ -232,7 +232,7 @@ func direct(clip: StringName, mode: StringName = &"") -> bool:
 	if mode == &"" or mode == &"once":
 		# Played once, then back to what they were doing.
 		var token: int = _pose_token
-		get_tree().create_timer(played.length).timeout.connect(func() -> void:
+		get_tree().create_timer(played.length, false).timeout.connect(func() -> void:
 			if token == _pose_token:
 				release_pose())
 	return true

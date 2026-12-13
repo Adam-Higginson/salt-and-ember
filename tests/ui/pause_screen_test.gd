@@ -1,0 +1,326 @@
+extends GameTestSuite
+## Tests for the pause screen (#582): the buttons that open and close it, its
+## two pages, where each may open, and leaving. Page one's contents are in
+## inventory_screen_test.gd.
+##
+## The buttons are sent as real key and pad events, so the Input Map is tested
+## too.
+
+const START: JoyButton = JOY_BUTTON_START
+
+var _runner: GdUnitSceneRunner
+var _player: Player3D
+var _conversation: Conversation
+var _screen: PauseScreen
+
+
+func before_test() -> void:
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var waits: WaitCues = WaitCues.new()
+	waits.conversation = _conversation
+	_player.get_parent().add_child(waits)
+	var hud: Hud3D = new_hud_3d(_player)
+	_screen = hud.find_child("PauseScreen", true, false) as PauseScreen
+	_runner = scene_runner(_player.get_parent())
+	await physics_ticks(_runner, 10)
+
+
+func after_test() -> void:
+	get_tree().paused = false
+	_send_button(START, false)
+	GameSettings.set_volume(1.0)
+	Game.new_game()
+
+
+# --- Opening and closing ------------------------------------------------------
+
+func test_escape_opens_your_things_and_the_same_press_does_not_close_it() -> void:
+	await _key(KEY_ESCAPE)
+	await get_tree().process_frame
+	assert_bool(_screen.is_open()).is_true()
+	assert_int(_screen.page).is_equal(PauseScreen.Page.THINGS)
+	assert_bool(get_tree().paused).is_true()
+
+
+func test_escape_closes_it_again() -> void:
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	assert_bool(_screen.is_open()).is_false()
+	assert_bool(get_tree().paused).is_false()
+
+
+func test_start_and_i_open_and_close_it() -> void:
+	await _tap_button(START)
+	assert_bool(_screen.is_open()).is_true()
+	await _tap_button(START)
+	assert_bool(_screen.is_open()).is_false()
+	await _key(KEY_I)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.THINGS)
+	await _key(KEY_I)
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_it_frees_the_mouse_and_gives_it_back() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var before: Input.MouseMode = Input.mouse_mode
+	_screen.open()
+	assert_int(Input.mouse_mode).is_equal(Input.MOUSE_MODE_VISIBLE)
+	_screen.close()
+	assert_int(Input.mouse_mode).is_equal(before)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func test_a_screen_torn_down_while_open_unpauses() -> void:
+	_screen.open()
+	_screen.get_parent().remove_child(_screen)
+	assert_bool(get_tree().paused).is_false()
+	_screen.free()
+
+
+# --- The pages ----------------------------------------------------------------
+
+func test_the_bumpers_and_q_and_e_turn_the_page() -> void:
+	_screen.open()
+	await get_tree().process_frame
+	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	await _tap_button(JOY_BUTTON_LEFT_SHOULDER)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.THINGS)
+	await _key(KEY_E)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	await _key(KEY_Q)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.THINGS)
+
+
+func test_only_the_page_on_show_is_visible() -> void:
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	assert_bool((_node("InventoryScreen") as Control).visible).is_false()
+	assert_bool((_node("SystemPage") as Control).visible).is_true()
+	assert_bool((_node("Volume") as Control).has_focus()).is_true()
+
+
+# --- Where it opens -----------------------------------------------------------
+
+func test_refuses_over_a_tree_already_paused() -> void:
+	get_tree().paused = true
+	await _key(KEY_ESCAPE)
+	await _tap_button(START)
+	assert_bool(_screen.is_open()).is_false()
+	assert_bool(get_tree().paused).is_true()
+
+
+func test_a_conversation_gets_the_ships_business_with_your_things_locked() -> void:
+	play_cutscene(_conversation, _player, "heron: Hello.")
+	await _key(KEY_ESCAPE)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	assert_bool(_screen.is_open()).is_true()
+	assert_bool((_node("ThingsTab") as Button).disabled).is_true()
+	await _key(KEY_Q)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+
+
+func test_i_does_nothing_while_your_things_are_locked() -> void:
+	play_cutscene(_conversation, _player, "heron: Hello.")
+	await _key(KEY_I)
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_a_player_who_cannot_act_still_gets_the_ships_business() -> void:
+	_player.controls_enabled = false
+	await _key(KEY_ESCAPE)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+
+
+func test_refuses_while_the_title_is_asking() -> void:
+	var title: HomeTitle = HomeTitle.new()
+	title.process_mode = Node.PROCESS_MODE_DISABLED
+	_player.get_parent().add_child(title)
+	title.phase = HomeTitle.Phase.HELD
+	await _key(KEY_ESCAPE)
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_the_escape_that_stops_chopping_does_not_open_it() -> void:
+	var counter: Counter3D = (load("res://scenes/prototype/props/counter.tscn") as PackedScene) \
+			.instantiate() as Counter3D
+	counter.start_item = Catalog.load_default().find_item(&"chopping_board")
+	_player.get_parent().add_child(counter)
+	counter.slot.get_item().contents.add_item(
+			ItemInstance.new(Catalog.load_default().find_item(&"tomato")))
+	await physics_ticks(_runner, 2)
+	var knife: HandTool = load("res://data/tools/chefs_knife.tres") as HandTool
+	assert_bool(counter.start_chopping(_player, knife)).is_true()
+	await _key(KEY_ESCAPE)
+	assert_bool(counter.is_chopping()).is_false()
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_the_escape_that_closes_a_container_does_not_open_it() -> void:
+	var panel: ContainerPanel = (load("res://ui/container_panel.tscn") as PackedScene) \
+			.instantiate() as ContainerPanel
+	_player.get_parent().add_child(panel)
+	panel.open("Fridge", StorageContents.new(Item.StorageKind.FRIDGE, 12), _player.toolbar)
+	await get_tree().process_frame
+	await _key(KEY_ESCAPE)
+	assert_bool(panel.is_open()).is_false()
+	assert_bool(_screen.is_open()).is_false()
+
+
+# --- Start in a cutscene ------------------------------------------------------
+
+func test_a_tap_of_start_in_a_cutscene_opens_on_release() -> void:
+	play_cutscene(_conversation, _player, "@wait 30\nheron: After.")
+	await physics_ticks(_runner, 2)
+	_send_button(START, true)
+	await physics_ticks(_runner, 5)
+	assert_bool(_screen.is_open()).is_false()
+	_send_button(START, false)
+	await get_tree().process_frame
+	assert_bool(_screen.is_open()).is_true()
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+
+
+func test_holding_start_still_skips_and_opens_nothing() -> void:
+	play_cutscene(_conversation, _player, "@wait 30\nheron: After.")
+	await physics_ticks(_runner, 2)
+	_send_button(START, true)
+	assert_bool(await signal_within_ticks(_runner, _conversation.skip_started, 180)).is_true()
+	_send_button(START, false)
+	await get_tree().process_frame
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_the_tap_that_closes_it_does_not_open_it_again() -> void:
+	play_cutscene(_conversation, _player, "@wait 30\nheron: After.")
+	await physics_ticks(_runner, 2)
+	await _tap_button(START)
+	await get_tree().process_frame
+	await _tap_button(START)
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_a_cutscene_stands_still_while_paused() -> void:
+	var said: Array[int] = [0]
+	_conversation.line_said.connect(func(_speaker: Person) -> void: said[0] += 1)
+	play_cutscene(_conversation, _player, "@wait 0.2\nheron: After.")
+	await _key(KEY_ESCAPE)
+	for i: int in 40:
+		await get_tree().physics_frame
+	assert_int(said[0]).is_equal(0)
+	_screen.close()
+	await physics_ticks(_runner, 30)
+	assert_int(said[0]).is_equal(1)
+
+
+func test_escape_is_not_the_any_button_a_cutscene_waits_for() -> void:
+	var said: Array[int] = [0]
+	_conversation.line_said.connect(func(_speaker: Person) -> void: said[0] += 1)
+	play_cutscene(_conversation, _player, "@wait_for any\nheron: After.")
+	await physics_ticks(_runner, 2)
+	await _key(KEY_ESCAPE)
+	assert_bool(_screen.is_open()).is_true()
+	_screen.close()
+	await physics_ticks(_runner, 5)
+	assert_int(said[0]).is_equal(0)
+
+
+# --- The ship's business ------------------------------------------------------
+
+func test_the_slider_sets_the_volume_and_the_bottom_mutes() -> void:
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	var slider: HSlider = _node("Volume") as HSlider
+	slider.value = 0.5
+	assert_float(GameSettings.volume()).is_equal_approx(0.5, 0.01)
+	slider.value = 0.0
+	assert_bool(AudioServer.is_bus_mute(GameSettings.MASTER_BUS)).is_true()
+	GameSettings.toggle_sound()
+	assert_float(GameSettings.volume()).is_equal_approx(0.5, 0.01)
+
+
+func test_quitting_asks_first_and_no_stays_paused() -> void:
+	var quits: Array[int] = [0]
+	_screen.quitter = func() -> void: quits[0] += 1
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	(_node("QuitToDesktop") as Button).pressed.emit()
+	assert_bool(_confirm().is_open()).is_true()
+	assert_int(quits[0]).is_equal(0)
+	await _key(KEY_ESCAPE)
+	assert_bool(_confirm().is_open()).is_false()
+	assert_bool(_screen.is_open()).is_true()
+	assert_bool(get_tree().paused).is_true()
+
+
+func test_yes_leaves_the_game() -> void:
+	var quits: Array[int] = [0]
+	_screen.quitter = func() -> void: quits[0] += 1
+	_screen.open()
+	(_node("QuitToDesktop") as Button).pressed.emit()
+	(_confirm().find_child("YesButton", true, false) as Button).pressed.emit()
+	assert_int(quits[0]).is_equal(1)
+
+
+func test_quitting_to_title_starts_afresh_and_unpauses() -> void:
+	var went: Array[String] = []
+	_screen.changer = func(path: String) -> void: went.append(path)
+	Game.pockets.keep(&"shell")
+	_screen.open()
+	(_node("QuitToTitle") as Button).pressed.emit()
+	(_confirm().find_child("YesButton", true, false) as Button).pressed.emit()
+	assert_array(went).contains_exactly([OpeningFlow.FLOW_SCENE])
+	assert_array(Game.pockets.keepsakes()).is_empty()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_a_screen_with_no_player_still_has_the_ships_business() -> void:
+	var bare: PauseScreen = (load("res://ui/pause_screen.tscn") as PackedScene) \
+			.instantiate() as PauseScreen
+	_screen.get_parent().remove_child(_screen)
+	_screen.free()
+	_player.get_parent().add_child(bare)
+	await _key(KEY_ESCAPE)
+	assert_int(bare.page).is_equal(PauseScreen.Page.SHIP)
+	assert_bool(bare.is_open()).is_true()
+	bare.close()
+
+
+# --- Helpers ------------------------------------------------------------------
+
+func _node(called: String) -> Node:
+	return _screen.find_child(called, true, false)
+
+
+func _confirm() -> ConfirmPanel:
+	return _node("ConfirmPanel") as ConfirmPanel
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		_send(event)
+		await get_tree().process_frame
+
+
+func _tap_button(button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		_send_button(button, down)
+		await get_tree().process_frame
+
+
+func _send_button(button: JoyButton, down: bool) -> void:
+	var event: InputEventJoypadButton = InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = down
+	_send(event)
+
+
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()

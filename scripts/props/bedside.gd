@@ -87,7 +87,7 @@ func sleep(player: Player3D) -> void:
 	if morning:
 		title = "Day %d. Morning" % time.day if time != null else "Morning"
 	await _fade.show_title(title)
-	await get_tree().create_timer(sleep_seconds).timeout
+	await get_tree().create_timer(sleep_seconds, false).timeout
 	await _fade.fade_in()
 	player.controls_enabled = true
 	_sleeping = false

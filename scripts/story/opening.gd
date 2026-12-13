@@ -153,7 +153,7 @@ func _carry_on_ashore(after_cutscene: bool) -> void:
 		await get_tree().process_frame
 	_fade.cover_now()
 	await _fade.show_title("The island")
-	await get_tree().create_timer(title_seconds).timeout
+	await get_tree().create_timer(title_seconds, false).timeout
 	_playing = false
 	went_ashore.emit()
 	if island_scene != "":
@@ -170,5 +170,5 @@ func _carry_on(saved: Dictionary, time: TimeOfDay, after_cutscene: bool) -> void
 	var morning: bool = time != null and time.is_morning()
 	var day: int = saved.get("day", 1)
 	await _fade.show_title("Day %d. %s" % [day, "Morning" if morning else "Night"])
-	await get_tree().create_timer(title_seconds).timeout
+	await get_tree().create_timer(title_seconds, false).timeout
 	await _fade.fade_in()

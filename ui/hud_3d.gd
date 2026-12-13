@@ -23,7 +23,7 @@ var _conversation: Conversation = null
 @onready var _dialogue_box: DialogueBox = %DialogueBox
 @onready var _dialogue_sounds: DialogueSounds = %DialogueSounds
 @onready var _book_view: BookView = %BookView
-@onready var _inventory: InventoryScreen = %InventoryScreen
+@onready var _pause: PauseScreen = %PauseScreen
 
 
 func _ready() -> void:
@@ -35,13 +35,13 @@ func _ready() -> void:
 	_action_prompt.setup(player)
 	_hearts.setup(player)
 	_hurt_overlay.setup(player)
-	_inventory.setup(player, _toolbar.icons())
-	# Nothing of the HUD over the inventory screen. It pauses the tree, so
+	_pause.setup(player, _toolbar.icons())
+	# Nothing of the HUD over the pause screen. It pauses the tree, so
 	# these can't wait for _process.
-	_inventory.opened.connect(func() -> void:
+	_pause.opened.connect(func() -> void:
 		_refresh_play_parts()
 		_hearts.modulate.a = 0.0)
-	_inventory.closed.connect(func() -> void:
+	_pause.closed.connect(func() -> void:
 		_refresh_play_parts()
 		_hearts.modulate.a = 1.0)
 	# The lantern lights up when a memory comes back.
@@ -67,7 +67,7 @@ func shows_play_parts() -> bool:
 ## conversation or cutscene, nor while a book is open (#206).
 func wants_play_parts() -> bool:
 	var talking: bool = _conversation != null and _conversation.is_active()
-	return not talking and not _book_view.is_open() and not _inventory.is_open()
+	return not talking and not _book_view.is_open() and not _pause.is_open()
 
 
 # Gives the world's conversation (if it has one) the box to speak through,

@@ -30,6 +30,9 @@ signal started
 ## Where it's up to.
 enum Phase { OFF, HELD, CHOOSING, PULLING_BACK, DONE }
 
+## The group the title is in.
+const GROUP: StringName = &"home_title"
+
 ## Whether this scene opens on the title.
 @export var enabled: bool = false
 ## The boat you row: held still until the title is done.
@@ -126,6 +129,7 @@ var _pull_from_fov: float = 40.0
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if lettering != null:
 		lettering.visible = false
 	if enabled:
@@ -165,6 +169,11 @@ static func is_any_button(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		return (event as InputEventMouseButton).pressed
 	return false
+
+
+## Whether it's waiting on you: for a button, or for who you are.
+func is_asking() -> bool:
+	return phase == Phase.HELD or phase == Phase.CHOOSING
 
 
 ## Whether the title is showing and holding the boat and your sibling.
