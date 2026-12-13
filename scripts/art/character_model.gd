@@ -666,7 +666,7 @@ func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> vo
 		layer.sample(&"recoil", 0.0, layer.recoil)
 	elif player.is_dodging():
 		if _hop_side != 0.0:
-			layer.sample(&"hop", 0.0, absf(layer.hop))
+			layer.sample(&"hop", 0.0, layer.hop)
 		else:
 			layer.sample(&"roll", player.dodge_progress())
 	elif in_air and pose == Pose.JUMP:
@@ -2365,7 +2365,10 @@ class PlayablePosture extends SkeletonModifier3D:
 				continue
 			var offset: Quaternion = clip.rotation_track_interpolate(track, clampf(phase, 0.0, 1.0))
 			var previous: Quaternion = _target.get(index, Quaternion.IDENTITY)
-			_target[index] = previous * Quaternion.IDENTITY.slerp(offset, weight)
+			# A negative weight mirrors a turn or hop. Keep both arms open for balance.
+			if weight < 0.0 and joint in ["Chest", "Neck"]:
+				offset = Quaternion(offset.x, -offset.y, -offset.z, offset.w)
+			_target[index] = previous * Quaternion.IDENTITY.slerp(offset, absf(weight))
 
 	func blend_motion(delta: float) -> void:
 		var blend: float = 1.0 - exp(-36.0 * delta)

@@ -855,6 +855,29 @@ func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> voi
 						.is_less(0.001)
 
 
+func test_sidehops_mirror_the_chest_but_keep_the_arms_open() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	var chest: int = rig.add_bone("Chest")
+	var arm: int = rig.add_bone("LeftUpperArm")
+	var layer: CharacterModel.PlayablePosture = CharacterModel.PlayablePosture.new()
+	rig.add_child(layer)
+	layer.sample(&"hop", 0.0, 1.0)
+	layer.blend_motion(0.5)
+	layer._apply_motion(rig)
+	var lean: float = rig.get_bone_pose_rotation(chest).z
+	var spread: Quaternion = rig.get_bone_pose_rotation(arm)
+	rig.reset_bone_poses()
+	layer.begin_frame()
+	layer.sample(&"hop", 0.0, -1.0)
+	layer.blend_motion(0.5)
+	layer._apply_motion(rig)
+	assert_float(absf(lean)).is_greater(0.01)
+	assert_float(rig.get_bone_pose_rotation(chest).z).is_equal_approx(-lean, 0.001)
+	assert_float(rig.get_bone_pose_rotation(arm).angle_to(spread)).is_less(0.001)
+
+
 func test_interrupting_a_strike_releases_the_layer_before_a_story_pose() -> void:
 	var rig: Skeleton3D = Skeleton3D.new()
 	auto_free(rig)
