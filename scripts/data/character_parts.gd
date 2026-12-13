@@ -25,6 +25,12 @@ extends Resource
 ## the parts above when the file is there (#172). Its clothes are
 ## [member whole_outfit]; its moves are [member whole_clips].
 @export_file("*.glb", "*.gltf") var whole: String = ""
+## Soften the shared look-around and keep the resting expression neutral.
+@export var quiet_idle: bool = false
+## Extra forward tilt in degrees to balance this body's neck over the feet.
+@export var idle_pitch: float = 0.0
+## Draw the underside of thin fabric built into the body, such as a hat brim.
+@export var two_sided_cloth: bool = false
 ## Distance in metres from the toe joint to the sole when planted. Leave at zero
 ## to estimate it from the rest bounds when the footwear has not been measured.
 @export_range(0.0, 0.2, 0.001) var sole_depth: float = 0.0

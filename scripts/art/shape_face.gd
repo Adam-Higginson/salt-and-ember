@@ -88,6 +88,15 @@ func _init() -> void:
 		weights[mood] = 0.0
 
 
+## Each neighbour starts at a different point in their first blink and glance.
+func quiet_rest(identity: int) -> void:
+	chance_seed = identity
+	smile_seconds = 0.0
+	_smile_left = 0.0
+	_next_blink = _chance.randf_range(0.3, blink_every.y)
+	_next_gaze = _chance.randf_range(0.1, 2.6)
+
+
 func _process(delta: float) -> void:
 	if model == null:
 		return
@@ -95,7 +104,7 @@ func _process(delta: float) -> void:
 	var weight: float = asked_weight
 	if mood == &"":
 		_smile_left = maxf(_smile_left - delta, 0.0)
-		if model.pose == CharacterModel.Pose.IDLE and model.hold_up <= 0.0:
+		if smile_seconds > 0.0 and model.pose == CharacterModel.Pose.IDLE and model.hold_up <= 0.0:
 			_next_smile -= delta
 			if _next_smile <= 0.0:
 				_next_smile = _chance.randf_range(smile_every.x, smile_every.y)

@@ -22,6 +22,20 @@ func test_a_cut_looks_fierce_a_dodge_startled_and_a_find_glad() -> void:
 			< ShapeFace.strength_for(CharacterModel.Pose.STRIKE, false)).is_true()
 
 
+func test_neighbours_only_smile_on_cue() -> void:
+	var face: ShapeFace = _face()
+	var body: CharacterModel = CharacterModel.new()
+	auto_free(body)
+	face.model = body
+	face.quiet_rest(42)
+	for tick: int in 180:
+		face._process(0.1)
+		assert_float(face.weights[&"fun"]).is_equal(0.0)
+	face.express(&"joy")
+	face._process(face.mood_seconds)
+	assert_float(face.weights[&"joy"]).is_equal(1.0)
+
+
 func test_a_mood_eases_in_and_the_last_one_eases_out() -> void:
 	var face: ShapeFace = _face()
 	face.advance(face.mood_seconds * 0.5, &"angry", 1.0)

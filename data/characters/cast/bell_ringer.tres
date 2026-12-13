@@ -9,9 +9,10 @@ head_from = "res://assets/third_party/quaternius_base_characters/Universal Base 
 hair = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_SimpleParted.gltf"
 eyebrows = "res://assets/third_party/quaternius_base_characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Eyebrows_Regular.gltf"
 hair_colour = Color(0.45, 0.28, 0.16, 1)
+quiet_idle = true
 whole = "res://assets/third_party/characters/bell_ringer/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
-&"Idle": "res://assets/third_party/meshy/bell_ringer/idle/animation_glb.glb",
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Talk_Passionately": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb",
 &"Talk_with_Hands_Open": "res://assets/third_party/meshy/bell_ringer/anim/animation_glb.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
@@ -42,6 +43,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Pull_Rope": "res://assets/third_party/characters/bell_ringer/clips/approved/Pull_Rope.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
+&"Idle": "Long_Breathe_and_Look_Around",
 &"Chop": "retarget_clip",
 &"R2_stroke": "Animation",
 &"Pull_Rope": "Animation"

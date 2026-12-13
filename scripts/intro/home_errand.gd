@@ -149,6 +149,10 @@ func ring_bells() -> void:
 	_bells_ringing = true
 	var ringer: Crewmate = _person(bell_ringer)
 	_islander_says(bell_ringer, &"sundown")
+	if ringer != null:
+		var animator: CrewAnimator = ringer.get_node_or_null(^"Animator") as CrewAnimator
+		if animator != null and not animator.is_directed():
+			animator.direct(&"Pull_Rope", &"once")
 	var tower: BellTower = get_tree().get_first_node_in_group(BELL_TOWER_GROUP) as BellTower
 	if tower != null:
 		tower.ring(bell_strikes)

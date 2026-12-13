@@ -548,6 +548,9 @@ func _process(delta: float) -> void:
 	var speed: float = player.travel.length() if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
 	_animator.speed_scale = walk_playback(speed, stride * _stride_scale) if pose == Pose.WALK else 1.0
+	if pose == Pose.IDLE and idle_animation == &"Idle" and _whole_parts != null \
+			and _whole_parts.quiet_idle:
+		_animator.speed_scale = 0.81 + float(_whole_parts.whole.hash() % 21) * 0.01
 
 
 # Tilt the artwork only. The collision capsule and interaction reach stay upright.
@@ -779,6 +782,9 @@ func play(next: Pose) -> void:
 	if anim == chop_animation:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	_animator.play(full, blend_seconds)
+	if anim == &"Idle" and _whole_parts != null and _whole_parts.quiet_idle:
+		var phase: float = float(_whole_parts.whole.hash() % 997) / 997.0
+		_animator.seek(phase * _animator.current_animation_length)
 
 
 ## Plays a one-off action as [param as_pose]: [param length] seconds of the
@@ -1437,6 +1443,8 @@ func _wire_face() -> void:
 	var face: ShapeFace = ShapeFace.new()
 	face.name = "Face"
 	face.model = self
+	if _whole_parts != null and _whole_parts.quiet_idle:
+		face.quiet_rest(_whole_parts.whole.hash())
 	add_child(face)
 
 
@@ -1540,6 +1548,8 @@ func _hook_whole() -> void:
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
 		mesh_node.set_instance_shader_parameter(&"surface_gloss", _whole_parts.surface_gloss)
+		if _whole_parts.two_sided_cloth:
+			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_whole_meshes.append(mesh_node)
 		# The hair's box is measured on the body; an outfit's own model has
 		# other points.
@@ -1638,6 +1648,34 @@ func _place_hands() -> void:
 				mesh_node.set_instance_shader_parameter(&"round_axis", along)
 
 
+func _quiet_stance(clip: Animation) -> void:
+	# The borrowed idle starts bent at the waist. Let each rig supply its own
+	# upright spine, keeping the clip's relaxed arms and planted feet.
+	complete_spine(clip, skeleton)
+	for track: int in clip.get_track_count():
+		var joint: String = String(clip.track_get_path(track).get_concatenated_subnames())
+		var index: int = skeleton.find_bone(joint)
+		if index < 0 or clip.track_get_key_count(track) == 0:
+			continue
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			var base: Quaternion = clip.track_get_key_value(track, 0)
+			if joint in ["Spine", "Chest", "UpperChest", "Neck", "Head"]:
+				base = skeleton.get_bone_rest(index).basis.orthonormalized().get_rotation_quaternion()
+			for key: int in clip.track_get_key_count(track):
+				var turn: Quaternion = clip.track_get_key_value(track, key)
+				var resting: Quaternion = base.slerp(turn, 0.16)
+				if joint == "Spine":
+					# Balance the forward offset of the neck over the planted heels.
+					var pitch: float = deg_to_rad(_whole_parts.idle_pitch)
+					resting = Quaternion(Vector3.RIGHT, pitch) * resting
+				clip.track_set_key_value(track, key, resting)
+		elif clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
+			var start: Vector3 = clip.track_get_key_value(track, 0)
+			for key: int in clip.track_get_key_count(track):
+				var shift: Vector3 = clip.track_get_key_value(track, key)
+				clip.track_set_key_value(track, key, start.lerp(shift, 0.16))
+
+
 # A whole character's moves: each of its clips under the name the game asks
 # for. A clip plays where the character stands (one that starts off-centre is
 # moved back), and loops unless it's a strike or a tumble.
@@ -1679,6 +1717,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			for key: int in clip.track_get_key_count(track):
 				var at: Vector3 = clip.track_get_key_value(track, key)
 				clip.track_set_key_value(track, key, at - off)
+		if parts.quiet_idle and anim_name == &"Idle":
+			_quiet_stance(clip)
 		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
 				run_animation, parry_animation, charge_animation, strike_animation,
 				&"Jump_Start", &"NinjaJump_Start", &"Roll"] or anim_name.begins_with("Sword_")):
