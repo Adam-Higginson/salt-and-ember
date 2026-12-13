@@ -93,27 +93,39 @@ func test_a_duel_lost_back_at_the_landing_with_half_your_basket() -> void:
 	assert_float(LockOn.flat_distance(player.global_position, landing.global_position)) \
 			.is_less(0.5)
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
-	# Pan, tomato, lettuce, tomato: the last two are gone, the knife is kept.
+	# The pan is on your back; of the three in slots one goes, and the knife is kept.
 	assert_object(player.toolbar.get_tool(0)).is_same(KNIFE)
 	assert_int(player.toolbar.size()).is_equal(2)
 	assert_bool(duellist_of(player).has_pan()).is_true()
+
+
+func test_a_pan_on_your_back_is_not_handed_out_twice_after_a_defeat() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(ARENA)
+	await physics_ticks(runner, 10)
+	var player: Player3D = runner.find_child("Player") as Player3D
+	var pan: ItemInstance = player.toolbar.off_hand
+
+	duellist_of(player).receive_hit(6, Vector3.ZERO)
+	await physics_ticks(runner, 2)
+
+	assert_object(player.toolbar.off_hand).is_same(pan)
+	for item: ItemInstance in player.toolbar.get_items():
+		assert_str(String(item.item.id)).is_not_equal("frying_pan")
 
 
 func test_a_pan_lost_in_defeat_is_given_back_here() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ARENA)
 	await physics_ticks(runner, 10)
 	var player: Player3D = runner.find_child("Player") as Player3D
-	# Drop everything but the pan, then pick up a tomato before it: the pan
-	# is now in the last filled slot, so it's the one a defeat takes.
-	for slot: int in range(2, Toolbar.SLOT_COUNT):
-		player.toolbar.take_item(slot)
-	var pan: ItemInstance = player.toolbar.take_item(1)
-	player.toolbar.add(ItemInstance.new(preload("res://data/items/tomato.tres")))
+	# A pan with supper in it, in the last filled slot: a defeat takes it.
+	var pan: ItemInstance = player.toolbar.take_off_hand()
+	pan.contents.add_item(ItemInstance.new(preload("res://data/items/tomato.tres")))
 	player.toolbar.add(pan)
 	player.toolbar.select(0)
 
 	duellist_of(player).receive_hit(6, Vector3.ZERO)
 	await physics_ticks(runner, 2)
 
-	assert_bool(duellist_of(player).has_pan()).is_true()
+	assert_bool(player.toolbar.get_items().has(pan)).is_false()
+	assert_object(player.toolbar.off_hand).is_not_null()
 	assert_int(player.toolbar.selected_index).is_equal(0)

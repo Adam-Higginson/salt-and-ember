@@ -105,7 +105,7 @@ func prompt(player: Player3D) -> String:
 			and player.toolbar.is_full():
 		return "Your toolbar is full"
 	if contents == null and item != null and not player.toolbar.has_item(item.id) \
-			and player.toolbar.is_full():
+			and not player.toolbar.has_room_for(ItemInstance.new(item)):
 		return "Your toolbar is full"
 	return "Open"
 

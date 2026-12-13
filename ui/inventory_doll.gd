@@ -106,6 +106,10 @@ func figure() -> CharacterModel:
 ## Hangs a copy of the player's slung pan, [param pan] on [param sling], on the
 ## figure's back, or takes it off (null). Nothing to hang it on without the art.
 func wear_pan(pan: Node3D, sling: PanSling) -> void:
+	# The screen redraws often: leave the one that's already hanging there.
+	if pan != null and is_instance_valid(_sling) and _figure != null \
+			and _sling.get_parent() == _figure.back:
+		return
 	if is_instance_valid(_sling):
 		_sling.get_parent().remove_child(_sling)
 		_sling.queue_free()

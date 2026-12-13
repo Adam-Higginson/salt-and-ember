@@ -942,3 +942,36 @@ func test_a_pan_of_food_in_your_hands_still_parries() -> void:
 
 	assert_object(player.toolbar.off_hand).is_null()
 	assert_bool(duellist_of(player).has_pan()).is_true()
+
+
+# The greybox's three homes for the pan (#561), which is all CI has.
+func test_the_pan_hangs_behind_you_leaves_to_parry_and_goes_with_the_slot() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var duellist: Duellist = duellist_of(player)
+	await physics_ticks(runner, 2)
+	assert_bool(duellist.pan_prop.visible).is_false()
+	assert_bool(duellist.sling.visible).is_false()
+
+	player.toolbar.add(ItemInstance.new(PAN))
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_object(duellist.pan_prop.get_parent()).is_same(duellist.sling)
+	assert_bool(duellist.pan_prop.visible).is_true()
+	assert_bool(duellist.sling.visible).is_true()
+
+	duellist.raise_pan()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_object(duellist.pan_prop.get_parent()).is_not_same(duellist.sling)
+	assert_bool(duellist.pan_prop.visible).is_true()
+
+	await physics_ticks(runner, 60)
+	player.toolbar.take_off_hand()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_bool(duellist.pan_prop.visible).is_false()
+	assert_bool(duellist.sling.visible).is_false()
