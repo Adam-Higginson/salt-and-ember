@@ -49,6 +49,8 @@ enum Phase {
 	ON_BUOY,
 	## Climbing back down into the boat.
 	CLIMBING_DOWN,
+	## Set the sight over the flagship and open the shutter.
+	SIGHTING,
 	## The agreed watch sends its phrase and waits for the Fleet.
 	ANSWERING,
 	## Done: back in the boat.
@@ -163,6 +165,7 @@ var _lamp_seconds: float = 0.0
 var _gift_start: float = 1.0
 var _stand: Node3D = Node3D.new()
 var _answer: BeaconAnswer
+var _sight: BeaconSight
 
 @onready var _flagship: Node3D = get_node_or_null("../FarWorld/Ships/ShipRight") as Node3D
 @onready var _sound_bed: SoundBed = get_node_or_null("../SoundBed") as SoundBed
@@ -183,6 +186,11 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if phase == Phase.SIGHTING and event is InputEventMouseMotion:
+		var motion: InputEventMouseMotion = event as InputEventMouseMotion
+		_sight.turn(motion.relative.x / maxf(_sight.size.x, 1.0))
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact") and interact():
 		get_viewport().set_input_as_handled()
 
@@ -202,6 +210,9 @@ func _physics_process(delta: float) -> void:
 		Phase.CLIMBING_DOWN:
 			_hold_boat()
 			_climb_step(delta, false)
+		Phase.SIGHTING:
+			_hold_boat()
+			_track_mast(delta)
 		Phase.ANSWERING:
 			_hold_boat()
 			if _answer.advance(delta):
@@ -224,6 +235,14 @@ func arrive() -> void:
 ## anything.
 func interact() -> bool:
 	match phase:
+		Phase.SIGHTING:
+			if _sight.aligned():
+				_sight.hide()
+				_sight.queue_free()
+				phase = Phase.ANSWERING
+			else:
+				_sight.assisted = true
+			return true
 		Phase.ALONGSIDE:
 			return tie_up()
 		Phase.ON_BUOY:
@@ -434,7 +453,14 @@ func _finish() -> void:
 		_answer.name = "BeaconAnswer"
 		add_child(_answer)
 		_answer.begin(lamp, chain_hand, _flagship, _sound_bed)
-		phase = Phase.ANSWERING
+		if Game.dialogue.is_set(&"home_first_watch"):
+			_sight = BeaconSight.new()
+			_sight.name = "BeaconSight"
+			add_child(_sight)
+			_track_mast(0.0)
+			phase = Phase.SIGHTING
+		else:
+			phase = Phase.ANSWERING
 		return
 	phase = Phase.TENDED
 	_say(SUPPER)
@@ -474,6 +500,16 @@ func _light_lamp(spot: BuoySpot) -> bool:
 	_lamp_seconds = 0.0
 	lantern.carry_to(lantern_spot, lamp)
 	return true
+
+
+func _track_mast(delta: float) -> void:
+	var view: Camera3D = get_viewport().get_camera_3d()
+	if view == null:
+		return
+	var mast: Vector3 = ReturningFleet.ANCHORAGES[&"ShipRight"]
+	if _flagship != null:
+		mast = _flagship.global_position
+	_sight.track(view.unproject_position(mast + Vector3.UP * 24.0), delta)
 
 
 func _watch_agreed() -> bool:

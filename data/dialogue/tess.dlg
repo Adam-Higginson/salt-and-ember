@@ -13,11 +13,21 @@ tess: I can pack thirty loaves before they land. It's the signing for them I'm w
 - (Maybe later) -> ordinary
 
 ~ assist
+? home_first_watch
+-> hands
 narrator: You draw two winding eels in the flour. Tess joins them to the end of her name.
 set home_help_tess
 ? home_helped
 set home_welcome
 set home_helped
+-> helped
+
+~ hands
+set home_hands = 4
+-> END
+
+~ finished
+narrator: Tess copies the two eels onto the receipt. Dot claps her floury hands.
 -> helped
 
 ~ helped

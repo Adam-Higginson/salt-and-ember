@@ -26,6 +26,12 @@ twin: Just us. We can watch them go.
 -> bowls
 
 ~ bowls
+? home_first_watch
+narrator: Reaching for the bowls, you brush Gran's music box. Something rattles inside.
+? home_first_watch
+twin: It's that little lamp. I tried to light it once. Got jam in the works.
+? home_first_watch
+twin: Hold on. Did you hear it rattle again?
 twin: I'll keep two bowls by the stove. Yours gets the crispy bits.
 ? home_reported
 twin: There they are! Quick, down to the jetty. Officer Vale's in the blue coat!

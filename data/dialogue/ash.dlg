@@ -1,0 +1,18 @@
+~ start
+? home_bell_song
+-> below
+? home_help_mara
+-> tap
+ash: Close your eyes. Put your hand flat on the shutter.
+ash: That's how I count Dad's bells, even when I'm supposed to be asleep.
+-> END
+
+~ tap
+ash: I get four. Dad says three.
+ash: He never waits long enough.
+-> END
+
+~ below
+ash: That was you up there, wasn't it?
+ash: Who was doing the other bit?
+-> END

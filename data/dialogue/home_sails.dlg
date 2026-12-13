@@ -1,5 +1,5 @@
 ~ start
 twin: You see those three sails? I've been counting them all afternoon.
-twin: Try the spyglass at our hideout. I'll save you a place at supper.
+twin: Meet me at our hideout, past the high cottage. You get first look through the glass.
 @quest start home_errand
 -> END

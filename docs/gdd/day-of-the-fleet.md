@@ -1,6 +1,6 @@
 # The day the ships came
 
-Planned replacement for the home errand. The existing evening stays playable during development. The test for the first ten minutes is whether a player can tell us who wants to leave, who wants them to stay, and why the ships matter, before meeting a single recruiter.
+A fresh game follows the Returners. Older evening saves and individual rehearsal scenes keep their original routes. The numbered scenes describe the design target. The test for the first ten minutes is whether a player can tell us who wants to leave, who wants them to stay, and why the ships matter, before meeting a single recruiter.
 
 ## Six households
 
@@ -36,6 +36,10 @@ Match the four descriptive locations to the dressing pass before placing actors.
 12. **A Little Warmth.** On the ship, finish a meal independently for the fading lantern. His response to the steam recalls the kitchen. The first lead home is a song or a taste.
 
 On a new game the music box wakes the lantern. The twin lends you a pocket flute. While exploring home, press M or click the right stick. Left, up, right, down and interact play A, C, B, G and high E. Esc or B puts it away. The lantern sings along to A, C, B at any pace. Performing that tune with Ivo at the summit advances the watch. Free play never skips the tower. The opening score plays independently.
+
+In the playable version, steady the spyglass over the white arch or use the centre assist. The twin races to the jetty cottage. Nell accepts any two of five illustrated jobs. The player ties flags, weaves thyme, moves a table, traces two letters in flour or holds the shutters. Reporting back closes the jobs. After supper a short skippable shot brings Vale and Orrin alongside.
+
+At the beacon, centre the brass sight on Vale's mast with the mouse, A/D or the left stick. Hold interact for assistance and tap to send. After the flare the ships scatter and a shape crosses under the boat. Rowing calls back to the twin. Waiting still leads to the Grave. The lantern returns the player's first catch. In the galley and at the helm, the family tune and Gran's handwriting point to the first cove.
 
 ## Delivery and play checks
 

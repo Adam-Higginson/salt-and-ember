@@ -318,6 +318,14 @@ float hull_distance(vec3 world) {
 	return s * sqrt(d);
 }
 
+// Centre (world XZ), strength and clock of the thing that passes under
+// the chain. Only the surface in TheBreak ever receives this parameter.
+instance uniform vec4 undertow = vec4(0.0);
+
+float pressure_front(vec2 p) {
+	return length(vec2(max(p.x + 23.0, 0.0), p.y)) - 13.0 + max(-p.x - 23.0, 0.0) * 0.24;
+}
+
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 still = world.xz;
@@ -352,6 +360,12 @@ void vertex() {
 		}
 	}
 	// The mesh is only ever moved, never turned, so a world offset is a local one.
+	if (undertow.z > 0.0) {
+		vec2 p = world.xz - undertow.xy;
+		float front = pressure_front(p);
+		float ridge = 1.0 - smoothstep(0.0, 4.5, abs(front));
+		moved.y += undertow.z * (ridge * 0.7 - 0.14 * (1.0 - smoothstep(-7.0, 0.0, front)));
+	}
 	VERTEX += moved;
 	v_world = world + moved;
 	v_normal = normalize(cross(tangent, binormal));
@@ -731,6 +745,21 @@ void fragment() {
 		// Seen through the water, so foam and the mirrored sky hide them.
 		EMISSION += grave_color.rgb * grave_lights(v_world, CAMERA_POSITION_WORLD, TIME)
 				* grave * grave_energy * (1.0 - foam) * (1.0 - fresnel);
+	}
+	if (undertow.z > 0.0) {
+		vec2 p = v_world.xz - undertow.xy;
+		float front = pressure_front(p) + (noise - 0.5) * 2.5;
+		float shadow = undertow.z * (1.0 - smoothstep(-7.0, 0.0, front));
+		float crest_line = 1.0 - smoothstep(0.0, 2.3, abs(front));
+		float wash = crest_line * smoothstep(0.22, 0.62, noise) * undertow.z;
+		// Several pale points travel with the shadow. They blink out before the impact.
+		float row = abs(p.y) - 4.8 + 1.8 * sin(p.x * 0.18);
+		vec2 light = vec2(mod(p.x + 4.0, 8.0) - 4.0, row);
+		float glow = (1.0 - smoothstep(0.25, 1.65, length(light))) * shadow;
+		ALBEDO *= 1.0 - shadow * 0.91;
+		EMISSION *= 1.0 - shadow * 0.96;
+		EMISSION += vec3(0.16, 0.81, 0.96) * glow * (1.0 - smoothstep(3.4, 3.75, undertow.w));
+		EMISSION += foam_color.rgb * wash * 1.7;
 	}
 	ROUGHNESS = mix(roughness_water, 0.85, foam);
 	METALLIC = 0.0;

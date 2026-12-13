@@ -37,6 +37,9 @@ var lines: StringName = &""
 ## What's hidden once a keepsake is taken: the shell lying there.
 @export var taken_node: Node3D
 
+## Optional first inspection. Return true to take over until calling complete().
+var inspect_first: Callable
+
 @onready var _reach: Interactable3D = $Reach
 
 
@@ -68,6 +71,15 @@ func prompt() -> String:
 func use(player: Player3D) -> void:
 	if keepsake and is_found():
 		return
+	if not is_found() and inspect_first.is_valid() and inspect_first.call(player):
+		return
+	complete(player)
+
+
+## Finish an inspection once the player has actually found the object.
+func complete(player: Player3D, first_lines: StringName = &"") -> void:
+	if keepsake and is_found():
+		return
 	var first: bool = not is_found()
 	if first:
 		Game.dialogue.set_flag(flag())
@@ -75,7 +87,7 @@ func use(player: Player3D) -> void:
 			Game.pockets.keep(id)
 			_hide_taken()
 		found.emit(player)
-	_play(player)
+	_play(player, first_lines if first and first_lines != &"" else lines)
 
 
 func _hide_taken() -> void:
@@ -84,9 +96,9 @@ func _hide_taken() -> void:
 		taken_node.visible = false
 
 
-func _play(player: Player3D) -> void:
-	if lines == &"":
+func _play(player: Player3D, section: StringName) -> void:
+	if section == &"":
 		return
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and not conversation.is_active():
-		conversation.play(CUTSCENE, player, lines)
+		conversation.play(CUTSCENE, player, section)

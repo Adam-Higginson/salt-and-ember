@@ -99,6 +99,9 @@ lantern: Oh, don't go quiet on me. Not you.
 @look sinking_lantern worried
 @play looks_up
 @look sinking_lantern determined
+? home_first_watch
+lantern: You held your hands out for me. Remember?
+? else
 lantern: Hold on. I've still got something.
 -> reach
 
@@ -176,7 +179,13 @@ lantern: I can't hold on to it.
 @muffle on
 @look sinking_lantern tired
 @play looks_back
+? home_first_watch
+lantern: I've got the hang of up now.
+? else
 lantern: You came in after me.
+? home_first_watch
+lantern: Hold tight.
+? else
 lantern: So I'm not letting go of you, either.
 @look sinking_lantern determined
 @start lets_go

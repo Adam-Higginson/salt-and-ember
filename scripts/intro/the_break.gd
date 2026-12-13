@@ -121,6 +121,14 @@ var beat: Beat = Beat.WAITING
 ## Whether the oars have been given.
 var oars_are_yours: bool = false
 
+## The twin answers a real stroke once. Rowing never decides the outcome.
+var answered_stroke: bool = false
+
+var _passage_time: float = -1.0
+var _before_zoom: float = 0.0
+var _answer_time: float = -1.0
+var _watch: bool = false
+var _halo: MeshInstance3D
 var _tween: Tween = null
 var _home_fog: float = 0.0
 var _home_fog_color: Color = Color.WHITE
@@ -138,6 +146,7 @@ func _ready() -> void:
 		ending.visible = false
 	if twin != null:
 		twin.visible = false
+		_halo = twin.get_node_or_null(^"Lamp/Halo") as MeshInstance3D
 	if twin_lamp != null:
 		_twin_base_energy = twin_lamp.light_energy
 	if world != null and world.environment != null:
@@ -153,6 +162,7 @@ func _ready() -> void:
 		current.takeover = 0.0
 	if boat != null:
 		boat.controls_enabled = false
+		boat.stroked.connect(_on_stroked)
 	if conversation != null:
 		if dialogue_box != null:
 			conversation.box = dialogue_box
@@ -163,10 +173,22 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	RowingGreybox.centre_sea_under(sea, boat)
+	if _passage_time >= 0.0:
+		_passage_time += delta
+		_update_passage()
 	if _looking_back > 0.0:
 		_turn_towards_home(delta)
 	if twin != null and twin.visible and twin_lamp != null:
 		_twin_time += delta
+		if _answer_time >= 0.0 and _halo != null:
+			_answer_time += delta
+			var note: Vector2 = Hum.note_at(_answer_time)
+			if note.x < 0.0:
+				_halo.scale = Vector3.ONE
+				_answer_time = -1.0
+			else:
+				var pulse: float = sin(PI * note.y / Hum.LENGTHS[int(note.x)])
+				_halo.scale = Vector3.ONE * (1.0 + pulse * 1.4)
 		# A lamp swung at a run gutters a little.
 		twin_lamp.light_energy = _twin_base_energy \
 				* (0.85 + 0.15 * sin(_twin_time * 13.0) * sin(_twin_time * 5.3))
@@ -180,7 +202,10 @@ func begin() -> bool:
 	beat = Beat.HUMMING
 	if buoy_lamp != null:
 		buoy_lamp.light_up()
-	if chain_hand != null and not Game.dialogue.is_set(&"home_beacon_answered"):
+	_watch = Game.dialogue.is_set(&"home_beacon_answered")
+	if _watch:
+		stop_hum()
+	elif chain_hand != null:
 		chain_hand.start_hum()
 	if conversation == null or not conversation.play(LINES, null, DialogueTree.START):
 		push_warning("TheBreak: couldn't play '%s'" % LINES)
@@ -206,6 +231,10 @@ func ring_alarm() -> void:
 	var tower: BellTower = get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
 	if tower != null:
 		tower.ring_alarm()
+	if _watch and sea != null and boat != null and beat == Beat.RINGING:
+		_passage_time = 0.0
+		if camera != null:
+			_before_zoom = camera.distance
 	alarm_rung.emit()
 
 
@@ -290,6 +319,8 @@ func finish() -> void:
 	if beat == Beat.DONE:
 		return
 	beat = Beat.DONE
+	if _passage_time >= 0.0:
+		_clear_passage()
 	if ending != null:
 		ending.visible = true
 	finished.emit()
@@ -316,6 +347,44 @@ func _turn_towards_home(delta: float) -> void:
 	var wanted_look: float = angle_difference(boat.heading, wanted_yaw)
 	var step: float = 1.0 - exp(-delta / maxf(_looking_back * 0.25, 0.05))
 	camera.look(rad_to_deg(angle_difference(camera.look_yaw, wanted_look)) * step, 0.0)
+
+
+# A pressure ridge cuts across the water between boat and home. The
+# foremost lights die as the ridge reaches the chain, before the second ring.
+func _update_passage() -> void:
+	if _passage_time >= 5.2:
+		_clear_passage()
+		return
+	var strength: float = smoothstep(0.0, 0.6, _passage_time)
+	strength *= 1.0 - smoothstep(3.8, 5.2, _passage_time)
+	var x: float = boat.global_position.x - 57.0 + 21.0 * _passage_time
+	var z: float = boat.global_position.z + 4.0
+	# Rise above the boat just long enough to see the lights below it.
+	if camera != null:
+		var lift: float = smoothstep(0.0, 2.6, _passage_time)
+		lift *= 1.0 - smoothstep(3.3, 5.2, _passage_time)
+		camera.zoom_to(lerpf(_before_zoom, camera.zoom_max, lift))
+		camera.look(0.0, -44.0 * lift - rad_to_deg(camera.look_pitch))
+	sea.set_instance_shader_parameter(&"undertow", Vector4(x, z, strength, _passage_time))
+
+
+func _clear_passage() -> void:
+	_passage_time = -1.0
+	if camera != null:
+		camera.zoom_to(_before_zoom)
+		camera.look(0.0, -rad_to_deg(camera.look_pitch))
+	sea.set_instance_shader_parameter(&"undertow", Vector4.ZERO)
+
+
+func _on_stroked() -> void:
+	if not _watch or answered_stroke or beat != Beat.ROWING or twin == null or not twin.visible:
+		return
+	answered_stroke = true
+	_answer_time = 0.0
+	var voice: Hum = Hum.new()
+	boat.add_child(voice)
+	voice.loudness = 0.48
+	voice.hum()
 
 
 func _on_talk_ended(tree_id: StringName) -> void:
