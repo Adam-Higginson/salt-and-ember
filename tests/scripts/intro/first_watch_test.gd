@@ -70,6 +70,31 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(world.walk.player.controls_enabled).is_true()
 	await physics_ticks(runner, 40)
 	assert_bool(inventory.can_open()).is_true()
+	assert_bool(Game.home_exploration.save().is_empty()).is_false()
+	var original_mouse: Input.MouseMode = Input.mouse_mode
+	var toggle: InputEventJoypadButton = InputEventJoypadButton.new()
+	toggle.button_index = JOY_BUTTON_BACK
+	toggle.pressed = true
+	world.get_viewport().push_input(toggle)
+	assert_bool(get_tree().paused).is_true()
+	assert_bool(view.is_open()).is_false()
+	assert_bool(inventory.can_open()).is_false()
+	var close: InputEventKey = InputEventKey.new()
+	close.physical_keycode = KEY_M
+	close.pressed = true
+	world.get_viewport().push_input(close)
+	assert_bool(get_tree().paused).is_false()
+	assert_int(Input.mouse_mode).is_equal(original_mouse)
+	await get_tree().process_frame
+	world.get_viewport().push_input(close)
+	assert_bool(get_tree().paused).is_true()
+	var read: InputEventJoypadButton = InputEventJoypadButton.new()
+	read.button_index = JOY_BUTTON_Y
+	read.pressed = true
+	world.get_viewport().push_input(read)
+	assert_bool(view.is_open()).is_true()
+	assert_bool(get_tree().paused).is_false()
+	view.close()
 
 
 func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
@@ -282,7 +307,7 @@ func test_the_home_tune_wakes_a_friend_then_the_bells_release_the_boat() -> void
 	assert_object(spirit.held).is_null()
 	assert_bool(Game.quests.is_active(&"home_song_of_chain")).is_true()
 	var shortcut: InputEventKey = InputEventKey.new()
-	shortcut.keycode = KEY_M
+	shortcut.physical_keycode = KEY_P
 	shortcut.pressed = true
 	var watch: Node = world.get_node(^"Islanders/FirstWatch")
 	watch.call(&"_unhandled_input", shortcut)

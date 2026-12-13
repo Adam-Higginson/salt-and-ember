@@ -1,0 +1,117 @@
+class_name HomeChart
+extends RefCounted
+## Snapshot the world when the book opens. Coordinates belong to the
+## live scene. Two cottages may share a name without sharing a symbol.
+
+const TILT: float = 28.0 * PI / 180.0
+const LIFT: float = 0.68
+
+
+class Place:
+	var at: Vector2
+	var caption: String
+	var picture: MapLandmark.Picture
+	var illustration: Texture2D
+	var extent: float
+	var angle: float
+	var oriented: bool
+
+
+var relief: Image
+var lines: Image
+var wash: Image
+var previous: Image
+var places: Array[Place] = []
+var trees: PackedVector2Array = PackedVector2Array()
+var rocks: PackedVector2Array = PackedVector2Array()
+var position: Vector2
+var heading: float
+
+
+func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
+	position = HomeExploration.point(walk.player.global_position)
+	var aim: Vector3 = walk.player.facing
+	heading = Vector2(aim.x, aim.z * cos(TILT)).angle() + PI / 2.0
+	wash = exploration.wash()
+	previous = exploration.turn_page()
+	var root: Node = walk.get_parent()
+	var survey: HomeSurvey = walk.survey
+	if survey == null:
+		survey = HomeSurvey.new(GroundSnap.terrain_in(root.get_tree()))
+	lines = survey.lines.sheet(root)
+	places = landmarks(root, exploration)
+	relief = survey.relief()
+	_landscape(root)
+
+
+## Same orthographic projection as the mesh camera. Sample between grid
+## points so small player movements don't make the arrow jump up a step.
+func project(at: Vector2) -> Vector2:
+	return project_over(relief, at)
+
+
+static func project_over(image: Image, at: Vector2) -> Vector2:
+	var last: int = HomeExploration.SIDE - 1
+	var origin: Vector2i = Vector2i(at.floor()).clampi(0, last - 1)
+	var share: Vector2 = (at - Vector2(origin)).clampf(0, 1)
+	var top: float = lerpf(_elevation(image, origin), _elevation(image, origin + Vector2i.RIGHT),
+			share.x)
+	var bottom: float = lerpf(_elevation(image, origin + Vector2i.DOWN),
+			_elevation(image, origin + Vector2i.ONE), share.x)
+	var height: float = lerpf(top, bottom, share.y)
+	return Vector2(at.x, at.y * cos(TILT) - height * LIFT * sin(TILT))
+
+
+static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
+	var found: Array[Place] = []
+	for node: Node in root.get_tree().get_nodes_in_group(MapLandmark.GROUP):
+		var mark: MapLandmark = node as MapLandmark
+		if mark == null or not root.is_ancestor_of(mark) or not mark.available():
+			continue
+		if not exploration.knows(mark):
+			continue
+		var place: Place = Place.new()
+		place.at = HomeExploration.point(mark.global_position)
+		place.caption = mark.caption()
+		place.picture = mark.picture
+		place.illustration = mark.illustration
+		place.extent = mark.size_on_page
+		place.oriented = mark.follow_rotation
+		place.angle = -mark.global_rotation.y if mark.follow_rotation else 0.0
+		found.append(place)
+	return found
+
+
+static func _elevation(image: Image, cell: Vector2i) -> float:
+	return maxf(0.0, image.get_pixelv(cell).r * 50.0 - 4.0)
+
+
+func _landscape(root: Node) -> void:
+	var tree: SceneTree = root.get_tree()
+	for node: Node in tree.get_nodes_in_group(IslandPiece.MAP_GROUP):
+		var piece: IslandPiece = node as IslandPiece
+		if piece == null or not _known(root, piece):
+			continue
+		var at: Vector2 = HomeExploration.point(piece.global_position)
+		match piece.stand_in:
+			"standin_tree", "standin_shrub":
+				trees.append(at)
+			"standin_rock", "standin_boulder", "standin_cliff":
+				rocks.append(at)
+	for node: Node in tree.get_nodes_in_group(&"crop_field"):
+		var field: Node3D = node as Node3D
+		if field == null or not _known(root, field):
+			continue
+		var place: Place = Place.new()
+		place.at = HomeExploration.point(field.global_position)
+		place.picture = MapLandmark.Picture.GARDEN
+		place.extent = 21.0
+		place.angle = -field.global_rotation.y
+		places.push_front(place)
+
+
+func _known(root: Node, node: Node3D) -> bool:
+	if not root.is_ancestor_of(node) or not node.is_visible_in_tree() or node.is_queued_for_deletion():
+		return false
+	var cell: Vector2i = Vector2i(HomeExploration.point(node.global_position).round())
+	return HomeExploration.BOUNDS.has_point(cell) and wash.get_pixelv(cell).r > 0.5

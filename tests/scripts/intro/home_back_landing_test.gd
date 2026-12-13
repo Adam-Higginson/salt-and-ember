@@ -64,6 +64,7 @@ func test_walk_read_and_return() -> void:
 		Vector3(8, 5.45, 130.25),
 	]
 	await _follow(player, path)
+	assert_array(Game.home_exploration.save()).contains(["back_landing"])
 	var pier: Vector3 = Vector3(8, 2.35, 137.8)
 	await _follow(player, [pier, path[-1]])
 	await _follow(player, [Vector3(5.65, 5.45, 130.25)])

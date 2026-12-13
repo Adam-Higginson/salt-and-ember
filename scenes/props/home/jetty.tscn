@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="13_wood"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="14_meshy"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/meshy_prop.tres" id="306_prop"]
@@ -122,3 +124,7 @@ shape = SubResource("Bank")
 position = Vector3(0, 1.491713, 5.331571)
 rotation = Vector3(0.1853479, 0, 0)
 shape = SubResource("Verge")
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+script = ExtResource("map_landmark")
+picture = 1

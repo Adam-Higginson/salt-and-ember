@@ -15,6 +15,8 @@ extends Node3D
 ## another. Under a [code]Terrain3DObjects[/code] node a piece keeps its
 ## height over the ground when it is dragged or the ground is sculpted.
 
+## Nature that can be sketched on the map.
+const MAP_GROUP: StringName = &"island_map_piece"
 ## The group rock pieces (cliffs and boulders) are in, for whatever dresses
 ## the ground round them ([IslandGrime]'s moss).
 const ROCK_GROUP: StringName = &"island_rock"
@@ -75,6 +77,8 @@ var _is_rock: bool = false
 
 
 func _ready() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group(MAP_GROUP)
 	build()
 
 

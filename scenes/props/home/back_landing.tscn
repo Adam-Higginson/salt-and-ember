@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+
 [ext_resource type="Script" path="res://scripts/terrain/landing_rocks.gd" id="Rocks"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/keepers_stair.glb" id="Landing"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/keepers_bend.glb" id="Bend"]
@@ -537,3 +539,7 @@ shape = SubResource("Box32")
 [node name="Flight92" type="CollisionShape3D" parent="Frame"]
 transform = Transform3D(0.000000, 0.000000, -1.000000, -0.477126, 0.878835, 0.000000, 0.878835, 0.477126, 0.000000, 0.000000, -1.646672, 3.722516)
 shape = SubResource("Box33")
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+script = ExtResource("map_landmark")
+picture = 1

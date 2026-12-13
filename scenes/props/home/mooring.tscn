@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="14_meshy"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/meshy_prop.tres" id="306_prop"]
 
@@ -60,3 +62,8 @@ path = "res://assets/third_party/meshy/mooring/model/model.glb"
 surface = ExtResource("306_prop")
 fit_size = Vector3(12, 9, 12)
 stand_ins = [NodePath("../Base"), NodePath("../Post"), NodePath("../Ring")]
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+script = ExtResource("map_landmark")
+picture = 2
+display_name = "Great Chain"
