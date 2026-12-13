@@ -38,47 +38,50 @@ func test_a_new_look_eases_in_and_arrives() -> void:
 
 	await get_tree().create_timer(1.2).timeout
 	assert_float(face.eye_shape().y).is_equal_approx(1.35, 0.01)
-	var left: Node3D = face.get_node("Eyes/EyeLeft") as Node3D
-	assert_float(left.scale.y).is_equal_approx(1.35, 0.01)
+	var shape: Vector3 = _glass(face).get_shader_parameter("shape")
+	assert_float(shape.y).is_equal_approx(1.35, 0.01)
 
 
-func test_the_two_eyes_tilt_as_mirror_images() -> void:
+func test_smile_and_sleep_curve_opposite_ways() -> void:
 	var face: LanternFace = _new_face()
-	face.expression = LanternFace.Look.DETERMINED
+	face.expression = LanternFace.Look.PLEASED
 	face.snap()
-	var left: Node3D = face.get_node("Eyes/EyeLeft") as Node3D
-	var right: Node3D = face.get_node("Eyes/EyeRight") as Node3D
+	assert_float(_glass_number(face, "curve")).is_greater(0.0)
+	face.expression = LanternFace.Look.ASLEEP
+	face.snap()
+	assert_float(_glass_number(face, "curve")).is_less(0.0)
 
-	assert_float(right.rotation.z).is_equal_approx(0.5, 0.001)
-	assert_float(left.rotation.z).is_equal_approx(-0.5, 0.001)
+
+func _aperture(face: LanternFace) -> float:
+	var shape: Vector3 = _glass(face).get_shader_parameter("shape")
+	return shape.y
 
 
 func test_he_blinks_and_his_eyes_open_again() -> void:
 	var face: LanternFace = _new_face()
-	var eyes: Node3D = face.get_node("Eyes") as Node3D
 	await _frames(2)
-	assert_float(eyes.scale.y).is_equal(1.0)
+	assert_float(_aperture(face)).is_equal(1.0)
 
 	face.blink()
 	var smallest: float = 1.0
 	for i: int in 12:
 		await get_tree().process_frame
-		smallest = minf(smallest, eyes.scale.y)
+		smallest = minf(smallest, _aperture(face))
 	assert_float(smallest).is_less(0.6)
 
 	await get_tree().create_timer(0.3).timeout
-	assert_float(eyes.scale.y).is_equal(1.0)
+	assert_float(_aperture(face)).is_equal(1.0)
 
 
 func test_he_doesnt_blink_with_his_eyes_shut() -> void:
 	var face: LanternFace = _new_face()
-	var eyes: Node3D = face.get_node("Eyes") as Node3D
 	for look: LanternFace.Look in [LanternFace.Look.ASLEEP, LanternFace.Look.EFFORT]:
 		face.expression = look
 		assert_bool(face.can_blink()).is_false()
+		face.snap()
 		face.blink()
 		await _frames(4)
-		assert_float(eyes.scale.y).is_equal(1.0)
+		assert_float(_aperture(face)).is_equal_approx(face.target_shape().y, 0.001)
 	face.expression = LanternFace.Look.TIRED
 	assert_bool(face.can_blink()).is_true()
 
@@ -153,7 +156,7 @@ func test_swelling_eases_in_rather_than_jumping() -> void:
 
 func test_his_door_is_shut_until_he_opens_it_and_then_swings_wide() -> void:
 	var face: LanternFace = _new_face()
-	var door: Node3D = face.get_node("Door") as Node3D
+	var door: Node3D = face.get_node("Shell/Guardian/Door") as Node3D
 	assert_float(face.door_open()).is_equal(0.0)
 	assert_float(door.rotation.y).is_equal_approx(0.0, 0.001)
 
@@ -163,7 +166,7 @@ func test_his_door_is_shut_until_he_opens_it_and_then_swings_wide() -> void:
 	assert_float(face.door_open()).is_equal(1.0)
 	assert_float(door.rotation.y).is_equal_approx(LanternFace.DOOR_SWING, 0.001)
 	# It opens outwards, away from the flame: his front is -Z.
-	var edge: Node3D = door.get_node("Edge") as Node3D
+	var edge: Node3D = door.get_node("DoorFrame") as Node3D
 	assert_float(face.to_local(edge.global_position).z).is_less(-0.15)
 
 

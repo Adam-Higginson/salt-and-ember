@@ -6,8 +6,8 @@ extends Node3D
 ## - His [b]eyes[/b] change shape with [member expression]: round for
 ##   surprise, slanted in for determined, slanted out for worried, flat for
 ##   tired, thin lines for asleep.
-## - His [b]flame[/b], burning behind his glass like every other lantern
-##   aboard (lantern_flame.gdshader), follows [member strength] (lower, flickering harder
+## - His [b]flame[/b], burning behind his glass inside the curved panes
+##   (guardian.gdshader), follows [member strength] (lower, flickering harder
 ##   and cooling from amber to blue as he weakens), tips towards
 ##   [member lean], and stands taller or shrinks back with [member swell].
 ## - His [b]glass[/b] shows what he's been through: [member fogged],
@@ -86,7 +86,8 @@ const GLASS_WORDS: PackedStringArray = ["fogged", "clear", "streaked", "dry", "c
 const WARM: Color = Color(1.0, 0.72, 0.36)
 const COLD: Color = Color(0.42, 0.68, 1.0)
 ## How far his door swings when it's wide open, in radians.
-const DOOR_SWING: float = 1.9
+const DOOR_SWING: float = -1.9
+const BRASS: Shader = preload("res://shaders/guardian_brass.gdshader")
 
 ## What a script calls this one: [code]hook_lantern[/code]. Empty if no
 ## script directs it.
@@ -147,12 +148,29 @@ var _time: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _glass_material: ShaderMaterial = null
 
-@onready var _eyes: Node3D = $Eyes
-@onready var _eye_left: Node3D = $Eyes/EyeLeft
-@onready var _eye_right: Node3D = $Eyes/EyeRight
+var _lid: float = 1.0
+var _curve: float = 0.0
+var _last_position: Vector3
+var _drift: Vector3
+var _swing_speed: float = 0.0
+var _gaze: Vector2
+var _spark_wait: float = 1.0
+var _burst: float = 0.0
+var _blink_duration: float = 0.14
+var _previous_look: Look = Look.CALM
+
+@onready var _shell: Node3D = $Shell/Guardian
 @onready var _glass: MeshInstance3D = $Glass
-@onready var _door: Node3D = $Door
-@onready var _eye_spacing: float = absf(_eye_left.position.x)
+@onready var _door: Node3D = $Shell/Guardian/Door
+@onready var _panel: MeshInstance3D = $Shell/Guardian/Door/DoorGlass
+@onready var _bail: Node3D = $Shell/Guardian/Bail
+@onready var _embers: CPUParticles3D = $Embers
+@onready var _metal: Array[MeshInstance3D] = [
+	$Shell/Guardian/Housing, $Shell/Guardian/Bail/Handle, $Shell/Guardian/Door/DoorFrame,
+]
+@onready var _panes: Array[MeshInstance3D] = [
+	$Shell/Guardian/GlassPanel, $Shell/Guardian/GlassPanel_001, $Shell/Guardian/GlassPanel_002,
+]
 
 
 func _ready() -> void:
@@ -160,6 +178,26 @@ func _ready() -> void:
 	# His own copies, so one lantern's look never changes another's.
 	_glass_material = (_glass.material_override as ShaderMaterial).duplicate() as ShaderMaterial
 	_glass.material_override = _glass_material
+	# Keep his spirit inside when the real glass door swings outwards.
+	_glass.mesh = _panel.mesh
+	_glass.transform = _shell.transform * _door.transform
+	_glass.set_instance_shader_parameter("hinge", _door.position)
+	for pane: MeshInstance3D in _panes:
+		pane.material_override = _glass_material
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for part: MeshInstance3D in _metal:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for index: int in part.mesh.get_surface_count():
+			var source: BaseMaterial3D = part.mesh.surface_get_material(index) as BaseMaterial3D
+			var brass: ShaderMaterial = ShaderMaterial.new()
+			brass.shader = BRASS
+			brass.set_shader_parameter("pigment", source.albedo_color)
+			part.set_surface_override_material(index, brass)
+	_last_position = global_position
+	if light != null:
+		# Keep close-ups readable in dense sea fog.
+		light.light_volumetric_fog_energy = minf(light.light_volumetric_fog_energy, 0.55)
 	# Each lantern flickers its own way.
 	_glass_material.set_shader_parameter("seed", _rng.randf())
 	_blink_wait = _rng.randf_range(blink_min, blink_max)
@@ -180,12 +218,15 @@ func _process(delta: float) -> void:
 	_fog = lerpf(_fog, 1.0 if fogged else 0.0, slow)
 	_streaks = lerpf(_streaks, 1.0 if streaked else 0.0, slow)
 	_crack = move_toward(_crack, 1.0 if cracked else 0.0, delta * 1.2)
+	_curve = lerpf(_curve, _lid_curve(), blend)
+	_motion(delta, blend)
 	_blink(delta)
 	_apply()
 
 
 ## Jumps straight to the look that's asked for, with no easing.
 func snap() -> void:
+	_curve = _lid_curve()
 	_shape = target_shape()
 	_lift = target_lift()
 	_strength_now = strength
@@ -239,7 +280,8 @@ static func knows(word: String) -> bool:
 ## Blinks once, now. Nothing happens if his eyes are already shut.
 func blink() -> void:
 	if can_blink():
-		_blink_left = blink_seconds
+		_blink_duration = blink_seconds * (1.65 if expression == Look.TIRED else 1.0)
+		_blink_left = _blink_duration
 
 
 ## Whether his eyes are open enough to blink: not while asleep or squeezed shut.
@@ -261,6 +303,11 @@ func target_lift() -> float:
 ## has just changed.
 func eye_shape() -> Vector3:
 	return _shape
+
+
+## Eye height after blinking, including his current expression.
+func aperture() -> float:
+	return _shape.y * _lid
 
 
 ## The colour of his flame and light for [param how_strong] he is, 0 to 1:
@@ -298,11 +345,11 @@ func glass_state() -> Vector3:
 func _blink(delta: float) -> void:
 	if _blink_left > 0.0:
 		_blink_left -= delta
-		var t: float = clampf(_blink_left / blink_seconds, 0.0, 1.0)
+		var t: float = clampf(_blink_left / _blink_duration, 0.0, 1.0)
 		# Shut in the middle of the blink, open at either end.
-		_eyes.scale.y = maxf(absf(t * 2.0 - 1.0), 0.1)
+		_lid = maxf(absf(t * 2.0 - 1.0), 0.1)
 		return
-	_eyes.scale.y = 1.0
+	_lid = 1.0
 	if not can_blink():
 		return
 	_blink_wait -= delta
@@ -311,17 +358,66 @@ func _blink(delta: float) -> void:
 		_blink_wait = _rng.randf_range(blink_min, blink_max)
 
 
-# Puts the eased values onto the eyes, the flame, the glass and the light.
+# The curve distinguishes a smile from sleep even in silhouette.
+func _lid_curve() -> float:
+	match expression:
+		Look.PLEASED:
+			return 0.14
+		Look.ASLEEP, Look.TIRED:
+			return -0.085
+	return 0.0
+
+
+func _motion(delta: float, blend: float) -> void:
+	var travel: Vector3 = global_position - _last_position
+	_last_position = global_position
+	# A teleport or shot change must not send the handle flying.
+	var velocity: Vector3 = Vector3.ZERO
+	if delta > 0.0 and travel.length() < 0.8:
+		velocity = global_basis.orthonormalized().inverse() * travel / delta
+	_drift = _drift.lerp(velocity.limit_length(5.0), blend)
+	var step: float = minf(delta, 0.04)
+	var target: float = _drift.z * 0.065 + 0.026 * sin(_time * 2.3)
+	_swing_speed += ((target - _bail.rotation.x) * 85.0 - _swing_speed * 7.0) * step
+	_bail.rotation.x += _swing_speed * step
+	var glance: Vector2 = Vector2(-_lean_now.x, _lean_now.y) * 0.07
+	glance += Vector2(0.035 * sin(_time * 1.6), 0.035 + 0.018 * cos(_time * 1.9))
+	_gaze = _gaze.lerp(glance, blend)
+	_sparks(delta)
+
+
+func _sparks(delta: float) -> void:
+	_spark_wait -= delta
+	_burst = maxf(_burst - delta, 0.0)
+	if expression == Look.PLEASED and _previous_look != Look.PLEASED:
+		_burst = 0.52
+	elif _spark_wait <= 0.0:
+		_burst = maxf(_burst, 0.11)
+		_spark_wait = _rng.randf_range(1.7, 4.5)
+	_previous_look = expression
+	var flying: bool = _drift.length() > 1.2
+	var glowing: bool = _strength_now > 0.42 and expression not in [Look.ASLEEP, Look.WORRIED]
+	var emit: bool = glowing and is_visible_in_tree() and (flying or _burst > 0.0)
+	if emit and not _embers.emitting:
+		_embers.restart()
+	_embers.emitting = emit
+	_embers.color = flame_colour()
+
+
 func _apply() -> void:
-	for eye: Node3D in [_eye_left, _eye_right]:
-		# The left eye is the mirror image of the right.
-		var side: float = -1.0 if eye == _eye_left else 1.0
-		eye.scale = Vector3(_shape.x, _shape.y, 1.0)
-		eye.rotation.z = _shape.z * side
-		eye.position = Vector3(_eye_spacing * side, _lift, 0.0)
-	# The shader draws his flame on the panes from these.
+	var eyes: Vector3 = _shape
+	eyes.y = aperture()
+	_glass_material.set_shader_parameter("shape", eyes)
+	_glass_material.set_shader_parameter("curve", _curve)
+	_glass_material.set_shader_parameter("gaze", _gaze)
+	_glass_material.set_shader_parameter("lift", _lift * 10.0)
+	_glass_material.set_shader_parameter("opening", _door_now)
+	_panel.visible = _door_now > 0.015
+	var colour: Color = flame_colour().srgb_to_linear() * (0.3 + 0.7 * _strength_now)
+	for part: MeshInstance3D in _metal:
+		part.set_instance_shader_parameter("firelight", Vector3(colour.r, colour.g, colour.b))
 	_glass_material.set_shader_parameter("strength", _strength_now)
-	_glass_material.set_shader_parameter("lean", _lean_now)
+	_glass_material.set_shader_parameter("lean", (_lean_now - _drift * 0.065).limit_length())
 	_glass_material.set_shader_parameter("swell", _swell_now)
 	_door.rotation.y = _door_now * DOOR_SWING
 	_glass_material.set_shader_parameter("fog", _fog)
