@@ -45,7 +45,8 @@ func relief() -> Image:
 	pixels.resize(SIDE * SIDE * 2)
 	var water: PackedByteArray = PackedByteArray()
 	water.resize(SIDE * SIDE)
-	water.fill(FRINGE)
+	water.fill(3 * FRINGE)
+	# Two passes estimate distance to land. A diagonal costs about 4/3 of a step.
 	for y: int in SIDE:
 		for x: int in SIDE:
 			var i: int = y * SIDE + x
@@ -54,15 +55,23 @@ func relief() -> Image:
 			if h > 0.0:
 				water[i] = 0
 			if x > 0:
-				water[i] = mini(water[i], water[i - 1] + 1)
+				water[i] = mini(water[i], water[i - 1] + 3)
 			if y > 0:
-				water[i] = mini(water[i], water[i - SIDE] + 1)
+				water[i] = mini(water[i], water[i - SIDE] + 3)
+				if x > 0:
+					water[i] = mini(water[i], water[i - SIDE - 1] + 4)
+				if x < SIDE - 1:
+					water[i] = mini(water[i], water[i - SIDE + 1] + 4)
 	for i: int in range(water.size() - 1, -1, -1):
 		if i % SIDE < SIDE - 1:
-			water[i] = mini(water[i], water[i + 1] + 1)
+			water[i] = mini(water[i], water[i + 1] + 3)
 		if i < water.size() - SIDE:
-			water[i] = mini(water[i], water[i + SIDE] + 1)
-		pixels[i * 2 + 1] = mini(255, (FRINGE - water[i]) * 32)
+			water[i] = mini(water[i], water[i + SIDE] + 3)
+			if i % SIDE > 0:
+				water[i] = mini(water[i], water[i + SIDE - 1] + 4)
+			if i % SIDE < SIDE - 1:
+				water[i] = mini(water[i], water[i + SIDE + 1] + 4)
+		pixels[i * 2 + 1] = mini(255, (3 * FRINGE - water[i]) * 10)
 	_paint = Image.create_from_data(SIDE, SIDE, false, Image.FORMAT_RG8, pixels)
 	return _paint
 

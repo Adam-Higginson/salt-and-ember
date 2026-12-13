@@ -10,6 +10,8 @@ const TEAL: Color = Color("164745")
 const GOLD: Color = Color("efbb58")
 const HAND: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
 const TYPE: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
+const OVERVIEW: float = 1.5
+const CLOUD: Texture2D = preload("res://assets/placeholder/map/cloud.png")
 const HOUSE: Texture2D = preload("res://assets/placeholder/map/cottage.png")
 const JETTY: Texture2D = preload("res://assets/placeholder/map/jetty.png")
 const TREE: Texture2D = preload("res://assets/placeholder/map/tree.png")
@@ -18,10 +20,12 @@ const MAP_SHADER: Shader = preload("res://shaders/home_chart.gdshader")
 
 var _chart: HomeChart
 var _page: ColorRect = ColorRect.new()
+var _clouds: Control = Control.new()
+var _parted: float = 0.0
 var _ink: Control = Control.new()
 var _relief: MapRelief
 var _centre: Vector2
-var _scale: float = 6.0
+var _scale: float = 4.5
 var _previous: Input.MouseMode
 var _pad: bool
 var _can_read: bool
@@ -45,7 +49,10 @@ func _ready() -> void:
 	paper.shader = MAP_SHADER
 	_page.material = paper
 	_relief = MapRelief.new(_chart)
-	for sheet: Control in [_page, _relief, _ink]:
+	_relief.clouds_parted.connect(_part_clouds)
+	_clouds.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_clouds.draw.connect(_draw_clouds)
+	for sheet: Control in [_page, _clouds, _relief, _ink]:
 		add_child(sheet)
 		sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -85,7 +92,9 @@ func _input(event: InputEvent) -> void:
 		_scale = minf(14.0, _scale * 1.25)
 	elif event.is_action_pressed("zoom_out") or event.is_action_pressed("select_slot_previous") \
 			or event.is_action_pressed("ui_page_down"):
-		_scale = maxf(2.0, _scale / 1.25)
+		_scale = maxf(OVERVIEW, _scale / 1.25)
+		if _scale == OVERVIEW:
+			_centre = Vector2(96, 115 * cos(HomeChart.TILT))
 	elif event.is_action_pressed("ui_accept"):
 		_centre = _chart.project(_chart.position)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -112,11 +121,49 @@ func _update_page() -> void:
 	_centre.y = clampf(_centre.y, -50.0 * HomeChart.LIFT * sin(HomeChart.TILT),
 			(HomeExploration.SIDE - 1) * cos(HomeChart.TILT))
 	_relief.frame(_centre, _scale, _page.size)
+	_clouds.queue_redraw()
 	_ink.queue_redraw()
 
 
 func _screen(at: Vector2) -> Vector2:
 	return _page.size * 0.5 + (_chart.project(at) - _centre) * _scale
+
+
+func _part_clouds(amount: float) -> void:
+	_parted = amount
+	_clouds.queue_redraw()
+
+
+# Overlap the banks behind the relief so their curls never obscure a
+# discovered path. Stagger and mirror them in world space as the map pans.
+func _draw_clouds() -> void:
+	var page: Rect2 = Rect2(Vector2.ZERO, _page.size)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 563
+	for row: int in range(1, 15):
+		for column: int in 10:
+			var cell: Vector2i = Vector2i(column * 19 + (row % 2) * 9, row * 13)
+			var drift: Vector2 = Vector2(rng.randf_range(-5, 5), rng.randf_range(-3, 3))
+			var variation: float = rng.randf_range(-1, 1)
+			var width: float = rng.randf_range(42.0, 66.0)
+			if _chart.relief.get_pixelv(cell).g < 0.35:
+				continue
+			var clear: bool = _chart.wash.get_pixelv(cell).r > 0.5
+			if clear and (_parted >= 1.0 or _chart.previous.get_pixelv(cell).r > 0.5):
+				continue
+			var part: float = _parted if clear else 0.0
+			drift.x += part * variation * 15.0
+			var centre: Vector2 = _screen(Vector2(cell)) + drift * _scale
+			var extent: Vector2 = Vector2(width, width * (0.48 + variation * 0.1)) * _scale
+			var box: Rect2 = Rect2(centre - extent * 0.5, extent)
+			if not page.intersects(box):
+				continue
+			if variation < 0.0:
+				box.size.x *= -1.0
+			var shadow: Rect2 = Rect2(box.position + Vector2.DOWN * _scale * 1.4, box.size)
+			var tint: Color = Color(0.23, 0.38, 0.45, 0.23 * (1.0 - part))
+			_clouds.draw_texture_rect(CLOUD, shadow, false, tint)
+			_clouds.draw_texture_rect(CLOUD, box, false, Color(1, 1, 1, 1.0 - part))
 
 
 func _draw_map() -> void:
@@ -195,7 +242,8 @@ func _symbol(at: Vector2, place: HomeChart.Place) -> void:
 		_ink.draw_texture_rect(place.illustration, rect, false)
 	elif picture == MapLandmark.Picture.CHAIN:
 		for i: int in range(-1, 2):
-			_ink.draw_arc(Vector2(0.12, 0.12) * i * width, width * 0.12, 0, TAU, 16, INK, 1.6, true)
+			_ink.draw_arc(Vector2(0.12, 0.12) * i * width, width * 0.14, 0, TAU, 16,
+					INK, clampf(width * 0.055, 0.85, 1.6), true)
 	elif picture == MapLandmark.Picture.ENTRANCE:
 		_ink.draw_circle(Vector2.ZERO, width * 0.32, Color("907048"), true, -1, true)
 		_ink.draw_circle(Vector2.DOWN * width * 0.1, width * 0.23, INK, true, -1, true)

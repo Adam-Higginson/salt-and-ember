@@ -3,6 +3,8 @@ extends TextureRect
 ## A private camera above a terrain mesh. The viewport only redraws while
 ## the wash spreads or when the player pans, zooms or resizes the window.
 
+signal clouds_parted(amount: float)
+
 const PAINT: Shader = preload("res://shaders/map_relief.gdshader")
 const CAMERA_DISTANCE: float = 310.0
 const PIXELS_PER_UNIT: int = 3
@@ -37,7 +39,7 @@ func _init(chart: HomeChart) -> void:
 
 func _ready() -> void:
 	var spread: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	spread.tween_method(_spread, 0.0, 1.0, 0.55)
+	spread.tween_method(_spread, 0.0, 1.0, 0.95)
 
 
 ## The centre is in projected map metres. Keep the paper and the ink in
@@ -67,5 +69,6 @@ func _build_surface() -> void:
 
 
 func _spread(amount: float) -> void:
+	clouds_parted.emit(amount)
 	_material.set_shader_parameter("bloom", amount)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE

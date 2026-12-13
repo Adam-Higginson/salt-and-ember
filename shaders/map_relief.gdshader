@@ -69,13 +69,16 @@ void fragment() {
 	vec3 coast = mix(sea, vec3(1.,.967,.80), smoothstep(.052,.08,h));
 	vec3 paint = mix(coast, land, smoothstep(.08,.103,h)) + .24 * (pigment - .5);
 	float fibre = 1.0 + (pigment - .5) + fleck * .25;
-	float fresh = texture(wash, uv).r * fibre;
-	float dry = texture(old_wash, uv).r * fibre;
+	vec2 edge = (vec2(noise(p * .31), noise(p * .42 + 3.)) - .5) * cell * 1.65;
+	float fresh = texture(wash, uv + edge).r * fibre;
+	float dry = texture(old_wash, uv + edge).r * fibre;
 	float ink = smoothstep(.14, .5, max(dry, fresh - (1. - bloom) * 1.5));
 	if (any(lessThan(uv,vec2(0.))) || any(greaterThan(uv,vec2(1.)))) {
 		ink = 0.;
 	}
 	paint = clamp(paint + fleck * .045, vec3(0.), vec3(1.));
 	ALBEDO = OUTPUT_IS_SRGB ? paint : pow(paint, vec3(2.2));
-	ALPHA = ink * smoothstep(.05, .95, texture(relief, uv).g + (pigment - .5) * .32);
+	float sea_edge = smoothstep(.05, .95, texture(relief, uv).g + (pigment - .5) * .32);
+	float south = smoothstep(0., 7., (1. - uv.y) / cell.y + pigment - .5);
+	ALPHA = ink * sea_edge * max(south, smoothstep(.04, .08, h));
 }
