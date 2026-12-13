@@ -225,7 +225,7 @@ home_seconds = Vector2(8, 13)
 errand_seconds = Vector2(5, 9)
 
 [node name="AshSpot" type="Marker3D" parent="."]
-position = Vector3(22.25, 31.22, 79.35)
+position = Vector3(23.75, 31.22, 80.25)
 rotation = Vector3(0, 1, 0)
 
 [editable path="Nell"]
