@@ -9,12 +9,14 @@ script = ExtResource("2_stage")
 id = &"rescue"
 done_when = "home_net_clear"
 hint_target = &"kit"
-journal = "Help Kit at the nets by the jetty."
+objective = "Help Kit at the nets by the jetty."
+journal = "Kit's calling for help. Something's caught in the nets by the jetty.\nI'll go to her first."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_nets"
-title = "Something in the Nets"
+title = "Kit's nets"
+journal = "The crab turned blue again. The fog went straight out to sea, against the wind."
 priority = 45
 starts_when = "home_first_watch and home_watch_agreed and not home_rowed_out"
 remarks = &"home_errand"

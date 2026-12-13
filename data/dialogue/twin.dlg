@@ -180,6 +180,17 @@ twin: Ask Nell if you can do Vale's beacon test. She's by the jetty.
 -> nets
 ? home_first_watch and not home_lantern_awake
 -> box
+? home_first_watch and job_boat == 2
+-> late_boat
+-> signal
+
+~ late_boat
+twin: My boat! I thought it would be halfway to the mainland by now.
+@pay boat
+twin: Two coins. Don't spend it all at once.
+-> signal
+
+~ signal
 ? home_first_watch and not home_bell_song
 -> song
 twin: I'll be looking out for your light. Give me a wave from the boat.

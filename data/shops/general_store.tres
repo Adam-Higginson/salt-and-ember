@@ -31,7 +31,7 @@ flag = &"home_spent_coin"
 script = ExtResource("2_stock")
 item = &"loaf"
 price = 2
-stock_count = 3
+stock_count = 1
 on_bought = Array[ExtResource("4_action")]([SubResource("LoafBought"), SubResource("LoafSpent")])
 
 [sub_resource type="Resource" id="SpiceSpent"]

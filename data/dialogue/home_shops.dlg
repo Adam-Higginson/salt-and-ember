@@ -1,14 +1,11 @@
-# The general store's keeper, on the last evening at home. First drafts:
-# rewrite freely. The store's greeting (data/shops/general_store.tres): it
-# plays once, on your first visit, and then the shelves open.
-
+# Jo keeps the general store. Dot is teaching her mother Tess to sign.
 ~ start
 ? home_asked
-shopkeeper: Evening, chain-tender. Your twin was in earlier, going on about stew.
+shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
-shopkeeper: Evening, chain-tender. Closing soon, but the lamp's lit.
-shopkeeper: Mind the flour. Dot's teaching her mum to write her name in it.
-shopkeeper: Tess wants to sign the Fleet's book herself.
-shopkeeper: A crate of spice came in from the harbour today. Take a sniff if you like.
+shopkeeper: Mind your sleeve. That patch of flour's a school.
+shopkeeper: See that T? My sister's been practising her name. Dot gives her a fresh dusting every time she gets it wrong.
+shopkeeper: I used to sign for Tess. She wants to do it herself when the Fleet comes.
+shopkeeper: Here, smell this. The whole harbour smelt like that when they opened the spice crate.
 set home_spice_seen
-shopkeeper: Oil, bread, whatever you need. Nothing here costs more than a good day's crabbing.
+shopkeeper: Bread on the left. Oil's three coins, if you're saving up.

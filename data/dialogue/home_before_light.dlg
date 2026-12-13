@@ -55,7 +55,13 @@ narrator: Check the flag through the spyglass at the ridge hideout. Tell Nell at
 -> END
 
 ~ help
+? home_helped
+-> one_more
 narrator: Help two households and report back to Nell at the jetty.
+-> END
+
+~ one_more
+narrator: Help one more family, then tell Nell at the jetty.
 -> END
 
 ~ stew

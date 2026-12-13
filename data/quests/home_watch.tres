@@ -10,12 +10,14 @@ id = &"permission"
 done_when = "home_watch_agreed"
 hint_target = &"nell"
 nudge = &"nudge_permission"
-journal = "Ask Nell about the beacon test at the jetty."
+objective = "Ask Nell about the beacon test at the jetty."
+journal = "Vale wants me to light the beacon. I know the way, even in the dark.\nI'll ask Nell at the jetty if I can go."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_watch"
-title = "Too Young to Sail"
+title = "The beacon"
+journal = "Nell said yes. She'll be watching for my light."
 priority = 40
 starts_when = "home_roll_read and not home_rowed_out"
 remarks = &"home_errand"

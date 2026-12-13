@@ -31,6 +31,9 @@ var dialogue: DialogueState = null
 ## The purse. Tests set their own; otherwise [code]Game.pockets[/code].
 var pockets: Pockets = null
 
+## Optional speaker for the greeting. The counter owns the only prompt.
+var keeper: Crewmate
+
 var _reach: Interactable3D = null
 var _panel: ShopPanel = null
 var _player: Player3D = null
@@ -74,7 +77,7 @@ func visit(player: Player3D) -> bool:
 	_player = player
 	if _should_greet(conversation):
 		conversation.ended.connect(_open_after_greeting, CONNECT_ONE_SHOT)
-		if conversation.begin(shop.greeting, player):
+		if conversation.begin(shop.greeting, player, keeper):
 			_state().set_flag(Shop.met_flag(shop.id))
 			return true
 		conversation.ended.disconnect(_open_after_greeting)

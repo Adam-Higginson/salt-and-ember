@@ -7,6 +7,20 @@ const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 const ROUTE: Array[StringName] = [&"home_sail", &"home_company", &"home_errand",
 	&"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
+const WHERE: Dictionary[StringName, String] = {
+	&"home_help_kit": "Kit's by the jetty lamp.",
+	&"home_help_tess": "Tess is under the bread sign.",
+	&"home_help_fern": "Fern's by the scarecrow.",
+	&"home_help_may": "May's on Ada's porch.",
+	&"home_help_mara": "Mara lives behind the red shutters.",
+}
+const FIRST_VISIT: Dictionary[StringName, String] = {
+	&"home_help_kit": "We left a gap for Tom's coat. The wind lifted both sleeves.",
+	&"home_help_tess": "Tess signed for the bread. I could still see her name in the flour.",
+	&"home_help_fern": "I helped Fern with the garland. My hands still smell of thyme.",
+	&"home_help_may": "May and I carried the table out. Now Ada can see the ships.",
+	&"home_help_mara": "We latched the shutter. I felt a fourth knock through the wood.",
+}
 
 var _note: PanelContainer
 var _dirty: bool = true
@@ -38,7 +52,10 @@ func _process(_delta: float) -> void:
 		var heading: Label = _note.get_node(^"Lines/Title") as Label
 		var body: Label = _note.get_node(^"Lines/Next") as Label
 		heading.text = quest.title if quest != null else ""
-		body.text = Game.quests.current_stage(quest.id).journal if quest != null else ""
+		body.text = ""
+		if quest != null:
+			var stage: QuestStage = Game.quests.current_stage(quest.id)
+			body.text = stage.journal if stage.objective.is_empty() else stage.objective
 		_note.size.y = 0.0
 		_has_entry = not body.text.is_empty()
 	_note.visible = Game.dialogue.is_set(&"home_first_watch") and _walk.phase == HomeWalk.Phase.ASHORE \
@@ -59,7 +76,68 @@ static func next_quest(book: QuestBook) -> Quest:
 	return null
 
 
+## Rebuild from the same stage as the note. Only show other work the
+## player has discovered. The ship has its own book and recipes later.
+static func island_journal(book: QuestBook, state: DialogueState) -> Book:
+	var pages: Book = Book.new()
+	pages.title = "Journal"
+	var lead: Quest = next_quest(book)
+	var quests: Array[Quest] = book.all().duplicate()
+	if lead != null:
+		quests.erase(lead)
+		quests.push_front(lead)
+	for quest: Quest in quests:
+		if not String(quest.id).begins_with("home_") or not book.is_started(quest.id):
+			continue
+		# The supper quest starts in the film to initialise the island.
+		# Don't reveal it before Nell sends us home or the twin asks.
+		if quest.id == &"home_errand" and not book.is_stage_done(quest.id, &"asked") \
+				and (book.is_active(&"home_sail") or book.is_active(&"home_company")):
+			continue
+		var stage: QuestStage = book.current_stage(quest.id)
+		if quest.id == &"home_errand" and stage != null and stage.id == &"sundown" \
+				and book.is_active(&"home_chain_round"):
+			continue
+		if quest.id == &"home_company" and stage != null:
+			_write_visits(pages, quest, stage, state)
+		else:
+			_write(pages, quest.title, quest.journal if stage == null else stage.journal)
+	return pages
+
+
+static func _write(pages: Book, heading: String, words: String) -> void:
+	if words.is_empty():
+		return
+	var page: BookPage = BookPage.make(heading, words.split("\n"))
+	page.handwritten = true
+	pages.pages.append(page)
+
+
+static func _write_visits(pages: Book, quest: Quest, stage: QuestStage,
+		state: DialogueState) -> void:
+	var places: PackedStringArray = []
+	var entry: String = stage.journal
+	for flag: StringName in WHERE:
+		if not state.is_set(flag):
+			places.append(WHERE[flag])
+		elif stage.id == &"second":
+			entry = FIRST_VISIT[flag] + "\n" + entry
+	if places.is_empty():
+		entry = "That's everyone. I'll tell Nell at the jetty we're ready for supper."
+	_write(pages, quest.title, entry)
+	if state.is_set(&"home_notice") and not places.is_empty():
+		var heading: String = "Who else?" if stage.id == &"report" else "Where is everyone?"
+		_write(pages, heading, " ".join(places))
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"journal") and _walk != null and _walk.player != null \
+			and _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
+			and _walk.player.controls_enabled and Game.quests.is_started(&"home_errand"):
+		var view: BookView = BookView.find(_walk.player)
+		if view != null and view.open(island_journal(Game.quests, Game.dialogue), _walk.player):
+			get_viewport().set_input_as_handled()
+		return
 	var keyboard: bool = event is InputEventKey and (event as InputEventKey).keycode == KEY_M
 	var stick: bool = event is InputEventJoypadButton and (
 			event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK

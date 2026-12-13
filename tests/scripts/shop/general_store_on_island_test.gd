@@ -85,6 +85,18 @@ func test_you_can_walk_from_the_jetty_to_the_counter_and_it_offers_the_shelves()
 			as InteractionDetector3D
 	assert_str(detector.interact_prompt()).is_equal("Browse the shelves")
 
+	var keeper: Crewmate = _counter().keeper
+	assert_object(keeper).is_not_null()
+	assert_str(String(keeper.person.id)).is_equal("shopkeeper")
+	assert_bool(keeper.is_present()).is_true()
+	assert_float(keeper.position.z).is_between(-1.5, -0.8)
+	assert_bool(_counter().visit(player)).is_true()
+	await physics_ticks(_runner, 35)
+	var model: Node3D = keeper.get_node(^"Model") as Node3D
+	var toward: Vector3 = player.global_position - keeper.global_position
+	toward.y = 0.0
+	assert_float((-model.global_basis.z).dot(toward.normalized())).is_greater(0.95)
+
 
 # Points round the store's edge in world space, from its roof, back wall and
 # posts: the footprint, at every half metre.

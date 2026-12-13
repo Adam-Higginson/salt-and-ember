@@ -8,18 +8,21 @@
 script = ExtResource("2_stage")
 id = &"watch"
 done_when = "find_hideout_spyglass"
-journal = "Try the ridge spyglass past the high cottage."
+objective = "Try the ridge spyglass past the high cottage."
+journal = "Three sails beyond the reef. I can't see the flag from here.\nI'll try our spyglass on the ridge, past the high cottage."
 
 [sub_resource type="Resource" id="Stage_notice"]
 script = ExtResource("2_stage")
 id = &"notice"
 done_when = "home_notice"
-journal = "Tell Nell at the jetty about the flag."
+objective = "Tell Nell at the jetty about the flag."
+journal = "A white arch on blue. My twin recognised it straight away. I'll tell Nell at the jetty."
 
 [resource]
 script = ExtResource("1_quest")
 id = &"home_sail"
-title = "A Sail on the Horizon"
+title = "Three sails"
+journal = "Nell read the letter aloud. They're taking names for the crossing."
 priority = 25
 starts_when = "quest.home_errand.started"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_watch"), SubResource("Stage_notice")])
