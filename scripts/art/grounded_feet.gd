@@ -75,7 +75,9 @@ func _physics_process(delta: float) -> void:
 		var planted: float = 1.0 - smoothstep(0.035, 0.16, clearance - maxf(height, 0.0))
 		_contacts[side] = lerpf(_contacts[side], planted, step)
 		_offsets[side] = lerpf(_offsets[side], height, step)
-		_normals[side] = _normals[side].slerp(normal, step)
+		# Walkable normals always point up. Nearly parallel ones have no
+		# reliable rotation axis, so blend the directions and restore unit length.
+		_normals[side] = _normals[side].lerp(normal, step).normalized()
 	_ease = lerpf(_ease, 1.0, step)
 
 
