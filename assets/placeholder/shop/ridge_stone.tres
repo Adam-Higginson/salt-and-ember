@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dw5364u8chjui"]
+
+[ext_resource type="Shader" uid="uid://jk04xxxkie30" path="res://shaders/meshy_prop.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://dklad5rcwtx6o" path="res://assets/placeholder/shop/ridge_wall_Dry brush.png" id="Stone"]
+
+[sub_resource type="FastNoiseLite" id="Grain"]
+noise_type = 3
+frequency = 0.06
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="GrainTexture"]
+width = 256
+height = 256
+noise = SubResource("Grain")
+seamless = true
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("Stone")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/depth_scale = 0.0016
+shader_parameter/depth_steps = 12
+shader_parameter/bump_strength = 1.45
+shader_parameter/detail_noise = SubResource("GrainTexture")
+shader_parameter/detail_tile = 0.7
+shader_parameter/detail_strength = 0.12
+shader_parameter/detail_near = Vector2(3, 9)
+shader_parameter/window_glow = 0.0
+shader_parameter/window_color = Color(0.8, 0.45, 0.2, 1)
+shader_parameter/window_hot = Color(1, 0.76, 0.45, 1)
+shader_parameter/window_flicker = 0.06

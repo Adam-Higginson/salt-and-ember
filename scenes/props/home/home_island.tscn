@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/barley_field.glb" id="BarleyField"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/kitchen_field.glb" id="KitchenField"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/back_landing.tscn" id="BackLanding"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/shop/ridge_wall.glb" id="RidgeWall"]
 [ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="MeadowTrail"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/headland_hives.tscn" id="Hives"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/mill_bridge.tscn" id="Bridge"]
@@ -66,6 +67,13 @@
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="PegWood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="PegTie"]
+
+[sub_resource type="Curve3D" id="Curve3D_ShopWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 33.4, 12.97, 43.5, 0, 0, 0, 0, 0, 0, 35.5, 13, 42.8, 0, 0, 0, 0, 0, 0, 37.9, 13.32, 43.1, 0, 0, 0, 0, 0, 0, 39.08, 13.7, 44.94),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
 
 [sub_resource type="Curve3D" id="Curve3D_HiveWalk"]
 _data = {
@@ -228,9 +236,6 @@ transform = Transform3D(-11.496055, 0, 6.1394506, 0, 10.86061, 0, -6.1394506, 0,
 
 [node name="TreeWindbent_04" parent="Objects/Trees" unique_id=535786891 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-10.859332, 0, 3.5315776, 0, 9.929701, 0, -3.5315776, 0, -10.859332, -41, 23.405289, 68)
-
-[node name="TreeWindbent_05" parent="Objects/Trees" unique_id=283067366 instance=ExtResource("7_34v4g")]
-transform = Transform3D(-9.268038, 0, 4.6040406, 0, 8.998791, 0, -4.6040406, 0, -9.268038, 38, 16.216965, 47)
 
 [node name="TreeWindbent_06" parent="Objects/Trees" unique_id=1776953688 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-7.8544745, 0, 3.3354259, 0, 7.757579, 0, -3.3354259, 0, -7.8544745, -35, 13.95985, 39)
@@ -1148,6 +1153,9 @@ min_gap = 20.0
 max_gap = 45.0
 fade_after = 14.0
 
+[node name="ShopParapet" parent="." instance=ExtResource("RidgeWall")]
+position = Vector3(35, 13, 41)
+
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
 [node name="Paths" type="Node3D" parent="Lines" unique_id=1450010967]
@@ -1181,6 +1189,14 @@ seed_value = 310
 curve = SubResource("Curve3D_4qvo4")
 script = ExtResource("37_vjmqe")
 seed_value = 311
+
+[node name="ShopWalk" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_ShopWalk")
+script = ExtResource("MeadowTrail")
+width = 1.05
+bank_width = 1.5
+edge_density = 0.0
+seed_value = 424
 
 [node name="HiveWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_HiveWalk")

@@ -937,7 +937,7 @@ paint_from = 12.0
 
 [node name="GardenDrift" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("sources")]
 script = ExtResource("13_drift")
-sources = [NodePath("../Island/VillageDressing/Flowers/DaisyWest"), NodePath("../Island/VillageDressing/Flowers/FoxgloveWest"), NodePath("../Island/Objects/Trees/TwistedTree2_01"), NodePath("../Island/Objects/Trees/TreeWindbent_05"), NodePath("../Island/Objects/Trees/CommonTree5_04")]
+sources = [NodePath("../Island/VillageDressing/Flowers/DaisyWest"), NodePath("../Island/VillageDressing/Flowers/FoxgloveWest"), NodePath("../Island/Objects/Trees/TwistedTree2_01"), NodePath("../Island/Objects/Trees/CommonTree5_04")]
 
 [node name="WindStreaks" type="Node3D" parent="." unique_id=352418752 groups=["props"]]
 script = ExtResource("90_wind_streaks")
@@ -1066,7 +1066,7 @@ far = 1200.0
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
 
 [node name="GeneralStore" parent="." instance=ExtResource("448_shops")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
+transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148, 39.45, 13.84, 46.7)
 
 [node name="SideJobs" parent="." unique_id=231469989 instance=ExtResource("110_side_jobs")]
 

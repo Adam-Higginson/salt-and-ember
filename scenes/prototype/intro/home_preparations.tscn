@@ -139,15 +139,15 @@ mesh = SubResource("Latch")
 
 [node name="Tess" type="Node3D" parent="."]
 visible = false
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
+transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148, 39.45, 13.84, 46.7)
 editor_description = "Tess pins her first signed receipt to the counter and sets out the bread."
 
 [node name="Receipt" parent="Tess" instance=ExtResource("5_receipt")]
-position = Vector3(-0.96, 0.73, 0.154)
+position = Vector3(-0.96, 0.73, 0.216)
 scale = Vector3(1.65, 1.65, 1.65)
 
 [node name="BreadBoard" type="MeshInstance3D" parent="Tess"]
-position = Vector3(-0.95, 1.03, -0.23)
+position = Vector3(0.04, 1.11, -0.25)
 mesh = SubResource("Tray")
 
 [node name="Rye" type="MeshInstance3D" parent="Tess/BreadBoard"]
@@ -167,12 +167,12 @@ mesh = SubResource("Loaf")
 
 [node name="Fern" type="Node3D" parent="."]
 visible = false
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36.6, 1.6, 26.8)
+transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148, 39.45, 13.84, 46.7)
 editor_description = "The recruiting desk shares the store awning. Hang the garland between its two outer posts."
 
 [node name="Garland" parent="Fern" instance=ExtResource("2_flags")]
-start = Vector3(-2.6, 2.34, 1.1)
-end = Vector3(2.6, 2.34, 1.1)
+start = Vector3(-2.6, 2.34, 1.5)
+end = Vector3(2.6, 2.34, 1.5)
 flag_count = 15
 flag_size = 0.245
 sag = 0.39
