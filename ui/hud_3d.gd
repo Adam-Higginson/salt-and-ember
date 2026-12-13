@@ -43,7 +43,10 @@ func _ready() -> void:
 		_hearts.modulate.a = 0.0)
 	_pause.closed.connect(func() -> void:
 		_refresh_play_parts()
-		_hearts.modulate.a = 1.0)
+		# Still hidden if it was a cutscene that was paused.
+		var cutscene: bool = _conversation != null and _conversation.is_active() \
+				and _conversation.is_cutscene()
+		_hearts.modulate.a = 0.0 if cutscene else 1.0)
 	# The lantern lights up when a memory comes back.
 	_book_view.opened.connect(func(_book: Book) -> void: _refresh_play_parts())
 	_book_view.closed.connect(func(_book: Book) -> void: _refresh_play_parts())

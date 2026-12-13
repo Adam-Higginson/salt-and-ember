@@ -48,9 +48,6 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 			await fade.fade_to_white(seconds)
 		_:
 			await fade.fade_in(seconds)
-	# The fade runs on through a pause; the script waits for the game.
-	while is_inside_tree() and get_tree().paused:
-		await get_tree().process_frame
 	release(held)
 
 

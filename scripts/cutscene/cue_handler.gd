@@ -53,9 +53,17 @@ func hold() -> int:
 ## Lets the script carry on. See [method Conversation.release].
 ## A handler being torn down with its scene (Quit to title, mid-wait) says
 ## nothing: the script mustn't run on into nodes that have gone.
+## Some cues finish on things that run through a pause (the screen fade): the
+## script still waits for the game.
 func release(held: int) -> void:
-	if is_instance_valid(conversation) and is_inside_tree():
-		conversation.release(held)
+	if not is_instance_valid(conversation) or not is_inside_tree():
+		return
+	if get_tree().paused:
+		# A lambda each time, so two waiting holds don't clash, and it goes
+		# with this node if that is torn down.
+		get_tree().process_frame.connect(func() -> void: release(held), CONNECT_ONE_SHOT)
+		return
+	conversation.release(held)
 
 
 ## Whether the hold numbered [param held] is still open. False once the

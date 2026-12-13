@@ -213,6 +213,34 @@ func test_a_cutscene_stands_still_while_paused() -> void:
 	assert_int(said[0]).is_equal(1)
 
 
+func test_a_title_card_waits_for_the_pause_to_lift() -> void:
+	var fade: ScreenFade = (load("res://ui/screen_fade.tscn") as PackedScene).instantiate() \
+			as ScreenFade
+	fade.fade_seconds = 0.05
+	_player.get_parent().add_child(fade)
+	var fades: FadeCues = FadeCues.new()
+	fades.fade = fade
+	_player.get_parent().add_child(fades)
+	var said: Array[int] = [0]
+	_conversation.line_said.connect(func(_speaker: Person) -> void: said[0] += 1)
+	play_cutscene(_conversation, _player, "@title The end\nheron: After.")
+	await _key(KEY_ESCAPE)
+	await physics_ticks(_runner, 30)
+	assert_int(said[0]).is_equal(0)
+	_screen.close()
+	await physics_ticks(_runner, 10)
+	assert_int(said[0]).is_equal(1)
+
+
+func test_closing_over_a_cutscene_leaves_the_hearts_hidden() -> void:
+	play_cutscene(_conversation, _player, "@wait 30\nheron: After.")
+	var hearts: Control = _screen.get_parent().find_child("HeartsBar", true, false) as Control
+	assert_float(hearts.modulate.a).is_equal(0.0)
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
+	assert_float(hearts.modulate.a).is_equal(0.0)
+
+
 func test_the_score_holds_with_a_paused_cutscene_and_not_otherwise() -> void:
 	play_cutscene(_conversation, _player, "@wait 30\nheron: After.")
 	await _key(KEY_ESCAPE)
