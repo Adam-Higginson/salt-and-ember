@@ -60,9 +60,9 @@ script = ExtResource("2_doll")
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 10.0
-offset_top = 20.0
+offset_top = 5.0
 offset_right = 116.0
-offset_bottom = 74.0
+offset_bottom = 56.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 
@@ -70,9 +70,9 @@ script = ExtResource("3_frame")
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 10.0
-offset_top = 88.0
+offset_top = 56.0
 offset_right = 116.0
-offset_bottom = 142.0
+offset_bottom = 107.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 kind = 1
@@ -80,13 +80,24 @@ kind = 1
 [node name="KeepsakeFrame" type="Control" parent="Panel"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 224.0
-offset_top = 54.0
-offset_right = 330.0
-offset_bottom = 108.0
+offset_left = 10.0
+offset_top = 107.0
+offset_right = 116.0
+offset_bottom = 158.0
 mouse_filter = 2
 script = ExtResource("3_frame")
 kind = 2
+
+[node name="OffHandFrame" type="Control" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 224.0
+offset_top = 56.0
+offset_right = 330.0
+offset_bottom = 107.0
+mouse_filter = 2
+script = ExtResource("3_frame")
+kind = 3
 
 [node name="Purse" type="Label" parent="Panel"]
 unique_name_in_owner = true

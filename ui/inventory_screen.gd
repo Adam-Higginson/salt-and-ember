@@ -45,6 +45,7 @@ var _glow: GradientTexture2D = null
 @onready var _outfit: InventoryFrame = %OutfitFrame
 @onready var _boots: InventoryFrame = %BootsFrame
 @onready var _keepsake: InventoryFrame = %KeepsakeFrame
+@onready var _off_hand: InventoryFrame = %OffHandFrame
 @onready var _purse: Label = %Purse
 @onready var _grid: Control = %Grid
 @onready var _straps: Control = %Straps
@@ -101,6 +102,7 @@ func _refresh() -> void:
 	_refresh_worn()
 	_refresh_slots()
 	_refresh_purse()
+	_refresh_off_hand()
 
 
 func _refresh_worn() -> void:
@@ -118,6 +120,11 @@ func _refresh_worn() -> void:
 	_boots.at_sea = at_sea
 	_outfit.worn = UNDRESSED_NAME if undressed else OUTFIT_NAMES.get(outfit, OUTFIT_NAMES[&""])
 	_boots.worn = "" if undressed else BOOT_NAMES.get(outfit, BOOT_NAMES[&""])
+
+
+# The pan you parry with: today that is any pan you carry.
+func _refresh_off_hand() -> void:
+	_off_hand.worn = "Frying pan" if _player.toolbar.has_item(Duellist.PAN_ID) else ""
 
 
 func _refresh_slots() -> void:
