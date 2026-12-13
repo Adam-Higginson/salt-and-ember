@@ -72,6 +72,7 @@ OPTIONS = {
     "beard_drop": (1, 0.015, 0.1),
     "move": (3, -0.05, 0.05),
     "neck": (1, 0.0, 0.15),
+    "high_collar": (1, 1, 1),
     "native_neck": (1, 0.005, 0.045),
     "bare_scalp": (1, 1, 1),
     "neck_join": (1, 0.002, 0.05),
@@ -148,6 +149,8 @@ def recipe_problems(recipe, name, files=True):
         problems.append("native_neck and neck_join are different fittings, choose one")
     if "beard_mouth" in options and not ("native_neck" in options and "beard_drop" in options):
         problems.append("beard_mouth requires native_neck and beard_drop")
+    if "high_collar" in options and ("native_neck" not in options or "beard_drop" in options):
+        problems.append("high_collar needs an exposed native_neck without beard_drop")
     if "bare_scalp" in options and "native_neck" not in options:
         problems.append("bare_scalp requires native_neck")
     for key, value in options.items():

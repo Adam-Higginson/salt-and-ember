@@ -39,6 +39,11 @@ class FaceBounds(unittest.TestCase):
         self.assertTrue(self.problems(beard_mouth=[0.076, 0, 0.018], **fit))
         self.assertIn("0.076,0.034,0.018", character.flags_of(dict(beard_mouth=mouth)))
 
+    def test_high_collars_require_the_neck_outline(self):
+        self.assertEqual([], self.problems(native_neck=0.012, high_collar=1))
+        self.assertTrue(self.problems(high_collar=1))
+        self.assertTrue(self.problems(native_neck=0.012, beard_drop=0.054, high_collar=1))
+
     def test_native_neck_is_an_alternative_to_the_tapered_neck(self):
         self.assertEqual([], self.problems(native_neck=0.021))
         self.assertEqual([], self.problems(native_neck=0.021, bare_scalp=1))

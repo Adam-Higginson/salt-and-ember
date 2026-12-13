@@ -70,6 +70,7 @@ BEARD_MOUTH = tuple(float(v) for v in option("--beard_mouth", "").split(",") if 
 BEARD_DROP = float(option("--beard_drop", "0"))
 FIT = float(option("--fit", "1.0"))
 MOVE = Vector([float(c) for c in option("--move", "0,0,0").split(",")])
+HIGH_COLLAR = bool(float(option("--high_collar", "0")))
 NATIVE_NECK = float(option("--native_neck", "0"))
 BARE_SCALP = bool(float(option("--bare_scalp", "0")))
 NECK_JOIN = float(option("--neck_join", "0"))
@@ -760,8 +761,23 @@ if NATIVE_NECK:
         elif (not BEARDED and head_z - 0.015 < p.z < m_mid.z - 0.04
               and abs(p.x - axis.x) < 0.065 and p.y < axis.y - radius):
             skin.add(i)
-        if BARE_SCALP and p.z > m_mid.z - 0.016 and abs(p.x - m_mid.x) < 0.091 and p.y < m_mid.y + 0.23:
-            if skin_paint(*paint_of(bm.faces[i])) or abs(p.x - m_mid.x) < 0.082:
+        if bridge and HIGH_COLLAR and section < p.z < head_z + 0.04:
+            # Scarves and upturned collars climb past the throat. Their dye
+            # differs from the cheek even on shaded triangles.
+            dye = paint_of(bm.faces[i])
+            hue = dye / max(np.linalg.norm(dye), 1e-5)
+            # Grey stubble can match the coat. Keep the projecting front
+            # of the old jaw inside the cut even when it is discoloured.
+            jaw = (abs(p.x - axis.x) < 0.068 and p.y < axis.y - radius * 1.25
+                   and p.z > head_z - 0.025)
+            if not jaw and np.linalg.norm(hue - skin_hue) > 0.14:
+                skin.discard(i)
+        if BARE_SCALP and p.z > m_mid.z - 0.016 and abs(p.x - m_mid.x) < 0.092 and p.y < m_mid.y + 0.23:
+            # The crown itself is skin, so the usual comparison with the
+            # hair sample misclassifies the temples on a bald head.
+            pigment = paint_of(bm.faces[i])
+            hue = pigment / max(np.linalg.norm(pigment), 1e-5)
+            if abs(p.x - m_mid.x) < 0.082 or np.linalg.norm(hue - skin_hue) < 0.107:
                 skin.add(i)
     if len(samples) >= 6:
         # Blend the lit throat into the cheek without baking in chin shadow.
@@ -850,8 +866,9 @@ if NATIVE_NECK and bridge:
     groups = m_body.vertex_groups
     inverse = world.inverted()
     rim = [(at[v.index].copy(), list(v[deform].items())) for v in ring]
-    paint = min((f for f in bm.faces if abs(mids[f.index].z - section) < 0.02
-                 and (mids[f.index] - centre).length < 0.105),
+    paint = min((f for f in bm.faces if (abs(mids[f.index].z - section) < 0.02
+                 and (mids[f.index] - centre).length < 0.105)
+                 or (HIGH_COLLAR and f.index in skin and abs(mids[f.index].z - m_mid.z) < 0.035)),
                 key=lambda f: np.linalg.norm(paint_of(f) - SKIN_REF))
     swatch = sum((loop[uv0].uv for loop in paint.loops), Vector((0, 0))) / len(paint.loops)
     lower = ring
@@ -866,7 +883,8 @@ if NATIVE_NECK and bridge:
             # The jaw end closes inside the skull, while the base follows
             # each person's own neck width, including asymmetry.
             size = radius * (0.82 - 0.38 * smooth(0.43, 1.0, t))
-            offset = d.lerp(d.normalized() * size, smooth(0, 0.46, t))
+            transition = 0.28 if HIGH_COLLAR else 0.46
+            offset = d.lerp(d.normalized() * size, smooth(0, transition, t))
             axis = throat_axis(z)
             v = bm.verts.new(inverse @ Vector((axis.x + offset.x, axis.y + offset.y, z)))
             for idx, w in weights:
@@ -902,16 +920,9 @@ elif NATIVE_NECK:
         axis = throat_axis(p.z)
         delta = p - axis
         distance = math.hypot(delta.x, delta.y)
-        front = not BEARDED and abs(delta.x) < 0.062 and delta.y < 0
-        if distance > radius * 1.3 and (p.z < neck_z + 0.018 or not front):
+        if distance > radius * 1.3 or distance < 0.001:
             continue
-        if (distance > radius * 1.65 and not front) or distance < 0.001:
-            continue
-        # Turn the underside of the old chin upwards inside the new jaw.
-        # The front of a low chin can hang well below the head pivot.
         z = p.z
-        if front:
-            z += 0.038 * smooth(radius, radius + 0.048, -delta.y) * smooth(neck_z, head_z - 0.012, z)
         influence = smooth(neck_z, head_z, z)
         target = radius * (1.0 - 0.37 * smooth(head_z - 0.004, high + 0.026, z))
         scale_xy = 1 + influence * (target / distance - 1)
@@ -1378,11 +1389,11 @@ if BARE_SCALP:
         for v in layers[-1]:
             side = abs(v.co.x - m_mid.x)
             depth = v.co.y - front_now
-            cover = smooth(0.068, 0.092, side) * smooth(0.056, 0.092, depth)
-            cover *= 1.0 - smooth(eyes_now - 0.006, eyes_now + 0.018, v.co.z)
+            cover = smooth(0.071, 0.095, side) * smooth(0.064, 0.087, depth)
+            cover *= 1.0 - smooth(eyes_now + 0.003, eyes_now + 0.028, v.co.z)
             if cover > 0:
                 for layer in layers:
-                    layer[v.index].co.x *= 1.0 - 0.21 * cover
+                    layer[v.index].co.x *= 1.0 - 0.27 * cover
 for v in face.data.vertices:
     covered_here = under_hair(v.co, eyes_now, front_now)
     if covered_here <= 0.0:
@@ -1447,19 +1458,19 @@ if BEARD_MOUTH:
         p = world @ v.co
         # Keep the mass of the beard under the chin, clear of the lips.
         # Move its outer volume too so the paint does not run into the opening.
-        fullness = smooth(0.025, 0.075, m_mid.y - p.y) * smooth(0.01, 0.05, lip_z - p.z)
+        fullness = smooth(0.014, 0.068, m_mid.y - p.y) * smooth(0.008, 0.047, lip_z - p.z)
         fullness *= smooth(neck_z, head_z + 0.05, p.z)
         if fullness > 0.0:
-            p.y += 0.035 * fullness
-            p.z += 0.011 * fullness
+            p.y += 0.044 * fullness
+            p.z += 0.015 * fullness
             v.co = inv_body @ p
         r = lip_radius(p)
-        if r > 2.35 or p.y >= m_mid.y + 0.015:
+        if r > 2.8 or p.y >= m_mid.y + 0.015:
             continue
         hit = cheek.ray_cast(Vector((p.x, -1, p.z)), Vector((0, 1, 0)))[0]
         if hit is None:
             continue
-        roll = smooth(0.94, 2.35, r)
+        roll = smooth(1.0, 2.8, r)
         p.y = roll * p.y + (1 - roll) * (hit.y + 0.002)
         v.co = inv_body @ p
     body.normal_update()
@@ -1542,7 +1553,7 @@ def paint_lines(obj, word):
         brows += [(line[0:3], 0.085 * e * BROWS), (line[2:4], 0.07 * e * BROWS), (line[3:5], 0.045 * e * BROWS)]
     brow_paint = np.array(BROW_PAINT if BROW_PAINT else [c * 0.85 for c in HAIR_PAINT], dtype=np.float32)
     if BARE_SCALP:
-        rise = 0.67 * eye_x_now
+        rise = 0.685 * eye_x_now
     if BARE_SCALP and np.mean(brow_paint) >= np.mean(SKIN_REF) * 0.8:
         # A bald crown can be misidentified as a sample of eyebrow hair.
         brow_paint = SKIN_REF * 0.42
