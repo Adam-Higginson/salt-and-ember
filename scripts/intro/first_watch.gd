@@ -22,9 +22,12 @@ const FIRST_VISIT: Dictionary[StringName, String] = {
 	&"home_help_mara": "We latched the shutter. I felt a fourth knock through the wood.",
 }
 
+var _away: Dictionary[Crewmate, bool] = {}
+var _filming: bool = false
 var _note: PanelContainer
 var _dirty: bool = true
-var _has_entry: bool = false
+var _remaining: float = 0.0
+var _objective: String = ""
 
 @onready var _walk: HomeWalk = get_node_or_null("../../Walk") as HomeWalk
 @onready var _box: MusicBox = $"../MusicBox"
@@ -38,29 +41,70 @@ func _ready() -> void:
 		_note = NOTE.instantiate() as PanelContainer
 		_walk.hud.add_child(_note)
 	_walk.came_ashore.connect(_restore)
+	if _walk.conversation != null:
+		_walk.conversation.started.connect(_start_film)
+		_walk.conversation.ended.connect(_end_film)
 	_box.home_tune_played.connect(_sing_along)
 	Game.dialogue.restored.connect(_restore)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 
 
-func _process(_delta: float) -> void:
+func _start_film(tree_id: StringName) -> void:
+	if tree_id != HomeWalk.OPENING_FILM:
+		return
+	_filming = true
+	Chatter.hush_all(get_tree())
+	for node: Node in get_parent().find_children("*", "Crewmate", true, false):
+		var neighbour: Crewmate = node as Crewmate
+		if neighbour == _twin or not neighbour.is_present():
+			continue
+		_away[neighbour] = neighbour.head.muted
+		neighbour.head.muted = true
+		neighbour.set_present(false)
+
+
+func _end_film(tree_id: StringName) -> void:
+	if tree_id != HomeWalk.OPENING_FILM:
+		return
+	_filming = false
+	_return_neighbours(_walk.first_watch and _walk.film_start != null)
+
+
+func _return_neighbours(keep_bench_quiet: bool) -> void:
+	for neighbour: Crewmate in _away.keys():
+		if keep_bench_quiet and neighbour.name in [
+				&"Kit", &"Otis", &"Fisherman", &"Nell", &"Tess", &"Dot"]:
+			continue
+		neighbour.head.muted = _away[neighbour]
+		neighbour.set_present(true)
+		_away.erase(neighbour)
+
+
+func _process(delta: float) -> void:
+	# Keep the jetty empty until the player clears the bend, even on a skip.
+	if not _filming and not _away.is_empty() and (
+			_walk.player.global_position.distance_to(_walk.film_start.global_position) > 15.0
+			or Game.dialogue.is_set(&"find_hideout_spyglass")):
+		_return_neighbours(false)
 	if _note == null:
 		return
 	if _dirty:
 		_dirty = false
 		var quest: Quest = next_quest(Game.quests)
-		var heading: Label = _note.get_node(^"Lines/Title") as Label
-		var body: Label = _note.get_node(^"Lines/Next") as Label
-		heading.text = quest.title if quest != null else ""
-		body.text = ""
+		var words: String = ""
 		if quest != null:
-			var stage: QuestStage = Game.quests.current_stage(quest.id)
-			body.text = stage.journal if stage.objective.is_empty() else stage.objective
-		_note.size.y = 0.0
-		_has_entry = not body.text.is_empty()
+			words = Game.quests.current_stage(quest.id).objective
+		if words != _objective:
+			_objective = words
+			(_note.get_node(^"Lines/Next") as Label).text = words
+			_note.size.y = 0.0
+			_remaining = 6.0 if not words.is_empty() else 0.0
 	_note.visible = Game.dialogue.is_set(&"home_first_watch") and _walk.phase == HomeWalk.Phase.ASHORE \
 			and not _walk.is_holding() and _walk.player.controls_enabled \
-			and (_walk.hud as Hud3D).wants_play_parts() and _has_entry
+			and (_walk.hud as Hud3D).wants_play_parts() and _remaining > 0.0
+	if _note.visible:
+		_note.modulate.a = smoothstep(0.0, 0.8, _remaining)
+		_remaining = maxf(0.0, _remaining - delta)
 
 
 ## The stew waits for the summit. Don't tell the player to wait for a bell
@@ -161,6 +205,8 @@ func _read_journal() -> bool:
 
 
 func _restore() -> void:
+	_objective = ""
+	_remaining = 0.0
 	_dirty = true
 	if _walk.phase != HomeWalk.Phase.ASHORE or not Game.dialogue.is_set(&"home_first_watch"):
 		return

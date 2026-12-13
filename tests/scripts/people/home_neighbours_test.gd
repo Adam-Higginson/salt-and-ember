@@ -100,3 +100,16 @@ func test_household_help_changes_what_you_overhear() -> void:
 	assert_str(picker.pick(lines, places, state, 0.0).section).is_equal("bedtime")
 	state.set_flag(&"home_help_mara")
 	assert_str(picker.pick(lines, places, state, 0.0).section).is_equal("extra")
+
+
+func test_the_twin_keeps_stew_thoughts_out_of_the_first_walk() -> void:
+	var state: DialogueState = DialogueState.new()
+	var places: Dictionary[StringName, Vector3] = {&"twin": Vector3.ZERO}
+	var lines: Array[Remark] = DialogueLibrary.remarks(&"home_ambient")
+	var picker: RemarkPicker = RemarkPicker.new()
+	state.set_flag(&"home_first_watch")
+	assert_object(picker.pick(lines, places, state, 0.0)).is_null()
+	state.set_flag(&"find_hideout_spyglass")
+	assert_str(picker.pick(lines, places, state, 0.0).section).is_equal("twin_stew")
+	state.set_flag(&"home_stew")
+	assert_object(picker.pick(lines, places, state, 0.0)).is_null()

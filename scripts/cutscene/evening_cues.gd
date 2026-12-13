@@ -14,10 +14,7 @@ extends CueHandler
 ## evening for good should move the errand on instead.
 ##
 ## [code]@evening errand 3.0[/code] hands the light back early, easing it over
-## those seconds to the step the errand is at. The opening cinematic is staged
-## in dusk, and the errand starts in a paler golden sunset: snapping between
-## them when the cutscene ends showed as a jump, so the film eases it across
-## its closing glide instead.
+## those seconds to the current story light. First watch keeps the low sun.
 ##
 ## The names are the looks' labels in [code]data/art/evening[/code] and
 ## [code]dusk[/code] for the scene as it was built.

@@ -180,7 +180,10 @@ func _ready() -> void:
 			var evening: EveningLight = get_node(^"EveningLight") as EveningLight
 			var previous: int = evening.target
 			evening.snap_to(EveningLight.LAST_LIGHT)
-			title.pulling_back.connect(evening.snap_to.bind(previous), CONNECT_ONE_SHOT)
+			# Handing off the title can start the film inside this signal.
+			# Let its first cue own the light through the whole opening.
+			if walk == null or not walk.first_watch:
+				title.pulling_back.connect(evening.snap_to.bind(previous), CONNECT_ONE_SHOT)
 			title.frame_island(home_centre.global_position)
 		title.started.connect(_on_title_started)
 		if _skip_title:

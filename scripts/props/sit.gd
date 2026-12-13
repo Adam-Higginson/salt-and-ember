@@ -87,7 +87,7 @@ func _is_press(event: InputEvent) -> bool:
 
 ## What Interact says, or "" while you're sitting.
 func prompt() -> String:
-	return "" if _sitting else prompt_text
+	return "" if _sitting or Game.dialogue.is_set(&"home_first_watch") else prompt_text
 
 
 ## Whether you're sitting here.
@@ -98,7 +98,7 @@ func is_sitting() -> bool:
 ## Sits [param player] down: they're set on the seat and held, the camera
 ## swings to the framing and the music fades in.
 func use(player: Player3D) -> void:
-	if _sitting:
+	if _sitting or Game.dialogue.is_set(&"home_first_watch"):
 		return
 	_sitting = true
 	_player = player

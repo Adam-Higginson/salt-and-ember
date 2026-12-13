@@ -166,28 +166,11 @@ func _ready() -> void:
 	_apply()
 
 
-func _exit_tree() -> void:
-	# The filter hangs off a camera; if it was never hung on one (no camera
-	# yet) nothing else owns it, so free it here.
-	if _filter != null and is_instance_valid(_filter):
-		if _filter.get_parent() == null:
-			_filter.free()
-		else:
-			_filter.queue_free()
-	_filter = null
-
-
 func _process(_delta: float) -> void:
 	_follow_the_sky()
 	if _scenery_material != null and is_instance_valid(stroke_anchor):
 		_scenery_material.set_shader_parameter(&"stroke_space",
 				Projection(stroke_anchor.get_global_transform_interpolated().affine_inverse()))
-	# The filter rides on whichever camera is in use (cutscenes change it).
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if _filter != null and camera != null and _filter.get_parent() != camera:
-		if _filter.get_parent() != null:
-			_filter.get_parent().remove_child(_filter)
-		camera.add_child(_filter)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -227,6 +210,9 @@ func _apply() -> void:
 	_apply_environment()
 	if enabled and _filter == null:
 		_filter = PaintedPicture.make_filter("compare_not_equal", brush)
+		# The shader draws in screen space. Keep the quad with this scene:
+		# a temporary camera can be freed before the next process tick.
+		add_child(_filter)
 		_filter.add_child(PaintedPicture.make_filter("compare_equal", character_brush))
 		var screens: Array[MeshInstance3D] = [_filter, _filter.get_child(0) as MeshInstance3D]
 		var settings: Dictionary[StringName, Variant] = PaintedPicture.settings_of(self)

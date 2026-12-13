@@ -35,12 +35,25 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	await physics_ticks(runner, 45)
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
 	assert_bool((world.walk.hud.get_node(^"WatchNote") as Control).visible).is_false()
+	var kit: Crewmate = world.get_node(^"Islanders/Neighbours/Kit") as Crewmate
+	var gardener: Crewmate = world.get_node(^"Islanders/Gardener") as Crewmate
+	assert_bool(gardener.is_present()).is_false()
+	assert_bool(kit.is_present()).is_false()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
+	assert_bool(gardener.is_present()).is_true()
+	assert_bool(kit.is_present()).is_false()
+	assert_bool(kit.head.muted).is_true()
 	var spirit: LanternSpirit = world.walk.player.get_node(^"LanternSpirit") as LanternSpirit
 	assert_bool(spirit.visible).is_false()
 	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 	assert_bool(world.walk.player.controls_enabled).is_true()
+	var light: EveningLight = world.get_node(^"EveningLight") as EveningLight
+	assert_bool(light.is_dusk()).is_true()
+	var seat: Sit = world.get_node(^"Finds/SunsetSit") as Sit
+	assert_str(seat.prompt()).is_empty()
+	seat.use(world.walk.player)
+	assert_bool(seat.is_sitting()).is_false()
 	var duel: Duellist = duellist_of(world.walk.player)
 	assert_bool(duel.strike()).is_false()
 	assert_bool(duel.raise_pan()).is_false()
@@ -48,6 +61,31 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(note.visible).is_true()
 	var entry: Label = note.get_node(^"Lines/Next") as Label
 	assert_str(entry.text).contains("spyglass")
+	var twin: Crewmate = world.walk.film_sibling.crewmate
+	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
+	assert_bool(walker.is_walking).is_true()
+	await physics_ticks(runner, 400)
+	assert_bool(note.visible).is_false()
+	assert_bool(walker.is_walking).is_false()
+	assert_float(twin.global_position.z).is_greater(world.walk.player.global_position.z)
+	Game.dialogue.set_flag(&"home_help_kit")
+	await physics_ticks(runner, 2)
+	assert_bool(note.visible).is_false()
+	place_player_3d(runner, twin.global_position + Vector3.FORWARD * 2.0)
+	await physics_ticks(runner, 8)
+	assert_bool(walker.is_walking).is_true()
+	# Sprint past the guide, then wait at the cottage around the bend.
+	place_player_3d(runner, Vector3(17.5, 10.4, 23.3))
+	var waiting_at: Vector3 = twin.global_position
+	await physics_ticks(runner, 45)
+	assert_bool(walker.is_walking).is_true()
+	assert_bool(kit.is_present()).is_true()
+	assert_bool(kit.head.muted).is_false()
+	assert_float(twin.global_position.distance_to(waiting_at)).is_greater(1.5)
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	assert_bool(walker.is_walking).is_true()
+	assert_bool(note.visible).is_true()
 	var before: Book = Watch.island_journal(Game.quests, Game.dialogue)
 	assert_bool(before.pages[0].pennant).is_false()
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
@@ -174,6 +212,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
 		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+		assert_bool((world.get_node(^"EveningLight") as EveningLight).is_dusk()).is_true()
+		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)
 		world.queue_free()
 		await get_tree().process_frame
 
