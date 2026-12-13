@@ -189,3 +189,26 @@ func test_a_flushed_gull_loops_well_above_its_perch_and_away_from_the_boat() -> 
 	for i: int in 600:
 		gull.step(STEP, boat, _wind)
 		assert_float(gull.position.distance_to(boat)).is_greater(8.0)
+
+
+func test_a_returning_boat_interrupts_the_flare_without_moving_the_perch() -> void:
+	var gull: Gull = _gull()
+	var perch: GullPerch = _perch()
+	var start: Vector3 = perch.point()
+	gull.sit_on(perch, start + Vector3.RIGHT)
+	var landed: Array[int] = [0]
+	gull.settled.connect(func() -> void: landed[0] += 1)
+	for i: int in 2400:
+		gull.step(STEP, FAR_BOAT, _wind)
+		if gull.state == Gull.State.LANDING and gull.position.distance_to(start) < 0.27:
+			break
+	assert_int(gull.state).is_equal(Gull.State.LANDING)
+	assert_float(gull.position.distance_to(start)).is_less(0.27)
+	gull.step(STEP, start + Vector3.RIGHT, _wind)
+	assert_int(gull.state).is_equal(Gull.State.CIRCLING)
+	assert_int(landed[0]).is_equal(0)
+	_run(gull, 35.0, FAR_BOAT)
+	assert_bool(gull.is_perched()).is_true()
+	assert_int(landed[0]).is_equal(1)
+	assert_vector(gull.position).is_equal_approx(start, CLOSE)
+	assert_vector(perch.point()).is_equal_approx(start, CLOSE)

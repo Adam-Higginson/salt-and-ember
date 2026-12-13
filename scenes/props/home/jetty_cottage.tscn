@@ -1,11 +1,19 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/quay_joinery.glb" id="Joinery"]
+[ext_resource type="Script" path="res://scripts/islands/cottage_fitting.gd" id="Fit"]
+[ext_resource type="Material" path="res://assets/placeholder/households/lamplit.tres" id="Glass"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="8_speaker"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/window_glow.tres" id="12_glow"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="13_meshy"]
 [ext_resource type="Script" path="res://scripts/wind/wind_smoke.gd" id="90_wind_smoke"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/meshy_building.tres" id="306_building"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/window_room.tres" id="306_room"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/boots.tscn" id="Boots"]
+
+[sub_resource type="BoxMesh" id="Casement"]
+size = Vector3(0.022, 0.786, 0.868)
 
 [sub_resource type="StandardMaterial3D" id="Wall"]
 albedo_color = Color(0.86, 0.8, 0.74, 1)
@@ -100,6 +108,8 @@ size = Vector3(7.4, 3, 5.6)
 [sub_resource type="BoxShape3D" id="WallsShape"]
 size = Vector3(7.4, 8, 5.6)
 
+[sub_resource type="BoxMesh" id="Apron"]
+size = Vector3(6, 0.28, 0.56)
 
 [node name="JettyCottage" type="Node3D"]
 editor_description = "Meshy model (docs/meshy.md, Model library): assets/third_party/meshy/jetty_cottage, drawn by the Model node. Attach points: LanternHook (the empty bracket by the door), SmokeOut (the chimney top; Smoke hangs from it), SiblingVoice (where the sibling calls from) and BigWindow (the glow in the shuttered window, with WindowLight). The greybox shows when the art is missing, with its own window (BigWindowGreybox) on the body's face, since the model's glow sits inside the greybox wall."
@@ -121,7 +131,7 @@ mesh = SubResource("Chimney")
 
 [node name="BigWindow" type="MeshInstance3D" parent="."]
 editor_description = "The lit window (#306): the window shader (shaders/window_pane.gdshader, panes, bars, a curtain and a warm room behind) on a pane over the model's glass, inside its wooden frame. The model's own glass there has holes and painted streaks, so it is covered rather than lit."
-transform = Transform3D(0.5, 0, 0, 0, 0.58, 0, 0, 0, 1, -1.73, 1.75, 2.2)
+transform = Transform3D(0.66, 0, 0, 0, 0.79, 0, 0, 0, 1, -1.735, 1.751, 1.625)
 cast_shadow = 0
 material_override = ExtResource("306_room")
 mesh = SubResource("RoomPane")
@@ -169,16 +179,38 @@ position = Vector3(0, -1.5, 0)
 material_override = SubResource("Stone")
 mesh = SubResource("Foundation")
 
+[node name="ApronGreybox" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.076, 2.72)
+material_override = SubResource("Stone")
+mesh = SubResource("Apron")
+
 [node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+editor_description = "Seat the lowest step in the yard. Keep the chimney top at 5.23 m and the window pane aligned to the shutters."
+position = Vector3(0, -0.044, 0)
 script = ExtResource("13_meshy")
 path = "res://assets/third_party/meshy/jetty_cottage/model/model.glb"
-fit_size = Vector3(8.11, 5.23, 6.27)
+fit_size = Vector3(8.11, 5.274, 6.27)
 stretch = true
-stand_ins = [NodePath("../Body"), NodePath("../Roof"), NodePath("../Chimney"), NodePath("../Door"), NodePath("../BigWindowGreybox")]
+stand_ins = [NodePath("../Body"), NodePath("../Roof"), NodePath("../Chimney"), NodePath("../Door"), NodePath("../BigWindowGreybox"), NodePath("../ApronGreybox")]
 surface = ExtResource("306_building")
+
+[node name="SeaBoots" parent="." instance=ExtResource("Boots")]
+position = Vector3(-0.76, 0.211, 2.714)
+rotation = Vector3(0, 0.22, 0)
+scale = Vector3(0.88, 0.88, 0.88)
 
 [node name="Walls" type="StaticBody3D" parent="."]
 editor_description = "The cottage is solid (#294): you walk round it, not through."
 
 [node name="WallsShape" type="CollisionShape3D" parent="Walls"]
 shape = SubResource("WallsShape")
+
+[node name="Joinery" parent="." instance=ExtResource("Joinery")]
+script = ExtResource("Fit")
+stonework_only = true
+
+[node name="Glass" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-3.202, 2.091, -0.523)
+cast_shadow = 0
+material_override = ExtResource("Glass")
+mesh = SubResource("Casement")

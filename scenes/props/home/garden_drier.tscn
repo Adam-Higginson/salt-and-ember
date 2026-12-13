@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/garden_drier.glb" id="Art"]
+
+[sub_resource type="BoxShape3D" id="hx_HerbRack"]
+size = Vector3(2.1, 1.04, 0.54)
+
+[node name="HerbRack" instance=ExtResource("Art")]
+
+[node name="Frame" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Frame"]
+position = Vector3(0, -0.26, 0.27)
+shape = SubResource("hx_HerbRack")

@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/crops/runner_field.glb" id="Beans"]
+
+[sub_resource type="BoxShape3D" id="Row"]
+size = Vector3(6, 1.94, 0.88)
+
+[sub_resource type="BoxShape3D" id="WithHoe"]
+size = Vector3(6.34, 1.94, 0.96)
+
+[node name="RunnerField" instance=ExtResource("Beans")]
+
+[node name="Frames" type="StaticBody3D" parent="."]
+
+[node name="North" type="CollisionShape3D" parent="Frames"]
+position = Vector3(0.17, 0.97, -1.63)
+shape = SubResource("WithHoe")
+
+[node name="South" type="CollisionShape3D" parent="Frames"]
+position = Vector3(0, 0.97, 1.59)
+shape = SubResource("Row")

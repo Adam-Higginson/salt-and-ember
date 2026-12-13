@@ -122,6 +122,7 @@ static var grows_by_itself: bool = true
 var chunks: Dictionary[Vector2i, Chunk] = {}
 
 var _clearers: PackedVector4Array = PackedVector4Array()
+var _fields: Array[Rect2] = []
 var _clearers_built: bool = false
 var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
@@ -581,6 +582,9 @@ func _cover(x: float, z: float) -> Vector2:
 		var distance: float = Vector2(spot.x, spot.y).distance_to(ground)
 		thick *= smoothstep(spot.z, spot.z + spot.w, distance)
 		edge = minf(edge, distance - spot.z - spot.w)
+	for field: Rect2 in _fields:
+		if field.has_point(ground):
+			return Vector2.ZERO
 	# A yard still has flowers and soft grass. Overlapping verges take
 	# the shorter height once so the junction never becomes a bald patch.
 	var yard: float = lerpf(0.42, 1.0, smoothstep(0.38, 1.85, edge))
@@ -722,5 +726,19 @@ func _clearing() -> PackedVector4Array:
 		if landing != null:
 			_clearers.append(Vector4(landing.global_position.x, landing.global_position.z,
 					1.43, 0.31))
+	# The three level terraces share an east-west footprint, including the working aisle.
+	_fields.clear()
+	for node: Node in get_tree().get_nodes_in_group(&"crop_field"):
+		var centre: Vector3 = (node as Node3D).global_position
+		var half: Vector2 = Vector2(3.8, 2.8)
+		_fields.append(Rect2(Vector2(centre.x, centre.z) - half, half * 2.0))
+	for node: Node in get_tree().get_nodes_in_group(&"watermill"):
+		var mill: Node3D = node as Node3D
+		var axle: Vector2 = Vector2(mill.global_position.x, mill.global_position.z)
+		_fields.append(Rect2(axle - Vector2(3.05, 1.97), Vector2(3.82, 3.74)))
+	for node: Node in get_tree().get_nodes_in_group(&"apiary"):
+		var yard: Vector3 = (node as Node3D).global_position
+		_clearers.append(Vector4(yard.x, yard.z + 0.2, 1.25, 0.64))
+	_fields.append_array(IslandMeadow.landing_clearings(get_tree()))
 	_clearers_built = true
 	return _clearers

@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/mill/barley_mill.glb" id="Shelter"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/mill/mill_wheel.glb" id="Wheel"]
+[ext_resource type="Script" path="res://scripts/islands/barley_mill.gd" id="Drive"]
+
+[sub_resource type="BoxShape3D" id="Mill"]
+size = Vector3(2.23, 2.5, 2.61)
+
+[sub_resource type="BoxShape3D" id="Pit"]
+size = Vector3(1.22, 3.25, 3.29)
+
+[node name="BarleyMill" type="Node3D" groups=["watermill"]]
+script = ExtResource("Drive")
+
+[node name="Shelter" parent="." instance=ExtResource("Shelter")]
+
+[node name="Wheel" parent="." instance=ExtResource("Wheel")]
+position = Vector3(0, 1.77, 0)
+
+[node name="Race" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+
+[node name="Footing" type="StaticBody3D" parent="."]
+
+[node name="Mill" type="CollisionShape3D" parent="Footing"]
+position = Vector3(-1.85, 1.25, 0.12)
+shape = SubResource("Mill")
+
+[node name="WheelPit" type="CollisionShape3D" parent="Footing"]
+position = Vector3(0, 1.625, 0)
+shape = SubResource("Pit")
+
+[node name="Intake" type="Marker3D" parent="." groups=["stream_intake"]]
+position = Vector3(0, 5.04, 4.06)

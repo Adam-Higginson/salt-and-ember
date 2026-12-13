@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/headland_hives.glb" id="Art"]
+
+[sub_resource type="BoxShape3D" id="Stand"]
+size = Vector3(0.75, 1.32, 0.72)
+
+[sub_resource type="BoxShape3D" id="Stone"]
+size = Vector3(0.97, 0.82, 0.4)
+
+[node name="HeadlandHives" instance=ExtResource("Art")]
+
+[node name="Frame" type="StaticBody3D" parent="."]
+
+[node name="SeaGreen" type="CollisionShape3D" parent="Frame"]
+position = Vector3(-0.71, 0.76, 0.06)
+shape = SubResource("Stand")
+
+[node name="Ochre" type="CollisionShape3D" parent="Frame"]
+position = Vector3(0.69, 0.56, -0.10)
+shape = SubResource("Stand")
+
+[node name="Wall1" type="CollisionShape3D" parent="Frame"]
+position = Vector3(-1.6230, 0.3673, 0.7379)
+rotation = Vector3(0, -1.0240, 0)
+shape = SubResource("Stone")
+
+[node name="Wall2" type="CollisionShape3D" parent="Frame"]
+position = Vector3(-0.9309, 0.0912, 1.4064)
+rotation = Vector3(0, -0.5120, 0)
+shape = SubResource("Stone")
+
+[node name="Wall3" type="CollisionShape3D" parent="Frame"]
+position = Vector3(0.0000, -0.1036, 1.6500)
+rotation = Vector3(0, 0.0000, 0)
+shape = SubResource("Stone")
+
+[node name="Wall4" type="CollisionShape3D" parent="Frame"]
+position = Vector3(0.9309, -0.1696, 1.4064)
+rotation = Vector3(0, 0.5120, 0)
+shape = SubResource("Stone")
+
+[node name="Wall5" type="CollisionShape3D" parent="Frame"]
+position = Vector3(1.6230, -0.0952, 0.7379)
+rotation = Vector3(0, 1.0240, 0)
+shape = SubResource("Stone")

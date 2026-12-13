@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="Book" format=3]
+
+[ext_resource type="Script" uid="uid://drrjot82guv64" path="res://scripts/data/book.gd" id="1_book"]
+[ext_resource type="Script" uid="uid://cynwdwnjw1prv" path="res://scripts/data/book_page.gd" id="2_page"]
+
+[ext_resource type="Texture2D" path="res://assets/placeholder/households/keeper_arch.svg" id="arch"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/households/keeper_lights.svg" id="lights"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/households/keeper_knot.svg" id="knot"]
+
+[sub_resource type="Resource" id="Page0"]
+script = ExtResource("2_page")
+heading = "Passing Lights"
+lines = PackedStringArray("A record kept at the back landing.", "Count the lamps on the way out. Count them again on the way in.")
+picture = ExtResource("lights")
+
+[sub_resource type="Resource" id="Page1"]
+script = ExtResource("2_page")
+heading = "First of summer"
+lines = PackedStringArray("Six boats out. Seven home.", "The extra one was our old red dinghy. Three winters gone, and here it comes behind a crabber, with a fine crop of mussels on the seats.")
+
+[sub_resource type="Resource" id="Page2"]
+script = ExtResource("2_page")
+heading = "Ninth of summer"
+lines = PackedStringArray("A new ring for the landing. I kept the old one.", "Father taught us our knots on it, one small hand inside his.")
+picture = ExtResource("knot")
+
+[sub_resource type="Resource" id="Page3"]
+script = ExtResource("2_page")
+heading = "Twelfth"
+lines = PackedStringArray("Two children came down with a spyglass and half a loaf. They took turns looking. The gulls had the loaf.", "They asked for a sheet of paper. I gave them the back of last year’s tide table.")
+
+[sub_resource type="Resource" id="Page4"]
+script = ExtResource("2_page")
+heading = "Seventeenth"
+lines = PackedStringArray("The island with the great stone arch was visible again tonight. The children asked whether it had always been there.", "I told them it had.")
+picture = ExtResource("arch")
+
+[sub_resource type="Resource" id="Page5"]
+script = ExtResource("2_page")
+heading = "Later that night"
+lines = PackedStringArray("I have since checked my father’s charts. It has not.", "In the morning I shall ask to see their drawing.")
+
+[resource]
+script = ExtResource("1_book")
+title = "A Record of Passing Lights"
+pages = Array[ExtResource("2_page")]([SubResource("Page0"), SubResource("Page1"), SubResource("Page2"), SubResource("Page3"), SubResource("Page4"), SubResource("Page5")])

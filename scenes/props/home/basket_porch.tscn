@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/basket_porch.glb" id="Art"]
+[ext_resource type="Material" path="res://assets/placeholder/households/lamplit.tres" id="hx_glass"]
+
+[sub_resource type="BoxShape3D" id="hx_shelf"]
+size = Vector3(0.972, 2.02, 0.491)
+
+[sub_resource type="CylinderMesh" id="hx_oil"]
+top_radius = 0.083
+bottom_radius = 0.083
+height = 0.185
+radial_segments = 8
+rings = 1
+
+[node name="DeliveryShelter" instance=ExtResource("Art")]
+
+[node name="Frame" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Frame"]
+position = Vector3(0, 1.01, 0.022)
+shape = SubResource("hx_shelf")
+
+[node name="Lamp" type="MeshInstance3D" parent="." groups=["lamp"]]
+position = Vector3(-0.216, 1.71, 0.102)
+cast_shadow = 0
+material_override = ExtResource("hx_glass")
+mesh = SubResource("hx_oil")
+
+[node name="LanternGlow" type="OmniLight3D" parent="Lamp"]
+position = Vector3(0.02, 0, 0.23)
+light_color = Color(1, 0.692, 0.392, 1)
+light_energy = 2.25
+light_specular = 0.0
+omni_range = 2.65
+omni_attenuation = 1.28
