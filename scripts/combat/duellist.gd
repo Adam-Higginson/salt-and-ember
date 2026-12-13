@@ -110,12 +110,6 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 ## left hand mirrors the right: its fingers curl round towards +X.
 @export var pan_grip: Transform3D = Transform3D(
 		Basis(Vector3.RIGHT, PI).scaled(Vector3.ONE * 0.6), Vector3(0.035, 0.115, 0.36))
-@export_group("On the back")
-## Where the pan hangs from [member CharacterModel.back] (+X the player's
-## right, +Z behind): its underside out, the handle up over the right shoulder.
-@export var pan_sling: Transform3D = Transform3D(
-		Basis(Vector3(0.743, -0.669, 0.0), Vector3(0.0, 0.0, -1.0),
-		Vector3(0.669, 0.743, 0.0)).scaled(Vector3.ONE * 0.54), Vector3(-0.04, -0.08, 0.135))
 
 ## The player's health. Created once and never replaced.
 var hearts: Hearts = null
@@ -156,6 +150,7 @@ var _pan_home: Transform3D
 @onready var _knife: Node3D = $"../Model/Knife"
 @onready var _trail: KnifeTrail = get_node_or_null("../KnifeTrail") as KnifeTrail
 @onready var _pan: Node3D = $"../Model/Pan"
+@onready var _sling: PanSling = $"../Model/PanSling"
 @onready var _model: Node3D = $"../Model"
 @onready var _character: CharacterModel = get_node_or_null("../Model/Character") as CharacterModel
 
@@ -178,6 +173,8 @@ func _ready() -> void:
 	_pan.hide()
 	_knife_home = _knife.transform
 	_pan_home = _pan.transform
+	_wear_sling()
+	_sling.hide()
 	if _character != null:
 		_character.dressed.connect(_hold)
 		_character.rigged.connect(_fit_handles)
@@ -519,26 +516,32 @@ func _pan_in_hand() -> Transform3D:
 	return held
 
 
-# Gives the pan its home: the back when it is slung there and no parry is
+# Gives the pan its home: the sling while it is on the back and no parry is
 # showing, otherwise the left hand (in front of the greybox without one).
 # Moves it only when the home changes.
 func _place_pan(slung: bool) -> void:
 	var home: Node3D = _model
 	var at: Transform3D = _pan_home
-	if slung and _in_hands and _character.back != null:
-		home = _character.back
-		at = pan_sling
-	elif slung:
-		# The greybox: hung behind the capsule.
-		at = Transform3D(pan_sling.basis, pan_sling.origin + Vector3(0.0, 1.0, 0.25))
+	if slung:
+		home = _sling
+		at = _sling.pan_transform()
 	elif _in_hands:
 		home = _character.left_hand
 		at = _pan_in_hand()
-	if _pan.get_parent() == home and _pan.transform.is_equal_approx(at):
-		return
 	if _pan.get_parent() != home:
 		_pan.reparent(home, false)
-	_pan.transform = at
+	if not _pan.transform.is_equal_approx(at):
+		_pan.transform = at
+
+
+# Puts the sling on the character's back, or behind the greybox's capsule.
+func _wear_sling() -> void:
+	var mount: Node3D = _character.back if _in_hands else null
+	var home: Node3D = _model if mount == null else mount
+	if _sling.get_parent() != home:
+		_sling.reparent(home, false)
+	_sling.transform = Transform3D.IDENTITY if mount != null \
+			else Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.25))
 
 
 # Puts the knife and pan in the character's hands when [param in_hands],
@@ -548,6 +551,8 @@ func _hold(in_hands: bool) -> void:
 	# Off the old hands and back first: they're freed with the old character.
 	if _pan.get_parent() != _model:
 		_pan.reparent(_model, false)
+	if _sling.get_parent() != _model:
+		_sling.reparent(_model, false)
 	if _in_hands:
 		_knife.reparent(_character.right_hand, false)
 		_knife.transform = knife_grip
@@ -556,6 +561,7 @@ func _hold(in_hands: bool) -> void:
 		if _knife.get_parent() != _model:
 			_knife.reparent(_model, false)
 		_knife.transform = _knife_home
+	_wear_sling()
 	_place_pan(_player.toolbar.off_hand != null)
 
 
@@ -578,6 +584,9 @@ func _pose_knife_and_pan() -> void:
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)
 	# Slung, it stays on through a cutscene: it's part of what they wear.
 	var parrying: bool = not posed and showing_pan()
-	var slung: bool = not parrying and _player.toolbar.off_hand != null
+	var carried: bool = _player.toolbar.off_hand != null
+	# The strap stays on while the pan is out parrying.
+	_sling.visible = carried
+	var slung: bool = carried and not parrying
 	_place_pan(slung)
 	_pan.visible = parrying or slung
