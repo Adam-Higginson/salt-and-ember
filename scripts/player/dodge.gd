@@ -41,10 +41,11 @@ func try_dodge() -> bool:
 	if not can_dodge():
 		return false
 	var stick: Vector3 = _player.stick_direction()
-	var kind: Kind = kind_for(stick, _player.facing, _is_locked())
+	var forward: Vector3 = _player.combat_forward()
+	var kind: Kind = kind_for(stick, forward, _is_locked())
 	if kind == Kind.NONE:
 		return false
-	if not _player.dodge(move_for(kind), direction_for(kind, stick, _player.facing)):
+	if not _player.dodge(move_for(kind), direction_for(kind, stick, forward)):
 		return false
 	if _duellist != null:
 		_duellist.combo.reset()
@@ -64,7 +65,8 @@ func can_dodge() -> bool:
 func prompt() -> String:
 	if not _is_locked() or not can_dodge():
 		return ""
-	var move: DodgeMove = move_for(kind_for(_player.stick_direction(), _player.facing, true))
+	var stick: Vector3 = _player.stick_direction()
+	var move: DodgeMove = move_for(kind_for(stick, _player.combat_forward(), true))
 	return move.display_name if move != null else ""
 
 

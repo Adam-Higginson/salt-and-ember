@@ -225,6 +225,25 @@ func test_standing_still_as_it_commits_you_are_hit() -> void:
 
 # --- The prompt --------------------------------------------------------------------
 
+func test_dodge_and_prompt_use_the_new_target_before_the_camera_turns() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var dodge: Dodge = player.get_node("Dodge") as Dodge
+	_lock_on_ahead(player)
+	player.lock_target.global_position = player.global_position + Vector3.RIGHT * 4.0
+	runner.simulate_action_press("move_up")
+	assert_str(dodge.prompt()).is_equal("Roll")
+	runner.simulate_action_release("move_up")
+	runner.simulate_action_press("move_right")
+	assert_str(dodge.prompt()).is_equal("Sidehop")
+	assert_bool(dodge.try_dodge()).is_true()
+	assert_str(player.dodge_move.display_name).is_equal("Sidehop")
+	runner.simulate_action_release("move_right")
+	await physics_ticks(runner, 6)
+	assert_float(player.global_position.z).is_greater(0.3)
+
+
 func test_locked_on_the_prompt_names_the_dodge() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
