@@ -139,7 +139,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _active or not InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		return
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("interact") or event.is_action_pressed("jump"):
 		get_viewport().set_input_as_handled()
 		press()
 	elif _runner.is_choosing():

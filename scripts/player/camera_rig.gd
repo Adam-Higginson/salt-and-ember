@@ -72,6 +72,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How high above the player's feet the camera orbits, in metres: about
 ## the kid's shoulders (#278; [constant PlayerLook.HEIGHT]).
 @export var height: float = 1.2
+@export_range(0.0, 0.8) var look_ahead: float = 0.32
+@export_range(0.0, 1.0) var sprint_pullback: float = 0.4
+@export_range(0.0, 10.0) var sprint_fov: float = 4.0
+@export_range(0.0, 30.0) var align_degrees: float = 12.0
 ## How long the arm must stay (up to its own length) before the camera rises
 ## over whatever is behind the player, in metres. Shorter than this and it lifts.
 @export var lift_comfort: float = 1.2
@@ -188,6 +192,10 @@ var _lift: float = 0.0
 var _faded: Dictionary[int, float] = {}
 ## The bodies of the people the arm passes through.
 var _people: Array[RID] = []
+var _lead: Vector3 = Vector3.ZERO
+var _pace: float = 0.0
+var _manual: float = 0.0
+var _forward_time: float = 0.0
 
 @onready var _target: Node3D = get_parent() as Node3D
 @onready var _pitch: Node3D = $Pitch
@@ -231,8 +239,9 @@ func _process(delta: float) -> void:
 	_turn_with_platform(delta)
 	# Ease towards the chosen zoom; the same each frame however fast the game
 	# runs, because the step is 1 - e^(-ease * delta).
-	_arm.spring_length = lerpf(_arm.spring_length, zoom, 1.0 - exp(-zoom_ease * delta))
-	_follow_target()
+	_follow_target(delta)
+	var distance: float = minf(zoom_max, zoom + _pace * sprint_pullback)
+	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-zoom_ease * delta))
 	_update_lift(delta)
 	_update_blend(delta)
 	_place_camera()
@@ -258,6 +267,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
 ## [param pitch_degrees] (positive looks up), keeping the tilt within its limits.
 func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
+	if not is_zero_approx(yaw_degrees) or not is_zero_approx(pitch_degrees):
+		_manual = 1.25
 	yaw += deg_to_rad(yaw_degrees)
 	pitch += deg_to_rad(pitch_degrees)
 
@@ -425,10 +436,36 @@ func _swing_to_target(delta: float) -> void:
 	pitch = lerp_angle(pitch, deg_to_rad(lock_pitch_degrees), step)
 
 
-func _follow_target() -> void:
+func _follow_target(delta: float = 0.0) -> void:
 	if _target == null:
 		return
-	global_position = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+	var anchor: Vector3 = _target.get_global_transform_interpolated().origin + Vector3.UP * height
+	var walker: Player3D = _target as Player3D
+	_manual = maxf(0.0, _manual - delta)
+	if walker == null or is_fixed or is_locked() or not walker.controls_enabled or delta <= 0.0:
+		_lead = Vector3.ZERO
+		_pace = 0.0
+		_forward_time = 0.0
+		global_position = anchor
+		return
+	var motion: Vector3 = walker.travel
+	var step: float = 1.0 - exp(-6.0 * delta)
+	var sprint: float = smoothstep(walker.speed, walker.speed * walker.sprint_factor,
+			motion.length()) if walker.sprint_factor > 1.0 else 0.0
+	_pace = lerpf(_pace, sprint, step)
+	_lead = _lead.lerp(motion.limit_length(4.0) * (look_ahead / 4.0), step)
+	var rise: float = global_position.y - anchor.y
+	if absf(rise) < 1.5:
+		anchor.y += clampf(rise * exp(-10.0 * delta), -0.32, 0.32)
+	global_position = anchor + _lead
+	# Only assist a sustained forward run. Never chase a sideways or backwards input.
+	var turn: float = angle_difference(yaw, yaw_along(motion))
+	if motion.length() < 2.5 or absf(turn) > deg_to_rad(50.0) or _manual > 0.0:
+		_forward_time = 0.0
+		return
+	_forward_time += delta
+	if _forward_time > 0.7:
+		yaw += clampf(turn, -1.0, 1.0) * deg_to_rad(align_degrees) * delta
 
 
 # Rises over whatever shortens the arm, and settles back when it's clear.
@@ -600,7 +637,7 @@ func _place_camera() -> void:
 	var shot: Node3D = _current_shot()
 	if shot == null:
 		_camera.global_transform = free
-		_camera.fov = _own_fov
+		_camera.fov = _own_fov + _pace * sprint_fov
 		return
 	var along: float = blend_curve(_blend)
 	# The shot rides the ship, so read where it's drawn this frame.

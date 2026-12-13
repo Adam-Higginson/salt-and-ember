@@ -27,9 +27,7 @@ func test_every_action_has_keyboard_and_controller_bindings() -> void:
 		).is_true()
 
 
-func test_one_button_does_everything() -> void:
-	# E and Space, and X and A on a controller, are the same action. See
-	# Controls in docs/gdd/player.md.
+func test_interact_and_jump_have_separate_buttons() -> void:
 	assert_bool(InputMap.has_action(&"pick_up")).is_false()
 	var keys: Array[Key] = []
 	var buttons: Array[JoyButton] = []
@@ -38,8 +36,12 @@ func test_one_button_does_everything() -> void:
 			keys.append((event as InputEventKey).physical_keycode)
 		elif event is InputEventJoypadButton:
 			buttons.append((event as InputEventJoypadButton).button_index)
-	assert_array(keys).contains_exactly_in_any_order([KEY_E, KEY_SPACE])
-	assert_array(buttons).contains_exactly_in_any_order([JOY_BUTTON_X, JOY_BUTTON_A])
+	assert_array(keys).contains_exactly_in_any_order([KEY_E])
+	assert_array(buttons).contains_exactly_in_any_order([JOY_BUTTON_X])
+	var jump: Array[InputEvent] = InputMap.action_get_events(&"jump")
+	assert_int(jump.size()).is_equal(2)
+	assert_int((jump[0] as InputEventKey).physical_keycode).is_equal(KEY_SPACE)
+	assert_int((jump[1] as InputEventJoypadButton).button_index).is_equal(JOY_BUTTON_A)
 
 
 func test_toolbar_slots_are_selectable_from_keyboard_and_controller() -> void:

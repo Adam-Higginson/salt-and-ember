@@ -70,6 +70,7 @@ func _ready() -> void:
 	_duellist.pan_raised.connect(play.bind(PAN_UP))
 	_duellist.parried.connect(play.bind(CLANG))
 	_duellist.hurt.connect(_on_hurt)
+	_player.landed.connect(_on_landed)
 
 
 func _process(delta: float) -> void:
@@ -78,7 +79,7 @@ func _process(delta: float) -> void:
 		_charge.pitch_scale = lerpf(charge_pitch_start, charge_pitch_full,
 				_duellist.combo.charge())
 	if _was_dodging and not _player.is_dodging():
-		play(LAND)
+		_on_landed(0.0, Vector3.ZERO)
 	_was_dodging = _player.is_dodging()
 
 
@@ -127,3 +128,15 @@ func _beat(delta: float) -> void:
 	if _beat_time >= heartbeat_seconds:
 		_beat_time -= heartbeat_seconds
 		play(HEARTBEAT)
+
+
+func _on_landed(drop: float, _takeoff: Vector3) -> void:
+	if drop > 18.0:
+		return
+	var landing: AudioStreamPlayer = get_node_or_null("Land") as AudioStreamPlayer
+	if landing == null:
+		return
+	var weight: float = clampf(drop / 8.0, 0.0, 1.0)
+	landing.pitch_scale = lerpf(1.0, 0.67, weight)
+	landing.volume_db = lerpf(-8.0, -2.0, weight)
+	play(LAND)

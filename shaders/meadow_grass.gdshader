@@ -74,6 +74,7 @@ uniform float flutter = 0.04;
 group_uniforms push;
 // Where something pushes the grass aside (a foot's position), and how far.
 uniform vec3 push_at = vec3(0.0, -10000.0, 0.0);
+uniform vec3 push_tail = vec3(0.0);
 uniform float push_radius = 0.8;
 uniform float push_strength = 0.9;
 group_uniforms colour;
@@ -248,9 +249,14 @@ void vertex() {
 			* sin(TIME * 4.3 + r.x * TAU + dot(root_xz, wind_direction) * 1.7);
 	// Pushed aside.
 	vec2 off = root_xz - push_at.xz;
+	// Follow the last part of the stride, letting the grass spring back behind it.
+	float span2 = dot(push_tail.xz, push_tail.xz);
+	float along_tail = clamp(dot(off, push_tail.xz) / max(span2, 0.0001), 0.0, 1.0);
+	off -= push_tail.xz * along_tail;
 	float from_push = length(off);
-	float pushed = (1.0 - smoothstep(push_radius * 0.25, push_radius, from_push))
-			* (1.0 - smoothstep(0.8, 1.6, abs(root.y - push_at.y)));
+	float pushed = (1.0 - smoothstep(push_radius * 0.25, max(push_radius, 0.001), from_push))
+			* (1.0 - smoothstep(0.18, 0.65, abs(root.y - push_at.y - push_tail.y * along_tail)))
+			* (1.0 - 0.64 * along_tail * span2);
 	lean += off / max(from_push, 0.01) * pushed * push_strength;
 	float leaning = length(lean);
 	if (leaning > 1.3) {
