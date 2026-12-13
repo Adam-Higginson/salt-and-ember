@@ -26,13 +26,27 @@
 # tests wait for a number of physics ticks, and Godot already runs them as
 # fast as one processor core can.
 #
+# --fast leaves out the slowest suites, the ones that took 10 seconds or more
+# last time, for while you're working. It is not a substitute for the full run:
+# the slow suites are the ones that walk the island and sail the ship, so run
+# the whole thing before you push. Set FAST_UNDER_MS to move the line.
+#
 # Usage (Git Bash):
 #   ./run_tests.sh                                  every test, in parallel
+#   ./run_tests.sh --fast                           ...but not the slow suites
 #   JOBS=12 ./run_tests.sh                          ...across 12 copies
 #   JOBS=1 ./run_tests.sh                           ...one after another
 #   ./run_tests.sh -a res://tests/scripts/sea       one folder or suite
 # Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe, and GODOT_ARGS
 # for anything more to pass Godot (CI passes --audio-driver Dummy).
+
+# --fast is ours, not gdUnit's, so it's taken off the arguments here.
+fast=0
+if [ "${1:-}" = "--fast" ]; then
+    fast=1
+    shift
+fi
+fast_under_ms="${FAST_UNDER_MS:-10000}"
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
 if [ ! -f "$godot" ]; then
@@ -78,7 +92,13 @@ started=$(date +%s)
 # Deal the suites out: slowest first, each to whichever share is lightest so
 # far. A suite never timed before counts as one second.
 [ -f "$times" ] || : > "$times"
-find tests -name "*_test.gd" | sort | awk -v jobs="$jobs" -v times="$times" '
+#
+# With --fast, a suite that took fast_under_ms or more last time is left out.
+# One never timed before counts as a second, so it is always run: a test
+# written today must not be the one that gets skipped.
+left_out=0
+find tests -name "*_test.gd" | sort | awk -v times="$times" -v fast="$fast" \
+        -v limit="$fast_under_ms" '
     BEGIN {
         while ((getline line < times) > 0) {
             split(line, part, " ")
@@ -88,14 +108,24 @@ find tests -name "*_test.gd" | sort | awk -v jobs="$jobs" -v times="$times" '
     {
         suite = "res://" $0
         ms = (suite in took) ? took[suite] : 1000
+        if (fast == 1 && ms >= limit) {
+            print suite > "/dev/stderr"
+            next
+        }
         printf "%d %s\n", ms, suite
-    }' | sort -rn | awk -v jobs="$jobs" '
+    }' 2> reports/left_out.txt | sort -rn | awk -v jobs="$jobs" '
     {
         lightest = 0
         for (i = 1; i < jobs; i++) if (load[i] < load[lightest]) lightest = i
         load[lightest] += $1
         print $2 > ("reports/shard_" lightest ".suites")
     }'
+
+left_out=$(wc -l < reports/left_out.txt | tr -d ' ')
+if [ "$fast" = "1" ]; then
+    echo "Leaving out $left_out slow suites (they took ${fast_under_ms}ms or more last time)."
+    echo "They are listed in reports/left_out.txt. Run the whole suite before you push."
+fi
 
 echo "Running the tests across $jobs copies of Godot..."
 pids=()
@@ -124,7 +154,11 @@ for i in "${!pids[@]}"; do
     fi
 done
 
-# Remember how long each suite took, for dealing them out next time.
+# Remember how long each suite took, for dealing them out next time. The new
+# times are merged over the old ones rather than replacing them: a --fast run
+# only times the suites it ran, and wiping the rest would leave them counting
+# as a second each, which would both unbalance the next full run and let them
+# slip into the next --fast one.
 plain reports/shard_*.log | awk '
     /^Run Test Suite: / { suite = $4 }
     /^Statistics: / && suite != "" {
@@ -136,7 +170,14 @@ plain reports/shard_*.log | awk '
         }
         printf "%d %s\n", ms, suite
         suite = ""
-    }' > "$times"
+    }' > "$times.fresh"
+awk '
+    NR == FNR { fresh[$2] = $1; next }
+    !($2 in fresh) { print $1, $2 }
+    END { for (suite in fresh) printf "%d %s\n", fresh[suite], suite }
+' "$times.fresh" "$times" | sort -k2 > "$times.merged"
+mv "$times.merged" "$times"
+rm -f "$times.fresh"
 
 # What failed, with gdUnit's account of why: from each FAILED line up to the
 # next test starting.
