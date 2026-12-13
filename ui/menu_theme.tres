@@ -1,11 +1,10 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://bts1as288dssw"]
 
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="1_title"]
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 
 [sub_resource type="PlaceholderTexture2D" id="no_grabber"]
-size = Vector2(1, 1)
 
 [sub_resource type="StyleBoxFlat" id="board"]
 content_margin_left = 14.0

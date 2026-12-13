@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bm78t7nmsm5gb"]
 
 [ext_resource type="Script" uid="uid://cd0pj4458g4mi" path="res://ui/confirm_panel.gd" id="1"]
-[ext_resource type="Theme" path="res://ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="Theme" uid="uid://bts1as288dssw" path="res://ui/menu_theme.tres" id="2_theme"]
 [ext_resource type="FontVariation" path="res://assets/fonts/book_font.tres" id="3_book"]
 
 [sub_resource type="StyleBoxFlat" id="chosen"]

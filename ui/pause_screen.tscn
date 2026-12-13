@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://ui/inventory_screen.tscn" id="2_things"]
 [ext_resource type="Script" path="res://ui/pause_system_page.gd" id="3_system"]
 [ext_resource type="PackedScene" path="res://ui/confirm_panel.tscn" id="4_confirm"]
-[ext_resource type="Theme" path="res://ui/menu_theme.tres" id="5_theme"]
+[ext_resource type="Theme" uid="uid://bts1as288dssw" path="res://ui/menu_theme.tres" id="5_theme"]
 
 [node name="PauseScreen" type="CanvasLayer"]
 process_mode = 3
