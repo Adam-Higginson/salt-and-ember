@@ -52,26 +52,34 @@ vec3 portrait(vec3 glass, float angle, float y, float pixel, vec3 tint) {
 	return mix(glass, mix(brown, eye, inside), ink(edge, pixel));
 }
 
-// Sample across the wick along the viewing ray. Reduce the sample count
-// when he's small. A wide, low core tapers to a curling tip.
+// A tapered chain of overlapping flame segments. Project each segment
+// onto the plane facing the viewer, so a thin tip cannot fall between samples.
 float fire(vec3 ray, float t, float pixel) {
 	float height = (0.5 + 1.1 * strength) * max(0.01, swell);
 	height *= 1.0 + (0.12 - 0.085 * strength) * sin(5.1*t + sin(8.0*t));
-	float mid = dot(vec3(0.0, -1.04 + height * 0.38, 0.0) - pos, ray);
+	vec3 start = vec3(0.0, -1.12, 0.0) - pos;
+	start -= ray * dot(start, ray);
 	float heat = 0.0;
-	int steps = pixel > 0.038 ? 7 : 16;
-	for (int i = 0; i < steps; i++) {
-		vec3 p = pos + ray * max(0.0, mid + (float(i) / float(steps) - 0.5) * 1.85);
-		float u = clamp((p.y + 1.215) / height, 0.0, 1.0);
+	float radius = 0.12;
+	int steps = pixel > 0.038 ? 6 : 14;
+	for (int i = 1; i <= steps; i++) {
+		float u = float(i) / float(steps);
 		vec2 curl = vec2(sin(10.0*u - t*2.3), cos(7.0*u - t*2.0)) * (0.04 + u*0.105);
 		curl += 0.023 * sin(vec2(23.0, 17.0)*u - 4.3*t);
-		vec2 centre = curl + vec2(-lean.x, -lean.z) * u * 0.59;
-		float radius = (0.13 + 0.24 * exp(-42.0*(u-0.18)*(u-0.18))) * sqrt(1.0-u)
-				* smoothstep(0.0, 0.115, u) * (0.6 + 0.4 * strength);
-		float d = length(p.xz - centre);
-		heat = max(heat, clamp(1.0 - d / max(radius, 0.001), 0.0, 1.0));
+		vec2 centre = curl - lean.xz * u * 0.59;
+		vec3 end = vec3(centre.x, -1.12 + height*u, centre.y) - pos;
+		end -= ray * dot(end, ray);
+		vec3 segment = end - start;
+		float along = clamp(-dot(start, segment) / max(dot(segment, segment), 0.00001), 0.0, 1.0);
+		float next_radius = (0.124 + 0.195 * exp(-64.0*(u-0.145)*(u-0.145)))
+				* sqrt(1.0-u) * (0.6 + 0.4 * strength);
+		float width = mix(radius, next_radius, along);
+		float d = length(start + segment * along);
+		heat = max(heat, (width - d) / max(width, pixel));
+		start = end;
+		radius = next_radius;
 	}
-	return heat;
+	return heat * smoothstep(0.0, 0.1, swell);
 }
 
 void fragment() {
@@ -98,17 +106,21 @@ void fragment() {
 	float heat = fire(bent, t, pixel);
 	colour += tint * (0.94 + strength * 0.73) * smoothstep(0.0, 0.17, heat);
 	colour += mix(tint, vec3(1.0), 0.42) * 2.25 * smoothstep(0.32, 0.7, heat);
+	float hearth = exp(-4.0 * (pos.y+0.83)*(pos.y+0.83));
+	colour += tint * hearth * energy * 0.42;
 	float reflection = dot(reflect(-VIEW, NORMAL), normalize(vec3(0.72, 0.48, 0.51)));
 	colour += vec3(0.7, 0.48, 0.29) * smoothstep(0.984, 0.999, reflection)
 			* smoothstep(0.55, 0.9, up) * (1.0 - opening);
-	colour = mix(colour, mix(tint, vec3(1.0), 0.62), 0.72 * fog);
+	// The spirit stays behind the door. The weather belongs on its glass.
+	float pane = front ? 1.0 - smoothstep(0.0, 0.13, opening) : 1.0;
+	colour = mix(colour, mix(tint, vec3(1.0), 0.62), 0.72 * fog * pane);
 	if (front) {
 		colour = portrait(colour, angle, pos.y, pixel, tint);
-		colour *= 1.0 - crack * ink(abs(angle - 0.08*sin(up*21.0)) - 0.012, pixel)
+		colour *= 1.0 - crack * pane * ink(abs(angle - 0.08*sin(up*21.0)) - 0.012, pixel)
 				* step(0.48, up);
 	}
 	if (streaks > 0.0) {
-		vec3 wet = rain_on_glass(vec2(angle*0.64, up), seed, 1.0, TIME) * streaks;
+		vec3 wet = rain_on_glass(vec2(angle*0.64, up), seed, 1.0, TIME) * streaks * pane;
 		colour = colour * (1.0 - 0.22 * wet.z) + tint * wet.x * 0.18 + wet.y;
 	}
 	ALBEDO = colour;

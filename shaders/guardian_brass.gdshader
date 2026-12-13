@@ -7,13 +7,14 @@ instance uniform vec3 firelight = vec3(1.0, 0.36, 0.05);
 varying vec3 point;
 
 void vertex() {
-	point = VERTEX;
+	point = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz),
+			length(MODEL_MATRIX[2].xyz));
 }
 
 void fragment() {
 	vec3 r = reflect(-VIEW, NORMAL);
 	float rim = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
-	float grain = sin(point.y*54.0 + sin(point.z*37.0) + sin(point.x*43.0));
+	float grain = sin(point.y*430.0 + sin(point.z*297.0) + sin(point.x*350.0));
 	float sky = smoothstep(0.22, 0.95, r.y + 0.04*grain);
 	float shine = smoothstep(0.87, 1.0, dot(r, normalize(vec3(0.46, 0.65, 0.61))));
 	vec3 paint = pigment.rgb * (0.91 + grain*0.06);
