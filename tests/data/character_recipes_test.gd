@@ -11,7 +11,7 @@ const FIELDS: Array[String] = [
 ## Each option and how many numbers it takes.
 const OPTIONS: Dictionary[String, int] = {
 	"fit": 1, "move": 3, "neck": 1, "reach": 1, "round": 2, "brow": 3, "blush": 1, "tone": 1,
-	"eyes": 2, "chin": 1, "nose": 2, "lines": 1, "brows": 1, "iris": 2,
+	"eyes": 2, "chin": 1, "jaw_forward": 1, "nose": 2, "lines": 1, "brows": 1, "iris": 2,
 	"face_window": 4, "beard_drop": 1, "beard_mouth": 3,
 	"high_collar": 1, "native_neck": 1, "bare_scalp": 1, "neck_join": 1,
 }

@@ -39,6 +39,15 @@ class FaceBounds(unittest.TestCase):
         self.assertTrue(self.problems(beard_mouth=[0.076, 0, 0.018], **fit))
         self.assertIn("0.076,0.034,0.018", character.flags_of(dict(beard_mouth=mouth)))
 
+    def test_jaw_forward_is_a_bounded_distance_for_an_exposed_throat(self):
+        fit = dict(native_neck=0.017)
+        self.assertEqual([], self.problems(jaw_forward=0.025, **fit))
+        self.assertIn("--jaw_forward", character.flags_of(dict(jaw_forward=0.025)))
+        self.assertTrue(self.problems(jaw_forward=0.02))
+        self.assertTrue(self.problems(jaw_forward=0.02, beard_drop=0.05, **fit))
+        for invalid in (-0.001, 0, 0.041, [0.01, 0.02]):
+            self.assertTrue(self.problems(jaw_forward=invalid, **fit))
+
     def test_high_collars_require_the_neck_outline(self):
         self.assertEqual([], self.problems(native_neck=0.012, high_collar=1))
         self.assertTrue(self.problems(high_collar=1))

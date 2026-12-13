@@ -54,6 +54,7 @@ A face none of them suits is made by hand in VRoid Studio and exported as VRM;
 | `tone` | 0–1 | Tint the face to the body's own skin. | 0.8–1 when the face and hands differ |
 | `blush` | 0–1 | Rosy cheeks and a touch on the nose. | 0.3–0.5 |
 | `chin` | 0–1.5 | Stretch the lower face down to the body's own chin. | 1 for an adult |
+| `jaw_forward` | 0.001–0.04 metres | For an exposed `native_neck` without a beard. Advance the jaw and bring the cheeks and eyes along by 80% of that distance. The adjustment fades out under the hairline. Check both profiles, a nod, a blink and an open vowel. | Omit unless the chin runs into the throat. Start at 0.01 and increase in 0.005 steps. |
 | `nose` | out, down | Push the nose tip out and down, in metres. | `[0.004, 0.005]` for a strong nose |
 | `brows` | 0–2 | Paint thick soft brows into the skin (they still move). | 1.3 for heavy brows |
 | `brow` | down, level | Keep VRoid's thin brows, lowered and levelled. | `[0.012, 0.6]` for a child |

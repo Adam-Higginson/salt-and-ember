@@ -83,6 +83,7 @@ OPTIONS = {
     "tone": (1, 0.0, 1.0),
     "eyes": (2, -3.0, 3.0),
     "chin": (1, 0.0, 1.5),
+    "jaw_forward": (1, 0.001, 0.04),
     "nose": (2, 0.0, 0.02),
     "lines": (1, 0.0, 2.0),
     "brows": (1, 0.0, 2.0),
@@ -153,6 +154,8 @@ def recipe_problems(recipe, name, files=True):
         problems.append("high_collar needs an exposed native_neck without beard_drop")
     if "bare_scalp" in options and "native_neck" not in options:
         problems.append("bare_scalp requires native_neck")
+    if "jaw_forward" in options and ("native_neck" not in options or "beard_drop" in options):
+        problems.append("jaw_forward needs an exposed native_neck without beard_drop")
     for key, value in options.items():
         if key not in OPTIONS:
             problems.append("unknown option '%s' (known: %s)" % (key, ", ".join(sorted(OPTIONS))))
@@ -320,6 +323,9 @@ def checks_of(report, recipe, game):
              "the neck's foot may show above the collar; raise \"neck\" (default 0.05)")
     if report.get("sat_back"):
         note(True, "ok", "the head sits %.0f mm back, to meet the hat's edge" % (report["sat_back"] * 1000.0))
+    if report.get("jaw_forward"):
+        note(True, "ok", "jaw advanced %.0f mm. Check the profile, blink and open mouth"
+             % (report["jaw_forward"] * 1000.0))
     if report.get("beard_mouth"):
         note(True, "ok", "beard opened for the animated mouth; check speech from the front and side")
     elif report.get("bearded"):

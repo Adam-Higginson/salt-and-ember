@@ -19,6 +19,7 @@ collar or scarf: the two meshes overlap there and never share a seam.
              (default 0; try 0.5).
     --tone   the head's skin tinted to the body's own skin colour: how far, 0 to 1
              (default 0; 1 for a body whose skin the VRoid face wasn't coloured for).
+    --jaw_forward  advance the lower face in metres without moving the hairline
     --chin   the lower face lengthened (or shortened) so the chin sits where the body's
              own chin was, which also sets how much neck shows: how far, 0 to 1 (default 0).
     --nose   a stronger nose: metres further out at the tip, then metres longer (downwards),
@@ -80,6 +81,9 @@ WIDEN, SHORTEN = (float(c) for c in option("--round", "0,0").split(","))
 BLUSH = float(option("--blush", "0"))
 TONE = float(option("--tone", "0"))
 CHIN = float(option("--chin", "0"))
+JAW_FORWARD = float(option("--jaw_forward", "0"))
+if "--jaw_forward" in argv and (not NATIVE_NECK or BEARD_DROP or not 0.001 <= JAW_FORWARD <= 0.04):
+    raise ValueError("jaw_forward needs an exposed native_neck and 0.001 to 0.04 metres")
 NOSE_OUT, NOSE_DOWN = (float(c) for c in option("--nose", "0,0").split(","))
 LINES = float(option("--lines", "0"))
 BROWS = float(option("--brows", "0"))
@@ -557,6 +561,8 @@ if BEARD_MOUTH and not (BEARD_DROP and NATIVE_NECK and len(BEARD_MOUTH) == 3):
 if BEARD_DROP:
     BEARDED = True
     BEARD_TOP = m_mid.z - BEARD_DROP
+if JAW_FORWARD and BEARDED:
+    raise ValueError("The fitter detected a beard. Omit jaw_forward to keep the mouth behind it.")
 
 # A beard is painted on big triangles, and the old skin is cut away a whole triangle at a
 # time: the beard's edge would come out in teeth and the moustache lose its middle. On a
@@ -1143,6 +1149,25 @@ if not BARE_SCALP and len(ahead) == 3 and min(ahead) > 0.004:
     fit = Matrix.Translation(Vector((0.0, SAT_BACK, 0.0))) @ fit
 face.data.transform(fit, shape_keys=True)
 neck.data.transform(fit)
+if JAW_FORWARD:
+    # A low fringe can push the whole head back until the chin meets the throat.
+    # Leave the upper forehead and the back of the skull in their fitted positions.
+    # Measure each offset once on the neutral pose so speech deltas stay intact.
+    eye_z = (fit @ v_mid).z
+    nose_y = (fit @ Vector((v_mid.x, v_front, v_mid.z))).y
+    for layers in ([key.data for key in face.data.shape_keys.key_blocks] + [face.data.vertices],
+                   [neck.data.vertices]):
+        for vertex in layers[-1]:
+            below = (eye_z - vertex.co.z) / scale
+            depth = (vertex.co.y - nose_y) / scale
+            # Keep the eyes and mouth rigid. A gradient across the eye tilts
+            # the gaze, and one across the mouth can expose teeth above a lip.
+            cheek = 0.80 * smooth(-0.070, -0.010, below)
+            jaw = 0.20 * smooth(0.014, 0.048, below)
+            weight = (cheek + jaw) * (1.0 - smooth(0.05, 0.11, depth))
+            if weight:
+                for layer in layers:
+                    layer[vertex.index].co.y -= weight * JAW_FORWARD
 if BARE_SCALP:
     # Match the rise of the uncovered crown, including the animated forehead.
     top = max(p.z for p in at if abs(p.x - m_mid.x) < 0.04)
@@ -1708,6 +1733,8 @@ if BEARD_MOUTH:
     report["beard_mouth"] = True
 if NATIVE_NECK:
     report["native_neck"] = True
+if JAW_FORWARD:
+    report["jaw_forward"] = JAW_FORWARD
 with open(os.path.join(OUT, "head.json"), "w") as handle:
     json.dump(report, handle, indent=1)
 bpy.ops.file.pack_all()
