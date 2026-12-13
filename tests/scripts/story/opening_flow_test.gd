@@ -8,9 +8,15 @@ const STUB: GDScript = preload("res://tests/scripts/story/flow_stub.gd")
 var _log: Array[String] = []
 var _flow: OpeningFlow = null
 var _previous_low: int
+var _look: PlayerLook.Body
+var _flags: Dictionary
+var _pockets: Dictionary
 
 
 func before_test() -> void:
+	_look = Game.look
+	_flags = Game.dialogue.to_dict()
+	_pockets = Game.pockets.to_dict()
 	_previous_low = Game.dialogue.value(LanternSpirit.LOW_FLAG)
 	_log = []
 	_flow = OpeningFlow.new()
@@ -20,6 +26,9 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Game.set_look(_look)
+	Game.dialogue.restore(_flags)
+	Game.pockets.restore(_pockets)
 	# The rescue dims the shared lantern. Later home scenes need their own starting state.
 	Game.dialogue.set_flag(LanternSpirit.LOW_FLAG, _previous_low)
 	if FileAccess.file_exists(SaveGame.path):
@@ -28,14 +37,13 @@ func after_test() -> void:
 
 # --- Booting ---------------------------------------------------------------------------
 
-func test_a_new_game_boots_into_the_opening_and_a_saved_voyage_to_the_nameboard() -> void:
-	assert_int(OpeningFlow.route(false)).is_equal(OpeningFlow.Route.OPENING)
-	assert_int(OpeningFlow.route(true)).is_equal(OpeningFlow.Route.NAMEBOARD)
-	assert_str(OpeningFlow.scene_for(OpeningFlow.Route.OPENING)).is_equal(OpeningFlow.FLOW_SCENE)
-	assert_str(OpeningFlow.scene_for(OpeningFlow.Route.NAMEBOARD)) \
-			.is_equal(OpeningFlow.NAMEBOARD_SCENE)
-	assert_bool(ResourceLoader.exists(OpeningFlow.FLOW_SCENE)).is_true()
-	assert_bool(ResourceLoader.exists(OpeningFlow.NAMEBOARD_SCENE)).is_true()
+func test_continue_enters_the_ship_after_its_old_menu() -> void:
+	var resume: FlowBeat = OpeningFlow.continue_beat()
+	var ship: Node = resume.scene.instantiate()
+	auto_free(ship)
+	resume.prepare.call(ship)
+	assert_str(String((ship.get_node(^"Opening") as Opening).start_section)).is_equal("carry_on")
+	assert_bool(resume.waits).is_false()
 
 
 func test_the_boot_scene_goes_to_the_opening_when_there_is_no_save() -> void:
@@ -46,21 +54,65 @@ func test_the_boot_scene_goes_to_the_opening_when_there_is_no_save() -> void:
 	assert_array(went).is_equal([OpeningFlow.FLOW_SCENE])
 
 
-func test_the_boot_scene_goes_to_the_nameboard_when_a_voyage_is_saved() -> void:
+func test_the_boot_scene_still_offers_the_island_opening_when_a_voyage_is_saved() -> void:
 	var file: FileAccess = FileAccess.open(SaveGame.path, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"version": SaveGame.VERSION}))
 	file.close()
 	var went: Array[String] = []
 	var boot: Boot = _boot(went)
 	boot.go()
-	assert_array(went).is_equal([OpeningFlow.NAMEBOARD_SCENE])
+	assert_array(went).is_equal([OpeningFlow.FLOW_SCENE])
+	assert_bool(Boot.has_saved_voyage()).is_true()
 
 
 func test_an_old_format_save_counts_as_no_save() -> void:
 	var file: FileAccess = FileAccess.open(SaveGame.path, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"version": SaveGame.VERSION - 1}))
 	file.close()
-	assert_str(Boot.destination()).is_equal(OpeningFlow.FLOW_SCENE)
+	assert_bool(Boot.has_saved_voyage()).is_false()
+
+
+func test_new_game_from_a_save_keeps_the_file_and_reaches_the_island_film() -> void:
+	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
+	assert_bool(SaveGame.write(old)).is_true()
+	_flow.beats = OpeningFlow.default_beats()
+	_flow.begin()
+	await wait_for_signal(_flow.beat_started)
+	var home: HomeWaters = _flow.scene as HomeWaters
+	var menu: VoyageMenu = home.title.voyage_menu
+	assert_bool(menu.has_save).is_true()
+	var mooring: Vector3 = home.title.boat.global_position
+	assert_float(mooring.distance_to(home.home_centre.global_position)).is_greater(170.0)
+	assert_array(home.played).is_empty()
+	(menu.find_child("NewGame", true, false) as Button).pressed.emit()
+	await wait_for_signal(home.title.choice.visibility_changed, 8.0)
+	assert_bool(home.title.choice.is_open()).is_true()
+	home.title.choice.choose(PlayerLook.Body.BOY)
+	assert_bool(await wait_for_signal(home.title.started, 10.0)).is_true()
+	assert_float(home.boat.global_position.distance_to(mooring)).is_greater(100.0)
+	assert_array(home.played).is_empty()
+	assert_bool(home.walk.conversation.is_active()).is_true()
+	assert_int(SaveGame.look_of(SaveGame.read())).is_equal(PlayerLook.Body.GIRL)
+	home.walk.conversation.stop()
+
+
+func test_continue_from_the_island_menu_restores_the_saved_look() -> void:
+	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
+	assert_bool(SaveGame.write(old)).is_true()
+	Game.set_look(PlayerLook.Body.BOY)
+	_flow.beats = OpeningFlow.default_beats()
+	_flow.begin()
+	await wait_for_signal(_flow.beat_started)
+	var home: HomeWaters = _flow.scene as HomeWaters
+	var resume: Button = home.title.voyage_menu.find_child("Continue", true, false) as Button
+	assert_bool(resume.has_focus()).is_true()
+	resume.pressed.emit()
+	await wait_for_signal(_flow.finished)
+	assert_array(_flow.played).is_equal([&"home_waters", &"continue"])
+	var opening: Opening = _flow.scene.get_node(^"Opening") as Opening
+	opening.title_seconds = 0.01
+	assert_bool(await wait_for_signal(opening.finished, 12.0)).is_true()
+	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
 
 
 func test_the_boot_scene_is_bare() -> void:

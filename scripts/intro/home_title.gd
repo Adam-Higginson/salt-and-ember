@@ -106,6 +106,11 @@ var chosen_body: PlayerLook.Body = PlayerLook.Body.BOY
 ## How much the name is lit just now, 0 to 1.
 var name_light: float = 0.0
 
+## Only the full game supplies the menu. Rehearsals keep their press-to-start cue.
+var voyage_menu: VoyageMenu
+
+var _mooring: Vector3
+var _island: Vector3
 var _camera: Camera3D = null
 var _attributes: CameraAttributesPractical = null
 var _swing: Swinging = null
@@ -122,6 +127,13 @@ func _ready() -> void:
 	if lettering != null:
 		lettering.visible = false
 	if enabled:
+		if voyage_menu != null:
+			title_name.hide()
+			prompt.hide()
+			lettering.add_child(voyage_menu)
+			title_name = voyage_menu.logo
+			voyage_menu.new_game_requested.connect(press)
+			voyage_menu.install_crest(lettering.get_node(^"../OpeningTitle/Name") as Control)
 		begin()
 
 
@@ -135,7 +147,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if phase != Phase.HELD or not is_any_button(event):
+	if voyage_menu != null or phase != Phase.HELD or not is_any_button(event):
 		return
 	get_viewport().set_input_as_handled()
 	press()
@@ -191,6 +203,18 @@ func set_blur_share(share: float) -> void:
 func end_pull() -> void:
 	if phase == Phase.PULLING_BACK and pull_handed_off:
 		_finish()
+
+
+## Compose the island behind Lantern after HomeWaters has recorded the real mooring.
+func frame_island(center: Vector3) -> void:
+	_mooring = boat.global_position
+	_island = center
+	boat.global_position = center + Vector3(-202, 0, -168)
+	boat.ride()
+	boat.reset_physics_interpolation()
+	_camera.global_transform = shot_transform()
+	_camera.reset_physics_interpolation()
+	set_blur_share(0.0)
 
 
 ## The camera's place for the close shot, from where the boat is now.
@@ -275,7 +299,11 @@ func press() -> bool:
 		get_tree().create_timer(0.9).timeout.connect(_content)
 	if choice != null:
 		choice.chosen.connect(_on_chosen, CONNECT_ONE_SHOT)
-		choice.ask()
+		if voyage_menu == null:
+			choice.ask()
+		else:
+			# Let the sparks clear before a second press can choose a character.
+			_lettering_tween.tween_callback(choice.ask)
 	else:
 		_on_chosen(PlayerLook.Body.BOY)
 	pressed.emit()
@@ -335,7 +363,8 @@ func _light_the_name() -> void:
 	var lean: float = clampf(_swing.basis.get_euler().z / widest * name_side, -1.0, 1.0)
 	name_light = lean * 0.5 + 0.5
 	if phase == Phase.HELD:
-		title_name.modulate.a = lerpf(0.2, 1.0, name_light * name_light)
+		var minimum: float = 0.75 if voyage_menu != null else 0.2
+		title_name.modulate.a = lerpf(minimum, 1.0, name_light * name_light)
 
 
 func _fade_lettering() -> void:
@@ -352,6 +381,20 @@ func _fade_lettering() -> void:
 func _on_chosen(body: PlayerLook.Body) -> void:
 	chosen_body = body
 	Game.set_look(body)
+	if voyage_menu != null and choice != null and _camera != null:
+		var eye: Vector3 = _camera.global_position
+		var destination: Vector3 = eye + Vector3.UP * 6.0 + (_island - eye).normalized() * 72.0
+		var target: Vector3 = _island + Vector3.UP * 6.0
+		var facing: Quaternion = Basis.looking_at(target - destination).get_rotation_quaternion()
+		var sweep: Tween = create_tween().set_parallel()
+		sweep.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		sweep.tween_property(_camera, "global_position", destination, 2.4)
+		sweep.tween_property(_camera, "quaternion", facing, 2.4)
+		sweep.tween_property(_camera, "fov", 36.0, 2.4)
+		await sweep.finished
+		boat.global_position = _mooring
+		boat.ride()
+		boat.reset_physics_interpolation()
 	_pull_back()
 
 

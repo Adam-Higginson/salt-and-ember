@@ -18,8 +18,7 @@ extends Node
 ## The last beat isn't waited on: the flow takes itself away and leaves that
 ## scene as the game's current scene.
 ##
-## [Boot] decides whether a game goes through this flow: a new one does, a
-## saved voyage goes to the nameboard ([constant NAMEBOARD_SCENE]).
+## [Boot] opens this flow. Continue branches off before the first beat ends.
 
 ## Emitted as a beat's scene is on screen and has been started.
 signal beat_started(id: StringName)
@@ -28,13 +27,8 @@ signal beat_skipped(id: StringName)
 ## Emitted when the last beat has started and the flow is done.
 signal finished
 
-## Where a game goes.
-enum Route { OPENING, NAMEBOARD }
-
 ## This flow's scene.
 const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
-## The saved voyage's way in: the nameboard, with Continue (and the old rescue).
-const NAMEBOARD_SCENE: String = "res://scenes/prototype/sea.tscn"
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
@@ -63,6 +57,10 @@ var scene: Node:
 	get:
 		return _scene
 
+var _pending: String = ""
+var _panel: VoyageLoading
+var _loading: CanvasLayer
+var _continuing: bool = false
 var _scene: Node = null
 var _beat_done: bool = false
 var _leaving_white: bool = false
@@ -75,15 +73,19 @@ func _ready() -> void:
 		begin.call_deferred()
 
 
-## Where a game goes: a saved voyage to the nameboard, a new one to the
-## opening.
-static func route(has_save: bool) -> Route:
-	return Route.NAMEBOARD if has_save else Route.OPENING
+func _exit_tree() -> void:
+	# A quit mid-load must let the worker finish before the script cache shuts down.
+	if not _pending.is_empty():
+		ResourceLoader.load_threaded_get(_pending)
 
 
-## The scene for [param which].
-static func scene_for(which: Route) -> String:
-	return NAMEBOARD_SCENE if which == Route.NAMEBOARD else FLOW_SCENE
+## Resume through the existing save restoration without a second menu.
+static func continue_beat() -> FlowBeat:
+	var resume: FlowBeat = FlowBeat.make(&"continue", SHIP_SCENE)
+	resume.waits = false
+	resume.prepare = func(root: Node) -> void:
+		(root.get_node(^"Opening") as Opening).start_section = &"carry_on"
+	return resume
 
 
 ## The opening's beats, in order.
@@ -96,9 +98,6 @@ static func default_beats() -> Array[FlowBeat]:
 		if waters.walk != null:
 			waters.walk.first_watch = true
 			waters.walk.view_talk = HomeWalk.OPENING_FILM
-		# Keep the prompt and the choice. Save the name for the piano swell.
-		if waters.title.title_name != null:
-			waters.title.title_name.visible = false
 		# The flow hands over from here, not "To be continued".
 		if waters.ending != null:
 			waters.ending.visible = false
@@ -138,9 +137,19 @@ static func default_beats() -> Array[FlowBeat]:
 
 ## Plays the beats from the first. Returns when the last has started.
 func begin() -> void:
-	if current != &"" or is_finished:
+	if _loading != null or current != &"" or is_finished:
 		return
 	if beats.is_empty():
+		_loading = CanvasLayer.new()
+		_loading.layer = 110
+		add_child(_loading)
+		_panel = VoyageLoading.new()
+		_loading.add_child(_panel)
+		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
+		var loaded: Array[PackedScene] = await _load_scenes(paths)
+		if loaded.is_empty():
+			return
+		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
 		beats = default_beats()
 	if fade != null:
 		fade.cover_now()
@@ -150,7 +159,44 @@ func begin() -> void:
 			beat_skipped.emit(beat.id)
 			continue
 		await _play(beat)
+		if _continuing:
+			await _play(continue_beat())
+			break
 	_finish()
+
+
+## Hold references until the flow has taken ownership of the cached scenes.
+func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
+	var scenes: Array[PackedScene] = []
+	for path: String in paths:
+		var packed: PackedScene = await _request(path, scenes.size(), paths.size())
+		if packed == null:
+			_panel.failed = true
+			return []
+		scenes.append(packed)
+	_panel.progress = 1.0
+	await get_tree().process_frame
+	return scenes
+
+
+func _request(path: String, index: int, count: int) -> PackedScene:
+	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
+		return null
+	_pending = path
+	var fraction: Array[float] = []
+	while true:
+		await get_tree().process_frame
+		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
+				path, fraction)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_pending = ""
+			return ResourceLoader.load_threaded_get(path) as PackedScene
+		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_pending = ""
+			return null
+		if not fraction.is_empty():
+			_panel.progress = maxf(_panel.progress, (index + fraction[0]) / count)
+	return null
 
 
 func _play(beat: FlowBeat) -> void:
@@ -164,15 +210,28 @@ func _play(beat: FlowBeat) -> void:
 	var next: Node = beat.scene.instantiate()
 	if beat.prepare.is_valid():
 		beat.prepare.call(next)
+	if first and next is HomeWaters:
+		var waters: HomeWaters = next as HomeWaters
+		waters.title.voyage_menu = VoyageMenu.new()
+		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
+		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
+		waters.title.look_offset.x = 0.51
+		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)
+		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarStarboard") as Node3D)
+		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarPort") as Node3D)
+		waters.title.lettering_fade = 1.2
 	_remove_scene()
+	_beat_done = false
 	_scene = next
 	add_child(next)
 	current = beat.id
 	played.append(beat.id)
 	# Let the new scene's own start-up finish before it's seen.
 	await get_tree().process_frame
+	if _loading != null:
+		_loading.queue_free()
+		_loading = null
 	var waiting: bool = beat.waits and beat.done_signal != &""
-	_beat_done = false
 	if waiting:
 		next.connect(beat.done_signal, _on_beat_done, CONNECT_ONE_SHOT)
 	if beat.start.is_valid():
@@ -183,6 +242,11 @@ func _play(beat: FlowBeat) -> void:
 	_leaving_white = beat.leave_white
 	while waiting and not _beat_done:
 		await _beat_over
+
+
+func _continue_voyage() -> void:
+	_continuing = true
+	_on_beat_done()
 
 
 func _on_beat_done() -> void:
