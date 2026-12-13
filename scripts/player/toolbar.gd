@@ -16,6 +16,15 @@ extends Arms
 signal vessel_contents_changed
 
 const SLOT_COUNT: int = 12
+## The item whose home is on the player's back (see [member off_hand]).
+const PAN_ID: StringName = &"frying_pan"
+
+## The empty frying pan slung on the player's back, or null. Outside the
+## slots: it is never the selected item, so nothing uses it until it's taken
+## down (#207).
+var off_hand: ItemInstance:
+	get:
+		return _off_hand
 
 ## The selected slot, from 0 to SLOT_COUNT - 1. Change it with select().
 var selected_index: int:
@@ -23,6 +32,7 @@ var selected_index: int:
 		return _selected
 
 var _selected: int = 0
+var _off_hand: ItemInstance = null
 ## Each slot holds a tool, an item, or neither; never both.
 var _tools: Array[HandTool] = []
 var _slot_items: Array[ItemInstance] = []
@@ -64,11 +74,17 @@ func top() -> ItemInstance:
 
 
 ## Puts [param item] in the first free slot and selects it. With no free slot,
-## changes nothing and returns false.
+## changes nothing and returns false. An empty frying pan goes on the back
+## instead when that is free.
 func add(item: ItemInstance) -> bool:
 	if item == null:
 		push_error("Toolbar: item is null")
 		return false
+	if _off_hand == null and _belongs_on_back(item):
+		_off_hand = item
+		_watch_vessel(item, true)
+		changed.emit()
+		return true
 	var slot: int = _free_slot()
 	if slot == -1:
 		return false
@@ -104,8 +120,10 @@ func take_item(index: int) -> ItemInstance:
 
 
 ## Whether any slot holds an item of the kind with this [param id]
-## (e.g. &"frying_pan"), selected or not.
+## (e.g. &"frying_pan"), selected or not. The pan on the back counts.
 func has_item(id: StringName) -> bool:
+	if _off_hand != null and _off_hand.item.id == id:
+		return true
 	for item: ItemInstance in _slot_items:
 		if item != null and item.item.id == id:
 			return true
@@ -206,6 +224,11 @@ func _free_slot() -> int:
 		if _tools[i] == null and _slot_items[i] == null:
 			return i
 	return -1
+
+
+func _belongs_on_back(item: ItemInstance) -> bool:
+	return item.item.id == PAN_ID and item.is_vessel() \
+			and item.contents.get_contents().is_empty()
 
 
 func _is_valid(index: int) -> bool:

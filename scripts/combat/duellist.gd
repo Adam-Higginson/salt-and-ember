@@ -60,7 +60,7 @@ const GROUP: StringName = &"duellist"
 ## A node in this group is where a defeat puts the player back.
 const LANDING_GROUP: StringName = &"landing"
 ## The item that parries.
-const PAN_ID: StringName = &"frying_pan"
+const PAN_ID: StringName = Toolbar.PAN_ID
 const CHOP: KnifeCut = preload("res://data/combat/chop.tres")
 const SLICE: KnifeCut = preload("res://data/combat/slice.tres")
 const CLEAVE: KnifeCut = preload("res://data/combat/cleave.tres")
@@ -110,6 +110,12 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 ## left hand mirrors the right: its fingers curl round towards +X.
 @export var pan_grip: Transform3D = Transform3D(
 		Basis(Vector3.RIGHT, PI).scaled(Vector3.ONE * 0.6), Vector3(0.035, 0.115, 0.36))
+@export_group("On the back")
+## Where the pan hangs from [member CharacterModel.back] (+X the player's
+## right, +Z behind): its underside out, the handle up over the right shoulder.
+@export var pan_sling: Transform3D = Transform3D(
+		Basis(Vector3(0.743, -0.669, 0.0), Vector3(0.0, 0.0, -1.0),
+		Vector3(0.669, 0.743, 0.0)).scaled(Vector3.ONE * 0.54), Vector3(-0.04, -0.08, 0.135))
 
 ## The player's health. Created once and never replaced.
 var hearts: Hearts = null
@@ -499,30 +505,58 @@ func _fit_handles() -> void:
 	if not _in_hands:
 		return
 	var right: Vector3 = _character.palm_contact(false)
-	var left: Vector3 = _character.palm_contact(true)
 	if not right.is_zero_approx():
 		_knife.position = knife_grip.origin + right - Vector3(-0.006, 0.107, 0.0)
+	if _pan.get_parent() == _character.left_hand:
+		_pan.transform = _pan_in_hand()
+
+
+func _pan_in_hand() -> Transform3D:
+	var held: Transform3D = pan_grip
+	var left: Vector3 = _character.palm_contact(true)
 	if not left.is_zero_approx():
-		_pan.position = pan_grip.origin + left - Vector3(0.036, 0.072, 0.067)
+		held.origin += left - Vector3(0.036, 0.072, 0.067)
+	return held
+
+
+# Gives the pan its home: the back when it is slung there and no parry is
+# showing, otherwise the left hand (in front of the greybox without one).
+# Moves it only when the home changes.
+func _place_pan(slung: bool) -> void:
+	var home: Node3D = _model
+	var at: Transform3D = _pan_home
+	if slung and _in_hands and _character.back != null:
+		home = _character.back
+		at = pan_sling
+	elif slung:
+		# The greybox: hung behind the capsule.
+		at = Transform3D(pan_sling.basis, pan_sling.origin + Vector3(0.0, 1.0, 0.25))
+	elif _in_hands:
+		home = _character.left_hand
+		at = _pan_in_hand()
+	if _pan.get_parent() == home and _pan.transform.is_equal_approx(at):
+		return
+	if _pan.get_parent() != home:
+		_pan.reparent(home, false)
+	_pan.transform = at
 
 
 # Puts the knife and pan in the character's hands when [param in_hands],
 # or back on the greybox.
 func _hold(in_hands: bool) -> void:
 	_in_hands = in_hands and _character.right_hand != null
+	# Off the old hands and back first: they're freed with the old character.
+	if _pan.get_parent() != _model:
+		_pan.reparent(_model, false)
 	if _in_hands:
 		_knife.reparent(_character.right_hand, false)
 		_knife.transform = knife_grip
-		_pan.reparent(_character.left_hand, false)
-		_pan.transform = pan_grip
 		_fit_handles()
 	else:
 		if _knife.get_parent() != _model:
 			_knife.reparent(_model, false)
-		if _pan.get_parent() != _model:
-			_pan.reparent(_model, false)
 		_knife.transform = _knife_home
-		_pan.transform = _pan_home
+	_place_pan(_player.toolbar.off_hand != null)
 
 
 # Shows the knife during a swing and the pan held up while a parry would
@@ -542,4 +576,8 @@ func _pose_knife_and_pan() -> void:
 	if combo.is_cutting() and not _in_hands:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)
-	_pan.visible = not posed and showing_pan()
+	# Slung, it stays on through a cutscene: it's part of what they wear.
+	var parrying: bool = not posed and showing_pan()
+	var slung: bool = not parrying and _player.toolbar.off_hand != null
+	_place_pan(slung)
+	_pan.visible = parrying or slung
