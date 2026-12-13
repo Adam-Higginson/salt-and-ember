@@ -234,7 +234,7 @@ sea = NodePath("../SeaSurface")
 [node name="FarIslands" parent="." instance=ExtResource("93_far_islands")]
 
 [node name="FarWorld" type="Node3D" parent="."]
-editor_description = "The wider world beyond the home island, seen on the sunset shot's horizon: sailing ships, far islands and a sea arch, and seabirds. Every piece is its own node: move, turn, scale or recolour it, or switch it off with the eye. Ships and islands are far away, so the fog hazes them."
+editor_description = "The wider world beyond the home island, seen on the sunset shot's horizon: sailing ships, far islands and seabirds. Every piece is its own node: move, turn, scale or recolour it, or switch it off with the eye. Ships and islands are far away, so the fog hazes them. FarIsle can also cut a sea arch through an island (tick Arch), but at this distance the haze fills the opening and it reads as a flat blob, so it is off."
 
 [node name="Ships" type="Node3D" parent="FarWorld"]
 
@@ -281,7 +281,6 @@ width = 280
 height = 48
 peaks = 3
 seed_value = 5
-arch = true
 
 [node name="IsleFaint" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -289.4, 0, -1118.5)
