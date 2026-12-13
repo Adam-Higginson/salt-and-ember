@@ -2,6 +2,7 @@ extends Node
 ## The new prologue's companion and the two responses to the player's song.
 ## Restoring flags places the companion without replaying either discovery.
 
+const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
 const ROUTE: Array[StringName] = [&"home_sail", &"home_company", &"home_errand",
@@ -9,10 +10,10 @@ const ROUTE: Array[StringName] = [&"home_sail", &"home_company", &"home_errand",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 const WHERE: Dictionary[StringName, String] = {
 	&"home_help_kit": "Kit's by the jetty lamp.",
-	&"home_help_tess": "Tess is under the bread sign.",
+	&"home_help_tess": "Tess is by the shop's striped awning.",
 	&"home_help_fern": "Fern's by the scarecrow.",
-	&"home_help_may": "May's on Ada's porch.",
-	&"home_help_mara": "Mara lives behind the red shutters.",
+	&"home_help_may": "May's outside Ada's cottage.",
+	&"home_help_mara": "Mara's at the ridge cottage.",
 }
 const FIRST_VISIT: Dictionary[StringName, String] = {
 	&"home_help_kit": "We left a gap for Tom's coat. The wind lifted both sleeves.",
@@ -94,6 +95,10 @@ func _process(delta: float) -> void:
 		var words: String = ""
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
+			if quest.id == &"home_company":
+				var job: int = Game.dialogue.value(&"home_hands")
+				if job > 0 and job < Favours.HINTS.size():
+					words = Favours.HINTS[job]
 		if words != _objective:
 			_objective = words
 			(_note.get_node(^"Lines/Next") as Label).text = words
@@ -169,6 +174,9 @@ static func _write_visits(pages: Book, quest: Quest, stage: QuestStage,
 			places.append(WHERE[flag])
 		elif stage.id == &"second":
 			entry = FIRST_VISIT[flag] + "\n" + entry
+	var job: int = state.value(&"home_hands")
+	if job > 0 and job < Favours.NOTES.size():
+		entry = Favours.NOTES[job] + "\n" + stage.journal
 	if places.is_empty():
 		entry = "That's everyone. I'll tell Nell at the jetty we're ready for supper."
 	_write(pages, quest.title, entry)

@@ -16,6 +16,66 @@ func after_test() -> void:
 	Game.dialogue.restore(_saved)
 
 
+func test_both_twins_can_reach_each_favour_and_call_supper() -> void:
+	var original: PlayerLook.Body = Game.look
+	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
+		Game.dialogue.reset()
+		Game.set_look(body)
+		var world: HomeWaters = _moment(&"welcome_jobs")
+		var runner: GdUnitSceneRunner = scene_runner(world)
+		await physics_ticks(runner, 95)
+		var hands: Hands = world.get_node(^"Islanders/HelpingHands") as Hands
+		var player: Player3D = world.walk.player
+		var detector: InteractionDetector3D = player.get_node(
+				^"InteractionDetector") as InteractionDetector3D
+		var jobs: Array[int] = [1, 1, 2, 3, 3, 4, 5]
+		for index: int in jobs.size():
+			var job: int = jobs[index]
+			if job != hands._job:
+				_choose(Hands.PEOPLE[job], 0)
+				var page: BookPage = Watch.island_journal(Game.quests, Game.dialogue).pages[0]
+				assert_bool(BookView.fits(page)).is_true()
+			var spot: Interactable3D = hands._spots[index]
+			var side: Vector3 = Vector3.BACK if job == Hands.Job.FLAGS else Vector3.FORWARD
+			if job == Hands.Job.SHUTTERS:
+				side = Vector3(0.857, 0, 0.515)
+			var at: Vector3 = spot.global_position + side - Vector3.UP * 0.79
+			place_player_3d(runner, at)
+			player.face_towards(spot.global_position)
+			await physics_ticks(runner, 10)
+			assert_str(detector.interact_prompt()).is_equal(Hands.PROMPTS[index])
+			var event: InputEvent = _interact_event(body, true)
+			Input.parse_input_event(event)
+			await physics_ticks(runner, 3)
+			if job in [Hands.Job.FLOUR, Hands.Job.SHUTTERS]:
+				await physics_ticks(runner, 205)
+			Input.parse_input_event(_interact_event(body, false))
+			await physics_ticks(runner, 3)
+			if index in [Hands.Spot.WEST, Hands.Spot.TABLE]:
+				continue
+			assert_bool(Game.dialogue.is_set(Hands.DONE[job])).is_true()
+			world.walk.conversation.stop()
+			await physics_ticks(runner, 4)
+			assert_bool(player.controls_enabled).is_true()
+		_choose(&"nell", 0)
+		assert_bool(Game.dialogue.is_set(&"home_reported")).is_true()
+		world.queue_free()
+		await get_tree().process_frame
+	Game.set_look(original)
+
+
+func _interact_event(body: PlayerLook.Body, pressed: bool) -> InputEvent:
+	if body == PlayerLook.Body.GIRL:
+		var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+		pad.button_index = JOY_BUTTON_X
+		pad.pressed = pressed
+		return pad
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = pressed
+	return key
+
+
 func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var opening: FlowBeat = OpeningFlow.default_beats()[0]
 	var world: HomeWaters = opening.scene.instantiate() as HomeWaters

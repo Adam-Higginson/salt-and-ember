@@ -9,7 +9,7 @@ script = ExtResource("2_stage")
 id = &"first"
 done_when = "home_helped"
 objective = "Help any two families."
-journal = "The ships have to wait for the tide. Nell asked me to help two families before they land."
+journal = "I'll help two families, then come back to Nell at the jetty for supper. Kit's by the lantern."
 
 [sub_resource type="Resource" id="Stage_second"]
 script = ExtResource("2_stage")
@@ -22,7 +22,7 @@ journal = "One more family, then back to Nell at the jetty."
 script = ExtResource("2_stage")
 id = &"report"
 done_when = "home_reported"
-objective = "Report to Nell at the jetty when ready."
+objective = "Go back to Nell at the jetty for supper."
 journal = "Nell's waiting at the jetty. I can tell her we're ready now, or stay a little longer and help."
 
 [resource]

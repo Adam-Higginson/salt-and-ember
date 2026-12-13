@@ -8,8 +8,8 @@
 -> ordinary
 
 ~ offer
-mara: Help me fasten this shutter before the welcome peal. Ash can feel every bell from bed.
-- (Hold the shutter still) -> assist
+mara: Can you hold the ring on this shutter while I fasten it? Keep hold until the bells stop.
+- (Help Mara with the shutter) -> assist
 - (Maybe later) -> ordinary
 
 ~ assist
@@ -27,11 +27,11 @@ set home_hands = 5
 -> END
 
 ~ finished
-narrator: Three knocks as the latch drops. Then a fourth, deep inside the wood.
+narrator: The latch drops.
 -> helped
 
 ~ helped
-mara: I heard it too. Ivo hasn't gone near the rope yet.
+mara: I heard it too. Ivo only rang three.
 ? home_welcome
 mara: Let Nell know we're ready. She's by the jetty.
 -> END
