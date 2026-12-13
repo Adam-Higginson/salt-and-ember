@@ -113,10 +113,14 @@ func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
 	_choose(&"nell", 0)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_company")
+	var supper: String = Game.quests.find(&"home_errand").title
+	for page: BookPage in Watch.island_journal(Game.quests).pages:
+		assert_str(page.heading).is_not_equal(supper)
 	Game.dialogue.set_flag(&"home_helped")
 	Game.dialogue.set_flag(&"home_welcome")
 	_choose(&"nell", 0)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_errand")
+	assert_str(Watch.island_journal(Game.quests).pages[0].heading).is_equal(supper)
 	_choose(&"twin", 0)
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
 	Game.quests.quietly(func() -> void: _choose(&"fisherman", 0))

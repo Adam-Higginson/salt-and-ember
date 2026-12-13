@@ -72,7 +72,10 @@ static func island_journal(book: QuestBook) -> Book:
 	for quest: Quest in quests:
 		if not String(quest.id).begins_with("home_") or not book.is_started(quest.id):
 			continue
-		if quest.id == &"home_errand" and book.is_active(&"home_sail"):
+		# The supper quest starts in the film to initialise the island.
+		# Don't reveal it before Nell sends us home or the twin asks.
+		if quest.id == &"home_errand" and not book.is_stage_done(quest.id, &"asked") \
+				and (book.is_active(&"home_sail") or book.is_active(&"home_company")):
 			continue
 		var stage: QuestStage = book.current_stage(quest.id)
 		var lines: PackedStringArray = []
