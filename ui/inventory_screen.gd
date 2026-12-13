@@ -61,6 +61,7 @@ func _ready() -> void:
 		frame.focus_entered.connect(func() -> void: _show_card(frame, frame.note))
 	for slot: InventorySlot in _slots:
 		slot.focus_entered.connect(func() -> void: _show_card(slot, slot.note))
+	_route_focus()
 
 
 ## Reads [param player]'s toolbar and clothes, with pictures from [param icons].
@@ -165,6 +166,19 @@ func _refresh() -> void:
 	_refresh_slots()
 	_refresh_purse()
 	_refresh_off_hand()
+
+
+# Where the D-pad goes between the frames and the boxes. Left to Godot, going
+# right from the left frames drops into the boxes and never crosses over.
+func _route_focus() -> void:
+	for frame: InventoryFrame in [_outfit, _boots, _keepsake]:
+		frame.focus_neighbor_right = frame.get_path_to(_off_hand)
+	_off_hand.focus_neighbor_left = _off_hand.get_path_to(_boots)
+	_keepsake.focus_neighbor_bottom = _keepsake.get_path_to(_slots[0])
+	_off_hand.focus_neighbor_bottom = _off_hand.get_path_to(_slots[COLUMNS - 1])
+	for i: int in COLUMNS:
+		var above: InventoryFrame = _keepsake if i < int(COLUMNS / 2.0) else _off_hand
+		_slots[i].focus_neighbor_top = _slots[i].get_path_to(above)
 
 
 func _frames() -> Array[InventoryFrame]:

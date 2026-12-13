@@ -199,6 +199,18 @@ func test_the_worn_frames_name_the_clothes_for_each_look_and_outfit() -> void:
 		assert_str(InventoryFacts.for_outfit(sea).title).is_equal("Sea coat")
 
 
+func test_the_d_pad_crosses_between_the_frames_and_the_boxes() -> void:
+	_screen.open()
+	var keepsake: InventoryFrame = _frame("KeepsakeFrame")
+	var off_hand: InventoryFrame = _frame("OffHandFrame")
+	var slots: Array[InventorySlot] = _screen.get_slots()
+	assert_object(keepsake.find_valid_focus_neighbor(SIDE_RIGHT)).is_same(off_hand)
+	assert_object(off_hand.find_valid_focus_neighbor(SIDE_LEFT)).is_same(_frame("BootsFrame"))
+	assert_object(keepsake.find_valid_focus_neighbor(SIDE_BOTTOM)).is_same(slots[0])
+	assert_object(slots[0].find_valid_focus_neighbor(SIDE_TOP)).is_same(keepsake)
+	assert_object(slots[11].find_valid_focus_neighbor(SIDE_TOP)).is_same(off_hand)
+
+
 # --- The figure ---------------------------------------------------------------
 
 func test_dragging_turns_the_figure() -> void:
