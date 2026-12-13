@@ -10,6 +10,9 @@ const GROUP: StringName = &"map_landmarks"
 
 ## Empty uses the building's name, split into words.
 @export var display_name: String = ""
+## Optional captions for named instances of the same scene, such as
+## households. Display Name always wins, including on a duplicate.
+@export var instance_captions: Dictionary[String, String] = {}
 @export var picture: Picture = Picture.COTTAGE
 @export var illustration: Texture2D
 @export_range(8, 64, 1) var size_on_page: float = 29.0
@@ -33,7 +36,8 @@ func available() -> bool:
 func caption() -> String:
 	if not display_name.is_empty():
 		return display_name
-	return String(get_parent().name).capitalize()
+	var building: String = String(get_parent().name)
+	return instance_captions.get(building, building.capitalize())
 
 
 ## Changing a location must not reveal a previously unknown site. Keep

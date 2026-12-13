@@ -10,6 +10,7 @@ class Place:
 	var illustration: Texture2D
 	var extent: float
 	var angle: float
+	var oriented: bool
 
 
 var relief: Image
@@ -54,6 +55,7 @@ static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
 		place.picture = mark.picture
 		place.illustration = mark.illustration
 		place.extent = mark.size_on_page
+		place.oriented = mark.follow_rotation
 		place.angle = -mark.global_rotation.y if mark.follow_rotation else 0.0
 		found.append(place)
 	return found

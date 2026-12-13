@@ -566,6 +566,14 @@ If one is missing, say so on the PR.
 
 Scene: `scenes/props/home/home_island.tscn`.
 
+**Put a building on the local map (#563)**
+
+1. Open the island. Drag `scenes/props/home/cottage.tscn` onto the island root or select a cottage and press **Ctrl+D**. Move it with **W**, turn it with **E** and give the copy its own name. Keep the original story buildings' node names as they are because other scenes refer to them.
+2. Right-click the copy in the Scene dock and tick **Editable Children**. Expand it and select **MapLandmark**. Set **Display Name** for this copy. If blank, the map uses a matching **Instance Captions** entry or splits the building's node name into words. A new cottage already has a picture.
+3. For a completely new prop, select its root, click **Add Child Node**, search for **MapLandmark** and click **Create**. Place it at the door. Pick **Picture** or drop a transparent texture into **Illustration**. **Size On Page** sets its drawing size. With **Follow Rotation** on, bridges and custom pictures rotate, while the built-in houses stay upright with stepping stones on the entrance side.
+4. Choose **Sight** for a sketch visible from up to 18 metres with a clear view. The name appears inside **Discovery Radius**. Choose **Approach** for a secret entrance that must stay off the page until visited, or **Hidden** to leave it off entirely. **Sight Height** is the point above the marker the player must be able to see. Hide the building to hide its symbol too.
+5. Save and press **F5**. Stand up, walk towards the door and press **M** or **Select/View**. Close with **Esc** or **B**, walk closer and look again. Move the building in the editor and play again to check its new position. The general store lives in `scenes/prototype/intro/home_waters.tscn` under **GeneralStore**. Its marker moves with it.
+
 | To do this | Do this |
 |---|---|
 | Sculpt or paint | Click `Terrain` in the Scene dock. Tools are on the left edge of the 3D view, brush settings along the bottom, textures in the **Terrain3D** bottom panel |
@@ -822,6 +830,8 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Cast](workspace/guide/cast.md) (World, fourth page): look at your characters, compare candidates with the artwork, watch them move, leave notes and approve.
 
 ## Known limits (4 December 2026)
+
+- **Local map** covers home while on foot. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. It pauses play. A new voyage starts blank. A building moved to unknown ground needs rediscovery. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Clutter and actors are omitted. The map uses the authored paths and walls, including wall sections where no stone is exposed. Crowded labels may need a closer zoom. Sight uses collision and samples terrain at metre intervals, so very small details are approximate.
 
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.

@@ -127,10 +127,15 @@ func _draw_map() -> void:
 	var size: Vector2 = _page.size
 	for rock: Vector2 in _chart.rocks:
 		var base: Vector2 = _screen(rock)
-		var radius: float = minf(_scale * 0.43, 5.0)
-		_ink.draw_circle(base, radius, Color("725945aa"), true, -1, true)
-		_ink.draw_circle(base - Vector2.ONE * radius * 0.3, radius * 0.78,
-				Color("d2b88c"), true, -1, true)
+		var radius: float = minf(_scale * 0.53, 6.0)
+		var turn: float = sin(rock.x * 7.0 + rock.y) * 0.65
+		_ink.draw_set_transform(base, turn, Vector2.ONE * radius)
+		_ink.draw_colored_polygon(PackedVector2Array([Vector2(-1.3, 0.3), Vector2(-0.7, -0.6),
+				Vector2(0.4, -0.8), Vector2(1.2, 0.4), Vector2(0.6, 0.8), Vector2(-0.8, 0.8)]),
+				Color("765939c0"))
+		_ink.draw_colored_polygon(PackedVector2Array([Vector2(-1.3, 0.3), Vector2(-0.7, -0.6),
+				Vector2(0.4, -0.8), Vector2(0.2, 0.1)]), Color("e2d0a6"))
+		_ink.draw_set_transform(Vector2.ZERO)
 	for tree: Vector2 in _chart.trees:
 		var extent: float = clampf(3.4 * _scale, 7.0, 31.0)
 		var box: Rect2 = Rect2(_screen(tree) - Vector2(0.5, 0.8) * extent, Vector2.ONE * extent)
@@ -183,9 +188,11 @@ func _symbol(at: Vector2, place: HomeChart.Place) -> void:
 	var flat: bool = picture in [MapLandmark.Picture.JETTY, MapLandmark.Picture.BRIDGE,
 			MapLandmark.Picture.GARDEN, MapLandmark.Picture.CHAIN]
 	# Keep roofs upright. A small doorstep points towards the building's front.
-	if not flat and not is_zero_approx(place.angle):
+	if not flat and place.oriented and place.illustration == null:
 		var front: Vector2 = Vector2.DOWN.rotated(place.angle)
-		_ink.draw_line(at, at + front * width * 0.58, Color("e5bd76"), 3.0, true)
+		for i: int in 3:
+			var step: Vector2 = at + front * width * (0.39 + 0.08 * i)
+			_ink.draw_circle(step, width * 0.048, Color("efcf89"), true, -1, true)
 	var rotate: bool = flat or place.illustration != null
 	_ink.draw_set_transform(at, place.angle if rotate else 0.0)
 	if place.illustration != null:

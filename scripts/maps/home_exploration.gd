@@ -57,7 +57,7 @@ func restore(saved: Variant, details: Variant = null) -> void:
 	if details is Dictionary:
 		var data: Dictionary = details
 		var ink: String = str(data.get("ink", ""))
-		if ink.length() == SIDE * SIDE * 4 / 3:
+		if ink.length() == ceili(float(SIDE * SIDE) / 3.0) * 4:
 			var bytes: PackedByteArray = Marshalls.base64_to_raw(ink)
 			if bytes.size() == SIDE * SIDE:
 				_wash.set_data(SIDE, SIDE, false, Image.FORMAT_R8, bytes)
