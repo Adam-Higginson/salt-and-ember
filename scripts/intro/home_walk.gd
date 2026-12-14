@@ -41,9 +41,10 @@ enum Phase { ROWING, ASHORE, BOARDING }
 const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.
 const VIEW_TALK: StringName = &"home_wake"
-## The director cut has its own camera glide and no flying bow lantern.
-const UPHILL: Vector3 = Vector3(-5.0, 0.0, 5.5)
 const OPENING_FILM: StringName = &"opening_cinematic"
+## The film's sections that ring the bell tower: the evening stroke under shot
+## 10, and the closer one that calls the twins in to supper.
+const BELL_SECTIONS: Array[StringName] = [&"evening_bell", &"dinner_bell"]
 const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 ## How far the player is from the summit mooring to count as having visited it.
 const SUMMIT_REACH: float = 4.0
@@ -352,11 +353,13 @@ func board() -> bool:
 	return true
 
 
-## The opening's single tower stroke. Seeking to the last frame on skip
-## can also dispatch a method key, sometimes after the conversation ends.
+## The opening's tower strokes: shot 10's single stroke over the evening sky,
+## and the closer one that ends the bench conversation and sends the twins in to
+## supper. Seeking to the last frame on skip can also dispatch a method key,
+## sometimes after the conversation ends, so the section is checked too.
 func strike_evening_bell() -> void:
 	if conversation == null or conversation.is_skipping() \
-			or conversation.section() != &"evening_bell":
+			or conversation.section() not in BELL_SECTIONS:
 		return
 	var tower: BellTower = get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
 	if tower != null:
@@ -517,11 +520,7 @@ func _on_title_started() -> void:
 		_talking = conversation.play(view_talk, player)
 		if _talking and view_talk == OPENING_FILM \
 				and film_start != null and film_destination != null:
-			var direction: Vector3 = film_destination.global_position - film_start.global_position
-			# Aim the director's return glide uphill before it starts.
-			if first_watch:
-				direction = UPHILL
-			player.camera_rig.look_along(direction)
+			player.camera_rig.look_along(_film_look_direction())
 		if _talking:
 			conversation.ended.connect(_on_talk_ended, CONNECT_ONE_SHOT)
 	if not _talking:
@@ -578,6 +577,15 @@ func _sleeping() -> bool:
 			&"home_lantern_awake")
 
 
+# Where the view faces as the film lets go: from the bench towards the cottage
+# path, the way the twin leaves and the way you follow. Used by the hand-off and
+# by the skip, so both land facing the same way.
+func _film_look_direction() -> Vector3:
+	if film_start == null or film_destination == null:
+		return player.camera_rig.camera.global_basis.z * -1.0
+	return film_destination.global_position - film_start.global_position
+
+
 # The director has already returned the view with @shot free. Cover skips
 # too: settle the companion at the new start and keep the bow lantern dark
 # until the walk sends it back to the boat.
@@ -588,8 +596,9 @@ func _finish_opening_film() -> void:
 		_swapped = true
 		if lantern != null:
 			lantern.set_shown(false)
-		player.camera_rig.look_along(UPHILL)
-		player.face_towards(player.global_position + UPHILL)
+		var direction: Vector3 = _film_look_direction()
+		player.camera_rig.look_along(direction)
+		player.face_towards(player.global_position + direction)
 		player.camera_rig.camera.make_current()
 		_take_control()
 		return

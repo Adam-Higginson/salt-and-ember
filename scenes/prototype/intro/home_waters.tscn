@@ -999,6 +999,36 @@ through_fog = true
 speed = 0.22
 rock_seconds = 6.2
 
+[node name="Traffic" type="Node3D" parent="FarWorld"]
+editor_description = "Ordinary traffic on the horizon, so the bench tally (\"I saw six ships today\") has something to count. These are NOT the fleet: ReturningFleet only drives the three ships named in its anchorages, under FarWorld/Ships, so anything here stays out at sea however long the player explores. Move, turn or switch any of them off freely."
+
+[node name="TrafficFarLeft" parent="FarWorld/Traffic" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -430, 0.2, -812)
+heading_degrees = 282
+hull_length = 21
+masts = 2
+through_fog = true
+speed = 0.19
+rock_seconds = 8.1
+
+[node name="TrafficMid" parent="FarWorld/Traffic" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 0.2, -764)
+heading_degrees = 66
+hull_length = 26
+masts = 2
+through_fog = true
+speed = 0.24
+rock_seconds = 7.2
+
+[node name="TrafficFarRight" parent="FarWorld/Traffic" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 342, 0.2, -690)
+heading_degrees = 98
+hull_length = 18
+masts = 1
+through_fog = true
+speed = 0.17
+rock_seconds = 6.8
+
 [node name="Isles" type="Node3D" parent="FarWorld"]
 
 [node name="HillsLeft" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]

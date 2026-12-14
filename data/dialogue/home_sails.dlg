@@ -1,5 +1,9 @@
+# The bench in one breath, for a player who skipped the opening film
+# (home_walk.gd swaps view_talk to this). It has to carry the same two things
+# the film does: the ships on the horizon, and that supper is waiting.
+
 ~ start
-twin: You see those three sails? I've been counting them all afternoon.
-twin: Meet me at our hideout, past the high cottage. You get first look through the glass.
+twin: Six ships today. Seven, if you count the little one that went behind the beacon.
+twin: There's the bell. We said we'd help with supper tonight. Come on.
 @quest start home_errand
 -> END
