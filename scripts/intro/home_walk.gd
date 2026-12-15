@@ -623,7 +623,11 @@ func _take_control() -> void:
 		# Skipping the opening can bypass its last quest cue.
 		if not Game.quests.is_started(&"home_errand"):
 			Game.quests.start(&"home_errand")
-	player.controls_enabled = true
+	# A jump-point beat (BeatStarter.settle) starts its own cutscene while the
+	# landing is still finishing, and the landing would hand movement straight
+	# back, letting you stroll out of the shot. Leave it held: the cutscene
+	# gives your feet back itself when it ends.
+	player.controls_enabled = conversation == null or not conversation.is_cutscene()
 	if hud != null:
 		hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
