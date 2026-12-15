@@ -4,6 +4,6 @@
 
 ~ start
 twin: Six ships today. Seven, if you count the little one that went behind the beacon.
-twin: There's the bell. We said we'd help with supper tonight. Come on.
+twin: That's Nell. We said we'd help with supper tonight. Come on.
 @quest start home_errand
 -> END

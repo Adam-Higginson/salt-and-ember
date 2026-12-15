@@ -42,9 +42,9 @@ const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.
 const VIEW_TALK: StringName = &"home_wake"
 const OPENING_FILM: StringName = &"opening_cinematic"
-## The film's sections that ring the bell tower: the evening stroke under shot
-## 10, and the closer one that calls the twins in to supper.
-const BELL_SECTIONS: Array[StringName] = [&"evening_bell", &"dinner_bell"]
+## The film's section that rings the bell tower: the evening stroke under shot
+## 10. The call to supper is Nell's voice now, not a second stroke.
+const BELL_SECTIONS: Array[StringName] = [&"evening_bell"]
 const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 ## How far the player is from the summit mooring to count as having visited it.
 const SUMMIT_REACH: float = 4.0

@@ -283,11 +283,15 @@ twin: I wonder what's on the other side.
 -> dinner_bell
 
 ~ dinner_bell
-# The tower rings again, close by: the cue to go in. This reuses the film's
-# single stroke, whose method key fires 0.27 s in. It must never set home_bells
-# — that flag is what opens the cottage door for the stew.
-@start evening_strike
-@wait 1.4
+# Nell calls you in from the cottage. It must never set home_bells — that flag
+# is what opens the cottage door for the stew. The call is her voice now rather
+# than the bell, so both of them turn towards the house before Clem speaks.
+@sound nell_hey
+@gaze player cine_path 0.30
+@gaze twin cine_path 0.30
+@watch player cine_path 0.90 1.0
+@watch twin cine_path 0.90 1.0
+@wait 1.2
 twin: Oh! Dinner. Nell said we'd help tonight. Come on.
 -> rise
 
