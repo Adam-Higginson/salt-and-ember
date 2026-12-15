@@ -1570,9 +1570,29 @@ editor_description = "The bench conversation: over both their shoulders, out to 
      behind and 1.7 m above the midpoint of the two seat marks, aimed along the
      way they face. Their heads should sit in the lower third with the ships
      and the fog above them."
-transform = Transform3D(0.917, 0, -0.3987, -0.015884, 0.99918, -0.036533, 0.3984, 0.03984, 0.9164, 38.57, 2.92, 20.21)
+transform = Transform3D(0.91707003, -0.015885629, 0.39840952, 0, 0.99920595, 0.039840955, -0.3987261, -0.036536947, 0.9163419, 38.57, 2.92, 20.21)
 fov = 42.0
 far = 1200.0
+
+[node name="MillWave" type="Camera3D" parent="Shots" unique_id=1700000014 groups=["shots"]]
+editor_description = "Scene 1: Nell waving from the mill bridge when she calls them in. Found by
+     sweeping angles with tools/capture --views-file: the mill is hidden from
+     the bench by a cottage, and the gorge blocks most nearer angles, so this
+     looks across from 22 m with the bridge, the falls and the mill house in
+     shot. Not a point of view: they cannot actually see the mill from the seat."
+transform = Transform3D(-0.6809395, -0.019979704, 0.73206705, 0, 0.9996277, 0.027282018, -0.7323397, 0.018577404, -0.680686, 4.6, 16.6, 17.5)
+fov = 24.0
+far = 1200.0
+
+[node name="cine_mill" type="Marker3D" parent="CinematicMarks" unique_id=1700001020 groups=["marks"]]
+editor_description = "Where Nell stands to call them in: on the mill bridge, facing the MillWave
+     camera. Scene 1 only, and she is put back at nell_home straight after."
+transform = Transform3D(0.7477804, 0, -0.66394615, 0, 1, 0, 0.66394615, 0, 0.7477804, -8.23, 14.43, 31.95)
+
+[node name="nell_home" type="Marker3D" parent="CinematicMarks" unique_id=1700001021 groups=["marks"]]
+editor_description = "Nell's own spot by the jetty cottage, so the film can put her back after
+     she waves from the mill."
+transform = Transform3D(0.5403, 0, 0.8415, 0, 1, 0, -0.8415, 0, 0.5403, 45.6, 1.6, 18.1)
 
 [node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
 editor_description = "Where you sit through the second half, looking at the sunset. Back from
