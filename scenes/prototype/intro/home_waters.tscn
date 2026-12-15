@@ -1565,6 +1565,15 @@ editor_description = "Keep Otis beside Kit until the twins leave the bench. His 
 position = Vector3(35.2, 1.6, 14.65)
 rotation = Vector3(0, 1.57, 0)
 
+[node name="BenchBehind" type="Camera3D" parent="Shots" unique_id=1700000013 groups=["shots"]]
+editor_description = "The bench conversation: over both their shoulders, out to sea. Sited 4 m
+     behind and 1.7 m above the midpoint of the two seat marks, aimed along the
+     way they face. Their heads should sit in the lower third with the ships
+     and the fog above them."
+transform = Transform3D(0.917, 0, -0.3987, -0.015884, 0.99918, -0.036533, 0.3984, 0.03984, 0.9164, 38.57, 2.92, 20.21)
+fov = 42.0
+far = 1200.0
+
 [node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
 editor_description = "Where you sit through the second half, looking at the sunset. Back from
      the lip of the cliff, because a seated pose puts the legs out in front

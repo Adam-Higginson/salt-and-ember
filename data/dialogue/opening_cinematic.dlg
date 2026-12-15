@@ -159,7 +159,7 @@ set home_beacon_lit
 
 ~ together
 # Continue the same sit over the cut. The clasp follows the settling breath.
-@shot together_two_shot cut
+# The shot now lives in ~ bench, so the film and this jump point cannot differ.
 @start shared_look
 @sync 111.26 1.01
 # Clasp hands once, then rest. Let the heads and eyes carry the reply.
@@ -245,16 +245,19 @@ set home_beacon_lit
 @anim twin Sitting_Talking loop
 @watch player cine_horizon 0.95
 @watch twin cine_horizon 0.90
-@shot together_two_shot cut
+# The shot now lives in ~ bench, so the film and this jump point cannot differ.
 @wait 1.0
 -> bench
 
 ~ bench
 # Scene 1 of the Last Light script (14 Dec). It plays after the final piano
 # note, so timing from here is relative: reading slowly never shortens the walk
-# home. The three replies are a real choice, so holding Tab stops here instead
+# home. The three answers are a real choice, so holding Tab stops here instead
 # of taking one for you (conversation.gd:468) — which is why the two lines that
 # matter sit after it, not before.
+# Over both their shoulders, out to sea: the ships they are counting are in
+# frame, which the inland shot 12 could not show.
+@shot bench_behind cut
 twin: I saw six ships today.
 @wait 0.6
 twin: Seven, if you count that little one that went behind the beacon.
