@@ -258,31 +258,22 @@ set home_beacon_lit
 twin: I saw six ships today.
 @wait 0.6
 twin: Seven, if you count that little one that went behind the beacon.
-# She points at the horizon. There is no pointing clip, so the look carries it.
+# They point at the horizon. There's no pointing clip, so the look carries it.
 @gaze twin cine_horizon 0.35
 @watch twin cine_horizon 0.94 0.8
 twin: Where do you think they're all going?
-- (Somewhere exciting.) -> somewhere
-- (Probably just another island.) -> another
-- (I wonder if Gran's on one of them.) -> gran
-
-~ somewhere
-# These three replies are mine, not the script's: a three-way choice with no
-# acknowledgement reads as dead. Cut any of them freely.
-twin: Then I hope they're not in a hurry. I'd want to look at everything.
--> own_ship
-
-~ another
-twin: Maybe. But it would be a different one.
--> own_ship
-
-~ gran
-twin: I looked. I always look.
--> own_ship
+# All three go the same way on purpose. The script gives them no reply: your
+# twin just carries on, the way a child on a bench would. An acknowledgement
+# line here has to be written, and anything written enough to be worth saying
+# is too knowing for a kid guessing at ships — the Gran one especially, which
+# turns an offhand wonder into a statement about grief two minutes in.
+- (Somewhere exciting.) -> own_ship
+- (Probably just another island.) -> own_ship
+- (I wonder if Gran's on one of them.) -> own_ship
 
 ~ own_ship
 twin: Imagine having your own ship. You could wake up somewhere different every morning.
-# She looks towards the distant fog.
+# They look towards the distant fog.
 @gaze twin cine_horizon 0.5
 @watch twin cine_horizon 0.90 1.0
 twin: I wonder what's on the other side.
