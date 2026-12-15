@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_person")
 id = &"twin"
-display_name = "Twin"
+display_name = "Clem"
 role = "your twin, making the supper"
 color = Color(0.78, 0.55, 0.4, 1)
 voice_pitch = 1.25
