@@ -232,6 +232,23 @@ set home_beacon_lit
 -> bench
 -> rise
 
+~ check_bench_talk
+# Not story: staging for the F3 moment that jumps straight to the bench talk,
+# so scene 1's conversation can be judged without the two-minute film. It puts
+# you both where shot 9 leaves you and drops into the conversation. The real
+# film never enters here.
+@evening dusk
+@show twin
+@place player cine_lookout
+@place twin cine_lookout_twin
+@anim player Sitting_Idle loop
+@anim twin Sitting_Talking loop
+@watch player cine_horizon 0.95
+@watch twin cine_horizon 0.90
+@shot together_two_shot cut
+@wait 1.0
+-> bench
+
 ~ bench
 # Scene 1 of the Last Light script (14 Dec). It plays after the final piano
 # note, so timing from here is relative: reading slowly never shortens the walk
