@@ -28,6 +28,7 @@ var words_colour: Color = NORMAL_COLOUR
 ## Whether it was a critical hit.
 var critical: bool = false
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _age: float = 0.0
 var _start: Vector3 = Vector3.ZERO
 ## Which way it drifts sideways as it rises, in metres over its life.
@@ -70,6 +71,7 @@ static func _place(label: DamageNumber, parent: Node, at: Vector3) -> void:
 
 
 func _ready() -> void:
+	Seeding.apply(_rng, self, &"damage_number")
 	text = words if not words.is_empty() else str(amount)
 	font = FONT
 	font_size = 128 if critical else 84
@@ -87,7 +89,7 @@ func _ready() -> void:
 	outline_render_priority = 9
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_start = position
-	_drift = Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.1, 0.1))
+	_drift = Vector3(_rng.randf_range(-0.25, 0.25), 0.0, _rng.randf_range(-0.1, 0.1))
 
 
 func _process(delta: float) -> void:

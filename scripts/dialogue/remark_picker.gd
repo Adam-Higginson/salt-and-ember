@@ -23,8 +23,7 @@ var _last: String = ""
 func _init(rng: RandomNumberGenerator = null) -> void:
 	_rng = rng
 	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.randomize()
+		_rng = Seeding.new_rng(null, &"remark_picker")
 
 
 ## Picks one of [param remarks] whose [member Remark.moment] is

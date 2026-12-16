@@ -34,6 +34,9 @@ var ok: bool = true
 ## Called with a [BeatPreset] to start it. The debug hub sets this; it
 ## changes scenes, so tests give it a recorder instead.
 var beat_starter: Callable = Callable()
+## What couldn't be done while a beat was being set up (see [BeatStarter]), for
+## a tool that has to stop rather than record the wrong moment.
+var beat_failures: PackedStringArray = PackedStringArray()
 
 var _tree: SceneTree = null
 var _state: DialogueState = null

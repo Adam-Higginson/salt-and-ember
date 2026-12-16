@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 	# Always over your hands, from the moment it appears: it rises with
 	# them, floating, bobbing gently.
 	_treasure.global_position = hands_point() \
-			+ Vector3.UP * bob_height * sin(Time.get_ticks_msec() / 1000.0 * TAU * bob_rate)
+			+ Vector3.UP * bob_height * sin(Seeding.seconds() * TAU * bob_rate)
 
 
 ## Where the treasure floats: [member above_hands] over where your hands

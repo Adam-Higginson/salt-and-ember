@@ -206,6 +206,8 @@ func _ready() -> void:
 		# Keep close-ups readable in dense sea fog.
 		light.light_volumetric_fog_energy = minf(light.light_volumetric_fog_energy, 0.55)
 	# Each lantern flickers its own way.
+	if Seeding.is_on():
+		_rng.seed = Seeding.seed_for(self, &"lantern_face")
 	_glass_material.set_shader_parameter("seed", _rng.randf())
 	_blink_wait = _rng.randf_range(blink_min, blink_max)
 	snap()

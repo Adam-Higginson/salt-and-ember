@@ -22,6 +22,8 @@ var _next: int = 0
 
 
 func _ready() -> void:
+	if Seeding.is_on():
+		_rng.seed = Seeding.seed_for(self, &"ground_contact")
 	process_physics_priority = 5
 	_player = get_parent() as Player3D
 	_model = _player.get_node_or_null("Model/Character") as CharacterModel

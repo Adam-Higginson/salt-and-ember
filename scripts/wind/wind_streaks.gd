@@ -66,7 +66,7 @@ func _ready() -> void:
 	if seed_value != 0:
 		_rng.seed = seed_value
 	else:
-		_rng.randomize()
+		Seeding.apply(_rng, self, &"wind_streaks")
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"tint", tint)

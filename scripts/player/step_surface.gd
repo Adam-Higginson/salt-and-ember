@@ -86,7 +86,7 @@ static func _beach(ground: IslandGround, point: Vector3) -> StringName:
 	for child: Node in ground.get_parent().get_children():
 		var shore: Shore = child as Shore
 		if shore != null and shore.ground == ground:
-			if point.y < shore.water_level(Time.get_ticks_msec() * 0.001):
+			if point.y < shore.water_level(Seeding.seconds()):
 				return &"water"
 			break
 	if point.y >= 2.3:

@@ -21,12 +21,16 @@ extends Node
 ## Options:
 ##   --scene <res:// path>   the scene to play (required)
 ##   --beat <res:// path>    a BeatPreset to start at, as StartAtBeat would
-##   --at "a,b,c"            seconds from the moment the scene starts (required)
+##   --at "a,b,c"            game seconds from the moment the scene starts (required)
 ##   --out <folder>          absolute folder for the PNGs, outside the repo
 ##   --size WxH              the size of the pictures (default: the project's)
 ##   --log-cuts              print a CUT line whenever the shot changes
 ##   --skip-at <seconds>     press the skip button then, to film what a player
 ##                           who skips is left looking at
+##
+## Times are the game's own, counted in physics ticks, not the machine's clock:
+## with --write-movie or --fixed-fps a slow frame can't move when a picture is
+## taken or how long the skip button is held.
 ##
 ## Prints one "FILM: <seconds> <path>" line per picture, then "FILM: done".
 ## With --log-cuts it also prints "CUT: at <seconds> music=<seconds> <position>"
@@ -86,6 +90,10 @@ func _run() -> void:
 		push_error("film.gd: --scene, --at and --out are all needed.")
 		get_tree().quit(EXIT_USAGE)
 		return
+	if args.has("--beat") and beat_path == "":
+		push_error("film.gd: --beat needs a value.")
+		get_tree().quit(EXIT_USAGE)
+		return
 	await _film(scene_path, beat_path, _read_times(at_text), out, size, log_cuts, skip_at)
 
 
@@ -111,16 +119,21 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 		DisplayServer.window_set_size(size)
 	var scene: Node = packed.instantiate()
 	if beat_path != "":
-		_start_at(scene, beat_path)
+		var problem: String = ToolRequest.put_beat(scene, scene_path, beat_path)
+		if not problem.is_empty():
+			scene.free()
+			push_error("film.gd: %s" % problem)
+			get_tree().quit(EXIT_USAGE)
+			return
 	var tree: SceneTree = get_tree()
 	tree.root.add_child(scene)
 	tree.current_scene = scene
 	# The clock starts with the scene, not after the warm-up: StartAtBeat sets
-	# the cutscene going one frame after the scene is ready, so the music and
-	# the script are already running while the first frames are drawn. Counting
-	# from the end of the warm-up would put every capture several seconds late,
-	# by however long those frames happened to take.
-	var started: int = Time.get_ticks_msec()
+	# the cutscene going one frame after the scene is ready, so the script is
+	# already running while the first frames are drawn. It counts the game's
+	# own ticks, so a frame that hitched in a real-time run counts for no more
+	# than the game moved in it (the music, on the sound card, carries on).
+	var started: int = Engine.get_physics_frames()
 	for frame: int in WARM_UP:
 		await tree.process_frame
 	DirAccess.make_dir_recursive_absolute(out)
@@ -129,7 +142,12 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 	var skipped: bool = skip_at < 0.0
 	while next < times.size():
 		await tree.process_frame
-		var clock: float = float(Time.get_ticks_msec() - started) / 1000.0
+		if beat_path != "" and not ToolRequest.beat_failure(tree).is_empty():
+			push_error("film.gd: %s" % ToolRequest.beat_failure(tree))
+			tree.quit(EXIT_USAGE)
+			return
+		var clock: float = float(Engine.get_physics_frames() - started) \
+				/ Engine.physics_ticks_per_second
 		if not skipped and clock >= skip_at:
 			skipped = true
 			await _press_skip()
@@ -149,6 +167,10 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 				print("FILM: %.2f music=%.2f %s"
 						% [times[next], _music_at(tree), path])
 			next += 1
+	if beat_path != "" and not ToolRequest.beat_applied(tree, beat_path):
+		push_error("film.gd: %s was never set up." % beat_path)
+		tree.quit(EXIT_USAGE)
+		return
 	print("FILM: done")
 	tree.quit(0)
 
@@ -160,12 +182,8 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 ## It is a hold, not a press: [constant Conversation.SKIP_HOLD_SECONDS] of it,
 ## and a tap does nothing at all.
 func _press_skip() -> void:
-	var until: int = Time.get_ticks_msec() \
-			+ int((Conversation.SKIP_HOLD_SECONDS + 0.4) * 1000.0)
-	Input.action_press(&"skip_cutscene")
-	while Time.get_ticks_msec() < until:
-		await get_tree().process_frame
-	Input.action_release(&"skip_cutscene")
+	await ScriptedInput.hold(get_tree(), Conversation.SKIP_ACTION,
+			ScriptedInput.ticks_in(Conversation.SKIP_HOLD_SECONDS + 0.4))
 
 
 ## How far into the music we are, or -1 when nothing is playing. The cue sheet
@@ -185,20 +203,6 @@ func _music_at(_tree: SceneTree) -> float:
 		return -1.0
 	var at: float = music["position"]
 	return at
-
-
-## Puts [param beat_path] into the scene's [StartAtBeat], before it is ready.
-func _start_at(scene: Node, beat_path: String) -> void:
-	var preset: Resource = load(beat_path)
-	if preset == null:
-		push_warning("film.gd: no beat at %s" % beat_path)
-		return
-	for child: Node in scene.get_children():
-		if child is StartAtBeat:
-			var starter: StartAtBeat = child as StartAtBeat
-			starter.preset = preset as BeatPreset
-			return
-	push_warning("film.gd: the scene has no StartAtBeat to start %s" % beat_path)
 
 
 ## The picture on screen now.

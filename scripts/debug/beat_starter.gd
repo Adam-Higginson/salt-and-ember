@@ -69,4 +69,5 @@ static func _note(said: PackedStringArray, preset: BeatPreset, commands: DebugCo
 		answer: String) -> void:
 	said.append(answer)
 	if not commands.ok:
+		commands.beat_failures.append(answer)
 		push_warning("%s: %s" % [preset.id(), answer])

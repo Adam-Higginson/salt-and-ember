@@ -31,7 +31,7 @@ const SIDE_MARGIN: float = 0.25
 		if value:
 			for leap: Leap in _leaps:
 				if not leap.flying:
-					leap.rest = randf_range(0.0, 1.2)
+					leap.rest = _rng.randf_range(0.0, 1.2)
 ## How far out from her side they jump, in metres: nearest and furthest.
 @export var out_from: Vector2 = Vector2(0.0, 8.0)
 ## Her hull's shape (#196): they jump from beyond its side, as wide as it is
@@ -50,6 +50,7 @@ const SIDE_MARGIN: float = 0.25
 @export var rests: Vector2 = Vector2(0.6, 3.0)
 
 var _leaps: Array[Leap] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## One fish and its jump.
@@ -67,6 +68,7 @@ class Leap:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	Seeding.apply(_rng, self, &"leaping_fish")
 	for i: int in count:
 		_leaps.append(_make_leap(i))
 
@@ -116,7 +118,7 @@ func _make_leap(index: int) -> Leap:
 	leap.body.add_child(model)
 	leap.spray = _make_spray()
 	add_child(leap.spray)
-	leap.rest = randf_range(rests.x, rests.y)
+	leap.rest = _rng.randf_range(rests.x, rests.y)
 	return leap
 
 
@@ -162,19 +164,19 @@ func side_between(from_z: float, to_z: float) -> float:
 
 
 func _launch(leap: Leap) -> void:
-	var side: float = -1.0 if randf() < 0.5 else 1.0
-	var start: float = randf_range(along.x, along.y)
-	var length: float = randf_range(reach.x, reach.y)
+	var side: float = -1.0 if _rng.randf() < 0.5 else 1.0
+	var start: float = _rng.randf_range(along.x, along.y)
+	var length: float = _rng.randf_range(reach.x, reach.y)
 	var clear: float = side_between(start - length, start)
 	# A little clear of her side too, as the side is only measured every
 	# half metre.
-	var out: float = side * (clear + SIDE_MARGIN + randf_range(out_from.x, out_from.y))
+	var out: float = side * (clear + SIDE_MARGIN + _rng.randf_range(out_from.x, out_from.y))
 	leap.from = Vector3(out, sea_level, start)
 	# Forward (her -Z), drifting a little further out, never in towards her:
 	# drifting in, one leaping close beside her could pass through her side.
-	leap.to = Vector3(out + side * randf_range(0.0, 0.5), sea_level, start - length)
-	leap.peak = randf_range(height.x, height.y)
-	leap.seconds = randf_range(airtime.x, airtime.y)
+	leap.to = Vector3(out + side * _rng.randf_range(0.0, 0.5), sea_level, start - length)
+	leap.peak = _rng.randf_range(height.x, height.y)
+	leap.seconds = _rng.randf_range(airtime.x, airtime.y)
 	leap.t = 0.0
 	leap.flying = true
 	leap.body.visible = true
@@ -187,7 +189,7 @@ func _fly(leap: Leap, delta: float) -> void:
 	if leap.t >= 1.0:
 		leap.flying = false
 		leap.body.visible = false
-		leap.rest = randf_range(rests.x, rests.y)
+		leap.rest = _rng.randf_range(rests.x, rests.y)
 		_splash(leap, leap.to)
 		return
 	leap.body.position = _arc(leap, leap.t)

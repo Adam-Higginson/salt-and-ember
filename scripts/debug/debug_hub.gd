@@ -64,6 +64,8 @@ var chosen_root_id: int = 0
 ## The live link to the editor workspace, or null (no debugger, or a test).
 var link: WorkspaceLink = null
 
+# Why the seed asked for on the command line can't be used, or nothing.
+var _seed_problem: String = ""
 var _flag_changed_at: Dictionary[StringName, float] = {}
 var _history: PackedStringArray = PackedStringArray()
 var _history_at: int = 0
@@ -83,6 +85,9 @@ var _console_line: LineEdit = null
 
 
 func _init() -> void:
+	# Before the main scene is made, so its first roll is already seeded (#599).
+	if OS.is_debug_build():
+		_seed_problem = Seeding.begin_from_args(OS.get_cmdline_user_args())
 	# Before the main scene loads, so problems while it loads are sent too.
 	if OS.is_debug_build() and not Engine.is_editor_hint() and _link_wanted():
 		WorkspaceLink.collect_problems()
@@ -111,6 +116,10 @@ func _ready() -> void:
 		return
 	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Asked for a seed it can't use, a run mustn't carry on unseeded.
+	if not _seed_problem.is_empty():
+		push_error("DebugTools: %s" % _seed_problem)
+		get_tree().quit(2)
 	commands = DebugCommands.new(get_tree(), Game.dialogue, StoryRegistry.load_default(),
 			Game.quests)
 	commands.beat_starter = start_beat

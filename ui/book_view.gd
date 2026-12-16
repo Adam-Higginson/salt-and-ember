@@ -57,6 +57,7 @@ var reading: BookReading:
 	get:
 		return _reading
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _physical: HeldJournal
 var _lowering: HeldJournal
 var _reading: BookReading = null
@@ -84,6 +85,7 @@ var _held: Dictionary[StringName, bool] = {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	Seeding.apply(_rng, self, &"book_view")
 	for heading: Label in [_left_heading, _right_heading]:
 		heading.add_theme_font_override("font", FONT)
 		heading.add_theme_font_size_override("font_size", HEADING_SIZE)
@@ -264,7 +266,7 @@ func _turned(did_turn: bool) -> bool:
 		return false
 	_show_pages()
 	# Never the same rustle twice running.
-	var flip: int = randi() % FLIP_SOUNDS.size()
+	var flip: int = _rng.randi() % FLIP_SOUNDS.size()
 	if flip == _last_flip:
 		flip = (flip + 1) % FLIP_SOUNDS.size()
 	_last_flip = flip

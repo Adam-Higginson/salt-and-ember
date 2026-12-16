@@ -65,8 +65,7 @@ var _conversation: Conversation = null
 func _ready() -> void:
 	add_to_group(GROUP)
 	if rng == null:
-		rng = RandomNumberGenerator.new()
-		rng.randomize()
+		rng = Seeding.new_rng(self, &"chatter")
 	_picker = RemarkPicker.new(rng)
 	_picker.near = near
 	if remarks.is_empty():
