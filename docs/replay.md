@@ -29,7 +29,9 @@ Only debug builds read the argument.
 
 `tools/replay/trace.tscn` plays a scene with scripted input and writes one line
 of JSON per physics tick: positions, velocities, what the player is touching,
-what is being said and carried, and the story's flags. It also compares two
+what is being said, what is in each toolbar slot and which is selected, and the
+story's flags. If the game changes scenes, it follows the new one. What a pan or
+pot holds, and what is left on counters, isn't recorded. It also compares two
 such files and prints the first tick that differs, with what differs. It runs
 headless:
 
@@ -42,7 +44,8 @@ $G --repro-seed=7 --scene res://scenes/prototype/intro/home_waters.tscn \
 $G --compare C:/path/a.jsonl C:/path/b.jsonl
 ```
 
-`--input` holds an action from one tick to another. Keep `--fixed-fps 60`:
+`--input` holds an action from one tick of the trace to another, counting from
+0. Keep `--fixed-fps 60`:
 without it the number of frames between two ticks is up to the machine.
 
 ## Comparing what was drawn
@@ -61,6 +64,7 @@ seed 7. Nothing here is a promise about another machine, GPU or engine build.
 | `boot.tscn` to the menu, 600 frames, 3 runs | every frame identical |
 | `sea.tscn`, 600 frames, 3 runs | 585 and 589 identical: the rest differ by 1/255 in one corner of the sea, cause not found. The state matched for 600 ticks, but the trace doesn't record splashes or particles |
 | Home island: walking, talking, bumping, a jump, six islanders walking, 3,600 ticks, 5 runs | state identical on every tick |
+| `boot.tscn` into the opening flow, 600 ticks, 2 runs | state identical on every tick |
 
 - **Physics** is Jolt, which its authors don't promise to be deterministic.
   These runs repeated; a scene with many loose bodies might not.

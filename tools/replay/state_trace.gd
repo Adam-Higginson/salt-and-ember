@@ -7,7 +7,9 @@ extends Node
 ## [TraceCompare]).
 ##
 ## Give it a scene that's in the tree, add it to the tree, and it records until
-## freed. It records after everything else has had its turn in the tick.
+## freed. It records after everything else has had its turn in the tick. If the
+## game changes scenes, it follows the new one; a tick with no scene has no
+## nodes.
 
 ## Runs after every other node's [method Node._physics_process].
 const LAST: int = 1 << 20
@@ -68,18 +70,23 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _file == null or not is_instance_valid(subject):
+	if _file == null:
 		return
+	if not is_instance_valid(subject) or not subject.is_inside_tree():
+		subject = get_tree().current_scene
+		_stale = true
 	if _stale:
 		_stale = false
 		_watched.clear()
-		_gather(subject)
+		if subject != null:
+			_gather(subject)
 	var nodes: Dictionary = {}
 	for node: Node in _watched:
 		if is_instance_valid(node) and node.is_inside_tree():
 			nodes[_path_of(node)] = state_of(node)
-	_file.store_line(to_line({"tick": _tick, "nodes": nodes,
-			"story": Game.dialogue.to_dict()}))
+	_file.store_line(to_line({"tick": _tick,
+			"scene": "" if subject == null else subject.scene_file_path,
+			"nodes": nodes, "story": Game.dialogue.to_dict()}))
 	_tick += 1
 
 
@@ -109,10 +116,7 @@ static func state_of(node: Node) -> Dictionary:
 	if node is Player3D:
 		var player: Player3D = node as Player3D
 		state["controls"] = player.controls_enabled
-		var carried: PackedStringArray = PackedStringArray()
-		for held: ItemInstance in player.toolbar.get_items():
-			carried.append("" if held == null or held.item == null else String(held.item.id))
-		state["carried"] = carried
+		state.merge(carried_by(player.toolbar))
 	if node is Islander:
 		var islander: Islander = node as Islander
 		state["place"] = islander.place
@@ -143,6 +147,22 @@ static func state_of(node: Node) -> Dictionary:
 	elif node is Flicker:
 		state["energy"] = (node as Flicker).light_energy
 	return state
+
+
+## What [param toolbar] holds, slot by slot, which slot is selected and what is
+## slung on the back.
+static func carried_by(toolbar: Toolbar) -> Dictionary:
+	var slots: PackedStringArray = PackedStringArray()
+	for index: int in Toolbar.SLOT_COUNT:
+		var item: ItemInstance = toolbar.get_item(index)
+		var tool: HandTool = toolbar.get_tool(index)
+		if item != null:
+			slots.append(String(item.item.id))
+		else:
+			slots.append("" if tool == null else String(tool.id))
+	var pan: ItemInstance = toolbar.off_hand
+	return {"carried": slots, "selected": toolbar.selected_index,
+			"on_back": "" if pan == null else String(pan.item.id)}
 
 
 # Whether [param node]'s place is part of what's going on: bodies that move,

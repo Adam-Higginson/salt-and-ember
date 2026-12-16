@@ -31,39 +31,9 @@ extends Node
 const EXIT_DIFFERENT: int = 1
 const EXIT_USAGE: int = 2
 
-var _presses: Array[Press] = []
-var _tick: int = 0
-var _sending: bool = false
-
-
-## One action held over some ticks.
-class Press:
-	var action: StringName
-	var from: int = 0
-	var to: int = 0
-
 
 func _ready() -> void:
 	_run()
-
-
-## The presses written in [param text], "action:from-to,action:from-to". Ones
-## that don't read that way are left out.
-static func read_input(text: String) -> Array[Press]:
-	var presses: Array[Press] = []
-	for piece: String in text.split(",", false):
-		var parts: PackedStringArray = piece.strip_edges().split(":")
-		var span: PackedStringArray = parts[1].split("-") if parts.size() == 2 \
-				else PackedStringArray()
-		if span.size() != 2 or not span[0].is_valid_int() or not span[1].is_valid_int():
-			push_warning("trace.gd: '%s' isn't action:from-to" % piece)
-			continue
-		var press: Press = Press.new()
-		press.action = StringName(parts[0])
-		press.from = span[0].to_int()
-		press.to = span[1].to_int()
-		presses.append(press)
-	return presses
 
 
 func _run() -> void:
@@ -87,21 +57,21 @@ func _run() -> void:
 		push_error("trace.gd: --scene, --ticks and --out are all needed.")
 		get_tree().quit(EXIT_USAGE)
 		return
-	_presses = read_input(_value(args, "--input"))
 	var scene: Node = packed.instantiate()
 	var beat: String = _value(args, "--beat")
 	if not beat.is_empty():
 		_start_at(scene, beat)
-	await _record(scene, out, ticks, {"scene": scene_path, "beat": beat,
-			"input": _value(args, "--input"), "seeded": Seeding.is_on(), "seed": Seeding.master()})
+	var input: String = _value(args, "--input")
+	await _record(scene, out, ticks, PressSchedule.read(input), {"scene": scene_path,
+			"beat": beat, "input": input, "seeded": Seeding.is_on(), "seed": Seeding.master()})
 
 
-func _record(scene: Node, out: String, ticks: int, header: Dictionary) -> void:
+func _record(scene: Node, out: String, ticks: int, presses: PressSchedule,
+		header: Dictionary) -> void:
 	var tree: SceneTree = get_tree()
 	var trace: StateTrace = StateTrace.new()
 	# Start on a tick boundary, so tick 0 is the scene's first.
 	await tree.physics_frame
-	tree.physics_frame.connect(_on_physics_frame)
 	tree.root.add_child(scene)
 	tree.current_scene = scene
 	if not trace.open(scene, out, header):
@@ -109,7 +79,7 @@ func _record(scene: Node, out: String, ticks: int, header: Dictionary) -> void:
 		tree.quit(EXIT_USAGE)
 		return
 	tree.root.add_child(trace)
-	_sending = true
+	presses.start(tree)
 	while trace.ticks_written() < ticks:
 		await tree.process_frame
 	print("TRACE: %d ticks to %s" % [trace.ticks_written(), out])
@@ -117,17 +87,6 @@ func _record(scene: Node, out: String, ticks: int, header: Dictionary) -> void:
 		print("SEED: %s %d" % [key, Seeding.issued()[key]])
 	trace.close()
 	tree.quit(0)
-
-
-func _on_physics_frame() -> void:
-	if not _sending:
-		return
-	for press: Press in _presses:
-		if press.from == _tick:
-			ScriptedInput.send(press.action, true)
-		elif press.to == _tick:
-			ScriptedInput.send(press.action, false)
-	_tick += 1
 
 
 func _value(args: PackedStringArray, option: String) -> String:
