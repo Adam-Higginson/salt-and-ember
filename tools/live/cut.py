@@ -87,7 +87,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         whole = os.path.join(folder, "whole.avi")
         command = [GODOT, "--path", project, "--write-movie", whole, "--fixed-fps", str(fps),
-                   "--resolution", "960x540", "res://tools/live/cut.tscn", "--",
+                   "res://tools/live/cut.tscn", "--",
                    "--section", args.section, "--after", str(args.after + 0.5)]
         if args.camera:
             command += ["--camera", os.path.abspath(args.camera)]

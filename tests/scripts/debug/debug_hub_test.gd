@@ -169,22 +169,41 @@ func test_a_scene_read_afresh_has_what_its_files_say_now() -> void:
 	var stem: String = "user://afresh_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var inner: String = stem + "_inner.tscn"
 	var outer: String = stem + ".tscn"
+	var resource: String = stem + ".tres"
+	var shader: String = stem + ".gdshader"
+	_write_text(resource, '[gd_resource type="Resource" format=3]\n\n[resource]\n'
+			+ 'resource_name = "old"\n')
+	_write_text(shader, "shader_type spatial;\n// old\n")
 	_write_clip_scene(inner, 1.0)
-	_write_clip_scene(outer, 1.0, inner)
+	_write_clip_scene(outer, 1.0, inner, resource, shader)
 	var held: Node = (load(outer) as PackedScene).instantiate()
 	_write_clip_scene(inner, 2.0)
-	_write_clip_scene(outer, 3.0, inner)
+	_write_clip_scene(outer, 3.0, inner, resource, shader)
+	_write_text(resource, '[gd_resource type="Resource" format=3]\n\n[resource]\n'
+			+ 'resource_name = "new"\n')
+	_write_text(shader, "shader_type spatial;\n// new\n")
 
 	var again: Node = DebugHub.read_afresh(outer).instantiate()
 
 	var outer_value: float = _clip_value(again, ^"Moves")
 	var inner_value: float = _clip_value(again, ^"Inner/Moves")
+	var used: Resource = again.get_meta(&"used")
+	var drawn: Shader = again.get_meta(&"drawn")
+	var said: String = used.resource_name
+	var code: String = drawn.code
 	held.free()
 	again.free()
-	DirAccess.remove_absolute(outer)
-	DirAccess.remove_absolute(inner)
+	for path: String in [outer, inner, resource, shader]:
+		DirAccess.remove_absolute(path)
 	assert_float(outer_value).is_equal_approx(3.0, 0.001)
 	assert_float(inner_value).is_equal_approx(2.0, 0.001)
+	assert_str(said).is_equal("new")
+	assert_str(code).contains("// new")
+
+
+func _write_text(path: String, text: String) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
 
 
 func _clip_value(root: Node, path: NodePath) -> float:
@@ -193,12 +212,21 @@ func _clip_value(root: Node, path: NodePath) -> float:
 	return value
 
 
-func _write_clip_scene(path: String, value: float, child: String = "") -> void:
+func _write_clip_scene(path: String, value: float, child: String = "",
+		resource: String = "", shader: String = "") -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	var uses: String = ""
 	var holds: String = ""
+	var keeps: String = ""
+	if not resource.is_empty():
+		uses += """[ext_resource type="Resource" path="%s" id="r"]
+[ext_resource type="Shader" path="%s" id="s"]
+""" % [resource, shader]
+		keeps = """metadata/used = ExtResource("r")
+metadata/drawn = ExtResource("s")
+"""
 	if not child.is_empty():
-		uses = """[ext_resource type="PackedScene" path="%s" id="p"]
+		uses += """[ext_resource type="PackedScene" path="%s" id="p"]
 """ % child
 		holds = """
 [node name="Inner" parent="." instance=ExtResource("p")]
@@ -214,10 +242,10 @@ tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Arr
 _data = {&"c": SubResource("a")}
 
 [node name="Root" type="Node"]
-
+%s
 [node name="Moves" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("l")
-%s""" % [uses, value, holds])
+%s""" % [uses, value, keeps, holds])
 
 
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:

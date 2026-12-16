@@ -43,7 +43,7 @@ const REFRESH_SECONDS: float = 0.25
 ## The files an author saves as text, which a restart in a linked run reads
 ## again. Imported art and scripts stay as they were: art needs an import, and
 ## Godot can't swap a script under a running game.
-const AUTHORED: PackedStringArray = ["tscn", "tres", "gdshader", "gdshaderinc"]
+const AUTHORED: PackedStringArray = ["tscn", "tres", "gdshader"]
 
 ## What happened. Public so tests and tools can read it.
 @warning_ignore("shadowed_global_identifier")

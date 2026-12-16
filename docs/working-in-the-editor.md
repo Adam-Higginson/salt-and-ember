@@ -707,8 +707,8 @@ quit
   | You changed | Send |
   |---|---|
   | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
-  | a scene, a clip in it, a `.tres` or a shader | `restart` (about 7 seconds in the home scene) |
-  | a script | `relaunch`. `restart` lists scripts saved since launch under `stale_scripts` |
+  | a scene, a clip in it, or a `.tres` or shader the scene uses | `restart` (about 7 seconds in the home scene) |
+  | a script, a shader include, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch`. `restart` lists scripts saved since launch under `stale_scripts`, but nothing else |
   | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` |
 
 - **A camera change is not saved.** On a camera a clip moves, the whole move shifts with it, so it goes on moving. `position` is where the camera is when the line arrives: send it while held, or before the move starts, to know what you're setting. The window's title and the answers (`edited`) name every shot that differs from its file, until you reset it or `restart`. To keep one, put the values in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, add the `edited` amounts to that clip's keys.
@@ -724,6 +724,7 @@ py tools/live/cut.py island_wide --out C:/tmp/cut.avi
 
 What a jump doesn't put back exactly:
 
+- While held, a jump runs the scene for a third of a second to take up its new poses, then holds again. So it lands that far into the shot.
 - Waves, wind, clouds, grass, hanging lanterns, birds and blinks are wherever they happen to be, as they are each time you play the game. So boats ride a different part of the swell. Someone who has walked may be at a different point of their standing loop.
 - After a jump backwards, something a later shot moved (the bell's striker, say) stays where it was left until that shot comes round again.
 - Once the film has ended and you're walking, a jump is refused: `restart` first.

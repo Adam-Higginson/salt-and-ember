@@ -162,6 +162,9 @@ func _hear(packet: Variant) -> void:
 		# It comes several times a second: say only when the shot moves.
 		var key: String = "%s %s paused=%s" % [content.get("section", ""),
 				content.get("shot", ""), content.get("paused", false)]
+		if content.has("edited"):
+			var names: Array = content["edited"]
+			key += " edited=%s" % ",".join(PackedStringArray(names))
 		if key != _last_now:
 			_last_now = key
 			var music: Dictionary = content.get("music", {})

@@ -50,8 +50,8 @@ extends RefCounted
 ## (or [code]{section, error}[/code])
 ## and a camera with [constant CAMERA] [code]{shot, position, rotation, fov,
 ## node, edited}[/code], [code]edited[/code] being how far it is from its file.
-## While any camera is changed, [constant SHOT] and [constant NOW] list the
-## changed shots under [code]edited[/code].
+## While any camera is changed, [constant SHOT], [constant NOW] and [constant
+## PICTURE] list the changed shots under [code]edited[/code].
 
 ## The capture prefix.
 const CAPTURE: String = "salt_ember"

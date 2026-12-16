@@ -126,7 +126,8 @@ func take_picture(path: String) -> void:
 	var image: Image = null
 	if DisplayServer.get_name() != "headless":
 		image = get_viewport().get_texture().get_image()
-	send.call(LinkMessages.PICTURE, [LinkMessages.picture(path, save_picture(image, path))])
+	var said: Dictionary = LinkMessages.picture(path, save_picture(image, path))
+	send.call(LinkMessages.PICTURE, [_with_edited(said)])
 
 
 ## Writes [param image] to [param path] as a PNG, making its folder. Returns ""
@@ -156,7 +157,7 @@ func watch(node: Node) -> void:
 ## still running the old ones of.
 func restarted() -> void:
 	var stale: PackedStringArray = PackedStringArray()
-	for folder: String in ["res://scripts", "res://ui", "res://addons/salt_ember"]:
+	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
 		_find_newer(folder, _began, stale)
 	send.call(LinkMessages.RESTART, [{"stale_scripts": Array(stale)}])
 
@@ -232,6 +233,11 @@ func now_snapshot() -> Dictionary:
 
 func _with_paused(snapshot: Dictionary) -> Dictionary:
 	snapshot["paused"] = get_tree().paused
+	return _with_edited(snapshot)
+
+
+# Names the shots whose cameras are not as their files have them.
+func _with_edited(snapshot: Dictionary) -> Dictionary:
 	if hub != null and hub.preview != null and not hub.preview.edited().is_empty():
 		snapshot["edited"] = Array(hub.preview.edited())
 	return snapshot

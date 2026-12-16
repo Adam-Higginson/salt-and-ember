@@ -43,10 +43,12 @@ func _run() -> void:
 	while talk.is_cutscene() and talk.section() == section and waited < PATIENCE:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
-	if talk.section() == section:
+	# The film's last shot cuts back to play.
+	var next: StringName = talk.section() if talk.is_cutscene() else &"play"
+	if next == section:
 		_fail("'%s' never cut away" % section)
 		return
-	print("CUT %d %d %s" % [began, Engine.get_frames_drawn(), talk.section()])
+	print("CUT %d %d %s" % [began, Engine.get_frames_drawn(), next])
 	await get_tree().create_timer(options["after"].to_float()).timeout
 	get_tree().quit()
 

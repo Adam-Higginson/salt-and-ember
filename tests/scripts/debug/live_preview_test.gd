@@ -214,11 +214,11 @@ func test_a_camera_move_shifts_a_clip_that_goes_on_moving_it() -> void:
 	_player.get_parent().add_child(preview)
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
 	player.play(&"push")
-	await runner.simulate_frames(10)
+	await physics_ticks(runner, 10)
 
 	preview.camera("wide", {"position": [shot.position.x, 5, 0]})
 	var at: float = shot.position.x
-	await runner.simulate_frames(20)
+	await physics_ticks(runner, 20)
 
 	assert_float(shot.position.y).is_equal_approx(5.0, 0.01)
 	assert_float(shot.position.x).is_greater(at)
