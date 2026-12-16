@@ -75,7 +75,9 @@ seed 7. Nothing here is a promise about another machine, GPU or engine build.
 |---|---|
 | `sea.tscn`, 120 frames, 3 runs | every frame identical (6 of 120 without a seed) |
 | `boot.tscn` to the menu, 600 frames, 3 runs | every frame identical |
-| `sea.tscn`, 600 frames, 3 runs | 585 and 589 identical: the rest differ by 1/255 in one corner of the sea, cause not found. The state matched for 600 ticks, but the trace doesn't record splashes or particles |
+| `sea.tscn`, 600 frames, 3 runs | **not all identical:** 589, 590 and 597 the same between pairs of runs. The rest differ by 1/255 in the bottom-right corner, cause not found |
+| The same with no GPU particles drawn | 599, 599 and 600 the same: the same corner still differs, so GPU particles aren't the whole cause |
+| `sea.tscn`, state, 600 ticks, 3 runs | identical on every tick (splashes and particles aren't recorded) |
 | Home island: walking, talking, bumping, a jump, six islanders walking, 3,600 ticks, 5 runs | state identical on every tick |
 | `boot.tscn` into the opening flow, 600 ticks, 2 runs | state identical on every tick |
 
