@@ -68,6 +68,19 @@ func test_a_flame_wavers_the_same_both_times() -> void:
 	assert_float(_waver_of_a_new_flame()).is_not_equal(first)
 
 
+func test_making_a_flame_leaves_the_shared_stream_alone() -> void:
+	Seeding.use(3)
+	var untouched: int = randi()
+	Seeding.use(3)
+
+	_waver_of_a_new_flame()
+	var candle: CandleFlame = auto_free(CandleFlame.new())
+	add_child(candle)
+	remove_child(candle)
+
+	assert_int(randi()).is_equal(untouched)
+
+
 func test_a_rod_gets_its_bite_at_the_same_moment_both_times() -> void:
 	Seeding.use(3)
 	var first: int = _ticks_until_a_bite()
@@ -91,8 +104,8 @@ func test_the_clock_counts_physics_ticks_while_it_is_on() -> void:
 
 # Casts a rod put out just now and counts sixtieths of a second to the bite.
 func _ticks_until_a_bite() -> int:
-	var spot: FishingSpot = (load("res://scenes/prototype/props/fishing_spot.tscn") as PackedScene) \
-			.instantiate() as FishingSpot
+	var rod: PackedScene = load("res://scenes/prototype/props/fishing_spot.tscn")
+	var spot: FishingSpot = rod.instantiate() as FishingSpot
 	auto_free(spot)
 	spot.name = "Rod"
 	add_child(spot)

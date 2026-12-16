@@ -63,14 +63,45 @@ func test_a_shorter_run_is_not_the_same() -> void:
 	assert_int(found["tick"]).is_equal(1)
 
 
-func test_headers_that_differ_are_noted_but_the_ticks_decide() -> void:
+func test_runs_that_were_not_told_the_same_cannot_be_compared() -> void:
 	var first: String = _write("a.jsonl", [1.0], 1)
 	var second: String = _write("b.jsonl", [1.0], 2)
 
 	var found: Dictionary = TraceCompare.compare(first, second)
 
-	assert_bool(found["same"]).is_true()
+	assert_bool(found["comparable"]).is_false()
+	assert_bool(found["same"]).is_false()
 	assert_str(found["report"]).contains("seed: 1.0 | 2.0")
+
+
+func test_runs_told_differently_still_say_where_their_ticks_differ() -> void:
+	var first: String = _write("a.jsonl", [1.0, 2.0], 1)
+	var second: String = _write("b.jsonl", [1.0, 2.5], 2)
+
+	var found: Dictionary = TraceCompare.compare(first, second)
+
+	assert_bool(found["comparable"]).is_false()
+	assert_int(found["tick"]).is_equal(1)
+	assert_str(found["report"]).contains("nodes.Player.x: 2.0 | 2.5")
+
+
+func test_runs_that_watched_nothing_cannot_be_compared() -> void:
+	var first: String = _write_empty("a.jsonl")
+	var second: String = _write_empty("b.jsonl")
+
+	var found: Dictionary = TraceCompare.compare(first, second)
+
+	assert_bool(found["comparable"]).is_false()
+	assert_bool(found["same"]).is_false()
+	assert_str(found["report"]).contains("Nothing was watched")
+
+
+func test_stops_at_its_limit_however_long_it_is_left() -> void:
+	var path: String = await _record("limit.jsonl", 3, 1.0, 3)
+
+	var lines: PackedStringArray = FileAccess.get_file_as_string(path).strip_edges().split("\n")
+
+	assert_int(lines.size()).is_equal(4)
 
 
 func test_two_empty_runs_prove_nothing() -> void:
@@ -141,7 +172,7 @@ func _world(name_of_world: String, name_of_body: String) -> Node3D:
 
 
 # Records [param ticks] ticks of one body moving along x at [param speed].
-func _record(file: String, ticks: int, speed: float) -> String:
+func _record(file: String, ticks: int, speed: float, limit: int = 0) -> String:
 	var world: Node3D = Node3D.new()
 	world.name = "World"
 	var body: CharacterBody3D = CharacterBody3D.new()
@@ -151,10 +182,15 @@ func _record(file: String, ticks: int, speed: float) -> String:
 	add_child(world)
 	var trace: StateTrace = StateTrace.new()
 	var path: String = _folder.path_join(file)
+	trace.limit = limit
 	assert_bool(trace.open(world, path)).is_true()
 	add_child(trace)
 	while trace.ticks_written() < ticks:
 		await get_tree().process_frame
+	# Ticks past a limit, which mustn't be written.
+	if limit > 0:
+		for extra: int in 5:
+			await get_tree().physics_frame
 	trace.close()
 	remove_child(trace)
 	trace.free()
@@ -171,5 +207,16 @@ func _write(file: String, places: Array, master_seed: int = 1) -> String:
 	for tick: int in places.size():
 		out.store_line(StateTrace.to_line({"tick": tick,
 				"nodes": {"Player": {"x": places[tick]}}}))
+	out.close()
+	return path
+
+
+# A trace of two ticks on which there was nothing to watch.
+func _write_empty(file: String) -> String:
+	var path: String = _folder.path_join(file)
+	var out: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	out.store_line(StateTrace.to_line({"seed": 1}))
+	for tick: int in 2:
+		out.store_line(StateTrace.to_line({"tick": tick, "nodes": {}}))
 	out.close()
 	return path

@@ -16,11 +16,50 @@ const LAST: int = 1 << 20
 
 ## The scene to record.
 var subject: Node = null
+## Stops writing after this many ticks; 0 records until freed.
+var limit: int = 0
 
 var _file: FileAccess = null
 var _tick: int = 0
 var _watched: Array[Node] = []
 var _stale: bool = true
+
+
+func _init() -> void:
+	process_physics_priority = LAST
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _enter_tree() -> void:
+	get_tree().node_added.connect(_on_tree_changed)
+	get_tree().node_removed.connect(_on_tree_changed)
+
+
+func _exit_tree() -> void:
+	get_tree().node_added.disconnect(_on_tree_changed)
+	get_tree().node_removed.disconnect(_on_tree_changed)
+	close()
+
+
+func _physics_process(_delta: float) -> void:
+	if _file == null or (limit > 0 and _tick >= limit):
+		return
+	if not is_instance_valid(subject) or not subject.is_inside_tree():
+		subject = get_tree().current_scene
+		_stale = true
+	if _stale:
+		_stale = false
+		_watched.clear()
+		if subject != null:
+			_gather(subject)
+	var nodes: Dictionary = {}
+	for node: Node in _watched:
+		if is_instance_valid(node) and node.is_inside_tree():
+			nodes[_path_of(node)] = state_of(node)
+	_file.store_line(to_line({"tick": _tick,
+			"scene": "" if subject == null else subject.scene_file_path,
+			"nodes": nodes, "story": Game.dialogue.to_dict()}))
+	_tick += 1
 
 
 ## Starts writing [param of] to [param path], with [param header] as the first
@@ -51,43 +90,6 @@ func close() -> void:
 ## make equal lines.
 static func to_line(data: Dictionary) -> String:
 	return JSON.stringify(data, "", true, true)
-
-
-func _init() -> void:
-	process_physics_priority = LAST
-	process_mode = Node.PROCESS_MODE_ALWAYS
-
-
-func _enter_tree() -> void:
-	get_tree().node_added.connect(_on_tree_changed)
-	get_tree().node_removed.connect(_on_tree_changed)
-
-
-func _exit_tree() -> void:
-	get_tree().node_added.disconnect(_on_tree_changed)
-	get_tree().node_removed.disconnect(_on_tree_changed)
-	close()
-
-
-func _physics_process(_delta: float) -> void:
-	if _file == null:
-		return
-	if not is_instance_valid(subject) or not subject.is_inside_tree():
-		subject = get_tree().current_scene
-		_stale = true
-	if _stale:
-		_stale = false
-		_watched.clear()
-		if subject != null:
-			_gather(subject)
-	var nodes: Dictionary = {}
-	for node: Node in _watched:
-		if is_instance_valid(node) and node.is_inside_tree():
-			nodes[_path_of(node)] = state_of(node)
-	_file.store_line(to_line({"tick": _tick,
-			"scene": "" if subject == null else subject.scene_file_path,
-			"nodes": nodes, "story": Game.dialogue.to_dict()}))
-	_tick += 1
 
 
 ## What's worth knowing about [param node] now, or nothing if it's of no

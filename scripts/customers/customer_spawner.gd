@@ -45,7 +45,8 @@ func _ready() -> void:
 	if people.is_empty():
 		people = Catalog.load_default().people
 	if rng == null:
-		rng = Seeding.new_rng(self, &"customer_spawner")
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
 	_planner = ArrivalPlanner.new(arrivals)
 	game_state.clock.time_changed.connect(_on_time_changed)
 	game_state.open_changed.connect(_on_open_changed)

@@ -19,6 +19,8 @@ ordinary play stays as random as ever. While it is on:
 - The opening loads scenes on the main thread, so the loading screen lasts the
   same number of frames.
 
+The one thing left unseeded is the customer spawner of the old 2D layer.
+
 **Adding something random?** `RandomNumberGenerator.new()` is already random
 when it is made, so it needs seeding too, even if you never call `randomize()`:
 `Seeding.apply(_rng, self, &"my_site")` in `_ready`.
@@ -39,7 +41,9 @@ particles are among the likeliest things to differ between runs. For a visual
 bug, compare the frames too.
 
 It also compares two
-such files and prints the first tick that differs, with what differs. It runs
+such files and prints the first tick that differs, with what differs (exit 0
+the same, 1 different). It gives no verdict (exit 3) when the two weren't told
+the same scene, beat, input and seed, or when either watched nothing. It runs
 headless:
 
 ```bash
@@ -52,7 +56,9 @@ $G --compare C:/path/a.jsonl C:/path/b.jsonl
 ```
 
 `--input` holds an action from one tick of the trace to another, counting from
-0. Keep `--fixed-fps 60`:
+0: down at the first number, up at the second. A press that doesn't end after it
+starts, two overlapping presses of one action, or an action the game hasn't got
+stops the run. Keep `--fixed-fps 60`:
 without it the number of frames between two ticks is up to the machine.
 
 ## Comparing what was drawn

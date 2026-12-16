@@ -23,13 +23,15 @@ extends Node
 ##   --out <path>            the file to write, outside the repo
 ##   --repro-seed=<n>        the master seed (see [Seeding]); without it the
 ##                           game is as random as usual
-##   --compare <a> <b>       compare two traces; exits 1 if they differ
+##   --compare <a> <b>       compare two traces; exits 1 if they differ, 3 if
+##                           they can't be compared
 ##
 ## --fixed-fps 60 matters: without it, how many frames fall between two ticks
 ## is up to the machine.
 
 const EXIT_DIFFERENT: int = 1
 const EXIT_USAGE: int = 2
+const EXIT_NOT_COMPARABLE: int = 3
 
 
 func _ready() -> void:
@@ -44,8 +46,12 @@ func _run() -> void:
 	if compare >= 0 and compare + 2 < args.size():
 		var found: Dictionary = TraceCompare.compare(args[compare + 1], args[compare + 2])
 		print(found["report"])
+		var comparable: bool = found["comparable"]
 		var same: bool = found["same"]
-		get_tree().quit(0 if same else EXIT_DIFFERENT)
+		if not comparable:
+			get_tree().quit(EXIT_NOT_COMPARABLE)
+		else:
+			get_tree().quit(0 if same else EXIT_DIFFERENT)
 		return
 	var scene_path: String = _value(args, "--scene")
 	var out: String = _value(args, "--out")
@@ -57,12 +63,17 @@ func _run() -> void:
 		push_error("trace.gd: --scene, --ticks and --out are all needed.")
 		get_tree().quit(EXIT_USAGE)
 		return
+	var input: String = _value(args, "--input")
+	var presses: PressSchedule = PressSchedule.read(input)
+	if not presses.error.is_empty():
+		push_error("trace.gd: --input %s" % presses.error)
+		get_tree().quit(EXIT_USAGE)
+		return
 	var scene: Node = packed.instantiate()
 	var beat: String = _value(args, "--beat")
 	if not beat.is_empty():
 		_start_at(scene, beat)
-	var input: String = _value(args, "--input")
-	await _record(scene, out, ticks, PressSchedule.read(input), {"scene": scene_path,
+	await _record(scene, out, ticks, presses, {"scene": scene_path,
 			"beat": beat, "input": input, "seeded": Seeding.is_on(), "seed": Seeding.master()})
 
 
@@ -74,6 +85,8 @@ func _record(scene: Node, out: String, ticks: int, presses: PressSchedule,
 	await tree.physics_frame
 	tree.root.add_child(scene)
 	tree.current_scene = scene
+	# Frames and ticks needn't come one for one, so the trace counts for itself.
+	trace.limit = ticks
 	if not trace.open(scene, out, header):
 		push_error("trace.gd: can't write %s" % out)
 		tree.quit(EXIT_USAGE)
