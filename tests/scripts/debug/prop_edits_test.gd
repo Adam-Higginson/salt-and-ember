@@ -113,6 +113,45 @@ func test_what_no_file_places_is_refused() -> void:
 	assert_dict(_edits.move(_yard, {"node": "Nothing"})).contains_keys(["error"])
 
 
+func test_what_something_else_has_put_somewhere_is_left_to_it() -> void:
+	_build()
+	_crate("Right").position = Vector3(4, 0, 0)
+
+	assert_dict(_edits.move(_yard, {"node": "Right/Crate", "by": [1, 0, 0]})) \
+			.contains_keys(["error"])
+	var answer: Dictionary = _edits.move(_yard, {"node": "Left/Crate", "by": [1, 0, 0]})
+
+	assert_int(answer["places"]).is_equal(1)
+	assert_vector(_crate("Right").position).is_equal(Vector3(4, 0, 0))
+
+
+func test_what_a_clip_moves_is_refused_even_at_rest() -> void:
+	_build()
+	var clip: Animation = Animation.new()
+	var track: int = clip.add_track(Animation.TYPE_VALUE)
+	clip.track_set_path(track, ^"Left/Crate:position")
+	clip.track_insert_key(track, 0.0, Vector3(1, 0, 0))
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"carry", clip)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	_yard.add_child(player)
+
+	var answer: Dictionary = _edits.move(_yard, {"node": "Left/Crate", "by": [1, 0, 0]})
+
+	assert_str(str(answer.get("error", ""))).contains("carry")
+
+
+func test_a_camera_is_left_to_the_camera_command() -> void:
+	_build()
+	var eye: Camera3D = Camera3D.new()
+	eye.name = "Eye"
+	_yard.add_child(eye)
+	eye.owner = _yard
+
+	assert_dict(_edits.move(_yard, {"node": "Eye", "by": [1, 0, 0]})).contains_keys(["error"])
+
+
 func test_a_spot_in_the_picture_names_what_is_there() -> void:
 	_build()
 	var eye: Camera3D = Camera3D.new()

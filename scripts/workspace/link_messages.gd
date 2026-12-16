@@ -94,7 +94,7 @@ const CAMERA: String = "salt_ember:camera"
 ## Both ways: find or move a prop ([code]{at}[/code], or [code]{node, by,
 ## position, turn, scale, reset}[/code]); answered with what is at that spot
 ## [code]{at, hits}[/code], where the node now is [code]{node, file, inside,
-## position, size, places, snapped, edited, was, becomes, warning}[/code], or
+## world, position, size, places, snapped, edited, was, becomes}[/code], or
 ## [code]{error}[/code].
 const PROP: String = "salt_ember:prop"
 ## Game to editor: the game has booted and can be asked for things.

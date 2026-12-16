@@ -9,8 +9,10 @@ extends RefCounted
 const TOO_BIG: float = 15.0
 ## How many things are named at one spot, nearest first.
 const MOST_HITS: int = 4
-## How far a node can be from its file's place and still be there.
-const CLOSE: float = 0.001
+## What a clip can key that would put a node somewhere else again.
+const PLACING: Array[String] = ["position", "rotation", "rotation_degrees", "quaternion", "basis",
+		"transform", "scale", "global_position", "global_rotation", "global_rotation_degrees",
+		"global_basis", "global_transform"]
 
 # What has been moved, by scene file and path within it: its transform in the
 # file, the one wanted, and what to call it.
@@ -70,6 +72,9 @@ func at(scene: Node, camera: Camera3D, fraction: Vector2) -> Array[Dictionary]:
 ## it), [code]turn[/code] in degrees about the upright, [code]scale[/code] as a
 ## factor, or [code]reset[/code]. With none of them it only says where it is.
 ## Every copy of the scene that holds it moves, as they would once saved.
+## Refused: a node any clip keys the place of, and one that isn't where its file
+## has it (a script or a scene around it places it). A save wouldn't show for
+## either. A script that only moves it later can't be told from here.
 func move(scene: Node, values: Dictionary) -> Dictionary:
 	_look_at(scene)
 	var path: String = str(values.get("node", ""))
@@ -79,14 +84,21 @@ func move(scene: Node, values: Dictionary) -> Dictionary:
 	if not _written(node) or node == node.owner:
 		return {"error": "%s was made in code, or is a scene's own root: a move couldn't be saved."
 				% path}
+	if node is Camera3D:
+		return {"error": "%s is a camera: use 'camera', which takes its clips along." % path}
 	var file: String = node.owner.scene_file_path
 	var inside: NodePath = node.owner.get_path_to(node)
 	var key: String = "%s:%s" % [file, inside]
 	var record: Dictionary = _moved.get(key, {})
 	if record.is_empty():
+		var clip: String = _clip_moving(scene, node)
+		if not clip.is_empty():
+			return {"error": "%s is moved by the clip '%s', which would undo a save." % [path, clip]}
 		var held: Transform3D = _in_file(node)
-		record = {"was": held, "becomes": held, "name": path, "file": file, "inside": inside,
-				"elsewhere": _snapper(node) == null and not held.is_equal_approx(node.transform)}
+		if not _stands_at(node, held):
+			return {"error": ("%s isn't where %s has it: something in the game places it, or the "
+					+ "file has changed since (restart).") % [path, file.get_file()]}
+		record = {"was": held, "becomes": held, "name": path, "file": file, "inside": inside}
 	var before: Transform3D = record["becomes"]
 	var next: Transform3D = before
 	if str(values.get("reset", false)) == "true":
@@ -100,20 +112,25 @@ func move(scene: Node, values: Dictionary) -> Dictionary:
 	if values.has("scale"):
 		var factor: float = clampf(str(values["scale"]).to_float(), 0.01, 100.0)
 		next.basis = next.basis.scaled_local(Vector3.ONE * factor)
-	var copies: Array[Node3D] = _copies(scene, file, inside)
+	# A copy something else has put elsewhere would stay there once saved.
+	var copies: Array[Node3D] = []
+	for copy: Node3D in _copies(scene, file, inside):
+		if _stands_at(copy, before):
+			copies.append(copy)
 	if next != before:
 		record["becomes"] = next
 		_moved[key] = record
 		for copy: Node3D in copies:
 			_place(copy, next)
 	var was: Transform3D = record["was"]
+	var world: Vector3 = node.global_position
 	var answer: Dictionary = {"node": path, "file": file, "inside": str(inside),
 			"position": [next.origin.x, next.origin.y, next.origin.z],
+			# Where it is standing now, for comparing with another run.
+			"world": [snappedf(world.x, 0.001), snappedf(world.y, 0.001), snappedf(world.z, 0.001)],
 			"size": next.basis.get_scale().x, "places": copies.size(),
 			"snapped": _snapper(node) != null, "edited": not next.is_equal_approx(was),
 			"was": var_to_str(was), "becomes": var_to_str(next)}
-	if record["elsewhere"]:
-		answer["warning"] = "Something in the game places %s itself: check after a restart." % path
 	return answer
 
 
@@ -193,6 +210,36 @@ static func _in_file(node: Node3D) -> Transform3D:
 				var held: Transform3D = state.get_node_property_value(i, property)
 				return held
 	return node.transform
+
+
+# The name of a clip that keys where [param node] is, or nothing.
+static func _clip_moving(scene: Node, node: Node) -> String:
+	for found: Node in scene.find_children("*", "AnimationPlayer", true, false):
+		var player: AnimationPlayer = found as AnimationPlayer
+		var base: Node = player.get_node_or_null(player.root_node)
+		if base == null:
+			continue
+		for clip_name: StringName in player.get_animation_list():
+			var clip: Animation = player.get_animation(clip_name)
+			for track: int in clip.get_track_count():
+				var path: NodePath = clip.track_get_path(track)
+				if base.get_node_or_null(NodePath(path.get_concatenated_names())) != node:
+					continue
+				var kind: Animation.TrackType = clip.track_get_type(track)
+				if kind in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D,
+						Animation.TYPE_SCALE_3D] \
+						or PLACING.has(path.get_concatenated_subnames().get_slice(":", 0)):
+					return str(clip_name)
+	return ""
+
+
+# Whether [param node] is where [param where] would put it. One dropped to the
+# ground has its own height (and lean).
+static func _stands_at(node: Node3D, where: Transform3D) -> bool:
+	if _snapper(node) == null:
+		return node.transform.is_equal_approx(where)
+	return Vector2(node.position.x, node.position.z).is_equal_approx(
+			Vector2(where.origin.x, where.origin.z))
 
 
 # Every copy in [param scene] of the node at [param inside] of [param file].

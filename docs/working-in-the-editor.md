@@ -710,7 +710,7 @@ quit
   | You changed | Send |
   |---|---|
   | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
-  | a prop's place | `prop`, then `save` (half a second a try) |
+  | a prop's place | `prop`, then `save` (half a second a move, 1 to 4 to save) |
   | a scene, a clip in it, a `.tres` or shader the scene uses, or a shader include | `restart` (6 to 11 seconds in the home scene) |
   | in a script: a function (changed or new), a constant, a signal's arguments, a base script's function | `reload_scripts` with its path. It takes effect at once, on what's already there too |
   | in a script: a new variable or starting value, or `_ready`, `_init`, `_enter_tree` | `reload_scripts`, then `restart` for objects in the scene, `relaunch` for autoloads and what they made. Until then a new variable is empty and nothing has rerun: the tool says so |
@@ -745,11 +745,12 @@ prop {"node": "Island/Lamps/Lamp2", "reset": true}
 save {"node": "Island/Lamps/Lamp2"}            writes its transform line, and nothing else
 ```
 
+- `by` is in metres along the axes of whatever holds the prop, not the picture's: try a small one and look.
 - `at` names the outermost thing there (`node`) and any parts of it that move on their own (`or`). Grass, spray and anything over 15 m aren't offered.
-- **The game shows what a restart would.** A prop that's dropped to the ground (`"snapped": true`) drops again after each move. A `warning` in the reply means something else places it.
+- **The game shows what a restart would.** A prop that's dropped to the ground (`"snapped": true`) drops again after each move. One that a clip moves, or that a script or a scene around it has placed (the rowboat), is refused and says why. A script that only moves it later can't be told: `restart` and look.
 - **A prop inside a scene used many times** moves in every copy, as it will once saved: `places` says how many, `file` which scene.
 - **Only the prop moves.** Seats, walk marks and cameras placed around it stay where they are: move a bench and whoever sits on it doesn't follow.
-- **Not for light or fog.** The evening's steps and the sea crossing set those as the game runs, so change the file and `restart`.
+- **Not for light or fog.** Change the file and `restart` (about 15 seconds to a picture). At dusk, as the film is, the fog is `fog_density` in `data/art/environments/home_dusk.tres` and the sun is the `Sun` node in `home_waters.tscn`.
 
 **Working on a conversation.** `talk` plays any conversation in the scene you're in, without reloading it and **without it counting**, and answers each step with the line and who says it, or the replies on offer:
 
