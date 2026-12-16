@@ -22,7 +22,11 @@ extends SceneTree
 ## Also [code]wait 2.5[/code] (seconds), [code]until shot[/code] (hold the next
 ## line until the game sends that message; [code]until shot 90[/code] to give it
 ## longer than 60 seconds before going on without it) and [code]relaunch[/code]
-## (close the game and start it again, as a changed script needs). What the game
+## (close the game and start it again, as a changed script needs), and
+## [code]save {"shot": "twin_seat_wide"}[/code], which writes that shot's camera
+## changes into its scene file (see [code]shot_save.gd[/code]), and [code]
+## reload_scripts ["res://..."][/code], which swaps changed function bodies into
+## the running game. What the game
 ## says is printed, stamped with seconds since launch.
 ##
 ## Options: [code]--moment NAME[/code] has the game start on that moment's scene
@@ -36,6 +40,7 @@ extends SceneTree
 ## keep; it was written against 4.7.
 
 const PREFIX: String = "salt_ember:"
+const ShotSave := preload("res://tools/live/shot_save.gd")
 
 var _server: TCPServer = TCPServer.new()
 var _stream: PacketPeerStream = PacketPeerStream.new()
@@ -46,6 +51,8 @@ var _waiting: PackedStringArray = PackedStringArray()
 var _wait_until: int = 0
 var _wait_for: String = ""
 var _give_up: int = 0
+## The shot waiting to be saved, until the game says what that takes.
+var _saving: String = ""
 # What the game has said since the last line sent to it, for an "until" read
 # after the answer has come.
 var _heard: PackedStringArray = PackedStringArray()
@@ -170,7 +177,11 @@ func _hear(packet: Variant) -> void:
 			var music: Dictionary = content.get("music", {})
 			_say("now %s music=%s" % [key, music.get("position", "-")])
 		return
-	_say("%s %s" % [short, JSON.stringify(content)])
+	if short == "camera" and not _saving.is_empty() and content.get("shot", "") == _saving:
+		_save(content)
+	var said: Dictionary = content.duplicate()
+	said.erase("source")
+	_say("%s %s" % [short, JSON.stringify(said)])
 
 
 # Sends the file's next line, once whatever it is waiting for has happened.
@@ -213,6 +224,24 @@ func _send_next() -> bool:
 						+ int((patience.to_float() if patience else 60.0) * 1000.0)
 		"relaunch":
 			_relaunch()
+		"reload_scripts":
+			# The editor's own message for this, so not one of ours.
+			var paths: Variant = JSON.parse_string(rest)
+			if not paths is Array:
+				_say("not sent, give the scripts as a JSON list: %s" % line)
+				return false
+			_say("sent %s" % line)
+			_stream.put_var(["core:reload_scripts", _thread, paths])
+		"save":
+			var asked: Variant = JSON.parse_string(rest)
+			if not asked is Dictionary:
+				_say("not saved, its values aren't JSON: %s" % line)
+				return false
+			var wanted: Dictionary = asked
+			_saving = str(wanted.get("shot", ""))
+			_wait_for = "camera"
+			_give_up = Time.get_ticks_msec() + 60000
+			_stream.put_var([PREFIX + "camera", _thread, [{"shot": _saving}]])
 		_:
 			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
 			if not content is Dictionary:
@@ -237,6 +266,18 @@ func _start_game() -> bool:
 	_began = Time.get_ticks_msec()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
 	return _game >= 0
+
+
+func _save(answer: Dictionary) -> void:
+	var shot: String = _saving
+	_saving = ""
+	var failed: String = ShotSave.save(answer)
+	if failed.is_empty():
+		var source: Dictionary = answer["source"]
+		_say("saved %s to %s" % [shot, source["file"]])
+		_stream.put_var([PREFIX + "camera", _thread, [{"shot": shot, "saved": true}]])
+	else:
+		_say("not saved: %s" % failed)
 
 
 # Close the game; the next frame starts it afresh, and it connects again.

@@ -80,6 +80,42 @@ func changes(shot_name: String) -> Dictionary:
 	return found
 
 
+## What saving the changes to the shot called [param shot_name] would have to
+## rewrite, or nothing if it has none or its scene was made in code: the scene
+## file that has it, its path there, which properties a clip moves, and each
+## track shifted as [code][clip, track, keyed, keys as they are now][/code].
+func source(shot_name: String, players: Array[AnimationPlayer]) -> Dictionary:
+	if not _shots.has(shot_name):
+		return {}
+	var shot: Node3D = _shots[shot_name]
+	var scene: Node = shot.owner
+	if scene == null or scene.scene_file_path.is_empty():
+		return {}
+	var tracks: Array = []
+	var keyed_by_clips: Array = []
+	for found: Array in _tracks(shot, players):
+		var clip: Animation = found[0]
+		var track: int = found[1]
+		var keyed: String = found[2]
+		var property: String = "rotation_degrees" if keyed == "rotation" else keyed
+		if not _by[shot_name].has(property):
+			continue
+		var keys: Array = []
+		for key: int in clip.track_get_key_count(track):
+			keys.append(clip.track_get_key_value(track, key))
+		tracks.append([clip.resource_path, track, keyed, keys])
+		keyed_by_clips.append(property)
+	return {"file": scene.scene_file_path, "node": str(scene.get_path_to(shot)),
+			"keyed": keyed_by_clips, "tracks": tracks}
+
+
+## Stops counting the changes to the shot called [param shot_name]: its files
+## hold them now.
+func keep(shot_name: String) -> void:
+	_shots.erase(shot_name)
+	_by.erase(shot_name)
+
+
 func _take_back(shot_name: String, players: Array[AnimationPlayer], move_node: bool) -> void:
 	if not _shots.has(shot_name):
 		return

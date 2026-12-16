@@ -695,8 +695,10 @@ transport {"paused": true}                   hold it
 transport {"step": 30}                       on half a second, and hold
 camera {"shot": "twin_seat_wide", "fov": 40} move a camera; "position" and "rotation" too
 camera {"shot": "twin_seat_wide", "reset": true}   as its file has it ({"reset": true}: every shot)
+save {"shot": "twin_seat_wide"}              write that shot's camera changes into its scene file
 picture {"path": "C:/tmp/shot.png"}
 restart                                      load the scene afresh, from its saved files
+reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again
 quit
 ```
@@ -708,10 +710,16 @@ quit
   |---|---|
   | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
   | a scene, a clip in it, or a `.tres` or shader the scene uses | `restart` (about 7 seconds in the home scene) |
-  | a script, a shader include, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch`. `restart` lists scripts saved since launch under `stale_scripts`, but nothing else |
-  | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` |
+  | the inside of a function in a script | `reload_scripts` with its path. It takes effect at once and nothing is lost |
+  | anything else in a script (a new variable, signal or `_ready` work) | `relaunch`. A new variable swapped in is empty on everything already made |
+  | a shader include, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch` (not measured: the safe choice) |
+  | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` (not measured) |
 
-- **A camera change is not saved.** On a camera a clip moves, the whole move shifts with it, so it goes on moving. A clip that turns a camera with a 3D rotation track can't be shifted: the turn is refused, and said so. `position` is where the camera is when the line arrives: send it while held, or before the move starts, to know what you're setting. The window's title and the answers (`edited`) name every shot that differs from its file, until you reset it or `restart`. To keep one, put the values in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, add the `edited` amounts to that clip's keys.
+  `restart` lists scripts saved since launch under `stale_scripts`, including any you have swapped in.
+
+- **A camera change is only in the running game until you `save` it.** On a camera a clip moves, the whole move shifts with it, so it goes on moving. A clip that turns a camera with a 3D rotation track can't be shifted: the turn is refused, and said so. `position` is where the camera is when the line arrives: send it while held, or before the move starts, to know what you're setting. The window's title and the answers (`edited`) name every shot that differs from its file, until you save it, reset it or `restart`.
+- **`save`** adds your changes to that shot's `transform` and `fov` lines and to the keys of the clips that move it, and touches no other line. It writes nothing, and says why, if those values are no longer the ones the game read: `restart`, then make the change again. Then `restart` to see the saved file, and check the lines with `git diff`. It won't save a clip that isn't a value track written inside a scene or resource.
+- **Close the scene in the editor before you `save`,** or answer **Reload from disk** when Godot asks. If the editor saves its old copy, your change is gone.
 - **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your save, taken just then (the output says so): from there on your own `voyage.save` isn't written. A run you only play saves as usual.
 
 **Watching a cut.** A picture can't show a cut or a camera move. This records the last seconds of a shot and the start of the next, with sound, to an `.avi` you can play on repeat (about a minute):
