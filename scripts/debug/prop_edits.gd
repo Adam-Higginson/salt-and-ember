@@ -36,6 +36,9 @@ func at(scene: Node, camera: Camera3D, fraction: Vector2) -> Array[Dictionary]:
 		if seen is GPUParticles3D or seen is CPUParticles3D or seen is MultiMeshInstance3D \
 				or not seen.is_visible_in_tree():
 			continue
+		# Another viewport is another world (a stage, open or not).
+		if seen.get_viewport() != camera.get_viewport():
+			continue
 		var box: AABB = seen.get_aabb()
 		var world: AABB = seen.global_transform * box
 		if world.get_longest_axis_size() > TOO_BIG or world.has_point(from):
@@ -129,7 +132,7 @@ func move(scene: Node, values: Dictionary) -> Dictionary:
 		record["becomes"] = next
 		_moved[key] = record
 		for copy: Node3D in copies:
-			_place(copy, next)
+			_place(scene, copy, next)
 	var was: Transform3D = record["was"]
 	var world: Vector3 = node.global_position
 	var answer: Dictionary = {"node": path, "file": file, "inside": str(inside),
@@ -269,20 +272,28 @@ static func _snapper(node: Node3D) -> GroundSnap:
 	return null
 
 
-# As loading the scene would: the file's place, then whatever is dropped to the
-# ground, itself or inside it, drops again from where it was before dropping.
-func _place(node: Node3D, where: Transform3D) -> void:
+# As loading the scene would: the file's place, then everything dropped to the
+# ground around it drops again, from where each was before dropping.
+func _place(scene: Node, node: Node3D, where: Transform3D) -> void:
 	node.transform = where
-	var inside: Array[Node] = node.find_children("*", "Node", true, false)
+	# The outermost thing round it that is dropped: what's inside decides how far.
+	var top: Node3D = node
+	var above: Node = node.get_parent()
+	while above != null and above != scene:
+		if above is Node3D and _snapper(above as Node3D) != null:
+			top = above as Node3D
+		above = above.get_parent()
+	var inside: Array[Node] = top.find_children("*", "Node", true, false)
 	# The deepest first, as they are ready first.
 	inside.reverse()
+	var snappers: Array[GroundSnap] = []
 	for found: Node in inside:
-		var snapper: GroundSnap = found as GroundSnap
-		if snapper == null:
-			continue
-		var prop: Node3D = snapper.get_parent() as Node3D
-		if prop != node:
-			_undrop(prop)
+		if found is GroundSnap:
+			snappers.append(found as GroundSnap)
+	for snapper: GroundSnap in snappers:
+		if snapper.get_parent() != node:
+			_undrop(snapper.get_parent() as Node3D)
+	for snapper: GroundSnap in snappers:
 		snapper.snap()
 	node.reset_physics_interpolation()
 

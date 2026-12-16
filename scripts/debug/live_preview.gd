@@ -103,6 +103,16 @@ func prop(said: Dictionary) -> Dictionary:
 	if said.has("at"):
 		var point: Variant = said["at"]
 		var eye: Camera3D = get_viewport().get_camera_3d()
+		# A stage fills the picture from a world of its own.
+		for node: Node in get_tree().get_nodes_in_group(Stage.GROUP):
+			var stage: Stage = node as Stage
+			if stage == null or not stage.is_open:
+				continue
+			var views: Array[Node] = stage.find_children("*", "SubViewport", true, false)
+			eye = null if views.is_empty() else (views[0] as SubViewport).get_camera_3d()
+			if eye == null:
+				return {"error": "The stage '%s' covers the picture: nothing there to pick."
+						% stage.name}
 		var spot: Array = []
 		if point is Array:
 			spot = point

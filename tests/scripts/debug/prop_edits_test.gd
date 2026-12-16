@@ -215,3 +215,19 @@ func test_a_spot_in_the_picture_names_what_is_there() -> void:
 	assert_int(hits.size()).is_equal(1)
 	assert_str(hits[0]["node"]).is_equal("Left")
 	assert_array(hits[0]["or"]).contains_exactly(["Left/Crate"])
+
+
+func test_another_viewport_is_not_in_the_picture() -> void:
+	_build()
+	var eye: Camera3D = Camera3D.new()
+	eye.position = Vector3(1, 0, 6)
+	_yard.add_child(eye)
+	eye.make_current()
+	var apart: SubViewport = SubViewport.new()
+	apart.own_world_3d = true
+	_yard.add_child(apart)
+	var other: Node3D = _yard.get_node("Left") as Node3D
+	_yard.remove_child(other)
+	apart.add_child(other)
+
+	assert_array(_edits.at(_yard, eye, Vector2(0.5, 0.5))).is_empty()
