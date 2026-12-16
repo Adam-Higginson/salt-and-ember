@@ -11,6 +11,9 @@ extends Node
 ## At most this many different problems are sent in one run.
 const PROBLEM_LIMIT: int = 200
 
+## How long a restart waits for its moment's film to begin, in msec.
+const FILM_PATIENCE: int = 5000
+
 ## The hub whose functions the editor's messages call.
 var hub: DebugHub = null
 ## Sends a message to the editor: ([param message], [code][data][/code]).
@@ -28,6 +31,8 @@ var _since: float = 0.0
 var _said_ready: bool = false
 ## Whether a restart is waiting for its moment to start before it's answered.
 var _restarting: bool = false
+# While a restart waits for its film: when to give up, in msec. 0 otherwise.
+var _film_by: int = 0
 ## The signature of the last "now" sent (see [method LinkMessages.signature]).
 var _sent: String = LinkMessages.signature(_idle())
 ## The last @shot still held, and whether a @wait_for is waiting for a press.
@@ -67,6 +72,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_say_ready()
+	_answer_when_the_film_is_up()
 	_since += delta
 	if _since < LinkMessages.NOW_INTERVAL:
 		return
@@ -84,7 +90,16 @@ func _process(delta: float) -> void:
 func receive(message: String, data: Array) -> bool:
 	var full: String = "%s:%s" % [LinkMessages.CAPTURE, message]
 	if full == LinkMessages.REPLAY:
-		hub.replay_cutscene.call_deferred()
+		if hub.talk != null:
+			hub.talk.replay.call_deferred()
+		else:
+			hub.replay_cutscene.call_deferred()
+	elif full == LinkMessages.TALK:
+		if hub.talk == null:
+			report("There's no live preview in this run.")
+		else:
+			var asked: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
+			hub.talk.handle.call_deferred(asked)
 	elif full == LinkMessages.RESTART:
 		hub.restart_beat.call_deferred()
 	elif full == LinkMessages.START:
@@ -150,6 +165,7 @@ func watch(node: Node) -> void:
 	if conversation != null:
 		conversation.started.connect(_on_talk_changed)
 		conversation.ended.connect(_on_talk_changed)
+		conversation.set_aside.connect(_on_talk_changed)
 		conversation.line_said.connect(_on_line_said)
 		conversation.advanced.connect(_on_advanced)
 		conversation.cue.connect(_on_cue)
@@ -168,11 +184,15 @@ func restart_asked() -> void:
 ## Answers a restart: what was read again, and what may be old.
 func restarted(refused: bool = false) -> void:
 	_restarting = false
+	_film_by = 0
+	DialogueLibrary.reread_changed(_began)
 	var stale: PackedStringArray = PackedStringArray()
 	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
 		_find_newer(folder, _began, stale)
 	var restarted: bool = not refused and (hub == null or hub.scene_changed)
 	var old: Array = [] if hub == null else Array(hub.stale_files)
+	# A conversation with mistakes in it plays as far as it can be read.
+	old.append_array(DialogueLibrary.broken())
 	send.call(LinkMessages.RESTART, [{"restarted": restarted,
 			"refreshed": restarted and old.is_empty() and stale.is_empty(), "stale_files": old,
 			"stale_scripts": Array(stale)}])
@@ -181,7 +201,11 @@ func restarted(refused: bool = false) -> void:
 ## Tells the editor a moment is up.
 func moment_started(moment: StringName) -> void:
 	send.call(LinkMessages.STARTED, [LinkMessages.started(moment)])
-	if _restarting:
+	if not _restarting:
+		return
+	if _film_to_come():
+		_film_by = Time.get_ticks_msec() + FILM_PATIENCE
+	else:
 		restarted()
 
 
@@ -209,6 +233,31 @@ func _say_ready() -> void:
 		return
 	_said_ready = true
 	send.call(LinkMessages.READY, [])
+
+
+# Whether the moment just started is one that plays a film which isn't up yet:
+# the island starts its own a little after it is ready.
+func _film_to_come() -> bool:
+	if hub == null or hub.last_beat == null \
+			or hub.last_beat.shown_kind() != BeatPreset.Kind.CUTSCENE:
+		return false
+	return not _talking()
+
+
+func _talking() -> bool:
+	var conversation: Conversation = get_tree().get_first_node_in_group(Conversation.GROUP) \
+			as Conversation if is_inside_tree() else null
+	return conversation != null and conversation.is_active()
+
+
+func _answer_when_the_film_is_up() -> void:
+	if _film_by == 0:
+		return
+	if not _talking():
+		if Time.get_ticks_msec() < _film_by:
+			return
+		report("Restarted, but the moment's film hasn't begun.")
+	restarted()
 
 
 ## Sends what is playing, if it is not what was last sent.

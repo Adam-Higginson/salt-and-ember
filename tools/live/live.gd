@@ -170,7 +170,7 @@ func _hear(packet: Variant) -> void:
 	if short == _wait_for:
 		_wait_for = ""
 		# A restart is waited for unasked, and may be asked for too.
-		if short == "restart":
+		if short in ["restart", "talk"]:
 			_heard.append(short)
 	elif not _heard.has(short):
 		_heard.append(short)
@@ -178,6 +178,8 @@ func _hear(packet: Variant) -> void:
 		# It comes several times a second: say only when the shot moves.
 		var key: String = "%s %s paused=%s" % [content.get("section", ""),
 				content.get("shot", ""), content.get("paused", false)]
+		if str(content.get("text", "")) != "":
+			key += " %s: %s" % [content.get("speaker", ""), content["text"]]
 		if content.has("edited"):
 			var names: Array = content["edited"]
 			key += " edited=%s" % ",".join(PackedStringArray(names))
@@ -197,6 +199,9 @@ func _hear(packet: Variant) -> void:
 	var said: Dictionary = content.duplicate()
 	said.erase("source")
 	_say("%s %s" % [short, JSON.stringify(said)])
+	if content.has("errors"):
+		var wrong: Array = content["errors"]
+		_say("THE SCRIPT HAS MISTAKES, an older one may be playing: %s" % "; ".join(PackedStringArray(wrong)))
 	if short == "restart" and not content.get("refreshed", false):
 		_say("RESTART NOT CLEAN: restarted=%s, may be old: %s, scripts needing relaunch: %s"
 				% [content.get("restarted"), content.get("stale_files"),
@@ -269,9 +274,10 @@ func _send_next() -> bool:
 			_say("sent %s" % line)
 			_heard.clear()
 			_stream.put_var([PREFIX + message, _thread, values])
-			# It answers once the film is up again: nothing should act before then.
-			if message == "restart":
-				_wait_for = "restart"
+			# These answer once what was asked is on screen: nothing should act
+			# before then.
+			if message in ["restart", "talk", "replay"]:
+				_wait_for = "restart" if message == "restart" else "talk"
 				_give_up = Time.get_ticks_msec() + 60000
 	return false
 

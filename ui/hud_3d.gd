@@ -86,9 +86,11 @@ func _join_conversation() -> void:
 		_refresh_play_parts()
 		# A cutscene is a picture, not play: nothing of the HUD over it.
 		_hearts.modulate.a = 0.0 if conversation.is_cutscene() else 1.0)
-	conversation.ended.connect(func(_tree_id: StringName) -> void:
+	var back: Callable = func(_tree_id: StringName) -> void:
 		_refresh_play_parts()
-		_hearts.modulate.a = 1.0)
+		_hearts.modulate.a = 1.0
+	conversation.ended.connect(back)
+	conversation.set_aside.connect(back)
 
 
 func _refresh_play_parts() -> void:

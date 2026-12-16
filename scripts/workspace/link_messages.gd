@@ -77,6 +77,12 @@ const REPLAY: String = "salt_ember:replay"
 const RESTART: String = "salt_ember:restart"
 const START: String = "salt_ember:start"
 const PICTURE: String = "salt_ember:picture"
+## Asked: [code]{script, section, flags}[/code] shows a conversation without it
+## counting, [code]{choose}[/code] takes a reply (from 1), [code]{}[/code] goes
+## on a line. Answered, as is [constant REPLAY], with where it got to:
+## [code]{script, section, speaker, text, choices, done, preview, sets,
+## skipped_cues, errors}[/code], or [code]{error}[/code].
+const TALK: String = "salt_ember:talk"
 ## Editor to game, for working on a film without reloading it (#602, see
 ## [LivePreview]). Replaying and jumping rewind the running scene;
 ## [constant RESTART] is the one that loads it again.

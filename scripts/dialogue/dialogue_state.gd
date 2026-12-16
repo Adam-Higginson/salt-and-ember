@@ -120,6 +120,18 @@ func reset() -> void:
 	cleared.emit()
 
 
+## A separate copy of the flags and facts: what's set in it, nothing else
+## hears, so no quest moves and nothing in the world changes.
+func copy() -> DialogueState:
+	var other: DialogueState = DialogueState.new()
+	other._flags = _flags.duplicate()
+	for name: StringName in _facts:
+		# Its own facts answer from its own flags.
+		if _facts[name].get_object() != self:
+			other._facts[name] = _facts[name]
+	return other
+
+
 ## The flags as plain data, for saving.
 func to_dict() -> Dictionary:
 	var data: Dictionary = {}

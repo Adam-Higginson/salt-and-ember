@@ -155,6 +155,9 @@ func _jump(section: StringName) -> void:
 		answer["untimed"] = Array(timeline.untimed)
 	if not edited().is_empty():
 		answer["edited"] = Array(edited())
+	var wrong: PackedStringArray = DialogueLibrary.mistakes(talk.talking)
+	if not wrong.is_empty():
+		answer["errors"] = Array(wrong)
 	_send(LinkMessages.SHOT, answer)
 	if was_held:
 		_hold(true)

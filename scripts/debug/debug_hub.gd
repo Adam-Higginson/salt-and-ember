@@ -75,6 +75,8 @@ var chosen_root_id: int = 0
 var link: WorkspaceLink = null
 ## Replays and moves about a running film for the link (#602); null without one.
 var preview: LivePreview = null
+## Talks shown and stepped through for the link, without counting.
+var talk: TalkPreview = null
 ## What the last restart in a linked run couldn't read afresh: the game may be
 ## running older copies of these.
 var stale_files: Array[String] = []
@@ -405,6 +407,10 @@ func _open_link() -> void:
 	preview = LivePreview.new()
 	preview.link = link
 	add_child(preview)
+	talk = TalkPreview.new()
+	talk.link = link
+	talk.hub = self
+	add_child(talk)
 
 
 static func _link_wanted() -> bool:
@@ -429,6 +435,7 @@ func _on_node_added(node: Node) -> void:
 	if conversation != null:
 		conversation.started.connect(_on_talk_started)
 		conversation.ended.connect(_on_talk_ended)
+		conversation.set_aside.connect(_on_talk_ended)
 		conversation.cue.connect(_on_cue)
 		return
 	var guide: QuestGuide = node as QuestGuide
