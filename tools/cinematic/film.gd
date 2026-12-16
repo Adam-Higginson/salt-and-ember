@@ -90,6 +90,10 @@ func _run() -> void:
 		push_error("film.gd: --scene, --at and --out are all needed.")
 		get_tree().quit(EXIT_USAGE)
 		return
+	if args.has("--beat") and beat_path == "":
+		push_error("film.gd: --beat needs a value.")
+		get_tree().quit(EXIT_USAGE)
+		return
 	await _film(scene_path, beat_path, _read_times(at_text), out, size, log_cuts, skip_at)
 
 
@@ -115,7 +119,12 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 		DisplayServer.window_set_size(size)
 	var scene: Node = packed.instantiate()
 	if beat_path != "":
-		_start_at(scene, beat_path)
+		var problem: String = ToolRequest.put_beat(scene, scene_path, beat_path)
+		if not problem.is_empty():
+			scene.free()
+			push_error("film.gd: %s" % problem)
+			get_tree().quit(EXIT_USAGE)
+			return
 	var tree: SceneTree = get_tree()
 	tree.root.add_child(scene)
 	tree.current_scene = scene
@@ -133,6 +142,10 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 	var skipped: bool = skip_at < 0.0
 	while next < times.size():
 		await tree.process_frame
+		if beat_path != "" and not ToolRequest.beat_failure(tree).is_empty():
+			push_error("film.gd: %s" % ToolRequest.beat_failure(tree))
+			tree.quit(EXIT_USAGE)
+			return
 		var clock: float = float(Engine.get_physics_frames() - started) \
 				/ Engine.physics_ticks_per_second
 		if not skipped and clock >= skip_at:
@@ -154,6 +167,10 @@ func _film(scene_path: String, beat_path: String, times: PackedFloat32Array,
 				print("FILM: %.2f music=%.2f %s"
 						% [times[next], _music_at(tree), path])
 			next += 1
+	if beat_path != "" and not ToolRequest.beat_applied(tree, beat_path):
+		push_error("film.gd: %s was never set up." % beat_path)
+		tree.quit(EXIT_USAGE)
+		return
 	print("FILM: done")
 	tree.quit(0)
 
@@ -186,20 +203,6 @@ func _music_at(_tree: SceneTree) -> float:
 		return -1.0
 	var at: float = music["position"]
 	return at
-
-
-## Puts [param beat_path] into the scene's [StartAtBeat], before it is ready.
-func _start_at(scene: Node, beat_path: String) -> void:
-	var preset: Resource = load(beat_path)
-	if preset == null:
-		push_warning("film.gd: no beat at %s" % beat_path)
-		return
-	for child: Node in scene.get_children():
-		if child is StartAtBeat:
-			var starter: StartAtBeat = child as StartAtBeat
-			starter.preset = preset as BeatPreset
-			return
-	push_warning("film.gd: the scene has no StartAtBeat to start %s" % beat_path)
 
 
 ## The picture on screen now.

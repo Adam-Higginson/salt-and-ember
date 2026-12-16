@@ -52,21 +52,26 @@ static func off() -> void:
 
 ## Turns the mode on if [param args] ask for it, as
 ## [code]--repro-seed=7[/code] or [code]--repro-seed 7[/code]. Otherwise leaves
-## things as they are.
-static func begin_from_args(args: PackedStringArray) -> void:
-	for i: int in args.size():
-		var value: String = ""
-		if args[i].begins_with(ARGUMENT + "="):
-			value = args[i].trim_prefix(ARGUMENT + "=")
-		elif args[i] == ARGUMENT and i + 1 < args.size():
-			value = args[i + 1]
-		else:
-			continue
-		if value.is_valid_int():
-			use(value.to_int())
-		else:
-			push_warning("Seeding: %s needs a whole number, not '%s'." % [ARGUMENT, value])
-		return
+## things as they are. Returns why a seed that was asked for can't be used (see
+## [method problem_in]): whoever called must stop, not run unseeded.
+static func begin_from_args(args: PackedStringArray) -> String:
+	var problem: String = problem_in(args)
+	var value: String = _asked_for(args)
+	if problem.is_empty() and value.is_valid_int():
+		use(value.to_int())
+	return problem
+
+
+## Why the seed [param args] ask for can't be used, or nothing if they ask for
+## none or for a whole number.
+static func problem_in(args: PackedStringArray) -> String:
+	for arg: String in args:
+		if arg == ARGUMENT or arg.begins_with(ARGUMENT + "="):
+			var value: String = _asked_for(args)
+			if value.is_valid_int():
+				return ""
+			return "%s needs a whole number, not '%s'" % [ARGUMENT, value]
+	return ""
 
 
 ## The seed for [param site] at [param node], or 0 while the mode is off. Never
@@ -126,3 +131,13 @@ static func key_of(node: Node, site: StringName) -> String:
 		at = at.get_parent()
 	parts.reverse()
 	return "%s:%s" % [site, "/".join(parts)]
+
+
+# The text given as the seed, or nothing.
+static func _asked_for(args: PackedStringArray) -> String:
+	for i: int in args.size():
+		if args[i].begins_with(ARGUMENT + "="):
+			return args[i].trim_prefix(ARGUMENT + "=")
+		if args[i] == ARGUMENT:
+			return args[i + 1] if i + 1 < args.size() else ""
+	return ""

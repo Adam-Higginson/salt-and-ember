@@ -58,6 +58,22 @@ func test_reads_the_seed_from_the_command_line() -> void:
 	assert_int(Seeding.master()).is_equal(13)
 
 
+func test_a_seed_that_is_not_a_whole_number_is_refused() -> void:
+	for args: PackedStringArray in [PackedStringArray(["--repro-seed=abc"]),
+			PackedStringArray(["--repro-seed="]), PackedStringArray(["--repro-seed=1.5"]),
+			PackedStringArray(["--repro-seed"]),
+			PackedStringArray(["--repro-seed", "--ticks"])]:
+		assert_str(Seeding.begin_from_args(args)).override_failure_message(str(args)) \
+				.contains("needs a whole number")
+		assert_bool(Seeding.is_on()).is_false()
+
+
+func test_a_good_seed_or_none_is_no_problem() -> void:
+	assert_str(Seeding.problem_in(PackedStringArray(["--scene", "res://a.tscn"]))).is_empty()
+	assert_str(Seeding.begin_from_args(PackedStringArray(["--repro-seed=-3"]))).is_empty()
+	assert_int(Seeding.master()).is_equal(-3)
+
+
 func test_a_flame_wavers_the_same_both_times() -> void:
 	Seeding.use(3)
 	var first: float = _waver_of_a_new_flame()

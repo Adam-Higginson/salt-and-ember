@@ -42,6 +42,10 @@ func _run() -> void:
 	# root won't take a child while _ready() is still building the tree.
 	await get_tree().process_frame
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var wrong: String = ToolRequest.option_problem(args)
+	if not wrong.is_empty():
+		_give_up(wrong)
+		return
 	var compare: int = args.find("--compare")
 	if compare >= 0 and compare + 2 < args.size():
 		var found: Dictionary = TraceCompare.compare(args[compare + 1], args[compare + 2])
@@ -60,19 +64,21 @@ func _run() -> void:
 	if not scene_path.is_empty():
 		packed = load(scene_path) as PackedScene
 	if packed == null or out.is_empty() or ticks <= 0:
-		push_error("trace.gd: --scene, --ticks and --out are all needed.")
-		get_tree().quit(EXIT_USAGE)
+		_give_up("--scene, --ticks and --out are all needed.")
 		return
 	var input: String = _value(args, "--input")
 	var presses: PressSchedule = PressSchedule.read(input)
 	if not presses.error.is_empty():
-		push_error("trace.gd: --input %s" % presses.error)
-		get_tree().quit(EXIT_USAGE)
+		_give_up("--input %s" % presses.error)
 		return
 	var scene: Node = packed.instantiate()
 	var beat: String = _value(args, "--beat")
-	if not beat.is_empty():
-		_start_at(scene, beat)
+	if args.has("--beat"):
+		var problem: String = ToolRequest.put_beat(scene, scene_path, beat)
+		if not problem.is_empty():
+			scene.free()
+			_give_up(problem)
+			return
 	await _record(scene, out, ticks, presses, {"scene": scene_path,
 			"beat": beat, "input": input, "seeded": Seeding.is_on(), "seed": Seeding.master()})
 
@@ -93,8 +99,21 @@ func _record(scene: Node, out: String, ticks: int, presses: PressSchedule,
 		return
 	tree.root.add_child(trace)
 	presses.start(tree)
+	var beat: String = header["beat"]
 	while trace.ticks_written() < ticks:
 		await tree.process_frame
+		if not beat.is_empty() and not ToolRequest.beat_failure(tree).is_empty():
+			break
+	if not beat.is_empty():
+		var failed: String = ToolRequest.beat_failure(tree)
+		if failed.is_empty() and not ToolRequest.beat_applied(tree, beat):
+			failed = "%s was never set up (is --ticks too few?)" % beat
+		if not failed.is_empty():
+			# Nothing is left behind to be compared.
+			trace.close()
+			DirAccess.remove_absolute(out)
+			_give_up(failed)
+			return
 	print("TRACE: %d ticks to %s" % [trace.ticks_written(), out])
 	for key: String in Seeding.issued():
 		print("SEED: %s %d" % [key, Seeding.issued()[key]])
@@ -107,11 +126,6 @@ func _value(args: PackedStringArray, option: String) -> String:
 	return args[at + 1] if at >= 0 and at + 1 < args.size() else ""
 
 
-# Puts the beat into the scene's [StartAtBeat], before it is ready.
-func _start_at(scene: Node, beat_path: String) -> void:
-	var preset: BeatPreset = load(beat_path) as BeatPreset
-	for child: Node in scene.get_children():
-		if child is StartAtBeat and preset != null:
-			(child as StartAtBeat).preset = preset
-			return
-	push_warning("trace.gd: couldn't start %s in this scene" % beat_path)
+func _give_up(why: String) -> void:
+	push_error("trace.gd: %s" % why)
+	get_tree().quit(EXIT_USAGE)
