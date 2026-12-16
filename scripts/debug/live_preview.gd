@@ -14,7 +14,8 @@ var link: WorkspaceLink = null
 
 # The section kept playing, or nothing.
 var _loop: StringName = &""
-var _busy: bool = false
+# The sections asked for and not yet got to, the one under way first.
+var _wanted: Array[StringName] = []
 var _steps_left: int = 0
 
 
@@ -30,7 +31,7 @@ func _physics_process(_delta: float) -> void:
 		if _steps_left == 0:
 			_hold(true)
 		return
-	if _loop == &"" or _busy or get_tree().paused:
+	if _loop == &"" or not _wanted.is_empty() or get_tree().paused:
 		return
 	var talk: Conversation = Conversation.find(self)
 	if talk != null and (not talk.is_cutscene() or talk.section() != _loop):
@@ -56,6 +57,9 @@ func handle(message: String, said: Dictionary) -> void:
 		LinkMessages.REPLAY_SHOT:
 			var talk: Conversation = Conversation.find(self)
 			var section: StringName = talk.section() if talk != null else &""
+			# The shot playing is the one on its way, if one is.
+			if not _wanted.is_empty():
+				section = _wanted.back()
 			if section == &"":
 				_refuse(&"", "No film is playing, so there's no shot to replay: jump to one.")
 				return
@@ -80,11 +84,13 @@ func handle(message: String, said: Dictionary) -> void:
 ## and every clip still running where the film would have them. Answers with
 ## [constant LinkMessages.SHOT], with an [code]error[/code] if it couldn't.
 func jump(section: StringName) -> void:
-	if _busy:
+	_wanted.append(section)
+	if _wanted.size() > 1:
+		# The jump under way goes on to it.
 		return
-	_busy = true
-	await _jump(section)
-	_busy = false
+	while not _wanted.is_empty():
+		await _jump(_wanted[0])
+		_wanted.pop_front()
 
 
 func _jump(section: StringName) -> void:
@@ -254,7 +260,8 @@ func _send(message: String, content: Dictionary) -> void:
 # A jump that can't be made ends a loop, says why, and is still answered, so
 # whoever asked isn't left waiting.
 func _refuse(section: StringName, why: String) -> void:
-	_loop = &""
+	if _loop == section:
+		_loop = &""
 	_report(why)
 	_send(LinkMessages.SHOT, {"section": String(section), "error": why})
 

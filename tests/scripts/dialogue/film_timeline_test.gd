@@ -55,6 +55,18 @@ func test_a_lone_answer_is_given_as_a_skip_gives_it() -> void:
 	assert_float(timeline.clock).is_equal_approx(2.0, 0.001)
 
 
+func test_a_section_that_is_only_a_choice_of_two_is_reached() -> void:
+	var script: String = "~ start\n@wait 2\n-> menu\n~ menu\n- One -> on\n- Two -> on\n~ on\nheron: Good."
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	var timeline: FilmTimeline = FilmTimeline.read(tree, &"menu", {})
+
+	assert_bool(timeline.found).is_true()
+	assert_float(timeline.clock).is_equal_approx(2.0, 0.001)
+	assert_bool(FilmTimeline.read(tree, &"on", {}).found).is_false()
+
+
 func test_a_section_the_script_never_reaches_is_not_found() -> void:
 	assert_bool(_at(&"never").found).is_false()
 

@@ -203,6 +203,18 @@ func test_a_rewind_to_a_section_that_is_only_a_choice_stops_there() -> void:
 	assert_str(String(_conversation.section())).is_equal("seat")
 
 
+func test_a_jump_asked_for_while_another_is_on_its_way_follows_it() -> void:
+	var runner: GdUnitSceneRunner = _play_to_the_last_line()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+
+	preview.jump(&"last")
+	preview.jump(&"middle")
+	await physics_ticks(runner, 10)
+
+	assert_str(String(_conversation.section())).is_equal("middle")
+
+
 func test_a_shot_camera_can_be_moved_and_read_back() -> void:
 	_player = new_player_3d_on_floor()
 	var shot: Camera3D = Camera3D.new()
