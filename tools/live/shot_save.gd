@@ -40,6 +40,39 @@ static func save(answer: Dictionary) -> String:
 	return _write(texts, source, expected)
 
 
+## Saves the move in [param answer], a prop answer from the game: the node's
+## [code]transform[/code] line, and nothing else. Returns why it couldn't, or
+## nothing.
+static func save_prop(answer: Dictionary) -> String:
+	if not answer.get("edited", false):
+		return "nothing there has been moved"
+	var path: String = answer["file"]
+	var node: String = answer["inside"]
+	var texts: Dictionary[String, PackedStringArray] = {}
+	var lines: PackedStringArray = _lines(texts, path)
+	var parent: String = node.get_base_dir() if node.contains("/") else "."
+	var header: int = _find(lines, 0, "[node name=\"%s\" " % node.get_file(),
+			"parent=\"%s\"" % parent)
+	if header < 0:
+		return "%s isn't written in %s" % [node, path.get_file()]
+	var was: Transform3D = str_to_var(str(answer["was"]))
+	var becomes: Transform3D = str_to_var(str(answer["becomes"]))
+	var at: int = _property(lines, header, "transform")
+	if at >= 0:
+		var held: Transform3D = str_to_var(_value(lines[at]))
+		if not held.is_equal_approx(was):
+			return "%s isn't where the game read it in the file: restart first" % node
+	# Written by hand as separate lines, they'd override the one written here.
+	for property: String in ["position", "rotation", "rotation_degrees", "scale"]:
+		var line: int = _property(lines, header, property)
+		if line >= 0:
+			lines.remove_at(line)
+	_set_line(lines, header, _property(lines, header, "transform"),
+			"transform = %s" % var_to_str(becomes))
+	texts[path] = lines
+	return _write(texts, {"file": path, "node": node, "tracks": []}, {"transform": becomes})
+
+
 static func _patch_node(texts: Dictionary[String, PackedStringArray], path: String,
 		source: Dictionary, answer: Dictionary, expected: Dictionary) -> String:
 	var lines: PackedStringArray = _lines(texts, path)

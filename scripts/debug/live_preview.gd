@@ -21,6 +21,7 @@ var _wanted: Array[StringName] = []
 var _steps_left: int = 0
 var _stepped: int = 0
 var _edits: ShotEdits = ShotEdits.new()
+var _props: PropEdits = PropEdits.new()
 var _stale: Array[String] = []
 
 
@@ -91,6 +92,31 @@ func handle(message: String, said: Dictionary) -> void:
 			var answer: Dictionary = camera(str(said.get("shot", "")), said)
 			if not answer.is_empty():
 				_send(LinkMessages.CAMERA, answer)
+		LinkMessages.PROP:
+			_send(LinkMessages.PROP, prop(said))
+
+
+## Finds or moves a prop in the running scene (see [PropEdits]): [code]at[/code]
+## as a fraction of the picture names what is there, [code]node[/code] moves it.
+func prop(said: Dictionary) -> Dictionary:
+	var scene: Node = get_tree().current_scene
+	if said.has("at"):
+		var point: Variant = said["at"]
+		var eye: Camera3D = get_viewport().get_camera_3d()
+		var spot: Array = []
+		if point is Array:
+			spot = point
+		if spot.size() != 2 or eye == null:
+			return {"error": "'at' is a spot in the picture as [across, down], each 0 to 1."}
+		return {"at": spot, "hits": _props.at(scene, eye,
+				Vector2(str(spot[0]).to_float(), str(spot[1]).to_float()))}
+	if str(said.get("saved", false)) == "true":
+		_props.keep(str(said.get("file", "")), str(said.get("inside", "")))
+	var answer: Dictionary = _props.move(scene, said)
+	# Sent back, so a save can tell its own answer.
+	if said.has("save_id"):
+		answer["save_id"] = said["save_id"]
+	return answer
 
 
 ## Puts the last film at [param section] in the running scene, with the music
@@ -218,7 +244,7 @@ func camera(shot_name: String, values: Dictionary) -> Dictionary:
 
 ## The shots whose cameras differ from their files.
 func edited() -> PackedStringArray:
-	return _edits.changed()
+	return _edits.changed() + _props.edited()
 
 
 ## Says in the window's title that [param files] couldn't be read again.
@@ -248,7 +274,7 @@ func _reframe() -> void:
 func _show_edits() -> void:
 	var title: String = str(ProjectSettings.get_setting("application/config/name"))
 	if not edited().is_empty():
-		title += " (unsaved camera changes: %s)" % ", ".join(edited())
+		title += " (unsaved changes: %s)" % ", ".join(edited())
 	if not _stale.is_empty():
 		title += " (NOT read again: %s)" % ", ".join(_stale)
 	DisplayServer.window_set_title(title)
