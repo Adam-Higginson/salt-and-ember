@@ -36,7 +36,7 @@
 # for iterating, not for before a push. CHANGED_BASE compares with something
 # other than origin/main, and CHANGED_FILES names the changed files outright.
 # A data file with a short, common id is also matched by that word on its own,
-# so it picks far more suites than load it (look.dlg 154, tomato.tres 151 on
+# so it picks far more suites than load it (look.dlg 160, tomato.tres 155 on
 # 16 December 2026). It errs towards running too much, so it is left that way.
 #
 # Usage (Git Bash):
@@ -111,12 +111,13 @@ fi
 # its folder counts too, since that is how the sweeps read everything.
 #
 # Anything that can't be mapped -- the test base, project.godot, an addon, a
-# tool, or a change where nothing names it or a folder above it -- means the
-# whole suite runs. This is for iterating: it can under-select, so run the
+# tool, or a content file nothing names by path (or, for data, by id) -- means
+# the whole suite runs. This is for iterating: it can under-select, so run the
 # whole suite before pushing.
 
-# Where a file that loads content can be.
-loaders=(scenes data scripts ui shaders assets/placeholder tests)
+# Where a file that loads content can be. Of the add-ons only ours, which
+# lists content folders.
+loaders=(addons/salt_ember scenes data scripts ui shaders assets/placeholder tests)
 
 # The files among the loaders naming any line of the file $1.
 naming() {
@@ -169,8 +170,10 @@ content_suites() {
             printf '"res://%s"\n"res://%s/"\n"res://%s/%%\n' "$dir" "$dir" "$dir" \
                 >> "$own"
         done
-        if [ -z "$(naming "$names"; naming "$own")" ]; then
-            echo "Nothing names $file or its folders." >&2
+        # A folder's name is no sign the file is used: almost anything names
+        # res://scenes. Something has to name the file itself.
+        if [ -z "$(naming "$names")" ]; then
+            echo "Nothing names $file." >&2
             return 1
         fi
         cat "$names" >> "$next"

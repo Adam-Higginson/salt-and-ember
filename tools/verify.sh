@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The creative loop's check (#598): does the game still boot, is the story still
-# wired up, and what does the change look like? Seconds, not the test suite.
+# Verification's quick check (#598): does the game still boot, is the story still
+# wired up, and what does the change look like? For work that hangs together, not
+# after every adjustment.
 # It is narrow: booting loads the autoloads and the main scene, so a broken
 # script reached from neither goes unnoticed unless --play or --render loads it.
 # tests/code_standards_test.gd loads all of scripts/, ui/ and tests/ (play it),
