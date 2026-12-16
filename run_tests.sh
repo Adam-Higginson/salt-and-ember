@@ -111,8 +111,9 @@ fi
 # its folder counts too, since that is how the sweeps read everything.
 #
 # Anything that can't be mapped -- the test base, project.godot, an addon, a
-# tool, or a change nothing names -- means the whole suite runs. This is for
-# iterating: it can miss things, so run the whole suite before pushing.
+# tool, or a change where nothing names it or a folder above it -- means the
+# whole suite runs. This is for iterating: it can under-select, so run the
+# whole suite before pushing.
 
 # Where a file that loads content can be.
 loaders=(scenes data scripts ui shaders assets/placeholder tests)
@@ -132,13 +133,13 @@ script_suites() {
     git grep --untracked -lF "res://$1" -- 'tests/*_test.gd'
     name=$(sed -n 's/^class_name \([A-Za-z0-9_]*\).*/\1/p' "$1" | head -1)
     [ -z "$name" ] && return 0
-    for each in $(git grep --untracked -lw -e "$name" -- 'tests/*.gd'); do
+    while IFS= read -r each; do
         case "$each" in
             tests/game_test_suite.gd) ;;
             *_test.gd) echo "$each" ;;
             *) [[ $visited == *" $each "* ]] || script_suites "$each" "$visited" ;;
         esac
-    done
+    done < <(git grep --untracked -lw -e "$name" -- 'tests/*.gd')
     return 0
 }
 
@@ -181,8 +182,7 @@ content_suites() {
         : > "$next"
         cat "$names" >> "$all"
         # "exact" hits name the file itself; folder hits only its folder.
-        for hit in $(naming "$names" | sed 's/^/1:/') \
-                $([ $round = 1 ] && naming "$folders" | sed 's/^/0:/'); do
+        while IFS= read -r hit; do
             exact="${hit%%:*}"
             hit="${hit#*:}"
             [ -n "${seen[$hit]:-}" ] && continue
@@ -202,7 +202,8 @@ content_suites() {
                     ;;
                 *) echo "res://$hit" >> "$next" ;;
             esac
-        done
+        done < <(naming "$names" | sed 's/^/1:/'
+            [ $round = 1 ] && naming "$folders" | sed 's/^/0:/')
         round=2
     done
     # A suite that walks the whole project itself reads every file in it.
@@ -234,7 +235,7 @@ pick_changed_suites() {
         files=$( { git diff --name-only --no-renames "$base"
             git ls-files --others --exclude-standard; } | sort -u )
     fi
-    : > reports/changed_suites.txt
+    : > "$picks"
     while IFS= read -r file; do
         # A sidecar stands for the file it belongs to.
         file="${file%.uid}"
@@ -242,7 +243,7 @@ pick_changed_suites() {
         [ -z "$file" ] && continue
         case "$file" in
             tests/*_test.gd)
-                [ -f "$file" ] && echo "$file" >> reports/changed_suites.txt
+                [ -f "$file" ] && echo "$file" >> "$picks"
                 ;;
             scripts/*.gd | ui/*.gd)
                 found=$(script_suites "$file")
@@ -256,7 +257,7 @@ pick_changed_suites() {
                         "through a scene, so running every test." >&2
                     return 1
                 fi
-                echo "$found" >> reports/changed_suites.txt
+                echo "$found" >> "$picks"
                 ;;
             docs/* | *.md | .github/*)
                 # Nothing under tests or scripts reads these.
@@ -275,18 +276,19 @@ pick_changed_suites() {
             echo "Can't tell which suites load ${content[*]}, so running every test." >&2
             return 1
         fi
-        echo "$found" >> reports/changed_suites.txt
+        echo "$found" >> "$picks"
     fi
-    sort -u -o reports/changed_suites.txt reports/changed_suites.txt
+    sort -u -o "$picks" "$picks"
     return 0
 }
 
 if [ "$changed" = "1" ]; then
-    mkdir -p reports
+    picks=$(mktemp) || exit 1
+    trap 'rm -f "$picks"' EXIT
     if pick_changed_suites; then
-        picked=$(wc -l < reports/changed_suites.txt | tr -d ' ')
+        picked=$(wc -l < "$picks" | tr -d ' ')
         if [ "$list" = "1" ]; then
-            cat reports/changed_suites.txt
+            cat "$picks"
             exit 0
         fi
         if [ "$picked" -eq 0 ]; then
@@ -295,6 +297,8 @@ if [ "$changed" = "1" ]; then
             echo "Only documentation changed, so there is nothing to test."
             exit 0
         fi
+        mkdir -p reports
+        cp "$picks" reports/changed_suites.txt
         echo "Running the $picked suites your changes could have affected."
         echo "They are listed in reports/changed_suites.txt."
     else
@@ -325,7 +329,7 @@ started=$(date +%s)
 # written today must not be the one that gets skipped.
 left_out=0
 if [ "$changed" = "1" ]; then
-    suites() { cat reports/changed_suites.txt; }
+    suites() { cat "$picks"; }
 else
     suites() { find tests -name "*_test.gd" | sort; }
 fi

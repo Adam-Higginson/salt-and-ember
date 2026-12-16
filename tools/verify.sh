@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
-# The creative loop's check (#598): is what you just changed still sound, and
-# what does it look like? Seconds, not the test suite. Run it from the project
-# folder, as often as you like. It is not the gate: run ./run_tests.sh before
-# you push.
+# The creative loop's check (#598): does the game still boot, is the story still
+# wired up, and what does the change look like? Seconds, not the test suite.
+# It is narrow: booting loads the autoloads and the main scene, so a broken
+# script reached from neither goes unnoticed unless --play or --render loads it.
+# tests/code_standards_test.gd loads all of scripts/, ui/ and tests/ (play it),
+# and ./run_tests.sh is the gate before you push.
 #
-# Usage (Git Bash):
+# Usage (Git Bash, from the project folder):
 #   tools/verify.sh                        boot the game, check the story
-#   tools/verify.sh --play tests/scripts/intro/home_walk_test.gd
-#                                          ...and play one scenario suite
+#   tools/verify.sh --play tests/scripts/intro/home_walk_test.gd   ...and play it
 #   tools/verify.sh --render res://scenes/prototype/galley.tscn [options]
-#                                          ...and photograph the scene
-#
-# Everything after the scene goes to tools/capture/capture.gd (--views,
-# --toggle, --sheet and so on; see the top of that file). The pictures go to
-# a new temporary folder unless you give --out. --render comes last.
-# Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe.
+# The options go to tools/capture/capture.gd (see the top of it); pictures go to
+# a new temporary folder unless you give --out. --render comes last. A hung step
+# is stopped (VERIFY_TIMEOUT sets the seconds). GODOT_BIN names another Godot.
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
 play=""
@@ -30,51 +28,79 @@ failed=0
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
-# Godot carries on, and exits 0, after a script fails to parse or run, so read
-# what it says.
-said_error() { grep -qE '^(SCRIPT )?ERROR:' "$log"; }
+# Runs a step into the log under a time limit, since a script error can leave
+# Godot running for ever.
+limited() {
+    local limit="${VERIFY_TIMEOUT:-$1}"
+    shift
+    timeout -k 10 "$limit" "$@" > "$log" 2>&1
+    code=$?
+    sed -i 's/\x1b\[[0-9;]*m//g' "$log"
+}
+
+# Godot carries on, and can exit 0, after a script fails to parse or run, so
+# each step also reads what it says.
+says() { grep -qE "$1" "$log"; }
 
 # One line per step; the output only when it went wrong.
 report() {
-    if [ "$1" -eq 0 ]; then
-        echo "ok    $2 (${SECONDS}s)"
+    if [ "$code" -eq 0 ]; then
+        echo "ok    $1 (${SECONDS}s)"
     else
-        echo "FAIL  $2"
-        grep -v '^$' "$log" | tail -40
+        local late=""
+        [[ $code == 124 || $code == 137 ]] && late=" (timed out after ${SECONDS}s)"
+        echo "FAIL  $1$late"
+        grep -A1 '^SCRIPT ERROR:' "$log" | head -20
+        grep -v '^$' "$log" | tail -30
         failed=1
     fi
     SECONDS=0
 }
 
 SECONDS=0
-"$godot" --headless --path . --quit-after 300 > "$log" 2>&1
-code=$?
-said_error && code=1
-report "$code" "the game boots"
+limited 120 "$godot" --headless --path . --quit-after 300
+if [ $code -eq 0 ]; then
+    says '^(SCRIPT )?ERROR:' && code=1
+    says '^Godot Engine v' || code=1
+fi
+report "the game boots"
 
-GODOT="$godot" tools/story/check.sh > "$log" 2>&1
-report $? "the story checker"
+# Run as a --script, the checker compiles before the autoloads exist, so a
+# healthy run prints "Compile Error" lines naming them. Any other script error
+# counts, and so does never reaching its summary.
+autoloads=$(sed -n '/^\[autoload\]/,/^\[debug\]/s/^\([A-Za-z_0-9]*\)=.*/\1/p' project.godot | paste -sd'|')
+noise="Compile Error: (Identifier not found: ($autoloads)|Failed to compile depended scripts)"
+GODOT="$godot" limited 120 tools/story/check.sh
+if [ $code -eq 0 ]; then
+    grep '^SCRIPT ERROR:' "$log" | grep -qvE "$noise" && code=1
+    says '^Checked [0-9]+ dialogue files' || code=1
+fi
+report "the story checker"
 
 if [ -n "$play" ]; then
-    ./run_tests.sh -a "res://${play#res://}" > "$log" 2>&1
-    report $? "$play"
+    # Only SCRIPT ERROR here: suites provoke plain errors on purpose.
+    limited 900 ./run_tests.sh -a "res://${play#res://}"
+    if [ $code -eq 0 ]; then
+        says '^SCRIPT ERROR:' && code=1
+        says '^Overall Summary: [1-9]' || code=1
+    fi
+    report "$play"
 fi
 
 if [ -n "$scene" ]; then
     case " $* " in
-        *" --out "*) ;;
-        *)
-            out=$(mktemp -d)
+        *" --out "* | *" --out="*) ;;
+        *) out=$(mktemp -d)
             command -v cygpath > /dev/null && out=$(cygpath -m "$out")
-            set -- --out "$out" "$@"
-            ;;
+            set -- --out "$out" "$@" ;;
     esac
     # Not headless: that draws nothing.
-    "$godot" --path . -s res://tools/capture/capture.gd -- --scene "$scene" "$@" \
-        > "$log" 2>&1
-    code=$?
-    said_error && code=1
-    report "$code" "pictures of $scene"
+    limited 600 "$godot" --path . -s res://tools/capture/capture.gd -- --scene "$scene" "$@"
+    if [ $code -eq 0 ]; then
+        says '^(SCRIPT )?ERROR:' && code=1
+        says '^CAPTURE: ' || code=1
+    fi
+    report "pictures of $scene"
     grep '^CAPTURE: ' "$log"
 fi
 
