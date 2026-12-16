@@ -85,29 +85,27 @@ func test_a_jump_goes_to_the_section_in_the_scene_as_it_is() -> void:
 	assert_str(String(_conversation.section())).is_equal("middle")
 
 
-func test_a_jump_moves_drifting_scenery_by_the_film_time_it_passes_over() -> void:
+func test_a_jump_puts_drifting_scenery_where_the_film_has_it_however_it_got_there() -> void:
 	var runner: GdUnitSceneRunner = _play_to_the_last_line()
 	var ship: FarShip = FarShip.new()
 	ship.speed = 10.0
+	ship.position = Vector3(100.0, 0.0, 0.0)
 	_player.get_parent().add_child(ship)
 	ship.set_process(false)
-	# As if the film had been running a while: a jump to near its start.
-	_conversation.film_seconds = 5.0
 	var from: Vector3 = ship.position
 	var preview: LivePreview = LivePreview.new()
 	_player.get_parent().add_child(preview)
 	# As the returning fleet does when the story is put back.
 	var moor: Callable = func() -> void: ship.position = Vector3.ZERO
 	Game.dialogue.restored.connect(moor)
-	ship.position = Vector3(100.0, 0.0, 0.0)
-	from = ship.position
+	# As if it had wandered since.
+	ship.position += Vector3(7.0, 0.0, 7.0)
 
 	preview.jump(&"middle")
 	await physics_ticks(runner, 3)
 
-	# Back the five seconds: nothing before "middle" takes any. The story being
-	# put back mustn't move it first.
-	assert_float(ship.position.distance_to(from)).is_equal_approx(50.0, 1.0)
+	# Nothing before "middle" takes any time, so it is back where it began.
+	assert_vector(ship.position).is_equal_approx(from, Vector3.ONE * 0.01)
 	Game.dialogue.restored.disconnect(moor)
 
 

@@ -706,8 +706,8 @@ quit
 
 What a jump doesn't put back exactly:
 
-- Waves, wind, clouds, grass, hanging lanterns and blinks are wherever they happen to be, as they are each time you play the game.
-- The two mail balloons can be a little off: the wind veers, and a jump drifts them on the wind as it is now.
+- Waves, wind, clouds, grass, hanging lanterns, birds and blinks are wherever they happen to be, as they are each time you play the game. So boats ride a different part of the swell.
+- After a jump backwards, something a later shot moved (the bell's striker, say) stays where it was left until that shot comes round again.
 - Once the film has ended and you're walking, a jump is refused: `restart` first.
 - A jump goes to the start of a section, not to a time within one.
 
