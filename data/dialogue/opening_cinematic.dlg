@@ -69,6 +69,8 @@
 # The build arrives at 44.12: the title starts coming up at 40.90 and takes 3.2
 # seconds, so it is fully there on the climax. It holds, then fades by 54.0.
 @shot island_reveal cut
+# A white ribbon across the sky reads as a fault beside the title.
+@hide wind_streaks
 @start island_reveal_rise
 # The title comes up on the music, not on a count: it takes 3.2 seconds to
 # appear and the first climax is at 44.12.
@@ -80,6 +82,7 @@
 ~ island_life
 # Shot 4, 54.63 to 63.46. Drift over the quiet gardens.
 @shot village_evening cut
+@show wind_streaks
 @start village_drift
 @sync 63.46 8.83
 -> little_details
