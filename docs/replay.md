@@ -1,7 +1,12 @@
 # Playing it twice (#599)
 
-For reproducing a bug: run the same situation twice, the same way, and see
-where two runs part company.
+For reproducing a bug: run the same situation again and see where two runs
+part company.
+
+**This is repeatability under the conditions tried, not guaranteed
+determinism.** Seeding makes our own random choices repeat. Whether a whole run
+repeats has been checked only for the scenes, lengths, machine and engine build
+listed under "What repeated" below; anything else may well differ.
 
 ## The seed
 
@@ -16,8 +21,8 @@ ordinary play stays as random as ever. While it is on:
   is seeded from the master seed. It is one stream shared by all of them, so
   code that must not be shifted by a new particle burst needs its own seed.
 - Clocks that read the machine's time count physics ticks instead.
-- The opening loads scenes on the main thread, so the loading screen lasts the
-  same number of frames.
+- The opening loads scenes on the main thread, so that how long the loading
+  screen lasts no longer depends on a loading thread.
 
 The one thing left unseeded is the customer spawner of the old 2D layer.
 
@@ -25,7 +30,8 @@ The one thing left unseeded is the customer spawner of the old 2D layer.
 when it is made, so it needs seeding too, even if you never call `randomize()`:
 `Seeding.apply(_rng, self, &"my_site")` in `_ready`.
 
-Only debug builds read the argument.
+Only debug builds read the argument. A seed that isn't a whole number stops the
+run (exit 2): it never carries on unseeded.
 
 ## Comparing what happened
 
@@ -43,8 +49,10 @@ bug, compare the frames too.
 It also compares two
 such files and prints the first tick that differs, with what differs (exit 0
 the same, 1 different). It gives no verdict (exit 3) when the two weren't told
-the same scene, beat, input and seed, or when either watched nothing. It runs
-headless:
+the same scene, beat, input and seed, or when either watched nothing. A beat
+that can't be loaded or set up in the scene, or an option it doesn't know, stops
+the run (exit 2) and leaves no trace file; `film.gd` stops on a bad `--beat`
+too. It runs headless:
 
 ```bash
 G="C:/Godot/godot_console.exe --headless --path . --fixed-fps 60 res://tools/replay/trace.tscn --"
@@ -66,10 +74,11 @@ without it the number of frames between two ticks is up to the machine.
 `--write-movie out/f.png --fixed-fps 60` saves every frame; compare the files'
 checksums. Don't pass `--headless`, which draws nothing.
 
-## What has been shown, and what hasn't
+## What repeated, and what hasn't been shown
 
 Measured on one Windows PC with one build of Godot 4.7.2, 16 December 2026,
-seed 7. Nothing here is a promise about another machine, GPU or engine build.
+seed 7. Each row says what those runs did. It is not a promise about another
+run, scene, length, machine, GPU or engine build.
 
 | What | Result |
 |---|---|
