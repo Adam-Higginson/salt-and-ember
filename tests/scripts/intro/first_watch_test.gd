@@ -100,6 +100,12 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(gardener.is_present()).is_false()
 	assert_bool(kit.is_present()).is_false()
 	world.walk.conversation.stop()
+	# Three sails waits for word of the flag now (home_sail.tres), which the
+	# opening never gives you: it arrives in scene 5. The rest of this test is
+	# the watch that follows, so set it here, where the old route started it.
+	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
+	Game.dialogue.set_flag(&"home_blue_flag")
+	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 	await physics_ticks(runner, 45)
 	assert_bool(gardener.is_present()).is_true()
 	assert_bool(kit.is_present()).is_false()
@@ -271,7 +277,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		await physics_ticks(runner, 310)
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
-		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+		# Three sails is not open yet: word of the flag arrives in scene 5.
+		assert_bool(Game.quests.is_active(&"home_sail")).is_false()
 		assert_bool((world.get_node(^"EveningLight") as EveningLight).is_dusk()).is_true()
 		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)
 		world.queue_free()
@@ -280,6 +287,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 
 func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	Game.dialogue.set_flag(&"home_first_watch")
+	# Word of the flag is what opens Three sails now (home_sail.tres).
+	Game.dialogue.set_flag(&"home_blue_flag")
 	Game.quests.start(&"home_errand")
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_sail")
 	_choose(&"twin", 0)
@@ -315,8 +324,10 @@ func test_nells_directions_only_show_unfinished_visits_after_restoring() -> void
 	var state: DialogueState = DialogueState.new()
 	var book: QuestBook = QuestBook.load_default(state)
 	book.tree = null
+	# home_blue_flag is what opens Three sails now (home_sail.tres), and this
+	# save is from after the spyglass, so it has long since been set.
 	var saved: Dictionary = {"home_first_watch": 1, "quest.home_errand.started": 1,
-			"find_hideout_spyglass": 1}
+			"find_hideout_spyglass": 1, "home_blue_flag": 1}
 	state.restore(saved)
 	assert_str(_directions(Watch.island_journal(book, state))).is_empty()
 	saved["home_notice"] = 1

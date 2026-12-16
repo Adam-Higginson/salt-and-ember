@@ -12,6 +12,7 @@ scene = "res://scenes/prototype/intro/home_waters.tscn"
 home_entry = 2
 spawn = &"CottageStep"
 flags = Dictionary[StringName, int]({
+&"home_blue_flag": 1,
 &"home_roll_read": 1,
 &"home_watch_agreed": 1,
 &"home_net_started": 1,

@@ -289,6 +289,10 @@ twin: I wonder what's on the other side.
 # is no wave clip yet, so her raised-hand talk clip stands in. The kids turn
 # towards the hill, but it is not their point of view: a cottage hides the mill
 # from the seat. It must never set home_bells, which opens the cottage door.
+# The film puts every neighbour away when it starts (first_watch.gd), Nell
+# included, so she has to be shown before she can be seen and hidden again
+# after: otherwise the cut is of an empty bridge.
+@show nell
 @place nell cine_mill
 @anim nell Talk_with_Left_Hand_Raised loop
 @sound nell_hey
@@ -302,6 +306,7 @@ twin: I wonder what's on the other side.
 @shot bench_behind cut
 @place nell nell_home
 @anim nell Idle loop
+@hide nell
 @wait 0.6
 twin: Oh! Dinner. Nell said we'd help tonight. Come on.
 -> rise
