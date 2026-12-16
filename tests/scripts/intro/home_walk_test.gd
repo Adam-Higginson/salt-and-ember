@@ -525,12 +525,12 @@ func test_the_cutscene_cuts_through_its_shots_in_order() -> void:
 			"OverYourShoulder"])
 
 
-func test_the_call_to_supper_shows_nell_at_the_mill_then_puts_her_back() -> void:
+func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_back() -> void:
 	# The film puts every neighbour away the moment it starts (first_watch.gd
-	# hides each Crewmate but the twin), so the cut to Nell waving is of an
-	# empty bridge unless the script shows her first. This is that guard.
+	# hides each Crewmate but the twin), so the cut to Nell calling is of an
+	# empty hillside unless the script shows her first. This is that guard.
 	var nell: Crewmate = _world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
-	var mill: Marker3D = _world.get_node(^"CinematicMarks/cine_mill") as Marker3D
+	var hill: Marker3D = _world.get_node(^"CinematicMarks/cine_hill_call") as Marker3D
 	var home: Marker3D = _world.get_node(^"CinematicMarks/nell_home") as Marker3D
 	assert_bool(_walk.conversation.play(
 			HomeWalk.OPENING_FILM, _walk.player, &"dinner_bell")).is_true()
@@ -538,7 +538,7 @@ func test_the_call_to_supper_shows_nell_at_the_mill_then_puts_her_back() -> void
 	var ticks: int = 0
 	while ticks < 400 and (ticks < 4 or _walk.conversation.is_active()):
 		waved = waved or (nell.is_present()
-				and nell.global_position.distance_to(mill.global_position) < 0.5)
+				and nell.global_position.distance_to(hill.global_position) < 0.5)
 		await physics_ticks(_runner, 1)
 		ticks += 1
 	assert_bool(waved).is_true()
