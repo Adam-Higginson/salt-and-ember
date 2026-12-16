@@ -39,7 +39,9 @@ func change(shot_name: String, shot: Node3D, property: String, wanted: Variant,
 		_by[shot_name] = {}
 		# A scene that goes takes its changes with it, but its clips are kept
 		# and would be played by the next one.
-		shot.tree_exiting.connect(_take_back.bind(shot_name, players, false), CONNECT_ONE_SHOT)
+		var leaving: Callable = _take_back.bind(shot_name, players, false)
+		if not shot.tree_exiting.is_connected(leaving):
+			shot.tree_exiting.connect(leaving, CONNECT_ONE_SHOT)
 	var so_far: Dictionary = _by[shot_name]
 	so_far[property] = so_far[property] + by if so_far.has(property) else by
 	return ""
