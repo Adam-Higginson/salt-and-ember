@@ -8,6 +8,15 @@ extends RefCounted
 ## been changed is remembered, so that it can be said and taken back: the
 ## running game then shows a view that is in no file, and says so.
 
+## What else a clip can key that would put a change to each property straight
+## back.
+const ALSO_MOVED_BY: Dictionary[String, Array] = {
+	"position": ["transform", "global_position", "global_transform"],
+	"rotation_degrees": ["rotation", "quaternion", "basis", "transform", "global_rotation",
+			"global_rotation_degrees", "global_basis", "global_transform"],
+	"fov": [],
+}
+
 # Each shot changed, by its name, and by how much each property of it is.
 var _shots: Dictionary[String, Node3D] = {}
 var _by: Dictionary[String, Dictionary] = {}
@@ -107,8 +116,12 @@ func _tracks(shot: Node3D, players: Array[AnimationPlayer]) -> Array[Array]:
 				if base.get_node_or_null(NodePath(path.get_concatenated_names())) != shot:
 					continue
 				var keyed: String = path.get_concatenated_subnames()
-				if clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
-					keyed = "position"
+				# A 3D track names the node alone.
+				match clip.track_get_type(track):
+					Animation.TYPE_POSITION_3D:
+						keyed = "position"
+					Animation.TYPE_ROTATION_3D:
+						keyed = "quaternion"
 				found.append([clip, track, keyed])
 	return found
 
@@ -116,15 +129,15 @@ func _tracks(shot: Node3D, players: Array[AnimationPlayer]) -> Array[Array]:
 # A clip that keys the property some way this can't shift would put the change
 # straight back.
 func _unmovable(shot: Node3D, property: String, players: Array[AnimationPlayer]) -> String:
-	var stem: String = property.get_slice("_", 0)
 	for found: Array in _tracks(shot, players):
 		var clip: Animation = found[0]
 		var track: int = found[1]
 		var keyed: String = found[2]
-		if keyed.get_slice(":", 0).get_slice("_", 0) != stem and keyed != "transform" \
-				and keyed != "quaternion":
+		var named: String = keyed.get_slice(":", 0)
+		if named != property and not ALSO_MOVED_BY[property].has(named):
 			continue
-		var whole: bool = keyed == property or keyed == "rotation" and stem == "rotation"
+		var whole: bool = keyed == property \
+				or keyed == "rotation" and property == "rotation_degrees"
 		var type: Animation.TrackType = clip.track_get_type(track)
 		if not whole or type != Animation.TYPE_VALUE and type != Animation.TYPE_POSITION_3D:
 			return "A clip keys '%s' of this shot in a way that can't be shifted." % keyed

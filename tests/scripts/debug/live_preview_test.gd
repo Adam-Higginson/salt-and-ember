@@ -243,6 +243,28 @@ func test_a_reset_puts_a_moved_shot_and_its_clip_back() -> void:
 	assert_vector(first).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
 
 
+# A 3D rotation track would put the old turn straight back.
+func test_a_turn_a_clip_would_undo_is_refused_and_the_rest_still_works() -> void:
+	var shot: Camera3D = _moving_shot()
+	var player: AnimationPlayer = _player.get_parent().get_node(^"Moves") as AnimationPlayer
+	var clip: Animation = player.get_animation(&"push")
+	var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+	clip.track_set_path(track, ^"Wide")
+	clip.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+
+	preview.camera("wide", {"rotation": [0, 30, 0]})
+	var turned: Vector3 = shot.rotation_degrees
+	preview.camera("wide", {"fov": 40})
+
+	assert_vector(turned).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
+	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
+	var changed: Dictionary = preview.camera("wide", {})["edited"]
+	assert_bool(changed.has("rotation_degrees")).is_false()
+
+
 func test_a_changed_shot_says_how_far_it_is_from_its_file() -> void:
 	_moving_shot()
 	var preview: LivePreview = LivePreview.new()
