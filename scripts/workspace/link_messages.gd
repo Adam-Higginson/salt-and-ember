@@ -52,12 +52,14 @@ extends RefCounted
 ## - [constant CAMERA] [code]{shot, position, rotation, fov}[/code]: move a
 ##   shot's camera while it runs (leave the values out to read them). A clip
 ##   moving it goes on moving it, shifted. [code]{shot, reset}[/code] takes the
-##   changes back, [code]{reset}[/code] alone all of them. Nothing is written to
-##   any file.
+##   changes back, [code]{reset}[/code] alone all of them, and [code]{shot,
+##   saved}[/code] says its files hold them now. The game writes no file itself.
 ## The game answers a shot with [constant SHOT] [code]{section, music, ms, untimed}[/code]
 ## (or [code]{section, error}[/code])
 ## and a camera with [constant CAMERA] [code]{shot, position, rotation, fov,
-## node, edited}[/code], [code]edited[/code] being how far it is from its file.
+## node, edited, source}[/code], [code]edited[/code] being how far it is from its
+## file and [code]source[/code] what saving it would rewrite (see [method
+## ShotEdits.source]).
 ## While any camera is changed, [constant SHOT], [constant NOW] and [constant
 ## PICTURE] list the changed shots under [code]edited[/code].
 

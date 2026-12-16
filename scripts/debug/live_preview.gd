@@ -172,6 +172,9 @@ func camera(shot_name: String, values: Dictionary) -> Dictionary:
 		_show_edits()
 		_reframe()
 		return {"reset": true, "edited": Array(edited())}
+	if str(values.get("saved", false)) == "true":
+		_edits.keep(shot_name)
+		_show_edits()
 	var shot: Node3D = ShotCues.shot_in(get_tree(), shot_name)
 	if shot == null:
 		_report("There's no shot called '%s' here." % shot_name)
@@ -202,6 +205,10 @@ func camera(shot_name: String, values: Dictionary) -> Dictionary:
 	var by: Dictionary = _edits.changes(shot_name)
 	if not by.is_empty():
 		answer["edited"] = by
+		answer["source"] = _edits.source(shot_name, _clip_players())
+	# Sent back, so a save can tell its own answer.
+	if values.has("save_id"):
+		answer["save_id"] = values["save_id"]
 	return answer
 
 

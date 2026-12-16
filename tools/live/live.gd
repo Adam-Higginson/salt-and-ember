@@ -22,7 +22,12 @@ extends SceneTree
 ## Also [code]wait 2.5[/code] (seconds), [code]until shot[/code] (hold the next
 ## line until the game sends that message; [code]until shot 90[/code] to give it
 ## longer than 60 seconds before going on without it) and [code]relaunch[/code]
-## (close the game and start it again, as a changed script needs). What the game
+## (close the game and start it again, as a changed script needs), and
+## [code]save {"shot": "twin_seat_wide"}[/code], which writes that shot's camera
+## changes into its scene file (see [code]shot_save.gd[/code]), and [code]
+## reload_scripts ["res://..."][/code], which swaps changed scripts into the
+## running game, refusing one that doesn't compile and naming what objects
+## already made will miss. What the game
 ## says is printed, stamped with seconds since launch.
 ##
 ## Options: [code]--moment NAME[/code] has the game start on that moment's scene
@@ -36,6 +41,8 @@ extends SceneTree
 ## keep; it was written against 4.7.
 
 const PREFIX: String = "salt_ember:"
+const ShotSave := preload("res://tools/live/shot_save.gd")
+const ReloadCheck := preload("res://tools/live/reload_check.gd")
 
 var _server: TCPServer = TCPServer.new()
 var _stream: PacketPeerStream = PacketPeerStream.new()
@@ -46,6 +53,12 @@ var _waiting: PackedStringArray = PackedStringArray()
 var _wait_until: int = 0
 var _wait_for: String = ""
 var _give_up: int = 0
+## The shot waiting to be saved, until the game says what that takes.
+var _saving: String = ""
+## Which save that is: its camera answer says, so an earlier one's isn't taken.
+var _save_id: int = 0
+## Each script as the game has it: read as it starts, and as one is swapped in.
+var _sources: Dictionary[String, String] = {}
 # What the game has said since the last line sent to it, for an "until" read
 # after the answer has come.
 var _heard: PackedStringArray = PackedStringArray()
@@ -170,7 +183,17 @@ func _hear(packet: Variant) -> void:
 			var music: Dictionary = content.get("music", {})
 			_say("now %s music=%s" % [key, music.get("position", "-")])
 		return
-	_say("%s %s" % [short, JSON.stringify(content)])
+	# A shot that isn't there is answered with an error, not a camera.
+	if short == "error" and not _saving.is_empty() \
+			and "no shot called '%s'" % _saving in str(content.get("text")):
+		_wait_for = ""
+		_give_up_saving()
+	if short == "camera" and not _saving.is_empty() and ShotSave.answers(content, _save_id):
+		_wait_for = ""
+		_save(content)
+	var said: Dictionary = content.duplicate()
+	said.erase("source")
+	_say("%s %s" % [short, JSON.stringify(said)])
 	if short == "restart" and not content.get("refreshed", false):
 		_say("RESTART NOT CLEAN: restarted=%s, may be old: %s, scripts needing relaunch: %s"
 				% [content.get("restarted"), content.get("stale_files"),
@@ -183,6 +206,7 @@ func _send_next() -> bool:
 	if _wait_for != "" and Time.get_ticks_msec() > _give_up:
 		_say("gave up waiting for %s" % _wait_for)
 		_wait_for = ""
+		_give_up_saving()
 	if _wait_for != "" or Time.get_ticks_msec() < _wait_until or not _listening:
 		return false
 	if _waiting.is_empty():
@@ -217,6 +241,20 @@ func _send_next() -> bool:
 						+ int((patience.to_float() if patience else 60.0) * 1000.0)
 		"relaunch":
 			_relaunch()
+		"reload_scripts":
+			_reload_scripts(rest)
+		"save":
+			var asked: Variant = JSON.parse_string(rest)
+			if not asked is Dictionary:
+				_say("not saved, its values aren't JSON: %s" % line)
+				return false
+			var wanted: Dictionary = asked
+			_saving = str(wanted.get("shot", ""))
+			_save_id += 1
+			_wait_for = "save"
+			_give_up = Time.get_ticks_msec() + 60000
+			_stream.put_var([PREFIX + "camera", _thread,
+					[{"shot": _saving, "save_id": _save_id}]])
 		_:
 			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
 			if not content is Dictionary:
@@ -239,8 +277,70 @@ func _start_game() -> bool:
 		_say("can't write the request for %s" % _moment)
 		return false
 	_began = Time.get_ticks_msec()
+	_read_sources()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
 	return _game >= 0
+
+
+func _read_sources() -> void:
+	_sources.clear()
+	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
+		_read_folder(folder)
+
+
+func _read_folder(folder: String) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() == "gd":
+			var path: String = folder.path_join(file)
+			_sources[path] = FileAccess.get_file_as_string(path)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_read_folder(folder.path_join(inner))
+
+
+# Swaps changed scripts into the running game with the editor's own message,
+# having compiled them here first: a script that won't compile would leave the
+# game's objects with no functions at all.
+func _reload_scripts(rest: String) -> void:
+	var asked: Variant = JSON.parse_string(rest)
+	if not asked is Array:
+		_say("not sent, give the scripts as a JSON list")
+		return
+	var paths: Array = asked
+	for path: String in paths:
+		var fresh: GDScript = ResourceLoader.load(path, "",
+				ResourceLoader.CACHE_MODE_IGNORE) as GDScript
+		if fresh == null or not fresh.can_instantiate():
+			_say("not swapped: %s doesn't compile. The game still runs what it had" % path)
+			return
+	_stream.put_var(["core:reload_scripts", _thread, paths])
+	for path: String in paths:
+		var after: String = FileAccess.get_file_as_string(path)
+		var before: String = _sources.get(path, after)
+		var missed: PackedStringArray = ReloadCheck.missed(before, after)
+		_sources[path] = after
+		_say("swapped %s" % path)
+		for what: String in missed:
+			_say("  NOT in objects already made: %s. restart remakes the scene's; "
+					% what + "relaunch for an autoload's")
+
+
+# The game never said what a save takes: a misspelt shot, or it has gone quiet.
+func _give_up_saving() -> void:
+	if not _saving.is_empty():
+		_say("not saved: the game didn't answer for a shot called '%s'" % _saving)
+		_saving = ""
+
+
+func _save(answer: Dictionary) -> void:
+	var shot: String = _saving
+	_saving = ""
+	var failed: String = ShotSave.save(answer)
+	if failed.is_empty():
+		var source: Dictionary = answer["source"]
+		_say("saved %s to %s" % [shot, source["file"]])
+		_stream.put_var([PREFIX + "camera", _thread, [{"shot": shot, "saved": true}]])
+	else:
+		_say("not saved: %s" % failed)
 
 
 # Close the game; the next frame starts it afresh, and it connects again.
