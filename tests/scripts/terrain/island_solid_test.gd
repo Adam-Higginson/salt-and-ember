@@ -34,7 +34,6 @@ func _go_ashore() -> void:
 	(root.get_node(^"Errand") as HomeErrand).call_delay = 0.05
 	auto_free(root)
 	_runner = scene_runner(root)
-	hold_islanders_still(root)
 	_world = root
 	(_world.get_node(^"Clips") as AnimationPlayer).speed_scale = 4.0
 	_world.title.press()
@@ -166,6 +165,13 @@ func test_return_paths_stay_walkable_with_solids() -> void:
 # A steep bend may stop a straight approach even with solids disabled.
 func _compare_paths(backwards: bool) -> void:
 	await _go_ashore()
+	# The islanders are solid and keep their rounds on a random clock, and one
+	# who meets you stops and waits for you to move. The gardener's round
+	# crosses HerbWalk, and a walker that only pushes straight at its goal
+	# never steps round her, so whether a path was walked came down to where
+	# she happened to be. People aren't what this compares: walk through them.
+	for person: Node in _world.find_children("*", "Crewmate", true, false):
+		(person as Crewmate).collision_layer = 0
 	var worse: PackedStringArray = []
 	for node: Node in _world.get_node(^"Island/Lines/Paths").get_children():
 		var path: Path3D = node as Path3D
