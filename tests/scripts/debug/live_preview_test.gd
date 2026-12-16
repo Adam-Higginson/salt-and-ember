@@ -85,6 +85,25 @@ func test_a_jump_goes_to_the_section_in_the_scene_as_it_is() -> void:
 	assert_str(String(_conversation.section())).is_equal("middle")
 
 
+func test_a_jump_moves_drifting_scenery_by_the_film_time_it_passes_over() -> void:
+	var runner: GdUnitSceneRunner = _play_to_the_last_line()
+	var ship: FarShip = FarShip.new()
+	ship.speed = 10.0
+	_player.get_parent().add_child(ship)
+	ship.set_process(false)
+	# As if the film had been running a while: a jump to near its start.
+	_conversation.film_seconds = 5.0
+	var from: Vector3 = ship.position
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+
+	preview.jump(&"middle")
+	await physics_ticks(runner, 3)
+
+	# Back the five seconds: nothing before "middle" takes any.
+	assert_float(ship.position.distance_to(from)).is_equal_approx(50.0, 1.0)
+
+
 func test_a_shot_camera_can_be_moved_and_read_back() -> void:
 	_player = new_player_3d_on_floor()
 	var shot: Camera3D = Camera3D.new()

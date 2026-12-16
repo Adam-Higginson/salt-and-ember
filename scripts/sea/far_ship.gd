@@ -18,6 +18,10 @@ const BARQUE: PackedScene = preload("res://assets/placeholder/fleet/voyager_3.gl
 const CANVAS: Shader = preload("res://shaders/far_canvas.gdshader")
 const CANVAS_CLEAR: Shader = preload("res://shaders/far_canvas_clear.gdshader")
 
+## The group of scenery that moves on a little every frame, each with an
+## [code]advance(seconds)[/code] to move it on, or back, by more (#602).
+const DRIFTING: StringName = &"drifting_scenery"
+
 ## The way it sails, as a compass bearing: 0 is north (-Z), 90 is east (+X).
 @export_range(0.0, 360.0) var heading_degrees: float = 90.0:
 	set(value):
@@ -85,6 +89,7 @@ var _pennant: Node3D = null
 
 
 func _ready() -> void:
+	add_to_group(DRIFTING)
 	# Placed afresh every drawn frame: nothing for physics to smooth.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	build()

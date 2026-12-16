@@ -17,6 +17,7 @@ func test_now_says_everything_the_dock_shows() -> void:
 		"speaker": "heron",
 		"shot": "wide",
 		"waiting": true,
+		"paused": false,
 		"clips": [{"name": "walk", "pos": 0.5, "length": 2.0}],
 		"music": {"track": "theme"},
 		"sounds": ["gull"],

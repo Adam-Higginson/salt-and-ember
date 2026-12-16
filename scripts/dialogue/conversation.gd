@@ -76,6 +76,11 @@ var _selected: int = 0
 var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
 var _cutscene: bool = false
+## Seconds of play since the last cutscene began (none of them held), which is
+## how far scenery that drifts has gone since. [LivePreview] sets it when it
+## moves the film.
+var film_seconds: float = 0.0
+
 var _skipping: bool = false
 # The section a fast-forward stops at (see rewind_to), or nothing: a player's
 # skip runs to the end.
@@ -118,6 +123,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	film_seconds += delta
 	if not _active:
 		return
 	# Whoever you were talking to has gone (a scene change): let go. (A
@@ -494,6 +500,7 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	_rewound = _rewinding
 	if cutscene and not _rewinding:
 		_flags_at_start = Game.dialogue.to_dict()
+		film_seconds = 0.0
 	if is_instance_valid(player):
 		player.controls_enabled = false
 		if is_instance_valid(speaker):

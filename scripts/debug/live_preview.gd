@@ -117,6 +117,10 @@ func _jump(section: StringName) -> void:
 	# doesn't wait.
 	_seek_music(timeline)
 	talk.rewind_to(section)
+	# Far ships and balloons have drifted since the film began: by this much more
+	# or less than they would have by now.
+	get_tree().call_group(FarShip.DRIFTING, &"advance", timeline.clock - talk.film_seconds)
+	talk.film_seconds = timeline.clock
 	_place_clips(timeline)
 	for actors: Node in get_tree().get_nodes_in_group(ActorCues.HANDLERS):
 		(actors as ActorCues).settle_poses(timeline.poses)

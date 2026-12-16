@@ -51,5 +51,5 @@ static func _rank(moment: SeCatalogStory.Moment, quest: StringName, stage: Strin
 		return -1
 	# One that only sets things up is better than one that opens with a show.
 	var busy: bool = not moment.run.is_empty() \
-			or moment.home_entry == BeatPreset.HomeEntry.OPENING
+			or moment.home_entry in [BeatPreset.HomeEntry.OPENING, BeatPreset.HomeEntry.NEW_GAME]
 	return tier * 4 + (0 if here else 2) + (1 if busy else 0)

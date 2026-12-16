@@ -14,6 +14,7 @@ var _age: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(FarShip.DRIFTING)
 	_flight = BALLOON.instantiate() as Node3D
 	add_child(_flight)
 	_age = fposmod(position.x, 19.0)
@@ -26,6 +27,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	advance(delta)
+
+
+## Drifts on by [param delta] seconds of the wind as it is now.
+func advance(delta: float) -> void:
 	_age += delta
 	var drift: Vector2 = WindModel.shared.velocity() * speed * delta
 	position += Vector3(drift.x, 0.0, drift.y)
