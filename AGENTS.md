@@ -93,7 +93,7 @@ The coding agent writes the code, all of it: nothing is left as an exercise. The
 
 ## Testing
 - **Test rules, not content.** Add or update a gdUnit4 test when gameplay logic or a rule changes. Protect invariants: saves, quest progression, inventory, established rules, story and data consistency, essential interactions, traversal and reachability (walking somewhere, something being buried), physical correctness, build integrity. Don't copy provisional creative choices into tests (object counts, positions, exact wording, draft balance values, lighting, camera composition, animation timings still being tuned): test behaviour and relationships, not copied constants, and never enumerate authored content. **Never weaken a test to get a green build.**
-- Unit tests use the gdUnit4 plugin (`addons/gdUnit4`, v6.2.1). Don't edit files in `addons/`.
+- Unit tests use the gdUnit4 plugin (`addons/gdUnit4`, v6.2.1). Don't edit third-party add-ons: `addons/gdUnit4` and `addons/godot_ai`. Our own plugin, `addons/salt_ember`, is ours to change like any other code.
 - Tests live in `tests/`, mirroring the script path: `scripts/player.gd` → `tests/scripts/player_test.gd`. Each suite `extends GameTestSuite` and has typed `func test_<behaviour>() -> void` cases.
 - A suite that walks the home island calls `hold_islanders_still(world)` once the scene is running, so nobody's random round wanders into it. Islanders on the move are `islander_test.gd`'s job, on a seeded clock.
 - Test gameplay logic directly (storage, arms, money, recipes, the clock). Use `scene_runner(...)` with the `GameTestSuite` helpers for behaviour that needs a running scene. Don't test visuals.
