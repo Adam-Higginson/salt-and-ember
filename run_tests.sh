@@ -35,6 +35,9 @@
 # above pick_changed_suites); --list prints them and runs nothing. They are
 # for iterating, not for before a push. CHANGED_BASE compares with something
 # other than origin/main, and CHANGED_FILES names the changed files outright.
+# A data file with a short, common id is also matched by that word on its own,
+# so it picks far more suites than load it (look.dlg 154, tomato.tres 151 on
+# 16 December 2026). It errs towards running too much, so it is left that way.
 #
 # Usage (Git Bash):
 #   ./run_tests.sh                                  every test, in parallel
