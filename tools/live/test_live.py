@@ -48,6 +48,19 @@ class ReplyTest(unittest.TestCase):
         reply.give_up("refused")
         self.assertEqual(1, reply.code)
 
+    def test_an_answer_after_a_refusal_is_still_a_failure(self):
+        reply = heard("restart", "sent restart", 'error {"kind": "workspace"}',
+                      'restart {"restarted": false}')
+        self.assertEqual(1, reply.code)
+        self.assertEqual(2, len(reply.said))
+
+    def test_a_looping_shot_does_not_answer_for_another_jump(self):
+        command = 'jump_shot {"section": "b"}'
+        reply = heard(command, "sent " + command, 'shot {"section": "a"}')
+        self.assertIsNone(reply.code)
+        reply.hear('shot {"section": "b", "error": "no"}')
+        self.assertEqual(1, reply.code)
+
     def test_a_warning_from_the_engine_is_not_a_refusal(self):
         reply = heard("camera", "sent camera", 'error {"kind": "warning", "text": "x"}')
         self.assertFalse(reply.refused)

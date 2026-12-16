@@ -82,8 +82,13 @@ class Reply:
             return
         answer = ANSWERS[self.word]
         if line.startswith(answer + " "):
-            failed = _values(line).get("error")
-            self._end(1 if failed else 0, line)
+            values = _values(line)
+            # A looping shot answers each time round, maybe for the one it is leaving.
+            if self.word == "jump_shot" \
+                    and values.get("section") != (self.values or {}).get("section", ""):
+                return
+            # A refusal may be followed by an answer that only says how things stand.
+            self._end(1 if values.get("error") or self.refused else 0, line)
         elif line.startswith("error ") and _values(line).get("kind") == "workspace":
             self.said.append(line)
             self.refused = True
