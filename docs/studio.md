@@ -105,5 +105,5 @@ From session 0 (4 Dec, directing a little scene together). The workspace answers
 From working on a film while it runs (#602, 16 Dec):
 
 13. **A creative person would not use it on their own: it is JSON and coordinates in a file.** Claude drives it while they watch. Until that changes, this is the answer to whether it becomes a Studio panel.
-14. After `restart` nothing says when the film is up, so whoever drives it guesses a wait, and reads a camera before its move has started.
+14. Fixed: `restart` used to answer several seconds before the film was up again. It now answers when it is, and the driver waits for it.
 15. A camera `position` means "here, now": sent during a move, it shifts the whole path by the difference from wherever the camera had got to. Hold first.

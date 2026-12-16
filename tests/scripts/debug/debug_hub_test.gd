@@ -341,6 +341,120 @@ func test_a_shader_include_is_read_again_and_one_that_is_gone_is_named() -> void
 	DirAccess.remove_absolute(folder)
 
 
+func test_a_changed_file_held_by_name_shows_its_new_contents() -> void:
+	# Nothing lists this one: the game would have asked for it by its name.
+	var folder: String = _content_folder()
+	var path: String = folder.path_join("named.tres")
+	_write_text(path, '[gd_resource type="Resource" format=3]\n\n[resource]\nresource_name = "old"\n')
+	var held: Resource = load(path)
+	_write_text(path, FileAccess.get_file_as_string(path).replace('"old"', '"new"'))
+	var stale: Array[String] = []
+
+	DebugHub.read_changed([folder], 0, stale)
+
+	assert_str(held.resource_name).is_equal("new")
+	assert_array(stale).is_empty()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(folder)
+
+
+func test_a_restart_with_no_moment_is_still_answered() -> void:
+	var hub: StubHub = _hub()
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	var replies: Array[Dictionary] = []
+	link.send = func(message: String, data: Array) -> void:
+		if message == LinkMessages.RESTART:
+			replies.append(data[0])
+	link.hub = hub
+	hub.link = link
+
+	hub.restart_beat()
+
+	assert_int(replies.size()).is_equal(1)
+	assert_bool(replies[0]["restarted"]).is_false()
+	assert_bool(replies[0]["refreshed"]).is_false()
+	hub.link = null
+
+
+func test_art_changed_and_not_imported_is_named() -> void:
+	var folder: String = _content_folder()
+	var art: String = folder.path_join("picture.png")
+	_write_text(art, "new")
+	_write_text(art + ".import", "")
+	var stale: Array[String] = []
+
+	DebugHub.read_changed([folder], 0, stale)
+
+	assert_array(stale).contains([art])
+	DirAccess.remove_absolute(art + ".import")
+	DirAccess.remove_absolute(art)
+	DirAccess.remove_absolute(folder)
+
+
+func test_new_import_settings_are_looked_at_with_the_source_untouched() -> void:
+	var folder: String = _content_folder()
+	var art: String = folder.path_join("sound.wav")
+	_write_text(art, "same")
+	_write_text(art + ".import", "old")
+	var since: int = FileAccess.get_modified_time(art)
+	# Times are whole seconds.
+	OS.delay_msec(1100)
+	_write_text(art + ".import", "new")
+	var stale: Array[String] = []
+
+	DebugHub.read_changed([folder], since, stale)
+
+	assert_array(stale).contains([art])
+	DirAccess.remove_absolute(art + ".import")
+	DirAccess.remove_absolute(art)
+	DirAccess.remove_absolute(folder)
+
+
+func test_a_moment_saved_with_another_scene_names_it_at_once() -> void:
+	var folder: String = _content_folder()
+	var path: String = folder.path_join("moment.tres")
+	var preset: BeatPreset = BeatPreset.new()
+	preset.scene = "res://old.tscn"
+	ResourceSaver.save(preset, path)
+	var held: BeatPreset = load(path) as BeatPreset
+	_write_text(path, FileAccess.get_file_as_string(path).replace("old.tscn", "new.tscn"))
+	var hub: StubHub = _hub()
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	hub.link = link
+
+	assert_str(hub.moment_scene(held)).is_equal("res://new.tscn")
+
+	hub.link = null
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(folder)
+
+
+func _content_folder() -> String:
+	var folder: String = "user://content_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	DirAccess.make_dir_absolute(folder)
+	return folder
+
+
+func test_a_restart_is_answered_when_its_moment_has_started() -> void:
+	var hub: StubHub = _hub()
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	var said: Array[String] = []
+	link.send = func(message: String, _data: Array) -> void:
+		said.append(message)
+	link.hub = hub
+	hub.link = link
+	hub.last_beat = BeatLibrary.all()[0]
+
+	hub.restart_beat()
+
+	assert_array(said).not_contains([LinkMessages.RESTART])
+
+	link.moment_started(&"any")
+
+	assert_array(said).contains([LinkMessages.RESTART])
+	hub.link = null
+
+
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
 	var hub: StubHub = _hub()
 	LaunchRequest.make(&"home_stew").write(_note)

@@ -169,6 +169,9 @@ func _hear(packet: Variant) -> void:
 	var content: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
 	if short == _wait_for:
 		_wait_for = ""
+		# A restart is waited for unasked, and may be asked for too.
+		if short == "restart":
+			_heard.append(short)
 	elif not _heard.has(short):
 		_heard.append(short)
 	if short == "now":
@@ -266,6 +269,10 @@ func _send_next() -> bool:
 			_say("sent %s" % line)
 			_heard.clear()
 			_stream.put_var([PREFIX + message, _thread, values])
+			# It answers once the film is up again: nothing should act before then.
+			if message == "restart":
+				_wait_for = "restart"
+				_give_up = Time.get_ticks_msec() + 60000
 	return false
 
 

@@ -31,17 +31,20 @@ extends RefCounted
 ## part after the colon):
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
 ## - [constant RESTART]: as F7, start the moment again from clean, the scene and
-##   what it uses read afresh from their files. Answered with [constant RESTART]
+##   what it uses read afresh from their files. Answered with [constant RESTART],
+##   once the new scene is in and its moment has started ([constant STARTED]
+##   comes just before), or at once if the scene couldn't be changed:
 ##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code].
 ##   [code]restarted[/code] says only that the scene changed. [code]refreshed
-##   [/code] true says the scene, the resources and shaders it uses and the
-##   conversations were read again, and no script has changed since launch. It is
-##   false if a file failed ([code]stale_files[/code], also listed by [constant
-##   SHOT], [constant NOW] and [constant PICTURE]) or a script has changed
-##   ([code]stale_scripts[/code], which only a new launch picks up). Art, sounds
-##   and files the game finds by name are not checked. Godot logs false errors
-##   ([code]Unknown character '#'[/code], [code]Attempted to free invalid
-##   ID[/code]) as it reads a changed shader include.
+##   [/code] true says the scene and what it uses, the conversations and every
+##   loaded file changed since launch (resources, scenes, shaders, art) were read
+##   again, and no script has changed. It is false if a file failed or art isn't
+##   imported yet ([code]stale_files[/code], also listed by [constant SHOT],
+##   [constant NOW] and [constant PICTURE]) or a script has changed
+##   ([code]stale_scripts[/code], which only a new launch picks up). Project
+##   settings and text files the code reads for itself are not checked. Godot
+##   logs false errors ([code]Unknown character '#'[/code], [code]Attempted to
+##   free invalid ID[/code]) as it reads a changed shader include.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
 ## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
 ## - [constant REPLAY_SHOT] [code]{loop}[/code]: the shot playing, again.
