@@ -77,7 +77,7 @@ checksums. Don't pass `--headless`, which draws nothing.
 ## What repeated, and what hasn't been shown
 
 Measured on one Windows PC with one build of Godot 4.7.2, 16 December 2026,
-seed 7. Each row says what those runs did. It is not a promise about another
+seed 7, at commit `92daff8f`. Each row says what those runs did. It is not a promise about another
 run, scene, length, machine, GPU or engine build.
 
 | What | Result |
