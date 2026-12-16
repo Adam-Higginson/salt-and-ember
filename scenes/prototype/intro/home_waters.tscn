@@ -1474,7 +1474,7 @@ fov = 33.0
 far = 1200.0
 
 [node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000004 groups=["shots"]]
-editor_description = "Shot 4: Look over the fisherman to the gardener and bell-ringer. Let the chain lead out to sea."
+editor_description = "Shot 4: Look down the path past the cottage. Let the chain lead out to sea."
 transform = Transform3D(0.892813, -0.118167, 0.434652, 0, 0.964975, 0.262343, -0.450428, -0.234223, 0.861542, 30.979986, 12.749974, 38.749996)
 fov = 40.0
 far = 1200.0
