@@ -25,8 +25,9 @@ extends SceneTree
 ## (close the game and start it again, as a changed script needs), and
 ## [code]save {"shot": "twin_seat_wide"}[/code], which writes that shot's camera
 ## changes into its scene file (see [code]shot_save.gd[/code]), and [code]
-## reload_scripts ["res://..."][/code], which swaps changed function bodies into
-## the running game. What the game
+## reload_scripts ["res://..."][/code], which swaps changed scripts into the
+## running game, refusing one that doesn't compile and naming what objects
+## already made will miss. What the game
 ## says is printed, stamped with seconds since launch.
 ##
 ## Options: [code]--moment NAME[/code] has the game start on that moment's scene
@@ -41,6 +42,7 @@ extends SceneTree
 
 const PREFIX: String = "salt_ember:"
 const ShotSave := preload("res://tools/live/shot_save.gd")
+const ReloadCheck := preload("res://tools/live/reload_check.gd")
 
 var _server: TCPServer = TCPServer.new()
 var _stream: PacketPeerStream = PacketPeerStream.new()
@@ -53,6 +55,8 @@ var _wait_for: String = ""
 var _give_up: int = 0
 ## The shot waiting to be saved, until the game says what that takes.
 var _saving: String = ""
+## Each script as the game has it: read as it starts, and as one is swapped in.
+var _sources: Dictionary[String, String] = {}
 # What the game has said since the last line sent to it, for an "until" read
 # after the answer has come.
 var _heard: PackedStringArray = PackedStringArray()
@@ -233,13 +237,7 @@ func _send_next() -> bool:
 		"relaunch":
 			_relaunch()
 		"reload_scripts":
-			# The editor's own message for this, so not one of ours.
-			var paths: Variant = JSON.parse_string(rest)
-			if not paths is Array:
-				_say("not sent, give the scripts as a JSON list: %s" % line)
-				return false
-			_say("sent %s" % line)
-			_stream.put_var(["core:reload_scripts", _thread, paths])
+			_reload_scripts(rest)
 		"save":
 			var asked: Variant = JSON.parse_string(rest)
 			if not asked is Dictionary:
@@ -272,8 +270,51 @@ func _start_game() -> bool:
 		_say("can't write the request for %s" % _moment)
 		return false
 	_began = Time.get_ticks_msec()
+	_read_sources()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
 	return _game >= 0
+
+
+func _read_sources() -> void:
+	_sources.clear()
+	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
+		_read_folder(folder)
+
+
+func _read_folder(folder: String) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() == "gd":
+			var path: String = folder.path_join(file)
+			_sources[path] = FileAccess.get_file_as_string(path)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_read_folder(folder.path_join(inner))
+
+
+# Swaps changed scripts into the running game with the editor's own message,
+# having compiled them here first: a script that won't compile would leave the
+# game's objects with no functions at all.
+func _reload_scripts(rest: String) -> void:
+	var asked: Variant = JSON.parse_string(rest)
+	if not asked is Array:
+		_say("not sent, give the scripts as a JSON list")
+		return
+	var paths: Array = asked
+	for path: String in paths:
+		var fresh: GDScript = ResourceLoader.load(path, "",
+				ResourceLoader.CACHE_MODE_IGNORE) as GDScript
+		if fresh == null or not fresh.can_instantiate():
+			_say("not swapped: %s doesn't compile. The game still runs what it had" % path)
+			return
+	_stream.put_var(["core:reload_scripts", _thread, paths])
+	for path: String in paths:
+		var after: String = FileAccess.get_file_as_string(path)
+		var before: String = _sources.get(path, after)
+		var missed: PackedStringArray = ReloadCheck.missed(before, after)
+		_sources[path] = after
+		_say("swapped %s" % path)
+		for what: String in missed:
+			_say("  NOT in objects already made: %s. restart remakes the scene's; "
+					% what + "relaunch for an autoload's")
 
 
 # The game never said what a save takes: a misspelt shot, or it has gone quiet.

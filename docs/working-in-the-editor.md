@@ -710,9 +710,10 @@ quit
   |---|---|
   | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
   | a scene, a clip in it, or a `.tres` or shader the scene uses | `restart` (about 7 seconds in the home scene) |
-  | the inside of a function in a script | `reload_scripts` with its path. It takes effect at once and nothing is lost |
-  | anything else in a script (a new variable, signal or `_ready` work) | `relaunch`. A new variable swapped in is empty on everything already made |
-  | a shader include, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch` (not measured: the safe choice) |
+  | in a script: a function (changed or new), a constant, a signal's arguments, a base script's function | `reload_scripts` with its path. It takes effect at once, on what's already there too |
+  | in a script: a new variable or starting value, or `_ready`, `_init`, `_enter_tree` | `reload_scripts`, then `restart` for objects in the scene, `relaunch` for autoloads and what they made. Until then a new variable is empty and nothing has rerun: the tool says so |
+  | a script that doesn't compile | nothing is sent, and the tool says so |
+  | a shader include, or a file the game finds by its name that something still holds (the track playing) | `relaunch`: `restart` keeps the old one |
   | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` (not measured) |
 
   `restart` lists scripts saved since launch under `stale_scripts`, including any you have swapped in.
