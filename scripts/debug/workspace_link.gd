@@ -239,7 +239,7 @@ func _say_ready() -> void:
 # the island starts its own a little after it is ready.
 func _film_to_come() -> bool:
 	if hub == null or hub.last_beat == null \
-			or hub.last_beat.shown_kind() != BeatPreset.Kind.CUTSCENE:
+			or not BeatStarter.opens_with_film(hub.last_beat, hub.last_request):
 		return false
 	return not _talking()
 

@@ -61,7 +61,7 @@ const PREVIEW_CUES: Array[StringName] = [&"shot", &"look", &"place", &"face", &"
 		&"show", &"home", &"go", &"walk", &"send", &"anim", &"mood", &"gaze", &"blink",
 		&"watch", &"play", &"start", &"queue", &"say", &"say_in", &"sound", &"muffle",
 		&"hush", &"lightning", &"rain", &"fade", &"title", &"evening", &"stage", &"wait",
-		&"sync", &"open", &"hold_up", &"put_away", &"grave", &"leaping_fish"]
+		&"sync", &"grave", &"leaping_fish"]
 
 ## Where the words are shown. Set by the HUD; without one the conversation
 ## still runs (tests do this).
@@ -116,6 +116,10 @@ var _aside: bool = false
 var _aside_text: String = ""
 var _aside_speaker: StringName = &""
 var _last_was_cutscene: bool = false
+# The last film, for jumping about in it: a previewed talk leaves it be.
+var _film: DialogueTree = null
+var _film_player: Player3D = null
+var _film_speaker: Crewmate = null
 ## The cues the last preview held back, as written.
 var skipped_cues: PackedStringArray = PackedStringArray()
 # The flags a preview reads and writes; null when the talk is for real.
@@ -509,10 +513,10 @@ func flags_at_start() -> Dictionary:
 ## The last cutscene's script, read afresh, or null if none has played or its
 ## player has gone.
 func last_film() -> DialogueTree:
-	if _last_tree == null or not _last_was_cutscene or not is_instance_valid(_last_player):
+	if _film == null or not is_instance_valid(_film_player):
 		return null
-	var fresh: DialogueTree = DialogueLibrary.reread(_last_tree.id)
-	return fresh if fresh != null else _last_tree
+	var fresh: DialogueTree = DialogueLibrary.reread(_film.id)
+	return fresh if fresh != null else _film
 
 
 ## Puts the last cutscene at [param section] without reloading anything (#602):
@@ -523,14 +527,14 @@ func rewind_to(section: StringName) -> bool:
 	var tree: DialogueTree = last_film()
 	if tree == null or not tree.has_section(section):
 		return false
-	var speaker: Crewmate = _last_speaker if is_instance_valid(_last_speaker) else null
+	var speaker: Crewmate = _film_speaker if is_instance_valid(_film_speaker) else null
 	stop()
 	var put_back: Callable = func() -> void:
 		Game.dialogue.reset()
 		Game.dialogue.restore(_flags_at_start)
 	Game.quests.quietly(put_back)
 	_rewinding = true
-	var started_again: bool = _start(tree, _last_player, speaker, DialogueTree.START, true)
+	var started_again: bool = _start(tree, _film_player, speaker, DialogueTree.START, true)
 	_rewinding = false
 	if started_again and _runner.section() != section:
 		_stop_skip_at = section
@@ -601,6 +605,10 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	_last_player = player
 	_last_speaker = speaker
 	_last_was_cutscene = cutscene
+	if state == null:
+		_film = tree if cutscene else null
+		_film_player = player
+		_film_speaker = speaker
 	_preview = state
 	_last_preview = state
 	skipped_cues.clear()

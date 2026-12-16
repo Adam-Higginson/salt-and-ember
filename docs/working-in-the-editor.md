@@ -748,6 +748,7 @@ replay                                                again, after saving the .d
 - **Nothing comes of it.** It runs on a copy of the story: no flag is set, no quest moves, nothing is given or paid, it isn't counted as heard, and nothing waiting for the talk to end is told. `sets` in the reply says which flags it would have set, and `skipped_cues` what it held back.
 - **`replay` of a talk that's over** shows it from the flags it began with, so a first meeting is still a first meeting. Replayed part-way through a real talk (F8), it starts over and still counts, once.
 - **A branch starts where you say**, so anything earlier lines would have set isn't set: add it under `flags`.
+- **If the real story moves anyway** (standing you somewhere can set off whatever waits there), the reply lists it under `changed_for_real`.
 - **The scene isn't put back.** People a preview walked somewhere stay there, and you stay where it stood you: `restart` when that matters.
 - **Films aren't talks.** Use `jump_shot` or `replay_shot` for those.
 - **A file with mistakes** in it is named under `errors` in the reply, with the version before playing.
@@ -786,7 +787,7 @@ Music has its own player that is always on, so it works in every scene and carri
 - **Duck under dialogue:** tick **Duck Under Dialogue** on a track and it drops by **Duck Db** while words are on screen.
 - **Make a sound:** the same, in `data/audio/sounds`, choosing **SoundClip**. A scene's own `SoundCues` sound of the same name still wins there.
 - **Third-party recordings** must be written as their full `res://assets/third_party/...` path, which picking the file in the Inspector does.
-- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
+- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again (an ordinary talk that's over is replayed without counting: see "Working on a conversation"). **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
 - **If you hear nothing:** the checker lists a misspelt name. A third-party recording that isn't on this machine is silent without complaint.
 
 **On a Timeline**

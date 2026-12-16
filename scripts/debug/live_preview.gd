@@ -64,7 +64,8 @@ func handle(message: String, said: Dictionary) -> void:
 	match message:
 		LinkMessages.REPLAY_SHOT:
 			var talk: Conversation = Conversation.find(self)
-			var section: StringName = talk.section() if talk != null else &""
+			var section: StringName = talk.section() \
+					if talk != null and talk.is_cutscene() else &""
 			# The shot playing is the one on its way, if one is.
 			if not _wanted.is_empty():
 				section = _wanted.back()

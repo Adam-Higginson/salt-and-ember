@@ -74,6 +74,32 @@ func test_a_talk_started_over_part_way_counts_once() -> void:
 	assert_int(Game.dialogue.value(&"talked.test")).is_equal(1)
 
 
+func test_a_previewed_talk_leaves_the_film_to_jump_about_in() -> void:
+	await _build()
+	play_cutscene(_conversation, _player, "heron: Film.")
+	_advance()
+
+	_show(TALK, Game.dialogue.copy())
+	_advance()
+	_advance()
+
+	assert_object(_conversation.last_film()).is_not_null()
+
+
+func test_a_scene_opens_with_a_film_only_when_nothing_else_was_asked() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.home_entry = BeatPreset.HomeEntry.NEW_GAME
+	assert_bool(BeatStarter.opens_with_film(preset)).is_true()
+
+	var request: LaunchRequest = LaunchRequest.make(&"any")
+	request.run = "something"
+	assert_bool(BeatStarter.opens_with_film(preset, request)).is_false()
+
+	preset.home_entry = BeatPreset.HomeEntry.NONE
+	preset.kind = BeatPreset.Kind.CUTSCENE
+	assert_bool(BeatStarter.opens_with_film(preset)).is_false()
+
+
 func test_a_copy_of_the_story_is_heard_by_nobody_else() -> void:
 	Game.dialogue.set_flag(&"heron_told")
 	var copy: DialogueState = Game.dialogue.copy()

@@ -199,6 +199,8 @@ func _hear(packet: Variant) -> void:
 	var said: Dictionary = content.duplicate()
 	said.erase("source")
 	_say("%s %s" % [short, JSON.stringify(said)])
+	if content.has("changed_for_real"):
+		_say("THE REAL STORY CHANGED during a preview: %s" % [content["changed_for_real"]])
 	if content.has("errors"):
 		var wrong: Array = content["errors"]
 		_say("THE SCRIPT HAS MISTAKES, an older one may be playing: %s" % "; ".join(PackedStringArray(wrong)))

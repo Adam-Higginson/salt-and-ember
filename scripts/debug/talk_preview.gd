@@ -13,6 +13,8 @@ const BESIDE: float = 1.6
 
 # Whether something has been asked and not yet answered.
 var _asked: bool = false
+# The real flags and pockets as the preview began, to say if anything moved.
+var _real: Dictionary = {}
 
 
 ## [code]{script, section, flags}[/code] shows a talk, [code]{choose}[/code]
@@ -72,6 +74,7 @@ func _show(talk: Conversation, said: Dictionary) -> void:
 		return
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	var speaker: Crewmate = _speaker_of(id)
+	_real = _story()
 	_stand_beside(player, speaker)
 	talk.preview(tree, player, speaker, section, state)
 
@@ -110,6 +113,26 @@ func _speaker_of(id: StringName) -> Crewmate:
 		if mate.talk == id:
 			return mate
 	return null
+
+
+func _story() -> Dictionary:
+	var story: Dictionary = Game.dialogue.to_dict()
+	story["pockets"] = Game.pockets.to_dict()
+	return story
+
+
+# The names of what has changed for real since the preview began: standing the
+# player somewhere can set off whatever is waiting there.
+func _moved() -> Array:
+	var now: Dictionary = _story()
+	var moved: Array = []
+	for name: String in now:
+		if _real.get(name) != now[name]:
+			moved.append(name)
+	for name: String in _real:
+		if not now.has(name):
+			moved.append(name)
+	return moved
 
 
 # Stands the player where they'd be talking from, so the picture is the one a
@@ -181,6 +204,10 @@ func _answer(problem: String = "") -> void:
 		if choices.is_empty() and talk.is_active():
 			reply["speaker"] = String(talk.shown_speaker())
 			reply["text"] = talk.shown_text()
+		if talk.was_preview():
+			var moved: Array = _moved()
+			if not moved.is_empty():
+				reply["changed_for_real"] = moved
 		var wrong: PackedStringArray = DialogueLibrary.mistakes(talk.last_talk())
 		if not wrong.is_empty():
 			reply["errors"] = Array(wrong)
