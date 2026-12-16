@@ -179,7 +179,7 @@ func _input(event: InputEvent) -> void:
 ## same way. [param request], if given, names a section or quest stage in place
 ## of the moment's own. The picker, the console, F7 and the editor all end here.
 func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
-	_previewing()
+	keep_real_save()
 	_close_windows()
 	last_beat = preset
 	last_request = request
@@ -226,7 +226,7 @@ func start_launch(request: LaunchRequest) -> bool:
 ## Replays the last cutscene or conversation in place, reading its file afresh
 ## (F8; see [method Conversation.replay]). Returns whether anything started.
 func replay_cutscene() -> bool:
-	_previewing()
+	keep_real_save()
 	_close_windows()
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and conversation.replay():
@@ -255,7 +255,7 @@ func take_launch_request(path: String, debugger_active: bool) -> bool:
 		report("%s starts in %s, but the game started %s, so it wasn't applied."
 				% [preset.id(), wanted.get_file(), running.get_file()])
 		return false
-	_previewing()
+	keep_real_save()
 	last_beat = preset
 	last_request = request
 	pending = preset
@@ -263,6 +263,14 @@ func take_launch_request(path: String, debugger_active: bool) -> bool:
 	pending_scene = running
 	log.add("beat", "%s (%s), asked for by the editor" % [preset.id(), running.get_file()])
 	return true
+
+
+## Call before putting the game somewhere the player didn't play to. A run the
+## link is in saves as any playtest does until then, and from then on to a copy
+## (see [method LivePreview.protect_saves]).
+func keep_real_save() -> void:
+	if link != null:
+		LivePreview.protect_saves()
 
 
 ## Something the tools couldn't do: logged, and told to the workspace.
@@ -318,13 +326,6 @@ func _open_link() -> void:
 	preview = LivePreview.new()
 	preview.link = link
 	add_child(preview)
-
-
-# A run the link is in saves as any playtest does until it is put somewhere the
-# player didn't play to: from then on to a copy (see LivePreview.protect_saves).
-func _previewing() -> void:
-	if link != null:
-		LivePreview.protect_saves()
 
 
 static func _link_wanted() -> bool:
