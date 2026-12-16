@@ -19,6 +19,14 @@ var _player: Player3D
 var _conversation: Conversation
 
 
+# A shot on the move, as a clip moves one.
+class Drifter:
+	extends Camera3D
+
+	func _physics_process(_delta: float) -> void:
+		position.x += 1.0
+
+
 class TickTally:
 	extends Node
 	var ticks: int = 0
@@ -176,6 +184,27 @@ func test_a_step_gives_the_scene_that_many_ticks_and_holds() -> void:
 
 	assert_int(stepped).is_equal(3)
 	assert_bool(held).is_true()
+
+
+func test_a_step_of_a_moving_shot_shows_where_it_got_to() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Drifter = Drifter.new()
+	_player.get_parent().add_child(shot)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	_player.camera_rig.hold_shot(shot, true)
+	await runner.simulate_frames(3)
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+
+	preview.handle(LinkMessages.TRANSPORT, {"step": 1})
+	await physics_ticks(runner, 5)
+	var seen: Camera3D = _player.camera_rig.get_node("Camera3D") as Camera3D
+	var at: float = seen.global_position.x
+	var stepped_to: float = shot.global_position.x
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_float(at).is_equal_approx(stepped_to, 0.01)
 
 
 func test_a_camera_move_stops_a_clip_changing_its_lens() -> void:

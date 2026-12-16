@@ -162,17 +162,25 @@ func camera(shot_name: String, values: Dictionary) -> Dictionary:
 		if values.has("fov") and lens != null:
 			lens.fov = clampf(str(values["fov"]).to_float(), 1.0, 179.0)
 		shot.reset_physics_interpolation()
-		var rig: CameraRig = get_viewport().get_camera_3d().get_parent() as CameraRig \
-				if get_viewport().get_camera_3d() != null else null
-		if rig != null:
-			rig.reframe()
+		_reframe()
 	# As lists, so what's read can be sent straight back.
 	return {"shot": shot_name, "position": _list(shot.position),
 			"rotation": _list(shot.rotation_degrees),
 			"fov": lens.fov if lens != null else 0.0, "node": str(shot.get_path())}
 
 
+# The rig copies its shot as each frame is drawn, and not while held: after a
+# step or a camera edit it has to be told.
+func _reframe() -> void:
+	var seen: Camera3D = get_viewport().get_camera_3d()
+	var rig: CameraRig = seen.get_parent() as CameraRig if seen != null else null
+	if rig != null:
+		rig.reframe()
+
+
 func _hold(held: bool) -> void:
+	if held:
+		_reframe()
 	get_tree().paused = held
 	Audio.hold_music(held)
 
