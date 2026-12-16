@@ -265,6 +265,17 @@ func test_a_turn_a_clip_would_undo_is_refused_and_the_rest_still_works() -> void
 	assert_bool(changed.has("rotation_degrees")).is_false()
 
 
+func test_a_shot_reset_can_be_changed_again() -> void:
+	_moving_shot()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+	preview.camera("wide", {"fov": 40})
+	preview.camera("wide", {"reset": true})
+
+	await assert_error(func() -> void: preview.camera("wide", {"fov": 30})).is_success()
+
+
 func test_a_changed_shot_says_how_far_it_is_from_its_file() -> void:
 	_moving_shot()
 	var preview: LivePreview = LivePreview.new()
