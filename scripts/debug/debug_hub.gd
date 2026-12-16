@@ -200,7 +200,7 @@ func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
 	_close_windows()
 	last_beat = preset
 	last_request = request
-	var path: String = scene_path(preset.scene)
+	var path: String = moment_scene(preset)
 	if path == "" and get_tree().current_scene != null:
 		path = get_tree().current_scene.scene_file_path
 	if path == "":
@@ -213,6 +213,14 @@ func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
 	log.add("beat", "%s (%s)" % [preset.id(), path.get_file()])
 	get_tree().paused = false
 	_load_scene(path)
+
+
+## The scene [param preset] names. With the link, as its file says now: the
+## moment may have been saved since, and name another.
+func moment_scene(preset: BeatPreset) -> String:
+	if link != null and not preset.resource_path.is_empty():
+		ResourceLoader.load(preset.resource_path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	return scene_path(preset.scene)
 
 
 ## Starts the last beat again (F7), clean: the scene loads afresh. Returns
@@ -768,7 +776,11 @@ static func _read_changed_in(folder: String, since: int, errors: LoadErrors,
 		if not imported and not AUTHORED.has(file.get_extension()):
 			continue
 		var path: String = folder.path_join(file.trim_suffix(".import"))
-		if FileAccess.get_modified_time(path) <= since:
+		var changed: bool = FileAccess.get_modified_time(path) > since
+		# New import settings leave the source alone.
+		if imported and not changed:
+			changed = _newer(folder.path_join(file), since) or _newer(_import_record(path), since)
+		if not changed:
 			continue
 		if imported and not _imported(path):
 			if not stale.has(path):
@@ -779,12 +791,19 @@ static func _read_changed_in(folder: String, since: int, errors: LoadErrors,
 		_read_changed_in(folder.path_join(inner), since, errors, stale)
 
 
+static func _import_record(source: String) -> String:
+	return "res://.godot/imported/%s-%s.md5" % [source.get_file(), source.md5_text()]
+
+
+static func _newer(path: String, since: int) -> bool:
+	return FileAccess.file_exists(path) and FileAccess.get_modified_time(path) > since
+
+
 # Whether what Godot imported was made from the source as it is now. A source
 # only touched since, by a checkout say, still counts.
 static func _imported(source: String) -> bool:
 	var record: ConfigFile = ConfigFile.new()
-	if record.load("res://.godot/imported/%s-%s.md5"
-			% [source.get_file(), source.md5_text()]) != OK:
+	if record.load(_import_record(source)) != OK:
 		return false
 	var made_from: String = str(record.get_value("", "source_md5", ""))
 	return made_from == FileAccess.get_md5(source)

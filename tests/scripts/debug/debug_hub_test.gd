@@ -391,6 +391,44 @@ func test_art_changed_and_not_imported_is_named() -> void:
 	DirAccess.remove_absolute(folder)
 
 
+func test_new_import_settings_are_looked_at_with_the_source_untouched() -> void:
+	var folder: String = _content_folder()
+	var art: String = folder.path_join("sound.wav")
+	_write_text(art, "same")
+	_write_text(art + ".import", "old")
+	var since: int = FileAccess.get_modified_time(art)
+	# Times are whole seconds.
+	OS.delay_msec(1100)
+	_write_text(art + ".import", "new")
+	var stale: Array[String] = []
+
+	DebugHub.read_changed([folder], since, stale)
+
+	assert_array(stale).contains([art])
+	DirAccess.remove_absolute(art + ".import")
+	DirAccess.remove_absolute(art)
+	DirAccess.remove_absolute(folder)
+
+
+func test_a_moment_saved_with_another_scene_names_it_at_once() -> void:
+	var folder: String = _content_folder()
+	var path: String = folder.path_join("moment.tres")
+	var preset: BeatPreset = BeatPreset.new()
+	preset.scene = "res://old.tscn"
+	ResourceSaver.save(preset, path)
+	var held: BeatPreset = load(path) as BeatPreset
+	_write_text(path, FileAccess.get_file_as_string(path).replace("old.tscn", "new.tscn"))
+	var hub: StubHub = _hub()
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	hub.link = link
+
+	assert_str(hub.moment_scene(held)).is_equal("res://new.tscn")
+
+	hub.link = null
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(folder)
+
+
 func _content_folder() -> String:
 	var folder: String = "user://content_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	DirAccess.make_dir_absolute(folder)

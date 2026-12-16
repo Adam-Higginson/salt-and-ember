@@ -721,7 +721,7 @@ quit
 
   **What was tried:** a resource (`.tres`, with what's inside it), a texture, a model, an `.ogg` and a `.wav` take their new contents even where something already holds them. A scene (`.tscn`) read this way changes only what is made from it afterwards: `restart` remakes the film's, but what an autoload made stays until `relaunch`.
 
-  **Not checked, so `refreshed: true` says nothing about them:** project settings (`restart` doesn't read them), text files the game's code reads for itself (the story registry), values code copied out of a file, a sound already playing, and a file added since launch to a folder something has already listed. Fonts, `.mp3`, clips in their own files and terrain data weren't tried. Shader errors only show in a game with a window.
+  **Not checked, so `refreshed: true` says nothing about them:** project settings (`restart` doesn't read them), text files the game's code reads for itself (the story registry), values code copied out of a file, a sound already playing, and a file added since launch to a folder something has already listed. Fonts, `.mp3`, clips in their own files and terrain data weren't tried. Shader errors only show in a game with a window. An import setting edited by hand in a `.import` file does nothing until you import: `restart` can't tell you've forgotten.
 
   **Ignore these:** Godot prints `Unknown character '#'` and `Attempted to free invalid ID` as it reads a changed shader include. They are false; go by `refreshed`.
 
