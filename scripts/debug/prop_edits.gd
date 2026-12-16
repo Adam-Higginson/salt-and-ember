@@ -101,11 +101,12 @@ func move(scene: Node, values: Dictionary) -> Dictionary:
 		if found == null:
 			return {"error": "%s isn't in %s as it is now: restart." % [path, file.get_file()]}
 		var held: Transform3D = found
-		if not _stands_at(node, held):
-			return {"error": ("%s isn't where %s has it: something in the game places it, or the "
-					+ "file has changed since (restart).") % [path, file.get_file()]}
 		record = {"was": held, "becomes": held, "name": path, "file": file, "inside": inside}
 	var before: Transform3D = record["becomes"]
+	# Every time: another copy of it may stand elsewhere, or a script may have moved it since.
+	if not _stands_at(node, before):
+		return {"error": ("%s isn't where %s has it: something in the game places it, or the "
+				+ "file has changed since (restart).") % [path, file.get_file()]}
 	var next: Transform3D = before
 	if str(values.get("reset", false)) == "true":
 		next = record["was"]

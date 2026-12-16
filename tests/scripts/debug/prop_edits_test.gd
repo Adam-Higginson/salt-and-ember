@@ -124,6 +124,10 @@ func test_what_something_else_has_put_somewhere_is_left_to_it() -> void:
 
 	assert_int(answer["places"]).is_equal(1)
 	assert_vector(_crate("Right").position).is_equal(Vector3(4, 0, 0))
+	# And asking by way of that copy still says no, now the other has been moved.
+	assert_dict(_edits.move(_yard, {"node": "Right/Crate", "by": [1, 0, 0]})) \
+			.contains_keys(["error"])
+	assert_vector(_crate("Left").position).is_equal(Vector3(2, 0, 0))
 
 
 func test_what_a_clip_moves_is_refused_even_at_rest() -> void:
