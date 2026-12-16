@@ -4,7 +4,8 @@ extends RefCounted
 ## [code]transform[/code] and [code]fov[/code], and the keys of the clips that
 ## move it. Each gets what the file holds plus the change, never where a moving
 ## camera happens to be. It writes nothing unless every value is still the one
-## the game read.
+## the game read, and it keeps what it wrote only if the files, loaded again,
+## show what the game was showing.
 
 ## A camera's fov when its scene doesn't say.
 const DEFAULT_FOV: float = 75.0
@@ -21,18 +22,19 @@ static func save(answer: Dictionary) -> String:
 		return "there's nothing changed to save, or the shot isn't in a scene file"
 	var path: String = source["file"]
 	var texts: Dictionary[String, PackedStringArray] = {}
-	var failed: String = _patch_node(texts, path, source, answer)
+	var expected: Dictionary = {}
+	var failed: String = _patch_node(texts, path, source, answer, expected)
 	var tracks: Array = source["tracks"]
 	for track: Array in tracks:
 		if failed.is_empty():
 			failed = _patch_track(texts, track, by)
 	if not failed.is_empty():
 		return failed
-	return _write(texts)
+	return _write(texts, source, expected)
 
 
 static func _patch_node(texts: Dictionary[String, PackedStringArray], path: String,
-		source: Dictionary, answer: Dictionary) -> String:
+		source: Dictionary, answer: Dictionary, expected: Dictionary) -> String:
 	var lines: PackedStringArray = _lines(texts, path)
 	var node: String = source["node"]
 	var parent: String = node.get_base_dir() if node.contains("/") else "."
@@ -74,6 +76,8 @@ static func _patch_node(texts: Dictionary[String, PackedStringArray], path: Stri
 		_set_line(lines, header, _property(lines, header, "transform"),
 				"transform = %s" % var_to_str(transform))
 	texts[path] = lines
+	expected["transform"] = transform
+	expected["fov"] = fov
 	return ""
 
 
@@ -112,8 +116,10 @@ static func _patch_track(texts: Dictionary[String, PackedStringArray], track: Ar
 	return ""
 
 
-# Writes every file patched, and puts them all back if one won't then load.
-static func _write(texts: Dictionary[String, PackedStringArray]) -> String:
+# Writes every file patched, and puts them all back if the files, loaded again,
+# don't show what was meant.
+static func _write(texts: Dictionary[String, PackedStringArray], source: Dictionary,
+		expected: Dictionary) -> String:
 	var before: Dictionary[String, String] = {}
 	for path: String in texts:
 		before[path] = FileAccess.get_file_as_string(path)
@@ -122,10 +128,58 @@ static func _write(texts: Dictionary[String, PackedStringArray]) -> String:
 		if file == null or not file.store_string("\n".join(texts[path])):
 			return _put_back(before, "%s couldn't be written" % path.get_file())
 		file.close()
-	for path: String in texts:
-		if ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) == null:
-			return _put_back(before, "%s wouldn't load afterwards" % path.get_file())
+	var failed: String = _check(texts.keys(), source, expected)
+	if not failed.is_empty():
+		return _put_back(before, failed)
 	return ""
+
+
+# A write can succeed, and load, and still not say what was meant (a line set
+# twice keeps the last): so read the shot and its clips back.
+static func _check(paths: Array, source: Dictionary, expected: Dictionary) -> String:
+	var scene: String = source["file"]
+	for path: String in paths:
+		if path != scene:
+			ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	var packed: PackedScene = ResourceLoader.load(scene, "PackedScene",
+			ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if packed == null:
+		return "%s wouldn't load afterwards" % scene.get_file()
+	var root: Node = packed.instantiate()
+	var node: String = source["node"]
+	var shot: Node3D = root.get_node_or_null(NodePath(node)) as Node3D
+	var failed: String = ""
+	var transform: Transform3D = expected["transform"]
+	if shot == null or not shot.transform.is_equal_approx(transform):
+		failed = "%s, loaded again, isn't where it was saved" % node
+	elif shot is Camera3D:
+		var fov: float = expected["fov"]
+		if absf((shot as Camera3D).fov - fov) >= CLOSE:
+			failed = "%s, loaded again, doesn't have the fov saved" % node
+	var tracks: Array = source["tracks"]
+	for track: Array in tracks:
+		if failed.is_empty() and not _plays(root, track):
+			failed = "a clip that moves %s, loaded again, doesn't have the keys saved" % node
+	root.free()
+	return failed
+
+
+# Whether a clip in [param root] is the track's, with the keys the game showed.
+static func _plays(root: Node, track: Array) -> bool:
+	var path: String = track[0]
+	var index: int = track[1]
+	var now: Array = track[3]
+	for found: Node in root.find_children("*", "AnimationPlayer", true, false):
+		var player: AnimationPlayer = found as AnimationPlayer
+		for name: String in player.get_animation_list():
+			var clip: Animation = player.get_animation(name)
+			if clip.resource_path != path:
+				continue
+			for key: int in now.size():
+				if not _same(clip.track_get_key_value(index, key), now[key]):
+					return false
+			return true
+	return false
 
 
 static func _put_back(before: Dictionary[String, String], why: String) -> String:

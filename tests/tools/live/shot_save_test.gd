@@ -76,6 +76,31 @@ func test_a_file_changed_since_the_game_read_it_is_left_alone() -> void:
 	assert_str(FileAccess.get_file_as_string(_path)).is_equal(edited)
 
 
+func test_an_edit_made_elsewhere_in_the_file_survives_a_save() -> void:
+	var answer: Dictionary = _change({"position": [8, 3, 0]})
+	_write(SCENE.replace('[node name="Root" type="Node3D"]',
+			'[node name="Root" type="Node3D"]\nmetadata/note = "mine"'))
+
+	var failed: String = ShotSave.save(answer)
+
+	assert_str(failed).is_empty()
+	assert_str(FileAccess.get_file_as_string(_path)).contains('metadata/note = "mine"') \
+			.contains("Vector3(8, 3, 0)]")
+
+
+func test_a_write_the_scene_would_not_show_is_undone() -> void:
+	# A line set twice keeps its last value, so patching the first changes nothing.
+	var line: String = "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0)\n"
+	var doubled: String = SCENE.replace(line, line + line)
+	_write(doubled)
+	var answer: Dictionary = _change({"position": [8, 3, 0]})
+
+	var failed: String = ShotSave.save(answer)
+
+	assert_str(failed).contains("loaded again")
+	assert_str(FileAccess.get_file_as_string(_path)).is_equal(doubled)
+
+
 # The game's side of it: the scene as it runs, its camera changed.
 func _change(values: Dictionary) -> Dictionary:
 	var scene: Node = auto_free((load(_path) as PackedScene).instantiate())
