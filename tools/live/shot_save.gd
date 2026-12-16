@@ -13,6 +13,13 @@ const DEFAULT_FOV: float = 75.0
 const CLOSE: float = 0.001
 
 
+## Whether [param answer] is the one to the query numbered [param id]: replies
+## to commands sent before it may still be on their way.
+static func answers(answer: Dictionary, id: int) -> bool:
+	var found: float = answer.get("save_id", -1)
+	return roundi(found) == id
+
+
 ## Saves the changes in [param answer], a camera answer from the game. Returns
 ## why it couldn't, or nothing.
 static func save(answer: Dictionary) -> String:
@@ -87,6 +94,7 @@ static func _patch_track(texts: Dictionary[String, PackedStringArray], track: Ar
 	var index: int = track[1]
 	var keyed: String = track[2]
 	var now: Array = track[3]
+	var target: String = track[4]
 	if not clip.contains("::"):
 		return "the clip %s isn't written inside a scene or resource file" % clip.get_file()
 	var path: String = clip.get_slice("::", 0)
@@ -94,7 +102,12 @@ static func _patch_track(texts: Dictionary[String, PackedStringArray], track: Ar
 	var block: int = _find(lines, 0, "[sub_resource type=\"Animation\" ",
 			"id=\"%s\"" % clip.get_slice("::", 1))
 	var at: int = -1
-	if block >= 0:
+	# Its place in the clip isn't enough: it may since move something else.
+	var aimed: String = "tracks/%d/path = %s" % [index, var_to_str(NodePath(target))]
+	var found: int = _find(lines, block, "tracks/%d/path = " % index, "")
+	if found >= 0 and lines[found].strip_edges() != aimed:
+		return "a clip's tracks have changed since the game read them: restart first"
+	if block >= 0 and found >= 0:
 		at = _find(lines, _find(lines, block, "tracks/%d/keys = {" % index, ""),
 				"\"values\": ", "")
 	if at < 0:
@@ -175,6 +188,8 @@ static func _plays(root: Node, track: Array) -> bool:
 			var clip: Animation = player.get_animation(name)
 			if clip.resource_path != path:
 				continue
+			if str(clip.track_get_path(index)) != track[4]:
+				return false
 			for key: int in now.size():
 				if not _same(clip.track_get_key_value(index, key), now[key]):
 					return false

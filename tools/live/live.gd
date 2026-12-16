@@ -55,6 +55,8 @@ var _wait_for: String = ""
 var _give_up: int = 0
 ## The shot waiting to be saved, until the game says what that takes.
 var _saving: String = ""
+## Which save that is: its camera answer says, so an earlier one's isn't taken.
+var _save_id: int = 0
 ## Each script as the game has it: read as it starts, and as one is swapped in.
 var _sources: Dictionary[String, String] = {}
 # What the game has said since the last line sent to it, for an "until" read
@@ -182,14 +184,13 @@ func _hear(packet: Variant) -> void:
 			_say("now %s music=%s" % [key, music.get("position", "-")])
 		return
 	# A shot that isn't there is answered with an error, not a camera.
-	if short == "error" and not _saving.is_empty() and "'%s'" % _saving in str(content.get("text")):
+	if short == "error" and not _saving.is_empty() \
+			and "no shot called '%s'" % _saving in str(content.get("text")):
 		_wait_for = ""
 		_give_up_saving()
-	if short == "camera" and not _saving.is_empty():
-		if content.get("shot", "") == _saving:
-			_save(content)
-		else:
-			_give_up_saving()
+	if short == "camera" and not _saving.is_empty() and ShotSave.answers(content, _save_id):
+		_wait_for = ""
+		_save(content)
 	var said: Dictionary = content.duplicate()
 	said.erase("source")
 	_say("%s %s" % [short, JSON.stringify(said)])
@@ -249,9 +250,11 @@ func _send_next() -> bool:
 				return false
 			var wanted: Dictionary = asked
 			_saving = str(wanted.get("shot", ""))
-			_wait_for = "camera"
+			_save_id += 1
+			_wait_for = "save"
 			_give_up = Time.get_ticks_msec() + 60000
-			_stream.put_var([PREFIX + "camera", _thread, [{"shot": _saving}]])
+			_stream.put_var([PREFIX + "camera", _thread,
+					[{"shot": _saving, "save_id": _save_id}]])
 		_:
 			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
 			if not content is Dictionary:

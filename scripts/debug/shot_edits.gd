@@ -105,7 +105,7 @@ func source(shot_name: String, players: Array[AnimationPlayer]) -> Dictionary:
 		var keys: Array = []
 		for key: int in clip.track_get_key_count(track):
 			keys.append(clip.track_get_key_value(track, key))
-		tracks.append([clip.resource_path, track, keyed, keys])
+		tracks.append([clip.resource_path, track, keyed, keys, str(clip.track_get_path(track))])
 		keyed_by_clips.append(property)
 	return {"file": scene.scene_file_path, "node": str(scene.get_path_to(shot)),
 			"keyed": keyed_by_clips, "tracks": tracks}

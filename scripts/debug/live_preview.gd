@@ -206,6 +206,9 @@ func camera(shot_name: String, values: Dictionary) -> Dictionary:
 	if not by.is_empty():
 		answer["edited"] = by
 		answer["source"] = _edits.source(shot_name, _clip_players())
+	# Sent back, so a save can tell its own answer.
+	if values.has("save_id"):
+		answer["save_id"] = values["save_id"]
 	return answer
 
 

@@ -76,6 +76,25 @@ func test_a_file_changed_since_the_game_read_it_is_left_alone() -> void:
 	assert_str(FileAccess.get_file_as_string(_path)).is_equal(edited)
 
 
+func test_a_track_aimed_elsewhere_since_the_game_read_it_is_left_alone() -> void:
+	var answer: Dictionary = _change({"position": [8, 3, 0]})
+	var edited: String = SCENE.replace("Shots/Wide:position", "Shots/Other:position")
+	_write(edited)
+
+	var failed: String = ShotSave.save(answer)
+
+	assert_str(failed).contains("restart first")
+	assert_str(FileAccess.get_file_as_string(_path)).is_equal(edited)
+
+
+func test_only_a_save_s_own_answer_is_taken() -> void:
+	var earlier: Dictionary = _change({"fov": 40})
+	var own: Dictionary = _change({"fov": 50, "save_id": 2})
+
+	assert_bool(ShotSave.answers(earlier, 2)).is_false()
+	assert_bool(ShotSave.answers(own, 2)).is_true()
+
+
 func test_an_edit_made_elsewhere_in_the_file_survives_a_save() -> void:
 	var answer: Dictionary = _change({"position": [8, 3, 0]})
 	_write(SCENE.replace('[node name="Root" type="Node3D"]',
