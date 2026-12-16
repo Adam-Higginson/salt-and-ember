@@ -177,8 +177,15 @@ func _hear(packet: Variant) -> void:
 			var music: Dictionary = content.get("music", {})
 			_say("now %s music=%s" % [key, music.get("position", "-")])
 		return
-	if short == "camera" and not _saving.is_empty() and content.get("shot", "") == _saving:
-		_save(content)
+	# A shot that isn't there is answered with an error, not a camera.
+	if short == "error" and not _saving.is_empty() and "'%s'" % _saving in str(content.get("text")):
+		_wait_for = ""
+		_give_up_saving()
+	if short == "camera" and not _saving.is_empty():
+		if content.get("shot", "") == _saving:
+			_save(content)
+		else:
+			_give_up_saving()
 	var said: Dictionary = content.duplicate()
 	said.erase("source")
 	_say("%s %s" % [short, JSON.stringify(said)])
@@ -190,6 +197,7 @@ func _send_next() -> bool:
 	if _wait_for != "" and Time.get_ticks_msec() > _give_up:
 		_say("gave up waiting for %s" % _wait_for)
 		_wait_for = ""
+		_give_up_saving()
 	if _wait_for != "" or Time.get_ticks_msec() < _wait_until or not _listening:
 		return false
 	if _waiting.is_empty():
@@ -266,6 +274,13 @@ func _start_game() -> bool:
 	_began = Time.get_ticks_msec()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
 	return _game >= 0
+
+
+# The game never said what a save takes: a misspelt shot, or it has gone quiet.
+func _give_up_saving() -> void:
+	if not _saving.is_empty():
+		_say("not saved: the game didn't answer for a shot called '%s'" % _saving)
+		_saving = ""
 
 
 func _save(answer: Dictionary) -> void:

@@ -147,6 +147,9 @@ static func _find(lines: PackedStringArray, from: int, start: String, holds: Str
 	if from < 0:
 		return -1
 	for i: int in range(from, lines.size()):
+		# Looking on from a block's own line stops where the next one starts.
+		if from > 0 and i > from and lines[i].begins_with("["):
+			break
 		if lines[i].begins_with(start) and (holds.is_empty() or lines[i].contains(holds)):
 			return i
 	return -1
