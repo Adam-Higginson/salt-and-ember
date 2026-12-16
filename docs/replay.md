@@ -24,7 +24,7 @@ ordinary play stays as random as ever. While it is on:
 - The opening loads scenes on the main thread, so that how long the loading
   screen lasts no longer depends on a loading thread.
 
-The one thing left unseeded is the customer spawner of the old 2D layer.
+One thing we know is left unseeded: the customer spawner of the old 2D layer.
 
 **Adding something random?** `RandomNumberGenerator.new()` is already random
 when it is made, so it needs seeding too, even if you never call `randomize()`:
