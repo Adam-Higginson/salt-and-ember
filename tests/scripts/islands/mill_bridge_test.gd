@@ -9,6 +9,7 @@ func test_the_cottage_path_crosses_on_wood_in_both_directions() -> void:
 	home.title.enabled = true
 	auto_free(home)
 	var runner: GdUnitSceneRunner = scene_runner(home)
+	hold_islanders_still(home)
 	var player: Player3D = (home.get_node(^"ShoreGuard") as ShoreGuard).player
 	await physics_ticks(runner, 5)
 	var east: Vector3 = Vector3(-7.12, 14.29, 31.77)

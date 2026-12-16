@@ -29,7 +29,7 @@ func test_tests_tools_and_packs_are_left_out() -> void:
 	assert_bool(ExportList.is_left_out("res://tools/build/prepare_export.gd")).is_true()
 	assert_bool(ExportList.is_left_out("res://addons/gdUnit4/plugin.cfg")).is_true()
 	assert_bool(ExportList.is_left_out("res://assets/third_party/meshy/heron/heron.glb")).is_true()
-	assert_bool(ExportList.is_left_out("res://scenes/prototype/sea.tscn")).is_false()
+	assert_bool(ExportList.is_left_out("res://scenes/a_game_scene.tscn")).is_false()
 	# A folder that only starts the same isn't left out.
 	assert_bool(ExportList.is_left_out("res://testsuite.gd")).is_false()
 
@@ -93,7 +93,7 @@ func test_the_editor_workspace_never_goes_into_a_build() -> void:
 
 
 func test_the_workshop_never_goes_into_a_build() -> void:
-	assert_bool(ExportList.is_left_out("res://scenes/workshop/workshop.tscn")).is_true()
+	assert_bool(ExportList.is_left_out("res://scenes/workshop/a_scene.tscn")).is_true()
 	var presets: ConfigFile = ConfigFile.new()
 	assert_int(presets.load("res://export_presets.cfg")).is_equal(OK)
 	for section: String in presets.get_sections():

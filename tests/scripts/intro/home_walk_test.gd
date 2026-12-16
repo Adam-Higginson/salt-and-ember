@@ -33,6 +33,7 @@ func before_test() -> void:
 	walk.wake_seconds = 0.2
 	auto_free(root)
 	_runner = scene_runner(root)
+	hold_islanders_still(root)
 	_world = root
 	_walk = root.get_node(^"Walk") as HomeWalk
 	_clear_the_round()

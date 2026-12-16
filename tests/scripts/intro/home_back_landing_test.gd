@@ -22,6 +22,7 @@ func before_test() -> void:
 	(root.get_node(^"Errand") as HomeErrand).call_delay = 0.05
 	auto_free(root)
 	_runner = scene_runner(root)
+	hold_islanders_still(root)
 	_world = root
 	(_world.get_node(^"Clips") as AnimationPlayer).speed_scale = 4.0
 	_world.title.press()

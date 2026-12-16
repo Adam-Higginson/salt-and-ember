@@ -31,8 +31,15 @@
 # the slow suites are the ones that walk the island and sail the ship, so run
 # the whole thing before you push. Set FAST_UNDER_MS to move the line.
 #
+# --changed runs only the suites your changes could affect (how it works is
+# above pick_changed_suites); --list prints them and runs nothing. They are
+# for iterating, not for before a push. CHANGED_BASE compares with something
+# other than origin/main, and CHANGED_FILES names the changed files outright.
+#
 # Usage (Git Bash):
 #   ./run_tests.sh                                  every test, in parallel
+#   ./run_tests.sh --changed                        ...only what's affected
+#   ./run_tests.sh --list                           ...which suites those are
 #   ./run_tests.sh --fast                           ...but not the slow suites
 #   JOBS=12 ./run_tests.sh                          ...across 12 copies
 #   JOBS=1 ./run_tests.sh                           ...one after another
@@ -40,13 +47,16 @@
 # Set GODOT_BIN if Godot isn't at C:\Godot\godot_console.exe, and GODOT_ARGS
 # for anything more to pass Godot (CI passes --audio-driver Dummy).
 
-# --fast and --changed are ours, not gdUnit's, so they come off the arguments.
+# --fast, --changed and --list are ours, not gdUnit's, so they come off the
+# arguments.
 fast=0
 changed=0
+list=0
 while :; do
     case "${1:-}" in
         --fast) fast=1; shift ;;
         --changed) changed=1; shift ;;
+        --list) changed=1; list=1; shift ;;
         *) break ;;
     esac
 done
@@ -85,57 +95,166 @@ fi
 
 # ---- --changed: work out which suites a change could have affected.
 #
-# Nothing here is hand-maintained, so nothing can go stale: a changed script
+# Nothing here is hand-maintained, so nothing can go stale. A changed script
 # brings in the suite that mirrors its path (scripts/player.gd ->
 # tests/scripts/player_test.gd), plus every suite that names it by path or
-# uses its class_name. Anything that can't be mapped that way -- a scene,
-# data, a .dlg, the test base, project.godot, an addon -- means the whole
-# suite runs. Guessing wrong in the other direction hides a break, so the
-# only safe default is everything.
-pick_changed_suites() {
-    local base files file mirror name
-    base=$(git merge-base HEAD origin/main 2> /dev/null)
-    if [ -z "$base" ]; then
-        echo "No origin/main to compare with, so running every test." >&2
+# uses its class_name.
+#
+# A changed scene, resource, .dlg, shader or placeholder asset is followed
+# back to whatever loads it: the files that name it, then the files that name
+# those, until nothing new turns up (a prop reaches the island scene it
+# stands in, and so the suites that walk the island). A data file is also
+# looked for by its bare id (talk = &"fern"), and code or a suite that names
+# its folder counts too, since that is how the sweeps read everything.
+#
+# Anything that can't be mapped -- the test base, project.godot, an addon, a
+# tool, or a change nothing names -- means the whole suite runs. This is for
+# iterating: it can miss things, so run the whole suite before pushing.
+
+# Where a file that loads content can be.
+loaders=(scenes data scripts ui shaders assets/placeholder tests)
+
+# The files among the loaders naming any line of the file $1.
+naming() {
+    [ -s "$1" ] && git grep --untracked -lF -f "$1" -- "${loaders[@]}"
+}
+
+# The suites that mirror the script $1, or name it by path or class_name,
+# directly or through a test helper that uses it.
+script_suites() {
+    local mirror="tests/${1%.gd}_test.gd" name each
+    [ -f "$mirror" ] && echo "$mirror"
+    [ -f "$1" ] || return 0
+    git grep --untracked -lF "res://$1" -- 'tests/*_test.gd'
+    name=$(sed -n 's/^class_name \([A-Za-z0-9_]*\).*/\1/p' "$1" | head -1)
+    [ -z "$name" ] && return 0
+    for each in $(git grep --untracked -lw -e "$name" -- 'tests/*.gd'); do
+        case "$each" in
+            "$1" | tests/game_test_suite.gd) ;;
+            *_test.gd) echo "$each" ;;
+            *) script_suites "$each" ;;
+        esac
+    done
+    return 0
+}
+
+# The suites reaching the content files given. Fails if they can't be told.
+content_suites() {
+    local file dir stem hit exact round=1 helpers
+    local -A seen=()
+    local next=reports/next.txt names=reports/names.txt
+    local folders=reports/folders.txt all=reports/all_names.txt
+    : > "$next"; : > "$folders"
+    for file in "$@"; do
+        seen[$file]=1
+        : > "$names"
+        : > reports/own_folders.txt
+        echo "res://$file" >> "$names"
+        case "$file" in
+            data/*) stem="${file##*/}"; echo "\"${stem%.*}\"" >> "$names" ;;
+        esac
+        # "res://data/dialogue", ".../" and ".../%s.dlg", up to the top folder.
+        dir="$file"
+        while [[ $dir == */* ]]; do
+            dir="${dir%/*}"
+            printf '"res://%s"\n"res://%s/"\n"res://%s/%%\n' "$dir" "$dir" "$dir" \
+                >> reports/own_folders.txt
+        done
+        if [ -z "$(naming "$names"; naming reports/own_folders.txt)" ]; then
+            echo "Nothing names $file or its folders." >&2
+            return 1
+        fi
+        cat "$names" >> "$next"
+        cat reports/own_folders.txt >> "$folders"
+    done
+    : > "$all"
+    while [ -s "$next" ]; do
+        mv "$next" "$names"
+        : > "$next"
+        cat "$names" >> "$all"
+        # "exact" hits name the file itself; folder hits only its folder.
+        for hit in $(naming "$names" | sed 's/^/1:/') \
+                $([ $round = 1 ] && naming "$folders" | sed 's/^/0:/'); do
+            exact="${hit%%:*}"
+            hit="${hit#*:}"
+            [ -n "${seen[$hit]:-}" ] && continue
+            seen[$hit]=1
+            case "$hit" in
+                tests/*_test.gd) echo "$hit" ;;
+                tests/game_test_suite.gd) ;; # Its helpers, below.
+                *.gd)
+                    if grep -qF "res://$hit" project.godot; then
+                        echo "An autoload, $hit, loads it." >&2
+                        return 1
+                    fi
+                    script_suites "$hit"
+                    # A script that preloads it: follow where that script hangs.
+                    # One that only names its folder is a sweep: stop there.
+                    [ "$exact" = 1 ] && echo "res://$hit" >> "$next"
+                    ;;
+                *) echo "res://$hit" >> "$next" ;;
+            esac
+        done
+        round=2
+    done
+    # A suite that walks the whole project itself reads every file in it.
+    git grep --untracked --all-match -lF -e '"res://"' -e DirAccess -- 'tests/*_test.gd'
+    if grep -v '^run/main_scene=' project.godot | grep -qF -f "$all"; then
+        echo "project.godot loads it." >&2
         return 1
     fi
-    files=$( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } \
-        | sort -u )
+    # The test base's own helpers load scenes: take the suites calling those.
+    helpers=$(awk '
+        NR == FNR { wanted[$0] = 1; next }
+        /^(static )?func / { name = $0; sub(/^(static )?func /, "", name); sub(/\(.*/, "", name) }
+        { for (each in wanted) if (index($0, each)) print name }
+    ' "$all" tests/game_test_suite.gd | sort -u | paste -sd'|' -)
+    [ -n "$helpers" ] && git grep --untracked -lE "(^|[^a-z_])($helpers)\(" -- 'tests/*_test.gd'
+    return 0
+}
+
+pick_changed_suites() {
+    local base files file found content=()
+    if [ -n "${CHANGED_FILES:-}" ]; then
+        files=$(tr ' ' '\n' <<< "$CHANGED_FILES" | sort -u)
+    else
+        base=$(git merge-base HEAD "${CHANGED_BASE:-origin/main}" 2> /dev/null)
+        if [ -z "$base" ]; then
+            echo "No ${CHANGED_BASE:-origin/main} to compare with, so running every test." >&2
+            return 1
+        fi
+        files=$( { git diff --name-only --no-renames "$base"
+            git ls-files --others --exclude-standard; } | sort -u )
+    fi
     : > reports/changed_suites.txt
     while IFS= read -r file; do
+        # A sidecar stands for the file it belongs to.
+        file="${file%.uid}"
+        file="${file%.import}"
         [ -z "$file" ] && continue
         case "$file" in
             tests/*_test.gd)
                 [ -f "$file" ] && echo "$file" >> reports/changed_suites.txt
                 ;;
             scripts/*.gd | ui/*.gd)
-                found_before=$(wc -l < reports/changed_suites.txt)
-                mirror="tests/${file%.gd}_test.gd"
-                [ -f "$mirror" ] && echo "$mirror" >> reports/changed_suites.txt
-                if [ -f "$file" ]; then
-                    grep -rlF "res://$file" tests --include="*_test.gd" 2> /dev/null \
-                        >> reports/changed_suites.txt
-                    name=$(sed -n 's/^class_name \([A-Za-z0-9_]*\).*/\1/p' "$file" | head -1)
-                    if [ -n "$name" ]; then
-                        grep -rlw -e "$name" tests --include="*_test.gd" 2> /dev/null \
-                            >> reports/changed_suites.txt
-                    fi
-                fi
+                found=$(script_suites "$file")
                 # A script no suite mentions is not an untested script: it may
                 # be reached through a scene, like scripts/intro/waking_set.gd,
                 # which has no class_name and no suite of its own but hangs on
                 # waking_set.tscn inside ship.tscn and is walked through by
-                # tests/scripts/story/opening_test.gd. Searching test text
-                # can't see that, so this runs everything rather than claim
-                # the change is covered by nothing.
-                if [ "$(wc -l < reports/changed_suites.txt)" -eq "$found_before" ]; then
+                # tests/scripts/story/opening_test.gd.
+                if [ -z "$found" ]; then
                     echo "No suite mentions $file, which may still be reached" \
                         "through a scene, so running every test." >&2
                     return 1
                 fi
+                echo "$found" >> reports/changed_suites.txt
                 ;;
             docs/* | *.md | .github/*)
                 # Nothing under tests or scripts reads these.
+                ;;
+            scenes/* | data/* | shaders/* | assets/* | ui/*)
+                content+=("$file")
                 ;;
             *)
                 echo "$file can't be mapped to suites, so running every test." >&2
@@ -143,6 +262,13 @@ pick_changed_suites() {
                 ;;
         esac
     done <<< "$files"
+    if [ ${#content[@]} -gt 0 ]; then
+        if ! found=$(content_suites "${content[@]}") || [ -z "$found" ]; then
+            echo "Can't tell which suites load ${content[*]}, so running every test." >&2
+            return 1
+        fi
+        echo "$found" >> reports/changed_suites.txt
+    fi
     sort -u -o reports/changed_suites.txt reports/changed_suites.txt
     return 0
 }
@@ -151,6 +277,10 @@ if [ "$changed" = "1" ]; then
     mkdir -p reports
     if pick_changed_suites; then
         picked=$(wc -l < reports/changed_suites.txt | tr -d ' ')
+        if [ "$list" = "1" ]; then
+            cat reports/changed_suites.txt
+            exit 0
+        fi
         if [ "$picked" -eq 0 ]; then
             # Only docs changed: nothing under tests or scripts reads those,
             # which is why this is the one case that can safely run nothing.
@@ -161,6 +291,10 @@ if [ "$changed" = "1" ]; then
         echo "They are listed in reports/changed_suites.txt."
     else
         changed=0
+        if [ "$list" = "1" ]; then
+            echo "EVERYTHING"
+            exit 0
+        fi
     fi
 fi
 

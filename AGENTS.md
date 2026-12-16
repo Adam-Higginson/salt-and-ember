@@ -64,12 +64,17 @@ The full flow (branch, PR, Codex, merge, board commands) is in `.claude/skills/p
 - **Enforced:** it's a separate clone, pushing from it to the public game repo is disabled, and `studio` sends checkpoints only to a private repository of the user's. **Everything else is only this rule.**
 - Publishing their work is in `.claude/skills/pr-flow/SKILL.md`. Before a task changes a scene, check the workspace for unpublished changes to it and agree the order with the user.
 
+## Two loops
+Keep them apart (#598).
+- **Creative loop** (edit, play, observe, evaluate, refine): props, cameras, light, dialogue, staging, tuning. Try as many versions as you like and **don't run the test suite between them**. Check with `tools/verify.sh`: it boots the game and runs the story checker, `--render <scene>` photographs a scene, `--play <suite>` plays one scenario. For test evidence part-way, `./run_tests.sh --changed`.
+- **Integration loop** (validate, regression test, review, merge), for what you're keeping: the full `./run_tests.sh` before you push, CI on the PR, Codex on code PRs, merge on the user's word. Don't repeat a full run on a revision that has already passed one (a later change to documentation alone doesn't need another).
+
 ## Workflow
-- After each change, run the project headless to catch script errors:
+- After each change, run the project headless to catch script errors (`tools/verify.sh` does this and more):
   `C:\Godot\godot_console.exe --headless --path . --quit-after 300`
 - Commit after each working step with a clear message.
 - Ask before adding plugins or changing project settings.
-- Add or update gdUnit4 tests for gameplay logic in every task (see Testing).
+- **A test when a rule changes, none when only content changes** (see Testing).
 - After every change, tell the user:
   - **What changed:** the files and behaviour, in plain terms.
   - **How to test it manually:** numbered steps in the game or editor (e.g. "Press F5, walk into a wall, you should stop"), what they should see, and anything not testable yet.
@@ -85,12 +90,14 @@ The coding agent writes the code, all of it: nothing is left as an exercise. The
 `docs/working-in-the-editor.md` is the user's guide to building in the editor: landscape, cutscenes, quests, triggers, beats and the checker, with a first exercise. Every PR that changes an editor tool updates its section of the guide in the same PR, and its "Known limits" list. Read only the section you need.
 
 ## Testing
+- **Test rules, not content.** Add or update a gdUnit4 test when gameplay logic or a rule changes. Moving, relighting, restaging or rewording needs no new test. Never write a test that enumerates authored content (item lists, node paths, exact lines, counts of placed things). Whether you can walk somewhere, or something is buried, is a rule.
 - Unit tests use the gdUnit4 plugin (`addons/gdUnit4`, v6.2.1). Don't edit files in `addons/`.
 - Tests live in `tests/`, mirroring the script path: `scripts/player.gd` → `tests/scripts/player_test.gd`. Each suite `extends GameTestSuite` and has typed `func test_<behaviour>() -> void` cases.
+- A suite that walks the home island calls `hold_islanders_still(world)` once the scene is running, so nobody's random round wanders into it. Islanders on the move are `islander_test.gd`'s job, on a seeded clock.
 - Test gameplay logic directly (storage, arms, money, recipes, the clock). Use `scene_runner(...)` with the `GameTestSuite` helpers for behaviour that needs a running scene. Don't test visuals.
 - Suites extend `GameTestSuite` (`tests/game_test_suite.gd`), not `GdUnitTestSuite` directly. Use its helpers: `physics_ticks(runner, n)` to wait, `walk(runner, action, ticks)` to move the player, `place_player(runner, pos)` to position it. Add new shared helpers there rather than copying them between suites.
 - When a test waits for movement or physics (areas, collisions), wait on physics ticks (`physics_ticks`), never `simulate_frames`. Rendered frames vary with machine speed, so frame-based waits can pass locally and fail in CI.
-- Run all tests from the command line (Git Bash): `./run_tests.sh` (about three and a half minutes with the machine to itself; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. While working, `./run_tests.sh --fast` leaves out the slowest suites (about 32% quicker) and `./run_tests.sh --changed` runs only the suites your changes could affect (falling back to everything whenever it cannot tell, including a script no suite mentions); always run the whole suite before pushing. Never run `-a res://tests` for the whole suite (over twenty minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
+- Run all tests from the command line (Git Bash): `./run_tests.sh` (about three and a half minutes with the machine to itself; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. While working, `./run_tests.sh --fast` leaves out the slowest suites (about 32% quicker) and `./run_tests.sh --changed` runs only the suites your changes could affect: for a scene, resource or `.dlg` it follows what loads it, and it falls back to everything whenever it cannot tell (`--list` shows the choice without running it). Neither replaces the whole suite before pushing. Never run `-a res://tests` for the whole suite (over twenty minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
 - CI (`.github/workflows/tests.yml`) runs the tests on every PR and on pushes to `main`. A PR is only ready for review when the tests pass both locally and in CI. If CI fails with "Godot hung", read the backtrace it prints before re-running (details in `.claude/rules/testing-details.md`).
 
 ## Seeing the game

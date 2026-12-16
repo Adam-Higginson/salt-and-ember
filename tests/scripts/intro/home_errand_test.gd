@@ -29,6 +29,7 @@ func before_test() -> void:
 	errand.call_delay = 0.05
 	auto_free(root)
 	_runner = scene_runner(root)
+	hold_islanders_still(root)
 	_world = root
 	_walk = root.get_node(^"Walk") as HomeWalk
 	_errand = errand
