@@ -166,12 +166,12 @@ func restart_asked() -> void:
 
 
 ## Answers a restart: what was read again, and what may be old.
-func restarted() -> void:
+func restarted(refused: bool = false) -> void:
 	_restarting = false
 	var stale: PackedStringArray = PackedStringArray()
 	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
 		_find_newer(folder, _began, stale)
-	var restarted: bool = hub == null or hub.scene_changed
+	var restarted: bool = not refused and (hub == null or hub.scene_changed)
 	var old: Array = [] if hub == null else Array(hub.stale_files)
 	send.call(LinkMessages.RESTART, [{"restarted": restarted,
 			"refreshed": restarted and old.is_empty() and stale.is_empty(), "stale_files": old,

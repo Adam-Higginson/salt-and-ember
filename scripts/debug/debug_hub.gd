@@ -223,6 +223,8 @@ func restart_beat() -> bool:
 		log.add("beat", "no beat to restart (F3 to pick one)")
 		if link != null:
 			link.report("No moment to restart yet: start one first.")
+			# Answered all the same: whoever asked is waiting.
+			link.restarted(true)
 		return false
 	if link != null:
 		# As a game just started: the conversations may have been saved since.
@@ -748,9 +750,12 @@ static func _read_again(path: String, seen: Dictionary[String, bool], errors: Lo
 ## [param since] and is loaded, so whatever holds it from before shows the new
 ## one. Art has to have been imported first: a changed source that hasn't been
 ## goes in [param stale], loaded or not, as anything asking would get the old.
-static func read_changed(folders: Array[String], since: int, stale: Array[String]) -> void:
+static func read_changed(folders: Array[String], since: int, stale: Array[String],
+		shaders: String = SHADERS) -> void:
 	var errors: LoadErrors = LoadErrors.new()
 	OS.add_logger(errors)
+	# Includes first: a changed shader may call what its include has only just gained.
+	_read_includes(shaders, errors, stale)
 	for folder: String in folders:
 		_read_changed_in(folder, since, errors, stale)
 	OS.remove_logger(errors)
@@ -806,7 +811,7 @@ static func _read_includes(folder: String, errors: LoadErrors, stale: Array[Stri
 		# Godot logs a false error as it loads this, so go by what was read.
 		include = ResourceLoader.load(path, "",
 				ResourceLoader.CACHE_MODE_REPLACE) as ShaderInclude
-		if include == null or include.code != text:
+		if (include == null or include.code != text) and not stale.has(path):
 			stale.append(path)
 	if changed:
 		for path: String in held:

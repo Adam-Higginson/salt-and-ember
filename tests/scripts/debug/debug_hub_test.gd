@@ -358,6 +358,24 @@ func test_a_changed_file_held_by_name_shows_its_new_contents() -> void:
 	DirAccess.remove_absolute(folder)
 
 
+func test_a_restart_with_no_moment_is_still_answered() -> void:
+	var hub: StubHub = _hub()
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	var replies: Array[Dictionary] = []
+	link.send = func(message: String, data: Array) -> void:
+		if message == LinkMessages.RESTART:
+			replies.append(data[0])
+	link.hub = hub
+	hub.link = link
+
+	hub.restart_beat()
+
+	assert_int(replies.size()).is_equal(1)
+	assert_bool(replies[0]["restarted"]).is_false()
+	assert_bool(replies[0]["refreshed"]).is_false()
+	hub.link = null
+
+
 func test_art_changed_and_not_imported_is_named() -> void:
 	var folder: String = _content_folder()
 	var art: String = folder.path_join("picture.png")
