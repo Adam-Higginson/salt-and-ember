@@ -180,6 +180,11 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 
 
 func _request(path: String, index: int, count: int) -> PackedScene:
+	# A worker thread finishes when the disk lets it, so the loading screen
+	# would last a different number of frames each run (#599).
+	if Seeding.is_on():
+		await get_tree().process_frame
+		return load(path) as PackedScene
 	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
 		return null
 	_pending = path

@@ -31,12 +31,14 @@ const BLIP_SECONDS: float = 0.045
 ## The pitch blips are playing at: the speaker's [member Person.voice_pitch].
 var voice_pitch: float = 1.0
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _letters: int = 0
 var _blip: AudioStreamPlayer = null
 var _click: AudioStreamPlayer = null
 
 
 func _ready() -> void:
+	Seeding.apply(_rng, self, &"dialogue_sounds")
 	_blip = AudioStreamPlayer.new()
 	_click = AudioStreamPlayer.new()
 	_blip.stream = make_blip()
@@ -68,7 +70,7 @@ func on_letter(letter: String) -> bool:
 		return false
 	if _blip == null:
 		return true
-	_blip.pitch_scale = maxf(voice_pitch * randf_range(1.0 - pitch_wander, 1.0 + pitch_wander),
+	_blip.pitch_scale = maxf(voice_pitch * _rng.randf_range(1.0 - pitch_wander, 1.0 + pitch_wander),
 			0.05)
 	_blip.play()
 	return true

@@ -26,6 +26,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# It has no place in the tree yet in _init, so the seed is set here.
+	if Seeding.is_on():
+		_noise.seed = Seeding.seed_for(self, &"flicker")
 	light_energy = energy_at(0.0)
 
 

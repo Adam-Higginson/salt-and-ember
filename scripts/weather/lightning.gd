@@ -45,7 +45,7 @@ func _ready() -> void:
 	if storm_seed != 0:
 		_rng.seed = storm_seed
 	else:
-		_rng.randomize()
+		Seeding.apply(_rng, self, &"lightning")
 	_until_next = _rng.randf_range(min_gap, max_gap)
 
 

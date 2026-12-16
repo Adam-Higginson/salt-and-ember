@@ -1,0 +1,82 @@
+# Playing it twice (#599)
+
+For reproducing a bug: run the same situation twice, the same way, and see
+where two runs part company.
+
+## The seed
+
+`--repro-seed=<n>` after the lone `--` turns reproducibility mode on
+(`Seeding`, `scripts/replay/seeding.gd`). It is off unless asked for, and
+ordinary play stays as random as ever. While it is on:
+
+- Each thing that rolls dice gets its own seed, from the master seed, a site
+  name and the node's place in the tree. A seed set by hand in the inspector
+  still wins.
+- The global generator (`randf()` and friends, and the engine's particle seeds)
+  is seeded from the master seed. It is one stream shared by all of them, so
+  code that must not be shifted by a new particle burst needs its own seed.
+- Clocks that read the machine's time count physics ticks instead.
+- The opening loads scenes on the main thread, so the loading screen lasts the
+  same number of frames.
+
+**Adding something random?** `RandomNumberGenerator.new()` is already random
+when it is made, so it needs seeding too, even if you never call `randomize()`:
+`Seeding.apply(_rng, self, &"my_site")` in `_ready`.
+
+Only debug builds read the argument.
+
+## Comparing what happened
+
+`tools/replay/trace.tscn` plays a scene with scripted input and writes one line
+of JSON per physics tick: positions, velocities, what the player is touching,
+what is being said and carried, and the story's flags. It also compares two
+such files and prints the first tick that differs, with what differs. It runs
+headless:
+
+```bash
+G="C:/Godot/godot_console.exe --headless --path . --fixed-fps 60 res://tools/replay/trace.tscn --"
+$G --repro-seed=7 --scene res://scenes/prototype/intro/home_waters.tscn \
+   --beat res://data/beats/home_ashore.tres --ticks 3600 \
+   --input "move_down:200-600,interact:640-642" --out C:/path/a.jsonl
+# ...again with --out C:/path/b.jsonl, then:
+$G --compare C:/path/a.jsonl C:/path/b.jsonl
+```
+
+`--input` holds an action from one tick to another. Keep `--fixed-fps 60`:
+without it the number of frames between two ticks is up to the machine.
+
+## Comparing what was drawn
+
+`--write-movie out/f.png --fixed-fps 60` saves every frame; compare the files'
+checksums. Don't pass `--headless`, which draws nothing.
+
+## What has been shown, and what hasn't
+
+Measured on one Windows PC with one build of Godot 4.7.2, 16 December 2026,
+seed 7. Nothing here is a promise about another machine, GPU or engine build.
+
+| What | Result |
+|---|---|
+| `sea.tscn`, 120 frames, 3 runs | every frame identical (6 of 120 without a seed) |
+| `boot.tscn` to the menu, 600 frames, 3 runs | every frame identical |
+| `sea.tscn`, 600 frames, 3 runs | 585 and 589 identical: the rest differ by 1/255 in one corner of the sea, cause not found. The state matched for 600 ticks, but the trace doesn't record splashes or particles |
+| Home island: walking, talking, bumping, a jump, six islanders walking, 3,600 ticks, 5 runs | state identical on every tick |
+
+- **Physics** is Jolt, which its authors don't promise to be deterministic.
+  These runs repeated; a scene with many loose bodies might not.
+- **Music-timed cutscenes** (`@sync`) read the audio's position. With
+  `--write-movie` that follows the frames; in a headless or ordinary run it
+  follows the sound card, so expect those cutscenes to differ. *Not tested.*
+- **The mouse.** In a run with a window, moving the real mouse over it should
+  turn the camera. Headless runs can't be disturbed. *Not tested.*
+- **Saved games** are part of the starting state: the menu offers Continue if
+  there is one, and playing can write one.
+- A scripted press is an `InputEventAction`. The things that wait for "any
+  button" (`@wait_for any`) listen only for real keys and buttons, so it
+  doesn't move them on.
+
+## Filming
+
+`film.gd`'s `--at` and `--skip-at` are game seconds. In a real-time run that is
+a little behind the wall clock (about 1.5 s on the opening film, the time lost
+while it loads), though cuts still land on the same places in the music.

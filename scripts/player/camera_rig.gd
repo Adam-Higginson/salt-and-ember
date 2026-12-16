@@ -186,6 +186,8 @@ var _last_shot: Node3D
 var _blend: float = 0.0
 ## How far the camera is being shaken, in metres, fading away.
 var _shake: float = 0.0
+## Picks which way each jolt of a shake goes.
+var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The eased lift in radians, see [member lift].
 var _lift: float = 0.0
 ## The meshes that are faded (the player's or a person's), by instance id,
@@ -218,6 +220,7 @@ func _ready() -> void:
 	_follow_target()
 	_place_camera()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Seeding.apply(_shake_rng, self, &"camera_shake")
 
 
 func _notification(what: int) -> void:
@@ -716,6 +719,7 @@ func _forget_freed_zones() -> void:
 func _apply_shake(delta: float) -> void:
 	if _shake <= 0.0:
 		return
-	var jolt: Vector3 = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake
+	var jolt: Vector3 = Vector3(_shake_rng.randf_range(-1.0, 1.0),
+			_shake_rng.randf_range(-1.0, 1.0), 0.0) * _shake
 	_camera.global_position += _camera.global_basis * jolt
 	_shake = maxf(_shake - delta / SHAKE_FADE_SECONDS_PER_METRE, 0.0)

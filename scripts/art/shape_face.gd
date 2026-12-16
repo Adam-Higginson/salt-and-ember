@@ -90,6 +90,12 @@ func _init() -> void:
 		weights[mood] = 0.0
 
 
+func _ready() -> void:
+	# An authored seed wins.
+	if Seeding.is_on() and chance_seed == 0:
+		_chance.seed = Seeding.seed_for(self, &"shape_face")
+
+
 ## Each neighbour starts at a different point in their first blink and glance.
 func quiet_rest(identity: int) -> void:
 	chance_seed = identity

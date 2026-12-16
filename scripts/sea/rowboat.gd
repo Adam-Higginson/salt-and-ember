@@ -85,6 +85,7 @@ var velocity: Vector2 = Vector2.ZERO
 ## Which way the bow points: radians about Y, 0 facing -Z.
 var heading: float = 0.0
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _turn_rate: float = 0.0
 ## Seconds into the stroke, from the catch. Resting, it's the stroke's rest.
 var _stroke_time: float = 0.0
@@ -104,6 +105,7 @@ var _oar_dip: float = 0.0
 
 func _ready() -> void:
 	heading = rotation.y
+	Seeding.apply(_rng, self, &"rowboat")
 	_stroke_time = stroke.rest
 	_pose_oars()
 	blade_in.connect(_on_blade_in)
@@ -296,7 +298,7 @@ func _on_blade_in() -> void:
 			_catch_player.volume_db = -8.0
 			add_child(_catch_player)
 		_catch_player.stream = catch_sound
-		_catch_player.pitch_scale = catch_pitch * randf_range(0.9, 1.1)
+		_catch_player.pitch_scale = catch_pitch * _rng.randf_range(0.9, 1.1)
 		_catch_player.play()
 
 

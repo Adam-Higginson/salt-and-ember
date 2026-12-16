@@ -22,7 +22,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	_rng.randomize()
+	Seeding.apply(_rng, self, &"bow_spray")
 	one_shot = true
 	emitting = false
 	local_coords = false

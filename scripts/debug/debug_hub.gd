@@ -83,6 +83,9 @@ var _console_line: LineEdit = null
 
 
 func _init() -> void:
+	# Before the main scene is made, so its first roll is already seeded (#599).
+	if OS.is_debug_build():
+		Seeding.begin_from_args(OS.get_cmdline_user_args())
 	# Before the main scene loads, so problems while it loads are sent too.
 	if OS.is_debug_build() and not Engine.is_editor_hint() and _link_wanted():
 		WorkspaceLink.collect_problems()

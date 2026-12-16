@@ -35,6 +35,8 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	if Seeding.is_on():
+		line = FishingLine.new(Seeding.seed_for(self, &"fishing"))
 	_ship = _find_ship()
 	_reach.interacted.connect(_on_interacted)
 	_reach.describe_interact = func(_player: Player3D) -> String: return prompt()

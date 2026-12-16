@@ -25,6 +25,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# It has no place in the tree yet in _init, so the seed is set here.
+	if Seeding.is_on():
+		_noise.seed = Seeding.seed_for(self, &"candle_flame")
 	_shape_to(0.0)
 
 
