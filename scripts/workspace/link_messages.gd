@@ -40,7 +40,7 @@ extends RefCounted
 ## - [constant CAMERA] [code]{shot, position, rotation, fov}[/code]: move a
 ##   shot's camera while it runs (leave the values out to read them). Nothing is
 ##   written to any file.
-## The game answers a shot with [constant SHOT] [code]{section, music, ms}[/code]
+## The game answers a shot with [constant SHOT] [code]{section, music, ms, untimed}[/code]
 ## (or [code]{section, error}[/code])
 ## and a camera with [constant CAMERA] [code]{shot, position, rotation, fov,
 ## node}[/code].

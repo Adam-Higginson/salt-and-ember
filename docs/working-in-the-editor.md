@@ -702,14 +702,14 @@ quit
 - **Work from "Home: the New Game film".** The older "opening cinematic (draft)" beat stands you ashore first, and shows different ships and a stray call from your twin.
 - **A jump or a replay** reads the `.dlg` again, so save a change to it and replay. A changed scene, script or clip needs a new launch.
 - **A camera move is not saved.** Put the values you like in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, in that clip's keys.
-- **Saves are safe.** A run started this way, or from the editor, writes to a copy of your save, taken as it starts. Your own `voyage.save` is never written.
+- **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your save, taken just then (the output says so): from there on your own `voyage.save` isn't written. A run you only play saves as usual.
 
 What a jump doesn't put back exactly:
 
-- Waves, wind, clouds, grass, hanging lanterns, birds and blinks are wherever they happen to be, as they are each time you play the game. So boats ride a different part of the swell.
+- Waves, wind, clouds, grass, hanging lanterns, birds and blinks are wherever they happen to be, as they are each time you play the game. So boats ride a different part of the swell. Someone who has walked may be at a different point of their standing loop.
 - After a jump backwards, something a later shot moved (the bell's striker, say) stays where it was left until that shot comes round again.
 - Once the film has ended and you're walking, a jump is refused: `restart` first.
-- Where the film waits for your reply (at the end), that time isn't counted: after a jump past it, the music, far ships and balloons are where a quick reply would have them.
+- The music, far ships and balloons are placed by adding up the script's `@wait`s and `@sync`s. That is right just after a `@sync`, and behind play after anything that holds the script without saying how long: a walk, a line waiting to be read. Past the last `@sync` (from `bench` on, in the opening film) it is behind by all of those; the jump's answer lists them under `untimed`.
 - A jump goes to the start of a section, not to a time within one.
 
 ### Music and sound
@@ -868,7 +868,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
-- **Saving in a run from the editor** (F5, F6 or a panel's play button) goes to `voyage.save.preview`, a copy made as the game starts, so nothing you do while testing reaches your own voyage. Sleep or land, close the game and run it again, and you are back where your real save is. A build you export saves as usual.
+- **Saving in a run from the editor:** a run you only play (F5, F6, a panel's play button) saves to your own `voyage.save`, as a build does. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F7, F8, or a jump, hold or camera command) it saves to `voyage.save.preview`, a copy made just then. Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration.
 
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.

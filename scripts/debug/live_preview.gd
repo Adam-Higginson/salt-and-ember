@@ -49,10 +49,12 @@ static func protect_saves() -> void:
 	elif FileAccess.file_exists(copy):
 		DirAccess.remove_absolute(copy)
 	SaveGame.path = copy
+	print("Previewing: from here on this run saves to %s, not your voyage." % copy.get_file())
 
 
 ## Acts on one of the link's messages for a film.
 func handle(message: String, said: Dictionary) -> void:
+	protect_saves()
 	match message:
 		LinkMessages.REPLAY_SHOT:
 			var talk: Conversation = Conversation.find(self)
@@ -133,7 +135,11 @@ func _jump(section: StringName) -> void:
 		(actors as ActorCues).settle_poses(timeline.poses)
 	await get_tree().physics_frame
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
-	_send(LinkMessages.SHOT, {"section": String(section), "music": timeline.music_time, "ms": ms})
+	var answer: Dictionary = {"section": String(section), "music": timeline.music_time, "ms": ms}
+	# What the music and the drift are behind real play by, if anything.
+	if not timeline.untimed.is_empty():
+		answer["untimed"] = Array(timeline.untimed)
+	_send(LinkMessages.SHOT, answer)
 	if was_held:
 		_hold(true)
 

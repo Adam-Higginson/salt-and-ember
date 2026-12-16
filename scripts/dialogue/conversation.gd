@@ -84,6 +84,7 @@ var _stop_skip_at: StringName = &""
 var _flags_at_start: Dictionary = {}
 var _rewinding: bool = false
 var _rewound: bool = false
+var _replaying: bool = false
 ## How long the skip button has been held, in seconds.
 var _skip_held: float = 0.0
 ## The holds that are open, and which node asked for each (its instance id,
@@ -469,7 +470,10 @@ func replay() -> bool:
 	var speaker: Crewmate = _last_speaker if is_instance_valid(_last_speaker) else null
 	stop()
 	replaying.emit(tree.id, from)
-	return _start(tree, _last_player, speaker, from, _last_was_cutscene)
+	_replaying = true
+	var started_again: bool = _start(tree, _last_player, speaker, from, _last_was_cutscene)
+	_replaying = false
+	return started_again
 
 
 func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: StringName,
@@ -492,7 +496,9 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	_last_was_cutscene = cutscene
 	_stop_skip_at = &""
 	_rewound = _rewinding
-	if cutscene and not _rewinding:
+	# A replay or a rewind starts a film already under way: how it found the
+	# story and the drifting scenery stands.
+	if cutscene and not _rewinding and not _replaying:
 		_flags_at_start = Game.dialogue.to_dict()
 		get_tree().call_group(FarShip.DRIFTING, &"note_film_start")
 	if is_instance_valid(player):

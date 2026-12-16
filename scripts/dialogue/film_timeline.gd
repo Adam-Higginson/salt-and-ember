@@ -6,9 +6,22 @@ extends RefCounted
 ## running are put back where the film would have them.
 ##
 ## Only what the script says is counted: [code]@wait[/code],
-## [code]@sync[/code] and the music. A cue that holds the script for as long as
-## something takes ([code]@play[/code]) isn't timed, though the next
-## [code]@sync[/code] sets the clock right again.
+## [code]@sync[/code] and the music. So the clock is right where a
+## [code]@sync[/code] has just set it, and short after anything that holds the
+## script for as long as it takes (a walk, a line waiting to be read):
+## [member untimed] names what.
+
+## The cues that hold the script for a time the script doesn't say.
+const UNTIMED: Array[StringName] = [&"walk", &"play", &"wait_for", &"fade", &"title",
+		&"title_drop", &"read", &"open", &"hold_up", &"who_are_you"]
+## The cues that don't hold it. With [constant UNTIMED], [code]wait[/code] and
+## [code]sync[/code] this is every cue there is; a test says so, so that a new
+## one can't put the clock out unnoticed.
+const UNHELD: Array[StringName] = [&"shot", &"place", &"face", &"hide", &"show", &"home",
+		&"go", &"send", &"anim", &"mood", &"gaze", &"watch", &"blink", &"stage", &"start",
+		&"queue", &"say", &"say_in", &"sound", &"music", &"muffle", &"hush", &"grave",
+		&"lightning", &"rain", &"travel", &"clear", &"leaping_fish", &"look",
+		&"continue_voyage", &"put_away", &"give", &"pay", &"quest", &"break", &"evening"]
 
 ## Whether the script gets to the section.
 var found: bool = false
@@ -24,6 +37,9 @@ var clips: Dictionary[StringName, float] = {}
 ## Each actor still in a pose an [code]@anim[/code] put them in, with the seconds
 ## since.
 var poses: Dictionary[StringName, float] = {}
+## What has held the script for an uncounted time since the music last set the
+## clock.
+var untimed: PackedStringArray = PackedStringArray()
 
 var _music_from: float = 0.0
 
@@ -54,8 +70,10 @@ static func read(tree: DialogueTree, section: StringName, flags: Dictionary) -> 
 			elif runner.choices.size() > 1:
 				break
 			elif runner.is_choosing():
+				timeline._leave_out("a reply's wait")
 				runner.choose(0)
 			else:
+				timeline._leave_out("a line's wait to be read")
 				runner.advance()
 	if timeline.music != &"":
 		timeline.music_time = timeline.clock - timeline._music_from
@@ -66,7 +84,14 @@ static func read(tree: DialogueTree, section: StringName, flags: Dictionary) -> 
 	return timeline
 
 
+func _leave_out(what: String) -> void:
+	if not untimed.has(what):
+		untimed.append(what)
+
+
 func _pass(cue_name: StringName, args: PackedStringArray) -> void:
+	if UNTIMED.has(cue_name):
+		_leave_out("@%s" % cue_name)
 	match cue_name:
 		&"wait":
 			clock += args[0].to_float()
@@ -80,6 +105,7 @@ func _pass(cue_name: StringName, args: PackedStringArray) -> void:
 		&"sync":
 			if music != &"":
 				clock = maxf(clock, _music_from + args[0].to_float())
+				untimed.clear()
 			elif args.size() > 1:
 				clock += args[1].to_float()
 		&"start", &"play", &"queue":

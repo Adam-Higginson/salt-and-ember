@@ -138,7 +138,29 @@ func test_a_note_for_the_scene_being_loaded_sets_it_up() -> void:
 	assert_str(hub.pending_scene).is_equal(DebugHub.scene_path(preset.scene))
 	assert_object(hub.last_beat).is_same(preset)
 	assert_bool(FileAccess.file_exists(_note)).is_false()
+	# No link in this run: nothing is moved aside.
+	assert_str(SaveGame.path).is_equal(test_save)
 	hub.pending = null
+
+
+func test_a_moment_asked_for_with_the_link_open_saves_to_a_copy() -> void:
+	var hub: StubHub = _hub()
+	hub.link = auto_free(WorkspaceLink.new())
+	var preset: BeatPreset = BeatLibrary.find(&"home_stew")
+	var main: Node = Node.new()
+	main.scene_file_path = DebugHub.scene_path(preset.scene)
+	get_tree().root.add_child(main)
+	var before: Node = get_tree().current_scene
+	get_tree().current_scene = main
+	LaunchRequest.make(&"home_stew").write(_note)
+
+	var taken: bool = hub.take_launch_request(_note, true)
+
+	get_tree().current_scene = before
+	main.free()
+	hub.pending = null
+	assert_bool(taken).is_true()
+	assert_str(SaveGame.path).is_not_equal(test_save)
 
 
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:

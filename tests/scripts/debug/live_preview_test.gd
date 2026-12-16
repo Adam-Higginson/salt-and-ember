@@ -52,12 +52,52 @@ func test_a_preview_cannot_touch_the_real_save() -> void:
 	assert_str(FileAccess.get_file_as_string(test_save)).is_equal(real)
 
 
-func test_opening_the_link_sends_saves_to_a_copy_first() -> void:
+func test_a_run_with_nothing_asked_of_it_saves_as_usual() -> void:
 	var hub: DebugHub = auto_free(DebugHub.new())
 
 	hub._open_link()
 
+	assert_str(SaveGame.path).is_equal(test_save)
+
+
+func test_a_film_command_sends_saves_to_a_copy_from_then_on() -> void:
+	_play_to_the_last_line()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
 	assert_str(SaveGame.path).is_not_equal(test_save)
+
+
+func test_replaying_from_the_link_sends_saves_to_a_copy() -> void:
+	_player = new_player_3d_on_floor()
+	var hub: DebugHub = DebugHub.new()
+	_player.get_parent().add_child(hub)
+	hub._open_link()
+
+	hub.replay_cutscene()
+
+	assert_str(SaveGame.path).is_not_equal(test_save)
+
+
+func test_a_replay_leaves_the_film_starting_where_it_started() -> void:
+	_play_to_the_last_line()
+	var ship: FarShip = FarShip.new()
+	ship.speed = 1.0
+	_player.get_parent().add_child(ship)
+	var from: Vector3 = ship.position
+	ship.set_process(false)
+	ship.position += Vector3(40.0, 0.0, 0.0)
+
+	# What F8 does, part-way through.
+	assert_bool(_conversation.replay()).is_true()
+	get_tree().call_group(FarShip.DRIFTING, &"seek_film", 0.0)
+
+	assert_vector(ship.position).is_equal_approx(from, Vector3.ONE * 0.01)
+	assert_bool(_conversation.rewind_to(&"middle")).is_true()
+	# Not set until after "middle": the story goes back to how the film found it.
+	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_false()
 
 
 func test_rewinding_puts_the_story_back_and_plays_on_from_the_section() -> void:

@@ -67,6 +67,24 @@ func test_a_section_that_is_only_a_choice_of_two_is_reached() -> void:
 	assert_bool(FilmTimeline.read(tree, &"on", {}).found).is_false()
 
 
+func test_what_holds_the_script_unmeasured_is_named_until_a_sync_sets_the_clock() -> void:
+	var script: String = "~ start\n@music song\n@walk twin door\n@sync 4\n-> on\n~ on\n@walk twin home\nheron: So.\n-> end\n~ end\n@wait 1"
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	assert_array(FilmTimeline.read(tree, &"on", {}).untimed).is_empty()
+	assert_array(FilmTimeline.read(tree, &"end", {}).untimed).contains_exactly(
+			["@walk", "a line's wait to be read"])
+
+
+func test_every_cue_is_known_to_hold_the_script_or_not() -> void:
+	for cue: StringName in CueList.USAGE:
+		assert_bool(cue in [&"wait", &"sync"] or FilmTimeline.UNTIMED.has(cue)
+				or FilmTimeline.UNHELD.has(cue)) \
+				.override_failure_message("@%s: say in FilmTimeline whether it holds" % cue) \
+				.is_true()
+
+
 func test_a_section_the_script_never_reaches_is_not_found() -> void:
 	assert_bool(_at(&"never").found).is_false()
 
