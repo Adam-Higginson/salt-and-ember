@@ -86,15 +86,18 @@ func move(scene: Node, values: Dictionary) -> Dictionary:
 				% path}
 	if node is Camera3D:
 		return {"error": "%s is a camera: use 'camera', which takes its clips along." % path}
+	var clip: String = _clip_moving(scene, node)
+	if not clip.is_empty():
+		return {"error": "%s is moved by the clip '%s', which would undo a save." % [path, clip]}
 	var file: String = node.owner.scene_file_path
 	var inside: NodePath = node.owner.get_path_to(node)
 	var key: String = "%s:%s" % [file, inside]
 	var record: Dictionary = _moved.get(key, {})
 	if record.is_empty():
-		var clip: String = _clip_moving(scene, node)
-		if not clip.is_empty():
-			return {"error": "%s is moved by the clip '%s', which would undo a save." % [path, clip]}
-		var held: Transform3D = _in_file(node)
+		var found: Variant = authored(file, inside)
+		if found == null:
+			return {"error": "%s isn't in %s as it is now: restart." % [path, file.get_file()]}
+		var held: Transform3D = found
 		if not _stands_at(node, held):
 			return {"error": ("%s isn't where %s has it: something in the game places it, or the "
 					+ "file has changed since (restart).") % [path, file.get_file()]}
@@ -115,8 +118,13 @@ func move(scene: Node, values: Dictionary) -> Dictionary:
 	# A copy something else has put elsewhere would stay there once saved.
 	var copies: Array[Node3D] = []
 	for copy: Node3D in _copies(scene, file, inside):
-		if _stands_at(copy, before):
-			copies.append(copy)
+		if not _stands_at(copy, before):
+			continue
+		var moving: String = _clip_moving(scene, copy)
+		if not moving.is_empty():
+			return {"error": "%s is used again where the clip '%s' moves it: a save would change that."
+					% [path, moving]}
+		copies.append(copy)
 	if next != before:
 		record["becomes"] = next
 		_moved[key] = record
@@ -193,23 +201,20 @@ static func _size(node: Node3D) -> float:
 	return all.get_longest_axis_size()
 
 
-# Where the file has it. A node with no transform line of its own is where it
-# stands, which is right unless something has moved it since.
-static func _in_file(node: Node3D) -> Transform3D:
-	var packed: PackedScene = ResourceLoader.load(node.owner.scene_file_path, "PackedScene",
+## Where [param file] itself has the node at [param inside], with whatever it
+## inherits: loaded afresh and never run. Null if it has no such node.
+static func authored(file: String, inside: NodePath) -> Variant:
+	var packed: PackedScene = ResourceLoader.load(file, "PackedScene",
 			ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	if packed == null:
-		return node.transform
-	var state: SceneState = packed.get_state()
-	var wanted: String = str(node.owner.get_path_to(node))
-	for i: int in state.get_node_count():
-		if str(state.get_node_path(i)).trim_prefix("./") != wanted:
-			continue
-		for property: int in state.get_node_property_count(i):
-			if state.get_node_property_name(i, property) == &"transform":
-				var held: Transform3D = state.get_node_property_value(i, property)
-				return held
-	return node.transform
+		return null
+	var root: Node = packed.instantiate()
+	var node: Node3D = root.get_node_or_null(inside) as Node3D
+	var held: Variant = null
+	if node != null:
+		held = node.transform
+	root.free()
+	return held
 
 
 # The name of a clip that keys where [param node] is, or nothing.
@@ -244,7 +249,8 @@ static func _stands_at(node: Node3D, where: Transform3D) -> bool:
 
 # Every copy in [param scene] of the node at [param inside] of [param file].
 static func _copies(scene: Node, file: String, inside: NodePath) -> Array[Node3D]:
-	var roots: Array[Node] = scene.find_children("*", "Node3D", true, false)
+	# A scene's own root needn't be anywhere itself.
+	var roots: Array[Node] = scene.find_children("*", "Node", true, false)
 	roots.append(scene)
 	var copies: Array[Node3D] = []
 	for root: Node in roots:
@@ -263,14 +269,36 @@ static func _snapper(node: Node3D) -> GroundSnap:
 	return null
 
 
-# As loading the scene would: the file's place, then dropped to the ground if
-# it's one that is.
-static func _place(node: Node3D, where: Transform3D) -> void:
+# As loading the scene would: the file's place, then whatever is dropped to the
+# ground, itself or inside it, drops again from where it was before dropping.
+func _place(node: Node3D, where: Transform3D) -> void:
 	node.transform = where
-	var snapper: GroundSnap = _snapper(node)
-	if snapper != null:
+	var inside: Array[Node] = node.find_children("*", "Node", true, false)
+	# The deepest first, as they are ready first.
+	inside.reverse()
+	for found: Node in inside:
+		var snapper: GroundSnap = found as GroundSnap
+		if snapper == null:
+			continue
+		var prop: Node3D = snapper.get_parent() as Node3D
+		if prop != node:
+			_undrop(prop)
 		snapper.snap()
 	node.reset_physics_interpolation()
+
+
+# Puts a dropped prop back where it is wanted, before dropping.
+func _undrop(prop: Node3D) -> void:
+	if prop == null or prop.owner == null:
+		return
+	var file: String = prop.owner.scene_file_path
+	var inside: NodePath = prop.owner.get_path_to(prop)
+	var record: Dictionary = _moved.get("%s:%s" % [file, inside], {})
+	var wanted: Variant = record.get("becomes", null) if not record.is_empty() \
+			else authored(file, inside)
+	if wanted != null:
+		var held: Transform3D = wanted
+		prop.transform = held
 
 
 static func _vector(value: Variant, otherwise: Vector3) -> Vector3:

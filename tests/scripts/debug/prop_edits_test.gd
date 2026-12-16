@@ -10,11 +10,11 @@ var _edits: PropEdits
 
 
 # A yard holding two of the same stall, each with a crate in it.
-func _build() -> void:
+func _build(plain_stall: bool = false) -> void:
 	var unique: String = "%s_%d" % [OS.get_environment("TEST_SHARD"), OS.get_process_id()]
 	_crate_file = "user://prop_stall_%s.tscn" % unique
 	_yard_file = "user://prop_yard_%s.tscn" % unique
-	var stall: Node3D = Node3D.new()
+	var stall: Node = Node.new() if plain_stall else Node3D.new()
 	stall.name = "Stall"
 	var crate: MeshInstance3D = MeshInstance3D.new()
 	crate.name = "Crate"
@@ -27,9 +27,10 @@ func _build() -> void:
 	var packed: PackedScene = ResourceLoader.load(_crate_file, "PackedScene",
 			ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
 	for at: float in [0.0, 10.0]:
-		var copy: Node3D = packed.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+		var copy: Node = packed.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		copy.name = "Left" if at == 0.0 else "Right"
-		copy.position.x = at
+		if copy is Node3D:
+			(copy as Node3D).position.x = at
 		yard.add_child(copy)
 	_pack(yard, _yard_file)
 	_yard = (ResourceLoader.load(_yard_file, "PackedScene",
@@ -142,6 +143,24 @@ func test_what_a_clip_moves_is_refused_even_at_rest() -> void:
 	assert_str(str(answer.get("error", ""))).contains("carry")
 
 
+func test_a_copy_a_clip_moves_stops_the_others_being_moved() -> void:
+	_build()
+	var clip: Animation = Animation.new()
+	var track: int = clip.add_track(Animation.TYPE_VALUE)
+	clip.track_set_path(track, ^"Right/Crate:position")
+	clip.track_insert_key(track, 0.0, Vector3(1, 0, 0))
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"carry", clip)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	_yard.add_child(player)
+
+	var answer: Dictionary = _edits.move(_yard, {"node": "Left/Crate", "by": [1, 0, 0]})
+
+	assert_str(str(answer.get("error", ""))).contains("carry")
+	assert_vector(_crate("Left").position).is_equal(Vector3(1, 0, 0))
+
+
 func test_a_camera_is_left_to_the_camera_command() -> void:
 	_build()
 	var eye: Camera3D = Camera3D.new()
@@ -150,6 +169,38 @@ func test_a_camera_is_left_to_the_camera_command() -> void:
 	eye.owner = _yard
 
 	assert_dict(_edits.move(_yard, {"node": "Eye", "by": [1, 0, 0]})).contains_keys(["error"])
+
+
+func test_copies_are_found_under_a_root_that_is_nowhere() -> void:
+	_build(true)
+
+	var answer: Dictionary = _edits.move(_yard, {"node": "Left/Crate", "by": [0, 0, 2]})
+
+	assert_int(answer["places"]).is_equal(2)
+	assert_vector(_crate("Right").position).is_equal(Vector3(1, 0, 2))
+
+
+func test_a_node_with_no_line_of_its_own_is_still_known_to_have_been_moved() -> void:
+	_build()
+	(_yard.get_node("Left") as Node3D).position = Vector3(2, 0, 0)
+
+	assert_dict(_edits.move(_yard, {"node": "Left", "by": [1, 0, 0]})).contains_keys(["error"])
+
+
+func test_a_placement_written_another_way_since_is_not_overwritten() -> void:
+	_build()
+	var answer: Dictionary = _edits.move(_yard, {"node": "Left/Crate", "by": [0, 1, 0]})
+	var edited: PackedStringArray = FileAccess.get_file_as_string(_crate_file).split("\n")
+	for i: int in edited.size():
+		if edited[i].begins_with("transform = "):
+			edited[i] = "position = Vector3(3, 0, 0)"
+	var file: FileAccess = FileAccess.open(_crate_file, FileAccess.WRITE)
+	file.store_string("\n".join(edited))
+	file.close()
+
+	assert_str(ShotSave.save_prop(answer)).contains("restart")
+
+	assert_str(FileAccess.get_file_as_string(_crate_file)).contains("Vector3(3, 0, 0)")
 
 
 func test_a_spot_in_the_picture_names_what_is_there() -> void:

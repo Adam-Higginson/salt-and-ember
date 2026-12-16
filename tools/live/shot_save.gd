@@ -57,11 +57,13 @@ static func save_prop(answer: Dictionary) -> String:
 		return "%s isn't written in %s" % [node, path.get_file()]
 	var was: Transform3D = str_to_var(str(answer["was"]))
 	var becomes: Transform3D = str_to_var(str(answer["becomes"]))
-	var at: int = _property(lines, header, "transform")
-	if at >= 0:
-		var held: Transform3D = str_to_var(_value(lines[at]))
-		if not held.is_equal_approx(was):
-			return "%s isn't where the game read it in the file: restart first" % node
+	# However the file says it now (or doesn't), it must still come to the same.
+	var found: Variant = PropEdits.authored(path, NodePath(node))
+	var on_disk: Transform3D = Transform3D()
+	if found != null:
+		on_disk = found
+	if found == null or not on_disk.is_equal_approx(was):
+		return "%s isn't where the game read it in the file: restart first" % node
 	# Written by hand as separate lines, they'd override the one written here.
 	for property: String in ["position", "rotation", "rotation_degrees", "scale"]:
 		var line: int = _property(lines, header, property)
