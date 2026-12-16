@@ -89,7 +89,9 @@ var _pennant: Node3D = null
 
 
 func _ready() -> void:
-	add_to_group(DRIFTING)
+	# One that stays put (a clip moves it, if anything does) doesn't drift.
+	if speed != 0.0:
+		add_to_group(DRIFTING)
 	# Placed afresh every drawn frame: nothing for physics to smooth.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	build()

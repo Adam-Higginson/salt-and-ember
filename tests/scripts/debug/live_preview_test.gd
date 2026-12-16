@@ -96,12 +96,19 @@ func test_a_jump_moves_drifting_scenery_by_the_film_time_it_passes_over() -> voi
 	var from: Vector3 = ship.position
 	var preview: LivePreview = LivePreview.new()
 	_player.get_parent().add_child(preview)
+	# As the returning fleet does when the story is put back.
+	var moor: Callable = func() -> void: ship.position = Vector3.ZERO
+	Game.dialogue.restored.connect(moor)
+	ship.position = Vector3(100.0, 0.0, 0.0)
+	from = ship.position
 
 	preview.jump(&"middle")
 	await physics_ticks(runner, 3)
 
-	# Back the five seconds: nothing before "middle" takes any.
+	# Back the five seconds: nothing before "middle" takes any. The story being
+	# put back mustn't move it first.
 	assert_float(ship.position.distance_to(from)).is_equal_approx(50.0, 1.0)
+	Game.dialogue.restored.disconnect(moor)
 
 
 func test_a_shot_camera_can_be_moved_and_read_back() -> void:

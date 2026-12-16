@@ -681,13 +681,13 @@ To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <f
 A film can be worked on in one running game: play a shot again, jump to another, hold and step it, and move a shot's camera, without loading anything again. There are no buttons for this yet: Claude drives it, with `tools/live/live.gd`, and you watch the window. F7 and F8 work as before.
 
 ```powershell
-C:\Godot\godot_console.exe --headless --path . -s tools/live/live.gd -- --commands live.txt --sound
+C:\Godot\godot_console.exe --headless --path . -s tools/live/live.gd -- --commands live.txt --sound --moment new_game_film
 ```
 
-It opens the game and sends it each line you add to `live.txt`:
+It opens the game on that moment (leave `--moment` off to start at the title) and sends it each line you add to `live.txt`:
 
 ```
-start {"moment": "new_game_film"}            the film as a New Game plays it
+start {"moment": "new_game_film"}            the film as a New Game plays it, if it isn't up
 jump_shot {"section": "our_protagonist"}     straight there, music and ship with it
 jump_shot {"section": "together", "loop": true}
 replay_shot                                  the shot playing, from its start
@@ -707,6 +707,7 @@ quit
 What a jump doesn't put back exactly:
 
 - Waves, wind, clouds, grass, hanging lanterns and blinks are wherever they happen to be, as they are each time you play the game.
+- The two mail balloons can be a little off: the wind veers, and a jump drifts them on the wind as it is now.
 - Once the film has ended and you're walking, a jump is refused: `restart` first.
 - A jump goes to the start of a section, not to a time within one.
 

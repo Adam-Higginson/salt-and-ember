@@ -116,10 +116,16 @@ func _jump(section: StringName) -> void:
 	# Before the film is rewound: a @sync reached with the music past its time
 	# doesn't wait.
 	_seek_music(timeline)
+	# Far ships and balloons drift from when the film began, so each carries on
+	# from where it is by as much film as the jump passes over, or back. Noted
+	# first: putting the story back moors the far ships again.
+	var drifted: Dictionary[Node3D, Vector3] = {}
+	for node: Node in get_tree().get_nodes_in_group(FarShip.DRIFTING):
+		drifted[node as Node3D] = (node as Node3D).position
 	talk.rewind_to(section)
-	# Far ships and balloons have drifted since the film began: by this much more
-	# or less than they would have by now.
-	get_tree().call_group(FarShip.DRIFTING, &"advance", timeline.clock - talk.film_seconds)
+	for scenery: Node3D in drifted:
+		scenery.position = drifted[scenery]
+		scenery.call(&"advance", timeline.clock - talk.film_seconds)
 	talk.film_seconds = timeline.clock
 	_place_clips(timeline)
 	for actors: Node in get_tree().get_nodes_in_group(ActorCues.HANDLERS):

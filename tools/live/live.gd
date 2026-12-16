@@ -23,7 +23,10 @@ extends SceneTree
 ## next line until the game sends that message). What the game says is printed,
 ## stamped with seconds since launch.
 ##
-## Options: [code]--port N[/code]; [code]--sound[/code] (the game is silent
+## Options: [code]--moment NAME[/code] has the game start on that moment's scene
+## with it asked for, as the editor's play button does, which is up in one load
+## rather than after the title;
+## [code]--port N[/code]; [code]--sound[/code] (the game is silent
 ## otherwise); [code]--headless-game[/code] (faster to start, but no pictures);
 ## anything after [code]--game[/code] goes to the game.
 ##
@@ -43,6 +46,8 @@ var _wait_for: String = ""
 var _thread: int = 0
 var _listening: bool = false
 var _game: int = -1
+var _game_args: PackedStringArray = PackedStringArray()
+var _moment: String = ""
 var _began: int = 0
 var _last_now: String = ""
 
@@ -52,6 +57,7 @@ func _initialize() -> void:
 	var port: int = 6077
 	var sound: bool = false
 	var headless: bool = false
+	var moment: String = ""
 	var extra: PackedStringArray = PackedStringArray()
 	var i: int = 0
 	while i < args.size():
@@ -59,6 +65,9 @@ func _initialize() -> void:
 			"--commands":
 				i += 1
 				_commands = args[i] if i < args.size() else ""
+			"--moment":
+				i += 1
+				moment = args[i] if i < args.size() else ""
 			"--port":
 				i += 1
 				port = args[i].to_int() if i < args.size() else port
@@ -86,14 +95,20 @@ func _initialize() -> void:
 		game.append("--headless")
 	if not sound:
 		game.append_array(PackedStringArray(["--audio-driver", "Dummy"]))
+	if not moment.is_empty():
+		var scene: String = _scene_of(moment)
+		if scene.is_empty():
+			_fail("there is no moment called %s" % moment)
+			return
+		game.append(scene)
+		_moment = moment
 	game.append_array(extra)
-	_began = Time.get_ticks_msec()
-	_game = OS.create_process(OS.get_executable_path(), game)
+	_game_args = game
 
 
 func _process(_delta: float) -> bool:
 	if _game < 0:
-		return true
+		return _game_args.is_empty() or not _start_game()
 	if _peer == null:
 		if _server.is_connection_available():
 			_peer = _server.take_connection()
@@ -186,6 +201,28 @@ func _send_next() -> bool:
 			_say("sent %s" % line)
 			_stream.put_var([PREFIX + message, _thread, values])
 	return false
+
+
+# On the first frame rather than in _initialize: this process loads the game's
+# autoloads too, and its DebugTools takes (and removes) any request waiting.
+func _start_game() -> bool:
+	if not _moment.is_empty() \
+			and LaunchRequest.make(StringName(_moment)).write() != OK:
+		_say("can't write the request for %s" % _moment)
+		return false
+	_began = Time.get_ticks_msec()
+	_game = OS.create_process(OS.get_executable_path(), _game_args)
+	return _game >= 0
+
+
+# Read from the moment's file as text: its script needs the game's autoloads,
+# which a tool run this way hasn't got.
+func _scene_of(moment: String) -> String:
+	var text: String = FileAccess.get_file_as_string("res://data/beats/%s.tres" % moment)
+	for line: String in text.split("\n"):
+		if line.begins_with("scene = "):
+			return line.get_slice("\"", 1)
+	return ""
 
 
 func _say(text: String) -> void:
