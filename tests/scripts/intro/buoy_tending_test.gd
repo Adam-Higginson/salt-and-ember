@@ -23,6 +23,7 @@ var _said: Array[String] = []
 func before_test() -> void:
 	_runner = scene_runner(SCENE)
 	_beat = _runner.scene() as HomeWaters
+	hold_islanders_still(_beat)
 	_tending = _beat.tending
 	_beat.sibling.hush()
 	# He says his lines quickly, so tests needn't wait for them.

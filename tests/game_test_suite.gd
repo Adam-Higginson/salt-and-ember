@@ -54,6 +54,20 @@ func _notification(what: int) -> void:
 		erase_test_save()
 
 
+## Keeps everyone in [param world] where they live: no rounds, so nobody
+## wanders into a walk, or into what's in focus, on a random clock (#592). Call
+## it as soon as the scene is running. They stay solid, so somebody who stands
+## in a path at home still fails the walk. An islander on the move in your way
+## is islander_test's job, on a seeded clock.
+func hold_islanders_still(world: Node) -> void:
+	var held: int = 0
+	for node: Node in world.find_children("*", "Node", true, false):
+		if node is Islander:
+			node.process_mode = Node.PROCESS_MODE_DISABLED
+			held += 1
+	assert_int(held).override_failure_message("No islanders to hold still.").is_greater(0)
+
+
 ## Waits for exactly [param ticks] physics ticks.
 func physics_ticks(runner: GdUnitSceneRunner, ticks: int) -> void:
 	var tree: SceneTree = runner.scene().get_tree()

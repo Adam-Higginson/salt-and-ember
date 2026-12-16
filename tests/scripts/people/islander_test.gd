@@ -161,6 +161,40 @@ func test_the_home_island_has_its_four_islanders_to_talk_to() -> void:
 		assert_str(head.who).is_equal(person.person.id)
 
 
+# The one place a round is left running across the player's way (#592): the
+# suites that walk the island hold everybody at home. The clock is seeded, so
+# the islander sets off, and meets you, on the same tick every run.
+func test_an_islander_crossing_your_way_waits_and_neither_of_you_is_stuck() -> void:
+	var runner: GdUnitSceneRunner = _build(true, Vector2(1.0, 2.0))
+	await physics_ticks(runner, 2)
+	# Standing on their line: they stop short rather than walk into you.
+	place_player_3d(runner, Vector3(1.5, 0, -3))
+	await physics_ticks(runner, STROLL_TICKS)
+	assert_int(_routine.place).is_equal(Islander.Place.TO_ERRAND)
+	assert_float(_person.global_position.x).is_between(0.2, 1.2)
+	# Step off it and they carry on.
+	place_player_3d(runner, Vector3(1.5, 0, 0))
+	await physics_ticks(runner, STROLL_TICKS)
+	assert_int(_routine.place).is_equal(Islander.Place.ERRAND)
+	# Now cross their line as they walk home along it, to stay there this time.
+	_routine.home_seconds = Vector2(60.0, 60.0)
+	assert_bool(_routine.set_off()).is_true()
+	await physics_ticks(runner, 60)
+	# An array, because a lambda gets a copy of a plain float.
+	var nearest: Array[float] = [INF]
+	var watch: Callable = func() -> void:
+		nearest[0] = minf(nearest[0],
+				_player.global_position.distance_to(_person.global_position))
+	runner.scene().get_tree().physics_frame.connect(watch)
+	assert_bool(await walk_to_3d(runner, _player, Vector3(1.5, 0, -6), 240, 0.3)) \
+			.override_failure_message("stuck at %s" % _player.global_position).is_true()
+	runner.scene().get_tree().physics_frame.disconnect(watch)
+	# The two did meet: a crossing that misses would prove nothing.
+	assert_float(nearest[0]).is_less(_routine.walker.personal_space)
+	await physics_ticks(runner, STROLL_TICKS)
+	assert_int(_routine.place).is_equal(Islander.Place.HOME)
+
+
 func test_the_islanders_start_at_their_spots_and_the_ringer_has_nowhere_to_go() -> void:
 	var world: Node3D = _world()
 	var islanders: Node3D = ISLANDERS.instantiate() as Node3D
@@ -417,7 +451,7 @@ func _world() -> Node3D:
 
 # An islander at HOME; with [param with_errand], an errand spot at ERRAND.
 # Dyed red, for the coat test.
-func _build(with_errand: bool) -> GdUnitSceneRunner:
+func _build(with_errand: bool, home_seconds: Vector2 = Vector2.ZERO) -> GdUnitSceneRunner:
 	var world: Node3D = _world()
 	_person = ISLANDER.instantiate() as Crewmate
 	_person.position = HOME
@@ -425,6 +459,8 @@ func _build(with_errand: bool) -> GdUnitSceneRunner:
 	routine.coat_colour = Color(0.9, 0.1, 0.1)
 	routine.rng = RandomNumberGenerator.new()
 	routine.rng.seed = 7
+	if home_seconds != Vector2.ZERO:
+		routine.home_seconds = home_seconds
 	if with_errand:
 		routine.errand = new_marker(world, &"marks", "Errand",
 				Transform3D(Basis.IDENTITY, ERRAND))
