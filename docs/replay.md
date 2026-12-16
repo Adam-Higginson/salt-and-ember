@@ -31,7 +31,14 @@ Only debug builds read the argument.
 of JSON per physics tick: positions, velocities, what the player is touching,
 what is being said, what is in each toolbar slot and which is selected, and the
 story's flags. If the game changes scenes, it follows the new one. What a pan or
-pot holds, and what is left on counters, isn't recorded. It also compares two
+pot holds, and what is left on counters, isn't recorded.
+
+**The trace doesn't see particles.** A difference that is only in particles, or
+in anything else drawn on the GPU, won't show in a state comparison at all, and
+particles are among the likeliest things to differ between runs. For a visual
+bug, compare the frames too.
+
+It also compares two
 such files and prints the first tick that differs, with what differs. It runs
 headless:
 
