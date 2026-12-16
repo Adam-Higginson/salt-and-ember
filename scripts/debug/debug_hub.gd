@@ -40,6 +40,10 @@ const LOG_LINES: int = 12
 const PICKER_HEIGHT: float = 200.0
 ## How often the overlay's text is rebuilt, in seconds.
 const REFRESH_SECONDS: float = 0.25
+## The files an author saves as text, which a restart in a linked run reads
+## again. Imported art and scripts stay as they were: art needs an import, and
+## Godot can't swap a script under a running game.
+const AUTHORED: PackedStringArray = ["tscn", "tres", "gdshader", "gdshaderinc"]
 
 ## What happened. Public so tests and tools can read it.
 @warning_ignore("shadowed_global_identifier")
@@ -194,7 +198,7 @@ func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
 	pending_scene = path
 	log.add("beat", "%s (%s)" % [preset.id(), path.get_file()])
 	get_tree().paused = false
-	get_tree().change_scene_to_file(path)
+	_load_scene(path)
 
 
 ## Starts the last beat again (F7), clean: the scene loads afresh. Returns
@@ -206,7 +210,12 @@ func restart_beat() -> bool:
 		if link != null:
 			link.report("No moment to restart yet: start one first.")
 		return false
+	if link != null:
+		# As a game just started: the conversations may have been saved since.
+		DialogueLibrary.forget()
 	start_beat(last_beat, last_request)
+	if link != null:
+		link.restarted()
 	return true
 
 
@@ -263,6 +272,30 @@ func take_launch_request(path: String, debugger_active: bool) -> bool:
 	pending_scene = running
 	log.add("beat", "%s (%s), asked for by the editor" % [preset.id(), running.get_file()])
 	return true
+
+
+# With the link open the scene's files may have changed since the game started,
+# and a plain reload would play the old clips, resources and shaders alongside
+# the new nodes. So everything the scene uses is read again. Scripts are not:
+# Godot can't swap them under a running game (see WorkspaceLink.restarted).
+func _load_scene(path: String) -> void:
+	if link != null:
+		if preview != null:
+			preview.forget()
+		var fresh: PackedScene = read_afresh(path)
+		if fresh != null:
+			get_tree().change_scene_to_packed(fresh)
+			return
+		report("%s couldn't be read afresh." % path.get_file())
+	get_tree().change_scene_to_file(path)
+
+
+## The scene at [param path] with it and every text file it uses (see
+## [constant AUTHORED]) read from disk again.
+static func read_afresh(path: String) -> PackedScene:
+	_read_again(path, {})
+	return ResourceLoader.load(path, "PackedScene",
+			ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
 
 
 ## Call before putting the game somewhere the player didn't play to. A run the
@@ -658,3 +691,17 @@ func _rich(size_hint: Vector2) -> RichTextLabel:
 	text.add_theme_font_size_override(&"normal_font_size", FONT_SIZE)
 	text.add_theme_font_size_override(&"bold_font_size", FONT_SIZE)
 	return text
+
+
+# What [param path] uses, leaves first, so that each holder gets what its files
+# say now.
+static func _read_again(path: String, seen: Dictionary[String, bool]) -> void:
+	seen[path] = true
+	for dependency: String in ResourceLoader.get_dependencies(path):
+		var inner: String = dependency.get_slice("::", 2) if dependency.contains("::") \
+				else dependency
+		if seen.has(inner):
+			continue
+		_read_again(inner, seen)
+		if AUTHORED.has(inner.get_extension()):
+			ResourceLoader.load(inner, "", ResourceLoader.CACHE_MODE_REPLACE)

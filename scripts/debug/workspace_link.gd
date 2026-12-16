@@ -22,6 +22,8 @@ var send: Callable = func(message: String, data: Array) -> void:
 static var _logger: ProblemLogger = null
 
 var _registered: bool = false
+## When this game started, for telling which scripts were saved after it.
+var _began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
 var _since: float = 0.0
 var _said_ready: bool = false
 ## The signature of the last "now" sent (see [method LinkMessages.signature]).
@@ -150,6 +152,15 @@ func watch(node: Node) -> void:
 		conversation.cue.connect(_on_cue)
 
 
+## Answers a restart: the scripts saved since this game started, which it is
+## still running the old ones of.
+func restarted() -> void:
+	var stale: PackedStringArray = PackedStringArray()
+	for folder: String in ["res://scripts", "res://ui", "res://addons/salt_ember"]:
+		_find_newer(folder, _began, stale)
+	send.call(LinkMessages.RESTART, [{"stale_scripts": Array(stale)}])
+
+
 ## Tells the editor a moment is up.
 func moment_started(moment: StringName) -> void:
 	send.call(LinkMessages.STARTED, [LinkMessages.started(moment)])
@@ -221,6 +232,8 @@ func now_snapshot() -> Dictionary:
 
 func _with_paused(snapshot: Dictionary) -> Dictionary:
 	snapshot["paused"] = get_tree().paused
+	if hub != null and hub.preview != null and not hub.preview.edited().is_empty():
+		snapshot["edited"] = Array(hub.preview.edited())
 	return snapshot
 
 
@@ -283,6 +296,15 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	_waiting_cue = cue_name == &"wait_for"
 	if cue_name == &"shot":
 		_shot = "" if args.is_empty() or args[0] == ShotCues.FREE else args[0]
+
+
+static func _find_newer(folder: String, than: int, into: PackedStringArray) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		var path: String = folder.path_join(file)
+		if file.get_extension() == "gd" and FileAccess.get_modified_time(path) > than:
+			into.append(path)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_find_newer(folder.path_join(inner), than, into)
 
 
 ## Collects errors and warnings from any thread, for the main thread to send.

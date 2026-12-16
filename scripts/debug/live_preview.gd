@@ -9,6 +9,8 @@ extends Node
 
 ## How long a jump waits for a film that is still starting.
 const FILM_WAIT_TICKS: int = 600
+## How long the scene runs on a jump made while held, before it is held again.
+const HELD_JUMP_TICKS: int = 20
 
 var link: WorkspaceLink = null
 
@@ -17,6 +19,8 @@ var _loop: StringName = &""
 # The sections asked for and not yet got to, the one under way first.
 var _wanted: Array[StringName] = []
 var _steps_left: int = 0
+var _stepped: int = 0
+var _edits: ShotEdits = ShotEdits.new()
 
 
 func _ready() -> void:
@@ -30,6 +34,7 @@ func _physics_process(_delta: float) -> void:
 		_steps_left -= 1
 		if _steps_left == 0:
 			_hold(true)
+			_send(LinkMessages.TRANSPORT, {"paused": true, "stepped": _stepped})
 		return
 	if _loop == &"" or not _wanted.is_empty() or get_tree().paused:
 		return
@@ -74,8 +79,12 @@ func handle(message: String, said: Dictionary) -> void:
 		LinkMessages.TRANSPORT:
 			var steps: int = int(str(said.get("step", 0)).to_float())
 			_steps_left = maxi(steps, 0)
+			_stepped = _steps_left
 			var asked: bool = str(said.get("paused", false)) == "true"
 			_hold(asked and _steps_left == 0)
+			# Answered even when nothing changes; a step, once it has run.
+			if _steps_left == 0:
+				_send(LinkMessages.TRANSPORT, {"paused": get_tree().paused, "stepped": 0})
 		LinkMessages.CAMERA:
 			var answer: Dictionary = camera(str(said.get("shot", "")), said)
 			if not answer.is_empty():
@@ -134,39 +143,78 @@ func _jump(section: StringName) -> void:
 	for actors: Node in get_tree().get_nodes_in_group(ActorCues.HANDLERS):
 		(actors as ActorCues).settle_poses(timeline.poses)
 	await get_tree().physics_frame
+	if was_held:
+		# A pose or a clip the section starts shows only once the scene has run.
+		for tick: int in HELD_JUMP_TICKS:
+			await get_tree().physics_frame
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
 	var answer: Dictionary = {"section": String(section), "music": timeline.music_time, "ms": ms}
 	# What the music and the drift are behind real play by, if anything.
 	if not timeline.untimed.is_empty():
 		answer["untimed"] = Array(timeline.untimed)
+	if not edited().is_empty():
+		answer["edited"] = Array(edited())
 	_send(LinkMessages.SHOT, answer)
 	if was_held:
 		_hold(true)
 
 
-## Moves the camera of the shot called [param shot_name], if [param values]
+## Changes the camera of the shot called [param shot_name], if [param values]
 ## names a position, rotation (degrees) or fov, and returns where it is. A clip
-## moving it is stopped first. Returns nothing if there's no such shot.
+## moving it goes on moving it, its path shifted (see [ShotEdits]). With
+## [code]reset[/code], takes back what was changed: of that shot, or of every
+## shot if none is named. Returns nothing if there's no such shot.
 func camera(shot_name: String, values: Dictionary) -> Dictionary:
+	var reset: bool = str(values.get("reset", false)) == "true"
+	if reset and shot_name.is_empty():
+		_edits.reset("", _clip_players())
+		_show_edits()
+		_reframe()
+		return {"reset": true, "edited": Array(edited())}
 	var shot: Node3D = ShotCues.shot_in(get_tree(), shot_name)
 	if shot == null:
 		_report("There's no shot called '%s' here." % shot_name)
 		return {}
 	var lens: Camera3D = shot as Camera3D
-	if values.has("position") or values.has("rotation") or values.has("fov"):
-		_still(shot)
-		if values.has("position"):
-			shot.position = _vector(values["position"], shot.position)
-		if values.has("rotation"):
-			shot.rotation_degrees = _vector(values["rotation"], shot.rotation_degrees)
-		if values.has("fov") and lens != null:
-			lens.fov = clampf(str(values["fov"]).to_float(), 1.0, 179.0)
+	var wanted: Dictionary[String, Variant] = {}
+	if values.has("position"):
+		wanted["position"] = _vector(values["position"], shot.position)
+	if values.has("rotation"):
+		wanted["rotation_degrees"] = _vector(values["rotation"], shot.rotation_degrees)
+	if values.has("fov") and lens != null:
+		wanted["fov"] = clampf(str(values["fov"]).to_float(), 1.0, 179.0)
+	if reset:
+		_edits.reset(shot_name, _clip_players())
+	for property: String in wanted:
+		var why: String = _edits.change(shot_name, shot, property, wanted[property],
+				_clip_players())
+		if not why.is_empty():
+			_report(why)
+	if reset or not wanted.is_empty():
 		shot.reset_physics_interpolation()
+		_show_edits()
 		_reframe()
 	# As lists, so what's read can be sent straight back.
-	return {"shot": shot_name, "position": _list(shot.position),
+	var answer: Dictionary = {"shot": shot_name, "position": _list(shot.position),
 			"rotation": _list(shot.rotation_degrees),
 			"fov": lens.fov if lens != null else 0.0, "node": str(shot.get_path())}
+	var by: Dictionary = _edits.changes(shot_name)
+	if not by.is_empty():
+		answer["edited"] = by
+	return answer
+
+
+## The shots whose cameras differ from their files.
+func edited() -> PackedStringArray:
+	return _edits.changed()
+
+
+## The scene is about to be read afresh: what was tried on it goes with it.
+func forget() -> void:
+	_edits.forget()
+	_loop = &""
+	_steps_left = 0
+	_show_edits()
 
 
 # The rig copies its shot as each frame is drawn, and not while held: after a
@@ -176,6 +224,20 @@ func _reframe() -> void:
 	var rig: CameraRig = seen.get_parent() as CameraRig if seen != null else null
 	if rig != null:
 		rig.reframe()
+
+
+# In the window's title, where whoever is watching sees it and no picture does.
+func _show_edits() -> void:
+	var title: String = str(ProjectSettings.get_setting("application/config/name"))
+	if not edited().is_empty():
+		title += " (unsaved camera changes: %s)" % ", ".join(edited())
+	DisplayServer.window_set_title(title)
+
+
+func _clip_players() -> Array[AnimationPlayer]:
+	var found: Array[AnimationPlayer] = []
+	found.assign(get_tree().get_nodes_in_group(ClipCues.GROUP))
+	return found
 
 
 func _hold(held: bool) -> void:
@@ -228,27 +290,6 @@ func _player_with(clip: StringName) -> AnimationPlayer:
 		if player != null and player.has_animation(clip):
 			return player
 	return null
-
-
-func _still(shot: Node3D) -> void:
-	for node: Node in get_tree().get_nodes_in_group(ClipCues.GROUP):
-		var player: AnimationPlayer = node as AnimationPlayer
-		if player != null and player.is_playing() and _keys(player, shot):
-			player.pause()
-
-
-# Whether the clip playing keys anything of [param shot]'s: where it is, or its
-# lens.
-func _keys(player: AnimationPlayer, shot: Node3D) -> bool:
-	var base: Node = player.get_node_or_null(player.root_node)
-	var clip: Animation = player.get_animation(player.current_animation)
-	if base == null or clip == null:
-		return false
-	for track: int in clip.get_track_count():
-		var path: NodePath = clip.track_get_path(track)
-		if base.get_node_or_null(NodePath(path.get_concatenated_names())) == shot:
-			return true
-	return false
 
 
 func _vector(value: Variant, otherwise: Vector3) -> Vector3:

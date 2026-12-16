@@ -19,9 +19,11 @@ extends SceneTree
 ## restart
 ## quit
 ## [/codeblock]
-## Also [code]wait 2.5[/code] (seconds) and [code]until shot[/code] (hold the
-## next line until the game sends that message). What the game says is printed,
-## stamped with seconds since launch.
+## Also [code]wait 2.5[/code] (seconds), [code]until shot[/code] (hold the next
+## line until the game sends that message; [code]until shot 90[/code] to give it
+## longer than 60 seconds before going on without it) and [code]relaunch[/code]
+## (close the game and start it again, as a changed script needs). What the game
+## says is printed, stamped with seconds since launch.
 ##
 ## Options: [code]--moment NAME[/code] has the game start on that moment's scene
 ## with it asked for, as the editor's play button does, which is up in one load
@@ -43,6 +45,7 @@ var _read: int = 0
 var _waiting: PackedStringArray = PackedStringArray()
 var _wait_until: int = 0
 var _wait_for: String = ""
+var _give_up: int = 0
 # What the game has said since the last line sent to it, for an "until" read
 # after the answer has come.
 var _heard: PackedStringArray = PackedStringArray()
@@ -170,6 +173,9 @@ func _hear(packet: Variant) -> void:
 # Sends the file's next line, once whatever it is waiting for has happened.
 # Returns whether that was quit.
 func _send_next() -> bool:
+	if _wait_for != "" and Time.get_ticks_msec() > _give_up:
+		_say("gave up waiting for %s" % _wait_for)
+		_wait_for = ""
 	if _wait_for != "" or Time.get_ticks_msec() < _wait_until or not _listening:
 		return false
 	if _waiting.is_empty():
@@ -194,10 +200,16 @@ func _send_next() -> bool:
 		"wait":
 			_wait_until = Time.get_ticks_msec() + int(rest.to_float() * 1000.0)
 		"until":
-			if _heard.has(rest):
-				_heard.remove_at(_heard.find(rest))
+			var awaited: String = rest.get_slice(" ", 0)
+			var patience: String = rest.substr(awaited.length()).strip_edges()
+			if _heard.has(awaited):
+				_heard.remove_at(_heard.find(awaited))
 			else:
-				_wait_for = rest
+				_wait_for = awaited
+				_give_up = Time.get_ticks_msec() \
+						+ int((patience.to_float() if patience else 60.0) * 1000.0)
+		"relaunch":
+			_relaunch()
 		_:
 			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
 			if not content is Dictionary:
@@ -222,6 +234,19 @@ func _start_game() -> bool:
 	_began = Time.get_ticks_msec()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
 	return _game >= 0
+
+
+# Close the game; the next frame starts it afresh, and it connects again.
+func _relaunch() -> void:
+	_say("relaunching")
+	if _game >= 0 and OS.is_process_running(_game):
+		OS.kill(_game)
+	_game = -1
+	_peer = null
+	_stream = PacketPeerStream.new()
+	_listening = false
+	_heard.clear()
+	_last_now = ""
 
 
 # Read from the moment's file as text: its script needs the game's autoloads,

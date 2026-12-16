@@ -30,20 +30,28 @@ extends RefCounted
 ## Editor to game (the plugin sends the full name; the game's capture sees the
 ## part after the colon):
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
-## - [constant RESTART]: as F7, start the moment again from clean.
+## - [constant RESTART]: as F7, start the moment again from clean, the scene and
+##   what it uses read afresh from their files. Answered with [constant RESTART]
+##   [code]{stale_scripts}[/code]: scripts saved since the game started, which
+##   only a new launch picks up.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
 ## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
 ## - [constant REPLAY_SHOT] [code]{loop}[/code]: the shot playing, again.
 ## - [constant JUMP_SHOT] [code]{section, loop}[/code]: another shot.
 ## - [constant TRANSPORT] [code]{paused, step}[/code]: hold the film, or move it
-##   on [code]step[/code] physics ticks and hold it.
+##   on [code]step[/code] physics ticks and hold it. Answered with [constant
+##   TRANSPORT] [code]{paused, stepped}[/code], whether or not anything changed.
 ## - [constant CAMERA] [code]{shot, position, rotation, fov}[/code]: move a
-##   shot's camera while it runs (leave the values out to read them). Nothing is
-##   written to any file.
+##   shot's camera while it runs (leave the values out to read them). A clip
+##   moving it goes on moving it, shifted. [code]{shot, reset}[/code] takes the
+##   changes back, [code]{reset}[/code] alone all of them. Nothing is written to
+##   any file.
 ## The game answers a shot with [constant SHOT] [code]{section, music, ms, untimed}[/code]
 ## (or [code]{section, error}[/code])
 ## and a camera with [constant CAMERA] [code]{shot, position, rotation, fov,
-## node}[/code].
+## node, edited}[/code], [code]edited[/code] being how far it is from its file.
+## While any camera is changed, [constant SHOT] and [constant NOW] list the
+## changed shots under [code]edited[/code].
 
 ## The capture prefix.
 const CAPTURE: String = "salt_ember"

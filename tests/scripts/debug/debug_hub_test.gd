@@ -163,6 +163,63 @@ func test_a_moment_asked_for_with_the_link_open_saves_to_a_copy() -> void:
 	assert_str(SaveGame.path).is_not_equal(test_save)
 
 
+# What a restart in a linked run relies on: a plain load keeps a scene's clips,
+# and those of the files it uses.
+func test_a_scene_read_afresh_has_what_its_files_say_now() -> void:
+	var stem: String = "user://afresh_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var inner: String = stem + "_inner.tscn"
+	var outer: String = stem + ".tscn"
+	_write_clip_scene(inner, 1.0)
+	_write_clip_scene(outer, 1.0, inner)
+	var held: Node = (load(outer) as PackedScene).instantiate()
+	_write_clip_scene(inner, 2.0)
+	_write_clip_scene(outer, 3.0, inner)
+
+	var again: Node = DebugHub.read_afresh(outer).instantiate()
+
+	var outer_value: float = _clip_value(again, ^"Moves")
+	var inner_value: float = _clip_value(again, ^"Inner/Moves")
+	held.free()
+	again.free()
+	DirAccess.remove_absolute(outer)
+	DirAccess.remove_absolute(inner)
+	assert_float(outer_value).is_equal_approx(3.0, 0.001)
+	assert_float(inner_value).is_equal_approx(2.0, 0.001)
+
+
+func _clip_value(root: Node, path: NodePath) -> float:
+	var player: AnimationPlayer = root.get_node(path) as AnimationPlayer
+	var value: float = player.get_animation(&"c").track_get_key_value(0, 0)
+	return value
+
+
+func _write_clip_scene(path: String, value: float, child: String = "") -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	var uses: String = ""
+	var holds: String = ""
+	if not child.is_empty():
+		uses = """[ext_resource type="PackedScene" path="%s" id="p"]
+""" % child
+		holds = """
+[node name="Inner" parent="." instance=ExtResource("p")]
+"""
+	file.store_string("""[gd_scene format=3]
+
+%s[sub_resource type="Animation" id="a"]
+tracks/0/type = "value"
+tracks/0/path = NodePath("Moves:speed_scale")
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 0, "values": [%.1f]}
+
+[sub_resource type="AnimationLibrary" id="l"]
+_data = {&"c": SubResource("a")}
+
+[node name="Root" type="Node"]
+
+[node name="Moves" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("l")
+%s""" % [uses, value, holds])
+
+
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
 	var hub: StubHub = _hub()
 	LaunchRequest.make(&"home_stew").write(_note)
