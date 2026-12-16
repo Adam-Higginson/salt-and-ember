@@ -30,6 +30,10 @@ failed=0
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
+# Godot carries on, and exits 0, after a script fails to parse or run, so read
+# what it says.
+said_error() { grep -qE '^(SCRIPT )?ERROR:' "$log"; }
+
 # One line per step; the output only when it went wrong.
 report() {
     if [ "$1" -eq 0 ]; then
@@ -43,10 +47,9 @@ report() {
 }
 
 SECONDS=0
-# Godot exits 0 even when a script fails to parse, so read what it says.
 "$godot" --headless --path . --quit-after 300 > "$log" 2>&1
 code=$?
-grep -qE '^(SCRIPT )?ERROR:' "$log" && code=1
+said_error && code=1
 report "$code" "the game boots"
 
 GODOT="$godot" tools/story/check.sh > "$log" 2>&1
@@ -70,6 +73,7 @@ if [ -n "$scene" ]; then
     "$godot" --path . -s res://tools/capture/capture.gd -- --scene "$scene" "$@" \
         > "$log" 2>&1
     code=$?
+    said_error && code=1
     report "$code" "pictures of $scene"
     grep '^CAPTURE: ' "$log"
 fi

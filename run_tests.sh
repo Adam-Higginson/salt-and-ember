@@ -120,9 +120,10 @@ naming() {
 }
 
 # The suites that mirror the script $1, or name it by path or class_name,
-# directly or through a test helper that uses it.
+# directly or through a test helper that uses it. $2 lists the helpers already
+# followed, so two that name each other stop there.
 script_suites() {
-    local mirror="tests/${1%.gd}_test.gd" name each
+    local mirror="tests/${1%.gd}_test.gd" name each visited="${2:-} $1 "
     [ -f "$mirror" ] && echo "$mirror"
     [ -f "$1" ] || return 0
     git grep --untracked -lF "res://$1" -- 'tests/*_test.gd'
@@ -130,9 +131,9 @@ script_suites() {
     [ -z "$name" ] && return 0
     for each in $(git grep --untracked -lw -e "$name" -- 'tests/*.gd'); do
         case "$each" in
-            "$1" | tests/game_test_suite.gd) ;;
+            tests/game_test_suite.gd) ;;
             *_test.gd) echo "$each" ;;
-            *) script_suites "$each" ;;
+            *) [[ $visited == *" $each "* ]] || script_suites "$each" "$visited" ;;
         esac
     done
     return 0
@@ -140,15 +141,19 @@ script_suites() {
 
 # The suites reaching the content files given. Fails if they can't be told.
 content_suites() {
-    local file dir stem hit exact round=1 helpers
+    local file dir stem hit exact round=1 helpers scratch
     local -A seen=()
-    local next=reports/next.txt names=reports/names.txt
-    local folders=reports/folders.txt all=reports/all_names.txt
+    # Its own folder, so two runs in one checkout can't clobber each other.
+    # It runs inside $( ), so the trap clears up when that ends.
+    scratch=$(mktemp -d) || return 1
+    trap "rm -rf '$scratch'" EXIT
+    local next="$scratch/next" names="$scratch/names" own="$scratch/own"
+    local folders="$scratch/folders" all="$scratch/all"
     : > "$next"; : > "$folders"
     for file in "$@"; do
         seen[$file]=1
         : > "$names"
-        : > reports/own_folders.txt
+        : > "$own"
         echo "res://$file" >> "$names"
         case "$file" in
             data/*) stem="${file##*/}"; echo "\"${stem%.*}\"" >> "$names" ;;
@@ -158,14 +163,14 @@ content_suites() {
         while [[ $dir == */* ]]; do
             dir="${dir%/*}"
             printf '"res://%s"\n"res://%s/"\n"res://%s/%%\n' "$dir" "$dir" "$dir" \
-                >> reports/own_folders.txt
+                >> "$own"
         done
-        if [ -z "$(naming "$names"; naming reports/own_folders.txt)" ]; then
+        if [ -z "$(naming "$names"; naming "$own")" ]; then
             echo "Nothing names $file or its folders." >&2
             return 1
         fi
         cat "$names" >> "$next"
-        cat reports/own_folders.txt >> "$folders"
+        cat "$own" >> "$folders"
     done
     : > "$all"
     while [ -s "$next" ]; do
