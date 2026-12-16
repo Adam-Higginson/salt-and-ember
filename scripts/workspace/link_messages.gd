@@ -33,7 +33,8 @@ extends RefCounted
 ## - [constant RESTART]: as F7, start the moment again from clean, the scene and
 ##   what it uses read afresh from their files. Answered with [constant RESTART],
 ##   once the new scene is in and its moment has started ([constant STARTED]
-##   comes just before), or at once if the scene couldn't be changed:
+##   comes just before), and once the film the scene opens with has begun, if it
+##   has one. At once if the scene couldn't be changed:
 ##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code].
 ##   [code]restarted[/code] says only that the scene changed. [code]refreshed
 ##   [/code] true says the scene and what it uses, the conversations and every
@@ -77,6 +78,12 @@ const REPLAY: String = "salt_ember:replay"
 const RESTART: String = "salt_ember:restart"
 const START: String = "salt_ember:start"
 const PICTURE: String = "salt_ember:picture"
+## Asked: [code]{script, section, flags}[/code] shows a conversation without it
+## counting, [code]{choose}[/code] takes a reply (from 1), [code]{}[/code] goes
+## on a line. Answered, as is [constant REPLAY], with where it got to:
+## [code]{script, section, speaker, text, choices, done, preview, sets,
+## skipped_cues, changed_for_real, errors}[/code], or [code]{error}[/code].
+const TALK: String = "salt_ember:talk"
 ## Editor to game, for working on a film without reloading it (#602, see
 ## [LivePreview]). Replaying and jumping rewind the running scene;
 ## [constant RESTART] is the one that loads it again.

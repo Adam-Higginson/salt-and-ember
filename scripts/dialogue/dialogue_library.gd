@@ -18,6 +18,7 @@ const REMARK_FILES: Array[StringName] = [&"ambient", &"moments", &"home_waters",
 
 static var _trees: Dictionary[StringName, DialogueTree] = {}
 static var _remarks: Dictionary[StringName, Array] = {}
+static var _mistakes: Dictionary[StringName, PackedStringArray] = {}
 
 
 ## The conversation called [param id] ([code]heron[/code] is
@@ -32,8 +33,7 @@ static func find(id: StringName) -> DialogueTree:
 		return null
 	var tree: DialogueTree = DialogueScript.parse(FileAccess.get_file_as_string(path), id,
 			is_remarks(id))
-	for error: String in tree.errors:
-		push_error("%s, %s" % [path, error])
+	_note(id, path, tree.errors)
 	_trees[id] = tree
 	return tree
 
@@ -61,15 +61,36 @@ static func reread(id: StringName) -> DialogueTree:
 		return null
 	var tree: DialogueTree = DialogueScript.parse(FileAccess.get_file_as_string(path), id,
 			is_remarks(id))
+	_note(id, path, tree.errors)
 	if tree.errors.is_empty():
 		_trees[id] = tree
 		_remarks.erase(id)
 		return tree
-	for error: String in tree.errors:
-		push_error("%s, %s" % [path, error])
 	if _trees.has(id):
 		return _trees[id]
 	return null
+
+
+## What was wrong with [param id]'s file when it was last read. If anything,
+## what plays may be the version from before.
+static func mistakes(id: StringName) -> PackedStringArray:
+	return _mistakes.get(id, PackedStringArray())
+
+
+## Reads again every conversation saved since [param since] (a unix time), so
+## [method broken] is right about them whether or not one has played yet.
+static func reread_changed(since: int) -> void:
+	for id: StringName in all_ids():
+		if FileAccess.get_modified_time("%s/%s%s" % [FOLDER, id, ENDING]) > since:
+			reread(id)
+
+
+## The files that had mistakes when last read, as paths.
+static func broken() -> PackedStringArray:
+	var paths: PackedStringArray = PackedStringArray()
+	for id: StringName in _mistakes:
+		paths.append("%s/%s%s" % [FOLDER, id, ENDING])
+	return paths
 
 
 ## Whether the file called [param id] holds remarks rather than a conversation.
@@ -93,3 +114,13 @@ static func all_ids() -> Array[StringName]:
 static func forget() -> void:
 	_trees.clear()
 	_remarks.clear()
+	_mistakes.clear()
+
+
+static func _note(id: StringName, path: String, errors: PackedStringArray) -> void:
+	if errors.is_empty():
+		_mistakes.erase(id)
+		return
+	_mistakes[id] = errors
+	for error: String in errors:
+		push_error("%s, %s" % [path, error])

@@ -26,8 +26,7 @@ static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 	var entry: BeatPreset.HomeEntry = preset.home_entry
 	var opens: bool = entry == BeatPreset.HomeEntry.OPENING \
 			or entry == BeatPreset.HomeEntry.NEW_GAME
-	if request != null and opens \
-			and (not request.run.is_empty() or _asks_for_a_stage(request)):
+	if opens and not opens_with_film(preset, request):
 		entry = BeatPreset.HomeEntry.ASHORE
 	var waters: HomeWaters = root as HomeWaters
 	if waters != null and entry != BeatPreset.HomeEntry.NONE:
@@ -63,6 +62,15 @@ static func settle(preset: BeatPreset, commands: DebugCommands,
 	if run != "":
 		_note(said, preset, commands, commands.run_cutscene(run))
 	return said
+
+
+## Whether the scene itself plays a film as it opens on this moment, which it
+## does a little after it is ready. Not when [param request] asks for something
+## else in its place.
+static func opens_with_film(preset: BeatPreset, request: LaunchRequest = null) -> bool:
+	if preset.home_entry not in [BeatPreset.HomeEntry.OPENING, BeatPreset.HomeEntry.NEW_GAME]:
+		return false
+	return request == null or (request.run.is_empty() and not _asks_for_a_stage(request))
 
 
 static func _asks_for_a_stage(request: LaunchRequest) -> bool:

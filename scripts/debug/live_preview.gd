@@ -64,7 +64,8 @@ func handle(message: String, said: Dictionary) -> void:
 	match message:
 		LinkMessages.REPLAY_SHOT:
 			var talk: Conversation = Conversation.find(self)
-			var section: StringName = talk.section() if talk != null else &""
+			var section: StringName = talk.section() \
+					if talk != null and talk.is_cutscene() else &""
 			# The shot playing is the one on its way, if one is.
 			if not _wanted.is_empty():
 				section = _wanted.back()
@@ -155,6 +156,9 @@ func _jump(section: StringName) -> void:
 		answer["untimed"] = Array(timeline.untimed)
 	if not edited().is_empty():
 		answer["edited"] = Array(edited())
+	var wrong: PackedStringArray = DialogueLibrary.mistakes(talk.talking)
+	if not wrong.is_empty():
+		answer["errors"] = Array(wrong)
 	_send(LinkMessages.SHOT, answer)
 	if was_held:
 		_hold(true)

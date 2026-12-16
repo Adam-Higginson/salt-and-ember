@@ -143,6 +143,7 @@ func _listen() -> void:
 		return
 	conversation.cue.connect(handle)
 	conversation.ended.connect(_on_ended)
+	conversation.set_aside.connect(_on_ended)
 	conversation.skip_started.connect(_on_skip_started)
 	conversation.skip_ended.connect(_on_skip_ended)
 	conversation.pressed_while_held.connect(_on_pressed_while_held)

@@ -103,7 +103,9 @@ func _ready() -> void:
 			hear_start(conversation.partner))
 		conversation.line_said.connect(hear_line)
 		conversation.choices_offered.connect(hear_choices)
-		conversation.ended.connect(func(_tree_id: StringName) -> void: hear_end())
+		var over: Callable = func(_tree_id: StringName) -> void: hear_end()
+		conversation.ended.connect(over)
+		conversation.set_aside.connect(over)
 	if walker != null:
 		walker.walking_changed.connect(hear_walking)
 

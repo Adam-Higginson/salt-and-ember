@@ -57,7 +57,9 @@ func setup(conversation: Conversation, box: DialogueBox) -> void:
 	conversation.advanced.connect(_play.bind(ADVANCE))
 	conversation.choice_moved.connect(_play.bind(MOVE))
 	conversation.choice_made.connect(_play.bind(CHOOSE))
-	conversation.ended.connect(func(_tree_id: StringName) -> void: _play(CLOSE))
+	var closed: Callable = func(_tree_id: StringName) -> void: _play(CLOSE)
+	conversation.ended.connect(closed)
+	conversation.set_aside.connect(closed)
 
 
 ## Blips for [param letter] as it's typed, if it's this letter's turn.

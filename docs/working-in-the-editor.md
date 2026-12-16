@@ -696,6 +696,7 @@ transport {"step": 30}                       on half a second, and hold
 camera {"shot": "twin_seat_wide", "fov": 40} move a camera; "position" and "rotation" too
 camera {"shot": "twin_seat_wide", "reset": true}   as its file has it ({"reset": true}: every shot)
 save {"shot": "twin_seat_wide"}              write that shot's camera changes into its scene file
+talk {"script": "bell_ringer"}               show a conversation (see below)
 picture {"path": "C:/tmp/shot.png"}
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
@@ -717,7 +718,7 @@ quit
   | art (a picture, model, sound or font) | import it (open the editor, or run Godot with `--headless --import`), then `restart` |
   | project settings | `relaunch` |
 
-  **Read `restart`'s answer.** It comes when the film is up again, 6 to 11 seconds after you ask on the machine it was timed on, and `live.gd` sends nothing more until it has: you needn't guess a `wait`. `restarted: true` only says the scene changed. `refreshed: true` says more: the scene and what it uses, the conversations, and every other loaded file changed since launch (resources, scenes, shaders, art) were read again, and no script has changed. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader, art not yet imported) and `stale_scripts` the scripts changed since launch. That includes any you have swapped in, as a swap may not reach every object: only a `relaunch` clears them.
+  **Read `restart`'s answer.** It comes when the film is up again, its first shot on screen, 6 to 11 seconds after you ask on the machine it was timed on, and `live.gd` sends nothing more until it has: you needn't guess a `wait`. `restarted: true` only says the scene changed. `refreshed: true` says more: the scene and what it uses, the conversations, and every other loaded file changed since launch (resources, scenes, shaders, art) were read again, and no script has changed. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader, art not yet imported) and `stale_scripts` the scripts changed since launch. That includes any you have swapped in, as a swap may not reach every object: only a `relaunch` clears them.
 
   **What was tried:** a resource (`.tres`, with what's inside it), a texture, a model, an `.ogg` and a `.wav` take their new contents even where something already holds them. A scene (`.tscn`) read this way changes only what is made from it afterwards: `restart` remakes the film's, but what an autoload made stays until `relaunch`.
 
@@ -732,6 +733,25 @@ quit
 - **To take back a change you saved,** set the old values and `save` again. That touches the same lines only, where `git checkout` of the scene would also throw away anyone else's edits in it.
 - **Close the scene in the editor before you `save`,** or answer **Reload from disk** when Godot asks. If the editor saves its old copy, your change is gone.
 - **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your save, taken just then (the output says so): from there on your own `voyage.save` isn't written. A run you only play saves as usual.
+
+**Working on a conversation.** `talk` plays any conversation in the scene you're in, without reloading it and **without it counting**, and answers each step with the line and who says it, or the replies on offer:
+
+```
+talk {"script": "bell_ringer"}                        from the start; you're stood beside them
+talk {}                                               the next line
+talk {"choose": 2}                                    take the second reply
+talk {"script": "bell_ringer", "section": "ask"}      straight to a branch
+talk {"script": "bell_ringer", "flags": {"find_carving": 1}}   as if that had happened
+replay                                                again, after saving the .dlg
+```
+
+- **Nothing comes of it.** It runs on a copy of the story: no flag is set, no quest moves, nothing is given or paid, it isn't counted as heard, and nothing waiting for the talk to end is told. `sets` in the reply says which flags it would have set, and `skipped_cues` what it held back.
+- **`replay` of a talk that's over** shows it from the flags it began with, so a first meeting is still a first meeting. Replayed part-way through a real talk (F8), it starts over and still counts, once.
+- **A branch starts where you say**, so anything earlier lines would have set isn't set: add it under `flags`.
+- **If the real story moves anyway** (standing you somewhere can set off whatever waits there), the reply lists it under `changed_for_real`.
+- **The scene isn't put back.** People a preview walked somewhere stay there, and you stay where it stood you: `restart` when that matters.
+- **Films aren't talks.** Use `jump_shot` or `replay_shot` for those.
+- **A file with mistakes** in it is named under `errors` in the reply, with the version before playing.
 
 **Watching a cut.** A picture can't show a cut or a camera move. This records the last seconds of a shot and the start of the next, with sound, to an `.avi` you can play on repeat (about a minute):
 
@@ -767,7 +787,7 @@ Music has its own player that is always on, so it works in every scene and carri
 - **Duck under dialogue:** tick **Duck Under Dialogue** on a track and it drops by **Duck Db** while words are on screen.
 - **Make a sound:** the same, in `data/audio/sounds`, choosing **SoundClip**. A scene's own `SoundCues` sound of the same name still wins there.
 - **Third-party recordings** must be written as their full `res://assets/third_party/...` path, which picking the file in the Inspector does.
-- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
+- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again (an ordinary talk that's over is replayed without counting: see "Working on a conversation"). **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
 - **If you hear nothing:** the checker lists a misspelt name. A third-party recording that isn't on this machine is silent without complaint.
 
 **On a Timeline**
