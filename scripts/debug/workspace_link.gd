@@ -162,7 +162,7 @@ func restarted() -> void:
 	var restarted: bool = hub == null or hub.scene_changed
 	var old: Array = [] if hub == null else Array(hub.stale_files)
 	send.call(LinkMessages.RESTART, [{"restarted": restarted,
-			"refreshed": restarted and old.is_empty(), "stale_files": old,
+			"refreshed": restarted and old.is_empty() and stale.is_empty(), "stale_files": old,
 			"stale_scripts": Array(stale)}])
 
 

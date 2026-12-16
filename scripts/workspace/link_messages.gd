@@ -32,12 +32,16 @@ extends RefCounted
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
 ## - [constant RESTART]: as F7, start the moment again from clean, the scene and
 ##   what it uses read afresh from their files. Answered with [constant RESTART]
-##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code]. Only
-##   [code]refreshed[/code] true means every authored file was read: [code]stale_files[/code]
-##   failed, and the game may be running older copies of them (also listed by
-##   [constant SHOT], [constant NOW] and [constant PICTURE]).
-##   [code]stale_scripts[/code] were saved since the game started, and only a new
-##   launch picks them up.
+##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code].
+##   [code]restarted[/code] says only that the scene changed. [code]refreshed
+##   [/code] true says the scene, the resources and shaders it uses and the
+##   conversations were read again, and no script has changed since launch. It is
+##   false if a file failed ([code]stale_files[/code], also listed by [constant
+##   SHOT], [constant NOW] and [constant PICTURE]) or a script has changed
+##   ([code]stale_scripts[/code], which only a new launch picks up). Art, sounds
+##   and files the game finds by name are not checked. Godot logs false errors
+##   ([code]Unknown character '#'[/code], [code]Attempted to free invalid
+##   ID[/code]) as it reads a changed shader include.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
 ## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
 ## - [constant REPLAY_SHOT] [code]{loop}[/code]: the shot playing, again.

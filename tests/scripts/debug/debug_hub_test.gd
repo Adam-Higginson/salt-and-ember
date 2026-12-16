@@ -269,9 +269,18 @@ func test_a_file_the_scene_uses_that_cannot_be_read_again_is_named() -> void:
 	assert_str(str(said["stale_files"])).contains(".tres")
 
 
+func test_a_script_changed_since_launch_is_not_a_clean_restart() -> void:
+	# A game that began before any script was written.
+	var said: Dictionary = _restart_reply_after_spoiling("", 0)
+
+	assert_bool(said["restarted"]).is_true()
+	assert_bool(said["refreshed"]).is_false()
+	assert_array(said["stale_scripts"]).is_not_empty()
+
+
 # What a restart answers when the game holds a scene and one of its files, of
 # the kind [param spoiled], has been broken since: none, if it's empty.
-func _restart_reply_after_spoiling(spoiled: String) -> Dictionary:
+func _restart_reply_after_spoiling(spoiled: String, began: int = -1) -> Dictionary:
 	var stem: String = "user://stale_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var scene: String = stem + ".tscn"
 	var resource: String = stem + ".tres"
@@ -291,6 +300,8 @@ func _restart_reply_after_spoiling(spoiled: String) -> Dictionary:
 		if message == LinkMessages.RESTART:
 			said.append(data[0])
 	link.hub = hub
+	if began >= 0:
+		link._began = began
 
 	hub.refresh(scene)
 	link.restarted()

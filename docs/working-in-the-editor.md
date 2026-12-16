@@ -708,9 +708,13 @@ quit
   |---|---|
   | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
   | a scene, a clip in it, a `.tres` or shader the scene uses, or a shader include | `restart` (about 7 seconds in the home scene) |
-  | a script, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch`. `restart` lists scripts saved since launch under `stale_scripts` |
+  | a script, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch`. Until then `restart` answers `refreshed: false` and lists the scripts under `stale_scripts` |
 
-  **Read `restart`'s answer.** `refreshed: true` means the scene and the files of the first kinds above were all read again. Otherwise `stale_files` names what failed (a half-saved or missing file, a broken shader), and what you see may be the older copy. It says nothing about scripts (see `stale_scripts`), art or sounds. Shader errors only show in a game with a window, and Godot prints a few false errors (`Unknown character '#'`, `Attempted to free invalid ID`) as it reads a changed shader include: go by `refreshed`.
+  **Read `restart`'s answer.** `restarted: true` only says the scene changed. `refreshed: true` says more: the scene, the resources and shaders it uses and the conversations were read again, and no script has changed since launch. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader) and `stale_scripts` the scripts that need a `relaunch`.
+
+  **Not checked, so `refreshed: true` says nothing about them:** art, sounds, and files the game finds by their name (a music track, a moment). Shader errors only show in a game with a window.
+
+  **Ignore these:** Godot prints `Unknown character '#'` and `Attempted to free invalid ID` as it reads a changed shader include. They are false; go by `refreshed`.
   | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` |
 
 - **A camera change is not saved.** On a camera a clip moves, the whole move shifts with it, so it goes on moving. A clip that turns a camera with a 3D rotation track can't be shifted: the turn is refused, and said so. `position` is where the camera is when the line arrives: send it while held, or before the move starts, to know what you're setting. The window's title and the answers (`edited`) name every shot that differs from its file, until you reset it or `restart`. To keep one, put the values in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, add the `edited` amounts to that clip's keys.
