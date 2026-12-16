@@ -150,6 +150,10 @@ func camera(shot_name: String, values: Dictionary) -> Dictionary:
 		if values.has("fov") and lens != null:
 			lens.fov = clampf(str(values["fov"]).to_float(), 1.0, 179.0)
 		shot.reset_physics_interpolation()
+		var rig: CameraRig = get_viewport().get_camera_3d().get_parent() as CameraRig \
+				if get_viewport().get_camera_3d() != null else null
+		if rig != null:
+			rig.reframe()
 	# As lists, so what's read can be sent straight back.
 	return {"shot": shot_name, "position": _list(shot.position),
 			"rotation": _list(shot.rotation_degrees),

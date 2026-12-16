@@ -168,6 +168,29 @@ func test_a_camera_move_stops_a_clip_changing_its_lens() -> void:
 	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
 
 
+func test_a_camera_move_shows_while_the_film_is_held() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	_player.get_parent().add_child(shot)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	_player.camera_rig.hold_shot(shot, true)
+	await runner.simulate_frames(3)
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+
+	preview.camera("wide", {"position": [1, 2, 3], "fov": 40})
+	var seen: Camera3D = _player.camera_rig.get_node("Camera3D") as Camera3D
+	var at: Vector3 = seen.global_position
+	var fov: float = seen.fov
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_vector(at).is_equal_approx(Vector3(1.0, 2.0, 3.0), Vector3.ONE * 0.01)
+	assert_float(fov).is_equal_approx(40.0, 0.001)
+
+
 func test_a_shot_camera_can_be_moved_and_read_back() -> void:
 	_player = new_player_3d_on_floor()
 	var shot: Camera3D = Camera3D.new()

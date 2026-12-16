@@ -477,10 +477,68 @@ heron: Still here.")
 	assert_bool(_conversation.is_active()).is_true()
 
 
+func test_a_jump_leaves_alone_a_pose_the_section_it_lands_in_has_begun() -> void:
+	_build()
+	var model: FakeModel = FakeModel.new()
+	_player.get_node("Model").add_child(model)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	play_cutscene(_conversation, _player, "heron: Hm.
+-> two
+~ two
+@anim player Sitting_Talking loop
+heron: So.
+-> three
+~ three
+@anim player Sitting_Exit
+heron: There.")
+	_conversation.press()
+	var actors: ActorCues = _conversation.get_tree().get_first_node_in_group(
+			ActorCues.HANDLERS) as ActorCues
+
+	# Into the line before: the pose is from before it, so as old as it should be.
+	assert_bool(_conversation.rewind_to(&"two")).is_true()
+	model.settled.clear()
+	actors.settle_poses({})
+	_conversation.press()
+	assert_bool(_conversation.rewind_to(&"three")).is_true()
+	actors.settle_poses({&"player": 4.0})
+
+	assert_array(model.settled).is_empty()
+
+
+func test_a_jump_settles_a_pose_taken_up_on_the_way() -> void:
+	_build()
+	var model: FakeModel = FakeModel.new()
+	_player.get_node("Model").add_child(model)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	play_cutscene(_conversation, _player, "heron: Hm.
+-> two
+~ two
+@anim player Sitting_Talking loop
+-> three
+~ three
+heron: There.")
+	_conversation.press()
+	var actors: ActorCues = _conversation.get_tree().get_first_node_in_group(
+			ActorCues.HANDLERS) as ActorCues
+
+	assert_bool(_conversation.rewind_to(&"three")).is_true()
+	actors.settle_poses({&"player": 4.0})
+
+	assert_array(model.settled).is_equal([4.0])
+
+
 # A kid's model that records what it was told to play, with no art needed.
 class FakeModel extends CharacterModel:
 	var played: Array[String] = []
+	var settled: Array[float] = []
 	var _fake_directed: bool = false
+
+
+	func settle_direct(elapsed: float) -> void:
+		settled.append(elapsed)
 
 
 	func direct(anim_name: StringName, mode: StringName = &"") -> bool:

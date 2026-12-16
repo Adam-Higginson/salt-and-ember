@@ -43,6 +43,9 @@ var _read: int = 0
 var _waiting: PackedStringArray = PackedStringArray()
 var _wait_until: int = 0
 var _wait_for: String = ""
+# What the game has said since the last line sent to it, for an "until" read
+# after the answer has come.
+var _heard: PackedStringArray = PackedStringArray()
 var _thread: int = 0
 var _listening: bool = false
 var _game: int = -1
@@ -150,6 +153,8 @@ func _hear(packet: Variant) -> void:
 	var content: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
 	if short == _wait_for:
 		_wait_for = ""
+	elif not _heard.has(short):
+		_heard.append(short)
 	if short == "now":
 		# It comes several times a second: say only when the shot moves.
 		var key: String = "%s %s paused=%s" % [content.get("section", ""),
@@ -189,7 +194,10 @@ func _send_next() -> bool:
 		"wait":
 			_wait_until = Time.get_ticks_msec() + int(rest.to_float() * 1000.0)
 		"until":
-			_wait_for = rest
+			if _heard.has(rest):
+				_heard.remove_at(_heard.find(rest))
+			else:
+				_wait_for = rest
 		_:
 			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
 			if not content is Dictionary:
@@ -199,6 +207,7 @@ func _send_next() -> bool:
 			if not rest.is_empty():
 				values.append(content)
 			_say("sent %s" % line)
+			_heard.clear()
 			_stream.put_var([PREFIX + message, _thread, values])
 	return false
 
