@@ -341,6 +341,44 @@ func test_a_shader_include_is_read_again_and_one_that_is_gone_is_named() -> void
 	DirAccess.remove_absolute(folder)
 
 
+func test_a_changed_file_held_by_name_shows_its_new_contents() -> void:
+	# Nothing lists this one: the game would have asked for it by its name.
+	var folder: String = _content_folder()
+	var path: String = folder.path_join("named.tres")
+	_write_text(path, '[gd_resource type="Resource" format=3]\n\n[resource]\nresource_name = "old"\n')
+	var held: Resource = load(path)
+	_write_text(path, FileAccess.get_file_as_string(path).replace('"old"', '"new"'))
+	var stale: Array[String] = []
+
+	DebugHub.read_changed([folder], 0, stale)
+
+	assert_str(held.resource_name).is_equal("new")
+	assert_array(stale).is_empty()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(folder)
+
+
+func test_art_changed_and_not_imported_is_named() -> void:
+	var folder: String = _content_folder()
+	var art: String = folder.path_join("picture.png")
+	_write_text(art, "new")
+	_write_text(art + ".import", "")
+	var stale: Array[String] = []
+
+	DebugHub.read_changed([folder], 0, stale)
+
+	assert_array(stale).contains([art])
+	DirAccess.remove_absolute(art + ".import")
+	DirAccess.remove_absolute(art)
+	DirAccess.remove_absolute(folder)
+
+
+func _content_folder() -> String:
+	var folder: String = "user://content_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	DirAccess.make_dir_absolute(folder)
+	return folder
+
+
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
 	var hub: StubHub = _hub()
 	LaunchRequest.make(&"home_stew").write(_note)

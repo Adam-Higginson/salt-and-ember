@@ -46,6 +46,10 @@ const REFRESH_SECONDS: float = 0.25
 const AUTHORED: PackedStringArray = ["tscn", "tres", "gdshader"]
 ## Where the game's shaders and their includes live.
 const SHADERS: String = "res://shaders"
+## Where the files the game may hold live, listed by a scene or found by name.
+const CONTENT: Array[String] = [
+	"res://data", "res://scenes", "res://ui", "res://shaders", "res://assets",
+]
 
 ## What happened. Public so tests and tools can read it.
 @warning_ignore("shadowed_global_identifier")
@@ -76,6 +80,8 @@ var preview: LivePreview = null
 var stale_files: Array[String] = []
 ## Whether the last start got as far as changing scene.
 var scene_changed: bool = true
+## When this game began: what has changed on disk since is read again.
+var began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
 
 # Why the seed asked for on the command line can't be used, or nothing.
 var _seed_problem: String = ""
@@ -304,6 +310,7 @@ func _load_scene(path: String) -> void:
 ## stale_files] whatever couldn't be, and telling the workspace.
 func refresh(path: String) -> PackedScene:
 	stale_files.clear()
+	read_changed(CONTENT, began, stale_files)
 	var fresh: PackedScene = read_afresh(path, stale_files)
 	if preview != null:
 		preview.mark_stale(stale_files)
@@ -735,6 +742,47 @@ static func _read_again(path: String, seen: Dictionary[String, bool], errors: Lo
 		_read_again(inner, seen, errors, stale)
 		if AUTHORED.has(inner.get_extension()):
 			_reread(inner, "", errors, stale)
+
+
+## Reads again, in place, each file under [param folders] that has changed since
+## [param since] and is loaded, so whatever holds it from before shows the new
+## one. Art has to have been imported first: a changed source that hasn't been
+## goes in [param stale], loaded or not, as anything asking would get the old.
+static func read_changed(folders: Array[String], since: int, stale: Array[String]) -> void:
+	var errors: LoadErrors = LoadErrors.new()
+	OS.add_logger(errors)
+	for folder: String in folders:
+		_read_changed_in(folder, since, errors, stale)
+	OS.remove_logger(errors)
+
+
+static func _read_changed_in(folder: String, since: int, errors: LoadErrors,
+		stale: Array[String]) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		var imported: bool = file.ends_with(".import")
+		if not imported and not AUTHORED.has(file.get_extension()):
+			continue
+		var path: String = folder.path_join(file.trim_suffix(".import"))
+		if FileAccess.get_modified_time(path) <= since:
+			continue
+		if imported and not _imported(path):
+			if not stale.has(path):
+				stale.append(path)
+		elif ResourceLoader.has_cached(path):
+			_reread(path, "", errors, stale)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_read_changed_in(folder.path_join(inner), since, errors, stale)
+
+
+# Whether what Godot imported was made from the source as it is now. A source
+# only touched since, by a checkout say, still counts.
+static func _imported(source: String) -> bool:
+	var record: ConfigFile = ConfigFile.new()
+	if record.load("res://.godot/imported/%s-%s.md5"
+			% [source.get_file(), source.md5_text()]) != OK:
+		return false
+	var made_from: String = str(record.get_value("", "source_md5", ""))
+	return made_from == FileAccess.get_md5(source)
 
 
 # Godot lists no dependencies for a shader, so the includes of those in memory
