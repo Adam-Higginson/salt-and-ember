@@ -301,6 +301,35 @@ func _restart_reply_after_spoiling(spoiled: String) -> Dictionary:
 	return said[0]
 
 
+func test_a_shader_include_is_read_again_and_one_that_is_gone_is_named() -> void:
+	var folder: String = "user://inc_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	DirAccess.make_dir_absolute(folder)
+	var include: String = folder.path_join("a.gdshaderinc")
+	var shader: String = folder.path_join("a.gdshader")
+	var scene: String = folder.path_join("a.tscn")
+	_write_text(include, "// old\n")
+	_write_text(shader, 'shader_type spatial;\n#include "a.gdshaderinc"\n')
+	_write_text(scene, '[gd_scene format=3]\n\n[node name="Root" type="Node"]\n')
+	var held: Shader = load(shader) as Shader
+	var held_include: ShaderInclude = load(include) as ShaderInclude
+	var stale: Array[String] = []
+
+	_write_text(include, "// new\n")
+	DebugHub.read_afresh(scene, stale, folder)
+
+	assert_str(held_include.code).contains("new")
+	assert_array(stale).is_empty()
+
+	DirAccess.remove_absolute(include)
+	DebugHub.read_afresh(scene, stale, folder)
+
+	assert_array(stale).contains([include])
+	assert_object(held).is_not_null()
+	DirAccess.remove_absolute(shader)
+	DirAccess.remove_absolute(scene)
+	DirAccess.remove_absolute(folder)
+
+
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
 	var hub: StubHub = _hub()
 	LaunchRequest.make(&"home_stew").write(_note)

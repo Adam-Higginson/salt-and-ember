@@ -33,7 +33,7 @@ extends RefCounted
 ## - [constant RESTART]: as F7, start the moment again from clean, the scene and
 ##   what it uses read afresh from their files. Answered with [constant RESTART]
 ##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code]. Only
-##   [code]refreshed[/code] true means every file was read: [code]stale_files[/code]
+##   [code]refreshed[/code] true means every authored file was read: [code]stale_files[/code]
 ##   failed, and the game may be running older copies of them (also listed by
 ##   [constant SHOT], [constant NOW] and [constant PICTURE]).
 ##   [code]stale_scripts[/code] were saved since the game started, and only a new

@@ -44,6 +44,8 @@ const REFRESH_SECONDS: float = 0.25
 ## again. Imported art and scripts stay as they were: art needs an import, and
 ## Godot can't swap a script under a running game.
 const AUTHORED: PackedStringArray = ["tscn", "tres", "gdshader"]
+## Where the game's shaders and their includes live.
+const SHADERS: String = "res://shaders"
 
 ## What happened. Public so tests and tools can read it.
 @warning_ignore("shadowed_global_identifier")
@@ -314,9 +316,11 @@ func refresh(path: String) -> PackedScene:
 ## The scene at [param path] with it and every text file it uses (see
 ## [constant AUTHORED]) read from disk again. Adds to [param stale] each file
 ## that failed: the game may still have an older copy of it.
-static func read_afresh(path: String, stale: Array[String]) -> PackedScene:
+static func read_afresh(path: String, stale: Array[String],
+		shaders: String = SHADERS) -> PackedScene:
 	var errors: LoadErrors = LoadErrors.new()
 	OS.add_logger(errors)
+	_read_includes(shaders, errors, stale)
 	_read_again(path, {}, errors, stale)
 	var fresh: PackedScene = _reread(path, "PackedScene", errors, stale) as PackedScene
 	OS.remove_logger(errors)
@@ -733,13 +737,63 @@ static func _read_again(path: String, seen: Dictionary[String, bool], errors: Lo
 			_reread(inner, "", errors, stale)
 
 
+# Godot lists no dependencies for a shader, so the includes of those in memory
+# are read here. One that has changed leaves every shader using it broken until
+# that is read again too, so all of them are.
+static func _read_includes(folder: String, errors: LoadErrors, stale: Array[String]) -> void:
+	var held: Array[String] = []
+	var used: Array[String] = []
+	for file: String in DirAccess.get_files_at(folder):
+		var path: String = folder.path_join(file)
+		if file.get_extension() == "gdshader" and ResourceLoader.has_cached(path):
+			held.append(path)
+			_add_includes((load(path) as Shader).code, path, used)
+	var changed: bool = false
+	for path: String in used:
+		var text: String = FileAccess.get_file_as_string(path)
+		var include: ShaderInclude = load(path) as ShaderInclude
+		if include != null and include.code == text:
+			continue
+		changed = true
+		# Godot logs a false error as it loads this, so go by what was read.
+		include = ResourceLoader.load(path, "",
+				ResourceLoader.CACHE_MODE_REPLACE) as ShaderInclude
+		if include == null or include.code != text:
+			stale.append(path)
+	if changed:
+		for path: String in held:
+			_reread(path, "", errors, stale)
+
+
+# Adds to [param used] each file [param code] includes, and what those include.
+static func _add_includes(code: String, from: String, used: Array[String]) -> void:
+	var includes: RegEx = RegEx.create_from_string('(?m)^\\s*#include\\s+"([^"]+)"')
+	for found: RegExMatch in includes.search_all(code):
+		var path: String = found.get_string(1)
+		if not path.contains("://"):
+			path = from.get_base_dir().path_join(path)
+		if used.has(path):
+			continue
+		used.append(path)
+		var include: ShaderInclude = load(path) as ShaderInclude
+		if include != null:
+			_add_includes(include.code, path, used)
+
+
 # A failed load of a file already in memory hands back the old copy, not
-# nothing: only the errors logged meanwhile tell.
+# nothing: only the errors logged meanwhile tell. A shader is judged by its own
+# errors and its text, as rereading one an include had broken logs others.
 static func _reread(path: String, type: String, errors: LoadErrors,
 		stale: Array[String]) -> Resource:
 	var before: int = errors.count
+	var shader_before: int = errors.shader_count
 	var loaded: Resource = ResourceLoader.load(path, type, ResourceLoader.CACHE_MODE_REPLACE)
-	if loaded == null or errors.count != before:
+	var shader: Shader = loaded as Shader
+	var failed: bool = loaded == null or errors.count != before
+	if shader != null:
+		failed = errors.shader_count != shader_before \
+				or shader.code != FileAccess.get_file_as_string(path)
+	if failed and not stale.has(path):
 		stale.append(path)
 	return loaded
 
@@ -747,6 +801,7 @@ static func _reread(path: String, type: String, errors: LoadErrors,
 # Counts the engine's errors, warnings aside.
 class LoadErrors extends Logger:
 	var count: int = 0
+	var shader_count: int = 0
 
 
 	func _log_error(_function: String, _file: String, _line: int, _code: String,
@@ -754,3 +809,5 @@ class LoadErrors extends Logger:
 			_script_backtraces: Array[ScriptBacktrace]) -> void:
 		if error_type != Logger.ERROR_TYPE_WARNING:
 			count += 1
+		if error_type == Logger.ERROR_TYPE_SHADER:
+			shader_count += 1
