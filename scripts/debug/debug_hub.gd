@@ -229,7 +229,7 @@ func restart_beat() -> bool:
 		DialogueLibrary.forget()
 	start_beat(last_beat, last_request)
 	if link != null:
-		link.restarted()
+		link.restart_asked()
 	return true
 
 

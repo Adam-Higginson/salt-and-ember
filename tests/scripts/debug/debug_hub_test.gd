@@ -379,6 +379,26 @@ func _content_folder() -> String:
 	return folder
 
 
+func test_a_restart_is_answered_when_its_moment_has_started() -> void:
+	var hub: StubHub = _hub()
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	var said: Array[String] = []
+	link.send = func(message: String, _data: Array) -> void:
+		said.append(message)
+	link.hub = hub
+	hub.link = link
+	hub.last_beat = BeatLibrary.all()[0]
+
+	hub.restart_beat()
+
+	assert_array(said).not_contains([LinkMessages.RESTART])
+
+	link.moment_started(&"any")
+
+	assert_array(said).contains([LinkMessages.RESTART])
+	hub.link = null
+
+
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
 	var hub: StubHub = _hub()
 	LaunchRequest.make(&"home_stew").write(_note)

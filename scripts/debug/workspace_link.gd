@@ -26,6 +26,8 @@ var _registered: bool = false
 var _began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
 var _since: float = 0.0
 var _said_ready: bool = false
+## Whether a restart is waiting for its moment to start before it's answered.
+var _restarting: bool = false
 ## The signature of the last "now" sent (see [method LinkMessages.signature]).
 var _sent: String = LinkMessages.signature(_idle())
 ## The last @shot still held, and whether a @wait_for is waiting for a press.
@@ -155,7 +157,17 @@ func watch(node: Node) -> void:
 
 ## Answers a restart: the scripts saved since this game started, which it is
 ## still running the old ones of.
+func restart_asked() -> void:
+	# Answered at once only if the scene never changed: else when it's ready.
+	if hub != null and not hub.scene_changed:
+		restarted()
+	else:
+		_restarting = true
+
+
+## Answers a restart: what was read again, and what may be old.
 func restarted() -> void:
+	_restarting = false
 	var stale: PackedStringArray = PackedStringArray()
 	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
 		_find_newer(folder, _began, stale)
@@ -169,6 +181,8 @@ func restarted() -> void:
 ## Tells the editor a moment is up.
 func moment_started(moment: StringName) -> void:
 	send.call(LinkMessages.STARTED, [LinkMessages.started(moment)])
+	if _restarting:
+		restarted()
 
 
 ## Tells the editor about something that couldn't be done.

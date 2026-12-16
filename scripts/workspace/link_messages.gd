@@ -31,7 +31,9 @@ extends RefCounted
 ## part after the colon):
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
 ## - [constant RESTART]: as F7, start the moment again from clean, the scene and
-##   what it uses read afresh from their files. Answered with [constant RESTART]
+##   what it uses read afresh from their files. Answered with [constant RESTART],
+##   once the new scene is in and its moment has started ([constant STARTED]
+##   comes just before), or at once if the scene couldn't be changed:
 ##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code].
 ##   [code]restarted[/code] says only that the scene changed. [code]refreshed
 ##   [/code] true says the scene and what it uses, the conversations and every
