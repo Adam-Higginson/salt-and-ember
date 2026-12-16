@@ -1575,12 +1575,14 @@ fov = 42.0
 far = 1200.0
 
 [node name="HillCall" type="Camera3D" parent="Shots" unique_id=1700000014 groups=["shots"]]
-editor_description = "Scene 1: Nell at the top of the steps, calling the twins in to supper. Shot
-     from just behind the seat and looking up the hill, so it is their own
+editor_description = "Scene 1: Nell at her washing rail by Cottage2, calling the twins in to supper.
+     Shot from just behind the seat and looking up the hill, so it is their own
      view: that terrace really can be seen from the bench (checked by raycast),
-     unlike the mill, which a cottage hides. She is 16 m off and 8 m above."
-transform = Transform3D(-0.78750503, 0.29752982, 0.5397332, 0, 0.875752, -0.48276135, -0.6163083, -0.380177, -0.68965906, 37, 3.2, 18.5)
-fov = 35.0
+     unlike the mill, which a cottage hides. She is 16 m off and 8 m above, so
+     the lens is long (19 deg) to let her read; wider than that and she is a
+     speck. The cottage doorway frames her, and her red catches the pale stone."
+transform = Transform3D(-0.71999145, 0.30871615, 0.6215358, 0, 0.89560676, -0.44484687, -0.69398296, -0.32028595, -0.64482915, 37, 3.2, 18.5)
+fov = 19.0
 far = 1200.0
 
 [node name="cine_hill_call" type="Marker3D" parent="CinematicMarks" unique_id=1700001020 groups=["marks"]]
@@ -1588,7 +1590,7 @@ editor_description = "Where Nell stands to call them in: the top of the steps ab
      the terrace by Cottage2, facing down at the seat. The ground there is
      9.75, found by raycast, because @place does no snapping and would leave
      her hanging. Scene 1 only; she goes back to nell_home as the cut ends."
-transform = Transform3D(0.7975413, 0, -0.60326433, 0, 1, 0, 0.6032644, 0, 0.79754126, 28, 9.75, 30)
+transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.06, 9.83, 29.85)
 
 [node name="nell_home" type="Marker3D" parent="CinematicMarks" unique_id=1700001021 groups=["marks"]]
 editor_description = "Nell's own spot by the jetty cottage, so the film can put her back after
