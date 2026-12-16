@@ -32,8 +32,12 @@ extends RefCounted
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
 ## - [constant RESTART]: as F7, start the moment again from clean, the scene and
 ##   what it uses read afresh from their files. Answered with [constant RESTART]
-##   [code]{stale_scripts}[/code]: scripts saved since the game started, which
-##   only a new launch picks up.
+##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code]. Only
+##   [code]refreshed[/code] true means every file was read: [code]stale_files[/code]
+##   failed, and the game may be running older copies of them (also listed by
+##   [constant SHOT], [constant NOW] and [constant PICTURE]).
+##   [code]stale_scripts[/code] were saved since the game started, and only a new
+##   launch picks them up.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
 ## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
 ## - [constant REPLAY_SHOT] [code]{loop}[/code]: the shot playing, again.

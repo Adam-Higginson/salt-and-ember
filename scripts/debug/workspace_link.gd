@@ -159,7 +159,11 @@ func restarted() -> void:
 	var stale: PackedStringArray = PackedStringArray()
 	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
 		_find_newer(folder, _began, stale)
-	send.call(LinkMessages.RESTART, [{"stale_scripts": Array(stale)}])
+	var restarted: bool = hub == null or hub.scene_changed
+	var old: Array = [] if hub == null else Array(hub.stale_files)
+	send.call(LinkMessages.RESTART, [{"restarted": restarted,
+			"refreshed": restarted and old.is_empty(), "stale_files": old,
+			"stale_scripts": Array(stale)}])
 
 
 ## Tells the editor a moment is up.
@@ -240,6 +244,8 @@ func _with_paused(snapshot: Dictionary) -> Dictionary:
 func _with_edited(snapshot: Dictionary) -> Dictionary:
 	if hub != null and hub.preview != null and not hub.preview.edited().is_empty():
 		snapshot["edited"] = Array(hub.preview.edited())
+	if hub != null and not hub.stale_files.is_empty():
+		snapshot["stale_files"] = Array(hub.stale_files)
 	return snapshot
 
 

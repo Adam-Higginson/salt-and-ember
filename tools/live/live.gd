@@ -171,6 +171,9 @@ func _hear(packet: Variant) -> void:
 			_say("now %s music=%s" % [key, music.get("position", "-")])
 		return
 	_say("%s %s" % [short, JSON.stringify(content)])
+	if short == "restart" and not content.get("refreshed", false):
+		_say("RESTART NOT CLEAN: restarted=%s, may be old: %s" % [content.get("restarted"),
+				content.get("stale_files")])
 
 
 # Sends the file's next line, once whatever it is waiting for has happened.
