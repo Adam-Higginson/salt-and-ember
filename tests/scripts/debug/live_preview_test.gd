@@ -19,6 +19,14 @@ var _player: Player3D
 var _conversation: Conversation
 
 
+class TickTally:
+	extends Node
+	var ticks: int = 0
+
+	func _physics_process(_delta: float) -> void:
+		ticks += 1
+
+
 func before_test() -> void:
 	Game.dialogue.reset()
 
@@ -107,6 +115,57 @@ func test_a_jump_puts_drifting_scenery_where_the_film_has_it_however_it_got_ther
 	# Nothing before "middle" takes any time, so it is back where it began.
 	assert_vector(ship.position).is_equal_approx(from, Vector3.ONE * 0.01)
 	Game.dialogue.restored.disconnect(moor)
+
+
+func test_a_step_gives_the_scene_that_many_ticks_and_holds() -> void:
+	_player = new_player_3d_on_floor()
+	# Ahead of the scene's nodes, as under the DebugTools autoload.
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var counter: TickTally = TickTally.new()
+	_player.get_parent().add_child(counter)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+	var before: int = counter.ticks
+
+	preview.handle(LinkMessages.TRANSPORT, {"step": 3})
+	await physics_ticks(runner, 10)
+	var stepped: int = counter.ticks - before
+	var held: bool = runner.scene().get_tree().paused
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_int(stepped).is_equal(3)
+	assert_bool(held).is_true()
+
+
+func test_a_camera_move_stops_a_clip_changing_its_lens() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	_player.get_parent().add_child(shot)
+	var animation: Animation = Animation.new()
+	animation.length = 10.0
+	var track: int = animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, ^"Wide:fov")
+	animation.track_insert_key(track, 0.0, 70.0)
+	animation.track_insert_key(track, 10.0, 20.0)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"look", animation)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	player.add_to_group(ClipCues.GROUP)
+	_player.get_parent().add_child(player)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	player.play(&"look")
+
+	preview.camera("wide", {"fov": 40})
+	await physics_ticks(runner, 5)
+	await runner.simulate_frames(5)
+
+	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
 
 
 func test_a_shot_camera_can_be_moved_and_read_back() -> void:

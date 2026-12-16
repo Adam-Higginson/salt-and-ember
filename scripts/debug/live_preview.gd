@@ -20,6 +20,8 @@ var _steps_left: int = 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# After the scene: a step's last tick is the scene's before it is held.
+	process_physics_priority = 1000
 
 
 func _physics_process(_delta: float) -> void:
@@ -207,9 +209,22 @@ func _player_with(clip: StringName) -> AnimationPlayer:
 func _still(shot: Node3D) -> void:
 	for node: Node in get_tree().get_nodes_in_group(ClipCues.GROUP):
 		var player: AnimationPlayer = node as AnimationPlayer
-		if player != null and player.is_playing() \
-				and ClipCues.nodes_moved_by(player, player.current_animation).has(shot):
+		if player != null and player.is_playing() and _keys(player, shot):
 			player.pause()
+
+
+# Whether the clip playing keys anything of [param shot]'s: where it is, or its
+# lens.
+func _keys(player: AnimationPlayer, shot: Node3D) -> bool:
+	var base: Node = player.get_node_or_null(player.root_node)
+	var clip: Animation = player.get_animation(player.current_animation)
+	if base == null or clip == null:
+		return false
+	for track: int in clip.get_track_count():
+		var path: NodePath = clip.track_get_path(track)
+		if base.get_node_or_null(NodePath(path.get_concatenated_names())) == shot:
+			return true
+	return false
 
 
 func _vector(value: Variant, otherwise: Vector3) -> Vector3:

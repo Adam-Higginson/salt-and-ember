@@ -43,13 +43,15 @@ static func read(tree: DialogueTree, section: StringName, flags: Dictionary) -> 
 			return
 		timeline._pass(cue_name, args))
 	if runner.start(tree, state):
-		# Lines wait to be read, so read them. A choice can't be made for the
-		# player: a skip stops there too.
-		while runner.is_active() and not runner.is_choosing():
+		# Lines wait to be read, so read them. As a skip does, give a lone
+		# answer; a real choice can't be made for the player.
+		while runner.is_active() and runner.choices.size() <= 1:
 			# Waiting on a line of the section's own: it may have no cue at all.
 			if runner.section() == section:
 				timeline.found = true
 				runner.stop()
+			elif runner.is_choosing():
+				runner.choose(0)
 			else:
 				runner.advance()
 	if timeline.music != &"":

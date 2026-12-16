@@ -44,6 +44,17 @@ func test_walking_somewhere_ends_a_pose_but_not_a_clip() -> void:
 	assert_float(timeline.clips[&"sail"]).is_equal_approx(9.0, 0.001)
 
 
+func test_a_lone_answer_is_given_as_a_skip_gives_it() -> void:
+	var script: String = "~ start\n@wait 2\nheron: Well?\n- (Yes.) -> on\n~ on\n@wait 1\nheron: Good."
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	var timeline: FilmTimeline = FilmTimeline.read(tree, &"on", {})
+
+	assert_bool(timeline.found).is_true()
+	assert_float(timeline.clock).is_equal_approx(2.0, 0.001)
+
+
 func test_a_section_the_script_never_reaches_is_not_found() -> void:
 	assert_bool(_at(&"never").found).is_false()
 
