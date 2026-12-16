@@ -709,12 +709,18 @@ quit
   | You changed | Send |
   |---|---|
   | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
-  | a scene, a clip in it, or a `.tres` or shader the scene uses | `restart` (about 7 seconds in the home scene) |
+  | a scene, a clip in it, a `.tres` or shader the scene uses, or a shader include | `restart` (about 7 seconds in the home scene) |
   | in a script: a function (changed or new), a constant, a signal's arguments, a base script's function | `reload_scripts` with its path. It takes effect at once, on what's already there too |
   | in a script: a new variable or starting value, or `_ready`, `_init`, `_enter_tree` | `reload_scripts`, then `restart` for objects in the scene, `relaunch` for autoloads and what they made. Until then a new variable is empty and nothing has rerun: the tool says so |
   | a script that doesn't compile | nothing is sent, and the tool says so |
-  | a shader include, or a file the game finds by its name that something still holds (the track playing) | `relaunch`: `restart` keeps the old one |
+  | a file the game finds by its name (a music track, a sound, a moment) | `relaunch`: `restart` keeps the old one |
   | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` (not measured) |
+
+  **Read `restart`'s answer.** `restarted: true` only says the scene changed. `refreshed: true` says more: the scene, the resources and shaders it uses and the conversations were read again, and no script has changed since launch. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader) and `stale_scripts` the scripts changed since launch. That includes any you have swapped in, as a swap may not reach every object: only a `relaunch` clears them.
+
+  **Not checked, so `refreshed: true` says nothing about them:** art, sounds, and files the game finds by their name (a music track, a moment). Shader errors only show in a game with a window.
+
+  **Ignore these:** Godot prints `Unknown character '#'` and `Attempted to free invalid ID` as it reads a changed shader include. They are false; go by `refreshed`.
 
   `restart` lists scripts saved since launch under `stale_scripts`, including any you have swapped in.
 

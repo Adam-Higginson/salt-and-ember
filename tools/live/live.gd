@@ -193,6 +193,10 @@ func _hear(packet: Variant) -> void:
 	var said: Dictionary = content.duplicate()
 	said.erase("source")
 	_say("%s %s" % [short, JSON.stringify(said)])
+	if short == "restart" and not content.get("refreshed", false):
+		_say("RESTART NOT CLEAN: restarted=%s, may be old: %s, scripts needing relaunch: %s"
+				% [content.get("restarted"), content.get("stale_files"),
+				content.get("stale_scripts")])
 
 
 # Sends the file's next line, once whatever it is waiting for has happened.

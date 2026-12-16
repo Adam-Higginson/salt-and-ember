@@ -21,6 +21,7 @@ var _wanted: Array[StringName] = []
 var _steps_left: int = 0
 var _stepped: int = 0
 var _edits: ShotEdits = ShotEdits.new()
+var _stale: Array[String] = []
 
 
 func _ready() -> void:
@@ -213,6 +214,12 @@ func edited() -> PackedStringArray:
 	return _edits.changed()
 
 
+## Says in the window's title that [param files] couldn't be read again.
+func mark_stale(files: Array[String]) -> void:
+	_stale.assign(files)
+	_show_edits()
+
+
 ## The scene is about to be read afresh: what was tried on it goes with it.
 func forget() -> void:
 	_edits.forget()
@@ -235,6 +242,8 @@ func _show_edits() -> void:
 	var title: String = str(ProjectSettings.get_setting("application/config/name"))
 	if not edited().is_empty():
 		title += " (unsaved camera changes: %s)" % ", ".join(edited())
+	if not _stale.is_empty():
+		title += " (NOT read again: %s)" % ", ".join(_stale)
 	DisplayServer.window_set_title(title)
 
 

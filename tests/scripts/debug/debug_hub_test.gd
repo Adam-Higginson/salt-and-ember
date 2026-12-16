@@ -183,7 +183,7 @@ func test_a_scene_read_afresh_has_what_its_files_say_now() -> void:
 			+ 'resource_name = "new"\n')
 	_write_text(shader, "shader_type spatial;\n// new\n")
 
-	var again: Node = DebugHub.read_afresh(outer).instantiate()
+	var again: Node = DebugHub.read_afresh(outer, []).instantiate()
 
 	var outer_value: float = _clip_value(again, ^"Moves")
 	var inner_value: float = _clip_value(again, ^"Inner/Moves")
@@ -246,6 +246,99 @@ _data = {&"c": SubResource("a")}
 [node name="Moves" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("l")
 %s""" % [uses, value, keeps, holds])
+
+
+func test_a_restart_that_read_everything_says_so() -> void:
+	var said: Dictionary = _restart_reply_after_spoiling("")
+
+	assert_bool(said["refreshed"]).is_true()
+	assert_array(said["stale_files"]).is_empty()
+
+
+func test_a_scene_that_cannot_be_read_again_is_not_a_clean_restart() -> void:
+	var said: Dictionary = _restart_reply_after_spoiling(".tscn")
+
+	assert_bool(said["refreshed"]).is_false()
+	assert_str(str(said["stale_files"])).contains(".tscn")
+
+
+func test_a_file_the_scene_uses_that_cannot_be_read_again_is_named() -> void:
+	var said: Dictionary = _restart_reply_after_spoiling(".tres")
+
+	assert_bool(said["refreshed"]).is_false()
+	assert_str(str(said["stale_files"])).contains(".tres")
+
+
+func test_a_script_changed_since_launch_is_not_a_clean_restart() -> void:
+	# A game that began before any script was written.
+	var said: Dictionary = _restart_reply_after_spoiling("", 0)
+
+	assert_bool(said["restarted"]).is_true()
+	assert_bool(said["refreshed"]).is_false()
+	assert_array(said["stale_scripts"]).is_not_empty()
+
+
+# What a restart answers when the game holds a scene and one of its files, of
+# the kind [param spoiled], has been broken since: none, if it's empty.
+func _restart_reply_after_spoiling(spoiled: String, began: int = -1) -> Dictionary:
+	var stem: String = "user://stale_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var scene: String = stem + ".tscn"
+	var resource: String = stem + ".tres"
+	_write_text(resource, '[gd_resource type="Resource" format=3]\n\n[resource]\n'
+			+ 'resource_name = "old"\n')
+	_write_text(scene, '[gd_scene format=3]\n\n[ext_resource type="Resource" path="%s" id="r"]\n'
+			% resource + '\n[node name="Root" type="Node"]\nmetadata/used = ExtResource("r")\n')
+	var held: Node = (load(scene) as PackedScene).instantiate()
+	if not spoiled.is_empty():
+		var path: String = stem + spoiled
+		_write_text(path, FileAccess.get_file_as_string(path).replace("[resource]",
+				"[resource]\nresource_name = ").replace("[node name=", "[node name= type="))
+	var hub: DebugHub = auto_free(DebugHub.new())
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	var said: Array[Dictionary] = []
+	link.send = func(message: String, data: Array) -> void:
+		if message == LinkMessages.RESTART:
+			said.append(data[0])
+	link.hub = hub
+	if began >= 0:
+		link._began = began
+
+	hub.refresh(scene)
+	link.restarted()
+
+	held.free()
+	DirAccess.remove_absolute(scene)
+	DirAccess.remove_absolute(resource)
+	return said[0]
+
+
+func test_a_shader_include_is_read_again_and_one_that_is_gone_is_named() -> void:
+	var folder: String = "user://inc_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	DirAccess.make_dir_absolute(folder)
+	var include: String = folder.path_join("a.gdshaderinc")
+	var shader: String = folder.path_join("a.gdshader")
+	var scene: String = folder.path_join("a.tscn")
+	_write_text(include, "// old\n")
+	_write_text(shader, 'shader_type spatial;\n#include "a.gdshaderinc"\n')
+	_write_text(scene, '[gd_scene format=3]\n\n[node name="Root" type="Node"]\n')
+	var held: Shader = load(shader) as Shader
+	var held_include: ShaderInclude = load(include) as ShaderInclude
+	var stale: Array[String] = []
+
+	_write_text(include, "// new\n")
+	DebugHub.read_afresh(scene, stale, folder)
+
+	assert_str(held_include.code).contains("new")
+	assert_array(stale).is_empty()
+
+	DirAccess.remove_absolute(include)
+	DebugHub.read_afresh(scene, stale, folder)
+
+	assert_array(stale).contains([include])
+	assert_object(held).is_not_null()
+	DirAccess.remove_absolute(shader)
+	DirAccess.remove_absolute(scene)
+	DirAccess.remove_absolute(folder)
 
 
 func test_a_note_for_another_scene_is_dropped_and_says_so() -> void:
