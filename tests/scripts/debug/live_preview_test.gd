@@ -207,34 +207,121 @@ func test_a_step_of_a_moving_shot_shows_where_it_got_to() -> void:
 	assert_float(at).is_equal_approx(stepped_to, 0.01)
 
 
-func test_a_camera_move_stops_a_clip_changing_its_lens() -> void:
-	_player = new_player_3d_on_floor()
-	var shot: Camera3D = Camera3D.new()
-	shot.name = "Wide"
-	shot.add_to_group(ShotCues.GROUP)
-	_player.get_parent().add_child(shot)
-	var animation: Animation = Animation.new()
-	animation.length = 10.0
-	var track: int = animation.add_track(Animation.TYPE_VALUE)
-	animation.track_set_path(track, ^"Wide:fov")
-	animation.track_insert_key(track, 0.0, 70.0)
-	animation.track_insert_key(track, 10.0, 20.0)
-	var library: AnimationLibrary = AnimationLibrary.new()
-	library.add_animation(&"look", animation)
-	var player: AnimationPlayer = AnimationPlayer.new()
-	player.add_animation_library(&"", library)
-	player.add_to_group(ClipCues.GROUP)
-	_player.get_parent().add_child(player)
+func test_a_camera_move_shifts_a_clip_that_goes_on_moving_it() -> void:
+	var shot: Camera3D = _moving_shot()
+	var player: AnimationPlayer = _player.get_parent().get_node(^"Moves") as AnimationPlayer
 	var preview: LivePreview = LivePreview.new()
 	_player.get_parent().add_child(preview)
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
-	player.play(&"look")
+	player.play(&"push")
+	await physics_ticks(runner, 10)
 
+	preview.camera("wide", {"position": [shot.position.x, 5, 0]})
+	var at: float = shot.position.x
+	await physics_ticks(runner, 20)
+
+	assert_float(shot.position.y).is_equal_approx(5.0, 0.01)
+	assert_float(shot.position.x).is_greater(at)
+	assert_array(preview.edited()).contains_exactly(["wide"])
+
+
+func test_a_reset_puts_a_moved_shot_and_its_clip_back() -> void:
+	var shot: Camera3D = _moving_shot()
+	var player: AnimationPlayer = _player.get_parent().get_node(^"Moves") as AnimationPlayer
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+	preview.camera("wide", {"position": [0, 5, 0], "fov": 40})
+	preview.camera("wide", {"position": [0, 7, 0]})
+
+	var answer: Dictionary = preview.camera("", {"reset": true})
+
+	assert_array(answer["edited"]).is_empty()
+	assert_vector(shot.position).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
+	assert_float(shot.fov).is_equal_approx(75.0, 0.001)
+	var first: Vector3 = player.get_animation(&"push").track_get_key_value(0, 0)
+	assert_vector(first).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
+
+
+# A 3D rotation track would put the old turn straight back.
+func test_a_turn_a_clip_would_undo_is_refused_and_the_rest_still_works() -> void:
+	var shot: Camera3D = _moving_shot()
+	var player: AnimationPlayer = _player.get_parent().get_node(^"Moves") as AnimationPlayer
+	var clip: Animation = player.get_animation(&"push")
+	var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+	clip.track_set_path(track, ^"Wide")
+	clip.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+
+	preview.camera("wide", {"rotation": [0, 30, 0]})
+	var turned: Vector3 = shot.rotation_degrees
 	preview.camera("wide", {"fov": 40})
-	await physics_ticks(runner, 5)
-	await runner.simulate_frames(5)
 
+	assert_vector(turned).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
 	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
+	var changed: Dictionary = preview.camera("wide", {})["edited"]
+	assert_bool(changed.has("rotation_degrees")).is_false()
+
+
+func test_a_shot_reset_can_be_changed_again() -> void:
+	_moving_shot()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+	preview.camera("wide", {"fov": 40})
+	preview.camera("wide", {"reset": true})
+
+	await assert_error(func() -> void: preview.camera("wide", {"fov": 30})).is_success()
+
+
+func test_a_changed_shot_says_how_far_it_is_from_its_file() -> void:
+	_moving_shot()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+
+	var answer: Dictionary = preview.camera("wide", {"fov": 40})
+
+	assert_float(answer["edited"]["fov"]).is_equal_approx(-35.0, 0.001)
+	assert_bool(preview.camera("wide", {}).has("edited")).is_true()
+
+
+func test_a_jump_made_while_held_runs_the_scene_before_holding_again() -> void:
+	var runner: GdUnitSceneRunner = _play_to_the_last_line()
+	var counter: TickTally = TickTally.new()
+	_player.get_parent().add_child(counter)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+	var before: int = counter.ticks
+
+	preview.jump(&"middle")
+	await physics_ticks(runner, 40)
+	var ran: int = counter.ticks - before
+	var held: bool = runner.scene().get_tree().paused
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_int(ran).is_greater_equal(LivePreview.HELD_JUMP_TICKS)
+	assert_bool(held).is_true()
+
+
+func test_holding_a_film_already_held_is_still_answered() -> void:
+	_play_to_the_last_line()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var link: WorkspaceLink = auto_free(WorkspaceLink.new())
+	var said: Array[String] = []
+	link.send = func(message: String, _data: Array) -> void: said.append(message)
+	preview.link = link
+
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_array(said).contains_exactly(
+			[LinkMessages.TRANSPORT, LinkMessages.TRANSPORT, LinkMessages.TRANSPORT])
 
 
 func test_a_camera_move_shows_while_the_film_is_held() -> void:
@@ -299,6 +386,29 @@ func test_a_shot_camera_can_be_moved_and_read_back() -> void:
 	assert_vector(shot.position).is_equal(Vector3(1.0, 2.0, 3.0))
 	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
 	assert_array(answer["position"]).contains_exactly([1.0, 2.0, 3.0])
+
+
+# A shot called "wide" with a clip that pushes it along x, ready to play.
+func _moving_shot() -> Camera3D:
+	_player = new_player_3d_on_floor()
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	_player.get_parent().add_child(shot)
+	var animation: Animation = Animation.new()
+	animation.length = 10.0
+	var track: int = animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, ^"Wide:position")
+	animation.track_insert_key(track, 0.0, Vector3.ZERO)
+	animation.track_insert_key(track, 10.0, Vector3(100.0, 0.0, 0.0))
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"push", animation)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.name = "Moves"
+	player.add_animation_library(&"", library)
+	player.add_to_group(ClipCues.GROUP)
+	_player.get_parent().add_child(player)
+	return shot
 
 
 func _play_to_the_last_line() -> GdUnitSceneRunner:

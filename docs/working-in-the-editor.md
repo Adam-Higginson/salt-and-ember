@@ -694,18 +694,43 @@ replay_shot                                  the shot playing, from its start
 transport {"paused": true}                   hold it
 transport {"step": 30}                       on half a second, and hold
 camera {"shot": "twin_seat_wide", "fov": 40} move a camera; "position" and "rotation" too
+camera {"shot": "twin_seat_wide", "reset": true}   as its file has it ({"reset": true}: every shot)
 picture {"path": "C:/tmp/shot.png"}
-restart                                      load the scene afresh
+restart                                      load the scene afresh, from its saved files
+relaunch                                     close the game and start it again
 quit
 ```
 
 - **Work from "Home: the New Game film".** The older "opening cinematic (draft)" beat stands you ashore first, and shows different ships and a stray call from your twin.
-- **A jump or a replay** reads the `.dlg` again, so save a change to it and replay. A changed scene, script or clip needs a new launch.
-- **A camera move is not saved.** Put the values you like in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, in that clip's keys.
+- **What picks up a saved change**, cheapest first:
+
+  | You changed | Send |
+  |---|---|
+  | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
+  | a scene, a clip in it, a `.tres` or shader the scene uses, or a shader include | `restart` (about 7 seconds in the home scene) |
+  | a script, or a file the game finds by its name (a music track, a sound, a moment) | `relaunch`. Until then `restart` answers `refreshed: false` and lists the scripts under `stale_scripts` |
+
+  **Read `restart`'s answer.** `restarted: true` only says the scene changed. `refreshed: true` says more: the scene, the resources and shaders it uses and the conversations were read again, and no script has changed since launch. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader) and `stale_scripts` the scripts that need a `relaunch`.
+
+  **Not checked, so `refreshed: true` says nothing about them:** art, sounds, and files the game finds by their name (a music track, a moment). Shader errors only show in a game with a window.
+
+  **Ignore these:** Godot prints `Unknown character '#'` and `Attempted to free invalid ID` as it reads a changed shader include. They are false; go by `refreshed`.
+  | art (a picture, model, sound or font) | import it (open the editor), then `relaunch` |
+
+- **A camera change is not saved.** On a camera a clip moves, the whole move shifts with it, so it goes on moving. A clip that turns a camera with a 3D rotation track can't be shifted: the turn is refused, and said so. `position` is where the camera is when the line arrives: send it while held, or before the move starts, to know what you're setting. The window's title and the answers (`edited`) name every shot that differs from its file, until you reset it or `restart`. To keep one, put the values in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, add the `edited` amounts to that clip's keys.
 - **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your save, taken just then (the output says so): from there on your own `voyage.save` isn't written. A run you only play saves as usual.
+
+**Watching a cut.** A picture can't show a cut or a camera move. This records the last seconds of a shot and the start of the next, with sound, to an `.avi` you can play on repeat (about a minute):
+
+```powershell
+py tools/live/cut.py island_wide --out C:/tmp/cut.avi
+```
+
+`--before` and `--after` set the seconds either side. `--camera tries.txt` tries camera changes first, one set of `camera` values to a line. It reads your saved files each time.
 
 What a jump doesn't put back exactly:
 
+- While held, a jump runs the scene for a third of a second to take up its new poses, then holds again. So it lands that far into the shot.
 - Waves, wind, clouds, grass, hanging lanterns, birds and blinks are wherever they happen to be, as they are each time you play the game. So boats ride a different part of the swell. Someone who has walked may be at a different point of their standing loop.
 - After a jump backwards, something a later shot moved (the bell's striker, say) stays where it was left until that shot comes round again.
 - Once the film has ended and you're walking, a jump is refused: `restart` first.

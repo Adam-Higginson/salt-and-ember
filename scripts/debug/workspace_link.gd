@@ -22,6 +22,8 @@ var send: Callable = func(message: String, data: Array) -> void:
 static var _logger: ProblemLogger = null
 
 var _registered: bool = false
+## When this game started, for telling which scripts were saved after it.
+var _began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
 var _since: float = 0.0
 var _said_ready: bool = false
 ## The signature of the last "now" sent (see [method LinkMessages.signature]).
@@ -124,7 +126,8 @@ func take_picture(path: String) -> void:
 	var image: Image = null
 	if DisplayServer.get_name() != "headless":
 		image = get_viewport().get_texture().get_image()
-	send.call(LinkMessages.PICTURE, [LinkMessages.picture(path, save_picture(image, path))])
+	var said: Dictionary = LinkMessages.picture(path, save_picture(image, path))
+	send.call(LinkMessages.PICTURE, [_with_edited(said)])
 
 
 ## Writes [param image] to [param path] as a PNG, making its folder. Returns ""
@@ -148,6 +151,19 @@ func watch(node: Node) -> void:
 		conversation.line_said.connect(_on_line_said)
 		conversation.advanced.connect(_on_advanced)
 		conversation.cue.connect(_on_cue)
+
+
+## Answers a restart: the scripts saved since this game started, which it is
+## still running the old ones of.
+func restarted() -> void:
+	var stale: PackedStringArray = PackedStringArray()
+	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
+		_find_newer(folder, _began, stale)
+	var restarted: bool = hub == null or hub.scene_changed
+	var old: Array = [] if hub == null else Array(hub.stale_files)
+	send.call(LinkMessages.RESTART, [{"restarted": restarted,
+			"refreshed": restarted and old.is_empty() and stale.is_empty(), "stale_files": old,
+			"stale_scripts": Array(stale)}])
 
 
 ## Tells the editor a moment is up.
@@ -221,6 +237,15 @@ func now_snapshot() -> Dictionary:
 
 func _with_paused(snapshot: Dictionary) -> Dictionary:
 	snapshot["paused"] = get_tree().paused
+	return _with_edited(snapshot)
+
+
+# Names the shots whose cameras are not as their files have them.
+func _with_edited(snapshot: Dictionary) -> Dictionary:
+	if hub != null and hub.preview != null and not hub.preview.edited().is_empty():
+		snapshot["edited"] = Array(hub.preview.edited())
+	if hub != null and not hub.stale_files.is_empty():
+		snapshot["stale_files"] = Array(hub.stale_files)
 	return snapshot
 
 
@@ -283,6 +308,15 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	_waiting_cue = cue_name == &"wait_for"
 	if cue_name == &"shot":
 		_shot = "" if args.is_empty() or args[0] == ShotCues.FREE else args[0]
+
+
+static func _find_newer(folder: String, than: int, into: PackedStringArray) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		var path: String = folder.path_join(file)
+		if file.get_extension() == "gd" and FileAccess.get_modified_time(path) > than:
+			into.append(path)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_find_newer(folder.path_join(inner), than, into)
 
 
 ## Collects errors and warnings from any thread, for the main thread to send.
