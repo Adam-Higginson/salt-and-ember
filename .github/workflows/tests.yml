@@ -57,6 +57,9 @@ jobs:
       - name: Test the clip approval rules
         run: python3 tools/character/test_clip.py
 
+      - name: Test the live game client
+        run: python3 tools/live/test_live.py
+
   gdunit4:
     name: gdUnit4
     runs-on: ubuntu-latest

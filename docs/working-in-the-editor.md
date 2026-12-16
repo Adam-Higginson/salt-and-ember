@@ -678,13 +678,33 @@ To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <f
 
 ### Working on a film while it runs
 
-A film can be worked on in one running game: play a shot again, jump to another, hold and step it, and move a shot's camera, without loading anything again. There are no buttons for this yet: Claude drives it, with `tools/live/live.gd`, and you watch the window. F7 and F8 work as before.
+A film can be worked on in one running game: play a shot again, jump to another, hold and step it, and move a shot's camera, without loading anything again. There are no buttons for this yet: Claude drives it, with `tools/live/live.py`, and you watch the window. F7 and F8 work as before.
+
+Start a game and leave it running (a terminal of its own, or in the background):
 
 ```powershell
-C:\Godot\godot_console.exe --headless --path . -s tools/live/live.gd -- --commands live.txt --sound --moment new_game_film
+py tools/live/live.py run --sound --moment new_game_film
 ```
 
-It opens the game on that moment (leave `--moment` off to start at the title) and sends it each line you add to `live.txt`:
+It opens the game on that moment (leave `--moment` off to start at the title) and waits to be asked. From anywhere else in the same folder:
+
+```powershell
+py tools/live/live.py ready
+```
+
+```powershell
+py tools/live/live.py send 'jump_shot {\"section\": \"together\"}'
+```
+
+```powershell
+py tools/live/live.py send quit
+```
+
+- **`send` takes one command or several** and prints each answer, waiting for it, so the next command can follow at once. It stops at the first the game refuses (exit code 1) or doesn't answer (2). PowerShell needs each `"` inside a command written `\"`, as above; Git Bash doesn't: `send 'jump_shot {"section": "together"}' 'transport {"paused": true}'`.
+- **It closes itself** after 30 minutes with no command (`--idle`).
+- **One game at a time** for a folder. Another worktree's needs its own `--port`.
+
+The commands:
 
 ```
 start {"moment": "new_game_film"}            the film as a New Game plays it, if it isn't up
@@ -750,6 +770,7 @@ save {"node": "Island/Lamps/Lamp2"}            writes its transform line, and no
 - **The game shows what a restart would.** A prop that's dropped to the ground (`"snapped": true`) drops again after each move. One that a clip moves, or that a script or a scene around it has placed (the rowboat), is refused and says why. A script that only moves it later can't be told: `restart` and look.
 - **A prop inside a scene used many times** moves in every copy, as it will once saved: `places` says how many, `file` which scene.
 - **Only the prop moves.** Seats, walk marks and cameras placed around it stay where they are: move a bench and whoever sits on it doesn't follow.
+- **Walk marks move the same way**, by name (`prop {"node": "CinematicMarks/cine_stand", "by": [0, 0, 1]}`): `jump_shot` then shows the staging, and `save` keeps it. `at` can't find them, as they draw nothing.
 - **Not for light or fog.** Change the file and `restart` (about 15 seconds to a picture). At dusk, as the film is, the fog is `fog_density` in `data/art/environments/home_dusk.tres` and the sun is the `Sun` node in `home_waters.tscn`.
 
 **Working on a conversation.** `talk` plays any conversation in the scene you're in, without reloading it and **without it counting**, and answers each step with the line and who says it, or the replies on offer:
