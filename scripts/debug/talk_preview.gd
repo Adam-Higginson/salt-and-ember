@@ -74,7 +74,6 @@ func _show(talk: Conversation, said: Dictionary) -> void:
 		return
 	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
 	var speaker: Crewmate = _speaker_of(id)
-	_real = _story()
 	_stand_beside(player, speaker)
 	talk.preview(tree, player, speaker, section, state)
 
@@ -160,10 +159,18 @@ func _finish_typing(talk: Conversation) -> void:
 func _follow(talk: Conversation) -> void:
 	if talk.line_said.is_connected(_on_line):
 		return
+	talk.started.connect(_on_started)
 	talk.line_said.connect(_on_line)
 	talk.choices_offered.connect(_on_choices)
 	talk.ended.connect(_on_over)
 	talk.set_aside.connect(_on_over)
+
+
+# Every preview is measured from its own start, a replayed talk's too.
+func _on_started(_id: StringName) -> void:
+	var talk: Conversation = Conversation.find(self)
+	if talk != null and talk.is_preview():
+		_real = _story()
 
 
 func _on_line(_speaker: Person) -> void:
@@ -204,7 +211,7 @@ func _answer(problem: String = "") -> void:
 		if choices.is_empty() and talk.is_active():
 			reply["speaker"] = String(talk.shown_speaker())
 			reply["text"] = talk.shown_text()
-		if talk.was_preview():
+		if talk.was_preview() and not _real.is_empty():
 			var moved: Array = _moved()
 			if not moved.is_empty():
 				reply["changed_for_real"] = moved
