@@ -33,6 +33,17 @@ extends RefCounted
 ## - [constant RESTART]: as F7, start the moment again from clean.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
 ## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
+## - [constant REPLAY_SHOT] [code]{loop}[/code]: the shot playing, again.
+## - [constant JUMP_SHOT] [code]{section, loop}[/code]: another shot.
+## - [constant TRANSPORT] [code]{paused, step}[/code]: hold the film, or move it
+##   on [code]step[/code] physics ticks and hold it.
+## - [constant CAMERA] [code]{shot, position, rotation, fov}[/code]: move a
+##   shot's camera while it runs (leave the values out to read them). Nothing is
+##   written to any file.
+## The game answers a shot with [constant SHOT] [code]{section, music, ms, untimed}[/code]
+## (or [code]{section, error}[/code])
+## and a camera with [constant CAMERA] [code]{shot, position, rotation, fov,
+## node}[/code].
 
 ## The capture prefix.
 const CAPTURE: String = "salt_ember"
@@ -45,6 +56,17 @@ const REPLAY: String = "salt_ember:replay"
 const RESTART: String = "salt_ember:restart"
 const START: String = "salt_ember:start"
 const PICTURE: String = "salt_ember:picture"
+## Editor to game, for working on a film without reloading it (#602, see
+## [LivePreview]). Replaying and jumping rewind the running scene;
+## [constant RESTART] is the one that loads it again.
+const REPLAY_SHOT: String = "salt_ember:replay_shot"
+const JUMP_SHOT: String = "salt_ember:jump_shot"
+const TRANSPORT: String = "salt_ember:transport"
+const CAMERA: String = "salt_ember:camera"
+## Game to editor: the game has booted and can be asked for things.
+const READY: String = "salt_ember:ready"
+## Game to editor: a shot asked for is up.
+const SHOT: String = "salt_ember:shot"
 
 ## The least time between two [constant NOW] messages, in seconds.
 const NOW_INTERVAL: float = 0.2
@@ -90,6 +112,7 @@ static func now(conversation: String, section: String, line: int, text: String,
 		"speaker": speaker,
 		"shot": shot,
 		"waiting": waiting,
+		"paused": false,
 		"clips": clips,
 		"music": music,
 		"sounds": Array(sounds),

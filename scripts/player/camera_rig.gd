@@ -338,6 +338,12 @@ func hold_shot(shot: Node3D, cut: bool = false, first_person: bool = false) -> v
 		shot.reset_physics_interpolation()
 
 
+## Looks through the held shot as it is now, without waiting for a frame: for
+## one moved while the game is held.
+func reframe() -> void:
+	_place_camera(true)
+
+
 ## The shot being held now (see [method hold_shot]), or null.
 func held_shot() -> Node3D:
 	return _held if is_instance_valid(_held) else null
@@ -670,7 +676,7 @@ func _update_blend(delta: float) -> void:
 
 # Puts the camera between the free spot and the current shot, by the blend.
 # Its field of view goes the same way, to the shot's if it's a Camera3D.
-func _place_camera() -> void:
+func _place_camera(exact: bool = false) -> void:
 	var free: Transform3D = _free_spot.global_transform
 	var shot: Node3D = _current_shot()
 	if shot == null:
@@ -679,8 +685,10 @@ func _place_camera() -> void:
 		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)
-	# The shot rides the ship, so read where it's drawn this frame.
-	var fixed: Transform3D = shot.get_global_transform_interpolated()
+	# The shot rides the ship, so read where it's drawn this frame. Held, nothing
+	# moves between ticks, and where it's drawn isn't brought up to date.
+	var fixed: Transform3D = shot.global_transform if exact \
+			else shot.get_global_transform_interpolated()
 	_camera.global_transform = free.interpolate_with(fixed, along)
 	var lens: Camera3D = shot as Camera3D
 	var shot_fov: float = _own_fov

@@ -59,6 +59,8 @@ extends CueHandler
 const GROUP: StringName = &"marks"
 ## The group props are in: things a cutscene can show, hide and place.
 const PROPS: StringName = &"props"
+## The group this handler is in, for [method settle_poses].
+const HANDLERS: StringName = &"actor_cues"
 ## The name for the player in a script.
 const PLAYER: String = "player"
 ## The name for the lantern spirit in a script.
@@ -79,12 +81,32 @@ const LOOK_SETTLE: float = 0.45
 
 ## Walks a cue started that are still under way: each walker, and the mark
 ## it's walking to. Skipping finishes them at once.
+# Who has been posed or moved since the last skip began, not by it.
+var _moved_since: Dictionary[StringName, bool] = {}
 var _walks: Dictionary[PersonWalker, Node3D] = {}
+
+
+func _ready() -> void:
+	super()
+	add_to_group(HANDLERS)
 
 
 func cues() -> Array[StringName]:
 	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim",
 			&"mood", &"gaze", &"blink", &"watch"]
+
+
+## Puts everyone still posed by [code]@anim[/code] where their clip would be,
+## [param poses] being the seconds since for each (see [FilmTimeline]).
+func settle_poses(poses: Dictionary[StringName, float]) -> void:
+	for who: StringName in poses:
+		# The section landed in has given them something else to do already.
+		if _moved_since.has(who):
+			continue
+		var actor: Node3D = find_actor(String(who))
+		if actor != null:
+			for model: CharacterModel in _models_of(actor):
+				model.settle_direct(poses[who])
 
 
 ## Whoever (or whatever) is called [param who] in a script, or null: the
@@ -151,6 +173,11 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 			_walk(actor, args[1], cue == &"walk")
 		&"anim":
 			_anim(actor, args[1], args[2] if args.size() > 2 else "")
+	if cue in [&"place", &"home", &"go", &"walk", &"send", &"anim"]:
+		if is_skipping():
+			_moved_since.erase(StringName(args[0]))
+		else:
+			_moved_since[StringName(args[0])] = true
 
 
 func _place(actor: Node3D, mark_name: String) -> void:
@@ -217,6 +244,7 @@ func _on_ended(_tree_id: StringName) -> void:
 
 # Skipping: whoever is still walking somewhere is there at once.
 func _on_skip_started() -> void:
+	_moved_since.clear()
 	for walker: PersonWalker in _walks.keys():
 		var mark: Node3D = _walks[walker]
 		var actor: Node3D = walker.get_parent() as Node3D
@@ -386,6 +414,8 @@ func _watch(actor: Node3D, args: PackedStringArray) -> void:
 	var settle: float = LOOK_SETTLE
 	if args.size() > 3:
 		settle = maxf(args[3].to_float(), 0.0)
+	if is_skipping():
+		settle = 0.0
 	var target: Node3D = find_mark(args[1])
 	if target == null:
 		target = find_actor(args[1])

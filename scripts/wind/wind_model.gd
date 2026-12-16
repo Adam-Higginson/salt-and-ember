@@ -130,7 +130,12 @@ func push() -> float:
 ## second: direction times [method push]. Readers scale it to their own world,
 ## a smoke puff or a cloud.
 func velocity() -> Vector2:
-	return direction() * push()
+	return velocity_at(time)
+
+
+## The wind at [param at] seconds by its clock, at the strength it has now.
+func velocity_at(at: float) -> Vector2:
+	return direction_at(at) * strength * (1.0 + GUST_DEPTH * (gust_at(at) * 2.0 - 1.0))
 
 
 func _roll_phases() -> void:

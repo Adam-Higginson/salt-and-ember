@@ -1,0 +1,313 @@
+extends GameTestSuite
+## Tests for [LivePreview]: a preview can't touch the player's save, a film is
+## put back at a section without reloading, and a shot's camera can be moved.
+
+const FILM: String = """
+set home_asked
+heron: One.
+-> middle
+~ middle
+set home_chain
+heron: Two.
+-> last
+~ last
+set home_bell_song
+heron: Three.
+"""
+
+var _player: Player3D
+var _conversation: Conversation
+
+
+# A shot on the move, as a clip moves one.
+class Drifter:
+	extends Camera3D
+
+	func _physics_process(_delta: float) -> void:
+		position.x += 1.0
+
+
+class TickTally:
+	extends Node
+	var ticks: int = 0
+
+	func _physics_process(_delta: float) -> void:
+		ticks += 1
+
+
+func before_test() -> void:
+	Game.dialogue.reset()
+
+
+func after_test() -> void:
+	Game.dialogue.reset()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save + ".preview"))
+	SaveGame.path = test_save
+	SaveGame.erase()
+
+
+func test_a_preview_cannot_touch_the_real_save() -> void:
+	SaveGame.write({"version": SaveGame.VERSION, "flags": {"home_asked": 1}})
+	var real: String = FileAccess.get_file_as_string(test_save)
+
+	LivePreview.protect_saves()
+
+	assert_str(SaveGame.path).is_not_equal(test_save)
+	# Continue still finds the voyage, in the copy.
+	assert_str(FileAccess.get_file_as_string(SaveGame.path)).is_equal(real)
+	SaveGame.write({"version": SaveGame.VERSION, "flags": {}})
+	SaveGame.erase()
+	assert_str(FileAccess.get_file_as_string(test_save)).is_equal(real)
+
+
+func test_a_run_with_nothing_asked_of_it_saves_as_usual() -> void:
+	var hub: DebugHub = auto_free(DebugHub.new())
+
+	hub._open_link()
+
+	assert_str(SaveGame.path).is_equal(test_save)
+
+
+func test_a_film_command_sends_saves_to_a_copy_from_then_on() -> void:
+	_play_to_the_last_line()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_str(SaveGame.path).is_not_equal(test_save)
+
+
+func test_replaying_from_the_link_sends_saves_to_a_copy() -> void:
+	_player = new_player_3d_on_floor()
+	var hub: DebugHub = DebugHub.new()
+	_player.get_parent().add_child(hub)
+	hub._open_link()
+
+	hub.replay_cutscene()
+
+	assert_str(SaveGame.path).is_not_equal(test_save)
+
+
+func test_a_replay_leaves_the_film_starting_where_it_started() -> void:
+	_play_to_the_last_line()
+	var ship: FarShip = FarShip.new()
+	ship.speed = 1.0
+	_player.get_parent().add_child(ship)
+	var from: Vector3 = ship.position
+	ship.set_process(false)
+	ship.position += Vector3(40.0, 0.0, 0.0)
+
+	# What F8 does, part-way through.
+	assert_bool(_conversation.replay()).is_true()
+	get_tree().call_group(FarShip.DRIFTING, &"seek_film", 0.0)
+
+	assert_vector(ship.position).is_equal_approx(from, Vector3.ONE * 0.01)
+	assert_bool(_conversation.rewind_to(&"middle")).is_true()
+	# Not set until after "middle": the story goes back to how the film found it.
+	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_false()
+
+
+func test_rewinding_puts_the_story_back_and_plays_on_from_the_section() -> void:
+	_play_to_the_last_line()
+	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_true()
+
+	assert_bool(_conversation.rewind_to(&"middle")).is_true()
+
+	assert_str(String(_conversation.section())).is_equal("middle")
+	assert_bool(_conversation.is_skipping()).is_false()
+	# What was set before the section, and before the film, and nothing after.
+	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_false()
+
+
+func test_rewinding_to_a_section_that_is_not_there_changes_nothing() -> void:
+	_play_to_the_last_line()
+
+	assert_bool(_conversation.rewind_to(&"nowhere")).is_false()
+
+	assert_str(String(_conversation.section())).is_equal("last")
+
+
+func test_a_jump_goes_to_the_section_in_the_scene_as_it_is() -> void:
+	var runner: GdUnitSceneRunner = _play_to_the_last_line()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+
+	preview.jump(&"middle")
+	await physics_ticks(runner, 3)
+
+	assert_str(String(_conversation.section())).is_equal("middle")
+
+
+func test_a_jump_puts_drifting_scenery_where_the_film_has_it_however_it_got_there() -> void:
+	var runner: GdUnitSceneRunner = _play_to_the_last_line()
+	var ship: FarShip = FarShip.new()
+	ship.speed = 10.0
+	ship.position = Vector3(100.0, 0.0, 0.0)
+	_player.get_parent().add_child(ship)
+	ship.set_process(false)
+	var from: Vector3 = ship.position
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	# As the returning fleet does when the story is put back.
+	var moor: Callable = func() -> void: ship.position = Vector3.ZERO
+	Game.dialogue.restored.connect(moor)
+	# As if it had wandered since.
+	ship.position += Vector3(7.0, 0.0, 7.0)
+
+	preview.jump(&"middle")
+	await physics_ticks(runner, 3)
+
+	# Nothing before "middle" takes any time, so it is back where it began.
+	assert_vector(ship.position).is_equal_approx(from, Vector3.ONE * 0.01)
+	Game.dialogue.restored.disconnect(moor)
+
+
+func test_a_step_gives_the_scene_that_many_ticks_and_holds() -> void:
+	_player = new_player_3d_on_floor()
+	# Ahead of the scene's nodes, as under the DebugTools autoload.
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var counter: TickTally = TickTally.new()
+	_player.get_parent().add_child(counter)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+	var before: int = counter.ticks
+
+	preview.handle(LinkMessages.TRANSPORT, {"step": 3})
+	await physics_ticks(runner, 10)
+	var stepped: int = counter.ticks - before
+	var held: bool = runner.scene().get_tree().paused
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_int(stepped).is_equal(3)
+	assert_bool(held).is_true()
+
+
+func test_a_step_of_a_moving_shot_shows_where_it_got_to() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Drifter = Drifter.new()
+	_player.get_parent().add_child(shot)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	_player.camera_rig.hold_shot(shot, true)
+	await runner.simulate_frames(3)
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+
+	preview.handle(LinkMessages.TRANSPORT, {"step": 1})
+	await physics_ticks(runner, 5)
+	var seen: Camera3D = _player.camera_rig.get_node("Camera3D") as Camera3D
+	var at: float = seen.global_position.x
+	var stepped_to: float = shot.global_position.x
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_float(at).is_equal_approx(stepped_to, 0.01)
+
+
+func test_a_camera_move_stops_a_clip_changing_its_lens() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	_player.get_parent().add_child(shot)
+	var animation: Animation = Animation.new()
+	animation.length = 10.0
+	var track: int = animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, ^"Wide:fov")
+	animation.track_insert_key(track, 0.0, 70.0)
+	animation.track_insert_key(track, 10.0, 20.0)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"look", animation)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	player.add_to_group(ClipCues.GROUP)
+	_player.get_parent().add_child(player)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	player.play(&"look")
+
+	preview.camera("wide", {"fov": 40})
+	await physics_ticks(runner, 5)
+	await runner.simulate_frames(5)
+
+	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
+
+
+func test_a_camera_move_shows_while_the_film_is_held() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	_player.get_parent().add_child(shot)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	_player.camera_rig.hold_shot(shot, true)
+	await runner.simulate_frames(3)
+	preview.handle(LinkMessages.TRANSPORT, {"paused": true})
+
+	preview.camera("wide", {"position": [1, 2, 3], "fov": 40})
+	var seen: Camera3D = _player.camera_rig.get_node("Camera3D") as Camera3D
+	var at: Vector3 = seen.global_position
+	var fov: float = seen.fov
+	preview.handle(LinkMessages.TRANSPORT, {"paused": false})
+
+	assert_vector(at).is_equal_approx(Vector3(1.0, 2.0, 3.0), Vector3.ONE * 0.01)
+	assert_float(fov).is_equal_approx(40.0, 0.001)
+
+
+func test_a_rewind_to_a_section_that_is_only_a_choice_stops_there() -> void:
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player,
+			"heron: Hm.\n-> seat\n~ seat\n- (Stand up) -> up\n~ up\nheron: There.")
+
+	assert_bool(_conversation.rewind_to(&"seat")).is_true()
+
+	assert_str(String(_conversation.section())).is_equal("seat")
+
+
+func test_a_jump_asked_for_while_another_is_on_its_way_follows_it() -> void:
+	var runner: GdUnitSceneRunner = _play_to_the_last_line()
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+
+	preview.jump(&"last")
+	preview.jump(&"middle")
+	await physics_ticks(runner, 10)
+
+	assert_str(String(_conversation.section())).is_equal("middle")
+
+
+func test_a_shot_camera_can_be_moved_and_read_back() -> void:
+	_player = new_player_3d_on_floor()
+	var shot: Camera3D = Camera3D.new()
+	shot.name = "Wide"
+	shot.add_to_group(ShotCues.GROUP)
+	_player.get_parent().add_child(shot)
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	scene_runner(_player.get_parent())
+
+	var answer: Dictionary = preview.camera("wide", {"position": [1, 2, 3], "fov": 40})
+
+	assert_vector(shot.position).is_equal(Vector3(1.0, 2.0, 3.0))
+	assert_float(shot.fov).is_equal_approx(40.0, 0.001)
+	assert_array(answer["position"]).contains_exactly([1.0, 2.0, 3.0])
+
+
+func _play_to_the_last_line() -> GdUnitSceneRunner:
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	Game.dialogue.set_flag(&"home_first_watch")
+	play_cutscene(_conversation, _player, FILM.strip_edges())
+	_conversation.press()
+	_conversation.press()
+	assert_str(String(_conversation.section())).is_equal("last")
+	return runner

@@ -20,6 +20,9 @@ enum HomeEntry {
 	OPENING,
 	## The title and the cutscene are skipped: you're on the jetty, free to walk.
 	ASHORE,
+	## The title is skipped and the walk plays the New Game film, holding the view
+	## to its end as a New Game does.
+	NEW_GAME,
 }
 
 ## What playing the moment shows you, for lists that mark each one.
@@ -86,7 +89,7 @@ func shown_kind() -> Kind:
 		return kind
 	if quest != &"":
 		return Kind.QUEST
-	if not run.is_empty() or home_entry == HomeEntry.OPENING:
+	if not run.is_empty() or home_entry in [HomeEntry.OPENING, HomeEntry.NEW_GAME]:
 		return Kind.CUTSCENE
 	return Kind.PLAY
 

@@ -191,6 +191,19 @@ func test_watch_turns_most_of_the_way_when_the_script_gives_no_number() -> void:
 	assert_float(model.head_turn).is_equal_approx(ActorCues.LOOK_FAR, 0.001)
 
 
+func test_a_head_turned_while_skipping_is_there_at_once() -> void:
+	await _build()
+	var model: CharacterModel = _add_model()
+	play_cutscene(_conversation, _player,
+			"heron: Hm.\n-> two\n~ two\n@watch player doorway 0.6\n-> three\n~ three\nheron: There.")
+	_conversation.press()
+
+	assert_bool(_conversation.rewind_to(&"three")).is_true()
+
+	# No time has passed for a turn to ease in.
+	assert_float(model.head_turn).is_equal_approx(0.6, 0.001)
+
+
 func test_a_head_a_cutscene_turned_is_handed_back_at_the_end() -> void:
 	await _build()
 	var model: CharacterModel = _add_model()

@@ -24,12 +24,16 @@ static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 	else:
 		set_flags.call()
 	var entry: BeatPreset.HomeEntry = preset.home_entry
-	if request != null and entry == BeatPreset.HomeEntry.OPENING \
+	var opens: bool = entry == BeatPreset.HomeEntry.OPENING \
+			or entry == BeatPreset.HomeEntry.NEW_GAME
+	if request != null and opens \
 			and (not request.run.is_empty() or _asks_for_a_stage(request)):
 		entry = BeatPreset.HomeEntry.ASHORE
 	var waters: HomeWaters = root as HomeWaters
 	if waters != null and entry != BeatPreset.HomeEntry.NONE:
 		waters.begin_at_opening(entry == BeatPreset.HomeEntry.ASHORE)
+		if entry == BeatPreset.HomeEntry.NEW_GAME:
+			waters.open_on_the_film()
 
 
 ## Puts the player at the preset's spawn, jumps its quest to its stage and
