@@ -676,6 +676,40 @@ Watching pauses an islander’s routine. Use `@home twin` to clear the turn and 
 
 To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <folder outside the repo> <character> [<character>...]` (Git Bash; the characters are the names in `data/characters/`, for example `kid_boy` or `boy_tucked`). It plays one fixed sequence on each character, under the same three lights: idle, walk, every mood, a half smile, a blink, looking left, right, up and down, the mouth shapes, and a change from smile to sad. It saves every picture, a `rehearsal_<name>.txt` saying what the face did or couldn't, and `strip_<name>.png`, all the frames in order. Add `-- --view=talk` (or `play`) for the conversation or gameplay distance, `--every=<n>` for the frames between pictures, `--steps=idle,mood_smile` for some steps only. It needs the art and a window. The older `scenes/tools/character_compare.tscn` options (`--shots`, `--faces`, `--looks` and so on) work as before.
 
+### Working on a film while it runs
+
+A film can be worked on in one running game: play a shot again, jump to another, hold and step it, and move a shot's camera, without loading anything again. There are no buttons for this yet: Claude drives it, with `tools/live/live.gd`, and you watch the window. F7 and F8 work as before.
+
+```powershell
+C:\Godot\godot_console.exe --headless --path . -s tools/live/live.gd -- --commands live.txt --sound
+```
+
+It opens the game and sends it each line you add to `live.txt`:
+
+```
+start {"moment": "new_game_film"}            the film as a New Game plays it
+jump_shot {"section": "our_protagonist"}     straight there, music and ship with it
+jump_shot {"section": "together", "loop": true}
+replay_shot                                  the shot playing, from its start
+transport {"paused": true}                   hold it
+transport {"step": 30}                       on half a second, and hold
+camera {"shot": "twin_seat_wide", "fov": 40} move a camera; "position" and "rotation" too
+picture {"path": "C:/tmp/shot.png"}
+restart                                      load the scene afresh
+quit
+```
+
+- **Work from "Home: the New Game film".** The older "opening cinematic (draft)" beat stands you ashore first, and shows different ships and a stray call from your twin.
+- **A jump or a replay** reads the `.dlg` again, so save a change to it and replay. A changed scene, script or clip needs a new launch.
+- **A camera move is not saved.** Put the values you like in the shot under **Shots** in `home_waters.tscn`; for a camera a clip moves, in that clip's keys.
+- **Saves are safe.** A run started this way, or from the editor, writes to a copy of your save, taken as it starts. Your own `voyage.save` is never written.
+
+What a jump doesn't put back exactly:
+
+- Waves, wind, clouds, grass, hanging lanterns and blinks are wherever they happen to be, as they are each time you play the game.
+- Once the film has ended and you're walking, a jump is refused: `restart` first.
+- A jump goes to the start of a section, not to a time within one.
+
 ### Music and sound
 
 Music has its own player that is always on, so it works in every scene and carries on from a cutscene into play until a cue changes it.
@@ -832,6 +866,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- **Saving in a run from the editor** (F5, F6 or a panel's play button) goes to `voyage.save.preview`, a copy made as the game starts, so nothing you do while testing reaches your own voyage. Sleep or land, close the game and run it again, and you are back where your real save is. A build you export saves as usual.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration.
 
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.

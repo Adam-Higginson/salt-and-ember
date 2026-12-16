@@ -63,6 +63,8 @@ var pending_scene: String = ""
 var chosen_root_id: int = 0
 ## The live link to the editor workspace, or null (no debugger, or a test).
 var link: WorkspaceLink = null
+## Replays and moves about a running film for the link (#602); null without one.
+var preview: LivePreview = null
 
 # Why the seed asked for on the command line can't be used, or nothing.
 var _seed_problem: String = ""
@@ -104,9 +106,7 @@ func _enter_tree() -> void:
 	if get_parent() != get_tree().root or name != &"DebugTools":
 		return
 	if _link_wanted() and link == null:
-		link = WorkspaceLink.new()
-		link.hub = self
-		add_child(link)
+		_open_link()
 	take_launch_request(LaunchRequest.PATH, EngineDebugger.is_active())
 
 
@@ -306,8 +306,21 @@ static func picker_key_name(index: int) -> String:
 	return ""
 
 
+# The live link, for a run the editor (or a tool) is driving. Saves go to a
+# copy first: nothing done while previewing may reach the player's own (#602).
+func _open_link() -> void:
+	LivePreview.protect_saves()
+	link = WorkspaceLink.new()
+	link.hub = self
+	add_child(link)
+	preview = LivePreview.new()
+	preview.link = link
+	add_child(preview)
+
+
 static func _link_wanted() -> bool:
-	return WorkspaceLink.is_wanted(EngineDebugger.is_active(), OS.get_cmdline_args())
+	return OS.is_debug_build() \
+			and WorkspaceLink.is_wanted(EngineDebugger.is_active(), OS.get_cmdline_args())
 
 
 func _on_node_added(node: Node) -> void:

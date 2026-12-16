@@ -1,0 +1,197 @@
+extends SceneTree
+## Drives a running game over the editor's own debugger channel, with no editor
+## (#602): it starts the game, then sends it what you write in a file, so one
+## launch serves as many changes as you like.
+##
+## [codeblock]
+## godot_console.exe --headless --path . -s tools/live/live.gd -- --commands C:/tmp/live.txt
+## [/codeblock]
+## Each line of the file is a message and, if it has any, its JSON values; add
+## lines while it runs.
+## [codeblock]
+## start {"moment": "new_game_film"}
+## jump_shot {"section": "our_protagonist", "loop": true}
+## camera {"shot": "twin_seat_wide", "fov": 40}
+## transport {"paused": true}
+## transport {"step": 30}
+## replay_shot
+## picture {"path": "C:/tmp/shot.png"}
+## restart
+## quit
+## [/codeblock]
+## Also [code]wait 2.5[/code] (seconds) and [code]until shot[/code] (hold the
+## next line until the game sends that message). What the game says is printed,
+## stamped with seconds since launch.
+##
+## Options: [code]--port N[/code]; [code]--sound[/code] (the game is silent
+## otherwise); [code]--headless-game[/code] (faster to start, but no pictures);
+## anything after [code]--game[/code] goes to the game.
+##
+## This speaks Godot's debugger protocol, which the engine doesn't promise to
+## keep; it was written against 4.7.
+
+const PREFIX: String = "salt_ember:"
+
+var _server: TCPServer = TCPServer.new()
+var _stream: PacketPeerStream = PacketPeerStream.new()
+var _peer: StreamPeerTCP = null
+var _commands: String = ""
+var _read: int = 0
+var _waiting: PackedStringArray = PackedStringArray()
+var _wait_until: int = 0
+var _wait_for: String = ""
+var _thread: int = 0
+var _listening: bool = false
+var _game: int = -1
+var _began: int = 0
+var _last_now: String = ""
+
+
+func _initialize() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var port: int = 6077
+	var sound: bool = false
+	var headless: bool = false
+	var extra: PackedStringArray = PackedStringArray()
+	var i: int = 0
+	while i < args.size():
+		match args[i]:
+			"--commands":
+				i += 1
+				_commands = args[i] if i < args.size() else ""
+			"--port":
+				i += 1
+				port = args[i].to_int() if i < args.size() else port
+			"--sound":
+				sound = true
+			"--headless-game":
+				headless = true
+			"--game":
+				extra = args.slice(i + 1)
+				break
+			_:
+				_fail("there is no option %s" % args[i])
+				return
+		i += 1
+	if _commands.is_empty():
+		_fail("--commands <file> is needed")
+		return
+	if _server.listen(port, "127.0.0.1") != OK:
+		_fail("can't listen on port %d" % port)
+		return
+	var game: PackedStringArray = PackedStringArray(["--path",
+			ProjectSettings.globalize_path("res://"), "--remote-debug",
+			"tcp://127.0.0.1:%d" % port, "--ignore-error-breaks", "--salt-ember-link"])
+	if headless:
+		game.append("--headless")
+	if not sound:
+		game.append_array(PackedStringArray(["--audio-driver", "Dummy"]))
+	game.append_array(extra)
+	_began = Time.get_ticks_msec()
+	_game = OS.create_process(OS.get_executable_path(), game)
+
+
+func _process(_delta: float) -> bool:
+	if _game < 0:
+		return true
+	if _peer == null:
+		if _server.is_connection_available():
+			_peer = _server.take_connection()
+			_stream.stream_peer = _peer
+			_stream.input_buffer_max_size = 1 << 23
+			_say("connected")
+		elif not OS.is_process_running(_game):
+			_say("the game closed before connecting")
+			return true
+		return false
+	_peer.poll()
+	if _peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		_say("the game has gone")
+		return true
+	while _stream.get_available_packet_count() > 0:
+		_hear(_stream.get_var())
+	return _send_next()
+
+
+func _finalize() -> void:
+	if _game >= 0 and OS.is_process_running(_game):
+		OS.kill(_game)
+
+
+func _hear(packet: Variant) -> void:
+	if not packet is Array:
+		return
+	var parts: Array = packet
+	if parts.size() != 3:
+		return
+	var message: String = str(parts[0])
+	_thread = str(parts[1]).to_int()
+	if not message.begins_with(PREFIX):
+		return
+	var short: String = message.trim_prefix(PREFIX)
+	if short == "ready":
+		_listening = true
+	var data: Array = parts[2]
+	var content: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
+	if short == _wait_for:
+		_wait_for = ""
+	if short == "now":
+		# It comes several times a second: say only when the shot moves.
+		var key: String = "%s %s paused=%s" % [content.get("section", ""),
+				content.get("shot", ""), content.get("paused", false)]
+		if key != _last_now:
+			_last_now = key
+			var music: Dictionary = content.get("music", {})
+			_say("now %s music=%s" % [key, music.get("position", "-")])
+		return
+	_say("%s %s" % [short, JSON.stringify(content)])
+
+
+# Sends the file's next line, once whatever it is waiting for has happened.
+# Returns whether that was quit.
+func _send_next() -> bool:
+	if _wait_for != "" or Time.get_ticks_msec() < _wait_until or not _listening:
+		return false
+	if _waiting.is_empty():
+		var file: FileAccess = FileAccess.open(_commands, FileAccess.READ)
+		if file == null:
+			return false
+		var lines: PackedStringArray = file.get_as_text().split("\n")
+		# The last piece is a line still being written, or nothing.
+		while _read < lines.size() - 1:
+			_waiting.append(lines[_read].strip_edges())
+			_read += 1
+		return false
+	var line: String = _waiting[0]
+	_waiting.remove_at(0)
+	if line.is_empty() or line.begins_with("#"):
+		return false
+	var message: String = line.get_slice(" ", 0)
+	var rest: String = line.substr(message.length()).strip_edges()
+	match message:
+		"quit":
+			return true
+		"wait":
+			_wait_until = Time.get_ticks_msec() + int(rest.to_float() * 1000.0)
+		"until":
+			_wait_for = rest
+		_:
+			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
+			if not content is Dictionary:
+				_say("not sent, its values aren't JSON: %s" % line)
+				return false
+			var values: Array = []
+			if not rest.is_empty():
+				values.append(content)
+			_say("sent %s" % line)
+			_stream.put_var([PREFIX + message, _thread, values])
+	return false
+
+
+func _say(text: String) -> void:
+	print("%7.2f %s" % [(Time.get_ticks_msec() - _began) / 1000.0, text])
+
+
+func _fail(why: String) -> void:
+	printerr("live.gd: %s" % why)
+	quit(2)

@@ -56,6 +56,25 @@ static func moves_a_smoothed_camera(player: AnimationPlayer) -> bool:
 	return false
 
 
+## Puts [param clip] where it is [param elapsed] seconds after it started, if it
+## would still be running then: a fast-forward finishes every clip it passes
+## (#602). Returns whether it is running.
+static func place(player: AnimationPlayer, clip: StringName, elapsed: float) -> bool:
+	var animation: Animation = player.get_animation(clip)
+	if animation.loop_mode == Animation.LOOP_NONE:
+		if elapsed >= animation.length:
+			return false
+	else:
+		elapsed = fposmod(elapsed, animation.length)
+	if moves_a_smoothed_camera(player):
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	player.play(clip)
+	player.seek(elapsed, true)
+	for moved: Node3D in nodes_moved_by(player, clip):
+		moved.reset_physics_interpolation()
+	return true
+
+
 func _perform(cue: StringName, args: PackedStringArray) -> void:
 	var clip: StringName = StringName(args[0])
 	var player: AnimationPlayer = find_player(clip)

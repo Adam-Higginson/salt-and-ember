@@ -23,6 +23,7 @@ static var _logger: ProblemLogger = null
 
 var _registered: bool = false
 var _since: float = 0.0
+var _said_ready: bool = false
 ## The signature of the last "now" sent (see [method LinkMessages.signature]).
 var _sent: String = LinkMessages.signature(_idle())
 ## The last @shot still held, and whether a @wait_for is waiting for a press.
@@ -61,6 +62,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_say_ready()
 	_since += delta
 	if _since < LinkMessages.NOW_INTERVAL:
 		return
@@ -91,6 +93,13 @@ func receive(message: String, data: Array) -> bool:
 			report("The editor asked to start a moment without naming one.")
 		else:
 			hub.start_launch.call_deferred(request)
+	elif full in [LinkMessages.REPLAY_SHOT, LinkMessages.JUMP_SHOT, LinkMessages.TRANSPORT,
+			LinkMessages.CAMERA]:
+		if hub.preview == null:
+			report("There's no live preview in this run.")
+		else:
+			var said: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
+			hub.preview.handle.call_deferred(full, said)
 	elif full == LinkMessages.PICTURE:
 		var asked_for: Variant = data[0] if not data.is_empty() else null
 		var path: String = ""
@@ -159,6 +168,19 @@ func send_problems() -> void:
 		send_problem(found)
 
 
+# Once, when the game has got past booting: a moment asked for while the first
+# scene is still loading is lost.
+func _say_ready() -> void:
+	if _said_ready or not _registered:
+		return
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene is Boot \
+			or (scene is OpeningFlow and (scene as OpeningFlow).current == &""):
+		return
+	_said_ready = true
+	send.call(LinkMessages.READY, [])
+
+
 ## Sends what is playing, if it is not what was last sent.
 func send_now() -> void:
 	var snapshot: Dictionary = now_snapshot()
@@ -189,12 +211,17 @@ func now_snapshot() -> Dictionary:
 	var sounds: Array = audio.get("sounds", [])
 	var names: PackedStringArray = PackedStringArray(sounds)
 	if not talking:
-		return LinkMessages.now("", "", 0, "", "", "", false, _clips(), music, names)
-	return LinkMessages.now(String(conversation.talking), String(conversation.section()),
+		return _with_paused(LinkMessages.now("", "", 0, "", "", "", false, _clips(), music, names))
+	return _with_paused(LinkMessages.now(String(conversation.talking), String(conversation.section()),
 			conversation.line_number(), conversation.shown_text(),
 			String(conversation.shown_speaker()), _shot,
 			conversation.is_waiting_for_player() or _waiting_cue, _clips(), music, names,
-			_scenes_around(_shot))
+			_scenes_around(_shot)))
+
+
+func _with_paused(snapshot: Dictionary) -> Dictionary:
+	snapshot["paused"] = get_tree().paused
+	return snapshot
 
 
 # The scene files the held shot is inside, innermost first. The editor shows it

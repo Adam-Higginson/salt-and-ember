@@ -59,6 +59,8 @@ extends CueHandler
 const GROUP: StringName = &"marks"
 ## The group props are in: things a cutscene can show, hide and place.
 const PROPS: StringName = &"props"
+## The group this handler is in, for [method settle_poses].
+const HANDLERS: StringName = &"actor_cues"
 ## The name for the player in a script.
 const PLAYER: String = "player"
 ## The name for the lantern spirit in a script.
@@ -82,9 +84,24 @@ const LOOK_SETTLE: float = 0.45
 var _walks: Dictionary[PersonWalker, Node3D] = {}
 
 
+func _ready() -> void:
+	super()
+	add_to_group(HANDLERS)
+
+
 func cues() -> Array[StringName]:
 	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim",
 			&"mood", &"gaze", &"blink", &"watch"]
+
+
+## Puts everyone still posed by [code]@anim[/code] where their clip would be,
+## [param poses] being the seconds since for each (see [FilmTimeline]).
+func settle_poses(poses: Dictionary[StringName, float]) -> void:
+	for who: StringName in poses:
+		var actor: Node3D = find_actor(String(who))
+		if actor != null:
+			for model: CharacterModel in _models_of(actor):
+				model.settle_direct(poses[who])
 
 
 ## Whoever (or whatever) is called [param who] in a script, or null: the
@@ -386,6 +403,8 @@ func _watch(actor: Node3D, args: PackedStringArray) -> void:
 	var settle: float = LOOK_SETTLE
 	if args.size() > 3:
 		settle = maxf(args[3].to_float(), 0.0)
+	if is_skipping():
+		settle = 0.0
 	var target: Node3D = find_mark(args[1])
 	if target == null:
 		target = find_actor(args[1])

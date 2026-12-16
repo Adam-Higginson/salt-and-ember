@@ -77,6 +77,13 @@ var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
 var _cutscene: bool = false
 var _skipping: bool = false
+# The section a fast-forward stops at (see rewind_to), or nothing: a player's
+# skip runs to the end.
+var _stop_skip_at: StringName = &""
+# The story as it was when the cutscene under way began, for rewind_to.
+var _flags_at_start: Dictionary = {}
+var _rewinding: bool = false
+var _rewound: bool = false
 ## How long the skip button has been held, in seconds.
 var _skip_held: float = 0.0
 ## The holds that are open, and which node asked for each (its instance id,
@@ -106,8 +113,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_runner.line_shown.connect(_on_line_shown)
 	_runner.choices_shown.connect(_on_choices_shown)
-	_runner.cue.connect(func(cue_name: StringName, args: PackedStringArray) -> void:
-		cue.emit(cue_name, args))
+	_runner.cue.connect(_on_cue)
 	_runner.finished.connect(_on_finished)
 
 
@@ -402,6 +408,49 @@ func skip() -> void:
 		_runner.advance()
 
 
+## Whether the cutscene under way was put here by [method rewind_to], so what a
+## player's skip eases back in should simply be there.
+func was_rewound() -> bool:
+	return _rewound
+
+
+## The story flags as they were when the last cutscene began.
+func flags_at_start() -> Dictionary:
+	return _flags_at_start.duplicate()
+
+
+## The last cutscene's script, read afresh, or null if none has played or its
+## player has gone.
+func last_film() -> DialogueTree:
+	if _last_tree == null or not _last_was_cutscene or not is_instance_valid(_last_player):
+		return null
+	var fresh: DialogueTree = DialogueLibrary.reread(_last_tree.id)
+	return fresh if fresh != null else _last_tree
+
+
+## Puts the last cutscene at [param section] without reloading anything (#602):
+## the story goes back to how it was when the film began, the script runs from
+## its start with everything instant, and from the section it plays as usual.
+## Returns false, changing nothing, if there's no film or no such section.
+func rewind_to(section: StringName) -> bool:
+	var tree: DialogueTree = last_film()
+	if tree == null or not tree.has_section(section):
+		return false
+	var speaker: Crewmate = _last_speaker if is_instance_valid(_last_speaker) else null
+	stop()
+	var put_back: Callable = func() -> void:
+		Game.dialogue.reset()
+		Game.dialogue.restore(_flags_at_start)
+	Game.quests.quietly(put_back)
+	_rewinding = true
+	var started_again: bool = _start(tree, _last_player, speaker, DialogueTree.START, true)
+	_rewinding = false
+	if started_again and _runner.section() != section:
+		_stop_skip_at = section
+		skip()
+	return started_again
+
+
 ## Starts the last conversation or cutscene again from the section it had
 ## reached (or the one it began at, if it's over), reading its file afresh
 ## first. For tuning a scene while the game runs: edit the file, save,
@@ -441,6 +490,10 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	_last_player = player
 	_last_speaker = speaker
 	_last_was_cutscene = cutscene
+	_stop_skip_at = &""
+	_rewound = _rewinding
+	if cutscene and not _rewinding:
+		_flags_at_start = Game.dialogue.to_dict()
 	if is_instance_valid(player):
 		player.controls_enabled = false
 		if is_instance_valid(speaker):
@@ -452,6 +505,7 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 
 
 func _on_line_shown(line: DialogueStep) -> void:
+	_end_skip_on_arrival()
 	# Skipping: nobody's reading, so go straight on.
 	if _skipping:
 		_runner.advance()
@@ -482,6 +536,20 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 		options.append(choice.text)
 	# The replies are the hero's to say: his name, or none while he has none.
 	box.show_choices(options, hero())
+
+
+func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
+	_end_skip_on_arrival()
+	cue.emit(cue_name, args)
+
+
+# A fast-forward to a section (see rewind_to) ends as the script gets there,
+# before anything is done or said.
+func _end_skip_on_arrival() -> void:
+	if _skipping and _stop_skip_at != &"" and _runner.section() == _stop_skip_at:
+		_stop_skip_at = &""
+		_skipping = false
+		skip_ended.emit()
 
 
 func _on_finished() -> void:
