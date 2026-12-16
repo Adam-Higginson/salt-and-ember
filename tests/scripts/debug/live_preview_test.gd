@@ -191,6 +191,18 @@ func test_a_camera_move_shows_while_the_film_is_held() -> void:
 	assert_float(fov).is_equal_approx(40.0, 0.001)
 
 
+func test_a_rewind_to_a_section_that_is_only_a_choice_stops_there() -> void:
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player,
+			"heron: Hm.\n-> seat\n~ seat\n- (Stand up) -> up\n~ up\nheron: There.")
+
+	assert_bool(_conversation.rewind_to(&"seat")).is_true()
+
+	assert_str(String(_conversation.section())).is_equal("seat")
+
+
 func test_a_shot_camera_can_be_moved_and_read_back() -> void:
 	_player = new_player_3d_on_floor()
 	var shot: Camera3D = Camera3D.new()

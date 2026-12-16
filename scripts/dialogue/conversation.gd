@@ -520,6 +520,8 @@ func _on_line_shown(line: DialogueStep) -> void:
 
 func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 	_selected = 0
+	# A section that is only a choice is arrived at here, before it is answered.
+	_end_skip_on_arrival()
 	if _skipping and choices.size() == 1:
 		# One answer isn't a choice (your silent replies on waking, #184):
 		# it's made for you, and the skip goes on.
