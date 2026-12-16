@@ -60,7 +60,7 @@ func test_a_snap_node_does_nothing_if_the_scene_has_already_gone() -> void:
 	# takes the scene out of the tree first (#350).
 	var snap: GroundSnap = auto_free(GroundSnap.new())
 
-	await assert_error(snap._snap).is_success()
+	await assert_error(snap.snap).is_success()
 
 
 func _box(size: Vector3, at: Vector3) -> MeshInstance3D:

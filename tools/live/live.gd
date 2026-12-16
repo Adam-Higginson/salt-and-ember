@@ -12,6 +12,9 @@ extends SceneTree
 ## start {"moment": "new_game_film"}
 ## jump_shot {"section": "our_protagonist", "loop": true}
 ## camera {"shot": "twin_seat_wide", "fov": 40}
+## prop {"at": [0.5, 0.7]}
+## prop {"node": "Island/JettyCottage/HydrangeaPots", "by": [0.3, 0, 0], "turn": 20}
+## save {"node": "Island/JettyCottage/HydrangeaPots"}
 ## transport {"paused": true}
 ## transport {"step": 30}
 ## replay_shot
@@ -55,6 +58,8 @@ var _wait_for: String = ""
 var _give_up: int = 0
 ## The shot waiting to be saved, until the game says what that takes.
 var _saving: String = ""
+# Whether it is a prop being saved, not a shot.
+var _saving_prop: bool = false
 ## Which save that is: its camera answer says, so an earlier one's isn't taken.
 var _save_id: int = 0
 ## Each script as the game has it: read as it starts, and as one is swapped in.
@@ -193,11 +198,16 @@ func _hear(packet: Variant) -> void:
 			and "no shot called '%s'" % _saving in str(content.get("text")):
 		_wait_for = ""
 		_give_up_saving()
-	if short == "camera" and not _saving.is_empty() and ShotSave.answers(content, _save_id):
+	if short == ("prop" if _saving_prop else "camera") and not _saving.is_empty() \
+			and ShotSave.answers(content, _save_id):
 		_wait_for = ""
-		_save(content)
+		if _saving_prop:
+			_save_prop(content)
+		else:
+			_save(content)
 	var said: Dictionary = content.duplicate()
-	said.erase("source")
+	for long: String in ["source", "was", "becomes", "inside"]:
+		said.erase(long)
 	_say("%s %s" % [short, JSON.stringify(said)])
 	if content.has("changed_for_real"):
 		_say("THE REAL STORY CHANGED during a preview: %s" % [content["changed_for_real"]])
@@ -259,12 +269,14 @@ func _send_next() -> bool:
 				_say("not saved, its values aren't JSON: %s" % line)
 				return false
 			var wanted: Dictionary = asked
-			_saving = str(wanted.get("shot", ""))
+			_saving_prop = wanted.has("node")
+			var named: String = "node" if _saving_prop else "shot"
+			_saving = str(wanted.get(named, ""))
 			_save_id += 1
 			_wait_for = "save"
 			_give_up = Time.get_ticks_msec() + 60000
-			_stream.put_var([PREFIX + "camera", _thread,
-					[{"shot": _saving, "save_id": _save_id}]])
+			_stream.put_var([PREFIX + ("prop" if _saving_prop else "camera"), _thread,
+					[{named: _saving, "save_id": _save_id}]])
 		_:
 			var content: Variant = {} if rest.is_empty() else JSON.parse_string(rest)
 			if not content is Dictionary:
@@ -342,7 +354,7 @@ func _reload_scripts(rest: String) -> void:
 # The game never said what a save takes: a misspelt shot, or it has gone quiet.
 func _give_up_saving() -> void:
 	if not _saving.is_empty():
-		_say("not saved: the game didn't answer for a shot called '%s'" % _saving)
+		_say("not saved: the game didn't answer for '%s'" % _saving)
 		_saving = ""
 
 
@@ -354,6 +366,19 @@ func _save(answer: Dictionary) -> void:
 		var source: Dictionary = answer["source"]
 		_say("saved %s to %s" % [shot, source["file"]])
 		_stream.put_var([PREFIX + "camera", _thread, [{"shot": shot, "saved": true}]])
+	else:
+		_say("not saved: %s" % failed)
+
+
+func _save_prop(answer: Dictionary) -> void:
+	var node: String = _saving
+	_saving = ""
+	var failed: String = str(answer["error"]) if answer.has("error") \
+			else ShotSave.save_prop(answer)
+	if failed.is_empty():
+		_say("saved %s to %s" % [node, answer["file"]])
+		_stream.put_var([PREFIX + "prop", _thread, [{"node": node, "saved": true,
+				"file": answer["file"], "inside": answer["inside"]}]])
 	else:
 		_say("not saved: %s" % failed)
 

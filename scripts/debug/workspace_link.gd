@@ -113,7 +113,7 @@ func receive(message: String, data: Array) -> bool:
 		else:
 			hub.start_launch.call_deferred(request)
 	elif full in [LinkMessages.REPLAY_SHOT, LinkMessages.JUMP_SHOT, LinkMessages.TRANSPORT,
-			LinkMessages.CAMERA]:
+			LinkMessages.CAMERA, LinkMessages.PROP]:
 		if hub.preview == null:
 			report("There's no live preview in this run.")
 		else:

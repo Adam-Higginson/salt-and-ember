@@ -91,6 +91,12 @@ const REPLAY_SHOT: String = "salt_ember:replay_shot"
 const JUMP_SHOT: String = "salt_ember:jump_shot"
 const TRANSPORT: String = "salt_ember:transport"
 const CAMERA: String = "salt_ember:camera"
+## Both ways: find or move a prop ([code]{at}[/code], or [code]{node, by,
+## position, turn, scale, reset}[/code]); answered with what is at that spot
+## [code]{at, hits}[/code], where the node now is [code]{node, file, inside,
+## world, position, size, places, snapped, edited, was, becomes}[/code], or
+## [code]{error}[/code].
+const PROP: String = "salt_ember:prop"
 ## Game to editor: the game has booted and can be asked for things.
 const READY: String = "salt_ember:ready"
 ## Game to editor: a shot asked for is up.
