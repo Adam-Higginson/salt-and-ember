@@ -719,7 +719,9 @@ quit
 
   **Read `restart`'s answer.** `restarted: true` only says the scene changed. `refreshed: true` says more: the scene and what it uses, the conversations, and every other loaded file changed since launch (resources, scenes, shaders, art) were read again, and no script has changed. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader, art not yet imported) and `stale_scripts` the scripts changed since launch. That includes any you have swapped in, as a swap may not reach every object: only a `relaunch` clears them.
 
-  **Not checked, so `refreshed: true` says nothing about them:** project settings, text files the game's code reads for itself (the story registry), and a file added since launch to a folder something has already listed. Shader errors only show in a game with a window.
+  **What was tried:** a resource (`.tres`, with what's inside it), a texture, a model, an `.ogg` and a `.wav` take their new contents even where something already holds them. A scene (`.tscn`) read this way changes only what is made from it afterwards: `restart` remakes the film's, but what an autoload made stays until `relaunch`.
+
+  **Not checked, so `refreshed: true` says nothing about them:** project settings (`restart` doesn't read them), text files the game's code reads for itself (the story registry), values code copied out of a file, a sound already playing, and a file added since launch to a folder something has already listed. Fonts, `.mp3`, clips in their own files and terrain data weren't tried. Shader errors only show in a game with a window.
 
   **Ignore these:** Godot prints `Unknown character '#'` and `Attempted to free invalid ID` as it reads a changed shader include. They are false; go by `refreshed`.
 
