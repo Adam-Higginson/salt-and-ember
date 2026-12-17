@@ -80,6 +80,18 @@ Godot fails a reload by returning something plausible — the old copy, the
 cached scene, an unchanged include. Any check that asks "did I get something
 back?" agrees with the failure. This cost four real bugs to learn.
 
+**`connected` is not "the game is working".** It is only Godot's debugger
+socket being accepted, which happens even when the project's scripts didn't
+compile at all. Then every command you send ends in
+`gave up waiting for <answer>`. The giveaway is at the top of
+`reports/live/log.txt`: `Identifier "Seeding" not declared in the current
+scope`, or anything the game's own classes should name inferred as `Variant`,
+followed by `Failed to instantiate an autoload, script
+'res://scripts/debug/debug_hub.gd' does not inherit from 'Node'`. Nothing is
+listening, so nothing will answer. A worktree that has never been imported, or
+one whose `.godot` has been cleared, does this: import it once with
+`C:\Godot\godot_console.exe --headless --path . --import` and run again.
+
 ## By what you are doing
 
 **A cinematic shot.** `jump_shot` to a section, `transport` to hold and step,
