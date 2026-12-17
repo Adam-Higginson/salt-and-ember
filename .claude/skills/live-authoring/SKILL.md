@@ -9,12 +9,23 @@ Relaunching Godot to see a change costs 20 to 40 seconds. A change inside a
 running game costs milliseconds. Keep one game up for the whole task.
 
 ```
+C:\Godot\godot_console.exe --headless --path . --import   # first run after a pull; see below
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
 py tools/live/live.py ready
 py tools/live/live.py send 'jump_shot {"section": "together"}'
-py tools/live/live.py send 'camera {"shot": "TogetherTwoShot", "fov": 40}' picture
+py tools/live/live.py send 'camera {"shot": "together_two_shot", "fov": 40}' picture
 py tools/live/live.py send quit
 ```
+
+**A shot's name in a command is its node name in `snake_case`**, so the
+`TogetherTwoShot` camera is `together_two_shot` (`ShotCues.shot_in` compares
+`node.name.to_snake_case()`). A section name comes from the `.dlg`, and is
+already lower case. Get it wrong and you get `There's no shot called '...'`.
+
+**Look before you change: `camera {"shot": "x"}` with nothing else asks.** It
+answers that shot's current fov, position and rotation instead of changing
+anything, which is how you take a baseline you can return to and how you
+decide what to set. `reset` puts the authored camera back.
 
 `send` prints the game's answer and waits for it. Exit 0 is fine, 1 means the
 game refused or failed, 2 means no answer came. **After a 2 a late answer can
@@ -54,10 +65,16 @@ A baseline you did not take is a comparison you cannot make. Take it first.
 
 ## Cheapest mechanism first
 
+Costs below are what **you** wait, round trip, not what the engine spends. One
+`send` costs about 0.4 s before it has done anything, so batch several
+commands into one `send` rather than paying that each time. A measured pass
+over four framings ran 1–2 s an iteration all in.
+
 | Want | Use | Cost |
 |---|---|---|
-| Camera, prop, pause, step | `camera`, `prop`, `transport` | 20–40 ms |
-| A line, a shot, a conversation | `replay_shot`, `jump_shot`, `talk` — these reread the `.dlg` | ~0.2 s |
+| Camera, prop, pause | `camera`, `prop`, `transport` | ~0.4 s round trip (12–17 ms in the engine) |
+| Step a long way through a shot | `transport {"step": N}` | real time at 60 steps a second — 360 steps took 7.2 s |
+| A line, a shot, a conversation | `replay_shot`, `jump_shot`, `talk` — these reread the `.dlg` | ~1 s |
 | A changed script | `reload_scripts` | seconds; **new variables and `_ready` need a restart** |
 | A changed scene, resource, texture, sound, music track | `restart` | 6–11 s |
 | Project settings, new imports, scripts a reload can't apply | `relaunch` | ~20 s |
@@ -87,13 +104,29 @@ is listening or that anything compiled.
 **Import after pulling new scripts, before your first live run.** If
 `.godot`'s class cache is older than a `class_name` the project has gained,
 every one of that project's own classes resolves to `Variant` and the scripts
-using them fail to compile — `tools/live/live.gd` among them. A run in this
-worktree on 17 December did exactly that, with
-`Identifier "Seeding" not declared in the current scope` at the top of
-`reports/live/log.txt` and the `debug_hub.gd` autoload refused; the four names
-that failed had all arrived the day before. One
-`C:\Godot\godot_console.exe --headless --path . --import` cures it. Read the
-first lines of the log before you trust a session you have just started.
+using them fail to compile — `tools/live/live.gd` among them, so the driver
+never answers. This stopped a fresh agent at step one on 17 December. What it
+looks like: `ready` waits out its whole timeout and then exits 2 with
+`the game didn't come up: see ...reports/live/log.txt`, and the log's first
+lines read `Identifier "PropEdits" not declared in the current scope` with the
+`debug_hub.gd` autoload refused. Confirm it in one line —
+`grep -c LivePreview .godot/global_script_class_cache.cfg` returns 0 while
+`scripts/debug/live_preview.gd` plainly defines it. The cure is one
+`C:\Godot\godot_console.exe --headless --path . --import` (about 16 s). It
+leaves `assets/placeholder/**.import` modified and a stray
+`tests/ui/game_theme_test.gd.uid`: revert both.
+
+**`picture` reports `"error": ""` on a frame that is half wall.** Put a camera
+inside geometry and it renders a flat block of colour over part of the frame
+and tells you nothing is wrong. A cold test lost time to a frame that was 38%
+flat navy. If a picture looks oddly empty, suspect the camera's position
+before you conclude the shot is bad, and `reset` back to the authored camera
+to compare.
+
+**Getting out of a wedged session.** `send quit` does not always work — on a
+game that failed to start it answered `the game is still up` and exited 2,
+leaving the lock in place. Kill the Godot processes yourself and delete
+`reports/live/lock`, or the next `run` will refuse to start.
 
 ## By what you are doing
 
@@ -128,6 +161,18 @@ reproduce the time a player spends answering, so **the film's ending cannot be
 judged against the score by jumping** — at the end a ship sits 3 m and the
 balloons 9 m behind real play. Say which of your judgements are confident and
 which need Adam's eye. A technically valid cinematic can still be boring.
+
+**A character you cannot see is a character you cannot judge.** The real art
+is a separate clone and is gitignored, so in a worktree without it everyone is
+a coloured block — and `picture` says nothing about that. Check
+`assets/third_party/` exists before you judge a face, a pose or a silhouette;
+the `art-assets` skill has the clone. Composition and framing you can still
+judge honestly.
+
+**Read the shot's own `editor_description` before you touch it.** Adam writes
+the intent there — "keep clear sky between the head and the lamp" — and a
+framing that reads well but breaks that note is a worse answer, not a better
+one. The cold test found this only when it went looking for the save target.
 
 ## Running beside other agents
 
@@ -167,7 +212,9 @@ conclusion. Keep the full evidence on disk and name where it is.
 
 ## More detail
 
-- `docs/working-in-the-editor.md`, "Working on a film while it runs" — the
-  long version, written for Adam.
+- **`docs/working-in-the-editor.md`, "Working on a film while it runs"
+  (lines ~680–790) — read this second, before the source.** Every command with
+  its arguments, which change needs which mechanism, and the warnings about
+  `save`. A cold test called it the most load-bearing document it found.
 - `docs/replay.md` — reproducible runs and tracing.
 - `tools/live/live.py`, `tools/live/live.gd` — the commands themselves.
