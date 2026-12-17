@@ -328,6 +328,14 @@ func _load_reference(view_name: String) -> Image:
 			var candidate: String = ref.path_join("%s.%s" % [view_name, ext])
 			if FileAccess.file_exists(candidate):
 				return Image.load_from_file(candidate)
+		# A folder this tool wrote holds names like
+		# capture_home-waters_20261217-110556-p30388_from-deck.png, so take any
+		# file whose name ends with the view's, hyphens or underscores.
+		var wanted: String = view_name.replace("_", "-")
+		for name: String in DirAccess.get_files_at(ref):
+			var stem: String = name.get_basename().replace("_", "-")
+			if stem == wanted or stem.ends_with("-" + wanted):
+				return Image.load_from_file(ref.path_join(name))
 		return null
 	if FileAccess.file_exists(ref):
 		return Image.load_from_file(ref)

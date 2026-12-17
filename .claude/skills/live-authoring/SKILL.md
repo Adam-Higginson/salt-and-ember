@@ -201,6 +201,12 @@ meets the thing it hangs from. `measure {"from": [x, y, z]}` asks about a
 place: how high the deck is under a spot, or whether a loose end has anything
 near enough to be fixed to (`loose` when nothing is within twelve metres).
 
+A box is not a shape, and a merged mesh is not its parts: a cottage comes in
+as one `geometry_0`, so `measure` can tell you a rope's end is inside the
+cottage and cannot tell you it is on the bracket under the eave. When the
+answer only names boxes metres wide, you have reached the end of what it
+knows -- take a close picture instead.
+
 It is geometry, not judgement. It will tell you a grip sits 0.159 m above the
 arm it hangs from; whether that reads as wrong is still for your eyes. Use it
 to pick what to try, and `--vary` (below) to look at the tries side by side.
