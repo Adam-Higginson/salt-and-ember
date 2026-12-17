@@ -39,6 +39,14 @@ func about(scene: Node, path: String) -> Dictionary:
 			"top": snappedf(box.position.y + box.size.y, 0.001),
 		},
 	}
+	if box.size == Vector3.ZERO:
+		said["draws_nothing"] = true
+	# The rays below find physics bodies only, and a prop like creel_arm.tscn is
+	# all mesh and no collider: without this, measuring a pot against the arm it
+	# hangs from reports some far-off seabed as the nearest surface.
+	var close: Array[Dictionary] = nearest_visible(scene, box.get_center(), node)
+	if not close.is_empty():
+		said["visible"] = close
 	var guesses: PackedStringArray = guessy_parts(node)
 	if not guesses.is_empty():
 		said["bounds"]["culling_boxes"] = guesses
@@ -90,7 +98,10 @@ func at_point(scene: Node, from: Vector3, ignore: Node) -> Dictionary:
 	if anchor == null:
 		return {"error": "Nothing in this scene has a place in the world to measure from."}
 	var said: Dictionary = {"from": _three(from)}
-	var none: Array[RID] = []
+	# Leave the ignored thing out of the rays too: measuring just outside a crate
+	# while ignoring it should not keep answering "the crate".
+	var skipped: Node3D = ignore as Node3D
+	var none: Array[RID] = _bodies(skipped) if skipped != null else ([] as Array[RID])
 	var ways: Dictionary = {}
 	var best: Dictionary = {}
 	var shortest: float = INF
@@ -210,6 +221,12 @@ func bounds(node: Node3D) -> AABB:
 		var theirs: AABB = drawn.global_transform * drawn.get_aabb()
 		box = theirs if not started else box.merge(theirs)
 		started = true
+	if not started:
+		# Nothing drawn under it. An empty box sits at the world origin, and
+		# everything built on it -- what is below, the water, how far from the
+		# next thing -- would then be measured from a place the node has never
+		# been. Stand it where the node stands instead.
+		return AABB(node.global_position, Vector3.ZERO)
 	return box
 
 

@@ -242,8 +242,16 @@ def unshare(args):
     art = os.path.abspath(os.path.join(PROJECT, INSIDE))
     if not os.path.isdir(art):
         sys.exit("there is no art here to unshare")
+    # A junction is not a copy of the original, it IS the original under another
+    # name: there is no link to break, and unsharing would walk away reporting
+    # success while every write still lands on the canonical art.
+    if _is_junction(art) or os.path.islink(art):
+        sys.exit("%s is a junction to the original art, not a tree of its own. Nothing "
+                 "here is shared -- these ARE the original's files, and no amount of "
+                 "copying changes that. Remove the junction itself (never its "
+                 "contents), link the art in, then unshare" % INSIDE)
     source = canonical()
-    if source and os.path.abspath(source) == art:
+    if source and os.path.realpath(source) == os.path.realpath(art):
         sys.exit("that is the main checkout's own art, which is the original every "
                  "worktree links to. Unsharing here would hand it a new copy and leave "
                  "every worktree on the old one. Change it where it belongs instead")

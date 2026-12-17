@@ -119,6 +119,40 @@ class UnshareTest(unittest.TestCase):
         os.link(theirs, mine)
         return theirs, mine
 
+    def test_a_junction_to_the_original_is_refused_not_quietly_copied(self):
+        # Codex reproduced this: with the art a directory link to the canonical
+        # tree, unshare reported success, isolated nothing, and the next edit
+        # changed the original. Nothing here is shared -- these ARE its files.
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, "source")
+            _pack(source, "meshy", ("model.glb",))
+            here = os.path.join(folder, *art.INSIDE.split("/"))
+            os.makedirs(os.path.dirname(here), exist_ok=True)
+            try:
+                os.symlink(source, here, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("this machine will not make a directory link")
+            args = argparse.Namespace(paths=[os.path.join(here, "meshy")])
+            with mock.patch.object(art, "PROJECT", folder), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as went:
+                    art.unshare(args)
+            self.assertIn("junction", str(went.exception))
+
+    def test_a_redirected_tree_is_refused_whatever_the_machine_allows(self):
+        # The same guard, without needing a machine that will make a link:
+        # Windows will not without privileges, and this must hold everywhere.
+        with tempfile.TemporaryDirectory() as folder:
+            here = os.path.join(folder, *art.INSIDE.split("/"))
+            _pack(here, "meshy", ("model.glb",))
+            args = argparse.Namespace(paths=[os.path.join(here, "meshy")])
+            with mock.patch.object(art, "PROJECT", folder), \
+                    mock.patch.object(art, "_is_junction", return_value=True), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as went:
+                    art.unshare(args)
+            self.assertIn("junction", str(went.exception))
+
     def test_writing_to_a_linked_file_reaches_the_original(self):
         # Not a rule we want, but the one that holds: if this ever stops being
         # true, `unshare` is no longer needed and this test should be deleted.

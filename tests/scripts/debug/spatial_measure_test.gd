@@ -96,3 +96,40 @@ func test_a_particle_box_is_called_a_guess_not_a_measurement() -> void:
 	var box: Dictionary = said["bounds"]
 	assert_bool(box.has("culling_boxes")).is_true()
 	assert_str(str(box["warning"])).contains("not where the particles are")
+
+
+func test_a_node_that_draws_nothing_is_measured_where_it_stands() -> void:
+	# An empty box sits at the world origin, so what-is-below and how-far were
+	# answered about a place the node has never been.
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	var quiet: Node3D = Node3D.new()
+	quiet.name = "Voice"
+	quiet.position = Vector3(37.0, 1.3, 3.6)
+	world.add_child(quiet)
+	var said: Dictionary = SpatialMeasure.new().about(world, "Voice")
+	var box: Dictionary = said["bounds"]
+	var centre: Array = box["centre"]
+	assert_bool(said["draws_nothing"]).is_true()
+	assert_float(centre[0]).is_equal_approx(37.0, 0.001)
+	assert_float(centre[2]).is_equal_approx(3.6, 0.001)
+
+
+func test_what_a_thing_hangs_from_is_named_even_with_no_collider_on_it() -> void:
+	# creel_arm.tscn is all mesh and no body: measuring the pot against the arm
+	# it hangs from used to answer with the seabed.
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	var pot: Node3D = Node3D.new()
+	pot.name = "Pot"
+	world.add_child(pot)
+	var body: MeshInstance3D = _box(pot, Vector3(2.0, 1.0, 0.0), Vector3(0.5, 1.0, 0.5))
+	body.name = "Creel"
+	var arm: MeshInstance3D = _box(world, Vector3(2.0, 1.6, 0.0), Vector3(0.2, 0.3, 1.0))
+	arm.name = "Arm"
+	var said: Dictionary = SpatialMeasure.new().about(world, "Pot")
+	var close: Array = said["visible"]
+	assert_bool(close.is_empty()).is_false()
+	assert_str(str(close[0]["node"])).is_equal("Arm")

@@ -331,9 +331,12 @@ func _load_reference(view_name: String) -> Image:
 		# A folder this tool wrote holds names like
 		# capture_home-waters_20261217-110556-p30388_from-deck.png, so take any
 		# file whose name ends with the view's, hyphens or underscores.
-		var wanted: String = view_name.replace("_", "-")
+		# Match the way the names were written: CaptureNaming.slug lowercases
+		# and hyphenates, so a view called HeroView is written ..._heroview.png
+		# and comparing the raw name would never find it.
+		var wanted: String = CaptureNaming.slug(view_name)
 		for name: String in DirAccess.get_files_at(ref):
-			var stem: String = name.get_basename().replace("_", "-")
+			var stem: String = CaptureNaming.slug(name.get_basename())
 			if stem == wanted or stem.ends_with("-" + wanted):
 				return Image.load_from_file(ref.path_join(name))
 		return null
