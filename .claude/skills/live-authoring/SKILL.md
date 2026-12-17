@@ -1,0 +1,133 @@
+---
+name: live-authoring
+description: "The default way to do player-facing work: keep one game running and change the film, the dressing, the staging, the dialogue or the feel inside it, instead of relaunching Godot. Use whenever you are about to look at, change or judge anything a player sees — a cinematic shot, a camera, a prop, a line, a pose — and before reaching for capture.gd or godot-ai."
+---
+
+## Work inside one running game
+
+Relaunching Godot to see a change costs 20 to 40 seconds. A change inside a
+running game costs milliseconds. Keep one game up for the whole task.
+
+```
+py tools/live/live.py run --moment new_game_film   # leave running, in the background
+py tools/live/live.py ready
+py tools/live/live.py send 'jump_shot {"section": "together"}'
+py tools/live/live.py send 'camera {"shot": "TogetherTwoShot", "fov": 40}' picture
+py tools/live/live.py send quit
+```
+
+`send` prints the game's answer and waits for it. Exit 0 is fine, 1 means the
+game refused or failed, 2 means no answer came. **After a 2 a late answer can
+still arrive and be taken for the next command: `restart` if the next reply
+looks wrong.** The game closes itself after 30 idle minutes (`--idle`).
+
+Read `tools/live/live.py`'s docstring for the commands, and `live.gd`'s header
+for what each one takes.
+
+## The loop
+
+1. Start or reuse a session. 2. Load the situation. 3. Take a baseline picture
+*before* touching anything. 4. Inspect what you are about to change. 5. Change
+it with the cheapest mechanism below. 6. Capture and judge. 7. Iterate in the
+same game. 8. Compare alternatives. 9. `save` the one you keep. 10. Verify
+against a clean launch. 11. Then, and only then, run the integration checks.
+
+A baseline you did not take is a comparison you cannot make. Take it first.
+
+## Cheapest mechanism first
+
+| Want | Use | Cost |
+|---|---|---|
+| Camera, prop, pause, step | `camera`, `prop`, `transport` | 20–40 ms |
+| A line, a shot, a conversation | `replay_shot`, `jump_shot`, `talk` — these reread the `.dlg` | ~0.2 s |
+| A changed script | `reload_scripts` | seconds; **new variables and `_ready` need a restart** |
+| A changed scene, resource, texture, sound, music track | `restart` | 6–11 s |
+| Project settings, new imports, scripts a reload can't apply | `relaunch` | ~20 s |
+
+Go down this table only when the step above cannot do it. Never relaunch
+because it is the habit.
+
+## Believe the reply, but read it
+
+`restart` answers `refreshed: true` only when what you see is what the files
+say. `refreshed: false` names what is stale. **Art, sounds, and files the game
+finds by name (a music track, a moment) are not checked** — a `true` does not
+cover them.
+
+Four warnings mean an answer is not what it looks like, and all four matter:
+`THE REAL STORY CHANGED`, `THE SCRIPT HAS MISTAKES`, `RESTART NOT CLEAN`,
+`NOT in objects`.
+
+Godot fails a reload by returning something plausible — the old copy, the
+cached scene, an unchanged include. Any check that asks "did I get something
+back?" agrees with the failure. This cost four real bugs to learn.
+
+## By what you are doing
+
+**A cinematic shot.** `jump_shot` to a section, `transport` to hold and step,
+`camera` to try a framing, `picture` to look. A jump lands at a section's
+*start*. Judge composition from stills; judge a **cut** by recording it:
+`py tools/live/cut.py <section> --out <scratchpad>/cut.avi` — about a minute,
+its own launch, with sound.
+
+**Dressing and props.** `prop` finds a thing by where it is in the picture,
+moves it and saves it. It refuses things a script or a clip places, which is
+right: a scene file is the wrong place to record those. Moving a prop takes
+nothing with it — move a bench and whoever sits on it stays put.
+
+**Staging.** Needs no special command: move the mark under `CinematicMarks`
+with `prop` and replay the shot. Both children have 28 clips; the film uses
+about five. **A movement outside those needs a new Meshy clip, which costs
+real money and needs Adam's explicit go-ahead.**
+
+**Dialogue.** `talk` plays any conversation in the current scene, steps
+through it, chooses replies, or enters a branch with flags set. It runs on a
+copy of the story, so nothing is given, paid or advanced. It does not put the
+scene back afterwards: `restart` when that matters.
+
+**Feel and gameplay.** Numbers you can set live, you set live. Do not extract
+constants into configuration because they might one day want tuning.
+
+## What you cannot judge this way
+
+Rhythm, feel, and how the film sits against the music. A jump cannot
+reproduce the time a player spends answering, so **the film's ending cannot be
+judged against the score by jumping** — at the end a ship sits 3 m and the
+balloons 9 m behind real play. Say which of your judgements are confident and
+which need Adam's eye. A technically valid cinematic can still be boring.
+
+## Running beside other agents
+
+One game per worktree: `--dir` defaults to this worktree's `reports/live` and
+is held by a lock, so a second `run` here is refused.
+
+**The port is machine-wide and defaults to 6077.** If another agent is working
+in another worktree, pass your own: `run --port 6078`. A clash is safe, not
+silent — the second game refuses to start with `can't listen on port N` and
+exits 2 — but it does waste a launch. Close your own game with `send quit`;
+never kill another agent's.
+
+## Checks, and when
+
+Do **not** run the test suite between creative adjustments. Judge by looking.
+
+When a coherent piece is done: `save`, then verify against a clean launch —
+the saved file must reproduce what you saw live. Then `tools/verify.sh` for
+the quick pass, and the full suite only before pushing.
+
+Shader correctness is permanently outside CI, because headless Godot does not
+compile shaders. Anything in that class must be checked in a windowed run, and
+the PR should say so.
+
+## Token care
+
+Contact sheets before full frames. Filtered replies, not whole logs. Selected
+frames, not sequences. Do the mechanical comparison locally and return the
+conclusion. Keep the full evidence on disk and name where it is.
+
+## More detail
+
+- `docs/working-in-the-editor.md`, "Working on a film while it runs" — the
+  long version, written for Adam.
+- `docs/replay.md` — reproducible runs and tracing.
+- `tools/live/live.py`, `tools/live/live.gd` — the commands themselves.
