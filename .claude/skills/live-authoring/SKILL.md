@@ -12,10 +12,23 @@ running game costs milliseconds. Keep one game up for the whole task.
 C:\Godot\godot_console.exe --headless --path . --import   # first run after a pull; see below
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
 py tools/live/live.py ready
-py tools/live/live.py send 'jump_shot {"section": "together"}'
-py tools/live/live.py send 'camera {"shot": "together_two_shot", "fov": 40}' picture
+py tools/live/live.py send 'jump_shot {"section": "together"}' 'transport {"paused": true}'
+py tools/live/live.py send 'camera {"shot": "together_two_shot"}'   # asks: current values
+py tools/live/live.py send 'camera {"shot": "together_two_shot", "fov": 40}' \
+                           'picture {"path": "<scratchpad>/a.png"}'
+py tools/live/live.py send 'save {"shot": "together_two_shot"}'     # writes the scene file
 py tools/live/live.py send quit
 ```
+
+**`picture` must be told where to write.** Bare `picture` is refused with
+`The editor asked for a picture without saying where`, and nothing supplies a
+default. Always `picture {"path": "..."}`, under your scratchpad, never in the
+repo.
+
+**Where the names come from.** A section is a `#` heading in the film's `.dlg`
+(`data/dialogue/opening_cinematic.dlg`); the `@shot` line under it names that
+section's camera. So `grep -n "our_protagonist" -A 5 data/dialogue/opening_cinematic.dlg`
+gives you both the section to jump to and the shot to move.
 
 **A shot's name in a command is its node name in `snake_case`**, so the
 `TogetherTwoShot` camera is `together_two_shot` (`ShotCues.shot_in` compares
@@ -75,12 +88,24 @@ over four framings ran 1–2 s an iteration all in.
 | Camera, prop, pause | `camera`, `prop`, `transport` | ~0.4 s round trip (12–17 ms in the engine) |
 | Step a long way through a shot | `transport {"step": N}` | real time at 60 steps a second — 360 steps took 7.2 s |
 | A line, a shot, a conversation | `replay_shot`, `jump_shot`, `talk` — these reread the `.dlg` | ~1 s |
-| A changed script | `reload_scripts` | seconds; **new variables and `_ready` need a restart** |
-| A changed scene, resource, texture, sound, music track | `restart` | 6–11 s |
-| Project settings, new imports, scripts a reload can't apply | `relaunch` | ~20 s |
+| A changed script | `reload_scripts` | seconds; **new variables and `_ready` need a restart — and for an autoload, a relaunch** |
+| A changed scene, resource, music track | `restart` | 6–11 s |
+| A changed **texture, model, sound or font** | import it first, *then* `restart` | import + 6–11 s |
+| Project settings, or a changed autoload's `_ready` and initialisers | `relaunch` | ~20 s |
 
 Go down this table only when the step above cannot do it. Never relaunch
 because it is the habit.
+
+Two of these rows are traps rather than preferences. **A `restart` does not
+import art**: edit a texture or a sound and `restart` leaves the old one
+showing, because `debug_hub.gd` treats an imported resource as stale when its
+import record no longer matches the source, and a `relaunch` only starts
+another game without importing either. Run
+`C:\Godot\godot_console.exe --headless --path . --import` first. And
+**a `restart` remakes the scene's nodes, not the autoloads** — `Game`, `Wind`,
+`Audio` and the rest survive it with their old initialised state, so a changed
+initialiser or `_ready` in one of those needs `relaunch` (`live.gd` says as
+much: "restart remakes the scene's; relaunch for an autoload's").
 
 ## Believe the reply, but read it
 
@@ -113,8 +138,10 @@ lines read `Identifier "PropEdits" not declared in the current scope` with the
 `grep -c LivePreview .godot/global_script_class_cache.cfg` returns 0 while
 `scripts/debug/live_preview.gd` plainly defines it. The cure is one
 `C:\Godot\godot_console.exe --headless --path . --import` (about 16 s). It
-leaves `assets/placeholder/**.import` modified and a stray
-`tests/ui/game_theme_test.gd.uid`: revert both.
+can leave import churn behind — an `.import` record under
+`assets/placeholder` and a stray `tests/ui/game_theme_test.gd.uid`. Read the
+diff before reverting: that art is committed and a task may have meant to
+change it.
 
 **`picture` reports `"error": ""` on a frame that is half wall.** Put a camera
 inside geometry and it renders a flat block of colour over part of the frame
@@ -134,7 +161,11 @@ leaving the lock in place. Kill the Godot processes yourself and delete
 `camera` to try a framing, `picture` to look. A jump lands at a section's
 *start*. Judge composition from stills; judge a **cut** by recording it:
 `py tools/live/cut.py <section> --out <scratchpad>/cut.avi` — about a minute,
-its own launch, with sound.
+its own launch, with sound. **It launches a separate game and reads the scene
+files from disk, so it will record the old framing, not your live edits.**
+Either `save` first, or hand it your experimental values with `--camera` (a
+file of camera values, one JSON a line). A recording of the wrong framing is
+worse than none: it looks like evidence.
 
 **Dressing and props.** `prop` finds a thing by where it is in the picture,
 moves it and saves it. It refuses things a script or a clip places, which is
@@ -143,8 +174,13 @@ nothing with it — move a bench and whoever sits on it stays put.
 
 **Staging.** Needs no special command: move the mark under `CinematicMarks`
 with `prop` and replay the shot. Both children have 28 clips; the film uses
-about five. **A movement outside those needs a new Meshy clip, which costs
-real money and needs Adam's explicit go-ahead.**
+about five. For a movement outside those, look before you spend: a clip
+already in `assets/third_party/meshy/` costs nothing, and a bought library
+clip is cheaper than generating one. The `animation-artist` skill
+(`.claude/skills/animation-artist/SKILL.md`) has the sources and the steps.
+**Only a step that actually spends credits needs Adam's explicit go-ahead —
+say which step and what it costs before it.** Don't stop for approval you
+don't need, and never spend without it.
 
 **Dialogue.** `talk` plays any conversation in the current scene, steps
 through it, chooses replies, or enters a branch with flags set. It runs on a

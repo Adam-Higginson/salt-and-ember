@@ -110,7 +110,7 @@ Claude writes the code, all of it: nothing is left as an exercise. The user lear
 **For anything a player sees — a shot, a camera, a prop, a line, a pose — keep one game running and change it inside that game.** Relaunching Godot costs 20 to 40 seconds; a live change costs milliseconds. The `live-authoring` skill has the loop, the commands and the limits; read it before the first change, not after.
 ```
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
-py tools/live/live.py send 'jump_shot {"section": "together"}' picture
+py tools/live/live.py send 'jump_shot {"section": "together"}' 'picture {"path": "<scratchpad>/baseline.png"}'
 ```
 - Take a baseline picture before you change anything, use the cheapest mechanism that works (live property → reread → `reload_scripts` → `restart` → `relaunch`), and **don't run tests between creative adjustments**: judge by looking, and check once the piece is coherent.
 - Working beside another agent? The lock makes one game per worktree, but the port is machine-wide: pass your own `--port`.
