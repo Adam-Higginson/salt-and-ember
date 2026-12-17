@@ -56,15 +56,21 @@ def survey(art):
     packs = sorted(name for name in os.listdir(art)
                    if os.path.isdir(os.path.join(art, name)) and not name.startswith("."))
     files = sum(len(names) for _, _, names in os.walk(art))
+    counts = {pack: sum(len(names) for _, _, names in os.walk(os.path.join(art, pack)))
+              for pack in packs}
+    empty = sorted(pack for pack, count in counts.items() if count == 0)
     if os.path.islink(art) or _is_junction(art):
         kind = "a junction"
-    elif os.path.isdir(os.path.join(art, ".git")):
+    elif os.path.exists(os.path.join(art, ".git")):
+        # A worktree or submodule has `.git` as a FILE, not a folder. Missing
+        # that once meant `unlink` would delete a real repository's art (#616).
         kind = "a clone"
     elif _shares_data(art):
         kind = "hardlinked"
     else:
         kind = "a copy"
-    return {"there": True, "packs": packs, "files": files, "kind": kind}
+    return {"there": True, "packs": packs, "files": files, "kind": kind,
+            "counts": counts, "empty": empty}
 
 
 def _is_junction(path):
@@ -104,15 +110,32 @@ def check(args):
         print("  Fix: py tools/art/art.py link" if source else
               "  The main checkout has no art either: see the `art-assets` skill.")
         return 1
-    missing = []
+    if here["files"] == 0:
+        print("VISUAL WORK: NOT READY -- %s is there but empty." % INSIDE)
+        print("  A folder with no art in it is the same as no art: every character is a")
+        print("  coloured block. Fix: py tools/art/art.py link")
+        return 1
+    missing: list[str] = []
+    short: list[str] = []
+    expected: dict[str, int] = {}
     if source and os.path.abspath(source) != os.path.abspath(art):
-        mine = set(here["packs"])
-        missing = sorted(set(survey(source)["packs"]) - mine)
-    if missing:
-        print("VISUAL WORK: PARTLY READY -- %d of %d packs, %s."
-              % (len(here["packs"]), len(here["packs"]) + len(missing), here["kind"]))
-        print("  Missing: %s" % ", ".join(missing))
-        print("  Anything drawn from those is a placeholder. Fix: py tools/art/art.py link")
+        theirs = survey(source)
+        expected = theirs["counts"]
+        missing = sorted(set(theirs["packs"]) - set(here["packs"]))
+        # A pack can be present and still be missing its models.
+        short = sorted(pack for pack, count in expected.items()
+                       if pack in here["counts"] and here["counts"][pack] < count)
+    if missing or short or here["empty"]:
+        print("VISUAL WORK: PARTLY READY -- %d packs, %s." % (len(here["packs"]), here["kind"]))
+        if missing:
+            print("  Missing: %s" % ", ".join(missing))
+        if here["empty"]:
+            print("  Empty: %s" % ", ".join(here["empty"]))
+        if short:
+            print("  Short of files: %s" % ", ".join("%s (%d of %d)"
+                  % (pack, here["counts"][pack], expected[pack]) for pack in short))
+        print("  Anything drawn from those is a placeholder, and the game will not say so.")
+        print("  Fix: py tools/art/art.py link")
         return 1
     print("VISUAL WORK: ready -- %d files in %d packs, %s."
           % (here["files"], len(here["packs"]), here["kind"]))

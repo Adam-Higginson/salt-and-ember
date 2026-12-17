@@ -231,6 +231,46 @@ def _art_verdict():
         return []
 
 
+def _game_process(folder):
+    """The pid of the rendered game, which only live.gd knows and says in its log."""
+    log = os.path.join(folder, "log.txt")
+    if not os.path.exists(log):
+        return None
+    try:
+        with open(log, errors="replace") as read:
+            said = re.findall(r"game process (\d+)", read.read())
+    except OSError:
+        return None
+    # The last one: a relaunch leaves an older, dead id earlier in the log.
+    return int(said[-1]) if said else None
+
+
+def _started_after(pid, when):
+    """Whether [pid] began after this session did, so a reused id isn't mistaken for ours.
+
+    When the answer can't be had, says yes: the image name has already been
+    checked, and refusing would leave nothing able to free a stuck folder.
+    """
+    if not when:
+        return True
+    if os.name != "nt":
+        return True
+    try:
+        asked = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "(Get-Process -Id %d -ErrorAction Stop).StartTime.ToUniversalTime()"
+             ".Subtract([datetime]'1970-01-01').TotalSeconds" % pid],
+            capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    try:
+        began = float(asked.stdout.strip().replace(",", "."))
+    except ValueError:
+        return True
+    # A minute of slack: run.json is written just after the processes start.
+    return began >= when - 60.0
+
+
 def _image_of(pid):
     """The name of the program running as [pid], or "" if nothing is."""
     if os.name == "nt":
@@ -306,17 +346,26 @@ def release(args):
         print("%s is held but has no run.json, so there is no record of which processes are "
               "its own. Not guessing: find the `live.py run` you started and stop it." % folder)
         return 1
-    expected = {"runner": ("py", "python"), "game": ("godot",)}
+    started = float(about.get("started") or 0.0)
+    # The rendered game is live.gd's child, so only live.gd knows its id, and
+    # it says so in the log. Stop it first: killing the script that drives it
+    # skips live.gd's own cleanup and would leave the game running (#616).
+    ours = [("game", _game_process(folder), ("godot",)),
+            ("driver", about.get("game"), ("godot",)),
+            ("runner", about.get("runner"), ("py", "python"))]
     stopped = []
-    for who in ("game", "runner"):
-        pid = about.get(who)
-        if not isinstance(pid, int):
+    for who, pid, expected in ours:
+        if not isinstance(pid, int) or pid <= 0:
             continue
         image = _image_of(pid)
         if not image:
             continue
-        if not any(part in image.lower() for part in expected[who]):
+        if not any(part in image.lower() for part in expected):
             print("  pid %d is %s, not the %s we started: leaving it" % (pid, image, who))
+            continue
+        if not _started_after(pid, started):
+            print("  pid %d (%s) is older than this session, so it is somebody else's "
+                  "after a reused id: leaving it" % (pid, image))
             continue
         try:
             os.kill(pid, signal.SIGTERM)
