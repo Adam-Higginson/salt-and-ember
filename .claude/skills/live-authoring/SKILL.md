@@ -198,8 +198,14 @@ under it and how far, the nearest surface any way, where the water is, and
 the reach areas a player has to get to. `measure {"node": "a", "to": "b"}`
 gives the distance between two and whether their boxes overlap -- how a thing
 meets the thing it hangs from. `measure {"from": [x, y, z]}` asks about a
-place: how high the deck is under a spot, or whether a loose end has anything
-near enough to be fixed to (`loose` when nothing is within twelve metres).
+place: how high the deck is under a spot, or what a rope's end has to be tied
+to. It answers twice over, and the second answer is the one you usually want:
+`around` and `loose` come from rays, which find **only physics bodies**, and
+`visible` names the nearest geometry, closest first. A point sitting on a ring
+on top of a post comes back `loose: true` -- the post has no collider -- with
+the ring first in `visible`. Read `loose` as "no collider within twelve
+metres", never as "nothing there". Add `"ignore": "<name>"` to leave out the
+thing you are asking about, or its own mesh is the nearest thing to it.
 
 A box is not a shape, and a merged mesh is not its parts: a cottage comes in
 as one `geometry_0`, so `measure` can tell you a rope's end is inside the

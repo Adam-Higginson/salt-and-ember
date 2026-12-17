@@ -39,6 +39,12 @@ func about(scene: Node, path: String) -> Dictionary:
 			"top": snappedf(box.position.y + box.size.y, 0.001),
 		},
 	}
+	var guesses: PackedStringArray = guessy_parts(node)
+	if not guesses.is_empty():
+		said["bounds"]["culling_boxes"] = guesses
+		said["bounds"]["warning"] = ("These box numbers include a particle "
+				+ "system's visibility box, which is set for culling and is "
+				+ "not where the particles are. Don't measure against them.")
 	var mine: Array[RID] = _bodies(node)
 	var under: Dictionary = _look(node, Vector3(box.get_center().x,
 			box.position.y, box.get_center().z), Vector3.DOWN, mine)
@@ -122,7 +128,9 @@ func at_point(scene: Node, from: Vector3, ignore: Node) -> Dictionary:
 func nearest_visible(scene: Node, from: Vector3, ignore: Node) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for part: Node in _descendants(scene):
-		var seen: VisualInstance3D = part as VisualInstance3D
+		# Geometry only: a light, a decal or a reflection probe has a box and
+		# no surface, and a window light's box was swallowing the cottage.
+		var seen: GeometryInstance3D = part as GeometryInstance3D
 		if seen == null or not seen.is_visible_in_tree():
 			continue
 		if ignore != null and (seen == ignore or ignore.is_ancestor_of(seen)):
@@ -131,9 +139,12 @@ func nearest_visible(scene: Node, from: Vector3, ignore: Node) -> Array[Dictiona
 		if box.size == Vector3.ZERO:
 			continue
 		var near: Vector3 = _closest_on(box, from)
-		found.append({"node": str(scene.get_path_to(seen)),
+		var one: Dictionary = {"node": str(scene.get_path_to(seen)),
 				"gap": snappedf(near.distance_to(from), 0.001),
-				"at": _three(near), "box": snappedf(box.get_volume(), 0.01)})
+				"at": _three(near), "box": snappedf(box.get_volume(), 0.01)}
+		if seen is GPUParticles3D:
+			one["culling_box"] = true
+		found.append(one)
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var one: float = a["gap"]
 		var two: float = b["gap"]
@@ -193,13 +204,27 @@ func bounds(node: Node3D) -> AABB:
 	var box: AABB = AABB()
 	var started: bool = false
 	for part: Node in _descendants(node):
-		var drawn: VisualInstance3D = part as VisualInstance3D
+		var drawn: GeometryInstance3D = part as GeometryInstance3D
 		if drawn == null or not drawn.is_visible_in_tree():
 			continue
 		var theirs: AABB = drawn.global_transform * drawn.get_aabb()
 		box = theirs if not started else box.merge(theirs)
 		started = true
 	return box
+
+
+## The particle systems [param node] draws with, by name. Their box is a
+## visibility box the artist set for culling, not where the particles are: the
+## sea spray's is 48 m across and 9 m tall. Anything measured off a node with
+## one of these in it is a guess, so the answer says so rather than reading as
+## a measurement.
+func guessy_parts(node: Node3D) -> PackedStringArray:
+	var guesses: PackedStringArray = PackedStringArray()
+	for part: Node in _descendants(node):
+		var puffs: GPUParticles3D = part as GPUParticles3D
+		if puffs != null and puffs.is_visible_in_tree():
+			guesses.append(puffs.name)
+	return guesses
 
 
 ## The nearest surface to [param node] in any of the six directions, or

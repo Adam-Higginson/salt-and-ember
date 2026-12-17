@@ -61,3 +61,38 @@ func test_geometry_with_no_collider_is_still_found_where_rays_see_nothing() -> v
 	var seen: Array = said["visible"]
 	assert_bool(seen.is_empty()).is_false()
 	assert_str(str(seen[0]["node"])).is_equal("Post")
+
+
+func test_a_light_is_not_a_surface() -> void:
+	# A window light's box swallowed a whole cottage and outranked the wall.
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.name = "WindowLight"
+	glow.position = Vector3(2.0, 1.5, 0.0)
+	glow.omni_range = 40.0
+	world.add_child(glow)
+	var post: MeshInstance3D = _box(world, Vector3(2.0, 1.0, 0.0), Vector3(0.2, 2.0, 0.2))
+	post.name = "Post"
+	var found: Array[Dictionary] = SpatialMeasure.new().nearest_visible(
+			world, Vector3(2.0, 1.5, 0.0), null)
+	for one: Dictionary in found:
+		assert_str(str(one["node"])).is_not_equal("WindowLight")
+	assert_bool(found.is_empty()).is_false()
+
+
+func test_a_particle_box_is_called_a_guess_not_a_measurement() -> void:
+	# The sea spray's visibility box is 48 m across and 9 m tall. Measured as
+	# geometry it says the foam reaches 2 m up, which is not a fact about foam.
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	var spray: GPUParticles3D = GPUParticles3D.new()
+	spray.name = "SeaSpray"
+	spray.visibility_aabb = AABB(Vector3(-24.0, -3.0, -24.0), Vector3(48.0, 9.0, 48.0))
+	world.add_child(spray)
+	var said: Dictionary = SpatialMeasure.new().about(world, "SeaSpray")
+	var box: Dictionary = said["bounds"]
+	assert_bool(box.has("culling_boxes")).is_true()
+	assert_str(str(box["warning"])).contains("not where the particles are")

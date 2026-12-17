@@ -723,7 +723,8 @@ talk {"script": "bell_ringer"}               show a conversation (see below)
 picture {"path": "C:/tmp/shot.png"}
 measure {"node": "SideJobs/CrabPots/Pot1"}     where it is, what is under it, its reach areas
 measure {"node": "a", "to": "b"}             how far apart, and whether they overlap
-measure {"from": [37.2, 6.0, 4.4]}           what is around a place: "loose" if nothing is
+measure {"from": [37.2, 6.0, 4.4]}           what is at a place: the nearest walls and meshes
+measure {"from": [...], "ignore": "Rope"}    the same, leaving out one thing and its parts
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again
@@ -980,6 +981,16 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Stopping a stuck live game** sends it a stop signal, so a game wedged before it can tidy up can leave its window behind; `status` lists all three process ids, so that is visible rather than silent. `release` only ever stops what this folder recorded, so a game started by hand, or by an older version of the tool, it will not touch.
 - **The art check counts files**, comparing each pack with the main checkout. It can see a pack that is missing or short, not a file that is present but wrong.
 - **A picture's `warning`** catches a frame that is blank, nearly one colour or nearly black. A frame that is merely badly composed, or half blocked by something, still looks fine to it: that judgement is yours.
+- **`measure` answers twice, and both answers have blind spots.** `around` and
+  `loose` are cast as rays, which find only physics bodies -- the village posts,
+  eaves, bunting and pegs carry no collider, so a rope end resting on a ring
+  comes back `loose: true`. `visible` names the nearest meshes instead, but a
+  box is not a shape and a merged mesh is not its parts: a cottage arrives as
+  one piece, so it can tell you a rope's end is inside the cottage and not that
+  it is on the bracket under the eave. A particle system's box is the
+  visibility box set for culling, nowhere near where the particles are, and the
+  answer labels it `culling_box` rather than pretending otherwise. When the
+  numbers run out, take a close picture.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
