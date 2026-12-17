@@ -407,6 +407,20 @@ def release(args):
             # Let live.gd notice and clean up after itself before we reach it.
             time.sleep(1.5)
     if not stopped:
+        if running(folder):
+            # The lock is held by something we could not name: a game from an
+            # older build that recorded no process ids, or one whose run.json
+            # was lost. Saying "nothing to stop" here leaves `run` refusing to
+            # start and `release` claiming all is well, which is how an
+            # afternoon goes missing.
+            print("nothing of this folder's was recorded, but the lock is STILL HELD.")
+            print("  Something is running from %s" % os.path.dirname(folder))
+            print("  that this tool did not start, or that started before it kept")
+            print("  process ids. Find it and stop the game, then the driver, then")
+            print("  the runner:")
+            print("    tasklist /v | findstr godot        (Windows)")
+            print("    ps -ef | grep godot                (otherwise)")
+            return 1
         print("nothing of this folder's was left to stop")
         return 0
     for _ in range(50):

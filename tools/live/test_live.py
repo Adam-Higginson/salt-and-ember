@@ -237,6 +237,21 @@ class ReleaseTest(unittest.TestCase):
             killed.assert_not_called()
             self.assertIn("no run.json", said.getvalue())
 
+    def test_a_record_without_pids_still_admits_the_lock_is_held(self):
+        # What an older build wrote: a run.json with the moment and no ids. The
+        # game was up, release said "nothing left to stop" and returned 0, and
+        # run went on refusing to start.
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "run.json"), "w") as out:
+                json.dump({"moment": "home_opening"}, out)
+            args = argparse.Namespace(dir=folder)
+            with mock.patch.object(live, "running", return_value=True), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(live.release(args), 1)
+            killed.assert_not_called()
+            self.assertIn("STILL HELD", said.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
