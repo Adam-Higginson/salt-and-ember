@@ -703,6 +703,10 @@ py tools/live/live.py send quit
 - **`send` takes one command or several** and prints each answer, waiting for it, so the next command can follow at once. It stops at the first the game refuses (exit code 1) or doesn't answer (2). PowerShell needs each `"` inside a command written `\"`, as above; Git Bash doesn't: `send 'jump_shot {"section": "together"}' 'transport {"paused": true}'`.
 - **It closes itself** after 30 minutes with no command (`--idle`).
 - **One game at a time** for a folder. Another worktree's needs its own `--port`.
+- **Before judging how anything looks, check the art is here.** `py tools/art/art.py check` answers `VISUAL WORK: ready`, `PARTLY READY` or `NOT READY`. Without the real art, people and props quietly fall back to coloured blocks, and nothing on screen says so -- a look judged there is judged on the wrong thing. `py tools/art/art.py link` brings it in from the main checkout in a couple of seconds as hardlinks: it costs almost no disc, and deleting your worktree can never harm the original.
+- **But changing a linked file DOES change the original.** A hardlink is not a copy: it is one piece of art under two names, and the other name is the main checkout's, which is backed up to the private art repo. Saving over a linked file from Godot, or from anything else, writes straight through to it. Before you change anything under `assets/third_party/`, run `py tools/art/art.py unshare <file or folder>`, which gives this worktree its own copy of just those files first. Making a *new* file there is always safe; it is changing an existing one that reaches through. `run` prints the same verdict as it starts.
+- **A picture you cannot trust says so.** `picture` answers with a `warning` when the frame is nearly all one colour or nearly black -- a camera inside a wall, or a shot that has not drawn yet. No `warning` means the frame is worth looking at.
+- **A stuck game.** `py tools/live/live.py status` lists what this folder started -- the runner, the driver and the game itself -- with the last lines of its log. `py tools/live/live.py release` stops those three and nothing else, so another session's game is never touched. Don't go hunting for Godot processes to end by hand: you will find somebody else's.
 
 The commands:
 
@@ -718,6 +722,10 @@ camera {"shot": "twin_seat_wide", "reset": true}   as its file has it ({"reset":
 save {"shot": "twin_seat_wide"}              write that shot's camera changes into its scene file
 talk {"script": "bell_ringer"}               show a conversation (see below)
 picture {"path": "C:/tmp/shot.png"}
+measure {"node": "SideJobs/CrabPots/Pot1"}     where it is, what is under it, its reach areas
+measure {"node": "a", "to": "b"}             how far apart, and whether they overlap
+measure {"from": [37.2, 6.0, 4.4]}           what is at a place: the nearest walls and meshes
+measure {"from": [...], "ignore": "Rope"}    the same, leaving out one thing and its parts
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again
@@ -971,6 +979,25 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
 - After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.
+- **Stopping a stuck live game** sends it a stop signal, so a game wedged before it can tidy up can leave its window behind; `status` lists all three process ids, so that is visible rather than silent. `release` only ever stops what this folder recorded, so a game started by hand, or by an older version of the tool, it will not touch.
+- **The art check counts files**, comparing each pack with the main checkout. It can see a pack that is missing or short, not a file that is present but wrong.
+- **A picture's `warning`** catches a frame that is blank, nearly one colour or nearly black. A frame that is merely badly composed, or half blocked by something, still looks fine to it: that judgement is yours.
+- **Linked art is shared art.** `art.py check` compares how many files each
+  pack has against the main checkout's. A file that is present but wrong, or
+  half-written, counts the same as a good one, so a green verdict means "the
+  files are all here", not "the art is right". And nothing warns you as you
+  save over a linked file: run `unshare` first, because afterwards the original
+  has already changed.
+- **`measure` answers twice, and both answers have blind spots.** `around` and
+  `loose` are cast as rays, which find only physics bodies -- the village posts,
+  eaves, bunting and pegs carry no collider, so a rope end resting on a ring
+  comes back `loose: true`. `visible` names the nearest meshes instead, but a
+  box is not a shape and a merged mesh is not its parts: a cottage arrives as
+  one piece, so it can tell you a rope's end is inside the cottage and not that
+  it is on the bracket under the eave. A particle system's box is the
+  visibility box set for culling, nowhere near where the particles are, and the
+  answer labels it `culling_box` rather than pretending otherwise. When the
+  numbers run out, take a close picture.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.

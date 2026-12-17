@@ -8,6 +8,7 @@ answered, and whether the answer was a yes.
 import argparse
 import contextlib
 import io
+import json
 import os
 import sys
 import tempfile
@@ -134,9 +135,12 @@ class RunTest(unittest.TestCase):
             try:
                 args = argparse.Namespace(dir="session", port=1, idle=1.0, moment="",
                                           sound=False, headless_game=True)
-                with mock.patch.object(live.subprocess, "run") as ran, \
+                # The game is started with Popen so its pid can be recorded;
+                # the art preflight is left alone, and uses subprocess.run.
+                with mock.patch.object(live.subprocess, "Popen") as ran, \
                         contextlib.redirect_stdout(io.StringIO()):
-                    ran.return_value.returncode = 0
+                    ran.return_value.pid = 4321
+                    ran.return_value.wait.return_value = 0
                     live.run(args)
                 command = ran.call_args.args[0]
                 named = command[command.index("--commands") + 1]
@@ -145,6 +149,108 @@ class RunTest(unittest.TestCase):
                     named, os.path.join("session", "commands.txt")))
             finally:
                 os.chdir(here)
+
+
+class ReleaseTest(unittest.TestCase):
+    """`release` must never reach a process this folder did not start (#616)."""
+
+    def _folder(self, folder, **about):
+        with open(os.path.join(folder, "run.json"), "w") as wrote:
+            json.dump(about, wrote)
+        return argparse.Namespace(dir=folder)
+
+    def test_a_free_folder_stops_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            args = self._folder(folder, runner=111, game=222)
+            with mock.patch.object(live, "running", return_value=False), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(live.release(args), 0)
+            killed.assert_not_called()
+
+    def test_a_pid_running_something_else_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            args = self._folder(folder, runner=111, game=222)
+            with mock.patch.object(live, "running", return_value=True), \
+                    mock.patch.object(live, "_image_of", return_value="notepad.exe"), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                live.release(args)
+            killed.assert_not_called()
+
+    def test_only_the_recorded_pids_are_stopped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            args = self._folder(folder, runner=111, game=222)
+            images = {111: "py.exe", 222: "godot_console.exe"}
+            # Held when asked the first time, free once the two are stopped.
+            asked: list[int] = []
+
+            def still_held(_folder: str) -> bool:
+                asked.append(1)
+                return len(asked) == 1
+
+            with mock.patch.object(live, "running", side_effect=still_held), \
+                    mock.patch.object(live, "_image_of",
+                                      side_effect=lambda pid: images.get(pid, "")), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                live.release(args)
+            stopped = sorted(call.args[0] for call in killed.call_args_list)
+            self.assertEqual(stopped, [111, 222])
+
+    def test_a_pid_older_than_the_session_is_left_alone(self):
+        # The id matched and the name matched, but the process predates us:
+        # Windows reused the number, and it is somebody else's game.
+        with tempfile.TemporaryDirectory() as folder:
+            args = self._folder(folder, runner=111, game=222, started=5000.0)
+            with mock.patch.object(live, "running", return_value=True), \
+                    mock.patch.object(live, "_image_of", return_value="godot_console.exe"), \
+                    mock.patch.object(live, "_began_at", return_value=4000.0), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                live.release(args)
+            killed.assert_not_called()
+            self.assertIn("reused id", said.getvalue())
+
+    def test_the_game_said_last_in_the_log_is_the_one_stopped(self):
+        # A relaunch leaves older, dead ids earlier in the log.
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "log.txt"), "w") as wrote:
+                wrote.write("   0.30 game process 900\n"
+                            "   8.10 relaunched\n"
+                            "   8.44 game process 901\n")
+            self.assertEqual(live._game_process(folder), 901)
+
+    def test_no_game_in_the_log_is_no_guess(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "log.txt"), "w") as wrote:
+                wrote.write("   0.30 connected\n")
+            self.assertIsNone(live._game_process(folder))
+
+    def test_a_folder_with_no_record_guesses_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            args = argparse.Namespace(dir=folder)
+            with mock.patch.object(live, "running", return_value=True), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(live.release(args), 1)
+            killed.assert_not_called()
+            self.assertIn("no run.json", said.getvalue())
+
+    def test_a_record_without_pids_still_admits_the_lock_is_held(self):
+        # What an older build wrote: a run.json with the moment and no ids. The
+        # game was up, release said "nothing left to stop" and returned 0, and
+        # run went on refusing to start.
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "run.json"), "w") as out:
+                json.dump({"moment": "home_opening"}, out)
+            args = argparse.Namespace(dir=folder)
+            with mock.patch.object(live, "running", return_value=True), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(live.release(args), 1)
+            killed.assert_not_called()
+            self.assertIn("STILL HELD", said.getvalue())
 
 
 if __name__ == "__main__":

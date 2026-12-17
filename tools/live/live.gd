@@ -321,6 +321,12 @@ func _start_game() -> bool:
 	_last_line = _began
 	_read_sources()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
+	if _game >= 0:
+		# The rendered game is this script's child, so its id is nowhere the
+		# client can see. Say it, so `live.py release` can stop the game
+		# itself and not just the script driving it (#616). A relaunch comes
+		# back through here, so the last one said is the one that is up.
+		_say("game process %d" % _game)
 	return _game >= 0
 
 

@@ -11,9 +11,13 @@ came (or no game is running), and stops at the first command that isn't 0. After
 may still arrive: `restart` if the next one looks wrong.
 """
 import argparse
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -27,6 +31,7 @@ ANSWERS = {
     "start": "started", "restart": "restart", "replay": "talk", "talk": "talk",
     "replay_shot": "shot", "jump_shot": "shot", "transport": "transport",
     "camera": "camera", "prop": "prop", "picture": "picture",
+    "measure": "measure",
 }
 # Those live.gd acts on itself.
 OWN = ("save", "reload_scripts", "relaunch")
@@ -206,6 +211,227 @@ def running(folder):
     return False
 
 
+def _art_verdict():
+    """What `tools/art/art.py check` says, so nobody judges a look they can't see.
+
+    Imported rather than run as a process: it costs nothing, and a preflight
+    must never be the reason a game fails to start.
+    """
+    tool = os.path.join(PROJECT, "tools", "art", "art.py")
+    if not os.path.exists(tool):
+        return []
+    try:
+        where = importlib.util.spec_from_file_location("salt_ember_art", tool)
+        art = importlib.util.module_from_spec(where)
+        where.loader.exec_module(art)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            art.check(argparse.Namespace())
+        return [line for line in said.getvalue().splitlines() if line.strip()]
+    except Exception:  # noqa: BLE001 - a preflight never stops the game
+        return []
+
+
+def _game_process(folder):
+    """The pid of the rendered game, which only live.gd knows and says in its log."""
+    log = os.path.join(folder, "log.txt")
+    if not os.path.exists(log):
+        return None
+    try:
+        with open(log, errors="replace") as read:
+            said = re.findall(r"game process (\d+)", read.read())
+    except OSError:
+        return None
+    # The last one: a relaunch leaves an older, dead id earlier in the log.
+    return int(said[-1]) if said else None
+
+
+def _began_at(pid):
+    """When [pid] started, in seconds since 1970, or None if that can't be had."""
+    if os.name != "nt":
+        return None
+    try:
+        asked = subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "(Get-Process -Id %d -ErrorAction Stop).StartTime.ToUniversalTime()"
+             ".Subtract([datetime]'1970-01-01').TotalSeconds" % pid],
+            capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    try:
+        return float(asked.stdout.strip().replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _started_after(pid, when):
+    """Whether [pid] began after this session did, so a reused id isn't mistaken for ours.
+
+    When the answer can't be had it says so, and says yes: the image name has
+    already been checked, and refusing would leave nothing able to free a
+    stuck folder.
+    """
+    if not when:
+        return True
+    began = _began_at(pid)
+    if began is None:
+        print("  (can't tell when pid %d began: going by its name alone)" % pid)
+        return True
+    # A minute of slack: run.json is written just after the processes start.
+    return began >= when - 60.0
+
+
+def _image_of(pid):
+    """The name of the program running as [pid], or "" if nothing is."""
+    if os.name == "nt":
+        try:
+            told = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH", "/FO", "CSV"],
+                                  capture_output=True, text=True, timeout=30).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        if not told or "No tasks" in told:
+            return ""
+        return told.split(",")[0].strip('" ')
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return ""
+    # The name matters: `release` only stops a pid still running what it
+    # started, and "alive" would match nothing and so stop nothing.
+    try:
+        with open("/proc/%d/comm" % pid) as read:
+            return read.read().strip()
+    except OSError:
+        pass
+    try:
+        told = subprocess.run(["ps", "-p", str(pid), "-o", "comm="],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return os.path.basename(told.stdout.strip())
+
+
+def _about(folder):
+    try:
+        with open(os.path.join(folder, "run.json")) as told:
+            return json.load(told)
+    except (OSError, ValueError):
+        return {}
+
+
+def _last_lines(folder, count=3):
+    try:
+        with open(os.path.join(folder, "log.txt"), "r", errors="replace") as told:
+            return [line.rstrip() for line in told.readlines()[-count:] if line.strip()]
+    except OSError:
+        return []
+
+
+def status(args):
+    """Says what is running from this folder, and nothing about anyone else's."""
+    folder = args.dir
+    if not os.path.isdir(folder):
+        print("nothing has run from %s" % folder)
+        return 0
+    up = running(folder)
+    about = _about(folder)
+    print("%s: %s" % (folder, "a game is up" if up else "no game"))
+    if about:
+        print("  moment %s, port %s" % (about.get("moment") or "-", about.get("port", "-")))
+        # "driver" is live.gd; the game itself is the process it started.
+        seen = [("runner", about.get("runner")), ("driver", about.get("game")),
+                ("game", _game_process(folder))]
+        for who, pid in seen:
+            if isinstance(pid, int):
+                image = _image_of(pid)
+                print("  %-6s pid %d: %s" % (who, pid, image or "gone"))
+    elif up:
+        print("  but no run.json, so its processes were not recorded: an older `run`")
+    for line in _last_lines(folder):
+        print("  log| %s" % line)
+    if up and about and not _image_of(about.get("game", -1)):
+        print("  the game is gone but the lock is still held: `live.py release`")
+    return 0
+
+
+def release(args):
+    """Stops this folder's own game, when `send quit` cannot, and nothing else's.
+
+    Only ever touches the two process ids this folder's run.json recorded, and
+    only when the program running under each is the one we started. Another
+    agent's game is in another folder with its own record, so it is untouched.
+    """
+    folder = args.dir
+    if not running(folder):
+        print("nothing is holding %s" % folder)
+        return 0
+    about = _about(folder)
+    if not about:
+        print("%s is held but has no run.json, so there is no record of which processes are "
+              "its own. Not guessing: find the `live.py run` you started and stop it." % folder)
+        return 1
+    started = float(about.get("started") or 0.0)
+    # The rendered game is live.gd's child, so only live.gd knows its id, and
+    # it says so in the log. Stop it first: killing the script that drives it
+    # skips live.gd's own cleanup and would leave the game running (#616).
+    ours = [("game", _game_process(folder), ("godot",)),
+            ("driver", about.get("game"), ("godot",)),
+            ("runner", about.get("runner"), ("py", "python"))]
+    stopped = []
+    for who, pid, expected in ours:
+        if not isinstance(pid, int) or pid <= 0:
+            continue
+        image = _image_of(pid)
+        if not image:
+            print("  %s (pid %d) had already stopped" % (who, pid))
+            continue
+        if not any(part in image.lower() for part in expected):
+            print("  pid %d is %s, not the %s we started: leaving it" % (pid, image, who))
+            continue
+        if not _started_after(pid, started):
+            print("  pid %d (%s) is older than this session, so it is somebody else's "
+                  "after a reused id: leaving it" % (pid, image))
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+            stopped.append("%s (pid %d, %s)" % (who, pid, image))
+        except OSError as why:
+            # Stopping the game makes live.gd finish and the runner follow, so
+            # by now this one may be half gone: that is a clean end, not a
+            # failure. Only say so if it is somehow still there.
+            if _image_of(pid):
+                print("  could not stop pid %d: %s" % (pid, why))
+            else:
+                stopped.append("%s (pid %d, ended with the game)" % (who, pid))
+        if who == "game":
+            # Let live.gd notice and clean up after itself before we reach it.
+            time.sleep(1.5)
+    if not stopped:
+        if running(folder):
+            # The lock is held by something we could not name: a game from an
+            # older build that recorded no process ids, or one whose run.json
+            # was lost. Saying "nothing to stop" here leaves `run` refusing to
+            # start and `release` claiming all is well, which is how an
+            # afternoon goes missing.
+            print("nothing of this folder's was recorded, but the lock is STILL HELD.")
+            print("  Something is running from %s" % os.path.dirname(folder))
+            print("  that this tool did not start, or that started before it kept")
+            print("  process ids. Find it and stop the game, then the driver, then")
+            print("  the runner:")
+            print("    tasklist /v | findstr godot        (Windows)")
+            print("    ps -ef | grep godot                (otherwise)")
+            return 1
+        print("nothing of this folder's was left to stop")
+        return 0
+    for _ in range(50):
+        if not running(folder):
+            break
+        time.sleep(0.1)
+    print("stopped %s" % ", and ".join(stopped))
+    print("the lock is %s" % ("free" if not running(folder) else "still held: stop it by hand"))
+    return 0 if not running(folder) else 1
+
+
 def run(args):
     os.makedirs(args.dir, exist_ok=True)
     held = None
@@ -231,13 +457,16 @@ def run(args):
         command.append("--sound")
     if args.headless_game:
         command.append("--headless-game")
+    for line in _art_verdict():
+        print(line, flush=True)
     with open(log, "wb") as out:
+        game = subprocess.Popen(command, cwd=PROJECT, stdout=out, stderr=subprocess.STDOUT)
         with open(about, "w") as wrote:
-            json.dump({"moment": args.moment}, wrote)
+            json.dump({"moment": args.moment, "port": args.port, "runner": os.getpid(),
+                       "game": game.pid, "started": time.time()}, wrote)
         print("a game is up until `live.py send quit`, or %g minutes with no command. Log: %s"
               % (args.idle, log), flush=True)
-        code = subprocess.run(command, cwd=PROJECT, stdout=out,
-                              stderr=subprocess.STDOUT).returncode
+        code = game.wait()
     held.close()
     print("the game is closed")
     return code
@@ -379,6 +608,10 @@ def main():
     asking.add_argument("command", nargs="+")
     asking.add_argument("--timeout", type=float, default=90.0, help="seconds for each answer")
     asking.set_defaults(do=send)
+    telling = verbs.add_parser("status", help="what is running from this folder")
+    telling.set_defaults(do=status)
+    freeing = verbs.add_parser("release", help="stop this folder's own game when quit cannot")
+    freeing.set_defaults(do=release)
     args = parser.parse_args()
     sys.exit(args.do(args))
 

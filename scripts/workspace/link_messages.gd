@@ -97,6 +97,8 @@ const CAMERA: String = "salt_ember:camera"
 ## world, position, size, places, snapped, edited, was, becomes}[/code], or
 ## [code]{error}[/code].
 const PROP: String = "salt_ember:prop"
+## Where something is: bounds, what is under it, the water, its reach areas.
+const MEASURE: String = "salt_ember:measure"
 ## Game to editor: the game has booted and can be asked for things.
 const READY: String = "salt_ember:ready"
 ## Game to editor: a shot asked for is up.
@@ -118,8 +120,13 @@ static func problem(text: String, kind: String = "workspace", file: String = "",
 
 
 ## The answer to a picture asked for: where it went, and "" or what went wrong.
-static func picture(path: String, error: String = "") -> Dictionary:
-	return {"path": path, "error": error}
+## A [param warning] is left out when there is nothing to warn about, so every
+## other picture answers exactly as it did before (#616).
+static func picture(path: String, error: String = "", warning: String = "") -> Dictionary:
+	var said: Dictionary = {"path": path, "error": error}
+	if not warning.is_empty():
+		said["warning"] = warning
+	return said
 
 
 ## One clip that is playing.
