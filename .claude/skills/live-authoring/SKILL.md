@@ -177,11 +177,16 @@ py tools/live/live.py status     # what is running from THIS folder
 py tools/live/live.py release    # stop it, when quit cannot
 ```
 
-`run` records its own two process ids in `reports/live/run.json`, and
-`release` stops only those, and only when each is still the program we
-started. Another agent's game is in another worktree with its own record, so
-it cannot be touched. `status` also tells you the case worth knowing: the
-game is gone but the lock is still held.
+`run` records its own process ids in `reports/live/run.json`, and live.gd
+says the id of the game it starts in the log, so `status` shows all three:
+the **runner** (python), the **driver** (live.gd, `godot_console.exe`) and
+the **game** itself (`godot.exe`). `release` stops the game first, because
+killing the driver skips its own cleanup and would leave the game running;
+the driver and runner then end with it. It touches a process only when the
+name still matches and it began after this session did, so a reused id is
+left alone. Another agent's game is in another worktree with its own
+record, so it cannot be touched. `status` also tells you the case worth
+knowing: the game is gone but the lock is still held.
 
 ## By what you are doing
 
