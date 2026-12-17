@@ -11,6 +11,9 @@ came (or no game is running), and stops at the first command that isn't 0. After
 may still arrive: `restart` if the next one looks wrong.
 """
 import argparse
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import re
@@ -208,16 +211,24 @@ def running(folder):
 
 
 def _art_verdict():
-    """What `tools/art/art.py check` says, so nobody judges a look they can't see."""
+    """What `tools/art/art.py check` says, so nobody judges a look they can't see.
+
+    Imported rather than run as a process: it costs nothing, and a preflight
+    must never be the reason a game fails to start.
+    """
     tool = os.path.join(PROJECT, "tools", "art", "art.py")
     if not os.path.exists(tool):
         return []
     try:
-        asked = subprocess.run([sys.executable, tool, "check"], cwd=PROJECT,
-                               capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
+        where = importlib.util.spec_from_file_location("salt_ember_art", tool)
+        art = importlib.util.module_from_spec(where)
+        where.loader.exec_module(art)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            art.check(argparse.Namespace())
+        return [line for line in said.getvalue().splitlines() if line.strip()]
+    except Exception:  # noqa: BLE001 - a preflight never stops the game
         return []
-    return [line for line in asked.stdout.splitlines() if line.strip()]
 
 
 def _image_of(pid):
