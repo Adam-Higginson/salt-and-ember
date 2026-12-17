@@ -9,26 +9,41 @@ Relaunching Godot to see a change costs 20 to 40 seconds. A change inside a
 running game costs milliseconds. Keep one game up for the whole task.
 
 ```
-C:\Godot\godot_console.exe --headless --path . --import   # first run after a pull; see below
+C:/Godot/godot_console.exe --headless --path . --import   # first run after a pull; see below
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
 py tools/live/live.py ready
-py tools/live/live.py send 'jump_shot {"section": "together"}' 'transport {"paused": true}'
+py tools/live/live.py send 'jump_shot {"section": "together"}' 'transport {"paused": true}' \
+                           'picture {"path": "<scratchpad>/before.png"}'
 py tools/live/live.py send 'camera {"shot": "together_two_shot"}'   # asks: current values
 py tools/live/live.py send 'camera {"shot": "together_two_shot", "fov": 40}' \
-                           'picture {"path": "<scratchpad>/a.png"}'
+                           'picture {"path": "<scratchpad>/after.png"}'
 py tools/live/live.py send 'save {"shot": "together_two_shot"}'     # writes the scene file
 py tools/live/live.py send quit
 ```
+
+Forward slashes in that path on purpose: in Git Bash
+`C:\Godot\godot_console.exe` loses its backslashes and becomes
+`C:Godotgodot_console.exe`.
 
 **`picture` must be told where to write.** Bare `picture` is refused with
 `The editor asked for a picture without saying where`, and nothing supplies a
 default. Always `picture {"path": "..."}`, under your scratchpad, never in the
 repo.
 
-**Where the names come from.** A section is a `#` heading in the film's `.dlg`
-(`data/dialogue/opening_cinematic.dlg`); the `@shot` line under it names that
-section's camera. So `grep -n "our_protagonist" -A 5 data/dialogue/opening_cinematic.dlg`
-gives you both the section to jump to and the shot to move.
+**Where the names come from.** In the film's `.dlg`
+(`data/dialogue/opening_cinematic.dlg`) a section is declared with `~`, and
+`#` lines are comments — `dialogue_script.gd` skips `#` and reads `~`. The
+`@shot` under a section names that section's camera:
+
+```
+~ island_life
+# Shot 4, 54.63 to 63.46. Drift over the quiet gardens.
+@shot village_evening cut
+```
+
+So the village shot is `jump_shot {"section": "island_life"}` and then
+`camera {"shot": "village_evening"}`. `grep -n "^~" data/dialogue/opening_cinematic.dlg`
+lists every section; `grep -n "^~\|^@shot" ...` pairs each with its camera.
 
 **A shot's name in a command is its node name in `snake_case`**, so the
 `TogetherTwoShot` camera is `together_two_shot` (`ShotCues.shot_in` compares
@@ -101,7 +116,7 @@ import art**: edit a texture or a sound and `restart` leaves the old one
 showing, because `debug_hub.gd` treats an imported resource as stale when its
 import record no longer matches the source, and a `relaunch` only starts
 another game without importing either. Run
-`C:\Godot\godot_console.exe --headless --path . --import` first. And
+`C:/Godot/godot_console.exe --headless --path . --import` first. And
 **a `restart` remakes the scene's nodes, not the autoloads** — `Game`, `Wind`,
 `Audio` and the rest survive it with their old initialised state, so a changed
 initialiser or `_ready` in one of those needs `relaunch` (`live.gd` says as
@@ -137,7 +152,7 @@ lines read `Identifier "PropEdits" not declared in the current scope` with the
 `debug_hub.gd` autoload refused. Confirm it in one line —
 `grep -c LivePreview .godot/global_script_class_cache.cfg` returns 0 while
 `scripts/debug/live_preview.gd` plainly defines it. The cure is one
-`C:\Godot\godot_console.exe --headless --path . --import` (about 16 s). It
+`C:/Godot/godot_console.exe --headless --path . --import` (about 16 s). It
 can leave import churn behind — an `.import` record under
 `assets/placeholder` and a stray `tests/ui/game_theme_test.gd.uid`. Read the
 diff before reverting: that art is committed and a task may have meant to

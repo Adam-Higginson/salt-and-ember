@@ -78,7 +78,7 @@ Work matures from experimentation through creative refinement and stabilisation 
 
 ## Workflow
 - After changing scripts, run the project headless to catch script errors:
-  `C:\Godot\godot_console.exe --headless --path . --quit-after 300`
+  `C:/Godot/godot_console.exe --headless --path . --quit-after 300`
 - Commit after each working step with a clear message.
 - Ask before adding plugins or changing project settings.
 - When you hand work over, tell the user:
