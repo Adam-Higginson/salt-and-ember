@@ -295,7 +295,19 @@ def _image_of(pid):
         os.kill(pid, 0)
     except OSError:
         return ""
-    return "alive"
+    # The name matters: `release` only stops a pid still running what it
+    # started, and "alive" would match nothing and so stop nothing.
+    try:
+        with open("/proc/%d/comm" % pid) as read:
+            return read.read().strip()
+    except OSError:
+        pass
+    try:
+        told = subprocess.run(["ps", "-p", str(pid), "-o", "comm="],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return os.path.basename(told.stdout.strip())
 
 
 def _about(folder):

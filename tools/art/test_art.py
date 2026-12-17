@@ -84,5 +84,25 @@ class UnlinkTest(unittest.TestCase):
             self.assertFalse(os.path.exists(where))
 
 
+class LinkTest(unittest.TestCase):
+    def test_a_sources_git_metadata_is_not_linked_in(self):
+        # The source may be a worktree, whose `.git` is a file. Linked in, the
+        # new tree would survey as a clone and `unlink` would then refuse it.
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, "source")
+            _pack(source, "meshy")
+            with open(os.path.join(source, ".git"), "w") as wrote:
+                wrote.write("gitdir: ../.git/worktrees/art")
+            here = os.path.join(folder, "worktree")
+            os.makedirs(os.path.join(here, *art.INSIDE.split("/")[:-1]))
+            with mock.patch.object(art, "PROJECT", here), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                art.link(argparse.Namespace(source=source))
+            mine = os.path.join(here, *art.INSIDE.split("/"))
+            self.assertFalse(os.path.exists(os.path.join(mine, ".git")))
+            self.assertNotEqual(art.survey(mine)["kind"], "a clone")
+            self.assertTrue(os.path.exists(os.path.join(mine, "meshy", "a.glb")))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -165,6 +165,11 @@ def link(args):
         mine = os.path.join(art, under) if under != "." else art
         os.makedirs(mine, exist_ok=True)
         for name in names:
+            # A worktree or submodule keeps `.git` as a FILE, so skipping it
+            # among the folders is not enough: linked in, it would make this
+            # tree survey as a clone, and `unlink` would then refuse it.
+            if name in SKIP:
+                continue
             there, here = os.path.join(folder, name), os.path.join(mine, name)
             if os.path.exists(here):
                 continue
