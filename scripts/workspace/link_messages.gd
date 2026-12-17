@@ -97,6 +97,8 @@ const CAMERA: String = "salt_ember:camera"
 ## world, position, size, places, snapped, edited, was, becomes}[/code], or
 ## [code]{error}[/code].
 const PROP: String = "salt_ember:prop"
+## Where something is: bounds, what is under it, the water, its reach areas.
+const MEASURE: String = "salt_ember:measure"
 ## Game to editor: the game has booted and can be asked for things.
 const READY: String = "salt_ember:ready"
 ## Game to editor: a shot asked for is up.

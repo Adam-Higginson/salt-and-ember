@@ -87,3 +87,26 @@ func test_parse_size() -> void:
 	assert_vector(CaptureOptions.parse_size("1600X900")).is_equal(Vector2i(1600, 900))
 	assert_vector(CaptureOptions.parse_size("1600")).is_equal(Vector2i.ZERO)
 	assert_vector(CaptureOptions.parse_size("10x10")).is_equal(Vector2i.ZERO)
+
+
+func test_a_varied_value_may_hold_commas_of_its_own() -> void:
+	# A position is three numbers. Splitting on every comma made Vector3(0,
+	# 0.3, 0) into three values, so nothing moved and the sheet showed six
+	# columns of the same picture (#616).
+	var values: PackedStringArray = CaptureOptions.split_values(
+			"Vector3(0, 0, 0),Vector3(0, 0.3, 0)")
+	assert_array(values).is_equal(["Vector3(0, 0, 0)", "Vector3(0, 0.3, 0)"])
+
+
+func test_plain_values_still_split() -> void:
+	assert_array(CaptureOptions.split_values("1,2.5,true")).is_equal(["1", "2.5", "true"])
+	assert_array(CaptureOptions.split_values(" a , b ")).is_equal(["a", "b"])
+	assert_array(CaptureOptions.split_values("")).is_empty()
+
+
+func test_varying_a_position_is_read_as_one_value_each() -> void:
+	var opts: CaptureOptions = _parse(["--scene", "res://x.tscn", "--out", "C:/out",
+			"--vary", "Rig:position=Vector3(0, 0, 0),Vector3(0, 0.6, 0)"])
+	assert_array(opts.errors).is_empty()
+	var values: PackedStringArray = opts.vary["values"]
+	assert_array(values).is_equal(["Vector3(0, 0, 0)", "Vector3(0, 0.6, 0)"])

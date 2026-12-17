@@ -94,6 +94,29 @@ func handle(message: String, said: Dictionary) -> void:
 				_send(LinkMessages.CAMERA, answer)
 		LinkMessages.PROP:
 			_send(LinkMessages.PROP, prop(said))
+		LinkMessages.MEASURE:
+			_send(LinkMessages.MEASURE, measure(said))
+
+
+## Measures where something is (see [SpatialMeasure]): [code]node[/code] on its
+## own, or with [code]to[/code] for the distance between two of them.
+func measure(said: Dictionary) -> Dictionary:
+	var scene: Node = get_tree().current_scene
+	var ruler: SpatialMeasure = SpatialMeasure.new()
+	if said.has("from"):
+		var spot: Array = said["from"]
+		if spot.size() != 3:
+			return {"error": "'from' is a place in the world as [x, y, z]."}
+		return ruler.at_point(scene, Vector3(str(spot[0]).to_float(),
+				str(spot[1]).to_float(), str(spot[2]).to_float()))
+	var what: String = str(said.get("node", ""))
+	if what.is_empty():
+		return {"error": "'node' names the thing to measure by path or name, "
+				+ "or 'from' names a place as [x, y, z]."}
+	var other: String = str(said.get("to", ""))
+	if not other.is_empty():
+		return ruler.between(scene, what, other)
+	return ruler.about(scene, what)
 
 
 ## Finds or moves a prop in the running scene (see [PropEdits]): [code]at[/code]

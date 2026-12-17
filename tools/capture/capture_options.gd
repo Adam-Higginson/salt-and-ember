@@ -93,6 +93,28 @@ static func parse_toggle(text: String) -> Dictionary:
 	return {"path": text.substr(0, cut), "property": text.substr(cut + 1)}
 
 
+## Splits a --vary list on its commas, leaving alone those inside brackets, so
+## a value can be a Vector3(0, 0.3, 0) and not three values (#616).
+static func split_values(listed: String) -> PackedStringArray:
+	var values: PackedStringArray = []
+	var deep: int = 0
+	var word: String = ""
+	for letter: String in listed:
+		if letter == "(" or letter == "[":
+			deep += 1
+		elif letter == ")" or letter == "]":
+			deep -= 1
+		if letter == "," and deep <= 0:
+			if not word.strip_edges().is_empty():
+				values.append(word.strip_edges())
+			word = ""
+			continue
+		word += letter
+	if not word.strip_edges().is_empty():
+		values.append(word.strip_edges())
+	return values
+
+
 ## Returns the node path, property and value from "path:property=value", or
 ## an empty dictionary when it isn't of that form.
 static func parse_assignment(text: String) -> Dictionary:
@@ -162,7 +184,7 @@ func _set_value(key: String, value: String) -> void:
 			var values: PackedStringArray = []
 			if not varied.is_empty():
 				var listed: String = varied["value"]
-				values = listed.split(",", false)
+				values = split_values(listed)
 			if varied.is_empty() or values.is_empty():
 				errors.append("--vary must look like <node path>:<property>=<a>,<b>,..., not '%s'."
 						% value)
