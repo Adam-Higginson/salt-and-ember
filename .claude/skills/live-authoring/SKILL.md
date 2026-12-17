@@ -190,6 +190,22 @@ knowing: the game is gone but the lock is still held.
 
 ## By what you are doing
 
+**Where something sits.** Don't reason about coordinates from a scene file or
+from a picture: ask. `measure {"node": "SideJobs/CrabPots/Pot1"}` gives its
+world position, the box its *visible* parts fill (which is often nowhere near
+its node -- a hanging prop's body can be a metre below its origin), what is
+under it and how far, the nearest surface any way, where the water is, and
+the reach areas a player has to get to. `measure {"node": "a", "to": "b"}`
+gives the distance between two and whether their boxes overlap -- how a thing
+meets the thing it hangs from. `measure {"from": [x, y, z]}` asks about a
+place: how high the deck is under a spot, or whether a loose end has anything
+near enough to be fixed to (`loose` when nothing is within twelve metres).
+
+It is geometry, not judgement. It will tell you a grip sits 0.159 m above the
+arm it hangs from; whether that reads as wrong is still for your eyes. Use it
+to pick what to try, and `--vary` (below) to look at the tries side by side.
+
+
 **A cinematic shot.** `jump_shot` to a section, `transport` to hold and step,
 `camera` to try a framing, `picture` to look. A jump lands at a section's
 *start*. Judge composition from stills; judge a **cut** by recording it:

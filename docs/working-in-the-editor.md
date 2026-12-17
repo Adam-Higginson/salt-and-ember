@@ -721,6 +721,9 @@ camera {"shot": "twin_seat_wide", "reset": true}   as its file has it ({"reset":
 save {"shot": "twin_seat_wide"}              write that shot's camera changes into its scene file
 talk {"script": "bell_ringer"}               show a conversation (see below)
 picture {"path": "C:/tmp/shot.png"}
+measure {"node": "SideJobs/CrabPots/Pot1"}     where it is, what is under it, its reach areas
+measure {"node": "a", "to": "b"}             how far apart, and whether they overlap
+measure {"from": [37.2, 6.0, 4.4]}           what is around a place: "loose" if nothing is
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again
