@@ -80,17 +80,20 @@ Godot fails a reload by returning something plausible — the old copy, the
 cached scene, an unchanged include. Any check that asks "did I get something
 back?" agrees with the failure. This cost four real bugs to learn.
 
-**`connected` is not "the game is working".** It is only Godot's debugger
-socket being accepted, which happens even when the project's scripts didn't
-compile at all. Then every command you send ends in
-`gave up waiting for <answer>`. The giveaway is at the top of
-`reports/live/log.txt`: `Identifier "Seeding" not declared in the current
-scope`, or anything the game's own classes should name inferred as `Variant`,
-followed by `Failed to instantiate an autoload, script
-'res://scripts/debug/debug_hub.gd' does not inherit from 'Node'`. Nothing is
-listening, so nothing will answer. A worktree that has never been imported, or
-one whose `.godot` has been cleared, does this: import it once with
-`C:\Godot\godot_console.exe --headless --path . --import` and run again.
+**`connected` is only Godot's debugger socket being accepted** (`live.gd`
+takes the connection and says so). It is not evidence that the game's own link
+is listening or that anything compiled.
+
+**Import after pulling new scripts, before your first live run.** If
+`.godot`'s class cache is older than a `class_name` the project has gained,
+every one of that project's own classes resolves to `Variant` and the scripts
+using them fail to compile — `tools/live/live.gd` among them. A run in this
+worktree on 17 December did exactly that, with
+`Identifier "Seeding" not declared in the current scope` at the top of
+`reports/live/log.txt` and the `debug_hub.gd` autoload refused; the four names
+that failed had all arrived the day before. One
+`C:\Godot\godot_console.exe --headless --path . --import` cures it. Read the
+first lines of the log before you trust a session you have just started.
 
 ## By what you are doing
 

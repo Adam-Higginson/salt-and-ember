@@ -6,7 +6,7 @@ description: "How to take screenshots and before/after comparison sheets (tools/
 ## Seeing the game (screenshots with `tools/capture/`, play-checks with godot-ai)
 Two tools, for two jobs. Use the capture tool for pictures and comparison sheets, and godot-ai when you need to play.
 
-**First ask whether you need either.** If you are changing something a player sees and want to look at the change, the `live-authoring` skill is the default: one running game, pictures in milliseconds, no relaunch. Come here when you need what it cannot give you — a scene nobody is playing, a labelled before/after sheet, a reference comparison, or real play with input and feel.
+**First ask whether you need either.** If you are changing something a player sees and want to look at the change, the `live-authoring` skill (`.claude/skills/live-authoring/SKILL.md`) is the default: one running game, pictures in milliseconds, no relaunch. Come here when you need what it cannot give you — a scene nobody is playing, a labelled before/after sheet, a reference comparison, or real play with input and feel.
 
 ### Screenshots and comparison sheets: `tools/capture/` (#280)
 A script that loads any scene with rendering on, parks a camera at each named view, waits for things to settle and saves one PNG per view. It needs no editor and no godot-ai, so any number of workers can run it at once. Don't use `--headless`: it draws nothing.
