@@ -38,7 +38,11 @@ extends SceneTree
 ## rather than after the title;
 ## [code]--port N[/code]; [code]--sound[/code] (the game is silent
 ## otherwise); [code]--headless-game[/code] (faster to start, but no pictures);
-## anything after [code]--game[/code] goes to the game.
+## anything after [code]--game[/code] goes to the game; [code]--idle N[/code]
+## closes after N minutes with no new line, so a forgotten game doesn't stay up.
+##
+## [code]tools/live/live.py[/code] keeps one of these running and sends it a
+## command at a time, returning the answer.
 ##
 ## This speaks Godot's debugger protocol, which the engine doesn't promise to
 ## keep; it was written against 4.7.
@@ -74,6 +78,9 @@ var _game_args: PackedStringArray = PackedStringArray()
 var _moment: String = ""
 var _began: int = 0
 var _last_now: String = ""
+# How long with no new line before closing, or 0 for never.
+var _idle_ms: int = 0
+var _last_line: int = 0
 
 
 func _initialize() -> void:
@@ -97,6 +104,9 @@ func _initialize() -> void:
 				port = args[i].to_int() if i < args.size() else port
 			"--sound":
 				sound = true
+			"--idle":
+				i += 1
+				_idle_ms = int(args[i].to_float() * 60000.0) if i < args.size() else 0
 			"--headless-game":
 				headless = true
 			"--game":
@@ -133,6 +143,9 @@ func _initialize() -> void:
 func _process(_delta: float) -> bool:
 	if _game < 0:
 		return _game_args.is_empty() or not _start_game()
+	if _idle_ms > 0 and Time.get_ticks_msec() - _last_line > _idle_ms:
+		_say("closing: no command for %.1f minutes" % (_idle_ms / 60000.0))
+		return true
 	if _peer == null:
 		if _server.is_connection_available():
 			_peer = _server.take_connection()
@@ -241,6 +254,7 @@ func _send_next() -> bool:
 		return false
 	var line: String = _waiting[0]
 	_waiting.remove_at(0)
+	_last_line = Time.get_ticks_msec()
 	if line.is_empty() or line.begins_with("#"):
 		return false
 	var message: String = line.get_slice(" ", 0)
@@ -304,6 +318,7 @@ func _start_game() -> bool:
 		_say("can't write the request for %s" % _moment)
 		return false
 	_began = Time.get_ticks_msec()
+	_last_line = _began
 	_read_sources()
 	_game = OS.create_process(OS.get_executable_path(), _game_args)
 	return _game >= 0
