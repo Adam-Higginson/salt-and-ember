@@ -454,7 +454,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 8.83),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(30.4, 13.1, 40.53), Vector3(30.0, 12.75, 39.25)]
+"values": [Vector3(31.379986, 13.099975, 40.029995), Vector3(30.979986, 12.749974, 38.749996)]
 }
 
 [sub_resource type="Animation" id="Animation_words"]
@@ -1469,13 +1469,13 @@ far = 1200.0
 
 [node name="IslandReveal" type="Camera3D" parent="Shots" unique_id=1700000002 groups=["shots"]]
 editor_description = "Shot 3: Look back along the chain. Keep the upper sky open for the name."
-transform = Transform3D(-0.840297, 0.108004, 0.53126, 0, 0.979954, -0.199222, -0.542127, -0.167406, -0.823452, 76, 12, -70)
+transform = Transform3D(-0.84029686, 0.08013144, 0.5361721, 0, 0.98901564, -0.14780939, -0.54212713, -0.124203704, -0.83106655, 76, 12, -70)
 fov = 33.0
 far = 1200.0
 
 [node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000004 groups=["shots"]]
-editor_description = "Shot 4: Look over the fisherman to the gardener and bell-ringer. Let the chain lead out to sea."
-transform = Transform3D(0.892813, -0.118167, 0.434652, 0, 0.964975, 0.262343, -0.450428, -0.234223, 0.861542, 30, 12.75, 39.25)
+editor_description = "Shot 4: Look down the path past the cottage. Let the chain lead out to sea."
+transform = Transform3D(0.892813, -0.118167, 0.434652, 0, 0.964975, 0.262343, -0.450428, -0.234223, 0.861542, 30.979986, 12.749974, 38.749996)
 fov = 40.0
 far = 1200.0
 
