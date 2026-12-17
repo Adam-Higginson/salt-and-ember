@@ -245,16 +245,10 @@ def _game_process(folder):
     return int(said[-1]) if said else None
 
 
-def _started_after(pid, when):
-    """Whether [pid] began after this session did, so a reused id isn't mistaken for ours.
-
-    When the answer can't be had, says yes: the image name has already been
-    checked, and refusing would leave nothing able to free a stuck folder.
-    """
-    if not when:
-        return True
+def _began_at(pid):
+    """When [pid] started, in seconds since 1970, or None if that can't be had."""
     if os.name != "nt":
-        return True
+        return None
     try:
         asked = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
@@ -262,10 +256,25 @@ def _started_after(pid, when):
              ".Subtract([datetime]'1970-01-01').TotalSeconds" % pid],
             capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
-        return True
+        return None
     try:
-        began = float(asked.stdout.strip().replace(",", "."))
+        return float(asked.stdout.strip().replace(",", "."))
     except ValueError:
+        return None
+
+
+def _started_after(pid, when):
+    """Whether [pid] began after this session did, so a reused id isn't mistaken for ours.
+
+    When the answer can't be had it says so, and says yes: the image name has
+    already been checked, and refusing would leave nothing able to free a
+    stuck folder.
+    """
+    if not when:
+        return True
+    began = _began_at(pid)
+    if began is None:
+        print("  (can't tell when pid %d began: going by its name alone)" % pid)
         return True
     # A minute of slack: run.json is written just after the processes start.
     return began >= when - 60.0
@@ -316,8 +325,10 @@ def status(args):
     print("%s: %s" % (folder, "a game is up" if up else "no game"))
     if about:
         print("  moment %s, port %s" % (about.get("moment") or "-", about.get("port", "-")))
-        for who in ("runner", "game"):
-            pid = about.get(who)
+        # "driver" is live.gd; the game itself is the process it started.
+        seen = [("runner", about.get("runner")), ("driver", about.get("game")),
+                ("game", _game_process(folder))]
+        for who, pid in seen:
             if isinstance(pid, int):
                 image = _image_of(pid)
                 print("  %-6s pid %d: %s" % (who, pid, image or "gone"))
@@ -359,6 +370,7 @@ def release(args):
             continue
         image = _image_of(pid)
         if not image:
+            print("  %s (pid %d) had already stopped" % (who, pid))
             continue
         if not any(part in image.lower() for part in expected):
             print("  pid %d is %s, not the %s we started: leaving it" % (pid, image, who))
@@ -371,7 +383,16 @@ def release(args):
             os.kill(pid, signal.SIGTERM)
             stopped.append("%s (pid %d, %s)" % (who, pid, image))
         except OSError as why:
-            print("  could not stop pid %d: %s" % (pid, why))
+            # Stopping the game makes live.gd finish and the runner follow, so
+            # by now this one may be half gone: that is a clean end, not a
+            # failure. Only say so if it is somehow still there.
+            if _image_of(pid):
+                print("  could not stop pid %d: %s" % (pid, why))
+            else:
+                stopped.append("%s (pid %d, ended with the game)" % (who, pid))
+        if who == "game":
+            # Let live.gd notice and clean up after itself before we reach it.
+            time.sleep(1.5)
     if not stopped:
         print("nothing of this folder's was left to stop")
         return 0

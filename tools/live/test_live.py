@@ -198,6 +198,35 @@ class ReleaseTest(unittest.TestCase):
             stopped = sorted(call.args[0] for call in killed.call_args_list)
             self.assertEqual(stopped, [111, 222])
 
+    def test_a_pid_older_than_the_session_is_left_alone(self):
+        # The id matched and the name matched, but the process predates us:
+        # Windows reused the number, and it is somebody else's game.
+        with tempfile.TemporaryDirectory() as folder:
+            args = self._folder(folder, runner=111, game=222, started=5000.0)
+            with mock.patch.object(live, "running", return_value=True), \
+                    mock.patch.object(live, "_image_of", return_value="godot_console.exe"), \
+                    mock.patch.object(live, "_began_at", return_value=4000.0), \
+                    mock.patch.object(live.os, "kill") as killed, \
+                    contextlib.redirect_stdout(io.StringIO()) as said:
+                live.release(args)
+            killed.assert_not_called()
+            self.assertIn("reused id", said.getvalue())
+
+    def test_the_game_said_last_in_the_log_is_the_one_stopped(self):
+        # A relaunch leaves older, dead ids earlier in the log.
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "log.txt"), "w") as wrote:
+                wrote.write("   0.30 game process 900\n"
+                            "   8.10 relaunched\n"
+                            "   8.44 game process 901\n")
+            self.assertEqual(live._game_process(folder), 901)
+
+    def test_no_game_in_the_log_is_no_guess(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "log.txt"), "w") as wrote:
+                wrote.write("   0.30 connected\n")
+            self.assertIsNone(live._game_process(folder))
+
     def test_a_folder_with_no_record_guesses_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
             args = argparse.Namespace(dir=folder)
