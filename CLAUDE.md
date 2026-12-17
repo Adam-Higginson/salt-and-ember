@@ -109,11 +109,14 @@ Claude writes the code, all of it: nothing is left as an exercise. The user lear
 ## Seeing and changing the game
 **For anything a player sees — a shot, a camera, a prop, a line, a pose — keep one game running and change it inside that game.** Relaunching Godot costs 20 to 40 seconds; a live change costs milliseconds. The `live-authoring` skill has the loop, the commands and the limits; read it before the first change, not after.
 ```
+py tools/art/art.py check                          # can this session judge the look?
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
 py tools/live/live.py send 'jump_shot {"section": "together"}' 'picture {"path": "<scratchpad>/baseline.png"}'
 ```
 - Take a baseline picture before you change anything, use the cheapest mechanism that works (live property → reread → `reload_scripts` → `restart` → `relaunch`), and **don't run tests between creative adjustments**: judge by looking, and check once the piece is coherent.
-- Working beside another agent? The lock makes one game per worktree, but the port is machine-wide: pass your own `--port`.
+- **No art, no visual judgement.** `py tools/art/art.py check` says whether this session can judge a look; `link` brings the art in from the main checkout in seconds, as hardlinks, costing almost no disk and never endangering the original. `live.py run` prints the verdict as it starts.
+- Stuck session? `py tools/live/live.py status`, then `release`, which stops only what this worktree recorded. Never hunt for Godot processes to kill.
+- Working beside another agent (Claude or local Codex)? The lock makes one game per worktree, but the port is machine-wide: pass your own `--port`.
 - **Screenshots and comparison sheets:** `tools/capture/capture.gd`, run with `C:/Godot/godot.exe` (not `--headless`: it draws nothing). Write `--out` under your scratchpad, never in the repo. The `seeing-the-game` skill has the details.
 - **Playing the game** (feel, interactions): godot-ai (`addons/godot_ai/`). **Look and play only**: changes go through files on a branch. Open your own editor with `tools/godot_ai/open_editor.sh`, pass your own `session_id` on every call, never call `session_activate`, and close only your own editor (`tools/godot_ai/close_editor.sh`).
 

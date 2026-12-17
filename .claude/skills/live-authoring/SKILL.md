@@ -9,6 +9,7 @@ Relaunching Godot to see a change costs 20 to 40 seconds. A change inside a
 running game costs milliseconds. Keep one game up for the whole task.
 
 ```
+py tools/art/art.py check                                 # can this session judge the look?
 C:/Godot/godot_console.exe --headless --path . --import   # first run after a pull; see below
 py tools/live/live.py run --moment new_game_film   # leave running, in the background
 py tools/live/live.py ready
@@ -158,17 +159,29 @@ can leave import churn behind — an `.import` record under
 diff before reverting: that art is committed and a task may have meant to
 change it.
 
-**`picture` reports `"error": ""` on a frame that is half wall.** Put a camera
-inside geometry and it renders a flat block of colour over part of the frame
-and tells you nothing is wrong. A cold test lost time to a frame that was 38%
-flat navy. If a picture looks oddly empty, suspect the camera's position
-before you conclude the shot is bad, and `reset` back to the authored camera
-to compare.
+**A picture can save perfectly and still be no use.** Put a camera inside
+geometry and the frame fills with one flat colour; a cold test lost time to a
+frame that was 38% flat navy while the reply said `"error": ""`. A picture now
+answers with a `warning` when much of the frame is one flat colour, or it is
+black, or nothing was drawn — and says nothing when there is nothing to say,
+so a `warning` in the reply is always worth reading. A wide sky can trip it,
+hence "may be": it tells you to look, it does not decide. `reset` puts the
+authored camera back so you can compare.
 
 **Getting out of a wedged session.** `send quit` does not always work — on a
-game that failed to start it answered `the game is still up` and exited 2,
-leaving the lock in place. Kill the Godot processes yourself and delete
-`reports/live/lock`, or the next `run` will refuse to start.
+game that failed to start it answered `the game is still up` and exited 2. Do
+not go hunting for Godot processes to kill: you will find other agents'.
+
+```
+py tools/live/live.py status     # what is running from THIS folder
+py tools/live/live.py release    # stop it, when quit cannot
+```
+
+`run` records its own two process ids in `reports/live/run.json`, and
+`release` stops only those, and only when each is still the program we
+started. Another agent's game is in another worktree with its own record, so
+it cannot be touched. `status` also tells you the case worth knowing: the
+game is gone but the lock is still held.
 
 ## By what you are doing
 
@@ -214,11 +227,22 @@ balloons 9 m behind real play. Say which of your judgements are confident and
 which need Adam's eye. A technically valid cinematic can still be boring.
 
 **A character you cannot see is a character you cannot judge.** The real art
-is a separate clone and is gitignored, so in a worktree without it everyone is
-a coloured block — and `picture` says nothing about that. Check
-`assets/third_party/` exists before you judge a face, a pose or a silhouette;
-the `art-assets` skill has the clone. Composition and framing you can still
-judge honestly.
+is gitignored, so in a worktree without it everyone is a coloured block, and
+nothing in Godot says so. **`py tools/art/art.py check` is the preflight**: it
+says `VISUAL WORK: ready` or `NOT READY` and exits 1 when this session cannot
+honestly judge a look. `live.py run` prints the same verdict as it starts, so
+you cannot miss it.
+
+`py tools/art/art.py link` brings the art in from the main checkout in about
+two seconds and costs almost no disk, because every file is a hardlink to the
+same data. That is also why it is safe: deleting a worktree removes only that
+worktree's names for the data, never the original. **A junction is not safe
+this way** — a recursive delete follows it and empties the original, which is
+how the art was lost once before. If `check` tells you the art here is a
+junction, say so rather than working on.
+
+Composition and framing you can judge without the art. A face, a pose, a
+silhouette or a material you cannot.
 
 **Read the shot's own `editor_description` before you touch it.** Adam writes
 the intent there — "keep clear sky between the head and the lamp" — and a
@@ -233,8 +257,18 @@ is held by a lock, so a second `run` here is refused.
 **The port is machine-wide and defaults to 6077.** If another agent is working
 in another worktree, pass your own: `run --port 6078`. A clash is safe, not
 silent — the second game refuses to start with `can't listen on port N` and
-exits 2 — but it does waste a launch. Close your own game with `send quit`;
-never kill another agent's.
+exits 2 — but it does waste a launch. Close your own game with `send quit`,
+and if that cannot, `release`, which only ever stops the processes this
+worktree recorded. Never go looking for Godot processes to kill: on this
+machine they are usually somebody else's.
+
+**Claude Code and Codex share the machine.** Local Codex works in its own
+worktrees under `C:/Users/adamh/.codex/worktrees/`, so its `reports/live` and
+its lock are its own and neither agent can reach into the other's game. The
+one thing they do share is the port: whoever starts second must pass
+`--port`. Nothing in the tools needs Claude Code — `py` and
+`C:/Godot/godot_console.exe` are the whole of it — so Codex drives this the
+same way, from `AGENTS.md` and this file.
 
 ## Checks, and when
 
@@ -250,9 +284,21 @@ the PR should say so.
 
 ## Token care
 
-**There is no sheet-maker for live frames yet.** `tools/capture` only sheets
-its own captures, so pulling frames out of a `cut.py` AVI and laying them side
-by side is yours to script. Keep what you write under your scratchpad.
+**Sheet live frames with `tools/capture/sheet.gd`**, which reuses the same
+layout as the capture tool but takes pictures you already have, so it needs no
+second game:
+
+```
+C:/Godot/godot_console.exe --headless --path . -s res://tools/capture/sheet.gd -- \
+    --out <scratchpad>/framings.png --title "our_protagonist" \
+    --shot "baseline fov 32=<scratchpad>/a.png" --shot "tilt up, fov 36=<scratchpad>/d.png"
+```
+
+One row, a column per `--shot`, in the order given. Look at the sheet rather
+than four separate frames: a comparison you can see at once is the point.
+
+Pulling frames out of a `cut.py` AVI is still yours to script; `sheet.gd`
+takes PNGs. Keep anything you write under your scratchpad.
 
 **`run` wipes the log.** Copy anything you want to keep out of
 `reports/live/log.txt` before you start the next game.

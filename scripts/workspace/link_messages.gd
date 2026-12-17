@@ -118,8 +118,13 @@ static func problem(text: String, kind: String = "workspace", file: String = "",
 
 
 ## The answer to a picture asked for: where it went, and "" or what went wrong.
-static func picture(path: String, error: String = "") -> Dictionary:
-	return {"path": path, "error": error}
+## A [param warning] is left out when there is nothing to warn about, so every
+## other picture answers exactly as it did before (#616).
+static func picture(path: String, error: String = "", warning: String = "") -> Dictionary:
+	var said: Dictionary = {"path": path, "error": error}
+	if not warning.is_empty():
+		said["warning"] = warning
+	return said
 
 
 ## One clip that is playing.

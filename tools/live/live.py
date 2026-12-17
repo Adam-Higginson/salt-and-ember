@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -206,6 +207,123 @@ def running(folder):
     return False
 
 
+def _art_verdict():
+    """What `tools/art/art.py check` says, so nobody judges a look they can't see."""
+    tool = os.path.join(PROJECT, "tools", "art", "art.py")
+    if not os.path.exists(tool):
+        return []
+    try:
+        asked = subprocess.run([sys.executable, tool, "check"], cwd=PROJECT,
+                               capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [line for line in asked.stdout.splitlines() if line.strip()]
+
+
+def _image_of(pid):
+    """The name of the program running as [pid], or "" if nothing is."""
+    if os.name == "nt":
+        try:
+            told = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH", "/FO", "CSV"],
+                                  capture_output=True, text=True, timeout=30).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        if not told or "No tasks" in told:
+            return ""
+        return told.split(",")[0].strip('" ')
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return ""
+    return "alive"
+
+
+def _about(folder):
+    try:
+        with open(os.path.join(folder, "run.json")) as told:
+            return json.load(told)
+    except (OSError, ValueError):
+        return {}
+
+
+def _last_lines(folder, count=3):
+    try:
+        with open(os.path.join(folder, "log.txt"), "r", errors="replace") as told:
+            return [line.rstrip() for line in told.readlines()[-count:] if line.strip()]
+    except OSError:
+        return []
+
+
+def status(args):
+    """Says what is running from this folder, and nothing about anyone else's."""
+    folder = args.dir
+    if not os.path.isdir(folder):
+        print("nothing has run from %s" % folder)
+        return 0
+    up = running(folder)
+    about = _about(folder)
+    print("%s: %s" % (folder, "a game is up" if up else "no game"))
+    if about:
+        print("  moment %s, port %s" % (about.get("moment") or "-", about.get("port", "-")))
+        for who in ("runner", "game"):
+            pid = about.get(who)
+            if isinstance(pid, int):
+                image = _image_of(pid)
+                print("  %-6s pid %d: %s" % (who, pid, image or "gone"))
+    elif up:
+        print("  but no run.json, so its processes were not recorded: an older `run`")
+    for line in _last_lines(folder):
+        print("  log| %s" % line)
+    if up and about and not _image_of(about.get("game", -1)):
+        print("  the game is gone but the lock is still held: `live.py release`")
+    return 0
+
+
+def release(args):
+    """Stops this folder's own game, when `send quit` cannot, and nothing else's.
+
+    Only ever touches the two process ids this folder's run.json recorded, and
+    only when the program running under each is the one we started. Another
+    agent's game is in another folder with its own record, so it is untouched.
+    """
+    folder = args.dir
+    if not running(folder):
+        print("nothing is holding %s" % folder)
+        return 0
+    about = _about(folder)
+    if not about:
+        print("%s is held but has no run.json, so there is no record of which processes are "
+              "its own. Not guessing: find the `live.py run` you started and stop it." % folder)
+        return 1
+    expected = {"runner": ("py", "python"), "game": ("godot",)}
+    stopped = []
+    for who in ("game", "runner"):
+        pid = about.get(who)
+        if not isinstance(pid, int):
+            continue
+        image = _image_of(pid)
+        if not image:
+            continue
+        if not any(part in image.lower() for part in expected[who]):
+            print("  pid %d is %s, not the %s we started: leaving it" % (pid, image, who))
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+            stopped.append("%s (pid %d, %s)" % (who, pid, image))
+        except OSError as why:
+            print("  could not stop pid %d: %s" % (pid, why))
+    if not stopped:
+        print("nothing of this folder's was left to stop")
+        return 0
+    for _ in range(50):
+        if not running(folder):
+            break
+        time.sleep(0.1)
+    print("stopped %s" % ", and ".join(stopped))
+    print("the lock is %s" % ("free" if not running(folder) else "still held: stop it by hand"))
+    return 0 if not running(folder) else 1
+
+
 def run(args):
     os.makedirs(args.dir, exist_ok=True)
     held = None
@@ -231,13 +349,16 @@ def run(args):
         command.append("--sound")
     if args.headless_game:
         command.append("--headless-game")
+    for line in _art_verdict():
+        print(line, flush=True)
     with open(log, "wb") as out:
+        game = subprocess.Popen(command, cwd=PROJECT, stdout=out, stderr=subprocess.STDOUT)
         with open(about, "w") as wrote:
-            json.dump({"moment": args.moment}, wrote)
+            json.dump({"moment": args.moment, "port": args.port, "runner": os.getpid(),
+                       "game": game.pid, "started": time.time()}, wrote)
         print("a game is up until `live.py send quit`, or %g minutes with no command. Log: %s"
               % (args.idle, log), flush=True)
-        code = subprocess.run(command, cwd=PROJECT, stdout=out,
-                              stderr=subprocess.STDOUT).returncode
+        code = game.wait()
     held.close()
     print("the game is closed")
     return code
@@ -379,6 +500,10 @@ def main():
     asking.add_argument("command", nargs="+")
     asking.add_argument("--timeout", type=float, default=90.0, help="seconds for each answer")
     asking.set_defaults(do=send)
+    telling = verbs.add_parser("status", help="what is running from this folder")
+    telling.set_defaults(do=status)
+    freeing = verbs.add_parser("release", help="stop this folder's own game when quit cannot")
+    freeing.set_defaults(do=release)
     args = parser.parse_args()
     sys.exit(args.do(args))
 

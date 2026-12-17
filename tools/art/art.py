@@ -1,0 +1,200 @@
+"""The private art, in a worktree, without copying gigabytes of it.
+
+    py tools/art/art.py check     # can this session judge how the game looks?
+    py tools/art/art.py link      # bring the art in from the main checkout
+    py tools/art/art.py unlink    # take this worktree's linked art away again
+
+`check` is the preflight. Run it before you judge anything a player sees: a
+worktree with no art renders every character as a coloured block, and nothing
+in Godot or the live tools says so. It exits 0 when this session is fit for
+visual work and 1 when it is not.
+
+`link` hardlinks each file instead of copying it, so a second worktree costs
+kilobytes rather than 4.7 GB. Hardlinks are also why this is safe: every link
+is an equal name for the same data, so deleting a worktree only removes that
+worktree's names. The canonical copy keeps its own, and the data stays. A
+junction is not safe that way -- a recursive delete follows it and empties the
+original, which is how the art was lost once before.
+
+`.import` files are copied, not linked: Godot rewrites them to match each
+project's own import cache, and a shared one would let a worktree's import
+reach into the canonical copy. `.git` is skipped, because a worktree wants the
+files, not the art repo's history. Generating new art still wants a real clone
+(see the `art-assets` skill).
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.dirname(os.path.dirname(HERE))
+INSIDE = os.path.join("assets", "third_party")
+COPY_NOT_LINK = (".import",)
+SKIP = (".git",)
+
+
+def canonical():
+    """The main checkout's art, which every worktree shares. "" if not found."""
+    try:
+        common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=PROJECT,
+                                capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    main = os.path.dirname(os.path.abspath(os.path.join(PROJECT, common)))
+    art = os.path.join(main, INSIDE)
+    return art if os.path.isdir(art) else ""
+
+
+def survey(art):
+    """What is in an art folder: its packs, its files, and how it got there."""
+    if not os.path.isdir(art):
+        return {"there": False, "packs": [], "files": 0, "kind": "missing"}
+    packs = sorted(name for name in os.listdir(art)
+                   if os.path.isdir(os.path.join(art, name)) and not name.startswith("."))
+    files = sum(len(names) for _, _, names in os.walk(art))
+    if os.path.islink(art) or _is_junction(art):
+        kind = "a junction"
+    elif os.path.isdir(os.path.join(art, ".git")):
+        kind = "a clone"
+    elif _shares_data(art):
+        kind = "hardlinked"
+    else:
+        kind = "a copy"
+    return {"there": True, "packs": packs, "files": files, "kind": kind}
+
+
+def _is_junction(path):
+    """Windows calls a directory junction a reparse point, not a symlink."""
+    if os.name != "nt":
+        return False
+    try:
+        return bool(os.lstat(path).st_file_attributes & 0x400)  # REPARSE_POINT
+    except (OSError, AttributeError):
+        return False
+
+
+def _shares_data(art):
+    """True if files here are hardlinks, i.e. something else names the same data."""
+    for folder, _, names in os.walk(art):
+        for name in names:
+            if name.endswith(COPY_NOT_LINK):
+                continue
+            try:
+                if os.stat(os.path.join(folder, name)).st_nlink > 1:
+                    return True
+            except OSError:
+                pass
+            return False
+    return False
+
+
+def check(args):
+    art = os.path.join(PROJECT, INSIDE)
+    here = survey(art)
+    source = canonical()
+    if not here["there"]:
+        print("VISUAL WORK: NOT READY -- there is no %s here." % INSIDE)
+        print("  Every character renders as a coloured block and no picture shows the real")
+        print("  art. Composition you can still judge; a face, a pose or a material you")
+        print("  cannot, and nothing else will warn you.")
+        print("  Fix: py tools/art/art.py link" if source else
+              "  The main checkout has no art either: see the `art-assets` skill.")
+        return 1
+    missing = []
+    if source and os.path.abspath(source) != os.path.abspath(art):
+        mine = set(here["packs"])
+        missing = sorted(set(survey(source)["packs"]) - mine)
+    if missing:
+        print("VISUAL WORK: PARTLY READY -- %d of %d packs, %s."
+              % (len(here["packs"]), len(here["packs"]) + len(missing), here["kind"]))
+        print("  Missing: %s" % ", ".join(missing))
+        print("  Anything drawn from those is a placeholder. Fix: py tools/art/art.py link")
+        return 1
+    print("VISUAL WORK: ready -- %d files in %d packs, %s."
+          % (here["files"], len(here["packs"]), here["kind"]))
+    if here["kind"] == "a junction":
+        print("  Careful: a junction. Deleting this worktree can empty the original.")
+        print("  Prefer hardlinks: py tools/art/art.py unlink, then link.")
+    return 0
+
+
+def link(args):
+    art = os.path.join(PROJECT, INSIDE)
+    source = args.source or canonical()
+    if not source or not os.path.isdir(source):
+        sys.exit("no art to link from. Give --source, or clone it (see the `art-assets` skill)")
+    if os.path.abspath(source) == os.path.abspath(art):
+        sys.exit("that is this worktree's own art: nothing to do")
+    if _is_junction(art) or os.path.islink(art):
+        sys.exit("%s is a junction. Remove the junction itself first (never its contents, "
+                 "which are the original art), then link again" % INSIDE)
+    if os.path.isdir(art) and os.listdir(art):
+        sys.exit("%s already has art here (%s). Leaving it alone: `unlink` first if you "
+                 "meant to replace it" % (INSIDE, survey(art)["kind"]))
+    linked = copied = 0
+    for folder, folders, names in os.walk(source):
+        folders[:] = [name for name in folders if name not in SKIP]
+        under = os.path.relpath(folder, source)
+        mine = os.path.join(art, under) if under != "." else art
+        os.makedirs(mine, exist_ok=True)
+        for name in names:
+            there, here = os.path.join(folder, name), os.path.join(mine, name)
+            if os.path.exists(here):
+                continue
+            if name.endswith(COPY_NOT_LINK):
+                shutil.copy2(there, here)
+                copied += 1
+            else:
+                try:
+                    os.link(there, here)
+                    linked += 1
+                except OSError:
+                    # Another drive, or a filesystem with no hardlinks.
+                    shutil.copy2(there, here)
+                    copied += 1
+    print("linked %d files and copied %d from %s" % (linked, copied, source))
+    print("the art costs this worktree almost no disk: the data is the same data")
+    return check(args)
+
+
+def unlink(args):
+    art = os.path.join(PROJECT, INSIDE)
+    here = survey(art)
+    if not here["there"]:
+        print("no art here already")
+        return 0
+    if here["kind"] == "a junction":
+        sys.exit("%s is a junction, not a linked tree. Remove the junction itself "
+                 "(`cmd /c rmdir \"%s\"`), which leaves the original alone" % (INSIDE, art))
+    if here["kind"] == "a clone":
+        sys.exit("%s is a real clone with its own history, and may hold art that is "
+                 "nowhere else. Not touching it" % INSIDE)
+    if os.path.abspath(art) == os.path.abspath(canonical()):
+        sys.exit("that is the main checkout's own art, which every worktree links to. "
+                 "Not touching it")
+    shutil.rmtree(art)
+    print("took away this worktree's linked art; the original is untouched")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    verbs = parser.add_subparsers(dest="verb", required=True)
+    asking = verbs.add_parser("check", help="say whether this session can judge the look")
+    asking.set_defaults(do=check)
+    making = verbs.add_parser("link", help="hardlink the art in from the main checkout")
+    making.add_argument("--source", default="", help="art to link from, if not the main checkout")
+    making.set_defaults(do=link)
+    losing = verbs.add_parser("unlink", help="remove this worktree's linked art")
+    losing.set_defaults(do=unlink)
+    args = parser.parse_args()
+    sys.exit(args.do(args))
+
+
+if __name__ == "__main__":
+    main()

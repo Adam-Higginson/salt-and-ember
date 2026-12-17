@@ -14,6 +14,17 @@ const PROBLEM_LIMIT: int = 200
 ## How long a restart waits for its moment's film to begin, in msec.
 const FILM_PATIENCE: int = 5000
 
+## A frame is measured at this size: enough to judge, cheap beside a live game.
+const LOOK_WIDE: int = 160
+const LOOK_HIGH: int = 90
+## Held to be one flat colour, and so drawing nothing at all.
+const ALL_ONE_COLOUR: float = 0.9
+## Enough of one flat colour to be worth doubting, but a wide sky can do this
+## too, so the words say "may be" and leave the judgement to whoever looks.
+const MOSTLY_ONE_COLOUR: float = 0.35
+## Mean luminance at or under which a frame is effectively black.
+const TOO_DARK: float = 0.02
+
 ## The hub whose functions the editor's messages call.
 var hub: DebugHub = null
 ## Sends a message to the editor: ([param message], [code][data][/code]).
@@ -143,8 +154,54 @@ func take_picture(path: String) -> void:
 	var image: Image = null
 	if DisplayServer.get_name() != "headless":
 		image = get_viewport().get_texture().get_image()
-	var said: Dictionary = LinkMessages.picture(path, save_picture(image, path))
-	send.call(LinkMessages.PICTURE, [_with_edited(said)])
+	# Only doubt a picture that saved: an error already says what went wrong.
+	var wrong: String = save_picture(image, path)
+	var doubt: String = doubt_about(image) if wrong.is_empty() else ""
+	send.call(LinkMessages.PICTURE, [_with_edited(LinkMessages.picture(path, wrong, doubt))])
+
+
+## What is suspicious about [param image], or "" if nothing is. A picture can
+## save perfectly and still be no use: a camera inside geometry fills much of
+## the frame with one flat colour, and the reply would otherwise say the shot
+## was fine (#616).
+static func doubt_about(image: Image) -> String:
+	var read: Vector2 = measure(image)
+	var flat: float = read.x
+	var light: float = read.y
+	if flat >= ALL_ONE_COLOUR:
+		return ("%d%% of this frame is a single flat colour: nothing is being drawn, or the "
+				+ "camera is inside something.") % roundi(flat * 100.0)
+	if light <= TOO_DARK:
+		return "This frame is almost black: no light reaches the camera, or it is inside something."
+	if flat >= MOSTLY_ONE_COLOUR:
+		return ("%d%% of this frame is a single flat colour, so the camera may be inside or "
+				+ "hard against something. Look before you judge the framing.") % roundi(flat * 100.0)
+	return ""
+
+
+## [code]x[/code]: how much of [param image] is one flat colour, 0 to 1.
+## [code]y[/code]: its mean luminance, 0 to 1. Measured on a small copy,
+## because this runs beside a live game.
+static func measure(image: Image) -> Vector2:
+	if image == null or image.is_empty():
+		return Vector2(1.0, 0.0)
+	var small: Image = image.duplicate() as Image
+	if small.is_compressed():
+		small.decompress()
+	small.resize(LOOK_WIDE, LOOK_HIGH, Image.INTERPOLATE_BILINEAR)
+	var counts: Dictionary[int, int] = {}
+	var light: float = 0.0
+	var most: int = 0
+	for y: int in range(small.get_height()):
+		for x: int in range(small.get_width()):
+			var at: Color = small.get_pixel(x, y)
+			light += at.get_luminance()
+			var key: int = (int(at.r * 31.0) << 10) | (int(at.g * 31.0) << 5) | int(at.b * 31.0)
+			var seen: int = counts[key] + 1 if counts.has(key) else 1
+			counts[key] = seen
+			most = maxi(most, seen)
+	var pixels: float = float(small.get_width() * small.get_height())
+	return Vector2(float(most) / pixels, light / pixels)
 
 
 ## Writes [param image] to [param path] as a PNG, making its folder. Returns ""
