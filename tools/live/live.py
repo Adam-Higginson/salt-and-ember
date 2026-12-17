@@ -217,7 +217,8 @@ def run(args):
         time.sleep(0.1)
     if not held:
         sys.exit("a game is already running from %s: send quit first" % args.dir)
-    about, commands, log = (os.path.join(args.dir, name)
+    # Absolute: the game is run from the project, wherever this was called from.
+    about, commands, log = (os.path.join(os.path.abspath(args.dir), name)
                             for name in ("run.json", "commands.txt", "log.txt"))
     if os.path.exists(about):
         os.remove(about)

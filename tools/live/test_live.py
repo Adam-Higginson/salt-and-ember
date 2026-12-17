@@ -5,10 +5,14 @@
 CI runs this beside the character tool's tests. What matters is knowing when a command has been
 answered, and whether the answer was a yes.
 """
+import argparse
+import contextlib
+import io
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import live  # noqa: E402
@@ -120,6 +124,27 @@ class LogTest(unittest.TestCase):
             self.assertTrue(live.running(folder))
             held.close()
             self.assertFalse(live.running(folder))
+
+
+class RunTest(unittest.TestCase):
+    def test_the_game_is_given_the_same_command_file_wherever_it_was_started(self):
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            try:
+                args = argparse.Namespace(dir="session", port=1, idle=1.0, moment="",
+                                          sound=False, headless_game=True)
+                with mock.patch.object(live.subprocess, "run") as ran, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    ran.return_value.returncode = 0
+                    live.run(args)
+                command = ran.call_args.args[0]
+                named = command[command.index("--commands") + 1]
+                self.assertTrue(os.path.isabs(named), named)
+                self.assertTrue(os.path.samefile(
+                    named, os.path.join("session", "commands.txt")))
+            finally:
+                os.chdir(here)
 
 
 if __name__ == "__main__":
