@@ -24,6 +24,24 @@ looks wrong.** The game closes itself after 30 idle minutes (`--idle`).
 Read `tools/live/live.py`'s docstring for the commands, and `live.gd`'s header
 for what each one takes.
 
+## Four things that will catch you out
+
+**A picture needs a window.** `--headless-game` draws nothing, so `picture`
+gives you an empty frame. Leave it off when you intend to look.
+
+**A camera `position` is absolute, at that moment.** On a shot whose camera
+moves, read the current value first and add your offset to that — do not send
+an offset and expect it to be applied.
+
+**A jumped frame is not a played frame.** Faces and eyes land differently
+after a jump. Judge framing and composition from one; judge a performance
+only from a played-through run.
+
+**Reaching "N seconds into a shot" is arithmetic you do yourself.** Section
+time is music time plus the shot's offset — shot 1 has 7.5 s before the piano
+starts — and `transport {"step": n}` steps at 60 a second. `cut.py`'s AVI is
+30 fps, so a cut 4.0 s in is frame 120.
+
 ## The loop
 
 1. Start or reuse a session. 2. Load the situation. 3. Take a baseline picture
@@ -120,6 +138,13 @@ compile shaders. Anything in that class must be checked in a windowed run, and
 the PR should say so.
 
 ## Token care
+
+**There is no sheet-maker for live frames yet.** `tools/capture` only sheets
+its own captures, so pulling frames out of a `cut.py` AVI and laying them side
+by side is yours to script. Keep what you write under your scratchpad.
+
+**`run` wipes the log.** Copy anything you want to keep out of
+`reports/live/log.txt` before you start the next game.
 
 Contact sheets before full frames. Filtered replies, not whole logs. Selected
 frames, not sequences. Do the mechanical comparison locally and return the
