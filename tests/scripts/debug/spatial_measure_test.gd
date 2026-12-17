@@ -133,3 +133,26 @@ func test_what_a_thing_hangs_from_is_named_even_with_no_collider_on_it() -> void
 	var close: Array = said["visible"]
 	assert_bool(close.is_empty()).is_false()
 	assert_str(str(close[0]["node"])).is_equal("Arm")
+
+
+func test_a_usable_thing_is_not_called_disabled_for_leaving_overlap_to_the_player() -> void:
+	# Interactable3D._ready sets monitoring off by design, because the player's
+	# detector does the overlapping. Reading that as "enabled" called the rock
+	# pool, the bell tower and every crab pot disabled.
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	var reach: Interactable3D = Interactable3D.new()
+	reach.name = "Reach"
+	reach.enabled = true
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(1.4, 1.4, 1.4)
+	shape.shape = box
+	reach.add_child(shape)
+	world.add_child(reach)
+	await get_tree().process_frame
+	var found: Array[Dictionary] = SpatialMeasure.new().areas(world, world)
+	assert_int(found.size()).is_equal(1)
+	assert_bool(found[0]["monitoring"]).is_false()
+	assert_bool(found[0]["enabled"]).is_true()

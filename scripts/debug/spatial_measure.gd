@@ -292,14 +292,23 @@ func areas(scene: Node, node: Node3D) -> Array[Dictionary]:
 		if area == null:
 			continue
 		var box: AABB = _shape_of(area)
-		found.append({
+		var about: Dictionary = {
 			"node": String(scene.get_path_to(area)),
 			"centre": _three(box.get_center()),
 			"size": _three(box.size),
 			"bottom": snappedf(box.position.y, 0.001),
 			"top": snappedf(box.position.y + box.size.y, 0.001),
-			"enabled": area.monitoring,
-		})
+			"monitoring": area.monitoring,
+		}
+		# An Interactable3D always has monitoring off: the player's own detector
+		# does the overlapping, and the area only has to be monitorable. Reading
+		# monitoring as "enabled" called every usable thing in the game
+		# disabled, the rock pool and the bell tower included. Its own `enabled`
+		# is the switch that decides whether it can be used at all.
+		var usable: Interactable3D = area as Interactable3D
+		if usable != null:
+			about["enabled"] = usable.enabled
+		found.append(about)
 	return found
 
 

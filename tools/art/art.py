@@ -39,6 +39,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -263,9 +264,22 @@ def unshare(args):
         if os.path.commonpath([whole, art]) != art:
             sys.exit("%s is not under %s, so nothing is sharing it" % (path, INSIDE))
         for one in _shared_under(whole):
-            spare = one + ".unshare"
-            shutil.copy2(one, spare)
-            os.replace(spare, one)
+            # Never a predictable name beside it. `<file>.unshare` can already
+            # exist, and if that sibling is itself linked to the canonical art,
+            # writing it writes there -- the one command whose whole job is to
+            # stop that would be the thing corrupting the original.
+            spare = None
+            try:
+                handle, spare = tempfile.mkstemp(dir=os.path.dirname(one),
+                                                 prefix=".unshare-")
+                os.close(handle)
+                shutil.copyfile(one, spare)
+                shutil.copystat(one, spare)
+                os.replace(spare, one)
+                spare = None
+            finally:
+                if spare is not None and os.path.exists(spare):
+                    os.remove(spare)
             freed.append(one)
     if not freed:
         print("nothing there is shared: those files are this worktree's own already, "

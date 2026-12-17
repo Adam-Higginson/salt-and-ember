@@ -153,6 +153,31 @@ class UnshareTest(unittest.TestCase):
                     art.unshare(args)
             self.assertIn("junction", str(went.exception))
 
+    def test_a_sibling_named_like_the_scratch_file_is_not_written_through(self):
+        # Codex reproduced this: model.glb and model.glb.unshare both linked to
+        # the backup, unsharing only model.glb, and the backup's own
+        # model.glb.unshare came back holding model.glb's bytes. The command
+        # meant to protect the art was the thing changing it.
+        with tempfile.TemporaryDirectory() as folder:
+            source = os.path.join(folder, "source")
+            _pack(source, "meshy", ("model.glb", "model.glb.unshare"))
+            here = os.path.join(folder, *art.INSIDE.split("/"))
+            os.makedirs(os.path.join(here, "meshy"))
+            for name in ("model.glb", "model.glb.unshare"):
+                os.link(os.path.join(source, "meshy", name),
+                        os.path.join(here, "meshy", name))
+            decoy = os.path.join(source, "meshy", "model.glb.unshare")
+            with open(decoy, "w") as wrote:
+                wrote.write("BACKUP")
+            with open(os.path.join(source, "meshy", "model.glb"), "w") as wrote:
+                wrote.write("MODEL")
+            args = argparse.Namespace(paths=[os.path.join(here, "meshy", "model.glb")])
+            with mock.patch.object(art, "PROJECT", folder), \
+                    mock.patch.object(art, "canonical", return_value=source), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                art.unshare(args)
+            self.assertEqual(open(decoy).read(), "BACKUP")
+
     def test_writing_to_a_linked_file_reaches_the_original(self):
         # Not a rule we want, but the one that holds: if this ever stops being
         # true, `unshare` is no longer needed and this test should be deleted.
