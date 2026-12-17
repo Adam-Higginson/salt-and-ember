@@ -13,6 +13,8 @@ extends RefCounted
 const LOOK: float = 12.0
 ## Within this of a surface, a thing is touching it rather than floating.
 const TOUCHING: float = 0.05
+## How many pieces of nearby geometry to name.
+const CANDIDATES: int = 4
 
 
 ## The six ways to look for the nearest surface.
@@ -77,7 +79,7 @@ func between(scene: Node, here: String, there: String) -> Dictionary:
 ## and whether there is anything within reach at all. For a place rather than a
 ## thing -- how high the deck is under a spot, or whether a rope end has
 ## anything to be tied to.
-func at_point(scene: Node, from: Vector3) -> Dictionary:
+func at_point(scene: Node, from: Vector3, ignore: Node) -> Dictionary:
 	var anchor: Node3D = _somewhere(scene)
 	if anchor == null:
 		return {"error": "Nothing in this scene has a place in the world to measure from."}
@@ -101,7 +103,53 @@ func at_point(scene: Node, from: Vector3) -> Dictionary:
 		said["touching"] = shortest <= TOUCHING
 	# Nothing within LOOK metres any way: a loose end, hanging in the air.
 	said["loose"] = best.is_empty()
+	var meshes: Array[Dictionary] = nearest_visible(scene, from, ignore)
+	if not meshes.is_empty():
+		said["visible"] = meshes
 	return said
+
+
+## The visible geometry nearest to [param from], closest first, skipping
+## [param ignore] and anything under it. Rays only find physics bodies, and
+## most dressing -- posts, eaves, bunting, a cottage's painted trim -- carries
+## no collider at all, so a ray says "nothing there" about a post you can
+## plainly see. This asks the meshes instead.
+##
+## Several boxes can hold one point: the island's grass is one multimesh whose
+## box covers everything. So ties on distance are broken by the smaller box,
+## which puts the post you are asking about above the field it stands in, and
+## a few candidates come back rather than one, because a box is not a shape.
+func nearest_visible(scene: Node, from: Vector3, ignore: Node) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for part: Node in _descendants(scene):
+		var seen: VisualInstance3D = part as VisualInstance3D
+		if seen == null or not seen.is_visible_in_tree():
+			continue
+		if ignore != null and (seen == ignore or ignore.is_ancestor_of(seen)):
+			continue
+		var box: AABB = seen.global_transform * seen.get_aabb()
+		if box.size == Vector3.ZERO:
+			continue
+		var near: Vector3 = _closest_on(box, from)
+		found.append({"node": str(scene.get_path_to(seen)),
+				"gap": snappedf(near.distance_to(from), 0.001),
+				"at": _three(near), "box": snappedf(box.get_volume(), 0.01)})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var one: float = a["gap"]
+		var two: float = b["gap"]
+		if is_equal_approx(one, two):
+			var first: float = a["box"]
+			var second: float = b["box"]
+			return first < second
+		return one < two)
+	return found.slice(0, CANDIDATES)
+
+
+func _closest_on(box: AABB, point: Vector3) -> Vector3:
+	var far: Vector3 = box.position + box.size
+	return Vector3(clampf(point.x, box.position.x, far.x),
+			clampf(point.y, box.position.y, far.y),
+			clampf(point.z, box.position.z, far.z))
 
 
 func _way_called(way: Vector3) -> String:

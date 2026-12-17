@@ -107,8 +107,12 @@ func measure(said: Dictionary) -> Dictionary:
 		var spot: Array = said["from"]
 		if spot.size() != 3:
 			return {"error": "'from' is a place in the world as [x, y, z]."}
+		var skip: Node = null
+		var named: String = str(said.get("ignore", ""))
+		if not named.is_empty():
+			skip = ruler.find(scene, named)
 		return ruler.at_point(scene, Vector3(str(spot[0]).to_float(),
-				str(spot[1]).to_float(), str(spot[2]).to_float()))
+				str(spot[1]).to_float(), str(spot[2]).to_float()), skip)
 	var what: String = str(said.get("node", ""))
 	if what.is_empty():
 		return {"error": "'node' names the thing to measure by path or name, "
