@@ -74,7 +74,7 @@ Work matures from experimentation through creative refinement and stabilisation 
 
 ## Workflow
 - After changing scripts, run the project headless to catch script errors:
-  `C:\Godot\godot_console.exe --headless --path . --quit-after 300`
+  `C:/Godot/godot_console.exe --headless --path . --quit-after 300`
 - Commit after each working step with a clear message.
 - Ask before adding plugins or changing project settings.
 - When you hand work over, tell the user:
@@ -99,12 +99,18 @@ The coding agent writes the code, all of it: nothing is left as an exercise. The
 - Test gameplay logic directly (storage, arms, money, recipes, the clock). Use `scene_runner(...)` with the `GameTestSuite` helpers for behaviour that needs a running scene. Don't test visuals.
 - Suites extend `GameTestSuite` (`tests/game_test_suite.gd`), not `GdUnitTestSuite` directly. Use its helpers: `physics_ticks(runner, n)` to wait, `walk(runner, action, ticks)` to move the player, `place_player(runner, pos)` to position it. Add new shared helpers there rather than copying them between suites.
 - When a test waits for movement or physics (areas, collisions), wait on physics ticks (`physics_ticks`), never `simulate_frames`. Rendered frames vary with machine speed, so frame-based waits can pass locally and fail in CI.
-- Run all tests from the command line (Git Bash): `./run_tests.sh` (about three and a half minutes with the machine to itself; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. While working, `./run_tests.sh --fast` leaves out the slowest suites and `./run_tests.sh --changed` runs only those your changes could affect (`--list` shows which). **`--changed` can under-select**, so neither is enough evidence: run the whole suite before pushing. Never run `-a res://tests` for the whole suite (over twenty minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
+- Run all tests from the command line (Git Bash): `./run_tests.sh` (about three and a half minutes with the machine to itself; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. **A targeted run that fails to start a suite can leave no new report, or the last one**, so open the report and check the suites it lists are the ones you ran: "0 failures" alone does not show a suite ran. While working, `./run_tests.sh --fast` leaves out the slowest suites and `./run_tests.sh --changed` runs only those your changes could affect (`--list` shows which). **`--changed` can under-select**, so neither is enough evidence: run the whole suite before pushing. Never run `-a res://tests` for the whole suite (over twenty minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
 - CI (`.github/workflows/tests.yml`) runs the tests on every PR and on pushes to `main`. A PR is only ready for review when the tests pass both locally and in CI. If CI fails with "Godot hung", read the backtrace it prints before re-running (details in `.claude/rules/testing-details.md`).
 
-## Seeing the game
-`.claude/skills/seeing-the-game/SKILL.md` has the details. In short:
-- **Screenshots and comparison sheets:** `tools/capture/capture.gd`, run with `C:/Godot/godot.exe` (not `--headless`: it draws nothing). Write `--out` under your scratchpad, never in the repo.
+## Seeing and changing the game
+**For anything a player sees — a shot, a camera, a prop, a line, a pose — keep one game running and change it inside that game.** Relaunching Godot costs 20 to 40 seconds; a live change costs milliseconds. `.claude/skills/live-authoring/SKILL.md` has the loop, the commands and the limits; read that file before the first change, not after.
+```
+py tools/live/live.py run --moment new_game_film   # leave running, in the background
+py tools/live/live.py send 'jump_shot {"section": "together"}' 'picture {"path": "<scratchpad>/baseline.png"}'
+```
+- Take a baseline picture before you change anything, use the cheapest mechanism that works (live property → reread → `reload_scripts` → `restart` → `relaunch`), and **don't run tests between creative adjustments**: judge by looking, and check once the piece is coherent.
+- Working beside another agent? The lock makes one game per worktree, but the port is machine-wide: pass your own `--port`.
+- **Screenshots and comparison sheets:** `tools/capture/capture.gd`, run with `C:/Godot/godot.exe` (not `--headless`: it draws nothing). Write `--out` under your scratchpad, never in the repo. `.claude/skills/seeing-the-game/SKILL.md` has the details.
 - **Playing the game** (feel, interactions): godot-ai (`addons/godot_ai/`). **Look and play only**: changes go through files on a branch. Open your own editor with `tools/godot_ai/open_editor.sh`, pass your own `session_id` on every call, never call `session_activate`, and close only your own editor (`tools/godot_ai/close_editor.sh`).
 
 ## Builds

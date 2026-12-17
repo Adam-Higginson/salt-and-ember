@@ -1,0 +1,271 @@
+---
+name: live-authoring
+description: "The default way to do player-facing work: keep one game running and change the film, the dressing, the staging, the dialogue or the feel inside it, instead of relaunching Godot. Use whenever you are about to look at, change or judge anything a player sees — a cinematic shot, a camera, a prop, a line, a pose — and before reaching for capture.gd or godot-ai."
+---
+
+## Work inside one running game
+
+Relaunching Godot to see a change costs 20 to 40 seconds. A change inside a
+running game costs milliseconds. Keep one game up for the whole task.
+
+```
+C:/Godot/godot_console.exe --headless --path . --import   # first run after a pull; see below
+py tools/live/live.py run --moment new_game_film   # leave running, in the background
+py tools/live/live.py ready
+py tools/live/live.py send 'jump_shot {"section": "together"}' 'transport {"paused": true}' \
+                           'picture {"path": "<scratchpad>/before.png"}'
+py tools/live/live.py send 'camera {"shot": "together_two_shot"}'   # asks: current values
+py tools/live/live.py send 'camera {"shot": "together_two_shot", "fov": 40}' \
+                           'picture {"path": "<scratchpad>/after.png"}'
+py tools/live/live.py send 'save {"shot": "together_two_shot"}'     # writes the scene file
+py tools/live/live.py send quit
+```
+
+Forward slashes in that path on purpose: in Git Bash
+`C:\Godot\godot_console.exe` loses its backslashes and becomes
+`C:Godotgodot_console.exe`.
+
+**`picture` must be told where to write.** Bare `picture` is refused with
+`The editor asked for a picture without saying where`, and nothing supplies a
+default. Always `picture {"path": "..."}`, under your scratchpad, never in the
+repo.
+
+**Where the names come from.** In the film's `.dlg`
+(`data/dialogue/opening_cinematic.dlg`) a section is declared with `~`, and
+`#` lines are comments — `dialogue_script.gd` skips `#` and reads `~`. The
+`@shot` under a section names that section's camera:
+
+```
+~ island_life
+# Shot 4, 54.63 to 63.46. Drift over the quiet gardens.
+@shot village_evening cut
+```
+
+So the village shot is `jump_shot {"section": "island_life"}` and then
+`camera {"shot": "village_evening"}`. `grep -n "^~" data/dialogue/opening_cinematic.dlg`
+lists every section; `grep -n "^~\|^@shot" ...` pairs each with its camera.
+
+**A shot's name in a command is its node name in `snake_case`**, so the
+`TogetherTwoShot` camera is `together_two_shot` (`ShotCues.shot_in` compares
+`node.name.to_snake_case()`). A section name comes from the `.dlg`, and is
+already lower case. Get it wrong and you get `There's no shot called '...'`.
+
+**Look before you change: `camera {"shot": "x"}` with nothing else asks.** It
+answers that shot's current fov, position and rotation instead of changing
+anything, which is how you take a baseline you can return to and how you
+decide what to set. `reset` puts the authored camera back.
+
+`send` prints the game's answer and waits for it. Exit 0 is fine, 1 means the
+game refused or failed, 2 means no answer came. **After a 2 a late answer can
+still arrive and be taken for the next command: `restart` if the next reply
+looks wrong.** The game closes itself after 30 idle minutes (`--idle`).
+
+Read `tools/live/live.py`'s docstring for the commands, and `live.gd`'s header
+for what each one takes.
+
+## Four things that will catch you out
+
+**A picture needs a window.** `--headless-game` draws nothing, so `picture`
+gives you an empty frame. Leave it off when you intend to look.
+
+**A camera `position` is absolute, at that moment.** On a shot whose camera
+moves, read the current value first and add your offset to that — do not send
+an offset and expect it to be applied.
+
+**A jumped frame is not a played frame.** Faces and eyes land differently
+after a jump. Judge framing and composition from one; judge a performance
+only from a played-through run.
+
+**Reaching "N seconds into a shot" is arithmetic you do yourself.** Section
+time is music time plus the shot's offset — shot 1 has 7.5 s before the piano
+starts — and `transport {"step": n}` steps at 60 a second. `cut.py`'s AVI is
+30 fps, so a cut 4.0 s in is frame 120.
+
+## The loop
+
+1. Start or reuse a session. 2. Load the situation. 3. Take a baseline picture
+*before* touching anything. 4. Inspect what you are about to change. 5. Change
+it with the cheapest mechanism below. 6. Capture and judge. 7. Iterate in the
+same game. 8. Compare alternatives. 9. `save` the one you keep. 10. Verify
+against a clean launch. 11. Then, and only then, run the integration checks.
+
+A baseline you did not take is a comparison you cannot make. Take it first.
+
+## Cheapest mechanism first
+
+Costs below are what **you** wait, round trip, not what the engine spends. One
+`send` costs about 0.4 s before it has done anything, so batch several
+commands into one `send` rather than paying that each time. A measured pass
+over four framings ran 1–2 s an iteration all in.
+
+| Want | Use | Cost |
+|---|---|---|
+| Camera, prop, pause | `camera`, `prop`, `transport` | ~0.4 s round trip (12–17 ms in the engine) |
+| Step a long way through a shot | `transport {"step": N}` | real time at 60 steps a second — 360 steps took 7.2 s |
+| A line, a shot, a conversation | `replay_shot`, `jump_shot`, `talk` — these reread the `.dlg` | ~1 s |
+| A changed script | `reload_scripts` | seconds; **new variables and `_ready` need a restart — and for an autoload, a relaunch** |
+| A changed scene, resource, music track | `restart` | 6–11 s |
+| A changed **texture, model, sound or font** | import it first, *then* `restart` | import + 6–11 s |
+| Project settings, or a changed autoload's `_ready` and initialisers | `relaunch` | ~20 s |
+
+Go down this table only when the step above cannot do it. Never relaunch
+because it is the habit.
+
+Two of these rows are traps rather than preferences. **A `restart` does not
+import art**: edit a texture or a sound and `restart` leaves the old one
+showing, because `debug_hub.gd` treats an imported resource as stale when its
+import record no longer matches the source, and a `relaunch` only starts
+another game without importing either. Run
+`C:/Godot/godot_console.exe --headless --path . --import` first. And
+**a `restart` remakes the scene's nodes, not the autoloads** — `Game`, `Wind`,
+`Audio` and the rest survive it with their old initialised state, so a changed
+initialiser or `_ready` in one of those needs `relaunch` (`live.gd` says as
+much: "restart remakes the scene's; relaunch for an autoload's").
+
+## Believe the reply, but read it
+
+`restart` answers `refreshed: true` only when what you see is what the files
+say. `refreshed: false` names what is stale. **Art, sounds, and files the game
+finds by name (a music track, a moment) are not checked** — a `true` does not
+cover them.
+
+Four warnings mean an answer is not what it looks like, and all four matter:
+`THE REAL STORY CHANGED`, `THE SCRIPT HAS MISTAKES`, `RESTART NOT CLEAN`,
+`NOT in objects`.
+
+Godot fails a reload by returning something plausible — the old copy, the
+cached scene, an unchanged include. Any check that asks "did I get something
+back?" agrees with the failure. This cost four real bugs to learn.
+
+**`connected` is only Godot's debugger socket being accepted** (`live.gd`
+takes the connection and says so). It is not evidence that the game's own link
+is listening or that anything compiled.
+
+**Import after pulling new scripts, before your first live run.** If
+`.godot`'s class cache is older than a `class_name` the project has gained,
+every one of that project's own classes resolves to `Variant` and the scripts
+using them fail to compile — `tools/live/live.gd` among them, so the driver
+never answers. This stopped a fresh agent at step one on 17 December. What it
+looks like: `ready` waits out its whole timeout and then exits 2 with
+`the game didn't come up: see ...reports/live/log.txt`, and the log's first
+lines read `Identifier "PropEdits" not declared in the current scope` with the
+`debug_hub.gd` autoload refused. Confirm it in one line —
+`grep -c LivePreview .godot/global_script_class_cache.cfg` returns 0 while
+`scripts/debug/live_preview.gd` plainly defines it. The cure is one
+`C:/Godot/godot_console.exe --headless --path . --import` (about 16 s). It
+can leave import churn behind — an `.import` record under
+`assets/placeholder` and a stray `tests/ui/game_theme_test.gd.uid`. Read the
+diff before reverting: that art is committed and a task may have meant to
+change it.
+
+**`picture` reports `"error": ""` on a frame that is half wall.** Put a camera
+inside geometry and it renders a flat block of colour over part of the frame
+and tells you nothing is wrong. A cold test lost time to a frame that was 38%
+flat navy. If a picture looks oddly empty, suspect the camera's position
+before you conclude the shot is bad, and `reset` back to the authored camera
+to compare.
+
+**Getting out of a wedged session.** `send quit` does not always work — on a
+game that failed to start it answered `the game is still up` and exited 2,
+leaving the lock in place. Kill the Godot processes yourself and delete
+`reports/live/lock`, or the next `run` will refuse to start.
+
+## By what you are doing
+
+**A cinematic shot.** `jump_shot` to a section, `transport` to hold and step,
+`camera` to try a framing, `picture` to look. A jump lands at a section's
+*start*. Judge composition from stills; judge a **cut** by recording it:
+`py tools/live/cut.py <section> --out <scratchpad>/cut.avi` — about a minute,
+its own launch, with sound. **It launches a separate game and reads the scene
+files from disk, so it will record the old framing, not your live edits.**
+Either `save` first, or hand it your experimental values with `--camera` (a
+file of camera values, one JSON a line). A recording of the wrong framing is
+worse than none: it looks like evidence.
+
+**Dressing and props.** `prop` finds a thing by where it is in the picture,
+moves it and saves it. It refuses things a script or a clip places, which is
+right: a scene file is the wrong place to record those. Moving a prop takes
+nothing with it — move a bench and whoever sits on it stays put.
+
+**Staging.** Needs no special command: move the mark under `CinematicMarks`
+with `prop` and replay the shot. Both children have 28 clips; the film uses
+about five. For a movement outside those, look before you spend: a clip
+already in `assets/third_party/meshy/` costs nothing, and a bought library
+clip is cheaper than generating one. The `animation-artist` skill
+(`.claude/skills/animation-artist/SKILL.md`) has the sources and the steps.
+**Only a step that actually spends credits needs Adam's explicit go-ahead —
+say which step and what it costs before it.** Don't stop for approval you
+don't need, and never spend without it.
+
+**Dialogue.** `talk` plays any conversation in the current scene, steps
+through it, chooses replies, or enters a branch with flags set. It runs on a
+copy of the story, so nothing is given, paid or advanced. It does not put the
+scene back afterwards: `restart` when that matters.
+
+**Feel and gameplay.** Numbers you can set live, you set live. Do not extract
+constants into configuration because they might one day want tuning.
+
+## What you cannot judge this way
+
+Rhythm, feel, and how the film sits against the music. A jump cannot
+reproduce the time a player spends answering, so **the film's ending cannot be
+judged against the score by jumping** — at the end a ship sits 3 m and the
+balloons 9 m behind real play. Say which of your judgements are confident and
+which need Adam's eye. A technically valid cinematic can still be boring.
+
+**A character you cannot see is a character you cannot judge.** The real art
+is a separate clone and is gitignored, so in a worktree without it everyone is
+a coloured block — and `picture` says nothing about that. Check
+`assets/third_party/` exists before you judge a face, a pose or a silhouette;
+the `art-assets` skill has the clone. Composition and framing you can still
+judge honestly.
+
+**Read the shot's own `editor_description` before you touch it.** Adam writes
+the intent there — "keep clear sky between the head and the lamp" — and a
+framing that reads well but breaks that note is a worse answer, not a better
+one. The cold test found this only when it went looking for the save target.
+
+## Running beside other agents
+
+One game per worktree: `--dir` defaults to this worktree's `reports/live` and
+is held by a lock, so a second `run` here is refused.
+
+**The port is machine-wide and defaults to 6077.** If another agent is working
+in another worktree, pass your own: `run --port 6078`. A clash is safe, not
+silent — the second game refuses to start with `can't listen on port N` and
+exits 2 — but it does waste a launch. Close your own game with `send quit`;
+never kill another agent's.
+
+## Checks, and when
+
+Do **not** run the test suite between creative adjustments. Judge by looking.
+
+When a coherent piece is done: `save`, then verify against a clean launch —
+the saved file must reproduce what you saw live. Then `tools/verify.sh` for
+the quick pass, and the full suite only before pushing.
+
+Shader correctness is permanently outside CI, because headless Godot does not
+compile shaders. Anything in that class must be checked in a windowed run, and
+the PR should say so.
+
+## Token care
+
+**There is no sheet-maker for live frames yet.** `tools/capture` only sheets
+its own captures, so pulling frames out of a `cut.py` AVI and laying them side
+by side is yours to script. Keep what you write under your scratchpad.
+
+**`run` wipes the log.** Copy anything you want to keep out of
+`reports/live/log.txt` before you start the next game.
+
+Contact sheets before full frames. Filtered replies, not whole logs. Selected
+frames, not sequences. Do the mechanical comparison locally and return the
+conclusion. Keep the full evidence on disk and name where it is.
+
+## More detail
+
+- **`docs/working-in-the-editor.md`, "Working on a film while it runs"
+  (lines ~680–790) — read this second, before the source.** Every command with
+  its arguments, which change needs which mechanism, and the warnings about
+  `save`. A cold test called it the most load-bearing document it found.
+- `docs/replay.md` — reproducible runs and tracing.
+- `tools/live/live.py`, `tools/live/live.gd` — the commands themselves.
