@@ -104,5 +104,78 @@ class LinkTest(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(mine, "meshy", "a.glb")))
 
 
+class UnshareTest(unittest.TestCase):
+    """Writing to a linked file writes to the original. These prove it, and
+    prove that `unshare` stops it."""
+
+    def _linked(self, folder):
+        source = os.path.join(folder, "source")
+        _pack(source, "meshy", ("model.glb",))
+        here = os.path.join(folder, *art.INSIDE.split("/"))
+        os.makedirs(here)
+        os.makedirs(os.path.join(here, "meshy"))
+        theirs = os.path.join(source, "meshy", "model.glb")
+        mine = os.path.join(here, "meshy", "model.glb")
+        os.link(theirs, mine)
+        return theirs, mine
+
+    def test_writing_to_a_linked_file_reaches_the_original(self):
+        # Not a rule we want, but the one that holds: if this ever stops being
+        # true, `unshare` is no longer needed and this test should be deleted.
+        with tempfile.TemporaryDirectory() as folder:
+            theirs, mine = self._linked(folder)
+            with open(mine, "w") as wrote:
+                wrote.write("EDITED")
+            self.assertEqual(open(theirs).read(), "EDITED")
+
+    def test_after_unsharing_a_write_leaves_the_original_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            theirs, mine = self._linked(folder)
+            with mock.patch.object(art, "PROJECT", folder), \
+                    mock.patch.object(art, "canonical", return_value=""), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                art.unshare(argparse.Namespace(paths=[mine]))
+            with open(mine, "w") as wrote:
+                wrote.write("EDITED")
+            self.assertEqual(open(theirs).read(), "art")
+            self.assertEqual(os.stat(theirs).st_nlink, 1)
+
+    def test_a_whole_folder_can_be_unshared(self):
+        with tempfile.TemporaryDirectory() as folder:
+            theirs, mine = self._linked(folder)
+            with mock.patch.object(art, "PROJECT", folder), \
+                    mock.patch.object(art, "canonical", return_value=""), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                art.unshare(argparse.Namespace(paths=[os.path.dirname(mine)]))
+            self.assertEqual(os.stat(mine).st_nlink, 1)
+            self.assertEqual(open(theirs).read(), "art")
+
+    def test_nothing_outside_the_art_is_touched(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self._linked(folder)
+            outside = os.path.join(folder, "elsewhere.txt")
+            with open(outside, "w") as wrote:
+                wrote.write("mine")
+            with mock.patch.object(art, "PROJECT", folder), \
+                    mock.patch.object(art, "canonical", return_value=""), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as refused:
+                    art.unshare(argparse.Namespace(paths=[outside]))
+            self.assertIn("not under", str(refused.exception))
+
+    def test_the_main_checkouts_own_art_is_refused(self):
+        # Unsharing there would give the original a new copy and leave every
+        # worktree pointing at the old one.
+        with tempfile.TemporaryDirectory() as folder:
+            _, mine = self._linked(folder)
+            art_dir = os.path.join(folder, *art.INSIDE.split("/"))
+            with mock.patch.object(art, "PROJECT", folder), \
+                    mock.patch.object(art, "canonical", return_value=art_dir), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as refused:
+                    art.unshare(argparse.Namespace(paths=[mine]))
+            self.assertIn("main checkout", str(refused.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

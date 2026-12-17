@@ -3,6 +3,7 @@
     py tools/art/art.py check     # can this session judge how the game looks?
     py tools/art/art.py link      # bring the art in from the main checkout
     py tools/art/art.py unlink    # take this worktree's linked art away again
+    py tools/art/art.py unshare <path>   # before CHANGING a linked file
 
 `check` is the preflight. Run it before you judge anything a player sees: a
 worktree with no art renders every character as a coloured block, and nothing
@@ -15,6 +16,16 @@ is an equal name for the same data, so deleting a worktree only removes that
 worktree's names. The canonical copy keeps its own, and the data stays. A
 junction is not safe that way -- a recursive delete follows it and empties the
 original, which is how the art was lost once before.
+
+**Writing to a linked file writes to the original.** A hardlink is not a copy:
+the two names share one piece of data, so an ordinary in-place write in a
+worktree reaches the main checkout and the private art repo with it. Measured
+here: `open(path, "wb")`, `r+b`, append and `shutil.copy2` over an existing
+file all change the original; only an atomic rename over it (`os.replace`) and
+delete-then-create do not, because those make a new file. So before changing
+any file under the art, run `unshare` on it (or on its folder): it gives this
+worktree its own copy of each shared file and leaves the original alone. Making
+a NEW file is always safe -- nothing is sharing it yet.
 
 `.import` files are copied, not linked: Godot rewrites them to match each
 project's own import cache, and a shared one would let a worktree's import
@@ -209,6 +220,58 @@ def unlink(args):
     return 0
 
 
+def _shared_under(where):
+    """Every file at or under [where] that more than one name points at."""
+    if os.path.isfile(where):
+        found = [where]
+    else:
+        found = [os.path.join(folder, name)
+                 for folder, _, names in os.walk(where) for name in names]
+    return [one for one in found if _links_to(one) > 1]
+
+
+def _links_to(path):
+    try:
+        return os.stat(path).st_nlink
+    except OSError:
+        return 0
+
+
+def unshare(args):
+    """Give this worktree its own copy of files it shares, so they can be changed."""
+    art = os.path.abspath(os.path.join(PROJECT, INSIDE))
+    if not os.path.isdir(art):
+        sys.exit("there is no art here to unshare")
+    source = canonical()
+    if source and os.path.abspath(source) == art:
+        sys.exit("that is the main checkout's own art, which is the original every "
+                 "worktree links to. Unsharing here would hand it a new copy and leave "
+                 "every worktree on the old one. Change it where it belongs instead")
+    freed = []
+    for path in args.paths:
+        whole = os.path.abspath(path if os.path.isabs(path) else os.path.join(PROJECT, path))
+        if not os.path.exists(whole):
+            sys.exit("%s is not here" % path)
+        if os.path.commonpath([whole, art]) != art:
+            sys.exit("%s is not under %s, so nothing is sharing it" % (path, INSIDE))
+        for one in _shared_under(whole):
+            spare = one + ".unshare"
+            shutil.copy2(one, spare)
+            os.replace(spare, one)
+            freed.append(one)
+    if not freed:
+        print("nothing there is shared: those files are this worktree's own already, "
+              "and safe to change")
+        return 0
+    print("unshared %d file%s: they are this worktree's own now, and changing them "
+          "cannot reach the original" % (len(freed), "" if len(freed) == 1 else "s"))
+    for one in freed[:5]:
+        print("  %s" % os.path.relpath(one, PROJECT))
+    if len(freed) > 5:
+        print("  ... and %d more" % (len(freed) - 5))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -220,6 +283,10 @@ def main():
     making.set_defaults(do=link)
     losing = verbs.add_parser("unlink", help="remove this worktree's linked art")
     losing.set_defaults(do=unlink)
+    freeing = verbs.add_parser("unshare",
+                               help="give this worktree its own copy, before changing a file")
+    freeing.add_argument("paths", nargs="+", help="file or folder under the art")
+    freeing.set_defaults(do=unshare)
     args = parser.parse_args()
     sys.exit(args.do(args))
 

@@ -246,6 +246,11 @@ this way** — a recursive delete follows it and empties the original, which is
 how the art was lost once before. If `check` tells you the art here is a
 junction, say so rather than working on.
 
+It hardlinks, so **writing to a linked file writes to the original**, and through
+it to the private art repo. Before changing any file under `assets/third_party/`,
+run `py tools/art/art.py unshare <path>` on it or its folder; creating a new file
+there is safe. Deleting a linked worktree never harms the original.
+
 Composition and framing you can judge without the art. A face, a pose, a
 silhouette or a material you cannot.
 

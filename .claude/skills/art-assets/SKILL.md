@@ -9,6 +9,15 @@ The rules in CLAUDE.md still hold: `assets/third_party/` is gitignored and never
 - **The art is backed up in a private repo (#142).** `assets/third_party/` is its own git repo, a clone of the private `Adam-Higginson/restaurant-assets` (the packs, Meshy models and ambient sounds, `.import` files included). Its `.gitattributes` turns off line-ending conversion so it's a byte-for-byte copy.
   - **Back up** after adding a pack or making a Meshy model: in `assets/third_party/`, `git add -A`, commit with the issue in the message (`Adam-Higginson/salt-and-ember#<n>`), and push. Say when a task changed the art, so the user knows to back it up.
   - **A worktree that needs the real art:** `py tools/art/art.py link`, then import (`C:/Godot/godot_console.exe --headless --path . --import`). It hardlinks from the main checkout in about two seconds and costs almost no disk. Don't clone per worktree: 36 of them had done that by 17 December 2026, 125 GB of the same art. Don't use a junction either — a worktree delete follows one and empties the original, which is how the art was lost before. `py tools/art/art.py check` says whether a session can judge a look at all.
+  - **Changing a linked file changes the original.** The link is one piece of data under two names, so an
+    in-place write in a worktree reaches the main checkout and the private art repo with it. Measured: a
+    plain `open(path, "wb")`, an `r+b` seek-and-write, an append and `shutil.copy2` over an existing file
+    all change the original; only an atomic rename over it (`os.replace`) and delete-then-create do not,
+    because they make a new file. So **run `py tools/art/art.py unshare <path>` before changing anything**
+    under the art -- a file or a whole folder -- and it hands this worktree its own copy. Creating a new
+    file is always safe; nothing is sharing it yet. `unshare` refuses the main checkout's own art, because
+    unsharing there would give the original a new copy and leave every worktree on the old one. A task that
+    will rewrite a lot of art (regenerating a Meshy model over itself) is better off with a real clone.
   - **New PC, or a task that will generate or back up art:** `git clone https://github.com/Adam-Higginson/restaurant-assets.git assets/third_party`, then import. Clone, don't copy, so the copy is a working backup too — a linked worktree has the files but no history to commit to.
   - It stays private: it holds the raw packs, which we ship inside builds but don't re-host.
 
