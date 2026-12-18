@@ -1590,7 +1590,7 @@ editor_description = "Where Nell stands to call them in: the top of the steps ab
      the terrace by Cottage2, facing down at the seat. The ground there is
      9.75, found by raycast, because @place does no snapping and would leave
      her hanging. Scene 1 only; she goes back to nell_home as the cut ends."
-transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.06, 9.83, 29.85)
+transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 24.562, 9.83, 28.969)
 
 [node name="nell_home" type="Marker3D" parent="CinematicMarks" unique_id=1700001021 groups=["marks"]]
 editor_description = "Nell's own spot by the jetty cottage, so the film can put her back after
