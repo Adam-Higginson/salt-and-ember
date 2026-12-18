@@ -8,15 +8,41 @@ const PATIENCE: float = 180.0
 ## How long a jump is given to land before it counts as a miss, in frames.
 const SETTLE_FRAMES: int = 60
 
+## Where to write the camera's reading for each drawn frame, if asked for.
+var _track_to: String = ""
+## One reading a drawn frame, keyed by [method Engine.get_frames_drawn] so it lines up with
+## the recorded picture exactly: same run, same frames, no guessing afterwards.
+var _track: Array[Dictionary] = []
+
 
 func _ready() -> void:
 	# The film replaces the current scene: this mustn't be it.
 	_run.call_deferred()
+	RenderingServer.frame_post_draw.connect(_after_draw)
+
+
+## Reads the camera for the frame that has just been drawn.
+##
+## Taken in [method _process] instead, a reading is a frame early: the cutscene moves the
+## camera after the sampler has already run, so the picture cuts one frame before the
+## numbers do. Measured on a recording of [code]the_chain[/code], where the picture cut at
+## frame 60 and the old reading jumped at 61.
+func _after_draw() -> void:
+	if _track_to.is_empty():
+		return
+	var eye: Camera3D = get_tree().root.get_camera_3d()
+	if eye == null:
+		return
+	_track.append({"frame": Engine.get_frames_drawn(),
+			"position": [eye.global_position.x, eye.global_position.y, eye.global_position.z],
+			"rotation_degrees": [eye.global_rotation_degrees.x, eye.global_rotation_degrees.y,
+					eye.global_rotation_degrees.z],
+			"fov": eye.fov})
 
 
 func _run() -> void:
 	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": "",
-			"choices": "", "read": "2.5", "patience": "180"}
+			"choices": "", "read": "2.5", "patience": "180", "track": ""}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in range(0, args.size() - 1, 2):
 		options[args[i].trim_prefix("--")] = args[i + 1]
@@ -61,6 +87,9 @@ func _run() -> void:
 				else "The jump to '%s' did not land." % section, at])
 		return
 	var began: int = Engine.get_frames_drawn()
+	# From here the picture is the recording, so the readings below belong to frames the
+	# .avi actually holds. _process writes one a frame until the game quits.
+	_track_to = options["track"]
 	var waited: float = 0.0
 	# A line waits to be read, and in a recording nobody is reading: a section
 	# with speech in it would never end and the cut would never come. Give each
@@ -106,7 +135,22 @@ func _run() -> void:
 		return
 	print("CUT %d %d %s %d" % [began, Engine.get_frames_drawn(), next, lines])
 	await get_tree().create_timer(options["after"].to_float()).timeout
+	_write_track()
 	get_tree().quit()
+
+
+func _write_track() -> void:
+	if _track_to.is_empty():
+		return
+	var lines: PackedStringArray = PackedStringArray()
+	for reading: Dictionary in _track:
+		lines.append(JSON.stringify(reading))
+	var file: FileAccess = FileAccess.open(_track_to, FileAccess.WRITE)
+	if file == null:
+		printerr("cut: could not write the camera track to %s" % _track_to)
+		return
+	file.store_string("\n".join(lines) + "\n")
+	file.close()
 
 
 func _fail(why: String) -> void:

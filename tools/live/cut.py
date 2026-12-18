@@ -8,6 +8,8 @@ on disk. Play the result on repeat (VLC: the loop button).
 """
 
 import argparse
+import io
+import json
 import os
 import re
 import struct
@@ -73,6 +75,29 @@ def trim(data, first, last):
     return whole, [picture[1] for picture, _ in kept]
 
 
+def read_track(path, first, last, fps):
+    """The camera readings for the frames the trim kept, renumbered from the clip's start.
+
+    The game writes one reading a drawn frame, keyed by its own absolute frame count. The
+    .avi holds only frames `first` to `last`, so its frame 0 is the game's frame `first`:
+    without this shift every reading would point at the wrong picture.
+    """
+    if not os.path.exists(path):
+        return []
+    out = []
+    with io.open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            reading = json.loads(line)
+            absolute = int(reading.pop("frame"))
+            if first <= absolute < last:
+                index = absolute - first
+                out.append(dict(frame=index, seconds=round(index / fps, 4), **reading))
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("section", help="the shot the cut comes out of")
@@ -87,6 +112,8 @@ def main():
                         help="which reply to give at each question on the way, e.g. 0,1")
     parser.add_argument("--read", type=float, default=2.5,
                         help="seconds to leave a spoken line up before turning it")
+    parser.add_argument("--track", default="",
+                        help="write the camera's reading for every recorded frame here")
     args = parser.parse_args()
     project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     fps = 30
@@ -107,6 +134,9 @@ def main():
             command += ["--camera", os.path.abspath(args.camera)]
         if args.choices:
             command += ["--choices", args.choices]
+        track_at = os.path.join(folder, "track.jsonl") if args.track else ""
+        if track_at:
+            command += ["--track", track_at]
         command += ["--read", str(args.read)]
         ran = subprocess.run(command, capture_output=True, text=True, errors="replace",
                              timeout=900)
@@ -117,10 +147,16 @@ def main():
             sys.exit("\n".join(why[:5]) or "the game ended without reaching the cut")
         began, cut = int(found.group(1)), int(found.group(2))
         first = max(cut - int(args.before * fps), began)
+        last = cut + int(args.after * fps)
         with open(whole, "rb") as recorded:
-            trimmed, pictures = trim(recorded.read(), first, cut + int(args.after * fps))
+            trimmed, pictures = trim(recorded.read(), first, last)
+        tracked = read_track(track_at, first, last, fps) if track_at else []
     with open(args.out, "wb") as out:
         out.write(trimmed)
+    if args.track:
+        with io.open(args.track, "w", encoding="utf-8", newline="\n") as out:
+            for reading in tracked:
+                out.write(json.dumps(reading) + "\n")
     at = cut - first
     turned = int(found.group(4))
     # Say when the pace is this tool's doing: it turns a waiting line after

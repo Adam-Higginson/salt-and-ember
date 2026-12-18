@@ -63,6 +63,41 @@ specific question. Ask it to mark evidence apart from preference.
 Judge a composition from a still; judge a performance only from a played-through run;
 judge a cut by recording it with `cut.py`.
 
+## Reviewing something that moves
+
+```
+py tools/live/cut.py rise --out <scratch>/bench.avi --before 11 --after 2 \
+    --track <scratch>/bench_camera.jsonl
+py tools/director/visual_review.py sequence --footage <scratch>/bench.avi \
+    --track <scratch>/bench_camera.jsonl --rate 2 --label bench_rise --ask "..."
+py tools/director/visual_review.py sequence --footage <scratch>/bench.avi \
+    --from 2.8 --to 4.6 --rate 8 --session <id> --ask "..."
+```
+
+**Astra cannot see video, and cannot hear through this CLI.** Both tested, not assumed:
+handed a real clip, and a .wav, it says so plainly. Its declared modalities do include
+audio -- the limit is `codex exec`, which attaches images only. It sees a labelled contact
+sheet of sampled stills.
+
+Start at 2 frames a second across the whole beat, then densify only the stretch that
+matters, continuing the same session. A sparse sheet can miss a gesture entirely and make a
+performance look worse than it is.
+
+**Never claim sampled stills show smooth motion, frame pacing or audio sync** — and the
+recorder draws at a fixed step, so the original is no evidence of pacing either.
+
+If a reply ends with `MORE FRAMES: <from>-<to> @ <rate>`, the tool prints it and stops.
+**Show Adam; do not send them on your own.** Densifying until the critic is content is the
+loop this workflow exists to prevent.
+
+Camera telemetry comes from the recording run (`--track`), labelled MEASURED. Values merely
+asked for go in through `--authored`, labelled as such. Never merge the two: a scene file
+records where a drifting camera ends up and will tell you a moving shot is still.
+
+`footage.py about|frames|sheet|sound <avi>` for the parts on their own. `footage.py keep
+<avi> --work <w> --scene <n> --shot <s>` files a take in the notes folder, with its sound —
+only when Adam asks to keep it.
+
 Exit codes: 0 answered, 3 unavailable, 4 no reply, 5 timed out, 6 wrong model, 7 recursion,
 8 failed. Anything but 0 means you have no critique — say so, never write one for it.
 

@@ -74,6 +74,13 @@ unasked. Adam decides when a thing is done.
 | Approve this shot | Write it into `decisions.md`, `save` it to the scene, update `progress.md` |
 | Move to the next shot | Update `progress.md`, present the next extract, then wait |
 | Review the entire scene | Capture every shot of it, sheet them, consult Astra on the sequence |
+| Ask Astra to review this sequence | Record the beat, then `visual_review.py sequence` at 2/s |
+| Review the character movement | The same, with the question pointed at the performance |
+| Review the camera movement | The same, with `--track`, so the measurements go with it |
+| Inspect seconds 3 to 5 | `sequence --from 3 --to 5 --rate 8 --session <the one running>` |
+| Compare this performance with the previous version | Two sheets of the same times, both sent |
+| Show me the problematic frames | `footage.py frames` at those times, full resolution |
+| Play the original footage | Open the `.avi` itself, with its sound, and say nothing over it |
 | Approve this scene | Record it in `decisions.md` and `progress.md` |
 | Save our progress | Update `progress.md` and `decisions.md`, and commit |
 | Finish for today | Save progress, `live.py send quit`, say what is left |
@@ -138,6 +145,75 @@ pinned and checked against the reply, so a substituted model is refused rather t
 If Astra is rate-limited or unreachable, the tool exits non-zero and says why. Carry on
 without it and tell Adam what is missing — never invent a critique.
 
+## Reviewing a sequence
+
+A still cannot show a performance. For anything that moves -- a stand, a walk, a turn, a
+camera easing in -- record it and review the recording.
+
+```
+py tools/live/cut.py rise --out <scratch>/bench.avi --before 11 --after 2 \
+    --track <scratch>/bench_camera.jsonl
+py tools/director/footage.py about <scratch>/bench.avi
+py tools/director/visual_review.py sequence --footage <scratch>/bench.avi \
+    --track <scratch>/bench_camera.jsonl --rate 2 --label bench_rise \
+    --ask "Does the twin's stand and departure read clearly?"
+```
+
+**Start sparse.** Two frames a second across the whole beat costs one image and tells you
+where the problem is. Then, and only then, go dense on the stretch that matters, continuing
+the same conversation with `--session`:
+
+```
+py tools/director/visual_review.py sequence --footage <scratch>/bench.avi \
+    --from 2.8 --to 4.6 --rate 8 --session <the id the first reply printed> \
+    --ask "Here is that beat eight times a second. Does the turn-back read better?"
+```
+
+Going sparse first is worth it because it tells you where to look for a fraction of the
+usage. But do not treat a denser answer as a truer one. On the bench sequence Astra called
+the invitation weak from a sparse sheet, then softened that at 8/s -- and the softer reading
+was the wrong one: it described a turn towards the player that the frames do not show, after
+a question of ours that invited it. **Check a revision against the sheet before you record
+it.** The frames are the evidence; the critique is a second pair of eyes on them.
+
+**What the frames cannot tell anybody.** Sampled stills establish what is on screen and
+when. They cannot establish smooth motion, frame pacing or audio synchronisation, and the
+recorder draws at a fixed step whatever the machine was doing, so **the original recording
+is no evidence of frame pacing either**. Every brief says so, and the first line of it is
+burned into each sheet. Never let a critique about smoothness stand, Astra's or your own.
+
+**Astra may ask for a closer look** by ending a reply with `MORE FRAMES: 3.2-4.1 @ 10`. The
+tool prints that and stops. Sending them is Adam's call: a tool that kept sampling until the
+critic was content would be the runaway loop this whole workflow is built to avoid.
+
+### Camera telemetry, measured and authored
+
+`cut.py --track` makes the recording log the camera once per drawn frame, so a reading
+belongs to the picture above it: same run, same frames. **That alignment is measured, not
+assumed.** Recording `the_chain`, which ends in a hard cut to a camera 127 m away, the
+picture changes at frame 60 and the camera reading changes at frame 60. It did not always:
+sampled in `_process` the numbers lagged the picture by one frame, because the cutscene
+moves the camera after the sampler has run. The reading is taken after the frame is drawn
+now. If you ever change that sampler, record a shot with a hard cut and check the two land
+together again. `sequence --track` turns that into a
+short note headed **MEASURED**, saying whether the camera was still or moved and where it was
+at each sampled moment.
+
+Values that were merely *asked for* go in separately, through `--authored`, and are labelled
+as such. Keep them apart. A scene file records where a drifting camera **ends up**, so
+reading it as "the camera" will tell you a moving shot is a still one -- which is exactly how
+`twin_seat_wide` fooled us once already.
+
+### Sound
+
+The recording keeps its own sound, and `footage.py sound <avi> --out x.wav` lifts it out
+untouched. **Astra cannot hear it through this CLI.** Worth stating precisely, because the
+limit is the route and not the model: Astra's declared input modalities *include* audio, but
+`codex exec` attaches images only (`-i`), and handed a .wav that way it says it cannot hear
+it. So judging the piano against picture stays Adam's for now. If a route that carries audio
+ever appears -- the ChatGPT app, or an API -- this is worth revisiting, because the model
+side is already there.
+
 ## Where things live, and what is safe to lose
 
 | What | Where | Lives as long as |
@@ -148,7 +224,8 @@ without it and tell Adam what is missing — never invent a critique.
 | Per-scene records | `docs/director/scenes/<work>/` | Git |
 | Experimental alternatives | `salt-and-ember-notes/director/alternatives/` | The machine. Shared by every worktree |
 | Astra consultations | `reports/director/reviews/` | This worktree. Gitignored |
-| Frames and footage | your scratchpad | The session |
+| Working recordings and frames | `reports/director/footage/`, or your scratchpad | This worktree. Gitignored |
+| Footage Adam asks to keep | `salt-and-ember-notes/director/footage/<work>/scene-NN/<shot>/` | The machine, with its sound beside it |
 
 **"Committed" is not the same as "another session can see it."** `main` takes pull requests
 only, so state written during a directing session sits on that session's branch until it is
@@ -160,6 +237,18 @@ merged. So:
   directing branch is ahead of what you have. `progress.md` on `main` may be behind.
 - Keep one directing branch at a time. Two sessions editing `progress.md` is a conflict
   over the one file that says where we are.
+
+Recordings are big -- about 5.5 MB a second -- so they stay out of the repo entirely and
+most of them are rubbish you threw away by lunchtime. When Adam asks to keep a take:
+
+```
+py tools/director/footage.py keep <avi> --work chapter-one --scene 1 --shot rise \
+    --note "the stand, before the turn-back was softened"
+```
+
+That files it under the notes folder by chapter, scene and shot, writes its sound beside it
+as a `.wav`, and appends a line to that shot's `takes.jsonl`. Keep a take only when he says
+so; the rest belong in `reports/`, which is gitignored and dies with the worktree.
 
 Alternatives live beside the screenplay rather than under `reports/`, because a `reports/`
 folder dies with its worktree and "restore the previous version" a week later is the whole
