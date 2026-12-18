@@ -3,4 +3,4 @@
 # clip and animation track that doesn't lead anywhere. Run it from the project
 # folder: tools/story/check.sh
 GODOT="${GODOT:-C:/Godot/godot_console.exe}"
-"$GODOT" --headless --path . --script res://tools/story/check_problems.gd
+"$GODOT" --headless --path . res://tools/story/check_problems.tscn

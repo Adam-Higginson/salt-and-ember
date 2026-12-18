@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/story/check_runner.gd" id="1_check"]
+
+[node name="CheckProblems" type="Node"]
+script = ExtResource("1_check")
