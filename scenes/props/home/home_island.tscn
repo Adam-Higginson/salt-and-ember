@@ -1162,7 +1162,7 @@ editor_description = "The washing rail at the top of the steps above the jetty, 
      it is what her lean-and-call clip needs to lean on. Shortened to 1.95 m
      along its length to sit on the flat: the ground falls away a metre within
      two metres of here, measured by raycast."
-transform = Transform3D(0.5158653, 0, -0.6759467, 0, 1, 0, 0.47316268, 0, 0.7369505, 24.9, 10.85, 28.6)
+transform = Transform3D(0.5158653, 0, -0.6759467, 0, 1, 0, 0.47316268, 0, 0.7369505, 26.338, 10.85, 27.23)
 
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
