@@ -24,7 +24,9 @@ var _wanted: Array[StringName] = []
 ## The answers each queued jump gives at the film's questions, if any.
 var _answers: Array[PackedInt32Array] = []
 ## The answers the looping jump gives, so every loop takes the same branch.
-var _loop_answers: PackedInt32Array = PackedInt32Array()
+## The replies the last jump was given. A replay and a loop take the same way
+## back, or neither could reach a shot that lies past a question.
+var _last_answers: PackedInt32Array = PackedInt32Array()
 ## Why the last jump was refused, for a caller with no link to hear the answer
 ## on (tools/live/cut.gd). Empty once a jump lands.
 var last_refusal: String = ""
@@ -52,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var talk: Conversation = Conversation.find(self)
 	if talk != null and (not talk.is_cutscene() or talk.section() != _loop):
-		jump(_loop, _loop_answers)
+		jump(_loop, _last_answers)
 
 
 ## Sends saves to a copy of the player's own, so nothing done in this run can
@@ -84,12 +86,18 @@ func handle(message: String, said: Dictionary) -> void:
 				_refuse(&"", "No film is playing, so there's no shot to replay: jump to one.")
 				return
 			_loop = section if said.get("loop", false) else &""
-			jump(section)
+			# The way back to this shot is the way it was reached, unless this
+			# replay names its own replies.
+			var again: PackedInt32Array = _answers_in(said)
+			if again.is_empty():
+				again = _last_answers
+			_last_answers = again
+			jump(section, again)
 		LinkMessages.JUMP_SHOT:
 			var wanted: StringName = StringName(str(said.get("section", "")))
 			_loop = wanted if said.get("loop", false) else &""
-			_loop_answers = _answers_in(said)
-			jump(wanted, _loop_answers)
+			_last_answers = _answers_in(said)
+			jump(wanted, _last_answers)
 		LinkMessages.TRANSPORT:
 			var steps: int = int(str(said.get("step", 0)).to_float())
 			_steps_left = maxi(steps, 0)

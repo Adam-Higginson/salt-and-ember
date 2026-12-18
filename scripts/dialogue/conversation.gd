@@ -307,6 +307,12 @@ func shown_speaker() -> StringName:
 	return &""
 
 
+## Whether the words are still appearing a letter at a time. A press then
+## shows the rest of the line instead of moving on from it.
+func is_typing() -> bool:
+	return _active and box != null and box.is_typing()
+
+
 ## How many replies are up, waiting to be picked: 0 when none are, 1 for a
 ## reply that is made for you rather than chosen, more for a real question.
 func choices_waiting() -> int:

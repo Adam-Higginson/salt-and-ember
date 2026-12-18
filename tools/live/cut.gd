@@ -81,11 +81,18 @@ func _run() -> void:
 		# recording turns it like a line. A real question is the player's, and
 		# the loop below says so rather than answering it.
 		if talk.is_waiting_for_player() and talk.choices_waiting() <= 1:
-			showing += get_process_delta_time()
-			if showing >= read:
+			if talk.is_typing():
+				# Still appearing a letter at a time: show the rest at once. A
+				# press here moves on from nothing, so it is not a turned line,
+				# and the wait below is for reading the words, not watching
+				# them arrive.
 				talk.press()
-				showing = 0.0
-				lines += 1
+			else:
+				showing += get_process_delta_time()
+				if showing >= read:
+					talk.press()
+					showing = 0.0
+					lines += 1
 		else:
 			showing = 0.0
 	# The film's last shot cuts back to play.
