@@ -49,6 +49,10 @@ by hoshisato (freesound.org/s/852997), CC0.
 
 The sunset sit's placeholder tune is our own, generated (CC0), until the island's theme is composed.
 
+Nell's call in the opening ("Hey!") was generated with ElevenLabs
+(elevenlabs.io), eleven_v4, the Tammy library voice. Not CC0: it is kept
+out of the public repository and licensed through the ElevenLabs account.
+
 
 TERRAIN
 Terrain3D 1.1.0 by Cory Petkovsek, Roope Palmroos and contributors

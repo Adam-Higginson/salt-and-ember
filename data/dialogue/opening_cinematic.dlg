@@ -313,7 +313,11 @@ twin: I wonder what's on the other side.
 @wait 2.0
 @shot bench_behind cut
 @place nell nell_home
-@anim nell Idle loop
+# @home before @hide, or she keeps the Call_Out pose for the rest of the game:
+# a looped @anim holds the animator directed until something releases it, and
+# @hide only puts her away. Directed, she won't talk or listen in any
+# conversation after this -- including reporting the flag and arranging supper.
+@home nell
 @hide nell
 @wait 0.6
 twin: Oh! Dinner. Nell said we'd help tonight. Come on.
