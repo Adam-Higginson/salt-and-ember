@@ -99,6 +99,11 @@ const CAMERA: String = "salt_ember:camera"
 const PROP: String = "salt_ember:prop"
 ## Where something is: bounds, what is under it, the water, its reach areas.
 const MEASURE: String = "salt_ember:measure"
+## Whether someone standing somewhere could be seen from somewhere else (see
+## [Sightline]): [code]{from or shot, at or around, span, step, tall}[/code];
+## answered with [code]{from, spots}[/code], each spot
+## [code]{at, seen, of, blocked_by}[/code], worst first, or [code]{error}[/code].
+const SIGHTLINE: String = "salt_ember:sightline"
 ## Game to editor: the game has booted and can be asked for things.
 const READY: String = "salt_ember:ready"
 ## Game to editor: a shot asked for is up.

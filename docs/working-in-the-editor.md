@@ -730,6 +730,12 @@ measure {"node": "SideJobs/CrabPots/Pot1"}     where it is, what is under it, it
 measure {"node": "a", "to": "b"}             how far apart, and whether they overlap
 measure {"from": [37.2, 6.0, 4.4]}           what is at a place: the nearest walls and meshes
 measure {"from": [...], "ignore": "Rope"}    the same, leaving out one thing and its parts
+sightline {"from": [37, 4.2, 18.5], "at": [26, 9.8, 27.6]}
+                                             how much of someone standing there is seen from there:
+                                             four heights up the body, and what blocks the lowest
+sightline {"shot": "hill_call", "at": [...]}  the same, seen from a shot's camera
+sightline {"around": [...], "span": 4}       sweep the ground around a spot, worst places first
+sightline {"at": [...], "ignore": "Nell"}    leave whoever stands there out, so she isn't her own wall
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again

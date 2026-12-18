@@ -120,6 +120,8 @@ func handle(message: String, said: Dictionary) -> void:
 			_send(LinkMessages.PROP, prop(said))
 		LinkMessages.MEASURE:
 			_send(LinkMessages.MEASURE, measure(said))
+		LinkMessages.SIGHTLINE:
+			_send(LinkMessages.SIGHTLINE, sightline(said))
 
 
 ## Measures where something is (see [SpatialMeasure]): [code]node[/code] on its
@@ -145,6 +147,93 @@ func measure(said: Dictionary) -> Dictionary:
 	if not other.is_empty():
 		return ruler.between(scene, what, other)
 	return ruler.about(scene, what)
+
+
+## Whether someone standing somewhere could be seen from somewhere else (see
+## [Sightline]). The eye is [code]from[/code] as [code][x, y, z][/code], or
+## [code]shot[/code] naming a camera in the scene, or the camera now looking.
+## The spot is [code]at[/code], or [code]around[/code] with [code]span[/code]
+## and [code]step[/code] to sweep a square of ground. Feet are put on the
+## ground, so the height given is only a hint.
+func sightline(said: Dictionary) -> Dictionary:
+	var world: World3D = get_viewport().world_3d
+	var eye: Vector3 = Vector3.ZERO
+	var named: String = str(said.get("shot", ""))
+	if said.has("from"):
+		if not _is_place(said["from"]):
+			return {"error": "'from' is a place in the world as [x, y, z]."}
+		eye = _as_place(said["from"])
+	elif not named.is_empty():
+		var shot: Node3D = ShotCues.shot_in(get_tree(), named)
+		if shot == null:
+			return {"error": "There's no shot called '%s' here." % named}
+		eye = shot.global_position
+	else:
+		var looking: Camera3D = get_viewport().get_camera_3d()
+		if looking == null:
+			return {"error": "No camera is looking, so say where to look from as 'from'."}
+		eye = looking.global_position
+	var tall: float = float(str(said.get("tall", Sightline.TALL)).to_float())
+	if tall <= 0.0:
+		tall = Sightline.TALL
+	# Whoever is already standing there is not what hides them: without this
+	# the ground ray lands on their own head and the sight rays stop at their
+	# own body, so a spot behind a wall can come back clear.
+	var scene: Node = get_tree().current_scene
+	var ignore: Node = null
+	var leave_out: String = str(said.get("ignore", ""))
+	if not leave_out.is_empty():
+		ignore = SpatialMeasure.new().find(scene, leave_out)
+		if ignore == null:
+			return {"error": "There's nothing called '%s' here to leave out." % leave_out}
+	var skip: Array[RID] = Sightline.bodies_under(ignore)
+	var space: PhysicsDirectSpaceState3D = world.direct_space_state
+	var answer: Dictionary = {"from": [eye.x, eye.y, eye.z]}
+	if said.has("around"):
+		if not _is_place(said["around"]):
+			return {"error": "'around' is the middle of the sweep as [x, y, z]."}
+		var middle: Vector3 = _as_place(said["around"])
+		var span: float = float(str(said.get("span", 4.0)).to_float())
+		var step: float = float(str(said.get("step", 0.5)).to_float())
+		var swept: Array[Dictionary] = Sightline.sweep(space, eye, middle, span, step, tall,
+				skip)
+		if swept.is_empty():
+			return {"error": "There's no ground to stand on anywhere around there."}
+		answer["spots"] = swept
+		return answer
+	if not said.has("at") or not _is_place(said["at"]):
+		return {"error": "'at' is where someone stands as [x, y, z], or 'around' to sweep."}
+	var spot: Vector3 = _as_place(said["at"])
+	var found: Array[bool] = []
+	var foot: Vector3 = Sightline.ground(space, spot, found, skip)
+	if found.is_empty() or not found[0]:
+		return {"error": "There's no ground under that spot to stand on."}
+	var one: Dictionary = Sightline.look(space, eye, foot, tall, skip)
+	# What a ray cannot feel. Named even when every height is clear: that is
+	# exactly when it matters.
+	var dressing: Array[String] = Sightline.dressing_across(scene, eye, foot, tall, ignore)
+	if not dressing.is_empty():
+		one["dressing"] = dressing
+	answer["spots"] = [one]
+	return answer
+
+
+# A place given as [x, y, z], or zero when it isn't one.
+func _as_place(given: Variant) -> Vector3:
+	if given is not Array:
+		return Vector3.ZERO
+	var list: Array = given
+	if list.size() < 3:
+		return Vector3.ZERO
+	return Vector3(str(list[0]).to_float(), str(list[1]).to_float(), str(list[2]).to_float())
+
+
+# Whether [param given] is a place as [x, y, z].
+func _is_place(given: Variant) -> bool:
+	if given is not Array:
+		return false
+	var list: Array = given
+	return list.size() >= 3
 
 
 ## Finds or moves a prop in the running scene (see [PropEdits]): [code]at[/code]
