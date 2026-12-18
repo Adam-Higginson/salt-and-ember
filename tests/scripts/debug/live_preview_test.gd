@@ -108,6 +108,92 @@ func test_a_replay_leaves_the_film_starting_where_it_started() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_false()
 
 
+func test_what_the_timeline_says_is_reachable_is_what_a_rewind_can_reach() -> void:
+	# The preview holds two ideas of the film: film_timeline.gd walks the
+	# script to work out where a shot is, and rewind_to replays and skips to
+	# get there. They are separate code, and when they disagreed the jump
+	# answered with a success it had not achieved -- the answer names the
+	# section asked for, so nothing showed it up. This pins the two together.
+	var script: String = "~ start\nheron: Well.\n-> ask\n~ ask\n" \
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here."
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	for answers: PackedInt32Array in [PackedInt32Array(), PackedInt32Array([0])]:
+		play_cutscene(_conversation, _player, script)
+		var says: bool = FilmTimeline.read(tree, &"here", {}, answers).found
+		assert_bool(_conversation.rewind_to(&"here", answers)).is_true()
+		var reached: bool = String(_conversation.section()) == "here"
+		assert_bool(reached == says).override_failure_message(
+				"with answers %s the timeline says it gets there: %s, but the rewind got to '%s'"
+				% [answers, says, _conversation.section()]).is_true()
+		_conversation.stop()
+
+
+func test_a_rewind_given_a_reply_gets_past_a_question_it_would_stop_at() -> void:
+	# A rewind reaches its section by skipping, and a skip stops at a question
+	# with more than one reply. Chapter One's bench asks one, so without this
+	# the whole last part of the opening could not be previewed.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> there\n~ here\nheron: Here.\n"
+			+ "-> end\n~ there\nheron: There.\n-> end\n~ end\nheron: Done.")
+
+	# Told nothing, the skip stops at the question and goes no further.
+	assert_bool(_conversation.rewind_to(&"end")).is_true()
+	assert_str(String(_conversation.section())).is_equal("ask")
+
+	# Told which reply to give, it answers and carries on to the section.
+	assert_bool(_conversation.rewind_to(&"end", PackedInt32Array([1]))).is_true()
+	assert_str(String(_conversation.section())).is_equal("end")
+	assert_bool(_conversation.is_skipping()).is_false()
+
+
+func test_a_reply_a_rewind_did_not_use_is_not_left_lying_about_for_the_player() -> void:
+	# Given two replies and only one question on the way, the rewind uses one
+	# and the other is spare. It must not still be there when the player skips
+	# later, or their own question would be answered for them.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here.\n-> later\n"
+			+ "~ later\n- (Yes) -> done\n- (No) -> done\n~ done\nheron: Done.")
+	assert_bool(_conversation.rewind_to(&"here", PackedInt32Array([0, 1]))).is_true()
+	assert_str(String(_conversation.section())).is_equal("here")
+
+	# The player skips on from there: the spare reply must not answer 'later'.
+	_conversation.skip()
+
+	assert_str(String(_conversation.section())).is_equal("later")
+	assert_bool(_conversation.is_skipping()).is_false()
+
+
+func test_a_reply_a_rewind_was_given_is_not_given_to_a_skip_the_player_starts() -> void:
+	# The rule #602 chose stands: a question is the player's to answer, and a
+	# skip they started still stops and hands it over.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here.")
+	assert_bool(_conversation.rewind_to(&"here", PackedInt32Array([0]))).is_true()
+	_conversation.stop()
+
+	# A fresh film, and a skip of the player's own: it stops to be answered.
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here.")
+	_conversation.skip()
+
+	assert_str(String(_conversation.section())).is_equal("ask")
+	assert_bool(_conversation.is_skipping()).is_false()
+
+
 func test_rewinding_puts_the_story_back_and_plays_on_from_the_section() -> void:
 	_play_to_the_last_line()
 	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_true()
@@ -128,6 +214,26 @@ func test_rewinding_to_a_section_that_is_not_there_changes_nothing() -> void:
 	assert_bool(_conversation.rewind_to(&"nowhere")).is_false()
 
 	assert_str(String(_conversation.section())).is_equal("last")
+
+
+func test_a_jump_that_overshoots_leaves_the_game_held_as_it_found_it() -> void:
+	# A jump lets the game run to get where it is going, so a refusal has to
+	# hold it again. A section that is gone before the jump can check it
+	# landed would otherwise leave the game running, quietly undoing a pause.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> quick\n~ quick\n"
+			+ "@wait 0.05\n-> after\n~ after\nheron: There.")
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	get_tree().paused = true
+
+	preview.jump(&"quick")
+	await physics_ticks(runner, 40)
+
+	assert_bool(get_tree().paused).is_true()
+	get_tree().paused = false
 
 
 func test_a_jump_goes_to_the_section_in_the_scene_as_it_is() -> void:

@@ -73,6 +73,29 @@ gives you an empty frame. Leave it off when you intend to look.
 moves, read the current value first and add your offset to that — do not send
 an offset and expect it to be applied.
 
+**A question stops the search unless you answer it.** To find a section the
+tool plays the film from its start, and `film_timeline.gd` stops at a choice of
+two or more: it cannot answer for the player. Pass `"choices": [0]` (one number
+per question on the way, `0` being the first reply) to `jump_shot`, or
+`--choices 0` to `cut.py`. Without it the refusal names the section the question
+is in, which is a different fault from a section the film never reaches at all.
+
+**Check a script parses before you spend a render on it.** One file that
+doesn't compile takes the whole dialogue system with it, and a recording of a
+game that can't talk draws frames until something stops it:
+`C:/Godot/godot_console.exe --headless --path . --check-only --script <file>`
+names the fault and the line in about fifteen seconds. `cut.py` now bounds
+Godot itself (`--patience` sets it), and prints the first script error when no
+cut comes, but the check is quicker than finding out that way.
+
+**A recording reads the lines for itself, so its pace is not the film's.**
+`cut.py` records the cut *out of* a section, and a spoken line waits to be
+read by someone. Nobody is reading in a recording, so it leaves each line up
+for `--read` seconds (2.5 by default) and turns it, saying in its summary how
+many it turned. A lone reply is turned the same way, because that one is made
+for you rather than chosen. A real question is not: a section that asks one
+before it cuts away is refused, and you record the section after it instead.
+
 **A jumped frame is not a played frame.** Faces and eyes land differently
 after a jump. Judge framing and composition from one; judge a performance
 only from a played-through run.
@@ -242,7 +265,9 @@ its own launch, with sound. **It launches a separate game and reads the scene
 files from disk, so it will record the old framing, not your live edits.**
 Either `save` first, or hand it your experimental values with `--camera` (a
 file of camera values, one JSON a line). A recording of the wrong framing is
-worse than none: it looks like evidence.
+worse than none: it looks like evidence. It now refuses and writes nothing when
+it cannot reach the section -- it used to record whatever was on screen and name
+the wrong cut in its one-line summary.
 
 **Dressing and props.** `prop` finds a thing by where it is in the picture,
 moves it and saves it. It refuses things a script or a clip places, which is

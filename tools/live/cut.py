@@ -79,21 +79,38 @@ def main():
     parser.add_argument("--out", required=True, help="the .avi to write")
     parser.add_argument("--before", type=float, default=4.0)
     parser.add_argument("--after", type=float, default=3.0)
+    parser.add_argument("--patience", type=float, default=180.0,
+                        help="seconds of film to wait for the cut before giving up")
     parser.add_argument("--camera", default="", help="a file of camera values, one JSON a line")
     parser.add_argument("--stills", default="", help="a folder for the pictures at the cut")
+    parser.add_argument("--choices", default="",
+                        help="which reply to give at each question on the way, e.g. 0,1")
+    parser.add_argument("--read", type=float, default=2.5,
+                        help="seconds to leave a spoken line up before turning it")
     args = parser.parse_args()
     project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     fps = 30
     with tempfile.TemporaryDirectory() as folder:
         whole = os.path.join(folder, "whole.avi")
+        # Godot's own backstop goes BEFORE the lone "--", or it is handed to
+        # the script instead of the engine and bounds nothing. It is needed
+        # because the game's own patience is no use when the game's scripts
+        # don't compile: then nothing runs to call quit, and this sat drawing
+        # frames for forty minutes before anyone noticed.
+        backstop = int((args.patience + args.after + 20) * fps)
         command = [GODOT, "--path", project, "--write-movie", whole, "--fixed-fps", str(fps),
+                   "--quit-after", str(backstop),
                    "res://tools/live/cut.tscn", "--",
-                   "--section", args.section, "--after", str(args.after + 0.5)]
+                   "--section", args.section, "--after", str(args.after + 0.5),
+                   "--patience", str(args.patience)]
         if args.camera:
             command += ["--camera", os.path.abspath(args.camera)]
+        if args.choices:
+            command += ["--choices", args.choices]
+        command += ["--read", str(args.read)]
         ran = subprocess.run(command, capture_output=True, text=True, errors="replace",
                              timeout=900)
-        found = re.search(r"^CUT (\d+) (\d+) (\S+)", ran.stdout, re.M)
+        found = re.search(r"^CUT (\d+) (\d+) (\S+) (\d+)", ran.stdout, re.M)
         if not found or not os.path.exists(whole):
             why = [line for line in (ran.stdout + ran.stderr).splitlines()
                    if "cut:" in line or "SCRIPT ERROR" in line]
@@ -105,8 +122,12 @@ def main():
     with open(args.out, "wb") as out:
         out.write(trimmed)
     at = cut - first
-    print("%s: %.1f s, the cut to %s at %.1f s" % (
-        args.out, len(pictures) / fps, found.group(3), at / fps))
+    turned = int(found.group(4))
+    # Say when the pace is this tool's doing: it turns a waiting line after
+    # --read seconds, because nobody is reading one in a recording.
+    pace = ", turning %d line%s itself" % (turned, "" if turned == 1 else "s") if turned else ""
+    print("%s: %.1f s, the cut to %s at %.1f s%s" % (
+        args.out, len(pictures) / fps, found.group(3), at / fps, pace))
     if args.stills:
         os.makedirs(args.stills, exist_ok=True)
         for name, frame in (("a_early", at - 45), ("b_last", at - 2), ("c_first", at + 2),
