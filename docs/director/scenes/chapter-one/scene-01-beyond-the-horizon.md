@@ -102,28 +102,39 @@ announced. Astra's own closing position was that Adam's instinct is "entirely de
 
 ## The bench beat (`rise`), reviewed as a sequence
 
-**Not a decision.** Adam has not directed this beat yet; these are notes from proving the
+**Not a decision.** Adam has not directed this beat; these are notes from proving the
 temporal review, kept because they are about the shot he is about to work on.
 
 The beat is `@anim twin Sitting_Exit`, then `@walk twin cine_step_out`: the twin finishes
-the ship-counting exchange, stands, walks a few steps uphill and turns back to invite the
-player, who is then offered "(Stand up)". Recorded whole it runs 6.47 s. The camera is
-**measured still** across all of it — one reading a frame, net movement under a centimetre
-— so this beat is carried entirely by the performance.
+the ship-counting exchange, stands, walks a few steps uphill, and the player is offered
+"(Stand up)". Recorded whole it runs 6.47 s.
 
-Astra, at two frames a second, read the stand as clear and well-weighted, the departure as
-legible, and the invitation as the weak link: the twin turns back almost square-on to
-camera, so the intent is hard to read. It asked for a three-quarter turn and a beckoning
+**What is established from the recording.**
+
+- The camera is **exactly still**: measured once a drawn frame, net movement 0.000 m,
+  fov 40 throughout. This beat is carried entirely by the performance.
+- The twin rises cleanly, walks away in clear stride to about 3.4 s, then **stops with
+  their back to the camera** and holds that way until the prompt appears at about 4.5 s.
+
+**What Astra said, and why only part of it can be relied on.** At two frames a second it
+called the stand clear and the invitation the weak link: the twin is close to square-on
+from behind, so the intent is hard to read. It wanted a three-quarter turn and a beckoning
 gesture.
 
-At eight frames a second over 2.8–4.6 s it **withdrew half of that**. The turn-back resolves
-at 3.43 s and holds; the gesture already says *I am waiting for you*. Its revised note was
-much smaller: a slight inclination of the head towards the player, in place of a beckon.
+Asked again over 2.8-4.6 s at eight frames a second, it softened that, saying the twin had
+"stopped and turned towards the seated player" at 3.43 s and that the pose already said *I
+am waiting for you*.
 
-**The lesson is about the method, not the shot.** A sparse sample made a performance look
-worse than it is, because the legible frame fell between samples. Start sparse to find where
-to look, then densify before believing anything.
+**Looking at that sheet myself, it does not.** The twin's back is to the camera from 3.43 s
+through 4.43 s; what the denser sample adds is the *stop*, not a turn. The revision also
+followed a question of mine that asked whether it read "better than the sparse sample
+suggested", which invited agreement.
 
-**Open for Adam:** whether the invitation needs anything at all, and whether this beat
-survives in its present form once Scene 1's conversation is settled — it is the same
+So the sparse reading stands and the revision does not. **The lesson is about the method,
+and it is the one this project keeps relearning: a critic will move towards you if you let
+it, and its claims have to be checked against the frames rather than quoted.** The frames
+are the evidence; Astra is a second pair of eyes on them, not a source.
+
+**Open for Adam:** whether the departure wants a turn at all, and whether this beat
+survives in its present form once Scene 1's conversation is settled -- it is the same
 exchange the screenplay rewrites.

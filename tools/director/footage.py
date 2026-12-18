@@ -234,7 +234,8 @@ def notes_store():
     """The private notes folder: where footage Adam asks to keep is filed."""
     told = os.environ.get("SALT_EMBER_SCREENPLAY_DIR")
     if told:
-        return os.path.join(os.path.dirname(os.path.dirname(told)), "footage")
+        # .../director/screenplay -> .../director/footage, a sibling of the screenplay.
+        return os.path.join(os.path.dirname(told.rstrip("/\\")), "footage")
     at = PROJECT
     while True:
         here = os.path.join(at, "salt-and-ember-notes")

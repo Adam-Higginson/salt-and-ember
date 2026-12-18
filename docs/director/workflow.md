@@ -169,9 +169,12 @@ py tools/director/visual_review.py sequence --footage <scratch>/bench.avi \
     --ask "Here is that beat eight times a second. Does the turn-back read better?"
 ```
 
-This is worth doing rather than going dense at once. On the bench sequence Astra called the
-invitation weak from a sparse sheet, then withdrew half of that criticism when it saw the
-same beat at 8/s: the gesture was there, it had simply fallen between samples.
+Going sparse first is worth it because it tells you where to look for a fraction of the
+usage. But do not treat a denser answer as a truer one. On the bench sequence Astra called
+the invitation weak from a sparse sheet, then softened that at 8/s -- and the softer reading
+was the wrong one: it described a turn towards the player that the frames do not show, after
+a question of ours that invited it. **Check a revision against the sheet before you record
+it.** The frames are the evidence; the critique is a second pair of eyes on them.
 
 **What the frames cannot tell anybody.** Sampled stills establish what is on screen and
 when. They cannot establish smooth motion, frame pacing or audio synchronisation, and the
@@ -198,9 +201,12 @@ reading it as "the camera" will tell you a moving shot is a still one -- which i
 ### Sound
 
 The recording keeps its own sound, and `footage.py sound <avi> --out x.wav` lifts it out
-untouched. **Astra cannot hear it.** Its declared modalities include audio, but the installed
-CLI only attaches images, and asked directly it says it cannot hear the file. Judging music
-against picture is Adam's, at least until there is another way in.
+untouched. **Astra cannot hear it through this CLI.** Worth stating precisely, because the
+limit is the route and not the model: Astra's declared input modalities *include* audio, but
+`codex exec` attaches images only (`-i`), and handed a .wav that way it says it cannot hear
+it. So judging the piano against picture stays Adam's for now. If a route that carries audio
+ever appears -- the ChatGPT app, or an API -- this is worth revisiting, because the model
+side is already there.
 
 ## Where things live, and what is safe to lose
 

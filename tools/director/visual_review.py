@@ -30,6 +30,9 @@ import sys
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REVIEWS = os.path.join(PROJECT, "reports", "director", "reviews")
+# Sheets and the briefs around them. Gitignored, and it dies with the worktree, which is
+# what we want: most takes are rubbish by lunchtime. Keeping one is footage.py keep.
+FOOTAGE = os.path.join(PROJECT, "reports", "director", "footage")
 
 # Astra. Pinned on purpose: a quietly substituted model is a quietly different critic.
 MODEL = "gpt-6.3-astra"
@@ -282,13 +285,19 @@ def consult(args: argparse.Namespace, resume: str = "") -> int:
         # loop the standing direction forbids.
         print(f"-- Astra would like a closer look at {closer['from']}-{closer['to']}s "
               f"at {closer['rate']}/s. It is YOUR call whether to send it:\n"
-              f"   py tools/director/sequence.py ... (see docs/director/workflow.md)")
+              f"   py tools/director/visual_review.py sequence --footage <avi> "
+              f"--from {closer['from']} --to {closer['to']} --rate {closer['rate']:g} "
+              f"--session {session or '<session>'} --ask \"...\"")
     return OK
 
 
 def wants_closer_look(reply: str) -> dict:
     """The frames Astra asked for, if it ended with a MORE FRAMES line. Never obeyed here."""
-    asked = re.search(r"^\s*MORE FRAMES:\s*([\d.]+)\s*-\s*([\d.]+)\s*(?:@\s*([\d.]+))?",
+    # Astra answers in markdown, so the line arrives bold, bulleted or quoted as often as
+    # bare. Anything that is plainly the request is taken; the decision stays Adam's either
+    # way, so being generous here costs nothing.
+    asked = re.search(r"^[\s>*_\u2022-]*MORE\s+FRAMES\b[\s:*_]*"
+                      r"([\d.]+)\s*-\s*([\d.]+)\s*(?:@\s*\**\s*([\d.]+))?",
                       reply, re.M | re.I)
     if not asked:
         return {}
@@ -364,13 +373,14 @@ def sequence(args: argparse.Namespace) -> int:
               file=sys.stderr)
         return NO_REPLY
 
-    folder = tempfile.mkdtemp(prefix="sequence-")
+    os.makedirs(FOOTAGE, exist_ok=True)
+    folder = tempfile.mkdtemp(prefix="sequence-", dir=FOOTAGE)
     span = f"{taken[0][1]:.2f}s to {taken[-1][1]:.2f}s"
     sheet = os.path.join(folder, "sheet.png")
     reel.write_sheet(clip, taken, sheet, title=f"{args.label}: {span} at {args.rate}/s")
 
     parts = [reel.CAVEAT, "",
-             f"This is ONE contact sheet of {len(taken)} frames sampled from "
+             f"This is a contact sheet of {len(taken)} frames sampled from "
              f"{os.path.basename(args.footage)}, covering {span} of a {clip.seconds:.2f}s "
              f"recording, at {args.rate} frames a second. Each frame is labelled with its own "
              f"timestamp; use those timestamps when you refer to a moment."]

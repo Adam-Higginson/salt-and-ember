@@ -195,6 +195,21 @@ class WritingThingsOut(unittest.TestCase):
         self.assertTrue(os.path.exists(first))
 
 
+class WhereKeptFootageGoes(unittest.TestCase):
+
+    def test_the_env_var_puts_footage_beside_the_screenplay_not_above_it(self):
+        told = os.path.join("C:", os.sep, "notes", "director", "screenplay")
+        with mock.patch.dict(os.environ, {"SALT_EMBER_SCREENPLAY_DIR": told}):
+            where = footage.notes_store()
+        self.assertEqual(where, os.path.join("C:", os.sep, "notes", "director", "footage"))
+
+    def test_a_trailing_slash_does_not_move_it(self):
+        told = os.path.join("C:", os.sep, "notes", "director", "screenplay") + os.sep
+        with mock.patch.dict(os.environ, {"SALT_EMBER_SCREENPLAY_DIR": told}):
+            where = footage.notes_store()
+        self.assertEqual(where, os.path.join("C:", os.sep, "notes", "director", "footage"))
+
+
 class CameraTelemetry(unittest.TestCase):
 
     def setUp(self):
@@ -270,6 +285,20 @@ class AskingForACloserLook(unittest.TestCase):
     def test_an_ordinary_critique_asks_for_nothing(self):
         self.assertEqual(visual_review.wants_closer_look("The framing is lovely."), {})
 
+    def test_a_request_dressed_in_markdown_is_still_understood(self):
+        # Astra writes in markdown, so the line often arrives bold or as a bullet.
+        for dressed in ("**MORE FRAMES: 3-4 @ 8**", "- MORE FRAMES: 3-4 @ 8",
+                        "more frames: 3 - 4 @ 8", "> **MORE FRAMES:** 3-4 @ 8"):
+            with self.subTest(dressed=dressed):
+                asked = visual_review.wants_closer_look(dressed)
+                self.assertEqual((asked.get("from"), asked.get("to")), (3.0, 4.0), dressed)
+
+    def test_the_request_is_only_surfaced_never_obeyed(self):
+        # Nothing in the module may sample more frames off the back of a reply.
+        source = io.open(visual_review.__file__, encoding="utf-8").read()
+        after = source.split("def wants_closer_look")[0]
+        self.assertNotIn("sequence(args", after.split("def sequence")[0].split("closer")[-1])
+
 
 class TheSequenceBrief(unittest.TestCase):
     """What `sequence` actually sends. Codex is never called: consult is stood in for."""
@@ -298,7 +327,8 @@ class TheSequenceBrief(unittest.TestCase):
             seen["frames"] = getattr(passed, "frames_on_sheet", 0)
             return visual_review.OK
 
-        with mock.patch.object(visual_review, "consult", stand_in):
+        with mock.patch.object(visual_review, "consult", stand_in), \
+                mock.patch.object(visual_review, "FOOTAGE", self.folder):
             code = visual_review.sequence(args)
         return code, seen
 

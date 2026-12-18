@@ -74,8 +74,10 @@ py tools/director/visual_review.py sequence --footage <scratch>/bench.avi \
     --from 2.8 --to 4.6 --rate 8 --session <id> --ask "..."
 ```
 
-**Astra cannot see video, and cannot hear.** Both were tested, not assumed: handed a real
-clip it says so plainly. It sees one labelled contact sheet of sampled stills.
+**Astra cannot see video, and cannot hear through this CLI.** Both tested, not assumed:
+handed a real clip, and a .wav, it says so plainly. Its declared modalities do include
+audio -- the limit is `codex exec`, which attaches images only. It sees a labelled contact
+sheet of sampled stills.
 
 Start at 2 frames a second across the whole beat, then densify only the stretch that
 matters, continuing the same session. A sparse sheet can miss a gesture entirely and make a
