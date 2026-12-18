@@ -216,6 +216,26 @@ func test_rewinding_to_a_section_that_is_not_there_changes_nothing() -> void:
 	assert_str(String(_conversation.section())).is_equal("last")
 
 
+func test_a_jump_that_overshoots_leaves_the_game_held_as_it_found_it() -> void:
+	# A jump lets the game run to get where it is going, so a refusal has to
+	# hold it again. A section that is gone before the jump can check it
+	# landed would otherwise leave the game running, quietly undoing a pause.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> quick\n~ quick\n"
+			+ "@wait 0.05\n-> after\n~ after\nheron: There.")
+	var preview: LivePreview = LivePreview.new()
+	_player.get_parent().add_child(preview)
+	get_tree().paused = true
+
+	preview.jump(&"quick")
+	await physics_ticks(runner, 40)
+
+	assert_bool(get_tree().paused).is_true()
+	get_tree().paused = false
+
+
 func test_a_jump_goes_to_the_section_in_the_scene_as_it_is() -> void:
 	var runner: GdUnitSceneRunner = _play_to_the_last_line()
 	var preview: LivePreview = LivePreview.new()

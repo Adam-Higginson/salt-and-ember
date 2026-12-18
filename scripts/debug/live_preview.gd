@@ -269,6 +269,11 @@ func _jump(section: StringName, answers: PackedInt32Array) -> void:
 		_refuse(section, ("The jump to '%s' did not land: the film is at '%s'. A question"
 				+ " on the way needs its answer, as choices.")
 				% [section, talk.section() if talk.is_cutscene() else &"play"])
+		# The jump let the game run to get here, so a refusal has to hold it
+		# again. Leaving it running would quietly undo the pause the author
+		# set, and a short section can end before the check even looks.
+		if was_held:
+			_hold(true)
 		return
 	last_refusal = ""
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
