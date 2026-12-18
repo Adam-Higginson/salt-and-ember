@@ -100,9 +100,14 @@ func handle(message: String, said: Dictionary) -> void:
 			if _steps_left == 0:
 				_send(LinkMessages.TRANSPORT, {"paused": get_tree().paused, "stepped": 0})
 		LinkMessages.CAMERA:
-			var answer: Dictionary = camera(str(said.get("shot", "")), said)
-			if not answer.is_empty():
-				_send(LinkMessages.CAMERA, answer)
+			var named: String = str(said.get("shot", ""))
+			var answer: Dictionary = camera(named, said)
+			if answer.is_empty():
+				# Going quiet leaves whoever asked waiting for an answer that
+				# never comes, and a late one is then read as the next
+				# command's. Say what was wrong instead.
+				answer = {"shot": named, "error": "There's no shot called '%s' here." % named}
+			_send(LinkMessages.CAMERA, answer)
 		LinkMessages.PROP:
 			_send(LinkMessages.PROP, prop(said))
 		LinkMessages.MEASURE:

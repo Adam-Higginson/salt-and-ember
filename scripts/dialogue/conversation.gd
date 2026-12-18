@@ -307,6 +307,21 @@ func shown_speaker() -> StringName:
 	return &""
 
 
+## How many replies are up, waiting to be picked: 0 when none are, 1 for a
+## reply that is made for you rather than chosen, more for a real question.
+func choices_waiting() -> int:
+	if not _active or not _runner.is_choosing():
+		return 0
+	return _runner.choices.size()
+
+
+## Whether the replies are up, waiting to be picked. Tells a question apart
+## from a line waiting to be read, which [method is_waiting_for_player] counts
+## together.
+func is_choosing() -> bool:
+	return _active and _runner.is_choosing()
+
+
 ## Whether the script is waiting for the player to press something: to read
 ## on from a line, or to pick a choice. A cue that holds it for a press
 ## ([code]@wait_for[/code]) isn't counted here.

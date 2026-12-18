@@ -83,6 +83,8 @@ def main():
     parser.add_argument("--stills", default="", help="a folder for the pictures at the cut")
     parser.add_argument("--choices", default="",
                         help="which reply to give at each question on the way, e.g. 0,1")
+    parser.add_argument("--read", type=float, default=2.5,
+                        help="seconds to leave a spoken line up before turning it")
     args = parser.parse_args()
     project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     fps = 30
@@ -95,9 +97,10 @@ def main():
             command += ["--camera", os.path.abspath(args.camera)]
         if args.choices:
             command += ["--choices", args.choices]
+        command += ["--read", str(args.read)]
         ran = subprocess.run(command, capture_output=True, text=True, errors="replace",
                              timeout=900)
-        found = re.search(r"^CUT (\d+) (\d+) (\S+)", ran.stdout, re.M)
+        found = re.search(r"^CUT (\d+) (\d+) (\S+) (\d+)", ran.stdout, re.M)
         if not found or not os.path.exists(whole):
             why = [line for line in (ran.stdout + ran.stderr).splitlines()
                    if "cut:" in line or "SCRIPT ERROR" in line]
@@ -109,8 +112,12 @@ def main():
     with open(args.out, "wb") as out:
         out.write(trimmed)
     at = cut - first
-    print("%s: %.1f s, the cut to %s at %.1f s" % (
-        args.out, len(pictures) / fps, found.group(3), at / fps))
+    turned = int(found.group(4))
+    # Say when the pace is this tool's doing: it turns a waiting line after
+    # --read seconds, because nobody is reading one in a recording.
+    pace = ", turning %d line%s itself" % (turned, "" if turned == 1 else "s") if turned else ""
+    print("%s: %.1f s, the cut to %s at %.1f s%s" % (
+        args.out, len(pictures) / fps, found.group(3), at / fps, pace))
     if args.stills:
         os.makedirs(args.stills, exist_ok=True)
         for name, frame in (("a_early", at - 45), ("b_last", at - 2), ("c_first", at + 2),

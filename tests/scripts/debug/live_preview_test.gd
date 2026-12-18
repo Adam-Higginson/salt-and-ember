@@ -108,6 +108,31 @@ func test_a_replay_leaves_the_film_starting_where_it_started() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_false()
 
 
+func test_what_the_timeline_says_is_reachable_is_what_a_rewind_can_reach() -> void:
+	# The preview holds two ideas of the film: film_timeline.gd walks the
+	# script to work out where a shot is, and rewind_to replays and skips to
+	# get there. They are separate code, and when they disagreed the jump
+	# answered with a success it had not achieved -- the answer names the
+	# section asked for, so nothing showed it up. This pins the two together.
+	var script: String = "~ start\nheron: Well.\n-> ask\n~ ask\n" \
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here."
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	for answers: PackedInt32Array in [PackedInt32Array(), PackedInt32Array([0])]:
+		play_cutscene(_conversation, _player, script)
+		var says: bool = FilmTimeline.read(tree, &"here", {}, answers).found
+		assert_bool(_conversation.rewind_to(&"here", answers)).is_true()
+		var reached: bool = String(_conversation.section()) == "here"
+		assert_bool(reached == says).override_failure_message(
+				"with answers %s the timeline says it gets there: %s, but the rewind got to '%s'"
+				% [answers, says, _conversation.section()]).is_true()
+		_conversation.stop()
+
+
 func test_a_rewind_given_a_reply_gets_past_a_question_it_would_stop_at() -> void:
 	# A rewind reaches its section by skipping, and a skip stops at a question
 	# with more than one reply. Chapter One's bench asks one, so without this

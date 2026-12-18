@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": "",
-			"choices": ""}
+			"choices": "", "read": "2.5"}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in range(0, args.size() - 1, 2):
 		options[args[i].trim_prefix("--")] = args[i + 1]
@@ -62,15 +62,37 @@ func _run() -> void:
 		return
 	var began: int = Engine.get_frames_drawn()
 	var waited: float = 0.0
+	# A line waits to be read, and in a recording nobody is reading: a section
+	# with speech in it would never end and the cut would never come. Give each
+	# line its moment, then turn the page, and say how many were turned, so the
+	# recording's pace is known to be this tool's and not the film's.
+	var read: float = maxf(options["read"].to_float(), 0.0)
+	var lines: int = 0
+	var showing: float = 0.0
 	while talk.is_cutscene() and talk.section() == section and waited < PATIENCE:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+		# A lone reply is made for you, not chosen (conversation.gd), so a
+		# recording turns it like a line. A real question is the player's, and
+		# the loop below says so rather than answering it.
+		if talk.is_waiting_for_player() and talk.choices_waiting() <= 1:
+			showing += get_process_delta_time()
+			if showing >= read:
+				talk.press()
+				showing = 0.0
+				lines += 1
+		else:
+			showing = 0.0
 	# The film's last shot cuts back to play.
 	var next: StringName = talk.section() if talk.is_cutscene() else &"play"
 	if next == section:
+		if talk.choices_waiting() > 1:
+			_fail(("'%s' asks a question before it cuts away, and a recording cannot answer"
+					+ " one: record the section after it instead.") % section)
+			return
 		_fail("'%s' never cut away" % section)
 		return
-	print("CUT %d %d %s" % [began, Engine.get_frames_drawn(), next])
+	print("CUT %d %d %s %d" % [began, Engine.get_frames_drawn(), next, lines])
 	await get_tree().create_timer(options["after"].to_float()).timeout
 	get_tree().quit()
 
