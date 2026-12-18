@@ -307,13 +307,26 @@ def wants_closer_look(reply: str) -> dict:
     return {"from": start, "to": end, "rate": float(asked.group(3) or 8)}
 
 
-def camera_notes(track: str, at: list) -> str:
+def _swing(before: float, after: float) -> float:
+    """Degrees turned between two readings, the long way round discounted."""
+    return abs((after - before + 180.0) % 360.0 - 180.0)
+
+
+def camera_notes(track: str, at: list, start: float = None, end: float = None) -> str:
     """What the camera really did, measured, beside whatever was authored for it.
 
     MEASURED comes from the recording run itself: cut.gd writes one reading a drawn frame,
     so a reading belongs to the picture above it and nothing is inferred. AUTHORED is only
     ever what somebody passed in. The two are never mixed, because a scene file records
     where a drifting camera ENDS, which reads as a still camera if you trust it.
+
+    Only readings inside the stretch under review count. A summary taken over the whole
+    recording would describe a cut that happens minutes after the last picture sent, and
+    give endpoints nobody can see.
+
+    "Still" means the framing did not change, not that the tripod did not move: a camera
+    panning or zooming in place keeps its position exactly, and calling that still is the
+    kind of confident wrong answer this whole tool exists to avoid.
     """
     if not track or not os.path.exists(track):
         return ""
@@ -322,36 +335,64 @@ def camera_notes(track: str, at: list) -> str:
         for line in handle:
             if line.strip():
                 readings.append(json.loads(line))
-    if not readings:
+    inside = [r for r in readings
+              if (start is None or r["seconds"] >= start - 1e-6)
+              and (end is None or r["seconds"] <= end + 1e-6)]
+    if not inside:
         return ""
 
     def spot(one: dict) -> tuple:
         return tuple(float(v) for v in one["position"])
 
-    travel = 0.0
-    for before, after in zip(readings, readings[1:]):
+    def aim(one: dict) -> tuple:
+        return tuple(float(v) for v in one["rotation_degrees"])
+
+    travel, turned = 0.0, [0.0, 0.0, 0.0]
+    for before, after in zip(inside, inside[1:]):
         travel += math.dist(spot(before), spot(after))
-    begin, end = spot(readings[0]), spot(readings[-1])
-    moved = math.dist(begin, end)
-    lines = ["MEASURED CAMERA (from the recording itself, one reading a frame):",
-             f"  starts at [{begin[0]:.3f}, {begin[1]:.3f}, {begin[2]:.3f}]",
-             f"  ends at   [{end[0]:.3f}, {end[1]:.3f}, {end[2]:.3f}]",
+        for axis in range(3):
+            turned[axis] += _swing(aim(before)[axis], aim(after)[axis])
+    begin, finish = spot(inside[0]), spot(inside[-1])
+    first_aim, last_aim = aim(inside[0]), aim(inside[-1])
+    moved = math.dist(begin, finish)
+    swung = max(turned)
+    net_swing = max(_swing(first_aim[axis], last_aim[axis]) for axis in range(3))
+    widest, narrowest = max(r["fov"] for r in inside), min(r["fov"] for r in inside)
+    zoomed = widest - narrowest
+
+    covered = f"{inside[0]['seconds']:.2f}s to {inside[-1]['seconds']:.2f}s"
+    lines = [f"MEASURED CAMERA over {covered} (from the recording itself, one reading a "
+             f"frame):",
+             f"  starts at [{begin[0]:.3f}, {begin[1]:.3f}, {begin[2]:.3f}] "
+             f"facing [{first_aim[0]:.2f}, {first_aim[1]:.2f}, {first_aim[2]:.2f}]",
+             f"  ends at   [{finish[0]:.3f}, {finish[1]:.3f}, {finish[2]:.3f}] "
+             f"facing [{last_aim[0]:.2f}, {last_aim[1]:.2f}, {last_aim[2]:.2f}]",
              f"  net move {moved:.3f} m, path travelled {travel:.3f} m",
-             f"  fov {min(r['fov'] for r in readings):.1f} to "
-             f"{max(r['fov'] for r in readings):.1f}"]
-    if moved < 0.01 and travel < 0.05:
-        lines.append("  the camera is effectively STILL across this stretch.")
+             f"  net turn {net_swing:.2f} deg, total turning {swung:.2f} deg",
+             f"  fov {narrowest:.1f} to {widest:.1f}"]
+    why = []
+    if moved >= 0.01 or travel >= 0.05:
+        why.append("it travels")
+    if swung >= 0.5:
+        why.append("it turns")
+    if zoomed >= 0.1:
+        why.append("the fov changes")
+    if why:
+        lines.append(f"  the camera MOVES across this stretch ({', and '.join(why)}), so "
+                     f"judge any framing note against where it is at that moment, not one "
+                     f"frame.")
     else:
-        lines.append("  the camera MOVES across this stretch, so judge any framing note "
-                     "against where it is at that moment, not one frame.")
+        lines.append("  the camera is effectively STILL across this stretch: it does not "
+                     "travel, turn or zoom.")
     wanted = {round(t, 2) for t in at}
-    by_second = [r for r in readings if round(r["seconds"], 2) in wanted]
+    by_second = [r for r in inside if round(r["seconds"], 2) in wanted]
     if by_second:
         lines.append("  at the sampled moments:")
         for one in by_second:
-            where = spot(one)
+            where, facing = spot(one), aim(one)
             lines.append(f"    {one['seconds']:6.2f}s  "
-                         f"[{where[0]:.2f}, {where[1]:.2f}, {where[2]:.2f}]  fov {one['fov']:.1f}")
+                         f"[{where[0]:.2f}, {where[1]:.2f}, {where[2]:.2f}]  "
+                         f"yaw {facing[1]:7.2f}  pitch {facing[0]:6.2f}  fov {one['fov']:.1f}")
     return "\n".join(lines)
 
 
@@ -384,7 +425,8 @@ def sequence(args: argparse.Namespace) -> int:
              f"{os.path.basename(args.footage)}, covering {span} of a {clip.seconds:.2f}s "
              f"recording, at {args.rate} frames a second. Each frame is labelled with its own "
              f"timestamp; use those timestamps when you refer to a moment."]
-    notes = camera_notes(args.track, [t for _, t, _ in taken])
+    notes = camera_notes(args.track, [t for _, t, _ in taken],
+                         start=taken[0][1], end=taken[-1][1])
     if notes:
         parts += ["", notes]
     if args.authored:
