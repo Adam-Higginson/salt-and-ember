@@ -189,7 +189,13 @@ critic was content would be the runaway loop this whole workflow is built to avo
 ### Camera telemetry, measured and authored
 
 `cut.py --track` makes the recording log the camera once per drawn frame, so a reading
-belongs to the picture above it: same run, same frames. `sequence --track` turns that into a
+belongs to the picture above it: same run, same frames. **That alignment is measured, not
+assumed.** Recording `the_chain`, which ends in a hard cut to a camera 127 m away, the
+picture changes at frame 60 and the camera reading changes at frame 60. It did not always:
+sampled in `_process` the numbers lagged the picture by one frame, because the cutscene
+moves the camera after the sampler has run. The reading is taken after the frame is drawn
+now. If you ever change that sampler, record a shot with a hard cut and check the two land
+together again. `sequence --track` turns that into a
 short note headed **MEASURED**, saying whether the camera was still or moved and where it was
 at each sampled moment.
 

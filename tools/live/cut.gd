@@ -18,9 +18,16 @@ var _track: Array[Dictionary] = []
 func _ready() -> void:
 	# The film replaces the current scene: this mustn't be it.
 	_run.call_deferred()
+	RenderingServer.frame_post_draw.connect(_after_draw)
 
 
-func _process(_delta: float) -> void:
+## Reads the camera for the frame that has just been drawn.
+##
+## Taken in [method _process] instead, a reading is a frame early: the cutscene moves the
+## camera after the sampler has already run, so the picture cuts one frame before the
+## numbers do. Measured on a recording of [code]the_chain[/code], where the picture cut at
+## frame 60 and the old reading jumped at 61.
+func _after_draw() -> void:
 	if _track_to.is_empty():
 		return
 	var eye: Camera3D = get_tree().root.get_camera_3d()
