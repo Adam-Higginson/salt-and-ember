@@ -916,6 +916,21 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	return true
 
 
+## Puts a clip played by [method direct] where it is [param elapsed] seconds
+## after it started, with no blend into it: for a film joined part way (#602).
+func settle_direct(elapsed: float) -> void:
+	if not _directed or _animator == null or _animator.assigned_animation.is_empty():
+		return
+	var clip: StringName = _animator.assigned_animation
+	var animation: Animation = _animator.get_animation(clip)
+	var at: float = fposmod(elapsed, animation.length) \
+			if animation.loop_mode == Animation.LOOP_LINEAR else minf(elapsed, animation.length)
+	# Stopping is what forgets the blend; the clip is then started where it was.
+	_animator.stop(true)
+	_animator.play(clip, 0.0)
+	_animator.seek(at, true)
+
+
 ## Turns the head towards [member watch], from the clip's own head (0) to
 ## looking straight at it (1), over [param seconds], easing in and out the way
 ## a head does. A head that reaches its new angle in a single frame reads as a

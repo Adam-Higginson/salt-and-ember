@@ -64,13 +64,20 @@ The full flow (branch, PR, Codex, merge, board commands) is in `.claude/skills/p
 - **Enforced:** it's a separate clone, pushing from it to the public game repo is disabled, and `studio` sends checkpoints only to a private repository of the user's. **Everything else is only this rule.**
 - Publishing their work is in `.claude/skills/pr-flow/SKILL.md`. Before a task changes a scene, check the workspace for unpublished changes to it and agree the order with the user.
 
+## Three loops
+Keep them apart (#598).
+- **Experimentation** (props, cameras, light, dialogue, staging, tuning): experience a change the cheapest way, usually by rendering and looking. Try twenty camera positions without twenty checks: no tests or `tools/verify.sh` after each adjustment, no new tests for artistic changes, no review of single experiments.
+- **Verification**, when a piece of work hangs together: play or photograph that part of the game, check its behaviour with targeted tests and `tools/verify.sh` (boot and story check; `--render <scene>`, `--play <suite>`), keep the evidence, and judge whether the experience got better. Passing tests alone don't finish a player-facing task.
+- **Integration**, for what you're keeping: the full `./run_tests.sh` before you push, CI, Codex on code PRs, merge on the user's word. Validate what you merge against the current `main`, and don't rerun the suite on an identical revision that has passed it (a new commit is a new revision).
+
+Work matures from experimentation through creative refinement and stabilisation to production readiness. A creative task may rightly need no new test.
+
 ## Workflow
-- After each change, run the project headless to catch script errors:
-  `C:\Godot\godot_console.exe --headless --path . --quit-after 300`
+- After changing scripts, run the project headless to catch script errors:
+  `C:/Godot/godot_console.exe --headless --path . --quit-after 300`
 - Commit after each working step with a clear message.
 - Ask before adding plugins or changing project settings.
-- Add or update gdUnit4 tests for gameplay logic in every task (see Testing).
-- After every change, tell the user:
+- When you hand work over, tell the user:
   - **What changed:** the files and behaviour, in plain terms.
   - **How to test it manually:** numbered steps in the game or editor (e.g. "Press F5, walk into a wall, you should stop"), what they should see, and anything not testable yet.
   Put the same testing steps in the PR body.
@@ -85,17 +92,29 @@ The coding agent writes the code, all of it: nothing is left as an exercise. The
 `docs/working-in-the-editor.md` is the user's guide to building in the editor: landscape, cutscenes, quests, triggers, beats and the checker, with a first exercise. Every PR that changes an editor tool updates its section of the guide in the same PR, and its "Known limits" list. Read only the section you need.
 
 ## Testing
-- Unit tests use the gdUnit4 plugin (`addons/gdUnit4`, v6.2.1). Don't edit files in `addons/`.
+- **Test rules, not content.** Add or update a gdUnit4 test when gameplay logic or a rule changes. Protect invariants: saves, quest progression, inventory, established rules, story and data consistency, essential interactions, traversal and reachability (walking somewhere, something being buried), physical correctness, build integrity. Don't copy provisional creative choices into tests (object counts, positions, exact wording, draft balance values, lighting, camera composition, animation timings still being tuned): test behaviour and relationships, not copied constants, and never enumerate authored content. **Never weaken a test to get a green build.**
+- Unit tests use the gdUnit4 plugin (`addons/gdUnit4`, v6.2.1). Don't edit third-party add-ons: `addons/gdUnit4` and `addons/godot_ai`. Our own plugin, `addons/salt_ember`, is ours to change like any other code.
 - Tests live in `tests/`, mirroring the script path: `scripts/player.gd` → `tests/scripts/player_test.gd`. Each suite `extends GameTestSuite` and has typed `func test_<behaviour>() -> void` cases.
+- A suite that walks the home island calls `hold_islanders_still(world)` once the scene is running, so nobody's random round wanders into it. Islanders on the move are `islander_test.gd`'s job, on a seeded clock.
 - Test gameplay logic directly (storage, arms, money, recipes, the clock). Use `scene_runner(...)` with the `GameTestSuite` helpers for behaviour that needs a running scene. Don't test visuals.
 - Suites extend `GameTestSuite` (`tests/game_test_suite.gd`), not `GdUnitTestSuite` directly. Use its helpers: `physics_ticks(runner, n)` to wait, `walk(runner, action, ticks)` to move the player, `place_player(runner, pos)` to position it. Add new shared helpers there rather than copying them between suites.
 - When a test waits for movement or physics (areas, collisions), wait on physics ticks (`physics_ticks`), never `simulate_frames`. Rendered frames vary with machine speed, so frame-based waits can pass locally and fail in CI.
-- Run all tests from the command line (Git Bash): `./run_tests.sh` (about three and a half minutes with the machine to itself; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. While working, `./run_tests.sh --fast` leaves out the slowest suites (about 32% quicker) and `./run_tests.sh --changed` runs only the suites your changes could affect (falling back to everything whenever it cannot tell, including a script no suite mentions); always run the whole suite before pushing. Never run `-a res://tests` for the whole suite (over twenty minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
+- Run all tests from the command line (Git Bash): `./run_tests.sh` (about three and a half minutes with the machine to itself; it shards the suites across several copies of Godot). One folder or suite: `./run_tests.sh -a res://tests/scripts/sea`. **A targeted run that fails to start a suite can leave no new report, or the last one**, so open the report and check the suites it lists are the ones you ran: "0 failures" alone does not show a suite ran. While working, `./run_tests.sh --fast` leaves out the slowest suites and `./run_tests.sh --changed` runs only those your changes could affect (`--list` shows which). **`--changed` can under-select**, so neither is enough evidence: run the whole suite before pushing. Never run `-a res://tests` for the whole suite (over twenty minutes). Anything else tests write to `user://` must have a name unique to the shard and process. How sharding, the fixed frame rate and the reports work is in `.claude/rules/testing-details.md`.
 - CI (`.github/workflows/tests.yml`) runs the tests on every PR and on pushes to `main`. A PR is only ready for review when the tests pass both locally and in CI. If CI fails with "Godot hung", read the backtrace it prints before re-running (details in `.claude/rules/testing-details.md`).
 
-## Seeing the game
-`.claude/skills/seeing-the-game/SKILL.md` has the details. In short:
-- **Screenshots and comparison sheets:** `tools/capture/capture.gd`, run with `C:/Godot/godot.exe` (not `--headless`: it draws nothing). Write `--out` under your scratchpad, never in the repo.
+## Seeing and changing the game
+**For anything a player sees — a shot, a camera, a prop, a line, a pose — keep one game running and change it inside that game.** Relaunching Godot costs 20 to 40 seconds; a live change costs milliseconds. `.claude/skills/live-authoring/SKILL.md` has the loop, the commands and the limits; read that file before the first change, not after.
+```
+py tools/art/art.py check                          # can this session judge the look?
+py tools/live/live.py run --moment new_game_film   # leave running, in the background
+py tools/live/live.py send 'jump_shot {"section": "together"}' 'picture {"path": "<scratchpad>/baseline.png"}'
+```
+- Take a baseline picture before you change anything, use the cheapest mechanism that works (live property → reread → `reload_scripts` → `restart` → `relaunch`), and **don't run tests between creative adjustments**: judge by looking, and check once the piece is coherent.
+- **No art, no visual judgement.** `py tools/art/art.py check` says whether this session can judge a look; `link` brings the art in from the main checkout in seconds, as hardlinks, costing almost no disk. Deleting a linked worktree never harms the original. `live.py run` prints the verdict as it starts.
+- **Writing to a linked file writes to the original**, and through it to the private art repo: a hardlink is one piece of data under two names. In-place writes (`open(path, "wb")`, `r+b`, append, `shutil.copy2` over an existing file) all reach it; only an atomic rename over it and delete-then-create do not. **Before changing any file under `assets/third_party/`, run `py tools/art/art.py unshare <path>`** (a file or a folder), which gives this worktree its own copy. Creating a NEW file there is always safe.
+- Stuck session? `py tools/live/live.py status`, then `release`, which stops only what this worktree recorded. Never hunt for Godot processes to kill.
+- Working beside another agent (Claude or local Codex)? The lock makes one game per worktree, but the port is machine-wide: pass your own `--port`.
+- **Screenshots and comparison sheets:** `tools/capture/capture.gd`, run with `C:/Godot/godot.exe` (not `--headless`: it draws nothing). Write `--out` under your scratchpad, never in the repo. `.claude/skills/seeing-the-game/SKILL.md` has the details.
 - **Playing the game** (feel, interactions): godot-ai (`addons/godot_ai/`). **Look and play only**: changes go through files on a branch. Open your own editor with `tools/godot_ai/open_editor.sh`, pass your own `session_id` on every call, never call `session_activate`, and close only your own editor (`tools/godot_ai/close_editor.sh`).
 
 ## Builds

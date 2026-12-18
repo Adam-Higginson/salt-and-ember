@@ -18,6 +18,11 @@ const BARQUE: PackedScene = preload("res://assets/placeholder/fleet/voyager_3.gl
 const CANVAS: Shader = preload("res://shaders/far_canvas.gdshader")
 const CANVAS_CLEAR: Shader = preload("res://shaders/far_canvas_clear.gdshader")
 
+## The group of scenery that moves on a little every frame. Each has
+## [code]note_film_start()[/code], and [code]seek_film(seconds)[/code] to be put
+## where it would be that far into the film (#602).
+const DRIFTING: StringName = &"drifting_scenery"
+
 ## The way it sails, as a compass bearing: 0 is north (-Z), 90 is east (+X).
 @export_range(0.0, 360.0) var heading_degrees: float = 90.0:
 	set(value):
@@ -78,6 +83,7 @@ const CANVAS_CLEAR: Shader = preload("res://shaders/far_canvas_clear.gdshader")
 @export var bob_metres: float = 0.12
 
 var _time: float = 0.0
+var _film_from: Vector3 = Vector3.ZERO
 ## The part that rocks: the hull, masts and sails. The ship's node itself
 ## only sails.
 var _body: Node3D = null
@@ -85,12 +91,24 @@ var _pennant: Node3D = null
 
 
 func _ready() -> void:
+	note_film_start()
+	# One that stays put (a clip moves it, if anything does) doesn't drift.
+	if speed != 0.0:
+		add_to_group(DRIFTING)
 	# Placed afresh every drawn frame: nothing for physics to smooth.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	build()
 	_face_heading()
 	# Each ship rocks to its own time, so two never sway together.
 	_time = fposmod(global_position.x * 0.37 + global_position.z * 0.23, rock_seconds)
+
+
+func note_film_start() -> void:
+	_film_from = position
+
+
+func seek_film(seconds: float) -> void:
+	position = _film_from + heading_vector() * speed * seconds
 
 
 func _process(delta: float) -> void:

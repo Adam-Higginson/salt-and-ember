@@ -11,6 +11,11 @@ var _world: HomeWaters = null
 var _title: HomeTitle = null
 
 
+## The pull-back is timed by the game's clock, so it's waited for in ticks: a
+## busy machine takes longer over the same ones. Far more than it needs.
+const PULL_BACK_TICKS: int = 600
+
+
 func before_test() -> void:
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	root.title.enabled = true
@@ -63,7 +68,7 @@ func test_close_shot_stays_fixed_and_normal_waves_return_afterwards() -> void:
 	await physics_ticks(_runner, 35)
 	assert_bool(camera.global_transform.is_equal_approx(view)).is_true()
 	_title.choice.choose(PlayerLook.Body.BOY)
-	await wait_for_signal(_title.started)
+	assert_bool(await _pulled_back()).is_true()
 	await physics_ticks(_runner, 145)
 	assert_object(_world.sea.settings).is_same(waves)
 
@@ -96,7 +101,7 @@ func test_the_rowing_input_is_ignored_until_the_pull_back_ends() -> void:
 	assert_int(_title.phase).is_equal(HomeTitle.Phase.PULLING_BACK)
 	assert_bool(_world.boat.controls_enabled).is_false()
 	assert_str(_world.sibling.saying).is_equal("")
-	await wait_for_signal(_title.started)
+	assert_bool(await _pulled_back()).is_true()
 	assert_bool(_world.boat.controls_enabled).is_true()
 
 
@@ -137,7 +142,7 @@ func test_the_choice_is_saved_in_the_game_and_play_begins() -> void:
 	_title.choice.choose(PlayerLook.Body.GIRL)
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
 	assert_int(_title.phase).is_equal(HomeTitle.Phase.PULLING_BACK)
-	assert_bool(await wait_for_signal(_title.started)).is_true()
+	assert_bool(await _pulled_back()).is_true()
 	assert_int(_title.phase).is_equal(HomeTitle.Phase.DONE)
 	assert_bool(_world.boat.controls_enabled).is_true()
 	assert_str(_world.sibling.saying).is_equal(_world.sibling_line)
@@ -154,7 +159,7 @@ func test_the_boy_is_chosen_too() -> void:
 func test_the_camera_ends_at_the_rowing_camera() -> void:
 	_title.press()
 	_title.choice.choose(PlayerLook.Body.BOY)
-	await wait_for_signal(_title.started)
+	assert_bool(await _pulled_back()).is_true()
 	await physics_ticks(_runner, 2)
 	var rowing: Camera3D = _world.get_node(^"Camera") as Camera3D
 	assert_object(_world.get_viewport().get_camera_3d()).is_same(rowing)
@@ -218,6 +223,11 @@ func test_choosing_mid_fade_still_hides_the_lettering() -> void:
 	_title.lettering_fade = 0.6
 	_title.press()
 	_title.choice.choose(PlayerLook.Body.GIRL)
-	await wait_for_signal(_title.started)
+	assert_bool(await _pulled_back()).is_true()
 	await physics_ticks(_runner, 40)
 	assert_bool(_title.lettering.visible).is_false()
+
+
+# Waits for the title to hand over, and returns whether it did.
+func _pulled_back() -> bool:
+	return await signal_within_ticks(_runner, _title.started, PULL_BACK_TICKS)

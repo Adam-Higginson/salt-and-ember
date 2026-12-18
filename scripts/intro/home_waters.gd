@@ -206,6 +206,14 @@ func begin_at_opening(skip_cutscene: bool = false) -> void:
 		walk.hold_seconds = 0.0
 
 
+## Has the walk open on the New Game film, as the opening's flow does. Call it
+## before the scene is ready.
+func open_on_the_film() -> void:
+	if walk != null:
+		walk.first_watch = true
+		walk.view_talk = HomeWalk.OPENING_FILM
+
+
 func _process(delta: float) -> void:
 	RowingGreybox.centre_sea_under(sea, boat)
 	if _title_waves == null or title.is_holding():

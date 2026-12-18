@@ -176,7 +176,7 @@ var _moments: RemarkPicker = null
 
 func _ready() -> void:
 	top_level = true
-	_rng.randomize()
+	Seeding.apply(_rng, self, &"lantern_spirit")
 	_moments = RemarkPicker.new(_rng)
 	_calm_amount = _light.amount
 	_calm_speed = _light.speed
@@ -366,7 +366,7 @@ func remark(moment: StringName, file: StringName = MOMENTS) -> void:
 	if is_low():
 		return
 	var places: Dictionary[StringName, Vector3] = {_voice.who: _voice.global_position}
-	var now: float = Time.get_ticks_msec() / 1000.0
+	var now: float = Seeding.seconds()
 	var picked: Remark = _moments.pick(DialogueLibrary.remarks(file), places, Game.dialogue,
 			now, moment)
 	if picked == null:

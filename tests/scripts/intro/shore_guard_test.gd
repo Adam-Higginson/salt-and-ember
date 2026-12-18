@@ -14,6 +14,7 @@ func before_test() -> void:
 	root.title.enabled = true
 	auto_free(root)
 	_runner = scene_runner(root)
+	hold_islanders_still(root)
 	_world = root
 	_guard = root.get_node(^"ShoreGuard") as ShoreGuard
 

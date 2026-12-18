@@ -24,12 +24,15 @@ static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 	else:
 		set_flags.call()
 	var entry: BeatPreset.HomeEntry = preset.home_entry
-	if request != null and entry == BeatPreset.HomeEntry.OPENING \
-			and (not request.run.is_empty() or _asks_for_a_stage(request)):
+	var opens: bool = entry == BeatPreset.HomeEntry.OPENING \
+			or entry == BeatPreset.HomeEntry.NEW_GAME
+	if opens and not opens_with_film(preset, request):
 		entry = BeatPreset.HomeEntry.ASHORE
 	var waters: HomeWaters = root as HomeWaters
 	if waters != null and entry != BeatPreset.HomeEntry.NONE:
 		waters.begin_at_opening(entry == BeatPreset.HomeEntry.ASHORE)
+		if entry == BeatPreset.HomeEntry.NEW_GAME:
+			waters.open_on_the_film()
 
 
 ## Puts the player at the preset's spawn, jumps its quest to its stage and
@@ -61,6 +64,15 @@ static func settle(preset: BeatPreset, commands: DebugCommands,
 	return said
 
 
+## Whether the scene itself plays a film as it opens on this moment, which it
+## does a little after it is ready. Not when [param request] asks for something
+## else in its place.
+static func opens_with_film(preset: BeatPreset, request: LaunchRequest = null) -> bool:
+	if preset.home_entry not in [BeatPreset.HomeEntry.OPENING, BeatPreset.HomeEntry.NEW_GAME]:
+		return false
+	return request == null or (request.run.is_empty() and not _asks_for_a_stage(request))
+
+
 static func _asks_for_a_stage(request: LaunchRequest) -> bool:
 	return request.quest != &"" and request.stage != &""
 
@@ -69,4 +81,5 @@ static func _note(said: PackedStringArray, preset: BeatPreset, commands: DebugCo
 		answer: String) -> void:
 	said.append(answer)
 	if not commands.ok:
+		commands.beat_failures.append(answer)
 		push_warning("%s: %s" % [preset.id(), answer])

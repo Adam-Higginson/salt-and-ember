@@ -40,6 +40,16 @@ const LOG_LINES: int = 12
 const PICKER_HEIGHT: float = 200.0
 ## How often the overlay's text is rebuilt, in seconds.
 const REFRESH_SECONDS: float = 0.25
+## The files an author saves as text, which a restart in a linked run reads
+## again. Imported art and scripts stay as they were: art needs an import, and
+## Godot can't swap a script under a running game.
+const AUTHORED: PackedStringArray = ["tscn", "tres", "gdshader"]
+## Where the game's shaders and their includes live.
+const SHADERS: String = "res://shaders"
+## Where the files the game may hold live, listed by a scene or found by name.
+const CONTENT: Array[String] = [
+	"res://data", "res://scenes", "res://ui", "res://shaders", "res://assets",
+]
 
 ## What happened. Public so tests and tools can read it.
 @warning_ignore("shadowed_global_identifier")
@@ -63,7 +73,20 @@ var pending_scene: String = ""
 var chosen_root_id: int = 0
 ## The live link to the editor workspace, or null (no debugger, or a test).
 var link: WorkspaceLink = null
+## Replays and moves about a running film for the link (#602); null without one.
+var preview: LivePreview = null
+## Talks shown and stepped through for the link, without counting.
+var talk: TalkPreview = null
+## What the last restart in a linked run couldn't read afresh: the game may be
+## running older copies of these.
+var stale_files: Array[String] = []
+## Whether the last start got as far as changing scene.
+var scene_changed: bool = true
+## When this game began: what has changed on disk since is read again.
+var began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
 
+# Why the seed asked for on the command line can't be used, or nothing.
+var _seed_problem: String = ""
 var _flag_changed_at: Dictionary[StringName, float] = {}
 var _history: PackedStringArray = PackedStringArray()
 var _history_at: int = 0
@@ -83,6 +106,9 @@ var _console_line: LineEdit = null
 
 
 func _init() -> void:
+	# Before the main scene is made, so its first roll is already seeded (#599).
+	if OS.is_debug_build():
+		_seed_problem = Seeding.begin_from_args(OS.get_cmdline_user_args())
 	# Before the main scene loads, so problems while it loads are sent too.
 	if OS.is_debug_build() and not Engine.is_editor_hint() and _link_wanted():
 		WorkspaceLink.collect_problems()
@@ -99,9 +125,7 @@ func _enter_tree() -> void:
 	if get_parent() != get_tree().root or name != &"DebugTools":
 		return
 	if _link_wanted() and link == null:
-		link = WorkspaceLink.new()
-		link.hub = self
-		add_child(link)
+		_open_link()
 	take_launch_request(LaunchRequest.PATH, EngineDebugger.is_active())
 
 
@@ -111,6 +135,10 @@ func _ready() -> void:
 		return
 	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Asked for a seed it can't use, a run mustn't carry on unseeded.
+	if not _seed_problem.is_empty():
+		push_error("DebugTools: %s" % _seed_problem)
+		get_tree().quit(2)
 	commands = DebugCommands.new(get_tree(), Game.dialogue, StoryRegistry.load_default(),
 			Game.quests)
 	commands.beat_starter = start_beat
@@ -170,21 +198,31 @@ func _input(event: InputEvent) -> void:
 ## same way. [param request], if given, names a section or quest stage in place
 ## of the moment's own. The picker, the console, F7 and the editor all end here.
 func start_beat(preset: BeatPreset, request: LaunchRequest = null) -> void:
+	keep_real_save()
 	_close_windows()
 	last_beat = preset
 	last_request = request
-	var path: String = scene_path(preset.scene)
+	var path: String = moment_scene(preset)
 	if path == "" and get_tree().current_scene != null:
 		path = get_tree().current_scene.scene_file_path
 	if path == "":
 		report("%s: there's no scene to load." % preset.id())
+		scene_changed = false
 		return
 	pending = preset
 	pending_request = request
 	pending_scene = path
 	log.add("beat", "%s (%s)" % [preset.id(), path.get_file()])
 	get_tree().paused = false
-	get_tree().change_scene_to_file(path)
+	_load_scene(path)
+
+
+## The scene [param preset] names. With the link, as its file says now: the
+## moment may have been saved since, and name another.
+func moment_scene(preset: BeatPreset) -> String:
+	if link != null and not preset.resource_path.is_empty():
+		ResourceLoader.load(preset.resource_path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	return scene_path(preset.scene)
 
 
 ## Starts the last beat again (F7), clean: the scene loads afresh. Returns
@@ -195,8 +233,15 @@ func restart_beat() -> bool:
 		log.add("beat", "no beat to restart (F3 to pick one)")
 		if link != null:
 			link.report("No moment to restart yet: start one first.")
+			# Answered all the same: whoever asked is waiting.
+			link.restarted(true)
 		return false
+	if link != null:
+		# As a game just started: the conversations may have been saved since.
+		DialogueLibrary.forget()
 	start_beat(last_beat, last_request)
+	if link != null:
+		link.restart_asked()
 	return true
 
 
@@ -216,6 +261,7 @@ func start_launch(request: LaunchRequest) -> bool:
 ## Replays the last cutscene or conversation in place, reading its file afresh
 ## (F8; see [method Conversation.replay]). Returns whether anything started.
 func replay_cutscene() -> bool:
+	keep_real_save()
 	_close_windows()
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and conversation.replay():
@@ -244,6 +290,7 @@ func take_launch_request(path: String, debugger_active: bool) -> bool:
 		report("%s starts in %s, but the game started %s, so it wasn't applied."
 				% [preset.id(), wanted.get_file(), running.get_file()])
 		return false
+	keep_real_save()
 	last_beat = preset
 	last_request = request
 	pending = preset
@@ -251,6 +298,60 @@ func take_launch_request(path: String, debugger_active: bool) -> bool:
 	pending_scene = running
 	log.add("beat", "%s (%s), asked for by the editor" % [preset.id(), running.get_file()])
 	return true
+
+
+# With the link open the scene's files may have changed since the game started,
+# and a plain reload would play the old clips, resources and shaders alongside
+# the new nodes. So everything the scene uses is read again. Scripts are not:
+# Godot can't swap them under a running game (see WorkspaceLink.restarted).
+func _load_scene(path: String) -> void:
+	if link != null:
+		if preview != null:
+			preview.forget()
+		var fresh: PackedScene = refresh(path)
+		if fresh != null and get_tree().change_scene_to_packed(fresh) == OK:
+			scene_changed = true
+			return
+		# The copy already loaded is better than nothing: the reply says so.
+		if not stale_files.has(path):
+			stale_files.append(path)
+	scene_changed = get_tree().change_scene_to_file(path) == OK
+
+
+## Reads the scene at [param path] afresh for a restart, noting in [member
+## stale_files] whatever couldn't be, and telling the workspace.
+func refresh(path: String) -> PackedScene:
+	stale_files.clear()
+	read_changed(CONTENT, began, stale_files)
+	var fresh: PackedScene = read_afresh(path, stale_files)
+	if preview != null:
+		preview.mark_stale(stale_files)
+	if not stale_files.is_empty():
+		report("Couldn't be read again, so what's running may be old: %s"
+				% ", ".join(stale_files))
+	return fresh
+
+
+## The scene at [param path] with it and every text file it uses (see
+## [constant AUTHORED]) read from disk again. Adds to [param stale] each file
+## that failed: the game may still have an older copy of it.
+static func read_afresh(path: String, stale: Array[String],
+		shaders: String = SHADERS) -> PackedScene:
+	var errors: LoadErrors = LoadErrors.new()
+	OS.add_logger(errors)
+	_read_includes(shaders, errors, stale)
+	_read_again(path, {}, errors, stale)
+	var fresh: PackedScene = _reread(path, "PackedScene", errors, stale) as PackedScene
+	OS.remove_logger(errors)
+	return fresh
+
+
+## Call before putting the game somewhere the player didn't play to. A run the
+## link is in saves as any playtest does until then, and from then on to a copy
+## (see [method LivePreview.protect_saves]).
+func keep_real_save() -> void:
+	if link != null:
+		LivePreview.protect_saves()
 
 
 ## Something the tools couldn't do: logged, and told to the workspace.
@@ -297,8 +398,24 @@ static func picker_key_name(index: int) -> String:
 	return ""
 
 
+# The live link, for a run the editor (or a tool) is driving. Saves go to a
+# copy first: nothing done while previewing may reach the player's own (#602).
+func _open_link() -> void:
+	link = WorkspaceLink.new()
+	link.hub = self
+	add_child(link)
+	preview = LivePreview.new()
+	preview.link = link
+	add_child(preview)
+	talk = TalkPreview.new()
+	talk.link = link
+	talk.hub = self
+	add_child(talk)
+
+
 static func _link_wanted() -> bool:
-	return WorkspaceLink.is_wanted(EngineDebugger.is_active(), OS.get_cmdline_args())
+	return OS.is_debug_build() \
+			and WorkspaceLink.is_wanted(EngineDebugger.is_active(), OS.get_cmdline_args())
 
 
 func _on_node_added(node: Node) -> void:
@@ -318,6 +435,7 @@ func _on_node_added(node: Node) -> void:
 	if conversation != null:
 		conversation.started.connect(_on_talk_started)
 		conversation.ended.connect(_on_talk_ended)
+		conversation.set_aside.connect(_on_talk_ended)
 		conversation.cue.connect(_on_cue)
 		return
 	var guide: QuestGuide = node as QuestGuide
@@ -626,3 +744,149 @@ func _rich(size_hint: Vector2) -> RichTextLabel:
 	text.add_theme_font_size_override(&"normal_font_size", FONT_SIZE)
 	text.add_theme_font_size_override(&"bold_font_size", FONT_SIZE)
 	return text
+
+
+# What [param path] uses, leaves first, so that each holder gets what its files
+# say now.
+static func _read_again(path: String, seen: Dictionary[String, bool], errors: LoadErrors,
+		stale: Array[String]) -> void:
+	seen[path] = true
+	for dependency: String in ResourceLoader.get_dependencies(path):
+		var inner: String = dependency.get_slice("::", 2) if dependency.contains("::") \
+				else dependency
+		if seen.has(inner):
+			continue
+		_read_again(inner, seen, errors, stale)
+		if AUTHORED.has(inner.get_extension()):
+			_reread(inner, "", errors, stale)
+
+
+## Reads again, in place, each file under [param folders] that has changed since
+## [param since] and is loaded, so whatever holds it from before shows the new
+## one. Art has to have been imported first: a changed source that hasn't been
+## goes in [param stale], loaded or not, as anything asking would get the old.
+static func read_changed(folders: Array[String], since: int, stale: Array[String],
+		shaders: String = SHADERS) -> void:
+	var errors: LoadErrors = LoadErrors.new()
+	OS.add_logger(errors)
+	# Includes first: a changed shader may call what its include has only just gained.
+	_read_includes(shaders, errors, stale)
+	for folder: String in folders:
+		_read_changed_in(folder, since, errors, stale)
+	OS.remove_logger(errors)
+
+
+static func _read_changed_in(folder: String, since: int, errors: LoadErrors,
+		stale: Array[String]) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		var imported: bool = file.ends_with(".import")
+		if not imported and not AUTHORED.has(file.get_extension()):
+			continue
+		var path: String = folder.path_join(file.trim_suffix(".import"))
+		var changed: bool = FileAccess.get_modified_time(path) > since
+		# New import settings leave the source alone.
+		if imported and not changed:
+			changed = _newer(folder.path_join(file), since) or _newer(_import_record(path), since)
+		if not changed:
+			continue
+		if imported and not _imported(path):
+			if not stale.has(path):
+				stale.append(path)
+		elif ResourceLoader.has_cached(path):
+			_reread(path, "", errors, stale)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_read_changed_in(folder.path_join(inner), since, errors, stale)
+
+
+static func _import_record(source: String) -> String:
+	return "res://.godot/imported/%s-%s.md5" % [source.get_file(), source.md5_text()]
+
+
+static func _newer(path: String, since: int) -> bool:
+	return FileAccess.file_exists(path) and FileAccess.get_modified_time(path) > since
+
+
+# Whether what Godot imported was made from the source as it is now. A source
+# only touched since, by a checkout say, still counts.
+static func _imported(source: String) -> bool:
+	var record: ConfigFile = ConfigFile.new()
+	if record.load(_import_record(source)) != OK:
+		return false
+	var made_from: String = str(record.get_value("", "source_md5", ""))
+	return made_from == FileAccess.get_md5(source)
+
+
+# Godot lists no dependencies for a shader, so the includes of those in memory
+# are read here. One that has changed leaves every shader using it broken until
+# that is read again too, so all of them are.
+static func _read_includes(folder: String, errors: LoadErrors, stale: Array[String]) -> void:
+	var held: Array[String] = []
+	var used: Array[String] = []
+	for file: String in DirAccess.get_files_at(folder):
+		var path: String = folder.path_join(file)
+		if file.get_extension() == "gdshader" and ResourceLoader.has_cached(path):
+			held.append(path)
+			_add_includes((load(path) as Shader).code, path, used)
+	var changed: bool = false
+	for path: String in used:
+		var text: String = FileAccess.get_file_as_string(path)
+		var include: ShaderInclude = load(path) as ShaderInclude
+		if include != null and include.code == text:
+			continue
+		changed = true
+		# Godot logs a false error as it loads this, so go by what was read.
+		include = ResourceLoader.load(path, "",
+				ResourceLoader.CACHE_MODE_REPLACE) as ShaderInclude
+		if (include == null or include.code != text) and not stale.has(path):
+			stale.append(path)
+	if changed:
+		for path: String in held:
+			_reread(path, "", errors, stale)
+
+
+# Adds to [param used] each file [param code] includes, and what those include.
+static func _add_includes(code: String, from: String, used: Array[String]) -> void:
+	var includes: RegEx = RegEx.create_from_string('(?m)^\\s*#include\\s+"([^"]+)"')
+	for found: RegExMatch in includes.search_all(code):
+		var path: String = found.get_string(1)
+		if not path.contains("://"):
+			path = from.get_base_dir().path_join(path)
+		if used.has(path):
+			continue
+		used.append(path)
+		var include: ShaderInclude = load(path) as ShaderInclude
+		if include != null:
+			_add_includes(include.code, path, used)
+
+
+# A failed load of a file already in memory hands back the old copy, not
+# nothing: only the errors logged meanwhile tell. A shader is judged by its own
+# errors and its text, as rereading one an include had broken logs others.
+static func _reread(path: String, type: String, errors: LoadErrors,
+		stale: Array[String]) -> Resource:
+	var before: int = errors.count
+	var shader_before: int = errors.shader_count
+	var loaded: Resource = ResourceLoader.load(path, type, ResourceLoader.CACHE_MODE_REPLACE)
+	var shader: Shader = loaded as Shader
+	var failed: bool = loaded == null or errors.count != before
+	if shader != null:
+		failed = errors.shader_count != shader_before \
+				or shader.code != FileAccess.get_file_as_string(path)
+	if failed and not stale.has(path):
+		stale.append(path)
+	return loaded
+
+
+# Counts the engine's errors, warnings aside.
+class LoadErrors extends Logger:
+	var count: int = 0
+	var shader_count: int = 0
+
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String,
+			_rationale: String, _editor_notify: bool, error_type: int,
+			_script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != Logger.ERROR_TYPE_WARNING:
+			count += 1
+		if error_type == Logger.ERROR_TYPE_SHADER:
+			shader_count += 1

@@ -42,7 +42,8 @@ func _ready() -> void:
 	super()
 	add_to_group(GROUP)
 	# Every lantern shares one glass material; each gets its own flicker.
-	_glass.set_instance_shader_parameter(&"own_seed", randf() * 10.0)
+	_glass.set_instance_shader_parameter(&"own_seed",
+			Seeding.new_rng(self, &"lantern").randf() * 10.0)
 	_light.base_energy = light_energy
 	_light.amount = flicker
 	_light.speed = 2.5

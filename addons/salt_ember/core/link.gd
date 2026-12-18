@@ -96,6 +96,10 @@ func receive(message: String, data: Array) -> bool:
 			now = said
 			now_msec = Time.get_ticks_msec()
 			now_changed.emit()
+		# The ready and film messages are for tools/live, which drives a game
+		# with no editor.
+		LinkMessages.READY, LinkMessages.SHOT, LinkMessages.CAMERA, LinkMessages.TALK, LinkMessages.PROP:
+			pass
 		LinkMessages.ERROR:
 			if problems.size() < PROBLEM_LIMIT:
 				problems.append(said)

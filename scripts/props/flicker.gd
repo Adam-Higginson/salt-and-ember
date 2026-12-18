@@ -20,12 +20,17 @@ var _time: float = 0.0
 
 func _init() -> void:
 	# Each fire wavers its own way.
-	_noise.seed = randi()
+	# Seeded, the seed waits for _ready: a roll here would shift everyone else's.
+	if not Seeding.is_on():
+		_noise.seed = randi()
 	_noise.frequency = 1.0
 	_noise.fractal_octaves = 3
 
 
 func _ready() -> void:
+	# It has no place in the tree yet in _init, so the seed is set here.
+	if Seeding.is_on():
+		_noise.seed = Seeding.seed_for(self, &"flicker")
 	light_energy = energy_at(0.0)
 
 

@@ -100,10 +100,10 @@ CAMERAS = [
     ("ChainLow", 1700000001, (-2.0, 10.0, -20.0), (-20.0, 0.0, -114.0), 38,
      "Shot 2: the colossal chain, low over the water, running away to the beacon.\n     "
      "A long lens, so the links pile up on each other towards the sun."),
-    ("IslandReveal", 1700000002, (76.0, 12.0, -70.0), (-4.0, 42.0, 54.0), 33,
+    ("IslandReveal", 1700000002, (76.0, 12.0, -70.0), (-4.0, 34.06, 54.0), 33,
      "Shot 3: Look back along the chain. Keep the upper sky open for the name."),
-    ("VillageEvening", 1700000004, (30.0, 12.75, 39.25), (27.2, 11.06, 33.7), 40,
-     "Shot 4: Look over the fisherman to the gardener and bell-ringer. Let the chain lead out to sea."),
+    ("VillageEvening", 1700000004, (30.98, 12.75, 38.75), (28.18, 11.06, 33.2), 40,
+     "Shot 4: Look down the path past the cottage. Let the chain lead out to sea."),
     ("HomeAndBoy", 1700000005, (31.0, 3.4, 14.73), (38.8, 2.6, 19.1), 34,
      "Shot 5: Ease past the lamp towards the waiting child and the green door.", (15.0, 9.0, 0.018)),
     ("TwinSeatWide", 1700000006, (37.88, 2.99, 20.09), (22.81, -0.52, -29.05), 32,

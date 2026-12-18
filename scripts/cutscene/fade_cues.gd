@@ -61,7 +61,7 @@ func _on_skip_ended() -> void:
 	if not is_instance_valid(fade) or not conversation.is_active():
 		return
 	if not _black_wanted:
-		fade.fade_in()
+		fade.fade_in(0.0 if conversation.was_rewound() else -1.0)
 
 
 func _on_ended(_tree_id: StringName) -> void:

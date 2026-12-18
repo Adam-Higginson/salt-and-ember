@@ -186,6 +186,8 @@ var _last_shot: Node3D
 var _blend: float = 0.0
 ## How far the camera is being shaken, in metres, fading away.
 var _shake: float = 0.0
+## Picks which way each jolt of a shake goes.
+var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## The eased lift in radians, see [member lift].
 var _lift: float = 0.0
 ## The meshes that are faded (the player's or a person's), by instance id,
@@ -218,6 +220,7 @@ func _ready() -> void:
 	_follow_target()
 	_place_camera()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Seeding.apply(_shake_rng, self, &"camera_shake")
 
 
 func _notification(what: int) -> void:
@@ -333,6 +336,12 @@ func hold_shot(shot: Node3D, cut: bool = false, first_person: bool = false) -> v
 		# has just moved would be drawn gliding from wherever it used to be.
 		# A cut has nowhere to glide from.
 		shot.reset_physics_interpolation()
+
+
+## Looks through the held shot as it is now, without waiting for a frame: for
+## one moved while the game is held.
+func reframe() -> void:
+	_place_camera(true)
 
 
 ## The shot being held now (see [method hold_shot]), or null.
@@ -667,7 +676,7 @@ func _update_blend(delta: float) -> void:
 
 # Puts the camera between the free spot and the current shot, by the blend.
 # Its field of view goes the same way, to the shot's if it's a Camera3D.
-func _place_camera() -> void:
+func _place_camera(exact: bool = false) -> void:
 	var free: Transform3D = _free_spot.global_transform
 	var shot: Node3D = _current_shot()
 	if shot == null:
@@ -676,8 +685,10 @@ func _place_camera() -> void:
 		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)
-	# The shot rides the ship, so read where it's drawn this frame.
-	var fixed: Transform3D = shot.get_global_transform_interpolated()
+	# The shot rides the ship, so read where it's drawn this frame. Held, nothing
+	# moves between ticks, and where it's drawn isn't brought up to date.
+	var fixed: Transform3D = shot.global_transform if exact \
+			else shot.get_global_transform_interpolated()
 	_camera.global_transform = free.interpolate_with(fixed, along)
 	var lens: Camera3D = shot as Camera3D
 	var shot_fov: float = _own_fov
@@ -716,6 +727,7 @@ func _forget_freed_zones() -> void:
 func _apply_shake(delta: float) -> void:
 	if _shake <= 0.0:
 		return
-	var jolt: Vector3 = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake
+	var jolt: Vector3 = Vector3(_shake_rng.randf_range(-1.0, 1.0),
+			_shake_rng.randf_range(-1.0, 1.0), 0.0) * _shake
 	_camera.global_position += _camera.global_basis * jolt
 	_shake = maxf(_shake - delta / SHAKE_FADE_SECONDS_PER_METRE, 0.0)

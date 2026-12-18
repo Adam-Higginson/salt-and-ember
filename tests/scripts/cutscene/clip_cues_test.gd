@@ -66,6 +66,27 @@ func test_a_clip_puts_what_it_moves_on_its_first_key_at_once() -> void:
 	assert_float(_thing.position.x).is_equal_approx(0.0, 0.01)
 
 
+func test_a_clip_is_placed_as_far_along_as_it_would_be_by_now() -> void:
+	_build()
+	scene_runner(_player.get_parent())
+
+	assert_bool(ClipCues.place(_clips, &"slide", 0.25)).is_true()
+	assert_float(_thing.position.x).is_equal_approx(1.0, 0.01)
+	assert_bool(_clips.is_playing()).is_true()
+	# A looping one is wherever it has come round to.
+	assert_bool(ClipCues.place(_clips, &"bob", 2.5)).is_true()
+	assert_float(_thing.position.x).is_equal_approx(6.0, 0.01)
+
+
+func test_a_clip_that_has_finished_by_now_is_not_placed() -> void:
+	_build()
+	scene_runner(_player.get_parent())
+	_thing.position.x = 9.0
+
+	assert_bool(ClipCues.place(_clips, &"slide", 0.6)).is_false()
+	assert_float(_thing.position.x).is_equal(9.0)
+
+
 func test_the_nodes_a_clip_moves_are_the_ones_it_has_tracks_for() -> void:
 	_build()
 	var moved: Array[Node3D] = ClipCues.nodes_moved_by(_clips, &"slide")

@@ -19,12 +19,17 @@ var _time: float = 0.0
 
 
 func _init() -> void:
-	_noise.seed = randi()
+	# Seeded, the seed waits for _ready: a roll here would shift everyone else's.
+	if not Seeding.is_on():
+		_noise.seed = randi()
 	_noise.frequency = 1.0
 	_noise.fractal_octaves = 2
 
 
 func _ready() -> void:
+	# It has no place in the tree yet in _init, so the seed is set here.
+	if Seeding.is_on():
+		_noise.seed = Seeding.seed_for(self, &"candle_flame")
 	_shape_to(0.0)
 
 

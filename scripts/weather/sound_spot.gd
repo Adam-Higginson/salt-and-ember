@@ -33,7 +33,7 @@ var _fade: Tween = null
 
 
 func _ready() -> void:
-	_rng.randomize()
+	Seeding.apply(_rng, self, &"sound_spot")
 	_full_volume = volume_db
 	bus = Ambience.BUS
 	for path: String in recordings:

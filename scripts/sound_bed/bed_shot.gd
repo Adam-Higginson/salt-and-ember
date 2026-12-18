@@ -41,7 +41,7 @@ var _bed: SoundBed = null
 
 
 func _ready() -> void:
-	_rng.randomize()
+	Seeding.apply(_rng, self, &"bed_shot")
 	_bed = get_parent() as SoundBed
 	for path: String in recordings:
 		if Ambience.has_sound(path):

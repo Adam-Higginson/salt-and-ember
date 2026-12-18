@@ -142,7 +142,7 @@ func _ready() -> void:
 	# Found by what throws up its own splashes (the rowboat's blades, #291).
 	add_to_group(&"sea_splashes")
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_rng.randomize()
+	Seeding.apply(_rng, self, &"sea_splashes")
 	var shapes: Array[Mesh] = [SplashMeshes.crown(), SplashMeshes.sheet(), SplashMeshes.lip()]
 	var names: Array[String] = ["Crowns", "Sheets", "Lips"]
 	for i: int in shapes.size():

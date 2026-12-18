@@ -362,12 +362,21 @@ def net(old):
     c = Canvas(32, 32, 4, seed=19)
     c.fill(colour(old, 4, 4))
     twine = pick(old, "yellowest")
+    # Netting is mostly hole. The alpha has to be the twine itself: flattening
+    # it to the original's average (which is what this did) put every pixel
+    # under net.tres's alpha scissor, so the crab pot's skin was never drawn.
+    strands = numpy.zeros_like(c.alpha)
+
+    def lay(shape):
+        c.paint(shape, twine)
+        return numpy.maximum(strands, shape)
+
     for line in numpy.arange(0.5, 32, 8.0):
-        c.paint(c.band_x(line - 0.45, line + 0.45), twine)
-        c.paint(c.band_y(line - 0.45, line + 0.45), twine)
+        strands = lay(c.band_x(line - 0.45, line + 0.45))
+        strands = lay(c.band_y(line - 0.45, line + 0.45))
         for knot in numpy.arange(0.5, 32, 8.0):
-            c.paint(c.ellipse(line, knot, 0.9, 0.9), twine)
-    c.alpha = numpy.ones_like(c.alpha) * old[..., 3].mean()
+            strands = lay(c.ellipse(line, knot, 0.9, 0.9))
+    c.alpha = strands.astype(numpy.float32)
     c.mottle(0.05, 6)
     return c
 

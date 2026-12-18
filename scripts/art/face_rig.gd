@@ -71,6 +71,9 @@ var _gaze_rate: float = -1.0
 
 func _ready() -> void:
 	_size_weights()
+	# An authored seed wins.
+	if Seeding.is_on() and chance_seed == 0:
+		_chance.seed = Seeding.seed_for(self, &"face_rig")
 	_next_blink = _chance.randf_range(blink_every.x, blink_every.y)
 
 

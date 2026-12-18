@@ -11,6 +11,20 @@ extends Node
 ## At most this many different problems are sent in one run.
 const PROBLEM_LIMIT: int = 200
 
+## How long a restart waits for its moment's film to begin, in msec.
+const FILM_PATIENCE: int = 5000
+
+## A frame is measured at this size: enough to judge, cheap beside a live game.
+const LOOK_WIDE: int = 160
+const LOOK_HIGH: int = 90
+## Held to be one flat colour, and so drawing nothing at all.
+const ALL_ONE_COLOUR: float = 0.9
+## Enough of one flat colour to be worth doubting, but a wide sky can do this
+## too, so the words say "may be" and leave the judgement to whoever looks.
+const MOSTLY_ONE_COLOUR: float = 0.35
+## Mean luminance at or under which a frame is effectively black.
+const TOO_DARK: float = 0.02
+
 ## The hub whose functions the editor's messages call.
 var hub: DebugHub = null
 ## Sends a message to the editor: ([param message], [code][data][/code]).
@@ -22,7 +36,14 @@ var send: Callable = func(message: String, data: Array) -> void:
 static var _logger: ProblemLogger = null
 
 var _registered: bool = false
+## When this game started, for telling which scripts were saved after it.
+var _began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
 var _since: float = 0.0
+var _said_ready: bool = false
+## Whether a restart is waiting for its moment to start before it's answered.
+var _restarting: bool = false
+# While a restart waits for its film: when to give up, in msec. 0 otherwise.
+var _film_by: int = 0
 ## The signature of the last "now" sent (see [method LinkMessages.signature]).
 var _sent: String = LinkMessages.signature(_idle())
 ## The last @shot still held, and whether a @wait_for is waiting for a press.
@@ -61,6 +82,8 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_say_ready()
+	_answer_when_the_film_is_up()
 	_since += delta
 	if _since < LinkMessages.NOW_INTERVAL:
 		return
@@ -78,7 +101,16 @@ func _process(delta: float) -> void:
 func receive(message: String, data: Array) -> bool:
 	var full: String = "%s:%s" % [LinkMessages.CAPTURE, message]
 	if full == LinkMessages.REPLAY:
-		hub.replay_cutscene.call_deferred()
+		if hub.talk != null:
+			hub.talk.replay.call_deferred()
+		else:
+			hub.replay_cutscene.call_deferred()
+	elif full == LinkMessages.TALK:
+		if hub.talk == null:
+			report("There's no live preview in this run.")
+		else:
+			var asked: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
+			hub.talk.handle.call_deferred(asked)
 	elif full == LinkMessages.RESTART:
 		hub.restart_beat.call_deferred()
 	elif full == LinkMessages.START:
@@ -91,6 +123,13 @@ func receive(message: String, data: Array) -> bool:
 			report("The editor asked to start a moment without naming one.")
 		else:
 			hub.start_launch.call_deferred(request)
+	elif full in [LinkMessages.REPLAY_SHOT, LinkMessages.JUMP_SHOT, LinkMessages.TRANSPORT,
+			LinkMessages.CAMERA, LinkMessages.PROP, LinkMessages.MEASURE]:
+		if hub.preview == null:
+			report("There's no live preview in this run.")
+		else:
+			var said: Dictionary = data[0] if not data.is_empty() and data[0] is Dictionary else {}
+			hub.preview.handle.call_deferred(full, said)
 	elif full == LinkMessages.PICTURE:
 		var asked_for: Variant = data[0] if not data.is_empty() else null
 		var path: String = ""
@@ -115,7 +154,54 @@ func take_picture(path: String) -> void:
 	var image: Image = null
 	if DisplayServer.get_name() != "headless":
 		image = get_viewport().get_texture().get_image()
-	send.call(LinkMessages.PICTURE, [LinkMessages.picture(path, save_picture(image, path))])
+	# Only doubt a picture that saved: an error already says what went wrong.
+	var wrong: String = save_picture(image, path)
+	var doubt: String = doubt_about(image) if wrong.is_empty() else ""
+	send.call(LinkMessages.PICTURE, [_with_edited(LinkMessages.picture(path, wrong, doubt))])
+
+
+## What is suspicious about [param image], or "" if nothing is. A picture can
+## save perfectly and still be no use: a camera inside geometry fills much of
+## the frame with one flat colour, and the reply would otherwise say the shot
+## was fine (#616).
+static func doubt_about(image: Image) -> String:
+	var read: Vector2 = measure(image)
+	var flat: float = read.x
+	var light: float = read.y
+	if flat >= ALL_ONE_COLOUR:
+		return ("%d%% of this frame is a single flat colour: nothing is being drawn, or the "
+				+ "camera is inside something.") % roundi(flat * 100.0)
+	if light <= TOO_DARK:
+		return "This frame is almost black: no light reaches the camera, or it is inside something."
+	if flat >= MOSTLY_ONE_COLOUR:
+		return ("%d%% of this frame is a single flat colour, so the camera may be inside or "
+				+ "hard against something. Look before you judge the framing.") % roundi(flat * 100.0)
+	return ""
+
+
+## [code]x[/code]: how much of [param image] is one flat colour, 0 to 1.
+## [code]y[/code]: its mean luminance, 0 to 1. Measured on a small copy,
+## because this runs beside a live game.
+static func measure(image: Image) -> Vector2:
+	if image == null or image.is_empty():
+		return Vector2(1.0, 0.0)
+	var small: Image = image.duplicate() as Image
+	if small.is_compressed():
+		small.decompress()
+	small.resize(LOOK_WIDE, LOOK_HIGH, Image.INTERPOLATE_BILINEAR)
+	var counts: Dictionary[int, int] = {}
+	var light: float = 0.0
+	var most: int = 0
+	for y: int in range(small.get_height()):
+		for x: int in range(small.get_width()):
+			var at: Color = small.get_pixel(x, y)
+			light += at.get_luminance()
+			var key: int = (int(at.r * 31.0) << 10) | (int(at.g * 31.0) << 5) | int(at.b * 31.0)
+			var seen: int = counts[key] + 1 if counts.has(key) else 1
+			counts[key] = seen
+			most = maxi(most, seen)
+	var pixels: float = float(small.get_width() * small.get_height())
+	return Vector2(float(most) / pixels, light / pixels)
 
 
 ## Writes [param image] to [param path] as a PNG, making its folder. Returns ""
@@ -136,14 +222,48 @@ func watch(node: Node) -> void:
 	if conversation != null:
 		conversation.started.connect(_on_talk_changed)
 		conversation.ended.connect(_on_talk_changed)
+		conversation.set_aside.connect(_on_talk_changed)
 		conversation.line_said.connect(_on_line_said)
 		conversation.advanced.connect(_on_advanced)
 		conversation.cue.connect(_on_cue)
 
 
+## Answers a restart: the scripts saved since this game started, which it is
+## still running the old ones of.
+func restart_asked() -> void:
+	# Answered at once only if the scene never changed: else when it's ready.
+	if hub != null and not hub.scene_changed:
+		restarted()
+	else:
+		_restarting = true
+
+
+## Answers a restart: what was read again, and what may be old.
+func restarted(refused: bool = false) -> void:
+	_restarting = false
+	_film_by = 0
+	DialogueLibrary.reread_changed(_began)
+	var stale: PackedStringArray = PackedStringArray()
+	for folder: String in ["res://scripts", "res://ui", "res://addons"]:
+		_find_newer(folder, _began, stale)
+	var restarted: bool = not refused and (hub == null or hub.scene_changed)
+	var old: Array = [] if hub == null else Array(hub.stale_files)
+	# A conversation with mistakes in it plays as far as it can be read.
+	old.append_array(DialogueLibrary.broken())
+	send.call(LinkMessages.RESTART, [{"restarted": restarted,
+			"refreshed": restarted and old.is_empty() and stale.is_empty(), "stale_files": old,
+			"stale_scripts": Array(stale)}])
+
+
 ## Tells the editor a moment is up.
 func moment_started(moment: StringName) -> void:
 	send.call(LinkMessages.STARTED, [LinkMessages.started(moment)])
+	if not _restarting:
+		return
+	if _film_to_come():
+		_film_by = Time.get_ticks_msec() + FILM_PATIENCE
+	else:
+		restarted()
 
 
 ## Tells the editor about something that couldn't be done.
@@ -157,6 +277,44 @@ func send_problems() -> void:
 		return
 	for found: Dictionary in _logger.drain():
 		send_problem(found)
+
+
+# Once, when the game has got past booting: a moment asked for while the first
+# scene is still loading is lost.
+func _say_ready() -> void:
+	if _said_ready or not _registered:
+		return
+	var scene: Node = get_tree().current_scene
+	if scene == null or scene is Boot \
+			or (scene is OpeningFlow and (scene as OpeningFlow).current == &""):
+		return
+	_said_ready = true
+	send.call(LinkMessages.READY, [])
+
+
+# Whether the moment just started is one that plays a film which isn't up yet:
+# the island starts its own a little after it is ready.
+func _film_to_come() -> bool:
+	if hub == null or hub.last_beat == null \
+			or not BeatStarter.opens_with_film(hub.last_beat, hub.last_request):
+		return false
+	return not _talking()
+
+
+func _talking() -> bool:
+	var conversation: Conversation = get_tree().get_first_node_in_group(Conversation.GROUP) \
+			as Conversation if is_inside_tree() else null
+	return conversation != null and conversation.is_active()
+
+
+func _answer_when_the_film_is_up() -> void:
+	if _film_by == 0:
+		return
+	if not _talking():
+		if Time.get_ticks_msec() < _film_by:
+			return
+		report("Restarted, but the moment's film hasn't begun.")
+	restarted()
 
 
 ## Sends what is playing, if it is not what was last sent.
@@ -189,12 +347,26 @@ func now_snapshot() -> Dictionary:
 	var sounds: Array = audio.get("sounds", [])
 	var names: PackedStringArray = PackedStringArray(sounds)
 	if not talking:
-		return LinkMessages.now("", "", 0, "", "", "", false, _clips(), music, names)
-	return LinkMessages.now(String(conversation.talking), String(conversation.section()),
+		return _with_paused(LinkMessages.now("", "", 0, "", "", "", false, _clips(), music, names))
+	return _with_paused(LinkMessages.now(String(conversation.talking), String(conversation.section()),
 			conversation.line_number(), conversation.shown_text(),
 			String(conversation.shown_speaker()), _shot,
 			conversation.is_waiting_for_player() or _waiting_cue, _clips(), music, names,
-			_scenes_around(_shot))
+			_scenes_around(_shot)))
+
+
+func _with_paused(snapshot: Dictionary) -> Dictionary:
+	snapshot["paused"] = get_tree().paused
+	return _with_edited(snapshot)
+
+
+# Names the shots whose cameras are not as their files have them.
+func _with_edited(snapshot: Dictionary) -> Dictionary:
+	if hub != null and hub.preview != null and not hub.preview.edited().is_empty():
+		snapshot["edited"] = Array(hub.preview.edited())
+	if hub != null and not hub.stale_files.is_empty():
+		snapshot["stale_files"] = Array(hub.stale_files)
+	return snapshot
 
 
 # The scene files the held shot is inside, innermost first. The editor shows it
@@ -256,6 +428,15 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	_waiting_cue = cue_name == &"wait_for"
 	if cue_name == &"shot":
 		_shot = "" if args.is_empty() or args[0] == ShotCues.FREE else args[0]
+
+
+static func _find_newer(folder: String, than: int, into: PackedStringArray) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		var path: String = folder.path_join(file)
+		if file.get_extension() == "gd" and FileAccess.get_modified_time(path) > than:
+			into.append(path)
+	for inner: String in DirAccess.get_directories_at(folder):
+		_find_newer(folder.path_join(inner), than, into)
 
 
 ## Collects errors and warnings from any thread, for the main thread to send.

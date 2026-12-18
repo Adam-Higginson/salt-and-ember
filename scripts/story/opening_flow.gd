@@ -95,9 +95,7 @@ static func default_beats() -> Array[FlowBeat]:
 	home.prepare = func(root: Node) -> void:
 		var waters: HomeWaters = root as HomeWaters
 		waters.title.enabled = true
-		if waters.walk != null:
-			waters.walk.first_watch = true
-			waters.walk.view_talk = HomeWalk.OPENING_FILM
+		waters.open_on_the_film()
 		# The flow hands over from here, not "To be continued".
 		if waters.ending != null:
 			waters.ending.visible = false
@@ -180,6 +178,11 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 
 
 func _request(path: String, index: int, count: int) -> PackedScene:
+	# A worker thread finishes when the disk lets it, so the loading screen
+	# would last a different number of frames each run (#599).
+	if Seeding.is_on():
+		await get_tree().process_frame
+		return load(path) as PackedScene
 	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
 		return null
 	_pending = path

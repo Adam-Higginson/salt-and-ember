@@ -43,6 +43,10 @@ signal skip_ended
 ## Emitted by [method replay] once the old run has stopped, before the new one
 ## starts at the section [param from].
 signal replaying(tree_id: StringName, from: StringName)
+## The talk was put away without counting: a preview ending, or a talk about
+## to be started over. Whatever tidies up after [signal ended] tidies up after
+## this too; nothing that moves the story should.
+signal set_aside(tree_id: StringName)
 
 ## The group this node joins, so it can be found.
 const GROUP: StringName = &"conversation"
@@ -50,6 +54,14 @@ const GROUP: StringName = &"conversation"
 const SKIP_ACTION: StringName = &"skip_cutscene"
 ## How long it's held before the cutscene skips, in seconds.
 const SKIP_HOLD_SECONDS: float = 1.0
+## The cues a preview passes on: the ones that only show something. Those that
+## give, pay, start a quest or travel are left out, and so is any new one
+## until it's added here.
+const PREVIEW_CUES: Array[StringName] = [&"shot", &"look", &"place", &"face", &"hide",
+		&"show", &"home", &"go", &"walk", &"send", &"anim", &"mood", &"gaze", &"blink",
+		&"watch", &"play", &"start", &"queue", &"say", &"say_in", &"sound", &"muffle",
+		&"hush", &"lightning", &"rain", &"fade", &"title", &"evening", &"stage", &"wait",
+		&"sync", &"grave", &"leaping_fish"]
 
 ## Where the words are shown. Set by the HUD; without one the conversation
 ## still runs (tests do this).
@@ -77,6 +89,14 @@ var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
 var _cutscene: bool = false
 var _skipping: bool = false
+# The section a fast-forward stops at (see rewind_to), or nothing: a player's
+# skip runs to the end.
+var _stop_skip_at: StringName = &""
+# The story as it was when the cutscene under way began, for rewind_to.
+var _flags_at_start: Dictionary = {}
+var _rewinding: bool = false
+var _rewound: bool = false
+var _replaying: bool = false
 ## How long the skip button has been held, in seconds.
 var _skip_held: float = 0.0
 ## The holds that are open, and which node asked for each (its instance id,
@@ -96,6 +116,19 @@ var _aside: bool = false
 var _aside_text: String = ""
 var _aside_speaker: StringName = &""
 var _last_was_cutscene: bool = false
+# The last film, for jumping about in it: a previewed talk leaves it be.
+var _film: DialogueTree = null
+var _film_player: Player3D = null
+var _film_speaker: Crewmate = null
+## The cues the last preview held back, as written.
+var skipped_cues: PackedStringArray = PackedStringArray()
+# The flags a preview reads and writes; null when the talk is for real.
+var _preview: DialogueState = null
+var _dropping: bool = false
+# The copy the last talk ran on, if it was a preview: kept after it ends.
+var _last_preview: DialogueState = null
+# The flags the last talk (not a film) began with, to show it again from.
+var _talk_flags: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -106,8 +139,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_runner.line_shown.connect(_on_line_shown)
 	_runner.choices_shown.connect(_on_choices_shown)
-	_runner.cue.connect(func(cue_name: StringName, args: PackedStringArray) -> void:
-		cue.emit(cue_name, args))
+	_runner.cue.connect(_on_cue)
 	_runner.finished.connect(_on_finished)
 
 
@@ -311,6 +343,71 @@ func is_holding(id: int) -> bool:
 	return _holds.has(id)
 
 
+## Shows [param tree] from [param from] without it counting: the script reads
+## and writes [param state] (a [method DialogueState.copy]), only the cues in
+## [constant PREVIEW_CUES] are passed on, and it ends with [signal set_aside],
+## never [signal ended]. Takes over from another preview; returns false while a
+## film or a real talk is under way.
+func preview(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: StringName,
+		state: DialogueState) -> bool:
+	if _active and _preview == null:
+		return false
+	drop()
+	return _start(tree, player, speaker, from, false, state)
+
+
+## Whether what's under way is a preview (see [method preview]).
+func is_preview() -> bool:
+	return _preview != null
+
+
+## Whether the last talk to start was a preview, over or not.
+func was_preview() -> bool:
+	return _last_preview != null
+
+
+## The last talk or film to start, or "" before any has.
+func last_talk() -> StringName:
+	return _last_tree.id if _last_tree != null else &""
+
+
+## The flags the last preview has set differently from how it found them:
+## what the talk would have done had it counted.
+func preview_sets() -> Dictionary:
+	var sets: Dictionary = {}
+	if _last_preview == null:
+		return sets
+	var now: Dictionary = _last_preview.to_dict()
+	for name: String in now:
+		if now[name] != _talk_flags.get(name, 0):
+			sets[name] = now[name]
+	for name: String in _talk_flags:
+		if not now.has(name):
+			sets[name] = 0
+	return sets
+
+
+## Ends what's under way without it counting as heard (see [signal set_aside]).
+func drop() -> void:
+	_dropping = true
+	_runner.stop()
+	_dropping = false
+
+
+## Whether the script is waiting for something to finish before going on.
+func is_held() -> bool:
+	return _active and _runner.is_held()
+
+
+## The replies on offer, or none while a line is up.
+func choice_texts() -> PackedStringArray:
+	var texts: PackedStringArray = PackedStringArray()
+	if _active and _runner.is_choosing():
+		for choice: DialogueStep in _runner.choices:
+			texts.append(choice.text)
+	return texts
+
+
 ## What the Interact button does while talking: shows the rest of a line
 ## that's still typing, picks the choice the cursor is on, or moves on.
 func press() -> void:
@@ -402,6 +499,49 @@ func skip() -> void:
 		_runner.advance()
 
 
+## Whether the cutscene under way was put here by [method rewind_to], so what a
+## player's skip eases back in should simply be there.
+func was_rewound() -> bool:
+	return _rewound
+
+
+## The story flags as they were when the last cutscene began.
+func flags_at_start() -> Dictionary:
+	return _flags_at_start.duplicate()
+
+
+## The last cutscene's script, read afresh, or null if none has played or its
+## player has gone.
+func last_film() -> DialogueTree:
+	if _film == null or not is_instance_valid(_film_player):
+		return null
+	var fresh: DialogueTree = DialogueLibrary.reread(_film.id)
+	return fresh if fresh != null else _film
+
+
+## Puts the last cutscene at [param section] without reloading anything (#602):
+## the story goes back to how it was when the film began, the script runs from
+## its start with everything instant, and from the section it plays as usual.
+## Returns false, changing nothing, if there's no film or no such section.
+func rewind_to(section: StringName) -> bool:
+	var tree: DialogueTree = last_film()
+	if tree == null or not tree.has_section(section):
+		return false
+	var speaker: Crewmate = _film_speaker if is_instance_valid(_film_speaker) else null
+	stop()
+	var put_back: Callable = func() -> void:
+		Game.dialogue.reset()
+		Game.dialogue.restore(_flags_at_start)
+	Game.quests.quietly(put_back)
+	_rewinding = true
+	var started_again: bool = _start(tree, _film_player, speaker, DialogueTree.START, true)
+	_rewinding = false
+	if started_again and _runner.section() != section:
+		_stop_skip_at = section
+		skip()
+	return started_again
+
+
 ## Starts the last conversation or cutscene again from the section it had
 ## reached (or the one it began at, if it's over), reading its file afresh
 ## first. For tuning a scene while the game runs: edit the file, save,
@@ -418,13 +558,37 @@ func replay() -> bool:
 	if not tree.has_section(from):
 		from = DialogueTree.START
 	var speaker: Crewmate = _last_speaker if is_instance_valid(_last_speaker) else null
+	if not _last_was_cutscene:
+		return _replay_talk(tree, speaker, from)
 	stop()
 	replaying.emit(tree.id, from)
-	return _start(tree, _last_player, speaker, from, _last_was_cutscene)
+	_replaying = true
+	var started_again: bool = _start(tree, _last_player, speaker, from, true)
+	_replaying = false
+	return started_again
+
+
+# A talk under way for real starts over, and still counts, once. One that's
+# over is looked at again on a copy of the flags it began with, and nothing
+# comes of it.
+func _replay_talk(tree: DialogueTree, speaker: Crewmate, from: StringName) -> bool:
+	var real: bool = _active and _preview == null
+	var began: Dictionary = _talk_flags
+	var state: DialogueState = null
+	if not real:
+		state = Game.dialogue.copy()
+		state.restore(began)
+	drop()
+	replaying.emit(tree.id, from)
+	_replaying = true
+	var started_again: bool = _start(tree, _last_player, speaker, from, false, state)
+	_replaying = false
+	_talk_flags = began
+	return started_again
 
 
 func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: StringName,
-		cutscene: bool) -> bool:
+		cutscene: bool, state: DialogueState = null) -> bool:
 	if _active or tree == null or not tree.has_section(from):
 		return false
 	_active = true
@@ -441,17 +605,35 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	_last_player = player
 	_last_speaker = speaker
 	_last_was_cutscene = cutscene
+	if state == null:
+		_film = tree if cutscene else null
+		_film_player = player
+		_film_speaker = speaker
+	_preview = state
+	_last_preview = state
+	skipped_cues.clear()
+	var reads: DialogueState = state if state != null else Game.dialogue
+	if not cutscene:
+		_talk_flags = reads.to_dict()
+	_stop_skip_at = &""
+	_rewound = _rewinding
+	# A replay or a rewind starts a film already under way: how it found the
+	# story and the drifting scenery stands.
+	if cutscene and not _rewinding and not _replaying:
+		_flags_at_start = Game.dialogue.to_dict()
+		get_tree().call_group(FarShip.DRIFTING, &"note_film_start")
 	if is_instance_valid(player):
 		player.controls_enabled = false
 		if is_instance_valid(speaker):
 			player.face_towards(speaker.global_position)
 			speaker.face_towards(player.global_position)
 	started.emit(_tree_id)
-	_runner.start(tree, Game.dialogue, from)
+	_runner.start(tree, reads, from)
 	return true
 
 
 func _on_line_shown(line: DialogueStep) -> void:
+	_end_skip_on_arrival()
 	# Skipping: nobody's reading, so go straight on.
 	if _skipping:
 		_runner.advance()
@@ -465,6 +647,8 @@ func _on_line_shown(line: DialogueStep) -> void:
 
 func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 	_selected = 0
+	# A section that is only a choice is arrived at here, before it is answered.
+	_end_skip_on_arrival()
 	if _skipping and choices.size() == 1:
 		# One answer isn't a choice (your silent replies on waking, #184):
 		# it's made for you, and the skip goes on.
@@ -484,6 +668,23 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 	box.show_choices(options, hero())
 
 
+func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
+	_end_skip_on_arrival()
+	if _preview != null and not PREVIEW_CUES.has(cue_name):
+		skipped_cues.append(("%s %s" % [cue_name, " ".join(args)]).strip_edges())
+		return
+	cue.emit(cue_name, args)
+
+
+# A fast-forward to a section (see rewind_to) ends as the script gets there,
+# before anything is done or said.
+func _end_skip_on_arrival() -> void:
+	if _skipping and _stop_skip_at != &"" and _runner.section() == _stop_skip_at:
+		_stop_skip_at = &""
+		_skipping = false
+		skip_ended.emit()
+
+
 func _on_finished() -> void:
 	if not _active:
 		return
@@ -501,11 +702,18 @@ func _on_finished() -> void:
 		_player.controls_enabled = true
 	if is_instance_valid(_speaker):
 		_speaker.rest()
-	# And which parts were heard, so a quest can wait for one: talked.heron.news.
-	for heard: StringName in _runner.visited_sections():
-		Game.dialogue.add(StringName("talked.%s.%s" % [_tree_id, heard]))
-	# So scripts can tell a first meeting from a fifth: talked.heron.
-	Game.dialogue.add(StringName("talked.%s" % _tree_id))
+	var was_preview: bool = _preview != null
+	var counts: bool = not was_preview and not _dropping
+	_preview = null
+	if counts:
+		# And which parts were heard, so a quest can wait for one: talked.heron.news.
+		for heard: StringName in _runner.visited_sections():
+			Game.dialogue.add(StringName("talked.%s.%s" % [_tree_id, heard]))
+		# So scripts can tell a first meeting from a fifth: talked.heron.
+		Game.dialogue.add(StringName("talked.%s" % _tree_id))
 	_player = null
 	_speaker = null
-	ended.emit(_tree_id)
+	if counts:
+		ended.emit(_tree_id)
+	else:
+		set_aside.emit(_tree_id)

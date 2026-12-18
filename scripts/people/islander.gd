@@ -76,8 +76,7 @@ func _ready() -> void:
 	if crewmate == null:
 		crewmate = get_parent() as Crewmate
 	if rng == null:
-		rng = RandomNumberGenerator.new()
-		rng.randomize()
+		rng = Seeding.new_rng(self, &"islander")
 	_dye_coat()
 	_home_spot = crewmate.global_transform if home == null else home.global_transform
 	if walker != null:

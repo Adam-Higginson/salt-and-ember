@@ -45,6 +45,8 @@ const OPENING_FILM: StringName = &"opening_cinematic"
 ## The film's section that rings the bell tower: the evening stroke under shot
 ## 10. The call to supper is Nell's voice now, not a second stroke.
 const BELL_SECTIONS: Array[StringName] = [&"evening_bell"]
+## The group a walk is in, so a film preview can wait out its hand-over.
+const GROUP: StringName = &"home_walks"
 const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 ## How far the player is from the summit mooring to count as having visited it.
 const SUMMIT_REACH: float = 4.0
@@ -157,6 +159,7 @@ var _lantern_sent: bool = false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	for problem: String in gate_problems():
 		push_error("HomeWalk: " + problem)
 	walks = walk_after_title and title != null and title.enabled
@@ -322,6 +325,18 @@ func _never_before_boarding(stage: QuestStage) -> bool:
 ## Whether the held view over your shoulder is up (you can't move yet).
 func is_holding() -> bool:
 	return _holding
+
+
+## Whether [param film] was this walk's own and has ended, the game gone on from
+## it: the held view is down, and putting the film back wouldn't raise it.
+func has_moved_on_from(film: StringName) -> bool:
+	return view_talk == film and not _holding
+
+
+## Whether the camera and the controls are about to be handed to the player, or
+## are being: the view still held with no film to hold it, or swinging round.
+func is_handing_over() -> bool:
+	return (_holding and not is_talking()) or _blend_camera != null
 
 
 ## Whether the cutscene over the held view is still going.

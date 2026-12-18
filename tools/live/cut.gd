@@ -1,0 +1,58 @@
+extends Node
+## The game's side of [code]tools/live/cut.py[/code] (#602): plays a shot of the
+## New Game film and the cut out of it, while Godot's movie writer records it,
+## and says at which frame the cut came. Not for running by hand.
+
+## The longest a shot is waited for, in seconds of film.
+const PATIENCE: float = 180.0
+
+
+func _ready() -> void:
+	# The film replaces the current scene: this mustn't be it.
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": ""}
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	for i: int in range(0, args.size() - 1, 2):
+		options[args[i].trim_prefix("--")] = args[i + 1]
+	LivePreview.protect_saves()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene = null
+	var hub: DebugHub = get_tree().root.get_node(^"DebugTools") as DebugHub
+	hub.start_beat(BeatLibrary.find(&"new_game_film"))
+	var preview: LivePreview = LivePreview.new()
+	get_tree().root.add_child(preview)
+	var talk: Conversation = null
+	while talk == null or not talk.is_cutscene():
+		await get_tree().process_frame
+		talk = Conversation.find(preview)
+	var section: StringName = StringName(options["section"])
+	if not talk.last_film().has_section(section):
+		_fail("the film has no section '%s'" % section)
+		return
+	# Camera changes to try, one line of the live tool's camera values each.
+	if not options["camera"].is_empty():
+		for line: String in FileAccess.get_file_as_string(options["camera"]).split("\n", false):
+			var values: Dictionary = JSON.parse_string(line)
+			preview.camera(str(values.get("shot", "")), values)
+	await preview.jump(section)
+	var began: int = Engine.get_frames_drawn()
+	var waited: float = 0.0
+	while talk.is_cutscene() and talk.section() == section and waited < PATIENCE:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	# The film's last shot cuts back to play.
+	var next: StringName = talk.section() if talk.is_cutscene() else &"play"
+	if next == section:
+		_fail("'%s' never cut away" % section)
+		return
+	print("CUT %d %d %s" % [began, Engine.get_frames_drawn(), next])
+	await get_tree().create_timer(options["after"].to_float()).timeout
+	get_tree().quit()
+
+
+func _fail(why: String) -> void:
+	printerr("cut: %s" % why)
+	get_tree().quit(1)

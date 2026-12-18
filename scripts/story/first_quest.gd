@@ -59,6 +59,7 @@ var is_heading_to_helm: bool:
 	get:
 		return _heading
 
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _on_errand: bool = false
 var _at_helm: bool = false
 var _heading: bool = false
@@ -67,6 +68,7 @@ var _waited: float = 0.0
 
 
 func _ready() -> void:
+	Seeding.apply(_rng, self, &"first_quest")
 	# The conversation may be ready after us.
 	_listen.call_deferred()
 
@@ -112,7 +114,7 @@ func start_errand() -> bool:
 	_at_helm = false
 	_waited = 0.0
 	if not thirsty_lines.is_empty() and crewmate.head != null:
-		crewmate.head.say(thirsty_lines[randi() % thirsty_lines.size()])
+		crewmate.head.say(thirsty_lines[_rng.randi() % thirsty_lines.size()])
 	_run(crewmate, walker)
 	return true
 
@@ -174,7 +176,7 @@ func _drink(crewmate: Crewmate) -> void:
 	else:
 		await _stoop(crewmate)
 	if not drunk_lines.is_empty() and crewmate.head != null:
-		crewmate.head.say(drunk_lines[randi() % drunk_lines.size()])
+		crewmate.head.say(drunk_lines[_rng.randi() % drunk_lines.size()])
 
 
 # Without a drinking animation: a small stoop to the butt and back.

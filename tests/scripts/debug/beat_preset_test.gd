@@ -192,6 +192,26 @@ func test_a_chosen_beat_wins_over_the_scenes_own_preset() -> void:
 	Game.dialogue.reset()
 
 
+func test_a_scenes_own_beat_saves_to_a_copy_with_the_link_open() -> void:
+	var hub: DebugHub = (Engine.get_main_loop() as SceneTree).root.get_node("DebugTools") as DebugHub
+	var had: WorkspaceLink = hub.link
+	hub.link = auto_free(WorkspaceLink.new())
+	var root: Node = Node.new()
+	var start: StartAtBeat = StartAtBeat.new()
+	start.preset = BeatPreset.new()
+	root.add_child(start)
+	start.owner = root
+	auto_free(root)
+
+	# F6: nothing was picked, the scene's own node starts the moment.
+	(Engine.get_main_loop() as SceneTree).root.add_child(root)
+	root.free()
+	hub.link = had
+	Game.dialogue.reset()
+
+	assert_str(SaveGame.path).is_not_equal(test_save)
+
+
 func test_the_home_beats_put_the_errand_where_the_flags_say_with_no_rewards() -> void:
 	var cases: Dictionary[StringName, String] = {
 		&"home_ashore": "asked", &"home_stew": "stew"}

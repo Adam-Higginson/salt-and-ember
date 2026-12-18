@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+kind = 1
+title = "Home: the New Game film"
+order = 14
+note = "Skips the title and plays the opening film exactly as a New Game does. The one to work on the film from."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 3
+spawn = &""

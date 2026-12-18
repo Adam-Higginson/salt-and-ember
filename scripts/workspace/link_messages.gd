@@ -30,9 +30,42 @@ extends RefCounted
 ## Editor to game (the plugin sends the full name; the game's capture sees the
 ## part after the colon):
 ## - [constant REPLAY]: as F8, replay the last cutscene or conversation.
-## - [constant RESTART]: as F7, start the moment again from clean.
+## - [constant RESTART]: as F7, start the moment again from clean, the scene and
+##   what it uses read afresh from their files. Answered with [constant RESTART],
+##   once the new scene is in and its moment has started ([constant STARTED]
+##   comes just before), and once the film the scene opens with has begun, if it
+##   has one. At once if the scene couldn't be changed:
+##   [code]{restarted, refreshed, stale_files, stale_scripts}[/code].
+##   [code]restarted[/code] says only that the scene changed. [code]refreshed
+##   [/code] true says the scene and what it uses, the conversations and every
+##   loaded file changed since launch (resources, scenes, shaders, art) were read
+##   again, and no script has changed. It is false if a file failed or art isn't
+##   imported yet ([code]stale_files[/code], also listed by [constant SHOT],
+##   [constant NOW] and [constant PICTURE]) or a script has changed
+##   ([code]stale_scripts[/code], which only a new launch picks up). Project
+##   settings and text files the code reads for itself are not checked. Godot
+##   logs false errors ([code]Unknown character '#'[/code], [code]Attempted to
+##   free invalid ID[/code]) as it reads a changed shader include.
 ## - [constant START] (see [method LaunchRequest.to_dict]): start a moment.
 ## - [constant PICTURE] [code]{path}[/code]: save a picture of the game there.
+## - [constant REPLAY_SHOT] [code]{loop}[/code]: the shot playing, again.
+## - [constant JUMP_SHOT] [code]{section, loop}[/code]: another shot.
+## - [constant TRANSPORT] [code]{paused, step}[/code]: hold the film, or move it
+##   on [code]step[/code] physics ticks and hold it. Answered with [constant
+##   TRANSPORT] [code]{paused, stepped}[/code], whether or not anything changed.
+## - [constant CAMERA] [code]{shot, position, rotation, fov}[/code]: move a
+##   shot's camera while it runs (leave the values out to read them). A clip
+##   moving it goes on moving it, shifted. [code]{shot, reset}[/code] takes the
+##   changes back, [code]{reset}[/code] alone all of them, and [code]{shot,
+##   saved}[/code] says its files hold them now. The game writes no file itself.
+## The game answers a shot with [constant SHOT] [code]{section, music, ms, untimed}[/code]
+## (or [code]{section, error}[/code])
+## and a camera with [constant CAMERA] [code]{shot, position, rotation, fov,
+## node, edited, source}[/code], [code]edited[/code] being how far it is from its
+## file and [code]source[/code] what saving it would rewrite (see [method
+## ShotEdits.source]).
+## While any camera is changed, [constant SHOT], [constant NOW] and [constant
+## PICTURE] list the changed shots under [code]edited[/code].
 
 ## The capture prefix.
 const CAPTURE: String = "salt_ember"
@@ -45,6 +78,31 @@ const REPLAY: String = "salt_ember:replay"
 const RESTART: String = "salt_ember:restart"
 const START: String = "salt_ember:start"
 const PICTURE: String = "salt_ember:picture"
+## Asked: [code]{script, section, flags}[/code] shows a conversation without it
+## counting, [code]{choose}[/code] takes a reply (from 1), [code]{}[/code] goes
+## on a line. Answered, as is [constant REPLAY], with where it got to:
+## [code]{script, section, speaker, text, choices, done, preview, sets,
+## skipped_cues, changed_for_real, errors}[/code], or [code]{error}[/code].
+const TALK: String = "salt_ember:talk"
+## Editor to game, for working on a film without reloading it (#602, see
+## [LivePreview]). Replaying and jumping rewind the running scene;
+## [constant RESTART] is the one that loads it again.
+const REPLAY_SHOT: String = "salt_ember:replay_shot"
+const JUMP_SHOT: String = "salt_ember:jump_shot"
+const TRANSPORT: String = "salt_ember:transport"
+const CAMERA: String = "salt_ember:camera"
+## Both ways: find or move a prop ([code]{at}[/code], or [code]{node, by,
+## position, turn, scale, reset}[/code]); answered with what is at that spot
+## [code]{at, hits}[/code], where the node now is [code]{node, file, inside,
+## world, position, size, places, snapped, edited, was, becomes}[/code], or
+## [code]{error}[/code].
+const PROP: String = "salt_ember:prop"
+## Where something is: bounds, what is under it, the water, its reach areas.
+const MEASURE: String = "salt_ember:measure"
+## Game to editor: the game has booted and can be asked for things.
+const READY: String = "salt_ember:ready"
+## Game to editor: a shot asked for is up.
+const SHOT: String = "salt_ember:shot"
 
 ## The least time between two [constant NOW] messages, in seconds.
 const NOW_INTERVAL: float = 0.2
@@ -62,8 +120,13 @@ static func problem(text: String, kind: String = "workspace", file: String = "",
 
 
 ## The answer to a picture asked for: where it went, and "" or what went wrong.
-static func picture(path: String, error: String = "") -> Dictionary:
-	return {"path": path, "error": error}
+## A [param warning] is left out when there is nothing to warn about, so every
+## other picture answers exactly as it did before (#616).
+static func picture(path: String, error: String = "", warning: String = "") -> Dictionary:
+	var said: Dictionary = {"path": path, "error": error}
+	if not warning.is_empty():
+		said["warning"] = warning
+	return said
 
 
 ## One clip that is playing.
@@ -90,6 +153,7 @@ static func now(conversation: String, section: String, line: int, text: String,
 		"speaker": speaker,
 		"shot": shot,
 		"waiting": waiting,
+		"paused": false,
 		"clips": clips,
 		"music": music,
 		"sounds": Array(sounds),

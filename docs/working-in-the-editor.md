@@ -676,6 +676,147 @@ Watching pauses an islander’s routine. Use `@home twin` to clear the turn and 
 
 To judge a character's face before using it, run `tools/rehearsal/rehearse.sh <folder outside the repo> <character> [<character>...]` (Git Bash; the characters are the names in `data/characters/`, for example `kid_boy` or `boy_tucked`). It plays one fixed sequence on each character, under the same three lights: idle, walk, every mood, a half smile, a blink, looking left, right, up and down, the mouth shapes, and a change from smile to sad. It saves every picture, a `rehearsal_<name>.txt` saying what the face did or couldn't, and `strip_<name>.png`, all the frames in order. Add `-- --view=talk` (or `play`) for the conversation or gameplay distance, `--every=<n>` for the frames between pictures, `--steps=idle,mood_smile` for some steps only. It needs the art and a window. The older `scenes/tools/character_compare.tscn` options (`--shots`, `--faces`, `--looks` and so on) work as before.
 
+### Working on a film while it runs
+
+A film can be worked on in one running game: play a shot again, jump to another, hold and step it, and move a shot's camera, without loading anything again. There are no buttons for this yet: Claude drives it, with `tools/live/live.py`, and you watch the window. F7 and F8 work as before.
+
+Start a game and leave it running (a terminal of its own, or in the background):
+
+```powershell
+py tools/live/live.py run --sound --moment new_game_film
+```
+
+It opens the game on that moment (leave `--moment` off to start at the title) and waits to be asked. From anywhere else in the same folder:
+
+```powershell
+py tools/live/live.py ready
+```
+
+```powershell
+py tools/live/live.py send 'jump_shot {\"section\": \"together\"}'
+```
+
+```powershell
+py tools/live/live.py send quit
+```
+
+- **`send` takes one command or several** and prints each answer, waiting for it, so the next command can follow at once. It stops at the first the game refuses (exit code 1) or doesn't answer (2). PowerShell needs each `"` inside a command written `\"`, as above; Git Bash doesn't: `send 'jump_shot {"section": "together"}' 'transport {"paused": true}'`.
+- **It closes itself** after 30 minutes with no command (`--idle`).
+- **One game at a time** for a folder. Another worktree's needs its own `--port`.
+- **Before judging how anything looks, check the art is here.** `py tools/art/art.py check` answers `VISUAL WORK: ready`, `PARTLY READY` or `NOT READY`. Without the real art, people and props quietly fall back to coloured blocks, and nothing on screen says so -- a look judged there is judged on the wrong thing. `py tools/art/art.py link` brings it in from the main checkout in a couple of seconds as hardlinks: it costs almost no disc, and deleting your worktree can never harm the original.
+- **But changing a linked file DOES change the original.** A hardlink is not a copy: it is one piece of art under two names, and the other name is the main checkout's, which is backed up to the private art repo. Saving over a linked file from Godot, or from anything else, writes straight through to it. Before you change anything under `assets/third_party/`, run `py tools/art/art.py unshare <file or folder>`, which gives this worktree its own copy of just those files first. Making a *new* file there is always safe; it is changing an existing one that reaches through. `run` prints the same verdict as it starts.
+- **A picture you cannot trust says so.** `picture` answers with a `warning` when the frame is nearly all one colour or nearly black -- a camera inside a wall, or a shot that has not drawn yet. No `warning` means the frame is worth looking at.
+- **A stuck game.** `py tools/live/live.py status` lists what this folder started -- the runner, the driver and the game itself -- with the last lines of its log. `py tools/live/live.py release` stops those three and nothing else, so another session's game is never touched. Don't go hunting for Godot processes to end by hand: you will find somebody else's.
+
+The commands:
+
+```
+start {"moment": "new_game_film"}            the film as a New Game plays it, if it isn't up
+jump_shot {"section": "our_protagonist"}     straight there, music and ship with it
+jump_shot {"section": "together", "loop": true}
+replay_shot                                  the shot playing, from its start
+transport {"paused": true}                   hold it
+transport {"step": 30}                       on half a second, and hold
+camera {"shot": "twin_seat_wide", "fov": 40} move a camera; "position" and "rotation" too
+camera {"shot": "twin_seat_wide", "reset": true}   as its file has it ({"reset": true}: every shot)
+save {"shot": "twin_seat_wide"}              write that shot's camera changes into its scene file
+talk {"script": "bell_ringer"}               show a conversation (see below)
+picture {"path": "C:/tmp/shot.png"}
+measure {"node": "SideJobs/CrabPots/Pot1"}     where it is, what is under it, its reach areas
+measure {"node": "a", "to": "b"}             how far apart, and whether they overlap
+measure {"from": [37.2, 6.0, 4.4]}           what is at a place: the nearest walls and meshes
+measure {"from": [...], "ignore": "Rope"}    the same, leaving out one thing and its parts
+restart                                      load the scene afresh, from its saved files
+reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
+relaunch                                     close the game and start it again
+quit
+```
+
+- **Work from "Home: the New Game film".** The older "opening cinematic (draft)" beat stands you ashore first, and shows different ships and a stray call from your twin.
+- **What picks up a saved change**, cheapest first:
+
+  | You changed | Send |
+  |---|---|
+  | the `.dlg` (lines, `@wait`, `@sync`) | `jump_shot` or `replay_shot` |
+  | a prop's place | `prop`, then `save` (half a second a move, 1 to 4 to save) |
+  | a scene, a clip in it, a `.tres` or shader the scene uses, or a shader include | `restart` (6 to 11 seconds in the home scene) |
+  | in a script: a function (changed or new), a constant, a signal's arguments, a base script's function | `reload_scripts` with its path. It takes effect at once, on what's already there too |
+  | in a script: a new variable or starting value, or `_ready`, `_init`, `_enter_tree` | `reload_scripts`, then `restart` for objects in the scene, `relaunch` for autoloads and what they made. Until then a new variable is empty and nothing has rerun: the tool says so |
+  | a script that doesn't compile | nothing is sent, and the tool says so |
+  | a file the game finds by its name (a music track, a moment) | `restart` |
+  | art (a picture, model, sound or font) | import it (open the editor, or run Godot with `--headless --import`), then `restart` |
+  | project settings | `relaunch` |
+
+  **Read `restart`'s answer.** It comes when the film is up again, its first shot on screen, 6 to 11 seconds after you ask on the machine it was timed on, and `live.gd` sends nothing more until it has: you needn't guess a `wait`. `restarted: true` only says the scene changed. `refreshed: true` says more: the scene and what it uses, the conversations, and every other loaded file changed since launch (resources, scenes, shaders, art) were read again, and no script has changed. If it's false, `stale_files` names what couldn't be read (half-saved, missing, a broken shader, art not yet imported) and `stale_scripts` the scripts changed since launch. That includes any you have swapped in, as a swap may not reach every object: only a `relaunch` clears them.
+
+  **What was tried:** a resource (`.tres`, with what's inside it), a texture, a model, an `.ogg` and a `.wav` take their new contents even where something already holds them. A scene (`.tscn`) read this way changes only what is made from it afterwards: `restart` remakes the film's, but what an autoload made stays until `relaunch`.
+
+  **Not checked, so `refreshed: true` says nothing about them:** project settings (`restart` doesn't read them), text files the game's code reads for itself (the story registry), values code copied out of a file, a sound already playing, and a file added since launch to a folder something has already listed. Fonts, `.mp3`, clips in their own files and terrain data weren't tried. Shader errors only show in a game with a window. An import setting edited by hand in a `.import` file does nothing until you import: `restart` can't tell you've forgotten.
+
+  **Ignore these:** Godot prints `Unknown character '#'` and `Attempted to free invalid ID` as it reads a changed shader include. They are false; go by `refreshed`.
+
+  `restart` lists scripts saved since launch under `stale_scripts`, including any you have swapped in.
+
+- **A camera change is only in the running game until you `save` it.** On a camera a clip moves, the whole move shifts with it, so it goes on moving. A clip that turns a camera with a 3D rotation track can't be shifted: the turn is refused, and said so. `position` is where the camera is when the line arrives: send it while held, or before the move starts, to know what you're setting. The window's title and the answers (`edited`) name every shot that differs from its file, until you save it, reset it or `restart`.
+- **`save`** adds your changes to that shot's `transform` and `fov` lines and to the keys of the clips that move it, and touches no other line. It writes nothing, and says why, if those values are no longer the ones the game read: `restart`, then make the change again. Then `restart` to see the saved file, and check the lines with `git diff`. It won't save a clip that isn't a value track written inside a scene or resource. It reads the files back and compares them with what you were looking at, and undoes the write if they differ.
+- **To take back a change you saved,** set the old values and `save` again. That touches the same lines only, where `git checkout` of the scene would also throw away anyone else's edits in it.
+- **Close the scene in the editor before you `save`,** or answer **Reload from disk** when Godot asks. If the editor saves its old copy, your change is gone.
+- **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your save, taken just then (the output says so): from there on your own `voyage.save` isn't written. A run you only play saves as usual.
+
+**Moving a prop.** Say where it is in the picture, nudge it, look, save:
+
+```
+prop {"at": [0.62, 0.37]}                      what's there: [across, down], 0 to 1 from the top left
+prop {"node": "Island/Lamps/Lamp2", "by": [-0.8, 0, 0], "turn": 25}
+prop {"node": "Island/Lamps/Lamp2", "scale": 1.1}
+prop {"node": "Island/Lamps/Lamp2", "reset": true}
+save {"node": "Island/Lamps/Lamp2"}            writes its transform line, and nothing else
+```
+
+- `by` is in metres along the axes of whatever holds the prop, not the picture's: try a small one and look.
+- `at` names the outermost thing there (`node`) and any parts of it that move on their own (`or`). Grass, spray and anything over 15 m aren't offered.
+- **The game shows what a restart would.** A prop that's dropped to the ground (`"snapped": true`) drops again after each move. One that a clip moves, or that a script or a scene around it has placed (the rowboat), is refused and says why. A script that only moves it later can't be told: `restart` and look.
+- **A prop inside a scene used many times** moves in every copy, as it will once saved: `places` says how many, `file` which scene.
+- **Only the prop moves.** Seats, walk marks and cameras placed around it stay where they are: move a bench and whoever sits on it doesn't follow.
+- **Walk marks move the same way**, by name (`prop {"node": "CinematicMarks/cine_stand", "by": [0, 0, 1]}`): `jump_shot` then shows the staging, and `save` keeps it. `at` can't find them, as they draw nothing.
+- **Not for light or fog.** Change the file and `restart` (about 15 seconds to a picture). At dusk, as the film is, the fog is `fog_density` in `data/art/environments/home_dusk.tres` and the sun is the `Sun` node in `home_waters.tscn`.
+
+**Working on a conversation.** `talk` plays any conversation in the scene you're in, without reloading it and **without it counting**, and answers each step with the line and who says it, or the replies on offer:
+
+```
+talk {"script": "bell_ringer"}                        from the start; you're stood beside them
+talk {}                                               the next line
+talk {"choose": 2}                                    take the second reply
+talk {"script": "bell_ringer", "section": "ask"}      straight to a branch
+talk {"script": "bell_ringer", "flags": {"find_carving": 1}}   as if that had happened
+replay                                                again, after saving the .dlg
+```
+
+- **Nothing comes of it.** It runs on a copy of the story: no flag is set, no quest moves, nothing is given or paid, it isn't counted as heard, and nothing waiting for the talk to end is told. `sets` in the reply says which flags it would have set, and `skipped_cues` what it held back.
+- **`replay` of a talk that's over** shows it from the flags it began with, so a first meeting is still a first meeting. Replayed part-way through a real talk (F8), it starts over and still counts, once.
+- **A branch starts where you say**, so anything earlier lines would have set isn't set: add it under `flags`.
+- **If the real story moves anyway** (standing you somewhere can set off whatever waits there), the reply lists it under `changed_for_real`.
+- **The scene isn't put back.** People a preview walked somewhere stay there, and you stay where it stood you: `restart` when that matters.
+- **Films aren't talks.** Use `jump_shot` or `replay_shot` for those.
+- **A file with mistakes** in it is named under `errors` in the reply, with the version before playing.
+
+**Watching a cut.** A picture can't show a cut or a camera move. This records the last seconds of a shot and the start of the next, with sound, to an `.avi` you can play on repeat (about a minute):
+
+```powershell
+py tools/live/cut.py island_wide --out C:/tmp/cut.avi
+```
+
+`--before` and `--after` set the seconds either side. `--camera tries.txt` tries camera changes first, one set of `camera` values to a line. It reads your saved files each time.
+
+What a jump doesn't put back exactly:
+
+- While held, a jump runs the scene for a third of a second to take up its new poses, then holds again. So it lands that far into the shot.
+- Waves, wind, clouds, grass, hanging lanterns, birds and blinks are wherever they happen to be, as they are each time you play the game. So boats ride a different part of the swell. Someone who has walked may be at a different point of their standing loop.
+- After a jump backwards, something a later shot moved (the bell's striker, say) stays where it was left until that shot comes round again.
+- Once the film has ended and you're walking, a jump is refused: `restart` first.
+- The music, far ships and balloons are placed by adding up the script's `@wait`s and `@sync`s. That is right just after a `@sync`, and behind play after anything that holds the script without saying how long: a walk, a line waiting to be read. Past the last `@sync` (from `bench` on, in the opening film) it is behind by all of those; the jump's answer lists them under `untimed`.
+- A jump goes to the start of a section, not to a time within one.
+
 ### Music and sound
 
 Music has its own player that is always on, so it works in every scene and carries on from a cutscene into play until a cue changes it.
@@ -693,7 +834,7 @@ Music has its own player that is always on, so it works in every scene and carri
 - **Duck under dialogue:** tick **Duck Under Dialogue** on a track and it drops by **Duck Db** while words are on screen.
 - **Make a sound:** the same, in `data/audio/sounds`, choosing **SoundClip**. A scene's own `SoundCues` sound of the same name still wins there.
 - **Third-party recordings** must be written as their full `res://assets/third_party/...` path, which picking the file in the Inspector does.
-- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again. **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
+- **F8 (replay)** puts back whatever was on when that part last began, then runs its cues again (an ordinary talk that's over is replayed without counting: see "Working on a conversation"). **F7 (restart a beat)** fades the music out, and the beat's own cues start it again. A new game does the same. **Carrying on a saved voyage** doesn't: what the title asked for goes on into the day.
 - **If you hear nothing:** the checker lists a misspelt name. A third-party recording that isn't on this machine is silent without complaint.
 
 **On a Timeline**
@@ -832,11 +973,31 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own `voyage.save`, as a build does. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to `voyage.save.preview`, a copy made just then. Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration.
 
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
 - After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.
+- **Stopping a stuck live game** sends it a stop signal, so a game wedged before it can tidy up can leave its window behind; `status` lists all three process ids, so that is visible rather than silent. `release` only ever stops what this folder recorded, so a game started by hand, or by an older version of the tool, it will not touch.
+- **The art check counts files**, comparing each pack with the main checkout. It can see a pack that is missing or short, not a file that is present but wrong.
+- **A picture's `warning`** catches a frame that is blank, nearly one colour or nearly black. A frame that is merely badly composed, or half blocked by something, still looks fine to it: that judgement is yours.
+- **Linked art is shared art.** `art.py check` compares how many files each
+  pack has against the main checkout's. A file that is present but wrong, or
+  half-written, counts the same as a good one, so a green verdict means "the
+  files are all here", not "the art is right". And nothing warns you as you
+  save over a linked file: run `unshare` first, because afterwards the original
+  has already changed.
+- **`measure` answers twice, and both answers have blind spots.** `around` and
+  `loose` are cast as rays, which find only physics bodies -- the village posts,
+  eaves, bunting and pegs carry no collider, so a rope end resting on a ring
+  comes back `loose: true`. `visible` names the nearest meshes instead, but a
+  box is not a shape and a merged mesh is not its parts: a cottage arrives as
+  one piece, so it can tell you a rope's end is inside the cottage and not that
+  it is on the bracket under the eave. A particle system's box is the
+  visibility box set for culling, nowhere near where the particles are, and the
+  answer labels it `culling_box` rather than pretending otherwise. When the
+  numbers run out, take a close picture.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.

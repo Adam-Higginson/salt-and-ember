@@ -31,7 +31,7 @@ const FOOT_SLICE: float = 0.4
 
 func _ready() -> void:
 	# Deferred, so the terrain has loaded wherever it is in the tree.
-	_snap.call_deferred()
+	snap.call_deferred()
 
 
 ## Drops [param prop] onto [param terrain]: see the class description. With
@@ -187,7 +187,8 @@ static func measure(prop: Node3D, terrain: Terrain3D) -> Vector2:
 	return Vector2(bottom(prop) - ground.x, top(prop) - ground.y)
 
 
-func _snap() -> void:
+## Drops the parent onto the terrain now, as it does when the scene opens.
+func snap() -> void:
 	# The scene may be gone again by now (a moment started straight away).
 	if not is_inside_tree():
 		return
