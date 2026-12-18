@@ -257,7 +257,7 @@ In the picture: **1** what is true now (the scene, where you are, what's playing
 The same check from PowerShell, if you prefer:
 
 ```powershell
-& "C:\Godot\godot_console.exe" --headless --path . --script res://tools/story/check_problems.gd
+& "C:\Godot\godot_console.exe" --headless --path . res://tools/story/check_problems.tscn
 ```
 
 ### Put it all back

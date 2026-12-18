@@ -517,14 +517,6 @@ first_problem() {
 		lines="$(printf '%s\n' "$lines" \
 			| grep -vxE 'ERROR: Resource file not found: res:// \(expected type: [A-Za-z0-9]+\)' || true)"
 	fi
-	if [ "$step" = check ]; then
-		# The checker runs as a lone script, where autoload names don't compile: a
-		# healthy game prints exactly these.
-		names="$(tr -d '\r' < "$folder/project.godot" \
-			| sed -n '/^\[autoload\]$/,/^\[[a-z0-9_]*\]$/ s/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' \
-			| paste -sd '|' -)"
-		lines="$(printf '%s\n' "$lines" | grep -vxE "SCRIPT ERROR: Compile Error: (Identifier not found: (${names:-no autoloads})|Failed to compile depended scripts\.)|ERROR: Failed to load script \"res://tools/story/check_problems\.gd\" with error \"Compilation failed\"\." || true)"
-	fi
 	if [ "$where" = staging ]; then
 		# There is no art there, as in CI. Excused: a missing art file, and the
 		# resource that uses it failing to load because of that.
@@ -631,7 +623,7 @@ Art-changed: $changed" || die "NOT UPDATED: Git couldn't record the update. Your
 
 	run_godot staging import "$staging" "$IMPORT_TIMEOUT" --import
 	stop_if_staging_failed
-	run_godot staging check "$staging" "$CHECK_TIMEOUT" --script res://tools/story/check_problems.gd
+	run_godot staging check "$staging" "$CHECK_TIMEOUT" res://tools/story/check_problems.tscn
 	stop_if_staging_failed
 	run_godot staging start "$staging" "$START_TIMEOUT" --quit-after 300
 	stop_if_staging_failed

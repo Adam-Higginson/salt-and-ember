@@ -11,7 +11,7 @@ func _run() -> void:
 	var output: Array = []
 	var code: int = OS.execute(OS.get_executable_path(), [
 		"--headless", "--path", ProjectSettings.globalize_path("res://"),
-		"--script", "res://tools/story/check_problems.gd",
+		"res://tools/story/check_problems.tscn",
 	], output, true)
 	for text: Variant in output:
 		for line: String in str(text).split("\n"):
