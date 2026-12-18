@@ -80,6 +80,14 @@ per question on the way, `0` being the first reply) to `jump_shot`, or
 `--choices 0` to `cut.py`. Without it the refusal names the section the question
 is in, which is a different fault from a section the film never reaches at all.
 
+**Check a script parses before you spend a render on it.** One file that
+doesn't compile takes the whole dialogue system with it, and a recording of a
+game that can't talk draws frames until something stops it:
+`C:/Godot/godot_console.exe --headless --path . --check-only --script <file>`
+names the fault and the line in about fifteen seconds. `cut.py` now bounds
+Godot itself (`--patience` sets it), and prints the first script error when no
+cut comes, but the check is quicker than finding out that way.
+
 **A recording reads the lines for itself, so its pace is not the film's.**
 `cut.py` records the cut *out of* a section, and a spoken line waits to be
 read by someone. Nobody is reading in a recording, so it leaves each line up

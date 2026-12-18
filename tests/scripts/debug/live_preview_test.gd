@@ -154,6 +154,26 @@ func test_a_rewind_given_a_reply_gets_past_a_question_it_would_stop_at() -> void
 	assert_bool(_conversation.is_skipping()).is_false()
 
 
+func test_a_reply_a_rewind_did_not_use_is_not_left_lying_about_for_the_player() -> void:
+	# Given two replies and only one question on the way, the rewind uses one
+	# and the other is spare. It must not still be there when the player skips
+	# later, or their own question would be answered for them.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here.\n-> later\n"
+			+ "~ later\n- (Yes) -> done\n- (No) -> done\n~ done\nheron: Done.")
+	assert_bool(_conversation.rewind_to(&"here", PackedInt32Array([0, 1]))).is_true()
+	assert_str(String(_conversation.section())).is_equal("here")
+
+	# The player skips on from there: the spare reply must not answer 'later'.
+	_conversation.skip()
+
+	assert_str(String(_conversation.section())).is_equal("later")
+	assert_bool(_conversation.is_skipping()).is_false()
+
+
 func test_a_reply_a_rewind_was_given_is_not_given_to_a_skip_the_player_starts() -> void:
 	# The rule #602 chose stands: a question is the player's to answer, and a
 	# skip they started still stops and hands it over.

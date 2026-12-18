@@ -79,6 +79,8 @@ def main():
     parser.add_argument("--out", required=True, help="the .avi to write")
     parser.add_argument("--before", type=float, default=4.0)
     parser.add_argument("--after", type=float, default=3.0)
+    parser.add_argument("--patience", type=float, default=180.0,
+                        help="seconds of film to wait for the cut before giving up")
     parser.add_argument("--camera", default="", help="a file of camera values, one JSON a line")
     parser.add_argument("--stills", default="", help="a folder for the pictures at the cut")
     parser.add_argument("--choices", default="",
@@ -90,9 +92,17 @@ def main():
     fps = 30
     with tempfile.TemporaryDirectory() as folder:
         whole = os.path.join(folder, "whole.avi")
+        # Godot's own backstop goes BEFORE the lone "--", or it is handed to
+        # the script instead of the engine and bounds nothing. It is needed
+        # because the game's own patience is no use when the game's scripts
+        # don't compile: then nothing runs to call quit, and this sat drawing
+        # frames for forty minutes before anyone noticed.
+        backstop = int((args.patience + args.after + 20) * fps)
         command = [GODOT, "--path", project, "--write-movie", whole, "--fixed-fps", str(fps),
+                   "--quit-after", str(backstop),
                    "res://tools/live/cut.tscn", "--",
-                   "--section", args.section, "--after", str(args.after + 0.5)]
+                   "--section", args.section, "--after", str(args.after + 0.5),
+                   "--patience", str(args.patience)]
         if args.camera:
             command += ["--camera", os.path.abspath(args.camera)]
         if args.choices:

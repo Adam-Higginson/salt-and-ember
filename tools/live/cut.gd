@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": "",
-			"choices": "", "read": "2.5"}
+			"choices": "", "read": "2.5", "patience": "180"}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in range(0, args.size() - 1, 2):
 		options[args[i].trim_prefix("--")] = args[i + 1]
@@ -69,7 +69,12 @@ func _run() -> void:
 	var read: float = maxf(options["read"].to_float(), 0.0)
 	var lines: int = 0
 	var showing: float = 0.0
-	while talk.is_cutscene() and talk.section() == section and waited < PATIENCE:
+	# A real question stops the wait at once: it is the player's to answer, and
+	# sitting here until patience runs out would film minutes of nothing first.
+	var patience: float = options["patience"].to_float() if options["patience"].is_valid_float() \
+			else PATIENCE
+	while talk.is_cutscene() and talk.section() == section and waited < patience \
+			and talk.choices_waiting() <= 1:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 		# A lone reply is made for you, not chosen (conversation.gd), so a

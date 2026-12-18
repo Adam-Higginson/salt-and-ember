@@ -315,13 +315,6 @@ func choices_waiting() -> int:
 	return _runner.choices.size()
 
 
-## Whether the replies are up, waiting to be picked. Tells a question apart
-## from a line waiting to be read, which [method is_waiting_for_player] counts
-## together.
-func is_choosing() -> bool:
-	return _active and _runner.is_choosing()
-
-
 ## Whether the script is waiting for the player to press something: to read
 ## on from a line, or to pick a choice. A cue that holds it for a press
 ## ([code]@wait_for[/code]) isn't counted here.
@@ -505,6 +498,13 @@ func is_aside_up() -> bool:
 func skip() -> void:
 	if not _active or not _cutscene or _skipping or _runner.is_choosing():
 		return
+	# Replies belong to the rewind that was given them, and a rewind gets here
+	# with its section to stop at already set. A skip of the player's own takes
+	# none, even if a rewind that never arrived left some over, or it would
+	# answer a question that is theirs to answer.
+	if _stop_skip_at == &"":
+		_skip_answers = PackedInt32Array()
+		_skip_answered = 0
 	_skipping = true
 	_skip_held = 0.0
 	_aside = false
@@ -714,6 +714,10 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 func _end_skip_on_arrival() -> void:
 	if _skipping and _stop_skip_at != &"" and _runner.section() == _stop_skip_at:
 		_stop_skip_at = &""
+		# The replies were for the way here. Any the rewind did not need are
+		# spent too: they are not the player's to be answered with later.
+		_skip_answers = PackedInt32Array()
+		_skip_answered = 0
 		_skipping = false
 		skip_ended.emit()
 
