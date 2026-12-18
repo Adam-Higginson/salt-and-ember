@@ -67,6 +67,15 @@ jobs:
       - name: Test the director tools
         run: python3 tools/director/test_director.py
 
+      # The temporal review: AVIs the test builds itself, so no Godot and no recording.
+      # Pillow draws the labelled contact sheets, and is the only thing here that is not
+      # already on the runner.
+      - name: Get Pillow, for the contact sheets
+        run: python3 -m pip install --quiet "Pillow>=10"
+
+      - name: Test the footage tools
+        run: python3 tools/director/test_footage.py
+
   gdunit4:
     name: gdUnit4
     runs-on: ubuntu-latest

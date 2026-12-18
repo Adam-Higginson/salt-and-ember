@@ -19,11 +19,13 @@ import argparse
 import contextlib
 import datetime
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 import sys
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -197,6 +199,7 @@ def consult(args: argparse.Namespace, resume: str = "") -> int:
         command.insert(command.index("-s"), "--no-subagents")
 
     child = dict(os.environ, **{GUARD: "1"})
+    began = time.monotonic()
     try:
         # Say UTF-8 outright. `text=True` alone decodes these pipes with the system encoding,
         # which on this machine is CP1252: a critique full of curly quotes and em dashes then
@@ -211,6 +214,7 @@ def consult(args: argparse.Namespace, resume: str = "") -> int:
         print(f"Could not run Codex: {problem}", file=sys.stderr)
         return NO_CODEX
 
+    waited = round(time.monotonic() - began, 1)
     output = (done.stdout or "") + (done.stderr or "")
     with open(os.path.join(folder, "codex.log"), "w", encoding="utf-8") as handle:
         handle.write(output)
@@ -249,18 +253,149 @@ def consult(args: argparse.Namespace, resume: str = "") -> int:
     with contextlib.suppress(AttributeError, OSError):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+    spent = re.search(r"^tokens used\s*\n\s*([\d,]+)", output, re.M)
+    tokens = int(spent.group(1).replace(",", "")) if spent else None
+    closer = wants_closer_look(reply)
+
     with open(os.path.join(folder, "review.json"), "w", encoding="utf-8") as handle:
         json.dump({"label": args.label, "model": used or args.model,
                    "model_confirmed": confirmed, "effort": args.effort,
                    "session": session, "resumed": resume or None,
                    "images": [os.path.abspath(i) for i in args.image],
+                   "images_sent": len(args.image),
+                   "frames_sent": getattr(args, "frames_on_sheet", 0) or len(args.image),
+                   "seconds_waited": waited,
+                   "tokens_used": tokens, "asked_for_frames": closer,
                    "when": datetime.datetime.now().isoformat(timespec="seconds")},
                   handle, indent=1)
 
     print(reply.strip())
     said_by = used if confirmed else f"{args.model} (ASKED FOR, UNCONFIRMED: no model header)"
     print(f"\n-- {said_by}, session {session or 'unknown'}, packet {folder}")
+    frames = getattr(args, "frames_on_sheet", 0)
+    sent = (f"{frames} frames on {len(args.image)} image(s)" if frames
+            else f"{len(args.image)} image(s)")
+    print(f"-- {sent} sent, {waited}s" + (f", {tokens:,} tokens" if tokens else ""))
+    if closer:
+        # Surfaced, never acted on. Adam decides whether a closer look is worth the usage:
+        # a tool that kept densifying until Astra was content would be exactly the runaway
+        # loop the standing direction forbids.
+        print(f"-- Astra would like a closer look at {closer['from']}-{closer['to']}s "
+              f"at {closer['rate']}/s. It is YOUR call whether to send it:\n"
+              f"   py tools/director/sequence.py ... (see docs/director/workflow.md)")
     return OK
+
+
+def wants_closer_look(reply: str) -> dict:
+    """The frames Astra asked for, if it ended with a MORE FRAMES line. Never obeyed here."""
+    asked = re.search(r"^\s*MORE FRAMES:\s*([\d.]+)\s*-\s*([\d.]+)\s*(?:@\s*([\d.]+))?",
+                      reply, re.M | re.I)
+    if not asked:
+        return {}
+    start, end = float(asked.group(1)), float(asked.group(2))
+    if end <= start:
+        return {}
+    return {"from": start, "to": end, "rate": float(asked.group(3) or 8)}
+
+
+def camera_notes(track: str, at: list) -> str:
+    """What the camera really did, measured, beside whatever was authored for it.
+
+    MEASURED comes from the recording run itself: cut.gd writes one reading a drawn frame,
+    so a reading belongs to the picture above it and nothing is inferred. AUTHORED is only
+    ever what somebody passed in. The two are never mixed, because a scene file records
+    where a drifting camera ENDS, which reads as a still camera if you trust it.
+    """
+    if not track or not os.path.exists(track):
+        return ""
+    readings = []
+    with open(track, encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                readings.append(json.loads(line))
+    if not readings:
+        return ""
+
+    def spot(one: dict) -> tuple:
+        return tuple(float(v) for v in one["position"])
+
+    travel = 0.0
+    for before, after in zip(readings, readings[1:]):
+        travel += math.dist(spot(before), spot(after))
+    begin, end = spot(readings[0]), spot(readings[-1])
+    moved = math.dist(begin, end)
+    lines = ["MEASURED CAMERA (from the recording itself, one reading a frame):",
+             f"  starts at [{begin[0]:.3f}, {begin[1]:.3f}, {begin[2]:.3f}]",
+             f"  ends at   [{end[0]:.3f}, {end[1]:.3f}, {end[2]:.3f}]",
+             f"  net move {moved:.3f} m, path travelled {travel:.3f} m",
+             f"  fov {min(r['fov'] for r in readings):.1f} to "
+             f"{max(r['fov'] for r in readings):.1f}"]
+    if moved < 0.01 and travel < 0.05:
+        lines.append("  the camera is effectively STILL across this stretch.")
+    else:
+        lines.append("  the camera MOVES across this stretch, so judge any framing note "
+                     "against where it is at that moment, not one frame.")
+    wanted = {round(t, 2) for t in at}
+    by_second = [r for r in readings if round(r["seconds"], 2) in wanted]
+    if by_second:
+        lines.append("  at the sampled moments:")
+        for one in by_second:
+            where = spot(one)
+            lines.append(f"    {one['seconds']:6.2f}s  "
+                         f"[{where[0]:.2f}, {where[1]:.2f}, {where[2]:.2f}]  fov {one['fov']:.1f}")
+    return "\n".join(lines)
+
+
+def sequence(args: argparse.Namespace) -> int:
+    """Sample a stretch of recorded footage onto one labelled sheet and ask Astra about it."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import footage as reel                               # noqa: PLC0415 (local tool)
+
+    try:
+        clip = reel.Footage(args.footage)
+    except reel.Unreadable as trouble:
+        print(f"No footage to review: {trouble}", file=sys.stderr)
+        return NO_REPLY
+    taken = clip.sample(args.start, args.end, args.rate)
+    if not taken:
+        print(f"Nothing between those times: the clip runs {clip.seconds:.2f}s.",
+              file=sys.stderr)
+        return NO_REPLY
+
+    folder = tempfile.mkdtemp(prefix="sequence-")
+    span = f"{taken[0][1]:.2f}s to {taken[-1][1]:.2f}s"
+    sheet = os.path.join(folder, "sheet.png")
+    reel.write_sheet(clip, taken, sheet, title=f"{args.label}: {span} at {args.rate}/s")
+
+    parts = [reel.CAVEAT, "",
+             f"This is ONE contact sheet of {len(taken)} frames sampled from "
+             f"{os.path.basename(args.footage)}, covering {span} of a {clip.seconds:.2f}s "
+             f"recording, at {args.rate} frames a second. Each frame is labelled with its own "
+             f"timestamp; use those timestamps when you refer to a moment."]
+    notes = camera_notes(args.track, [t for _, t, _ in taken])
+    if notes:
+        parts += ["", notes]
+    if args.authored:
+        parts += ["", "AUTHORED CAMERA (what was asked for, not what was measured):",
+                  brief_text(args.authored).strip()]
+    parts += ["", "WHAT ADAM WANTS YOUR EYE ON:", args.ask.strip(), "",
+              "If a judgement needs a closer look in time, end your reply with one line:",
+              "  MORE FRAMES: <from>-<to> @ <frames per second>",
+              "Ask only where it would change what you say. Adam decides whether to send "
+              "them; nothing is sampled automatically."]
+    brief_at = os.path.join(folder, "brief.md")
+    with open(brief_at, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(parts) + "\n")
+
+    args.brief = brief_at
+    args.image = [sheet] + list(args.image or [])
+    args.schema = None
+    args.frames_on_sheet = len(taken) + len(args.image) - 1
+    print(f"Sending {len(taken)} frames ({span} at {args.rate}/s) on {len(args.image)} "
+          f"image(s); sheet {sheet}")
+    return consult(args, resume=args.session or "")
 
 
 def check(args: argparse.Namespace) -> int:
@@ -318,6 +453,25 @@ def main(argv: list = None) -> int:
     carry.add_argument("session", help="the session id a previous ask printed")
     shared(carry)
 
+    moving = jobs.add_parser("sequence", help="review a stretch of recorded footage")
+    moving.add_argument("--footage", required=True, help="the .avi to sample")
+    moving.add_argument("--ask", required=True, help="what Adam wants Astra's eye on")
+    moving.add_argument("--from", dest="start", type=float, default=None)
+    moving.add_argument("--to", dest="end", type=float, default=None)
+    moving.add_argument("--rate", type=float, default=2.0,
+                        help="frames a second to sample (start sparse; 2 is plenty to begin)")
+    moving.add_argument("--track", default="",
+                        help="the camera readings cut.py --track wrote for this recording")
+    moving.add_argument("--authored", default="",
+                        help="a file of the camera values that were ASKED for, if any")
+    moving.add_argument("--session", default="", help="continue an earlier consultation")
+    moving.add_argument("--image", action="append", default=[],
+                        help="a full-resolution frame to send beside the sheet")
+    moving.add_argument("--label", default="sequence")
+    moving.add_argument("--model", default=MODEL)
+    moving.add_argument("--effort", default=EFFORT, choices=["none", "low", "medium", "high"])
+    moving.add_argument("--timeout", type=int, default=TIMEOUT)
+
     listing = jobs.add_parser("sessions", help="recent consultations")
     listing.add_argument("--count", type=int, default=10)
 
@@ -328,6 +482,8 @@ def main(argv: list = None) -> int:
         return consult(args)
     if args.job == "followup":
         return consult(args, resume=args.session)
+    if args.job == "sequence":
+        return sequence(args)
     return sessions(args)
 
 
