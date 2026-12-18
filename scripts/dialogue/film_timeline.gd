@@ -40,6 +40,11 @@ var poses: Dictionary[StringName, float] = {}
 ## What has held the script for an uncounted time since the music last set the
 ## clock.
 var untimed: PackedStringArray = PackedStringArray()
+## The section whose question stopped the read, when one did. Empty when the
+## film simply never goes to the section asked for, which is a different fault.
+var stopped_at: StringName = &""
+## How many answers that question offered.
+var stopped_choices: int = 0
 
 var _music_from: float = 0.0
 
@@ -47,7 +52,12 @@ var _music_from: float = 0.0
 ## The film as it reaches [param section] of [param tree], played from its start
 ## with the story flags [param flags] (see [method DialogueState.to_dict]).
 ## Nothing in the game is touched.
-static func read(tree: DialogueTree, section: StringName, flags: Dictionary) -> FilmTimeline:
+##
+## [param answers] is which reply to give at each real question on the way, in
+## the order they come. Without them the read stops at the first one and says
+## so in [member stopped_at], because a choice can't be made for the player.
+static func read(tree: DialogueTree, section: StringName, flags: Dictionary,
+		answers: PackedInt32Array = PackedInt32Array()) -> FilmTimeline:
 	var timeline: FilmTimeline = FilmTimeline.new()
 	var state: DialogueState = DialogueState.new()
 	state.restore(flags)
@@ -58,6 +68,7 @@ static func read(tree: DialogueTree, section: StringName, flags: Dictionary) -> 
 			runner.stop()
 			return
 		timeline._pass(cue_name, args))
+	var answered: int = 0
 	if runner.start(tree, state):
 		# Lines wait to be read, so read them. As a skip does, give a lone
 		# answer; a real choice can't be made for the player, though the
@@ -68,7 +79,18 @@ static func read(tree: DialogueTree, section: StringName, flags: Dictionary) -> 
 				timeline.found = true
 				runner.stop()
 			elif runner.choices.size() > 1:
-				break
+				# A real choice can't be made for the player, so the read stops
+				# at the section that offers it unless the caller said which
+				# answer to give. An answer out of range stops it the same way,
+				# rather than quietly standing in for the one that was meant.
+				if answered >= answers.size() or answers[answered] < 0 \
+						or answers[answered] >= runner.choices.size():
+					timeline.stopped_at = runner.section()
+					timeline.stopped_choices = runner.choices.size()
+					break
+				timeline._leave_out("a reply's wait")
+				runner.choose(answers[answered])
+				answered += 1
 			elif runner.is_choosing():
 				timeline._leave_out("a reply's wait")
 				runner.choose(0)

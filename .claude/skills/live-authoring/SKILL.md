@@ -73,6 +73,13 @@ gives you an empty frame. Leave it off when you intend to look.
 moves, read the current value first and add your offset to that — do not send
 an offset and expect it to be applied.
 
+**A question stops the search unless you answer it.** To find a section the
+tool plays the film from its start, and `film_timeline.gd` stops at a choice of
+two or more: it cannot answer for the player. Pass `"choices": [0]` (one number
+per question on the way, `0` being the first reply) to `jump_shot`, or
+`--choices 0` to `cut.py`. Without it the refusal names the section the question
+is in, which is a different fault from a section the film never reaches at all.
+
 **A jumped frame is not a played frame.** Faces and eyes land differently
 after a jump. Judge framing and composition from one; judge a performance
 only from a played-through run.
@@ -226,7 +233,9 @@ its own launch, with sound. **It launches a separate game and reads the scene
 files from disk, so it will record the old framing, not your live edits.**
 Either `save` first, or hand it your experimental values with `--camera` (a
 file of camera values, one JSON a line). A recording of the wrong framing is
-worse than none: it looks like evidence.
+worse than none: it looks like evidence. It now refuses and writes nothing when
+it cannot reach the section -- it used to record whatever was on screen and name
+the wrong cut in its one-line summary.
 
 **Dressing and props.** `prop` finds a thing by where it is in the picture,
 moves it and saves it. It refuses things a script or a clip places, which is

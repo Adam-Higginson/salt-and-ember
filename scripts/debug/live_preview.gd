@@ -18,6 +18,10 @@ var link: WorkspaceLink = null
 var _loop: StringName = &""
 # The sections asked for and not yet got to, the one under way first.
 var _wanted: Array[StringName] = []
+## The answers each queued jump gives at the film's questions, if any.
+var _answers: Array[PackedInt32Array] = []
+## The answers the looping jump gives, so every loop takes the same branch.
+var _loop_answers: PackedInt32Array = PackedInt32Array()
 var _steps_left: int = 0
 var _stepped: int = 0
 var _edits: ShotEdits = ShotEdits.new()
@@ -42,7 +46,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var talk: Conversation = Conversation.find(self)
 	if talk != null and (not talk.is_cutscene() or talk.section() != _loop):
-		jump(_loop)
+		jump(_loop, _loop_answers)
 
 
 ## Sends saves to a copy of the player's own, so nothing done in this run can
@@ -78,7 +82,8 @@ func handle(message: String, said: Dictionary) -> void:
 		LinkMessages.JUMP_SHOT:
 			var wanted: StringName = StringName(str(said.get("section", "")))
 			_loop = wanted if said.get("loop", false) else &""
-			jump(wanted)
+			_loop_answers = _answers_in(said)
+			jump(wanted, _loop_answers)
 		LinkMessages.TRANSPORT:
 			var steps: int = int(str(said.get("step", 0)).to_float())
 			_steps_left = maxi(steps, 0)
@@ -159,17 +164,34 @@ func prop(said: Dictionary) -> Dictionary:
 ## Puts the last film at [param section] in the running scene, with the music
 ## and every clip still running where the film would have them. Answers with
 ## [constant LinkMessages.SHOT], with an [code]error[/code] if it couldn't.
-func jump(section: StringName) -> void:
+func jump(section: StringName, answers: PackedInt32Array = PackedInt32Array()) -> void:
 	_wanted.append(section)
+	_answers.append(answers)
 	if _wanted.size() > 1:
 		# The jump under way goes on to it.
 		return
 	while not _wanted.is_empty():
-		await _jump(_wanted[0])
+		await _jump(_wanted[0], _answers[0])
 		_wanted.pop_front()
+		_answers.pop_front()
 
 
-func _jump(section: StringName) -> void:
+## Which reply a jump gives at each question on the way, from its message.
+func _answers_in(said: Dictionary) -> PackedInt32Array:
+	var answers: PackedInt32Array = PackedInt32Array()
+	var given: Variant = said.get("choices", null)
+	if given == null:
+		return answers
+	if given is Array:
+		var list: Array = given
+		for one: Variant in list:
+			answers.append(int(str(one).to_float()))
+	else:
+		answers.append(int(str(given).to_float()))
+	return answers
+
+
+func _jump(section: StringName, answers: PackedInt32Array) -> void:
 	var talk: Conversation = Conversation.find(self)
 	# Straight after a start or a restart the film is still on its way.
 	for tick: int in FILM_WAIT_TICKS:
@@ -184,9 +206,15 @@ func _jump(section: StringName) -> void:
 	if _walks().any(func(walk: HomeWalk) -> bool: return walk.has_moved_on_from(film.id)):
 		_refuse(section, "The film ended and the game has gone on from it: restart, then jump.")
 		return
-	var timeline: FilmTimeline = FilmTimeline.read(film, section, talk.flags_at_start())
+	var timeline: FilmTimeline = FilmTimeline.read(
+			film, section, talk.flags_at_start(), answers)
 	if not timeline.found:
-		_refuse(section, "The film doesn't get to '%s'." % section)
+		if timeline.stopped_at == &"":
+			_refuse(section, "The film doesn't get to '%s'." % section)
+		else:
+			_refuse(section, ("The film stops at the question in '%s' on the way to '%s':"
+					+ " say which answer to take, 0 to %d, as choices.")
+					% [timeline.stopped_at, section, timeline.stopped_choices - 1])
 		return
 	var began: int = Time.get_ticks_usec()
 	var was_held: bool = get_tree().paused

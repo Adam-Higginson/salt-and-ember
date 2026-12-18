@@ -13,7 +13,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": ""}
+	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": "",
+			"choices": ""}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in range(0, args.size() - 1, 2):
 		options[args[i].trim_prefix("--")] = args[i + 1]
@@ -37,7 +38,19 @@ func _run() -> void:
 		for line: String in FileAccess.get_file_as_string(options["camera"]).split("\n", false):
 			var values: Dictionary = JSON.parse_string(line)
 			preview.camera(str(values.get("shot", "")), values)
-	await preview.jump(section)
+	# Which reply to give at each question on the way: the New Game film asks a
+	# real one on the bench, and nothing after it can be reached without this.
+	var answers: PackedInt32Array = PackedInt32Array()
+	for one: String in options["choices"].split(",", false):
+		answers.append(int(one.to_float()))
+	await preview.jump(section, answers)
+	# A refused jump leaves the film playing where it was, so without this the
+	# recording is of whatever happened to be on screen: a cut that looks like
+	# evidence and is of the wrong shot.
+	if not talk.is_cutscene() or talk.section() != section:
+		_fail("the film doesn't get to '%s': it is at '%s'. A question on the way needs --choices"
+				% [section, talk.section() if talk.is_cutscene() else &"play"])
+		return
 	var began: int = Engine.get_frames_drawn()
 	var waited: float = 0.0
 	while talk.is_cutscene() and talk.section() == section and waited < PATIENCE:

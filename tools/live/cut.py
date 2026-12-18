@@ -81,6 +81,8 @@ def main():
     parser.add_argument("--after", type=float, default=3.0)
     parser.add_argument("--camera", default="", help="a file of camera values, one JSON a line")
     parser.add_argument("--stills", default="", help="a folder for the pictures at the cut")
+    parser.add_argument("--choices", default="",
+                        help="which reply to give at each question on the way, e.g. 0,1")
     args = parser.parse_args()
     project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     fps = 30
@@ -91,6 +93,8 @@ def main():
                    "--section", args.section, "--after", str(args.after + 0.5)]
         if args.camera:
             command += ["--camera", os.path.abspath(args.camera)]
+        if args.choices:
+            command += ["--choices", args.choices]
         ran = subprocess.run(command, capture_output=True, text=True, errors="replace",
                              timeout=900)
         found = re.search(r"^CUT (\d+) (\d+) (\S+)", ran.stdout, re.M)
