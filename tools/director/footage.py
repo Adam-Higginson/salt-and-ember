@@ -94,12 +94,26 @@ class Footage:
             raise Unreadable(f"{os.path.basename(path)} holds no pictures")
 
     def _fps(self):
+        """The rate the video stream states, exactly.
+
+        The video stream carries it as a fraction -- 30/1 for these recordings -- while
+        avih carries whole microseconds per frame, which for 30 fps rounds to 33333 and
+        reads back as 30.0003. That is not a rounding error anyone would see on screen, but
+        it is enough to put frame 135 at 4.499955s instead of 4.5, and a frame on the edge
+        of a reviewed stretch then falls outside it. Take the fraction; keep avih as a
+        fallback for a file that somehow lacks the header.
+        """
+        for tag, at, _ in _headers(self.data):
+            if tag == b"strh" and self.data[at:at + 4] == b"vids":
+                scale, rate = struct.unpack_from("<II", self.data, at + 20)
+                if scale and rate:
+                    return rate / scale
         for tag, at, _ in _headers(self.data):
             if tag == b"avih":
                 each = struct.unpack_from("<I", self.data, at)[0]
                 if each:
                     return 1000000.0 / each
-        raise Unreadable("no avih header, so the frame rate is unknown")
+        raise Unreadable("no frame rate in the headers")
 
     def _contents(self):
         at, size = _movi(self.data)

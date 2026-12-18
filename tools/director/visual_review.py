@@ -312,7 +312,7 @@ def _swing(before: float, after: float) -> float:
     return abs((after - before + 180.0) % 360.0 - 180.0)
 
 
-def camera_notes(track: str, at: list, start: float = None, end: float = None) -> str:
+def camera_notes(track: str, frames: list) -> str:
     """What the camera really did, measured, beside whatever was authored for it.
 
     MEASURED comes from the recording run itself: cut.gd writes one reading a drawn frame,
@@ -323,6 +323,12 @@ def camera_notes(track: str, at: list, start: float = None, end: float = None) -
     Only readings inside the stretch under review count. A summary taken over the whole
     recording would describe a cut that happens minutes after the last picture sent, and
     give endpoints nobody can see.
+
+    `frames` are the frame numbers actually sent, and the match is on those numbers rather
+    than on times. Seconds are a derived quantity on both sides and the two derivations
+    need not agree to the microsecond; a frame on the very edge of the stretch would then
+    fall outside it, and the summary would quietly describe fewer pictures than were sent.
+    Frame numbers are integers that both sides got from the same recording.
 
     "Still" means the framing did not change, not that the tripod did not move: a camera
     panning or zooming in place keeps its position exactly, and calling that still is the
@@ -335,9 +341,11 @@ def camera_notes(track: str, at: list, start: float = None, end: float = None) -
         for line in handle:
             if line.strip():
                 readings.append(json.loads(line))
-    inside = [r for r in readings
-              if (start is None or r["seconds"] >= start - 1e-6)
-              and (end is None or r["seconds"] <= end + 1e-6)]
+    if frames:
+        first, last = min(frames), max(frames)
+        inside = [r for r in readings if first <= r["frame"] <= last]
+    else:
+        inside = readings
     if not inside:
         return ""
 
@@ -384,8 +392,8 @@ def camera_notes(track: str, at: list, start: float = None, end: float = None) -
     else:
         lines.append("  the camera is effectively STILL across this stretch: it does not "
                      "travel, turn or zoom.")
-    wanted = {round(t, 2) for t in at}
-    by_second = [r for r in inside if round(r["seconds"], 2) in wanted]
+    wanted = set(frames or [])
+    by_second = [r for r in inside if r["frame"] in wanted]
     if by_second:
         lines.append("  at the sampled moments:")
         for one in by_second:
@@ -425,8 +433,7 @@ def sequence(args: argparse.Namespace) -> int:
              f"{os.path.basename(args.footage)}, covering {span} of a {clip.seconds:.2f}s "
              f"recording, at {args.rate} frames a second. Each frame is labelled with its own "
              f"timestamp; use those timestamps when you refer to a moment."]
-    notes = camera_notes(args.track, [t for _, t, _ in taken],
-                         start=taken[0][1], end=taken[-1][1])
+    notes = camera_notes(args.track, [index for index, _, _ in taken])
     if notes:
         parts += ["", notes]
     if args.authored:

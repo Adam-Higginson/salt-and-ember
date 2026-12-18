@@ -226,7 +226,7 @@ class CameraTelemetry(unittest.TestCase):
         same = [{"frame": i, "seconds": i / 10, "fov": 40.0,
                  "position": [1.0, 2.0, 3.0], "rotation_degrees": [0.0, 0.0, 0.0]}
                 for i in range(10)]
-        said = visual_review.camera_notes(self._track(same), [0.0, 0.5])
+        said = visual_review.camera_notes(self._track(same), [0, 5, 9])
         self.assertIn("STILL", said)
         self.assertNotIn("MOVES", said)
 
@@ -236,7 +236,7 @@ class CameraTelemetry(unittest.TestCase):
         drift = [{"frame": i, "seconds": i / 10, "fov": 40.0,
                   "position": [1.0 + i * 0.1, 2.0, 3.0], "rotation_degrees": [0.0, 0.0, 0.0]}
                  for i in range(10)]
-        said = visual_review.camera_notes(self._track(drift), [0.0, 0.5])
+        said = visual_review.camera_notes(self._track(drift), [0, 5, 9])
         self.assertIn("MOVES", said)
         self.assertIn("path travelled 0.900 m", said)
 
@@ -244,7 +244,7 @@ class CameraTelemetry(unittest.TestCase):
         # Position alone says nothing: a tripod that never moves can swing the whole frame.
         panning = [{"frame": i, "seconds": i / 10, "fov": 40.0, "position": [1.0, 2.0, 3.0],
                     "rotation_degrees": [0.0, -40.0 + i * 2.0, 0.0]} for i in range(10)]
-        said = visual_review.camera_notes(self._track(panning), [0.0, 0.5])
+        said = visual_review.camera_notes(self._track(panning), [0, 5, 9])
         self.assertIn("MOVES", said)
         self.assertIn("it turns", said)
         self.assertNotIn("STILL", said)
@@ -252,7 +252,7 @@ class CameraTelemetry(unittest.TestCase):
     def test_a_camera_that_zooms_in_place_is_not_called_still(self):
         zooming = [{"frame": i, "seconds": i / 10, "fov": 40.0 - i, "position": [1.0, 2.0, 3.0],
                     "rotation_degrees": [0.0, 0.0, 0.0]} for i in range(10)]
-        said = visual_review.camera_notes(self._track(zooming), [0.0])
+        said = visual_review.camera_notes(self._track(zooming), [0, 9])
         self.assertIn("MOVES", said)
         self.assertIn("the fov changes", said)
 
@@ -270,28 +270,38 @@ class CameraTelemetry(unittest.TestCase):
                      "position": [0.0, 0.0, 0.0] if i < 50 else [90.0, 0.0, 0.0],
                      "rotation_degrees": [0.0, 0.0, 0.0]} for i in range(100)]
         track = self._track(with_cut)
-        early = visual_review.camera_notes(track, [0.0], start=0.0, end=2.0)
+        early = visual_review.camera_notes(track, list(range(0, 21)))
         self.assertIn("STILL", early)
         self.assertIn("0.00s to 2.00s", early)
         self.assertNotIn("90.000", early)
-        whole = visual_review.camera_notes(track, [0.0])
+        whole = visual_review.camera_notes(track, list(range(0, 100)))
         self.assertIn("MOVES", whole)
+
+    def test_a_frame_on_the_very_edge_is_not_dropped_by_rounding(self):
+        # avih stores whole microseconds, so 30 fps reads back as 30.0003 and frame 135
+        # lands on 4.499955s instead of 4.5. Matching on frame numbers sidesteps it.
+        rows = [{"frame": i, "seconds": round(i / 30.0, 4), "fov": 40.0,
+                 "position": [0.0, 0.0, 0.0] if i < 135 else [90.0, 0.0, 0.0],
+                 "rotation_degrees": [0.0, 0.0, 0.0]} for i in range(160)]
+        sampled = list(range(0, 136, 15))        # ends exactly on the cut at 135
+        said = visual_review.camera_notes(self._track(rows), sampled)
+        self.assertIn("MOVES", said)             # the cut IS in the pictures sent
+        self.assertIn("90.000", said)
 
     def test_a_range_holding_no_readings_says_nothing_at_all(self):
         one = [{"frame": 0, "seconds": 0.0, "fov": 40.0, "position": [0.0, 0.0, 0.0],
                 "rotation_degrees": [0.0, 0.0, 0.0]}]
-        self.assertEqual(visual_review.camera_notes(self._track(one), [], start=9.0, end=10.0),
-                         "")
+        self.assertEqual(visual_review.camera_notes(self._track(one), [900, 910]), "")
 
     def test_measured_readings_are_never_called_authored(self):
         one = [{"frame": 0, "seconds": 0.0, "fov": 40.0,
                 "position": [0.0, 0.0, 0.0], "rotation_degrees": [0.0, 0.0, 0.0]}]
-        said = visual_review.camera_notes(self._track(one), [0.0])
+        said = visual_review.camera_notes(self._track(one), [0])
         self.assertIn("MEASURED CAMERA", said)
         self.assertNotIn("AUTHORED", said)
 
     def test_no_telemetry_invents_none(self):
-        self.assertEqual(visual_review.camera_notes("", [0.0]), "")
+        self.assertEqual(visual_review.camera_notes("", [0]), "")
         self.assertEqual(visual_review.camera_notes(os.path.join(self.folder, "no"), []), "")
 
     def test_the_track_is_renumbered_from_the_start_of_the_trimmed_clip(self):
