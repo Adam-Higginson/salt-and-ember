@@ -162,7 +162,10 @@ set home_beacon_lit
 
 ~ together
 # Continue the same sit over the cut. The clasp follows the settling breath.
-# The shot now lives in ~ bench, so the film and this jump point cannot differ.
+# Played through, this section comes long before ~ bench, so it has to cut for
+# itself: without this the film sits on twin_arrives for thirteen seconds while
+# shared_look winds the fov of a camera nobody is looking through.
+@shot together_two_shot cut
 @start shared_look
 @sync 111.26 1.01
 # Clasp hands once, then rest. Let the heads and eyes carry the reply.
@@ -338,9 +341,12 @@ twin: Oh! Dinner. Nell said we'd help tonight. Come on.
 -> gameplay
 
 ~ seat
-# They set off for the cottage without waiting. @send doesn't hold the script,
-# so the prompt shows while they walk, as the script asks.
-@send twin home
+# They set off for the cottage without waiting, so the prompt shows while they
+# walk, as the script asks. It has to be @home: @send home looks for a
+# CrewStation, which an islander hasn't got, so it warned and left Clem
+# standing on the step. @home hands them back to their routine, whose home is
+# Spots/CottageDoor, and holds nothing.
+@home twin
 - (Stand up) -> gameplay
 
 ~ gameplay
