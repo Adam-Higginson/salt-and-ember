@@ -11,6 +11,9 @@ extends Node
 const FILM_WAIT_TICKS: int = 600
 ## How long the scene runs on a jump made while held, before it is held again.
 const HELD_JUMP_TICKS: int = 20
+## How long the rewind's skip is given to arrive before the jump counts as
+## having missed.
+const LAND_TICKS: int = 240
 
 var link: WorkspaceLink = null
 
@@ -22,6 +25,9 @@ var _wanted: Array[StringName] = []
 var _answers: Array[PackedInt32Array] = []
 ## The answers the looping jump gives, so every loop takes the same branch.
 var _loop_answers: PackedInt32Array = PackedInt32Array()
+## Why the last jump was refused, for a caller with no link to hear the answer
+## on (tools/live/cut.gd). Empty once a jump lands.
+var last_refusal: String = ""
 var _steps_left: int = 0
 var _stepped: int = 0
 var _edits: ShotEdits = ShotEdits.new()
@@ -228,7 +234,7 @@ func _jump(section: StringName, answers: PackedInt32Array) -> void:
 	# Before the film is rewound: a @sync reached with the music past its time
 	# doesn't wait.
 	_seek_music(timeline)
-	talk.rewind_to(section)
+	talk.rewind_to(section, answers)
 	# Far ships and balloons drift from when the film began. After the rewind:
 	# putting the story back moors the far ships again.
 	get_tree().call_group(FarShip.DRIFTING, &"seek_film", timeline.clock)
@@ -240,6 +246,18 @@ func _jump(section: StringName, answers: PackedInt32Array) -> void:
 		# A pose or a clip the section starts shows only once the scene has run.
 		for tick: int in HELD_JUMP_TICKS:
 			await get_tree().physics_frame
+	# The rewind gets there by skipping, which stops at a question it has no
+	# answer for. Say so, rather than answering as though the jump had landed.
+	for tick: int in LAND_TICKS:
+		if not talk.is_skipping():
+			break
+		await get_tree().physics_frame
+	if not talk.is_cutscene() or talk.section() != section:
+		_refuse(section, ("The jump to '%s' did not land: the film is at '%s'. A question"
+				+ " on the way needs its answer, as choices.")
+				% [section, talk.section() if talk.is_cutscene() else &"play"])
+		return
+	last_refusal = ""
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
 	var answer: Dictionary = {"section": String(section), "music": timeline.music_time, "ms": ms}
 	# What the music and the drift are behind real play by, if anything.
@@ -428,6 +446,7 @@ func _send(message: String, content: Dictionary) -> void:
 func _refuse(section: StringName, why: String) -> void:
 	if _loop == section:
 		_loop = &""
+	last_refusal = why
 	_report(why)
 	_send(LinkMessages.SHOT, {"section": String(section), "error": why})
 

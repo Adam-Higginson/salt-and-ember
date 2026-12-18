@@ -80,6 +80,11 @@ per question on the way, `0` being the first reply) to `jump_shot`, or
 `--choices 0` to `cut.py`. Without it the refusal names the section the question
 is in, which is a different fault from a section the film never reaches at all.
 
+**A section whose end waits on a spoken line never "cuts away".** `cut.py`
+records the cut *out of* a section, so it needs that section to end by itself.
+The film's wordless shots do; the ones with dialogue wait to be read, and the
+recorder gives up on them. Judge those from `jump_shot` and `picture` instead.
+
 **A jumped frame is not a played frame.** Faces and eyes land differently
 after a jump. Judge framing and composition from one; judge a performance
 only from a played-through run.

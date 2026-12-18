@@ -5,6 +5,8 @@ extends Node
 
 ## The longest a shot is waited for, in seconds of film.
 const PATIENCE: float = 180.0
+## How long a jump is given to land before it counts as a miss, in frames.
+const SETTLE_FRAMES: int = 60
 
 
 func _ready() -> void:
@@ -47,9 +49,16 @@ func _run() -> void:
 	# A refused jump leaves the film playing where it was, so without this the
 	# recording is of whatever happened to be on screen: a cut that looks like
 	# evidence and is of the wrong shot.
+	# The rewind lands over the next few frames, so give it a moment before
+	# calling it a miss.
+	var settle: int = 0
+	while talk.is_cutscene() and talk.section() != section and settle < SETTLE_FRAMES:
+		await get_tree().process_frame
+		settle += 1
 	if not talk.is_cutscene() or talk.section() != section:
-		_fail("the film doesn't get to '%s': it is at '%s'. A question on the way needs --choices"
-				% [section, talk.section() if talk.is_cutscene() else &"play"])
+		var at: StringName = talk.section() if talk.is_cutscene() else &"play"
+		_fail("%s The film is at '%s'." % [preview.last_refusal if not preview.last_refusal.is_empty()
+				else "The jump to '%s' did not land." % section, at])
 		return
 	var began: int = Engine.get_frames_drawn()
 	var waited: float = 0.0
