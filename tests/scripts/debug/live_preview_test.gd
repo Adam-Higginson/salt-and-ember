@@ -108,6 +108,47 @@ func test_a_replay_leaves_the_film_starting_where_it_started() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_false()
 
 
+func test_a_rewind_given_a_reply_gets_past_a_question_it_would_stop_at() -> void:
+	# A rewind reaches its section by skipping, and a skip stops at a question
+	# with more than one reply. Chapter One's bench asks one, so without this
+	# the whole last part of the opening could not be previewed.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> there\n~ here\nheron: Here.\n"
+			+ "-> end\n~ there\nheron: There.\n-> end\n~ end\nheron: Done.")
+
+	# Told nothing, the skip stops at the question and goes no further.
+	assert_bool(_conversation.rewind_to(&"end")).is_true()
+	assert_str(String(_conversation.section())).is_equal("ask")
+
+	# Told which reply to give, it answers and carries on to the section.
+	assert_bool(_conversation.rewind_to(&"end", PackedInt32Array([1]))).is_true()
+	assert_str(String(_conversation.section())).is_equal("end")
+	assert_bool(_conversation.is_skipping()).is_false()
+
+
+func test_a_reply_a_rewind_was_given_is_not_given_to_a_skip_the_player_starts() -> void:
+	# The rule #602 chose stands: a question is the player's to answer, and a
+	# skip they started still stops and hands it over.
+	_player = new_player_3d_on_floor()
+	_conversation = new_conversation(_player)
+	var _runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here.")
+	assert_bool(_conversation.rewind_to(&"here", PackedInt32Array([0]))).is_true()
+	_conversation.stop()
+
+	# A fresh film, and a skip of the player's own: it stops to be answered.
+	play_cutscene(_conversation, _player, "~ start\nheron: Well.\n-> ask\n~ ask\n"
+			+ "- (This way) -> here\n- (That way) -> here\n~ here\nheron: Here.")
+	_conversation.skip()
+
+	assert_str(String(_conversation.section())).is_equal("ask")
+	assert_bool(_conversation.is_skipping()).is_false()
+
+
 func test_rewinding_puts_the_story_back_and_plays_on_from_the_section() -> void:
 	_play_to_the_last_line()
 	assert_bool(Game.dialogue.is_set(&"home_bell_song")).is_true()
