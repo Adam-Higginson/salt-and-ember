@@ -71,6 +71,11 @@ static func build(seed_value: int, kind: Dictionary = PEBBLE) -> ArrayMesh:
 		{"scale": 1.0, "y": -bevel_down, "shade": 0.82},
 		{"scale": 1.0 + flare * 0.5, "y": -0.5, "shade": 0.55},
 		{"scale": 1.0 + flare, "y": -1.0, "shade": 0.35},
+		# A flat bottom, closed the way the dome closes the top: a ring of no
+		# width. Without it the stone is a shell open underneath, and a camera
+		# below a wall -- the seat looking up at the jetty steps, scene 1 --
+		# sees straight through the courses to the sky behind.
+		{"scale": 0.0, "y": -1.0, "shade": 0.35},
 	]
 	# Chips out of the rim: a corner of the top and bevel pulled in and down.
 	var chipped: PackedFloat32Array = PackedFloat32Array()
