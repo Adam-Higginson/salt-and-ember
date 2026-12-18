@@ -1,0 +1,74 @@
+# Production state
+
+Where directing has got to. Updated when Adam approves something, when we move on, and when
+he says to save progress. A session entering Director Mode reads this second, after
+`creative-direction.md`.
+
+**Current work:** `chapter-one` — first narrative draft, 14 December 2026, 17 scenes.
+
+**Current scene:** none chosen. Adam directs the order.
+
+**Current shot:** none.
+
+**Next intended action:** Adam decides which scene to open. Scene 1 has an outstanding
+dialogue decision waiting for him (below).
+
+Scene titles are not listed here: they are a contents page for an unpublished screenplay.
+`py tools/director/director.py scenes --work chapter-one` prints them from the private
+store.
+
+## Where the screenplay and the game stand against each other
+
+The screenplay is the intent. The game is what exists. Nothing below is a plan to make them
+match — that is Adam's to direct.
+
+| Scene | In the game |
+|---|---|
+| 1 | **Built.** The scene's shape matches; its dialogue has since been rewritten in the screenplay. See its scene record |
+| 2 | Not built as a scene. `nell.dlg`, `home_errand.dlg` and the `home_asked` flag exist |
+| 3 | Not built |
+| 4 | Not built as a scene. Cooking exists, and the `home_stew` flags |
+| 5 | Not built |
+| 6 | Not built as a scene. `vale.dlg` and `home_roll_read` exist |
+| 7 | Not built |
+| 8 | Not built as a scene. `the_break.dlg` exists |
+| 9 | Not built |
+| 10 | Not built. `lantern.dlg` and `awakening.dlg` exist |
+| 11 | Not built. `first_light.dlg` exists |
+| 12 | Not built. `home_waters.dlg` exists |
+| 13 | Not built |
+| 14 | Not built as a scene. `the_break.dlg` exists |
+| 15 | Not built as a scene. `into_the_grave.dlg` exists |
+| 16 | Not built |
+| 17 | Not built as a scene. `ship_finds_you.dlg` exists |
+
+"Not built" means no scene implementing the screenplay as written. Several have dialogue
+files and story flags from earlier work that may or may not be what the screenplay now
+wants; **none has been checked against it**. Checking one is a directing session, not a
+background task, and the entries above are from file names, not from reading each one.
+
+## What the built opening contains
+
+`opening_cinematic.dlg`: thirteen shots, about 132 seconds, cut to the piano score, then a
+short seated conversation and the hand-off to play. `py tools/director/director.py shots`
+pairs each section with its camera.
+
+Only `bench`, `wager`, `rise` and `seat` carry spoken lines. Everything before them is
+wordless.
+
+## Open questions for Adam
+
+1. **Scene 1's conversation** — rewrite it to the screenplay, keep what is built, or take
+   parts of each.
+2. **The sibling's name and gender** — the screenplay says sister; the game says twin and
+   ships a boy and a girl.
+3. **Where the spyglass hand-off belongs**, if Scene 1's conversation changes. It currently
+   starts the `home_errand` quest.
+
+## Session log
+
+Newest first. One line each.
+
+- **18 December 2026** — Director Mode built and validated on `our_protagonist`. Astra
+  consulted three times on real frames; one experimental camera tried, compared, recovered
+  in a fresh game and reset. No creative change persisted, no screenplay work begun.
