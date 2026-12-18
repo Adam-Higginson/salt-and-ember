@@ -64,10 +64,11 @@ class StandInCodex:
 
     def __init__(self, reply="It reads well.", header=HEADER, returncode=0):
         self.reply, self.header, self.returncode = reply, header, returncode
-        self.command, self.stdin, self.env = None, None, None
+        self.command, self.stdin, self.env, self.kept = None, None, None, {}
 
     def __call__(self, command, **kept):
         self.command, self.stdin, self.env = command, kept.get("input"), kept.get("env")
+        self.kept = kept
         if self.reply is not None:
             where = command[command.index("-o") + 1]
             with open(where, "w", encoding="utf-8") as handle:
@@ -123,6 +124,15 @@ class ConsultationIsSafe(unittest.TestCase):
         self.assertEqual(code, visual_review.WRONG_MODEL)
         self.assertIn("gpt-6-luna", said)
 
+    def test_the_pipes_are_read_as_utf_8_whatever_the_machine_prefers(self):
+        # text=True alone decodes with the system encoding. On CP1252 a critique's curly
+        # quotes and em dashes come back mangled, or raise and lose a consultation that
+        # actually worked.
+        stand_in = StandInCodex()
+        with tempfile.TemporaryDirectory() as tmp:
+            ask(stand_in, tmp=tmp)
+        self.assertEqual(stand_in.kept.get("encoding"), "utf-8")
+
     def test_a_sandbox_that_is_not_read_only_is_refused(self):
         stand_in = StandInCodex(header="model: gpt-6.3-astra\nsandbox: danger-full-access\n")
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,6 +185,29 @@ class FailureIsNotAnAnswer(unittest.TestCase):
             code, said = ask(stand_in, tmp=tmp)
         self.assertEqual(code, visual_review.NO_REPLY)
         self.assertIn("wrote no reply", said)
+
+    def test_a_second_consultation_cannot_print_the_first_ones_critique(self):
+        # Two consultations in the same second, under the same label, once shared a packet
+        # folder: the second found the first's reply.txt and printed it as its own answer.
+        frozen = "20261218-221023"
+        with tempfile.TemporaryDirectory() as tmp:
+            stamp = mock.Mock()
+            stamp.strftime.return_value = frozen
+            stamp.isoformat.return_value = "2026-12-18T22:10:23"
+            with mock.patch.object(visual_review.datetime, "datetime") as clock:
+                clock.now.return_value = stamp
+                first = StandInCodex(reply="The first critique.")
+                code, _ = ask(first, tmp=tmp)
+                self.assertEqual(code, visual_review.OK)
+                second = StandInCodex(reply=None)       # answers, but writes nothing
+                code, said = ask(second, tmp=tmp)
+        self.assertEqual(code, visual_review.NO_REPLY)
+        self.assertNotIn("The first critique.", said)
+
+    def test_each_consultation_gets_a_folder_of_its_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(visual_review, "REVIEWS", tmp):
+                self.assertNotEqual(visual_review.packet("same"), visual_review.packet("same"))
 
     def test_a_timeout_says_so_and_keeps_nothing(self):
         def times_out(command, **kept):

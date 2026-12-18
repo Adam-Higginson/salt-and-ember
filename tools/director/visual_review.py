@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import sys
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -111,6 +112,7 @@ def known_models() -> list:
 def login(codex: str) -> str:
     try:
         done = subprocess.run([codex, "login", "status"], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace",
                               timeout=60, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as problem:
         return f"could not ask ({problem})"
@@ -130,11 +132,16 @@ def session_of(output: str) -> str:
 
 
 def packet(label: str) -> str:
+    """A folder of this consultation's own, created atomically.
+
+    Never reuse one. Two consultations a second apart under the same label would otherwise
+    share a folder, and the second could find the first's `reply.txt` still sitting there and
+    print last time's critique as if it were this time's answer.
+    """
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     safe = re.sub(r"[^a-z0-9_-]+", "-", label.lower()).strip("-") or "review"
-    folder = os.path.join(REVIEWS, f"{stamp}-{safe}")
-    os.makedirs(folder, exist_ok=True)
-    return folder
+    os.makedirs(REVIEWS, exist_ok=True)
+    return tempfile.mkdtemp(prefix=f"{stamp}-{safe}-", dir=REVIEWS)
 
 
 def brief_text(path: str) -> str:
@@ -191,7 +198,11 @@ def consult(args: argparse.Namespace, resume: str = "") -> int:
 
     child = dict(os.environ, **{GUARD: "1"})
     try:
+        # Say UTF-8 outright. `text=True` alone decodes these pipes with the system encoding,
+        # which on this machine is CP1252: a critique full of curly quotes and em dashes then
+        # comes back mangled, or raises and throws away a consultation that actually worked.
         done = subprocess.run(command, input=brief, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace",
                               timeout=args.timeout, env=child)
     except subprocess.TimeoutExpired:
         print(f"Astra did not answer within {args.timeout}s. Nothing was written.", file=sys.stderr)
