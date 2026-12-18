@@ -31,7 +31,7 @@ ANSWERS = {
     "start": "started", "restart": "restart", "replay": "talk", "talk": "talk",
     "replay_shot": "shot", "jump_shot": "shot", "transport": "transport",
     "camera": "camera", "prop": "prop", "picture": "picture",
-    "measure": "measure",
+    "measure": "measure", "sightline": "sightline",
 }
 # Those live.gd acts on itself.
 OWN = ("save", "reload_scripts", "relaunch")

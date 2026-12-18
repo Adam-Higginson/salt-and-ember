@@ -190,6 +190,22 @@ knowing: the game is gone but the lock is still held.
 
 ## By what you are doing
 
+**Can she actually be seen?** A shot whose subject is behind a wall is no
+shot, and a still is a poor judge: a figure half hidden reads as "there" to
+whoever placed her and as nothing to a player. `sightline {"from": [x, y, z],
+"at": [x, y, z]}` answers how much of someone standing there a viewer sees --
+four heights, ankle to head -- and names what stopped the lowest that didn't.
+`from` can be `{"shot": "hill_call"}` instead, or left out for the camera now
+looking. Feet are put on the ground, so the height you give is only a hint.
+`{"around": [x, y, z], "span": 4, "step": 0.5}` sweeps a square of ground and
+answers worst spot first, so the ones worth standing on are at the end.
+
+**Ask it about a body, never about a point.** One ray to a head passes in
+exactly the case that looks wrong: a retaining wall can hide everything but
+her hair and let that ray through. Scene 1 lost an hour to a hand-rolled probe
+that did this and reported CLEAR about a spot where Nell was a sliver of red;
+the same spot scores 1 of 4 here. Three of four is a figure. One is nothing.
+
 **Where something sits.** Don't reason about coordinates from a scene file or
 from a picture: ask. `measure {"node": "SideJobs/CrabPots/Pot1"}` gives its
 world position, the box its *visible* parts fill (which is often nowhere near
