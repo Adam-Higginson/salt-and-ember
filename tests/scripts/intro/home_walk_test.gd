@@ -417,12 +417,6 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 	await physics_ticks(_runner, 2)
 	_walk.conversation.skip()
 	await physics_ticks(_runner, 8)
-	# Three sails waits for word of the flag now (home_sail.tres), and nothing
-	# in the opening gives it to you: it arrives in scene 5. Set it here, where
-	# the old route started the quest, so the rest of the watch runs as before.
-	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
-	Game.dialogue.set_flag(&"home_blue_flag")
-	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 	await physics_ticks(_runner, 120)
 	assert_bool(near.is_processing()).is_true()
 	assert_bool(far.is_processing()).is_false()

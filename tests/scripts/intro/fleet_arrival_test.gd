@@ -12,9 +12,6 @@ func test_any_two_different_households_can_prepare_for_the_fleet() -> void:
 			var state: DialogueState = DialogueState.new()
 			var book: QuestBook = QuestBook.load_default(state)
 			book.start(&"home_errand")
-			# Word of the flag is what opens Three sails now (home_sail.tres);
-			# it reaches you in scene 5, before any of this.
-			state.set_flag(&"home_blue_flag")
 			_talk(state, &"nell")
 			assert_bool(book.is_done(&"home_sail")).is_false()
 			state.set_flag(&"find_hideout_spyglass")

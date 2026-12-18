@@ -24,5 +24,5 @@ id = &"home_sail"
 title = "Three sails"
 journal = "Nell read the letter aloud. They're taking names for the crossing."
 priority = 25
-starts_when = "home_blue_flag"
+starts_when = "quest.home_errand.started"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_watch"), SubResource("Stage_notice")])
