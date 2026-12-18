@@ -69,6 +69,10 @@ wordless.
 
 Newest first. One line each.
 
+- **18 December 2026** — Temporal review added: record a beat, sample it onto one labelled
+  sheet, densify only where it matters. Proved on the bench `rise`, where a sparse sample
+  made the invitation look weaker than it is. Astra cannot see video and cannot hear; both
+  were tested. Per-frame character and ground-contact telemetry deferred to its own task.
 - **18 December 2026** — Director Mode built and validated on `our_protagonist`. Astra
   consulted three times on real frames; one experimental camera tried, compared, recovered
   in a fresh game and reset. No creative change persisted, no screenplay work begun.

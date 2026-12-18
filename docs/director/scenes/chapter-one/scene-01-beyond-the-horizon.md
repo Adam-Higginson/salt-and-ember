@@ -99,3 +99,31 @@ compromise if one were wanted at all.
 **Unresolved:** whether the protagonist being fifth in the eye path is a fault at all. It
 is a montage about a world, and the person in it may be meant to be discovered rather than
 announced. Astra's own closing position was that Adam's instinct is "entirely defensible".
+
+## The bench beat (`rise`), reviewed as a sequence
+
+**Not a decision.** Adam has not directed this beat yet; these are notes from proving the
+temporal review, kept because they are about the shot he is about to work on.
+
+The beat is `@anim twin Sitting_Exit`, then `@walk twin cine_step_out`: the twin finishes
+the ship-counting exchange, stands, walks a few steps uphill and turns back to invite the
+player, who is then offered "(Stand up)". Recorded whole it runs 6.47 s. The camera is
+**measured still** across all of it — one reading a frame, net movement under a centimetre
+— so this beat is carried entirely by the performance.
+
+Astra, at two frames a second, read the stand as clear and well-weighted, the departure as
+legible, and the invitation as the weak link: the twin turns back almost square-on to
+camera, so the intent is hard to read. It asked for a three-quarter turn and a beckoning
+gesture.
+
+At eight frames a second over 2.8–4.6 s it **withdrew half of that**. The turn-back resolves
+at 3.43 s and holds; the gesture already says *I am waiting for you*. Its revised note was
+much smaller: a slight inclination of the head towards the player, in place of a beckon.
+
+**The lesson is about the method, not the shot.** A sparse sample made a performance look
+worse than it is, because the legible frame fell between samples. Start sparse to find where
+to look, then densify before believing anything.
+
+**Open for Adam:** whether the invitation needs anything at all, and whether this beat
+survives in its present form once Scene 1's conversation is settled — it is the same
+exchange the screenplay rewrites.
