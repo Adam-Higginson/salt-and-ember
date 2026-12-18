@@ -438,13 +438,16 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 		assert_str(String(stage.hint_target)).is_equal("twin")
 	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
 	assert_bool(twin.directed).is_false()
-	# A skip hands over facing the cottage path, and the twin has not risen
-	# yet, so they are a stride behind you rather than in shot. Before the
-	# Last Light route they were in frame, because the return glide used a
-	# fixed uphill vector instead of the way they leave.
-	assert_float(twin.global_position.distance_to(_walk.player.global_position)) \
-			.is_less(2.5)
+	# A skip hands over with them off the bench and out of shot, and with their
+	# routine back in charge of them (asserted above): the walk to the cottage
+	# is the routine's to make from here, not the film's.
+	#
+	# This used to ask that they were within a stride of you. That held only
+	# because @send twin home did nothing at all -- walking "home" wants a
+	# CrewStation and an islander hasn't got one -- so the twin never moved.
+	# Where exactly a skip leaves them is staging, so it isn't a rule here.
 	assert_bool(camera.is_position_in_frustum(twin.head.global_position)).is_false()
+	assert_vector(twin.global_position).is_not_equal(_walk.film_seat.global_position)
 	# Forward follows the twin now: from the seat towards the cottage path,
 	# the way they have just gone (HomeWalk._film_look_direction). It used to
 	# be a fixed uphill vector that pointed away from them.
