@@ -1,0 +1,324 @@
+"""Asks Codex (Astra) to look at real game frames and say what it thinks.
+
+    py tools/director/visual_review.py check
+    py tools/director/visual_review.py ask --brief brief.md --image before.png --label our_protagonist
+    py tools/director/visual_review.py followup <session-id> --brief question.md --image after.png
+    py tools/director/visual_review.py sessions
+
+`check` costs nothing: it resolves the Codex binary, reports the login and says whether the model
+is one this machine knows about. `ask` starts a consultation and prints Astra's reply; `followup`
+continues that same conversation, so it still remembers the frames it has already seen.
+
+Astra runs READ-ONLY and without Adam's own Codex config, which otherwise grants full disk access
+and loads the Meshy MCP server (real money). Nothing here can write to the repo.
+
+Exit codes: 0 said something, 3 Codex unavailable, 4 no reply written, 5 timed out,
+6 answered as the wrong model, 7 called from inside a review, 8 Codex failed.
+"""
+import argparse
+import contextlib
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+REVIEWS = os.path.join(PROJECT, "reports", "director", "reviews")
+
+# Astra. Pinned on purpose: a quietly substituted model is a quietly different critic.
+MODEL = "gpt-6.3-astra"
+EFFORT = "medium"
+TIMEOUT = 300
+
+# Set in the child's environment, so a review cannot start a review.
+GUARD = "SALT_EMBER_VISUAL_REVIEW"
+
+OK, NO_CODEX, NO_REPLY, TIMED_OUT, WRONG_MODEL, RECURSION, FAILED = 0, 3, 4, 5, 6, 7, 8
+
+
+class Unavailable(Exception):
+    """Codex cannot be reached, with a line saying what to do about it."""
+
+
+def codex_home() -> str:
+    return os.environ.get("CODEX_HOME", os.path.join(os.path.expanduser("~"), ".codex"))
+
+
+def find_codex() -> str:
+    """The Codex binary: the override, then the path its own config records, then the PATH.
+
+    The Store app's folder carries its version (it moved in a day), and WindowsApps cannot be
+    listed, so the config is the only reliable record of where it is.
+    """
+    override = os.environ.get("SALT_EMBER_CODEX_EXE")
+    if override:
+        if os.path.exists(override):
+            return override
+        raise Unavailable(f"SALT_EMBER_CODEX_EXE points at {override}, which isn't there.")
+
+    config = os.path.join(codex_home(), "config.toml")
+    if os.path.exists(config):
+        with open(config, encoding="utf-8", errors="replace") as handle:
+            found = re.search(r"""CODEX_CLI_PATH\s*=\s*['"](.+?)['"]""", handle.read())
+        if found:
+            recorded = found.group(1)
+            if os.path.exists(recorded):
+                return recorded
+            raise Unavailable(
+                f"{config} records Codex at {recorded}, which isn't there any more -- its version "
+                "folder changes when it updates. Open the Codex app once to rewrite the config, "
+                "or set SALT_EMBER_CODEX_EXE.")
+
+    on_path = shutil.which("codex")
+    if on_path:
+        return on_path
+    raise Unavailable(
+        "No Codex binary. Looked at SALT_EMBER_CODEX_EXE, CODEX_CLI_PATH in "
+        f"{config}, and the PATH.")
+
+
+def known_models() -> list:
+    """The models this machine last heard about. Free: it reads Codex's own cache."""
+    cache = os.path.join(codex_home(), "models_cache.json")
+    if not os.path.exists(cache):
+        return []
+    try:
+        with open(cache, encoding="utf-8", errors="replace") as handle:
+            blob = json.load(handle)
+    except (OSError, ValueError):
+        return []
+    found = []
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                # Codex records a model's name under `slug`.
+                if key in ("slug", "id") and isinstance(value, str) and value.startswith("gpt-"):
+                    found.append(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(blob)
+    return sorted(set(found))
+
+
+def login(codex: str) -> str:
+    try:
+        done = subprocess.run([codex, "login", "status"], capture_output=True, text=True,
+                              timeout=60, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired) as problem:
+        return f"could not ask ({problem})"
+    return (done.stdout or done.stderr).strip().splitlines()[0] if (done.stdout or done.stderr) \
+        else "no answer"
+
+
+def answered_as(output: str) -> str:
+    """The model Codex says it used, from its own header."""
+    found = re.search(r"^model:\s*(\S+)", output, re.M)
+    return found.group(1) if found else ""
+
+
+def session_of(output: str) -> str:
+    found = re.search(r"^session id:\s*(\S+)", output, re.M)
+    return found.group(1) if found else ""
+
+
+def packet(label: str) -> str:
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    safe = re.sub(r"[^a-z0-9_-]+", "-", label.lower()).strip("-") or "review"
+    folder = os.path.join(REVIEWS, f"{stamp}-{safe}")
+    os.makedirs(folder, exist_ok=True)
+    return folder
+
+
+def brief_text(path: str) -> str:
+    if path == "-":
+        return sys.stdin.read()
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def consult(args: argparse.Namespace, resume: str = "") -> int:
+    """One turn with Astra. `resume` continues an existing conversation."""
+    if os.environ.get(GUARD):
+        print("Refusing: a visual review cannot start another visual review.", file=sys.stderr)
+        return RECURSION
+
+    try:
+        codex = find_codex()
+    except Unavailable as problem:
+        print(f"Codex unavailable: {problem}", file=sys.stderr)
+        return NO_CODEX
+
+    for image in args.image:
+        if not os.path.exists(image):
+            print(f"No such image: {image}", file=sys.stderr)
+            return NO_REPLY
+
+    folder = packet(args.label)
+    reply_at = os.path.join(folder, "reply.txt")
+    brief = brief_text(args.brief)
+    with open(os.path.join(folder, "brief.md"), "w", encoding="utf-8") as handle:
+        handle.write(brief)
+
+    command = [codex, "exec",
+               # Adam's own config grants full disk access and loads the Meshy MCP server, which
+               # spends real money. A critic needs none of it.
+               "--ignore-user-config",
+               "-s", "read-only",
+               "-m", args.model,
+               "-c", f"model_reasoning_effort={args.effort}",
+               "--skip-git-repo-check",
+               "-C", folder]
+    # The images go before `-o`, never last: `-i` takes a list, so anything positional after it
+    # (`resume`, the session id) would be swallowed as another filename.
+    for image in args.image:
+        command += ["-i", os.path.abspath(image)]
+    command += ["-o", reply_at]
+    if args.schema:
+        command += ["--output-schema", os.path.abspath(args.schema)]
+    if resume:
+        command += ["resume", resume]
+    else:
+        # Codex refuses this one on a resumed thread: "require a fresh local exec prompt".
+        command.insert(command.index("-s"), "--no-subagents")
+
+    child = dict(os.environ, **{GUARD: "1"})
+    try:
+        done = subprocess.run(command, input=brief, capture_output=True, text=True,
+                              timeout=args.timeout, env=child)
+    except subprocess.TimeoutExpired:
+        print(f"Astra did not answer within {args.timeout}s. Nothing was written.", file=sys.stderr)
+        return TIMED_OUT
+    except OSError as problem:
+        print(f"Could not run Codex: {problem}", file=sys.stderr)
+        return NO_CODEX
+
+    output = (done.stdout or "") + (done.stderr or "")
+    with open(os.path.join(folder, "codex.log"), "w", encoding="utf-8") as handle:
+        handle.write(output)
+
+    used, session = answered_as(output), session_of(output)
+    if used and used != args.model:
+        print(f"Asked for {args.model} but Codex answered as {used}. Not using this.",
+              file=sys.stderr)
+        return WRONG_MODEL
+    # A header we could not read is not a header that said yes. Say which checks actually ran,
+    # rather than recording an unverified answer as a confirmed one.
+    confirmed = bool(used)
+    sandbox = re.search(r"^sandbox:\s*(\S+)", output, re.M)
+    if sandbox and sandbox.group(1) != "read-only":
+        print(f"Codex ran {sandbox.group(1)}, not read-only. Not using this.", file=sys.stderr)
+        return WRONG_MODEL
+
+    if done.returncode != 0:
+        print(f"Codex failed (exit {done.returncode}). Its output is in "
+              f"{os.path.join(folder, 'codex.log')}", file=sys.stderr)
+        tail = "\n".join(output.strip().splitlines()[-6:])
+        if tail:
+            print(tail, file=sys.stderr)
+        return FAILED
+
+    if not os.path.exists(reply_at):
+        print(f"Codex exited 0 but wrote no reply. See {os.path.join(folder, 'codex.log')}",
+              file=sys.stderr)
+        return NO_REPLY
+
+    with open(reply_at, encoding="utf-8") as handle:
+        reply = handle.read()
+
+    # Astra writes em dashes and curly quotes; this console is not UTF-8 by default, and a
+    # critique full of replacement characters is harder to read than it needs to be.
+    with contextlib.suppress(AttributeError, OSError):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    with open(os.path.join(folder, "review.json"), "w", encoding="utf-8") as handle:
+        json.dump({"label": args.label, "model": used or args.model,
+                   "model_confirmed": confirmed, "effort": args.effort,
+                   "session": session, "resumed": resume or None,
+                   "images": [os.path.abspath(i) for i in args.image],
+                   "when": datetime.datetime.now().isoformat(timespec="seconds")},
+                  handle, indent=1)
+
+    print(reply.strip())
+    said_by = used if confirmed else f"{args.model} (ASKED FOR, UNCONFIRMED: no model header)"
+    print(f"\n-- {said_by}, session {session or 'unknown'}, packet {folder}")
+    return OK
+
+
+def check(args: argparse.Namespace) -> int:
+    try:
+        codex = find_codex()
+    except Unavailable as problem:
+        print(f"VISUAL REVIEW: NOT READY -- {problem}")
+        return NO_CODEX
+    models = known_models()
+    print(f"VISUAL REVIEW: ready")
+    print(f"  binary   {codex}")
+    print(f"  login    {login(codex)}")
+    print(f"  model    {args.model}" + ("" if not models or args.model in models
+                                        else "   <-- NOT in this machine's model list"))
+    if models:
+        print(f"  known    {', '.join(models)}")
+    return OK
+
+
+def sessions(args: argparse.Namespace) -> int:
+    if not os.path.isdir(REVIEWS):
+        print("No reviews yet.")
+        return OK
+    for name in sorted(os.listdir(REVIEWS), reverse=True)[:args.count]:
+        record = os.path.join(REVIEWS, name, "review.json")
+        if not os.path.exists(record):
+            continue
+        with open(record, encoding="utf-8") as handle:
+            kept = json.load(handle)
+        print(f"{kept['when']}  {kept['label']:<24} {kept['session']}  "
+              f"{len(kept['images'])} image(s)")
+    return OK
+
+
+def main(argv: list = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    jobs = parser.add_subparsers(dest="job", required=True)
+
+    def shared(sub: argparse.ArgumentParser) -> None:
+        sub.add_argument("--brief", required=True, help="the file to send, or - for stdin")
+        sub.add_argument("--image", action="append", default=[], help="a frame to look at")
+        sub.add_argument("--schema", help="JSON Schema for a structured answer")
+        sub.add_argument("--label", default="review", help="what this consultation is about")
+        sub.add_argument("--model", default=MODEL)
+        sub.add_argument("--effort", default=EFFORT,
+                         choices=["none", "low", "medium", "high"])
+        sub.add_argument("--timeout", type=int, default=TIMEOUT)
+
+    told = jobs.add_parser("check", help="is Astra reachable? (free)")
+    told.add_argument("--model", default=MODEL)
+
+    shared(jobs.add_parser("ask", help="start a consultation"))
+
+    carry = jobs.add_parser("followup", help="continue one")
+    carry.add_argument("session", help="the session id a previous ask printed")
+    shared(carry)
+
+    listing = jobs.add_parser("sessions", help="recent consultations")
+    listing.add_argument("--count", type=int, default=10)
+
+    args = parser.parse_args(argv)
+    if args.job == "check":
+        return check(args)
+    if args.job == "ask":
+        return consult(args)
+    if args.job == "followup":
+        return consult(args, resume=args.session)
+    return sessions(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
