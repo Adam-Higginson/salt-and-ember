@@ -735,6 +735,7 @@ sightline {"from": [37, 4.2, 18.5], "at": [26, 9.8, 27.6]}
                                              four heights up the body, and what blocks the lowest
 sightline {"shot": "hill_call", "at": [...]}  the same, seen from a shot's camera
 sightline {"around": [...], "span": 4}       sweep the ground around a spot, worst places first
+sightline {"at": [...], "ignore": "Nell"}    leave whoever stands there out, so she isn't her own wall
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again

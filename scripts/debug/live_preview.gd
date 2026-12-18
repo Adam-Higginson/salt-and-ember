@@ -176,6 +176,17 @@ func sightline(said: Dictionary) -> Dictionary:
 	var tall: float = float(str(said.get("tall", Sightline.TALL)).to_float())
 	if tall <= 0.0:
 		tall = Sightline.TALL
+	# Whoever is already standing there is not what hides them: without this
+	# the ground ray lands on their own head and the sight rays stop at their
+	# own body, so a spot behind a wall can come back clear.
+	var scene: Node = get_tree().current_scene
+	var ignore: Node = null
+	var leave_out: String = str(said.get("ignore", ""))
+	if not leave_out.is_empty():
+		ignore = SpatialMeasure.new().find(scene, leave_out)
+		if ignore == null:
+			return {"error": "There's nothing called '%s' here to leave out." % leave_out}
+	var skip: Array[RID] = Sightline.bodies_under(ignore)
 	var space: PhysicsDirectSpaceState3D = world.direct_space_state
 	var answer: Dictionary = {"from": [eye.x, eye.y, eye.z]}
 	if said.has("around"):
@@ -184,7 +195,8 @@ func sightline(said: Dictionary) -> Dictionary:
 		var middle: Vector3 = _as_place(said["around"])
 		var span: float = float(str(said.get("span", 4.0)).to_float())
 		var step: float = float(str(said.get("step", 0.5)).to_float())
-		var swept: Array[Dictionary] = Sightline.sweep(space, eye, middle, span, step, tall)
+		var swept: Array[Dictionary] = Sightline.sweep(space, eye, middle, span, step, tall,
+				skip)
 		if swept.is_empty():
 			return {"error": "There's no ground to stand on anywhere around there."}
 		answer["spots"] = swept
@@ -193,10 +205,16 @@ func sightline(said: Dictionary) -> Dictionary:
 		return {"error": "'at' is where someone stands as [x, y, z], or 'around' to sweep."}
 	var spot: Vector3 = _as_place(said["at"])
 	var found: Array[bool] = []
-	var foot: Vector3 = Sightline.ground(space, spot, found)
+	var foot: Vector3 = Sightline.ground(space, spot, found, skip)
 	if found.is_empty() or not found[0]:
 		return {"error": "There's no ground under that spot to stand on."}
-	answer["spots"] = [Sightline.look(space, eye, foot, tall)]
+	var one: Dictionary = Sightline.look(space, eye, foot, tall, skip)
+	# What a ray cannot feel. Named even when every height is clear: that is
+	# exactly when it matters.
+	var dressing: Array[String] = Sightline.dressing_across(scene, eye, foot, tall, ignore)
+	if not dressing.is_empty():
+		one["dressing"] = dressing
+	answer["spots"] = [one]
 	return answer
 
 

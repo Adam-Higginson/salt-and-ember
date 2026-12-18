@@ -223,6 +223,18 @@ looking. Feet are put on the ground, so the height you give is only a hint.
 `{"around": [x, y, z], "span": 4, "step": 0.5}` sweeps a square of ground and
 answers worst spot first, so the ones worth standing on are at the end.
 
+**Name whoever is already standing there**, as `"ignore": "Nell"`. Her own
+body is a collider: without this the ground ray lands on her head, so the
+heights are measured a body too high, and the sight rays stop at her and call
+her her own blocker. Both go quiet about it and answer confidently.
+
+**A clear answer can still be wrong, and says so.** Rays only feel physics
+bodies, and most dressing carries no collider -- `bunting_post.tscn` draws an
+opaque pole two and a half metres tall and has none. So an answer also names
+the visible meshes lying across the line, as `dressing`. They are candidates,
+not a verdict (a box is not a shape): when one is named, look at the shot
+before trusting four of four.
+
 **Ask it about a body, never about a point.** One ray to a head passes in
 exactly the case that looks wrong: a retaining wall can hide everything but
 her hair and let that ray through. Scene 1 lost an hour to a hand-rolled probe
