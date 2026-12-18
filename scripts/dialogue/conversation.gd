@@ -92,6 +92,10 @@ var _skipping: bool = false
 # The section a fast-forward stops at (see rewind_to), or nothing: a player's
 # skip runs to the end.
 var _stop_skip_at: StringName = &""
+## Which reply a rewind gives at each real question on its way, in order, and
+## how many it has given. Empty for a skip the player started.
+var _skip_answers: PackedInt32Array = PackedInt32Array()
+var _skip_answered: int = 0
 # The story as it was when the cutscene under way began, for rewind_to.
 var _flags_at_start: Dictionary = {}
 var _rewinding: bool = false
@@ -303,6 +307,20 @@ func shown_speaker() -> StringName:
 	return &""
 
 
+## Whether the words are still appearing a letter at a time. A press then
+## shows the rest of the line instead of moving on from it.
+func is_typing() -> bool:
+	return _active and box != null and box.is_typing()
+
+
+## How many replies are up, waiting to be picked: 0 when none are, 1 for a
+## reply that is made for you rather than chosen, more for a real question.
+func choices_waiting() -> int:
+	if not _active or not _runner.is_choosing():
+		return 0
+	return _runner.choices.size()
+
+
 ## Whether the script is waiting for the player to press something: to read
 ## on from a line, or to pick a choice. A cue that holds it for a press
 ## ([code]@wait_for[/code]) isn't counted here.
@@ -486,6 +504,13 @@ func is_aside_up() -> bool:
 func skip() -> void:
 	if not _active or not _cutscene or _skipping or _runner.is_choosing():
 		return
+	# Replies belong to the rewind that was given them, and a rewind gets here
+	# with its section to stop at already set. A skip of the player's own takes
+	# none, even if a rewind that never arrived left some over, or it would
+	# answer a question that is theirs to answer.
+	if _stop_skip_at == &"":
+		_skip_answers = PackedInt32Array()
+		_skip_answered = 0
 	_skipping = true
 	_skip_held = 0.0
 	_aside = false
@@ -523,7 +548,7 @@ func last_film() -> DialogueTree:
 ## the story goes back to how it was when the film began, the script runs from
 ## its start with everything instant, and from the section it plays as usual.
 ## Returns false, changing nothing, if there's no film or no such section.
-func rewind_to(section: StringName) -> bool:
+func rewind_to(section: StringName, answers: PackedInt32Array = PackedInt32Array()) -> bool:
 	var tree: DialogueTree = last_film()
 	if tree == null or not tree.has_section(section):
 		return false
@@ -533,6 +558,11 @@ func rewind_to(section: StringName) -> bool:
 		Game.dialogue.reset()
 		Game.dialogue.restore(_flags_at_start)
 	Game.quests.quietly(put_back)
+	# Which reply to give at each real question on the way. The rewind gets to
+	# its section by skipping, and a skip stops at a question, so without these
+	# nothing past one can be reached.
+	_skip_answers = answers
+	_skip_answered = 0
 	_rewinding = true
 	var started_again: bool = _start(tree, _film_player, speaker, DialogueTree.START, true)
 	_rewinding = false
@@ -654,6 +684,15 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 		# it's made for you, and the skip goes on.
 		_runner.choose(0)
 		return
+	# A rewind can be told which reply to give, so a preview can reach a shot
+	# that lies past a real question. Only a rewind sets these: a skip the
+	# player started still stops and hands the question to them.
+	if _skipping and _skip_answered < _skip_answers.size():
+		var answer: int = _skip_answers[_skip_answered]
+		_skip_answered += 1
+		if answer >= 0 and answer < choices.size():
+			_runner.choose(answer)
+			return
 	# A choice is yours to make, even when skipping.
 	if _skipping:
 		_skipping = false
@@ -681,6 +720,10 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 func _end_skip_on_arrival() -> void:
 	if _skipping and _stop_skip_at != &"" and _runner.section() == _stop_skip_at:
 		_stop_skip_at = &""
+		# The replies were for the way here. Any the rewind did not need are
+		# spent too: they are not the player's to be answered with later.
+		_skip_answers = PackedInt32Array()
+		_skip_answered = 0
 		_skipping = false
 		skip_ended.emit()
 
