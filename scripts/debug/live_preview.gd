@@ -11,6 +11,9 @@ extends Node
 const FILM_WAIT_TICKS: int = 600
 ## How long the scene runs on a jump made while held, before it is held again.
 const HELD_JUMP_TICKS: int = 20
+## How long the rewind's skip is given to arrive before the jump counts as
+## having missed.
+const LAND_TICKS: int = 240
 
 var link: WorkspaceLink = null
 
@@ -18,6 +21,15 @@ var link: WorkspaceLink = null
 var _loop: StringName = &""
 # The sections asked for and not yet got to, the one under way first.
 var _wanted: Array[StringName] = []
+## The answers each queued jump gives at the film's questions, if any.
+var _answers: Array[PackedInt32Array] = []
+## The answers the looping jump gives, so every loop takes the same branch.
+## The replies the last jump was given. A replay and a loop take the same way
+## back, or neither could reach a shot that lies past a question.
+var _last_answers: PackedInt32Array = PackedInt32Array()
+## Why the last jump was refused, for a caller with no link to hear the answer
+## on (tools/live/cut.gd). Empty once a jump lands.
+var last_refusal: String = ""
 var _steps_left: int = 0
 var _stepped: int = 0
 var _edits: ShotEdits = ShotEdits.new()
@@ -42,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var talk: Conversation = Conversation.find(self)
 	if talk != null and (not talk.is_cutscene() or talk.section() != _loop):
-		jump(_loop)
+		jump(_loop, _last_answers)
 
 
 ## Sends saves to a copy of the player's own, so nothing done in this run can
@@ -74,11 +86,18 @@ func handle(message: String, said: Dictionary) -> void:
 				_refuse(&"", "No film is playing, so there's no shot to replay: jump to one.")
 				return
 			_loop = section if said.get("loop", false) else &""
-			jump(section)
+			# The way back to this shot is the way it was reached, unless this
+			# replay names its own replies.
+			var again: PackedInt32Array = _answers_in(said)
+			if again.is_empty():
+				again = _last_answers
+			_last_answers = again
+			jump(section, again)
 		LinkMessages.JUMP_SHOT:
 			var wanted: StringName = StringName(str(said.get("section", "")))
 			_loop = wanted if said.get("loop", false) else &""
-			jump(wanted)
+			_last_answers = _answers_in(said)
+			jump(wanted, _last_answers)
 		LinkMessages.TRANSPORT:
 			var steps: int = int(str(said.get("step", 0)).to_float())
 			_steps_left = maxi(steps, 0)
@@ -89,9 +108,14 @@ func handle(message: String, said: Dictionary) -> void:
 			if _steps_left == 0:
 				_send(LinkMessages.TRANSPORT, {"paused": get_tree().paused, "stepped": 0})
 		LinkMessages.CAMERA:
-			var answer: Dictionary = camera(str(said.get("shot", "")), said)
-			if not answer.is_empty():
-				_send(LinkMessages.CAMERA, answer)
+			var named: String = str(said.get("shot", ""))
+			var answer: Dictionary = camera(named, said)
+			if answer.is_empty():
+				# Going quiet leaves whoever asked waiting for an answer that
+				# never comes, and a late one is then read as the next
+				# command's. Say what was wrong instead.
+				answer = {"shot": named, "error": "There's no shot called '%s' here." % named}
+			_send(LinkMessages.CAMERA, answer)
 		LinkMessages.PROP:
 			_send(LinkMessages.PROP, prop(said))
 		LinkMessages.MEASURE:
@@ -159,17 +183,34 @@ func prop(said: Dictionary) -> Dictionary:
 ## Puts the last film at [param section] in the running scene, with the music
 ## and every clip still running where the film would have them. Answers with
 ## [constant LinkMessages.SHOT], with an [code]error[/code] if it couldn't.
-func jump(section: StringName) -> void:
+func jump(section: StringName, answers: PackedInt32Array = PackedInt32Array()) -> void:
 	_wanted.append(section)
+	_answers.append(answers)
 	if _wanted.size() > 1:
 		# The jump under way goes on to it.
 		return
 	while not _wanted.is_empty():
-		await _jump(_wanted[0])
+		await _jump(_wanted[0], _answers[0])
 		_wanted.pop_front()
+		_answers.pop_front()
 
 
-func _jump(section: StringName) -> void:
+## Which reply a jump gives at each question on the way, from its message.
+func _answers_in(said: Dictionary) -> PackedInt32Array:
+	var answers: PackedInt32Array = PackedInt32Array()
+	var given: Variant = said.get("choices", null)
+	if given == null:
+		return answers
+	if given is Array:
+		var list: Array = given
+		for one: Variant in list:
+			answers.append(int(str(one).to_float()))
+	else:
+		answers.append(int(str(given).to_float()))
+	return answers
+
+
+func _jump(section: StringName, answers: PackedInt32Array) -> void:
 	var talk: Conversation = Conversation.find(self)
 	# Straight after a start or a restart the film is still on its way.
 	for tick: int in FILM_WAIT_TICKS:
@@ -184,9 +225,15 @@ func _jump(section: StringName) -> void:
 	if _walks().any(func(walk: HomeWalk) -> bool: return walk.has_moved_on_from(film.id)):
 		_refuse(section, "The film ended and the game has gone on from it: restart, then jump.")
 		return
-	var timeline: FilmTimeline = FilmTimeline.read(film, section, talk.flags_at_start())
+	var timeline: FilmTimeline = FilmTimeline.read(
+			film, section, talk.flags_at_start(), answers)
 	if not timeline.found:
-		_refuse(section, "The film doesn't get to '%s'." % section)
+		if timeline.stopped_at == &"":
+			_refuse(section, "The film doesn't get to '%s'." % section)
+		else:
+			_refuse(section, ("The film stops at the question in '%s' on the way to '%s':"
+					+ " say which answer to take, 0 to %d, as choices.")
+					% [timeline.stopped_at, section, timeline.stopped_choices - 1])
 		return
 	var began: int = Time.get_ticks_usec()
 	var was_held: bool = get_tree().paused
@@ -200,7 +247,7 @@ func _jump(section: StringName) -> void:
 	# Before the film is rewound: a @sync reached with the music past its time
 	# doesn't wait.
 	_seek_music(timeline)
-	talk.rewind_to(section)
+	talk.rewind_to(section, answers)
 	# Far ships and balloons drift from when the film began. After the rewind:
 	# putting the story back moors the far ships again.
 	get_tree().call_group(FarShip.DRIFTING, &"seek_film", timeline.clock)
@@ -212,6 +259,23 @@ func _jump(section: StringName) -> void:
 		# A pose or a clip the section starts shows only once the scene has run.
 		for tick: int in HELD_JUMP_TICKS:
 			await get_tree().physics_frame
+	# The rewind gets there by skipping, which stops at a question it has no
+	# answer for. Say so, rather than answering as though the jump had landed.
+	for tick: int in LAND_TICKS:
+		if not talk.is_skipping():
+			break
+		await get_tree().physics_frame
+	if not talk.is_cutscene() or talk.section() != section:
+		_refuse(section, ("The jump to '%s' did not land: the film is at '%s'. A question"
+				+ " on the way needs its answer, as choices.")
+				% [section, talk.section() if talk.is_cutscene() else &"play"])
+		# The jump let the game run to get here, so a refusal has to hold it
+		# again. Leaving it running would quietly undo the pause the author
+		# set, and a short section can end before the check even looks.
+		if was_held:
+			_hold(true)
+		return
+	last_refusal = ""
 	var ms: float = (Time.get_ticks_usec() - began) / 1000.0
 	var answer: Dictionary = {"section": String(section), "music": timeline.music_time, "ms": ms}
 	# What the music and the drift are behind real play by, if anything.
@@ -400,6 +464,7 @@ func _send(message: String, content: Dictionary) -> void:
 func _refuse(section: StringName, why: String) -> void:
 	if _loop == section:
 		_loop = &""
+	last_refusal = why
 	_report(why)
 	_send(LinkMessages.SHOT, {"section": String(section), "error": why})
 

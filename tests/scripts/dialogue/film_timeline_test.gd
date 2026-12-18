@@ -89,6 +89,53 @@ func test_a_section_the_script_never_reaches_is_not_found() -> void:
 	assert_bool(_at(&"never").found).is_false()
 
 
+func test_an_answer_lets_the_read_pass_a_question() -> void:
+	var script: String = "~ start\n@wait 2\n-> menu\n~ menu\n- One -> on\n- Two -> far\n~ on\n@wait 1\n-> end\n~ far\n@wait 9\n-> end\n~ end\nheron: Good."
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	# Told nothing, it stops where the question is asked, and says where.
+	var stopped: FilmTimeline = FilmTimeline.read(tree, &"end", {})
+	assert_bool(stopped.found).is_false()
+	assert_str(String(stopped.stopped_at)).is_equal("menu")
+	assert_int(stopped.stopped_choices).is_equal(2)
+
+	# Told which reply to give, it goes on, down the branch it was told: the
+	# clock is the proof, because the two branches wait for different times.
+	var first: FilmTimeline = FilmTimeline.read(tree, &"end", {}, PackedInt32Array([0]))
+	assert_bool(first.found).is_true()
+	assert_float(first.clock).is_equal_approx(3.0, 0.001)
+	var second: FilmTimeline = FilmTimeline.read(tree, &"end", {}, PackedInt32Array([1]))
+	assert_bool(second.found).is_true()
+	assert_float(second.clock).is_equal_approx(11.0, 0.001)
+
+
+func test_an_answer_that_is_not_one_of_the_replies_stops_the_read() -> void:
+	var script: String = "~ start\n-> menu\n~ menu\n- One -> on\n- Two -> on\n~ on\nheron: Good."
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	# Out of range stops it, rather than quietly standing in for the one meant.
+	var timeline: FilmTimeline = FilmTimeline.read(tree, &"on", {}, PackedInt32Array([5]))
+
+	assert_bool(timeline.found).is_false()
+	assert_str(String(timeline.stopped_at)).is_equal("menu")
+
+
+func test_a_film_that_never_goes_there_names_no_question() -> void:
+	# The two faults are different: a question in the way can be answered, and
+	# a section the film never reaches cannot. The refusal has to tell them
+	# apart, so stopped_at is empty for the second.
+	var script: String = "~ start\n@wait 1\n-> end\n~ elsewhere\nheron: Adrift.\n~ end\nheron: Good."
+	var tree: DialogueTree = DialogueScript.parse(script, &"test")
+	assert_array(tree.errors).is_empty()
+
+	var timeline: FilmTimeline = FilmTimeline.read(tree, &"elsewhere", {})
+
+	assert_bool(timeline.found).is_false()
+	assert_str(String(timeline.stopped_at)).is_equal("")
+
+
 func _at(section: StringName) -> FilmTimeline:
 	var tree: DialogueTree = DialogueScript.parse(FILM.strip_edges(), &"test")
 	assert_array(tree.errors).is_empty()
