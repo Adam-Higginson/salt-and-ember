@@ -37,7 +37,7 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--path) folder="$2"; shift ;;
 		--import) step=import ;;
-		--script) step=check; shift ;;
+		res://tools/story/check_problems.tscn) step=check ;;
 		--quit-after) step=start; shift ;;
 	esac
 	shift
@@ -45,13 +45,9 @@ done
 where=workspace
 case "$folder" in *-staging) where=staging ;; esac
 echo "$where $step" >> "$STUB_LOG"
-# Noise real runs print, which must not count as failure.
-if [ "$step" = check ]; then
-	echo 'SCRIPT ERROR: Compile Error: Identifier not found: Game'
-	echo '   at: GDScript::reload (res://scripts/player.gd:128)'
-	echo 'SCRIPT ERROR: Compile Error: Failed to compile depended scripts.'
-	echo 'ERROR: Failed to load script "res://tools/story/check_problems.gd" with error "Compilation failed".'
-fi
+# The check runs as a scene now, with the autoloads in place, so it prints
+# its report and nothing else. It used to print a compile error for every
+# game script naming an autoload, which studio.sh had to filter back out.
 if [ "$where $step" = "staging start" ]; then
 	# No art here: what uses it complains.
 	echo 'ERROR: Resource file not found: res://assets/third_party/pack_a/model.glb (expected type: PackedScene)'
