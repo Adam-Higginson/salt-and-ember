@@ -189,6 +189,25 @@ func test_quick_walking_is_a_run_and_slow_walking_a_walk() -> void:
 	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Walk")
 
 
+func test_someone_else_walking_quickly_runs_too() -> void:
+	# Clem leading you at a run played their walk, sped up: only the player ran.
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.player = null
+	model.walks = true
+
+	model.walking_speed = model.run_from + 0.8
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Jog_Fwd")
+	model.walking_speed = model.run_from - 1.9
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Walk")
+	model.walks = false
+	model.walking_speed = model.run_from + 0.8
+	assert_bool(model.is_running()).is_false()
+
+
 func test_a_hit_interrupts_the_swing_and_its_pending_recovery() -> void:
 	var player: Player3D = _new_dressed_player()
 	var model: CharacterModel = _model(player)
