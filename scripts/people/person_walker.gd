@@ -160,10 +160,14 @@ func _frame() -> Node3D:
 func _begin(path: PackedVector3Array, facing: Vector3) -> void:
 	_path = path
 	_next = 0
+	var was_running: bool = not is_nan(_speed_before_lead)
 	_stop_leading()
 	_end_yaw = NAN if facing.is_zero_approx() else _yaw_of(facing)
 	if _crewmate is Crewmate:
 		(_crewmate as Crewmate).rest()
+	# Already on the move from a lead at a run: say so again, at their own pace.
+	if _moving and was_running:
+		walking_changed.emit(true)
 	_set_moving(true)
 
 
