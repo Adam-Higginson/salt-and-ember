@@ -5,6 +5,14 @@
 [ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="3_action"]
 [ext_resource type="Script" uid="uid://bgubpxeiamu2x" path="res://scripts/story/quest/give_item_action.gd" id="4_give"]
 
+[sub_resource type="Resource" id="Stage_follow"]
+script = ExtResource("2_stage")
+id = &"follow"
+done_when = "home_at_nells"
+hint_target = &"twin"
+objective = "Follow Clem to Nell's cottage."
+journal = "Clem's run off to Nell's and wants me to follow."
+
 [sub_resource type="Resource" id="Stage_asked"]
 script = ExtResource("2_stage")
 id = &"asked"
@@ -61,4 +69,4 @@ journal = "We made the stew together. There are two bowls by the stove, just for
 priority = 10
 holds_the_boat = true
 remarks = &"home_errand"
-stages = Array[ExtResource("2_stage")]([SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_sundown"), SubResource("Stage_stew")])
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_follow"), SubResource("Stage_asked"), SubResource("Stage_fish"), SubResource("Stage_herbs"), SubResource("Stage_sundown"), SubResource("Stage_stew")])

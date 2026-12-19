@@ -45,6 +45,7 @@ flag home_help_may Helped may prepare for the landing.
 flag home_help_tess Helped tess prepare for the landing.
 flag home_help_mara Helped mara prepare for the landing.
 flag home_asked Your twin has asked you to fetch the fish and herbs.
+flag home_at_nells Your twin has led you to Nell's door and gone in.
 flag home_fish The fish for the stew is caught.
 flag home_herbs The herbs for the stew are picked.
 flag home_chain You have put a hand on the chain.

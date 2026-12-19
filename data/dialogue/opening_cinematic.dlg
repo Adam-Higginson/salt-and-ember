@@ -341,16 +341,16 @@ twin: Oh! Dinner. Nell said we'd help tonight. Come on.
 @wait 1.3
 ? home_first_watch
 -> seat
-@home twin
+twin: Come on, follow me.
+@lead twin nells_way run
 -> gameplay
 
 ~ seat
-# They set off for the cottage without waiting, so the prompt shows while they
-# walk, as the script asks. It has to be @home: @send home looks for a
-# CrewStation, which an islander hasn't got, so it warned and left Clem
-# standing on the step. @home hands them back to their routine, whose home is
-# Spots/CottageDoor, and holds nothing.
-@home twin
+# They run on ahead to Nell's without waiting, so the prompt shows while they
+# go, as the script asks. The lead waits for you whenever you fall behind;
+# the trigger on Nell's step (NellsStep) takes them inside once you're there.
+twin: Come on, follow me.
+@lead twin nells_way run
 - (Stand up) -> gameplay
 
 ~ gameplay
