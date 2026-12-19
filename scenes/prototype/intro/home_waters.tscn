@@ -74,6 +74,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_isle.tscn" id="121_far_isle"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="122_far_birds"]
 [ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
+[ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="139_story_trigger"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -1310,6 +1311,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 1.7, 18.6)
 [node name="NellsWay" type="Path3D" parent="." groups=["routes"]]
 editor_description = "The way your twin will lead you to Nell's cottage (@lead twin nells_way; not used by the film yet): off the bench, up the steps, along the top and over the mill bridge to her door. It follows the island's own paths (JettyToSummit, then ToCottage3), and its last stretch comes straight in to the foot of her doorstep, because your twin ends facing the way it points: at the door. Drag its points to change the way."
 curve = SubResource("Curve3D_NellsWay")
+
+[node name="NellsDoor" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Nell's front door: where your twin walks to, and is hidden, going in (nells_door.dlg). It faces into the cottage (this marker's -Z)."
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -24.03, 14.35, 33.91)
+
+[node name="NellsStep" parent="." instance=ExtResource("139_story_trigger")]
+editor_description = "Nell's step: once your twin has led you here from the bench, walking in plays nells_door.dlg (they turn to you, say let's go inside, and go in). Only while you're following them, before they ask you about supper."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.95, 14.3, 32.24)
+id = &"nells_step"
+cutscene = &"nells_door"
+requires = &"quest.home_errand.started and not home_asked"
+done = &"home_at_nells"
 
 [node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."
