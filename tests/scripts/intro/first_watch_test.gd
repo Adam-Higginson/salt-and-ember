@@ -271,6 +271,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		await physics_ticks(runner, 310)
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
+		# The errand opens Three sails, as it did before the bench. It will wait
+		# on word of the flag once scene 5 is there to bring it.
 		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 		assert_bool((world.get_node(^"EveningLight") as EveningLight).is_dusk()).is_true()
 		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)

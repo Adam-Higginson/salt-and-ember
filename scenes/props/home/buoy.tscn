@@ -331,6 +331,7 @@ position = Vector3(0, 5.65, 0)
 script = ExtResource("10_lamp")
 glass = NodePath("LampGlass")
 light = NodePath("Light")
+lit_when = "home_beacon_lit"
 
 [node name="Light" type="OmniLight3D" parent="Lamp"]
 position = Vector3(0, 0.2, 0)

@@ -999,6 +999,36 @@ through_fog = true
 speed = 0.22
 rock_seconds = 6.2
 
+[node name="Traffic" type="Node3D" parent="FarWorld"]
+editor_description = "Ordinary traffic on the horizon, so the bench tally (\"I saw six ships today\") has something to count. These are NOT the fleet: ReturningFleet only drives the three ships named in its anchorages, under FarWorld/Ships, so anything here stays out at sea however long the player explores. Move, turn or switch any of them off freely."
+
+[node name="TrafficFarLeft" parent="FarWorld/Traffic" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -430, 0.2, -812)
+heading_degrees = 282
+hull_length = 21
+masts = 2
+through_fog = true
+speed = 0.19
+rock_seconds = 8.1
+
+[node name="TrafficMid" parent="FarWorld/Traffic" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 118, 0.2, -764)
+heading_degrees = 66
+hull_length = 26
+masts = 2
+through_fog = true
+speed = 0.24
+rock_seconds = 7.2
+
+[node name="TrafficFarRight" parent="FarWorld/Traffic" instance=ExtResource("120_far_ship")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 342, 0.2, -690)
+heading_degrees = 98
+hull_length = 18
+masts = 1
+through_fog = true
+speed = 0.17
+rock_seconds = 6.8
+
 [node name="Isles" type="Node3D" parent="FarWorld"]
 
 [node name="HillsLeft" parent="FarWorld/Isles" instance=ExtResource("121_far_isle")]
@@ -1534,6 +1564,44 @@ far = 1200.0
 editor_description = "Keep Otis beside Kit until the twins leave the bench. His usual errand crosses the lens."
 position = Vector3(35.2, 1.6, 14.65)
 rotation = Vector3(0, 1.57, 0)
+
+[node name="BenchBehind" type="Camera3D" parent="Shots" unique_id=1700000013 groups=["shots"]]
+editor_description = "The bench conversation: over both their shoulders, out to sea. Sited 4 m
+     behind and 1.7 m above the midpoint of the two seat marks, aimed along the
+     way they face. Their heads should sit in the lower third with the ships
+     and the fog above them."
+transform = Transform3D(0.91707003, -0.015885629, 0.39840952, 0, 0.99920595, 0.039840955, -0.3987261, -0.036536947, 0.9163419, 38.57, 2.92, 20.21)
+fov = 42.0
+far = 1200.0
+
+[node name="HillCall" type="Camera3D" parent="Shots" unique_id=1700000014 groups=["shots"]]
+editor_description = "Scene 1: Nell at her washing rail by Cottage2, calling the twins in to supper.
+     Shot from just behind the seat and looking up the hill, so it is their own
+     view: she really can be seen from the bench, ankle to head, which was
+     measured rather than assumed. A metre above the seat rather than at it,
+     because the retaining wall below her cuts her off at the waist from any
+     lower. She is 16 m off and 7 m above, so the lens is long (19 deg) to let
+     her read; wider and she is a speck. Her red catches the pale cottage."
+transform = Transform3D(-0.6374242, 0.34428263, 0.6893185, 0, 0.89462274, -0.4468225, -0.7705131, -0.2848155, -0.5702541, 37, 4.2, 18.5)
+fov = 19.0
+far = 1200.0
+
+[node name="cine_hill_call" type="Marker3D" parent="CinematicMarks" unique_id=1700001020 groups=["marks"]]
+editor_description = "Where Nell stands to call them in: her washing rail by Cottage2, above the
+     jetty, facing down at the seat. The ground is 9.83, found by raycast,
+     because @place does no snapping and would leave her hanging. South of
+     where the ramp from the jetty meets the terrace, because the rail she
+     leans on stood in that mouth and nobody could get up to the gardener.
+     Checked from the bench at four heights, ankle to head, and all four are
+     clear: one ray to a head says nothing, and a spot two metres west of
+     here hides everything but her hair behind the retaining wall. Move the
+     rail and move this. Scene 1 only; back to nell_home as the cut ends."
+transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.0, 9.83, 27.6)
+
+[node name="nell_home" type="Marker3D" parent="CinematicMarks" unique_id=1700001021 groups=["marks"]]
+editor_description = "Nell's own spot by the jetty cottage, so the film can put her back after
+     she waves from the mill."
+transform = Transform3D(0.5403, 0, 0.8415, 0, 1, 0, -0.8415, 0, 0.5403, 45.6, 1.6, 18.1)
 
 [node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
 editor_description = "Where you sit through the second half, looking at the sunset. Back from

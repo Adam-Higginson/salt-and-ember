@@ -1156,6 +1156,14 @@ fade_after = 14.0
 [node name="ShopParapet" parent="." instance=ExtResource("RidgeWall")]
 position = Vector3(35, 13, 41)
 
+[node name="StepTopRail" parent="." instance=ExtResource("hx_washday_rail")]
+editor_description = "The washing rail at the top of the steps above the jetty, by Cottage2. Nell
+     leans on it to call the twins in at the end of the opening (scene 1), so
+     it is what her lean-and-call clip needs to lean on. Shortened to 1.95 m
+     along its length to sit on the flat: the ground falls away a metre within
+     two metres of here, measured by raycast."
+transform = Transform3D(0.5158653, 0, -0.6759467, 0, 1, 0, 0.47316268, 0, 0.7369505, 26.338, 10.85, 27.23)
+
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
 [node name="Paths" type="Node3D" parent="Lines" unique_id=1450010967]

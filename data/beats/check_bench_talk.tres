@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: the bench conversation"
+order = 16
+note = "Scene 1's talk on its own, without the two-minute film: both of you are placed as shot 9 leaves you and the conversation starts. Use it to judge the lines, the three replies and the second bell. It cannot show the hand-off: jumping in means HomeWalk never started the film, so the turn to the cottage path at the end doesn't run, and the walk-on controls are already yours (you can stray off the bench). For both of those, start a new voyage."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"CottageStep"
+run = "opening_cinematic.check_bench_talk"
+flags = Dictionary[StringName, int]({
+&"home_beacon_lit": 1,
+&"home_first_watch": 1,
+&"quest.home_errand.started": 1
+})

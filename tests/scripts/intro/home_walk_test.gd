@@ -381,7 +381,7 @@ func test_the_bench_turn_releases_the_sibling_on_a_skip() -> void:
 	assert_bool(turn.is_queued_for_deletion()).is_true()
 
 
-func test_skipping_the_director_cut_gives_control_with_the_twin_in_view() -> void:
+func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> void:
 	var home: FlowBeat = OpeningFlow.default_beats()[0]
 	home.prepare.call(_world)
 	# The fixture changes the route after _ready. Exercise the same preparation
@@ -404,6 +404,20 @@ func test_skipping_the_director_cut_gives_control_with_the_twin_in_view() -> voi
 	await physics_ticks(_runner, 2)
 	assert_bool(tower.is_ringing()).is_false()
 	await physics_ticks(_runner, 128)
+	# Holding Tab no longer carries the film to its end. The bench asks a real
+	# question now, and a choice is yours to make even when skipping
+	# (conversation.gd:472), so the skip stops there with your feet still held.
+	assert_str(String(_walk.conversation.section())).is_equal("bench")
+	assert_bool(_walk.conversation.is_skipping()).is_false()
+	assert_bool(_walk.conversation.is_active()).is_true()
+	assert_bool(_walk.player.controls_enabled).is_false()
+	# Answer it, and a second hold takes the rest: the lone "Stand up" later on
+	# is not a choice, so that one is still made for you.
+	_walk.conversation.press()
+	await physics_ticks(_runner, 2)
+	_walk.conversation.skip()
+	await physics_ticks(_runner, 8)
+	await physics_ticks(_runner, 120)
 	assert_bool(near.is_processing()).is_true()
 	assert_bool(far.is_processing()).is_false()
 	var camera: Camera3D = _walk.player.camera_rig.camera
@@ -424,14 +438,27 @@ func test_skipping_the_director_cut_gives_control_with_the_twin_in_view() -> voi
 		assert_str(String(stage.hint_target)).is_equal("twin")
 	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
 	assert_bool(twin.directed).is_false()
-	assert_bool(camera.is_position_in_frustum(twin.head.global_position)).is_true()
-	# Walking forward on release takes us uphill after the guide.
+	# A skip hands over with them off the bench and out of shot, and with their
+	# routine back in charge of them (asserted above): the walk to the cottage
+	# is the routine's to make from here, not the film's.
+	#
+	# This used to ask that they were within a stride of you. That held only
+	# because @send twin home did nothing at all -- walking "home" wants a
+	# CrewStation and an islander hasn't got one -- so the twin never moved.
+	# Where exactly a skip leaves them is staging, so it isn't a rule here.
+	assert_bool(camera.is_position_in_frustum(twin.head.global_position)).is_false()
+	assert_vector(twin.global_position).is_not_equal(_walk.film_seat.global_position)
+	# Forward follows the twin now: from the seat towards the cottage path,
+	# the way they have just gone (HomeWalk._film_look_direction). It used to
+	# be a fixed uphill vector that pointed away from them.
+	var path: Marker3D = _world.get_node(^"CinematicMarks/cine_path") as Marker3D
 	var start: Vector3 = _walk.player.global_position
+	var was: float = start.distance_to(path.global_position)
 	await walk(_runner, "move_up", 33)
 	await physics_ticks(_runner, 15)
 	assert_bool(_walk.player.is_on_floor()).is_true()
-	assert_float(start.x - _walk.player.global_position.x).is_greater(0.5)
-	assert_float(_walk.player.global_position.z - start.z).is_greater(0.5)
+	assert_float(_walk.player.global_position.distance_to(path.global_position)) \
+			.is_less(was - 0.5)
 
 
 func test_the_opening_bell_sounds_once_without_finishing_the_sundown_errand() -> void:
@@ -494,6 +521,29 @@ func test_the_cutscene_cuts_through_its_shots_in_order() -> void:
 		ticks += 1
 	assert_array(seen).is_equal(["OnTheHook", "FromTheBoat", "DownTheJetty",
 			"OverYourShoulder"])
+
+
+func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_back() -> void:
+	# The film puts every neighbour away the moment it starts (first_watch.gd
+	# hides each Crewmate but the twin), so the cut to Nell calling is of an
+	# empty hillside unless the script shows her first. This is that guard.
+	var nell: Crewmate = _world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	var hill: Marker3D = _world.get_node(^"CinematicMarks/cine_hill_call") as Marker3D
+	var home: Marker3D = _world.get_node(^"CinematicMarks/nell_home") as Marker3D
+	assert_bool(_walk.conversation.play(
+			HomeWalk.OPENING_FILM, _walk.player, &"dinner_bell")).is_true()
+	var waved: bool = false
+	var ticks: int = 0
+	while ticks < 400 and (ticks < 4 or _walk.conversation.is_active()):
+		waved = waved or (nell.is_present()
+				and nell.global_position.distance_to(hill.global_position) < 0.5)
+		await physics_ticks(_runner, 1)
+		ticks += 1
+	assert_bool(waved).is_true()
+	# Afterwards she is back by the jetty cottage, and away again, so nothing
+	# later in the opening finds her on the wrong side of the island.
+	assert_float(nell.global_position.distance_to(home.global_position)).is_less(0.5)
+	assert_bool(nell.is_present()).is_false()
 
 
 func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:

@@ -23,6 +23,13 @@ signal lit_up
 @export var colour: Color = Color(1.0, 0.7, 0.35)
 ## Seconds the glow takes to come up.
 @export var glow_seconds: float = 1.5
+## While this holds the lamp is already burning when the scene opens, at full
+## glow and with no spark: the beacon has always been lit. A flag or fact, or
+## several joined by [code]and[/code]; empty means it starts dark and waits for
+## [method light_up]. The flag is saved with the voyage, so putting the beacon
+## out later (the break) and lighting it again comes to the same thing.
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
+var lit_when: String = ""
 
 ## Whether it's been lit.
 var lit: bool = false
@@ -41,6 +48,9 @@ func _ready() -> void:
 		_glass_material.emission = colour
 		_glass_material.emission_enabled = false
 		glass.material_override = _glass_material
+	if not lit_when.is_empty():
+		Game.dialogue.flag_changed.connect(_on_flag_changed)
+		_follow_condition()
 	_apply()
 
 
@@ -60,6 +70,21 @@ func light_up() -> bool:
 	lit = true
 	lit_up.emit()
 	return true
+
+
+func _on_flag_changed(_flag: StringName, _value: int) -> void:
+	_follow_condition()
+	_apply()
+
+
+# A beacon that has always burned is burning before anyone looks at it: full
+# glow with no spark, and lit_up stays quiet, because nobody lit it.
+func _follow_condition() -> void:
+	var holds: bool = DialogueCondition.holds(lit_when, Game.dialogue)
+	if holds == lit:
+		return
+	lit = holds
+	glow = 1.0 if holds else 0.0
 
 
 func _apply() -> void:

@@ -23,6 +23,9 @@
 # First watch keeps dusk through the handover.
 
 ~ start
+# The beacon has always burned, so it is already alight before the first frame
+# (the lamp follows this flag; it does not spark or glow up).
+set home_beacon_lit
 -> island_wide
 
 ~ island_wide
@@ -159,6 +162,9 @@
 
 ~ together
 # Continue the same sit over the cut. The clasp follows the settling breath.
+# Played through, this section comes long before ~ bench, so it has to cut for
+# itself: without this the film sits on twin_arrives for thirteen seconds while
+# shared_look winds the fov of a camera nobody is looking through.
 @shot together_two_shot cut
 @start shared_look
 @sync 111.26 1.01
@@ -232,21 +238,95 @@
 -> bench
 -> rise
 
-~ bench
-twin: Three sails. You owe me a button.
-- (You said four.) -> wager
+~ check_bench_talk
+# Not story: staging for the F3 moment that jumps straight to the bench talk,
+# so scene 1's conversation can be judged without the two-minute film. It puts
+# you both where shot 9 leaves you and drops into the conversation. The real
+# film never enters here.
+@evening dusk
+@show twin
+@place player cine_lookout
+@place twin cine_lookout_twin
+@anim player Sitting_Idle loop
+@anim twin Sitting_Talking loop
+@watch player cine_horizon 0.95
+@watch twin cine_horizon 0.90
+# The shot now lives in ~ bench, so the film and this jump point cannot differ.
+@wait 1.0
+-> bench
 
-~ wager
-twin: I was counting that gull.
-@gaze twin ahead 0.35
-twin: Hang on. Can you make out the flag?
-twin: Come on, our spyglass is up past the garden. Follow me!
+~ bench
+# Scene 1 of the Last Light script (14 Dec). It plays after the final piano
+# note, so timing from here is relative: reading slowly never shortens the walk
+# home. The three answers are a real choice, so holding Tab stops here instead
+# of taking one for you (conversation.gd:468) — which is why the two lines that
+# matter sit after it, not before.
+# Over both their shoulders, out to sea: the ships they are counting are in
+# frame, which the inland shot 12 could not show.
+@shot bench_behind cut
+twin: I saw six ships today.
+@wait 0.6
+twin: Seven, if you count that little one that went behind the beacon.
+# They point at the horizon. There's no pointing clip, so the look carries it.
+@gaze twin cine_horizon 0.35
+@watch twin cine_horizon 0.94 0.8
+twin: Where do you think they're all going?
+# All three go the same way on purpose. The script gives them no reply: your
+# twin just carries on, the way a child on a bench would. An acknowledgement
+# line here has to be written, and anything written enough to be worth saying
+# is too knowing for a kid guessing at ships — the Gran one especially, which
+# turns an offhand wonder into a statement about grief two minutes in.
+- (Somewhere exciting.) -> own_ship
+- (Probably just another island.) -> own_ship
+- (I wonder if Gran's on one of them.) -> own_ship
+
+~ own_ship
+twin: Imagine having your own ship. You could wake up somewhere different every morning.
+# They look towards the distant fog.
+@gaze twin cine_horizon 0.5
+@watch twin cine_horizon 0.90 1.0
+twin: I wonder what's on the other side.
+-> dinner_bell
+
+~ dinner_bell
+# Nell calls them in from the top of the steps above the jetty, and the film
+# cuts to her there: shot from just behind the seat and looking up, so it is
+# the twins' own view. That terrace really can be seen from the bench, unlike
+# the mill, which a cottage hides, so the look they give the hill is honest.
+# She is put back by the jetty cottage the moment the cut ends, so nothing
+# later in the opening finds her on the wrong side of the island. There is no
+# longer a stand-in: Call_Out is her own clip, a lean-and-call. It must not set
+# home_bells, which opens the cottage door.
+# The film puts every neighbour away when it starts (first_watch.gd), Nell
+# included, so she has to be shown before she can be seen, and hidden again
+# after: otherwise the cut is of an empty hillside.
+@show nell
+@place nell cine_hill_call
+@anim nell Call_Out loop
+@sound nell_hey
+@gaze player cine_hill_call 0.30
+@gaze twin cine_hill_call 0.30
+@watch player cine_hill_call 0.90 1.0
+@watch twin cine_hill_call 0.90 1.0
+@wait 0.7
+@shot hill_call cut
+@wait 2.0
+@shot bench_behind cut
+@place nell nell_home
+# @home before @hide, or she keeps the Call_Out pose for the rest of the game:
+# a looped @anim holds the animator directed until something releases it, and
+# @hide only puts her away. Directed, she won't talk or listen in any
+# conversation after this -- including reporting the flag and arranging supper.
+@home nell
+@hide nell
+@wait 0.6
+twin: Oh! Dinner. Nell said we'd help tonight. Come on.
 -> rise
 
 ~ rise
 @anim twin Sitting_Exit
 @mood twin smile 0.5 0.5
-# Follow the invitation from the bench before getting up to join them.
+# They get up first; you choose when to follow.
 @gaze player twin 0.22
 @wait 0.23
 @watch player twin 0.96 0.84
@@ -265,13 +345,19 @@ twin: Come on, our spyglass is up past the garden. Follow me!
 -> gameplay
 
 ~ seat
+# They set off for the cottage without waiting, so the prompt shows while they
+# walk, as the script asks. It has to be @home: @send home looks for a
+# CrewStation, which an islander hasn't got, so it warned and left Clem
+# standing on the step. @home hands them back to their routine, whose home is
+# Spots/CottageDoor, and holds nothing.
+@home twin
 - (Stand up) -> gameplay
 
 ~ gameplay
 # The player takes the lead. Finish the rise before returning the camera.
 @watch player cine_horizon 0.95 0.8
 @anim player Sitting_Exit
-# Stay by the bend for the first walk uphill.
+# Stay by the bend as they head down the cottage path.
 @wait 1.52
 # First watch keeps the same low sun when we return to play.
 @evening errand 4.0
