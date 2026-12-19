@@ -13,7 +13,7 @@ extends RefCounted
 ## [br]- every [code]@play[/code], [code]@start[/code] or [code]@queue[/code] names
 ## a clip, and every [code]@shot[/code], [code]@place[/code], [code]@go[/code],
 ## [code]@walk[/code], [code]@send[/code] and [code]@face[/code] names a shot, mark
-## or someone, that some scene really has;
+## or someone, and every [code]@lead[/code] a route, that some scene really has;
 ## [br]- every [code]@music[/code] names a track in data/audio/music, and every
 ## [code]@sound[/code] a sound in data/audio/sounds or under a [SoundCues] node,
 ## and each track and sound has its recording;
@@ -99,6 +99,8 @@ var scripts_read: int = 0
 var scenes_read: int = 0
 
 var _marks: Dictionary[String, String] = {}
+## The routes someone can lead you along: a Path3D in the group "routes".
+var _routes: Dictionary[String, String] = {}
 var _shots: Dictionary[String, String] = {}
 var _clips: Dictionary[String, String] = {}
 var _actors: Dictionary[String, bool] = {}
@@ -127,7 +129,7 @@ var _quests_read: bool = false
 ## One thing wrong, and where.
 class Problem extends RefCounted:
 	var severity: Severity
-	## What kind: flag, cutscene, section, clip, shot, mark, music, sound, track,
+	## What kind: flag, cutscene, section, clip, shot, mark, route, music, sound, track,
 	## action, mesh, registry, moment, syntax or unused.
 	var category: StringName
 	## The file (and line or node) it's in.
@@ -534,6 +536,8 @@ func check_scene_text(path: String, text: String) -> void:
 		var key: String = node.name.to_snake_case()
 		if node.type == "Marker3D" and node.groups.has("marks"):
 			_marks[key] = path
+		if node.type == "Path3D" and node.groups.has("routes"):
+			_routes[key] = path
 		if (node.type == "Marker3D" or node.type == "Camera3D") and node.groups.has("shots"):
 			_shots[key] = path
 		if node.groups.has("props"):
@@ -660,6 +664,12 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 			_add(Severity.ERROR, &"quest", place,
 					"@quest start %s: there's no quest file data/quests/%s.tres%s"
 					% [step.args[1], step.args[1], _near(step.args[1], _all_quests().keys())])
+	elif cue == "lead" and step.args.size() >= 2:
+		if not _routes.has(step.args[1]):
+			_add(Severity.ERROR, &"route", place,
+					"@lead %s %s: no Path3D in the group 'routes' is called '%s'%s"
+					% [step.args[0], step.args[1], step.args[1],
+					_near(step.args[1], _routes.keys())])
 	elif MARK_CUES.has(cue) and step.args.size() >= 2:
 		var mark: String = step.args[1]
 		var fine: bool = _marks.has(mark)

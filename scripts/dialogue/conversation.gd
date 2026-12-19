@@ -58,7 +58,7 @@ const SKIP_HOLD_SECONDS: float = 1.0
 ## give, pay, start a quest or travel are left out, and so is any new one
 ## until it's added here.
 const PREVIEW_CUES: Array[StringName] = [&"shot", &"look", &"place", &"face", &"hide",
-		&"show", &"home", &"go", &"walk", &"send", &"anim", &"mood", &"gaze", &"blink",
+		&"show", &"home", &"go", &"walk", &"send", &"lead", &"anim", &"mood", &"gaze", &"blink",
 		&"watch", &"play", &"start", &"queue", &"say", &"say_in", &"sound", &"muffle",
 		&"hush", &"lightning", &"rain", &"fade", &"title", &"evening", &"stage", &"wait",
 		&"sync", &"grave", &"leaping_fish"]

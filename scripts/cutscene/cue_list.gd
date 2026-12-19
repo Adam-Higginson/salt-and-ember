@@ -53,6 +53,8 @@ const USAGE: Dictionary[StringName, String] = {
 	&"go": "@go lantern room_middle (the lantern floats to a mark and stays)",
 	&"walk": "@walk heron water_butt (they walk to a mark, or 'home'; the script waits)",
 	&"send": "@send heron water_butt (they set off for a mark, or 'home'; the script goes on)",
+	&"lead": "@lead twin nells_way (they lead you along a route, a Path3D in the group "
+			+ "'routes', waiting whenever you fall behind; the script goes on)",
 	&"anim": "@anim twin Sitting_Idle loop (who, an animation's name, and 'hold' or 'loop' "
 			+ "after if you like; it never waits, pace it with @wait)",
 	&"mood": "@mood twin smile 0.5 0.3 (who, a mood: neutral, smile, worried, angry, surprised, "
@@ -134,7 +136,7 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 					and (args.size() == 1 or _is_seconds(args[1]))
 		&"wait_for":
 			return not args.is_empty() and ["interact", "any"].has(args[0])
-		&"place", &"face", &"go", &"walk", &"send":
+		&"place", &"face", &"go", &"walk", &"send", &"lead":
 			return args.size() == 2
 		&"anim":
 			return args.size() == 2 or (args.size() == 3 and ["hold", "loop"].has(args[2]))

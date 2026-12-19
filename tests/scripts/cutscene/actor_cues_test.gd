@@ -436,6 +436,61 @@ heron: Hm.")
 	assert_float(walker.personal_space).is_equal(space)
 
 
+func test_lead_sets_them_off_along_the_route_leading_you_and_the_script_goes_on() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var walker: PersonWalker = islander.get_node("Walker") as PersonWalker
+	var route: Path3D = _add_route()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	var lines: Array[int] = [0]
+	_conversation.line_said.connect(func(_speaker: Person) -> void: lines[0] += 1)
+
+	play_cutscene(_conversation, _player, "@lead fisherman the_way\nheron: Follow them.")
+	await physics_ticks(runner, 3)
+
+	assert_int(lines[0]).is_equal(1)
+	assert_bool(walker.is_leading).is_true()
+	assert_bool(islander.directed).is_true()
+	# The way they go is the route's, to its end.
+	var points: PackedVector3Array = ActorCues.route_points(route)
+	var still: PackedVector3Array = walker.remaining()
+	assert_vector(still[still.size() - 1]).is_equal_approx(points[points.size() - 1], NEAR)
+	assert_int(still.size()).is_equal(points.size())
+
+
+func test_skipping_doesnt_put_a_leader_at_the_end_of_their_route() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var walker: PersonWalker = islander.get_node("Walker") as PersonWalker
+	_add_route()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@lead fisherman the_way\nheron: Follow them.")
+	_conversation.skip()
+	await physics_ticks(runner, 3)
+
+	# The lead goes on after the cutscene: you still have to follow.
+	assert_bool(_conversation.is_active()).is_false()
+	assert_bool(walker.is_leading).is_true()
+	assert_float(islander.global_position.distance_to(AHEAD)).is_less(0.5)
+
+
+func test_a_route_that_isnt_there_is_warned_about_and_nobody_moves() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var walker: PersonWalker = islander.get_node("Walker") as PersonWalker
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@lead fisherman nowhere\nheron: Hm.")
+	await physics_ticks(runner, 30)
+
+	assert_bool(walker.is_walking).is_false()
+	assert_vector(islander.global_position).is_equal_approx(AHEAD, NEAR)
+
+
 func test_home_hands_an_islander_back_to_their_routine() -> void:
 	_build()
 	var islander: Crewmate = _add_islander(false)
@@ -596,6 +651,18 @@ func _add_islander(with_errand: bool = true) -> Crewmate:
 		routine.errand = errand
 	world.add_child(islander)
 	return islander
+
+
+# A route called The Way, from the islander's usual spot round a corner.
+func _add_route() -> Path3D:
+	var route: Path3D = Path3D.new()
+	route.name = "TheWay"
+	route.add_to_group(ActorCues.ROUTES)
+	route.curve = Curve3D.new()
+	for point: Vector3 in [AHEAD + Vector3(0, 0, -2), Vector3(-4, 0, -5), Vector3(-4, 0, -12)]:
+		route.curve.add_point(point)
+	_player.get_parent().add_child(route)
+	return route
 
 
 # The player, the heron ahead at their usual spot, a mark to the right, a conversation and the actor cues. Called at the start of each

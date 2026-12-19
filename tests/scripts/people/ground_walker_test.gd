@@ -145,6 +145,150 @@ func test_they_arrive_when_the_ground_under_them_is_lower_than_the_mark() -> voi
 	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
 
 
+func test_leading_they_wait_while_you_fall_behind_until_you_catch_up() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.lead_wait_distance = 3.0
+	_walker.lead_resume_distance = 1.5
+	# Just behind them, on the way they've come.
+	place_player_3d(runner, START + Vector3(0, 0, 1))
+	assert_bool(_walker.walk_via(PackedVector3Array([Vector3(0, 0, -30)]))).is_true()
+	_walker.lead(_player)
+	assert_bool(_walker.is_leading).is_true()
+
+	await physics_ticks(runner, 6 * 60)
+	# Stopped as you fell back past the waiting distance, and turned to you.
+	assert_bool(_walker.is_waiting).is_true()
+	assert_float(_gap_to_player()).is_between(3.0, 3.2)
+	var to_you: Vector3 = _player.global_position - _person.global_position
+	assert_float(absf(angle_difference(_person.global_rotation.y,
+			atan2(-to_you.x, -to_you.z)))).is_less(0.05)
+
+	# Closer, but not yet as close as they wait for: still waiting.
+	var waited_at: Vector3 = _person.global_position
+	place_player_3d(runner, waited_at + Vector3(0, 0, 2.2))
+	await physics_ticks(runner, 60)
+	assert_bool(_walker.is_waiting).is_true()
+	assert_vector(_person.global_position).is_equal_approx(waited_at, NEAR)
+
+	# Caught up: they go on.
+	place_player_3d(runner, waited_at + Vector3(0, 0, 1.0))
+	await physics_ticks(runner, 30)
+	assert_bool(_walker.is_waiting).is_false()
+	assert_float(_person.global_position.z).is_less(waited_at.z - 0.2)
+
+
+func test_leading_they_dont_wait_for_you_out_ahead() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.lead_wait_distance = 3.0
+	# Well past the waiting distance, but further along the way, to one side.
+	place_player_3d(runner, START + Vector3(1.5, 0, -7))
+	var set_off_from: Vector3 = _person.global_position
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -30)]))
+	_walker.lead(_player)
+
+	await physics_ticks(runner, 120)
+
+	assert_bool(_walker.is_waiting).is_false()
+	assert_float(_person.global_position.z).is_less(set_off_from.z - 1.0)
+
+
+func test_leading_they_face_you_once_there_and_the_lead_ends() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.lead_wait_distance = 20.0
+	place_player_3d(runner, Vector3(7, 0, -3))
+	var arrived: Array[int] = [0]
+	_walker.arrived.connect(func() -> void: arrived[0] += 1)
+	_walker.walk_via(PackedVector3Array([MARK.origin]))
+	_walker.lead(_player)
+
+	await physics_ticks(runner, WALK_TICKS)
+
+	assert_int(arrived[0]).is_equal(1)
+	assert_bool(_walker.is_leading).is_false()
+	var to_you: Vector3 = _player.global_position - _person.global_position
+	assert_float(absf(angle_difference(_person.global_rotation.y,
+			atan2(-to_you.x, -to_you.z)))).is_less(0.05)
+
+
+func test_a_lead_ends_with_a_new_walk() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -30)]))
+	_walker.lead(_player)
+
+	_walker.walk_to(_mark)
+
+	assert_bool(_walker.is_leading).is_false()
+
+
+func test_they_walk_over_something_walkable_rather_than_under_it() -> void:
+	# The mill bridge: the ground under its deck is the stream bed, a metre
+	# down, and a walker kept to the ground waded through the bridge.
+	_build(true)
+	_add_block(Vector3(0, 0.1, -7), true)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -11)]))
+
+	var highest: float = await _highest_on_the_way(runner)
+
+	assert_float(highest).is_equal_approx(_BLOCK_TOP, 0.02)
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
+
+
+func test_they_dont_step_onto_what_isnt_walkable_or_is_out_of_reach() -> void:
+	_build(true)
+	# A plain box in the way, and a walkable deck too high above to step onto.
+	_add_block(Vector3(0, 0.1, -5), false)
+	_add_block(Vector3(0, GroundWalker.STEP_UP + 0.5, -8), true)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -11)]))
+
+	var highest: float = await _highest_on_the_way(runner)
+
+	assert_float(highest).is_equal_approx(0.0, 0.001)
+
+
+## The top of a block [method _add_block] makes, above its middle.
+const _BLOCK_TOP: float = 0.3
+
+
+# A block across the way, its middle at [param at], 0.4 m deep; in the
+# walkable group if [param walkable].
+func _add_block(at: Vector3, walkable: bool) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(3, 0.4, 2)
+	shape.shape = box
+	body.add_child(shape)
+	body.position = at
+	if walkable:
+		body.add_to_group(GroundWalker.WALKABLE)
+	_player.get_parent().add_child(body)
+
+
+# Their highest height while they walk to the end, looked at every few ticks.
+func _highest_on_the_way(runner: GdUnitSceneRunner) -> float:
+	var highest: float = -INF
+	for i: int in 70:
+		await physics_ticks(runner, 10)
+		highest = maxf(highest, _person.global_position.y)
+	return highest
+
+
+func _gap_to_player() -> float:
+	return _person.global_position.distance_to(_player.global_position)
+
+
 ## A walker on ground that's level everywhere, at [member level].
 class FlatGroundWalker:
 	extends GroundWalker

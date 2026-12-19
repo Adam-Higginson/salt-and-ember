@@ -6,6 +6,9 @@ extends Node
 ## than push through, while the player stands in their way or someone is
 ## talking with them, then carry on.
 ##
+## A walk can lead someone ([method lead]): they wait, turned to watch them,
+## while that person falls behind, and face them once they're there.
+##
 ## The walk is in a frame's space (see [method _frame]): the ship's walkways
 ## for [CrewWalker], so the ship carries the crew as she sails, or the world
 ## for [GroundWalker], an islander on land. Subclasses only decide how a path
@@ -26,6 +29,13 @@ signal walk_ended
 ## How close the player can be in front of them before they stop and wait,
 ## in metres.
 @export var personal_space: float = 1.0
+## Leading someone, how far behind they can fall before the walker stops to
+## wait for them, in metres.
+@export var lead_wait_distance: float = 6.0
+## Leading someone and waiting, how close they must come before the walker
+## sets off again, in metres. Closer than [member lead_wait_distance], so
+## the walker doesn't stop and start at the edge.
+@export var lead_resume_distance: float = 3.0
 
 ## Whether they're on their way somewhere (even if waiting just now).
 var is_walking: bool:
@@ -36,6 +46,10 @@ var is_walking: bool:
 var is_waiting: bool:
 	get:
 		return is_walking and not _moving
+## Whether they're leading someone on this walk (see [method lead]).
+var is_leading: bool:
+	get:
+		return is_walking and is_instance_valid(_follower)
 
 var _crewmate: Node3D = null
 ## The way still to go, in the frame's space.
@@ -45,6 +59,10 @@ var _next: int = 0
 ## parent's space, or NAN to face the way they arrived.
 var _end_yaw: float = NAN
 var _moving: bool = false
+## Who this walk is leading, or null.
+var _follower: Node3D = null
+## Whether they've stopped to let the one they lead catch up.
+var _waiting_for_follower: bool = false
 
 
 func _ready() -> void:
@@ -65,6 +83,18 @@ func walk_to(_target: Node3D) -> bool:
 	return false
 
 
+## Makes the walk under way lead [param follower]: they stop to wait while
+## [param follower] falls more than [member lead_wait_distance] behind,
+## turned to watch them, until they come within [member lead_resume_distance],
+## and on arriving they turn to face them. A follower out ahead is no reason
+## to wait. The lead ends with the walk.
+func lead(follower: Node3D) -> void:
+	if not is_walking:
+		return
+	_follower = follower
+	_waiting_for_follower = false
+
+
 ## The way still to go (in the frame's space), for tests and the editor.
 func remaining() -> PackedVector3Array:
 	return _path.slice(_next)
@@ -81,6 +111,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _is_held():
 		_set_moving(false)
+		if _waiting_for_follower and is_leading:
+			_turn_to(_yaw_of(_frame_basis() * _flat_gap_to(_follower)), delta)
 		return
 	_set_moving(true)
 	var here: Vector3 = _to_frame(_crewmate.global_position)
@@ -115,6 +147,8 @@ func _frame() -> Node3D:
 func _begin(path: PackedVector3Array, facing: Vector3) -> void:
 	_path = path
 	_next = 0
+	_follower = null
+	_waiting_for_follower = false
 	_end_yaw = NAN if facing.is_zero_approx() else _yaw_of(facing)
 	if _crewmate is Crewmate:
 		(_crewmate as Crewmate).rest()
@@ -141,6 +175,13 @@ func _frame_basis() -> Basis:
 # waits for the end can already tell which it was.
 func _end(reached: bool) -> void:
 	var was_walking: bool = is_walking
+	# Whoever they led, they turn to greet once there.
+	if reached and is_leading:
+		var gap: Vector3 = _frame_basis() * _flat_gap_to(_follower)
+		if gap.length() > 0.001:
+			_end_yaw = _yaw_of(gap)
+	_follower = null
+	_waiting_for_follower = false
 	_path = PackedVector3Array()
 	_next = 0
 	_set_moving(false)
@@ -156,6 +197,8 @@ func _is_held() -> bool:
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and conversation.is_active() and conversation.partner == _crewmate:
 		return true
+	if _is_waiting_for_follower():
+		return true
 	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 	if player == null or not player.visible:
 		return false
@@ -170,6 +213,36 @@ func _is_held() -> bool:
 	if gap.length() > personal_space or ahead.length() < 0.001:
 		return false
 	return gap.normalized().dot(ahead.normalized()) > 0.3
+
+
+# Whether to stand and wait for the one they lead: once they've fallen
+# [member lead_wait_distance] behind, until they're back within
+# [member lead_resume_distance] (or out ahead).
+func _is_waiting_for_follower() -> bool:
+	if not is_leading:
+		_waiting_for_follower = false
+		return false
+	var here: Vector3 = _to_frame(_crewmate.global_position)
+	var gap: Vector3 = _to_frame(_follower.global_position) - here
+	var ahead: Vector3 = _path[_next] - here
+	ahead.y = 0.0
+	var flat: Vector3 = Vector3(gap.x, 0.0, gap.z)
+	var out_ahead: bool = ahead.length() > 0.001 and flat.length() > 0.001 \
+			and flat.normalized().dot(ahead.normalized()) > 0.5
+	if out_ahead:
+		_waiting_for_follower = false
+	elif _waiting_for_follower:
+		_waiting_for_follower = gap.length() > lead_resume_distance
+	else:
+		_waiting_for_follower = gap.length() > lead_wait_distance
+	return _waiting_for_follower
+
+
+# From the person to [param other] across the ground, in the frame's space.
+func _flat_gap_to(other: Node3D) -> Vector3:
+	var gap: Vector3 = _to_frame(other.global_position) - _to_frame(_crewmate.global_position)
+	gap.y = 0.0
+	return gap
 
 
 # A world direction as a turn about the up axis in the person's parent's
