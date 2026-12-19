@@ -1,0 +1,1288 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/half_read_book.tscn" id="d_half_read_book"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_hearth.tscn" id="tripo_hearth"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_range.tscn" id="tripo_nells_range"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stew_pot.tscn" id="tripo_stew_pot"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/log_basket.tscn" id="tripo_log_basket"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/firewood.tscn" id="d_firewood"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hearth_chair.tscn" id="tripo_hearth_chair"]
+
+[ext_resource type="Script" path="res://scripts/props/prop_tint.gd" id="prop_tint"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/side_table.tscn" id="tripo_side_table"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/candle_cluster.tscn" id="tripo_candle_cluster"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_dresser.tscn" id="tripo_dresser"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/kettle.tscn" id="d_kettle"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/recipe_book.tscn" id="p_recipe_book"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/utensils_cup.gltf" id="tt_utensils_cup"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/jar_row.tscn" id="d_jar_row"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_A_white.gltf" id="tt_container_kitchen_A_white"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/dishrack_plates.gltf" id="tt_dishrack_plates"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/bowl_stack.tscn" id="p_bowl_stack"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf" id="tt_mug_blue"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/pot_large.gltf" id="kr_pot_large"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="d_green_bottle"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_onions.gltf" id="kr_crate_onions"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_table.tscn" id="tripo_table"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stool.tscn" id="tripo_stool"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/cuttingboard.gltf" id="tt_cuttingboard"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/chopped_leek.tscn" id="tripo_chopped_leek"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_carrots_leeks.tscn" id="tripo_carrots_leeks"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_leaf_bowl.tscn" id="tripo_leaf_bowl"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf" id="kr_food_ingredient_onion"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_B_white.gltf" id="tt_container_kitchen_B_white"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/brass_coin.tscn" id="tripo_coin"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_carrots.gltf" id="kr_crate_carrots"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/counter.tscn" id="p_counter"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/cuttingboard.gltf" id="kr_cuttingboard"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_cheese.gltf" id="kr_food_ingredient_cheese"]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/bowl_small.gltf" id="kr_bowl_small"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pot_rail.tscn" id="d_pot_rail"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/recipe_note.tscn" id="d_recipe_note"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="p_barrel"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/copper_pot.tscn" id="d_copper_pot"]
+
+[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_albedo.png" id="plank_grain"]
+
+[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_normal.png" id="plank_normal"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="tripo_bread_basket"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_net.tscn" id="d_hanging_net"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/coat_hooks.tscn" id="d_coat_hooks"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/boots.tscn" id="d_boots"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/sea_chest.tscn" id="p_sea_chest"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/folded_blankets.tscn" id="d_folded_blankets"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pinned_drawing.tscn" id="d_pinned_drawing"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pressed_flower.tscn" id="d_pressed_flower"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/window_cushion.tscn" id="tripo_window_cushion"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/wooden_bird.tscn" id="tripo_wooden_bird"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/yarn_basket.tscn" id="d_yarn_basket"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/herb_pot.tscn" id="d_herb_pot"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ship_in_bottle.tscn" id="d_ship_in_bottle"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/knitting_bag.tscn" id="tripo_knitting_bag"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/keepsakes.tscn" id="d_keepsakes"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/candle.tscn" id="d_candle"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/fishing_net.tscn" id="d_fishing_net"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_coil.tscn" id="d_rope_coil"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/accordion.tscn" id="d_accordion"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/books.tscn" id="d_books"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pinned_letter.tscn" id="d_pinned_letter"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/harbour_painting.tscn" id="tripo_harbour_painting"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/family_portrait.tscn" id="tripo_family_portrait"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/twins_sampler.tscn" id="tripo_twins_sampler"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/plate_rail.tscn" id="tripo_plate_rail"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/boat_study.tscn" id="tripo_boat_study"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/drying_rack.tscn" id="tripo_drying_rack"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_herbs.tscn" id="tripo_hanging_herbs"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/garlic_braid.tscn" id="tripo_garlic_braid"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_basket.tscn" id="tripo_hanging_basket"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/oval_door_mat.tscn" id="tripo_oval_door_mat"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/braided_work_rug.tscn" id="tripo_braided_work_rug"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/round_rag_rug.tscn" id="tripo_round_rag_rug"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/braided_hearth_rug.tscn" id="tripo_braided_hearth_rug"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/kitchen_rag_rug.tscn" id="tripo_kitchen_rag_rug"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="p_lantern"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_StoneDark"]
+albedo_color = Color(0.505, 0.405, 0.33, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh0"]
+material = SubResource("Mat_StoneDark")
+size = Vector3(1.8, 0.085, 1.18)
+
+[sub_resource type="BoxShape3D" id="Shape0"]
+size = Vector3(1.52, 2.35, 0.94)
+
+[sub_resource type="BoxShape3D" id="Shape1"]
+size = Vector3(0.81, 0.91, 0.73)
+
+[sub_resource type="BoxShape3D" id="Shape2"]
+size = Vector3(1.8, 0.085, 1.18)
+
+[sub_resource type="BoxShape3D" id="Shape3"]
+size = Vector3(0.47, 0.43, 0.47)
+
+[sub_resource type="BoxShape3D" id="Shape4"]
+size = Vector3(0.46, 0.625, 0.64)
+
+[sub_resource type="BoxShape3D" id="Shape5"]
+size = Vector3(0.65, 0.9, 0.66)
+
+[sub_resource type="BoxShape3D" id="Shape6"]
+size = Vector3(0.58, 0.53, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Flame"]
+albedo_color = Color(1, 0.73, 0.29, 1)
+roughness = 0.91
+emission_enabled = true
+emission = Color(1, 0.73, 0.29, 1)
+emission_energy_multiplier = 8
+metallic_specular = 0.0
+
+[sub_resource type="SphereMesh" id="Mesh1"]
+material = SubResource("Mat_Flame")
+radius = 0.5
+height = 1.0
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="Mat_FlameCore"]
+albedo_color = Color(1, 0.955, 0.76, 1)
+roughness = 0.91
+emission_enabled = true
+emission = Color(1, 0.955, 0.76, 1)
+emission_energy_multiplier = 12
+metallic_specular = 0.0
+
+[sub_resource type="SphereMesh" id="Mesh2"]
+material = SubResource("Mat_FlameCore")
+radius = 0.5
+height = 1.0
+radial_segments = 24
+rings = 12
+
+[sub_resource type="BoxShape3D" id="Shape7"]
+size = Vector3(1.28, 2.01, 0.54)
+
+[sub_resource type="BoxShape3D" id="Shape8"]
+size = Vector3(0.55, 0.25, 0.55)
+
+[sub_resource type="BoxShape3D" id="Shape9"]
+size = Vector3(1.7, 0.746, 0.8)
+
+[sub_resource type="BoxShape3D" id="Shape10"]
+size = Vector3(0.34, 0.425, 0.34)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Linen"]
+albedo_color = Color(0.825, 0.74, 0.605, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh3"]
+material = SubResource("Mat_Linen")
+size = Vector3(0.335, 0.006, 0.581)
+
+[sub_resource type="BoxMesh" id="Mesh4"]
+material = SubResource("Mat_Linen")
+size = Vector3(0.335, 0.248, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Madder"]
+albedo_color = Color(0.545, 0.205, 0.155, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh5"]
+material = SubResource("Mat_Madder")
+size = Vector3(0.017, 0.0015, 0.583)
+
+[sub_resource type="BoxMesh" id="Mesh6"]
+material = SubResource("Mat_Madder")
+size = Vector3(0.017, 0.254, 0.002)
+
+[sub_resource type="BoxMesh" id="Mesh7"]
+material = SubResource("Mat_Madder")
+size = Vector3(0.008, 0.0015, 0.583)
+
+[sub_resource type="BoxMesh" id="Mesh8"]
+material = SubResource("Mat_Madder")
+size = Vector3(0.008, 0.254, 0.002)
+
+[sub_resource type="BoxMesh" id="Mesh9"]
+material = SubResource("Mat_Madder")
+size = Vector3(0.335, 0.009, 0.001)
+
+[sub_resource type="BoxMesh" id="Mesh10"]
+material = SubResource("Mat_Madder")
+size = Vector3(0.335, 0.004, 0.001)
+
+[sub_resource type="BoxShape3D" id="Shape11"]
+size = Vector3(0.69, 0.97, 1.15)
+
+[sub_resource type="BoxShape3D" id="Shape12"]
+size = Vector3(0.58, 0.7, 0.59)
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlankC"]
+albedo_color = Color(0.35, 0.225, 0.145, 1)
+roughness = 0.91
+albedo_texture = ExtResource("plank_grain")
+normal_enabled = true
+normal_texture = ExtResource("plank_normal")
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh11"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.55, 0.895, 1.03)
+
+[sub_resource type="StandardMaterial3D" id="Mat_ScrubbedOak"]
+albedo_color = Color(0.485, 0.325, 0.205, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh12"]
+material = SubResource("Mat_ScrubbedOak")
+size = Vector3(0.59, 0.055, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Walnut"]
+albedo_color = Color(0.315, 0.195, 0.125, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh13"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.5, 0.09, 0.98)
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlankA"]
+albedo_color = Color(0.385, 0.255, 0.17, 1)
+roughness = 0.91
+albedo_texture = ExtResource("plank_grain")
+normal_enabled = true
+normal_texture = ExtResource("plank_normal")
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh14"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.045, 0.77, 0.465)
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlankB"]
+albedo_color = Color(0.425, 0.285, 0.185, 1)
+roughness = 0.91
+albedo_texture = ExtResource("plank_grain")
+normal_enabled = true
+normal_texture = ExtResource("plank_normal")
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh15"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.014, 0.625, 0.365)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Brass"]
+albedo_color = Color(0.79, 0.545, 0.225, 1)
+roughness = 0.43
+
+[sub_resource type="BoxMesh" id="Mesh16"]
+material = SubResource("Mat_Brass")
+size = Vector3(0.043, 0.045, 0.046)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Iron"]
+albedo_color = Color(0.135, 0.132, 0.125, 1)
+roughness = 0.72
+
+[sub_resource type="BoxMesh" id="Mesh17"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.018, 0.033, 0.15)
+
+[sub_resource type="BoxShape3D" id="Shape13"]
+size = Vector3(0.6, 1.005, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Oak"]
+albedo_color = Color(0.405, 0.255, 0.155, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh18"]
+material = SubResource("Mat_Oak")
+size = Vector3(0.35, 0.065, 1.17)
+
+[sub_resource type="BoxMesh" id="Mesh19"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.15, 0.19, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Beam"]
+albedo_color = Color(0.285, 0.185, 0.125, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh20"]
+material = SubResource("Mat_Beam")
+size = Vector3(0.055, 1.91, 1.29)
+
+[sub_resource type="BoxMesh" id="Mesh21"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.045, 1.785, 0.577)
+
+[sub_resource type="BoxMesh" id="Mesh22"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.018, 1.53, 0.46)
+
+[sub_resource type="BoxMesh" id="Mesh23"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.018, 1.48, 0.138)
+
+[sub_resource type="BoxMesh" id="Mesh24"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.018, 1.48, 0.138)
+
+[sub_resource type="BoxMesh" id="Mesh25"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.018, 1.48, 0.138)
+
+[sub_resource type="BoxMesh" id="Mesh26"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.024, 0.043, 0.245)
+
+[sub_resource type="BoxMesh" id="Mesh27"]
+material = SubResource("Mat_Brass")
+size = Vector3(0.058, 0.066, 0.04)
+
+[sub_resource type="BoxShape3D" id="Shape14"]
+size = Vector3(0.12, 1.93, 1.29)
+
+[sub_resource type="BoxMesh" id="Mesh28"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.065, 0.085, 0.53)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Honey"]
+albedo_color = Color(0.51, 0.335, 0.19, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh29"]
+material = SubResource("Mat_Honey")
+size = Vector3(0.015, 0.4408, 0.015)
+
+[sub_resource type="BoxShape3D" id="Shape15"]
+size = Vector3(0.88, 0.53, 0.55)
+
+[sub_resource type="BoxMesh" id="Mesh30"]
+material = SubResource("Mat_ScrubbedOak")
+size = Vector3(2.14, 0.08, 0.52)
+
+[sub_resource type="BoxMesh" id="Mesh31"]
+material = SubResource("Mat_Walnut")
+size = Vector3(2.07, 0.105, 0.06)
+
+[sub_resource type="BoxMesh" id="Mesh32"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.095, 0.405, 0.095)
+
+[sub_resource type="BoxShape3D" id="Shape16"]
+size = Vector3(2.14, 0.48, 0.52)
+
+[sub_resource type="BoxMesh" id="Mesh33"]
+material = SubResource("Mat_Oak")
+size = Vector3(1.02, 0.055, 0.34)
+
+[sub_resource type="BoxMesh" id="Mesh34"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.06, 0.19, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh35"]
+material = SubResource("Mat_Oak")
+size = Vector3(1.13, 0.065, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh36"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.07, 0.17, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh37"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.012, 0.055, 0.012)
+
+[sub_resource type="BoxMesh" id="Mesh38"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.012, 0.065, 0.012)
+
+[sub_resource type="BoxMesh" id="Mesh39"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.012, 0.095, 0.012)
+
+[sub_resource type="BoxMesh" id="Mesh40"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.012, 0.085, 0.012)
+
+[sub_resource type="BoxMesh" id="Mesh41"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.012, 0.0508, 0.012)
+
+[sub_resource type="BoxMesh" id="Mesh42"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.009, 0.3438, 0.009)
+
+[sub_resource type="BoxMesh" id="Mesh43"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.009, 0.3188, 0.009)
+
+[node name="Dressing" type="Node3D"]
+
+[node name="Hearth" type="Node3D" parent="."]
+
+[node name="Dresser" type="Node3D" parent="."]
+
+[node name="Supper" type="Node3D" parent="."]
+
+[node name="Pantry" type="Node3D" parent="."]
+
+[node name="Worktop" type="Node3D" parent="."]
+
+[node name="WindowSeat" type="Node3D" parent="."]
+
+[node name="Entrance" type="Node3D" parent="."]
+
+[node name="Stairs" type="Node3D" parent="."]
+
+[node name="Lobby" type="Node3D" parent="."]
+
+[node name="Textiles" type="Node3D" parent="."]
+
+[node name="WallPieces" type="Node3D" parent="."]
+
+[node name="HangingStores" type="Node3D" parent="."]
+
+[node name="FurnitureCollision" type="StaticBody3D" parent="."]
+
+[node name="StairBook" parent="Stairs" instance=ExtResource("d_half_read_book")]
+transform = Transform3D(0.100118, 0, 0.632121, 0, 0.64, 0, -0.632121, 0, 0.100118, -3.64, 0.7354, -1.7108)
+
+[node name="HearthSurround" parent="Hearth" instance=ExtResource("tripo_hearth")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.24, 0, 3.38)
+
+[node name="Hearthstone" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 0.0425, 2.825)
+mesh = SubResource("Mesh0")
+
+[node name="NellsRange" parent="Hearth" instance=ExtResource("tripo_nells_range")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.16, 0.085, 2.955)
+
+[node name="BlueStewPot" parent="Hearth" instance=ExtResource("tripo_stew_pot")]
+transform = Transform3D(-0.970296, 0, 0.241922, 0, 1, 0, -0.241922, 0, -0.970296, 2.04, 0.89, 2.85)
+
+[node name="LogBasket" parent="Hearth" instance=ExtResource("tripo_log_basket")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.51, 0, 2.61)
+
+[node name="ReserveLogs" parent="Hearth" instance=ExtResource("d_firewood")]
+transform = Transform3D(-0.906537, 0, 0.079312, 0, 0.91, 0, -0.079312, 0, -0.906537, 3.51, 0, 3.365)
+
+[node name="FireplaceBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 1.175, 3.38)
+shape = SubResource("Shape0")
+
+[node name="RangeBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.16, 0.455, 2.955)
+shape = SubResource("Shape1")
+
+[node name="HearthEdge" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 0.0425, 2.825)
+shape = SubResource("Shape2")
+
+[node name="LogBasketBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.51, 0.215, 2.61)
+shape = SubResource("Shape3")
+
+[node name="ReserveLogsBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(-0.996195, 0, 0.087156, 0, 1, 0, -0.087156, 0, -0.996195, 3.51, 0.3125, 3.365)
+shape = SubResource("Shape4")
+
+[node name="HearthChair" parent="Hearth" instance=ExtResource("tripo_hearth_chair")]
+transform = Transform3D(0.139173, 0, -0.990268, 0, 1, 0, 0.990268, 0, 0.139173, 3.45, 0, 1.775)
+script = ExtResource("prop_tint")
+tint = Color(0.827451, 0.752941, 0.658824, 1)
+
+[node name="HearthChairBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(0.139173, 0, -0.990268, 0, 1, 0, 0.990268, 0, 0.139173, 3.45, 0.45, 1.775)
+shape = SubResource("Shape5")
+
+[node name="SideTable" parent="Hearth" instance=ExtResource("tripo_side_table")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.49, 0, 0.925)
+script = ExtResource("prop_tint")
+tint = Color(0.596078, 0.494118, 0.407843, 1)
+
+[node name="SideTableBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.49, 0.265, 0.925)
+shape = SubResource("Shape6")
+
+[node name="CandleCluster" parent="Hearth" instance=ExtResource("tripo_candle_cluster")]
+transform = Transform3D(0.956305, 0, -0.292372, 0, 1, 0, 0.292372, 0, 0.956305, 3.455, 0.53, 0.95)
+
+[node name="CandleFlame1" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.03128, 0, 0, 0, 0.0693, 0, 0, 0, 0.03128, 3.416358, 0.86265, 0.884856)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleFlameCore1" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.024711, 0, 0, 0, 0.047124, 0, 0, 0, 0.024711, 3.411822, 0.853295, 0.88032)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="CandleFlame2" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.02856, 0, 0, 0, 0.06048, 0, 0, 0, 0.02856, 3.513024, 0.81124, 0.917546)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleFlameCore2" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.022562, 0, 0, 0, 0.041126, 0, 0, 0, 0.022562, 3.508883, 0.803075, 0.913405)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="CandleFlame3" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.02584, 0, 0, 0, 0.05418, 0, 0, 0, 0.02584, 3.349989, 0.75109, 0.937763)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleFlameCore3" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.020414, 0, 0, 0, 0.036842, 0, 0, 0, 0.020414, 3.346242, 0.743776, 0.934016)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="CandleFlame4" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.02992, 0, 0, 0, 0.063, 0, 0, 0, 0.02992, 3.36504, 0.7105, 1.008243)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleFlameCore4" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.023637, 0, 0, 0, 0.04284, 0, 0, 0, 0.023637, 3.360702, 0.701995, 1.003905)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="CandleFlame5" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.02448, 0, 0, 0, 0.0504, 0, 0, 0, 0.02448, 3.456633, 0.6682, 1.040429)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleFlameCore5" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.019339, 0, 0, 0, 0.034272, 0, 0, 0, 0.019339, 3.453083, 0.661396, 1.036879)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="CandleFlame6" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.0272, 0, 0, 0, 0.05796, 0, 0, 0, 0.0272, 3.55007, 0.74098, 0.994751)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleFlameCore6" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.021488, 0, 0, 0, 0.039413, 0, 0, 0, 0.021488, 3.546126, 0.733155, 0.990807)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="GreenDresser" parent="Dresser" instance=ExtResource("tripo_dresser")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.22, 0, 3.58)
+
+[node name="DresserBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.22, 1.005, 3.58)
+shape = SubResource("Shape7")
+
+[node name="Kettle" parent="Dresser" instance=ExtResource("d_kettle")]
+transform = Transform3D(-0.834465, 0, 0.337146, 0, 0.9, 0, -0.337146, 0, -0.834465, -1.605, 0.865, 3.505)
+
+[node name="RecipeBook" parent="Dresser" instance=ExtResource("p_recipe_book")]
+transform = Transform3D(-0.883464, 0, 0.171728, 0, 0.9, 0, -0.171728, 0, -0.883464, -1.255, 0.865, 3.493)
+
+[node name="Spoons" parent="Dresser" instance=ExtResource("tt_utensils_cup")]
+transform = Transform3D(-0.36, 0, 0, 0, 0.36, 0, 0, 0, -0.36, -0.865, 0.865, 3.505)
+
+[node name="Preserves" parent="Dresser" instance=ExtResource("d_jar_row")]
+transform = Transform3D(-0.81, 0, 0, 0, 0.81, 0, 0, 0, -0.81, -1.375, 1.255, 3.505)
+
+[node name="TeaTin" parent="Dresser" instance=ExtResource("tt_container_kitchen_A_white")]
+transform = Transform3D(-0.45, 0, 0, 0, 0.45, 0, 0, 0, -0.45, -0.825, 1.255, 3.505)
+
+[node name="CleanPlates" parent="Dresser" instance=ExtResource("tt_dishrack_plates")]
+transform = Transform3D(0, 0, 0.36, 0, 0.36, 0, -0.36, 0, 0, -1.545, 1.625, 3.505)
+
+[node name="Bowls" parent="Dresser" instance=ExtResource("p_bowl_stack")]
+transform = Transform3D(-0.79, 0, 0, 0, 0.79, 0, 0, 0, -0.79, -1.145, 1.625, 3.505)
+
+[node name="BlueCup" parent="Dresser" instance=ExtResource("tt_mug_blue")]
+transform = Transform3D(-0.264928, 0, 0.117954, 0, 0.29, 0, -0.117954, 0, -0.264928, -0.825, 1.625, 3.505)
+
+[node name="StockPot" parent="Dresser" instance=ExtResource("kr_pot_large")]
+transform = Transform3D(-0.235, 0, 0, 0, 0.235, 0, 0, 0, -0.235, -1.525, 2.01, 3.58)
+
+[node name="GreenBottle" parent="Dresser" instance=ExtResource("d_green_bottle")]
+transform = Transform3D(-0.91, 0, 0, 0, 0.91, 0, 0, 0, -0.91, -0.93, 2.01, 3.58)
+
+[node name="Onions" parent="Dresser" instance=ExtResource("kr_crate_onions")]
+transform = Transform3D(-0.275, 0, 0, 0, 0.275, 0, 0, 0, -0.275, -2.195, 0, 3.5)
+script = ExtResource("prop_tint")
+tint = Color(0.705882, 0.607843, 0.501961, 1)
+
+[node name="OnionCrate" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.195, 0.125, 3.5)
+shape = SubResource("Shape8")
+
+[node name="FamilyTable" parent="Supper" instance=ExtResource("tripo_table")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.45, 0, 0.03)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.666667, 0.54902, 1)
+
+[node name="FamilyTableBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.373, 0.03)
+shape = SubResource("Shape9")
+
+[node name="Stool1" parent="Supper" instance=ExtResource("tripo_stool")]
+transform = Transform3D(0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, 0.990268, -0.14, 0, -0.61)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.631373, 0.517647, 1)
+
+[node name="StoolBody1" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, 0.990268, -0.14, 0.2125, -0.61)
+shape = SubResource("Shape10")
+
+[node name="Stool2" parent="Supper" instance=ExtResource("tripo_stool")]
+transform = Transform3D(0.996195, 0, -0.087156, 0, 1, 0, 0.087156, 0, 0.996195, 0.45, 0, -0.655)
+script = ExtResource("prop_tint")
+tint = Color(0.768627, 0.666667, 0.54902, 1)
+
+[node name="StoolBody2" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(0.996195, 0, -0.087156, 0, 1, 0, 0.087156, 0, 0.996195, 0.45, 0.2125, -0.655)
+shape = SubResource("Shape10")
+
+[node name="Stool3" parent="Supper" instance=ExtResource("tripo_stool")]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, 1.04, 0, -0.595)
+script = ExtResource("prop_tint")
+tint = Color(0.721569, 0.607843, 0.482353, 1)
+
+[node name="StoolBody3" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, 1.04, 0.2125, -0.595)
+shape = SubResource("Shape10")
+
+[node name="ChoppingBoard" parent="Supper" instance=ExtResource("tt_cuttingboard")]
+transform = Transform3D(-0.404013, 0, 0.028251, 0, 0.405, 0, -0.028251, 0, -0.404013, 0.46, 0.746, 0.243)
+script = ExtResource("prop_tint")
+tint = Color(0.815686, 0.72549, 0.592157, 1)
+
+[node name="ChoppedLeek" parent="Supper" instance=ExtResource("tripo_chopped_leek")]
+transform = Transform3D(-0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, -0.997564, 0.506, 0.7865, 0.247)
+
+[node name="CarrotsAndLeeks" parent="Supper" instance=ExtResource("tripo_carrots_leeks")]
+transform = Transform3D(-0.813888, 0, 0.099933, 0, 0.82, 0, -0.099933, 0, -0.813888, 0.746, 0.8854, -0.125)
+
+[node name="LeafBowl" parent="Supper" instance=ExtResource("tripo_leaf_bowl")]
+transform = Transform3D(-0.90797, 0, 0.24329, 0, 0.94, 0, -0.24329, 0, -0.90797, 1.048, 0.746, 0.181)
+
+[node name="Onion" parent="Supper" instance=ExtResource("kr_food_ingredient_onion")]
+transform = Transform3D(0.113013, 0, 0.030282, 0, 0.117, 0, -0.030282, 0, 0.113013, 0.795, 0.74717, 0.276)
+
+[node name="SecondOnion" parent="Supper" instance=ExtResource("kr_food_ingredient_onion")]
+transform = Transform3D(0.085544, 0, 0.055553, 0, 0.102, 0, -0.055553, 0, 0.085544, 0.788, 0.74702, 0.157)
+
+[node name="SaltCrock" parent="Supper" instance=ExtResource("tt_container_kitchen_B_white")]
+transform = Transform3D(-0.386205, 0, 0.054278, 0, 0.39, 0, -0.054278, 0, -0.386205, -0.022, 0.746, 0.294)
+
+[node name="TableClothTop" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.749, -0.1655)
+mesh = SubResource("Mesh3")
+
+[node name="TableClothDrop" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.622, -0.45)
+mesh = SubResource("Mesh4")
+
+[node name="ClothStripeTop0" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.262, 0.75275, -0.1665)
+mesh = SubResource("Mesh5")
+
+[node name="ClothStripeDrop0" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.262, 0.625, -0.457)
+mesh = SubResource("Mesh6")
+
+[node name="ClothStripeTop1" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.232, 0.75275, -0.1665)
+mesh = SubResource("Mesh7")
+
+[node name="ClothStripeDrop1" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.232, 0.625, -0.457)
+mesh = SubResource("Mesh8")
+
+[node name="ClothStripeTop2" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.052, 0.75275, -0.1665)
+mesh = SubResource("Mesh7")
+
+[node name="ClothStripeDrop2" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.052, 0.625, -0.457)
+mesh = SubResource("Mesh8")
+
+[node name="ClothStripeTop3" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.022, 0.75275, -0.1665)
+mesh = SubResource("Mesh5")
+
+[node name="ClothStripeDrop3" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.022, 0.625, -0.457)
+mesh = SubResource("Mesh6")
+
+[node name="ClothHem0" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.5275, -0.4585)
+mesh = SubResource("Mesh9")
+
+[node name="ClothHem1" type="MeshInstance3D" parent="Textiles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.542, -0.4585)
+mesh = SubResource("Mesh10")
+
+[node name="NellsTea" parent="Supper" instance=ExtResource("tt_mug_blue")]
+transform = Transform3D(0.275806, 0, 0.089615, 0, 0.29, 0, -0.089615, 0, 0.275806, -0.14, 0.752, -0.058)
+
+[node name="NellsCoin1" parent="Supper" instance=ExtResource("tripo_coin")]
+transform = Transform3D(0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.997564, 0.282, 0.756, -0.196)
+
+[node name="NellsCoin2" parent="Supper" instance=ExtResource("tripo_coin")]
+transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, 0.331, 0.756, -0.211)
+
+[node name="NellsCoin3" parent="Supper" instance=ExtResource("tripo_coin")]
+transform = Transform3D(0.62932, 0, 0.777146, 0, 1, 0, -0.777146, 0, 0.62932, 0.311, 0.756, -0.16)
+
+[node name="VegetableCrate" parent="Supper" instance=ExtResource("kr_crate_carrots")]
+transform = Transform3D(0.214476, 0, 0.014998, 0, 0.215, 0, -0.014998, 0, 0.214476, 0.215, 0.032, 0.085)
+script = ExtResource("prop_tint")
+tint = Color(0.670588, 0.580392, 0.470588, 1)
+
+[node name="ButchersBlock" parent="Worktop" instance=ExtResource("p_counter")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.485, 0, -0.065)
+script = ExtResource("prop_tint")
+tint = Color(0.698039, 0.603922, 0.498039, 1)
+
+[node name="CounterBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.485, 0.485, -0.065)
+shape = SubResource("Shape11")
+
+[node name="BreadBoard" parent="Worktop" instance=ExtResource("kr_cuttingboard")]
+transform = Transform3D(0.041752, 0, 0.29708, 0, 0.3, 0, -0.29708, 0, 0.041752, 3.395, 0.98, 0.095)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.537255, 1)
+
+[node name="Cheese" parent="Worktop" instance=ExtResource("kr_food_ingredient_cheese")]
+transform = Transform3D(-0.022546, 0, 0.183621, 0, 0.185, 0, -0.183621, 0, -0.022546, 3.395, 1.025, 0.095)
+
+[node name="Bottle" parent="Worktop" instance=ExtResource("d_green_bottle")]
+transform = Transform3D(0, 0, -0.9, 0, 0.9, 0, 0.9, 0, 0, 3.645, 0.98, 0.315)
+
+[node name="ButterBowl" parent="Worktop" instance=ExtResource("kr_bowl_small")]
+transform = Transform3D(0, 0, -0.265, 0, 0.265, 0, 0.265, 0, 0, 3.43, 0.98, -0.425)
+
+[node name="PotRail" parent="Worktop" instance=ExtResource("d_pot_rail")]
+transform = Transform3D(0, 0, -0.87, 0, 0.87, 0, 0.87, 0, 0, 3.755, 1.974, -0.135)
+
+[node name="RecipeNote" parent="Worktop" instance=ExtResource("d_recipe_note")]
+transform = Transform3D(0, 0, -1.02, 0, 1.02, 0, 1.02, 0, 0, 3.892, 1.5094, -0.89)
+
+[node name="WaterBarrel" parent="Worktop" instance=ExtResource("p_barrel")]
+transform = Transform3D(0.033504, 0, -0.959415, 0, 0.96, 0, 0.959415, 0, 0.033504, 3.505, 0, -1.035)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.584314, 0.494118, 1)
+
+[node name="WaterBarrelBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.505, 0.35, -1.035)
+shape = SubResource("Shape12")
+
+[node name="CopperPot" parent="Worktop" instance=ExtResource("d_copper_pot")]
+transform = Transform3D(-0.241922, 0, -0.970296, 0, 1, 0, 0.970296, 0, -0.241922, 3.505, 0.7104, -1.035)
+
+[node name="EverydayPantry" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.565, 0.5025, -1.94)
+mesh = SubResource("Mesh11")
+
+[node name="PantryTop" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.555, 0.9775, -1.94)
+mesh = SubResource("Mesh12")
+
+[node name="PantryPlinth" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.565, 0.045, -1.94)
+mesh = SubResource("Mesh13")
+
+[node name="PantryDoor0" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.275, 0.505, -2.187)
+mesh = SubResource("Mesh14")
+
+[node name="PantryPanel0" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.248, 0.5025, -2.187)
+mesh = SubResource("Mesh15")
+
+[node name="PantryPull0" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.225, 0.5925, -2.001)
+mesh = SubResource("Mesh16")
+
+[node name="PantryHinge0_0" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.24, 0.2015, -2.312)
+mesh = SubResource("Mesh17")
+
+[node name="PantryHinge0_1" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.24, 0.8065, -2.312)
+mesh = SubResource("Mesh17")
+
+[node name="PantryDoor1" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.275, 0.505, -1.693)
+mesh = SubResource("Mesh14")
+
+[node name="PantryPanel1" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.248, 0.5025, -1.693)
+mesh = SubResource("Mesh15")
+
+[node name="PantryPull1" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.225, 0.5925, -1.879)
+mesh = SubResource("Mesh16")
+
+[node name="PantryHinge1_0" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.24, 0.2015, -1.568)
+mesh = SubResource("Mesh17")
+
+[node name="PantryHinge1_1" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.24, 0.8065, -1.568)
+mesh = SubResource("Mesh17")
+
+[node name="EverydayPantryBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 0.5025, -1.94)
+shape = SubResource("Shape13")
+
+[node name="BreadShelf" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.705, 1.0575, -1.94)
+mesh = SubResource("Mesh18")
+
+[node name="BreadShelfBracket0" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.805, 0.935, -2.365)
+mesh = SubResource("Mesh19")
+
+[node name="BreadShelfBracket1" type="MeshInstance3D" parent="Worktop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.805, 0.935, -1.525)
+mesh = SubResource("Mesh19")
+
+[node name="BreadBasket" parent="Worktop" instance=ExtResource("tripo_bread_basket")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.695, 1.09, -1.975)
+script = ExtResource("prop_tint")
+tint = Color(0.87451, 0.796078, 0.694118, 1)
+
+[node name="BreadShelfJar" parent="Worktop" instance=ExtResource("tt_container_kitchen_A_white")]
+transform = Transform3D(0, 0, -0.34, 0, 0.34, 0, 0.34, 0, 0, 3.685, 1.09, -2.33)
+
+[node name="BreadShelfCup" parent="Worktop" instance=ExtResource("tt_mug_blue")]
+transform = Transform3D(0.039109, 0, -0.246922, 0, 0.25, 0, 0.246922, 0, 0.039109, 3.66, 1.09, -1.58)
+
+[node name="CupboardFrame" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.525, 0.975, 1.785)
+mesh = SubResource("Mesh20")
+
+[node name="Door0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.485, 0.9675, 1.48)
+mesh = SubResource("Mesh21")
+
+[node name="Recess0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.457, 0.965, 1.48)
+mesh = SubResource("Mesh22")
+
+[node name="Board0_0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.445, 0.965, 1.335)
+mesh = SubResource("Mesh23")
+
+[node name="Board0_1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.445, 0.965, 1.48)
+mesh = SubResource("Mesh24")
+
+[node name="Board0_2" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.445, 0.965, 1.625)
+mesh = SubResource("Mesh25")
+
+[node name="Hinge0_0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.43, 0.3315, 1.35)
+mesh = SubResource("Mesh26")
+
+[node name="Hinge0_1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.43, 1.5715, 1.35)
+mesh = SubResource("Mesh26")
+
+[node name="Handle0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.405, 0.943, 1.712)
+mesh = SubResource("Mesh27")
+
+[node name="Door1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.485, 0.9675, 2.09)
+mesh = SubResource("Mesh21")
+
+[node name="Recess1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.457, 0.965, 2.09)
+mesh = SubResource("Mesh22")
+
+[node name="Board1_0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.445, 0.965, 1.945)
+mesh = SubResource("Mesh24")
+
+[node name="Board1_1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.445, 0.965, 2.09)
+mesh = SubResource("Mesh25")
+
+[node name="Board1_2" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.445, 0.965, 2.235)
+mesh = SubResource("Mesh23")
+
+[node name="Hinge1_0" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.43, 0.3315, 2.22)
+mesh = SubResource("Mesh26")
+
+[node name="Hinge1_1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.43, 1.5715, 2.22)
+mesh = SubResource("Mesh26")
+
+[node name="Handle1" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.405, 0.943, 1.858)
+mesh = SubResource("Mesh27")
+
+[node name="PantryFace" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.48, 0.965, 1.785)
+shape = SubResource("Shape14")
+
+[node name="ProvisionNet" parent="Pantry" instance=ExtResource("d_hanging_net")]
+transform = Transform3D(-0.792059, 0, 0.212232, 0, 0.82, 0, -0.212232, 0, -0.792059, -2.255, 2.8202, 3.35)
+
+[node name="NetPeg" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.255, 2.8325, 3.585)
+mesh = SubResource("Mesh28")
+
+[node name="NetCord" type="MeshInstance3D" parent="Pantry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.255, 3.0304, 3.35)
+mesh = SubResource("Mesh29")
+
+[node name="Oilskins" parent="Entrance" instance=ExtResource("d_coat_hooks")]
+transform = Transform3D(0.94, 0, 0, 0, 0.94, 0, 0, 0, 0.94, 2.105, 1.6688, -3.585)
+
+[node name="MuddyBoots" parent="Entrance" instance=ExtResource("d_boots")]
+transform = Transform3D(0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, 0.970296, 2.055, 0, -3.46)
+
+[node name="SecondPair" parent="Entrance" instance=ExtResource("d_boots")]
+transform = Transform3D(0.772409, 0, 0.108555, 0, 0.78, 0, -0.108555, 0, 0.772409, 2.5, 0, -3.555)
+
+[node name="SeaChest" parent="Entrance" instance=ExtResource("p_sea_chest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.235, 0, -3.48)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.584314, 0.486275, 1)
+
+[node name="SeaChestBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.235, 0.265, -3.48)
+shape = SubResource("Shape15")
+
+[node name="OldBlankets" parent="Entrance" instance=ExtResource("d_folded_blankets")]
+transform = Transform3D(0.905015, 0, -0.095121, 0, 0.91, 0, 0.095121, 0, 0.905015, 3.215, 0.53, -3.485)
+
+[node name="ShipDrawing" parent="Entrance" instance=ExtResource("d_pinned_drawing")]
+transform = Transform3D(1.32, 0, 0, 0, 1.32, 0, 0, 0, 1.32, -0.37, 1.3888, -3.842)
+
+[node name="PressedFlower" parent="Entrance" instance=ExtResource("d_pressed_flower")]
+transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, -0.645, 1.2966, -3.843)
+
+[node name="Seat" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.355, 0.445, -3.485)
+mesh = SubResource("Mesh30")
+
+[node name="FrontApron" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.355, 0.3575, -3.28)
+mesh = SubResource("Mesh31")
+
+[node name="Leg00" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.285, 0.2025, -3.66)
+mesh = SubResource("Mesh32")
+
+[node name="Leg01" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.285, 0.2025, -3.31)
+mesh = SubResource("Mesh32")
+
+[node name="Leg10" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.425, 0.2025, -3.66)
+mesh = SubResource("Mesh32")
+
+[node name="Leg11" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.425, 0.2025, -3.31)
+mesh = SubResource("Mesh32")
+
+[node name="WindowSeatBody" type="CollisionShape3D" parent="FurnitureCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.355, 0.24, -3.485)
+shape = SubResource("Shape16")
+
+[node name="Quilt" parent="WindowSeat" instance=ExtResource("d_folded_blankets")]
+transform = Transform3D(0.876651, 0, 0.076697, 0, 0.88, 0, -0.076697, 0, 0.876651, -2.05, 0.485, -3.485)
+
+[node name="WindowCushion" parent="WindowSeat" instance=ExtResource("tripo_window_cushion")]
+transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, -1.37, 0.485, -3.48)
+
+[node name="ReadingGlasses" parent="WindowSeat" instance=ExtResource("d_half_read_book")]
+transform = Transform3D(1.007492, 0, -0.214149, 0, 1.03, 0, 0.214149, 0, 1.007492, -1.39, 0.6203, -3.455)
+
+[node name="WoodenBird" parent="WindowSeat" instance=ExtResource("tripo_wooden_bird")]
+transform = Transform3D(0.438371, 0, 0.898794, 0, 1, 0, -0.898794, 0, 0.438371, -0.6, 0.485, -3.35)
+
+[node name="Knitting" parent="WindowSeat" instance=ExtResource("d_yarn_basket")]
+transform = Transform3D(0.795904, 0, 0.441177, 0, 0.91, 0, -0.441177, 0, 0.795904, -1.925, 0, -3.455)
+
+[node name="WindowHerbs" parent="WindowSeat" instance=ExtResource("d_herb_pot")]
+transform = Transform3D(0.841207, 0, 0.178804, 0, 0.86, 0, -0.178804, 0, 0.841207, -1.99, 0.91, -3.755)
+
+[node name="LittleShip" parent="WindowSeat" instance=ExtResource("d_ship_in_bottle")]
+transform = Transform3D(0.886613, 0, -0.077569, 0, 0.89, 0, 0.077569, 0, 0.886613, -1.36, 0.91, -3.75)
+
+[node name="KnittingBag" parent="WindowSeat" instance=ExtResource("tripo_knitting_bag")]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -1.07, 0, -3.505)
+
+[node name="KeepsakeShelf" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.895, 1.4075, -3.675)
+mesh = SubResource("Mesh33")
+
+[node name="Bracket0" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.27, 1.285, -3.775)
+mesh = SubResource("Mesh34")
+
+[node name="Bracket1" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.52, 1.285, -3.775)
+mesh = SubResource("Mesh34")
+
+[node name="Keepsakes" parent="WindowSeat" instance=ExtResource("d_keepsakes")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -2.99, 1.452, -3.67)
+
+[node name="Candle" parent="WindowSeat" instance=ExtResource("d_candle")]
+transform = Transform3D(0.890114, 0, 0.1892, 0, 0.91, 0, -0.1892, 0, 0.890114, -2.525, 1.435, -3.65)
+
+[node name="FishingNet" parent="Stairs" instance=ExtResource("d_fishing_net")]
+transform = Transform3D(0, 0, 0.73, 0, 0.73, 0, -0.73, 0, 0, -3.83, 1.7681, -3.31)
+
+[node name="RopeCoil" parent="Stairs" instance=ExtResource("d_rope_coil")]
+transform = Transform3D(0, 0, 0.63, 0, 0.63, 0, -0.63, 0, 0, -3.828, 1.2506, -2.835)
+
+[node name="BackShelf" type="MeshInstance3D" parent="Lobby"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 1.1125, 5.85)
+mesh = SubResource("Mesh35")
+
+[node name="Bracket0" type="MeshInstance3D" parent="Lobby"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.035, 0.995, 5.94)
+mesh = SubResource("Mesh36")
+
+[node name="Bracket1" type="MeshInstance3D" parent="Lobby"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.795, 0.995, 5.94)
+mesh = SubResource("Mesh36")
+
+[node name="OldAccordion" parent="Lobby" instance=ExtResource("d_accordion")]
+transform = Transform3D(-0.885124, 0, 0.09303, 0, 0.89, 0, -0.09303, 0, -0.885124, 0.605, 1.145, 5.85)
+
+[node name="OldBooks" parent="Lobby" instance=ExtResource("d_books")]
+transform = Transform3D(-0.91, 0, 0, 0, 0.91, 0, 0, 0, -0.91, 0.135, 1.145, 5.85)
+
+[node name="Letter" parent="Lobby" instance=ExtResource("d_pinned_letter")]
+transform = Transform3D(-1.03, 0, 0, 0, 1.03, 0, 0, 0, -1.03, 0.365, 1.698, 6.013)
+
+[node name="HarbourPainting" parent="WallPieces" instance=ExtResource("tripo_harbour_painting")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.22, 2.435, 3.8095)
+
+[node name="FamilyPortrait" parent="WallPieces" instance=ExtResource("tripo_family_portrait")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.46, 1.365, 3.8095)
+
+[node name="TwinsSampler" parent="WallPieces" instance=ExtResource("tripo_twins_sampler")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.195, 1.505, 3.8195)
+
+[node name="PaintedPlateRail" parent="WallPieces" instance=ExtResource("tripo_plate_rail")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.8195, 1.755, -1.94)
+
+[node name="BoatStudy" parent="WallPieces" instance=ExtResource("tripo_boat_study")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.235, 1.365, -3.8145)
+
+[node name="DryingRackSuspension" type="MeshInstance3D" parent="HangingStores"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.21, 3.0383, 0.12)
+mesh = SubResource("Mesh37")
+
+[node name="DryingRack" parent="HangingStores" instance=ExtResource("tripo_drying_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.21, 2.3408, 0.12)
+script = ExtResource("prop_tint")
+tint = Color(0.741176, 0.654902, 0.552941, 1)
+
+[node name="DryingSageSuspension" type="MeshInstance3D" parent="HangingStores"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.43, 3.0333, -1.83)
+mesh = SubResource("Mesh38")
+
+[node name="DryingSage" parent="HangingStores" instance=ExtResource("tripo_hanging_herbs")]
+transform = Transform3D(0.97437, 0, 0.224951, 0, 1, 0, -0.224951, 0, 0.97437, 3.43, 2.4008, -1.83)
+
+[node name="GarlicBraidSuspension" type="MeshInstance3D" parent="HangingStores"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.02, 3.0183, -1.83)
+mesh = SubResource("Mesh39")
+
+[node name="GarlicBraid" parent="HangingStores" instance=ExtResource("tripo_garlic_braid")]
+transform = Transform3D(0.961262, 0, -0.275637, 0, 1, 0, 0.275637, 0, 0.961262, 3.02, 2.3408, -1.83)
+
+[node name="PantryBasketSuspension" type="MeshInstance3D" parent="HangingStores"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.22, 3.0383, 1.9)
+mesh = SubResource("Mesh37")
+
+[node name="PantryBasket" parent="HangingStores" instance=ExtResource("tripo_hanging_basket")]
+transform = Transform3D(0.93358, 0, -0.358368, 0, 1, 0, 0.358368, 0, 0.93358, -2.22, 2.3208, 1.9)
+
+[node name="DryingThymeSuspension" type="MeshInstance3D" parent="HangingStores"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.77, 3.0233, 1.9)
+mesh = SubResource("Mesh40")
+
+[node name="DryingThyme" parent="HangingStores" instance=ExtResource("tripo_hanging_herbs")]
+transform = Transform3D(0.559239, 0, 0.59971, 0, 0.82, 0, -0.59971, 0, 0.559239, -1.77, 2.4888, 1.9)
+
+[node name="WindowMintSuspension" type="MeshInstance3D" parent="HangingStores"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.15, 3.0383, -2.69)
+mesh = SubResource("Mesh37")
+
+[node name="WindowMint" parent="HangingStores" instance=ExtResource("tripo_hanging_herbs")]
+transform = Transform3D(0.746282, 0, -0.466329, 0, 0.88, 0, 0.466329, 0, 0.746282, -2.15, 2.4828, -2.69)
+
+[node name="DoorMat" parent="Textiles" instance=ExtResource("tripo_oval_door_mat")]
+transform = Transform3D(0.999391, 0, 0.034899, 0, 1, 0, -0.034899, 0, 0.999391, 0.7, 0.002, -3.21)
+
+[node name="WorkRunner" parent="Textiles" instance=ExtResource("tripo_braided_work_rug")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.635, 0.012, -0.255)
+
+[node name="LobbyRunner" parent="Textiles" instance=ExtResource("tripo_round_rag_rug")]
+transform = Transform3D(0.987688, 0, -0.156434, 0, 1, 0, 0.156434, 0, 0.987688, 0.38, 0.012, 5.095)
+
+[node name="HearthRunner" parent="Textiles" instance=ExtResource("tripo_braided_hearth_rug")]
+transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 1.965, 0.002, 1.565)
+
+[node name="KitchenRagRug" parent="Textiles" instance=ExtResource("tripo_kitchen_rag_rug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.002, -0.235)
+
+[node name="HangingLantern" parent="Supper" instance=ExtResource("p_lantern")]
+transform = Transform3D(0.956305, 0, 0.292372, 0, 1, 0, -0.292372, 0, 0.956305, 0.62, 3.1, 0.12)
+
+[node name="LanternChain" type="MeshInstance3D" parent="Supper"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 3.0454, 0.12)
+mesh = SubResource("Mesh41")
+
+[node name="HangingLanternLitFlame" type="MeshInstance3D" parent="Supper"]
+transform = Transform3D(0.052, 0, 0, 0, 0.1, 0, 0, 0, 0.052, 0.62, 2.482, 0.12)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="HangingLanternLitCore" type="MeshInstance3D" parent="Supper"]
+transform = Transform3D(0.04108, 0, 0, 0, 0.068, 0, 0, 0, 0.04108, 0.61246, 2.4685, 0.11246)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="CandleLitFlame" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(0.030849, 0, 0, 0, 0.062062, 0, 0, 0, 0.030849, -2.543692, 1.588701, -3.646027)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="CandleLitCore" type="MeshInstance3D" parent="WindowSeat"]
+transform = Transform3D(0.024371, 0, 0, 0, 0.042202, 0, 0, 0, 0.024371, -2.548166, 1.580323, -3.6505)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="BookshelfCandle" parent="Lobby" instance=ExtResource("d_candle")]
+transform = Transform3D(-0.716056, 0, 0.07526, 0, 0.72, 0, -0.07526, 0, -0.716056, -0.09, 1.145, 5.825)
+
+[node name="BookshelfCandleLitFlame" type="MeshInstance3D" parent="Lobby"]
+transform = Transform3D(0.0216, 0, 0, 0, 0.04464, 0, 0, 0, 0.0216, -0.074963, 1.26396, 5.82658)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="BookshelfCandleLitCore" type="MeshInstance3D" parent="Lobby"]
+transform = Transform3D(0.017064, 0, 0, 0, 0.030355, 0, 0, 0, 0.017064, -0.078095, 1.257934, 5.823448)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="DresserCandle" parent="Dresser" instance=ExtResource("d_candle")]
+transform = Transform3D(-0.867881, 0, 0.060688, 0, 0.87, 0, -0.060688, 0, -0.867881, -1.145, 2.01, 3.505)
+
+[node name="DresserCandleLitFlame" type="MeshInstance3D" parent="Dresser"]
+transform = Transform3D(0.0261, 0, 0, 0, 0.05394, 0, 0, 0, 0.0261, -1.126775, 2.15416, 3.506274)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="DresserCandleLitCore" type="MeshInstance3D" parent="Dresser"]
+transform = Transform3D(0.020619, 0, 0, 0, 0.036679, 0, 0, 0, 0.020619, -1.130559, 2.146878, 3.50249)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="EntranceLantern" parent="Entrance" instance=ExtResource("p_lantern")]
+transform = Transform3D(0.753174, 0, -0.160092, 0, 0.77, 0, 0.160092, 0, 0.753174, 3.49, 2.7856, -3.625)
+
+[node name="EntranceLanternChain" type="MeshInstance3D" parent="Entrance"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.49, 2.8959, -3.625)
+mesh = SubResource("Mesh42")
+
+[node name="EntranceLanternLitFlame" type="MeshInstance3D" parent="Entrance"]
+transform = Transform3D(0.0385, 0, 0, 0, 0.07238, 0, 0, 0, 0.0385, 3.49, 2.30897, -3.625)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="EntranceLanternLitCore" type="MeshInstance3D" parent="Entrance"]
+transform = Transform3D(0.030415, 0, 0, 0, 0.049218, 0, 0, 0, 0.030415, 3.484418, 2.299199, -3.630583)
+mesh = SubResource("Mesh2")
+cast_shadow = 0
+
+[node name="HearthCornerLantern" parent="Hearth" instance=ExtResource("p_lantern")]
+transform = Transform3D(0.698613, 0, 0.174184, 0, 0.72, 0, -0.174184, 0, 0.698613, 3.475, 2.8066, 3.615)
+
+[node name="HearthCornerLanternChain" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.475, 2.9084, 3.615)
+mesh = SubResource("Mesh43")
+
+[node name="HearthCornerLanternLitFlame" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.036, 0, 0, 0, 0.06768, 0, 0, 0, 0.036, 3.475, 2.36092, 3.615)
+mesh = SubResource("Mesh1")
+cast_shadow = 0
+
+[node name="HearthCornerLanternLitCore" type="MeshInstance3D" parent="Hearth"]
+transform = Transform3D(0.02844, 0, 0, 0, 0.046022, 0, 0, 0, 0.02844, 3.46978, 2.351783, 3.60978)
+mesh = SubResource("Mesh2")
+cast_shadow = 0

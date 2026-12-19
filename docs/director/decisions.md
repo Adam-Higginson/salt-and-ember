@@ -24,6 +24,31 @@ anything, and this is the record of what was *meant*.
 
 ---
 
+### 19 December 2026 — Scene 2 — Nell's cottage, the set
+
+**Approved:** the set for Scene 2: Nell's kitchen (Astra's round eight-d) and the upstairs
+above it (landing and gallery, the twins' room, Nell's room), as built in
+`nells_kitchen.tscn`, `nells_kitchen_dressing.tscn` and `nells_upstairs.tscn`. Adam closed the
+kitchen at eight-d, then gave Astra "free reign to … polish the scene off" upstairs before
+moving on. Upstairs furniture is Tripo, generated to Astra's prompts: both beds, the round
+table, Nell's chest of drawers, the sea chest, a chamberstick, folded blankets and the writing
+desk. Its wall art is thirteen images Astra painted: the twins' crayon drawings, framed oils
+and prints for Nell and the landing, and the twins' sketchbook pages.
+**Because:** Adam found the KayKit beds and furniture "quite basic and … not fitting the
+aesthetic of the game", then that the walls were "a bit bare"; and throughout, "make sure
+we're being economical": existing props before new models, image-tool art before Tripo.
+**Rejected along the way:** a new hanging lantern (the kitchen's lantern serves); a generated
+sheepskin and knitting basket (a braided runner and the existing yarn basket and knitting bag
+serve); the bright KayKit books (five tinted copies of the Meshy book instead); the blocky
+fiddle (a book); the greybox pinned map and the greybox fishing net; the plaster speckle,
+traced to the plaster relief and floor normals rather than SSIL/SSAO.
+**Still open:** the set is built but Scene 2 is not staged: no shot, blocking or line has
+been directed. Parked in the kitchen: the stiff towel, and stair-step stubs through the
+stringer. Upstairs: the overhead plan camera still doesn't give a usable plan; the landing
+print of two children waiting for a boat touches the game's theme of home, and a twin's
+lighthouse drawing touches the beacon. Both are pictures only, and Adam's to keep or cut.
+The cottage's art is not yet backed up to the private art repo.
+
 ## Decisions
 
 ### 20 December 2026 — Scene 3 (the shrine wood) — Astra's round 4 dressing kept
@@ -94,4 +119,5 @@ directed yet.
 ---
 
 *No shot has been approved yet. The `our_protagonist` work on 18 December was a
-demonstration of the workflow: the experimental camera was reverted and nothing was saved.*
+demonstration of the workflow: the experimental camera was reverted and nothing was saved.
+Scene 2's approval above is for its set, not its shots.*

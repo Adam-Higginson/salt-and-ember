@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tripo/nells_range/nells_range.fbx" id="model"]
+
+[node name="NellsRange" type="Node3D"]
+editor_description = "Nell's cast-iron range (Tripo Studio, assets/third_party/tripo/nells_range). Its front, the firebox door, faces +Z; about 0.72 m wide, 0.8 m deep and 1.15 m tall to the top of its pipe."
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(0, 0, -1.15, 0, 1.15, 0, 1.15, 0, 0, 0, 0, 0)

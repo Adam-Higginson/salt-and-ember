@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/third_party/tripo/candle_cluster/candle_cluster.fbx" id="model"]
+
+[node name="CandleCluster" type="Node3D"]
+editor_description = "Tripo model for Nell's kitchen and Scene 2 (Studio, 19 Dec 2026): real size, front facing +Z."
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(0.30000, 0.00000, 0.00000, 0.00000, 0.30000, 0.00000, 0.00000, 0.00000, 0.30000, 0, 0, 0)

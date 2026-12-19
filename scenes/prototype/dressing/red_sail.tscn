@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/paintings/red_sail.png" id="paper_tex"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="brass"]
+
+[sub_resource type="StandardMaterial3D" id="paper_mat"]
+albedo_texture = ExtResource("paper_tex")
+roughness = 0.9
+
+[sub_resource type="QuadMesh" id="sheet_mesh"]
+size = Vector2(0.4800, 0.3200)
+
+[sub_resource type="BoxMesh" id="pin_mesh"]
+size = Vector3(0.01, 0.01, 0.008)
+
+[node name="RedSail" type="Node3D"]
+
+[node name="Sheet" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.999391, 0.034899, 0, -0.034899, 0.999391, 0, 0, 0, 1, 0, 0, 0.004)
+material_override = SubResource("paper_mat")
+cast_shadow = 0
+mesh = SubResource("sheet_mesh")
+
+[node name="Pin0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2169, 0.1497, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="Pin1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2268, 0.1342, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="Pin2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2268, -0.1342, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="Pin3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2169, -0.1497, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
