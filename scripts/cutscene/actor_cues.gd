@@ -69,6 +69,8 @@ extends CueHandler
 const GROUP: StringName = &"marks"
 ## The group routes are in: the ways someone leads you ([code]@lead[/code]).
 const ROUTES: StringName = &"routes"
+## The word after a route that has them lead you at a run.
+const RUN: String = "run"
 ## The group props are in: things a cutscene can show, hide and place.
 const PROPS: StringName = &"props"
 ## The group this handler is in, for [method settle_poses].
@@ -209,7 +211,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		&"walk", &"send":
 			_walk(actor, args[1], cue == &"walk")
 		&"lead":
-			_lead(actor, args[1])
+			_lead(actor, args[1], args.size() > 2 and args[2] == RUN)
 		&"anim":
 			_anim(actor, args[1], args[2] if args.size() > 2 else "")
 	if cue in [&"place", &"home", &"go", &"walk", &"send", &"lead", &"anim"]:
@@ -349,7 +351,7 @@ func _walk(actor: Node3D, place_name: String, wait: bool) -> void:
 # the player: they wait whenever you fall behind. Unlike a walk, skipping
 # doesn't put them at the end, because the lead goes on after the cutscene
 # and you still have to follow.
-func _lead(actor: Node3D, route_name: String) -> void:
+func _lead(actor: Node3D, route_name: String, running: bool) -> void:
 	var walker: GroundWalker = actor.get_node_or_null("Walker") as GroundWalker
 	if walker == null:
 		warn("'%s' can't lead anyone (only people who walk the ground, with a GroundWalker "
@@ -367,7 +369,7 @@ func _lead(actor: Node3D, route_name: String) -> void:
 	if not walker.walk_via(route_points(route)):
 		warn("the route '%s' has no points to lead along" % route_name)
 		return
-	walker.lead(player)
+	walker.lead(player, running)
 
 
 # While the script waits on a walk, the player is held where the script put

@@ -37,6 +37,9 @@ signal walk_ended
 ## sets off again, in metres. Closer than [member lead_wait_distance], so
 ## the walker doesn't stop and start at the edge.
 @export var lead_resume_distance: float = 3.0
+## How fast they go leading someone at a run, in metres a second. A
+## [CharacterModel] runs rather than walks from its [member CharacterModel.run_from].
+@export var lead_run_speed: float = 3.8
 
 ## Whether they're on their way somewhere (even if waiting just now).
 var is_walking: bool:
@@ -64,6 +67,8 @@ var _moving: bool = false
 var _follower: Node3D = null
 ## Whether they've stopped to let the one they lead catch up.
 var _waiting_for_follower: bool = false
+## Their own speed while a lead has them running, or NAN.
+var _speed_before_lead: float = NAN
 
 
 func _ready() -> void:
@@ -88,12 +93,19 @@ func walk_to(_target: Node3D) -> bool:
 ## [param follower] falls more than [member lead_wait_distance] behind,
 ## turned to watch them, until they come within [member lead_resume_distance].
 ## On arriving they face the way they came in. A follower out ahead is no reason
-## to wait. The lead ends with the walk.
-func lead(follower: Node3D) -> void:
+## to wait. With [param running] they go at [member lead_run_speed] until
+## the lead is over. The lead ends with the walk.
+func lead(follower: Node3D, running: bool = false) -> void:
 	if not is_walking:
 		return
 	_follower = follower
 	_waiting_for_follower = false
+	if running and is_nan(_speed_before_lead):
+		_speed_before_lead = speed
+		speed = lead_run_speed
+		# They set off as the walk began: say so again, at the new pace.
+		if _moving:
+			walking_changed.emit(true)
 
 
 ## The way still to go (in the frame's space), for tests and the editor.
@@ -148,12 +160,20 @@ func _frame() -> Node3D:
 func _begin(path: PackedVector3Array, facing: Vector3) -> void:
 	_path = path
 	_next = 0
-	_follower = null
-	_waiting_for_follower = false
+	_stop_leading()
 	_end_yaw = NAN if facing.is_zero_approx() else _yaw_of(facing)
 	if _crewmate is Crewmate:
 		(_crewmate as Crewmate).rest()
 	_set_moving(true)
+
+
+# Whoever they were leading, they lead no longer, at their own pace again.
+func _stop_leading() -> void:
+	_follower = null
+	_waiting_for_follower = false
+	if not is_nan(_speed_before_lead):
+		speed = _speed_before_lead
+		_speed_before_lead = NAN
 
 
 func _to_frame(point: Vector3) -> Vector3:
@@ -176,8 +196,7 @@ func _frame_basis() -> Basis:
 # waits for the end can already tell which it was.
 func _end(reached: bool) -> void:
 	var was_walking: bool = is_walking
-	_follower = null
-	_waiting_for_follower = false
+	_stop_leading()
 	_path = PackedVector3Array()
 	_next = 0
 	_set_moving(false)

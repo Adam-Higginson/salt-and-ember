@@ -196,6 +196,51 @@ func test_leading_they_dont_wait_for_you_out_ahead() -> void:
 	assert_float(_person.global_position.z).is_less(set_off_from.z - 1.0)
 
 
+func test_leading_at_a_run_they_go_at_the_run_speed_and_say_so() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.lead_wait_distance = 50.0
+	var own_pace: float = _walker.speed
+	# What the animator reads as they set off: a run, not the walk they began.
+	var heard: Array[float] = []
+	_walker.walking_changed.connect(func(moving: bool) -> void:
+		if moving:
+			heard.append(_walker.speed))
+	var set_off_from: Vector3 = _person.global_position
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -40)]))
+	_walker.lead(_player, true)
+
+	await physics_ticks(runner, 60)
+
+	assert_float(_walker.speed).is_equal(_walker.lead_run_speed)
+	assert_float(heard[heard.size() - 1]).is_equal(_walker.lead_run_speed)
+	assert_float(set_off_from.z - _person.global_position.z) \
+			.is_between(_walker.lead_run_speed * 0.8, _walker.lead_run_speed * 1.05)
+	assert_float(own_pace).is_less(_walker.lead_run_speed)
+
+
+func test_a_run_lead_gives_them_their_own_pace_back_when_it_ends() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	var own_pace: float = _walker.speed
+	_walker.lead_wait_distance = 50.0
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -5)]))
+	_walker.lead(_player, true)
+	_walker.lead(_player, true)
+
+	await physics_ticks(runner, 120)
+
+	assert_bool(_walker.is_walking).is_false()
+	assert_float(_walker.speed).is_equal(own_pace)
+	# Sent somewhere else mid-lead: their own pace too.
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -30)]))
+	_walker.lead(_player, true)
+	_walker.walk_to(_mark)
+	assert_float(_walker.speed).is_equal(own_pace)
+
+
 func test_leading_they_face_the_way_they_came_in_once_there_and_the_lead_ends() -> void:
 	# Nell's door: they bring you to something and look at it, not back at you.
 	_build()

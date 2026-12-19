@@ -459,6 +459,23 @@ func test_lead_sets_them_off_along_the_route_leading_you_and_the_script_goes_on(
 	assert_int(still.size()).is_equal(points.size())
 
 
+func test_lead_at_a_run_has_them_run() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var walker: PersonWalker = islander.get_node("Walker") as PersonWalker
+	_add_route()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	var own_pace: float = walker.speed
+
+	play_cutscene(_conversation, _player, "@lead fisherman the_way run\nheron: Follow them.")
+	await physics_ticks(runner, 3)
+
+	assert_bool(walker.is_leading).is_true()
+	assert_float(walker.speed).is_equal(walker.lead_run_speed)
+	assert_float(own_pace).is_less(walker.lead_run_speed)
+
+
 func test_skipping_doesnt_put_a_leader_at_the_end_of_their_route() -> void:
 	_build()
 	var islander: Crewmate = _add_islander(false)

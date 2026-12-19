@@ -616,6 +616,7 @@ twin: Evening.                   someone speaks
                                  when you play one section on its own
 @walk fisherman some_mark        walk to a mark; the script waits
 @lead twin nells_way             lead you along a route, stopping to look back
+@lead twin nells_way run         the same at a run (their Lead Run Speed, 3.8 m/s)
                                  whenever you fall behind; the script goes on
 @home twin                       hand someone back to their routine
 @mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral
@@ -1041,7 +1042,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: most older shots are plain points, which always use the game's own lens. **Set to my view** moves them but can't give them your frame's width.
 - Direct: **New mark here** needs something solid to stand on; where a place has none, the mark goes to height 0.
 - Direct: the lantern and people inside another scene can't be put on a mark.
-- `@lead` walks at the leader's own pace and with their walking clip; there is no jog yet. The Script panel has no list of routes to pick from: type the route's name, and the checker says if it's wrong.
+- `@lead` goes at the leader's own pace, or with `run` at their **Lead Run Speed**; a character runs (its run clip) from its **Run From** speed, 3 m/s, so a greybox stand-in just walks faster. The Script panel has no list of routes to pick from: type the route's name, and the checker says if it's wrong.
 - Direct: **Put at a mark** moves you but doesn't turn you: your facing isn't saved with a place. In a scene, `@place` turns you.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.

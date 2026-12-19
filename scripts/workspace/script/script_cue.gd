@@ -105,7 +105,9 @@ static func label(line: DlgLine, names: Callable = Callable(),
 		&"send":
 			return "%s off to %s" % [_verb(name, first, "set"), _spot(name, second)]
 		&"lead":
-			return "%s you along %s" % [_verb(name, first, "lead"), second.replace("_", " ")]
+			var pace: String = " at a run" if args.size() > 2 and args[2] == "run" else ""
+			return "%s you along %s%s" % [_verb(name, first, "lead"),
+					second.replace("_", " "), pace]
 		&"go":
 			return "%s to %s" % [_verb(name, first, "float"), _spot(name, second)]
 		&"hide":
