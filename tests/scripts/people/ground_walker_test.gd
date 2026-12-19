@@ -258,6 +258,26 @@ func test_a_run_lead_gives_them_their_own_pace_back_when_it_ends() -> void:
 	assert_float(_walker.speed).is_equal(own_pace)
 
 
+func test_a_walk_replacing_a_run_lead_says_they_walk_again() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.lead_wait_distance = 50.0
+	var own_pace: float = _walker.speed
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -40)]))
+	_walker.lead(_player, true)
+	await physics_ticks(runner, 30)
+	var heard: Array[float] = []
+	_walker.walking_changed.connect(func(moving: bool) -> void:
+		if moving:
+			heard.append(_walker.speed))
+
+	_walker.walk_to(_mark)
+
+	assert_bool(heard.is_empty()).is_false()
+	assert_float(heard[heard.size() - 1]).is_equal(own_pace)
+
+
 func test_leading_they_face_the_way_they_came_in_once_there_and_the_lead_ends() -> void:
 	# Nell's door: they bring you to something and look at it, not back at you.
 	_build()
