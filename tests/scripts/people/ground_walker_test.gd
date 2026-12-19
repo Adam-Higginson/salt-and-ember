@@ -196,6 +196,23 @@ func test_leading_they_dont_wait_for_you_out_ahead() -> void:
 	assert_float(_person.global_position.z).is_less(set_off_from.z - 1.0)
 
 
+func test_leading_from_where_they_stand_they_dont_wait_for_you_out_ahead() -> void:
+	# A route that starts where they are: the way on is past that point.
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_walker.lead_wait_distance = 3.0
+	var set_off_from: Vector3 = _person.global_position
+	place_player_3d(runner, set_off_from + Vector3(0.5, 0, -10))
+	_walker.walk_via(PackedVector3Array([set_off_from, Vector3(0, 0, -30)]))
+	_walker.lead(_player)
+
+	await physics_ticks(runner, 120)
+
+	assert_bool(_walker.is_waiting).is_false()
+	assert_float(_person.global_position.z).is_less(set_off_from.z - 1.0)
+
+
 func test_leading_at_a_run_they_go_at_the_run_speed_and_say_so() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
