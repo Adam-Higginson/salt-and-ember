@@ -416,6 +416,26 @@ heron: Hm.")
 	assert_bool(islander.directed).is_true()
 
 
+func test_a_walk_the_script_waits_on_gets_right_up_to_the_player() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var walker: PersonWalker = islander.get_node("Walker") as PersonWalker
+	var space: float = walker.personal_space
+	# Just past the mark on the way in, well inside their personal space: on
+	# the open island they'd stop and wait for you to move.
+	var way_in: Vector3 = (MARK.origin - AHEAD).normalized()
+	_player.global_position = MARK.origin + way_in * space * 0.75
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@walk fisherman doorway
+heron: Hm.")
+	await physics_ticks(runner, 8 * 60)
+
+	assert_vector(islander.global_position).is_equal_approx(MARK.origin, Vector3(0.1, 0.1, 0.1))
+	assert_float(walker.personal_space).is_equal(space)
+
+
 func test_home_hands_an_islander_back_to_their_routine() -> void:
 	_build()
 	var islander: Crewmate = _add_islander(false)

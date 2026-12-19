@@ -13,7 +13,8 @@ extends CueHandler
 ## @home heron              send them back to their usual spot
 ## @go lantern room_middle  the lantern floats over to a mark, and stays
 ## @walk heron water_butt   they walk there along the walkways; the script
-##                          waits until they arrive
+##                          waits until they arrive (and they don't stop
+##                          for you on the way: you're held still meanwhile)
 ## @send heron water_butt   they set off walking there; the script goes on
 ## @walk heron home         walk back to their usual spot (@send too)
 ## @anim twin Sitting_Idle loop   play an animation by name; never waits
@@ -84,6 +85,9 @@ const LOOK_SETTLE: float = 0.45
 # Who has been posed or moved since the last skip began, not by it.
 var _moved_since: Dictionary[StringName, bool] = {}
 var _walks: Dictionary[PersonWalker, Node3D] = {}
+# The personal space each walker had before a walk the script waits on, to be
+# given back when it ends (see [method _ignore_the_player]).
+var _spaces: Dictionary[PersonWalker, float] = {}
 
 
 func _ready() -> void:
@@ -303,6 +307,25 @@ func _walk(actor: Node3D, place_name: String, wait: bool) -> void:
 	if wait:
 		var held: int = hold()
 		walker.walk_ended.connect(func() -> void: release(held), CONNECT_ONE_SHOT)
+		_ignore_the_player(walker)
+
+
+# While the script waits on a walk, the player is held where the script put
+# them, so their personal space would only stop the walker for ever: a twin
+# walking to sit close beside you on a bench never got there. It is given back
+# when the walk ends. An @send walk keeps it, because it outlasts the script
+# and you may be walking about by then.
+func _ignore_the_player(walker: PersonWalker) -> void:
+	if not _spaces.has(walker):
+		_spaces[walker] = walker.personal_space
+		walker.walk_ended.connect(_give_space_back.bind(walker), CONNECT_ONE_SHOT)
+	walker.personal_space = 0.0
+
+
+func _give_space_back(walker: PersonWalker) -> void:
+	if is_instance_valid(walker) and _spaces.has(walker):
+		walker.personal_space = _spaces[walker]
+	_spaces.erase(walker)
 
 
 func _set_present(actor: Node3D, present: bool) -> void:
