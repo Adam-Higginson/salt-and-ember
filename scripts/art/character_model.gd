@@ -985,10 +985,13 @@ func palm_contact(left: bool) -> Vector3:
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and
-## there's a run to play.
+## there's a run to play. A figure with no [member player] goes by the
+## [member walking_speed] it's given: Clem leading you at a run.
 func is_running() -> bool:
-	if player == null or _run_stride_speed <= 0.0:
+	if _run_stride_speed <= 0.0:
 		return false
+	if player == null:
+		return walks and walking_speed >= run_from
 	if is_instance_valid(_posture) and is_instance_valid(player.lock_target) \
 			and not player.is_sprinting():
 		return false
