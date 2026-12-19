@@ -15,6 +15,9 @@ signal lit_up
 @export var glass: MeshInstance3D
 ## The light it throws once it's lit.
 @export var light: OmniLight3D
+## The beacon's fire, burning in the brazier above the lamp. It shows only
+## while the lamp is alight, so it goes out with it.
+@export var flame: Node3D
 ## How bright the light is at full glow.
 @export var light_energy: float = 3.0
 ## How bright the glass glows at full glow.
@@ -92,6 +95,8 @@ func _apply() -> void:
 		light.light_color = colour
 		light.light_energy = light_energy * glow
 		light.visible = glow > 0.0
+	if flame != null:
+		flame.visible = glow > 0.0
 	if _glass_material != null:
 		_glass_material.emission_enabled = glow > 0.0
 		_glass_material.emission_energy_multiplier = glass_glow * glow
