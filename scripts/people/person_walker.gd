@@ -7,7 +7,8 @@ extends Node
 ## talking with them, then carry on.
 ##
 ## A walk can lead someone ([method lead]): they wait, turned to watch them,
-## while that person falls behind, and face them once they're there.
+## while that person falls behind. Once there they face the way the last
+## stretch of the walk points: draw it at what they're bringing you to.
 ##
 ## The walk is in a frame's space (see [method _frame]): the ship's walkways
 ## for [CrewWalker], so the ship carries the crew as she sails, or the world
@@ -85,8 +86,8 @@ func walk_to(_target: Node3D) -> bool:
 
 ## Makes the walk under way lead [param follower]: they stop to wait while
 ## [param follower] falls more than [member lead_wait_distance] behind,
-## turned to watch them, until they come within [member lead_resume_distance],
-## and on arriving they turn to face them. A follower out ahead is no reason
+## turned to watch them, until they come within [member lead_resume_distance].
+## On arriving they face the way they came in. A follower out ahead is no reason
 ## to wait. The lead ends with the walk.
 func lead(follower: Node3D) -> void:
 	if not is_walking:
@@ -175,11 +176,6 @@ func _frame_basis() -> Basis:
 # waits for the end can already tell which it was.
 func _end(reached: bool) -> void:
 	var was_walking: bool = is_walking
-	# Whoever they led, they turn to greet once there.
-	if reached and is_leading:
-		var gap: Vector3 = _frame_basis() * _flat_gap_to(_follower)
-		if gap.length() > 0.001:
-			_end_yaw = _yaw_of(gap)
 	_follower = null
 	_waiting_for_follower = false
 	_path = PackedVector3Array()

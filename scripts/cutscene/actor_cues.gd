@@ -61,7 +61,7 @@ extends CueHandler
 ## A route, for [code]@lead[/code], is a [Path3D] in the group
 ## [constant ROUTES], named for the cue the same way: draw it in the editor
 ## from where they start to where they're taking you. They stay where it
-## ends, facing you, until a cue sends them on. A lead isn't a walk the
+## ends, facing the way its last stretch points, until a cue sends them on. A lead isn't a walk the
 ## script is waiting for, so skipping a cutscene doesn't put them at its end:
 ## you still follow them there.
 

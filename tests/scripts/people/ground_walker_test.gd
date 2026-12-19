@@ -196,7 +196,8 @@ func test_leading_they_dont_wait_for_you_out_ahead() -> void:
 	assert_float(_person.global_position.z).is_less(set_off_from.z - 1.0)
 
 
-func test_leading_they_face_you_once_there_and_the_lead_ends() -> void:
+func test_leading_they_face_the_way_they_came_in_once_there_and_the_lead_ends() -> void:
+	# Nell's door: they bring you to something and look at it, not back at you.
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
 	await physics_ticks(runner, 2)
@@ -211,9 +212,9 @@ func test_leading_they_face_you_once_there_and_the_lead_ends() -> void:
 
 	assert_int(arrived[0]).is_equal(1)
 	assert_bool(_walker.is_leading).is_false()
-	var to_you: Vector3 = _player.global_position - _person.global_position
+	var came_in: Vector3 = MARK.origin - START
 	assert_float(absf(angle_difference(_person.global_rotation.y,
-			atan2(-to_you.x, -to_you.z)))).is_less(0.05)
+			atan2(-came_in.x, -came_in.z)))).is_less(0.05)
 
 
 func test_a_lead_ends_with_a_new_walk() -> void:
