@@ -241,6 +241,17 @@ func test_a_mark_no_scene_has_is_an_error() -> void:
 	assert_str(check.report()).contains("@face heron doorwya")
 
 
+func test_a_route_no_scene_has_is_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_scene_text("res://scenes/x.tscn", _good_scene()
+			+ "\n[node name=\"TheWay\" type=\"Path3D\" parent=\".\" groups=[\"routes\"]]\n")
+	check.check_dialogue_text(&"talk", "~ start\n@lead heron the_way\n@lead heron the_wya\n"
+			+ "heron: Hm.\n")
+
+	_assert_one_error(check, &"route",
+			"@lead heron the_wya: no Path3D in the group 'routes' is called 'the_wya'")
+
+
 func test_a_music_track_there_isnt_one_of_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start

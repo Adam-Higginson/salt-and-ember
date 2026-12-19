@@ -18,7 +18,7 @@ const UNTIMED: Array[StringName] = [&"walk", &"play", &"wait_for", &"fade", &"ti
 ## [code]sync[/code] this is every cue there is; a test says so, so that a new
 ## one can't put the clock out unnoticed.
 const UNHELD: Array[StringName] = [&"shot", &"place", &"face", &"hide", &"show", &"home",
-		&"go", &"send", &"anim", &"mood", &"gaze", &"watch", &"blink", &"stage", &"start",
+		&"go", &"send", &"lead", &"anim", &"mood", &"gaze", &"watch", &"blink", &"stage", &"start",
 		&"queue", &"say", &"say_in", &"sound", &"music", &"muffle", &"hush", &"grave",
 		&"lightning", &"rain", &"travel", &"clear", &"leaping_fish", &"look",
 		&"continue_voyage", &"put_away", &"give", &"pay", &"quest", &"break", &"evening"]
@@ -137,5 +137,5 @@ func _pass(cue_name: StringName, args: PackedStringArray) -> void:
 		&"anim":
 			poses[StringName(args[0])] = clock
 		# Moved, they're out of the pose.
-		&"walk", &"send", &"place", &"home", &"go":
+		&"walk", &"send", &"lead", &"place", &"home", &"go":
 			poses.erase(StringName(args[0]))

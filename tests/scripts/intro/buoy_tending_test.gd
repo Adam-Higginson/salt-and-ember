@@ -119,6 +119,39 @@ func test_the_chain_then_the_lamp() -> void:
 	assert_bool(_tending.is_ready_to_leave()).is_true()
 
 
+func test_the_beacon_fire_burns_only_while_the_lamp_does() -> void:
+	await _climb_up()
+	var fire: Node3D = _tending.lamp.flame
+	assert_object(fire).is_not_null()
+	assert_bool(fire.is_visible_in_tree()).is_false()
+
+	assert_bool(_tending.use_spot(_spot(BuoySpot.Kind.LAMP))).is_true()
+	await physics_ticks(_runner, LAMP_TICKS)
+
+	assert_bool(fire.is_visible_in_tree()).is_true()
+
+
+func test_the_beacon_brazier_clears_your_head() -> void:
+	await _climb_up()
+	var brazier: MeshInstance3D = _tending.lamp.get_node("Brazier") as MeshInstance3D
+	var bowl: CylinderMesh = brazier.mesh as CylinderMesh
+	var axis: Vector3 = brazier.global_position
+	var bowl_bottom: float = axis.y - bowl.height / 2.0
+	var you: Vector3 = _tending.rower.global_position
+	var apart: float = Vector2(you.x - axis.x, you.z - axis.z).length()
+	# The bowl flares outwards as it rises. At every height your head and body
+	# reach, you stand further from its middle than it is wide there.
+	for part_name: String in ["Head", "Body"]:
+		var part: MeshInstance3D = _tending.rower.get_node(part_name) as MeshInstance3D
+		var box: AABB = part.global_transform * part.mesh.get_aabb()
+		if box.end.y <= bowl_bottom:
+			continue
+		var up: float = clampf((box.end.y - bowl_bottom) / bowl.height, 0.0, 1.0)
+		var bowl_radius: float = lerpf(bowl.bottom_radius, bowl.top_radius, up)
+		var part_radius: float = maxf(box.size.x, box.size.z) / 2.0
+		assert_float(apart - part_radius).is_greater(bowl_radius + 0.1)
+
+
 func test_spots_cant_be_used_before_you_are_up() -> void:
 	assert_bool(_tending.use_spot(_spot(BuoySpot.Kind.CHAIN))).is_false()
 	assert_bool(_tending.chain_hand.is_humming()).is_false()

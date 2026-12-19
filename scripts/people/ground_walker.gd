@@ -13,7 +13,20 @@ extends PersonWalker
 ##
 ## On an island with a [Terrain3D] (the first node in the [code]ground[/code]
 ## group) they keep their feet on it as they go, whatever height the marks
-## were placed at.
+## were placed at. Where something walkable stands over the ground (a
+## bridge's deck: a body in the [constant WALKABLE] group) they walk on that
+## instead, rather than through it, if it's no higher above their feet than
+## [constant STEP_UP].
+
+## The group of bodies a walker steps up onto and walks over, like a bridge's
+## deck, rather than the ground beneath.
+const WALKABLE: StringName = &"walkable"
+## How far above their feet something walkable can be for them to step onto
+## it, in metres: a bridge's end, not a deck they pass under.
+const STEP_UP: float = 0.6
+## How many things in the way a look down for something walkable passes
+## through (a rail, someone else) before giving up.
+const LOOKS: int = 4
 
 ## Whether to keep their feet on the island's ground.
 @export var follow_ground: bool = true
@@ -60,12 +73,39 @@ func walk_via(points: PackedVector3Array, facing: Vector3 = Vector3.ZERO) -> boo
 
 
 # The height of the ground at [param point] (world), or the point's own
-# height where there's no terrain.
+# height where there's no terrain; or of something walkable over the ground
+# there, within a step of the point.
 func _ground_at(point: Vector3) -> float:
 	if not follow_ground:
 		return point.y
 	var height: float = _ground_height(point)
-	return point.y if is_nan(height) else height
+	var ground: float = point.y if is_nan(height) else height
+	var deck: float = _walkable_height(point, ground)
+	return ground if is_nan(deck) else maxf(deck, ground)
+
+
+# The top of something walkable under [param point] (world), between a step
+# above it and [param ground], or NAN where there's nothing walkable.
+func _walkable_height(point: Vector3, ground: float) -> float:
+	if _crewmate == null or not _crewmate.is_inside_tree():
+		return NAN
+	var top: float = maxf(point.y, ground) + STEP_UP
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			Vector3(point.x, top, point.z), Vector3(point.x, ground - 0.05, point.z))
+	var space: PhysicsDirectSpaceState3D = _crewmate.get_world_3d().direct_space_state
+	var passed: Array[RID] = []
+	for i: int in LOOKS:
+		query.exclude = passed
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty():
+			return NAN
+		var body: Object = hit.get("collider")
+		if body is Node and (body as Node).is_in_group(WALKABLE):
+			var at: Vector3 = hit.get("position", Vector3.ZERO)
+			return at.y
+		var rid: RID = hit.get("rid", RID())
+		passed.append(rid)
+	return NAN
 
 
 # The island's ground height at [param point] (world), or NAN where there's

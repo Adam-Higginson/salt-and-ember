@@ -26,6 +26,25 @@ anything, and this is the record of what was *meant*.
 
 ## Decisions
 
+### 19 December 2026 — Scene 1 (and all play) — the beacon burns as a great fire
+
+**Approved:** the offshore beacon is a real fire in an iron brazier on top of its lamp cage,
+in the film and throughout play. The fire is Astra's design, applied as written: one
+camera-facing card, 4.2 m × 4.8 m, 0.35 m above the flame origin, drawn by
+`shaders/beacon_flame.gdshader` as a golden furnace breaking into three unequal swaying
+tongues, solid and outside the haze so it holds against the sunset. Under it: a dark
+plum-iron bowl (rim 1.22 m), a soft glow (`beacon_halo.gdshader`), a few pale-gold sparks,
+and a stronger lamp light. It burns only while the lamp is lit (`BuoyLamp.flame`).
+**Because:** Adam wants it clear the beacon is lit, and grand: in the lore it is the last
+defence against the encroaching fog, and its going out is what sets the prologue's trouble
+off.
+**Rejected along the way:** a flame inside the cage (hidden by the cage and the sky); five
+side-by-side flame cards (read as streaks, then as a steeple); one wide body with a dark rim
+(read as a tent or sail at distance).
+**Still open:** Astra's second note, putting darker sky behind the fire in the beacon
+close-up and keeping the ship clear of it in the bench shot, which would move the sunset
+composition. The brazier is built from greybox shapes; a modelled one is undecided.
+
 ### 18 December 2026 — Director Mode — how we will work
 
 **Approved:** Adam directs scene by scene, at his pace. Claude operates Godot and

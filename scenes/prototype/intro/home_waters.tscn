@@ -581,6 +581,13 @@ dof_blur_far_distance = 5.5
 dof_blur_far_transition = 4.0
 dof_blur_amount = 0.1
 
+[sub_resource type="Curve3D" id="Curve3D_NellsWay"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 36.44, 1.62, 16.38, 0, 0, 0, 0, 0, 0, 35.3, 1.6, 16.5, 0, 0, 0, 0, 0, 0, 31.7, 3.5, 22.5, 0, 0, 0, 0, 0, 0, 28.3, 5.49, 26.7, 0, 0, 0, 0, 0, 0, 24.2, 7.05, 22.5, 0, 0, 0, 0, 0, 0, 17.5, 10.13, 23.3, 0, 0, 0, 0, 0, 0, 13.3, 14.37, 31.7, 0, 0, 0, 0, 0, 0, 5, 14.29, 30.3, 0, 0, 0, 0, 0, 0, -6.7, 14.29, 31.7, 0, 0, 0, 0, 0, 0, -16.7, 14.29, 33.3, 0, 0, 0, 0, 0, 0, -21.6, 14.29, 29.8, 0, 0, 0, 0, 0, 0, -25.02, 14.29, 31.8, 0, 0, 0, 0, 0, 0, -24.22, 14.29, 32.95),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 13
+
 [node name="HomeWaters" type="Node3D" unique_id=2003548309 node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk", "lantern")]
 lantern = NodePath("Rowboat/BowPole/Voice")
 script = ExtResource("1_beat")
@@ -1294,6 +1301,10 @@ transform = Transform3D(-0.43283314, -0.23556489, 0.8701521, 0, 0.9652547, 0.261
 [node name="CottageStep" type="Marker3D" parent="." unique_id=198928124]
 editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 1.7, 18.6)
+
+[node name="NellsWay" type="Path3D" parent="." groups=["routes"]]
+editor_description = "The way your twin will lead you to Nell's cottage (@lead twin nells_way; not used by the film yet): off the bench, up the steps, along the top and over the mill bridge to her door. It follows the island's own paths (JettyToSummit, then ToCottage3), and its last stretch comes straight in to the foot of her doorstep, because your twin ends facing the way it points: at the door. Drag its points to change the way."
+curve = SubResource("Curve3D_NellsWay")
 
 [node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."

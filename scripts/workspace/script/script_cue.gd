@@ -40,7 +40,8 @@ const ICONS: Dictionary[StringName, StringName] = {
 const _FAMILIES: Dictionary[StringName, StringName] = {
 	&"shot": CAMERA, &"anim": PERFORMANCE, &"play": MOVE, &"start": MOVE, &"queue": MOVE,
 	&"place": PLACE, &"face": PLACE, &"hide": PLACE, &"show": PLACE, &"home": PLACE,
-	&"go": PLACE, &"walk": PLACE, &"send": PLACE, &"wait": PAUSE, &"wait_for": PAUSE,
+	&"go": PLACE, &"walk": PLACE, &"send": PLACE, &"lead": PLACE, &"wait": PAUSE,
+	&"wait_for": PAUSE,
 	&"sound": SOUND, &"music": MUSIC, &"fade": FADE,
 }
 
@@ -103,6 +104,10 @@ static func label(line: DlgLine, names: Callable = Callable(),
 			return "%s to %s" % [_verb(name, first, "walk"), _spot(name, second)]
 		&"send":
 			return "%s off to %s" % [_verb(name, first, "set"), _spot(name, second)]
+		&"lead":
+			var pace: String = " at a run" if args.size() > 2 and args[2] == "run" else ""
+			return "%s you along %s%s" % [_verb(name, first, "lead"),
+					second.replace("_", " "), pace]
 		&"go":
 			return "%s to %s" % [_verb(name, first, "float"), _spot(name, second)]
 		&"hide":

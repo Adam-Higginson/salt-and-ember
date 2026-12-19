@@ -13,9 +13,12 @@ extends CueHandler
 ## @home heron              send them back to their usual spot
 ## @go lantern room_middle  the lantern floats over to a mark, and stays
 ## @walk heron water_butt   they walk there along the walkways; the script
-##                          waits until they arrive
+##                          waits until they arrive (and they don't stop
+##                          for you on the way: you're held still meanwhile)
 ## @send heron water_butt   they set off walking there; the script goes on
 ## @walk heron home         walk back to their usual spot (@send too)
+## @lead twin nells_way     they lead you along a route; the script goes on,
+##                          and they wait for you whenever you fall behind
 ## @anim twin Sitting_Idle loop   play an animation by name; never waits
 ## @mood twin smile 0.5 0.3 the face's mood, how strongly (0 to 1) and over
 ##                          how many seconds; they go with @anim
@@ -54,9 +57,20 @@ extends CueHandler
 ## [constant GROUP], named for the cue: [code]Doorway[/code] answers
 ## [code]doorway[/code]. They stand on the mark facing the way its blue
 ## arrow (its -Z) points.
+##
+## A route, for [code]@lead[/code], is a [Path3D] in the group
+## [constant ROUTES], named for the cue the same way: draw it in the editor
+## from where they start to where they're taking you. They stay where it
+## ends, facing the way its last stretch points, until a cue sends them on. A lead isn't a walk the
+## script is waiting for, so skipping a cutscene doesn't put them at its end:
+## you still follow them there.
 
 ## The group marks are in.
 const GROUP: StringName = &"marks"
+## The group routes are in: the ways someone leads you ([code]@lead[/code]).
+const ROUTES: StringName = &"routes"
+## The word after a route that has them lead you at a run.
+const RUN: String = "run"
 ## The group props are in: things a cutscene can show, hide and place.
 const PROPS: StringName = &"props"
 ## The group this handler is in, for [method settle_poses].
@@ -84,6 +98,9 @@ const LOOK_SETTLE: float = 0.45
 # Who has been posed or moved since the last skip began, not by it.
 var _moved_since: Dictionary[StringName, bool] = {}
 var _walks: Dictionary[PersonWalker, Node3D] = {}
+# The personal space each walker had before a walk the script waits on, to be
+# given back when it ends (see [method _ignore_the_player]).
+var _spaces: Dictionary[PersonWalker, float] = {}
 
 
 func _ready() -> void:
@@ -92,8 +109,8 @@ func _ready() -> void:
 
 
 func cues() -> Array[StringName]:
-	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"anim",
-			&"mood", &"gaze", &"blink", &"watch"]
+	return [&"place", &"face", &"hide", &"show", &"home", &"go", &"walk", &"send", &"lead",
+			&"anim", &"mood", &"gaze", &"blink", &"watch"]
 
 
 ## Puts everyone still posed by [code]@anim[/code] where their clip would be,
@@ -134,6 +151,28 @@ func find_mark(mark_name: String) -> Marker3D:
 	return find_marker(GROUP, mark_name)
 
 
+## The route called [param route_name] (a [Path3D] in the group
+## [constant ROUTES]), or null.
+func find_route(route_name: String) -> Path3D:
+	if not is_inside_tree():
+		return null
+	for node: Node in get_tree().get_nodes_in_group(ROUTES):
+		if node is Path3D and String(node.name).to_snake_case() == route_name:
+			return node as Path3D
+	return null
+
+
+## The points along [param route], in the world, from its start to its end.
+## Its curves are followed, as the editor draws them.
+static func route_points(route: Path3D) -> PackedVector3Array:
+	var points: PackedVector3Array = PackedVector3Array()
+	if route.curve == null:
+		return points
+	for point: Vector3 in route.curve.tessellate():
+		points.append(route.global_transform * point)
+	return points
+
+
 func _perform(cue: StringName, args: PackedStringArray) -> void:
 	var actor: Node3D = find_actor(args[0])
 	if actor == null:
@@ -150,7 +189,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		directed.directed = cue != &"home" and not heading_home
 		# Taken in hand mid-walk, they stop where they are (@walk, @send and
 		# @home start or end walks of their own).
-		if directed.directed and not [&"walk", &"send"].has(cue):
+		if directed.directed and not [&"walk", &"send", &"lead"].has(cue):
 			var walker: PersonWalker = directed.get_node_or_null("Walker") as PersonWalker
 			if walker != null:
 				walker.stop()
@@ -171,9 +210,11 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 			_go(actor, args[1])
 		&"walk", &"send":
 			_walk(actor, args[1], cue == &"walk")
+		&"lead":
+			_lead(actor, args[1], args.size() > 2 and args[2] == RUN)
 		&"anim":
 			_anim(actor, args[1], args[2] if args.size() > 2 else "")
-	if cue in [&"place", &"home", &"go", &"walk", &"send", &"anim"]:
+	if cue in [&"place", &"home", &"go", &"walk", &"send", &"lead", &"anim"]:
 		if is_skipping():
 			_moved_since.erase(StringName(args[0]))
 		else:
@@ -301,8 +342,58 @@ func _walk(actor: Node3D, place_name: String, wait: bool) -> void:
 	_walks[walker] = mark
 	walker.walk_ended.connect(func() -> void: _walks.erase(walker), CONNECT_ONE_SHOT)
 	if wait:
+		# Their space comes back before the script goes on, because releasing
+		# runs the next cue at once: a second @walk would otherwise be given it
+		# back halfway and stop short of you for good.
+		_ignore_the_player(walker)
 		var held: int = hold()
 		walker.walk_ended.connect(func() -> void: release(held), CONNECT_ONE_SHOT)
+
+
+# [param actor] sets off along the route called [param route_name], leading
+# the player: they wait whenever you fall behind. Unlike a walk, skipping
+# doesn't put them at the end, because the lead goes on after the cutscene
+# and you still have to follow.
+func _lead(actor: Node3D, route_name: String, running: bool) -> void:
+	var walker: GroundWalker = actor.get_node_or_null("Walker") as GroundWalker
+	if walker == null:
+		warn("'%s' can't lead anyone (only people who walk the ground, with a GroundWalker "
+				% actor.name + "called Walker, can)")
+		return
+	var route: Path3D = find_route(route_name)
+	if route == null:
+		warn("no route called '%s' to lead along (a Path3D in group '%s')"
+				% [route_name, ROUTES])
+		return
+	if not is_instance_valid(player):
+		warn("there's no player for '%s' to lead" % actor.name)
+		return
+	_release_pose(actor)
+	# A walk this replaces never ends, so a skip would still put them at its
+	# mark.
+	_walks.erase(walker)
+	if not walker.walk_via(route_points(route)):
+		warn("the route '%s' has no points to lead along" % route_name)
+		return
+	walker.lead(player, running)
+
+
+# While the script waits on a walk, the player is held where the script put
+# them, so their personal space would only stop the walker for ever: a twin
+# walking to sit close beside you on a bench never got there. It is given back
+# when the walk ends. An @send walk keeps it, because it outlasts the script
+# and you may be walking about by then.
+func _ignore_the_player(walker: PersonWalker) -> void:
+	if not _spaces.has(walker):
+		_spaces[walker] = walker.personal_space
+		walker.walk_ended.connect(_give_space_back.bind(walker), CONNECT_ONE_SHOT)
+	walker.personal_space = 0.0
+
+
+func _give_space_back(walker: PersonWalker) -> void:
+	if is_instance_valid(walker) and _spaces.has(walker):
+		walker.personal_space = _spaces[walker]
+	_spaces.erase(walker)
 
 
 func _set_present(actor: Node3D, present: bool) -> void:

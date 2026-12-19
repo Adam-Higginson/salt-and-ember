@@ -38,7 +38,7 @@ script = ExtResource("Bridge")
 
 [node name="Timber" parent="." instance=ExtResource("Model")]
 
-[node name="Deck" type="StaticBody3D" parent="."]
+[node name="Deck" type="StaticBody3D" parent="." groups=["walkable"]]
 metadata/step_surface = "wood"
 
 [node name="Upstream" type="CollisionShape3D" parent="Deck"]

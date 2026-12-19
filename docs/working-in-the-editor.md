@@ -615,6 +615,9 @@ twin: Evening.                   someone speaks
                                  how long to hold when no music is playing, as
                                  when you play one section on its own
 @walk fisherman some_mark        walk to a mark; the script waits
+@lead twin nells_way             lead you along a route, stopping to look back
+@lead twin nells_way run         the same at a run (their Lead Run Speed, 3.8 m/s)
+                                 whenever you fall behind; the script goes on
 @home twin                       hand someone back to their routine
 @mood twin worried 0.6 0.4       a face's mood: smile, worried, angry, surprised, sad, neutral
                                  (or auto); how strongly (0 to 1); seconds to get there
@@ -642,6 +645,7 @@ set home_fish                    set a flag
 | To do this | Do this |
 |---|---|
 | Add a mark (a place to stand) | In the scene add a **Marker3D**. In the **Groups** tab (beside Inspector and Signals), tick `marks`, or press **+** to add it. Its node name in lower case with underscores is the mark's name. People face along the marker's -Z; the two demo seats face each other, so select one to see which way that is |
+| Add a route (for `@lead`) | In the scene add a **Path3D** and put it in the group `routes`, the same way. Its node name is the route's name. With it selected, use the **Add Point** tool at the top of the 3D view to click the way in order. The leader walks it from the first point, stops at the last facing the way the last stretch points (aim it at what they're bringing you to: Nell's door), and stays there until a cue sends them on. `NellsWay` in `home_waters.tscn` is one |
 | Add a shot | Add a **Camera3D** and put it in the group `shots`, the same way. Its node name is the shot's name. Leave **Current** off |
 | Frame a shot | Move your own view to the picture you want, select the camera, then the 3D view's **Perspective** button > **Align Transform with View**. Tick **Preview** (top left of the view) to check it. The camera's **Fov** in the Inspector is how wide the shot is, and the game uses it |
 | A shot as a Marker3D | Older shots are Marker3Ds and still work. They have only a place and an angle (looking along -Z), no **Preview** and no **Fov** of their own |
@@ -656,6 +660,7 @@ set home_fish                    set a flag
 - **If a mark or shot isn't found:** the node isn't in the group (a mark is a Marker3D; a shot is a Camera3D or Marker3D), or its name changed. The checker lists it.
 - **The game uses only a shot camera's place, angle and Fov.** Its other settings (near, far, effects) stay yours in the editor.
 - **Someone stays where the cutscene left them** until you write `@home <who>`.
+- **A leader walks over the ground and over anything in the group `walkable`** (the mill bridge's deck), never more than a step up. Anything else in the way, a fence or a cart, they walk straight through: draw the route round it. They wait once you're 6 m behind and go on once you're within 3 m (the walker's **Lead Wait Distance** and **Lead Resume Distance**); you running on ahead doesn't stop them. Skipping a cutscene doesn't put a leader at the end of their route: you still follow them there.
 
 ### Faces: mood, gaze and blink
 
@@ -1037,6 +1042,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - Direct: most older shots are plain points, which always use the game's own lens. **Set to my view** moves them but can't give them your frame's width.
 - Direct: **New mark here** needs something solid to stand on; where a place has none, the mark goes to height 0.
 - Direct: the lantern and people inside another scene can't be put on a mark.
+- `@lead` goes at the leader's own pace, or with `run` at their **Lead Run Speed**; a character runs (its run clip) from its **Run From** speed, 3 m/s, so a greybox stand-in just walks faster. The Script panel has no list of routes to pick from: type the route's name, and the checker says if it's wrong.
 - Direct: **Put at a mark** moves you but doesn't turn you: your facing isn't saved with a place. In a scene, `@place` turns you.
 - Direct: a move is named from its animation, so "Slow push-in" is listed as "Slow push in".
 - Direct: during a preview Godot may still draw the hidden figure's skeleton lines.
