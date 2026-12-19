@@ -342,9 +342,12 @@ func _walk(actor: Node3D, place_name: String, wait: bool) -> void:
 	_walks[walker] = mark
 	walker.walk_ended.connect(func() -> void: _walks.erase(walker), CONNECT_ONE_SHOT)
 	if wait:
+		# Their space comes back before the script goes on, because releasing
+		# runs the next cue at once: a second @walk would otherwise be given it
+		# back halfway and stop short of you for good.
+		_ignore_the_player(walker)
 		var held: int = hold()
 		walker.walk_ended.connect(func() -> void: release(held), CONNECT_ONE_SHOT)
-		_ignore_the_player(walker)
 
 
 # [param actor] sets off along the route called [param route_name], leading
@@ -366,6 +369,9 @@ func _lead(actor: Node3D, route_name: String, running: bool) -> void:
 		warn("there's no player for '%s' to lead" % actor.name)
 		return
 	_release_pose(actor)
+	# A walk this replaces never ends, so a skip would still put them at its
+	# mark.
+	_walks.erase(walker)
 	if not walker.walk_via(route_points(route)):
 		warn("the route '%s' has no points to lead along" % route_name)
 		return

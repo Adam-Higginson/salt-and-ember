@@ -476,6 +476,22 @@ func test_lead_at_a_run_has_them_run() -> void:
 	assert_float(own_pace).is_less(walker.lead_run_speed)
 
 
+func test_a_lead_after_a_send_isnt_put_at_the_sends_mark_by_a_skip() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	_add_route()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player,
+			"@send fisherman doorway\n@lead fisherman the_way\nheron: Follow them.")
+	await physics_ticks(runner, 3)
+	_conversation.skip()
+	await physics_ticks(runner, 3)
+
+	assert_float(islander.global_position.distance_to(MARK.origin)).is_greater(1.0)
+
+
 func test_skipping_doesnt_put_a_leader_at_the_end_of_their_route() -> void:
 	_build()
 	var islander: Crewmate = _add_islander(false)
@@ -506,6 +522,27 @@ func test_a_route_that_isnt_there_is_warned_about_and_nobody_moves() -> void:
 
 	assert_bool(walker.is_walking).is_false()
 	assert_vector(islander.global_position).is_equal_approx(AHEAD, NEAR)
+
+
+func test_a_second_walk_the_script_waits_on_gets_right_up_to_the_player_too() -> void:
+	_build()
+	var islander: Crewmate = _add_islander(false)
+	var walker: PersonWalker = islander.get_node("Walker") as PersonWalker
+	var space: float = walker.personal_space
+	new_marker(_player.get_parent(), ActorCues.GROUP, "Aside",
+			Transform3D(Basis.IDENTITY, Vector3(4, 0, -6)))
+	var way_in: Vector3 = (MARK.origin - Vector3(4, 0, -6)).normalized()
+	_player.global_position = MARK.origin + way_in * space * 0.75
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+
+	play_cutscene(_conversation, _player, "@walk fisherman aside
+@walk fisherman doorway
+heron: Hm.")
+	await physics_ticks(runner, 14 * 60)
+
+	assert_vector(islander.global_position).is_equal_approx(MARK.origin, Vector3(0.1, 0.1, 0.1))
+	assert_float(walker.personal_space).is_equal(space)
 
 
 func test_home_hands_an_islander_back_to_their_routine() -> void:

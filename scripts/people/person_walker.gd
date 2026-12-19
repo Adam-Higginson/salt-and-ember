@@ -239,8 +239,13 @@ func _is_waiting_for_follower() -> bool:
 		return false
 	var here: Vector3 = _to_frame(_crewmate.global_position)
 	var gap: Vector3 = _to_frame(_follower.global_position) - here
-	var ahead: Vector3 = _path[_next] - here
-	ahead.y = 0.0
+	# The way on from here, past any point they're standing on already.
+	var ahead: Vector3 = Vector3.ZERO
+	for i: int in range(_next, _path.size()):
+		ahead = _path[i] - here
+		ahead.y = 0.0
+		if ahead.length() > 0.001:
+			break
 	var flat: Vector3 = Vector3(gap.x, 0.0, gap.z)
 	var out_ahead: bool = ahead.length() > 0.001 and flat.length() > 0.001 \
 			and flat.normalized().dot(ahead.normalized()) > 0.5
