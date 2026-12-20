@@ -11,8 +11,12 @@
 //   own beat (a phase from where it stands); its leaves flutter. The sums are
 //   the same as IslandWind.offset() (scripts/terrain/island_wind.gd), which
 //   the tests check: change both together.
+// Its rim glow takes the sun's shadow (shaded_rim_light.gdshaderinc, #639), so
+// leaves deep in a wood or under a cliff don't glow sunset gold.
 shader_type spatial;
 render_mode cull_disabled;
+
+#include "res://shaders/shaded_rim_light.gdshaderinc"
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 // The texture is a flat colour mask: draw the olive instead of its colour.
@@ -116,9 +120,9 @@ void fragment() {
 	// A lift so the foliage never sinks into the shaded terrain, and a warm
 	// glow where the sun grazes its edge.
 	EMISSION = colour * 0.04;
-	RIM = 0.2;
-	RIM_TINT = 0.4;
+	shaded_rim = 0.2;
+	shaded_rim_tint = 0.4;
 	ROUGHNESS = 0.85;
-	SPECULAR = 0.15;
-	BACKLIGHT = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
+	shaded_specular = 0.15;
+	shaded_backlight = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
 }
