@@ -203,3 +203,8 @@ func test_the_near_fade_works_with_groups_blinks_and_risers() -> void:
 	# The faded glow is never brighter than the unfaded one.
 	assert_float(flies.glow_at(5, time) * flies.near_factor_at(5, time, camera)) \
 			.is_less_equal(flies.glow_at(5, time))
+
+
+func test_a_glow_keeps_its_instance_scale_so_a_near_firefly_really_shrinks() -> void:
+	var mote: QuadMesh = GlowMote.quad(0.25)
+	assert_bool((mote.material as StandardMaterial3D).billboard_keep_scale).is_true()
