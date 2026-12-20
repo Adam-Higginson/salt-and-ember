@@ -26,6 +26,36 @@ anything, and this is the record of what was *meant*.
 
 ## Decisions
 
+### 20 December 2026 — Scene 3 (the shrine wood) — Astra's round 4 dressing kept
+
+**Approved:** the shrine wood as it stood after round 4 of a bounded loop: Astra painted
+three concepts (the entrance, the first bend, the stone), then reviewed four built rounds
+against them as a 53-second walk at a child's eye height. Astra's final scores: entrance 7,
+first bend 8, stone 8.5, walk 8 (from 5.5, 7, 6.5 and 6 in round 1). What it is:
+- a threshold of scrub on the wood's edge with a 1.8 m opening, a stump and ferns by the
+  stream, younger trees and saplings on the meadow side, and two small turquoise pockets
+  beyond the opening;
+- the island's old twisted tree that hung over the entrance path moved 4 m left and uphill,
+  turned and at 85% (its trunk sits low in the hill to keep the crown where it was approved);
+  six more island trees moved about 1.2 m off the route, one removed (its crown hid the
+  stone);
+- at the first bend a fallen log lying across the view, ferns behind it, a warm shadowless
+  light on the big trunk and a warm patch on the grass farther along;
+- at the stone, a cool soft light from camera-left above, a slate stand-in material (the
+  island's leaf look left it black in the wood's shade), quieter footing in front of it,
+  turquoise either side, a sapling at its foot;
+- the haze tuned (cooler, thinner in front, brighter deep in the wood), the path paler and
+  carried to the stone's shoulder, the fireflies greener and smaller;
+- the island's wind ribbons fainter (opacity 0.45) and never in sheltered places.
+**Because:** Adam watched the round 4 walk and the round sheets and said to keep round 4.
+**Rejected along the way:** removing the old entrance tree outright (round 2; Astra wanted
+its weight back); a haze pocket on the path itself (the camera walked into it); raising the
+stone's old light (the leaf look ignored it).
+**Still open:** the entrance never shows the turquoise wood from the meadow, as the painting
+does; opening the wood's edge or turning the path's approach are Adam's calls. The real
+shrine stone, a proper earth path, closer leaves at 32 s, and the understory planter's
+rules for this wood (#656) are not decided.
+
 ### 19 December 2026 — Scene 1 (and all play) — the beacon burns as a great fire
 
 **Approved:** the offshore beacon is a real fire in an iron brazier on top of its lamp cage,
