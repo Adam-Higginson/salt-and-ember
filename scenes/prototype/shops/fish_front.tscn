@@ -1,14 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/shops/fish_workroom.tscn" id="workroom"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="flowers"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="lantern"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/weathered_wood.png" id="grain"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/bedlinen.png" id="cloth"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="catch"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/garlic_braid.tscn" id="garlic_braid"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/plate_rail.tscn" id="plate_rail"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/jar_row.tscn" id="jar_row"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_herbs.tscn" id="hanging_herbs"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="bread_basket"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_coil.tscn" id="rope_coil"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="veg_crate"]
@@ -79,23 +76,7 @@ size = Vector3(0.71, 2.36, 2.34)
 [node name="Joinery" type="Node3D" parent="."]
 position = Vector3(0, 0, 0)
 
-[node name="Back" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(0, 1.36, -1.61)
-scale = Vector3(3.72, 2.72, 0.12)
-material_override = SubResource("walnut")
-mesh = SubResource("Board")
-
-[node name="Soffit" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(0, 2.38, -0.84)
-scale = Vector3(3.65, 0.1, 1.74)
-material_override = SubResource("walnut")
-mesh = SubResource("Board")
-
-[node name="WestWall" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(-2.04, 1.18, -0.87)
-scale = Vector3(0.14, 2.48, 1.76)
-material_override = SubResource("slats")
-mesh = SubResource("Board")
+[node name="Workroom" parent="Joinery" instance=ExtResource("workroom")]
 
 [node name="LeftFrame" type="Node3D" parent="Joinery"]
 
@@ -122,12 +103,6 @@ mesh = SubResource("Board")
 position = Vector3(-1.72, 0.21, 0.13)
 scale = Vector3(0.22, 0.42, 0.24)
 material_override = SubResource("walnut")
-mesh = SubResource("Board")
-
-[node name="EastWall" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(2.04, 1.18, -0.87)
-scale = Vector3(0.14, 2.48, 1.76)
-material_override = SubResource("slats")
 mesh = SubResource("Board")
 
 [node name="RightFrame" type="Node3D" parent="Joinery"]
@@ -157,95 +132,9 @@ scale = Vector3(0.22, 0.42, 0.24)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="Corner" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(1.33, 1.18, -1.02)
-rotation = Vector3(0, -0.888, 0)
-scale = Vector3(1.58, 2.38, 0.15)
-material_override = SubResource("walnut")
-mesh = SubResource("Board")
-
-[node name="Stock" type="Node3D" parent="Joinery"]
-position = Vector3(-0.4, 0, 0.1)
-scale = Vector3(0.75, 1, 1)
-
-[node name="Shelf0" type="MeshInstance3D" parent="Joinery/Stock"]
-position = Vector3(0, 0.77, -1.35)
-scale = Vector3(3.5, 0.065, 0.43)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Preserves00" parent="Joinery/Stock" instance=ExtResource("jar_row")]
-position = Vector3(-1.14, 0.803, -1.35)
-scale = Vector3(0.96, 0.96, 0.96)
-
-[node name="Preserves01" parent="Joinery/Stock" instance=ExtResource("jar_row")]
-position = Vector3(-0.02, 0.803, -1.35)
-scale = Vector3(1.08, 1.08, 1.08)
-
-[node name="Preserves02" parent="Joinery/Stock" instance=ExtResource("jar_row")]
-position = Vector3(1.1, 0.803, -1.35)
-scale = Vector3(1.2, 1.2, 1.2)
-
-[node name="Shelf1" type="MeshInstance3D" parent="Joinery/Stock"]
-position = Vector3(0, 1.3, -1.35)
-scale = Vector3(3.5, 0.065, 0.43)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Plates0" parent="Joinery/Stock" instance=ExtResource("plate_rail")]
-position = Vector3(-1.14, 1.335, -1.32)
-scale = Vector3(0.9, 0.9, 0.9)
-
-[node name="Preserves11" parent="Joinery/Stock" instance=ExtResource("jar_row")]
-position = Vector3(-0.02, 1.333, -1.35)
-rotation = Vector3(0, 3.14, 0)
-scale = Vector3(1.2, 1.2, 1.2)
-
-[node name="Plates2" parent="Joinery/Stock" instance=ExtResource("plate_rail")]
-position = Vector3(1.1, 1.335, -1.32)
-scale = Vector3(0.9, 0.9, 0.9)
-
-[node name="Shelf2" type="MeshInstance3D" parent="Joinery/Stock"]
-position = Vector3(0, 1.83, -1.35)
-scale = Vector3(3.5, 0.065, 0.43)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Preserves20" parent="Joinery/Stock" instance=ExtResource("jar_row")]
-position = Vector3(-1.14, 1.863, -1.35)
-scale = Vector3(1.2, 1.2, 1.2)
-
-[node name="Glass0" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
-position = Vector3(-0.37, 1.863, -1.33)
-scale = Vector3(1.06, 1.06, 1.06)
-
-[node name="Glass1" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
-position = Vector3(-0.165, 1.863, -1.33)
-scale = Vector3(1.18, 1.18, 1.18)
-
-[node name="Glass2" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
-position = Vector3(0.04, 1.863, -1.33)
-scale = Vector3(1.06, 1.06, 1.06)
-
-[node name="Glass3" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
-position = Vector3(0.245, 1.863, -1.33)
-scale = Vector3(1.18, 1.18, 1.18)
-
-[node name="Preserves22" parent="Joinery/Stock" instance=ExtResource("jar_row")]
-position = Vector3(1.1, 1.863, -1.35)
-scale = Vector3(1.08, 1.08, 1.08)
-
-[node name="Herbs0" parent="Joinery" instance=ExtResource("hanging_herbs")]
-position = Vector3(-1.43, 1.64, -0.61)
-scale = Vector3(1.06, 1.06, 1.06)
-
-[node name="Herbs2" parent="Joinery" instance=ExtResource("garlic_braid")]
-position = Vector3(1.29, 1.64, -0.48)
-scale = Vector3(1.06, 1.06, 1.06)
-
 [node name="Duckboard" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(0, 0.11, -0.87)
-scale = Vector3(3.46, 0.22, 1.15)
+position = Vector3(0, 0.11, -1.34)
+scale = Vector3(3.8, 0.22, 2.1)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
@@ -1074,7 +963,7 @@ mesh = SubResource("Oval")
 [node name="ShelfLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 1.96, -0.42)
 light_color = Color(1, 0.67, 0.32, 1)
-light_energy = 0.93
+light_energy = 0.15
 omni_range = 2.55
 
 [node name="Crates" type="Node3D" parent="."]
