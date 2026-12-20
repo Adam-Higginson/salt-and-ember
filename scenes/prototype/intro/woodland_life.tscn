@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/atmosphere/canopy_leaves.gd" id="1_leaves"]
+[ext_resource type="Script" path="res://scripts/atmosphere/driftseed.gd" id="2_seed"]
+
+[node name="WoodlandLife" type="Node3D"]
+
+[node name="Canopy" type="Node3D" parent="."]
+
+[node name="Threshold" type="MultiMeshInstance3D" parent="Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 26, 66)
+script = ExtResource("1_leaves")
+count = 5
+exposure = 0.45
+seed_value = 2442
+
+[node name="FirstTurn" type="MultiMeshInstance3D" parent="Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 24, 74)
+script = ExtResource("1_leaves")
+count = 6
+exposure = 0.2
+seed_value = 2738
+
+[node name="SunPool" type="MultiMeshInstance3D" parent="Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.6, 23.7, 79.6)
+script = ExtResource("1_leaves")
+count = 7
+exposure = 0.15
+seed_value = 2923
+
+[node name="DeepWood" type="MultiMeshInstance3D" parent="Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 23, 84)
+script = ExtResource("1_leaves")
+count = 5
+exposure = 0.22
+seed_value = 3108
+
+[node name="SeaOpening" type="MultiMeshInstance3D" parent="Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 22.7, 90)
+script = ExtResource("1_leaves")
+count = 10
+exposure = 0.95
+seed_value = 3330
+
+[node name="Clearing" type="MultiMeshInstance3D" parent="Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 23.5, 97)
+script = ExtResource("1_leaves")
+count = 2
+exposure = 0.14
+seed_value = 3589
+
+[node name="Driftseeds" type="Node3D" parent="."]
+
+[node name="Porter" type="Node3D" parent="Driftseeds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.22, 23.65, 79.25)
+script = ExtResource("2_seed")
+shelter = Vector3(-1.92, 0, 0.58)
+carries_leaf = true
+
+[node name="ByTheLog" type="Node3D" parent="Driftseeds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.56, 23.72, 79.1)
+script = ExtResource("2_seed")
+shelter = Vector3(1.35, 0, -0.28)
+phase = 0.6
+
+[node name="UnderTheFern" type="Node3D" parent="Driftseeds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.44, 23.56, 80.4)
+script = ExtResource("2_seed")
+shelter = Vector3(-1.05, 0, 0.8)
+phase = 0.94
