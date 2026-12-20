@@ -1067,6 +1067,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - The F1 overlay's log covers its list of flags once more than a few are set.
 - **The sightline check** looks along lines, so it can't see leaves that have no collider unless something (the tree planter) reports them as a stand-in, and then only as a rough shape. The pictures from each viewpoint are the proof.
 - **Atmosphere tools** (haze, fireflies, tree planter): the editor draws what they make but never saves it (you keep their settings). The haze is a shader box, not volumetric fog; it hides behind trees and ground but is not lit by lights. The planter's trees are drawn in batches, so you pick the planter, not one tree; its sight-line crowns are estimates. Ground-following ones re-sample when you move them.
+- **Pressed-grass path and cleared footprint** (#643): add a `GrassPath` (a polyline) or `GrassClearing` (a box or polygon) node under the island and the near grass reshapes itself; the grass is drawn only in the game, so you see the effect when you play, and blades do not lean along the path. Properties and an example are in `docs/atmosphere.md`.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
 - **Shops:** no panel yet: a shop is made in the FileSystem dock and Inspector. Its window can't be previewed without playing. What you buy goes into your hands (or at your feet when they are full); there is no selling back, and no way yet for a shop's price to change with a flag.
