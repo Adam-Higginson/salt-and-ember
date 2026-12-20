@@ -1,6 +1,6 @@
 extends Node3D
-## Open oak bucket, iron hoops and a separate free surface.
-const Surface := preload("res://scripts/cleaning/cleaning_surface.gd")
+## Open oak bucket, iron hoops and a separate water surface.
+const Kit := preload("res://scripts/cleaning/cleaning_kit.gd")
 var liquid: MeshInstance3D
 var ripple: float = 0.0
 var bloom: float = 0.0
@@ -59,7 +59,7 @@ func _part(mesh: Mesh, kind: int, y: float) -> MeshInstance3D:
 	return item
 
 
-func update_view(camera: Camera3D, surface: Surface, opened: bool, delta: float) -> void:
+func update_view(camera: Camera3D, kit: Kit, opened: bool, delta: float) -> void:
 	zoom = move_toward(zoom, float(opened), delta * 3.2)
 	var t: float = smoothstep(0.0, 1.0, zoom)
 	var centre: Vector2 = camera.get_viewport().get_visible_rect().size * .5
@@ -74,7 +74,7 @@ func update_view(camera: Camera3D, surface: Surface, opened: bool, delta: float)
 	var lip: Vector3 = camera.to_local(to_global(Vector3(0,.855,.96)))
 	lip += Vector3(0.,.019 + .029*tilt*tilt,.035)
 	if opened:
-		stream.advance(lip, flow, surface.dirt, delta)
+		stream.advance(lip, flow, kit.dirt, delta)
 	elif not stream.rings.is_empty() or not stream.beads.is_empty():
 		stream.clear()
 	var dt: float = minf(delta, .04)
@@ -83,15 +83,15 @@ func update_view(camera: Camera3D, surface: Surface, opened: bool, delta: float)
 	previous_tilt = tilt
 	bloom = move_toward(bloom, 0.0, delta*.68)
 	ripple = move_toward(ripple, 0.0, delta*.85)
-	liquid.visible = surface.water > 0.0
+	liquid.visible = kit.water > 0.0
 	var mat: ShaderMaterial = liquid.material_override as ShaderMaterial
 	# Resolve the sheet near vertical without stretching a single grid row
 	# across the whole bottom of the bucket.
-	var slope: float = tan(clampf(tilt*1.565 + slosh, -.12, 1.39 + .14*(1.-surface.water)))
-	var level: float = surface.level(absf(slope)) - .69
+	var slope: float = tan(clampf(tilt*1.565 + slosh, -.12, 1.39 + .14*(1.-kit.water)))
+	var level: float = kit.level(absf(slope)) - .69
 	mat.set_shader_parameter("level", level)
 	mat.set_shader_parameter("slope", slope)
 	mat.set_shader_parameter("flow_rate", flow)
 	mat.set_shader_parameter("ripple", ripple)
 	mat.set_shader_parameter("bloom", bloom)
-	mat.set_shader_parameter("grime", sqrt(surface.dirt))
+	mat.set_shader_parameter("grime", sqrt(kit.dirt))

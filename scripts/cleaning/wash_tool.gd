@@ -1,6 +1,6 @@
 extends Node3D
 ## Camera-space props follow the contact point. Keep them out of the portal camera.
-const Surface := preload("res://scripts/cleaning/cleaning_surface.gd")
+const Kit := preload("res://scripts/cleaning/cleaning_kit.gd")
 var models: Array[Node3D] = []
 var finish: ShaderMaterial = ShaderMaterial.new()
 var press: float = 0.0
@@ -22,7 +22,7 @@ func _ready() -> void:
 		body.rings = 48
 		var sizes: Array[Vector3] = [Vector3(.95,.78,.54), Vector3(1.04,.84,.32)]
 		_part(model, body, sizes[i], Vector3.ZERO)
-		if i == Surface.Tool.CLOTH:
+		if i == Kit.Tool.CLOTH:
 			_part(model, body, Vector3(.99,.82,.26), Vector3(.06,-.11,-.32))
 
 
@@ -38,7 +38,7 @@ func _part(model: Node3D, mesh: Mesh, size: Vector3, offset: Vector3) -> MeshIns
 	return part
 
 
-func follow(camera: Camera3D, point: Vector2, tool: Surface.Tool, used: float,
+func follow(camera: Camera3D, point: Vector2, tool: Kit.Tool, used: float,
 		pressure: float, radius: float, delta: float) -> void:
 	for i: int in models.size():
 		models[i].visible = i == tool

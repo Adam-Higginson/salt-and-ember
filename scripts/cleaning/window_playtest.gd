@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## Run this scene directly to try the window without touching the player's save.
+const Kit := preload("res://scripts/cleaning/cleaning_kit.gd")
 const Surface := preload("res://scripts/cleaning/cleaning_surface.gd")
 const WashTool := preload("res://scripts/cleaning/wash_tool.gd")
 const Cream: Color = Color("ffebbf")
@@ -17,7 +18,9 @@ var pane: PortalWindow
 var camera: Camera3D
 var texture: ImageTexture
 var canvas: Control
-var tool: Surface.Tool = Surface.Tool.SPONGE
+var tool: Kit.Tool:
+	get:
+		return surface.tool
 var cursor: Vector2
 var dip: AudioStreamPlayer
 var rubbing: AudioStreamPlayer
@@ -149,7 +152,8 @@ func _connection(id: int, connected: bool) -> void:
 
 
 func _reset() -> void:
-	surface = Surface.new()
+	surface = Surface.new(Vector2i(192,192), 15., [Rect2i(0,0,96,96), Rect2i(96,0,96,96),
+			Rect2i(0,96,96,96), Rect2i(96,96,96,96)], 9)
 	release_tool = false
 	opened = false
 	dragging = false
@@ -186,8 +190,7 @@ func _reset() -> void:
 func _select(index: int) -> void:
 	if opened or surface.washed:
 		return
-	tool = wrapi(index, 0, 2) as Surface.Tool
-	surface.lift()
+	surface.select_tool(wrapi(index, 0, 2) as Kit.Tool)
 
 
 func _bucket() -> void:
@@ -201,7 +204,7 @@ func _bucket() -> void:
 	dragging = false
 	surface.lift()
 	if opened:
-		tool = Surface.Tool.SPONGE
+		surface.select_tool(Kit.Tool.SPONGE)
 		if surface.complete:
 			surface.squeeze(tool,1.)
 		dip.play()
@@ -209,10 +212,10 @@ func _bucket() -> void:
 	else:
 		pouring.stop()
 		pail.flow = 0.0
-		if surface.complete and surface.water <= 0.0:
+		if surface.complete and surface.kit.water <= 0.0:
 			done = true
 			return
-		surface.refill()
+		surface.kit.refill()
 		pail.tilt = 0.0
 	hold = 0.0
 
@@ -288,7 +291,7 @@ func _process(delta: float) -> void:
 		_work_bucket(delta, pressure)
 	else:
 		_wipe(bounds, pressure, delta)
-	pail.update_view(camera, surface, opened, delta)
+	pail.update_view(camera, surface.kit, opened, delta)
 	var contact: Vector2 = (cursor - bounds.position) / bounds.size
 	var shadow: float = 0.46 if pressed else 0.22
 	if not prop.visible or opened:
@@ -301,11 +304,11 @@ func _process(delta: float) -> void:
 func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 	if pressed and bounds.has_point(cursor) and not surface.complete:
 		var before: int = surface.revision
-		var moisture: float = surface.used[1]
+		var moisture: float = surface.kit.used[1]
 		surface.stroke((cursor - bounds.position) / bounds.size, tool, pressure)
 		if before != surface.revision:
 			texture.update(surface.mask)
-			if surface.used[1] > moisture and not squeak.playing:
+			if surface.kit.used[1] > moisture and not squeak.playing:
 				squeak.pitch_scale = randf_range(.82,1.12)
 				squeak.play()
 			if not rubbing.playing:
@@ -322,13 +325,11 @@ func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 			create_tween().set_trans(Tween.TRANS_SINE).tween_property(camera,"fov",59.,.8)
 		elif not already_washed and surface.washed:
 			texture.update(surface.mask)
-			surface.lift()
-			tool = Surface.Tool.CLOTH
 			release_tool = true
 	prop.visible = active and not surface.complete
 	if prop.visible:
-		prop.follow(camera, cursor, tool, surface.used[tool], pressure if pressed else 0.0,
-				bounds.size.y * Surface.RADIUS / Surface.SIDE, delta)
+		prop.follow(camera, cursor, tool, surface.kit.used[tool], pressure if pressed else 0.0,
+				bounds.size.y * surface.radius / surface.mask.get_height(), delta)
 
 
 func _work_bucket(delta: float, pressure: float) -> void:
@@ -341,14 +342,14 @@ func _work_bucket(delta: float, pressure: float) -> void:
 		target = clampf((cursor.y - drag_start - 10.) / 65., 0., 1.)
 	if pail.zoom < 1.0:
 		target = 0.
-	if surface.water <= 0.0:
+	if surface.kit.water <= 0.0:
 		target = 1.0
 		if surface.complete and hold <= 0:
 			done = true
 			opened = false
 			return
 	pail.tilt = move_toward(pail.tilt, target, delta * (0.57 if target > pail.tilt else 1.4))
-	var amount: float = surface.pour(pail.tilt, delta)
+	var amount: float = surface.kit.pour(pail.tilt, delta)
 	pail.flow = move_toward(pail.flow, minf(1.0, amount / maxf(.45*delta,.00001)), delta*6.)
 	if amount > 0.0:
 		pail.ripple = .82
@@ -357,7 +358,7 @@ func _work_bucket(delta: float, pressure: float) -> void:
 			Input.start_joy_vibration(controls.device,.12,.06,.18)
 		if not pouring.playing:
 			pouring.play()
-	pouring.pitch_scale = .86 + .22 * pail.flow + .06 * (1.0 - surface.water)
+	pouring.pitch_scale = .86 + .22 * pail.flow + .06 * (1.0 - surface.kit.water)
 	pouring.volume_db = linear_to_db(maxf(.0001, pail.flow*.48))
 	if pail.flow <= 0.0:
 		pouring.stop()
@@ -367,12 +368,12 @@ func _work_bucket(delta: float, pressure: float) -> void:
 	var centre: Vector2 = canvas.size * .5
 	var drained: float = surface.squeeze(tool, pressure*delta*1.15) if pressed else 0.0
 	if drained > 0.0:
-		if tool == Surface.Tool.SPONGE:
+		if tool == Kit.Tool.SPONGE:
 			pail.bloom = minf(1.0, pail.bloom + drained*4.0)
 		pail.ripple = 1.0
 		if not dip.playing:
 			dip.play()
-	prop.follow(camera, centre + Vector2(-14, -89 + 23 * prop.press), tool, surface.used[tool],
+	prop.follow(camera, centre + Vector2(-14, -89 + 23 * prop.press), tool, surface.kit.used[tool],
 			pressure, 29.0, delta)
 	prop.scale.x *= 1.0 - .43 * prop.press
 	prop.scale.y *= 1.0 - .16 * prop.press
@@ -383,7 +384,7 @@ func _paint() -> void:
 	var bucket_key: String = "LT" if pad else "Right click"
 	var wash: String = "Hold RT" if pad else "Hold left"
 	var change: String = "LB / RB" if pad else "Wheel"
-	var position_hint: String = ["top left", "top right", "bottom left", "bottom right"][surface.next_pane]
+	var position_hint: String = ["top left", "top right", "bottom left", "bottom right"][surface.next_region]
 	var title: String
 	var note: String
 	var rows: Array[String] = []
@@ -399,7 +400,7 @@ func _paint() -> void:
 		stage = 1
 	elif opened:
 		stage = 1
-		if surface.water <= 0:
+		if surface.kit.water <= 0:
 			title = "Every last drop"
 			note = "All done." if surface.complete else "Refill for the rest."
 			if not surface.complete:
@@ -410,12 +411,12 @@ func _paint() -> void:
 			rows = ["RS down   Pour" if pad else "Hold E   Pour"]
 			if not pad:
 				rows.append("Drag down   Pour")
-		elif surface.used[0] > .001:
+		elif surface.kit.used[0] > .001:
 			title = "Rinse the sponge"
 			note = "Squeeze the dirt out."
 			rows = [wash + "   Squeeze", bucket_key + "   Return"]
 			if pressed and prop.visible:
-				_squeeze_water(centre + Vector2(-14,-54), surface.dirt)
+				_squeeze_water(centre + Vector2(-14,-54), surface.kit.dirt)
 		else:
 			title = "Fresh sponge"
 			note = "Back to the glass."
@@ -425,17 +426,17 @@ func _paint() -> void:
 		note = "Empty the bucket."
 		rows = [bucket_key + "   Pick up"]
 		stage = 1
-	elif tool == Surface.Tool.CLOTH:
+	elif tool == Kit.Tool.CLOTH:
 		title = "Polish the glass"
 		note = "Wipe the " + position_hint + "." if surface.washed else "Wipe away the suds."
 		rows = [wash + "   Polish"]
 		if not surface.washed:
 			rows.append(change + "   Sponge")
 		stage = 2
-	elif surface.used[0] >= Surface.RINSE_AT:
+	elif surface.kit.used[0] >= Kit.RINSE_AT:
 		title = "Rinse the sponge"
 		note = "It’s spreading dirt."
-		var radius: float = _bounds().size.y * Surface.RADIUS / Surface.SIDE
+		var radius: float = _bounds().size.y * surface.radius / surface.mask.get_height()
 		for i: int in 3:
 			var t: float = fposmod(Time.get_ticks_msec()*.0016 + i*.38,1.)
 			var drop: Vector2 = cursor + Vector2((i-1)*radius*.46,radius*(.57+1.7*t*t))
@@ -444,7 +445,7 @@ func _paint() -> void:
 		stage = 1
 	else:
 		title = "Wash the window"
-		note = "Scrub the " + position_hint + "." if surface.next_pane > 0 else "Scrub off the salt."
+		note = "Scrub the " + position_hint + "." if surface.next_region > 0 else "Scrub off the salt."
 		rows = ["Right stick   Move" if pad else "Mouse   Move", wash + "   Scrub",
 				bucket_key + "   Bucket", change + "   Cloth"]
 	if release_tool and active and not done and not surface.complete:
@@ -473,7 +474,7 @@ func _icons(origin: Vector2, stage: int) -> void:
 		if stage == i:
 			canvas.draw_rect(Rect2(p-Vector2(19,11),Vector2(38,30)),Color("68432d"))
 		if i == 0:
-			var gold: Color = Color("f4b855").lerp(Color("8e5631"),surface.used[0])
+			var gold: Color = Color("f4b855").lerp(Color("8e5631"),surface.kit.used[0])
 			canvas.draw_circle(p-Vector2(3,0),6,gold)
 			canvas.draw_circle(p+Vector2(3,0),6,gold)
 			for hole: Vector2 in [Vector2(-5,-2),Vector2(1,-3),Vector2(4,2),Vector2(-2,2)]:
@@ -483,11 +484,11 @@ func _icons(origin: Vector2, stage: int) -> void:
 					p+Vector2(6,6),p+Vector2(-6,6)]),Color("ba7846"))
 			for h: int in [-3,4]:
 				canvas.draw_line(p+Vector2(-7,h),p+Vector2(7,h),Color("4a3026"),1.3)
-			if surface.water > 0:
-				var liquid: Color = Color("72c7ce").lerp(Color("744331"),sqrt(surface.dirt))
+			if surface.kit.water > 0:
+				var liquid: Color = Color("72c7ce").lerp(Color("744331"),sqrt(surface.kit.dirt))
 				canvas.draw_line(p+Vector2(-7,-5),p+Vector2(7,-5),liquid,3)
 		else:
-			var linen: Color = Cream.lerp(Color("94877a"),surface.used[1])
+			var linen: Color = Cream.lerp(Color("94877a"),surface.kit.used[1])
 			canvas.draw_rect(Rect2(p-Vector2(8,5),Vector2(16,11)),linen)
 			canvas.draw_rect(Rect2(p-Vector2(5,5),Vector2(2,11)),Color("af4b31"))
 		var caption: String = ["Wash","Empty" if surface.complete else "Rinse","Polish"][i]
