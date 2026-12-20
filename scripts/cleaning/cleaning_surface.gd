@@ -1,11 +1,13 @@
 extends RefCounted
 ## Red is soil, green moisture, blue suds. Brushes operate in surface UVs.
-enum Tool { SPONGE, SOAP, RINSE, CLOTH }
+enum Tool { SPONGE, CLOTH }
 const SIDE: int = 192
 const RADIUS: float = 15.0
 var mask: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
-## Salt in the sponge, water poured from the jug, water absorbed by linen.
-var used: Array[float] = [0.0, 0.0, 0.0, 0.0]
+## Salt in the sponge and moisture in the cloth.
+var used: Array[float] = [0.0, 0.0]
+var dirt: float = 0.0
+var water: float = 1.0
 var complete: bool = false
 var revision: int = 0
 var _previous: Vector2 = Vector2.INF
@@ -19,9 +21,27 @@ func lift() -> void:
 	_previous = Vector2.INF
 
 
-func refresh(tool: Tool) -> void:
+## Transfer what actually came off the glass, even for a partial squeeze.
+func squeeze(tool: Tool, amount: float) -> float:
 	lift()
-	used[tool] = 0.0
+	var drained: float = minf(used[tool], maxf(amount, 0.0))
+	used[tool] -= drained
+	if tool == Tool.SPONGE:
+		dirt = minf(1.0, dirt + drained * 0.62)
+	return drained
+
+
+func pour(tilt: float, delta: float) -> float:
+	var capacity: float = 1.0 - smoothstep(0.08, 0.96, tilt)
+	var drained: float = minf(maxf(water - capacity, 0.0), delta * (0.15 + tilt * 0.46))
+	water -= drained
+	return drained
+
+
+func refill() -> void:
+	if water <= 0.0:
+		water = 1.0
+		dirt = 0.0
 
 
 func stroke(uv: Vector2, tool: Tool, pressure: float = 1.0) -> void:
@@ -38,7 +58,7 @@ func stroke(uv: Vector2, tool: Tool, pressure: float = 1.0) -> void:
 
 
 func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
-	if used[tool] >= 1.0:
+	if tool == Tool.CLOTH and used[tool] >= 1.0:
 		return
 	revision += 1
 	var strength: float = pressure * (1.0 - 0.35 * used[tool])
@@ -53,27 +73,19 @@ func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
 			var amount: float = strength * (1.0 - smoothstep(0.46, 1.0, d))
 			var c: Color = mask.get_pixel(x, y)
 			var before: Color = c
-			match tool:
-				Tool.SPONGE:
-					c.g += amount * 0.5
-					c.r -= amount * (0.12 * maxf(c.r - 0.48, 0.0) + c.b * 0.28)
-				Tool.SOAP:
-					c.b += amount * c.g * 0.44
-				Tool.RINSE:
-					c.g += amount * 0.6
-					c.b -= amount * 0.45
-				Tool.CLOTH:
-					c.g -= amount * 0.46 * (1.0 - c.b)
-			c = c.clamp()
-			mask.set_pixel(x, y, c)
 			if tool == Tool.SPONGE:
+				c.g += amount * 0.55
+				c.b += amount * 0.36
+				# A loaded sponge drags a little salt back across clean glass.
+				var smear: float = smoothstep(0.78, 1.0, used[tool]) * 0.32
+				c.r = move_toward(c.r, smear, amount * (0.27 + 0.12 * before.g))
 				transferred += before.r - c.r
-			elif tool == Tool.CLOTH:
+			else:
+				c.g = maxf(0.0, c.g - amount * 0.48)
+				c.b -= amount * 0.48
 				transferred += before.g - c.g
-	if tool == Tool.RINSE:
-		used[tool] = minf(1.0, used[tool] + 0.0014 * pressure)
-	else:
-		used[tool] = minf(1.0, used[tool] + transferred / (SIDE * SIDE * 0.62))
+			mask.set_pixel(x, y, c.clamp())
+	used[tool] = clampf(used[tool] + transferred / (SIDE * SIDE * 0.62), 0.0, 1.0)
 
 
 ## Ignore woodwork and tolerate small smears. Check each pane independently.

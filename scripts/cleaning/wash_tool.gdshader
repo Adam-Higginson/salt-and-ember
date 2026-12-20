@@ -13,12 +13,12 @@ float hash(vec2 p) {
 
 void vertex() {
 	vec3 p = VERTEX;
-	if (kind != 2) {
-		float curve = kind == 0 ? .72 : (kind == 1 ? .43 : .32);
+	{
+		float curve = kind == 0 ? .72 : .32;
 		p = sign(p) * pow(abs(p), vec3(curve));
 		if (kind == 0) {
 			p *= 1.0 + .054*sin(p.y*9.0+p.z*4.0)*sin(p.x*7.0) + .03*cos(p.x*19.0+p.y*17.0);
-		} else if (kind == 3) {
+		} else {
 			p.y += .075*sin(4.0*p.x + p.z) - .16*p.x*p.x;
 			p.z += .12*sin(p.x*8.0+p.y*2.0) + .07*sin(15.0*p.x-p.y*3.0);
 		}
@@ -45,19 +45,10 @@ void fragment() {
 		col *= .77 + .46*hash(floor(grid*4.));
 		col *= 1. - hole*.82;
 		col += vec3(.26,.16,.045)*smoothstep(.5,1.,cell.y)*(1.-smoothstep(.9,1.5,length(cell)));
-	} else if (kind == 1) {
-		col = vec3(.95,.79,.48) + .018*sin(22.*p.y+sin(p.x*6.));
-		float stamp = abs(length(p*vec2(1.38,1.))-.49);
-		col *= .73 + .27*smoothstep(.015,.055,stamp);
-		col += .38*shine;
-	} else if (kind == 3) {
+	} else {
 		float stripe = abs(p.x+.67);
 		col = (stripe < .074 || abs(stripe-.16)<.019) ? vec3(.6,.056,.034) : vec3(.94,.78,.56);
 		col *= (.93+.06*sin(100.*p.x)+.05*sin(98.*p.y))*(1.-used*.59);
-	} else {
-		col = vec3(.055,.245,.29);
-		if (abs(abs(p.y)-.46)<.054 || abs(p.y)<.035) col = vec3(.91,.67,.35);
-		col += .32*shine;
 	}
 	ALBEDO = col * max(.28,light) + .02;
 }
