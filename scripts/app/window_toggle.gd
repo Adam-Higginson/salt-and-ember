@@ -7,14 +7,21 @@ extends Node
 ## Builds start fullscreen (Godot's borderless "Fullscreen", which covers the
 ## screen like a window and alt-tabs at once: [code]window/size/mode.release[/code]
 ## in the project settings); run from the editor, the game starts in a window.
+## A build comes back fullscreen or not as it was left ([GameSettings]).
 
 ## The input action that switches.
 const ACTION: StringName = &"toggle_fullscreen"
 
 
+func _ready() -> void:
+	# The settings kept from the last run (#669): this autoload is up before
+	# any scene, so the first frame is already drawn as they were.
+	GameSettings.load_saved()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(ACTION):
-		DisplayServer.window_set_mode(next_mode(DisplayServer.window_get_mode()))
+		GameSettings.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 
 

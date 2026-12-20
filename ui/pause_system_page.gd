@@ -1,7 +1,7 @@
 class_name PauseSystemPage
 extends Control
 ## Page two of the [PauseScreen], Settings: how loud the game is,
-## fullscreen, and leaving. It's the painted board of page one with a slate
+## fullscreen, the render scale and frame-rate cap (#669), and leaving. It's the painted board of page one with a slate
 ## pinned over it.
 ##
 ## It only asks to leave; [PauseScreen] decides whether and how.
@@ -26,6 +26,8 @@ var _slate: Texture2D = null
 @onready var _volume: HSlider = %Volume
 @onready var _volume_label: Label = %VolumeLabel
 @onready var _fullscreen: Button = %Fullscreen
+@onready var _render_scale: Button = %RenderScale
+@onready var _frame_cap: Button = %FrameCap
 @onready var _quit_title: Button = %QuitToTitle
 @onready var _quit_desktop: Button = %QuitToDesktop
 
@@ -49,6 +51,12 @@ func _ready() -> void:
 	_fullscreen.pressed.connect(func() -> void:
 		GameSettings.toggle_fullscreen()
 		_show_fullscreen())
+	_render_scale.pressed.connect(func() -> void:
+		GameSettings.next_render_scale()
+		_show_picture())
+	_frame_cap.pressed.connect(func() -> void:
+		GameSettings.next_frame_cap()
+		_show_picture())
 	_quit_title.pressed.connect(func() -> void: title_requested.emit())
 	_quit_desktop.pressed.connect(func() -> void: desktop_requested.emit())
 
@@ -58,6 +66,7 @@ func bring_out() -> void:
 	show()
 	_volume.set_value_no_signal(GameSettings.volume())
 	_show_fullscreen()
+	_show_picture()
 	_volume.grab_focus()
 
 
@@ -69,8 +78,13 @@ func _show_fullscreen() -> void:
 	_fullscreen.text = "Fullscreen: %s" % ("On" if GameSettings.is_fullscreen() else "Off")
 
 
+func _show_picture() -> void:
+	_render_scale.text = GameSettings.render_scale_text()
+	_frame_cap.text = GameSettings.frame_cap_text()
+
+
 func _controls() -> Array[Control]:
-	return [_volume, _fullscreen, _quit_title, _quit_desktop]
+	return [_volume, _fullscreen, _render_scale, _frame_cap, _quit_title, _quit_desktop]
 
 
 func _dress() -> void:
