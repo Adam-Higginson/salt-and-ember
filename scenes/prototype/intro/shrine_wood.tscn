@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/warm_haze.tscn" id="8_rwjon"]
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/fireflies.tscn" id="9_tf3jm"]
 
+[ext_resource type="Script" uid="uid://i4p51rluvvlt" path="res://scripts/terrain/grass_path.gd" id="647_grass_path"]
+
 [sub_resource type="Curve3D" id="Curve3D_w1xwa"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.109999, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.859999, 84, 0, 0, 0, 0, 0, 0, -32, 22.35, 88, 0, 0, 0, 0, 0, 0, -31, 22.93, 92, 0, 0, 0, 0, 0, 0, -27, 23.369999, 96, 0, 0, 0, 0, 0, 0, -24, 23.5, 97),
@@ -523,8 +525,14 @@ expect = "hidden"
 target_name = "ShrineTarget"
 
 [node name="WayToTheShrine" type="Path3D" parent="." unique_id=1941786656]
-editor_description = "The way the twins walk from the meadow to the shrine, on the ground. Kept clear of trunks and rocks (tests/scripts/intro/shrine_wood_test.gd); the pressed-grass path (#643) can follow it."
+editor_description = "The way the twins walk from the meadow to the shrine, on the ground, with a spur to the hideout site. Walked end to end by tests/scripts/intro/home_long_way_walk_test.gd. TroddenGrass presses the grass along its main route."
 curve = SubResource("Curve3D_w1xwa")
+
+[node name="TroddenGrass" type="Node3D" parent="." unique_id=1647000643]
+editor_description = "Grass pressed by the twins' feet along WayToTheShrine's main route (#643), in the wood's own space."
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 96, -24, 0, 97)
+width = 0.9
 
 [node name="Air" type="Node3D" parent="." unique_id=1034207324]
 
