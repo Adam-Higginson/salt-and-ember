@@ -1,3 +1,4 @@
+@tool
 class_name CanopyShade
 extends RefCounted
 ## A wood's canopy shade map (#655): how much of the ground under a set of
@@ -45,6 +46,8 @@ static func build(crowns: Array[Dictionary], cell_size: float) -> CanopyShade:
 			clampi(ceili(made.rect.size.y / made.cell), 1, 2048))
 	# A very wide wood gets coarser pixels rather than a huge picture.
 	made.cell = maxf(made.cell, maxf(made.rect.size.x / size.x, made.rect.size.y / size.y))
+	# The rectangle is whole pixels, so the picture and the world agree.
+	made.rect.size = Vector2(size) * made.cell
 	made._image = Image.create(size.x, size.y, false, Image.FORMAT_R8)
 	for crown: Dictionary in crowns:
 		var at: Vector2 = crown["at"]
