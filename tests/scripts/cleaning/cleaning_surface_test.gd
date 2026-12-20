@@ -119,3 +119,38 @@ func test_stick_drift_trigger_hysteresis_and_rearming() -> void:
 	assert_float(controls.pressure).is_greater(.7)
 	controls.reset(-1)
 	assert_float(controls.pressure).is_zero()
+
+
+func test_guided_wash_takes_two_or_three_rinses_then_one_cloth() -> void:
+	var glass: Surface = Surface.new()
+	var rinses: int = 0
+	for y: int in range(8,192,13):
+		glass.lift()
+		for x: int in range(4,192,5):
+			glass.stroke(Vector2(x,y)/192.,Surface.Tool.SPONGE)
+			if glass.used[0] >= Surface.RINSE_AT:
+				glass.squeeze(Surface.Tool.SPONGE,1.)
+				rinses += 1
+	assert_bool(glass.finish_if_clean()).is_false()
+	assert_bool(glass.washed).is_true()
+	assert_int(rinses).is_between(2,3)
+	glass.used[1] = 1.
+	for y: int in range(8,192,13):
+		glass.lift()
+		glass.stroke(Vector2(5,y)/192.,Surface.Tool.CLOTH)
+		glass.stroke(Vector2(186,y)/192.,Surface.Tool.CLOTH)
+	assert_bool(glass.finish_if_clean()).is_true()
+
+
+func test_each_pane_can_be_polished_before_washing_the_next() -> void:
+	var glass: Surface = Surface.new()
+	for pane: int in 4:
+		var origin: Vector2 = Vector2(pane%2, floori(pane/2.))*96.
+		for tool: Surface.Tool in [Surface.Tool.SPONGE, Surface.Tool.CLOTH]:
+			glass.squeeze(Surface.Tool.SPONGE,1.)
+			for y: int in range(6,96,12):
+				glass.lift()
+				glass.stroke((origin+Vector2(4,y))/192.,tool)
+				glass.stroke((origin+Vector2(92,y))/192.,tool)
+			glass.finish_if_clean()
+		assert_bool(glass.complete).is_equal(pane == 3)
