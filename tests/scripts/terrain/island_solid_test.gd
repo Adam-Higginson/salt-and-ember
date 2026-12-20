@@ -13,6 +13,7 @@ var _world: HomeWaters = null
 
 
 func after_test() -> void:
+	Game.pockets.reset()
 	Game.set_look(PlayerLook.Body.BOY)
 	Game.dialogue.reset()
 
@@ -21,7 +22,7 @@ func after_test() -> void:
 func _go_ashore() -> void:
 	Game.dialogue.reset()
 	# Compare all routes when available. WoodGateTest covers the locked perimeter.
-	Game.dialogue.set_flag(&"home_wood_open")
+	Game.pockets.restore({"keepsakes": [Pockets.WOODLAND_KEY], "wood_unlocked": true})
 	Game.quests.start(&"home_errand")
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	root.title.enabled = true

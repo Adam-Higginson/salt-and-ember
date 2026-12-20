@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Keepsake" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/keepsake.gd" id="Key"]
+[ext_resource type="PackedScene" path="res://data/keepsakes/woodland_key_model.tscn" id="Model"]
+
+[resource]
+script = ExtResource("Key")
+id = &"old_woodland_key"
+display_name = "Old Woodland Key"
+lore = "A thumb has worn the little brass leaf smooth. Fits the gate beyond Tess’s beans."
+model = ExtResource("Model")

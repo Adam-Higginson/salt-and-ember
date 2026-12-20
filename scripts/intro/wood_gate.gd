@@ -25,6 +25,9 @@ var _rattle: float = 0.0
 @onready var _leaf: Node3D = $Hinge/Wicket
 @onready var _fence: StaticBody3D = $Fence
 @onready var _boundary: StaticBody3D = $Boundary
+@onready var _reach: Interactable3D = $Reach
+@onready var _latch: SoundSpot = $LatchSound
+@onready var _creak: SoundSpot = $HingeSound
 
 
 func _ready() -> void:
@@ -35,8 +38,9 @@ func _ready() -> void:
 	for i: int in ring.size():
 		_outline.append(Vector2(ring[i].x, ring[i].z))
 		_span(_boundary, ring[i - 1], ring[i], true)
-	Game.dialogue.flag_changed.connect(_changed)
-	Game.dialogue.restored.connect(_stage)
+	_reach.describe_interact = _prompt
+	_reach.interacted.connect(_try_key)
+	Game.pockets.restored.connect(_restore)
 	_stage()
 
 
@@ -60,7 +64,8 @@ func _physics_process(delta: float) -> void:
 		_armed = true
 	elif _armed and distance < 2.25 and here.z < 0.0 and _player.controls_enabled:
 		_armed = false
-		_rattle = RATTLE_SECONDS
+		if not Game.pockets.has(Pockets.WOODLAND_KEY):
+			_shake()
 	if _rattle > 0.0:
 		_rattle = maxf(_rattle - delta, 0.0)
 		var strength: float = _rattle / RATTLE_SECONDS
@@ -80,18 +85,41 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, guard: bool) -> void:
 	body.add_child(span)
 
 
-func _changed(flag: StringName, value: int) -> void:
-	if flag != &"home_wood_open":
+func _prompt(_who: Player3D) -> String:
+	if Game.pockets.has(Pockets.WOODLAND_KEY):
+		return "Use Old Woodland Key"
+	return "Locked · Needs the Old Woodland Key"
+
+
+func _shake() -> void:
+	if _rattle > 0.0 or _latch.playing:
 		return
-	if value == 0:
-		_stage()
-	elif _boundary.collision_layer != 0 and not _opening:
-		_opening = true
-		_elapsed = 0.0
+	_rattle = RATTLE_SECONDS
+	_latch.play_now()
+
+
+func _try_key(who: Player3D) -> void:
+	if who != _player or _opening or Game.pockets.wood_unlocked():
+		return
+	if not Game.pockets.unlock_wood():
+		_shake()
+		return
+	_reach.enabled = false
+	_latch.stop()
+	_creak.play_now()
+	_opening = true
+	_elapsed = 0.0
+
+
+func _restore() -> void:
+	_latch.stop()
+	_creak.stop()
+	_stage()
 
 
 func _stage() -> void:
-	var opened: bool = Game.dialogue.is_set(&"home_wood_open")
+	var opened: bool = Game.pockets.wood_unlocked()
+	_reach.enabled = not opened
 	_opening = false
 	_armed = false
 	_rattle = 0.0
