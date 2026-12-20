@@ -164,6 +164,10 @@ func _apply_zones() -> bool:
 		_own_bus = true
 		_speaker.bus = BedLayers.layer_bus(str(name))
 		BedLayers.set_layer_cutoff(str(name), cutoff)
+	# Godot sends a sound inside a reverb area to the area's bus only, past its
+	# own bus, so a muffled sound must stay out of the areas to keep its filter
+	# (it is heard dry); an open one takes the place's reverb.
+	_speaker.area_mask = 1 if cutoff > BedLayers.OPEN_HZ * 0.98 else 0
 	return true
 
 

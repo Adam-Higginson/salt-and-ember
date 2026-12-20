@@ -180,6 +180,24 @@ func test_a_spot_sound_hears_the_reverb_areas() -> void:
 	assert_int(speaker.area_mask).is_not_equal(0)
 
 
+func test_a_muffled_spot_sound_stays_out_of_the_reverb_areas_so_its_filter_applies() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.muffles = {"village": 800.0}
+	zone.snap(Vector3.ZERO)
+	var shot: BedShot = BedShot.new()
+	shot.name = "CottageLife"
+	shot.recordings = ["res://assets/audio/intro/impactBell_heavy_001.ogg"]
+	shot.around_listener = true
+	auto_free(shot)
+	add_child(shot)
+	var speaker: AudioStreamPlayer3D = shot.get_child(0) as AudioStreamPlayer3D
+	assert_bool(shot.play_now(Vector3.ZERO)).is_true()
+	assert_int(speaker.area_mask).is_equal(0)
+	zone.snap(Vector3(50.0, 0.0, 0.0))
+	assert_bool(shot.play_now(Vector3(50.0, 0.0, 0.0))).is_true()
+	assert_int(speaker.area_mask).is_not_equal(0)
+
+
 func test_an_ellipse_zones_reverb_volume_follows_both_its_radii() -> void:
 	var zone: AmbienceZone = auto_free(AmbienceZone.new() as AmbienceZone)
 	zone.shape = AmbienceZone.Shape.ELLIPSE
