@@ -79,6 +79,8 @@ The current build follows the earlier plan below. For the replacement opening an
 **Open.** Your twin's name (and yours); the islanders' names and lines; the village round the general store, and who keeps it (#448 part b); the island's music.
 
 
+**The runner field and Shrine Wood (#680, #681).** Jo and Tess share the cottage by the stream. Follow the dirt over the plank bridge to find Tess tending the beans. She works at the shop during the flour errand and joins the landing after supper. Beyond the beans a tied gate closes the wood, including the shore and the back meadow. Only the saved flag `home_wood_open` opens it. No story beat grants it yet. The eastern shrine on the long way home stays accessible.
+
 **The long way home, the hideout, the shrine and the brass cap (built, #446).** An optional walk on the way back to the jetty, after the chain is done (`home_chain`). It's a quest authored as data (`data/quests/home_long_way.tres`), so every stage, line and flag is editable in the Quest panel. Nothing wrong yet: it's an ordinary evening.
 - **The route** is existing geography, no new traversal and no dungeon: summit, the north-east ridge path (`Cottage4ToSummit`) past the sibling's old meadow, the east lip with its lamp post and bent tree, high Cottage 4, then the east flank path (`Cottage2ToCottage4`) down to the jetty path. About 330 m. The scene is `scenes/prototype/intro/home_long_way.tscn` (one instance in `home_waters.tscn`): three marks the lantern can lean to and five `StoryTrigger`s.
 - **You find it.** Nobody sends you (#465). When you reach the ridge path's start with the chain done, the lantern suggests going home the long way, once.

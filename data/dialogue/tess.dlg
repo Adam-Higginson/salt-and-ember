@@ -39,12 +39,31 @@ tess: Let Nell know we're ready. She's by the jetty.
 ~ ordinary
 ? home_spice_seen
 -> later
+? not home_notice
+-> beans
+? home_reported
+-> beans
 tess: You haven't been in the shop yet, have you?
 tess: If you see writing on the counter, leave it there. I'm halfway through.
 -> END
 
+~ beans
+? home_wood_open
+-> open
+tess: The wood’s been shut a good while. These beans were still in my apron pocket when they tied that gate.
+tess: Now I need a stool to pick the top ones.
+-> END
+
+~ open
+tess: Mind the beans on your way through. That one’s got hold of your sleeve.
+-> END
+
 ~ later
 tess: Dot says my S looks like an eel. She's right.
+? not home_notice
+-> beans
+? home_reported
+-> beans
 tess: Two of them in Tess. Terrible luck.
 -> END
 

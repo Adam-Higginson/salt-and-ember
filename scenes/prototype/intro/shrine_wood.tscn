@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/props/home/wood_gate.tscn" id="Gate"]
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/tree_planter.tscn" id="1_kclxl"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_3.tscn" id="2_mt2sd"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/boulders.tscn" id="3_t4gd5"]
@@ -34,6 +35,9 @@ point_count = 17
 
 [node name="ShrineWood" type="Node3D" unique_id=1226777047]
 editor_description = "The old wood on the south-west terrace, around the shrine (Scene 3). Baked from the director's layout: the trees are one TreePlanter, the rocks and the shrine stone are island pieces, and the air is WarmHaze boxes, Fireflies swarms and a few warm lights (docs/atmosphere.md)."
+
+[node name="WoodGate" parent="." instance=ExtResource("Gate")]
+position = Vector3(-22.45, 26.19, 58.65)
 
 [node name="Trees" parent="." unique_id=254366341 instance=ExtResource("1_kclxl")]
 placements = Array[Dictionary]([{

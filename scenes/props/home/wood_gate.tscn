@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/wood_gate.gd" id="Gate"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_fence.glb" id="Fence"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_gate.glb" id="Leaf"]
+[ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Paint"]
+
+[sub_resource type="BoxShape3D" id="Latch"]
+size = Vector3(2.5, 1.42, 0.24)
+
+[node name="WoodGate" type="Node3D"]
+script = ExtResource("Gate")
+stream = PackedVector3Array(2.5, 0.102, 0, 4.575, -0.443, 0, 6.65, 0.19, 0)
+cliff = PackedVector3Array(6.65, 0.064, 5.35, 5.45, 9.116, 9.35, 6.45, 4.837, 16.35)
+meadow = PackedVector3Array(8.7, 0.008, 20.85, 9.45, -0.188, 22.35, 9.95, -0.378, 24.1, 10.45, -0.028, 25.85, 10.95, 0.873, 27.6, 11.45, 1.483, 29.35, 12.117, 1.969, 30.683, 12.783, -0.274, 32.017, 13.45, -1.579, 33.35, 13.2, -0.948, 35.35, 12.95, -1.278, 37.35, 12.7, -1.69, 39.35, 12.45, -2.15, 41.35, 10.95, -2.467, 42.35, 9.45, -2.79, 43.35, 7.95, -3.118, 44.35, 6.45, -3.466, 45.35, 4.65, -3.582, 45.55, 2.85, -3.658, 45.75, 1.05, -3.776, 45.95, -0.75, -3.966, 46.15, -2.55, -4.197, 46.35, -4.55, -4.414, 46.15, -6.55, -4.747, 45.95, -8.55, -8.038, 45.75)
+shore = PackedVector3Array(-12.55, -14.494, 45.35, -18.55, -13.985, 37.35, -23.55, -10.604, 28.35, -24.55, -13.221, 15.35, -22.55, -13.095, 1.35)
+field = PackedVector3Array(-18.55, -4.682, 0.45, -16.55, -3.35, 0, -14.481, -2.368, 0, -12.412, -1.832, 0, -10.344, -1.337, 0, -8.275, -0.919, 0, -6.206, -0.618, 0, -4.138, -0.391, 0, -2.069, -0.205, 0, 0, 0, 0)
+
+[node name="Approach" type="Marker3D" parent="."]
+position = Vector3(2.43, 0.38, -1.54)
+
+[node name="Rails" parent="." instance=ExtResource("Fence")]
+script = ExtResource("Paint")
+
+[node name="Hinge" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Wicket" parent="Hinge" instance=ExtResource("Leaf")]
+script = ExtResource("Paint")
+
+[node name="Latch" type="CollisionShape3D" parent="Hinge"]
+position = Vector3(1.25, 0.56, 0)
+shape = SubResource("Latch")
+
+[node name="Fence" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Boundary" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
