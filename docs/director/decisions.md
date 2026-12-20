@@ -58,14 +58,22 @@ island's world, out of sight, and Nell's door is a fade both ways; the room only
 at her table and your twin in the kitchen and no lines (Scene 2 is staged later); and a way
 out through the same door onto her step.
 
-**How:** two cutscenes (`into_nells`, `out_of_nells`) and two story triggers, no new code.
-The follow camera needed nothing: the fade covers the jump. Your twin and Nell are put in the
-kitchen only until your twin has asked you about supper (`home_asked`), so going in later
-never pulls them away from wherever the story has them.
+**How:** two cutscenes (`into_nells`, `out_of_nells`) and two story triggers. The follow
+camera needed nothing: the fade covers the jump.
 
-**Found on the way:** the island's walkers kept Nell and your twin on the terrain 300 m below
-the kitchen; the cottage's floor bodies are now `walkable`, like the mill bridge's deck, in
-the builders too.
+**Implementation choices (not directed; Adam may overrule):**
+- Your twin and Nell are put in the kitchen only until your twin has asked you about supper
+  (`home_asked`), so going in later never pulls them away from wherever the story has them.
+- The cottage is hidden while you're outside, so it never hangs lit in the sky, and a wall
+  closes the doorway behind the inside door.
+- The island's walkers kept Nell and your twin on the terrain 300 m below the kitchen; the
+  cottage's floor bodies are now `walkable`, like the mill bridge's deck, in the builders too.
+- The set loaded its art directly, so the island failed to load without it (CI, a fresh clone).
+  Adam chose to make it load its art by path the way the rest of the game does: the builders
+  now write it so (`soft_art.py`), and the set draws exactly as approved.
+
+**Open for Scene 2:** talking to your twin in the kitchen plays their supper lines, including
+that Nell is at the jetty while she stands beside them.
 
 **Rejected:** a separate kitchen scene with a scene change (it loses the live portal
 windows and the island's evening outside them).

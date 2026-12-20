@@ -23,7 +23,24 @@ from the matching windows of `Cottage3` (the markers under `NellsCottageViews`).
   `out_of_nells.dlg`: a fade, and you stand on her step facing out (`nells_step_out`).
 - Both doors work every time. The cottage's floors are in the `walkable` group, so the
   island's walkers stand on them rather than on the terrain below.
-- Tested by `tests/scripts/intro/nells_cottage_test.gd`.
+- The cottage is hidden while you're outside: the doors show and hide it. A wall behind the
+  inside of the door (`DoorBackstop`) keeps you in if the door can't take you out.
+- Tested by `tests/scripts/intro/nells_cottage_test.gd`, with the art and without it.
+
+## How the set loads its art
+
+Like every scene in the game, the set never names a third-party file directly (CI and a fresh
+clone have no art, and the island would fail to load). Each model is a `Model` node
+(`ThirdPartyModel`, with `keep_placement` on) with a greybox `StandIn` box shown only when the
+model is missing; each picture is put back by a node under `ArtTextures` (`ThirdPartyTexture`).
+The plaster and floor materials live in `assets/placeholder/materials/` without their pictures.
+The builders write it this way through `soft_art.py`, beside them in the private notes; the
+conversion was checked by dumping every drawn piece of the set before and after (identical but
+for the flames and lamps, which flicker).
+
+In the editor the set's floors, walls and decals show untextured when you open the cottage on
+its own: the pictures go on as the game runs, so that saving the scene never writes them back
+in. The models do show.
 
 ## What is built
 
