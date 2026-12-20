@@ -5,6 +5,7 @@ extends Node
 const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
+const MAX_ZOOM: float = 1.5
 const RADIUS: float = 0.09
 
 var _camera: Camera3D
@@ -14,6 +15,8 @@ var _player: Player3D
 var _flagship: FlagshipView
 var _lens: Lens
 var _offset: Vector2
+var _zoom: float = 1.0
+var _target_zoom: float = 1.0
 var _steady: float
 var _leading: bool = false
 var _waiting: PackedVector3Array
@@ -190,15 +193,30 @@ func _input(event: InputEvent) -> void:
 		_close()
 	elif event.is_action_pressed(&"interact"):
 		_offset = Vector2.ZERO
+	elif event.is_action_pressed(&"zoom_in"):
+		_zoom_by(0.1)
+	elif event.is_action_pressed(&"zoom_out"):
+		_zoom_by(-0.1)
 	elif event is InputEventMouseMotion:
 		_shift((event as InputEventMouseMotion).relative * 0.0015)
 
 
+func _zoom_by(amount: float) -> void:
+	_target_zoom = clampf(_target_zoom + amount, 1.0, MAX_ZOOM)
+
+
 func _process(delta: float) -> void:
+	for pad: int in Input.get_connected_joypads():
+		var pressure: float = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) \
+				- Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT)
+		if absf(pressure) > 0.12:
+			_zoom_by(pressure * delta * 0.65)
+	_zoom = lerpf(_zoom, _target_zoom, 1.0 - exp(-11.0 * delta))
+	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(FlagshipView.BASE_FOV * 0.5)) / _zoom))
 	var move: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_shift(move * delta * 0.42)
 	_aim()
-	_steady = _steady + delta if _offset.length() <= RADIUS else 0.0
+	_steady = _steady + delta if _offset.length() * _zoom <= RADIUS else 0.0
 	_lens.focus = _steady / HOLD_SECONDS
 	if _steady >= HOLD_SECONDS:
 		_confirm()
@@ -219,7 +237,9 @@ func _inspect(player: Player3D) -> bool:
 		_hidden_hud.hide()
 	player.controls_enabled = false
 	_camera = Camera3D.new()
-	_camera.fov = 14.0
+	_zoom = 1.0
+	_target_zoom = 1.0
+	_camera.fov = FlagshipView.BASE_FOV
 	add_child(_camera)
 	_flagship = FlagshipView.new()
 	_ship.add_child(_flagship)
@@ -239,7 +259,7 @@ func _inspect(player: Player3D) -> bool:
 
 
 func _shift(amount: Vector2) -> void:
-	_offset = (_offset + amount).limit_length(0.44)
+	_offset = (_offset + amount / _zoom).limit_length(0.44)
 
 
 func _aim() -> void:

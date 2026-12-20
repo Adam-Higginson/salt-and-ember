@@ -5,6 +5,7 @@ const Storm = preload("res://scripts/sea/spyglass_storm.gd")
 const Vessel = preload("res://scripts/sea/spyglass_vessel.gd")
 const BRIG: PackedScene = preload("res://assets/placeholder/fleet/escort.glb")
 const CUTTER: PackedScene = preload("res://assets/placeholder/fleet/cutter.glb")
+const BASE_FOV: float = 14.0
 const CENTRE: Vector3 = Vector3(0, 0.343, -0.16)
 const ARM: Vector3 = Vector3(-0.54, 0.04, -0.84)
 
@@ -34,7 +35,8 @@ func aim(camera: Camera3D, offset: Vector2, opening: bool = false) -> Vector2:
 	var bounds: AABB = _flag.get_aabb()
 	var target: Vector3 = _flag.to_global(bounds.position + bounds.size * Vector3(0.7, 0.5, 0.3))
 	var local: Vector3 = camera.to_local(target)
-	var height: float = -local.z * 2.0 * tan(deg_to_rad(camera.fov * 0.5))
+	# Measure in unzoomed screen heights so magnifying never steers the lens.
+	var height: float = -local.z * 2.0 * tan(deg_to_rad(BASE_FOV * 0.5))
 	if opening:
 		return Vector2(-local.x, local.y) / height
 	var axes: Basis = camera.global_basis

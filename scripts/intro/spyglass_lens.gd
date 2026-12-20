@@ -41,7 +41,7 @@ func _setup_hint() -> void:
 	_hint.add_theme_constant_override(&"outline_size", 4)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.text = "Centre the flag    •    Move to aim    •    E / X to steady    •    Esc / B to lower"
+	_hint.text = "Aim at the flag   •   Wheel / LT–RT to zoom   •   E / X to steady   •   Esc / B to lower"
 	resized.connect(_fit_hint)
 	_fit_hint()
 	var fade: Tween = create_tween()

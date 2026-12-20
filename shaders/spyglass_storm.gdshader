@@ -72,6 +72,11 @@ void fragment() {
 	sky += vec3(.78,.31,.12)*smoothstep(.51,.75,streak)*(.97-dusk);
 	sky += vec3(1.26,.48,.10)*heat*heat;
 	sky += vec3(2.2,1.61,.66)*(1.-smoothstep(.027,.029,length(sun)));
+	// A lower bank beyond the sunward escort leaves a gap for the disc.
+	float scud = clouds(p*vec2(8.,18.)+vec2(seconds*.056,0.));
+	float height = .022 + .119*smoothstep(.41,.67,-p.x) + (scud-.5)*.086;
+	float veil = 1.-smoothstep(-.016,.017,p.y-height);
+	sky = mix(sky,vec3(.15,.061,.16)+vec3(.39,.14,.13)*scud,veil*.75);
 	vec2 source = vec2(.227,.232)+vec2(.029,.059)*sin(strike*5.);
 	vec2 v = p-source;
 	vec3 violet = vec3(.39,.21,1.);
