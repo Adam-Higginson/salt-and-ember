@@ -47,6 +47,11 @@ func dress() -> bool:
 	return true
 
 
+## Get ready to sit on [param spot], so the first landing doesn't stall a frame.
+func prepare(spot: GullPerch) -> void:
+	_feet.prepare(spot)
+
+
 ## Advance on the same clock as the flock, including paused shots and manual steps.
 func pose(bird: Gull, delta: float, elapsed: float, flapping: bool) -> void:
 	var spot: GullPerch = bird.perch
