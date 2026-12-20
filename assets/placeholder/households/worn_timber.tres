@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/worn_timber.gdshader" id="Timber"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/households/runner_grain.png" id="Grain"]
+
+[resource]
+shader = ExtResource("Timber")
+shader_parameter/grain = ExtResource("Grain")

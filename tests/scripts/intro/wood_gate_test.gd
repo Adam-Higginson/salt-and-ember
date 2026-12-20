@@ -33,7 +33,7 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 	var path: Path3D = home.get_node(^"ShrineWood/WayToTheShrine") as Path3D
 	var middle: int = floori(path.curve.point_count * 0.5)
 	var centre: Vector3 = path.to_global(path.curve.get_point_position(middle))
-	var boundary: Node = gate.get_node(^"Boundary")
+	var boundary: StaticBody3D = gate.get_node(^"Boundary") as StaticBody3D
 	var ignored: Array[RID] = []
 	for height: float in [1.0, 50.0]:
 		centre.y = height
@@ -53,16 +53,27 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 				return
 	Game.dialogue.set_flag(&"home_wood_open")
 	var open: Dictionary = Game.dialogue.to_dict()
+	await physics_ticks(runner, 1)
+	assert_int(boundary.collision_layer).is_not_equal(0)
+	# Restoring while it swings must cancel the pending opening.
 	Game.dialogue.restore(saved)
 	await physics_ticks(runner, 3)
 	assert_bool(await walk_to_3d(runner, player, trail[-1], 60, 0.3)).is_false()
 	Game.dialogue.restore(open)
+	assert_int(boundary.collision_layer).is_equal(0)
 	await physics_ticks(runner, 3)
 	assert_bool(await walk_to_3d(runner, player, trail[-1], 120, 0.3)).is_true()
 	Game.dialogue.restore(saved)
 	await physics_ticks(runner, 24)
 	assert_float(player.global_position.z).is_less(gate.global_position.z)
 	assert_bool(player.is_on_floor()).is_true()
+	Game.dialogue.set_flag(&"home_wood_open")
+	for tick: int in 300:
+		if boundary.collision_layer == 0:
+			break
+		await physics_ticks(runner, 1)
+	assert_int(boundary.collision_layer).is_equal(0)
+	assert_bool(await walk_to_3d(runner, player, trail[-1], 120, 0.3)).is_true()
 
 
 func test_tess_returns_to_the_beans_between_the_shop_and_the_landing() -> void:

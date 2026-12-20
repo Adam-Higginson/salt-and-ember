@@ -1119,7 +1119,7 @@ model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.96
 [node name="Stream" type="Node3D" parent="Undergrowth" unique_id=472952615]
 
 [node name="RootHollow1" type="Node3D" parent="Undergrowth/Stream" unique_id=1028926298]
-transform = Transform3D(1.3856406, 0, -0.8, 0, 1.6, 0, 0.8, 0, 1.3856406, -18.3, 25.6468, 58)
+transform = Transform3D(1.3856406, 0, -0.8, 0, 1.6, 0, 0.8, 0, 1.3856406, -18.3, 25.6468, 60.28)
 script = ExtResource("17_vfm03")
 path = "res://assets/third_party/tripo/root_hollow/root_hollow.fbx"
 
