@@ -9,9 +9,11 @@
 // looks as before; in shadow the false glow goes.
 //
 // To use it: include this file and, in fragment(), set `shaded_rim` and
-// `shaded_rim_tint` (what RIM and RIM_TINT were), `shaded_specular` (what
-// SPECULAR was) and `shaded_backlight` (what BACKLIGHT was). Leave RIM,
-// RIM_TINT and BACKLIGHT unset. A shader with its own light() can't use this.
+// `shaded_rim_tint` (what RIM and RIM_TINT were) and `shaded_backlight` (what
+// BACKLIGHT was). Keep setting SPECULAR as before, since Godot still weighs the
+// sky's reflections by it outside light(), and copy it into `shaded_specular`
+// for the direct highlights here. Leave RIM, RIM_TINT and BACKLIGHT unset. A
+// shader with its own light() can't use this.
 
 varying float shaded_rim;
 varying float shaded_rim_tint;

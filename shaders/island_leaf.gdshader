@@ -123,6 +123,7 @@ void fragment() {
 	shaded_rim = 0.2;
 	shaded_rim_tint = 0.4;
 	ROUGHNESS = 0.85;
-	shaded_specular = 0.15;
+	SPECULAR = 0.15;
+	shaded_specular = SPECULAR;
 	shaded_backlight = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
 }
