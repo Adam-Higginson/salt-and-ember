@@ -597,6 +597,9 @@ size = Vector3(1.3, 2, 0.9)
 [sub_resource type="BoxShape3D" id="KitchenDoorwayZone"]
 size = Vector3(1.3, 2, 0.6)
 
+[sub_resource type="BoxShape3D" id="DoorBackstopBox"]
+size = Vector3(1.2, 2.1, 0.2)
+
 [node name="HomeWaters" type="Node3D" unique_id=2003548309 node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk", "lantern")]
 lantern = NodePath("Rowboat/BowPole/Voice")
 script = ExtResource("1_beat")
@@ -1346,8 +1349,9 @@ requires = &"home_at_nells"
 [node name="Shape" parent="NellsDoorway" index="0"]
 shape = SubResource("NellsDoorwayZone")
 
-[node name="NellsCottage" parent="." instance=ExtResource("140_nells_kitchen")]
-editor_description = "Inside Nell's cottage (Scene 2): the kitchen and the rooms upstairs, built out of sight 300 m above the island, where the approved set was lit. Her front door fades you in and out (NellsDoorway, KitchenDoorway). The windows are portals: each shows the real island from the matching window of Cottage3 (the markers under NellsCottageViews)."
+[node name="NellsCottage" parent="." groups=["props"] instance=ExtResource("140_nells_kitchen")]
+editor_description = "Inside Nell's cottage (Scene 2): the kitchen and the rooms upstairs, built out of sight 300 m above the island, where the approved set was lit. Her front door fades you in and out (NellsDoorway, KitchenDoorway). The windows are portals: each shows the real island from the matching window of Cottage3 (the markers under NellsCottageViews). Hidden until you go in (into_nells shows it, out_of_nells hides it), so it never hangs lit in the sky. DoorBackstop closes the doorway behind KitchenDoorway: if the door can't take you out (something else is playing), you stay in."
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 300, 0)
 
 [node name="Window" parent="NellsCottage" node_paths=PackedStringArray("outside", "house_walls")]
@@ -1383,6 +1387,12 @@ cutscene = &"out_of_nells"
 
 [node name="Shape" parent="NellsCottage/KitchenDoorway" index="0"]
 shape = SubResource("KitchenDoorwayZone")
+
+[node name="DoorBackstop" type="StaticBody3D" parent="NellsCottage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.05, -4.15)
+
+[node name="Shape" type="CollisionShape3D" parent="NellsCottage/DoorBackstop"]
+shape = SubResource("DoorBackstopBox")
 
 [node name="NellsCottageViews" type="Node3D" parent="."]
 editor_description = "Where each window of NellsCottage looks out from on the real cottage (Cottage3), facing out. Mapped from the kitchen window as the approved set was lit; the upstairs ones by the same mapping."

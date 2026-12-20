@@ -49,11 +49,16 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
 	await physics_ticks(_runner, 4)
 	var arrival: Marker3D = _mark("kitchen_player")
+	var cottage: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	assert_bool(cottage.visible).override_failure_message(
+			"Nell's kitchen hangs in the sky before you've gone in.").is_false()
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
 			.override_failure_message("Nell's door didn't open once your twin had gone in.").is_true()
 	assert_bool(await _until_near(player, arrival)) \
 			.override_failure_message("Walking into Nell's door didn't take you into her kitchen.") \
 			.is_true()
+	assert_bool(cottage.visible).override_failure_message(
+			"You're in Nell's kitchen but it isn't shown.").is_true()
 	var cues: ActorCues = _cues()
 	# Let them go on living (the suite holds the islanders still): left there, they stay.
 	for who: String in ["twin", "nell"]:
@@ -76,6 +81,9 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	assert_bool(await _until_near(player, step)) \
 			.override_failure_message("Walking to the kitchen door didn't take you back onto Nell's step.") \
 			.is_true()
+	await physics_ticks(_runner, 60)
+	assert_bool(cottage.visible).override_failure_message(
+			"Nell's kitchen is still shown after you've come out.").is_false()
 
 
 func test_the_door_stays_shut_until_your_twin_has_gone_in() -> void:
@@ -101,6 +109,24 @@ func test_once_your_twin_has_asked_going_in_leaves_them_be() -> void:
 	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
 	assert_float(twin.global_position.distance_to(was)).override_failure_message(
 			"Going in moved your twin, after the story had them elsewhere.").is_less(0.1)
+
+
+func test_the_kitchen_doorway_holds_when_the_door_cant_take_you_out() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")
+	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
+	# As if something else were playing: the door doesn't go off.
+	var door: StoryTrigger = _world.get_node(^"NellsCottage/KitchenDoorway") as StoryTrigger
+	door.monitoring = false
+	var outside: Vector3 = _mark("kitchen_entry").global_position + Vector3(0, 0, -3.0)
+	await _walk_through(player, outside, ^"NellsCottage/KitchenDoorway")
+	var kitchen: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var at: Vector3 = kitchen.to_local(player.global_position)
+	assert_float(at.z).override_failure_message(
+			"You walked out of Nell's doorway into the sky.").is_greater(-4.0)
+	assert_float(at.y).override_failure_message("You fell out of Nell's kitchen.").is_greater(-0.5)
 
 
 # Walks [param player] towards [param target], as a hand on the stick would (like
