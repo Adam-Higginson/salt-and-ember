@@ -8,6 +8,7 @@ const RADIUS: float = 0.09
 
 var _camera: Camera3D
 var _previous: Camera3D
+var _hidden_hud: CanvasLayer
 var _player: Player3D
 var _lens: Lens
 var _offset: Vector2
@@ -172,6 +173,7 @@ func _stop_leading() -> void:
 
 
 func _exit_tree() -> void:
+	_restore_hud()
 	if _camera != null and is_instance_valid(_player):
 		_player.controls_enabled = true
 
@@ -207,6 +209,10 @@ func _inspect(player: Player3D) -> bool:
 	if _previous == null or not _ship.has_node(^"Body/Pennant"):
 		return false
 	_player = player
+	# Screen-reading glass would refract the toolbar along with the sea.
+	if _walk != null and _walk.hud != null and _walk.hud.visible:
+		_hidden_hud = _walk.hud
+		_hidden_hud.hide()
 	player.controls_enabled = false
 	_camera = Camera3D.new()
 	_camera.fov = 14.0
@@ -243,7 +249,14 @@ func _aim() -> void:
 			* 2.0 * tan(deg_to_rad(_camera.fov * 0.5)))
 
 
+func _restore_hud() -> void:
+	if is_instance_valid(_hidden_hud):
+		_hidden_hud.show()
+	_hidden_hud = null
+
+
 func _close() -> void:
+	_restore_hud()
 	set_process(false)
 	set_process_input(false)
 	if is_instance_valid(_previous):

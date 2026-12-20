@@ -39,10 +39,13 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	var start: Vector3 = twin.global_position
 	var player: Player3D = world.walk.player
 	var camera: Camera3D = world.get_viewport().get_camera_3d()
+	var hud_was_visible: bool = world.walk.hud.visible
 	glass.use(player)
+	assert_bool(world.walk.hud.visible).is_false()
 	assert_bool(player.controls_enabled).is_false()
 	assert_bool(glass.is_found()).is_false()
 	_press(lookout, &"ui_cancel")
+	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(glass.is_found()).is_false()
 	assert_object(world.get_viewport().get_camera_3d()).is_same(camera)
@@ -50,6 +53,7 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	_press(lookout, &"interact")
 	await physics_ticks(runner, 60)
 	assert_bool(glass.is_found()).is_true()
+	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(world.walk.conversation.is_active()).is_true()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 5)
