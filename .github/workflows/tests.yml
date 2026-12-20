@@ -63,6 +63,9 @@ jobs:
       - name: Test the art link rules
         run: python3 tools/art/test_art.py
 
+      - name: Test the render loop
+        run: python3 tools/render_loop/test_render_loop.py
+
       # Director Mode's tools: a stand-in Codex, so this never calls the real one.
       - name: Test the director tools
         run: python3 tools/director/test_director.py

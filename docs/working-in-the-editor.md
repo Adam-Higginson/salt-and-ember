@@ -597,6 +597,10 @@ Scene: `scenes/props/home/home_island.tscn`.
 - **Not saved:** stones, steps, grass and plants, and the flags and flowers of bunting and flower clumps (you keep their settings). They are rebuilt each time.
 - **If a piece shows as a plain box:** the art folder isn't in this copy of the project. The game still runs.
 
+### Checking what can be seen
+
+To check that a place hides (or shows) something, put a **Sight Target** (`scripts/sightline/sight_target.gd`) on the thing and a **Sight Viewpoint** (`sight_viewpoint.gd`) where the player's feet are, on empty `Node3D`s. Set the viewpoint's **Expect** to `hidden` or `visible`. Run the check from a terminal and read the verdict, or let `tools/render_loop/render_loop.py` write one picture sheet with the view from each viewpoint. These nodes do nothing in the game. Steps, commands and examples: `docs/sightline.md`. `scenes/tools/sightline_demo.tscn` is a tiny example.
+
 ## Cutscenes
 
 A cutscene is a `.dlg` text file in `data/dialogue/`. The file says what happens in order: lines, where people stand, which animation, which camera shot. `data/dialogue/cutscene_demo.dlg` is a working example; the beat "Demo: sit and talk" plays it.
@@ -1061,6 +1065,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - With Godot's own keys, F8 closes the game, and F7 pauses it if the editor has the keyboard: move them (see "Free up F7 and F8").
 - Replay starts the script's section again, but a clip that is still playing carries on from where it was, and a section that begins by checking a flag may now take the other branch. Press F7 to see a beat from the start.
 - The F1 overlay's log covers its list of flags once more than a few are set.
+- **The sightline check** looks along lines, so it can't see leaves that have no collider unless something (the tree planter) reports them as a stand-in, and then only as a rough shape. The pictures from each viewpoint are the proof.
 - **Atmosphere tools** (haze, fireflies, tree planter): the editor draws what they make but never saves it (you keep their settings). The haze is a shader box, not volumetric fog; it hides behind trees and ground but is not lit by lights. The planter's trees are drawn in batches, so you pick the planter, not one tree; its sight-line crowns are estimates. Ground-following ones re-sample when you move them.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
