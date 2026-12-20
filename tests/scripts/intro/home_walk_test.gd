@@ -165,7 +165,7 @@ func test_the_refusal_names_the_next_step_to_do() -> void:
 	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round.",
-			"No fish yet. The nets are just down by the jetty."])
+			"No fish yet. I can see Tom's awning down by the jetty."])
 	Game.dialogue.set_flag(&"home_fish")
 	Game.dialogue.set_flag(&"home_herbs")
 	# Supper is now waiting on the bells, so the chain is what's left to do.

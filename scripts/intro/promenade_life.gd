@@ -33,7 +33,8 @@ func _open() -> void:
 	if _open_for_trade:
 		return
 	_open_for_trade = true
-	_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.82)), _stall.global_rotation.y + PI)
+	# Keep Tom within speaking distance of a customer against the front rail.
+	_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 	_counter.keeper = _tom
 	_station(_dot, to_global(Vector3(-RUN + 0.9, 0, -SIDE)), -PI / 2)
 	_station(_otis, to_global(Vector3(-RUN, 0, SIDE)), -PI / 2)
