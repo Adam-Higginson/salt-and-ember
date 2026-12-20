@@ -139,7 +139,7 @@ func _carry(at: Vector3, lift: float, size: float, uncover: float, beat: float, 
 	var flutter: Vector3 = Vector3(sin(drop * TAU), drop * 2.5, 0.4 * sin(drop * PI))
 	_leaf.visible = size > 0.01 and drop < 1.0
 	_leaf.global_position = at + flutter + Vector3.UP * (lift + size * lerpf(0.08, 0.43, uncover))
-	_leaf.global_rotation = Vector3(0.21 * uncover, -0.9 + 0.18 * beat + drop * 4.0,
-			(0.18 * beat + 0.24 * hop) * uncover + 0.73 * sin(drop * TAU))
+	_leaf.global_rotation = Vector3(-0.40 * uncover, -0.9 + 0.18 * beat + drop * 4.0,
+			(0.28 + 0.13 * beat + 0.22 * hop) * uncover + 0.73 * sin(drop * TAU))
 	var reveal: float = 1.0 - smoothstep(0.84, 1.0, drop)
 	_leaf.scale = Vector3(1.28, 1.0, 1.0) * maxf(0.01, 0.6 * size * reveal)
