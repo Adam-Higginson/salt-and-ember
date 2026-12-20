@@ -53,8 +53,14 @@ global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform float wind_gust;
 
+// Leaves thin out when they are between the camera and the player (#635).
+// Bark and rock leave this off. See foliage_fade.gdshaderinc.
+uniform bool fades = false;
+#include "res://shaders/foliage_fade.gdshaderinc"
+
 varying float v_frac;
 varying float v_rand;
+varying vec3 v_world;
 
 // How far a point moves, in world space: IslandWind.offset().
 vec3 wind_offset(float frac, float height, float phase, float time, vec3 leaf) {
@@ -80,10 +86,18 @@ void vertex() {
 	vec3 moved = wind_offset(v_frac, height, v_rand * TAU, TIME, VERTEX);
 	// Into the plant's own frame (a windswept tree is stretched unevenly).
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * moved;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	vec4 t = texture(albedo_texture, UV);
+	// Which parts are leaves: all of a leaf or grass texture, the green of a
+	// bark-and-leaves one, none of bark.
+	if (fades && (flat_leaf || mono || (green_leaves && !drop_leaves
+			&& smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b)) > 0.5))
+			&& foliage_fade_drops(v_world, FRAGCOORD.xy)) {
+		discard;
+	}
 	if (cut) {
 		ALPHA = t.a;
 		ALPHA_SCISSOR_THRESHOLD = cutoff;
