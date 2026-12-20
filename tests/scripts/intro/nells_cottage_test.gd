@@ -86,6 +86,45 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 			"Nell's kitchen is still shown after you've come out.").is_false()
 
 
+func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
+			.is_true()
+	var arrival: Marker3D = _mark("kitchen_player")
+	assert_bool(await _until_near(player, arrival)).is_true()
+	await physics_ticks(_runner, 60)
+	var cottage: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var chest: Node3D = cottage.get_node(^"Upstairs/Twins/SharedSeaChest") as Node3D
+	# Steer through the turns using movement input only. The walk helper checks XZ,
+	# so also check we're on the right storey at both ends.
+	var route: Array[Vector3] = [
+		Vector3(0.5, 0, -1.8), Vector3(-2.05, 0, -2.25), Vector3(-2.12, 0, -3.19),
+		cottage.to_local(_mark("kitchen_stairs").global_position),
+		Vector3(-3.2, 3.63, 3.19), Vector3(-1.55, 3.63, 3.19),
+		Vector3(-1.55, 3.63, -1.95),
+	]
+	if not await _walk_route(player, cottage, route):
+		return
+	assert_bool(await walk_to_3d(_runner, player, chest.global_position, 180, 0.9)) \
+			.override_failure_message("Can't walk past the bed to the chest.").is_true()
+	assert_float(absf(player.global_position.y - chest.global_position.y)).is_less(0.3)
+	route.reverse()
+	if not await _walk_route(player, cottage, route):
+		return
+	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
+
+
+func _walk_route(player: Player3D, cottage: Node3D, route: Array[Vector3]) -> bool:
+	for point: Vector3 in route:
+		if not await walk_to_3d(_runner, player, cottage.to_global(point), 180, 0.13):
+			fail("Stuck at %s walking towards %s." % [cottage.to_local(player.global_position), point])
+			return false
+	return true
+
+
+
 func test_the_door_stays_shut_until_your_twin_has_gone_in() -> void:
 	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
 	await physics_ticks(_runner, 4)
