@@ -65,6 +65,7 @@ static func build(mesh: Mesh, placements: Array[Transform3D], material: ShaderMa
 	var drawn: ShaderMaterial = material.duplicate() as ShaderMaterial
 	drawn.set_shader_parameter(&"leaves", picture())
 	crowns.material_override = drawn
+	FoliageFade.track(drawn)
 	return crowns
 
 

@@ -14,6 +14,11 @@ extends Camera3D
 ## is the way it is steered. The mouse wheel zooms between [member zoom_min]
 ## and [member zoom_max], keeping the same angle by scaling the height with
 ## the distance.
+##
+## While it is the camera on screen it thins out the foliage between itself
+## and the target, and right in front of itself ([FoliageFade], #635), so a
+## wood never fills the view with leaves. Turn that off with
+## [member fade_foliage].
 
 ## How far the camera can tilt down, in degrees. Matches [CameraRig].
 const PITCH_MIN_DEGREES: float = CameraRig.PITCH_MIN_DEGREES
@@ -53,6 +58,14 @@ const MAX_ELEVATION: float = 1.5
 @export var zoom_step: float = 1.0
 ## How quickly the distance eases to a new zoom: higher is snappier.
 @export var zoom_ease: float = 10.0
+## Whether leaves between the camera and the target (and just in front of the
+## camera) fade out while this is the current camera.
+@export var fade_foliage: bool = true
+## How wide, in metres, the cleared tube between camera and target is at its
+## widest.
+@export var fade_tube: float = FoliageFade.TUBE
+## How far in front of the camera everything fades, in metres.
+@export var fade_near: float = FoliageFade.NEAR
 
 ## How far the player has turned the camera round the target, in radians.
 ## Positive looks left, as in [CameraRig]. Zero is straight behind.
@@ -76,6 +89,8 @@ var _idle_seconds: float = 0.0
 var _zoom_goal: float = 6.5
 ## Height per metre of distance, so zooming keeps the camera's angle.
 var _height_ratio: float = 0.4
+## Whether this camera has told [FoliageFade] what to fade.
+var _fading: bool = false
 
 
 func _ready() -> void:
@@ -89,6 +104,7 @@ func _ready() -> void:
 	if target != null:
 		_yaw = _yaw_of(target.global_basis)
 		_place(1.0)
+		_update_fade()
 
 
 # On rendered frames, following where the target is drawn (it moves on
@@ -107,6 +123,11 @@ func _process(delta: float) -> void:
 	# 1 - e^(-rate * delta).
 	distance = lerpf(distance, _zoom_goal, 1.0 - exp(-zoom_ease * delta))
 	_place(1.0 - exp(-follow_response * delta))
+	_update_fade()
+
+
+func _exit_tree() -> void:
+	_stop_fading()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -162,6 +183,24 @@ func _place(blend: float) -> void:
 	var elevation: float = minf(atan2(rise, distance) - _look_pitch, MAX_ELEVATION)
 	global_position = focus + (behind * cos(elevation) + Vector3.UP * sin(elevation)) * radius
 	look_at(focus, Vector3.UP)
+
+
+# Tells the foliage where the camera and its target are, while this is the
+# camera on screen; lets go of the fade otherwise.
+func _update_fade() -> void:
+	if not fade_foliage or not current or target == null:
+		_stop_fading()
+		return
+	var at: Vector3 = target.get_global_transform_interpolated().origin
+	FoliageFade.set_view(global_position, at + Vector3.UP * look_height, at.y,
+			fade_tube, fade_near)
+	_fading = true
+
+
+func _stop_fading() -> void:
+	if _fading:
+		_fading = false
+		FoliageFade.clear_view()
 
 
 # Which way [param basis] faces, as radians about Y (0 faces -Z), ignoring
