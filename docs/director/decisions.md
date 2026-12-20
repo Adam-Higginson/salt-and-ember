@@ -70,6 +70,35 @@ the builders too.
 **Rejected:** a separate kitchen scene with a scene change (it loses the live portal
 windows and the island's evening outside them).
 
+### 20 December 2026 — Scene 3 (the shrine wood) — the forest floor, a dirt track and a thicker sea edge
+
+**Approved:** after round 4, the wood's ground made to read as woodland rather than meadow:
+- the forest floor (#656), two understory planters over the wood: small ferns, clover,
+  plants, mushrooms at the trunk feet and pebbles in the shade, kept 1.6 m clear of the
+  walk; taller ferns and a few bushes only in deep shade 2.5 m or more from it;
+- under the canopy the grass thinner and shorter (`shade_thins` 0.82, `shade_shortens` 0.75
+  on the island's near grass, so this holds wherever the island is shaded) and the soil
+  tinted more strongly (`soil_tint` 0.85);
+- a trodden dirt track from the meadow to the stone's shoulder, painted into the island's
+  terrain as worn earth (texture 5) with a ragged fringe, on the ground as it is: nothing was
+  reshaped. (Built first with the island's footpath tool, which carves stairs and level
+  walkways; the island's path rules failed on an uncarved slope and its step stones blocked
+  the walk, so the earth was painted instead, losing the scattered pebbles.)
+- the cliff-top where the wood meets the sea thickened with two staggered rows of trees and
+  olive bushes at the lip, leaving one gap to the sea.
+Then, at Adam's word, everything set on the ground: a check of every tree, rock and plant
+against the terrain found trees and ferns on near-vertical banks with their downhill side in
+the air. Fifteen trees moved to gentler ground within 5 m, four with none removed (one of the
+new lip trees among them), the planters kept off banks steeper than about 45 degrees, and the
+fallen log lowered 15 cm.
+**Because:** Adam watched the walk and said it looks great; he asked for the track and the
+thicker edge, and that nothing float.
+**Rejected along the way:** low plants in pockets against the stone (Astra's suggestion; in
+that flowered grass they read as more grass); a planter rule for slopes (exclusion squares
+did it without code).
+**Still open:** the stone still sits on the grass until the real stone and a moss treatment
+come; the wind ribbons still cross the wood although it counts as sheltered.
+
 ### 20 December 2026 — Scene 3 (the shrine wood) — Astra's round 4 dressing kept
 
 **Approved:** the shrine wood as it stood after round 4 of a bounded loop: Astra painted

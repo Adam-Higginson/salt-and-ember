@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="17_vfm03"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/islands/props/fern.tscn" id="18_bv8oc"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/islands/props/leaf_plant.tscn" id="19_43cpt"]
+[ext_resource type="PackedScene" path="res://scenes/atmosphere/understory_planter.tscn" id="19_b34ca"]
 [ext_resource type="Script" path="res://scripts/terrain/grass_path.gd" id="647_grass_path"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="651_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_4.tscn" id="651_pebble"]
@@ -34,7 +35,7 @@ editor_description = "The old wood on the south-west terrace, around the shrine 
 
 [node name="Trees" parent="." unique_id=254366341 instance=ExtResource("1_kclxl")]
 placements = Array[Dictionary]([{
-"pos": Vector3(-18.2, 0, 71.5),
+"pos": Vector3(-19, 0, 74.6),
 "scale": 0.55,
 "tree": "twisted_tree_4",
 "yaw": -327.0
@@ -119,12 +120,12 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_3",
 "yaw": -123.0
 }, {
-"pos": Vector3(-39, 0, 96.6),
+"pos": Vector3(-36.3, 0, 95.9),
 "scale": 0.67,
 "tree": "twisted_tree_5",
 "yaw": -295.0
 }, {
-"pos": Vector3(-36.8, 0, 100.5),
+"pos": Vector3(-33.7, 0, 99.7),
 "scale": 0.55,
 "tree": "twisted_tree_1",
 "yaw": -37.0
@@ -134,7 +135,7 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_2",
 "yaw": -82.0
 }, {
-"pos": Vector3(-43.3, 0, 90.2),
+"pos": Vector3(-42.3, 0, 89.9),
 "scale": 0.35000000000000003,
 "tree": "common_tree_5",
 "yaw": -82.0
@@ -144,17 +145,12 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_1",
 "yaw": -219.0
 }, {
-"pos": Vector3(-41.1, 0, 94.3),
-"scale": 0.41,
-"tree": "common_tree_1",
-"yaw": -356.0
-}, {
 "pos": Vector3(-38.3, 0, 98.6),
 "scale": 0.38,
 "tree": "common_tree_5",
 "yaw": -133.0
 }, {
-"pos": Vector3(-35.1, 0, 102.4),
+"pos": Vector3(-32.1, 0, 100.7),
 "scale": 0.42,
 "tree": "common_tree_3",
 "yaw": -270.0
@@ -174,7 +170,7 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_1",
 "yaw": -9.0
 }, {
-"pos": Vector3(-13.2, 0, 78.2),
+"pos": Vector3(-14.1, 0, 81.6),
 "scale": 0.6,
 "tree": "twisted_tree_2",
 "yaw": -187.0
@@ -199,7 +195,7 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_1",
 "yaw": -353.0
 }, {
-"pos": Vector3(-15.2, 0, 73.7),
+"pos": Vector3(-17.7, 0, 76.2),
 "scale": 0.43,
 "tree": "common_tree_1",
 "yaw": -216.0
@@ -279,7 +275,7 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_1",
 "yaw": -149.0
 }, {
-"pos": Vector3(-31.4, 0, 102.8),
+"pos": Vector3(-30.1, 0, 100.6),
 "scale": 0.77,
 "tree": "twisted_tree_5",
 "yaw": -174.0
@@ -289,12 +285,12 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_2",
 "yaw": -325.0
 }, {
-"pos": Vector3(-32.4, 0, 104.7),
+"pos": Vector3(-28.5, 0, 103.7),
 "scale": 0.34,
 "tree": "common_tree_5",
 "yaw": -47.0
 }, {
-"pos": Vector3(-29.4, 0, 106.2),
+"pos": Vector3(-26.9, 0, 101.9),
 "scale": 0.34,
 "tree": "common_tree_1",
 "yaw": -184.0
@@ -314,7 +310,7 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_3",
 "yaw": -257.0
 }, {
-"pos": Vector3(-29.3, 0, 108.5),
+"pos": Vector3(-25.9, 0, 105.1),
 "scale": 0.51,
 "tree": "twisted_tree_1",
 "yaw": -34.0
@@ -344,22 +340,12 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_3",
 "yaw": -359.0
 }, {
-"pos": Vector3(-11.1, 0, 89.3),
+"pos": Vector3(-12.8, 0, 89.8),
 "scale": 0.53,
 "tree": "twisted_tree_3",
 "yaw": -136.0
 }, {
-"pos": Vector3(-36.3, 0, 103.3),
-"scale": 0.37,
-"tree": "common_tree_5",
-"yaw": -127.0
-}, {
-"pos": Vector3(-31.7, 0, 107.1),
-"scale": 0.41,
-"tree": "common_tree_1",
-"yaw": -264.0
-}, {
-"pos": Vector3(-25.8, 0, 108.5),
+"pos": Vector3(-25.2, 0, 108.1),
 "scale": 0.33,
 "tree": "common_tree_1",
 "yaw": -41.0
@@ -379,7 +365,7 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_5",
 "yaw": -92.0
 }, {
-"pos": Vector3(-12.1, 0, 87.1),
+"pos": Vector3(-12.8, 0, 87.8),
 "scale": 0.34,
 "tree": "common_tree_1",
 "yaw": -229.0
@@ -433,8 +419,54 @@ placements = Array[Dictionary]([{
 "scale": 0.12,
 "tree": "common_tree_5",
 "yaw": 30.0
+}, {
+"pos": Vector3(-44.5, 0, 77.5),
+"scale": 0.8,
+"tree": "twisted_tree_2",
+"yaw": 30.0
+}, {
+"pos": Vector3(-44.5, 0, 80.2),
+"scale": 0.42,
+"tree": "common_tree_1",
+"yaw": 200.0
+}, {
+"pos": Vector3(-43.6, 0, 83),
+"scale": 0.7,
+"tree": "twisted_tree_4",
+"yaw": 110.0
+}, {
+"pos": Vector3(-43.6, 0, 88.2),
+"scale": 0.45,
+"tree": "common_tree_3",
+"yaw": 300.0
+}, {
+"pos": Vector3(-37.9, 0, 92.9),
+"scale": 0.7,
+"tree": "twisted_tree_1",
+"yaw": 160.0
+}, {
+"pos": Vector3(-38.4, 0, 95.8),
+"scale": 0.4,
+"tree": "common_tree_5",
+"yaw": 20.0
+}, {
+"pos": Vector3(-41.4, 0, 78.6),
+"scale": 0.45,
+"tree": "common_tree_3",
+"yaw": 250.0
+}, {
+"pos": Vector3(-38.6, 0, 87.6),
+"scale": 0.62,
+"tree": "twisted_tree_3",
+"yaw": 340.0
+}, {
+"pos": Vector3(-37.9, 0, 91),
+"scale": 0.38,
+"tree": "common_tree_5",
+"yaw": 120.0
 }])
 draw_distance = 90.0
+soil_tint = 0.85
 
 [node name="Rocks" type="Node3D" parent="." unique_id=2117765114]
 
@@ -1140,7 +1172,7 @@ model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.6
 [node name="FirstBend" type="Node3D" parent="Undergrowth" unique_id=1744243994]
 
 [node name="FallenLog1" type="Node3D" parent="Undergrowth/FirstBend" unique_id=512288591]
-transform = Transform3D(1.3117369e-08, 0, -3.2, 0, 1, 0, 1.1, 0, 3.815962e-08, -22.2, 24.1193, 77.4)
+transform = Transform3D(1.3117369e-08, 0, -3.2, 0, 1, 0, 1.1, 0, 3.815962e-08, -22.2, 23.969301, 77.4)
 script = ExtResource("17_vfm03")
 path = "res://assets/third_party/tripo/fallen_log/fallen_log.fbx"
 
@@ -1159,6 +1191,43 @@ transform = Transform3D(-0.13680802, 0, 0.37587708, 0, 0.4, 0, -0.37587708, 0, -
 
 [node name="LeafPlant1" parent="Undergrowth/FirstBend" unique_id=1280631116 instance=ExtResource("19_43cpt")]
 transform = Transform3D(0.55, 0, 0, 0, 0.55, 0, 0, 0, 0.55, -21.2, 23.935, 80.6)
+
+[node name="SeaEdge" type="Node3D" parent="Undergrowth" unique_id=1560588729]
+
+[node name="OliveBush1" type="Node3D" parent="Undergrowth/SeaEdge" unique_id=2010685062]
+transform = Transform3D(1.1817694, 0, -0.20837782, 0, 1.2, 0, 0.20837782, 0, 1.1817694, -45.2, 19.565119, 79.2)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="OliveBush2" type="Node3D" parent="Undergrowth/SeaEdge" unique_id=1485090832]
+transform = Transform3D(-0.91925335, 0, -0.7713452, 0, 1.2, 0, 0.7713452, 0, -0.91925335, -44.6, 18.85683, 85.4)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="OliveBush3" type="Node3D" parent="Undergrowth/SeaEdge" unique_id=299075610]
+transform = Transform3D(-0.41042408, 0, 1.1276313, 0, 1.2, 0, -1.1276313, 0, -0.41042408, -43.4, 18.745922, 90.6)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="OliveBush4" type="Node3D" parent="Undergrowth/SeaEdge" unique_id=10673208]
+transform = Transform3D(0.20837788, 0, -1.1817694, 0, 1.2, 0, 1.1817694, 0, 0.20837788, -40.2, 14.63577, 95)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="OliveBush5" type="Node3D" parent="Undergrowth/SeaEdge" unique_id=942436236]
+transform = Transform3D(0.5999999, 0, 1.0392306, 0, 1.2, 0, -1.0392306, 0, 0.5999999, -39.4, 18.919924, 98.8)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
 
 [node name="Light" type="Node3D" parent="." unique_id=110275515]
 
@@ -1209,5 +1278,100 @@ height_factor = 0.5
 density_factor = 0.8
 flowers = Vector2(0, 0)
 pale = 0.0
+
+[node name="Understory" parent="." unique_id=1463065408 instance=ExtResource("19_b34ca")]
+editor_description = "The forest floor (#656): ferns and clover in the canopy's shade, mushrooms at the trunks' feet, a few small plants and pebbles. The exclusions keep 1.6 m either side of the walk to the stone clear, so the ferns never fill a child's view."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.5, 0, 85.5)
+rules = Array[Dictionary]([{
+"cluster": Vector2i(3, 6),
+"density": 12.0,
+"height": Vector2(0.35, 0.55),
+"likes": "shade",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf",
+"radius": 1.2,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(5, 10),
+"density": 18.0,
+"height": Vector2(0.15, 0.25),
+"likes": "shade",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Clover_1.gltf",
+"radius": 1.0,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(4, 8),
+"density": 8.0,
+"height": Vector2(0.15, 0.25),
+"likes": "shade",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Clover_2.gltf",
+"radius": 0.9,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(2, 4),
+"density": 5.0,
+"height": Vector2(0.45, 0.75),
+"likes": "shade",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
+"radius": 1.0,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(1, 3),
+"density": 3.0,
+"height": Vector2(0.4, 0.7),
+"likes": "trunks",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_7.gltf",
+"radius": 0.8,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(3, 6),
+"density": 5.0,
+"height": Vector2(0.15, 0.3),
+"likes": "trunks",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Mushroom_Common.gltf",
+"radius": 0.4,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(1, 3),
+"density": 1.5,
+"height": Vector2(0.15, 0.25),
+"likes": "trunks",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Mushroom_Laetiporus.gltf",
+"radius": 0.3,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(1, 3),
+"density": 3.0,
+"height": Vector2(0.12, 0.25),
+"likes": "any",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Pebble_Round_2.gltf",
+"radius": 0.6,
+"stand_in": "standin_shrub"
+}])
+area = Vector2(36, 52)
+exclusions = Array[Rect2]([Rect2(11.85, -42.15, 3.3, 3.3), Rect2(11.38, -41.48, 3.3, 3.3), Rect2(10.92, -40.82, 3.3, 3.3), Rect2(10.45, -40.15, 3.3, 3.3), Rect2(9.98, -39.48, 3.3, 3.3), Rect2(9.52, -38.82, 3.3, 3.3), Rect2(9.05, -38.15, 3.3, 3.3), Rect2(8.58, -37.48, 3.3, 3.3), Rect2(8.12, -36.82, 3.3, 3.3), Rect2(7.65, -36.15, 3.3, 3.3), Rect2(7.18, -35.48, 3.3, 3.3), Rect2(6.72, -34.82, 3.3, 3.3), Rect2(6.25, -34.15, 3.3, 3.3), Rect2(5.78, -33.48, 3.3, 3.3), Rect2(5.32, -32.82, 3.3, 3.3), Rect2(4.85, -32.15, 3.3, 3.3), Rect2(4.85, -32.15, 3.3, 3.3), Rect2(4.54, -31.4, 3.3, 3.3), Rect2(4.22, -30.65, 3.3, 3.3), Rect2(3.91, -29.9, 3.3, 3.3), Rect2(3.6, -29.15, 3.3, 3.3), Rect2(3.29, -28.4, 3.3, 3.3), Rect2(2.98, -27.65, 3.3, 3.3), Rect2(2.66, -26.9, 3.3, 3.3), Rect2(2.35, -26.15, 3.3, 3.3), Rect2(2.35, -26.15, 3.3, 3.3), Rect2(1.85, -25.44, 3.3, 3.3), Rect2(1.35, -24.72, 3.3, 3.3), Rect2(0.85, -24.01, 3.3, 3.3), Rect2(0.35, -23.29, 3.3, 3.3), Rect2(-0.15, -22.58, 3.3, 3.3), Rect2(-0.65, -21.86, 3.3, 3.3), Rect2(-1.15, -21.15, 3.3, 3.3), Rect2(-1.15, -21.15, 3.3, 3.3), Rect2(-1.65, -20.52, 3.3, 3.3), Rect2(-2.15, -19.9, 3.3, 3.3), Rect2(-2.65, -19.27, 3.3, 3.3), Rect2(-3.15, -18.65, 3.3, 3.3), Rect2(-3.65, -18.02, 3.3, 3.3), Rect2(-4.15, -17.4, 3.3, 3.3), Rect2(-4.65, -16.77, 3.3, 3.3), Rect2(-5.15, -16.15, 3.3, 3.3), Rect2(-5.15, -16.15, 3.3, 3.3), Rect2(-4.58, -15.58, 3.3, 3.3), Rect2(-4.01, -15.01, 3.3, 3.3), Rect2(-3.44, -14.44, 3.3, 3.3), Rect2(-2.86, -13.86, 3.3, 3.3), Rect2(-2.29, -13.29, 3.3, 3.3), Rect2(-1.72, -12.72, 3.3, 3.3), Rect2(-1.15, -12.15, 3.3, 3.3), Rect2(-1.15, -12.15, 3.3, 3.3), Rect2(-0.82, -11.32, 3.3, 3.3), Rect2(-0.48, -10.48, 3.3, 3.3), Rect2(-0.15, -9.65, 3.3, 3.3), Rect2(0.18, -8.82, 3.3, 3.3), Rect2(0.52, -7.98, 3.3, 3.3), Rect2(0.85, -7.15, 3.3, 3.3), Rect2(0.85, -7.15, 3.3, 3.3), Rect2(0.35, -6.48, 3.3, 3.3), Rect2(-0.15, -5.82, 3.3, 3.3), Rect2(-0.65, -5.15, 3.3, 3.3), Rect2(-1.15, -4.48, 3.3, 3.3), Rect2(-1.65, -3.82, 3.3, 3.3), Rect2(-2.15, -3.15, 3.3, 3.3), Rect2(-2.15, -3.15, 3.3, 3.3), Rect2(-2.77, -2.65, 3.3, 3.3), Rect2(-3.4, -2.15, 3.3, 3.3), Rect2(-4.03, -1.65, 3.3, 3.3), Rect2(-4.65, -1.15, 3.3, 3.3), Rect2(-5.28, -0.65, 3.3, 3.3), Rect2(-5.9, -0.15, 3.3, 3.3), Rect2(-6.53, 0.35, 3.3, 3.3), Rect2(-7.15, 0.85, 3.3, 3.3), Rect2(-7.15, 0.85, 3.3, 3.3), Rect2(-6.95, 1.65, 3.3, 3.3), Rect2(-6.75, 2.45, 3.3, 3.3), Rect2(-6.55, 3.25, 3.3, 3.3), Rect2(-6.35, 4.05, 3.3, 3.3), Rect2(-6.15, 4.85, 3.3, 3.3), Rect2(-6.15, 4.85, 3.3, 3.3), Rect2(-5.45, 5.49, 3.3, 3.3), Rect2(-4.75, 6.13, 3.3, 3.3), Rect2(-4.05, 6.77, 3.3, 3.3), Rect2(-3.35, 7.41, 3.3, 3.3), Rect2(-2.65, 8.05, 3.3, 3.3), Rect2(-18.4, -26.4, 2.3, 2.3), Rect2(-18.4, -24.9, 2.3, 2.3), Rect2(-18.4, -23.4, 2.3, 2.3), Rect2(-18.4, -21.9, 2.3, 2.3), Rect2(-18.4, -20.4, 2.3, 2.3), Rect2(-18.4, -18.9, 2.3, 2.3), Rect2(-18.4, -17.4, 2.3, 2.3), Rect2(-18.4, -15.9, 2.3, 2.3), Rect2(-18.4, -14.4, 2.3, 2.3), Rect2(-18.4, 2.1, 2.3, 2.3), Rect2(-18.4, 3.6, 2.3, 2.3), Rect2(-18.4, 5.1, 2.3, 2.3), Rect2(-18.4, 6.6, 2.3, 2.3), Rect2(-18.4, 8.1, 2.3, 2.3), Rect2(-18.4, 9.6, 2.3, 2.3), Rect2(-18.4, 11.1, 2.3, 2.3), Rect2(-16.9, -26.4, 2.3, 2.3), Rect2(-16.9, -24.9, 2.3, 2.3), Rect2(-16.9, -23.4, 2.3, 2.3), Rect2(-16.9, 5.1, 2.3, 2.3), Rect2(-16.9, 6.6, 2.3, 2.3), Rect2(-16.9, 8.1, 2.3, 2.3), Rect2(-16.9, 9.6, 2.3, 2.3), Rect2(-16.9, 11.1, 2.3, 2.3), Rect2(-16.9, 12.6, 2.3, 2.3), Rect2(-16.9, 14.1, 2.3, 2.3), Rect2(-15.4, 5.1, 2.3, 2.3), Rect2(-15.4, 6.6, 2.3, 2.3), Rect2(-15.4, 8.1, 2.3, 2.3), Rect2(-15.4, 9.6, 2.3, 2.3), Rect2(-15.4, 11.1, 2.3, 2.3), Rect2(-15.4, 12.6, 2.3, 2.3), Rect2(-15.4, 14.1, 2.3, 2.3), Rect2(-15.4, 15.6, 2.3, 2.3), Rect2(-15.4, 17.1, 2.3, 2.3), Rect2(-15.4, 18.6, 2.3, 2.3), Rect2(-13.9, 6.6, 2.3, 2.3), Rect2(-13.9, 8.1, 2.3, 2.3), Rect2(-13.9, 9.6, 2.3, 2.3), Rect2(-13.9, 11.1, 2.3, 2.3), Rect2(-13.9, 12.6, 2.3, 2.3), Rect2(-13.9, 14.1, 2.3, 2.3), Rect2(-13.9, 15.6, 2.3, 2.3), Rect2(-13.9, 17.1, 2.3, 2.3), Rect2(-13.9, 18.6, 2.3, 2.3), Rect2(-13.9, 20.1, 2.3, 2.3), Rect2(-12.4, 14.1, 2.3, 2.3), Rect2(-12.4, 15.6, 2.3, 2.3), Rect2(-12.4, 18.6, 2.3, 2.3), Rect2(-12.4, 20.1, 2.3, 2.3), Rect2(-12.4, 21.6, 2.3, 2.3), Rect2(-10.9, 14.1, 2.3, 2.3), Rect2(-10.9, 15.6, 2.3, 2.3), Rect2(-10.9, 17.1, 2.3, 2.3), Rect2(-10.9, 21.6, 2.3, 2.3), Rect2(-9.4, 14.1, 2.3, 2.3), Rect2(-9.4, 15.6, 2.3, 2.3), Rect2(-9.4, 17.1, 2.3, 2.3), Rect2(-9.4, 21.6, 2.3, 2.3), Rect2(-9.4, 23.1, 2.3, 2.3), Rect2(-7.9, 15.6, 2.3, 2.3), Rect2(-7.9, 17.1, 2.3, 2.3), Rect2(-7.9, 18.6, 2.3, 2.3), Rect2(-7.9, 20.1, 2.3, 2.3), Rect2(-7.9, 23.1, 2.3, 2.3), Rect2(-6.4, 15.6, 2.3, 2.3), Rect2(-6.4, 17.1, 2.3, 2.3), Rect2(-6.4, 18.6, 2.3, 2.3), Rect2(-6.4, 20.1, 2.3, 2.3), Rect2(-6.4, 21.6, 2.3, 2.3), Rect2(-6.4, 23.1, 2.3, 2.3), Rect2(-6.4, 24.6, 2.3, 2.3), Rect2(-4.9, 15.6, 2.3, 2.3), Rect2(-4.9, 17.1, 2.3, 2.3), Rect2(-4.9, 18.6, 2.3, 2.3), Rect2(-4.9, 20.1, 2.3, 2.3), Rect2(-4.9, 21.6, 2.3, 2.3), Rect2(-4.9, 23.1, 2.3, 2.3), Rect2(-4.9, 24.6, 2.3, 2.3), Rect2(-3.4, 20.1, 2.3, 2.3), Rect2(-3.4, 21.6, 2.3, 2.3), Rect2(-3.4, 23.1, 2.3, 2.3), Rect2(-3.4, 24.6, 2.3, 2.3), Rect2(-1.9, 21.6, 2.3, 2.3), Rect2(-1.9, 23.1, 2.3, 2.3), Rect2(-1.9, 24.6, 2.3, 2.3), Rect2(-0.4, 21.6, 2.3, 2.3), Rect2(-0.4, 23.1, 2.3, 2.3), Rect2(-0.4, 24.6, 2.3, 2.3), Rect2(1.1, 23.1, 2.3, 2.3), Rect2(1.1, 24.6, 2.3, 2.3), Rect2(2.6, 23.1, 2.3, 2.3), Rect2(2.6, 24.6, 2.3, 2.3), Rect2(4.1, 24.6, 2.3, 2.3), Rect2(5.6, -21.9, 2.3, 2.3), Rect2(5.6, -20.4, 2.3, 2.3), Rect2(5.6, -18.9, 2.3, 2.3), Rect2(5.6, -17.4, 2.3, 2.3), Rect2(5.6, -15.9, 2.3, 2.3), Rect2(5.6, -14.4, 2.3, 2.3), Rect2(5.6, 24.6, 2.3, 2.3), Rect2(7.1, -21.9, 2.3, 2.3), Rect2(7.1, -20.4, 2.3, 2.3), Rect2(7.1, -18.9, 2.3, 2.3), Rect2(7.1, -17.4, 2.3, 2.3), Rect2(7.1, -15.9, 2.3, 2.3), Rect2(7.1, -14.4, 2.3, 2.3), Rect2(7.1, -12.9, 2.3, 2.3), Rect2(7.1, 24.6, 2.3, 2.3), Rect2(8.6, -21.9, 2.3, 2.3), Rect2(8.6, -20.4, 2.3, 2.3), Rect2(8.6, -18.9, 2.3, 2.3), Rect2(8.6, -17.4, 2.3, 2.3), Rect2(8.6, -15.9, 2.3, 2.3), Rect2(8.6, -14.4, 2.3, 2.3), Rect2(8.6, -12.9, 2.3, 2.3), Rect2(8.6, -11.4, 2.3, 2.3), Rect2(8.6, -9.9, 2.3, 2.3), Rect2(8.6, 24.6, 2.3, 2.3), Rect2(10.1, -26.4, 2.3, 2.3), Rect2(10.1, -24.9, 2.3, 2.3), Rect2(10.1, -23.4, 2.3, 2.3), Rect2(10.1, -21.9, 2.3, 2.3), Rect2(10.1, -20.4, 2.3, 2.3), Rect2(10.1, -18.9, 2.3, 2.3), Rect2(10.1, -15.9, 2.3, 2.3), Rect2(10.1, -14.4, 2.3, 2.3), Rect2(10.1, -12.9, 2.3, 2.3), Rect2(10.1, -11.4, 2.3, 2.3), Rect2(10.1, -9.9, 2.3, 2.3), Rect2(10.1, -8.4, 2.3, 2.3), Rect2(10.1, 24.6, 2.3, 2.3), Rect2(11.6, -26.4, 2.3, 2.3), Rect2(11.6, -24.9, 2.3, 2.3), Rect2(11.6, -23.4, 2.3, 2.3), Rect2(11.6, -20.4, 2.3, 2.3), Rect2(11.6, -12.9, 2.3, 2.3), Rect2(11.6, -11.4, 2.3, 2.3), Rect2(11.6, -9.9, 2.3, 2.3), Rect2(11.6, -8.4, 2.3, 2.3), Rect2(11.6, -6.9, 2.3, 2.3), Rect2(11.6, 24.6, 2.3, 2.3), Rect2(13.1, -20.4, 2.3, 2.3), Rect2(13.1, -11.4, 2.3, 2.3), Rect2(13.1, -9.9, 2.3, 2.3), Rect2(13.1, -8.4, 2.3, 2.3), Rect2(13.1, -6.9, 2.3, 2.3), Rect2(13.1, -5.4, 2.3, 2.3), Rect2(13.1, -3.9, 2.3, 2.3), Rect2(13.1, -2.4, 2.3, 2.3), Rect2(13.1, -0.9, 2.3, 2.3), Rect2(13.1, 0.6, 2.3, 2.3), Rect2(13.1, 2.1, 2.3, 2.3), Rect2(13.1, 24.6, 2.3, 2.3), Rect2(14.6, -21.9, 2.3, 2.3), Rect2(14.6, -20.4, 2.3, 2.3), Rect2(14.6, -9.9, 2.3, 2.3), Rect2(14.6, -8.4, 2.3, 2.3), Rect2(14.6, -6.9, 2.3, 2.3), Rect2(14.6, -5.4, 2.3, 2.3), Rect2(14.6, -3.9, 2.3, 2.3), Rect2(14.6, -2.4, 2.3, 2.3), Rect2(14.6, -0.9, 2.3, 2.3), Rect2(14.6, 0.6, 2.3, 2.3), Rect2(14.6, 2.1, 2.3, 2.3), Rect2(14.6, 3.6, 2.3, 2.3), Rect2(14.6, 24.6, 2.3, 2.3), Rect2(16.1, -23.4, 2.3, 2.3), Rect2(16.1, -21.9, 2.3, 2.3), Rect2(16.1, -20.4, 2.3, 2.3), Rect2(16.1, -6.9, 2.3, 2.3), Rect2(16.1, -5.4, 2.3, 2.3), Rect2(16.1, -3.9, 2.3, 2.3), Rect2(16.1, -2.4, 2.3, 2.3), Rect2(16.1, -0.9, 2.3, 2.3), Rect2(16.1, 0.6, 2.3, 2.3), Rect2(16.1, 2.1, 2.3, 2.3), Rect2(16.1, 3.6, 2.3, 2.3), Rect2(16.1, 24.6, 2.3, 2.3)])
+
+[node name="DeepUnderstory" parent="." unique_id=1288803286 instance=ExtResource("19_b34ca")]
+editor_description = "The taller ferns and bushes, only where the shade is deep and 2.5 m or more from the walk, so the floor grades from small near the track to big deeper in."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.5, 0, 85.5)
+rules = Array[Dictionary]([{
+"cluster": Vector2i(3, 6),
+"density": 10.0,
+"height": Vector2(0.7, 0.9),
+"likes": "shade",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf",
+"radius": 1.5,
+"stand_in": "standin_shrub"
+}, {
+"cluster": Vector2i(1, 2),
+"density": 2.0,
+"height": Vector2(0.8, 1.2),
+"likes": "shade",
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf",
+"radius": 1.0,
+"stand_in": "standin_shrub"
+}])
+area = Vector2(36, 52)
+exclusions = Array[Rect2]([Rect2(11, -43, 5, 5), Rect2(10.53, -42.33, 5, 5), Rect2(10.07, -41.67, 5, 5), Rect2(9.6, -41, 5, 5), Rect2(9.13, -40.33, 5, 5), Rect2(8.67, -39.67, 5, 5), Rect2(8.2, -39, 5, 5), Rect2(7.73, -38.33, 5, 5), Rect2(7.27, -37.67, 5, 5), Rect2(6.8, -37, 5, 5), Rect2(6.33, -36.33, 5, 5), Rect2(5.87, -35.67, 5, 5), Rect2(5.4, -35, 5, 5), Rect2(4.93, -34.33, 5, 5), Rect2(4.47, -33.67, 5, 5), Rect2(4, -33, 5, 5), Rect2(4, -33, 5, 5), Rect2(3.69, -32.25, 5, 5), Rect2(3.38, -31.5, 5, 5), Rect2(3.06, -30.75, 5, 5), Rect2(2.75, -30, 5, 5), Rect2(2.44, -29.25, 5, 5), Rect2(2.12, -28.5, 5, 5), Rect2(1.81, -27.75, 5, 5), Rect2(1.5, -27, 5, 5), Rect2(1.5, -27, 5, 5), Rect2(1, -26.29, 5, 5), Rect2(0.5, -25.57, 5, 5), Rect2(0, -24.86, 5, 5), Rect2(-0.5, -24.14, 5, 5), Rect2(-1, -23.43, 5, 5), Rect2(-1.5, -22.71, 5, 5), Rect2(-2, -22, 5, 5), Rect2(-2, -22, 5, 5), Rect2(-2.5, -21.38, 5, 5), Rect2(-3, -20.75, 5, 5), Rect2(-3.5, -20.12, 5, 5), Rect2(-4, -19.5, 5, 5), Rect2(-4.5, -18.88, 5, 5), Rect2(-5, -18.25, 5, 5), Rect2(-5.5, -17.62, 5, 5), Rect2(-6, -17, 5, 5), Rect2(-6, -17, 5, 5), Rect2(-5.43, -16.43, 5, 5), Rect2(-4.86, -15.86, 5, 5), Rect2(-4.29, -15.29, 5, 5), Rect2(-3.71, -14.71, 5, 5), Rect2(-3.14, -14.14, 5, 5), Rect2(-2.57, -13.57, 5, 5), Rect2(-2, -13, 5, 5), Rect2(-2, -13, 5, 5), Rect2(-1.67, -12.17, 5, 5), Rect2(-1.33, -11.33, 5, 5), Rect2(-1, -10.5, 5, 5), Rect2(-0.67, -9.67, 5, 5), Rect2(-0.33, -8.83, 5, 5), Rect2(0, -8, 5, 5), Rect2(0, -8, 5, 5), Rect2(-0.5, -7.33, 5, 5), Rect2(-1, -6.67, 5, 5), Rect2(-1.5, -6, 5, 5), Rect2(-2, -5.33, 5, 5), Rect2(-2.5, -4.67, 5, 5), Rect2(-3, -4, 5, 5), Rect2(-3, -4, 5, 5), Rect2(-3.62, -3.5, 5, 5), Rect2(-4.25, -3, 5, 5), Rect2(-4.88, -2.5, 5, 5), Rect2(-5.5, -2, 5, 5), Rect2(-6.12, -1.5, 5, 5), Rect2(-6.75, -1, 5, 5), Rect2(-7.38, -0.5, 5, 5), Rect2(-8, 0, 5, 5), Rect2(-8, 0, 5, 5), Rect2(-7.8, 0.8, 5, 5), Rect2(-7.6, 1.6, 5, 5), Rect2(-7.4, 2.4, 5, 5), Rect2(-7.2, 3.2, 5, 5), Rect2(-7, 4, 5, 5), Rect2(-7, 4, 5, 5), Rect2(-6.3, 4.64, 5, 5), Rect2(-5.6, 5.28, 5, 5), Rect2(-4.9, 5.92, 5, 5), Rect2(-4.2, 6.56, 5, 5), Rect2(-3.5, 7.2, 5, 5), Rect2(-18.4, -26.4, 2.3, 2.3), Rect2(-18.4, -24.9, 2.3, 2.3), Rect2(-18.4, -23.4, 2.3, 2.3), Rect2(-18.4, -21.9, 2.3, 2.3), Rect2(-18.4, -20.4, 2.3, 2.3), Rect2(-18.4, -18.9, 2.3, 2.3), Rect2(-18.4, -17.4, 2.3, 2.3), Rect2(-18.4, -15.9, 2.3, 2.3), Rect2(-18.4, -14.4, 2.3, 2.3), Rect2(-18.4, 2.1, 2.3, 2.3), Rect2(-18.4, 3.6, 2.3, 2.3), Rect2(-18.4, 5.1, 2.3, 2.3), Rect2(-18.4, 6.6, 2.3, 2.3), Rect2(-18.4, 8.1, 2.3, 2.3), Rect2(-18.4, 9.6, 2.3, 2.3), Rect2(-18.4, 11.1, 2.3, 2.3), Rect2(-16.9, -26.4, 2.3, 2.3), Rect2(-16.9, -24.9, 2.3, 2.3), Rect2(-16.9, -23.4, 2.3, 2.3), Rect2(-16.9, 5.1, 2.3, 2.3), Rect2(-16.9, 6.6, 2.3, 2.3), Rect2(-16.9, 8.1, 2.3, 2.3), Rect2(-16.9, 9.6, 2.3, 2.3), Rect2(-16.9, 11.1, 2.3, 2.3), Rect2(-16.9, 12.6, 2.3, 2.3), Rect2(-16.9, 14.1, 2.3, 2.3), Rect2(-15.4, 5.1, 2.3, 2.3), Rect2(-15.4, 6.6, 2.3, 2.3), Rect2(-15.4, 8.1, 2.3, 2.3), Rect2(-15.4, 9.6, 2.3, 2.3), Rect2(-15.4, 11.1, 2.3, 2.3), Rect2(-15.4, 12.6, 2.3, 2.3), Rect2(-15.4, 14.1, 2.3, 2.3), Rect2(-15.4, 15.6, 2.3, 2.3), Rect2(-15.4, 17.1, 2.3, 2.3), Rect2(-15.4, 18.6, 2.3, 2.3), Rect2(-13.9, 6.6, 2.3, 2.3), Rect2(-13.9, 8.1, 2.3, 2.3), Rect2(-13.9, 9.6, 2.3, 2.3), Rect2(-13.9, 11.1, 2.3, 2.3), Rect2(-13.9, 12.6, 2.3, 2.3), Rect2(-13.9, 14.1, 2.3, 2.3), Rect2(-13.9, 15.6, 2.3, 2.3), Rect2(-13.9, 17.1, 2.3, 2.3), Rect2(-13.9, 18.6, 2.3, 2.3), Rect2(-13.9, 20.1, 2.3, 2.3), Rect2(-12.4, 14.1, 2.3, 2.3), Rect2(-12.4, 15.6, 2.3, 2.3), Rect2(-12.4, 18.6, 2.3, 2.3), Rect2(-12.4, 20.1, 2.3, 2.3), Rect2(-12.4, 21.6, 2.3, 2.3), Rect2(-10.9, 14.1, 2.3, 2.3), Rect2(-10.9, 15.6, 2.3, 2.3), Rect2(-10.9, 17.1, 2.3, 2.3), Rect2(-10.9, 21.6, 2.3, 2.3), Rect2(-9.4, 14.1, 2.3, 2.3), Rect2(-9.4, 15.6, 2.3, 2.3), Rect2(-9.4, 17.1, 2.3, 2.3), Rect2(-9.4, 21.6, 2.3, 2.3), Rect2(-9.4, 23.1, 2.3, 2.3), Rect2(-7.9, 15.6, 2.3, 2.3), Rect2(-7.9, 17.1, 2.3, 2.3), Rect2(-7.9, 18.6, 2.3, 2.3), Rect2(-7.9, 20.1, 2.3, 2.3), Rect2(-7.9, 23.1, 2.3, 2.3), Rect2(-6.4, 15.6, 2.3, 2.3), Rect2(-6.4, 17.1, 2.3, 2.3), Rect2(-6.4, 18.6, 2.3, 2.3), Rect2(-6.4, 20.1, 2.3, 2.3), Rect2(-6.4, 21.6, 2.3, 2.3), Rect2(-6.4, 23.1, 2.3, 2.3), Rect2(-6.4, 24.6, 2.3, 2.3), Rect2(-4.9, 15.6, 2.3, 2.3), Rect2(-4.9, 17.1, 2.3, 2.3), Rect2(-4.9, 18.6, 2.3, 2.3), Rect2(-4.9, 20.1, 2.3, 2.3), Rect2(-4.9, 21.6, 2.3, 2.3), Rect2(-4.9, 23.1, 2.3, 2.3), Rect2(-4.9, 24.6, 2.3, 2.3), Rect2(-3.4, 20.1, 2.3, 2.3), Rect2(-3.4, 21.6, 2.3, 2.3), Rect2(-3.4, 23.1, 2.3, 2.3), Rect2(-3.4, 24.6, 2.3, 2.3), Rect2(-1.9, 21.6, 2.3, 2.3), Rect2(-1.9, 23.1, 2.3, 2.3), Rect2(-1.9, 24.6, 2.3, 2.3), Rect2(-0.4, 21.6, 2.3, 2.3), Rect2(-0.4, 23.1, 2.3, 2.3), Rect2(-0.4, 24.6, 2.3, 2.3), Rect2(1.1, 23.1, 2.3, 2.3), Rect2(1.1, 24.6, 2.3, 2.3), Rect2(2.6, 23.1, 2.3, 2.3), Rect2(2.6, 24.6, 2.3, 2.3), Rect2(4.1, 24.6, 2.3, 2.3), Rect2(5.6, -21.9, 2.3, 2.3), Rect2(5.6, -20.4, 2.3, 2.3), Rect2(5.6, -18.9, 2.3, 2.3), Rect2(5.6, -17.4, 2.3, 2.3), Rect2(5.6, -15.9, 2.3, 2.3), Rect2(5.6, -14.4, 2.3, 2.3), Rect2(5.6, 24.6, 2.3, 2.3), Rect2(7.1, -21.9, 2.3, 2.3), Rect2(7.1, -20.4, 2.3, 2.3), Rect2(7.1, -18.9, 2.3, 2.3), Rect2(7.1, -17.4, 2.3, 2.3), Rect2(7.1, -15.9, 2.3, 2.3), Rect2(7.1, -14.4, 2.3, 2.3), Rect2(7.1, -12.9, 2.3, 2.3), Rect2(7.1, 24.6, 2.3, 2.3), Rect2(8.6, -21.9, 2.3, 2.3), Rect2(8.6, -20.4, 2.3, 2.3), Rect2(8.6, -18.9, 2.3, 2.3), Rect2(8.6, -17.4, 2.3, 2.3), Rect2(8.6, -15.9, 2.3, 2.3), Rect2(8.6, -14.4, 2.3, 2.3), Rect2(8.6, -12.9, 2.3, 2.3), Rect2(8.6, -11.4, 2.3, 2.3), Rect2(8.6, -9.9, 2.3, 2.3), Rect2(8.6, 24.6, 2.3, 2.3), Rect2(10.1, -26.4, 2.3, 2.3), Rect2(10.1, -24.9, 2.3, 2.3), Rect2(10.1, -23.4, 2.3, 2.3), Rect2(10.1, -21.9, 2.3, 2.3), Rect2(10.1, -20.4, 2.3, 2.3), Rect2(10.1, -18.9, 2.3, 2.3), Rect2(10.1, -15.9, 2.3, 2.3), Rect2(10.1, -14.4, 2.3, 2.3), Rect2(10.1, -12.9, 2.3, 2.3), Rect2(10.1, -11.4, 2.3, 2.3), Rect2(10.1, -9.9, 2.3, 2.3), Rect2(10.1, -8.4, 2.3, 2.3), Rect2(10.1, 24.6, 2.3, 2.3), Rect2(11.6, -26.4, 2.3, 2.3), Rect2(11.6, -24.9, 2.3, 2.3), Rect2(11.6, -23.4, 2.3, 2.3), Rect2(11.6, -20.4, 2.3, 2.3), Rect2(11.6, -12.9, 2.3, 2.3), Rect2(11.6, -11.4, 2.3, 2.3), Rect2(11.6, -9.9, 2.3, 2.3), Rect2(11.6, -8.4, 2.3, 2.3), Rect2(11.6, -6.9, 2.3, 2.3), Rect2(11.6, 24.6, 2.3, 2.3), Rect2(13.1, -20.4, 2.3, 2.3), Rect2(13.1, -11.4, 2.3, 2.3), Rect2(13.1, -9.9, 2.3, 2.3), Rect2(13.1, -8.4, 2.3, 2.3), Rect2(13.1, -6.9, 2.3, 2.3), Rect2(13.1, -5.4, 2.3, 2.3), Rect2(13.1, -3.9, 2.3, 2.3), Rect2(13.1, -2.4, 2.3, 2.3), Rect2(13.1, -0.9, 2.3, 2.3), Rect2(13.1, 0.6, 2.3, 2.3), Rect2(13.1, 2.1, 2.3, 2.3), Rect2(13.1, 24.6, 2.3, 2.3), Rect2(14.6, -21.9, 2.3, 2.3), Rect2(14.6, -20.4, 2.3, 2.3), Rect2(14.6, -9.9, 2.3, 2.3), Rect2(14.6, -8.4, 2.3, 2.3), Rect2(14.6, -6.9, 2.3, 2.3), Rect2(14.6, -5.4, 2.3, 2.3), Rect2(14.6, -3.9, 2.3, 2.3), Rect2(14.6, -2.4, 2.3, 2.3), Rect2(14.6, -0.9, 2.3, 2.3), Rect2(14.6, 0.6, 2.3, 2.3), Rect2(14.6, 2.1, 2.3, 2.3), Rect2(14.6, 3.6, 2.3, 2.3), Rect2(14.6, 24.6, 2.3, 2.3), Rect2(16.1, -23.4, 2.3, 2.3), Rect2(16.1, -21.9, 2.3, 2.3), Rect2(16.1, -20.4, 2.3, 2.3), Rect2(16.1, -6.9, 2.3, 2.3), Rect2(16.1, -5.4, 2.3, 2.3), Rect2(16.1, -3.9, 2.3, 2.3), Rect2(16.1, -2.4, 2.3, 2.3), Rect2(16.1, -0.9, 2.3, 2.3), Rect2(16.1, 0.6, 2.3, 2.3), Rect2(16.1, 2.1, 2.3, 2.3), Rect2(16.1, 3.6, 2.3, 2.3), Rect2(16.1, 24.6, 2.3, 2.3)])
+seed_value = 657
 
 [editable path="Sound"]
