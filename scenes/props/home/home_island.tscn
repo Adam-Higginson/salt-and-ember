@@ -19,7 +19,7 @@
 [ext_resource type="Script" path="res://scripts/islands/cottage_fitting.gd" id="hx_mount"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/garden_drier.tscn" id="hx_garden_drier"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/sage_shutters.glb" id="hx_sage_shutters"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/households/nells_rail.glb" id="nell_rail"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nells_rail.tscn" id="nell_rail"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/washday_rail.tscn" id="hx_washday_rail"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/ticking_shade.glb" id="hx_ticking_shade"]
 [ext_resource type="Terrain3DAssets" uid="uid://c3lu08hu8vbj6" path="res://data/terrain/home_island/assets.tres" id="1_assets"]
@@ -69,12 +69,6 @@
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="PegWood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="PegTie"]
-
-[sub_resource type="BoxShape3D" id="BoxShape_landing"]
-size = Vector3(2.14, 0.12, 0.86)
-
-[sub_resource type="BoxShape3D" id="BoxShape_rail"]
-size = Vector3(2.06, 1.26, 0.31)
 
 [sub_resource type="Curve3D" id="Curve3D_ShopWalk"]
 _data = {
@@ -1181,16 +1175,6 @@ position = Vector3(35, 13, 41)
 editor_description = "Nell leans here for her opening call. Move cine_hill_call with this rail. The landing is braced back into the bank."
 transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.162, 10.85, 27.422)
 
-[node name="Frame" type="StaticBody3D" parent="StepTopRail"]
-
-[node name="Shape" type="CollisionShape3D" parent="StepTopRail/Frame"]
-position = Vector3(0, -0.47, -0.15)
-shape = SubResource("BoxShape_rail")
-
-[node name="Landing" type="CollisionShape3D" parent="StepTopRail/Frame"]
-position = Vector3(0, -1.08, 0.01)
-shape = SubResource("BoxShape_landing")
-
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
 [node name="Paths" type="Node3D" parent="Lines" unique_id=1450010967]
@@ -1612,5 +1596,3 @@ rotation = Vector3(0, 0.36, 0)
 [node name="MillBridge" parent="." instance=ExtResource("Bridge")]
 position = Vector3(-11.5, 14.65, 32.47)
 rotation = Vector3(0, 0.158655, 0)
-
-[editable path="StepTopRail"]
