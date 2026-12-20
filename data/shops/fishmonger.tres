@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Shop" format=3]
+
+[ext_resource type="Script" path="res://scripts/shop/shop.gd" id="Shop"]
+[ext_resource type="Script" path="res://scripts/shop/shop_stock.gd" id="Stock"]
+
+[sub_resource type="Resource" id="Catch"]
+script = ExtResource("Stock")
+item = &"herring"
+price = 1
+stock_count = 1
+
+[resource]
+script = ExtResource("Shop")
+id = &"fishmonger"
+title = "Fishmonger"
+stock = Array[ExtResource("Stock")]([SubResource("Catch")])

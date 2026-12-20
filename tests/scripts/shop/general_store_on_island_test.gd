@@ -122,6 +122,37 @@ func _footprint() -> Array[Vector3]:
 	return found
 
 
+func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var path: Path3D = _world.get_node(^"NellsWay") as Path3D
+	var start: Vector3 = path.to_global(path.curve.get_point_position(1))
+	var player: Player3D = place_player_3d(_runner, start + Vector3.UP)
+	await physics_ticks(_runner, 30)
+	# Pass inside the jetty lamp, then follow the bend out over the water.
+	var route: Array[Vector3] = [
+		Vector3(33.6, 1.6, 15.5), Vector3(32.75, 1.6, 13.55),
+		Vector3(32, 1.6, 12.05), counter.global_position,
+	]
+	for step: Vector3 in route:
+		var reached: bool = await walk_to_3d(_runner, player, step, 180, 0.45)
+		assert_bool(reached).override_failure_message(
+				"stuck at %s heading to %s" % [player.global_position, step]).is_true()
+		if not reached:
+			return
+	player.face_towards(counter.global_position)
+	await physics_ticks(_runner, 6)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	assert_str(detector.interact_prompt()).is_equal(counter.prompt)
+	var price: int = counter.shop.row_for(&"herring").price
+	Game.pockets.earn(price)
+	assert_bool(counter.visit(player)).is_true()
+	(counter.panel().find_child("herring", true, false) as Button).pressed.emit()
+	assert_bool(player.toolbar.has_item(&"herring")).is_true()
+	assert_int(Game.pockets.coins).is_equal(0)
+	counter.panel().close()
+
+
 func test_the_whole_of_the_store_stands_on_the_ground() -> void:
 	var store: Node3D = _world.find_child("GeneralStore", true, false) as Node3D
 	var terrain: Terrain3D = _world.find_child("Terrain", true, false) as Terrain3D
