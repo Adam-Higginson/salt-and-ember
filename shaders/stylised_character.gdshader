@@ -537,10 +537,14 @@ void light() {
 	float form = 1.0 - lit_falloff * (1.0 - clamp(facing, 0.0, 1.0));
 	DIFFUSE_LIGHT += light * mix(shadow_color.rgb, vec3(form), lit);
 
-	// A small hard highlight, only where lit.
+	// A small hard highlight, only where lit. Faded where the shading is
+	// rounded: on a column a highlight runs its whole height, a light streak
+	// down the body, and placed by the real facing instead it speckles every
+	// lump of a Meshy body like plastic (#682).
 	vec3 half_way = normalize(VIEW + LIGHT);
 	float shine = smoothstep(1.0 - specular_size - specular_softness,
 			1.0 - specular_size + specular_softness, dot(shading, half_way));
+	shine *= 1.0 - round_form;
 	SPECULAR_LIGHT += light * shine * specular_strength * surface_gloss * lit;
 
 	// The rim: the edge seen side-on, on the side the light reaches.
@@ -549,5 +553,10 @@ void light() {
 	// On clothes, only where the cloth runs with the body's round: a fold or
 	// crumple turned side-on catches it in pale patches on dark cloth (#278).
 	rim *= mix(1.0, smoothstep(0.4, 0.8, dot(normalize(true_normal), shading)), cloth);
-	SPECULAR_LIGHT += light * rim_color.rgb * rim * rim_strength * lit;
+	// Only where the surface itself faces the light, and as more light on the
+	// paint rather than cream laid over it: added on top, a broad panel
+	// turned side-on (a trouser leg, a coat's front edge) showed as a pale
+	// band on dark cloth (#682).
+	rim *= smoothstep(0.0, 0.3, dot(normalize(true_normal), LIGHT));
+	DIFFUSE_LIGHT += light * rim_color.rgb * rim * rim_strength * lit;
 }
