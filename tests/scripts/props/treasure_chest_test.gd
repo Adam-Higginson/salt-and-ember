@@ -98,6 +98,27 @@ func test_the_lid_swings_open() -> void:
 	assert_float(absf(_chest.lid().rotation_degrees.x)).is_equal_approx(_chest.open_degrees, 0.01)
 
 
+func test_a_keepsake_survives_skipping_and_restoring_with_a_full_toolbar() -> void:
+	var saved: Dictionary = Game.pockets.to_dict()
+	var runner: GdUnitSceneRunner = _build()
+	_chest.contents = null
+	_chest.keepsake = preload("res://data/keepsakes/voyage_journal.tres")
+	for i: int in Toolbar.SLOT_COUNT:
+		_player.toolbar.add(ItemInstance.new(TOMATO))
+	await physics_ticks(runner, 2)
+	assert_bool(_player.toolbar.is_full()).is_true()
+	assert_bool(_chest.open_for(_player)).is_true()
+	_conversation.skip()
+	await physics_ticks(runner, 5)
+	assert_float(absf(_chest.lid().rotation_degrees.x)).is_equal_approx(_chest.open_degrees, 0.01)
+	assert_bool(_chest.open_for(_player)).is_false()
+	var restored: Pockets = Pockets.new()
+	restored.restore(Game.pockets.to_dict())
+	assert_bool(restored.has(_chest.keepsake.id)).is_true()
+	assert_bool(_player.toolbar.is_full()).is_true()
+	Game.pockets.restore(saved)
+
+
 func test_a_full_toolbar_is_told_so() -> void:
 	_build()
 	for i: int in Toolbar.SLOT_COUNT:

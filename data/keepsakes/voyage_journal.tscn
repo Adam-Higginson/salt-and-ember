@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sketchbook.tscn" id="1"]
+
+[node name="VoyageJournal" type="Node3D"]
+
+[node name="Pages" parent="." instance=ExtResource("1")]
+rotation_degrees = Vector3(74, 0, 0)

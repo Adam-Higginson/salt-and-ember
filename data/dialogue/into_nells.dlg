@@ -5,18 +5,17 @@
 #
 # Until your twin has asked you about supper (home_asked), your twin and Nell
 # are in the kitchen; after that the story has them elsewhere, so going in
-# leaves them be. Scene 2 isn't staged yet: nobody speaks here. They stay
-# where they are put until a cutscene sends them home.
+# leaves them be. Nell greets you in passing after the fade.
 ~ start
 @fade out 0.4
 @show nells_cottage
 @place player kitchen_player
-? not home_asked
+? not home_asked and not quest.home_sail.started
 @show twin
-? not home_asked
+? not home_asked and not quest.home_sail.started
 @place twin kitchen_twin
-? not home_asked
+? not home_asked and not quest.home_sail.started
 @show nell
-? not home_asked
+? not home_asked and not quest.home_sail.started
 @place nell kitchen_nell
 @fade in 0.6

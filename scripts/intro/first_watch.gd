@@ -5,7 +5,7 @@ extends Node
 const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
-const ROUTE: Array[StringName] = [&"home_sail", &"home_company", &"home_errand",
+const ROUTE: Array[StringName] = [&"home_voyage", &"home_sail", &"home_company", &"home_errand",
 	&"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 const WHERE: Dictionary[StringName, String] = {
@@ -30,6 +30,7 @@ var _dirty: bool = true
 var _remaining: float = 0.0
 var _objective: String = ""
 
+@onready var _nell: Crewmate = $"../Neighbours/Nell"
 @onready var _walk: HomeWalk = get_node_or_null("../../Walk") as HomeWalk
 @onready var _box: MusicBox = $"../MusicBox"
 @onready var _twin: Crewmate = $"../Twin"
@@ -51,6 +52,8 @@ func _ready() -> void:
 
 
 func _start_film(tree_id: StringName) -> void:
+	if tree_id == &"nells_journal" or tree_id == &"out_of_nells":
+		_nell.head.hush()
 	if tree_id != HomeWalk.OPENING_FILM:
 		return
 	_filming = true
@@ -65,6 +68,16 @@ func _start_film(tree_id: StringName) -> void:
 
 
 func _end_film(tree_id: StringName) -> void:
+	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
+			and not Game.dialogue.is_set(&"home_asked") and not Game.quests.is_started(&"home_sail"):
+		_nell.talk = &"nells_journal"
+		_twin.talk = &"nells_journal"
+		if not Game.dialogue.is_set(&"home_cottage_visit"):
+			Game.dialogue.set_flag(&"home_cottage_visit")
+			_nell.head.say_now("There you are, love. Come and see me when you're ready.")
+	elif tree_id == &"out_of_nells":
+		_nell.talk = &"nell"
+		_twin.talk = &"twin"
 	if tree_id != HomeWalk.OPENING_FILM:
 		return
 	_filming = false
@@ -141,7 +154,8 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 		# The supper quest starts in the film to initialise the island.
 		# Don't reveal it before Nell sends us home or the twin asks.
 		if quest.id == &"home_errand" and not book.is_stage_done(quest.id, &"asked") \
-				and (book.is_active(&"home_sail") or book.is_active(&"home_company")):
+				and (book.is_active(&"home_voyage") or book.is_active(&"home_sail") \
+						or book.is_active(&"home_company")):
 			continue
 		var stage: QuestStage = book.current_stage(quest.id)
 		if quest.id == &"home_errand" and stage != null and stage.id == &"sundown" \
@@ -154,6 +168,10 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 			_write(pages, quest.title, entry)
 			if quest.id == &"home_sail" and not entry.is_empty():
 				pages.pages[-1].pennant = state.is_set(&"find_hideout_spyglass")
+	if state.is_set(&"home_journal"):
+		_write(pages, "A note in the binding",
+				"Passage for two.\nEleven shillings from mending nets. Four for the blackberries.\n"
+				+ "Sixpence more, in Nell's handwriting. I wonder how long she's known.")
 	return pages
 
 
@@ -195,7 +213,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var chart: HomeChart = HomeChart.new(_walk, Game.home_exploration)
 		var sheet: LocalMap = LocalMap.new(chart, event is InputEventJoypadButton,
-				Game.quests.is_started(&"home_errand"))
+				_has_journal())
 		sheet.journal_requested.connect(_read_journal)
 		add_child(sheet)
 		get_viewport().set_input_as_handled()
@@ -206,9 +224,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Earlier saves that already reached the ridge or supper keep their journal.
+func _has_journal() -> bool:
+	return Game.quests.is_started(&"home_errand") and (Game.dialogue.is_set(&"home_journal") \
+			or Game.quests.is_started(&"home_sail") or Game.dialogue.is_set(&"home_asked") \
+			or not Game.dialogue.is_set(&"home_first_watch"))
+
+
 func _read_journal() -> bool:
 	var view: BookView = BookView.find(_walk.player)
-	return view != null and Game.quests.is_started(&"home_errand") \
+	return view != null and _has_journal() \
 			and view.open(island_journal(Game.quests, Game.dialogue), _walk.player)
 
 

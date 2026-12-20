@@ -31,13 +31,15 @@ const CUTSCENE: StringName = &"chest"
 ## Or an item to keep, if it holds no tool: the frying pan washed up on the
 ## cove's beach (#187).
 @export var item: Item
+## A permanent pocket treasure. Needs no space on the toolbar.
+@export var keepsake: Keepsake
 ## The conversation flag set once it's opened, so it stays open in a saved
 ## voyage. Each chest needs its own ([code]ship_opened_galley_chest[/code]).
 @export_custom(PROPERTY_HINT_NONE, "story:flag")
 var flag: StringName = &""
 ## How far the lid swings open, in degrees, and how long it takes.
 @export var open_degrees: float = 105.0
-@export var open_seconds: float = 0.8
+@export var open_seconds: float = 1.05
 ## How bright the light inside is once it's open.
 @export var glow_energy: float = 0.9
 ## How much of the light stays once the treasure's been taken (0 to 1), and
@@ -47,6 +49,7 @@ var flag: StringName = &""
 
 var _opening: bool = false
 var _open: bool = false
+var _swing: Tween
 
 @onready var _reach: Interactable3D = $Reach
 @onready var _model: ThirdPartyModel = $Model
@@ -57,8 +60,8 @@ var _open: bool = false
 @onready var _inner_floor: MeshInstance3D = $InnerFloor
 @onready var _item_spot: Marker3D = $ItemSpot
 @onready var _stand: Marker3D = $Stand
-@onready var _open_shot: Marker3D = $OpenShot
-@onready var _hold_shot: Marker3D = $HoldShot
+@onready var _open_shot: Camera3D = $OpenShot
+@onready var _hold_shot: Camera3D = $HoldShot
 
 
 func _ready() -> void:
@@ -115,7 +118,9 @@ func prompt(player: Player3D) -> String:
 func treasure_id() -> StringName:
 	if contents != null:
 		return contents.id
-	return item.id if item != null else &""
+	if item != null:
+		return item.id
+	return keepsake.id if keepsake != null else &""
 
 
 ## Opens it for [param player]: plays the chest's cutscene. Returns whether
@@ -132,6 +137,8 @@ func open_for(player: Player3D) -> bool:
 		return false
 	conversation.ended.connect(_on_cutscene_ended, CONNECT_ONE_SHOT)
 	_reach.enabled = false
+	if keepsake != null and contents == null and item == null:
+		Game.pockets.keep(keepsake.id)
 	if flag != &"":
 		Game.dialogue.set_flag(flag)
 	return true
@@ -141,15 +148,21 @@ func open_for(player: Player3D) -> bool:
 ## [param at_once] skips to the end (a skipped cutscene). Returns the tween,
 ## or null if it was done at once.
 func swing_open(at_once: bool = false) -> Tween:
-	_open = true
-	opened.emit()
+	if _swing != null and _swing.is_valid():
+		_swing.kill()
+	if not _open:
+		_open = true
+		opened.emit()
 	_sparkles.emitting = true
 	if at_once:
 		_set_open(1.0)
 		return null
 	var tween: Tween = create_tween()
-	tween.tween_method(_set_open, 0.0, 1.0, open_seconds) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_swing = tween
+	# The catch gives a little before the weight of the lid comes free.
+	tween.tween_method(_set_open, 0.0, 0.065, open_seconds * 0.22)
+	tween.tween_method(_set_open, 0.065, 1.0, open_seconds * 0.78) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return tween
 
 
@@ -174,13 +187,13 @@ func stand_mark() -> Marker3D:
 
 
 ## The camera's shot while the lid opens: over the opener's shoulder.
-func open_shot() -> Marker3D:
+func open_shot() -> Camera3D:
 	return _open_shot
 
 
 ## The camera's shot while the treasure is held up: the opener, from the
 ## front, with the glowing chest behind them.
-func hold_shot() -> Marker3D:
+func hold_shot() -> Camera3D:
 	return _hold_shot
 
 

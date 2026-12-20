@@ -39,7 +39,27 @@ func _ready() -> void:
 	Game.dialogue.restored.connect(_reset)
 	if _walk != null:
 		_walk.came_ashore.connect(_lead)
+		if _walk.conversation != null:
+			_walk.conversation.ended.connect(_left_cottage)
 		Game.dialogue.restored.connect(_resume)
+
+
+func _left_cottage(tree_id: StringName) -> void:
+	if tree_id == &"out_of_nells" and Game.dialogue.is_set(&"home_journal_shared") \
+			and Game.quests.is_active(&"home_sail") and not _racing:
+		_meet_at_lookout()
+
+
+func _meet_at_lookout() -> void:
+	_home = ($"../Spots/CottageDoor" as Node3D).global_transform
+	_walker.stop()
+	_twin.directed = false
+	_twin.set_present(true)
+	_twin.global_transform = _home
+	if not Game.dialogue.is_set(&"find_hideout_spyglass"):
+		_twin.global_position = _waiting_spot()
+		_twin.face_towards(_glass.global_position)
+	_twin.reset_physics_interpolation()
 
 
 func _resume() -> void:
@@ -76,6 +96,9 @@ func _append(points: PackedVector3Array, path: NodePath, start: int = 0, end: in
 
 
 func _lead() -> void:
+	if Game.dialogue.is_set(&"home_journal_shared") and Game.quests.is_active(&"home_sail"):
+		_meet_at_lookout()
+		return
 	if _walk.view_talk == HomeWalk.VIEW_TALK or _walk.view_talk == &"home_sails":
 		return
 	if _leading or _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
@@ -253,7 +276,7 @@ func _confirm() -> void:
 	_close()
 	if _leading:
 		_stop_leading()
-	else:
+	elif not Game.dialogue.is_set(&"home_journal_shared"):
 		_home = _twin.global_transform
 	_twin.global_position = _waiting_spot()
 	_twin.reset_physics_interpolation()

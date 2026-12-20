@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/quest/quest.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/story/quest/quest_stage.gd" id="2"]
+
+[sub_resource type="Resource" id="talk"]
+script = ExtResource("2")
+id = &"talk"
+done_when = "home_journal_asked"
+objective = "Speak with Nell in the kitchen."
+journal = "Nell wanted a word with us before she went down to the jetty."
+
+[sub_resource type="Resource" id="find"]
+script = ExtResource("2")
+id = &"find"
+done_when = "home_journal"
+objective = "Open the chest beyond the beds upstairs."
+journal = "We keep our journal with the passage money."
+
+[sub_resource type="Resource" id="share"]
+script = ExtResource("2")
+id = &"share"
+done_when = "home_journal_shared"
+objective = "Show Clem the journal downstairs."
+journal = "Clem has something to show me in the book."
+
+[sub_resource type="Resource" id="leave"]
+script = ExtResource("2")
+id = &"leave"
+done_when = "quest.home_sail.started"
+objective = "Leave the cottage for the ridge."
+journal = "We're going to draw the ships from the lookout."
+
+[resource]
+script = ExtResource("1")
+id = &"home_voyage"
+title = "Passage for two"
+priority = 30
+starts_when = "home_cottage_visit"
+journal = "Clem reckons we could sail next spring if we put a little more by each week."
+stages = Array[ExtResource("2")]([SubResource("talk"), SubResource("find"), SubResource("share"), SubResource("leave")])

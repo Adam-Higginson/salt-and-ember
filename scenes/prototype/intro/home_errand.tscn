@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="7_interact"]
 [ext_resource type="Script" path="res://scripts/intro/chain_hum.gd" id="8_hum"]
 [ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="9_bell"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/impactWood_light_002.ogg" id="12_creak"]
 [ext_resource type="Script" path="res://scripts/cutscene/chest_cues.gd" id="10_cues"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/maximize_003.ogg" id="11_fanfare"]
 [ext_resource type="Script" path="res://scripts/story/quest/quest_guide.gd" id="12_guide"]
@@ -80,4 +81,5 @@ unit_size = 40.0
 [node name="GiftCues" type="Node" parent="."]
 editor_description = "Stages @hold_up in the islanders' talk (the fisherman's fish), as the chest does aboard."
 script = ExtResource("10_cues")
+creak = ExtResource("12_creak")
 fanfare = ExtResource("11_fanfare")

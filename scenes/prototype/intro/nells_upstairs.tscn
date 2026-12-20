@@ -42,7 +42,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stool.tscn" id="tripo_stool"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sea_chest_tripo.tscn" id="tripo_sea_chest"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/treasure_chest.tscn" id="voyage_chest"]
+[ext_resource type="Resource" path="res://data/keepsakes/voyage_journal.tres" id="journal"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ship_in_bottle.tscn" id="d_ship_in_bottle"]
 
@@ -989,9 +990,6 @@ size = Vector3(1.3, 0.76, 0.61)
 
 [sub_resource type="BoxShape3D" id="S37"]
 size = Vector3(0.47, 0.41, 0.47)
-
-[sub_resource type="BoxShape3D" id="S38"]
-size = Vector3(0.88, 0.65, 0.66)
 
 [sub_resource type="BoxShape3D" id="S39"]
 size = Vector3(1.31, 1.26, 2.08)
@@ -3292,14 +3290,14 @@ tint = Color(0.741176, 0.631373, 0.517647, 1)
 transform = Transform3D(0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, 0.990268, 2.12, 3.837, -2.82)
 shape = SubResource("S37")
 
-[node name="SharedSeaChest" parent="Twins" instance=ExtResource("tripo_sea_chest")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.42, 3.632, -1.81)
-script = ExtResource("tint")
-tint = Color(1, 1, 1, 1)
+[node name="SharedSeaChest" parent="Twins" instance=ExtResource("voyage_chest")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.42, 3.632, -1.81)
+keepsake = ExtResource("journal")
+flag = &"home_journal"
 
-[node name="SharedSeaChestBody" type="CollisionShape3D" parent="Collision"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.42, 3.957, -1.81)
-shape = SubResource("S38")
+[node name="OpenShot" parent="Twins/SharedSeaChest" index="17"]
+position = Vector3(1.18, 1.1, -1.46)
+rotation_degrees = Vector3(-11, 134, 0)
 
 [node name="ShipOnSill" parent="Twins" instance=ExtResource("d_ship_in_bottle")]
 transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 2.69, 4.65, -3.73)
@@ -3790,3 +3788,5 @@ script = ExtResource("soft_texture")
 material = SubResource("Mat_RoofC")
 path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
 parameter = &"normal_texture"
+
+[editable path="Twins/SharedSeaChest"]

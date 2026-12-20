@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Keepsake" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/keepsake.gd" id="1"]
+[ext_resource type="PackedScene" path="res://data/keepsakes/voyage_journal.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"voyage_journal"
+display_name = "The Voyage Journal"
+lore = "We took turns drawing the ships. Clem always left a little room on deck for the two of us."
+model = ExtResource("2")

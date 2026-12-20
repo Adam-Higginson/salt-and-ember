@@ -116,6 +116,86 @@ func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() ->
 	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
 
 
+func test_exploring_first_and_skipping_the_reveal_leads_to_the_ridge() -> void:
+	await _visit(true)
+
+
+func test_asking_first_then_opening_the_chest() -> void:
+	await _visit(false)
+
+
+func _visit(early: bool) -> void:
+	var saved: Dictionary = Game.pockets.to_dict()
+	Game.dialogue.set_flag(&"home_first_watch")
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	var talk: Conversation = Conversation.find(player)
+	var nell: Crewmate = _cues().find_actor("nell") as Crewmate
+	var twin: Crewmate = _cues().find_actor("twin") as Crewmate
+	for actor: Crewmate in [nell, twin]:
+		actor.process_mode = Node.PROCESS_MODE_INHERIT
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(Game.quests.is_active(&"home_voyage")).is_true()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_false()
+	await press(_runner, "journal")
+	assert_bool(BookView.find(player).is_open()).is_false()
+	if not early:
+		assert_bool(nell.start_talking(player)).is_true()
+		await _finish(talk)
+		assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_true()
+		assert_bool(Game.quests.is_started(&"home_sail")).is_false()
+	var chest: TreasureChest = _world.get_node(
+			^"NellsCottage/Upstairs/Twins/SharedSeaChest") as TreasureChest
+	place_player_3d(_runner, chest.stand_mark().global_position)
+	player.face_towards(chest.global_position)
+	player.camera_rig.look_along(chest.global_position - player.global_position)
+	await physics_ticks(_runner, 12)
+	await press(_runner, "interact")
+	assert_bool(chest.is_opening()).is_true()
+	if early:
+		talk.skip()
+	await _finish(talk)
+	assert_bool(Game.pockets.has(chest.keepsake.id)).is_true()
+	assert_bool(chest.open_for(player)).is_false()
+	assert_object(player.camera_rig.held_shot()).is_null()
+	assert_bool(player.controls_enabled).is_true()
+	await press(_runner, "journal")
+	var view: BookView = BookView.find(player)
+	assert_bool(view.is_open()).is_true()
+	view.close()
+	await physics_ticks(_runner, 45)
+	place_player_3d(_runner, _mark("kitchen_player").global_position)
+	await physics_ticks(_runner, 5)
+	assert_bool(twin.start_talking(player)).is_true()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
+	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
+			^"NellsCottage/KitchenDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
+	var outside: Vector3 = nell.global_position
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(chest.is_opened()).is_true()
+	assert_float(nell.global_position.distance_to(outside)).is_less(NEAR)
+	Game.pockets.restore(saved)
+
+
+func _finish(talk: Conversation) -> void:
+	for tick: int in 480:
+		await physics_ticks(_runner, 1)
+		if not talk.is_active():
+			break
+		if talk.is_showing_words():
+			talk.press()
+	await physics_ticks(_runner, 6)
+	assert_bool(talk.is_active()).is_false()
+
+
 func _walk_route(player: Player3D, cottage: Node3D, route: Array[Vector3]) -> bool:
 	for point: Vector3 in route:
 		if not await walk_to_3d(_runner, player, cottage.to_global(point), 180, 0.13):

@@ -37,7 +37,7 @@ size = Vector3(0.1, 0.32, 0.73)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ws37g"]
 render_priority = 0
 shader = ExtResource("1_g0eeg")
-shader_parameter/colour = null
+shader_parameter/colour = Color(1, 0.74, 0.32, 1)
 shader_parameter/dark = null
 shader_parameter/energy = null
 shader_parameter/brightness = null
@@ -64,7 +64,7 @@ size = Vector3(0.01, 0.275, 0.61)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_laxmv"]
 render_priority = 0
 shader = ExtResource("2_dycq5")
-shader_parameter/colour = null
+shader_parameter/colour = Color(1, 0.74, 0.32, 1)
 shader_parameter/energy = null
 shader_parameter/brightness = null
 shader_parameter/fade = null
@@ -83,7 +83,7 @@ cap_bottom = false
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wfchj"]
 render_priority = 0
 shader = ExtResource("4_fodny")
-shader_parameter/colour = Color(0.7, 1, 0.75, 1)
+shader_parameter/colour = Color(1, 0.74, 0.32, 1)
 shader_parameter/energy = null
 
 [sub_resource type="QuadMesh" id="QuadMesh_vrpl2"]
@@ -177,7 +177,7 @@ stand_ins = [NodePath("../Body"), NodePath("../BodyBand"), NodePath("../Lock")]
 
 [node name="Glow" type="OmniLight3D" parent="." unique_id=829583998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-light_color = Color(0.62, 1, 0.68, 1)
+light_color = Color(1, 0.68, 0.32, 1)
 light_energy = 0.0
 light_volumetric_fog_energy = 1.5
 omni_range = 2.0
@@ -219,8 +219,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 [node name="Stand" type="Marker3D" parent="." unique_id=1701113808]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -0.85)
 
-[node name="OpenShot" type="Marker3D" parent="." unique_id=867736489]
-transform = Transform3D(-0.9403762, 0.15697214, -0.30174875, 0, 0.8871412, 0.46149805, 0.34013608, 0.4339818, -0.8342465, -0.85, 1.75, -2.35)
+[node name="OpenShot" type="Camera3D" parent="." unique_id=867736489]
+position = Vector3(-1.18, 1.1, -1.46)
+rotation_degrees = Vector3(-11, -134, 0)
+fov = 45
 
-[node name="HoldShot" type="Marker3D" parent="." unique_id=1265972505]
-transform = Transform3D(-0.980581, -0.0663542, 0.18455, 0, 0.941023, 0.338341, -0.196116, 0.331771, -0.922749, 0.3, 2.15, -2.35)
+[node name="HoldShot" type="Camera3D" parent="." unique_id=1265972505]
+position = Vector3(0.22, 1.63, -2.38)
+rotation_degrees = Vector3(-12, 172, 0)
+fov = 47

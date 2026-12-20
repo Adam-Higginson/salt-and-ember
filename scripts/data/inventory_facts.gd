@@ -5,6 +5,7 @@ class_name InventoryFacts
 
 const KEEPSAKES: Array[Keepsake] = [
 	preload("res://data/keepsakes/shell.tres"),
+	preload("res://data/keepsakes/voyage_journal.tres"),
 	preload("res://data/keepsakes/brass_cap.tres"),
 ]
 ## The everyday clothes are part of the kids' own models, so their names and

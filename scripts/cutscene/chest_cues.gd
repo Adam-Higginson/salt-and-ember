@@ -21,8 +21,8 @@ extends CueHandler
 
 ## The soft glow behind a treasure held up: a round spot facing the camera.
 const HALO_SHADER: Shader = preload("res://shaders/sparkle.gdshader")
-## The colour of a treasure's light: the green of an opened chest.
-const TREASURE_GREEN: Color = Color(0.62, 1.0, 0.68)
+## The colour of a treasure's light: the gold of an opened chest.
+const TREASURE_GOLD: Color = Color(1.0, 0.76, 0.4)
 ## How far a model is turned about its forward axis to stand it up, in
 ## degrees: our Meshy tools and pans lie along X, the knife's point and the
 ## pans' handles at +X or -X. The knife stands point up, a pan handle up.
@@ -36,7 +36,7 @@ const ITEM_TURN_DEGREES: float = 90.0
 @export var lid_delay: float = 0.55
 ## The animation of opening a chest, and how long it plays.
 @export var open_animation: StringName = &"Chest_Open"
-@export var open_animation_seconds: float = 1.4
+@export var open_animation_seconds: float = 1.95
 ## How long your arms take to go up with the treasure, in seconds, and how
 ## long the treasure takes to pop in, in your hands.
 @export var rise_seconds: float = 0.9
@@ -47,7 +47,7 @@ const ITEM_TURN_DEGREES: float = 90.0
 @export var bob_height: float = 0.03
 @export var bob_rate: float = 0.6
 ## How fast the treasure turns while it's held up, in turns a second.
-@export var spin_turns: float = 0.35
+@export var spin_turns: float = 0.14
 ## How far your head turns to look at the camera while you hold the
 ## treasure up: 0 not at all, 1 straight at it.
 @export_range(0.0, 1.0) var look_at_camera: float = 0.85
@@ -65,6 +65,8 @@ const ITEM_TURN_DEGREES: float = 90.0
 var _chest: TreasureChest = null
 ## The treasure being held up, or null.
 var _treasure: Node3D = null
+var _lift: float = 1.0
+var _rise: Tween
 var _sound: AudioStreamPlayer = null
 ## The camera's mark for a gift held up without a chest, or null.
 var _gift_shot: Marker3D = null
@@ -91,10 +93,17 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_treasure):
 		return
-	# Every treasure turns slowly on the spot, standing up, as in Zelda (#207).
-	_treasure.rotate_y(TAU * spin_turns * delta)
-	# Always over your hands, from the moment it appears: it rises with
-	# them, floating, bobbing gently.
+	# Keep a keepsake's illustrated face towards the viewer.
+	if is_instance_valid(_chest) and _chest.keepsake != null:
+		_treasure.global_basis = _chest.hold_shot().global_basis.scaled(_treasure.scale)
+	else:
+		_treasure.rotate_y(TAU * spin_turns * delta)
+	if _lift < 1.0 and is_instance_valid(_chest):
+		var start: Vector3 = _chest.item_spot().global_position
+		var high: Vector3 = start + Vector3.UP * 0.86
+		var over: Vector3 = player.global_position + Vector3.UP * 1.85
+		_treasure.global_position = start.bezier_interpolate(high, over, hands_point(), _lift)
+		return
 	_treasure.global_position = hands_point() \
 			+ Vector3.UP * bob_height * sin(Seeding.seconds() * TAU * bob_rate)
 
@@ -157,13 +166,28 @@ func _open(chest: TreasureChest) -> void:
 	if model != null:
 		model.act(open_animation, 0.0, 0.0, open_animation_seconds, CharacterModel.Pose.IDLE)
 	await pause(lid_delay, held)
+	if not is_holding(held):
+		return
 	_play(creak)
 	chest.swing_open()
 	await pause(chest.open_seconds + 0.3, held)
 	release(held)
 
 
+func _on_skip_started() -> void:
+	if is_instance_valid(_chest):
+		_chest.swing_open(true)
+
+
 func _hold_up(chest: TreasureChest) -> void:
+	if chest.contents == null and chest.item == null and chest.keepsake != null:
+		var book: Node3D = _treasure_of("", Vector3(0.3, 0.21, 0.04), Color.SADDLE_BROWN, 0.0)
+		var turn: Node3D = book.get_node(^"Turn") as Node3D
+		if chest.keepsake.model != null:
+			(turn.get_node(^"Greybox") as Node3D).hide()
+			turn.add_child(chest.keepsake.model.instantiate())
+		_raise(book, chest.hold_shot(), chest.get_parent())
+		return
 	var holds_item: bool = chest.contents == null and chest.item != null
 	var prize: Node3D = make_item_treasure(chest.item) if holds_item \
 			else make_treasure(chest.contents)
@@ -213,18 +237,30 @@ func clear_of_walls(from: Vector3, want: Vector3) -> Vector3:
 
 
 # Holds [param treasure_node] up as your arms go up, with the fanfare and the
-# camera at [param shot]: it appears in your hands, floating, popping in, and
-# rises with them (see [method hands_point]). It joins [param world].
-func _raise(treasure_node: Node3D, shot: Marker3D, world: Node) -> void:
+# camera at [param shot]. A chest treasure rises from the interior before the
+# cut. A gift starts directly in the hands.
+func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 	var held: int = hold()
-	player.face_towards(shot.global_position)
 	_begin_staging()
-	player.camera_rig.hold_shot(shot, true)
 	if is_instance_valid(_treasure):
 		_treasure.queue_free()
 	_treasure = treasure_node
 	world.add_child(_treasure)
-	_treasure.global_position = hands_point()
+	_lift = 1.0
+	if is_instance_valid(_chest) and not is_skipping():
+		_lift = 0.0
+		_treasure.global_position = _chest.item_spot().global_position
+		_treasure.scale = Vector3.ONE * 0.12
+		var lift: Tween = _treasure.create_tween().set_parallel()
+		lift.tween_property(self, "_lift", 1.0, 0.65 + rise_seconds)
+		lift.tween_property(_treasure, "scale", Vector3.ONE, 0.85)
+		await pause(0.65, held)
+		if not is_holding(held):
+			return
+	else:
+		_treasure.global_position = hands_point()
+	player.face_towards(shot.global_position)
+	player.camera_rig.hold_shot(shot, true)
 	var model: CharacterModel = _character()
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if model != null and camera != null and not _looking:
@@ -241,9 +277,11 @@ func _raise(treasure_node: Node3D, shot: Marker3D, world: Node) -> void:
 		return
 	_play(fanfare)
 	var rise: Tween = create_tween().set_parallel()
-	_treasure.scale = Vector3.ONE * 0.01
-	rise.tween_property(_treasure, "scale", Vector3.ONE, pop_seconds) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_rise = rise
+	if _chest == null:
+		_treasure.scale = Vector3.ONE * 0.01
+		rise.tween_property(_treasure, "scale", Vector3.ONE, pop_seconds) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if model != null:
 		rise.tween_property(model, "hold_up", 1.0, rise_seconds) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -303,11 +341,11 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 	colour.metallic = 0.4
 	bar.material_override = colour
 	turn.add_child(bar)
-	# Lit as a treasure is, in the chest's green: a light of its own, and a
+	# Lit as a treasure is, in the chest's gold: a light of its own, and a
 	# small soft halo behind it.
 	var light: OmniLight3D = OmniLight3D.new()
 	light.name = "Light"
-	light.light_color = TREASURE_GREEN
+	light.light_color = TREASURE_GOLD
 	light.light_energy = 0.6
 	light.omni_range = 1.2
 	root.add_child(light)
@@ -315,7 +353,7 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 	halo_mesh.size = Vector2(0.55, 0.55)
 	var halo_material: ShaderMaterial = ShaderMaterial.new()
 	halo_material.shader = HALO_SHADER
-	halo_material.set_shader_parameter(&"colour", TREASURE_GREEN)
+	halo_material.set_shader_parameter(&"colour", TREASURE_GOLD)
 	halo_material.set_shader_parameter(&"energy", 0.6)
 	halo_mesh.material = halo_material
 	var halo: MeshInstance3D = MeshInstance3D.new()
@@ -341,6 +379,8 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 # Lowers whatever's held up: it's gone (it's on your toolbar by now), your
 # arms come down, the camera's back as it was, and a chest's light settles.
 func _put_away() -> void:
+	if _rise != null and _rise.is_valid():
+		_rise.kill()
 	if is_instance_valid(_treasure):
 		_treasure.queue_free()
 	_treasure = null
