@@ -4,10 +4,14 @@ extends Node3D
 ## rises out of the grass and soil, so the wheels and feet never catch.
 
 const ROCK: Material = preload("res://assets/placeholder/materials/path_stone.tres")
+const FERN: PackedScene = preload("res://scenes/prototype/islands/props/fern.tscn")
+const BUSH: PackedScene = preload("res://scenes/prototype/islands/props/bush.tscn")
 const SETT: Dictionary = {"wobble": 0.115, "square": 4.4, "bevel_down": 0.18,
 		"bevel_in": 0.06, "dome": 0.02, "flare": 0.03, "chips": 0.46}
 
 @onready var _lamps: Array[Node3D] = [$"../Lamp1", $"../Lamp2", $"../Lamp3"]
+@onready var _walls: Array[Node3D] = [$"../Wall1", $"../Wall2", $"../Wall3", $"../Wall4",
+		$"../Wall5", $"../Wall6", $"../Wall7"]
 @onready var _quay: CSGPolygon3D = $"../Quay"
 
 
@@ -63,6 +67,15 @@ func _ready() -> void:
 		z += depth
 	for lamp: Node3D in _lamps:
 		_plant(lamp.position, blades, rng)
+	# Leave breaks in the verge where feet wear the stones clean.
+	_verge(_walls[0], 1.12, 0.85, blades, rng)
+	_verge(_walls[0], -1.75, 1.12, blades, rng)
+	_verge(_walls[1], -1.13, 0.94, blades, rng)
+	_verge(_walls[2], 0.47, 1.36, blades, rng)
+	_verge(_walls[3], -0.84, 0.92, blades, rng)
+	_verge(_walls[4], 0.35, 1.45, blades, rng)
+	_verge(_walls[5], -0.12, 0.68, blades, rng)
+	_verge(_walls[6], -0.76, 1.1, blades, rng)
 	var material: ShaderMaterial = ROCK.duplicate() as ShaderMaterial
 	material.set_shader_parameter("quay_paving", true)
 	material.set_shader_parameter("normal_strength", 1.15)
@@ -92,6 +105,40 @@ func _ready() -> void:
 	grass.mesh = blades.commit()
 	grass.material_override = leaf
 	add_child(grass)
+
+
+func _verge(wall: Node3D, centre: float, spread: float, blades: SurfaceTool,
+		rng: RandomNumberGenerator) -> void:
+	var along: Vector3 = wall.basis.x
+	var inward: Vector3 = wall.basis.z
+	var base: Vector3 = wall.position.slide(Vector3.UP) + along * centre + inward * 0.41
+	for i: int in 64:
+		var t: float = rng.randf_range(-1.0, 1.0)
+		var root: Vector3 = base + along * t * spread
+		root += inward * rng.randf_range(-0.14, 0.21 - 0.16 * absf(t))
+		_tuft(blades, rng, root, (1.0 - absf(t)) * rng.randf_range(0.5, 1.8))
+	for i: int in 3:
+		if rng.randf() < 0.4:
+			continue
+		var t: float = rng.randf_range(-0.22, 0.22) + (i - 1) * 0.53
+		var bloom: FlowerCluster = FlowerCluster.new()
+		bloom.follow_ground = false
+		bloom.position = base + along * t * spread + inward * 0.13
+		bloom.kind = FlowerCluster.Kind.DAISY if rng.randf() < 0.28 else FlowerCluster.Kind.HEATHER
+		bloom.height = rng.randf_range(0.18, 0.33)
+		bloom.count = rng.randi_range(9, 18)
+		bloom.radius = rng.randf_range(0.15, 0.26)
+		bloom.seed_value = rng.randi()
+		add_child(bloom)
+	for i: int in 3:
+		if i != 1 and rng.randf() < 0.32:
+			continue
+		var plant: PackedScene = BUSH if i == 1 and spread > 0.8 else FERN
+		var foliage: Node3D = plant.instantiate() as Node3D
+		foliage.position = base + along * (i - 1 + rng.randf_range(-0.5, 0.5)) * spread * 0.49
+		foliage.rotation.y = rng.randf() * TAU
+		foliage.scale = Vector3.ONE * rng.randf_range(0.22, 0.48)
+		add_child(foliage)
 
 
 func _plant(base: Vector3, blades: SurfaceTool, rng: RandomNumberGenerator) -> void:
