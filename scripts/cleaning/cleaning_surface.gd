@@ -16,6 +16,7 @@ var _regions: Array[Rect2i] = []
 var _inset: int
 var _area: float = 0.0
 var soil_load: float
+var smear_fraction: float = 1.0
 var soil_limit: float = .075
 var moisture_limit: float = .075
 
@@ -80,6 +81,12 @@ func _dab(point: Vector2, held: Kit.Tool, pressure: float) -> void:
 		return
 	revision += 1
 	var dirty: bool = held == Kit.Tool.SPONGE and kit.used[held] >= Kit.RINSE_AT
+	var capacity: float = soil_load * Kit.CAPACITY if held == Kit.Tool.SPONGE else _area
+	var remaining: float = maxf(0., kit.used[held] * smear_fraction - kit.deposited) * capacity
+	# Spread the remaining loose grime over a few strokes instead of dumping
+	# a whole brushful on the first pixels touched.
+	var smear: float = minf(.21, remaining / (PI * radius * radius * 2.))
+	var deposited: float = 0.
 	var cleaning: float = 1.0 - .76 * smoothstep(.3, Kit.RINSE_AT, kit.used[held])
 	var transferred: float = 0.0
 	var start: Vector2i = Vector2i(point - Vector2.ONE * radius).max(bounds.position)
@@ -94,9 +101,10 @@ func _dab(point: Vector2, held: Kit.Tool, pressure: float) -> void:
 			var before: Color = c
 			if dirty:
 				# Smearing never restores cleaning power. Only a rinse can do that.
-				var grime: float = amount * .21
+				var grime: float = minf(1. - c.r, amount * smear)
+				deposited += grime
 				c.r += grime
-				c.a -= grime
+				c.a -= amount * smear
 				c.g += amount * .32
 				c.b -= amount * .5
 			elif held == Kit.Tool.SPONGE:
@@ -107,7 +115,7 @@ func _dab(point: Vector2, held: Kit.Tool, pressure: float) -> void:
 				c.b -= amount * 0.48
 				transferred += before.g - c.g
 			mask.set_pixel(x, y, c.clamp())
-	var capacity: float = soil_load * Kit.CAPACITY if held == Kit.Tool.SPONGE else _area
+	kit.deposited += deposited / capacity
 	kit.used[held] = clampf(kit.used[held] + transferred / capacity, 0.0, 1.0)
 
 

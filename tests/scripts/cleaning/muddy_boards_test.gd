@@ -39,3 +39,23 @@ func test_two_trails_can_be_scrubbed_rinsed_and_wiped() -> void:
 	assert_int(rinses).is_between(2,4)
 	assert_float(boards.kit.dirt).is_greater(.5)
 	assert_float(boards.damp.get_pixel(170,38).r).is_greater(.5)
+
+
+func test_rinsed_brush_can_clear_its_own_smear_and_another_print() -> void:
+	var boards: Mud = Mud.new()
+	var start: Vector2 = Vector2(25,52)/Vector2(Mud.SIZE)
+	var end: Vector2 = Vector2(130,52)/Vector2(Mud.SIZE)
+	boards.kit.used[0] = Kit.RINSE_AT
+	boards.stroke(start)
+	boards.stroke(end)
+	assert_float(boards.mask.get_pixel(25,52).r).is_greater(.03)
+	boards.squeeze(Kit.Tool.SPONGE,1.)
+	assert_float(boards.kit.used[0]).is_zero()
+	for point: Vector2 in [end,start,end,start]:
+		boards.stroke(point)
+	assert_float(boards.kit.used[0]).is_less(.22)
+	assert_float(boards.mask.get_pixel(25,52).r).is_less(.03)
+	boards.lift()
+	for y: int in [5,55,5,55]:
+		boards.stroke(Vector2(173,y)/Vector2(Mud.SIZE))
+	assert_float(boards.kit.used[0]).is_less(.6)

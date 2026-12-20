@@ -6,6 +6,9 @@ const RINSE_AT: float = .9
 
 ## Dirt in the sponge and moisture in the cloth.
 var used: Array[float] = [0.0, 0.0]
+## Fraction of a load already left on the surface. The tool stays clogged
+## until rinsed, but the same dirt cannot be deposited over and over.
+var deposited: float = 0.0
 var dirt: float = 0.0
 var water: float = 1.0
 
@@ -15,7 +18,9 @@ func squeeze(tool: Tool, amount: float) -> float:
 	var drained: float = minf(used[tool], maxf(amount, 0.0))
 	used[tool] -= drained
 	if tool == Tool.SPONGE:
-		dirt = minf(1.0, dirt + drained * CAPACITY)
+		var returned: float = deposited * drained / maxf(used[tool] + drained, .00001)
+		deposited = maxf(0., deposited - returned)
+		dirt = minf(1.0, dirt + (drained - returned) * CAPACITY)
 	return drained
 
 

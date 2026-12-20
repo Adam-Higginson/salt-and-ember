@@ -24,6 +24,8 @@ func _init() -> void:
 	soil_limit = soil / SIZE.x / SIZE.y * .09
 	moisture_limit = .058
 	soil_load = soil * 1.2
+	# Most mud sticks between the bristles until the brush is rinsed.
+	smear_fraction = .16
 
 
 func _stamp(mark: Vector3, left: bool, small: bool, rng: RandomNumberGenerator) -> void:
