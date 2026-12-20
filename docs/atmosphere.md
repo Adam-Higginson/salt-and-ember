@@ -168,6 +168,49 @@ like planted trees standing in a meadow. Nothing to place: it is on by default.
 With no trees (or `shade` off) nothing is published and the meadow is exactly as
 it was. Without the art, the stand-in trees cast the same shade.
 
+## UnderstoryPlanter: ferns, fungi, stumps and logs by rules (#656)
+
+`res://scenes/atmosphere/understory_planter.tscn`, node type `Node3D` (script
+`UnderstoryPlanter`). A builder writes a few **rules** and a handful of hand-placed
+**heroes** instead of hundreds of props. It covers a rectangle (`area`, centred on
+the node and turned with it), is seeded (`seed_value`: same seed, same wood), and
+builds on the scene's first idle frame so it can see the trees' shade. After moving
+a path or clearing, call `rebuild()`.
+
+A rule is a dictionary:
+
+| Key | Meaning | Default |
+|---|---|---|
+| `model` | the model's path, written out in full (so the build finds it) | required |
+| `stand_in` | plain shape drawn when the art is missing (`standin_shrub`, `standin_rock`, ...) | `standin_shrub` |
+| `density` | pieces per 100 square metres where allowed | `1.0` |
+| `cluster` | `Vector2i` fewest and most pieces in a clump | `(1, 1)` |
+| `radius` | how far a clump spreads from its middle, metres | `1.0` |
+| `height` | `Vector2` shortest and tallest, metres (the model is scaled to it) | `(0.4, 0.8)` |
+| `likes` | `"any"`; `"shade"` (where the canopy map is deep, #655); `"open"` (where it isn't); `"trunks"` (rings 0.8 to 2.6 m round the foot of planted trees) | `"any"` |
+| `solid` | a box collider the player can't walk through (a log, a stump) | `false` |
+
+Heroes: `{"model": ..., "stand_in": ..., "pos": Vector3, "yaw": degrees, "height": metres, "solid": bool}`,
+placed as asked, ignoring the rules' exclusions.
+
+Nothing is put on a `GrassPath`, in a `GrassClearing` or in `exclusions` (an
+`Array[Rect2]`, x and z in the node's space). Pieces are drawn as a few
+`MultiMeshInstance3D`s per model and square (`cell_size`, `draw_distance`) and are
+never saved into the scene. The kit models are recoloured by `IslandModelStore`
+as for the rest of the island, so the red common bush comes out olive; a model
+with no kit treatment is drawn in its own colours. Missing art: the stand-in is
+drawn, never an error (`problems()` lists bad rules, e.g. one with no model).
+
+```
+[node name="Understory" parent="." instance=ExtResource("under")]
+area = Vector2(60, 60)
+rules = [{"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf", "density": 18.0, "cluster": Vector2i(3, 6), "radius": 1.4, "height": Vector2(0.5, 0.9), "likes": "shade"}]
+heroes = [{"model": "res://assets/third_party/quaternius_stylized_nature/glTF/RockPath_Round_Wide.gltf", "pos": Vector3(1.5, 0, 6), "height": 0.5, "solid": true}]
+```
+
+`demo_wood.tscn` has a working example (ferns and bushes in the shade, mushrooms at
+trunk feet, one solid rock).
+
 ## A pressed-grass path and a cleared footprint (#643)
 
 Two nodes shape the near grass (`IslandGrass`) from the island scene. Add them
