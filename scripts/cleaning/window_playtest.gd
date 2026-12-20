@@ -1,12 +1,13 @@
 extends CanvasLayer
 ## Run this scene directly to try the window without touching the player's save.
 const Surface := preload("res://scripts/cleaning/cleaning_surface.gd")
-const Ink: Color = Color("211b19")
+const WashTool := preload("res://scripts/cleaning/wash_tool.gd")
 const Cream: Color = Color("ffebbf")
 const Gold: Color = Color("f6bf69")
 const FONT: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
-const TOOLS: Array[String] = ["Sponge", "Soap", "Rinse", "Cloth"]
+const TOOLS: Array[String] = ["Sponge", "Soap", "Water jug", "Cloth"]
 var surface: Surface
+var prop: WashTool
 var pane: PortalWindow
 var camera: Camera3D
 var texture: ImageTexture
@@ -75,6 +76,8 @@ func _start() -> void:
 	camera.position.z = 1.6
 	camera.fov = 66
 	camera.make_current()
+	prop = WashTool.new()
+	camera.add_child(prop)
 	create_tween().set_trans(Tween.TRANS_SINE).tween_property(camera, "fov", 52.0, 0.8)
 	for hud: Node in world.find_children("*", "CanvasLayer", true, false):
 		(hud as CanvasLayer).hide()
@@ -123,7 +126,7 @@ func _reset() -> void:
 
 func _select(index: int) -> void:
 	tool = wrapi(index, 0, 4) as Surface.Tool
-	surface.refresh()
+	surface.lift()
 	hold = 0.0
 
 
@@ -161,9 +164,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	surface.refresh()
+	if tool == Surface.Tool.SOAP or not active or surface.complete:
+		return
+	surface.refresh(tool)
+	prop.dipping = 0.42
 	dip.play()
-	message = "Wrung out" if tool == Surface.Tool.CLOTH else "Freshly dipped"
+	message = ["Sponge rinsed", "", "Jug refilled", "Cloth wrung out"][tool]
 	hold = 1.1
 
 
@@ -192,7 +198,10 @@ func _process(delta: float) -> void:
 		surface.stroke((cursor - bounds.position) / bounds.size, tool, pressure)
 		if before != surface.revision:
 			texture.update(surface.mask)
-			if not rubbing.playing:
+			if tool == Surface.Tool.RINSE:
+				if not dip.playing:
+					dip.play()
+			elif not rubbing.playing:
 				rubbing.pitch_scale = randf_range(0.87, 1.16)
 				rubbing.play()
 	else:
@@ -202,6 +211,16 @@ func _process(delta: float) -> void:
 		check_time = 0.3
 		if surface.finish_if_clean():
 			texture.update(surface.mask)
+	prop.visible = active and not surface.complete
+	var contact: Vector2 = (cursor - bounds.position) / bounds.size
+	var shadow: float = 0.46 if pressed else 0.22
+	if not prop.visible or tool == Surface.Tool.RINSE:
+		shadow = 0.0
+	(pane.material_override as ShaderMaterial).set_shader_parameter(
+			"contact", Vector3(contact.x, contact.y, shadow))
+	if prop.visible:
+		prop.follow(camera, cursor, tool, surface.used[tool], pressure if pressed else 0.0,
+				bounds.size.y * Surface.RADIUS / Surface.SIDE, delta)
 	canvas.queue_redraw()
 
 
@@ -212,13 +231,13 @@ func _label(pos: Vector2, words: String, size: int, color: Color = Cream) -> voi
 func _paint() -> void:
 	var centre: Vector2 = canvas.size * 0.5
 	var left: float = centre.x - 224
-	var y: float = centre.y - 79
+	var y: float = centre.y - 98
 	var dark: Color = Color("1e1714e8")
 	if not active or surface.complete:
 		canvas.draw_rect(Rect2(centre.x - 111, canvas.size.y - 30, 222, 24), dark)
 		_label(Vector2(centre.x - 99, canvas.size.y - 14), ("Clear as day     ·     Y / R to replay" if surface.complete else "Taking a break     ·     A / Enter to return"), 11)
 		return
-	canvas.draw_rect(Rect2(left, y, 114, 159), dark)
+	canvas.draw_rect(Rect2(left, y, 114, 196), dark)
 	canvas.draw_line(Vector2(left+6,y+25), Vector2(left+108,y+25), Gold, 0.6)
 	_label(Vector2(left+9,y+18), "Nell’s window", 15, Gold)
 	for i: int in 4:
@@ -226,9 +245,32 @@ func _paint() -> void:
 		if i == tool:
 			canvas.draw_rect(Rect2(left+5,h-13,104,17), Color("765239"))
 		_label(Vector2(left+11,h), "%d    %s" % [i+1,TOOLS[i]], 12)
-	_label(Vector2(left+9,y+118), "RT   Wash" if pad else "Hold left to wash", 10)
-	_label(Vector2(left+9,y+133), "LT   Rinse tool" if pad else "Right click to rinse", 10)
-	_label(Vector2(left+9,y+148), "LB / RB   Tools" if pad else "Wheel   ·   Tools", 10)
+	var amount: float = surface.used[tool]
+	var state_name: String = ["None", "Ready", "Full", "Dry"][tool]
+	if amount > 0.08:
+		state_name = ["Building up", "", "In use", "Damp"][tool]
+	if amount > 0.8:
+		state_name = ["High", "", "Low", "Soaked"][tool]
+	if amount >= 1.0:
+		state_name = ["Full", "", "Empty", "Soaked"][tool]
+	canvas.draw_line(Vector2(left+6,y+107), Vector2(left+108,y+107), Gold, 0.6)
+	var gauge: String = ["Salt", "Soap", "Water", "Moisture"][tool]
+	_label(Vector2(left+9,y+122), gauge + "  ·  " + state_name, 10, Gold)
+	if tool != Surface.Tool.SOAP:
+		canvas.draw_rect(Rect2(left+9,y+128,96,3), Color("634e40"))
+		var fill: float = 1.0 - amount if tool == Surface.Tool.RINSE else amount
+		canvas.draw_rect(Rect2(left+9,y+128,96*fill,3), Gold if tool == Surface.Tool.SPONGE else Color("83c7d5"))
+	var action: String = ["Rinse sponge", "", "Refill jug", "Wring cloth"][tool]
+	var verb: String = ["Wipe", "Lather", "Pour", "Dry"][tool]
+	_label(Vector2(left+9,y+148), ("RT   " if pad else "Hold left   ") + verb, 10)
+	if not action.is_empty():
+		_label(Vector2(left+9,y+164), ("LT   " if pad else "Right   ") + action, 10)
+	_label(Vector2(left+9,y+181), "LB / RB   Tools" if pad else "Wheel   ·   Tools", 10)
+	if pressed and tool == Surface.Tool.RINSE and amount < 1.0:
+		for i: int in 9:
+			var t: float = fposmod(Time.get_ticks_msec() * 0.003 + i * 0.37, 1.0)
+			var offset: Vector2 = Vector2(-t * (3 + i), 13 * t * t - t * (i % 4) * 4)
+			canvas.draw_circle(cursor + offset, 1.45 - t, Color(0.75, 0.94, 1, 1.0 - t))
 	var hint: String = "Wet   ·   Soap   ·   Scrub with sponge   ·   Rinse   ·   Dry"
 	if _bounds().has_point(cursor):
 		var uv: Vector2 = (cursor - _bounds().position) / _bounds().size
@@ -238,17 +280,13 @@ func _paint() -> void:
 		elif state.b > 0.2 and state.r > 0.12:
 			hint = "Scrub the suds with the sponge"
 		elif state.b > 0.2:
-			hint = "Rinse away the suds"
+			hint = "Use the jug to rinse away suds"
 		elif state.r < 0.1 and state.g > 0.15:
 			hint = "Dry with the cloth"
 		elif state.r > 0.2 and state.g > 0.35:
 			hint = "Lather with soap"
 	if hold > 0: hint = message
-	if surface.load_amount > 0.8: hint = "Rinse your tool" if tool != Surface.Tool.CLOTH else "Wring out the cloth"
+	if amount > 0.8: hint = action + ("   ·   LT" if pad else "   ·   Right click")
 	var width: float = FONT.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 	canvas.draw_rect(Rect2(centre.x - width/2 - 9, canvas.size.y-23,width+18,19),dark)
 	_label(Vector2(centre.x-width/2,canvas.size.y-10),hint,11)
-	var radius: float = _bounds().size.y * Surface.RADIUS / Surface.SIDE
-	canvas.draw_arc(cursor,radius,0,TAU,48,Ink,1.5,true)
-	canvas.draw_arc(cursor,radius,0,TAU,48,Gold if pressed else Cream,0.75,true)
-	canvas.draw_circle(cursor,1.1,Cream)

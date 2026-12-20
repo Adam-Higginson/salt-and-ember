@@ -4,7 +4,8 @@ enum Tool { SPONGE, SOAP, RINSE, CLOTH }
 const SIDE: int = 192
 const RADIUS: float = 15.0
 var mask: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
-var load_amount: float = 0.0
+## Salt in the sponge, water poured from the jug, water absorbed by linen.
+var used: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var complete: bool = false
 var revision: int = 0
 var _previous: Vector2 = Vector2.INF
@@ -18,9 +19,9 @@ func lift() -> void:
 	_previous = Vector2.INF
 
 
-func refresh() -> void:
+func refresh(tool: Tool) -> void:
 	lift()
-	load_amount = 0.0
+	used[tool] = 0.0
 
 
 func stroke(uv: Vector2, tool: Tool, pressure: float = 1.0) -> void:
@@ -37,10 +38,11 @@ func stroke(uv: Vector2, tool: Tool, pressure: float = 1.0) -> void:
 
 
 func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
-	if load_amount >= 1.0:
+	if used[tool] >= 1.0:
 		return
 	revision += 1
-	var strength: float = pressure * (1.0 - load_amount)
+	var strength: float = pressure * (1.0 - 0.35 * used[tool])
+	var transferred: float = 0.0
 	for y: int in range(maxi(0, int(point.y - RADIUS)), mini(SIDE, ceili(point.y + RADIUS))):
 		for x: int in range(maxi(0, int(point.x - RADIUS)), mini(SIDE, ceili(point.x + RADIUS))):
 			var d: float = Vector2(x, y).distance_to(point) / RADIUS
@@ -50,6 +52,7 @@ func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
 				continue
 			var amount: float = strength * (1.0 - smoothstep(0.46, 1.0, d))
 			var c: Color = mask.get_pixel(x, y)
+			var before: Color = c
 			match tool:
 				Tool.SPONGE:
 					c.g += amount * 0.5
@@ -61,9 +64,16 @@ func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
 					c.b -= amount * 0.45
 				Tool.CLOTH:
 					c.g -= amount * 0.46 * (1.0 - c.b)
-			mask.set_pixel(x, y, c.clamp())
-	if tool != Tool.SOAP:
-		load_amount = minf(1.0, load_amount + 0.0014 * pressure)
+			c = c.clamp()
+			mask.set_pixel(x, y, c)
+			if tool == Tool.SPONGE:
+				transferred += before.r - c.r
+			elif tool == Tool.CLOTH:
+				transferred += before.g - c.g
+	if tool == Tool.RINSE:
+		used[tool] = minf(1.0, used[tool] + 0.0014 * pressure)
+	else:
+		used[tool] = minf(1.0, used[tool] + transferred / (SIDE * SIDE * 0.62))
 
 
 ## Ignore woodwork and tolerate small smears. Check each pane independently.
