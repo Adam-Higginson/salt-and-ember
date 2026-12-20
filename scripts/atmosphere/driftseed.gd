@@ -1,0 +1,145 @@
+class_name Driftseed
+extends Node3D
+## A shy cone at the edge of a woodland path. Its nest and lookout are
+## authored on the same bank, so its escape never crosses the walking line.
+
+const SHELL: Mesh = preload("res://assets/placeholder/shrine_wood/driftseed.res")
+const WING: Mesh = preload("res://assets/placeholder/shrine_wood/seed_wing.res")
+const LEAF: Mesh = preload("res://assets/placeholder/shrine_wood/copper_leaf.res")
+const WAKE: float = 8.25
+const STARTLE: float = 2.75
+const APPROACH: float = 1.65
+const RESET: float = 11.0
+const STILL_TIME: float = 2.4
+
+## Local offset along the ground. The node itself is the lookout.
+@export var shelter: Vector3 = Vector3(2.0, 0.0, 0.0)
+@export var carries_leaf: bool = false
+## Extra seconds of caution before venturing back.
+@export_range(0.0, 2.0) var phase: float = 0.0
+
+var _ground: Terrain3D
+var _player: Node3D
+var _body: MeshInstance3D
+var _wings: Array[MeshInstance3D] = []
+var _leaf: MeshInstance3D
+var _time: float = 0.0
+var _alert: float = 0.0
+var _retreat: float = 0.0
+var _shy: bool = false
+var _quiet: float = 0.0
+var _last_visitor: Vector3
+var _yaw: float = PI
+var _landed: bool = false
+
+
+func _ready() -> void:
+	_ground = GroundSnap.terrain_in(get_tree())
+	_body = _part(SHELL, self)
+	for side: int in [-1, 1]:
+		var wing: MeshInstance3D = _part(WING, _body)
+		wing.position = Vector3(0.034 * side, 0.28, -0.015)
+		_wings.append(wing)
+	if carries_leaf:
+		_leaf = _part(LEAF, self)
+	visible = false
+
+
+func _process(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or camera.global_position.distance_to(global_position) > 24.0:
+		visible = false
+		return
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	if not is_instance_valid(_player) or not _player.is_visible_in_tree():
+		visible = false
+		return
+	if not visible:
+		visible = true
+		_quiet = 0.0
+	_time += delta
+	var visitor: Vector3 = _player.global_position
+	var distance: float = visitor.distance_to(global_position)
+	if visitor.distance_to(_last_visitor) > 0.10:
+		_last_visitor = visitor
+		_quiet = 0.0
+	else:
+		_quiet += delta
+	_shy = should_hide(_shy, distance, _quiet, phase)
+	var waking: bool = distance < WAKE or (_alert > 0.0 and (not _landed or distance < RESET))
+	_alert = move_toward(_alert, 1.0 if waking else 0.0, delta * 0.52)
+	if _alert >= 0.49:
+		_landed = true
+	if _shy and _retreat >= 1.0:
+		return
+	var previous: float = _retreat
+	_retreat = move_toward(_retreat, 1.0 if _shy else 0.0, delta * (1.38 if _shy else 0.52))
+	_pose(delta, visitor, previous)
+
+
+## A moving visitor sends them under cover. They venture back for someone
+## waiting quietly, provided that person is not standing on the lookout.
+static func should_hide(hiding: bool, distance: float, quiet: float, delay: float) -> bool:
+	if distance > RESET:
+		return false
+	if distance < APPROACH:
+		return true
+	if quiet > STILL_TIME + delay:
+		return false
+	return hiding or distance < STARTLE + delay * 0.55
+
+
+func _part(mesh: Mesh, parent: Node3D) -> MeshInstance3D:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.mesh = mesh
+	part.layers = 2
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(part)
+	return part
+
+
+func _pose(delta: float, visitor: Vector3, previous: float) -> void:
+	var uncover: float = smoothstep(0.57, 0.91, _alert)
+	var dash: float = smoothstep(0.0, 1.0, _retreat)
+	var hop: float = absf(sin(PI * _retreat * 3.0))
+	var lift: float = 0.145 * hop
+	var offset: Vector3 = shelter * dash
+	offset.z += 0.14 * sin(_retreat * TAU)
+	var at: Vector3 = to_global(offset)
+	if is_instance_valid(_ground):
+		at.y = GroundSnap.height_or_sea(_ground, at.x, at.z)
+	var facing: Vector3 = visitor - at
+	if not is_equal_approx(_retreat, previous):
+		facing = global_basis * shelter * signf(_retreat - previous)
+	_yaw = lerp_angle(_yaw, atan2(facing.x, facing.z), 1.0 - exp(-delta * 11.0))
+	var beat: float = sin(_time * 3.0 + phase * 7.0)
+	var out: float = 1.0 - smoothstep(0.74, 1.0, _retreat)
+	var size: float = (1.12 if carries_leaf else 0.94) * out
+	_body.visible = size > 0.01
+	_body.global_position = at + Vector3.UP * lift
+	_body.global_rotation = Vector3(-0.2 * hop, _yaw, 0.075 * beat)
+	var stretch: float = 0.96 + 0.04 * beat + hop * 0.1
+	if carries_leaf:
+		stretch *= lerpf(0.14, 1.0, uncover)
+		_body.visible = _body.visible and (_landed or _alert >= 0.47)
+	_body.scale = Vector3(1.0, stretch, 1.0) * maxf(size, 0.01)
+	for i: int in 2:
+		var side: float = -1.0 if i == 0 else 1.0
+		var spread: float = lerpf(1.4, 0.54, uncover) + 0.13 * beat
+		_wings[i].rotation = Vector3(-0.34 - hop * 0.9, 0.0, -side * spread)
+	if carries_leaf:
+		_carry(at, lift, size, uncover, beat, hop)
+
+
+func _carry(at: Vector3, lift: float, size: float, uncover: float, beat: float, hop: float) -> void:
+	# The first time through, a leaf falls, rests and then walks away.
+	# Later visits find the same leaf. Never fly it back up the tree.
+	var drop: float = 0.0 if _landed else 1.0 - smoothstep(0.0, 0.49, _alert)
+	var flutter: Vector3 = Vector3(sin(drop * TAU), drop * 2.5, 0.4 * sin(drop * PI))
+	_leaf.visible = size > 0.01 and drop < 1.0
+	_leaf.global_position = at + flutter + Vector3.UP * (lift + size * lerpf(0.08, 0.43, uncover))
+	_leaf.global_rotation = Vector3(0.21 * uncover, -0.9 + 0.18 * beat + drop * 4.0,
+			(0.18 * beat + 0.24 * hop) * uncover + 0.73 * sin(drop * TAU))
+	var reveal: float = 1.0 - smoothstep(0.84, 1.0, drop)
+	_leaf.scale = Vector3(1.28, 1.0, 1.0) * maxf(0.01, 0.6 * size * reveal)
