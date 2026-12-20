@@ -9,6 +9,14 @@ extends MultiMeshInstance3D
 ##
 ## Where there is island terrain they hang over the ground (the band is metres
 ## above it); without terrain the band is above this node.
+##
+## A rhythm can be asked of them (#644), all off by default so an existing
+## swarm doesn't change: loose [member group_size] groups, each firefly on its
+## own [member blink_cycle], a [member rising] share that drift up into the
+## canopy and fade as they go, a [member halo_sharpness] that tightens each glow
+## to a small core, and a [member thicken] that gathers them towards +X (so
+## "sparse in the meadow, thick by the clearing" is one swarm turned to face
+## the clearing, or several swarms). Still one MultiMesh, no lights.
 
 ## How many fireflies.
 @export_range(0, 400) var count: int = 40:
@@ -26,6 +34,45 @@ extends MultiMeshInstance3D
 	set(value):
 		height_band = value
 		_scatter()
+## The fewest and most fireflies in a group: (1, 1) leaves each on its own, as
+## ever. Members stay within [member group_radius] of their group's middle, and
+## [member count] is still the total.
+@export var group_size: Vector2i = Vector2i(1, 1):
+	set(value):
+		group_size = value
+		_scatter()
+## How far from its group's middle a member can rest, in metres.
+@export_range(0.1, 10.0, 0.05, "or_greater") var group_radius: float = 1.2:
+	set(value):
+		group_radius = value
+		_scatter()
+## The shortest and longest time, in seconds, of one blink: each firefly has its
+## own, so they never beat together. (0, 0) keeps the old single slow pulse.
+@export var blink_cycle: Vector2 = Vector2.ZERO:
+	set(value):
+		blink_cycle = value
+		_scatter()
+## The share of them, 0 to 1, that now and then drift up into the canopy.
+@export_range(0.0, 1.0, 0.01) var rising: float = 0.0:
+	set(value):
+		rising = value
+		_scatter()
+## How high a riser climbs, in metres, and how many seconds the climb takes.
+@export var rise_height: float = 6.0
+@export_range(2.0, 60.0, 0.5, "or_greater") var rise_time: float = 16.0
+## 0 is the soft round glow; towards 1 each is a small bright core with a
+## much tighter halo.
+@export_range(0.0, 1.0, 0.01) var halo_sharpness: float = 0.0:
+	set(value):
+		halo_sharpness = value
+		if multimesh != null:
+			multimesh.mesh = GlowMote.quad(glow_size, halo_sharpness)
+## 0 spreads them evenly over the area; towards 1 they gather on the +X side,
+## the way the clearing lies.
+@export_range(0.0, 1.0, 0.01) var thicken: float = 0.0:
+	set(value):
+		thicken = value
+		_scatter()
 ## Their colour. Its brightness is multiplied by each one's blink.
 @export var color: Color = Color(1.0, 0.82, 0.4, 1.0)
 ## How big each glow is, in metres.
@@ -33,7 +80,7 @@ extends MultiMeshInstance3D
 	set(value):
 		glow_size = value
 		if multimesh != null:
-			multimesh.mesh = GlowMote.quad(glow_size)
+			multimesh.mesh = GlowMote.quad(glow_size, halo_sharpness)
 ## How far each one wanders from its spot, in metres.
 @export_range(0.0, 3.0, 0.05) var wander: float = 0.7
 ## 1: glowing, 0: gone. Lower it as the evening goes.
@@ -56,6 +103,9 @@ extends MultiMeshInstance3D
 var anchors: PackedVector3Array = PackedVector3Array()
 
 var _phases: PackedFloat32Array = PackedFloat32Array()
+## How fast each one blinks (radians a second), and 1 for the ones that rise.
+var _rates: PackedFloat32Array = PackedFloat32Array()
+var _risers: PackedByteArray = PackedByteArray()
 var _time: float = 0.0
 var _ground_followed: bool = false
 var _scatter_queued: bool = false
@@ -67,7 +117,7 @@ func _ready() -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
-	multimesh.mesh = GlowMote.quad(glow_size)
+	multimesh.mesh = GlowMote.quad(glow_size, halo_sharpness)
 	_scatter()
 
 
@@ -90,15 +140,27 @@ func _process(delta: float) -> void:
 ## its resting spot, in this node's own space.
 func position_at(index: int, time: float) -> Vector3:
 	var phase: float = _phases[index]
-	return anchors[index] + wander * Vector3(
+	var spot: Vector3 = anchors[index] + wander * Vector3(
 			sin(time * 0.31 + phase), 0.35 * sin(time * 0.43 + phase * 2.0),
 			cos(time * 0.27 + phase))
+	if _risers[index] == 1:
+		spot.y += rise_height * ease(_climb(index, time), 0.6)
+	return spot
 
 
 ## How bright firefly [param index] is at [param time], 0 to 1.
 func glow_at(index: int, time: float) -> float:
-	var blink: float = 0.5 + 0.5 * sin(time * 0.9 + _phases[index] * 3.0)
-	return dusk * (0.2 + 0.8 * blink * blink)
+	var blink: float = 0.5 + 0.5 * sin(time * _rates[index] + _phases[index] * 3.0)
+	var glow: float = dusk * (0.2 + 0.8 * blink * blink)
+	if _risers[index] == 1:
+		# A riser fades in at the bottom of its climb and out at the top.
+		glow *= sin(_climb(index, time) * PI)
+	return glow
+
+
+## How far through its climb a riser is, 0 to 1 (the climb repeats).
+func _climb(index: int, time: float) -> float:
+	return fposmod(time / rise_time + _phases[index] / TAU, 1.0)
 
 
 func _scatter_later() -> void:
@@ -121,12 +183,35 @@ func _scatter() -> void:
 	rng.seed = seed_value
 	anchors = PackedVector3Array()
 	_phases = PackedFloat32Array()
+	_rates = PackedFloat32Array()
+	_risers = PackedByteArray()
+	# The rhythm's own draws, apart from the swarm's, so turning it off leaves
+	# an old swarm exactly where it was.
+	var extra: RandomNumberGenerator = RandomNumberGenerator.new()
+	extra.seed = seed_value + 7919
+	var grouped: bool = group_size.y > 1
+	var left_in_group: int = 0
+	var middle: Vector3 = Vector3.ZERO
 	var low: float = minf(height_band.x, height_band.y)
 	var high: float = maxf(height_band.x, height_band.y)
 	for i: int in count:
 		var flat: Vector3 = Vector3(rng.randf_range(-0.5, 0.5) * area.x, 0.0,
 				rng.randf_range(-0.5, 0.5) * area.y)
 		var height: float = rng.randf_range(low, high)
+		if thicken > 0.0:
+			# Towards +X: the same draw, bent so more of them land that side.
+			var across: float = pow(flat.x / area.x + 0.5, 1.0 / (1.0 + 3.0 * thicken))
+			flat.x = (across - 0.5) * area.x
+		if grouped:
+			if left_in_group <= 0:
+				left_in_group = extra.randi_range(maxi(group_size.x, 1), group_size.y)
+				middle = flat
+			else:
+				var turn: float = extra.randf() * TAU
+				var out: float = sqrt(extra.randf()) * group_radius
+				flat = middle + Vector3(cos(turn) * out, 0.0, sin(turn) * out)
+				height = clampf(height, low, high)
+			left_in_group -= 1
 		if terrain != null:
 			var world: Vector3 = global_transform * flat
 			var ground: float = GroundSnap.height_or_sea(terrain, world.x, world.z)
@@ -135,6 +220,13 @@ func _scatter() -> void:
 			flat.y = height
 		anchors.append(flat)
 		_phases.append(rng.randf() * TAU)
+		var fast: float = 0.9
+		if blink_cycle.y > 0.0:
+			var cycle: float = extra.randf_range(maxf(minf(blink_cycle.x, blink_cycle.y), 0.2),
+					maxf(blink_cycle.x, blink_cycle.y))
+			fast = TAU / cycle
+		_rates.append(fast)
+		_risers.append(1 if rising > 0.0 and extra.randf() < rising else 0)
 	multimesh.instance_count = anchors.size()
 	_place()
 

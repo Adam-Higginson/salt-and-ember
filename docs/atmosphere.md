@@ -63,6 +63,23 @@ Where the island has terrain (a `Terrain3D` in group `ground`) the band is metre
 | `seed_value` | same seed, same swarm | `631` |
 | `follow_ground` | hang over terrain where there is some | `true` |
 
+**Rhythm (#644)** - all off by default, so an existing swarm is unchanged. Still one
+MultiMesh and no lights.
+
+| Property | What it does | Default |
+|---|---|---|
+| `group_size` | `Vector2i` fewest and most in a loose group (3 to 7 reads right); `(1, 1)` leaves each alone | `(1, 1)` |
+| `group_radius` | how far from its group's middle a member rests, metres | `1.2` |
+| `blink_cycle` | `Vector2` shortest and longest blink in seconds (2 to 5); each firefly gets its own, so they never beat together. `(0, 0)` keeps the old slow pulse | `(0, 0)` |
+| `rising` | share (0 to 1) that now and then drift up into the canopy, fading in and out as they climb | `0.0` |
+| `rise_height`, `rise_time` | how high a riser climbs (metres) and how long it takes (seconds) | `6.0`, `16.0` |
+| `halo_sharpness` | 0 is the soft round glow; towards 1, a small bright core with a tight halo | `0.0` |
+| `thicken` | 0 spreads evenly; towards 1 they gather on the swarm's +X side (turn the node so +X faces the clearing, or place several swarms) | `0.0` |
+
+For small yellow-green cores in loose groups: `color = Color(0.75, 0.95, 0.3, 1)`,
+`glow_size = 0.12`, `halo_sharpness = 0.8`, `group_size = Vector2i(3, 7)`,
+`blink_cycle = Vector2(2, 5)`, `rising = 0.15`, `height_band = Vector2(0.25, 1.2)`.
+
 ```
 [node name="Fireflies" parent="." instance=ExtResource("flies")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -14)
