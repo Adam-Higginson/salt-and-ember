@@ -152,6 +152,7 @@ func _run() -> void:
 	print("TOUR under the cover for %.0f ms" % ((Time.get_ticks_usec() - covered) / 1000.0))
 	_script_cost.clear()
 	_script_worst.clear()
+	_frame_cost.clear()
 	var ticks_wanted: int = roundi(_value(args, "--seconds", "60").to_float()
 			* Engine.physics_ticks_per_second)
 	var first_ticks: int = roundi(FIRST_SECONDS * Engine.physics_ticks_per_second)
