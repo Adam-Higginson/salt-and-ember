@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Run this scene directly to try the window without touching the player's save.
+## Standalone cottage cleaning preview. The floor overrides surface and view setup.
 const Kit := preload("res://scripts/cleaning/cleaning_kit.gd")
 const Surface := preload("res://scripts/cleaning/cleaning_surface.gd")
 const WashTool := preload("res://scripts/cleaning/wash_tool.gd")
@@ -14,7 +14,9 @@ var drag_start: float = 0.0
 var dragging: bool = false
 var surface: Surface
 var prop: WashTool
-var pane: PortalWindow
+var pane: MeshInstance3D
+var brush: bool = false
+var bristle_sound: AudioStreamWAV
 var camera: Camera3D
 var texture: ImageTexture
 var canvas: Control
@@ -80,10 +82,8 @@ func _start() -> void:
 	player.global_position = kitchen.to_global(Vector3(-0.68, 0, -1.75))
 	player.controls_enabled = false
 	player.hide()
-	pane = kitchen.get_node("Window") as PortalWindow
 	camera = Camera3D.new()
-	pane.add_child(camera)
-	camera.position.z = 1.6
+	_setup_view(kitchen)
 	camera.fov = 66
 	camera.make_current()
 	pail = Pail.new()
@@ -91,7 +91,6 @@ func _start() -> void:
 	pouring = AudioStreamPlayer.new()
 	add_child(pouring)
 	pouring.stream = preload("res://assets/audio/water/brass_tap.ogg")
-	prop = WashTool.new()
 	camera.add_child(prop)
 	create_tween().set_trans(Tween.TRANS_SINE).tween_property(camera, "fov", 52.0, 0.8)
 	for hud: Node in world.find_children("*", "CanvasLayer", true, false):
@@ -109,6 +108,8 @@ func _start() -> void:
 	add_child(rubbing)
 	rubbing.stream = preload("res://assets/audio/combat/cloth1.ogg")
 	rubbing.volume_db = -17
+	if brush:
+		bristle_sound = _bristle_sound()
 	squeak = AudioStreamPlayer.new()
 	add_child(squeak)
 	squeak.stream = _glass_sound()
@@ -122,7 +123,34 @@ func _start() -> void:
 	for id: int in Input.get_connected_joypads():
 		_connection(id,true)
 		print("PAD ",id, " ", Input.get_joy_name(id))
-	print("WINDOW READY ", pane.global_position)
+	print("FLOOR READY " if brush else "WINDOW READY ", pane.global_position)
+
+
+func _setup_view(kitchen: Node3D) -> void:
+	pane = kitchen.get_node("Window") as PortalWindow
+	pane.add_child(camera)
+	camera.position.z = 1.6
+	prop = WashTool.new()
+
+
+func _bristle_sound() -> AudioStreamWAV:
+	var sound: AudioStreamWAV = AudioStreamWAV.new()
+	sound.format = AudioStreamWAV.FORMAT_16_BITS
+	sound.mix_rate = 22050
+	var samples: PackedByteArray = PackedByteArray()
+	samples.resize(8200)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 696
+	var low: float = 0.
+	var high: float = 0.
+	for i: int in 4100:
+		var noise: float = rng.randf_range(-1.,1.)
+		low = lerpf(low,noise,.08)
+		high = lerpf(high,noise,.55)
+		var envelope: float = sin(PI*i/4100.) * (.8 + .2*sin(.035*i))
+		samples.encode_s16(i*2,int((high-low)*envelope*25000.))
+	sound.data = samples
+	return sound
 
 
 func _glass_sound() -> AudioStreamWAV:
@@ -152,8 +180,7 @@ func _connection(id: int, connected: bool) -> void:
 
 
 func _reset() -> void:
-	surface = Surface.new(Vector2i(192,192), 15., [Rect2i(0,0,96,96), Rect2i(96,0,96,96),
-			Rect2i(0,96,96,96), Rect2i(96,96,96,96)], 9)
+	_reset_surface()
 	release_tool = false
 	opened = false
 	dragging = false
@@ -167,6 +194,12 @@ func _reset() -> void:
 	pail.flow = 0.0
 	pail.bloom = 0.0
 	hold = 9.0
+	_select(0)
+
+
+func _reset_surface() -> void:
+	surface = Surface.new(Vector2i(192,192), 15., [Rect2i(0,0,96,96), Rect2i(96,0,96,96),
+			Rect2i(0,96,96,96), Rect2i(96,96,96,96)], 9)
 	# A ship traced through the salt in the upper right pane.
 	var lines: Array[PackedVector2Array] = [
 		PackedVector2Array([Vector2(116,58),Vector2(128,70),Vector2(159,69),Vector2(170,56),Vector2(116,58)]),
@@ -184,7 +217,6 @@ func _reset() -> void:
 	var glass: ShaderMaterial = pane.material_override as ShaderMaterial
 	glass.set_shader_parameter("wash_map", texture)
 	glass.set_shader_parameter("washing", true)
-	_select(0)
 
 
 func _select(index: int) -> void:
@@ -269,7 +301,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _bounds() -> Rect2:
-	var half: Vector2 = pane.size * 0.5
+	var half: Vector2 = (pane as PortalWindow).size * 0.5
 	var top: Vector2 = camera.unproject_position(pane.to_global(Vector3(-half.x, half.y, 0)))
 	return Rect2(top, canvas.size - top * 2.0)
 
@@ -308,11 +340,13 @@ func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 		surface.stroke((cursor - bounds.position) / bounds.size, tool, pressure)
 		if before != surface.revision:
 			texture.update(surface.mask)
-			if surface.kit.used[1] > moisture and not squeak.playing:
+			if not brush and surface.kit.used[1] > moisture and not squeak.playing:
 				squeak.pitch_scale = randf_range(.82,1.12)
 				squeak.play()
 			if not rubbing.playing:
 				rubbing.pitch_scale = randf_range(0.87, 1.16)
+				if brush:
+					rubbing.stream = bristle_sound if tool == 0 else preload("res://assets/audio/combat/cloth1.ogg")
 				rubbing.play()
 	else:
 		surface.lift()
@@ -375,8 +409,12 @@ func _work_bucket(delta: float, pressure: float) -> void:
 			dip.play()
 	prop.follow(camera, centre + Vector2(-14, -89 + 23 * prop.press), tool, surface.kit.used[tool],
 			pressure, 29.0, delta)
-	prop.scale.x *= 1.0 - .43 * prop.press
-	prop.scale.y *= 1.0 - .16 * prop.press
+	if brush:
+		prop.position.y -= .037 * prop.press
+		prop.rotation.z += .22 * sin(Time.get_ticks_msec()*.026) * prop.press
+	else:
+		prop.scale.x *= 1.0 - .43 * prop.press
+		prop.scale.y *= 1.0 - .16 * prop.press
 
 
 func _paint() -> void:
@@ -415,7 +453,7 @@ func _paint() -> void:
 			title = "Rinse the sponge"
 			note = "Squeeze the dirt out."
 			rows = [wash + "   Squeeze", bucket_key + "   Return"]
-			if pressed and prop.visible:
+			if pressed and prop.visible and not brush:
 				_squeeze_water(centre + Vector2(-14,-54), surface.kit.dirt)
 		else:
 			title = "Fresh sponge"
@@ -448,6 +486,15 @@ func _paint() -> void:
 		note = "Scrub the " + position_hint + "." if surface.next_region > 0 else "Scrub off the salt."
 		rows = ["Right stick   Move" if pad else "Mouse   Move", wash + "   Scrub",
 				bucket_key + "   Bucket", change + "   Cloth"]
+	if brush:
+		title = title.replace("sponge","brush").replace("Wash the window","Scrub the floor")
+		title = title.replace("Polish the glass","Wipe the boards").replace("Clear as day","Good as new")
+		note = note.replace("Scrub off the salt.","Wet and scrub the mud.").replace("Back to the glass.","Back to the floor.")
+		note = note.replace("Squeeze the dirt out.","Swish out the mud.")
+		if tool == Kit.Tool.CLOTH and not opened and not surface.complete:
+			note = "Mop up the water."
+		for i: int in rows.size():
+			rows[i] = rows[i].replace("Sponge","Brush").replace("Squeeze","Swish").replace("Polish","Wipe")
 	if release_tool and active and not done and not surface.complete:
 		note = "Release RT first." if pad else "Release left first."
 	var x: float = centre.x - 233.
@@ -473,7 +520,13 @@ func _icons(origin: Vector2, stage: int) -> void:
 		var ink: Color = Color("ffcf80") if stage == i else Color("b8a58b")
 		if stage == i:
 			canvas.draw_rect(Rect2(p-Vector2(19,11),Vector2(38,30)),Color("68432d"))
-		if i == 0:
+		if i == 0 and brush:
+			canvas.draw_rect(Rect2(p-Vector2(10,4),Vector2(20,5)),Color("c27338"))
+			canvas.draw_rect(Rect2(p-Vector2(6,7),Vector2(12,3)),Color("e49a56"))
+			for x: int in range(-8,9,2):
+				var fibre: Color = Cream.lerp(Color("77452a"),surface.kit.used[0])
+				canvas.draw_line(p+Vector2(x,1),p+Vector2(x*1.12,6),fibre,1.5)
+		elif i == 0:
 			var gold: Color = Color("f4b855").lerp(Color("8e5631"),surface.kit.used[0])
 			canvas.draw_circle(p-Vector2(3,0),6,gold)
 			canvas.draw_circle(p+Vector2(3,0),6,gold)
@@ -492,6 +545,8 @@ func _icons(origin: Vector2, stage: int) -> void:
 			canvas.draw_rect(Rect2(p-Vector2(8,5),Vector2(16,11)),linen)
 			canvas.draw_rect(Rect2(p-Vector2(5,5),Vector2(2,11)),Color("af4b31"))
 		var caption: String = ["Wash","Empty" if surface.complete else "Rinse","Polish"][i]
+		if brush:
+			caption = caption.replace("Wash","Scrub").replace("Polish","Wipe")
 		canvas.draw_string(FONT,p+Vector2(-19,16),caption,HORIZONTAL_ALIGNMENT_CENTER,38,9,ink)
 
 

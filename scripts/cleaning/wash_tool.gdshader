@@ -18,12 +18,14 @@ void vertex() {
 		p = sign(p) * pow(abs(p), vec3(curve));
 		if (kind == 0) {
 			p *= 1.0 + .054*sin(p.y*9.0+p.z*4.0)*sin(p.x*7.0) + .03*cos(p.x*19.0+p.y*17.0);
-		} else {
+		} else if (kind == 1) {
 			p.y += .075*sin(4.0*p.x + p.z) - .16*p.x*p.x;
 			p.z += .12*sin(p.x*8.0+p.y*2.0) + .07*sin(15.0*p.x-p.y*3.0);
 		}
-		p.xy *= 1.0 + squeeze * .065;
-		p.z *= 1.0 - squeeze * .25;
+		if (kind != 2) {
+			p.xy *= 1.0 + squeeze * .065;
+			p.z *= 1.0 - squeeze * .25;
+		}
 		VERTEX = p;
 	}
 	local = p;
@@ -47,6 +49,11 @@ void fragment() {
 		col += vec3(.26,.16,.045)*smoothstep(.5,1.,cell.y)*(1.-smoothstep(.9,1.5,length(cell)));
 		float muck = smoothstep(.52,.9,used) * (.66 + .32*hash(floor(grid*1.6)));
 		col = mix(col, vec3(.075,.032,.009)*(1.0-hole), muck) + .14*muck*shine;
+	} else if (kind == 2) {
+		float grain = sin(p.y*28.+sin(p.x*5.)*1.4+p.x*2.);
+		col = vec3(.46,.156,.043)*(.83+.14*grain+.11*hash(floor(p*60.)));
+		col += .14*shine;
+		col *= 1.-.45*used;
 	} else {
 		float stripe = abs(p.x+.67);
 		col = (stripe < .074 || abs(stripe-.16)<.019) ? vec3(.6,.056,.034) : vec3(.94,.78,.56);

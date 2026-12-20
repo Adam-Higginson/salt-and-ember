@@ -15,6 +15,9 @@ var _previous: Vector2 = Vector2.INF
 var _regions: Array[Rect2i] = []
 var _inset: int
 var _area: float = 0.0
+var soil_load: float
+var soil_limit: float = .075
+var moisture_limit: float = .075
 
 
 ## Regions are separate brush boundaries in mask pixels. Inset excludes covered
@@ -34,6 +37,7 @@ func _init(size: Vector2i = Vector2i(192, 192), brush_radius: float = 15.,
 	for region: Rect2i in _regions:
 		assert(bounds.encloses(region) and region.grow(-inset).has_area())
 		_area += region.get_area()
+	soil_load = _area
 
 
 func lift() -> void:
@@ -96,20 +100,25 @@ func _dab(point: Vector2, held: Kit.Tool, pressure: float) -> void:
 				c.g += amount * .32
 				c.b -= amount * .5
 			elif held == Kit.Tool.SPONGE:
-				amount *= cleaning
-				c.g += amount * 0.55
-				c.b += amount * 0.36
-				c.r = maxf(0., c.r - amount * (0.27 + 0.12 * before.g))
-				# Quantising to RGBA8 can otherwise leave a tint on clean glass.
-				c.a = 1.0 if c.r < 1.0 / 255.0 else minf(1., c.a + before.r - c.r)
+				c = _scrub(before, amount * cleaning)
 				transferred += before.r - c.r
 			else:
 				c.g = maxf(0.0, c.g - amount * 0.48)
 				c.b -= amount * 0.48
 				transferred += before.g - c.g
 			mask.set_pixel(x, y, c.clamp())
-	var capacity: float = Kit.CAPACITY if held == Kit.Tool.SPONGE else 1.0
-	kit.used[held] = clampf(kit.used[held] + transferred / (_area * capacity), 0.0, 1.0)
+	var capacity: float = soil_load * Kit.CAPACITY if held == Kit.Tool.SPONGE else _area
+	kit.used[held] = clampf(kit.used[held] + transferred / capacity, 0.0, 1.0)
+
+
+func _scrub(before: Color, amount: float) -> Color:
+	var c: Color = before
+	c.g += amount * 0.55
+	c.b += amount * 0.36
+	c.r = maxf(0., c.r - amount * (0.27 + 0.12 * before.g))
+	# Quantising to RGBA8 can otherwise leave a tint on clean glass.
+	c.a = 1.0 if c.r < 1.0 / 255.0 else minf(1., c.a + before.r - c.r)
+	return c
 
 
 ## Each region must meet the tolerance, even when it is a tiny part of the surface.
@@ -130,9 +139,9 @@ func finish_if_clean() -> bool:
 				soil += c.r
 				moisture += maxf(c.g, c.b)
 				samples += 1
-		if soil > samples * .075 and dirty < 0:
+		if soil > samples * soil_limit and dirty < 0:
 			dirty = i
-		if moisture > samples * .075 and wet < 0:
+		if moisture > samples * moisture_limit and wet < 0:
 			wet = i
 	next_region = dirty if dirty >= 0 else wet
 	if dirty < 0 and not washed:
