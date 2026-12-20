@@ -84,6 +84,9 @@ var _player: Player3D = null
 ## Whether it began with a player, who must still be there for it to go on.
 var _expects_player: bool = false
 var _speaker: Crewmate = null
+var _cast: Dictionary[StringName, Node3D] = {}
+var _listeners: Dictionary[CharacterModel, Node3D] = {}
+var _last_voice: Node3D
 var _selected: int = 0
 var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
@@ -658,6 +661,8 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 			player.face_towards(speaker.global_position)
 			speaker.face_towards(player.global_position)
 	started.emit(_tree_id)
+	if not cutscene and is_instance_valid(player) and is_instance_valid(speaker):
+		_gather_listeners(tree, player, speaker)
 	_runner.start(tree, reads, from)
 	return true
 
@@ -672,7 +677,46 @@ func _on_line_shown(line: DialogueStep) -> void:
 	_aside = false
 	if box != null:
 		box.show_line(speaker, line.text)
+	_follow_voice(line.speaker)
 	line_said.emit(speaker)
+
+
+# Ordinary talks borrow the head pose of nearby participants only. Films,
+# directed looks and unrelated bystanders keep their own choreography.
+func _gather_listeners(tree: DialogueTree, player: Player3D, partner_actor: Crewmate) -> void:
+	_cast[&"player"] = player
+	var roles: Array[StringName] = tree.speakers()
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var actor: Crewmate = node as Crewmate
+		if actor == null or actor.person == null or not actor.is_visible_in_tree():
+			continue
+		if actor != partner_actor and (not roles.has(actor.person.id) \
+				or actor.global_position.distance_to(player.global_position) > 6.0 \
+				or absf(actor.global_position.y - player.global_position.y) > 2.0):
+			continue
+		_cast[actor.person.id] = actor
+	for actor: Node3D in _cast.values():
+		for node: Node in actor.find_children("*", "Node3D", true, false):
+			var model: CharacterModel = node as CharacterModel
+			if model != null and not is_instance_valid(model.watch):
+				_listeners[model] = actor
+
+
+func _follow_voice(id: StringName) -> void:
+	var voice: Node3D = _cast[id] if _cast.has(id) else null
+	if not is_instance_valid(voice) or voice == _last_voice:
+		return
+	for model: CharacterModel in _listeners:
+		if not is_instance_valid(model):
+			continue
+		var target: Node3D = voice
+		if _listeners[model] == voice:
+			target = _last_voice if is_instance_valid(_last_voice) else _player
+		if target == _listeners[model] or target == model.watch:
+			continue
+		model.watch = target
+		model.turn_head(0.92, 0.36)
+	_last_voice = voice
 
 
 func _on_choices_shown(choices: Array[DialogueStep]) -> void:
@@ -732,6 +776,13 @@ func _on_finished() -> void:
 	if not _active:
 		return
 	_active = false
+	for model: CharacterModel in _listeners:
+		if is_instance_valid(model) and _cast.values().has(model.watch):
+			model.watch = null
+			model.turn_head(0.0, 0.3)
+	_listeners.clear()
+	_cast.clear()
+	_last_voice = null
 	_holds.clear()
 	var was_skipping: bool = _skipping
 	_skipping = false

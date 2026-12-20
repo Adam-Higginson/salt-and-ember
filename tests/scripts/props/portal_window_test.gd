@@ -16,6 +16,20 @@ func test_window_resolution_follows_the_output_instead_of_the_ui_canvas() -> voi
 	assert_vector(pane.render_size(surface)).is_equal(surface.size / 2)
 
 
+func test_outside_view_clips_to_the_nearest_edge_even_from_the_hall() -> void:
+	var pane: PortalWindow = auto_free(PortalWindow.new())
+	var eye: Camera3D = auto_free(Camera3D.new())
+	add_child(pane)
+	add_child(eye)
+	pane.size = Vector2(2, 1)
+	eye.position.z = 9.0
+	assert_float(pane.pane_near(eye)).is_equal_approx(8.98, 0.001)
+	pane.rotation_degrees.y = 30.0
+	assert_float(pane.pane_near(eye)).is_equal_approx(8.48, 0.001)
+	eye.position.z = 0.1
+	assert_float(pane.pane_near(eye)).is_equal(eye.near)
+
+
 func test_a_partial_obstruction_keeps_the_view_live() -> void:
 	var pane: PortalWindow = PortalWindow.new()
 	auto_free(pane)

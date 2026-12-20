@@ -43,11 +43,11 @@ const ITEM_TURN_DEGREES: float = 90.0
 @export var pop_seconds: float = 0.3
 ## How far above where the hands meet the treasure floats, in metres, and
 ## how far it bobs up and down as it floats, and how fast (bobs a second).
-@export var above_hands: float = 0.12
+@export var above_hands: float = 0.33
 @export var bob_height: float = 0.03
 @export var bob_rate: float = 0.6
 ## How fast the treasure turns while it's held up, in turns a second.
-@export var spin_turns: float = 0.14
+@export var spin_turns: float = 0.22
 ## How far your head turns to look at the camera while you hold the
 ## treasure up: 0 not at all, 1 straight at it.
 @export_range(0.0, 1.0) var look_at_camera: float = 0.85
@@ -65,6 +65,9 @@ const ITEM_TURN_DEGREES: float = 90.0
 var _chest: TreasureChest = null
 ## The treasure being held up, or null.
 var _treasure: Node3D = null
+var _turn: Node3D
+var _upright: Basis
+var _show_time: float
 var _lift: float = 1.0
 var _rise: Tween
 var _sound: AudioStreamPlayer = null
@@ -93,11 +96,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_treasure):
 		return
-	# Keep a keepsake's illustrated face towards the viewer.
-	if is_instance_valid(_chest) and _chest.keepsake != null:
-		_treasure.global_basis = _chest.hold_shot().global_basis.scaled(_treasure.scale)
-	else:
-		_treasure.rotate_y(TAU * spin_turns * delta)
+	# Turn only the prize, keeping the halo behind it. Ease past the front
+	# of each revolution so the face is clear when the pickup text appears.
+	_show_time += delta
+	var phase: float = TAU * spin_turns * _show_time
+	_turn.basis = Basis(Vector3.UP, phase - 0.69 * sin(phase)) * _upright
 	if _lift < 1.0 and is_instance_valid(_chest):
 		var start: Vector3 = _chest.item_spot().global_position
 		var high: Vector3 = start + Vector3.UP * 0.86
@@ -105,7 +108,7 @@ func _process(delta: float) -> void:
 		_treasure.global_position = start.bezier_interpolate(high, over, hands_point(), _lift)
 		return
 	_treasure.global_position = hands_point() \
-			+ Vector3.UP * bob_height * sin(Seeding.seconds() * TAU * bob_rate)
+			+ Vector3.UP * bob_height * sin(maxf(_show_time, 0.0) * TAU * bob_rate)
 
 
 ## Where the treasure floats: [member above_hands] over where your hands
@@ -246,6 +249,14 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 		_treasure.queue_free()
 	_treasure = treasure_node
 	world.add_child(_treasure)
+	_treasure.global_basis = shot.global_basis.orthonormalized()
+	_turn = _treasure.get_node(^"Turn") as Node3D
+	# Cookware uses its full kitchen size. Fit the displayed copy between
+	# the raised hands and the top of the shot, including the handle.
+	var extent: Vector3 = _bounds_of(_turn).size
+	var span: float = maxf(extent.y, Vector2(extent.x, extent.z).length())
+	_upright = _turn.basis.scaled(Vector3.ONE * (0.46 / maxf(0.46, span)))
+	_show_time = -rise_seconds - (0.65 if _chest != null else 0.0)
 	_lift = 1.0
 	if is_instance_valid(_chest) and not is_skipping():
 		_lift = 0.0
@@ -358,6 +369,7 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 	halo_mesh.material = halo_material
 	var halo: MeshInstance3D = MeshInstance3D.new()
 	halo.name = "Halo"
+	halo.position.z = -0.23
 	halo.mesh = halo_mesh
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(halo)
@@ -370,7 +382,7 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 		# point off to one side (the pot orbited round its bowl, #207).
 		model.dressed.connect(func(shown: bool) -> void:
 			if shown:
-				model.position = -_middle_of(model))
+				model.position = -_bounds_of(model).get_center())
 		turn.add_child(model)
 		model.path = path
 	return root
@@ -431,13 +443,13 @@ func _play(stream: AudioStream) -> void:
 	_sound.play()
 
 
-# The middle of everything drawn under [param model], in its parent's space.
-static func _middle_of(model: Node3D) -> Vector3:
+# Visible geometry in the parent's axes, ignoring the current placement.
+static func _bounds_of(model: Node3D) -> AABB:
 	var box: AABB = AABB()
 	var first: bool = true
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = node as MeshInstance3D
-		if not mesh.visible or mesh.mesh == null:
+		if not mesh.is_visible_in_tree() or mesh.mesh == null:
 			continue
 		var to_model: Transform3D = Transform3D.IDENTITY
 		var at: Node = mesh
@@ -447,4 +459,4 @@ static func _middle_of(model: Node3D) -> Vector3:
 		var part: AABB = to_model * mesh.get_aabb()
 		box = part if first else box.merge(part)
 		first = false
-	return Vector3.ZERO if first else model.transform * box.get_center() - model.position
+	return Transform3D(model.basis, Vector3.ZERO) * box

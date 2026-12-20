@@ -30,7 +30,6 @@ var _dirty: bool = true
 var _remaining: float = 0.0
 var _objective: String = ""
 
-@onready var _nell: Crewmate = $"../Neighbours/Nell"
 @onready var _walk: HomeWalk = get_node_or_null("../../Walk") as HomeWalk
 @onready var _box: MusicBox = $"../MusicBox"
 @onready var _twin: Crewmate = $"../Twin"
@@ -52,8 +51,6 @@ func _ready() -> void:
 
 
 func _start_film(tree_id: StringName) -> void:
-	if tree_id == &"nells_journal" or tree_id == &"out_of_nells":
-		_nell.head.hush()
 	if tree_id != HomeWalk.OPENING_FILM:
 		return
 	_filming = true
@@ -68,16 +65,6 @@ func _start_film(tree_id: StringName) -> void:
 
 
 func _end_film(tree_id: StringName) -> void:
-	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
-			and not Game.dialogue.is_set(&"home_asked") and not Game.quests.is_started(&"home_sail"):
-		_nell.talk = &"nells_journal"
-		_twin.talk = &"nells_journal"
-		if not Game.dialogue.is_set(&"home_cottage_visit"):
-			Game.dialogue.set_flag(&"home_cottage_visit")
-			_nell.head.say_now("There you are, love. Come and see me when you're ready.")
-	elif tree_id == &"out_of_nells":
-		_nell.talk = &"nell"
-		_twin.talk = &"twin"
 	if tree_id != HomeWalk.OPENING_FILM:
 		return
 	_filming = false

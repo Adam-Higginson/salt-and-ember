@@ -226,5 +226,5 @@ fov = 45
 
 [node name="HoldShot" type="Camera3D" parent="." unique_id=1265972505]
 position = Vector3(0.22, 1.63, -2.38)
-rotation_degrees = Vector3(-12, 172, 0)
+rotation_degrees = Vector3(-8, 172, 0)
 fov = 47
