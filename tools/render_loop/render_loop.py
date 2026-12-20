@@ -211,7 +211,9 @@ def main(argv=None):
     if not args.no_viewpoint_views:
         found, by_view = viewpoint_views(results)
         views += found
-    names = [v for v in args.camera_views.split(",") if v]
+    # The capture tool names a picture by the node's own name, whatever path was given.
+    names = [v.strip().split("/")[-1] for v in args.camera_views.split(",") if v.strip()]
+    camera_paths = [v.strip() for v in args.camera_views.split(",") if v.strip()]
     if not views and not names:
         names = ["scene"]
     views_path = os.path.join(out, "views.json")
@@ -223,7 +225,7 @@ def main(argv=None):
     if views:
         command += ["--views-file", views_path]
     if names:
-        command += ["--views", ",".join(names)]
+        command += ["--views", ",".join(camera_paths)]
     done = step("render", command)
     paths = pictures_from(done.stdout)
     if done.returncode != 0 or not paths:

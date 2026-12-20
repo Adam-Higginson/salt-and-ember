@@ -22,6 +22,10 @@ class NamingTest(unittest.TestCase):
         self.assertEqual(paths[0], render_loop.find_picture(paths, "from_Deck"))
         self.assertIsNone(render_loop.find_picture(paths, "missing"))
 
+    def test_a_camera_given_by_path_is_found_by_its_node_name(self):
+        paths = ["C:/o/capture_x_2026-p1_camera.png"]
+        self.assertEqual(paths[0], render_loop.find_picture(paths, "Rig/Camera".split("/")[-1]))
+
     def test_pictures_are_read_from_the_capture_output(self):
         out = "noise\nCAPTURE: C:/o/a.png\nCAPTURE: C:/o/b.png\n"
         self.assertEqual(["C:/o/a.png", "C:/o/b.png"], render_loop.pictures_from(out))
