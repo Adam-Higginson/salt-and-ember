@@ -21,7 +21,7 @@ const GROUPS: Dictionary = {
 ## A bus's lowest cutoff means "not muffled": at or above this it is open.
 const OPEN_HZ: float = 20000.0
 ## The reverbs a zone can ask for, by name: room size, damping, and how much is
-## heard. A zone's [code]reverb_amount[/code] scales how strongly it is routed.
+## heard.
 const REVERBS: Dictionary = {
 	"meadow": {"room_size": 0.12, "damping": 0.75, "wet": 0.04},
 	"wood": {"room_size": 0.35, "damping": 0.55, "wet": 0.18},

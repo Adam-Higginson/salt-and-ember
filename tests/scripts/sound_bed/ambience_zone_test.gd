@@ -120,14 +120,12 @@ func test_a_zone_loop_is_heard_in_the_zone_and_not_out_of_it() -> void:
 func test_a_spot_sound_that_belongs_to_a_zone_plays_only_while_in_it() -> void:
 	var zone: AmbienceZone = _zone()
 	var shot: BedShot = BedShot.new()
-	shot.recordings = ["res://assets/third_party/audio/waves_shore.ogg"]
+	shot.recordings = ["res://assets/audio/intro/impactBell_heavy_001.ogg"]
 	shot.zone = zone
 	shot.around_listener = true
 	auto_free(shot)
 	add_child(shot)
-	if not shot.is_audible():
-		# Without the recording (CI) there is nothing to gate.
-		return
+	assert_bool(shot.is_audible()).is_true()
 	zone.snap(Vector3(50.0, 0.0, 0.0))
 	assert_bool(shot.play_now(Vector3(50.0, 0.0, 0.0))).is_false()
 	zone.snap(Vector3.ZERO)
@@ -163,12 +161,11 @@ func test_a_zone_ducks_the_spot_sounds_it_names() -> void:
 	zone.snap(Vector3.ZERO)
 	var shot: BedShot = BedShot.new()
 	shot.name = "CottageLife"
-	shot.recordings = ["res://assets/third_party/audio/waves_shore.ogg"]
+	shot.recordings = ["res://assets/audio/intro/impactBell_heavy_001.ogg"]
 	shot.around_listener = true
 	auto_free(shot)
 	add_child(shot)
-	if not shot.is_audible():
-		return
+	assert_bool(shot.is_audible()).is_true()
 	assert_bool(shot.play_now(Vector3.ZERO)).is_false()
 	zone.snap(Vector3(50.0, 0.0, 0.0))
 	assert_bool(shot.play_now(Vector3(50.0, 0.0, 0.0))).is_true()
@@ -176,7 +173,7 @@ func test_a_zone_ducks_the_spot_sounds_it_names() -> void:
 
 func test_a_spot_sound_hears_the_reverb_areas() -> void:
 	var shot: BedShot = BedShot.new()
-	shot.recordings = ["res://assets/third_party/audio/waves_shore.ogg"]
+	shot.recordings = ["res://assets/audio/intro/impactBell_heavy_001.ogg"]
 	auto_free(shot)
 	add_child(shot)
 	var speaker: AudioStreamPlayer3D = shot.get_child(0) as AudioStreamPlayer3D
@@ -213,3 +210,22 @@ func test_a_reverb_goes_on_to_the_ambience_bus() -> void:
 	var ambience: bool = AudioServer.get_bus_index(Ambience.BUS) >= 0
 	assert_str(AudioServer.get_bus_send(index)).is_equal(
 			str(Ambience.BUS) if ambience else "Master")
+
+
+func test_a_near_silence_hushes_other_spot_sounds_but_not_its_own() -> void:
+	var clearing: AmbienceZone = _zone()
+	clearing.silence = 1.0
+	clearing.snap(Vector3.ZERO)
+	var stranger: BedShot = BedShot.new()
+	stranger.recordings = ["res://assets/audio/intro/impactBell_heavy_001.ogg"]
+	stranger.around_listener = true
+	auto_free(stranger)
+	add_child(stranger)
+	var own: BedShot = BedShot.new()
+	own.recordings = ["res://assets/audio/intro/impactBell_heavy_001.ogg"]
+	own.around_listener = true
+	own.zone = clearing
+	auto_free(own)
+	add_child(own)
+	assert_bool(stranger.play_now(Vector3.ZERO)).is_false()
+	assert_bool(own.play_now(Vector3.ZERO)).is_true()

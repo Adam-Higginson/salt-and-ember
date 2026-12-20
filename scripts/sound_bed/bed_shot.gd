@@ -10,10 +10,8 @@ extends Node
 ##
 ## With no recordings it stays silent.
 
-## The quiet factor under which the bed's spot sounds hold their tongue.
-const SILENT_BELOW: float = 0.5
 ## A sound a zone has ducked below this much of itself isn't played at all.
-const MIN_GAIN: float = 0.03
+const MIN_GAIN: float = 0.05
 
 ## The recordings to pick from.
 @export_file("*.ogg", "*.wav", "*.mp3") var recordings: Array[String] = []
@@ -78,6 +76,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# A sound already playing follows the zones as the listener moves.
+	if _speaker.playing and is_inside_tree() and not _apply_zones():
+		_speaker.stop()
 	_wait -= delta
 	if _wait > 0.0:
 		return
@@ -91,10 +92,6 @@ func play_now(listener: Vector3) -> bool:
 	if _streams.is_empty():
 		return false
 	if zone != null and not zone.active:
-		return false
-	# A near-silence belongs to whoever asked for it; everyone else keeps quiet.
-	if is_inside_tree() and zone == null \
-			and AmbienceZone.quiet_factor(get_tree()) < SILENT_BELOW:
 		return false
 	var spot: Vector3 = Vector3.ZERO
 	if around_listener:
@@ -156,6 +153,9 @@ func _apply_zones() -> bool:
 	var names: PackedStringArray = layer_names()
 	var tree: SceneTree = get_tree()
 	var gain: float = AmbienceZone.gain_for(tree, names)
+	# A near-silence hushes every spot sound but the ones of the zone that asked.
+	if zone == null or zone.silence <= 0.0:
+		gain *= AmbienceZone.quiet_factor(tree)
 	if gain < MIN_GAIN:
 		return false
 	_speaker.volume_db = volume_db + linear_to_db(gain)

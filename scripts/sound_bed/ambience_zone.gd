@@ -48,8 +48,6 @@ enum Shape { BOX, ELLIPSE }
 ## The reverb of this place: "" for none, or "meadow", "wood" or "clearing"
 ## (see [BedLayers]).
 @export var reverb: String = ""
-## How strongly the reverb is routed, 0 to 1.
-@export_range(0.0, 1.0, 0.01) var reverb_amount: float = 1.0
 ## Where zones overlap, the higher priority's reverb wins (the clearing over the
 ## wood).
 @export var priority: int = 0
@@ -209,7 +207,7 @@ func _make_reverb_area() -> void:
 	_area.priority = priority
 	_area.reverb_bus_enabled = true
 	_area.reverb_bus_name = BedLayers.reverb_bus(reverb)
-	_area.reverb_bus_amount = reverb_amount
+	_area.reverb_bus_amount = 1.0
 	_area.reverb_bus_uniformity = 0.5
 	var body: CollisionShape3D = CollisionShape3D.new()
 	if shape == Shape.ELLIPSE:

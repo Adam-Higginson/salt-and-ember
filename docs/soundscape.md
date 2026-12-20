@@ -15,7 +15,6 @@ Built on the home island's sound bed (`scripts/sound_bed/`, #256). Everything is
 | `muffles` | layer or group name -> cutoff Hz at full weight, `{"sea": 900.0}` | `{}` |
 | `silence` | 0..1, how close to silence everything else goes (1 leaves 4%) | `0.0` |
 | `reverb` | `""`, `"meadow"`, `"wood"` or `"clearing"` | `""` |
-| `reverb_amount` | 0..1 | `1.0` |
 | `priority` | higher priority's reverb wins where zones overlap | `0` |
 | `enter_at` / `leave_at` | weight to count as entered / the lower weight to count as left (hysteresis, so the edge never flickers) | `0.5` / `0.3` |
 | `response` | seconds the weight takes to follow the listener | `0.6` |
