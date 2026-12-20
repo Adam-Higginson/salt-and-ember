@@ -4,6 +4,7 @@ extends GameTestSuite
 ## and a viewpoint's expectation is what fails.
 
 const DEMO: String = "res://scenes/tools/sightline_demo.tscn"
+const NPC: String = "res://scenes/story/npc.tscn"
 
 
 ## Something that says the line is blocked, like [TreePlanter]'s crowns.
@@ -82,6 +83,16 @@ func test_a_person_standing_in_the_way_does_not_hide_the_target() -> void:
 	world.add_child(person)
 	person.global_position = Vector3(6.0, 1.0, 10.0)
 	await _settle(world)
+	assert_str(_results(world)["AtTheSide"]["verdict"]).is_equal("visible")
+
+
+func test_an_islander_standing_in_the_way_does_not_hide_the_target() -> void:
+	var world: Node3D = _demo()
+	var islander: Node3D = (load(NPC) as PackedScene).instantiate() as Node3D
+	world.add_child(islander)
+	islander.global_position = Vector3(6.0, 0.0, 10.0)
+	await _settle(world)
+	assert_bool(islander is Crewmate).is_true()
 	assert_str(_results(world)["AtTheSide"]["verdict"]).is_equal("visible")
 
 
