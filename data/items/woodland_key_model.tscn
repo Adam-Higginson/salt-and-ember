@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.99, 0.77, 0.32, 1)
+metallic = 0.15
+roughness = 0.48
+emission_enabled = true
+emission = Color(0.68, 0.45, 0.1, 1)
+emission_energy_multiplier = 0.24
+
+[sub_resource type="TorusMesh" id="Bow"]
+inner_radius = 0.033
+outer_radius = 0.054
+material = SubResource("Brass")
+
+[sub_resource type="CylinderMesh" id="Stem"]
+top_radius = 0.014
+bottom_radius = 0.014
+height = 0.165
+material = SubResource("Brass")
+
+[sub_resource type="BoxMesh" id="Bit"]
+size = Vector3(0.052, 0.021, 0.016)
+material = SubResource("Brass")
+
+[sub_resource type="SphereMesh" id="Leaf"]
+radius = 0.014
+height = 0.068
+material = SubResource("Brass")
+
+[node name="OldWoodlandKey" type="Node3D"]
+
+[node name="Bow" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.085, 0)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Bow")
+
+[node name="Leaf" type="MeshInstance3D" parent="."]
+position = Vector3(0.001, 0.08, 0)
+rotation = Vector3(0, 0, -0.65)
+mesh = SubResource("Leaf")
+
+[node name="Stem" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.046, 0)
+mesh = SubResource("Stem")
+
+[node name="Tooth" type="MeshInstance3D" parent="."]
+position = Vector3(0.025, -0.113, 0)
+mesh = SubResource("Bit")
+
+[node name="Notch" type="MeshInstance3D" parent="."]
+position = Vector3(0.015, -0.085, 0)
+scale = Vector3(0.7, 1, 1)
+mesh = SubResource("Bit")

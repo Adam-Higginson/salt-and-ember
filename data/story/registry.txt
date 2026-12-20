@@ -23,7 +23,7 @@ prefix cove The first island, the cove.
 # ---- Home island: the last evening's errand ---------------------------------
 flag home_crossing_reply How the player answered their twin over supper (1 keen, 2 together, 3 stay).
 flag home_beacon_lit The offshore beacon is burning. Set at the start of the chapter: it has always burned.
-flag home_wood_open The gate beyond the runner beans is open.
+fact home_wood_unlocked The Old Woodland Key has been used at the gate.
 flag home_notice Nell has read the recruitment letter.
 flag home_hands Active preparation (1 Kit, 2 Fern, 3 May, 4 Tess, 5 Mara).
 flag home_helped One household has prepared for the Fleet.
@@ -108,7 +108,7 @@ flag once.* A placed story entity (trigger, speech spot) has gone off: once.<its
 flag quest.* A quest's progress, kept by the QuestBook: quest.<quest>.started, quest.<quest>.<stage>, quest.<quest>.done.
 flag find_* An optional find you have picked up or looked at: find_shell.
 flag job_* A side job's state, saved as one number: job_crabs.
-flag has_* You own that tool or book: has_frying_pan, has_recipe_book.
+flag has_* You own that tool or item: has_frying_pan, has_recipe_book, has_old_woodland_key.
 
 # ---- Facts the game works out (read only) -----------------------------------
 fact home_waiting_for_song The new watch still needs Ivo's bells before the beacon run.

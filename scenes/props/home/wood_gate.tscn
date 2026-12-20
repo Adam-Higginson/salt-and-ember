@@ -5,6 +5,12 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_gate.glb" id="Leaf"]
 [ext_resource type="Script" path="res://scripts/islands/worn_timber.gd" id="Paint"]
 
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="Reach"]
+[ext_resource type="Script" path="res://scripts/weather/sound_spot.gd" id="Sound"]
+
+[sub_resource type="BoxShape3D" id="Reach"]
+size = Vector3(2.48, 1.9, 0.8)
+
 [sub_resource type="BoxShape3D" id="Latch"]
 size = Vector3(2.5, 1.42, 0.24)
 
@@ -41,3 +47,31 @@ collision_mask = 0
 [node name="Boundary" type="StaticBody3D" parent="."]
 collision_layer = 8
 collision_mask = 0
+
+[node name="Reach" type="Area3D" parent="."]
+position = Vector3(1.25, 0.95, -0.23)
+script = ExtResource("Reach")
+focus_height = 1.05
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("Reach")
+
+[node name="LatchSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(2.38, 1.05, 0)
+unit_size = 5
+volume_db = -8
+max_db = -6
+max_distance = 14
+script = ExtResource("Sound")
+recordings = Array[String](["res://assets/third_party/elevenlabs/wood_gate/latch.ogg"])
+automatic = false
+
+[node name="HingeSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 1, 0)
+unit_size = 5
+volume_db = -3
+max_db = -3
+max_distance = 15
+script = ExtResource("Sound")
+recordings = Array[String](["res://assets/third_party/elevenlabs/wood_gate/hinge.ogg"])
+automatic = false
