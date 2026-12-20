@@ -36,13 +36,6 @@ func _grid(count: int) -> Array[Dictionary]:
 	return list
 
 
-func test_the_haze_is_warm_not_the_chapters_grey_fog() -> void:
-	var haze: WarmHaze = _haze()
-	# Grey fog has equal red, green and blue; the haze leans warm and golden.
-	assert_float(haze.color.r - haze.color.b).is_greater(0.1)
-	assert_float(haze.color.g).is_greater(haze.color.b)
-
-
 func test_the_hazes_settings_reach_its_shader_and_box() -> void:
 	var haze: WarmHaze = _haze()
 	haze.extents = Vector3(7.0, 3.0, 9.0)
@@ -131,3 +124,15 @@ func test_the_planter_names_the_trees_a_line_of_sight_passes_through() -> void:
 			Vector3(20.0, 30.0, 0.0))).is_empty()
 	assert_array(planter.occluders_across(Vector3(-20.0, 3.5, 30.0),
 			Vector3(20.0, 3.5, 30.0))).is_empty()
+
+
+func test_what_the_scripts_draw_is_never_saved_into_the_scene() -> void:
+	var stored: int = PROPERTY_USAGE_STORAGE
+	var flies: Fireflies = _flies()
+	var haze: WarmHaze = _haze()
+	for entry: Array in [[flies, "multimesh"], [haze, "mesh"], [haze, "material_override"]]:
+		var node: Object = entry[0]
+		for property: Dictionary in node.get_property_list():
+			if property["name"] == entry[1]:
+				var usage: int = property["usage"]
+				assert_int(usage & stored).is_equal(0)

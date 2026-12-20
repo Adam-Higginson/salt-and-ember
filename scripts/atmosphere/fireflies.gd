@@ -69,6 +69,10 @@ func _ready() -> void:
 	_scatter()
 
 
+func _validate_property(property: Dictionary) -> void:
+	Unsaved.not_stored(property, [&"multimesh"])
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_place()

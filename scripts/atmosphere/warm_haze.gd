@@ -60,6 +60,10 @@ func _ready() -> void:
 	_apply()
 
 
+func _validate_property(property: Dictionary) -> void:
+	Unsaved.not_stored(property, [&"mesh", &"material_override"])
+
+
 ## The shader's settings: what it was last told, for tests.
 func shader_value(parameter: StringName) -> Variant:
 	return _material.get_shader_parameter(parameter) if _material != null else null
