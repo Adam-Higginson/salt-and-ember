@@ -34,6 +34,7 @@ var _landed: bool = false
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_ground = GroundSnap.terrain_in(get_tree())
 	_body = _part(SHELL, self)
 	for side: int in [-1, 1]:
