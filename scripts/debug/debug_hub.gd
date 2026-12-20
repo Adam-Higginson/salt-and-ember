@@ -606,7 +606,7 @@ func _performance_bbcode() -> String:
 	var stutter: String = "worst %.1f ms, %d over %.0f ms, in the last %d s" % [
 			frames.worst_ms(), hitches, FrameSampler.HITCH_MS, FrameSampler.WINDOW_SECONDS]
 	lines.append("[color=#ff7a66]%s[/color]" % stutter if hitches > 0 else stutter)
-	lines.append("logic %.1f ms  physics %.1f ms" % [
+	lines.append("process %.1f ms  physics %.1f ms" % [
 			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 	var viewport: RID = get_viewport().get_viewport_rid()
@@ -620,13 +620,14 @@ func _performance_bbcode() -> String:
 	lines.append("video memory %s  game memory %s" % [
 			_megabytes(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
 			_megabytes(Performance.get_monitor(Performance.MEMORY_STATIC))])
-	lines.append("nodes %d  orphans %d  physics bodies %d" % [
+	lines.append("nodes %d  orphans %d  awake physics bodies %d" % [
 			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
 			Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)])
 	var adapter: String = RenderingServer.get_video_adapter_name()
-	var window: Vector2i = Vector2i(get_viewport().get_visible_rect().size)
-	lines.append("%s, %s, %dx%d at %d%%" % [
+	# The window, not the viewport: the game draws to a small canvas stretched up.
+	var window: Vector2i = get_window().size
+	lines.append("%s, %s, window %dx%d, 3D at %d%%" % [
 			adapter if not adapter.is_empty() else "no graphics card",
 			RenderingServer.get_current_rendering_method(), window.x, window.y,
 			roundi(get_viewport().scaling_3d_scale * 100.0)])
