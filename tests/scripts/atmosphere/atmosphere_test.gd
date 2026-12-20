@@ -136,3 +136,9 @@ func test_what_the_scripts_draw_is_never_saved_into_the_scene() -> void:
 			if property["name"] == entry[1]:
 				var usage: int = property["usage"]
 				assert_int(usage & stored).is_equal(0)
+
+
+func test_the_landmark_tree_is_left_to_its_own_piece() -> void:
+	var planter: TreePlanter = _planter([{"tree": "tree_windbent", "pos": Vector3.ZERO}])
+	assert_int(planter.planted_count()).is_equal(0)
+	assert_int(planter.problems().size()).is_equal(1)

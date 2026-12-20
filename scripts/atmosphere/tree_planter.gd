@@ -114,8 +114,9 @@ func rebuild() -> void:
 		var placed: Dictionary = placements[index]
 		var kind: Kind = _kind_of(str(placed.get("tree", "")))
 		if kind == null:
-			_problems.append("placement %d: no tree called '%s'" % [index,
-					str(placed.get("tree", ""))])
+			_problems.append(("placement %d: '%s' can't be planted (not a tree in the nature "
+					+ "folder; rocks, cliffs and the landmark tree are placed as pieces)") % [
+					index, str(placed.get("tree", ""))])
 			continue
 		var at: Vector3 = placed.get("pos", Vector3.ZERO)
 		if terrain != null:
@@ -230,7 +231,7 @@ func _kind_of(tree: String) -> Kind:
 
 # Reads a tree's model, size and solid column from its scene, without adding
 # the scene to the world. Rocks and cliffs (which stretch to fit and tell their
-# shader where the ground is) are left to IslandPiece.
+# shader where the ground is) and the landmark tree are left to IslandPiece.
 func _read_kind(tree: String) -> Kind:
 	var path: String = scene_path(tree)
 	if path.is_empty():
@@ -251,7 +252,9 @@ func _read_kind(tree: String) -> Kind:
 	var art: bool = IslandModelStore.has_art and not model.is_empty() \
 			and ResourceLoader.exists(model)
 	kind.info = IslandModelStore.info(model if art else stand_in)
-	if kind.info == null or kind.info.fit != Vector3.ZERO:
+	# The landmark tree draws its leaves as cards its IslandPiece makes (a planted
+	# one would be a bare trunk), so it is placed as a piece, not planted.
+	if kind.info == null or kind.info.fit != Vector3.ZERO or model == IslandModels.LANDMARK:
 		return null
 	kind.fitted = Transform3D.IDENTITY if art \
 			else IslandPiece.stand_in_fit(kind.info, stand_in, box)
