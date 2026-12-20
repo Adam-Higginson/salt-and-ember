@@ -29,6 +29,8 @@ static func quad(size: float, sharpness: float = 0.0) -> QuadMesh:
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	# Each glow is scaled by its own instance (the near fade, #657).
+	material.billboard_keep_scale = true
 	material.vertex_color_use_as_albedo = true
 	material.albedo_texture = texture
 	material.disable_receive_shadows = true

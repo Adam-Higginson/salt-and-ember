@@ -75,6 +75,10 @@ MultiMesh and no lights.
 | `rise_height`, `rise_time` | how high a riser climbs (metres) and how long it takes (seconds) | `6.0`, `16.0` |
 | `halo_sharpness` | 0 is the soft round glow; towards 1, a small bright core with a tight halo | `0.0` |
 | `thicken` | 0 spreads evenly; towards 1 they gather on the swarm's +X side (turn the node so +X faces the clearing, or place several swarms) | `0.0` |
+| `near_fade` | `Vector2` (start, end) metres from the camera: from `start` they shrink and dim, at `end` they are gone; nothing changes beyond `start` (`(0, 0)` turns it off) | `(2.5, 0.8)` |
+| `near_shrink` | how small a fading firefly gets, as a share of its size (1: only dims) | `0.25` |
+
+Near-camera fade (#657): a firefly that passes within a metre or two of the camera used to swell into a big white blob; now it shrinks and dims smoothly to nothing, using the running camera (the editor's own view isn't faded). It works with every rhythm property above.
 
 For small yellow-green cores in loose groups: `color = Color(0.75, 0.95, 0.3, 1)`,
 `glow_size = 0.12`, `halo_sharpness = 0.8`, `group_size = Vector2i(3, 7)`,

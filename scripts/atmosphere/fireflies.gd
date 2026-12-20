@@ -73,6 +73,15 @@ extends MultiMeshInstance3D
 	set(value):
 		thicken = value
 		_scatter()
+## Fireflies near the camera shrink and dim (#657), so that up close they stay
+## small sparks and never fill the frame: from [code]x[/code] metres away they
+## begin to fade, and at [code]y[/code] metres they are gone. Nearer than
+## [code]x[/code] only: nothing changes beyond it. (0, 0) turns it off. Needs a
+## running camera, so the editor's own view isn't faded.
+@export var near_fade: Vector2 = Vector2(2.5, 0.8)
+## How small a firefly is made as it fades, as a share of its size (1: the size
+## doesn't change, only the brightness).
+@export_range(0.0, 1.0, 0.01) var near_shrink: float = 0.25
 ## Their colour. Its brightness is multiplied by each one's blink.
 @export var color: Color = Color(1.0, 0.82, 0.4, 1.0)
 ## How big each glow is, in metres.
@@ -163,6 +172,21 @@ func _climb(index: int, time: float) -> float:
 	return fposmod(time / rise_time + _phases[index] / TAU, 1.0)
 
 
+## How much of itself a firefly [param distance] metres from the camera keeps,
+## 0 to 1: all of it from [member near_fade]'s start outwards, none at its end.
+func near_factor(distance: float) -> float:
+	if near_fade.x <= near_fade.y:
+		return 1.0
+	return smoothstep(near_fade.y, near_fade.x, distance)
+
+
+## How much of itself firefly [param index] keeps at [param time] seen from
+## [param camera] (a world point): see [method near_factor].
+func near_factor_at(index: int, time: float, camera: Vector3) -> float:
+	var world: Vector3 = global_transform * position_at(index, time)
+	return near_factor(world.distance_to(camera))
+
+
 func _scatter_later() -> void:
 	if _scatter_queued:
 		return
@@ -234,8 +258,13 @@ func _scatter() -> void:
 func _place() -> void:
 	if multimesh == null:
 		return
+	var viewer: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	for i: int in multimesh.instance_count:
-		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, position_at(i, _time)))
+		var keeps: float = 1.0
+		if viewer != null:
+			keeps = near_factor_at(i, _time, viewer.global_position)
+		var shrunk: Basis = Basis.IDENTITY.scaled(Vector3.ONE * lerpf(near_shrink, 1.0, keeps))
+		multimesh.set_instance_transform(i, Transform3D(shrunk, position_at(i, _time)))
 		var tint: Color = color
-		tint.a = glow_at(i, _time)
+		tint.a = glow_at(i, _time) * keeps
 		multimesh.set_instance_color(i, tint)
