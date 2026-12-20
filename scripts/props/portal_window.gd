@@ -26,6 +26,8 @@ const PADDING: int = 16
 	set(value):
 		size = value
 		_shape_pane()
+## The glass material samples the live view using the crop supplied by this window.
+@export var glass_shader: Shader = preload("res://assets/placeholder/materials/portal_pane.gdshader")
 ## The outside view's resolution, as a share of the screen's.
 @export_range(0.25, 1.0) var resolution: float = 1.0
 
@@ -52,7 +54,7 @@ func _ready() -> void:
 	_on_screen.aabb = AABB(Vector3(-size.x, -size.y, -0.1) * 0.5, Vector3(size.x, size.y, 0.1))
 	add_child(_on_screen)
 	var pane: ShaderMaterial = ShaderMaterial.new()
-	pane.shader = preload("res://assets/placeholder/materials/portal_pane.gdshader")
+	pane.shader = glass_shader
 	pane.set_shader_parameter(&"view", _viewport.get_texture())
 	material_override = pane
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
