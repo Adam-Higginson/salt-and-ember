@@ -112,6 +112,7 @@ func test_detours_prompt_once_and_release_the_guides_at_nells() -> void:
 		place_player_3d(runner, spot.move_toward(near, 1.8))
 		await physics_ticks(runner, 5)
 		assert_bool(guide.called).is_true()
+		assert_bool(guide.person.head.is_seen()).is_true()
 		assert_bool(guide.person.head.is_busy()).is_true()
 		assert_bool(world.walk.player.controls_enabled).is_true()
 		guide.person.head.hush()
@@ -120,11 +121,37 @@ func test_detours_prompt_once_and_release_the_guides_at_nells() -> void:
 		place_player_3d(runner, spot.move_toward(near, 1.8))
 		await physics_ticks(runner, 5)
 		assert_bool(guide.person.head.is_busy()).is_false()
+		await _try_both_edges(runner, world.walk.player, guide)
+	var guards: Array[Watch.Guide] = watch._guides.duplicate()
 	Game.dialogue.set_flag(&"home_at_nells")
 	await physics_ticks(runner, 5)
 	assert_bool(watch._guides.is_empty()).is_true()
+	for guide: Watch.Guide in guards:
+		var start: Vector3 = guide.centre + guide.front * 1.4 + Vector3.UP * 0.3
+		place_player_3d(runner, start)
+		await physics_ticks(runner, 8)
+		var beyond: Vector3 = guide.centre - guide.front * 1.3
+		assert_bool(await walk_to_3d(runner, world.walk.player, beyond, 100, 0.6)).is_true()
 	assert_str(String(may.talk)).is_equal(String(talk))
 	assert_float(may.global_position.distance_to(home)).is_less(0.5)
+
+
+func _try_both_edges(runner: GdUnitSceneRunner, player: Player3D, guide: Watch.Guide) -> void:
+	for side: float in [-1.0, 1.0]:
+		var lateral: Vector3 = guide.across * side
+		var edge: Vector3 = guide.centre + lateral * 0.85
+		place_player_3d(runner, edge + guide.front * 1.8 + Vector3.UP * 0.3)
+		await physics_ticks(runner, 24)
+		var shift: Vector3 = guide.person.global_position - guide.centre
+		assert_float(shift.dot(lateral)).is_greater(0.3)
+		var beyond: Vector3 = edge - guide.front * 1.3
+		assert_bool(await walk_to_3d(runner, player, beyond, 65, 0.6)).is_false()
+		assert_float((player.global_position - guide.centre).dot(guide.front)).is_greater(0.0)
+		assert_bool(guide.person.head.is_busy()).is_false()
+	place_player_3d(runner, guide.centre + guide.front * 4.5)
+	await physics_ticks(runner, 40)
+	var resting: Vector3 = guide.person.global_position - guide.centre
+	assert_float(absf(resting.dot(guide.across))).is_less(0.1)
 
 
 func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:

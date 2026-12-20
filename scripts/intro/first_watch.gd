@@ -40,15 +40,44 @@ var _objective: String = ""
 
 # Borrow the actual neighbours for the walk, so each still exists only once.
 class Guide:
+	const STEP_SPEED: float = 4.4
+
 	var person: Crewmate
+	var centre: Vector3
+	var across: Vector3
+	var front: Vector3
 	var line: String
 	var called: bool = false
+	var _limit: float
+	var _block: StaticBody3D
+	var _animator: CrewAnimator
+	var _stepping: bool = false
 	var _home: Transform3D
 	var _talk: StringName
 	var _directed: bool
 
-	func _init(who: Crewmate, spot: Vector3, approach: Vector3, words: String) -> void:
+	func _init(who: Crewmate, spot: Vector3, approach: Vector3,
+			reach: float, words: String) -> void:
 		person = who
+		centre = spot
+		front = (approach - spot).slide(Vector3.UP).normalized()
+		across = front.cross(Vector3.UP)
+		_limit = reach
+		_animator = who.get_node(^"Animator") as CrewAnimator
+		# Keep the line solid even if the player reverses faster than a step.
+		# Top level lets it stay fixed while the neighbour moves across it.
+		_block = StaticBody3D.new()
+		_block.top_level = true
+		# Stop feet without obscuring the guide's face or speech bubble.
+		_block.collision_layer = IslandPiece.SOLID_LAYER
+		_block.collision_mask = 0
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(2.0 * (reach + 1.55), 4.0, 0.48)
+		shape.shape = box
+		_block.add_child(shape)
+		who.add_child(_block)
+		_block.global_transform = Transform3D(Basis.looking_at(front), spot + Vector3.UP)
 		line = words
 		_home = who.global_transform
 		_talk = who.talk
@@ -59,16 +88,35 @@ class Guide:
 		who.face_towards(approach)
 		who.reset_physics_interpolation()
 
-	func greet(player: Player3D) -> void:
+	func intercept(player: Player3D, delta: float) -> void:
+		var offset: Vector3 = player.global_position - centre
+		# The bridge path runs beside the steps. Only guard the approach lane.
+		var close: bool = offset.length() < 4.0 and offset.dot(front) > 0.0 \
+				and absf(offset.dot(across)) < _limit + 0.85
+		var target: float = clampf(offset.dot(across), -_limit, _limit) if close else 0.0
+		var current: float = (person.global_position - centre).dot(across)
+		var moving: bool = absf(target - current) > 0.04
+		if moving:
+			var step: float = move_toward(current, target, STEP_SPEED * delta)
+			# GroundWalker settles the feet against each tread.
+			person.global_position += across * (step - current)
+		if moving != _stepping:
+			_stepping = moving
+			_animator.hear_walking(moving)
+		person.face_towards(player.global_position if close else centre + front * 3.0)
+		if not close:
+			return
 		if called or not person.is_present() or person.head.muted:
 			return
-		if player.global_position.distance_to(person.global_position) > 3.0:
+		if offset.length() > 3.0:
 			return
 		called = true
-		person.face_towards(player.global_position)
 		person.head.say_now(line)
 
 	func release() -> void:
+		_block.queue_free()
+		if _stepping:
+			_animator.hear_walking(false)
 		if called:
 			person.head.hush()
 		person.global_transform = _home
@@ -138,14 +186,18 @@ func _guide_walk() -> void:
 	if _guides.is_empty():
 		# Stand beyond the turn so the direct path stays outside earshot.
 		_guides.append(Guide.new(_fern,
-				Vector3(27.5, 9.83, 32.0), Vector3(28.4, 9.84, 29.0),
+				Vector3(28.88, 10.25, 33.46), Vector3(28.4, 9.84, 31.4), 1.35,
 				"Going the long way round, are you? Nell's waiting for you."))
 		_guides.append(Guide.new(_may,
-				Vector3(9.9, 16.16, 34.52), Vector3(13.3, 14.37, 31.7),
+				Vector3(9.76, 16.3, 33.59), Vector3(13.3, 14.37, 31.7), 0.72,
 				"Unless you're taking your supper up the mountain, I'd follow Clem!"))
-	if _walk.player.controls_enabled:
-		for guide: Guide in _guides:
-			guide.greet(_walk.player)
+
+
+func _physics_process(delta: float) -> void:
+	if _guides.is_empty() or not _walk.player.controls_enabled:
+		return
+	for guide: Guide in _guides:
+		guide.intercept(_walk.player, delta)
 
 
 func _process(delta: float) -> void:
