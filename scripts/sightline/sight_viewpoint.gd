@@ -7,6 +7,9 @@ extends Node3D
 ## reports. It can also say what the design needs: "hidden" fails the
 ## sightline test when the target can be seen from here.
 
+## How far above the node the search for the ground starts, in metres.
+const SNAP_REACH: float = 1.5
+
 ## The group every viewpoint is in.
 const GROUP: StringName = &"sight_viewpoints"
 
@@ -17,7 +20,9 @@ const GROUP: StringName = &"sight_viewpoints"
 @export_enum("any", "visible", "hidden") var expect: String = "any"
 ## The name of the one target this viewpoint's expectation is about. Empty: all.
 @export var target_name: String = ""
-## Stand on the ground under this node rather than at its own height.
+## Stand on the ground under this node rather than at its own height. Only a
+## surface within [constant SNAP_REACH] metres above the node or below it counts,
+## so a roof overhead is never mistaken for the floor.
 @export var snap_to_ground: bool = true
 
 
@@ -31,7 +36,7 @@ func eye(space: PhysicsDirectSpaceState3D = null) -> Vector3:
 	var feet: Vector3 = global_position
 	if snap_to_ground and space != null:
 		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-				feet + Vector3.UP * 20.0, feet + Vector3.DOWN * 40.0)
+				feet + Vector3.UP * SNAP_REACH, feet + Vector3.DOWN * 40.0)
 		var hit: Dictionary = space.intersect_ray(query)
 		if not hit.is_empty():
 			feet = hit["position"]

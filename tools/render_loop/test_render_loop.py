@@ -33,10 +33,18 @@ class NamingTest(unittest.TestCase):
 
 class ViewsTest(unittest.TestCase):
     def test_each_viewpoint_gets_a_view_from_its_eyes_to_the_target(self):
-        views = render_loop.viewpoint_views([RESULT])
+        views, shown = render_loop.viewpoint_views([RESULT])
         self.assertEqual("from_Deck", views[0]["name"])
         self.assertEqual([1, 2, 3], views[0]["position"])
         self.assertEqual([4, 5, 6], views[0]["look_at"])
+        self.assertIs(RESULT, shown["from_Deck"])
+
+    def test_two_targets_from_one_viewpoint_keep_their_own_results(self):
+        far = dict(RESULT, target="Far", verdict="visible", share=1.0)
+        views, shown = render_loop.viewpoint_views([RESULT, far])
+        self.assertEqual(["from_Deck", "from_Deck_Far"], [v["name"] for v in views])
+        self.assertIs(RESULT, shown["from_Deck"])
+        self.assertIs(far, shown["from_Deck_Far"])
 
     def test_the_caption_says_the_verdict_the_blocker_and_whether_it_was_expected(self):
         text = render_loop.caption_for(RESULT)

@@ -26,7 +26,7 @@ Two kinds of marker node (each a `Node3D` with a script), written into the `.tsc
 | `target_name` | the one target the expectation is about (empty: all) | empty |
 | `snap_to_ground` | stand on the first surface below the node | `true` |
 
-Place the viewpoint at the player's **feet**; the eye is added.
+Place the viewpoint at the player's **feet** (within 1.5 m above the ground, so a roof overhead is never taken for the floor); the eye is added.
 
 ```
 [ext_resource type="Script" path="res://scripts/sightline/sight_target.gd" id="t"]

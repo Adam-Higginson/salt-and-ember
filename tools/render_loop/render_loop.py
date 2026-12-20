@@ -46,17 +46,18 @@ def inside(path, folder):
 
 
 def viewpoint_views(results, fov=60.0):
-    """One view per viewpoint: from its eyes towards its target's middle."""
+    """One view per viewpoint and target: from its eyes towards the target's middle.
+    Returns (views, which result each view shows, by view name)."""
     views = []
-    seen = set()
+    shown = {}
     for one in results:
         name = "from_" + one["viewpoint"]
-        if name in seen:
+        if name in shown:
             name += "_" + one["target"]
-        seen.add(name)
+        shown[name] = one
         views.append({"name": name, "position": one["eye"], "look_at": one["target_at"],
                       "fov": fov})
-    return views
+    return views, shown
 
 
 def caption_for(result):
@@ -185,6 +186,9 @@ def main(argv=None):
             return fail("the import exited with %d\n%s" % (done.returncode, done.stderr[-800:]))
 
     json_path = os.path.join(out, "sightline.json")
+    # An old answer must never stand in for this run's.
+    if os.path.exists(json_path):
+        os.remove(json_path)
     done = step("sightline", [GODOT_CONSOLE, "--headless", "--path", REPO, "-s",
                               "res://tools/sightline/sightline.gd", "--", "--scene", args.scene,
                               "--json", json_path])
@@ -203,8 +207,10 @@ def main(argv=None):
         with open(args.views, encoding="utf-8") as handle:
             data = json.load(handle)
         views += data["views"] if isinstance(data, dict) else data
+    by_view = {}
     if not args.no_viewpoint_views:
-        views += viewpoint_views(results)
+        found, by_view = viewpoint_views(results)
+        views += found
     names = [v for v in args.camera_views.split(",") if v]
     if not views and not names:
         names = ["scene"]
@@ -224,10 +230,9 @@ def main(argv=None):
         sys.stderr.write(done.stdout[-1500:] + done.stderr[-800:])
         return fail("the render exited with %d" % done.returncode)
 
-    by_viewpoint = {"from_" + r["viewpoint"]: r for r in results}
     tiles = []
     for view_name in names + [v["name"] for v in views]:
-        result = by_viewpoint.get(view_name)
+        result = by_view.get(view_name)
         tiles.append((view_name, caption_for(result) if result else "",
                       None if not result or result["expect"] == "any" else result["ok"],
                       find_picture(paths, view_name)))
