@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/shop/ridge_wall.glb" id="RidgeWall"]
 [ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="MeadowTrail"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/headland_hives.tscn" id="Hives"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/runner_bridge.tscn" id="RunnerBridge"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/mill_bridge.tscn" id="Bridge"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/barley_mill.tscn" id="Mill"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/runner_field.tscn" id="RunnerField"]
@@ -130,6 +131,20 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 10
+
+[sub_resource type="Curve3D" id="Curve3D_ToRunnerBridge"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -11.9, 26.45, 42.4, 0, 0, 0, 0, 0, 0, -12.79, 26.48, 43.66, 0, 0, 0, 0, 0, 0, -13.25, 26.48, 45.21, 0, 0, 0, 0, 0, 0, -13.84, 26.49, 47.36, 0, 0, 0, 0, 0, 0, -15.29, 26.395, 49.01),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_ToRunnerField"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20.1, 25.58, 50.83, 0, 0, 0, 0, 0, 0, -20.77, 25.39, 51.59, 0, 0, 0, 0, 0, 0, -20.79, 25.33, 53.19, 0, 0, 0, 0, 0, 0, -20.07, 26.0, 55.09, 0, 0, 0, 0, 0, 0, -20.02, 26.3, 57.11, 0, 0, 0, 0, 0, 0, -21.94, 26.32, 59.72),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
 [sub_resource type="Curve3D" id="Curve3D_4qvo4"]
 _data = {
@@ -1045,10 +1060,10 @@ transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26
 transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26461408, 40.383205, 16.39, 60.959576)
 
 [node name="Pots5R" parent="Objects/Props" unique_id=1287306915 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -13.05758, 26.42, 44.433285)
+transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -11.63, 26.43, 44.84)
 
 [node name="Pots5L" parent="Objects/Props" unique_id=1670735558 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.999469, 0, 0.031033, 0, 1, 0, -0.031033, 0, -0.999469, -7.3, 26.42, 43.48)
+transform = Transform3D(-0.999469, 0, 0.031033, 0, 1, 0, -0.031033, 0, -0.999469, -6.26, 26.43, 43.01)
 
 [node name="Pots6R" parent="Objects/Props" unique_id=716072521 instance=ExtResource("32_a2k15")]
 transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.50557, 31.14042, 80.06672)
@@ -1084,7 +1099,7 @@ transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.3,
 transform = Transform3D(-0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, -0.2631, 36.7, 18.463472, 60)
 
 [node name="Cottage5" parent="." unique_id=1927848666 groups=["cottage"] instance=ExtResource("34_lenwi")]
-transform = Transform3D(-0.9994693, 0, 0.031033278, 0, 1, 0, -0.031033278, 0, -0.9994693, -10, 28.563879, 46.7)
+transform = Transform3D(-0.9857602, 0, -0.1681572, 0, 1, 0, 0.1681572, 0, -0.9857602, -8.28, 28.563879, 46.54)
 
 [node name="Cottage6" parent="." unique_id=1623218434 groups=["cottage"] instance=ExtResource("34_lenwi")]
 transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 33.21556, 80)
@@ -1116,7 +1131,7 @@ transform = Transform3D(0.7073882, 0, 0.7068252, 0, 1, 0, -0.7068252, 0, 0.70738
 transform = Transform3D(0.8658247, 0, 0.50034744, 0, 1, 0, -0.50034744, 0, 0.8658247, 0.4449523, 21.99609, 40.11563)
 
 [node name="Lamp8" parent="Lamps" unique_id=711325034 groups=["lamp"] instance=ExtResource("36_dk5hf")]
-transform = Transform3D(-0.98479736, 0, -0.173707, 0, 1, 0, 0.173707, 0, -0.98479736, -9.5, 26.296286, 40.2)
+transform = Transform3D(-0.98479736, 0, -0.173707, 0, 1, 0, 0.173707, 0, -0.98479736, -15.05, 26.23243, 47.03)
 
 [node name="Lamp9" parent="Lamps" unique_id=845392793 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.61532354, 0, 0.78827465, 0, 1, 0, -0.78827465, 0, 0.61532354, 9.8, 26.8, 50)
@@ -1196,6 +1211,22 @@ seed_value = 310
 curve = SubResource("Curve3D_4qvo4")
 script = ExtResource("37_vjmqe")
 seed_value = 311
+
+[node name="ToRunnerBridge" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_ToRunnerBridge")
+script = ExtResource("MeadowTrail")
+width = 1.05
+bank_width = 1.5
+edge_density = 0.0
+seed_value = 680
+
+[node name="ToRunnerField" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_ToRunnerField")
+script = ExtResource("MeadowTrail")
+width = 1.05
+bank_width = 1.5
+edge_density = 0.0
+seed_value = 681
 
 [node name="ShopWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_ShopWalk")
@@ -1560,6 +1591,10 @@ editor_description = "The stands and wall follow this slope. Leave room on the u
 
 [node name="BarleyMill" parent="." instance=ExtResource("Mill")]
 position = Vector3(-16.1, 14.29, 36.75)
+
+[node name="RunnerBridge" parent="." instance=ExtResource("RunnerBridge")]
+position = Vector3(-17.64, 26.02, 49.9)
+rotation = Vector3(0, 0.36, 0)
 
 [node name="MillBridge" parent="." instance=ExtResource("Bridge")]
 position = Vector3(-11.5, 14.65, 32.47)
