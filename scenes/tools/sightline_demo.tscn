@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sightline/sight_target.gd" id="1_target"]
+[ext_resource type="Script" path="res://scripts/sightline/sight_viewpoint.gd" id="2_view"]
+
+[sub_resource type="BoxMesh" id="Box_floor"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxShape3D" id="Shape_floor"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxMesh" id="Box_wall"]
+size = Vector3(10, 4, 0.6)
+
+[sub_resource type="BoxShape3D" id="Shape_wall"]
+size = Vector3(10, 4, 0.6)
+
+[sub_resource type="BoxMesh" id="Box_stone"]
+size = Vector3(1, 1.4, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_stone"]
+size = Vector3(1, 1.4, 1)
+
+[node name="SightlineDemo" type="Node3D"]
+
+[node name="Light" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8, -0.3, 0.5, 0, 0.86, 0.5, -0.58, -0.4, 0.69, 0, 8, 0)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("Box_floor")
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("Shape_floor")
+
+[node name="Wall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall"]
+mesh = SubResource("Box_wall")
+
+[node name="Shape" type="CollisionShape3D" parent="Wall"]
+shape = SubResource("Shape_wall")
+
+[node name="Stone" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 14)
+
+[node name="Mesh" type="MeshInstance3D" parent="Stone"]
+mesh = SubResource("Box_stone")
+
+[node name="Shape" type="CollisionShape3D" parent="Stone"]
+shape = SubResource("Shape_stone")
+
+[node name="Shrine" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
+script = ExtResource("1_target")
+centre = Vector3(0, 0.7, 0)
+half_extents = Vector3(0.5, 0.7, 0.5)
+own_bodies = NodePath("../Stone")
+
+[node name="BehindTheWall" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+script = ExtResource("2_view")
+expect = "hidden"
+
+[node name="AtTheSide" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 6)
+script = ExtResource("2_view")
+expect = "visible"
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9, 0.43, 0, -0.43, 0.9, 0, 12, -10)
+current = true
