@@ -12,6 +12,9 @@
 
 [ext_resource type="Script" uid="uid://i4p51rluvvlt" path="res://scripts/terrain/grass_path.gd" id="647_grass_path"]
 
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="651_flowers"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_4.tscn" id="651_pebble"]
+
 [sub_resource type="Curve3D" id="Curve3D_w1xwa"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.109999, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.859999, 84, 0, 0, 0, 0, 0, 0, -32, 22.35, 88, 0, 0, 0, 0, 0, 0, -31, 22.93, 92, 0, 0, 0, 0, 0, 0, -27, 23.369999, 96, 0, 0, 0, 0, 0, 0, -24, 23.5, 97),
@@ -533,6 +536,43 @@ editor_description = "Grass pressed by the twins' feet along WayToTheShrine's ma
 script = ExtResource("647_grass_path")
 points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 96, -24, 0, 97)
 width = 0.9
+
+[node name="ShrinePocket" type="Node3D" parent="." unique_id=1651000001]
+editor_description = "The quiet pocket round the sleeping stone (Astra's change 04): the grass grows shorter around it, daisies gather on one side, two low stones on the other."
+
+[node name="ShorterGrass" type="Node3D" parent="ShrinePocket" unique_id=1651000002]
+editor_description = "A ring of shorter, sparser grass round the stone. Not a path: nothing has worn it, it just grows less here."
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-19.6, 0, 97.0, -20.06, 0, 98.41, -21.26, 0, 99.28, -22.74, 0, 99.28, -23.94, 0, 98.41, -24.4, 0, 97.0, -23.94, 0, 95.59, -22.74, 0, 94.72, -21.26, 0, 94.72, -20.06, 0, 95.59, -19.6, 0, 97.0)
+width = 2.8
+edge_fade = 0.9
+height_factor = 0.48
+density_factor = 0.85
+tuft_chance = 0.0
+flowers = Vector2(1.6, 1.2)
+pale = 0.15
+
+[node name="Daisies" parent="ShrinePocket" unique_id=1651000003 instance=ExtResource("651_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.3, 23.5, 95.2)
+kind = 2
+count = 16
+radius = 0.75
+height = 0.28
+seed_value = 651
+
+[node name="FewDaisies" parent="ShrinePocket" unique_id=1651000004 instance=ExtResource("651_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.6, 23.5, 95.5)
+kind = 2
+count = 6
+radius = 0.4
+height = 0.24
+seed_value = 652
+
+[node name="LowStone" parent="ShrinePocket" unique_id=1651000005 instance=ExtResource("651_pebble")]
+transform = Transform3D(0.7, 0, 0.3, 0, 0.6, 0, -0.3, 0, 0.7, -20.3, 23.4, 98.6)
+
+[node name="LowerStone" parent="ShrinePocket" unique_id=1651000006 instance=ExtResource("651_pebble")]
+transform = Transform3D(-0.45, 0, 0.2, 0, 0.4, 0, -0.2, 0, -0.45, -21.2, 23.4, 99.6)
 
 [node name="Air" type="Node3D" parent="." unique_id=1034207324]
 
