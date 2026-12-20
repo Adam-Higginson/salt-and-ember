@@ -2,6 +2,7 @@ extends Node
 ## The twins' first sight of the Returners. Only finding the flag is permanent.
 ## The downhill dash can be ignored or overtaken without affecting Nell's letter.
 
+const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
 const RADIUS: float = 0.09
@@ -10,6 +11,7 @@ var _camera: Camera3D
 var _previous: Camera3D
 var _hidden_hud: CanvasLayer
 var _player: Player3D
+var _flagship: FlagshipView
 var _lens: Lens
 var _offset: Vector2
 var _steady: float
@@ -174,6 +176,8 @@ func _stop_leading() -> void:
 
 func _exit_tree() -> void:
 	_restore_hud()
+	if is_instance_valid(_flagship):
+		_flagship.free()
 	if _camera != null and is_instance_valid(_player):
 		_player.controls_enabled = true
 
@@ -217,7 +221,10 @@ func _inspect(player: Player3D) -> bool:
 	_camera = Camera3D.new()
 	_camera.fov = 14.0
 	add_child(_camera)
-	_offset = Vector2(0.14, 0.15)
+	_flagship = FlagshipView.new()
+	_ship.add_child(_flagship)
+	_flagship.build(_ship)
+	_offset = _flagship.aim(_camera, Vector2.ZERO, true)
 	_steady = 0.0
 	_aim()
 	_camera.make_current()
@@ -232,21 +239,11 @@ func _inspect(player: Player3D) -> bool:
 
 
 func _shift(amount: Vector2) -> void:
-	_offset = (_offset + amount).limit_length(0.33)
+	_offset = (_offset + amount).limit_length(0.44)
 
 
 func _aim() -> void:
-	# Frame the live pennant broadside, even as the ship changes course.
-	var mast: Node3D = _ship.get_node(^"Body/Pennant") as Node3D
-	var cloth: MeshInstance3D = mast as MeshInstance3D
-	if cloth == null:
-		cloth = mast.get_node(^"Cloth") as MeshInstance3D
-	var target: Vector3 = cloth.to_global(cloth.get_aabb().get_center())
-	var right: Vector3 = -_ship.global_basis.z.normalized()
-	var distance: float = _ship.hull_length * 2.75
-	_camera.global_position = target + _ship.global_basis.x.normalized() * distance
-	_camera.look_at(target + (right * _offset.x - Vector3.UP * _offset.y) * distance
-			* 2.0 * tan(deg_to_rad(_camera.fov * 0.5)))
+	_flagship.aim(_camera, _offset)
 
 
 func _restore_hud() -> void:
@@ -257,6 +254,8 @@ func _restore_hud() -> void:
 
 func _close() -> void:
 	_restore_hud()
+	if is_instance_valid(_flagship):
+		_flagship.free()
 	set_process(false)
 	set_process_input(false)
 	if is_instance_valid(_previous):
