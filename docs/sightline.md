@@ -55,7 +55,7 @@ C:\Godot\godot_console.exe --headless --path . -s res://tools/sightline/sightlin
 
 Prints one line per viewpoint and target, for example
 `HideoutDeck -> ShrineTarget: HIDDEN (0 of 27 points, 0%)  blocked by Wood/common_tree_1#17  [expected hidden: ok]`.
-Exit code 0: every expectation met; 1: one failed; 2: wrong command line or no markers.
+Exit code 0: every expectation met; 1: one failed; 2: wrong command line or a file it can't write; 3: the scene has no markers.
 
 ## 3. In a test
 
@@ -80,5 +80,5 @@ py tools/render_loop/render_loop.py --scene res://scenes/prototype/intro/home_wa
 - `--views` (optional): JSON list of `{"name": "risky_gap", "position": [x, y, z], "look_at": [x, y, z], "fov": 60}`.
 - `--camera-views A,B` (optional): names of cameras or markers already in the scene. With no views at all the scene's own camera is used.
 - Every `SightViewpoint` also gets a picture from its eyes towards the target, named `from_<Viewpoint>`, captioned with its verdict and whether the expectation was met (red when failed).
-- `--out` must be outside the repo. It gets `sheet.png` (the one picture to send), `sightline.json` and `views.json`.
+- `--out` must be outside the repo. It gets `sheet.png` (the one picture to send), `sightline.json` and `generated_views.json`.
 - Exit code 1 if a step failed or an expectation was not met; the sheet is still written. Needs a display (it is not headless).

@@ -8,10 +8,12 @@ extends SceneTree
 ##
 ## Prints one line per viewpoint and target, then "SIGHTLINE_JSON: <path>" if
 ## --json was given. Exits 0 when every expectation is met, 1 when one is not,
-## 2 for a wrong command line or a scene with no targets or viewpoints.
+## 2 for a wrong command line or a file it can't write, 3 for a scene with no
+## targets or viewpoints.
 
 const EXIT_FAILED: int = 1
 const EXIT_USAGE: int = 2
+const EXIT_NO_MARKERS: int = 3
 
 
 func _initialize() -> void:
@@ -53,7 +55,7 @@ func _run() -> void:
 	var results: Array[Dictionary] = SightlineCheck.run(scene, space)
 	if results.is_empty():
 		print("No SightViewpoint and SightTarget pair in %s." % scene_path)
-		quit(EXIT_USAGE)
+		quit(EXIT_NO_MARKERS)
 		return
 	var failed: int = 0
 	for one: Dictionary in results:

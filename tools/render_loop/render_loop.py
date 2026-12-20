@@ -199,8 +199,11 @@ def main(argv=None):
             results = json.load(handle)["results"]
     if done.returncode == 1:
         failed = True
-    elif done.returncode != 0:
+    elif done.returncode == 3:
         print("(no sightline results: the scene has no SightTarget and SightViewpoint)")
+    elif done.returncode != 0:
+        sys.stderr.write(done.stderr[-800:])
+        return fail("the sightline check exited with %d" % done.returncode)
 
     views = []
     if args.views:
@@ -217,7 +220,8 @@ def main(argv=None):
     if not views and not names:
         names = ["scene"]
         camera_paths = ["scene"]
-    views_path = os.path.join(out, "views.json")
+    # Not views.json: that could be the very file the views were read from.
+    views_path = os.path.join(out, "generated_views.json")
     with open(views_path, "w", encoding="utf-8") as handle:
         json.dump(views, handle, indent=2)
     command = [GODOT, "--path", REPO, "-s", "res://tools/capture/capture.gd", "--",
