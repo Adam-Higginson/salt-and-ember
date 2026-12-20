@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="Flowers"]
 [ext_resource type="Material" path="res://assets/placeholder/households/pigment.tres" id="Pigment"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/fish_stall.tscn" id="Fish"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/shops/fish_front.tscn" id="Fish"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="Bread"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="Lamp"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/menders_net.tscn" id="Net"]
@@ -11,28 +11,20 @@
 [ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="Shop"]
 [ext_resource type="Resource" path="res://data/shops/fishmonger.tres" id="Stock"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/herb_pot.tscn" id="Pot"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="Crate"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="Bottle"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="Wood"]
-[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="Model"]
+[ext_resource type="Script" path="res://scripts/terrain/quay_wall.gd" id="QuayWall"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_albedo.webp" id="Flooralbedo"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_normal.webp" id="Floornormal"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/drystone_wall_albedo.webp" id="Stonealbedo"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/drystone_wall_normal.webp" id="Stonenormal"]
 
 [ext_resource type="Script" path="res://scripts/sea/keep_clear.gd" id="Sea"]
 
 [sub_resource type="StandardMaterial3D" id="Floor"]
 albedo_texture = ExtResource("Flooralbedo")
 normal_enabled = true
+normal_scale = 1.65
 normal_texture = ExtResource("Floornormal")
-uv1_triplanar = true
-uv1_world_triplanar = true
-uv1_scale = Vector3(0.39, 0.39, 0.39)
-roughness = 0.92
-
-[sub_resource type="StandardMaterial3D" id="Stone"]
-albedo_texture = ExtResource("Stonealbedo")
-normal_enabled = true
-normal_texture = ExtResource("Stonenormal")
 uv1_triplanar = true
 uv1_world_triplanar = true
 uv1_scale = Vector3(0.39, 0.39, 0.39)
@@ -62,7 +54,7 @@ size = Vector3(2.36, 0.72, 0.42)
 size = Vector3(4.08, 0.72, 0.42)
 
 [sub_resource type="BoxShape3D" id="Counter"]
-size = Vector3(2.35, 1.12, 1.18)
+size = Vector3(3.58, 1.12, 0.95)
 
 [sub_resource type="BoxShape3D" id="BreadTable"]
 size = Vector3(2, 0.78, 0.78)
@@ -91,7 +83,7 @@ depth = 3.5
 polygon = PackedVector2Array(34.4, -13.55, 31, -8.6, 27, -6.6, 23, -6, 19, -6.6, 15, -8.8, 13.6, -10.6, 13.6, -14.6, 18, -15.6, 24, -17, 31.5, -17.5, 34.9, -16.6)
 material = SubResource("Floor")
 
-[node name="Walkway" parent="." type="StaticBody3D"]
+[node name="Walkway" parent="." type="StaticBody3D" groups=["walkable"]]
 position = Vector3(0, 0, 0)
 
 [node name="Deck" type="CollisionPolygon3D" parent="Walkway"]
@@ -103,11 +95,7 @@ polygon = PackedVector2Array(34.4, -13.55, 31, -8.6, 27, -6.6, 23, -6, 19, -6.6,
 [node name="Wall1" parent="." type="StaticBody3D"]
 position = Vector3(32.7, 0.36, 11.075)
 rotation = Vector3(0, -0.96894, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall1"]
-scale = Vector3(6.085, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall1"]
 shape = SubResource("Wall1")
@@ -115,11 +103,7 @@ shape = SubResource("Wall1")
 [node name="Wall2" parent="." type="StaticBody3D"]
 position = Vector3(29, 0.36, 7.6)
 rotation = Vector3(0, -0.46365, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall2"]
-scale = Vector3(4.552, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall2"]
 shape = SubResource("Wall2")
@@ -127,11 +111,7 @@ shape = SubResource("Wall2")
 [node name="Wall3" parent="." type="StaticBody3D"]
 position = Vector3(25, 0.36, 6.3)
 rotation = Vector3(0, -0.14889, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall3"]
-scale = Vector3(4.125, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall3"]
 shape = SubResource("Wall3")
@@ -139,11 +119,7 @@ shape = SubResource("Wall3")
 [node name="Wall4" parent="." type="StaticBody3D"]
 position = Vector3(21, 0.36, 6.3)
 rotation = Vector3(0, 0.14889, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall4"]
-scale = Vector3(4.125, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall4"]
 shape = SubResource("Wall4")
@@ -151,11 +127,7 @@ shape = SubResource("Wall4")
 [node name="Wall5" parent="." type="StaticBody3D"]
 position = Vector3(17, 0.36, 7.7)
 rotation = Vector3(0, 0.50284, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall5"]
-scale = Vector3(4.645, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall5"]
 shape = SubResource("Wall5")
@@ -163,11 +135,7 @@ shape = SubResource("Wall5")
 [node name="Wall6" parent="." type="StaticBody3D"]
 position = Vector3(14.3, 0.36, 9.7)
 rotation = Vector3(0, 0.90975, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall6"]
-scale = Vector3(2.36, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall6"]
 shape = SubResource("Wall6")
@@ -175,11 +143,7 @@ shape = SubResource("Wall6")
 [node name="Wall7" parent="." type="StaticBody3D"]
 position = Vector3(13.6, 0.36, 12.6)
 rotation = Vector3(0, 1.57080, 0)
-
-[node name="Stone" type="MeshInstance3D" parent="Wall7"]
-scale = Vector3(4.08, 0.72, 0.42)
-mesh = SubResource("Block")
-material_override = SubResource("Stone")
+script = ExtResource("QuayWall")
 
 [node name="Shape" type="CollisionShape3D" parent="Wall7"]
 shape = SubResource("Wall7")
@@ -203,7 +167,7 @@ shop = ExtResource("Stock")
 prompt = "Buy fish"
 
 [node name="FishHouse" parent="." instance=ExtResource("House")]
-position = Vector3(28.55, 1.65, 15.1)
+position = Vector3(27.75, 1.65, 16.15)
 rotation = Vector3(0, 2.54818, 0)
 scale = Vector3(0.78, 0.78, 0.78)
 
@@ -226,10 +190,26 @@ shape = SubResource("BreadTable")
 
 [node name="Loaves" parent="." instance=ExtResource("Bread")]
 position = Vector3(21, 0.78, 11.2)
+scale = Vector3(1.75, 1.75, 1.75)
 rotation = Vector3(0, 3.14159, 0)
 
 [node name="Basil" parent="." instance=ExtResource("Pot")]
-position = Vector3(21.6, 0.78, 11.2)
+position = Vector3(21.6, 0.78, 11.04)
+
+[node name="Flask" parent="." instance=ExtResource("Bottle")]
+position = Vector3(20.4, 0.78, 11.12)
+
+[node name="BreadRack" parent="." instance=ExtResource("Bread")]
+position = Vector3(21.58, 0.78, 11.44)
+scale = Vector3(1.35, 1.35, 1.35)
+
+[node name="Produce" parent="." instance=ExtResource("Crate")]
+position = Vector3(22.46, 0, 11.31)
+
+[node name="WindowGarden" parent="." instance=ExtResource("Flowers")]
+position = Vector3(23.51, 0, 11.79)
+rotation = Vector3(0, 2.86, 0)
+scale = Vector3(1.32, 1.32, 1.32)
 
 [node name="Mending" parent="." instance=ExtResource("Net")]
 position = Vector3(15.8, 1.02, 13.25)
@@ -266,7 +246,7 @@ position = Vector3(14.3, 1, 10.95)
 shape = SubResource("Post3")
 
 [node name="Pots" parent="." instance=ExtResource("Flowers")]
-position = Vector3(31.65, 0, 13.8)
+position = Vector3(31.8, 0, 14.03)
 rotation = Vector3(0, 2.54818, 0)
 
 [node name="Petals" parent="." instance=ExtResource("Flowers")]
@@ -274,7 +254,7 @@ position = Vector3(19.3, 0, 11.65)
 rotation = Vector3(0, 3.14159, 0)
 
 [node name="FlowerBase" parent="." type="StaticBody3D"]
-position = Vector3(31.65, 0.35, 13.8)
+position = Vector3(31.8, 0.35, 14.03)
 rotation = Vector3(0, 2.54818, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="FlowerBase"]
@@ -287,60 +267,10 @@ position = Vector3(19.3, 0.35, 11.65)
 shape = SubResource("PotBase")
 
 [node name="Cask" parent="." instance=ExtResource("Barrel")]
-position = Vector3(28.55, 0, 11.96)
+position = Vector3(28.06, 0, 11.87)
 
 [node name="Keg" parent="." instance=ExtResource("Barrel")]
 position = Vector3(17.8, 0, 12)
-
-[node name="Herring1" parent="Fishmonger" type="Node3D"]
-position = Vector3(-0.72, 0.79, 0.17)
-rotation = Vector3(0, 0.26180, 0)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/herring/model/model.glb"
-fit_size = Vector3(0.43, 0.43, 0.43)
-
-[node name="Herring2" parent="Fishmonger" type="Node3D"]
-position = Vector3(-0.43, 0.79, 0.17)
-rotation = Vector3(0, 0.26180, 0)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/herring/model/model.glb"
-fit_size = Vector3(0.43, 0.43, 0.43)
-
-[node name="Herring3" parent="Fishmonger" type="Node3D"]
-position = Vector3(-0.14, 0.79, 0.17)
-rotation = Vector3(0, 0.26180, 0)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/herring/model/model.glb"
-fit_size = Vector3(0.43, 0.43, 0.43)
-
-[node name="Herring4" parent="Fishmonger" type="Node3D"]
-position = Vector3(0.15, 0.79, 0.17)
-rotation = Vector3(0, 0.26180, 0)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/herring/model/model.glb"
-fit_size = Vector3(0.43, 0.43, 0.43)
-
-[node name="Herring5" parent="Fishmonger" type="Node3D"]
-position = Vector3(0.44, 0.79, 0.17)
-rotation = Vector3(0, 0.26180, 0)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/herring/model/model.glb"
-fit_size = Vector3(0.43, 0.43, 0.43)
-
-[node name="Herring6" parent="Fishmonger" type="Node3D"]
-position = Vector3(0.73, 0.79, 0.17)
-rotation = Vector3(0, 0.26180, 0)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/herring/model/model.glb"
-fit_size = Vector3(0.43, 0.43, 0.43)
-
-[node name="Plaque" parent="Fishmonger" type="Label3D"]
-position = Vector3(0, 2.14, 0.04)
-text = "FRESH FISH"
-font_size = 43
-pixel_size = 0.004
-modulate = Color(0.09, 0.24, 0.25, 1)
-outline_size = 0
 
 [node name="LeftFoot" parent="Mending" type="MeshInstance3D"]
 position = Vector3(-1.13, -0.69, 0)

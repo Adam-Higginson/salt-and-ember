@@ -1,0 +1,1088 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="flowers"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="lantern"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/weathered_wood.png" id="grain"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/bedlinen.png" id="cloth"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="catch"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/garlic_braid.tscn" id="garlic_braid"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/plate_rail.tscn" id="plate_rail"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/jar_row.tscn" id="jar_row"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_herbs.tscn" id="hanging_herbs"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="bread_basket"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_coil.tscn" id="rope_coil"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="veg_crate"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="green_bottle"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/copper_pot.tscn" id="copper_pot"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="blooms"]
+
+[sub_resource type="StandardMaterial3D" id="oak"]
+albedo_color = Color(1,0.72,0.42,1)
+roughness = 0.77
+albedo_texture = ExtResource("grain")
+uv1_triplanar = true
+uv1_scale = Vector3(0.7, 0.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="walnut"]
+albedo_color = Color(0.48,0.29,0.21,1)
+roughness = 0.77
+albedo_texture = ExtResource("grain")
+uv1_triplanar = true
+uv1_scale = Vector3(0.7, 0.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="slats"]
+albedo_color = Color(0.79,0.51,0.32,1)
+roughness = 0.77
+albedo_texture = ExtResource("grain")
+uv1_triplanar = true
+uv1_scale = Vector3(0.7, 0.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="teal"]
+albedo_color = Color(0.12,0.59,0.82,1)
+roughness = 0.77
+albedo_texture = ExtResource("cloth")
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="cream"]
+albedo_color = Color(1,0.89,0.66,1)
+roughness = 0.77
+albedo_texture = ExtResource("cloth")
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.22,0.18,0.14,1)
+roughness = 0.77
+
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(1,0.68,0.23,1)
+roughness = 0.77
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.21,0.43,0.5,1)
+roughness = 0.77
+albedo_texture = ExtResource("grain")
+uv1_triplanar = true
+uv1_scale = Vector3(0.7, 0.7, 0.7)
+
+[sub_resource type="BoxMesh" id="Board"]
+
+[sub_resource type="SphereMesh" id="Oval"]
+radial_segments = 16
+rings = 8
+height = 1.0
+
+[sub_resource type="BoxShape3D" id="Panel"]
+size = Vector3(0.19, 2.36, 1.83)
+
+[node name="FishShop" type="Node3D"]
+
+[node name="Joinery" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Back" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0, 1.36, -1.61)
+scale = Vector3(3.72, 2.72, 0.12)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Soffit" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0, 2.32, -0.73)
+scale = Vector3(3.65, 0.1, 1.93)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="WestWall" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.78, 1.18, -0.76)
+scale = Vector3(0.14, 2.36, 1.76)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestPost" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.72, 1.18, 0.13)
+scale = Vector3(0.15, 2.36, 0.17)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="WestBrace" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.72, 1.95, 0.45)
+rotation = Vector3(-0.6, 0, 0)
+scale = Vector3(0.1, 0.1, 0.82)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestCuff" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.72, 1.63, 0.13)
+scale = Vector3(0.17, 0.075, 0.19)
+material_override = SubResource("iron")
+mesh = SubResource("Board")
+
+[node name="WestPlinth" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.72, 0.21, 0.13)
+scale = Vector3(0.22, 0.42, 0.24)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="EastWall" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.78, 1.18, -0.76)
+scale = Vector3(0.14, 2.36, 1.76)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="EastPost" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.72, 1.18, 0.13)
+scale = Vector3(0.15, 2.36, 0.17)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="EastBrace" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.72, 1.95, 0.45)
+rotation = Vector3(-0.6, 0, 0)
+scale = Vector3(0.1, 0.1, 0.82)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastCuff" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.72, 1.63, 0.13)
+scale = Vector3(0.17, 0.075, 0.19)
+material_override = SubResource("iron")
+mesh = SubResource("Board")
+
+[node name="EastPlinth" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.72, 0.21, 0.13)
+scale = Vector3(0.22, 0.42, 0.24)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Shelf0" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0, 0.77, -1.35)
+scale = Vector3(3.5, 0.065, 0.43)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Preserves00" parent="Joinery" instance=ExtResource("jar_row")]
+position = Vector3(-1.14, 0.803, -1.35)
+scale = Vector3(0.96, 0.96, 0.96)
+
+[node name="Preserves01" parent="Joinery" instance=ExtResource("jar_row")]
+position = Vector3(-0.02, 0.803, -1.35)
+scale = Vector3(1.08, 1.08, 1.08)
+
+[node name="Preserves02" parent="Joinery" instance=ExtResource("jar_row")]
+position = Vector3(1.1, 0.803, -1.35)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Shelf1" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0, 1.3, -1.35)
+scale = Vector3(3.5, 0.065, 0.43)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plates0" parent="Joinery" instance=ExtResource("plate_rail")]
+position = Vector3(-1.14, 1.335, -1.32)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Preserves11" parent="Joinery" instance=ExtResource("jar_row")]
+position = Vector3(-0.02, 1.333, -1.35)
+rotation = Vector3(0, 3.14, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Plates2" parent="Joinery" instance=ExtResource("plate_rail")]
+position = Vector3(1.1, 1.335, -1.32)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Shelf2" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0, 1.83, -1.35)
+scale = Vector3(3.5, 0.065, 0.43)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Preserves20" parent="Joinery" instance=ExtResource("jar_row")]
+position = Vector3(-1.14, 1.863, -1.35)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Glass0" parent="Joinery" instance=ExtResource("green_bottle")]
+position = Vector3(-0.37, 1.863, -1.33)
+scale = Vector3(1.06, 1.06, 1.06)
+
+[node name="Glass1" parent="Joinery" instance=ExtResource("green_bottle")]
+position = Vector3(-0.165, 1.863, -1.33)
+scale = Vector3(1.18, 1.18, 1.18)
+
+[node name="Glass2" parent="Joinery" instance=ExtResource("green_bottle")]
+position = Vector3(0.04, 1.863, -1.33)
+scale = Vector3(1.06, 1.06, 1.06)
+
+[node name="Glass3" parent="Joinery" instance=ExtResource("green_bottle")]
+position = Vector3(0.245, 1.863, -1.33)
+scale = Vector3(1.18, 1.18, 1.18)
+
+[node name="Preserves22" parent="Joinery" instance=ExtResource("jar_row")]
+position = Vector3(1.1, 1.863, -1.35)
+scale = Vector3(1.08, 1.08, 1.08)
+
+[node name="Herbs0" parent="Joinery" instance=ExtResource("hanging_herbs")]
+position = Vector3(-1.43, 1.64, -0.61)
+scale = Vector3(1.06, 1.06, 1.06)
+
+[node name="Herbs2" parent="Joinery" instance=ExtResource("garlic_braid")]
+position = Vector3(1.43, 1.64, -0.61)
+scale = Vector3(1.06, 1.06, 1.06)
+
+[node name="Duckboard" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(0, 0.11, -0.87)
+scale = Vector3(3.46, 0.22, 1.15)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestLath0" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -1.48)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestLath1" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -1.3)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestLath2" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -1.12)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestLath3" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -0.94)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestLath4" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -0.76)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestLath5" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -0.58)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestLath6" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -0.4)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestLath7" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -0.22)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestLath8" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.86, 1.15, -0.04)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="WestBracket0" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.98, 0.83, -1.25)
+rotation = Vector3(0, 0, -0.69)
+scale = Vector3(0.36, 0.075, 0.075)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestBracket2" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.98, 0.83, -0.35)
+rotation = Vector3(0, 0, -0.69)
+scale = Vector3(0.36, 0.075, 0.075)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="WestBox" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-2.015, 1.05, -0.8)
+scale = Vector3(0.32, 0.21, 1.42)
+material_override = SubResource("blue")
+mesh = SubResource("Board")
+
+[node name="WestBloom0" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(-2.06, 1.15, -1.33)
+scale = Vector3(1, 1, 1)
+kind = 1
+count = 23
+radius = 0.13
+height = 0.39
+follow_ground = false
+seed_value = 1
+
+[node name="WestBloom1" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(-2.06, 1.15, -0.99)
+scale = Vector3(1, 1, 1)
+kind = 2
+count = 23
+radius = 0.13
+height = 0.26
+follow_ground = false
+seed_value = 2
+
+[node name="WestBloom2" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(-2.06, 1.15, -0.65)
+scale = Vector3(1, 1, 1)
+kind = 0
+count = 23
+radius = 0.13
+height = 0.47
+follow_ground = false
+seed_value = 3
+
+[node name="WestBloom3" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(-2.06, 1.15, -0.31)
+scale = Vector3(1, 1, 1)
+kind = 1
+count = 23
+radius = 0.13
+height = 0.34
+follow_ground = false
+seed_value = 4
+
+[node name="EastLath0" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -1.48)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="EastLath1" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -1.3)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastLath2" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -1.12)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="EastLath3" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -0.94)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastLath4" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -0.76)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="EastLath5" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -0.58)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastLath6" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -0.4)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="EastLath7" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -0.22)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastLath8" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.86, 1.15, -0.04)
+scale = Vector3(0.056, 2.3, 0.17)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="EastBracket0" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.98, 0.83, -1.25)
+rotation = Vector3(0, 0, 0.69)
+scale = Vector3(0.36, 0.075, 0.075)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastBracket2" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.98, 0.83, -0.35)
+rotation = Vector3(0, 0, 0.69)
+scale = Vector3(0.36, 0.075, 0.075)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="EastBox" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(2.015, 1.05, -0.8)
+scale = Vector3(0.32, 0.21, 1.42)
+material_override = SubResource("blue")
+mesh = SubResource("Board")
+
+[node name="EastBloom0" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(2.06, 1.15, -1.33)
+scale = Vector3(1, 1, 1)
+kind = 1
+count = 23
+radius = 0.13
+height = 0.39
+follow_ground = false
+seed_value = 1
+
+[node name="EastBloom1" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(2.06, 1.15, -0.99)
+scale = Vector3(1, 1, 1)
+kind = 2
+count = 23
+radius = 0.13
+height = 0.26
+follow_ground = false
+seed_value = 2
+
+[node name="EastBloom2" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(2.06, 1.15, -0.65)
+scale = Vector3(1, 1, 1)
+kind = 0
+count = 23
+radius = 0.13
+height = 0.47
+follow_ground = false
+seed_value = 3
+
+[node name="EastBloom3" parent="Joinery" instance=ExtResource("flowers")]
+position = Vector3(2.06, 1.15, -0.31)
+scale = Vector3(1, 1, 1)
+kind = 1
+count = 23
+radius = 0.13
+height = 0.34
+follow_ground = false
+seed_value = 4
+
+[node name="Counter" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Cabinet" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0, 0.41, 0.04)
+scale = Vector3(3.38, 0.82, 0.75)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Plank0" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-1.568, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plank1" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-1.372, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank2" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-1.176, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank3" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-0.98, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plank4" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-0.784, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank5" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-0.588, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank6" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-0.392, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plank7" type="MeshInstance3D" parent="Counter"]
+position = Vector3(-0.196, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank8" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank9" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0.196, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plank10" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0.392, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank11" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0.588, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank12" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0.784, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plank13" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0.98, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank14" type="MeshInstance3D" parent="Counter"]
+position = Vector3(1.176, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Plank15" type="MeshInstance3D" parent="Counter"]
+position = Vector3(1.372, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Plank16" type="MeshInstance3D" parent="Counter"]
+position = Vector3(1.568, 0.42, 0.425)
+scale = Vector3(0.188, 0.78, 0.04)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Rail0" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0, 0.1, 0.46)
+scale = Vector3(3.42, 0.09, 0.085)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Rail1" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0, 0.75, 0.46)
+scale = Vector3(3.42, 0.09, 0.085)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Top" type="MeshInstance3D" parent="Counter"]
+position = Vector3(0, 0.85, 0.06)
+scale = Vector3(3.52, 0.085, 0.99)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="FishTray0" type="Node3D" parent="."]
+position = Vector3(-0.49, 1.02, 0.145)
+rotation = Vector3(0.31, 0, 0)
+
+[node name="Bottom" type="MeshInstance3D" parent="FishTray0"]
+position = Vector3(0, 0, 0)
+scale = Vector3(0.835, 0.045, 0.68)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Rim0" type="MeshInstance3D" parent="FishTray0"]
+position = Vector3(0, 0.046, -0.325)
+scale = Vector3(0.835, 0.102, 0.03)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Side0" type="MeshInstance3D" parent="FishTray0"]
+position = Vector3(-0.404, 0.045, 0)
+scale = Vector3(0.03, 0.11, 0.62)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Rim2" type="MeshInstance3D" parent="FishTray0"]
+position = Vector3(0, 0.046, 0.325)
+scale = Vector3(0.835, 0.102, 0.03)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Side2" type="MeshInstance3D" parent="FishTray0"]
+position = Vector3(0.404, 0.045, 0)
+scale = Vector3(0.03, 0.11, 0.62)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Herring0" type="Node3D" parent="FishTray0"]
+position = Vector3(-0.185, 0.079, 0.038)
+rotation = Vector3(0, 0.075, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Herring1" type="Node3D" parent="FishTray0"]
+position = Vector3(-0.002, 0.079, 0.062)
+rotation = Vector3(0, 0.022, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Herring2" type="Node3D" parent="FishTray0"]
+position = Vector3(0.177, 0.079, 0.063)
+rotation = Vector3(0, -0.006, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Herring3" type="Node3D" parent="FishTray0"]
+position = Vector3(0.357, 0.079, 0.062)
+rotation = Vector3(0, -0.007, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="FishTray1" type="Node3D" parent="."]
+position = Vector3(0.39, 1.02, 0.145)
+rotation = Vector3(0.31, 0, 0)
+
+[node name="Bottom" type="MeshInstance3D" parent="FishTray1"]
+position = Vector3(0, 0, 0)
+scale = Vector3(0.835, 0.045, 0.68)
+material_override = SubResource("slats")
+mesh = SubResource("Board")
+
+[node name="Rim0" type="MeshInstance3D" parent="FishTray1"]
+position = Vector3(0, 0.046, -0.325)
+scale = Vector3(0.835, 0.102, 0.03)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Side0" type="MeshInstance3D" parent="FishTray1"]
+position = Vector3(-0.404, 0.045, 0)
+scale = Vector3(0.03, 0.11, 0.62)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Rim2" type="MeshInstance3D" parent="FishTray1"]
+position = Vector3(0, 0.046, 0.325)
+scale = Vector3(0.835, 0.102, 0.03)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Side2" type="MeshInstance3D" parent="FishTray1"]
+position = Vector3(0.404, 0.045, 0)
+scale = Vector3(0.03, 0.11, 0.62)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Herring0" type="Node3D" parent="FishTray1"]
+position = Vector3(-0.357, 0.079, 0.038)
+rotation = Vector3(0, 3.21659, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Herring1" type="Node3D" parent="FishTray1"]
+position = Vector3(-0.174, 0.079, 0.062)
+rotation = Vector3(0, 3.16359, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Herring2" type="Node3D" parent="FishTray1"]
+position = Vector3(0.005, 0.079, 0.063)
+rotation = Vector3(0, 3.13559, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Herring3" type="Node3D" parent="FishTray1"]
+position = Vector3(0.185, 0.079, 0.062)
+rotation = Vector3(0, 3.13459, 1.57)
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/herring/model/model.glb"
+fit_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Bread" parent="Counter" instance=ExtResource("bread_basket")]
+position = Vector3(1.25, 0.895, 0.07)
+rotation = Vector3(0, 0.1, 0)
+scale = Vector3(1.65, 1.65, 1.65)
+
+[node name="Pot" parent="Counter" instance=ExtResource("copper_pot")]
+position = Vector3(-1.31, 0.895, 0.04)
+scale = Vector3(0.82, 0.82, 0.82)
+
+[node name="Bottle" parent="Counter" instance=ExtResource("green_bottle")]
+position = Vector3(-1.06, 0.895, -0.16)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Canopy" type="Node3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Beam" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.55, -1.31)
+scale = Vector3(3.73, 0.21, 0.24)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Stripe0" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.9, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Fall0" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.9, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Scallop0" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.9, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("teal")
+mesh = SubResource("Oval")
+
+[node name="Stripe1" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.52, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Fall1" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.52, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Scallop1" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.52, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("cream")
+mesh = SubResource("Oval")
+
+[node name="Stripe2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.14, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Fall2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.14, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Scallop2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.14, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("teal")
+mesh = SubResource("Oval")
+
+[node name="Stripe3" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.76, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Fall3" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.76, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Scallop3" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.76, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("cream")
+mesh = SubResource("Oval")
+
+[node name="Stripe4" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.38, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Fall4" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.38, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Scallop4" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.38, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("teal")
+mesh = SubResource("Oval")
+
+[node name="Stripe5" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Fall5" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Scallop5" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("cream")
+mesh = SubResource("Oval")
+
+[node name="Stripe6" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.38, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Fall6" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.38, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Scallop6" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.38, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("teal")
+mesh = SubResource("Oval")
+
+[node name="Stripe7" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.76, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Fall7" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.76, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Scallop7" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.76, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("cream")
+mesh = SubResource("Oval")
+
+[node name="Stripe8" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.14, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Fall8" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.14, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Scallop8" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.14, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("teal")
+mesh = SubResource("Oval")
+
+[node name="Stripe9" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.52, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Fall9" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.52, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("cream")
+mesh = SubResource("Board")
+
+[node name="Scallop9" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.52, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("cream")
+mesh = SubResource("Oval")
+
+[node name="Stripe10" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.9, 2.523, -0.25)
+rotation = Vector3(0.258, 0, 0)
+scale = Vector3(0.38, 0.047, 2.965)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Fall10" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.9, 2.071, 1.17)
+scale = Vector3(0.38, 0.16, 0.052)
+material_override = SubResource("teal")
+mesh = SubResource("Board")
+
+[node name="Scallop10" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.9, 2.001, 1.17)
+scale = Vector3(0.38, 0.185, 0.042)
+material_override = SubResource("teal")
+mesh = SubResource("Oval")
+
+[node name="Ledge" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.305, 0.73)
+scale = Vector3(1.59, 0.069, 0.16)
+material_override = SubResource("oak")
+mesh = SubResource("Board")
+
+[node name="Sign" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.49, 0.68)
+scale = Vector3(1.48, 0.37, 0.078)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Letters" type="Label3D" parent="Canopy"]
+position = Vector3(0, 2.49, 0.726)
+text = "FRESH FISH"
+font_size = 52
+pixel_size = 0.0037
+modulate = Color(1, 0.9, 0.6, 1)
+outline_size = 0
+
+[node name="Fish" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0, 2.82, 0.68)
+scale = Vector3(0.73, 0.34, 0.12)
+material_override = SubResource("oak")
+mesh = SubResource("Oval")
+
+[node name="Eye" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.2, 2.85, 0.741)
+scale = Vector3(0.05, 0.05, 0.025)
+material_override = SubResource("iron")
+mesh = SubResource("Oval")
+
+[node name="Fin0" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.39, 2.759, 0.68)
+rotation = Vector3(0, 0, 0.55)
+scale = Vector3(0.26, 0.117, 0.09)
+material_override = SubResource("oak")
+mesh = SubResource("Oval")
+
+[node name="Fin2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.39, 2.881, 0.68)
+rotation = Vector3(0, 0, -0.55)
+scale = Vector3(0.26, 0.117, 0.09)
+material_override = SubResource("oak")
+mesh = SubResource("Oval")
+
+[node name="Lantern0" parent="Canopy" instance=ExtResource("lantern")]
+position = Vector3(-1.53, 2.125, 0.59)
+scale = Vector3(0.52, 0.52, 0.52)
+light_energy = 0.45
+light_range = 1.7
+
+[node name="Peg0" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.57, 2.16, 0.52)
+scale = Vector3(0.1, 0.066, 0.68)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="SignStrut0" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.46, 2.36, 0.63)
+scale = Vector3(0.047, 0.18, 0.07)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Stud00" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.674, 2.405, 0.727)
+scale = Vector3(0.041, 0.041, 0.026)
+material_override = SubResource("gold")
+mesh = SubResource("Oval")
+
+[node name="Stud01" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.674, 2.575, 0.727)
+scale = Vector3(0.041, 0.041, 0.026)
+material_override = SubResource("gold")
+mesh = SubResource("Oval")
+
+[node name="Lantern2" parent="Canopy" instance=ExtResource("lantern")]
+position = Vector3(1.53, 2.125, 0.59)
+scale = Vector3(0.52, 0.52, 0.52)
+light_energy = 0.45
+light_range = 1.7
+
+[node name="Peg2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.57, 2.16, 0.52)
+scale = Vector3(0.1, 0.066, 0.68)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="SignStrut2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.46, 2.36, 0.63)
+scale = Vector3(0.047, 0.18, 0.07)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Stud20" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.674, 2.405, 0.727)
+scale = Vector3(0.041, 0.041, 0.026)
+material_override = SubResource("gold")
+mesh = SubResource("Oval")
+
+[node name="Stud21" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.674, 2.575, 0.727)
+scale = Vector3(0.041, 0.041, 0.026)
+material_override = SubResource("gold")
+mesh = SubResource("Oval")
+
+[node name="ShelfLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 1.96, -0.42)
+light_color = Color(1, 0.67, 0.32, 1)
+light_energy = 0.93
+omni_range = 2.55
+
+[node name="Coil" parent="." instance=ExtResource("rope_coil")]
+position = Vector3(1.91, 0, 0.42)
+scale = Vector3(0.85, 0.85, 0.85)
+
+[node name="Vegetables" parent="." instance=ExtResource("veg_crate")]
+position = Vector3(2.22, 0, -0.85)
+rotation = Vector3(0, -0.26, 0)
+scale = Vector3(0.87, 0.87, 0.87)
+
+[node name="Asters" parent="." instance=ExtResource("blooms")]
+position = Vector3(2.45, 0, -0.08)
+rotation = Vector3(0, -0.45, 0)
+scale = Vector3(1.22, 1.22, 1.22)
+
+[node name="Pink" parent="." instance=ExtResource("blooms")]
+position = Vector3(-2.05, 0, -0.73)
+scale = Vector3(0.92, 0.92, 0.92)
+
+[node name="Walls" type="StaticBody3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="Panel0" type="CollisionShape3D" parent="Walls"]
+position = Vector3(-1.78, 1.18, -0.76)
+shape = SubResource("Panel")
+
+[node name="Panel2" type="CollisionShape3D" parent="Walls"]
+position = Vector3(1.78, 1.18, -0.76)
+shape = SubResource("Panel")
