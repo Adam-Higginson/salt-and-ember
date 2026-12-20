@@ -32,9 +32,9 @@ var _keepsakes: Dictionary[StringName, bool] = {}
 var _wood_unlocked: bool = false
 
 
-## Using the key leaves it in the keepsake collection.
-func unlock_wood() -> bool:
-	if _wood_unlocked or not has(WOODLAND_KEY):
+## The lock stays open even after the player puts the key down.
+func unlock_wood(held: ItemInstance) -> bool:
+	if _wood_unlocked or held == null or held.item.id != WOODLAND_KEY:
 		return false
 	_wood_unlocked = true
 	return true
@@ -114,5 +114,5 @@ func restore(data: Dictionary) -> void:
 	var ids: Array = data.get("keepsakes", [])
 	for id: Variant in ids:
 		keep(StringName(str(id)))
-	_wood_unlocked = has(WOODLAND_KEY) and data.get("wood_unlocked", false) == true
+	_wood_unlocked = data.get("wood_unlocked", false) == true
 	restored.emit()

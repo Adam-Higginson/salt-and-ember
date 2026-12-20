@@ -39,7 +39,9 @@ func _ready() -> void:
 		_outline.append(Vector2(ring[i].x, ring[i].z))
 		_span(_boundary, ring[i - 1], ring[i], true)
 	_reach.describe_interact = _prompt
-	_reach.interacted.connect(_try_key)
+	_reach.describe_use = _use_prompt
+	_reach.used.connect(_try_key)
+	_reach.interacted.connect(_check_lock)
 	Game.pockets.restored.connect(_restore)
 	_stage()
 
@@ -64,7 +66,7 @@ func _physics_process(delta: float) -> void:
 		_armed = true
 	elif _armed and distance < 2.25 and here.z < 0.0 and _player.controls_enabled:
 		_armed = false
-		if not Game.pockets.has(Pockets.WOODLAND_KEY):
+		if not _player.toolbar.has_item(Pockets.WOODLAND_KEY):
 			_shake()
 	if _rattle > 0.0:
 		_rattle = maxf(_rattle - delta, 0.0)
@@ -85,9 +87,21 @@ func _span(body: StaticBody3D, a: Vector3, b: Vector3, guard: bool) -> void:
 	body.add_child(span)
 
 
-func _prompt(_who: Player3D) -> String:
-	if Game.pockets.has(Pockets.WOODLAND_KEY):
-		return "Use Old Woodland Key"
+func _use_prompt(who: Player3D) -> String:
+	var held: ItemInstance = who.toolbar.top()
+	return "Unlock with Old Woodland Key" if held != null and held.item.id == Pockets.WOODLAND_KEY else ""
+
+
+func _check_lock(who: Player3D) -> void:
+	if who == _player and _use_prompt(who).is_empty():
+		_shake()
+
+
+func _prompt(who: Player3D) -> String:
+	if not _use_prompt(who).is_empty():
+		return ""
+	if who.toolbar.has_item(Pockets.WOODLAND_KEY):
+		return "Locked · Equip the Old Woodland Key"
 	return "Locked · Needs the Old Woodland Key"
 
 
@@ -101,8 +115,7 @@ func _shake() -> void:
 func _try_key(who: Player3D) -> void:
 	if who != _player or _opening or Game.pockets.wood_unlocked():
 		return
-	if not Game.pockets.unlock_wood():
-		_shake()
+	if not Game.pockets.unlock_wood(who.toolbar.top()):
 		return
 	_reach.enabled = false
 	_latch.stop()

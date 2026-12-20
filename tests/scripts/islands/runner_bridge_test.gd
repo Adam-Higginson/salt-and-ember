@@ -11,7 +11,7 @@ func after_test() -> void:
 
 
 func test_the_cottage_and_runner_field_are_connected_in_both_directions() -> void:
-	Game.pockets.restore({"keepsakes": [Pockets.WOODLAND_KEY], "wood_unlocked": true})
+	Game.pockets.restore({"wood_unlocked": true})
 	var home: HomeWaters = HOME.instantiate() as HomeWaters
 	home.title.enabled = true
 	auto_free(home)

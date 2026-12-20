@@ -60,14 +60,21 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 	assert_object(detector.focused).is_same(reach)
 	assert_bool(detector.try_interact()).is_true()
 	assert_bool(Game.pockets.wood_unlocked()).is_false()
-	Game.pockets.keep(Pockets.WOODLAND_KEY)
-	var carrying: Dictionary = Game.pockets.to_dict()
-	Game.pockets.restore(carrying)
-	await physics_ticks(runner, 3)
+	assert_bool(player.toolbar.add(ItemInstance.new(preload("res://data/items/crab.tres")))).is_true()
+	Game.dialogue.set_flag(&"has_old_woodland_key")
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	assert_bool(detector.try_use()).is_false()
+	reach.use(player)
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
 	assert_int(boundary.collision_layer).is_not_equal(0)
-	assert_bool(Game.dialogue.is_set(&"home_wood_unlocked")).is_false()
+	for slot: int in Toolbar.SLOT_COUNT:
+		var item: ItemInstance = player.toolbar.get_item(slot)
+		if item != null and item.item.id == Pockets.WOODLAND_KEY:
+			player.toolbar.select(slot)
 	assert_bool(detector.try_interact()).is_true()
-	assert_bool(Game.pockets.has(Pockets.WOODLAND_KEY)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_wood_unlocked")).is_false()
+	assert_bool(detector.try_use()).is_true()
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_wood_unlocked")).is_true()
 	var open: Dictionary = Game.pockets.to_dict()
 	await physics_ticks(runner, 1)
@@ -84,8 +91,7 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 	await physics_ticks(runner, 24)
 	assert_float(player.global_position.z).is_less(gate.global_position.z)
 	assert_bool(player.is_on_floor()).is_true()
-	Game.pockets.keep(Pockets.WOODLAND_KEY)
-	reach.interact(player)
+	reach.use(player)
 	for tick: int in 300:
 		if boundary.collision_layer == 0:
 			break

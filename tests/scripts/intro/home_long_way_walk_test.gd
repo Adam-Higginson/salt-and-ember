@@ -99,7 +99,7 @@ func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
 # The shrine wood (#647) stands 70 solid trunks and a ring of rocks on the
 # terrace: the way through it to the stone must stay walkable.
 func test_the_way_through_the_wood_to_the_shrine_can_be_walked() -> void:
-	Game.pockets.restore({"keepsakes": [Pockets.WOODLAND_KEY], "wood_unlocked": true})
+	Game.pockets.restore({"wood_unlocked": true})
 	var route: Array[Vector3] = _points("WayToTheShrine", false)
 	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.3)
 	await physics_ticks(_runner, 30)
