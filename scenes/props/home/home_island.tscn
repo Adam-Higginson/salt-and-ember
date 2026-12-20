@@ -134,7 +134,7 @@ point_count = 10
 
 [sub_resource type="Curve3D" id="Curve3D_ToRunnerBridge"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -11.9, 26.45, 42.4, 0, 0, 0, 0, 0, 0, -12.79, 26.48, 43.66, 0, 0, 0, 0, 0, 0, -13.25, 26.48, 45.21, 0, 0, 0, 0, 0, 0, -13.84, 26.49, 47.36, 0, 0, 0, 0, 0, 0, -15.29, 26.48, 49.01),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -11.9, 26.45, 42.4, 0, 0, 0, 0, 0, 0, -12.79, 26.48, 43.66, 0, 0, 0, 0, 0, 0, -13.25, 26.48, 45.21, 0, 0, 0, 0, 0, 0, -13.84, 26.49, 47.36, 0, 0, 0, 0, 0, 0, -15.29, 26.395, 49.01),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -1131,7 +1131,7 @@ transform = Transform3D(0.7073882, 0, 0.7068252, 0, 1, 0, -0.7068252, 0, 0.70738
 transform = Transform3D(0.8658247, 0, 0.50034744, 0, 1, 0, -0.50034744, 0, 0.8658247, 0.4449523, 21.99609, 40.11563)
 
 [node name="Lamp8" parent="Lamps" unique_id=711325034 groups=["lamp"] instance=ExtResource("36_dk5hf")]
-transform = Transform3D(-0.98479736, 0, -0.173707, 0, 1, 0, 0.173707, 0, -0.98479736, -15.05, 26.41243, 47.03)
+transform = Transform3D(-0.98479736, 0, -0.173707, 0, 1, 0, 0.173707, 0, -0.98479736, -15.05, 26.23243, 47.03)
 
 [node name="Lamp9" parent="Lamps" unique_id=845392793 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.61532354, 0, 0.78827465, 0, 1, 0, -0.78827465, 0, 0.61532354, 9.8, 26.8, 50)

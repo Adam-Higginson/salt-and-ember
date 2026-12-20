@@ -3,8 +3,14 @@
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_bridge.glb" id="Bridge"]
 [ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Paint"]
 
-[sub_resource type="ConvexPolygonShape3D" id="Deck"]
-points = PackedVector3Array(-2.77, -0.422, -0.87, -2, -0.235, -0.87, -1, -0.026, -0.87, 0, 0.147, -0.87, 1, 0.282, -0.87, 2, 0.381, -0.87, 2.77, 0.431, -0.87, -2.77, -0.56, -0.87, 2.77, 0.25, -0.87, -2.77, -0.422, 0.87, -2, -0.235, 0.87, -1, -0.026, 0.87, 0, 0.147, 0.87, 1, 0.282, 0.87, 2, 0.381, 0.87, 2.77, 0.431, 0.87, -2.77, -0.56, 0.87, 2.77, 0.25, 0.87)
+[sub_resource type="BoxShape3D" id="West"]
+size = Vector3(1.83976, 0.15, 1.74)
+
+[sub_resource type="BoxShape3D" id="Crown"]
+size = Vector3(2.04958, 0.15, 1.74)
+
+[sub_resource type="BoxShape3D" id="East"]
+size = Vector3(1.80226, 0.15, 1.74)
 
 [sub_resource type="BoxShape3D" id="Rail"]
 size = Vector3(5.16, 0.93, 0.15)
@@ -22,8 +28,20 @@ script = ExtResource("Paint")
 [node name="Deck" type="StaticBody3D" parent="." groups=["walkable"]]
 metadata/step_surface = "wood"
 
-[node name="Treads" type="CollisionShape3D" parent="Deck"]
-shape = SubResource("Deck")
+[node name="West" type="CollisionShape3D" parent="Deck"]
+position = Vector3(-1.86863, -0.29719, 0)
+rotation = Vector3(0, 0, 0.22010)
+shape = SubResource("West")
+
+[node name="Crown" type="CollisionShape3D" parent="Deck"]
+position = Vector3(0.01142, 0.05387, 0)
+rotation = Vector3(0, 0, 0.15280)
+shape = SubResource("Crown")
+
+[node name="East" type="CollisionShape3D" parent="Deck"]
+position = Vector3(1.89129, 0.28176, 0)
+rotation = Vector3(0, 0, 0.08398)
+shape = SubResource("East")
 
 [node name="Sides" type="StaticBody3D" parent="."]
 metadata/step_surface = "wood"
