@@ -7,26 +7,31 @@ extends RefCounted
 ## home island some of those frames take a quarter of a second, so a fade that
 ## started straight away would stutter. Under the cover nobody sees them.
 ##
-## A slow machine may never have quick frames, so it never waits longer than
-## [member most_seconds].
+## The scene's first frame is its own start-up, whatever it costs (on the home
+## island, seconds). After that a slow machine may never have quick frames, so
+## it never waits longer than [member most_seconds] more.
 
 ## How many frames in a row must come quickly.
 const QUICK_FRAMES: int = 4
 ## How long a quick frame may take, in milliseconds.
 const QUICK_MS: float = 50.0
 
-## The longest it waits, in seconds. Tests set it to 0: one frame, so a flow
-## takes the same number of frames however busy the machine is.
+## The longest it waits after the scene's first frame, in seconds. Tests set
+## it to 0: one frame, so a flow takes the same number of frames however busy
+## the machine is.
 static var most_seconds: float = 3.0
 
 var _quick: int = 0
 var _waited: float = 0.0
 
 
-## Waits on [param tree]'s frames, at least one, until the scene has settled.
-## With [Seeding] on every frame counts as quick, so the wait is the same
-## length every run.
+## Waits on [param tree]'s frames until the scene has settled: its first
+## frame, then until frames come quickly. With [Seeding] on every frame counts
+## as quick, so the wait is the same length every run.
 static func wait(tree: SceneTree) -> void:
+	await tree.process_frame
+	if most_seconds <= 0.0:
+		return
 	var watch: FrameSettle = FrameSettle.new()
 	var last: int = Time.get_ticks_usec()
 	while true:

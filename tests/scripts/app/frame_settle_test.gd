@@ -51,3 +51,14 @@ func test_waiting_takes_at_least_the_quick_frames() -> void:
 	await FrameSettle.wait(get_tree())
 	get_tree().process_frame.disconnect(count)
 	assert_int(frames[0]).is_greater_equal(FrameSettle.QUICK_FRAMES)
+
+
+func test_the_scenes_own_first_frame_does_not_use_up_the_wait() -> void:
+	# However long the first frame took, quick frames are still waited for.
+	FrameSettle.most_seconds = 0.001
+	var frames: Array[int] = [0]
+	var count: Callable = func() -> void: frames[0] += 1
+	get_tree().process_frame.connect(count)
+	await FrameSettle.wait(get_tree())
+	get_tree().process_frame.disconnect(count)
+	assert_int(frames[0]).is_greater_equal(2)
