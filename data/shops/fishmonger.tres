@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="Shop" format=3]
+[gd_resource type="Resource" script_class="Shop" format=3 uid="uid://donpsdmtabowp"]
 
-[ext_resource type="Script" path="res://scripts/shop/shop.gd" id="Shop"]
-[ext_resource type="Script" path="res://scripts/shop/shop_stock.gd" id="Stock"]
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="3_bhrck"]
+[ext_resource type="Script" uid="uid://c2vshu3fgcwxi" path="res://scripts/shop/shop.gd" id="Shop"]
+[ext_resource type="Script" uid="uid://078iw8q8hnyh" path="res://scripts/shop/shop_stock.gd" id="Stock"]
 
 [sub_resource type="Resource" id="Catch"]
 script = ExtResource("Stock")
 item = &"herring"
-price = 1
 stock_count = 1
 
 [resource]
