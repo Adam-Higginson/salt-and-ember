@@ -45,6 +45,8 @@ void fragment() {
 		col *= .77 + .46*hash(floor(grid*4.));
 		col *= 1. - hole*.82;
 		col += vec3(.26,.16,.045)*smoothstep(.5,1.,cell.y)*(1.-smoothstep(.9,1.5,length(cell)));
+		float muck = smoothstep(.52,.9,used) * (.66 + .32*hash(floor(grid*1.6)));
+		col = mix(col, vec3(.075,.032,.009)*(1.0-hole), muck) + .14*muck*shine;
 	} else {
 		float stripe = abs(p.x+.67);
 		col = (stripe < .074 || abs(stripe-.16)<.019) ? vec3(.6,.056,.034) : vec3(.94,.78,.56);

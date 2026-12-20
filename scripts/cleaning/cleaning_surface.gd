@@ -1,5 +1,5 @@
 extends RefCounted
-## Red is soil, green moisture, blue suds. Brushes operate in surface UVs.
+## Red is soil, green moisture, blue suds. Alpha falls as brown grime builds up.
 enum Tool { SPONGE, CLOTH }
 const CAPACITY: float = .325
 const RINSE_AT: float = .9
@@ -9,7 +9,7 @@ var last_check: int = -1
 const SIDE: int = 192
 const RADIUS: float = 15.0
 var mask: Image = Image.create_empty(SIDE, SIDE, false, Image.FORMAT_RGBA8)
-## Salt in the sponge and moisture in the cloth.
+## Dirt in the sponge and moisture in the cloth.
 var used: Array[float] = [0.0, 0.0]
 var dirt: float = 0.0
 var water: float = 1.0
@@ -100,9 +100,8 @@ func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
 	if tool == Tool.SPONGE and washed:
 		return
 	revision += 1
-	var strength: float = pressure
-	if tool == Tool.SPONGE:
-		strength *= 1.0 - 0.5 * used[tool]
+	var dirty: bool = tool == Tool.SPONGE and used[tool] >= RINSE_AT
+	var cleaning: float = 1.0 - .76 * smoothstep(.3, RINSE_AT, used[tool])
 	var transferred: float = 0.0
 	for y: int in range(maxi(0, int(point.y - RADIUS)), mini(SIDE, ceili(point.y + RADIUS))):
 		for x: int in range(maxi(0, int(point.x - RADIUS)), mini(SIDE, ceili(point.x + RADIUS))):
@@ -111,15 +110,23 @@ func _dab(point: Vector2, tool: Tool, pressure: float) -> void:
 				continue
 			if (x < SIDE / 2) != (point.x < SIDE / 2) or (y < SIDE / 2) != (point.y < SIDE / 2):
 				continue
-			var amount: float = strength * (1.0 - smoothstep(0.46, 1.0, d))
+			var amount: float = pressure * (1.0 - smoothstep(0.46, 1.0, d))
 			var c: Color = mask.get_pixel(x, y)
 			var before: Color = c
-			if tool == Tool.SPONGE:
+			if dirty:
+				# Smearing never restores cleaning power. Only a rinse can do that.
+				var grime: float = amount * .21
+				c.r += grime
+				c.a -= grime
+				c.g += amount * .32
+				c.b -= amount * .5
+			elif tool == Tool.SPONGE:
+				amount *= cleaning
 				c.g += amount * 0.55
 				c.b += amount * 0.36
-				# A loaded sponge drags a little salt back across clean glass.
-				var smear: float = smoothstep(.9, 1.0, used[tool]) * .34
-				c.r = move_toward(c.r, smear, amount * (0.27 + 0.12 * before.g))
+				c.r = maxf(0., c.r - amount * (0.27 + 0.12 * before.g))
+				# Quantising to RGBA8 can otherwise leave a tint on clean glass.
+				c.a = 1.0 if c.r < 1.0 / 255.0 else minf(1., c.a + before.r - c.r)
 				transferred += before.r - c.r
 			else:
 				c.g = maxf(0.0, c.g - amount * 0.48)
@@ -157,6 +164,7 @@ func finish_if_clean() -> bool:
 			for x: int in SIDE:
 				var c: Color = mask.get_pixel(x, y)
 				c.r = 0.
+				c.a = 1.
 				mask.set_pixel(x, y, c)
 	complete = washed and wet < 0
 	if complete:

@@ -61,7 +61,7 @@ void fragment() {
 	if (washing) {
 		float fleck = mottling(UV * 300.0);
 		float patch = mottling(UV * 18.0) * 0.55 + mottling(UV * 62.0) * 0.45;
-		vec3 state = texture(wash_map, UV + (patch - 0.5) * 0.012).rgb;
+		vec4 state = texture(wash_map, UV + (patch - 0.5) * 0.012);
 		float salt = state.r * clamp(0.18 + patch * 0.72 + fleck * 0.33 + lip * 0.3, 0.0, 0.98);
 		float wet = state.g;
 		vec2 trail = UV * vec2(79.0, 10.0);
@@ -79,6 +79,9 @@ void fragment() {
 		EMISSION += vec3(0.6, 0.8, 0.93) * (drops * (0.53 + bead.y * 6.0) + wet * shine * 0.16);
 		float suds = foam * clamp(0.21 + state.r * 0.78 + ring * 0.26 + 0.21 * patch, 0.0, 0.95);
 		EMISSION = mix(EMISSION, vec3(0.85, 0.91, 0.89) * (0.44 + 0.48 * patch + 0.21 * fleck + ring * 0.37), suds);
+		float smear = (1.0 - state.a) * (.65 + .29 * patch + .06 * fleck);
+		vec3 grime = mix(vec3(.062,.029,.013), vec3(.29,.155,.064), patch * fleck);
+		EMISSION = mix(EMISSION, grime + .08 * wet * drops, smear);
 		ROUGHNESS = mix(ROUGHNESS, 0.12, wet);
 		vec2 shadow = (UV - contact.xy - vec2(.008, .013)) * vec2(.89, 1.);
 		EMISSION *= 1.0 - contact.z * (1.0 - smoothstep(.04,.097,length(shadow)));

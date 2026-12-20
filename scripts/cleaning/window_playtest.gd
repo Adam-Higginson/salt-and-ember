@@ -434,7 +434,12 @@ func _paint() -> void:
 		stage = 2
 	elif surface.used[0] >= Surface.RINSE_AT:
 		title = "Rinse the sponge"
-		note = "It’s full of salt."
+		note = "It’s spreading dirt."
+		var radius: float = _bounds().size.y * Surface.RADIUS / Surface.SIDE
+		for i: int in 3:
+			var t: float = fposmod(Time.get_ticks_msec()*.0016 + i*.38,1.)
+			var drop: Vector2 = cursor + Vector2((i-1)*radius*.46,radius*(.57+1.7*t*t))
+			canvas.draw_line(drop,drop+Vector2.DOWN*(1.+t*3.),Color(.29,.14,.05,1.-t*t),2.2,true)
 		rows = [bucket_key + "   Bucket", change + "   Cloth"]
 		stage = 1
 	else:

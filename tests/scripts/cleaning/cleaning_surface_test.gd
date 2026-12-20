@@ -154,3 +154,38 @@ func test_each_pane_can_be_polished_before_washing_the_next() -> void:
 				glass.stroke((origin+Vector2(92,y))/192.,tool)
 			glass.finish_if_clean()
 		assert_bool(glass.complete).is_equal(pane == 3)
+
+
+func test_dirty_sponge_soils_clean_glass_and_cannot_clean_itself() -> void:
+	var glass: Surface = Surface.new()
+	glass.mask.fill(Color.BLACK)
+	glass.used[0] = Surface.RINSE_AT
+	for pass_index: int in 4:
+		glass.lift()
+		glass.stroke(Vector2(.08,.24), Surface.Tool.SPONGE)
+		glass.stroke(Vector2(.41,.24), Surface.Tool.SPONGE)
+	var patch: Color = glass.mask.get_pixel(48,46)
+	assert_float(patch.r).is_greater(.7)
+	assert_float(patch.a).is_less(.3)
+	assert_float(patch.b).is_zero()
+	assert_float(glass.used[0]).is_greater_equal(Surface.RINSE_AT)
+	glass.lift()
+	glass.stroke(Vector2(.25,.24), Surface.Tool.CLOTH)
+	assert_float(glass.mask.get_pixel(48,46).r).is_equal(patch.r)
+	glass.squeeze(Surface.Tool.SPONGE,1.)
+	glass.stroke(Vector2(.08,.24), Surface.Tool.SPONGE)
+	glass.stroke(Vector2(.41,.24), Surface.Tool.SPONGE)
+	var cleaned: Color = glass.mask.get_pixel(48,46)
+	assert_float(cleaned.r).is_zero()
+	assert_float(cleaned.a).is_equal(1.)
+
+
+func test_dirty_sponge_cannot_remove_existing_soil_or_make_suds() -> void:
+	var glass: Surface = Surface.new()
+	glass.used[0] = Surface.RINSE_AT
+	glass.stroke(Vector2(.1,.25), Surface.Tool.SPONGE)
+	glass.stroke(Vector2(.4,.25), Surface.Tool.SPONGE)
+	var patch: Color = glass.mask.get_pixel(48,48)
+	assert_float(patch.r).is_equal(1.)
+	assert_float(patch.b).is_zero()
+	assert_float(patch.a).is_less(.5)
