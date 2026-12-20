@@ -182,7 +182,14 @@ func _crown(trunk: Mesh) -> void:
 ## Where a stand-in's meshes go so they fill [member model_box]: a rock is
 ## stretched to it; a plant is scaled to its height and stood on its origin.
 func _stand_in_fit(info: IslandModelStore.Info) -> Transform3D:
-	if model_box.size.x <= 0.0 or model_box.size.y <= 0.0 or model_box.size.z <= 0.0:
+	return stand_in_fit(info, stand_in, model_box)
+
+
+## [method _stand_in_fit] for any stand-in and box: [TreePlanter] draws the
+## same stand-ins.
+static func stand_in_fit(info: IslandModelStore.Info, kind: String,
+		box: AABB) -> Transform3D:
+	if box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
 		return Transform3D.IDENTITY
 	var own: AABB = info.box
 	if own.size == Vector3.ZERO:
@@ -191,9 +198,9 @@ func _stand_in_fit(info: IslandModelStore.Info) -> Transform3D:
 			own = bounds if i == 0 else own.merge(bounds)
 	if own.size.x <= 0.0 or own.size.y <= 0.0 or own.size.z <= 0.0:
 		return Transform3D.IDENTITY
-	if stand_in == "standin_cliff" or stand_in == "standin_boulder":
-		var stretch: Vector3 = model_box.size / own.size
-		return Transform3D(Basis.from_scale(stretch), model_box.position - own.position * stretch)
-	var size: float = model_box.size.y / own.size.y
+	if kind == "standin_cliff" or kind == "standin_boulder":
+		var stretch: Vector3 = box.size / own.size
+		return Transform3D(Basis.from_scale(stretch), box.position - own.position * stretch)
+	var size: float = box.size.y / own.size.y
 	return Transform3D(Basis.from_scale(Vector3.ONE * size),
-			Vector3(0.0, model_box.position.y - own.position.y * size, 0.0))
+			Vector3(0.0, box.position.y - own.position.y * size, 0.0))

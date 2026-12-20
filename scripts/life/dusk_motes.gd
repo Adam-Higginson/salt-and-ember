@@ -125,30 +125,6 @@ func _near_building(at: Vector2) -> bool:
 	return false
 
 
-## A small round soft glow that always faces the camera, added to what's behind
-## it (so it can't darken anything), tinted by each mote's own colour.
+## A small round soft glow that always faces the camera ([GlowMote]).
 func _glow_quad() -> QuadMesh:
-	var gradient: Gradient = Gradient.new()
-	gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	# Black at the rim: an added picture adds nothing there, so the quad's
-	# corners never show as a square (#306).
-	gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
-	var texture: GradientTexture2D = GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	texture.width = 64
-	texture.height = 64
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.vertex_color_use_as_albedo = true
-	material.albedo_texture = texture
-	material.disable_receive_shadows = true
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.3, 0.3)
-	quad.material = material
-	return quad
+	return GlowMote.quad(0.3)
