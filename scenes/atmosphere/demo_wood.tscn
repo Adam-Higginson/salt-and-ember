@@ -3,6 +3,8 @@
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/warm_haze.tscn" id="1_haze"]
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/fireflies.tscn" id="2_fly"]
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/tree_planter.tscn" id="3_plant"]
+[ext_resource type="Script" path="res://scripts/camera/follow_camera.gd" id="4_follow"]
+[ext_resource type="PackedScene" path="res://scenes/atmosphere/demo_walker.tscn" id="5_walker"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_1"]
 sky_top_color = Color(0.35, 0.4, 0.62, 1)
@@ -55,5 +57,12 @@ area = Vector2(30, 30)
 
 [node name="Camera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.98, 0.17, 0, -0.17, 0.98, 0, 1.7, 12)
-current = true
 fov = 60.0
+
+[node name="Walker" parent="." instance=ExtResource("5_walker")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -9)
+
+[node name="FollowCam" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+current = true
+script = ExtResource("4_follow")
+target = NodePath("../Walker")

@@ -158,7 +158,8 @@ static func _everything_under(top: Node) -> Array[Node]:
 	var left: Array[Node] = [top]
 	while not left.is_empty():
 		var one: Node = left.pop_back()
-		for child: Node in one.get_children():
+		# Internal children too: an island piece keeps its solid body there (Unsaved.keep).
+		for child: Node in one.get_children(true):
 			all.append(child)
 			left.append(child)
 	return all
