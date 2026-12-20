@@ -168,7 +168,17 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 				"wrong prompt at %s" % find.id).is_equal(find.prompt())
 
 
-func test_the_fork_leads_to_the_shrine_drawings_and_spyglass_and_back() -> void:
+func test_the_spyglass_can_be_used_from_the_summit_path() -> void:
+	var summit: Vector3 = _points("JettyToSummit", true)[0]
+	var player: Player3D = place_player_3d(_runner, summit + Vector3.UP)
+	await physics_ticks(_runner, 25)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	var glass: Find = _world.get_node(^"SummitLookout/Spyglass") as Find
+	await _inspect_from(player, detector, glass, Vector3(0.9, 0, 0))
+
+
+func test_the_fork_leads_to_the_shrine_and_drawings_and_back() -> void:
 	var route: Array[Vector3] = [_points("HiveWalk", false)[0]]
 	route.append_array(_points("LookoutWalk", false))
 	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP)
@@ -189,8 +199,6 @@ func test_the_fork_leads_to_the_shrine_drawings_and_spyglass_and_back() -> void:
 		return
 	if not await _reach(player, shelter.to_global(Vector3(0.45, 0, 2.35))):
 		return
-	await _inspect_from(player, detector, shelter.get_node(^"Spyglass") as Find,
-			Vector3(0.9, 0, 0))
 	if not await _reach(player, shelter.to_global(Vector3(0.45, 0, 1.9))):
 		return
 	await _inspect_from(player, detector, shelter.get_node(^"IslandDrawings") as Find,

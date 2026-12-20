@@ -47,6 +47,7 @@
 [ext_resource type="Script" uid="uid://c2a824dgl4awa" path="res://scripts/cutscene/clip_cues.gd" id="109_clips"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/summit_lookout.tscn" id="summit_view"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_long_way.tscn" id="446_long_way"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/shrine_wood.tscn" id="647_shrine_wood"]
@@ -1113,6 +1114,9 @@ far = 1200.0
 [node name="Islanders" parent="." unique_id=2131853272 instance=ExtResource("102_islanders")]
 
 [node name="Finds" parent="." unique_id=1532469036 instance=ExtResource("109_finds")]
+
+[node name="SummitLookout" parent="." instance=ExtResource("summit_view")]
+position = Vector3(-6.7, 40, 67.5)
 
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
 

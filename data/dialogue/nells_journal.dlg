@@ -25,7 +25,7 @@ twin: There it is. Look, I've worked out what we ought to put by each week. If w
 nell: You used to sit on those stairs with your heads together, deciding which end of the world to visit first.
 twin: We still haven't settled that. I'd like to take the first ship that'll have us and find out where she's bound once we're aboard.
 nell: Well, you might begin by finding out where these ones have come from. I'll be down at the jetty if you can make out a flag.
-twin: You keep the book. I'll go on ahead to the spyglass, up on the ridge beyond the high cottage. We'll draw them from there.
+twin: You keep the book. I'll go on ahead to the spyglass, up by the great chain. We'll draw them from there.
 set home_journal_shared
 -> END
 

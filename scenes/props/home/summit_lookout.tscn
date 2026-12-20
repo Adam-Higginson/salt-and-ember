@@ -1,0 +1,165 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/home/find_spot.tscn" id="find"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="art"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="brass"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="wood"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sea_chest_tripo.tscn" id="case"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/blanket_stack.tscn" id="cloth"]
+[ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="clearing"]
+
+[sub_resource type="CylinderMesh" id="tube"]
+material = ExtResource("brass")
+top_radius = 0.12
+bottom_radius = 0.075
+height = 1.2
+
+[sub_resource type="BoxMesh" id="wood"]
+material = ExtResource("wood")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="CylinderShape3D" id="tripod"]
+radius = 0.32
+height = 1.45
+
+[sub_resource type="BoxShape3D" id="seat"]
+size = Vector3(1.75, 0.45, 0.39)
+
+[sub_resource type="BoxShape3D" id="case_shape"]
+size = Vector3(1.05, 0.28, 0.32)
+
+[node name="SummitLookout" type="Node3D"]
+
+[node name="WornGrass" type="Node3D" parent="."]
+script = ExtResource("clearing")
+outline = PackedVector2Array(-4.4, 0.55, -2.2, 0.3, -1.4, 0.8, -0.45, -0.55, 0.6, -0.45, 0.95, 2.7, 0.55, 3.55, -1.8, 3.45, -4.35, 1.55)
+margin = 0.65
+
+[node name="Clem" type="Marker3D" parent="."]
+position = Vector3(1.35, 0.06, -0.75)
+
+[node name="Spyglass" parent="." instance=ExtResource("find")]
+position = Vector3(0, 0.85, 0)
+id = &"hideout_spyglass"
+what = "the spyglass"
+lines = &"hideout_spyglass"
+
+[node name="Tripod" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Tripod"]
+position = Vector3(0, 0.725, 0)
+shape = SubResource("tripod")
+
+[node name="Telescope" type="Node3D" parent="."]
+rotation = Vector3(0, 0.33, 0)
+position = Vector3(0, -0.055, 0)
+
+[node name="Model" type="Node3D" parent="Telescope" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("art")
+path = "res://assets/third_party/tripo/summit_spyglass/model.glb"
+fit_size = Vector3(1, 1.62, 1.6)
+stand_ins = [NodePath("../Fallback/Barrel"), NodePath("../Fallback/Leg0"), NodePath("../Fallback/Leg1"), NodePath("../Fallback/Leg2")]
+
+[node name="Fallback" type="Node3D" parent="Telescope"]
+
+[node name="Barrel" type="MeshInstance3D" parent="Telescope/Fallback"]
+position = Vector3(0, 1.36, 0)
+rotation = Vector3(-1.57, 0, 0)
+mesh = SubResource("tube")
+
+[node name="Leg0" type="MeshInstance3D" parent="Telescope/Fallback"]
+position = Vector3(0, 0.66, 0.2)
+rotation = Vector3(-0.30000000000000004, 0, 0.0)
+scale = Vector3(0.075, 1.38, 0.075)
+mesh = SubResource("wood")
+
+[node name="Leg1" type="MeshInstance3D" parent="Telescope/Fallback"]
+position = Vector3(-0.17, 0.66, -0.1)
+rotation = Vector3(0.15000000000000002, 0, -0.255)
+scale = Vector3(0.075, 1.38, 0.075)
+mesh = SubResource("wood")
+
+[node name="Leg2" type="MeshInstance3D" parent="Telescope/Fallback"]
+position = Vector3(0.17, 0.66, -0.1)
+rotation = Vector3(0.15000000000000002, 0, 0.255)
+scale = Vector3(0.075, 1.38, 0.075)
+mesh = SubResource("wood")
+
+[node name="WestSeat" type="StaticBody3D" parent="."]
+position = Vector3(-3.38, 0.01, 0.97)
+rotation = Vector3(0, 0.08, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="WestSeat"]
+position = Vector3(0, 0.22, 0)
+shape = SubResource("seat")
+
+[node name="Model" type="Node3D" parent="WestSeat" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("art")
+path = "res://assets/third_party/meshy/bench/model/model.glb"
+fit_size = Vector3(1.78, 0.45, 0.4)
+stretch = true
+stand_ins = [NodePath("../Fallback/Seat"), NodePath("../Fallback/Left"), NodePath("../Fallback/Right")]
+
+[node name="Fallback" type="Node3D" parent="WestSeat"]
+
+[node name="Seat" type="MeshInstance3D" parent="WestSeat/Fallback"]
+position = Vector3(0, 0.39, 0)
+scale = Vector3(1.78, 0.12, 0.4)
+mesh = SubResource("wood")
+
+[node name="Left" type="MeshInstance3D" parent="WestSeat/Fallback"]
+position = Vector3(-0.68, 0.17, 0)
+scale = Vector3(0.18, 0.34, 0.32)
+mesh = SubResource("wood")
+
+[node name="Right" type="MeshInstance3D" parent="WestSeat/Fallback"]
+position = Vector3(0.68, 0.17, 0)
+scale = Vector3(0.18, 0.34, 0.32)
+mesh = SubResource("wood")
+
+[node name="EastSeat" type="StaticBody3D" parent="."]
+position = Vector3(-0.35, -0.01, 3.05)
+rotation = Vector3(0, 0.12, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="EastSeat"]
+position = Vector3(0, 0.22, 0)
+shape = SubResource("seat")
+
+[node name="Model" type="Node3D" parent="EastSeat" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("art")
+path = "res://assets/third_party/meshy/bench/model/model.glb"
+fit_size = Vector3(1.78, 0.45, 0.4)
+stretch = true
+stand_ins = [NodePath("../Fallback/Seat"), NodePath("../Fallback/Left"), NodePath("../Fallback/Right")]
+
+[node name="Fallback" type="Node3D" parent="EastSeat"]
+
+[node name="Seat" type="MeshInstance3D" parent="EastSeat/Fallback"]
+position = Vector3(0, 0.39, 0)
+scale = Vector3(1.78, 0.12, 0.4)
+mesh = SubResource("wood")
+
+[node name="Left" type="MeshInstance3D" parent="EastSeat/Fallback"]
+position = Vector3(-0.68, 0.17, 0)
+scale = Vector3(0.18, 0.34, 0.32)
+mesh = SubResource("wood")
+
+[node name="Right" type="MeshInstance3D" parent="EastSeat/Fallback"]
+position = Vector3(0.68, 0.17, 0)
+scale = Vector3(0.18, 0.34, 0.32)
+mesh = SubResource("wood")
+
+[node name="Blankets" parent="EastSeat" instance=ExtResource("cloth")]
+position = Vector3(-0.46, 0.43, 0)
+scale = Vector3(0.88, 0.65, 0.68)
+
+[node name="Case" type="StaticBody3D" parent="."]
+position = Vector3(-0.23, -0.015, 2.32)
+rotation = Vector3(0, 0.28, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Case"]
+position = Vector3(0, 0.14, 0)
+shape = SubResource("case_shape")
+
+[node name="Chest" parent="Case" instance=ExtResource("case")]
+scale = Vector3(1.26, 0.45, 0.48)

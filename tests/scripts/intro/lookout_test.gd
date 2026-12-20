@@ -26,12 +26,13 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	world.title.pullback_seconds = 0.1
 	world.title.lettering_fade = 0.05
 	var runner: GdUnitSceneRunner = scene_runner(world)
+	hold_islanders_still(world)
 	world.title.press()
 	world.title.choice.choose(PlayerLook.Body.GIRL)
 	await physics_ticks(runner, 45)
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
-	var glass: Find = world.get_node(^"LongWay/Hideout/Shelter/Spyglass") as Find
+	var glass: Find = world.get_node(^"SummitLookout/Spyglass") as Find
 	var twin: Crewmate = villagers.get_node(^"Twin") as Crewmate
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
 	var speed: float = walker.speed

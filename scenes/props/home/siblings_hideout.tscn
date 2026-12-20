@@ -16,8 +16,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/find_spot.tscn" id="13_caqrp"]
 [ext_resource type="Script" path="res://scripts/props/find.gd" id="14_85ipv"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/soot.tres" id="15_vftec"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="16_j08u8"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/green_glass.tres" id="17_g8kaa"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/gull_feathers.tres" id="18_4r77k"]
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/drystone_wall.tres" id="Stone"]
@@ -354,33 +352,6 @@ script = ExtResource("14_85ipv")
 id = &"hideout_islands"
 what = "the drawings"
 lines = &"hideout_islands"
-
-[node name="Spyglass" type="Node3D" parent="Shelter" unique_id=1081664018 instance=ExtResource("13_caqrp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 0.9, 1.4)
-script = ExtResource("14_85ipv")
-id = &"hideout_spyglass"
-what = "the spyglass"
-lines = &"hideout_spyglass"
-
-[node name="ForkA" type="MeshInstance3D" parent="Shelter/Spyglass" unique_id=2029657314]
-transform = Transform3D(0.069318764, -0.15309042, 0, 0.0097421175, 1.0892949, 0, 0, 0, 0.07, 0, -0.4, 0)
-material_override = ExtResource("2_nsfc8")
-mesh = SubResource("BoxMesh_3vuwy")
-
-[node name="ForkB" type="MeshInstance3D" parent="Shelter/Spyglass" unique_id=566954339]
-transform = Transform3D(0.069318764, 0.15309042, 0, -0.0097421175, 1.0892949, 0, 0, 0, 0.07, 0, -0.4, 0)
-material_override = ExtResource("2_nsfc8")
-mesh = SubResource("BoxMesh_3vuwy")
-
-[node name="Tube" type="MeshInstance3D" parent="Shelter/Spyglass" unique_id=1683156083]
-transform = Transform3D(0.09, 0, 0, 0, 0.18712048, -0.08803329, 0, 0.8803328, 0.01871205, 0, 0.12, 0.2)
-material_override = ExtResource("16_j08u8")
-mesh = SubResource("CylinderMesh_f36k8")
-
-[node name="Lens" type="MeshInstance3D" parent="Shelter/Spyglass" unique_id=1130504122]
-transform = Transform3D(0.1, 0, 0, 0, 0.004158233, -0.09781476, 0, 0.019562952, 0.020791166, 0, 0.214, 0.645)
-material_override = ExtResource("17_g8kaa")
-mesh = SubResource("CylinderMesh_f36k8")
 
 [node name="TreasureTin" type="Node3D" parent="Shelter" unique_id=2061103004 instance=ExtResource("13_caqrp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.4, -0.35)

@@ -22,7 +22,9 @@ var _home: Transform3D
 
 @onready var _walk: HomeWalk = get_node_or_null(^"../../Walk") as HomeWalk
 @onready var _glass: Find = get_node_or_null(
-		^"../../LongWay/Hideout/Shelter/Spyglass") as Find
+		^"../../SummitLookout/Spyglass") as Find
+@onready var _waiting_mark: Marker3D = get_node_or_null(
+		^"../../SummitLookout/Clem") as Marker3D
 @onready var _ship: FarShip = get_node_or_null(^"../../FarWorld/Ships/ShipRight") as FarShip
 @onready var _twin: Crewmate = $"../Twin"
 @onready var _walker: GroundWalker = $"../Twin/Walker"
@@ -69,30 +71,11 @@ func _resume() -> void:
 # Use the path marks in the landscape, so moving a bend moves both walks.
 func _trail() -> PackedVector3Array:
 	var points: PackedVector3Array = []
-	_append(points, ^"../../Island/Lines/Paths/JettyToSummit", 1, 6)
-	# Continue up the stairs before doubling back across the cottage porch.
-	# The direct line from the first landing meets a cliff below the garden.
-	points.append_array(PackedVector3Array([Vector3(19.8, 10.1, 26.2),
-			Vector3(23.7, 9.83, 28.65), Vector3(26.5, 9.83, 28.55)]))
-	_append(points, ^"../../Island/Lines/Paths/Cottage2ToCottage4")
-	_append(points, ^"../../Island/Lines/Paths/Cottage4ToSummit", 1, 6)
-	_append(points, ^"../../Island/Lines/Paths/HiveWalk", 0, 1)
-	if has_node(^"../../LongWay/LookoutWalk"):
-		_append(points, ^"../../LongWay/LookoutWalk")
-	else:
-		# Older islands have no surfaced fork beyond the hives.
-		points.append_array(PackedVector3Array([Vector3(26, 29.7, 88), Vector3(31, 29, 88.6),
-				Vector3(37.6, 27.55, 86.8), Vector3(38, 27.7, 84.7), Vector3(40.6, 27.3, 82.5)]))
+	var path: Path3D = $"../../Island/Lines/Paths/JettyToSummit"
+	for i: int in range(1, path.curve.point_count):
+		points.append(path.to_global(path.curve.get_point_position(i)))
+	points.append(_waiting_spot())
 	return points
-
-
-func _append(points: PackedVector3Array, path: NodePath, start: int = 0, end: int = -1) -> void:
-	var line: Path3D = get_node_or_null(path) as Path3D
-	if line == null or line.curve == null:
-		return
-	var count: int = line.curve.point_count
-	for i: int in range(start, count if end < 0 else mini(count, end)):
-		points.append(line.to_global(line.curve.get_point_position(i)))
 
 
 func _lead() -> void:
@@ -127,8 +110,6 @@ func _lead() -> void:
 	if nearest > 0 or _twin.global_position.distance_to(path[0]) > 2.0:
 		_twin.global_position = path[nearest]
 		_twin.reset_physics_interpolation()
-	# Wait beside the entrance so the player can walk onto the deck.
-	path[path.size() - 1] = _waiting_spot()
 	_route = path
 	_leading = true
 	_walker.speed = 3.8
@@ -177,7 +158,7 @@ func _player_ahead() -> bool:
 
 
 func _waiting_spot() -> Vector3:
-	return Vector3(39.2, 27.4, 82.15)
+	return _waiting_mark.global_position
 
 
 func _stop_leading() -> void:
