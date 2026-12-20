@@ -153,6 +153,48 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 	counter.panel().close()
 
 
+func test_toms_stew_fish_is_reachable_without_paying_at_the_counter() -> void:
+	var stall: Node3D = _world.get_node(^"Promenade/Fishmonger") as Node3D
+	var counter: ShopCounter = stall.get_node(^"Browse") as ShopCounter
+	var tom: Crewmate = _world.get_node(^"Islanders/Fisherman") as Crewmate
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	player.face_towards(stall.global_position)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	Game.dialogue.set_flag(&"home_asked")
+	await physics_ticks(_runner, 30)
+	assert_object(counter.keeper).is_same(tom)
+	assert_str(detector.interact_prompt()).is_equal(tom.prompt())
+	assert_int(Game.pockets.coins).is_equal(0)
+	assert_bool(await talk_through(_runner, _walk.conversation, tom, player)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_fish")).is_true()
+	assert_bool(player.toolbar.has_item(&"herring")).is_true()
+	assert_bool(counter.is_open()).is_false()
+	await physics_ticks(_runner, 6)
+	assert_str(detector.interact_prompt()).is_equal(counter.prompt)
+
+
+func test_the_hoop_changes_hands_and_waits_for_both_children() -> void:
+	var hoop: RigidBody3D = _world.get_node(^"PromenadeLife/Hoop") as RigidBody3D
+	var dot: Crewmate = _world.get_node(^"Islanders/Neighbours/Dot") as Crewmate
+	var otis: Crewmate = _world.get_node(^"Islanders/Neighbours/Otis") as Crewmate
+	for child: Crewmate in [dot, otis]:
+		child.get_node(^"Routine").process_mode = Node.PROCESS_MODE_INHERIT
+	var start: Vector3 = hoop.position
+	var turned: bool = false
+	for tick: int in 600:
+		await physics_ticks(_runner, 1)
+		if hoop.position.x > start.x and hoop.linear_velocity.x < -0.1:
+			turned = true
+			break
+	assert_bool(turned).is_true()
+	assert_bool(hoop.visible).is_true()
+	dot.set_present(false)
+	await physics_ticks(_runner, 3)
+	assert_bool(hoop.visible).is_false()
+	assert_bool(hoop.freeze).is_true()
+
+
 func test_the_whole_of_the_store_stands_on_the_ground() -> void:
 	var store: Node3D = _world.find_child("GeneralStore", true, false) as Node3D
 	var terrain: Terrain3D = _world.find_child("Terrain", true, false) as Terrain3D

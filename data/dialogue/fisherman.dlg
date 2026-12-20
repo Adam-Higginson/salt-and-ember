@@ -1,4 +1,4 @@
-# The fisherman, at his nets by the jetty on the last evening at home.
+# Tom at his fish counter beside the jetty.
 # First drafts: rewrite freely. Once your twin has asked (home_asked) he
 # gives you the fish (home_fish; scripts/intro/home_errand.gd puts it on
 # your toolbar) and the tide.
@@ -9,7 +9,7 @@
 ? talked.fisherman >= 2
 fisherman: Still here? The tide won't wait for you either.
 ? else
-fisherman: Evening. Mending, always mending. These nets eat more thread than I do.
+fisherman: Evening. I kept the last of the herring back for the village.
 -> ask
 
 ~ give_fish

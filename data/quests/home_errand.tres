@@ -33,8 +33,8 @@ done_when = "home_fish"
 on_done = Array[ExtResource("3_action")]([SubResource("Give_herring")])
 hint_target = &"fisherman"
 nudge = &"nudge_fish"
-objective = "Ask the fisherman at the jetty for a fish."
-journal = "We're making stew. I'll ask Tom for a fish. He'll be mending his nets down by the jetty."
+objective = "Ask Tom at the fish counter for a fish."
+journal = "We're making stew. I'll ask Tom for a fish. His shop is under the striped awning by the jetty."
 
 [sub_resource type="Resource" id="Stage_herbs"]
 script = ExtResource("2_stage")
