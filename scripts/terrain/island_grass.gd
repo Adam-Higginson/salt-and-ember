@@ -629,8 +629,9 @@ func _pressed(at: Vector2, luck: float) -> Vector4:
 	var kept: Vector4 = Vector4(1.0, 1.0, 1.0, 0.0)
 	for path: GrassPath in _paths:
 		var change: Vector4 = path.change_at(at, luck)
-		kept = Vector4(minf(kept.x, change.x), minf(kept.y, change.y),
-				maxf(kept.z, change.z) if change.z > 1.0 else minf(kept.z, change.z),
+		# A path that doesn't reach here changes nothing (z is 1), so flower
+		# boosts and cuts from different paths multiply.
+		kept = Vector4(minf(kept.x, change.x), minf(kept.y, change.y), kept.z * change.z,
 				maxf(kept.w, change.w))
 	return kept
 

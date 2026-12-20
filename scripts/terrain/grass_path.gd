@@ -74,6 +74,11 @@ func _ready() -> void:
 	_changed()
 
 
+func _exit_tree() -> void:
+	# Taken out: the grass forgets it and grows again.
+	GrassPath.regrow(self)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED:
 		_changed()

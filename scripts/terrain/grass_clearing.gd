@@ -30,36 +30,48 @@ func _ready() -> void:
 	_changed()
 
 
+func _exit_tree() -> void:
+	# Taken out: the grass forgets it and grows again.
+	GrassPath.regrow(self)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED:
 		_changed()
 
 
 ## How much grass is kept off at the world point ([param at].x, [param at].y):
-## 1 inside the footprint, easing to 0 over [member margin] outside it.
+## 1 inside the footprint, easing to 0 over [member margin] outside it. The
+## footprint is this node's box or outline carried into the world and flattened
+## onto the ground (x, z), so a raised or tilted clearing still covers the
+## ground under it.
 func weight_at(at: Vector2) -> float:
-	var local: Vector3 = (global_transform if is_inside_tree() else transform).affine_inverse() \
-			* Vector3(at.x, 0.0, at.y)
-	var flat: Vector2 = Vector2(local.x, local.z)
-	var outside: float = _outside_distance(flat)
-	if outside <= 0.0:
+	var ground: PackedVector2Array = footprint()
+	if ground.size() < 3:
+		return 0.0
+	if Geometry2D.is_point_in_polygon(at, ground):
 		return 1.0
-	return 1.0 - smoothstep(0.0, maxf(margin, 0.001), outside)
+	var best: float = INF
+	for i: int in ground.size():
+		var a: Vector2 = ground[i]
+		var b: Vector2 = ground[(i + 1) % ground.size()]
+		best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)))
+	return 1.0 - smoothstep(0.0, maxf(margin, 0.001), best)
 
 
-# How far [param flat] (local) is outside the footprint, 0 inside.
-func _outside_distance(flat: Vector2) -> float:
-	if outline.size() >= 3:
-		if Geometry2D.is_point_in_polygon(flat, outline):
-			return 0.0
-		var best: float = INF
-		for i: int in outline.size():
-			var a: Vector2 = outline[i]
-			var b: Vector2 = outline[(i + 1) % outline.size()]
-			best = minf(best, flat.distance_to(Geometry2D.get_closest_point_to_segment(flat, a, b)))
-		return best
-	var over: Vector2 = flat.abs() - half_extents
-	return Vector2(maxf(over.x, 0.0), maxf(over.y, 0.0)).length()
+## The footprint's corners on the ground, in world x and z.
+func footprint() -> PackedVector2Array:
+	var local: PackedVector2Array = outline
+	if local.size() < 3:
+		local = PackedVector2Array([Vector2(-half_extents.x, -half_extents.y),
+				Vector2(half_extents.x, -half_extents.y), Vector2(half_extents.x, half_extents.y),
+				Vector2(-half_extents.x, half_extents.y)])
+	var here: Transform3D = global_transform if is_inside_tree() else transform
+	var ground: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in local:
+		var world: Vector3 = here * Vector3(corner.x, 0.0, corner.y)
+		ground.append(Vector2(world.x, world.z))
+	return ground
 
 
 func _changed() -> void:

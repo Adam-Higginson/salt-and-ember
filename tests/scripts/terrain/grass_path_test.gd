@@ -7,19 +7,21 @@ extends GameTestSuite
 const ISLAND: String = "res://scenes/props/home/home_island.tscn"
 ## A spot in the middle meadow with grass round it.
 const SPOT: Vector3 = Vector3(1.0, 16.0, 30.6)
+## A spot beside it where the grass is thick (the point under SPOT itself is not).
+const THICK: Vector3 = Vector3(1.0, 16.0, 27.6)
 
 var _island: Node3D = null
 var _grass: IslandGrass = null
 
 
-func before() -> void:
+func before_test() -> void:
 	_island = (load(ISLAND) as PackedScene).instantiate() as Node3D
 	add_child(_island)
 	_grass = _island.get_node("Grass") as IslandGrass
 	_grass.enabled = false
 
 
-func after() -> void:
+func after_test() -> void:
 	_island.free()
 
 
@@ -72,17 +74,18 @@ func test_grass_in_the_ribbon_is_shorter_and_sparser() -> void:
 func test_a_cleared_footprint_has_no_grass() -> void:
 	var clearing: GrassClearing = GrassClearing.new()
 	clearing.half_extents = Vector2(2.0, 2.0)
-	clearing.position = Vector3(SPOT.x, 0.0, SPOT.z)
+	clearing.position = Vector3(THICK.x, 0.0, THICK.z)
+	assert_float(_grass.density(THICK.x, THICK.z)).override_failure_message("no grass to clear").is_greater(0.5)
 	_island.add_child(clearing)
 	_grass.regrow()
-	assert_float(_grass.density(SPOT.x, SPOT.z)).is_equal(0.0)
-	assert_float(_grass.density(SPOT.x + 1.9, SPOT.z - 1.9)).is_equal(0.0)
+	assert_float(_grass.density(THICK.x, THICK.z)).is_equal(0.0)
+	assert_float(_grass.density(THICK.x + 1.9, THICK.z - 1.9)).is_equal(0.0)
 	var middle: Vector2i = Vector2i(floori(SPOT.x / IslandGrass.CHUNK), floori(SPOT.z / IslandGrass.CHUNK))
 	for j: int in range(-1, 2):
 		for i: int in range(-1, 2):
 			var grown: IslandGrass.Growth = _grass.growth(middle + Vector2i(i, j))
 			for place: Transform3D in grown.blades + grown.flowers:
-				var flat: Vector2 = Vector2(place.origin.x - SPOT.x, place.origin.z - SPOT.z)
+				var flat: Vector2 = Vector2(place.origin.x - THICK.x, place.origin.z - THICK.z)
 				assert_bool(absf(flat.x) < 2.0 and absf(flat.y) < 2.0).is_false()
 
 
@@ -148,3 +151,40 @@ func test_the_same_square_grows_the_same_grass_with_a_path() -> void:
 func test_a_path_set_up_by_a_builder_needs_nothing_else() -> void:
 	var path: GrassPath = _path(Vector2(0.0, 0.0), Vector2(0.0, 3.0))
 	assert_bool(path.is_in_group(GrassPath.GROUP)).is_true()
+
+
+func test_a_raised_and_tilted_clearing_covers_the_ground_under_it() -> void:
+	var clearing: GrassClearing = GrassClearing.new()
+	clearing.half_extents = Vector2(2.0, 2.0)
+	clearing.margin = 0.0
+	_island.add_child(clearing)
+	clearing.global_transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(40.0)), Vector3(10.0, 8.0, 10.0))
+	# Tilted 40 degrees about X, the box's depth shrinks on the ground; its middle
+	# is still straight below it, whatever the height.
+	assert_float(clearing.weight_at(Vector2(10.0, 10.0))).is_equal(1.0)
+	assert_float(clearing.weight_at(Vector2(11.9, 10.0))).is_equal(1.0)
+	assert_float(clearing.weight_at(Vector2(10.0, 13.0))).is_equal(0.0)
+
+
+func test_paths_that_do_not_overlap_do_not_cancel_each_others_flowers() -> void:
+	var first: GrassPath = _path(Vector2(0.0, 0.0), Vector2(0.0, 10.0))
+	first.edge_fade = 0.6
+	var second: GrassPath = _path(Vector2(50.0, 0.0), Vector2(50.0, 10.0))
+	second.edge_fade = 0.6
+	var edge: Vector2 = Vector2(0.95, 5.0)
+	var grass: IslandGrass = _grass
+	grass.regrow()
+	var kept: Vector4 = grass._pressed(edge, 0.9)
+	assert_float(kept.z).is_greater(1.0)
+
+
+func test_removing_a_modifier_makes_the_grass_grow_again() -> void:
+	var clearing: GrassClearing = GrassClearing.new()
+	clearing.half_extents = Vector2(2.0, 2.0)
+	clearing.position = Vector3(THICK.x, 0.0, THICK.z)
+	_island.add_child(clearing)
+	_grass.regrow()
+	assert_float(_grass.density(THICK.x, THICK.z)).is_equal(0.0)
+	_island.remove_child(clearing)
+	clearing.free()
+	assert_float(_grass.density(THICK.x, THICK.z)).is_greater(0.0)
