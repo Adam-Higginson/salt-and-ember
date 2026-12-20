@@ -14,7 +14,8 @@ extends Node
 ##   --out <path>        a CSV of every frame, outside the repo (optional)
 ##   --beat <res://>     the BeatPreset to start at (home_ashore by default)
 ##   --seconds <n>       how long to walk, in game seconds (60 by default)
-##   --scale <x>         the 3D render scale (the project's by default)
+##   --scale <x>         the 3D render scale (the project's by default, whatever
+##                       the player's saved settings say; there's no frame cap)
 ##   --size <WxH>        the window size
 ##   --vsync <0|1>       vsync off or on (the project's by default)
 ##   --scripts           also time each script's own _process and
@@ -109,6 +110,11 @@ func _run() -> void:
 	if args.has("--size"):
 		var size: PackedStringArray = _value(args, "--size").split("x")
 		DisplayServer.window_set_size(Vector2i(size[0].to_int(), size[1].to_int()))
+	# The player's saved settings (#669) are put back at start: time the
+	# island uncapped and at the project's scale unless asked otherwise, and
+	# without saving over theirs.
+	Engine.max_fps = 0
+	viewport.scaling_3d_scale = GameSettings.default_render_scale()
 	if args.has("--scale"):
 		viewport.scaling_3d_scale = _value(args, "--scale").to_float()
 	if args.has("--vsync"):
