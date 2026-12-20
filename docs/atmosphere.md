@@ -116,3 +116,36 @@ The planter is also in group `sight_occluders` and answers
 `occluders_across(from, to)` (world points): the trees whose crowns a line passes
 through, so the sightline check (`docs/sightline.md`) can name a tree as what hides
 the shrine. Crowns are estimated as ellipsoids, not exact.
+
+## Leaves fade near the follow camera (#635)
+
+Foliage has no collision, so in a dense wood the follow camera (6.5 m behind the
+player, 2.6 m up) can sit inside a crown. While a `FollowCamera` is the camera on
+screen, leaves thin out where they would hide the player:
+
+- inside a tube from the camera to the player (`fade_tube`, 1.8 m wide at its widest),
+- and everything within `fade_near` (3 m) of the camera.
+
+The fade is dithered and driven by distance, so it is smooth as the camera or the
+player moves, it fades back when clear, and it costs nothing per tree (the shader does
+it per pixel). It stops 2.5 m short of the player so the canopy over their head stays,
+and leaves lower than about a metre above the player's feet are left alone (grass, low
+bushes). **Trunks, branches, rocks and the ground never fade**: only leaf textures
+do, so they still hide things. Stand-in trees (no art, as in CI) are not faded.
+
+**You set up nothing.** Every tree from the island kit and every tree the tree planter
+plants uses the shared leaf materials, so they fade. `FollowCamera` has three
+settings: `fade_foliage` (on), `fade_tube` and `fade_near`. For a camera that is not a
+`FollowCamera`, call `FoliageFade.set_view(camera_pos, focus_pos, feet_y)` each frame
+and `FoliageFade.clear_view()` when done. A builder marking its own foliage uses the
+island leaf shader (`shaders/island_leaf.gdshader`, set `fades`) or includes
+`shaders/foliage_fade.gdshaderinc` in its own and calls `foliage_fade_drops(world_pos,
+FRAGCOORD.xy)` in `fragment()`, then registers the material with
+`FoliageFade.track(material)`.
+
+To see it: `scenes/atmosphere/demo_wood.tscn` has a `FollowCam` and a `Walker`. Run
+the capture tool on `FollowCam` with `--toggle FollowCam:fade_foliage` for a
+before/after sheet.
+
+Limits: the dither also thins leaves' shadows; the player's own `CameraRig` (the
+spring-arm camera) is not wired to it yet, only `FollowCamera`.
