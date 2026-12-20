@@ -95,6 +95,21 @@ func weight_at(at: Vector2) -> float:
 	return 1.0 - smoothstep(half, half + maxf(edge_fade, 0.001), distance)
 
 
+## Whether the ribbon can change anything in [param rect] (world x, z): false
+## only when every point in it is further from the line than the widest the
+## ragged edge and its fade can reach, so [method change_at] there is
+## unchanged grass (#669). Lets the grass ask only the paths near a square.
+func reaches(rect: Rect2) -> bool:
+	if _dirty:
+		_rebuild()
+	if _world.is_empty():
+		return false
+	var bounds: Rect2 = Rect2(_world[0], Vector2.ZERO)
+	for point: Vector2 in _world:
+		bounds = bounds.expand(point)
+	return bounds.grow(width * 0.5 + maxf(edge_fade, 0.001) + ragged).intersects(rect, true)
+
+
 ## How near the ribbon's edge band [param weight] is, 0 to 1 (1 along the edge,
 ## 0 in the middle and well outside): where the extra flowers grow.
 static func edge_band(weight: float) -> float:

@@ -408,3 +408,69 @@ func test_it_grows_round_the_camera_by_itself_unless_tests_turn_that_off() -> vo
 		await get_tree().process_frame
 	IslandGrass.grows_by_itself = false
 	assert_int(grass.chunks.size()).is_greater(0)
+
+
+func test_a_square_grown_a_row_at_a_time_is_the_square_grown_whole() -> void:
+	# #669: the camera grows squares a row a step, so no frame waits for a whole
+	# one; what grows is the same as growing it in one go.
+	var at: Vector3 = LOOKS[2]
+	_grass.regrow()
+	var wanted: Array[Vector2i] = _grass.squares_near(at)
+	var steps: int = 0
+	while steps < 20000 and not _all_grown(wanted):
+		_grass.tend(at, 0)
+		steps += 1
+	assert_bool(_all_grown(wanted)).is_true()
+	assert_int(steps).is_greater(wanted.size())
+	# What each square grew, a row at a time (headless tests can't read a
+	# MultiMesh back).
+	var sliced: Dictionary[Vector2i, IslandGrass.Growth] = _grass._grown
+	for cell: Vector2i in wanted:
+		var whole: IslandGrass.Growth = _grass.growth(cell)
+		var chunk: IslandGrass.Chunk = _grass.chunks[cell]
+		var count: int = chunk.blades.multimesh.instance_count if chunk.blades != null else 0
+		assert_int(count).is_equal(whole.blades.size())
+		assert_int(sliced[cell].blades.size()).is_equal(whole.blades.size())
+		assert_int(sliced[cell].flowers.size()).is_equal(whole.flowers.size())
+		for i: int in whole.blades.size():
+			assert_bool(sliced[cell].blades[i].is_equal_approx(whole.blades[i])).is_true()
+		assert_array(sliced[cell].blade_tints).is_equal(whole.blade_tints)
+
+
+func test_squares_thick_enough_to_show_grow_at_once_and_the_rest_wait() -> void:
+	# After a cut (or on arriving) the grass round the camera is there in the
+	# first frame; the thin far squares come in over the next ones.
+	var at: Vector3 = LOOKS[2]
+	_grass.regrow()
+	_grass.tend(at, 0)
+	var waiting: int = 0
+	for cell: Vector2i in _grass.squares_near(at):
+		var low: Vector2 = Vector2(cell) * IslandGrass.CHUNK
+		var nearest: Vector2 = Vector2(clampf(at.x, low.x, low.x + IslandGrass.CHUNK),
+				clampf(at.z, low.y, low.y + IslandGrass.CHUNK))
+		var away: float = nearest.distance_to(Vector2(at.x, at.z))
+		if away <= _grass.fade_full:
+			assert_bool(_grass.chunks.has(cell)).override_failure_message(
+					"square %s, %.1f m away, wasn't grown at once" % [cell, away]).is_true()
+		elif not _grass.chunks.has(cell):
+			waiting += 1
+	assert_int(waiting).is_greater(0)
+
+
+func test_asking_only_the_nearby_paths_and_clearings_changes_nothing() -> void:
+	# #669: each square asks only the modifiers that reach it.
+	var cell: Vector2i = Vector2i(4, 2)
+	var corner: Vector2 = Vector2(cell) * IslandGrass.CHUNK
+	var nearby: IslandGrass.Nearby = _grass._nearby(Rect2(corner, Vector2.ONE * IslandGrass.CHUNK))
+	for j: int in 16:
+		for i: int in 16:
+			var at: Vector2 = corner + (Vector2(i, j) + Vector2(0.3, 0.7)) * 0.5
+			assert_vector(_grass._cover(at.x, at.y, -1.0, nearby)).is_equal(_grass._cover(at.x, at.y))
+			assert_vector(_grass._pressed(at, 0.5, nearby)).is_equal(_grass._pressed(at, 0.5))
+
+
+func _all_grown(cells: Array[Vector2i]) -> bool:
+	for cell: Vector2i in cells:
+		if not _grass.chunks.has(cell):
+			return false
+	return true

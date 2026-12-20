@@ -59,6 +59,19 @@ func weight_at(at: Vector2) -> float:
 	return 1.0 - smoothstep(0.0, maxf(margin, 0.001), best)
 
 
+## Whether the clearing keeps grass off anywhere in [param rect] (world x,
+## z): false only when all of it is beyond the footprint and its margin, so
+## [method weight_at] there is 0 (#669).
+func reaches(rect: Rect2) -> bool:
+	var ground: PackedVector2Array = footprint()
+	if ground.size() < 3:
+		return false
+	var bounds: Rect2 = Rect2(ground[0], Vector2.ZERO)
+	for corner: Vector2 in ground:
+		bounds = bounds.expand(corner)
+	return bounds.grow(maxf(margin, 0.001)).intersects(rect, true)
+
+
 ## The footprint's corners on the ground, in world x and z.
 func footprint() -> PackedVector2Array:
 	var local: PackedVector2Array = outline

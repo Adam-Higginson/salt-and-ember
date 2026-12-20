@@ -32,6 +32,10 @@ func _init() -> void:
 	# home island about 20 times slower, with nothing drawn (#333). The
 	# grass's own tests grow it themselves.
 	IslandGrass.grows_by_itself = false
+	# The player's own settings file is never read or written by a test, and
+	# whatever it held is undone (#669).
+	GameSettings.path = ""
+	GameSettings.restore_defaults()
 
 
 ## Makes [param folder] look like the user's Studio workspace to [SeStudio],

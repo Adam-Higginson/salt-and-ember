@@ -188,3 +188,29 @@ func test_removing_a_modifier_makes_the_grass_grow_again() -> void:
 	_island.remove_child(clearing)
 	clearing.free()
 	assert_float(_grass.density(THICK.x, THICK.z)).is_greater(0.0)
+
+
+func test_a_path_or_clearing_says_truly_where_it_cannot_reach() -> void:
+	# #669: the grass asks only the modifiers that reach a square, so one that
+	# says it can't reach must change nothing anywhere in that square.
+	var path: GrassPath = _path(Vector2(0.0, 0.0), Vector2(0.0, 10.0))
+	path.ragged = 0.4
+	path.edge_fade = 0.6
+	var clearing: GrassClearing = GrassClearing.new()
+	clearing.half_extents = Vector2(1.0, 1.5)
+	clearing.margin = 0.5
+	clearing.position = Vector3(20.0, 0.0, 5.0)
+	clearing.rotation.y = 0.6
+	_island.add_child(clearing)
+	assert_bool(path.reaches(Rect2(-1.0, 4.0, 2.0, 2.0))).is_true()
+	assert_bool(clearing.reaches(Rect2(19.0, 4.0, 2.0, 2.0))).is_true()
+	for corner: Vector2 in [Vector2(-6.0, -6.0), Vector2(3.0, 2.0), Vector2(-4.0, 12.0),
+			Vector2(14.0, 0.0), Vector2(22.0, 2.0), Vector2(17.0, 8.0)]:
+		var square: Rect2 = Rect2(corner, Vector2(1.5, 1.5))
+		for j: int in 7:
+			for i: int in 7:
+				var at: Vector2 = corner + Vector2(i, j) * 0.25
+				if not path.reaches(square):
+					assert_float(path.weight_at(at)).is_equal(0.0)
+				if not clearing.reaches(square):
+					assert_float(clearing.weight_at(at)).is_equal(0.0)

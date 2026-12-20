@@ -40,6 +40,13 @@ func _ready() -> void:
 	_button(_main, "Quit", get_tree().quit)
 	_button(_settings, "Toggle sound", GameSettings.toggle_sound)
 	_button(_settings, "Fullscreen", GameSettings.toggle_fullscreen)
+	var scale: Button = _button(_settings, GameSettings.render_scale_text(),
+			GameSettings.next_render_scale)
+	scale.name = "RenderScale"
+	scale.pressed.connect(func() -> void: scale.text = GameSettings.render_scale_text())
+	var cap: Button = _button(_settings, GameSettings.frame_cap_text(), GameSettings.next_frame_cap)
+	cap.name = "FrameCap"
+	cap.pressed.connect(func() -> void: cap.text = GameSettings.frame_cap_text())
 	_button(_settings, "Back", _toggle_settings)
 	resized.connect(_layout)
 	_layout()

@@ -44,3 +44,19 @@ func test_it_is_placed_after_the_camera_has_moved() -> void:
 	var bubble: SpeechBubble3D = auto_free(SpeechBubble3D.new())
 
 	assert_int(bubble.process_priority).is_greater(rig.process_priority)
+
+
+func test_a_bubble_draws_its_picture_only_while_it_shows() -> void:
+	var bubble: SpeechBubble3D = auto_free(SpeechBubble3D.new())
+	var anchor: Node3D = auto_free(Node3D.new())
+	assert_bool(bubble.is_drawing()).is_false()
+
+	bubble.say("Hm.", anchor)
+	bubble.shown = 0.4
+	bubble._process(0.0)
+	assert_bool(bubble.is_drawing()).is_true()
+
+	# Faded right out, it stops (#669).
+	bubble.shown = 0.0
+	bubble._process(0.0)
+	assert_bool(bubble.is_drawing()).is_false()

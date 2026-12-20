@@ -1,10 +1,24 @@
 class_name GameSettings
 extends RefCounted
-## Sound and screen settings, in one place so the title screen and the pause
-## screen can't disagree. They last for one run of the game: nothing is saved.
+## Sound, screen and picture settings, in one place so the title screen and
+## the pause screen can't disagree. They are kept in [member path] and come
+## back the next time the game starts ([method load_saved], from the
+## [WindowToggle] autoload) (#669).
 
 ## The bus every sound ends up on.
 const MASTER_BUS: int = 0
+## The render scales offered, as shares of the window's size, sharpest first.
+## The 3D world is drawn this much bigger or smaller than the window, then
+## fitted to it; menus and words are always drawn sharp.
+const RENDER_SCALES: PackedFloat32Array = [1.5, 1.25, 1.0]
+## The frame-rate caps offered, in frames a second; 0 is no cap.
+const FRAME_CAPS: PackedInt32Array = [0, 120, 60]
+const _AUDIO: String = "audio"
+const _DISPLAY: String = "display"
+
+## Where the settings are kept between runs. Empty keeps nothing: the tests
+## set it so, so they never touch the player's own.
+static var path: String = "user://settings.cfg"
 
 
 ## How loud the game is, from 0 to 1. 0 while it's muted.
@@ -16,16 +30,14 @@ static func volume() -> float:
 
 ## Sets how loud the game is, from 0 to 1. 0 mutes it; anything else unmutes.
 static func set_volume(value: float) -> void:
-	var clamped: float = clampf(value, 0.0, 1.0)
-	AudioServer.set_bus_mute(MASTER_BUS, is_zero_approx(clamped))
-	# The level is kept under a mute, so unmuting comes back to it.
-	if not is_zero_approx(clamped):
-		AudioServer.set_bus_volume_linear(MASTER_BUS, clamped)
+	_set_volume(value)
+	save()
 
 
 ## Mutes the game, or brings it back.
 static func toggle_sound() -> void:
 	AudioServer.set_bus_mute(MASTER_BUS, not AudioServer.is_bus_mute(MASTER_BUS))
+	save()
 
 
 static func is_fullscreen() -> bool:
@@ -35,3 +47,144 @@ static func is_fullscreen() -> bool:
 
 static func toggle_fullscreen() -> void:
 	DisplayServer.window_set_mode(WindowToggle.next_mode(DisplayServer.window_get_mode()))
+	save()
+
+
+## The render scale the game is drawn at now (see [constant RENDER_SCALES]).
+static func render_scale() -> float:
+	var root: Window = _root()
+	return root.scaling_3d_scale if root != null else default_render_scale()
+
+
+## The render scale set in the project (the sharpest, #449).
+static func default_render_scale() -> float:
+	return ProjectSettings.get_setting("rendering/scaling_3d/scale", 1.0)
+
+
+static func set_render_scale(scale: float) -> void:
+	_set_render_scale(scale)
+	save()
+
+
+## Moves on to the next render scale offered, round to the first after the last.
+static func next_render_scale() -> void:
+	set_render_scale(RENDER_SCALES[(_index_of_scale(render_scale()) + 1) % RENDER_SCALES.size()])
+
+
+## "Render scale: 150%".
+static func render_scale_text() -> String:
+	return "Render scale: %d%%" % roundi(render_scale() * 100.0)
+
+
+## The frame-rate cap now, in frames a second; 0 is none.
+static func frame_cap() -> int:
+	return Engine.max_fps
+
+
+static func set_frame_cap(fps: int) -> void:
+	Engine.max_fps = maxi(fps, 0)
+	save()
+
+
+## Moves on to the next cap offered, round to the first after the last.
+static func next_frame_cap() -> void:
+	var at: int = FRAME_CAPS.find(frame_cap())
+	set_frame_cap(FRAME_CAPS[(at + 1) % FRAME_CAPS.size()])
+
+
+## "Frame rate cap: Off", or "Frame rate cap: 60".
+static func frame_cap_text() -> String:
+	return "Frame rate cap: %s" % ("Off" if frame_cap() == 0 else str(frame_cap()))
+
+
+## Writes the settings as they are now to [member path] (nothing if it's empty).
+static func save() -> void:
+	if path.is_empty():
+		return
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value(_AUDIO, "volume", AudioServer.get_bus_volume_linear(MASTER_BUS))
+	file.set_value(_AUDIO, "muted", AudioServer.is_bus_mute(MASTER_BUS))
+	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
+	file.set_value(_DISPLAY, "render_scale", render_scale())
+	file.set_value(_DISPLAY, "frame_cap", frame_cap())
+	var error: Error = file.save(path)
+	if error != OK:
+		push_warning("GameSettings: can't save %s (%s)" % [path, error_string(error)])
+
+
+## Puts back the settings kept in [member path], if there are any. Fullscreen
+## only in a build: run from the editor, the game keeps to its window.
+static func load_saved() -> void:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return
+	var file: ConfigFile = ConfigFile.new()
+	if file.load(path) != OK:
+		return
+	_set_volume(_number(file.get_value(_AUDIO, "volume", 1.0), 1.0))
+	AudioServer.set_bus_mute(MASTER_BUS, _flag(file.get_value(_AUDIO, "muted", false)))
+	_set_render_scale(_number(file.get_value(_DISPLAY, "render_scale",
+			default_render_scale()), default_render_scale()))
+	var cap: int = roundi(_number(file.get_value(_DISPLAY, "frame_cap", 0), 0.0))
+	Engine.max_fps = cap if FRAME_CAPS.has(cap) else 0
+	if not OS.has_feature("editor") and file.has_section_key(_DISPLAY, "fullscreen"):
+		var full: bool = _flag(file.get_value(_DISPLAY, "fullscreen"))
+		if full != is_fullscreen():
+			DisplayServer.window_set_mode(WindowToggle.next_mode(
+					DisplayServer.window_get_mode()))
+
+
+## Back to how the game starts with nothing saved: full volume, the project's
+## render scale and no cap. Fullscreen is left as it is.
+static func restore_defaults() -> void:
+	AudioServer.set_bus_mute(MASTER_BUS, false)
+	AudioServer.set_bus_volume_linear(MASTER_BUS, 1.0)
+	_set_render_scale(default_render_scale())
+	Engine.max_fps = 0
+
+
+static func _set_volume(value: float) -> void:
+	var clamped: float = clampf(value, 0.0, 1.0)
+	AudioServer.set_bus_mute(MASTER_BUS, is_zero_approx(clamped))
+	# The level is kept under a mute, so unmuting comes back to it.
+	if not is_zero_approx(clamped):
+		AudioServer.set_bus_volume_linear(MASTER_BUS, clamped)
+
+
+# Only the scales offered: anything else (an old file, a hand edit) is the
+# nearest of them.
+static func _set_render_scale(scale: float) -> void:
+	var root: Window = _root()
+	if root != null:
+		root.scaling_3d_scale = RENDER_SCALES[_index_of_scale(scale)]
+
+
+static func _index_of_scale(scale: float) -> int:
+	var best: int = 0
+	for i: int in RENDER_SCALES.size():
+		if absf(RENDER_SCALES[i] - scale) < absf(RENDER_SCALES[best] - scale):
+			best = i
+	return best
+
+
+# A number from the file, or [param fallback] if it holds something else.
+static func _number(value: Variant, fallback: float) -> float:
+	if value is float:
+		var real: float = value
+		return real
+	if value is int:
+		var whole: int = value
+		return float(whole)
+	return fallback
+
+
+# A yes or no from the file; anything else is no.
+static func _flag(value: Variant) -> bool:
+	if value is bool:
+		var flag: bool = value
+		return flag
+	return false
+
+
+static func _root() -> Window:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	return tree.root if tree != null else null

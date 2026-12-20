@@ -29,6 +29,7 @@ func after_test() -> void:
 	get_tree().paused = false
 	_send_button(START, false)
 	GameSettings.set_volume(1.0)
+	GameSettings.restore_defaults()
 	Game.new_game()
 
 
@@ -278,14 +279,32 @@ func test_the_slider_sets_the_volume_and_the_bottom_mutes() -> void:
 	assert_float(GameSettings.volume()).is_equal_approx(0.5, 0.01)
 
 
+func test_the_picture_rows_change_the_picture_and_say_what_it_is() -> void:
+	# #669: the render scale and the frame-rate cap, each a row that steps
+	# through what's offered.
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	var scale: Button = _node("RenderScale") as Button
+	var cap: Button = _node("FrameCap") as Button
+	assert_str(scale.text).is_equal("Render scale: 150%")
+	assert_str(cap.text).is_equal("Frame rate cap: Off")
+	scale.pressed.emit()
+	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.25, 0.001)
+	assert_str(scale.text).is_equal("Render scale: 125%")
+	cap.pressed.emit()
+	assert_int(Engine.max_fps).is_equal(120)
+	assert_str(cap.text).is_equal("Frame rate cap: 120")
+
+
 func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	await _key(KEY_ESCAPE)
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
-	for expected: String in ["Fullscreen", "QuitToTitle", "QuitToDesktop"]:
+	for expected: String in ["Fullscreen", "RenderScale", "FrameCap", "QuitToTitle",
+			"QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
-	for expected: String in ["QuitToTitle", "Fullscreen", "Volume"]:
+	for expected: String in ["QuitToTitle", "FrameCap", "RenderScale", "Fullscreen", "Volume"]:
 		await _key(KEY_UP)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
 
