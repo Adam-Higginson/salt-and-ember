@@ -69,6 +69,9 @@ wordless.
 
 Newest first. One line each.
 
+- **20 December 2026** — Scene 3: the forest floor, a dirt track to the stone and a thicker
+  sea edge kept on Adam's word, then every tree, rock and plant checked against the ground
+  and the floating ones moved, removed or kept off the banks (see decisions).
 - **20 December 2026** — Scene 3: Astra's bounded loop on the shrine wood (concepts, four
   rounds) ended; Adam kept round 4 (decisions.md). The canopy shade (#655) and understory
   planter (#656) merged first.
