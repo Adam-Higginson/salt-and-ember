@@ -15,8 +15,10 @@ set home_journal_asked
 ~ bag
 nell: Would you give me a hand as well, love? There's salt all over the kitchen window, and I can see just where the two of you came in with your muddy boots.
 nell: Here, take my cleaning bag. Would you wash the glass and scrub the boards by the front door while we lay the table?
+@hold_up cleaning_bag close
 set has_cleaning_bag
 narrator: You got the *Cleaning Bag*! Select it on your toolbar and use it on dirty windows or muddy boards.
+@put_away
 -> END
 
 ~ fetch

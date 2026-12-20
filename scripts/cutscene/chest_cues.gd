@@ -72,7 +72,7 @@ var _lift: float = 1.0
 var _rise: Tween
 var _sound: AudioStreamPlayer = null
 ## The camera's mark for a gift held up without a chest, or null.
-var _gift_shot: Marker3D = null
+var _gift_shot: Node3D = null
 ## The shot the camera was holding before the scene began (the captain's
 ## conversation by the stove), to go back to after; null for the free camera.
 var _shot_before: Node3D = null
@@ -138,7 +138,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		_put_away()
 		return
 	if cue == &"hold_up" and not args.is_empty():
-		_hold_up_gift(StringName(args[0]))
+		_hold_up_gift(StringName(args[0]), args.size() > 1 and args[1] == "close")
 		return
 	var chest: TreasureChest = TreasureChest.opening_in(get_tree())
 	if chest == null:
@@ -203,7 +203,7 @@ func _hold_up(chest: TreasureChest) -> void:
 # Holds up [param id] (an item's or a tool's), handed over rather than found
 # in a chest, with the camera looking at you from in front, a little to one
 # side.
-func _hold_up_gift(id: StringName) -> void:
+func _hold_up_gift(id: StringName, close_up: bool = false) -> void:
 	var catalog: Catalog = Catalog.load_default()
 	var treasure_node: Node3D = null
 	var tool: HandTool = catalog.find_tool(id)
@@ -217,13 +217,18 @@ func _hold_up_gift(id: StringName) -> void:
 	else:
 		warn("@hold_up: there's no item or tool called '%s'" % id)
 		return
-	_gift_shot = Marker3D.new()
+	_gift_shot = Camera3D.new() if close_up else Marker3D.new()
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
 	var round_by: Vector3 = player.facing.rotated(Vector3.UP, deg_to_rad(gift_shot_angle))
-	var head: Vector3 = player.global_position + Vector3.UP * 1.75
-	var at: Vector3 = clear_of_walls(head, player.global_position + round_by * gift_shot_distance
-			+ Vector3.UP * gift_shot_height)
+	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
+	var distance: float = 1.65 if close_up else gift_shot_distance
+	var height: float = 1.53 if close_up else gift_shot_height
+	var at: Vector3 = clear_of_walls(head, player.global_position + round_by * distance
+			+ Vector3.UP * height)
+	if close_up:
+		# Keep the raised treasure above the text even when the wall shortens the shot.
+		(_gift_shot as Camera3D).fov = clampf(rad_to_deg(2.0 * atan2(.74, at.distance_to(head))), 1, 160)
 	_gift_shot.global_transform = Transform3D(Basis.looking_at(head - at, Vector3.UP), at)
 	_raise(treasure_node, _gift_shot, player.get_parent())
 
