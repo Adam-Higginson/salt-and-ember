@@ -111,3 +111,8 @@ From code: `planter.problems()` lists unknown tree names (one line each), and
 `planter.planted_count()` says how many went in. Unknown names are skipped, not
 fatal. Without the art (CI) plain stand-in trees are drawn, the same size and
 with the same trunks.
+
+The planter is also in group `sight_occluders` and answers
+`occluders_across(from, to)` (world points): the trees whose crowns a line passes
+through, so the sightline check (`docs/sightline.md`) can name a tree as what hides
+the shrine. Crowns are estimated as ellipsoids, not exact.

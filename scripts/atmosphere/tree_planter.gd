@@ -21,6 +21,13 @@ extends Node3D
 ## The trees are drawn and made solid when the scene starts and are never
 ## saved into it. Without the art, plain stand-ins are drawn instead.
 
+## The group of nodes that can say what hides a line of sight: each has an
+## [code]occluders_across(from: Vector3, to: Vector3) -> Array[String][/code]
+## (world points), which the sightline check asks (#632).
+const OCCLUDER_GROUP: StringName = &"sight_occluders"
+## How much of its box a tree's crown fills for sight lines: a crown is rounder
+## than the box that holds it.
+const CROWN_FILL: float = 0.8
 ## Where the tree scenes are.
 const NATURE_FOLDER: String = "res://scenes/props/home/nature/"
 
@@ -60,6 +67,8 @@ const NATURE_FOLDER: String = "res://scenes/props/home/nature/"
 var _kinds: Dictionary[String, Kind] = {}
 var _problems: PackedStringArray = PackedStringArray()
 var _planted: int = 0
+## Every planted tree: its label, where it stands (in this node's space) and its box.
+var _trees: Array[Dictionary] = []
 var _rebuild_queued: bool = false
 
 
@@ -73,6 +82,7 @@ class Kind extends RefCounted:
 
 
 func _ready() -> void:
+	add_to_group(OCCLUDER_GROUP)
 	rebuild()
 
 
@@ -82,6 +92,7 @@ func rebuild() -> void:
 	Unsaved.clear(self)
 	_problems = PackedStringArray()
 	_planted = 0
+	_trees.clear()
 	if not is_inside_tree():
 		return
 	var terrain: Terrain3D = null
@@ -117,6 +128,8 @@ func rebuild() -> void:
 		var in_cell: Array = solids.get(cell, [])
 		in_cell.append([kind, where])
 		solids[cell] = in_cell
+		_trees.append({"label": "%s/%s#%d" % [name, key.get_file().get_basename(), index],
+				"where": where, "box": kind.box})
 		_planted += 1
 	for cell: Vector2i in groups:
 		_draw_cell(cell, groups[cell])
@@ -144,11 +157,51 @@ func draw_count() -> int:
 	return count
 
 
+## The trees whose crowns the line from [param from] to [param to] (world
+## points) passes through, nearest [param from] first, each as
+## [code]"Wood/common_tree_1#17"[/code] (the planter's name, the tree, its
+## place in [member placements]). Crowns are taken as ellipsoids filling
+## [constant CROWN_FILL] of the tree's box, so this is a close estimate and not
+## a picture.
+func occluders_across(from: Vector3, to: Vector3) -> Array[String]:
+	var found: Array[Dictionary] = []
+	var start: Vector3 = to_local(from)
+	var end: Vector3 = to_local(to)
+	for tree: Dictionary in _trees:
+		var where: Transform3D = tree["where"]
+		var box: AABB = tree["box"]
+		var inverse: Transform3D = where.affine_inverse()
+		var half: Vector3 = box.size * 0.5 * CROWN_FILL
+		if half.x <= 0.0 or half.y <= 0.0 or half.z <= 0.0:
+			continue
+		var a: Vector3 = (inverse * start - box.get_center()) / half
+		var b: Vector3 = (inverse * end - box.get_center()) / half
+		if _segment_in_unit_sphere(a, b):
+			found.append({"label": tree["label"], "gap": start.distance_to(where.origin)})
+	found.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			var near: float = x["gap"]
+			var far: float = y["gap"]
+			return near < far)
+	var names: Array[String] = []
+	for one: Dictionary in found:
+		names.append(str(one["label"]))
+	return names
+
+
 ## The scene a tree name stands for, or an empty string if there is none.
 static func scene_path(tree: String) -> String:
 	var path: String = tree if tree.begins_with("res://") \
 			else NATURE_FOLDER + tree + ".tscn"
 	return path if ResourceLoader.exists(path) else ""
+
+
+# Whether the segment from a to b passes through the sphere of radius 1 at the origin.
+static func _segment_in_unit_sphere(a: Vector3, b: Vector3) -> bool:
+	var along: Vector3 = b - a
+	var length_squared: float = along.length_squared()
+	var t: float = 0.0 if length_squared <= 0.0 else clampf(-a.dot(along) / length_squared,
+			0.0, 1.0)
+	return (a + along * t).length_squared() <= 1.0
 
 
 func _rebuild_later() -> void:

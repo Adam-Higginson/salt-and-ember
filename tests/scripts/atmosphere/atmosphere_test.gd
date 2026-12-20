@@ -115,3 +115,19 @@ func test_a_trunk_sits_where_its_tree_was_placed() -> void:
 				found = found or (shape as Node3D).position.distance_to(
 						Vector3(40.0, 3.0, -25.0)) < 3.0
 	assert_bool(found).is_true()
+
+
+func test_the_planter_names_the_trees_a_line_of_sight_passes_through() -> void:
+	var planter: TreePlanter = _planter([{"tree": "common_tree_1",
+			"pos": Vector3(0.0, 0.0, 0.0), "yaw": 0.0, "scale": 1.0}])
+	assert_bool(planter.is_in_group(TreePlanter.OCCLUDER_GROUP)).is_true()
+	# Through the crown, at the height of the tree's middle...
+	var through: Array[String] = planter.occluders_across(Vector3(-20.0, 3.5, 0.0),
+			Vector3(20.0, 3.5, 0.0))
+	assert_int(through.size()).is_equal(1)
+	assert_str(through[0]).contains("common_tree_1")
+	# ...but not well over its top, nor far to one side.
+	assert_array(planter.occluders_across(Vector3(-20.0, 30.0, 0.0),
+			Vector3(20.0, 30.0, 0.0))).is_empty()
+	assert_array(planter.occluders_across(Vector3(-20.0, 3.5, 30.0),
+			Vector3(20.0, 3.5, 30.0))).is_empty()
