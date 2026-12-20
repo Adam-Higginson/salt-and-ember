@@ -182,17 +182,35 @@ func test_the_hoop_changes_hands_and_waits_for_both_children() -> void:
 		child.get_node(^"Routine").process_mode = Node.PROCESS_MODE_INHERIT
 	var start: Vector3 = hoop.position
 	var turned: bool = false
+	var froze_in_play: bool = false
+	# Require a pass across the lane. The small rock before the first push
+	# also reverses the wheel, but is not an exchange between the children.
 	for tick: int in 600:
 		await physics_ticks(_runner, 1)
-		if hoop.position.x > start.x and hoop.linear_velocity.x < -0.1:
+		froze_in_play = froze_in_play or hoop.freeze
+		if hoop.position.x > maxf(start.x, 0.0) and hoop.linear_velocity.x < -0.1:
 			turned = true
 			break
 	assert_bool(turned).is_true()
+	assert_bool(froze_in_play).is_false()
+	var hands: CharacterModel = dot.get_node(^"Model/Character") as CharacterModel
+	assert_object(hands.grip_left).is_not_null()
 	assert_bool(hoop.visible).is_true()
 	dot.set_present(false)
 	await physics_ticks(_runner, 3)
 	assert_bool(hoop.visible).is_false()
 	assert_bool(hoop.freeze).is_true()
+	assert_object(hands.grip_left).is_null()
+	assert_object(hands.grip_right).is_null()
+	dot.set_present(true)
+	var resumed: bool = false
+	for tick: int in 600:
+		await physics_ticks(_runner, 1)
+		if hoop.position.x < 0.0 and hoop.linear_velocity.x > 0.1:
+			resumed = true
+			break
+	assert_bool(resumed).is_true()
+	assert_bool(hoop.visible).is_true()
 
 
 func test_the_whole_of_the_store_stands_on_the_ground() -> void:

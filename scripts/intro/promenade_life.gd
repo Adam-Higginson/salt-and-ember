@@ -6,11 +6,19 @@ const RADIUS: float = 0.34
 const SPEED: float = 2.55
 const RUN: float = 3.3
 const SIDE: float = 0.59
+const CATCH_SIDE: float = 0.37
+const CATCH_TIME: float = 0.68
+const PASS_GAP: float = 1.08
 
-var _playing: bool = false
+# Direction of the incoming roll. Otis starts with the hoop at the west end.
+var _direction: float = -1.0
+var _holding: bool = true
+var _elapsed: float = 0.0
+var _following: bool = false
 var _open_for_trade: bool = false
-var _direction: float = 1.0
-var _rest: float = 0.8
+var _catcher: CharacterModel
+var _lean: HoopLean
+var _paused: bool = false
 
 @onready var _walk: HomeWalk = $"../Walk"
 @onready var _stall: Node3D = $"../Promenade/Fishmonger"
@@ -22,9 +30,15 @@ var _rest: float = 0.8
 @onready var _dot: Islander = $"../Islanders/Neighbours/Dot/Routine"
 @onready var _otis: Islander = $"../Islanders/Neighbours/Otis/Routine"
 @onready var _hoop: RigidBody3D = $Hoop
+@onready var _left: Marker3D = Marker3D.new()
+@onready var _right: Marker3D = Marker3D.new()
+@onready var _dot_model: CharacterModel = $"../Islanders/Neighbours/Dot/Model/Character"
+@onready var _otis_model: CharacterModel = $"../Islanders/Neighbours/Otis/Model/Character"
 
 
 func _ready() -> void:
+	add_child(_left)
+	add_child(_right)
 	_walk.came_ashore.connect(_open)
 	set_physics_process(false)
 
@@ -36,8 +50,8 @@ func _open() -> void:
 	# Keep Tom within speaking distance of a customer against the front rail.
 	_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 	_counter.keeper = _tom
-	_station(_dot, to_global(Vector3(-RUN + 0.9, 0, -SIDE)), -PI / 2)
-	_station(_otis, to_global(Vector3(-RUN, 0, SIDE)), -PI / 2)
+	_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+	_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 	_update_counter()
 	set_physics_process(true)
 
@@ -58,57 +72,124 @@ func _physics_process(delta: float) -> void:
 			and not _dot.crewmate.directed and not _otis.crewmate.directed \
 			and _dot.can_process() and _otis.can_process()
 	_hoop.visible = active
-	if not active:
-		_hoop.freeze = true
-		return
 	var conversation: Conversation = Conversation.find(self)
 	var talking: bool = conversation != null and conversation.is_active()
-	if talking or _counter.is_open():
-		if _playing:
+	if not active or talking or _counter.is_open():
+		if not _paused:
+			_paused = true
+			_release()
 			_dot.walker.stop()
 			_otis.walker.stop()
-			_playing = false
-			_rest = 0.3
-		_hoop.freeze = true
+			_hoop.freeze = true
 		return
 	if _dot.walker.is_waiting or _otis.walker.is_waiting:
 		_hoop.freeze = true
 		return
-	if not _playing:
-		_rest -= delta
-		if _rest <= 0.0:
-			_send()
+	if _hoop.freeze:
+		_hoop.freeze = false
+	if _paused:
+		_paused = false
+		if not _holding:
+			_chase(_receiver(), true)
+			if _following:
+				_chase(_sender(), false)
+
+	if _holding:
+		_return_pass(delta)
 		return
-	_hoop.freeze = false
+
 	var left: float = RUN - _direction * _hoop.position.x
-	if left > 0.015:
-		# Accelerate the wheel at the push and slow it down at the catch.
-		_hoop.sleeping = false
-		var speed: float = _direction * minf(SPEED, sqrt(10.0 * left))
-		var push: float = clampf((speed - _hoop.linear_velocity.x) * 12.0, -9.0, 9.0)
-		_hoop.apply_central_force(Vector3.RIGHT * push * _hoop.mass)
-		_hoop.apply_torque(Vector3.BACK * (-push * _hoop.mass * RADIUS))
-	else:
-		_hoop.freeze = true
-		if not _dot.walker.is_walking and not _otis.walker.is_walking:
-			_direction *= -1.0
-			_playing = false
-			_rest = 1.15
+	if not _following:
+		var distance: float = RUN + _direction * _hoop.position.x
+		_pose(1.0 - smoothstep(0.12, 0.52, distance), 1.0)
+		if distance > 0.52:
+			_release()
+			_chase(_sender(), false)
+			_following = true
+	var ready: bool = not _receiver().walker.is_walking
+	if ready and left < 0.84:
+		_pose(1.0 - smoothstep(0.12, 0.84, left))
+	if ready and left <= 0.12:
+		_holding = true
+		_elapsed = 0.0
+	# Brake as the child reaches out, leaving a little momentum in the rim.
+	_roll(_direction * minf(SPEED, sqrt(5.0 * maxf(left, 0.0))))
 
 
-func _send() -> void:
-	_playing = true
-	_hoop.freeze = false
-	_hoop.linear_velocity = Vector3.ZERO
-	_hoop.angular_velocity = Vector3.ZERO
-	_chase(_dot, -SIDE, _direction > 0)
-	_chase(_otis, SIDE, _direction < 0)
+func _return_pass(delta: float) -> void:
+	_elapsed += delta
+	var through: float = minf(_elapsed / CATCH_TIME, 1.0)
+	# Give under the catch, draw the hoop back a little, then push through.
+	var aim: float = RUN - 0.035 + 0.115 * sin(through * PI)
+	var gap: float = _direction * aim - _hoop.position.x
+	_roll(gap * 10.0 - _direction * smoothstep(0.64, 1.0, through) * 1.25)
+	_pose(1.0, through)
+	if through >= 1.0:
+		_direction *= -1.0
+		_holding = false
+		_following = false
+		_chase(_receiver(), true)
 
 
-func _chase(child: Islander, z: float, leads: bool) -> void:
-	var finish: float = _direction * (RUN - (0.0 if leads else 0.9))
-	child.walker.speed = SPEED if leads else SPEED * 0.82
-	child.walker.walk_to_point(to_global(Vector3(finish, 0, z)), Vector3(0, 0, -z))
+func _roll(speed: float) -> void:
+	_hoop.sleeping = false
+	var push: float = clampf((speed - _hoop.linear_velocity.x) * 12.0, -9.0, 9.0)
+	_hoop.apply_central_force(Vector3.RIGHT * push * _hoop.mass)
+	_hoop.apply_torque(Vector3.BACK * (-push * _hoop.mass * RADIUS))
+
+
+func _receiver() -> Islander:
+	return _dot if _direction > 0.0 else _otis
+
+
+func _sender() -> Islander:
+	return _otis if _direction > 0.0 else _dot
+
+
+func _chase(child: Islander, leads: bool) -> void:
+	var finish: float = _direction * (RUN if leads else RUN - PASS_GAP)
+	var side: float = -1.0 if child == _dot else 1.0
+	var z: float = side * (CATCH_SIDE if leads else SIDE)
+	child.walker.speed = SPEED * (1.15 if leads else 0.97)
+	child.walker.walk_to_point(to_global(Vector3(finish, 0, z)), Vector3(0, 0, -side))
+
+
+func _pose(weight: float, through: float = 0.0) -> void:
+	if _catcher == null:
+		_catcher = _dot_model if _hoop.position.x > 0.0 else _otis_model
+		_catcher.grip_left = _left
+		_catcher.grip_right = _right
+		var rig: Skeleton3D = _catcher.skeleton
+		if rig != null:
+			_lean = HoopLean.new()
+			_lean.name = "HoopLean"
+			_lean.bone = rig.find_bone(_catcher.bone_name("spine_01"))
+			rig.add_child(_lean)
+			rig.move_child(_lean, 0)
+	var side: float = 1.0 if _catcher == _dot_model else -1.0
+	# Aim at the upper arc in lane space. A point parented to the wheel
+	# itself would carry the child's hands round with the spinning rim.
+	var rim: Vector3 = _hoop.position + Vector3.UP * (RADIUS - 0.035)
+	_left.position = rim + Vector3.RIGHT * side * 0.125
+	_right.position = rim - Vector3.RIGHT * side * 0.125
+	_catcher.grip = weight
+	if is_instance_valid(_lean):
+		var across: float = clampf((_hoop.position.x - side * RUN) * 1.8, -0.62, 0.62)
+		_lean.forward = global_basis * Vector3(across, 0, side)
+		_lean.angle = sqrt(weight) * (0.55 + 0.11 * sin(through * PI))
+
+
+func _release() -> void:
+	if _catcher == null:
+		return
+	_catcher.grip = 0.0
+	_catcher.grip_left = null
+	_catcher.grip_right = null
+	_catcher = null
+	if is_instance_valid(_lean):
+		_lean.angle = 0.0
+		_lean.queue_free()
+		_lean = null
 
 
 func _update_counter() -> void:
@@ -125,3 +206,20 @@ func _update_counter() -> void:
 		_tom.face_towards(player.global_position)
 	else:
 		_tom.rest()
+
+
+# Work on the animated spine before the hands are solved. The feet keep
+# the walker's last planted pose and the upper body follows the rolling rim.
+class HoopLean extends SkeletonModifier3D:
+	var bone: int
+	var forward: Vector3
+	var angle: float
+
+	func _process_modification() -> void:
+		if angle <= 0.0 or bone < 0:
+			return
+		var rig: Skeleton3D = get_skeleton()
+		var pose: Transform3D = rig.get_bone_global_pose(bone)
+		var axis: Vector3 = rig.global_basis.inverse() * Vector3.UP.cross(forward)
+		pose.basis = Basis(axis.normalized(), angle) * pose.basis
+		rig.set_bone_global_pose(bone, pose)
