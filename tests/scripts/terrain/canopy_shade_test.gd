@@ -168,3 +168,13 @@ func test_the_soil_tint_is_a_decal_over_the_wood_and_never_saved() -> void:
 	planter.rebuild()
 	for child: Node in planter.get_children(true):
 		assert_bool(child is Decal).is_false()
+
+
+func test_the_maps_rectangle_is_whole_pixels_so_picture_and_world_agree() -> void:
+	var crowns: Array[Dictionary] = [
+			{"at": Vector2(0.0, 0.0), "radius": 4.0, "strength": 1.0},
+			{"at": Vector2(20.0, 0.0), "radius": 4.0, "strength": 1.0}]
+	var map: CanopyShade = CanopyShade.build(crowns, 4.0)
+	var image: Image = map.image()
+	assert_float(map.rect.size.x).is_equal_approx(float(image.get_width()) * map.cell, 0.001)
+	assert_float(map.rect.size.y).is_equal_approx(float(image.get_height()) * map.cell, 0.001)
