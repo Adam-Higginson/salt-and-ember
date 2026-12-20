@@ -154,3 +154,52 @@ func test_a_zero_width_swarm_stays_finite_when_thickened() -> void:
 	add_child(flies)
 	for anchor: Vector3 in flies.anchors:
 		assert_bool(anchor.is_finite()).is_true()
+
+
+func test_a_firefly_near_the_camera_keeps_less_of_itself_than_one_at_the_start_distance() -> void:
+	var flies: Fireflies = _flies()
+	add_child(flies)
+	flies.near_fade = Vector2(2.5, 0.8)
+	assert_float(flies.near_factor(0.0)).is_equal(0.0)
+	assert_float(flies.near_factor(0.8)).is_equal(0.0)
+	assert_float(flies.near_factor(1.6)).is_between(0.05, 0.95)
+	assert_float(flies.near_factor(2.5)).is_equal(1.0)
+	# Nothing changes beyond the start distance.
+	assert_float(flies.near_factor(2.6)).is_equal(1.0)
+	assert_float(flies.near_factor(40.0)).is_equal(1.0)
+	# It only ever gets less as the camera comes closer.
+	var last: float = 0.0
+	for step: int in 30:
+		var here: float = flies.near_factor(float(step) * 0.1)
+		assert_float(here).is_greater_equal(last)
+		last = here
+
+
+func test_the_near_fade_can_be_turned_off() -> void:
+	var flies: Fireflies = _flies()
+	add_child(flies)
+	flies.near_fade = Vector2.ZERO
+	assert_float(flies.near_factor(0.1)).is_equal(1.0)
+
+
+func test_the_near_fade_works_with_groups_blinks_and_risers() -> void:
+	var flies: Fireflies = _flies()
+	flies.count = 60
+	flies.group_size = Vector2i(3, 7)
+	flies.blink_cycle = Vector2(2.0, 5.0)
+	flies.rising = 0.3
+	add_child(flies)
+	# A camera sitting right on a firefly: that one is gone, far ones are whole.
+	var time: float = 3.7
+	var camera: Vector3 = flies.global_transform * flies.position_at(5, time)
+	assert_float(flies.near_factor_at(5, time, camera)).is_equal(0.0)
+	var whole: int = 0
+	for index: int in 60:
+		var keeps: float = flies.near_factor_at(index, time, camera)
+		assert_float(keeps).is_between(0.0, 1.0)
+		if keeps == 1.0:
+			whole += 1
+	assert_int(whole).is_greater(30)
+	# The faded glow is never brighter than the unfaded one.
+	assert_float(flies.glow_at(5, time) * flies.near_factor_at(5, time, camera)) \
+			.is_less_equal(flies.glow_at(5, time))
