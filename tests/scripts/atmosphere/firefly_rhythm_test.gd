@@ -145,3 +145,12 @@ func test_a_sharper_halo_is_a_tighter_glow_and_zero_is_the_soft_one() -> void:
 	var halfway: float = 0.4
 	assert_float(tight_texture.gradient.sample(halfway).r) \
 			.is_less(soft_texture.gradient.sample(halfway).r)
+
+
+func test_a_zero_width_swarm_stays_finite_when_thickened() -> void:
+	var flies: Fireflies = _flies()
+	flies.area = Vector2(0.0, 10.0)
+	flies.thicken = 0.7
+	add_child(flies)
+	for anchor: Vector3 in flies.anchors:
+		assert_bool(anchor.is_finite()).is_true()

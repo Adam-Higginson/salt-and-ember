@@ -195,13 +195,13 @@ func _scatter() -> void:
 	var low: float = minf(height_band.x, height_band.y)
 	var high: float = maxf(height_band.x, height_band.y)
 	for i: int in count:
-		var flat: Vector3 = Vector3(rng.randf_range(-0.5, 0.5) * area.x, 0.0,
-				rng.randf_range(-0.5, 0.5) * area.y)
+		var across: float = rng.randf_range(-0.5, 0.5)
+		var flat: Vector3 = Vector3(across * area.x, 0.0, rng.randf_range(-0.5, 0.5) * area.y)
 		var height: float = rng.randf_range(low, high)
 		if thicken > 0.0:
 			# Towards +X: the same draw, bent so more of them land that side.
-			var across: float = pow(flat.x / area.x + 0.5, 1.0 / (1.0 + 3.0 * thicken))
-			flat.x = (across - 0.5) * area.x
+			var bent: float = pow(across + 0.5, 1.0 / (1.0 + 3.0 * thicken))
+			flat.x = (bent - 0.5) * area.x
 		if grouped:
 			if left_in_group <= 0:
 				left_in_group = extra.randi_range(maxi(group_size.x, 1), group_size.y)
