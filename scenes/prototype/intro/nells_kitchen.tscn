@@ -4,41 +4,13 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen_dressing.tscn" id="dressing"]
 
-[ext_resource type="Material" path="res://assets/third_party/textures/nells_kitchen/nells_plaster_bulge.tres" id="limewash"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/nells_plaster_bulge.tres" id="limewash"]
 
-[ext_resource type="Material" path="res://assets/third_party/textures/nells_kitchen/nells_floor.tres" id="floor_oak"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_soot.png" id="decal_soot"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_scuffs.png" id="decal_scuffs"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_patch.png" id="decal_patch"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_story.png" id="decal_story"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_wear_path.png" id="decal_wear_path"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_hearth_ash.png" id="decal_hearth_ash"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_floor_edge.png" id="decal_floor_edge"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_damp_base.png" id="decal_damp_base"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_grime_door.png" id="decal_grime_door"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_chair_band.png" id="decal_chair_band"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_nail_holes.png" id="decal_nail_holes"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/decal_corner_shade.png" id="decal_corner_shade"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/nells_floor.tres" id="floor_oak"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ceiling_beam.tscn" id="tripo_ceiling_beam"]
 
 [ext_resource type="Script" path="res://scripts/props/prop_tint.gd" id="prop_tint"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_albedo.png" id="plank_grain"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_normal.png" id="plank_normal"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stair_step.tscn" id="tripo_stair_step"]
 
@@ -47,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/newel_post.tscn" id="tripo_newel_post"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_upstairs.tscn" id="nells_upstairs"]
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
 
 [sub_resource type="BoxMesh" id="Mesh0"]
 material = ExtResource("floor_oak")
@@ -333,9 +306,7 @@ size = Vector3(1.35, 0.12, 4.89)
 [sub_resource type="StandardMaterial3D" id="Mat_Riser"]
 albedo_color = Color(0.265, 0.165, 0.105, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -348,9 +319,7 @@ size = Vector3(1.315, 0.1875, 0.035)
 [sub_resource type="StandardMaterial3D" id="Mat_PlankA"]
 albedo_color = Color(0.385, 0.255, 0.17, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -363,9 +332,7 @@ size = Vector3(0.055, 0.033, 0.1456)
 [sub_resource type="StandardMaterial3D" id="Mat_PlankC"]
 albedo_color = Color(0.35, 0.225, 0.145, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -378,9 +345,7 @@ size = Vector3(0.055, 0.137432, 0.1456)
 [sub_resource type="StandardMaterial3D" id="Mat_PlankB"]
 albedo_color = Color(0.425, 0.285, 0.185, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -1512,16 +1477,6 @@ shape = SubResource("Shape16")
 [node name="StairGuardShape" type="CollisionShape3D" parent="Room"]
 shape = SubResource("StairGuardShapeResource")
 
-
-
-
-
-
-
-
-
-
-
 [node name="Step01" type="MeshInstance3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.08775, -2.562)
 mesh = SubResource("Mesh37")
@@ -2381,7 +2336,6 @@ mesh = SubResource("Mesh111")
 [node name="WearEntrance" type="Decal" parent="Room"]
 transform = Transform3D(0.94626, 0, 0.323405, 0, 1, 0, -0.323405, 0, 0.94626, 0.985, 0.028, -2.6)
 size = Vector3(0.99, 0.3, 2.309731)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.27)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2391,7 +2345,6 @@ lower_fade = 0.25
 [node name="WearPastStools" type="Decal" parent="Room"]
 transform = Transform3D(0.892267, 0, 0.451509, 0, 1, 0, -0.451509, 0, 0.892267, 1.555, 0.028, -1.25)
 size = Vector3(0.93, 0.3, 2.42043)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.23)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2401,7 +2354,6 @@ lower_fade = 0.25
 [node name="WearHearthApproach" type="Decal" parent="Room"]
 transform = Transform3D(0.993326, 0, 0.115339, 0, 1, 0, -0.115339, 0, 0.993326, 1.9925, 0.028, 0.375)
 size = Vector3(1.07, 0.3, 2.764176)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.295)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2411,7 +2363,6 @@ lower_fade = 0.25
 [node name="WearAtRange" type="Decal" parent="Room"]
 transform = Transform3D(0.989398, 0, 0.145233, 0, 1, 0, -0.145233, 0, 0.989398, 2.185, 0.028, 1.665)
 size = Vector3(0.91, 0.3, 1.501681)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.23)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2421,7 +2372,6 @@ lower_fade = 0.25
 [node name="WearSupperFront" type="Decal" parent="Room"]
 transform = Transform3D(0.027657, 0, -0.999617, 0, 1, 0, 0.999617, 0, 0.027657, 0.41, 0.028, -1.2)
 size = Vector3(0.84, 0.3, 3.030968)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.155)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2431,7 +2381,6 @@ lower_fade = 0.25
 [node name="WearStairEndOfTable" type="Decal" parent="Room"]
 transform = Transform3D(0.998365, 0, -0.057166, 0, 1, 0, 0.057166, 0, 0.998365, -1.01, 0.028, -0.0875)
 size = Vector3(0.87, 0.3, 2.969005)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.17)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2441,7 +2390,6 @@ lower_fade = 0.25
 [node name="WearBehindTable" type="Decal" parent="Room"]
 transform = Transform3D(0.00505, 0, 0.999987, 0, 1, 0, -0.999987, 0, 0.00505, 0.32, 0.028, 1.1775)
 size = Vector3(0.94, 0.3, 3.490038)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.185)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2451,7 +2399,6 @@ lower_fade = 0.25
 [node name="WearDresserApproach" type="Decal" parent="Room"]
 transform = Transform3D(0.992438, 0, -0.122749, 0, 1, 0, 0.122749, 0, 0.992438, -1.1025, 0.028, 2.065)
 size = Vector3(0.82, 0.3, 2.294478)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.16)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2461,7 +2408,6 @@ lower_fade = 0.25
 [node name="WearLobbyApproach" type="Decal" parent="Room"]
 transform = Transform3D(0.999478, 0, -0.032316, 0, 1, 0, 0.032316, 0, 0.999478, 0.43, 0.028, 2.6125)
 size = Vector3(0.82, 0.3, 2.546131)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.145)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2471,7 +2417,6 @@ lower_fade = 0.25
 [node name="WearWorktopTurn" type="Decal" parent="Room"]
 transform = Transform3D(0.702313, 0, 0.711868, 0, 1, 0, -0.711868, 0, 0.702313, 2.4075, 0.028, -0.0625)
 size = Vector3(0.67, 0.3, 1.426542)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.115)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2481,7 +2426,6 @@ lower_fade = 0.25
 [node name="WearPantryTurn" type="Decal" parent="Room"]
 transform = Transform3D(0.313043, 0, -0.949739, 0, 1, 0, 0.949739, 0, 0.313043, -1.4925, 0.028, 1.6375)
 size = Vector3(0.65, 0.3, 1.282364)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.105)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2491,7 +2435,6 @@ lower_fade = 0.25
 [node name="WearEverydayPantry" type="Decal" parent="Room"]
 transform = Transform3D(0.999959, 0, -0.009009, 0, 1, 0, 0.009009, 0, 0.999959, 2.63, 0.028, -0.84)
 size = Vector3(0.63, 0.3, 2.58009)
-texture_albedo = ExtResource("decal_wear_path")
 modulate = Color(1, 1, 1, 0.195)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2501,7 +2444,6 @@ lower_fade = 0.25
 [node name="FloorEdgeBackDresser" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.53, 0.028, 3.605)
 size = Vector3(2.12, 0.3, 0.49)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.891)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2511,7 +2453,6 @@ lower_fade = 0.25
 [node name="FloorEdgeBackHearth" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.62, 0.028, 3.585)
 size = Vector3(2.45, 0.3, 0.53)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.7755)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2521,7 +2462,6 @@ lower_fade = 0.25
 [node name="FloorEdgeFrontSeat" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.82, 0.028, -3.565)
 size = Vector3(3.65, 0.3, 0.57)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.7095)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2531,7 +2471,6 @@ lower_fade = 0.25
 [node name="FloorEdgeFrontChest" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.58, 0.028, -3.605)
 size = Vector3(2.57, 0.3, 0.49)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.825)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2541,7 +2480,6 @@ lower_fade = 0.25
 [node name="FloorEdgeMillFront" type="Decal" parent="Room"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.625, 0.028, -2.07)
 size = Vector3(3.45, 0.3, 0.55)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.792)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2551,7 +2489,6 @@ lower_fade = 0.25
 [node name="FloorEdgeMillBack" type="Decal" parent="Room"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.615, 0.028, 1.76)
 size = Vector3(4.08, 0.3, 0.57)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.9075)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2561,7 +2498,6 @@ lower_fade = 0.25
 [node name="FloorEdgeStairFoot" type="Decal" parent="Room"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.685, 0.028, -3.23)
 size = Vector3(1.2, 0.3, 0.43)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.792)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2571,7 +2507,6 @@ lower_fade = 0.25
 [node name="FloorEdgePantry" type="Decal" parent="Room"]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.275, 0.028, 0.55)
 size = Vector3(4.8, 0.3, 0.55)
-texture_albedo = ExtResource("decal_floor_edge")
 modulate = Color(1, 1, 1, 0.726)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2581,7 +2516,6 @@ lower_fade = 0.25
 [node name="HearthAsh" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.185, 0.028, 2.025)
 size = Vector3(1.78, 0.3, 1.1)
-texture_albedo = ExtResource("decal_hearth_ash")
 modulate = Color(1, 1, 1, 0.938)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2591,7 +2525,6 @@ lower_fade = 0.25
 [node name="HearthAshByBasket" type="Decal" parent="Room"]
 transform = Transform3D(0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, 0.241922, 3.13, 0.028, 2.385)
 size = Vector3(0.73, 0.3, 0.49)
-texture_albedo = ExtResource("decal_hearth_ash")
 modulate = Color(1, 1, 1, 0.42)
 cull_mask = 131072
 normal_fade = 0.8
@@ -2601,7 +2534,6 @@ lower_fade = 0.25
 [node name="ChimneySoot" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 2.165, 2.685, 2.663)
 size = Vector3(1.34, 0.22, 1.19)
-texture_albedo = ExtResource("decal_soot")
 modulate = Color(1, 1, 1, 1)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2611,7 +2543,6 @@ lower_fade = 0.25
 [node name="DampDresserBase" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.55, 0.405, 3.838)
 size = Vector3(2.02, 0.21, 0.65)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.72)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2621,7 +2552,6 @@ lower_fade = 0.25
 [node name="DampBehindLogs" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.43, 0.395, 3.838)
 size = Vector3(0.94, 0.21, 0.61)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.656)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2631,7 +2561,6 @@ lower_fade = 0.25
 [node name="DampMillBack" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.455, 2.585)
 size = Vector3(2.45, 0.21, 0.75)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.672)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2641,7 +2570,6 @@ lower_fade = 0.25
 [node name="DampMillWorktop" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.365, -0.055)
 size = Vector3(2.6, 0.21, 0.57)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.544)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2651,7 +2579,6 @@ lower_fade = 0.25
 [node name="DampMillFront" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.415, -2.52)
 size = Vector3(2.55, 0.21, 0.67)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.608)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2661,7 +2588,6 @@ lower_fade = 0.25
 [node name="DampWindowSeat" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -1.355, 0.365, -3.838)
 size = Vector3(2.65, 0.21, 0.56)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.528)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2671,7 +2597,6 @@ lower_fade = 0.25
 [node name="DampEntrance" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 2.49, 0.385, -3.838)
 size = Vector3(2.45, 0.21, 0.61)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.592)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2681,7 +2606,6 @@ lower_fade = 0.25
 [node name="DampStairFoot" type="Decal" parent="Room"]
 transform = Transform3D(0, 1, 0, 0, 0, 1, 1, 0, 0, -3.888, 0.355, -3.19)
 size = Vector3(1.25, 0.21, 0.55)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.608)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2691,7 +2615,6 @@ lower_fade = 0.25
 [node name="DampLobbyBack" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.38, 0.31, 6.008)
 size = Vector3(2.17, 0.21, 0.57)
-texture_albedo = ExtResource("decal_damp_base")
 modulate = Color(1, 1, 1, 0.464)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2701,7 +2624,6 @@ lower_fade = 0.25
 [node name="ShadeHearthCorner" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.555, 1.855, 3.838)
 size = Vector3(0.68, 0.21, 2.66)
-texture_albedo = ExtResource("decal_corner_shade")
 modulate = Color(1, 1, 1, 0.528)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2711,7 +2633,6 @@ lower_fade = 0.25
 [node name="ShadeMillHearth" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 1.835, 3.385)
 size = Vector3(0.87, 0.21, 2.72)
-texture_albedo = ExtResource("decal_corner_shade")
 modulate = Color(1, 1, 1, 0.4125)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2721,7 +2642,6 @@ lower_fade = 0.25
 [node name="ShadeDresserCorner" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -2.27, 1.845, 3.838)
 size = Vector3(0.56, 0.21, 2.65)
-texture_albedo = ExtResource("decal_corner_shade")
 modulate = Color(1, 1, 1, 0.462)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2731,7 +2651,6 @@ lower_fade = 0.25
 [node name="ShadeWindowCorner" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -3.485, 1.855, -3.838)
 size = Vector3(0.73, 0.21, 2.62)
-texture_albedo = ExtResource("decal_corner_shade")
 modulate = Color(1, 1, 1, 0.363)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2741,7 +2660,6 @@ lower_fade = 0.25
 [node name="ShadeChestCorner" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 3.485, 1.795, -3.838)
 size = Vector3(0.75, 0.21, 2.71)
-texture_albedo = ExtResource("decal_corner_shade")
 modulate = Color(1, 1, 1, 0.3795)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2751,7 +2669,6 @@ lower_fade = 0.25
 [node name="ShadeLobbyReturn" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.515, 1.405, 6.008)
 size = Vector3(0.47, 0.21, 2.23)
-texture_albedo = ExtResource("decal_corner_shade")
 modulate = Color(1, 1, 1, 0.363)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2761,7 +2678,6 @@ lower_fade = 0.25
 [node name="DoorHandGrime" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 1.51, 1.065, -3.838)
 size = Vector3(0.38, 0.2, 0.82)
-texture_albedo = ExtResource("decal_grime_door")
 modulate = Color(1, 1, 1, 0.53)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2771,7 +2687,6 @@ lower_fade = 0.25
 [node name="DoorHandGrimeLow" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -0.08, 0.855, -3.838)
 size = Vector3(0.29, 0.2, 0.625)
-texture_albedo = ExtResource("decal_grime_door")
 modulate = Color(1, 1, 1, 0.32)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2781,7 +2696,6 @@ lower_fade = 0.25
 [node name="LobbyHandGrime" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.665, 1.075, 3.838)
 size = Vector3(0.33, 0.2, 0.76)
-texture_albedo = ExtResource("decal_grime_door")
 modulate = Color(1, 1, 1, 0.43)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2791,7 +2705,6 @@ lower_fade = 0.25
 [node name="LobbyRearHandGrime" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 1.488, 1.025, 4.395)
 size = Vector3(0.33, 0.2, 0.72)
-texture_albedo = ExtResource("decal_grime_door")
 modulate = Color(1, 1, 1, 0.36)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2801,7 +2714,6 @@ lower_fade = 0.25
 [node name="WorkWallChairRub" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.775, 1.76)
 size = Vector3(1.15, 0.2, 0.34)
-texture_albedo = ExtResource("decal_chair_band")
 modulate = Color(1, 1, 1, 0.35)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2811,7 +2723,6 @@ lower_fade = 0.25
 [node name="WindowSeatRub" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -1.355, 0.685, -3.838)
 size = Vector3(1.865, 0.2, 0.29)
-texture_albedo = ExtResource("decal_chair_band")
 modulate = Color(1, 1, 1, 0.33)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2821,7 +2732,6 @@ lower_fade = 0.25
 [node name="OldPictureAboveShelf" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.835, 1.745, 6.008)
 size = Vector3(0.34, 0.2, 0.345)
-texture_albedo = ExtResource("decal_nail_holes")
 modulate = Color(1, 1, 1, 0.41)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2831,7 +2741,6 @@ lower_fade = 0.25
 [node name="OldPictureBesideDresser" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.755, 2.225, 3.838)
 size = Vector3(0.285, 0.2, 0.29)
-texture_albedo = ExtResource("decal_nail_holes")
 modulate = Color(1, 1, 1, 0.39)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2841,7 +2750,6 @@ lower_fade = 0.25
 [node name="OldPictureByPlates" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 1.99, -2.68)
 size = Vector3(0.355, 0.2, 0.36)
-texture_albedo = ExtResource("decal_nail_holes")
 modulate = Color(1, 1, 1, 0.32)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2851,7 +2759,6 @@ lower_fade = 0.25
 [node name="EntranceBootScuffs" type="Decal" parent="Room"]
 transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 2.105, 0.305, -3.818)
 size = Vector3(1.34, 0.21, 0.245)
-texture_albedo = ExtResource("decal_scuffs")
 modulate = Color(1, 1, 1, 0.8)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2861,7 +2768,6 @@ lower_fade = 0.25
 [node name="StairBootScuffs" type="Decal" parent="Room"]
 transform = Transform3D(0, 1, 0, 0, 0, 1, 1, 0, 0, -3.868, 0.335, -3.1)
 size = Vector3(0.965, 0.21, 0.205)
-texture_albedo = ExtResource("decal_scuffs")
 modulate = Color(1, 1, 1, 0.5)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2871,7 +2777,6 @@ lower_fade = 0.25
 [node name="WorkWallRepair" type="Decal" parent="Room"]
 transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.866, 1.115, -2.21)
 size = Vector3(0.525, 0.22, 0.405)
-texture_albedo = ExtResource("decal_patch")
 modulate = Color(1, 1, 1, 0.288)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2881,7 +2786,6 @@ lower_fade = 0.25
 [node name="HearthWallRepair" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.465, 0.925, 3.816)
 size = Vector3(0.435, 0.22, 0.325)
-texture_albedo = ExtResource("decal_patch")
 modulate = Color(1, 1, 1, 0.145)
 cull_mask = 65536
 normal_fade = 0.55
@@ -2891,7 +2795,6 @@ lower_fade = 0.25
 [node name="TwinsFirstVoyage" type="Decal" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -2.195, 0.945, 3.819)
 size = Vector3(0.62, 0.21, 0.79)
-texture_albedo = ExtResource("decal_story")
 modulate = Color(1, 1, 1, 0.98)
 cull_mask = 65536
 normal_fade = 0.55
@@ -3143,3 +3046,156 @@ fov = 44
 near = 0.045
 
 [node name="Upstairs" parent="." instance=ExtResource("nells_upstairs")]
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="WallAlbedoAlbedoTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("limewash")
+path = "res://assets/third_party/textures/nells_kitchen/wall_albedo.png"
+parameter = &"albedo_tex"
+
+[node name="WallNormalNormalTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("limewash")
+path = "res://assets/third_party/textures/nells_kitchen/wall_normal.png"
+parameter = &"normal_tex"
+
+[node name="WallHeightHeightTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("limewash")
+path = "res://assets/third_party/textures/nells_kitchen/wall_height.png"
+parameter = &"height_tex"
+
+[node name="FloorAlbedoAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("floor_oak")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("floor_oak")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Riser")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Riser")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture4" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture4" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture5" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture5" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="DecalWearPathTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/WearEntrance"), NodePath("../../Room/WearPastStools"), NodePath("../../Room/WearHearthApproach"), NodePath("../../Room/WearAtRange"), NodePath("../../Room/WearSupperFront"), NodePath("../../Room/WearStairEndOfTable"), NodePath("../../Room/WearBehindTable"), NodePath("../../Room/WearDresserApproach"), NodePath("../../Room/WearLobbyApproach"), NodePath("../../Room/WearWorktopTurn"), NodePath("../../Room/WearPantryTurn"), NodePath("../../Room/WearEverydayPantry")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_wear_path.png"
+parameter = &"texture_albedo"
+
+[node name="DecalFloorEdgeTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/FloorEdgeBackDresser"), NodePath("../../Room/FloorEdgeBackHearth"), NodePath("../../Room/FloorEdgeFrontSeat"), NodePath("../../Room/FloorEdgeFrontChest"), NodePath("../../Room/FloorEdgeMillFront"), NodePath("../../Room/FloorEdgeMillBack"), NodePath("../../Room/FloorEdgeStairFoot"), NodePath("../../Room/FloorEdgePantry")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_floor_edge.png"
+parameter = &"texture_albedo"
+
+[node name="DecalHearthAshTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/HearthAsh"), NodePath("../../Room/HearthAshByBasket")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_hearth_ash.png"
+parameter = &"texture_albedo"
+
+[node name="DecalSootTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/ChimneySoot")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_soot.png"
+parameter = &"texture_albedo"
+
+[node name="DecalDampBaseTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/DampDresserBase"), NodePath("../../Room/DampBehindLogs"), NodePath("../../Room/DampMillBack"), NodePath("../../Room/DampMillWorktop"), NodePath("../../Room/DampMillFront"), NodePath("../../Room/DampWindowSeat"), NodePath("../../Room/DampEntrance"), NodePath("../../Room/DampStairFoot"), NodePath("../../Room/DampLobbyBack")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_damp_base.png"
+parameter = &"texture_albedo"
+
+[node name="DecalCornerShadeTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/ShadeHearthCorner"), NodePath("../../Room/ShadeMillHearth"), NodePath("../../Room/ShadeDresserCorner"), NodePath("../../Room/ShadeWindowCorner"), NodePath("../../Room/ShadeChestCorner"), NodePath("../../Room/ShadeLobbyReturn")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_corner_shade.png"
+parameter = &"texture_albedo"
+
+[node name="DecalGrimeDoorTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/DoorHandGrime"), NodePath("../../Room/DoorHandGrimeLow"), NodePath("../../Room/LobbyHandGrime"), NodePath("../../Room/LobbyRearHandGrime")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_grime_door.png"
+parameter = &"texture_albedo"
+
+[node name="DecalChairBandTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/WorkWallChairRub"), NodePath("../../Room/WindowSeatRub")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_chair_band.png"
+parameter = &"texture_albedo"
+
+[node name="DecalNailHolesTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/OldPictureAboveShelf"), NodePath("../../Room/OldPictureBesideDresser"), NodePath("../../Room/OldPictureByPlates")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_nail_holes.png"
+parameter = &"texture_albedo"
+
+[node name="DecalScuffsTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/EntranceBootScuffs"), NodePath("../../Room/StairBootScuffs")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_scuffs.png"
+parameter = &"texture_albedo"
+
+[node name="DecalPatchTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/WorkWallRepair"), NodePath("../../Room/HearthWallRepair")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_patch.png"
+parameter = &"texture_albedo"
+
+[node name="DecalStoryTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/TwinsFirstVoyage")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_story.png"
+parameter = &"texture_albedo"

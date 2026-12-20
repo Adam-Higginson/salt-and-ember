@@ -46,6 +46,16 @@ func test_sits_on_its_origin_centred() -> void:
 	assert_vector(dresser.model.position).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
 
 
+func test_keeping_its_placement_leaves_the_model_as_its_file_has_it() -> void:
+	var rig: Array[Node3D] = _new_dresser(STAND_IN_MODEL, Vector3(2.2, 5.0, 5.0))
+	var dresser: ThirdPartyModel = rig[0] as ThirdPartyModel
+	dresser.keep_placement = true
+	# Neither fitted to its box nor moved: a set built round each model's own origin.
+	assert_vector(dresser.model.scale).is_equal_approx(Vector3.ONE, Vector3.ONE * 0.001)
+	assert_vector(dresser.model.position).is_equal_approx(Vector3.ZERO, Vector3.ONE * 0.001)
+	assert_bool((rig[1] as MeshInstance3D).visible).is_false()
+
+
 func test_a_model_can_be_told_to_cast_no_shadow() -> void:
 	var dresser: ThirdPartyModel = _new_dresser(STAND_IN_MODEL)[0] as ThirdPartyModel
 	var meshes: Array[Node] = dresser.model.find_children("*", "MeshInstance3D", true, false)

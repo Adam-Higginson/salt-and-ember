@@ -1,9 +1,24 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/tripo/nells_range/nells_range.fbx" id="model"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="soft_model"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="soft_greybox"]
+
+[sub_resource type="BoxMesh" id="SoftBox1"]
+size = Vector3(0.6286, 1, 0.6926)
 
 [node name="NellsRange" type="Node3D"]
 editor_description = "Nell's cast-iron range (Tripo Studio, assets/third_party/tripo/nells_range). Its front, the firebox door, faces +Z; about 0.72 m wide, 0.8 m deep and 1.15 m tall to the top of its pipe."
 
-[node name="Model" parent="." instance=ExtResource("model")]
+[node name="Model" type="Node3D" parent="."]
 transform = Transform3D(0, 0, -1.15, 0, 1.15, 0, 1.15, 0, 0, 0, 0, 0)
+
+[node name="Model" type="Node3D" parent="Model" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tripo/nells_range/nells_range.fbx"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Model/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("SoftBox1")
+material_override = ExtResource("soft_greybox")

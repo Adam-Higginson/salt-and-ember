@@ -1,9 +1,24 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/tripo/sage_bush/sage_bush.fbx" id="model"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="soft_model"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="soft_greybox"]
+
+[sub_resource type="BoxMesh" id="SoftBox1"]
+size = Vector3(0.8793, 0.9466, 1)
 
 [node name="SageBush" type="Node3D"]
 editor_description = "Tripo model for Nell's kitchen and Scene 2 (Studio, 19 Dec 2026): real size, front facing +Z."
 
-[node name="Model" parent="." instance=ExtResource("model")]
+[node name="Model" type="Node3D" parent="."]
 transform = Transform3D(0.00000, 0.00000, -0.60000, 0.00000, 0.60000, 0.00000, 0.60000, 0.00000, 0.00000, 0, 0, 0)
+
+[node name="Model" type="Node3D" parent="Model" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tripo/sage_bush/sage_bush.fbx"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Model/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4733, 0)
+mesh = SubResource("SoftBox1")
+material_override = ExtResource("soft_greybox")

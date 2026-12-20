@@ -4,13 +4,9 @@
 
 [ext_resource type="Script" path="res://scripts/props/prop_tint.gd" id="tint"]
 
-[ext_resource type="Material" path="res://assets/third_party/textures/nells_kitchen/nells_floor.tres" id="Floor"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/nells_floor.tres" id="Floor"]
 
-[ext_resource type="Material" path="res://assets/third_party/textures/nells_kitchen/nells_plaster_bulge.tres" id="Plaster"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_albedo.png" id="grain"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_normal.png" id="grain_n"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/nells_plaster_bulge.tres" id="Plaster"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stair_handrail.tscn" id="tripo_stair_handrail"]
 
@@ -34,17 +30,11 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/playing_cards.tscn" id="d_playing_cards"]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf" id="tt_mug_blue"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_red.gltf" id="tt_mug_red"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/round_rag_rug.tscn" id="tripo_round_rag_rug"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/twins_writing_desk.tscn" id="tripo_writing_desk"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/twins_sketchbook.tscn" id="art_twins_sketchbook"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/meshy/book/model/model.glb" id="m_book"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/mug.tscn" id="d_mug"]
 
@@ -94,9 +84,10 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/waiting_for_home.tscn" id="art_waiting_for_home"]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/meshy/oar/model/model.glb" id="m_oar"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="p_lantern"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="soft_model"]
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="soft_greybox"]
 
 [sub_resource type="BoxMesh" id="M0"]
 material = ExtResource("Floor")
@@ -165,9 +156,7 @@ size = Vector3(1, 1.09, 0.035)
 [sub_resource type="StandardMaterial3D" id="Mat_Walnut"]
 albedo_color = Color(0.317647, 0.203922, 0.129412, 1)
 roughness = 0.88
-albedo_texture = ExtResource("grain")
 normal_enabled = true
-normal_texture = ExtResource("grain_n")
 normal_scale = 0.65
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -180,9 +169,7 @@ size = Vector3(0.09, 1.09, 0.105)
 [sub_resource type="StandardMaterial3D" id="Mat_Beam"]
 albedo_color = Color(0.290196, 0.188235, 0.133333, 1)
 roughness = 0.88
-albedo_texture = ExtResource("grain")
 normal_enabled = true
-normal_texture = ExtResource("grain_n")
 normal_scale = 0.65
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -195,9 +182,7 @@ size = Vector3(1.3, 0.13, 0.15)
 [sub_resource type="StandardMaterial3D" id="Mat_Oak"]
 albedo_color = Color(0.505882, 0.34902, 0.211765, 1)
 roughness = 0.88
-albedo_texture = ExtResource("grain")
 normal_enabled = true
-normal_texture = ExtResource("grain_n")
 normal_scale = 0.65
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -621,9 +606,7 @@ size = Vector3(3.175, 2.42, 0.32)
 [sub_resource type="StandardMaterial3D" id="Mat_RoofA"]
 albedo_color = Color(0.592157, 0.458824, 0.341176, 1)
 roughness = 0.88
-albedo_texture = ExtResource("grain")
 normal_enabled = true
-normal_texture = ExtResource("grain_n")
 normal_scale = 0.65
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -636,9 +619,7 @@ size = Vector3(0.275645, 0.12, 8.34)
 [sub_resource type="StandardMaterial3D" id="Mat_RoofB"]
 albedo_color = Color(0.537255, 0.407843, 0.301961, 1)
 roughness = 0.88
-albedo_texture = ExtResource("grain")
 normal_enabled = true
-normal_texture = ExtResource("grain_n")
 normal_scale = 0.65
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -651,9 +632,7 @@ size = Vector3(0.275645, 0.12, 8.34)
 [sub_resource type="StandardMaterial3D" id="Mat_RoofC"]
 albedo_color = Color(0.627451, 0.494118, 0.360784, 1)
 roughness = 0.88
-albedo_texture = ExtResource("grain")
 normal_enabled = true
-normal_texture = ExtResource("grain_n")
 normal_scale = 0.65
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -1083,6 +1062,18 @@ roughness = 0.88
 [sub_resource type="BoxMesh" id="M125"]
 material = SubResource("Mat_Iron")
 size = Vector3(0.011, 0.163066, 0.011)
+
+[sub_resource type="BoxMesh" id="SoftBox1"]
+size = Vector3(0.5119, 0.35, 0.375)
+
+[sub_resource type="BoxMesh" id="SoftBox2"]
+size = Vector3(0.5119, 0.35, 0.375)
+
+[sub_resource type="BoxMesh" id="SoftBox3"]
+size = Vector3(0.6758, 0.9531, 0.2393)
+
+[sub_resource type="BoxMesh" id="SoftBox4"]
+size = Vector3(0.9575, 0.0845, 0.0464)
 
 [node name="NellsUpstairs" type="Node3D"]
 
@@ -3241,12 +3232,32 @@ shape = SubResource("S35")
 [node name="UnfinishedGame" parent="Twins" instance=ExtResource("d_playing_cards")]
 transform = Transform3D(0.990268, 0, -0.139173, 0, 1, 0, 0.139173, 0, 0.990268, -1.48, 4.102, -3.22)
 
-[node name="SmallBlueCup" parent="Twins" instance=ExtResource("tt_mug_blue")]
+[node name="SmallBlueCup" type="Node3D" parent="Twins"]
 transform = Transform3D(0.237045, 0, 0.037544, 0, 0.24, 0, -0.037544, 0, 0.237045, -1.68, 4.102, -3.41)
 
-[node name="SmallRedCup" parent="Twins" instance=ExtResource("tt_mug_red")]
+[node name="Model" type="Node3D" parent="Twins/SmallBlueCup" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Twins/SmallBlueCup/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0697, 0.175, 0)
+mesh = SubResource("SoftBox1")
+material_override = ExtResource("soft_greybox")
+[node name="SmallRedCup" type="Node3D" parent="Twins"]
 transform = Transform3D(0.235591, 0, -0.045794, 0, 0.24, 0, 0.045794, 0, 0.235591, -1.26, 4.102, -3.4)
 
+[node name="Model" type="Node3D" parent="Twins/SmallRedCup" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_red.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Twins/SmallRedCup/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0697, 0.175, 0)
+mesh = SubResource("SoftBox2")
+material_override = ExtResource("soft_greybox")
 [node name="SharedRug" parent="Twins" instance=ExtResource("tripo_round_rag_rug")]
 transform = Transform3D(0.89, 0, 0, 0, 0.89, 0, 0, 0, 0.89, -1.47, 3.6419, -2.13)
 
@@ -3262,11 +3273,21 @@ shape = SubResource("S36")
 [node name="OpenSketchbook" parent="Twins" instance=ExtResource("art_twins_sketchbook")]
 transform = Transform3D(0.997564, 0, -0.069756, 0, 1, 0, 0.069756, 0, 0.997564, 2.12, 4.23, -3.335)
 
-[node name="DeskBook" parent="Twins" instance=ExtResource("m_book")]
+[node name="DeskBook" type="Node3D" parent="Twins"]
 transform = Transform3D(0.247471, 0, -0.052602, 0, 0.253, 0, 0.052602, 0, 0.247471, 2.73, 4.35144, -3.48)
 script = ExtResource("tint")
 tint = Color(0.278431, 0.47451, 0.447059, 1)
 
+[node name="Model" type="Node3D" parent="Twins/DeskBook" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Twins/DeskBook/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0002, -0.0002, -0.0002)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
 [node name="PencilMug" parent="Twins" instance=ExtResource("d_mug")]
 transform = Transform3D(0.888652, 0, 0.238114, 0, 0.92, 0, -0.238114, 0, 0.888652, 1.97, 4.23, -3.59)
 
@@ -3333,31 +3354,81 @@ shape = SubResource("S41")
 [node name="CleanBlankets" parent="Nell" instance=ExtResource("tripo_blanket_stack")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.94, 4.542, -0.75)
 
-[node name="OldBook01" parent="Nell" instance=ExtResource("m_book")]
+[node name="OldBook01" type="Node3D" parent="Nell"]
 transform = Transform3D(0.004363, 0, 0.249962, 0, 0.25, 0, -0.249962, 0, 0.004363, 1.311, 4.662, -0.747)
 script = ExtResource("tint")
 tint = Color(0.588235, 0.368627, 0.313725, 1)
 
-[node name="OldBook02" parent="Nell" instance=ExtResource("m_book")]
+[node name="Model" type="Node3D" parent="Nell/OldBook01" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Nell/OldBook01/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0002, -0.0002, -0.0002)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
+[node name="OldBook02" type="Node3D" parent="Nell"]
 transform = Transform3D(-0.006073, 0, 0.23192, 0, 0.232, 0, -0.23192, 0, -0.006073, 1.376, 4.65336, -0.738)
 script = ExtResource("tint")
 tint = Color(0.462745, 0.521569, 0.47451, 1)
 
-[node name="OldBook03" parent="Nell" instance=ExtResource("m_book")]
+[node name="Model" type="Node3D" parent="Nell/OldBook02" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Nell/OldBook02/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0002, -0.0002, -0.0002)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
+[node name="OldBook03" type="Node3D" parent="Nell"]
 transform = Transform3D(0, 0, 0.259, 0, 0.259, 0, -0.259, 0, 0, 1.44, 4.66632, -0.744)
 script = ExtResource("tint")
 tint = Color(0.698039, 0.545098, 0.380392, 1)
 
-[node name="OldBook04" parent="Nell" instance=ExtResource("m_book")]
+[node name="Model" type="Node3D" parent="Nell/OldBook03" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Nell/OldBook03/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0002, -0.0002, -0.0002)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
+[node name="OldBook04" type="Node3D" parent="Nell"]
 transform = Transform3D(0.006309, 0, 0.240917, 0, 0.241, 0, -0.240917, 0, 0.006309, 1.505, 4.65768, -0.735)
 script = ExtResource("tint")
 tint = Color(0.396078, 0.482353, 0.568627, 1)
 
-[node name="OldBook05" parent="Nell" instance=ExtResource("m_book")]
+[node name="Model" type="Node3D" parent="Nell/OldBook04" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Nell/OldBook04/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0002, -0.0002, -0.0002)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
+[node name="OldBook05" type="Node3D" parent="Nell"]
 transform = Transform3D(-0.004328, 0, 0.247962, 0, 0.248, 0, -0.247962, 0, -0.004328, 1.57, 4.66104, -0.746)
 script = ExtResource("tint")
 tint = Color(0.501961, 0.313725, 0.352941, 1)
 
+[node name="Model" type="Node3D" parent="Nell/OldBook05" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Nell/OldBook05/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0002, -0.0002, -0.0002)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
 [node name="ReadingChair" parent="Nell" instance=ExtResource("tripo_hearth_chair")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.84, 3.632, 3.22)
 script = ExtResource("tint")
@@ -3414,9 +3485,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 5.65, -3.78)
 [node name="WaitingForHome" parent="Landing" instance=ExtResource("art_waiting_for_home")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.93, 4.67, 2.99)
 
-[node name="OldOar" parent="Landing" instance=ExtResource("m_oar")]
+[node name="OldOar" type="Node3D" parent="Landing"]
 transform = Transform3D(0, 0, 2.5, 0, 2.5, 0, -2.5, 0, 0, -3.76, 5.26, 0.94)
 
+[node name="Model" type="Node3D" parent="Landing/OldOar" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/meshy/oar/model/model.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Landing/OldOar/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0005, 0.0015, -0.001)
+mesh = SubResource("SoftBox4")
+material_override = ExtResource("soft_greybox")
 [node name="LandingFlame" type="MeshInstance3D" parent="Practicals"]
 transform = Transform3D(0.03, 0, 0, 0, 0.062, 0, 0, 0, 0.03, -1.99, 4.786, 3.71)
 mesh = SubResource("FireMeshFlame")
@@ -3612,3 +3693,108 @@ projection = 1
 size = 8.95
 near = 0.035
 far = 30.0
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="FloorAlbedoAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("Floor")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("Floor")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="WallAlbedoAlbedoTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("Plaster")
+path = "res://assets/third_party/textures/nells_kitchen/wall_albedo.png"
+parameter = &"albedo_tex"
+
+[node name="WallNormalNormalTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("Plaster")
+path = "res://assets/third_party/textures/nells_kitchen/wall_normal.png"
+parameter = &"normal_tex"
+
+[node name="WallHeightHeightTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("Plaster")
+path = "res://assets/third_party/textures/nells_kitchen/wall_height.png"
+parameter = &"height_tex"
+
+[node name="FloorAlbedoAlbedoTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Walnut")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Walnut")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Beam")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Beam")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture4" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Oak")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture4" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Oak")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture5" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_RoofA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture5" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_RoofA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture6" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_RoofB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture6" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_RoofB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture7" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_RoofC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture7" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_RoofC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"

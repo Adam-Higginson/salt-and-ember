@@ -26,29 +26,15 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/recipe_book.tscn" id="p_recipe_book"]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/utensils_cup.gltf" id="tt_utensils_cup"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/jar_row.tscn" id="d_jar_row"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_A_white.gltf" id="tt_container_kitchen_A_white"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/dishrack_plates.gltf" id="tt_dishrack_plates"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/bowl_stack.tscn" id="p_bowl_stack"]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf" id="tt_mug_blue"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/pot_large.gltf" id="kr_pot_large"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="d_green_bottle"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_onions.gltf" id="kr_crate_onions"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_table.tscn" id="tripo_table"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stool.tscn" id="tripo_stool"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/cuttingboard.gltf" id="tt_cuttingboard"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/chopped_leek.tscn" id="tripo_chopped_leek"]
 
@@ -56,21 +42,9 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_leaf_bowl.tscn" id="tripo_leaf_bowl"]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf" id="kr_food_ingredient_onion"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_B_white.gltf" id="tt_container_kitchen_B_white"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/brass_coin.tscn" id="tripo_coin"]
 
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_carrots.gltf" id="kr_crate_carrots"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/counter.tscn" id="p_counter"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/cuttingboard.gltf" id="kr_cuttingboard"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_cheese.gltf" id="kr_food_ingredient_cheese"]
-
-[ext_resource type="PackedScene" path="res://assets/third_party/kaykit_restaurant/Assets/gltf/bowl_small.gltf" id="kr_bowl_small"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pot_rail.tscn" id="d_pot_rail"]
 
@@ -79,10 +53,6 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="p_barrel"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/copper_pot.tscn" id="d_copper_pot"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_albedo.png" id="plank_grain"]
-
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/floor_normal.png" id="plank_normal"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="tripo_bread_basket"]
 
@@ -155,6 +125,9 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/kitchen_rag_rug.tscn" id="tripo_kitchen_rag_rug"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="p_lantern"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="soft_model"]
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="soft_greybox"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_StoneDark"]
 albedo_color = Color(0.505, 0.405, 0.33, 1)
@@ -276,9 +249,7 @@ size = Vector3(0.58, 0.7, 0.59)
 [sub_resource type="StandardMaterial3D" id="Mat_PlankC"]
 albedo_color = Color(0.35, 0.225, 0.145, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -307,9 +278,7 @@ size = Vector3(0.5, 0.09, 0.98)
 [sub_resource type="StandardMaterial3D" id="Mat_PlankA"]
 albedo_color = Color(0.385, 0.255, 0.17, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -322,9 +291,7 @@ size = Vector3(0.045, 0.77, 0.465)
 [sub_resource type="StandardMaterial3D" id="Mat_PlankB"]
 albedo_color = Color(0.425, 0.285, 0.185, 1)
 roughness = 0.91
-albedo_texture = ExtResource("plank_grain")
 normal_enabled = true
-normal_texture = ExtResource("plank_normal")
 normal_scale = 0.76
 uv1_triplanar = true
 uv1_world_triplanar = true
@@ -477,6 +444,45 @@ size = Vector3(0.009, 0.3438, 0.009)
 [sub_resource type="BoxMesh" id="Mesh43"]
 material = SubResource("Mat_Iron")
 size = Vector3(0.009, 0.3188, 0.009)
+
+[sub_resource type="BoxMesh" id="SoftBox1"]
+size = Vector3(0.6455, 0.8325, 0.4)
+
+[sub_resource type="BoxMesh" id="SoftBox2"]
+size = Vector3(0.4, 0.5329, 0.4)
+
+[sub_resource type="BoxMesh" id="SoftBox3"]
+size = Vector3(0.75, 0.7841, 0.8)
+
+[sub_resource type="BoxMesh" id="SoftBox4"]
+size = Vector3(0.5119, 0.35, 0.375)
+
+[sub_resource type="BoxMesh" id="SoftBox5"]
+size = Vector3(2, 0.75, 1.2)
+
+[sub_resource type="BoxMesh" id="SoftBox6"]
+size = Vector3(2, 0.9234, 2)
+
+[sub_resource type="BoxMesh" id="SoftBox7"]
+size = Vector3(1.3, 0.1, 0.75)
+
+[sub_resource type="BoxMesh" id="SoftBox8"]
+size = Vector3(0.75, 0.8624, 0.75)
+
+[sub_resource type="BoxMesh" id="SoftBox9"]
+size = Vector3(0.4, 0.3995, 0.4)
+
+[sub_resource type="BoxMesh" id="SoftBox10"]
+size = Vector3(2, 0.9432, 2)
+
+[sub_resource type="BoxMesh" id="SoftBox11"]
+size = Vector3(1.5, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="SoftBox12"]
+size = Vector3(0.9766, 0.5, 0.722)
+
+[sub_resource type="BoxMesh" id="SoftBox13"]
+size = Vector3(0.75, 0.3, 0.75)
 
 [node name="Dressing" type="Node3D"]
 
@@ -642,35 +648,95 @@ transform = Transform3D(-0.834465, 0, 0.337146, 0, 0.9, 0, -0.337146, 0, -0.8344
 [node name="RecipeBook" parent="Dresser" instance=ExtResource("p_recipe_book")]
 transform = Transform3D(-0.883464, 0, 0.171728, 0, 0.9, 0, -0.171728, 0, -0.883464, -1.255, 0.865, 3.493)
 
-[node name="Spoons" parent="Dresser" instance=ExtResource("tt_utensils_cup")]
+[node name="Spoons" type="Node3D" parent="Dresser"]
 transform = Transform3D(-0.36, 0, 0, 0, 0.36, 0, 0, 0, -0.36, -0.865, 0.865, 3.505)
 
+[node name="Model" type="Node3D" parent="Dresser/Spoons" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/utensils_cup.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Dresser/Spoons/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0277, 0.4162, 0)
+mesh = SubResource("SoftBox1")
+material_override = ExtResource("soft_greybox")
 [node name="Preserves" parent="Dresser" instance=ExtResource("d_jar_row")]
 transform = Transform3D(-0.81, 0, 0, 0, 0.81, 0, 0, 0, -0.81, -1.375, 1.255, 3.505)
 
-[node name="TeaTin" parent="Dresser" instance=ExtResource("tt_container_kitchen_A_white")]
+[node name="TeaTin" type="Node3D" parent="Dresser"]
 transform = Transform3D(-0.45, 0, 0, 0, 0.45, 0, 0, 0, -0.45, -0.825, 1.255, 3.505)
 
-[node name="CleanPlates" parent="Dresser" instance=ExtResource("tt_dishrack_plates")]
+[node name="Model" type="Node3D" parent="Dresser/TeaTin" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_A_white.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Dresser/TeaTin/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2664, 0)
+mesh = SubResource("SoftBox2")
+material_override = ExtResource("soft_greybox")
+[node name="CleanPlates" type="Node3D" parent="Dresser"]
 transform = Transform3D(0, 0, 0.36, 0, 0.36, 0, -0.36, 0, 0, -1.545, 1.625, 3.505)
 
+[node name="Model" type="Node3D" parent="Dresser/CleanPlates" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/dishrack_plates.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Dresser/CleanPlates/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.392, 0)
+mesh = SubResource("SoftBox3")
+material_override = ExtResource("soft_greybox")
 [node name="Bowls" parent="Dresser" instance=ExtResource("p_bowl_stack")]
 transform = Transform3D(-0.79, 0, 0, 0, 0.79, 0, 0, 0, -0.79, -1.145, 1.625, 3.505)
 
-[node name="BlueCup" parent="Dresser" instance=ExtResource("tt_mug_blue")]
+[node name="BlueCup" type="Node3D" parent="Dresser"]
 transform = Transform3D(-0.264928, 0, 0.117954, 0, 0.29, 0, -0.117954, 0, -0.264928, -0.825, 1.625, 3.505)
 
-[node name="StockPot" parent="Dresser" instance=ExtResource("kr_pot_large")]
+[node name="Model" type="Node3D" parent="Dresser/BlueCup" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Dresser/BlueCup/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0697, 0.175, 0)
+mesh = SubResource("SoftBox4")
+material_override = ExtResource("soft_greybox")
+[node name="StockPot" type="Node3D" parent="Dresser"]
 transform = Transform3D(-0.235, 0, 0, 0, 0.235, 0, 0, 0, -0.235, -1.525, 2.01, 3.58)
 
+[node name="Model" type="Node3D" parent="Dresser/StockPot" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/pot_large.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Dresser/StockPot/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
+mesh = SubResource("SoftBox5")
+material_override = ExtResource("soft_greybox")
 [node name="GreenBottle" parent="Dresser" instance=ExtResource("d_green_bottle")]
 transform = Transform3D(-0.91, 0, 0, 0, 0.91, 0, 0, 0, -0.91, -0.93, 2.01, 3.58)
 
-[node name="Onions" parent="Dresser" instance=ExtResource("kr_crate_onions")]
+[node name="Onions" type="Node3D" parent="Dresser"]
 transform = Transform3D(-0.275, 0, 0, 0, 0.275, 0, 0, 0, -0.275, -2.195, 0, 3.5)
 script = ExtResource("prop_tint")
 tint = Color(0.705882, 0.607843, 0.501961, 1)
 
+[node name="Model" type="Node3D" parent="Dresser/Onions" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_onions.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Dresser/Onions/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4617, 0)
+mesh = SubResource("SoftBox6")
+material_override = ExtResource("soft_greybox")
 [node name="OnionCrate" type="CollisionShape3D" parent="FurnitureCollision"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.195, 0.125, 3.5)
 shape = SubResource("Shape8")
@@ -711,11 +777,21 @@ tint = Color(0.721569, 0.607843, 0.482353, 1)
 transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, 1.04, 0.2125, -0.595)
 shape = SubResource("Shape10")
 
-[node name="ChoppingBoard" parent="Supper" instance=ExtResource("tt_cuttingboard")]
+[node name="ChoppingBoard" type="Node3D" parent="Supper"]
 transform = Transform3D(-0.404013, 0, 0.028251, 0, 0.405, 0, -0.028251, 0, -0.404013, 0.46, 0.746, 0.243)
 script = ExtResource("prop_tint")
 tint = Color(0.815686, 0.72549, 0.592157, 1)
 
+[node name="Model" type="Node3D" parent="Supper/ChoppingBoard" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/cuttingboard.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Supper/ChoppingBoard/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.05, 0)
+mesh = SubResource("SoftBox7")
+material_override = ExtResource("soft_greybox")
 [node name="ChoppedLeek" parent="Supper" instance=ExtResource("tripo_chopped_leek")]
 transform = Transform3D(-0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, -0.997564, 0.506, 0.7865, 0.247)
 
@@ -725,15 +801,45 @@ transform = Transform3D(-0.813888, 0, 0.099933, 0, 0.82, 0, -0.099933, 0, -0.813
 [node name="LeafBowl" parent="Supper" instance=ExtResource("tripo_leaf_bowl")]
 transform = Transform3D(-0.90797, 0, 0.24329, 0, 0.94, 0, -0.24329, 0, -0.90797, 1.048, 0.746, 0.181)
 
-[node name="Onion" parent="Supper" instance=ExtResource("kr_food_ingredient_onion")]
+[node name="Onion" type="Node3D" parent="Supper"]
 transform = Transform3D(0.113013, 0, 0.030282, 0, 0.117, 0, -0.030282, 0, 0.113013, 0.795, 0.74717, 0.276)
 
-[node name="SecondOnion" parent="Supper" instance=ExtResource("kr_food_ingredient_onion")]
+[node name="Model" type="Node3D" parent="Supper/Onion" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Supper/Onion/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4199, 0)
+mesh = SubResource("SoftBox8")
+material_override = ExtResource("soft_greybox")
+[node name="SecondOnion" type="Node3D" parent="Supper"]
 transform = Transform3D(0.085544, 0, 0.055553, 0, 0.102, 0, -0.055553, 0, 0.085544, 0.788, 0.74702, 0.157)
 
-[node name="SaltCrock" parent="Supper" instance=ExtResource("tt_container_kitchen_B_white")]
+[node name="Model" type="Node3D" parent="Supper/SecondOnion" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Supper/SecondOnion/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4199, 0)
+mesh = SubResource("SoftBox8")
+material_override = ExtResource("soft_greybox")
+[node name="SaltCrock" type="Node3D" parent="Supper"]
 transform = Transform3D(-0.386205, 0, 0.054278, 0, 0.39, 0, -0.054278, 0, -0.386205, -0.022, 0.746, 0.294)
 
+[node name="Model" type="Node3D" parent="Supper/SaltCrock" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_B_white.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Supper/SaltCrock/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1998, 0)
+mesh = SubResource("SoftBox9")
+material_override = ExtResource("soft_greybox")
 [node name="TableClothTop" type="MeshInstance3D" parent="Textiles"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.749, -0.1655)
 mesh = SubResource("Mesh3")
@@ -782,9 +888,19 @@ mesh = SubResource("Mesh9")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.542, -0.4585)
 mesh = SubResource("Mesh10")
 
-[node name="NellsTea" parent="Supper" instance=ExtResource("tt_mug_blue")]
+[node name="NellsTea" type="Node3D" parent="Supper"]
 transform = Transform3D(0.275806, 0, 0.089615, 0, 0.29, 0, -0.089615, 0, 0.275806, -0.14, 0.752, -0.058)
 
+[node name="Model" type="Node3D" parent="Supper/NellsTea" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Supper/NellsTea/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0697, 0.175, 0)
+mesh = SubResource("SoftBox4")
+material_override = ExtResource("soft_greybox")
 [node name="NellsCoin1" parent="Supper" instance=ExtResource("tripo_coin")]
 transform = Transform3D(0.997564, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.997564, 0.282, 0.756, -0.196)
 
@@ -794,11 +910,21 @@ transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, 
 [node name="NellsCoin3" parent="Supper" instance=ExtResource("tripo_coin")]
 transform = Transform3D(0.62932, 0, 0.777146, 0, 1, 0, -0.777146, 0, 0.62932, 0.311, 0.756, -0.16)
 
-[node name="VegetableCrate" parent="Supper" instance=ExtResource("kr_crate_carrots")]
+[node name="VegetableCrate" type="Node3D" parent="Supper"]
 transform = Transform3D(0.214476, 0, 0.014998, 0, 0.215, 0, -0.014998, 0, 0.214476, 0.215, 0.032, 0.085)
 script = ExtResource("prop_tint")
 tint = Color(0.670588, 0.580392, 0.470588, 1)
 
+[node name="Model" type="Node3D" parent="Supper/VegetableCrate" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_carrots.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Supper/VegetableCrate/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4716, 0)
+mesh = SubResource("SoftBox10")
+material_override = ExtResource("soft_greybox")
 [node name="ButchersBlock" parent="Worktop" instance=ExtResource("p_counter")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.485, 0, -0.065)
 script = ExtResource("prop_tint")
@@ -808,20 +934,50 @@ tint = Color(0.698039, 0.603922, 0.498039, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.485, 0.485, -0.065)
 shape = SubResource("Shape11")
 
-[node name="BreadBoard" parent="Worktop" instance=ExtResource("kr_cuttingboard")]
+[node name="BreadBoard" type="Node3D" parent="Worktop"]
 transform = Transform3D(0.041752, 0, 0.29708, 0, 0.3, 0, -0.29708, 0, 0.041752, 3.395, 0.98, 0.095)
 script = ExtResource("prop_tint")
 tint = Color(0.764706, 0.662745, 0.537255, 1)
 
-[node name="Cheese" parent="Worktop" instance=ExtResource("kr_food_ingredient_cheese")]
+[node name="Model" type="Node3D" parent="Worktop/BreadBoard" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/cuttingboard.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Worktop/BreadBoard/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.075, 0)
+mesh = SubResource("SoftBox11")
+material_override = ExtResource("soft_greybox")
+[node name="Cheese" type="Node3D" parent="Worktop"]
 transform = Transform3D(-0.022546, 0, 0.183621, 0, 0.185, 0, -0.183621, 0, -0.022546, 3.395, 1.025, 0.095)
 
+[node name="Model" type="Node3D" parent="Worktop/Cheese" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_cheese.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Worktop/Cheese/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1533, 0.25, 0.002)
+mesh = SubResource("SoftBox12")
+material_override = ExtResource("soft_greybox")
 [node name="Bottle" parent="Worktop" instance=ExtResource("d_green_bottle")]
 transform = Transform3D(0, 0, -0.9, 0, 0.9, 0, 0.9, 0, 0, 3.645, 0.98, 0.315)
 
-[node name="ButterBowl" parent="Worktop" instance=ExtResource("kr_bowl_small")]
+[node name="ButterBowl" type="Node3D" parent="Worktop"]
 transform = Transform3D(0, 0, -0.265, 0, 0.265, 0, 0.265, 0, 0, 3.43, 0.98, -0.425)
 
+[node name="Model" type="Node3D" parent="Worktop/ButterBowl" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/bowl_small.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Worktop/ButterBowl/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("SoftBox13")
+material_override = ExtResource("soft_greybox")
 [node name="PotRail" parent="Worktop" instance=ExtResource("d_pot_rail")]
 transform = Transform3D(0, 0, -0.87, 0, 0.87, 0, 0.87, 0, 0, 3.755, 1.974, -0.135)
 
@@ -913,12 +1069,32 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.695, 1.09, -1.975)
 script = ExtResource("prop_tint")
 tint = Color(0.87451, 0.796078, 0.694118, 1)
 
-[node name="BreadShelfJar" parent="Worktop" instance=ExtResource("tt_container_kitchen_A_white")]
+[node name="BreadShelfJar" type="Node3D" parent="Worktop"]
 transform = Transform3D(0, 0, -0.34, 0, 0.34, 0, 0.34, 0, 0, 3.685, 1.09, -2.33)
 
-[node name="BreadShelfCup" parent="Worktop" instance=ExtResource("tt_mug_blue")]
+[node name="Model" type="Node3D" parent="Worktop/BreadShelfJar" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_A_white.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Worktop/BreadShelfJar/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2664, 0)
+mesh = SubResource("SoftBox2")
+material_override = ExtResource("soft_greybox")
+[node name="BreadShelfCup" type="Node3D" parent="Worktop"]
 transform = Transform3D(0.039109, 0, -0.246922, 0, 0.25, 0, 0.246922, 0, 0.039109, 3.66, 1.09, -1.58)
 
+[node name="Model" type="Node3D" parent="Worktop/BreadShelfCup" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/mug_blue.gltf"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Worktop/BreadShelfCup/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0697, 0.175, 0)
+mesh = SubResource("SoftBox4")
+material_override = ExtResource("soft_greybox")
 [node name="CupboardFrame" type="MeshInstance3D" parent="Pantry"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.525, 0.975, 1.785)
 mesh = SubResource("Mesh20")
@@ -1286,3 +1462,42 @@ cast_shadow = 0
 transform = Transform3D(0.02844, 0, 0, 0, 0.046022, 0, 0, 0, 0.02844, 3.46978, 2.351783, 3.60978)
 mesh = SubResource("Mesh2")
 cast_shadow = 0
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="FloorAlbedoAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"

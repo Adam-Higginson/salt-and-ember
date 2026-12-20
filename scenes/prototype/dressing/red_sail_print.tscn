@@ -1,9 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/third_party/textures/nells_kitchen/paintings/red_sail_print.png" id="canvas_tex"]
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
 
 [sub_resource type="StandardMaterial3D" id="canvas_mat"]
-albedo_texture = ExtResource("canvas_tex")
 roughness = 0.55
 
 [sub_resource type="StandardMaterial3D" id="frame_mat"]
@@ -65,3 +64,12 @@ surface_material_override/0 = SubResource("frame_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5175, 0.3750, 0.0175)
 mesh = SubResource("rail_v")
 surface_material_override/0 = SubResource("frame_mat")
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="RedSailPrintAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("canvas_mat")
+path = "res://assets/third_party/textures/nells_kitchen/paintings/red_sail_print.png"
+parameter = &"albedo_texture"
