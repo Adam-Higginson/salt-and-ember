@@ -3,4 +3,6 @@
 [ext_resource type="Script" path="res://scripts/atmosphere/warm_haze.gd" id="1_script"]
 
 [node name="WarmHaze" type="MeshInstance3D"]
+editor_description = "Keep the haze off visual layer 1. Ground decals such as SoilTint would paint the bottom face of the box."
+layers = 2
 script = ExtResource("1_script")
