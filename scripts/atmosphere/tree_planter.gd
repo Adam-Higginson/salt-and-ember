@@ -277,6 +277,16 @@ static func _segment_in_unit_sphere(a: Vector3, b: Vector3) -> bool:
 	return (a + along * t).length_squared() <= 1.0
 
 
+## Where each tree's foot is, in world space: for the understory's rings round
+## the trunks (#656).
+func trunk_spots() -> PackedVector3Array:
+	var spots: PackedVector3Array = PackedVector3Array()
+	for tree: Dictionary in _trees:
+		var where: Transform3D = tree["where"]
+		spots.append(global_transform * where.origin)
+	return spots
+
+
 # Works out each crown's disc on the ground (world x and z), builds the map,
 # tells the grass, and lays the soil tint.
 func _build_shade(terrain: Terrain3D) -> void:
@@ -454,3 +464,4 @@ func _make_solid_cell(cell: Vector2i, entries: Array) -> void:
 		body.free()
 		return
 	Unsaved.keep(self, body)
+
