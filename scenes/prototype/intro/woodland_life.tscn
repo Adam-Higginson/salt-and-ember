@@ -68,3 +68,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.44, 23.56, 80.4)
 script = ExtResource("2_seed")
 shelter = Vector3(-1.05, 0, 0.8)
 phase = 0.94
+
+[node name="FernBank" type="Node3D" parent="Driftseeds"]
+position = Vector3(-28.94, 22.71, 86.68)
+script = ExtResource("2_seed")
+shelter = Vector3(1.16, 0, 1.18)
+phase = 0.35
+
+[node name="SeaOak" type="Node3D" parent="Driftseeds"]
+position = Vector3(-31.15, 22.24, 86.21)
+script = ExtResource("2_seed")
+shelter = Vector3(-1.17, 0, -0.89)
+phase = 0.12
+
+[node name="Windfall" type="Node3D" parent="Driftseeds"]
+position = Vector3(-30.44, 22.89, 94.12)
+script = ExtResource("2_seed")
+shelter = Vector3(-0.48, 0, 1.18)
+phase = 0.11
+
+[node name="Moss" type="Node3D" parent="Driftseeds"]
+position = Vector3(-31.43, 22.75, 92.54)
+script = ExtResource("2_seed")
+shelter = Vector3(-1.32, 0, 0.98)
+phase = 0.78
