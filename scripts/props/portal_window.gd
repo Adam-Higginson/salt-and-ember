@@ -86,12 +86,22 @@ func _process(_delta: float) -> void:
 	(material_override as ShaderMaterial).set_shader_parameter(&"crop", Vector4(
 			uv.position.x, uv.position.y, uv.size.x, uv.size.y))
 	# Offset the near plane so the smaller picture has exactly the original perspective.
-	var span: float = 2.0 * eye.near * tan(deg_to_rad(eye.fov) * 0.5)
+	var near_clip: float = pane_near(eye)
+	var span: float = 2.0 * near_clip * tan(deg_to_rad(eye.fov) * 0.5)
 	var axis: int = pixels.y if eye.keep_aspect == Camera3D.KEEP_HEIGHT else pixels.x
 	var step: float = span / axis
 	var offset: Vector2 = Vector2(region.position) + Vector2(region.size - pixels) * 0.5
 	_camera.set_frustum(region.size.y * step, Vector2(offset.x, -offset.y) * step,
-			eye.near, eye.far)
+			near_clip, eye.far)
+
+
+## The virtual eye can be inside a neighbouring building when the viewer
+## backs into a hallway. Clip up to the closest edge of the window, keeping
+## the entire opening visible even when looking across it at an angle.
+func pane_near(eye: Camera3D) -> float:
+	var pane: Transform3D = eye.global_transform.affine_inverse() * global_transform
+	var half_depth: float = (absf(pane.basis.x.z) * size.x + absf(pane.basis.y.z) * size.y) * 0.5
+	return maxf(eye.near, -pane.origin.z - half_depth - 0.02)
 
 
 # Round up in blocks so a step forward doesn't allocate a new render target every frame.

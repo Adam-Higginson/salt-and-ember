@@ -1,8 +1,51 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sketchbook.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="model"]
+[ext_resource type="Shader" path="res://shaders/voyage_journal.gdshader" id="leather"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/linen.tres" id="paper"]
+
+[sub_resource type="ShaderMaterial" id="Leather"]
+shader = ExtResource("leather")
+
+[sub_resource type="BoxMesh" id="Board"]
+material = SubResource("Leather")
+size = Vector3(0.666, 0.946, 0.032)
+
+[sub_resource type="BoxMesh" id="Pages"]
+material = ExtResource("paper")
+size = Vector3(0.632, 0.899, 0.179)
+
+[sub_resource type="StandardMaterial3D" id="Ribbon"]
+albedo_color = Color(0.66, 0.15, 0.085, 1)
+roughness = 0.94
+
+[sub_resource type="BoxMesh" id="Tail"]
+material = SubResource("Ribbon")
+size = Vector3(0.055, 0.23, 0.009)
 
 [node name="VoyageJournal" type="Node3D"]
 
-[node name="Pages" parent="." instance=ExtResource("1")]
-rotation_degrees = Vector3(74, 0, 0)
+[node name="Binding" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+rotation_degrees = Vector3(6, 18, -5)
+scale = Vector3(0.386, 0.31, 0.235)
+script = ExtResource("model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+surface = SubResource("Leather")
+stand_ins = [NodePath("Pages"), NodePath("Front"), NodePath("Back")]
+
+[node name="Pages" type="MeshInstance3D" parent="Binding"]
+mesh = SubResource("Pages")
+
+[node name="Front" type="MeshInstance3D" parent="Binding"]
+position = Vector3(0, 0, 0.105)
+mesh = SubResource("Board")
+
+[node name="Back" type="MeshInstance3D" parent="Binding"]
+position = Vector3(0, 0, -0.105)
+mesh = SubResource("Board")
+
+[node name="Bookmark" type="MeshInstance3D" parent="Binding"]
+position = Vector3(0.104, -0.49, 0.028)
+rotation_degrees = Vector3(-9, 0, 11)
+mesh = SubResource("Tail")

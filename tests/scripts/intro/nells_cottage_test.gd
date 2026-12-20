@@ -124,6 +124,43 @@ func test_asking_first_then_opening_the_chest() -> void:
 	await _visit(false)
 
 
+func test_leaving_while_clem_carries_the_bread_finishes_the_errand_once() -> void:
+	Game.dialogue.set_flag(&"home_first_watch")
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	var talk: Conversation = Conversation.find(player)
+	var nell: Crewmate = _cues().find_actor("nell") as Crewmate
+	var twin: Crewmate = _cues().find_actor("twin") as Crewmate
+	for actor: Crewmate in [nell, twin]:
+		actor.process_mode = Node.PROCESS_MODE_INHERIT
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(talk)
+	assert_str(twin.head.saying).is_equal("Hi Nell!")
+	var kitchen: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var bread: Node3D = kitchen.get_node(^"Dressing/Worktop/BreadBasket") as Node3D
+	var shelf: Vector3 = bread.global_position
+	place_player_3d(_runner, kitchen.to_global(Vector3(-1.65, 0, -2.18)))
+	await physics_ticks(_runner, 120)
+	assert_bool(nell.start_talking(player)).is_true()
+	await _finish(talk)
+	for tick: int in 65:
+		await physics_ticks(_runner, 8)
+		if bread.global_position.distance_to(shelf) > 0.55:
+			break
+	assert_float(bread.global_position.distance_to(shelf)).is_greater(0.55)
+	place_player_3d(_runner, _mark("kitchen_player").global_position)
+	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
+			^"NellsCottage/KitchenDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(talk)
+	assert_float(twin.global_position.distance_to(_mark("bread_end").global_position)).is_less(NEAR)
+	var place: Node3D = kitchen.get_node(^"Marks/BreadPlace") as Node3D
+	assert_float(bread.global_position.distance_to(place.global_position)).is_less(0.01)
+	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_false()
+
+
 func _visit(early: bool) -> void:
 	var saved: Dictionary = Game.pockets.to_dict()
 	Game.dialogue.set_flag(&"home_first_watch")
@@ -143,10 +180,19 @@ func _visit(early: bool) -> void:
 	await press(_runner, "journal")
 	assert_bool(BookView.find(player).is_open()).is_false()
 	if not early:
+		await _check_clem_points_to_nell(twin, player, talk)
 		assert_bool(nell.start_talking(player)).is_true()
+		await _check_listeners(player, nell, twin, talk)
 		await _finish(talk)
 		assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_true()
 		assert_bool(Game.quests.is_started(&"home_sail")).is_false()
+		await _watch_supper(nell)
+		assert_bool(nell.start_talking(player)).is_true()
+		assert_str(talk.shown_speaker()).is_equal("nell")
+		await _finish(talk)
+		assert_bool(twin.start_talking(player)).is_true()
+		assert_str(talk.shown_speaker()).is_equal("twin")
+		await _finish(talk)
 	var chest: TreasureChest = _world.get_node(
 			^"NellsCottage/Upstairs/Twins/SharedSeaChest") as TreasureChest
 	place_player_3d(_runner, chest.stand_mark().global_position)
@@ -169,7 +215,11 @@ func _visit(early: bool) -> void:
 	await physics_ticks(_runner, 45)
 	place_player_3d(_runner, _mark("kitchen_player").global_position)
 	await physics_ticks(_runner, 5)
-	assert_bool(twin.start_talking(player)).is_true()
+	if early:
+		await _check_clem_points_to_nell(twin, player, talk)
+		assert_bool(nell.start_talking(player)).is_true()
+	else:
+		assert_bool(twin.start_talking(player)).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
@@ -183,6 +233,51 @@ func _visit(early: bool) -> void:
 	assert_bool(chest.is_opened()).is_true()
 	assert_float(nell.global_position.distance_to(outside)).is_less(NEAR)
 	Game.pockets.restore(saved)
+
+
+func _check_listeners(player: Player3D, nell: Crewmate, twin: Crewmate, talk: Conversation) -> void:
+	var kid: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
+	var cook: CharacterModel = nell.get_node(^"Model/Character") as CharacterModel
+	assert_object(kid.watch).is_same(nell)
+	for i: int in 3:
+		if talk.shown_speaker() == &"twin":
+			break
+		talk.press()
+		await physics_ticks(_runner, 1)
+	assert_str(talk.shown_speaker()).is_equal("twin")
+	assert_object(kid.watch).is_same(twin)
+	assert_object(cook.watch).is_same(twin)
+	await physics_ticks(_runner, 25)
+	assert_float(kid.head_turn).is_greater(0.5)
+	assert_float(cook.head_turn).is_greater(0.5)
+
+
+func _watch_supper(nell: Crewmate) -> void:
+	var kitchen: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var basket: Node3D = kitchen.get_node(^"Dressing/Worktop/BreadBasket") as Node3D
+	var place: Node3D = kitchen.get_node(^"Marks/BreadPlace") as Node3D
+	var stove: Vector3 = _mark("kitchen_nell").global_position
+	assert_float(basket.global_position.distance_to(place.global_position)).is_greater(1.0)
+	var player: Player3D = place_player_3d(_runner, kitchen.to_global(Vector3(-1.65, 0, -2.18)))
+	var left_range: bool = false
+	for tick: int in 80:
+		await physics_ticks(_runner, 10)
+		if nell.global_position.distance_to(stove) > 1.0:
+			left_range = true
+		if basket.global_position.distance_to(place.global_position) < 0.01:
+			break
+	assert_bool(left_range).is_true()
+	assert_float(basket.global_position.distance_to(place.global_position)).is_less(0.01)
+	assert_bool(player.controls_enabled).is_true()
+
+
+func _check_clem_points_to_nell(twin: Crewmate, player: Player3D, talk: Conversation) -> void:
+	assert_bool(twin.start_talking(player)).is_true()
+	assert_object(talk.partner).is_same(twin)
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_false()
+	assert_bool(Game.quests.is_active(&"home_voyage")).is_true()
 
 
 func _finish(talk: Conversation) -> void:

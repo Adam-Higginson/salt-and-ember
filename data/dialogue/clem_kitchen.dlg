@@ -1,0 +1,20 @@
+~ start
+? home_journal_shared
+-> leaving
+? home_journal_asked
+-> fetch
+? home_journal
+-> early
+twin: I think you'd better go and see what Nell wants. She was asking after us before we went up to the bench.
+-> END
+
+~ fetch
+twin: I left the book upstairs, in the chest beyond our beds. Bring it down and I'll show you something.
+-> END
+
+~ early
+twin: Oh, you found our book. Keep it with you a moment, will you? We'd better see what Nell wants before we go anywhere.
+-> END
+
+~ leaving
+twin: I'll meet you up at the spyglass. If we get there while the sails are still full, I think I can get the shape of them right this time.

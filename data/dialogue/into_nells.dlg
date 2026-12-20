@@ -1,21 +1,30 @@
-# Into Nell's cottage: walking into her front door (the StoryTrigger
-# NellsDoorway in home_waters.tscn) once your twin has gone in. The kitchen is
-# built out of sight (NellsCottage, hidden while you're outside), so going in
-# is a fade and a jump: you stand inside the doorway.
-#
-# Until your twin has asked you about supper (home_asked), your twin and Nell
-# are in the kitchen; after that the story has them elsewhere, so going in
-# leaves them be. Nell greets you in passing after the fade.
+# The twins can leave and come back before fetching their book.
 ~ start
 @fade out 0.4
 @show nells_cottage
 @place player kitchen_player
-? not home_asked and not quest.home_sail.started
-@show twin
-? not home_asked and not quest.home_sail.started
-@place twin kitchen_twin
-? not home_asked and not quest.home_sail.started
+? home_asked
+-> empty
+? quest.home_sail.started
+-> empty
 @show nell
-? not home_asked and not quest.home_sail.started
 @place nell kitchen_nell
+@show twin
+? home_journal_asked
+-> helping
+? home_cottage_visit
+@place twin kitchen_table_end
+? else
+@place twin kitchen_twin
+@fade in 0.6
+? home_first_watch and not home_cottage_visit
+@send twin kitchen_table_end
+-> END
+
+~ helping
+@place twin bread_end
+@fade in 0.6
+-> END
+
+~ empty
 @fade in 0.6

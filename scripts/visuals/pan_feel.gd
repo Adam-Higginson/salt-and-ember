@@ -48,7 +48,8 @@ var _done_left: float = 0.0
 
 
 func _ready() -> void:
-	_steam = _make_steam()
+	_steam = make_steam()
+	add_child(_steam)
 	_glints = _make_glints()
 	_glow = OmniLight3D.new()
 	_glow.name = "Glow"
@@ -206,7 +207,8 @@ func _sound_player(sound_name: String, stream: AudioStream) -> AudioStreamPlayer
 	return player
 
 
-func _make_steam() -> CPUParticles3D:
+## Steam for a pan or a simmering pot. Add it to the vessel before emitting.
+static func make_steam() -> CPUParticles3D:
 	var steam: CPUParticles3D = CPUParticles3D.new()
 	steam.name = "Steam"
 	steam.emitting = false
@@ -244,7 +246,6 @@ func _make_steam() -> CPUParticles3D:
 	soft.albedo_texture = _soft_dot()
 	puff.material = soft
 	steam.mesh = puff
-	add_child(steam)
 	return steam
 
 

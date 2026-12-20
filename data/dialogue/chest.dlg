@@ -32,6 +32,6 @@ lantern: Now we're ready for anything. Adventure, and supplies!
 ~ voyage_journal
 @open
 @hold_up
-narrator: *The Voyage Journal*
-narrator: A folded slip of paper falls from between the pages. On the back, in Clem's hand, is a column of figures headed *Passage for two*.
-narrator: Beneath the total, someone has added another sixpence in a finer hand. You know that writing from every birthday card Nell has ever given you.
+narrator: You got the *Journal*!
+narrator: Every adventure you and Clem have had is written in these pages.
+narrator: Press *J* to open your journal and see your current objectives.

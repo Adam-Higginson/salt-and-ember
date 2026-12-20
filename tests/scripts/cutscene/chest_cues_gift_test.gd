@@ -17,6 +17,15 @@ func test_a_gift_is_held_up_without_a_chest() -> void:
 	await physics_ticks(runner, 80)
 
 	assert_object(cues.treasure()).is_not_null()
+	var turn: Node3D = cues.treasure().get_node(^"Turn") as Node3D
+	var before: Basis = turn.global_basis
+	var halo: Node3D = cues.treasure().get_node(^"Halo") as Node3D
+	var glow: Basis = halo.global_basis
+	await physics_ticks(runner, 45)
+	assert_bool(turn.global_basis.is_equal_approx(before)).is_false()
+	assert_bool(halo.global_basis.is_equal_approx(glow)).is_true()
+	var model: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
+	assert_float(cues.treasure().global_position.y - model.held_point().y).is_greater(0.22)
 
 
 func test_putting_it_away_goes_back_to_the_shot_before() -> void:

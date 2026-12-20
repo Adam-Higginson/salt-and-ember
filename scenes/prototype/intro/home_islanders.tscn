@@ -4,6 +4,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/helping_hands.tscn" id="70_hands"]
 
+[ext_resource type="Script" path="res://scripts/intro/nells_supper.gd" id="supper"]
 [ext_resource type="Script" path="res://scripts/intro/first_watch.gd" id="14_watch"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/music_box.tscn" id="15_box"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/net_crab.tscn" id="16_nets"]
@@ -175,6 +176,9 @@ script = ExtResource("71_glass")
 [node name="NetCrab" parent="." instance=ExtResource("16_nets")]
 
 [node name="MusicBox" parent="." instance=ExtResource("15_box")]
+
+[node name="NellsSupper" type="Node" parent="."]
+script = ExtResource("supper")
 
 [node name="FirstWatch" type="Node" parent="."]
 script = ExtResource("14_watch")

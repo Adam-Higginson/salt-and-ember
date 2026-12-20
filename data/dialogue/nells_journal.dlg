@@ -1,23 +1,24 @@
-# Talk to either of them in the kitchen. The journal can be found first.
+# Nell asks for help. Once she has, Clem can carry on from the journal request.
 ~ start
 ? home_journal_shared
 -> leaving
 ? home_journal_asked
 -> fetch
-nell: I was hoping you'd both be here before I went down to the jetty. Will you help me with supper this evening?
-twin: We will. I thought we might make the fish stew, if there's enough thyme left in the garden.
-nell: There ought to be, if you leave a little for it to grow back. You've time to yourselves until the boats come in.
-twin: I wanted to draw those ships before they turn into the wind. You can see every stitch of the sails from our lookout.
+nell: I thought I heard the two of you coming up the path. I've had the bones on since breakfast, and I think we've finally got a decent stock.
+twin: We could make our fish stew tonight. Is there still some thyme in the garden?
+nell: Plenty, if you leave a little for it to grow back. I'll see what the boats have brought in when I go down to the jetty.
+twin: I was hoping we'd have time to draw those ships before they turn into the wind. From our lookout you can see every stitch of the sails.
+nell: You will, love. Clem, would you bring the bread over from the pantry and help me get the table ready while I see to these leeks?
 set home_journal_asked
 ? home_journal
 -> book
-twin: Would you fetch our journal? I tucked it away with the passage money, in the chest at the far end of our room.
+twin: Of course. Would you go upstairs and fetch our journal while I help Nell? I tucked it away with the passage money, in the chest beyond our beds.
 -> END
 
 ~ fetch
 ? home_journal
 -> book
-twin: I left the book upstairs, in the chest beyond our beds. Bring it down and I'll show you something.
+nell: I'll keep Clem busy here, love. I think she said she'd put your journal in the chest at the far end of your room.
 -> END
 
 ~ book
