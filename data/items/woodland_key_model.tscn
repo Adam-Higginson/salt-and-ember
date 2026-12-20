@@ -1,26 +1,32 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="Brass"]
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.99, 0.77, 0.32, 1)
+metallic = 0.15
+roughness = 0.48
+emission_enabled = true
+emission = Color(0.68, 0.45, 0.1, 1)
+emission_energy_multiplier = 0.24
 
 [sub_resource type="TorusMesh" id="Bow"]
-inner_radius = 0.039
+inner_radius = 0.033
 outer_radius = 0.054
-material = ExtResource("Brass")
+material = SubResource("Brass")
 
 [sub_resource type="CylinderMesh" id="Stem"]
-top_radius = 0.011
-bottom_radius = 0.011
+top_radius = 0.014
+bottom_radius = 0.014
 height = 0.165
-material = ExtResource("Brass")
+material = SubResource("Brass")
 
 [sub_resource type="BoxMesh" id="Bit"]
-size = Vector3(0.044, 0.018, 0.016)
-material = ExtResource("Brass")
+size = Vector3(0.052, 0.021, 0.016)
+material = SubResource("Brass")
 
 [sub_resource type="SphereMesh" id="Leaf"]
 radius = 0.014
 height = 0.068
-material = ExtResource("Brass")
+material = SubResource("Brass")
 
 [node name="OldWoodlandKey" type="Node3D"]
 
@@ -39,7 +45,7 @@ position = Vector3(0, -0.046, 0)
 mesh = SubResource("Stem")
 
 [node name="Tooth" type="MeshInstance3D" parent="."]
-position = Vector3(0.021, -0.113, 0)
+position = Vector3(0.025, -0.113, 0)
 mesh = SubResource("Bit")
 
 [node name="Notch" type="MeshInstance3D" parent="."]
