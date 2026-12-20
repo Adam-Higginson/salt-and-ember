@@ -30,6 +30,9 @@ extends Node3D
 
 ## A square's side, in metres.
 const CHUNK: float = 8.0
+## The group every [IslandGrass] is in, so a [GrassPath] or [GrassClearing]
+## can tell it to grow again when it changes.
+const GROUP: StringName = &"island_grass"
 ## The seed every square's own seed is made from.
 const SEED: int = 281
 ## How many squares are grown in one frame, at most.
@@ -58,6 +61,8 @@ const COTTAGE_GROUP: StringName = &"cottage"
 ## is bare by SLOPE.y; below SEA_CLEAR.x metres it's bare, full by .y.
 const SLOPE: Vector2 = Vector2(40.0, 56.0)
 const SEA_CLEAR: Vector2 = Vector2(1.0, 1.4)
+## What a pressed-grass path's blades are tinted towards: pale and cool.
+const PALE_TIP: Color = Color(0.82, 0.9, 0.78)
 ## Distance from the path centre where a tuft reaches its untrimmed height.
 const FULL_VERGE: float = 2.45
 ## How far grass keeps from a path's middle (bare to full), a lamp's post and
@@ -124,6 +129,9 @@ var chunks: Dictionary[Vector2i, Chunk] = {}
 var _clearers: PackedVector4Array = PackedVector4Array()
 var _fields: Array[Rect2] = []
 var _clearers_built: bool = false
+var _paths: Array[GrassPath] = []
+var _clearings: Array[GrassClearing] = []
+var _modifiers_built: bool = false
 var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
@@ -164,6 +172,7 @@ func _ready() -> void:
 	# It grows round the camera: the capture tool keeps nodes in this group
 	# running while it freezes the game (tools/capture/capture.gd).
 	add_to_group(&"follows_camera")
+	add_to_group(GROUP)
 	_blade_mesh = patch_mesh(tuft_blades, spacing * 2.2, blade_segments, false)
 	_flower_mesh = patch_mesh(4, spacing * 0.8, 3, true)
 	_blade_material = _material(false)
@@ -289,7 +298,9 @@ func growth(cell: Vector2i) -> Growth:
 			var hue: int = rng.randi()
 			var at: Vector2 = corner + (Vector2(i, j) + jitter) * spacing
 			var cover: Vector2 = _cover(at.x, at.y)
-			var thick: float = cover.x
+			# Pressed-grass paths (#643): less, shorter, paler grass, and its flowers.
+			var pressed: Vector4 = _pressed(at, float(hue & 1023) / 1024.0)
+			var thick: float = cover.x * pressed.x
 			if keep >= thick:
 				continue
 			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
@@ -297,13 +308,13 @@ func growth(cell: Vector2i) -> Growth:
 				continue
 			var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)
 			# Leave variation between tufts, even across a well-used verge.
-			tall *= cover.y
+			tall *= cover.y * pressed.y
 			var tuft_basis: Basis = Basis(Vector3.UP, turn).scaled(
 					Vector3(lerpf(0.85, 1.2, size), tall,
 					lerpf(0.85, 1.2, size)))
 			var place: Transform3D = Transform3D(tuft_basis, Vector3(at.x, ground - 0.02, at.y))
 			var slope: Vector2 = _slope(at)
-			if pick < _flower_odds(at):
+			if pick < _flower_odds(at) * pressed.z:
 				grown.flowers.append(place)
 				grown.flower_ranks.append(rank)
 				grown.flower_tints.append(flower_colors[hue % flower_colors.size()])
@@ -311,7 +322,7 @@ func growth(cell: Vector2i) -> Growth:
 			else:
 				grown.blades.append(place)
 				grown.blade_ranks.append(rank)
-				grown.blade_tints.append(_tint(at))
+				grown.blade_tints.append(_tint(at).lerp(PALE_TIP, pressed.w))
 				grown.blade_greens.append(_greenness(at))
 				grown.blade_slopes.append(slope)
 	_by_rank(grown, false)
@@ -585,6 +596,9 @@ func _cover(x: float, z: float) -> Vector2:
 	for field: Rect2 in _fields:
 		if field.has_point(ground):
 			return Vector2.ZERO
+	thick *= 1.0 - _cleared(ground)
+	if thick <= 0.0:
+		return Vector2.ZERO
 	# A yard still has flowers and soft grass. Overlapping verges take
 	# the shorter height once so the junction never becomes a bald patch.
 	var yard: float = lerpf(0.42, 1.0, smoothstep(0.38, 1.85, edge))
@@ -594,6 +608,58 @@ func _cover(x: float, z: float) -> Vector2:
 ## Forgets the lamps, beds, landings and cottages found, so the next question looks again.
 func refresh_clearers() -> void:
 	_clearers_built = false
+	_modifiers_built = false
+
+
+## Frees every square so it grows again from the current paths and clearings
+## (a [GrassPath] or [GrassClearing] was changed or moved).
+func regrow() -> void:
+	_modifiers_built = false
+	for cell: Vector2i in chunks.keys():
+		_free_chunk(chunks[cell])
+	chunks.clear()
+
+
+## What the pressed-grass paths do to a tuft at [param at]: x the share of the
+## usual density, y of the height, z the flower multiplier, w how pale (the
+## tint is moved that far towards [constant PALE_TIP]). [param luck] is the
+## tuft's own 0 to 1 draw.
+func _pressed(at: Vector2, luck: float) -> Vector4:
+	_find_modifiers()
+	var kept: Vector4 = Vector4(1.0, 1.0, 1.0, 0.0)
+	for path: GrassPath in _paths:
+		var change: Vector4 = path.change_at(at, luck)
+		kept = Vector4(minf(kept.x, change.x), minf(kept.y, change.y),
+				maxf(kept.z, change.z) if change.z > 1.0 else minf(kept.z, change.z),
+				maxf(kept.w, change.w))
+	return kept
+
+
+## How much of the grass at [param at] a [GrassClearing] keeps off, 0 to 1.
+func _cleared(at: Vector2) -> float:
+	_find_modifiers()
+	var cleared: float = 0.0
+	for clearing: GrassClearing in _clearings:
+		cleared = maxf(cleared, clearing.weight_at(at))
+	return cleared
+
+
+func _find_modifiers() -> void:
+	if _modifiers_built or not is_inside_tree():
+		return
+	_paths.clear()
+	_clearings.clear()
+	for node: Node in get_tree().get_nodes_in_group(GrassPath.GROUP):
+		if node is GrassPath:
+			_paths.append(node as GrassPath)
+		elif node is GrassClearing:
+			_clearings.append(node as GrassClearing)
+	_modifiers_built = true
+
+
+## The smooth value noise over the ground (0 to 1), for others to wander by.
+static func noise_at(p: Vector2) -> float:
+	return _noise(p)
 
 
 ## The ground's rise per metre along x and z at (x, z), from its normal, so
