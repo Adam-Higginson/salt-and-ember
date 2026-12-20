@@ -51,6 +51,25 @@ The cottage's art is not yet backed up to the private art repo.
 
 ## Decisions
 
+### 20 December 2026 — Scene 2 (Nell's cottage) — the door, both ways
+
+**Approved:** Adam's three choices for going into the house: the kitchen stays in the
+island's world, out of sight, and Nell's door is a fade both ways; the room only, with Nell
+at her table and your twin in the kitchen and no lines (Scene 2 is staged later); and a way
+out through the same door onto her step.
+
+**How:** two cutscenes (`into_nells`, `out_of_nells`) and two story triggers, no new code.
+The follow camera needed nothing: the fade covers the jump. Your twin and Nell are put in the
+kitchen only until your twin has asked you about supper (`home_asked`), so going in later
+never pulls them away from wherever the story has them.
+
+**Found on the way:** the island's walkers kept Nell and your twin on the terrain 300 m below
+the kitchen; the cottage's floor bodies are now `walkable`, like the mill bridge's deck, in
+the builders too.
+
+**Rejected:** a separate kitchen scene with a scene change (it loses the live portal
+windows and the island's evening outside them).
+
 ### 20 December 2026 — Scene 3 (the shrine wood) — Astra's round 4 dressing kept
 
 **Approved:** the shrine wood as it stood after round 4 of a bounded loop: Astra painted

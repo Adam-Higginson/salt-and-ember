@@ -67,6 +67,9 @@ wordless.
 
 ## Session log
 
+- **20 December 2026** — Scene 2 wired into the island: Nell's door fades you into the
+  kitchen and back onto her step; your twin and Nell wait inside, with no lines. Not staged.
+
 Newest first. One line each.
 
 - **20 December 2026** — Scene 3: Astra's bounded loop on the shrine wood (concepts, four

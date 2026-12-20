@@ -5,8 +5,25 @@
 Read the scene with `py tools/director/director.py scene 2 --work chapter-one`. It is not
 quoted here: the screenplay is Adam's unpublished writing.
 
-**Status:** set built and approved (19 December 2026). Not yet staged: no shot, blocking or
-line has been directed.
+**Status:** set built and approved (19 December 2026), and wired into the island (20 December
+2026): you can walk in through Nell's door and out again. Not yet staged: no shot, blocking
+or line has been directed.
+
+## In the island
+
+The cottage stands in `home_waters.tscn` as `NellsCottage`, 300 m above the island at
+(40, 300, 0), where the approved set was lit; its windows are portals onto the real island
+from the matching windows of `Cottage3` (the markers under `NellsCottageViews`).
+
+- **In:** once your twin has gone in (`home_at_nells`), walking into Nell's door
+  (`NellsDoorway`) plays `into_nells.dlg`: a fade, and you stand inside the door
+  (`kitchen_player`). Until your twin has asked you about supper (`home_asked`), your twin
+  is at `kitchen_twin` and Nell at `kitchen_nell`; nobody speaks.
+- **Out:** walking to the inside of the door (`NellsCottage/KitchenDoorway`) plays
+  `out_of_nells.dlg`: a fade, and you stand on her step facing out (`nells_step_out`).
+- Both doors work every time. The cottage's floors are in the `walkable` group, so the
+  island's walkers stand on them rather than on the terrain below.
+- Tested by `tests/scripts/intro/nells_cottage_test.gd`.
 
 ## What is built
 

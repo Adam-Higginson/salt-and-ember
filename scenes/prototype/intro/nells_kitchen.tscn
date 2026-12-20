@@ -712,7 +712,7 @@ size = Vector3(1.07, 0.145, 0.075)
 
 [node name="NellsKitchen" type="Node3D"]
 
-[node name="Room" type="StaticBody3D" parent="."]
+[node name="Room" type="StaticBody3D" parent="." groups=["walkable"]]
 
 [node name="Joinery" type="Node3D" parent="."]
 

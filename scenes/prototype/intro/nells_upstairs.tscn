@@ -1104,7 +1104,7 @@ size = Vector3(0.011, 0.163066, 0.011)
 
 [node name="Marks" type="Node3D" parent="."]
 
-[node name="Collision" type="StaticBody3D" parent="."]
+[node name="Collision" type="StaticBody3D" parent="." groups=["walkable"]]
 
 [node name="MainFloor" type="MeshInstance3D" parent="Structure"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.629, 0)
