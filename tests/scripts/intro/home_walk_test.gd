@@ -6,8 +6,8 @@ extends GameTestSuite
 const BenchTurn: GDScript = preload("res://scripts/intro/bench_turn.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 # What the errand's stages before the boat wait for, in the quest's own words.
-const ROUND: Array[StringName] = [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
-		&"home_bells", &"home_stew"]
+const ROUND: Array[StringName] = [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs",
+		&"home_chain", &"home_bells", &"home_stew"]
 
 var _runner: GdUnitSceneRunner = null
 var _world: HomeWaters = null
@@ -119,11 +119,11 @@ func test_the_boat_says_not_yet_until_the_round_is_done() -> void:
 	assert_int(heard.size()).is_equal(1)
 	var first: Array = heard[0]
 	assert_array(first).contains_exactly_in_any_order(
-			[&"asked", &"fish", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
+			[&"follow", &"asked", &"fish", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
 	assert_bool(_world.boat.controls_enabled).is_false()
 	Game.dialogue.set_flag(&"home_fish")
 	assert_array(_walk.missing()).contains_exactly_in_any_order(
-			[&"asked", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
+			[&"follow", &"asked", &"herbs", &"sundown", &"stew", &"chain", &"bells"])
 	assert_str(_walk.prompt()).is_equal("Look at the boat")
 
 
@@ -162,6 +162,7 @@ func test_a_refusal_is_heard_even_while_he_is_talking() -> void:
 
 func test_the_refusal_names_the_next_step_to_do() -> void:
 	await _walk_ashore()
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round.",
 			"No fish yet. The nets are just down by the jetty."])
@@ -223,8 +224,8 @@ func test_visiting_the_summit_no_longer_stands_in_for_anything() -> void:
 	# The stew is real now (#299), so the stand-in leaves it for you to make.
 	assert_bool(_walk.is_ready()).is_false()
 	assert_array(_walk.missing()).contains_exactly_in_any_order(
-			[&"asked", &"sundown", &"bells", &"stew"])
-	for flag: StringName in [&"home_asked", &"home_bells", &"home_stew"]:
+			[&"follow", &"asked", &"sundown", &"bells", &"stew"])
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_bells", &"home_stew"]:
 		Game.dialogue.set_flag(flag)
 	assert_bool(_walk.is_ready()).is_true()
 
@@ -431,16 +432,16 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 	assert_bool((_walk.player.get_node(^"LanternSpirit") as Node3D).is_visible_in_tree()).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_lantern_awake")).is_false()
-	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+	# Three sails is parked until the prologue is reordered, so nothing starts it.
+	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
 	var stage: QuestStage = Game.quests.current_stage(&"home_errand")
 	assert_object(stage).is_not_null()
 	if stage != null:
 		assert_str(String(stage.hint_target)).is_equal("twin")
 	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
-	assert_bool(twin.directed).is_false()
-	# A skip hands over with them off the bench and out of shot, and with their
-	# routine back in charge of them (asserted above): the walk to the cottage
-	# is the routine's to make from here, not the film's.
+	# A skip hands over with them off the bench and out of shot, leading you to
+	# Nell's: the film's @lead holds them until you reach her step (NellsStep).
+	assert_bool(twin.directed).is_true()
 	#
 	# This used to ask that they were within a stride of you. That held only
 	# because @send twin home did nothing at all -- walking "home" wants a
@@ -779,7 +780,7 @@ func test_the_boat_follows_the_quest_when_a_stage_is_removed() -> void:
 		if stage.id != &"herbs":
 			kept.append(stage)
 	_restage(kept)
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_chain", &"home_bells",
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_chain", &"home_bells",
 			&"home_stew"]:
 		Game.dialogue.set_flag(flag)
 	assert_bool(_walk.is_ready()).is_true()

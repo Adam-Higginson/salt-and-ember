@@ -44,6 +44,7 @@ func test_a_misspelt_flag_is_refused_with_a_guess() -> void:
 
 func test_flag_lists_what_is_set() -> void:
 	assert_str(_commands.execute("flag")).contains("No flags")
+	_state.set_flag(&"home_at_nells")
 	_state.set_flag(&"home_asked")
 	assert_str(_commands.execute("flag")).contains("home_asked = 1")
 
@@ -118,11 +119,11 @@ func test_quest_lists_the_quests_and_set_jumps_without_rewards() -> void:
 	assert_str(commands.execute("quest")).is_equal("home_errand: not started")
 	var answer: String = commands.execute("quest set home_errand herbs")
 	assert_bool(commands.ok).is_true()
-	assert_str(answer).is_equal("home_errand: herbs (2/5)")
+	assert_str(answer).is_equal("home_errand: herbs (3/6)")
 	assert_bool(_state.is_set(&"home_fish")).is_true()
-	assert_str(commands.execute("quest")).is_equal("home_errand: herbs (2/5)")
+	assert_str(commands.execute("quest")).is_equal("home_errand: herbs (3/6)")
 	commands.execute("quest set home_errand asked")
-	assert_str(commands.execute("quest")).is_equal("home_errand: asked (0/5)")
+	assert_str(commands.execute("quest")).is_equal("home_errand: asked (1/6)")
 	commands.execute("quest set home_errand nope")
 	assert_bool(commands.ok).is_false()
 	commands.execute("quest set nope asked")

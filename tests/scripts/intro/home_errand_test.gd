@@ -68,7 +68,7 @@ func _talk_to(id: StringName) -> bool:
 func test_it_can_be_found_and_starts_with_nothing_done() -> void:
 	assert_object(HomeErrand.find(_world.get_tree())).is_same(_errand)
 	assert_int(Game.quests.done_count(QUEST)).is_equal(0)
-	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("asked")
+	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("follow")
 	assert_bool(_errand.is_ready_for_stew()).is_false()
 
 
@@ -77,24 +77,25 @@ func test_progress_is_counted_from_the_flags_and_says_when_it_changes() -> void:
 	Game.quests.progressed.connect(func(quest: Quest, done: int) -> void:
 			if quest.id == QUEST:
 				counts.append(done))
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	Game.dialogue.set_flag(&"home_herbs")
-	assert_int(Game.quests.done_count(QUEST)).is_equal(2)
-	assert_array(counts).is_equal([1, 2])
+	assert_int(Game.quests.done_count(QUEST)).is_equal(3)
+	assert_array(counts).is_equal([1, 2, 3])
 	# Out of order is fine: the current stage is still the first one not done.
 	assert_str(String(Game.quests.current_stage(QUEST).id)).is_equal("fish")
 
 
 func test_progress_comes_back_with_a_restored_voyage_and_gives_nothing_again() -> void:
-	var saved: Dictionary = {&"quest.home_errand.started": 1, &"home_asked": 1,
+	var saved: Dictionary = {&"quest.home_errand.started": 1, &"home_at_nells": 1, &"home_asked": 1,
 			&"home_fish": 1, &"home_herbs": 1}
 	Game.dialogue.restore(saved)
-	assert_int(Game.quests.done_count(QUEST)).is_equal(3)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(4)
 	assert_bool(_walk.player.toolbar.has_item(&"herring")).is_false()
 
 
 func test_the_row_out_and_the_buoy_are_stages_and_finish_the_last_light() -> void:
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain",
 			&"home_bells", &"home_stew"]:
 		Game.dialogue.set_flag(flag)
 	assert_str(String(Game.quests.current_stage(LAST_LIGHT).id)).is_equal("boat")
@@ -149,6 +150,7 @@ func test_the_fisherman_only_gives_the_fish_once_your_twin_has_asked() -> void:
 
 func test_the_herbs_cant_be_picked_until_youre_asked() -> void:
 	assert_bool(_herb("Thyme").is_pickable()).is_false()
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	assert_bool(_herb("Thyme").is_pickable()).is_true()
 	assert_bool(_herb("Parsley").is_pickable()).is_true()
@@ -156,6 +158,7 @@ func test_the_herbs_cant_be_picked_until_youre_asked() -> void:
 
 
 func test_picking_both_herbs_is_the_herbs_done() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	assert_bool(_herb("Thyme").pick(_walk.player)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_herbs")).is_false()
@@ -170,6 +173,7 @@ func test_picking_both_herbs_is_the_herbs_done() -> void:
 
 
 func test_her_beans_are_the_wrong_pick_and_stay_put() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	var gardener: Crewmate = _crewmate(&"gardener")
 	place_player_3d(_runner, gardener.global_position + Vector3(1.5, 0.5, 0.0))
@@ -185,6 +189,7 @@ func test_her_beans_are_the_wrong_pick_and_stay_put() -> void:
 
 
 func test_a_full_toolbar_leaves_the_herb_growing() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	var toolbar: Toolbar = _walk.player.toolbar
 	var onion: Item = Catalog.load_default().find_item(&"onion")
@@ -223,6 +228,7 @@ func test_the_hum_fades_once_you_step_away() -> void:
 # --- The bells --------------------------------------------------------------
 
 func test_the_bells_ring_once_the_round_is_done() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	Game.dialogue.set_flag(&"home_fish")
 	Game.dialogue.set_flag(&"home_chain")
@@ -232,7 +238,7 @@ func test_the_bells_ring_once_the_round_is_done() -> void:
 	Game.dialogue.set_flag(&"home_herbs")
 	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_bells")).is_true()
-	assert_int(Game.quests.done_count(QUEST)).is_equal(4)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(5)
 	assert_bool(Game.quests.is_done(&"home_before_bells")).is_true()
 	assert_bool(_errand.is_ready_for_stew()).is_true()
 
@@ -253,6 +259,7 @@ func test_by_the_time_the_stew_can_start_asked_and_bells_are_both_done() -> void
 	await physics_ticks(_runner, 30)
 	var stew: StewBeat = _world.get_node(^"Stew") as StewBeat
 	assert_bool(stew.has_everything()).is_false()
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	assert_bool(await wait_for_signal(_errand.bells_rang, 3.0)).is_true()
 	assert_bool(stew.has_everything()).is_true()
@@ -265,6 +272,7 @@ func test_by_the_time_the_stew_can_start_asked_and_bells_are_both_done() -> void
 func test_the_bells_ring_only_once() -> void:
 	var rang: Array[int] = [0]
 	_errand.bells_rang.connect(func() -> void: rang[0] += 1)
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)
@@ -276,6 +284,7 @@ func test_the_bells_ring_only_once() -> void:
 
 
 func test_the_bells_wait_until_nobodys_talking() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	Game.dialogue.set_flag(&"home_herbs")
 	Game.dialogue.set_flag(&"home_chain")
@@ -309,6 +318,7 @@ func _is_at(position: Vector3, node: Node3D) -> bool:
 
 func test_the_lean_goes_to_whoevers_next() -> void:
 	assert_bool(_is_at(await _leans_to(), _crewmate(&"twin"))).is_true()
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	assert_bool(_is_at(await _leans_to(), _crewmate(&"fisherman"))).is_true()
 	Game.dialogue.set_flag(&"home_fish")
@@ -326,10 +336,11 @@ func test_the_lean_goes_to_whoevers_next() -> void:
 
 
 func test_herbs_before_the_fish_keeps_the_lean_on_the_fisherman() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	Game.dialogue.set_flag(&"home_herbs")
 	assert_bool(_is_at(await _leans_to(), _crewmate(&"fisherman"))).is_true()
-	assert_int(Game.quests.done_count(QUEST)).is_equal(2)
+	assert_int(Game.quests.done_count(QUEST)).is_equal(3)
 
 
 func test_the_lead_only_leads_while_youre_on_foot() -> void:

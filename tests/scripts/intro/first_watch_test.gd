@@ -106,7 +106,10 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(kit.head.muted).is_true()
 	var spirit: LanternSpirit = world.walk.player.get_node(^"LanternSpirit") as LanternSpirit
 	assert_bool(spirit.visible).is_false()
-	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+	# Three sails is parked until the prologue is reordered: the film hands over
+	# to following Clem to Nell's instead.
+	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
+	assert_str(String(Game.quests.current_stage(&"home_errand").id)).is_equal("follow")
 	assert_bool(world.walk.player.controls_enabled).is_true()
 	var light: EveningLight = world.get_node(^"EveningLight") as EveningLight
 	assert_bool(light.is_dusk()).is_true()
@@ -120,10 +123,9 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var note: Control = world.walk.hud.get_node(^"WatchNote") as Control
 	assert_bool(note.visible).is_true()
 	var entry: Label = note.get_node(^"Lines/Next") as Label
-	assert_str(entry.text).contains("spyglass")
+	assert_str(entry.text).contains("Nell")
 	var twin: Crewmate = world.walk.film_sibling.crewmate
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
-	assert_bool(walker.is_walking).is_true()
 	await physics_ticks(runner, 400)
 	assert_bool(note.visible).is_false()
 	assert_bool(walker.is_walking).is_false()
@@ -131,21 +133,19 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	Game.dialogue.set_flag(&"home_help_kit")
 	await physics_ticks(runner, 2)
 	assert_bool(note.visible).is_false()
-	place_player_3d(runner, twin.global_position + Vector3.FORWARD * 2.0)
-	await physics_ticks(runner, 8)
-	assert_bool(walker.is_walking).is_true()
-	# Sprint past the guide, then wait at the cottage around the bend.
+	# Down by the nets, Kit is there to be helped. (Clem used to guide you here on
+	# the way to the spyglass, for Three sails; it is parked until the prologue is
+	# reordered, and the film's @lead to Nell's isn't reached when it's stopped.)
 	place_player_3d(runner, Vector3(17.5, 10.4, 23.3))
-	var waiting_at: Vector3 = twin.global_position
 	await physics_ticks(runner, 45)
-	assert_bool(walker.is_walking).is_true()
 	assert_bool(kit.is_present()).is_true()
 	assert_bool(kit.head.muted).is_false()
-	assert_float(twin.global_position.distance_to(waiting_at)).is_greater(1.5)
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 5)
-	assert_bool(walker.is_walking).is_true()
 	assert_bool(note.visible).is_true()
+	# Nothing starts Three sails while it's parked: start it by hand for its journal.
+	Game.quests.start(&"home_sail")
+	await physics_ticks(runner, 3)
 	var before: Book = Watch.island_journal(Game.quests, Game.dialogue)
 	assert_bool(before.pages[0].pennant).is_false()
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
@@ -262,6 +262,13 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 				talk.press()
 			await physics_ticks(runner, 4)
 		assert_str(String(talk.section())).is_equal("seat")
+		# Clem says "follow me" before the choice to stand.
+		for tick: int in 40:
+			if talk.shown_text().contains("Stand up"):
+				break
+			if talk.is_showing_words():
+				talk.press()
+			await physics_ticks(runner, 4)
 		assert_str(talk.shown_text()).contains("Stand up")
 		await physics_ticks(runner, 80)
 		assert_bool(world.walk.player.controls_enabled).is_false()
@@ -271,9 +278,10 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		await physics_ticks(runner, 310)
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
-		# The errand opens Three sails, as it did before the bench. It will wait
-		# on word of the flag once scene 5 is there to bring it.
-		assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+		# Three sails is parked until the prologue is reordered: supper starts
+		# with following Clem to Nell's.
+		assert_bool(Game.quests.is_active(&"home_sail")).is_false()
+		assert_str(String(Game.quests.current_stage(&"home_errand").id)).is_equal("follow")
 		assert_bool((world.get_node(^"EveningLight") as EveningLight).is_dusk()).is_true()
 		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)
 		world.queue_free()
@@ -283,6 +291,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	Game.dialogue.set_flag(&"home_first_watch")
 	Game.quests.start(&"home_errand")
+	# Three sails is parked until the prologue is reordered: start it by hand.
+	Game.quests.start(&"home_sail")
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_sail")
 	_choose(&"twin", 0)
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
@@ -299,6 +309,7 @@ func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	_choose(&"nell", 0)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_errand")
 	assert_str(Watch.island_journal(Game.quests, Game.dialogue).pages[0].heading).is_equal(supper)
+	Game.dialogue.set_flag(&"home_at_nells")
 	_choose(&"twin", 0)
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
 	Game.quests.quietly(func() -> void: _choose(&"fisherman", 0))
@@ -318,7 +329,7 @@ func test_nells_directions_only_show_unfinished_visits_after_restoring() -> void
 	var book: QuestBook = QuestBook.load_default(state)
 	book.tree = null
 	var saved: Dictionary = {"home_first_watch": 1, "quest.home_errand.started": 1,
-			"find_hideout_spyglass": 1}
+			"quest.home_sail.started": 1, "find_hideout_spyglass": 1}
 	state.restore(saved)
 	assert_str(_directions(Watch.island_journal(book, state))).is_empty()
 	saved["home_notice"] = 1

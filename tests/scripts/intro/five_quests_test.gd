@@ -59,6 +59,7 @@ func test_every_order_of_fish_herbs_and_chain_reaches_the_last_light() -> void:
 	for order: Array in orders:
 		Game.dialogue.reset()
 		Game.quests.start(&"home_errand")
+		Game.dialogue.set_flag(&"home_at_nells")
 		Game.dialogue.set_flag(&"home_asked")
 		for index: int in order:
 			assert_bool(Game.quests.is_started(&"home_before_bells")).is_false()
@@ -90,6 +91,7 @@ func test_the_lantern_leans_to_supper_first_then_to_the_chain() -> void:
 	var here: Callable = func(_target: StringName) -> bool: return true
 	Game.quests.start(&"home_errand")
 	assert_str(String(Game.quests.lead_quest(here).id)).is_equal("home_errand")
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	Game.dialogue.set_flag(&"home_fish")
 	assert_str(String(Game.quests.lead_quest(here).id)).is_equal("home_errand")
@@ -100,7 +102,7 @@ func test_the_lantern_leans_to_supper_first_then_to_the_chain() -> void:
 
 func test_with_fish_and_herbs_but_no_chain_the_lantern_still_nudges() -> void:
 	Game.quests.start(&"home_errand")
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs"]:
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs"]:
 		Game.dialogue.set_flag(flag)
 	await _open()
 	var guide: QuestGuide = _world.get_node(^"Errand/Guide") as QuestGuide
@@ -115,7 +117,7 @@ func test_with_fish_and_herbs_but_no_chain_the_lantern_still_nudges() -> void:
 
 func test_with_fish_and_herbs_but_no_chain_your_twin_says_so() -> void:
 	Game.quests.start(&"home_errand")
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs"]:
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs"]:
 		Game.dialogue.set_flag(flag)
 	await _open()
 	var heard: PackedStringArray = []
@@ -156,7 +158,7 @@ func test_bells_that_could_never_ring_are_reported() -> void:
 # been closed by the jetty path (an off-path walk, or a debug jump).
 func _leave_the_long_way_open(up_to_the_stew: bool) -> void:
 	Game.quests.start(&"home_errand")
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain",
 			&"home_long_out"]:
 		Game.dialogue.set_flag(flag)
 	_ring_the_bells()

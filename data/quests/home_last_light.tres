@@ -33,5 +33,5 @@ title = "Last light"
 journal = "I sent our light out to the ships."
 priority = 30
 remarks = &"home_errand"
-starts_when = "home_asked and home_fish and home_herbs and home_chain and home_bells and home_stew and not home_waiting_for_song"
+starts_when = "home_at_nells and home_asked and home_fish and home_herbs and home_chain and home_bells and home_stew and not home_waiting_for_song"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_boat"), SubResource("Stage_row"), SubResource("Stage_buoy")])
