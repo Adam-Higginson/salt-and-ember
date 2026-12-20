@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="651_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_4.tscn" id="651_pebble"]
 [ext_resource type="PackedScene" path="res://scenes/audio/shrine_wood_sound.tscn" id="653_sound"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/shrine_wood/woodland_floor.tscn" id="664_floor"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i4tv5"]
 albedo_color = Color(0.33, 0.34, 0.36, 1)
@@ -71,7 +72,7 @@ placements = Array[Dictionary]([{
 "yaw": -116.0
 }, {
 "pos": Vector3(-30.9, 0, 84),
-"scale": 0.79,
+"scale": 1.08,
 "tree": "twisted_tree_4",
 "yaw": -116.0
 }, {
@@ -456,7 +457,7 @@ placements = Array[Dictionary]([{
 "yaw": 250.0
 }, {
 "pos": Vector3(-38.6, 0, 87.6),
-"scale": 0.62,
+"scale": 0.41,
 "tree": "twisted_tree_3",
 "yaw": 340.0
 }, {
@@ -489,7 +490,7 @@ transform = Transform3D(0.5799181, 0, -0.24616061, 0, 0.63, 0, 0.24616061, 0, 0.
 transform = Transform3D(-0.12784205, 0, -0.6576902, 0, 0.67, 0, 0.6576902, 0, -0.12784205, -37.7, 21.16, 81.6)
 
 [node name="RockMedium1_7" parent="Rocks" unique_id=2120253603 instance=ExtResource("5_58o8k")]
-transform = Transform3D(1.1440719, 0, -0.7716862, 0, 1.38, 0, 0.7716862, 0, 1.1440719, -27.5, 23.33, 91.15)
+transform = Transform3D(0.78940961, 0, -0.53246348, 0, 0.9522, 0, 0.53246348, 0, 0.78940961, -27.5, 23.33, 91.15)
 
 [node name="RockMedium3_8" parent="Rocks" unique_id=125608265 instance=ExtResource("2_mt2sd")]
 transform = Transform3D(0.9900995, 0, -0.28390646, 0, 1.03, 0, 0.28390646, 0, 0.9900995, -25.5, 23.58, 89)
@@ -620,11 +621,21 @@ curve = SubResource("Curve3D_w1xwa")
 editor_description = "Grass pressed by the twins' feet along WayToTheShrine's main route (#643), in the wood's own space."
 script = ExtResource("647_grass_path")
 points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 96, -24, 0, 97)
-width = 0.9
+width = 1.35
 edge_fade = 0.6
 height_factor = 0.25
-density_factor = 0.5
+density_factor = 0.18
 pale = 1.0
+
+[node name="HideoutSpur" type="Node3D" parent="."]
+editor_description = "A narrower trace of feet in the grass, leaving the earth track to the shrine."
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-30, 0, 71, -34, 0, 71, -37.5, 0, 72, -38.5, 0, 74.5)
+width = 0.55
+edge_fade = 0.45
+height_factor = 0.55
+density_factor = 0.72
+pale = 0.25
 
 [node name="ShrinePocket" type="Node3D" parent="." unique_id=1651000001]
 editor_description = "The quiet pocket round the sleeping stone (Astra's change 04): the grass grows shorter around it, daisies gather on one side, two low stones on the other."
@@ -1138,7 +1149,7 @@ model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.6
 [node name="Clearing" type="Node3D" parent="Undergrowth" unique_id=1109694865]
 
 [node name="DeadTree1" type="Node3D" parent="Undergrowth/Clearing" unique_id=2100142965]
-transform = Transform3D(0.4346666, 0, -0.11646856, 0, 0.45, 0, 0.11646856, 0, 0.4346666, -30, 22.9755, 92)
+transform = Transform3D(-0.101228, 0, 0.438467, 0, 0.45, 0, -0.438467, 0, -0.101228, -29.1, 23.08, 92.7)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/DeadTree_2.gltf"
 stand_in = "standin_shrub"
@@ -1232,9 +1243,9 @@ model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.96
 [node name="Light" type="Node3D" parent="." unique_id=110275515]
 
 [node name="StoneLight" type="OmniLight3D" parent="Light" unique_id=1857370010]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 27.7692, 93.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 26.8, 96)
 light_color = Color(0.47, 0.61, 0.72, 1)
-light_energy = 1.3
+light_energy = 2.6
 omni_range = 6.25
 
 [node name="BarkLight" type="OmniLight3D" parent="Light" unique_id=1697111491]
@@ -1248,6 +1259,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 24.0688, 79.6)
 light_color = Color(1, 0.71, 0.41, 1)
 light_energy = 0.7
 omni_range = 3.5
+
+[node name="WoodFork" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 24.9, 71.7)
+light_color = Color(1, 0.76, 0.47, 1)
+light_energy = 1.05
+omni_range = 3.8
+
+[node name="FireflyTurn" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.8, 23.5, 85.5)
+light_color = Color(1, 0.76, 0.47, 1)
+light_energy = 1.05
+omni_range = 3.8
+
+[node name="ClearingEntrance" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 23.95, 93.4)
+light_color = Color(1, 0.76, 0.47, 1)
+light_energy = 1.05
+omni_range = 3.8
+
+[node name="StoneFoot" type="OmniLight3D" parent="Light"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.8, 24.9, 96.2)
+light_color = Color(1, 0.76, 0.47, 1)
+light_energy = 1.1
+omni_range = 3.8
 
 [node name="LogMoss" type="Node3D" parent="." unique_id=243566402]
 script = ExtResource("647_grass_path")
@@ -1272,10 +1307,10 @@ pale = 1.0
 [node name="StoneFooting" type="Node3D" parent="." unique_id=415276181]
 script = ExtResource("647_grass_path")
 points = PackedVector3Array(-23.34, 0, 94.69, -23.9, 0, 96.4, -24.46, 0, 98.11)
-width = 1.6
-edge_fade = 0.6
-height_factor = 0.5
-density_factor = 0.8
+width = 3.0
+edge_fade = 0.85
+height_factor = 0.45
+density_factor = 0.28
 flowers = Vector2(0, 0)
 pale = 0.0
 
@@ -1375,3 +1410,21 @@ exclusions = Array[Rect2]([Rect2(11, -43, 5, 5), Rect2(10.53, -42.33, 5, 5), Rec
 seed_value = 657
 
 [editable path="Sound"]
+
+[node name="Woodland" parent="." instance=ExtResource("664_floor")]
+
+[node name="Windfall" type="Node3D" parent="Woodland"]
+transform = Transform3D(0.788106, 0, 0.801658, 0, 0.94, 0, -0.318416, 0, 1.984174, -30.94, 22.81, 95.92)
+script = ExtResource("17_vfm03")
+path = "res://assets/third_party/tripo/fallen_log/fallen_log.fbx"
+casts_shadow = false
+
+[node name="WindfallGrass" type="Node3D" parent="Woodland"]
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-31.34, 0, 94.93, -30.54, 0, 96.91)
+width = 1.08
+edge_fade = 0.6
+height_factor = 0.24
+density_factor = 0.35
+flowers = Vector2(0.18, 0.6)
+pale = 0.0
