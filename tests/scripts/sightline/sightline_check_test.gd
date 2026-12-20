@@ -89,3 +89,18 @@ func test_the_verdict_follows_the_targets_thresholds() -> void:
 	assert_str(SightlineCheck.verdict(0.0, 0.1, 0.5)).is_equal("hidden")
 	assert_str(SightlineCheck.verdict(0.3, 0.1, 0.5)).is_equal("partly")
 	assert_str(SightlineCheck.verdict(0.9, 0.1, 0.5)).is_equal("visible")
+
+
+func test_an_expectation_about_one_target_is_not_claimed_for_another() -> void:
+	var world: Node3D = _demo()
+	var other: SightTarget = SightTarget.new()
+	other.name = "Other"
+	other.position = Vector3(0.0, 0.0, 14.0)
+	world.add_child(other)
+	var view: SightViewpoint = world.get_node("BehindTheWall") as SightViewpoint
+	view.target_name = "Shrine"
+	await _settle(world)
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	for one: Dictionary in SightlineCheck.run(world, space):
+		if one["viewpoint"] == "BehindTheWall" and one["target"] == "Other":
+			assert_str(one["expect"]).is_equal("any")

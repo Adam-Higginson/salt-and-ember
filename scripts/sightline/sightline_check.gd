@@ -36,11 +36,12 @@ static func run(scene: Node, space: PhysicsDirectSpaceState3D) -> Array[Dictiona
 			var one: Dictionary = look(space, eye, target, occluders)
 			one["viewpoint"] = str(viewpoint.name)
 			one["target"] = str(target.name)
-			one["expect"] = viewpoint.expect
 			var about_it: bool = viewpoint.target_name.is_empty() \
 					or viewpoint.target_name == str(target.name)
+			# An expectation about another target says nothing about this one.
+			one["expect"] = viewpoint.expect if about_it else "any"
 			var kind: String = one["verdict"]
-			one["ok"] = not about_it or _meets(viewpoint.expect, kind)
+			one["ok"] = _meets(str(one["expect"]), kind)
 			results.append(one)
 	return results
 
