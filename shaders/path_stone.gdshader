@@ -57,6 +57,10 @@ void fragment() {
 	// Top or side, then darker towards the foot (the mesh's vertex colour).
 	float up = smoothstep(0.55, 0.9, world_normal.y);
 	float depth = COLOR.r;
+	// Wall blocks have exposed faces. Only the bevel meets the mortar.
+	if (sea_spray) {
+		depth = mix(0.76, 1.0, smoothstep(0.6, 0.95, depth));
+	}
 	vec3 base = mix(side_color, top_color, up);
 	base = mix(foot_color, base, smoothstep(0.3, 0.95, depth));
 	base *= mix(vec3(1.0), vec3(tone), texture_amount);
@@ -64,7 +68,7 @@ void fragment() {
 	if (dot(stone_tint, stone_tint) > 0.0) {
 		base *= stone_tint;
 	}
-	float moss = smoothstep(0.75, 0.4, depth) * moss_amount * smoothstep(0.35, 0.6, tone * 0.5);
+	float moss = (1.0 - smoothstep(0.4, 0.75, depth)) * moss_amount * smoothstep(0.35, 0.6, tone * 0.5);
 	base = mix(base, moss_color, moss);
 	if (sea_spray) {
 		// Rain leaves pale runs under the coping. Salt and yellow lichen
