@@ -35,6 +35,9 @@ const PITCH_MAX_DEGREES: float = CameraRig.PITCH_MAX_DEGREES
 ## The steepest the camera may look down from above, in radians, so it never
 ## looks straight down (where "up" on screen has no meaning).
 const MAX_ELEVATION: float = 1.5
+## How far past the clear distance, in metres, the camera may lag while it
+## pulls in. Less than [member clearance], so it never reaches the surface.
+const LAG_METRES: float = 0.15
 
 ## What it follows.
 @export var target: Node3D
@@ -221,6 +224,9 @@ func _place(blend: float) -> void:
 	if _delta > 0.0:
 		var response: float = pull_in_response if _wanted_reach < _reach else ease_out_response
 		_reach = lerpf(_reach, _wanted_reach, 1.0 - exp(-response * _delta))
+		# The smoothing may lag behind a wall, but never by more than the margin
+		# the camera keeps from it, so it is never inside geometry.
+		_reach = minf(_reach, _wanted_reach + LAG_METRES / maxf(offset.length(), 0.001))
 	global_position = focus + offset * _reach
 	look_at(focus, Vector3.UP)
 

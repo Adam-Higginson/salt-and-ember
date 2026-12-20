@@ -115,3 +115,14 @@ func test_the_targets_own_body_does_not_block_the_camera() -> void:
 	var usual: float = Vector2(camera.distance, camera.height).length()
 	# The capsule on layer 1 is right at the start of the cast.
 	assert_float(_gap(scene)).is_greater(usual - 0.5)
+
+
+func test_a_wall_that_appears_suddenly_is_never_entered() -> void:
+	var scene: Dictionary = _scene()
+	await _settle(5)
+	_wall(Vector3(0.0, 0.0, 3.0))
+	var camera: FollowCamera = scene["camera"]
+	# Frame by frame as it pulls in: never past the wall's near face (z = 2.75).
+	for tick: int in 30:
+		await _settle(1)
+		assert_float(camera.global_position.z).is_less(2.75)
