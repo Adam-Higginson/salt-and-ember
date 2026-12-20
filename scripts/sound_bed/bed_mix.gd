@@ -54,3 +54,38 @@ static func to_db(level: float, max_db: float) -> float:
 	if level <= 0.001:
 		return SILENT_DB
 	return maxf(max_db + linear_to_db(level), SILENT_DB)
+
+
+## How far inside an ellipse with half-sizes [param half] (centred on the
+## origin) [param point] is, in metres: positive inside, negative outside. Close
+## to the true distance; exact for a circle.
+static func ellipse_depth(point: Vector2, half: Vector2) -> float:
+	if half.x <= 0.0 or half.y <= 0.0:
+		return -INF
+	var unit: float = Vector2(point.x / half.x, point.y / half.y).length()
+	return (1.0 - unit) * minf(half.x, half.y)
+
+
+## How much a zone counts for when the listener is [param depth] metres inside
+## its edge: 0 on or outside the edge, easing to 1 at [param blend] metres in.
+static func blend_weight(depth: float, blend: float) -> float:
+	if depth <= 0.0:
+		return 0.0
+	if blend <= 0.0:
+		return 1.0
+	return smoothstep(0.0, blend, depth)
+
+
+## Whether something is on, with a gap so it doesn't flicker at its edge: it
+## turns on when [param value] reaches [param on_at] and off only when it falls
+## below [param off_at] (which should be lower). Between them it stays as it was.
+static func latch(was_on: bool, value: float, on_at: float, off_at: float) -> bool:
+	if was_on:
+		return value >= off_at
+	return value >= on_at
+
+
+## [param current] moved towards [param target] by [param amount] of the way
+## (1 or more arrives at once).
+static func approach(current: float, target: float, amount: float) -> float:
+	return lerpf(current, target, clampf(amount, 0.0, 1.0))

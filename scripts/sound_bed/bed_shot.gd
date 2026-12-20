@@ -10,6 +10,9 @@ extends Node
 ##
 ## With no recordings it stays silent.
 
+## A sound a zone has ducked below this much of itself isn't played at all.
+const MIN_GAIN: float = 0.05
+
 ## The recordings to pick from.
 @export_file("*.ogg", "*.wav", "*.mp3") var recordings: Array[String] = []
 ## Where the sound can come from.
@@ -30,6 +33,18 @@ extends Node
 ## How high above its anchor it sounds, in metres, as the gulls are.
 @export var lift: float = 0.0
 
+@export_group("Zone")
+## An [AmbienceZone] this sound belongs to (#630): it only plays while the
+## listener is in the zone.
+@export var zone: AmbienceZone
+## With a zone: play round the listener, at a random bearing and a distance in
+## this range (metres), rather than from anchors.
+@export var ring: Vector2 = Vector2(5.0, 14.0)
+## Whether to sound round the listener rather than from anchors.
+@export var around_listener: bool = false
+## A name zones can quieten it by, as well as its node's name.
+@export var layer: String = ""
+
 ## How many sounds it has played, for tests.
 var played: int = 0
 
@@ -38,6 +53,7 @@ var _wait: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _speaker: AudioStreamPlayer3D = null
 var _bed: SoundBed = null
+var _own_bus: bool = false
 
 
 func _ready() -> void:
@@ -48,6 +64,8 @@ func _ready() -> void:
 			_streams.append(load(path) as AudioStream)
 	_speaker = AudioStreamPlayer3D.new()
 	_speaker.bus = Ambience.BUS
+	# So the places' reverb areas (AmbienceZone) reach it.
+	_speaker.area_mask = 1
 	_speaker.volume_db = volume_db
 	_speaker.unit_size = maxf(audible_range * 0.25, 1.0)
 	_speaker.max_distance = audible_range * 1.5
@@ -58,12 +76,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# A sound already playing follows the zones as the listener moves.
+	if _speaker.playing and is_inside_tree() and not _apply_zones():
+		_speaker.stop()
 	_wait -= delta
 	if _wait > 0.0:
 		return
 	_wait = next_gap()
-	if _bed != null:
-		play_now(_bed.listener_position())
+	play_now(_listener())
 
 
 ## Plays a sound if [param listener] is within range of an anchor. Returns
@@ -71,19 +91,40 @@ func _process(delta: float) -> void:
 func play_now(listener: Vector3) -> bool:
 	if _streams.is_empty():
 		return false
-	var near_spots: Array[Vector3] = BedMix.within(listener, spots(), audible_range)
-	if near_spots.is_empty():
+	if zone != null and not zone.active:
 		return false
-	var spot: Vector3 = near_spots[_rng.randi_range(0, near_spots.size() - 1)]
-	_speaker.global_position = spot + Vector3(
-			_rng.randf_range(-scatter, scatter),
-			lift,
+	var spot: Vector3 = Vector3.ZERO
+	if around_listener:
+		var angle: float = _rng.randf() * TAU
+		var reach: float = _rng.randf_range(minf(ring.x, ring.y), maxf(ring.x, ring.y))
+		spot = listener + Vector3(cos(angle), 0.0, sin(angle)) * reach
+	else:
+		var near_spots: Array[Vector3] = BedMix.within(listener, spots(), audible_range)
+		if near_spots.is_empty():
+			return false
+		spot = near_spots[_rng.randi_range(0, near_spots.size() - 1)]
+	spot += Vector3(_rng.randf_range(-scatter, scatter), lift,
 			_rng.randf_range(-scatter, scatter))
+	if zone != null and around_listener:
+		# Godot gives a sound the reverb of the place it comes from, so it is put
+		# inside the zone last, after the offsets.
+		spot = zone.inside_point(spot)
+	_speaker.global_position = spot
+	if is_inside_tree() and not _apply_zones():
+		return false
 	_speaker.stream = _streams[_rng.randi_range(0, _streams.size() - 1)]
 	_speaker.pitch_scale = 1.0 + _rng.randf_range(-pitch_spread, pitch_spread)
 	_speaker.play()
 	played += 1
 	return true
+
+
+## The names zones can reach this sound by.
+func layer_names() -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray([str(name)])
+	if not layer.is_empty():
+		names.append(layer)
+	return names
 
 
 ## Where its sounds can come from now.
@@ -104,3 +145,37 @@ func is_audible() -> bool:
 ## [member max_gap] seconds.
 func next_gap() -> float:
 	return _rng.randf_range(min_gap, max_gap)
+
+
+# Applies what the zones leave this sound: its volume, and a bus of its own to
+# muffle it on. Returns false when it would be inaudible anyway.
+func _apply_zones() -> bool:
+	var names: PackedStringArray = layer_names()
+	var tree: SceneTree = get_tree()
+	var gain: float = AmbienceZone.gain_for(tree, names)
+	# A near-silence hushes every spot sound but the ones of the zone that asked.
+	if zone == null or zone.silence <= 0.0:
+		gain *= AmbienceZone.quiet_factor(tree)
+	if gain < MIN_GAIN:
+		return false
+	_speaker.volume_db = volume_db + linear_to_db(gain)
+	var cutoff: float = AmbienceZone.cutoff_for(tree, names)
+	if cutoff < BedLayers.OPEN_HZ or _own_bus:
+		_own_bus = true
+		_speaker.bus = BedLayers.layer_bus(str(name))
+		BedLayers.set_layer_cutoff(str(name), cutoff)
+	# Godot sends a sound inside a reverb area to the area's bus only, past its
+	# own bus, so a muffled sound must stay out of the areas to keep its filter
+	# (it is heard dry); an open one takes the place's reverb.
+	_speaker.area_mask = 1 if cutoff > BedLayers.OPEN_HZ * 0.98 else 0
+	return true
+
+
+# Where the ears are: the bed's, else the zone's, else the camera's.
+func _listener() -> Vector3:
+	if _bed != null:
+		return _bed.listener_position()
+	if zone != null:
+		return zone.listener_position()
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera.global_position if camera != null else Vector3.ZERO
