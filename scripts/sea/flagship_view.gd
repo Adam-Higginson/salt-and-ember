@@ -1,6 +1,7 @@
 extends Node3D
 ## Close-up rig for the summit glass. The distant ship still drives the voyage and roll.
 
+const Watch = preload("res://scripts/sea/flagship_watch.gd")
 const MODEL: PackedScene = preload("res://assets/placeholder/fleet/flagship.glb")
 const PAINT: Shader = preload("res://shaders/flagship.gdshader")
 const WAKE: Shader = preload("res://shaders/flagship_wake.gdshader")
@@ -56,6 +57,7 @@ func build(ship: FarShip) -> void:
 			paint.set_shader_parameter("linen", key == "Canvas")
 			paint.set_shader_parameter("pennant", key == "Flag")
 			part.set_surface_override_material(i, paint)
+	_model.add_child(Watch.new())
 	_lantern = _model.get_node(^"Lantern") as Node3D
 	var water: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()

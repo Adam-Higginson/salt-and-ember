@@ -131,9 +131,9 @@ def rig():
     spars = Carving("Spars")
     sails = Part("Linen")
     # Keep the bowsprit clear so the lamp reads against open water.
-    for index,(y,top,w,low,n) in enumerate([(.242,.84,.416,.245,2),
-                                           (-.065,.767,.39,.223,2),
-                                           (-.348,.606,.27,.252,2)]):
+    for index,(y,top,w,low,n) in enumerate([(.242,.84,.416,.257,2),
+                                           (-.065,.767,.39,.254,2),
+                                           (-.348,.635,.27,.337,2)]):
         spars.rod((0,y,.104),(0,y,top+(.042 if index==0 else 0)),.013,"Walnut",end=.005,sides=10)
         spars.rod((0,y,top-.102),(0,y,top-.079),.014,"Oak",end=.039,sides=12)
         spars.ring((0,y,top-.079),.039,.003)
