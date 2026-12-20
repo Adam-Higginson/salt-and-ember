@@ -57,6 +57,8 @@ var anchors: PackedVector3Array = PackedVector3Array()
 
 var _phases: PackedFloat32Array = PackedFloat32Array()
 var _time: float = 0.0
+var _ground_followed: bool = false
+var _scatter_queued: bool = false
 
 
 func _ready() -> void:
@@ -71,6 +73,12 @@ func _ready() -> void:
 
 func _validate_property(property: Dictionary) -> void:
 	Unsaved.not_stored(property, [&"multimesh"])
+
+
+func _notification(what: int) -> void:
+	# Over the ground, a moved swarm has to find the ground under it again.
+	if what == NOTIFICATION_TRANSFORM_CHANGED and _ground_followed:
+		_scatter_later()
 
 
 func _process(delta: float) -> void:
@@ -93,12 +101,22 @@ func glow_at(index: int, time: float) -> float:
 	return dusk * (0.2 + 0.8 * blink * blink)
 
 
+func _scatter_later() -> void:
+	if _scatter_queued:
+		return
+	_scatter_queued = true
+	_scatter.call_deferred()
+
+
 func _scatter() -> void:
+	_scatter_queued = false
 	if multimesh == null:
 		return
 	var terrain: Terrain3D = null
 	if follow_ground and is_inside_tree():
 		terrain = GroundSnap.terrain_in(get_tree())
+	_ground_followed = terrain != null
+	set_notify_transform(_ground_followed)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	anchors = PackedVector3Array()

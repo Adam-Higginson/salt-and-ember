@@ -70,6 +70,7 @@ var _planted: int = 0
 ## Every planted tree: its label, where it stands (in this node's space) and its box.
 var _trees: Array[Dictionary] = []
 var _rebuild_queued: bool = false
+var _ground_followed: bool = false
 
 
 ## What one kind of tree is, read from its scene.
@@ -86,6 +87,12 @@ func _ready() -> void:
 	rebuild()
 
 
+func _notification(what: int) -> void:
+	# Trees standing on the ground have to find it again when the planter moves.
+	if what == NOTIFICATION_TRANSFORM_CHANGED and _ground_followed:
+		_rebuild_later()
+
+
 ## Draws and makes solid every placement, replacing what was there.
 func rebuild() -> void:
 	_rebuild_queued = false
@@ -98,6 +105,8 @@ func rebuild() -> void:
 	var terrain: Terrain3D = null
 	if snap_to_ground:
 		terrain = GroundSnap.terrain_in(get_tree())
+	_ground_followed = terrain != null
+	set_notify_transform(_ground_followed)
 	# Placements grouped by square and kind, as transforms in this node's space.
 	var groups: Dictionary[Vector2i, Dictionary] = {}
 	var solids: Dictionary[Vector2i, Array] = {}
