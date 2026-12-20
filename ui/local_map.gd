@@ -8,8 +8,8 @@ const INK: Color = Color("493320")
 const PAPER: Color = Color("fae7bf")
 const TEAL: Color = Color("164745")
 const GOLD: Color = Color("efbb58")
-const HAND: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
-const TYPE: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
+const BOOK_FONT: Font = preload("res://assets/fonts/book_font.tres")
+const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
 const OVERVIEW: float = 1.5
 const CLOUD: Texture2D = preload("res://assets/placeholder/map/cloud.png")
 const HOUSE: Texture2D = preload("res://assets/placeholder/map/cottage.png")
@@ -211,7 +211,7 @@ func _extent(place: HomeChart.Place) -> float:
 
 
 func _caption(place: HomeChart.Place, at: Vector2, labels: Array[Rect2]) -> void:
-	var width: float = HAND.get_string_size(place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var width: float = BOOK_FONT.get_string_size(place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 	var half: float = _extent(place) * 0.5 + 2.0
 	var vertical: Vector2 = Vector2.DOWN * (half + 6.0)
 	var side: Vector2 = Vector2.RIGHT * (half + width * 0.5)
@@ -223,8 +223,8 @@ func _caption(place: HomeChart.Place, at: Vector2, labels: Array[Rect2]) -> void
 			continue
 		labels.append(box)
 		var pen: Vector2 = box.position + Vector2(0, 9)
-		_ink.draw_string_outline(HAND, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, PAPER)
-		_ink.draw_string(HAND, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+		_ink.draw_string_outline(BOOK_FONT, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, PAPER)
+		_ink.draw_string(BOOK_FONT, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
 		return
 
 
@@ -273,9 +273,9 @@ func _arrow(at: Vector2, angle: float, tint: Color) -> void:
 
 func _frame(size: Vector2) -> void:
 	var mid: float = size.x / 2.0
-	_ink.draw_rect(Rect2(mid - 42, 0, 84, 20), TEAL)
-	_ink.draw_string(TYPE, Vector2(mid - 42, 14), "Home Island", HORIZONTAL_ALIGNMENT_CENTER,
-			84, 12, PAPER)
+	_ink.draw_rect(Rect2(mid - 58, 0, 116, 20), TEAL)
+	_ink.draw_string(TITLE_FONT, Vector2(mid - 58, 14), "Home Island", HORIZONTAL_ALIGNMENT_CENTER,
+			116, 12, PAPER)
 	_compass()
 	var help: String = "Drag / WASD   Pan      Wheel   Zoom      Space   Centre"
 	if _pad:
@@ -284,7 +284,7 @@ func _frame(size: Vector2) -> void:
 		help += "      Y   Journal" if _pad else "      J   Journal"
 	help += "      B   Close" if _pad else "      Esc   Close"
 	_ink.draw_rect(Rect2(mid - 164, size.y - 24, 328, 18), TEAL)
-	_ink.draw_string(TYPE, Vector2(mid - 164, size.y - 12), help,
+	_ink.draw_string(BOOK_FONT, Vector2(mid - 164, size.y - 12), help,
 			HORIZONTAL_ALIGNMENT_CENTER, 328, 9, PAPER)
 
 
@@ -300,5 +300,5 @@ func _compass() -> void:
 		_ink.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(2.5, -2.5), tip]), GOLD)
 	_ink.draw_set_transform(Vector2.ZERO)
 	_ink.draw_circle(centre, 2, INK, true, -1, true)
-	_ink.draw_string_outline(TYPE, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, PAPER)
-	_ink.draw_string(TYPE, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+	_ink.draw_string_outline(TITLE_FONT, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, PAPER)
+	_ink.draw_string(TITLE_FONT, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)

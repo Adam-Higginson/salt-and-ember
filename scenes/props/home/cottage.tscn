@@ -182,7 +182,7 @@ script = ExtResource("map_landmark")
 picture = 0
 instance_captions = Dictionary[String, String]({
 "Cottage2": "Garden Cottage",
-"Cottage3": "Net-mender’s",
+"Cottage3": "Our Cottage",
 "Cottage4": "Ada’s Porch",
 "Cottage5": "Jo and Tess’s Cottage",
 "Cottage6": "Ridge Cottage"
