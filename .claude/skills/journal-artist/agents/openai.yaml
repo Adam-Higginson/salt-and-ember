@@ -1,0 +1,4 @@
+interface:
+  display_name: "Journal Artist"
+  short_description: "Draw and integrate voyage journal discoveries"
+  default_prompt: "Use $journal-artist to develop a voyage journal entry for this discovery."

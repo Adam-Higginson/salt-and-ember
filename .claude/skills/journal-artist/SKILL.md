@@ -1,0 +1,57 @@
+---
+name: journal-artist
+description: Create, revise and integrate Salt and Ember voyage journal spreads, illustrated discoveries and unread HUD notifications. Use when a quest or encounter adds to the player's journal.
+---
+
+# Voyage journal
+
+Read the relevant GDD section and the live-authoring skill. Check which quest stage and
+which optional discoveries are possible at the instant of writing. Ask Adam to review
+the words and a draft spread together before treating a new visual direction as settled.
+
+## Write for this moment
+
+- At the chest in Nell's house the book already belongs to both twins. In passage.png
+  the player uses fine slanted graphite, Clem rounded light blue pencil and Nell brown
+  cursive. The twins earned 11 gold mending fishing nets and 4 selling blackberries.
+  Nell added one coin. Gold coins bear an embossed lantern.
+- Once picked up, only the player writes. Report what Clem does or says in the player's
+  voice. Keep the observant maritime vocabulary and sibling humour. Work directions
+  into a thought. Check the playable route against the current scene and quest.
+- The fog is dangerous. A small brass beacon like the Guardian hangs by its handle
+  under the bowsprit and keeps fog off the ship. Only after the spyglass reveal may
+  the player sketch the Returners' triangular blue pennant with an open white arch
+  and no bar underneath. Optional discoveries must make sense in every order.
+- Never assume a prior encounter, weather, or knowledge just because a quest is active.
+
+## Draw and review
+
+Use imagegen with the full approved scans in assets/journal as visual references.
+Inspect them before editing. Use passage.png for the shared book, lookout.png and
+returners.png for a before/after pair, starback.png for an independent observation.
+Start from the before image when adding to a spread. Keep earlier marks in place.
+Use a full-bleed 3:2 scan of two facing warm cream leaves, centre fold halfway,
+slightly uncertain young observer's graphite studies, rubbed-out lines and sparse dry
+coloured pencil. Leave room at the gutter and edges. Avoid typeset titles and polished
+paintings. Check every word, symbol and sum at actual reading size. Use a new filename
+for experiments. Keep drafts outside the repo. Only original game art goes in assets/journal.
+Never publish private reference files.
+
+## Make the writing discoverable
+
+1. In scripts/reading/voyage_notes.gd register a stable page key and its unread flag
+   in UNREAD. Declare both in data/story/registry.txt first. Call record at the actual
+   discovery. Optional sightings need visible evidence during play. Never award them
+   just because the map loaded. For a revision keep its position and set the existing
+   unread flag once on the story transition. Do not mark anything new on a routine load.
+2. Use _pair to supply a spread and short text equivalents. Select art from saved facts.
+   Keep both leaves together and old saves usable. Never sort by quest list or store
+   texture paths in a save. Put gameplay choices outside the UI.
+3. Use the shared unread HUD icon. It should appear when new writing is available,
+   wait through dialogue and the book, survive saving, and clear only for spreads
+   actually shown. Test multiple unread pages and both discovery orders. Keep optional
+   notes out of the objective banner.
+4. Check in a running game with real art. Open with J and from the map, turn both ways,
+   check the flat view and held book, and compare before and after at gameplay scale.
+   Verify no future clue leaks. Update behavioural tests, run tools/verify.sh and follow
+   the project PR workflow. Record new design rules here and in the GDD.
