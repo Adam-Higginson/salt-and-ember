@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="Script" path="res://scripts/sea/starback.gd" id="702_whale"]
 [ext_resource type="Script" path="res://scripts/life/garden_drift.gd" id="13_drift"]
 [ext_resource type="Script" path="res://scripts/sea/mail_balloon.gd" id="13_mail"]
 [ext_resource type="Script" uid="uid://7834ww33eeiq" path="res://scripts/intro/home_waters.gd" id="1_beat"]
@@ -658,6 +659,22 @@ bow_reach = 0.0
 editor_description = "The sea past FineSea's 480 m square (#318): a ring of coarse water out towards the horizon, built by SeaSkirt from its parent's plane, so from the summit the sea never ends in a straight edge. Its inner edge is the plane's edge point for point; its waves fade out over its first 160 m."
 cast_shadow = 0
 script = ExtResource("120_skirt")
+
+[node name="Starback" type="Node3D" parent="." node_paths=PackedStringArray("walk", "sea", "preview_route")]
+editor_description = "Offshore passages. Move each marker over deep water and rotate around Y. The whale crosses towards local +Z. In Remote, tick Preview Now during free exploration."
+script = ExtResource("702_whale")
+walk = NodePath("../Walk")
+sea = NodePath("../SeaSurface")
+preview_route = NodePath("Jetty")
+
+[node name="Jetty" type="Marker3D" parent="Starback"]
+transform = Transform3D(-0.615661, 0, -0.788011, 0, 1, 0, 0.788011, 0, -0.615661, 33.8, -0.28, -17)
+
+[node name="EastReach" type="Marker3D" parent="Starback"]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 73, -0.28, 12)
+
+[node name="OuterSound" type="Marker3D" parent="Starback"]
+transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 19, -0.28, -44)
 
 [node name="Rowboat" parent="." unique_id=435009818 instance=ExtResource("4_boat")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 0, 7)
