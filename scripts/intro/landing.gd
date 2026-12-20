@@ -10,9 +10,14 @@ var _previous: Camera3D
 var _berth: Vector3
 var _arrival: Tween
 var _posts: Dictionary[Crewmate, Transform3D] = {}
+var _dot_shop: Transform3D
+var _dot_errand: Node3D
 
+@onready var _dot: Islander = get_node_or_null("../Neighbours/Dot/Routine") as Islander
+@onready var _dot_beans: Marker3D = $DotAtBeans
 @onready var _hud: Hud3D = get_node_or_null("../../Hud3D") as Hud3D
 @onready var _stew: StewBeat = get_node_or_null("../../Stew") as StewBeat
+@onready var _beans: Marker3D = $RunnerBeans
 @onready var _launch: Node3D = $ReturnerLaunch
 @onready var _vale: Crewmate = $Vale
 @onready var _pilot: Crewmate = $Orrin
@@ -23,6 +28,9 @@ var _posts: Dictionary[Crewmate, Transform3D] = {}
 func _ready() -> void:
 	set_process_input(false)
 	_berth = _launch.position
+	if _dot != null:
+		_dot_shop = _dot.crewmate.global_transform
+		_dot_errand = _dot.errand
 	if _stew != null:
 		_stew.finished.connect(_arrive)
 	for resident: String in ["Tess", "Fern"]:
@@ -36,7 +44,7 @@ func _ready() -> void:
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if flag == &"home_stew" or flag == &"home_reported":
+	if flag in [&"home_stew", &"home_reported", &"home_notice"]:
 		_stage()
 
 
@@ -115,4 +123,21 @@ func _stage() -> void:
 		if visitor is Crewmate:
 			(visitor as Crewmate).set_present(here)
 	for person: Crewmate in _homes:
-		person.global_transform = _spots[person].global_transform if here else _homes[person]
+		var post: Transform3D = _spots[person].global_transform if here else _homes[person]
+		if person.name == &"Tess":
+			# The flour lesson needs Tess beside the shop until Nell hears the news.
+			var baking: bool = Game.dialogue.is_set(&"home_notice") \
+					and not Game.dialogue.is_set(&"home_reported")
+			var tending: bool = not here and not baking
+			if tending:
+				post = _beans.global_transform
+			if _dot != null:
+				# Dot practises letters with her mum. Pause the shop round at the beans.
+				_dot.walker.stop()
+				_dot.errand = null if tending else _dot_errand
+				_dot.crewmate.global_transform = _dot_beans.global_transform if tending else _dot_shop
+				_dot.crewmate.reset_physics_interpolation()
+			var animator: CrewAnimator = person.get_node(^"Animator") as CrewAnimator
+			animator.set_idle(&"Talk_with_Right_Hand_Open" if tending else &"Idle")
+		person.global_transform = post
+		person.reset_physics_interpolation()

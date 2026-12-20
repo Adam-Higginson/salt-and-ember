@@ -13,6 +13,14 @@ script = ExtResource("1_landing")
 
 [node name="ReturnerLaunch" parent="." instance=ExtResource("5_launch")]
 
+[node name="RunnerBeans" type="Marker3D" parent="."]
+position = Vector3(-22.55, 25.182, 55.48)
+rotation = Vector3(0, 0.32, 0)
+
+[node name="DotAtBeans" type="Marker3D" parent="."]
+position = Vector3(-23.83, 25.182, 55.48)
+rotation = Vector3(0, -1.35, 0)
+
 [node name="TessSpot" type="Marker3D" parent="."]
 position = Vector3(47.5, 1.6, 17.65)
 rotation = Vector3(0, 1.18, 0)

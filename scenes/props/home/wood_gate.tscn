@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/wood_gate.gd" id="Gate"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_fence.glb" id="Fence"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_gate.glb" id="Leaf"]
+[ext_resource type="Script" path="res://scripts/islands/worn_timber.gd" id="Paint"]
+
+[sub_resource type="BoxShape3D" id="Latch"]
+size = Vector3(2.5, 1.42, 0.24)
+
+[node name="WoodGate" type="Node3D"]
+script = ExtResource("Gate")
+stream = PackedVector3Array(2.5, 0.1017, 0, 3.451, -0.4085, 0, 4.575, -0.4432, 0, 5.4552, -0.3023, 0, 6.2, 0.1089, 0)
+cliff = PackedVector3Array(6.65, 0.064, 5.35, 5.45, 9.116, 9.35, 6.45, 4.837, 16.35)
+meadow = PackedVector3Array(8.7, 0.0077, 20.85, 9.45, -0.1881, 22.35, 9.95, -0.378, 24.1, 10.45, -0.028, 25.85, 10.8625, 0.6796, 27.1625, 11, 1.1233, 27.6, 11.0083, 0.825, 28.3292, 11.0142, 1.0838, 28.8396, 11.02, 0.7728, 29.35, 10.995, -0.1844, 30.35, 10.97, -0.7188, 31.35, 11.4775, -0.628, 32.0125, 12.1542, -1.0631, 32.8958, 13, -0.7905, 34, 12.95, -0.9527, 35.35, 12.8, -1.2828, 37.35, 11.75, -1.7357, 39.35, 10.65, -2.2536, 41.35, 10.65, -2.7235, 43.35, 7.95, -3.1175, 44.35, 6.45, -3.9619, 46.85, 4.65, -4.3703, 47.75, 3.45, -5.1679, 49.65, 1.95, -5.9213, 51.35, 1.1167, -6.4134, 51.85, 0.7, -6.906, 52.1, 0.2833, -7.5822, 52.35, -0.05, -8.5347, 52.55, -1.55, -10.8065, 52.55, -2.05, -11.2778, 52.55, -2.55, -10.7166, 52.3167, -3.55, -8.5149, 51.85, -4.95, -7.5263, 50.35)
+shore = PackedVector3Array(-12.55, -14.494, 45.35, -18.55, -13.985, 37.35, -23.55, -10.604, 28.35, -24.55, -13.221, 15.35, -22.55, -13.095, 1.35)
+field = PackedVector3Array(-18.55, -4.6817, 0.45, -16.55, -3.3503, 0, -14.481, -2.3676, 0, -12.412, -1.8322, 0, -10.344, -1.3368, 0, -8.275, -0.9187, 0, -6.206, -0.618, 0, -4.138, -0.3906, 0, -2.069, -0.2055, 0, 0, 0.0031, 0)
+
+[node name="Approach" type="Marker3D" parent="."]
+position = Vector3(2.43, 0.38, -1.54)
+
+[node name="Rails" parent="." instance=ExtResource("Fence")]
+script = ExtResource("Paint")
+
+[node name="Hinge" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.155, 0)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Wicket" parent="Hinge" instance=ExtResource("Leaf")]
+script = ExtResource("Paint")
+
+[node name="Latch" type="CollisionShape3D" parent="Hinge"]
+position = Vector3(1.25, 0.56, 0)
+shape = SubResource("Latch")
+
+[node name="Fence" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Boundary" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0

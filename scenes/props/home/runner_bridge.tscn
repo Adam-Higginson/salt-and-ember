@@ -1,13 +1,19 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_bridge.glb" id="Bridge"]
-[ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Paint"]
+[ext_resource type="Script" path="res://scripts/islands/worn_timber.gd" id="Paint"]
+
+[sub_resource type="BoxShape3D" id="Foot"]
+size = Vector3(0.68939, 0.15, 1.74)
 
 [sub_resource type="BoxShape3D" id="West"]
-size = Vector3(1.83976, 0.15, 1.74)
+size = Vector3(1.20992, 0.15, 1.74)
 
 [sub_resource type="BoxShape3D" id="Crown"]
-size = Vector3(2.04958, 0.15, 1.74)
+size = Vector3(1.03069, 0.15, 1.74)
+
+[sub_resource type="BoxShape3D" id="Middle"]
+size = Vector3(1.03617, 0.15, 1.74)
 
 [sub_resource type="BoxShape3D" id="East"]
 size = Vector3(1.80226, 0.15, 1.74)
@@ -22,21 +28,35 @@ height = 0.38
 [node name="RunnerBridge" type="Node3D"]
 editor_description = "Jo’s cottage to the runner beans. The deck follows the crown of the planks in one piece so feet can cross the worn gaps."
 
+[node name="BankClearance" type="Marker3D" parent="." groups=["stream_intake"]]
+editor_description = "Keep the seeded bank stones clear of the planks at the low end."
+position = Vector3(-2.2, -0.2, 0)
+
 [node name="Timber" parent="." instance=ExtResource("Bridge")]
 script = ExtResource("Paint")
 
 [node name="Deck" type="StaticBody3D" parent="." groups=["walkable"]]
 metadata/step_surface = "wood"
 
+[node name="Foot" type="CollisionShape3D" parent="Deck"]
+position = Vector3(-2.43801, -0.34833, 0)
+rotation = Vector3(0, 0, 0.44073)
+shape = SubResource("Foot")
+
 [node name="West" type="CollisionShape3D" parent="Deck"]
-position = Vector3(-1.86863, -0.29719, 0)
-rotation = Vector3(0, 0, 0.22010)
+position = Vector3(-1.57353, -0.12262, 0)
+rotation = Vector3(0, 0, 0.15348)
 shape = SubResource("West")
 
 [node name="Crown" type="CollisionShape3D" parent="Deck"]
-position = Vector3(0.01142, 0.05387, 0)
-rotation = Vector3(0, 0, 0.15280)
+position = Vector3(-0.49276, 0.01585, 0)
+rotation = Vector3(0, 0, 0.09670)
 shape = SubResource("Crown")
+
+[node name="Middle" type="CollisionShape3D" parent="Deck"]
+position = Vector3(0.51062, 0.13626, 0)
+rotation = Vector3(0, 0, 0.14204)
+shape = SubResource("Middle")
 
 [node name="East" type="CollisionShape3D" parent="Deck"]
 position = Vector3(1.89129, 0.28176, 0)
@@ -56,5 +76,5 @@ position = Vector3(2.48, 0.59, -0.8)
 shape = SubResource("Post")
 
 [node name="FarPost" type="CollisionShape3D" parent="Sides"]
-position = Vector3(-2.44, -0.16, -0.8)
+position = Vector3(-2.44, -0.08, -0.8)
 shape = SubResource("Post")

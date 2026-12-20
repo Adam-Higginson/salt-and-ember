@@ -20,6 +20,8 @@ func after_test() -> void:
 # The real island, ashore and ready to walk.
 func _go_ashore() -> void:
 	Game.dialogue.reset()
+	# Compare all routes when available. WoodGateTest covers the locked perimeter.
+	Game.dialogue.set_flag(&"home_wood_open")
 	Game.quests.start(&"home_errand")
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	root.title.enabled = true

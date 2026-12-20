@@ -5,7 +5,12 @@ const HOME: PackedScene = preload("res://scenes/prototype/intro/home_waters.tscn
 const Surface = preload("res://scripts/player/step_surface.gd")
 
 
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
 func test_the_cottage_and_runner_field_are_connected_in_both_directions() -> void:
+	Game.dialogue.set_flag(&"home_wood_open")
 	var home: HomeWaters = HOME.instantiate() as HomeWaters
 	home.title.enabled = true
 	auto_free(home)
@@ -17,6 +22,8 @@ func test_the_cottage_and_runner_field_are_connected_in_both_directions() -> voi
 	var approach: IslandPath = paths.get_node(^"ToRunnerBridge") as IslandPath
 	var field: IslandPath = paths.get_node(^"ToRunnerField") as IslandPath
 	var bridge: Node3D = home.get_node(^"Island/RunnerBridge") as Node3D
+	var stream: IslandStream = home.get_node(^"Island/Lines/Stream") as IslandStream
+	_check_clearance(bridge, stream)
 	var route: PackedVector3Array = approach.world_points()
 	var crossing: int = route.size()
 	route.append(bridge.global_position)
@@ -35,3 +42,20 @@ func test_the_cottage_and_runner_field_are_connected_in_both_directions() -> voi
 			if index == crossing:
 				assert_bool(player.is_on_floor()).is_true()
 				assert_str(String(Surface.at(player, player.global_position))).is_equal("wood")
+
+
+func _check_clearance(bridge: Node3D, stream: IslandStream) -> void:
+	var water: MeshInstance3D = stream.water.get_node(^"Water") as MeshInstance3D
+	var vertices: PackedVector3Array = water.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var samples: int = 0
+	for child: Node in bridge.get_node(^"Deck").get_children():
+		var ramp: CollisionShape3D = child as CollisionShape3D
+		var half: Vector3 = (ramp.shape as BoxShape3D).size * 0.5
+		var local: Transform3D = ramp.global_transform.affine_inverse() * water.global_transform
+		for vertex: Vector3 in vertices:
+			var at: Vector3 = local * vertex
+			if absf(at.x) <= half.x and absf(at.z) <= half.z:
+				samples += 1
+				assert_float(at.y).override_failure_message(
+						"Stream above the deck at %s" % water.to_global(vertex)).is_less(half.y)
+	assert_int(samples).is_greater(0)
