@@ -134,6 +134,50 @@ The planter is also in group `sight_occluders` and answers
 through, so the sightline check (`docs/sightline.md`) can name a tree as what hides
 the shrine. Crowns are estimated as ellipsoids, not exact.
 
+## A pressed-grass path and a cleared footprint (#643)
+
+Two nodes shape the near grass (`IslandGrass`) from the island scene. Add them
+anywhere under the island; the grass finds them by group (`grass_modifiers`) and grows
+again whenever one changes or moves.
+
+**`GrassPath`** (`scripts/terrain/grass_path.gd`): grass that remembers being walked.
+Not a built path or a ground texture.
+
+| Property | What it does | Default |
+|---|---|---|
+| `points` | the polyline, in the node's space (only x and z count) | none |
+| `width` | width of the pressed ribbon, metres (0.8 to 1.2 reads right) | `1.0` |
+| `edge_fade` | how far beyond the ribbon the grass takes to grow back to full, metres | `0.35` |
+| `ragged` | how far the edge wanders, metres, so it is never a clean line | `0.25` |
+| `height_factor` | height in the middle, share of usual | `0.48` |
+| `density_factor` | grass left in the middle, share of usual | `0.72` |
+| `tuft_chance` | chance a tuft is left tall | `0.04` |
+| `flowers` | flower multiplier (middle, edges) | `(0.3, 2.5)` |
+| `pale` | how pale and cool the blades go, 0 to 1 | `0.5` |
+
+Blades do not lean along the path: the grass shader has no lean to give.
+
+**`GrassClearing`** (`scripts/terrain/grass_clearing.gd`): a footprint with no grass,
+like the hideout deck. `half_extents` (a box, placed and turned like the node) or an
+`outline` polygon (x, z in the node's space), and `margin`, how far outside it the grass
+fades back.
+
+```
+[node name="ShrinePath" type="Node3D" parent="Island"]
+script = ExtResource("grass_path")
+points = PackedVector3Array(-20, 0, 40, -14, 0, 36, -9, 0, 38)
+width = 1.0
+
+[node name="DeckClearing" type="Node3D" parent="Island"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 52)
+script = ExtResource("grass_clearing")
+half_extents = Vector2(3.0, 2.2)
+```
+
+(`ExtResource` ids point at `res://scripts/terrain/grass_path.gd` and
+`grass_clearing.gd`.) Only the grass is changed: trees, flowers growing from the
+terrain's own map and the painted ground are not.
+
 ## Leaves fade near the follow camera (#635)
 
 Foliage has no collision, so in a dense wood the follow camera (6.5 m behind the
