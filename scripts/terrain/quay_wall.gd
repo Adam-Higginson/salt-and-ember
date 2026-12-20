@@ -97,8 +97,9 @@ func _mortar(width: float, top: float, bottom: float) -> void:
 	mesh.size = Vector3(width, top - bottom, 0.397)
 	core.mesh = mesh
 	core.position.y = (top + bottom) * 0.5
-	var lime: StandardMaterial3D = StandardMaterial3D.new()
-	lime.albedo_color = Color("716a65")
-	lime.roughness = 1.0
+	var lime: ShaderMaterial = ROCK.duplicate() as ShaderMaterial
+	lime.set_shader_parameter("side_color", Color("756e6c"))
+	lime.set_shader_parameter("sea_spray", true)
+	lime.set_shader_parameter("tile", 0.92)
 	core.material_override = lime
 	add_child(core)

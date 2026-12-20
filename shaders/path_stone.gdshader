@@ -83,6 +83,20 @@ void fragment() {
 		base *= mix(vec3(0.35, 0.51, 0.46), vec3(1.0),
 				smoothstep(0.05, 0.58, world_pos.y - grain * 0.55));
 	}
+	if (quay_paving || sea_spray) {
+		// Broad patches of damp run across joints. Keep the dry ridges
+		// where the low sun catches them, and mute the surrounding stone.
+		vec2 patch_uv = world_pos.xz * 0.13 + world_pos.y * vec2(0.02, 0.17);
+		float patch_tone = texture(rock_albedo, patch_uv).g;
+		float dry = smoothstep(0.21, 0.46, patch_tone * 0.8 + tone * 0.12);
+		vec3 slate = mix(vec3(0.32, 0.39, 0.46), vec3(0.81, 0.82, 0.85), dry);
+		base *= slate;
+		if (sea_spray) {
+			float wash = 1.0 - smoothstep(0.08, 1.22, world_pos.y - patch_tone);
+			base *= mix(vec3(1.0), vec3(0.43, 0.6, 0.56), wash);
+		}
+	}
+
 	ALBEDO = base;
 	// Worn smooth on top, rough on the sides.
 	ROUGHNESS = mix(0.95, 0.7, up);
