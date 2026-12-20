@@ -160,3 +160,52 @@ half_extents = Vector2(3.0, 2.2)
 (`ExtResource` ids point at `res://scripts/terrain/grass_path.gd` and
 `grass_clearing.gd`.) Only the grass is changed: trees, flowers growing from the
 terrain's own map and the painted ground are not.
+
+## Leaves fade near the follow camera (#635)
+
+Foliage has no collision, so in a dense wood the follow camera (6.5 m behind the
+player, 2.6 m up) can sit inside a crown. While a `FollowCamera` is the camera on
+screen, leaves thin out where they would hide the player:
+
+- inside a tube from the camera to the player (`fade_tube`, 1.8 m wide at its widest),
+- and everything within `fade_near` (3 m) of the camera.
+
+The fade is dithered and driven by distance, so it is smooth as the camera or the
+player moves, it fades back when clear, and it costs nothing per tree (the shader does
+it per pixel). It stops 2.5 m short of the player so the canopy over their head stays,
+and leaves lower than about a metre above the player's feet are left alone (grass, low
+bushes). **Trunks, branches, rocks and the ground never fade**: only leaf textures
+do, so they still hide things. Stand-in trees (no art, as in CI) are not faded.
+
+**You set up nothing.** Every tree from the island kit and every tree the tree planter
+plants uses the shared leaf materials, so they fade. `FollowCamera` has three
+settings: `fade_foliage` (on), `fade_tube` and `fade_near`. For a camera that is not a
+`FollowCamera`, call `FoliageFade.set_view(camera_pos, focus_pos, feet_y)` each frame
+and `FoliageFade.clear_view()` when done. A builder marking its own foliage uses the
+island leaf shader (`shaders/island_leaf.gdshader`, set `fades`) or includes
+`shaders/foliage_fade.gdshaderinc` in its own and calls `foliage_fade_drops(world_pos,
+FRAGCOORD.xy)` in `fragment()`, then registers the material with
+`FoliageFade.track(material)`.
+
+To see it: `scenes/atmosphere/demo_wood.tscn` has a `FollowCam` and a `Walker`. Run
+the capture tool on `FollowCam` with `--toggle FollowCam:fade_foliage` for a
+before/after sheet.
+
+Limits: the dither also thins leaves' shadows; the player's own `CameraRig` (the
+spring-arm camera) is not wired to it yet, only `FollowCamera`.
+
+## The follow camera keeps out of terrain and cliffs (#636)
+
+`FollowCamera` casts a small sphere from the player's focus to where it wants to be.
+If terrain, a cliff, a rock, a wall or a tree trunk is in the way it pulls in towards
+the player (quickly, so the inside of a wall is never on screen, never closer than
+`min_distance`, 1 m) and eases back out gently when clear. Leaves have no collision
+and don't count (that is the fade above). The player's own body, people and anything
+not on the solid layers (physics layer 1, the world, and layer 4, the island's solid
+pieces) are looked through.
+
+Settings on `FollowCamera`: `avoid_geometry` (on), `collision_mask`, `clearance`
+(0.2 m), `min_distance`, `pull_in_response`, `ease_out_response`. The player's own
+`CameraRig` has its own `SpringArm3D` and is unchanged: the two never run together.
+To make something block the camera, put it on layer 1 or 4; to let the camera see
+through it, put it on neither.

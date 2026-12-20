@@ -53,6 +53,11 @@ Nell's call in the opening ("Hey!") was generated with ElevenLabs
 (elevenlabs.io), eleven_v4, the Tammy library voice. Not CC0: it is kept
 out of the public repository and licensed through the ElevenLabs account.
 
+The shrine wood's soundscape (assets/third_party/elevenlabs/shrine_wood/: wind,
+insects, far birds, air, clearing tone, branch, twig, creak, owl, moth, leaf) was
+generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept
+out of the public repository and licensed through the ElevenLabs account.
+
 
 TERRAIN
 Terrain3D 1.1.0 by Cory Petkovsek, Roope Palmroos and contributors

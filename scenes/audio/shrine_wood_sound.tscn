@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/sound_bed/ambience_zone.gd" id="1_zone"]
+[ext_resource type="Script" path="res://scripts/sound_bed/zone_loop.gd" id="2_loop"]
+[ext_resource type="Script" path="res://scripts/sound_bed/bed_shot.gd" id="3_shot"]
+
+[node name="ShrineWoodSound" type="Node3D"]
+editor_description = "The shrine wood's soundscape (#630). Move and resize the two zones: Wood is the whole wood, Clearing the shrine clearing inside it. The recordings are ElevenLabs generations in assets/third_party/elevenlabs/shrine_wood/ (private art repo); any that is missing stays silent. See docs/soundscape.md."
+
+[node name="Wood" type="Node3D" parent="." groups=["ambience_zones"]]
+script = ExtResource("1_zone")
+extents = Vector3(22, 10, 26)
+blend = 8.0
+ducks = {"sea": 0.35, "wind": 0.45, "village": 0.2, "gulls": 0.2}
+muffles = {"sea": 1400.0, "village": 1800.0}
+reverb = "wood"
+
+[node name="WindInLeaves" type="AudioStreamPlayer" parent="Wood"]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_wind.mp3"
+max_db = -14.0
+follows_wind = true
+
+[node name="DuskInsects" type="AudioStreamPlayer" parent="Wood"]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_insects.mp3"
+max_db = -20.0
+
+[node name="FarBirds" type="AudioStreamPlayer" parent="Wood"]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_birds_far.mp3"
+max_db = -22.0
+
+[node name="WoodAir" type="AudioStreamPlayer" parent="Wood"]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_air.mp3"
+max_db = -26.0
+
+[node name="BranchSettles" type="Node" parent="Wood" node_paths=PackedStringArray("zone")]
+script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/shrine_wood/branch_settle.mp3", "res://assets/third_party/elevenlabs/shrine_wood/twig_snap.mp3", "res://assets/third_party/elevenlabs/shrine_wood/soft_creak.mp3"])
+min_gap = 14.0
+max_gap = 40.0
+volume_db = -16.0
+lift = 3.0
+zone = NodePath("..")
+ring = Vector2(5, 16)
+around_listener = true
+
+[node name="Owl" type="Node" parent="Wood" node_paths=PackedStringArray("zone")]
+script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/shrine_wood/owl.mp3"])
+min_gap = 40.0
+max_gap = 110.0
+volume_db = -18.0
+lift = 6.0
+zone = NodePath("..")
+ring = Vector2(10, 20)
+around_listener = true
+
+[node name="MothFlutter" type="Node" parent="Wood" node_paths=PackedStringArray("zone")]
+script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/shrine_wood/moth_flutter.mp3"])
+min_gap = 25.0
+max_gap = 70.0
+volume_db = -20.0
+lift = 1.2
+zone = NodePath("..")
+ring = Vector2(2, 6)
+around_listener = true
+
+[node name="Clearing" type="Node3D" parent="." groups=["ambience_zones"]]
+script = ExtResource("1_zone")
+shape = 1
+extents = Vector3(7, 8, 7)
+blend = 3.0
+silence = 0.92
+reverb = "clearing"
+priority = 1
+
+[node name="ClearingTone" type="AudioStreamPlayer" parent="Clearing"]
+script = ExtResource("2_loop")
+recording = "res://assets/third_party/elevenlabs/shrine_wood/clearing_tone.mp3"
+max_db = -24.0
+survives_silence = true
+
+[node name="LeafFall" type="Node" parent="Clearing" node_paths=PackedStringArray("zone")]
+script = ExtResource("3_shot")
+recordings = Array[String](["res://assets/third_party/elevenlabs/shrine_wood/leaf_fall.mp3"])
+min_gap = 45.0
+max_gap = 120.0
+volume_db = -24.0
+lift = 2.0
+zone = NodePath("..")
+ring = Vector2(1, 4)
+around_listener = true

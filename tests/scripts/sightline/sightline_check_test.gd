@@ -4,6 +4,7 @@ extends GameTestSuite
 ## and a viewpoint's expectation is what fails.
 
 const DEMO: String = "res://scenes/tools/sightline_demo.tscn"
+const NPC: String = "res://scenes/story/npc.tscn"
 
 
 ## Something that says the line is blocked, like [TreePlanter]'s crowns.
@@ -85,10 +86,37 @@ func test_a_person_standing_in_the_way_does_not_hide_the_target() -> void:
 	assert_str(_results(world)["AtTheSide"]["verdict"]).is_equal("visible")
 
 
+func test_an_islander_standing_in_the_way_does_not_hide_the_target() -> void:
+	var world: Node3D = _demo()
+	var islander: Node3D = (load(NPC) as PackedScene).instantiate() as Node3D
+	world.add_child(islander)
+	islander.global_position = Vector3(6.0, 0.0, 10.0)
+	await _settle(world)
+	assert_bool(islander is Crewmate).is_true()
+	assert_str(_results(world)["AtTheSide"]["verdict"]).is_equal("visible")
+
+
 func test_the_verdict_follows_the_targets_thresholds() -> void:
 	assert_str(SightlineCheck.verdict(0.0, 0.1, 0.5)).is_equal("hidden")
 	assert_str(SightlineCheck.verdict(0.3, 0.1, 0.5)).is_equal("partly")
 	assert_str(SightlineCheck.verdict(0.9, 0.1, 0.5)).is_equal("visible")
+
+
+func test_a_target_whose_own_collider_is_an_internal_child_does_not_hide_itself() -> void:
+	# An island piece (the shrine's stone) keeps its solid body as an internal
+	# child, which plain get_children() doesn't list.
+	var world: Node3D = _demo()
+	var stone: StaticBody3D = world.get_node("Stone") as StaticBody3D
+	var piece: Node3D = Node3D.new()
+	piece.name = "Piece"
+	world.add_child(piece)
+	world.remove_child(stone)
+	piece.add_child(stone, false, Node.INTERNAL_MODE_BACK)
+	(world.get_node("Shrine") as SightTarget).own_bodies = NodePath("../Piece")
+	await _settle(world)
+	var open: Dictionary = _results(world)["AtTheSide"]
+	assert_str(open["verdict"]).is_equal("visible")
+	assert_int(open["seen"]).is_equal(open["of"])
 
 
 func test_an_expectation_about_one_target_is_not_claimed_for_another() -> void:

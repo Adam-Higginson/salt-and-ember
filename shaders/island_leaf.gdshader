@@ -11,8 +11,12 @@
 //   own beat (a phase from where it stands); its leaves flutter. The sums are
 //   the same as IslandWind.offset() (scripts/terrain/island_wind.gd), which
 //   the tests check: change both together.
+// Its rim glow takes the sun's shadow (shaded_rim_light.gdshaderinc, #639), so
+// leaves deep in a wood or under a cliff don't glow sunset gold.
 shader_type spatial;
 render_mode cull_disabled;
+
+#include "res://shaders/shaded_rim_light.gdshaderinc"
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 // The texture is a flat colour mask: draw the olive instead of its colour.
@@ -53,8 +57,14 @@ global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform float wind_gust;
 
+// Leaves thin out when they are between the camera and the player (#635).
+// Bark and rock leave this off. See foliage_fade.gdshaderinc.
+uniform bool fades = false;
+#include "res://shaders/foliage_fade.gdshaderinc"
+
 varying float v_frac;
 varying float v_rand;
+varying vec3 v_world;
 
 // How far a point moves, in world space: IslandWind.offset().
 vec3 wind_offset(float frac, float height, float phase, float time, vec3 leaf) {
@@ -80,10 +90,18 @@ void vertex() {
 	vec3 moved = wind_offset(v_frac, height, v_rand * TAU, TIME, VERTEX);
 	// Into the plant's own frame (a windswept tree is stretched unevenly).
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * moved;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	vec4 t = texture(albedo_texture, UV);
+	// Which parts are leaves: all of a leaf or grass texture, the green of a
+	// bark-and-leaves one, none of bark.
+	if (fades && (flat_leaf || mono || (green_leaves && !drop_leaves
+			&& smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b)) > 0.5))
+			&& foliage_fade_drops(v_world, FRAGCOORD.xy)) {
+		discard;
+	}
 	if (cut) {
 		ALPHA = t.a;
 		ALPHA_SCISSOR_THRESHOLD = cutoff;
@@ -116,9 +134,10 @@ void fragment() {
 	// A lift so the foliage never sinks into the shaded terrain, and a warm
 	// glow where the sun grazes its edge.
 	EMISSION = colour * 0.04;
-	RIM = 0.2;
-	RIM_TINT = 0.4;
+	shaded_rim = 0.2;
+	shaded_rim_tint = 0.4;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
-	BACKLIGHT = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
+	shaded_specular = SPECULAR;
+	shaded_backlight = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
 }

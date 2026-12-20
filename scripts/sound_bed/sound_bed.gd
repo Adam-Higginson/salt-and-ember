@@ -11,6 +11,9 @@ extends Node3D
 ## The listener is the 3D camera (where the game's ears are) unless
 ## [member listener] says otherwise.
 
+## The group the bed is in, so zones' loops can ask for its wind.
+const GROUP: StringName = &"sound_bed"
+
 ## Something else to listen from, instead of the camera. Tests use it.
 @export var listener: Node3D
 ## The boat, whose hull the waves lap ([member BedLoop.at_boat]).
@@ -20,6 +23,10 @@ extends Node3D
 @export var follow_shared_wind: bool = true
 ## How hard the wind blows, 0 to 1. The wind layers follow it.
 @export_range(0.0, 1.0) var wind: float = 0.35
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 ## Where the listener is.
