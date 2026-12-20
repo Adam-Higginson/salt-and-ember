@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/art/fish_shop_model.gd" id="FishModel"]
+
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_net.tscn" id="Bag"]
 
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="Flowers"]
@@ -181,6 +183,12 @@ position = Vector3(27.75, 1.65, 16.15)
 rotation = Vector3(0, 2.54818, 0)
 scale = Vector3(0.78, 0.78, 0.78)
 
+[node name="Cottage" type="Node3D" parent="Fishmonger" node_paths=PackedStringArray("fallback")]
+script = ExtResource("FishModel")
+path = "res://assets/third_party/tripo/toms_cottage/toms_cottage.glb"
+keep_placement = true
+fallback = [NodePath("../../FishHouse"), NodePath("../Stall/Joinery/LeftFrame"), NodePath("../Stall/Joinery/RightFrame"), NodePath("../Stall/Joinery/Sides"), NodePath("../Stall/Counter/Base"), NodePath("../Stall/Canopy"), NodePath("../Stall/Crates"), NodePath("../Stall/Pink")]
+
 [node name="Bakehouse" parent="." instance=ExtResource("House")]
 position = Vector3(21, 1.95, 14.3)
 rotation = Vector3(0, 3.17650, 0)
@@ -289,16 +297,12 @@ position = Vector3(14.3, 1, 10.95)
 [node name="Shape" type="CollisionShape3D" parent="Post3"]
 shape = SubResource("Post3")
 
-[node name="Pots" parent="." instance=ExtResource("Flowers")]
-position = Vector3(31.8, 0, 14.03)
-rotation = Vector3(0, 2.54818, 0)
-
 [node name="Petals" parent="." instance=ExtResource("Flowers")]
 position = Vector3(19.3, 0, 11.65)
 rotation = Vector3(0, 3.14159, 0)
 
 [node name="FlowerBase" parent="." type="StaticBody3D"]
-position = Vector3(31.8, 0.35, 14.03)
+position = Vector3(28.42, 0.35, 11.01)
 rotation = Vector3(0, 2.54818, 0)
 
 [node name="Shape" type="CollisionShape3D" parent="FlowerBase"]

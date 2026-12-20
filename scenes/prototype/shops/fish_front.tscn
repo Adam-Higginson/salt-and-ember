@@ -72,7 +72,7 @@ rings = 8
 height = 1.0
 
 [sub_resource type="BoxShape3D" id="Panel"]
-size = Vector3(0.19, 2.36, 1.83)
+size = Vector3(0.71, 2.36, 2.34)
 
 [node name="FishShop" type="Node3D"]
 
@@ -86,137 +86,152 @@ material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
 [node name="Soffit" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(0, 2.32, -0.73)
-scale = Vector3(3.65, 0.1, 1.93)
+position = Vector3(0, 2.38, -0.84)
+scale = Vector3(3.65, 0.1, 1.74)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
 [node name="WestWall" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(-1.78, 1.18, -0.76)
-scale = Vector3(0.14, 2.36, 1.76)
+position = Vector3(-2.04, 1.18, -0.87)
+scale = Vector3(0.14, 2.48, 1.76)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestPost" type="MeshInstance3D" parent="Joinery"]
+[node name="LeftFrame" type="Node3D" parent="Joinery"]
+
+[node name="WestPost" type="MeshInstance3D" parent="Joinery/LeftFrame"]
 position = Vector3(-1.72, 1.18, 0.13)
 scale = Vector3(0.15, 2.36, 0.17)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="WestBrace" type="MeshInstance3D" parent="Joinery"]
+[node name="WestBrace" type="MeshInstance3D" parent="Joinery/LeftFrame"]
 position = Vector3(-1.72, 1.95, 0.45)
 rotation = Vector3(-0.6, 0, 0)
 scale = Vector3(0.1, 0.1, 0.82)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestCuff" type="MeshInstance3D" parent="Joinery"]
+[node name="WestCuff" type="MeshInstance3D" parent="Joinery/LeftFrame"]
 position = Vector3(-1.72, 1.63, 0.13)
 scale = Vector3(0.17, 0.075, 0.19)
 material_override = SubResource("iron")
 mesh = SubResource("Board")
 
-[node name="WestPlinth" type="MeshInstance3D" parent="Joinery"]
+[node name="WestPlinth" type="MeshInstance3D" parent="Joinery/LeftFrame"]
 position = Vector3(-1.72, 0.21, 0.13)
 scale = Vector3(0.22, 0.42, 0.24)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
 [node name="EastWall" type="MeshInstance3D" parent="Joinery"]
-position = Vector3(1.78, 1.18, -0.76)
-scale = Vector3(0.14, 2.36, 1.76)
+position = Vector3(2.04, 1.18, -0.87)
+scale = Vector3(0.14, 2.48, 1.76)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="EastPost" type="MeshInstance3D" parent="Joinery"]
+[node name="RightFrame" type="Node3D" parent="Joinery"]
+
+[node name="EastPost" type="MeshInstance3D" parent="Joinery/RightFrame"]
 position = Vector3(1.72, 1.18, 0.13)
 scale = Vector3(0.15, 2.36, 0.17)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="EastBrace" type="MeshInstance3D" parent="Joinery"]
+[node name="EastBrace" type="MeshInstance3D" parent="Joinery/RightFrame"]
 position = Vector3(1.72, 1.95, 0.45)
 rotation = Vector3(-0.6, 0, 0)
 scale = Vector3(0.1, 0.1, 0.82)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastCuff" type="MeshInstance3D" parent="Joinery"]
+[node name="EastCuff" type="MeshInstance3D" parent="Joinery/RightFrame"]
 position = Vector3(1.72, 1.63, 0.13)
 scale = Vector3(0.17, 0.075, 0.19)
 material_override = SubResource("iron")
 mesh = SubResource("Board")
 
-[node name="EastPlinth" type="MeshInstance3D" parent="Joinery"]
+[node name="EastPlinth" type="MeshInstance3D" parent="Joinery/RightFrame"]
 position = Vector3(1.72, 0.21, 0.13)
 scale = Vector3(0.22, 0.42, 0.24)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="Shelf0" type="MeshInstance3D" parent="Joinery"]
+[node name="Corner" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(1.33, 1.18, -1.02)
+rotation = Vector3(0, -0.888, 0)
+scale = Vector3(1.58, 2.38, 0.15)
+material_override = SubResource("walnut")
+mesh = SubResource("Board")
+
+[node name="Stock" type="Node3D" parent="Joinery"]
+position = Vector3(-0.4, 0, 0.1)
+scale = Vector3(0.75, 1, 1)
+
+[node name="Shelf0" type="MeshInstance3D" parent="Joinery/Stock"]
 position = Vector3(0, 0.77, -1.35)
 scale = Vector3(3.5, 0.065, 0.43)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Preserves00" parent="Joinery" instance=ExtResource("jar_row")]
+[node name="Preserves00" parent="Joinery/Stock" instance=ExtResource("jar_row")]
 position = Vector3(-1.14, 0.803, -1.35)
 scale = Vector3(0.96, 0.96, 0.96)
 
-[node name="Preserves01" parent="Joinery" instance=ExtResource("jar_row")]
+[node name="Preserves01" parent="Joinery/Stock" instance=ExtResource("jar_row")]
 position = Vector3(-0.02, 0.803, -1.35)
 scale = Vector3(1.08, 1.08, 1.08)
 
-[node name="Preserves02" parent="Joinery" instance=ExtResource("jar_row")]
+[node name="Preserves02" parent="Joinery/Stock" instance=ExtResource("jar_row")]
 position = Vector3(1.1, 0.803, -1.35)
 scale = Vector3(1.2, 1.2, 1.2)
 
-[node name="Shelf1" type="MeshInstance3D" parent="Joinery"]
+[node name="Shelf1" type="MeshInstance3D" parent="Joinery/Stock"]
 position = Vector3(0, 1.3, -1.35)
 scale = Vector3(3.5, 0.065, 0.43)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plates0" parent="Joinery" instance=ExtResource("plate_rail")]
+[node name="Plates0" parent="Joinery/Stock" instance=ExtResource("plate_rail")]
 position = Vector3(-1.14, 1.335, -1.32)
 scale = Vector3(0.9, 0.9, 0.9)
 
-[node name="Preserves11" parent="Joinery" instance=ExtResource("jar_row")]
+[node name="Preserves11" parent="Joinery/Stock" instance=ExtResource("jar_row")]
 position = Vector3(-0.02, 1.333, -1.35)
 rotation = Vector3(0, 3.14, 0)
 scale = Vector3(1.2, 1.2, 1.2)
 
-[node name="Plates2" parent="Joinery" instance=ExtResource("plate_rail")]
+[node name="Plates2" parent="Joinery/Stock" instance=ExtResource("plate_rail")]
 position = Vector3(1.1, 1.335, -1.32)
 scale = Vector3(0.9, 0.9, 0.9)
 
-[node name="Shelf2" type="MeshInstance3D" parent="Joinery"]
+[node name="Shelf2" type="MeshInstance3D" parent="Joinery/Stock"]
 position = Vector3(0, 1.83, -1.35)
 scale = Vector3(3.5, 0.065, 0.43)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Preserves20" parent="Joinery" instance=ExtResource("jar_row")]
+[node name="Preserves20" parent="Joinery/Stock" instance=ExtResource("jar_row")]
 position = Vector3(-1.14, 1.863, -1.35)
 scale = Vector3(1.2, 1.2, 1.2)
 
-[node name="Glass0" parent="Joinery" instance=ExtResource("green_bottle")]
+[node name="Glass0" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
 position = Vector3(-0.37, 1.863, -1.33)
 scale = Vector3(1.06, 1.06, 1.06)
 
-[node name="Glass1" parent="Joinery" instance=ExtResource("green_bottle")]
+[node name="Glass1" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
 position = Vector3(-0.165, 1.863, -1.33)
 scale = Vector3(1.18, 1.18, 1.18)
 
-[node name="Glass2" parent="Joinery" instance=ExtResource("green_bottle")]
+[node name="Glass2" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
 position = Vector3(0.04, 1.863, -1.33)
 scale = Vector3(1.06, 1.06, 1.06)
 
-[node name="Glass3" parent="Joinery" instance=ExtResource("green_bottle")]
+[node name="Glass3" parent="Joinery/Stock" instance=ExtResource("green_bottle")]
 position = Vector3(0.245, 1.863, -1.33)
 scale = Vector3(1.18, 1.18, 1.18)
 
-[node name="Preserves22" parent="Joinery" instance=ExtResource("jar_row")]
+[node name="Preserves22" parent="Joinery/Stock" instance=ExtResource("jar_row")]
 position = Vector3(1.1, 1.863, -1.35)
 scale = Vector3(1.08, 1.08, 1.08)
 
@@ -225,7 +240,7 @@ position = Vector3(-1.43, 1.64, -0.61)
 scale = Vector3(1.06, 1.06, 1.06)
 
 [node name="Herbs2" parent="Joinery" instance=ExtResource("garlic_braid")]
-position = Vector3(1.43, 1.64, -0.61)
+position = Vector3(1.29, 1.64, -0.48)
 scale = Vector3(1.06, 1.06, 1.06)
 
 [node name="Duckboard" type="MeshInstance3D" parent="Joinery"]
@@ -234,81 +249,83 @@ scale = Vector3(3.46, 0.22, 1.15)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestLath0" type="MeshInstance3D" parent="Joinery"]
+[node name="Sides" type="Node3D" parent="Joinery"]
+
+[node name="WestLath0" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -1.48)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestLath1" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath1" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -1.3)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestLath2" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath2" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -1.12)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestLath3" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath3" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -0.94)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestLath4" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath4" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -0.76)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestLath5" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath5" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -0.58)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestLath6" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath6" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -0.4)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestLath7" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath7" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -0.22)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestLath8" type="MeshInstance3D" parent="Joinery"]
+[node name="WestLath8" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.86, 1.15, -0.04)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="WestBracket0" type="MeshInstance3D" parent="Joinery"]
+[node name="WestBracket0" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.98, 0.83, -1.25)
 rotation = Vector3(0, 0, -0.69)
 scale = Vector3(0.36, 0.075, 0.075)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestBracket2" type="MeshInstance3D" parent="Joinery"]
+[node name="WestBracket2" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-1.98, 0.83, -0.35)
 rotation = Vector3(0, 0, -0.69)
 scale = Vector3(0.36, 0.075, 0.075)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="WestBox" type="MeshInstance3D" parent="Joinery"]
+[node name="WestBox" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(-2.015, 1.05, -0.8)
 scale = Vector3(0.32, 0.21, 1.42)
 material_override = SubResource("blue")
 mesh = SubResource("Board")
 
-[node name="WestBloom0" parent="Joinery" instance=ExtResource("flowers")]
+[node name="WestBloom0" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(-2.06, 1.15, -1.33)
 scale = Vector3(1, 1, 1)
 kind = 1
@@ -318,7 +335,7 @@ height = 0.39
 follow_ground = false
 seed_value = 1
 
-[node name="WestBloom1" parent="Joinery" instance=ExtResource("flowers")]
+[node name="WestBloom1" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(-2.06, 1.15, -0.99)
 scale = Vector3(1, 1, 1)
 kind = 2
@@ -328,7 +345,7 @@ height = 0.26
 follow_ground = false
 seed_value = 2
 
-[node name="WestBloom2" parent="Joinery" instance=ExtResource("flowers")]
+[node name="WestBloom2" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(-2.06, 1.15, -0.65)
 scale = Vector3(1, 1, 1)
 kind = 0
@@ -338,7 +355,7 @@ height = 0.47
 follow_ground = false
 seed_value = 3
 
-[node name="WestBloom3" parent="Joinery" instance=ExtResource("flowers")]
+[node name="WestBloom3" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(-2.06, 1.15, -0.31)
 scale = Vector3(1, 1, 1)
 kind = 1
@@ -348,81 +365,81 @@ height = 0.34
 follow_ground = false
 seed_value = 4
 
-[node name="EastLath0" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath0" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -1.48)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="EastLath1" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath1" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -1.3)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastLath2" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath2" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -1.12)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="EastLath3" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath3" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -0.94)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastLath4" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath4" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -0.76)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="EastLath5" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath5" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -0.58)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastLath6" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath6" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -0.4)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="EastLath7" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath7" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -0.22)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastLath8" type="MeshInstance3D" parent="Joinery"]
+[node name="EastLath8" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.86, 1.15, -0.04)
 scale = Vector3(0.056, 2.3, 0.17)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="EastBracket0" type="MeshInstance3D" parent="Joinery"]
+[node name="EastBracket0" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.98, 0.83, -1.25)
 rotation = Vector3(0, 0, 0.69)
 scale = Vector3(0.36, 0.075, 0.075)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastBracket2" type="MeshInstance3D" parent="Joinery"]
+[node name="EastBracket2" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(1.98, 0.83, -0.35)
 rotation = Vector3(0, 0, 0.69)
 scale = Vector3(0.36, 0.075, 0.075)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="EastBox" type="MeshInstance3D" parent="Joinery"]
+[node name="EastBox" type="MeshInstance3D" parent="Joinery/Sides"]
 position = Vector3(2.015, 1.05, -0.8)
 scale = Vector3(0.32, 0.21, 1.42)
 material_override = SubResource("blue")
 mesh = SubResource("Board")
 
-[node name="EastBloom0" parent="Joinery" instance=ExtResource("flowers")]
+[node name="EastBloom0" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(2.06, 1.15, -1.33)
 scale = Vector3(1, 1, 1)
 kind = 1
@@ -432,7 +449,7 @@ height = 0.39
 follow_ground = false
 seed_value = 1
 
-[node name="EastBloom1" parent="Joinery" instance=ExtResource("flowers")]
+[node name="EastBloom1" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(2.06, 1.15, -0.99)
 scale = Vector3(1, 1, 1)
 kind = 2
@@ -442,7 +459,7 @@ height = 0.26
 follow_ground = false
 seed_value = 2
 
-[node name="EastBloom2" parent="Joinery" instance=ExtResource("flowers")]
+[node name="EastBloom2" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(2.06, 1.15, -0.65)
 scale = Vector3(1, 1, 1)
 kind = 0
@@ -452,7 +469,7 @@ height = 0.47
 follow_ground = false
 seed_value = 3
 
-[node name="EastBloom3" parent="Joinery" instance=ExtResource("flowers")]
+[node name="EastBloom3" parent="Joinery/Sides" instance=ExtResource("flowers")]
 position = Vector3(2.06, 1.15, -0.31)
 scale = Vector3(1, 1, 1)
 kind = 1
@@ -465,127 +482,129 @@ seed_value = 4
 [node name="Counter" type="Node3D" parent="."]
 position = Vector3(0, 0, 0)
 
-[node name="Cabinet" type="MeshInstance3D" parent="Counter"]
+[node name="Base" type="Node3D" parent="Counter"]
+
+[node name="Cabinet" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0, 0.41, 0.04)
 scale = Vector3(3.38, 0.82, 0.75)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="Plank0" type="MeshInstance3D" parent="Counter"]
+[node name="Plank0" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-1.568, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plank1" type="MeshInstance3D" parent="Counter"]
+[node name="Plank1" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-1.372, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank2" type="MeshInstance3D" parent="Counter"]
+[node name="Plank2" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-1.176, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank3" type="MeshInstance3D" parent="Counter"]
+[node name="Plank3" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-0.98, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plank4" type="MeshInstance3D" parent="Counter"]
+[node name="Plank4" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-0.784, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank5" type="MeshInstance3D" parent="Counter"]
+[node name="Plank5" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-0.588, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank6" type="MeshInstance3D" parent="Counter"]
+[node name="Plank6" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-0.392, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plank7" type="MeshInstance3D" parent="Counter"]
+[node name="Plank7" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(-0.196, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank8" type="MeshInstance3D" parent="Counter"]
+[node name="Plank8" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank9" type="MeshInstance3D" parent="Counter"]
+[node name="Plank9" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0.196, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plank10" type="MeshInstance3D" parent="Counter"]
+[node name="Plank10" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0.392, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank11" type="MeshInstance3D" parent="Counter"]
+[node name="Plank11" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0.588, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank12" type="MeshInstance3D" parent="Counter"]
+[node name="Plank12" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0.784, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plank13" type="MeshInstance3D" parent="Counter"]
+[node name="Plank13" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0.98, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank14" type="MeshInstance3D" parent="Counter"]
+[node name="Plank14" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(1.176, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Plank15" type="MeshInstance3D" parent="Counter"]
+[node name="Plank15" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(1.372, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("oak")
 mesh = SubResource("Board")
 
-[node name="Plank16" type="MeshInstance3D" parent="Counter"]
+[node name="Plank16" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(1.568, 0.42, 0.425)
 scale = Vector3(0.188, 0.78, 0.04)
 material_override = SubResource("slats")
 mesh = SubResource("Board")
 
-[node name="Rail0" type="MeshInstance3D" parent="Counter"]
+[node name="Rail0" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0, 0.1, 0.46)
 scale = Vector3(3.42, 0.09, 0.085)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="Rail1" type="MeshInstance3D" parent="Counter"]
+[node name="Rail1" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0, 0.75, 0.46)
 scale = Vector3(3.42, 0.09, 0.085)
 material_override = SubResource("walnut")
 mesh = SubResource("Board")
 
-[node name="Top" type="MeshInstance3D" parent="Counter"]
+[node name="Top" type="MeshInstance3D" parent="Counter/Base"]
 position = Vector3(0, 0.85, 0.06)
 scale = Vector3(3.52, 0.085, 0.99)
 material_override = SubResource("oak")
@@ -1058,19 +1077,21 @@ light_color = Color(1, 0.67, 0.32, 1)
 light_energy = 0.93
 omni_range = 2.55
 
-[node name="Coil" parent="." instance=ExtResource("rope_coil")]
+[node name="Crates" type="Node3D" parent="."]
+
+[node name="Coil" parent="Crates" instance=ExtResource("rope_coil")]
 position = Vector3(1.91, 0, 0.42)
 scale = Vector3(0.85, 0.85, 0.85)
 
-[node name="Vegetables" parent="." instance=ExtResource("veg_crate")]
+[node name="Vegetables" parent="Crates" instance=ExtResource("veg_crate")]
 position = Vector3(2.22, 0, -0.85)
 rotation = Vector3(0, -0.26, 0)
 scale = Vector3(0.87, 0.87, 0.87)
 
 [node name="Asters" parent="." instance=ExtResource("blooms")]
-position = Vector3(2.45, 0, -0.08)
+position = Vector3(2.31, 0, 0.6)
 rotation = Vector3(0, -0.45, 0)
-scale = Vector3(1.22, 1.22, 1.22)
+scale = Vector3(1.2, 1.2, 1.2)
 
 [node name="Pink" parent="." instance=ExtResource("blooms")]
 position = Vector3(-2.05, 0, -0.73)
@@ -1080,9 +1101,9 @@ scale = Vector3(0.92, 0.92, 0.92)
 position = Vector3(0, 0, 0)
 
 [node name="Panel0" type="CollisionShape3D" parent="Walls"]
-position = Vector3(-1.78, 1.18, -0.76)
+position = Vector3(-2.04, 1.18, -0.87)
 shape = SubResource("Panel")
 
 [node name="Panel2" type="CollisionShape3D" parent="Walls"]
-position = Vector3(1.78, 1.18, -0.76)
+position = Vector3(2.04, 1.18, -0.87)
 shape = SubResource("Panel")
