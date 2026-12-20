@@ -1779,3 +1779,9 @@ editor_description = "The islander furthest up the village shot, at the top of t
 transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074, 26.43, 9.81, 33.25)
 
 [editable path="Rowboat"]
+
+[editable path="NellsDoorway"]
+
+[editable path="NellsCottage"]
+
+[editable path="NellsCottage/KitchenDoorway"]

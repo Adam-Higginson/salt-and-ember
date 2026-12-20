@@ -7,6 +7,7 @@
 # are in the kitchen; after that the story has them elsewhere, so going in
 # leaves them be. Scene 2 isn't staged yet: nobody speaks here. They stay
 # where they are put until a cutscene sends them home.
+~ start
 @fade out 0.4
 @show nells_cottage
 @place player kitchen_player
