@@ -67,9 +67,13 @@ In `character.tres`, group **Outline**:
 
 In `character.tres`, group **Rim**:
 
-- **Rim Strength** (0 turns it off; default 0.2).
+- **Rim Strength** (0 turns it off; default 0.3).
 - **Rim Width** (0 to 1): how far in from the silhouette it reaches.
-- **Rim Color**: warm cream by default. It only appears on the side the light reaches.
+- **Rim Color**: warm cream by default. It only appears where the surface itself faces the light.
+
+The rim brightens the character's own colour; it doesn't lay cream over it. Laid on top, it showed as a pale band down dark clothes wherever a broad panel turned side-on (#682). The thin bright line along the very edge of a character is a different thing: the painted filter's **Character Rim**, on `PaintedLook`.
+
+The small hard highlight (group **Highlight**) is faded on characters shaded as a smooth column (the whole-body Meshy characters). On a column it ran the whole height of the body as a light streak.
 
 ### Light intensity
 
