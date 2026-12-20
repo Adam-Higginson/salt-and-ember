@@ -86,7 +86,7 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 | Key | What it does (debug builds only) |
 |---|---|
 | F6 | Run the open scene. With a beat on its `StartAtBeat` node, it starts there |
-| F1 | Overlay: scene, where you are, what's playing, flags, quests and a log |
+| F1 | Overlay: scene, where you are, what's playing, flags, quests and a log. Press again for the performance page (frame times, a stutter graph, drawing, memory), and a third time to hide it |
 | F3 | Moment picker, by chapter: press a moment's key (1 to 9, then A to Z), use arrows and Enter, or click |
 | F4 or ` | Console. Type `help` |
 | F7 | Restart: the last moment you started, from clean |
@@ -564,6 +564,23 @@ If one is missing, say so on the PR.
 
 ## Landscape
 
+**Watch the Starback.** Open `scenes/prototype/intro/home_waters.tscn` and
+expand **Starback**. Each marker is the centre of a crossing. Move it over deep
+water, with a clear stretch on both sides. Rotate it around Y to change course.
+The whale swims towards the marker's blue +Z arrow. Keep its height just below
+sea level. Hide a marker to exclude it from automatic sightings.
+
+On **Starback**, **First Delay** counts seconds of free exploration before the
+first opportunity. **Interval** is the minimum wait after a passage, with up to
+half as much extra at random. **Distance** is the maximum range in metres from
+the player to a crossing. The centre must be in view with a clear sightline.
+
+1. Choose a marker in **Preview Route**. Start a game and reach free exploration.
+2. Face the route. For **Jetty**, stand near the end of the pier facing the sea.
+3. In Godot's Scene dock click **Remote**, find **Starback** under **HomeWaters**
+   and tick **Preview Now** once. Return to the game. Watch for the breath, roll,
+   tail and fading wake. The checkbox resets itself. You retain control throughout.
+
 Scene: `scenes/props/home/home_island.tscn`.
 
 **Put a building on the local map (#563)**
@@ -993,6 +1010,11 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 
 ## Known limits (4 December 2026)
 
+- **Starback** requires the private art pack. Preview bypasses range and the wait,
+  but works only while freely exploring and outside an existing sighting. It does
+  not turn the camera. Moving a marker does not check the whole path for rocks.
+
+
 - **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own `voyage.save`, as a build does. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to `voyage.save.preview`, a copy made just then. Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration.
 
@@ -1065,6 +1087,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - With Godot's own keys, F8 closes the game, and F7 pauses it if the editor has the keyboard: move them (see "Free up F7 and F8").
 - Replay starts the script's section again, but a clip that is still playing carries on from where it was, and a section that begins by checking a flag may now take the other branch. Press F7 to see a beat from the start.
 - The F1 overlay's log covers its list of flags once more than a few are set.
+- **The F1 performance page** (#688) shows Godot's own numbers four times a second, and the page itself costs a little, so they are close, not exact. A run from the editor is slower than a built game. The GPU time reads 0 for its first moment on the page, and video memory says n/a with no screen.
 - **The sightline check** looks along lines, so it can't see leaves that have no collider unless something (the tree planter) reports them as a stand-in, and then only as a rough shape. The pictures from each viewpoint are the proof.
 - **Pressed-grass path and cleared footprint** (#643): add a `GrassPath` (a polyline) or `GrassClearing` (a box or polygon) node under the island and the near grass reshapes itself; the grass is drawn only in the game, so you see the effect when you play, and blades do not lean along the path. Properties and an example are in `docs/atmosphere.md`.
 - **Atmosphere tools** (haze, fireflies, tree planter): the editor draws what they make but never saves it (you keep their settings). The haze is a shader box, not volumetric fog; it hides behind trees and ground but is not lit by lights. The planter's trees are drawn in batches, so you pick the planter, not one tree; its sight-line crowns are estimates. Ground-following ones re-sample when you move them. The fireflies' blink and risers animate in the editor viewport too; **Thicken** gathers towards the swarm's own +X, so turn the node to face the clearing. The canopy shade is a decal over the whole wood's box, so it can tint the flat tops of things as well as the ground, and the near grass only reads it where the grass grows (the meadow, not the painted ground). The understory planter only sees paths, clearings and shade when it builds: call `rebuild()` (or change a property) after moving them. Its pieces take the shade's word as it was then, and a solid piece is a simple box, not the model's shape. Near Fade needs a running camera, so the editor viewport shows the fireflies unfaded.

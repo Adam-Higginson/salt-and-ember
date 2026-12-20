@@ -29,6 +29,13 @@ narrator: You got the *Frying Pan*!
 narrator: Washed up with the tide, and only a little dented. It cooks on the *hob*, and raised, it fends off a blow.
 lantern: Now we're ready for anything. Adventure, and supplies!
 
+~ old_woodland_key
+@open
+@hold_up
+set has_old_woodland_key
+narrator: You got the *Old Woodland Key*!
+narrator: A little brass leaf, worn smooth. It fits the gate beyond the beans.
+
 ~ voyage_journal
 @open
 @hold_up

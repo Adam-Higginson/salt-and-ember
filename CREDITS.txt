@@ -81,3 +81,7 @@ Gull calls from "Solo Seagull Sound Effects" and wave recordings from "Beach Oce
 
 CC0 doesn't ask for credit, but these people made the game look and sound
 the way it does. Thank you.
+
+The gate latch, hinge and runner bridge brook (assets/third_party/elevenlabs/wood_gate/)
+were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v2.
+Kept in the private art library under the ElevenLabs terms.

@@ -505,6 +505,30 @@ func _hub() -> StubHub:
 	return hub
 
 
+func test_f1_steps_through_story_performance_and_hidden() -> void:
+	var hub: StubHub = _hub()
+	assert_int(hub.page).is_equal(DebugHub.Page.HIDDEN)
+
+	hub._input(_key(KEY_F1))
+	assert_int(hub.page).is_equal(DebugHub.Page.STORY)
+	hub._input(_key(KEY_F1))
+	assert_int(hub.page).is_equal(DebugHub.Page.PERFORMANCE)
+	assert_str(hub._performance_bbcode()).contains("fps")
+	hub._input(_key(KEY_F1))
+	assert_int(hub.page).is_equal(DebugHub.Page.HIDDEN)
+
+
+func test_frames_are_kept_while_the_overlay_is_hidden() -> void:
+	var hub: StubHub = _hub()
+	assert_int(hub.page).is_equal(DebugHub.Page.HIDDEN)
+
+	await await_idle_frame()
+	await await_idle_frame()
+	await await_idle_frame()
+
+	assert_int(hub.frames.size()).is_greater(0)
+
+
 func test_the_picker_keys_go_past_nine() -> void:
 	assert_int(DebugHub.picker_index(KEY_1)).is_equal(0)
 	assert_int(DebugHub.picker_index(KEY_9)).is_equal(8)

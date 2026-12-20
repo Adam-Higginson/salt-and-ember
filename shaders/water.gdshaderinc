@@ -340,6 +340,10 @@ float pressure_front(vec2 p) {
 	return length(vec2(max(p.x + 23.0, 0.0), p.y)) - 13.0 + max(-p.x - 23.0, 0.0) * 0.24;
 }
 
+#ifdef CLEAR_WATER
+#include "res://shaders/starback.gdshaderinc"
+#endif
+
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 still = world.xz;
@@ -380,6 +384,11 @@ void vertex() {
 		float ridge = 1.0 - smoothstep(0.0, 4.5, abs(front));
 		moved.y += undertow.z * (ridge * 0.7 - 0.14 * (1.0 - smoothstep(-7.0, 0.0, front)));
 	}
+#ifdef CLEAR_WATER
+	if (starback_time >= 0.0) {
+		moved.y += starback_lift(world.xz, starback_time);
+	}
+#endif
 	VERTEX += moved;
 	v_world = world + moved;
 	v_normal = normalize(cross(tangent, binormal));
@@ -633,6 +642,11 @@ void fragment() {
 	float twinkle = smoothstep(0.7, 0.78, specks) * (0.6 + 0.4 * sin(TIME * 3.0 + specks * 40.0));
 	float glints = twinkle * stirred * foam;
 
+#ifdef CLEAR_WATER
+	if (starback_time >= 0.0 && distance(v_world.xz, starback_route.xy) < 30.0) {
+		foam = max(foam, starback_foam(v_world.xz, starback_time, specks));
+	}
+#endif
 	ALBEDO = mix(water, foam_color.rgb, foam);
 	// A night sea has almost no light on it, so crests and foam glow a
 	// little on their own, the way painted night seas do; otherwise the swell

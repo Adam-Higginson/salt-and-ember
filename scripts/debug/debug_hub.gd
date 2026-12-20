@@ -4,7 +4,9 @@ extends CanvasLayer
 ## (running from the editor) it gives you:
 ##
 ##   F1               the overlay: scene, player, what's playing, the flags
-##                    (changed ones glow) and the event log
+##                    (changed ones glow) and the event log; again for the
+##                    performance page (frame times, rendering, memory, see
+##                    [FrameSampler]); a third time to hide it
 ##   F3               the moment picker, by chapter: press a moment's key (1 to
 ##                    9, then A to Z), or use the arrows and Enter
 ##   F4 or `          the console (see [DebugCommands]); Enter runs a line,
@@ -28,6 +30,9 @@ extends CanvasLayer
 ## The game is paused while the console or the picker is open, so typing
 ## doesn't walk the player about.
 
+## What the overlay shows: F1 steps through them in this order.
+enum Page { HIDDEN, STORY, PERFORMANCE }
+
 ## How long a flag glows after it changes, in seconds.
 const GLOW_SECONDS: float = 3.0
 ## How long the log stays up after a console line when the overlay is off.
@@ -40,6 +45,8 @@ const LOG_LINES: int = 12
 const PICKER_HEIGHT: float = 200.0
 ## How often the overlay's text is rebuilt, in seconds.
 const REFRESH_SECONDS: float = 0.25
+## How many frames the performance page's graph and average cover.
+const GRAPH_FRAMES: int = 120
 ## The files an author saves as text, which a restart in a linked run reads
 ## again. Imported art and scripts stay as they were: art needs an import, and
 ## Godot can't swap a script under a running game.
@@ -84,6 +91,11 @@ var stale_files: Array[String] = []
 var scene_changed: bool = true
 ## When this game began: what has changed on disk since is read again.
 var began: int = int(Time.get_unix_time_from_system() - Time.get_ticks_msec() / 1000.0)
+## What the overlay is showing.
+var page: Page = Page.HIDDEN
+## The recent frame times, kept whichever page is showing so the performance
+## page opens with them already there.
+var frames: FrameSampler = FrameSampler.new()
 
 # Why the seed asked for on the command line can't be used, or nothing.
 var _seed_problem: String = ""
@@ -96,6 +108,8 @@ var _was_paused: bool = false
 var _saved_mouse: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _overlay: PanelContainer = null
 var _overlay_text: RichTextLabel = null
+var _graph: FrameGraph = null
+var _last_frame_usec: int = 0
 var _log_panel: PanelContainer = null
 var _log_text: RichTextLabel = null
 var _picker: PanelContainer = null
@@ -150,18 +164,33 @@ func _ready() -> void:
 	Game.quests.finished.connect(_on_quest_finished)
 	Game.quests.action_ran.connect(_on_quest_action_ran)
 	log.added.connect(_on_log_added)
-	log.add("debug", "F1 overlay, F3 moments, F4 console, F7 restart, F8 replay")
+	log.add("debug", "F1 overlay (again: performance), F3 moments, F4 console, F7 restart, F8 replay")
 
 
 func _process(delta: float) -> void:
+	_record_frame()
 	_refresh_in -= delta
 	if _refresh_in > 0.0:
 		return
 	_refresh_in = REFRESH_SECONDS
 	var now: float = Time.get_ticks_msec() / 1000.0
-	_log_panel.visible = _overlay.visible or now < _log_until
-	if _overlay.visible:
+	_log_panel.visible = page == Page.STORY or now < _log_until
+	if page == Page.STORY:
 		_overlay_text.text = _overlay_bbcode(now)
+	elif page == Page.PERFORMANCE:
+		_overlay_text.text = _performance_bbcode()
+		_graph.show_frames(frames.recent(GRAPH_FRAMES))
+
+
+## Steps the overlay on to its next page: story, performance, hidden.
+func next_page() -> void:
+	page = ((page + 1) % Page.size()) as Page
+	_overlay.visible = page != Page.HIDDEN
+	_graph.visible = page == Page.PERFORMANCE
+	# The GPU's time is only measured while the page shows it: measuring costs.
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(),
+			page == Page.PERFORMANCE)
+	_refresh_in = 0.0
 
 
 func _input(event: InputEvent) -> void:
@@ -170,7 +199,7 @@ func _input(event: InputEvent) -> void:
 		return
 	# F7 and F8 with Shift or Ctrl are Godot's own once its keys are moved.
 	if key.keycode == KEY_F1:
-		_overlay.visible = not _overlay.visible
+		next_page()
 	elif key.keycode == KEY_F3:
 		_toggle_picker()
 	elif key.keycode == KEY_F4 or key.physical_keycode == KEY_QUOTELEFT:
@@ -560,6 +589,63 @@ func _vec(point: Vector3) -> String:
 	return "(%.1f, %.1f, %.1f)" % [point.x, point.y, point.z]
 
 
+# Real time between frames, so neither time scale nor a pause hides a slow one.
+func _record_frame() -> void:
+	var now_usec: int = Time.get_ticks_usec()
+	if _last_frame_usec > 0:
+		frames.record((now_usec - _last_frame_usec) / 1000.0, now_usec / 1000000.0)
+	_last_frame_usec = now_usec
+
+
+func _performance_bbcode() -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	var average: float = frames.average_ms(GRAPH_FRAMES)
+	lines.append("[b]performance[/b]  %d fps  %.1f ms a frame" % [
+			Engine.get_frames_per_second(), average])
+	var hitches: int = frames.hitches()
+	var stutter: String = "worst %.1f ms, %d over %.0f ms, in the last %d s" % [
+			frames.worst_ms(), hitches, FrameSampler.HITCH_MS, FrameSampler.WINDOW_SECONDS]
+	lines.append("[color=#ff7a66]%s[/color]" % stutter if hitches > 0 else stutter)
+	lines.append("process %.1f ms  physics %.1f ms" % [
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
+	var viewport: RID = get_viewport().get_viewport_rid()
+	lines.append("drawing: cpu %.1f ms  gpu %.1f ms" % [
+			RenderingServer.viewport_get_measured_render_time_cpu(viewport),
+			RenderingServer.viewport_get_measured_render_time_gpu(viewport)])
+	lines.append("draw calls %d  objects %d  triangles %s" % [
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+			_count(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))])
+	lines.append("video memory %s  game memory %s" % [
+			_megabytes(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
+			_megabytes(Performance.get_monitor(Performance.MEMORY_STATIC))])
+	lines.append("nodes %d  orphans %d  awake physics bodies %d" % [
+			Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+			Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+			Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)])
+	var adapter: String = RenderingServer.get_video_adapter_name()
+	# The window, not the viewport: the game draws to a small canvas stretched up.
+	var window: Vector2i = get_window().size
+	lines.append("%s, %s, window %dx%d, 3D at %d%%" % [
+			adapter if not adapter.is_empty() else "no graphics card",
+			RenderingServer.get_current_rendering_method(), window.x, window.y,
+			roundi(get_viewport().scaling_3d_scale * 100.0)])
+	return "\n".join(lines)
+
+
+static func _megabytes(bytes: float) -> String:
+	return "%d MB" % roundi(bytes / 1048576.0) if bytes > 0.0 else "n/a"
+
+
+static func _count(amount: float) -> String:
+	if amount >= 1000000.0:
+		return "%.2f M" % (amount / 1000000.0)
+	if amount >= 1000.0:
+		return "%.1f k" % (amount / 1000.0)
+	return "%d" % amount
+
+
 func _toggle_picker() -> void:
 	if _picker.visible:
 		_close_windows()
@@ -682,7 +768,14 @@ func _close_windows() -> void:
 func _build_screen() -> void:
 	_overlay = _panel(Vector2(0.0, 0.0), Vector2(12, 12), true)
 	_overlay_text = _rich(Vector2(300, 0))
-	_overlay.add_child(_overlay_text)
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(_overlay_text)
+	_graph = FrameGraph.new()
+	_graph.capacity = GRAPH_FRAMES
+	_graph.visible = false
+	stack.add_child(_graph)
+	_overlay.add_child(stack)
 	_overlay.visible = false
 	_log_panel = _panel(Vector2(0.0, 1.0), Vector2(12, -64), true)
 	_log_text = _rich(Vector2(380, 0))
