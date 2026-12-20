@@ -1,10 +1,10 @@
 ---
 name: seeing-the-game
-description: "How to take screenshots and before/after comparison sheets (tools/capture/) and how to play-check the running game through the godot-ai editor connection. Use when you need to look at a scene, compare a look against a painting, or test a visual or gameplay change in the editor. To change something a player sees and look at the result, use live-authoring instead: these two relaunch Godot, which it doesn't."
+description: "How to take screenshots and before/after comparison sheets (tools/capture/), how to play-check the running game through the godot-ai editor connection, and how to read the F1 performance page. Use when you need to look at a scene, compare a look against a painting, test a visual or gameplay change in the editor, or measure how fast a scene runs (frame times, draw calls, memory). To change something a player sees and look at the result, use live-authoring instead: these two relaunch Godot, which it doesn't."
 ---
 
-## Seeing the game (screenshots with `tools/capture/`, play-checks with godot-ai)
-Two tools, for two jobs. Use the capture tool for pictures and comparison sheets, and godot-ai when you need to play.
+## Seeing the game (screenshots with `tools/capture/`, play-checks with godot-ai, the F1 performance page)
+Two tools, for two jobs. Use the capture tool for pictures and comparison sheets, and godot-ai when you need to play. The F1 performance page, below, measures how fast a scene runs.
 
 **First ask whether you need either.** If you are changing something a player sees and want to look at the change, the `live-authoring` skill (`.claude/skills/live-authoring/SKILL.md`) is the default: one running game, pictures in milliseconds, no relaunch. Come here when you need what it cannot give you — a scene nobody is playing, a labelled before/after sheet, a reference comparison, or real play with input and feel.
 
@@ -18,6 +18,13 @@ A script that loads any scene with rendering on, parks a camera at each named vi
 - **Before and after in one run:** `--toggle <node>:<property>` (a true/false property such as `visible`; repeatable) shoots every view with it off, then on. `--sheet` then builds one labelled sheet: a row per view, columns for an optional `--reference`, then BEFORE (off) and AFTER (on). The PNGs and sheet are written to `--out` with names unique to the run (scene, time, process id, view, state), so parallel runs never collide. Put `--out` under your scratchpad, never in the repo: the tool refuses a folder inside it.
 - It prints one `CAPTURE: <path>` line per file, then exits 0. It exits 1 if a capture failed and 2 if the command line, scene or views were wrong, with a `CAPTURE ERROR:` line saying what. Look at the sheet or PNGs yourself with the Read tool.
 - It only reads scenes. A scene that moves its own camera is still shot from the view you named. The HUD is drawn unless you pass `--hide-ui`.
+
+### Measuring performance: the F1 performance page (#688)
+In a debug build, F1 steps the overlay through the story page, the performance page and hidden. The performance page shows the frame rate, a graph of the last 120 frames, the worst frame and stutters (over 33 ms) in the last 5 s, Godot's process and physics time, the CPU and GPU time spent drawing, draw calls, objects and triangles drawn, video and game memory, node and orphan counts, and the machine it ran on. The code is `DebugHub.next_page()` and `_performance_bbcode()` in `scripts/debug/debug_hub.gd`, with the frame times in `FrameSampler`. Use it to find out whether a change made a scene slower, or where a stutter comes from.
+- **To photograph it with no editor,** write a scratch `SceneTree` script in your scratchpad that changes to the scene, waits about 240 frames, calls `root.get_node("DebugTools").call("next_page")` twice, waits about 180 more and saves `root.get_texture().get_image()` as a PNG. Run it with `C:/Godot/godot.exe --path . -s <script> -- <scene> <out.png>` (not `--headless`). **Don't type it as `DebugHub`** in that script: a `-s` script compiles before the autoloads exist, so the class's own references to `Game` fail. Use `Node` and `call`.
+- **Wait over 5 s after a scene loads** before trusting "worst": the loading frame is a real stall (once 15 s), and it stays in the window until then.
+- **Compare like with like.** The numbers depend on the machine and whatever else is running: the same view read 140 fps on one run and 63 on the next with a test run beside it. Compare a before and an after on one machine, in one sitting, at the same view. A run from the editor is slower than a built game.
+- With no screen (`--headless`), video memory reads n/a and the GPU time reads 0.
 
 ### Playing the game: godot-ai (#237)
 The [godot-ai](https://github.com/hi-godot/godot-ai) plugin (`addons/godot_ai/`, v4.4.2) connects Claude Code to a Godot editor: frame-timed input, pausing and stepping, screenshots of the running game or the editor's view, and the live scene tree. Use it for interactive play-checks (does the control feel right, does the interaction work), not for plain screenshots: the capture tool does those without queueing for an editor. It doesn't replace the user playing.
