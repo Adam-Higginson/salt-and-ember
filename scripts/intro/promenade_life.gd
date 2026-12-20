@@ -6,7 +6,7 @@ const RADIUS: float = 0.34
 const SPEED: float = 2.55
 const RUN: float = 3.3
 const SIDE: float = 0.59
-const CATCH_SIDE: float = 0.37
+const CATCH_SIDE: float = 0.29
 const CATCH_TIME: float = 0.68
 const PASS_GAP: float = 1.08
 
@@ -31,14 +31,12 @@ var _paused: bool = false
 @onready var _otis: Islander = $"../Islanders/Neighbours/Otis/Routine"
 @onready var _hoop: RigidBody3D = $Hoop
 @onready var _left: Marker3D = Marker3D.new()
-@onready var _right: Marker3D = Marker3D.new()
 @onready var _dot_model: CharacterModel = $"../Islanders/Neighbours/Dot/Model/Character"
 @onready var _otis_model: CharacterModel = $"../Islanders/Neighbours/Otis/Model/Character"
 
 
 func _ready() -> void:
 	add_child(_left)
-	add_child(_right)
 	_walk.came_ashore.connect(_open)
 	set_physics_process(false)
 
@@ -77,11 +75,22 @@ func _physics_process(delta: float) -> void:
 	if not active or talking or _counter.is_open():
 		if not _paused:
 			_paused = true
+			for child: CharacterModel in [_dot_model, _otis_model]:
+				if child.watch == _left:
+					child.head_turn = 0.0
+					child.watch = null
 			_release()
 			_dot.walker.stop()
 			_otis.walker.stop()
 			_hoop.freeze = true
 		return
+	# Watch the contact point. Watching a physics body directly aims at adult head height.
+	var side: float = clampf(_hoop.position.x, -1.0, 1.0)
+	_left.position = _hoop.position + Vector3(side * 0.085, RADIUS - 0.035, 0)
+	for child: CharacterModel in [_dot_model, _otis_model]:
+		child.watch = _left
+		var attention: float = 0.29 if child == _catcher else 0.64
+		child.head_turn = move_toward(child.head_turn, attention, delta * 2.5)
 	if _dot.walker.is_waiting or _otis.walker.is_waiting:
 		_hoop.freeze = true
 		return
@@ -158,25 +167,21 @@ func _pose(weight: float, through: float = 0.0) -> void:
 	if _catcher == null:
 		_catcher = _dot_model if _hoop.position.x > 0.0 else _otis_model
 		_catcher.grip_left = _left
-		_catcher.grip_right = _right
 		var rig: Skeleton3D = _catcher.skeleton
 		if rig != null:
 			_lean = HoopLean.new()
 			_lean.name = "HoopLean"
 			_lean.bone = rig.find_bone(_catcher.bone_name("spine_01"))
+			_lean.arm = rig.find_bone(_catcher.bone_name("upperarm_r"))
+			_lean.elbow = rig.find_bone(_catcher.bone_name("lowerarm_r"))
 			rig.add_child(_lean)
 			rig.move_child(_lean, 0)
 	var side: float = 1.0 if _catcher == _dot_model else -1.0
-	# Aim at the upper arc in lane space. A point parented to the wheel
-	# itself would carry the child's hands round with the spinning rim.
-	var rim: Vector3 = _hoop.position + Vector3.UP * (RADIUS - 0.035)
-	_left.position = rim + Vector3.RIGHT * side * 0.125
-	_right.position = rim - Vector3.RIGHT * side * 0.125
 	_catcher.grip = weight
 	if is_instance_valid(_lean):
 		var across: float = clampf((_hoop.position.x - side * RUN) * 1.8, -0.62, 0.62)
 		_lean.forward = global_basis * Vector3(across, 0, side)
-		_lean.angle = sqrt(weight) * (0.55 + 0.11 * sin(through * PI))
+		_lean.angle = sqrt(weight) * (0.39 + 0.18 * sin(through * PI))
 
 
 func _release() -> void:
@@ -184,7 +189,6 @@ func _release() -> void:
 		return
 	_catcher.grip = 0.0
 	_catcher.grip_left = null
-	_catcher.grip_right = null
 	_catcher = null
 	if is_instance_valid(_lean):
 		_lean.angle = 0.0
@@ -212,6 +216,8 @@ func _update_counter() -> void:
 # the walker's last planted pose and the upper body follows the rolling rim.
 class HoopLean extends SkeletonModifier3D:
 	var bone: int
+	var arm: int
+	var elbow: int
 	var forward: Vector3
 	var angle: float
 
@@ -219,7 +225,17 @@ class HoopLean extends SkeletonModifier3D:
 		if angle <= 0.0 or bone < 0:
 			return
 		var rig: Skeleton3D = get_skeleton()
-		var pose: Transform3D = rig.get_bone_global_pose(bone)
-		var axis: Vector3 = rig.global_basis.inverse() * Vector3.UP.cross(forward)
-		pose.basis = Basis(axis.normalized(), angle) * pose.basis
-		rig.set_bone_global_pose(bone, pose)
+		var axis: Vector3 = Vector3.UP.cross(forward).normalized()
+		_rotate(rig, bone, axis, angle)
+		# Let the free arm trail behind and out for balance.
+		_rotate(rig, arm, axis, angle * 0.42)
+		_rotate(rig, arm, forward, -angle * 0.74)
+		_rotate(rig, elbow, axis, -angle * 1.25)
+
+	func _rotate(rig: Skeleton3D, index: int, axis: Vector3, amount: float) -> void:
+		if index < 0:
+			return
+		var pose: Transform3D = rig.get_bone_global_pose(index)
+		var local: Vector3 = rig.global_basis.inverse() * axis
+		pose.basis = Basis(local.normalized(), amount) * pose.basis
+		rig.set_bone_global_pose(index, pose)
