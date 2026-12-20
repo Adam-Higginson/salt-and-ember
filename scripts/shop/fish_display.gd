@@ -179,7 +179,10 @@ func _input(event: InputEvent) -> void:
 	if _session == null:
 		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if event.is_action_pressed("ui_cancel"):
+	var pad: InputEventJoypadButton = event as InputEventJoypadButton
+	# The project reserves ui_cancel for Escape.
+	var back: bool = pad != null and pad.pressed and pad.button_index == JOY_BUTTON_B
+	if back or event.is_action_pressed("ui_cancel"):
 		if _inspecting:
 			_returning = true
 		else:
