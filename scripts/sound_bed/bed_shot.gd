@@ -106,13 +106,13 @@ func play_now(listener: Vector3) -> bool:
 		if near_spots.is_empty():
 			return false
 		spot = near_spots[_rng.randi_range(0, near_spots.size() - 1)]
-	if zone != null and around_listener:
-		# Godot gives a sound the reverb of the place it comes from.
-		spot = zone.inside_point(spot)
-	_speaker.global_position = spot + Vector3(
-			_rng.randf_range(-scatter, scatter),
-			lift,
+	spot += Vector3(_rng.randf_range(-scatter, scatter), lift,
 			_rng.randf_range(-scatter, scatter))
+	if zone != null and around_listener:
+		# Godot gives a sound the reverb of the place it comes from, so it is put
+		# inside the zone last, after the offsets.
+		spot = zone.inside_point(spot)
+	_speaker.global_position = spot
 	if is_inside_tree() and not _apply_zones():
 		return false
 	_speaker.stream = _streams[_rng.randi_range(0, _streams.size() - 1)]
