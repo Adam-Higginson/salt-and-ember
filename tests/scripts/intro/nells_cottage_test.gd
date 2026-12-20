@@ -86,6 +86,125 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 			"Nell's kitchen is still shown after you've come out.").is_false()
 
 
+func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
+			.is_true()
+	var arrival: Marker3D = _mark("kitchen_player")
+	assert_bool(await _until_near(player, arrival)).is_true()
+	await physics_ticks(_runner, 60)
+	var cottage: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var chest: Node3D = cottage.get_node(^"Upstairs/Twins/SharedSeaChest") as Node3D
+	# Steer through the turns using movement input only. The walk helper checks XZ,
+	# so also check we're on the right storey at both ends.
+	var route: Array[Vector3] = [
+		Vector3(0.5, 0, -1.8), Vector3(-2.05, 0, -2.25), Vector3(-2.12, 0, -3.19),
+		cottage.to_local(_mark("kitchen_stairs").global_position),
+		Vector3(-3.2, 3.63, 3.19), Vector3(-1.55, 3.63, 3.19),
+		Vector3(-1.55, 3.63, -1.95),
+	]
+	if not await _walk_route(player, cottage, route):
+		return
+	assert_bool(await walk_to_3d(_runner, player, chest.global_position, 180, 0.9)) \
+			.override_failure_message("Can't walk past the bed to the chest.").is_true()
+	assert_float(absf(player.global_position.y - chest.global_position.y)).is_less(0.3)
+	route.reverse()
+	if not await _walk_route(player, cottage, route):
+		return
+	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
+
+
+func test_exploring_first_and_skipping_the_reveal_leads_to_the_ridge() -> void:
+	await _visit(true)
+
+
+func test_asking_first_then_opening_the_chest() -> void:
+	await _visit(false)
+
+
+func _visit(early: bool) -> void:
+	var saved: Dictionary = Game.pockets.to_dict()
+	Game.dialogue.set_flag(&"home_first_watch")
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	var talk: Conversation = Conversation.find(player)
+	var nell: Crewmate = _cues().find_actor("nell") as Crewmate
+	var twin: Crewmate = _cues().find_actor("twin") as Crewmate
+	for actor: Crewmate in [nell, twin]:
+		actor.process_mode = Node.PROCESS_MODE_INHERIT
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(Game.quests.is_active(&"home_voyage")).is_true()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_false()
+	await press(_runner, "journal")
+	assert_bool(BookView.find(player).is_open()).is_false()
+	if not early:
+		assert_bool(nell.start_talking(player)).is_true()
+		await _finish(talk)
+		assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_true()
+		assert_bool(Game.quests.is_started(&"home_sail")).is_false()
+	var chest: TreasureChest = _world.get_node(
+			^"NellsCottage/Upstairs/Twins/SharedSeaChest") as TreasureChest
+	place_player_3d(_runner, chest.stand_mark().global_position)
+	player.face_towards(chest.global_position)
+	player.camera_rig.look_along(chest.global_position - player.global_position)
+	await physics_ticks(_runner, 12)
+	await press(_runner, "interact")
+	assert_bool(chest.is_opening()).is_true()
+	if early:
+		talk.skip()
+	await _finish(talk)
+	assert_bool(Game.pockets.has(chest.keepsake.id)).is_true()
+	assert_bool(chest.open_for(player)).is_false()
+	assert_object(player.camera_rig.held_shot()).is_null()
+	assert_bool(player.controls_enabled).is_true()
+	await press(_runner, "journal")
+	var view: BookView = BookView.find(player)
+	assert_bool(view.is_open()).is_true()
+	view.close()
+	await physics_ticks(_runner, 45)
+	place_player_3d(_runner, _mark("kitchen_player").global_position)
+	await physics_ticks(_runner, 5)
+	assert_bool(twin.start_talking(player)).is_true()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
+	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
+			^"NellsCottage/KitchenDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
+	var outside: Vector3 = nell.global_position
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(talk)
+	assert_bool(chest.is_opened()).is_true()
+	assert_float(nell.global_position.distance_to(outside)).is_less(NEAR)
+	Game.pockets.restore(saved)
+
+
+func _finish(talk: Conversation) -> void:
+	for tick: int in 480:
+		await physics_ticks(_runner, 1)
+		if not talk.is_active():
+			break
+		if talk.is_showing_words():
+			talk.press()
+	await physics_ticks(_runner, 6)
+	assert_bool(talk.is_active()).is_false()
+
+
+func _walk_route(player: Player3D, cottage: Node3D, route: Array[Vector3]) -> bool:
+	for point: Vector3 in route:
+		if not await walk_to_3d(_runner, player, cottage.to_global(point), 180, 0.13):
+			fail("Stuck at %s walking towards %s." % [cottage.to_local(player.global_position), point])
+			return false
+	return true
+
+
+
 func test_the_door_stays_shut_until_your_twin_has_gone_in() -> void:
 	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
 	await physics_ticks(_runner, 4)

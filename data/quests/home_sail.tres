@@ -8,7 +8,7 @@
 script = ExtResource("2_stage")
 id = &"watch"
 done_when = "find_hideout_spyglass"
-objective = "Follow your twin uphill to the spyglass."
+objective = "Meet Clem at the spyglass on the ridge beyond the high cottage."
 journal = "Three sails beyond the reef. I can't see the flag from here.\nPast the garden, up by the high cottage. Our spyglass is just beyond the lanterns."
 
 [sub_resource type="Resource" id="Stage_notice"]

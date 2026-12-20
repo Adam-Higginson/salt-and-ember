@@ -388,18 +388,18 @@ size = Vector3(0.88, 0.53, 0.55)
 
 [sub_resource type="BoxMesh" id="Mesh30"]
 material = SubResource("Mat_ScrubbedOak")
-size = Vector3(2.14, 0.08, 0.52)
+size = Vector3(1.45, 0.08, 0.52)
 
 [sub_resource type="BoxMesh" id="Mesh31"]
 material = SubResource("Mat_Walnut")
-size = Vector3(2.07, 0.105, 0.06)
+size = Vector3(1.38, 0.105, 0.06)
 
 [sub_resource type="BoxMesh" id="Mesh32"]
 material = SubResource("Mat_Walnut")
 size = Vector3(0.095, 0.405, 0.095)
 
 [sub_resource type="BoxShape3D" id="Shape16"]
-size = Vector3(2.14, 0.48, 0.52)
+size = Vector3(1.45, 0.48, 0.52)
 
 [sub_resource type="BoxMesh" id="Mesh33"]
 material = SubResource("Mat_Oak")
@@ -1206,47 +1206,47 @@ transform = Transform3D(1.32, 0, 0, 0, 1.32, 0, 0, 0, 1.32, -0.37, 1.3888, -3.84
 transform = Transform3D(1.02, 0, 0, 0, 1.02, 0, 0, 0, 1.02, -0.645, 1.2966, -3.843)
 
 [node name="Seat" type="MeshInstance3D" parent="WindowSeat"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.355, 0.445, -3.485)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.905, 0.445, -3.485)
 mesh = SubResource("Mesh30")
 
 [node name="FrontApron" type="MeshInstance3D" parent="WindowSeat"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.355, 0.3575, -3.28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.905, 0.3575, -3.28)
 mesh = SubResource("Mesh31")
 
 [node name="Leg00" type="MeshInstance3D" parent="WindowSeat"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.285, 0.2025, -3.66)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.49, 0.2025, -3.66)
 mesh = SubResource("Mesh32")
 
 [node name="Leg01" type="MeshInstance3D" parent="WindowSeat"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.285, 0.2025, -3.31)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.49, 0.2025, -3.31)
 mesh = SubResource("Mesh32")
 
 [node name="Leg10" type="MeshInstance3D" parent="WindowSeat"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.425, 0.2025, -3.66)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.2025, -3.66)
 mesh = SubResource("Mesh32")
 
 [node name="Leg11" type="MeshInstance3D" parent="WindowSeat"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.425, 0.2025, -3.31)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.32, 0.2025, -3.31)
 mesh = SubResource("Mesh32")
 
 [node name="WindowSeatBody" type="CollisionShape3D" parent="FurnitureCollision"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.355, 0.24, -3.485)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.905, 0.24, -3.485)
 shape = SubResource("Shape16")
 
 [node name="Quilt" parent="WindowSeat" instance=ExtResource("d_folded_blankets")]
-transform = Transform3D(0.876651, 0, 0.076697, 0, 0.88, 0, -0.076697, 0, 0.876651, -2.05, 0.485, -3.485)
+transform = Transform3D(0.876651, 0, 0.076697, 0, 0.88, 0, -0.076697, 0, 0.876651, -1.36, 0.485, -3.485)
 
 [node name="WindowCushion" parent="WindowSeat" instance=ExtResource("tripo_window_cushion")]
-transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, -1.37, 0.485, -3.48)
+transform = Transform3D(0.64911, 0, -0.034018, 0, 1, 0, 0.052336, 0, 0.99863, -0.77, 0.485, -3.48)
 
 [node name="ReadingGlasses" parent="WindowSeat" instance=ExtResource("d_half_read_book")]
-transform = Transform3D(1.007492, 0, -0.214149, 0, 1.03, 0, 0.214149, 0, 1.007492, -1.39, 0.6203, -3.455)
+transform = Transform3D(1.007492, 0, -0.214149, 0, 1.03, 0, 0.214149, 0, 1.007492, -0.79, 0.6203, -3.455)
 
 [node name="WoodenBird" parent="WindowSeat" instance=ExtResource("tripo_wooden_bird")]
-transform = Transform3D(0.438371, 0, 0.898794, 0, 1, 0, -0.898794, 0, 0.438371, -0.6, 0.485, -3.35)
+transform = Transform3D(0.438371, 0, 0.898794, 0, 1, 0, -0.898794, 0, 0.438371, -0.305, 0.485, -3.35)
 
 [node name="Knitting" parent="WindowSeat" instance=ExtResource("d_yarn_basket")]
-transform = Transform3D(0.795904, 0, 0.441177, 0, 0.91, 0, -0.441177, 0, 0.795904, -1.925, 0, -3.455)
+transform = Transform3D(0.795904, 0, 0.441177, 0, 0.91, 0, -0.441177, 0, 0.795904, -1.23, 0, -3.455)
 
 [node name="WindowHerbs" parent="WindowSeat" instance=ExtResource("d_herb_pot")]
 transform = Transform3D(0.841207, 0, 0.178804, 0, 0.86, 0, -0.178804, 0, 0.841207, -1.99, 0.91, -3.755)
@@ -1255,7 +1255,7 @@ transform = Transform3D(0.841207, 0, 0.178804, 0, 0.86, 0, -0.178804, 0, 0.84120
 transform = Transform3D(0.886613, 0, -0.077569, 0, 0.89, 0, 0.077569, 0, 0.886613, -1.36, 0.91, -3.75)
 
 [node name="KnittingBag" parent="WindowSeat" instance=ExtResource("tripo_knitting_bag")]
-transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -1.07, 0, -3.505)
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -0.69, 0, -3.505)
 
 [node name="KeepsakeShelf" type="MeshInstance3D" parent="WindowSeat"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.895, 1.4075, -3.675)

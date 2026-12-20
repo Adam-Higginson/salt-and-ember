@@ -1,8 +1,12 @@
 # Out of Nell's cottage: walking to the inside of her front door (the
 # StoryTrigger KitchenDoorway in the cottage) puts you back on her step, facing
-# out, and the cottage is hidden again. Nell and your twin stay inside.
+# out, and the cottage is hidden again. The twins' plans send Nell to the jetty and Clem up the ridge.
 ~ start
 @fade out 0.4
 @place player nells_step_out
 @hide nells_cottage
+? home_journal_shared and not quest.home_sail.started
+@place nell nell_home
+? home_journal_shared and not quest.home_sail.started
+@quest start home_sail
 @fade in 0.6

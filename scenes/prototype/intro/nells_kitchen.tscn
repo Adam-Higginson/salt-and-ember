@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://assets/placeholder/materials/nells_glass.gdshader" id="old_glass"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_front_door.tscn" id="front_door"]
+
 [ext_resource type="Script" path="res://scripts/props/portal_window.gd" id="portal"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen_dressing.tscn" id="dressing"]
@@ -20,6 +24,18 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_upstairs.tscn" id="nells_upstairs"]
 [ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+
+[sub_resource type="StandardMaterial3D" id="Putty"]
+albedo_color = Color(0.666667, 0.52549, 0.360784, 1)
+roughness = 0.97
+
+[sub_resource type="BoxMesh" id="VerticalBead"]
+material = SubResource("Putty")
+size = Vector3(0.015, 0.514, 0.023)
+
+[sub_resource type="BoxMesh" id="HorizontalBead"]
+material = SubResource("Putty")
+size = Vector3(0.45, 0.014, 0.022)
 
 [sub_resource type="BoxMesh" id="Mesh0"]
 material = ExtResource("floor_oak")
@@ -143,29 +159,13 @@ size = Vector3(1.05, 0.018, 0.32)
 albedo_color = Color(0.315, 0.195, 0.125, 1)
 roughness = 0.91
 
-[sub_resource type="BoxMesh" id="Mesh12"]
-material = SubResource("Mat_Walnut")
-size = Vector3(0.11, 1.18, 0.105)
-
 [sub_resource type="StandardMaterial3D" id="Mat_Beam"]
 albedo_color = Color(0.285, 0.185, 0.125, 1)
 roughness = 0.91
 
-[sub_resource type="BoxMesh" id="Mesh13"]
+[sub_resource type="BoxMesh" id="DoorBacking"]
 material = SubResource("Mat_Beam")
-size = Vector3(1.39, 0.17, 0.135)
-
-[sub_resource type="BoxMesh" id="Mesh14"]
-material = SubResource("Mat_Walnut")
-size = Vector3(0.11, 2.05, 0.105)
-
-[sub_resource type="BoxMesh" id="Mesh15"]
-material = SubResource("Mat_Oak")
-size = Vector3(1.37, 0.09, 0.43)
-
-[sub_resource type="BoxMesh" id="Mesh16"]
-material = SubResource("Mat_Walnut")
-size = Vector3(1.2, 0.115, 0.075)
+size = Vector3(1.09, 2.09, 0.04)
 
 [sub_resource type="StandardMaterial3D" id="Mat_CeilA"]
 albedo_color = Color(0.465, 0.35, 0.265, 1)
@@ -214,10 +214,6 @@ size = Vector3(6.45, 0.24, 0.25)
 [sub_resource type="BoxMesh" id="Mesh23"]
 material = SubResource("Mat_Walnut")
 size = Vector3(0.15, 3.1028, 0.15)
-
-[sub_resource type="BoxMesh" id="Mesh24"]
-material = SubResource("Mat_Walnut")
-size = Vector3(0.18, 2.25, 0.15)
 
 [sub_resource type="BoxMesh" id="Mesh25"]
 material = SubResource("Mat_Walnut")
@@ -652,10 +648,6 @@ roughness = 0.72
 material = SubResource("Mat_Iron")
 size = Vector3(0.09, 0.075, 0.105)
 
-[sub_resource type="BoxMesh" id="Mesh108"]
-material = SubResource("Mat_Beam")
-size = Vector3(0.13, 0.15, 1.14)
-
 [sub_resource type="BoxMesh" id="Mesh109"]
 material = ExtResource("limewash")
 size = Vector3(1.81, 1.375, 1.175)
@@ -837,6 +829,130 @@ shape = SubResource("Shape10")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.5, -4.01)
 shape = SubResource("Shape11")
 
+[node name="WindowLintel" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.3849972, 0, 0.0014257, 0.00277, 0, -0.7128287, 0, 0.6666528, 0, -1.6, 2.168, -3.875)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="DeepWindowSill" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.377, 0, 0, 0, -0.4374909, 0, 0, 0, 1.8283892, -1.6, 0.9145, -3.787)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="WindowApron" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.2139976, 0, 0.0008941, 0.002428, 0, 0.4470282, 0, 0.4208246, 0, -1.6, 0.77, -3.8635)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="WindowJambA" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.0049, -0.5166518, 0, 1.2249902, 0.0020666, 0, 0, 0, 0.5235476, -2.1030005, 1.499752, -3.813)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CasementStileA" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.00238, 0, 0.3020461, 1.1899976, 0, 0.0006041, 0, 0.445824, 0, -2.1, 1.5, -4.0105)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CasementRailA" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.9699981, -0.0006167, 0, 0.00194, -0.3083263, 0, 0, 0, 0.4349472, -1.599926, 0.9749999, -3.957)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossbarA" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.4599979, 0, -0.0005316, -0.00138, 0, -0.1771999, 0, 0.2749943, 0, -1.843, 1.5, -4.006)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="VerticalBead000" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-2.063, 1.227, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead000" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.842, 0.975, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="VerticalBead001" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.621, 1.227, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead001" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.842, 1.479, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="VerticalBead010" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-2.063, 1.773, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead010" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.842, 1.521, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="VerticalBead011" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.621, 1.773, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead011" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.842, 2.025, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="WindowJambB" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.0049, 0.5166518, 0, -1.2249902, 0.0020666, 0, 0, 0, 0.5235476, -1.0969995, 1.499752, -3.813)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CasementStileB" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.00238, 0, -0.3020461, -1.1899976, 0, 0.0006041, 0, 0.445824, 0, -1.1, 1.5, -4.0105)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CasementRailB" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.9699981, -0.0006167, 0, 0.00194, 0.3083263, 0, 0, 0, 0.4349472, -1.599926, 2.0250001, -3.957)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossbarB" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.4599979, 0, -0.0005316, -0.00138, 0, 0.1771999, 0, 0.2749943, 0, -1.357, 1.5, -4.006)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="VerticalBead100" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.579, 1.227, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead100" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.358, 0.975, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="VerticalBead101" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.137, 1.227, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead101" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.358, 1.479, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="VerticalBead110" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.579, 1.773, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead110" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.358, 1.521, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="VerticalBead111" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.137, 1.773, -3.998)
+mesh = SubResource("VerticalBead")
+
+[node name="HorizontalBead111" type="MeshInstance3D" parent="Joinery"]
+position = Vector3(-1.358, 2.025, -3.998)
+mesh = SubResource("HorizontalBead")
+
+[node name="WindowMullion" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.001102, -0.1958292, 0, 1.1019994, 0.0001958, 0, 0, 0, 0.3221831, -1.5765, 1.4999765, -3.967)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
 [node name="DoorThreshold" type="MeshInstance3D" parent="Joinery"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.006, -4.01)
 mesh = SubResource("Mesh11")
@@ -845,43 +961,31 @@ mesh = SubResource("Mesh11")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.5, -4.01)
 script = ExtResource("portal")
 size = Vector2(1.05, 1.18)
+glass_shader = ExtResource("old_glass")
 
-[node name="WindowJambA" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.18, 1.5, -3.805)
-mesh = SubResource("Mesh12")
+[node name="ClosedDoor" type="Node3D" parent="."]
 
-[node name="WindowJambB" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.02, 1.5, -3.805)
-mesh = SubResource("Mesh12")
+[node name="Backing" type="MeshInstance3D" parent="ClosedDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.025, -4.024)
+mesh = SubResource("DoorBacking")
 
-[node name="WindowLintel" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.175, -3.795)
-mesh = SubResource("Mesh13")
+[node name="Leaf" parent="ClosedDoor" instance=ExtResource("front_door")]
+transform = Transform3D(-1.06, 0, 0, 0, 0.98, 0, 0, 0, -1, 1.23, 0, -4.01)
 
-[node name="Doorway" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.025, -4.01)
-script = ExtResource("portal")
-size = Vector2(1.05, 2.05)
+[node name="DoorwayJambA" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.4671655, 2.13, 0, 0, 0, 0.4874898, 0, 0.12, 1.025, -3.8635)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
-[node name="DoorwayJambA" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.025, -3.805)
-mesh = SubResource("Mesh14")
+[node name="DoorwayJambB" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0.4833233, 0, -2.13, 0, 0, 0, 0, 0.4711928, 1.222, 1.025, -3.805)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
-[node name="DoorwayJambB" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.28, 1.025, -3.805)
-mesh = SubResource("Mesh14")
-
-[node name="DoorwayLintel" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 2.135, -3.795)
-mesh = SubResource("Mesh13")
-
-[node name="DeepWindowSill" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.865, -3.785)
-mesh = SubResource("Mesh15")
-
-[node name="WindowApron" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.765, -3.815)
-mesh = SubResource("Mesh16")
+[node name="DoorwayLintel" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.39, 0, 0, 0, 0, 0.724912, 0, 0.624987, 0, 0.7, 2.135, -3.87)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
 [node name="Ceiling" type="MeshInstance3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.835, 3.54, 0)
@@ -1426,13 +1530,15 @@ mesh = SubResource("Mesh23")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.825, 1.5514, 3.775)
 mesh = SubResource("Mesh23")
 
-[node name="LobbyPost0" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 1.125, 3.78)
-mesh = SubResource("Mesh24")
+[node name="LobbyPost0" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, -0.7708173, 0, 2.35, 0, 0, 0, 0, 0.6443662, -0.3775, 1.125, 3.78)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
-[node name="LobbyPost1" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.23, 1.125, 3.78)
-mesh = SubResource("Mesh24")
+[node name="LobbyPost1" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.7450484, -2.35, 0, 0, 0, 0.6666528, 0, 1.23, 1.125, 3.7)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
 [node name="LobbyLintel" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
 transform = Transform3D(-2.08, 0, 0, 0, -0.89, 0, 0, 0, 0.89, 0.38, 2.4636, 3.775)
@@ -2274,9 +2380,20 @@ mesh = SubResource("Mesh106")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.377, 1.02, 4.785)
 mesh = SubResource("Mesh107")
 
-[node name="NellDoorHead" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.44, 2.1, 5.095)
-mesh = SubResource("Mesh108")
+[node name="NellDoorHead" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, -0.574988, 0, 0, 0, -0.6202025, 1.182, 0, 0, 1.509, 2.1, 5.095)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="NellJamb0" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.4711928, 2.13, 0, 0, 0, -0.4333243, 0, 1.44, 1.01, 4.629)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="NellJamb1" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, -0.4874898, 0, 2.13, 0, 0, 0, 0, 0.418838, 1.4985, 1.01, 5.613)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
 [node name="WashroomDoor" type="MeshInstance3D" parent="Joinery"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.705, 1.01, 5.095)
@@ -2314,9 +2431,20 @@ mesh = SubResource("Mesh106")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.617, 1.02, 4.785)
 mesh = SubResource("Mesh107")
 
-[node name="WashroomDoorHead" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.68, 2.1, 5.095)
-mesh = SubResource("Mesh108")
+[node name="WashroomDoorHead" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.5557659, 0, -0.6416533, 0, -1.182, 0, 0, -0.68, 2.177, 5.095)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="WashroomJamb0" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.4711928, -2.13, 0, 0, 0, 0.4333243, 0, -0.68, 1.01, 4.525)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="WashroomJamb1" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, -0.4874898, 0, -2.13, 0, 0, 0, 0, -0.418838, -0.6215, 1.01, 5.613)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
 
 [node name="ChimneyBreast" type="MeshInstance3D" parent="Joinery"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 2.7625, 3.2625)

@@ -1,0 +1,33 @@
+# Talk to either of them in the kitchen. The journal can be found first.
+~ start
+? home_journal_shared
+-> leaving
+? home_journal_asked
+-> fetch
+nell: I was hoping you'd both be here before I went down to the jetty. Will you help me with supper this evening?
+twin: We will. I thought we might make the fish stew, if there's enough thyme left in the garden.
+nell: There ought to be, if you leave a little for it to grow back. You've time to yourselves until the boats come in.
+twin: I wanted to draw those ships before they turn into the wind. You can see every stitch of the sails from our lookout.
+set home_journal_asked
+? home_journal
+-> book
+twin: Would you fetch our journal? I tucked it away with the passage money, in the chest at the far end of our room.
+-> END
+
+~ fetch
+? home_journal
+-> book
+twin: I left the book upstairs, in the chest beyond our beds. Bring it down and I'll show you something.
+-> END
+
+~ book
+twin: There it is. Look, I've worked out what we ought to put by each week. If we can earn a little more over the summer, we could go together next spring.
+nell: You used to sit on those stairs with your heads together, deciding which end of the world to visit first.
+twin: We still haven't settled that. I'd like to take the first ship that'll have us and find out where she's bound once we're aboard.
+nell: Well, you might begin by finding out where these ones have come from. I'll be down at the jetty if you can make out a flag.
+twin: You keep the book. I'll go on ahead to the spyglass, up on the ridge beyond the high cottage. We'll draw them from there.
+set home_journal_shared
+-> END
+
+~ leaving
+nell: Take your time over the drawing. I'll be at the jetty when you want me, and we can see what the boats have brought in for supper.
