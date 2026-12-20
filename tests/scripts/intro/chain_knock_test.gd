@@ -122,7 +122,7 @@ func test_the_first_touch_always_gets_the_first_touch_words() -> void:
 
 # Everything but the chain done, so touching it makes the bells due.
 func _leave_the_chain_to_last() -> void:
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs"]:
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs"]:
 		Game.dialogue.set_flag(flag)
 
 
