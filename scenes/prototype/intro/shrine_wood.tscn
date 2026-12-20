@@ -653,109 +653,154 @@ max_opacity = 0.62
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.1, 24.14, 77.4)
 cast_shadow = 0
-count = 4
+count = 6
 area = Vector2(3.3, 3.3)
 height_band = Vector2(0.45, 1.3)
 color = Color(0.92156863, 0.972549, 0.6431373, 1)
-glow_size = 0.32
+glow_size = 0.42
 wander = 0.55
 seed_value = 643
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="@MultiMeshInstance3D@1370" parent="Air" unique_id=360949843 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 23.07, 81.1)
 cast_shadow = 0
-count = 8
+count = 12
 area = Vector2(3.7, 3.7)
 height_band = Vector2(0.5, 1.6)
 color = Color(0.9098039, 0.9764706, 0.6117647, 1)
-glow_size = 0.36
+glow_size = 0.47
 wander = 0.55
 seed_value = 644
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="FireflyBendNear" parent="Air" unique_id=2137303508 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.599998, 22.82, 83.799995)
 cast_shadow = 0
-count = 16
+count = 24
 area = Vector2(3.6, 3.6)
 height_band = Vector2(0.5, 1.85)
 color = Color(0.9098039, 0.98039216, 0.5686275, 1)
-glow_size = 0.43
+glow_size = 0.56
 wander = 0.48
 seed_value = 645
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="FireflyBendFar" parent="Air" unique_id=1903758434 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.699999, 22.439999, 85.6)
 cast_shadow = 0
-count = 12
+count = 18
 area = Vector2(3.5, 3.5)
 height_band = Vector2(0.7, 2.45)
 color = Color(0.88235295, 0.9764706, 0.60784316, 1)
-glow_size = 0.46
+glow_size = 0.60
 wander = 0.5
 seed_value = 646
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="@MultiMeshInstance3D@1371" parent="Air" unique_id=130298453 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 22.369999, 90.299995)
 cast_shadow = 0
-count = 12
+count = 18
 area = Vector2(4, 4)
 height_band = Vector2(0.45, 1.85)
 color = Color(0.9098039, 0.98039216, 0.6156863, 1)
-glow_size = 0.4
+glow_size = 0.52
 wander = 0.55
 seed_value = 647
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="ClearingNorth" parent="Air" unique_id=1466032489 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 23.49, 93.5)
 cast_shadow = 0
-count = 7
+count = 10
 area = Vector2(3.2, 3.2)
 height_band = Vector2(0.5, 1.55)
 color = Color(0.9019608, 0.9647059, 0.6509804, 1)
-glow_size = 0.35
+glow_size = 0.45
 wander = 0.45
 seed_value = 648
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="ClearingSouth" parent="Air" unique_id=789797836 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.099998, 23, 100)
 cast_shadow = 0
-count = 12
+count = 18
 area = Vector2(4.1, 4.1)
 height_band = Vector2(0.45, 1.8)
 color = Color(0.9098039, 0.9764706, 0.6313726, 1)
-glow_size = 0.39
+glow_size = 0.51
 wander = 0.55
 seed_value = 649
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="ClearingFar" parent="Air" unique_id=1399137629 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.699999, 23.449999, 99.799995)
 cast_shadow = 0
-count = 10
+count = 15
 area = Vector2(3.6, 3.6)
 height_band = Vector2(0.65, 2.35)
 color = Color(0.8666667, 0.972549, 0.6627451, 1)
-glow_size = 0.42
+glow_size = 0.55
 wander = 0.45
 seed_value = 650
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="StoneLights" parent="Air" unique_id=444338087 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.199999, 23.449999, 97.9)
 cast_shadow = 0
-count = 8
+count = 12
 area = Vector2(2.7, 2.7)
 height_band = Vector2(0.3, 1.15)
 color = Color(1, 0.9411765, 0.63529414, 1)
-glow_size = 0.31
+glow_size = 0.40
 wander = 0.32
 seed_value = 651
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
 
 [node name="Lights" type="Node3D" parent="." unique_id=1290173046]
 
