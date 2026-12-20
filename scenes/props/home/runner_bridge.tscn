@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/runner_bridge.glb" id="Bridge"]
+[ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Paint"]
+
+[sub_resource type="BoxShape3D" id="West"]
+size = Vector3(1.83976, 0.15, 1.74)
+
+[sub_resource type="BoxShape3D" id="Crown"]
+size = Vector3(2.04958, 0.15, 1.74)
+
+[sub_resource type="BoxShape3D" id="East"]
+size = Vector3(1.80226, 0.15, 1.74)
+
+[sub_resource type="BoxShape3D" id="Rail"]
+size = Vector3(5.16, 0.93, 0.15)
+
+[sub_resource type="CylinderShape3D" id="Post"]
+radius = 0.09
+height = 0.38
+
+[node name="RunnerBridge" type="Node3D"]
+editor_description = "Jo’s cottage to the runner beans. The deck follows the crown of the planks in one piece so feet can cross the worn gaps."
+
+[node name="Timber" parent="." instance=ExtResource("Bridge")]
+script = ExtResource("Paint")
+
+[node name="Deck" type="StaticBody3D" parent="." groups=["walkable"]]
+metadata/step_surface = "wood"
+
+[node name="West" type="CollisionShape3D" parent="Deck"]
+position = Vector3(-1.86863, -0.29719, 0)
+rotation = Vector3(0, 0, 0.22010)
+shape = SubResource("West")
+
+[node name="Crown" type="CollisionShape3D" parent="Deck"]
+position = Vector3(0.01142, 0.05387, 0)
+rotation = Vector3(0, 0, 0.15280)
+shape = SubResource("Crown")
+
+[node name="East" type="CollisionShape3D" parent="Deck"]
+position = Vector3(1.89129, 0.28176, 0)
+rotation = Vector3(0, 0, 0.08398)
+shape = SubResource("East")
+
+[node name="Sides" type="StaticBody3D" parent="."]
+metadata/step_surface = "wood"
+
+[node name="Handrail" type="CollisionShape3D" parent="Sides"]
+position = Vector3(0, 0.5, 0.785)
+rotation = Vector3(0, 0, 0.153)
+shape = SubResource("Rail")
+
+[node name="NearPost" type="CollisionShape3D" parent="Sides"]
+position = Vector3(2.48, 0.59, -0.8)
+shape = SubResource("Post")
+
+[node name="FarPost" type="CollisionShape3D" parent="Sides"]
+position = Vector3(-2.44, -0.16, -0.8)
+shape = SubResource("Post")

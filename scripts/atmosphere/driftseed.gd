@@ -3,6 +3,7 @@ extends Node3D
 ## A shy cone at the edge of a woodland path. Its nest and lookout are
 ## authored on the same bank, so its escape never crosses the walking line.
 
+const MODEL: String = "res://assets/third_party/tripo/driftseed/Driftseed_Leaf.glb"
 const SHELL: Mesh = preload("res://assets/placeholder/shrine_wood/driftseed.res")
 const WING: Mesh = preload("res://assets/placeholder/shrine_wood/seed_wing.res")
 const LEAF: Mesh = preload("res://assets/placeholder/shrine_wood/copper_leaf.res")
@@ -23,6 +24,8 @@ var _player: Node3D
 var _body: MeshInstance3D
 var _wings: Array[MeshInstance3D] = []
 var _leaf: MeshInstance3D
+var _wing_rest: Array[Basis] = []
+var _leaf_rest: Transform3D
 var _time: float = 0.0
 var _alert: float = 0.0
 var _retreat: float = 0.0
@@ -36,6 +39,9 @@ var _landed: bool = false
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_ground = GroundSnap.terrain_in(get_tree())
+	visible = false
+	if ResourceLoader.exists(MODEL) and _use_model(load(MODEL) as PackedScene):
+		return
 	_body = _part(SHELL, self)
 	for side: int in [-1, 1]:
 		var wing: MeshInstance3D = _part(WING, _body)
@@ -43,7 +49,6 @@ func _ready() -> void:
 		_wings.append(wing)
 	if carries_leaf:
 		_leaf = _part(LEAF, self)
-	visible = false
 
 
 func _process(delta: float) -> void:
@@ -91,6 +96,34 @@ static func should_hide(hiding: bool, distance: float, quiet: float, delay: floa
 	return hiding or distance < STARTLE + delay * 0.55
 
 
+## Share the same meshes and texture across the group. Keep the leaf independent
+## of the body so it can land before its carrier appears.
+func _use_model(scene: PackedScene) -> bool:
+	if scene == null:
+		return false
+	var model: Node = scene.instantiate()
+	var body: MeshInstance3D = model.get_node_or_null("Driftseed") as MeshInstance3D
+	var right: MeshInstance3D = model.get_node_or_null("Driftseed/Wing_R") as MeshInstance3D
+	var left: MeshInstance3D = model.get_node_or_null("Driftseed/Wing_L") as MeshInstance3D
+	var leaf: MeshInstance3D = model.get_node_or_null("Driftseed/CopperLeaf") as MeshInstance3D
+	if body == null or left == null or right == null or leaf == null or body.mesh == null \
+			or left.mesh == null or right.mesh == null or leaf.mesh == null:
+		model.free()
+		return false
+	_body = _part(body.mesh, self)
+	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for source: MeshInstance3D in [right, left]:
+		var wing: MeshInstance3D = _part(source.mesh, _body)
+		wing.transform = source.transform
+		_wing_rest.append(source.basis)
+		_wings.append(wing)
+	if carries_leaf:
+		_leaf = _part(leaf.mesh, self)
+		_leaf_rest = leaf.transform
+	model.free()
+	return true
+
+
 func _part(mesh: Mesh, parent: Node3D) -> MeshInstance3D:
 	var part: MeshInstance3D = MeshInstance3D.new()
 	part.mesh = mesh
@@ -120,6 +153,12 @@ func _pose(delta: float, visitor: Vector3, previous: float) -> void:
 	_body.visible = size > 0.01
 	_body.global_position = at + Vector3.UP * lift
 	_body.global_rotation = Vector3(-0.2 * hop, _yaw, 0.075 * beat)
+	# The model stands on two small feet. Follow the bank under them on landing.
+	if not _wing_rest.is_empty() and is_instance_valid(_ground):
+		var normal: Vector3 = _ground.data.get_normal(at)
+		if normal.is_finite() and normal.y > 0.2:
+			var tilt: Quaternion = Quaternion(Vector3.UP, normal.normalized())
+			_body.global_basis = Basis(tilt.slerp(Quaternion.IDENTITY, hop)) * _body.global_basis
 	var stretch: float = 0.96 + 0.04 * beat + hop * 0.1
 	if carries_leaf:
 		stretch *= lerpf(0.14, 1.0, uncover)
@@ -127,6 +166,12 @@ func _pose(delta: float, visitor: Vector3, previous: float) -> void:
 	_body.scale = Vector3(1.0, stretch, 1.0) * maxf(size, 0.01)
 	for i: int in 2:
 		var side: float = -1.0 if i == 0 else 1.0
+		if not _wing_rest.is_empty():
+			var twitch: float = 0.09 * sin(4.1 * _time + phase + side * 0.8)
+			var fold: float = (1.0 - uncover) * 0.65 + twitch
+			_wings[i].basis = Basis(Vector3.RIGHT, -0.76 * hop) \
+					* Basis(Vector3.BACK, -side * fold) * _wing_rest[i]
+			continue
 		var spread: float = lerpf(1.4, 0.54, uncover) + 0.13 * beat
 		_wings[i].rotation = Vector3(-0.34 - hop * 0.9, 0.0, -side * spread)
 	if carries_leaf:
@@ -139,8 +184,16 @@ func _carry(at: Vector3, lift: float, size: float, uncover: float, beat: float, 
 	var drop: float = 0.0 if _landed else 1.0 - smoothstep(0.0, 0.49, _alert)
 	var flutter: Vector3 = Vector3(sin(drop * TAU), drop * 2.5, 0.4 * sin(drop * PI))
 	_leaf.visible = size > 0.01 and drop < 1.0
+	var reveal: float = 1.0 - smoothstep(0.84, 1.0, drop)
+	if not _wing_rest.is_empty():
+		var rest: Transform3D = _body.global_transform * _leaf_rest
+		var turn: float = -0.9 + drop * 4.0
+		var landing: Basis = Basis.from_euler(Vector3(0.0, turn, 0.73 * sin(drop * TAU)))
+		var air: Transform3D = Transform3D(landing * maxf(0.01, size * reveal),
+				at + flutter + Vector3.UP * (lift + size * 0.06))
+		_leaf.global_transform = air.interpolate_with(rest, uncover)
+		return
 	_leaf.global_position = at + flutter + Vector3.UP * (lift + size * lerpf(0.08, 0.43, uncover))
 	_leaf.global_rotation = Vector3(-0.40 * uncover, -0.9 + 0.18 * beat + drop * 4.0,
 			(0.28 + 0.13 * beat + 0.22 * hop) * uncover + 0.73 * sin(drop * TAU))
-	var reveal: float = 1.0 - smoothstep(0.84, 1.0, drop)
 	_leaf.scale = Vector3(1.28, 1.0, 1.0) * maxf(0.01, 0.6 * size * reveal)
