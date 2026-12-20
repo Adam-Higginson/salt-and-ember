@@ -127,13 +127,21 @@ def lantern():
     lamp.finish((0,.72,.307))
 
 
-def rig():
+# First mast carries the colours. Each entry gives station, height, beam,
+# foot of the lowest sail and number of yards.
+RIGS = {
+    "flagship": [(.242,.84,.416,.257,2), (-.065,.767,.39,.254,2), (-.348,.635,.27,.337,2)],
+    "escort": [(.19,.86,.492,.234,2), (-.21,.71,.385,.302,2)],
+    "cutter": [(.05,.78,.56,.225,1)],
+}
+
+
+def rig(name):
     spars = Carving("Spars")
     sails = Part("Linen")
     # Keep the bowsprit clear so the lamp reads against open water.
-    for index,(y,top,w,low,n) in enumerate([(.242,.84,.416,.257,2),
-                                           (-.065,.767,.39,.254,2),
-                                           (-.348,.635,.27,.337,2)]):
+    masts = RIGS[name]
+    for index,(y,top,w,low,n) in enumerate(masts):
         spars.rod((0,y,.104),(0,y,top+(.042 if index==0 else 0)),.013,"Walnut",end=.005,sides=10)
         spars.rod((0,y,top-.102),(0,y,top-.079),.014,"Oak",end=.039,sides=12)
         spars.ring((0,y,top-.079),.039,.003)
@@ -184,7 +192,8 @@ def rig():
         return (-.24*tail,.012*sin(9*u)*u-.28*tail,
                 (v-.5)*.115*(1-.49*u)-.034*u),(u,v)
     flag.net(42,12,cut_flag,"Flag")
-    flag.finish((0,.242,.808))
+    station, peak = masts[0][:2]
+    flag.finish((0,station,peak-.032))
 
 
 if __name__ == "__main__":
@@ -195,8 +204,15 @@ if __name__ == "__main__":
                              Flag="164581").items():
         mat = bpy.data.materials.new(name)
         mat.diffuse_color = (*(pow(c/255,2.2) for c in bytes.fromhex(colour)),1)
-    hull()
-    rig()
-    lantern()
-    bpy.ops.export_scene.gltf(filepath=str(OUT/"flagship.glb"), export_animations=False,
-                              export_format="GLB")
+    # The smaller rigs use the same carved hull and lantern in Godot.
+    for name in RIGS:
+        if "--escorts" in sys.argv and name == "flagship":
+            continue
+        bpy.ops.object.select_all(action="SELECT")
+        bpy.ops.object.delete()
+        if name == "flagship":
+            hull()
+            lantern()
+        rig(name)
+        bpy.ops.export_scene.gltf(filepath=str(OUT/(name+".glb")), export_animations=False,
+                                  export_format="GLB")

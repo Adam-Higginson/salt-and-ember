@@ -6,6 +6,7 @@ uniform bool brass;
 uniform bool lamp;
 uniform bool linen;
 uniform bool pennant;
+uniform float wind_offset;
 global uniform float wind_strength;
 global uniform float wind_gust;
 varying vec3 local;
@@ -27,13 +28,13 @@ void vertex() {
 	float wind = min(wind_strength, 1.5) * (0.7 + 0.3 * wind_gust);
 	if (pennant) {
 		float u = UV.x;
-		float phase = 12.0*u - TIME*3.6 + UV.y*0.45;
+		float phase = 12.0*u - (TIME+wind_offset)*3.6 + UV.y*0.45;
 		ripple = cos(phase) * 0.8 + sin(phase * 2.0) * 0.18;
 		VERTEX.x += 0.025 * u * sin(phase) * wind;
 		VERTEX.y += 0.021 * u * sin(phase * 0.71) * wind;
 	} else if (linen) {
 		float slack = sin(UV.y * PI) * sin(PI*UV.x);
-		ripple = sin(UV.x*27.0 + TIME*2.4 + VERTEX.y*7.0);
+		ripple = sin(UV.x*27.0 + (TIME+wind_offset)*2.4 + VERTEX.y*7.0);
 		VERTEX.z -= wind * 0.013 * slack * (ripple*0.3+1.0);
 	}
 }
@@ -76,7 +77,7 @@ void fragment() {
 		}
 	}
 	if (lamp) {
-		float pulse = 0.93+0.055*sin(TIME*5.0)+0.025*sin(TIME*13.0);
+		float pulse = 0.93+0.055*sin((TIME+wind_offset)*5.0)+0.025*sin((TIME+wind_offset)*13.0);
 		float core = exp(-length(vec3(local.x,local.y+.126,local.z)*vec3(13.,48.,13.)));
 		c = vec3(1.46,0.235,0.008)*pulse+vec3(4.,2.6,.48)*core;
 	}

@@ -21,7 +21,7 @@ var _orrin: CharacterModel
 func _ready() -> void:
 	var deck: Node3D = DECK.instantiate() as Node3D
 	add_child(deck)
-	_paint(deck, Color.WHITE)
+	paint(deck, Color.WHITE)
 	var helm: Node3D = _prop(WHEEL, Vector3(-0.082, 0.224, 0.334))
 	_wheel = helm.get_node(^"Wheel") as Node3D
 	var light: OmniLight3D = OmniLight3D.new()
@@ -83,7 +83,7 @@ func _officer(parts: CharacterParts) -> CharacterModel:
 	if actor.skeleton == null:
 		var uniform: Color = Color("254582") if parts == VALE else Color("965629")
 		var fallback: Node3D = OFFICER_FALLBACK.instantiate() as Node3D
-		_paint(fallback, uniform)
+		paint(fallback, uniform)
 		actor.add_child(fallback)
 	return actor
 
@@ -95,7 +95,7 @@ func _handle(x: float) -> Marker3D:
 	return handle
 
 
-func _paint(root: Node3D, coat: Color) -> void:
+static func paint(root: Node3D, coat: Color) -> void:
 	for child: Node in root.get_children():
 		var part: MeshInstance3D = child as MeshInstance3D
 		for i: int in part.mesh.get_surface_count():
