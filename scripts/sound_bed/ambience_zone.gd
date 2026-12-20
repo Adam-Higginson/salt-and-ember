@@ -8,7 +8,9 @@ extends Node3D
 ## [br]- a mix state: it pulls named bed layers down ([member ducks]) and
 ##   muffles them ([member muffles]), such as the sea, wind and village,
 ## [br]- spot sounds that belong to it ([BedShot] with this as its zone),
-## [br]- its own reverb ([member reverb], routed by an [Area3D] it makes),
+## [br]- its own reverb ([member reverb], routed by an [Area3D] it makes; Godot
+##   chooses a 3D sound's reverb by where the sound is, so the zone's own spot
+##   sounds are kept inside it, see [method inside_point]),
 ## [br]- optionally a near-silence ([member silence]).
 ## Place it, size it, tune it from the scene file; the node's own position and
 ## yaw place the box. Don't scale the node.
@@ -21,6 +23,8 @@ const GROUP: StringName = &"ambience_zones"
 ## mute, so the bed stays alive underneath.
 const SILENCE_FLOOR: float = 0.04
 
+## How far in [method inside_point] puts a sound, as a share of the extents.
+const INSIDE: float = 0.9
 ## How many sides the reverb volume of an ellipse zone has.
 const ELLIPSE_SIDES: int = 24
 
@@ -113,6 +117,26 @@ func depth_of(local: Vector3) -> float:
 		return minf(BedMix.ellipse_depth(Vector2(local.x, local.z),
 				Vector2(extents.x, extents.z)), up)
 	return minf(minf(extents.x - absf(local.x), extents.z - absf(local.z)), up)
+
+
+## [param point] (in the world) moved, if need be, to just inside the zone
+## (nine tenths of its extents): where a sound that must take the zone's reverb
+## is put, because Godot picks a 3D sound's reverb by where the sound is, not
+## where the listener is.
+func inside_point(point: Vector3) -> Vector3:
+	var local: Vector3 = to_local(point) if is_inside_tree() else point - position
+	var room: Vector3 = extents * INSIDE
+	if shape == Shape.ELLIPSE:
+		var flat: Vector2 = Vector2(local.x / maxf(room.x, 0.001), local.z / maxf(room.z, 0.001))
+		if flat.length() > 1.0:
+			flat = flat.normalized()
+			local.x = flat.x * room.x
+			local.z = flat.y * room.z
+	else:
+		local.x = clampf(local.x, -room.x, room.x)
+		local.z = clampf(local.z, -room.z, room.z)
+	local.y = clampf(local.y, -room.y, room.y)
+	return to_global(local) if is_inside_tree() else local + position
 
 
 ## Where the ears are.

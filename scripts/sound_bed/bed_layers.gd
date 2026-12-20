@@ -81,7 +81,11 @@ static func reverb_bus(preset: String) -> StringName:
 	var index: int = AudioServer.bus_count
 	AudioServer.add_bus(index)
 	AudioServer.set_bus_name(index, bus_name)
-	AudioServer.set_bus_send(index, &"Master")
+	# A sound in a reverb area is sent to the area's bus instead of its own, so
+	# the reverb goes on to the Ambience bus: the hush and the shelter's muffle
+	# must still reach it.
+	AudioServer.set_bus_send(index, Ambience.BUS if AudioServer.get_bus_index(Ambience.BUS) >= 0
+			else &"Master")
 	var reverb: AudioEffectReverb = AudioEffectReverb.new()
 	reverb.room_size = settings["room_size"]
 	reverb.damping = settings["damping"]

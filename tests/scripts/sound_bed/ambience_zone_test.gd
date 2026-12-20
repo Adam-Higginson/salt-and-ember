@@ -195,3 +195,21 @@ func test_an_ellipse_zones_reverb_volume_follows_both_its_radii() -> void:
 	for point: Vector3 in prism.points:
 		widest_x = maxf(widest_x, absf(point.x))
 	assert_float(widest_x).is_less_equal(6.01)
+
+
+func test_a_zones_own_sounds_are_kept_inside_it_for_its_reverb() -> void:
+	var zone: AmbienceZone = _zone(Vector3(100.0, 0.0, 0.0))
+	var inside: Vector3 = zone.inside_point(Vector3(130.0, 0.0, 40.0))
+	assert_float(zone.depth_of(zone.to_local(inside))).is_greater(0.0)
+	zone.shape = AmbienceZone.Shape.ELLIPSE
+	inside = zone.inside_point(Vector3(130.0, 0.0, 40.0))
+	assert_float(zone.depth_of(zone.to_local(inside))).is_greater(0.0)
+	# A point already inside stays where it is.
+	assert_object(zone.inside_point(Vector3(101.0, 0.0, 1.0))).is_equal(Vector3(101.0, 0.0, 1.0))
+
+
+func test_a_reverb_goes_on_to_the_ambience_bus() -> void:
+	var index: int = AudioServer.get_bus_index(BedLayers.reverb_bus("wood"))
+	var ambience: bool = AudioServer.get_bus_index(Ambience.BUS) >= 0
+	assert_str(AudioServer.get_bus_send(index)).is_equal(
+			str(Ambience.BUS) if ambience else "Master")

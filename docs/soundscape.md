@@ -26,7 +26,7 @@ Children of a zone:
 - **`ZoneLoop`** (`AudioStreamPlayer`, script `scripts/sound_bed/zone_loop.gd`): a looping layer heard only in the zone, fading with its weight. `recording`, `max_db`, `follows_wind`, `wind_floor`, `survives_silence` (for the zone's own room tone), `pitch`. No recording: silent.
 - **`BedShot`** (`Node`, script `scripts/sound_bed/bed_shot.gd`) with `zone` set to this zone: an occasional sound that plays only while the zone is active, `around_listener = true` places it 3D at a random bearing and distance `ring` (metres) round the listener. `recordings`, `min_gap`, `max_gap`, `volume_db`, `pitch_spread`, `lift`.
 
-A zone with `reverb` makes an `Area3D` (`ReverbArea`) that routes 3D sounds heard from inside it through its reverb bus. Spot sounds and `BedShot`s are 3D, so they get it; the 2D loops don't.
+A zone with `reverb` makes an `Area3D` (`ReverbArea`) that sends 3D sounds *located inside it* through its reverb bus (Godot picks a 3D sound's reverb by where the sound is, not where the listener is), and the reverb then goes on to the Ambience bus. A zone's own `BedShot` with `around_listener` is therefore kept inside the zone (`inside_point`); other spot sounds take the reverb of where they come from. The 2D loops get no reverb.
 
 Near-silence: a zone with `silence` pulls every `BedLoop`, other zones' `ZoneLoop`s and un-zoned `BedShot`s down. The clearing's own `ZoneLoop` marked `survives_silence = true` stays, so a hummed motif later stands alone.
 
