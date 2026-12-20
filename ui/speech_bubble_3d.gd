@@ -55,7 +55,9 @@ func _init() -> void:
 	_viewport.transparent_bg = true
 	_viewport.disable_3d = true
 	_viewport.size_2d_override_stretch = true
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# Drawn only while it shows (#669): an island of quiet speakers each
+	# redrawing an empty picture every frame adds up.
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_viewport.add_child(_face)
 	add_child(_viewport)
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -68,6 +70,7 @@ func _init() -> void:
 	_panel.mesh = QuadMesh.new()
 	_panel.material_override = _material
 	_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_panel.visible = false
 	add_child(_panel)
 
 
@@ -76,6 +79,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var showing: bool = shown > 0.0
+	if showing != _panel.visible:
+		_panel.visible = showing
+		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if showing \
+				else SubViewport.UPDATE_DISABLED
 	_follow()
 
 
@@ -116,6 +124,11 @@ func show_beside(anchor: Node3D) -> void:
 func refit() -> void:
 	_viewport.size_2d_override = Vector2i(_face.size)
 	_viewport.size = Vector2i(_face.size) * DETAIL
+
+
+## Whether its picture is being drawn: only while it shows.
+func is_drawing() -> bool:
+	return _viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
 
 
 ## Fades the bubble away.
