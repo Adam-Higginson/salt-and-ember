@@ -146,11 +146,84 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 	assert_str(detector.interact_prompt()).is_equal(counter.prompt)
 	var price: int = counter.shop.row_for(&"herring").price
 	Game.pockets.earn(price)
-	assert_bool(counter.visit(player)).is_true()
-	(counter.panel().find_child("herring", true, false) as Button).pressed.emit()
+	var camera: Camera3D = player.get_viewport().get_camera_3d()
+	assert_bool(detector.try_interact()).is_true()
+	assert_bool(counter.is_open()).is_true()
+	assert_object(player.get_viewport().get_camera_3d()).is_not_same(camera)
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_object(counter.panel()).is_null()
+	counter.display.close()
+	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
+	assert_int(Game.pockets.coins).is_equal(price)
+	assert_bool(player.toolbar.has_item(&"herring")).is_false()
+	assert_bool(detector.try_interact()).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
 	assert_bool(player.toolbar.has_item(&"herring")).is_true()
 	assert_int(Game.pockets.coins).is_equal(0)
-	counter.panel().close()
+	counter.display.close()
+	Game.pockets.earn(price)
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.SOLD_OUT)
+	assert_int(Game.pockets.coins).is_equal(price)
+	counter.display.close()
+
+
+func test_choosing_tom_at_the_counter_talks_without_buying() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	var camera: Camera3D = player.get_viewport().get_camera_3d()
+	var conversation: Conversation = _walk.conversation
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.move_selection(Vector2.UP)
+	counter.display.confirm()
+	assert_bool(conversation.is_active()).is_true()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(counter.is_open()).is_false()
+	for i: int in 50:
+		if not conversation.is_active():
+			break
+		if conversation.choices_waiting() > 0:
+			conversation.move_choice(-1 - conversation.selected_choice())
+		conversation.press()
+		await physics_ticks(_runner, 2)
+	assert_bool(conversation.is_active()).is_false()
+	assert_bool(player.controls_enabled).is_true()
+	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
+	assert_bool(player.toolbar.has_item(&"herring")).is_false()
+
+
+func test_fish_with_an_empty_purse_and_a_full_toolbar() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.TOO_POOR)
+	assert_bool(player.toolbar.has_item(&"herring")).is_false()
+	counter.display.close()
+	var filler: Item = load("res://data/items/loaf.tres") as Item
+	while not player.toolbar.is_full():
+		if not player.toolbar.add(ItemInstance.new(filler)):
+			break
+	assert_bool(player.toolbar.is_full()).is_true()
+	Game.pockets.earn(counter.shop.row_for(&"herring").price)
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+	counter.display.close()
+	var dropped: bool = false
+	for child: Node in player.get_parent().get_children():
+		var pickup: Pickup3D = child as Pickup3D
+		if pickup != null and pickup.item != null and pickup.item.item.id == &"herring":
+			dropped = pickup.global_position.distance_to(player.global_position) < 1.0
+	assert_bool(dropped).is_true()
 
 
 func test_toms_stew_fish_is_reachable_without_paying_at_the_counter() -> void:

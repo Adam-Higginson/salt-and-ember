@@ -27,6 +27,8 @@ var _paused: bool = false
 @onready var _stall: Node3D = $"../Promenade/Fishmonger"
 @onready var _counter: ShopCounter = $"../Promenade/Fishmonger/Browse"
 @onready var _sales: Interactable3D = $"../Promenade/Fishmonger/Browse/Reach"
+@onready var _hud: Hud3D = $"../Hud3D"
+@onready var _front: Node3D = $"../Promenade/Fishmonger/Stall"
 @onready var _seller: Islander = $"../Islanders/Fisherman/Routine"
 @onready var _tom: Crewmate = $"../Islanders/Fisherman"
 @onready var _talk: Interactable3D = $"../Islanders/Fisherman/Reach"
@@ -51,6 +53,10 @@ func _open() -> void:
 	# Keep Tom within speaking distance of a customer against the front rail.
 	_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 	_counter.keeper = _tom
+	_counter.prompt = _tom.prompt()
+	_counter.display = ShopCounter.FishDisplay.new()
+	_counter.add_child(_counter.display)
+	_counter.display.setup(_front, _tom, _hud)
 	_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
 	_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 	_update_counter()
@@ -223,9 +229,9 @@ func _update_counter() -> void:
 	_sales.enabled = not quest and _tom.is_present() and not _tom.directed
 	if _tom.directed or not _tom.is_present():
 		return
-	# Talk over the pot at the left, buy at the trays. For the stew the
-	# conversation takes priority so a player with no money can always finish.
-	_talk.global_position = _stall.to_global(Vector3(0.0 if quest else -1.25, 0.85, 0.72))
+	# The stew handover goes straight to dialogue even with an empty purse.
+	_talk.enabled = quest
+	_talk.global_position = _stall.to_global(Vector3(0.0, 0.85, 0.72))
 	var player: Player3D = _walk.player
 	if player.global_position.distance_squared_to(_tom.global_position) < 12.25:
 		_tom.face_towards(player.global_position)

@@ -7,12 +7,14 @@ extends Node3D
 ## Interact opens the shop. On your first visit the shop's greeting plays
 ## first, if it has one.
 ##
-## It only connects the player to a [ShopSession] and a [ShopPanel]; every rule
+## It connects the player to a [ShopSession] through the goods or a [ShopPanel]. Every rule
 ## is in the session. Its child [code]Reach[/code] is the [Interactable3D] the
 ## player's detector finds; [member reach_size] sizes it as the game starts.
 
 ## Emitted when the shop window opens.
 signal opened
+
+const FishDisplay = preload("res://scripts/shop/fish_display.gd")
 
 ## The shop it runs: a file in data/shops.
 @export var shop: Shop:
@@ -31,8 +33,10 @@ var dialogue: DialogueState = null
 ## The purse. Tests set their own; otherwise [code]Game.pockets[/code].
 var pockets: Pockets = null
 
-## Optional speaker for the greeting. The counter owns the only prompt.
+## Optional speaker for the greeting.
 var keeper: Crewmate
+## At the fishmonger the stock itself replaces the shop window.
+var display: FishDisplay
 
 var _reach: Interactable3D = null
 var _panel: ShopPanel = null
@@ -51,16 +55,14 @@ func _ready() -> void:
 	_reach.focus_height = arrow_height
 	_reach.interacted.connect(visit)
 	_reach.describe_interact = func(_player_in: Player3D) -> String: return prompt
-	_panel = ShopPanel.new()
-	add_child(_panel)
 
 
-## Whether the shop window is open.
+## Whether a customer is browsing or inspecting a purchase.
 func is_open() -> bool:
-	return _panel != null and _panel.is_open()
+	return display.visible if display != null else _panel != null and _panel.is_open()
 
 
-## The window, for a test to press its buttons.
+## Only list-based shops create a window, on their first visit.
 func panel() -> ShopPanel:
 	return _panel
 
@@ -69,6 +71,8 @@ func panel() -> ShopPanel:
 ## there's no shop, a conversation is on, or it's open already.
 func visit(player: Player3D) -> bool:
 	if shop == null or is_open():
+		return false
+	if display != null and (not _reach.enabled or get_tree().paused):
 		return false
 	var conversation: Conversation = get_tree().get_first_node_in_group(
 			Conversation.GROUP) as Conversation
@@ -109,7 +113,13 @@ func _open() -> void:
 	var session: ShopSession = ShopSession.new(shop, _state(), _purse())
 	session.player = _player
 	session.tree = get_tree()
-	_panel.open(session)
+	if display != null:
+		display.open(session)
+	else:
+		if _panel == null:
+			_panel = ShopPanel.new()
+			add_child(_panel)
+		_panel.open(session)
 	opened.emit()
 
 
