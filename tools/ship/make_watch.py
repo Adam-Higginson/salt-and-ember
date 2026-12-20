@@ -67,7 +67,7 @@ def deck():
         for j in range(4):
             y, z = -.098-j*.041,.11+j*.037
             wood.rod((x,y,z),(x,y,z+.035),.003,"Teak")
-    # Running lines down to the two sailors.
+    # Running lines secured at the rails.
     for x,y in [(-.142,.076),(.14,-.14)]:
         wood.line([(x,y,.115),(x,y,.19),(0,y+.102,.53)],.0019,"Flax")
     wood.finish()
