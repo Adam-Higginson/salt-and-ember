@@ -166,3 +166,36 @@ func test_nothing_is_drawn_or_kept_when_there_are_no_rules() -> void:
 	var planter: UnderstoryPlanter = _planter([] as Array[Dictionary])
 	assert_int(planter.placed().size()).is_equal(0)
 	assert_int(planter.draw_count()).is_equal(0)
+
+
+func test_a_trunk_rule_with_no_trees_places_nothing_and_a_shadeless_wood_still_has_trunks() -> void:
+	var rule: Dictionary = _rule({"likes": "trunks"})
+	assert_int(_planter(_one(rule)).placed().size()).is_equal(0)
+	var wood: TreePlanter = _shaded_wood()
+	wood.shade = false
+	wood.rebuild()
+	var planter: UnderstoryPlanter = _planter(_one(_rule({"likes": "trunks",
+			"cluster": Vector2i(1, 1), "radius": 0.2})))
+	assert_int(planter.placed().size()).is_greater(5)
+
+
+func test_a_hero_keeps_its_height_when_not_snapped_to_the_ground() -> void:
+	var planter: UnderstoryPlanter = auto_free(UnderstoryPlanter.new())
+	planter.heroes = [{"model": "standin_rock", "pos": Vector3(1.0, 2.5, 1.0), "height": 0.8}]
+	add_child(planter)
+	planter.rebuild()
+	var hero: Dictionary = planter.placed()[0]
+	var at: Vector3 = hero["pos"]
+	assert_float(at.y).is_equal_approx(2.5, 0.001)
+
+
+func test_a_moved_planter_places_everything_again_at_its_new_place() -> void:
+	var planter: UnderstoryPlanter = _planter(_one(FERN))
+	var first: Dictionary = planter.placed()[0]
+	var was: Vector3 = first["pos"]
+	planter.position = Vector3(100.0, 0.0, 0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var moved: Dictionary = planter.placed()[0]
+	var now: Vector3 = moved["pos"]
+	assert_float(now.x - was.x).is_greater(50.0)

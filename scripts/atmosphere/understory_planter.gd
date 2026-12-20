@@ -92,7 +92,15 @@ var _rebuild_queued: bool = false
 
 func _ready() -> void:
 	# Siblings (the trees) are ready by the first idle frame.
+	set_notify_transform(true)
 	_rebuild_later()
+
+
+func _notification(what: int) -> void:
+	# Ground heights and what is kept clear are worked out in the world, so a
+	# moved planter places everything again.
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_rebuild_later()
 
 
 ## Places and draws everything again, replacing what was there.
@@ -163,6 +171,8 @@ func _context() -> Dictionary:
 	var trunks: PackedVector3Array = PackedVector3Array()
 	for node: Node in get_tree().get_nodes_in_group(CanopyShade.GROUP):
 		shades.append(node)
+	# Trees count whether or not they cast shade.
+	for node: Node in get_tree().get_nodes_in_group(TreePlanter.OCCLUDER_GROUP):
 		if node.has_method(&"trunk_spots"):
 			var spots: PackedVector3Array = node.call(&"trunk_spots")
 			trunks.append_array(spots)
@@ -197,6 +207,9 @@ func _scatter(index: int, rule: Dictionary, terrain: Terrain3D, context: Diction
 	var clumps: float = area.x * area.y / 100.0 * density / (0.5 * (fewest + most))
 	var count: int = floori(clumps) + (1 if rng.randf() < clumps - floorf(clumps) else 0)
 	var trunks: PackedVector3Array = context["trunks"]
+	if likes == "trunks" and trunks.is_empty():
+		# No trees to stand round: nothing, not a scatter over the whole area.
+		return
 	for _clump: int in count:
 		if _placed.size() >= MAX_PIECES:
 			return
@@ -236,7 +249,7 @@ func _scatter(index: int, rule: Dictionary, terrain: Terrain3D, context: Diction
 			if not _in_area(at) or is_kept_clear(at) or _placed.size() >= MAX_PIECES:
 				continue
 			_add(index, model, str(rule.get("stand_in", "standin_shrub")), at, size, yaw,
-					solid, terrain)
+					solid, terrain, global_position.y)
 
 
 func _place_hero(index: int, hero: Dictionary, terrain: Terrain3D) -> void:
@@ -250,12 +263,12 @@ func _place_hero(index: int, hero: Dictionary, terrain: Terrain3D) -> void:
 	var yaw: float = hero.get("yaw", 0.0)
 	var solid: bool = hero.get("solid", false)
 	_add(-1, model, str(hero.get("stand_in", "standin_shrub")), Vector2(at.x, at.z),
-			height, deg_to_rad(yaw), solid, terrain)
+			height, deg_to_rad(yaw), solid, terrain, at.y)
 
 
 func _add(rule: int, model: String, stand_in: String, at: Vector2, height: float, yaw: float,
-		solid: bool, terrain: Terrain3D) -> void:
-	var ground: float = global_position.y
+		solid: bool, terrain: Terrain3D, elevation: float) -> void:
+	var ground: float = elevation
 	if terrain != null:
 		ground = GroundSnap.height_or_sea(terrain, at.x, at.y)
 	_placed.append({"rule": rule, "model": model, "stand_in": stand_in,
