@@ -137,7 +137,8 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	# Trees standing on the ground have to find it again when the planter moves.
-	if what == NOTIFICATION_TRANSFORM_CHANGED and _ground_followed:
+	# The shade map is in world space, so a moved planter rebuilds it too.
+	if what == NOTIFICATION_TRANSFORM_CHANGED and (_ground_followed or shade):
 		_rebuild_later()
 
 
@@ -156,7 +157,7 @@ func rebuild() -> void:
 	if snap_to_ground:
 		terrain = GroundSnap.terrain_in(get_tree())
 	_ground_followed = terrain != null
-	set_notify_transform(_ground_followed)
+	set_notify_transform(_ground_followed or shade)
 	# Placements grouped by square and kind, as transforms in this node's space.
 	var groups: Dictionary[Vector2i, Dictionary] = {}
 	var solids: Dictionary[Vector2i, Array] = {}
@@ -294,7 +295,8 @@ func _build_shade(terrain: Terrain3D) -> void:
 		for tree: Dictionary in _trees:
 			var where: Transform3D = tree["where"]
 			var box: AABB = tree["box"]
-			var size: Vector3 = where.basis.get_scale()
+			# The crown's size in the world: the planter's own scale counts too.
+			var size: Vector3 = (global_transform.basis * where.basis).get_scale()
 			var middle: Vector3 = global_transform * (where * box.get_center())
 			var radius: float = 0.5 * maxf(box.size.x * size.x, box.size.z * size.z) \
 					* CROWN_FILL * shade_reach
