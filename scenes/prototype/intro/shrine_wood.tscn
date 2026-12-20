@@ -1,0 +1,864 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/atmosphere/tree_planter.tscn" id="1_kclxl"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_3.tscn" id="2_mt2sd"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/boulders.tscn" id="3_t4gd5"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_2.tscn" id="4_016h5"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_1.tscn" id="5_58o8k"]
+[ext_resource type="Script" path="res://scripts/sightline/sight_target.gd" id="6_0sgcm"]
+[ext_resource type="Script" path="res://scripts/sightline/sight_viewpoint.gd" id="7_qn2jq"]
+[ext_resource type="PackedScene" path="res://scenes/atmosphere/warm_haze.tscn" id="8_rwjon"]
+[ext_resource type="PackedScene" path="res://scenes/atmosphere/fireflies.tscn" id="9_tf3jm"]
+
+[ext_resource type="Script" uid="uid://i4p51rluvvlt" path="res://scripts/terrain/grass_path.gd" id="647_grass_path"]
+
+[sub_resource type="Curve3D" id="Curve3D_w1xwa"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.109999, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.859999, 84, 0, 0, 0, 0, 0, 0, -32, 22.35, 88, 0, 0, 0, 0, 0, 0, -31, 22.93, 92, 0, 0, 0, 0, 0, 0, -27, 23.369999, 96, 0, 0, 0, 0, 0, 0, -24, 23.5, 97),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 17
+
+[node name="ShrineWood" type="Node3D" unique_id=1226777047]
+editor_description = "The old wood on the south-west terrace, around the shrine (Scene 3). Baked from the director's layout: the trees are one TreePlanter, the rocks and the shrine stone are island pieces, and the air is WarmHaze boxes, Fireflies swarms and a few warm lights (docs/atmosphere.md)."
+
+[node name="Trees" parent="." unique_id=254366341 instance=ExtResource("1_kclxl")]
+placements = Array[Dictionary]([{
+"pos": Vector3(-18.2, 0, 71.5),
+"scale": 0.55,
+"tree": "twisted_tree_4",
+"yaw": -327.0
+}, {
+"pos": Vector3(-20.4, 0, 76.6),
+"scale": 1.72,
+"tree": "twisted_tree_2",
+"yaw": -205.0
+}, {
+"pos": Vector3(-19.9, 0, 82.2),
+"scale": 1.44,
+"tree": "twisted_tree_5",
+"yaw": -53.0
+}, {
+"pos": Vector3(-18.1, 0, 86.5),
+"scale": 0.65,
+"tree": "twisted_tree_1",
+"yaw": -276.0
+}, {
+"pos": Vector3(-28.5, 0, 77.8),
+"scale": 0.39,
+"tree": "common_tree_3",
+"yaw": -202.0
+}, {
+"pos": Vector3(-31.6, 0, 82.6),
+"scale": 0.32,
+"tree": "common_tree_1",
+"yaw": -319.0
+}, {
+"pos": Vector3(-28.8, 0, 80.4),
+"scale": 1.56,
+"tree": "twisted_tree_4",
+"yaw": -116.0
+}, {
+"pos": Vector3(-30.9, 0, 84),
+"scale": 0.79,
+"tree": "twisted_tree_4",
+"yaw": -116.0
+}, {
+"pos": Vector3(-35.8, 0, 80.5),
+"scale": 0.55,
+"tree": "twisted_tree_3",
+"yaw": -118.0
+}, {
+"pos": Vector3(-34.1, 0, 81),
+"scale": 0.35000000000000003,
+"tree": "common_tree_5",
+"yaw": -247.0
+}, {
+"pos": Vector3(-37.6, 0, 80.5),
+"scale": 0.4,
+"tree": "common_tree_1",
+"yaw": -31.0
+}, {
+"pos": Vector3(-40.5, 0, 81.7),
+"scale": 0.58,
+"tree": "twisted_tree_4",
+"yaw": -209.0
+}, {
+"pos": Vector3(-42, 0, 86.8),
+"scale": 0.64,
+"tree": "twisted_tree_1",
+"yaw": -346.0
+}, {
+"pos": Vector3(-39.4, 0, 83.2),
+"scale": 0.43,
+"tree": "common_tree_3",
+"yaw": -305.0
+}, {
+"pos": Vector3(-43.2, 0, 84.9),
+"scale": 0.39,
+"tree": "common_tree_5",
+"yaw": -168.0
+}, {
+"pos": Vector3(-40.6, 0, 85.9),
+"scale": 0.37,
+"tree": "common_tree_1",
+"yaw": -219.0
+}, {
+"pos": Vector3(-40.5, 0, 91.8),
+"scale": 0.66,
+"tree": "twisted_tree_3",
+"yaw": -123.0
+}, {
+"pos": Vector3(-39, 0, 96.6),
+"scale": 0.67,
+"tree": "twisted_tree_5",
+"yaw": -295.0
+}, {
+"pos": Vector3(-36.8, 0, 100.5),
+"scale": 0.55,
+"tree": "twisted_tree_1",
+"yaw": -37.0
+}, {
+"pos": Vector3(-36.7, 0, 94.3),
+"scale": 0.75,
+"tree": "twisted_tree_2",
+"yaw": -82.0
+}, {
+"pos": Vector3(-43.3, 0, 90.2),
+"scale": 0.35000000000000003,
+"tree": "common_tree_5",
+"yaw": -82.0
+}, {
+"pos": Vector3(-40.2, 0, 89.5),
+"scale": 0.37,
+"tree": "common_tree_1",
+"yaw": -219.0
+}, {
+"pos": Vector3(-41.1, 0, 94.3),
+"scale": 0.41000000000000003,
+"tree": "common_tree_1",
+"yaw": -356.0
+}, {
+"pos": Vector3(-38.3, 0, 98.6),
+"scale": 0.38,
+"tree": "common_tree_5",
+"yaw": -133.0
+}, {
+"pos": Vector3(-35.1, 0, 102.4),
+"scale": 0.42,
+"tree": "common_tree_3",
+"yaw": -270.0
+}, {
+"pos": Vector3(-22.7, 0, 86.8),
+"scale": 0.92,
+"tree": "twisted_tree_3",
+"yaw": -236.0
+}, {
+"pos": Vector3(-19.4, 0, 89),
+"scale": 0.65,
+"tree": "twisted_tree_1",
+"yaw": -155.0
+}, {
+"pos": Vector3(-20.8, 0, 86.3),
+"scale": 0.32,
+"tree": "common_tree_1",
+"yaw": -9.0
+}, {
+"pos": Vector3(-20.1, 0, 90.3),
+"scale": 0.31,
+"tree": "common_tree_5",
+"yaw": -232.0
+}, {
+"pos": Vector3(-13.2, 0, 78.2),
+"scale": 0.6,
+"tree": "twisted_tree_2",
+"yaw": -187.0
+}, {
+"pos": Vector3(-13.8, 0, 83.3),
+"scale": 0.68,
+"tree": "twisted_tree_5",
+"yaw": -50.0
+}, {
+"pos": Vector3(-14.8, 0, 88.2),
+"scale": 0.64,
+"tree": "twisted_tree_1",
+"yaw": -218.0
+}, {
+"pos": Vector3(-14.1, 0, 92.5),
+"scale": 0.65,
+"tree": "twisted_tree_3",
+"yaw": -139.0
+}, {
+"pos": Vector3(-20, 0, 70),
+"scale": 0.34,
+"tree": "common_tree_1",
+"yaw": -353.0
+}, {
+"pos": Vector3(-15.2, 0, 73.7),
+"scale": 0.43,
+"tree": "common_tree_1",
+"yaw": -216.0
+}, {
+"pos": Vector3(-17.6, 0, 78.8),
+"scale": 0.32,
+"tree": "common_tree_1",
+"yaw": -79.0
+}, {
+"pos": Vector3(-15.1, 0, 80.3),
+"scale": 0.39,
+"tree": "common_tree_5",
+"yaw": -302.0
+}, {
+"pos": Vector3(-18.2, 0, 84),
+"scale": 0.3,
+"tree": "common_tree_3",
+"yaw": -165.0
+}, {
+"pos": Vector3(-15.6, 0, 85.4),
+"scale": 0.44,
+"tree": "common_tree_5",
+"yaw": -28.0
+}, {
+"pos": Vector3(-16.5, 0, 89.8),
+"scale": 0.37,
+"tree": "common_tree_1",
+"yaw": -251.0
+}, {
+"pos": Vector3(-12.6, 0, 91.5),
+"scale": 0.34,
+"tree": "common_tree_1",
+"yaw": -114.0
+}, {
+"pos": Vector3(-16.2, 0, 92),
+"scale": 0.33,
+"tree": "common_tree_5",
+"yaw": -337.0
+}, {
+"pos": Vector3(-15.8, 0, 93.8),
+"scale": 0.72,
+"tree": "twisted_tree_3",
+"yaw": -350.0
+}, {
+"pos": Vector3(-16.1, 0, 104.4),
+"scale": 0.75,
+"tree": "twisted_tree_1",
+"yaw": -236.0
+}, {
+"pos": Vector3(-22.9, 0, 106.4),
+"scale": 0.67,
+"tree": "twisted_tree_4",
+"yaw": -104.0
+}, {
+"pos": Vector3(-11.7, 0, 94.9),
+"scale": 0.34,
+"tree": "common_tree_3",
+"yaw": -200.0
+}, {
+"pos": Vector3(-10.9, 0, 101.8),
+"scale": 0.29,
+"tree": "common_tree_5",
+"yaw": -63.0
+}, {
+"pos": Vector3(-13, 0, 104),
+"scale": 0.32,
+"tree": "common_tree_1",
+"yaw": -286.0
+}, {
+"pos": Vector3(-19.4, 0, 105.5),
+"scale": 0.34,
+"tree": "common_tree_5",
+"yaw": -12.0
+}, {
+"pos": Vector3(-16.6, 0, 106.4),
+"scale": 0.38,
+"tree": "common_tree_1",
+"yaw": -149.0
+}, {
+"pos": Vector3(-31.4, 0, 102.8),
+"scale": 0.77,
+"tree": "twisted_tree_5",
+"yaw": -174.0
+}, {
+"pos": Vector3(-27.6, 0, 105),
+"scale": 0.76,
+"tree": "twisted_tree_2",
+"yaw": -325.0
+}, {
+"pos": Vector3(-32.4, 0, 104.7),
+"scale": 0.34,
+"tree": "common_tree_5",
+"yaw": -47.0
+}, {
+"pos": Vector3(-29.4, 0, 106.2),
+"scale": 0.34,
+"tree": "common_tree_1",
+"yaw": -184.0
+}, {
+"pos": Vector3(-27.4, 0, 107),
+"scale": 0.36,
+"tree": "common_tree_1",
+"yaw": -321.0
+}, {
+"pos": Vector3(-22.2, 0, 108),
+"scale": 0.31,
+"tree": "common_tree_3",
+"yaw": -235.0
+}, {
+"pos": Vector3(-34.5, 0, 106),
+"scale": 0.54,
+"tree": "twisted_tree_3",
+"yaw": -257.0
+}, {
+"pos": Vector3(-29.3, 0, 108.5),
+"scale": 0.51,
+"tree": "twisted_tree_1",
+"yaw": -34.0
+}, {
+"pos": Vector3(-23.7, 0, 109.5),
+"scale": 0.6,
+"tree": "twisted_tree_5",
+"yaw": -171.0
+}, {
+"pos": Vector3(-18.2, 0, 108.1),
+"scale": 0.56,
+"tree": "twisted_tree_2",
+"yaw": -308.0
+}, {
+"pos": Vector3(-12.6, 0, 105),
+"scale": 0.61,
+"tree": "twisted_tree_4",
+"yaw": -85.0
+}, {
+"pos": Vector3(-9.7, 0, 101.2),
+"scale": 0.49,
+"tree": "twisted_tree_1",
+"yaw": -222.0
+}, {
+"pos": Vector3(-10.5, 0, 94.1),
+"scale": 0.58,
+"tree": "twisted_tree_3",
+"yaw": -359.0
+}, {
+"pos": Vector3(-11.1, 0, 89.3),
+"scale": 0.53,
+"tree": "twisted_tree_3",
+"yaw": -136.0
+}, {
+"pos": Vector3(-36.3, 0, 103.3),
+"scale": 0.37,
+"tree": "common_tree_5",
+"yaw": -127.0
+}, {
+"pos": Vector3(-31.7, 0, 107.1),
+"scale": 0.41000000000000003,
+"tree": "common_tree_1",
+"yaw": -264.0
+}, {
+"pos": Vector3(-25.8, 0, 108.5),
+"scale": 0.33,
+"tree": "common_tree_1",
+"yaw": -41.0
+}, {
+"pos": Vector3(-20.5, 0, 109.1),
+"scale": 0.39,
+"tree": "common_tree_5",
+"yaw": -178.0
+}, {
+"pos": Vector3(-14.7, 0, 107.2),
+"scale": 0.36,
+"tree": "common_tree_3",
+"yaw": -315.0
+}, {
+"pos": Vector3(-10.6, 0, 103.5),
+"scale": 0.38,
+"tree": "common_tree_5",
+"yaw": -92.0
+}, {
+"pos": Vector3(-12.1, 0, 87.1),
+"scale": 0.34,
+"tree": "common_tree_1",
+"yaw": -229.0
+}])
+draw_distance = 90.0
+
+[node name="Rocks" type="Node3D" parent="." unique_id=2117765114]
+
+[node name="RockMedium3_1" parent="Rocks" unique_id=1998886659 instance=ExtResource("2_mt2sd")]
+transform = Transform3D(0.21963778, 0, -0.4933146, 0, 0.54, 0, 0.4933146, 0, 0.21963778, -19.699999, 24.9, 76.799995)
+
+[node name="Boulders_2" parent="Rocks" unique_id=435902336 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(0.57667273, 0, -0.3603451, 0, 0.68, 0, 0.3603451, 0, 0.57667273, -20.3, 24.539999, 78.2)
+
+[node name="RockMedium2_3" parent="Rocks" unique_id=1420856054 instance=ExtResource("4_016h5")]
+transform = Transform3D(-0.17916428, 0, -0.62482005, 0, 0.65, 0, 0.62482005, 0, -0.17916428, -19.1, 24.39, 81.6)
+
+[node name="Boulders_4" parent="Rocks" unique_id=318006311 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(-0.2969178, 0, -0.6668882, 0, 0.73, 0, 0.6668882, 0, -0.2969178, -19.699999, 24.3, 82.9)
+
+[node name="RockMedium3_5" parent="Rocks" unique_id=639764489 instance=ExtResource("2_mt2sd")]
+transform = Transform3D(0.5799181, 0, -0.24616061, 0, 0.63, 0, 0.24616061, 0, 0.5799181, -38.899998, 21, 81.4)
+
+[node name="Boulders_6" parent="Rocks" unique_id=1741454566 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(-0.12784205, 0, -0.6576902, 0, 0.67, 0, 0.6576902, 0, -0.12784205, -37.7, 21.16, 81.6)
+
+[node name="RockMedium1_7" parent="Rocks" unique_id=2120253603 instance=ExtResource("5_58o8k")]
+transform = Transform3D(1.1440719, 0, -0.7716862, 0, 1.38, 0, 0.7716862, 0, 1.1440719, -27.5, 23.33, 91.15)
+
+[node name="RockMedium3_8" parent="Rocks" unique_id=125608265 instance=ExtResource("2_mt2sd")]
+transform = Transform3D(0.9900995, 0, -0.28390646, 0, 1.03, 0, 0.28390646, 0, 0.9900995, -25.5, 23.58, 89)
+
+[node name="RockMedium2_9" parent="Rocks" unique_id=946328252 instance=ExtResource("4_016h5")]
+transform = Transform3D(0.04186878, 0, -0.79890364, 0, 0.8, 0, 0.79890364, 0, 0.04186878, -23.1, 23.85, 87.9)
+
+[node name="Boulders_10" parent="Rocks" unique_id=1415311246 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(0.59705204, 0, -0.57656646, 0, 0.83, 0, 0.57656646, 0, 0.59705204, -28.8, 23.17, 89.5)
+
+[node name="Boulders_11" parent="Rocks" unique_id=1347477676 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(-0.42283896, 0, -0.4534393, 0, 0.62, 0, 0.4534393, 0, -0.42283896, -26, 23.51, 90.799995)
+
+[node name="RockMedium2_12" parent="Rocks" unique_id=753390213 instance=ExtResource("4_016h5")]
+transform = Transform3D(-0.49086982, 0, -0.6061739, 0, 0.78, 0, 0.6061739, 0, -0.49086982, -40.1, 20.39, 87.2)
+
+[node name="RockMedium1_13" parent="Rocks" unique_id=1744672610 instance=ExtResource("5_58o8k")]
+transform = Transform3D(0.2957671, 0, -0.55625695, 0, 0.63, 0, 0.55625695, 0, 0.2957671, -39.3, 18.59, 93.799995)
+
+[node name="Boulders_14" parent="Rocks" unique_id=1991633582 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(0.70766556, 0, -0.21635506, 0, 0.74, 0, 0.21635506, 0, 0.70766556, -37.1, 21.02, 96.6)
+
+[node name="RockMedium3_15" parent="Rocks" unique_id=714693679 instance=ExtResource("2_mt2sd")]
+transform = Transform3D(0.2485785, 0, -0.14936104, 0, 0.29, 0, 0.14936104, 0, 0.2485785, -21.5, 23.48, 98.049995)
+
+[node name="Boulders_16" parent="Rocks" unique_id=984126908 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(-0.083231874, 0, -0.36051694, 0, 0.37, 0, 0.36051694, 0, -0.083231874, -22.449999, 23.39, 98.35)
+
+[node name="Boulders_17" parent="Rocks" unique_id=954621721 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(-0.25227687, 0, 0.062899664, 0, 0.26, 0, -0.062899664, 0, -0.25227687, -21.1, 23.43, 98.95)
+
+[node name="RockMedium1_18" parent="Rocks" unique_id=1393563326 instance=ExtResource("5_58o8k")]
+transform = Transform3D(0.06489356, 0, -0.19972187, 0, 0.21, 0, 0.19972187, 0, 0.06489356, -22.949999, 23.33, 98.75)
+
+[node name="RockMedium3_19" parent="Rocks" unique_id=2133104317 instance=ExtResource("2_mt2sd")]
+transform = Transform3D(-0.06742922, 0, 0.1668931, 0, 0.18, 0, -0.1668931, 0, -0.06742922, -20.949999, 23.68, 96.45)
+
+[node name="RockMedium1_20" parent="Rocks" unique_id=1626936416 instance=ExtResource("5_58o8k")]
+transform = Transform3D(0.12211772, 0, -0.62824136, 0, 0.64, 0, 0.62824136, 0, 0.12211772, -28, 22.16, 103)
+
+[node name="RockMedium2_21" parent="Rocks" unique_id=2143454376 instance=ExtResource("4_016h5")]
+transform = Transform3D(-0.21041813, 0, -0.43142113, 0, 0.48, 0, 0.43142113, 0, -0.21041813, -18.8, 22.89, 103.299995)
+
+[node name="Boulders_22" parent="Rocks" unique_id=357371897 instance=ExtResource("3_t4gd5")]
+transform = Transform3D(0.3614591, 0, 0.3876174, 0, 0.53, 0, -0.3876174, 0, 0.3614591, -17.4, 23, 102.899994)
+
+[node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
+editor_description = "A stand-in for the shrine, where the lantern spirit sleeps until Scene 10."
+transform = Transform3D(0.3933231, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, 0.3933231, -22, 23.539999, 97)
+
+[node name="ShrineTarget" type="Node3D" parent="." unique_id=1597679254]
+editor_description = "What the sightline check looks for: the shrine stone (docs/sightline.md)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 23.539999, 97)
+script = ExtResource("6_0sgcm")
+own_bodies = NodePath("../ShrineStone")
+
+[node name="Sightlines" type="Node3D" parent="." unique_id=915289260]
+editor_description = "Where a player's eyes can be on the way to the shrine. Hidden from the meadow and the hideout, seen from the clearing; the bends only report, as Adam hasn't chosen whether the stone is glimpsed there."
+
+[node name="Approach" type="Node3D" parent="Sightlines" unique_id=1362732230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.89, 25.3, 54.289997)
+script = ExtResource("7_qn2jq")
+expect = "hidden"
+target_name = "ShrineTarget"
+
+[node name="ThymeSouth" type="Node3D" parent="Sightlines" unique_id=2119652549]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.6, 23.88, 66.4)
+script = ExtResource("7_qn2jq")
+expect = "hidden"
+target_name = "ShrineTarget"
+
+[node name="WoodEntrance" type="Node3D" parent="Sightlines" unique_id=1737114746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.41, 25.96, 68.96)
+script = ExtResource("7_qn2jq")
+expect = "hidden"
+target_name = "ShrineTarget"
+
+[node name="FirstBend" type="Node3D" parent="Sightlines" unique_id=2090028351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.73, 25.08, 73.63)
+script = ExtResource("7_qn2jq")
+target_name = "ShrineTarget"
+
+[node name="FireflyBend" type="Node3D" parent="Sightlines" unique_id=483570362]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.92, 23.88, 79.939995)
+script = ExtResource("7_qn2jq")
+target_name = "ShrineTarget"
+
+[node name="LastBendEntry" type="Node3D" parent="Sightlines" unique_id=700654382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.349998, 22.71, 85.9)
+script = ExtResource("7_qn2jq")
+target_name = "ShrineTarget"
+
+[node name="LastBend" type="Node3D" parent="Sightlines" unique_id=1479850665]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.6, 21.59, 85.659996)
+script = ExtResource("7_qn2jq")
+target_name = "ShrineTarget"
+
+[node name="Arrival" type="Node3D" parent="Sightlines" unique_id=224094493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.68, 21.289999, 88.84)
+script = ExtResource("7_qn2jq")
+expect = "visible"
+target_name = "ShrineTarget"
+
+[node name="Clearing" type="Node3D" parent="Sightlines" unique_id=8541089]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.17, 22.43, 93.939995)
+script = ExtResource("7_qn2jq")
+expect = "visible"
+target_name = "ShrineTarget"
+
+[node name="AtStone" type="Node3D" parent="Sightlines" unique_id=214384297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.449999, 23.13, 96.15)
+script = ExtResource("7_qn2jq")
+expect = "visible"
+target_name = "ShrineTarget"
+
+[node name="DeckSE" type="Node3D" parent="Sightlines" unique_id=1595460739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 21.02, 77)
+script = ExtResource("7_qn2jq")
+expect = "hidden"
+target_name = "ShrineTarget"
+
+[node name="WayToTheShrine" type="Path3D" parent="." unique_id=1941786656]
+editor_description = "The way the twins walk from the meadow to the shrine, on the ground, with a spur to the hideout site. Walked end to end by tests/scripts/intro/home_long_way_walk_test.gd. TroddenGrass presses the grass along its main route."
+curve = SubResource("Curve3D_w1xwa")
+
+[node name="TroddenGrass" type="Node3D" parent="." unique_id=1647000643]
+editor_description = "Grass pressed by the twins' feet along WayToTheShrine's main route (#643), in the wood's own space."
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 96, -24, 0, 97)
+width = 0.9
+
+[node name="Air" type="Node3D" parent="." unique_id=1034207324]
+
+[node name="WoodEntrance" parent="Air" unique_id=1949308124 instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -23.5, 26.65, 77)
+cast_shadow = 0
+extents = Vector3(3.5, 2.5, 3.25)
+color = Color(0.5137255, 0.6627451, 0.67058825, 1)
+density = 0.014
+edge_falloff = 1.45
+height_falloff = 0.32
+luminosity = 1.02
+max_opacity = 0.2
+
+[node name="FirstBend" parent="Air" unique_id=2079276615 instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.9781476, 0, -0.2079117, 0, 1, 0, 0.2079117, 0, 0.9781476, -23.6, 26.599998, 81.4)
+cast_shadow = 0
+extents = Vector3(4.5, 3.25, 4)
+color = Color(0.44313726, 0.62352943, 0.64705884, 1)
+density = 0.027
+edge_falloff = 1.75
+height_falloff = 0.32
+luminosity = 1.07
+max_opacity = 0.28
+
+[node name="Clearing" parent="Air" unique_id=2110057811 instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -27, 25.73, 96.799995)
+cast_shadow = 0
+extents = Vector3(4, 2.5, 4)
+color = Color(0.5019608, 0.6745098, 0.6862745, 1)
+density = 0.013
+edge_falloff = 1.75
+height_falloff = 0.45
+luminosity = 1.04
+max_opacity = 0.18
+
+[node name="FireflyBend" parent="Air" unique_id=1990927982 instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.8480481, 0, -0.52991927, 0, 1, 0, 0.52991927, 0, 0.8480481, -27.4, 27.5, 85.799995)
+cast_shadow = 0
+extents = Vector3(5.25, 3.75, 4.25)
+color = Color(0.3137255, 0.54901963, 0.58431375, 1)
+density = 0.05
+edge_falloff = 1.9
+height_falloff = 0.28
+luminosity = 1.14
+max_opacity = 0.43
+
+[node name="LastBend" parent="Air" unique_id=1291936186 instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.95105654, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.95105654, -33, 25.949999, 89.799995)
+cast_shadow = 0
+extents = Vector3(5, 3.75, 4.5)
+color = Color(0.2784314, 0.49019608, 0.5411765, 1)
+density = 0.054
+edge_falloff = 2.0
+height_falloff = 0.27
+luminosity = 1.12
+max_opacity = 0.44
+
+[node name="BehindFirstBend" parent="Air" unique_id=596436104 instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.9848078, 0, 0.17364797, 0, 1, 0, -0.17364797, 0, 0.9848078, -23.9, 27.99, 90.4)
+cast_shadow = 0
+extents = Vector3(5, 4.25, 3.5)
+color = Color(0.25490198, 0.54509807, 0.5647059, 1)
+density = 0.073
+edge_falloff = 1.9
+height_falloff = 0.23
+luminosity = 1.23
+max_opacity = 0.5
+
+[node name="InnerEast" parent="Air" unique_id=1520410412 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.9, 28.369999, 97.799995)
+cast_shadow = 0
+extents = Vector3(2.6, 4.5, 6.5)
+color = Color(0.27450982, 0.50980395, 0.5294118, 1)
+density = 0.06
+edge_falloff = 1.3
+height_falloff = 0.19
+luminosity = 1.13
+max_opacity = 0.37
+
+[node name="InnerSouth" parent="Air" unique_id=525265998 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 27.029999, 102.799995)
+cast_shadow = 0
+extents = Vector3(6, 4.5, 2.8)
+color = Color(0.29411766, 0.52156866, 0.5254902, 1)
+density = 0.059
+edge_falloff = 1.45
+height_falloff = 0.2
+luminosity = 1.12
+max_opacity = 0.36
+
+[node name="FarEast" parent="Air" unique_id=773730891 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.599999, 29.9, 96.799995)
+cast_shadow = 0
+extents = Vector3(4.2, 5.25, 9.5)
+color = Color(0.4745098, 0.7137255, 0.70980394, 1)
+density = 0.081
+edge_falloff = 2.1
+height_falloff = 0.17
+luminosity = 1.24
+max_opacity = 0.58
+
+[node name="FarSouth" parent="Air" unique_id=445861619 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 26.359999, 107)
+cast_shadow = 0
+extents = Vector3(9.5, 5, 3.5)
+color = Color(0.4627451, 0.6784314, 0.68235296, 1)
+density = 0.074
+edge_falloff = 2.0
+height_falloff = 0.19
+luminosity = 1.21
+max_opacity = 0.53
+
+[node name="BeyondStone" parent="Air" unique_id=1842834934 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.699999, 27.279999, 98.6)
+cast_shadow = 0
+extents = Vector3(3.5, 3.3999999, 4.4)
+color = Color(0.59607846, 0.8352941, 0.78431374, 1)
+density = 0.105
+edge_falloff = 1.85
+height_falloff = 0.25
+luminosity = 1.36
+max_opacity = 0.62
+
+[node name="@MultiMeshInstance3D@1369" parent="Air" unique_id=648569989 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.1, 24.14, 77.4)
+cast_shadow = 0
+count = 6
+area = Vector2(3.3, 3.3)
+height_band = Vector2(0.45, 1.3)
+color = Color(0.92156863, 0.972549, 0.6431373, 1)
+glow_size = 0.42
+wander = 0.55
+seed_value = 643
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="@MultiMeshInstance3D@1370" parent="Air" unique_id=360949843 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 23.07, 81.1)
+cast_shadow = 0
+count = 12
+area = Vector2(3.7, 3.7)
+height_band = Vector2(0.5, 1.6)
+color = Color(0.9098039, 0.9764706, 0.6117647, 1)
+glow_size = 0.47
+wander = 0.55
+seed_value = 644
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="FireflyBendNear" parent="Air" unique_id=2137303508 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.599998, 22.82, 83.799995)
+cast_shadow = 0
+count = 24
+area = Vector2(3.6, 3.6)
+height_band = Vector2(0.5, 1.85)
+color = Color(0.9098039, 0.98039216, 0.5686275, 1)
+glow_size = 0.56
+wander = 0.48
+seed_value = 645
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="FireflyBendFar" parent="Air" unique_id=1903758434 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.699999, 22.439999, 85.6)
+cast_shadow = 0
+count = 18
+area = Vector2(3.5, 3.5)
+height_band = Vector2(0.7, 2.45)
+color = Color(0.88235295, 0.9764706, 0.60784316, 1)
+glow_size = 0.60
+wander = 0.5
+seed_value = 646
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="@MultiMeshInstance3D@1371" parent="Air" unique_id=130298453 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 22.369999, 90.299995)
+cast_shadow = 0
+count = 18
+area = Vector2(4, 4)
+height_band = Vector2(0.45, 1.85)
+color = Color(0.9098039, 0.98039216, 0.6156863, 1)
+glow_size = 0.52
+wander = 0.55
+seed_value = 647
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="ClearingNorth" parent="Air" unique_id=1466032489 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 23.49, 93.5)
+cast_shadow = 0
+count = 10
+area = Vector2(3.2, 3.2)
+height_band = Vector2(0.5, 1.55)
+color = Color(0.9019608, 0.9647059, 0.6509804, 1)
+glow_size = 0.45
+wander = 0.45
+seed_value = 648
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="ClearingSouth" parent="Air" unique_id=789797836 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.099998, 23, 100)
+cast_shadow = 0
+count = 18
+area = Vector2(4.1, 4.1)
+height_band = Vector2(0.45, 1.8)
+color = Color(0.9098039, 0.9764706, 0.6313726, 1)
+glow_size = 0.51
+wander = 0.55
+seed_value = 649
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="ClearingFar" parent="Air" unique_id=1399137629 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.699999, 23.449999, 99.799995)
+cast_shadow = 0
+count = 15
+area = Vector2(3.6, 3.6)
+height_band = Vector2(0.65, 2.35)
+color = Color(0.8666667, 0.972549, 0.6627451, 1)
+glow_size = 0.55
+wander = 0.45
+seed_value = 650
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="StoneLights" parent="Air" unique_id=444338087 instance=ExtResource("9_tf3jm")]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.199999, 23.449999, 97.9)
+cast_shadow = 0
+count = 12
+area = Vector2(2.7, 2.7)
+height_band = Vector2(0.3, 1.15)
+color = Color(1, 0.9411765, 0.63529414, 1)
+glow_size = 0.40
+wander = 0.32
+seed_value = 651
+group_size = Vector2i(3, 7)
+group_radius = 1.0
+blink_cycle = Vector2(2, 5)
+rising = 0.06
+halo_sharpness = 0.45
+
+[node name="Lights" type="Node3D" parent="." unique_id=1290173046]
+
+[node name="ThresholdFill" type="OmniLight3D" parent="Lights" unique_id=904733091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.4, 26.519999, 80.299995)
+light_color = Color(0.60784316, 0.78431374, 0.84313726, 1)
+light_energy = 0.29
+omni_range = 5.5
+
+[node name="FireflyFill" type="OmniLight3D" parent="Lights" unique_id=78897658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.099998, 30.26, 85.1)
+light_color = Color(0.47058824, 0.7294118, 0.8156863, 1)
+light_energy = 0.68
+omni_range = 6.5
+
+[node name="DeepWoodFill" type="OmniLight3D" parent="Lights" unique_id=2032310455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.2, 25.15, 89.799995)
+light_color = Color(0.44313726, 0.62352943, 0.78431374, 1)
+light_energy = 0.72
+omni_range = 6.5
+
+[node name="ClearingBounce" type="OmniLight3D" parent="Lights" unique_id=1172907503]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.099998, 26.109999, 99.1)
+light_color = Color(0.57254905, 0.78039217, 0.8156863, 1)
+light_energy = 0.46
+omni_range = 6.0
+
+[node name="ShrineRim" type="SpotLight3D" parent="Lights" unique_id=1610089267]
+transform = Transform3D(0.55914056, -0.5639835, 0.6076878, 0, 0.7329727, 0.68025804, -0.8290729, -0.38035986, 0.40983477, -19.699999, 27.3, 98.5)
+light_color = Color(0.7372549, 0.9098039, 0.8666667, 1)
+light_energy = 2.4
+spot_range = 5.5
+spot_angle = 17.0
+
+[node name="ShrineSun" type="SpotLight3D" parent="Lights" unique_id=1093021629]
+transform = Transform3D(-0.19906044, 0.5788213, -0.79078496, 0, 0.80693394, 0.5906417, 0.9799872, 0.117573395, -0.16062863, -25.599998, 27, 96.299995)
+light_color = Color(1, 0.8745098, 0.6117647, 1)
+light_energy = 2.15
+shadow_enabled = true
+spot_range = 6.0
+spot_angle = 14.0
+
+[node name="ShrineEmber" type="OmniLight3D" parent="Lights" unique_id=778387116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.779999, 23.73, 97.299995)
+light_color = Color(1, 0.6784314, 0.32156864, 1)
+light_energy = 0.32
+omni_range = 1.35
+
+[node name="DeckWelcome" type="OmniLight3D" parent="Lights" unique_id=778044783]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.5, 25.039999, 76.2)
+light_color = Color(1, 0.8156863, 0.58431375, 1)
+light_energy = 0.45
+omni_range = 4.5
