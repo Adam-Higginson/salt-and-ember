@@ -6,11 +6,17 @@ extends RefCounted
 ## A small glow that always faces the camera, added to what's behind it (so it
 ## can't darken anything), tinted by each mote's own colour. Its picture fades
 ## to black at the rim: an added black adds nothing, so the corners never show
-## as a square.
-static func quad(size: float) -> QuadMesh:
+## as a square. [param sharpness] (0 to 1) shrinks it to a bright core with a
+## tight halo.
+static func quad(size: float, sharpness: float = 0.0) -> QuadMesh:
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
 	gradient.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	if sharpness > 0.0:
+		# A bright core and a halo that falls away fast. At 0 this point lies on
+		# the straight line between the two ends, so the glow is the soft round one.
+		var value: float = lerpf(0.5, 0.1, sharpness)
+		gradient.add_point(lerpf(0.5, 0.14, sharpness), Color(value, value, value, value))
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
