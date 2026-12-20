@@ -76,3 +76,46 @@ func test_loaded_sponge_leaves_a_streak_until_rinsed() -> void:
 	glass.squeeze(Surface.Tool.SPONGE, 1.0)
 	glass.stroke(Vector2(.25,.25), Surface.Tool.SPONGE)
 	assert_float(glass.mask.get_pixel(48,48).r).is_zero()
+
+
+func test_volume_and_level_agree_after_partial_pours() -> void:
+	var glass: Surface = Surface.new()
+	glass.pour(.15, 1.)
+	assert_float(glass.water).is_equal(1.)
+	for amount: float in [.2,.45,.75,1.]:
+		glass.water = amount
+		for slope: float in [0.,.3,1.,4.,12.]:
+			assert_float(glass.volume(slope, glass.level(slope))).is_equal_approx(amount,.003)
+
+
+func test_stick_drift_trigger_hysteresis_and_rearming() -> void:
+	var controls := preload("res://scripts/cleaning/wash_pad.gd").new()
+	var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	motion.axis = JOY_AXIS_RIGHT_Y
+	motion.axis_value = .12
+	controls.axis(motion)
+	assert_bool(controls.direction().is_zero_approx()).is_true()
+	motion.axis_value = .95
+	controls.axis(motion)
+	controls.armed = false
+	assert_float(controls.tip()).is_zero()
+	motion.axis_value = 0.
+	controls.axis(motion)
+	motion.axis_value = .95
+	controls.axis(motion)
+	assert_float(controls.tip()).is_equal(1.)
+	motion.axis = JOY_AXIS_TRIGGER_LEFT
+	assert_bool(controls.axis(motion)).is_true()
+	motion.axis_value = .45
+	assert_bool(controls.axis(motion)).is_false()
+	motion.axis_value = .82
+	assert_bool(controls.axis(motion)).is_false()
+	motion.axis_value = .04
+	controls.axis(motion)
+	motion.axis_value = .82
+	assert_bool(controls.axis(motion)).is_true()
+	motion.axis = JOY_AXIS_TRIGGER_RIGHT
+	controls.axis(motion)
+	assert_float(controls.pressure).is_greater(.7)
+	controls.reset(-1)
+	assert_float(controls.pressure).is_zero()

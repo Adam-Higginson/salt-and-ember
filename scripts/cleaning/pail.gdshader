@@ -1,7 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform int part;
-uniform float fill;
+uniform float level;
+uniform float slope;
+uniform float flow_rate;
 uniform float tilt;
 uniform float grime;
 uniform float bloom;
@@ -18,12 +20,14 @@ void vertex() {
 	if (part == 3) {
 		float radius = length(VERTEX.xz);
 		float waves = sin(23.0*radius - TIME*9.) * ripple;
-		float slope = tan(tilt*1.36) + pow(tilt, 5.) * 10. * (1.-fill);
-		float level = mix(-.69,.49,fill);
-		// The surface stays level as the rim tips forward. The last pool hugs the lip.
-		level = min(level, .75 - slope * .934);
-		float edge = smoothstep(.65,.94,VERTEX.z);
-		VERTEX.y = level + slope*VERTEX.z + (1.-edge)*(.018*sin(TIME*3.1 + VERTEX.x*6.) + .035*waves);
+		float edge = smoothstep(.56,.935,VERTEX.z);
+		float height = level + slope*VERTEX.z;
+		float funnel = length(vec2(VERTEX.x, .94-VERTEX.z));
+		float slosh = .015*sin(TIME*3.1 + VERTEX.x*6.) + .028*waves;
+		height += (1.-edge)*slosh;
+		// The drawdown at the mouth leads into the falling sheet.
+		VERTEX.y = min(height, .748 + flow_rate*(.035-.15*abs(VERTEX.x)));
+		VERTEX.y -= .04*flow_rate*sin(funnel*14.-TIME*8.)*exp(-funnel*5.);
 	}
 	p = VERTEX;
 }
@@ -37,21 +41,25 @@ void fragment() {
 	vec3 col;
 	if (part == 3) {
 		float r = length(p.xz);
-		if (r > .935 || p.y < -.685 || p.y > .76) discard;
-		vec2 flow = p.xz + .028*sin(p.zx*9.0+TIME*2.);
+		if (r > .935 || p.y < -.685 || p.y > .84) discard;
+		vec2 base = mix(p.xz,p.xy,smoothstep(1.,4.,slope));
+		vec2 flow = base + .028*sin(base.yx*9.0+TIME*2.);
+		flow.y -= flow_rate * (.065*sin(TIME*4.+p.x*8.) + .06*sin(TIME*6.+base.y*3.));
 		float haze = sin(flow.x*14.+TIME)*sin(flow.y*10.-TIME*.4);
 		float cloud = 1. - smoothstep(.06,.62,length(flow+vec2(.07,.12)) + .12*haze);
 		float murk = clamp(grime + cloud*bloom*1.4 + grime*.12*haze,0.,1.);
 		col = mix(vec3(.075,.33,.36),vec3(.19,.096,.037),murk);
 		col *= .66 + .41*smoothstep(-.9,.75,p.z);
-		float rings = sin(36.*r-TIME*8.+haze+2.*sin(a*3.+TIME)*r);
-		col += vec3(.1,.13,.12)*max(0.,rings)*ripple;
+		float rings = sin(26.*r-TIME*8.+haze*3.+2.*sin(a*3.+TIME)*r);
+		col += vec3(.06,.08,.08)*max(0.,rings)*ripple*(1.-.6*flow_rate);
+		float streak = sin(flow.x*22.+flow.y*5.+sin(flow.y*19.-TIME*8.)+haze);
+		col += vec3(.12,.13,.11)*flow_rate*smoothstep(.83,1.,streak)*smoothstep(.15,.84,p.z);
 		col += vec3(.22,.18,.12)*smoothstep(.86,.935,r);
 		vec2 cells = flow * 15.;
 		float seed = noise2(floor(cells));
 		vec2 offset = fract(cells)-.5 + .23*vec2(sin(seed*54.),cos(seed*21.));
 		float d = length(offset);
-		float foam = smoothstep(.5,.88,r) + .5*cloud;
+		float foam = smoothstep(.5,.88,r) + .5*cloud - .5*flow_rate;
 		if (seed + foam > 1.08 && d < .28*seed+.09) {
 			col += vec3(.66,.64,.52)*(.22 + .6*smoothstep(.17*seed,.28*seed+.08,d) + .4*max(0.,-offset.y));
 		}

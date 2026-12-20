@@ -23,11 +23,12 @@ var dip: AudioStreamPlayer
 var rubbing: AudioStreamPlayer
 var active: bool = true
 var pad: bool = false
-var device: int = 0
+const WashPad := preload("res://scripts/cleaning/wash_pad.gd")
+var controls: WashPad = WashPad.new()
 var hold: float = 0.0
 var check_time: float = 0.0
 var pressed: bool = false
-var trigger_down: bool = false
+
 
 
 func _ready() -> void:
@@ -108,7 +109,21 @@ func _start() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	set_process_input(true)
 	set_process(true)
+	Input.joy_connection_changed.connect(_connection)
+	for id: int in Input.get_connected_joypads():
+		_connection(id,true)
+		print("PAD ",id, " ", Input.get_joy_name(id))
 	print("WINDOW READY ", pane.global_position)
+
+
+func _connection(id: int, connected: bool) -> void:
+	if connected and controls.device < 0:
+		controls.reset(id)
+		pad = true
+	elif not connected and controls.device == id:
+		controls.reset(-1)
+		pad = false
+		surface.lift()
 
 
 func _reset() -> void:
@@ -118,6 +133,8 @@ func _reset() -> void:
 	done = false
 	active = true
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if camera.fov > 67.:
+		camera.fov = 52.
 	pouring.stop()
 	pail.tilt = 0.0
 	pail.flow = 0.0
@@ -152,6 +169,7 @@ func _bucket() -> void:
 	if not active or done:
 		return
 	opened = not opened
+	controls.armed = absf(controls.stick.y) < .2
 	dragging = false
 	surface.lift()
 	if opened:
@@ -175,10 +193,18 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			dragging = opened and event.is_pressed()
 			drag_start = cursor.y
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(
-			(event as InputEventJoypadMotion).axis_value) > 0.18):
-		device = event.device
+	if event is InputEventJoypadMotion:
+		var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if absf(motion.axis_value) > .2:
+			pad = true
+		if (motion.device == controls.device or absf(motion.axis_value) > .2) and controls.axis(motion):
+			_bucket()
+	elif event is InputEventJoypadButton:
 		pad = true
+		if event.device != controls.device:
+			controls.reset(event.device)
+	elif event is InputEventKey:
+		pad = false
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
 		if opened:
 			_bucket()
@@ -202,7 +228,9 @@ func _input(event: InputEvent) -> void:
 		match (event as InputEventJoypadButton).button_index:
 			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER: _select(tool + 1)
 			JOY_BUTTON_X: _bucket()
-			JOY_BUTTON_Y: _reset()
+			JOY_BUTTON_Y:
+				if done:
+					_reset()
 	get_viewport().set_input_as_handled()
 
 
@@ -216,16 +244,10 @@ func _process(delta: float) -> void:
 	var bounds: Rect2 = _bounds()
 	hold -= delta
 	if pad:
-		var trigger: bool = Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT) > 0.5
-		if trigger and not trigger_down:
-			_bucket()
-		trigger_down = trigger
-		var stick: Vector2 = Vector2(Input.get_joy_axis(device, JOY_AXIS_RIGHT_X),
-				Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y))
-		if stick.length() > 0.16 and not opened:
-			cursor += stick * delta * 185.0
+		if not opened:
+			cursor += controls.direction() * delta * 185.0
 		cursor = cursor.clamp(bounds.position, bounds.end - Vector2.ONE)
-	var pressure: float = Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT) if pad else float(
+	var pressure: float = controls.pressure if pad else float(
 			Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	pressed = active and pressure > 0.1 and not done
 	pail.visible = active and not done
@@ -269,11 +291,13 @@ func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 func _work_bucket(delta: float, pressure: float) -> void:
 	var target: float = 0.0
 	if pad:
-		target = clampf((Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y) - .18) / .74, 0., 1.)
+		target = controls.tip()
 	elif Input.is_key_pressed(KEY_E):
 		target = 1.0
 	elif dragging and pressed:
 		target = clampf((cursor.y - drag_start - 10.) / 65., 0., 1.)
+	if pail.zoom < 1.0:
+		target = 0.
 	if surface.water <= 0.0:
 		target = 1.0
 		if surface.complete and hold <= 0:
@@ -286,8 +310,11 @@ func _work_bucket(delta: float, pressure: float) -> void:
 	if amount > 0.0:
 		pail.ripple = .82
 		hold = 1.45
+		if pad and pail.flow > .08 and not pouring.playing:
+			Input.start_joy_vibration(controls.device,.12,.06,.18)
 		if not pouring.playing:
 			pouring.play()
+	pouring.pitch_scale = .86 + .22 * pail.flow + .06 * (1.0 - surface.water)
 	pouring.volume_db = linear_to_db(maxf(.0001, pail.flow*.48))
 	if pail.flow <= 0.0:
 		pouring.stop()
@@ -308,68 +335,75 @@ func _work_bucket(delta: float, pressure: float) -> void:
 	prop.scale.y *= 1.0 - .16 * prop.press
 
 
-func _stream(start: Vector2, length_px: float, width: float, dirty: float) -> void:
-	var time: float = Time.get_ticks_msec() * .001
-	var colour: Color = Color("83caca").lerp(Color("78503a"), sqrt(dirty))
-	for i: int in 15:
-		var points: PackedVector2Array = []
-		var side: float = (i - 7) / 7.0
-		for j: int in 22:
-			var t: float = j / 21.0
-			var x: float = side*width*(1.0 - .48*t) + sin(t*14.0-time*11.0+side)*t*2.0
-			points.append(start + Vector2(x, length_px*t))
-		var shade: Color = colour.lightened(.11 + .07*sin(time*8.+i*3.))
-		if i == 1 or i == 12:
-			shade = colour.lightened(.49)
-		shade.a = .83
-		canvas.draw_polyline(points, shade, maxf(1.,width*.19), true)
-	for i: int in 18:
-		var f: float = fposmod(time*1.7+i*.37, 1.)
-		var drop: Vector2 = Vector2(sin(i*77.)*width*(1.+f*.65), length_px*f*f)
-		canvas.draw_circle(start + drop, .65 + f, colour.lightened(.55))
-
-
 func _paint() -> void:
 	var centre: Vector2 = canvas.size * .5
-	var bucket_key: String = "LT" if pad else "Right click"
-	var tip_key: String = "Stick down" if pad else "Drag down or hold E"
-	var scrub_key: String = "RT" if pad else "Hold left"
-	var change: String = "LB / RB" if pad else "Wheel"
-	var hint: String = ""
+	var title: String = "Sponge" if tool == 0 else "Linen cloth"
+	var note: String = "Scrub away the salt." if tool == 0 else "Wipe off the suds."
+	var rows: Array[String] = []
+	var button: String = "LT" if pad else "Right click"
+	var wash: String = "RT" if pad else "Hold left"
+	var switch: String = "LB / RB" if pad else "Wheel"
 	if not active:
-		hint = "Taking a break    ·    A / Enter to return"
+		title = "Taking a break"
+		note = "Your work is safe."
+		rows = ["A   Resume" if pad else "Enter   Resume"]
 	elif done:
-		hint = "Clear as day    ·    Y / R to replay"
+		title = "Clear as day"
+		note = "Every last drop."
+		rows = ["Y   Play again" if pad else "R   Play again"]
 	elif opened:
-		if pail.flow > .01:
-			_stream(pail.spout - Vector2(0,9), canvas.size.y - pail.spout.y + 9, 18.*pail.flow, surface.dirt)
-		elif surface.water <= 0 and hold > .75:
-			var f: float = fposmod(hold*4.,1.)
-			canvas.draw_circle(pail.spout + Vector2(0,80.*(1.-f)), 1.8, Color("af916c"))
+		title = "The bucket"
+		note = "Rinse the sponge." if tool == 0 else "Wring out the cloth."
 		if surface.water <= 0:
-			hint = "Every last drop" if surface.complete else bucket_key + " to refill and return"
-		elif pail.tilt > .06:
-			hint = tip_key + " to keep pouring"
+			note = "Every last drop."
+			if not surface.complete:
+				rows = [button + "   Refill"]
 		else:
-			if pressed and pail.ripple > .45:
-				_stream(centre + Vector2(-14,-54), 28., 3.*prop.press, surface.dirt)
-			var verb: String = "squeeze sponge" if tool == 0 else "wring cloth"
-			hint = scrub_key + " to " + verb + "    ·    " + tip_key + " to pour    ·    " + bucket_key + " to return"
+			if pail.tilt > .06:
+				note = "Ease back to stop." if pad else "Release to stop."
+			elif surface.used[tool] < .001:
+				note = "Ready to pour." if surface.complete else "Ready to go back."
+			rows = ["RS down   Pour" if pad else "Drag down   Pour", button + "   Return"]
+			if not pad:
+				rows.insert(1, "Hold E   Pour")
+			if prop.visible:
+				rows.push_front(wash + ("   Squeeze" if tool == 0 else "   Wring"))
+			if pressed and prop.visible and pail.ripple > .45:
+				_squeeze_water(centre + Vector2(-14,-54), surface.dirt)
 	elif surface.complete:
-		hint = "Glass sparkling clean    ·    " + bucket_key + " to empty the bucket"
-	elif surface.used[tool] > .78:
-		hint = bucket_key + (" to rinse the sponge" if tool == 0 else " to wring out the cloth")
-	elif not pressed and _bounds().has_point(cursor):
-		var uv: Vector2 = (cursor - _bounds().position) / _bounds().size
-		var patch: Color = surface.mask.get_pixel(int(uv.x*Surface.SIDE), int(uv.y*Surface.SIDE))
-		if tool == Surface.Tool.SPONGE and patch.b > .2 and patch.r < .1:
-			hint = change + " for the cloth    ·    Wipe away the suds"
-		elif tool == Surface.Tool.CLOTH and patch.r > .25:
-			hint = change + " for the sponge    ·    Scrub away the salt"
-	if hint.is_empty() and hold > 0.0:
-		hint = scrub_key + " to scrub    ·    " + change + " for cloth    ·    " + bucket_key + " for bucket"
-	if not hint.is_empty():
-		var width: float = FONT.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		canvas.draw_rect(Rect2(centre.x-width/2-9,canvas.size.y-23,width+18,19),Color("1e1714e8"))
-		canvas.draw_string(FONT, Vector2(centre.x-width/2,canvas.size.y-10), hint,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Cream)
+		title = "Clean glass"
+		note = "Empty the bucket."
+		rows = [button + "   Bucket"]
+	else:
+		if surface.used[tool] > .78:
+			note = "Rinse the sponge." if tool == 0 else "Wring out the cloth."
+		elif _bounds().has_point(cursor):
+			var uv: Vector2 = (cursor - _bounds().position) / _bounds().size
+			var patch: Color = surface.mask.get_pixel(int(uv.x*Surface.SIDE), int(uv.y*Surface.SIDE))
+			if tool == 0 and patch.b > .2 and patch.r < .1:
+				note = "Dry with the cloth."
+			elif tool == 1 and patch.r > .25:
+				note = "Use the sponge here."
+		rows = ["Right stick   Move" if pad else "Mouse   Move", wash + ("   Scrub" if tool == 0 else "   Dry"),
+				switch + ("   Cloth" if tool == 0 else "   Sponge"), button + "   Bucket"]
+	var x: float = centre.x - 229.
+	var y: float = centre.y - 103.
+	var box: Rect2 = Rect2(x,y,123,64+rows.size()*17)
+	canvas.draw_rect(box,Color("211a17ed"))
+	canvas.draw_rect(box.grow(-2),Color("ac8454"),false,.55,true)
+	canvas.draw_string(FONT,Vector2(x+10,y+20),title,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ffd18a"))
+	canvas.draw_string(FONT,Vector2(x+10,y+36),note,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Cream)
+	canvas.draw_line(Vector2(x+10,y+44),Vector2(x+113,y+44),Color("966949"),.6)
+	for i: int in rows.size():
+		var parts: PackedStringArray = rows[i].split("   ")
+		var pos: Vector2 = Vector2(x+10,y+59+17*i)
+		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("efb76b"))
+		canvas.draw_string(FONT,pos+Vector2(55,0),parts[1],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Cream)
+
+
+func _squeeze_water(start: Vector2, dirt: float) -> void:
+	var colour: Color = Color("83caca").lerp(Color("78503a"),sqrt(dirt))
+	for i: int in 13:
+		var t: float = fposmod(Time.get_ticks_msec()*.004 + i*.29,1.)
+		var point: Vector2 = start + Vector2(3.*sin(i*34.),28.*t*t)
+		canvas.draw_line(point,point+Vector2(0,2.+4.*t),colour.lightened(.26),1.3,true)

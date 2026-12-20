@@ -7,11 +7,18 @@ var bloom: float = 0.0
 var zoom: float = 0.0
 var tilt: float = 0.0
 var flow: float = 0.0
-var spout: Vector2
+const Pour := preload("res://scripts/cleaning/pour.gd")
+var stream: Pour
+var slosh: float = 0.
+var velocity: float = 0.
+var previous_tilt: float = 0.
 
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	stream = Pour.new()
+	add_child(stream)
+	stream.top_level = true
 	_cylinder(1.0, 1.52, 0, 0.0, false)
 	_cylinder(.939, 1.5, 0, 0.0, false)
 	_cylinder(.95, .09, 2, -.736, true)
@@ -56,20 +63,35 @@ func update_view(camera: Camera3D, surface: Surface, opened: bool, delta: float)
 	zoom = move_toward(zoom, float(opened), delta * 3.2)
 	var t: float = smoothstep(0.0, 1.0, zoom)
 	var centre: Vector2 = camera.get_viewport().get_visible_rect().size * .5
-	var point: Vector2 = centre + Vector2(-157, 74).lerp(Vector2(0, -8 - tilt*26), t)
+	var point: Vector2 = centre + Vector2(-157, 74).lerp(Vector2(12, -8 - tilt*22), t)
 	var depth: float = .96
 	var radius: float = lerpf(26.0, 74.0, t)
 	global_position = camera.project_position(point, depth)
 	scale = Vector3.ONE * global_position.distance_to(camera.project_position(
 			point + Vector2.RIGHT * radius, depth))
-	rotation.x = .68 + tilt * 1.36
-	spout = camera.unproject_position(to_global(Vector3(0,.765,.976)))
+	rotation.x = .68 + tilt * 1.565
+	stream.global_transform = camera.global_transform
+	var lip: Vector3 = camera.to_local(to_global(Vector3(0,.855,.96)))
+	lip += Vector3(0.,.019 + .029*tilt*tilt,.035)
+	if opened:
+		stream.advance(lip, flow, surface.dirt, delta)
+	elif not stream.rings.is_empty() or not stream.beads.is_empty():
+		stream.clear()
+	var dt: float = minf(delta, .04)
+	velocity += (tilt - previous_tilt)*6.0 - (slosh*90. + velocity*6.)*dt
+	slosh = clampf(slosh + velocity*dt, -.08, .08)
+	previous_tilt = tilt
 	bloom = move_toward(bloom, 0.0, delta*.68)
 	ripple = move_toward(ripple, 0.0, delta*.85)
 	liquid.visible = surface.water > 0.0
 	var mat: ShaderMaterial = liquid.material_override as ShaderMaterial
-	mat.set_shader_parameter("fill", surface.water)
-	mat.set_shader_parameter("tilt", tilt)
+	# Resolve the sheet near vertical without stretching a single grid row
+	# across the whole bottom of the bucket.
+	var slope: float = tan(clampf(tilt*1.565 + slosh, -.12, 1.39 + .14*(1.-surface.water)))
+	var level: float = surface.level(absf(slope)) - .69
+	mat.set_shader_parameter("level", level)
+	mat.set_shader_parameter("slope", slope)
+	mat.set_shader_parameter("flow_rate", flow)
 	mat.set_shader_parameter("ripple", ripple)
 	mat.set_shader_parameter("bloom", bloom)
 	mat.set_shader_parameter("grime", sqrt(surface.dirt))
