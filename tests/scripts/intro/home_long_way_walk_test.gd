@@ -95,6 +95,21 @@ func test_the_ridge_path_can_be_walked_from_the_summit_to_the_jetty() -> void:
 			return
 
 
+# The shrine wood (#647) stands 70 solid trunks and a ring of rocks on the
+# terrace: the way through it to the stone must stay walkable.
+func test_the_way_through_the_wood_to_the_shrine_can_be_walked() -> void:
+	var route: Array[Vector3] = _points("WayToTheShrine", false)
+	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.3)
+	await physics_ticks(_runner, 30)
+	for i: int in range(1, route.size()):
+		var got_there: bool = await walk_to_3d(_runner, player, route[i], 240, 0.9)
+		assert_bool(got_there).override_failure_message(
+				"stuck going to point %d of %d, %s, from %s"
+				% [i, route.size(), route[i], player.global_position]).is_true()
+		if not got_there:
+			return
+
+
 # The editor handles cut inside this bend. Follow the dressed steps themselves
 # and skim the low side where the terrain drops below their ends.
 func test_the_jetty_stair_bend_is_walkable_across_its_width() -> void:
