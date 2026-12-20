@@ -111,12 +111,16 @@ func _dab(point: Vector2, held: Kit.Tool, pressure: float) -> void:
 				c = _scrub(before, amount * cleaning)
 				transferred += before.r - c.r
 			else:
-				c.g = maxf(0.0, c.g - amount * 0.48)
+				c.g = _wipe_moisture(Vector2i(x,y), before.g, amount)
 				c.b -= amount * 0.48
 				transferred += before.g - c.g
 			mask.set_pixel(x, y, c.clamp())
 	kit.deposited += deposited / capacity
 	kit.used[held] = clampf(kit.used[held] + transferred / capacity, 0.0, 1.0)
+
+
+func _wipe_moisture(_pixel: Vector2i, moisture: float, amount: float) -> float:
+	return maxf(0., moisture - amount * .48)
 
 
 func _scrub(before: Color, amount: float) -> Color:

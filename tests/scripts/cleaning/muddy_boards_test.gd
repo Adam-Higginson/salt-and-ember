@@ -59,3 +59,19 @@ func test_rinsed_brush_can_clear_its_own_smear_and_another_print() -> void:
 	for y: int in [5,55,5,55]:
 		boards.stroke(Vector2(173,y)/Vector2(Mud.SIZE))
 	assert_float(boards.kit.used[0]).is_less(.6)
+
+
+func test_wiping_dry_wood_leaves_no_damp_trail() -> void:
+	var boards: Mud = Mud.new()
+	var point: Vector2 = Vector2(32,32)/Vector2(Mud.SIZE)
+	boards.stroke(point, Kit.Tool.CLOTH)
+	assert_float(boards.damp.get_pixel(32,32).r).is_zero()
+	boards.lift()
+	boards.stroke(point, Kit.Tool.SPONGE)
+	boards.lift()
+	boards.stroke(point, Kit.Tool.CLOTH)
+	var absorbed: float = boards.damp.get_pixel(32,32).r
+	assert_float(absorbed).is_between(.45,.5)
+	boards.lift()
+	boards.stroke(Vector2(.3,.1), Kit.Tool.CLOTH)
+	assert_float(boards.damp.get_pixel(96,22).r).is_zero()

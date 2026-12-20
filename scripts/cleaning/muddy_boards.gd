@@ -74,13 +74,9 @@ func _scrub(before: Color, amount: float) -> Color:
 	return result
 
 
-func _dab(point: Vector2, held: Kit.Tool, pressure: float) -> void:
-	super(point,held,pressure)
-	if held != Kit.Tool.CLOTH:
-		return
-	var extent: Vector2i = Vector2i.ONE*ceili(radius)
-	for y: int in range(maxi(0,int(point.y)-extent.y),mini(SIZE.y,int(point.y)+extent.y)):
-		for x: int in range(maxi(0,int(point.x)-extent.x),mini(SIZE.x,int(point.x)+extent.x)):
-			var strength: float = 1.-smoothstep(.55,1.,Vector2(x,y).distance_to(point)/radius)
-			if strength > damp.get_pixel(x,y).r:
-				damp.set_pixel(x,y,Color(strength,0,0))
+func _wipe_moisture(pixel: Vector2i, moisture: float, amount: float) -> float:
+	var remaining: float = super(pixel, moisture, amount)
+	if remaining < moisture:
+		var absorbed: float = damp.get_pixelv(pixel).r + moisture - remaining
+		damp.set_pixelv(pixel, Color(minf(1., absorbed), 0, 0))
+	return remaining
