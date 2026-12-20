@@ -7,6 +7,11 @@ The current build follows the earlier plan below. For the replacement opening an
 ### The last evening at home (planned, decided 2026-11-29)
 *Planned. Walking ashore is built (#294, "What's built (#294)" below), the islanders are built as greyboxes (#295, below), and so are the main path's errand (#297, "The errand as built" below) and the stew (#299, below); the rest isn't built yet. Agreed beat by beat with the user (2026-11-29); the lines are first drafts. It sits between the title (#232) and the row out (#227), on the island that's already there (`home_waters.tscn`: about 70 m across, the jetty cottage about 15 m from the jetty, the chain's mooring 40 m up on the summit).*
 
+**The Starback (#702).** During free exploration a great indigo whale sometimes crosses
+the water off the jetty or farther out. Her breath draws your eye. Gold flecks catch
+the light as she rolls, then water falls from her flukes. You can miss her entirely.
+She never takes the camera or interrupts a conversation. Nothing depends on seeing her.
+
 **What it's for.** Kokiri Forest: a real place you love, and lose, before the adventure starts. About ten minutes on the main path, a few more with the side jobs and finds. It's **an ordinary evening**, the hundredth time you've done this round: nobody is worried, and the chain is humming as it always does. That's what makes the break hit, and it keeps the break from ever looking like your fault. The only odd things are small and waved away (the fisherman says the fish went deep today; the carving in the bell tower; and **one knock far down the chain**, #440, the first time you touch it: the hum carries on exactly in time, the lantern says "Only the sea. Having a tug.", and there is nothing you could have done). No hush, no visible jolt and no grown-up explaining it: silence and a sound coming up the chain belong to the break.
 
 **How it plays.**

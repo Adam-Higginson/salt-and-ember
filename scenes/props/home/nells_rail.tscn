@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/nells_rail.glb" id="art"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_landing"]
+size = Vector3(2.14, 0.12, 0.86)
+
+[sub_resource type="BoxShape3D" id="BoxShape_rail"]
+size = Vector3(2.06, 1.26, 0.31)
+
+[node name="NellsRail" type="StaticBody3D"]
+
+[node name="Timber" parent="." instance=ExtResource("art")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, -0.47, -0.15)
+shape = SubResource("BoxShape_rail")
+
+[node name="Landing" type="CollisionShape3D" parent="."]
+position = Vector3(0, -1.08, 0.01)
+shape = SubResource("BoxShape_landing")

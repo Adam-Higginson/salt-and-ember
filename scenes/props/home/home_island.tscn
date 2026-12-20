@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/islands/cottage_fitting.gd" id="hx_mount"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/garden_drier.tscn" id="hx_garden_drier"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/sage_shutters.glb" id="hx_sage_shutters"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nells_rail.tscn" id="nell_rail"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/washday_rail.tscn" id="hx_washday_rail"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/ticking_shade.glb" id="hx_ticking_shade"]
 [ext_resource type="Terrain3DAssets" uid="uid://c3lu08hu8vbj6" path="res://data/terrain/home_island/assets.tres" id="1_assets"]
@@ -1170,13 +1171,9 @@ fade_after = 14.0
 [node name="ShopParapet" parent="." instance=ExtResource("RidgeWall")]
 position = Vector3(35, 13, 41)
 
-[node name="StepTopRail" parent="." instance=ExtResource("hx_washday_rail")]
-editor_description = "The washing rail at the top of the steps above the jetty, by Cottage2. Nell
-     leans on it to call the twins in at the end of the opening (scene 1), so
-     it is what her lean-and-call clip needs to lean on. Shortened to 1.95 m
-     along its length to sit on the flat: the ground falls away a metre within
-     two metres of here, measured by raycast."
-transform = Transform3D(0.5158653, 0, -0.6759467, 0, 1, 0, 0.47316268, 0, 0.7369505, 26.338, 10.85, 27.23)
+[node name="StepTopRail" parent="." instance=ExtResource("nell_rail")]
+editor_description = "Nell leans here for her opening call. Move cine_hill_call with this rail. The landing is braced back into the bank."
+transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.162, 10.85, 27.422)
 
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
