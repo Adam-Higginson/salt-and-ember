@@ -20,6 +20,11 @@ extends Node3D
 ##
 ## The trees are drawn and made solid when the scene starts and are never
 ## saved into it. Without the art, plain stand-ins are drawn instead.
+##
+## Under the crowns the ground is shaded (#655): the planter keeps a
+## [CanopyShade] map, offers it to the near grass (which thins, shortens and
+## cools under it), and lays a moss and leaf-litter tint over the soil with a
+## [Decal]. Out in the open nothing changes. See [member shade].
 
 ## The group of nodes that can say what hides a line of sight: each has an
 ## [code]occluders_across(from: Vector3, to: Vector3) -> Array[String][/code]
@@ -63,6 +68,43 @@ const NATURE_FOLDER: String = "res://scenes/props/home/nature/"
 	set(value):
 		casts_shadow = value
 		_rebuild_later()
+@export_group("Canopy shade")
+## Whether the crowns shade the ground: the grass changes under them and the
+## soil is tinted. Off: the planter publishes nothing.
+@export var shade: bool = true:
+	set(value):
+		shade = value
+		_rebuild_later()
+## How deep the shade is under a big old tree's crown, 0 to 1 (small trees give
+## less).
+@export_range(0.0, 1.0, 0.01) var shade_strength: float = 0.9:
+	set(value):
+		shade_strength = value
+		_rebuild_later()
+## How wide the shade is, as a multiple of the crown's size.
+@export_range(0.3, 2.0, 0.05) var shade_reach: float = 1.0:
+	set(value):
+		shade_reach = value
+		_rebuild_later()
+## The size of a pixel of the shade map, in metres.
+@export_range(0.25, 4.0, 0.05, "or_greater") var shade_cell: float = 0.5:
+	set(value):
+		shade_cell = value
+		_rebuild_later()
+## The soil's tint under shade: how strongly it shows (0 is none, no decal), and
+## its two colours, mixed patchily.
+@export_range(0.0, 1.0, 0.01) var soil_tint: float = 0.6:
+	set(value):
+		soil_tint = value
+		_rebuild_later()
+@export var moss_color: Color = Color(0.2, 0.34, 0.16, 1.0):
+	set(value):
+		moss_color = value
+		_rebuild_later()
+@export var litter_color: Color = Color(0.36, 0.25, 0.13, 1.0):
+	set(value):
+		litter_color = value
+		_rebuild_later()
 
 var _kinds: Dictionary[String, Kind] = {}
 var _problems: PackedStringArray = PackedStringArray()
@@ -71,6 +113,7 @@ var _planted: int = 0
 var _trees: Array[Dictionary] = []
 var _rebuild_queued: bool = false
 var _ground_followed: bool = false
+var _shade: CanopyShade = CanopyShade.new()
 
 
 ## What one kind of tree is, read from its scene.
@@ -87,9 +130,15 @@ func _ready() -> void:
 	rebuild()
 
 
+func _exit_tree() -> void:
+	# Gone: the grass forgets its shade and grows again.
+	_publish_shade(false)
+
+
 func _notification(what: int) -> void:
 	# Trees standing on the ground have to find it again when the planter moves.
-	if what == NOTIFICATION_TRANSFORM_CHANGED and _ground_followed:
+	# The shade map is in world space, so a moved planter rebuilds it too.
+	if what == NOTIFICATION_TRANSFORM_CHANGED and (_ground_followed or shade):
 		_rebuild_later()
 
 
@@ -100,13 +149,15 @@ func rebuild() -> void:
 	_problems = PackedStringArray()
 	_planted = 0
 	_trees.clear()
+	_shade = CanopyShade.new()
 	if not is_inside_tree():
+		_publish_shade(false)
 		return
 	var terrain: Terrain3D = null
 	if snap_to_ground:
 		terrain = GroundSnap.terrain_in(get_tree())
 	_ground_followed = terrain != null
-	set_notify_transform(_ground_followed)
+	set_notify_transform(_ground_followed or shade)
 	# Placements grouped by square and kind, as transforms in this node's space.
 	var groups: Dictionary[Vector2i, Dictionary] = {}
 	var solids: Dictionary[Vector2i, Array] = {}
@@ -145,6 +196,18 @@ func rebuild() -> void:
 		_draw_cell(cell, groups[cell])
 		if solid_trunks:
 			_make_solid_cell(cell, solids[cell])
+	_build_shade(terrain)
+
+
+## How shaded the ground at world ([param ground].x, [param ground].y) is, 0 to 1.
+## Zero when [member shade] is off or there are no trees.
+func shade_at(ground: Vector2) -> float:
+	return _shade.shade_at(ground)
+
+
+## The world rectangle (x, z) the shade map covers; empty with no shade.
+func shade_rect() -> Rect2:
+	return _shade.rect
 
 
 ## How many trees were planted by the last build.
@@ -212,6 +275,96 @@ static func _segment_in_unit_sphere(a: Vector3, b: Vector3) -> bool:
 	var t: float = 0.0 if length_squared <= 0.0 else clampf(-a.dot(along) / length_squared,
 			0.0, 1.0)
 	return (a + along * t).length_squared() <= 1.0
+
+
+## Where each tree's foot is, in world space: for the understory's rings round
+## the trunks (#656).
+func trunk_spots() -> PackedVector3Array:
+	var spots: PackedVector3Array = PackedVector3Array()
+	for tree: Dictionary in _trees:
+		var where: Transform3D = tree["where"]
+		spots.append(global_transform * where.origin)
+	return spots
+
+
+# Works out each crown's disc on the ground (world x and z), builds the map,
+# tells the grass, and lays the soil tint.
+func _build_shade(terrain: Terrain3D) -> void:
+	var crowns: Array[Dictionary] = []
+	if shade and shade_strength > 0.0:
+		for tree: Dictionary in _trees:
+			var where: Transform3D = tree["where"]
+			var box: AABB = tree["box"]
+			# The crown's size in the world: the planter's own scale counts too.
+			var size: Vector3 = (global_transform.basis * where.basis).get_scale()
+			var middle: Vector3 = global_transform * (where * box.get_center())
+			var radius: float = 0.5 * maxf(box.size.x * size.x, box.size.z * size.z) \
+					* CROWN_FILL * shade_reach
+			if radius <= 0.05:
+				continue
+			# Big old trees shade more deeply than saplings.
+			var depth: float = lerpf(0.5, 1.0, smoothstep(1.5, 5.0, radius))
+			crowns.append({"at": Vector2(middle.x, middle.z), "radius": radius,
+					"strength": shade_strength * depth})
+	_shade = CanopyShade.build(crowns, shade_cell)
+	_publish_shade(not _shade.is_empty())
+	if not _shade.is_empty() and soil_tint > 0.0:
+		_lay_soil_tint(terrain)
+
+
+# Joins or leaves the shade group, and tells the grass either way so it grows again.
+func _publish_shade(on: bool) -> void:
+	if on:
+		add_to_group(CanopyShade.GROUP)
+	elif is_in_group(CanopyShade.GROUP):
+		remove_from_group(CanopyShade.GROUP)
+	if is_inside_tree():
+		GrassPath.regrow(self)
+
+
+# A moss and leaf-litter tint over the soil under the crowns: one Decal over the
+# wood's rectangle (so the terrain shader is untouched), clear where there is
+# no shade.
+func _lay_soil_tint(terrain: Terrain3D) -> void:
+	var map: Image = _shade.image()
+	var picture: Image = Image.create(map.get_width(), map.get_height(), false, Image.FORMAT_RGBA8)
+	for y: int in map.get_height():
+		for x: int in map.get_width():
+			var here: float = map.get_pixel(x, y).r
+			if here <= 0.0:
+				continue
+			var at: Vector2 = _shade.rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * _shade.cell
+			var patch: float = smoothstep(0.35, 0.65, IslandGrass.noise_at(at * 0.45))
+			var colour: Color = moss_color.lerp(litter_color, patch)
+			colour.a = here * soil_tint
+			picture.set_pixel(x, y, colour)
+	var low: float = INF
+	var high: float = -INF
+	var corners: Array[Vector2] = [_shade.rect.position, _shade.rect.end,
+			Vector2(_shade.rect.position.x, _shade.rect.end.y),
+			Vector2(_shade.rect.end.x, _shade.rect.position.y), _shade.rect.get_center()]
+	for corner: Vector2 in corners:
+		var ground: float = global_position.y
+		if terrain != null:
+			ground = GroundSnap.height_or_sea(terrain, corner.x, corner.y)
+		low = minf(low, ground)
+		high = maxf(high, ground)
+	for tree: Dictionary in _trees:
+		var where: Transform3D = tree["where"]
+		var world: Vector3 = global_transform * where.origin
+		low = minf(low, world.y)
+		high = maxf(high, world.y)
+	var decal: Decal = Decal.new()
+	decal.name = "SoilTint"
+	decal.texture_albedo = ImageTexture.create_from_image(picture)
+	decal.size = Vector3(_shade.rect.size.x, high - low + 8.0, _shade.rect.size.y)
+	decal.cull_mask = 1
+	decal.normal_fade = 0.85
+	decal.upper_fade = 0.4
+	decal.lower_fade = 0.4
+	Unsaved.keep_in_world(self, decal)
+	var centre: Vector2 = _shade.rect.get_center()
+	decal.global_position = Vector3(centre.x, (low + high) * 0.5 + 1.0, centre.y)
 
 
 func _rebuild_later() -> void:
@@ -311,3 +464,4 @@ func _make_solid_cell(cell: Vector2i, entries: Array) -> void:
 		body.free()
 		return
 	Unsaved.keep(self, body)
+
