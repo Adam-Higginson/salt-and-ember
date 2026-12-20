@@ -17,6 +17,9 @@ var _elapsed: float = 0.0
 var _following: bool = false
 var _open_for_trade: bool = false
 var _catcher: CharacterModel
+var _hand: ArmReach
+var _rest_curl: Vector2
+var _rest_grip: Vector2
 var _lean: HoopLean
 var _paused: bool = false
 
@@ -86,7 +89,9 @@ func _physics_process(delta: float) -> void:
 		return
 	# Watch the contact point. Watching a physics body directly aims at adult head height.
 	var side: float = clampf(_hoop.position.x, -1.0, 1.0)
-	_left.position = _hoop.position + Vector3(side * 0.085, RADIUS - 0.035, 0)
+	var offset: float = clampf((RUN - absf(_hoop.position.x) - 0.08) * 0.58, 0.0, 0.11)
+	var palm: float = lerpf(0.015, -0.004, (side + 1.0) * 0.5)
+	_left.position = _hoop.position + Vector3(side * (0.085 + offset), RADIUS - 0.035, palm)
 	for child: CharacterModel in [_dot_model, _otis_model]:
 		child.watch = _left
 		var attention: float = 0.29 if child == _catcher else 0.64
@@ -117,7 +122,7 @@ func _physics_process(delta: float) -> void:
 			_following = true
 	var ready: bool = not _receiver().walker.is_walking
 	if ready and left < 0.84:
-		_pose(1.0 - smoothstep(0.12, 0.84, left))
+		_pose(1.0 - smoothstep(0.18, 0.84, left))
 	if ready and left <= 0.12:
 		_holding = true
 		_elapsed = 0.0
@@ -167,8 +172,15 @@ func _pose(weight: float, through: float = 0.0) -> void:
 	if _catcher == null:
 		_catcher = _dot_model if _hoop.position.x > 0.0 else _otis_model
 		_catcher.grip_left = _left
+		_rest_grip = Vector2(_catcher.grip_lift, _catcher.finger_grip)
+		_catcher.grip_lift = 0.045 if _catcher == _dot_model else 0.029
 		var rig: Skeleton3D = _catcher.skeleton
 		if rig != null:
+			_hand = rig.get_node_or_null(^"HoldUp_L") as ArmReach
+			if _hand != null:
+				_rest_curl = Vector2(_hand.finger_curl, _hand.thumb_curl)
+				_hand.finger_curl = 1.13 if _catcher == _dot_model else 0.86
+				_hand.thumb_curl = 0.38
 			_lean = HoopLean.new()
 			_lean.name = "HoopLean"
 			_lean.bone = rig.find_bone(_catcher.bone_name("spine_01"))
@@ -177,6 +189,9 @@ func _pose(weight: float, through: float = 0.0) -> void:
 			rig.add_child(_lean)
 			rig.move_child(_lean, 0)
 	var side: float = 1.0 if _catcher == _dot_model else -1.0
+	# Clear the brass on approach and release. Only close around the seated rim.
+	_left.position.y += 0.06 * sin(weight * PI)
+	_catcher.finger_grip = smoothstep(0.68, 1.0, weight)
 	_catcher.grip = weight
 	if is_instance_valid(_lean):
 		var across: float = clampf((_hoop.position.x - side * RUN) * 1.8, -0.62, 0.62)
@@ -189,6 +204,12 @@ func _release() -> void:
 		return
 	_catcher.grip = 0.0
 	_catcher.grip_left = null
+	_catcher.grip_lift = _rest_grip.x
+	_catcher.finger_grip = _rest_grip.y
+	if is_instance_valid(_hand):
+		_hand.finger_curl = _rest_curl.x
+		_hand.thumb_curl = _rest_curl.y
+	_hand = null
 	_catcher = null
 	if is_instance_valid(_lean):
 		_lean.angle = 0.0
