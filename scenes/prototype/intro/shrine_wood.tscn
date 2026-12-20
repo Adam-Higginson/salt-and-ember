@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="651_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_4.tscn" id="651_pebble"]
 [ext_resource type="PackedScene" path="res://scenes/audio/shrine_wood_sound.tscn" id="653_sound"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/shrine_wood/woodland_floor.tscn" id="664_floor"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i4tv5"]
 albedo_color = Color(0.33, 0.34, 0.36, 1)
@@ -1148,7 +1149,7 @@ model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.6
 [node name="Clearing" type="Node3D" parent="Undergrowth" unique_id=1109694865]
 
 [node name="DeadTree1" type="Node3D" parent="Undergrowth/Clearing" unique_id=2100142965]
-transform = Transform3D(0.4346666, 0, -0.11646856, 0, 0.45, 0, 0.11646856, 0, 0.4346666, -29.1, 23.08, 92.7)
+transform = Transform3D(-0.101228, 0, 0.438467, 0, 0.45, 0, -0.438467, 0, -0.101228, -29.1, 23.08, 92.7)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/DeadTree_2.gltf"
 stand_in = "standin_shrub"
@@ -1409,3 +1410,21 @@ exclusions = Array[Rect2]([Rect2(11, -43, 5, 5), Rect2(10.53, -42.33, 5, 5), Rec
 seed_value = 657
 
 [editable path="Sound"]
+
+[node name="Woodland" parent="." instance=ExtResource("664_floor")]
+
+[node name="Windfall" type="Node3D" parent="Woodland"]
+transform = Transform3D(0.788106, 0, 0.801658, 0, 0.94, 0, -0.318416, 0, 1.984174, -30.94, 22.81, 95.92)
+script = ExtResource("17_vfm03")
+path = "res://assets/third_party/tripo/fallen_log/fallen_log.fbx"
+casts_shadow = false
+
+[node name="WindfallGrass" type="Node3D" parent="Woodland"]
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-31.34, 0, 94.93, -30.54, 0, 96.91)
+width = 1.08
+edge_fade = 0.6
+height_factor = 0.24
+density_factor = 0.35
+flowers = Vector2(0.18, 0.6)
+pale = 0.0

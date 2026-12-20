@@ -122,3 +122,4 @@ fact holds.* The player has that item on the toolbar: holds.herbs.
 
 # ---- Scenes whose saved meshes are ours --------------------------------------
 own_mesh res://scenes/prototype/deck/upper_deck.tscn The pointed bow's planking and deck, built from code for the greybox deck (#90), not from any pack.
+own_mesh res://assets/placeholder/shrine_wood/woodland_floor.tscn Original roots, moss, twigs and leaf meshes generated from terrain heights (#664).
