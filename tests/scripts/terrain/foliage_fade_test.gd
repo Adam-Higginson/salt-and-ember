@@ -119,7 +119,11 @@ func test_the_planters_trees_use_the_fading_materials() -> void:
 			var material: ShaderMaterial = mesh.surface_get_material(surface) as ShaderMaterial
 			if material != null and _flag(material, &"fades"):
 				fading += 1
-	assert_int(fading).is_greater(0)
+	# Without the art (CI) the planter draws plain stand-ins, which have no leaves.
+	if IslandModelStore.has_art:
+		assert_int(fading).is_greater(0)
+	else:
+		assert_int(planter.planted_count()).is_equal(1)
 
 
 func _flag(material: ShaderMaterial, name: StringName) -> bool:
