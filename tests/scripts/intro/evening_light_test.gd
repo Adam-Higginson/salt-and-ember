@@ -224,6 +224,7 @@ func test_closing_the_scene_leaves_the_shared_sky_and_sea_as_they_were() -> void
 func test_the_light_follows_the_errands_flags() -> void:
 	await _open()
 	_light.step_seconds = 0.1
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	await physics_ticks(_runner, 2)
 	assert_int(_light.target).is_equal(EveningLight.SUNSET)
@@ -240,7 +241,7 @@ func test_the_light_follows_the_errands_flags() -> void:
 
 
 func test_a_restored_round_starts_where_it_was() -> void:
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs"]:
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs"]:
 		Game.dialogue.set_flag(flag)
 	await _open()
 	assert_float(_light.evening).is_equal(float(EveningLight.SINKING))

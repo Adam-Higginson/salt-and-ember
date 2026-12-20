@@ -1,0 +1,8 @@
+# Out of Nell's cottage: walking to the inside of her front door (the
+# StoryTrigger KitchenDoorway in the cottage) puts you back on her step, facing
+# out, and the cottage is hidden again. Nell and your twin stay inside.
+~ start
+@fade out 0.4
+@place player nells_step_out
+@hide nells_cottage
+@fade in 0.6

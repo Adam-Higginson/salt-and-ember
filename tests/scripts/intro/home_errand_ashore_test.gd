@@ -76,6 +76,7 @@ func test_your_twin_calls_you_over_as_you_come_ashore() -> void:
 
 
 func test_you_can_reach_both_herbs_on_foot() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	var thyme: Gatherable3D = _world.get_node(^"Errand/Herbs/Thyme") as Gatherable3D
 	assert_str(await _prompt_beside(thyme.global_position, Vector3(0.9, 0.0, 0.0))) \
@@ -110,6 +111,7 @@ func test_climb_the_stone_steps_but_stop_at_the_iron() -> void:
 func test_the_summit_first_still_leaves_your_twins_ask() -> void:
 	# Up to the summit and a hand on the chain before anything else: #305's
 	# stand-in used to set flags here, and nothing may skip your twin's ask.
+	Game.dialogue.set_flag(&"home_at_nells")
 	var chain: SummitChain = _world.get_node(^"Errand/SummitChain") as SummitChain
 	var summit: Node3D = _world.get_node(^"Island/Mooring") as Node3D
 	place_player_3d(_runner, summit.global_position + Vector3(1.4, 2.0, 0.0))

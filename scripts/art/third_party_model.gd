@@ -48,6 +48,14 @@ const TUCKED_HAIR_BIT: int = 30
 		fit_size = value
 		if is_inside_tree():
 			dress()
+## Leave the model exactly as its file places it, at this node's origin and
+## scale, instead of sitting it on the origin (and fitting it): for a set built
+## around each model's own origin. [member fit_size] is then ignored.
+@export var keep_placement: bool = false:
+	set(value):
+		keep_placement = value
+		if is_inside_tree():
+			dress()
 ## Stretch to fill [member fit_size] exactly (for boxy furniture like
 ## counters). Off scales evenly to fit inside it, keeping the model's shape.
 @export var stretch: bool = false:
@@ -154,7 +162,8 @@ func dress() -> bool:
 		return false
 	add_child(model)
 	_wear(model)
-	_fit(model)
+	if not keep_placement:
+		_fit(model)
 	if style != null or tint != Color.WHITE or opaque or surface != null or double_sided:
 		_convert(model, {})
 	if double_sided and style != null:

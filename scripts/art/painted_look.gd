@@ -276,7 +276,10 @@ func _apply_surfaces() -> void:
 	for found: Node in get_tree().root.find_children("*", "SurfaceSpace", true, false):
 		materials.append_array((found as SurfaceSpace).materials)
 	for found: Node in get_tree().root.find_children("*", "ThirdPartyTexture", true, false):
-		materials.append((found as ThirdPartyTexture).material)
+		# Only shader materials: a plain material (a painting's paper) has no planks.
+		var shaded: ShaderMaterial = (found as ThirdPartyTexture).material as ShaderMaterial
+		if shaded != null:
+			materials.append(shaded)
 	for material: ShaderMaterial in materials:
 		if material == null or _surfaces_were.has(material):
 			continue

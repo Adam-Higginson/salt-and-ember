@@ -1,0 +1,13 @@
+# Nell's door: your twin has run on ahead from the bench and led you to
+# Nell's cottage (the film's @lead twin nells_way run). Once you're on her
+# step they turn to you and go in. The StoryTrigger NellsStep in
+# home_waters.tscn plays this, once.
+#
+# The door is part of the cottage model and doesn't open: they walk to it
+# (the mark NellsDoor) and are hidden.
+~ start
+@face twin player
+@wait 0.4
+twin: Come on, let's go inside.
+@walk twin nells_door
+@hide twin

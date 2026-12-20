@@ -172,6 +172,10 @@ func _compare_paths(backwards: bool) -> void:
 	# she happened to be. People aren't what this compares: walk through them.
 	for person: Node in _world.find_children("*", "Crewmate", true, false):
 		(person as Crewmate).collision_layer = 0
+	# Nor is the story: ToCottage3 ends on Nell's step, whose trigger plays a
+	# cutscene that holds you there, and the next walk would never start.
+	for trigger: Node in _world.find_children("*", "StoryTrigger", true, false):
+		(trigger as StoryTrigger).monitoring = false
 	var worse: PackedStringArray = []
 	for node: Node in _world.get_node(^"Island/Lines/Paths").get_children():
 		var path: Path3D = node as Path3D

@@ -74,6 +74,8 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_isle.tscn" id="121_far_isle"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="122_far_birds"]
 [ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
+[ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="139_story_trigger"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen.tscn" id="140_nells_kitchen"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -588,6 +590,15 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 13
+
+[sub_resource type="BoxShape3D" id="NellsDoorwayZone"]
+size = Vector3(1.3, 2, 0.9)
+
+[sub_resource type="BoxShape3D" id="KitchenDoorwayZone"]
+size = Vector3(1.3, 2, 0.6)
+
+[sub_resource type="BoxShape3D" id="DoorBackstopBox"]
+size = Vector3(1.2, 2.1, 0.2)
 
 [node name="HomeWaters" type="Node3D" unique_id=2003548309 node_paths=PackedStringArray("boat", "sea", "buoy", "chain", "sibling", "home_centre", "walls", "world", "tending", "ending", "title", "walk", "lantern")]
 lantern = NodePath("Rowboat/BowPole/Voice")
@@ -1311,6 +1322,99 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 1.7, 18.6)
 editor_description = "The way your twin will lead you to Nell's cottage (@lead twin nells_way; not used by the film yet): off the bench, up the steps, along the top and over the mill bridge to her door. It follows the island's own paths (JettyToSummit, then ToCottage3), and its last stretch comes straight in to the foot of her doorstep, because your twin ends facing the way it points: at the door. Drag its points to change the way."
 curve = SubResource("Curve3D_NellsWay")
 
+[node name="NellsDoor" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Nell's front door: where your twin walks to, and is hidden, going in (nells_door.dlg). It faces into the cottage (this marker's -Z)."
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -24.03, 14.35, 33.91)
+
+[node name="NellsStep" parent="." instance=ExtResource("139_story_trigger")]
+editor_description = "Nell's step: once your twin has led you here from the bench, walking in plays nells_door.dlg (they turn to you, say let's go inside, and go in). Only while you're following them, before they ask you about supper."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.95, 14.3, 32.24)
+id = &"nells_step"
+cutscene = &"nells_door"
+requires = &"quest.home_errand.started and not home_asked"
+done = &"home_at_nells"
+
+[node name="NellsStepOut" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "On Nell's step, facing out: where you stand after walking out of her cottage (out_of_nells.dlg)."
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -24.98, 14.35, 32.56)
+
+[node name="NellsDoorway" parent="." instance=ExtResource("139_story_trigger")]
+editor_description = "Nell's front door, from outside: once your twin has gone in (home_at_nells), walking into it plays into_nells.dlg, a fade into the kitchen. Every time."
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -24.3, 14.35, 33.5)
+id = &"nells_doorway"
+repeat = true
+cutscene = &"into_nells"
+requires = &"home_at_nells"
+
+[node name="Shape" parent="NellsDoorway" index="0"]
+shape = SubResource("NellsDoorwayZone")
+
+[node name="NellsCottage" parent="." groups=["props"] instance=ExtResource("140_nells_kitchen")]
+editor_description = "Inside Nell's cottage (Scene 2): the kitchen and the rooms upstairs, built out of sight 300 m above the island, where the approved set was lit. Her front door fades you in and out (NellsDoorway, KitchenDoorway). The windows are portals: each shows the real island from the matching window of Cottage3 (the markers under NellsCottageViews). Hidden until you go in (into_nells shows it, out_of_nells hides it), so it never hangs lit in the sky. DoorBackstop closes the doorway behind KitchenDoorway: if the door can't take you out (something else is playing), you stay in."
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 300, 0)
+
+[node name="Window" parent="NellsCottage" node_paths=PackedStringArray("outside", "house_walls")]
+outside = NodePath("../../NellsCottageViews/Window")
+house_walls = [NodePath("../../Island/Cottage3")]
+
+[node name="Doorway" parent="NellsCottage" node_paths=PackedStringArray("outside", "house_walls")]
+outside = NodePath("../../NellsCottageViews/Doorway")
+house_walls = [NodePath("../../Island/Cottage3")]
+
+[node name="FrontWindow0" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls")]
+outside = NodePath("../../../../NellsCottageViews/FrontWindow0")
+house_walls = [NodePath("../../../../Island/Cottage3")]
+
+[node name="FrontWindow1" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls")]
+outside = NodePath("../../../../NellsCottageViews/FrontWindow1")
+house_walls = [NodePath("../../../../Island/Cottage3")]
+
+[node name="RearWindow0" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls")]
+outside = NodePath("../../../../NellsCottageViews/RearWindow0")
+house_walls = [NodePath("../../../../Island/Cottage3")]
+
+[node name="RearWindow1" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls")]
+outside = NodePath("../../../../NellsCottageViews/RearWindow1")
+house_walls = [NodePath("../../../../Island/Cottage3")]
+
+[node name="KitchenDoorway" parent="NellsCottage" instance=ExtResource("139_story_trigger")]
+editor_description = "Nell's front door, from inside: walking to it plays out_of_nells.dlg, a fade back onto her step (NellsStepOut). Every time."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, -3.75)
+id = &"kitchen_doorway"
+repeat = true
+cutscene = &"out_of_nells"
+
+[node name="Shape" parent="NellsCottage/KitchenDoorway" index="0"]
+shape = SubResource("KitchenDoorwayZone")
+
+[node name="DoorBackstop" type="StaticBody3D" parent="NellsCottage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.05, -4.15)
+
+[node name="Shape" type="CollisionShape3D" parent="NellsCottage/DoorBackstop"]
+shape = SubResource("DoorBackstopBox")
+
+[node name="NellsCottageViews" type="Node3D" parent="."]
+editor_description = "Where each window of NellsCottage looks out from on the real cottage (Cottage3), facing out. Mapped from the kitchen window as the approved set was lit; the upstairs ones by the same mapping."
+
+[node name="Window" type="Marker3D" parent="NellsCottageViews"]
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -25.9994, 16.6315, 35.1108)
+
+[node name="Doorway" type="Marker3D" parent="NellsCottageViews"]
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -24.0579, 15.7315, 33.8737)
+
+[node name="FrontWindow0" type="Marker3D" parent="NellsCottageViews"]
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -25.8929, 20.2465, 35.0363)
+
+[node name="FrontWindow1" type="Marker3D" parent="NellsCottageViews"]
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -22.6899, 20.2865, 32.7939)
+
+[node name="RearWindow0" type="Marker3D" parent="NellsCottageViews"]
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -21.5065, 20.2765, 41.7554)
+
+[node name="RearWindow1" type="Marker3D" parent="NellsCottageViews"]
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -19.6059, 20.2815, 40.4249)
+
 [node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.2, 2.6, 19.8)
@@ -1675,3 +1779,9 @@ editor_description = "The islander furthest up the village shot, at the top of t
 transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074, 26.43, 9.81, 33.25)
 
 [editable path="Rowboat"]
+
+[editable path="NellsDoorway"]
+
+[editable path="NellsCottage"]
+
+[editable path="NellsCottage/KitchenDoorway"]

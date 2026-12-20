@@ -54,7 +54,7 @@ func _leans_to() -> StringName:
 
 
 func _round_done_but_the_stew() -> void:
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain"]:
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain"]:
 		_state.set_flag(flag)
 
 
@@ -64,6 +64,7 @@ func _stage_id() -> String:
 
 
 func test_it_starts_when_the_chain_is_done_and_not_before() -> void:
+	_state.set_flag(&"home_at_nells")
 	_state.set_flag(&"home_asked")
 	assert_bool(_book.is_started(&"home_long_way")).is_false()
 	_state.set_flag(&"home_chain")
@@ -104,6 +105,7 @@ func test_touching_the_chain_last_does_not_send_you_up_the_ridge() -> void:
 
 
 func test_ignoring_the_long_way_leaves_the_errands_lean_alone() -> void:
+	_state.set_flag(&"home_at_nells")
 	_state.set_flag(&"home_asked")
 	assert_bool(_leans_to() == StringName("fisherman")).is_true()
 	_state.set_flag(&"home_fish")
@@ -123,7 +125,7 @@ func test_the_evening_finishes_with_or_without_the_long_way() -> void:
 	var alone_state: DialogueState = DialogueState.new()
 	var alone: QuestBook = QuestBook.new(alone_state, _evening([load(ERRAND_PATH) as Quest]))
 	alone.start(&"home_errand")
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain",
 			&"home_bells", &"home_stew"]:
 		_state.set_flag(flag)
 		alone_state.set_flag(flag)

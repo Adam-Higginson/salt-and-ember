@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+
+[sub_resource type="StandardMaterial3D" id="canvas_mat"]
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="frame_mat"]
+albedo_color = Color(0.502, 0.314, 0.196, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="gilt_mat"]
+albedo_color = Color(0.62, 0.48, 0.24, 1)
+metallic = 0.6
+roughness = 0.45
+
+[sub_resource type="QuadMesh" id="canvas_mesh"]
+size = Vector2(0.5900, 0.8850)
+
+[sub_resource type="BoxMesh" id="back_mesh"]
+size = Vector3(0.6800, 0.9750, 0.0140)
+
+[sub_resource type="BoxMesh" id="rail_h"]
+size = Vector3(0.6800, 0.0450, 0.0350)
+
+[sub_resource type="BoxMesh" id="rail_v"]
+size = Vector3(0.0450, 0.8850, 0.0350)
+
+[sub_resource type="BoxMesh" id="lip_h"]
+size = Vector3(0.5900, 0.008, 0.006)
+
+[sub_resource type="BoxMesh" id="lip_v"]
+size = Vector3(0.008, 0.8850, 0.006)
+
+[node name="WaitingForHome" type="Node3D"]
+editor_description = "Framed painting for Nell's kitchen (Scene 2, 19 Dec 2026): canvas painted by Astra, frame built here. Real size, pivot bottom centre, front facing +Z."
+
+[node name="Back" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.4875, 0.0070)
+mesh = SubResource("back_mesh")
+surface_material_override/0 = SubResource("frame_mat")
+
+[node name="Canvas" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.4875, 0.0160)
+mesh = SubResource("canvas_mesh")
+surface_material_override/0 = SubResource("canvas_mat")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.9525, 0.0175)
+mesh = SubResource("rail_h")
+surface_material_override/0 = SubResource("frame_mat")
+
+[node name="Bottom" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0000, 0.0225, 0.0175)
+mesh = SubResource("rail_h")
+surface_material_override/0 = SubResource("frame_mat")
+
+[node name="Left" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3175, 0.4875, 0.0175)
+mesh = SubResource("rail_v")
+surface_material_override/0 = SubResource("frame_mat")
+
+[node name="Right" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3175, 0.4875, 0.0175)
+mesh = SubResource("rail_v")
+surface_material_override/0 = SubResource("frame_mat")
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="WaitingForHomeAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("canvas_mat")
+path = "res://assets/third_party/textures/nells_kitchen/paintings/waiting_for_home.png"
+parameter = &"albedo_texture"

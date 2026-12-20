@@ -17,5 +17,5 @@ title = "The bells"
 journal = "I heard the bells carry out across the water."
 priority = 0
 holds_the_boat = true
-starts_when = "home_asked and home_fish and home_herbs and home_chain"
+starts_when = "home_at_nells and home_asked and home_fish and home_herbs and home_chain"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_bells")])

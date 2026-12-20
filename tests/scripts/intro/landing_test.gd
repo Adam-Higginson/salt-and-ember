@@ -48,7 +48,7 @@ func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
 	var shop: Vector3 = tess.position
 	var beds: Vector3 = fern.position
 	assert_bool(vale.is_present() or pilot.is_present()).is_false()
-	for flag: StringName in [&"home_asked", &"home_fish", &"home_herbs", &"home_chain",
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain",
 			&"home_bells", &"home_stew"]:
 		Game.dialogue.set_flag(flag)
 	assert_bool(walk.is_ready()).is_true()

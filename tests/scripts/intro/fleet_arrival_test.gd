@@ -12,6 +12,8 @@ func test_any_two_different_households_can_prepare_for_the_fleet() -> void:
 			var state: DialogueState = DialogueState.new()
 			var book: QuestBook = QuestBook.load_default(state)
 			book.start(&"home_errand")
+			# Three sails is parked until the prologue is reordered.
+			book.start(&"home_sail")
 			_talk(state, &"nell")
 			assert_bool(book.is_done(&"home_sail")).is_false()
 			state.set_flag(&"find_hideout_spyglass")
@@ -87,7 +89,7 @@ func test_the_twins_only_discuss_signing_up_after_nell_reads_the_notice() -> voi
 func test_the_last_light_waits_for_the_tower_only_on_the_new_watch() -> void:
 	var state: DialogueState = DialogueState.new()
 	var book: QuestBook = QuestBook.load_default(state)
-	var supper: Dictionary = {&"home_asked": 1, &"home_fish": 1, &"home_herbs": 1,
+	var supper: Dictionary = {&"home_at_nells": 1, &"home_asked": 1, &"home_fish": 1, &"home_herbs": 1,
 			&"home_chain": 1, &"home_bells": 1, &"home_stew": 1, &"home_first_watch": 1}
 	state.restore(supper)
 	assert_bool(book.is_started(&"home_last_light")).is_false()

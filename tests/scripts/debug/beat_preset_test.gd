@@ -214,7 +214,7 @@ func test_a_scenes_own_beat_saves_to_a_copy_with_the_link_open() -> void:
 
 func test_the_home_beats_put_the_errand_where_the_flags_say_with_no_rewards() -> void:
 	var cases: Dictionary[StringName, String] = {
-		&"home_ashore": "asked", &"home_stew": "stew"}
+		&"home_ashore": "follow", &"home_stew": "stew"}
 	for id: StringName in cases:
 		var state: DialogueState = DialogueState.new()
 		var book: QuestBook = QuestBook.new(state, QuestBook.load_all())

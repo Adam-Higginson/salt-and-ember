@@ -12,5 +12,5 @@ scene = "res://scenes/prototype/intro/home_waters.tscn"
 home_entry = 2
 spawn = &""
 flags = Dictionary[StringName, int]({
-&"home_first_watch": 1, &"find_hideout_spyglass": 1, &"home_notice": 1, &"quest.home_errand.started": 1
+&"home_first_watch": 1, &"find_hideout_spyglass": 1, &"home_notice": 1, &"quest.home_errand.started": 1, &"quest.home_sail.started": 1
 })

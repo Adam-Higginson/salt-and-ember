@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="brass"]
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+
+[sub_resource type="StandardMaterial3D" id="paper_mat"]
+roughness = 0.9
+
+[sub_resource type="QuadMesh" id="sheet_mesh"]
+size = Vector2(0.7800, 0.5200)
+
+[sub_resource type="StandardMaterial3D" id="board_mat"]
+albedo_color = Color(0.22, 0.15, 0.10, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="board_mesh"]
+size = Vector3(0.7400, 0.4800, 0.0600)
+
+[sub_resource type="BoxMesh" id="pin_mesh"]
+size = Vector3(0.01, 0.01, 0.008)
+
+[node name="Mackerel" type="Node3D"]
+
+[node name="Sheet" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.999657, 0.026177, 0, -0.026177, 0.999657, 0, 0, 0, 1, 0, 0, 0.004)
+material_override = SubResource("paper_mat")
+cast_shadow = 0
+mesh = SubResource("sheet_mesh")
+
+[node name="Backing" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.999657, 0.026177, 0, -0.026177, 0.999657, 0, 0, 0, 1, 0, 0, -0.0300)
+material_override = SubResource("board_mat")
+mesh = SubResource("board_mesh")
+
+[node name="Pin0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3655, 0.2517, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="Pin1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3782, 0.2322, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="Pin2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3782, -0.2322, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="Pin3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3655, -0.2517, 0.008)
+material_override = ExtResource("brass")
+mesh = SubResource("pin_mesh")
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="MackerelAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("paper_mat")
+path = "res://assets/third_party/textures/nells_kitchen/paintings/mackerel.png"
+parameter = &"albedo_texture"

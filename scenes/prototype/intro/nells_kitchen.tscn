@@ -1,0 +1,3201 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/portal_window.gd" id="portal"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen_dressing.tscn" id="dressing"]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/nells_plaster_bulge.tres" id="limewash"]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/nells_floor.tres" id="floor_oak"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ceiling_beam.tscn" id="tripo_ceiling_beam"]
+
+[ext_resource type="Script" path="res://scripts/props/prop_tint.gd" id="prop_tint"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stair_step.tscn" id="tripo_stair_step"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stair_handrail.tscn" id="tripo_stair_handrail"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/newel_post.tscn" id="tripo_newel_post"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_upstairs.tscn" id="nells_upstairs"]
+[ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+
+[sub_resource type="BoxMesh" id="Mesh0"]
+material = ExtResource("floor_oak")
+size = Vector3(8.44, 0.22, 8.34)
+
+[sub_resource type="BoxShape3D" id="Shape0"]
+size = Vector3(8.44, 0.22, 8.34)
+
+[sub_resource type="BoxMesh" id="Mesh1"]
+material = ExtResource("limewash")
+size = Vector3(2.095, 3.45, 0.32)
+subdivide_width = 34
+subdivide_height = 57
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape1"]
+size = Vector3(2.095, 3.45, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh2"]
+material = ExtResource("limewash")
+size = Vector3(1.05, 0.91, 0.32)
+subdivide_width = 17
+subdivide_height = 15
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape2"]
+size = Vector3(1.05, 0.91, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh3"]
+material = ExtResource("limewash")
+size = Vector3(1.05, 1.36, 0.32)
+subdivide_width = 17
+subdivide_height = 22
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape3"]
+size = Vector3(1.05, 1.36, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh4"]
+material = ExtResource("limewash")
+size = Vector3(1.25, 3.45, 0.32)
+subdivide_width = 20
+subdivide_height = 57
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape4"]
+size = Vector3(1.25, 3.45, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh5"]
+material = ExtResource("limewash")
+size = Vector3(1.05, 1.4, 0.32)
+subdivide_width = 17
+subdivide_height = 23
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape5"]
+size = Vector3(1.05, 1.4, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh6"]
+material = ExtResource("limewash")
+size = Vector3(2.995, 3.45, 0.32)
+subdivide_width = 49
+subdivide_height = 57
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape6"]
+size = Vector3(2.995, 3.45, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh7"]
+material = ExtResource("limewash")
+size = Vector3(3.84, 3.45, 0.32)
+subdivide_width = 64
+subdivide_height = 57
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape7"]
+size = Vector3(3.84, 3.45, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh8"]
+material = ExtResource("limewash")
+size = Vector3(1.52, 1.2, 0.32)
+subdivide_width = 25
+subdivide_height = 20
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape8"]
+size = Vector3(1.52, 1.2, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh9"]
+material = ExtResource("limewash")
+size = Vector3(3.08, 3.45, 0.32)
+subdivide_width = 51
+subdivide_height = 57
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape9"]
+size = Vector3(3.08, 3.45, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh10"]
+material = ExtResource("limewash")
+size = Vector3(0.32, 3.45, 7.7)
+subdivide_width = 5
+subdivide_height = 57
+subdivide_depth = 128
+
+[sub_resource type="BoxShape3D" id="Shape10"]
+size = Vector3(0.32, 3.45, 7.7)
+
+[sub_resource type="BoxShape3D" id="Shape11"]
+size = Vector3(1.05, 1.18, 0.035)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Oak"]
+albedo_color = Color(0.405, 0.255, 0.155, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh11"]
+material = SubResource("Mat_Oak")
+size = Vector3(1.05, 0.018, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Walnut"]
+albedo_color = Color(0.315, 0.195, 0.125, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh12"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.11, 1.18, 0.105)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Beam"]
+albedo_color = Color(0.285, 0.185, 0.125, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh13"]
+material = SubResource("Mat_Beam")
+size = Vector3(1.39, 0.17, 0.135)
+
+[sub_resource type="BoxMesh" id="Mesh14"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.11, 2.05, 0.105)
+
+[sub_resource type="BoxMesh" id="Mesh15"]
+material = SubResource("Mat_Oak")
+size = Vector3(1.37, 0.09, 0.43)
+
+[sub_resource type="BoxMesh" id="Mesh16"]
+material = SubResource("Mat_Walnut")
+size = Vector3(1.2, 0.115, 0.075)
+
+[sub_resource type="StandardMaterial3D" id="Mat_CeilA"]
+albedo_color = Color(0.465, 0.35, 0.265, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh17"]
+material = SubResource("Mat_CeilA")
+size = Vector3(6.77, 0.18, 8.34)
+
+[sub_resource type="BoxShape3D" id="Shape12"]
+size = Vector3(6.77, 0.18, 8.34)
+
+[sub_resource type="BoxMesh" id="Mesh18"]
+material = SubResource("Mat_CeilA")
+size = Vector3(1.67, 0.18, 3.13)
+
+[sub_resource type="BoxShape3D" id="Shape13"]
+size = Vector3(1.67, 0.18, 3.13)
+
+[sub_resource type="BoxMesh" id="Mesh19"]
+material = SubResource("Mat_CeilA")
+size = Vector3(7.8, 0.018, 0.290154)
+
+[sub_resource type="StandardMaterial3D" id="Mat_CeilB"]
+albedo_color = Color(0.495, 0.375, 0.285, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh20"]
+material = SubResource("Mat_CeilB")
+size = Vector3(7.8, 0.018, 0.290154)
+
+[sub_resource type="BoxMesh" id="Mesh21"]
+material = SubResource("Mat_CeilA")
+size = Vector3(6.45, 0.018, 0.290154)
+
+[sub_resource type="BoxMesh" id="Mesh22"]
+material = SubResource("Mat_CeilB")
+size = Vector3(6.45, 0.018, 0.290154)
+
+[sub_resource type="BoxShape3D" id="Shape14"]
+size = Vector3(7.8, 0.24, 0.25)
+
+[sub_resource type="BoxShape3D" id="Shape15"]
+size = Vector3(6.45, 0.24, 0.25)
+
+[sub_resource type="BoxMesh" id="Mesh23"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.15, 3.1028, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh24"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.18, 2.25, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh25"]
+material = SubResource("Mat_Walnut")
+size = Vector3(3.965, 0.17, 0.046)
+
+[sub_resource type="BoxMesh" id="Mesh26"]
+material = SubResource("Mat_Walnut")
+size = Vector3(2.565, 0.17, 0.046)
+
+[sub_resource type="BoxMesh" id="Mesh27"]
+material = SubResource("Mat_Walnut")
+size = Vector3(3.34, 0.17, 0.046)
+
+[sub_resource type="BoxMesh" id="Mesh28"]
+material = SubResource("Mat_Walnut")
+size = Vector3(2.58, 0.17, 0.046)
+
+[sub_resource type="BoxMesh" id="Mesh29"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.05, 0.17, 7.7)
+
+[sub_resource type="BoxMesh" id="Mesh30"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.05, 0.17, 1.25)
+
+[sub_resource type="ConvexPolygonShape3D" id="StairRampShapeResource"]
+points = PackedVector3Array(-3.9, -0.025, -2.7, -3.9, -0.025, 2.6, -3.9, 3.63, 2.6, -3.9, 0.025, -2.7, -2.55, -0.025, -2.7, -2.55, -0.025, 2.6, -2.55, 3.63, 2.6, -2.55, 0.025, -2.7)
+
+[sub_resource type="BoxMesh" id="Mesh31"]
+material = SubResource("Mat_Oak")
+size = Vector3(1.35, 3.63, 1.25)
+
+[sub_resource type="BoxShape3D" id="Shape16"]
+size = Vector3(1.35, 3.63, 1.25)
+
+[sub_resource type="ConvexPolygonShape3D" id="StairGuardShapeResource"]
+points = PackedVector3Array(-2.655, 0, -2.6, -2.655, 0, 2.6, -2.655, 4.49, 2.6, -2.655, 1.0415, -2.6, -2.545, 0, -2.6, -2.545, 0, 2.6, -2.545, 4.49, 2.6, -2.545, 1.0415, -2.6)
+
+[sub_resource type="BoxMesh" id="Mesh32"]
+material = ExtResource("limewash")
+size = Vector3(0.32, 2.6, 5.21)
+subdivide_width = 5
+subdivide_height = 43
+subdivide_depth = 86
+
+[sub_resource type="BoxShape3D" id="Shape17"]
+size = Vector3(0.32, 2.6, 5.21)
+
+[sub_resource type="BoxMesh" id="Mesh33"]
+material = ExtResource("limewash")
+size = Vector3(1.35, 2.6, 0.32)
+subdivide_width = 22
+subdivide_height = 43
+subdivide_depth = 5
+
+[sub_resource type="BoxShape3D" id="Shape18"]
+size = Vector3(1.35, 2.6, 0.32)
+
+[sub_resource type="BoxMesh" id="Mesh34"]
+material = ExtResource("limewash")
+size = Vector3(1.35, 2.42, 0.1)
+subdivide_width = 22
+subdivide_height = 40
+subdivide_depth = 1
+
+[sub_resource type="BoxShape3D" id="Shape19"]
+size = Vector3(1.35, 2.42, 0.1)
+
+[sub_resource type="BoxMesh" id="Mesh35"]
+material = ExtResource("limewash")
+size = Vector3(0.1, 2.42, 4.89)
+subdivide_width = 1
+subdivide_height = 40
+subdivide_depth = 81
+
+[sub_resource type="BoxShape3D" id="Shape20"]
+size = Vector3(0.1, 2.42, 4.89)
+
+[sub_resource type="BoxMesh" id="Mesh36"]
+material = SubResource("Mat_CeilA")
+size = Vector3(1.35, 0.12, 4.89)
+
+[sub_resource type="BoxShape3D" id="Shape21"]
+size = Vector3(1.35, 0.12, 4.89)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Riser"]
+albedo_color = Color(0.265, 0.165, 0.105, 1)
+roughness = 0.91
+normal_enabled = true
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh37"]
+material = SubResource("Mat_Riser")
+size = Vector3(1.315, 0.1875, 0.035)
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlankA"]
+albedo_color = Color(0.385, 0.255, 0.17, 1)
+roughness = 0.91
+normal_enabled = true
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh38"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 0.033, 0.1456)
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlankC"]
+albedo_color = Color(0.35, 0.225, 0.145, 1)
+roughness = 0.91
+normal_enabled = true
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh39"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 0.137432, 0.1456)
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlankB"]
+albedo_color = Color(0.425, 0.285, 0.185, 1)
+roughness = 0.91
+normal_enabled = true
+normal_scale = 0.76
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="Mesh40"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 0.241865, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh41"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.018, 0.1, 0.1476)
+
+[sub_resource type="BoxMesh" id="Mesh42"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 0.346297, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh43"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 0.450729, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh44"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 0.555162, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh45"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 0.659594, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh46"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 0.764026, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh47"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 0.868458, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh48"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 0.972891, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh49"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.077323, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh50"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 1.181755, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh51"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 1.286188, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh52"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.39062, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh53"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 1.495052, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh54"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.599485, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh55"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 1.703917, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh56"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 1.808349, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh57"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.912782, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh58"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 2.017214, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh59"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 2.121646, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh60"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 2.226078, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh61"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 2.330511, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh62"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 2.434943, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh63"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 2.539375, 0.1456)
+
+[sub_resource type="BoxMesh" id="Mesh64"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 0.725808, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh65"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 0.825865, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh66"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 0.925923, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh67"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.025981, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh68"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 1.126038, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh69"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.226096, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh70"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 1.326154, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh71"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 1.426212, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh72"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 1.526269, 0.139333)
+
+[sub_resource type="BoxMesh" id="Mesh73"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 3.544327, 0.138)
+
+[sub_resource type="BoxMesh" id="Mesh74"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.018, 0.1, 0.14)
+
+[sub_resource type="BoxMesh" id="Mesh75"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.055, 3.618, 0.138)
+
+[sub_resource type="BoxMesh" id="Mesh76"]
+material = SubResource("Mat_PlankC")
+size = Vector3(0.055, 3.618, 0.138)
+
+[sub_resource type="BoxMesh" id="Mesh77"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.055, 3.618, 0.138)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Shadow"]
+albedo_color = Color(0.15, 0.105, 0.075, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh78"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 0.0715, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh79"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 0.253, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh80"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 0.4345, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh81"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 0.616, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh82"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 0.7975, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh83"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 0.979, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh84"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 1.1605, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh85"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 1.342, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh86"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 1.5235, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh87"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 1.705, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh88"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 1.8865, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh89"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 2.068, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh90"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 2.2495, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh91"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 2.431, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh92"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 2.6125, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh93"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 2.794, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh94"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 2.9755, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh95"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 3.157, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh96"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 3.3385, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh97"]
+material = SubResource("Mat_Shadow")
+size = Vector3(0.055, 3.52, 0.26)
+
+[sub_resource type="BoxMesh" id="Mesh98"]
+material = ExtResource("floor_oak")
+size = Vector3(2.48, 0.2, 1.97)
+
+[sub_resource type="BoxShape3D" id="Shape22"]
+size = Vector3(2.48, 0.2, 1.97)
+
+[sub_resource type="BoxMesh" id="Mesh99"]
+material = ExtResource("limewash")
+size = Vector3(2.48, 2.63, 0.12)
+subdivide_width = 41
+subdivide_height = 43
+subdivide_depth = 2
+
+[sub_resource type="BoxShape3D" id="Shape23"]
+size = Vector3(2.48, 2.63, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh100"]
+material = SubResource("Mat_CeilB")
+size = Vector3(2.48, 0.14, 1.85)
+
+[sub_resource type="BoxShape3D" id="Shape24"]
+size = Vector3(2.48, 0.14, 1.85)
+
+[sub_resource type="BoxMesh" id="Mesh101"]
+material = ExtResource("limewash")
+size = Vector3(0.12, 2.63, 1.85)
+subdivide_width = 2
+subdivide_height = 43
+subdivide_depth = 30
+
+[sub_resource type="BoxShape3D" id="Shape25"]
+size = Vector3(0.12, 2.63, 1.85)
+
+[sub_resource type="BoxMesh" id="Mesh102"]
+material = ExtResource("limewash")
+size = Vector3(0.36, 2.63, 0.03)
+subdivide_width = 6
+subdivide_height = 43
+subdivide_depth = 0
+
+[sub_resource type="BoxMesh" id="Mesh103"]
+material = SubResource("Mat_Oak")
+size = Vector3(0.065, 2.02, 0.94)
+
+[sub_resource type="BoxMesh" id="Mesh104"]
+material = SubResource("Mat_PlankB")
+size = Vector3(0.018, 1.92, 0.175)
+
+[sub_resource type="BoxMesh" id="Mesh105"]
+material = SubResource("Mat_PlankA")
+size = Vector3(0.018, 1.92, 0.175)
+
+[sub_resource type="BoxMesh" id="Mesh106"]
+material = SubResource("Mat_Walnut")
+size = Vector3(0.045, 0.105, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Iron"]
+albedo_color = Color(0.135, 0.132, 0.125, 1)
+roughness = 0.72
+
+[sub_resource type="BoxMesh" id="Mesh107"]
+material = SubResource("Mat_Iron")
+size = Vector3(0.09, 0.075, 0.105)
+
+[sub_resource type="BoxMesh" id="Mesh108"]
+material = SubResource("Mat_Beam")
+size = Vector3(0.13, 0.15, 1.14)
+
+[sub_resource type="BoxMesh" id="Mesh109"]
+material = ExtResource("limewash")
+size = Vector3(1.81, 1.375, 1.175)
+subdivide_width = 30
+subdivide_height = 22
+subdivide_depth = 19
+
+[sub_resource type="StandardMaterial3D" id="Mat_StoneDark"]
+albedo_color = Color(0.505, 0.405, 0.33, 1)
+roughness = 0.91
+
+[sub_resource type="BoxMesh" id="Mesh110"]
+material = SubResource("Mat_StoneDark")
+size = Vector3(1.885, 0.15, 1.211)
+
+[sub_resource type="BoxMesh" id="Mesh111"]
+material = SubResource("Mat_Walnut")
+size = Vector3(1.07, 0.145, 0.075)
+
+[node name="NellsKitchen" type="Node3D"]
+
+[node name="Room" type="StaticBody3D" parent="." groups=["walkable"]]
+
+[node name="Joinery" type="Node3D" parent="."]
+
+[node name="Floorboards" type="Node3D" parent="."]
+
+[node name="CeilingBoards" type="Node3D" parent="."]
+
+[node name="KitchenInteriorProbe" type="ReflectionProbe" parent="."]
+position = Vector3(0, 1.75, 1.12)
+size = Vector3(9.3, 4.6, 11.95)
+interior = true
+ambient_mode = 2
+ambient_color = Color(0.490196, 0.517647, 0.6, 1)
+ambient_color_energy = 0.55
+update_mode = 0
+
+[node name="KitchenShaftProbe" type="ReflectionProbe" parent="."]
+position = Vector3(-3.225, 4.8, 1.52)
+size = Vector3(2.48, 3.5, 6.15)
+interior = true
+ambient_mode = 2
+ambient_color = Color(0.490196, 0.517647, 0.6, 1)
+ambient_color_energy = 0.4
+update_mode = 0
+
+[node name="Floor" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 0)
+mesh = SubResource("Mesh0")
+layers = 131073
+
+[node name="FloorShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 0)
+shape = SubResource("Shape0")
+
+[node name="FrontWallA" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1725, 1.725, -4.01)
+mesh = SubResource("Mesh1")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(1.0475, 1.725, 0.16)
+extra_cull_margin = 0.09
+
+[node name="FrontWallAShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1725, 1.725, -4.01)
+shape = SubResource("Shape1")
+
+[node name="FrontWallUnderWindow" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.455, -4.01)
+mesh = SubResource("Mesh2")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.525, 0.455, 0.16)
+extra_cull_margin = 0.09
+
+[node name="FrontWallUnderWindowShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.455, -4.01)
+shape = SubResource("Shape2")
+
+[node name="FrontWallOverWindow" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.77, -4.01)
+mesh = SubResource("Mesh3")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.525, 0.68, 0.16)
+extra_cull_margin = 0.09
+
+[node name="FrontWallOverWindowShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.77, -4.01)
+shape = SubResource("Shape3")
+
+[node name="FrontWallB" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.725, -4.01)
+mesh = SubResource("Mesh4")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.625, 1.725, 0.16)
+extra_cull_margin = 0.09
+
+[node name="FrontWallBShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.725, -4.01)
+shape = SubResource("Shape4")
+
+[node name="FrontWallOverDoor" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 2.75, -4.01)
+mesh = SubResource("Mesh5")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.525, 0.7, 0.16)
+extra_cull_margin = 0.09
+
+[node name="FrontWallOverDoorShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 2.75, -4.01)
+shape = SubResource("Shape5")
+
+[node name="FrontWallC" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7225, 1.725, -4.01)
+mesh = SubResource("Mesh6")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(1.4975, 1.725, 0.16)
+extra_cull_margin = 0.09
+
+[node name="FrontWallCShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7225, 1.725, -4.01)
+shape = SubResource("Shape6")
+
+[node name="BackWallA" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 1.725, 4.01)
+mesh = SubResource("Mesh7")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(1.92, 1.725, 0.16)
+extra_cull_margin = 0.09
+
+[node name="BackWallAShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 1.725, 4.01)
+shape = SubResource("Shape7")
+
+[node name="BackWallOverLobby" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.85, 4.01)
+mesh = SubResource("Mesh8")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.76, 0.6, 0.16)
+extra_cull_margin = 0.09
+
+[node name="BackWallOverLobbyShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.85, 4.01)
+shape = SubResource("Shape8")
+
+[node name="BackWallB" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.68, 1.725, 4.01)
+mesh = SubResource("Mesh9")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(1.54, 1.725, 0.16)
+extra_cull_margin = 0.09
+
+[node name="BackWallBShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.68, 1.725, 4.01)
+shape = SubResource("Shape9")
+
+[node name="LeftWall" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.06, 1.725, 0)
+mesh = SubResource("Mesh10")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.16, 1.725, 3.85)
+extra_cull_margin = 0.09
+
+[node name="LeftWallShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.06, 1.725, 0)
+shape = SubResource("Shape10")
+
+[node name="RightWall" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.06, 1.725, 0)
+mesh = SubResource("Mesh10")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.16, 1.725, 3.85)
+extra_cull_margin = 0.09
+
+[node name="RightWallShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.06, 1.725, 0)
+shape = SubResource("Shape10")
+
+[node name="WindowGlassShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.5, -4.01)
+shape = SubResource("Shape11")
+
+[node name="DoorThreshold" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.006, -4.01)
+mesh = SubResource("Mesh11")
+
+[node name="Window" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.5, -4.01)
+script = ExtResource("portal")
+size = Vector2(1.05, 1.18)
+
+[node name="WindowJambA" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.18, 1.5, -3.805)
+mesh = SubResource("Mesh12")
+
+[node name="WindowJambB" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.02, 1.5, -3.805)
+mesh = SubResource("Mesh12")
+
+[node name="WindowLintel" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.175, -3.795)
+mesh = SubResource("Mesh13")
+
+[node name="Doorway" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.025, -4.01)
+script = ExtResource("portal")
+size = Vector2(1.05, 2.05)
+
+[node name="DoorwayJambA" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.025, -3.805)
+mesh = SubResource("Mesh14")
+
+[node name="DoorwayJambB" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.28, 1.025, -3.805)
+mesh = SubResource("Mesh14")
+
+[node name="DoorwayLintel" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 2.135, -3.795)
+mesh = SubResource("Mesh13")
+
+[node name="DeepWindowSill" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.865, -3.785)
+mesh = SubResource("Mesh15")
+
+[node name="WindowApron" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.765, -3.815)
+mesh = SubResource("Mesh16")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.835, 3.54, 0)
+mesh = SubResource("Mesh17")
+
+[node name="CeilingShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.835, 3.54, 0)
+shape = SubResource("Shape12")
+
+[node name="CeilingOverStairFoot" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.385, 3.54, -2.605)
+mesh = SubResource("Mesh18")
+
+[node name="CeilingOverStairFootShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.385, 3.54, -2.605)
+shape = SubResource("Shape13")
+
+[node name="Soffit00" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -3.701923)
+mesh = SubResource("Mesh19")
+
+[node name="Soffit01" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -3.405769)
+mesh = SubResource("Mesh20")
+
+[node name="Soffit02" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -3.109615)
+mesh = SubResource("Mesh19")
+
+[node name="Soffit03" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -2.813462)
+mesh = SubResource("Mesh19")
+
+[node name="Soffit04" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -2.517308)
+mesh = SubResource("Mesh20")
+
+[node name="Soffit05" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -2.221154)
+mesh = SubResource("Mesh19")
+
+[node name="Soffit06" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -1.925)
+mesh = SubResource("Mesh19")
+
+[node name="Soffit07" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -1.628846)
+mesh = SubResource("Mesh20")
+
+[node name="Soffit08" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.441, -1.332692)
+mesh = SubResource("Mesh19")
+
+[node name="Soffit09" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, -1.036538)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit10" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, -0.740385)
+mesh = SubResource("Mesh22")
+
+[node name="Soffit11" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, -0.444231)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit12" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, -0.148077)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit13" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 0.148077)
+mesh = SubResource("Mesh22")
+
+[node name="Soffit14" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 0.444231)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit15" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 0.740385)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit16" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 1.036538)
+mesh = SubResource("Mesh22")
+
+[node name="Soffit17" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 1.332692)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit18" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 1.628846)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit19" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 1.925)
+mesh = SubResource("Mesh22")
+
+[node name="Soffit20" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 2.221154)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit21" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 2.517308)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit22" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 2.813462)
+mesh = SubResource("Mesh22")
+
+[node name="Soffit23" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 3.109615)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit24" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 3.405769)
+mesh = SubResource("Mesh21")
+
+[node name="Soffit25" type="MeshInstance3D" parent="CeilingBoards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.441, 3.701923)
+mesh = SubResource("Mesh22")
+
+[node name="CrossBeam0" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.519, 0, 0, 0, 1, 0, 0, 0, 1, -3.1405, 3.0558, -3.72)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam0_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.368, 0, 0, 0, -1, 0, 0, 0, -1, -1.715, 3.2958, -3.72)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam0_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.438, 0, 0, 0, -1, 0, 0, 0, -1, -0.33, 3.2958, -3.72)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam0_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.348, 0, 0, 0, -1, 0, 0, 0, 1, 1.045, 3.2958, -3.72)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam0_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.288, 0, 0, 0, -1, 0, 0, 0, 1, 2.345, 3.2958, -3.72)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam0_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.929, 0, 0, 0, 1, 0, 0, 0, -1, 3.4355, 3.0558, -3.72)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeamShape0" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1758, -3.72)
+shape = SubResource("Shape14")
+
+[node name="CrossBeam1" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.519, 0, 0, 0, -1, 0, 0, 0, -1, -3.1405, 3.2958, -2.69)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam1_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.368, 0, 0, 0, -1, 0, 0, 0, 1, -1.715, 3.2958, -2.69)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam1_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.438, 0, 0, 0, -1, 0, 0, 0, 1, -0.33, 3.2958, -2.69)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam1_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.348, 0, 0, 0, 1, 0, 0, 0, -1, 1.045, 3.0558, -2.69)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam1_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.288, 0, 0, 0, 1, 0, 0, 0, -1, 2.345, 3.0558, -2.69)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam1_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.929, 0, 0, 0, 1, 0, 0, 0, 1, 3.4355, 3.0558, -2.69)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeamShape1" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1758, -2.69)
+shape = SubResource("Shape14")
+
+[node name="CrossBeam2" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.519, 0, 0, 0, -1, 0, 0, 0, 1, -3.1405, 3.2958, -1.83)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam2_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.368, 0, 0, 0, 1, 0, 0, 0, -1, -1.715, 3.0558, -1.83)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam2_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.438, 0, 0, 0, 1, 0, 0, 0, -1, -0.33, 3.0558, -1.83)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam2_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.348, 0, 0, 0, 1, 0, 0, 0, 1, 1.045, 3.0558, -1.83)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam2_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.288, 0, 0, 0, 1, 0, 0, 0, 1, 2.345, 3.0558, -1.83)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam2_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.929, 0, 0, 0, -1, 0, 0, 0, -1, 3.4355, 3.2958, -1.83)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeamShape2" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1758, -1.83)
+shape = SubResource("Shape14")
+
+[node name="CrossBeam3" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.519, 0, 0, 0, 1, 0, 0, 0, -1, -1.7905, 3.0558, 0.12)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam3_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.438, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 3.0558, 0.12)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam3_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.348, 0, 0, 0, 1, 0, 0, 0, 1, 1.045, 3.0558, 0.12)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam3_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.288, 0, 0, 0, -1, 0, 0, 0, -1, 2.345, 3.2958, 0.12)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam3_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0.929, 0, 0, 0, -1, 0, 0, 0, -1, 3.4355, 3.2958, 0.12)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeamShape3" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.1758, 0.12)
+shape = SubResource("Shape15")
+
+[node name="CrossBeam4" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.519, 0, 0, 0, 1, 0, 0, 0, 1, -1.7905, 3.0558, 1.9)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam4_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.438, 0, 0, 0, -1, 0, 0, 0, -1, -0.33, 3.2958, 1.9)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam4_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.348, 0, 0, 0, -1, 0, 0, 0, -1, 1.045, 3.2958, 1.9)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam4_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.288, 0, 0, 0, -1, 0, 0, 0, 1, 2.345, 3.2958, 1.9)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam4_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.929, 0, 0, 0, -1, 0, 0, 0, 1, 3.4355, 3.2958, 1.9)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeamShape4" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.1758, 1.9)
+shape = SubResource("Shape15")
+
+[node name="CrossBeam5" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(1.519, 0, 0, 0, -1, 0, 0, 0, -1, -1.7905, 3.2958, 3.71)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam5_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.438, 0, 0, 0, -1, 0, 0, 0, 1, -0.33, 3.2958, 3.71)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam5_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.348, 0, 0, 0, -1, 0, 0, 0, 1, 1.045, 3.2958, 3.71)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam5_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-1.288, 0, 0, 0, 1, 0, 0, 0, -1, 2.345, 3.0558, 3.71)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeam5_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-0.929, 0, 0, 0, 1, 0, 0, 0, -1, 3.4355, 3.0558, 3.71)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="CrossBeamShape5" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.675, 3.1758, 3.71)
+shape = SubResource("Shape15")
+
+[node name="CeilingJoist0" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 1.169, 0, 0, -2.39, 3.438, -3.2655)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist0_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.878, 0, 0, -2.39, 3.2508, -2.26)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist0_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.993, 0, 0, -2.39, 3.2508, -1.3425)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist0_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -0.993, 0, 0, -2.39, 3.2508, -0.3675)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist0_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -1.798, 0, 0, -2.39, 3.2508, 1.01)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist0_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.993, 0, 0, -2.39, 3.438, 2.3875)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist0_Span06" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.984, 0, 0, -2.39, 3.438, 3.358)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -1.169, 0, 0, 0.38, 3.438, -3.2655)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 0.878, 0, 0, 0.38, 3.438, -2.26)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 0.993, 0, 0, 0.38, 3.438, -1.3425)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.993, 0, 0, 0.38, 3.2508, -0.3675)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 1.798, 0, 0, 0.38, 3.2508, 1.01)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -0.993, 0, 0, 0.38, 3.2508, 2.3875)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist1_Span06" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -0.984, 0, 0, 0.38, 3.2508, 3.358)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -1.169, 0, 0, 2.98, 3.2508, -3.2655)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.878, 0, 0, 2.98, 3.438, -2.26)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.993, 0, 0, 2.98, 3.438, -1.3425)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 0.993, 0, 0, 2.98, 3.438, -0.3675)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 1.798, 0, 0, 2.98, 3.438, 1.01)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.993, 0, 0, 2.98, 3.2508, 2.3875)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist2_Span06" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.984, 0, 0, 2.98, 3.2508, 3.358)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 1.169, 0, 0, -1.04, 3.2508, -3.2655)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -0.878, 0, 0, -1.04, 3.2508, -2.26)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -0.993, 0, 0, -1.04, 3.2508, -1.3425)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.993, 0, 0, -1.04, 3.438, -0.3675)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -1.798, 0, 0, -1.04, 3.438, 1.01)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 0.993, 0, 0, -1.04, 3.438, 2.3875)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist3_Span06" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 0.984, 0, 0, -1.04, 3.438, 3.358)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, -0.78, 0, 1.169, 0, 0, 1.71, 3.438, -3.2655)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.878, 0, 0, 1.71, 3.2508, -2.26)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, 0.78, 0, 0.993, 0, 0, 1.71, 3.2508, -1.3425)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -0.993, 0, 0, 1.71, 3.2508, -0.3675)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.78, 0, 0.78, 0, -1.798, 0, 0, 1.71, 3.2508, 1.01)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4_Span05" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.993, 0, 0, 1.71, 3.438, 2.3875)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="CeilingJoist4_Span06" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.78, 0, -0.78, 0, -0.984, 0, 0, 1.71, 3.438, 3.358)
+script = ExtResource("prop_tint")
+tint = Color(0.772549, 0.705882, 0.615686, 1)
+
+[node name="WallPlate0" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.9, 0, -0.9, 0, -1.119, 0, 0, -3.825, 3.2838, -3.2405)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="WallPlate0_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.9, 0, -0.9, 0, 1.659, 0, 0, -3.825, 3.2838, -1.8695)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="WallPlate1" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.9, 0, 0.9, 0, 1.119, 0, 0, 3.825, 3.0678, -3.2405)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="WallPlate1_Span01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.9, 0, 0.9, 0, -0.878, 0, 0, 3.825, 3.0678, -2.26)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="WallPlate1_Span02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.9, 0, 0.9, 0, -1.968, 0, 0, 3.825, 3.0678, -0.855)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="WallPlate1_Span03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.9, 0, -0.9, 0, -1.798, 0, 0, 3.825, 3.2838, 1.01)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="WallPlate1_Span04" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.9, 0, -0.9, 0, -1.909, 0, 0, 3.825, 3.2838, 2.8455)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.596078, 0.494118, 1)
+
+[node name="Post0_0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.825, 1.5514, -3.775)
+mesh = SubResource("Mesh23")
+
+[node name="Post0_1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.825, 1.5514, -2.69)
+mesh = SubResource("Mesh23")
+
+[node name="Post1_0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.825, 1.5514, -3.775)
+mesh = SubResource("Mesh23")
+
+[node name="Post1_1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.825, 1.5514, -2.69)
+mesh = SubResource("Mesh23")
+
+[node name="Post1_2" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.825, 1.5514, 0.12)
+mesh = SubResource("Mesh23")
+
+[node name="Post1_3" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.825, 1.5514, 3.775)
+mesh = SubResource("Mesh23")
+
+[node name="LobbyPost0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 1.125, 3.78)
+mesh = SubResource("Mesh24")
+
+[node name="LobbyPost1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.23, 1.125, 3.78)
+mesh = SubResource("Mesh24")
+
+[node name="LobbyLintel" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(-2.08, 0, 0, 0, -0.89, 0, 0, 0, 0.89, 0.38, 2.4636, 3.775)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.670588, 0.588235, 1)
+
+[node name="FrontSkirt0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9175, 0.085, -3.827)
+mesh = SubResource("Mesh25")
+
+[node name="FrontSkirt1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6175, 0.085, -3.827)
+mesh = SubResource("Mesh26")
+
+[node name="BackSkirt0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.23, 0.085, 3.827)
+mesh = SubResource("Mesh27")
+
+[node name="BackSkirt1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.61, 0.085, 3.827)
+mesh = SubResource("Mesh28")
+
+[node name="MillWallSkirt" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.875, 0.085, 0)
+mesh = SubResource("Mesh29")
+
+[node name="StairWallSkirt" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.875, 0.085, -3.225)
+mesh = SubResource("Mesh30")
+
+[node name="StairRampShape" type="CollisionShape3D" parent="Room"]
+shape = SubResource("StairRampShapeResource")
+
+[node name="LoftLanding" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.815, 3.225)
+mesh = SubResource("Mesh31")
+
+[node name="LoftLandingShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.815, 3.225)
+shape = SubResource("Shape16")
+
+[node name="StairGuardShape" type="CollisionShape3D" parent="Room"]
+shape = SubResource("StairGuardShapeResource")
+
+[node name="Step01" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.08775, -2.562)
+mesh = SubResource("Mesh37")
+
+[node name="Tread01" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -0.996, -3.225, 0.0015, -2.4864)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.545098, 1)
+
+[node name="Step02" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.26925, -2.302)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation02" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 0.183, -2.22835)
+
+[node name="Tread02" parent="Room/TreadVariation02" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(0.995, 0, 0, 0, 1, 0, 0, 0, 1.009, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.635294, 0.52549, 1)
+
+[node name="Step03" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.45075, -2.042)
+mesh = SubResource("Mesh37")
+
+[node name="Tread03" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.998, 0, 0, 0, 1, 0, 0, 0, -0.991, -3.225, 0.3645, -1.96565)
+script = ExtResource("prop_tint")
+tint = Color(0.780392, 0.682353, 0.572549, 1)
+
+[node name="Step04" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.63225, -1.782)
+mesh = SubResource("Mesh37")
+
+[node name="Tread04" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1.004, -3.225, 0.546, -1.7076)
+script = ExtResource("prop_tint")
+tint = Color(0.713725, 0.603922, 0.494118, 1)
+
+[node name="Step05" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.81375, -1.522)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation05" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 0.7275, -1.4485)
+
+[node name="Tread05" parent="Room/TreadVariation05" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(0.996, 0, 0, 0, 1, 0, 0, 0, 1.01, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.545098, 1)
+
+[node name="Step06" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 0.99525, -1.262)
+mesh = SubResource("Mesh37")
+
+[node name="Tread06" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.999, 0, 0, 0, 1, 0, 0, 0, -0.997, -3.225, 0.909, -1.18655)
+script = ExtResource("prop_tint")
+tint = Color(0.780392, 0.682353, 0.572549, 1)
+
+[node name="Step07" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.17675, -1.002)
+mesh = SubResource("Mesh37")
+
+[node name="Tread07" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.994, 0, 0, 0, 1, 0, 0, 0, -1.003, -3.225, 1.0905, -0.92745)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.635294, 0.52549, 1)
+
+[node name="Step08" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.35825, -0.742)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation08" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 1.272, -0.6664)
+
+[node name="Tread08" parent="Room/TreadVariation08" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.996, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.545098, 1)
+
+[node name="Step09" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.53975, -0.482)
+mesh = SubResource("Mesh37")
+
+[node name="Tread09" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.995, 0, 0, 0, 1, 0, 0, 0, -1.009, -3.225, 1.4535, -0.40835)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.635294, 0.52549, 1)
+
+[node name="Step10" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.72125, -0.222)
+mesh = SubResource("Mesh37")
+
+[node name="Tread10" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.998, 0, 0, 0, 1, 0, 0, 0, -0.991, -3.225, 1.635, -0.14565)
+script = ExtResource("prop_tint")
+tint = Color(0.780392, 0.682353, 0.572549, 1)
+
+[node name="Step11" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 1.90275, 0.038)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation11" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 1.8165, 0.1124)
+
+[node name="Tread11" parent="Room/TreadVariation11" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.004, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.713725, 0.603922, 0.494118, 1)
+
+[node name="Step12" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 2.08425, 0.298)
+mesh = SubResource("Mesh37")
+
+[node name="Tread12" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.996, 0, 0, 0, 1, 0, 0, 0, -1.01, -3.225, 1.998, 0.3715)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.545098, 1)
+
+[node name="Step13" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 2.26575, 0.558)
+mesh = SubResource("Mesh37")
+
+[node name="Tread13" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.999, 0, 0, 0, 1, 0, 0, 0, -0.997, -3.225, 2.1795, 0.63345)
+script = ExtResource("prop_tint")
+tint = Color(0.780392, 0.682353, 0.572549, 1)
+
+[node name="Step14" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 2.44725, 0.818)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation14" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 2.361, 0.89255)
+
+[node name="Tread14" parent="Room/TreadVariation14" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(0.994, 0, 0, 0, 1, 0, 0, 0, 1.003, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.635294, 0.52549, 1)
+
+[node name="Step15" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 2.62875, 1.078)
+mesh = SubResource("Mesh37")
+
+[node name="Tread15" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -0.996, -3.225, 2.5425, 1.1536)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.545098, 1)
+
+[node name="Step16" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 2.81025, 1.338)
+mesh = SubResource("Mesh37")
+
+[node name="Tread16" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.995, 0, 0, 0, 1, 0, 0, 0, -1.009, -3.225, 2.724, 1.41165)
+script = ExtResource("prop_tint")
+tint = Color(0.737255, 0.635294, 0.52549, 1)
+
+[node name="Step17" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 2.99175, 1.598)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation17" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 2.9055, 1.67435)
+
+[node name="Tread17" parent="Room/TreadVariation17" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(0.998, 0, 0, 0, 1, 0, 0, 0, 0.991, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.780392, 0.682353, 0.572549, 1)
+
+[node name="Step18" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 3.17325, 1.858)
+mesh = SubResource("Mesh37")
+
+[node name="Tread18" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1.004, -3.225, 3.087, 1.9324)
+script = ExtResource("prop_tint")
+tint = Color(0.713725, 0.603922, 0.494118, 1)
+
+[node name="Step19" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 3.35475, 2.118)
+mesh = SubResource("Mesh37")
+
+[node name="Tread19" parent="Room" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(-0.996, 0, 0, 0, 1, 0, 0, 0, -1.01, -3.225, 3.2685, 2.1915)
+script = ExtResource("prop_tint")
+tint = Color(0.764706, 0.662745, 0.545098, 1)
+
+[node name="Step20" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 3.53625, 2.378)
+mesh = SubResource("Mesh37")
+
+[node name="TreadVariation20" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 3.45, 2.45345)
+
+[node name="Tread20" parent="Room/TreadVariation20" instance=ExtResource("tripo_stair_step")]
+transform = Transform3D(0.999, 0, 0, 0, 1, 0, 0, 0, 0.997, 0, 0, 0)
+script = ExtResource("prop_tint")
+tint = Color(0.780392, 0.682353, 0.572549, 1)
+
+[node name="StringerOuter00" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.77, 0.912387, 0.631378, 0, 1.307, -0.440751, 0, -3.805, 0.341193, -1.9465)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOuter01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.77, -0.917273, 0.631378, 0, -1.314, -0.440751, 0, -3.805, 1.24625, -0.65)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOuter02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.77, 0.917273, 0.631378, 0, 1.314, -0.440751, 0, -3.805, 2.15375, 0.65)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOuter03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.77, -0.912387, 0.631378, 0, -1.307, -0.440751, 0, -3.805, 3.058807, 1.9465)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOpen00" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.77, 0.912387, 0.631378, 0, 1.307, -0.440751, 0, -2.625, 0.341193, -1.9465)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOpen01" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.77, -0.917273, 0.631378, 0, -1.314, -0.440751, 0, -2.625, 1.24625, -0.65)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOpen02" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, -0.77, 0.917273, 0.631378, 0, 1.314, -0.440751, 0, -2.625, 2.15375, 0.65)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StringerOpen03" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
+transform = Transform3D(0, 0, 0.77, -0.912387, 0.631378, 0, -1.307, -0.440751, 0, -2.625, 3.058807, 1.9465)
+script = ExtResource("prop_tint")
+tint = Color(0.572549, 0.454902, 0.360784, 1)
+
+[node name="StairPanelling00" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.0285, -2.5252)
+mesh = SubResource("Mesh38")
+
+[node name="StairPanelling01" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.080716, -2.3756)
+mesh = SubResource("Mesh39")
+
+[node name="StairPanelling02" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.132932, -2.226)
+mesh = SubResource("Mesh40")
+
+[node name="StairPanelFoot02" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -2.226)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling03" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.185148, -2.0764)
+mesh = SubResource("Mesh42")
+
+[node name="StairPanelFoot03" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -2.0764)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling04" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.237365, -1.9268)
+mesh = SubResource("Mesh43")
+
+[node name="StairPanelFoot04" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.9268)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling05" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.289581, -1.7772)
+mesh = SubResource("Mesh44")
+
+[node name="StairPanelFoot05" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.7772)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling06" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.341797, -1.6276)
+mesh = SubResource("Mesh45")
+
+[node name="StairPanelFoot06" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.6276)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling07" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.394013, -1.478)
+mesh = SubResource("Mesh46")
+
+[node name="StairPanelFoot07" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.478)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling08" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.446229, -1.3284)
+mesh = SubResource("Mesh47")
+
+[node name="StairPanelFoot08" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.3284)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling09" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.498445, -1.1788)
+mesh = SubResource("Mesh48")
+
+[node name="StairPanelFoot09" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.1788)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling10" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.550662, -1.0292)
+mesh = SubResource("Mesh49")
+
+[node name="StairPanelFoot10" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -1.0292)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling11" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.602878, -0.8796)
+mesh = SubResource("Mesh50")
+
+[node name="StairPanelFoot11" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -0.8796)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling12" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.655094, -0.73)
+mesh = SubResource("Mesh51")
+
+[node name="StairPanelFoot12" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -0.73)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling13" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.70731, -0.5804)
+mesh = SubResource("Mesh52")
+
+[node name="StairPanelFoot13" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -0.5804)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling14" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.759526, -0.4308)
+mesh = SubResource("Mesh53")
+
+[node name="StairPanelFoot14" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -0.4308)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling15" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.811742, -0.2812)
+mesh = SubResource("Mesh54")
+
+[node name="StairPanelFoot15" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -0.2812)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling16" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.863958, -0.1316)
+mesh = SubResource("Mesh55")
+
+[node name="StairPanelFoot16" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, -0.1316)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling17" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.916175, 0.018)
+mesh = SubResource("Mesh56")
+
+[node name="StairPanelFoot17" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.018)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling18" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 0.968391, 0.1676)
+mesh = SubResource("Mesh57")
+
+[node name="StairPanelFoot18" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.1676)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling19" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.020607, 0.3172)
+mesh = SubResource("Mesh58")
+
+[node name="StairPanelFoot19" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.3172)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling20" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.072823, 0.4668)
+mesh = SubResource("Mesh59")
+
+[node name="StairPanelFoot20" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.4668)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling21" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.125039, 0.6164)
+mesh = SubResource("Mesh60")
+
+[node name="StairPanelFoot21" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.6164)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling22" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.177255, 0.766)
+mesh = SubResource("Mesh61")
+
+[node name="StairPanelFoot22" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.766)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling23" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.229472, 0.9156)
+mesh = SubResource("Mesh62")
+
+[node name="StairPanelFoot23" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 0.9156)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling24" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.281688, 1.0652)
+mesh = SubResource("Mesh63")
+
+[node name="StairPanelFoot24" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 1.0652)
+mesh = SubResource("Mesh41")
+
+[node name="StairPanelling25" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.292904, 1.211667)
+mesh = SubResource("Mesh64")
+
+[node name="StairPanelling26" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.342933, 1.355)
+mesh = SubResource("Mesh65")
+
+[node name="StairPanelling27" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.392962, 1.498333)
+mesh = SubResource("Mesh66")
+
+[node name="StairPanelling28" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.44299, 1.641667)
+mesh = SubResource("Mesh67")
+
+[node name="StairPanelling29" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.493019, 1.785)
+mesh = SubResource("Mesh68")
+
+[node name="StairPanelling30" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.543048, 1.928333)
+mesh = SubResource("Mesh69")
+
+[node name="StairPanelling31" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.593077, 2.071667)
+mesh = SubResource("Mesh70")
+
+[node name="StairPanelling32" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.643106, 2.215)
+mesh = SubResource("Mesh71")
+
+[node name="StairPanelling33" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 2.693135, 2.358333)
+mesh = SubResource("Mesh72")
+
+[node name="StairPanelling34" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.784163, 2.501)
+mesh = SubResource("Mesh73")
+
+[node name="StairPanelFoot34" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 2.501)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling35" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 2.643)
+mesh = SubResource("Mesh75")
+
+[node name="StairPanelFoot35" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 2.643)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling36" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 2.785)
+mesh = SubResource("Mesh76")
+
+[node name="StairPanelFoot36" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 2.785)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling37" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 2.927)
+mesh = SubResource("Mesh77")
+
+[node name="StairPanelFoot37" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 2.927)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling38" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 3.069)
+mesh = SubResource("Mesh75")
+
+[node name="StairPanelFoot38" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 3.069)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling39" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 3.211)
+mesh = SubResource("Mesh77")
+
+[node name="StairPanelFoot39" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 3.211)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling40" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 3.353)
+mesh = SubResource("Mesh75")
+
+[node name="StairPanelFoot40" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 3.353)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling41" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 3.495)
+mesh = SubResource("Mesh76")
+
+[node name="StairPanelFoot41" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 3.495)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling42" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 3.637)
+mesh = SubResource("Mesh77")
+
+[node name="StairPanelFoot42" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 3.637)
+mesh = SubResource("Mesh74")
+
+[node name="StairPanelling43" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.565, 1.821, 3.779)
+mesh = SubResource("Mesh75")
+
+[node name="StairPanelFoot43" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.535, 0.065, 3.779)
+mesh = SubResource("Mesh74")
+
+[node name="StairBacking00" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.03575, -2.47)
+mesh = SubResource("Mesh78")
+
+[node name="StairBacking01" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.1265, -2.21)
+mesh = SubResource("Mesh79")
+
+[node name="StairBacking02" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.21725, -1.95)
+mesh = SubResource("Mesh80")
+
+[node name="StairBacking03" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.308, -1.69)
+mesh = SubResource("Mesh81")
+
+[node name="StairBacking04" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.39875, -1.43)
+mesh = SubResource("Mesh82")
+
+[node name="StairBacking05" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.4895, -1.17)
+mesh = SubResource("Mesh83")
+
+[node name="StairBacking06" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.58025, -0.91)
+mesh = SubResource("Mesh84")
+
+[node name="StairBacking07" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.671, -0.65)
+mesh = SubResource("Mesh85")
+
+[node name="StairBacking08" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.76175, -0.39)
+mesh = SubResource("Mesh86")
+
+[node name="StairBacking09" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.8525, -0.13)
+mesh = SubResource("Mesh87")
+
+[node name="StairBacking10" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 0.94325, 0.13)
+mesh = SubResource("Mesh88")
+
+[node name="StairBacking11" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.034, 0.39)
+mesh = SubResource("Mesh89")
+
+[node name="StairBacking12" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.12475, 0.65)
+mesh = SubResource("Mesh90")
+
+[node name="StairBacking13" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.2155, 0.91)
+mesh = SubResource("Mesh91")
+
+[node name="StairBacking14" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.30625, 1.17)
+mesh = SubResource("Mesh92")
+
+[node name="StairBacking15" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.397, 1.43)
+mesh = SubResource("Mesh93")
+
+[node name="StairBacking16" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.48775, 1.69)
+mesh = SubResource("Mesh94")
+
+[node name="StairBacking17" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.5785, 1.95)
+mesh = SubResource("Mesh95")
+
+[node name="StairBacking18" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.66925, 2.21)
+mesh = SubResource("Mesh96")
+
+[node name="StairBacking19" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.628, 1.76, 2.47)
+mesh = SubResource("Mesh97")
+
+[node name="Handrail" parent="Joinery" instance=ExtResource("tripo_stair_handrail")]
+transform = Transform3D(0, 0, -1, 0.642128, 1, 0, 0.919853, 0, 0, -2.623, 0.597563, -1.8525)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.54902, 0.431373, 1)
+
+[node name="Handrail_Span01" parent="Joinery" instance=ExtResource("tripo_stair_handrail")]
+transform = Transform3D(0, 0, 1, -0.642128, 1, 0, -0.919853, 0, 0, -2.623, 1.459688, -0.6175)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.54902, 0.431373, 1)
+
+[node name="Handrail_Span02" parent="Joinery" instance=ExtResource("tripo_stair_handrail")]
+transform = Transform3D(0, 0, -1, 0.642128, 1, 0, 0.919853, 0, 0, -2.623, 2.321813, 0.6175)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.54902, 0.431373, 1)
+
+[node name="Handrail_Span03" parent="Joinery" instance=ExtResource("tripo_stair_handrail")]
+transform = Transform3D(0, 0, 1, -0.642128, 1, 0, -0.919853, 0, 0, -2.623, 3.183938, 1.8525)
+script = ExtResource("prop_tint")
+tint = Color(0.678431, 0.54902, 0.431373, 1)
+
+[node name="Newel0" parent="Joinery" instance=ExtResource("tripo_newel_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.623, 0.0365, -2.47)
+script = ExtResource("prop_tint")
+tint = Color(0.658824, 0.541176, 0.439216, 1)
+
+[node name="NewelCap0" type="Marker3D" parent="Joinery"]
+position = Vector3(-2.623, 1.1865, -2.47)
+
+[node name="Newel4" parent="Joinery" instance=ExtResource("tripo_newel_post")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.623, 0.7625, -1.43)
+script = ExtResource("prop_tint")
+tint = Color(0.658824, 0.541176, 0.439216, 1)
+
+[node name="NewelCap4" type="Marker3D" parent="Joinery"]
+position = Vector3(-2.623, 1.9125, -1.43)
+
+[node name="Newel8" parent="Joinery" instance=ExtResource("tripo_newel_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.623, 1.4885, -0.39)
+script = ExtResource("prop_tint")
+tint = Color(0.658824, 0.541176, 0.439216, 1)
+
+[node name="NewelCap8" type="Marker3D" parent="Joinery"]
+position = Vector3(-2.623, 2.6385, -0.39)
+
+[node name="Newel12" parent="Joinery" instance=ExtResource("tripo_newel_post")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.623, 2.2145, 0.65)
+script = ExtResource("prop_tint")
+tint = Color(0.658824, 0.541176, 0.439216, 1)
+
+[node name="NewelCap12" type="Marker3D" parent="Joinery"]
+position = Vector3(-2.623, 3.3645, 0.65)
+
+[node name="Newel16" parent="Joinery" instance=ExtResource("tripo_newel_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.623, 2.9405, 1.69)
+script = ExtResource("prop_tint")
+tint = Color(0.658824, 0.541176, 0.439216, 1)
+
+[node name="NewelCap16" type="Marker3D" parent="Joinery"]
+position = Vector3(-2.623, 4.0905, 1.69)
+
+[node name="Newel19" parent="Joinery" instance=ExtResource("tripo_newel_post")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.623, 3.485, 2.47)
+script = ExtResource("prop_tint")
+tint = Color(0.658824, 0.541176, 0.439216, 1)
+
+[node name="NewelCap19" type="Marker3D" parent="Joinery"]
+position = Vector3(-2.623, 4.635, 2.47)
+
+[node name="LobbyFloor" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, -0.1, 5.155)
+mesh = SubResource("Mesh98")
+layers = 131073
+
+[node name="LobbyFloorShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, -0.1, 5.155)
+shape = SubResource("Shape22")
+
+[node name="LobbyBack" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 1.315, 6.08)
+mesh = SubResource("Mesh99")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(1.24, 1.315, 0.06)
+extra_cull_margin = 0.09
+
+[node name="LobbyBackShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 1.315, 6.08)
+shape = SubResource("Shape23")
+
+[node name="LobbyCeiling" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.7, 5.095)
+mesh = SubResource("Mesh100")
+
+[node name="LobbyCeilingShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 2.7, 5.095)
+shape = SubResource("Shape24")
+
+[node name="LobbyLeftWall" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.56, 1.315, 5.095)
+mesh = SubResource("Mesh101")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.06, 1.315, 0.925)
+extra_cull_margin = 0.09
+
+[node name="LobbyLeftWallShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.56, 1.315, 5.095)
+shape = SubResource("Shape25")
+
+[node name="LobbyRightWall" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.315, 5.095)
+mesh = SubResource("Mesh101")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.06, 1.315, 0.925)
+extra_cull_margin = 0.09
+
+[node name="LobbyRightWallShape" type="CollisionShape3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.315, 5.095)
+shape = SubResource("Shape25")
+
+[node name="LobbyReturnA" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 1.315, 4.155)
+mesh = SubResource("Mesh102")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.18, 1.315, 0.015)
+extra_cull_margin = 0.09
+
+[node name="LobbyReturnB" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.32, 1.315, 4.155)
+mesh = SubResource("Mesh102")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.18, 1.315, 0.015)
+extra_cull_margin = 0.09
+
+[node name="NellDoor" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.465, 1.01, 5.095)
+mesh = SubResource("Mesh103")
+
+[node name="NellPlank0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 4.735)
+mesh = SubResource("Mesh104")
+
+[node name="NellPlank1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 4.915)
+mesh = SubResource("Mesh105")
+
+[node name="NellPlank2" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 5.095)
+mesh = SubResource("Mesh104")
+
+[node name="NellPlank3" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 5.275)
+mesh = SubResource("Mesh105")
+
+[node name="NellPlank4" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 5.455)
+mesh = SubResource("Mesh104")
+
+[node name="NellBrace0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.407, 0.28, 5.095)
+mesh = SubResource("Mesh106")
+
+[node name="NellBrace1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.407, 1.72, 5.095)
+mesh = SubResource("Mesh106")
+
+[node name="NellLatch" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.377, 1.02, 4.785)
+mesh = SubResource("Mesh107")
+
+[node name="NellDoorHead" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.44, 2.1, 5.095)
+mesh = SubResource("Mesh108")
+
+[node name="WashroomDoor" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.705, 1.01, 5.095)
+mesh = SubResource("Mesh103")
+
+[node name="WashroomPlank0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 4.735)
+mesh = SubResource("Mesh104")
+
+[node name="WashroomPlank1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 4.915)
+mesh = SubResource("Mesh105")
+
+[node name="WashroomPlank2" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 5.095)
+mesh = SubResource("Mesh104")
+
+[node name="WashroomPlank3" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 5.275)
+mesh = SubResource("Mesh105")
+
+[node name="WashroomPlank4" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 5.455)
+mesh = SubResource("Mesh104")
+
+[node name="WashroomBrace0" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.647, 0.28, 5.095)
+mesh = SubResource("Mesh106")
+
+[node name="WashroomBrace1" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.647, 1.72, 5.095)
+mesh = SubResource("Mesh106")
+
+[node name="WashroomLatch" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.617, 1.02, 4.785)
+mesh = SubResource("Mesh107")
+
+[node name="WashroomDoorHead" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.68, 2.1, 5.095)
+mesh = SubResource("Mesh108")
+
+[node name="ChimneyBreast" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 2.7625, 3.2625)
+mesh = SubResource("Mesh109")
+layers = 65537
+instance_shader_parameters/half_size = Vector3(0.905, 0.6875, 0.5875)
+extra_cull_margin = 0.09
+
+[node name="ChimneyCap" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 3.26, 3.2445)
+mesh = SubResource("Mesh110")
+
+[node name="CoatPegBacking" type="MeshInstance3D" parent="Joinery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.105, 1.685, -3.815)
+mesh = SubResource("Mesh111")
+
+[node name="WearEntrance" type="Decal" parent="Room"]
+transform = Transform3D(0.94626, 0, 0.323405, 0, 1, 0, -0.323405, 0, 0.94626, 0.985, 0.028, -2.6)
+size = Vector3(0.99, 0.3, 2.309731)
+modulate = Color(1, 1, 1, 0.27)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearPastStools" type="Decal" parent="Room"]
+transform = Transform3D(0.892267, 0, 0.451509, 0, 1, 0, -0.451509, 0, 0.892267, 1.555, 0.028, -1.25)
+size = Vector3(0.93, 0.3, 2.42043)
+modulate = Color(1, 1, 1, 0.23)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearHearthApproach" type="Decal" parent="Room"]
+transform = Transform3D(0.993326, 0, 0.115339, 0, 1, 0, -0.115339, 0, 0.993326, 1.9925, 0.028, 0.375)
+size = Vector3(1.07, 0.3, 2.764176)
+modulate = Color(1, 1, 1, 0.295)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearAtRange" type="Decal" parent="Room"]
+transform = Transform3D(0.989398, 0, 0.145233, 0, 1, 0, -0.145233, 0, 0.989398, 2.185, 0.028, 1.665)
+size = Vector3(0.91, 0.3, 1.501681)
+modulate = Color(1, 1, 1, 0.23)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearSupperFront" type="Decal" parent="Room"]
+transform = Transform3D(0.027657, 0, -0.999617, 0, 1, 0, 0.999617, 0, 0.027657, 0.41, 0.028, -1.2)
+size = Vector3(0.84, 0.3, 3.030968)
+modulate = Color(1, 1, 1, 0.155)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearStairEndOfTable" type="Decal" parent="Room"]
+transform = Transform3D(0.998365, 0, -0.057166, 0, 1, 0, 0.057166, 0, 0.998365, -1.01, 0.028, -0.0875)
+size = Vector3(0.87, 0.3, 2.969005)
+modulate = Color(1, 1, 1, 0.17)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearBehindTable" type="Decal" parent="Room"]
+transform = Transform3D(0.00505, 0, 0.999987, 0, 1, 0, -0.999987, 0, 0.00505, 0.32, 0.028, 1.1775)
+size = Vector3(0.94, 0.3, 3.490038)
+modulate = Color(1, 1, 1, 0.185)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearDresserApproach" type="Decal" parent="Room"]
+transform = Transform3D(0.992438, 0, -0.122749, 0, 1, 0, 0.122749, 0, 0.992438, -1.1025, 0.028, 2.065)
+size = Vector3(0.82, 0.3, 2.294478)
+modulate = Color(1, 1, 1, 0.16)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearLobbyApproach" type="Decal" parent="Room"]
+transform = Transform3D(0.999478, 0, -0.032316, 0, 1, 0, 0.032316, 0, 0.999478, 0.43, 0.028, 2.6125)
+size = Vector3(0.82, 0.3, 2.546131)
+modulate = Color(1, 1, 1, 0.145)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearWorktopTurn" type="Decal" parent="Room"]
+transform = Transform3D(0.702313, 0, 0.711868, 0, 1, 0, -0.711868, 0, 0.702313, 2.4075, 0.028, -0.0625)
+size = Vector3(0.67, 0.3, 1.426542)
+modulate = Color(1, 1, 1, 0.115)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearPantryTurn" type="Decal" parent="Room"]
+transform = Transform3D(0.313043, 0, -0.949739, 0, 1, 0, 0.949739, 0, 0.313043, -1.4925, 0.028, 1.6375)
+size = Vector3(0.65, 0.3, 1.282364)
+modulate = Color(1, 1, 1, 0.105)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WearEverydayPantry" type="Decal" parent="Room"]
+transform = Transform3D(0.999959, 0, -0.009009, 0, 1, 0, 0.009009, 0, 0.999959, 2.63, 0.028, -0.84)
+size = Vector3(0.63, 0.3, 2.58009)
+modulate = Color(1, 1, 1, 0.195)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeBackDresser" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.53, 0.028, 3.605)
+size = Vector3(2.12, 0.3, 0.49)
+modulate = Color(1, 1, 1, 0.891)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeBackHearth" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.62, 0.028, 3.585)
+size = Vector3(2.45, 0.3, 0.53)
+modulate = Color(1, 1, 1, 0.7755)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeFrontSeat" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.82, 0.028, -3.565)
+size = Vector3(3.65, 0.3, 0.57)
+modulate = Color(1, 1, 1, 0.7095)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeFrontChest" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.58, 0.028, -3.605)
+size = Vector3(2.57, 0.3, 0.49)
+modulate = Color(1, 1, 1, 0.825)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeMillFront" type="Decal" parent="Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.625, 0.028, -2.07)
+size = Vector3(3.45, 0.3, 0.55)
+modulate = Color(1, 1, 1, 0.792)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeMillBack" type="Decal" parent="Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.615, 0.028, 1.76)
+size = Vector3(4.08, 0.3, 0.57)
+modulate = Color(1, 1, 1, 0.9075)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgeStairFoot" type="Decal" parent="Room"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.685, 0.028, -3.23)
+size = Vector3(1.2, 0.3, 0.43)
+modulate = Color(1, 1, 1, 0.792)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="FloorEdgePantry" type="Decal" parent="Room"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.275, 0.028, 0.55)
+size = Vector3(4.8, 0.3, 0.55)
+modulate = Color(1, 1, 1, 0.726)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="HearthAsh" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.185, 0.028, 2.025)
+size = Vector3(1.78, 0.3, 1.1)
+modulate = Color(1, 1, 1, 0.938)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="HearthAshByBasket" type="Decal" parent="Room"]
+transform = Transform3D(0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, 0.241922, 3.13, 0.028, 2.385)
+size = Vector3(0.73, 0.3, 0.49)
+modulate = Color(1, 1, 1, 0.42)
+cull_mask = 131072
+normal_fade = 0.8
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ChimneySoot" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 2.165, 2.685, 2.663)
+size = Vector3(1.34, 0.22, 1.19)
+modulate = Color(1, 1, 1, 1)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampDresserBase" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -1.55, 0.405, 3.838)
+size = Vector3(2.02, 0.21, 0.65)
+modulate = Color(1, 1, 1, 0.72)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampBehindLogs" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.43, 0.395, 3.838)
+size = Vector3(0.94, 0.21, 0.61)
+modulate = Color(1, 1, 1, 0.656)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampMillBack" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.455, 2.585)
+size = Vector3(2.45, 0.21, 0.75)
+modulate = Color(1, 1, 1, 0.672)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampMillWorktop" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.365, -0.055)
+size = Vector3(2.6, 0.21, 0.57)
+modulate = Color(1, 1, 1, 0.544)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampMillFront" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.415, -2.52)
+size = Vector3(2.55, 0.21, 0.67)
+modulate = Color(1, 1, 1, 0.608)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampWindowSeat" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -1.355, 0.365, -3.838)
+size = Vector3(2.65, 0.21, 0.56)
+modulate = Color(1, 1, 1, 0.528)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampEntrance" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 2.49, 0.385, -3.838)
+size = Vector3(2.45, 0.21, 0.61)
+modulate = Color(1, 1, 1, 0.592)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampStairFoot" type="Decal" parent="Room"]
+transform = Transform3D(0, 1, 0, 0, 0, 1, 1, 0, 0, -3.888, 0.355, -3.19)
+size = Vector3(1.25, 0.21, 0.55)
+modulate = Color(1, 1, 1, 0.608)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DampLobbyBack" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.38, 0.31, 6.008)
+size = Vector3(2.17, 0.21, 0.57)
+modulate = Color(1, 1, 1, 0.464)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ShadeHearthCorner" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.555, 1.855, 3.838)
+size = Vector3(0.68, 0.21, 2.66)
+modulate = Color(1, 1, 1, 0.528)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ShadeMillHearth" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 1.835, 3.385)
+size = Vector3(0.87, 0.21, 2.72)
+modulate = Color(1, 1, 1, 0.4125)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ShadeDresserCorner" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -2.27, 1.845, 3.838)
+size = Vector3(0.56, 0.21, 2.65)
+modulate = Color(1, 1, 1, 0.462)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ShadeWindowCorner" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -3.485, 1.855, -3.838)
+size = Vector3(0.73, 0.21, 2.62)
+modulate = Color(1, 1, 1, 0.363)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ShadeChestCorner" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 3.485, 1.795, -3.838)
+size = Vector3(0.75, 0.21, 2.71)
+modulate = Color(1, 1, 1, 0.3795)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="ShadeLobbyReturn" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.515, 1.405, 6.008)
+size = Vector3(0.47, 0.21, 2.23)
+modulate = Color(1, 1, 1, 0.363)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DoorHandGrime" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 1.51, 1.065, -3.838)
+size = Vector3(0.38, 0.2, 0.82)
+modulate = Color(1, 1, 1, 0.53)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="DoorHandGrimeLow" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -0.08, 0.855, -3.838)
+size = Vector3(0.29, 0.2, 0.625)
+modulate = Color(1, 1, 1, 0.32)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="LobbyHandGrime" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.665, 1.075, 3.838)
+size = Vector3(0.33, 0.2, 0.76)
+modulate = Color(1, 1, 1, 0.43)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="LobbyRearHandGrime" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 1.488, 1.025, 4.395)
+size = Vector3(0.33, 0.2, 0.72)
+modulate = Color(1, 1, 1, 0.36)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WorkWallChairRub" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 0.775, 1.76)
+size = Vector3(1.15, 0.2, 0.34)
+modulate = Color(1, 1, 1, 0.35)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WindowSeatRub" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, -1.355, 0.685, -3.838)
+size = Vector3(1.865, 0.2, 0.29)
+modulate = Color(1, 1, 1, 0.33)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="OldPictureAboveShelf" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.835, 1.745, 6.008)
+size = Vector3(0.34, 0.2, 0.345)
+modulate = Color(1, 1, 1, 0.41)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="OldPictureBesideDresser" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.755, 2.225, 3.838)
+size = Vector3(0.285, 0.2, 0.29)
+modulate = Color(1, 1, 1, 0.39)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="OldPictureByPlates" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.888, 1.99, -2.68)
+size = Vector3(0.355, 0.2, 0.36)
+modulate = Color(1, 1, 1, 0.32)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="EntranceBootScuffs" type="Decal" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 0, 1, 0, 1, 0, 2.105, 0.305, -3.818)
+size = Vector3(1.34, 0.21, 0.245)
+modulate = Color(1, 1, 1, 0.8)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="StairBootScuffs" type="Decal" parent="Room"]
+transform = Transform3D(0, 1, 0, 0, 0, 1, 1, 0, 0, -3.868, 0.335, -3.1)
+size = Vector3(0.965, 0.21, 0.205)
+modulate = Color(1, 1, 1, 0.5)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="WorkWallRepair" type="Decal" parent="Room"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 3.866, 1.115, -2.21)
+size = Vector3(0.525, 0.22, 0.405)
+modulate = Color(1, 1, 1, 0.288)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="HearthWallRepair" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 3.465, 0.925, 3.816)
+size = Vector3(0.435, 0.22, 0.325)
+modulate = Color(1, 1, 1, 0.145)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="TwinsFirstVoyage" type="Decal" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -2.195, 0.945, 3.819)
+size = Vector3(0.62, 0.21, 0.79)
+modulate = Color(1, 1, 1, 0.98)
+cull_mask = 65536
+normal_fade = 0.55
+upper_fade = 0.25
+lower_fade = 0.25
+
+[node name="Lamp" type="OmniLight3D" parent="."]
+position = Vector3(0.62, 2.45, 0.12)
+light_color = Color(1, 0.854902, 0.666667, 1)
+light_energy = 1.18
+light_size = 0.17
+light_specular = 0.38
+omni_range = 3.05
+omni_attenuation = 1.06
+shadow_enabled = true
+
+[node name="SupperPool" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.988619, -0.122803, 0.086904, 0, 0.577659, 0.816278, -0.150442, 0.806988, -0.571084, 0.7, 2.1, -1.06)
+light_color = Color(1, 0.882353, 0.721569, 1)
+light_energy = 1.42
+light_size = 0.26
+light_specular = 0.38
+spot_range = 3.05
+spot_angle = 49
+spot_angle_attenuation = 1.18
+spot_attenuation = 0.96
+shadow_enabled = true
+
+[node name="Firelight" type="OmniLight3D" parent="."]
+position = Vector3(2.16, 0.79, 2.075)
+light_color = Color(1, 0.631373, 0.356863, 1)
+light_energy = 3.18
+light_size = 0.24
+light_specular = 0.48
+omni_range = 3.65
+omni_attenuation = 1.16
+shadow_enabled = true
+
+[node name="FireFloorRake" type="SpotLight3D" parent="."]
+transform = Transform3D(0.960696, -0.075801, 0.267054, 0, 0.961998, 0.273055, -0.277604, -0.262323, 0.924188, 2.205, 0.48, 2.18)
+light_color = Color(1, 0.701961, 0.431373, 1)
+light_energy = 0.23
+light_size = 0.17
+light_specular = 0.25
+spot_range = 2.42
+spot_angle = 43
+spot_angle_attenuation = 1.3
+spot_attenuation = 1.04
+shadow_enabled = true
+
+[node name="ChimneyRake" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.640184, 0.569782, 0.515279, 0, 0.670743, -0.74169, -0.768221, -0.474818, -0.429399, 2.72, 1.68, 1.995)
+light_color = Color(1, 0.74902, 0.505882, 1)
+light_energy = 1.04
+light_size = 0.23
+light_specular = 0.16
+spot_range = 2.28
+spot_angle = 49
+spot_angle_attenuation = 1.28
+spot_attenuation = 1
+shadow_enabled = true
+
+[node name="NellFaceBounce" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.957933, 0.043995, -0.2836, 0, 0.98818, 0.153297, 0.286992, 0.146848, -0.94661, 0.965, 1.705, -0.455)
+light_color = Color(1, 0.898039, 0.772549, 1)
+light_energy = 1.42
+light_size = 0.34
+light_specular = 0.17
+spot_range = 2.15
+spot_angle = 23
+spot_angle_attenuation = 1.48
+spot_attenuation = 0.9
+shadow_enabled = false
+
+[node name="WindowEvening" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.990666, 0.069215, -0.117432, 0, 0.861492, 0.50777, 0.136313, 0.503031, -0.853451, -1.6, 1.885, -3.605)
+light_color = Color(0.666667, 0.74902, 0.941176, 1)
+light_energy = 2.55
+light_size = 0.45
+light_specular = 0.22
+spot_range = 5.35
+spot_angle = 44
+spot_angle_attenuation = 1.3
+spot_attenuation = 0.96
+shadow_enabled = true
+
+[node name="LandingLight" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.034953, 0.999389, 0, -0.999389, 0.034953, -3.225, 4.23, -0.28)
+light_color = Color(0.729412, 0.803922, 0.92549, 1)
+light_energy = 2.65
+light_size = 0.35
+light_specular = 0.2
+spot_range = 5.9
+spot_angle = 37
+spot_angle_attenuation = 1.25
+spot_attenuation = 0.82
+shadow_enabled = true
+
+[node name="LobbyLight" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.99055, -0.078728, 0.112307, 0, 0.818845, 0.574014, -0.137153, 0.56859, -0.811107, 0.62, 2.15, 4.49)
+light_color = Color(1, 0.854902, 0.690196, 1)
+light_energy = 0.18
+light_size = 0.29
+light_specular = 0.08
+spot_range = 2.68
+spot_angle = 55
+spot_angle_attenuation = 1.08
+spot_attenuation = 0.88
+shadow_enabled = false
+
+[node name="CandlePool" type="OmniLight3D" parent="."]
+position = Vector3(3.4, 0.855, 0.975)
+light_color = Color(1, 0.729412, 0.439216, 1)
+light_energy = 0.135
+light_size = 0.095
+light_specular = 0.15
+omni_range = 1.2
+omni_attenuation = 1.03
+shadow_enabled = false
+
+[node name="WindowCandleGlow" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.924547, -0.220609, 0.310715, 0, 0.815382, 0.578924, -0.381067, 0.535242, -0.753859, -2.543692, 1.61967, -3.591027)
+light_color = Color(1, 0.768627, 0.513725, 1)
+light_energy = 0.32
+light_size = 0.105
+light_specular = 0.12
+spot_range = 2.9
+spot_angle = 39
+spot_angle_attenuation = 1.22
+spot_attenuation = 0.72
+shadow_enabled = false
+
+[node name="BookshelfCandleGlow" type="OmniLight3D" parent="."]
+position = Vector3(-0.062963, 1.28764, 5.74158)
+light_color = Color(1, 0.792157, 0.552941, 1)
+light_energy = 0.022
+light_size = 0.075
+light_specular = 0.07
+omni_range = 0.86
+omni_attenuation = 0.76
+shadow_enabled = false
+
+[node name="DresserCandleGlow" type="SpotLight3D" parent="."]
+transform = Transform3D(0.801882, -0.330513, 0.49774, 0, 0.833063, 0.553177, -0.597482, -0.443583, 0.668019, -1.091775, 2.17219, 3.418274)
+light_color = Color(1, 0.807843, 0.584314, 1)
+light_energy = 0.38
+light_size = 0.125
+light_specular = 0.15
+spot_range = 3.28
+spot_angle = 57
+spot_angle_attenuation = 1.12
+spot_attenuation = 0.72
+shadow_enabled = false
+
+[node name="EntranceLanternGlow" type="OmniLight3D" parent="."]
+position = Vector3(3.445, 2.27935, -3.55)
+light_color = Color(1, 0.815686, 0.588235, 1)
+light_energy = 0.066
+light_size = 0.105
+light_specular = 0.1
+omni_range = 1.16
+omni_attenuation = 0.92
+shadow_enabled = false
+
+[node name="HearthCornerLanternGlow" type="OmniLight3D" parent="."]
+position = Vector3(3.44, 2.3316, 3.54)
+light_color = Color(1, 0.776471, 0.541176, 1)
+light_energy = 0.055
+light_size = 0.095
+light_specular = 0.09
+omni_range = 1.08
+omni_attenuation = 0.93
+shadow_enabled = false
+
+[node name="Dressing" parent="." instance=ExtResource("dressing")]
+
+[node name="Marks" type="Node3D" parent="."]
+
+[node name="kitchen_entry" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-0.997108, 0, 0.075999, 0, 1, 0, -0.075999, 0, -0.997108, 0.7, 0, -3.25)
+
+[node name="kitchen_nell" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(0.972047, 0, 0.234787, 0, 1, 0, -0.234787, 0, 0.972047, 1.335, 0, 0.78)
+
+[node name="kitchen_player" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-0.99988, 0, -0.015502, 0, 1, 0, 0.015502, 0, -0.99988, 1.285, 0, -2.445)
+
+[node name="kitchen_twin" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-0.90695, 0, -0.421238, 0, 1, 0, 0.421238, 0, -0.90695, -0.135, 0, -2.385)
+
+[node name="kitchen_hearth" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-0.99992, 0, -0.012657, 0, 1, 0, 0.012657, 0, -0.99992, 2.22, 0, 1.8)
+
+[node name="kitchen_dresser" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.22, 0, 2.54)
+
+[node name="kitchen_stairs" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.225, 0, -3.21)
+
+[node name="kitchen_lobby" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.38, 0, 3.215)
+
+[node name="kitchen_window" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2.74)
+
+[node name="kitchen_coins" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(-0.993636, 0, 0.112639, 0, 1, 0, -0.112639, 0, -0.993636, 0.45, 0, -1.425)
+
+[node name="kitchen_pantry" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.75, 0, 1.785)
+
+[node name="kitchen_landing" type="Marker3D" parent="Marks" groups=["marks"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.225, 3.63, 3.225)
+
+[node name="kitchen_doorway" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "Beat 2. Nell looks up from the half-chopped leek."
+transform = Transform3D(-0.999154, -0.001644, 0.041089, 0, 0.999201, 0.039979, -0.041122, 0.039945, -0.998355, 0.64, 1.285, -3.69)
+fov = 35.5
+near = 0.045
+
+[node name="kitchen_reverse" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "From behind Nell towards both children and the island."
+transform = Transform3D(0.999907, -0.001314, 0.013587, 0, 0.995358, 0.096243, -0.013651, -0.096234, 0.995265, 0.61, 1.52, 2.015)
+fov = 41
+near = 0.045
+
+[node name="kitchen_coins_detail" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "Beat 5. Three coins on the bare wood beside the striped cloth."
+transform = Transform3D(-0.746783, -0.276057, 0.605068, 0, 0.909784, 0.415081, -0.665068, 0.309975, -0.679411, 1.19, 1.395, -1.175)
+fov = 27
+near = 0.045
+
+[node name="kitchen_wide" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "Wide inspection across the family table towards the stair."
+transform = Transform3D(-0.704292, -0.229632, 0.671746, 0, 0.94624, 0.323466, -0.709911, 0.227814, -0.666429, 3.54, 2.815, -3.265)
+fov = 59
+near = 0.045
+
+[node name="kitchen_supper_detail" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "The unfinished leek, vegetables, bowl and three coins."
+transform = Transform3D(-0.797001, -0.236955, 0.555555, 0, 0.919827, 0.392325, -0.603978, 0.312683, -0.733103, 1.52, 1.53, -1.175)
+fov = 37
+near = 0.045
+
+[node name="kitchen_hearth_detail" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "The range, enamel pot, worn runner and wicker log basket."
+transform = Transform3D(-0.736857, 0.107437, -0.667457, 0, 0.987292, 0.158918, 0.676049, 0.1171, -0.727493, 0.605, 1.32, 0.895)
+fov = 44
+near = 0.045
+
+[node name="Upstairs" parent="." instance=ExtResource("nells_upstairs")]
+
+[node name="ArtTextures" type="Node" parent="."]
+editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
+
+[node name="WallAlbedoAlbedoTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("limewash")
+path = "res://assets/third_party/textures/nells_kitchen/wall_albedo.png"
+parameter = &"albedo_tex"
+
+[node name="WallNormalNormalTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("limewash")
+path = "res://assets/third_party/textures/nells_kitchen/wall_normal.png"
+parameter = &"normal_tex"
+
+[node name="WallHeightHeightTex" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("limewash")
+path = "res://assets/third_party/textures/nells_kitchen/wall_height.png"
+parameter = &"height_tex"
+
+[node name="FloorAlbedoAlbedoTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("floor_oak")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = ExtResource("floor_oak")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Riser")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture2" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_Riser")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture3" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankA")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture4" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture4" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankC")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="FloorAlbedoAlbedoTexture5" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_albedo.png"
+parameter = &"albedo_texture"
+
+[node name="FloorNormalNormalTexture5" type="Node" parent="ArtTextures"]
+script = ExtResource("soft_texture")
+material = SubResource("Mat_PlankB")
+path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
+parameter = &"normal_texture"
+
+[node name="DecalWearPathTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/WearEntrance"), NodePath("../../Room/WearPastStools"), NodePath("../../Room/WearHearthApproach"), NodePath("../../Room/WearAtRange"), NodePath("../../Room/WearSupperFront"), NodePath("../../Room/WearStairEndOfTable"), NodePath("../../Room/WearBehindTable"), NodePath("../../Room/WearDresserApproach"), NodePath("../../Room/WearLobbyApproach"), NodePath("../../Room/WearWorktopTurn"), NodePath("../../Room/WearPantryTurn"), NodePath("../../Room/WearEverydayPantry")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_wear_path.png"
+parameter = &"texture_albedo"
+
+[node name="DecalFloorEdgeTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/FloorEdgeBackDresser"), NodePath("../../Room/FloorEdgeBackHearth"), NodePath("../../Room/FloorEdgeFrontSeat"), NodePath("../../Room/FloorEdgeFrontChest"), NodePath("../../Room/FloorEdgeMillFront"), NodePath("../../Room/FloorEdgeMillBack"), NodePath("../../Room/FloorEdgeStairFoot"), NodePath("../../Room/FloorEdgePantry")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_floor_edge.png"
+parameter = &"texture_albedo"
+
+[node name="DecalHearthAshTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/HearthAsh"), NodePath("../../Room/HearthAshByBasket")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_hearth_ash.png"
+parameter = &"texture_albedo"
+
+[node name="DecalSootTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/ChimneySoot")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_soot.png"
+parameter = &"texture_albedo"
+
+[node name="DecalDampBaseTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/DampDresserBase"), NodePath("../../Room/DampBehindLogs"), NodePath("../../Room/DampMillBack"), NodePath("../../Room/DampMillWorktop"), NodePath("../../Room/DampMillFront"), NodePath("../../Room/DampWindowSeat"), NodePath("../../Room/DampEntrance"), NodePath("../../Room/DampStairFoot"), NodePath("../../Room/DampLobbyBack")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_damp_base.png"
+parameter = &"texture_albedo"
+
+[node name="DecalCornerShadeTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/ShadeHearthCorner"), NodePath("../../Room/ShadeMillHearth"), NodePath("../../Room/ShadeDresserCorner"), NodePath("../../Room/ShadeWindowCorner"), NodePath("../../Room/ShadeChestCorner"), NodePath("../../Room/ShadeLobbyReturn")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_corner_shade.png"
+parameter = &"texture_albedo"
+
+[node name="DecalGrimeDoorTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/DoorHandGrime"), NodePath("../../Room/DoorHandGrimeLow"), NodePath("../../Room/LobbyHandGrime"), NodePath("../../Room/LobbyRearHandGrime")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_grime_door.png"
+parameter = &"texture_albedo"
+
+[node name="DecalChairBandTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/WorkWallChairRub"), NodePath("../../Room/WindowSeatRub")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_chair_band.png"
+parameter = &"texture_albedo"
+
+[node name="DecalNailHolesTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/OldPictureAboveShelf"), NodePath("../../Room/OldPictureBesideDresser"), NodePath("../../Room/OldPictureByPlates")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_nail_holes.png"
+parameter = &"texture_albedo"
+
+[node name="DecalScuffsTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/EntranceBootScuffs"), NodePath("../../Room/StairBootScuffs")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_scuffs.png"
+parameter = &"texture_albedo"
+
+[node name="DecalPatchTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/WorkWallRepair"), NodePath("../../Room/HearthWallRepair")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_patch.png"
+parameter = &"texture_albedo"
+
+[node name="DecalStoryTextureAlbedo" type="Node" parent="ArtTextures" node_paths=PackedStringArray("targets")]
+script = ExtResource("soft_texture")
+targets = [NodePath("../../Room/TwinsFirstVoyage")]
+path = "res://assets/third_party/textures/nells_kitchen/decal_story.png"
+parameter = &"texture_albedo"

@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="soft_model"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="soft_greybox"]
+
+[sub_resource type="BoxMesh" id="SoftBox1"]
+size = Vector3(0.649, 0.5042, 1)
+
+[node name="ChoppedLeek" type="Node3D"]
+editor_description = "Tripo model for Nell's kitchen and Scene 2 (Studio, 19 Dec 2026): real size, front facing +Z."
+
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(0.00000, 0.00000, -0.30000, 0.00000, 0.30000, 0.00000, 0.30000, 0.00000, 0.00000, 0, 0, 0)
+
+[node name="Model" type="Node3D" parent="Model" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("soft_model")
+path = "res://assets/third_party/tripo/chopped_leek/chopped_leek.fbx"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Model/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2521, 0)
+mesh = SubResource("SoftBox1")
+material_override = ExtResource("soft_greybox")

@@ -24,7 +24,59 @@ anything, and this is the record of what was *meant*.
 
 ---
 
+### 19 December 2026 — Scene 2 — Nell's cottage, the set
+
+**Approved:** the set for Scene 2: Nell's kitchen (Astra's round eight-d) and the upstairs
+above it (landing and gallery, the twins' room, Nell's room), as built in
+`nells_kitchen.tscn`, `nells_kitchen_dressing.tscn` and `nells_upstairs.tscn`. Adam closed the
+kitchen at eight-d, then gave Astra "free reign to … polish the scene off" upstairs before
+moving on. Upstairs furniture is Tripo, generated to Astra's prompts: both beds, the round
+table, Nell's chest of drawers, the sea chest, a chamberstick, folded blankets and the writing
+desk. Its wall art is thirteen images Astra painted: the twins' crayon drawings, framed oils
+and prints for Nell and the landing, and the twins' sketchbook pages.
+**Because:** Adam found the KayKit beds and furniture "quite basic and … not fitting the
+aesthetic of the game", then that the walls were "a bit bare"; and throughout, "make sure
+we're being economical": existing props before new models, image-tool art before Tripo.
+**Rejected along the way:** a new hanging lantern (the kitchen's lantern serves); a generated
+sheepskin and knitting basket (a braided runner and the existing yarn basket and knitting bag
+serve); the bright KayKit books (five tinted copies of the Meshy book instead); the blocky
+fiddle (a book); the greybox pinned map and the greybox fishing net; the plaster speckle,
+traced to the plaster relief and floor normals rather than SSIL/SSAO.
+**Still open:** the set is built but Scene 2 is not staged: no shot, blocking or line has
+been directed. Parked in the kitchen: the stiff towel, and stair-step stubs through the
+stringer. Upstairs: the overhead plan camera still doesn't give a usable plan; the landing
+print of two children waiting for a boat touches the game's theme of home, and a twin's
+lighthouse drawing touches the beacon. Both are pictures only, and Adam's to keep or cut.
+The cottage's art is not yet backed up to the private art repo.
+
 ## Decisions
+
+### 20 December 2026 — Scene 2 (Nell's cottage) — the door, both ways
+
+**Approved:** Adam's three choices for going into the house: the kitchen stays in the
+island's world, out of sight, and Nell's door is a fade both ways; the room only, with Nell
+at her table and your twin in the kitchen and no lines (Scene 2 is staged later); and a way
+out through the same door onto her step.
+
+**How:** two cutscenes (`into_nells`, `out_of_nells`) and two story triggers. The follow
+camera needed nothing: the fade covers the jump.
+
+**Implementation choices (not directed; Adam may overrule):**
+- Your twin and Nell are put in the kitchen only until your twin has asked you about supper
+  (`home_asked`), so going in later never pulls them away from wherever the story has them.
+- The cottage is hidden while you're outside, so it never hangs lit in the sky, and a wall
+  closes the doorway behind the inside door.
+- The island's walkers kept Nell and your twin on the terrain 300 m below the kitchen; the
+  cottage's floor bodies are now `walkable`, like the mill bridge's deck, in the builders too.
+- The set loaded its art directly, so the island failed to load without it (CI, a fresh clone).
+  Adam chose to make it load its art by path the way the rest of the game does: the builders
+  now write it so (`soft_art.py`), and the set draws exactly as approved.
+
+**Open for Scene 2:** talking to your twin in the kitchen plays their supper lines, including
+that Nell is at the jetty while she stands beside them.
+
+**Rejected:** a separate kitchen scene with a scene change (it loses the live portal
+windows and the island's evening outside them).
 
 ### 20 December 2026 — Scene 3 (the shrine wood) — the forest floor, a dirt track and a thicker sea edge
 
@@ -123,4 +175,5 @@ directed yet.
 ---
 
 *No shot has been approved yet. The `our_protagonist` work on 18 December was a
-demonstration of the workflow: the experimental camera was reverted and nothing was saved.*
+demonstration of the workflow: the experimental camera was reverted and nothing was saved.
+Scene 2's approval above is for its set, not its shots.*

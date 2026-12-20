@@ -6,12 +6,12 @@ he says to save progress. A session entering Director Mode reads this second, af
 
 **Current work:** `chapter-one` — first narrative draft, 14 December 2026, 17 scenes.
 
-**Current scene:** none chosen. Adam directs the order.
+**Current scene:** 3, opened 19 December 2026 at Adam's word, after Scene 2's set.
 
 **Current shot:** none.
 
-**Next intended action:** Adam decides which scene to open. Scene 1 has an outstanding
-dialogue decision waiting for him (below).
+**Next intended action:** read Scene 3 with Adam and agree what it needs. Scene 1's
+dialogue decision and Scene 2's staging still wait for him (below, and Scene 2's record).
 
 Scene titles are not listed here: they are a contents page for an unpublished screenplay.
 `py tools/director/director.py scenes --work chapter-one` prints them from the private
@@ -25,7 +25,7 @@ match — that is Adam's to direct.
 | Scene | In the game |
 |---|---|
 | 1 | **Built.** The scene's shape matches; its dialogue has since been rewritten in the screenplay. See its scene record |
-| 2 | Not built as a scene. `nell.dlg`, `home_errand.dlg` and the `home_asked` flag exist |
+| 2 | **Set built and approved** (Nell's kitchen and upstairs). Not yet staged. See its scene record. `nell.dlg`, `home_errand.dlg` and the `home_asked` flag exist |
 | 3 | Not built |
 | 4 | Not built as a scene. Cooking exists, and the `home_stew` flags |
 | 5 | Not built |
@@ -67,6 +67,9 @@ wordless.
 
 ## Session log
 
+- **20 December 2026** — Scene 2 wired into the island: Nell's door fades you into the
+  kitchen and back onto her step; your twin and Nell wait inside, with no lines. Not staged.
+
 Newest first. One line each.
 
 - **20 December 2026** — Scene 3: the forest floor, a dirt track to the stone and a thicker
@@ -75,6 +78,9 @@ Newest first. One line each.
 - **20 December 2026** — Scene 3: Astra's bounded loop on the shrine wood (concepts, four
   rounds) ended; Adam kept round 4 (decisions.md). The canopy shade (#655) and understory
   planter (#656) merged first.
+- **19 December 2026** — Scene 2's set built and approved: Nell's kitchen closed at Astra's
+  eight-d; upstairs furnished from Tripo and dressed with thirteen pieces Astra painted, then
+  polished by Astra at Adam's word. Builders kept in the private notes. Moved on to Scene 3.
 - **18 December 2026** — Temporal review added: record a beat, sample it onto one labelled
   sheet, densify only where it matters. Proved on the bench `rise`, where Astra revised its
   reading under a leading question and the revision did not survive a look at the frames.

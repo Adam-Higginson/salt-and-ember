@@ -1,0 +1,180 @@
+extends GameTestSuite
+## Nell's cottage (Scene 2): once your twin has gone in, walking into her
+## front door takes you into the kitchen, built out of sight, with your twin
+## and Nell there; walking to the inside of the door brings you back onto her
+## step. Walked for real, with the island's own collision and story triggers.
+
+const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+## How close counts as standing on a mark, in metres.
+const NEAR: float = 0.6
+
+var _runner: GdUnitSceneRunner = null
+var _world: HomeWaters = null
+
+
+func before_test() -> void:
+	Game.dialogue.reset()
+	Game.quests.start(&"home_errand")
+	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
+	root.title.enabled = true
+	root.title.settle_seconds = 0.1
+	root.title.pullback_seconds = 0.4
+	root.title.lettering_fade = 0.05
+	var walk: HomeWalk = root.get_node(^"Walk") as HomeWalk
+	walk.hold_seconds = 0.5
+	walk.view_talk = &""
+	walk.hand_over_seconds = 0.3
+	walk.wake_seconds = 0.2
+	(root.get_node(^"Errand") as HomeErrand).call_delay = 0.05
+	auto_free(root)
+	_runner = scene_runner(root)
+	hold_islanders_still(root)
+	_world = root
+	(_world.get_node(^"Clips") as AnimationPlayer).speed_scale = 4.0
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	await wait_for_signal(walk.came_ashore, 8.0)
+	await physics_ticks(_runner, 2)
+	# Your twin's "let's go inside" on the step has its own suite: here it has been and gone.
+	Game.dialogue.set_flag(StoryEntityId.once_flag(&"nells_step"))
+
+
+func after_test() -> void:
+	Game.set_look(PlayerLook.Body.BOY)
+	Game.dialogue.reset()
+
+
+func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	var arrival: Marker3D = _mark("kitchen_player")
+	var cottage: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	assert_bool(cottage.visible).override_failure_message(
+			"Nell's kitchen hangs in the sky before you've gone in.").is_false()
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
+			.override_failure_message("Nell's door didn't open once your twin had gone in.").is_true()
+	assert_bool(await _until_near(player, arrival)) \
+			.override_failure_message("Walking into Nell's door didn't take you into her kitchen.") \
+			.is_true()
+	assert_bool(cottage.visible).override_failure_message(
+			"You're in Nell's kitchen but it isn't shown.").is_true()
+	var cues: ActorCues = _cues()
+	# Let them go on living (the suite holds the islanders still): left there, they stay.
+	for who: String in ["twin", "nell"]:
+		cues.find_actor(who).process_mode = Node.PROCESS_MODE_INHERIT
+	await physics_ticks(_runner, 30)
+	for who: String in ["twin", "nell"]:
+		var person: Node3D = cues.find_actor(who)
+		var mark: Marker3D = _mark("kitchen_" + who)
+		assert_bool(person.is_visible_in_tree()).override_failure_message(
+				"%s isn't in the kitchen to be seen." % who).is_true()
+		assert_float(_across(person.global_position, mark.global_position)).override_failure_message(
+				"%s isn't at their place in the kitchen." % who).is_less(NEAR)
+		assert_float(absf(person.global_position.y - mark.global_position.y)).override_failure_message(
+				"%s isn't standing on the kitchen floor." % who).is_less(0.5)
+	# Inside, the way out is the door you came in by.
+	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
+			^"NellsCottage/KitchenDoorway")) \
+			.override_failure_message("The kitchen door didn't let you out.").is_true()
+	var step: Marker3D = _mark("nells_step_out")
+	assert_bool(await _until_near(player, step)) \
+			.override_failure_message("Walking to the kitchen door didn't take you back onto Nell's step.") \
+			.is_true()
+	await physics_ticks(_runner, 60)
+	assert_bool(cottage.visible).override_failure_message(
+			"Nell's kitchen is still shown after you've come out.").is_false()
+
+
+func test_the_door_stays_shut_until_your_twin_has_gone_in() -> void:
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
+			.override_failure_message("Nell's door opened before your twin had gone in.").is_false()
+	await physics_ticks(_runner, 60)
+	assert_float(_across(player.global_position, _mark("kitchen_player").global_position)) \
+			.override_failure_message("The door let you in before your twin had led you there.") \
+			.is_greater(50.0)
+
+
+func test_once_your_twin_has_asked_going_in_leaves_them_be() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	Game.dialogue.set_flag(&"home_asked")
+	var twin: Node3D = _cues().find_actor("twin")
+	var was: Vector3 = twin.global_position
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
+			.override_failure_message("Nell's door didn't open after your twin had asked.").is_true()
+	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
+	assert_float(twin.global_position.distance_to(was)).override_failure_message(
+			"Going in moved your twin, after the story had them elsewhere.").is_less(0.1)
+
+
+func test_the_kitchen_doorway_holds_when_the_door_cant_take_you_out() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")
+	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
+	# As if something else were playing: the door doesn't go off.
+	var door: StoryTrigger = _world.get_node(^"NellsCottage/KitchenDoorway") as StoryTrigger
+	door.monitoring = false
+	var outside: Vector3 = _mark("kitchen_entry").global_position + Vector3(0, 0, -3.0)
+	await _walk_through(player, outside, ^"NellsCottage/KitchenDoorway")
+	var kitchen: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var at: Vector3 = kitchen.to_local(player.global_position)
+	assert_float(at.z).override_failure_message(
+			"You walked out of Nell's doorway into the sky.").is_greater(-4.0)
+	assert_float(at.y).override_failure_message("You fell out of Nell's kitchen.").is_greater(-0.5)
+
+
+# Walks [param player] towards [param target], as a hand on the stick would (like
+# [method walk_to_3d]), until the trigger at [param trigger] goes off, then lets go.
+# Gives up after four seconds. Returns whether it went off.
+func _walk_through(player: Player3D, target: Vector3, trigger: NodePath) -> bool:
+	var door: StoryTrigger = _world.get_node(trigger) as StoryTrigger
+	var state: Dictionary[String, bool] = {"fired": false}
+	var on_fired: Callable = func(_by: StoryTrigger, _what: StringName) -> void:
+		state["fired"] = true
+	door.fired.connect(on_fired)
+	var rig: CameraRig = player.get_node(^"CameraRig") as CameraRig
+	for tick: int in 240:
+		if state["fired"]:
+			break
+		var flat: Vector3 = target - player.global_position
+		flat.y = 0.0
+		var stick: Vector3 = flat.normalized().rotated(Vector3.UP, -rig.view_yaw)
+		Input.action_press("move_right", maxf(stick.x, 0.0))
+		Input.action_press("move_left", maxf(-stick.x, 0.0))
+		Input.action_press("move_down", maxf(stick.z, 0.0))
+		Input.action_press("move_up", maxf(-stick.z, 0.0))
+		await physics_ticks(_runner, 1)
+	for action: String in ["move_right", "move_left", "move_down", "move_up"]:
+		Input.action_release(action)
+	door.fired.disconnect(on_fired)
+	return state["fired"]
+
+
+# Waits up to five seconds of game ticks for [param player] to stand on [param mark].
+func _until_near(player: Player3D, mark: Marker3D) -> bool:
+	for tick: int in 300:
+		if _across(player.global_position, mark.global_position) < NEAR \
+				and absf(player.global_position.y - mark.global_position.y) < 1.0:
+			return true
+		await physics_ticks(_runner, 1)
+	return false
+
+
+func _mark(mark_name: String) -> Marker3D:
+	var found: Marker3D = _cues().find_mark(mark_name)
+	assert_object(found).override_failure_message("No mark called %s." % mark_name).is_not_null()
+	return found
+
+
+func _cues() -> ActorCues:
+	return get_tree().get_first_node_in_group(ActorCues.HANDLERS) as ActorCues
+
+
+func _across(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
