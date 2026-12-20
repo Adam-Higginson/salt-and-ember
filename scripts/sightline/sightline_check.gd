@@ -61,8 +61,9 @@ static func look(space: PhysicsDirectSpaceState3D, eye: Vector3, target: SightTa
 		while not hit.is_empty():
 			var collider: Object = hit["collider"]
 			var body: CollisionObject3D = collider as CollisionObject3D
-			if body is CharacterBody3D:
-				# A person standing there is not the wood. Look past them.
+			if body is CharacterBody3D or body is Crewmate:
+				# A person standing there is not the wood. Look past them. Islanders
+				# and the story's people are Crewmates, which are static bodies.
 				skip.append(body.get_rid())
 				query.exclude = skip
 				hit = space.intersect_ray(query)
