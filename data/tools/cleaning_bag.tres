@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HandTool" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cleaning_bag"
+display_name = "Cleaning Bag"
+verb = "Clean"
+lore = "Nell's old canvas bag. A sponge for the glass, a brush for the boards and a soft cloth for the last little drops."
+color = Color(0.76, 0.55, 0.29, 1)
+model_path = "res://assets/third_party/meshy/kit_bags/model/model.glb"
+model_size = Vector3(0.34, 0.29, 0.21)
+hold_up_turn_degrees = 0.0

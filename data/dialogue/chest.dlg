@@ -29,6 +29,12 @@ narrator: You got the *Frying Pan*!
 narrator: Washed up with the tide, and only a little dented. It cooks on the *hob*, and raised, it fends off a blow.
 lantern: Now we're ready for anything. Adventure, and supplies!
 
+~ coin_purse
+@open
+@hold_up
+narrator: You got *20 gold coins*!
+narrator: A little more to put towards your voyage with Clem.
+
 ~ voyage_journal
 @open
 @hold_up

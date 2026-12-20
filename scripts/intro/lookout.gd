@@ -218,6 +218,10 @@ func _process(delta: float) -> void:
 
 
 func _inspect(player: Player3D) -> bool:
+	if Game.dialogue.is_set(&"home_first_watch") and (not Game.dialogue.is_set(&"home_island_map") \
+			or not Game.quests.is_started(&"home_sail")) \
+			and not Game.dialogue.is_set(&"home_notice"):
+		return true
 	if not Game.dialogue.is_set(&"home_first_watch") or Game.dialogue.is_set(&"home_notice"):
 		return false
 	if _camera != null:

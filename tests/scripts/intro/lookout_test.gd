@@ -39,6 +39,11 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	var player: Player3D = world.walk.player
 	var camera: Camera3D = world.get_viewport().get_camera_3d()
 	glass.use(player)
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(glass.is_found()).is_false()
+	Game.dialogue.set_flag(&"home_island_map")
+	Game.quests.start(&"home_sail")
+	glass.use(player)
 	assert_bool(player.controls_enabled).is_false()
 	assert_bool(glass.is_found()).is_false()
 	_press(lookout, &"ui_cancel")

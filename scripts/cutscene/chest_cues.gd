@@ -183,6 +183,9 @@ func _on_skip_started() -> void:
 
 
 func _hold_up(chest: TreasureChest) -> void:
+	if chest.coins > 0:
+		_raise(_souvenir(false), chest.hold_shot(), chest.get_parent())
+		return
 	if chest.contents == null and chest.item == null and chest.keepsake != null:
 		var book: Node3D = _treasure_of("", Vector3(0.3, 0.21, 0.04), Color.SADDLE_BROWN, 0.0)
 		var turn: Node3D = book.get_node(^"Turn") as Node3D
@@ -205,7 +208,9 @@ func _hold_up_gift(id: StringName) -> void:
 	var treasure_node: Node3D = null
 	var tool: HandTool = catalog.find_tool(id)
 	var item: Item = catalog.find_item(id)
-	if tool != null:
+	if id == &"island_map":
+		treasure_node = _souvenir(true)
+	elif tool != null:
 		treasure_node = make_treasure(tool)
 	elif item != null:
 		treasure_node = make_item_treasure(item)
@@ -460,3 +465,45 @@ static func _bounds_of(model: Node3D) -> AABB:
 		box = part if first else box.merge(part)
 		first = false
 	return Transform3D(model.basis, Vector3.ZERO) * box
+
+
+# A rolled chart and a tied coin purse share the usual treasure light and turn.
+static func _souvenir(chart: bool) -> Node3D:
+	var prize: Node3D = _treasure_of("", Vector3.ONE, Color.WHITE, 0.0)
+	var turn: Node3D = prize.get_node(^"Turn") as Node3D
+	(turn.get_node(^"Greybox") as Node3D).hide()
+	if chart:
+		turn.rotation_degrees.z = 63.0
+		_band(turn, 0.045, 0.045, 0.41, 0.0, Color("f4ce8e"))
+		for side: float in [-1.0, 1.0]:
+			_band(turn, .046, .046, .006, .184 * side, Color("804334"))
+			_band(turn, .032, .032, .009, .205 * side, Color("906637"))
+			_band(turn, .025, .025, .012, .205 * side, Color("f4ce8e"))
+		_band(turn, .048, .048, .039, 0, Color("8d2e1c"))
+		_band(turn, .051, .051, .009, 0, Color.GOLD)
+	else:
+		var leather: Color = Color("8c3822")
+		_band(turn, .122, .082, .06, -.082, leather)
+		_band(turn, .115, .122, .082, -.011, leather)
+		_band(turn, .049, .115, .069, .064, leather)
+		_band(turn, .079, .049, .055, .126, leather)
+		_band(turn, .06, .061, .021, .098, Color.GOLD)
+		_band(turn, .065, .065, .012, .154, Color.GOLD)
+	return prize
+
+
+static func _band(parent: Node3D, top: float, bottom: float, height: float,
+		y: float, tint: Color) -> void:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	var mesh: CylinderMesh = CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 24
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = .65 if tint == Color.GOLD else .0
+	mesh.material = material
+	part.mesh = mesh
+	part.position.y = y
+	parent.add_child(part)

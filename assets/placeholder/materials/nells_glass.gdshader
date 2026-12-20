@@ -4,6 +4,7 @@ render_mode cull_back, shadows_disabled, fog_disabled;
 
 uniform sampler2D view : source_color, filter_linear, repeat_disable;
 uniform vec4 crop = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float rows = 2.0;
 uniform bool washing = false;
 uniform vec3 contact = vec3(-1.0, -1.0, 0.0);
 uniform sampler2D wash_map : filter_linear, repeat_disable;
@@ -22,8 +23,8 @@ float mottling(vec2 p) {
 }
 
 void fragment() {
-	vec2 cell = floor(UV * 2.0);
-	vec2 q = fract(UV * 2.0);
+	vec2 cell = floor(UV * vec2(2.0, rows));
+	vec2 q = fract(UV * vec2(2.0, rows));
 	float seed = dot(cell, vec2(2.4, 4.7)) + 0.54;
 	vec2 p = q + vec2(seed, seed * 0.63);
 	vec2 edges = min(q, 1.0 - q);

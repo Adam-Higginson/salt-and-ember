@@ -64,7 +64,7 @@ func update_view(camera: Camera3D, kit: Kit, opened: bool, delta: float) -> void
 	var t: float = smoothstep(0.0, 1.0, zoom)
 	var centre: Vector2 = camera.get_viewport().get_visible_rect().size * .5
 	var point: Vector2 = centre + Vector2(-157, 74).lerp(Vector2(12, -8 - tilt*22), t)
-	var depth: float = .96
+	var depth: float = lerpf(.46, .96, t)
 	var radius: float = lerpf(26.0, 74.0, t)
 	global_position = camera.project_position(point, depth)
 	scale = Vector3.ONE * global_position.distance_to(camera.project_position(

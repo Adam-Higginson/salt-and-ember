@@ -2,6 +2,7 @@ extends Node
 ## The new prologue's companion and the two responses to the player's song.
 ## Restoring flags places the companion without replaying either discovery.
 
+const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
@@ -176,7 +177,7 @@ func _guide_walk() -> void:
 	var following: bool = not _filming and _walk.phase == HomeWalk.Phase.ASHORE \
 			and Game.dialogue.is_set(&"home_first_watch") \
 			and Game.quests.is_active(&"home_errand") \
-			and not Game.dialogue.is_set(&"home_at_nells") \
+			and not Game.dialogue.is_set(&"home_island_map") \
 			and not Game.dialogue.is_set(&"home_asked")
 	if not following:
 		for guide: Guide in _guides:
@@ -217,6 +218,11 @@ func _process(delta: float) -> void:
 		var words: String = ""
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
+			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
+				if Game.dialogue.is_set(&"home_clean_kitchen"):
+					words = "Scrub the muddy boards by the front door."
+				elif Game.dialogue.is_set(&"home_clean_door"):
+					words = "Wash the kitchen window."
 			if quest.id == &"home_company":
 				var job: int = Game.dialogue.value(&"home_hands")
 				if job > 0 and job < Favours.HINTS.size():
@@ -277,6 +283,8 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 			_write(pages, quest.title, entry)
 			if quest.id == &"home_sail" and not entry.is_empty():
 				pages.pages[-1].pennant = state.is_set(&"find_hideout_spyglass")
+	if state.is_set(&"home_island_map"):
+		_write(pages, "A house that shines", Cleaning.favour(state))
 	if state.is_set(&"home_journal"):
 		_write(pages, "A note in the binding",
 				"Passage for two.\nEleven shillings from mending nets. Four for the blackberries.\n"
@@ -317,6 +325,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			or _walk.is_holding() or not _walk.player.controls_enabled or get_tree().paused:
 		return
 	if event.is_action_pressed(&"local_map"):
+		if not Game.dialogue.is_set(&"home_island_map"):
+			return
 		var paused: PauseScreen = PauseScreen.find(_walk.player)
 		if paused == null or not paused.can_open():
 			return
