@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never;
 
 uniform bool ocean;
+uniform float flash;
 uniform float wave_offset;
 uniform vec2 lamp_position;
 varying vec2 point;
@@ -54,6 +55,16 @@ void fragment() {
 	float gold = reflection*(.54+sparkle*2.);
 	float shadow = exp(-6.*abs(p.x)-4.*max(0.,abs(p.y)-.36));
 	vec3 sea = mix(vec3(.009,.009,.048),vec3(.17,.097,.16),fleck);
+	if (ocean) {
+		vec2 bearing = normalize(p-eye);
+		float x = dot(bearing,vec2(-.841,.541));
+		float ripple = smoothstep(.39,.78,fleck);
+		float path = exp(-abs(x+.09+(wave-.5)*.018)*84.);
+		float violet = exp(-abs(x-.055+(wave-.5)*.04)*49.);
+		sea *= mix(vec3(1.1,.75,.84),vec3(.34,.46,.87),smoothstep(-.1,.015,x));
+		sea += vec3(1.54,.44,.065)*path*(.12+1.8*ripple);
+		sea += vec3(.54,.19,1.34)*violet*flash*(.1+ripple);
+	}
 	sea *= 1.-shadow*.93;
 	sea += vec3(.73,.24,.09)*pow(smoothstep(.44,.9,fleck),3.);
 	sea += vec3(2.7,.91,.09)*gold + vec3(1.,.7,.34)*sparkle*gold*gold;

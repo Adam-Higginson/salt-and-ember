@@ -1,6 +1,7 @@
 extends Node3D
 ## One close-up hull. Its distant counterpart still drives the roll and pitch.
 
+const Storm = preload("res://scripts/sea/spyglass_storm.gd")
 const Watch = preload("res://scripts/sea/flagship_watch.gd")
 const MODEL: PackedScene = preload("res://assets/placeholder/fleet/flagship.glb")
 const PAINT: Shader = preload("res://shaders/flagship.gdshader")
@@ -12,6 +13,8 @@ var _lantern: Node3D
 var _time: float = 0.0
 var _ship: FarShip
 var _model: Node3D
+var _storm: Storm
+var _mist: ShaderMaterial
 var _water: ShaderMaterial
 var _body: Node3D
 
@@ -24,6 +27,11 @@ func _process(delta: float) -> void:
 
 	var flame: Vector3 = to_local(_lantern.to_global(Vector3(0, -0.126, 0))) / _ship.hull_length
 	_water.set_shader_parameter("lamp_position", Vector2(flame.x, flame.z))
+	_water.set_shader_parameter("flash", _storm.flash)
+	_mist.set_shader_parameter("seconds", _storm.seconds)
+	_mist.set_shader_parameter("flash", _storm.flash)
+	_mist.set_shader_parameter("flame", Vector3(flame.dot(Storm.RIGHT), flame.y,
+			-flame.dot(Storm.AWAY) - Storm.BOW_DISTANCE))
 
 
 func _exit_tree() -> void:
@@ -31,7 +39,9 @@ func _exit_tree() -> void:
 		_body.visible = _was_visible
 
 
-func build(ship: FarShip, rig: PackedScene, phase: float) -> void:
+func build(ship: FarShip, rig: PackedScene, phase: float, storm: Storm) -> void:
+	_storm = storm
+	_mist = storm.mist(position, ship.hull_length, phase)
 	_time = phase
 	_ship = ship
 	_body = ship.get_node(^"Body") as Node3D
