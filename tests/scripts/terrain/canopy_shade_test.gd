@@ -178,3 +178,35 @@ func test_the_maps_rectangle_is_whole_pixels_so_picture_and_world_agree() -> voi
 	var image: Image = map.image()
 	assert_float(map.rect.size.x).is_equal_approx(float(image.get_width()) * map.cell, 0.001)
 	assert_float(map.rect.size.y).is_equal_approx(float(image.get_height()) * map.cell, 0.001)
+
+
+func test_moving_or_scaling_the_planter_moves_and_sizes_its_shade_with_the_trees() -> void:
+	var planter: TreePlanter = _wood(_one_tree_at(THICK))
+	var here: Vector2 = Vector2(THICK.x, THICK.z)
+	assert_float(planter.shade_at(here)).is_greater(0.3)
+	# Moved 30 m along x: the shade follows once it rebuilds.
+	planter.position += Vector3(30.0, 0.0, 0.0)
+	planter.rebuild()
+	assert_float(planter.shade_at(here)).is_equal(0.0)
+	assert_float(planter.shade_at(here + Vector2(30.0, 0.0))).is_greater(0.3)
+
+
+func _reach(planter: TreePlanter, from: Vector2) -> float:
+	var out: float = 0.0
+	while out < 60.0 and planter.shade_at(from + Vector2(out, 0.0)) > 0.0:
+		out += 0.25
+	return out
+
+
+func test_a_scaled_planter_shades_a_patch_as_wide_as_its_trees() -> void:
+	var one: TreePlanter = _wood([{"tree": "common_tree_1", "pos": Vector3.ZERO,
+			"scale": 1.0}] as Array[Dictionary])
+	var reach_one: float = _reach(one, Vector2.ZERO)
+	_island.remove_child(one)
+	one.free()
+	var two: TreePlanter = _wood([{"tree": "common_tree_1", "pos": Vector3.ZERO,
+			"scale": 1.0}] as Array[Dictionary])
+	two.scale = Vector3.ONE * 2.0
+	two.rebuild()
+	assert_float(reach_one).is_greater(1.0)
+	assert_float(_reach(two, Vector2.ZERO)).is_greater(reach_one * 1.6)
