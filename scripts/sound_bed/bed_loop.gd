@@ -15,7 +15,7 @@ extends AudioStreamPlayer
 enum Falloff { NEAR, OFFSHORE }
 
 ## The recording to loop.
-@export_file("*.ogg", "*.wav") var recording: String = ""
+@export_file("*.ogg", "*.wav", "*.mp3") var recording: String = ""
 ## Which way distance works.
 @export var falloff: Falloff = Falloff.NEAR
 ## Where the sound comes from.
@@ -36,10 +36,15 @@ enum Falloff { NEAR, OFFSHORE }
 ## Playback pitch; below 1 slows and deepens a recording.
 @export_range(0.25, 2.0) var pitch: float = 1.0
 
+## A name for this layer that zones can duck and muffle it by (#630), as well
+## as its node's name and the groups in [BedLayers] ("sea", "wind", ...).
+@export var layer: String = ""
+
 ## Its level now, 0 to 1 (before the volume's maximum), for inspection.
 var level: float = 0.0
 
 var _bed: SoundBed = null
+var _own_bus: bool = false
 
 
 func _ready() -> void:
@@ -83,6 +88,8 @@ static func looping_copy(path: String) -> AudioStream:
 		wav.loop_end = int(wav.get_length() * float(wav.mix_rate))
 	elif copy is AudioStreamOggVorbis:
 		(copy as AudioStreamOggVorbis).loop = true
+	elif copy is AudioStreamMP3:
+		(copy as AudioStreamMP3).loop = true
 	return copy
 
 
@@ -100,6 +107,14 @@ func level_for(listener: Vector3, spots: Array[Vector3], wind: float) -> float:
 	return out
 
 
+## The names zones can reach this layer by.
+func layer_names() -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray([str(name)])
+	if not layer.is_empty():
+		names.append(layer)
+	return names
+
+
 ## Where its sound comes from now.
 func sources() -> Array[Vector3]:
 	var found: Array[Vector3] = []
@@ -115,4 +130,14 @@ func _apply() -> void:
 	if _bed == null:
 		return
 	level = level_for(_bed.listener_position(), sources(), _bed.wind)
+	var names: PackedStringArray = layer_names()
+	var tree: SceneTree = get_tree()
+	level *= AmbienceZone.gain_for(tree, names) * AmbienceZone.quiet_factor(tree)
 	volume_db = BedMix.to_db(level, max_db)
+	var cutoff: float = AmbienceZone.cutoff_for(tree, names)
+	# A layer only gets a bus of its own once something muffles it.
+	if cutoff < BedLayers.OPEN_HZ and not _own_bus:
+		_own_bus = true
+		bus = BedLayers.layer_bus(str(name))
+	if _own_bus:
+		BedLayers.set_layer_cutoff(str(name), cutoff)

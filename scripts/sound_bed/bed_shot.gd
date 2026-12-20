@@ -10,6 +10,9 @@ extends Node
 ##
 ## With no recordings it stays silent.
 
+## The quiet factor under which the bed's spot sounds hold their tongue.
+const SILENT_BELOW: float = 0.5
+
 ## The recordings to pick from.
 @export_file("*.ogg", "*.wav", "*.mp3") var recordings: Array[String] = []
 ## Where the sound can come from.
@@ -29,6 +32,18 @@ extends Node
 @export var scatter: float = 0.0
 ## How high above its anchor it sounds, in metres, as the gulls are.
 @export var lift: float = 0.0
+
+@export_group("Zone")
+## An [AmbienceZone] this sound belongs to (#630): it only plays while the
+## listener is in the zone.
+@export var zone: AmbienceZone
+## With a zone: play round the listener, at a random bearing and a distance in
+## this range (metres), rather than from anchors.
+@export var ring: Vector2 = Vector2(5.0, 14.0)
+## Whether to sound round the listener rather than from anchors.
+@export var around_listener: bool = false
+## A name zones can quieten it by, as well as its node's name.
+@export var layer: String = ""
 
 ## How many sounds it has played, for tests.
 var played: int = 0
@@ -62,8 +77,7 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = next_gap()
-	if _bed != null:
-		play_now(_bed.listener_position())
+	play_now(_listener())
 
 
 ## Plays a sound if [param listener] is within range of an anchor. Returns
@@ -71,10 +85,22 @@ func _process(delta: float) -> void:
 func play_now(listener: Vector3) -> bool:
 	if _streams.is_empty():
 		return false
-	var near_spots: Array[Vector3] = BedMix.within(listener, spots(), audible_range)
-	if near_spots.is_empty():
+	if zone != null and not zone.active:
 		return false
-	var spot: Vector3 = near_spots[_rng.randi_range(0, near_spots.size() - 1)]
+	# A near-silence belongs to whoever asked for it; everyone else keeps quiet.
+	if is_inside_tree() and zone == null \
+			and AmbienceZone.quiet_factor(get_tree()) < SILENT_BELOW:
+		return false
+	var spot: Vector3 = Vector3.ZERO
+	if around_listener:
+		var angle: float = _rng.randf() * TAU
+		var reach: float = _rng.randf_range(minf(ring.x, ring.y), maxf(ring.x, ring.y))
+		spot = listener + Vector3(cos(angle), 0.0, sin(angle)) * reach
+	else:
+		var near_spots: Array[Vector3] = BedMix.within(listener, spots(), audible_range)
+		if near_spots.is_empty():
+			return false
+		spot = near_spots[_rng.randi_range(0, near_spots.size() - 1)]
 	_speaker.global_position = spot + Vector3(
 			_rng.randf_range(-scatter, scatter),
 			lift,
@@ -84,6 +110,14 @@ func play_now(listener: Vector3) -> bool:
 	_speaker.play()
 	played += 1
 	return true
+
+
+## The names zones can reach this sound by.
+func layer_names() -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray([str(name)])
+	if not layer.is_empty():
+		names.append(layer)
+	return names
 
 
 ## Where its sounds can come from now.
@@ -104,3 +138,13 @@ func is_audible() -> bool:
 ## [member max_gap] seconds.
 func next_gap() -> float:
 	return _rng.randf_range(min_gap, max_gap)
+
+
+# Where the ears are: the bed's, else the zone's, else the camera's.
+func _listener() -> Vector3:
+	if _bed != null:
+		return _bed.listener_position()
+	if zone != null:
+		return zone.listener_position()
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera.global_position if camera != null else Vector3.ZERO

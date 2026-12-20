@@ -1,0 +1,157 @@
+extends GameTestSuite
+## Tests for the soundscape's zones (#630): how a zone blends in with distance,
+## ducks and muffles named bed layers, holds its place at the edge without
+## flicker, gates the spot sounds that belong to it, asks for near-silence and
+## routes its own reverb. The sound itself isn't tested.
+
+
+func _zone(at: Vector3 = Vector3.ZERO) -> AmbienceZone:
+	var zone: AmbienceZone = auto_free(AmbienceZone.new() as AmbienceZone)
+	zone.position = at
+	zone.extents = Vector3(10.0, 5.0, 10.0)
+	zone.blend = 4.0
+	zone.response = 0.0
+	add_child(zone)
+	return zone
+
+
+func test_a_zone_is_nothing_outside_and_full_well_inside_and_eases_between() -> void:
+	var zone: AmbienceZone = _zone()
+	assert_float(zone.weight_at(Vector3(30.0, 0.0, 0.0))).is_equal(0.0)
+	assert_float(zone.weight_at(Vector3(10.0, 0.0, 0.0))).is_equal(0.0)
+	assert_float(zone.weight_at(Vector3.ZERO)).is_equal(1.0)
+	var edge: float = zone.weight_at(Vector3(8.0, 0.0, 0.0))
+	assert_float(edge).is_between(0.01, 0.99)
+	assert_float(zone.weight_at(Vector3(7.0, 0.0, 0.0))).is_greater(edge)
+
+
+func test_the_weight_follows_the_zones_own_position_and_turn() -> void:
+	var zone: AmbienceZone = _zone(Vector3(100.0, 0.0, 50.0))
+	assert_float(zone.weight_at(Vector3(100.0, 0.0, 50.0))).is_equal(1.0)
+	assert_float(zone.weight_at(Vector3.ZERO)).is_equal(0.0)
+
+
+func test_an_ellipse_zone_is_round() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.shape = AmbienceZone.Shape.ELLIPSE
+	# The corner of the box is outside the circle that fits in it.
+	assert_float(zone.weight_at(Vector3(9.0, 0.0, 9.0))).is_equal(0.0)
+	assert_float(zone.weight_at(Vector3(6.0, 0.0, 0.0))).is_greater(0.0)
+
+
+func test_a_zone_does_not_flicker_when_the_listener_stands_on_its_edge() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.enter_at = 0.5
+	zone.leave_at = 0.3
+	var edge_x: float = 10.0 - 2.0
+	zone.snap(Vector3(edge_x, 0.0, 0.0))
+	var before: bool = zone.active
+	# Jitter a little either side of where it switched on or off.
+	var flips: int = 0
+	var was: bool = before
+	for i: int in 40:
+		zone.step(0.1, Vector3(edge_x + (0.15 if i % 2 == 0 else -0.15), 0.0, 0.0))
+		if zone.active != was:
+			flips += 1
+			was = zone.active
+	assert_int(flips).is_less_equal(1)
+
+
+func test_the_latch_turns_on_high_and_off_low() -> void:
+	assert_bool(BedMix.latch(false, 0.4, 0.5, 0.3)).is_false()
+	assert_bool(BedMix.latch(false, 0.5, 0.5, 0.3)).is_true()
+	assert_bool(BedMix.latch(true, 0.4, 0.5, 0.3)).is_true()
+	assert_bool(BedMix.latch(true, 0.2, 0.5, 0.3)).is_false()
+
+
+func test_a_zone_ducks_and_muffles_the_layers_it_names_and_only_those() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.ducks = {"sea": 0.25}
+	zone.muffles = {"sea": 800.0}
+	zone.snap(Vector3.ZERO)
+	var sea: PackedStringArray = PackedStringArray(["OpenSwell"])
+	var other: PackedStringArray = PackedStringArray(["BuoyBell"])
+	assert_float(AmbienceZone.gain_for(get_tree(), sea)).is_equal(0.25)
+	assert_float(AmbienceZone.cutoff_for(get_tree(), sea)).is_less(1000.0)
+	assert_float(AmbienceZone.gain_for(get_tree(), other)).is_equal(1.0)
+	assert_float(AmbienceZone.cutoff_for(get_tree(), other)).is_equal(BedLayers.OPEN_HZ)
+
+
+func test_a_zone_leaves_everything_alone_when_the_listener_is_outside() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.ducks = {"sea": 0.25}
+	zone.snap(Vector3(50.0, 0.0, 0.0))
+	var sea: PackedStringArray = PackedStringArray(["OpenSwell"])
+	assert_float(AmbienceZone.gain_for(get_tree(), sea)).is_equal(1.0)
+
+
+func test_a_layer_can_be_reached_by_its_name_its_tag_or_a_group() -> void:
+	var names: PackedStringArray = PackedStringArray(["Wind", "gale"])
+	assert_bool(BedLayers.matches(names, "Wind")).is_true()
+	assert_bool(BedLayers.matches(names, "gale")).is_true()
+	assert_bool(BedLayers.matches(names, "wind")).is_true()
+	assert_bool(BedLayers.matches(names, "sea")).is_false()
+	assert_bool(BedLayers.matches(names, "")).is_false()
+
+
+func test_a_silent_zone_hushes_everything_else_but_not_to_nothing() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.silence = 1.0
+	zone.snap(Vector3.ZERO)
+	var left: float = AmbienceZone.quiet_factor(get_tree())
+	assert_float(left).is_less(0.1)
+	assert_float(left).is_greater(0.0)
+	zone.snap(Vector3(50.0, 0.0, 0.0))
+	assert_float(AmbienceZone.quiet_factor(get_tree())).is_equal(1.0)
+
+
+func test_a_zone_loop_is_heard_in_the_zone_and_not_out_of_it() -> void:
+	var zone: AmbienceZone = _zone()
+	var loop: ZoneLoop = ZoneLoop.new()
+	zone.add_child(loop)
+	assert_float(loop.level_for(1.0, 0.0, 1.0)).is_equal(1.0)
+	assert_float(loop.level_for(0.0, 0.0, 1.0)).is_equal(0.0)
+	# A near-silence takes it down, unless it is the zone's own room tone.
+	assert_float(loop.level_for(1.0, 0.0, 0.05)).is_less(0.1)
+	loop.survives_silence = true
+	assert_float(loop.level_for(1.0, 0.0, 0.05)).is_equal(1.0)
+
+
+func test_a_spot_sound_that_belongs_to_a_zone_plays_only_while_in_it() -> void:
+	var zone: AmbienceZone = _zone()
+	var shot: BedShot = BedShot.new()
+	shot.recordings = ["res://assets/third_party/audio/waves_shore.ogg"]
+	shot.zone = zone
+	shot.around_listener = true
+	auto_free(shot)
+	add_child(shot)
+	if not shot.is_audible():
+		# Without the recording (CI) there is nothing to gate.
+		return
+	zone.snap(Vector3(50.0, 0.0, 0.0))
+	assert_bool(shot.play_now(Vector3(50.0, 0.0, 0.0))).is_false()
+	zone.snap(Vector3.ZERO)
+	assert_bool(shot.play_now(Vector3.ZERO)).is_true()
+
+
+func test_a_zone_routes_its_reverb_through_an_area_on_a_bus_of_its_own() -> void:
+	var zone: AmbienceZone = auto_free(AmbienceZone.new() as AmbienceZone)
+	zone.reverb = "clearing"
+	zone.priority = 2
+	add_child(zone)
+	var area: Area3D = zone.reverb_area()
+	assert_object(area).is_not_null()
+	assert_bool(area.reverb_bus_enabled).is_true()
+	assert_int(area.priority).is_equal(2)
+	var index: int = AudioServer.get_bus_index(area.reverb_bus_name)
+	assert_int(index).is_greater_equal(0)
+	assert_object(AudioServer.get_bus_effect(index, 0)).is_instanceof(AudioEffectReverb)
+	# Asking again does not make a second bus.
+	var count: int = AudioServer.bus_count
+	BedLayers.reverb_bus("clearing")
+	assert_int(AudioServer.bus_count).is_equal(count)
+
+
+func test_a_zone_without_a_reverb_makes_no_area() -> void:
+	var zone: AmbienceZone = _zone()
+	assert_object(zone.reverb_area()).is_null()
