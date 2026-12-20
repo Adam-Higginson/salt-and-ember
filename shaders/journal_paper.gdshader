@@ -33,6 +33,8 @@ void fragment() {
 	if (!FRONT_FACING) {
 		face = texture(reverse_ink, vec2(1.0-p.x,p.y)).rgb;
 	}
+	// Keep fine pencil marks distinct when a scan shrinks to reading size.
+	face *= 0.78 + 0.22 * smoothstep(0.08, 0.60, face.r);
 	float edge = min(min(p.x, 1.0-p.x), min(p.y, 1.0-p.y));
 	float shade = 1.0 - .49 * exp(-u * 14.0) - .12 * u;
 	shade += .08 * sin(5.5*u) + .055 * side * (p.x-.5);

@@ -12,6 +12,9 @@ extends Resource
 
 ## Personal notes use the writer's hand. Printed books keep their usual type.
 var handwritten: bool = false
+## One half of a full spread. Ordinary books use the text layout instead.
+var illustration: AtlasTexture
+var unread_flag: StringName = &""
 ## The twin sketches the pennant only after looking through the spyglass.
 var pennant: bool = false
 

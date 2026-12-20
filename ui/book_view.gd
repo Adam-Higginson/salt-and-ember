@@ -59,6 +59,7 @@ var reading: BookReading:
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _physical: HeldJournal
+var _scan: TextureRect
 var _lowering: HeldJournal
 var _reading: BookReading = null
 var _player: Player3D = null
@@ -85,6 +86,16 @@ var _held: Dictionary[StringName, bool] = {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_scan = TextureRect.new()
+	_scan.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_scan.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_scan.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_scan)
+	_scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scan.offset_top = 4
+	_scan.offset_bottom = -28
+	_scan.hide()
 	Seeding.apply(_rng, self, &"book_view")
 	for heading: Label in [_left_heading, _right_heading]:
 		heading.add_theme_font_override("font", FONT)
@@ -278,6 +289,10 @@ func _turned(did_turn: bool) -> bool:
 func _show_pages() -> void:
 	if _physical != null:
 		_physical.show_spread(_reading)
+	var left: BookPage = _reading.left_page()
+	_scan.visible = _physical == null and left != null and left.illustration != null
+	_scan.texture = left.illustration.atlas if _scan.visible else null
+	_spread.visible = _physical == null and not _scan.visible
 	var left_number: int = _reading.left_index + 1
 	_show_page(_reading.left_page(), _left_heading, _left_lines, _left_picture)
 	_show_page(_reading.right_page(), _right_heading, _right_lines, _right_picture)

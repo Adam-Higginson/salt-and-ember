@@ -17,6 +17,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SIZE), PAPER)
 	if page == null:
 		return
+	if page.illustration != null:
+		draw_texture_rect(page.illustration, Rect2(Vector2.ZERO, size), false)
+		return
 	var x: float = 72.0
 	draw_string(PEN, Vector2(x, 106), page.heading, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, 51, RED)
 	var end: float = minf(WIDTH, PEN.get_string_size(page.heading, 0, -1, 51).x)
