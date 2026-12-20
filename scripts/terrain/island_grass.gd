@@ -63,6 +63,8 @@ const SLOPE: Vector2 = Vector2(40.0, 56.0)
 const SEA_CLEAR: Vector2 = Vector2(1.0, 1.4)
 ## What a pressed-grass path's blades are tinted towards: pale and cool.
 const PALE_TIP: Color = Color(0.82, 0.9, 0.78)
+## What blades under tree crowns are tinted towards: deep and cool (#655).
+const SHADE_TIP: Color = Color(0.2, 0.3, 0.22)
 ## Distance from the path centre where a tuft reaches its untrimmed height.
 const FULL_VERGE: float = 2.45
 ## How far grass keeps from a path's middle (bare to full), a lamp's post and
@@ -118,6 +120,15 @@ const COTTAGE_CLEAR: Vector2 = Vector2(3.6, 4.6)
 	Color(0.86, 0.72, 0.3), Color(0.8, 0.5, 0.62), Color(0.62, 0.52, 0.74),
 ])
 
+@export_group("Under trees")
+## How much of the grass is gone, how much shorter it is and how far it is
+## tinted deep and cool, at full shade under a tree's crown (#655). Out in the
+## open, none of these apply.
+@export_range(0.0, 1.0, 0.01) var shade_thins: float = 0.6
+@export_range(0.0, 1.0, 0.01) var shade_shortens: float = 0.5
+@export_range(0.0, 1.0, 0.01) var shade_darkens: float = 0.6
+@export_group("")
+
 ## Whether the grass grows round the camera by itself, every frame. Tests
 ## turn it off (#333): it cost about 40 ms a frame with nothing drawn, in
 ## every test on the home island. The grass's own tests call [method update]
@@ -130,6 +141,7 @@ var _clearers: PackedVector4Array = PackedVector4Array()
 var _fields: Array[Rect2] = []
 var _clearers_built: bool = false
 var _paths: Array[GrassPath] = []
+var _shades: Array[Node] = []
 var _clearings: Array[GrassClearing] = []
 var _modifiers_built: bool = false
 var _blade_mesh: ArrayMesh = null
@@ -300,7 +312,9 @@ func growth(cell: Vector2i) -> Growth:
 			var cover: Vector2 = _cover(at.x, at.y)
 			# Pressed-grass paths (#643): less, shorter, paler grass, and its flowers.
 			var pressed: Vector4 = _pressed(at, float(hue & 1023) / 1024.0)
-			var thick: float = cover.x * pressed.x
+			# Under a tree's crown (#655): thinner, shorter and cooler.
+			var shaded: float = _shade(at)
+			var thick: float = cover.x * pressed.x * (1.0 - shaded * shade_thins)
 			if keep >= thick:
 				continue
 			var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
@@ -308,7 +322,7 @@ func growth(cell: Vector2i) -> Growth:
 				continue
 			var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)
 			# Leave variation between tufts, even across a well-used verge.
-			tall *= cover.y * pressed.y
+			tall *= cover.y * pressed.y * (1.0 - shaded * shade_shortens)
 			var tuft_basis: Basis = Basis(Vector3.UP, turn).scaled(
 					Vector3(lerpf(0.85, 1.2, size), tall,
 					lerpf(0.85, 1.2, size)))
@@ -322,7 +336,8 @@ func growth(cell: Vector2i) -> Growth:
 			else:
 				grown.blades.append(place)
 				grown.blade_ranks.append(rank)
-				grown.blade_tints.append(_tint(at).lerp(PALE_TIP, pressed.w))
+				grown.blade_tints.append(_tint(at).lerp(PALE_TIP, pressed.w).lerp(
+						SHADE_TIP, shaded * shade_darkens))
 				grown.blade_greens.append(_greenness(at))
 				grown.blade_slopes.append(slope)
 	_by_rank(grown, false)
@@ -636,6 +651,18 @@ func _pressed(at: Vector2, luck: float) -> Vector4:
 	return kept
 
 
+## How shaded the ground at [param at] is by the trees' crowns, 0 to 1: the
+## deepest of the canopy shade maps ([CanopyShade]) in the world.
+func _shade(at: Vector2) -> float:
+	_find_modifiers()
+	var deepest: float = 0.0
+	for source: Node in _shades:
+		if is_instance_valid(source):
+			var here: float = source.call(&"shade_at", at)
+			deepest = maxf(deepest, here)
+	return deepest
+
+
 ## How much of the grass at [param at] a [GrassClearing] keeps off, 0 to 1.
 func _cleared(at: Vector2) -> float:
 	_find_modifiers()
@@ -650,6 +677,8 @@ func _find_modifiers() -> void:
 		return
 	_paths.clear()
 	_clearings.clear()
+	_shades.clear()
+	_shades.append_array(get_tree().get_nodes_in_group(CanopyShade.GROUP))
 	for node: Node in get_tree().get_nodes_in_group(GrassPath.GROUP):
 		if node is GrassPath:
 			_paths.append(node as GrassPath)

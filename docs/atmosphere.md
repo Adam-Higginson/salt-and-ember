@@ -134,6 +134,40 @@ The planter is also in group `sight_occluders` and answers
 through, so the sightline check (`docs/sightline.md`) can name a tree as what hides
 the shrine. Crowns are estimated as ellipsoids, not exact.
 
+## Canopy shade: the wood's floor (#655)
+
+A `TreePlanter` shades the ground under its crowns, so a wood stops looking
+like planted trees standing in a meadow. Nothing to place: it is on by default.
+
+- **A shade map.** Each crown paints a soft disc on a small picture over the
+  wood (`CanopyShade`, one pixel per `shade_cell` metres, 0.5 by default); big old
+  trees shade deeper than saplings, and overlapping crowns take the deeper one.
+  `planter.shade_at(Vector2(x, z))` (world x and z) answers 0 to 1 for anything
+  that wants it (the understory will), and the planter joins the group
+  `canopy_shade` while it has shade to give.
+- **The near grass** (`IslandGrass`, "Under trees") reads every map it finds:
+  at full shade it grows `shade_thins` (0.6) fewer tufts, `shade_shortens` (0.5)
+  shorter, tinted `shade_darkens` (0.6) of the way to a deep cool green. A grass
+  path or clearing under trees still works: a path is still the shorter ribbon,
+  a clearing still has none. Set a knob to 0 for no effect.
+- **The soil** gets a moss and leaf-litter tint: one `Decal` over the wood
+  (`moss_color`, `litter_color` mixed in patches by a noise, `soil_tint` 0.6 is how
+  strongly it shows, 0 draws no decal). A decal rather than the terrain shader,
+  so Terrain3D's own shader is untouched and the tint follows the planter's
+  settings. It lands on any upward-facing surface in the wood's box (so a trunk's
+  flat ledges can pick up a little).
+
+| Property (TreePlanter, "Canopy shade") | What it does | Default |
+|---|---|---|
+| `shade` | crowns shade the ground (off: nothing published) | `true` |
+| `shade_strength` | depth under a big old tree, 0 to 1 | `0.9` |
+| `shade_reach` | how wide, as a multiple of the crown | `1.0` |
+| `shade_cell` | metres a map pixel covers | `0.5` |
+| `soil_tint`, `moss_color`, `litter_color` | the soil tint | `0.6`, mossy green, leaf brown |
+
+With no trees (or `shade` off) nothing is published and the meadow is exactly as
+it was. Without the art, the stand-in trees cast the same shade.
+
 ## A pressed-grass path and a cleared footprint (#643)
 
 Two nodes shape the near grass (`IslandGrass`) from the island scene. Add them
