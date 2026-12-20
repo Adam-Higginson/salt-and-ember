@@ -48,7 +48,8 @@ func _run() -> void:
 	current_scene = scene
 	for _tick: int in settle:
 		await physics_frame
-	var space: PhysicsDirectSpaceState3D = (scene as Node3D).get_world_3d().direct_space_state
+	# The world is the window's, so a scene with a plain Node at its root works too.
+	var space: PhysicsDirectSpaceState3D = root.world_3d.direct_space_state
 	var results: Array[Dictionary] = SightlineCheck.run(scene, space)
 	if results.is_empty():
 		print("No SightViewpoint and SightTarget pair in %s." % scene_path)

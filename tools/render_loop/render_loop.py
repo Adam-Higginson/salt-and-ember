@@ -191,7 +191,7 @@ def main(argv=None):
         os.remove(json_path)
     done = step("sightline", [GODOT_CONSOLE, "--headless", "--path", REPO, "-s",
                               "res://tools/sightline/sightline.gd", "--", "--scene", args.scene,
-                              "--json", json_path])
+                              "--json", json_path, "--settle", args.settle])
     print(done.stdout.strip())
     results = []
     if os.path.exists(json_path):
@@ -216,6 +216,7 @@ def main(argv=None):
     camera_paths = [v.strip() for v in args.camera_views.split(",") if v.strip()]
     if not views and not names:
         names = ["scene"]
+        camera_paths = ["scene"]
     views_path = os.path.join(out, "views.json")
     with open(views_path, "w", encoding="utf-8") as handle:
         json.dump(views, handle, indent=2)
