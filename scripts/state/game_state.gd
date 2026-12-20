@@ -100,6 +100,7 @@ var _is_day_over: bool = false
 
 func _init() -> void:
 	_clock.reached_end.connect(end_day)
+	_dialogue.set_fact(&"home_wood_unlocked", func() -> int: return int(_pockets.wood_unlocked()))
 
 
 ## Puts everything back to the start: starting money, day 1 at 6:00 am with

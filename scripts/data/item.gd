@@ -26,7 +26,7 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## The item's model (#152): a file under res://assets/third_party/, fitted
 ## into [member model_size] (sitting on its base, centred). Without one, or
 ## on a fresh clone, it's drawn as a greybox in [member color].
-@export_file("*.gltf", "*.glb") var model_path: String = ""
+@export_file("*.gltf", "*.glb", "*.tscn") var model_path: String = ""
 @export var model_size: Vector3 = Vector3(0.2, 0.2, 0.2)
 ## Multiplies the model's colours: a fillet's model browned for the fried
 ## dish, the herring's made greener for a mackerel.

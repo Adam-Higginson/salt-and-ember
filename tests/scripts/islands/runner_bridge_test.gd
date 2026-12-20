@@ -6,11 +6,12 @@ const Surface = preload("res://scripts/player/step_surface.gd")
 
 
 func after_test() -> void:
+	Game.pockets.reset()
 	Game.dialogue.reset()
 
 
 func test_the_cottage_and_runner_field_are_connected_in_both_directions() -> void:
-	Game.dialogue.set_flag(&"home_wood_open")
+	Game.pockets.restore({"wood_unlocked": true})
 	var home: HomeWaters = HOME.instantiate() as HomeWaters
 	home.title.enabled = true
 	auto_free(home)

@@ -1,16 +1,18 @@
 extends GameTestSuite
 ## The wood stays closed even from the stream, the far meadow or a drop
-## from above. The later story flag must survive a save and a fresh start.
+## from above. Unlocking with the key must survive a save and a fresh start.
 
 const HOME: PackedScene = preload("res://scenes/prototype/intro/home_waters.tscn")
 
 
 func after_test() -> void:
+	Game.pockets.reset()
 	Game.dialogue.reset()
 
 
 func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 	Game.dialogue.reset()
+	Game.pockets.reset()
 	var home: HomeWaters = HOME.instantiate() as HomeWaters
 	home.title.enabled = true
 	auto_free(home)
@@ -22,7 +24,7 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 	var player: Player3D = place_player_3d(runner, trail[-2] + Vector3.UP * 0.35)
 	await physics_ticks(runner, 25)
 	player.controls_enabled = true
-	var saved: Dictionary = Game.dialogue.to_dict()
+	var saved: Dictionary = Game.pockets.to_dict()
 	var through: bool = await walk_to_3d(runner, player, trail[-1], 90, 0.3)
 	assert_bool(through).is_false()
 	var gate: Node3D = home.get_node(^"ShrineWood/WoodGate") as Node3D
@@ -51,23 +53,45 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 					"Gap at %d degrees, height %s" % [angle, height]).is_true()
 			if hit.is_empty():
 				return
-	Game.dialogue.set_flag(&"home_wood_open")
-	var open: Dictionary = Game.dialogue.to_dict()
+	var reach: Interactable3D = gate.get_node(^"Reach") as Interactable3D
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
+	player.face_towards(reach.global_position)
+	await physics_ticks(runner, 5)
+	assert_object(detector.focused).is_same(reach)
+	assert_bool(detector.try_interact()).is_true()
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
+	assert_bool(player.toolbar.add(ItemInstance.new(preload("res://data/items/crab.tres")))).is_true()
+	Game.dialogue.set_flag(&"has_old_woodland_key")
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	assert_bool(detector.try_use()).is_false()
+	reach.use(player)
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
+	assert_int(boundary.collision_layer).is_not_equal(0)
+	for slot: int in Toolbar.SLOT_COUNT:
+		var item: ItemInstance = player.toolbar.get_item(slot)
+		if item != null and item.item.id == Pockets.WOODLAND_KEY:
+			player.toolbar.select(slot)
+	assert_bool(detector.try_interact()).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_wood_unlocked")).is_false()
+	assert_bool(detector.try_use()).is_true()
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_wood_unlocked")).is_true()
+	var open: Dictionary = Game.pockets.to_dict()
 	await physics_ticks(runner, 1)
 	assert_int(boundary.collision_layer).is_not_equal(0)
 	# Restoring while it swings must cancel the pending opening.
-	Game.dialogue.restore(saved)
+	Game.pockets.restore(saved)
 	await physics_ticks(runner, 3)
 	assert_bool(await walk_to_3d(runner, player, trail[-1], 60, 0.3)).is_false()
-	Game.dialogue.restore(open)
+	Game.pockets.restore(open)
 	assert_int(boundary.collision_layer).is_equal(0)
 	await physics_ticks(runner, 3)
 	assert_bool(await walk_to_3d(runner, player, trail[-1], 120, 0.3)).is_true()
-	Game.dialogue.restore(saved)
+	Game.pockets.restore(saved)
 	await physics_ticks(runner, 24)
 	assert_float(player.global_position.z).is_less(gate.global_position.z)
 	assert_bool(player.is_on_floor()).is_true()
-	Game.dialogue.set_flag(&"home_wood_open")
+	reach.use(player)
 	for tick: int in 300:
 		if boundary.collision_layer == 0:
 			break
@@ -78,6 +102,7 @@ func test_the_whole_wood_is_closed_until_the_saved_opening() -> void:
 
 func test_tess_returns_to_the_beans_between_the_shop_and_the_landing() -> void:
 	Game.dialogue.reset()
+	Game.pockets.reset()
 	var home: HomeWaters = HOME.instantiate() as HomeWaters
 	auto_free(home)
 	var runner: GdUnitSceneRunner = scene_runner(home)

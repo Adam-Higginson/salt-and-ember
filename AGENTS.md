@@ -124,6 +124,7 @@ py tools/live/live.py send 'jump_shot {"section": "together"}' 'picture {"path":
 - Stuck session? `py tools/live/live.py status`, then `release`, which stops only what this worktree recorded. Never hunt for Godot processes to kill.
 - Working beside another agent (Claude or local Codex)? The lock makes one game per worktree, but the port is machine-wide: pass your own `--port`.
 - **Screenshots and comparison sheets:** `tools/capture/capture.gd`, run with `C:/Godot/godot.exe` (not `--headless`: it draws nothing). Write `--out` under your scratchpad, never in the repo. `.claude/skills/seeing-the-game/SKILL.md` has the details.
+- **How fast it runs:** press F1 twice in a debug build for the performance page (frame times and a stutter graph, draw calls, triangles, memory, node counts; #688). `.claude/skills/seeing-the-game/SKILL.md` says how to photograph it with no editor and how to compare a before and an after fairly.
 - **Playing the game** (feel, interactions): godot-ai (`addons/godot_ai/`). **Look and play only**: changes go through files on a branch. Open your own editor with `tools/godot_ai/open_editor.sh`, pass your own `session_id` on every call, never call `session_activate`, and close only your own editor (`tools/godot_ai/close_editor.sh`).
 
 ## Builds

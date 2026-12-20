@@ -796,3 +796,60 @@ func test_the_boat_waits_when_a_stage_is_added_ahead_of_it() -> void:
 	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)
 	assert_array(_walk.missing()).is_equal([&"lamp"])
+
+
+# A stand-in clip lets the public checkout exercise the schedule without private art.
+func _starback_with_clip() -> Starback:
+	var body: Node3D = Node3D.new()
+	var animator: AnimationPlayer = AnimationPlayer.new()
+	animator.name = "AnimationPlayer"
+	body.add_child(animator)
+	animator.owner = body
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"pass", Animation.new())
+	animator.add_animation_library(&"", library)
+	var whale: Starback = _world.get_node(^"Starback") as Starback
+	whale._model = PackedScene.new()
+	assert_int(whale._model.pack(body)).is_equal(OK)
+	body.free()
+	whale.set_physics_process(true)
+	return whale
+
+
+func test_starback_respects_story_control_and_rests_after_an_interruption() -> void:
+	var whale: Starback = _starback_with_clip()
+	whale.preview_now = true
+	await physics_ticks(_runner, 2)
+	assert_object(whale._passage).is_null()
+	await _walk_ashore()
+	whale.preview_now = true
+	await physics_ticks(_runner, 2)
+	assert_object(whale._passage).is_not_null()
+	_walk.player.controls_enabled = false
+	await physics_ticks(_runner, 2)
+	assert_object(whale._passage).is_null()
+	assert_float(whale._wait).is_greater(0.0)
+	_walk.player.controls_enabled = true
+	await physics_ticks(_runner, 3)
+	assert_object(whale._passage).is_null()
+
+
+func test_starback_waits_for_a_route_in_reach_and_finishes_without_taking_control() -> void:
+	var whale: Starback = _starback_with_clip()
+	await _walk_ashore()
+	whale.distance = 1.0
+	whale._wait = 0.0
+	await physics_ticks(_runner, 3)
+	assert_object(whale._passage).is_null()
+	var route: Marker3D = Marker3D.new()
+	whale.add_child(route)
+	var camera: Camera3D = _world.get_viewport().get_camera_3d()
+	route.global_position = camera.global_position - camera.global_basis.z * 2.0 - Vector3.UP
+	whale.distance = 5.0
+	whale._wait = 0.0
+	await physics_ticks(_runner, 3)
+	assert_object(whale._passage).is_not_null()
+	await physics_ticks(_runner, 65)
+	assert_object(whale._passage).is_null()
+	assert_bool(_walk.player.controls_enabled).is_true()
+	assert_object(_world.get_viewport().get_camera_3d()).is_same(camera)

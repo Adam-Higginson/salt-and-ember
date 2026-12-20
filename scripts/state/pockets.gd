@@ -14,6 +14,11 @@ signal coins_changed(coins: int, change: int)
 ## Emitted when something new goes in a pocket to stay.
 signal kept(id: StringName)
 
+## A new game or a restored inventory replaces all remembered locks at once.
+signal restored
+
+const WOODLAND_KEY: StringName = &"old_woodland_key"
+
 ## The coins in the purse. Never negative.
 var coins: int:
 	get:
@@ -24,6 +29,19 @@ var coins: int:
 var _coins: int = 0
 ## Keepsakes by id: things kept for good, not carried in the hands.
 var _keepsakes: Dictionary[StringName, bool] = {}
+var _wood_unlocked: bool = false
+
+
+## The lock stays open even after the player puts the key down.
+func unlock_wood(held: ItemInstance) -> bool:
+	if _wood_unlocked or held == null or held.item.id != WOODLAND_KEY:
+		return false
+	_wood_unlocked = true
+	return true
+
+
+func wood_unlocked() -> bool:
+	return _wood_unlocked
 
 
 ## Adds [param amount] coins ([param amount] must be positive).
@@ -68,11 +86,7 @@ func keepsakes() -> Array[StringName]:
 
 ## Empties the pockets (a new voyage).
 func reset() -> void:
-	var had: int = _coins
-	_coins = 0
-	_keepsakes.clear()
-	if had != 0:
-		coins_changed.emit(0, -had)
+	restore({})
 
 
 ## The pockets as plain data, for the save.
@@ -80,13 +94,18 @@ func to_dict() -> Dictionary:
 	var ids: Array[String] = []
 	for id: StringName in _keepsakes:
 		ids.append(String(id))
-	return {"coins": _coins, "keepsakes": ids}
+	return {"coins": _coins, "keepsakes": ids, "wood_unlocked": _wood_unlocked}
 
 
 ## Puts back what [method to_dict] saved. A save without pockets (from before
 ## coins) leaves them empty.
 func restore(data: Dictionary) -> void:
-	reset()
+	var had: int = _coins
+	_coins = 0
+	_keepsakes.clear()
+	_wood_unlocked = false
+	if had != 0:
+		coins_changed.emit(0, -had)
 	var stored: int = data.get("coins", 0)
 	var saved: int = maxi(0, stored)
 	if saved > 0:
@@ -95,3 +114,5 @@ func restore(data: Dictionary) -> void:
 	var ids: Array = data.get("keepsakes", [])
 	for id: Variant in ids:
 		keep(StringName(str(id)))
+	_wood_unlocked = data.get("wood_unlocked", false) == true
+	restored.emit()

@@ -564,6 +564,23 @@ If one is missing, say so on the PR.
 
 ## Landscape
 
+**Watch the Starback.** Open `scenes/prototype/intro/home_waters.tscn` and
+expand **Starback**. Each marker is the centre of a crossing. Move it over deep
+water, with a clear stretch on both sides. Rotate it around Y to change course.
+The whale swims towards the marker's blue +Z arrow. Keep its height just below
+sea level. Hide a marker to exclude it from automatic sightings.
+
+On **Starback**, **First Delay** counts seconds of free exploration before the
+first opportunity. **Interval** is the minimum wait after a passage, with up to
+half as much extra at random. **Distance** is the maximum range in metres from
+the player to a crossing. The centre must be in view with a clear sightline.
+
+1. Choose a marker in **Preview Route**. Start a game and reach free exploration.
+2. Face the route. For **Jetty**, stand near the end of the pier facing the sea.
+3. In Godot's Scene dock click **Remote**, find **Starback** under **HomeWaters**
+   and tick **Preview Now** once. Return to the game. Watch for the breath, roll,
+   tail and fading wake. The checkbox resets itself. You retain control throughout.
+
 Scene: `scenes/props/home/home_island.tscn`.
 
 **Put a building on the local map (#563)**
@@ -992,6 +1009,11 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - [Cast](workspace/guide/cast.md) (World, fourth page): look at your characters, compare candidates with the artwork, watch them move, leave notes and approve.
 
 ## Known limits (4 December 2026)
+
+- **Starback** requires the private art pack. Preview bypasses range and the wait,
+  but works only while freely exploring and outside an existing sighting. It does
+  not turn the camera. Moving a marker does not check the whole path for rocks.
+
 
 - **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own `voyage.save`, as a build does. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to `voyage.save.preview`, a copy made just then. Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration.

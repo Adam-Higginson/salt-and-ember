@@ -35,6 +35,13 @@ lantern: Now we're ready for anything. Adventure, and supplies!
 narrator: You got *20 gold coins*!
 narrator: A little more to put towards your voyage with Clem.
 
+~ old_woodland_key
+@open
+@hold_up
+set has_old_woodland_key
+narrator: You got the *Old Woodland Key*!
+narrator: A little brass leaf, worn smooth. It fits the gate beyond the beans.
+
 ~ voyage_journal
 @open
 @hold_up

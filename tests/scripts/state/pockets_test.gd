@@ -6,6 +6,20 @@ var _pockets: Pockets
 var _changes: Array[Array] = []
 
 
+func test_the_lock_remembers_use_across_saves_without_keeping_the_item() -> void:
+	var key: ItemInstance = ItemInstance.new(preload("res://data/items/old_woodland_key.tres"))
+	assert_bool(_pockets.unlock_wood(null)).is_false()
+	assert_bool(_pockets.unlock_wood(ItemInstance.new(preload("res://data/items/crab.tres")))).is_false()
+	assert_bool(_pockets.unlock_wood(key)).is_true()
+	assert_bool(_pockets.unlock_wood(key)).is_false()
+	var saved: Dictionary = _pockets.to_dict()
+	_pockets.reset()
+	assert_bool(_pockets.wood_unlocked()).is_false()
+	_pockets.restore(saved)
+	assert_bool(_pockets.wood_unlocked()).is_true()
+	assert_bool(_pockets.has(Pockets.WOODLAND_KEY)).is_false()
+
+
 func before_test() -> void:
 	_pockets = Pockets.new()
 	_changes = []
