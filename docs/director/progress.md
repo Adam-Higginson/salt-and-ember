@@ -69,6 +69,9 @@ wordless.
 
 Newest first. One line each.
 
+- **20 December 2026** — Scene 3: Astra's bounded loop on the shrine wood (concepts, four
+  rounds) ended; Adam kept round 4 (decisions.md). The canopy shade (#655) and understory
+  planter (#656) merged first.
 - **18 December 2026** — Temporal review added: record a beat, sample it onto one labelled
   sheet, densify only where it matters. Proved on the bench `rise`, where Astra revised its
   reading under a leading question and the revision did not survive a look at the frames.

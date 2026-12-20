@@ -949,6 +949,8 @@ sources = [NodePath("../Island/VillageDressing/Flowers/DaisyWest"), NodePath("..
 
 [node name="WindStreaks" type="Node3D" parent="." unique_id=352418752 groups=["props"]]
 script = ExtResource("90_wind_streaks")
+opacity = 0.45
+sheltered_share = 0.0
 
 [node name="SmallLife" parent="." unique_id=71140485 node_paths=PackedStringArray("boat", "jetty", "buoy", "cottages", "lamps", "washing_cottage") instance=ExtResource("91_small_life")]
 boat = NodePath("../Rowboat")

@@ -9,11 +9,18 @@
 [ext_resource type="Script" path="res://scripts/sightline/sight_viewpoint.gd" id="7_qn2jq"]
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/warm_haze.tscn" id="8_rwjon"]
 [ext_resource type="PackedScene" path="res://scenes/atmosphere/fireflies.tscn" id="9_tf3jm"]
-
-[ext_resource type="Script" uid="uid://i4p51rluvvlt" path="res://scripts/terrain/grass_path.gd" id="647_grass_path"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/islands/props/bush.tscn" id="15_b34ca"]
+[ext_resource type="Script" path="res://scripts/terrain/island_piece.gd" id="16_288i0"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="17_vfm03"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/islands/props/fern.tscn" id="18_bv8oc"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/islands/props/leaf_plant.tscn" id="19_43cpt"]
+[ext_resource type="Script" path="res://scripts/terrain/grass_path.gd" id="647_grass_path"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="651_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_4.tscn" id="651_pebble"]
 [ext_resource type="PackedScene" path="res://scenes/audio/shrine_wood_sound.tscn" id="653_sound"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i4tv5"]
+albedo_color = Color(0.33, 0.34, 0.36, 1)
 
 [sub_resource type="Curve3D" id="Curve3D_w1xwa"]
 _data = {
@@ -138,7 +145,7 @@ placements = Array[Dictionary]([{
 "yaw": -219.0
 }, {
 "pos": Vector3(-41.1, 0, 94.3),
-"scale": 0.41000000000000003,
+"scale": 0.41,
 "tree": "common_tree_1",
 "yaw": -356.0
 }, {
@@ -166,11 +173,6 @@ placements = Array[Dictionary]([{
 "scale": 0.32,
 "tree": "common_tree_1",
 "yaw": -9.0
-}, {
-"pos": Vector3(-20.1, 0, 90.3),
-"scale": 0.31,
-"tree": "common_tree_5",
-"yaw": -232.0
 }, {
 "pos": Vector3(-13.2, 0, 78.2),
 "scale": 0.6,
@@ -353,7 +355,7 @@ placements = Array[Dictionary]([{
 "yaw": -127.0
 }, {
 "pos": Vector3(-31.7, 0, 107.1),
-"scale": 0.41000000000000003,
+"scale": 0.41,
 "tree": "common_tree_1",
 "yaw": -264.0
 }, {
@@ -381,6 +383,56 @@ placements = Array[Dictionary]([{
 "scale": 0.34,
 "tree": "common_tree_1",
 "yaw": -229.0
+}, {
+"pos": Vector3(-31.5, 0, 63),
+"scale": 0.32,
+"tree": "common_tree_1",
+"yaw": 40.0
+}, {
+"pos": Vector3(-33, 0, 65.5),
+"scale": 0.36,
+"tree": "common_tree_1",
+"yaw": 140.0
+}, {
+"pos": Vector3(-30.5, 0, 67.5),
+"scale": 0.3,
+"tree": "common_tree_3",
+"yaw": 220.0
+}, {
+"pos": Vector3(-30.5, 0, 61.2),
+"scale": 0.14,
+"tree": "common_tree_5",
+"yaw": 10.0
+}, {
+"pos": Vector3(-32, 0, 62),
+"scale": 0.12,
+"tree": "common_tree_5",
+"yaw": 200.0
+}, {
+"pos": Vector3(-25, 0, 67.7),
+"scale": 1.1,
+"tree": "twisted_tree_3",
+"yaw": 120.0
+}, {
+"pos": Vector3(-29.6, 0, 77),
+"scale": 0.13,
+"tree": "common_tree_5",
+"yaw": 90.0
+}, {
+"pos": Vector3(-30.3, 0, 78.2),
+"scale": 0.15,
+"tree": "common_tree_5",
+"yaw": 270.0
+}, {
+"pos": Vector3(-21.3, 0, 93.3),
+"scale": 1.35,
+"tree": "twisted_tree_4",
+"yaw": 40.0
+}, {
+"pos": Vector3(-23.9, 0, 97.8),
+"scale": 0.12,
+"tree": "common_tree_5",
+"yaw": 30.0
 }])
 draw_distance = 90.0
 
@@ -455,6 +507,7 @@ transform = Transform3D(0.3614591, 0, 0.3876174, 0, 0.53, 0, -0.3876174, 0, 0.36
 [node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
 editor_description = "A stand-in for the shrine, where the lantern spirit sleeps until Scene 10."
 transform = Transform3D(0.3933231, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, 0.3933231, -22, 23.539999, 97)
+surface = SubResource("StandardMaterial3D_i4tv5")
 
 [node name="ShrineTarget" type="Node3D" parent="." unique_id=1597679254]
 editor_description = "What the sightline check looks for: the shrine stone (docs/sightline.md)."
@@ -536,6 +589,10 @@ editor_description = "Grass pressed by the twins' feet along WayToTheShrine's ma
 script = ExtResource("647_grass_path")
 points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 96, -24, 0, 97)
 width = 0.9
+edge_fade = 0.6
+height_factor = 0.25
+density_factor = 0.5
+pale = 1.0
 
 [node name="ShrinePocket" type="Node3D" parent="." unique_id=1651000001]
 editor_description = "The quiet pocket round the sleeping stone (Astra's change 04): the grass grows shorter around it, daisies gather on one side, two low stones on the other."
@@ -543,10 +600,9 @@ editor_description = "The quiet pocket round the sleeping stone (Astra's change 
 [node name="ShorterGrass" type="Node3D" parent="ShrinePocket" unique_id=1651000002]
 editor_description = "A ring of shorter, sparser grass round the stone. Not a path: nothing has worn it, it just grows less here."
 script = ExtResource("647_grass_path")
-points = PackedVector3Array(-19.6, 0, 97.0, -20.06, 0, 98.41, -21.26, 0, 99.28, -22.74, 0, 99.28, -23.94, 0, 98.41, -24.4, 0, 97.0, -23.94, 0, 95.59, -22.74, 0, 94.72, -21.26, 0, 94.72, -20.06, 0, 95.59, -19.6, 0, 97.0)
+points = PackedVector3Array(-19.6, 0, 97, -20.06, 0, 98.41, -21.26, 0, 99.28, -22.74, 0, 99.28, -23.94, 0, 98.41, -24.4, 0, 97, -23.94, 0, 95.59, -22.74, 0, 94.72, -21.26, 0, 94.72, -20.06, 0, 95.59, -19.6, 0, 97)
 width = 2.8
 edge_fade = 0.9
-height_factor = 0.48
 density_factor = 0.85
 tuft_chance = 0.0
 flowers = Vector2(1.6, 1.2)
@@ -591,23 +647,23 @@ extents = Vector3(6.5, 8, 6.5)
 transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -23.5, 26.65, 77)
 cast_shadow = 0
 extents = Vector3(3.5, 2.5, 3.25)
-color = Color(0.5137255, 0.6627451, 0.67058825, 1)
-density = 0.014
+color = Color(0.5, 0.72, 0.72, 1)
+density = 0.025
 edge_falloff = 1.45
 height_falloff = 0.32
-luminosity = 1.02
-max_opacity = 0.2
+luminosity = 1.15
+max_opacity = 0.28
 
 [node name="FirstBend" parent="Air" unique_id=2079276615 instance=ExtResource("8_rwjon")]
 transform = Transform3D(0.9781476, 0, -0.2079117, 0, 1, 0, 0.2079117, 0, 0.9781476, -23.6, 26.599998, 81.4)
 cast_shadow = 0
 extents = Vector3(4.5, 3.25, 4)
-color = Color(0.44313726, 0.62352943, 0.64705884, 1)
-density = 0.027
+color = Color(0.45, 0.75, 0.74, 1)
+density = 0.036
 edge_falloff = 1.75
 height_falloff = 0.32
-luminosity = 1.07
-max_opacity = 0.28
+luminosity = 1.3
+max_opacity = 0.4
 
 [node name="Clearing" parent="Air" unique_id=2110057811 instance=ExtResource("8_rwjon")]
 transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -27, 25.73, 96.799995)
@@ -646,12 +702,12 @@ max_opacity = 0.44
 transform = Transform3D(0.9848078, 0, 0.17364797, 0, 1, 0, -0.17364797, 0, 0.9848078, -23.9, 27.99, 90.4)
 cast_shadow = 0
 extents = Vector3(5, 4.25, 3.5)
-color = Color(0.25490198, 0.54509807, 0.5647059, 1)
-density = 0.073
+color = Color(0.5, 0.8, 0.78, 1)
+density = 0.09
 edge_falloff = 1.9
 height_falloff = 0.23
-luminosity = 1.23
-max_opacity = 0.5
+luminosity = 1.45
+max_opacity = 0.6
 
 [node name="InnerEast" parent="Air" unique_id=1520410412 instance=ExtResource("8_rwjon")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.9, 28.369999, 97.799995)
@@ -701,12 +757,12 @@ max_opacity = 0.53
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.699999, 27.279999, 98.6)
 cast_shadow = 0
 extents = Vector3(3.5, 3.3999999, 4.4)
-color = Color(0.59607846, 0.8352941, 0.78431374, 1)
-density = 0.105
+color = Color(0.5, 0.85, 0.8, 1)
+density = 0.11
 edge_falloff = 1.85
 height_falloff = 0.25
-luminosity = 1.36
-max_opacity = 0.62
+luminosity = 1.55
+max_opacity = 0.7
 
 [node name="@MultiMeshInstance3D@1369" parent="Air" unique_id=648569989 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -715,15 +771,15 @@ cast_shadow = 0
 count = 6
 area = Vector2(3.3, 3.3)
 height_band = Vector2(0.45, 1.3)
-color = Color(0.92156863, 0.972549, 0.6431373, 1)
-glow_size = 0.42
-wander = 0.55
-seed_value = 643
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.55
+seed_value = 643
 
 [node name="@MultiMeshInstance3D@1370" parent="Air" unique_id=360949843 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -732,15 +788,15 @@ cast_shadow = 0
 count = 12
 area = Vector2(3.7, 3.7)
 height_band = Vector2(0.5, 1.6)
-color = Color(0.9098039, 0.9764706, 0.6117647, 1)
-glow_size = 0.47
-wander = 0.55
-seed_value = 644
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.55
+seed_value = 644
 
 [node name="FireflyBendNear" parent="Air" unique_id=2137303508 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -749,15 +805,15 @@ cast_shadow = 0
 count = 24
 area = Vector2(3.6, 3.6)
 height_band = Vector2(0.5, 1.85)
-color = Color(0.9098039, 0.98039216, 0.5686275, 1)
-glow_size = 0.56
-wander = 0.48
-seed_value = 645
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.48
+seed_value = 645
 
 [node name="FireflyBendFar" parent="Air" unique_id=1903758434 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -766,15 +822,15 @@ cast_shadow = 0
 count = 18
 area = Vector2(3.5, 3.5)
 height_band = Vector2(0.7, 2.45)
-color = Color(0.88235295, 0.9764706, 0.60784316, 1)
-glow_size = 0.60
-wander = 0.5
-seed_value = 646
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.5
+seed_value = 646
 
 [node name="@MultiMeshInstance3D@1371" parent="Air" unique_id=130298453 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -783,15 +839,15 @@ cast_shadow = 0
 count = 18
 area = Vector2(4, 4)
 height_band = Vector2(0.45, 1.85)
-color = Color(0.9098039, 0.98039216, 0.6156863, 1)
-glow_size = 0.52
-wander = 0.55
-seed_value = 647
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.55
+seed_value = 647
 
 [node name="ClearingNorth" parent="Air" unique_id=1466032489 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -800,15 +856,15 @@ cast_shadow = 0
 count = 10
 area = Vector2(3.2, 3.2)
 height_band = Vector2(0.5, 1.55)
-color = Color(0.9019608, 0.9647059, 0.6509804, 1)
-glow_size = 0.45
-wander = 0.45
-seed_value = 648
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.45
+seed_value = 648
 
 [node name="ClearingSouth" parent="Air" unique_id=789797836 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -817,15 +873,15 @@ cast_shadow = 0
 count = 18
 area = Vector2(4.1, 4.1)
 height_band = Vector2(0.45, 1.8)
-color = Color(0.9098039, 0.9764706, 0.6313726, 1)
-glow_size = 0.51
-wander = 0.55
-seed_value = 649
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.55
+seed_value = 649
 
 [node name="ClearingFar" parent="Air" unique_id=1399137629 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -834,15 +890,15 @@ cast_shadow = 0
 count = 15
 area = Vector2(3.6, 3.6)
 height_band = Vector2(0.65, 2.35)
-color = Color(0.8666667, 0.972549, 0.6627451, 1)
-glow_size = 0.55
-wander = 0.45
-seed_value = 650
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
-halo_sharpness = 0.45
+halo_sharpness = 0.75
+color = Color(0.88, 0.96, 0.42, 1)
+glow_size = 0.3
+wander = 0.45
+seed_value = 650
 
 [node name="StoneLights" parent="Air" unique_id=444338087 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -851,15 +907,55 @@ cast_shadow = 0
 count = 12
 area = Vector2(2.7, 2.7)
 height_band = Vector2(0.3, 1.15)
-color = Color(1, 0.9411765, 0.63529414, 1)
-glow_size = 0.40
-wander = 0.32
-seed_value = 651
 group_size = Vector2i(3, 7)
 group_radius = 1.0
 blink_cycle = Vector2(2, 5)
 rising = 0.06
 halo_sharpness = 0.45
+color = Color(1, 0.9411765, 0.63529414, 1)
+glow_size = 0.4
+wander = 0.32
+seed_value = 651
+
+[node name="ThresholdGlow" parent="Air" unique_id=1940357135 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.6, 28.4135, 70.6)
+extents = Vector3(2.2, 2.2, 2.4)
+color = Color(0.5, 0.8, 0.77, 1)
+density = 0.065
+luminosity = 1.7
+max_opacity = 0.5
+
+[node name="LastBendPocket" parent="Air" unique_id=585193785 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 24.4806, 88.3)
+extents = Vector3(4, 2.2, 3)
+color = Color(0.55, 0.85, 0.8, 1)
+density = 0.07
+luminosity = 1.5
+max_opacity = 0.5
+
+[node name="StoneNorth" parent="Air" unique_id=1457554783 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 25.7595, 94)
+extents = Vector3(2, 2, 2)
+color = Color(0.5, 0.86, 0.8, 1)
+density = 0.08
+luminosity = 1.5
+max_opacity = 0.5
+
+[node name="StoneSouth" parent="Air" unique_id=1710287500 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 24.9586, 100.5)
+extents = Vector3(2, 2, 2)
+color = Color(0.5, 0.86, 0.8, 1)
+density = 0.08
+luminosity = 1.5
+max_opacity = 0.5
+
+[node name="ThresholdWindow" parent="Air" unique_id=1680493589 instance=ExtResource("8_rwjon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.4, 28.6582, 71.2)
+extents = Vector3(2, 2.2, 2)
+color = Color(0.5, 0.84, 0.8, 1)
+density = 0.08
+luminosity = 1.8
+max_opacity = 0.55
 
 [node name="Lights" type="Node3D" parent="." unique_id=1290173046]
 
@@ -913,5 +1009,205 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.5, 25.039999, 76.2)
 light_color = Color(1, 0.8156863, 0.58431375, 1)
 light_energy = 0.45
 omni_range = 4.5
+
+[node name="Undergrowth" type="Node3D" parent="." unique_id=767993947]
+
+[node name="Threshold" type="Node3D" parent="Undergrowth" unique_id=2110589955]
+
+[node name="Bush1" parent="Undergrowth/Threshold" unique_id=1028350509 instance=ExtResource("15_b34ca")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, -32.188, 24.9418, 61.596)
+
+[node name="OliveBush1" type="Node3D" parent="Undergrowth/Threshold" unique_id=1037455877]
+transform = Transform3D(0.6302524, 0, -1.1370056, 0, 1.3, 0, 1.1370056, 0, 0.6302524, -30.609, 25.2596, 61.599)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="Bush2" parent="Undergrowth/Threshold" unique_id=1786219438 instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.09417125, 0, -1.3467115, 0, 1.35, 0, 1.3467115, 0, -0.09417125, -29.942, 25.3291, 62.914)
+
+[node name="OliveBush2" type="Node3D" parent="Undergrowth/Threshold" unique_id=1835994662]
+transform = Transform3D(-1.2482868, 0, 0.06541998, 0, 1.25, 0, -0.06541998, 0, -1.2482868, -28.534, 25.6189, 63.163)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="OliveBush3" type="Node3D" parent="Undergrowth/Threshold" unique_id=1639046504]
+transform = Transform3D(-1.1388083, 0, 0.16004907, 0, 1.15, 0, -0.16004907, 0, -1.1388083, -28.081, 25.7194, 64.086)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="OliveBush4" type="Node3D" parent="Undergrowth/Threshold" unique_id=978286394]
+transform = Transform3D(0.6596128, 0, 0.9420249, 0, 1.15, 0, -0.9420249, 0, 0.6596128, -23.104, 27.0487, 67.424)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="Bush3" parent="Undergrowth/Threshold" unique_id=1103107367 instance=ExtResource("15_b34ca")]
+transform = Transform3D(0.25988933, 0, 1.2226845, 0, 1.25, 0, -1.2226845, 0, 0.25988933, -22.024, 27.2381, 67.445)
+
+[node name="OliveBush5" type="Node3D" parent="Undergrowth/Threshold" unique_id=1169931044]
+transform = Transform3D(0.5079508, 0, -1.1966561, 0, 1.3, 0, 1.1966561, 0, 0.5079508, -21.471, 27.3907, 68.924)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="Bush4" parent="Undergrowth/Threshold" unique_id=1473108980 instance=ExtResource("15_b34ca")]
+transform = Transform3D(1.2977033, 0, -0.3721105, 0, 1.35, 0, 0.3721105, 0, 1.2977033, -20.006, 26.986, 69.091)
+
+[node name="OliveBush6" type="Node3D" parent="Undergrowth/Threshold" unique_id=293919916]
+transform = Transform3D(-1.2346103, 0, 0.19554318, 0, 1.25, 0, -0.19554318, 0, -1.2346103, -19.282, 27.3063, 70.324)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.9651408)
+
+[node name="Stream" type="Node3D" parent="Undergrowth" unique_id=472952615]
+
+[node name="RootHollow1" type="Node3D" parent="Undergrowth/Stream" unique_id=1028926298]
+transform = Transform3D(1.3856406, 0, -0.8, 0, 1.6, 0, 0.8, 0, 1.3856406, -18.3, 25.6468, 58)
+script = ExtResource("17_vfm03")
+path = "res://assets/third_party/tripo/root_hollow/root_hollow.fbx"
+
+[node name="WildFern1" type="Node3D" parent="Undergrowth/Stream" unique_id=604915385]
+transform = Transform3D(0.35, 0, 0, 0, 0.35, 0, 0, 0, 0.35, -17.4, 25.776, 58.3)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="WildFern2" type="Node3D" parent="Undergrowth/Stream" unique_id=1600228808]
+transform = Transform3D(0.06077688, 0, -0.3446827, 0, 0.35, 0, 0.3446827, 0, 0.06077688, -19, 25.7865, 58.6)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="WildFern3" type="Node3D" parent="Undergrowth/Stream" unique_id=308424690]
+transform = Transform3D(-0.3288924, 0, -0.11970707, 0, 0.35, 0, 0.11970707, 0, -0.3288924, -18.1, 25.7468, 57.1)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="WildFern4" type="Node3D" parent="Undergrowth/Stream" unique_id=1012560373]
+transform = Transform3D(-0.17499997, 0, 0.3031089, 0, 0.35, 0, -0.3031089, 0, -0.17499997, -18.8, 25.8475, 57.4)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="Clearing" type="Node3D" parent="Undergrowth" unique_id=1109694865]
+
+[node name="DeadTree1" type="Node3D" parent="Undergrowth/Clearing" unique_id=2100142965]
+transform = Transform3D(0.4346666, 0, -0.11646856, 0, 0.45, 0, 0.11646856, 0, 0.4346666, -30, 22.9755, 92)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/DeadTree_2.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-2.3323438, -0.3355546, -2.522876, 6.729618, 11.488232, 6.378536)
+
+[node name="Fern1" parent="Undergrowth/Clearing" unique_id=1713046851 instance=ExtResource("18_bv8oc")]
+transform = Transform3D(0.3939231, 0, -0.069459274, 0, 0.4, 0, 0.069459274, 0, 0.3939231, -24.6, 23.1658, 99.4)
+
+[node name="Fern2" parent="Undergrowth/Clearing" unique_id=993404631 instance=ExtResource("18_bv8oc")]
+transform = Transform3D(-0.19000003, 0, -0.32908964, 0, 0.38, 0, 0.32908964, 0, -0.19000003, -24, 23.587, 94)
+
+[node name="WildFern1" type="Node3D" parent="Undergrowth/Clearing" unique_id=795084948]
+transform = Transform3D(-0.37587705, 0, 0.13680807, 0, 0.4, 0, -0.13680807, 0, -0.37587705, -25.2, 23.5028, 93.6)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="RootHollow1" type="Node3D" parent="Undergrowth/Clearing" unique_id=566391318]
+transform = Transform3D(-1.0336618, 0, -0.37622225, 0, 1.1, 0, 0.37622225, 0, -1.0336618, -24.6, 22.7871, 100.4)
+script = ExtResource("17_vfm03")
+path = "res://assets/third_party/tripo/root_hollow/root_hollow.fbx"
+
+[node name="WildFern2" type="Node3D" parent="Undergrowth/Clearing" unique_id=185944702]
+transform = Transform3D(0.19999999, 0, -0.34641019, 0, 0.4, 0, 0.34641019, 0, 0.19999999, -24.3, 23.5168, 94.8)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="FirstBend" type="Node3D" parent="Undergrowth" unique_id=1744243994]
+
+[node name="FallenLog1" type="Node3D" parent="Undergrowth/FirstBend" unique_id=512288591]
+transform = Transform3D(1.3117369e-08, 0, -3.2, 0, 1, 0, 1.1, 0, 3.815962e-08, -22.2, 24.1193, 77.4)
+script = ExtResource("17_vfm03")
+path = "res://assets/third_party/tripo/fallen_log/fallen_log.fbx"
+
+[node name="Fern1" parent="Undergrowth/FirstBend" unique_id=770197501 instance=ExtResource("18_bv8oc")]
+transform = Transform3D(0.36373064, 0, -0.21, 0, 0.42, 0, 0.21, 0, 0.36373064, -22, 24.0591, 78.9)
+
+[node name="WildFern1" type="Node3D" parent="Undergrowth/FirstBend" unique_id=787612498]
+transform = Transform3D(-0.34471998, 0, -0.28925443, 0, 0.45, 0, 0.28925443, 0, -0.34471998, -23, 23.8993, 78.7)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
+stand_in = "standin_shrub"
+model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
+
+[node name="Fern2" parent="Undergrowth/FirstBend" unique_id=1814365648 instance=ExtResource("18_bv8oc")]
+transform = Transform3D(-0.13680802, 0, 0.37587708, 0, 0.4, 0, -0.37587708, 0, -0.13680802, -20.6, 24.3539, 78.9)
+
+[node name="LeafPlant1" parent="Undergrowth/FirstBend" unique_id=1280631116 instance=ExtResource("19_43cpt")]
+transform = Transform3D(0.55, 0, 0, 0, 0.55, 0, 0, 0, 0.55, -21.2, 23.935, 80.6)
+
+[node name="Light" type="Node3D" parent="." unique_id=110275515]
+
+[node name="StoneLight" type="OmniLight3D" parent="Light" unique_id=1857370010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 27.7692, 93.35)
+light_color = Color(0.47, 0.61, 0.72, 1)
+light_energy = 1.3
+omni_range = 6.25
+
+[node name="BarkLight" type="OmniLight3D" parent="Light" unique_id=1697111491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.4, 26.3169, 76.25)
+light_color = Color(1, 0.71, 0.41, 1)
+light_energy = 1.5
+omni_range = 3.0
+
+[node name="BendSun" type="OmniLight3D" parent="Light" unique_id=1849425932]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 24.0688, 79.6)
+light_color = Color(1, 0.71, 0.41, 1)
+light_energy = 0.7
+omni_range = 3.5
+
+[node name="LogMoss" type="Node3D" parent="." unique_id=243566402]
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-24.2, 0, 77.4, -21, 0, 77.4)
+width = 3.2
+edge_fade = 1.0
+height_factor = 0.22
+density_factor = 0.45
+tuft_chance = 0.0
+flowers = Vector2(0.1, 0.5)
+pale = 0.0
+
+[node name="PathToStone" type="Node3D" parent="." unique_id=885264378]
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-27.5, 0, 95.2, -25, 0, 95.3, -23.3, 0, 95.5)
+width = 0.9
+edge_fade = 0.6
+height_factor = 0.25
+density_factor = 0.5
+pale = 1.0
+
+[node name="StoneFooting" type="Node3D" parent="." unique_id=415276181]
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-23.34, 0, 94.69, -23.9, 0, 96.4, -24.46, 0, 98.11)
+width = 1.6
+edge_fade = 0.6
+height_factor = 0.5
+density_factor = 0.8
+flowers = Vector2(0, 0)
+pale = 0.0
 
 [editable path="Sound"]

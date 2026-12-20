@@ -45,6 +45,14 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 @export var far_range: float = 0.0
 ## Whether it casts a shadow.
 @export var casts_shadow: bool = true
+## Drawn over every mesh instead of the island's look, when set: for a
+## stand-in that needs a look of its own, like the shrine's placeholder stone,
+## which the island's leaf look leaves nearly black in the wood's shade.
+@export var surface: Material = null:
+	set(value):
+		surface = value
+		if is_node_ready():
+			build()
 
 @export_group("Rock")
 ## For a cliff piece or boulder: how far above this node's origin the ground
@@ -102,6 +110,7 @@ func build() -> void:
 		var drawn: MeshInstance3D = MeshInstance3D.new()
 		drawn.mesh = mesh
 		drawn.transform = fitted
+		drawn.material_override = surface
 		drawn.visibility_range_end = far_range
 		if far_range > 0.0:
 			drawn.visibility_range_end_margin = far_range * 0.13
