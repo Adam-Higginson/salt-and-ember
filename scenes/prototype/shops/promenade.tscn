@@ -1,11 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_net.tscn" id="Bag"]
+
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="Flowers"]
-[ext_resource type="Material" path="res://assets/placeholder/households/pigment.tres" id="Pigment"]
+[ext_resource type="Script" path="res://scripts/terrain/quay_paving.gd" id="Setts"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/fish_front.tscn" id="Fish"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="Bread"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="Lamp"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/menders_net.tscn" id="Net"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/fishing_net.tscn" id="Net"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/cottage.tscn" id="House"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="Barrel"]
 [ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="Shop"]
@@ -13,14 +15,15 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/herb_pot.tscn" id="Pot"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="Crate"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="Bottle"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="Wood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="Wood"]
 [ext_resource type="Script" path="res://scripts/terrain/quay_wall.gd" id="QuayWall"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_albedo.webp" id="Flooralbedo"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_normal.webp" id="Floornormal"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_albedo.webp" id="Flooralbedo"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_normal.webp" id="Floornormal"]
 
 [ext_resource type="Script" path="res://scripts/sea/keep_clear.gd" id="Sea"]
 
 [sub_resource type="StandardMaterial3D" id="Floor"]
+albedo_color = Color(0.44, 0.47, 0.28, 1)
 albedo_texture = ExtResource("Flooralbedo")
 normal_enabled = true
 normal_scale = 1.65
@@ -29,6 +32,9 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 uv1_scale = Vector3(0.39, 0.39, 0.39)
 roughness = 0.92
+
+[sub_resource type="BoxShape3D" id="Rack"]
+size = Vector3(2.55, 1.68, 0.36)
 
 [sub_resource type="BoxMesh" id="Block"]
 
@@ -77,7 +83,11 @@ size = Vector3(1.04, 0.7, 0.62)
 [node name="Promenade" type="Node3D"]
 position = Vector3(0, 1.62, 0)
 
+[node name="Paving" type="Node3D" parent="."]
+script = ExtResource("Setts")
+
 [node name="Quay" type="CSGPolygon3D" parent="."]
+position = Vector3(0, -0.034, 0)
 rotation = Vector3(-1.5707963, 0, 0)
 depth = 3.5
 polygon = PackedVector2Array(34.4, -13.55, 31, -8.6, 27, -6.6, 23, -6, 19, -6.6, 15, -8.8, 13.6, -10.6, 13.6, -14.6, 18, -15.6, 24, -17, 31.5, -17.5, 34.9, -16.6)
@@ -211,9 +221,43 @@ position = Vector3(23.51, 0, 11.79)
 rotation = Vector3(0, 2.86, 0)
 scale = Vector3(1.32, 1.32, 1.32)
 
-[node name="Mending" parent="." instance=ExtResource("Net")]
+[node name="Mending" parent="." type="StaticBody3D"]
 position = Vector3(15.8, 1.02, 13.25)
 rotation = Vector3(0, 3.56047, 0)
+
+[node name="Frame" parent="Mending" type="CollisionShape3D"]
+position = Vector3(0, -0.18, 0)
+shape = SubResource("Rack")
+
+[node name="Left" parent="Mending" type="MeshInstance3D"]
+position = Vector3(-1.18, -0.05, 0)
+rotation = Vector3(0, 0, 0.045)
+scale = Vector3(0.14, 2.02, 0.16)
+material_override = ExtResource("Wood")
+mesh = SubResource("Block")
+
+[node name="Right" parent="Mending" type="MeshInstance3D"]
+position = Vector3(1.18, -0.09, 0)
+rotation = Vector3(0, 0, -0.03)
+scale = Vector3(0.16, 1.94, 0.15)
+material_override = ExtResource("Wood")
+mesh = SubResource("Block")
+
+[node name="Crossbar" parent="Mending" type="MeshInstance3D"]
+position = Vector3(0, 0.62, 0.13)
+rotation = Vector3(0, 0, -0.025)
+scale = Vector3(2.96, 0.13, 0.12)
+material_override = ExtResource("Wood")
+mesh = SubResource("Block")
+
+[node name="Drying" parent="Mending" instance=ExtResource("Net")]
+position = Vector3(-0.26, 0.626, 0.19)
+rotation = Vector3(0, 0, -0.025)
+scale = Vector3(1.82, 1.44, 1.1)
+
+[node name="Catch" parent="Mending" instance=ExtResource("Bag")]
+position = Vector3(0.95, 0.59, 0.19)
+scale = Vector3(1.37, 1.48, 1.37)
 
 [node name="Lamp1" parent="." instance=ExtResource("Lamp")]
 position = Vector3(28.7, 0, 7.95)
@@ -288,8 +332,3 @@ material_override = ExtResource("Wood")
 position = Vector3(25, 0, 15)
 script = ExtResource("Sea")
 radius = 11.8
-
-[node name="menders_net" parent="Mending" index="0"]
-material_override = ExtResource("Pigment")
-
-[editable path="Mending"]

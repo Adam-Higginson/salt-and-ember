@@ -21,6 +21,8 @@ uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
 // Moss in the gaps and on the north sides.
 uniform vec3 moss_color : source_color = vec3(0.36, 0.4, 0.22);
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.35;
+uniform bool sea_spray = false;
+uniform bool quay_paving = false;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -29,6 +31,10 @@ varying vec3 stone_tint;
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (quay_paving || sea_spray) {
+		// The flattened stones are scaled independently on all three axes.
+		world_normal = normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);
+	}
 	stone_tint = INSTANCE_CUSTOM.rgb;
 }
 
@@ -38,6 +44,9 @@ vec3 blend_weights(vec3 n) {
 }
 
 void fragment() {
+	if (quay_paving || sea_spray) {
+		NORMAL = normalize(mat3(VIEW_MATRIX) * world_normal);
+	}
 	vec3 w = blend_weights(world_normal);
 	vec2 uv_x = world_pos.zy / tile;
 	vec2 uv_y = world_pos.xz / tile;
@@ -57,6 +66,19 @@ void fragment() {
 	}
 	float moss = smoothstep(0.75, 0.4, depth) * moss_amount * smoothstep(0.35, 0.6, tone * 0.5);
 	base = mix(base, moss_color, moss);
+	if (sea_spray) {
+		// Rain leaves pale runs under the coping. Salt and yellow lichen
+		// collect in patches, with a darker band where waves reach.
+		vec2 shore = vec2(world_pos.x + world_pos.z, world_pos.y);
+		float drip = texture(rock_albedo, shore * vec2(1.8, 0.21)).g;
+		float grain = texture(rock_albedo, world_pos.xz * 0.53 + shore * 0.35).r;
+		float crust = smoothstep(0.39, 0.58, grain + tone * 0.22);
+		float streak = smoothstep(0.24, 0.52, drip) * (1.0 - up);
+		base = mix(base, vec3(0.52, 0.48, 0.38), streak * 0.34);
+		base = mix(base, vec3(0.4, 0.32, 0.095), crust * (0.3 + 0.34 * up));
+		base *= mix(vec3(0.35, 0.51, 0.46), vec3(1.0),
+				smoothstep(0.05, 0.58, world_pos.y - grain * 0.55));
+	}
 	ALBEDO = base;
 	// Worn smooth on top, rough on the sides.
 	ROUGHNESS = mix(0.95, 0.7, up);
