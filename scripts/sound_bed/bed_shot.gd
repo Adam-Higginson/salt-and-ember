@@ -12,6 +12,8 @@ extends Node
 
 ## The quiet factor under which the bed's spot sounds hold their tongue.
 const SILENT_BELOW: float = 0.5
+## A sound a zone has ducked below this much of itself isn't played at all.
+const MIN_GAIN: float = 0.03
 
 ## The recordings to pick from.
 @export_file("*.ogg", "*.wav", "*.mp3") var recordings: Array[String] = []
@@ -53,6 +55,7 @@ var _wait: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _speaker: AudioStreamPlayer3D = null
 var _bed: SoundBed = null
+var _own_bus: bool = false
 
 
 func _ready() -> void:
@@ -63,6 +66,8 @@ func _ready() -> void:
 			_streams.append(load(path) as AudioStream)
 	_speaker = AudioStreamPlayer3D.new()
 	_speaker.bus = Ambience.BUS
+	# So the places' reverb areas (AmbienceZone) reach it.
+	_speaker.area_mask = 1
 	_speaker.volume_db = volume_db
 	_speaker.unit_size = maxf(audible_range * 0.25, 1.0)
 	_speaker.max_distance = audible_range * 1.5
@@ -105,6 +110,8 @@ func play_now(listener: Vector3) -> bool:
 			_rng.randf_range(-scatter, scatter),
 			lift,
 			_rng.randf_range(-scatter, scatter))
+	if is_inside_tree() and not _apply_zones():
+		return false
 	_speaker.stream = _streams[_rng.randi_range(0, _streams.size() - 1)]
 	_speaker.pitch_scale = 1.0 + _rng.randf_range(-pitch_spread, pitch_spread)
 	_speaker.play()
@@ -138,6 +145,23 @@ func is_audible() -> bool:
 ## [member max_gap] seconds.
 func next_gap() -> float:
 	return _rng.randf_range(min_gap, max_gap)
+
+
+# Applies what the zones leave this sound: its volume, and a bus of its own to
+# muffle it on. Returns false when it would be inaudible anyway.
+func _apply_zones() -> bool:
+	var names: PackedStringArray = layer_names()
+	var tree: SceneTree = get_tree()
+	var gain: float = AmbienceZone.gain_for(tree, names)
+	if gain < MIN_GAIN:
+		return false
+	_speaker.volume_db = volume_db + linear_to_db(gain)
+	var cutoff: float = AmbienceZone.cutoff_for(tree, names)
+	if cutoff < BedLayers.OPEN_HZ or _own_bus:
+		_own_bus = true
+		_speaker.bus = BedLayers.layer_bus(str(name))
+		BedLayers.set_layer_cutoff(str(name), cutoff)
+	return true
 
 
 # Where the ears are: the bed's, else the zone's, else the camera's.

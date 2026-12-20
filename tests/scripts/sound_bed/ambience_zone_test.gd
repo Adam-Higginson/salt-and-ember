@@ -155,3 +155,43 @@ func test_a_zone_routes_its_reverb_through_an_area_on_a_bus_of_its_own() -> void
 func test_a_zone_without_a_reverb_makes_no_area() -> void:
 	var zone: AmbienceZone = _zone()
 	assert_object(zone.reverb_area()).is_null()
+
+
+func test_a_zone_ducks_the_spot_sounds_it_names() -> void:
+	var zone: AmbienceZone = _zone()
+	zone.ducks = {"village": 0.0}
+	zone.snap(Vector3.ZERO)
+	var shot: BedShot = BedShot.new()
+	shot.name = "CottageLife"
+	shot.recordings = ["res://assets/third_party/audio/waves_shore.ogg"]
+	shot.around_listener = true
+	auto_free(shot)
+	add_child(shot)
+	if not shot.is_audible():
+		return
+	assert_bool(shot.play_now(Vector3.ZERO)).is_false()
+	zone.snap(Vector3(50.0, 0.0, 0.0))
+	assert_bool(shot.play_now(Vector3(50.0, 0.0, 0.0))).is_true()
+
+
+func test_a_spot_sound_hears_the_reverb_areas() -> void:
+	var shot: BedShot = BedShot.new()
+	shot.recordings = ["res://assets/third_party/audio/waves_shore.ogg"]
+	auto_free(shot)
+	add_child(shot)
+	var speaker: AudioStreamPlayer3D = shot.get_child(0) as AudioStreamPlayer3D
+	assert_int(speaker.area_mask).is_not_equal(0)
+
+
+func test_an_ellipse_zones_reverb_volume_follows_both_its_radii() -> void:
+	var zone: AmbienceZone = auto_free(AmbienceZone.new() as AmbienceZone)
+	zone.shape = AmbienceZone.Shape.ELLIPSE
+	zone.extents = Vector3(6.0, 4.0, 20.0)
+	zone.reverb = "wood"
+	add_child(zone)
+	var body: CollisionShape3D = zone.reverb_area().get_child(0) as CollisionShape3D
+	var prism: ConvexPolygonShape3D = body.shape as ConvexPolygonShape3D
+	var widest_x: float = 0.0
+	for point: Vector3 in prism.points:
+		widest_x = maxf(widest_x, absf(point.x))
+	assert_float(widest_x).is_less_equal(6.01)

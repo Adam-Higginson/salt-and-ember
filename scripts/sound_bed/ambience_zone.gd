@@ -21,6 +21,9 @@ const GROUP: StringName = &"ambience_zones"
 ## mute, so the bed stays alive underneath.
 const SILENCE_FLOOR: float = 0.04
 
+## How many sides the reverb volume of an ellipse zone has.
+const ELLIPSE_SIDES: int = 24
+
 enum Shape { BOX, ELLIPSE }
 
 ## The zone's shape on the ground. An ellipse is round in x and z.
@@ -186,10 +189,17 @@ func _make_reverb_area() -> void:
 	_area.reverb_bus_uniformity = 0.5
 	var body: CollisionShape3D = CollisionShape3D.new()
 	if shape == Shape.ELLIPSE:
-		var cylinder: CylinderShape3D = CylinderShape3D.new()
-		cylinder.radius = maxf(extents.x, extents.z)
-		cylinder.height = extents.y * 2.0
-		body.shape = cylinder
+		# A prism with the ellipse's own two radii.
+		var points: PackedVector3Array = PackedVector3Array()
+		for i: int in ELLIPSE_SIDES:
+			var angle: float = TAU * float(i) / float(ELLIPSE_SIDES)
+			var round_x: float = cos(angle) * extents.x
+			var round_z: float = sin(angle) * extents.z
+			points.append(Vector3(round_x, -extents.y, round_z))
+			points.append(Vector3(round_x, extents.y, round_z))
+		var prism: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+		prism.points = points
+		body.shape = prism
 	else:
 		var box: BoxShape3D = BoxShape3D.new()
 		box.size = extents * 2.0
