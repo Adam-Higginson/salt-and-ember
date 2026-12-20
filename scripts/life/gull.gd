@@ -81,6 +81,8 @@ func sit_on(on: GullPerch, boat: Vector3) -> void:
 	flee_range = FLEE_RANGE + _rng.randf_range(0.0, 1.5)
 	_restless_in = _rng.randf_range(70.0, 160.0)
 	position = on.point()
+	if _art != null:
+		_art.prepare(on)
 	if position.distance_to(boat) < flee_range:
 		_take_off(boat)
 	else:

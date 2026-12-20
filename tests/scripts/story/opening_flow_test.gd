@@ -26,6 +26,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	FrameSettle.most_seconds = 0.0
 	get_tree().paused = false
 	Game.set_look(_look)
 	Game.dialogue.restore(_flags)
@@ -175,6 +176,28 @@ func test_a_hand_over_waits_while_the_game_is_paused() -> void:
 	get_tree().paused = false
 	assert_bool(await wait_for_signal(_flow.finished)).is_true()
 	assert_array(_flow.played).is_equal([&"a", &"b"])
+
+
+func test_a_beat_starts_once_its_scene_runs_smoothly_and_hears_it_finish_meanwhile() -> void:
+	FrameSettle.most_seconds = 3.0
+	var frames: Array[int] = [0]
+	var count: Callable = func() -> void: frames[0] += 1
+	get_tree().process_frame.connect(count)
+	var started_at: Array[int] = []
+	var beat: FlowBeat = _beat(&"a")
+	beat.prepare = func(_root: Node) -> void: frames[0] = 0
+	beat.start = func(_root: Node) -> void: started_at.append(frames[0])
+	_flow.beats = [beat]
+	_flow.begin()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# Still under the cover: the beat hasn't started, but it can already end.
+	assert_array(started_at).is_empty()
+	_flow.scene.emit_signal(&"done")
+	var ended: bool = await wait_for_signal(_flow.finished, 6.0)
+	get_tree().process_frame.disconnect(count)
+	assert_bool(ended).is_true()
+	assert_int(started_at[0]).is_greater_equal(FrameSettle.QUICK_FRAMES)
 
 
 func test_a_beat_that_is_not_built_is_skipped_cleanly() -> void:

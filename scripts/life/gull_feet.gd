@@ -38,6 +38,16 @@ func bind(skeleton: Skeleton3D, bird: MeshInstance3D) -> bool:
 	return not _sole.is_empty()
 
 
+## Build the collision copy of what [param spot] sits on now, while the island
+## loads (#676). Making one reads the art back from the graphics card, which
+## took 35 to 60 ms the first time a gull settled; Godot keeps it after that.
+func prepare(spot: GullPerch) -> void:
+	if spot == null or not is_instance_valid(spot.anchor) or not spot.anchor.is_inside_tree():
+		return
+	for mesh: MeshInstance3D in _surfaces_under(spot):
+		mesh.mesh.generate_triangle_mesh()
+
+
 ## Remove the last correction before advancing the clips, including during blends.
 func release() -> void:
 	for i: int in _original.size():
@@ -65,13 +75,8 @@ func plant(spot: GullPerch, facing: Basis, weight: float) -> void:
 func _contact(spot: GullPerch, facing: Basis) -> Vector2:
 	var centre: Vector3 = spot.point() + HomeGulls.REST_OFFSET
 	var heights: Vector2 = Vector2(-INF, -INF)
-	for node: Node in spot.anchor.find_children("*", "MeshInstance3D", true, false):
-		var mesh: MeshInstance3D = node as MeshInstance3D
-		if not mesh.mesh or not mesh.is_visible_in_tree():
-			continue
+	for mesh: MeshInstance3D in _surfaces_under(spot):
 		var world: Transform3D = mesh.global_transform
-		if not (world * mesh.get_aabb()).grow(0.11).has_point(centre):
-			continue
 		var surface: TriangleMesh = mesh.mesh.generate_triangle_mesh()
 		if surface == null:
 			continue
@@ -92,3 +97,16 @@ func _contact(spot: GullPerch, facing: Basis) -> Vector2:
 		if not is_finite(heights[side]):
 			heights[side] = 0.0
 	return heights
+
+
+## The visible art round [param spot]'s point that the feet could rest on.
+func _surfaces_under(spot: GullPerch) -> Array[MeshInstance3D]:
+	var centre: Vector3 = spot.point() + HomeGulls.REST_OFFSET
+	var found: Array[MeshInstance3D] = []
+	for node: Node in spot.anchor.find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = node as MeshInstance3D
+		if not mesh.mesh or not mesh.is_visible_in_tree():
+			continue
+		if (mesh.global_transform * mesh.get_aabb()).grow(0.11).has_point(centre):
+			found.append(mesh)
+	return found

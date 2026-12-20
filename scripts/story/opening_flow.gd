@@ -233,14 +233,15 @@ func _play(beat: FlowBeat) -> void:
 	add_child(next)
 	current = beat.id
 	played.append(beat.id)
-	# Let the new scene's own start-up finish before it's seen.
-	await get_tree().process_frame
-	if _loading != null:
-		_loading.queue_free()
-		_loading = null
 	var waiting: bool = beat.waits and beat.done_signal != &""
 	if waiting:
 		next.connect(beat.done_signal, _on_beat_done, CONNECT_ONE_SHOT)
+	# Let the new scene's own start-up finish under the cover before it's
+	# seen, so the fade runs smoothly (#675).
+	await FrameSettle.wait(get_tree())
+	if _loading != null:
+		_loading.queue_free()
+		_loading = null
 	if beat.start.is_valid():
 		beat.start.call(next)
 	beat_started.emit(beat.id)

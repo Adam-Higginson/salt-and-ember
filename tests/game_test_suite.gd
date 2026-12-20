@@ -36,6 +36,10 @@ func _init() -> void:
 	# whatever it held is undone (#669).
 	GameSettings.path = ""
 	GameSettings.restore_defaults()
+	# A flow's cover lifts after one frame, however busy the machine, so a
+	# test's waits come out the same every run. FrameSettle's own tests turn
+	# the wait back on (#675).
+	FrameSettle.most_seconds = 0.0
 
 
 ## Makes [param folder] look like the user's Studio workspace to [SeStudio],

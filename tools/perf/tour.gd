@@ -22,8 +22,10 @@ extends Node
 ##                       _physics_process, and print them, costliest first
 ##
 ## It prints the frame times (median, 1 in 10, 1 in 100, worst), the GPU's,
-## and the slowest frames with where the player was. The first second is left
-## out: that is the landing, not the walk.
+## and the slowest frames with where the player was. Like the game's cover
+## ([FrameSettle], #675), it first waits for the island to run smoothly and
+## says how long that took; every frame after counts, and the first seconds
+## ashore get their own line.
 ##
 ## --scripts takes over the scripts' processing to time it (it calls each
 ## script's own _process from here), so a script that turns its own
@@ -37,8 +39,8 @@ const VALUED: PackedStringArray = ["--out", "--beat", "--seconds", "--scale", "-
 const FLAGS: PackedStringArray = ["--scripts"]
 ## Walking pace, in metres a second.
 const PACE: float = 4.5
-## Frames at the start not counted: the landing.
-const SETTLE_SECONDS: float = 1.0
+## The first seconds ashore, reported on their own.
+const FIRST_SECONDS: float = 3.0
 ## Scripts that turn their own processing on and off, which --scripts can't
 ## take over without changing what they do.
 const SELF_SWITCHING: PackedStringArray = ["character_model.gd", "hanging_chain.gd",
@@ -145,9 +147,16 @@ func _run() -> void:
 			_give_up("can't write %s" % _value(args, "--out"))
 			return
 		out.store_line("frame,ms,cpu_render_ms,gpu_render_ms,draw_calls,x,z")
+	var covered: int = Time.get_ticks_usec()
+	await FrameSettle.wait(tree)
+	print("TOUR under the cover for %.0f ms" % ((Time.get_ticks_usec() - covered) / 1000.0))
+	_script_cost.clear()
+	_script_worst.clear()
+	_frame_cost.clear()
 	var ticks_wanted: int = roundi(_value(args, "--seconds", "60").to_float()
 			* Engine.physics_ticks_per_second)
-	var settle: int = roundi(SETTLE_SECONDS * Engine.physics_ticks_per_second)
+	var first_ticks: int = roundi(FIRST_SECONDS * Engine.physics_ticks_per_second)
+	var first: PackedFloat32Array = PackedFloat32Array()
 	var frames: PackedFloat32Array = PackedFloat32Array()
 	var gpu: PackedFloat32Array = PackedFloat32Array()
 	var slowest: Array[Vector3] = []
@@ -171,8 +180,8 @@ func _run() -> void:
 					viewport.get_viewport_rid()), gpu_ms,
 					Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 					at.x, at.z])
-		if _ticks < settle:
-			continue
+		if _ticks < first_ticks:
+			first.append(ms)
 		counted += 1
 		frames.append(ms)
 		gpu.append(gpu_ms)
@@ -180,6 +189,7 @@ func _run() -> void:
 	if out != null:
 		out.close()
 	_report(frames, gpu, slowest, counted)
+	print("TOUR first %d s: %s" % [roundi(FIRST_SECONDS), _spread(first)])
 	tree.quit(0)
 
 
