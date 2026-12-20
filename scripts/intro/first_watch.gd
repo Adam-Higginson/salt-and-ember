@@ -23,6 +23,7 @@ const FIRST_VISIT: Dictionary[StringName, String] = {
 	&"home_help_mara": "We latched the shutter. I felt a fourth knock through the wood.",
 }
 
+var _guides: Array[Guide] = []
 var _away: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
 var _note: PanelContainer
@@ -30,9 +31,51 @@ var _dirty: bool = true
 var _remaining: float = 0.0
 var _objective: String = ""
 
+@onready var _fern: Crewmate = $"../Neighbours/Fern"
+@onready var _may: Crewmate = $"../Neighbours/May"
 @onready var _walk: HomeWalk = get_node_or_null("../../Walk") as HomeWalk
 @onready var _box: MusicBox = $"../MusicBox"
 @onready var _twin: Crewmate = $"../Twin"
+
+
+# Borrow the actual neighbours for the walk, so each still exists only once.
+class Guide:
+	var person: Crewmate
+	var line: String
+	var called: bool = false
+	var _home: Transform3D
+	var _talk: StringName
+	var _directed: bool
+
+	func _init(who: Crewmate, spot: Vector3, approach: Vector3, words: String) -> void:
+		person = who
+		line = words
+		_home = who.global_transform
+		_talk = who.talk
+		_directed = who.directed
+		who.directed = true
+		who.talk = &""
+		who.global_position = spot
+		who.face_towards(approach)
+		who.reset_physics_interpolation()
+
+	func greet(player: Player3D) -> void:
+		if called or not person.is_present() or person.head.muted:
+			return
+		if player.global_position.distance_to(person.global_position) > 3.0:
+			return
+		called = true
+		person.face_towards(player.global_position)
+		person.head.say_now(line)
+
+	func release() -> void:
+		if called:
+			person.head.hush()
+		person.global_transform = _home
+		person.directed = _directed
+		person.talk = _talk
+		person.rest()
+		person.reset_physics_interpolation()
 
 
 func _ready() -> void:
@@ -81,7 +124,34 @@ func _return_neighbours(keep_bench_quiet: bool) -> void:
 		_away.erase(neighbour)
 
 
+func _guide_walk() -> void:
+	var following: bool = not _filming and _walk.phase == HomeWalk.Phase.ASHORE \
+			and Game.dialogue.is_set(&"home_first_watch") \
+			and Game.quests.is_active(&"home_errand") \
+			and not Game.dialogue.is_set(&"home_at_nells") \
+			and not Game.dialogue.is_set(&"home_asked")
+	if not following:
+		for guide: Guide in _guides:
+			guide.release()
+		_guides.clear()
+		return
+	if _guides.is_empty():
+		# Stand beyond the turn so the direct path stays outside earshot.
+		_guides.append(Guide.new(_fern,
+				Vector3(27.5, 9.83, 32.0), Vector3(28.4, 9.84, 29.0),
+				"Going the long way round, are you? Nell's waiting for you."))
+		_guides.append(Guide.new(_may,
+				Vector3(9.9, 16.16, 34.52), Vector3(13.3, 14.37, 31.7),
+				"Unless you're taking your supper up the mountain, I'd follow Clem!"))
+	if _walk.player.controls_enabled:
+		for guide: Guide in _guides:
+			guide.greet(_walk.player)
+
+
 func _process(delta: float) -> void:
+	if _walk == null or _walk.player == null:
+		return
+	_guide_walk()
 	# Keep the jetty empty until the player clears the bend, even on a skip.
 	if not _filming and not _away.is_empty() and (
 			_walk.player.global_position.distance_to(_walk.film_start.global_position) > 15.0
