@@ -19,6 +19,14 @@ extends Camera3D
 ## and the target, and right in front of itself ([FoliageFade], #635), so a
 ## wood never fills the view with leaves. Turn that off with
 ## [member fade_foliage].
+##
+## It also keeps out of the world's solid geometry (#636): where terrain, a
+## cliff, a rock, a wall or a tree trunk would come between the camera and the
+## target, or contain the camera, it pulls in towards the target (quickly, so
+## the inside of a wall is never on screen) and eases back out when clear. Only
+## the solid layers count ([member collision_mask]); leaves have no collision,
+## so they are [FoliageFade]'s business. Turn it off with
+## [member avoid_geometry].
 
 ## How far the camera can tilt down, in degrees. Matches [CameraRig].
 const PITCH_MIN_DEGREES: float = CameraRig.PITCH_MIN_DEGREES
@@ -61,6 +69,20 @@ const MAX_ELEVATION: float = 1.5
 ## Whether leaves between the camera and the target (and just in front of the
 ## camera) fade out while this is the current camera.
 @export var fade_foliage: bool = true
+## Whether the camera pulls in when solid geometry is in its way.
+@export var avoid_geometry: bool = true
+## What counts as solid: the world (layer 1: terrain, level geometry) and the
+## island's solid pieces (layer 4: cliffs, rocks, walls, trunks).
+@export_flags_3d_physics var collision_mask: int = 1 | IslandPiece.SOLID_LAYER
+## How far the camera keeps from what it would touch, in metres.
+@export var clearance: float = 0.2
+## The closest it will be pulled in to the target, in metres.
+@export var min_distance: float = 1.0
+## How quickly it pulls in when blocked: high, so a wall is never seen from
+## inside.
+@export var pull_in_response: float = 20.0
+## How quickly it eases back out once clear: gentle, so it never jitters.
+@export var ease_out_response: float = 2.0
 ## How wide, in metres, the cleared tube between camera and target is at its
 ## widest.
 @export var fade_tube: float = FoliageFade.TUBE
@@ -91,6 +113,16 @@ var _zoom_goal: float = 6.5
 var _height_ratio: float = 0.4
 ## Whether this camera has told [FoliageFade] what to fade.
 var _fading: bool = false
+## How much of the way from the target to where the camera wants to be it is
+## allowed to go (1 is all of it), smoothed over frames.
+var _reach: float = 1.0
+## The reach the surroundings allow this frame, before smoothing.
+var _wanted_reach: float = 1.0
+## The bodies the camera looks through: the target's own, and people.
+var _unseen: Array[RID] = []
+var _unseen_age: float = 0.0
+## Seconds this frame, for the smoothing in _place.
+var _delta: float = 0.0
 
 
 func _ready() -> void:
@@ -104,6 +136,8 @@ func _ready() -> void:
 	if target != null:
 		_yaw = _yaw_of(target.global_basis)
 		_place(1.0)
+		_reach = _wanted_reach
+		_place(1.0)
 		_update_fade()
 
 
@@ -113,6 +147,7 @@ func _process(delta: float) -> void:
 	if target == null:
 		return
 	_idle_seconds += delta
+	_delta = delta
 	var stick: Vector2 = Input.get_vector("camera_left", "camera_right", "camera_up",
 			"camera_down")
 	if not stick.is_zero_approx():
@@ -181,8 +216,51 @@ func _place(blend: float) -> void:
 	var rise: float = _height_ratio * distance - look_height
 	var radius: float = Vector2(distance, rise).length()
 	var elevation: float = minf(atan2(rise, distance) - _look_pitch, MAX_ELEVATION)
-	global_position = focus + (behind * cos(elevation) + Vector3.UP * sin(elevation)) * radius
+	var offset: Vector3 = (behind * cos(elevation) + Vector3.UP * sin(elevation)) * radius
+	_wanted_reach = _reach_for(focus, offset)
+	if _delta > 0.0:
+		var response: float = pull_in_response if _wanted_reach < _reach else ease_out_response
+		_reach = lerpf(_reach, _wanted_reach, 1.0 - exp(-response * _delta))
+	global_position = focus + offset * _reach
 	look_at(focus, Vector3.UP)
+
+
+# How much of [param offset] from [param focus] is free of solid geometry, 0
+# to 1, never less than keeps the camera min_distance from the focus.
+func _reach_for(focus: Vector3, offset: Vector3) -> float:
+	var length: float = offset.length()
+	if not avoid_geometry or length < 0.001 or not is_inside_tree():
+		return 1.0
+	var floor_reach: float = clampf(min_distance / length, 0.0, 1.0)
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = clearance
+	query.shape = ball
+	query.transform = Transform3D(Basis.IDENTITY, focus)
+	query.motion = offset
+	query.collision_mask = collision_mask
+	query.exclude = _bodies_to_ignore()
+	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(query)
+	if hit.is_empty():
+		return 1.0
+	return clampf(hit[0], floor_reach, 1.0)
+
+
+# The target's own bodies and any people, which the camera sees through.
+func _bodies_to_ignore() -> Array[RID]:
+	if _unseen_age > 0.0 and _delta > 0.0 and _unseen_age < 1.0:
+		_unseen_age += _delta
+		return _unseen
+	_unseen_age = 0.01
+	_unseen.clear()
+	var own: Array[Node] = [target]
+	own.append_array(target.find_children("*", "CollisionObject3D", true, false))
+	own.append_array(get_tree().get_nodes_in_group(Crewmate.GROUP))
+	for node: Node in own:
+		var body: CollisionObject3D = node as CollisionObject3D
+		if body != null and not _unseen.has(body.get_rid()):
+			_unseen.append(body.get_rid())
+	return _unseen
 
 
 # Tells the foliage where the camera and its target are, while this is the

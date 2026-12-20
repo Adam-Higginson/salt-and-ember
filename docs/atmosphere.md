@@ -149,3 +149,19 @@ before/after sheet.
 
 Limits: the dither also thins leaves' shadows; the player's own `CameraRig` (the
 spring-arm camera) is not wired to it yet, only `FollowCamera`.
+
+## The follow camera keeps out of terrain and cliffs (#636)
+
+`FollowCamera` casts a small sphere from the player's focus to where it wants to be.
+If terrain, a cliff, a rock, a wall or a tree trunk is in the way it pulls in towards
+the player (quickly, so the inside of a wall is never on screen, never closer than
+`min_distance`, 1 m) and eases back out gently when clear. Leaves have no collision
+and don't count (that is the fade above). The player's own body, people and anything
+not on the solid layers (physics layer 1, the world, and layer 4, the island's solid
+pieces) are looked through.
+
+Settings on `FollowCamera`: `avoid_geometry` (on), `collision_mask`, `clearance`
+(0.2 m), `min_distance`, `pull_in_response`, `ease_out_response`. The player's own
+`CameraRig` has its own `SpringArm3D` and is unchanged: the two never run together.
+To make something block the camera, put it on layer 1 or 4; to let the camera see
+through it, put it on neither.
