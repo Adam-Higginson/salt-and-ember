@@ -67,6 +67,12 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 	made.set_shader_parameter(&"model_height", height)
 	made.set_shader_parameter(&"leaf_dark", LEAF_DARK)
 	made.set_shader_parameter(&"leaf_light", LEAF_LIGHT)
+	# Leaves and grass thin out in front of the follow camera (#635); bark,
+	# stone and flowers don't.
+	var leafy: bool = file.ends_with("_C.png") or tint_for(file) == GREEN_TINT
+	made.set_shader_parameter(&"fades", leafy)
+	if leafy:
+		FoliageFade.track(made)
 	if is_stone(file):
 		# Stones don't blow in the wind.
 		for still: StringName in [&"bend", &"gust_bend", &"swing", &"flutter"]:
@@ -114,6 +120,8 @@ static func landmark_material_for(source: BaseMaterial3D, height: float) -> Shad
 	# Its painted canopy gives way to leafy cards ([TreeCrowns], #306): only
 	# its trunk and branches are drawn.
 	made.set_shader_parameter(&"drop_leaves", true)
+	# Only bark is drawn, and trunks keep occluding.
+	made.set_shader_parameter(&"fades", false)
 	return made
 
 

@@ -24,8 +24,12 @@ global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform float wind_gust;
 
+// Cards thin out between the camera and the player (#635).
+#include "res://shaders/foliage_fade.gdshaderinc"
+
 varying vec3 clump_out;
 varying float clump_height;
+varying vec3 v_world;
 
 void vertex() {
 	clump_out = normalize(INSTANCE_CUSTOM.rgb * 2.0 - 1.0);
@@ -38,6 +42,7 @@ void vertex() {
 	float flick = sin(TIME * 7.0 + phase + (VERTEX.x + VERTEX.y) * 3.0) * flutter * wind_strength;
 	vec3 moved = vec3(push.x, flick, push.y);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * moved;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Lit as part of the clump, not as a flat card.
 	vec3 card = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 world = normalize(mix(clump_out, card * sign(dot(card, clump_out) + 0.001), card_normal));
@@ -45,6 +50,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (foliage_fade_drops(v_world, FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 leaf = texture(leaves, UV);
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
