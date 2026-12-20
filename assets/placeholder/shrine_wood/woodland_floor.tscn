@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/placeholder/shrine_wood/meadow_oak.res" id="664_meadow_oak"]
+[ext_resource type="ArrayMesh" path="res://assets/placeholder/shrine_wood/fork_roots.res" id="664_fork_roots"]
+[ext_resource type="ArrayMesh" path="res://assets/placeholder/shrine_wood/firefly_bank.res" id="664_firefly_bank"]
+[ext_resource type="ArrayMesh" path="res://assets/placeholder/shrine_wood/clearing_roots.res" id="664_clearing_roots"]
+
+[node name="Woodland" type="Node3D"]
+editor_description = "Moss, roots and leaf litter shaped to this terrace. Check the fit again if the terrain or trees move. The firefly bank and fork leave the worn track clear."
+
+[node name="MeadowOak" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 26.75239, 66)
+layers = 2
+cast_shadow = 0
+visibility_range_end = 35.0
+visibility_range_end_margin = 3.0
+mesh = ExtResource("664_meadow_oak")
+
+[node name="ForkRoots" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 23.8742, 76)
+layers = 2
+cast_shadow = 0
+visibility_range_end = 35.0
+visibility_range_end_margin = 3.0
+mesh = ExtResource("664_fork_roots")
+
+[node name="FireflyBank" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 22.88695, 83)
+layers = 2
+cast_shadow = 0
+visibility_range_end = 35.0
+visibility_range_end_margin = 3.0
+mesh = ExtResource("664_firefly_bank")
+
+[node name="ClearingRoots" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 23.21577, 94)
+layers = 2
+cast_shadow = 0
+visibility_range_end = 35.0
+visibility_range_end_margin = 3.0
+mesh = ExtResource("664_clearing_roots")
