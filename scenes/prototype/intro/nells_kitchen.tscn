@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_front_door.tscn" id="front_door"]
+
 [ext_resource type="Script" path="res://scripts/props/portal_window.gd" id="portal"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen_dressing.tscn" id="dressing"]
@@ -150,6 +152,10 @@ size = Vector3(0.11, 1.18, 0.105)
 [sub_resource type="StandardMaterial3D" id="Mat_Beam"]
 albedo_color = Color(0.285, 0.185, 0.125, 1)
 roughness = 0.91
+
+[sub_resource type="BoxMesh" id="DoorBacking"]
+material = SubResource("Mat_Beam")
+size = Vector3(1.09, 2.09, 0.04)
 
 [sub_resource type="BoxMesh" id="Mesh13"]
 material = SubResource("Mat_Beam")
@@ -858,10 +864,14 @@ mesh = SubResource("Mesh12")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.175, -3.795)
 mesh = SubResource("Mesh13")
 
-[node name="Doorway" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.025, -4.01)
-script = ExtResource("portal")
-size = Vector2(1.05, 2.05)
+[node name="ClosedDoor" type="Node3D" parent="."]
+
+[node name="Backing" type="MeshInstance3D" parent="ClosedDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.025, -4.024)
+mesh = SubResource("DoorBacking")
+
+[node name="Leaf" parent="ClosedDoor" instance=ExtResource("front_door")]
+transform = Transform3D(-1.06, 0, 0, 0, 0.98, 0, 0, 0, -1, 1.23, 0, -4.01)
 
 [node name="DoorwayJambA" type="MeshInstance3D" parent="Joinery"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.025, -3.805)
