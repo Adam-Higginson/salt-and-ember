@@ -126,6 +126,166 @@ func test_a_page_far_too_long_does_not_fit() -> void:
 	assert_bool(BookView.fits(BookPage.make("Too long", lines))).is_false()
 
 
+func test_jump_leans_in_to_the_held_journal_and_back() -> void:
+	var held: Array = await _hold_journal(4)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	var prompt: Label = view.get_node("%Prompt") as Label
+	var lean: String = ActionPrompt.button_name(&"jump", ActionPrompt.Device.KEYBOARD_MOUSE)
+	assert_str(prompt.text).contains("[%s]" % lean)
+	var far: String = prompt.text
+
+	await press(runner, "jump")
+	assert_bool(view.is_closer()).is_true()
+	assert_bool(view.is_open()).is_true()
+	assert_str(prompt.text).is_not_equal(far).contains("[%s]" % lean)
+
+	await press(runner, "jump")
+	assert_bool(view.is_closer()).is_false()
+	assert_bool(view.is_open()).is_true()
+	assert_str(prompt.text).is_equal(far)
+
+
+func test_the_mouse_wheel_leans_in_and_out() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+
+	await press(runner, "zoom_in")
+	assert_bool(view.is_closer()).is_true()
+	await press(runner, "zoom_in")
+	assert_bool(view.is_closer()).is_true()
+	await press(runner, "zoom_out")
+	assert_bool(view.is_closer()).is_false()
+
+
+func test_close_up_left_and_right_cross_the_spread_before_turning() -> void:
+	var held: Array = await _hold_journal(4)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	await press(runner, "jump")
+	assert_int(view.close_page()).is_equal(-1)
+
+	await press(runner, "move_right")
+	assert_int(view.reading.left_index).is_equal(0)
+	assert_int(view.close_page()).is_equal(1)
+	await press(runner, "move_right")
+	assert_int(view.reading.left_index).is_equal(2)
+	assert_int(view.close_page()).is_equal(-1)
+	await press(runner, "move_left")
+	assert_int(view.reading.left_index).is_equal(0)
+	assert_int(view.close_page()).is_equal(1)
+	assert_bool(view.is_closer()).is_true()
+
+
+func test_up_and_down_look_at_the_top_and_foot_of_a_page() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	await press(runner, "jump")
+	assert_int(view.close_row()).is_equal(1)
+
+	await press(runner, "move_down")
+	assert_int(view.close_row()).is_equal(-1)
+	await press(runner, "move_up")
+	assert_int(view.close_row()).is_equal(1)
+
+
+func test_down_held_while_leaning_back_works_again_close_up() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	await press(runner, "jump")
+	runner.simulate_action_press("move_down")
+	await physics_ticks(runner, 2)
+	await press(runner, "jump")
+	runner.simulate_action_release("move_down")
+	await physics_ticks(runner, 2)
+
+	await press(runner, "jump")
+	await press(runner, "move_down")
+
+	assert_int(view.close_row()).is_equal(-1)
+
+
+func test_the_last_page_stays_put_close_up() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	await press(runner, "jump")
+	await press(runner, "move_right")
+
+	await press(runner, "move_right")
+
+	assert_int(view.reading.left_index).is_equal(0)
+	assert_int(view.close_page()).is_equal(1)
+
+
+func test_closing_from_close_up_gives_the_controls_back() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	var player: Player3D = held[2]
+	await press(runner, "jump")
+
+	await press(runner, "interact")
+
+	assert_bool(view.is_open()).is_false()
+	assert_bool(view.is_closer()).is_false()
+	assert_bool(player.controls_enabled).is_true()
+
+
+func test_a_printed_book_does_not_lean_in() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var view: BookView = _new_view(player.get_parent())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	view.open(_book(2), player)
+	await physics_ticks(runner, 2)
+
+	await press(runner, "jump")
+
+	assert_bool(view.is_open()).is_true()
+	assert_bool(view.is_closer()).is_false()
+	assert_str((view.get_node("%Prompt") as Label).text).not_contains(
+			ActionPrompt.button_name(&"jump", ActionPrompt.Device.KEYBOARD_MOUSE))
+
+
+func test_a_pad_is_shown_its_own_lean_button() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_Y
+	pad.pressed = true
+
+	Input.parse_input_event(pad)
+	Input.flush_buffered_events()
+	await physics_ticks(runner, 1)
+	pad.pressed = false
+	Input.parse_input_event(pad)
+	Input.flush_buffered_events()
+
+	assert_str((view.get_node("%Prompt") as Label).text).contains(
+			"[%s]" % ActionPrompt.button_name(&"jump", ActionPrompt.Device.PAD))
+
+
+# The handwritten journal of [param pages] pages held up by a player on a
+# floor: [the view, its scene runner, the player].
+func _hold_journal(pages: int) -> Array:
+	var player: Player3D = new_player_3d_on_floor()
+	var view: BookView = _new_view(player.get_parent())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var book: Book = _book(pages)
+	book.title = "Journal"
+	for page: BookPage in book.pages:
+		page.handwritten = true
+	assert_bool(view.open(book, player)).is_true()
+	await physics_ticks(runner, 2)
+	return [view, runner, player]
+
+
 # A book view added to [param parent] (the test suite if none): freed with it,
 # or after the test.
 func _new_view(parent: Node = null) -> BookView:
