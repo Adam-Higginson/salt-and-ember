@@ -29,8 +29,11 @@ var heading: float
 
 
 func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
-	position = HomeExploration.point(walk.player.global_position)
-	var aim: Vector3 = walk.player.facing
+	# A room built out of sight puts you at its house on the island.
+	var island: Transform3D = MapInterior.island_transform(walk.get_tree(),
+			walk.player.global_position)
+	position = HomeExploration.point(island * walk.player.global_position)
+	var aim: Vector3 = island.basis * walk.player.facing
 	heading = Vector2(aim.x, aim.z * cos(TILT)).angle() + PI / 2.0
 	wash = exploration.wash()
 	previous = exploration.turn_page()
