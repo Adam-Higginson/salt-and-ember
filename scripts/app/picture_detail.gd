@@ -11,6 +11,9 @@ extends RefCounted
 const DISTANT_GROUP: StringName = &"drawn_by_distance"
 ## The group of the paths' pebbles and stepping stones ([PathStones]).
 const SMALL_STONES_GROUP: StringName = &"small_stones"
+## The group of the batches of stones drawn out to a distance by their size
+## ([method draw_stones]).
+const STONES_GROUP: StringName = &"stones_by_distance"
 ## How far each of [constant GameSettings.SHADOW_LEVELS] reaches, as a share
 ## of the distance its scene set.
 const SHADOW_REACH: PackedFloat32Array = [1.0, 0.6, 0.4, 0.0]
@@ -25,6 +28,8 @@ const FADE: float = 0.13
 ## Where a sun keeps its shadow as its scene made it: whether it casts one,
 ## how far, and its bands (as a [Vector3]).
 const _MADE: StringName = &"shadow_as_made"
+## Where a batch of stones keeps how big its stones are, in metres.
+const _STONE_SIZE: StringName = &"stone_size"
 
 
 ## Puts the settings into everything made so far: the shadow map, every
@@ -40,6 +45,8 @@ static func apply() -> void:
 		shade_sun(node as DirectionalLight3D)
 	tree.set_group(SMALL_STONES_GROUP, &"cast_shadow", stone_casting())
 	tree.call_group(DISTANT_GROUP, &"apply_draw_distance")
+	for node: Node in tree.get_nodes_in_group(STONES_GROUP):
+		_draw_batch(node as GeometryInstance3D)
 
 
 ## For a node coming into the game ([WindowToggle] hears of every one): a sun
@@ -90,6 +97,15 @@ static func reach(size: float) -> float:
 	return maxf(size, 0.0) * DRAW_REACH[GameSettings.draw_distance()]
 
 
+## Draws [param stones], a batch of stones about [param size] metres across,
+## as far away as the draw distance draws stones that size, now and whenever
+## it changes. In the editor they are drawn at any distance.
+static func draw_stones(stones: GeometryInstance3D, size: float) -> void:
+	stones.set_meta(_STONE_SIZE, size)
+	stones.add_to_group(STONES_GROUP)
+	_draw_batch(stones)
+
+
 ## Draws [param drawn] out to [param far] metres from the camera, fading over
 ## the last of it; zero or less draws it at any distance.
 static func draw_out_to(drawn: GeometryInstance3D, far: float) -> void:
@@ -97,3 +113,14 @@ static func draw_out_to(drawn: GeometryInstance3D, far: float) -> void:
 	drawn.visibility_range_end_margin = far * FADE if far > 0.0 else 0.0
 	drawn.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF \
 			if far > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+
+# Godot measures a draw distance from the middle of the batch, so half the
+# batch's width is added: stones at your feet never go because the batch
+# they are in stretches away.
+static func _draw_batch(stones: GeometryInstance3D) -> void:
+	if stones == null or Engine.is_editor_hint():
+		return
+	var size: float = stones.get_meta(_STONE_SIZE, 0.0)
+	var box: AABB = stones.get_aabb()
+	draw_out_to(stones, reach(size) + maxf(box.size.x, box.size.z) * 0.5)

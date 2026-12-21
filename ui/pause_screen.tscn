@@ -53,7 +53,7 @@ offset_left = 91.0
 offset_top = 20.0
 offset_right = 241.0
 offset_bottom = 146.0
-theme_override_constants/separation = 7
+theme_override_constants/separation = 2
 alignment = 1
 
 [node name="VolumeLabel" type="Label" parent="SystemPage/Board/Options"]

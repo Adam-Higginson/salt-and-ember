@@ -79,3 +79,37 @@ func test_a_piece_is_drawn_further_the_bigger_it_is_and_the_farther_the_setting(
 		assert_float(PictureDetail.reach(1.0)).is_less_equal(previous)
 		assert_float(PictureDetail.reach(10.0)).is_greater(PictureDetail.reach(1.0))
 		previous = PictureDetail.reach(1.0)
+
+
+
+# A batch of stones [param wide] metres across.
+func _batch(wide: float) -> MeshInstance3D:
+	var batch: MeshInstance3D = MeshInstance3D.new()
+	auto_free(batch)
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(wide, 0.2, 2.0)
+	batch.mesh = box
+	add_child(batch)
+	return batch
+
+
+func test_small_stones_go_before_big_ones_and_never_from_under_your_feet() -> void:
+	var pebbles: MeshInstance3D = _batch(20.0)
+	var slabs: MeshInstance3D = _batch(20.0)
+	PictureDetail.draw_stones(pebbles, StoneMesh.size_of(StoneMesh.PEBBLE))
+	PictureDetail.draw_stones(slabs, StoneMesh.size_of(StoneMesh.SLAB))
+	for level: int in GameSettings.DRAW_DISTANCES.size():
+		GameSettings.set_draw_distance(level)
+		assert_float(pebbles.visibility_range_end).is_less(slabs.visibility_range_end)
+		# Measured from the batch's middle, so it reaches past its far end.
+		assert_float(pebbles.visibility_range_end).is_greater(10.0)
+
+
+func test_a_nearer_draw_distance_draws_the_stones_nearer_at_once() -> void:
+	var pebbles: MeshInstance3D = _batch(4.0)
+	PictureDetail.draw_stones(pebbles, StoneMesh.size_of(StoneMesh.PEBBLE))
+	var far: float = pebbles.visibility_range_end
+	GameSettings.set_draw_distance(GameSettings.DRAW_DISTANCES.size() - 1)
+	assert_float(pebbles.visibility_range_end).is_less(far)
+	GameSettings.set_draw_distance(0)
+	assert_float(pebbles.visibility_range_end).is_equal_approx(far, 0.01)

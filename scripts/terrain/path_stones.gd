@@ -303,4 +303,5 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		if title != "Steps":
 			instance.add_to_group(PictureDetail.SMALL_STONES_GROUP)
 			instance.cast_shadow = PictureDetail.stone_casting()
+		PictureDetail.draw_stones(instance, StoneMesh.size_of(kind))
 		group.add_child(instance)
