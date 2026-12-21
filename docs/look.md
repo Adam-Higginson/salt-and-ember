@@ -84,9 +84,9 @@ The small hard highlight (group **Highlight**) is faded on characters shaded as 
 
 ### Lights indoors cost their shadows
 
-A light with **Shadow** on redraws its shadow every frame while anything moves within its **Range** (the player breathing, the lantern spirit, a swinging lantern or net, a candle flame), so a room full of shadowed lights is slow even when the lights are cheap. In a two-storey house, a `StoreyLights` node (`scripts/props/storey_lights.gd`) puts out the lights of the floor the camera isn't on. Nell's cottage has one (`NellsCottage/StoreyLights`), which halves the kitchen's shadow work.
+A light with **Shadow** on redraws its shadow every frame while anything moves within its **Range** (the player breathing, the lantern spirit, a swinging lantern or net, a candle flame), so a room full of shadowed lights is slow even when the lights are cheap. In a two-storey house, a `StoreyLights` node (`scripts/props/storey_lights.gd`) puts out the lights of the floor the camera isn't on. Nell's cottage has one (`NellsCottage/StoreyLights`), which halves the kitchen's shadow work whenever the hole up the stairs is out of shot.
 - **Adding a light upstairs** (or downstairs) that can't be seen from the other floor: add it to the node's **Upstairs Only** (or **Downstairs Only**) list in the Inspector. Leave off anything whose glow shows up or down the stairwell: putting it out is a cut, not a fade.
-- It leaves everything lit on the stairs, when the camera looks up or down the stairwell, outside the house, and for half a second after the house appears (so its reflection probes see it lit). The stairwell, the upper floor's height and the house's bounds are its other settings; it does nothing in the editor.
+- It leaves everything lit on the stairs, whenever any of the hole the stairs climb through is in view (walls aren't counted, so it errs towards lit), outside the house, and for half a second after the house appears (so its reflection probes see it lit). **Stairwell**, **Opening** (the hole, seen from above), **Floor Height** and **House Bounds** are its other settings; it does nothing in the editor.
 - To check a light belongs on a list, compare pictures from the other floor with the light hidden and shown: if nothing changes beyond the usual flicker, it can go on.
 
 ### Bloom intensity

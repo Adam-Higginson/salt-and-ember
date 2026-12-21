@@ -49,23 +49,36 @@ func test_the_stairwell_the_floor_between_and_outside_keep_everything_lit() -> v
 		assert_int(_lights.storey_at(point)).is_equal(StoreyLights.Storey.ALL_LIT)
 
 
-func test_the_upper_floor_blocks_the_view_except_over_the_stairwell() -> void:
+func test_a_view_away_from_the_stairwell_keeps_to_its_floor() -> void:
 	var kitchen: Vector3 = Vector3(2.0, 1.5, 0.0)
-	var above_kitchen: Vector3 = Vector3(2.0, 6.0, 0.0)
-	assert_int(_lights.storey_seen(kitchen, above_kitchen)).is_equal(StoreyLights.Storey.DOWNSTAIRS)
-	# Beside the stairwell, looking up through its opening at the landing.
-	var beside_stairs: Vector3 = Vector3(_lights.stairwell.end.x + 0.5, 1.5, 0.5)
-	var landing_above: Vector3 = Vector3(_lights.stairwell.get_center().x, 6.0, 0.5)
-	assert_int(_lights.storey_seen(beside_stairs, landing_above)).is_equal(StoreyLights.Storey.ALL_LIT)
+	assert_int(_lights.storey_seen(_view(kitchen, Vector3(3.5, 1.0, 1.0)))) \
+			.is_equal(StoreyLights.Storey.DOWNSTAIRS)
 	var landing: Vector3 = Vector3(2.0, 5.0, 0.0)
-	var down_through_floor: Vector3 = Vector3(2.5, 1.0, 0.0)
-	assert_int(_lights.storey_seen(landing, down_through_floor)).is_equal(StoreyLights.Storey.UPSTAIRS)
+	assert_int(_lights.storey_seen(_view(landing, Vector3(3.5, 4.5, 1.0)))) \
+			.is_equal(StoreyLights.Storey.UPSTAIRS)
 
 
-func test_looking_across_a_floor_at_the_stairs_keeps_everything_lit() -> void:
-	var kitchen: Vector3 = Vector3(3.0, 1.5, 0.0)
-	var towards_stairs: Vector3 = Vector3(_lights.stairwell.get_center().x, 1.5, 0.0)
-	assert_int(_lights.storey_seen(kitchen, towards_stairs)).is_equal(StoreyLights.Storey.ALL_LIT)
+func test_seeing_the_opening_from_anywhere_keeps_everything_lit() -> void:
+	var opening: Vector3 = _opening_centre()
+	var below: Vector3 = Vector3(1.0, 1.5, 1.0)
+	assert_int(_lights.storey_seen(_view(below, opening))).is_equal(StoreyLights.Storey.ALL_LIT)
+	var above: Vector3 = Vector3(1.0, 5.5, 1.0)
+	assert_int(_lights.storey_seen(_view(above, opening))).is_equal(StoreyLights.Storey.ALL_LIT)
+	# From the far corner of the kitchen, the stairs and the opening above them
+	# fill the far side of a wide view.
+	var corner: Vector3 = Vector3(3.5, 1.5, -3.5)
+	assert_int(_lights.storey_seen(_view(corner, Vector3(-3.2, 2.0, 3.0)))) \
+			.is_equal(StoreyLights.Storey.ALL_LIT)
+
+
+func test_the_opening_at_the_edge_of_a_view_still_counts() -> void:
+	var opening: Vector3 = _opening_centre()
+	var below: Vector3 = Vector3(1.0, 1.5, 1.0)
+	# Turned away until the opening is just inside the edge of the view.
+	var aside: Vector3 = below + (opening - below).rotated(Vector3.UP, deg_to_rad(_camera.fov * 0.6))
+	assert_bool(_lights.opening_in_view(_view(below, aside))).is_true()
+	var behind: Vector3 = below + (below - opening)
+	assert_bool(_lights.opening_in_view(_view(below, behind))).is_false()
 
 
 # --- Putting lights out -------------------------------------------------------
@@ -136,6 +149,17 @@ func test_leaving_the_tree_puts_every_light_back() -> void:
 	_house.remove_child(_lights)
 	assert_bool(_is_out(_upstairs)).is_false()
 	_lights.free()
+
+
+func _opening_centre() -> Vector3:
+	var centre: Vector2 = _lights.opening.get_center()
+	return Vector3(centre.x, _lights.floor_height, centre.y)
+
+
+func _view(eye: Vector3, target: Vector3) -> Camera3D:
+	_camera.position = eye
+	_camera.look_at(target)
+	return _camera
 
 
 func _is_out(light: Light3D) -> bool:
