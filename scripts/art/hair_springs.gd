@@ -36,18 +36,16 @@ var _time: float = 0.0
 ## Sets up one setting per chain in [param chains], whose bones
 ## [param bones] holds root first (from [method HairRig.add_bones]).
 ## [param head_radius] (with [param head_offset] from the head bone) is a
-## sphere the hair can't swing into. Chains that are [member HairChain.loose]
-## are left out when [param tucked].
+## sphere the hair can't swing into. (An outfit that tucks hair in hides it
+## by its own means, swinging or not.)
 func configure(chains: Array[HairChain], bones: Array[PackedInt32Array], head_bone: int,
-		head_offset: Vector3, head_radius: float, tucked: bool) -> void:
+		head_offset: Vector3, head_radius: float) -> void:
 	_frame = Node3D.new()
 	_frame.name = "Frame"
 	_frame.top_level = true
 	add_child(_frame)
 	var used: Array[int] = []
 	for c: int in chains.size():
-		if tucked and chains[c].loose:
-			continue
 		if bones[c].size() < 2:
 			continue
 		used.append(c)
@@ -73,6 +71,13 @@ func configure(chains: Array[HairChain], bones: Array[PackedInt32Array], head_bo
 		skull.radius = head_radius
 
 
+## Puts the hair back at rest as the body now stands, as if it had always
+## been there: after a jump to a pose or a place.
+func settle() -> void:
+	reset()
+	_placed = false
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	var skeleton: Skeleton3D = get_skeleton()
@@ -90,6 +95,10 @@ func _process(delta: float) -> void:
 		_frame.global_position += (at - _last_at) * (1.0 - momentum)
 	_last_at = at
 	_placed = true
+	# The editor has no weather (the wind script doesn't run there).
 	var weather: WindModel = WindModel.shared
+	if weather == null:
+		external_force = Vector3.ZERO
+		return
 	var stir: float = 1.0 + flutter * (0.6 * sin(_time * 2.3) + 0.4 * sin(_time * 5.1 + 1.3))
 	external_force = weather.direction3() * weather.push() * wind * stir

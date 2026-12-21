@@ -887,6 +887,9 @@ func hold(anim_name: StringName, at: float) -> bool:
 	_animator.seek(at, true)
 	_animator.pause()
 	set_process(false)
+	# A still is a still: the hair rests as the model has it, not mid-swing
+	# from the jump into the pose or stirring in the wind.
+	_settle_hair(true)
 	return true
 
 
@@ -936,6 +939,7 @@ func settle_direct(elapsed: float) -> void:
 	_animator.stop(true)
 	_animator.play(clip, 0.0)
 	_animator.seek(at, true)
+	_settle_hair(false)
 
 
 ## Turns the head towards [member watch], from the clip's own head (0) to
@@ -1605,7 +1609,7 @@ func _hook_whole() -> void:
 			hair_body = mesh_node
 	if hair_body != null:
 		_rig_hair(hair_body)
-	_add_hair_springs(dresser.outfit != null and dresser.outfit.tucks_hair)
+	_add_hair_springs()
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
 			_whole_parts.whole_closed_eyes if _whole_head >= 0 else null)
@@ -1730,6 +1734,18 @@ func _rig_hair(node: MeshInstance3D) -> void:
 	node.mesh = _hair_rigged[body]
 
 
+# Puts the hair back at rest after the body jumps to a pose, so it doesn't
+# whip across the jump; and stops it swinging at all when [param still].
+func _settle_hair(still: bool) -> void:
+	var springs: HairSprings = skeleton.get_node_or_null("HairSprings") as HairSprings \
+			if skeleton != null else null
+	if springs == null:
+		return
+	springs.settle()
+	if still:
+		springs.active = false
+
+
 # How many points [param mesh] has, all its surfaces together.
 static func _points_in(mesh: ArrayMesh) -> int:
 	var count: int = 0
@@ -1739,9 +1755,8 @@ static func _points_in(mesh: ArrayMesh) -> int:
 
 
 # Swings the hair chains [method _rig_hair] made, after every other bone
-# modifier, so the hair follows the turned head. Loose locks are still when
-# [param tucked] (an outfit that tucks hair in).
-func _add_hair_springs(tucked: bool) -> void:
+# modifier, so the hair follows the turned head.
+func _add_hair_springs() -> void:
 	if _hair_bones.is_empty() or skeleton == null:
 		return
 	var springs: HairSprings = HairSprings.new()
@@ -1749,7 +1764,7 @@ func _add_hair_springs(tucked: bool) -> void:
 	skeleton.add_child(springs)
 	var head: int = skeleton.find_bone(_bone("Head"))
 	springs.configure(_whole_parts.hair_chains, _hair_bones, head,
-			_hair_head_bind * _whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius, tucked)
+			_hair_head_bind * _whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius)
 	_hair_bones = []
 
 

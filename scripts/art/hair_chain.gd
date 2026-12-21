@@ -34,9 +34,6 @@ extends Resource
 @export_range(0.0, 1.0) var drag: float = 0.4
 ## How much the lock droops when it swings, in metres a second.
 @export_range(0.0, 2.0) var gravity: float = 0.0
-## Whether an outfit that tucks hair in ([member CharacterOutfit.tucks_hair])
-## hides this lock, so it needn't swing then.
-@export var loose: bool = false
 
 
 ## Where joint [param index] of [param count] sits on the line, 0 at the root.
