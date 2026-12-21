@@ -48,6 +48,10 @@ uniform float refraction : hint_range(0.0, 0.1) = 0.008;
 uniform float drop_cells = 5.0;
 uniform float drop_life = 0.8;
 uniform float ring_strength : hint_range(0.0, 2.0) = 0.8;
+// And the pale ring each drop draws on the quiet runs, as on the sea: how
+// strong, and how far apart (metres).
+uniform float ring_paint : hint_range(0.0, 1.0) = 0.6;
+uniform float ring_size = 0.35;
 
 varying float sheet;
 varying float steep;
@@ -207,6 +211,9 @@ void fragment() {
 	float silver = smoothstep(0.67, 0.75, here) * smoothstep(0.04, 0.46, glance);
 	float mirror = (1.0 - steep) * (0.56 * glance + 0.13 * silver);
 	colour += vec3(0.15, 0.17, 0.16) * silver;
+	float rain_here = clamp(wetness, 0.0, 1.0);
+	foam = max(foam, rain_ring_line(ground, ring_size, rain_here) * ring_paint * rain_here
+			* (1.0 - smoothstep(0.1, 0.4, steep)));
 	colour = mix(colour, white, foam);
 
 	// The water's own colour over the bed, by how deep it is; the bed is put
