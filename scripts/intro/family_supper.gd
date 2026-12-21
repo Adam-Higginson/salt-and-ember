@@ -14,8 +14,10 @@ const Dinner = preload("res://scripts/intro/family_table.gd")
 ## The Cooking sources the supper pays into (#743).
 const FILLET_XP: StringName = &"herring_fillet"
 const STEW_XP: StringName = &"grans_stew"
-## How long the pot's bubble and Nell's line hang before the table, in seconds.
+## How long the pot's bubble hangs before the table when Nell has nothing to
+## say, and the longest the table waits for her to finish, in seconds.
 const SERVE_SECONDS: float = 2.4
+const SERVE_CAP_SECONDS: float = 12.0
 
 var board: Counter3D
 var pot: VesselContents
@@ -262,8 +264,7 @@ func _cook(player: Player3D) -> void:
 		player.controls_enabled = false
 		# The pot's bubble names the dish, gold only if the moment was caught.
 		_feel.show_done(stew, PanFeel.DONE_COLOUR if _has(&"home_supper_missed") else PanFeel.GOLD)
-		_nell_says_it()
-		await get_tree().create_timer(SERVE_SECONDS, false).timeout
+		await _nell_says_it()
 		Game.dialogue.set_flag(&"home_supper_served")
 		_dinner = Dinner.new()
 		add_child(_dinner)
@@ -296,14 +297,24 @@ func _cook(player: Player3D) -> void:
 
 
 # Nell's line over the pot, by how the stew came out (supper_serve.dlg).
+# Returns once she has finished it (or after the cap), so the table scene
+# starts in silence.
 func _nell_says_it() -> void:
 	var nell: Crewmate = get_node_or_null(^"../../Islanders/Neighbours/Nell") as Crewmate
 	var tree: DialogueTree = DialogueLibrary.find(&"supper_serve")
-	if nell == null or nell.head == null or tree == null:
+	var lines: Array[DialogueStep] = []
+	if nell != null and nell.head != null and tree != null:
+		lines = RemarkPlayback.lines_of(Remark.from_section(tree, &"start"), Game.dialogue)
+	if lines.is_empty():
+		await get_tree().create_timer(SERVE_SECONDS, false).timeout
 		return
-	for line: DialogueStep in RemarkPlayback.lines_of(
-			Remark.from_section(tree, &"start"), Game.dialogue):
+	var finished: Array[int] = [0]
+	nell.head.said.connect(func(_line: String) -> void: finished[0] += 1)
+	for line: DialogueStep in lines:
 		nell.head.say(line.text, Speaker.style_for(line.tag))
+	var cap: SceneTreeTimer = get_tree().create_timer(SERVE_CAP_SECONDS, false)
+	while finished[0] < lines.size() and cap.time_left > 0.0:
+		await get_tree().process_frame
 
 
 func _ready_to_serve(_moment: GoldenMoment) -> void:

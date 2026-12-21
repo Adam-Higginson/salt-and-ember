@@ -2,6 +2,9 @@ extends Node3D
 ## Open the blue enamel pot at its rolled edge, keeping the handles and
 ## original paint below the lid. The imported mesh is shared with other scenes.
 
+const LIQUID_SHADER: Shader = preload("res://shaders/liquid_surface.gdshader")
+
+
 func _ready() -> void:
 	for node: Node in find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
@@ -22,7 +25,7 @@ func _ready() -> void:
 	stock.top_radius = 0.128
 	stock.bottom_radius = 0.124
 	stock.height = 0.012
-	_add(stock, 0.126, Color("a84c17"))
+	_add_liquid(stock, 0.126, Color("a84c17"))
 
 
 func _open(part: MeshInstance3D) -> void:
@@ -57,5 +60,21 @@ func _add(shape: PrimitiveMesh, height: float, colour: Color) -> void:
 	shape.material = surface
 	var part: MeshInstance3D = MeshInstance3D.new()
 	part.mesh = shape
+	part.position.y = height
+	add_child(part)
+
+
+# The stock is a liquid, not a painted disc: the shader the galley's pots use
+# (#207, #772), glossy with small ripples running across it.
+func _add_liquid(shape: PrimitiveMesh, height: float, colour: Color) -> void:
+	var surface: ShaderMaterial = ShaderMaterial.new()
+	surface.shader = LIQUID_SHADER
+	surface.set_shader_parameter(&"colour", colour)
+	surface.set_shader_parameter(&"ripple_scale", 12.0)
+	surface.set_shader_parameter(&"ripple_strength", 1.0)
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.name = "Stock"
+	part.mesh = shape
+	part.material_override = surface
 	part.position.y = height
 	add_child(part)

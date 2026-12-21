@@ -478,7 +478,7 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("serve")
 	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews)
 	detector.try_interact()
-	await physics_ticks(_runner, ceili((Family.SERVE_SECONDS + 1.7) * 60.0))
+	await physics_ticks(_runner, ceili((Family.SERVE_CAP_SECONDS + 1.7) * 60.0))
 	# Caught on time, the stew is at least as good as the cut (the herring here is
 	# the plain one: the supper's own cut sets the stars, #772).
 	assert_int(Game.dialogue.value(&"home_stew_stars")).is_greater_equal(
