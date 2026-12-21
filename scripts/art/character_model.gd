@@ -779,6 +779,7 @@ func sole_height() -> float:
 func play(next: Pose) -> void:
 	if _animator == null:
 		return
+	_wake_hair()
 	var anim: StringName = animation_for(next)
 	var full: StringName = StringName("%s/%s" % [LIBRARY, anim])
 	if not _animator.has_animation(full):
@@ -806,6 +807,7 @@ func act(anim_name: StringName, from: float, length: float, seconds: float,
 	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
 	if not _animator.has_animation(full):
 		return false
+	_wake_hair()
 	if _whole and not _whole_parts.whole_from_packs.has(String(anim_name)):
 		# The stretch was chosen for the packs' animation of this name; a
 		# whole character's own clip is played from start to finish (unless
@@ -909,6 +911,7 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	if _animator == null or not _animator.has_animation(full):
 		return false
 	_restore_loop()
+	_wake_hair()
 	var clip: Animation = _animator.get_animation(full)
 	# The clip is shared with whatever else plays it, so its own looping is
 	# put back when the pose is over.
@@ -1744,6 +1747,17 @@ func _settle_hair(still: bool) -> void:
 	springs.settle()
 	if still:
 		springs.active = false
+
+
+# Lets the hair swing again after a held pose ([method hold]), starting from
+# rest as the body stands now, when the character moves on.
+func _wake_hair() -> void:
+	var springs: HairSprings = skeleton.get_node_or_null("HairSprings") as HairSprings \
+			if skeleton != null else null
+	if springs == null or springs.active:
+		return
+	springs.active = true
+	springs.settle()
 
 
 # How many points [param mesh] has, all its surfaces together.

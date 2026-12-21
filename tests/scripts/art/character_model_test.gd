@@ -188,6 +188,19 @@ func test_a_pose_held_for_a_picture_holds_the_hair_still_too() -> void:
 	assert_bool(springs.active).is_false()
 
 
+func test_the_hair_swings_again_once_a_held_character_moves_on() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var springs: HairSprings = _hair_on(model)
+	model.hold(&"Walk", 0.3)
+
+	model.play(CharacterModel.Pose.WALK)
+
+	assert_bool(springs.active).is_true()
+
+
 func test_a_film_joined_part_way_puts_the_hair_back_at_rest() -> void:
 	var player: Player3D = _new_dressed_player()
 	var model: CharacterModel = _model(player)
