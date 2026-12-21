@@ -152,6 +152,88 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_bool(Game.quests.is_done(&"home_wood")).is_true()
 	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 
+	await _first_duel(runner, world, player)
+
+
+func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D) -> void:
+	var ambush: Node = world.get_node(^"Islanders/Lookout/Ambush")
+	var centre: Vector3 = ambush.get(&"centre")
+	var fighter: Duellist = player.get_node(^"Duellist") as Duellist
+	var lock: LockOn = player.get_node(^"LockOn") as LockOn
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
+	var talk: DialogueRunner = DialogueRunner.new()
+	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
+	for i: int in 10:
+		if not talk.is_active():
+			break
+		talk.advance()
+	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
+	place_player_3d(runner, centre + Vector3(0, 0.3, -2))
+	await physics_ticks(runner, 55)
+	assert_bool(player.controls_enabled).is_false()
+	_press(ambush, &"skip_cutscene")
+	await physics_ticks(runner, 4)
+	assert_object(fighter.woodland_opponent).is_not_null()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_object(fighter.woodland_opponent).is_null()
+	await physics_ticks(runner, 24)
+	_press(ambush, &"skip_cutscene")
+	await physics_ticks(runner, 4)
+	var enemy: Stumpback = fighter.woodland_opponent
+	assert_object(enemy).is_not_null()
+	if enemy == null:
+		return
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(detector.duelling).is_true()
+	assert_bool(player.toolbar.is_full()).is_true()
+	assert_bool(fighter.is_knife_out()).is_true()
+	lock.press()
+	assert_object(lock.target).is_same(enemy)
+	assert_bool(enemy.cut(1000)).is_false()
+	fighter.receive_hit(fighter.hearts.max_halves, enemy.global_position)
+	assert_bool(player.toolbar.is_full()).is_true()
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	assert_bool(player.is_stumbling()).is_false()
+	assert_object(lock.target).is_null()
+	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
+	lock.press()
+	for i: int in 400:
+		if enemy.phase == Stumpback.Phase.WIND:
+			break
+		await physics_ticks(runner, 1)
+	assert_int(enemy.phase).is_equal(Stumpback.Phase.WIND)
+	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
+	assert_bool(dodge.try_dodge()).is_true()
+	for i: int in 140:
+		if enemy.phase == Stumpback.Phase.STUCK:
+			break
+		await physics_ticks(runner, 1)
+	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
+	place_player_3d(runner, enemy.global_position + Vector3(0, 0.15, -1.4))
+	player.face_towards(enemy.global_position)
+	var before: int = enemy.life
+	var use: InputEventAction = InputEventAction.new()
+	use.action = &"use_tool"
+	use.pressed = true
+	detector.call(&"_unhandled_input", use)
+	use.pressed = false
+	fighter.call(&"_unhandled_input", use)
+	await physics_ticks(runner, 18)
+	assert_int(enemy.life).is_less(before)
+	assert_bool(enemy.cut(enemy.life)).is_true()
+	assert_object(lock.target).is_null()
+	assert_bool(detector.duelling).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_false()
+	_press(ambush, &"skip_cutscene")
+	await physics_ticks(runner, 5)
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_true()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 8)
+	assert_bool(Game.dialogue.is_set(&"home_briar_cleared")).is_true()
+	assert_object(fighter.woodland_opponent).is_null()
+	assert_bool(player.controls_enabled).is_true()
+
 
 func _press(lookout: Node, action: StringName) -> void:
 	var event: InputEventAction = InputEventAction.new()

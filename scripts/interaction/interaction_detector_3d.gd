@@ -26,6 +26,8 @@ signal interact_missed
 
 ## The interactable that "interact" would use right now, or null.
 var focused: Interactable3D = null
+## In the clearing the two buttons always dodge and cut, even beside Clem.
+var duelling: bool = false
 
 var _bob_time: float = 0.0
 ## Whether something has the player busy, and the prompts it shows meanwhile.
@@ -64,11 +66,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
-		if not try_interact():
+		if duelling or not try_interact():
 			interact_missed.emit()
 	elif event.is_action_pressed("use_tool"):
 		get_viewport().set_input_as_handled()
-		if not try_use() and _player.toolbar.selected_tool() != null:
+		if duelling or not try_use() and _player.toolbar.selected_tool() != null:
 			tool_missed.emit()
 
 
@@ -176,6 +178,8 @@ func _update_focus() -> void:
 	var best: Interactable3D = null
 	var best_distance: float = INF
 	for area: Area3D in get_overlapping_areas():
+		if duelling:
+			break
 		var candidate: Interactable3D = area as Interactable3D
 		if candidate == null or not candidate.enabled:
 			continue
