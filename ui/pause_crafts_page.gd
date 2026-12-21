@@ -11,6 +11,9 @@ extends Control
 ## a brass dot are drawn.
 const CARD_PATH: String = "res://assets/placeholder/crafts/card.png"
 const PIN_PATH: String = "res://assets/placeholder/crafts/pin.png"
+## The board the cards are pinned to: a quiet one of its own, so nothing
+## painted behind them competes with them.
+const BOARD_PATH: String = "res://assets/placeholder/crafts/board.png"
 const HAND: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
 const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
 ## Pencil, as in the journal, and the paper's own colour for a missing card.
@@ -90,8 +93,9 @@ func _art(path: String) -> Texture2D:
 
 func _dress() -> void:
 	var back: StyleBoxTexture = StyleBoxTexture.new()
-	if ResourceLoader.exists(InventoryScreen.ART_PATH):
-		back.texture = load(InventoryScreen.ART_PATH) as Texture2D
+	var art: String = BOARD_PATH if ResourceLoader.exists(BOARD_PATH) else InventoryScreen.ART_PATH
+	if ResourceLoader.exists(art):
+		back.texture = load(art) as Texture2D
 		_board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
 		back.texture = InventoryScreen.WOOD
@@ -102,7 +106,7 @@ func _dress() -> void:
 
 
 func _draw_board() -> void:
-	if not ResourceLoader.exists(InventoryScreen.ART_PATH):
+	if not ResourceLoader.exists(BOARD_PATH) and not ResourceLoader.exists(InventoryScreen.ART_PATH):
 		InventoryScreen.draw_trim(_board)
 
 
@@ -113,6 +117,11 @@ class Card:
 	var craft: Craft
 	var level: int = 1
 	var progress: float = 0.0
+	## How far the bar is drawn now: it eases towards [member progress].
+	var _shown: float = 0.0
+	## The level the bar was last drawn for. A new level fills from empty.
+	var _shown_level: int = 0
+	var _ease: Tween
 	var _paper: Texture2D
 	var _pin: Texture2D
 	var _name: Label
@@ -135,10 +144,27 @@ class Card:
 		_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 	## Shows [param reached] and [param along] the way to the next level.
+	## The bar eases from where it was last drawn, so XP earned since the
+	## page was last open fills in as it opens.
 	func show_progress(reached: int, along: float) -> void:
 		level = reached
 		progress = along
 		_level.text = "Level %d" % level
+		var from: float = _shown if reached == _shown_level else 0.0
+		_shown_level = reached
+		if _ease != null:
+			_ease.kill()
+		if not is_inside_tree() or is_equal_approx(from, along):
+			_show_at(along)
+			return
+		_show_at(from)
+		# The game is paused under the pause screen: the bar moves anyway.
+		_ease = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_ease.tween_method(_show_at, from, along, 0.7) \
+				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	func _show_at(along: float) -> void:
+		_shown = along
 		queue_redraw()
 
 	func _label(words: String, font: Font, font_size: int, ink: Color, box: Rect2) -> Label:
@@ -179,13 +205,27 @@ class Card:
 		else:
 			draw_circle(pin_at, 3.5, InventoryScreen.BRASS, true, -1.0, true)
 
-	# A brass bar in a dark rim, filled as far as the craft has come.
+	# A rounded brass bar in a dark rim, filled as far as the craft has come,
+	# with soft ends and a light along its top as polished brass catches it.
 	func _draw_bar(bar: Rect2) -> void:
-		draw_rect(bar.grow(1.0), Color(InventoryScreen.EDGE, 0.85))
-		draw_rect(bar, InventoryScreen.BRASS.darkened(0.55))
-		if progress > 0.0:
-			draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)),
-					InventoryScreen.BRASS)
-			# A thin light along the top of the fill, as polished brass catches it.
-			draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, 1.0)),
-					InventoryScreen.BRASS.lightened(0.35))
+		_draw_round(bar.grow(1.0), Color(InventoryScreen.EDGE, 0.85))
+		_draw_round(bar, InventoryScreen.BRASS.darkened(0.6))
+		# Too short to round, a sliver of fill reads as a blot: start it at
+		# the width of its own rounded end.
+		var reach: float = bar.size.x * clampf(_shown, 0.0, 1.0)
+		if reach <= 0.0:
+			return
+		var fill: Rect2 = Rect2(bar.position, Vector2(maxf(reach, bar.size.y), bar.size.y))
+		_draw_round(fill, InventoryScreen.BRASS)
+		var shine: Rect2 = Rect2(fill.position + Vector2(1.0, 0.6),
+				Vector2(maxf(fill.size.x - 2.0, 0.0), fill.size.y * 0.38))
+		_draw_round(shine, Color(InventoryScreen.BRASS.lightened(0.45), 0.7))
+
+	func _draw_round(box: Rect2, colour: Color) -> void:
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.bg_color = colour
+		style.set_corner_radius_all(ceili(box.size.y / 2.0))
+		style.corner_detail = 8
+		style.anti_aliasing = true
+		style.anti_aliasing_size = 0.5
+		draw_style_box(style, box)
