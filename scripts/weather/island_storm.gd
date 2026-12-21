@@ -87,7 +87,17 @@ const CATCHER_STEP: float = 4.0
 @export_group("")
 
 ## How much cloud the sky has when it pours.
-@export_range(0.0, 1.0) var storm_cloud: float = 0.95
+@export_range(0.0, 1.0) var storm_cloud: float = 1.0
+## The sky's other settings when it pours, eased in with the rain: a low,
+## heavy overcast with no gaps in it, the moon no more than a glow through
+## it (#747).
+@export var storm_sky: Dictionary[StringName, float] = {
+	&"cover_patchiness": 0.0,
+	&"streak_cover": 0.95,
+	&"silver_lining": 0.15,
+	&"glow_strength": 0.15,
+	&"sun_strength": 0.4,
+}
 ## How long [method beacon_out] takes to bring the storm on, in seconds.
 @export var beacon_out_seconds: float = 20.0
 
@@ -291,6 +301,19 @@ func _apply_rain() -> void:
 	if _sky != null and _home.has("cloud_cover"):
 		var cover: float = _home["cloud_cover"]
 		_sky.set_shader_parameter(&"cloud_cover", lerpf(cover, storm_cloud, rain))
+	_cover_the_sky(rain)
+
+
+# Eases the sky's [member storm_sky] settings from the scene's own by
+# [param amount].
+func _cover_the_sky(amount: float) -> void:
+	if _sky == null:
+		return
+	for setting: StringName in storm_sky:
+		var key: String = "sky:" + String(setting)
+		if _home.has(key):
+			var was: float = _home[key]
+			_sky.set_shader_parameter(setting, lerpf(was, storm_sky[setting], amount))
 
 
 func _apply_fog() -> void:
@@ -419,6 +442,10 @@ func _remember() -> void:
 		var cover: Variant = _sky.get_shader_parameter(&"cloud_cover")
 		if typeof(cover) == TYPE_FLOAT:
 			_home["cloud_cover"] = cover
+		for setting: StringName in storm_sky:
+			var was: Variant = _sky.get_shader_parameter(setting)
+			if typeof(was) == TYPE_FLOAT:
+				_home["sky:" + String(setting)] = was
 
 
 # The sky is shared with every scene that loads it, and the rain's wetness is
@@ -426,6 +453,7 @@ func _remember() -> void:
 func _put_back() -> void:
 	if _sky != null and _home.has("cloud_cover"):
 		_sky.set_shader_parameter(&"cloud_cover", _home["cloud_cover"])
+	_cover_the_sky(0.0)
 	if _environment != null:
 		_environment.fog_density = _home["fog_density"]
 		if home != null:

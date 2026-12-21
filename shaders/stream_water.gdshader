@@ -15,8 +15,12 @@
 //   own blue in the shadows between them, and at a fall's foot it boils
 //   white and breaks up into drifting patches of foam.
 // - It mirrors the sky where you look along it.
+// - While it rains (the wetness global) drops ring its pools and runs, not
+//   its falls (#747).
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
+
+#include "res://shaders/rain_rings.gdshaderinc"
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
@@ -40,11 +44,16 @@ uniform float opacity : hint_range(0.0, 1.0) = 0.81;
 uniform vec2 ripple_scale = vec2(5.0, 1.7);
 uniform float ripple_strength : hint_range(0.0, 1.0) = 0.11;
 uniform float refraction : hint_range(0.0, 0.1) = 0.008;
+// Rain rings: drops a metre each way, how long a ring lasts, how strong.
+uniform float drop_cells = 5.0;
+uniform float drop_life = 0.8;
+uniform float ring_strength : hint_range(0.0, 2.0) = 0.8;
 
 varying float sheet;
 varying float steep;
 varying float churn;
 varying float shows;
+varying vec2 ground;
 
 
 float hash(vec2 p) {
@@ -112,6 +121,7 @@ void vertex() {
 	steep = COLOR.r;
 	churn = COLOR.g;
 	shows = COLOR.a;
+	ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	// Small travelling folds on the curtains. Pools and ford stones stay level.
 	float fold = sin(UV.x * 29.0 + UV.y * 1.4 - TIME * 4.3);
 	VERTEX += cross(NORMAL, TANGENT) * (0.048 * fold * sheet);
@@ -130,6 +140,9 @@ void fragment() {
 	float across = flow(current + vec2(0.04, 0.0), slide) - here;
 	float along = flow(current + vec2(0.0, 0.08), slide) - here;
 	vec2 tilt = vec2(across, along) * ripple_strength * 6.0;
+	// A fall is all white water: no ring would show on it.
+	tilt += rain_ring_slope(ground, drop_cells, drop_life) * ring_strength
+			* clamp(wetness, 0.0, 1.0) * (1.0 - steep) * 0.12;
 	NORMAL = normalize(NORMAL + TANGENT * tilt.x + BINORMAL * tilt.y);
 
 	// How much water there is under this pixel, along the line of sight.

@@ -28,6 +28,9 @@ uniform float wake_length = 42.0;
 // --- Weather ---------------------------------------------------------------
 // Rain intensity, 0 to 1: how many rain rings dimple the surface.
 uniform float rain = 0.0;
+// How strongly the rain's rings are painted on the water as pale lines (and
+// a splash where each drop lands), not only tilting it (#747).
+uniform float rain_marks = 0.75;
 
 // --- Look ------------------------------------------------------------------
 uniform vec4 deep_color : source_color = vec4(0.025, 0.06, 0.075, 1.0);
@@ -427,6 +430,33 @@ vec2 rain_slope(vec2 world, float time) {
 	return slope;
 }
 
+// The rain's marks on the water around [world], 0 to 1: a thin hard ring
+// spreading from each drop, painted rather than shaded, and a splash where it
+// lands. Smaller and more of them than [method rain_slope]'s, which only
+// tilt the water.
+float rain_mark(vec2 world, float time) {
+	float mark = 0.0;
+	float cell_size = 0.55;
+	vec2 base = floor(world / cell_size);
+	for (int x = -1; x <= 1; x++) {
+		for (int y = -1; y <= 1; y++) {
+			vec2 cell = base + vec2(float(x), float(y));
+			float seed = hash(cell);
+			if (seed > rain) {
+				continue;
+			}
+			vec2 centre = (cell + vec2(hash(cell + 3.1), hash(cell + 7.7))) * cell_size;
+			float age = fract(time * 1.4 + seed * 13.0);
+			float dist = distance(world, centre);
+			float ring = age * 0.3;
+			float line = 1.0 - smoothstep(0.008, 0.02, abs(dist - ring));
+			float splash = (1.0 - smoothstep(0.02, 0.04, dist)) * (1.0 - smoothstep(0.0, 0.1, age));
+			mark = max(mark, max(line * (1.0 - age) * (1.0 - age), splash));
+		}
+	}
+	return mark;
+}
+
 // How much light from the Grave of the Lanterns reaches the surface at
 // [world], seen from [eye]. The view ray carries on down through the surface
 // to three depths, and at each a few seeded spots hold a dying light. Because
@@ -647,6 +677,13 @@ void fragment() {
 		foam = max(foam, starback_foam(v_world.xz, starback_time, specks));
 	}
 #endif
+	if (rain > 0.0 && rain_marks > 0.0) {
+		// Up close only: further off a ring is thinner than a pixel.
+		float near = 1.0 - smoothstep(12.0, 35.0, distance(v_world, CAMERA_POSITION_WORLD));
+		if (near > 0.0) {
+			foam = max(foam, rain_mark(v_world.xz, TIME) * rain_marks * near);
+		}
+	}
 	ALBEDO = mix(water, foam_color.rgb, foam);
 	// A night sea has almost no light on it, so crests and foam glow a
 	// little on their own, the way painted night seas do; otherwise the swell
@@ -679,7 +716,7 @@ void fragment() {
 		// towards the sun.
 		float toward_sun = max(dot(normalize(to_surface.xz + vec2(0.0001)),
 				normalize(sun_toward.xz + vec2(0.0001))), 0.0);
-		EMISSION += glitter_color.rgb * foam * crest_sun * (0.25 + 0.75 * toward_sun * toward_sun);
+		EMISSION += glitter_color.rgb * foam * crest_sun * (0.25 + 0.75 * toward_sun * toward_sun) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	EMISSION += glitter_color.rgb * edge_band * edge_foam_sun * (0.2 + 0.8 * edge_sunlit);
@@ -746,7 +783,8 @@ void fragment() {
 		float broken = smoothstep(0.4, 0.52, dashes + detail.x * 0.4);
 		// Painted: two flat steps, not a smooth falloff.
 		float steps = floor(streak * 3.0) / 3.0 + step(0.66, streak) * 0.34;
-		EMISSION += glitter_color.rgb * glitter * steps * broken * (1.0 - foam);
+		// Rain comes from an overcast: little of the sun or moon gets through.
+		EMISSION += glitter_color.rgb * glitter * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 	if (sun_path > 0.0) {
 		// A softer sheen along the same column, so the dashes sit in a glow.
@@ -766,7 +804,7 @@ void fragment() {
 		face = smoothstep(0.25, 0.35, face) * 0.4 + smoothstep(0.65, 0.75, face) * 0.6;
 		face = mix(face, 1.0, far_path * 0.7);
 		column *= 0.6 + far_path * 0.8;
-		EMISSION += glitter_color.rgb * sun_path * column * (0.1 + 0.9 * face) * (1.0 - foam);
+		EMISSION += glitter_color.rgb * sun_path * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	if (lamp_streaks > 0.0 && lamp_count > 0) {
