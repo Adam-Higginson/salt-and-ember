@@ -1,5 +1,6 @@
 extends Node3D
-## The harbour households take their places once control passes to the player.
+## The harbour households take their places as the opening film starts, or
+## once control passes to the player when it doesn't play.
 ## The same three people keep their speakers, quest targets and conversations.
 
 const RADIUS: float = 0.34
@@ -43,7 +44,15 @@ var _paused: bool = false
 func _ready() -> void:
 	add_child(_left)
 	_walk.came_ashore.connect(_open)
+	# The film's village shot finds the children already at their game.
+	if _walk.conversation != null:
+		_walk.conversation.started.connect(_on_talk_started)
 	set_physics_process(false)
+
+
+func _on_talk_started(tree_id: StringName) -> void:
+	if tree_id == HomeWalk.OPENING_FILM:
+		_open()
 
 
 func _open() -> void:
@@ -80,7 +89,9 @@ func _physics_process(delta: float) -> void:
 			and _dot.can_process() and _otis.can_process()
 	_hoop.visible = active
 	var conversation: Conversation = Conversation.find(self)
-	var talking: bool = conversation != null and conversation.is_active()
+	# The game goes on behind the opening film: its village shot looks at it.
+	var talking: bool = conversation != null and conversation.is_active() \
+			and conversation.talking != HomeWalk.OPENING_FILM
 	if not active or talking:
 		if not _paused:
 			_paused = true

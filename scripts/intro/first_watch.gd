@@ -18,6 +18,8 @@ const WHERE: Dictionary[StringName, String] = {
 	&"home_help_may": "May's outside Ada's cottage.",
 	&"home_help_mara": "Mara's at the ridge cottage.",
 }
+## Those near the bench, kept quiet after the film until you walk away from it.
+const BENCH_QUIET: Array[StringName] = [&"Kit", &"Otis", &"Fisherman", &"Tess", &"Dot"]
 const FIRST_VISIT: Dictionary[StringName, String] = {
 	&"home_help_kit": "We left a gap for Tom's coat. The wind lifted both sleeves.",
 	&"home_help_tess": "Tess signed for the bread. I could still see her name in the flour.",
@@ -27,7 +29,7 @@ const FIRST_VISIT: Dictionary[StringName, String] = {
 }
 
 var _guides: Array[Guide] = []
-var _away: Dictionary[Crewmate, bool] = {}
+var _hushed: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
 var _note: PanelContainer
 var _badge: TextureRect
@@ -167,30 +169,29 @@ func _start_film(tree_id: StringName) -> void:
 		return
 	_filming = true
 	Chatter.hush_all(get_tree())
+	# Everyone stays where they are through the film, so nobody appears when it
+	# hands over. They only keep quiet, so no bark talks over the twins.
 	for node: Node in get_parent().find_children("*", "Crewmate", true, false):
 		var neighbour: Crewmate = node as Crewmate
-		if neighbour == _twin or not neighbour.is_present():
+		if neighbour == _twin or _hushed.has(neighbour):
 			continue
-		_away[neighbour] = neighbour.head.muted
+		_hushed[neighbour] = neighbour.head.muted
 		neighbour.head.muted = true
-		neighbour.set_present(false)
 
 
 func _end_film(tree_id: StringName) -> void:
 	if tree_id != HomeWalk.OPENING_FILM:
 		return
 	_filming = false
-	_return_neighbours(_walk.first_watch and _walk.film_start != null)
+	_unhush_neighbours(_walk.first_watch and _walk.film_start != null)
 
 
-func _return_neighbours(keep_bench_quiet: bool) -> void:
-	for neighbour: Crewmate in _away.keys():
-		if keep_bench_quiet and neighbour.name in [
-				&"Kit", &"Otis", &"Fisherman", &"Nell", &"Tess", &"Dot"]:
+func _unhush_neighbours(keep_bench_quiet: bool) -> void:
+	for neighbour: Crewmate in _hushed.keys():
+		if keep_bench_quiet and neighbour.name in BENCH_QUIET:
 			continue
-		neighbour.head.muted = _away[neighbour]
-		neighbour.set_present(true)
-		_away.erase(neighbour)
+		neighbour.head.muted = _hushed[neighbour]
+		_hushed.erase(neighbour)
 
 
 func _guide_walk() -> void:
@@ -225,11 +226,11 @@ func _process(delta: float) -> void:
 	if _walk == null or _walk.player == null:
 		return
 	_guide_walk()
-	# Keep the jetty empty until the player clears the bend, even on a skip.
-	if not _filming and not _away.is_empty() and (
+	# Keep the jetty quiet until the player clears the bend, even on a skip.
+	if not _filming and not _hushed.is_empty() and (
 			_walk.player.global_position.distance_to(_walk.film_start.global_position) > 15.0
 			or Game.dialogue.is_set(&"find_hideout_spyglass")):
-		_return_neighbours(false)
+		_unhush_neighbours(false)
 	if _note == null:
 		return
 	if _dirty:
