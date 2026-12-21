@@ -11,10 +11,10 @@ func test_consecutive_remarks_finish_on_their_own_speakers() -> void:
 	voice.said.connect(func(_words: String) -> void: heard.append(voice.who))
 	_exchange(voice)
 	await physics_ticks(runner, 100)
-	assert_array(heard).is_equal([&"twin", &"nell"])
+	assert_array(heard).is_equal([&"twin", &"lantern"])
 	assert_bool(voice.is_busy()).is_false()
 
 
 func _exchange(voice: NightVoice) -> void:
-	await voice.cue(&"wake", 0.5)
-	await voice.cue(&"awake", 0.5)
+	await voice.cue(&"trees", 0.5)
+	await voice.cue(&"gate", 0.5)

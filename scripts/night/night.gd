@@ -177,18 +177,19 @@ func _reveal() -> void:
 	_player.face_towards(_world.buoy.global_position)
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
 	_storm.strike()
-	await _voice.cue(&"out", 2.7)
+	# Leave the door conversation's ended signal before opening the next box.
+	await get_tree().process_frame
+	await Voice.talk(_walk.conversation, &"out")
 	_storm.ease_dial(&"fog", 0.68, 10)
 	_hold(Vector3(19, 33, 41), Vector3(28, 3, 7), 49)
-	await _voice.cue(&"never", 3.1)
+	await Voice.talk(_walk.conversation, &"never")
 	await get_tree().create_timer(2.1, false).timeout
 	_hold(_step.to_global(Vector3(-0.6, 1.63, -3.1)),
 			_twin.global_position + Vector3(0.38, 1.15, 0), 47)
 	_twin.face_towards(_player.global_position)
-	await _voice.cue(&"nell", 1.85)
+	await Voice.talk(_walk.conversation, &"nell")
 	_player.face_towards(_twin.global_position)
-	await _voice.cue(&"shrine", 3.25)
-	await _voice.cue(&"together", 2.3)
+	await Voice.talk(_walk.conversation, &"shrine")
 	_route = Route.to_stone(_world)
 	_walker.follow_ground = true
 	_walker.speed = 4.3
@@ -203,12 +204,13 @@ func _reveal() -> void:
 func _physics_process(delta: float) -> void:
 	if _mist != null:
 		_mist.set_shader_parameter(&"flame", _spirit.global_position)
+	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
+		if _voice.is_busy():
+			_voice.hush()
+		return
 	if part == Part.DAY or not _player.controls_enabled or _walk.conversation.is_active():
 		return
 	var pos: Vector3 = _player.global_position
-	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
-		_voice.hush()
-		return
 	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
 		_show_way(pos, delta)
 	_remind -= delta
@@ -378,14 +380,13 @@ func _witness() -> void:
 	flutter.tween_method(func(t: float) -> void:
 		seed.shelter_behind_leaf(t, 1 - smoothstep(1.65, 2.45, t), 0.5, spot),
 			1.6, 11.5, 9.9)
-	await _voice.cue(&"hurt", 2.5)
+	await Voice.talk(_walk.conversation, &"hurt")
 	_chirp(seed)
 	await get_tree().create_timer(1.0, false).timeout
 	_spirit.excite()
-	await _voice.cue(&"understand", 2.15)
+	await Voice.talk(_walk.conversation, &"understand")
 	_chirp(seed)
-	await _voice.cue(&"light", 2.85)
-	await _voice.cue(&"find", 2.9)
+	await Voice.talk(_walk.conversation, &"light")
 	flutter.kill()
 	_spirit.face_actor(null)
 	_spirit.let_go()
@@ -419,8 +420,7 @@ func _end() -> void:
 	_hold(foot + Vector3(1.5, 1.8, 3), _world.buoy.global_position, 45)
 	await get_tree().create_timer(4.0, false).timeout
 	_storm.strike()
-	await _voice.cue(&"big", 2.9)
-	await _voice.cue(&"need", 2.8)
+	await Voice.talk(_walk.conversation, &"big")
 	Game.dialogue.set_flag(&"home_night_pier")
 	_release()
 	_notice.show_text("The Light Goes Out     ·     End of prototype", 6)

@@ -32,6 +32,7 @@ var _previous: Camera3D
 var _tap: AudioStreamPlayer3D
 var _door_yaw: float
 var _target_yaw: float
+var _warned: bool = false
 var _voice: Voice
 
 
@@ -151,6 +152,9 @@ func _physics_process(delta: float) -> void:
 				_knock(delta)
 			# Through the kitchen wall the Hollow can hear us, but it can't reach us.
 			var in_lane: bool = _quay or hollow.to_local(pos).z > -0.35
+			if not _quay and not _warned and in_lane and distance < 12.0 and _player.controls_enabled:
+				_warned = true
+				_voice.cue(&"closer", 1.95)
 			if in_lane and distance < 7.0 and _player.controls_enabled and _player.is_on_floor():
 				_here = pos
 				if _quay:
@@ -187,7 +191,7 @@ func _shot() -> void:
 	phase = Phase.TURN
 	_time = 0.0
 	_previous = get_viewport().get_camera_3d()
-	_voice.cue(&"closer", 1.95)
+	_voice.hush()
 	_player.reset_motion()
 	_player.controls_enabled = false
 	_player.face_towards(_spawn)

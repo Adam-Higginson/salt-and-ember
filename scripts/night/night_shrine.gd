@@ -5,7 +5,7 @@ extends Node
 signal hummed
 signal rescued
 
-enum ShrineBeat { OFF, HUM, SWEEP, SEARCH, RESCUE }
+enum ShrineBeat { OFF, INTRO, HUM, SWEEP, SEARCH, RESCUE }
 
 const NightNotice = preload("res://scripts/night/night_notice.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
@@ -73,7 +73,7 @@ func sync_sleeping(awake: bool) -> void:
 func begin() -> void:
 	if stage != ShrineBeat.OFF:
 		return
-	stage = ShrineBeat.HUM
+	stage = ShrineBeat.INTRO
 	_previous = get_viewport().get_camera_3d()
 	_before = _twin.global_transform
 	_directed = _twin.directed
@@ -129,7 +129,7 @@ func begin() -> void:
 	_frame(_centre + FRONT * 2.95 + Vector3.UP * 1.62,
 			_stone.global_position + Vector3.UP * 0.96, 39)
 	_sequence = create_tween()
-	_line(&"start_hum", 2.0)
+	_line(&"start_hum")
 	_sequence.tween_callback(_prompt)
 
 
@@ -159,6 +159,7 @@ func _place_lantern() -> void:
 
 
 func _prompt() -> void:
+	stage = ShrineBeat.HUM
 	var pad: bool = not Input.get_connected_joypads().is_empty()
 	var device: ActionPrompt.Device = ActionPrompt.Device.PAD if pad \
 			else ActionPrompt.Device.KEYBOARD_MOUSE
@@ -167,7 +168,8 @@ func _prompt() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if stage != ShrineBeat.HUM or not event.is_action_pressed(&"interact"):
+	if stage != ShrineBeat.HUM or _walk.conversation.is_active() \
+			or not event.is_action_pressed(&"interact"):
 		return
 	get_viewport().set_input_as_handled()
 	_sequence.kill()
@@ -185,7 +187,7 @@ func _input(event: InputEvent) -> void:
 	_sequence.tween_callback(func() -> void: hummed.emit())
 	_sequence.tween_interval(0.45)
 	_sequence.tween_callback(_turn)
-	_line(&"worked", 1.6)
+	_line(&"worked")
 	_sequence.tween_method(_glow, 3.0, 0.0, 0.18)
 	_sequence.tween_callback(_sound.bind(WIND, -4.0, 0.42))
 	_sequence.tween_method(_reach, 0.0, 1.0, 1.08)
@@ -193,10 +195,11 @@ func _input(event: InputEvent) -> void:
 	_sequence.tween_property(_veil, "modulate:a", 1.0, 0.29)
 	_sequence.tween_callback(_lost)
 	_sequence.tween_property(_veil, "modulate:a", 0.13, 0.9)
-	_line(&"clem", 1.4)
+	_line(&"clem")
 	_sequence.tween_callback(_search)
 	_sequence.tween_interval(2.1)
-	_line(&"lost", 1.5)
+	_sequence.tween_callback(_voice.cue.bind(&"lost", 1.5))
+	_sequence.tween_interval(1.5)
 	_sequence.tween_callback(_sound.bind(STEP, -8.0, 0.67))
 	_sequence.tween_interval(0.6)
 	_sequence.tween_callback(_sound.bind(STEP, -5.0, 0.58))
@@ -210,13 +213,10 @@ func _input(event: InputEvent) -> void:
 	_sequence.tween_callback(_shield)
 	_sequence.tween_method(_flare, 0.0, 1.0, 1.8)
 	_sequence.tween_callback(_close)
-	_line(&"alright", 2.4)
-	_line(&"where", 1.7)
-	_line(&"who", 1.8)
-	_line(&"sister", 2.6)
+	_line(&"alright")
 	_sequence.tween_callback(_spirit.face().direct.bind("determined"))
 	_sequence.tween_interval(0.7)
-	_line(&"better", 2.4)
+	_line(&"better")
 	_sequence.tween_callback(_finish)
 
 
@@ -226,9 +226,16 @@ func _frame(eye: Vector3, target: Vector3, fov: float) -> void:
 	_camera.fov = fov
 
 
-func _line(moment: StringName, seconds: float) -> void:
-	_sequence.tween_callback(_voice.cue.bind(moment, seconds))
-	_sequence.tween_interval(seconds)
+func _line(section: StringName) -> void:
+	_sequence.tween_callback(_read.bind(section))
+
+
+func _read(section: StringName) -> void:
+	var shot: Tween = _sequence
+	shot.pause()
+	await Voice.talk(_walk.conversation, section)
+	if shot.is_valid():
+		shot.play()
 
 
 func _sound(stream: AudioStream, db: float, pitch: float = 1.0, offset: float = 0.0) -> void:

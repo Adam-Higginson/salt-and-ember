@@ -74,3 +74,11 @@ func _frame() -> void:
 	tip = tip.clamp(screen * Vector2(0.08, 0.24), screen * Vector2(0.54, 0.85))
 	var depth: float = clampf(3.1 / tan(deg_to_rad(camera.fov * 0.5)), 3.0, 6.0)
 	global_position = camera.project_position(tip, depth)
+
+
+# The director already holds the player. Leave control with the shot when
+# the dialogue box closes, including between two cuts in the same exchange.
+static func talk(conversation: Conversation, section: StringName) -> void:
+	if conversation.begin(&"night_story", null, null, section):
+		await conversation.ended
+		await conversation.get_tree().process_frame
