@@ -1450,7 +1450,6 @@ pale = 0.0
 
 [node name="WoodlandLife" parent="." instance=ExtResource("664_life")]
 
-[editable path="Sound"]
 
 [node name="Solid" type="StaticBody3D" parent="Undergrowth/Stream/RootHollow1"]
 editor_description = "The roots you bump into (#723), on the island's solid layer: the player stops, the camera doesn't."
@@ -1470,11 +1469,13 @@ collision_mask = 0
 position = Vector3(0.02, 0.42, 0.01)
 shape = SubResource("RootHollowShape")
 
-[node name="WindfallSolid" type="StaticBody3D" parent="Woodland"]
+[node name="WindfallSolid" type="StaticBody3D" parent="."]
 editor_description = "The fallen log you climb over rather than through (#723), on the island's solid layer: the player stops, the camera doesn't. Windfall is stretched, which a body can't be, so this sits beside it, turned the same way, with the stretch in the box. Move it with the log."
 transform = Transform3D(0.9272, 0, 0.3746, 0, 1, 0, -0.3746, 0, 0.9272, -30.952, 23.167, 95.925)
 collision_layer = 8
 collision_mask = 0
 
-[node name="Log" type="CollisionShape3D" parent="Woodland/WindfallSolid"]
+[node name="Log" type="CollisionShape3D" parent="WindfallSolid"]
 shape = SubResource("WindfallShape")
+
+[editable path="Sound"]
