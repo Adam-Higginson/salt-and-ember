@@ -1,8 +1,9 @@
 extends GameTestSuite
 ## Tests for the home island's puddles (#747): they fill towards the rain and
-## drain slowly after it, never past it; and they're only put where water would
-## stand and be seen: on a path, near a lamp, on gentle ground, apart from one
-## another, and as many as asked for at most.
+## drain slowly after it, never past it, the lanes' earth wet before them; and
+## they're only put where water would stand and be seen: on a path, near a
+## lamp, on gentle ground, apart from one another, and as many as asked for at
+## most.
 
 var _puddles: IslandPuddles = null
 
@@ -28,6 +29,13 @@ func test_puddles_never_fill_past_the_rain_or_drain_past_it() -> void:
 	assert_float(IslandPuddles.next_fill(0.55, 0.5, 600.0, 10.0, 100.0)).is_equal(0.5)
 	assert_float(IslandPuddles.next_fill(0.0, 3.0, 600.0, 10.0, 100.0)).is_equal(1.0)
 	assert_float(IslandPuddles.next_fill(0.2, 0.0, 600.0, 10.0, 100.0)).is_equal(0.0)
+
+
+func test_the_lanes_are_wet_before_the_puddles_fill_and_dry_with_them() -> void:
+	assert_float(IslandPuddles.lanes_wet(0.0)).is_zero()
+	assert_float(IslandPuddles.lanes_wet(0.5)).is_equal(1.0)
+	assert_float(IslandPuddles.lanes_wet(0.1)).is_greater(0.1)
+	assert_float(IslandPuddles.lanes_wet(0.1)).is_less(1.0)
 
 
 func test_puddles_lie_on_the_path_near_a_lamp() -> void:

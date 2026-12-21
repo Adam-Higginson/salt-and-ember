@@ -14,6 +14,10 @@ extends Node3D
 ## All of them are one mesh, built as the island loads.
 
 const SHADER: Shader = preload("res://shaders/puddle.gdshader")
+const WET_SHADER: Shader = preload("res://shaders/wet_ground.gdshader")
+## Corners across each lane's wet ribbon, and how far apart along it, in metres.
+const LANE_ACROSS: int = 5
+const LANE_STEP: float = 0.6
 ## The most lamps the water mirrors (the shader's LAMP_LIMIT).
 const LAMP_LIMIT: int = 16
 ## Corners along each side of a patch.
@@ -44,6 +48,9 @@ const LIFT: float = 0.012
 @export var drain_seconds: float = 180.0
 ## Which puddles, of the places that would do.
 @export var seed_value: int = 747
+## How far past the path's walkway either side the earth darkens with the
+## rain, in metres.
+@export var lane_margin: float = 0.9
 
 ## How full they are now: 0 dry, 1 as full as they get.
 var fill: float = 0.0
@@ -53,6 +60,14 @@ var spots: PackedVector3Array = PackedVector3Array()
 var _material: ShaderMaterial = null
 var _mesh: MeshInstance3D = null
 var _lanterns: Array[Lantern] = []
+var _lane_material: ShaderMaterial = null
+var _lanes: MeshInstance3D = null
+
+
+## How wet the lanes' earth is when the puddles are [param full]: wet through
+## long before the puddles fill, and dry only as they empty.
+static func lanes_wet(full: float) -> float:
+	return clampf(full * 3.0, 0.0, 1.0)
 
 
 ## How full the puddles are after [param delta] seconds of rain at
@@ -88,6 +103,10 @@ func _process(delta: float) -> void:
 		_mesh.visible = fill > 0.0
 		if _mesh.visible:
 			_mirror_the_lamps()
+	if _lanes != null:
+		_lanes.visible = fill > 0.0
+		if fill != was:
+			_lane_material.set_shader_parameter(&"wet", lanes_wet(fill))
 
 
 ## Puts down the puddles (again), in the places [method choose] gives.
@@ -163,10 +182,12 @@ func _build() -> void:
 	if terrain == null:
 		return
 	var paths: Array[PathLine] = []
+	var widths: PackedFloat32Array = PackedFloat32Array()
 	for node: Node in get_tree().get_nodes_in_group(IslandPath.GROUP):
 		var path: IslandPath = node as IslandPath
 		if path != null and path.line() != null:
 			paths.append(path.line())
+			widths.append(path.width)
 	var lamps: PackedVector3Array = PackedVector3Array()
 	_lanterns.clear()
 	if storm != null and storm.evening != null:
@@ -177,6 +198,7 @@ func _build() -> void:
 	var height: Callable = func(x: float, z: float) -> float:
 		return GroundSnap.height_at(terrain, x, z)
 	spots = choose(paths, lamps, height, get_tree())
+	_lay_the_lanes(paths, widths, height)
 	if _mesh != null:
 		_mesh.queue_free()
 		_mesh = null
@@ -201,6 +223,71 @@ func _settle() -> void:
 	fill = clampf(storm.rain, 0.0, 1.0)
 	if _material != null:
 		_material.set_shader_parameter(&"fill", fill)
+	if _lane_material != null:
+		_lane_material.set_shader_parameter(&"wet", lanes_wet(fill))
+
+
+# A ribbon of wet earth along each of [param paths], [param widths] wide plus
+# [member lane_margin] either side, its corners on the ground.
+func _lay_the_lanes(paths: Array[PathLine], widths: PackedFloat32Array, height: Callable) -> void:
+	if _lanes != null:
+		_lanes.queue_free()
+		_lanes = null
+	var vertices: PackedVector3Array = PackedVector3Array()
+	var colours: PackedColorArray = PackedColorArray()
+	var indices: PackedInt32Array = PackedInt32Array()
+	for p: int in paths.size():
+		var half: float = widths[p] * 0.5 + lane_margin
+		var along: PackedVector3Array = _spaced(paths[p].points, LANE_STEP)
+		if along.size() < 2:
+			continue
+		var first: int = vertices.size()
+		for i: int in along.size():
+			var ahead: Vector3 = along[mini(i + 1, along.size() - 1)] - along[maxi(i - 1, 0)]
+			var side: Vector2 = Vector2(-ahead.z, ahead.x).normalized()
+			for k: int in LANE_ACROSS:
+				var share: float = float(k) / float(LANE_ACROSS - 1) * 2.0 - 1.0
+				var x: float = along[i].x + side.x * share * half
+				var z: float = along[i].z + side.y * share * half
+				var here: float = height.call(x, z)
+				vertices.append(Vector3(x, (along[i].y if is_nan(here) else here) + LIFT, z))
+				colours.append(Color(0.5, absf(share), 0.0))
+		for i: int in along.size() - 1:
+			for k: int in LANE_ACROSS - 1:
+				var a: int = first + i * LANE_ACROSS + k
+				indices.append_array([a, a + LANE_ACROSS, a + 1, a + 1, a + LANE_ACROSS, a + LANE_ACROSS + 1])
+	if indices.is_empty():
+		return
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_lane_material = ShaderMaterial.new()
+	_lane_material.shader = WET_SHADER
+	_lane_material.set_shader_parameter(&"wet", lanes_wet(fill))
+	_lanes = MeshInstance3D.new()
+	_lanes.name = "WetLanes"
+	_lanes.top_level = true
+	_lanes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lanes.mesh = mesh
+	_lanes.material_override = _lane_material
+	_lanes.visible = fill > 0.0
+	add_child(_lanes)
+	_lanes.global_transform = Transform3D.IDENTITY
+
+
+# [param points] thinned to about [param step] apart, the first and last kept.
+func _spaced(points: PackedVector3Array, step: float) -> PackedVector3Array:
+	var kept: PackedVector3Array = PackedVector3Array()
+	for point: Vector3 in points:
+		if kept.is_empty() or Vector2(point.x - kept[-1].x, point.z - kept[-1].z).length() >= step:
+			kept.append(point)
+	if points.size() > 1 and kept[-1] != points[-1]:
+		kept.append(points[-1])
+	return kept
 
 
 # Every puddle's patch in one mesh, its corners on the ground. COLOR.r is how
