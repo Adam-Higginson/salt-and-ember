@@ -370,7 +370,7 @@ func _to_hideout(restoring: bool) -> void:
 	for i: int in range(_way.curve.point_count - 1, 5, -1):
 		_path.append(_way.to_global(_way.curve.get_point_position(i)))
 	_path.append(_hut.to_global(Vector3(-2.0, 0, 2.5)))
-	_path.append(_hut.to_global(Vector3(-1.3, 0, 2.3)))
+	_path.append(_landing())
 	if restoring:
 		var nearest: int = 0
 		for i: int in _path.size():
@@ -384,6 +384,10 @@ func _to_hideout(restoring: bool) -> void:
 		_twin.head.say_now("Wait. Our flag!")
 		_twin.head.say("Back to the fork. Follow me!")
 		_player.camera_rig.look_along(_path[1] - _player.global_position)
+
+
+func _landing() -> Vector3:
+	return _hut.to_global(Vector3(-1.3, 0, 2.3))
 
 
 func _take_flag(who: Player3D) -> bool:
@@ -408,6 +412,9 @@ func _take_flag(who: Player3D) -> bool:
 
 
 func _pack_flag() -> void:
+	# A runner can beat Clem to the deck. Let her catch up during the close-up.
+	_twin.global_position = _landing()
+	_twin.reset_physics_interpolation()
 	cancel()
 	_flag.complete(_player)
 	_twin.face_towards(_player.global_position)

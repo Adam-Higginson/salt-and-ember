@@ -773,7 +773,7 @@ scale = Vector3(0.035, 0.035, 2)
 material_override = ExtResource("11_451h4")
 mesh = SubResource("BoxMesh_3vuwy")
 
-[node name="Underfoot" type="StaticBody3D" parent="Foredeck"]
+[node name="Underfoot" type="StaticBody3D" parent="Foredeck" groups=["walkable"]]
 collision_mask = 0
 
 [node name="DeckFloor" type="CollisionShape3D" parent="Foredeck/Underfoot"]

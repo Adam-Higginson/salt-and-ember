@@ -150,7 +150,11 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				var route: String = "I drew the lights of the three beacons."
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
-					if state.is_set(&"home_wood_entered"):
+					if state.is_set(&"find_twins_flag"):
+						route = "We've got the flag. Back to Nell at the jetty."
+					elif state.is_set(&"home_briar_cleared"):
+						route = "Back to the fork. The side path leads to our flag at the hideout."
+					elif state.is_set(&"home_wood_entered"):
 						route = "Clem took the path past the little cones towards the shrine."
 				_pair(pages, entry, BORROWED if trip else art, quest.title, words, route)
 				pages.pages[start].pennant = seen
