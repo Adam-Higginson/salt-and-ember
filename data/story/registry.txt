@@ -56,6 +56,8 @@ flag home_clean_front_left Washed the front left window upstairs.
 flag home_clean_front_right Washed the front right window upstairs.
 flag home_clean_rear_left Washed the rear left window upstairs.
 flag home_clean_rear_right Washed the rear right window upstairs.
+flag home_page_cleaning First position of the cleaning bag and cottage tasks.
+flag home_unread_cleaning The twins' cleaning notes have changed.
 flag home_page_passage First position of the twins' savings spread.
 flag home_page_sails First position of the lookout spread.
 flag home_page_starback First position of the spotted Starback.
