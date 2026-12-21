@@ -5,6 +5,7 @@ extends Node
 enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRESS, HOME, ASIDE }
 
 const LandingScene = preload("res://scripts/intro/landing.gd")
+const DOT_CALL: String = "res://assets/third_party/audio/voice/dot_hey.mp3"
 const CALL: String = "res://assets/third_party/audio/voice/vale_hey.mp3"
 const Notebook = preload("res://scripts/intro/vale_notebook.gd")
 const Quay = preload("res://scripts/intro/quay_gathering.gd")
@@ -460,6 +461,7 @@ func _take_flag(who: Player3D) -> bool:
 
 func _rush_in(delta: float) -> void:
 	if _runners.is_empty():
+		_call_out(DOT_CALL, 1.22, 1.5)
 		for id: String in ["Dot", "Otis"]:
 			var child: Crewmate = get_node("../../Neighbours/" + id) as Crewmate
 			_runners[child] = child.global_transform
@@ -592,12 +594,13 @@ func _depart() -> void:
 	_crossing.tween_callback(_address)
 
 
-func _call_out() -> void:
-	if not ResourceLoader.exists(CALL):
+func _call_out(path: String = CALL, pitch: float = 1.0, volume: float = -2.0) -> void:
+	if not ResourceLoader.exists(path):
 		return
 	_call = AudioStreamPlayer.new()
-	_call.stream = load(CALL) as AudioStream
-	_call.volume_db = -2.0
+	_call.stream = load(path) as AudioStream
+	_call.pitch_scale = pitch
+	_call.volume_db = volume
 	add_child(_call)
 	_call.finished.connect(_call.queue_free)
 	_call.play()
@@ -621,7 +624,7 @@ func _regroup() -> void:
 	_walk.hud.hide()
 	_later = true
 	_landing_scene.after_speech()
-	(get_node(^"../../../EveningLight") as EveningLight).snap_to(EveningLight.DUSK)
+	(get_node(^"../../../EveningLight") as EveningLight).show_lamplit_quay()
 	_twin.face_towards(_player.global_position)
 	_player.face_towards(_twin.global_position)
 	_frame_speech(&"later")
@@ -790,7 +793,7 @@ func _to_quay() -> void:
 func _pack_flag() -> void:
 	_to_quay()
 	if not _later:
-		(get_node(^"../../../EveningLight") as EveningLight).snap_to(EveningLight.DUSK)
+		(get_node(^"../../../EveningLight") as EveningLight).show_lamplit_quay()
 	Game.dialogue.set_flag(&"home_quay_heard")
 	Game.dialogue.set_flag(&"home_bedtime")
 	# Vale gives the news in person. There is no letter to collect from Nell.

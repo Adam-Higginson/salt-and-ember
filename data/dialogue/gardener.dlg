@@ -4,6 +4,8 @@
 # teases you if you try: scripts/intro/home_errand.gd).
 
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_asked and not home_herbs
 -> help_yourself
 ? home_herbs
@@ -83,3 +85,8 @@ gardener: Go on, spend them on something foolish.
 ~ veg_paid
 gardener: The old dear has talked of nothing else. Thank you.
 -> ask
+
+~ after_vale
+gardener: I'd send seeds with them. Beans, for a start.
+gardener: If there's anyone there, they'll want feeding long after the boat's gone.
+-> END

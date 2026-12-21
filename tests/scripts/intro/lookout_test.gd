@@ -60,7 +60,7 @@ func _play_address(skip: bool) -> void:
 	var runner: GdUnitSceneRunner = await _start_island(world, PlayerLook.Body.BOY)
 	Game.dialogue.set_flag(&"home_journal_shared")
 	Game.dialogue.set_flag(&"home_journal")
-	Game.quests.start(&"home_sail")
+	_open_the_lookout_errand()
 	Game.pockets.restore({"wood_unlocked": true})
 	for flag: StringName in [&"find_hideout_spyglass", &"home_wood_trip", &"home_wood_entered",
 			&"home_stumpback_defeated", &"home_briar_cleared"]:
@@ -109,12 +109,31 @@ func _play_address(skip: bool) -> void:
 			assert_bool(player.controls_enabled).is_false()
 		if talk.is_waiting_for_player():
 			talk.press()
-	assert_bool(skipped if skip else heard_family).is_true()
+	if skip:
+		assert_bool(skipped).is_true()
+	else:
+		assert_bool(heard_family).is_true()
 	if skip:
 		await physics_ticks(runner, 340)
 	assert_bool(talk.is_active()).is_false()
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_answer")).is_true()
+	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
+	var nell: Crewmate = world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	assert_bool(nell.is_present()).is_true()
+	assert_bool(nell.start_talking(player)).is_true()
+	assert_object(talk.partner).is_same(nell)
+	talk.stop()
+	var shop: ShopCounter = world.get_node(^"GeneralStore/Counter3D") as ShopCounter
+	Game.dialogue.set_flag(Shop.met_flag(shop.shop.id))
+	assert_bool(shop.visit(player)).is_true()
+	assert_object(talk.partner).is_same(shop.keeper)
+	talk.stop()
+	assert_bool(shop.is_open()).is_true()
+	shop.panel().close()
+	assert_bool(shop.visit(player)).is_true()
+	assert_bool(shop.is_open()).is_true()
+	shop.panel().close()
 	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
 
 

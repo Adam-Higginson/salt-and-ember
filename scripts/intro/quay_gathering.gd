@@ -21,6 +21,8 @@ var _rounds: Dictionary[Crewmate, PackedVector3Array] = {}
 var _following: Dictionary[GroundWalker, bool] = {}
 var _quiet: Array[Node] = []
 var _voices: AudioStreamPlayer3D
+var _nell_present: bool
+var _nell_talk: StringName
 var _later: bool = false
 var _dim: float = 0.0
 
@@ -69,6 +71,11 @@ func gather(later: bool) -> void:
 		if walker.is_walking:
 			_rounds[who] = walker.remaining()
 			walker.stop()
+		if id == &"Nell":
+			_nell_present = who.is_present()
+			_nell_talk = who.talk
+			who.set_present(true)
+			who.talk = &"quay_nell" if later else &""
 		who.directed = true
 		who.head.hush()
 		var spot: Vector2 = SPOTS[id]
@@ -94,6 +101,9 @@ func dismiss() -> void:
 		var walker: GroundWalker = who.get_node(^"Walker") as GroundWalker
 		walker.stop()
 		who.head.hush()
+		if who.name == &"Nell":
+			who.talk = _nell_talk
+			who.set_present(_nell_present)
 		who.directed = false
 		walker.follow_ground = _following[walker]
 		who.global_transform = _places[who]

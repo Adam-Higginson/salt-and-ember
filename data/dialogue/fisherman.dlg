@@ -2,6 +2,8 @@
 # The stew fish is reserved separately from the catch for sale.
 
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_asked and not home_fish
 -> give_fish
 ? talked.fisherman >= 2
@@ -53,3 +55,8 @@ fisherman: Three coins. Don't tell the gulls.
 ~ crabs_paid
 fisherman: Pots are done, thanks to you. My back owes you one.
 -> ask
+
+~ after_vale
+fisherman: I was going to ask if he'd got my brother's name in there.
+fisherman: Then he shut the book and I was glad I hadn't.
+-> END

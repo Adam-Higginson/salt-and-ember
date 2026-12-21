@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_bell_song
 -> below
 ? home_help_mara
@@ -15,4 +17,9 @@ ash: He never waits long enough.
 ~ below
 ash: That was you up there, wasn't it?
 ash: Who was doing the other bit?
+-> END
+
+~ after_vale
+ash: I've been blinking my name at Dot.
+ash: She keeps getting as far as the A and laughing.
 -> END

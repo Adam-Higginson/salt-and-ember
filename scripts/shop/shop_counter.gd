@@ -101,8 +101,14 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func _should_greet(conversation: Conversation) -> bool:
-	return conversation != null and shop.greeting != &"" \
-			and not _state().is_set(Shop.met_flag(shop.id))
+	if conversation == null or shop.greeting == &"":
+		return false
+	var state: DialogueState = _state()
+	# Jo has news even if we shopped here before the fleet arrived.
+	if shop.greeting == &"home_shops" and state.is_set(&"home_bedtime") \
+			and not state.is_set(&"home_twins_asleep"):
+		return not state.is_set(&"talked.home_shops.after_vale")
+	return not state.is_set(Shop.met_flag(shop.id))
 
 
 func _open_after_greeting(_tree_id: StringName) -> void:

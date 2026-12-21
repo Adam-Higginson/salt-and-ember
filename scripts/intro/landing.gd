@@ -16,6 +16,7 @@ var _posts: Dictionary[Crewmate, Transform3D] = {}
 var _dot_shop: Transform3D
 var _dot_errand: Node3D
 
+@onready var _tess: CrewAnimator = $"../Neighbours/Tess/Animator"
 @onready var _dot: Islander = get_node_or_null("../Neighbours/Dot/Routine") as Islander
 @onready var _dot_beans: Marker3D = $DotAtBeans
 @onready var _hud: Hud3D = get_node_or_null("../../Hud3D") as Hud3D
@@ -142,6 +143,8 @@ func _stage() -> void:
 		if visitor is Crewmate:
 			(visitor as Crewmate).set_present(visible)
 	if gathering:
+		# Tess leaves the counter gesture behind when she joins the listeners.
+		_tess.set_idle(&"Idle")
 		_vale.face_towards(Gathering.START)
 		_pilot.face_towards(Gathering.START)
 		_crowd.gather(Game.dialogue.is_set(&"home_bedtime"))
