@@ -29,6 +29,7 @@ uniform sampler2D depth_texture : hint_depth_texture, filter_linear;
 
 #include "res://shaders/lantern_mist.gdshaderinc"
 uniform vec4 wake;
+uniform vec4 draw_point;
 uniform vec4 companion;
 uniform float night;
 varying float streamer;
@@ -93,6 +94,12 @@ void fragment() {
 	if (streamer > .5) {
 		near = smoothstep(.7, 2.6, dist) * (1. - smoothstep(12., 27., dist));
 		vec2 flow = vec2(world.x * .16 + world.z * .08 - TIME * .16, uv.y + seed);
+		// A second current runs inward against the wind at the Hollow's feet.
+		float radius = distance(world, draw_point.xyz);
+		float pull = 1. - smoothstep(.0, draw_point.w + .001, radius);
+		float ripple = sin(radius * 4.7 + TIME * 5.6 + wisp * 4.);
+		flow.x += pull * ripple * .37;
+		body *= 1. + pull * (.45 + ripple * .92);
 		float strand = texture(billows, flow + vec2(wisp * .14, lump * .24)).r;
 		float parted_air = parted(wake, world) * parted(companion, world);
 		vec3 route = companion.xyz - wake.xyz;

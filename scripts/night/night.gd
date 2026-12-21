@@ -4,6 +4,7 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const Sightings = preload("res://scripts/night/night_sightings.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Flight = preload("res://scripts/night/night_flight.gd")
 const NightPath = preload("res://scripts/night/night_path.gd")
@@ -37,6 +38,7 @@ var _camera: Camera3D
 var _guarded: bool = false
 var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
+var _sightings: Sightings
 var _seen: bool = false
 var _fright: float = 0.0
 var _flight: Flight
@@ -131,6 +133,9 @@ func _dark() -> void:
 	bells.automatic = false
 	bells.stop()
 	(_world.get_node(^"WindStreaks") as WindStreaks).hide()
+	if _sightings == null:
+		_sightings = Sightings.new()
+		add_child(_sightings)
 	_wood_air.clear()
 	for node: Node in _world.get_node(^"ShrineWood/Air").get_children():
 		var haze: WarmHaze = node as WarmHaze
@@ -360,6 +365,11 @@ func _physics_process(delta: float) -> void:
 			_storm.companion_wake = _wake(_storm.companion_wake, _twin, delta)
 		else:
 			_storm.companion_wake = Vector4.ZERO
+	if part in [Part.DOOR, Part.QUAY, Part.PIER]:
+		_storm.draw_point = Vector4.ZERO
+		if is_instance_valid(fights.hollow):
+			var source: Vector3 = fights.hollow.global_position
+			_storm.draw_point = Vector4(source.x, source.y, source.z, 5.5)
 	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
 		if _voice.is_busy():
 			_voice.hush()
@@ -369,6 +379,8 @@ func _physics_process(delta: float) -> void:
 	var pos: Vector3 = _player.global_position
 	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
 		_show_way(pos, delta)
+	if part == Part.QUAY:
+		_sightings.downhill(pos)
 	_remind -= delta
 	match part:
 		Part.RUN:
@@ -377,6 +389,7 @@ func _physics_process(delta: float) -> void:
 			_fright = maxf(0.0, _fright - delta)
 			if _fright <= 0:
 				_lead(pos)
+			_sightings.uphill(pos)
 			_in_the_trees(pos)
 			if pos.distance_to(_stone.global_position) < 4.1 and _player.is_on_floor():
 				part = Part.STONE
