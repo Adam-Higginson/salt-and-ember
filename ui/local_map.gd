@@ -20,7 +20,7 @@ const MAP_SHADER: Shader = preload("res://shaders/home_chart.gdshader")
 const FOG_SHADER: Shader = preload("res://shaders/map_fog.gdshader")
 ## The clear water the fog leaves round home, in projected map metres.
 const FOG_CLEARING: Vector2 = Vector2(96, 104)
-const FOG_RADII: Vector2 = Vector2(92, 84)
+const FOG_RADII: Vector2 = Vector2(100, 86)
 
 var _chart: HomeChart
 var _sea: ShaderMaterial = ShaderMaterial.new()
@@ -59,6 +59,10 @@ func _ready() -> void:
 	_mist.shader = FOG_SHADER
 	_mist.set_shader_parameter("clearing_centre", FOG_CLEARING)
 	_mist.set_shader_parameter("clearing_radii", FOG_RADII)
+	_mist.set_shader_parameter("ship", MapRelief.SHIP)
+	_mist.set_shader_parameter("balloon", MapRelief.BALLOON)
+	_mist.set_shader_parameter("beacon", _chart.project(_chart.beacon))
+	_mist.set_shader_parameter("beacon_light", 1.0 if _chart.has_beacon and _chart.beacon_lit else 0.0)
 	_fog.material = _mist
 	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_relief = MapRelief.new(_chart)

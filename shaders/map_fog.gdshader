@@ -29,6 +29,14 @@ uniform vec2 span;
 // The clear water round the island, in projected metres.
 uniform vec2 clearing_centre;
 uniform vec2 clearing_radii;
+// The fog parts round the two offshore miniatures, so they stay in view.
+uniform vec2 ship;
+uniform vec2 balloon;
+uniform float pocket = 30.;
+// The offshore beacon holds the fog back while it burns (0 dark, 1 lit).
+uniform vec2 beacon;
+uniform float beacon_light = 0.;
+uniform float beacon_reach = 34.;
 // How thick the mist is at the very edge of the page, wherever it looks.
 uniform float page_mist = .62;
 // Seconds between strikes, on average.
@@ -54,7 +62,14 @@ void fragment() {
 	vec2 q = (p + warp * 34.) - clearing_centre;
 	float reach = length(q / clearing_radii);
 	float banks = billows(p * .034 + drift * .03);
-	float fog = smoothstep(.95, 1.45, reach + (banks - .5) * .5);
+	float fog = smoothstep(1., 1.5, reach + (banks - .5) * .45);
+	float wisp = (banks - .5) * pocket * .6;
+	fog *= smoothstep(pocket * .55, pocket * 1.25, length(p + warp * 10. - ship) + wisp);
+	fog *= smoothstep(pocket * .55, pocket * 1.25, length(p + warp * 10. - balloon) + wisp);
+	// The beacon breathes, and the banks give way before it.
+	float to_beacon = length(p + warp * 12. - beacon);
+	float held = beacon_reach * (1. + .05 * sin(t * 1.3) + .03 * sin(t * 3.1 + 1.));
+	fog *= mix(1., smoothstep(held * .55, held * 1.2, to_beacon + wisp), beacon_light);
 	// The page's own border is never quite clear.
 	vec2 border = min(UV, 1. - UV) * vec2(span.x / span.y, 1.);
 	float edge = 1. - smoothstep(.0, .2, min(border.x, border.y) + (banks - .5) * .09);
@@ -74,7 +89,7 @@ void fragment() {
 	float flash = smoothstep(0., .13, age) * exp(-3.6 * max(0., age - .13));
 	flash *= 1. + .5 * smoothstep(.22, .26, age) * (1. - smoothstep(.3, .45, age));
 	float angle = grain(vec2(index, 11.)) * TAU;
-	vec2 source = clearing_centre + clearing_radii * 1.32 * vec2(cos(angle), sin(angle));
+	vec2 source = clearing_centre + clearing_radii * 1.4 * vec2(cos(angle), sin(angle));
 	vec2 page_at = (p - source) / span.y;
 	float bloom = exp(-length((p - source) / clearing_radii) * 3.5);
 	colour += vec3(.39, .21, 1.) * flash * bloom * 1.3 * fog;
@@ -88,6 +103,21 @@ void fragment() {
 		arc += .5 * bolt(page_at, fork, fork + vec2(-tilt.y, tilt.x) * .06, index + 3.);
 		colour += vec3(1.13, .78, 2.3) * flash * arc * 1.6 * fog;
 	}
+	// The fog it holds back is lit warm from inside, and the water under
+	// it glows round a bright point of flame.
+	float rim = exp(-max(0., to_beacon - held * .75) / (held * .45));
+	colour = mix(colour, vec3(.98, .70, .36), rim * beacon_light * .6);
+	vec2 near = (p - beacon) / span.y;
+	float core = length(near);
+	float flicker = 1. + .12 * sin(t * 9.) * sin(t * 5.3 + 2.);
+	// A point of flame with four soft rays, as a lamp is drawn on a chart.
+	float rays = exp(-abs(near.x) * 700. - abs(near.y) * 62.) + exp(-abs(near.y) * 700. - abs(near.x) * 62.);
+	float spark = (exp(-core * 115.) + .55 * rays) * flicker;
+	float glow = beacon_light * (spark + .45 * exp(-core * 28.) + .2 * exp(-to_beacon / held * 1.7));
+	vec3 flame = mix(vec3(1., .64, .28), vec3(1., .96, .82), clamp(spark, 0., 1.));
 	float fleck = grain(floor(FRAGCOORD.xy)) - .5;
-	COLOR = vec4(colour + fleck * .03, clamp(fog, 0., .95));
+	float cover = clamp(fog, 0., .95);
+	float alpha = clamp(cover + glow * (1. - cover), 0., .97);
+	vec3 lit = (colour * cover + flame * glow * (1. - cover)) / max(alpha, .001);
+	COLOR = vec4(lit + fleck * .03, alpha);
 }

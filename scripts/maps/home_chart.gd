@@ -30,6 +30,11 @@ var trees: PackedVector2Array = PackedVector2Array()
 var rocks: PackedVector2Array = PackedVector2Array()
 var position: Vector2
 var heading: float
+## Where the offshore beacon stands, in survey cells, and whether it is
+## burning. The map's fog keeps clear of it while it burns.
+var beacon: Vector2
+var has_beacon: bool = false
+var beacon_lit: bool = false
 
 
 func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
@@ -49,6 +54,7 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 	places = landmarks(root, exploration)
 	relief = survey.relief(root)
 	_landscape(root)
+	_find_beacon(root)
 
 
 ## How far clockwise from the top of the page a flat world direction
@@ -132,6 +138,15 @@ static func _buried(piece: Node3D, grounds: Array[MapGround]) -> bool:
 				and Geometry2D.is_point_in_polygon(at, ground.outline()):
 			return true
 	return false
+
+
+func _find_beacon(root: Node) -> void:
+	var waters: HomeWaters = root as HomeWaters
+	if waters == null or not is_instance_valid(waters.buoy) or not waters.buoy.is_inside_tree():
+		return
+	has_beacon = true
+	beacon = HomeExploration.point(waters.buoy.global_position)
+	beacon_lit = Game.dialogue.is_set(&"home_beacon_lit")
 
 
 func _known(root: Node, node: Node3D) -> bool:
