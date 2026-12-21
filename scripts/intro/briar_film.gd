@@ -10,7 +10,7 @@ const APPROACH: float = LEAF + 6.1
 const CONTACT: float = 7.62
 const END: float = 12.55
 const CUES: Dictionary[float, StringName] = {
-	0.32: &"flutter", 2.06: &"roots", 3.15: &"eyes", 4.82: &"roots",
+	0.32: &"flutter", 0.98: &"flutter", 2.06: &"roots", 3.15: &"eyes", 4.82: &"roots",
 	5.25: &"flutter", CONTACT - 0.17: &"blow", 9.52: &"draw",
 }
 
@@ -217,7 +217,7 @@ func _follow_leaf(t: float, delta: float) -> void:
 	var fall: float = smoothstep(0.15, 5.48, t)
 	var sway: float = sin(fall * PI)
 	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
-	var leaf: Vector3 = bark + Vector3(-0.18, 0.016, -0.04) + Vector3(
+	var leaf: Vector3 = Driftseed.leaf_perch(bark).origin + Vector3(
 			1.7 * (1.0 - fall) + 0.66 * sway * sin(t * 2.1),
 			1.34 * (1.0 - fall) + 0.14 * sway * cos(t * 3.3), -3.1 * (1.0 - fall))
 	_listening.global_position = leaf
@@ -357,7 +357,7 @@ func _carrier(t: float) -> void:
 			0.1 * hop + 0.51 * sin(fly * PI) - fly - 0.59 * (1.0 - smoothstep(0, 0.41, t)),
 			0.53 * (1.0 - start) - fly * 0.5)
 	_seed.rotation.y = PI + 0.55 * (1.0 - start) + fly * 1.5
-	_seed.shelter_behind_leaf(t, smoothstep(0.85, 1.51, t), shield, flutter + hop, bark)
+	_seed.shelter_behind_leaf(t, shield, flutter + hop, bark)
 	_seed.visible = t < 6.35
 
 

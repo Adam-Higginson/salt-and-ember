@@ -9,6 +9,10 @@ const MODEL: String = "res://assets/third_party/tripo/driftseed/Driftseed_Leaf.g
 const SHELL: Mesh = preload("res://assets/placeholder/shrine_wood/driftseed.res")
 const WING: Mesh = preload("res://assets/placeholder/shrine_wood/seed_wing.res")
 const LEAF: Mesh = preload("res://assets/placeholder/shrine_wood/copper_leaf.res")
+# Local tip of the copper stem. The carrier lands facing back towards the camera.
+const STEM: Vector3 = Vector3(0.207, -0.058, 0.0)
+const TOE: Vector3 = Vector3(0.078, 0.002, 0.04)
+const REST_YAW: float = -0.15
 const WAKE: float = 8.25
 const STARTLE: float = 2.75
 const APPROACH: float = 1.65
@@ -51,6 +55,14 @@ func _ready() -> void:
 		_wings.append(wing)
 	if carries_leaf:
 		_leaf = _part(LEAF, self)
+		_leaf_rest = Transform3D(Basis.from_euler(Vector3(-0.4, -0.9, 0.28)),
+				Vector3(0, 0.37, 0))
+
+
+## The last point of the falling shot is also the first point of the pickup.
+static func leaf_perch(bark: Vector3) -> Transform3D:
+	var flat: Basis = Basis(Vector3.UP, REST_YAW)
+	return Transform3D(flat, bark + TOE.rotated(Vector3.UP, PI) - flat * STEM)
 
 
 ## The same leaf settles on the bark before its owner peeks over the rim.
@@ -59,28 +71,62 @@ func drift_to(spot: Vector3, fall: float, sway: float) -> void:
 	_body.hide()
 	global_position = spot
 	var angles: Vector3 = Vector3(0.55 * sway * sin(fall * TAU * 2.0),
-			PI - 0.9 + (fall - 1.0) * TAU, 0.42 * (1.0 - fall) + 0.73 * sway * cos(fall * TAU * 2.5))
+			REST_YAW + (fall - 1.0) * TAU, 0.42 * (1.0 - fall) + 0.73 * sway * cos(fall * TAU * 2.5))
 	_leaf.global_transform = Transform3D(Basis.from_euler(angles), spot)
 
 
 ## During the ambush the little carrier can use its leaf as a shield.
-func shelter_behind_leaf(t: float, lift: float, shield: float, flutter: float,
-		bark: Vector3) -> void:
+func shelter_behind_leaf(t: float, shield: float, flutter: float, bark: Vector3) -> void:
 	set_process(false)
 	visible = true
 	_body.show()
-	_body.rotation.x = 0.25 * shield
-	_body.rotation.z = 0.08 * sin(t * 4.0) + 0.03 * flutter * sin(t * 51.0)
-	for i: int in _wing_rest.size():
-		var flap: float = 0.09 * sin(t * 5.0) + flutter * 0.6 * sin(t * 45.0)
-		_wings[i].basis = Basis(Vector3.BACK, flap if i == 0 else -flap) * _wing_rest[i]
-	var hat: Transform3D = _body.transform * _leaf_rest
-	# Leave the loose leaf on the bark until the carrier reaches it.
-	var perch: Transform3D = Transform3D(Basis(Vector3.UP, PI - 0.9),
-			bark + Vector3(-0.18, 0.016, -0.04))
-	var flat: Transform3D = global_transform.affine_inverse() * perch
+	var wind: float = smoothstep(0.69, 0.95, t) - smoothstep(0.95, 1.07, t)
+	var beat: float = smoothstep(0.95, 1.07, t) - smoothstep(1.07, 1.31, t)
+	var duck: float = smoothstep(1.07, 1.32, t) - smoothstep(1.32, 1.58, t)
+	var nod: float = smoothstep(1.55, 1.63, t) - smoothstep(1.63, 1.79, t)
+	var shake: float = smoothstep(1.86, 2.24, t)
+	var wag: float = sin(shake * TAU) * sin(shake * PI)
+	var roll: float = 0.08 * sin(t * 4.0) + 0.03 * flutter * sin(t * 51.0)
+	roll += -0.17 * wind + 0.14 * beat + 0.2 * duck - 0.26 * wag
+	_body.basis = Basis.from_euler(Vector3(0.25 * shield + 0.15 * nod, 0.45 * wag, roll))
+	_body.scale = Vector3(1, 1 - 0.16 * wind + 0.06 * beat - 0.21 * duck - 0.12 * nod, 1)
+	var plant: float = smoothstep(0.69, 0.86, t) - smoothstep(1.05, 1.2, t)
+	_body.position = (TOE - _body.basis * TOE) * plant
+	var flap: float = 0.09 * sin(t * 5.0) + flutter * 0.6 * sin(t * 45.0)
+	flap += -0.46 * wind + 0.74 * beat
+	for i: int in _wings.size():
+		var side: float = 1.0 if i == 0 else -1.0
+		var rest: Basis = Basis(Vector3.BACK, side * 0.54) if _wing_rest.is_empty() else _wing_rest[i]
+		_wings[i].basis = Basis(Vector3.BACK, side * flap) * rest
 	var cover: Transform3D = Transform3D(Basis(Vector3.RIGHT, 1.25), Vector3(0, 0.067, 0.16))
-	_leaf.transform = flat.interpolate_with(hat, lift).interpolate_with(cover, shield)
+	_leaf.transform = _flick(t, bark).interpolate_with(cover, shield)
+
+
+func _flick(t: float, bark: Vector3) -> Transform3D:
+	if t < 0.95:
+		return global_transform.affine_inverse() * leaf_perch(bark)
+	# Lever the blade up around the planted toe before the wingbeat releases it.
+	var tip: float = smoothstep(0.95, 1.05, t)
+	var blade: Basis = Basis(Vector3.BACK, 0.92 * tip) * Basis(Vector3.UP, PI + REST_YAW)
+	var loose: Transform3D = Transform3D(blade, TOE - blade * STEM)
+	if t < 1.05:
+		return loose
+	# Catch it low over one eye. The brim trails the shake, then springs back.
+	var tilt: float = 1.0 - smoothstep(1.95, 2.1, t)
+	tilt -= 0.2 * sin(PI * smoothstep(2.1, 2.28, t))
+	var hat: Transform3D = _leaf_rest
+	hat.basis = Basis(Vector3.BACK, -0.75 * tilt) * hat.basis
+	hat.origin += Vector3(0.035, -0.024, 0.052) * tilt
+	if t >= 1.55:
+		return _body.transform * hat
+	# Keep the blade clear of the face until the carrier ducks underneath.
+	var air: float = (t - 1.05) / 0.5
+	var arc: float = 4.0 * air * (1.0 - air)
+	var catch_pose: Transform3D = hat.interpolate_with(_body.transform * hat,
+			smoothstep(1.49, 1.55, t))
+	var flight: Transform3D = loose.interpolate_with(catch_pose, air)
+	flight.origin += Vector3(0.074, 0.168, 0.09) * arc
+	return flight
 
 
 func _process(delta: float) -> void:
