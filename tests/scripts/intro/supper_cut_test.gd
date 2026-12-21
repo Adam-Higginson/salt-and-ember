@@ -120,3 +120,12 @@ func _cooked(cut: int, thyme: int) -> ItemInstance:
 	pan.contents.add_item(ItemInstance.new(THYME, thyme))
 	pan.contents.tick(STEW.amount)
 	return pan
+
+
+func test_a_herring_rebuilt_after_a_reload_keeps_toms_stars() -> void:
+	var fish: Shop = load("res://data/shops/fishmonger.tres") as Shop
+	var supper: Supper = Supper.new()
+	auto_free(supper)
+	assert_int(supper._handed_over_quality(load("res://data/items/herring.tres") as Item)) \
+			.is_equal(fish.row_for(&"herring").quality)
+	assert_int(supper._handed_over_quality(THYME)).is_equal(ItemInstance.MIN_QUALITY)

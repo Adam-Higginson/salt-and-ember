@@ -178,7 +178,15 @@ func _ingredient(item: Item) -> ItemInstance:
 		if held != null and held.item.id == item.id:
 			return _player.toolbar.take_item(index)
 	# The island saves the purchase and harvest, but loose food may be gone on reload.
-	return ItemInstance.new(item)
+	return ItemInstance.new(item, _handed_over_quality(item))
+
+
+# What Tom hands over is better than plain: a herring rebuilt after a reload
+# keeps the stars it was sold at, so reloading never costs you the cut.
+func _handed_over_quality(item: Item) -> int:
+	var tom: Shop = load("res://data/shops/fishmonger.tres") as Shop
+	var row: ShopStock = tom.row_for(item.id) if tom != null else null
+	return row.quality if row != null else ItemInstance.MIN_QUALITY
 
 
 func _can_equip() -> bool:
