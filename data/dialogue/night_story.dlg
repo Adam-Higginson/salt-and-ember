@@ -32,6 +32,9 @@ twin: The beacon’s gone out.
 ~ never
 twin: It’s never gone out.
 
+~ fog
+twin: The fog!
+
 ~ nell
 twin: Nell!
 

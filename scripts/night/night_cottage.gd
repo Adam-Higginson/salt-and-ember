@@ -8,6 +8,7 @@ const Facade = preload("res://scripts/intro/nells_facade.gd")
 const CATCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 const GUST: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
 const Voice = preload("res://scripts/night/night_voice.gd")
+const Thunder = preload("res://scripts/night/night_thunder.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
@@ -132,7 +133,7 @@ func begin() -> void:
 	for person: Node3D in [_nell, _clem, _player]:
 		person.reset_physics_interpolation()
 	_dim_rooms()
-	_thunder = _rumble()
+	_thunder = Thunder.new()
 	var previous: Camera3D = get_viewport().get_camera_3d()
 	_camera = Camera3D.new()
 	_camera.near = 0.025
@@ -452,25 +453,3 @@ func _sound(clip: AudioStream, db: float, pitch: float = 1.0) -> AudioStreamPlay
 	sound.finished.connect(sound.queue_free)
 	sound.play()
 	return sound
-
-
-# Two low-passed noise bands for the distant rolling thunder after the flash.
-func _rumble() -> AudioStreamWAV:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 771
-	var clip: AudioStreamWAV = AudioStreamWAV.new()
-	clip.mix_rate = 11025
-	clip.format = AudioStreamWAV.FORMAT_16_BITS
-	var bytes: PackedByteArray = PackedByteArray()
-	bytes.resize(clip.mix_rate * 8)
-	var low: float = 0.0
-	var mid: float = 0.0
-	for i: int in clip.mix_rate * 4:
-		var t: float = float(i) / clip.mix_rate
-		low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.063)
-		mid = lerpf(mid, low, 0.1)
-		var roll: float = smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.3, 4.0, t))
-		var sample: float = (mid * 3.4 + low * exp(-5.0 * t)) * roll
-		bytes.encode_s16(i * 2, clampi(roundi(sample * 32767.0), -32767, 32767))
-	clip.data = bytes
-	return clip

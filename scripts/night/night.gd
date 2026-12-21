@@ -4,6 +4,8 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const Thunder = preload("res://scripts/night/night_thunder.gd")
+const BANK: Shader = preload("res://shaders/beacon_bank.gdshader")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Landing = preload("res://scripts/intro/landing.gd")
 const NightNotice = preload("res://scripts/night/night_notice.gd")
@@ -175,17 +177,21 @@ func _reveal() -> void:
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_world.buoy.global_position)
 	_player.face_towards(_world.buoy.global_position)
+	# The long lens magnifies the fair-weather ribbons into white bars.
+	var streaks: WindStreaks = _world.get_node(^"WindStreaks") as WindStreaks
+	var ribbons: bool = streaks.visible
+	streaks.hide()
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
-	_storm.strike()
-	# Leave the door conversation's ended signal before opening the next box.
-	await get_tree().process_frame
+	await get_tree().create_timer(1.65, false).timeout
+	var tower: Vector3 = _world.buoy.global_position
+	var bowl: Vector3 = tower + Vector3.UP * 6.45
+	_hold(tower + Vector3(7, 7.9, 15), bowl, 24)
+	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(
+			_camera, "fov", 17.0, 2.1).finished
 	await Voice.talk(_walk.conversation, &"out")
-	_storm.ease_dial(&"fog", 0.68, 10)
-	_hold(Vector3(19, 33, 41), Vector3(28, 3, 7), 49)
 	await Voice.talk(_walk.conversation, &"never")
-	await get_tree().create_timer(2.1, false).timeout
-	_hold(_step.to_global(Vector3(-0.6, 1.63, -3.1)),
-			_twin.global_position + Vector3(0.38, 1.15, 0), 47)
+	await _bank_crosses(tower)
+	streaks.visible = ribbons
 	_twin.face_towards(_player.global_position)
 	await Voice.talk(_walk.conversation, &"nell")
 	_player.face_towards(_twin.global_position)
@@ -199,6 +205,55 @@ func _reveal() -> void:
 	_release()
 	part = Part.RUN
 	_remind = 14
+
+
+# Follow the same front from open water to the roofs. Dialogue never
+# advances the weather, even when someone waits to dismiss a line.
+func _bank_crosses(tower: Vector3) -> void:
+	var original: Material = _storm.wall.material_override
+	var painted: ShaderMaterial = ShaderMaterial.new()
+	painted.shader = BANK
+	# Draw over the transparent sea or its horizon slices the bank in two.
+	painted.render_priority = 1
+	_storm.wall.material_override = painted
+	_hold(tower + Vector3(6, 6, 54), tower + Vector3.UP * 6.8, 26)
+	var clap: Thunder = Thunder.new(true)
+	var sweep: Tween = create_tween().set_parallel()
+	var clock: Callable = func(seconds: float) -> void:
+		painted.set_shader_parameter(&"elapsed", seconds)
+	sweep.tween_method(clock, 0.0, 13.0, 13.0)
+	sweep.tween_property(_storm, "fog", 0.24, 2.0).set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_IN)
+	sweep.tween_property(_storm, "fog", 0.43, 5.0).set_delay(2.0)
+	sweep.tween_property(_storm, "fog", 0.68, 6.0).set_delay(7.0)
+	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
+			Vector3(23, 3, -20), 47)).set_delay(6.3)
+	sweep.tween_callback(_hold.bind(_step.to_global(Vector3(-0.6, 1.63, -3.1)),
+			_twin.global_position + Vector3(0.38, 1.15, 0), 47)).set_delay(10.6)
+	# The gap from each flash to its report shrinks as the bank reaches us.
+	sweep.tween_callback(_storm.strike).set_delay(2.0)
+	sweep.tween_callback(_thunder.bind(clap, -14.0, 0.78)).set_delay(3.45)
+	sweep.tween_callback(_storm.strike).set_delay(5.2)
+	sweep.tween_callback(_thunder.bind(clap, -10.0, 0.92)).set_delay(6.1)
+	sweep.tween_callback(_storm.strike).set_delay(8.3)
+	sweep.tween_callback(_thunder.bind(clap, -7.0, 0.84)).set_delay(8.8)
+	sweep.tween_callback(_storm.strike).set_delay(11.0)
+	sweep.tween_callback(_thunder.bind(clap, -5.0, 1.0)).set_delay(11.18)
+	await get_tree().create_timer(9.1, false).timeout
+	await Voice.talk(_walk.conversation, &"fog")
+	if sweep.is_running():
+		await sweep.finished
+	_storm.wall.material_override = original
+
+
+func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
+	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
+	sound.stream = clip
+	sound.volume_db = volume
+	sound.pitch_scale = pitch
+	add_child(sound)
+	sound.finished.connect(sound.queue_free)
+	sound.play()
 
 
 func _physics_process(delta: float) -> void:
@@ -423,4 +478,4 @@ func _end() -> void:
 	await Voice.talk(_walk.conversation, &"big")
 	Game.dialogue.set_flag(&"home_night_pier")
 	_release()
-	_notice.show_text("The Light Goes Out     ·     End of prototype", 6)
+	_notice.show_text("The Light Goes Out     Ã‚Â·     End of prototype", 6)
