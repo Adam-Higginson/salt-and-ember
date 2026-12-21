@@ -54,6 +54,8 @@ const DEMO_KEYS: Dictionary[Key, StringName] = {
 var weights: Dictionary[StringName, float] = {}
 ## A personal material for a painted mouth that follows the jaw.
 var mouth_material: ShaderMaterial
+## Per actor, since two people wearing the same skin can look different ways.
+var eye_material: ShaderMaterial
 ## How shut the eyes are now by blinking, 0 to 1.
 var lid: float = 0.0
 ## A mood asked for by hand ([method express]): it wins over what the
@@ -286,6 +288,8 @@ func advance(delta: float, mood: StringName, weight: float) -> void:
 		wanted_gaze = eyes_for(gaze_towards(model, look_point(look_target)))
 	elif looks_ahead:
 		wanted_gaze = Vector2.ZERO
+	elif eye_material != null and model != null and is_instance_valid(model.watch):
+		wanted_gaze = eyes_for(gaze_towards(model, look_point(model.watch)))
 	var rate: float = 14.0 if _gaze_rate < 0.0 else 3.0 / maxf(_gaze_rate, 0.001)
 	_gaze = _gaze.lerp(wanted_gaze, clampf(delta * rate, 0.0, 1.0))
 
@@ -310,6 +314,8 @@ func speak_letter(letter: String) -> void:
 	if letter.to_lower() in ["a", "e", "i", "o", "u", "y"]:
 		_voicing = true
 		_opening = 0.82
+		if is_instance_valid(model) and model.parts_override != null:
+			_opening = model.parts_override.speech_opening
 	elif letter.to_lower() in ["b", "m", "p", " "]:
 		_opening = 0.0
 
@@ -338,6 +344,9 @@ func _find_face() -> void:
 
 
 func _show() -> void:
+	if eye_material != null:
+		var gaze: Vector2 = _gaze / Vector2(EYE_ASIDE_DEGREES, -EYE_UP_DEGREES)
+		eye_material.set_shader_parameter(&"eye_motion", Vector3(gaze.x, gaze.y, blink_weight()))
 	if _voicing and mouth_material != null:
 		mouth_material.set_shader_parameter(&"fern_opening", _mouth)
 	for at: int in _meshes.size():

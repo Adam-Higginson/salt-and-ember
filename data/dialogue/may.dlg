@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_stew and home_reported
 -> landing
 ? home_help_may and not home_reported
@@ -54,4 +56,9 @@ may: Ada saw the flag from the table we moved. She knew it before they even tied
 ? else
 may: Ada's drawn that flag on the back of an envelope.
 may: She says her dad used to draw it for her, too.
+-> END
+
+~ after_vale
+may: Ada couldn't hear from the porch. I told her about the lighthouse.
+may: First thing she asked was whether anyone had waved back.
 -> END

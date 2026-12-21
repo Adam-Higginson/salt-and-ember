@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_roll_read
 -> later
 orrin: Don't tell Vale I was sick on the way in. I'm the pilot.
@@ -8,4 +10,9 @@ orrin: It's the smell of hot bread. Haven't had it since we sailed.
 ~ later
 orrin: I was on watch that night. You know what bothers me?
 orrin: How long they must've been sitting there in the dark, taking names.
+-> END
+
+~ after_vale
+orrin: I changed the oil twice. Nearly went for a third tin.
+orrin: It's easier to blame the oil.
 -> END

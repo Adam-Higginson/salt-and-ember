@@ -2,6 +2,9 @@ extends Node3D
 ## The two volunteers leave their posts during supper. Their original bodies
 ## move with them so there is never a second Tess or Fern to talk to.
 
+const Gathering = preload("res://scripts/intro/quay_gathering.gd")
+
+var _crowd: Gathering
 var _homes: Dictionary[Crewmate, Transform3D] = {}
 var _spots: Dictionary[Crewmate, Marker3D] = {}
 var _hud_was_visible: bool
@@ -13,6 +16,7 @@ var _posts: Dictionary[Crewmate, Transform3D] = {}
 var _dot_shop: Transform3D
 var _dot_errand: Node3D
 
+@onready var _tess: CrewAnimator = $"../Neighbours/Tess/Animator"
 @onready var _dot: Islander = get_node_or_null("../Neighbours/Dot/Routine") as Islander
 @onready var _dot_beans: Marker3D = $DotAtBeans
 @onready var _hud: Hud3D = get_node_or_null("../../Hud3D") as Hud3D
@@ -26,6 +30,8 @@ var _dot_errand: Node3D
 
 
 func _ready() -> void:
+	_crowd = Gathering.new()
+	add_child(_crowd)
 	set_process_input(false)
 	_berth = _launch.position
 	if _dot != null:
@@ -44,7 +50,7 @@ func _ready() -> void:
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if flag in [&"home_stew", &"home_reported", &"home_notice"]:
+	if flag in [&"home_stew", &"home_reported", &"home_notice", &"find_twins_flag", &"home_bedtime"]:
 		_stage()
 
 
@@ -57,6 +63,8 @@ func _input(event: InputEvent) -> void:
 # Only the live walk out of the kitchen plays this. Loading a save puts
 # everyone directly on the quay, even if the player skipped the crossing.
 func _arrive() -> void:
+	if Game.dialogue.is_set(&"find_twins_flag"):
+		return
 	if not visible or _shot != null or not Game.dialogue.is_set(&"home_first_watch"):
 		return
 	if Game.dialogue.is_set(&"home_roll_read") or not _stew.player.controls_enabled:
@@ -115,13 +123,34 @@ func _dock() -> void:
 		_hud.visible = _hud_was_visible
 
 
+func fade_chatter(amount: float) -> void:
+	_crowd.fade_chatter(amount)
+
+
+func after_speech() -> void:
+	_crowd.gather(true)
+
+
 func _stage() -> void:
 	_dock()
 	var here: bool = Game.dialogue.is_set(&"home_stew") and Game.dialogue.is_set(&"home_reported")
-	visible = here
+	var early: bool = Game.dialogue.is_set(&"find_twins_flag")
+	var gathering: bool = early and not Game.dialogue.is_set(&"home_notice") and not here
+	if not gathering:
+		_crowd.dismiss()
+	visible = here or early
 	for visitor: Node in get_children():
 		if visitor is Crewmate:
-			(visitor as Crewmate).set_present(here)
+			(visitor as Crewmate).set_present(visible)
+	if gathering:
+		# Tess leaves the counter gesture behind when she joins the listeners.
+		_tess.set_idle(&"Idle")
+		_vale.face_towards(Gathering.START)
+		_pilot.face_towards(Gathering.START)
+		_crowd.gather(Game.dialogue.is_set(&"home_bedtime"))
+		return
+	_vale.rest()
+	_pilot.rest()
 	for person: Crewmate in _homes:
 		var post: Transform3D = _spots[person].global_transform if here else _homes[person]
 		if person.name == &"Tess":

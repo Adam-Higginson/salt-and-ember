@@ -26,7 +26,8 @@ func test_the_horizon_haze_paints_the_skys_horizon_at_dusk() -> void:
 
 func test_the_horizon_haze_paints_the_skys_horizon_at_each_evening_step() -> void:
 	var files: PackedStringArray = ResourceLoader.list_directory(LOOKS)
-	assert_int(files.size()).is_equal(4)
+	# All pre-dusk steps and the separate lamplit walk after the speech.
+	assert_int(files.size()).is_equal(EveningLight.DUSK + 1)
 	for file: String in files:
 		var look: EveningLook = _fresh(LOOKS.path_join(file)) as EveningLook
 		for sky_name: String in PAIRS:

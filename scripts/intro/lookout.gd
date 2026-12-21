@@ -2,6 +2,7 @@ extends Node
 ## The twins spot the Returners and set off for Shrine Wood.
 ## Keep the old dash to Nell for standalone openings without the cottage chapter.
 
+const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const WoodGate = preload("res://scripts/intro/wood_gate.gd")
 const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
@@ -74,7 +75,14 @@ func _meet_at_lookout() -> void:
 	_twin.directed = false
 	_twin.set_present(true)
 	_twin.global_transform = _home
-	if Game.dialogue.is_set(&"home_notice") or Game.dialogue.is_set(&"find_twins_flag"):
+	if Game.dialogue.is_set(&"home_notice"):
+		return
+	if Game.dialogue.is_set(&"find_twins_flag"):
+		_twin.global_position = Quay.TWIN
+		_twin.face_towards(Quay.FRONT)
+		_twin.reset_physics_interpolation()
+		if _ambush != null and not Game.dialogue.is_set(&"home_quay_heard"):
+			_ambush.resume_address()
 		return
 	if Game.dialogue.is_set(&"home_wood_trip") and _gate != null:
 		_player = _walk.player

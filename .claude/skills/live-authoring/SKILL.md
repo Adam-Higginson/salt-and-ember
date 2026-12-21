@@ -367,7 +367,9 @@ Do **not** run the test suite between creative adjustments. Judge by looking.
 
 When a coherent piece is done: `save`, then verify against a clean launch —
 the saved file must reproduce what you saw live. Then `tools/verify.sh` for
-the quick pass, and the full suite only before pushing.
+the quick pass. Push once per coherent pass, not per commit, and let CI run the
+full suite; run it locally once, before the PR is called ready (CLAUDE.md
+"One gate per pass").
 
 Shader correctness is permanently outside CI, because headless Godot does not
 compile shaders. Anything in that class must be checked in a windowed run, and

@@ -24,14 +24,36 @@ func test_hear_the_roll_once_and_ask_again_after_waiting() -> void:
 			assert_bool(book.is_active(&"home_landing")).is_true()
 			_talk(state, &"vale", [first, reply % 2])
 			assert_bool(book.is_done(&"home_landing")).is_true()
-			assert_bool(book.is_active(&"home_watch")).is_true()
+			assert_bool(state.is_set(&"home_roll_read")).is_true()
 			_talk(state, &"vale", [])
-			_talk(state, &"nell", [1])
-			assert_bool(state.is_set(&"home_watch_agreed")).is_false()
-			_talk(state, &"nell", [0])
-			assert_bool(book.is_done(&"home_watch")).is_true()
-			_talk(state, &"nell", [])
-			_talk(state, &"vale", [])
+
+
+func test_the_promenade_address_needs_no_choice_or_supper_flags() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"find_twins_flag")
+	var talk: DialogueRunner = DialogueRunner.new()
+	assert_bool(talk.start(DialogueLibrary.find(&"vale"), state, &"town")).is_true()
+	for step: int in 64:
+		if not talk.is_active() or talk.is_choosing():
+			break
+		talk.advance()
+	assert_bool(talk.is_active()).is_false()
+	assert_bool(talk.visited_sections().has(&"crossing")).is_true()
+	assert_bool(state.is_set(&"home_roll_read")).is_false()
+
+
+func test_early_arrival_keeps_the_roll_for_after_supper() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"find_twins_flag")
+	_talk(state, &"vale", [])
+	assert_bool(state.is_set(&"home_roll_read")).is_false()
+	state.set_flag(&"home_reported")
+	_talk(state, &"vale", [])
+	assert_bool(state.is_set(&"home_roll_read")).is_false()
+	state.set_flag(&"home_quay_heard")
+	state.set_flag(&"home_stew")
+	_talk(state, &"vale", [1])
+	assert_bool(state.is_set(&"home_roll_read")).is_true()
 
 
 func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
@@ -67,8 +89,8 @@ func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
 	assert_vector(fern.position).is_equal_approx(beds, Vector3.ONE * 0.05)
 	Game.dialogue.restore(saved)
 	assert_bool(vale.is_present()).is_true()
-	assert_bool(walk.is_ready()).is_false()
-	_talk(Game.dialogue, &"nell", [0])
+	# Hearing the roll is all the landing asks: the beacon permission Nell gave
+	# is cut (#761), so the old boat route is open again.
 	assert_bool(walk.is_ready()).is_true()
 
 
@@ -108,7 +130,7 @@ func test_the_launch_docks_after_supper_even_if_skipped() -> void:
 func _talk(state: DialogueState, who: StringName, choices: Array[int]) -> void:
 	var talk: DialogueRunner = DialogueRunner.new()
 	assert_bool(talk.start(DialogueLibrary.find(who), state)).is_true()
-	for step: int in 50:
+	for step: int in 80:
 		if not talk.is_active():
 			break
 		if talk.is_choosing():

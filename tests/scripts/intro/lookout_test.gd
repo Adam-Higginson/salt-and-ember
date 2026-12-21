@@ -2,6 +2,7 @@ extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 var _saved: Dictionary
 var _pockets: Dictionary
@@ -27,11 +28,15 @@ func test_shared_journal_leads_through_the_wood_before_nells_letter() -> void:
 	await _play_lookout(true)
 
 
-func _play_lookout(shared: bool) -> void:
-	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
-	auto_free(world)
-	var villagers: Node = world.get_node(^"Islanders")
-	var lookout: Node = villagers.get_node(^"Lookout")
+func test_skipping_during_the_time_cut_cannot_restart_dialogue() -> void:
+	await _play_address(true)
+
+
+func test_bedtime_waits_for_the_family_conversation() -> void:
+	await _play_address(false)
+
+
+func _start_island(world: HomeWaters, body: PlayerLook.Body) -> GdUnitSceneRunner:
 	OpeningFlow.default_beats()[0].prepare.call(world)
 	world.walk.view_talk = HomeWalk.VIEW_TALK
 	world.walk.hand_over_seconds = 0.1
@@ -42,14 +47,109 @@ func _play_lookout(shared: bool) -> void:
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	hold_islanders_still(world)
 	world.title.press()
-	world.title.choice.choose(PlayerLook.Body.GIRL)
+	world.title.choice.choose(body)
 	await physics_ticks(runner, 45)
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
+	return runner
+
+
+func _play_address(skip: bool) -> void:
+	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
+	auto_free(world)
+	var runner: GdUnitSceneRunner = await _start_island(world, PlayerLook.Body.BOY)
+	Game.dialogue.set_flag(&"home_journal_shared")
+	Game.dialogue.set_flag(&"home_journal")
+	_open_the_lookout_errand()
+	Game.pockets.restore({"wood_unlocked": true})
+	for flag: StringName in [&"find_hideout_spyglass", &"home_wood_trip", &"home_wood_entered",
+			&"home_stumpback_defeated", &"home_briar_cleared"]:
+		Game.dialogue.set_flag(flag)
+	var player: Player3D = world.walk.player
+	var hut: Node3D = world.get_node(^"ShrineWood/Hideout") as Node3D
+	place_player_3d(runner, hut.to_global(Vector3(1.0, 0.08, 2.28)))
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 55)
+	var cloth: Find = hut.get_node(^"Shelter/OurFlag") as Find
+	var pickup: Interactable3D = cloth.get_node(^"Reach") as Interactable3D
+	pickup.interact(player)
+	var talk: Conversation = world.walk.conversation
+	var ambush: Ambush = world.get_node(^"Islanders/Lookout/Ambush") as Ambush
+	var heard_family: bool = false
+	var skipped: bool = false
+	var restored: bool = false
+	for tick: int in 1700:
+		await physics_ticks(runner, 1)
+		if Game.dialogue.is_set(&"home_bedtime"):
+			break
+		if talk.is_active() and talk.section() == &"crossing_on":
+			if skip and not restored:
+				Game.dialogue.restore(Game.dialogue.to_dict())
+				await physics_ticks(runner, 5)
+				assert_bool(talk.is_active()).is_true()
+				restored = true
+			elif skip:
+				# Wait until Vale has stopped and the curtain still covers the quay.
+				for frame: int in 300:
+					if not talk.is_active():
+						break
+					await physics_ticks(runner, 1)
+				assert_bool(talk.is_active()).is_false()
+				assert_bool(player.controls_enabled).is_false()
+				var pause: PauseScreen = PauseScreen.find(world)
+				pause.open(PauseScreen.Page.SHIP)
+				assert_bool(pause.is_open()).is_true()
+				pause.close()
+				_press(ambush, &"skip_cutscene")
+				skipped = true
+				break
+			continue
+		if talk.is_active() and talk.shown_speaker() == &"nell" and talk.section() == &"mainland":
+			heard_family = true
+			assert_bool(player.controls_enabled).is_false()
+		if talk.is_waiting_for_player():
+			talk.press()
+	if skip:
+		assert_bool(skipped).is_true()
+	else:
+		assert_bool(heard_family).is_true()
+	if skip:
+		await physics_ticks(runner, 340)
+	assert_bool(talk.is_active()).is_false()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_answer")).is_true()
+	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
+	var nell: Crewmate = world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	assert_bool(nell.is_present()).is_true()
+	assert_bool(nell.start_talking(player)).is_true()
+	assert_object(talk.partner).is_same(nell)
+	talk.stop()
+	var shop: ShopCounter = world.get_node(^"GeneralStore/Counter3D") as ShopCounter
+	Game.dialogue.set_flag(Shop.met_flag(shop.shop.id))
+	assert_bool(shop.visit(player)).is_true()
+	assert_object(talk.partner).is_same(shop.keeper)
+	talk.stop()
+	assert_bool(shop.is_open()).is_true()
+	shop.panel().close()
+	assert_bool(shop.visit(player)).is_true()
+	assert_bool(shop.is_open()).is_true()
+	shop.panel().close()
+	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
+
+
+func _play_lookout(shared: bool) -> void:
+	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
+	auto_free(world)
+	var villagers: Node = world.get_node(^"Islanders")
+	var lookout: Node = villagers.get_node(^"Lookout")
+	var runner: GdUnitSceneRunner = await _start_island(world, PlayerLook.Body.GIRL)
 	if shared:
 		Game.dialogue.set_flag(&"home_journal_shared")
 		Game.dialogue.set_flag(&"home_journal")
-		Game.quests.start(&"home_sail")
+		_open_the_lookout_errand()
+		# Starting the quest used to write its journal spread; a voyage that has it
+		# is what the rest of this walk reads.
+		Notes.record(Game.dialogue, Notes.SAILS)
 		lookout.call(&"_meet_at_lookout")
 	var glass: Find = world.get_node(^"SummitLookout/Spyglass") as Find
 	var twin: Crewmate = villagers.get_node(^"Twin") as Crewmate
@@ -64,7 +164,7 @@ func _play_lookout(shared: bool) -> void:
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(glass.is_found()).is_false()
 	Game.dialogue.set_flag(&"home_island_map")
-	Game.quests.start(&"home_sail")
+	_open_the_lookout_errand()
 	glass.use(player)
 	assert_bool(world.walk.hud.visible).is_false()
 	assert_bool(player.controls_enabled).is_false()
@@ -121,13 +221,6 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	await physics_ticks(runner, 3)
 	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_sails")).is_true()
-	var talk: DialogueRunner = DialogueRunner.new()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	var approach: Marker3D = gate.get_node(^"Approach") as Marker3D
 	place_player_3d(runner, approach.global_position)
 	await physics_ticks(runner, 20)
@@ -180,13 +273,6 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	var fighter: Duellist = player.get_node(^"Duellist") as Duellist
 	var lock: LockOn = player.get_node(^"LockOn") as LockOn
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
-	var talk: DialogueRunner = DialogueRunner.new()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	var clem: Crewmate = world.get_node(^"Islanders/Twin") as Crewmate
 	clem.head.say("A passing remark")
 	clem.head.say("A queued remark")
@@ -304,12 +390,6 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	await physics_ticks(runner, 8)
 	assert_bool(Game.dialogue.is_set(&"home_briar_cleared")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_flag")).is_false()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	assert_bool(pickup.enabled).is_true()
 	place_player_3d(runner, flag.global_position + Vector3(-0.95, 0.1, 0))
 	await physics_ticks(runner, 35)
@@ -320,6 +400,12 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(world.walk.conversation.is_active()).is_true()
 	_press(ambush, &"skip_cutscene")
 	await physics_ticks(runner, 5)
+	var nell: Crewmate = world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	var vale: Crewmate = world.get_node(^"Islanders/Landing/Vale") as Crewmate
+	var otis: Crewmate = world.get_node(^"Islanders/Neighbours/Otis") as Crewmate
+	assert_bool(vale.is_present()).is_true()
+	assert_bool(otis.directed).is_true()
+	assert_float(player.global_position.distance_to(nell.global_position)).is_less(16.0)
 	assert_bool(Game.pockets.has(flag.id)).is_true()
 	assert_bool(player.toolbar.is_full()).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_flag")).is_true()
@@ -331,12 +417,13 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.pockets.has(flag.id)).is_true()
 	assert_bool(flag.taken_node.visible).is_false()
 	assert_bool(pickup.enabled).is_false()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_true()
+	assert_bool(otis.directed and vale.is_present()).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_answer")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_quay_heard")).is_true()
+	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
+	# Nell's jetty conversation and Before they land are cut (#761).
+	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
+	assert_bool(vale.is_present()).is_true()
 	assert_object(fighter.woodland_opponent).is_null()
 	assert_bool(player.controls_enabled).is_true()
 
@@ -373,6 +460,12 @@ func _finish_opening(enemy: Stumpback, damage: int) -> void:
 	for i: int in enemy.life:
 		if not enemy.cut(damage):
 			break
+
+
+## Three sails is cut (#761) but the lookout, spyglass and woodland still run when
+## its started flag is set, until they are reworked: set it the way the quest did.
+func _open_the_lookout_errand() -> void:
+	Game.dialogue.set_flag(Quest.started_flag(&"home_sail"))
 
 
 func _press(lookout: Node, action: StringName) -> void:

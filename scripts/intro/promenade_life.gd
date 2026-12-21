@@ -1,5 +1,6 @@
 extends Node3D
-## The harbour households take their places once control passes to the player.
+## The harbour households take their places as the opening film starts, or
+## once control passes to the player when it doesn't play.
 ## The same three people keep their speakers, quest targets and conversations.
 
 const RADIUS: float = 0.34
@@ -22,6 +23,8 @@ var _rest_curl: Vector2
 var _rest_grip: Vector2
 var _lean: HoopLean
 var _paused: bool = false
+var _parked: bool = false
+var _hoop_start: Transform3D
 
 @onready var _walk: HomeWalk = $"../Walk"
 @onready var _stall: Node3D = $"../Promenade/Fishmonger"
@@ -42,8 +45,36 @@ var _paused: bool = false
 
 func _ready() -> void:
 	add_child(_left)
+	_hoop_start = _hoop.transform
 	_walk.came_ashore.connect(_open)
+	# The film's village shot finds the children already at their game.
+	if _walk.conversation != null:
+		_walk.conversation.started.connect(_on_talk_started)
 	set_physics_process(false)
+
+
+func _on_talk_started(tree_id: StringName) -> void:
+	if tree_id != HomeWalk.OPENING_FILM:
+		return
+	if not _open_for_trade:
+		_open()
+		return
+	# Played again (a jump to a shot, a replay): what went before may have put
+	# Dot back at the beans (landing.gd), so start the game afresh.
+	_restart_game.call_deferred()
+
+
+func _restart_game() -> void:
+	_release()
+	_holding = true
+	_elapsed = 0.0
+	_direction = -1.0
+	_following = false
+	_hoop.transform = _hoop_start
+	_hoop.linear_velocity = Vector3.ZERO
+	_hoop.angular_velocity = Vector3.ZERO
+	_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+	_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 
 
 func _open() -> void:
@@ -51,14 +82,16 @@ func _open() -> void:
 		return
 	_open_for_trade = true
 	# Keep Tom within speaking distance of a customer against the front rail.
-	_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
+	if not _tom.directed:
+		_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 	_counter.keeper = _tom
 	_counter.prompt = _tom.prompt()
 	_counter.display = ShopCounter.FishDisplay.new()
 	_counter.add_child(_counter.display)
 	_counter.display.setup(_front, _tom, _hud)
-	_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
-	_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
+	if not _dot.crewmate.directed:
+		_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+		_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 	_update_counter()
 	set_physics_process(true)
 
@@ -75,12 +108,37 @@ func _station(routine: Islander, at: Vector3, yaw: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_counter()
+	var gathered: bool = Game.dialogue.is_set(&"find_twins_flag") \
+			and not Game.dialogue.is_set(&"home_notice")
+	if gathered:
+		if not _parked:
+			_release()
+			_hoop.freeze = true
+			_hoop.visible = true
+			_hoop.global_transform = Transform3D(Basis.IDENTITY, Vector3(27.18, 1.68, 7.54))
+			_hoop.reset_physics_interpolation()
+			_parked = true
+		return
+	if _parked:
+		_parked = false
+		_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
+		_holding = true
+		_elapsed = 0.0
+		_direction = -1.0
+		_following = false
+		_hoop.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-RUN, 0.342, 0))
+		_hoop.linear_velocity = Vector3.ZERO
+		_hoop.angular_velocity = Vector3.ZERO
+		_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+		_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 	var active: bool = _dot.crewmate.is_present() and _otis.crewmate.is_present() \
 			and not _dot.crewmate.directed and not _otis.crewmate.directed \
 			and _dot.can_process() and _otis.can_process()
 	_hoop.visible = active
 	var conversation: Conversation = Conversation.find(self)
-	var talking: bool = conversation != null and conversation.is_active()
+	# The game goes on behind the opening film: its village shot looks at it.
+	var talking: bool = conversation != null and conversation.is_active() \
+			and conversation.talking != HomeWalk.OPENING_FILM
 	if not active or talking:
 		if not _paused:
 			_paused = true
@@ -230,8 +288,11 @@ func _update_counter() -> void:
 	if _tom.directed or not _tom.is_present():
 		return
 	# The stew handover goes straight to dialogue even with an empty purse.
-	_talk.enabled = quest
-	_talk.global_position = _stall.to_global(Vector3(0.0, 0.85, 0.72))
+	var after_speech: bool = Game.dialogue.is_set(&"home_bedtime") and not quest
+	_talk.enabled = quest or after_speech
+	# Leave the centre of the counter free for trading.
+	var side: float = 1.12 if after_speech else 0.0
+	_talk.global_position = _stall.to_global(Vector3(side, 0.85, 0.72))
 	var player: Player3D = _walk.player
 	if player.global_position.distance_squared_to(_tom.global_position) < 12.25:
 		_tom.face_towards(player.global_position)

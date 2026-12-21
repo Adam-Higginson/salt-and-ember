@@ -9,6 +9,9 @@ idle_pitch = 2.0
 idle_left_arm = Vector3(12, 9, 20)
 idle_right_arm = Vector3(11, 6, 15)
 idle_turn = Vector2(3, 0)
+eye_centres = Vector4(-30, 1687, 29, 1687)
+eye_shape = Vector4(13, 5.9, 0.06, 8.4)
+iris_colour = Color(0.2745, 0.4157, 0.5255, 1)
 whole = "res://assets/third_party/characters/vale/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",

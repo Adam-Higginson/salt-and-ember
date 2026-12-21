@@ -39,10 +39,20 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export_enum("Neither", "Left", "Right") var idle_hand_on_hip: int = 0
 ## Height of a fixed upturned mouth on the original mesh. Zero leaves it alone.
 @export var soften_smile_at: float = 0.0
+## How far a vowel can open this particular jaw.
+@export_range(0.0, 1.0) var speech_opening: float = 0.82
 ## Extra forward tilt in degrees to balance this body's neck over the feet.
 @export var idle_pitch: float = 0.0
 ## Correct the imported upper-body bind on these two specific outfits.
 @export var clothing_fit: ClothingFit = ClothingFit.ORIGINAL
+## Optional relief for a painted face, in Nell's rest coordinates.
+@export_file("*.res") var face_relief: String = ""
+## Painted faces only. Eye centres in rest mesh millimetres, from left to right
+## as seen from the front. Leave the shape zero for rigged eyes.
+@export var eye_centres: Vector4
+## Half width, half height, outward slope and iris radius (distances in mm).
+@export var eye_shape: Vector4
+@export var iris_colour: Color = Color.SADDLE_BROWN
 ## Replace the grin painted into Fern's original skin with her speaking mouth.
 @export var fern_mouth: bool = false
 ## Draw the underside of thin fabric built into the body, such as a hat brim.

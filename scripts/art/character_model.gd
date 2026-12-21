@@ -1522,12 +1522,15 @@ func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 # A character whose head has blend shapes (a VRoid head) gets a [ShapeFace], so
 # its cutscenes can give it moods and gazes (#415). One is enough: it finds the
 # shapes again when the character is dressed afresh.
-func _wire_face(mouth: ShaderMaterial) -> void:
+func _wire_face(personal: ShaderMaterial) -> void:
+	var mouth: ShaderMaterial = personal if _whole_parts.fern_mouth else null
+	var eyes: ShaderMaterial = personal if _whole_parts.eye_shape.x > 0.0 else null
 	if Engine.is_editor_hint():
 		return
 	var existing: ShapeFace = get_node_or_null("Face") as ShapeFace
 	if existing != null:
 		existing.mouth_material = mouth
+		existing.eye_material = eyes
 		return
 	if not ShapeFace.has_shapes(skeleton):
 		return
@@ -1535,6 +1538,7 @@ func _wire_face(mouth: ShaderMaterial) -> void:
 	face.name = "Face"
 	face.model = self
 	face.mouth_material = mouth
+	face.eye_material = eyes
 	if _whole_parts != null and _whole_parts.quiet_idle:
 		face.quiet_rest(_whole_parts.whole.hash())
 	add_child(face)
@@ -1639,7 +1643,7 @@ func _hook_whole() -> void:
 	# with no one light burning it out.
 	_whole_meshes.clear()
 	_whole_hips = skeleton.find_bone(_bone("pelvis"))
-	var mouth: ShaderMaterial = null
+	var personal: ShaderMaterial = null
 	# The hair is on the body's own mesh, its biggest: not the tucked-in
 	# face or neck.
 	var hair_body: MeshInstance3D = null
@@ -1659,8 +1663,9 @@ func _hook_whole() -> void:
 		if is_body and _whole_parts.clothing_fit != CharacterParts.ClothingFit.ORIGINAL:
 			_fit_clothing(mesh_node, _whole_parts.clothing_fit)
 		if is_body and mesh_node.mesh is ArrayMesh and (
-				_whole_parts.fern_mouth or _whole_parts.soften_smile_at > 0.0):
-			mouth = _prepare_resting_mouth(mesh_node)
+				_whole_parts.fern_mouth or _whole_parts.soften_smile_at > 0.0
+				or _whole_parts.eye_shape.x > 0.0):
+			personal = _prepare_face(mesh_node)
 		if is_body and mark_hair and mesh_node.mesh is ArrayMesh:
 			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
 					_whole_parts.whole_loose_hair)
@@ -1679,7 +1684,7 @@ func _hook_whole() -> void:
 	var was: Pose = pose
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
-	_wire_face(mouth)
+	_wire_face(personal)
 	rigged.emit()
 
 
@@ -1730,28 +1735,52 @@ static func _relax_smile(points: PackedVector3Array, shapes: Array, height: floa
 			shape[Mesh.ARRAY_VERTEX][index] += shift
 
 
-# The first surface is the painted skin. Store Fern's mouth plane on the
-# undeformed mesh so the paint follows her head, jaw and cheeks in every pose.
-func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
+# The map spans 192 mm around Nell's eye line. Alpha holds depth in mm.
+# Only absolute targets need moving with the base. Relative targets are deltas.
+static func _sculpt_face(points: PackedVector3Array, plane: PackedVector2Array,
+		shapes: Array, relief: Image) -> void:
+	var size: Vector2 = Vector2(relief.get_size())
+	var bounds: Rect2 = Rect2(Vector2.ZERO, size)
+	for index: int in plane.size():
+		var uv: Vector2 = (plane[index] * 1000.0 - Vector2(0, 1395)) / 192.0 + Vector2(0.5, 0.5)
+		var pixel: Vector2 = uv * size
+		if not bounds.has_point(pixel):
+			continue
+		var depth: float = relief.get_pixelv(Vector2i(pixel)).a * 0.001
+		points[index].z += depth
+		for shape: Array in shapes:
+			shape[Mesh.ARRAY_VERTEX][index].z += depth
+
+
+# Store rest coordinates on the painted skin. They follow the lids and lips
+# through every expression. Keep the back of the head outside the paint.
+func _prepare_face(node: MeshInstance3D) -> ShaderMaterial:
 	var skin: ArrayMesh = node.mesh as ArrayMesh
 	if skin.get_surface_count() == 0 or node.find_blend_shape_by_name(ShapeFace.SPEECH_SHAPE) < 0:
 		return null
 	var original: ShaderMaterial = node.get_active_material(0) as ShaderMaterial
-	if _whole_parts.fern_mouth and original == null:
+	var eyes: bool = _whole_parts.eye_shape.x > 0.0
+	if (eyes or _whole_parts.fern_mouth) and original == null:
 		return null
 	var arrays: Array = skin.surface_get_arrays(0)
 	var shapes: Array = skin.surface_get_blend_shape_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	if _whole_parts.fern_mouth:
-		var plane: PackedVector2Array = []
+	var plane: PackedVector2Array = []
+	if _whole_parts.fern_mouth or eyes:
 		for point: Vector3 in points:
-			var local: Vector2 = Vector2(point.x, point.y - 1.214)
-			plane.append(local if point.z > 0.045 else Vector2.ONE)
+			var local: Vector2 = Vector2(point.x, point.y)
+			plane.append(local if point.z > 0.0 else Vector2(0.0, -1.0))
 		arrays[Mesh.ARRAY_TEX_UV2] = plane
-	else:
-		var absolute: bool = skin.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var absolute: bool = skin.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	if not _whole_parts.fern_mouth and _whole_parts.soften_smile_at > 0.0:
 		_relax_smile(points, shapes if absolute else [], _whole_parts.soften_smile_at)
-		arrays[Mesh.ARRAY_VERTEX] = points
+	var relief: Image
+	var path: String = _whole_parts.face_relief
+	if eyes and not path.is_empty() and ResourceLoader.exists(path):
+		relief = load(path) as Image
+		if relief != null:
+			_sculpt_face(points, plane, shapes if absolute else [], relief)
+	arrays[Mesh.ARRAY_VERTEX] = points
 	var marked: ArrayMesh = ArrayMesh.new()
 	for index: int in skin.get_blend_shape_count():
 		marked.add_blend_shape(skin.get_blend_shape_name(index))
@@ -1764,10 +1793,18 @@ func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
 		marked.surface_set_material(surface, skin.surface_get_material(surface))
 		marked.surface_set_name(surface, skin.surface_get_name(surface))
 	node.mesh = marked
-	if not _whole_parts.fern_mouth:
+	if not eyes and not _whole_parts.fern_mouth:
 		return null
 	var personal: ShaderMaterial = original.duplicate() as ShaderMaterial
-	personal.set_shader_parameter(&"fern_opening", 0.0)
+	if _whole_parts.fern_mouth:
+		personal.set_shader_parameter(&"fern_opening", 0.0)
+	if eyes:
+		personal.set_shader_parameter(&"eye_centres", _whole_parts.eye_centres)
+		personal.set_shader_parameter(&"eye_shape", _whole_parts.eye_shape)
+		personal.set_shader_parameter(&"iris_colour", _whole_parts.iris_colour)
+	if relief != null:
+		personal.set_shader_parameter(&"face_relief", ImageTexture.create_from_image(relief))
+		personal.set_shader_parameter(&"has_face_relief", true)
 	node.set_surface_override_material(0, personal)
 	return personal
 
