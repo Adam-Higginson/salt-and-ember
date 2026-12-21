@@ -803,3 +803,5 @@ shape = SubResource("Rail")
 [node name="EndRail" type="CollisionShape3D" parent="Solid"]
 position = Vector3(3.16, 0.36, 2.66)
 shape = SubResource("EndRail")
+
+[editable path="Shelter/OurFlag"]

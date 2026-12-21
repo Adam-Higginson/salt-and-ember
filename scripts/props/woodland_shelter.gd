@@ -44,4 +44,3 @@ func _ready() -> void:
 		add_child(sheet)
 	for part: String in ["RoofCanvas", "RoofPatch", "BackPostL", "BackPostR", "FrontPostR"]:
 		(_shelter.get_node(part) as Node3D).hide()
-

@@ -180,7 +180,15 @@ func test_the_twins_finds_set_their_flags_once_and_survive_a_save() -> void:
 	for node: Node in world.find_children("*", "Node3D", true, false):
 		if node is Find:
 			finds.append(node as Find)
-	assert_int(finds.size()).is_equal(5)
+	# The new flag must not replace or reuse a discovery from existing saves.
+	var original: Array[Find] = finds.filter(func(item: Find) -> bool:
+		return item.id.begins_with("hideout_"))
+	assert_int(original.size()).is_equal(5)
+	var ids: Array[StringName] = []
+	for item: Find in finds:
+		assert_bool(ids.has(item.id)).is_false()
+		ids.append(item.id)
+	assert_bool(ids.has(&"twins_flag")).is_true()
 	var player: Player3D = _player
 	var tin: Find = world.find_child("TreasureTin", true, false) as Find
 	var count: Array[int] = [0]
