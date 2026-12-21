@@ -95,6 +95,7 @@ func _ready() -> void:
 	_scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scan.offset_top = 4
 	_scan.offset_bottom = -28
+	_scan.draw.connect(_draw_scan_ticks)
 	_scan.hide()
 	Seeding.apply(_rng, self, &"book_view")
 	for heading: Label in [_left_heading, _right_heading]:
@@ -286,12 +287,24 @@ func _turned(did_turn: bool) -> bool:
 	return true
 
 
+func _draw_scan_ticks() -> void:
+	if _reading == null or _scan.texture == null:
+		return
+	var full: Vector2 = _scan.texture.get_size()
+	var factor: float = minf(_scan.size.x / full.x, _scan.size.y / full.y)
+	var corner: Vector2 = (_scan.size - full * factor) * 0.5
+	for page: BookPage in [_reading.left_page(), _reading.right_page()]:
+		if page != null and page.illustration != null:
+			HeldJournal.Leaf.draw_ticks(_scan, page, corner + page.illustration.region.position * factor, factor)
+
+
 func _show_pages() -> void:
 	if _physical != null:
 		_physical.show_spread(_reading)
 	var left: BookPage = _reading.left_page()
 	_scan.visible = _physical == null and left != null and left.illustration != null
 	_scan.texture = left.illustration.atlas if _scan.visible else null
+	_scan.queue_redraw()
 	_spread.visible = _physical == null and not _scan.visible
 	var left_number: int = _reading.left_index + 1
 	_show_page(_reading.left_page(), _left_heading, _left_lines, _left_picture)

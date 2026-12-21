@@ -15,6 +15,8 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 }
+const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
+const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
 const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
 const MONEY: Texture2D = preload("res://assets/journal/passage.png")
@@ -130,11 +132,9 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
-	var lesson: BookPage = BookPage.make("Nell's cleaning bag", PackedStringArray([
-		"When I equip the bag I can see what needs cleaning. A sponge for glass, a brush for boards.",
-		"Rinse the dirt out before it spreads, then wipe dry and empty the bucket."]))
+	var offered: bool = state.is_set(&"home_island_map")
 	var words: String
-	if state.is_set(&"home_island_map"):
+	if offered:
 		words = Cleaning.favour(state)
 	elif not state.is_set(&"home_clean_kitchen"):
 		words = "I need to wash the salt off the kitchen window."
@@ -144,11 +144,27 @@ static func _house(pages: Book, state: DialogueState) -> void:
 		words = "I still need to scrub the muddy boards by the front door."
 	else:
 		words = "I can see the bay through the glass again. I'll tell Nell we're done."
-	var tasks: BookPage = BookPage.make("A house that shines", words.split("\n"))
-	for page: BookPage in [lesson, tasks]:
-		page.handwritten = true
-		page.unread_flag = UNREAD[HOUSE]
-		pages.pages.append(page)
+	_pair(pages, HOUSE, HOUSEWORK if offered else BAG, "Nell's cleaning bag",
+			"Equip the bag. Sponge the glass, brush the boards, rinse, wipe dry and empty the bucket.", words)
+	var tasks: BookPage = pages.pages.back()
+	tasks.heading = "A house that shines"
+	# Centres on the right leaf. The two rows below the offer are tallies,
+	# so any order of washing and scrubbing fills them from the left.
+	if state.is_set(&"home_clean_kitchen"):
+		tasks.pencil_ticks.append(Vector2(72, 490))
+	if state.is_set(&"home_clean_door"):
+		tasks.pencil_ticks.append(Vector2(71, 540))
+	if not offered:
+		return
+	tasks.pencil_ticks.append(Vector2(71, 592))
+	var glass: int = Cleaning.WINDOWS.size() - 1 - Cleaning.remaining(state, Cleaning.WINDOWS.keys())
+	var mud: int = Cleaning.FLOORS.size() - 1 - Cleaning.remaining(state, Cleaning.FLOORS.keys())
+	for i: int in glass:
+		tasks.pencil_ticks.append(Vector2(411 + 63 * i, 753))
+	for i: int in mud:
+		tasks.pencil_ticks.append(Vector2(416 + 63 * i, 809))
+	if state.is_set(&"home_clean_reward"):
+		tasks.pencil_ticks.append(Vector2(70, 865))
 
 
 static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,
@@ -156,7 +172,7 @@ static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: Strin
 	var half: float = art.get_width() * 0.5
 	for side: int in 2:
 		var page: BookPage = BookPage.make(heading if side == 0 else "",
-				PackedStringArray([left if side == 0 else right]))
+				(left if side == 0 else right).split("\n"))
 		page.handwritten = true
 		page.illustration = AtlasTexture.new()
 		page.illustration.atlas = art
