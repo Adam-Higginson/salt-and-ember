@@ -3,6 +3,8 @@ extends RefCounted
 ## first-discovery position and a separate unread flag for its current revision.
 
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const ANSWER: StringName = &"home_page_answer"
+const SIGNALS: Texture2D = preload("res://assets/journal/an_answer.png")
 const FLAG: StringName = &"home_page_flag"
 const OUR_FLAG: Texture2D = preload("res://assets/journal/our_flag.png")
 const BRIAR: StringName = &"home_page_briar"
@@ -12,6 +14,7 @@ const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const UNREAD: Dictionary[StringName, StringName] = {
+	ANSWER: &"home_unread_answer",
 	FLAG: &"home_unread_flag",
 	BRIAR: &"home_unread_briar",
 	PASSAGE: &"home_unread_passage",
@@ -45,6 +48,8 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 
 static func changed(state: DialogueState, flag: StringName) -> void:
 	match flag:
+		&"home_quay_heard":
+			record(state, ANSWER, state.is_set(&"home_journal"))
 		&"find_twins_flag":
 			record(state, FLAG, state.is_set(&"home_journal"))
 		&"home_briar_cleared":
@@ -94,6 +99,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
 		record(state, FLAG, false)
+	if state.is_set(&"home_quay_heard"):
+		record(state, ANSWER, false)
 	if book.is_started(&"home_sail"):
 		record(state, SAILS, false)
 
@@ -121,6 +128,11 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
+			ANSWER:
+				_pair(pages, entry, SIGNALS, "The Returners",
+						"Vale says they light the lamps every year.",
+						"After 117 years somebody answered. They sent names until Vale ran out of paper."
+						+ "\nThey need a cook, a pilot and six hands.")
 			FLAG:
 				_pair(pages, entry, OUR_FLAG, "Our hideout",
 						"Two mugs. Two blankets. One button in the tin.",

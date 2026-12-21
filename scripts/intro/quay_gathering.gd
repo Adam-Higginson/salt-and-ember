@@ -2,21 +2,20 @@ extends Node
 ## Borrow the actual households for the first sight of the launch. Leave a lane
 ## along the quay between the two groups, with the smaller children in front.
 
-const START: Vector3 = Vector3(33.0, 1.65, 16.4)
-const TWIN: Vector3 = START + Vector3(0.8, -0.05, 0.91)
-const FRONT: Vector3 = Vector3(44.4, 1.6, 16.4)
+const START: Vector3 = Vector3(28.1, 1.65, 9.55)
+const TWIN: Vector3 = Vector3(27.45, 1.62, 10.41)
+const FRONT: Vector3 = Vector3(20.25, 1.62, 8.86)
 const SPOTS: Dictionary[StringName, Vector2] = {
-	&"Kit": Vector2(35.4, 14.85), &"Len": Vector2(36.6, 14.55),
-	&"Fern": Vector2(37.9, 18.25), &"May": Vector2(36.65, 18.55),
-	&"Ash": Vector2(39.15, 17.81), &"Mara": Vector2(39.9, 18.62),
-	&"Sol": Vector2(39.65, 14.76), &"Tess": Vector2(40.9, 14.48),
-	&"Otis": Vector2(41.4, 15.47), &"Dot": Vector2(41.65, 17.85),
-	&"Nell": Vector2(43.55, 17.65),
+	&"Vale": Vector2(FRONT.x, FRONT.z), &"Orrin": Vector2(19.3, 9.72),
+	&"Nell": Vector2(21.14, 7.44), &"Otis": Vector2(22.58, 8.08),
+	&"Dot": Vector2(22.83, 9.16), &"Ash": Vector2(22.08, 10.03),
+	&"Kit": Vector2(23.76, 7.56), &"Fisherman": Vector2(24.68, 7.22),
+	&"Fern": Vector2(23.37, 10.01), &"May": Vector2(24.18, 10.76),
+	&"Len": Vector2(25.28, 8.15), &"Mara": Vector2(25.36, 10.45),
+	&"Sol": Vector2(24.15, 8.62), &"Tess": Vector2(24.52, 9.53),
+	&"Gardener": Vector2(26.29, 10.01), &"BellRinger": Vector2(26.13, 8.78),
 }
-const CALLS: Array[String] = [
-	"Can you see?", "Up on your toes!", "That's their pilot!", "Look at the ropes!",
-]
-const VOICES: Array[StringName] = [&"Kit", &"Len", &"Dot", &"Ash"]
+const LISTENERS: Array[StringName] = [&"Kit", &"Fisherman", &"Tess", &"Nell", &"Dot", &"Otis"]
 var _places: Dictionary[Crewmate, Transform3D] = {}
 var _rounds: Dictionary[Crewmate, PackedVector3Array] = {}
 var _following: Dictionary[GroundWalker, bool] = {}
@@ -38,7 +37,7 @@ func _ready() -> void:
 	_voices.unit_size = 5.0
 	_voices.max_distance = 23.0
 	add_child(_voices)
-	_voices.global_position = Vector3(39, 2.8, 16.6)
+	_voices.global_position = Vector3(24, 2.8, 9)
 
 
 func gather() -> void:
@@ -62,23 +61,11 @@ func gather() -> void:
 		who.directed = true
 		who.head.hush()
 		var spot: Vector2 = SPOTS[id]
-		who.global_position = Vector3(spot.x, 1.6, spot.y)
-		var target: Vector3 = FRONT
-		if id == &"Len" or id == &"Fern":
-			target = _person(&"Kit").global_position if id == &"Len" else Vector3(36.65, 1.6, 18.55)
-		if id == &"Nell":
-			target = START
+		who.global_position = Vector3(spot.x, 1.62, spot.y)
+		var target: Vector3 = START if id in [&"Vale", &"Orrin"] else FRONT
 		who.look_at(target)
 		who.rest()
 		who.reset_physics_interpolation()
-	# Let the two latecomers slip up the edges as the camera clears the boat.
-	for child: StringName in [&"Dot", &"Otis"]:
-		var kid: Crewmate = _person(child)
-		var walker: GroundWalker = kid.get_node(^"Walker") as GroundWalker
-		var end: Vector3 = kid.global_position
-		kid.global_position = Vector3(37.35, 1.6, 17.25 if child == &"Dot" else 15.6)
-		kid.reset_physics_interpolation()
-		walker.walk_to_point(end, FRONT - end)
 	_clock = 0.0
 	_next = 0.6
 	_cue = 0
@@ -110,30 +97,30 @@ func dismiss() -> void:
 
 
 func _person(id: StringName) -> Crewmate:
+	if id in [&"Vale", &"Orrin"]:
+		return get_parent().get_node(NodePath(id)) as Crewmate
+	if id in [&"Fisherman", &"Gardener", &"BellRinger"]:
+		return _neighbours.get_parent().get_node(NodePath(id)) as Crewmate
 	return _neighbours.get_node(NodePath(id)) as Crewmate
 
 
 func _physics_process(delta: float) -> void:
 	var talk: Conversation = Conversation.find(self)
-	if talk != null and talk.is_active():
-		return
-	var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
-	if player == null or not player.controls_enabled or player.global_position.distance_to(FRONT) > 16.0:
+	var speaking: bool = talk != null and talk.is_active()
+	_voices.volume_db = move_toward(_voices.volume_db, -29.0 if speaking else -19.0, delta * 8.0)
+	if speaking and talk.talking != &"vale":
 		return
 	_clock += delta
 	if _clock < _next:
 		return
-	var i: int = _cue % VOICES.size()
-	var who: Crewmate = _person(VOICES[i])
-	if _cue < CALLS.size() and player.global_position.distance_to(who.global_position) > 2.7:
-		who.head.say_now(CALLS[i])
-	var partner: Crewmate = _person(VOICES[i ^ 1])
-	partner.face_towards(who.global_position)
-	who.face_towards(FRONT if i > 1 else partner.global_position)
-	var animator: CrewAnimator = who.get_node(^"Animator") as CrewAnimator
-	if not animator.talk_animations.is_empty():
-		animator.play_once(animator.talk_animations[0])
-	var listener: Crewmate = _person(&"Fern" if i % 2 == 0 else &"Mara")
-	listener.face_towards(FRONT if i < 2 else _person(&"May").global_position)
+	# One neighbour turns at a time. The rest keep watching the officer.
+	var index: int = _cue % LISTENERS.size()
+	var who: Crewmate = _person(LISTENERS[index])
+	_person(LISTENERS[posmod(index - 1, LISTENERS.size())]).face_towards(FRONT)
+	who.face_towards(_person(LISTENERS[index ^ 1]).global_position)
+	if not speaking:
+		var animator: CrewAnimator = who.get_node(^"Animator") as CrewAnimator
+		if not animator.talk_animations.is_empty():
+			animator.play_once(animator.talk_animations[0])
 	_cue += 1
-	_next = _clock + (2.4 if _cue < 4 else 4.7)
+	_next = _clock + (1.55 if speaking else 2.7)

@@ -18,9 +18,19 @@ kit: Dad. That's everyone. Come and sit by me.
 nell: Up on the porch, Vale. Give Ada a wave.
 ? home_help_mara
 nell: Vale, was that your boat knocking? They felt it up at the tower.
+? home_quay_heard
+-> muster
+-> town
+
+~ town
 vale: My gran's gran came out on the last boat. A hundred and seventeen years ago today.
 vale: Every year we sail back to the harbour mouth. We light our lamps and ask if anyone needs bringing out.
+-> signal
+
+~ signal
 vale: This spring somebody said yes.
+? find_twins_flag
+-> answer
 - (What did they say?) -> answer
 - (Are you going back for them?) -> crossing
 
@@ -32,6 +42,11 @@ vale: We ran out of paper.
 ~ crossing
 vale: We're going to take back the harbour. Once we have a quay we can bring them off in daylight.
 vale: I need a cook, a pilot and six hands. Who's coming?
+? find_twins_flag and not home_stew
+-> END
+-> muster
+
+~ muster
 ? home_crossing_reply == 1
 twin: We've packed. Well, nearly.
 ? home_crossing_reply == 2

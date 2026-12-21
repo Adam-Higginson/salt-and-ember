@@ -52,7 +52,8 @@ func _open() -> void:
 		return
 	_open_for_trade = true
 	# Keep Tom within speaking distance of a customer against the front rail.
-	_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
+	if not _tom.directed:
+		_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 	_counter.keeper = _tom
 	_counter.prompt = _tom.prompt()
 	_counter.display = ShopCounter.FishDisplay.new()
@@ -84,12 +85,13 @@ func _physics_process(delta: float) -> void:
 			_release()
 			_hoop.freeze = true
 			_hoop.visible = true
-			_hoop.global_transform = Transform3D(Basis.IDENTITY, Vector3(35.15, 1.65, 13.96))
+			_hoop.global_transform = Transform3D(Basis.IDENTITY, Vector3(27.18, 1.68, 7.54))
 			_hoop.reset_physics_interpolation()
 			_parked = true
 		return
 	if _parked:
 		_parked = false
+		_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 		_holding = true
 		_elapsed = 0.0
 		_direction = -1.0

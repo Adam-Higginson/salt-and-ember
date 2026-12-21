@@ -2,7 +2,7 @@ extends Node
 ## One trip through the wood, from the scattering seeds to the twins’ flag.
 ## A restored unfinished trip picks up on the path, never halfway through a shot.
 
-enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG }
+enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRESS }
 
 const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
@@ -146,6 +146,11 @@ func _physics_process(delta: float) -> void:
 					_depart()
 				elif _walk.conversation.section() == &"runners":
 					_rush_in(delta)
+		Beat.ADDRESS:
+			if not _walk.conversation.is_active():
+				_pack_flag()
+			else:
+				_frame_speech(_walk.conversation.section())
 		Beat.MARKS:
 			if not _walk.conversation.is_active():
 				_finish()
@@ -158,13 +163,13 @@ func _input(event: InputEvent) -> void:
 		_pad = event is InputEventJoypadButton
 	if not event.is_action_pressed(&"skip_cutscene"):
 		return
-	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS, Beat.FLAG]:
+	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS, Beat.FLAG, Beat.ADDRESS]:
 		get_viewport().set_input_as_handled()
 		if beat == Beat.FILM:
 			_begin_duel()
 		elif beat == Beat.AFTER:
 			_leave_fight()
-		elif beat == Beat.FLAG:
+		elif beat in [Beat.FLAG, Beat.ADDRESS]:
 			_pack_flag()
 		else:
 			_finish()
@@ -495,13 +500,43 @@ func _depart() -> void:
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
 	_crossing.parallel().tween_method(_harbour_view, 0.0, 1.0, 3.85)
-	_crossing.tween_callback(_pack_flag)
+	_crossing.tween_callback(_address)
 
 
 func _harbour_view(t: float) -> void:
-	_reveal.global_position = Vector3(26.5, 5.7, -4.6).lerp(Vector3(30, 4.55, 0.55), t)
-	_reveal.fov = lerpf(42.0, 34.0, t)
-	_reveal.look_at(Vector3(38, 1.65, 11.7).lerp(Vector3(40, 2.05, 15.5), t))
+	_reveal.global_position = Vector3(35.0, 6.2, -3.8).lerp(Vector3(29.5, 5.0, 0.55), t)
+	_reveal.fov = lerpf(41.0, 32.0, t)
+	_reveal.look_at(Vector3(27, 1.6, 8.1).lerp(Vector3(23, 2.44, 8.91), t))
+
+
+func _address() -> void:
+	beat = Beat.ADDRESS
+	_walk.hud.visible = _hud_visible
+	_curtain.queue_free()
+	_curtain = null
+	_frame_speech(&"town")
+	if not _walk.conversation.begin(&"vale", _player, null, &"town"):
+		_pack_flag()
+
+
+func _frame_speech(section: StringName) -> void:
+	var eye: Vector3 = Vector3(26.85, 3.88, 9.03)
+	var focus: Vector3 = Quay.FRONT + Vector3.UP * 1.08
+	var lens: float = 33.0
+	match section:
+		&"signal", &"answer":
+			eye = Vector3(22.7, 3.11, 7.8)
+			focus = Quay.FRONT + Vector3.UP * 1.48
+			lens = 25.5
+		&"crossing":
+			eye = Vector3(18.15, 3.52, 7.1)
+			focus = Vector3(23.4, 2.77, 9.14)
+			lens = 38.0
+	if not _reveal.global_position.is_equal_approx(eye):
+		_reveal.global_position = eye
+		_reveal.look_at(focus)
+		_reveal.fov = lens
+		_reveal.reset_physics_interpolation()
 
 
 func _run_out(t: float) -> void:
@@ -530,6 +565,9 @@ func _to_quay() -> void:
 	_twin.show()
 	_player.camera_rig.look_along(Quay.FRONT - Quay.START)
 	_flag.complete(_player)
+	var light: EveningLight = get_node(^"../../../EveningLight") as EveningLight
+	light.snap_to(EveningLight.LAST_LIGHT)
+	light.step_to(light.dusk_step(), 18.0)
 	_harbour_view(0.0)
 	_reveal.reset_physics_interpolation()
 	_sound(preload("res://assets/audio/sea/gull_2.wav"), -17.0)
@@ -540,13 +578,17 @@ func _to_quay() -> void:
 
 func _pack_flag() -> void:
 	_to_quay()
+	Game.dialogue.set_flag(&"home_quay_heard")
 	cancel()
 
 
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
-	if beat == Beat.FLAG:
+	if beat in [Beat.FLAG, Beat.ADDRESS]:
+		if beat == Beat.ADDRESS and _walk.conversation.talking == &"vale":
+			_walk.conversation.drop()
+		_player.controls_enabled = true
 		_return_children()
 		if _curtain != null:
 			_crossing.kill()
@@ -554,7 +596,7 @@ func cancel() -> void:
 			_curtain = null
 			_player.controls_enabled = true
 	var talk: Conversation = _walk.conversation
-	if beat in [Beat.MARKS, Beat.FLAG]:
+	if beat in [Beat.MARKS, Beat.FLAG, Beat.ADDRESS]:
 		if talk.talking == &"twin" and talk.section() in [
 				&"stone_marks", &"take_flag", &"runners"]:
 			talk.drop()
