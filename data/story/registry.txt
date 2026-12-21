@@ -61,6 +61,9 @@ flag home_supper_thyme Picked thyme for Nell.
 flag home_supper_cut Filleted the herring.
 flag home_supper_fish_in The fish is in the stock.
 flag home_supper_thyme_in Added thyme to the stock.
+flag home_fillet_stars Quality of the herring from the family table.
+flag home_supper_missed The stew has passed its golden moment.
+flag home_stew_stars Served quality of Gran's stew.
 flag home_supper_ready The stew has simmered.
 flag home_supper_served The three of us sat down to supper.
 flag home_journal_shared You and Clem shared the voyage journal.

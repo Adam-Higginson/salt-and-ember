@@ -12,6 +12,8 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 }
+const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
+const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
 const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
@@ -35,6 +37,9 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			record(state, PASSAGE)
 		&"quest.home_family.started":
 			record(state, FAMILY)
+		&"home_supper_served":
+			if state.is_set(FAMILY):
+				state.set_flag(UNREAD[FAMILY])
 		&"quest.home_sail.started":
 			record(state, SAILS)
 		&"find_hideout_spyglass":
@@ -128,9 +133,7 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 			words = "I've picked the thyme. Tom has a herring for us on the promenade."
 		elif state.is_set(&"shop.fishmonger.herring"):
 			words = "I've got the herring. I still need a sprig of thyme from Bea's garden."
-	var recipe: String = "Cut the herring into fillets. Add the fish to the stock, then the thyme. Let it simmer."
-	for page: BookPage in [BookPage.make(quest.title, PackedStringArray([words])),
-			BookPage.make("Gran's stew", PackedStringArray([recipe]))]:
-		page.handwritten = true
-		page.unread_flag = UNREAD[FAMILY]
-		pages.pages.append(page)
+	var cooked: bool = state.is_set(&"home_supper_served")
+	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
+			"Three cuts to fillet the fish. Add it to the stock with thyme and serve on gold."
+			if cooked else "Clem used to stand on a stool to stir the pot.")

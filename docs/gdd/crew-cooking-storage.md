@@ -34,6 +34,10 @@ A vessel keeps checking its contents. **Every reaction whose items are all prese
 
 **Building up beats dumping in.** Because each step makes a new intermediate item, the order you add things matters without the game tracking it. A sauce built up step by step (oil, then garlic, then tomato) goes through the proper reactions. Dumping everything in at once triggers a separate, designed **shortcut reaction** that gives the same dish at a lower quality. Cooking never fails outright and never burns.
 
+### Fish stock and Gran’s stew
+
+A whole herring simmers in boiling water for eight seconds to make fish stock. In the cottage Nell has already made three-star stock. Her pot starts with one portion, leaving two places for the herring fillet and thyme. Together they simmer over fire for five seconds. Serving takes the pot off the heat. Catching the golden moment improves the stew by the usual rule. Missing it still lets the family sit down to eat.
+
 ### Quality: how well you make each step (#152)
 - Each piece of food has a quality from ★ to ★★★. Gathered ingredients and water are ★, the normal quality.
 - **A step starts from its ingredients' stars** (their average, rounded to the nearest; a half rounds up), and **how well it was made nudges it**: made at its best adds a star, made well keeps it, made badly or by a shortcut takes one away. It never goes below ★ or above ★★★.

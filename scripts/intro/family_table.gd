@@ -111,7 +111,17 @@ func _seat(i: int, at: Vector3) -> void:
 	add_child(spoon)
 	_spoons.append(spoon)
 	_round(spoon, Vector3.ZERO, Vector3(0.006, 0.18, 0.006), Color("aa6134"))
-	_round(spoon, Vector3.DOWN * 0.093, Vector3(0.022, 0.044, 0.014), Color("864425"))
+	var scoop: MeshInstance3D = MeshInstance3D.new()
+	var oval: SphereMesh = SphereMesh.new()
+	oval.radius = 0.017
+	oval.height = 0.041
+	var wood: StandardMaterial3D = StandardMaterial3D.new()
+	wood.albedo_color = Color("864425")
+	oval.material = wood
+	scoop.mesh = oval
+	scoop.scale.z = 0.42
+	scoop.position.y = -0.09
+	spoon.add_child(scoop)
 
 
 func _round(parent: Node3D, at: Vector3, size: Vector3, colour: Color) -> void:
@@ -157,7 +167,7 @@ func _process(delta: float) -> void:
 		var phase: float = fmod(_elapsed + i * 1.58, 5.4)
 		var lift: float = smoothstep(0.6, 1.87, phase) * (1.0 - smoothstep(2.3, 3.38, phase))
 		var dip: Vector3 = _bowls[i] + Vector3(0.03, 0.09, 0)
-		var lip: Vector3 = _bowls[i] + Vector3(0, 0.305 if i == 1 else 0.21, -0.18)
+		var lip: Vector3 = _bowls[i] + Vector3(0, 0.261 if i == 1 else 0.188, -0.18)
 		var tip: Vector3 = dip.lerp(lip, lift)
 		_hands[i].position = tip + Vector3(0.14 if i == 1 else 0.105, 0.08 - lift * 0.115, -0.05)
 		if i == 1:
@@ -169,12 +179,17 @@ func _process(delta: float) -> void:
 			_grip.tip = to_global(tip)
 			if not _grip.contact.is_zero_approx():
 				palm = _grip.contact
-		var dir: Vector3 = (palm - to_global(tip)).normalized()
-		_spoons[i].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, dir)), palm - dir * 0.05)
+		var end: Vector3 = to_global(tip)
+		var dir: Vector3 = end.direction_to(palm)
+		var length: float = clampf(palm.distance_to(end) + 0.036, 0.14, 0.27)
+		var shaft: Basis = Basis(Quaternion(Vector3.UP, dir)).scaled_local(Vector3(1, length / 0.18, 1))
+		_spoons[i].global_transform = Transform3D(shaft, end + dir * length * 0.5)
 
 
 func _input(event: InputEvent) -> void:
-	if not _shown or not event.is_action_pressed("ui_cancel"):
+	var back: bool = event is InputEventJoypadButton and event.is_pressed() \
+			and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B
+	if not _shown or not (back or event.is_action_pressed("ui_cancel")):
 		return
 	get_viewport().set_input_as_handled()
 	_shown = false

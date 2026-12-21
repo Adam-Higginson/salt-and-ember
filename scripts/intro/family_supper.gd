@@ -7,6 +7,7 @@ const HERRING: Item = preload("res://data/items/herring.tres")
 const FILLET: Item = preload("res://data/items/herring_fillet.tres")
 const THYME: Item = preload("res://data/items/thyme.tres")
 const PAN: Item = preload("res://data/items/saucepan.tres")
+const STOCK: Item = preload("res://data/items/fish_stock.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
 const Dinner = preload("res://scripts/intro/family_table.gd")
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	set_process(false)
 	if _player == null:
 		return
+	pot = make_stock()
 	Game.dialogue.flag_changed.connect(_changed)
 	Game.dialogue.restored.connect(_refresh)
 	visibility_changed.connect(_refresh)
@@ -106,32 +108,27 @@ func _build() -> void:
 	_shot.position = Vector3(2.65, 1.72, 2.01)
 	_shot.look_at(_stock.global_position + Vector3.UP * 0.16)
 	_shot.fov = 39.0
-	pot = make_stock()
 	pot.golden_opened.connect(_ready_to_serve)
+	pot.golden_missed.connect(_missed)
 	if _has(&"home_supper_fish_in"):
-		pot.add_item(ItemInstance.new(FILLET))
+		pot.add_item(ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars")))
 	elif _has(&"home_supper_cut"):
-		board.slot.get_item().contents.add_item(ItemInstance.new(FILLET))
+		board.slot.get_item().contents.add_item(ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars")))
 	if _has(&"home_supper_thyme_in"):
 		pot.add_item(ItemInstance.new(THYME))
 		if _has(&"home_supper_ready"):
-			pot.tick(5.0)
+			var reactions: Array[ActiveReaction] = pot.get_active_reactions()
+			if not reactions.is_empty():
+				pot.tick(reactions[0].reaction.amount)
+			if _has(&"home_supper_missed"):
+				pot.tick(PAN.golden_window)
 
 
 static func make_stock() -> VesselContents:
-	# This pot already has Nell's stock. Don't teach empty pans the recipe.
-	var stew: Item = Item.new()
-	stew.id = &"family_stew"
-	stew.display_name = "Gran's fish stew"
-	var recipe: Reaction = Reaction.new()
-	recipe.id = &"family_stew"
-	recipe.requires = [PAN]
-	recipe.consumes = [FILLET, THYME]
-	recipe.elements = [FIRE]
-	recipe.result = stew
-	recipe.amount = 5.0
-	recipe.golden_moment = true
-	var stock: VesselContents = VesselContents.new(PAN, [recipe], PAN.capacity)
+	# Nell has already finished the stock. Ordinary saucepan contents load
+	# the same catalogue of reactions and quality rules as the ship's hob.
+	var stock: VesselContents = ItemInstance.new(PAN).contents
+	stock.add_item(ItemInstance.new(STOCK, ItemInstance.MAX_QUALITY))
 	stock.add_element(FIRE)
 	return stock
 
@@ -175,6 +172,7 @@ func _chop(player: Player3D) -> void:
 
 func _filleted(food: ItemInstance) -> void:
 	if food.item.id == FILLET.id:
+		Game.dialogue.set_flag(&"home_fillet_stars", food.quality)
 		Game.dialogue.set_flag(&"home_supper_cut")
 
 
@@ -185,15 +183,21 @@ func _process(delta: float) -> void:
 		_player.toolbar.select(_previous)
 		_previous = -1
 		_loan = -1
-	if _has(&"home_supper_thyme_in") and not _has(&"home_supper_ready") and _player.controls_enabled:
-		pot.tick(delta)
-		var active: Array[ActiveReaction] = pot.get_active_reactions()
-		if not active.is_empty():
-			_face.show_cooking(active[0].get_fraction(), "Simmering")
-			if not _bubble.is_drawing():
-				_bubble.show_beside(_anchor)
-			else:
-				_bubble.refit()
+	if not _has(&"home_supper_thyme_in") or not _player.controls_enabled:
+		return
+	pot.tick(delta)
+	var active: Array[ActiveReaction] = pot.get_active_reactions()
+	var moments: Array[GoldenMoment] = pot.get_golden_moments()
+	if not active.is_empty():
+		_face.show_cooking(active[0].get_fraction(), "Simmering")
+	elif not moments.is_empty():
+		_face.show_cooking(1.0, "Serve now!", CookBubble.GOLD, moments[0].fraction_left())
+	else:
+		_face.show_cooking(1.0, PanFeel.dish_words(pot.get_contents()[0]))
+	if not _bubble.is_drawing():
+		_bubble.show_beside(_anchor)
+	else:
+		_bubble.refit()
 
 
 func _prompt(_who: Player3D) -> String:
@@ -201,7 +205,7 @@ func _prompt(_who: Player3D) -> String:
 		return "Serve the stew"
 	if _has(&"home_supper_fish_in"):
 		return "Add the thyme"
-	return "Add the fillet to the stock"
+	return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
 
 
 func _cook(player: Player3D) -> void:
@@ -209,6 +213,12 @@ func _cook(player: Player3D) -> void:
 		return
 	if _has(&"home_supper_ready"):
 		pot.remove_element(FIRE)
+		var stew: ItemInstance = pot.get_contents()[0]
+		Game.dialogue.set_flag(&"home_stew_stars", stew.quality)
+		player.controls_enabled = false
+		_face.show_cooking(1.0, PanFeel.dish_words(stew), CookBubble.GOLD)
+		_bubble.show_beside(_anchor)
+		await get_tree().create_timer(0.95, false).timeout
 		Game.dialogue.set_flag(&"home_supper_served")
 		_dinner = Dinner.new()
 		add_child(_dinner)
@@ -245,5 +255,8 @@ func _cook(player: Player3D) -> void:
 
 
 func _ready_to_serve(_moment: GoldenMoment) -> void:
-	_bubble.hush()
 	Game.dialogue.set_flag(&"home_supper_ready")
+
+
+func _missed(_moment: GoldenMoment) -> void:
+	Game.dialogue.set_flag(&"home_supper_missed")

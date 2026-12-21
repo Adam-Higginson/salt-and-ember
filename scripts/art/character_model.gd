@@ -1886,7 +1886,7 @@ func _quiet_stance(clip: Animation) -> void:
 
 
 # Borrow the gesture without stepping out into the source actor's stance.
-static func _standing_gesture(talk: Animation, idle: Animation) -> void:
+static func _standing_gesture(talk: Animation, idle: Animation, resting_side: String = "") -> void:
 	for track: int in talk.get_track_count():
 		var kind: Animation.TrackType = talk.track_get_type(track)
 		var path: NodePath = talk.track_get_path(track)
@@ -1901,6 +1901,10 @@ static func _standing_gesture(talk: Animation, idle: Animation) -> void:
 		elif kind == Animation.TYPE_ROTATION_3D:
 			var base: Quaternion = idle.track_get_key_value(source, 0)
 			var share: float = 0.45 if bone in ["Spine", "Chest", "Neck", "Head"] else 0.8
+			# The borrowed gesture tucks the other hand behind a slim waist.
+			# Keep the fitted idle on that side for a thicker coat.
+			if not resting_side.is_empty() and bone.begins_with(resting_side):
+				share = 0.08
 			for key: int in talk.track_get_key_count(track):
 				var turn: Quaternion = talk.track_get_key_value(track, key)
 				talk.track_set_key_value(track, key, base.slerp(turn, share))
@@ -1960,7 +1964,13 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	if parts.quiet_idle and library.has_animation(&"Idle"):
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("Talk_"):
-				_standing_gesture(library.get_animation(move), library.get_animation(&"Idle"))
+				var resting: String = ""
+				if parts.sleeve_clearance > 0.0:
+					if move == &"Talk_with_Left_Hand_Raised":
+						resting = "Right"
+					elif move == &"Talk_with_Right_Hand_Open":
+						resting = "Left"
+				_standing_gesture(library.get_animation(move), library.get_animation(&"Idle"), resting)
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:
