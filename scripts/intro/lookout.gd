@@ -2,15 +2,21 @@ extends Node
 ## The twins' first sight of the Returners. Only finding the flag is permanent.
 ## The downhill dash can be ignored or overtaken without affecting Nell's letter.
 
+const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
+const MAX_ZOOM: float = 1.5
 const RADIUS: float = 0.09
 
 var _camera: Camera3D
 var _previous: Camera3D
+var _hidden_hud: CanvasLayer
 var _player: Player3D
+var _flagship: FlagshipView
 var _lens: Lens
 var _offset: Vector2
+var _zoom: float = 1.0
+var _target_zoom: float = 1.0
 var _steady: float
 var _leading: bool = false
 var _waiting: PackedVector3Array
@@ -22,7 +28,9 @@ var _home: Transform3D
 
 @onready var _walk: HomeWalk = get_node_or_null(^"../../Walk") as HomeWalk
 @onready var _glass: Find = get_node_or_null(
-		^"../../LongWay/Hideout/Shelter/Spyglass") as Find
+		^"../../SummitLookout/Spyglass") as Find
+@onready var _waiting_mark: Marker3D = get_node_or_null(
+		^"../../SummitLookout/Clem") as Marker3D
 @onready var _ship: FarShip = get_node_or_null(^"../../FarWorld/Ships/ShipRight") as FarShip
 @onready var _twin: Crewmate = $"../Twin"
 @onready var _walker: GroundWalker = $"../Twin/Walker"
@@ -69,30 +77,11 @@ func _resume() -> void:
 # Use the path marks in the landscape, so moving a bend moves both walks.
 func _trail() -> PackedVector3Array:
 	var points: PackedVector3Array = []
-	_append(points, ^"../../Island/Lines/Paths/JettyToSummit", 1, 6)
-	# Continue up the stairs before doubling back across the cottage porch.
-	# The direct line from the first landing meets a cliff below the garden.
-	points.append_array(PackedVector3Array([Vector3(19.8, 10.1, 26.2),
-			Vector3(23.7, 9.83, 28.65), Vector3(26.5, 9.83, 28.55)]))
-	_append(points, ^"../../Island/Lines/Paths/Cottage2ToCottage4")
-	_append(points, ^"../../Island/Lines/Paths/Cottage4ToSummit", 1, 6)
-	_append(points, ^"../../Island/Lines/Paths/HiveWalk", 0, 1)
-	if has_node(^"../../LongWay/LookoutWalk"):
-		_append(points, ^"../../LongWay/LookoutWalk")
-	else:
-		# Older islands have no surfaced fork beyond the hives.
-		points.append_array(PackedVector3Array([Vector3(26, 29.7, 88), Vector3(31, 29, 88.6),
-				Vector3(37.6, 27.55, 86.8), Vector3(38, 27.7, 84.7), Vector3(40.6, 27.3, 82.5)]))
+	var path: Path3D = $"../../Island/Lines/Paths/JettyToSummit"
+	for i: int in range(1, path.curve.point_count):
+		points.append(path.to_global(path.curve.get_point_position(i)))
+	points.append(_waiting_spot())
 	return points
-
-
-func _append(points: PackedVector3Array, path: NodePath, start: int = 0, end: int = -1) -> void:
-	var line: Path3D = get_node_or_null(path) as Path3D
-	if line == null or line.curve == null:
-		return
-	var count: int = line.curve.point_count
-	for i: int in range(start, count if end < 0 else mini(count, end)):
-		points.append(line.to_global(line.curve.get_point_position(i)))
 
 
 func _lead() -> void:
@@ -127,8 +116,6 @@ func _lead() -> void:
 	if nearest > 0 or _twin.global_position.distance_to(path[0]) > 2.0:
 		_twin.global_position = path[nearest]
 		_twin.reset_physics_interpolation()
-	# Wait beside the entrance so the player can walk onto the deck.
-	path[path.size() - 1] = _waiting_spot()
 	_route = path
 	_leading = true
 	_walker.speed = 3.8
@@ -177,7 +164,7 @@ func _player_ahead() -> bool:
 
 
 func _waiting_spot() -> Vector3:
-	return Vector3(39.2, 27.4, 82.15)
+	return _waiting_mark.global_position
 
 
 func _stop_leading() -> void:
@@ -191,6 +178,9 @@ func _stop_leading() -> void:
 
 
 func _exit_tree() -> void:
+	_restore_hud()
+	if is_instance_valid(_flagship):
+		_flagship.free()
 	if _camera != null and is_instance_valid(_player):
 		_player.controls_enabled = true
 
@@ -203,15 +193,30 @@ func _input(event: InputEvent) -> void:
 		_close()
 	elif event.is_action_pressed(&"interact"):
 		_offset = Vector2.ZERO
+	elif event.is_action_pressed(&"zoom_in"):
+		_zoom_by(0.1)
+	elif event.is_action_pressed(&"zoom_out"):
+		_zoom_by(-0.1)
 	elif event is InputEventMouseMotion:
 		_shift((event as InputEventMouseMotion).relative * 0.0015)
 
 
+func _zoom_by(amount: float) -> void:
+	_target_zoom = clampf(_target_zoom + amount, 1.0, MAX_ZOOM)
+
+
 func _process(delta: float) -> void:
+	for pad: int in Input.get_connected_joypads():
+		var pressure: float = Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) \
+				- Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT)
+		if absf(pressure) > 0.12:
+			_zoom_by(pressure * delta * 0.65)
+	_zoom = lerpf(_zoom, _target_zoom, 1.0 - exp(-11.0 * delta))
+	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(FlagshipView.BASE_FOV * 0.5)) / _zoom))
 	var move: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_shift(move * delta * 0.42)
 	_aim()
-	_steady = _steady + delta if _offset.length() <= RADIUS else 0.0
+	_steady = _steady + delta if _offset.length() * _zoom <= RADIUS else 0.0
 	_lens.focus = _steady / HOLD_SECONDS
 	if _steady >= HOLD_SECONDS:
 		_confirm()
@@ -230,11 +235,20 @@ func _inspect(player: Player3D) -> bool:
 	if _previous == null or not _ship.has_node(^"Body/Pennant"):
 		return false
 	_player = player
+	# Screen-reading glass would refract the toolbar along with the sea.
+	if _walk != null and _walk.hud != null and _walk.hud.visible:
+		_hidden_hud = _walk.hud
+		_hidden_hud.hide()
 	player.controls_enabled = false
 	_camera = Camera3D.new()
-	_camera.fov = 14.0
+	_zoom = 1.0
+	_target_zoom = 1.0
+	_camera.fov = FlagshipView.BASE_FOV
 	add_child(_camera)
-	_offset = Vector2(0.14, 0.15)
+	_flagship = FlagshipView.new()
+	_ship.add_child(_flagship)
+	_flagship.build(_ship)
+	_offset = _flagship.aim(_camera, Vector2.ZERO, true)
 	_steady = 0.0
 	_aim()
 	_camera.make_current()
@@ -249,24 +263,23 @@ func _inspect(player: Player3D) -> bool:
 
 
 func _shift(amount: Vector2) -> void:
-	_offset = (_offset + amount).limit_length(0.33)
+	_offset = (_offset + amount / _zoom).limit_length(0.44)
 
 
 func _aim() -> void:
-	# Frame the live pennant broadside, even as the ship changes course.
-	var mast: Node3D = _ship.get_node(^"Body/Pennant") as Node3D
-	var cloth: MeshInstance3D = mast as MeshInstance3D
-	if cloth == null:
-		cloth = mast.get_node(^"Cloth") as MeshInstance3D
-	var target: Vector3 = cloth.to_global(cloth.get_aabb().get_center())
-	var right: Vector3 = -_ship.global_basis.z.normalized()
-	var distance: float = _ship.hull_length * 2.75
-	_camera.global_position = target + _ship.global_basis.x.normalized() * distance
-	_camera.look_at(target + (right * _offset.x - Vector3.UP * _offset.y) * distance
-			* 2.0 * tan(deg_to_rad(_camera.fov * 0.5)))
+	_flagship.aim(_camera, _offset)
+
+
+func _restore_hud() -> void:
+	if is_instance_valid(_hidden_hud):
+		_hidden_hud.show()
+	_hidden_hud = null
 
 
 func _close() -> void:
+	_restore_hud()
+	if is_instance_valid(_flagship):
+		_flagship.free()
 	set_process(false)
 	set_process_input(false)
 	if is_instance_valid(_previous):

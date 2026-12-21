@@ -26,34 +26,51 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	world.title.pullback_seconds = 0.1
 	world.title.lettering_fade = 0.05
 	var runner: GdUnitSceneRunner = scene_runner(world)
+	hold_islanders_still(world)
 	world.title.press()
 	world.title.choice.choose(PlayerLook.Body.GIRL)
 	await physics_ticks(runner, 45)
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
-	var glass: Find = world.get_node(^"LongWay/Hideout/Shelter/Spyglass") as Find
+	var glass: Find = world.get_node(^"SummitLookout/Spyglass") as Find
 	var twin: Crewmate = villagers.get_node(^"Twin") as Crewmate
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
 	var speed: float = walker.speed
 	var start: Vector3 = twin.global_position
 	var player: Player3D = world.walk.player
 	var camera: Camera3D = world.get_viewport().get_camera_3d()
+	var hud_was_visible: bool = world.walk.hud.visible
 	glass.use(player)
 	assert_bool(player.controls_enabled).is_true()
+	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(glass.is_found()).is_false()
 	Game.dialogue.set_flag(&"home_island_map")
 	Game.quests.start(&"home_sail")
 	glass.use(player)
+	assert_bool(world.walk.hud.visible).is_false()
 	assert_bool(player.controls_enabled).is_false()
 	assert_bool(glass.is_found()).is_false()
+	var lens: Camera3D = world.get_viewport().get_camera_3d()
+	var wide: float = lens.fov
+	var bearing: Vector3 = lens.global_basis.z
+	_press(lookout, &"zoom_in")
+	lookout.call(&"_process", 0.1)
+	assert_float(lens.fov).is_less(wide)
+	assert_bool(lens.global_basis.z.is_equal_approx(bearing)).is_true()
+	assert_bool(glass.is_found()).is_false()
 	_press(lookout, &"ui_cancel")
+	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(glass.is_found()).is_false()
 	assert_object(world.get_viewport().get_camera_3d()).is_same(camera)
 	glass.use(player)
+	lens = world.get_viewport().get_camera_3d()
+	assert_float(lens.fov).is_equal(wide)
+	_press(lookout, &"zoom_in")
 	_press(lookout, &"interact")
 	await physics_ticks(runner, 60)
 	assert_bool(glass.is_found()).is_true()
+	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(world.walk.conversation.is_active()).is_true()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 5)

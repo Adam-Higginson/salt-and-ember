@@ -109,7 +109,7 @@ radius = 6.0
 once = true
 
 [node name="LookoutWalk" type="Path3D" parent="."]
-editor_description = "Fork off HiveWalk alongside the high plot wall. The seaward end follows the opening between the trees to the spyglass deck."
+editor_description = "Fork off HiveWalk alongside the high plot wall. The seaward end follows the opening between the trees to the hideout deck."
 curve = SubResource("RidgeTrail")
 script = ExtResource("6_walk")
 seed_value = 572

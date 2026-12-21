@@ -32,7 +32,7 @@ twin: Fish and herbs. I'm not asking twice.
 ? find_hideout_spyglass
 twin: A white arch on blue! Nell will know whose flag that is. She's down at the jetty.
 ? else
-twin: Our spyglass is on the ridge, past the high cottage. Look for the flag on the nearest ship.
+twin: Our spyglass is at the summit, beside the chain. Look for the flag on the nearest ship.
 -> END
 
 ~ ask_for
@@ -42,7 +42,7 @@ twin: Our spyglass is on the ridge, past the high cottage. Look for the flag on 
 -> flag_seen
 twin: Three ships. I counted them twice.
 twin: Nell thinks it's the Returners. If she's right, they're coming to sign people up!
-twin: Try the spyglass at our hideout. A white arch on blue. That's their flag.
+twin: Try the spyglass at the summit. A white arch on blue. That's their flag.
 -> ingredients
 
 ~ flag_seen
@@ -144,7 +144,7 @@ twin: Two families to help, then tell Nell we're ready. I'll mind the stove.
 ? not home_notice and find_hideout_spyglass
 twin: Nell's at the jetty. Tell her about the white arch.
 ? not home_notice and not find_hideout_spyglass
-twin: The spyglass is up at the hideout. Tell Nell about the flag.
+twin: The spyglass is up by the chain. Tell Nell about the flag.
 -> END
 
 ~ inside

@@ -9,12 +9,12 @@
 -> letter
 ? home_asked
 -> later
-nell: See those sails? There's a spyglass on the ridge, past the high cottage.
+nell: See those sails? There's a spyglass up by the great chain.
 nell: Have a look through the glass. Tell me what you see.
 -> END
 
 ~ later
-nell: You'll want the spyglass at your hideout. On the ridge, past the high cottage.
+nell: You'll want the spyglass at the summit. Just beside the chain.
 nell: If it's a white arch on blue, come straight back to me.
 -> END
 
