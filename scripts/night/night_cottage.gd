@@ -73,7 +73,11 @@ func _kitchen_song() -> void:
 	hum.hum()
 	await _wait(Hum.melody_seconds())
 	hum.queue_free()
-	if _house.visible and _player.controls_enabled and not _walk.conversation.is_active():
+	# The hum carries upstairs, but Nell only addresses someone who stayed
+	# beside her. Never interrupt a player on the stairs or at the beds.
+	if _house.visible and _nell.is_present() and _player.controls_enabled \
+			and _player.global_position.distance_to(_nell.global_position) < 2.8 \
+			and _player.velocity.length() < 0.2 and not _walk.conversation.is_active():
 		_walk.conversation.begin(&"night_story", _player, null, &"old_stone")
 
 
