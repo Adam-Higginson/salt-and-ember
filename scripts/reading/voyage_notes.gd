@@ -2,12 +2,15 @@ extends RefCounted
 ## A spread keeps its place when the player adds to it. Each entry has a saved
 ## first-discovery position and a separate unread flag for its current revision.
 
+const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const UNREAD: Dictionary[StringName, StringName] = {
 	PASSAGE: &"home_unread_passage",
+	HOUSE: &"home_unread_cleaning",
 	FAMILY: &"home_unread_family",
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
@@ -35,6 +38,18 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 	match flag:
 		&"home_journal":
 			record(state, PASSAGE)
+			if state.is_set(&"has_cleaning_bag"):
+				record(state, HOUSE)
+		&"has_cleaning_bag":
+			if state.is_set(&"home_journal"):
+				record(state, HOUSE)
+		&"home_island_map", &"home_clean_reward":
+			if state.is_set(HOUSE):
+				state.set_flag(UNREAD[HOUSE])
+		_ when flag in Cleaning.WINDOWS or flag in Cleaning.FLOORS:
+			if state.is_set(HOUSE) and (state.is_set(&"home_island_map") \
+					or flag in [&"home_clean_kitchen", &"home_clean_door"]):
+				state.set_flag(UNREAD[HOUSE])
 		&"quest.home_family.started":
 			record(state, FAMILY)
 		&"home_supper_served":
@@ -58,6 +73,8 @@ static func has_unread(state: DialogueState) -> bool:
 static func restore(state: DialogueState, book: QuestBook) -> void:
 	if state.is_set(&"home_journal"):
 		record(state, PASSAGE, false)
+		if state.is_set(&"has_cleaning_bag"):
+			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
 	if book.is_started(&"home_sail"):
@@ -86,6 +103,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
+			HOUSE:
+				_house(pages, state)
 			PASSAGE:
 				_pair(pages, entry, MONEY, "Passage for two",
 						"Clem and I are saving for two passages. Nell found our plans.",
@@ -108,6 +127,28 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		pages.opens_at = first_unread
 	elif active >= 0:
 		pages.opens_at = active
+
+
+static func _house(pages: Book, state: DialogueState) -> void:
+	var lesson: BookPage = BookPage.make("Nell's cleaning bag", PackedStringArray([
+		"When I equip the bag I can see what needs cleaning. A sponge for glass, a brush for boards.",
+		"Rinse the dirt out before it spreads, then wipe dry and empty the bucket."]))
+	var words: String
+	if state.is_set(&"home_island_map"):
+		words = Cleaning.favour(state)
+	elif not state.is_set(&"home_clean_kitchen"):
+		words = "I need to wash the salt off the kitchen window."
+		if not state.is_set(&"home_clean_door"):
+			words += " Our muddy footprints by the front door need scrubbing too."
+	elif not state.is_set(&"home_clean_door"):
+		words = "I still need to scrub the muddy boards by the front door."
+	else:
+		words = "I can see the bay through the glass again. I'll tell Nell we're done."
+	var tasks: BookPage = BookPage.make("A house that shines", words.split("\n"))
+	for page: BookPage in [lesson, tasks]:
+		page.handwritten = true
+		page.unread_flag = UNREAD[HOUSE]
+		pages.pages.append(page)
 
 
 static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,

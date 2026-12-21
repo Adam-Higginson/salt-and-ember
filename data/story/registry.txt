@@ -56,6 +56,8 @@ flag home_clean_front_left Washed the front left window upstairs.
 flag home_clean_front_right Washed the front right window upstairs.
 flag home_clean_rear_left Washed the rear left window upstairs.
 flag home_clean_rear_right Washed the rear right window upstairs.
+flag home_page_cleaning First position of the cleaning bag and cottage tasks.
+flag home_unread_cleaning The twins' cleaning notes have changed.
 flag home_family_supper Nell asked us to finish the family stew.
 flag home_supper_thyme Picked thyme for Nell.
 flag home_supper_cut Filleted the herring.

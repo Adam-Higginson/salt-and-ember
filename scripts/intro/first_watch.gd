@@ -2,7 +2,6 @@ extends Node
 ## The new prologue's companion and the two responses to the player's song.
 ## Restoring flags places the companion without replaying either discovery.
 
-const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
@@ -299,12 +298,7 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 	for quest: Quest in quests:
 		if not String(quest.id).begins_with("home_") or not book.is_started(quest.id):
 			continue
-		if quest.id == &"home_voyage":
-			var errand: QuestStage = book.current_stage(quest.id)
-			if errand != null and errand.id in [&"clean", &"map"]:
-				_write(pages, quest.title, errand.journal)
-			continue
-		if quest.id == &"home_sail":
+		if quest.id == &"home_voyage" or quest.id == &"home_sail":
 			continue
 		# The supper quest starts in the film to initialise the island.
 		# Don't reveal it before Nell sends us home or the twin asks.
@@ -321,8 +315,6 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 		else:
 			var entry: String = quest.journal if stage == null else stage.journal
 			_write(pages, quest.title, entry)
-	if state.is_set(&"home_island_map"):
-		_write(pages, "A house that shines", Cleaning.favour(state))
 	Notes.append_to(pages, state, book)
 	return pages
 
