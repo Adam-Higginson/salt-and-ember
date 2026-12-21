@@ -4,6 +4,8 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const Flight = preload("res://scripts/night/night_flight.gd")
+const NightPath = preload("res://scripts/night/night_path.gd")
 const BeaconSound = preload("res://scripts/night/beacon_sound.gd")
 const BeaconPerformance = preload("res://scripts/night/beacon_performance.gd")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
@@ -34,6 +36,10 @@ var _camera: Camera3D
 var _mist: ShaderMaterial
 var _watcher: Crab
 var _seen: bool = false
+var _fright: float = 0.0
+var _flight: Flight
+var _trail: NightPath
+var _ribbons: bool
 var _guide: Marker3D = Marker3D.new()
 var _path: Curve3D
 var _guided_part: Part = Part.DAY
@@ -183,6 +189,9 @@ func _release() -> void:
 func _reveal() -> void:
 	part = Part.REVEAL
 	_empty_village()
+	_flight = Flight.new()
+	add_child(_flight)
+	_flight.setup(_world)
 	_twin.set_present(true)
 	_twin.directed = true
 	_twin.global_position = _step.to_global(Vector3(-1.05, 0, -0.7))
@@ -191,7 +200,7 @@ func _reveal() -> void:
 	_player.face_towards(_world.buoy.global_position)
 	# The long lens magnifies the fair-weather ribbons into white bars.
 	var streaks: WindStreaks = _world.get_node(^"WindStreaks") as WindStreaks
-	var ribbons: bool = streaks.visible
+	_ribbons = streaks.visible
 	streaks.hide()
 	# During this shot only the cued flashes should break the darkness.
 	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
@@ -226,13 +235,17 @@ func _reveal() -> void:
 	await Voice.talk(_walk.conversation, &"shrine")
 	await _performance.finish()
 	lightning.min_intensity = threshold
-	streaks.visible = ribbons
 	_route = Route.to_stone(_world)
 	_walker.follow_ground = true
 	_walker.speed = 4.3
 	_walker.personal_space = 0.0
 	_waiting = _route.duplicate()
 	_player.camera_rig.look_along(_route[1] - _player.global_position)
+	_trail = NightPath.new()
+	add_child(_trail)
+	(_twin.get_node(^"Reach") as Interactable3D).enabled = false
+	_trail.begin(_player, _twin, _voice, _route)
+	Game.dialogue.set_flag(&"home_night_path")
 	_release()
 	part = Part.RUN
 	_remind = 14
@@ -260,6 +273,7 @@ func _strike(sweep: Tween, clap: Thunder, at: float, delay: float, db: float, pi
 
 
 func _bank_crosses(tower: Vector3) -> void:
+	_flight.start()
 	var original: Material = _storm.wall.material_override
 	var painted: ShaderMaterial = ShaderMaterial.new()
 	painted.shader = BANK
@@ -288,9 +302,10 @@ func _bank_crosses(tower: Vector3) -> void:
 	sweep.tween_property(_storm, "fog", 0.55, 6.5).set_delay(13.0)
 	sweep.tween_method(_blackout, 130.0, 159.0, 6.5).set_delay(13.0)
 	sweep.tween_callback(_harbour.warning).set_delay(14.7)
-	sweep.tween_callback(_hold.bind(Vector3(52, 9, 3),
-			Vector3(32, 3, 9), 43)).set_delay(16.8)
+	sweep.tween_callback(_hold.bind(Vector3(41.8, 2.85, 15.2),
+			Vector3(37.8, 1.95, 11.7), 45)).set_delay(16.8)
 	sweep.tween_callback(_twins).set_delay(19.5)
+	sweep.tween_callback(_flight.finish).set_delay(19.5)
 	sweep.tween_callback(_performance.recoil).set_delay(19.8)
 	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(19.5)
 	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(19.5)
@@ -335,10 +350,16 @@ func _physics_process(delta: float) -> void:
 	_remind -= delta
 	match part:
 		Part.RUN:
-			_lead(pos)
+			if _trail.step(delta):
+				return
+			_fright = maxf(0.0, _fright - delta)
+			if _fright <= 0:
+				_lead(pos)
 			_in_the_trees(pos)
 			if pos.distance_to(_stone.global_position) < 4.1 and _player.is_on_floor():
 				part = Part.STONE
+				_trail.finish()
+				(_world.get_node(^"WindStreaks") as WindStreaks).visible = _ribbons
 				if is_instance_valid(_watcher):
 					_watcher.queue_free()
 				_voice.hush()
@@ -353,7 +374,7 @@ func _physics_process(delta: float) -> void:
 		Part.PIER:
 			if pos.distance_to(_pier.global_position) < 4.0 and _player.is_on_floor():
 				_end()
-	if _remind <= 0:
+	if _remind <= 0 and not _voice.is_busy():
 		_hint()
 
 
@@ -401,29 +422,37 @@ func _in_the_trees(pos: Vector3) -> void:
 	if not _seen and gap < 14:
 		_seen = true
 		trees.y = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), trees.x, trees.z)
-		_watcher = Encounters.FOE.instantiate() as Crab
-		_watcher.collision_layer = 0
-		_watcher.collision_mask = 0
-		add_child(_watcher)
-		_watcher.remove_from_group(LockOn.GROUP)
-		_watcher.set_physics_process(false)
+		_watcher = NightPath.apparition(self)
 		_watcher.global_position = trees
 		_watcher.look_at(Vector3(pos.x, trees.y, pos.z))
 		_watcher.reset_physics_interpolation()
-	if is_instance_valid(_watcher) and gap < 7.0:
-		_watcher.queue_free()
+	if is_instance_valid(_watcher) and gap < 10.0 and _fright == 0:
+		_fright = 2.7
+		if _walker.is_walking:
+			_waiting = _walker.remaining()
+			_walker.stop()
+			_actor.release_pose()
+		_twin.face_towards(trees)
+		_trail.sounds.scream()
+		var dart: Tween = create_tween()
+		dart.tween_property(_watcher, "position:x", -21.5, 0.53).set_delay(0.24)
+		dart.tween_callback(_watcher.queue_free)
+		dart.tween_callback(_voice.cue.bind(&"trees", 1.85)).set_delay(0.25)
 		_storm.strike()
-		_voice.cue(&"trees", 1.85)
 
 
 func _lead(pos: Vector3) -> void:
 	var apart: float = _twin.global_position.distance_to(pos)
-	if _walker.is_walking and apart > 7:
+	# Match a walking player before turning back. Allow the twins to swap
+	# places at the hairpin without Clem waiting for a player in front.
+	var ahead: bool = _trail.ahead()
+	_walker.speed = 4.6 if ahead else lerpf(4.3, 2.7, smoothstep(3.5, 6.2, apart))
+	if _walker.is_walking and apart > 7 and not ahead:
 		_waiting = _walker.remaining()
 		_walker.stop()
 		_actor.release_pose()
 		_twin.face_towards(pos)
-	elif not _walker.is_walking and apart < 6 and not _waiting.is_empty():
+	elif not _walker.is_walking and not _waiting.is_empty() and (apart < 6 or ahead):
 		_walker.walk_via(_waiting)
 		_waiting = PackedVector3Array()
 		_actor.direct(&"Jog_Fwd", &"loop")

@@ -54,6 +54,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(_evening):
 		var end: float = float(_evening.dusk_step())
 		level = smoothstep(end - 1.5, end, _evening.evening)
+		level *= _evening.power_at(global_position)
 	if is_equal_approx(level, _last_level):
 		return
 	_last_level = level

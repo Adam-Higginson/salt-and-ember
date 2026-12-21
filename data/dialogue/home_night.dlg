@@ -21,3 +21,6 @@ hero: Clem!
 
 ~ closer [on closer]
 lantern: Don’t go any closer.
+
+~ stay_close [on stay_close]
+twin: Wait! Stay with me!

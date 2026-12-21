@@ -6,6 +6,25 @@ extends GameTestSuite
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
 
 
+func test_guide_only_assists_a_moving_player_and_respects_manual_orbit() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var start: float = rig.yaw
+	rig.follow_heading(Vector3.RIGHT, 0.1)
+	assert_float(rig.yaw).is_equal(start)
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 12)
+	rig.follow_heading(Vector3.RIGHT, 0.1)
+	assert_float(rig.yaw).is_not_equal(start)
+	rig.orbit(25.0, 0.0)
+	var chosen: float = rig.yaw
+	rig.follow_heading(Vector3.RIGHT, 0.1)
+	assert_float(rig.yaw).is_equal(chosen)
+	runner.simulate_action_release("move_up")
+
+
 func test_sprint_opens_the_view_then_restores_it() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)

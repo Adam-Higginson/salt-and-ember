@@ -50,6 +50,8 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 
 static func changed(state: DialogueState, flag: StringName) -> void:
 	match flag:
+		&"home_night_path":
+			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":
 			record(state, NIGHT, false)
 		&"home_night_rescue", &"home_night_beacon":
@@ -94,7 +96,7 @@ static func has_unread(state: DialogueState) -> bool:
 
 ## Older voyages have story progress but no page positions.
 static func restore(state: DialogueState, book: QuestBook) -> void:
-	if state.is_set(&"home_night_song"):
+	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
 		record(state, NIGHT, false)
 	if state.is_set(&"home_journal"):
 		record(state, PASSAGE, false)
@@ -201,6 +203,10 @@ static func _night(pages: Book, state: DialogueState) -> void:
 	if state.is_set(&"home_night_beacon"):
 		clue = "The Driftseed spoke to him! We need to light the beacon to find Clem."
 		clue += "\nBack past Nell’s, over the mill bridge and down the steps to the harbour."
+	if not state.is_set(&"home_night_song"):
+		words = "The beacon’s out. The fog swallowed the jetty, then the lanes."
+		clue = "Keep close to Clem. Over the mill bridge, up the steps and past Tess’s beans."
+		clue += "\nThe shrine is just beyond the wood gate."
 	for leaf: String in [words, clue]:
 		var page: BookPage = BookPage.make("The light goes out", leaf.split("\n"))
 		page.handwritten = true
