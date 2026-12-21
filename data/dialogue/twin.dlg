@@ -257,7 +257,19 @@ twin: That was fog-touched.
 twin: Those marks… I've never seen them before.
 -> END
 
+~ take_flag
+twin: You did the wonky bit.
+- We both did. -> horn
+
+~ horn
+twin: Come on! I want them to see it before they tie up!
+-> END
+
 ~ after_briar
+? not find_twins_flag
+twin: Our flag! We left it hanging up at the hideout.
+? not find_twins_flag
+-> END
 twin: Let's tell Nell what we saw. She'll be down at the jetty.
 -> END
 

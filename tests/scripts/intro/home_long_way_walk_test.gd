@@ -157,6 +157,8 @@ func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
 	assert_int(finds.size()).is_equal(8)
 	for find: Find in finds:
 		var approach: Vector3 = Vector3(0.9, 1.6, 0.0)
+		if find.get_parent().name == &"Shelter":
+			approach = Vector3(-0.9, 1.6, 0.0)
 		if String(find.id).begins_with("shrine_"):
 			approach = Vector3(0.0, 1.6, -0.9)
 		var player: Player3D = place_player_3d(_runner, find.global_position + approach)
@@ -179,7 +181,7 @@ func test_the_spyglass_can_be_used_from_the_summit_path() -> void:
 	await _inspect_from(player, detector, glass, Vector3(0.9, 0, 0))
 
 
-func test_the_fork_leads_to_the_shrine_and_drawings_and_back() -> void:
+func test_the_fork_leads_to_the_old_shrine_and_back() -> void:
 	var route: Array[Vector3] = [_points("HiveWalk", false)[0]]
 	route.append_array(_points("LookoutWalk", false))
 	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP)
@@ -195,7 +197,26 @@ func test_the_fork_leads_to_the_shrine_and_drawings_and_back() -> void:
 			await _inspect_from(player, detector, lamps, Vector3(0, 0, -0.95))
 			checked_lamps = true
 	assert_bool(checked_lamps).is_true()
-	var shelter: Node3D = _world.get_node(^"LongWay/Hideout/Shelter") as Node3D
+	route.reverse()
+	for point: Vector3 in route:
+		if not await _reach(player, point):
+			return
+
+
+func test_the_woodland_spur_leads_to_the_drawings_and_back() -> void:
+	Game.pockets.restore({"wood_unlocked": true})
+	var way: Path3D = _world.get_node(^"ShrineWood/WayToTheShrine") as Path3D
+	var route: Array[Vector3] = []
+	for i: int in range(way.curve.point_count - 1, 5, -1):
+		route.append(way.to_global(way.curve.get_point_position(i)))
+	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP)
+	await physics_ticks(_runner, 25)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	for point: Vector3 in route:
+		if not await _reach(player, point):
+			return
+	var shelter: Node3D = _world.get_node(^"ShrineWood/Hideout/Shelter") as Node3D
 	if not await _reach(player, shelter.to_global(Vector3(-1.9, 0, 2.35))):
 		return
 	if not await _reach(player, shelter.to_global(Vector3(0.45, 0, 2.35))):
@@ -203,7 +224,7 @@ func test_the_fork_leads_to_the_shrine_and_drawings_and_back() -> void:
 	if not await _reach(player, shelter.to_global(Vector3(0.45, 0, 1.9))):
 		return
 	await _inspect_from(player, detector, shelter.get_node(^"IslandDrawings") as Find,
-			Vector3(0.9, 0, -0.3))
+			Vector3(-0.9, 0, 0.3))
 	if not await _reach(player, shelter.to_global(Vector3(0.5, 0, 2.35))):
 		return
 	if not await _reach(player, shelter.to_global(Vector3(-2.1, 0, 2.35))):

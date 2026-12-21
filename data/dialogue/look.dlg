@@ -23,7 +23,7 @@ narrator: You turn it over. It fits your palm, and it's cool, and you put it in 
 narrator: Cut deep into the old beam: a ship, and a ring of lanterns round her.
 narrator: The cuts are soft with age. You can't tell what it means, only that someone wanted it kept.
 
-# The siblings' hideout under the great tree at the east lip (#446). Nothing
+# The siblings' hideout on the side path in the wood (#446). Nothing
 # here says what the two of them are to each other: it is all in what the
 # place holds. Keep each to a line or two.
 ~ hideout_height_marks
@@ -45,6 +45,10 @@ narrator: Nell will know that flag. She's down at the jetty.
 -> END
 
 ~ remembered
+? find_twins_flag
+narrator: The Returners. Our flag is ready to wave at the jetty.
+? find_twins_flag
+-> END
 narrator: The Returners. Our own flag's still at the hideout.
 -> END
 

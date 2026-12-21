@@ -440,9 +440,10 @@ func test_both_entrances_allow_an_approach_and_a_jump_but_stop_at_the_back() -> 
 	await _go_ashore()
 	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
 	for site: String in ["Hideout", "Shrine"]:
-		var building: Node3D = _world.get_node("LongWay/" + site) as Node3D
+		var parent: String = "ShrineWood/" if site == "Hideout" else "LongWay/"
+		var building: Node3D = _world.get_node(parent + site) as Node3D
 		var start: Vector3 = building.to_global(Vector3(0.35, 0.0, 2.2))
-		start.y = GroundSnap.height_at(terrain, start.x, start.z)
+		start.y = maxf(start.y, GroundSnap.height_at(terrain, start.x, start.z))
 		var player: Player3D = place_player_3d(_runner, start + Vector3.UP * 0.2)
 		await physics_ticks(_runner, 30)
 		var front: float = 0.1 if site == "Hideout" else 0.95

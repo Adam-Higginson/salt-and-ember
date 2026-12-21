@@ -1,8 +1,8 @@
 extends Node
-## One trip through the wood, from the scattering seeds to the stone.
+## One trip through the wood, from the scattering seeds to the twins’ flag.
 ## A restored unfinished trip picks up on the path, never halfway through a shot.
 
-enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS }
+enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG }
 
 const Film = preload("res://scripts/intro/briar_film.gd")
 
@@ -18,12 +18,16 @@ var _speed: float
 var _space: float
 var _hud_visible: bool
 var _pad: bool = false
+var _called: bool = false
 var _reveal: Camera3D
 var _previous: Camera3D
 var _hushed: Array[Node] = []
 
 @onready var _walk: HomeWalk = $"../../../Walk"
 @onready var _wood: Node3D = $"../../../ShrineWood"
+@onready var _hut: Node3D = $"../../../ShrineWood/Hideout"
+@onready var _flag: Find = $"../../../ShrineWood/Hideout/Shelter/OurFlag"
+@onready var _reach: Interactable3D = $"../../../ShrineWood/Hideout/Shelter/OurFlag/Reach"
 @onready var _stone: Node3D = $"../../../ShrineWood/ShrineStone"
 @onready var _way: Path3D = $"../../../ShrineWood/WayToTheShrine"
 @onready var _twin: Crewmate = $"../../Twin"
@@ -32,6 +36,9 @@ var _hushed: Array[Node] = []
 
 
 func _ready() -> void:
+	_flag.inspect_first = _take_flag
+	Game.dialogue.restored.connect(_sync_flag)
+	_sync_flag()
 	Game.dialogue.restored.connect(_engrave)
 	_engrave.call_deferred()
 
@@ -60,12 +67,12 @@ func follow() -> void:
 	_ground = GroundSnap.terrain_in(get_tree())
 	centre = _way.to_global(_way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
 	centre = at(0, 0)
-	if Game.dialogue.is_set(&"home_briar_cleared"):
-		_twin.global_position = _end_of_path()
-		_twin.reset_physics_interpolation()
-		return
 	_speed = _walker.speed
 	_space = _walker.personal_space
+	if Game.dialogue.is_set(&"home_briar_cleared"):
+		if not _flag.is_found():
+			_to_hideout(true)
+		return
 	if Game.dialogue.is_set(&"home_stumpback_defeated"):
 		_to_clearing(true)
 		return
@@ -123,6 +130,20 @@ func _physics_process(delta: float) -> void:
 				_leave_fight()
 		Beat.CLEARING:
 			_follow_path()
+		Beat.HIDEOUT:
+			_follow_path()
+		Beat.FLAG:
+			if not _walk.conversation.is_active():
+				_pack_flag()
+			elif not _called and _walk.conversation.section() == &"horn":
+				_called = true
+				var horn: AudioStreamPlayer = AudioStreamPlayer.new()
+				horn.stream = preload("res://assets/audio/briar/harbour_call.wav")
+				horn.bus = Ambience.BUS
+				horn.volume_db = -14.0
+				add_child(horn)
+				horn.finished.connect(horn.queue_free)
+				horn.play()
 		Beat.MARKS:
 			if not _walk.conversation.is_active():
 				_finish()
@@ -133,12 +154,16 @@ func _input(event: InputEvent) -> void:
 		_pad = true
 	elif event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
 		_pad = event is InputEventJoypadButton
-	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS] and event.is_action_pressed(&"skip_cutscene"):
+	if not event.is_action_pressed(&"skip_cutscene"):
+		return
+	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS, Beat.FLAG]:
 		get_viewport().set_input_as_handled()
 		if beat == Beat.FILM:
 			_begin_duel()
 		elif beat == Beat.AFTER:
 			_leave_fight()
+		elif beat == Beat.FLAG:
+			_pack_flag()
 		else:
 			_finish()
 
@@ -146,7 +171,7 @@ func _input(event: InputEvent) -> void:
 func _follow_path() -> void:
 	var gap: float = LockOn.flat_distance(_player.global_position, _twin.global_position)
 	# After the duel she knows where to meet us, even if we run ahead.
-	if not _player.controls_enabled or (beat == Beat.PATH and gap > 7.0):
+	if not _player.controls_enabled or (beat in [Beat.PATH, Beat.HIDEOUT] and gap > 7.0):
 		if _walker.is_walking:
 			_path = _walker.remaining()
 			_walker.stop()
@@ -160,6 +185,8 @@ func _follow_path() -> void:
 		_actor.direct(&"Walk" if beat == Beat.CLEARING else &"Jog_Fwd", &"loop")
 	elif not _walker.is_walking:
 		_actor.release_pose()
+	if beat == Beat.HIDEOUT:
+		return
 	if beat == Beat.CLEARING:
 		if _player.is_on_floor() and _player.global_position.distance_to(_stone.global_position) < 4.8 \
 				and _twin.global_position.distance_to(_stone.global_position) < 5.2:
@@ -324,14 +351,77 @@ func _notice_marks() -> void:
 func _finish() -> void:
 	cancel()
 	Game.dialogue.set_flag(&"home_briar_cleared")
+	_to_hideout(false)
+
+
+func _sync_flag() -> void:
+	var gone: bool = _flag.is_found() or Game.dialogue.is_set(&"home_notice")
+	_flag.taken_node.visible = not gone
+	_reach.enabled = not gone and Game.dialogue.is_set(&"home_briar_cleared")
+
+
+func _to_hideout(restoring: bool) -> void:
+	_sync_flag()
+	beat = Beat.HIDEOUT
+	_walker.speed = 2.7
+	_walker.personal_space = 0.0
+	_path.clear()
+	# Retrace the familiar path as far as the fork, then take the short spur.
+	for i: int in range(_way.curve.point_count - 1, 5, -1):
+		_path.append(_way.to_global(_way.curve.get_point_position(i)))
+	_path.append(_hut.to_global(Vector3(-2.0, 0, 2.5)))
+	_path.append(_hut.to_global(Vector3(-1.3, 0, 2.3)))
+	if restoring:
+		var nearest: int = 0
+		for i: int in _path.size():
+			if _player.global_position.distance_to(_path[i]) < \
+					_player.global_position.distance_to(_path[nearest]):
+				nearest = i
+		_path = _path.slice(nearest)
+		_twin.global_position = _path[0]
+		_twin.reset_physics_interpolation()
+	else:
+		_twin.head.say_now("Wait. Our flag!")
+		_twin.head.say("Back to the fork. Follow me!")
+		_player.camera_rig.look_along(_path[1] - _player.global_position)
+
+
+func _take_flag(who: Player3D) -> bool:
+	if beat != Beat.HIDEOUT or not _reach.enabled:
+		return true
+	if not _walk.conversation.begin(&"twin", who, null, &"take_flag"):
+		return true
+	_stop_walk()
+	beat = Beat.FLAG
+	_called = false
+	_previous = get_viewport().get_camera_3d()
+	_hud_visible = _walk.hud.visible
+	_player.hide()
+	_twin.hide()
+	_reveal = Camera3D.new()
+	add_child(_reveal)
+	_reveal.global_position = _flag.to_global(Vector3(-0.26, 0.1, 1.54))
+	_reveal.look_at(_flag.global_position - Vector3.UP * 0.12)
+	_reveal.fov = 40.0
+	_reveal.make_current()
+	return true
+
+
+func _pack_flag() -> void:
+	cancel()
+	_flag.complete(_player)
+	_twin.face_towards(_player.global_position)
+	_player.camera_rig.look_along(_way.to_global(_way.curve.get_point_position(5))
+			- _player.global_position)
 
 
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
 	var talk: Conversation = _walk.conversation
-	if beat == Beat.MARKS:
-		if talk.talking == &"twin" and talk.section() == &"stone_marks":
+	if beat in [Beat.MARKS, Beat.FLAG]:
+		if talk.talking == &"twin" and talk.section() in [
+				&"stone_marks", &"take_flag", &"horn"]:
 			talk.drop()
 		_player.show()
 		_twin.show()
