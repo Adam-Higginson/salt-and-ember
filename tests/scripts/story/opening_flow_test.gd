@@ -271,7 +271,8 @@ func test_the_break_is_a_beat_between_the_buoy_and_the_grave() -> void:
 	assert_str(String(beats[1].id)).is_equal("sweep")
 	assert_bool(beats[1].is_built()).is_true()
 	assert_str(String(beats[1].done_signal)).is_equal("finished")
-	assert_bool(beats[1].leave_white).is_true()
+	assert_str(String(beats[0].done_signal)).is_equal("reached_buoy")
+	assert_bool(beats[1].leave_white).is_false()
 
 
 func test_the_last_scene_stays_in_the_tree_when_the_flow_finishes() -> void:

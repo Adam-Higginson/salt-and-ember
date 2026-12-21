@@ -33,12 +33,14 @@ const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
 ## The chain breaking and the sweep (#229).
-const SWEEP_SCENE: String = "res://scenes/prototype/intro/the_break.tscn"
+const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
 ## The fade that hides the hand-overs. Without one, the beats just cut.
 @export var fade: ScreenFade
 ## Whether to start as soon as it's in the tree.
 @export var auto_begin: bool = true
+## Skip the title and walk, then play the full voyage from the jetty.
+@export var start_at_jetty: bool = false
 ## How long the first beat takes to fade up from black, in seconds.
 @export var open_seconds: float = 2.5
 
@@ -89,20 +91,22 @@ static func continue_beat() -> FlowBeat:
 
 
 ## The opening's beats, in order.
-static func default_beats() -> Array[FlowBeat]:
+static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 	var home: FlowBeat = FlowBeat.make(&"home_waters", HOME_WATERS_SCENE)
-	home.done_signal = &"buoy_tended"
+	home.done_signal = &"reached_buoy"
 	home.prepare = func(root: Node) -> void:
 		var waters: HomeWaters = root as HomeWaters
-		waters.title.enabled = true
-		waters.open_on_the_film()
+		waters.emergency_crossing = true
+		waters.title.enabled = not from_jetty
+		if not from_jetty:
+			waters.open_on_the_film()
 		# The flow hands over from here, not "To be continued".
 		if waters.ending != null:
 			waters.ending.visible = false
 		waters.ending = null
 	var sweep: FlowBeat = FlowBeat.make(&"sweep", SWEEP_SCENE)
 	sweep.done_signal = &"finished"
-	sweep.leave_white = true
+	sweep.leave_white = false
 	sweep.prepare = func(root: Node) -> void:
 		var beat: TheBreak = root as TheBreak
 		beat.begin_on_start = false
@@ -148,7 +152,7 @@ func begin() -> void:
 		if loaded.is_empty():
 			return
 		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
-		beats = default_beats()
+		beats = default_beats(start_at_jetty)
 	if fade != null:
 		fade.cover_now()
 	for beat: FlowBeat in beats:
@@ -217,7 +221,10 @@ func _play(beat: FlowBeat) -> void:
 	var next: Node = beat.scene.instantiate()
 	if beat.prepare.is_valid():
 		beat.prepare.call(next)
-	if first and next is HomeWaters:
+	if next is StormBreak and _scene is HomeWaters:
+		var crossing: HomeWaters = _scene as HomeWaters
+		(next as StormBreak).approach_from = crossing.guide_position()
+	if first and next is HomeWaters and not start_at_jetty:
 		var waters: HomeWaters = next as HomeWaters
 		waters.title.voyage_menu = VoyageMenu.new()
 		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()

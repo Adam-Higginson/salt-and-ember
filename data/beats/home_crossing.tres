@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+kind = 1
+title = "Home: row into the storm"
+order = 39
+note = "Hold forward to row from the jetty to the dark beacon. Try to row home after the break. In the Grave, reach for the lantern to continue into the rescue."
+scene = "res://scenes/prototype/intro/storm_crossing.tscn"
+flags = Dictionary[StringName, int]({
+&"home_rowed_out": 1,
+&"home_beacon_lit": 1
+})

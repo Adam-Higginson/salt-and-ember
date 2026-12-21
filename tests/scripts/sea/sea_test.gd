@@ -5,6 +5,20 @@ extends GameTestSuite
 const SEA_SCENE: String = "res://scenes/prototype/weather/sea_surface.tscn"
 
 
+func test_impact_displaces_the_hull_outwards_then_settles() -> void:
+	var origin: Vector2 = Vector2(31.0, -12.0)
+	var near: Vector2 = origin + Vector2.RIGHT * 10.0
+	var far: Vector2 = origin + Vector2.RIGHT * 20.0
+	var impact: Vector4 = Vector4(origin.x, origin.y, 0.22, 4.0)
+	assert_float(Sea.impact_height(origin, impact)).is_less(0.0)
+	impact.z = 1.0
+	assert_float(Sea.impact_height(near, impact)).is_greater(Sea.impact_height(far, impact))
+	impact.z = 2.0
+	assert_float(Sea.impact_height(far, impact)).is_greater(Sea.impact_height(near, impact))
+	impact.z = 10.0
+	assert_float(Sea.impact_height(far, impact)).is_zero()
+
+
 func test_centres_under_the_ship_and_drops_by_the_wave_height() -> void:
 	var ship: Ship = new_moored_ship_with_player(Vector3(0, 1.05, 6))[0] as Ship
 	var sea: Sea = _add_sea(ship)

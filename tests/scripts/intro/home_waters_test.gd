@@ -75,6 +75,17 @@ func test_chatter_plays_each_moment_once_in_order_without_overlapping() -> void:
 	assert_array(overlaps).is_empty()
 
 
+func test_emergency_hands_over_without_starting_the_climb() -> void:
+	_beat.emergency_crossing = true
+	var arrivals: Array[bool] = []
+	_beat.reached_buoy.connect(func() -> void: arrivals.append(true))
+	_place(ALONGSIDE)
+	await physics_ticks(_runner, 10)
+	assert_array(arrivals).is_equal([true])
+	assert_bool(_beat.boat.controls_enabled).is_false()
+	assert_int(_beat.tending.phase).is_equal(BuoyTending.Phase.ROWING)
+
+
 func test_reached_buoy_fires_once_and_only_alongside() -> void:
 	var arrivals: Array[bool] = []
 	_beat.reached_buoy.connect(func() -> void: arrivals.append(true))

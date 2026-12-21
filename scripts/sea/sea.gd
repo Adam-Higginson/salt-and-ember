@@ -9,6 +9,10 @@ extends MeshInstance3D
 ## plane is lowered by the wave height under the ship, so the swell rises and
 ## falls past the hull. The ship itself never tilts.
 
+# Three separate wave fronts from the falling iron. Each stores x, z,
+# seconds since impact and amplitude. Keep the profile in water.gdshaderinc.
+const FRONTS: Array[StringName] = [&"break_far", &"break_mid", &"break_near"]
+
 ## The waves. Shared with [Waves], so heights asked about match what's drawn.
 @export var settings: WaveSettings
 ## The ship riding the sea. Optional: without one the sea stays put.
@@ -41,6 +45,8 @@ var time: float:
 	get:
 		return _time
 
+var _fronts: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+
 var _time: float = 0.0
 var _material: ShaderMaterial = null
 
@@ -57,6 +63,12 @@ func _ready() -> void:
 # the hull never drift apart between physics ticks.
 func _process(delta: float) -> void:
 	_time += delta
+	for i: int in _fronts.size():
+		if _fronts[i].w > 0.0:
+			_fronts[i].z += delta
+			if _fronts[i].z >= 7.0:
+				_fronts[i] = Vector4.ZERO
+			set_instance_shader_parameter(FRONTS[i], _fronts[i])
 	_follow_ship()
 	_apply()
 
@@ -66,7 +78,27 @@ func _process(delta: float) -> void:
 func height_at(spot: Vector2) -> float:
 	if settings == null:
 		return 0.0
-	return Waves.height_at(settings, spot, _time)
+	var level: float = Waves.height_at(settings, spot, _time)
+	for front: Vector4 in _fronts:
+		if front.w > 0.0:
+			level += impact_height(spot, front)
+	return level
+
+
+## Start one expanding surge per section of the span.
+func strike_water(spot: Vector2, section: int, amplitude: float) -> void:
+	if _fronts[section].w == 0.0:
+		_fronts[section] = Vector4(spot.x, spot.y, 0.0, amplitude)
+
+
+static func impact_height(spot: Vector2, front: Vector4) -> float:
+	var age: float = front.z
+	var radius: float = spot.distance_to(Vector2(front.x, front.y))
+	var d: float = radius - age * 10.0
+	var crest: float = exp(-d * d / 16.0) - 0.5 * exp(-pow(d + 5.5, 2.0) / 22.0)
+	var trough: float = exp(-radius * radius / 35.0) * (1.0 - smoothstep(0.0, 0.6, age))
+	var fade: float = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(3.0, 7.0, age))
+	return front.w * fade * (crest * smoothstep(0.1, 0.45, age) - trough) / (1.0 + age)
 
 
 ## Hands [param material] the waves as they are now: the uniforms
