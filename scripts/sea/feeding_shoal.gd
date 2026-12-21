@@ -14,8 +14,9 @@ var _number: int = 0
 var _way: Vector3
 var _start: Vector3
 var _call_in: float = 7.0
+var _flock: Array[Gull] = []
 
-@onready var _birds: GullFlock = $Gulls
+@onready var _birds: Marker3D = $Gulls
 @onready var _call: AudioStreamPlayer3D = $Gulls/Call
 @onready var _spray: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
 
@@ -23,6 +24,16 @@ var _call_in: float = 7.0
 func _ready() -> void:
 	super()
 	Seeding.apply(_feeding, self, &"feeding_shoal")
+	var middle: Vector3 = _birds.global_position
+	for index: int in 5:
+		var gull: Gull = Gull.new()
+		gull.seed_value = shoal_seed + index * 3
+		add_child(gull)
+		var centre_xz: Vector2 = Vector2(middle.x + (index - 2) * 4.0, middle.z)
+		gull.circle(centre_xz, 7.0 + index, 9.0 + index * 0.55, index * 2.4)
+		gull.look_at(gull.global_position + gull.velocity)
+		_flock.append(gull)
+	_call.reparent(_flock[0], false)
 
 
 func _process(delta: float) -> void:
@@ -31,12 +42,14 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if ocean == null or not is_visible_in_tree() or camera == null:
 		return
+	# These gulls have no perch, so they never react to the boat.
+	for gull: Gull in _flock:
+		gull.step(delta, Vector3.ZERO, WindModel.shared)
 	if camera.global_position.distance_to(_birds.global_position) > 100.0:
 		return
 	_call_in -= delta
 	if _call_in <= 0.0:
 		_call_in = _feeding.randf_range(19.0, 36.0)
-		_call.position = _birds.multimesh.get_instance_transform(0).origin
 		_call.pitch_scale = _feeding.randf_range(0.93, 1.08)
 		_call.play()
 	var previous: float = _age

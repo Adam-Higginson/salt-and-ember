@@ -2,12 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="1_fish"]
 [ext_resource type="Script" path="res://scripts/sea/feeding_shoal.gd" id="2_feed"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="3_birds"]
-[ext_resource type="Shader" path="res://shaders/gull.gdshader" id="4_gull"]
 [ext_resource type="AudioStream" path="res://assets/audio/sea/gull_2.wav" id="5_call"]
-
-[sub_resource type="ShaderMaterial" id="Material_gull"]
-shader = ExtResource("4_gull")
 
 [node name="BackLandingLife" node_paths=PackedStringArray("anchors") instance=ExtResource("1_fish")]
 script = ExtResource("2_feed")
@@ -24,16 +19,8 @@ position = Vector3(-1, 0, 153)
 [node name="Offshore" type="Marker3D" parent="."]
 position = Vector3(25, 0, 159)
 
-[node name="Gulls" parent="." instance=ExtResource("3_birds")]
-position = Vector3(15, 0, 158)
-material_override = SubResource("Material_gull")
-count = 5
-flock_seed = 708
-spread = Vector2(9, 4)
-circle = Vector2(7, 13)
-height = Vector2(3.2, 7.5)
-speed = Vector2(4.5, 6.5)
-wingspan = 1.75
+[node name="Gulls" type="Marker3D" parent="."]
+position = Vector3(15, 0, 163)
 
 [node name="Call" type="AudioStreamPlayer3D" parent="Gulls"]
 stream = ExtResource("5_call")
