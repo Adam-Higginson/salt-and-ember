@@ -113,16 +113,15 @@ func begin() -> void:
 			break
 	var hero: CharacterModel = _player.get_node(^"Model/Character") as CharacterModel
 	var before: Vector3 = hero.position
-	hero.direct(&"Sitting_Idle", &"loop")
-	hero.settle_direct(0.5)
 	_clem.face_towards(_player.global_position)
-	_player.face_towards(_player.global_position + Vector3.RIGHT)
+	_player.face_towards(_player.global_position + Vector3.BACK)
+	hero.hold(&"LayToIdle", 0.0)
+	var sleeper: ShapeFace = hero.get_node_or_null(^"Face") as ShapeFace
+	if sleeper != null:
+		sleeper.eyes_closed = true
 	await get_tree().process_frame
-	if hero.skeleton != null:
-		var hips: int = hero.skeleton.find_bone(hero.bone_name("pelvis"))
-		if hips >= 0:
-			var centre: Vector3 = hero.skeleton.to_global(hero.skeleton.get_bone_global_pose(hips).origin)
-			hero.global_position += _house.to_global(Vector3(-2.53, 4.39, -2.76)) - centre
+	var pillow: Vector3 = Vector3(-3.0, 4.32, -3.32)
+	hero.global_position += _house.global_basis * (pillow - _head(hero, pillow))
 	for person: Node3D in [_nell, _clem, _player]:
 		person.reset_physics_interpolation()
 	_dim_rooms()
@@ -132,14 +131,8 @@ func begin() -> void:
 	_camera.near = 0.025
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_house.add_child(_camera)
-	hero.eyes_shut = true
-	hero.watch = _clem
-	hero.turn_head(0.24)
-	# Let the sitting animation and the mattress offset reach the skeleton
-	# under black before taking a fixed frame for the whole reaction.
 	await _wait(0.24)
-	var face: Vector3 = _head(hero, Vector3(-2.42, 4.62, -2.76))
-	_shot(face + Vector3(0.92, -0.09, 0.27), face + Vector3.DOWN * 0.04, 34.0)
+	_shot(pillow + Vector3(0.35, 0.63, 0.22), pillow + Vector3(0, 0.07, -0.04), 32.0)
 	_camera.make_current()
 	# The first catch is heard in black. The second opens his eyes.
 	_latch()
@@ -149,11 +142,11 @@ func begin() -> void:
 	await _wait(1.35)
 	_latch()
 	await _wait(0.26)
-	hero.eyes_shut = false
+	if sleeper != null:
+		sleeper.eyes_closed = false
 	await _wait(0.72)
 	_sound(GUST, -15.0, 0.83)
 	_flash()
-	hero.turn_head(0.72, 0.56)
 	await _wait(0.8)
 	_sound(_thunder, -7.0)
 	var sister: CharacterModel = _clem.get_node(^"Model/Character") as CharacterModel
@@ -162,6 +155,21 @@ func begin() -> void:
 		expression.set_mood(&"worried", 0.72, 0.25)
 		expression.gaze_at(_player, 0.12)
 	_shot(Vector3(-1.89, 4.91, -1.47), Vector3(-0.68, 4.74, -2.14), 39.0)
+	# Cut away to Clem while he sits up on the edge of the mattress.
+	hero.position = before
+	hero.set_process(true)
+	hero.direct(&"Sitting_Idle", &"loop")
+	hero.settle_direct(0.5)
+	_player.face_towards(_player.global_position + Vector3.RIGHT)
+	await get_tree().process_frame
+	if hero.skeleton != null:
+		var hips: int = hero.skeleton.find_bone(hero.bone_name("pelvis"))
+		if hips >= 0:
+			var centre: Vector3 = hero.skeleton.to_global(hero.skeleton.get_bone_global_pose(hips).origin)
+			hero.global_position += _house.to_global(Vector3(-2.53, 4.39, -2.76)) - centre
+	hero.reset_physics_interpolation()
+	hero.watch = _clem
+	hero.turn_head(0.72, 0.56)
 	await _wait(1.2)
 	_sound(BELL, -6.0, 0.77)
 	_alarm = _sound(PEAL, -10.0, 1.08)
@@ -234,8 +242,7 @@ func _head(model: CharacterModel, fallback: Vector3) -> Vector3:
 	if rig != null:
 		var bone: int = rig.find_bone(model.bone_name("Head"))
 		if bone >= 0:
-			return _house.to_local(rig.to_global(rig.get_bone_global_pose(bone).origin)) \
-					+ Vector3.UP * 0.09
+			return _house.to_local(rig.to_global(rig.get_bone_global_pose(bone).origin))
 	return fallback
 
 
