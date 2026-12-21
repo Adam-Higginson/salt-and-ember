@@ -66,12 +66,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var goal: float = 1.0 if lit and not doused else 0.0
-	# Showing a whole scene again (a cutscene's hide and show) can bring the
-	# fire back: it shows only while the lamp burns.
-	if is_equal_approx(glow, goal) and (flame == null or flame.visible == (glow > 0.0)):
+	if glow == goal:
 		return
 	var seconds: float = out_seconds if doused else glow_seconds
 	glow = move_toward(glow, goal, delta / maxf(seconds, 0.01))
+	# Counting down leaves a crumb (1e-16) that still counts as burning:
+	# arrive exactly.
+	if is_equal_approx(glow, goal):
+		glow = goal
 	_apply()
 
 

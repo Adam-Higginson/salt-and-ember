@@ -97,6 +97,9 @@ const SWELL_RETURN_SECONDS: float = 2.0
 @export var far_radius: float = 170.0
 ## How far past that the fog takes to close in fully, in metres.
 @export var fog_closing: float = 50.0
+## How near the far fog banks come when the island's fog closes in, as a
+## share of how far off they are (#747).
+@export var nearest_banks: float = 0.3
 ## How thick the fog gets fully out, as the environment's fog density.
 @export var far_fog_density: float = 0.06
 ## Seconds out in the fog before the lantern says something.
@@ -116,6 +119,7 @@ var waiting: Array[StringName] = []
 var at_buoy: bool = false
 
 var _horizon: ShaderMaterial = null
+var _horizon_banks: MeshInstance3D = null
 var _start: Vector3 = Vector3.ZERO
 var _start_distance: float = 1.0
 var _home_fog: float = 0.0
@@ -182,6 +186,7 @@ func _add_horizon() -> void:
 	banks.material_override = paint
 	add_child(banks)
 	_horizon = paint
+	_horizon_banks = banks
 
 
 func _ready() -> void:
@@ -355,10 +360,13 @@ func chain_distance(spot: Vector3) -> float:
 	return flat.distance_to(nearest)
 
 
-## How lit the far fog banks round the horizon are (1 as at dusk) and how much
-## of them the near fog hides (0 none, 1 all): the island's night and fog
-## (#747).
-func set_horizon(light_level: float, veiled: float) -> void:
+## How lit the far fog banks round the horizon are (1 as at dusk), how much
+## of them the near fog hides (0 none, 1 all) and how far they have closed in
+## on the island (0 on the horizon, 1 as near as they come): the island's
+## night and fog (#747).
+func set_horizon(light_level: float, veiled: float, closed_in: float = 0.0) -> void:
+	if _horizon_banks != null:
+		_horizon_banks.scale = Vector3.ONE * lerpf(1.0, nearest_banks, closed_in)
 	if _horizon != null:
 		_horizon.set_shader_parameter(&"light_level", light_level)
 		_horizon.set_shader_parameter(&"veiled", veiled)

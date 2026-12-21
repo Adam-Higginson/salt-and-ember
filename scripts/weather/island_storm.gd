@@ -124,6 +124,7 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_follow_with_catcher()
+	_keep_the_rain_outdoors()
 	# Lamps or a cue can hand the evening back short of dusk: the night needs it.
 	if night > 0.0 and evening != null and not evening.is_dusk() and not evening.is_easing():
 		evening.snap_to(evening.dusk_step())
@@ -202,6 +203,31 @@ func _follow_with_catcher() -> void:
 		catcher.global_position = at
 
 
+## Whether the rain is drawn now: not while the camera is under a roof
+## ([ShelterZone]), where you hear it muffled and see none.
+func rain_shows() -> bool:
+	var falling: RainEffect = _falling()
+	return falling != null and falling.visible
+
+
+# A room under a roof sees no rain, whatever the rain catcher makes of its
+# ceiling: the cottages are built up in the sky, and the catcher only knows
+# what is drawn.
+func _keep_the_rain_outdoors() -> void:
+	var falling: RainEffect = _falling()
+	if falling == null:
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var indoors: bool = camera != null \
+			and ShelterZone.any_covers(get_tree(), camera.global_position)
+	if falling.visible == indoors:
+		falling.visible = not indoors
+
+
+func _falling() -> RainEffect:
+	return weather.rain if weather != null else null
+
+
 func _apply_night() -> void:
 	if not _ready_done or evening == null:
 		return
@@ -244,7 +270,7 @@ func _apply_fog() -> void:
 	_fade_far(maxf(night, arriving))
 	if home != null:
 		home.fog_floor = thick if fog > 0.0 else 0.0
-		home.set_horizon(lerpf(1.0, night_horizon, night), arriving)
+		home.set_horizon(lerpf(1.0, night_horizon, night), closing, arriving)
 	else:
 		_environment.fog_density = thick
 	_environment.volumetric_fog_enabled = fog > 0.0

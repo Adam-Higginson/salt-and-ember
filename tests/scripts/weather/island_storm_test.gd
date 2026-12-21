@@ -68,29 +68,41 @@ func test_asking_for_the_night_brings_dusk_first_and_putting_it_back_is_dusk_exa
 				.is_equal(_light.dusk_value(key))
 
 
-func test_the_rain_is_caught_over_every_room_someone_stands_in() -> void:
+func test_no_rain_falls_under_a_roof_and_it_falls_out_of_doors() -> void:
+	await _open()
+	_storm.ease_dial(&"rain", 1.0)
+	var camera: Camera3D = _camera()
+	var zones: Array[ShelterZone] = _shelters()
+	assert_array(zones).is_not_empty()
+
+	for zone: ShelterZone in zones:
+		camera.global_position = zone.global_position
+		await physics_ticks(_runner, 2)
+		assert_bool(_storm.rain_shows()).override_failure_message(
+				"it rains inside %s" % zone.get_path()).is_false()
+	camera.global_position = (_world.get_node(^"HomeCentre") as Node3D).global_position \
+			+ Vector3.UP * 3.0
+	await physics_ticks(_runner, 2)
+
+	assert_bool(_storm.rain_shows()).is_true()
+
+
+func test_the_rain_catcher_goes_wherever_the_camera_goes_rooms_and_all() -> void:
 	await _open()
 	_storm.ease_dial(&"rain", 1.0)
 	var catcher: GPUParticlesCollisionHeightField3D = \
 			_storm.get_node(^"RainCatcher") as GPUParticlesCollisionHeightField3D
-	var camera: Camera3D = Camera3D.new()
-	_world.add_child(camera)
-	camera.make_current()
-	var zones: Array[Node] = get_tree().get_nodes_in_group(&"shelters")
-	assert_array(zones).is_not_empty()
+	var camera: Camera3D = _camera()
 
-	for node: Node in zones:
-		var zone: ShelterZone = node as ShelterZone
-		if zone == null or not _world.is_ancestor_of(zone):
-			continue
+	for zone: ShelterZone in _shelters():
 		camera.global_position = zone.global_position
 		await physics_ticks(_runner, 2)
 		var reach: AABB = AABB(catcher.global_position - catcher.size / 2.0, catcher.size)
 		# The drops start this high over the camera: from there down, the
-		# catcher maps what is highest, the room's own ceiling.
+		# catcher maps the highest thing, a roof before the room.
 		var drops_start: Vector3 = camera.global_position + Vector3.UP * RainEffect.STREAK_HEIGHT
 		assert_bool(reach.has_point(camera.global_position) and reach.has_point(drops_start)) \
-				.override_failure_message("the rain isn't caught over %s" % zone.get_path()) \
+				.override_failure_message("the catcher isn't round %s" % zone.get_path()) \
 				.is_true()
 
 
@@ -104,6 +116,7 @@ func test_the_beacon_goes_out_for_the_moment_and_the_story_keeps_it_lit() -> voi
 	await physics_ticks(_runner, int((lamp.out_seconds + 0.5) * 60.0))
 
 	assert_float(lamp.glow).is_zero()
+	assert_bool(lamp.flame.is_visible_in_tree()).is_false()
 	assert_bool(lamp.lit).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_beacon_lit")).is_true()
 	for dial: StringName in IslandStorm.DIALS:
@@ -113,3 +126,44 @@ func test_the_beacon_goes_out_for_the_moment_and_the_story_keeps_it_lit() -> voi
 	await physics_ticks(_runner, int((lamp.glow_seconds + 0.5) * 60.0))
 
 	assert_float(lamp.glow).is_equal(1.0)
+	assert_bool(lamp.flame.is_visible_in_tree()).is_true()
+
+
+func test_a_script_sets_the_dials_and_they_stay_when_it_ends() -> void:
+	await _open()
+	var conversation: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	var player: Player3D = _world.get_node(^"Player") as Player3D
+
+	play_cutscene(conversation, player,
+			"@night 1\n@rain 0.8\n@fog 0.5\nheron: Dark now.\n@beacon out 0\nheron: Out.")
+
+	assert_float(_storm.night).is_equal(1.0)
+	assert_float(_storm.rain).is_equal_approx(0.8, 0.001)
+	assert_float(_storm.fog).is_equal_approx(0.5, 0.001)
+	conversation.press()
+	await physics_ticks(_runner, 2)
+	assert_float(_storm.fog).is_equal(1.0)
+	assert_bool((_world.get_node(^"Buoy/Lamp") as BuoyLamp).doused).is_true()
+	conversation.press()
+	await physics_ticks(_runner, 2)
+
+	assert_bool(conversation.is_active()).is_false()
+	assert_float(_storm.night).is_equal(1.0)
+	assert_float(_storm.fog).is_equal(1.0)
+
+
+func _camera() -> Camera3D:
+	var camera: Camera3D = Camera3D.new()
+	_world.add_child(camera)
+	camera.make_current()
+	return camera
+
+
+## Every roof in home waters: the rooms someone is faded into.
+func _shelters() -> Array[ShelterZone]:
+	var found: Array[ShelterZone] = []
+	for node: Node in get_tree().get_nodes_in_group(&"shelters"):
+		var zone: ShelterZone = node as ShelterZone
+		if zone != null and _world.is_ancestor_of(zone):
+			found.append(zone)
+	return found
