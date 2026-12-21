@@ -1,7 +1,7 @@
 class_name HurtOverlay
 extends ColorRect
-## Lays the hurt over the whole screen: a white flash and grey fog closing
-## in at the edges when a blow lands, and the colour draining away while the
+## Lays the hurt over the whole screen: an ivory edge light and cool fog closing
+## in at the edges when a blow lands, and the corners cooling while the
 ## player is down to their last heart. The look is the shader
 ## (shaders/hurt_overlay.gdshader); this only says how strong each part is.
 ## It follows the [Duellist]; the rules live there and in [Hearts].
@@ -16,7 +16,7 @@ extends ColorRect
 ## How long the colour takes to drain or come back, in seconds.
 @export var drain_seconds: float = 0.8
 
-## How strong the white flash is now, from 0 to 1.
+## How strong the edge light is now, from 0 to 1.
 var flash: float:
 	get:
 		return _flash

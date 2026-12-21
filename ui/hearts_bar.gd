@@ -1,30 +1,14 @@
 class_name HeartsBar
 extends Control
-## The player's hearts, in the HUD's top-left corner: a row of little pixel
-## hearts, each full, half or empty. It only shows the [Duellist]'s
-## [Hearts]; the rules live there. When a blow costs a heart some of itself,
-## that heart shakes with a crack across it for a moment.
+## Glass hearts follow the duellist. Only the changing glass and the last
+## ember move. All measurements are in the HUD's 480 by 270 design space.
 
-## How far apart hearts are drawn, in pixels.
-const SPACING: int = 9
-## One heart as rows of pixels: "#" is drawn, "." is not.
-const SHAPE: PackedStringArray = [
-	".##.##.",
-	"#######",
-	"#######",
-	".#####.",
-	"..###..",
-	"...#...",
-]
-## The crack drawn across a heart that has just lost some of itself: the
-## pixels, by column and row, in a jagged line down the middle.
-const CRACK: Array[Vector2i] = [Vector2i(3, 0), Vector2i(3, 1), Vector2i(4, 2), Vector2i(3, 3),
-		Vector2i(3, 4)]
-const FULL: Color = Color(0.86, 0.2, 0.22)
-const EMPTY: Color = Color(0.16, 0.13, 0.15, 0.8)
-const CRACK_COLOUR: Color = Color(1.0, 0.95, 0.9)
-## How long a heart shows its crack, in seconds.
-const CRACK_SECONDS: float = 0.6
+const FULL: Texture2D = preload("res://assets/placeholder/hud/ember.svg")
+const EMPTY: Texture2D = preload("res://assets/placeholder/hud/cold_glass.svg")
+const SIZE: Vector2 = Vector2(14, 12.25)
+const SPACING: float = 16.0
+const CRACK_SECONDS: float = 0.45
+const REFILL_SECONDS: float = 0.52
 
 ## How many half-hearts are drawn filled.
 var shown_halves: int:
@@ -41,7 +25,13 @@ var _hearts: Hearts = null
 var _was: int = 0
 var _cracked: int = -1
 var _crack_left: float = 0.0
-var _time: float = 0.0
+var _pulse: float = 0.0
+var _refill_left: float = 0.0
+var _refill_from: int = 0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 ## Shows [param player]'s hearts, or hides if they have none to show.
@@ -57,10 +47,14 @@ func setup(player: Player3D) -> void:
 
 
 func _process(delta: float) -> void:
-	if _crack_left <= 0.0:
+	if _hearts == null:
 		return
-	_time += delta
+	if _hearts.is_last_heart():
+		_pulse = fmod(_pulse + delta * 4.0, TAU)
+	elif _crack_left <= 0.0 and _refill_left <= 0.0:
+		return
 	_crack_left = maxf(_crack_left - delta, 0.0)
+	_refill_left = maxf(_refill_left - delta, 0.0)
 	queue_redraw()
 
 
@@ -70,29 +64,45 @@ func _draw() -> void:
 	@warning_ignore("integer_division")
 	var count: int = _hearts.max_halves / Hearts.HALVES_PER_HEART
 	for heart: int in count:
-		# How much of this heart is left: 0, 1 (half) or 2 (full) halves.
-		var left: int = clampi(_hearts.halves - heart * Hearts.HALVES_PER_HEART, 0,
-				Hearts.HALVES_PER_HEART)
 		var at: Vector2 = Vector2(heart * SPACING, 0)
-		var cracking: bool = heart == cracked_heart
-		if cracking:
-			# A shiver, a pixel either way.
-			at.x += 1.0 if int(_time * 30.0) % 2 == 0 else -1.0
-		_draw_heart(at, left)
-		if cracking:
-			for pixel: Vector2i in CRACK:
-				draw_rect(Rect2(at + Vector2(pixel), Vector2.ONE), CRACK_COLOUR)
+		if heart == 0 and _hearts.is_last_heart():
+			var glow: float = 0.5 + 0.5 * sin(_pulse)
+			for ring: int in 5:
+				draw_circle(at + SIZE * 0.5, 6.0 + ring,
+						Color(1, 0.52, 0.12, 0.04 + glow * 0.055), true, -1.0, true)
+		var first: int = heart * Hearts.HALVES_PER_HEART
+		for side: int in 2:
+			var half_index: int = first + side
+			var offset: Vector2 = at + Vector2(side * SIZE.x * 0.5, 0)
+			if half_index >= shown_halves:
+				_draw_piece(EMPTY, offset, side, 0.0, 1.0)
+			elif _refill_left > 0.0 and half_index >= _refill_from:
+				var line: float = _refill_left / REFILL_SECONDS
+				_draw_piece(EMPTY, offset, side, 0.0, line)
+				_draw_piece(FULL, offset, side, line, 1.0, Color(1, 1 + line * 1.8, 1))
+			else:
+				_draw_piece(FULL, offset, side, 0.0, 1.0)
+		if heart == cracked_heart:
+			_fracture(at)
 
 
-func _draw_heart(at: Vector2, halves_left: int) -> void:
-	for row: int in SHAPE.size():
-		var line: String = SHAPE[row]
-		for column: int in line.length():
-			if line[column] != "#":
-				continue
-			# A half heart fills its left side: the first four columns.
-			var filled: bool = halves_left == 2 or (halves_left == 1 and column < 4)
-			draw_rect(Rect2(at + Vector2(column, row), Vector2.ONE), FULL if filled else EMPTY)
+# Use the same cut in glass and screen space so a refill never stretches the shape.
+func _draw_piece(glass: Texture2D, at: Vector2, side: int, top: float, bottom: float,
+		tint: Color = Color.WHITE) -> void:
+	var part: Vector2 = Vector2(0.5, bottom - top)
+	var source: Rect2 = Rect2(Vector2(side * 0.5, top) * glass.get_size(), part * glass.get_size())
+	draw_texture_rect_region(glass, Rect2(at + Vector2(0, top * SIZE.y), part * SIZE), source, tint)
+
+
+func _fracture(at: Vector2) -> void:
+	var t: float = 1.0 - _crack_left / CRACK_SECONDS
+	var gold: Color = Color(1, 0.87, 0.48, 1.0 - t)
+	draw_polyline(PackedVector2Array([at + Vector2(8, 2), at + Vector2(7, 5),
+			at + Vector2(10, 6), at + Vector2(9, 10)]), gold, 0.8, true)
+	for i: int in 3:
+		var travel: Vector2 = Vector2(3 + i * 2, 5 - i * 4) * t
+		var spark: Vector2 = at + Vector2(10, 7) + travel + Vector2(0, 4 * t * t)
+		draw_circle(spark, 0.72 - 0.5 * t, gold, true, -1.0, true)
 
 
 ## The heart (0 is the first) that a drop from [param was] to [param now]
@@ -106,12 +116,13 @@ static func heart_hit(was: int, now: int) -> int:
 
 func _on_hearts_changed(halves: int) -> void:
 	var hit: int = heart_hit(_was, halves)
+	_refill_from = _was
 	_was = halves
 	if hit >= 0:
 		_cracked = hit
 		_crack_left = CRACK_SECONDS
-		_time = 0.0
+		_refill_left = 0.0
 	else:
-		# Refilled: no crack to show.
+		_refill_left = REFILL_SECONDS
 		_crack_left = 0.0
 	queue_redraw()

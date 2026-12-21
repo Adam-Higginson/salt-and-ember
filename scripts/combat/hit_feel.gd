@@ -2,8 +2,8 @@ class_name HitFeel
 extends Node
 ## Makes the player's blows, and the ones they take, land with weight. It
 ## only listens: the [Duellist] says what happened, and this answers with
-## a freeze ([HitStop]), a camera shake, sparks off the pan, the player
-## flickering while they can't be hit again, and the sound muffling for a
+## a freeze ([HitStop]), a camera shake, sparks off the pan, a warm rim
+## around the player while they can't be hit again, and the sound muffling for a
 ## moment when they're hurt.
 ##
 ## The screen's flash, fog and colour drain are the HUD's [HurtOverlay];
@@ -28,8 +28,6 @@ const CLEAR_HZ: float = 20000.0
 @export var hurt_shake: float = 0.22
 ## How long the sound stays muffled after a blow lands, in seconds.
 @export var muffle_seconds: float = 0.8
-## How many times a second the player flickers while they can't be hit.
-@export var flicker_rate: float = 15.0
 ## How big the knife's glints are as a charge starts, and when it's full,
 ## against their size in the scene.
 @export var glint_scale_start: float = 0.4
@@ -41,8 +39,9 @@ var muffle: float:
 		return _muffle
 
 var _muffle: float = 0.0
-## Seconds spent flickering.
-var _flicker_time: float = 0.0
+var _rim: ShaderMaterial = ShaderMaterial.new()
+var _lit: Array[MeshInstance3D] = []
+var _rim_time: float = 0.0
 ## The Master bus's muffle effect and its index there, or null and -1 if
 ## the bus layout doesn't have one.
 var _muffle_effect: AudioEffectLowPassFilter = null
@@ -68,11 +67,17 @@ func _ready() -> void:
 	_duellist.combo.charge_filled.connect(_on_charge_filled)
 	_glint = _duellist.knife.get_node_or_null("Glint") as CPUParticles3D
 	_glint_burst = _duellist.knife.get_node_or_null("GlintBurst") as CPUParticles3D
+	_rim.shader = preload("res://shaders/ember_rim.gdshader")
 	_find_muffle()
 
 
 func _process(delta: float) -> void:
-	_flicker(delta)
+	if not _lit.is_empty():
+		if _duellist.is_invulnerable():
+			_rim_time += delta
+			_rim.set_shader_parameter(&"strength", 0.68 + 0.22 * cos(_rim_time * 14.0))
+		else:
+			_clear_rim()
 	_shine()
 	if _muffle > 0.0:
 		_muffle = maxf(_muffle - delta / muffle_seconds, 0.0)
@@ -80,6 +85,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	_clear_rim()
 	# Never leave the whole game muffled.
 	if _muffle > 0.0:
 		_muffle = 0.0
@@ -150,7 +156,14 @@ func _on_parried_perfectly() -> void:
 
 func _on_hurt(_halves: int) -> void:
 	_hit_stop.freeze(HitStop.HURT_TICKS)
-	_camera_rig.shake(hurt_shake)
+	var away: Vector3 = _duellist.hurt_direction
+	_camera_rig.shake(hurt_shake, away)
+	var contact: Vector3 = _model.global_position + Vector3.UP * 0.77 - away * 0.28
+	if away == Vector3.UP:
+		contact = _model.global_position + Vector3.UP * 0.08
+	_burst(contact, away, 0.56, false)
+	if _duellist.is_invulnerable():
+		_light_rim()
 	_muffle = 1.0
 	_apply_muffle()
 
@@ -178,17 +191,23 @@ func _on_charge_filled() -> void:
 		_glint_burst.restart()
 
 
-# Blinks the model while the player can't be hit, and shows it steadily after.
-func _flicker(delta: float) -> void:
-	if not _duellist.is_invulnerable():
-		# Shown again once a flicker's done, and otherwise left alone (a
-		# cutscene may have hidden the body).
-		if _flicker_time > 0.0:
-			_model.visible = true
-		_flicker_time = 0.0
-		return
-	_flicker_time += delta
-	_model.visible = int(_flicker_time * flicker_rate * 2.0) % 2 == 0
+# Follow the currently equipped twin, including the stand-in when art is absent.
+func _light_rim() -> void:
+	_clear_rim()
+	_rim_time = 0.0
+	_rim.set_shader_parameter(&"strength", 0.9)
+	for node: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		if part.material_overlay == null and part.is_visible_in_tree():
+			part.material_overlay = _rim
+			_lit.append(part)
+
+
+func _clear_rim() -> void:
+	for part: MeshInstance3D in _lit:
+		if is_instance_valid(part) and part.material_overlay == _rim:
+			part.material_overlay = null
+	_lit.clear()
 
 
 func _find_muffle() -> void:
