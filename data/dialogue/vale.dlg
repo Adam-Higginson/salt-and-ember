@@ -25,12 +25,13 @@ nell: Vale, was that your boat knocking? They felt it up at the tower.
 -> town
 
 ~ town
+vale: Evening, everyone. I'm Vale. That's Orrin, our pilot.
 vale: My gran's gran came out on the last boat. A hundred and seventeen years ago today.
-vale: Every year we sail back to the harbour mouth. We light our lamps and ask if anyone needs bringing out.
+vale: Every spring we sail back to the harbour mouth. We light our lamps and ask if anyone needs bringing out.
 -> signal
 
 ~ signal
-vale: This spring somebody said yes.
+vale: This year, somebody answered.
 ? find_twins_flag
 -> answer
 - (What did they say?) -> answer
@@ -42,8 +43,11 @@ vale: We ran out of paper.
 -> crossing
 
 ~ crossing
-vale: We're going to take back the harbour. Once we have a quay we can bring them off in daylight.
-vale: I need a cook, a pilot and six hands. Who's coming?
+vale: On the way back, Orrin showed me something. The island beacons are getting dimmer.
+vale: Last spring, we could see the first one from the reef. This time we could barely see it from the quay.
+vale: They're still burning. But if those lights go out, what'll keep the fog back?
+vale: We need to get those people out while we can.
+vale: I need a cook, another pilot and six hands. Who's coming?
 ? find_twins_flag and not home_stew
 -> END
 -> muster
