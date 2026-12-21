@@ -18,6 +18,14 @@ func test_finds_pack_paths_named_in_a_scene() -> void:
 	])
 
 
+func test_local_audition_recordings_stay_out_even_if_named() -> void:
+	var text: String = '"%sone.wav" "res://assets/third_party/audio/ship.wav"' % FoleyPreview.FOLDER
+
+	assert_array(Array(ExportList.named_in(text))).contains_exactly([
+		"res://assets/third_party/audio/ship.wav",
+	])
+
+
 func test_a_path_named_twice_is_listed_once() -> void:
 	var text: String = "\"res://assets/third_party/a.ogg\" and again \"res://assets/third_party/a.ogg\""
 

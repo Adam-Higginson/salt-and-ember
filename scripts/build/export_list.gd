@@ -78,6 +78,8 @@ static func named_in(text: String) -> PackedStringArray:
 	var named: PackedStringArray = []
 	for found: RegExMatch in _named.search_all(text):
 		var path: String = found.get_string()
+		if path.begins_with(FoleyPreview.FOLDER):
+			continue
 		if not named.has(path):
 			named.append(path)
 	return named

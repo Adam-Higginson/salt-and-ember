@@ -38,6 +38,11 @@ The faces of the twins and the islanders were made with VRoid Studio
 
 
 SOUND
+
+Local playtest audio only (elevenlabs.io)
+  Dialogue, treasure and combat use edited ElevenLabs Sound Effects v2
+  recordings and original instrumental layers. Free-plan takes are kept
+  private and excluded from release builds.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
 Kenney (kenney.nl), CC0
   Impact Sounds, Interface Sounds, RPG Audio
