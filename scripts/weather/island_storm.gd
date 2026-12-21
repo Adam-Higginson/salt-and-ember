@@ -71,11 +71,14 @@ const CATCHER_STEP: float = 4.0
 @export var drown_depth: float = 30.0
 ## The wall's colour at full night, lit by the moon through the cloud.
 @export var night_wall: Color = Color(0.22, 0.25, 0.32)
-## How thick the bank is once it's in.
-@export var bank_density: float = 0.03
+## How thick the bank is once it's in, per metre: inside it only a few metres
+## can be seen.
+@export var bank_density: float = 0.35
+## How far below the sea the bank's floor sits, in metres.
+@export var bank_floor: float = 6.0
 ## The thin fog everywhere when it's closed in (the environment's own), and
 ## its volumetric fog's density.
-@export var closed_depth_fog: float = 0.018
+@export var closed_depth_fog: float = 0.005
 @export var closed_volume_fog: float = 0.016
 ## The fog's colour, as the light catches it, by day and at full night (blue
 ## and teal: night is a colour, and the lamps warm it where they burn).
@@ -84,11 +87,17 @@ const CATCHER_STEP: float = 4.0
 ## The faint light the fog gives off at night, so it reads as pale murk
 ## rather than black, and the far fog's colour once it has closed in.
 @export var night_glow: Color = Color(0.075, 0.08, 0.09)
-@export var closed_fog_light: Color = Color(0.13, 0.19, 0.25)
+@export var closed_fog_light: Color = Color(0.2, 0.27, 0.34)
 ## How lit the far fog banks round the horizon are at full night.
 @export_range(0.0, 1.0) var night_horizon: float = 0.15
 ## How far the volumetric fog reaches from the camera while there is any.
 @export var fog_reach: float = 160.0
+## How far it reaches once the fog has closed over the camera: nearer, so its
+## grid is fine enough to show the billows and the halos round the lights.
+@export var closed_fog_reach: float = 48.0
+## How strongly the lantern spirit's light glows in the fog once it has closed
+## in, so you carry a small bubble of warm light through the murk.
+@export var spirit_fog_glow: float = 3.0
 @export_group("")
 
 ## How much cloud the sky has when it pours.
@@ -120,6 +129,10 @@ var _far_transparency: Array[float] = []
 var _fog_shown: bool = false
 ## How far the camera is from where the fog comes from, as last looked.
 var _camera_distance: float = 0.0
+# The lantern spirits' lights, and how much they glowed in fog before the storm.
+var _spirit_lights: Array[OmniLight3D] = []
+var _spirit_glows: PackedFloat32Array = PackedFloat32Array()
+var _spirits_found: bool = false
 
 
 func _ready() -> void:
@@ -362,8 +375,8 @@ func _apply_fog() -> void:
 	if bank != null:
 		var heading: Vector3 = _heading()
 		bank.global_basis = Basis.looking_at(heading)
-		bank.global_position = Vector3(origin.x, global_position.y, origin.z) \
-				+ heading * (front - bank.size.z * 0.5)
+		bank.global_position = Vector3(origin.x, global_position.y + bank.size.y * 0.5 - bank_floor,
+				origin.z) + heading * (front - bank.size.z * 0.5)
 		bank.visible = fog > 0.0
 	if wall != null:
 		var facing: Vector3 = _heading()
@@ -384,11 +397,11 @@ func _apply_fog() -> void:
 			var tint: Color = fog_colour.lerp(night_wall, night)
 			painted.set_shader_parameter(&"colour", tint)
 			painted.set_shader_parameter(&"sunlit", tint.lightened(0.15))
-		var bank_material: FogMaterial = bank.material as FogMaterial
+		var bank_material: ShaderMaterial = bank.material as ShaderMaterial
 		if bank_material != null:
-			bank_material.density = bank_density * smoothstep(0.0, 0.25, fog)
-			bank_material.albedo = fog_tint()
-			bank_material.emission = night_glow * night
+			bank_material.set_shader_parameter(&"density", bank_density * smoothstep(0.0, 0.25, fog))
+			bank_material.set_shader_parameter(&"albedo", fog_tint())
+			bank_material.set_shader_parameter(&"emission", night_glow * night)
 	if _environment == null:
 		return
 	var home_density: float = _home["fog_density"]
@@ -400,7 +413,9 @@ func _apply_fog() -> void:
 	else:
 		_environment.fog_density = thick
 	_environment.volumetric_fog_enabled = fog > 0.0
-	_environment.volumetric_fog_length = fog_reach if fog > 0.0 else _home["volumetric_fog_length"]
+	_glow_the_spirits(closing)
+	_environment.volumetric_fog_length = lerpf(fog_reach, closed_fog_reach, closing) \
+			if fog > 0.0 else _home["volumetric_fog_length"]
 	_environment.volumetric_fog_density = closed_volume_fog * closing
 	_environment.volumetric_fog_albedo = fog_tint()
 	_environment.volumetric_fog_emission = night_glow * night
@@ -483,6 +498,21 @@ func _remember() -> void:
 
 # The sky is shared with every scene that loads it, and the rain's wetness is
 # a global: leave them as they were.
+# The spirits' lights glow in the fog by [param closing] (0 as they were).
+func _glow_the_spirits(closing: float) -> void:
+	if not _spirits_found and is_inside_tree():
+		_spirits_found = true
+		for spirit: Node in get_tree().root.find_children("*", "LanternSpirit", true, false):
+			var light: OmniLight3D = spirit.get_node_or_null(^"Light") as OmniLight3D
+			if light != null:
+				_spirit_lights.append(light)
+				_spirit_glows.append(light.light_volumetric_fog_energy)
+	for i: int in _spirit_lights.size():
+		if is_instance_valid(_spirit_lights[i]):
+			_spirit_lights[i].light_volumetric_fog_energy = lerpf(_spirit_glows[i],
+					maxf(_spirit_glows[i], spirit_fog_glow), closing)
+
+
 func _put_back() -> void:
 	# Lighting the lamps again below re-applies the evening; it must not cover
 	# the sky for the rain again once the sky is put back.
@@ -503,6 +533,7 @@ func _put_back() -> void:
 		_environment.volumetric_fog_emission = _home["volumetric_fog_emission"]
 		_environment.volumetric_fog_albedo = _home["volumetric_fog_albedo"]
 	_fade_far(0.0)
+	_glow_the_spirits(0.0)
 	if evening != null and is_instance_valid(evening):
 		evening.drown_lamps(Vector3.ZERO, -INF, drown_depth)
 	if not is_zero_approx(rain):

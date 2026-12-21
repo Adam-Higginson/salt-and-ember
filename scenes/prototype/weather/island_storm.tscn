@@ -6,6 +6,7 @@
 [ext_resource type="Shader" path="res://shaders/fog_bank.gdshader" id="4_wall"]
 [ext_resource type="Script" path="res://scripts/weather/island_puddles.gd" id="5_puddles"]
 [ext_resource type="Script" path="res://scripts/weather/island_fog_cards.gd" id="6_fogcards"]
+[ext_resource type="Shader" path="res://shaders/storm_fog.gdshader" id="7_stormfog"]
 
 [sub_resource type="FastNoiseLite" id="Noise_bank"]
 noise_type = 3
@@ -20,12 +21,9 @@ depth = 64
 noise = SubResource("Noise_bank")
 seamless = true
 
-[sub_resource type="FogMaterial" id="Fog_bank"]
-density = 0.0
-albedo = Color(0.62, 0.62, 0.7, 1)
-height_falloff = 0.08
-edge_fade = 0.6
-density_texture = SubResource("NoiseTexture_bank")
+[sub_resource type="ShaderMaterial" id="Fog_bank"]
+shader = ExtResource("7_stormfog")
+shader_parameter/billows = SubResource("NoiseTexture_bank")
 
 [sub_resource type="FastNoiseLite" id="Noise_wall"]
 noise_type = 3
@@ -72,7 +70,7 @@ resolution = 2
 
 [node name="FogBank" type="FogVolume" parent="."]
 visible = false
-size = Vector3(360, 36, 220)
+size = Vector3(360, 90, 260)
 material = SubResource("Fog_bank")
 
 [node name="FogWall" type="MeshInstance3D" parent="."]
