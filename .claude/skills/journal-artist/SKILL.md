@@ -1,6 +1,6 @@
 ---
 name: journal-artist
-description: Create, revise and integrate Salt and Ember voyage journal spreads, illustrated discoveries and unread HUD notifications. Use when a quest or encounter adds to the player's journal.
+description: Create, revise and integrate Salt and Ember voyage journal spreads, illustrated discoveries and unread HUD notifications. Use for new quests, mechanics, tutorials, scripted introductions and discoveries even when the request does not mention the journal.
 ---
 
 # Voyage journal
@@ -8,6 +8,26 @@ description: Create, revise and integrate Salt and Ember voyage journal spreads,
 Read the relevant GDD section and the live-authoring skill. Check which quest stage and
 which optional discoveries are possible at the instant of writing. Ask Adam to review
 the words and a draft spread together before treating a new visual direction as settled.
+
+## Decide during quest and mechanic design
+
+Read the relevant script, dialogue and quest stages before planning. Include the journal
+decision in the plan and PR. Follow the story as experienced by the player.
+
+- New task or changed goal? Write down what the player means to do and the useful clue.
+- New mechanic? Record the first lesson in the player's words, including how to use it
+  again. For example, if a character teaches a tune, wait until the player learns it.
+  Leave the tune out if the player walks away before the lesson. Check both controller
+  and keyboard paths before mentioning controls.
+- Optional encounter? Use the player's actual discovery. Test it before and after the
+  main objective and before acquiring the journal if possible.
+- Repeated practice, a hidden setup flag or a purely technical change normally adds
+  nothing. State why if no entry is appropriate. Avoid repeating a notification.
+
+Connect the accepted writing to the relevant script or story transition in the same
+change. Use the shared saved journal and book icon below. Do not send a second toast.
+If the moment precedes pickup, remember the discovery and wait for book ownership
+before notifying. Opening a different spread must leave this one unread.
 
 ## Write for this moment
 
