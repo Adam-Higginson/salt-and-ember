@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Keepsake" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/keepsake.gd" id="1_keepsake"]
+[ext_resource type="PackedScene" path="res://data/keepsakes/twins_flag_model.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_keepsake")
+id = &"twins_flag"
+display_name = "Our flag"
+lore = "We each sewed a boat. Nobody wants to own up to the stitches in the middle."
+model = ExtResource("2_model")
