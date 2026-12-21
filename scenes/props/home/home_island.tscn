@@ -1067,7 +1067,7 @@ transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.9170
 transform = Transform3D(-0.999469, 0, 0.031033, 0, 1, 0, -0.031033, 0, -0.999469, -6.26, 26.43, 43.01)
 
 [node name="Pots6R" parent="Objects/Props" unique_id=716072521 instance=ExtResource("32_a2k15")]
-transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.50557, 31.14042, 80.06672)
+transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.583, 31.14042, 79.938)
 
 [node name="Pots6L" parent="Objects/Props" unique_id=300375397 instance=ExtResource("32_a2k15")]
 transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 18.551212, 31.14, 83.32563)
