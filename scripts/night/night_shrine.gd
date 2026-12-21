@@ -148,6 +148,8 @@ func _site(forward: float, side: float) -> Vector3:
 
 
 func _place_lantern() -> void:
+	if not is_inside_tree():
+		return
 	_sleeping.global_position = _site(1.68, -0.64) + Vector3.UP * 0.24
 	_sleeping.look_at(_sleeping.global_position + FRONT)
 	_sleeping.reset_physics_interpolation()
