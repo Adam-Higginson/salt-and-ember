@@ -377,8 +377,10 @@ func test_island_cast_has_faces_and_matching_clips_when_installed() -> void:
 		assert_object(cast.character).is_not_null()
 		var face: FacePerformer = FacePerformer.of(islanders.get_node(node_name))
 		assert_object(face).is_not_null()
-		if node_name == "Neighbours/Fern":
+		if node_name in ["Neighbours/Fern", "Neighbours/Nell"]:
 			assert_object((face as ShapeFace).mouth_material).is_not_null()
+			var lips: ShaderMaterial = (face as ShapeFace).mouth_material
+			assert_bool(lips.get_shader_parameter(&"painted_lips")).is_equal(node_name == "Neighbours/Nell")
 		# The cue @mood <who> smile finds this face and it can wear it.
 		assert_int(face.set_mood(&"smile", 1.0, 0.0)).is_not_equal(FaceMoods.Support.NONE)
 		assert_float(cast.stride_speed()).is_greater(0.0)

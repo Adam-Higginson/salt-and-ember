@@ -34,10 +34,15 @@ nell: Then we came alongside, and I could see right through the glass. There was
 ~ remember_song
 twin: Nell, do you still remember what she sang?
 @hum_together
+-> bell
+
+~ bell
+twin: Did you hear that? I thought they'd be well past the headland by now.
+@leave_table
 -> window
 
 ~ window
-twin: They've come right round the headland since we sat down. Look, you can see all three of them now.
+twin: Oh, look. They've turned in towards the island. You can see all three of them from here.
 -> before_dark
 
 ~ before_dark

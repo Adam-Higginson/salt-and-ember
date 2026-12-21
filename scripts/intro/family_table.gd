@@ -35,6 +35,7 @@ var _speaker: int = 1
 var _cut: float
 var _line_in_shot: int
 var _song: Song
+var _bell: AudioStreamPlayer
 var _score: StringName
 var _flames: Dictionary[Node3D, Transform3D] = {}
 var _leaving_table: bool = false
@@ -52,6 +53,9 @@ func serve(room: Node3D, player: Player3D) -> void:
 	_hud = (room.get_node("../Walk") as HomeWalk).hud
 	_hud.hide()
 	await _fade.fade_out(0.45)
+	_bell = AudioStreamPlayer.new()
+	_bell.stream = Song.ship_bell()
+	add_child(_bell)
 	_helpers = room.get_node("../Islanders/NellsSupper") as Helpers
 	_helpers.set_process(false)
 	_player.set_physics_process(false)
@@ -255,6 +259,9 @@ func _line(speaker: Person) -> void:
 
 
 func _cue(cue: StringName, _args: PackedStringArray) -> void:
+	if cue == &"leave_table" and _section == &"bell":
+		_to_window(_talk.hold(self))
+		return
 	if cue != &"hum_together" or _song != null:
 		return
 	var hold: int = _talk.hold(self)
@@ -267,9 +274,23 @@ func _cue(cue: StringName, _args: PackedStringArray) -> void:
 	_song = Song.new()
 	_song.shot_changed.connect(_shot)
 	_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
-	_song.finished.connect(_to_window.bind(hold))
+	_song.finished.connect(_listen.bind(hold))
 	layer.add_child(_song)
 	_shot(&"song")
+
+
+func _listen(hold: int) -> void:
+	_song.set_process_input(false)
+	_bell.play()
+	# Let the sound reach the table before Clem turns or the words appear.
+	await get_tree().create_timer(0.24, false).timeout
+	if not _shown:
+		return
+	_section = &"bell"
+	_cut = _clock
+	await get_tree().create_timer(1.12, false).timeout
+	if _shown:
+		_talk.release(hold)
 
 
 func _shot(shot: StringName) -> void:
@@ -304,10 +325,13 @@ func _perform(seconds: float) -> void:
 			face.closed_amount = breath * 1.12
 	elif face != null:
 		face.closed_amount = 0.0
-	if _section == &"draught":
-		var glance: float = smoothstep(3.77, 4.20, seconds)
+	if _section == &"bell":
+		var glance: float = smoothstep(0.14, 1.02, seconds)
 		_models[2].watch.position = (_bowls[0] + Vector3(0, 0.27, 0.18)).lerp(
 				Vector3(-1.6, 1.5, -4.01), glance)
+		_models[1].watch.position = (_bowls[0] + Vector3.UP * 0.27).lerp(
+				_bowls[2] + Vector3.UP * 0.27, smoothstep(0.5, 1.42, seconds))
+	if _section == &"draught":
 		var lean: float = smoothstep(1.24, 2.36, seconds) * (1.0 - smoothstep(2.63, 3.88, seconds))
 		for prop: Node3D in _flames:
 			var original: Transform3D = _flames[prop]
@@ -347,7 +371,7 @@ func _exit_tree() -> void:
 
 func _to_window(hold: int) -> void:
 	_leaving_table = true
-	_section = &"rush"
+	_section = &"to_window"
 	_cut = _clock
 	var twin: Crewmate = _actors[2] as Crewmate
 	var walker: GroundWalker = twin.get_node("Walker") as GroundWalker
@@ -359,11 +383,14 @@ func _to_window(hold: int) -> void:
 	model.turn_head(0.0, 0.38)
 	# Turn outwards as she stands so her knees clear the table edge.
 	var rise: float = maxf(0.48, model.clip_length(&"Sitting_Exit"))
-	animator.direct(&"Sitting_Exit", &"hold")
 	twin.face_towards(to_global(Vector3(2.5, 0, -0.86)))
+	await get_tree().create_timer(0.25, false).timeout
+	if not _shown:
+		return
+	animator.direct(&"Sitting_Exit", &"hold")
 	var stand: Tween = create_tween()
 	stand.tween_property(twin, "global_position", to_global(Vector3(1.53, 0, -0.78)), rise) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await stand.finished
 	if not _shown:
 		return
@@ -373,17 +400,16 @@ func _to_window(hold: int) -> void:
 	twin.rotation.y += body.rotation.y
 	body.rotation.y = 0
 	walker.set_physics_process(true)
-	walker.speed = 2.95
-	walker.turn_speed = 650.0
+	walker.speed = 1.38
+	walker.turn_speed = 340.0
 	walker.personal_space = 0.0
+	animator.release_pose()
 	var window: Node3D = get_node("../../Marks/kitchen_window") as Node3D
 	walker.walk_via(PackedVector3Array([to_global(Vector3(1.47, 0, -1.31)),
 			to_global(Vector3(1.04, 0, -1.74)), window.global_position]), -window.global_basis.z)
-	animator.direct(&"Jog_Fwd", &"loop")
 	await walker.walk_ended
 	if not _shown:
 		return
-	animator.release_pose()
 	walker.speed = _pace
 	walker.turn_speed = _turn
 	walker.personal_space = _space

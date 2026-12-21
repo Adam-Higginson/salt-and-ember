@@ -105,6 +105,30 @@ static func tone(who: int, index: int) -> AudioStreamWAV:
 		var wave: float = sin(phase) + warmth * sin(2 * phase) + 0.06 * sin(3 * phase)
 		var gain: float = [0.21, 0.135, 0.105][who]
 		data.encode_s16(i * 2, roundi(32767.0 * wave * envelope * gain))
+	return _recording(data)
+
+
+## A pair of strokes across the water. The close pitches beat against each
+## other as the brighter, inharmonic partials die away.
+static func ship_bell() -> AudioStreamWAV:
+	var gap: int = roundi(0.68 * Hum.MIX_RATE)
+	var count: int = roundi(3.1 * Hum.MIX_RATE)
+	var data: PackedByteArray = []
+	data.resize((count + gap) * 2)
+	for i: int in count:
+		var t: float = i / Hum.MIX_RATE
+		var phase: float = TAU * 521.0 * t
+		var body: float = (sin(phase) + 0.65 * sin(phase * 1.003)) * exp(-1.76 * t)
+		var rim: float = (sin(phase * 2.02) + 0.48 * sin(phase * 2.71)) * exp(-3.6 * t)
+		var strike: float = sin(phase * 3.94) * exp(-15.0 * t)
+		var wave: float = (0.081 * body + 0.095 * rim + 0.068 * strike) * smoothstep(0.0, 0.004, t)
+		var sample: int = roundi(32767.0 * wave * (1.0 - smoothstep(2.8, 3.1, t)))
+		data.encode_s16(i * 2, data.decode_s16(i * 2) + sample)
+		data.encode_s16((i + gap) * 2, roundi(0.82 * sample))
+	return _recording(data)
+
+
+static func _recording(data: PackedByteArray) -> AudioStreamWAV:
 	var sound: AudioStreamWAV = AudioStreamWAV.new()
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.mix_rate = int(Hum.MIX_RATE)

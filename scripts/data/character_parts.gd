@@ -39,6 +39,9 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export_enum("Neither", "Left", "Right") var idle_hand_on_hip: int = 0
 ## Height of a fixed upturned mouth on the original mesh. Zero leaves it alone.
 @export var soften_smile_at: float = 0.0
+## Replace a detached mouth interior with an opening on the painted lip seam.
+## Height in the unposed skin, in metres. Zero keeps the imported surfaces.
+@export var painted_lip_height: float = 0.0
 ## Extra forward tilt in degrees to balance this body's neck over the feet.
 @export var idle_pitch: float = 0.0
 ## Correct the imported upper-body bind on these two specific outfits.

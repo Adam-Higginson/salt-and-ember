@@ -13,7 +13,7 @@ extends RefCounted
 
 ## The cues that hold the script for a time the script doesn't say.
 const UNTIMED: Array[StringName] = [&"walk", &"play", &"wait_for", &"fade", &"title",
-		&"title_drop", &"read", &"open", &"hold_up", &"who_are_you", &"hum_together"]
+		&"title_drop", &"read", &"open", &"hold_up", &"who_are_you", &"hum_together", &"leave_table"]
 ## The cues that don't hold it. With [constant UNTIMED], [code]wait[/code] and
 ## [code]sync[/code] this is every cue there is; a test says so, so that a new
 ## one can't put the clock out unnoticed.

@@ -1589,7 +1589,7 @@ func _hook_whole() -> void:
 		if is_body and _whole_parts.clothing_fit != CharacterParts.ClothingFit.ORIGINAL:
 			_fit_clothing(mesh_node, _whole_parts.clothing_fit)
 		if is_body and mesh_node.mesh is ArrayMesh and (
-				_whole_parts.fern_mouth or _whole_parts.soften_smile_at > 0.0):
+				_whole_parts.fern_mouth or _whole_parts.soften_smile_at > 0.0 or _whole_parts.painted_lip_height > 0.0):
 			mouth = _prepare_resting_mouth(mesh_node)
 		if is_body and mark_hair and mesh_node.mesh is ArrayMesh:
 			mesh_node.mesh = _with_hair_marked(mesh_node.mesh as ArrayMesh,
@@ -1661,18 +1661,21 @@ func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
 	if skin.get_surface_count() == 0 or node.find_blend_shape_by_name(ShapeFace.SPEECH_SHAPE) < 0:
 		return null
 	var original: ShaderMaterial = node.get_active_material(0) as ShaderMaterial
-	if _whole_parts.fern_mouth and original == null:
+	var lip_height: float = _whole_parts.painted_lip_height
+	var painted: bool = _whole_parts.fern_mouth or lip_height > 0.0
+	if painted and original == null:
 		return null
 	var arrays: Array = skin.surface_get_arrays(0)
 	var shapes: Array = skin.surface_get_blend_shape_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	if _whole_parts.fern_mouth:
+	if painted:
+		var height: float = lip_height if lip_height > 0.0 else 1.214
 		var plane: PackedVector2Array = []
 		for point: Vector3 in points:
-			var local: Vector2 = Vector2(point.x, point.y - 1.214)
+			var local: Vector2 = Vector2(point.x, point.y - height)
 			plane.append(local if point.z > 0.045 else Vector2.ONE)
 		arrays[Mesh.ARRAY_TEX_UV2] = plane
-	else:
+	if _whole_parts.soften_smile_at > 0.0:
 		var absolute: bool = skin.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
 		_relax_smile(points, shapes if absolute else [], _whole_parts.soften_smile_at)
 		arrays[Mesh.ARRAY_VERTEX] = points
@@ -1681,16 +1684,22 @@ func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
 		marked.add_blend_shape(skin.get_blend_shape_name(index))
 	marked.blend_shape_mode = skin.blend_shape_mode
 	for surface: int in skin.get_surface_count():
+		# Nell's second surface is a separate insert weighted only to Head.
+		# The first retains the actual lip, cheek and jaw blend shapes.
+		if lip_height > 0.0 and surface == 1:
+			continue
 		var data: Array = arrays if surface == 0 else skin.surface_get_arrays(surface)
 		var flags: int = skin.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		var targets: Array = shapes if surface == 0 else skin.surface_get_blend_shape_arrays(surface)
 		marked.add_surface_from_arrays(skin.surface_get_primitive_type(surface), data, targets, {}, flags)
-		marked.surface_set_material(surface, skin.surface_get_material(surface))
-		marked.surface_set_name(surface, skin.surface_get_name(surface))
+		var added: int = marked.get_surface_count() - 1
+		marked.surface_set_material(added, skin.surface_get_material(surface))
+		marked.surface_set_name(added, skin.surface_get_name(surface))
 	node.mesh = marked
-	if not _whole_parts.fern_mouth:
+	if not painted:
 		return null
 	var personal: ShaderMaterial = original.duplicate() as ShaderMaterial
+	personal.set_shader_parameter(&"painted_lips", lip_height > 0.0)
 	personal.set_shader_parameter(&"fern_opening", 0.0)
 	node.set_surface_override_material(0, personal)
 	return personal

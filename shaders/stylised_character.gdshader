@@ -234,6 +234,7 @@ uniform bool twin_body = false;
 uniform bool twin_cheeks = false;
 // Only Fern's personal material enables this, with zero for closed lips.
 uniform float fern_opening = -1.0;
+uniform bool painted_lips = false;
 uniform vec4 scarf_dye : source_color = vec4(0.0);
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
@@ -347,7 +348,16 @@ void fragment() {
 		painted = textureLod(albedo_texture, UV, 4.0) * albedo_color * inside_shade;
 	}
 	vec3 paint = painted.rgb;
-	if (fern_opening >= 0.0) {
+	if (painted_lips) {
+		// The second UV follows the skin, including the speaking jaw and smile.
+		float x = abs(UV2.x - 0.002);
+		float taper = max(0.0, 1.0 - pow(x / 0.021, 2.0));
+		float gap = fern_opening * taper * 0.0045;
+		float seam = UV2.y - 5.0 * x * x + gap * 0.28;
+		float edge = max(fwidth(seam), 0.00045);
+		float inside = 1.0 - smoothstep(gap - edge, gap + edge, abs(seam));
+		paint = mix(paint, vec3(0.054, 0.007, 0.006), inside * smoothstep(0.0, edge, gap));
+	} else if (fern_opening >= 0.0) {
 		paint = fern_lips(paint, UV2);
 	}
 	if (face_on && seen_inside < 0.5 && (UV2.x > 0.001 || UV2.y > 0.001)) {

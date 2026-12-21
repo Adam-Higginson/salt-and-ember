@@ -84,9 +84,11 @@ func story_frame(section: StringName, seconds: float, book: Vector3, clem: Vecto
 			subject = Vector3(0.45, 1.08, -0.48)
 			fov = 35.0
 			depth = 0.064
-		&"question":
+		&"question", &"bell":
 			position = Vector3(0.66, 1.075, 0.207).lerp(Vector3(0.71, 1.07, 0.14), t)
 			aim = Vector3(0.939, 0.997, -0.47)
+			if section == &"bell":
+				aim.x -= 0.055 * smoothstep(0.0, 1.25, seconds)
 			subject = Vector3(0.98, 1.066, -0.46)
 			depth = 0.075
 			fov = 34.0
@@ -127,9 +129,9 @@ func story_frame(section: StringName, seconds: float, book: Vector3, clem: Vecto
 			aim = flame + Vector3(0.26, -0.15, 0.0).lerp(Vector3(0.13, -0.045, 0), t)
 			depth = lerpf(0.12, 0.052, pull)
 			fov = lerpf(38.0, 32.0, t)
-		&"rush":
+		&"to_window":
 			var pan: float = smoothstep(0.0, 1.0, (1.48 - clem.x) / 3.08)
-			position = Vector3(2.54, 1.27, 0.53).lerp(Vector3(0.02, 1.43, -0.79), pan)
+			position = Vector3(2.35, 1.33, 0.36).lerp(Vector3(0.02, 1.43, -0.79), pan)
 			aim = Vector3(clem.x - 0.13, 0.97, clem.z - 0.21)
 			subject = aim
 			fov = 42.0
