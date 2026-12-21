@@ -53,11 +53,22 @@ func _ready() -> void:
 		_leaf = _part(LEAF, self)
 
 
+## The same leaf settles on the bark before its owner peeks over the rim.
+func drift_to(spot: Vector3, fall: float, sway: float) -> void:
+	visible = true
+	_body.hide()
+	global_position = spot
+	var angles: Vector3 = Vector3(0.55 * sway * sin(fall * TAU * 2.0),
+			PI - 0.9 + (fall - 1.0) * TAU, 0.42 * (1.0 - fall) + 0.73 * sway * cos(fall * TAU * 2.5))
+	_leaf.global_transform = Transform3D(Basis.from_euler(angles), spot)
+
+
 ## During the ambush the little carrier can use its leaf as a shield.
 func shelter_behind_leaf(t: float, lift: float, shield: float, flutter: float,
 		bark: Vector3) -> void:
 	set_process(false)
 	visible = true
+	_body.show()
 	_body.rotation.x = 0.25 * shield
 	_body.rotation.z = 0.08 * sin(t * 4.0) + 0.03 * flutter * sin(t * 51.0)
 	for i: int in _wing_rest.size():

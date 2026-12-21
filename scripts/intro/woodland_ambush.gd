@@ -32,17 +32,22 @@ var _hushed: Array[Node] = []
 
 
 func _ready() -> void:
-	_engrave.call_deferred(_stone)
+	Game.dialogue.restored.connect(_engrave)
+	_engrave.call_deferred()
 
 
-func _engrave(stone: Node3D) -> void:
-	# The island may have been closed before its first frame finished.
-	if not is_instance_valid(stone) or not stone.is_inside_tree():
+func _engrave() -> void:
+	if not is_instance_valid(_stone) or not _stone.is_inside_tree():
 		return
-	var marks: ShaderMaterial = ShaderMaterial.new()
-	marks.shader = preload("res://scripts/intro/shrine_marks.gdshader")
-	marks.set_shader_parameter(&"stone", stone.global_position)
-	for child: Node in stone.get_children(true):
+	# The inland stone can be glimpsed through the trees on the way in.
+	# Older saves record only the completed discovery.
+	var marks: ShaderMaterial
+	if Game.dialogue.is_set(&"home_stumpback_defeated") \
+			or Game.dialogue.is_set(&"home_briar_cleared"):
+		marks = ShaderMaterial.new()
+		marks.shader = preload("res://scripts/intro/shrine_marks.gdshader")
+		marks.set_shader_parameter(&"stone", _stone.global_position)
+	for child: Node in _stone.get_children(true):
 		if child is MeshInstance3D:
 			(child as MeshInstance3D).material_overlay = marks
 
@@ -272,6 +277,7 @@ func _end_of_path() -> Vector3:
 func _leave_fight() -> void:
 	cancel()
 	Game.dialogue.set_flag(&"home_stumpback_defeated")
+	_engrave()
 	_to_clearing(false)
 	_player.camera_rig.look_along(_end_of_path() - _player.global_position)
 

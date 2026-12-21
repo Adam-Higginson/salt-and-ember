@@ -4,7 +4,7 @@ extends Node
 
 const Step = preload("res://scripts/player/step_sound.gd")
 const CREAK: String = "res://assets/third_party/elevenlabs/shrine_wood/soft_creak.mp3"
-const APPROACH: float = 11.6
+const APPROACH: float = 15.5
 const CONTACT: float = 7.62
 const END: float = 12.55
 const CUES: Dictionary[float, StringName] = {
@@ -154,7 +154,7 @@ func _approach(t: float, delta: float) -> void:
 	var pace: float = minf(t, 7.6)
 	var left: float = 7.6 - pace
 	var x: float = left * 0.52
-	var z: float = -left * 0.78
+	var z: float = -left * 0.78 - 1.75 * smoothstep(0.0, 7.6, pace)
 	_twin.global_position = _floor(0.16 + x, -1.02 + z)
 	_player.global_position = _floor(1.03 + x, -2.24 + z)
 	_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78))
@@ -183,16 +183,41 @@ func _approach(t: float, delta: float) -> void:
 		var turn: float = smoothstep(7.6, 8.22, t)
 		_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78).rotated(
 				Vector3.UP, PI * turn))
-		_shot(Vector3(-2.6, 1.45, -2.7), Vector3(0.55, 0.88, -1.6), 38)
+		_shot(Vector3(-2.6, 1.45, -4.45), Vector3(0.55, 0.88, -3.35), 38)
 		if t >= 8.25 and t - delta < 8.25:
 			_say(&"listening")
 	else:
-		if t - delta < 9.4:
-			_player.hide()
-			_twin.hide()
-			if Ambience.has_sound(CREAK):
-				_sound(load(CREAK) as AudioStream, -8.0)
-		_shot(Vector3(0.7, 1.25, -2.1), Vector3(3.0, 1.55, 4.7), 49 - (t - 9.4) * 2)
+		_follow_leaf(t - 9.4, delta)
+
+
+# Stay on the same side of the twins as the conversation. The camera catches
+# up with the leaf only after it has crossed the space between them and the stump.
+func _follow_leaf(t: float, delta: float) -> void:
+	if t < delta:
+		_enemy.show()
+		_clem.watch = _listening
+		_hero.watch = _listening
+		_clem.turn_head(1.0, 0.55)
+		_hero.turn_head(1.0, 0.95)
+		if Ambience.has_sound(CREAK):
+			_sound(load(CREAK) as AudioStream, -9.0)
+	var turn: float = smoothstep(0.25, 1.55, t)
+	_twin.face_towards(_twin.global_position + Vector3(0.52, 0, -0.78).rotated(
+			Vector3.UP, -2.62 * turn))
+	_enemy.rig.pose(time, 0, 0, 0, 0, 1.0, 0.0)
+	var fall: float = smoothstep(0.15, 5.48, t)
+	var sway: float = sin(fall * PI)
+	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
+	var leaf: Vector3 = bark + Vector3(-0.18, 0.016, -0.04) + Vector3(
+			1.7 * (1.0 - fall) + 0.66 * sway * sin(t * 2.1),
+			1.34 * (1.0 - fall) + 0.14 * sway * cos(t * 3.3), -3.1 * (1.0 - fall))
+	_listening.global_position = leaf
+	_seed.drift_to(leaf, fall, sway)
+	var dolly: float = smoothstep(1.25, 6.1, t)
+	var eye: Vector3 = Vector3(-4.6, 1.96, -6.65).lerp(Vector3(0.44, 1.32, -1.32), dolly)
+	var aim: Vector3 = Vector3(0.4, 1.22, -1.82).lerp(leaf - _centre, smoothstep(0.7, 3.6, t))
+	aim = aim.lerp(Vector3(0.15, 1.21, -0.1), smoothstep(4.1, 6.1, t))
+	_shot(eye, aim, lerpf(48.0, 40.0, dolly))
 
 
 func opening(delta: float) -> bool:
@@ -207,6 +232,8 @@ func opening(delta: float) -> bool:
 	if time - delta < 0.0:
 		_release_cast()
 		_enemy.show()
+		_twin.global_position = _floor(0.16, -1.02)
+		_twin.reset_physics_interpolation()
 		_twin.face_towards(_centre)
 		_stand(1.03, -2.24)
 	var t: float = time
@@ -304,13 +331,14 @@ func _fall(seconds: float) -> void:
 
 func _carrier(t: float) -> void:
 	var flutter: float = smoothstep(4.9, 5.3, t)
-	var hop: float = sin(smoothstep(0.14, 0.83, t) * PI)
-	var start: float = smoothstep(0.14, 0.83, t)
+	var hop: float = sin(smoothstep(0.0, 0.83, t) * PI)
+	var start: float = smoothstep(0.0, 0.68, t)
 	var fly: float = smoothstep(5.15, 6.4, t)
 	var shield: float = smoothstep(3.68, 4.36, t)
 	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
 	_seed.global_position = bark + Vector3(0.075 * (1.0 - start) - fly * 2.3,
-			0.1 * hop + 0.51 * sin(fly * PI) - fly, -fly * 0.5)
+			0.1 * hop + 0.51 * sin(fly * PI) - fly - 0.59 * (1.0 - smoothstep(0, 0.41, t)),
+			0.53 * (1.0 - start) - fly * 0.5)
 	_seed.rotation.y = PI + 0.55 * (1.0 - start) + fly * 1.5
 	_seed.shelter_behind_leaf(t, smoothstep(0.85, 1.51, t), shield, flutter + hop, bark)
 	_seed.visible = t < 6.35
