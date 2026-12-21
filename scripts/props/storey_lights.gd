@@ -1,0 +1,208 @@
+class_name StoreyLights
+extends Node3D
+## Puts out the lights of the floor the eye is not on, in a two-storey house.
+##
+## Every shadowed light redraws its shadow each frame when anything moves within
+## its reach, so a lit upper floor costs the kitchen below it a great deal even
+## when none of its light can be seen from there. While the camera is clearly on
+## one floor, the lights listed for the other floor are put out. On the stairs,
+## whenever the opening the stairs climb through is in view, outside the house
+## or while the house is hidden, every light is left as it was. Only list a light
+## whose glow cannot be seen from the other floor: putting one out is a cut, not
+## a fade.
+##
+## Lights are put out with their distance fade (a light faded to nothing draws
+## neither light nor shadow), so scripts that switch them on and off or flicker
+## their energy keep working. Their own fade settings are put back afterwards.
+
+## Where the eye is, as far as the lights are concerned.
+enum Storey { ALL_LIT, DOWNSTAIRS, UPSTAIRS }
+
+## How far a faded-out light reaches. Any small number culls it at once.
+const _OUT_LENGTH: float = 0.01
+## Half the thickness of the opening in the upper floor, in metres.
+const _OPENING_HALF: float = 0.2
+## How much wider than the camera's own view the opening is looked for, so a
+## camera turning or cutting towards it never sees it before the lights are back.
+const _VIEW_WIDENING: float = 1.1
+
+## The inside of the house, in this node's space. Outside it every light stays lit.
+@export var house_bounds: AABB = AABB(Vector3(-4.5, -0.5, -4.5), Vector3(9.0, 8.0, 9.0))
+## The stairs and the open stairwell, in this node's space. Every light stays lit
+## with the eye in it.
+@export var stairwell: AABB = AABB(Vector3(-4.5, -0.5, -3.6), Vector3(2.55, 8.0, 8.2))
+## The hole in the upper floor that the stairs climb through, seen from above in
+## this node's space (x across, y along z). Every light stays lit while any of it
+## is in view.
+@export var opening: Rect2 = Rect2(-4.3, -1.2, 1.85, 3.7)
+## The height of the upper floor, in this node's space.
+@export var floor_height: float = 3.6
+## How far above or below the floor the eye must be before a floor counts as left.
+@export var margin: float = 0.6
+## Frames to keep every light lit after the house appears, so the reflection
+## probes, which draw once, see the house fully lit.
+@export var settle_frames: int = 30
+## Put out while the eye is downstairs: upper-floor lights unseen from the kitchen.
+@export var upstairs_only: Array[Light3D] = []
+## Put out while the eye is upstairs: kitchen lights unseen from the upper floor.
+@export var downstairs_only: Array[Light3D] = []
+
+var _storey: Storey = Storey.ALL_LIT
+var _settle_left: int = 0
+var _was_visible: bool = false
+## Each light put out, by instance id: its own fade settings, to put back.
+var _saved: Dictionary[int, SavedFade] = {}
+
+
+func _ready() -> void:
+	# Late in the frame, after cameras and cutscenes have moved.
+	process_priority = 1000
+
+
+func _process(_delta: float) -> void:
+	var shown: bool = is_visible_in_tree()
+	if shown and not _was_visible:
+		_settle_left = settle_frames
+	_was_visible = shown
+	var wanted: Storey = Storey.ALL_LIT
+	if shown and _settle_left <= 0:
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera != null:
+			wanted = storey_seen(camera)
+	_settle_left = maxi(_settle_left - 1, 0)
+	set_storey(wanted)
+
+
+func _exit_tree() -> void:
+	set_storey(Storey.ALL_LIT)
+
+
+## Which floor a point in this node's space belongs to.
+func storey_at(local: Vector3) -> Storey:
+	if not house_bounds.has_point(local) or stairwell.has_point(local):
+		return Storey.ALL_LIT
+	if local.y < floor_height - margin:
+		return Storey.DOWNSTAIRS
+	if local.y > floor_height + margin:
+		return Storey.UPSTAIRS
+	return Storey.ALL_LIT
+
+
+## Which floor a camera sees: its own, unless the opening in the upper floor is in view.
+func storey_seen(camera: Camera3D) -> Storey:
+	var at_eye: Storey = storey_at(to_local(camera.global_position))
+	if at_eye != Storey.ALL_LIT and opening_in_view(camera):
+		return Storey.ALL_LIT
+	return at_eye
+
+
+## Whether any of the opening in the upper floor lies within a
+## camera's view, a little widened. Walls are not counted, so this errs towards
+## keeping lights lit. It reads the camera's transform as it is now, not as it
+## was last drawn.
+func opening_in_view(camera: Camera3D) -> bool:
+	if camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return true
+	var size: Vector2 = camera.get_viewport().get_visible_rect().size
+	var aspect: float = size.x / maxf(size.y, 1.0)
+	var tan_half: float = tan(deg_to_rad(camera.fov) * 0.5)
+	var tan_up: float = tan_half
+	var tan_side: float = tan_half * aspect
+	if camera.keep_aspect == Camera3D.KEEP_WIDTH:
+		tan_side = tan_half
+		tan_up = tan_half / aspect
+	tan_up *= _VIEW_WIDENING
+	tan_side *= _VIEW_WIDENING
+	var to_eye: Transform3D = camera.global_transform.affine_inverse() * global_transform
+	var corners: Array[Vector3] = []
+	for corner: int in 8:
+		var x: float = opening.position.x if corner & 1 == 0 else opening.end.x
+		var y: float = floor_height + (_OPENING_HALF if corner & 2 == 0 else -_OPENING_HALF)
+		var z: float = opening.position.y if corner & 4 == 0 else opening.end.y
+		corners.append(to_eye * Vector3(x, y, z))
+	# In the camera's space it looks down -z: a corner is in view when its depth
+	# lies between near and far and it is within the sides at that depth. The
+	# opening is out of view only if every corner is beyond the same side.
+	var beyond: Array[Callable] = [
+		func(p: Vector3) -> bool: return -p.z < camera.near,
+		func(p: Vector3) -> bool: return -p.z > camera.far,
+		func(p: Vector3) -> bool: return p.x > -p.z * tan_side,
+		func(p: Vector3) -> bool: return p.x < p.z * tan_side,
+		func(p: Vector3) -> bool: return p.y > -p.z * tan_up,
+		func(p: Vector3) -> bool: return p.y < p.z * tan_up,
+	]
+	for side: Callable in beyond:
+		var all_beyond: bool = true
+		for point: Vector3 in corners:
+			if not side.call(point):
+				all_beyond = false
+				break
+		if all_beyond:
+			return false
+	return true
+
+
+## The floor the lights are set for now.
+func storey() -> Storey:
+	return _storey
+
+
+## Sets the lights for a floor: the other floor's list is put out, the rest restored.
+func set_storey(wanted: Storey) -> void:
+	if wanted == _storey:
+		return
+	_storey = wanted
+	var out: Array[Light3D] = []
+	if wanted == Storey.DOWNSTAIRS:
+		out = upstairs_only
+	elif wanted == Storey.UPSTAIRS:
+		out = downstairs_only
+	for light: Light3D in upstairs_only + downstairs_only:
+		if not is_instance_valid(light):
+			continue
+		if light in out:
+			_put_out(light)
+		else:
+			_restore(light)
+
+
+func _put_out(light: Light3D) -> void:
+	var id: int = light.get_instance_id()
+	if _saved.has(id):
+		return
+	_saved[id] = SavedFade.new(light)
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 0.0
+	light.distance_fade_length = _OUT_LENGTH
+	light.distance_fade_shadow = 0.0
+
+
+func _restore(light: Light3D) -> void:
+	var id: int = light.get_instance_id()
+	if not _saved.has(id):
+		return
+	var own: SavedFade = _saved[id]
+	_saved.erase(id)
+	own.put_back(light)
+
+
+## A light's own distance fade, kept while it is put out.
+class SavedFade:
+	var enabled: bool
+	var begin: float
+	var length: float
+	var shadow: float
+
+
+	func _init(light: Light3D) -> void:
+		enabled = light.distance_fade_enabled
+		begin = light.distance_fade_begin
+		length = light.distance_fade_length
+		shadow = light.distance_fade_shadow
+
+
+	func put_back(light: Light3D) -> void:
+		light.distance_fade_enabled = enabled
+		light.distance_fade_begin = begin
+		light.distance_fade_length = length
+		light.distance_fade_shadow = shadow

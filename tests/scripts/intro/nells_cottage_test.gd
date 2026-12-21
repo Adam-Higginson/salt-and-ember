@@ -59,6 +59,22 @@ func test_the_window_maps_the_same_sight_line_both_ways() -> void:
 	assert_bool(returned.basis.is_equal_approx(eye.basis)).is_true()
 
 
+func test_the_storey_lights_list_real_lights_on_the_floor_they_name() -> void:
+	var storeys: StoreyLights = _world.get_node(^"NellsCottage/StoreyLights") as StoreyLights
+	assert_object(storeys).is_not_null()
+	if not storeys:
+		return
+	assert_array(storeys.upstairs_only).is_not_empty()
+	for light: Light3D in storeys.upstairs_only:
+		assert_object(light).is_not_null()
+		if light:
+			assert_float(storeys.to_local(light.global_position).y).is_greater(storeys.floor_height)
+	for light: Light3D in storeys.downstairs_only:
+		assert_object(light).is_not_null()
+		if light:
+			assert_float(storeys.to_local(light.global_position).y).is_less(storeys.floor_height)
+
+
 func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	Game.dialogue.set_flag(&"home_at_nells")
 	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)

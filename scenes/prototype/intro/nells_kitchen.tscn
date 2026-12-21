@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/intro/family_supper.gd" id="family"]
 
 [ext_resource type="Script" path="res://scripts/intro/cottage_cleaning.gd" id="cleaning"]
+[ext_resource type="Script" path="res://scripts/props/storey_lights.gd" id="storey_lights"]
 
 [ext_resource type="Shader" path="res://assets/placeholder/materials/nells_glass.gdshader" id="old_glass"]
 
@@ -3323,3 +3324,8 @@ script = ExtResource("soft_texture")
 targets = [NodePath("../../Room/TwinsFirstVoyage")]
 path = "res://assets/third_party/textures/nells_kitchen/decal_story.png"
 parameter = &"texture_albedo"
+
+[node name="StoreyLights" type="Node3D" parent="." node_paths=PackedStringArray("upstairs_only", "downstairs_only")]
+script = ExtResource("storey_lights")
+upstairs_only = [NodePath("../Upstairs/Practicals/TwinsLantern/Light"), NodePath("../Upstairs/Practicals/GalleryLantern/Light"), NodePath("../Upstairs/GalleryLanternGlow"), NodePath("../Upstairs/TwinsEvening"), NodePath("../Upstairs/TwinsLamplight"), NodePath("../Upstairs/NellEvening")]
+downstairs_only = [NodePath("../WindowEvening")]
