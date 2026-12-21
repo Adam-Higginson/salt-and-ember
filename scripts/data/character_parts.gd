@@ -45,6 +45,8 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var idle_pitch: float = 0.0
 ## Correct the imported upper-body bind on these two specific outfits.
 @export var clothing_fit: ClothingFit = ClothingFit.ORIGINAL
+## Optional relief for a painted face, in Nell's rest coordinates.
+@export_file("*.res") var face_relief: String = ""
 ## Painted faces only. Eye centres in rest mesh millimetres, from left to right
 ## as seen from the front. Leave the shape zero for rigged eyes.
 @export var eye_centres: Vector4

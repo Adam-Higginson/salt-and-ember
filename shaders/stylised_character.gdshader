@@ -383,6 +383,19 @@ vec3 painted_eyes(vec3 paint, vec2 point, vec3 facing, out vec3 gleam, out vec4 
 }
 
 
+// Rest-space slopes in RG, painted line strength in B. The mesh uses A for depth.
+uniform sampler2D face_relief : filter_linear_mipmap, repeat_disable;
+uniform bool has_face_relief = false;
+varying vec3 skin_normal;
+varying vec2 skin_finish;
+
+
+float skin_oval(vec2 uv, vec2 centre, vec2 radius) {
+	vec2 q = (uv - centre) / radius;
+	return exp(-dot(q, q));
+}
+
+
 void fragment() {
 	if (covered > 0.5 || (!FRONT_FACING && cloth < 0.5)) {
 		discard;
@@ -538,6 +551,43 @@ void fragment() {
 		paint = painted_eyes(paint, UV2 * 1000.0, true_normal, gleam, cornea);
 		EMISSION = gleam;
 	}
+	skin_finish = vec2(0.0);
+	skin_normal = true_normal;
+	if (has_face_relief) {
+		// Match CharacterModel._sculpt_face. Follow the moving surface even
+		// across texture seams and when the cheeks lift in a smile.
+		vec2 mm = UV2 * 1000.0 - vec2(0.0, 1395.0);
+		vec2 coord = mm / 192.0 + 0.5;
+		vec3 slope = texture(face_relief, coord).rgb;
+		vec2 sx = dFdx(coord), sy = dFdy(coord);
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+		float orientation = sign(sx.x * sy.y - sx.y * sy.x);
+		vec3 tx = normalize((px * sy.y - py * sx.y) * orientation + vec3(1e-9));
+		vec3 ty = normalize((py * sx.x - px * sy.x) * orientation + vec3(1e-9));
+		skin_normal = normalize(normalize(true_normal) + tx * slope.x + ty * slope.y);
+
+		vec2 at = vec2(abs(mm.x - 1.0), mm.y);
+		float area = smoothstep(-110.0, -92.0, at.y) * (1.0 - smoothstep(58.0, 83.0, at.y))
+				* (1.0 - smoothstep(79.0, 96.0, at.x));
+		float cheek = skin_oval(at, vec2(45.0, -24.0), vec2(22.0, 18.0));
+		float nose = skin_oval(at, vec2(0.0, -22.0), vec2(19.0, 14.0));
+		float eyes = skin_oval(at, vec2(33.0, 0.0), vec2(19.0, 8.0));
+		float lips = skin_oval(at, vec2(0.0, -49.0), vec2(29.0, 7.0));
+		float hue = smoothstep(0.035, 0.15, paint.r - paint.b)
+				* smoothstep(0.10, 0.22, paint.g / max(0.001, paint.r));
+		float skin = area * hue * (1.0 - smoothstep(0.32, 0.68, eyes)) * (1.0 - cornea.w)
+				* (1.0 - smoothstep(0.45, 0.92, lips));
+		skin_finish = vec2(skin, 0.022 + 0.047 * cheek + 0.071 * nose);
+
+		// Soften similar colours and lift the ink where light describes the fold.
+		vec3 broad = textureLod(albedo_texture, UV, 2.3).rgb * albedo_color.rgb;
+		float balance = 1.0 - smoothstep(0.04, 0.35, length(broad - paint));
+		vec3 softer = mix(paint, broad, 0.23 * balance);
+		softer *= vec3(1.02, 1.045, 1.06) + vec3(-0.04, 0.02, 0.015) * cheek;
+		paint = mix(paint, softer, skin);
+		paint += max(vec3(0.32, 0.097, 0.036) - paint, vec3(0.0))
+				* clamp(slope.b * 1.8, 0.0, 0.63) * skin;
+	}
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
 	METALLIC = 0.0;
@@ -592,20 +642,30 @@ void light() {
 	}
 	light *= reach;
 	float form = 1.0 - lit_falloff * (1.0 - clamp(facing, 0.0, 1.0));
-	DIFFUSE_LIGHT += light * mix(shadow_color.rgb, vec3(form), lit);
+	vec3 response = mix(shadow_color.rgb, vec3(form), lit);
+	vec3 half_way = normalize(VIEW + LIGHT);
+	if (skin_finish.x > 0.0) {
+		float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.05, 0.95, ATTENUATION) : 1.0;
+		float wrap = clamp((dot(skin_normal, LIGHT) + 0.26) / 1.26, 0.0, 1.0);
+		vec3 soft = mix(shadow_color.rgb * 0.75, vec3(1.16), wrap * shadow);
+		response = mix(response, soft, skin_finish.x * 0.86);
+		float sheen = pow(max(0.0, dot(skin_normal, half_way)), 17.0);
+		SPECULAR_LIGHT += light * shadow * sheen * skin_finish.x * skin_finish.y
+				* vec3(1.0, 0.81, 0.66);
+	}
+	DIFFUSE_LIGHT += light * response;
 
 	// A small hard highlight, only where lit. Faded where the shading is
 	// rounded: on a column a highlight runs its whole height, a light streak
 	// down the body, and placed by the real facing instead it speckles every
 	// lump of a Meshy body like plastic (#682).
-	vec3 half_way = normalize(VIEW + LIGHT);
 	if (cornea.w > 0.0) {
 		float reflection = pow(max(0.0, dot(cornea.xyz, half_way)), 145.0);
 		SPECULAR_LIGHT += light * lit * reflection * cornea.w * 0.17;
 	}
 	float shine = smoothstep(1.0 - specular_size - specular_softness,
 			1.0 - specular_size + specular_softness, dot(shading, half_way));
-	shine *= 1.0 - round_form;
+	shine *= (1.0 - round_form) * (1.0 - skin_finish.x);
 	SPECULAR_LIGHT += light * shine * specular_strength * surface_gloss * lit;
 
 	// The rim: the edge seen side-on, on the side the light reaches.

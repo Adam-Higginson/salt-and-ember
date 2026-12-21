@@ -1682,6 +1682,23 @@ static func _relax_smile(points: PackedVector3Array, shapes: Array, height: floa
 			shape[Mesh.ARRAY_VERTEX][index] += shift
 
 
+# The map spans 192 mm around Nell's eye line. Alpha holds depth in mm.
+# Only absolute targets need moving with the base. Relative targets are deltas.
+static func _sculpt_face(points: PackedVector3Array, plane: PackedVector2Array,
+		shapes: Array, relief: Image) -> void:
+	var size: Vector2 = Vector2(relief.get_size())
+	var bounds: Rect2 = Rect2(Vector2.ZERO, size)
+	for index: int in plane.size():
+		var uv: Vector2 = (plane[index] * 1000.0 - Vector2(0, 1395)) / 192.0 + Vector2(0.5, 0.5)
+		var pixel: Vector2 = uv * size
+		if not bounds.has_point(pixel):
+			continue
+		var depth: float = relief.get_pixelv(Vector2i(pixel)).a * 0.001
+		points[index].z += depth
+		for shape: Array in shapes:
+			shape[Mesh.ARRAY_VERTEX][index].z += depth
+
+
 # Store rest coordinates on the painted skin. They follow the lids and lips
 # through every expression. Keep the back of the head outside the paint.
 func _prepare_face(node: MeshInstance3D) -> ShaderMaterial:
@@ -1695,16 +1712,22 @@ func _prepare_face(node: MeshInstance3D) -> ShaderMaterial:
 	var arrays: Array = skin.surface_get_arrays(0)
 	var shapes: Array = skin.surface_get_blend_shape_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var plane: PackedVector2Array = []
 	if _whole_parts.fern_mouth or eyes:
-		var plane: PackedVector2Array = []
 		for point: Vector3 in points:
 			var local: Vector2 = Vector2(point.x, point.y)
 			plane.append(local if point.z > 0.0 else Vector2(0.0, -1.0))
 		arrays[Mesh.ARRAY_TEX_UV2] = plane
+	var absolute: bool = skin.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	if not _whole_parts.fern_mouth and _whole_parts.soften_smile_at > 0.0:
-		var absolute: bool = skin.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
 		_relax_smile(points, shapes if absolute else [], _whole_parts.soften_smile_at)
-		arrays[Mesh.ARRAY_VERTEX] = points
+	var relief: Image
+	var path: String = _whole_parts.face_relief
+	if eyes and not path.is_empty() and ResourceLoader.exists(path):
+		relief = load(path) as Image
+		if relief != null:
+			_sculpt_face(points, plane, shapes if absolute else [], relief)
+	arrays[Mesh.ARRAY_VERTEX] = points
 	var marked: ArrayMesh = ArrayMesh.new()
 	for index: int in skin.get_blend_shape_count():
 		marked.add_blend_shape(skin.get_blend_shape_name(index))
@@ -1726,6 +1749,9 @@ func _prepare_face(node: MeshInstance3D) -> ShaderMaterial:
 		personal.set_shader_parameter(&"eye_centres", _whole_parts.eye_centres)
 		personal.set_shader_parameter(&"eye_shape", _whole_parts.eye_shape)
 		personal.set_shader_parameter(&"iris_colour", _whole_parts.iris_colour)
+	if relief != null:
+		personal.set_shader_parameter(&"face_relief", ImageTexture.create_from_image(relief))
+		personal.set_shader_parameter(&"has_face_relief", true)
 	node.set_surface_override_material(0, personal)
 	return personal
 
