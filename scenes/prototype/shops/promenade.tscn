@@ -6,6 +6,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="Flowers"]
 [ext_resource type="Script" path="res://scripts/terrain/quay_paving.gd" id="Setts"]
+[ext_resource type="Script" path="res://scripts/maps/map_ground.gd" id="735_ground"]
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="735_mark"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/fish_front.tscn" id="Fish"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="Bread"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="Lamp"]
@@ -95,6 +97,10 @@ depth = 3.5
 polygon = PackedVector2Array(34.4, -13.55, 31, -8.6, 27, -6.6, 23, -6, 19, -6.6, 15, -8.8, 13.6, -10.6, 13.6, -14.6, 18, -15.6, 24, -17, 31.5, -17.5, 34.9, -16.6)
 material = SubResource("Floor")
 
+[node name="MapGround" type="Node3D" parent="Quay"]
+editor_description = "The quay stands over the sea, so the local map draws it as paved land from this outline, with a wall on the seaward edges."
+script = ExtResource("735_ground")
+
 [node name="Walkway" parent="." type="StaticBody3D" groups=["walkable"]]
 position = Vector3(0, 0, 0)
 
@@ -177,6 +183,12 @@ shape = SubResource("Counter")
 position = Vector3(0, 0.8, 1.15)
 shop = ExtResource("Stock")
 prompt = "Buy fish"
+
+[node name="MapLandmark" type="Marker3D" parent="Fishmonger"]
+editor_description = "Tom's model hides the stand-in cottage, and its marker with it, so the map's Fish House is marked here."
+position = Vector3(0, 0, -4.04)
+script = ExtResource("735_mark")
+display_name = "Fish House"
 
 [node name="FishHouse" parent="." instance=ExtResource("House")]
 position = Vector3(27.75, 1.65, 16.15)
@@ -336,3 +348,8 @@ material_override = ExtResource("Wood")
 position = Vector3(25, 0, 15)
 script = ExtResource("Sea")
 radius = 11.8
+
+[node name="MapLandmark" parent="FishHouse"]
+discovery = 2
+
+[editable path="FishHouse"]

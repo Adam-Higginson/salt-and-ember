@@ -43,7 +43,7 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 		survey = HomeSurvey.new(GroundSnap.terrain_in(root.get_tree()))
 	lines = survey.lines.sheet(root)
 	places = landmarks(root, exploration)
-	relief = survey.relief()
+	relief = survey.relief(root)
 	_landscape(root)
 
 
@@ -91,9 +91,10 @@ static func _elevation(image: Image, cell: Vector2i) -> float:
 
 func _landscape(root: Node) -> void:
 	var tree: SceneTree = root.get_tree()
+	var grounds: Array[MapGround] = MapGround.under(root)
 	for node: Node in tree.get_nodes_in_group(IslandPiece.MAP_GROUP):
 		var piece: IslandPiece = node as IslandPiece
-		if piece == null or not _known(root, piece):
+		if piece == null or not _known(root, piece) or _buried(piece, grounds):
 			continue
 		var at: Vector2 = HomeExploration.point(piece.global_position)
 		match piece.stand_in:
@@ -111,6 +112,16 @@ func _landscape(root: Node) -> void:
 		place.extent = 21.0
 		place.angle = -field.global_rotation.y
 		places.push_front(place)
+
+
+## A rock or tree under a built floor can't be seen from it.
+static func _buried(piece: Node3D, grounds: Array[MapGround]) -> bool:
+	var at: Vector2 = Vector2(piece.global_position.x, piece.global_position.z)
+	for ground: MapGround in grounds:
+		if piece.global_position.y < ground.height() \
+				and Geometry2D.is_point_in_polygon(at, ground.outline()):
+			return true
+	return false
 
 
 func _known(root: Node, node: Node3D) -> bool:
