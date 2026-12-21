@@ -11,8 +11,14 @@ var _fade: ScreenFade
 var _sleeping: bool = false
 var _who: Player3D
 var _hud_visible: bool
+var _upstairs: bool = false
+var _outside: Transform3D
+var _grounded: bool
 
 @onready var _cottage: Node3D = get_parent() as Node3D
+@onready var _twin: Crewmate = $"../../Islanders/Twin"
+@onready var _walker: GroundWalker = $"../../Islanders/Twin/Walker"
+@onready var _desk: Node3D = $"../Upstairs/Twins/WritingDesk"
 @onready var _walk: HomeWalk = get_node(^"../../Walk") as HomeWalk
 
 
@@ -42,8 +48,10 @@ func _ready() -> void:
 	_refresh()
 
 
-func _changed(flag: StringName, _value: int) -> void:
-	if flag in [&"home_bedtime", &"home_twins_asleep"]:
+func _changed(flag: StringName, value: int) -> void:
+	if flag == &"home_twins_asleep" and value == 0:
+		_restore()
+	elif flag in [&"home_bedtime", &"home_twins_asleep"]:
 		_refresh()
 
 
@@ -51,6 +59,21 @@ func _refresh() -> void:
 	var ready_for_bed: bool = _cottage.is_visible_in_tree() and not _sleeping \
 			and Game.dialogue.is_set(&"home_bedtime") \
 			and not Game.dialogue.is_set(&"home_twins_asleep")
+	if _upstairs and (not _cottage.is_visible_in_tree() or not Game.dialogue.is_set(&"home_bedtime")):
+		_upstairs = false
+		_walker.follow_ground = _grounded
+		_twin.global_transform = _outside
+		_twin.reset_physics_interpolation()
+	if ready_for_bed and not _upstairs:
+		# The cottage door fades through black. Clem got upstairs first.
+		_upstairs = true
+		_outside = _twin.global_transform
+		_grounded = _walker.follow_ground
+		_walker.stop()
+		_walker.follow_ground = false
+		_twin.global_position = _desk.to_global(Vector3(-1.42, 0, 1.58))
+		_twin.face_towards(_beds[0].global_position)
+		_twin.reset_physics_interpolation()
 	for reach: Interactable3D in _beds:
 		reach.enabled = ready_for_bed
 

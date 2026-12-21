@@ -175,12 +175,16 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	await physics_ticks(_runner, 6)
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
 	assert_object(detector.focused).is_same(bedside)
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	assert_float(twin.global_position.distance_to(other.global_position)).is_less(3.0)
 	var awake: Dictionary = Game.dialogue.to_dict()
 	detector.try_interact()
 	await physics_ticks(_runner, 110)
 	assert_bool(Game.dialogue.is_set(&"home_twins_asleep")).is_true()
 	assert_bool(Game.quests.is_done(&"home_bedtime")).is_true()
 	assert_bool(bedside.enabled or other.enabled or player.controls_enabled).is_false()
+	Game.dialogue.clear(&"home_twins_asleep")
+	assert_bool(player.controls_enabled).is_true()
 	Game.dialogue.restore(awake)
 	assert_bool(player.controls_enabled and bedside.enabled).is_true()
 
