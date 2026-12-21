@@ -8,7 +8,7 @@ const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
-const ROUTE: Array[StringName] = [&"home_voyage", &"home_wood", &"home_sail", &"home_company",
+const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_wood", &"home_sail", &"home_company",
 	&"home_errand", &"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 const WHERE: Dictionary[StringName, String] = {
@@ -242,6 +242,11 @@ func _process(delta: float) -> void:
 			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
 				if not Game.dialogue.is_set(&"home_briar_cleared"):
 					words = "Follow Clem towards the shrine."
+			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
+				if Game.dialogue.is_set(&"home_supper_thyme"):
+					words = "Buy a herring at Tom's counter on the promenade."
+				elif Game.dialogue.is_set(&"shop.fishmonger.herring"):
+					words = "Pick a sprig of thyme in Bea's garden."
 			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
 				if Game.dialogue.is_set(&"home_clean_kitchen"):
 					words = "Scrub the muddy boards by the front door."
@@ -270,6 +275,8 @@ func _process(delta: float) -> void:
 ## that can't ring until they've visited the chain.
 static func next_quest(book: QuestBook) -> Quest:
 	for id: StringName in ROUTE:
+		if id == &"home_errand" and book.is_started(&"home_family"):
+			continue
 		var stage: QuestStage = book.current_stage(id)
 		if stage == null:
 			continue
@@ -301,7 +308,7 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 		# The supper quest starts in the film to initialise the island.
 		# Don't reveal it before Nell sends us home or the twin asks.
 		if quest.id == &"home_errand" and not book.is_stage_done(quest.id, &"asked") \
-				and (book.is_active(&"home_voyage") or book.is_active(&"home_sail") \
+				and (book.is_started(&"home_family") or book.is_active(&"home_voyage") or book.is_active(&"home_sail") \
 						or book.is_active(&"home_company")):
 			continue
 		var stage: QuestStage = book.current_stage(quest.id)

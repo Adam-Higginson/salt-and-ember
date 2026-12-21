@@ -10,6 +10,22 @@ extends GameTestSuite
 const NEAR: Vector3 = Vector3(0.01, 0.01, 0.01)
 
 
+func test_coat_clearance_follows_the_turning_chest_without_stretching_the_arm() -> void:
+	var rig: Skeleton3D = _new_skeleton()
+	var reach: ArmReach = ArmReach.new()
+	reach.sleeve_clearance = 30.0
+	reach.chest_bone = &"spine_03"
+	rig.add_child(reach)
+	for angle: float in [0.0, 1.5, -2.8]:
+		var turn: Basis = Basis(Vector3.UP, angle)
+		rig.reset_bone_poses()
+		rig.set_bone_pose_rotation(0, turn.get_rotation_quaternion())
+		reach._process_modification()
+		var arm: Vector3 = _joint(rig, "lowerarm_l") - _joint(rig, "upperarm_l")
+		assert_float(arm.length()).is_equal_approx(0.3, 0.001)
+		assert_float(arm.dot(-turn.x)).is_equal_approx(0.15, 0.001)
+
+
 func test_the_arm_swings_to_point_at_the_target() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	var target: Vector3 = Vector3(-2.0, 1.5, 0.0)

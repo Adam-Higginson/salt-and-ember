@@ -63,13 +63,26 @@ flag home_clean_rear_left Washed the rear left window upstairs.
 flag home_clean_rear_right Washed the rear right window upstairs.
 flag home_page_cleaning First position of the cleaning bag and cottage tasks.
 flag home_unread_cleaning The twins' cleaning notes have changed.
+flag home_family_supper Nell asked us to finish the family stew.
+flag home_supper_thyme Picked thyme for Nell.
+flag home_supper_cut Filleted the herring.
+flag home_fillet_taken Picked up the fillet from the kitchen table.
+flag home_supper_fish_in The fish is in the stock.
+flag home_supper_thyme_in Added thyme to the stock.
+flag home_fillet_stars Quality of the herring from the family table.
+flag home_supper_missed The stew has passed its golden moment.
+flag home_stew_stars Served quality of Gran's stew.
+flag home_supper_ready The stew has simmered.
+flag home_supper_served The three of us sat down to supper.
+flag home_journal_shared You and Clem shared the voyage journal.
 flag home_page_passage First position of the twins' savings spread.
 flag home_page_sails First position of the lookout spread.
 flag home_page_starback First position of the spotted Starback.
 flag home_unread_passage The savings spread has not been seen.
 flag home_unread_sails New ink at the lookout.
 flag home_unread_starback The whale sketch has not been seen.
-flag home_journal_shared You and Clem have made plans to draw the ships.
+flag home_page_family First position of the supper recipe.
+flag home_unread_family Nell has asked us to finish Gran's stew.
 flag home_journal The twins' voyage journal is in your keeping.
 flag home_journal_asked Nell and Clem asked for the twins' book.
 flag home_cottage_visit You have stepped inside Nell's cottage.

@@ -4,6 +4,7 @@ extends GameTestSuite
 ## and Nell there; using the inside of the door brings you back onto her
 ## step. Walked for real, with the island's own collision and story triggers.
 
+const Family = preload("res://scripts/intro/family_supper.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How close counts as standing on a mark, in metres.
 const NEAR: float = 0.6
@@ -168,7 +169,7 @@ func test_the_map_puts_you_at_nells_cottage_while_you_are_inside() -> void:
 			.is_equal_approx(Transform3D.IDENTITY)).is_true()
 
 
-func test_exploring_first_and_skipping_the_reveal_leads_to_the_ridge() -> void:
+func test_exploring_first_and_skipping_the_reveal_leads_to_supper() -> void:
 	await _visit(true)
 
 
@@ -284,21 +285,52 @@ func _visit(early: bool) -> void:
 	assert_bool(nell.start_talking(player)).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
+	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_false()
+	if early:
+		while not player.toolbar.is_full():
+			player.toolbar.add(ItemInstance.new(Family.THYME))
 	Game.dialogue.set_flag(second)
 	assert_bool(nell.start_talking(player)).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
+	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_true()
+	if early:
+		assert_bool(player.toolbar.is_full()).is_true()
+		for index: int in Toolbar.SLOT_COUNT:
+			var item: ItemInstance = player.toolbar.get_item(index)
+			if item != null and item.item == Family.THYME:
+				player.toolbar.take_item(index)
+		await physics_ticks(_runner, 2)
+	assert_bool(player.toolbar.has_tool(Family.KNIFE.id)).is_true()
+	player.give_owned_tools()
+	player.give_owned_tools()
+	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
+	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
+	assert_bool(Game.quests.is_active(&"home_family")).is_true()
 	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
-	var outside: Vector3 = nell.global_position
+	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
+	shop.player = player
+	var sprig: Gatherable3D = _world.get_node("Errand/Herbs/Thyme") as Gatherable3D
+	assert_bool(sprig.is_pickable()).is_true()
+	if early:
+		assert_bool(sprig.pick(player)).is_true()
+		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
+	assert_int(shop.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	shop.close()
+	if not early:
+		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
+		assert_bool(sprig.pick(player)).is_true()
+	assert_bool(sprig.is_pickable()).is_false()
+	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
+
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
 	assert_bool(chest.is_opened()).is_true()
-	assert_float(nell.global_position.distance_to(outside)).is_less(NEAR)
+	assert_bool(nell.is_visible_in_tree()).is_true()
 	var reward: TreasureChest = _world.get_node(^"NellsCottage/Dressing/Entrance/SeaChest") as TreasureChest
 	assert_bool(reward.open_for(player)).is_false()
 	for flag: StringName in [&"home_clean_front_left", &"home_clean_front_right", &"home_clean_stair",
@@ -310,7 +342,67 @@ func _visit(early: bool) -> void:
 	await _finish(talk)
 	assert_int(Game.pockets.coins).is_equal(coins + 20)
 	assert_bool(reward.open_for(player)).is_false()
+	await _finish_stew(player, early)
 	Game.pockets.restore(saved)
+
+
+func _finish_stew(player: Player3D, full: bool) -> void:
+	var family: Family = _world.get_node("NellsCottage/FamilySupper") as Family
+	var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
+	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
+	player.face_towards(family.table.global_position)
+	await physics_ticks(_runner, 5)
+	assert_object(detector.focused).is_same(family.table)
+	detector.try_interact()
+	var board: Counter3D = family.board
+	assert_bool(board.is_chopping()).is_true()
+	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
+	board.stop_chopping()
+	await physics_ticks(_runner, 3)
+	assert_bool(player.toolbar.has_tool(Family.KNIFE.id)).is_true()
+	detector.try_interact()
+	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_supper_cut")).is_false()
+	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
+	await physics_ticks(_runner, 55)
+	assert_bool(player.controls_enabled).is_true()
+	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fish")
+	var fillet: ItemInstance = board.slot.get_item().contents.get_contents()[0]
+	assert_object(detector.focused).is_same(family.table)
+	if full:
+		while not player.toolbar.is_full():
+			player.toolbar.add(ItemInstance.new(Family.HERRING))
+		detector.try_interact()
+		assert_bool(board.slot.get_item().contents.get_contents().has(fillet)).is_true()
+	else:
+		detector.try_interact()
+		assert_object(player.toolbar.top()).is_same(fillet)
+		assert_bool(family.table.enabled).is_false()
+		assert_bool(board.slot.get_item().contents.get_contents().is_empty()).is_true()
+		player.toolbar.select_next()
+	place_player_3d(_runner, family.to_global(Vector3(2.04, 0.01, 1.98)))
+	player.face_towards(family.range_area.global_position)
+	await physics_ticks(_runner, 5)
+	assert_object(detector.focused).is_same(family.range_area)
+	detector.try_interact()
+	await physics_ticks(_runner, 65)
+	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("thyme")
+	assert_bool(player.toolbar.get_items().has(fillet)).is_false()
+	assert_bool(family.pot.get_contents().has(fillet)).is_true()
+	detector.try_interact()
+	await physics_ticks(_runner, 65)
+	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("simmer")
+	family.pot.tick(5.0)
+	await physics_ticks(_runner, 4)
+	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("serve")
+	detector.try_interact()
+	await physics_ticks(_runner, 155)
+	assert_int(Game.dialogue.value(&"home_stew_stars")).is_equal(3)
+	assert_bool(Game.quests.is_done(&"home_family")).is_true()
+	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
+	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
+	assert_bool(player.controls_enabled).is_false()
+	assert_object(player.camera_rig.held_shot()).is_not_null()
 
 
 func _check_listeners(player: Player3D, nell: Crewmate, twin: Crewmate, talk: Conversation) -> void:

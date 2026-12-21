@@ -74,6 +74,9 @@ const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 ## hand instead of a flat board. A finger an animation does move is left as
 ## it has it.
 @export_range(0.0, 1.0) var relaxed_grip: float = 0.0
+## Optional coat fit, measured in the chest frame.
+var sleeve_clearance: float = 0.0
+var chest_bone: StringName
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
 var _fingers: Dictionary[int, Quaternion] = {}
@@ -102,6 +105,8 @@ func _process_modification() -> void:
 			var hand_index: int = skeleton.find_bone(hand_bone)
 			if hand_index >= 0:
 				skeleton.set_bone_pose_scale(hand_index, Vector3.ONE.lerp(fist, amount))
+	if sleeve_clearance > 0.0:
+		_clear_sleeve(skeleton)
 	if grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
 				finger_names)
@@ -112,6 +117,31 @@ func _process_modification() -> void:
 	elif relaxed_grip > 0.0:
 		close_hand(skeleton, side, relaxed_grip * finger_curl, relaxed_grip * thumb_curl,
 				curl_axis, thumb_axis, finger_names, true)
+
+
+# Work in the moving chest frame. Let a forward reach pass in front of
+# the coat, but open an elbow hanging down beside it. Keep bone lengths.
+func _clear_sleeve(rig: Skeleton3D) -> void:
+	var chest: int = rig.find_bone(chest_bone)
+	var upper: int = rig.find_bone(upper_bone)
+	var lower: int = rig.find_bone(lower_bone)
+	if mini(chest, mini(upper, lower)) < 0:
+		return
+	var frame: Basis = rig.get_bone_global_pose(chest).basis.orthonormalized() \
+			* rig.get_bone_global_rest(chest).basis.orthonormalized().inverse()
+	var lateral: float = rig.get_bone_global_rest(upper).origin.x - rig.get_bone_global_rest(chest).origin.x
+	var outside: Vector3 = frame.x * signf(lateral)
+	var shoulder: Vector3 = rig.get_bone_global_pose(upper).origin
+	var arm: Vector3 = rig.get_bone_global_pose(lower).origin - shoulder
+	var down: float = -arm.dot(frame.y)
+	if down <= 0.0:
+		return
+	var missing: float = down * tan(deg_to_rad(sleeve_clearance)) - arm.dot(outside)
+	if missing <= 0.0:
+		return
+	aim(rig, upper_bone, lower_bone, shoulder + arm + outside * missing, 1.0)
+	if amount > 0.0:
+		aim(rig, lower_bone, hand_bone, rig.to_local(target), amount)
 
 
 ## Blend once per gameplay frame. Skeleton modifiers can run several times per frame.
