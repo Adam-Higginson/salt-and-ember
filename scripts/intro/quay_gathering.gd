@@ -14,15 +14,15 @@ const SPOTS: Dictionary[StringName, Vector2] = {
 	&"Sol": Vector2(24.15, 8.62), &"Tess": Vector2(24.52, 9.53),
 	&"Gardener": Vector2(26.29, 10.01), &"BellRinger": Vector2(26.13, 8.78),
 }
-const LISTENERS: Array[StringName] = [&"Kit", &"Fisherman", &"Tess", &"Nell", &"Dot", &"Otis"]
+const CHATTER: String = "res://assets/third_party/audio/voice/quay_chatter.ogg"
+const NELL: Vector3 = Vector3(26.25, 1.62, 9.18)
 var _places: Dictionary[Crewmate, Transform3D] = {}
 var _rounds: Dictionary[Crewmate, PackedVector3Array] = {}
 var _following: Dictionary[GroundWalker, bool] = {}
 var _quiet: Array[Node] = []
 var _voices: AudioStreamPlayer3D
-var _clock: float = 0.0
-var _cue: int = 0
-var _next: float = 0.0
+var _later: bool = false
+var _dim: float = 0.0
 
 @onready var _neighbours: Node = $"../../Neighbours"
 
@@ -31,6 +31,10 @@ func _ready() -> void:
 	set_physics_process(false)
 	_voices = AudioStreamPlayer3D.new()
 	_voices.stream = preload("res://assets/audio/intro/quay_murmur.wav")
+	if ResourceLoader.exists(CHATTER):
+		var bed: AudioStreamOggVorbis = load(CHATTER) as AudioStreamOggVorbis
+		bed.loop = true
+		_voices.stream = bed
 	_voices.bus = Ambience.BUS
 	_voices.volume_db = -19.0
 	_voices.unit_size = 5.0
@@ -39,16 +43,24 @@ func _ready() -> void:
 	_voices.global_position = Vector3(24, 2.8, 9)
 
 
-func gather() -> void:
-	if not _places.is_empty():
+func gather(later: bool) -> void:
+	if not _places.is_empty() and _later == later:
 		return
+	if not _places.is_empty():
+		dismiss()
+	_later = later
+	_dim = 0.0
 	Chatter.hush_all(get_tree())
 	for chatter: Node in get_tree().get_nodes_in_group(Chatter.GROUP):
 		if chatter.is_processing():
 			chatter.set_process(false)
 			_quiet.append(chatter)
+	_voices.volume_db = -42.0 if later else -13.0
 	_voices.play()
 	for id: StringName in SPOTS:
+		# After the time cut only a few neighbours linger by the boat.
+		if later and id not in [&"Nell", &"Vale", &"Orrin", &"Dot", &"Otis"]:
+			continue
 		var who: Crewmate = _person(id)
 		var walker: GroundWalker = who.get_node(^"Walker") as GroundWalker
 		_places[who] = who.global_transform
@@ -62,12 +74,12 @@ func gather() -> void:
 		var spot: Vector2 = SPOTS[id]
 		who.global_position = Vector3(spot.x, 1.62, spot.y)
 		var target: Vector3 = START if id in [&"Vale", &"Orrin"] else FRONT
+		if later and id == &"Nell":
+			who.global_position = NELL
+			target = TWIN
 		who.look_at(target)
 		who.rest()
 		who.reset_physics_interpolation()
-	_clock = 0.0
-	_next = 0.6
-	_cue = 0
 	set_physics_process(true)
 
 
@@ -108,23 +120,15 @@ func _physics_process(delta: float) -> void:
 	var speaking: bool = talk != null and talk.is_active()
 	var listening: bool = speaking and talk.talking == &"vale" and talk.section() in [
 			&"answer", &"ledger", &"paper", &"crossing", &"islands", &"ours", &"brightest", &"call"]
-	var level: float = -29.0 if speaking else -19.0
-	_voices.volume_db = move_toward(_voices.volume_db, -55.0 if listening else level, delta * 14.0)
+	var level: float = -23.0 if speaking else -13.0
 	if listening:
-		return
-	if speaking and talk.talking != &"vale":
-		return
-	_clock += delta
-	if _clock < _next:
-		return
-	# One neighbour turns at a time. The rest keep watching the officer.
-	var index: int = _cue % LISTENERS.size()
-	var who: Crewmate = _person(LISTENERS[index])
-	_person(LISTENERS[posmod(index - 1, LISTENERS.size())]).face_towards(FRONT)
-	who.face_towards(_person(LISTENERS[index ^ 1]).global_position)
-	if not speaking:
-		var animator: CrewAnimator = who.get_node(^"Animator") as CrewAnimator
-		if not animator.talk_animations.is_empty():
-			animator.play_once(animator.talk_animations[0])
-	_cue += 1
-	_next = _clock + (1.55 if speaking else 2.7)
+		level = -55.0
+	elif _later:
+		level = -38.0
+	elif speaking and talk.section() == &"crossing_on":
+		level = -14.0
+	_voices.volume_db = move_toward(_voices.volume_db, level - _dim, delta * 36.0)
+
+
+func fade_chatter(amount: float) -> void:
+	_dim = amount

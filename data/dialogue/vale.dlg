@@ -94,8 +94,26 @@ vale: If we're going, it has to be this year.
 vale: I need a cook, another pilot and six hands.
 vale: Who's coming?
 ? find_twins_flag and not home_stew
--> END
+-> crossing_on
 -> muster
+
+~ crossing_on
+vale: Now, for those of you who've never made the crossing before…
+@wait 4.0
+-> END
+
+~ later
+twin: Can you imagine?
+- What? -> mainland
+
+~ mainland
+twin: The mainland. Actually standing on it.
+twin: We could be the first ones there in a hundred and seventeen years!
+nell: You'll be the last ones in bed at this rate.
+nell: Go on. Home, both of you. It's getting late.
+twin: But Nell—
+nell: Bed.
+-> END
 
 ~ muster
 ? home_crossing_reply == 1

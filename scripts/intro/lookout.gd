@@ -81,6 +81,8 @@ func _meet_at_lookout() -> void:
 		_twin.global_position = Quay.TWIN
 		_twin.face_towards(Quay.FRONT)
 		_twin.reset_physics_interpolation()
+		if _ambush != null and not Game.dialogue.is_set(&"home_quay_heard"):
+			_ambush.resume_address()
 		return
 	if Game.dialogue.is_set(&"home_wood_trip") and _gate != null:
 		_player = _walk.player

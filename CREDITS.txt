@@ -95,3 +95,7 @@ Stumpback was generated with Tripo Studio and rigged for Salt and Ember.
 The model and source are in the private art library. Woodland ambush sounds
 (assets/audio/briar/) are original synthesised foley for Salt and Ember.
 The promenade crowd (assets/audio/intro/quay_murmur.wav) was synthesised for Salt and Ember.
+
+Vale's call (George, eleven_v4) and the overlapping promenade crowd (four
+eleven_text_to_sound_v2 recordings) were generated with ElevenLabs. Both
+are kept in the private audio/voice library under the ElevenLabs terms.

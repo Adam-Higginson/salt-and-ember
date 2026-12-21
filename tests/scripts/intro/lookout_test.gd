@@ -27,11 +27,15 @@ func test_shared_journal_leads_through_the_wood_before_nells_letter() -> void:
 	await _play_lookout(true)
 
 
-func _play_lookout(shared: bool) -> void:
-	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
-	auto_free(world)
-	var villagers: Node = world.get_node(^"Islanders")
-	var lookout: Node = villagers.get_node(^"Lookout")
+func test_skipping_during_the_time_cut_cannot_restart_dialogue() -> void:
+	await _play_address(true)
+
+
+func test_bedtime_waits_for_the_family_conversation() -> void:
+	await _play_address(false)
+
+
+func _start_island(world: HomeWaters, body: PlayerLook.Body) -> GdUnitSceneRunner:
 	OpeningFlow.default_beats()[0].prepare.call(world)
 	world.walk.view_talk = HomeWalk.VIEW_TALK
 	world.walk.hand_over_seconds = 0.1
@@ -42,10 +46,83 @@ func _play_lookout(shared: bool) -> void:
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	hold_islanders_still(world)
 	world.title.press()
-	world.title.choice.choose(PlayerLook.Body.GIRL)
+	world.title.choice.choose(body)
 	await physics_ticks(runner, 45)
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
+	return runner
+
+
+func _play_address(skip: bool) -> void:
+	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
+	auto_free(world)
+	var runner: GdUnitSceneRunner = await _start_island(world, PlayerLook.Body.BOY)
+	Game.dialogue.set_flag(&"home_journal_shared")
+	Game.dialogue.set_flag(&"home_journal")
+	Game.quests.start(&"home_sail")
+	Game.pockets.restore({"wood_unlocked": true})
+	for flag: StringName in [&"find_hideout_spyglass", &"home_wood_trip", &"home_wood_entered",
+			&"home_stumpback_defeated", &"home_briar_cleared"]:
+		Game.dialogue.set_flag(flag)
+	var player: Player3D = world.walk.player
+	var hut: Node3D = world.get_node(^"ShrineWood/Hideout") as Node3D
+	place_player_3d(runner, hut.to_global(Vector3(1.0, 0.08, 2.28)))
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 55)
+	var cloth: Find = hut.get_node(^"Shelter/OurFlag") as Find
+	var pickup: Interactable3D = cloth.get_node(^"Reach") as Interactable3D
+	pickup.interact(player)
+	var talk: Conversation = world.walk.conversation
+	var ambush: Ambush = world.get_node(^"Islanders/Lookout/Ambush") as Ambush
+	var heard_family: bool = false
+	var skipped: bool = false
+	var restored: bool = false
+	for tick: int in 1700:
+		await physics_ticks(runner, 1)
+		if Game.dialogue.is_set(&"home_bedtime"):
+			break
+		if talk.is_active() and talk.section() == &"crossing_on":
+			if skip and not restored:
+				Game.dialogue.restore(Game.dialogue.to_dict())
+				await physics_ticks(runner, 5)
+				assert_bool(talk.is_active()).is_true()
+				restored = true
+			elif skip:
+				# Wait until Vale has stopped and the curtain still covers the quay.
+				for frame: int in 300:
+					if not talk.is_active():
+						break
+					await physics_ticks(runner, 1)
+				assert_bool(talk.is_active()).is_false()
+				assert_bool(player.controls_enabled).is_false()
+				var pause: PauseScreen = PauseScreen.find(world)
+				pause.open(PauseScreen.Page.SHIP)
+				assert_bool(pause.is_open()).is_true()
+				pause.close()
+				_press(ambush, &"skip_cutscene")
+				skipped = true
+				break
+			continue
+		if talk.is_active() and talk.shown_speaker() == &"nell" and talk.section() == &"mainland":
+			heard_family = true
+			assert_bool(player.controls_enabled).is_false()
+		if talk.is_waiting_for_player():
+			talk.press()
+	assert_bool(skipped if skip else heard_family).is_true()
+	if skip:
+		await physics_ticks(runner, 340)
+	assert_bool(talk.is_active()).is_false()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_answer")).is_true()
+	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
+
+
+func _play_lookout(shared: bool) -> void:
+	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
+	auto_free(world)
+	var villagers: Node = world.get_node(^"Islanders")
+	var lookout: Node = villagers.get_node(^"Lookout")
+	var runner: GdUnitSceneRunner = await _start_island(world, PlayerLook.Body.GIRL)
 	if shared:
 		Game.dialogue.set_flag(&"home_journal_shared")
 		Game.dialogue.set_flag(&"home_journal")
