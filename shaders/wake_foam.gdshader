@@ -17,6 +17,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabl
 
 #include "res://shaders/wave_surface.gdshaderinc"
 
+instance uniform float night_foam = 0.;
 uniform vec4 foam_color : source_color = vec4(0.78, 0.71, 0.74, 1.0);
 uniform vec4 warm_color : source_color = vec4(1.0, 0.7, 0.42, 1.0);
 // The direction towards the sun, as in the water's material.
@@ -67,5 +68,9 @@ void fragment() {
 	float life = pow(1.0 - age, 1.6);
 	ALPHA = smoothstep(0.05, 0.7, shape) * power * life * opacity;
 	vec3 colour = mix(foam_color.rgb, warm_color.rgb, v_sunward * v_sunward * 0.35);
+	if (night_foam > 0.) {
+		colour = mix(vec3(.059, .074, .14), vec3(.26, .24, .34), fine);
+		ALPHA *= mix(.46, .94, smoothstep(.24, .68, fine));
+	}
 	ALBEDO = colour * mix(0.55, 1.0, life);
 }

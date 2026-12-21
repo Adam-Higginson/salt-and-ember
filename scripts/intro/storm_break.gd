@@ -40,6 +40,11 @@ var _closing: bool = false
 func _ready() -> void:
 	super()
 	ending = null
+	# This material is local to the storm scene. Prepare the release before the shot.
+	var wave: ShaderMaterial = _wave.material_override as ShaderMaterial
+	wave.shader = preload("res://shaders/beacon_release.gdshader")
+	var cloud: ShaderMaterial = storm.bank.material as ShaderMaterial
+	wave.set_shader_parameter(&"mist", cloud.get_shader_parameter(&"billows"))
 	_thunder = _rolling_thunder()
 	_flashes = FogVisitors.new()
 	add_child(_flashes)
@@ -178,7 +183,7 @@ func _reveal(t: float) -> void:
 	sea.set_instance_shader_parameter(&"beacon_front", front if t < 1.0 else Vector4.ZERO)
 	_mist.set_shader_parameter(&"beacon_front", front if t < 1.0 else Vector4.ZERO)
 	# Keep lamps on the far shore veiled after the air around the boat clears.
-	storm.fog = 1.0 - 0.56 * smoothstep(2.0, 75.0, radius) - 0.44 * smoothstep(75.0, 235.0, radius)
+	storm.fog = 1.0 - .64 * smoothstep(2., 58., radius) - .36 * smoothstep(58., 235., radius)
 
 
 func _warning() -> void:
