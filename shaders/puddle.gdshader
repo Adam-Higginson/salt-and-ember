@@ -83,16 +83,20 @@ void fragment() {
 	vec2 slope = vec2(0.0);
 	float marks = 0.0;
 	float raining = clamp(rain, 0.0, 1.0);
-	if (raining > 0.0) {
-		slope = rain_ring_slope(ground, 1.0 / ring_size, 0.8) * ring_tilt * raining;
-		marks = rain_ring_line(ground, ring_size, raining) * ring_paint * raining;
+	// Further off a ring is too fine to see: the water only goes duller.
+	float far = smoothstep(8.0, 30.0, distance(world, CAMERA_POSITION_WORLD));
+	if (raining > 0.0 && far < 1.0) {
+		// Most rings where the water stands deepest.
+		float deep = mix(0.45, 1.0, smoothstep(level + 0.1, level + 0.8, gathers));
+		slope = rain_ring_slope(ground, 1.0 / ring_size, 0.8) * ring_tilt * raining * (1.0 - far * 0.8);
+		marks = rain_ring_line(ground, ring_size, raining * deep) * ring_paint * raining * (1.0 - far);
 	}
 	vec3 bent = normalize(vec3(-slope.x * 0.3, 1.0, -slope.y * 0.3));
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
 	// The ground right at the shore is the darkest and wettest of the damp.
 	float shore = smoothstep(level - 0.35, level, gathers) * (1.0 - water);
 	ALBEDO = mix(damp_colour.rgb * (1.0 - 0.5 * shore), water_colour.rgb, water);
-	ROUGHNESS = mix(mix(0.35, 0.2, shore), water_roughness, water);
+	ROUGHNESS = mix(mix(0.35, 0.2, shore), water_roughness + far * raining * 0.15, water);
 	// Little of the bright sky: at night the water mirrors the dark, and the
 	// lamps (below) are what shine in it.
 	SPECULAR = mix(0.3, 0.12, water);
