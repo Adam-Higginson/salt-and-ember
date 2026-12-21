@@ -424,6 +424,13 @@ func _apply_fog() -> void:
 		_environment.fog_density = thick
 	_environment.volumetric_fog_enabled = fog > 0.0
 	_glow_the_spirits(closing)
+	# Closed in, the fog hides the sky as it hides the sea: no horizon between.
+	var home_sky: float = _home["fog_sky_affect"]
+	var home_height: float = _home["fog_height_density"]
+	var home_aerial: float = _home["fog_aerial_perspective"]
+	_environment.fog_sky_affect = lerpf(home_sky, 1.0, closing)
+	_environment.fog_height_density = lerpf(home_height, 0.0, closing)
+	_environment.fog_aerial_perspective = lerpf(home_aerial, 0.0, closing)
 	_environment.volumetric_fog_length = lerpf(fog_reach, closed_fog_reach, closing) \
 			if fog > 0.0 else _home["volumetric_fog_length"]
 	_environment.volumetric_fog_density = closed_volume_fog * closing
@@ -497,6 +504,9 @@ func _remember() -> void:
 		_home["volumetric_fog_density"] = _environment.volumetric_fog_density
 		_home["volumetric_fog_length"] = _environment.volumetric_fog_length
 		_home["volumetric_fog_albedo"] = _environment.volumetric_fog_albedo
+		_home["fog_sky_affect"] = _environment.fog_sky_affect
+		_home["fog_height_density"] = _environment.fog_height_density
+		_home["fog_aerial_perspective"] = _environment.fog_aerial_perspective
 	if _sky != null:
 		var cover: Variant = _sky.get_shader_parameter(&"cloud_cover")
 		if typeof(cover) == TYPE_FLOAT:
@@ -561,6 +571,9 @@ func _put_back() -> void:
 		_environment.volumetric_fog_length = _home["volumetric_fog_length"]
 		_environment.volumetric_fog_emission = _home["volumetric_fog_emission"]
 		_environment.volumetric_fog_albedo = _home["volumetric_fog_albedo"]
+		_environment.fog_sky_affect = _home["fog_sky_affect"]
+		_environment.fog_height_density = _home["fog_height_density"]
+		_environment.fog_aerial_perspective = _home["fog_aerial_perspective"]
 	_fade_far(0.0)
 	_glow_the_spirits(0.0)
 	if not is_nan(_wind_was):
