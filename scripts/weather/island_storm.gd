@@ -75,14 +75,16 @@ const CATCHER_STEP: float = 4.0
 @export var bank_density: float = 0.03
 ## The thin fog everywhere when it's closed in (the environment's own), and
 ## its volumetric fog's density.
-@export var closed_depth_fog: float = 0.03
-@export var closed_volume_fog: float = 0.012
-## The fog's colour, as the light catches it.
+@export var closed_depth_fog: float = 0.018
+@export var closed_volume_fog: float = 0.016
+## The fog's colour, as the light catches it, by day and at full night (blue
+## and teal: night is a colour, and the lamps warm it where they burn).
 @export var fog_colour: Color = Color(0.7, 0.72, 0.8)
+@export var night_fog_colour: Color = Color(0.34, 0.46, 0.58)
 ## The faint light the fog gives off at night, so it reads as pale murk
 ## rather than black, and the far fog's colour once it has closed in.
 @export var night_glow: Color = Color(0.075, 0.08, 0.09)
-@export var closed_fog_light: Color = Color(0.15, 0.16, 0.19)
+@export var closed_fog_light: Color = Color(0.13, 0.19, 0.25)
 ## How lit the far fog banks round the horizon are at full night.
 @export_range(0.0, 1.0) var night_horizon: float = 0.15
 ## How far the volumetric fog reaches from the camera while there is any.
@@ -182,6 +184,11 @@ func fog_front() -> float:
 			furthest = maxf(furthest, _distance_of(lantern.global_position))
 	var closed: float = maxf(front_to, furthest + drown_depth)
 	return lerpf(front_from, closed, smoothstep(0.0, 0.85, fog))
+
+
+## The fog's colour as the night has it now.
+func fog_tint() -> Color:
+	return fog_colour.lerp(night_fog_colour, night)
 
 
 ## The dial called [param dial] ([constant DIALS]).
@@ -380,7 +387,7 @@ func _apply_fog() -> void:
 		var bank_material: FogMaterial = bank.material as FogMaterial
 		if bank_material != null:
 			bank_material.density = bank_density * smoothstep(0.0, 0.25, fog)
-			bank_material.albedo = fog_colour
+			bank_material.albedo = fog_tint()
 			bank_material.emission = night_glow * night
 	if _environment == null:
 		return
@@ -395,7 +402,7 @@ func _apply_fog() -> void:
 	_environment.volumetric_fog_enabled = fog > 0.0
 	_environment.volumetric_fog_length = fog_reach if fog > 0.0 else _home["volumetric_fog_length"]
 	_environment.volumetric_fog_density = closed_volume_fog * closing
-	_environment.volumetric_fog_albedo = fog_colour
+	_environment.volumetric_fog_albedo = fog_tint()
 	_environment.volumetric_fog_emission = night_glow * night
 	# Before the fog comes in the evening's own fog colour stands, at any step.
 	if fog > 0.0 or _fog_shown:

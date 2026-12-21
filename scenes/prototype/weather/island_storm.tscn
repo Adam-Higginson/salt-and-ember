@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/cutscene/island_storm_cues.gd" id="3_cues"]
 [ext_resource type="Shader" path="res://shaders/fog_bank.gdshader" id="4_wall"]
 [ext_resource type="Script" path="res://scripts/weather/island_puddles.gd" id="5_puddles"]
+[ext_resource type="Script" path="res://scripts/weather/island_fog_cards.gd" id="6_fogcards"]
 
 [sub_resource type="FastNoiseLite" id="Noise_bank"]
 noise_type = 3
@@ -88,6 +89,11 @@ script = ExtResource("3_cues")
 [node name="Puddles" type="Node3D" parent="." node_paths=PackedStringArray("storm")]
 editor_description = "Puddles on the lanes near the lamps (#747): built as the island loads, they spread from the ground's low spots while it rains and shrink slowly after. Count, Spacing, Reach and Seed Value choose where; Fill Seconds and Drain Seconds how fast."
 script = ExtResource("5_puddles")
+storm = NodePath("..")
+
+[node name="FogCards" type="Node3D" parent="." node_paths=PackedStringArray("storm")]
+editor_description = "Low painted fog on the island (#747): soft cards in the lanes and across the ground that thicken as the fog front passes over them, so the island goes under from the beacon's side in banks. They thin round the camera. Card Width and Card Height size them; Thicken is how far behind the front they take to thicken; They take the storm's fog colour."
+script = ExtResource("6_fogcards")
 storm = NodePath("..")
 
 [editable path="Weather"]
