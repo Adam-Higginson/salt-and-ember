@@ -47,6 +47,13 @@ the task never mentions the journal. Also use it for any change to a journal ent
 - Check discovery order, saves, the reveal and the HUD in play. Include the trigger
   and how to see the new writing in the PR test steps.
 
+## Crafts and XP
+When you plan a quest, job, fight or dish, the plan says whether it should pay Cleaning,
+Combat or Cooking XP: recommend it where the work is real practice, or say why not. The
+rules are in `docs/gdd/player.md` ("Crafts and XP"): pay at the deed with `Game.crafts.grant`,
+with a source id per job in `data/crafts/<craft>.tres`. Better work pays more, and repeats
+pay less. A level brings an ability, never a stat.
+
 ## Characters
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).
 - A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**
