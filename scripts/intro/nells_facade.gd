@@ -233,6 +233,20 @@ func _ended(tree: StringName) -> void:
 		_swing(false)
 
 
+## The same interior hinge and island view when someone else comes in.
+func swing_door(open: bool) -> void:
+	_swing(open)
+
+
+func lift_latch() -> void:
+	var ring: Node3D = _leaf.get_node(^"Ring") as Node3D
+	var rest: Vector3 = ring.position
+	var lift: Tween = create_tween()
+	lift.tween_property(ring, "position", rest + Vector3.UP * 0.035, 0.11)
+	lift.tween_interval(0.16)
+	lift.tween_property(ring, "position", rest, 0.06)
+
+
 func _swing(open: bool) -> void:
 	if _hinge:
 		_hinge.kill()

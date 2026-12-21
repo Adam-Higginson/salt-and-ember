@@ -4,6 +4,8 @@ extends GameTestSuite
 ## and Nell there; using the inside of the door brings you back onto her
 ## step. Walked for real, with the island's own collision and story triggers.
 
+const NightCottage = preload("res://scripts/night/night_cottage.gd")
+const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How close counts as standing on a mark, in metres.
@@ -167,6 +169,17 @@ func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() ->
 	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
 
 
+func test_nells_warning_waits_for_both_twins_to_come_downstairs() -> void:
+	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var landing: Vector3 = house.to_local(_mark("upstairs_landing").global_position)
+	var foot: Vector3 = house.to_local(_mark("kitchen_stairs").global_position)
+	var kitchen: Vector3 = house.to_local(_mark("kitchen_player").global_position)
+	assert_bool(NightCottage.ready_for_warning(landing, kitchen)).is_false()
+	assert_bool(NightCottage.ready_for_warning(landing.lerp(foot, 0.5), kitchen)).is_false()
+	assert_bool(NightCottage.ready_for_warning(foot, landing)).is_false()
+	assert_bool(NightCottage.ready_for_warning(foot, kitchen)).is_true()
+
+
 func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
 	var bedside: Interactable3D = house.get_node(^"Bedtime/WindowBed") as Interactable3D
@@ -201,8 +214,22 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	detector.try_interact()
 	await physics_ticks(_runner, 110)
 	assert_bool(Game.dialogue.is_set(&"home_twins_asleep")).is_true()
+	assert_bool(HomeErrand.find(get_tree()).guide.enabled).is_false()
 	assert_bool(Game.quests.is_done(&"home_bedtime")).is_true()
 	assert_bool(bedside.enabled or other.enabled or player.controls_enabled).is_false()
+	# Both doors share a script. The twins must still be able to leave in the storm.
+	var exit: Interactable3D = house.get_node(^"KitchenDoorway/Handle") as Interactable3D
+	assert_bool(exit.enabled).is_true()
+	var outside: Interactable3D = _world.get_node(^"NellsDoorway/Handle") as Interactable3D
+	assert_bool(outside.enabled).is_false()
+	var door: NellsDoor = house.get_node(^"KitchenDoorway") as NellsDoor
+	door.waiting_for_warning = true
+	await physics_ticks(_runner, 3)
+	assert_bool(exit.enabled).is_false()
+	door.waiting_for_warning = false
+	await physics_ticks(_runner, 3)
+	assert_bool(exit.enabled).is_true()
+	assert_bool(outside.enabled).is_false()
 	Game.dialogue.clear(&"home_twins_asleep")
 	assert_bool(player.controls_enabled).is_true()
 	Game.dialogue.restore(awake)

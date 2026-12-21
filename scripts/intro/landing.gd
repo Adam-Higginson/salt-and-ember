@@ -131,6 +131,10 @@ func after_speech() -> void:
 	_crowd.gather(true)
 
 
+func close_quay() -> void:
+	_crowd.dismiss()
+
+
 func _stage() -> void:
 	_dock()
 	var here: bool = Game.dialogue.is_set(&"home_stew") and Game.dialogue.is_set(&"home_reported")

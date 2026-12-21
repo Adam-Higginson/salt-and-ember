@@ -79,6 +79,18 @@ func test_it_blinks_by_itself_and_opens_again() -> void:
 	assert_float(face.lid).is_equal(0.0)
 
 
+func test_sleep_holds_a_blink_then_releases_through_the_opening_motion() -> void:
+	var face: ShapeFace = _face()
+	face.eyes_closed = true
+	face.advance(6.0, &"", 0.0)
+	assert_float(face.blink_weight()).is_equal(1.0)
+	face.eyes_closed = false
+	face.advance(FaceRig.BLINK_OPEN * 0.5, &"", 0.0)
+	assert_float(face.blink_weight()).is_between(0.01, 0.99)
+	face.advance(FaceRig.BLINK_OPEN, &"", 0.0)
+	assert_float(face.blink_weight()).is_equal(0.0)
+
+
 func test_a_smile_that_narrows_the_eyes_holds_the_blink_back() -> void:
 	var face: ShapeFace = _face()
 	face.advance(1.0, &"joy", 1.0)

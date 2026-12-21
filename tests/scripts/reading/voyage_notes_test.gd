@@ -5,6 +5,32 @@ const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Watch = preload("res://scripts/intro/first_watch.gd")
 
 
+func test_the_song_waits_for_safety_and_the_witness_revises_the_same_spread() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	Notes.record(state, Notes.PASSAGE, false)
+	state.set_flag(&"home_night_song")
+	Notes.changed(state, &"home_night_song")
+	assert_bool(Notes.has_unread(state)).is_false()
+	state.set_flag(&"home_night_rescue")
+	Notes.changed(state, &"home_night_rescue")
+	var first: Book = Watch.island_journal(quests, state)
+	var page: int = first.opens_at
+	assert_str(first.pages[page].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])
+	state.clear(first.pages[page].unread_flag)
+	state.set_flag(&"home_night_beacon")
+	Notes.changed(state, &"home_night_beacon")
+	var updated: Book = Watch.island_journal(quests, state)
+	assert_bool(Notes.has_unread(state)).is_true()
+	assert_int(updated.opens_at).is_equal(page)
+	assert_int(updated.pages.size()).is_equal(first.pages.size())
+	assert_bool(updated.pages[page + 1].lines != first.pages[page + 1].lines).is_true()
+	state.clear(first.pages[page].unread_flag)
+	Notes.restore(state, quests)
+	assert_bool(Notes.has_unread(state)).is_false()
+
+
 func test_read_shrine_spread_survives_a_reload_without_a_second_badge() -> void:
 	var state: DialogueState = DialogueState.new()
 	state.set_flag(&"home_journal")
@@ -276,3 +302,24 @@ func test_cleaning_updates_keep_the_recipe_in_place() -> void:
 	var after: Book = Watch.island_journal(quests, state)
 	assert_int(after.opens_at).is_equal(recipe)
 	assert_object(after.pages[recipe + 1].illustration.atlas).is_same(Notes.STEW)
+
+
+func test_climbing_and_humming_share_a_page_without_revealing_the_tune_early() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	Notes.record(state, Notes.PASSAGE, false)
+	state.set_flag(&"home_night_path")
+	Notes.changed(state, &"home_night_path")
+	var climb: Book = Watch.island_journal(quests, state)
+	var page: int = climb.opens_at
+	assert_str(climb.pages[page].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])
+	state.clear(Notes.UNREAD[Notes.NIGHT])
+	Notes.restore(state, quests)
+	assert_bool(Notes.has_unread(state)).is_false()
+	state.set_flag(&"home_night_song")
+	Notes.changed(state, &"home_night_song")
+	var song: Book = Watch.island_journal(quests, state)
+	assert_int(song.pages.size()).is_equal(climb.pages.size())
+	assert_bool(song.pages[page].lines != climb.pages[page].lines).is_true()
+	assert_bool(Notes.has_unread(state)).is_false()

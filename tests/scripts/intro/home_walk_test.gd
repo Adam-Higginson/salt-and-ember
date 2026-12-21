@@ -77,6 +77,15 @@ func test_a_new_game_walks_ashore_after_the_title() -> void:
 	assert_bool((_world.get_node(^"Rowboat/Rower") as Node3D).visible).is_false()
 
 
+func test_resuming_the_night_keeps_discovered_doors_through_the_title() -> void:
+	Game.dialogue.set_flag(&"home_night_rescue")
+	Game.home_exploration.restore([], {"doors": ["saved_door"]})
+	await _walk_ashore()
+	var doors: Array = Game.home_exploration.discoveries()["doors"]
+	assert_array(doors).contains(["saved_door"])
+	Game.home_exploration.reset()
+
+
 func test_the_title_ends_on_you_standing_on_the_jetty() -> void:
 	await _walk_ashore()
 	var player: Player3D = _walk.player

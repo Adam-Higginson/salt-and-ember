@@ -58,6 +58,8 @@ var mouth_material: ShaderMaterial
 var eye_material: ShaderMaterial
 ## How shut the eyes are now by blinking, 0 to 1.
 var lid: float = 0.0
+## Hold the normal blink closed during sleep. Releasing plays the opening half.
+var eyes_closed: bool = false
 ## A mood asked for by hand ([method express]): it wins over what the
 ## character is doing until it is cleared with an empty name.
 var asked: StringName = &""
@@ -269,7 +271,10 @@ func advance(delta: float, mood: StringName, weight: float) -> void:
 			weights[each] = wanted
 	if timed and progress >= 1.0:
 		_mood_time = -1.0
-	if _blink_at >= 0.0:
+	if eyes_closed:
+		_blink_at = FaceRig.BLINK_SHUT + FaceRig.BLINK_HELD
+		lid = 1.0
+	elif _blink_at >= 0.0:
 		_blink_at += delta
 		lid = FaceRig.blink_amount(_blink_at)
 		if _blink_at > FaceRig.BLINK_SHUT + FaceRig.BLINK_HELD + FaceRig.BLINK_OPEN:

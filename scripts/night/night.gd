@@ -1,0 +1,585 @@
+extends Node
+## The storm is one continuous walk on the original island. Each film hands
+## ownership back to the player's camera before the next encounter can start.
+
+enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
+
+const Recordings = preload("res://scripts/night/night_recordings.gd")
+const Flight = preload("res://scripts/night/night_flight.gd")
+const NightPath = preload("res://scripts/night/night_path.gd")
+const BeaconSound = preload("res://scripts/night/beacon_sound.gd")
+const BeaconPerformance = preload("res://scripts/night/beacon_performance.gd")
+const Thunder = preload("res://scripts/night/night_thunder.gd")
+const BANK: Shader = preload("res://shaders/beacon_bank.gdshader")
+const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
+const Landing = preload("res://scripts/intro/landing.gd")
+const NightNotice = preload("res://scripts/night/night_notice.gd")
+const Voice = preload("res://scripts/night/night_voice.gd")
+const Cottage = preload("res://scripts/night/night_cottage.gd")
+const Shrine = preload("res://scripts/night/night_shrine.gd")
+const Encounters = preload("res://scripts/night/night_encounters.gd")
+const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
+const Route = preload("res://scripts/night/night_route.gd")
+
+var part: Part = Part.DAY
+var cottage: Cottage = Cottage.new()
+var shrine: Shrine = Shrine.new()
+var fights: Encounters = Encounters.new()
+var _notice: NightNotice = NightNotice.new()
+var _harbour: BeaconSound = BeaconSound.new()
+var _performance: BeaconPerformance
+var _street: Array[Lantern] = []
+var _voice: Voice = Voice.new()
+var _route: PackedVector3Array
+var _waiting: PackedVector3Array
+var _remind: float = 0
+var _camera: Camera3D
+var _mist: ShaderMaterial
+var _watcher: Crab
+var _seen: bool = false
+var _fright: float = 0.0
+var _flight: Flight
+var _trail: NightPath
+var _ribbons: bool
+var _guide: Marker3D = Marker3D.new()
+var _path: Curve3D
+var _guided_part: Part = Part.DAY
+var _guide_delay: float = 0
+
+@onready var _world: HomeWaters = get_parent() as HomeWaters
+@onready var _bed: Bedtime = $"../NellsCottage/Bedtime"
+@onready var _walk: HomeWalk = $"../Walk"
+@onready var _player: Player3D = _walk.player
+@onready var _spirit: LanternSpirit = $"../Player/LanternSpirit"
+@onready var _storm: IslandStorm = $"../IslandStorm"
+@onready var _stone: Node3D = $"../ShrineWood/ShrineStone"
+@onready var _twin: Crewmate = $"../Islanders/Twin"
+@onready var _walker: GroundWalker = $"../Islanders/Twin/Walker"
+@onready var _actor: CrewAnimator = $"../Islanders/Twin/Animator"
+@onready var _step: Marker3D = $"../NellsStepOut"
+@onready var _pier: Marker3D = $"../BoatSteps"
+@onready var _view: Camera3D = $"../Shots/BeaconFar"
+
+
+func _ready() -> void:
+	add_child(_harbour)
+	_harbour.setup(_storm)
+	add_child(_guide)
+	add_child(_notice)
+	add_child(_voice)
+	add_child(cottage)
+	add_child(shrine)
+	add_child(fights)
+	cottage.setup(_world, _player)
+	shrine.setup(_world, _player)
+	fights.setup(_world, _player)
+	_bed.fell_asleep.connect(_sleep)
+	cottage.outside.connect(_reveal)
+	shrine.hummed.connect(_song)
+	shrine.rescued.connect(_rescued)
+	fights.cleared.connect(_cleared)
+	if Checkpoint.requested():
+		_walk.came_ashore.connect(_jump, CONNECT_ONE_SHOT)
+
+
+func _place(at: Vector3, facing: Vector3) -> void:
+	_player.global_position = at + Vector3.UP * 0.12
+	_player.reset_motion()
+	_player.reset_physics_interpolation()
+	_player.face_towards(at + facing)
+	_player.camera_rig.look_along(facing)
+
+
+func _jump() -> void:
+	if not Game.dialogue.is_set(&"home_night_rescue"):
+		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
+		return
+	_dark()
+	_empty_village()
+	_twin.set_present(false)
+	shrine.sync_sleeping(true)
+	_blackout(220.0)
+	_storm.fog = 0.86
+	_open_mist()
+	if Game.dialogue.is_set(&"home_night_quay"):
+		part = Part.PIER
+		_place(Encounters.QUAY, Vector3.RIGHT)
+	elif Game.dialogue.is_set(&"home_night_door"):
+		part = Part.QUAY
+		_place(Vector3(-21.6, 14.35, 29.8), Vector3.RIGHT)
+		fights.start_quay()
+	elif Game.dialogue.is_set(&"home_night_beacon"):
+		part = Part.DOOR
+		_place(Encounters.BRIAR, Vector3.FORWARD)
+		fights.start_hollow()
+	else:
+		part = Part.RETURN
+		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
+	_spirit.show()
+	_spirit.snap_to_player()
+	_remind = 0
+
+
+func _dark() -> void:
+	Audio.stop_music(0.8)
+	# The promenade lamps live outside EveningLight's island lamp group.
+	for node: Node in _world.get_node(^"Promenade").find_children("*", "", true, false):
+		if node is Lantern and (node as Lantern).lit:
+			_street.append(node as Lantern)
+	# The normal island peal must not restart after the fog cuts the alarm.
+	var bells: SoundSpot = _world.get_node(^"Island/Bells") as SoundSpot
+	bells.automatic = false
+	bells.stop()
+	_storm.night = 1
+	_storm.rain = 0.95
+	_storm.beacon.doused = true
+	_walk.boarding.enabled = false
+	Chatter.hush_all(get_tree())
+	for chatter: Node in get_tree().get_nodes_in_group(Chatter.GROUP):
+		chatter.set_process(false)
+	for node: Node in _world.find_children("*", "Node", true, false):
+		if node is BedShot:
+			# Let the wind, hull and surf carry on without the daytime calls.
+			for clip: String in (node as BedShot).recordings:
+				if "gull" in clip or "bell" in clip or "bird" in clip:
+					node.process_mode = Node.PROCESS_MODE_DISABLED
+		elif node is BedLoop and "bird" in (node as BedLoop).recording:
+			node.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _sleep() -> void:
+	await get_tree().create_timer(0.95, false).timeout
+	if not Game.dialogue.is_set(&"home_twins_asleep"):
+		return
+	part = Part.BELLS
+	_dark()
+	cottage.begin()
+
+
+func _empty_village() -> void:
+	(_world.get_node(^"Islanders/Landing") as Landing).close_quay()
+	_world.get_node(^"PromenadeLife").set_physics_process(false)
+	for node: Node in _world.find_children("*", "Node3D", true, false):
+		if node is ShopCounter:
+			(node.get_node(^"Reach") as Interactable3D).enabled = false
+		if node is Crewmate and node != _twin:
+			(node as Crewmate).set_present(false)
+		if node is Driftseed:
+			node.set_process(false)
+			(node as Driftseed).hide()
+
+
+func _hold(eye: Vector3, focus: Vector3, lens: float) -> void:
+	_player.controls_enabled = false
+	_player.reset_motion()
+	_walk.hud.hide()
+	if _camera == null:
+		_camera = Camera3D.new()
+		_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(_camera)
+	_camera.global_position = eye
+	_camera.look_at(focus)
+	_camera.fov = lens
+	_camera.make_current()
+
+
+func _release() -> void:
+	_player.camera_rig.camera.make_current()
+	_player.controls_enabled = true
+	_walk.hud.show()
+	_camera.queue_free()
+	_camera = null
+
+
+func _reveal() -> void:
+	part = Part.REVEAL
+	_empty_village()
+	_flight = Flight.new()
+	add_child(_flight)
+	_flight.setup(_world)
+	_twin.set_present(true)
+	_twin.directed = true
+	_twin.global_position = _step.to_global(Vector3(-1.05, 0, -0.7))
+	_twin.reset_physics_interpolation()
+	_twin.face_towards(_world.buoy.global_position)
+	_player.face_towards(_world.buoy.global_position)
+	# The long lens magnifies the fair-weather ribbons into white bars.
+	var streaks: WindStreaks = _world.get_node(^"WindStreaks") as WindStreaks
+	_ribbons = streaks.visible
+	streaks.hide()
+	# During this shot only the cued flashes should break the darkness.
+	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
+	var threshold: float = lightning.min_intensity
+	lightning.min_intensity = 1.0
+	_performance = BeaconPerformance.new()
+	add_child(_performance)
+	_performance.setup(_twin, _player, _world.buoy)
+	_harbour.start()
+	_twins()
+	await get_tree().create_timer(3.2, false).timeout
+	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
+	await get_tree().create_timer(1.65, false).timeout
+	var tower: Vector3 = _world.buoy.global_position
+	var bowl: Vector3 = tower + Vector3.UP * 6.45
+	_harbour.dead_light()
+	_performance.steam(_world.buoy.get_node(^"Lamp/Brazier") as Node3D)
+	_hold(tower + Vector3(7, 7.9, 15), bowl, 24)
+	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(
+			_camera, "fov", 17.0, 2.8).finished
+	await Voice.talk(_walk.conversation, &"out")
+	_twins()
+	await Voice.talk(_walk.conversation, &"never")
+	await _bank_crosses(tower)
+	_twin.face_towards(_player.global_position)
+	await Voice.talk(_walk.conversation, &"nell")
+	_harbour.wrong_song()
+	_performance.listen(_stone)
+	await get_tree().create_timer(2.55, false).timeout
+	_performance.exchange_look()
+	_player.face_towards(_twin.global_position)
+	await Voice.talk(_walk.conversation, &"shrine")
+	await _performance.finish()
+	lightning.min_intensity = threshold
+	_route = Route.to_stone(_world)
+	_walker.follow_ground = true
+	_walker.speed = 4.3
+	_walker.personal_space = 0.0
+	_waiting = _route.duplicate()
+	_player.camera_rig.look_along(_route[1] - _player.global_position)
+	_trail = NightPath.new()
+	add_child(_trail)
+	(_twin.get_node(^"Reach") as Interactable3D).enabled = false
+	_trail.begin(_player, _twin, _voice, _route)
+	_harbour.climb(_player)
+	Game.dialogue.set_flag(&"home_night_path")
+	_release()
+	part = Part.RUN
+	_remind = 14
+
+
+func _twins() -> void:
+	var centre: Vector3 = _player.global_position + Vector3(-0.6, 1.07, 0)
+	_hold(centre + Vector3(-0.65, 0.18, -2.39), centre, 38)
+
+
+func _blackout(radius: float) -> void:
+	var evening: EveningLight = _storm.evening
+	evening.blackout(_storm.fog_origin(), radius)
+	for lamp: Lantern in _street:
+		var power: float = evening.power_at(lamp.global_position)
+		lamp.set_glow(power)
+		var halo: GeometryInstance3D = lamp.get_node_or_null(^"Halo") as GeometryInstance3D
+		if halo != null:
+			halo.transparency = 1.0 - power
+
+
+func _strike(sweep: Tween, clap: Thunder, at: float, delay: float, db: float, pitch: float) -> void:
+	sweep.tween_callback(_storm.strike).set_delay(at)
+	sweep.tween_callback(_thunder.bind(clap, db, pitch)).set_delay(at + delay)
+
+
+func _bank_crosses(tower: Vector3) -> void:
+	_flight.start()
+	_harbour.offshore()
+	var original: Material = _storm.wall.material_override
+	var painted: ShaderMaterial = ShaderMaterial.new()
+	painted.shader = BANK
+	painted.render_priority = 1
+	_storm.wall.material_override = painted
+	_hold(tower + Vector3(6, 6, 54), tower + Vector3.UP * 6.8, 26)
+	var clap: Thunder = Thunder.new(true)
+	var sweep: Tween = create_tween().set_parallel()
+	var clock: Callable = func(seconds: float) -> void:
+		painted.set_shader_parameter(&"elapsed", seconds)
+	sweep.tween_method(clock, 0.0, 14.0, 14.0)
+	# The front accelerates over open water, then creeps towards the quay.
+	sweep.tween_property(_storm, "fog", 0.15, 2.5).set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_IN)
+	sweep.tween_property(_storm, "fog", 0.43, 7.5).set_delay(2.5)
+	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(10.0)
+	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(1.1)
+	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
+			Vector3(23, 3, -20), 47)).set_delay(9.3)
+	_strike(sweep, clap, 3.6, 1.45, -14.0, 0.78)
+	_strike(sweep, clap, 7.8, 0.9, -10.0, 0.92)
+	_strike(sweep, clap, 11.3, 0.5, -8.0, 0.84)
+	# The jetty, then the street lamps, then the last windows uphill.
+	sweep.tween_callback(_hold.bind(Vector3(26, 18, 30),
+			Vector3(33, 0, 1), 52)).set_delay(13.0)
+	sweep.tween_property(_storm, "fog", 0.55, 6.5).set_delay(13.0)
+	sweep.tween_method(_blackout, 130.0, 159.0, 6.5).set_delay(13.0)
+	sweep.tween_callback(_harbour.warning).set_delay(14.7)
+	sweep.tween_callback(_harbour.cry).set_delay(17.55)
+	sweep.tween_callback(_hold.bind(Vector3(41.8, 2.85, 15.2),
+			Vector3(37.8, 1.95, 11.7), 45)).set_delay(16.8)
+	sweep.tween_callback(_twins).set_delay(19.5)
+	sweep.tween_callback(_flight.finish).set_delay(19.5)
+	sweep.tween_callback(_performance.recoil).set_delay(19.8)
+	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(19.5)
+	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(19.5)
+	sweep.tween_callback(_performance.flash).set_delay(20.8)
+	sweep.tween_callback(_thunder.bind(clap, -6.0, 1.0)).set_delay(20.98)
+	sweep.tween_callback(_harbour.impact).set_delay(21.35)
+	sweep.tween_callback(_performance.engulf).set_delay(21.7)
+	var close: Vector3 = _player.global_position + Vector3(-0.38, 1.16, 0.03)
+	sweep.tween_callback(_hold.bind(close + Vector3(-0.14, 0.07, -1.35),
+			close, 32)).set_delay(22.55)
+	sweep.tween_callback(_performance.let_go).set_delay(22.32)
+	await get_tree().create_timer(18.2, false).timeout
+	await Voice.talk(_walk.conversation, &"fog")
+	if sweep.is_running():
+		await sweep.finished
+	_storm.wall.material_override = original
+	await get_tree().create_timer(2.55, false).timeout
+
+
+func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
+	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
+	var take: String = Recordings.CRACK if volume >= -10.0 else Recordings.ROLL
+	sound.stream = Recordings.clip(take, clip)
+	sound.volume_db = volume + 2.0
+	sound.pitch_scale = pitch
+	add_child(sound)
+	sound.finished.connect(sound.queue_free)
+	sound.play()
+
+
+func _physics_process(delta: float) -> void:
+	if _mist != null:
+		_mist.set_shader_parameter(&"flame", _spirit.global_position)
+	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
+		if _voice.is_busy():
+			_voice.hush()
+		return
+	if part == Part.DAY or not _player.controls_enabled or _walk.conversation.is_active():
+		return
+	var pos: Vector3 = _player.global_position
+	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
+		_show_way(pos, delta)
+	_remind -= delta
+	match part:
+		Part.RUN:
+			if _trail.step(delta):
+				return
+			_fright = maxf(0.0, _fright - delta)
+			if _fright <= 0:
+				_lead(pos)
+			_in_the_trees(pos)
+			if pos.distance_to(_stone.global_position) < 4.1 and _player.is_on_floor():
+				part = Part.STONE
+				_trail.finish()
+				(_world.get_node(^"WindStreaks") as WindStreaks).visible = _ribbons
+				if is_instance_valid(_watcher):
+					_watcher.queue_free()
+				_voice.hush()
+				_actor.release_pose()
+				_harbour.release()
+				shrine.begin()
+		Part.RETURN:
+			if pos.distance_to(Encounters.BRIAR) < 5.0 and _player.is_on_floor():
+				part = Part.ROOTS
+				_voice.hush()
+				fights.start_briar()
+		Part.PIER:
+			if pos.distance_to(_pier.global_position) < 4.0 and _player.is_on_floor():
+				_end()
+	if _remind <= 0 and not _voice.is_busy():
+		_hint()
+
+
+func _open_mist() -> void:
+	_mist = _storm.bank.material.duplicate() as ShaderMaterial
+	_storm.bank.material = _mist
+	_mist.set_shader_parameter(&"flame", _spirit.global_position)
+	_mist.set_shader_parameter(&"shelter", 5.4)
+
+
+# The same path leads home. Every few seconds the lantern goes a couple
+# of steps ahead, including at blind bends, then drifts back to the player.
+func _show_way(pos: Vector3, delta: float) -> void:
+	if _guided_part != part:
+		_guided_part = part
+		_guide_delay = 1.1
+		_path = Curve3D.new()
+		var points: PackedVector3Array
+		if part in [Part.RETURN, Part.DOOR]:
+			points = Route.to_stone(_world)
+			points.reverse()
+			points.append(_step.global_position)
+		elif part == Part.QUAY:
+			var lane: Path3D = _world.get_node(^"NellsWay") as Path3D
+			for i: int in range(lane.curve.point_count - 1, -1, -1):
+				points.append(lane.to_global(lane.curve.get_point_position(i)))
+			points.append(Encounters.QUAY)
+		else:
+			points = PackedVector3Array([Encounters.QUAY, Vector3(37.8, 1.62, 14.6),
+					Vector3(37.8, 1.16, 10), _pier.global_position])
+		for point: Vector3 in points:
+			_path.add_point(point)
+	_guide_delay -= delta
+	if _guide_delay <= 0 and not _spirit.is_visiting():
+		_guide_delay = 6.5
+		var along: float = _path.get_closest_offset(pos)
+		var next: Vector3 = _path.sample_baked(minf(along + 3.6, _path.get_baked_length()))
+		_guide.global_position = pos + (next - pos).limit_length(4.2) + Vector3.UP
+		_spirit.visit(_guide, 1.8)
+
+
+func _in_the_trees(pos: Vector3) -> void:
+	var trees: Vector3 = Vector3(-28.7, 0, 77.9)
+	var gap: float = LockOn.flat_distance(pos, trees)
+	if not _seen and gap < 14:
+		_seen = true
+		trees.y = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), trees.x, trees.z)
+		_watcher = NightPath.apparition(self)
+		_watcher.global_position = trees
+		_watcher.look_at(Vector3(pos.x, trees.y, pos.z))
+		_watcher.reset_physics_interpolation()
+	if is_instance_valid(_watcher) and gap < 10.0 and _fright == 0:
+		_fright = 2.7
+		if _walker.is_walking:
+			_waiting = _walker.remaining()
+			_walker.stop()
+			_actor.release_pose()
+		_twin.face_towards(trees)
+		_trail.sounds.scream()
+		_harbour.trees()
+		var dart: Tween = create_tween()
+		dart.tween_property(_watcher, "position:x", -21.5, 0.53).set_delay(0.24)
+		dart.tween_callback(_watcher.queue_free)
+		dart.tween_callback(_voice.cue.bind(&"trees", 1.85)).set_delay(0.25)
+		_storm.strike()
+
+
+func _lead(pos: Vector3) -> void:
+	var apart: float = _twin.global_position.distance_to(pos)
+	# Match a walking player before turning back. Allow the twins to swap
+	# places at the hairpin without Clem waiting for a player in front.
+	var ahead: bool = _trail.ahead()
+	_walker.speed = 4.6 if ahead else lerpf(4.3, 2.7, smoothstep(3.5, 6.2, apart))
+	if _walker.is_walking and apart > 7 and not ahead:
+		_waiting = _walker.remaining()
+		_walker.stop()
+		_actor.release_pose()
+		_twin.face_towards(pos)
+	elif not _walker.is_walking and not _waiting.is_empty() and (apart < 6 or ahead):
+		_walker.walk_via(_waiting)
+		_waiting = PackedVector3Array()
+		_actor.direct(&"Jog_Fwd", &"loop")
+	elif not _walker.is_walking and _waiting.is_empty():
+		_actor.release_pose()
+
+
+func _hint() -> void:
+	_remind = 32
+	match part:
+		Part.RUN:
+			_voice.cue(&"beans", 3)
+		Part.RETURN:
+			_voice.cue(&"calling", 3.5)
+		Part.DOOR:
+			if fights.phase == Encounters.Phase.LISTEN:
+				_voice.cue(&"gate", 3.5)
+		Part.QUAY:
+			if fights.phase == Encounters.Phase.LISTEN:
+				_voice.cue(&"bridge", 4)
+		Part.PIER:
+			_voice.cue(&"jetty", 3.5)
+
+
+func _song() -> void:
+	Game.dialogue.set_flag(&"home_night_song")
+	_storm.ease_dial(&"fog", 1.0, 3.5)
+
+
+func _rescued() -> void:
+	part = Part.RETURN
+	_open_mist()
+	_twin.set_present(false)
+	Game.dialogue.set_flag(&"home_lantern_awake")
+	Game.dialogue.set_flag(&"home_night_rescue")
+	_storm.ease_dial(&"fog", 0.86, 11)
+	_remind = 3
+	Checkpoint.keep()
+
+
+func _cleared() -> void:
+	match part:
+		Part.ROOTS:
+			_witness()
+		Part.DOOR:
+			Game.dialogue.set_flag(&"home_night_door")
+			part = Part.QUAY
+			_remind = 4
+			Checkpoint.keep()
+		Part.QUAY:
+			Game.dialogue.set_flag(&"home_night_quay")
+			part = Part.PIER
+			_remind = 1
+			Checkpoint.keep()
+
+
+func _witness() -> void:
+	part = Part.WITNESS
+	var seed: Driftseed = Driftseed.new()
+	seed.carries_leaf = true
+	add_child(seed)
+	var spot: Vector3 = Encounters.BRIAR
+	spot.y = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), spot.x, spot.z)
+	seed.global_position = spot
+	seed.rotation.y = PI
+	var rest: Marker3D = Marker3D.new()
+	add_child(rest)
+	rest.global_position = spot + Vector3(0.49, 0.74, 0)
+	_spirit.hold_at(rest)
+	_spirit.face_actor(seed)
+	_hold(spot + Vector3(0.17, 0.6, -1.9), spot + Vector3(0.2, 0.34, 0), 43)
+	seed.shelter_behind_leaf(1.6, 1, 0, spot)
+	var flutter: Tween = create_tween()
+	flutter.tween_method(func(t: float) -> void:
+		seed.shelter_behind_leaf(t, 1 - smoothstep(1.65, 2.45, t), 0.5, spot),
+			1.6, 11.5, 9.9)
+	await Voice.talk(_walk.conversation, &"hurt")
+	_chirp(seed)
+	await get_tree().create_timer(1.0, false).timeout
+	_spirit.excite()
+	await Voice.talk(_walk.conversation, &"understand")
+	_chirp(seed)
+	await Voice.talk(_walk.conversation, &"light")
+	flutter.kill()
+	_spirit.face_actor(null)
+	_spirit.let_go()
+	seed.queue_free()
+	rest.queue_free()
+	_player.camera_rig.look_along(Vector3.FORWARD)
+	_release()
+	Game.dialogue.set_flag(&"home_night_beacon")
+	part = Part.DOOR
+	_remind = 2
+	fights.start_hollow()
+	Checkpoint.keep()
+
+
+func _chirp(seed: Driftseed) -> void:
+	var chirp: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	seed.add_child(chirp)
+	chirp.stream = Hum.recording()
+	chirp.pitch_scale = 3.25
+	chirp.volume_db = -12
+	chirp.play(0.56)
+	chirp.finished.connect(chirp.queue_free)
+
+
+func _end() -> void:
+	part = Part.END
+	_voice.hush()
+	_storm.ease_dial(&"fog", 0.12, 4)
+	_player.face_towards(_world.buoy.global_position)
+	var foot: Vector3 = _player.global_position
+	_hold(foot + Vector3(1.5, 1.8, 3), _world.buoy.global_position, 45)
+	await get_tree().create_timer(4.0, false).timeout
+	_storm.strike()
+	await Voice.talk(_walk.conversation, &"big")
+	Game.dialogue.set_flag(&"home_night_pier")
+	_release()
+	_notice.show_text("The Light Goes Out     Ã‚Â·     End of prototype", 6)

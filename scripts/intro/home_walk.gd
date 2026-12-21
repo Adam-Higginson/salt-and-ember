@@ -513,7 +513,9 @@ func _on_approach_arrived() -> void:
 func _on_title_started() -> void:
 	if phase != Phase.ASHORE:
 		return
-	Game.home_exploration.reset()
+	# Night checkpoints restore the island before this title handoff.
+	if not Game.dialogue.is_set(&"home_night_rescue"):
+		Game.home_exploration.reset()
 	if first_watch:
 		Game.dialogue.set_flag(&"home_first_watch")
 		if view_talk == VIEW_TALK:

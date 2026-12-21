@@ -1,6 +1,5 @@
 extends Node
-## The last interaction before the night scene. Leave the picture black for
-## the next director cue. Never start the ship's day cycle or write its save.
+## Pass a black frame to the night sequence without advancing the ship's clock.
 
 signal fell_asleep
 
@@ -46,6 +45,11 @@ func _ready() -> void:
 	Game.dialogue.restored.connect(_restore)
 	_cottage.visibility_changed.connect(_refresh)
 	_refresh()
+
+
+## Let the bells play over black before we see the bedroom.
+func wake_up() -> void:
+	await _fade.fade_in(0.85)
 
 
 func _changed(flag: StringName, value: int) -> void:

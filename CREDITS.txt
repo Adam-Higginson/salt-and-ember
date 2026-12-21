@@ -43,6 +43,8 @@ Noncommercial playtest audio (elevenlabs.io)
   Dialogue, treasure and combat use edited ElevenLabs Sound Effects v2
   recordings and original instrumental layers. These free-plan recordings
   are for noncommercial playtesting only.
+  The Light Goes Out uses edited ElevenLabs Sound Effects v2 for storm,
+  harbour and pursuit sounds under the same noncommercial playtest terms.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
 Kenney (kenney.nl), CC0
   Impact Sounds, Interface Sounds, RPG Audio

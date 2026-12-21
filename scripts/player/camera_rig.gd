@@ -304,6 +304,17 @@ func look_along(direction: Vector3) -> void:
 	yaw = yaw_along(direction)
 
 
+## Ease towards a guide while travelling, yielding to manual orbit and fixed shots.
+func follow_heading(direction: Vector3, delta: float) -> void:
+	if _manual > 0.0 or is_fixed or is_locked() or _target == null:
+		return
+	var walker: Player3D = _target as Player3D
+	if walker == null or walker.travel.length() < 1.0:
+		return
+	var turn: float = angle_difference(yaw, yaw_along(direction))
+	yaw += clampf(turn * 2.2, -1.6, 1.6) * delta
+
+
 ## Starts gliding to [param zone]'s fixed shot. Called by the zone when the
 ## player walks in.
 func enter_zone(zone: CameraZone) -> void:
