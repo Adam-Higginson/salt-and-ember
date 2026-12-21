@@ -12,6 +12,7 @@ soften_smile_at = 0.945
 whole = "res://assets/third_party/characters/dot/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
+&"Jog_Fwd": "res://assets/third_party/meshy/kid_anims/meshy_run.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb"
 })

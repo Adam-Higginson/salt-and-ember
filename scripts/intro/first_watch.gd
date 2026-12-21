@@ -8,7 +8,8 @@ const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
-const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_wood", &"home_sail", &"home_company",
+const ROUTE: Array[StringName] = [&"home_bedtime",
+		&"home_family", &"home_voyage", &"home_wood", &"home_sail", &"home_company",
 	&"home_errand", &"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 const WHERE: Dictionary[StringName, String] = {
@@ -245,7 +246,7 @@ func _process(delta: float) -> void:
 				elif not Game.dialogue.is_set(&"find_twins_flag"):
 					words = "Take the side path to the hideout and fetch your flag."
 				else:
-					words = "Take your flag back to Nell at the jetty."
+					words = "Listen to Vale on the promenade."
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
 				if Game.dialogue.is_set(&"home_supper_thyme"):
 					words = "Buy a herring at Tom's counter on the promenade."

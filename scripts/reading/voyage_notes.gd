@@ -3,6 +3,8 @@ extends RefCounted
 ## first-discovery position and a separate unread flag for its current revision.
 
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const ANSWER: StringName = &"home_page_answer"
+const SIGNALS: Texture2D = preload("res://assets/journal/an_answer.png")
 const FLAG: StringName = &"home_page_flag"
 const OUR_FLAG: Texture2D = preload("res://assets/journal/our_flag.png")
 const BRIAR: StringName = &"home_page_briar"
@@ -12,6 +14,7 @@ const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const UNREAD: Dictionary[StringName, StringName] = {
+	ANSWER: &"home_unread_answer",
 	FLAG: &"home_unread_flag",
 	BRIAR: &"home_unread_briar",
 	PASSAGE: &"home_unread_passage",
@@ -45,6 +48,8 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 
 static func changed(state: DialogueState, flag: StringName) -> void:
 	match flag:
+		&"home_quay_heard":
+			record(state, ANSWER, state.is_set(&"home_journal"))
 		&"find_twins_flag":
 			record(state, FLAG, state.is_set(&"home_journal"))
 		&"home_briar_cleared":
@@ -94,6 +99,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
 		record(state, FLAG, false)
+	if state.is_set(&"home_quay_heard"):
+		record(state, ANSWER, false)
 	if book.is_started(&"home_sail"):
 		record(state, SAILS, false)
 
@@ -115,17 +122,24 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		var start: int = pages.pages.size()
 		if state.is_set(UNREAD[entry]) and first_unread < 0:
 			first_unread = start
-		if (entry == FLAG and book.is_active(&"home_sail")) \
+		if (entry == ANSWER and book.is_active(&"home_bedtime")) \
+				or (entry == FLAG and book.is_active(&"home_sail")) \
 				or (entry == FAMILY and book.is_active(&"home_family")) \
 				or (entry == SAILS and book.is_active(&"home_sail")) \
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
+			ANSWER:
+				_pair(pages, entry, SIGNALS, "The Returners",
+						"Vale says they light the lamps every year.",
+						"The old lighthouse flashed all night.\nNames, until Vale ran out of paper."
+						+ "\nVale says the beacons are getting dimmer."
+						+ "\nThey need a cook, a pilot and six hands.")
 			FLAG:
 				_pair(pages, entry, OUR_FLAG, "Our hideout",
 						"Two mugs. Two blankets. One button in the tin.",
 						"We started at opposite ends. You can see where we met in the middle."
-						+ "\nBack to the jetty. I want them to see it before they tie up.")
+						+ "\nDot and Otis came running. The Returners are here!")
 			BRIAR:
 				_pair(pages, entry, STUMP, "The walking stump",
 						"Its bark turned the knife. I stepped aside and waited for its fist to stick."
@@ -151,7 +165,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
 					if state.is_set(&"find_twins_flag"):
-						route = "We've got the flag. Back to Nell at the jetty."
+						route = "The Returners are here. Time to go home to bed."
 					elif state.is_set(&"home_briar_cleared"):
 						route = "Back to the fork. The side path leads to our flag at the hideout."
 					elif state.is_set(&"home_wood_entered"):
