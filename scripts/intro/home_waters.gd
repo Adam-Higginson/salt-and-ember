@@ -32,6 +32,7 @@ signal buoy_tended
 ## dialogue file, or [constant SIBLING] for your sibling's call.
 signal cue_played(moment: StringName)
 
+const CrossingMist = preload("res://scripts/intro/crossing_mist.gd")
 ## The file the lantern's lines are in.
 const LINES: StringName = &"home_waters"
 ## The name [signal cue_played] gives your sibling's call.
@@ -123,6 +124,7 @@ var waiting: Array[StringName] = []
 var at_buoy: bool = false
 ## The opening hands the rescue to the lantern as soon as the boat arrives.
 var emergency_crossing: bool = false
+var _scud: CrossingMist
 var _guide: Node3D
 var _mist: ShaderMaterial
 var _outbound: bool = false
@@ -505,6 +507,9 @@ func _set_off() -> void:
 	_mist = _crossing_storm.bank.material.duplicate() as ShaderMaterial
 	_crossing_storm.bank.material = _mist
 	_crossing_storm.fog = 1.0
+	_scud = CrossingMist.new()
+	add_child(_scud)
+	_scud.begin(boat, sea, _crossing_storm, _course)
 	_guide = Node3D.new()
 	_guide.name = "LanternGuide"
 	add_child(_guide)
@@ -514,7 +519,7 @@ func _set_off() -> void:
 	var glow: ShaderMaterial = ShaderMaterial.new()
 	glow.shader = preload("res://shaders/beacon_halo.gdshader")
 	glow.render_priority = 5  # After the sea, which draws its own fog.
-	glow.set_shader_parameter(&"strength", 1.6)
+	glow.set_shader_parameter(&"strength", 1.18)
 	halo.mesh = QuadMesh.new()
 	halo.position.y = -0.06
 	halo.material_override = glow
@@ -562,6 +567,7 @@ func _guide_crossing(delta: float) -> void:
 		safe += side * clampf(across, -width, width)
 		boat.global_position = Vector3(safe.x, boat.global_position.y, safe.y)
 	_lead_boat()
+	_scud.advance(delta, along / maxf(_start_distance, .1), _guide.global_position)
 
 
 # Lead by distance, not elapsed time. The last few metres are his climb

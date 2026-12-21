@@ -178,3 +178,21 @@ func _hit_stop(player: Player3D) -> HitStop:
 
 func _feel(player: Player3D) -> HitFeel:
 	return player.get_node("HitFeel") as HitFeel
+
+
+func test_hurt_keeps_the_player_visible_and_releases_the_rim() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var model: Node3D = player.get_node("Model") as Node3D
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.mesh = SphereMesh.new()
+	model.add_child(body)
+	duellist_of(player).receive_hit(1, CLOSE)
+	assert_object(body.material_overlay).is_not_null()
+	await physics_ticks(runner, 18)
+	assert_bool(model.visible).is_true()
+	model.hide()
+	await physics_ticks(runner, 80)
+	assert_object(body.material_overlay).is_null()
+	assert_bool(model.visible).is_false()

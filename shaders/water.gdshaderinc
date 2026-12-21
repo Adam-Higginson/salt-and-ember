@@ -357,6 +357,7 @@ float hull_distance(vec3 world) {
 
 // Centre (world XZ), strength and clock of the thing that passes under
 // the chain. Only the surface in TheBreak ever receives this parameter.
+#include "res://shaders/sounding.gdshaderinc"
 instance uniform vec4 undertow = vec4(0.0);
 
 instance uniform vec4 beacon_front = vec4(0.0);
@@ -423,6 +424,11 @@ void vertex() {
 		}
 	}
 	// The mesh is only ever moved, never turned, so a world offset is a local one.
+	if (sounding.w > 0.) {
+		float radial = length(below(world.xz));
+		moved.y += sounding.w * (.25 * (1. - smoothstep(.0, .95, radial))
+				- .11 * (1. - smoothstep(.0, .23, abs(radial - 1.05))));
+	}
 	if (undertow.z > 0.0) {
 		vec2 p = world.xz - undertow.xy;
 		float front = pressure_front(p);
@@ -987,6 +993,28 @@ void fragment() {
 		EMISSION *= 1.0 - shadow * 0.96;
 		EMISSION += vec3(0.16, 0.81, 0.96) * glow * (1.0 - smoothstep(3.4, 3.75, undertow.w));
 		EMISSION += foam_color.rgb * wash * 1.7;
+	}
+	if (pilot.w > 0.) {
+		vec2 delta = v_world.xz - pilot.xz;
+		vec2 aim = normalize(CAMERA_POSITION_WORLD.xz - pilot.xz + vec2(.001));
+		float along = dot(delta, aim);
+		float across = dot(delta, vec2(-aim.y, aim.x)) + n.x * 1.8;
+		float path = exp(-abs(across) * 1.6 - abs(along - 1.) * .21);
+		float glint = smoothstep(.24, .77, noise + abs(n.z) * .33);
+		float bite = min(distance(v_world.xz, blades.xy), distance(v_world.xz, blades.zw));
+		float ring = 1. - smoothstep(.02, .36, abs(bite - since_catch * 1.38));
+		ring *= 1. - smoothstep(.05, .86, since_catch);
+		EMISSION += vec3(.73, .31, .072) * pilot.w * (path * (.16 + glint * .77)
+				+ .32 * ring * glint);
+	}
+	if (sounding.w > 0.) {
+		vec2 back = below(v_world.xz);
+		float radial = length(back) + (noise - .5) * .35;
+		float shade = sounding.w * (1. - smoothstep(.65, 1.05, radial));
+		float line = sounding.w * (1. - smoothstep(.0, .21, abs(radial - 1.)));
+		ALBEDO *= 1. - .94 * shade;
+		EMISSION *= 1. - .97 * shade;
+		EMISSION += vec3(.18, .12, .39) * line * smoothstep(.3, .74, noise);
 	}
 	if (beacon_front.w > 0.0) {
 		float radius = beacon_front.w;

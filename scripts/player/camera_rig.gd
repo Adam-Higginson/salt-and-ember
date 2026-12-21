@@ -184,6 +184,8 @@ var _first_person: Node3D
 ## The shot being glided to, or back from after leaving its zone.
 var _last_shot: Node3D
 var _blend: float = 0.0
+## World-space recoil for a known blow. Zero uses the ordinary random jolt.
+var _recoil: Vector3 = Vector3.ZERO
 ## How far the camera is being shaken, in metres, fading away.
 var _shake: float = 0.0
 ## Picks which way each jolt of a shake goes.
@@ -282,8 +284,10 @@ func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
 
 ## Shakes the camera by up to [param metres], fading away: a blow landing.
 ## A stronger shake already running isn't weakened.
-func shake(metres: float) -> void:
-	_shake = maxf(_shake, metres)
+func shake(metres: float, direction: Vector3 = Vector3.ZERO) -> void:
+	if metres >= _shake:
+		_recoil = direction
+		_shake = metres
 
 
 ## How far the camera is being shaken right now, in metres.
@@ -740,5 +744,8 @@ func _apply_shake(delta: float) -> void:
 		return
 	var jolt: Vector3 = Vector3(_shake_rng.randf_range(-1.0, 1.0),
 			_shake_rng.randf_range(-1.0, 1.0), 0.0) * _shake
-	_camera.global_position += _camera.global_basis * jolt
+	if _recoil.is_zero_approx():
+		_camera.global_position += _camera.global_basis * jolt
+	else:
+		_camera.global_position += _recoil * _shake
 	_shake = maxf(_shake - delta / SHAKE_FADE_SECONDS_PER_METRE, 0.0)

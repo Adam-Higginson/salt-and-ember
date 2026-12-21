@@ -128,6 +128,9 @@ const CATCHER_STEP: float = 4.0
 @export var beacon_out_seconds: float = 20.0
 
 ## Moving air behind the two figures, for the ground wisps.
+var keel: Vector4 = Vector4.ZERO
+var blades: Vector4 = Vector4.ZERO
+var since_catch: float = 5.0
 var wake: Vector4 = Vector4.ZERO
 var draw_point: Vector4 = Vector4.ZERO
 var companion_wake: Vector4 = Vector4.ZERO
@@ -225,6 +228,9 @@ func _process(delta: float) -> void:
 					_folds.set_shader_parameter(&"flash", flash)
 					_folds.set_shader_parameter(&"sanctuary", sanctuary)
 					_folds.set_shader_parameter(&"after_strike", _after_strike)
+					_folds.set_shader_parameter(&"keel", keel)
+					_folds.set_shader_parameter(&"blades", blades)
+					_folds.set_shader_parameter(&"since_catch", since_catch)
 					_folds.set_shader_parameter(&"clearing",
 							material.get_shader_parameter(&"beacon_front"))
 		if absf(seen_from - _camera_distance) > 0.5:
