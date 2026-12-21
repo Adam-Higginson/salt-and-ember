@@ -1,6 +1,8 @@
 extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+
 var _saved: Dictionary
 var _pockets: Dictionary
 
@@ -214,7 +216,10 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	lock.press()
 	assert_object(lock.target).is_same(enemy)
 	assert_bool(enemy.cut(1000)).is_false()
+	var combat_paid: int = Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)
 	fighter.receive_hit(fighter.hearts.max_halves, enemy.global_position)
+	# A lost attempt pays no Combat XP (#743).
+	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid)
 	assert_bool(player.toolbar.is_full()).is_true()
 	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
 	assert_bool(player.is_stumbling()).is_false()
@@ -244,7 +249,11 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	fighter.call(&"_unhandled_input", use)
 	await physics_ticks(runner, 18)
 	assert_int(enemy.life).is_less(before)
+	var combat_xp: int = Game.crafts.xp(Crafts.COMBAT)
 	assert_bool(enemy.cut(enemy.life)).is_true()
+	# Winning pays Combat once (#743).
+	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid + 1)
+	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(combat_xp)
 	assert_object(lock.target).is_null()
 	assert_bool(detector.duelling).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_false()
