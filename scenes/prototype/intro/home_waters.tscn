@@ -81,6 +81,8 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_seabirds.tscn" id="122_far_birds"]
 [ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
 [ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="139_story_trigger"]
+[ext_resource type="Script" path="res://scripts/intro/nells_facade.gd" id="nell_facade"]
+[ext_resource type="Script" path="res://scripts/intro/nells_door.gd" id="nell_door"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen.tscn" id="140_nells_kitchen"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
@@ -1378,8 +1380,9 @@ editor_description = "On Nell's step, facing out: where you stand after walking 
 transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -24.98, 14.35, 32.56)
 
 [node name="NellsDoorway" parent="." instance=ExtResource("139_story_trigger")]
-editor_description = "Nell's front door, from outside: once your twin has gone in (home_at_nells), walking into it plays into_nells.dlg, a fade into the kitchen. Every time."
+editor_description = "Nell's front door, from outside: once your twin has gone in (home_at_nells), Interact opens the door and plays into_nells.dlg, a fade into the kitchen. Every time."
 transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -24.3, 14.35, 33.5)
+script = ExtResource("nell_door")
 id = &"nells_doorway"
 repeat = true
 cutscene = &"into_nells"
@@ -1419,8 +1422,9 @@ house_walls = [NodePath("../../../../Island/Cottage3")]
 blocker = NodePath("../../../Room/CeilingShape")
 
 [node name="KitchenDoorway" parent="NellsCottage" instance=ExtResource("139_story_trigger")]
-editor_description = "Nell's front door, from inside: walking to it plays out_of_nells.dlg, a fade back onto her step (NellsStepOut). Every time."
+editor_description = "Nell's front door, from inside: Interact opens the door and plays out_of_nells.dlg, a fade back onto her step (NellsStepOut). Every time."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, -3.75)
+script = ExtResource("nell_door")
 id = &"kitchen_doorway"
 repeat = true
 cutscene = &"out_of_nells"
@@ -1435,6 +1439,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.05, -4.15)
 shape = SubResource("DoorBackstopBox")
 
 [node name="NellsCottageViews" type="Node3D" parent="."]
+script = ExtResource("nell_facade")
 editor_description = "Where each window of NellsCottage looks out from on the real cottage (Cottage3), facing out. Mapped from the kitchen window as the approved set was lit; the upstairs ones by the same mapping."
 
 [node name="Window" type="Marker3D" parent="NellsCottageViews"]

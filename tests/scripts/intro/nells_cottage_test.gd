@@ -1,7 +1,7 @@
 extends GameTestSuite
-## Nell's cottage (Scene 2): once your twin has gone in, walking into her
+## Nell's cottage (Scene 2): once your twin has gone in, using her
 ## front door takes you into the kitchen, built out of sight, with your twin
-## and Nell there; walking to the inside of the door brings you back onto her
+## and Nell there; using the inside of the door brings you back onto her
 ## step. Walked for real, with the island's own collision and story triggers.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
@@ -42,6 +42,20 @@ func before_test() -> void:
 func after_test() -> void:
 	Game.set_look(PlayerLook.Body.BOY)
 	Game.dialogue.reset()
+
+
+func test_the_window_maps_the_same_sight_line_both_ways() -> void:
+	var inside: PortalWindow = _world.get_node(^"NellsCottage/Window") as PortalWindow
+	var outside: PortalWindow = inside.outside.get_node(^"ViewInside") as PortalWindow
+	assert_object(outside).is_not_null()
+	if not outside:
+		return
+	var eye: Transform3D = inside.global_transform.translated_local(Vector3(0.5, 0, 2))
+	var mapped: Transform3D = inside.view_from(eye)
+	assert_float(outside.to_local(mapped.origin).z).is_less(0.0)
+	var returned: Transform3D = outside.view_from(mapped)
+	assert_float(returned.origin.distance_to(eye.origin)).is_less(0.001)
+	assert_bool(returned.basis.is_equal_approx(eye.basis)).is_true()
 
 
 func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
@@ -359,7 +373,7 @@ func test_the_kitchen_doorway_holds_when_the_door_cant_take_you_out() -> void:
 	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
 	# As if something else were playing: the door doesn't go off.
 	var door: StoryTrigger = _world.get_node(^"NellsCottage/KitchenDoorway") as StoryTrigger
-	door.monitoring = false
+	door.requires = &"not home_at_nells"
 	var outside: Vector3 = _mark("kitchen_entry").global_position + Vector3(0, 0, -3.0)
 	await _walk_through(player, outside, ^"NellsCottage/KitchenDoorway")
 	var kitchen: Node3D = _world.get_node(^"NellsCottage") as Node3D
@@ -374,6 +388,7 @@ func test_the_kitchen_doorway_holds_when_the_door_cant_take_you_out() -> void:
 # Gives up after four seconds. Returns whether it went off.
 func _walk_through(player: Player3D, target: Vector3, trigger: NodePath) -> bool:
 	var door: StoryTrigger = _world.get_node(trigger) as StoryTrigger
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
 	var state: Dictionary[String, bool] = {"fired": false}
 	var on_fired: Callable = func(_by: StoryTrigger, _what: StringName) -> void:
 		state["fired"] = true
@@ -381,6 +396,12 @@ func _walk_through(player: Player3D, target: Vector3, trigger: NodePath) -> bool
 	var rig: CameraRig = player.get_node(^"CameraRig") as CameraRig
 	for tick: int in 240:
 		if state["fired"]:
+			fail("Walking alone opened the door.")
+			break
+		if detector.focused != null and detector.focused.get_parent() == door:
+			await physics_ticks(_runner, 3)
+			assert_bool(state["fired"]).override_failure_message("Walking alone opened the door.").is_false()
+			detector.try_interact()
 			break
 		var flat: Vector3 = target - player.global_position
 		flat.y = 0.0
