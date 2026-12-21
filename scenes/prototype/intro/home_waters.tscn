@@ -1836,3 +1836,5 @@ transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074
 [editable path="NellsCottage"]
 
 [editable path="NellsCottage/KitchenDoorway"]
+
+[editable path="Kitchen"]
