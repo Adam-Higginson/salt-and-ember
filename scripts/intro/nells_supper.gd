@@ -191,6 +191,8 @@ func _to_board(board: bool) -> void:
 
 
 func _help(delta: float) -> void:
+	if Game.dialogue.is_set(&"home_supper_served"):
+		return
 	if _task == Task.READY:
 		if _talk.is_active():
 			_helper.reach = 0.0

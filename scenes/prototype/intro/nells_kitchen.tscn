@@ -3119,6 +3119,10 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.38, 0, 3.215)
 [node name="kitchen_window" type="Marker3D" parent="Marks" groups=["marks"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2.74)
 
+[node name="kitchen_wait" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(1.42, 0, -3.09)
+rotation_degrees = Vector3(0, 153, 0)
+
 [node name="kitchen_coins" type="Marker3D" parent="Marks" groups=["marks"]]
 transform = Transform3D(-0.993636, 0, 0.112639, 0, 1, 0, -0.112639, 0, -0.993636, 0.45, 0, -1.425)
 

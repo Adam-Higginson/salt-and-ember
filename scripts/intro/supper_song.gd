@@ -43,10 +43,11 @@ func _process(delta: float) -> void:
 					_sing(0, _demo)
 					_wait = Hum.LENGTHS[_demo]
 		&"together":
-			if elapsed >= 0.87:
+			modulate.a = 1.0 - smoothstep(0.0, 0.15, elapsed)
+			if elapsed >= 1.42:
 				_cut(&"draught")
 		&"draught":
-			if elapsed >= 2.0:
+			if elapsed >= 4.2:
 				set_process(false)
 				finished.emit()
 
@@ -85,6 +86,8 @@ func _sing(who: int, index: int) -> void:
 ## A quieter octave for Nell. The twins enter slightly apart in pitch and time.
 static func tone(who: int, index: int) -> AudioStreamWAV:
 	var length: float = Hum.LENGTHS[index]
+	if who != 0 and index == NOTES - 1:
+		length += 0.65
 	var delay: float = 0.075 if who == 2 else 0.0
 	var count: int = ceili((length + delay) * Hum.MIX_RATE)
 	var data: PackedByteArray = PackedByteArray()
@@ -110,7 +113,7 @@ static func tone(who: int, index: int) -> AudioStreamWAV:
 
 
 func _draw() -> void:
-	if shot == &"draught" or (shot == &"together" and elapsed > 0.35):
+	if shot == &"draught" or (shot == &"together" and elapsed > 0.15):
 		return
 	draw_set_transform(Vector2(size.x * 0.5, size.y - 29), 0.0, Vector2.ONE * 0.75)
 	var centre: Vector2 = Vector2.ZERO

@@ -61,7 +61,7 @@ func _fit_screen() -> void:
 
 
 ## Each section has its own eased move. It comes to rest if the player lingers.
-func story_frame(section: StringName, seconds: float, book: Vector3) -> void:
+func story_frame(section: StringName, seconds: float, book: Vector3, clem: Vector3) -> void:
 	var t: float = smoothstep(0.0, 5.0, seconds)
 	var aim: Vector3
 	var subject: Vector3
@@ -84,7 +84,20 @@ func story_frame(section: StringName, seconds: float, book: Vector3) -> void:
 			subject = Vector3(0.45, 1.08, -0.48)
 			fov = 35.0
 			depth = 0.064
-		&"fog":
+		&"question":
+			position = Vector3(0.66, 1.075, 0.207).lerp(Vector3(0.71, 1.07, 0.14), t)
+			aim = Vector3(0.939, 0.997, -0.47)
+			subject = Vector3(0.98, 1.066, -0.46)
+			depth = 0.075
+			fov = 34.0
+		&"harbour":
+			var move: float = smoothstep(0.0, 9.0, seconds)
+			position = Vector3(0.24, 1.02, 0.43).lerp(Vector3(0.37, 1.04, 0.21), move)
+			aim = Vector3(0.46, 0.994, -0.52)
+			subject = Vector3(0.45, 1.07, -0.49)
+			depth = 0.085
+			fov = lerpf(34.0, 32.0, move)
+		&"fog", &"remember_song":
 			position = Vector3(0.46, 1.04, 1.15).lerp(Vector3(0.51, 1.01, 0.97), smoothstep(0.0, 14.0, seconds))
 			aim = Vector3(0.45, 0.958, -0.48)
 			subject = aim
@@ -107,11 +120,32 @@ func story_frame(section: StringName, seconds: float, book: Vector3) -> void:
 			subject = aim
 			fov = 29.0
 		&"draught":
-			position = Vector3(0.49, 1.76, 0.45).lerp(Vector3(0.44, 1.73, 0.39), t)
-			subject = Vector3(0.25, 1.423, -0.29)
-			aim = subject + Vector3(0.22, -0.085, 0.0)
-			depth = 0.055
-			fov = 36.0
+			var pull: float = smoothstep(0.25, 1.95, seconds)
+			position = Vector3(0.59, 1.87, 0.72).lerp(Vector3(0.42, 1.70, 0.34), t)
+			var flame: Vector3 = Vector3(0.25, 1.423, -0.29)
+			subject = Vector3(0.44, 1.04, -0.5).lerp(flame, pull)
+			aim = flame + Vector3(0.26, -0.15, 0.0).lerp(Vector3(0.13, -0.045, 0), t)
+			depth = lerpf(0.12, 0.052, pull)
+			fov = lerpf(38.0, 32.0, t)
+		&"rush":
+			var pan: float = smoothstep(0.0, 1.0, (1.48 - clem.x) / 3.08)
+			position = Vector3(2.54, 1.27, 0.53).lerp(Vector3(0.02, 1.43, -0.79), pan)
+			aim = Vector3(clem.x - 0.13, 0.97, clem.z - 0.21)
+			subject = aim
+			fov = 42.0
+		&"window":
+			position = Vector3(-2.56, 1.29, -1.83).lerp(Vector3(-2.44, 1.25, -2.08), t)
+			aim = Vector3(-1.45, 1.19, -3.68)
+			subject = Vector3(-1.6, 1.27, -4.01)
+			fov = lerpf(32.0, 29.0, t)
+			depth = 0.38
+		&"before_dark":
+			var turn: float = smoothstep(-1.6, 1.42, clem.x)
+			position = Vector3(-0.38, 1.32, 1.02).lerp(Vector3(-0.49, 1.33, 0.68), turn)
+			aim = Vector3(0.0, 0.86, -1.51).lerp(Vector3(0.47, 0.94, -1.56), turn)
+			subject = Vector3(0.45, 1.03, -0.55).lerp(clem + Vector3.UP * 1.22, turn)
+			depth = 0.43
+			fov = 42.0
 		_:
 			frame(RETURN, Vector3.ZERO, Vector3.ZERO)
 			return

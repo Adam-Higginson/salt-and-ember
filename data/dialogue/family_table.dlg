@@ -20,9 +20,30 @@ nell: She did take me out once. We were barely past the point when the fog came 
 ~ fog
 nell: I remember how quiet it went. I could hear the water dripping off the oars, and then I heard your gran singing.
 nell: She told me there were lanterns out there that knew the way home. If you sang them a little of a song you knew, one would come and find you.
+-> question
+
+~ question
 twin: Did one come?
+-> harbour
+
+~ harbour
 nell: A little gold light, just ahead of us. I kept my eyes on it all the way in, thinking it was the lamp on the harbour wall.
 nell: Then we came alongside, and I could see right through the glass. There wasn't even a candle in it.
+-> remember_song
+
+~ remember_song
 twin: Nell, do you still remember what she sang?
 @hum_together
+-> window
+
+~ window
+twin: They've come right round the headland since we sat down. Look, you can see all three of them now.
+-> before_dark
+
+~ before_dark
+nell: Go on, you two. I'll see to the bowls. There's still a little sun on the top of the hill.
+@walk twin kitchen_wait
+twin: I'll go on ahead to the spyglass. Come and find me when you're ready, will you? I'd love to draw those sails in our journal.
+? home_island_map and home_journal_shared and not quest.home_sail.started
+@quest start home_sail
 -> END

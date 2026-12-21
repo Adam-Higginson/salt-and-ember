@@ -37,6 +37,11 @@ var _line_in_shot: int
 var _song: Song
 var _score: StringName
 var _flames: Dictionary[Node3D, Transform3D] = {}
+var _leaving_table: bool = false
+var _pace: float
+var _turn: float
+var _space: float
+var _hulls: Dictionary[Node3D, Vector3] = {}
 
 
 func serve(room: Node3D, player: Player3D) -> void:
@@ -170,12 +175,14 @@ func _process(delta: float) -> void:
 		if not _talk.play(&"family_table", _player, DialogueTree.START, false):
 			_finish()
 	if _section != &"":
-		_lens.story_frame(_section, _clock - _cut, _book.position)
+		_frame()
 	if _song != null:
 		_perform(_clock - _cut)
 	var rest: float = smoothstep(8.92, 9.8, _elapsed)
 	for i: int in _models.size():
 		var model: CharacterModel = _models[i]
+		if _leaving_table and i == 2:
+			continue
 		var phase: float = fmod(minf(_elapsed + i * 1.58, 9.4), 5.4)
 		model.reach = 1.0 - rest
 		model.hand_grip = 1.0 - rest
@@ -183,13 +190,12 @@ func _process(delta: float) -> void:
 			var other: int = _speaker if i != _speaker else (1 if i == 2 else 2)
 			var look: Vector3 = _bowls[other] + Vector3(0, 0.288, 0.09)
 			if _section == &"photograph" or (_section == &"remembers" and i == 1) \
-					or (_section == &"passage" and _clock - _cut < 2.0):
+					or (_section == &"passage" and (_clock - _cut < 2.0 or (i == 2 and _line_in_shot == 2))):
 				look = _book.position
-			elif _section == &"fog" and i == 1 and _speaker == 1:
-				if _line_in_shot == 1:
-					look = Vector3(0.26, 1.27, 0.12)
-				elif _line_in_shot == 3:
-					look = Vector3(0.04, 1.03, 0.08)
+			elif _section == &"fog" and i == 1 and _line_in_shot == 1:
+				look = Vector3(0.26, 1.27, 0.12)
+			elif _section == &"harbour" and i == 1 and _line_in_shot == 0:
+				look = Vector3(0.04, 1.03, 0.08)
 			model.watch.position = model.watch.position.lerp(look, 1.0 - exp(-5.0 * delta))
 		var lift: float = smoothstep(0.6, 1.87, phase) * (1.0 - smoothstep(2.3, 3.38, phase))
 		var height: float = _servings[i].level(_elapsed)
@@ -222,15 +228,26 @@ func _process(delta: float) -> void:
 		_servings[i].pose(end, palm, _elapsed, phase)
 
 
+func _frame() -> void:
+	_lens.story_frame(_section, _clock - _cut, _book.position, to_local(_actors[2].global_position))
+
+
 func _line(speaker: Person) -> void:
 	_speaker = 2 if speaker != null and speaker.id == &"twin" else 1
 	_line_in_shot += 1
 	if _section != _talk.section():
 		_line_in_shot = 0
 		_section = _talk.section()
+		if _section == &"passage":
+			_player.face_towards(_book.global_position)
+			(_actors[2] as Crewmate).face_towards(_book.global_position)
+		if _section == &"window":
+			_frame_sails()
+		elif _section == &"before_dark":
+			_restore_sails()
 		_cut = _clock
 		_book.visible = _section != &"start"
-		_lens.story_frame(_section, 0.0, _book.position)
+		_frame()
 	var face: ShapeFace = _models[1].get_node_or_null("Face") as ShapeFace
 	if face != null:
 		var smiling: bool = _section == &"start" or (_section == &"remembers" and _line_in_shot == 0)
@@ -250,7 +267,7 @@ func _cue(cue: StringName, _args: PackedStringArray) -> void:
 	_song = Song.new()
 	_song.shot_changed.connect(_shot)
 	_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
-	_song.finished.connect(_talk.release.bind(hold))
+	_song.finished.connect(_to_window.bind(hold))
 	layer.add_child(_song)
 	_shot(&"song")
 
@@ -261,7 +278,7 @@ func _shot(shot: StringName) -> void:
 	for i: int in _models.size():
 		var face: ShapeFace = _models[i].get_node_or_null("Face") as ShapeFace
 		if face != null:
-			face.set_mood(&"smile", 0.46 if i == 1 or shot == &"together" else 0.12)
+			face.set_mood(&"smile", 0.64 if shot == &"together" else (0.46 if i == 1 else 0.12))
 		var other: int = 1 if shot == &"song" else 0
 		if i == other:
 			other = 2
@@ -270,6 +287,14 @@ func _shot(shot: StringName) -> void:
 
 func _perform(seconds: float) -> void:
 	if not _shown:
+		return
+	if _leaving_table:
+		var clem: Vector3 = to_local(_actors[2].global_position)
+		for i: int in 2:
+			var target: Vector3 = clem + Vector3.UP * 1.24
+			if _section == &"before_dark" and _speaker == 1 and i == 0:
+				target = _bowls[1] + Vector3.UP * 0.29
+			_models[i].watch.position = target
 		return
 	var face: ShapeFace = _models[1].get_node_or_null("Face") as ShapeFace
 	if _section == &"song":
@@ -280,12 +305,91 @@ func _perform(seconds: float) -> void:
 	elif face != null:
 		face.closed_amount = 0.0
 	if _section == &"draught":
-		var lean: float = smoothstep(0.0, 0.41, seconds) * (1.0 - smoothstep(0.58, 1.58, seconds))
+		var glance: float = smoothstep(3.77, 4.20, seconds)
+		_models[2].watch.position = (_bowls[0] + Vector3(0, 0.27, 0.18)).lerp(
+				Vector3(-1.6, 1.5, -4.01), glance)
+		var lean: float = smoothstep(1.24, 2.36, seconds) * (1.0 - smoothstep(2.63, 3.88, seconds))
 		for prop: Node3D in _flames:
 			var original: Transform3D = _flames[prop]
 			var foot: Vector3 = original.origin - original.basis.y * 0.45
 			var tilt: Basis = original.basis.rotated(Vector3.FORWARD, lean * 0.48)
 			prop.transform = Transform3D(tilt, foot + tilt.y * 0.45)
+
+
+## From the cottage the brig can sit directly behind the flagship. Space the
+## three hulls across the panes for this insert only. Their paths keep running.
+func _frame_sails() -> void:
+	var pane: PortalWindow = get_node("../../Window") as PortalWindow
+	if pane.outside == null:
+		return
+	var bearings: Dictionary[String, float] = {"ShipLeft": 0.27, "ShipRight": 0.37, "ShipTiny": 0.51}
+	for ship: String in bearings:
+		var hull: Node3D = get_node_or_null("../../../FarWorld/Ships/" + ship + "/Body") as Node3D
+		if hull == null:
+			continue
+		_hulls[hull] = hull.position
+		var place: Vector3 = pane.outside.to_local(hull.global_position)
+		place.z = maxf(place.z, -465.0)
+		place.x = -place.z * bearings[ship]
+		hull.global_position = pane.outside.to_global(place)
+
+
+func _restore_sails() -> void:
+	for hull: Node3D in _hulls:
+		if is_instance_valid(hull):
+			hull.position = _hulls[hull]
+	_hulls.clear()
+
+
+func _exit_tree() -> void:
+	_restore_sails()
+
+
+func _to_window(hold: int) -> void:
+	_leaving_table = true
+	_section = &"rush"
+	_cut = _clock
+	var twin: Crewmate = _actors[2] as Crewmate
+	var walker: GroundWalker = twin.get_node("Walker") as GroundWalker
+	var animator: CrewAnimator = twin.get_node("Animator") as CrewAnimator
+	_pace = walker.speed
+	_turn = walker.turn_speed
+	_space = walker.personal_space
+	var model: CharacterModel = _models[2]
+	model.turn_head(0.0, 0.38)
+	# Turn outwards as she stands so her knees clear the table edge.
+	var rise: float = maxf(0.48, model.clip_length(&"Sitting_Exit"))
+	animator.direct(&"Sitting_Exit", &"hold")
+	twin.face_towards(to_global(Vector3(2.5, 0, -0.86)))
+	var stand: Tween = create_tween()
+	stand.tween_property(twin, "global_position", to_global(Vector3(1.53, 0, -0.78)), rise) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await stand.finished
+	if not _shown:
+		return
+	# Fold the model's turn into the body before the walker takes over.
+	var body: Node3D = twin.get_node("Model") as Node3D
+	model.watch = null
+	twin.rotation.y += body.rotation.y
+	body.rotation.y = 0
+	walker.set_physics_process(true)
+	walker.speed = 2.95
+	walker.turn_speed = 650.0
+	walker.personal_space = 0.0
+	var window: Node3D = get_node("../../Marks/kitchen_window") as Node3D
+	walker.walk_via(PackedVector3Array([to_global(Vector3(1.47, 0, -1.31)),
+			to_global(Vector3(1.04, 0, -1.74)), window.global_position]), -window.global_basis.z)
+	animator.direct(&"Jog_Fwd", &"loop")
+	await walker.walk_ended
+	if not _shown:
+		return
+	animator.release_pose()
+	walker.speed = _pace
+	walker.turn_speed = _turn
+	walker.personal_space = _space
+	await get_tree().create_timer(0.32, false).timeout
+	if _shown:
+		_talk.release(hold)
 
 
 func _aside(tree_id: StringName) -> void:
@@ -311,8 +415,15 @@ func _finish() -> void:
 	_hud.hide()
 	await _fade.fade_out(0.35)
 	set_process(false)
+	if _leaving_table:
+		var walker: GroundWalker = _actors[2].get_node("Walker") as GroundWalker
+		walker.stop()
+		walker.speed = _pace
+		walker.turn_speed = _turn
+		walker.personal_space = _space
 	for i: int in _actors.size():
-		_actors[i].global_transform = _places[i]
+		if i != 2 or not _leaving_table:
+			_actors[i].global_transform = _places[i]
 		_actors[i].reset_physics_interpolation()
 		var model: CharacterModel = _models[i]
 		if _song != null or i == 1:
@@ -347,6 +458,15 @@ func _finish() -> void:
 		_grip.amount = 0.0
 		_grip.dining = false
 	_helpers.set_process(true)
+	if _leaving_table:
+		# Clem slips out during the fade. Lookout places her at the summit on exit.
+		(_actors[2] as Crewmate).set_present(false)
+		# Return at the clear end of the table with the way out in sight.
+		_player.global_position = to_global(Vector3(1.82, 0.01, -0.42))
+		var door: Vector3 = to_global(Vector3(0.7, 0.0, -3.75))
+		_player.face_towards(door)
+		_player.camera_rig.look_along(door - _player.global_position)
+		_player.reset_physics_interpolation()
 	_player.set_physics_process(true)
 	_player.camera_rig.release_shot(true)
 	await _fade.fade_in(0.4)

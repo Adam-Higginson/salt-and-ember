@@ -189,3 +189,22 @@ func test_grans_song_needs_the_last_note_and_stays_read_on_reload() -> void:
 	Notes.changed(saved, &"home_grans_song")
 	Notes.restore(saved, quests)
 	assert_bool(Notes.has_unread(saved)).is_false()
+
+
+func test_the_window_sketch_waits_for_the_invitation_and_keeps_the_flag_blank() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	state.set_flag(&"home_grans_song")
+	Notes.restore(state, quests)
+	assert_bool(state.is_set(Notes.SAILS)).is_false()
+	quests.start(&"home_sail")
+	Notes.changed(state, &"quest.home_sail.started")
+	var pages: Book = Watch.island_journal(quests, state)
+	var index: int = pages.opens_at
+	assert_object(pages.pages[index].illustration.atlas).is_same(Notes.SUPPER_SAILS)
+	assert_bool(pages.pages[index].pennant).is_false()
+	state.set_flag(&"find_hideout_spyglass")
+	pages = Watch.island_journal(quests, state)
+	assert_object(pages.pages[index].illustration.atlas).is_same(Notes.RETURNERS)
+	assert_bool(pages.pages[index].pennant).is_true()

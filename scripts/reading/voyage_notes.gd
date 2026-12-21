@@ -26,6 +26,7 @@ const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
 const TUNE: Texture2D = preload("res://assets/journal/grans_song.png")
 const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
+const SUPPER_SAILS: Texture2D = preload("res://assets/journal/supper_sails.png")
 const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
 const WHALE: Texture2D = preload("res://assets/journal/starback.png")
@@ -144,6 +145,9 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				var words: String = stage.journal if stage != null else quest.journal
 				var art: Texture2D = RETURNERS if seen else LOOKOUT
 				var route: String = "I drew the lights of the three beacons."
+				if not seen and state.is_set(&"home_grans_song"):
+					art = SUPPER_SAILS
+					route = "Clem saw the sails from Nell's window. There's still time to draw them."
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
 					if state.is_set(&"home_wood_entered"):
