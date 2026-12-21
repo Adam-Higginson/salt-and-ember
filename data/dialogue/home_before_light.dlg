@@ -1,4 +1,6 @@
 ~ start
+? home_wood_entered and not home_briar_cleared and not home_notice
+-> shrine
 ? home_wood_trip and not home_wood_entered
 -> woodland
 ? home_family_supper
@@ -86,6 +88,10 @@ narrator: Kit is calling from the nets.
 
 ~ family
 narrator: The boat can wait until morning. You're spending the evening with Nell and Clem.
+-> END
+
+~ shrine
+narrator: Follow Clem towards the shrine.
 -> END
 
 ~ woodland

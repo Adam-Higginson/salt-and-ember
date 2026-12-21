@@ -3,12 +3,14 @@ extends RefCounted
 ## first-discovery position and a separate unread flag for its current revision.
 
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const BRIAR: StringName = &"home_page_briar"
 const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const UNREAD: Dictionary[StringName, StringName] = {
+	BRIAR: &"home_unread_briar",
 	PASSAGE: &"home_unread_passage",
 	HOUSE: &"home_unread_cleaning",
 	FAMILY: &"home_unread_family",
@@ -39,6 +41,8 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 
 static func changed(state: DialogueState, flag: StringName) -> void:
 	match flag:
+		&"home_briar_cleared":
+			record(state, BRIAR)
 		&"home_journal":
 			record(state, PASSAGE)
 			if state.is_set(&"has_cleaning_bag"):
@@ -80,6 +84,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
+	if state.is_set(&"home_briar_cleared"):
+		record(state, BRIAR, false)
 	if book.is_started(&"home_sail"):
 		record(state, SAILS, false)
 
@@ -106,6 +112,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
+			BRIAR:
+				_briar(pages)
 			HOUSE:
 				_house(pages, state)
 			PASSAGE:
@@ -121,9 +129,12 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				var stage: QuestStage = book.current_stage(quest.id)
 				var words: String = stage.journal if stage != null else quest.journal
 				var art: Texture2D = RETURNERS if seen else LOOKOUT
-				_pair(pages, entry, BORROWED if trip else art, quest.title, words,
-						"Over the plank bridge and past Tess's beans." if trip
-						else "I drew the lights of the three beacons.")
+				var route: String = "I drew the lights of the three beacons."
+				if trip:
+					route = "Over the plank bridge and past Tess's beans."
+					if state.is_set(&"home_wood_entered"):
+						route = "Clem took the path past the little cones towards the shrine."
+				_pair(pages, entry, BORROWED if trip else art, quest.title, words, route)
 				pages.pages[start].pennant = seen
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
@@ -133,6 +144,19 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		pages.opens_at = first_unread
 	elif active >= 0:
 		pages.opens_at = active
+
+
+static func _briar(pages: Book) -> void:
+	var roots: BookPage = BookPage.make("The walking stump", PackedStringArray([
+		"Its bark turned the knife. I had to move aside and wait for its fist to stick.",
+		"Nell is going to ask where the nick in her blade came from."]))
+	var stone: BookPage = BookPage.make("By the shrine", PackedStringArray([
+		"Something fog-touched, here on our island. With the beacon still burning.",
+		"Clem knows every inch of that stone. Neither of us remembers those marks."]))
+	for page: BookPage in [roots, stone]:
+		page.handwritten = true
+		page.unread_flag = UNREAD[BRIAR]
+		pages.pages.append(page)
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
