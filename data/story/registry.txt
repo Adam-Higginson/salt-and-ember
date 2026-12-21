@@ -27,6 +27,8 @@ flag home_wood_trip Clem lent you the woodland key to fetch your handmade flag.
 flag home_driftseeds Clem pointed out the scattering Driftseeds.
 flag home_stumpback_defeated Stumpback is gone. The shrine may still be undiscovered.
 flag home_briar_cleared The twins survived the ambush and noticed the shrine.
+flag home_bedtime The twins can go to sleep upstairs at Nell's cottage.
+flag home_twins_asleep The twins have fallen asleep. End of the twilight scene.
 flag home_quay_heard Vale announced the answering signal on the promenade.
 flag home_page_answer Discovery order of the answering signal.
 flag home_unread_answer Unread answering signal spread.
