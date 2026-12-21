@@ -115,6 +115,8 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 
 ## The player's health. Created once and never replaced.
 var hearts: Hearts = null
+## Direction of the most recent hurt, away from the attacker or up for a fall.
+var hurt_direction: Vector3 = Vector3.ZERO
 ## During the first duel Nell's loan is held independently of the toolbar.
 var woodland_opponent: Stumpback
 ## The timing of the pan. Created once and never replaced.
@@ -338,8 +340,8 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 	# A blow breaks a cut, its chain and a charge.
 	combo.reset()
 	_landing = null
-	_player.knock_back(flat_direction(from, _player.global_position) * knockback_speed,
-			stumble_seconds)
+	hurt_direction = flat_direction(from, _player.global_position)
+	_player.knock_back(hurt_direction * knockback_speed, stumble_seconds)
 	hurt.emit(halves)
 	if hearts.is_empty():
 		_fall()
@@ -389,6 +391,7 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 	combo.reset()
 	_landing = null
 	if drop <= 18.0:
+		hurt_direction = Vector3.UP
 		hearts.hurt(cost)
 		hurt.emit(cost)
 		if not hearts.is_empty():
