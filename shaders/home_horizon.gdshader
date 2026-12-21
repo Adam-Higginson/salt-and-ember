@@ -1,0 +1,48 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never, shadows_disabled;
+
+#include "res://shaders/spyglass_clouds.gdshaderinc"
+
+varying vec3 point;
+
+void vertex() {
+	point = VERTEX;
+}
+
+void fragment() {
+	// Sample the circumference in XZ, keeping the banks continuous across north.
+	vec2 dir = normalize(point.xz);
+	float h = point.y / length(point.xz);
+	if (h > .255 || h < -.034) {
+		discard;
+	}
+	float t = TIME * .074;
+	float sun = smoothstep(.79, .998, dot(dir, vec2(-.37, -.929)));
+	float ridge = noise(dir*3.6 + .12*sin(t))*.64 + noise(dir*8.2)*.36;
+	float mass = smoothstep(.21, .76, ridge) * (1.-.83*sun);
+	float height = .047 + .142*mass;
+	vec2 q = dir*(14. + h*19.) + vec2(t*.42,0.);
+	float lobe = sin(25.*dir.x + 19.*dir.y + sin(t*.7));
+	q += vec2(.45*lobe, .38*cos(31.*dir.y - 14.*dir.x + t*.21))*smoothstep(.01,.12,h);
+	float flow = clouds(q*.52 + t*.18);
+	float body = clouds(q + vec2(flow*1.61,-t*.23));
+	float fine = clouds(q*4.9 + body + vec2(t,-t*.66));
+	float depth = height - h + (flow-.5)*.074 + (body-.5)*.107 + (fine-.5)*.038;
+	float cover = smoothstep(-.022,.018,depth);
+	float light = smoothstep(.25,.83,.67*body+.38*fine);
+	float rim = exp(-abs(depth)*37.);
+	vec3 shade = mix(vec3(.013,.009,.046),vec3(.106,.074,.163),light);
+	shade += mix(vec3(.27,.13,.15),vec3(1.,.31,.09),sun)*rim*(.30+light);
+	shade = mix(shade, vec3(.5,.22,.25), .26*(1.-smoothstep(.0,.064,h)));
+	// A local bloom travels between the tallest banks. Only the light fades.
+	float cycle = floor(TIME/11.);
+	float age = mod(TIME,11.) - 2.7;
+	float pulse = smoothstep(0.,.14,age)*exp(-3.4*max(0.,age-.14));
+	float angle = -1.26 + 2.4*cycle;
+	vec2 bolt = vec2(cos(angle), sin(angle));
+	float spread = length(vec2(length(dir-bolt)*6., (h-.072)*19.));
+	shade += vec3(1.3,.87,2.4)*pulse*exp(-spread)*(light+.28);
+	ALBEDO = shade;
+	ALPHA = cover*(.64+.35*mass)*(1.-.76*sun)*smoothstep(-.031,.006,h)
+			*(1.-smoothstep(.21,.253,h));
+}

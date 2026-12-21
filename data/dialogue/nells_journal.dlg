@@ -74,7 +74,7 @@ nell: And choose a herring from Tom's counter on the promenade. He's keeping one
 nell: You've already got us a herring, I see. That'll do nicely.
 
 ~ arrange
-twin: I'll clear the board and lay the table. Leave the book here with me for a minute. I want to finish drawing the harbour while I can still see it.
+twin: I'll clear the board and lay the table. Take the book with you, will you? I'd like to have Gran's recipe written down before we go away.
 set home_journal_shared
 set home_family_supper
 -> END

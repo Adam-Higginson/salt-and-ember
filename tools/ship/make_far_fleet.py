@@ -65,7 +65,8 @@ class Part:
         if any(self.free):
             uv = mesh.uv_layers.new()
             for loop in mesh.loops:
-                uv.data[loop.index].uv = (self.free[loop.vertex_index],0)
+                value = self.free[loop.vertex_index]
+                uv.data[loop.index].uv = value if isinstance(value, tuple) else (value, 0)
         mesh.update()
         obj = bpy.data.objects.new(self.name,mesh)
         bpy.context.collection.objects.link(obj)
@@ -197,15 +198,16 @@ def rig(count):
     flag.finish((0,y,t-.029))
 
 
-for count in [1,2,3]:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    for name,color in dict(Oak=(.067,.029,.028), Brass=(.62,.295,.067),
-                           Deck=(.28,.12,.047), Light=(1,.58,.14),
-                           Canvas=(1,.78,.47), Flag=(.72,.062,.03)).items():
-        mat=bpy.data.materials.new(name)
-        mat.diffuse_color=(*color,1)
-        mat.use_backface_culling=False
-    hull()
-    rig(count)
-    bpy.ops.export_scene.gltf(filepath=str(OUT/f'voyager_{count}.glb'),
-                              export_animations=False,export_format='GLB')
+if __name__ == "__main__":
+    for count in [1,2,3]:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        for name,color in dict(Oak=(.067,.029,.028), Brass=(.62,.295,.067),
+                               Deck=(.28,.12,.047), Light=(1,.58,.14),
+                               Canvas=(1,.78,.47), Flag=(.72,.062,.03)).items():
+            mat=bpy.data.materials.new(name)
+            mat.diffuse_color=(*color,1)
+            mat.use_backface_culling=False
+        hull()
+        rig(count)
+        bpy.ops.export_scene.gltf(filepath=str(OUT/f'voyager_{count}.glb'),
+                                  export_animations=False,export_format='GLB')
