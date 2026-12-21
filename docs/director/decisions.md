@@ -190,8 +190,14 @@ boat. The pull itself is six quick close shots, always towards the right of the 
 **Rejected along the way:** one wide shot of the whole pull (the bodies looked unnatural);
 the search for her afterwards; the white wipe.
 
-**Still open:** the beats around the pull are a first rough, the new lines are drafts, and
-what makes Clem stay behind at the boat.
+**Changed the same day, on Adam's word:** no creature in this scene. The fog itself is the
+enemy, because meeting one here "only for them to get immediately killed" is lame, and
+the lantern's rescue needs the storyboard's weight. Clem no longer takes the player's hand
+when the stone lights.
+
+**Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
+spark, the fog pushing back, the lit ring). The new lines are drafts, and so is what makes
+Clem stay behind at the boat.
 
 ### 18 December 2026 — Director Mode — how we will work
 

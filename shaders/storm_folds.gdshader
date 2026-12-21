@@ -10,6 +10,7 @@ uniform float flash;
 uniform float after_strike = 2.;
 uniform float sea_level;
 uniform vec4 clearing;
+#include "res://shaders/lantern_mist.gdshaderinc"
 
 void fragment() {
 	float z = textureLod(depth, SCREEN_UV, 0.).r;
@@ -57,6 +58,9 @@ void fragment() {
 		float fade = smoothstep(-2., 2., reach - d) * water;
 		fade *= smoothstep(2., 8., reach);
 		light += vec3(.048, .046, .093) * low * smoothstep(.4, .68, torn);
+		vec2 rim = lantern_mist(p, curl, TIME);
+		fade *= mix(.04, 1., rim.x);
+		light += rim.y * vec3(.24, .09, .018) * torn;
 		if (clearing.w > 0.) {
 			float radius = distance(p, clearing.xyz) - clearing.w;
 			fade *= smoothstep(-3., 3., radius + (curl - .5) * 4.);

@@ -72,6 +72,9 @@ wordless.
 
 Newest first. One line each.
 
+- **21 December 2026** — Scene 10: the shrine built against the storyboard. Adam likes the
+  six close shots of the pull; the rescue was reworked with the fog as the enemy and waits
+  for Adam to watch it. Next: the walk down, the three fights and the boat with Clem.
 - **20 December 2026** — Scene 3: the forest floor, a dirt track to the stone and a thicker
   sea edge kept on Adam's word, then every tree, rock and plant checked against the ground
   and the floating ones moved, removed or kept off the banks (see decisions).

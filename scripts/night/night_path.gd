@@ -33,8 +33,8 @@ func begin(player: Player3D, clem: Crewmate, voice: Voice, road: PackedVector3Ar
 	add_child(sounds)
 	sounds.setup()
 	_rim.light_color = Color("a1bfff")
-	_rim.light_energy = 0.64
-	_rim.omni_range = 2.4
+	_rim.light_energy = 0.79
+	_rim.omni_range = 3.55
 	_rim.light_volumetric_fog_energy = 0.0
 	add_child(_rim)
 	_fog.shader = FOG
@@ -96,7 +96,7 @@ func step(delta: float) -> bool:
 
 func _update_fog(pos: Vector3) -> void:
 	var along: float = _road.get_closest_offset(pos)
-	_rim.global_position = _clem.global_position + Vector3.UP * 1.7 + \
+	_rim.global_position = _clem.global_position + Vector3.UP * 1.42 + \
 			(pos - _clem.global_position).limit_length(1.15)
 	var trail: PackedVector3Array = PackedVector3Array()
 	for i: int in range(-2, 3):

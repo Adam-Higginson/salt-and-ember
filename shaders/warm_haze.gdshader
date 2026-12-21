@@ -10,6 +10,8 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_m
 uniform vec3 half_extents = vec3(10.0, 4.0, 10.0);
 uniform vec4 haze_color : source_color = vec4(0.93, 0.9, 0.76, 1.0);
 // Haze per metre of view ray, in the box's middle.
+#include "res://shaders/lantern_mist.gdshaderinc"
+uniform bool storm = false;
 uniform bool wisps = false;
 uniform sampler2D billows : filter_linear_mipmap, repeat_enable;
 uniform sampler2D footsteps : filter_linear, repeat_disable, hint_default_black;
@@ -58,14 +60,21 @@ void fragment() {
 	float step_len = length_in / float(STEPS);
 	float optical = 0.0;
 	float light = 0.0;
+	float amber = 0.;
 	for (int i = 0; i < STEPS; i++) {
 		vec3 p = v_camera + dir * (near_t + (float(i) + 0.5) * step_len);
 		vec3 inside = half_extents - abs(p);
 		float edge = clamp(min(inside.x, min(inside.y, inside.z)) / max(edge_falloff, 0.001), 0.0, 1.0);
 		edge = edge * edge * (3.0 - 2.0 * edge);
 		float up = clamp((p.y + half_extents.y) / (2.0 * half_extents.y), 0.0, 1.0);
+		vec3 world = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
+		if (storm) {
+			float ridge = sin(dot(world, vec3(1.25, .84, .63)) + TIME * .89);
+			vec2 rim = lantern_mist(world, .5 + .5 * ridge, TIME);
+			edge *= mix(.08, 1., rim.x);
+			amber += edge * rim.y * step_len * density;
+		}
 		if (wisps) {
-			vec3 world = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
 			// The cove fog bank's two counter-moving cloud layers, seen from inside.
 			vec2 uv = world.xz * vec2(0.055, 0.085) + vec2(-0.022, 0.008) * TIME;
 			float lump = textureLod(billows, uv + world.y * 0.065, 1.0).r;
@@ -85,6 +94,10 @@ void fragment() {
 	ALBEDO = haze_color.rgb * luminosity;
 	if (wisps) {
 		ALBEDO = mix(ALBEDO, vec3(0.91, 0.86, 0.71), 0.32 * light / max(0.001, optical));
+	}
+	if (storm) {
+		ALBEDO = wisps ? vec3(.14, .11, .29) : vec3(.058, .05, .12);
+		ALBEDO += vec3(.43, .155, .045) * min(1., amber / max(.001, optical));
 	}
 	ALPHA = (1.0 - exp(-optical)) * max_opacity * haze_color.a;
 }

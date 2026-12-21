@@ -49,6 +49,11 @@ func _process(_delta: float) -> void:
 	if fog <= 0.0:
 		return
 	_material.set_shader_parameter(&"front", storm.fog_front())
+	_material.set_shader_parameter(&"sanctuary", storm.sanctuary)
+	_material.set_shader_parameter(&"draw_point", storm.draw_point)
+	_material.set_shader_parameter(&"wake", storm.wake)
+	_material.set_shader_parameter(&"companion", storm.companion_wake)
+	_material.set_shader_parameter(&"night", storm.night)
 	# Closing in, the fog keeps thickening and creeps up round the camera.
 	var closing: float = smoothstep(0.6, 1.0, fog)
 	_material.set_shader_parameter(&"amount", smoothstep(0.0, 0.15, fog) * lerpf(0.8, 1.3, closing))
@@ -141,7 +146,24 @@ func _build() -> void:
 	cards.transform_format = MultiMesh.TRANSFORM_3D
 	cards.use_custom_data = true
 	cards.mesh = quad
-	cards.instance_count = places.size()
+	# Sample the lower streamers separately. A path can climb several
+	# metres between two of the high billows, especially at the stairs.
+	var ribbons: PackedVector3Array = PackedVector3Array()
+	for line: PathLine in paths:
+		var next: float = 0.0
+		for j: int in range(1, line.points.size()):
+			var a: Vector3 = line.points[j - 1]
+			var b: Vector3 = line.points[j]
+			var length: float = a.distance_to(b)
+			if length < 0.01:
+				continue
+			while next < length:
+				var pos: Vector3 = a.lerp(b, next / length)
+				if pos.y > 0.5 and not ShelterZone.any_covers(get_tree(), pos + Vector3.UP):
+					ribbons.append(pos)
+				next += 3.1
+			next -= length
+	cards.instance_count = places.size() + ribbons.size()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value + 1
 	var origin: Vector3 = storm.fog_origin()
@@ -158,6 +180,14 @@ func _build() -> void:
 		var away: float = Vector2(foot.x - origin.x, foot.z - origin.z).length()
 		var on_water: float = 1.0 if foot.y <= 0.0 else 0.0
 		cards.set_instance_custom_data(i, Color(away, rng.randf(), on_water, 0.0))
+	for i: int in ribbons.size():
+		var index: int = places.size() + i
+		var pos: Vector3 = ribbons[i]
+		var size: Vector3 = Vector3(rng.randf_range(4.8, 8.5), rng.randf_range(.8, 1.65), 1)
+		var base: Vector3 = pos + Vector3.UP * size.y * .36
+		var distance: float = Vector2(pos.x - origin.x, pos.z - origin.z).length()
+		cards.set_instance_transform(index, Transform3D(Basis.from_scale(size), base))
+		cards.set_instance_custom_data(index, Color(distance, rng.randf(), 0.0, 1.0))
 	_cards = MultiMeshInstance3D.new()
 	_cards.name = "Cards"
 	_cards.top_level = true

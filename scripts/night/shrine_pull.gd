@@ -6,6 +6,8 @@ extends Node3D
 signal held_on
 
 const FILM: AnimationLibrary = preload("res://data/art/night/shrine_pull.res")
+## The two on their knees: finishing the tune, then huddled under the light.
+const KNEELING: AnimationLibrary = preload("res://data/art/night/shrine_kneel.res")
 const FilmPose = preload("res://scripts/night/film_pose.gd")
 const FogRope = preload("res://scripts/night/fog_rope.gd")
 const ShirtSeam = preload("res://scripts/night/shirt_seam.gd")
@@ -120,6 +122,19 @@ func wind(seconds: float) -> void:
 	var gone: float = absf(seconds - _at)
 	_at = clampf(seconds, 0.0, _take.length)
 	_show(gone)
+
+
+## Puts the two in one of the kneeling poses, leaving the camera alone;
+## [method settle] then moves them through it.
+func kneel(which: StringName) -> void:
+	for who: String in _poses:
+		_poses[who].cut_to(KNEELING.get_animation(which), who)
+
+
+## Shows the kneeling pose [param seconds] in.
+func settle(seconds: float) -> void:
+	for who: String in _poses:
+		_poses[who].at = seconds
 
 
 ## Lets go of the camera's lens and the lights, but not of the two bodies.

@@ -16,6 +16,8 @@ For writing, `docs/voice.md` is the companion page: who each character is in one
 
 **What makes it ours:** a cosy Ocarina of Time where the map is a recipe and a song.
 
+For hearts, damage and healing, read **Living embers** in [Combat](gdd/combat.md#combat) before changing the HUD or hit effects. Painted glass holds the player's warmth. The fog reaches in from the edges as that warmth fades, and a meal brings it back. Keep the fight readable throughout.
+
 ## Principles
 
 The GDD's five pillars stand. Of the six principles first suggested, one is already a pillar (warmth against wilderness is *Safe hearth, dangerous shore*). Two sharpen pillars (rituals: *Hands-on*; curiosity: *Wonder*), and three are new (attachment, silence, placed by hand). Each has a test.
