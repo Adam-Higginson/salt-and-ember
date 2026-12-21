@@ -218,6 +218,18 @@ func test_leaving_in_the_rain_gives_the_shared_sky_back_as_it_was() -> void:
 	assert_float(sky.get_shader_parameter(&"silver_lining")).is_equal_approx(lining, 0.0001)
 
 
+func test_the_storm_blows_a_gale_and_leaving_gives_the_wind_back() -> void:
+	await _open()
+	var calm: float = WindModel.shared.target_strength
+	_storm.ease_dial(&"rain", 1.0)
+	assert_float(WindModel.shared.target_strength).is_equal_approx(maxf(calm, _storm.storm_wind), 0.001)
+
+	_world.queue_free()
+	await get_tree().process_frame
+
+	assert_float(WindModel.shared.target_strength).is_equal_approx(calm, 0.001)
+
+
 func test_the_fog_comes_and_goes_at_the_buoy_too() -> void:
 	await _open()
 	var environment: Environment = _world.world.environment

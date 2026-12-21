@@ -78,7 +78,7 @@ const CATCHER_STEP: float = 4.0
 @export var bank_floor: float = 6.0
 ## The thin fog everywhere when it's closed in (the environment's own), and
 ## its volumetric fog's density.
-@export var closed_depth_fog: float = 0.005
+@export var closed_depth_fog: float = 0.05
 @export var closed_volume_fog: float = 0.016
 ## The fog's colour, as the light catches it, by day and at full night (blue
 ## and teal: night is a colour, and the lamps warm it where they burn).
@@ -99,6 +99,12 @@ const CATCHER_STEP: float = 4.0
 ## in, so you carry a small bubble of warm light through the murk.
 @export var spirit_fog_glow: float = 3.0
 @export_group("")
+
+## How hard the wind blows when it pours (the shared wind: 1 the usual
+## breeze, 3 a gale), so the rain, the grass, the trees, the cloth and the
+## hair all whip the same way; and how far the rain slants in it.
+@export_range(0.0, 3.0) var storm_wind: float = 3.0
+@export var storm_rain_slant: float = 10.0
 
 ## How much cloud the sky has when it pours.
 @export_range(0.0, 1.0) var storm_cloud: float = 1.0
@@ -133,6 +139,9 @@ var _camera_distance: float = 0.0
 var _spirit_lights: Array[OmniLight3D] = []
 var _spirit_glows: PackedFloat32Array = PackedFloat32Array()
 var _spirits_found: bool = false
+# The wind and the rain's slant before the storm blew them up (NAN until then).
+var _wind_was: float = NAN
+var _slant_was: float = NAN
 
 
 func _ready() -> void:
@@ -334,6 +343,7 @@ func _apply_rain() -> void:
 	if weather != null:
 		weather.intensity = rain
 	_cover_the_sky_for_rain()
+	_blow(rain)
 
 
 func _cover_the_sky_for_rain() -> void:
@@ -502,6 +512,21 @@ func _remember() -> void:
 
 # The sky is shared with every scene that loads it, and the rain's wetness is
 # a global: leave them as they were.
+# The wind blown up towards [member storm_wind] by [param amount] (0 as it was).
+func _blow(amount: float) -> void:
+	var wind: WindModel = WindModel.shared
+	if is_nan(_wind_was):
+		if is_zero_approx(amount):
+			return
+		_wind_was = wind.target_strength
+	wind.set_target(lerpf(_wind_was, maxf(_wind_was, storm_wind), amount), 3.0)
+	var falling: RainEffect = weather.rain if weather != null else null
+	if falling != null:
+		if is_nan(_slant_was):
+			_slant_was = falling.wind_speed
+		falling.wind_speed = lerpf(_slant_was, maxf(_slant_was, storm_rain_slant), amount)
+
+
 # The spirits' lights glow in the fog by [param closing] (0 as they were).
 func _glow_the_spirits(closing: float) -> void:
 	if not _spirits_found and is_inside_tree():
@@ -538,6 +563,8 @@ func _put_back() -> void:
 		_environment.volumetric_fog_albedo = _home["volumetric_fog_albedo"]
 	_fade_far(0.0)
 	_glow_the_spirits(0.0)
+	if not is_nan(_wind_was):
+		_blow(0.0)
 	if evening != null and is_instance_valid(evening):
 		evening.drown_lamps(Vector3.ZERO, -INF, drown_depth)
 	if not is_zero_approx(rain):

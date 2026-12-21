@@ -11,7 +11,7 @@
 // so a face close up doesn't get a thick line on every small detail, and far
 // away the line thins out instead of swallowing the character.
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_opaque, fog_disabled;
+render_mode unshaded, cull_front, depth_draw_opaque;
 
 // Dark brown, not black: it reads as a painted line, not a cut-out.
 uniform vec4 outline_color : source_color = vec4(0.14, 0.1, 0.09, 1.0);
