@@ -7,6 +7,8 @@ const Leaf = preload("res://scripts/reading/journal_leaf.gd")
 const Grip = preload("res://scripts/reading/journal_grip.gd")
 const PAPER: Shader = preload("res://shaders/journal_paper.gdshader")
 const LEATHER: Material = preload("res://assets/placeholder/materials/leather.tres")
+## How high the book settles once it has come up into the reader's hands.
+const REST_Y: float = 0.055
 ## How far the reader's eye sits from the spread, held at arm's length.
 const EYE_Z: float = 6.5
 ## How much nearer leaning in brings the writing (#720).
@@ -69,7 +71,7 @@ func _ready() -> void:
 	_stage.add_child(sun)
 	_book = Node3D.new()
 	_stage.add_child(_book)
-	_book.position.y = 0.055
+	_book.position.y = REST_Y
 	_book.rotation_degrees = Vector3(-9, 0, -1.4)
 	for side: int in [-1, 1]:
 		_binding(side)
@@ -78,7 +80,7 @@ func _ready() -> void:
 	_fold = _paper(1)
 	_fold.visible = false
 	_lift = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	_lift.tween_property(_book, "position:y", 0.055, 0.42).from(-2.3)
+	_lift.tween_property(_book, "position:y", REST_Y, 0.42).from(-2.3)
 	_lift.parallel().tween_property(_book, "rotation:x", deg_to_rad(-9.0), 0.42).from(-0.81)
 
 
@@ -138,7 +140,7 @@ func look(page: int, row: int) -> void:
 	_row = -1 if row < 0 else 1
 	var eye: Vector3 = Vector3(0, 0, EYE_Z)
 	if _closer:
-		eye = Vector3(_page * PAGE_X, _book.position.y + _row * ROW_Y, EYE_Z / CLOSER)
+		eye = Vector3(_page * PAGE_X, REST_Y + _row * ROW_Y, EYE_Z / CLOSER)
 	if _lean != null:
 		_lean.kill()
 	_lean = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
