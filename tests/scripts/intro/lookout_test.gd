@@ -2,6 +2,7 @@ extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 var _saved: Dictionary
 var _pockets: Dictionary
@@ -50,6 +51,9 @@ func _play_lookout(shared: bool) -> void:
 		Game.dialogue.set_flag(&"home_journal_shared")
 		Game.dialogue.set_flag(&"home_journal")
 		_open_the_lookout_errand()
+		# Starting the quest used to write its journal spread; a voyage that has it
+		# is what the rest of this walk reads.
+		Notes.record(Game.dialogue, Notes.SAILS)
 		lookout.call(&"_meet_at_lookout")
 	var glass: Find = world.get_node(^"SummitLookout/Spyglass") as Find
 	var twin: Crewmate = villagers.get_node(^"Twin") as Crewmate

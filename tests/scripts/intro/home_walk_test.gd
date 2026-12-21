@@ -538,10 +538,11 @@ func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_away() -> void
 		await physics_ticks(_runner, 1)
 		ticks += 1
 	assert_bool(waved).is_true()
-	# Afterwards she is away again, and let go of her pose, so she can still
-	# talk and listen in her kitchen.
+	# Afterwards she is away again, and her animator is let go of the Call_Out
+	# pose, so she can still talk and listen in her kitchen.
 	assert_bool(nell.is_present()).is_false()
-	assert_bool(nell.directed).is_false()
+	var model: CharacterModel = nell.get_node(^"Model/Character") as CharacterModel
+	assert_bool(model.is_directed()).is_false()
 
 
 func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:
