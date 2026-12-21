@@ -55,7 +55,7 @@ func _refresh() -> void:
 	if board == null:
 		return
 	set_process(active)
-	if not active:
+	if not active and _bubble.is_drawing():
 		_bubble.hush()
 	board.visible = active and not _has(&"home_supper_fish_in")
 	table.enabled = board.visible and not _has(&"home_supper_cut")
@@ -90,6 +90,10 @@ func _build() -> void:
 	for mark: String in ["ChopFeel", "ItemSpot", "ChopShot"]:
 		(board.get_node(mark) as Node3D).position.y -= 0.15
 	add_child(board)
+	# The carved board is part of this tabletop. Use just the food from
+	# the shared counter, without layering another board over the wood.
+	board.slot.changed.connect(_show_food)
+	_show_food()
 	board.slot.food_made.connect(_filleted)
 	table = _area(Vector3(0.45, 0.79, 0.38), _chop)
 	table.describe_interact = func(_who: Player3D) -> String:
@@ -122,6 +126,13 @@ func _build() -> void:
 				pot.tick(reactions[0].reaction.amount)
 			if _has(&"home_supper_missed"):
 				pot.tick(PAN.golden_window)
+
+
+func _show_food() -> void:
+	var item: Node3D = board.get_node("ItemSpot/Item") as Node3D
+	for child: Node in item.get_children():
+		if child is Node3D and not child.name.begins_with("Food"):
+			(child as Node3D).hide()
 
 
 static func make_stock() -> VesselContents:
@@ -164,9 +175,9 @@ func _chop(player: Player3D) -> void:
 		if tool != null and tool.id == KNIFE.id:
 			_loan = -1 if owned else index
 			bar.select(index)
-			if board.start_chopping(player, tool) and board.cut_progress().x == 0:
-				var nell: Crewmate = get_node("../../Islanders/Neighbours/Nell") as Crewmate
-				nell.head.say_now("Three cuts, love. Try to catch the middle of the bar with each one.")
+			if board.start_chopping(player, tool):
+				var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
+				detector.set_busy("Stop chopping", "Cut when the marker crosses gold")
 			return
 
 
