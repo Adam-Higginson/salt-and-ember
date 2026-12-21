@@ -22,6 +22,21 @@ func test_a_perfect_cut_says_so_as_the_knife_lands() -> void:
 	assert_array(_words_said(counter)).contains(["Perfect!"])
 
 
+func test_cancelling_before_contact_leaves_no_late_hit() -> void:
+	var setup: Array = await _board_with_tomato()
+	var counter: Counter3D = setup[0]
+	var player: Player3D = setup[1]
+	var runner: GdUnitSceneRunner = setup[2]
+	counter.meter.position = counter.meter.centre
+	counter.cut_with(player, KNIFE)
+	counter.stop_chopping()
+	assert_bool(counter.start_chopping(player, KNIFE)).is_true()
+	await physics_ticks(runner, 30)
+
+	assert_array(_words_said(counter)).is_empty()
+	assert_object(counter.cut_progress()).is_equal(Vector2i(1, 2))
+
+
 func test_a_ragged_cut_says_so() -> void:
 	var setup: Array = await _board_with_tomato()
 	var counter: Counter3D = setup[0]

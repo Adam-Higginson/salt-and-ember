@@ -19,6 +19,9 @@ extends StaticBody3D
 ## Emitted after each cut on the board, with how well it was made (a
 ## [enum ChopMeter.Grade]).
 signal chopped(grade: int)
+## Emitted when the counter replaces the item model, including on a delayed cut.
+signal item_shown
+signal chopping_stopped
 
 ## The group every counter is in, so the HUD can find the one being chopped at.
 const GROUP: StringName = &"counters"
@@ -53,6 +56,8 @@ var meter: ChopMeter = ChopMeter.new()
 var last_grade: int = 0
 var flash_left: float = 0.0
 
+## Slot changes during a cut are drawn when the blade lands.
+var _cutting: bool = false
 var _slot: CounterSlot = null
 var _needs_knife: bool = false
 ## Seconds left of stepping up to the board, and how far off it was last.
@@ -76,6 +81,7 @@ var _stepping: Player3D = null
 
 @onready var _interactable: Interactable3D = $Interactable
 @onready var _item_spot: Node3D = $ItemSpot
+@onready var _feel: ChopFeel = get_node_or_null("ChopFeel") as ChopFeel
 @onready var _chop_shot: Marker3D = get_node_or_null("ChopShot") as Marker3D
 
 
@@ -186,6 +192,8 @@ func stop_chopping() -> void:
 		return
 	var player: Player3D = _chopping
 	_chopping = null
+	chopping_stopped.emit()
+	_show_item()
 	_tool = null
 	_stepping = null
 	if is_instance_valid(player):
@@ -209,6 +217,11 @@ func cut_progress() -> Vector2i:
 	return Vector2i.ZERO
 
 
+## The player currently standing at the board.
+func chopper() -> Player3D:
+	return _chopping if is_instance_valid(_chopping) else null
+
+
 ## Whoever cut here last, or null.
 func last_chopper() -> Player3D:
 	return _last_chopper if is_instance_valid(_last_chopper) else null
@@ -224,19 +237,29 @@ func meter_anchor() -> Vector3:
 ## cut. The last cut ends chop mode a moment later.
 func cut_with(player: Player3D, tool: HandTool) -> bool:
 	var grade: int = meter.grade() if _chopping != null else 0
-	if not _slot.use_tool(tool, grade):
+	_cutting = _chopping != null and _feel != null
+	var cut: bool = _slot.use_tool(tool, grade)
+	_cutting = false
+	if not cut:
 		return false
 	_last_chopper = player
 	last_grade = grade if grade > 0 else ChopMeter.Grade.GOOD
-	flash_left = FLASH_SECONDS
 	chopped.emit(last_grade)
 	if _chopping != null and not has_food_to_cut():
 		_finish_left = FINISH_SECONDS
 	return true
 
 
+## Reveal the result at contact. Grading and progress still belong to the press.
+func show_cut() -> void:
+	_show_item()
+	flash_left = FLASH_SECONDS
+
+
 # Swaps the old model for one of what's here now.
 func _show_item() -> void:
+	if _cutting:
+		return
 	var item: ItemInstance = _slot.get_item()
 	var inside: Array[ItemInstance] = []
 	if item != null and item.is_vessel():
@@ -256,6 +279,7 @@ func _show_item() -> void:
 		child.queue_free()
 	if item != null:
 		_item_spot.add_child(ItemModel.build(item))
+		item_shown.emit()
 
 
 # The player facing this counter, if they are, or null.

@@ -166,8 +166,8 @@ static var _heads: Dictionary[String, ArrayMesh] = {}
 ## Files holding the animations, on the same skeleton (the Universal
 ## Animation Library). Later files win when two have the same animation.
 @export_file("*.glb", "*.gltf") var animation_files: PackedStringArray = []
-## How far through a chop (see [method chop_at]) the knife meets the board.
-const CHOP_CONTACT: float = 0.62
+## How far through a chop (see [method pose_chop]) the knife meets the board.
+const CHOP_CONTACT: float = 0.44
 
 ## The animation for each [enum Pose].
 @export var idle_animation: StringName = &"Idle"
@@ -302,7 +302,7 @@ var walking_speed: float = 0.0
 ## and how long the arms take to go up into it and come down from it.
 @export var hold_up_animation: StringName = &"Hold_Up"
 ## The stance at a chopping board (#207): leaning in over it, head down, the
-## left hand steadying the food, small cuts going on. Played round and round
+## left hand steadying the food. Hold the stance and drive each cut by hand
 ## in place of the idle while [member chopping]; a Meshy text-to-motion clip
 ## on the whole character, so the greybox and packs keep their idle.
 @export var chop_animation: StringName = &"Chop"
@@ -354,7 +354,14 @@ var shown_clip: StringName = &""
 var shown_at: float = 0.0
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
-var chopping: bool = false
+var chopping: bool = false:
+	set(value):
+		chopping = value
+		if not value and _chop_arm != null:
+			_chop_lean = 0.0
+			_chop_arm.amount = 0.0
+			_chop_arm.elbow_pole = Vector3.ZERO
+			_arm.amount = reach
 ## The character, or null while the greybox shows.
 var character: Node3D = null
 ## The character's skeleton, or null.
@@ -411,6 +418,7 @@ var _arm: ArmReach = null
 var _lifts: Array[ArmReach] = []
 ## What brings the right arm (the knife hand) down in a chop at the board.
 var _chop_arm: ArmReach = null
+var _chop_lean: float = 0.0
 ## What turns the head when it watches something.
 var _head: HeadLook = null
 ## What lets the legs hang when afloat.
@@ -500,7 +508,7 @@ func _process(delta: float) -> void:
 				left = &"pan"
 			elif _carried != null and _carried.shown() != null:
 				left = &"carry"
-			_chop_arm.shape_hand(skeleton, right if free else &"", delta)
+			_chop_arm.shape_hand(skeleton, right if free or chopping else &"", delta)
 			_arm.shape_hand(skeleton, left if free and hand_grip <= 0.0 else &"", delta)
 	plant_feet()
 	_turn_for_flip()
@@ -557,7 +565,9 @@ func _process(delta: float) -> void:
 	var speed: float = player.travel.length() if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
 	_animator.speed_scale = walk_playback(speed, stride * _stride_scale) if pose == Pose.WALK else 1.0
-	if pose == Pose.IDLE and idle_animation == &"Idle" and _whole_parts != null \
+	if chopping and _animator.current_animation == "%s/%s" % [LIBRARY, chop_animation]:
+		_animator.speed_scale = 0.0
+	elif pose == Pose.IDLE and idle_animation == &"Idle" and _whole_parts != null \
 			and _whole_parts.quiet_idle:
 		_animator.speed_scale = 0.81 + float(_whole_parts.whole.hash() % 21) * 0.01
 
@@ -617,7 +627,7 @@ func _move_body(delta: float) -> void:
 	var bend: float = sin(PI * pow(_landing_left / 0.28, 2.0)) * _landing_weight
 	if _directed or player.jumping or not player.controls_enabled:
 		bend = 0.0
-	tilt.x -= 0.16 * bend
+	tilt.x -= 0.16 * bend + _chop_lean
 	# Compress over the planted foot, then unwind into the next stride.
 	var weight: float = _stride_change.weight()
 	match _stride_change.kind:
@@ -1052,14 +1062,21 @@ func stride_speed() -> float:
 	return _run_stride_speed if is_running() else _stride_speed
 
 
-## Chops at [param point] in the world with the knife hand, over
-## [param seconds]: the hand lifts above it, strikes down onto it a little
-## past halfway ([constant CHOP_CONTACT] of the way through), and goes back
-## to where the animation has it. Does nothing without a character.
-func chop_at(point: Vector3, seconds: float) -> void:
-	if _chop_arm == null or seconds <= 0.0:
+## Keep the knife poised between cuts. The board can move with the ship.
+func pose_chop(board: Node3D, through: float, delta: float) -> void:
+	if _chop_arm == null or not chopping:
 		return
-	create_tween().tween_method(_set_chop.bind(point), 0.0, 1.0, seconds)
+	var lift: float = smoothstep(0.0, 0.21, through)
+	var strike: float = clampf((through - 0.21) / (CHOP_CONTACT - 0.21), 0.0, 1.0)
+	var return_up: float = smoothstep(0.50, 0.93, through)
+	var height: float = 0.10 + 0.12 * lift - 0.22 * strike * strike + 0.10 * return_up
+	var weight: float = minf(1.0, _chop_arm.amount + delta * 6.0)
+	_chop_lean = 0.04 * (strike - return_up) * weight
+	_chop_arm.amount = weight
+	_chop_arm.elbow_pole = board.global_basis * Vector3(0.4, -0.6, 1.0)
+	_chop_arm.target = board.to_global(Vector3(0.13, 0.055 + height, 0.10 + height * 0.2))
+	_arm.amount = weight * 0.9
+	_arm.target = board.to_global(Vector3(-0.09, 0.03, -0.09))
 
 
 ## Where the treasure sits while it's held up: between the two hands as
@@ -2501,16 +2518,6 @@ func _undress() -> void:
 	_recoil_left = 0.0
 	_act_left = 0.0
 	_recovery = &""
-
-
-# How far through a chop at [param point] it is, [param through] from 0 to 1:
-# up above it, down onto it, then back.
-func _set_chop(through: float, point: Vector3) -> void:
-	if _chop_arm == null:
-		return
-	_chop_arm.amount = smoothstep(0.0, 0.3, through) * (1.0 - smoothstep(0.75, 1.0, through))
-	var strike: float = smoothstep(CHOP_CONTACT - 0.14, CHOP_CONTACT, through)
-	_chop_arm.target = point + Vector3.UP * lerpf(0.32, -0.04, strike)
 
 
 # Points each raised hand at its side of the hold-up point, so the hands

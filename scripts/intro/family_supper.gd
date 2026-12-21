@@ -93,7 +93,7 @@ func _build() -> void:
 	add_child(board)
 	# The carved board is part of this tabletop. Use just the food from
 	# the shared counter, without layering another board over the wood.
-	board.slot.changed.connect(_show_food)
+	board.item_shown.connect(_show_food)
 	_show_food()
 	board.slot.food_made.connect(_filleted)
 	table = _area(Vector3(0.45, 0.79, 0.38), _use_table)
