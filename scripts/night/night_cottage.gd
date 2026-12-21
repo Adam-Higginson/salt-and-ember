@@ -16,6 +16,8 @@ const SLAM: AudioStream = preload("res://assets/audio/combat/impactWood_light_00
 const LANDING: Vector3 = Vector3(-1.56, 3.64, 2.99)
 const DOOR: Vector3 = Vector3(-1.56, 3.64, -0.52)
 const STAIRS: Vector3 = Vector3(-3.19, 3.64, 2.91)
+const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
+const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
 const FOOT: Vector3 = Vector3(-3.19, 0.03, -2.7)
 
 var _facade: Facade
@@ -84,6 +86,11 @@ func _kitchen_song() -> void:
 			and _player.global_position.distance_to(_nell.global_position) < 2.8 \
 			and _player.velocity.length() < 0.2 and not _walk.conversation.is_active():
 		_walk.conversation.begin(&"night_story", _player, null, &"old_stone")
+
+
+## Both positions are in cottage space. The landing is directly over the kitchen.
+static func ready_for_warning(player: Vector3, twin: Vector3) -> bool:
+	return player.y < 0.06 and twin.y < 0.06
 
 
 func begin() -> void:
@@ -198,38 +205,43 @@ func begin() -> void:
 	hero.release_pose()
 	_player.face_towards(_house.to_global(DOOR))
 	_shot(Vector3(-1.55, 4.82, -1.16), Vector3(-1.61, 4.58, 2.95), 54.0)
-	await _wait(1.35)
-	_twin_walk.speed = 2.1
-	_twin_walk.walk_via(PackedVector3Array([
-		_house.to_global(DOOR), _house.to_global(Vector3(-1.08, 3.64, 2.38))
-	]), Vector3.FORWARD)
+	await _wait(0.65)
+	# On the switchback the player behind Clem can be mistaken for someone
+	# blocking the next leg, leaving both twins stuck on the bottom step.
+	var space: float = _twin_walk.personal_space
+	_twin_walk.personal_space = 0.0
+	var reach: Interactable3D = _clem.get_node(^"Reach") as Interactable3D
+	var was_enabled: bool = reach.enabled
+	reach.enabled = false
+	_twin_walk.speed = 2.65
+	_twin_walk.walk_via(_way_down(), Vector3.RIGHT)
+	await _wait(0.7)
 	_player.camera_rig.look_along(Vector3.BACK)
 	previous.make_current()
 	_walk.hud.show()
 	_player.controls_enabled = true
-	# Leave the trip to the landing in the player's hands.
+	# Keep control through the descent. Nell needs to see both twins.
 	while true:
 		await get_tree().physics_frame
 		var here: Vector3 = _house.to_local(_player.global_position)
-		if here.z > 1.85 or here.y < 3.25:
+		if ready_for_warning(here, _house.to_local(_clem.global_position)):
 			break
 	_player.controls_enabled = false
 	_player.reset_motion()
 	_walk.hud.hide()
 	_twin_walk.stop()
-	_clem.face_towards(_house.to_global(STAIRS))
+	_twin_walk.personal_space = space
+	reach.enabled = was_enabled
 	_camera.make_current()
 	await _front_door()
-	_shot(Vector3(-1.25, 4.94, 1.57), Vector3(-1.5, 4.83, -0.12), 55.0)
 	_clem.face_towards(_player.global_position)
 	_player.face_towards(_clem.global_position)
+	_twins_in_kitchen()
 	await Voice.talk(_walk.conversation, &"alone")
 	_clem.rest()
-	_twin_walk.speed = 2.65
-	_twin_walk.walk_via(_way_down(), Vector3.BACK)
-	await _wait(0.9)
-	_player.face_towards(_house.to_global(STAIRS))
-	_player.camera_rig.look_along(Vector3.LEFT)
+	_twin_walk.walk_to_point(_house.to_global(Vector3(-0.18, 0.03, -2.89)), Vector3.BACK)
+	_player.face_towards(_house.to_global(THRESHOLD))
+	_player.camera_rig.look_along(Vector3.RIGHT)
 	previous.make_current()
 	_camera.queue_free()
 	_walk.hud.show()
@@ -254,15 +266,13 @@ func _latch() -> void:
 
 
 func _front_door() -> void:
-	# A cut downstairs avoids looking through the solid ceiling from the landing.
-	var threshold: Vector3 = Vector3(0.7, 0.02, -3.94)
 	var inside: Vector3 = Vector3(0.53, 0.02, -3.05)
 	_shot(Vector3(-1.1, 1.54, -1.24), Vector3(0.42, 1.07, -3.85), 50.0)
-	# Frame Clem behind the player in the corridor. Keep the stairhead clear
-	# and leave the player where they actually stopped.
-	_clem.global_position = _house.to_global(Vector3(-1.5, 3.64, -0.12))
+	# Settle Clem clear of the stair post while the camera holds on the latch.
+	_clem.global_position = _house.to_global(KITCHEN)
 	_clem.reset_physics_interpolation()
-	_clem.face_towards(_player.global_position)
+	_clem.face_towards(_house.to_global(inside))
+	_player.face_towards(_house.to_global(inside))
 	await _wait(2.0)
 	_latch()
 	await _wait(0.52)
@@ -277,13 +287,15 @@ func _front_door() -> void:
 	spill.position = Vector3(0.72, 1.85, -3.69)
 	await _wait(0.34)
 	_nell.set_present(true)
-	_nell.global_position = _house.to_global(threshold)
-	_nell.reset_physics_interpolation()
+	_nell.global_position = _house.to_global(THRESHOLD)
+	# The walker turns the body, while face_towards turns its child model.
+	# Align both before the first stride so they never counter-rotate.
+	_face_for_stride(inside)
 	_nell_walk.speed = 2.25
 	_nell_walk.walk_to_point(_house.to_global(inside))
 	await _wait(0.65)
 	_nell_walk.stop()
-	_nell.face_towards(_house.to_global(threshold))
+	_nell.face_towards(_house.to_global(THRESHOLD))
 	_facade.swing_door(false)
 	create_tween().tween_property(spill, "light_energy", 0.0, 0.43)
 	await _wait(0.42)
@@ -298,7 +310,7 @@ func _front_door() -> void:
 	_latch()
 	# Hold on her back. She listens before checking for the children.
 	await _wait(1.64)
-	_cook.reach = 0.0
+	await create_tween().tween_property(_cook, "reach", 0.0, 0.24).finished
 	_cook.reach_for = null
 	_nell.face_towards(_house.to_global(FOOT))
 	_shot(Vector3(-1.37, 1.44, -2.38), Vector3(0.5, 1.41, -3.06), 42.0)
@@ -314,21 +326,22 @@ func _front_door() -> void:
 	await Voice.talk(_walk.conversation, &"hurry")
 	_cook.reach_for = null
 	grip.queue_free()
-	_shot(Vector3(-1.68, 4.97, 1.25), Vector3(-1.5, 4.87, -0.12), 43.0)
+	_twins_in_kitchen()
 	await Voice.talk(_walk.conversation, &"this")
 	_shot(Vector3(-1.47, 1.46, -2.61), Vector3(0.48, 1.32, -3.05), 40.0)
 	await Voice.talk(_walk.conversation, &"stay")
-	_nell.face_towards(_house.to_global(threshold))
+	_nell.face_towards(_house.to_global(THRESHOLD))
 	await _wait(0.78)
 	_nell.face_towards(_house.to_global(FOOT))
 	await Voice.talk(_walk.conversation, &"whatever")
 	_shot(Vector3(-1.1, 1.54, -1.24), Vector3(0.42, 1.07, -3.85), 50.0)
-	_nell.face_towards(_house.to_global(threshold))
+	_nell.face_towards(_house.to_global(THRESHOLD))
 	_latch()
 	await _wait(0.36)
 	_facade.swing_door(true)
 	await _wait(0.39)
-	_nell_walk.walk_to_point(_house.to_global(threshold))
+	_face_for_stride(THRESHOLD)
+	_nell_walk.walk_to_point(_house.to_global(THRESHOLD))
 	await _wait(0.51)
 	_nell_walk.stop()
 	_facade.swing_door(false)
@@ -343,12 +356,23 @@ func _front_door() -> void:
 	await _wait(1.18)
 
 
+func _face_for_stride(destination: Vector3) -> void:
+	_nell.rest()
+	var model: Node3D = _cook.get_parent() as Node3D
+	model.rotation.y = 0.0
+	_nell.look_at(_house.to_global(destination))
+	_nell.reset_physics_interpolation()
+
+
+func _twins_in_kitchen() -> void:
+	_shot(Vector3(-0.57, 1.4, -3.37), Vector3(-2.63, 1.04, -2.56), 42.0)
+
 
 func _way_down() -> PackedVector3Array:
 	return PackedVector3Array([
-		_house.to_global(LANDING), _house.to_global(STAIRS),
+		_house.to_global(DOOR), _house.to_global(LANDING), _house.to_global(STAIRS),
 		_house.to_global(Vector3(-3.19, 3.64, 2.6)), _house.to_global(FOOT),
-		_house.to_global(Vector3(-0.18, 0.03, -2.89))
+		_house.to_global(Vector3(-3.19, 0.03, -3.17)), _house.to_global(KITCHEN)
 	])
 
 
@@ -380,6 +404,13 @@ func _dim_rooms() -> void:
 	moon.omni_range = 5.0
 	moon.position = Vector3(-1.38, 5.32, -3.52)
 	_house.add_child(moon)
+	# Soft reflected light from the shelf candle reaches the stair foot.
+	var bounce: OmniLight3D = OmniLight3D.new()
+	bounce.position = Vector3(-2.02, 1.86, -3.52)
+	bounce.light_color = Color("ffcca1")
+	bounce.light_energy = 0.83
+	bounce.omni_range = 2.7
+	_house.add_child(bounce)
 	_lamp = LAMP.instantiate() as Lantern
 	_lamp.scale = Vector3.ONE * 0.68
 	_lamp.light_energy = 1.7
