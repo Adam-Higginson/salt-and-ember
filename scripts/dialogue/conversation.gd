@@ -61,7 +61,7 @@ const PREVIEW_CUES: Array[StringName] = [&"shot", &"look", &"place", &"face", &"
 		&"show", &"home", &"go", &"walk", &"send", &"lead", &"anim", &"mood", &"gaze", &"blink",
 		&"watch", &"play", &"start", &"queue", &"say", &"say_in", &"sound", &"muffle",
 		&"hush", &"lightning", &"rain", &"fade", &"title", &"evening", &"stage", &"wait",
-		&"sync", &"grave", &"leaping_fish"]
+		&"sync", &"grave", &"leaping_fish", &"night", &"fog", &"beacon"]
 
 ## Where the words are shown. Set by the HUD; without one the conversation
 ## still runs (tests do this).

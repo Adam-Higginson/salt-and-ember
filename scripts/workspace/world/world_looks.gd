@@ -3,19 +3,30 @@ class_name WorldLooks
 extends RefCounted
 ## Which looks a location has, read from its own systems: its sky (any
 ## location with a WorldEnvironment), its evening ([EveningLight]), its time
-## of day at sea ([TimeOfDay]) and its weather ([Weather]). Also where each
-## look's parts are, for the preview.
+## of day at sea ([TimeOfDay]), its weather ([Weather]) and the home island's
+## night and storm ([IslandStorm]). Also where each look's parts are, for the
+## preview.
 
 const EVENING_LIGHT: String = "evening_light.gd"
 const TIME_OF_DAY: String = "time_of_day.gd"
 const WEATHER_SCRIPT: String = "weather.gd"
 const PAINTED_LOOK: String = "painted_look.gd"
+const ISLAND_STORM: String = "island_storm.gd"
 
 ## The times of day offered: [code][id, title, dawn, clear][/code].
 const TIMES: Array[Array] = [
 	["night", "Storm at night", 0.0, 0.0],
 	["dawn", "Misty morning", 1.0, 0.0],
 	["clear", "Clear day", 1.0, 1.0],
+]
+## The home island's nights offered: [code][id, title, night, rain, fog][/code]
+## (#747). The first is the island as built.
+const STORMS: Array[Array] = [
+	["dusk", "Dusk, dry and clear", 0.0, 0.0, 0.0],
+	["night", "Night", 1.0, 0.0, 0.0],
+	["rain", "Night, pouring", 1.0, 0.9, 0.0],
+	["fog_coming", "Night, the fog rolling in", 1.0, 0.6, 0.5],
+	["beacon_out", "The beacon out: storm and fog", 1.0, 0.9, 1.0],
 ]
 ## The rains offered: [code][id, title, how hard][/code]. The harder two are
 ## [TimeOfDay]'s own night and dawn rain.
@@ -46,6 +57,7 @@ static func for_scene(root: Node, skies: PackedStringArray) -> Array[WorldLook]:
 	found.append_array(_evenings(root))
 	found.append_array(_times(root, world))
 	found.append_array(_rains(root))
+	found.append_array(_storms(root))
 	return found
 
 
@@ -205,7 +217,8 @@ static func _times(root: Node, world: WorldEnvironment) -> Array[WorldLook]:
 static func _rains(root: Node) -> Array[WorldLook]:
 	var found: Array[WorldLook] = []
 	var weather: Node = find_script(root, WEATHER_SCRIPT)
-	if weather == null:
+	# The island's storm sets its own rain: its looks say how hard.
+	if weather == null or find_script(root, ISLAND_STORM) != null:
 		return found
 	var time: Node = find_script(root, TIME_OF_DAY)
 	var clear: float = _number(time, &"clear", 0.0) if time != null else 0.0
@@ -229,6 +242,36 @@ static func _rains(root: Node) -> Array[WorldLook]:
 			look.change(time, &"dawn_rain", rain)
 		else:
 			look.change(weather, &"intensity", rain)
+		found.append(look)
+	return found
+
+
+static func _storms(root: Node) -> Array[WorldLook]:
+	var found: Array[WorldLook] = []
+	var storm: Node = find_script(root, ISLAND_STORM)
+	if storm == null:
+		return found
+	var dark: Dictionary = {}
+	var evening: Node = node_of(storm, &"evening")
+	var night_look: Variant = evening.get(&"night_look") if evening != null else null
+	if night_look is Resource:
+		var resource: Resource = night_look
+		var values: Variant = resource.get(&"values")
+		if values is Dictionary:
+			dark = values
+	for each: Array in STORMS:
+		var id: String = each[0]
+		var title: String = each[1]
+		var night: float = each[2]
+		var look: WorldLook = WorldLook.make("storm:" + id, title, WorldLook.WEATHER)
+		# The preview shows the night's light; it is all or nothing here.
+		if night > 0.0:
+			for key: String in dark:
+				look.values[key] = dark[key]
+		look.note = "The preview shows the light; rain, fog and lamps show when you play."
+		look.change(storm, &"night", night)
+		look.change(storm, &"rain", each[3])
+		look.change(storm, &"fog", each[4])
 		found.append(look)
 	return found
 

@@ -27,6 +27,8 @@ func test_every_cue_written_properly_is_fine() -> void:
 		"music crossfade sunset_sit", "music crossfade sunset_sit 4.0",
 		"music stop", "music stop 3",
 		"evening dusk", "evening sunset", "evening errand 3.0",
+		"night 1", "night 0.5 20", "fog 1.0 30.0", "fog 0", "rain 0.9 10",
+		"beacon out", "beacon out 20", "beacon lit",
 	]
 	for written: String in fine:
 		assert_str(_error(written)).override_failure_message("@%s" % written).is_empty()
@@ -57,6 +59,8 @@ func test_a_cue_written_wrongly_says_how_its_written() -> void:
 		"music crossfade", "music crossfade sunset_sit soon", "music crossfade sunset_sit 1 2",
 		"music crossfade stop", "music stop soon", "music stop 1 2",
 		"evening", "evening dusk now", "evening dusk 3.0", "evening errand soon",
+		"night", "night dark", "night 2", "night 1 soon", "fog", "fog thick", "fog 1 2 3",
+		"beacon", "beacon dim", "beacon lit 3.0", "beacon out soon",
 	]
 	for written: String in wrong:
 		var cue: String = written.split(" ")[0]

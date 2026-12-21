@@ -137,6 +137,27 @@ func _look(root: Node, id: String) -> WorldLook:
 	return null
 
 
+func test_the_island_storm_offers_its_nights_and_its_rain_in_place_of_the_weathers() -> void:
+	var root: Node3D = _room()
+	var storm: IslandStorm = IslandStorm.new()
+	root.add_child(storm)
+	root.add_child(Weather.new())
+
+	var looks: Array[WorldLook] = WorldLooks.for_scene(root, PackedStringArray())
+
+	var ids: Array[String] = []
+	for look: WorldLook in looks:
+		ids.append(look.id)
+	assert_int(ids.filter(func(id: String) -> bool: return id.begins_with("storm:")).size()) \
+			.is_equal(WorldLooks.STORMS.size())
+	assert_bool(ids.any(func(id: String) -> bool: return id.begins_with("weather:"))).is_false()
+	var first: WorldLook = looks.filter(
+			func(look: WorldLook) -> bool: return look.id.begins_with("storm:"))[0]
+	assert_bool(first.is_applied()).override_failure_message(
+			"the island as built is the first look").is_true()
+
+
+
 func _room() -> Node3D:
 	var root: Node3D = auto_free(Node3D.new())
 	var air: WorldEnvironment = WorldEnvironment.new()
