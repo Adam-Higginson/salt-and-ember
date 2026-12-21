@@ -10,6 +10,9 @@ const PAN: Item = preload("res://data/items/saucepan.tres")
 const STOCK: Item = preload("res://data/items/fish_stock.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
 const Dinner = preload("res://scripts/intro/family_table.gd")
+## The Cooking sources the supper pays into (#743).
+const FILLET_XP: StringName = &"herring_fillet"
+const STEW_XP: StringName = &"grans_stew"
 
 var board: Counter3D
 var pot: VesselContents
@@ -200,6 +203,8 @@ func _filleted(food: ItemInstance) -> void:
 		_fillet = food
 		Game.dialogue.set_flag(&"home_fillet_stars", food.quality)
 		Game.dialogue.set_flag(&"home_supper_cut")
+		Game.crafts.grant(Crafts.COOKING, FILLET_XP, Crafts.share_of_stars(food.quality),
+				board.global_position + Vector3.UP * 1.25)
 
 
 func _process(delta: float) -> void:
@@ -248,6 +253,8 @@ func _cook(player: Player3D) -> void:
 		pot.remove_element(FIRE)
 		var stew: ItemInstance = pot.get_contents()[0]
 		Game.dialogue.set_flag(&"home_stew_stars", stew.quality)
+		Game.crafts.grant(Crafts.COOKING, STEW_XP, Crafts.share_of_stars(stew.quality),
+				_stock.global_position + Vector3.UP * 0.7)
 		player.controls_enabled = false
 		_face.show_cooking(1.0, PanFeel.dish_words(stew), CookBubble.GOLD)
 		_bubble.show_beside(_anchor)

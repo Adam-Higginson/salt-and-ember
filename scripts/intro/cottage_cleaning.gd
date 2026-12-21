@@ -213,5 +213,7 @@ func _use(player: Player3D, tool: HandTool, id: StringName) -> void:
 	get_tree().paused = false
 	if success:
 		Game.dialogue.set_flag(id)
+		# Paid here, as the job is done: a load sets the flag and pays nothing.
+		Game.crafts.grant(Crafts.CLEANING, id, 1.0, _targets[id].global_position + Vector3.UP * 0.5)
 	else:
 		_refresh()

@@ -5,6 +5,11 @@ extends Node
 enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG }
 
 const Film = preload("res://scripts/intro/briar_film.gd")
+## The Combat source the duel pays into (#743).
+const XP_SOURCE: StringName = &"stumpback"
+## How many blows taken in the winning attempt make it the poorest fight: a
+## third would have sent you back to try again.
+const WORST_BLOWS: int = 2
 
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
@@ -22,6 +27,9 @@ var _called: bool = false
 var _reveal: Camera3D
 var _previous: Camera3D
 var _hushed: Array[Node] = []
+## Blows that landed in this attempt at the duel. A lost attempt pays nothing,
+## so a retry starts the count again.
+var _blows: int = 0
 
 @onready var _walk: HomeWalk = $"../../../Walk"
 @onready var _wood: Node3D = $"../../../ShrineWood"
@@ -64,6 +72,8 @@ func follow() -> void:
 		return
 	_player = _walk.player
 	_fighter = _player.get_node(^"Duellist") as Duellist
+	if not _fighter.hurt.is_connected(_on_hurt):
+		_fighter.hurt.connect(_on_hurt)
 	_ground = GroundSnap.terrain_in(get_tree())
 	centre = _way.to_global(_way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
 	centre = at(0, 0)
@@ -238,6 +248,7 @@ func _begin_duel() -> void:
 	_walk.hud.visible = _hud_visible
 	_player.controls_enabled = true
 	_fighter.reset_woodland_duel(enemy)
+	_blows = 0
 	enemy.begin()
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 	if lock.mode == LockOn.Mode.HOLD and Input.is_action_pressed(&"lock_on"):
@@ -290,11 +301,19 @@ func _duel(delta: float) -> void:
 
 func _win() -> void:
 	beat = Beat.AFTER
+	# Clean play pays more: every blow taken costs part of the XP.
+	var quality: float = 1.0 - float(mini(_blows, WORST_BLOWS)) / WORST_BLOWS
+	Game.crafts.grant(Crafts.COMBAT, XP_SOURCE, quality, enemy.global_position + Vector3.UP * 1.2)
 	_fighter.reset_woodland_duel(null)
 	_player.reset_motion()
 	_player.controls_enabled = false
 	_walk.hud.hide()
 	film.begin_afterwards()
+
+
+func _on_hurt(_halves: int) -> void:
+	if beat == Beat.DUEL:
+		_blows += 1
 
 
 func _end_of_path() -> Vector3:

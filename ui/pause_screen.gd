@@ -1,18 +1,19 @@
 class_name PauseScreen
 extends CanvasLayer
-## The paused screen: Inventory ([InventoryScreen]) on one page and Settings
-## ([PauseSystemPage]) on the other. It owns the pause, the
-## mouse, the paging and when it may open.
+## The paused screen: Inventory ([InventoryScreen]), Crafts
+## ([PauseCraftsPage], #743) and Settings ([PauseSystemPage]), turned with the
+## bumpers. It owns the pause, the mouse, the paging and when it may open.
 ##
-## The inventory needs a player who is free to act. Settings opens
-## anywhere, conversations and cutscenes included, so nobody is ever trapped.
+## The inventory needs a player who is free to act. Crafts and Settings only
+## show things, so they open anywhere, conversations and cutscenes included,
+## and nobody is ever trapped.
 ## [member Player3D] is optional: a scene with no player (the Grave) still
 ## gets Settings.
 
 signal opened
 signal closed
 
-enum Page { THINGS, SHIP }
+enum Page { THINGS, CRAFTS, SHIP }
 
 ## The brass plate under the inventory's purse, in the board's own pixels: the
 ## tabs are cut from it. Its ends, pins and all, are [constant PLATE_END] wide.
@@ -46,7 +47,9 @@ var _opened_frame: int = -1
 
 @onready var _inventory: InventoryScreen = %InventoryScreen
 @onready var _system: PauseSystemPage = %SystemPage
+@onready var _crafts_page: PauseCraftsPage = %CraftsPage
 @onready var _things_tab: Button = %ThingsTab
+@onready var _crafts_tab: Button = %CraftsTab
 @onready var _ship_tab: Button = %ShipTab
 @onready var _tabs: Control = %ThingsTab.get_parent()
 @onready var _confirm: ConfirmPanel = %ConfirmPanel
@@ -59,14 +62,22 @@ func _ready() -> void:
 	hide()
 	# Drawn by their parent, so the plates lie under the words.
 	_tabs.draw.connect(_draw_plates)
-	for tab: Button in [_things_tab, _ship_tab]:
+	for tab: Button in _tab_buttons():
 		tab.item_rect_changed.connect(_tabs.queue_redraw)
 	_things_tab.pressed.connect(show_page.bind(Page.THINGS))
+	_crafts_tab.pressed.connect(show_page.bind(Page.CRAFTS))
 	_ship_tab.pressed.connect(show_page.bind(Page.SHIP))
+	use_crafts(Game.crafts)
 	_system.title_requested.connect(_ask_to_leave.bind(true))
 	_system.desktop_requested.connect(_ask_to_leave.bind(false))
 	_confirm.confirmed.connect(_leave)
 	_confirm.cancelled.connect(_on_stayed)
+
+
+## Shows [param crafts] on the Crafts page: the game's own unless a test
+## hands it others.
+func use_crafts(crafts: Crafts) -> void:
+	_crafts_page.setup(crafts)
 
 
 ## Reads [param player]'s things for page one, with pictures from
@@ -183,21 +194,44 @@ func show_page(wanted: Page) -> void:
 	_turn_to(wanted)
 
 
+## Turns one page on in [param step]'s direction (-1 back, 1 on), past a
+## locked inventory. The ends don't wrap round.
+func turn(step: int) -> void:
+	var wanted: int = page + step
+	if wanted == Page.THINGS and not _things_allowed:
+		wanted += step
+	if wanted < Page.THINGS or wanted > Page.SHIP:
+		return
+	show_page(wanted as Page)
+
+
 func _turn_to(wanted: Page) -> void:
 	page = wanted
 	_things_tab.set_pressed_no_signal(page == Page.THINGS)
+	_crafts_tab.set_pressed_no_signal(page == Page.CRAFTS)
 	_ship_tab.set_pressed_no_signal(page == Page.SHIP)
 	_light_tabs()
-	if page == Page.THINGS:
-		_system.hide()
-		_inventory.bring_out()
-	else:
+	if page != Page.THINGS:
 		_inventory.put_away()
-		_system.bring_out()
+	if page != Page.SHIP:
+		_system.hide()
+	if page != Page.CRAFTS:
+		_crafts_page.hide()
+	match page:
+		Page.THINGS:
+			_inventory.bring_out()
+		Page.CRAFTS:
+			_crafts_page.bring_out()
+		Page.SHIP:
+			_system.bring_out()
+
+
+func _tab_buttons() -> Array[Button]:
+	return [_things_tab, _crafts_tab, _ship_tab]
 
 
 func _light_tabs() -> void:
-	for tab: Button in [_things_tab, _ship_tab]:
+	for tab: Button in _tab_buttons():
 		var ink: Color = InventoryScreen.CREAM if tab.button_pressed \
 				else Color(InventoryScreen.CREAM, 0.35 if tab.disabled else 0.7)
 		for state: StringName in [&"font_color", &"font_pressed_color", &"font_hover_color",
@@ -208,28 +242,34 @@ func _light_tabs() -> void:
 
 # A brass plate under each tab: bright for the page on show.
 func _draw_plates() -> void:
+	for tab: Button in _tab_buttons():
+		var tint: Color = Color.WHITE if tab.button_pressed \
+				else (LOCKED if tab.disabled else UNLIT)
+		draw_plate(_tabs, tab.get_rect(), tint)
+
+
+## Draws the board's brass plate on [param canvas] over [param box], tinted
+## [param tint]: the tabs, and the name plates on the Crafts page's cards.
+## Its pinned ends keep their shape and the middle stretches.
+static func draw_plate(canvas: CanvasItem, box: Rect2, tint: Color) -> void:
 	var art: Texture2D = null
 	if ResourceLoader.exists(InventoryScreen.ART_PATH):
 		art = load(InventoryScreen.ART_PATH) as Texture2D
-	for tab: Button in [_things_tab, _ship_tab]:
-		var box: Rect2 = tab.get_rect()
-		var tint: Color = Color.WHITE if tab.button_pressed \
-				else (LOCKED if tab.disabled else UNLIT)
-		if art == null:
-			_tabs.draw_rect(box, InventoryScreen.BRASS.darkened(0.25) * tint)
-			_tabs.draw_rect(box, InventoryScreen.EDGE, false, 1.0)
-			continue
-		var end: float = PLATE_END * box.size.y / PLATE.size.y
-		var middle: float = PLATE.size.x - 2.0 * PLATE_END
-		_tabs.draw_texture_rect_region(art, Rect2(box.position, Vector2(end, box.size.y)),
-				Rect2(PLATE.position, Vector2(PLATE_END, PLATE.size.y)), tint)
-		_tabs.draw_texture_rect_region(art,
-				Rect2(box.position + Vector2(end, 0.0), Vector2(box.size.x - 2.0 * end, box.size.y)),
-				Rect2(PLATE.position + Vector2(PLATE_END, 0.0), Vector2(middle, PLATE.size.y)), tint)
-		_tabs.draw_texture_rect_region(art,
-				Rect2(box.position + Vector2(box.size.x - end, 0.0), Vector2(end, box.size.y)),
-				Rect2(PLATE.position + Vector2(PLATE.size.x - PLATE_END, 0.0),
-						Vector2(PLATE_END, PLATE.size.y)), tint)
+	if art == null:
+		canvas.draw_rect(box, InventoryScreen.BRASS.darkened(0.25) * tint)
+		canvas.draw_rect(box, InventoryScreen.EDGE, false, 1.0)
+		return
+	var end: float = PLATE_END * box.size.y / PLATE.size.y
+	var middle: float = PLATE.size.x - 2.0 * PLATE_END
+	canvas.draw_texture_rect_region(art, Rect2(box.position, Vector2(end, box.size.y)),
+			Rect2(PLATE.position, Vector2(PLATE_END, PLATE.size.y)), tint)
+	canvas.draw_texture_rect_region(art,
+			Rect2(box.position + Vector2(end, 0.0), Vector2(box.size.x - 2.0 * end, box.size.y)),
+			Rect2(PLATE.position + Vector2(PLATE_END, 0.0), Vector2(middle, PLATE.size.y)), tint)
+	canvas.draw_texture_rect_region(art,
+			Rect2(box.position + Vector2(box.size.x - end, 0.0), Vector2(end, box.size.y)),
+			Rect2(PLATE.position + Vector2(PLATE.size.x - PLATE_END, 0.0),
+					Vector2(PLATE_END, PLATE.size.y)), tint)
 
 
 # Which page a press would open, or -1. Esc and Start give the inventory if
@@ -270,10 +310,10 @@ func _input_while_open(event: InputEvent) -> void:
 		close()
 	elif event.is_action_pressed(&"page_previous"):
 		get_viewport().set_input_as_handled()
-		show_page(Page.THINGS)
+		turn(-1)
 	elif event.is_action_pressed(&"page_next"):
 		get_viewport().set_input_as_handled()
-		show_page(Page.SHIP)
+		turn(1)
 
 
 func _on_skip_started() -> void:

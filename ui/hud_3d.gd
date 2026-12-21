@@ -3,7 +3,8 @@ extends CanvasLayer
 ## The 3D player's on-screen HUD: the toolbar and what they're holding at the
 ## bottom, their hearts in the top-left corner, and what Interact and Use
 ## tool would do in the top-right. Under all of them, the hurt laid over the
-## screen when a blow lands.
+## screen when a blow lands. Over them, XP as it's earned and the ribbon for a
+## level reached ([CraftFeedback]).
 ## While you're in a conversation those step aside for the dialogue box, and
 ## while you're reading, for the open book.
 ##
@@ -24,6 +25,7 @@ var _conversation: Conversation = null
 @onready var _dialogue_sounds: DialogueSounds = %DialogueSounds
 @onready var _book_view: BookView = %BookView
 @onready var _pause: PauseScreen = %PauseScreen
+@onready var _craft_feedback: CraftFeedback = %CraftFeedback
 
 
 func _ready() -> void:
@@ -36,6 +38,7 @@ func _ready() -> void:
 	_hearts.setup(player)
 	_hurt_overlay.setup(player)
 	_pause.setup(player, _toolbar.icons())
+	_craft_feedback.setup(player, Game.crafts, _pause)
 	# Nothing of the HUD over the pause screen. It pauses the tree, so
 	# these can't wait for _process.
 	_pause.opened.connect(func() -> void:
