@@ -463,6 +463,10 @@ func _fade_far(gone: float) -> void:
 # The far fog's colour as the evening and the night have it, before the bank.
 func _fog_light() -> Color:
 	var key: String = "env:fog_light_color"
+	# Whatever the evening wrote last, at whichever step it stands.
+	var now: Variant = evening.written(key) if evening != null else null
+	if typeof(now) == TYPE_COLOR:
+		return now
 	var dusk: Variant = evening.dusk_value(key) if evening != null else null
 	if typeof(dusk) != TYPE_COLOR:
 		return _home["fog_light_color"]

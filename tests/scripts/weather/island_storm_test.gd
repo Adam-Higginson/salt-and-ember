@@ -296,6 +296,19 @@ func test_fog_after_the_evening_reaches_dusk_leaves_the_lamps_ahead_of_it_lit() 
 	assert_int(ahead).override_failure_message("no lamp stood ahead of the fog").is_greater(0)
 
 
+func test_fog_cleared_before_dusk_leaves_the_evening_s_own_fog_colour() -> void:
+	await _open()
+	_light.snap_to(EveningLight.SUNSET)
+	var environment: Environment = _light.world.environment
+	var before: Color = environment.fog_light_color
+
+	_storm.ease_dial(&"fog", 0.6)
+	_storm.ease_dial(&"fog", 0.0)
+
+	assert_bool(environment.fog_light_color.is_equal_approx(before)).override_failure_message(
+			"fog colour %s, not the evening's %s" % [environment.fog_light_color, before]).is_true()
+
+
 func test_the_fog_in_drowns_every_lamp_and_clearing_it_gives_them_back_exactly() -> void:
 	await _open()
 	_storm.ease_dial(&"night", 1.0)
