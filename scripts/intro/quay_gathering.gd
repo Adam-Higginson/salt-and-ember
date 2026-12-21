@@ -106,7 +106,12 @@ func _person(id: StringName) -> Crewmate:
 func _physics_process(delta: float) -> void:
 	var talk: Conversation = Conversation.find(self)
 	var speaking: bool = talk != null and talk.is_active()
-	_voices.volume_db = move_toward(_voices.volume_db, -29.0 if speaking else -19.0, delta * 8.0)
+	var listening: bool = speaking and talk.talking == &"vale" and talk.section() in [
+			&"answer", &"ledger", &"paper", &"crossing", &"islands", &"ours", &"brightest", &"call"]
+	var level: float = -29.0 if speaking else -19.0
+	_voices.volume_db = move_toward(_voices.volume_db, -55.0 if listening else level, delta * 14.0)
+	if listening:
+		return
 	if speaking and talk.talking != &"vale":
 		return
 	_clock += delta

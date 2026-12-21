@@ -132,7 +132,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 			ANSWER:
 				_pair(pages, entry, SIGNALS, "The Returners",
 						"Vale says they light the lamps every year.",
-						"After 117 years somebody answered. They sent names until Vale ran out of paper."
+						"The old lighthouse flashed all night.\nNames, until Vale ran out of paper."
 						+ "\nVale says the beacons are getting dimmer."
 						+ "\nThey need a cook, a pilot and six hands.")
 			FLAG:

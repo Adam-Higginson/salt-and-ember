@@ -2,8 +2,9 @@ extends Node
 ## One trip through the wood, from the scattering seeds to the twins’ flag.
 ## A restored unfinished trip picks up on the path, never halfway through a shot.
 
-enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRESS }
+enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRESS, HOME, ASIDE }
 
+const Notebook = preload("res://scripts/intro/vale_notebook.gd")
 const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
@@ -32,6 +33,7 @@ var _steps: Dictionary[Crewmate, int] = {}
 var _turns: Dictionary[Crewmate, float] = {}
 var _curtain: CanvasLayer
 var _crossing: Tween
+var _book: Notebook
 var _arrived: bool = false
 var _reveal: Camera3D
 var _previous: Camera3D
@@ -40,6 +42,7 @@ var _hushed: Array[Node] = []
 ## so a retry starts the count again.
 var _blows: int = 0
 
+@onready var _beacon: Camera3D = $"../../../Shots/BeaconFar"
 @onready var _walk: HomeWalk = $"../../../Walk"
 @onready var _wood: Node3D = $"../../../ShrineWood"
 @onready var _hut: Node3D = $"../../../ShrineWood/Hideout"
@@ -162,6 +165,11 @@ func _physics_process(delta: float) -> void:
 				_pack_flag()
 			else:
 				_frame_speech(_walk.conversation.section())
+		Beat.HOME:
+			_walk_home()
+		Beat.ASIDE:
+			if not _walker.is_walking and not _twin.head.is_busy():
+				cancel()
 		Beat.MARKS:
 			if not _walk.conversation.is_active():
 				_finish()
@@ -584,15 +592,33 @@ func _address() -> void:
 
 
 func _frame_speech(section: StringName) -> void:
+	if section in [&"answer", &"ledger", &"paper"]:
+		if _book == null:
+			_book = Notebook.new()
+			add_child(_book)
+			_book.open_in_hand($"../../Landing/Vale" as Crewmate)
+		if section == &"paper":
+			_book.close()
+	elif _book != null:
+		_book.put_away()
+		_book = null
 	var eye: Vector3 = Vector3(26.85, 3.88, 9.03)
 	var focus: Vector3 = Quay.FRONT + Vector3.UP * 1.08
 	var lens: float = 33.0
 	match section:
-		&"signal", &"answer":
+		&"brightest":
+			eye = _beacon.global_position
+			focus = eye - _beacon.global_basis.z
+			lens = _beacon.fov * 0.74
+		&"ledger", &"paper":
+			eye = Vector3(22.75, 3.48, 8.56)
+			focus = Quay.FRONT + Vector3.UP * 1.21
+			lens = 35.0
+		&"signal", &"islands":
 			eye = Vector3(22.7, 3.11, 7.8)
 			focus = Quay.FRONT + Vector3.UP * 1.48
 			lens = 25.5
-		&"crossing":
+		&"arch", &"answer", &"ours", &"call":
 			eye = Vector3(18.15, 3.52, 7.1)
 			focus = Vector3(23.4, 2.77, 9.14)
 			lens = 38.0
@@ -664,11 +690,40 @@ func _pack_flag() -> void:
 	if Game.quests.is_active(&"home_sail"):
 		Game.dialogue.set_flag(Quest.stage_flag(&"home_sail", &"notice"))
 	cancel()
+	# Give Clem a short head start. Wait for the player before the aside.
+	beat = Beat.HOME
+	_walker.speed = 2.6
+	_walker.personal_space = 0.45
+	_walker.walk_via(PackedVector3Array([
+			Vector3(29.25, 1.62, 10.32), Vector3(30.85, 1.62, 10.86)]))
+
+
+func _walk_home() -> void:
+	if not Game.dialogue.is_set(&"home_bedtime") \
+			or _player.global_position.distance_to(Quay.START) > 12.0:
+		cancel()
+		return
+	if not _player.controls_enabled or _walk.conversation.is_active() or _walker.is_walking:
+		return
+	if _player.global_position.x < Quay.START.x + 0.75 or not _twin.head.is_seen():
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or not camera.is_position_in_frustum(_twin.head.global_position):
+		return
+	beat = Beat.ASIDE
+	_twin.head.say_now("Ours has always been the brightest.")
+	_walker.walk_via(PackedVector3Array([
+			Vector3(32.4, 1.62, 12.8), Vector3(33.7, 1.62, 15.45)]))
 
 
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
+	if beat == Beat.ASIDE:
+		_twin.head.hush()
+	if _book != null:
+		_book.put_away()
+		_book = null
 	if beat in [Beat.FLAG, Beat.ADDRESS]:
 		if beat == Beat.ADDRESS and _walk.conversation.talking == &"vale":
 			_walk.conversation.drop()
