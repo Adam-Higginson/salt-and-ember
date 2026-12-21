@@ -5,16 +5,60 @@
 [ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="4_outfit"]
 [ext_resource type="Script" path="res://scripts/art/hair_chain.gd" id="5_hair"]
 
-[sub_resource type="Resource" id="Hair_lock_left"]
+[sub_resource type="Resource" id="Hair_wisp_left"]
 script = ExtResource("5_hair")
 from = Vector3(0.095, 1.28, -0.01)
 to = Vector3(0.1, 1.13, -0.035)
 joints = 3
-reach = 0.03
-grip = 0.5
+reach = 0.06
+hang = 0.04
 stiffness = 2.0
 drag = 0.5
 gravity = 0.2
+
+[sub_resource type="Resource" id="Hair_wisp_right"]
+script = ExtResource("5_hair")
+from = Vector3(-0.1, 1.3, 0.01)
+to = Vector3(-0.135, 1.15, 0.02)
+joints = 3
+reach = 0.06
+hang = 0.04
+stiffness = 2.0
+drag = 0.5
+gravity = 0.2
+
+[sub_resource type="Resource" id="Hair_fringe"]
+script = ExtResource("5_hair")
+from = Vector3(0.0, 1.33, 0.085)
+to = Vector3(0.0, 1.26, 0.115)
+joints = 2
+reach = 0.06
+hang = 0.03
+stiffness = 3.0
+drag = 0.6
+gravity = 0.1
+
+[sub_resource type="Resource" id="Hair_back"]
+script = ExtResource("5_hair")
+from = Vector3(0.0, 1.31, -0.11)
+to = Vector3(0.0, 1.15, -0.135)
+joints = 3
+reach = 0.09
+hang = 0.04
+stiffness = 2.5
+drag = 0.6
+gravity = 0.2
+
+[sub_resource type="Resource" id="Hair_tuft"]
+script = ExtResource("5_hair")
+from = Vector3(0.0, 1.4, 0.0)
+to = Vector3(0.0, 1.47, -0.02)
+joints = 2
+reach = 0.03
+hang = 0.02
+stiffness = 1.5
+drag = 0.4
+gravity = 0.0
 
 [resource]
 script = ExtResource("1")
@@ -71,6 +115,6 @@ whole_clip_names = Dictionary[StringName, String]({
 })
 whole_from_packs = PackedStringArray("Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit", "Sitting_Talking")
 whole_loose_hair = AABB(0.06, 0.95, -0.08, 0.16, 0.2, 0.15)
-hair_chains = Array[ExtResource("5_hair")]([SubResource("Hair_lock_left")])
+hair_chains = Array[ExtResource("5_hair")]([SubResource("Hair_wisp_left"), SubResource("Hair_wisp_right"), SubResource("Hair_fringe"), SubResource("Hair_back"), SubResource("Hair_tuft")])
 hair_skull_centre = Vector3(0, 1.24, -0.005)
 hair_skull_radius = 0.085

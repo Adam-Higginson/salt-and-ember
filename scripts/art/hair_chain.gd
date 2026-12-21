@@ -18,12 +18,16 @@ extends Resource
 ## How many bones the lock bends at. More bends more smoothly.
 @export_range(1, 8) var joints: int = 3
 ## How far either side of the line from [member from] to [member to] the
-## hair points belong to the lock, in metres. Points further out stay as the
-## model has them.
-@export_range(0.005, 0.3, 0.001, "suffix:m") var reach: float = 0.04
-## How much of the lock, from its root, stays fixed to the head before it
-## starts to swing, as a share of its length. Keeps the scalp still.
-@export_range(0.0, 1.0) var grip: float = 0.25
+## lock's hair reaches, in metres: it fades out over the outer half, so hair
+## beyond stays as the model has it.
+@export_range(0.005, 0.3, 0.001, "suffix:m") var reach: float = 0.05
+## How far the hair must hang from the scalp (the character's
+## [member CharacterParts.hair_skull_radius] ball) before it swings fully, in
+## metres. Hair closer in swings less, and on the scalp not at all.
+@export_range(0.001, 0.2, 0.001, "suffix:m") var hang: float = 0.04
+## How much of the lock, from its root, also stays with the head, as a share
+## of its length; for a character with no skull ball. Usually none.
+@export_range(0.0, 1.0) var grip: float = 0.0
 ## How hard the lock springs back to its shape. Higher is a stiffer lock.
 @export_range(0.0, 4.0) var stiffness: float = 1.0
 ## How quickly a swing dies away. Higher settles sooner.
