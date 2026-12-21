@@ -55,6 +55,138 @@ reach = 0.03
 hang = 0.02
 stiffness = 1.5
 
+[sub_resource type="Resource" id="Hair_crown_1"]
+script = ExtResource("5_hair")
+from = Vector3(0.067, 1.264, -0.044)
+to = Vector3(0.127, 1.333, -0.026)
+joints = 2
+reach = 0.068
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_2"]
+script = ExtResource("5_hair")
+from = Vector3(0.034, 1.307, -0.022)
+to = Vector3(0.075, 1.412, -0.021)
+joints = 2
+reach = 0.046
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_3"]
+script = ExtResource("5_hair")
+from = Vector3(-0.051, 1.295, -0.018)
+to = Vector3(-0.113, 1.395, -0.012)
+joints = 2
+reach = 0.057
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_4"]
+script = ExtResource("5_hair")
+from = Vector3(0.015, 1.312, -0.006)
+to = Vector3(0.036, 1.424, 0.01)
+joints = 2
+reach = 0.045
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_5"]
+script = ExtResource("5_hair")
+from = Vector3(0.042, 1.286, 0.022)
+to = Vector3(0.071, 1.325, 0.04)
+joints = 2
+reach = 0.035
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_6"]
+script = ExtResource("5_hair")
+from = Vector3(0.03, 1.304, 0.005)
+to = Vector3(0.064, 1.37, 0.015)
+joints = 2
+reach = 0.039
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_7"]
+script = ExtResource("5_hair")
+from = Vector3(-0.026, 1.308, -0.002)
+to = Vector3(-0.073, 1.434, 0.006)
+joints = 2
+reach = 0.06
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_8"]
+script = ExtResource("5_hair")
+from = Vector3(0.047, 1.288, -0.053)
+to = Vector3(0.102, 1.36, -0.067)
+joints = 2
+reach = 0.063
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_9"]
+script = ExtResource("5_hair")
+from = Vector3(-0.042, 1.282, 0.025)
+to = Vector3(-0.084, 1.334, 0.059)
+joints = 2
+reach = 0.045
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_10"]
+script = ExtResource("5_hair")
+from = Vector3(-0.064, 1.262, -0.052)
+to = Vector3(-0.123, 1.31, -0.057)
+joints = 2
+reach = 0.068
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_11"]
+script = ExtResource("5_hair")
+from = Vector3(-0.035, 1.296, -0.055)
+to = Vector3(-0.041, 1.388, -0.068)
+joints = 2
+reach = 0.089
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
+[sub_resource type="Resource" id="Hair_crown_12"]
+script = ExtResource("5_hair")
+from = Vector3(0.013, 1.307, -0.051)
+to = Vector3(0.002, 1.4, -0.068)
+joints = 2
+reach = 0.078
+hang = 0.03
+stiffness = 2.0
+drag = 0.5
+gravity = 0.05
+
 [resource]
 script = ExtResource("1")
 outfit = "res://assets/third_party/quaternius_outfits_fantasy/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf"
@@ -106,7 +238,7 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Sitting_Talking": "Sitting_Talking"
 })
 whole_from_packs = PackedStringArray("Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit", "Sitting_Talking")
-hair_chains = Array[ExtResource("5_hair")]([SubResource("Hair_fringe"), SubResource("Hair_side_left"), SubResource("Hair_side_right"), SubResource("Hair_back"), SubResource("Hair_curl")])
+hair_chains = Array[ExtResource("5_hair")]([SubResource("Hair_fringe"), SubResource("Hair_side_left"), SubResource("Hair_side_right"), SubResource("Hair_back"), SubResource("Hair_curl"), SubResource("Hair_crown_1"), SubResource("Hair_crown_2"), SubResource("Hair_crown_3"), SubResource("Hair_crown_4"), SubResource("Hair_crown_5"), SubResource("Hair_crown_6"), SubResource("Hair_crown_7"), SubResource("Hair_crown_8"), SubResource("Hair_crown_9"), SubResource("Hair_crown_10"), SubResource("Hair_crown_11"), SubResource("Hair_crown_12")])
 hair_skull_centre = Vector3(0, 1.24, -0.02)
 hair_skull_radius = 0.085
 twin_detail = true
