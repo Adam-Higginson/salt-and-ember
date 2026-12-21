@@ -74,13 +74,14 @@ void fragment() {
 			float slope = .12 * clamp(astern, 0., 9.) * keel.w;
 			float spray_height = height + .34 * sin(p.x * 1.2 + TIME * 1.6 + p.z);
 			float scud = 1. - smoothstep(.15, 1.6, abs(spray_height + .45 * spray));
-			float cut = smoothstep(-3., -.4, astern) * (1. - smoothstep(2., 3. + 10. * keel.w, astern));
+			float shelter = 1. - smoothstep(1.6, 4.8, length(relative));
+			float cut = smoothstep(-3., -.4, astern) * (1. - smoothstep(2., 4.8 + 8. * keel.w, astern));
 			float trench = 1. - smoothstep(1., 2.4 + slope, side + .5 * spray);
 			float blade = min(distance(blades.xy, p.xz), distance(blades.zw, p.xz));
 			float eddy = 1. - smoothstep(.1, .88, abs(blade - since_catch * 1.47));
 			eddy *= 1. - smoothstep(.14, 1.2, since_catch);
 			cover = max(cover, scud * smoothstep(.31, .66, torn) * .9);
-			fade *= 1. - .93 * cut * trench;
+			fade *= 1. - .93 * max(cut * trench, shelter);
 			light += scud * (vec3(.18, .14, .28) * torn + vec3(.58, .26, .11) * eddy);
 		}
 		if (clearing.w > 0.) {
