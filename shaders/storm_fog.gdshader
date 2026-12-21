@@ -7,6 +7,9 @@ shader_type fog;
 
 // How thick it is at most, per metre (IslandStorm sets it).
 uniform float density = 0.0;
+// The Guardian opens a small pocket in the bank, leaving distant fog intact.
+uniform vec3 flame;
+uniform float shelter = 0.0;
 uniform vec4 albedo : source_color = vec4(0.6, 0.66, 0.74, 1.0);
 // Its own faint light, linear (not a picked colour), so it reads as pale murk.
 uniform vec4 emission = vec4(0.0, 0.0, 0.0, 1.0);
@@ -41,8 +44,12 @@ void fog() {
 	// The front of the box is its -z face in its own space.
 	float front = smoothstep(0.0, soft_front, UVW.z + (billow - 0.5) * 0.06);
 	float sides = smoothstep(0.0, 0.08, min(inside.x, 1.0 - UVW.z));
-	DENSITY = density * body * low * front * sides;
+	float mist = 1.0;
+	if (shelter > 0.0) {
+		mist = mix(0.12, 1.0, smoothstep(shelter * 0.53, shelter, distance(WORLD_POSITION, flame)));
+	}
+	DENSITY = density * body * low * front * sides * mist;
 	ALBEDO = albedo.rgb;
 	float leading = 1.0 - smoothstep(0.0, 0.3, UVW.z);
-	EMISSION = emission.rgb * glow_gain * (1.0 + front_glow * leading * billow);
+	EMISSION = emission.rgb * glow_gain * (1.0 + front_glow * leading * billow) * mist;
 }

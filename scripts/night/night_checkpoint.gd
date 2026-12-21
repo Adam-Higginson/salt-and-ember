@@ -49,4 +49,3 @@ static func keep() -> void:
 	var folder: DirAccess = DirAccess.open("user://")
 	if folder.rename(FILE + ".tmp", FILE) != OK:
 		push_warning("Cannot replace the night checkpoint.")
-

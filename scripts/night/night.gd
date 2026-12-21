@@ -22,6 +22,13 @@ var _route: PackedVector3Array
 var _waiting: PackedVector3Array
 var _remind: float = 0
 var _camera: Camera3D
+var _mist: ShaderMaterial
+var _watcher: Crab
+var _seen: bool = false
+var _guide: Marker3D = Marker3D.new()
+var _path: Curve3D
+var _guided_part: Part = Part.DAY
+var _guide_delay: float = 0
 
 @onready var _world: HomeWaters = get_parent() as HomeWaters
 @onready var _bed: Bedtime = $"../NellsCottage/Bedtime"
@@ -39,6 +46,7 @@ var _camera: Camera3D
 
 
 func _ready() -> void:
+	add_child(_guide)
 	add_child(_captions)
 	add_child(cottage)
 	add_child(shrine)
@@ -72,6 +80,7 @@ func _jump() -> void:
 	_twin.set_present(false)
 	shrine.sync_sleeping(true)
 	_storm.fog = 0.86
+	_open_mist()
 	if Game.dialogue.is_set(&"home_night_quay"):
 		part = Part.PIER
 		_place(Encounters.QUAY, Vector3.RIGHT)
@@ -189,18 +198,25 @@ func _reveal() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _mist != null:
+		_mist.set_shader_parameter(&"flame", _spirit.global_position)
 	if part == Part.DAY or not _player.controls_enabled or _walk.conversation.is_active():
 		return
 	var pos: Vector3 = _player.global_position
 	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
 		_captions.clear()
 		return
+	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
+		_show_way(pos, delta)
 	_remind -= delta
 	match part:
 		Part.RUN:
 			_lead(pos)
+			_in_the_trees(pos)
 			if pos.distance_to(_stone.global_position) < 4.1 and _player.is_on_floor():
 				part = Part.STONE
+				if is_instance_valid(_watcher):
+					_watcher.queue_free()
 				_captions.clear()
 				_actor.release_pose()
 				shrine.begin()
@@ -214,6 +230,65 @@ func _physics_process(delta: float) -> void:
 				_end()
 	if _remind <= 0:
 		_hint()
+
+
+func _open_mist() -> void:
+	_mist = _storm.bank.material.duplicate() as ShaderMaterial
+	_storm.bank.material = _mist
+	_mist.set_shader_parameter(&"flame", _spirit.global_position)
+	_mist.set_shader_parameter(&"shelter", 5.4)
+
+
+# The same path leads home. Every few seconds the lantern goes a couple
+# of steps ahead, including at blind bends, then drifts back to the player.
+func _show_way(pos: Vector3, delta: float) -> void:
+	if _guided_part != part:
+		_guided_part = part
+		_guide_delay = 1.1
+		_path = Curve3D.new()
+		var points: PackedVector3Array
+		if part in [Part.RETURN, Part.DOOR]:
+			points = Route.to_stone(_world)
+			points.reverse()
+			points.append(_step.global_position)
+		elif part == Part.QUAY:
+			var lane: Path3D = _world.get_node(^"NellsWay") as Path3D
+			for i: int in range(lane.curve.point_count - 1, -1, -1):
+				points.append(lane.to_global(lane.curve.get_point_position(i)))
+			points.append(Encounters.QUAY)
+		else:
+			points = PackedVector3Array([Encounters.QUAY, Vector3(37.8, 1.62, 14.6),
+					Vector3(37.8, 1.16, 10), _pier.global_position])
+		for point: Vector3 in points:
+			_path.add_point(point)
+	_guide_delay -= delta
+	if _guide_delay <= 0 and not _spirit.is_visiting():
+		_guide_delay = 6.5
+		var along: float = _path.get_closest_offset(pos)
+		var next: Vector3 = _path.sample_baked(minf(along + 3.6, _path.get_baked_length()))
+		_guide.global_position = pos + (next - pos).limit_length(4.2) + Vector3.UP
+		_spirit.visit(_guide, 1.8)
+
+
+func _in_the_trees(pos: Vector3) -> void:
+	var trees: Vector3 = Vector3(-28.7, 0, 77.9)
+	var gap: float = LockOn.flat_distance(pos, trees)
+	if not _seen and gap < 14:
+		_seen = true
+		trees.y = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), trees.x, trees.z)
+		_watcher = Encounters.FOE.instantiate() as Crab
+		_watcher.collision_layer = 0
+		_watcher.collision_mask = 0
+		add_child(_watcher)
+		_watcher.remove_from_group(LockOn.GROUP)
+		_watcher.set_physics_process(false)
+		_watcher.global_position = trees
+		_watcher.look_at(Vector3(pos.x, trees.y, pos.z))
+		_watcher.reset_physics_interpolation()
+	if is_instance_valid(_watcher) and gap < 7.0:
+		_watcher.queue_free()
+		_storm.strike()
+		_captions.say("Clem", "Did you see that?", 1.85)
 
 
 func _lead(pos: Vector3) -> void:
@@ -245,7 +320,7 @@ func _hint() -> void:
 			if fights.phase == Encounters.Phase.LISTEN:
 				_captions.say("Lantern", "Over the mill bridge and down to the quay. Stay close.", 4)
 		Part.PIER:
-			_captions.say("You", "The rowing boat. At the end of the jetty.", 3)
+			_captions.say("You", "Along the quay, then straight down the wooden jetty.", 3.5)
 
 
 func _song() -> void:
@@ -255,6 +330,7 @@ func _song() -> void:
 
 func _rescued() -> void:
 	part = Part.RETURN
+	_open_mist()
 	_twin.set_present(false)
 	Game.dialogue.set_flag(&"home_lantern_awake")
 	Game.dialogue.set_flag(&"home_night_rescue")
@@ -345,4 +421,3 @@ func _end() -> void:
 	Game.dialogue.set_flag(&"home_night_pier")
 	_release()
 	_captions.say("", "The Light Goes Out     ·     End of prototype", 6)
-

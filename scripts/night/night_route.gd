@@ -38,4 +38,3 @@ static func _points(path: Path3D) -> PackedVector3Array:
 	for i: int in path.curve.point_count:
 		points.append(path.to_global(path.curve.get_point_position(i)))
 	return points
-
