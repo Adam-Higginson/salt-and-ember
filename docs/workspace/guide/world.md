@@ -43,7 +43,9 @@ What you apply is what the location **starts** with. The story still has the las
 
 **Show in the 3D view**, under Painted look, shows the game's painted look while you build (**Alt+Shift+L**). **Turn on in this location** is the saved setting.
 
-Time of day and weather only exist at sea, so elsewhere **Open the sea** takes you there. The time of day eases the rain off: with **Clear day** applied nothing falls, so the harder rains can't be applied until you apply another time of day.
+On the home island the weather is the night and the storm (#747): **Dusk, dry and clear** (as built), **Night**, **Night, pouring**, **Night, the fog rolling in** and **The beacon out: storm and fog**. The preview shows the night's light; the rain, the fog and the lamps show when you play. Applying one sets the island's **IslandStorm** dials (Night, Rain, Fog), which the island then **starts** with, so put **Dusk, dry and clear** back before you leave it, or the last evening opens in the dark. A cutscene sets them for a scene instead (`@night`, `@rain`, `@fog`, `@beacon out`).
+
+The time of day exists only at sea, so elsewhere **Open the sea** takes you there. The time of day eases the rain off: with **Clear day** applied nothing falls, so the harder rains can't be applied until you apply another time of day.
 
 ## The ground
 

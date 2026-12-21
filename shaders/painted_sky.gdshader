@@ -39,6 +39,9 @@ uniform float sun_strength : hint_range(0.0, 12.0) = 5.0;
 // (smaller spreads it further across the sky).
 uniform vec4 glow_color : source_color = vec4(1.0, 0.5, 0.2, 1.0);
 uniform float glow_strength : hint_range(0.0, 3.0) = 0.9;
+// How much of the sun (or the moon) still glows through the clouds over it,
+// as through an overcast; now and then the cloud thins and it shows more.
+uniform float glow_through : hint_range(0.0, 2.0) = 0.0;
 uniform float glow_tightness : hint_range(1.0, 24.0) = 5.0;
 
 group_uniforms sky_colors;
@@ -375,6 +378,15 @@ void sky() {
 					half_res.a + ragged);
 			float cover = mix(half_res.a, cut, edge_crisp) * smoothstep(0.0, 0.05, up);
 			col = mix(col, cloud_col, clamp(cover, 0.0, 1.0));
+		}
+
+		// --- Through the overcast ------------------------------------------
+		if (glow_through > 0.0) {
+			// A slow drift of thinner cloud passes over it every so often.
+			float thin = smoothstep(0.55, 0.8, texture(cloud_noise, vec2(TIME * 0.006, 0.37)).r);
+			float through = pow(toward, glow_tightness * 3.0) * 0.6
+					+ pow(toward, glow_tightness * 24.0) * (0.5 + thin * 1.5);
+			col += glow_color.rgb * through * glow_through * (1.0 + thin);
 		}
 
 		// --- Below the horizon: sea haze ------------------------------------

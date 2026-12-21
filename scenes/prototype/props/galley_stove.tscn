@@ -143,7 +143,7 @@ size = Vector3(0.55, 1.63, 0.5)
 height = 3.2
 radius = 0.13
 
-[node name="GalleyStove" type="StaticBody3D" unique_id=1203071614]
+[node name="GalleyStove" type="StaticBody3D" unique_id=1203071614 groups=["hearths"]]
 script = ExtResource("1_8xfak")
 
 [node name="Plinth" type="MeshInstance3D" parent="." unique_id=109996248]

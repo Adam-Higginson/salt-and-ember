@@ -37,6 +37,13 @@ var lit_when: String = ""
 ## Whether it's been lit.
 var lit: bool = false
 
+## Whether something has put the flame out for now, whatever the story says:
+## the storm on the island (#747). It dies over [member out_seconds]. Not
+## saved: the story's own [member lit] is what a voyage keeps.
+var doused: bool = false
+## Seconds the flame takes to die when doused.
+var out_seconds: float = 4.0
+
 ## How far the glow has come up, 0 to 1.
 var glow: float = 0.0
 
@@ -58,10 +65,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var goal: float = 1.0 if lit else 0.0
-	if is_equal_approx(glow, goal):
+	var goal: float = 1.0 if lit and not doused else 0.0
+	if glow == goal:
 		return
-	glow = move_toward(glow, goal, delta / maxf(glow_seconds, 0.01))
+	var seconds: float = out_seconds if doused else glow_seconds
+	glow = move_toward(glow, goal, delta / maxf(seconds, 0.01))
+	# Counting down leaves a crumb (1e-16) that still counts as burning:
+	# arrive exactly.
+	if is_equal_approx(glow, goal):
+		glow = goal
 	_apply()
 
 

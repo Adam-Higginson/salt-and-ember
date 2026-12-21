@@ -61,6 +61,9 @@ func _ready() -> void:
 
 # Listens to every shelter zone in the scene.
 func _listen_to_shelters() -> void:
+	# A scene taken away in its first frame is gone before this runs.
+	if not is_inside_tree():
+		return
 	for node: Node in get_tree().get_nodes_in_group(&"shelters"):
 		var zone: ShelterZone = node as ShelterZone
 		if zone != null and not zone.player_entered.is_connected(_on_player_entered):

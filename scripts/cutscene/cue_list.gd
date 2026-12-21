@@ -83,6 +83,12 @@ const USAGE: Dictionary[StringName, String] = {
 	&"rain": "@rain 0.25 6.0 (the rain eases to that much, 0 to 1, over so many seconds)",
 	&"travel": "@travel cove (once the cutscene ends, the game goes there)",
 	&"clear": "@clear 1.0 12.0 (the morning clears into a bright day, 0 to 1, over so many seconds)",
+	&"night": "@night 1.0 20.0 (on the home island: past dusk into the dark, 0 dusk to 1 "
+			+ "full dark, over so many seconds; it stays after the cutscene)",
+	&"fog": "@fog 1.0 30.0 (on the home island: the fog bank rolls in from the sea, 0 clear "
+			+ "to 1 closed over the island, over so many seconds; it stays after the cutscene)",
+	&"beacon": "@beacon out 20.0 (on the home island: the beacon dies and the night, the rain "
+			+ "and the fog come on over so many seconds) or @beacon lit (it burns again)",
 	&"leaping_fish": "@leaping_fish on or @leaping_fish off (fish jump from the water alongside the ship)",
 	&"look": "@look hook_lantern determined (a look for his eyes: calm, surprised, "
 			+ "determined, worried, pleading, effort, tired, asleep, pleased; or for his "
@@ -166,11 +172,14 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 			return args.size() >= 3 and _is_seconds(args[1])
 		&"say_in":
 			return args.size() >= 4 and _is_seconds(args[0]) and _is_seconds(args[2])
-		&"rain", &"clear":
+		&"rain", &"clear", &"night", &"fog":
 			return args.size() in [1, 2] and _is_seconds(args[0]) and args[0].to_float() <= 1.0 \
 					and (args.size() == 1 or _is_seconds(args[1]))
 		&"travel":
 			return args.size() == 1
+		&"beacon":
+			return (args.size() == 1 and ["out", "lit"].has(args[0])) \
+					or (args.size() == 2 and args[0] == "out" and _is_seconds(args[1]))
 		&"music":
 			return _fits_music(args)
 		&"quest":

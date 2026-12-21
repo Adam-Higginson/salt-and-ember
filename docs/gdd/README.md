@@ -109,7 +109,7 @@ Planned opening. The twins spot the Returners and help the village prepare befor
 
 ## [The last evening at home](last-evening.md)
 
-The ten minutes on foot on the home island before the Unmooring (built as the errand, #297): the twin, the fish stew, three islanders, the herbs, the chain and the bells.
+The ten minutes on foot on the home island before the Unmooring (built as the errand, #297): the twin, the fish stew, three islanders, the herbs, the chain and the bells. Also the island at night, the set for the beacon going out (#747).
 
   - The last evening at home (planned, decided 2026-11-29)
   - The long way home, the hideout, the shrine and the brass cap (built, #446)

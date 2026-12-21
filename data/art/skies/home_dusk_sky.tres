@@ -46,6 +46,7 @@ shader_parameter/sun_color = Color(1, 0.78, 0.42, 1)
 shader_parameter/sun_strength = 3.0
 shader_parameter/glow_color = Color(1, 0.42, 0.15, 1)
 shader_parameter/glow_strength = 0.7
+shader_parameter/glow_through = 0.0
 shader_parameter/glow_tightness = 14.0
 shader_parameter/zenith_color = Color(0.17, 0.13, 0.33, 1)
 shader_parameter/high_color = Color(0.3, 0.22, 0.48, 1)

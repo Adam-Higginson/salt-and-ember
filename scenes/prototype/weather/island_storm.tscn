@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weather/island_storm.gd" id="1_storm"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/weather.tscn" id="2_weather"]
+[ext_resource type="Script" path="res://scripts/cutscene/island_storm_cues.gd" id="3_cues"]
+[ext_resource type="Shader" path="res://shaders/fog_bank.gdshader" id="4_wall"]
+[ext_resource type="Script" path="res://scripts/weather/island_puddles.gd" id="5_puddles"]
+[ext_resource type="Script" path="res://scripts/weather/island_fog_cards.gd" id="6_fogcards"]
+[ext_resource type="Shader" path="res://shaders/storm_fog.gdshader" id="7_stormfog"]
+
+[sub_resource type="FastNoiseLite" id="Noise_bank"]
+noise_type = 3
+seed = 747
+frequency = 0.035
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture3D" id="NoiseTexture_bank"]
+width = 64
+height = 32
+depth = 64
+noise = SubResource("Noise_bank")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="Fog_bank"]
+shader = ExtResource("7_stormfog")
+shader_parameter/billows = SubResource("NoiseTexture_bank")
+
+[sub_resource type="FastNoiseLite" id="Noise_wall"]
+noise_type = 3
+seed = 74
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="Texture_wall"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("Noise_wall")
+
+[sub_resource type="ShaderMaterial" id="Material_wall"]
+render_priority = -1
+shader = ExtResource("4_wall")
+shader_parameter/thickness = 0.0
+shader_parameter/billows = SubResource("Texture_wall")
+shader_parameter/repeats = 5.0
+shader_parameter/drift = 0.006
+
+[sub_resource type="QuadMesh" id="Mesh_wall"]
+size = Vector2(520, 60)
+
+[node name="IslandStorm" type="Node3D" node_paths=PackedStringArray("weather", "bank", "wall", "catcher")]
+editor_description = "The home island's night and storm (#747): three dials, Night (dusk to full dark), Rain (dry to pouring) and Fog (clear to closed in), all 0 as built, so the last evening stops at dusk. A cutscene eases them with @night, @rain and @fog, or all at once with @beacon out. The fog comes in as a wall from the beacon (FogBank, its front from Front From to Front To metres past the beacon as Fog rises), drowning each lamp it passes, nearest the beacon first. RainCatcher follows the camera so the rain lands on roofs and the ground."
+script = ExtResource("1_storm")
+weather = NodePath("Weather")
+bank = NodePath("FogBank")
+wall = NodePath("FogWall")
+catcher = NodePath("RainCatcher")
+
+[node name="Weather" parent="." instance=ExtResource("2_weather")]
+intensity = 0.0
+
+[node name="Ambience" parent="Weather" index="1"]
+waves_path = ""
+
+[node name="RainCatcher" type="GPUParticlesCollisionHeightField3D" parent="."]
+editor_description = "Where the rain lands (#747): IslandStorm keeps it round the camera, height included (the cottage rooms are built 300 m up), and it maps whatever is highest under it, so a drop stops on a roof, a tree or the ground, never inside a cottage."
+top_level = true
+size = Vector3(40, 40, 40)
+resolution = 2
+
+[node name="FogBank" type="FogVolume" parent="."]
+visible = false
+size = Vector3(360, 90, 260)
+material = SubResource("Fog_bank")
+
+[node name="FogWall" type="MeshInstance3D" parent="."]
+editor_description = "The fog wall's face, seen from the island (#747): the sea paints its own fog, so over the water the bank is painted on this sheet, which IslandStorm stands at the front and fades as the front reaches the camera."
+top_level = true
+visible = false
+cast_shadow = 0
+material_override = SubResource("Material_wall")
+mesh = SubResource("Mesh_wall")
+
+[node name="IslandStormCues" type="Node" parent="."]
+script = ExtResource("3_cues")
+
+[node name="Puddles" type="Node3D" parent="." node_paths=PackedStringArray("storm")]
+editor_description = "Puddles on the lanes near the lamps (#747): built as the island loads, they spread from the ground's low spots while it rains and shrink slowly after. Count, Spacing, Reach and Seed Value choose where; Fill Seconds and Drain Seconds how fast."
+script = ExtResource("5_puddles")
+storm = NodePath("..")
+
+[node name="FogCards" type="Node3D" parent="." node_paths=PackedStringArray("storm")]
+editor_description = "Low painted fog on the island (#747): soft cards in the lanes and across the ground that thicken as the fog front passes over them, so the island goes under from the beacon's side in banks. They thin round the camera. Card Width and Card Height size them; Thicken is how far behind the front they take to thicken; They take the storm's fog colour."
+script = ExtResource("6_fogcards")
+storm = NodePath("..")
+
+[editable path="Weather"]

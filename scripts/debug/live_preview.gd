@@ -35,6 +35,9 @@ var _stepped: int = 0
 var _edits: ShotEdits = ShotEdits.new()
 var _props: PropEdits = PropEdits.new()
 var _stale: Array[String] = []
+# The director's own camera ([method look]), and the one it took over from.
+var _eye: Camera3D = null
+var _eye_was: Camera3D = null
 
 
 func _ready() -> void:
@@ -122,6 +125,77 @@ func handle(message: String, said: Dictionary) -> void:
 			_send(LinkMessages.MEASURE, measure(said))
 		LinkMessages.SIGHTLINE:
 			_send(LinkMessages.SIGHTLINE, sightline(said))
+		LinkMessages.STORM:
+			_send(LinkMessages.STORM, storm(said))
+		LinkMessages.LOOK:
+			_send(LinkMessages.LOOK, look(said))
+
+
+## Eases the island's night, rain and fog (see [IslandStorm]), or puts the
+## beacon out; with nothing said, only answers where the dials are.
+## [code]soaked[/code] drenches (1) or dries (0) everyone at once ([Soaking]).
+func storm(said: Dictionary) -> Dictionary:
+	# Anyone can be drenched or dried at once, storm or not.
+	if said.has("soaked"):
+		for node: Node in get_tree().get_nodes_in_group(Soaking.GROUP):
+			(node as Soaking).soaked = str(said["soaked"]).to_float()
+	var found: IslandStorm = get_tree().get_first_node_in_group(IslandStorm.GROUP) as IslandStorm
+	if found == null and said.has("soaked") and said.size() == 1:
+		return {"soaked": str(said["soaked"]).to_float()}
+	if found == null:
+		return {"error": "There's no island storm in this scene: it is on home waters."}
+	var seconds: float = str(said.get("seconds", 0)).to_float()
+	var beacon: String = str(said.get("beacon", ""))
+	if beacon == "out":
+		found.beacon_out(seconds if said.has("seconds") else -1.0)
+	elif beacon == "lit":
+		found.beacon_lit()
+	for dial: StringName in IslandStorm.DIALS:
+		if said.has(String(dial)):
+			found.ease_dial(dial, str(said[String(dial)]).to_float(), seconds)
+	return {"night": found.night, "rain": found.rain, "fog": found.fog,
+			"easing": found.is_easing()}
+
+
+## Looks through a camera of the director's own, wherever it's put (see
+## [constant LinkMessages.LOOK]), until told [code]off[/code].
+func look(said: Dictionary) -> Dictionary:
+	var scene: Node = get_tree().current_scene
+	if scene == null:
+		return {"error": "There's no scene to look at."}
+	if said.get("off", false):
+		if is_instance_valid(_eye):
+			_eye.queue_free()
+		if is_instance_valid(_eye_was):
+			_eye_was.make_current()
+		return {"off": true}
+	var at: Vector3 = Vector3.ZERO
+	var from: Vector3 = Vector3.ZERO
+	if said.has("player"):
+		var player: Node3D = get_tree().get_first_node_in_group(&"player") as Node3D
+		if player == null:
+			return {"error": "There's no player here to look at."}
+		var height: float = str(said.get("height", 1.15)).to_float()
+		var side: float = str(said.get("side", 0.0)).to_float()
+		var facing: Vector3 = -player.global_basis.z
+		at = player.global_position + Vector3.UP * height
+		from = at + facing * str(said["player"]).to_float() \
+				+ player.global_basis.x * side + Vector3.UP * 0.1
+	elif said.has("from") and said.has("at"):
+		from = _vector(said["from"], Vector3.ZERO)
+		at = _vector(said["at"], Vector3.ZERO)
+	else:
+		return {"error": "'from' and 'at' as [x, y, z], or 'player' as metres in front."}
+	if not is_instance_valid(_eye):
+		_eye_was = get_viewport().get_camera_3d()
+		_eye = Camera3D.new()
+		_eye.name = "DirectorsEye"
+		scene.add_child(_eye)
+	_eye.fov = str(said.get("fov", 40)).to_float()
+	_eye.global_position = from
+	_eye.look_at(at)
+	_eye.make_current()
+	return {"from": _list(from), "at": _list(at), "fov": _eye.fov}
 
 
 ## Measures where something is (see [SpatialMeasure]): [code]node[/code] on its

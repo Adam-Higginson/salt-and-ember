@@ -99,6 +99,19 @@ const CAMERA: String = "salt_ember:camera"
 const PROP: String = "salt_ember:prop"
 ## Where something is: bounds, what is under it, the water, its reach areas.
 const MEASURE: String = "salt_ember:measure"
+## Both ways: the home island's night and storm (#747, [IslandStorm]):
+## [code]{night, rain, fog, seconds}[/code] eases those dials there (any of
+## them), [code]{beacon: "out", seconds}[/code] puts the beacon out and brings
+## all three on, [code]{beacon: "lit"}[/code] lets it burn again, and nothing
+## asks; answered with [code]{night, rain, fog,
+## easing}[/code] or [code]{error}[/code].
+const STORM: String = "salt_ember:storm"
+## Both ways: a camera of the director's own (#747), to look at anything
+## close: [code]{from, at, fov}[/code] places it in the world,
+## [code]{player: distance, height, side}[/code] frames the player's face from
+## in front, [code]{off: true}[/code] gives the view back; answered with
+## [code]{from, at, fov}[/code] or [code]{error}[/code].
+const LOOK: String = "salt_ember:look"
 ## Whether someone standing somewhere could be seen from somewhere else (see
 ## [Sightline]): [code]{from or shot, at or around, span, step, tall}[/code];
 ## answered with [code]{from, spots}[/code], each spot

@@ -97,12 +97,23 @@ const SWELL_RETURN_SECONDS: float = 2.0
 @export var far_radius: float = 170.0
 ## How far past that the fog takes to close in fully, in metres.
 @export var fog_closing: float = 50.0
+## How near the far fog banks come when the island's fog closes in, as a
+## share of how far off they are (#747).
+@export var nearest_banks: float = 0.3
 ## How thick the fog gets fully out, as the environment's fog density.
 @export var far_fog_density: float = 0.06
 ## Seconds out in the fog before the lantern says something.
 @export var nudge_seconds: float = 8.0
 ## Seconds between his nudges if you stay out there.
 @export var nudge_repeat: float = 20.0
+
+## The thinnest the fog gets anywhere: the island's storm raises it as its fog
+## closes in (#747). Out past home waters the fog is thicker still. It takes
+## effect at once, wherever the boat is, at the buoy too.
+var fog_floor: float = 0.0:
+	set(value):
+		fog_floor = value
+		_show_the_fog()
 
 ## The moments said so far (and your sibling's call), in the order they began.
 var played: Array[StringName] = []
@@ -111,6 +122,14 @@ var waiting: Array[StringName] = []
 ## Whether you've come alongside the buoy.
 var at_buoy: bool = false
 
+var _horizon: ShaderMaterial = null
+var _horizon_banks: MeshInstance3D = null
+# What the storm last asked of the horizon: light, veiled, closed in. Kept so
+# a storm ready before the horizon is made still has its way (#747).
+var _horizon_asked: Vector3 = Vector3(1.0, 0.0, 0.0)
+# How far out in the fog the boat was last seen, 0 to 1.
+var _fog_out: float = 0.0
+var _fog_known: bool = false
 var _start: Vector3 = Vector3.ZERO
 var _start_distance: float = 1.0
 var _home_fog: float = 0.0
@@ -176,6 +195,9 @@ func _add_horizon() -> void:
 	banks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	banks.material_override = paint
 	add_child(banks)
+	_horizon = paint
+	_horizon_banks = banks
+	set_horizon(_horizon_asked.x, _horizon_asked.y, _horizon_asked.z)
 
 
 func _ready() -> void:
@@ -186,6 +208,8 @@ func _ready() -> void:
 	RowingGreybox.clear_hull_cutout(sea)
 	if world != null and world.environment != null:
 		_home_fog = world.environment.fog_density
+		_fog_known = true
+		_show_the_fog()
 	if ending != null:
 		ending.visible = false
 	if boat != null:
@@ -349,6 +373,19 @@ func chain_distance(spot: Vector3) -> float:
 	return flat.distance_to(nearest)
 
 
+## How lit the far fog banks round the horizon are (1 as at dusk), how much
+## of them the near fog hides (0 none, 1 all) and how far they have closed in
+## on the island (0 on the horizon, 1 as near as they come): the island's
+## night and fog (#747).
+func set_horizon(light_level: float, veiled: float, closed_in: float = 0.0) -> void:
+	_horizon_asked = Vector3(light_level, veiled, closed_in)
+	if _horizon_banks != null:
+		_horizon_banks.scale = Vector3.ONE * lerpf(1.0, nearest_banks, closed_in)
+	if _horizon != null:
+		_horizon.set_shader_parameter(&"light_level", light_level)
+		_horizon.set_shader_parameter(&"veiled", veiled)
+
+
 ## How far out in the fog [param spot] is, 0 (in home waters) to 1 (fully out).
 func fog_at(spot: Vector3) -> float:
 	if home_centre == null:
@@ -425,12 +462,20 @@ func _on_tended() -> void:
 	buoy_tended.emit()
 
 
+# The fog as thick as where the boat was last seen, and never thinner than
+# the storm's floor. Waits for the home fog to be known.
+func _show_the_fog() -> void:
+	if not _fog_known or world == null or world.environment == null:
+		return
+	world.environment.fog_density = maxf(lerpf(_home_fog, far_fog_density, _fog_out), fog_floor)
+
+
 # Thickens the fog the further out you are, and has the lantern nudge you
 # back after a while out there.
 func _watch_the_fog(here: Vector3, delta: float) -> void:
 	var out: float = fog_at(here)
-	if world != null and world.environment != null:
-		world.environment.fog_density = lerpf(_home_fog, far_fog_density, out)
+	_fog_out = out
+	_show_the_fog()
 	if out <= 0.0:
 		_far_seconds = 0.0
 		# Back in home waters: a nudge still waiting its turn is out of date.

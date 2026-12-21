@@ -369,6 +369,9 @@ var left_hand: Node3D = null
 ## axes are the character's own as it stands at rest: +X to its right, +Z
 ## behind it. The slung frying pan hangs from it.
 var back: Node3D = null
+## How soaked this character is by the rain (#747); made in [method _ready],
+## null in the editor.
+var soaking: Soaking = null
 
 var _animator: AnimationPlayer = null
 ## Whether the character showing is a whole one (Meshy), and its parts.
@@ -471,6 +474,12 @@ func _ready() -> void:
 		player.mantle_started.connect(_on_mantle_started)
 	if not Engine.is_editor_hint():
 		Game.look_changed.connect(func(_body: PlayerLook.Body) -> void: dress())
+	soaking = Soaking.new()
+	soaking.name = "Soaking"
+	soaking.body = self
+	add_child(soaking)
+	dressed.connect(func(_shown: bool) -> void: soaking.redress())
+	rigged.connect(soaking.redress)
 	dress()
 
 
@@ -1598,7 +1607,7 @@ func _hook_whole() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
-		mesh_node.set_instance_shader_parameter(&"surface_gloss", _whole_parts.surface_gloss)
+		mesh_node.set_instance_shader_parameter(&"surface", Vector2(_whole_parts.surface_gloss, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_whole_meshes.append(mesh_node)

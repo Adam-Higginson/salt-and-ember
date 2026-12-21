@@ -7,6 +7,9 @@ extends RefCounted
 
 const FILTER: Shader = preload("res://shaders/painted_filter.gdshader")
 const LOOK: String = "res://scripts/art/painted_look.gd"
+## When the filter draws among see-through things: early, so they draw over
+## it, as it repaints the screen from a copy taken before any of them.
+const FILTER_PRIORITY: int = -100
 ## The [PaintedLook] settings the picture is made from.
 const SETTINGS: Array[StringName] = [
 	&"saturation", &"keep_scene_grade", &"brush", &"line_width", &"line_strength", &"far_start",
@@ -64,7 +67,7 @@ static func make_filter(compare: String, brush_size: float) -> MeshInstance3D:
 	material.set_shader_parameter(&"brush_size", brush_size)
 	# Before everything see-through (rain, glass, light shafts), which the
 	# filter can't see and would otherwise paint over.
-	material.render_priority = -100
+	material.render_priority = FILTER_PRIORITY
 	quad.material = material
 	var screen: MeshInstance3D = MeshInstance3D.new()
 	screen.name = "PaintedFilter"

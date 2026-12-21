@@ -22,6 +22,11 @@ uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
 uniform vec3 moss_color : source_color = vec3(0.36, 0.4, 0.22);
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.35;
 uniform bool sea_spray = false;
+// In the rain (the wetness global the Weather sets) the stone darkens and
+// shines, the tops most (#747).
+global uniform float wetness;
+uniform float wet_dark : hint_range(0.0, 1.0) = 0.55;
+uniform float wet_roughness : hint_range(0.0, 1.0) = 0.25;
 uniform bool quay_paving = false;
 
 varying vec3 world_pos;
@@ -97,9 +102,11 @@ void fragment() {
 		}
 	}
 
+	float wet = clamp(wetness, 0.0, 1.0);
+	base *= mix(1.0, wet_dark, wet * mix(0.7, 1.0, up));
 	ALBEDO = base;
-	// Worn smooth on top, rough on the sides.
-	ROUGHNESS = mix(0.95, 0.7, up);
+	// Worn smooth on top, rough on the sides; wet, glossy all over.
+	ROUGHNESS = mix(mix(0.95, 0.7, up), mix(0.5, wet_roughness, up), wet);
 	// The normal map, from whichever side faces most.
 	vec3 nm = texture(rock_normal, uv_y).rgb * w.y + texture(rock_normal, uv_x).rgb * w.x
 			+ texture(rock_normal, uv_z).rgb * w.z;

@@ -765,12 +765,23 @@ sightline {"from": [37, 4.2, 18.5], "at": [26, 9.8, 27.6]}
 sightline {"shot": "hill_call", "at": [...]}  the same, seen from a shot's camera
 sightline {"around": [...], "span": 4}       sweep the ground around a spot, worst places first
 sightline {"at": [...], "ignore": "Nell"}    leave whoever stands there out, so she isn't her own wall
+storm {"night": 1, "rain": 0.9, "fog": 0.5, "seconds": 10}
+                                             the home island's night, rain and fog (any of them),
+                                             eased over so many seconds; {} only asks where they are
+storm {"beacon": "out", "seconds": 20}       the beacon dies and all three come on; "lit" relights it
+storm {"soaked": 1}                          drench everyone at once (0 dries them); anywhere, storm or not
+look {"player": 1.3, "side": 0.5, "fov": 32} a camera of your own, in front of the player's face:
+                                             metres away, how far to their side, and "height"
+look {"from": [x, y, z], "at": [x, y, z]}    the same camera, anywhere; {"off": true} gives the view back
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again
 quit
 ```
 
+- **The storm's fog front** is tuned on the `IslandStorm` node in home waters: **Front From** and **Front To** (how far from the beacon the wall stands at fog 0 and at fog 1), **Drown Depth** (how many metres behind the wall a lamp takes to go out) and, on `EveningLight`, **Halo Bloom** (how much a lamp's halo swells in the fog before it fades). Try them with `storm {"fog": 0.5}` and `restart`.
+- **The fog closing over the island** is the same node's **Bank Density** and **Bank Floor** (the volumetric bank that rolls in behind the wall, `shaders/storm_fog.gdshader`), **Closed Volume Fog** and **Closed Fog Reach** (how thick the fog is round you once it has closed, and how far that thick fog reaches), **Closed Shell Reach** (how far off the murk ends: nothing beyond it shows, not even the horizon), **Night Fog Colour** and **Spirit Fog Glow** (how strongly the lantern spirit's light glows in it). The low mist in the lanes and over the shore water is its **FogCards** child (**Card Width**, **Card Height**, **Thicken**, **Night Glow**). As the rain comes on, the wind rises to **Storm Wind** (1 is the usual breeze, 3 a gale), and the rain slants at **Storm Rain Slant** metres a second: everything that blows (grass, trees, cloth, hair, the rain) whips the same way. Try them with `storm {"beacon": "out", "seconds": 90}` and play.
+- **The puddles** on the home island's lanes are the `Puddles` node under `IslandStorm`. They are built as the island loads, near the lamps, on gentle stretches of the walked paths and never under a roof. **Count**, **Spacing**, **Reach** (how far from a lamp), **Size**, **Steepest** and **Seed Value** choose where they go; **Fill Seconds** and **Drain Seconds** set how fast they fill in the rain and dry after it. The lanes' earth darkens and shines with them, **Lane Margin** metres past each walkway, wet well before the puddles fill (`shaders/wet_ground.gdshader`). The look (how dark, how glossy, the lamps' streaks, the rings) is in `shaders/puddle.gdshader`. Try them with `storm {"night": 1, "rain": 1}`, then `transport {"step": 1800}` while they fill. You see them only when you play.
 - **Work from "Home: the New Game film".** The older "opening cinematic (draft)" beat stands you ashore first, and shows different ships and a stray call from your twin.
 - **What picks up a saved change**, cheapest first:
 
@@ -1043,6 +1054,9 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
   answer labels it `culling_box` rather than pretending otherwise. When the
   numbers run out, take a close picture.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
+- The home island's night looks (World, Look) preview the light only: the rain, the fog wall drowning the lamps, the puddles and the soaking show when you play.
+- In the rain only the paths get wet (their stones, the lanes' earth and the puddles): the rest of the terrain stays as dry as ever.
+- Once the storm's fog has closed in you see about 60 metres (**Closed Shell Reach**): lamps and people further off are gone, even ones you might expect to glimpse. The fog over the open sea is one even wall, not billows.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - **A narrow window:** the right-hand column, our panel included, needs Godot about 1260 px wide as your display settings count it (half your screen, 1280, fits with little to spare). Godot lets you go down to 1024, but there its own left-hand docks and 3D toolbar leave no room for the column, and nothing in our panel can change that. To use the panel with a window that narrow, float it **before** narrowing (afterwards its tab is off the edge): while the window is wide, right-click the **Salt & Ember** tab and choose **Make Floating**. Closing the floating window puts it back.
