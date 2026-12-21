@@ -24,6 +24,23 @@ anything, and this is the record of what was *meant*.
 
 ---
 
+### 21 December 2026 — Scene 1, shot 4 (village life) — push in on the hoop children
+
+**Approved:** Shot 4 (`VillageEvening`, clip `village_drift`, 8.83 s, ease in-out) pushes
+along the promenade from the jetty end, past Tom at his fish stall, onto Dot and Otis rolling
+their hoop. Camera turned −12.5° pitch, 79.4° yaw; it travels from (40.15, 5.35, 11.82) to
+(30.4, 3.2, 10.0) while the lens closes from 40° to 30°. Kit now stands at the promenade's
+west end by the shop, facing the children (18.0, 1.6, 9.7), because his old spot by the jetty
+lamp put him in front of shot 5's camera once the film stopped hiding everyone (#761).
+**Because:** Adam wanted the village-life shot to zoom in nicely on the two kids playing with
+the hula hoop on the promenade, and the other villager moved a little onto the promenade.
+**Rejected along the way:** zooming from the old garden position (the promenade is hidden
+behind the hill and a cottage from there); pushing in from the sea (the quay lamp Lamp2
+stands in front of the middle of the hoop run); looking down from the slope behind (the
+cottages block it); the first eastern line along the quay (it ran through Lamp1's glow).
+**Still open:** judged from recordings, not yet watched by Adam in the running game.
+
+
 ### 19 December 2026 — Scene 2 — Nell's cottage, the set
 
 **Approved:** the set for Scene 2: Nell's kitchen (Astra's round eight-d) and the upstairs
