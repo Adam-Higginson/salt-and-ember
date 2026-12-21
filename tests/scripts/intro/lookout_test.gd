@@ -222,7 +222,21 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
 	lock.press()
 	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
-	var first_tell: int = await _evade_slam(runner, enemy, dodge)
+	# Start side-on. The first step must turn partway without sliding sideways.
+	enemy.rotation.y += PI * 0.5
+	var sideways: float = enemy.rotation.y
+	var planted: Vector3 = enemy.global_position
+	for i: int in 180:
+		await physics_ticks(runner, 1)
+		if not is_equal_approx(sideways, enemy.rotation.y):
+			break
+	var turned: float = absf(angle_difference(sideways, enemy.rotation.y))
+	assert_float(turned).is_greater(0.0)
+	assert_float(turned).is_less(PI * 0.5)
+	assert_vector(enemy.global_position).is_equal_approx(planted, Vector3.ONE * 0.001)
+	var first_tell: int = await _evade_slam(runner, enemy, dodge, true)
+	var bearing: Vector3 = Duellist.flat_direction(enemy.global_position, player.global_position)
+	assert_float(enemy.global_basis.z.dot(bearing)).is_less(0.95)
 	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	place_player_3d(runner, enemy.global_position + Vector3(0, 0.15, -1.4))
 	player.face_towards(enemy.global_position)
@@ -280,14 +294,21 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(player.controls_enabled).is_true()
 
 
-func _evade_slam(runner: GdUnitSceneRunner, enemy: Stumpback, dodge: Dodge) -> int:
+func _evade_slam(runner: GdUnitSceneRunner, enemy: Stumpback, dodge: Dodge,
+		sidehop: bool = false) -> int:
 	for i: int in 400:
 		if enemy.phase == Stumpback.Phase.WIND:
 			break
 		await physics_ticks(runner, 1)
 	assert_int(enemy.phase).is_equal(Stumpback.Phase.WIND)
+	var committed: float = enemy.rotation.y
 	var raised: int = 0
-	assert_bool(dodge.try_dodge()).is_true()
+	if sidehop:
+		Input.action_press(&"move_right")
+	var dodged: bool = dodge.try_dodge()
+	if sidehop:
+		Input.action_release(&"move_right")
+	assert_bool(dodged).is_true()
 	for i: int in 140:
 		if enemy.phase == Stumpback.Phase.WIND:
 			raised += 1
@@ -295,6 +316,7 @@ func _evade_slam(runner: GdUnitSceneRunner, enemy: Stumpback, dodge: Dodge) -> i
 			break
 		await physics_ticks(runner, 1)
 	assert_int(enemy.phase).is_equal(Stumpback.Phase.STUCK)
+	assert_float(absf(angle_difference(committed, enemy.rotation.y))).is_less(0.001)
 	return raised
 
 
