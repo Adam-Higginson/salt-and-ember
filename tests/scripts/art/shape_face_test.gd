@@ -116,3 +116,32 @@ func test_a_character_with_the_face_shapes_is_found_and_one_without_is_not() -> 
 	rig.add_child(head)
 
 	assert_bool(ShapeFace.has_shapes(rig)).is_true()
+
+
+func test_painted_eyes_follow_the_speaker_unless_directed_and_close_with_the_lids() -> void:
+	var face: ShapeFace = _face()
+	face.model = auto_free(CharacterModel.new())
+	var rig: Skeleton3D = auto_free(Skeleton3D.new())
+	add_child(rig)
+	rig.add_bone("Head")
+	face.model.skeleton = rig
+	var speaker: Marker3D = auto_free(Marker3D.new())
+	add_child(speaker)
+	speaker.position = Vector3(1.0, 1.0, 2.0)
+	face.model.watch = speaker
+	face.eye_material = ShaderMaterial.new()
+	face.eye_material.shader = preload("res://shaders/stylised_character.gdshader")
+	face._process(1.0)
+	var listening: Vector3 = face.eye_material.get_shader_parameter(&"eye_motion")
+	assert_float(listening.x).is_greater(0.0)
+	assert_float(listening.y).is_greater(0.0)
+	face.gaze_ahead(0.0)
+	face.blink()
+	face._process(FaceRig.BLINK_SHUT)
+	var shut: Vector3 = face.eye_material.get_shader_parameter(&"eye_motion")
+	assert_vector(shut).is_equal(Vector3(0.0, 0.0, 1.0))
+	face.release()
+	face._process(1.0)
+	var resumed: Vector3 = face.eye_material.get_shader_parameter(&"eye_motion")
+	assert_float(resumed.x).is_greater(0.0)
+	assert_float(resumed.z).is_equal(0.0)
