@@ -109,7 +109,7 @@ jobs:
       - name: Import the project
         run: |
           "$GODOT" --version
-          "$GODOT" --headless --path . --import
+          tools/build/import.sh
 
       # How long each suite took last time, so run_tests.sh can share the
       # suites out evenly between the copies of Godot. A PR's run reads the
