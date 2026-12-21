@@ -34,6 +34,9 @@ func _ready() -> void:
 
 
 func _engrave(stone: Node3D) -> void:
+	# The island may have been closed before its first frame finished.
+	if not is_instance_valid(stone) or not stone.is_inside_tree():
+		return
 	var marks: ShaderMaterial = ShaderMaterial.new()
 	marks.shader = preload("res://scripts/intro/shrine_marks.gdshader")
 	marks.set_shader_parameter(&"stone", stone.global_position)
