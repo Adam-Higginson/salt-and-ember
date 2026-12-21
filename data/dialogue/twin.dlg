@@ -231,19 +231,15 @@ twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
 ~ trees
 ? home_briar_cleared
 -> after_briar
+? home_stumpback_defeated
+twin: Let's try the path through the ferns.
+? else
 twin: I forgot how lovely it is in here. You can hardly hear the sea.
--> END
-
-~ driftseeds
-twin: Oh! Driftseeds!
-twin: I used to think they were little pinecones until one ran away from me.
-set home_driftseeds
 -> END
 
 ~ listening
 twin: It's quiet.
-hero: Even the birds.
--> END
+- Even the birds. -> END
 
 ~ startled
 twin: What on earth was—
@@ -251,13 +247,11 @@ twin: What on earth was—
 
 ~ standing_up
 twin: Where did you learn to do that?
-hero: I didn't.
-twin: That was fog-touched.
--> still_burning
+- I didn't. -> fog_touched
 
-~ still_burning
-hero: Here? The beacon's still burning.
--> END
+~ fog_touched
+twin: That was fog-touched.
+- Here? The beacon's still burning. -> END
 
 ~ stone_marks
 twin: Those marks… I've never seen them before.

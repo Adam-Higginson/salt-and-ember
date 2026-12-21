@@ -31,7 +31,6 @@ var _hero: CharacterModel
 var _knife: Node3D
 var _fighter: Duellist
 var _centre: Vector3
-var _stone: Node3D
 var _terrain: Terrain3D
 var _key: OmniLight3D = OmniLight3D.new()
 var _quiet: Array[Driftseed] = []
@@ -56,7 +55,6 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_knife = _fighter.knife
 	_terrain = terrain
 	_centre = enemy.global_position
-	_stone = wood.get_node(^"ShrineStone") as Node3D
 	for node: Node in wood.find_children("*", "Node3D", true, false):
 		if node is Driftseed and (node as Driftseed).global_position.distance_to(_centre) < 10:
 			var other: Driftseed = node as Driftseed
@@ -387,8 +385,6 @@ func begin_afterwards() -> void:
 
 func afterwards(delta: float) -> bool:
 	if _reading():
-		if _talk.section() == &"still_burning":
-			_twin.face_towards(_stone.global_position)
 		return false
 	time += delta
 	var t: float = time
@@ -399,7 +395,7 @@ func afterwards(delta: float) -> bool:
 	if t < 2.0:
 		_camera.global_transform = _end_view
 		_camera.fov = _end_fov - t * 5
-	elif t < 5.0:
+	else:
 		_clem.position.y = _standing_height + 0.085 * (1.0 - smoothstep(2.0, 2.85, t))
 		if t < 3.5:
 			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
@@ -407,10 +403,7 @@ func afterwards(delta: float) -> bool:
 			_clem.shown_clip = &""
 			_clem.direct(&"Idle", &"loop")
 		_player.face_towards(_twin.global_position)
-		if t < 3.7:
-			_twin.face_towards(_player.global_position)
-		elif t - delta >= 3.7:
-			_twin.face_towards(_stone.global_position)
+		_twin.face_towards(_player.global_position)
 		var mid: Vector3 = (_twin.global_position + _player.global_position) * 0.5 - _centre
 		var line: Vector3 = _player.global_position - _twin.global_position
 		var right: Vector3 = line.cross(Vector3.UP).normalized()
@@ -419,16 +412,7 @@ func afterwards(delta: float) -> bool:
 				mid + Vector3.UP * 0.88, 42)
 		if t >= 3.7 and t - delta < 3.7:
 			_say(&"standing_up")
-	else:
-		_twin.face_towards(_stone.global_position)
-		_player.face_towards(_stone.global_position)
-		var stone: Vector3 = _stone.global_position - _centre
-		_key.global_position = _stone.global_position + Vector3(-2.1, 2.6, -1.3)
-		_shot(stone + Vector3(-5.8 + (t - 5.0) * 0.29, 1.52, -2.1),
-				stone + Vector3.UP * 0.85, 36)
-		if t >= 6.4 and t - delta < 6.4:
-			_say(&"stone_marks")
-	return t >= 7.5
+	return t >= 4.4
 
 
 func clear() -> void:

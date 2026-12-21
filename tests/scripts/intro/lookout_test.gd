@@ -156,22 +156,15 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 			"*", "Driftseed", true, false)[0] as Driftseed
 	var conversation: Conversation = world.walk.conversation
 	seed.startled.emit()
-	assert_bool(conversation.is_active()).is_true()
-	Game.dialogue.restore(Game.dialogue.to_dict())
-	await physics_ticks(runner, 5)
 	assert_bool(conversation.is_active()).is_false()
-	assert_bool(Game.dialogue.is_set(&"home_driftseeds")).is_false()
-	seed.startled.emit()
-	for i: int in 12:
-		if not conversation.is_active():
-			break
-		conversation.press()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(twin.head.is_busy()).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_driftseeds")).is_true()
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 5)
+	twin.head.hush()
 	seed.startled.emit()
-	assert_bool(conversation.is_active()).is_false()
-	assert_bool(player.controls_enabled).is_true()
+	assert_bool(twin.head.is_busy()).is_false()
 	await _first_duel(runner, world, player)
 
 
@@ -252,6 +245,25 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	_press(ambush, &"skip_cutscene")
 	await physics_ticks(runner, 5)
 	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_stumpback_defeated")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_false()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 12)
+	assert_object(fighter.woodland_opponent).is_null()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_briar_cleared")).is_false()
+	var path: Path3D = world.get_node(^"ShrineWood/WayToTheShrine") as Path3D
+	# Arrive long before Clem. She must still reach us without backtracking.
+	var end: Vector3 = path.to_global(path.curve.get_point_position(path.curve.point_count - 1))
+	place_player_3d(runner, end + Vector3.UP * 0.2)
+	for i: int in 800:
+		if world.walk.conversation.is_active():
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(world.walk.conversation.is_active()).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_false()
+	_press(ambush, &"skip_cutscene")
+	await physics_ticks(runner, 5)
 	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_true()
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 8)

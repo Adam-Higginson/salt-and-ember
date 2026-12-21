@@ -25,6 +25,7 @@ flag home_crossing_reply How the player answered their twin over supper (1 keen,
 flag home_beacon_lit The offshore beacon is burning. Set at the start of the chapter: it has always burned.
 flag home_wood_trip Clem lent you the woodland key to fetch your handmade flag.
 flag home_driftseeds Clem pointed out the scattering Driftseeds.
+flag home_stumpback_defeated Stumpback is gone. The shrine may still be undiscovered.
 flag home_briar_cleared The twins survived the ambush and noticed the shrine.
 flag home_page_briar Discovery order of the woodland spread.
 flag home_unread_briar Unread woodland spread.

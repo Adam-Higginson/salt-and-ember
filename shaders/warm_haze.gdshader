@@ -10,6 +10,7 @@ render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_m
 uniform vec3 half_extents = vec3(10.0, 4.0, 10.0);
 uniform vec4 haze_color : source_color = vec4(0.93, 0.9, 0.76, 1.0);
 // Haze per metre of view ray, in the box's middle.
+uniform bool wisps = false;
 uniform float density = 0.05;
 // How many metres in from a face the haze fades to nothing.
 uniform float edge_falloff = 4.0;
@@ -24,6 +25,21 @@ varying vec3 v_local;
 varying vec3 v_camera;
 
 const int STEPS = 10;
+
+// Bilinear value noise stretched along the breeze. Sample in world space
+// so the two currents flow continuously through neighbouring pools.
+float hash_cell(vec2 cell) {
+	vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+
+float vapour(vec2 at) {
+	vec2 cell = floor(at);
+	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(at));
+	return mix(mix(hash_cell(cell), hash_cell(cell + vec2(1, 0)), f.x),
+			mix(hash_cell(cell + vec2(0, 1)), hash_cell(cell + vec2(1)), f.x), f.y);
+}
 
 void vertex() {
 	v_local = VERTEX;
@@ -59,6 +75,15 @@ void fragment() {
 		float edge = clamp(min(inside.x, min(inside.y, inside.z)) / max(edge_falloff, 0.001), 0.0, 1.0);
 		edge = edge * edge * (3.0 - 2.0 * edge);
 		float up = clamp((p.y + half_extents.y) / (2.0 * half_extents.y), 0.0, 1.0);
+		if (wisps) {
+			vec3 world = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
+			vec2 drift = world.xz + vec2(-0.23, 0.053) * TIME;
+			float curl = vapour(drift * vec2(0.54, 1.23));
+			float wisp = vapour(drift * vec2(0.87, 2.7) + curl + world.y * 1.7
+					+ vec2(0.08, 0.0) * TIME);
+			edge *= smoothstep(0.28, 0.76, mix(curl, wisp, 0.45));
+			edge *= 1.0 - smoothstep(0.42, 0.86, up + (wisp - 0.5) * 0.38);
+		}
 		optical += edge * (1.0 - height_falloff * up) * density * step_len;
 	}
 	ALBEDO = haze_color.rgb * luminosity;

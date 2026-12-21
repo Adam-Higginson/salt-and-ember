@@ -30,10 +30,10 @@ albedo_color = Color(0.33, 0.34, 0.36, 1)
 
 [sub_resource type="Curve3D" id="Curve3D_w1xwa"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.109999, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.859999, 84, 0, 0, 0, 0, 0, 0, -32, 22.35, 88, 0, 0, 0, 0, 0, 0, -31, 22.93, 92, 0, 0, 0, 0, 0, 0, -27, 23.369999, 96, 0, 0, 0, 0, 0, 0, -24, 23.5, 97),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.109999, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.859999, 84, 0, 0, 0, 0, 0, 0, -32, 22.35, 88, 0, 0, 0, 0, 0, 0, -31, 22.93, 92, 0, 0, 0, 0, 0, 0, -27, 23.3, 93.7, 0, 0, 0, 0, 0, 0, -24, 23.7, 92.5, 0, 0, 0, 0, 0, 0, -21.8, 23.97, 92.5),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
-point_count = 17
+point_count = 18
 
 [sub_resource type="BoxShape3D" id="RootHollowShape"]
 size = Vector3(0.7, 0.84, 0.8)
@@ -432,15 +432,30 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_5",
 "yaw": 270.0
 }, {
-"pos": Vector3(-21.3, 0, 93.3),
+"pos": Vector3(-21.4, 0, 96.6),
 "scale": 1.35,
 "tree": "twisted_tree_4",
 "yaw": 40.0
 }, {
-"pos": Vector3(-23.9, 0, 97.8),
+"pos": Vector3(-23, 0, 97.8),
 "scale": 0.12,
 "tree": "common_tree_5",
 "yaw": 30.0
+}, {
+"pos": Vector3(-26.1, 0, 98.4),
+"scale": 0.97,
+"tree": "twisted_tree_2",
+"yaw": -35.0
+}, {
+"pos": Vector3(-19.2, 0, 97.9),
+"scale": 0.74,
+"tree": "common_tree_1",
+"yaw": 85.0
+}, {
+"pos": Vector3(-28.8, 0, 97.9),
+"scale": 0.76,
+"tree": "common_tree_1",
+"yaw": 35.0
 }, {
 "pos": Vector3(-44.5, 0, 77.5),
 "scale": 0.8,
@@ -558,14 +573,26 @@ transform = Transform3D(-0.21041813, 0, -0.43142113, 0, 0.48, 0, 0.43142113, 0, 
 [node name="Boulders_22" parent="Rocks" unique_id=357371897 instance=ExtResource("3_t4gd5")]
 transform = Transform3D(0.3614591, 0, 0.3876174, 0, 0.53, 0, -0.3876174, 0, 0.3614591, -17.4, 23, 102.899994)
 
+[node name="SouthBank" parent="Rocks" instance=ExtResource("2_mt2sd")]
+transform = Transform3D(2.1, 0, 0.22, 0, 1.96, 0, -0.22, 0, 1.45, -23.95, 22.68, 99.1)
+
+[node name="WestBank" parent="Rocks" instance=ExtResource("2_mt2sd")]
+transform = Transform3D(2.3, 0, -0.51, 0, 2.32, 0, 0.51, 0, 1.53, -29, 22.05, 98.3)
+
+[node name="MossBank" parent="Rocks" instance=ExtResource("4_016h5")]
+transform = Transform3D(2.18, 0, 1.37, 0, 2.74, 0, -1.37, 0, 2.18, -34.8, 21.38, 96.5)
+
+[node name="Overhang" parent="Rocks" instance=ExtResource("2_mt2sd")]
+transform = Transform3D(1.55, 0, 1.65, 0, 2.82, 0, -1.65, 0, 1.55, -38.2, 21.15, 92.1)
+
 [node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
 editor_description = "A stand-in for the shrine, where the lantern spirit sleeps until Scene 10."
-transform = Transform3D(0.3933231, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, 0.3933231, -22, 23.539999, 97)
+transform = Transform3D(0.3933231, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, 0.3933231, -19, 24.32, 92)
 surface = SubResource("StandardMaterial3D_i4tv5")
 
 [node name="ShrineTarget" type="Node3D" parent="." unique_id=1597679254]
 editor_description = "What the sightline check looks for: the shrine stone (docs/sightline.md)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 23.539999, 97)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 24.32, 92)
 script = ExtResource("6_0sgcm")
 own_bodies = NodePath("../ShrineStone")
 
@@ -617,13 +644,13 @@ expect = "visible"
 target_name = "ShrineTarget"
 
 [node name="Clearing" type="Node3D" parent="Sightlines" unique_id=8541089]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.17, 22.43, 93.939995)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.1, 23.44, 93.6)
 script = ExtResource("7_qn2jq")
 expect = "visible"
 target_name = "ShrineTarget"
 
 [node name="AtStone" type="Node3D" parent="Sightlines" unique_id=214384297]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.449999, 23.13, 96.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 23.7, 92.5)
 script = ExtResource("7_qn2jq")
 expect = "visible"
 target_name = "ShrineTarget"
@@ -641,7 +668,7 @@ curve = SubResource("Curve3D_w1xwa")
 [node name="TroddenGrass" type="Node3D" parent="." unique_id=1647000643]
 editor_description = "Grass pressed by the twins' feet along WayToTheShrine's main route (#643), in the wood's own space."
 script = ExtResource("647_grass_path")
-points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 96, -24, 0, 97)
+points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 93.7, -24, 0, 92.5, -21.8, 0, 92.5)
 width = 1.35
 edge_fade = 0.6
 height_factor = 0.25
@@ -664,7 +691,7 @@ editor_description = "The quiet pocket round the sleeping stone (Astra's change 
 [node name="ShorterGrass" type="Node3D" parent="ShrinePocket" unique_id=1651000002]
 editor_description = "A ring of shorter, sparser grass round the stone. Not a path: nothing has worn it, it just grows less here."
 script = ExtResource("647_grass_path")
-points = PackedVector3Array(-19.6, 0, 97, -20.06, 0, 98.41, -21.26, 0, 99.28, -22.74, 0, 99.28, -23.94, 0, 98.41, -24.4, 0, 97, -23.94, 0, 95.59, -22.74, 0, 94.72, -21.26, 0, 94.72, -20.06, 0, 95.59, -19.6, 0, 97)
+points = PackedVector3Array(-16.6, 0, 92, -17.06, 0, 93.41, -18.26, 0, 94.28, -19.74, 0, 94.28, -20.94, 0, 93.41, -21.4, 0, 92, -20.94, 0, 90.59, -19.74, 0, 89.72, -18.26, 0, 89.72, -17.06, 0, 90.59, -16.6, 0, 92)
 width = 2.8
 edge_fade = 0.9
 density_factor = 0.85
@@ -673,7 +700,7 @@ flowers = Vector2(1.6, 1.2)
 pale = 0.15
 
 [node name="Daisies" parent="ShrinePocket" unique_id=1651000003 instance=ExtResource("651_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.3, 23.5, 95.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.3, 24.2, 90.2)
 kind = 2
 count = 16
 radius = 0.75
@@ -681,7 +708,7 @@ height = 0.28
 seed_value = 651
 
 [node name="FewDaisies" parent="ShrinePocket" unique_id=1651000004 instance=ExtResource("651_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.6, 23.5, 95.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.6, 24.2, 90.5)
 kind = 2
 count = 6
 radius = 0.4
@@ -689,10 +716,10 @@ height = 0.24
 seed_value = 652
 
 [node name="LowStone" parent="ShrinePocket" unique_id=1651000005 instance=ExtResource("651_pebble")]
-transform = Transform3D(0.7, 0, 0.3, 0, 0.6, 0, -0.3, 0, 0.7, -20.3, 23.4, 98.6)
+transform = Transform3D(0.7, 0, 0.3, 0, 0.6, 0, -0.3, 0, 0.7, -17.3, 24.1, 93.6)
 
 [node name="LowerStone" parent="ShrinePocket" unique_id=1651000006 instance=ExtResource("651_pebble")]
-transform = Transform3D(-0.45, 0, 0.2, 0, 0.4, 0, -0.2, 0, -0.45, -21.2, 23.4, 99.6)
+transform = Transform3D(-0.45, 0, 0.2, 0, 0.4, 0, -0.2, 0, -0.45, -18.2, 24.1, 94.6)
 
 [node name="Sound" parent="." unique_id=1653000001 instance=ExtResource("653_sound")]
 editor_description = "The wood's soundscape (#630, #653): Wood covers the trees from the meadow's edge to the cliff; Clearing is the hush round the sleeping stone, where only its tone and a falling leaf are left. Silent until the recordings are in the art clone."
@@ -702,10 +729,58 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 25, 84)
 extents = Vector3(13, 10, 24)
 
 [node name="Clearing" parent="Sound" index="1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 24, 96.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 24, 92.5)
 extents = Vector3(6.5, 8, 6.5)
 
 [node name="Air" type="Node3D" parent="." unique_id=1034207324]
+
+[node name="SeedBank" parent="Air" instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.996815, -0.0788745, 0.0117523, 0.0797452, 0.985931, -0.146904, 0, 0.147373, 0.989081, -25, 23.86, 79)
+cast_shadow = 0
+extents = Vector3(5, 0.56, 5.7)
+color = Color(0.56, 0.77, 0.84, 1)
+density = 0.46
+edge_falloff = 0.35
+height_falloff = 0.1
+luminosity = 1.25
+max_opacity = 0.36
+wisps = true
+
+[node name="WayDown" parent="Air" instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.994004, -0.108992, 0.00871938, 0.10934, 0.990839, -0.0792671, 0, 0.0797452, 0.996815, -28, 22.93, 85)
+cast_shadow = 0
+extents = Vector3(5.2, 0.56, 4)
+color = Color(0.56, 0.77, 0.84, 1)
+density = 0.42
+edge_falloff = 0.35
+height_falloff = 0.1
+luminosity = 1.25
+max_opacity = 0.36
+wisps = true
+
+[node name="DuelEdge" parent="Air" instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.98965, -0.143097, -0.0107323, 0.143499, 0.986879, 0.0740159, 0, -0.0747899, 0.997199, -31, 22.72, 90)
+cast_shadow = 0
+extents = Vector3(5, 0.56, 4)
+color = Color(0.56, 0.77, 0.84, 1)
+density = 0.2
+edge_falloff = 0.35
+height_falloff = 0.1
+luminosity = 1.25
+max_opacity = 0.36
+wisps = true
+
+[node name="StoneMist" parent="Air" instance=ExtResource("8_rwjon")]
+transform = Transform3D(0.992877, -0.118997, 0.00594983, 0.119145, 0.991638, -0.0495819, 0, 0.0499376, 0.998752, -23.5, 23.92, 92.6)
+cast_shadow = 0
+extents = Vector3(6, 0.56, 4)
+color = Color(0.56, 0.77, 0.84, 1)
+density = 0.42
+edge_falloff = 0.35
+height_falloff = 0.1
+luminosity = 1.25
+max_opacity = 0.36
+wisps = true
 
 [node name="WoodEntrance" parent="Air" unique_id=1949308124 instance=ExtResource("8_rwjon")]
 transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -23.5, 26.65, 77)
@@ -730,7 +805,7 @@ luminosity = 1.3
 max_opacity = 0.4
 
 [node name="Clearing" parent="Air" unique_id=2110057811 instance=ExtResource("8_rwjon")]
-transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -27, 25.73, 96.799995)
+transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -23, 26, 93)
 cast_shadow = 0
 extents = Vector3(4, 2.5, 4)
 color = Color(0.5019608, 0.6745098, 0.6862745, 1)
@@ -966,7 +1041,7 @@ seed_value = 650
 
 [node name="StoneLights" parent="Air" unique_id=444338087 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.199999, 23.449999, 97.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 24.15, 92.9)
 cast_shadow = 0
 count = 12
 area = Vector2(2.7, 2.7)
@@ -1264,7 +1339,7 @@ model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.96
 [node name="Light" type="Node3D" parent="." unique_id=110275515]
 
 [node name="StoneLight" type="OmniLight3D" parent="Light" unique_id=1857370010]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 26.8, 96)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 27.4, 91)
 light_color = Color(0.47, 0.61, 0.72, 1)
 light_energy = 2.6
 omni_range = 6.25
@@ -1294,7 +1369,7 @@ light_energy = 1.05
 omni_range = 3.8
 
 [node name="ClearingEntrance" type="OmniLight3D" parent="Light"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 23.95, 93.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.5, 24.8, 93.4)
 light_color = Color(1, 0.76, 0.47, 1)
 light_energy = 1.05
 omni_range = 3.8
