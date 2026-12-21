@@ -24,8 +24,9 @@ void fragment() {
 	d = min(d, max(abs(abs(wave) - 0.048), abs(p.x) - 0.52));
 	vec2 dot_pos = vec2(abs(p.x) - 0.37, p.y - 0.1);
 	d = min(d, abs(dot_pos.x) + 0.6 * abs(dot_pos.y));
-	float stroke = 1.0 - smoothstep(0.011, 0.024, d);
+	float stroke = 1.0 - smoothstep(0.008, 0.019, d + grain * 0.005);
+	float chips = smoothstep(-0.76, -0.39, grain);
 	ALBEDO = mix(vec3(0.011, 0.018, 0.021), vec3(0.23, 0.58, 0.49),
-			stroke * (0.76 + 0.12 * grain + 0.1 * sin(TIME * 2.0)));
+			chips * stroke * (0.76 + 0.12 * grain + 0.1 * sin(TIME * 2.0)));
 	ALPHA = (1.0 - smoothstep(0.02, 0.034, d)) * (0.74 + 0.17 * grain) + 0.16 * exp(-d * 17.0);
 }

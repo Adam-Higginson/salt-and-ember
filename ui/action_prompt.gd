@@ -96,7 +96,10 @@ func refresh() -> void:
 	# Only with nothing in front at all: a prop there takes the press.
 	if not is_instance_valid(_detector.focused) and _dodge != null:
 		interact = _dodge.prompt()
-	_show_lines(interact, "Cut" if _detector.duelling else _detector.tool_prompt())
+	if _detector.duelling:
+		_show_lines("", "")
+	else:
+		_show_lines(interact, _detector.tool_prompt())
 
 
 ## The text of a prompt line: [param action]'s button, then [param text].

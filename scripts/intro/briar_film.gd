@@ -3,7 +3,7 @@ extends Node
 ## The seed carries one loose leaf from the first hop to its escape.
 
 const CONTACT: float = 7.62
-const END: float = 11.8
+const END: float = 12.55
 const CUES: Dictionary[float, StringName] = {
 	0.32: &"flutter", 2.06: &"roots", 3.15: &"eyes", 4.82: &"roots",
 	5.25: &"flutter", CONTACT - 0.17: &"blow", 9.52: &"draw",
@@ -18,6 +18,8 @@ var _player: Player3D
 var _twin: Crewmate
 var _clem: CharacterModel
 var _hero: CharacterModel
+var _knife: Node3D
+var _fighter: Duellist
 var _centre: Vector3
 var _stone: Node3D
 var _terrain: Terrain3D
@@ -34,6 +36,8 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_twin = twin
 	_clem = clem
 	_hero = player.get_node(^"Model/Character") as CharacterModel
+	_fighter = player.get_node(^"Duellist") as Duellist
+	_knife = _fighter.knife
 	_terrain = terrain
 	_centre = enemy.global_position
 	_stone = wood.get_node(^"ShrineStone") as Node3D
@@ -107,7 +111,7 @@ func opening(delta: float) -> bool:
 		if t >= cue and t - delta < cue:
 			_enemy.rig.sound(CUES[cue])
 	_twin.visible = t >= 6.28
-	_player.visible = t >= 7.29
+	_player.visible = t >= 8.86
 	var rise: float = smoothstep(4.92, 5.75, t)
 	var wind: float = smoothstep(6.5, 7.38, t)
 	var hit: float = smoothstep(7.4, 7.78, t)
@@ -127,7 +131,7 @@ func opening(delta: float) -> bool:
 		_shot(Vector3(1.48, 0.43, -2.68), Vector3(0, 0.8 + rise * 0.19, 0), 46)
 	elif t < 7.29:
 		_shot(Vector3(0.72, 1.19, -0.26), Vector3(0.16, 1.03, -1.18), 36)
-		words("What on earth was—")
+		words("What on earth wasâ€”")
 	elif t < 8.86:
 		words("")
 		var follow: float = smoothstep(CONTACT, 8.42, t)
@@ -135,25 +139,34 @@ func opening(delta: float) -> bool:
 				-0.56 - follow * 1.06), 46)
 		if t >= CONTACT and t - delta < CONTACT:
 			impact()
-	else:
+	elif t < 9.68:
 		_shot(Vector3(2.06, 1.48, -0.9), Vector3(0, 0.78, -1.88), 46)
-		var blend: float = smoothstep(9.87, END, t)
+	elif t < 10.48:
+		var blade: Vector3 = _knife.to_global(Vector3(0, 0, -0.55)) - _centre
+		_shot(blade + Vector3(-0.86, 0.32, 0.18), blade, 39)
+		if t - delta < 9.68:
+			var glint: CPUParticles3D = _knife.get_node(^"GlintBurst") as CPUParticles3D
+			glint.restart()
+	else:
+		# Keep the twins in frame as the shot becomes the live camera.
+		var blend: float = smoothstep(10.48, END, t)
 		var play: Camera3D = _player.camera_rig.camera
-		_camera.global_transform = _camera.global_transform.interpolate_with(
-				play.global_transform, blend)
-		_camera.fov = lerpf(_camera.fov, play.fov, blend)
+		var end_eye: Vector3 = play.global_position - _centre
+		var end_aim: Vector3 = end_eye - play.global_basis.z * 4.0
+		_shot(Vector3(2.6, 1.72, -2.4).lerp(end_eye, blend),
+				Vector3(0, 0.72, -1.46).lerp(end_aim, blend), lerpf(48.0, play.fov, blend))
 	if t >= CONTACT:
 		_fall(t - CONTACT)
-	if t >= 8.64 and t < 9.58:
-		var step: float = smoothstep(8.64, 9.58, t)
+	if t >= 8.86 and t < 9.58:
+		var step: float = smoothstep(8.86, 9.58, t)
 		_player.global_position = _floor(1.03 * (1.0 - step), -2.24 + 0.18 * step)
 		_player.face_towards(_centre)
 		_hero.shown_clip = &"Jog_Fwd"
-		_hero.shown_at = fmod(t - 8.64, 0.6)
+		_hero.shown_at = fmod(t - 8.86, 0.6)
 	elif t >= 9.58:
 		_hero.shown_clip = &"Sword_Idle"
 		_hero.shown_at = fmod(t - 9.58, 1.0)
-		(_player.get_node(^"Duellist") as Duellist).show_knife(0.3)
+		_fighter.show_knife(0.3)
 		_player.camera_rig.look_along(_centre - _player.global_position)
 	return t >= END
 
@@ -257,11 +270,11 @@ func afterwards(delta: float) -> bool:
 	elif t < 9.3:
 		if t < 3.5:
 			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
-		else:
+		elif not _clem.shown_clip.is_empty():
 			_clem.shown_clip = &""
-			_clem.play(CharacterModel.Pose.IDLE)
+			_clem.direct(&"Idle", &"loop")
 		_player.face_towards(_twin.global_position)
-		_twin.face_towards(_player.global_position)
+		_twin.face_towards(_player.global_position if t < 8.51 else _stone.global_position)
 		var mid: Vector3 = (_twin.global_position + _player.global_position) * 0.5 - _centre
 		var line: Vector3 = _player.global_position - _twin.global_position
 		var right: Vector3 = line.cross(Vector3.UP).normalized()
@@ -271,11 +284,11 @@ func afterwards(delta: float) -> bool:
 		if t < 4.65:
 			words("Clem    Where did you learn to do that?")
 		elif t < 6.0:
-			words("I didn’t.")
+			words("I didnâ€™t.")
 		elif t < 7.7:
 			words("Clem    That was fog-touched.")
 		else:
-			words("Here? The beacon’s still burning.")
+			words("Here? The beaconâ€™s still burning.")
 	else:
 		_twin.face_towards(_stone.global_position)
 		_player.face_towards(_stone.global_position)
@@ -283,7 +296,7 @@ func afterwards(delta: float) -> bool:
 		_key.global_position = _stone.global_position + Vector3(-2.1, 2.6, -1.3)
 		_shot(stone + Vector3(-5.8 + (t - 9.3) * 0.29, 1.52, -2.1),
 				stone + Vector3.UP * 0.85, 36)
-		words("Clem    Those marks… I’ve never seen them before.")
+		words("Clem    Those marksâ€¦ Iâ€™ve never seen them before.")
 	return t >= 12.7
 
 
@@ -292,6 +305,7 @@ func clear() -> void:
 	_player.show()
 	_hero.shown_clip = &""
 	_clem.shown_clip = &""
+	_clem.release_pose()
 	for other: Driftseed in _quiet:
 		other.set_process(true)
 

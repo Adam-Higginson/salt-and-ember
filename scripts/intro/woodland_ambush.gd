@@ -210,7 +210,7 @@ func _duel(delta: float) -> void:
 	match enemy.phase:
 		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
 			film.words("Hold  %s  to face it" % lock if _player.lock_target == null
-					else "Watch its fist…")
+					else "Watch its fistâ€¦")
 		Stumpback.Phase.WIND, Stumpback.Phase.SWEEP:
 			film.words("Move sideways  +  %s   Dodge" % dodge)
 		Stumpback.Phase.STUCK:
