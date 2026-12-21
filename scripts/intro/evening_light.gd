@@ -27,6 +27,10 @@ extends Node
 
 ## Emitted when the evening has eased all the way to a step.
 signal step_reached(step: int)
+## Emitted each time the evening has written its look into the scene, so
+## whatever lays its own changes over the look ([IslandStorm]'s overcast)
+## can lay them again.
+signal applied
 
 ## The steps, in order. The errand pushes each after its beat (#297).
 ## Of the fish, the herbs and the chain, in any order:
@@ -131,6 +135,11 @@ var _halo_scale: Array[Vector3] = []
 var _fog_origin: Vector3 = Vector3.ZERO
 var _fog_front: float = -INF
 var _fog_depth: float = 1.0
+# The lamps' level as last lit, so the fog can drown them without the whole
+# look being written again.
+var _lamps_level: float = 1.0
+# What the evening last wrote to each key of its look.
+var _written: Dictionary[String, Variant] = {}
 var _windows: Array[CottageWindows] = []
 ## Materials with a sun direction, and their direction at dusk.
 var _sun_materials: Array[ShaderMaterial] = []
@@ -361,8 +370,13 @@ func drown_lamps(origin: Vector3, front: float, depth: float) -> void:
 	_fog_origin = origin
 	_fog_front = front
 	_fog_depth = depth
-	if _captured:
+	if not _captured:
+		return
+	if front == -INF:
+		# Every lamp given back exactly as the evening has it.
 		_apply()
+	else:
+		_light_lamps(_lamps_level)
 
 
 ## How drowned lamp [param index] of [method lanterns] is now, 0 to 1.
@@ -372,6 +386,12 @@ func drowned(index: int) -> float:
 	var at: Vector3 = _lanterns[index].global_position
 	var distance: float = Vector2(at.x - _fog_origin.x, at.z - _fog_origin.z).length()
 	return drowning(distance, _fog_front, _fog_depth)
+
+
+## What the evening last wrote to [param key] of its look (null if it hasn't
+## written it).
+func written(key: String) -> Variant:
+	return _written.get(key)
 
 
 ## The value of [param key] the scene had at dusk.
@@ -576,6 +596,11 @@ func _add_glow_shader(windows: CottageWindows, material: Material) -> void:
 # --- Showing the light ---
 
 func _apply() -> void:
+	_apply_look()
+	applied.emit()
+
+
+func _apply_look() -> void:
 	if evening >= float(dusk_step()):
 		if night > 0.0 and night_look != null:
 			_apply_night()
@@ -647,6 +672,7 @@ func _follow_the_sun() -> void:
 
 
 func _light_lamps(level: float) -> void:
+	_lamps_level = level
 	var count: int = _lanterns.size()
 	for i: int in count:
 		var own: float = lamp_level(level, i, count, lamp_spread) if _lantern_lit[i] else 0.0
@@ -743,6 +769,7 @@ func _read(key: String) -> Variant:
 
 
 func _write(key: String, value: Variant) -> void:
+	_written[key] = value
 	var part: String = key.get_slice(":", 0)
 	var property: String = key.substr(key.find(":") + 1)
 	match part:

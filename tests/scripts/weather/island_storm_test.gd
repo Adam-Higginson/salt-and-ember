@@ -3,8 +3,9 @@ extends GameTestSuite
 ## nothing until a scene asks for them, so the last evening still stops at
 ## dusk; the night needs dusk and hands it back exactly; the rain is caught
 ## over every room someone can stand in; the beacon going out is a moment,
-## not a change to the story; and the fog comes in as a front from the beacon,
-## drowning the lamps nearest it first.
+## not a change to the story; the fog comes in as a front from the beacon,
+## drowning the lamps nearest it first; and the storm's sky doesn't depend on
+## which dial moved last.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 
@@ -262,6 +263,36 @@ func test_the_fog_in_drowns_every_lamp_and_clearing_it_gives_them_back_exactly()
 		if halo != null:
 			assert_bool(halo.transform.is_equal_approx(halos[i])).is_true()
 			assert_float(halo.transparency).is_equal_approx(halo_seen[i], 0.0001)
+
+
+func test_the_storm_sky_is_the_same_whatever_order_the_dials_moved_in() -> void:
+	await _open()
+	_storm.ease_dial(&"night", 1.0)
+	_storm.ease_dial(&"rain", 1.0)
+	_storm.ease_dial(&"fog", 0.5)
+	var first: Dictionary[StringName, float] = _storm_sky()
+
+	for dial: StringName in IslandStorm.DIALS:
+		_storm.ease_dial(dial, 0.0)
+	_storm.ease_dial(&"rain", 1.0)
+	_storm.ease_dial(&"fog", 0.8)
+	_storm.ease_dial(&"night", 1.0)
+	# The fog moving on, as it does when the camera walks, leaves the sky be.
+	_storm.ease_dial(&"fog", 0.5)
+	var second: Dictionary[StringName, float] = _storm_sky()
+
+	for setting: StringName in first:
+		assert_float(second[setting]).override_failure_message(String(setting)) \
+				.is_equal_approx(first[setting], 0.0001)
+
+
+func _storm_sky() -> Dictionary[StringName, float]:
+	var sky: ShaderMaterial = _light.world.environment.sky.sky_material as ShaderMaterial
+	var seen: Dictionary[StringName, float] = {}
+	for setting: StringName in _storm.storm_sky:
+		seen[setting] = sky.get_shader_parameter(setting)
+	seen[&"cloud_cover"] = sky.get_shader_parameter(&"cloud_cover")
+	return seen
 
 
 func _from_the_beacon(lamp: Lantern) -> float:

@@ -130,6 +130,10 @@ func _ready() -> void:
 			_far.append(found as GeometryInstance3D)
 			_far_transparency.append((found as GeometryInstance3D).transparency)
 	_ready_done = true
+	if evening != null:
+		# The evening writes its whole look again now and then: the overcast
+		# goes back over it each time, so the sky never depends on what moved last.
+		evening.applied.connect(_cover_the_sky_for_rain)
 	_apply_night()
 	_apply_rain()
 	_apply_fog()
@@ -298,21 +302,29 @@ func _apply_rain() -> void:
 		return
 	if weather != null:
 		weather.intensity = rain
+	_cover_the_sky_for_rain()
+
+
+func _cover_the_sky_for_rain() -> void:
+	if not _ready_done:
+		return
 	if _sky != null and _home.has("cloud_cover"):
 		var cover: float = _home["cloud_cover"]
 		_sky.set_shader_parameter(&"cloud_cover", lerpf(cover, storm_cloud, rain))
 	_cover_the_sky(rain)
 
 
-# Eases the sky's [member storm_sky] settings from the scene's own by
-# [param amount].
+# Eases the sky's [member storm_sky] settings by [param amount] from the sky
+# the evening has given the scene (dusk or night).
 func _cover_the_sky(amount: float) -> void:
 	if _sky == null:
 		return
 	for setting: StringName in storm_sky:
 		var key: String = "sky:" + String(setting)
-		if _home.has(key):
-			var was: float = _home[key]
+		# From the sky as the evening has it now (dusk or night), else the scene's own.
+		var given: Variant = evening.written(key) if evening != null else null
+		if typeof(given) == TYPE_FLOAT or _home.has(key):
+			var was: float = given if typeof(given) == TYPE_FLOAT else _home[key]
 			_sky.set_shader_parameter(setting, lerpf(was, storm_sky[setting], amount))
 
 
