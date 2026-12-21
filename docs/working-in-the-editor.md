@@ -769,6 +769,10 @@ storm {"night": 1, "rain": 0.9, "fog": 0.5, "seconds": 10}
                                              the home island's night, rain and fog (any of them),
                                              eased over so many seconds; {} only asks where they are
 storm {"beacon": "out", "seconds": 20}       the beacon dies and all three come on; "lit" relights it
+storm {"soaked": 1}                          drench everyone at once (0 dries them); anywhere, storm or not
+look {"player": 1.3, "side": 0.5, "fov": 32} a camera of your own, in front of the player's face:
+                                             metres away, how far to their side, and "height"
+look {"from": [x, y, z], "at": [x, y, z]}    the same camera, anywhere; {"off": true} gives the view back
 restart                                      load the scene afresh, from its saved files
 reload_scripts ["res://scripts/x.gd"]        swap a changed script into the running game
 relaunch                                     close the game and start it again
