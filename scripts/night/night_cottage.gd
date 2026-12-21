@@ -4,6 +4,9 @@ extends Node
 
 signal outside
 
+const Facade = preload("res://scripts/intro/nells_facade.gd")
+const CATCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
+const GUST: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
@@ -15,6 +18,7 @@ const DOOR: Vector3 = Vector3(-1.56, 3.64, -0.52)
 const STAIRS: Vector3 = Vector3(-3.19, 3.64, 2.91)
 const FOOT: Vector3 = Vector3(-3.19, 0.03, -2.7)
 
+var _facade: Facade
 var _house: Node3D
 var _walk: HomeWalk
 var _player: Player3D
@@ -33,6 +37,7 @@ var _thunder: AudioStreamWAV
 
 
 func setup(world: Node3D, player: Player3D) -> void:
+	_facade = world.get_node(^"NellsCottageViews") as Facade
 	_house = world.get_node(^"NellsCottage") as Node3D
 	_walk = world.get_node(^"Walk") as HomeWalk
 	_player = player
@@ -97,7 +102,7 @@ func begin() -> void:
 		actor.head.hush()
 		actor.rest()
 		actor.set_present(true)
-	_nell.global_position = _house.to_global(LANDING)
+	_nell.set_present(false)
 	_nell.rotation.y = 0.0
 	_clem.global_position = _house.to_global(Vector3(-0.47, 3.64, -2.04))
 	_clem.rotation.y = PI * 0.5
@@ -122,77 +127,205 @@ func begin() -> void:
 		person.reset_physics_interpolation()
 	_dim_rooms()
 	_thunder = _rumble()
-	_sound(BELL, -5.0, 0.76)
 	var previous: Camera3D = get_viewport().get_camera_3d()
 	_camera = Camera3D.new()
 	_camera.near = 0.025
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_house.add_child(_camera)
-	_shot(Vector3(-1.52, 4.78, -0.66), Vector3(-1.55, 4.49, -2.36), 58.0)
+	hero.eyes_shut = true
+	var face: Vector3 = _head(hero, Vector3(-2.53, 4.94, -2.76))
+	_shot(face + Vector3(0.92, 0.09, 0.36), face, 35.0)
 	_camera.make_current()
-	await _wait(1.15)
-	_alarm = _sound(PEAL, -9.0, 1.08)
+	# The first catch is heard in black. The second opens his eyes.
+	_latch()
+	await _wait(0.48)
 	var bed: Bedtime = _house.get_node(^"Bedtime") as Bedtime
 	bed.wake_up()
-	await _wait(0.65)
+	await _wait(1.35)
+	_latch()
+	await _wait(0.26)
+	hero.eyes_shut = false
+	await _wait(0.72)
+	_sound(GUST, -15.0, 0.83)
 	_flash()
-	await _wait(0.4)
-	_sound(_thunder, -4.0)
+	hero.watch = _clem
+	hero.turn_head(1.0, 0.48)
+	await _wait(0.8)
+	_sound(_thunder, -7.0)
+	var sister: CharacterModel = _clem.get_node(^"Model/Character") as CharacterModel
+	var quiet: Marker3D = Marker3D.new()
+	_house.add_child(quiet)
+	quiet.position = _head(sister, Vector3(-0.47, 5.03, -2.04)) + Vector3(-0.17, -0.09, 0)
+	_shot(Vector3(-1.89, 4.99, -1.47), quiet.position, 40.0)
+	sister.reach_for = quiet
+	create_tween().tween_property(sister, "reach", 1.0, 0.45)
+	await _wait(1.2)
+	_sound(BELL, -6.0, 0.77)
+	_alarm = _sound(PEAL, -10.0, 1.08)
+	await _wait(0.55)
+	sister.reach = 0.0
+	sister.reach_for = null
+	quiet.queue_free()
+	_shot(Vector3(-1.52, 4.78, -0.66), Vector3(-1.55, 4.49, -2.36), 58.0)
 	await Voice.talk(_walk.conversation, &"start")
+	hero.turn_head(0.0, 0.3)
+	hero.watch = null
 	hero.direct(&"Sitting_Exit")
 	create_tween().tween_property(hero, "position", before, 0.95)
-	_nell_walk.speed = 2.15
-	_nell_walk.walk_to_point(_house.to_global(DOOR))
 	_clem.face_towards(_house.to_global(DOOR))
-	_sound(BELL, -7.0, 0.8)
+	_sound(BELL, -8.0, 0.8)
 	await Voice.talk(_walk.conversation, &"harbour_bell")
-	# A quick reader can finish the line before Nell reaches the landing.
-	var arrival: SceneTreeTimer = get_tree().create_timer(2.0, false)
-	while _nell_walk.is_walking and arrival.time_left > 0.0:
-		await get_tree().physics_frame
 	hero.release_pose()
 	_player.face_towards(_house.to_global(DOOR))
-	_shot(Vector3(-1.56, 4.59, -2.86), Vector3(-1.56, 4.85, -0.52), 42.0)
-	_nell.face_towards(_player.global_position)
-	await Voice.talk(_walk.conversation, &"awake")
-	_nell.face_towards(_clem.global_position)
-	await Voice.talk(_walk.conversation, &"hurry")
-	_shot(Vector3(-1.5, 5.08, -1.09), Vector3(-0.65, 4.68, -2.13), 40.0)
-	await Voice.talk(_walk.conversation, &"this")
-	_shot(Vector3(-1.71, 4.87, -2.09), Vector3(-1.53, 4.94, -0.55), 40.0)
-	_nell.face_towards(_player.global_position)
-	await Voice.talk(_walk.conversation, &"stay")
-	_nell.rest()
-	_nell_walk.walk_to_point(_house.to_global(Vector3(-1.57, 3.64, 0.65)), Vector3.FORWARD)
-	await _wait(1.05)
-	await Voice.talk(_walk.conversation, &"whatever")
-	_nell_walk.walk_via(_way_down())
 	_shot(Vector3(-1.55, 4.82, -1.16), Vector3(-1.61, 4.58, 2.95), 54.0)
-	await _wait(2.35)
-	_shot(Vector3(-1.55, 4.68, -0.72), Vector3(-1.17, 4.64, -2.28), 59.0)
+	await _wait(1.35)
+	_twin_walk.speed = 2.1
+	_twin_walk.walk_via(PackedVector3Array([
+		_house.to_global(DOOR), _house.to_global(Vector3(-1.08, 3.64, 2.38))
+	]), Vector3.FORWARD)
+	_player.camera_rig.look_along(Vector3.BACK)
+	previous.make_current()
+	_walk.hud.show()
+	_player.controls_enabled = true
+	# Leave the trip to the landing in the player's hands.
+	while true:
+		await get_tree().physics_frame
+		var here: Vector3 = _house.to_local(_player.global_position)
+		if here.z > 1.85 or here.y < 3.25:
+			break
+	_player.controls_enabled = false
+	_player.reset_motion()
+	_walk.hud.hide()
+	_twin_walk.stop()
+	_clem.face_towards(_house.to_global(STAIRS))
+	_camera.make_current()
+	await _front_door()
+	_shot(Vector3(-1.55, 4.86, 1.25), Vector3(-1.48, 4.83, 2.85), 55.0)
 	_clem.face_towards(_player.global_position)
 	_player.face_towards(_clem.global_position)
-	await _wait(1.65)
-	_nell_walk.stop()
-	_nell.set_present(false)
-	_lamp.queue_free()
-	set_process(false)
-	_sound(SLAM, -6.0, 0.54)
 	await Voice.talk(_walk.conversation, &"alone")
 	_clem.rest()
 	_twin_walk.speed = 2.65
-	var path: PackedVector3Array = _way_down()
-	path.insert(0, _house.to_global(Vector3(-1.12, 3.64, -1.72)))
-	path.insert(1, _house.to_global(DOOR))
-	_twin_walk.walk_via(path, Vector3.BACK)
-	await _wait(1.2)
-	_player.face_towards(_house.to_global(DOOR))
-	_player.camera_rig.look_along(Vector3.BACK)
+	_twin_walk.walk_via(_way_down(), Vector3.BACK)
+	await _wait(0.9)
+	_player.face_towards(_house.to_global(STAIRS))
+	_player.camera_rig.look_along(Vector3.LEFT)
 	previous.make_current()
 	_camera.queue_free()
 	_walk.hud.show()
 	_leaving = true
 	_player.controls_enabled = true
+
+
+func _head(model: CharacterModel, fallback: Vector3) -> Vector3:
+	var rig: Skeleton3D = model.skeleton
+	if rig != null:
+		var bone: int = rig.find_bone(model.bone_name("Head"))
+		if bone >= 0:
+			return _house.to_local(rig.to_global(rig.get_bone_global_pose(bone).origin)) \
+					+ Vector3.UP * 0.09
+	return fallback
+
+
+func _latch() -> void:
+	_facade.lift_latch()
+	_sound(CATCH, -9.0, 0.64)
+	await _wait(0.29)
+	_sound(SLAM, -13.0, 1.29)
+
+
+func _front_door() -> void:
+	# A cut downstairs avoids looking through the solid ceiling from the landing.
+	var threshold: Vector3 = Vector3(0.7, 0.02, -3.94)
+	var inside: Vector3 = Vector3(0.53, 0.02, -3.05)
+	_shot(Vector3(-1.1, 1.54, -1.24), Vector3(0.42, 1.07, -3.85), 50.0)
+	# A running player can overtake Clem in the bedroom doorway. Give them
+	# their marks side by side while the camera is on the empty kitchen.
+	_player.global_position = _house.to_global(Vector3(-1.94, 3.64, 2.84))
+	_clem.global_position = _house.to_global(Vector3(-1.18, 3.64, 2.89))
+	for twin: Node3D in [_player, _clem]:
+		twin.reset_physics_interpolation()
+	_clem.face_towards(_house.to_global(Vector3(-1.63, 3.64, 1.2)))
+	_player.face_towards(_house.to_global(STAIRS))
+	await _wait(2.0)
+	_latch()
+	await _wait(0.52)
+	_facade.swing_door(true)
+	_sound(GUST, -6.0, 1.42)
+	_sound(SLAM, -6.0, 0.63)
+	var spill: OmniLight3D = OmniLight3D.new()
+	spill.light_color = Color("94bcff")
+	spill.omni_range = 4.6
+	spill.light_energy = 3.8
+	_house.add_child(spill)
+	spill.position = Vector3(0.72, 1.85, -3.69)
+	await _wait(0.34)
+	_nell.set_present(true)
+	_nell.global_position = _house.to_global(threshold)
+	_nell.reset_physics_interpolation()
+	_nell_walk.speed = 2.25
+	_nell_walk.walk_to_point(_house.to_global(inside))
+	await _wait(0.65)
+	_nell_walk.stop()
+	_nell.face_towards(_house.to_global(threshold))
+	_facade.swing_door(false)
+	create_tween().tween_property(spill, "light_energy", 0.0, 0.43)
+	await _wait(0.42)
+	_sound(SLAM, -3.0, 0.55)
+	spill.queue_free()
+	var grip: Marker3D = Marker3D.new()
+	_house.add_child(grip)
+	grip.position = Vector3(0.29, 1.16, -3.78)
+	_cook.reach_for = grip
+	create_tween().tween_property(_cook, "reach", 1.0, 0.24)
+	await _wait(0.3)
+	_latch()
+	# Hold on her back. She listens before checking for the children.
+	await _wait(1.64)
+	_cook.reach = 0.0
+	_cook.reach_for = null
+	_nell.face_towards(_house.to_global(FOOT))
+	_shot(Vector3(-1.37, 1.44, -2.38), Vector3(0.5, 1.41, -3.06), 42.0)
+	await Voice.talk(_walk.conversation, &"awake")
+	grip.global_position = _lamp.global_position + Vector3.UP * 0.16
+	_cook.reach_for = grip
+	create_tween().tween_property(_cook, "reach", 1.0, 0.46)
+	await _wait(0.5)
+	_cook.hand_grip = 1.0
+	set_process(true)
+	_sound(CATCH, -10.0, 0.9)
+	create_tween().tween_property(_cook, "reach", 0.0, 0.6)
+	await Voice.talk(_walk.conversation, &"hurry")
+	_cook.reach_for = null
+	grip.queue_free()
+	_shot(Vector3(-1.55, 4.86, 1.64), Vector3(-1.23, 4.82, 2.85), 43.0)
+	await Voice.talk(_walk.conversation, &"this")
+	_shot(Vector3(-1.47, 1.46, -2.61), Vector3(0.48, 1.32, -3.05), 40.0)
+	await Voice.talk(_walk.conversation, &"stay")
+	_nell.face_towards(_house.to_global(threshold))
+	await _wait(0.78)
+	_nell.face_towards(_house.to_global(FOOT))
+	await Voice.talk(_walk.conversation, &"whatever")
+	_shot(Vector3(-1.1, 1.54, -1.24), Vector3(0.42, 1.07, -3.85), 50.0)
+	_nell.face_towards(_house.to_global(threshold))
+	_latch()
+	await _wait(0.36)
+	_facade.swing_door(true)
+	await _wait(0.39)
+	_nell_walk.walk_to_point(_house.to_global(threshold))
+	await _wait(0.51)
+	_nell_walk.stop()
+	_facade.swing_door(false)
+	set_process(false)
+	_cook.hand_grip = 0.0
+	_nell.set_present(false)
+	_lamp.queue_free()
+	await _wait(0.44)
+	_sound(SLAM, -4.0, 0.57)
+	await _wait(2.0)
+	_latch()
+	await _wait(1.18)
+
 
 
 func _way_down() -> PackedVector3Array:
@@ -237,7 +370,7 @@ func _dim_rooms() -> void:
 	_lamp.light_range = 3.1
 	_lamp.casts_shadows = false
 	add_child(_lamp)
-	set_process(true)
+	_lamp.global_position = _house.to_global(Vector3(-0.07, 1.33, -3.67))
 
 
 func _flash() -> void:
