@@ -28,7 +28,10 @@ func _ready() -> void:
 		add_child(reach)
 		reach.global_transform = body.global_transform
 		var shape: CollisionShape3D = CollisionShape3D.new()
-		shape.shape = body.shape
+		# Let a child reach the quilt without walking into the bed frame.
+		var quilt: BoxShape3D = BoxShape3D.new()
+		quilt.size = (body.shape as BoxShape3D).size + Vector3(0.46, 0.2, 0.32)
+		shape.shape = quilt
 		reach.add_child(shape)
 		reach.describe_interact = func(_player: Player3D) -> String: return "Go to sleep"
 		reach.interacted.connect(_sleep)

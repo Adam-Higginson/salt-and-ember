@@ -170,10 +170,11 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	]
 	if not await _walk_route(player, house, route):
 		return
+	assert_bool(await walk_to_3d(_runner, player, bedside.global_position, 100, 1.3)).is_true()
 	player.face_towards(bedside.global_position)
 	await physics_ticks(_runner, 6)
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
-	assert_str(detector.interact_prompt()).is_equal(bedside.interact_prompt(player))
+	assert_object(detector.focused).is_same(bedside)
 	var awake: Dictionary = Game.dialogue.to_dict()
 	detector.try_interact()
 	await physics_ticks(_runner, 110)
