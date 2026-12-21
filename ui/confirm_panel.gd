@@ -18,6 +18,13 @@ signal cancelled
 
 func _ready() -> void:
 	hide()
+	var frame: StyleBoxFlat = HearthUI.panel(HearthUI.SLATE, HearthUI.BRASS, 6, 4)
+	frame.set_content_margin_all(12)
+	($Panel as PanelContainer).add_theme_stylebox_override(&"panel", frame)
+	_question.add_theme_color_override(&"font_color", HearthUI.IVORY)
+	for button: Button in [_yes_button, _no_button]:
+		ContainerPanel.dress_shelf(button)
+		button.custom_minimum_size = Vector2(56, 18)
 	_yes_button.pressed.connect(_answer.bind(true))
 	_no_button.pressed.connect(_answer.bind(false))
 

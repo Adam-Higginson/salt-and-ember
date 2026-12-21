@@ -164,7 +164,8 @@ static func dress_shelf(button: Button) -> void:
 	button.add_theme_stylebox_override(&"normal", _plank(SHELF, SHELF_LIP))
 	button.add_theme_stylebox_override(&"hover", _plank(SHELF_LIT, SHELF_LIP))
 	button.add_theme_stylebox_override(&"pressed", _plank(SHELF_LIT, BRASS))
-	button.add_theme_stylebox_override(&"focus", _edge(BRASS))
+	button.add_theme_stylebox_override(&"focus", _edge(HearthUI.IVORY))
+	button.add_theme_stylebox_override(&"hover_pressed", _plank(SHELF_LIT, BRASS))
 	button.add_theme_stylebox_override(&"disabled", _plank(SHELF.darkened(0.3), SHELF_LIP))
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color",
 			&"font_focus_color"]:
@@ -187,7 +188,7 @@ func _dress() -> void:
 	label.bg_color = PAPER
 	label.border_color = INK
 	label.set_border_width_all(1)
-	label.set_corner_radius_all(1)
+	label.set_corner_radius_all(4)
 	label.content_margin_left = 6.0
 	label.content_margin_right = 6.0
 	label.content_margin_top = 1.0
@@ -202,6 +203,7 @@ func _dress() -> void:
 
 static func _plank(colour: Color, lip: Color) -> StyleBoxFlat:
 	var plank: StyleBoxFlat = StyleBoxFlat.new()
+	plank.set_corner_radius_all(4)
 	plank.bg_color = colour
 	plank.border_color = lip
 	plank.border_width_bottom = 2
@@ -214,6 +216,7 @@ static func _plank(colour: Color, lip: Color) -> StyleBoxFlat:
 
 static func _edge(colour: Color) -> StyleBoxFlat:
 	var edge: StyleBoxFlat = StyleBoxFlat.new()
+	edge.set_corner_radius_all(4)
 	edge.draw_center = false
 	edge.border_color = colour
 	edge.set_border_width_all(1)
