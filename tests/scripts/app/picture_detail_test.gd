@@ -66,7 +66,7 @@ func test_the_small_stones_shadows_go_off_and_come_back() -> void:
 	add_child(stone)
 	GameSettings.toggle_stone_shadows()
 	assert_int(stone.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	assert_str(GameSettings.stone_shadows_text()).is_equal("Small stone shadows: Off")
+	assert_str(GameSettings.stone_shadows_text()).is_equal("Pebble shadows: Off")
 	GameSettings.toggle_stone_shadows()
 	assert_int(stone.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 

@@ -145,9 +145,9 @@ static func toggle_stone_shadows() -> void:
 	set_stone_shadows(not _stone_shadows)
 
 
-## "Small stone shadows: On".
+## "Pebble shadows: On".
 static func stone_shadows_text() -> String:
-	return "Small stone shadows: %s" % ("On" if _stone_shadows else "Off")
+	return "Pebble shadows: %s" % ("On" if _stone_shadows else "Off")
 
 
 ## Which of [constant DRAW_DISTANCES] the draw distance is at now.

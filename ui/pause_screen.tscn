@@ -92,7 +92,7 @@ text = "Shadows: High"
 [node name="StoneShadows" type="Button" parent="SystemPage/Board/Options"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Small stone shadows: On"
+text = "Pebble shadows: On"
 
 [node name="DrawDistance" type="Button" parent="SystemPage/Board/Options"]
 unique_name_in_owner = true

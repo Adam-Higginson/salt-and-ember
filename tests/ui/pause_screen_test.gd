@@ -303,14 +303,14 @@ func test_the_picture_rows_change_what_is_drawn_and_say_so() -> void:
 	var stones: Button = _node("StoneShadows") as Button
 	var reach: Button = _node("DrawDistance") as Button
 	assert_str(shadows.text).is_equal("Shadows: High")
-	assert_str(stones.text).is_equal("Small stone shadows: On")
+	assert_str(stones.text).is_equal("Pebble shadows: On")
 	assert_str(reach.text).is_equal("Draw distance: Far")
 	shadows.pressed.emit()
 	assert_int(GameSettings.shadow_level()).is_equal(1)
 	assert_str(shadows.text).is_equal(GameSettings.shadows_text())
 	stones.pressed.emit()
 	assert_bool(GameSettings.stone_shadows()).is_false()
-	assert_str(stones.text).is_equal("Small stone shadows: Off")
+	assert_str(stones.text).is_equal("Pebble shadows: Off")
 	reach.pressed.emit()
 	assert_int(GameSettings.draw_distance()).is_equal(1)
 	assert_str(reach.text).is_equal(GameSettings.draw_distance_text())
