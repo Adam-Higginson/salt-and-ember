@@ -1,15 +1,13 @@
-# The fisherman, at his nets by the jetty on the last evening at home.
-# First drafts: rewrite freely. Once your twin has asked (home_asked) he
-# gives you the fish (home_fish; scripts/intro/home_errand.gd puts it on
-# your toolbar) and the tide.
+# Tom at his fish counter beside the jetty.
+# The stew fish is reserved separately from the catch for sale.
 
 ~ start
 ? home_asked and not home_fish
 -> give_fish
 ? talked.fisherman >= 2
-fisherman: Still here? The tide won't wait for you either.
+fisherman: Back again?
 ? else
-fisherman: Evening. Mending, always mending. These nets eat more thread than I do.
+fisherman: Evening. What can I do for you?
 -> ask
 
 ~ give_fish
@@ -22,35 +20,11 @@ narrator: You got a *Herring*! For your twin's stew.
 @put_away
 ? home_first_watch
 -> END
-fisherman: Slack water at sundown. Go when the bells go and she'll take you straight out.
 -> ask
 
 ~ ask
-- (Ask about the fish) -> fish
-- (Ask about the tide) -> tide
 - (Ask if he needs a hand) -> crabs
-- (Who's the good coat for?) -> coat
 - (Say goodnight) -> END
-
-~ coat
-? job_crabs == 3
--> buttons
-fisherman: My brother. Left it on this very post the last time they came recruiting.
-fisherman: Said he'd be warm enough where he was going.
--> ask
-
-~ buttons
-fisherman: Otis asked me for the brass buttons while you were doing the pots.
-fisherman: Told him his great-uncle might want the coat back yet.
--> ask
-
-~ fish
-fisherman: Thirty years at these nets. Some days they come to you, some days they don't.
--> ask
-
-~ tide
-fisherman: Miss slack water and you're rowing uphill. Go with the bells.
--> ask
 
 # A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
 # the crabs in his basket (up by the cottage), and he pays when you talk.
