@@ -78,7 +78,7 @@ func _restore() -> void:
 
 
 func _progress() -> float:
-	if dialogue.is_set(&"home_reported"):
+	if dialogue.is_set(&"home_reported") or dialogue.is_set(&"find_twins_flag"):
 		return 1.0
 	if dialogue.is_set(&"home_welcome"):
 		return 0.92

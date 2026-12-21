@@ -25,17 +25,23 @@ nell: If it's a white arch on blue, come straight back to me.
 -> END
 
 ~ letter
+? find_twins_flag
+nell: There you are! Vale brought us a letter. Listen to this.
+? else
 nell: A white arch on blue? That's them. Listen to this.
 nell: “Volunteers for the mainland crossing. One cook, one pilot and six hands.”
 nell: Your twin asked if four small hands would count as two.
+? not find_twins_flag
 set home_notice
 -> help
 
 ~ help
-? home_helped
+? home_notice and home_helped
 -> one_more
 nell: Help any two families, then come back here for supper.
 nell: Kit's by the jetty lantern if you want to start close by.
+? not home_notice
+set home_notice
 -> END
 
 ~ one_more

@@ -259,10 +259,13 @@ twin: Those marks… I've never seen them before.
 
 ~ take_flag
 twin: You did the wonky bit.
-- We both did. -> horn
+-> runners
 
-~ horn
-twin: Come on! I want them to see it before they tie up!
+~ runners
+dot: CLEM!
+dot: They're here!
+otis: They've already tied up!
+twin: Come on!
 -> END
 
 ~ after_briar
@@ -270,7 +273,7 @@ twin: Come on! I want them to see it before they tie up!
 twin: Our flag! We left it hanging up at the hideout.
 ? not find_twins_flag
 -> END
-twin: Let's tell Nell what we saw. She'll be down at the jetty.
+twin: There's Nell, by the Returners!
 -> END
 
 ~ woodland

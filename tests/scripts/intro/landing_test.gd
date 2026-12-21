@@ -34,6 +34,19 @@ func test_hear_the_roll_once_and_ask_again_after_waiting() -> void:
 			_talk(state, &"vale", [])
 
 
+func test_early_arrival_keeps_the_roll_for_after_supper() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"find_twins_flag")
+	_talk(state, &"vale", [])
+	assert_bool(state.is_set(&"home_roll_read")).is_false()
+	state.set_flag(&"home_reported")
+	_talk(state, &"vale", [])
+	assert_bool(state.is_set(&"home_roll_read")).is_false()
+	state.set_flag(&"home_stew")
+	_talk(state, &"vale", [1, 1])
+	assert_bool(state.is_set(&"home_roll_read")).is_true()
+
+
 func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
 	var water: PackedScene = preload("res://scenes/prototype/intro/home_waters.tscn")
 	var world: Node = water.instantiate()

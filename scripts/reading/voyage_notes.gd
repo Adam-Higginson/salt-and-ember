@@ -125,7 +125,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_pair(pages, entry, OUR_FLAG, "Our hideout",
 						"Two mugs. Two blankets. One button in the tin.",
 						"We started at opposite ends. You can see where we met in the middle."
-						+ "\nBack to the jetty. I want them to see it before they tie up.")
+						+ "\nDot and Otis came running. The Returners are here!")
 			BRIAR:
 				_pair(pages, entry, STUMP, "The walking stump",
 						"Its bark turned the knife. I stepped aside and waited for its fist to stick."
@@ -151,7 +151,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
 					if state.is_set(&"find_twins_flag"):
-						route = "We've got the flag. Back to Nell at the jetty."
+						route = "The Returners are here. Nell has their letter."
 					elif state.is_set(&"home_briar_cleared"):
 						route = "Back to the fork. The side path leads to our flag at the hideout."
 					elif state.is_set(&"home_wood_entered"):

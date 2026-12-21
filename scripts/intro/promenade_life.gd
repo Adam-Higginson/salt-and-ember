@@ -22,6 +22,7 @@ var _rest_curl: Vector2
 var _rest_grip: Vector2
 var _lean: HoopLean
 var _paused: bool = false
+var _parked: bool = false
 
 @onready var _walk: HomeWalk = $"../Walk"
 @onready var _stall: Node3D = $"../Promenade/Fishmonger"
@@ -57,8 +58,9 @@ func _open() -> void:
 	_counter.display = ShopCounter.FishDisplay.new()
 	_counter.add_child(_counter.display)
 	_counter.display.setup(_front, _tom, _hud)
-	_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
-	_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
+	if not _dot.crewmate.directed:
+		_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+		_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 	_update_counter()
 	set_physics_process(true)
 
@@ -75,6 +77,28 @@ func _station(routine: Islander, at: Vector3, yaw: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_counter()
+	var gathered: bool = Game.dialogue.is_set(&"find_twins_flag") \
+			and not Game.dialogue.is_set(&"home_notice")
+	if gathered:
+		if not _parked:
+			_release()
+			_hoop.freeze = true
+			_hoop.visible = true
+			_hoop.global_transform = Transform3D(Basis.IDENTITY, Vector3(35.15, 1.65, 13.96))
+			_hoop.reset_physics_interpolation()
+			_parked = true
+		return
+	if _parked:
+		_parked = false
+		_holding = true
+		_elapsed = 0.0
+		_direction = -1.0
+		_following = false
+		_hoop.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-RUN, 0.342, 0))
+		_hoop.linear_velocity = Vector3.ZERO
+		_hoop.angular_velocity = Vector3.ZERO
+		_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+		_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 	var active: bool = _dot.crewmate.is_present() and _otis.crewmate.is_present() \
 			and not _dot.crewmate.directed and not _otis.crewmate.directed \
 			and _dot.can_process() and _otis.can_process()

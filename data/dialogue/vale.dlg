@@ -1,4 +1,8 @@
 ~ start
+? find_twins_flag and not home_stew
+-> ashore
+? find_twins_flag and not home_reported
+-> ashore
 ? home_watch_agreed
 -> watch
 ? home_roll_read
@@ -58,4 +62,8 @@ vale: Nell's in charge of this harbour. She gets the last word.
 
 ~ watch
 vale: One white light from us. We'll wait until you're back.
+-> END
+
+~ ashore
+vale: Give us a moment to get our land legs. Nell's got the letter.
 -> END

@@ -311,6 +311,12 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(world.walk.conversation.is_active()).is_true()
 	_press(ambush, &"skip_cutscene")
 	await physics_ticks(runner, 5)
+	var nell: Crewmate = world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	var vale: Crewmate = world.get_node(^"Islanders/Landing/Vale") as Crewmate
+	var otis: Crewmate = world.get_node(^"Islanders/Neighbours/Otis") as Crewmate
+	assert_bool(vale.is_present()).is_true()
+	assert_bool(otis.directed).is_true()
+	assert_float(player.global_position.distance_to(nell.global_position)).is_less(16.0)
 	assert_bool(Game.pockets.has(flag.id)).is_true()
 	assert_bool(player.toolbar.is_full()).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_flag")).is_true()
@@ -322,12 +328,19 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.pockets.has(flag.id)).is_true()
 	assert_bool(flag.taken_node.visible).is_false()
 	assert_bool(pickup.enabled).is_false()
+	assert_bool(otis.directed and vale.is_present()).is_true()
+	assert_bool(await walk_to_3d(runner, player, nell.global_position, 360, 1.45)).is_true()
+	player.face_towards(nell.global_position)
+	await physics_ticks(runner, 6)
+	assert_str(detector.interact_prompt()).is_equal(nell.prompt())
 	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
 	for i: int in 10:
 		if not talk.is_active():
 			break
 		talk.advance()
 	assert_bool(Game.dialogue.is_set(&"home_notice")).is_true()
+	assert_bool(otis.directed).is_false()
+	assert_bool(vale.is_present()).is_true()
 	assert_object(fighter.woodland_opponent).is_null()
 	assert_bool(player.controls_enabled).is_true()
 

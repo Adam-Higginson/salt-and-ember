@@ -4,6 +4,8 @@ extends Node
 
 enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG }
 
+const Quay = preload("res://scripts/intro/quay_gathering.gd")
+const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
 
 var beat: Beat = Beat.OFF
@@ -18,7 +20,13 @@ var _speed: float
 var _space: float
 var _hud_visible: bool
 var _pad: bool = false
-var _called: bool = false
+var _runners: Dictionary[Crewmate, Transform3D] = {}
+var _exits: Dictionary[Crewmate, Vector3] = {}
+var _run_time: float = 0.0
+var _steps: int = 0
+var _curtain: CanvasLayer
+var _crossing: Tween
+var _arrived: bool = false
 var _reveal: Camera3D
 var _previous: Camera3D
 var _hushed: Array[Node] = []
@@ -133,17 +141,11 @@ func _physics_process(delta: float) -> void:
 		Beat.HIDEOUT:
 			_follow_path()
 		Beat.FLAG:
-			if not _walk.conversation.is_active():
-				_pack_flag()
-			elif not _called and _walk.conversation.section() == &"horn":
-				_called = true
-				var horn: AudioStreamPlayer = AudioStreamPlayer.new()
-				horn.stream = preload("res://assets/audio/briar/harbour_call.wav")
-				horn.bus = Ambience.BUS
-				horn.volume_db = -14.0
-				add_child(horn)
-				horn.finished.connect(horn.queue_free)
-				horn.play()
+			if _curtain == null:
+				if not _walk.conversation.is_active():
+					_depart()
+				elif _walk.conversation.section() == &"runners":
+					_rush_in(delta)
 		Beat.MARKS:
 			if not _walk.conversation.is_active():
 				_finish()
@@ -397,7 +399,9 @@ func _take_flag(who: Player3D) -> bool:
 		return true
 	_stop_walk()
 	beat = Beat.FLAG
-	_called = false
+	_run_time = 0.0
+	_steps = 0
+	_arrived = false
 	_previous = get_viewport().get_camera_3d()
 	_hud_visible = _walk.hud.visible
 	_player.hide()
@@ -411,24 +415,148 @@ func _take_flag(who: Player3D) -> bool:
 	return true
 
 
-func _pack_flag() -> void:
-	# A runner can beat Clem to the deck. Let her catch up during the close-up.
-	_twin.global_position = _landing()
+func _rush_in(delta: float) -> void:
+	if _runners.is_empty():
+		for id: String in ["Dot", "Otis"]:
+			var child: Crewmate = get_node("../../Neighbours/" + id) as Crewmate
+			_runners[child] = child.global_transform
+			child.directed = true
+			(child.get_node(^"Walker") as GroundWalker).stop()
+			(child.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+		_twin.global_position = _hut.to_global(Vector3(0.1, 0.02, 1.94))
+		_twin.reset_physics_interpolation()
+		_twin.show()
+		_player.show()
+		_twin.face_towards(_landing())
+		_player.face_towards(_landing())
+		_reveal.global_position = _hut.to_global(Vector3(1.85, 1.75, 3.37))
+		_reveal.look_at(_hut.to_global(Vector3(-1.45, 0.87, 2.42)))
+		_reveal.fov = 42.0
+		_reveal.reset_physics_interpolation()
+	_run_time += delta
+	if _steps < 7 and _run_time >= 0.14 * _steps:
+		_sound(Step.clip(&"wood", _steps % Step.TAKES), -21.0 - _steps)
+		_steps += 1
+	for child: Crewmate in _runners:
+		var dot: bool = child.name == &"Dot"
+		var t: float = clampf((_run_time - (0.0 if dot else 0.17)) / 1.2, 0.0, 1.0)
+		var x: float = lerpf(-4.25, -1.26 if dot else -1.95, t)
+		var height: float = 0.02 - maxf(-3.0 - x, 0.0) * 0.35
+		var z: float = lerpf(2.49, 2.05, t) if dot else lerpf(2.92, 2.89, t)
+		child.global_position = _hut.to_global(Vector3(x, height, z))
+		child.look_at(_hut.to_global(Vector3(0.5, height, 2.4)))
+		child.rest()
+		if _run_time <= delta:
+			child.reset_physics_interpolation()
+		var animator: CrewAnimator = child.get_node(^"Animator") as CrewAnimator
+		if t >= 1.0 and animator.is_directed():
+			animator.release_pose()
+
+
+func _return_children() -> void:
+	for child: Crewmate in _runners:
+		(child.get_node(^"Animator") as CrewAnimator).release_pose()
+		child.global_transform = _runners[child]
+		child.reset_physics_interpolation()
+		child.directed = false
+		child.rest()
+	_runners.clear()
+	_exits.clear()
+
+
+func _sound(stream: AudioStream, volume: float) -> void:
+	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
+	sound.stream = stream
+	sound.bus = Ambience.BUS
+	sound.volume_db = volume
+	add_child(sound)
+	sound.finished.connect(sound.queue_free)
+	sound.play()
+
+
+func _depart() -> void:
+	_player.controls_enabled = false
+	_walk.hud.hide()
+	_curtain = CanvasLayer.new()
+	_curtain.layer = 110
+	add_child(_curtain)
+	var black: ColorRect = ColorRect.new()
+	black.color = Color.BLACK
+	black.modulate.a = 0.0
+	_curtain.add_child(black)
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for runner: Crewmate in _runners:
+		_exits[runner] = _hut.to_local(runner.global_position)
+		(runner.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+	_crossing = create_tween()
+	_crossing.tween_method(_run_out, 0.0, 1.0, 0.88)
+	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.51).set_delay(0.37)
+	_crossing.tween_callback(_to_quay)
+	_crossing.tween_interval(0.69)
+	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
+	_crossing.parallel().tween_method(_harbour_view, 0.0, 1.0, 3.85)
+	_crossing.tween_callback(_pack_flag)
+
+
+func _harbour_view(t: float) -> void:
+	_reveal.global_position = Vector3(26.5, 5.7, -4.6).lerp(Vector3(30, 4.55, 0.55), t)
+	_reveal.fov = lerpf(42.0, 34.0, t)
+	_reveal.look_at(Vector3(38, 1.65, 11.7).lerp(Vector3(40, 2.05, 15.5), t))
+
+
+func _run_out(t: float) -> void:
+	for runner: Crewmate in _exits:
+		var spot: Vector3 = _exits[runner]
+		spot.x -= 2.95 * t
+		spot.y = 0.02 - maxf(-3.0 - spot.x, 0.0) * 0.35
+		runner.global_position = _hut.to_global(spot)
+		var yaw: float = _hut.global_rotation.y + PI * 0.5
+		runner.global_rotation.y = lerp_angle(runner.global_rotation.y, yaw, minf(t * 2.8, 1.0))
+
+
+func _to_quay() -> void:
+	if _arrived:
+		return
+	_arrived = true
+	_return_children()
+	_player.global_position = Quay.START
+	_player.reset_motion()
+	_player.face_towards(Quay.FRONT)
+	_player.reset_physics_interpolation()
+	_twin.global_position = Quay.TWIN
+	_twin.face_towards(Quay.FRONT)
 	_twin.reset_physics_interpolation()
-	cancel()
+	_player.show()
+	_twin.show()
+	_player.camera_rig.look_along(Quay.FRONT - Quay.START)
 	_flag.complete(_player)
-	_twin.face_towards(_player.global_position)
-	_player.camera_rig.look_along(_way.to_global(_way.curve.get_point_position(5))
-			- _player.global_position)
+	_harbour_view(0.0)
+	_reveal.reset_physics_interpolation()
+	_sound(preload("res://assets/audio/sea/gull_2.wav"), -17.0)
+	_sound(preload("res://assets/audio/water/paddles.ogg"), -24.0)
+	if Ambience.has_sound(Film.CREAK):
+		_sound(load(Film.CREAK) as AudioStream, -16.0)
+
+
+func _pack_flag() -> void:
+	_to_quay()
+	cancel()
 
 
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
+	if beat == Beat.FLAG:
+		_return_children()
+		if _curtain != null:
+			_crossing.kill()
+			_curtain.queue_free()
+			_curtain = null
+			_player.controls_enabled = true
 	var talk: Conversation = _walk.conversation
 	if beat in [Beat.MARKS, Beat.FLAG]:
 		if talk.talking == &"twin" and talk.section() in [
-				&"stone_marks", &"take_flag", &"horn"]:
+				&"stone_marks", &"take_flag", &"runners"]:
 			talk.drop()
 		_player.show()
 		_twin.show()
