@@ -39,7 +39,7 @@ func setup(twin: Crewmate, player: Player3D, beacon: Node3D) -> void:
 	_shade.color = Color(0.004, 0.006, 0.022, 0.12)
 	_fill = OmniLight3D.new()
 	_fill.light_color = Color("97b7ff")
-	_fill.light_energy = 0.0
+	_fill.light_energy = 0.52
 	_fill.omni_range = 3.7
 	_fill.light_volumetric_fog_energy = 0.0
 	add_child(_fill)
@@ -48,13 +48,15 @@ func setup(twin: Crewmate, player: Player3D, beacon: Node3D) -> void:
 
 
 func steam(brazier: Node3D) -> void:
-	var veil: MeshInstance3D = _wisp(Vector2(2.3, 2.15), 0.0, true)
-	veil.reparent(brazier, false)
-	veil.position = Vector3(0.12, 1.28, 0)
-	veil.rotation.y = 0.44
-	var fade: Tween = create_tween()
-	fade.tween_property(veil, "transparency", 1.0, 4.1)
-	fade.tween_callback(veil.queue_free)
+	# Smoke rises across the whole bowl, with a lower layer spilling over the lip.
+	for i: int in 2:
+		var veil: MeshInstance3D = _wisp(Vector2(3.85, 2.9 - i * 0.8), i * 7.3, true)
+		veil.reparent(brazier, false)
+		veil.position = Vector3(0.28 + i * 0.32, 1.54 - i * 0.46, i * 0.76)
+		veil.rotation.y = 0.44
+		var fade: Tween = create_tween()
+		fade.tween_property(veil, "transparency", 1.0, 4.8).set_delay(1.1)
+		fade.tween_callback(veil.queue_free)
 
 
 func advance(origin: Vector3) -> void:
@@ -64,7 +66,7 @@ func advance(origin: Vector3) -> void:
 		var side: float = -1.0 if i % 2 == 0 else 1.0
 		wisp.global_position = origin + Vector3(side * (9 + i * 4), 1.5, -44 + 5 * i)
 		wisp.transparency = 1.0
-		var run: Tween = create_tween().set_parallel()
+		var run: Tween = create_tween().set_parallel().set_speed_scale(0.7)
 		run.tween_property(wisp, "transparency", 0.15, 1.4)
 		var end: Vector3 = origin + Vector3(-side * 12, 2, 48 - i * 3)
 		run.tween_property(wisp, "global_position", end, 7.8 - i * 0.28)

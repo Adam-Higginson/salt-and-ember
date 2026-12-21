@@ -4,6 +4,7 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 #include "res://shaders/fog_banks.gdshaderinc"
 
 // The storm moves this plane across the sea and fades it at the shoreline.
+uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float thickness = 0.;
 uniform vec4 colour : source_color;
 uniform vec4 sunlit : source_color;
@@ -45,20 +46,23 @@ void fragment() {
 	vec3 shade = mix(colour.rgb * .5, vec3(.115, .076, .224), fold);
 	shade += (sunlit.rgb + vec3(.09, .055, .16)) * crest * (1. - fold * .5);
 	shade += vec3(.08, .045, .15) * exp(-abs(edge) * .36);
-	shade += lightning((p - vec2(-14., 12.)) / 94., elapsed - 2., 4.);
-	shade += lightning((p - vec2(9., 9.)) / vec2(-70., 70.), elapsed - 5.2, 9.);
-	shade += lightning((p - vec2(-24., 13.)) / 115., elapsed - 8.3, 13.);
+	shade += lightning((p - vec2(-14., 12.)) / 94., elapsed - 3.6, 4.);
+	shade += lightning((p - vec2(9., 9.)) / vec2(-70., 70.), elapsed - 7.8, 9.);
+	shade += lightning((p - vec2(-24., 13.)) / 115., elapsed - 11.3, 13.);
 	// A passing mass interrupts the backlight. Only its broken, submerged
 	// upper contour is visible, never a complete silhouette.
-	float pass = smoothstep(1.73, 2.17, elapsed) * (1. - smoothstep(2.23, 3.3, elapsed));
-	float x = p.x + 7. - 16. * (elapsed - 2.15);
+	float pass = smoothstep(3.33, 3.77, elapsed) * (1. - smoothstep(3.83, 4.9, elapsed));
+	float x = p.x + 7. - 16. * (elapsed - 3.75);
 	float ridge = 15. - .022 * x * x + sin(x * .43) * 1.25 + warp.y * 3.;
 	float hollow = smoothstep(-1.4, 2.6, ridge - p.y) * smoothstep(1., 11., p.y);
 	shade *= 1. - hollow * pass * .92;
 	shade *= .45 + .55 * smoothstep(.13, .64, fold + billows(q * .22) * .33);
 	// Feather the painted edge into the volumetric mist over the waves.
 	float foot = smoothstep(0., 8., p.y * (1. + warp.y));
-	cover *= foot;
+	float depth = textureLod(scene_depth, SCREEN_UV, 0.).r;
+	vec4 hit = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2. - 1., depth, 1.);
+	float gap = VERTEX.z - hit.z / hit.w;
+	cover *= foot * smoothstep(0., .1, UV.y) * smoothstep(0., 12., gap);
 	ALBEDO = shade;
 	ALPHA = thickness * cover;
 }

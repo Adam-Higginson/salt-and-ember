@@ -270,39 +270,39 @@ func _bank_crosses(tower: Vector3) -> void:
 	var sweep: Tween = create_tween().set_parallel()
 	var clock: Callable = func(seconds: float) -> void:
 		painted.set_shader_parameter(&"elapsed", seconds)
-	sweep.tween_method(clock, 0.0, 11.0, 11.0)
+	sweep.tween_method(clock, 0.0, 14.0, 14.0)
 	# The front accelerates over open water, then creeps towards the quay.
-	sweep.tween_property(_storm, "fog", 0.24, 2.0).set_trans(Tween.TRANS_SINE) \
+	sweep.tween_property(_storm, "fog", 0.15, 2.5).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_IN)
-	sweep.tween_property(_storm, "fog", 0.43, 5.0).set_delay(2.0)
-	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(7.0)
-	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(0.8)
+	sweep.tween_property(_storm, "fog", 0.43, 7.5).set_delay(2.5)
+	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(10.0)
+	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(1.1)
 	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
-			Vector3(23, 3, -20), 47)).set_delay(6.3)
-	_strike(sweep, clap, 2.0, 1.45, -14.0, 0.78)
-	_strike(sweep, clap, 5.2, 0.9, -10.0, 0.92)
-	_strike(sweep, clap, 8.3, 0.5, -8.0, 0.84)
+			Vector3(23, 3, -20), 47)).set_delay(9.3)
+	_strike(sweep, clap, 3.6, 1.45, -14.0, 0.78)
+	_strike(sweep, clap, 7.8, 0.9, -10.0, 0.92)
+	_strike(sweep, clap, 11.3, 0.5, -8.0, 0.84)
 	# The jetty, then the street lamps, then the last windows uphill.
 	sweep.tween_callback(_hold.bind(Vector3(26, 18, 30),
-			Vector3(33, 0, 1), 52)).set_delay(10.0)
-	sweep.tween_property(_storm, "fog", 0.55, 6.5).set_delay(10.0)
-	sweep.tween_method(_blackout, 130.0, 159.0, 6.5).set_delay(10.0)
-	sweep.tween_callback(_harbour.warning).set_delay(11.7)
+			Vector3(33, 0, 1), 52)).set_delay(13.0)
+	sweep.tween_property(_storm, "fog", 0.55, 6.5).set_delay(13.0)
+	sweep.tween_method(_blackout, 130.0, 159.0, 6.5).set_delay(13.0)
+	sweep.tween_callback(_harbour.warning).set_delay(14.7)
 	sweep.tween_callback(_hold.bind(Vector3(52, 9, 3),
-			Vector3(32, 3, 9), 43)).set_delay(13.8)
-	sweep.tween_callback(_twins).set_delay(16.5)
-	sweep.tween_callback(_performance.recoil).set_delay(16.8)
-	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(16.5)
-	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(16.5)
-	sweep.tween_callback(_performance.flash).set_delay(17.8)
-	sweep.tween_callback(_thunder.bind(clap, -6.0, 1.0)).set_delay(17.98)
-	sweep.tween_callback(_harbour.impact).set_delay(18.35)
-	sweep.tween_callback(_performance.engulf).set_delay(18.7)
+			Vector3(32, 3, 9), 43)).set_delay(16.8)
+	sweep.tween_callback(_twins).set_delay(19.5)
+	sweep.tween_callback(_performance.recoil).set_delay(19.8)
+	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(19.5)
+	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(19.5)
+	sweep.tween_callback(_performance.flash).set_delay(20.8)
+	sweep.tween_callback(_thunder.bind(clap, -6.0, 1.0)).set_delay(20.98)
+	sweep.tween_callback(_harbour.impact).set_delay(21.35)
+	sweep.tween_callback(_performance.engulf).set_delay(21.7)
 	var close: Vector3 = _player.global_position + Vector3(-0.38, 1.16, 0.03)
 	sweep.tween_callback(_hold.bind(close + Vector3(-0.14, 0.07, -1.35),
-			close, 32)).set_delay(19.55)
-	sweep.tween_callback(_performance.let_go).set_delay(19.32)
-	await get_tree().create_timer(15.2, false).timeout
+			close, 32)).set_delay(22.55)
+	sweep.tween_callback(_performance.let_go).set_delay(22.32)
+	await get_tree().create_timer(18.2, false).timeout
 	await Voice.talk(_walk.conversation, &"fog")
 	if sweep.is_running():
 		await sweep.finished

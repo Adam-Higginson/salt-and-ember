@@ -746,7 +746,8 @@ func _light_windows(level: float) -> void:
 			windows.shaders[k].set_shader_parameter(windows.shader_parameters[k],
 					windows.shader_levels[k] * own)
 		if windows.light != null:
-			windows.light.light_energy = windows.light_energy * own
+			# Leave the panes warm, but keep their spill close to the house at night.
+			windows.light.light_energy = windows.light_energy * own * lerpf(1.0, 0.32, night)
 			windows.light.visible = windows.light_visible and own > 0.001
 
 
