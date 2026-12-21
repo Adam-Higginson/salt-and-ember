@@ -192,7 +192,7 @@ func _approach(t: float, delta: float) -> void:
 			_twin.hide()
 			if Ambience.has_sound(CREAK):
 				_sound(load(CREAK) as AudioStream, -8.0)
-		_shot(Vector3(0.7, 1.25, -2.1), Vector3(-3.0, 1.55, 4.7), 49 - (t - 9.4) * 2)
+		_shot(Vector3(0.7, 1.25, -2.1), Vector3(3.0, 1.55, 4.7), 49 - (t - 9.4) * 2)
 
 
 func opening(delta: float) -> bool:

@@ -577,13 +577,13 @@ transform = Transform3D(0.3614591, 0, 0.3876174, 0, 0.53, 0, -0.3876174, 0, 0.36
 transform = Transform3D(2.1, 0, 0.22, 0, 1.96, 0, -0.22, 0, 1.45, -23.95, 22.68, 99.1)
 
 [node name="WestBank" parent="Rocks" instance=ExtResource("2_mt2sd")]
-transform = Transform3D(2.3, 0, -0.51, 0, 2.32, 0, 0.51, 0, 1.53, -29, 22.05, 98.3)
+transform = Transform3D(2.3, 0, -0.51, 0, 2.32, 0, 0.51, 0, 1.53, -30.2, 21.85, 100)
 
 [node name="MossBank" parent="Rocks" instance=ExtResource("4_016h5")]
-transform = Transform3D(2.18, 0, 1.37, 0, 2.74, 0, -1.37, 0, 2.18, -34.8, 21.38, 96.5)
+transform = Transform3D(2.55, 0, 1.37, 0, 3.2, 0, -1.37, 0, 2.55, -38.9, 20.55, 98.7)
 
 [node name="Overhang" parent="Rocks" instance=ExtResource("2_mt2sd")]
-transform = Transform3D(1.55, 0, 1.65, 0, 2.82, 0, -1.65, 0, 1.55, -38.2, 21.15, 92.1)
+transform = Transform3D(1.95, 0, 1.65, 0, 3.64, 0, -1.65, 0, 1.95, -42.5, 19.9, 92.8)
 
 [node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
 editor_description = "A stand-in for the shrine, where the lantern spirit sleeps until Scene 10."
