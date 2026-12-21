@@ -423,6 +423,8 @@ func _visit(early: bool) -> void:
 
 func _finish_stew(player: Player3D, full: bool) -> void:
 	var family: Family = _world.get_node("NellsCottage/FamilySupper") as Family
+	# Nell is there to say her line over the pot as it's served (#772).
+	assert_object(family.get_node_or_null(^"../../Islanders/Neighbours/Nell")).is_not_null()
 	var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
 	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
 	player.face_towards(family.table.global_position)
@@ -476,8 +478,11 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("serve")
 	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews)
 	detector.try_interact()
-	await physics_ticks(_runner, 155)
-	assert_int(Game.dialogue.value(&"home_stew_stars")).is_equal(3)
+	await physics_ticks(_runner, ceili((Family.SERVE_CAP_SECONDS + 1.7) * 60.0))
+	# Caught on time, the stew is at least as good as the cut (the herring here is
+	# the plain one: the supper's own cut sets the stars, #772).
+	assert_int(Game.dialogue.value(&"home_stew_stars")).is_greater_equal(
+			Game.dialogue.value(&"home_fillet_stars"))
 	# Serving the stew pays Cooking once (#743).
 	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews + 1)
 	assert_bool(Game.quests.is_done(&"home_family")).is_true()

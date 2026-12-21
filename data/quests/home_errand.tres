@@ -25,6 +25,7 @@ journal = "Everyone's heading home. I'll meet my twin at our cottage and see wha
 [sub_resource type="Resource" id="Give_herring"]
 script = ExtResource("4_give")
 item = &"herring"
+quality = 2
 
 [sub_resource type="Resource" id="Stage_fish"]
 script = ExtResource("2_stage")

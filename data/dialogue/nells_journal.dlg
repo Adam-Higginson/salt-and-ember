@@ -115,5 +115,7 @@ nell: Come over to the range, love. The stock's ready for you now.
 -> END
 
 ~ satisfied
+? home_stew_stars == 3
+nell: That was your gran's stew, love, all the way down. I'd have known it blindfold.
 nell: Your gran always said it tasted better the next day. I don't think we ever left her enough to find out.
 -> END

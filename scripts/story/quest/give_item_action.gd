@@ -10,6 +10,8 @@ extends QuestAction
 @export var count: int = 1
 ## Off gives; on takes the item off the toolbar.
 @export var take: bool = false
+## The quality (1 to 3) of what is given.
+@export_range(1, 3) var quality: int = ItemInstance.MIN_QUALITY
 
 
 func perform(context: QuestContext) -> void:
@@ -25,7 +27,7 @@ func perform(context: QuestContext) -> void:
 		context.warn(self, "there's no item called '%s'" % item)
 		return
 	for _i: int in count:
-		var thing: ItemInstance = ItemInstance.new(found, ItemInstance.MIN_QUALITY)
+		var thing: ItemInstance = ItemInstance.new(found, quality)
 		if not who.toolbar.add(thing):
 			Pickup3D.spawn(who.get_parent(), who.global_position + who.facing * 0.6, thing)
 

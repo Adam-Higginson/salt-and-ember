@@ -15,6 +15,9 @@ var prepaid_when: String = ""
 ## How many the shop has to sell, ever. -1 sells without end; once a limited
 ## stock is gone the row greys out as sold out.
 @export var stock_count: int = -1
+## The quality (1 to 3) of what you are handed. Most things are 1; Tom picks
+## out a better herring for the family stew.
+@export_range(1, 3) var quality: int = ItemInstance.MIN_QUALITY
 ## The row is only on the shelf while this holds: a flag or fact, or several
 ## joined by [code]and[/code] ([code]home_spice_seen[/code]). Empty is always.
 @export_custom(PROPERTY_HINT_NONE, "story:condition")
