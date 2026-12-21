@@ -28,9 +28,20 @@ uniform float wake_length = 42.0;
 // --- Weather ---------------------------------------------------------------
 // Rain intensity, 0 to 1: how many rain rings dimple the surface.
 uniform float rain = 0.0;
-// How strongly the rain's rings are painted on the water as pale lines (and
-// a splash where each drop lands), not only tilting it (#747).
+// How the rain marks the water (#747). Close by, each drop spreads a ring
+// that tilts the water, breaking up whatever it mirrors, and is painted pale
+// on the side the light catches, with a fleck where it struck: how strongly
+// it's painted, how far apart the drops are (metres) and how much the rings
+// tilt the water. Further off, where a ring would be smaller than a pixel,
+// the strikes shimmer as a fine speckle ([rain_speckle]) in squalls that
+// drift with the wind, and the water's mirror dulls ([rain_dulling]).
 uniform float rain_marks = 0.75;
+uniform float rain_ring_size = 0.28;
+uniform float rain_ring_tilt : hint_range(0.0, 2.0) = 0.35;
+uniform float rain_speckle : hint_range(0.0, 2.0) = 1.0;
+uniform float rain_dulling : hint_range(0.0, 1.0) = 0.5;
+global uniform vec2 wind_direction;
+global uniform float wind_strength;
 
 // --- Look ------------------------------------------------------------------
 uniform vec4 deep_color : source_color = vec4(0.025, 0.06, 0.075, 1.0);
@@ -404,11 +415,14 @@ float hash(vec2 cell) {
 	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-// The slope (x, z) of rain rings around [world]: each 1.2 m cell has a drop
-// landing at a random time and place, spreading a ring outwards.
-vec2 rain_slope(vec2 world, float time) {
-	vec2 slope = vec2(0.0);
-	float cell_size = 1.2;
+// The rain's drops around [world]: a ring spreading from each, thinning and
+// fading as it goes, now and then a fainter one inside it, and a fleck where
+// it struck. Drops differ in size, life and strength. Gives the slope the
+// rings tilt the water by (xy), how much of a ring's lit side is here, lit
+// from [toward] (z), and the strike's fleck (w).
+vec4 rain_drops(vec2 world, float time, vec2 toward) {
+	vec4 got = vec4(0.0);
+	float cell_size = rain_ring_size;
 	vec2 base = floor(world / cell_size);
 	for (int x = -1; x <= 1; x++) {
 		for (int y = -1; y <= 1; y++) {
@@ -418,43 +432,53 @@ vec2 rain_slope(vec2 world, float time) {
 			if (seed > rain) {
 				continue;
 			}
-			vec2 centre = (cell + vec2(hash(cell + 3.1), hash(cell + 7.7))) * cell_size;
-			float age = fract(time * 0.9 + seed * 13.0);
-			vec2 to_here = world - centre;
-			float dist = length(to_here);
-			float ring = age * 0.9;
-			float wave = sin((dist - ring) * 28.0) * smoothstep(0.12, 0.0, abs(dist - ring));
-			slope += normalize(to_here + 0.0001) * wave * (1.0 - age) * 0.35;
+			// Mostly small, now and then a big one.
+			float grow = hash(cell + 1.7);
+			float size = mix(0.3, 1.5, grow * grow * grow);
+			float clock = time / mix(0.6, 1.2, hash(cell + 5.3)) + seed * 13.0;
+			float age = fract(clock);
+			// Somewhere new in the cell for each drop.
+			float turn = floor(clock);
+			vec2 centre = (cell + 0.15 + 0.7 * vec2(hash(cell + turn * 0.37 + 3.1),
+					hash(cell - turn * 0.53 + 7.7))) * cell_size;
+			vec2 away = world - centre;
+			float dist = length(away);
+			vec2 dir = away / max(dist, 0.0001);
+			float reach = cell_size * 0.8 * size;
+			float width = mix(0.05, 0.015, age) * reach;
+			float strength = (1.0 - age) * (1.0 - age) * mix(0.5, 1.0, hash(cell + 2.9));
+			float facing = smoothstep(-0.3, 0.7, dot(dir, toward));
+			// A ridge: the water rises on its inner side and falls on its outer.
+			float d = (dist - age * reach) / width;
+			float band = exp(-d * d);
+			got.xy += dir * (-2.0 * d * band) * strength;
+			got.z += band * strength * facing;
+			if (hash(cell + 9.1) > 0.8) {
+				float d2 = (dist - age * reach * 0.55) / (width * 0.8);
+				float band2 = exp(-d2 * d2);
+				got.xy += dir * (-2.0 * d2 * band2) * strength * 0.45;
+				got.z += band2 * strength * 0.45 * facing;
+			}
+			got.w = max(got.w, (1.0 - smoothstep(0.0, 0.025 * size + 0.012, dist))
+					* (1.0 - smoothstep(0.0, 0.08, age)));
 		}
 	}
-	return slope;
+	return got;
 }
 
-// The rain's marks on the water around [world], 0 to 1: a thin hard ring
-// spreading from each drop, painted rather than shaded, and a splash where it
-// lands. Smaller and more of them than [method rain_slope]'s, which only
-// tilt the water.
-float rain_mark(vec2 world, float time) {
-	float mark = 0.0;
-	float cell_size = 0.55;
-	vec2 base = floor(world / cell_size);
-	for (int x = -1; x <= 1; x++) {
-		for (int y = -1; y <= 1; y++) {
-			vec2 cell = base + vec2(float(x), float(y));
-			float seed = hash(cell);
-			if (seed > rain) {
-				continue;
-			}
-			vec2 centre = (cell + vec2(hash(cell + 3.1), hash(cell + 7.7))) * cell_size;
-			float age = fract(time * 1.4 + seed * 13.0);
-			float dist = distance(world, centre);
-			float ring = age * 0.3;
-			float line = 1.0 - smoothstep(0.008, 0.02, abs(dist - ring));
-			float splash = (1.0 - smoothstep(0.02, 0.04, dist)) * (1.0 - smoothstep(0.0, 0.1, age));
-			mark = max(mark, max(line * (1.0 - age) * (1.0 - age), splash));
-		}
+// A strike far off, in cells of [cell_size] metres: a speck that flashes and
+// fades, in [share] of the cells at a time.
+float rain_speck(vec2 world, float time, float cell_size, float share) {
+	vec2 cell = floor(world / cell_size);
+	float seed = hash(cell);
+	if (seed > share) {
+		return 0.0;
 	}
-	return mark;
+	float clock = time * 2.3 + seed * 17.0;
+	float turn = floor(clock);
+	vec2 at = (cell + 0.2 + 0.6 * vec2(hash(cell + turn * 0.41 + 1.3), hash(cell - turn * 0.29 + 4.1))) * cell_size;
+	float speck = 1.0 - smoothstep(0.05, 0.13, distance(world, at) / cell_size);
+	return speck * (1.0 - fract(clock));
 }
 
 // How much light from the Grave of the Lanterns reaches the surface at
@@ -557,7 +581,23 @@ void fragment() {
 	vec3 na = texture(detail_a, uv + vec2(0.02, 0.013) * TIME).xyz * 2.0 - 1.0;
 	vec3 nb = texture(detail_b, uv * 1.7 - vec2(0.017, 0.022) * TIME).xyz * 2.0 - 1.0;
 	vec2 detail = (na.xy + nb.xy) * detail_strength;
-	vec2 rings = rain_slope(v_world.xz, TIME) * rain;
+	vec4 drops = vec4(0.0);
+	float rain_far = 0.0;
+	vec2 rings = vec2(0.0);
+	if (rain > 0.0) {
+		float eye_distance = distance(v_world, CAMERA_POSITION_WORLD);
+		// Up close the rings; further off a ring is thinner than a pixel.
+		float rain_near = 1.0 - smoothstep(12.0, 35.0, eye_distance);
+		rain_far = smoothstep(10.0, 30.0, eye_distance) * rain;
+		if (rain_near > 0.0) {
+			vec2 toward = normalize(v_world.xz - CAMERA_POSITION_WORLD.xz + vec2(0.0001));
+			drops = rain_drops(v_world.xz, TIME, toward) * rain_near;
+		}
+		// Heavy rain beats the fine chop flat; far off the drops roughen it
+		// into a dull, broken mirror.
+		detail *= 1.0 - 0.4 * rain;
+		rings = drops.xy * rain_ring_tilt + nb.yx * rain_far * rain_dulling * 0.5;
+	}
 	vec3 n = normalize(v_normal + vec3(detail.x + rings.x, 0.0, detail.y + rings.y));
 	if (paint_waves > 0.0) {
 		vec2 warp = vec2(texture(foam_noise, v_world.xz * 0.02).r,
@@ -677,12 +717,9 @@ void fragment() {
 		foam = max(foam, starback_foam(v_world.xz, starback_time, specks));
 	}
 #endif
-	if (rain > 0.0 && rain_marks > 0.0) {
-		// Up close only: further off a ring is thinner than a pixel.
-		float near = 1.0 - smoothstep(12.0, 35.0, distance(v_world, CAMERA_POSITION_WORLD));
-		if (near > 0.0) {
-			foam = max(foam, rain_mark(v_world.xz, TIME) * rain_marks * near);
-		}
+	if (rain > 0.0) {
+		// Where each drop strikes.
+		foam = max(foam, drops.w * rain_marks);
 	}
 	ALBEDO = mix(water, foam_color.rgb, foam);
 	// A night sea has almost no light on it, so crests and foam glow a
@@ -710,6 +747,24 @@ void fragment() {
 	EMISSION = sky + crest_color.rgb * glow * night_glow
 			+ foam_color.rgb * foam * night_glow * 0.35
 			+ glimmer_color.rgb * glints * glimmer;
+	// The rings' lit sides, in two flat painted steps.
+	float caught = 0.0;
+	if (rain > 0.0) {
+		caught = smoothstep(0.18, 0.3, drops.z) * 0.6 + smoothstep(0.55, 0.67, drops.z) * 0.4;
+		vec3 pale = mix(sky_reflection.rgb, foam_color.rgb, 0.55);
+		EMISSION += pale * caught * rain_marks * 1.3 * (1.0 - foam);
+		// A fresh strike, brighter than the ring it starts.
+		EMISSION += pale * drops.w * rain_marks * 2.0;
+		if (rain_far > 0.0 && rain_speckle > 0.0) {
+			// Squalls: the speckle comes and goes in patches the wind carries.
+			vec2 drift = wind_direction * (0.6 + wind_strength) * TIME * 2.0;
+			float squall = smoothstep(0.3, 0.7, texture(foam_noise, (v_world.xz - drift) * 0.012).r);
+			float share = rain * mix(0.4, 0.9, squall);
+			float specks = max(rain_speck(v_world.xz, TIME, 0.35, share),
+					rain_speck(v_world.xz + 17.0, TIME * 0.8, 1.3, share));
+			EMISSION += pale * specks * rain_far * rain_speckle * 0.8 * (1.0 - foam);
+		}
+	}
 	vec3 sun_toward = normalize(sky_sun_direction);
 	if (crest_sun > 0.0) {
 		// Foam caps catch the sun's colour, most where the camera looks
@@ -819,6 +874,8 @@ void fragment() {
 		// mirrored there, rather than adding to it (which would turn pink).
 		float cover = clamp(stepped, 0.0, 1.0) * (1.0 - foam);
 		EMISSION = EMISSION * (1.0 - cover * 0.6) + lamps * (stepped / max(bright, 0.0001)) * (1.0 - foam);
+		// Where a ring crosses a lamp's streak it catches the lamp's gold.
+		EMISSION += lamps * caught * rain_marks * 0.8;
 	}
 #endif
 	if (grave > 0.0) {
@@ -841,7 +898,7 @@ void fragment() {
 		EMISSION += vec3(0.16, 0.81, 0.96) * glow * (1.0 - smoothstep(3.4, 3.75, undertow.w));
 		EMISSION += foam_color.rgb * wash * 1.7;
 	}
-	ROUGHNESS = mix(roughness_water, 0.85, foam);
+	ROUGHNESS = mix(mix(roughness_water, 0.35, rain_far * rain_dulling), 0.85, foam);
 	METALLIC = 0.0;
 	SPECULAR = sky_specular;
 }
