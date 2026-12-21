@@ -49,3 +49,55 @@ func test_restoring_an_old_save_does_not_announce_old_writing() -> void:
 	var pages: Book = Watch.island_journal(book, state)
 	assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.LOOKOUT)
 	assert_bool(Notes.has_unread(state)).is_false()
+
+
+func test_cottage_notes_follow_progress_in_either_pickup_order() -> void:
+	for early: bool in [true, false]:
+		var state: DialogueState = DialogueState.new()
+		var quests: QuestBook = QuestBook.load_default(state)
+		var writer: Callable = func(flag: StringName, value: int) -> void:
+			if value > 0:
+				Notes.changed(state, flag)
+		state.flag_changed.connect(writer)
+		if early:
+			state.set_flag(&"home_journal")
+		state.set_flag(&"has_cleaning_bag")
+		if not early:
+			assert_bool(Notes.has_unread(state)).is_false()
+			state.set_flag(&"home_clean_kitchen")
+			state.set_flag(&"home_clean_door")
+			state.set_flag(&"home_island_map")
+			state.set_flag(&"home_journal")
+		state.clear(Notes.UNREAD[Notes.PASSAGE])
+		var pages: Book = Watch.island_journal(quests, state)
+		var index: int = pages.opens_at
+		var unread: StringName = Notes.UNREAD[Notes.HOUSE]
+		assert_str(pages.pages[index].unread_flag).is_equal(unread)
+		assert_bool(BookView.fits(pages.pages[index])).is_true()
+		if early:
+			state.clear(unread)
+			state.set_flag(&"home_clean_kitchen")
+			state.set_flag(&"home_clean_door")
+			assert_bool(state.is_set(unread)).is_true()
+			var finished: Book = Watch.island_journal(quests, state)
+			assert_array(finished.pages[index + 1].lines).is_not_equal(pages.pages[index + 1].lines)
+			state.set_flag(&"home_island_map")
+		var chores: Book = Watch.island_journal(quests, state)
+		assert_bool(BookView.fits(chores.pages[index + 1])).is_true()
+		state.clear(unread)
+		quests.start(&"home_sail")
+		for flag: StringName in Notes.Cleaning.WINDOWS.keys() + Notes.Cleaning.FLOORS.keys():
+			state.set_flag(flag)
+		assert_bool(state.is_set(unread)).is_true()
+		var reward: Book = Watch.island_journal(quests, state)
+		assert_array(reward.pages[index + 1].lines).is_not_equal(chores.pages[index + 1].lines)
+		state.clear(unread)
+		state.set_flag(&"home_clean_reward")
+		assert_bool(state.is_set(unread)).is_true()
+		state.clear(unread)
+		state.flag_changed.disconnect(writer)
+		var restored: DialogueState = DialogueState.new()
+		restored.restore(state.to_dict())
+		var after: Book = Watch.island_journal(QuestBook.load_default(restored), restored)
+		assert_str(after.pages[index].unread_flag).is_equal(unread)
+		assert_bool(restored.is_set(unread)).is_false()

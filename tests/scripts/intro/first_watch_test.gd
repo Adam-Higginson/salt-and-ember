@@ -76,7 +76,7 @@ func _interact_event(body: PlayerLook.Body, pressed: bool) -> InputEvent:
 	return key
 
 
-func test_detours_prompt_once_and_release_the_guides_at_nells() -> void:
+func test_detours_prompt_once_and_release_the_guides_after_the_map() -> void:
 	var opening: FlowBeat = OpeningFlow.default_beats()[0]
 	var world: HomeWaters = opening.scene.instantiate() as HomeWaters
 	auto_free(world)
@@ -124,6 +124,9 @@ func test_detours_prompt_once_and_release_the_guides_at_nells() -> void:
 		await _try_both_edges(runner, world.walk.player, guide)
 	var guards: Array[Watch.Guide] = watch._guides.duplicate()
 	Game.dialogue.set_flag(&"home_at_nells")
+	await physics_ticks(runner, 5)
+	assert_int(watch._guides.size()).is_equal(2)
+	Game.dialogue.set_flag(&"home_island_map")
 	await physics_ticks(runner, 5)
 	assert_bool(watch._guides.is_empty()).is_true()
 	for guide: Watch.Guide in guards:
@@ -252,6 +255,12 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var toggle: InputEventJoypadButton = InputEventJoypadButton.new()
 	toggle.button_index = JOY_BUTTON_BACK
 	toggle.pressed = true
+	world.get_viewport().push_input(toggle)
+	assert_bool(get_tree().paused).is_false()
+	await press(runner, "local_map")
+	assert_bool(get_tree().paused).is_false()
+	Game.dialogue.set_flag(&"home_island_map")
+	await get_tree().process_frame
 	world.get_viewport().push_input(toggle)
 	assert_bool(get_tree().paused).is_true()
 	assert_bool(view.is_open()).is_false()
