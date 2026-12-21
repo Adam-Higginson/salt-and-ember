@@ -155,6 +155,8 @@ class Card:
 		label.add_theme_font_override(&"font", font)
 		label.add_theme_font_size_override(&"font_size", font_size)
 		label.add_theme_color_override(&"font_color", ink)
+		# The menu theme rings every label in navy, which smears pencil.
+		label.add_theme_constant_override(&"outline_size", 0)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(label)
 		return label

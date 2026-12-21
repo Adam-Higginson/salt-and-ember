@@ -9,6 +9,8 @@ extends Label3D
 ## [Crab] makes one for each hit that counts ([method spawn]).
 
 const FONT: Font = preload("res://assets/fonts/dialogue_font.tres")
+## The quieter face of a note ([method spawn_note]): the book's serif.
+const NOTE_FONT: Font = preload("res://assets/fonts/book_font.tres")
 ## The colour of an ordinary hit's number, and of a critical's.
 const NORMAL_COLOUR: Color = Color(1.0, 0.98, 0.94)
 const CRITICAL_COLOUR: Color = Color(1.0, 0.78, 0.25)
@@ -29,6 +31,9 @@ var words_colour: Color = NORMAL_COLOUR
 var critical: bool = false
 ## A small picture before the words (a craft's glyph beside its XP), or null.
 var glyph: Texture2D = null
+## A note: small, in the book's serif, with a soft edge rather than the
+## painted outline ([method spawn_note]).
+var note: bool = false
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _age: float = 0.0
@@ -64,6 +69,23 @@ static func spawn_words(parent: Node, at: Vector3, said: String, colour: Color,
 	return label
 
 
+## Makes a quiet note of [param said] at [param at], with [param picture]
+## before it: the XP a job paid ("+12 Cleaning"), floating up beside the work.
+## Smaller and softer than [method spawn_words], so it reads as a remark, not
+## a hit.
+static func spawn_note(parent: Node, at: Vector3, said: String, colour: Color,
+		picture: Texture2D = null) -> DamageNumber:
+	var label: DamageNumber = DamageNumber.new()
+	label.words = said
+	label.glyph = picture
+	label.words_colour = colour
+	label.note = true
+	label.lifetime = 1.8
+	label.rise = 0.3
+	_place(label, parent, at)
+	return label
+
+
 # Puts [param label] at [param at] in the world, as a child of [param parent].
 # It's placed before it joins the tree, so it rises from there: it notes
 # where it starts as it becomes ready.
@@ -86,6 +108,12 @@ func _ready() -> void:
 	if not words.is_empty():
 		modulate = words_colour
 		font_size = 30 if critical else 24
+	if note:
+		font = NOTE_FONT
+		font_size = 54
+		pixel_size = 0.002
+		outline_size = 10
+		outline_modulate = Color(0.1, 0.06, 0.04, 0.55)
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true
 	# Drawn after the world, over the crab and its particles.
@@ -110,7 +138,7 @@ func _process(delta: float) -> void:
 	# Fades over its last half.
 	var alpha: float = clampf(2.0 - through * 2.0, 0.0, 1.0)
 	modulate.a = alpha
-	outline_modulate.a = alpha
+	outline_modulate.a = alpha * (0.55 if note else 1.0)
 	if _glyph != null:
 		_glyph.modulate.a = alpha
 	if _age >= lifetime:
