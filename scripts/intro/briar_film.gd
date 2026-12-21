@@ -17,6 +17,7 @@ var _enemy: Stumpback
 var _player: Player3D
 var _twin: Crewmate
 var _clem: CharacterModel
+var _standing_height: float
 var _hero: CharacterModel
 var _knife: Node3D
 var _fighter: Duellist
@@ -35,6 +36,7 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_player = player
 	_twin = twin
 	_clem = clem
+	_standing_height = clem.position.y
 	_hero = player.get_node(^"Model/Character") as CharacterModel
 	_fighter = player.get_node(^"Duellist") as Duellist
 	_knife = _fighter.knife
@@ -145,8 +147,7 @@ func opening(delta: float) -> bool:
 		var blade: Vector3 = _knife.to_global(Vector3(0, 0, -0.55)) - _centre
 		_shot(blade + Vector3(-0.86, 0.32, 0.18), blade, 39)
 		if t - delta < 9.68:
-			var glint: CPUParticles3D = _knife.get_node(^"GlintBurst") as CPUParticles3D
-			glint.restart()
+			_blade_light()
 	else:
 		# Keep the twins in frame as the shot becomes the live camera.
 		var blend: float = smoothstep(10.48, END, t)
@@ -171,9 +172,29 @@ func opening(delta: float) -> bool:
 	return t >= END
 
 
+# A short travelling reflection along the blade, only in the insert.
+func _blade_light() -> void:
+	var gleam: OmniLight3D = OmniLight3D.new()
+	gleam.light_color = Color("ffeabe")
+	gleam.omni_range = 0.38
+	gleam.light_energy = 0.0
+	add_child(gleam)
+	var from: Vector3 = _knife.to_global(Vector3(0, 0, -0.36)) + Vector3(-0.13, 0.08, 0)
+	var tip: Vector3 = _knife.to_global(Vector3(0, 0, -1.15)) + Vector3(-0.13, 0.08, 0)
+	gleam.global_position = from
+	var tween: Tween = gleam.create_tween()
+	tween.tween_property(gleam, "global_position", tip, 0.54)
+	tween.parallel().tween_property(gleam, "light_energy", 0.16, 0.17)
+	tween.parallel().tween_property(gleam, "light_energy", 0.0, 0.37).set_delay(0.17) \
+			.from(0.16)
+	tween.tween_callback(gleam.queue_free)
+
+
 func _fall(seconds: float) -> void:
 	var out: float = 1.0 - pow(1.0 - clampf(seconds / 0.77, 0, 1), 2)
 	_twin.global_position = _floor(0.16 - 1.23 * out, -1.02 - 1.73 * out)
+	# The downhill shoulder needs a little clearance on this bank.
+	_clem.position.y = _standing_height + 0.085 * smoothstep(0.42, 0.64, seconds)
 	_clem.shown_clip = &"LayToIdle"
 	_clem.shown_at = 1.5 * (1.0 - smoothstep(0.0, 0.64, seconds)) \
 			+ 0.44 * smoothstep(0.86, 1.65, seconds)
@@ -268,6 +289,7 @@ func afterwards(delta: float) -> bool:
 		_camera.global_transform = _end_view
 		_camera.fov = _end_fov - t * 5
 	elif t < 9.3:
+		_clem.position.y = _standing_height + 0.085 * (1.0 - smoothstep(2.0, 2.85, t))
 		if t < 3.5:
 			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
 		elif not _clem.shown_clip.is_empty():
@@ -305,6 +327,7 @@ func clear() -> void:
 	_player.show()
 	_hero.shown_clip = &""
 	_clem.shown_clip = &""
+	_clem.position.y = _standing_height
 	_clem.release_pose()
 	for other: Driftseed in _quiet:
 		other.set_process(true)
