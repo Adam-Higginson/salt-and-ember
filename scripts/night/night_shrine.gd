@@ -520,19 +520,19 @@ func _warm(amount: float) -> void:
 
 
 func _stand_fast() -> void:
-	_sound(BLOW, -5.0, 0.5)
-	_sound(Hum.recording(), -8.0, 0.5)
-	_sound(Hum.recording(), -8.0, 0.75)
+	_sound(BLOW, -9.0, 0.5)
+	_sound(Hum.recording(), -13.0, 0.5)
+	_sound(Hum.recording(), -13.0, 0.75)
 	var toll: Tween = _sequence_child()
 	toll.tween_interval(2.3)
 	toll.tween_callback(_ring_out)
 
 
 func _ring_out() -> void:
-	_sound(BELL, -7.0, 0.5)
-	_sound(Hum.recording(), -6.0)
-	_sound(Hum.recording(), -8.0, 1.5)
-	_sound(BLOW, -4.0, 0.7)
+	_sound(BELL, -11.0, 0.5)
+	_sound(Hum.recording(), -10.0)
+	_sound(Hum.recording(), -13.0, 1.5)
+	_sound(BLOW, -9.0, 0.7)
 
 
 func _push(amount: float) -> void:

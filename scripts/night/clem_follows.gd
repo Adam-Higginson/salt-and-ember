@@ -29,7 +29,9 @@ func setup(player: Player3D, twin: Crewmate) -> void:
 func join() -> void:
 	_twin.set_present(true)
 	_twin.directed = true
-	_walker.follow_ground = true
+	# Her marks are where the player stood, so she keeps to bridges and boards
+	# instead of the ground (or the seabed) below them.
+	_walker.follow_ground = false
 	_walker.personal_space = 0.0
 	(_twin.get_node(^"Reach") as Interactable3D).enabled = false
 	_trail.clear()
