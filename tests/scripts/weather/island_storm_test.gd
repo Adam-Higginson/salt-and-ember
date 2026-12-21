@@ -154,6 +154,55 @@ func test_a_script_sets_the_dials_and_they_stay_when_it_ends() -> void:
 	assert_float(_storm.fog).is_equal(1.0)
 
 
+func test_a_skipped_cutscene_lands_where_its_easing_would_have_ended() -> void:
+	await _open()
+	var conversation: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	var player: Player3D = _world.get_node(^"Player") as Player3D
+	play_cutscene(conversation, player, "@fog 1 30\n@night 0.7 30\nheron: Here it comes.\nheron: Gone.")
+	await physics_ticks(_runner, 10)
+	assert_bool(_storm.is_easing()).is_true()
+
+	conversation.skip()
+	await physics_ticks(_runner, 2)
+
+	assert_bool(_storm.is_easing()).is_false()
+	assert_float(_storm.fog).is_equal(1.0)
+	assert_float(_storm.night).is_equal_approx(0.7, 0.001)
+
+
+func test_the_fog_comes_and_goes_at_the_buoy_too() -> void:
+	await _open()
+	var environment: Environment = _world.world.environment
+	var before: float = environment.fog_density
+	_world.at_buoy = true
+
+	_storm.ease_dial(&"fog", 1.0)
+
+	assert_float(environment.fog_density).is_greater(before)
+
+	_storm.ease_dial(&"fog", 0.0)
+
+	assert_float(environment.fog_density).is_equal_approx(before, 0.00001)
+
+
+func test_a_scene_saved_at_night_starts_with_its_horizon_dark() -> void:
+	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
+	var storm: IslandStorm = root.get_node(^"IslandStorm") as IslandStorm
+	# As a world look saves it: set before anything is ready.
+	storm.night = 1.0
+	storm.fog = 1.0
+	auto_free(root)
+	_runner = scene_runner(root)
+	await physics_ticks(_runner, 2)
+
+	var banks: MeshInstance3D = root.get_node(^"HorizonFog") as MeshInstance3D
+	var paint: ShaderMaterial = banks.material_override as ShaderMaterial
+	var light: float = paint.get_shader_parameter(&"light_level")
+	var veiled: float = paint.get_shader_parameter(&"veiled")
+	assert_float(light).is_less(1.0)
+	assert_float(veiled).is_greater(0.0)
+
+
 func _camera() -> Camera3D:
 	var camera: Camera3D = Camera3D.new()
 	_world.add_child(camera)

@@ -37,6 +37,13 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	storm.ease_dial(cue, args[0].to_float(), 0.0 if is_skipping() else time)
 
 
+func _on_skip_started() -> void:
+	# Whatever was easing in gets there at once, as the skipped scene would end.
+	var storm: IslandStorm = _storm()
+	if storm != null:
+		storm.finish_easing()
+
+
 func _storm() -> IslandStorm:
 	if not is_inside_tree():
 		return null

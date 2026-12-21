@@ -182,6 +182,15 @@ func strike() -> void:
 
 
 ## Whether any dial is still easing.
+## Brings every dial still easing to where it was going, at once: a skipped
+## cutscene lands where it would have ended.
+func finish_easing() -> void:
+	for dial: StringName in _tweens.keys():
+		var tween: Tween = _tweens[dial]
+		if tween != null and tween.is_valid():
+			tween.custom_step(1.0e6)
+
+
 func is_easing() -> bool:
 	for each: StringName in _tweens:
 		if _tweens[each] != null and _tweens[each].is_valid() and _tweens[each].is_running():
