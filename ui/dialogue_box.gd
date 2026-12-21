@@ -84,7 +84,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_time += delta
+	_time = 0.0 if GameSettings.steady_hud else _time + delta
 	if _typing:
 		_type(delta)
 	# The arrow bobs and the cursor flickers.
