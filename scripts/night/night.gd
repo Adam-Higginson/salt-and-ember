@@ -21,6 +21,7 @@ const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Encounters = preload("res://scripts/night/night_encounters.gd")
 const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 const Route = preload("res://scripts/night/night_route.gd")
+const Goodbye = preload("res://scripts/night/night_goodbye.gd")
 const ClemFollows = preload("res://scripts/night/clem_follows.gd")
 
 var part: Part = Part.DAY
@@ -28,6 +29,7 @@ var cottage: Cottage = Cottage.new()
 var shrine: Shrine = Shrine.new()
 var fights: Encounters = Encounters.new()
 var companion: ClemFollows = ClemFollows.new()
+var goodbye: Goodbye = Goodbye.new()
 var _notice: NightNotice = NightNotice.new()
 var _harbour: BeaconSound = BeaconSound.new()
 var _performance: BeaconPerformance
@@ -75,10 +77,13 @@ func _ready() -> void:
 	add_child(shrine)
 	add_child(fights)
 	add_child(companion)
+	add_child(goodbye)
 	cottage.setup(_world, _player)
 	shrine.setup(_world, _player)
 	fights.setup(_world, _player)
 	companion.setup(_player, _twin)
+	goodbye.setup(_world, _player)
+	goodbye.parted.connect(_parted)
 	_bed.fell_asleep.connect(_sleep)
 	cottage.outside.connect(_reveal)
 	shrine.hummed.connect(_song)
@@ -654,13 +659,16 @@ func _chirp(seed: Driftseed) -> void:
 func _end() -> void:
 	part = Part.END
 	_voice.hush()
-	_storm.ease_dial(&"fog", 0.12, 4)
-	_player.face_towards(_world.buoy.global_position)
-	var foot: Vector3 = _player.global_position
-	_hold(foot + Vector3(1.5, 1.8, 3), _world.buoy.global_position, 45)
-	await get_tree().create_timer(4.0, false).timeout
-	_storm.strike()
-	await Voice.talk(_walk.conversation, &"big")
 	Game.dialogue.set_flag(&"home_night_pier")
-	_release()
-	_notice.show_text("The Light Goes Out     ·     End of prototype", 6)
+	goodbye.begin()
+
+
+# The boat, the crossing and all that follows are the sea's own scenes. On the
+# way out her lamp is the one place the fog keeps off.
+func _parted() -> void:
+	_guarded = false
+	_storm.draw_point = Vector4.ZERO
+	_world.emergency_crossing = true
+	_world.reached_buoy.connect(func() -> void:
+		if not _world.get_parent() is OpeningFlow:
+			_notice.show_text("The Light Goes Out     ·     End of prototype", 6))

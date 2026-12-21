@@ -367,6 +367,11 @@ func board() -> bool:
 	return true
 
 
+## Gets in whatever is left of the round: the night the beacon goes out.
+func board_in_the_storm() -> void:
+	_begin_boarding()
+
+
 ## The opening's tower strokes: shot 10's single stroke over the evening sky,
 ## and the closer one that ends the bench conversation and sends the twins in to
 ## supper. Seeking to the last frame on skip can also dispatch a method key,
