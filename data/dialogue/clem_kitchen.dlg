@@ -43,4 +43,6 @@ twin: Nell's left the stock on the range for you. I'll get the bowls.
 
 ~ finished
 twin: I think that's the first time we've made Gran's stew together.
+? home_stew_stars == 3
+twin: And it tasted like hers.
 -> END

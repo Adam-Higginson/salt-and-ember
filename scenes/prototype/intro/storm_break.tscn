@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/the_break.tscn" id="1_break"]
+[ext_resource type="Script" path="res://scripts/intro/storm_break.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/island_storm.tscn" id="3_storm"]
+[ext_resource type="Resource" path="res://data/art/night/night.tres" id="4_night"]
+
+[ext_resource type="Script" path="res://scripts/intro/light_burst.gd" id="5_burst"]
+
+[sub_resource type="Shader" id="WaveShader"]
+code = "shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, fog_disabled, shadows_disabled;
+uniform float brightness = 0.0;
+
+void fragment() {
+	float edge = clamp(1.0 - dot(NORMAL, VIEW), 0.0, 1.0);
+	float halo = pow(edge, 2.2);
+	float core = pow(edge, 8.0);
+	vec3 gold = vec3(1.0, 0.37, 0.065);
+	vec3 cream = vec3(1.0, 0.82, 0.44);
+	ALBEDO = (gold * (0.018 + halo * 0.65) + cream * core) * brightness;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="WaveLight"]
+resource_local_to_scene = true
+shader = SubResource("WaveShader")
+
+[sub_resource type="SphereMesh" id="WaveMesh"]
+radial_segments = 128
+rings = 64
+
+[node name="StormBreak" instance=ExtResource("1_break")]
+script = ExtResource("2_script")
+
+[node name="Lamp" parent="Buoy"]
+lit_when = ""
+
+[node name="WindStreaks" parent="."]
+visible = false
+
+[node name="FarWorld" parent="."]
+visible = false
+
+[node name="EveningLight" parent="."]
+night_look = ExtResource("4_night")
+
+[node name="Guide" type="Node3D" parent="."]
+
+[node name="RescueView" type="Camera3D" parent="."]
+far = 1200.0
+
+[node name="Fire" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.56, 0.19, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.0
+omni_attenuation = 0.45
+
+[node name="LightWave" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("WaveMesh")
+material_override = SubResource("WaveLight")
+script = ExtResource("5_burst")
+reach = 600.0
+
+[node name="IslandStorm" parent="." node_paths=PackedStringArray("evening", "far_things", "beacon") instance=ExtResource("3_storm")]
+night = 1.0
+rain = 0.9
+fog = 1.0
+evening = NodePath("../EveningLight")
+far_things = [NodePath("../FarWorld"), NodePath("../FarIslands")]
+beacon = NodePath("../Buoy/Lamp")
+
+[node name="Weather" parent="IslandStorm" index="0" node_paths=PackedStringArray("sea")]
+sea = NodePath("../../SeaSurface")
+
+[node name="FogCards" parent="IslandStorm"]
+visible = false
+
+[node name="FogWall" parent="IslandStorm"]
+layers = 0
+
+[node name="Black" type="ColorRect" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[editable path="Buoy"]
+[editable path="IslandStorm"]

@@ -5,6 +5,9 @@
 // fog's front and sets the density, colour and glow.
 shader_type fog;
 
+// A nonzero radius opens a pocket of clear air around the relit beacon.
+uniform vec4 beacon_front = vec4(0.0);
+
 // How thick it is at most, per metre (IslandStorm sets it).
 uniform float density = 0.0;
 // The Guardian opens a small pocket in the bank, leaving distant fog intact.
@@ -49,6 +52,10 @@ void fog() {
 		mist = mix(0.12, 1.0, smoothstep(shelter * 0.53, shelter, distance(WORLD_POSITION, flame)));
 	}
 	DENSITY = density * body * low * front * sides * mist;
+	if (beacon_front.w > 0.0) {
+		float d = distance(WORLD_POSITION, beacon_front.xyz) - beacon_front.w;
+		DENSITY *= smoothstep(-4.0, 4.0, d + (billow - 0.5) * 4.0);
+	}
 	ALBEDO = albedo.rgb;
 	float leading = 1.0 - smoothstep(0.0, 0.3, UVW.z);
 	EMISSION = emission.rgb * glow_gain * (1.0 + front_glow * leading * billow) * mist;

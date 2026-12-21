@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[sub_resource type="Shader" id="Spray"]
+code = "shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform vec3 base : source_color = vec3(0.26, 0.41, 0.54);
+uniform vec3 tip : source_color = vec3(0.68, 0.84, 0.93);
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	VERTEX *= length(MODEL_MATRIX[0].xyz);
+}
+void fragment() {
+	float r = length(UV * 2.0 - 1.0);
+	ALBEDO = mix(base, tip, UV.y);
+	ALPHA = (1.0 - smoothstep(0.22, 1.0, r)) * 0.38;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Foam"]
+shader = SubResource("Spray")
+
+[sub_resource type="QuadMesh" id="Drop"]
+material = SubResource("Foam")
+size = Vector2(0.54, 1.1)
+
+[node name="IronSpray" type="CPUParticles3D"]
+emitting = false
+cast_shadow = 0
+amount = 360
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.94
+randomness = 0.25
+mesh = SubResource("Drop")
+emission_shape = 1
+emission_sphere_radius = 1.7
+direction = Vector3(0, 1, 0)
+spread = 39.0
+gravity = Vector3(1.8, -24, 0)
+initial_velocity_min = 7.0
+initial_velocity_max = 29.0
+scale_amount_min = 0.12
+scale_amount_max = 1.6

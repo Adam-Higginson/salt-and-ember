@@ -12,7 +12,8 @@ extends Node3D
 ## moment once it's done.
 ##
 ## A child of a [Hob], placed where the pan sits. It follows whichever pan
-## is on the hob and listens to what's cooking in it.
+## is on the hob and listens to what's cooking in it. Anywhere else (Nell's
+## stew pot, #772) it follows one vessel and its heat by [method follow_pot].
 
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 const DONE_COLOUR: Color = Color(0.7, 0.66, 0.6)
@@ -30,6 +31,8 @@ const BUBBLE_HEIGHT: float = 0.3
 
 ## The pan on the hob, or null.
 var _pan: ItemInstance = null
+## The heat of a pot followed by [method follow_pot], with no hob.
+var _own_heat: Element = null
 var _steam: CPUParticles3D
 var _glints: CPUParticles3D
 var _glow: OmniLight3D
@@ -108,6 +111,28 @@ func _process(delta: float) -> void:
 			_bubble_up = false
 
 
+## Follows [param pan], heated by [param heat], with no [Hob] to hold it. Call
+## once the feel is in the tree.
+func follow_pot(pan: ItemInstance, heat: Element) -> void:
+	_own_heat = heat
+	_follow(pan)
+
+
+## Names [param food] in the bubble for a moment, in [param colour]: for a pot
+## served after its golden moment's report has faded.
+func show_done(food: ItemInstance, colour: Color) -> void:
+	_done_words = dish_words(food)
+	_done_colour = colour
+	_done_left = DONE_SECONDS
+
+
+## Puts the bubble away, for when the pot is out of sight.
+func hush() -> void:
+	if _bubble_up:
+		_bubble.hush()
+		_bubble_up = false
+
+
 ## The bubble over the pan.
 func bubble() -> SpeechBubble3D:
 	return _bubble
@@ -144,10 +169,11 @@ func _follow(item: ItemInstance) -> void:
 
 
 func _cooking() -> ActiveReaction:
-	if _pan == null or _hob.heat == null or not _pan.contents.has_element(_hob.heat):
+	var heat: Element = _hob.heat if _hob != null else _own_heat
+	if _pan == null or heat == null or not _pan.contents.has_element(heat):
 		return null
 	for active: ActiveReaction in _pan.contents.get_active_reactions():
-		if active.reaction.driving_element() == _hob.heat:
+		if active.reaction.driving_element() == heat:
 			return active
 	return null
 

@@ -9,10 +9,15 @@ const THYME: Item = preload("res://data/items/thyme.tres")
 const PAN: Item = preload("res://data/items/saucepan.tres")
 const STOCK: Item = preload("res://data/items/fish_stock.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
+const CHIME: AudioStream = preload("res://assets/audio/combat/charged.tres")
 const Dinner = preload("res://scripts/intro/family_table.gd")
 ## The Cooking sources the supper pays into (#743).
 const FILLET_XP: StringName = &"herring_fillet"
 const STEW_XP: StringName = &"grans_stew"
+## How long the pot's bubble hangs before the table when Nell has nothing to
+## say, and the longest the table waits for her to finish, in seconds.
+const SERVE_SECONDS: float = 2.4
+const SERVE_CAP_SECONDS: float = 12.0
 
 var board: Counter3D
 var pot: VesselContents
@@ -21,9 +26,9 @@ var range_area: Interactable3D
 var _fillet: ItemInstance
 var _previous: int = -1
 var _adding: bool = false
-var _bubble: SpeechBubble3D
-var _face: CookBubble
-var _anchor: Marker3D
+## The saucepan Nell's stock is in, and the hob's cooking feel over it (#772).
+var _pan: ItemInstance
+var _feel: PanFeel
 var _shot: Camera3D
 var _dinner: Dinner
 @onready var _player: Player3D = get_node_or_null(^"../../Player") as Player3D
@@ -34,7 +39,8 @@ func _ready() -> void:
 	set_process(false)
 	if _player == null:
 		return
-	pot = make_stock()
+	_pan = make_saucepan()
+	pot = _pan.contents
 	Game.dialogue.flag_changed.connect(_changed)
 	Game.dialogue.restored.connect(_refresh)
 	visibility_changed.connect(_refresh)
@@ -58,8 +64,9 @@ func _refresh() -> void:
 	if board == null:
 		return
 	set_process(active)
-	if not active and _bubble.is_drawing():
-		_bubble.hush()
+	_feel.set_process(active)
+	if not active:
+		_feel.hush()
 	board.visible = active and not _has(&"home_supper_fish_in")
 	table.enabled = board.visible and not _adding and (not _has(&"home_supper_cut") \
 			or board.slot.get_item().contents.get_contents().has(_fillet))
@@ -108,13 +115,12 @@ func _build() -> void:
 		return "Fillet the herring" if _can_equip() else "Free a slot for the knife"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
 	range_area.describe_interact = _prompt
-	_anchor = Marker3D.new()
-	add_child(_anchor)
-	_anchor.global_position = _stock.global_position + Vector3.UP * 0.35
-	_bubble = SpeechBubble3D.new()
-	_face = CookBubble.new()
-	_bubble.use_face(_face)
-	add_child(_bubble)
+	# The hob's cooking feel (steam, ring, glow, chime), on a pot with no hob.
+	_feel = PanFeel.new()
+	_feel.chime_sound = CHIME
+	add_child(_feel)
+	_feel.global_position = _stock.global_position + Vector3.UP * 0.05
+	_feel.follow_pot(_pan, FIRE)
 	_shot = Camera3D.new()
 	add_child(_shot)
 	_shot.position = Vector3(2.65, 1.72, 2.01)
@@ -153,13 +159,17 @@ func _show_food() -> void:
 			(child as Node3D).hide()
 
 
-static func make_stock() -> VesselContents:
+static func make_saucepan() -> ItemInstance:
 	# Nell has already finished the stock. Ordinary saucepan contents load
 	# the same catalogue of reactions and quality rules as the ship's hob.
-	var stock: VesselContents = ItemInstance.new(PAN).contents
-	stock.add_item(ItemInstance.new(STOCK, ItemInstance.MAX_QUALITY))
-	stock.add_element(FIRE)
-	return stock
+	var saucepan: ItemInstance = ItemInstance.new(PAN)
+	saucepan.contents.add_item(ItemInstance.new(STOCK, ItemInstance.MAX_QUALITY))
+	saucepan.contents.add_element(FIRE)
+	return saucepan
+
+
+static func make_stock() -> VesselContents:
+	return make_saucepan().contents
 
 
 func _ingredient(item: Item) -> ItemInstance:
@@ -168,7 +178,15 @@ func _ingredient(item: Item) -> ItemInstance:
 		if held != null and held.item.id == item.id:
 			return _player.toolbar.take_item(index)
 	# The island saves the purchase and harvest, but loose food may be gone on reload.
-	return ItemInstance.new(item)
+	return ItemInstance.new(item, _handed_over_quality(item))
+
+
+# What Tom hands over is better than plain: a herring rebuilt after a reload
+# keeps the stars it was sold at, so reloading never costs you the cut.
+func _handed_over_quality(item: Item) -> int:
+	var tom: Shop = load("res://data/shops/fishmonger.tres") as Shop
+	var row: ShopStock = tom.row_for(item.id) if tom != null else null
+	return row.quality if row != null else ItemInstance.MIN_QUALITY
 
 
 func _can_equip() -> bool:
@@ -222,18 +240,6 @@ func _process(delta: float) -> void:
 	if not _has(&"home_supper_thyme_in") or not _player.controls_enabled:
 		return
 	pot.tick(delta)
-	var active: Array[ActiveReaction] = pot.get_active_reactions()
-	var moments: Array[GoldenMoment] = pot.get_golden_moments()
-	if not active.is_empty():
-		_face.show_cooking(active[0].get_fraction(), "Simmering")
-	elif not moments.is_empty():
-		_face.show_cooking(1.0, "Serve now!", CookBubble.GOLD, moments[0].fraction_left())
-	else:
-		_face.show_cooking(1.0, PanFeel.dish_words(pot.get_contents()[0]))
-	if not _bubble.is_drawing():
-		_bubble.show_beside(_anchor)
-	else:
-		_bubble.refit()
 
 
 func _prompt(_who: Player3D) -> String:
@@ -264,9 +270,9 @@ func _cook(player: Player3D) -> void:
 		Game.crafts.grant(Crafts.COOKING, STEW_XP, Crafts.share_of_stars(stew.quality),
 				_stock.global_position + Vector3.UP * 0.7)
 		player.controls_enabled = false
-		_face.show_cooking(1.0, PanFeel.dish_words(stew), CookBubble.GOLD)
-		_bubble.show_beside(_anchor)
-		await get_tree().create_timer(0.95, false).timeout
+		# The pot's bubble names the dish, gold only if the moment was caught.
+		_feel.show_done(stew, PanFeel.DONE_COLOUR if _has(&"home_supper_missed") else PanFeel.GOLD)
+		await _nell_says_it()
 		Game.dialogue.set_flag(&"home_supper_served")
 		_dinner = Dinner.new()
 		add_child(_dinner)
@@ -296,6 +302,27 @@ func _cook(player: Player3D) -> void:
 	pot.add_item(food)
 	_adding = false
 	Game.dialogue.set_flag(&"home_supper_thyme_in" if thyme else &"home_supper_fish_in")
+
+
+# Nell's line over the pot, by how the stew came out (supper_serve.dlg).
+# Returns once she has finished it (or after the cap), so the table scene
+# starts in silence.
+func _nell_says_it() -> void:
+	var nell: Crewmate = get_node_or_null(^"../../Islanders/Neighbours/Nell") as Crewmate
+	var tree: DialogueTree = DialogueLibrary.find(&"supper_serve")
+	var lines: Array[DialogueStep] = []
+	if nell != null and nell.head != null and tree != null:
+		lines = RemarkPlayback.lines_of(Remark.from_section(tree, &"start"), Game.dialogue)
+	if lines.is_empty():
+		await get_tree().create_timer(SERVE_SECONDS, false).timeout
+		return
+	var finished: Array[int] = [0]
+	nell.head.said.connect(func(_line: String) -> void: finished[0] += 1)
+	for line: DialogueStep in lines:
+		nell.head.say(line.text, Speaker.style_for(line.tag))
+	var cap: SceneTreeTimer = get_tree().create_timer(SERVE_CAP_SECONDS, false)
+	while finished[0] < lines.size() and cap.time_left > 0.0:
+		await get_tree().process_frame
 
 
 func _ready_to_serve(_moment: GoldenMoment) -> void:

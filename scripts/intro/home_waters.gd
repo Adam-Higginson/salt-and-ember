@@ -121,6 +121,14 @@ var played: Array[StringName] = []
 var waiting: Array[StringName] = []
 ## Whether you've come alongside the buoy.
 var at_buoy: bool = false
+## The opening hands the rescue to the lantern as soon as the boat arrives.
+var emergency_crossing: bool = false
+var _guide: Node3D
+var _mist: ShaderMaterial
+var _outbound: bool = false
+var _course: Vector2
+var _crossing_time: float = 0.0
+var _next_flash: float = 1.2
 
 var _horizon: ShaderMaterial = null
 var _horizon_banks: MeshInstance3D = null
@@ -141,6 +149,9 @@ var _nudges: int = 0
 var _normal_waves: WaveSettings
 var _title_waves: WaveSettings
 var _swell_return: float = 0.0
+
+@onready var _bow: BowLantern = $Rowboat/BowPole/BowLantern
+@onready var _crossing_storm: IslandStorm = $IslandStorm
 
 
 func _enter_tree() -> void:
@@ -244,6 +255,8 @@ func _ready() -> void:
 		title.started.connect(_on_title_started)
 		if _skip_title:
 			title.skip.call_deferred()
+	elif emergency_crossing:
+		_set_off()
 	else:
 		_call_from_the_window()
 
@@ -302,6 +315,8 @@ func _physics_process(delta: float) -> void:
 	# The title boat is offshore for the camera, not on its rowing route.
 	if title != null and title.voyage_menu != null and title.is_holding():
 		return
+	if _outbound and not at_buoy:
+		_guide_crossing(delta)
 	for wall: KeepClear in walls:
 		wall.hold_off(boat)
 	notice(delta)
@@ -314,6 +329,10 @@ func notice(delta: float) -> void:
 	if at_buoy:
 		return
 	var here: Vector3 = boat.global_position
+	if emergency_crossing:
+		if _flat_distance(here, buoy.global_position) < alongside_distance:
+			_arrive()
+		return
 	if _flat_distance(here, _start) > leave_distance:
 		cue(&"left_jetty")
 	var progress: float = progress_at(here)
@@ -418,6 +437,11 @@ static func lines_for(moment: StringName, turn: int = 0) -> Array[DialogueStep]:
 	return RemarkPlayback.lines_of(found[turn % found.size()], Game.dialogue)
 
 
+## Keep the lantern on the same side of the beacon through the scene change.
+func guide_position() -> Vector3:
+	return _bow.face.global_position
+
+
 func _arrive() -> void:
 	at_buoy = true
 	Game.dialogue.set_flag(&"home_at_buoy")
@@ -429,6 +453,10 @@ func _arrive() -> void:
 	waiting.clear()
 	if lantern != null:
 		lantern.clear_waiting()
+	if emergency_crossing:
+		boat.velocity = Vector2.ZERO
+		reached_buoy.emit()
+		return
 	cue(&"at_buoy")
 	if tending != null:
 		tending.arrive()
@@ -453,7 +481,105 @@ func _on_title_started() -> void:
 func _set_off() -> void:
 	if boat != null and not at_buoy:
 		boat.controls_enabled = true
-	_call_from_the_window()
+	if not emergency_crossing:
+		_call_from_the_window()
+		return
+	if _outbound or at_buoy:
+		return
+	_outbound = true
+	_start = boat.global_position
+	var route: Vector3 = buoy.global_position - _start
+	_course = Vector2(route.x, route.z).normalized()
+	_start_distance = Vector2(route.x, route.z).length()
+	boat.heading = atan2(-_course.x, -_course.y)
+	boat.stroke_power = 16.6
+	boat.turn_speed = 58.0
+	boat.velocity = Vector2.ZERO
+	boat.ride()
+	_crossing_storm.night = 1.0
+	_crossing_storm.rain = 0.88
+	_mist = _crossing_storm.bank.material.duplicate() as ShaderMaterial
+	_crossing_storm.bank.material = _mist
+	_crossing_storm.fog = 1.0
+	_guide = Node3D.new()
+	_guide.name = "LanternGuide"
+	add_child(_guide)
+	_guide.global_position = _bow.face.global_position
+	# Keep the flame readable from behind, through the rain and the brass casing.
+	var halo: MeshInstance3D = MeshInstance3D.new()
+	var glow: ShaderMaterial = ShaderMaterial.new()
+	glow.shader = preload("res://shaders/beacon_halo.gdshader")
+	glow.render_priority = 5  # After the sea, which draws its own fog.
+	glow.set_shader_parameter(&"strength", 1.6)
+	halo.mesh = QuadMesh.new()
+	halo.position.y = -0.06
+	halo.material_override = glow
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_guide.add_child(halo)
+	_bow.set_shown(true)
+	_bow.face.direct("determined")
+	_bow.face.direct("streaked")
+	_bow.light.light_volumetric_fog_energy = 1.6
+	_bow.light.omni_range = 7.0
+	_bow.light.base_energy = 4.5
+	_crossing_storm.beacon.doused = true
+	_crossing_storm.beacon.out_seconds = 0.12
+
+
+# Ease the bow back towards the beacon as the boat strays. A narrowing
+# channel catches sustained turns, but never supplies a forward stroke.
+func _guide_crossing(delta: float) -> void:
+	_crossing_time += delta
+	if _crossing_time >= _next_flash:
+		_crossing_storm.strike()
+		_next_flash += 7.8
+	var origin: Vector2 = Vector2(_start.x, _start.z)
+	var pos: Vector2 = Vector2(boat.global_position.x, boat.global_position.z)
+	var side: Vector2 = _course.orthogonal()
+	var along: float = (pos - origin).dot(_course)
+	var across: float = (pos - origin).dot(side)
+	var remaining: float = _start_distance - along
+	var width: float = lerpf(3.5, 15.0, smoothstep(8.0, 50.0, remaining))
+	var pressure: float = smoothstep(width * 0.24, width * 0.9, absf(across))
+	var aim: Vector2 = _course * clampf(remaining, 4.0, 19.0) - side * across
+	var wanted: float = atan2(-aim.x, -aim.y)
+	var correction: float = angle_difference(boat.heading, wanted)
+	var response: float = lerpf(0.92, 4.0, pressure)
+	boat.heading += correction * (1.0 - exp(-response * delta))
+	if not boat.is_stroking():
+		boat.velocity *= exp(-1.45 * delta)
+	var lateral: float = boat.velocity.dot(side)
+	if across * lateral > 0.0:
+		boat.velocity -= side * lateral * pressure
+	if along < 0.0:
+		boat.velocity -= _course * minf(0.0, boat.velocity.dot(_course))
+	if along < 0.0 or absf(across) > width:
+		var safe: Vector2 = origin + _course * maxf(along, 0.0)
+		safe += side * clampf(across, -width, width)
+		boat.global_position = Vector3(safe.x, boat.global_position.y, safe.y)
+	_lead_boat()
+
+
+# Lead by distance, not elapsed time. The last few metres are his climb
+# to the beacon, so wait clear of the buoy until the boat comes alongside.
+func _lead_boat() -> void:
+	if _crossing_time < 1.5:
+		_guide.global_position = _bow.face.global_position
+		return
+	if not _bow.is_following():
+		_bow.follow(_guide)
+		_bow.grow_to_walking()
+	var lift: float = smoothstep(1.5, 3.6, _crossing_time)
+	var to_lamp: Vector3 = buoy.global_position - boat.global_position
+	to_lamp.y = 0.0
+	var lead: float = clampf(to_lamp.length() - 4.5, 0.0, 6.5)
+	var ahead: Vector3 = boat.global_position + to_lamp.normalized() * lead
+	ahead.y = sea.global_position.y + 1.9 + 0.15 * sin(_crossing_time * 2.4)
+	var hook: Node3D = _bow.get_parent_node_3d()
+	_guide.global_position = hook.global_position.lerp(ahead, lift)
+	_guide.scale = Vector3.ONE * lerpf(1.0, 2.8, lift)
+	var centre: Vector3 = _guide.global_position
+	_mist.set_shader_parameter(&"beacon_front", Vector4(centre.x, centre.y, centre.z, lift * 9.5))
 
 
 # Your sibling calls once, from the lit window by the jetty.

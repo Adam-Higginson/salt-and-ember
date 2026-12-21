@@ -45,6 +45,7 @@ A whole herring simmers in boiling water for eight seconds to make fish stock. I
   - **Cuts:** each cut is timed on the chop meter (below): perfect, good or ragged. A cut step is as good as its cuts on average, rounded to the nearest.
   - **Frying and boiling a dish:** caught at its golden moment is at its best; left to be merely done, it's made well.
   - **Anything else** (assembling a salad, boiling water) is made at its best when done the proper way, and badly as a shortcut.
+- **Naming what counts (#772).** A reaction may list `quality_from`: only those ingredients set where the result's stars start (the golden-moment catch uses the same list). Gran's stew names just the fillet, so Nell's ★★★ stock and a ★ thyme don't wash the cut out: a perfect, good or ragged cut makes a ★★★, ★★ or ★ fillet (Tom's herring arrives at ★★), and the stew is ★★★, ★★★ or ★★ caught on time, ★★★, ★★ or ★ if served late.
 - So **three careful steps take a ★ ingredient to a ★★★ dish**, and every press counts. Quality only ever adds.
 - **Better food pays more Cooking XP (#743).** At the family table the fillet and the stew each pay by their stars, and even ★ food reaches Cooking level 2 between them (see Crafts and XP in [player.md](player.md)). What it adds now there are no tips is still open: most likely a stronger blessing and a happier crew.
 

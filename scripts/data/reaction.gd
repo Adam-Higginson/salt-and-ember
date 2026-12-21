@@ -30,6 +30,11 @@ extends Resource
 ## missed, a star less ([constant VesselContents.MISSED_QUALITY]). For the
 ## proper way of frying or boiling a dish; never a shortcut.
 @export var golden_moment: bool = false
+## Which of the consumed and required items set where the result's stars start.
+## Empty means all of them, averaged. Name only the ingredient the cook's skill
+## went into (the fillet in Gran's stew), so a ready-made stock or a plain
+## herb doesn't wash it out.
+@export var quality_from: Array[Item] = []
 
 
 ## The element whose steps or seconds count towards progress, or null for an
