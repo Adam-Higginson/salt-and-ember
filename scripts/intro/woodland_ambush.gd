@@ -579,6 +579,10 @@ func _to_quay() -> void:
 func _pack_flag() -> void:
 	_to_quay()
 	Game.dialogue.set_flag(&"home_quay_heard")
+	Game.dialogue.set_flag(&"home_bedtime")
+	# Vale gives the news in person. There is no letter to collect from Nell.
+	if Game.quests.is_active(&"home_sail"):
+		Game.dialogue.set_flag(Quest.stage_flag(&"home_sail", &"notice"))
 	cancel()
 
 
@@ -594,7 +598,6 @@ func cancel() -> void:
 			_crossing.kill()
 			_curtain.queue_free()
 			_curtain = null
-			_player.controls_enabled = true
 	var talk: Conversation = _walk.conversation
 	if beat in [Beat.MARKS, Beat.FLAG, Beat.ADDRESS]:
 		if talk.talking == &"twin" and talk.section() in [

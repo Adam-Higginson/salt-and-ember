@@ -179,6 +179,7 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	detector.try_interact()
 	await physics_ticks(_runner, 110)
 	assert_bool(Game.dialogue.is_set(&"home_twins_asleep")).is_true()
+	assert_bool(Game.quests.is_done(&"home_bedtime")).is_true()
 	assert_bool(bedside.enabled or other.enabled or player.controls_enabled).is_false()
 	Game.dialogue.restore(awake)
 	assert_bool(player.controls_enabled and bedside.enabled).is_true()

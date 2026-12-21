@@ -1,6 +1,5 @@
 extends Node
-## Borrow the actual households for the first sight of the launch. Leave a lane
-## along the quay between the two groups, with the smaller children in front.
+## Gather the neighbours around Vale. Leave the way home open behind the twins.
 
 const START: Vector3 = Vector3(28.1, 1.65, 9.55)
 const TWIN: Vector3 = Vector3(27.45, 1.62, 10.41)

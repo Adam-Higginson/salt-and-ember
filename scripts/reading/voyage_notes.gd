@@ -122,7 +122,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		var start: int = pages.pages.size()
 		if state.is_set(UNREAD[entry]) and first_unread < 0:
 			first_unread = start
-		if (entry == FLAG and book.is_active(&"home_sail")) \
+		if (entry == ANSWER and book.is_active(&"home_bedtime")) \
+				or (entry == FLAG and book.is_active(&"home_sail")) \
 				or (entry == FAMILY and book.is_active(&"home_family")) \
 				or (entry == SAILS and book.is_active(&"home_sail")) \
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
@@ -163,7 +164,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
 					if state.is_set(&"find_twins_flag"):
-						route = "The Returners are here. Nell has their letter."
+						route = "The Returners are here. Time to go home to bed."
 					elif state.is_set(&"home_briar_cleared"):
 						route = "Back to the fork. The side path leads to our flag at the hideout."
 					elif state.is_set(&"home_wood_entered"):

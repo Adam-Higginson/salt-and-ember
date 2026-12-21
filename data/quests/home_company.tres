@@ -31,5 +31,5 @@ id = &"home_company"
 title = "Before they land"
 journal = "I told Nell we were ready. She called everyone in for supper."
 priority = 25
-starts_when = "quest.home_sail.done"
+starts_when = "quest.home_sail.done and not home_quay_heard"
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_first"), SubResource("Stage_second"), SubResource("Stage_report")])

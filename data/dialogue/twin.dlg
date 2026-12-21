@@ -9,6 +9,8 @@
 # before the supper request.
 
 ~ start
+? home_bedtime
+-> bedtime
 ? home_wood_trip and not home_wood_entered
 -> woodland
 ? home_stew and home_reported
@@ -281,4 +283,8 @@ twin: There's Nell, by the Returners!
 twin: Come through! I forgot how lovely it is in here.
 ? else
 twin: Across the plank bridge, past Tess's beans. Select the Old Woodland Key and use it at the gate.
+-> END
+
+~ bedtime
+twin: Race you upstairs. Last one in bed gets the cold pillow.
 -> END

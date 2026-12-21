@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime
+-> bedtime
 ? find_twins_flag and not home_stew
 -> ashore
 ? find_twins_flag and not home_reported
@@ -81,4 +83,8 @@ vale: One white light from us. We'll wait until you're back.
 
 ~ ashore
 vale: Give us a moment to get our land legs. Nell's got the letter.
+-> END
+
+~ bedtime
+vale: It's a long way home in the dark. Off you go.
 -> END
