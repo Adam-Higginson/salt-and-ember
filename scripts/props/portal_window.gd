@@ -31,6 +31,12 @@ const PADDING: int = 16
 ## The outside view's resolution, as a share of the screen's.
 @export_range(0.25, 1.0) var resolution: float = 1.0
 
+## Zero keeps the view live at any distance.
+@export var max_distance: float = 0.0
+
+## Rooms only need the few metres behind the glass. Zero inherits the main camera.
+var view_depth: float = 0.0
+
 var _viewport: SubViewport
 var _camera: Camera3D
 var _on_screen: VisibleOnScreenNotifier3D
@@ -64,7 +70,8 @@ func _process(_delta: float) -> void:
 	if _viewport == null or outside == null:
 		return
 	var eye: Camera3D = get_viewport().get_camera_3d()
-	var looking: bool = eye != null and _on_screen.is_on_screen() \
+	var looking: bool = eye != null and is_visible_in_tree() and _on_screen.is_on_screen() \
+			and (max_distance <= 0.0 or global_position.distance_to(eye.global_position) < max_distance) \
 			and to_local(eye.global_position).z > 0.0 and not is_obscured_from(eye.global_position)
 	_viewport.render_target_update_mode = (
 		SubViewport.UPDATE_ALWAYS if looking else SubViewport.UPDATE_DISABLED)
@@ -92,7 +99,12 @@ func _process(_delta: float) -> void:
 	var step: float = span / axis
 	var offset: Vector2 = Vector2(region.position) + Vector2(region.size - pixels) * 0.5
 	_camera.set_frustum(region.size.y * step, Vector2(offset.x, -offset.y) * step,
-			near_clip, eye.far)
+			near_clip, near_clip + view_depth if view_depth > 0.0 else eye.far)
+
+
+## Has this pane requested a live frame? The door stays shut for its first draw.
+func drawing() -> bool:
+	return _viewport != null and _viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
 
 
 ## The virtual eye can be inside a neighbouring building when the viewer
