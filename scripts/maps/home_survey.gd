@@ -22,7 +22,9 @@ func _init(terrain: Terrain3D) -> void:
 
 ## Only run physics queries here, never from UI input or draw callbacks.
 func observe(player: Player3D, home: HomeExploration, delta: float) -> void:
-	home.visit(player.global_position)
+	# Indoors you're at the house, not under the room hanging in the sky.
+	home.visit(MapInterior.island_transform(player.get_tree(), player.global_position)
+			* player.global_position)
 	_until_scan -= delta
 	if _until_scan > 0.0:
 		return

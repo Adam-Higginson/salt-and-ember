@@ -116,6 +116,44 @@ func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() ->
 	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
 
 
+func test_the_map_puts_you_at_nells_cottage_while_you_are_inside() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	Game.home_exploration.reset()
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	var door: Marker3D = _mark("nells_door")
+	var step_region: String = _region(player.global_position)
+	assert_bool(await _walk_through(player, door.global_position, ^"NellsDoorway")).is_true()
+	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
+	await physics_ticks(_runner, 30)
+	var tree: SceneTree = player.get_tree()
+	var island: Transform3D = MapInterior.island_transform(tree, player.global_position)
+	# The kitchen's front door is her front door on the island, and walking in
+	# through one is walking in through the other.
+	var doorway: Node3D = _world.get_node(^"NellsCottage/KitchenDoorway") as Node3D
+	assert_float(_across(island * doorway.global_position, door.global_position)) \
+			.override_failure_message("The kitchen's door isn't Nell's front door on the map.") \
+			.is_less(2.0)
+	var walked_in: Vector3 = player.global_position - doorway.global_position
+	var mapped_in: Vector3 = island.basis * walked_in
+	var door_in: Vector3 = -door.global_basis.z
+	assert_float(rad_to_deg(Vector2(mapped_in.x, mapped_in.z).angle_to(
+			Vector2(door_in.x, door_in.z)))).override_failure_message(
+			"Indoors the map turns you away from the way you came in.").is_between(-35.0, 35.0)
+	var walk: HomeWalk = _world.get_node(^"Walk") as HomeWalk
+	var chart: HomeChart = HomeChart.new(walk, Game.home_exploration)
+	assert_float(chart.position.distance_to(HomeExploration.point(door.global_position))) \
+			.override_failure_message("The map doesn't show you in Nell's cottage.").is_less(8.0)
+	var sky_region: String = _region(player.global_position)
+	if sky_region != step_region:
+		assert_bool(Game.home_exploration.save().has(sky_region)).override_failure_message(
+				"Walking about the kitchen parted the clouds under the room in the sky.").is_false()
+	assert_bool(Game.home_exploration.save().has(step_region)).is_true()
+	# Outside again, the map follows your own footsteps.
+	assert_bool(MapInterior.island_transform(tree, _mark("nells_step_out").global_position)
+			.is_equal_approx(Transform3D.IDENTITY)).is_true()
+
+
 func test_exploring_first_and_skipping_the_reveal_leads_to_the_ridge() -> void:
 	await _visit(true)
 
@@ -404,6 +442,10 @@ func _until_near(player: Player3D, mark: Marker3D) -> bool:
 			return true
 		await physics_ticks(_runner, 1)
 	return false
+
+
+func _region(world: Vector3) -> String:
+	return HomeExploration.REGIONS.region_at(Vector2i(Vector2(world.x, world.z).round()))
 
 
 func _mark(mark_name: String) -> Marker3D:
