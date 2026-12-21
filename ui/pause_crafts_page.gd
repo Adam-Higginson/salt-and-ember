@@ -18,10 +18,10 @@ const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
 const GRAPHITE: Color = Color(0.27, 0.24, 0.23)
 const PAPER: Color = Color(0.93, 0.84, 0.66)
 ## A card's size and the gap between cards, in board pixels.
-const CARD_SIZE: Vector2 = Vector2(92.0, 142.0)
-const CARD_GAP: float = 12.0
+const CARD_SIZE: Vector2 = Vector2(94.0, 190.0)
+const CARD_GAP: float = 10.0
 ## How far down the board the cards are pinned.
-const CARD_TOP: float = 24.0
+const CARD_TOP: float = 28.0
 ## How askew each card hangs, in degrees, as pinned by hand.
 const TILTS: Array[float] = [-1.2, 0.6, 1.0]
 
@@ -132,10 +132,10 @@ class Card:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_name = _label(craft.display_name, TITLE_FONT, 8, InventoryScreen.CREAM,
-				Rect2(14.0, 11.0, CARD_SIZE.x - 28.0, 12.0))
-		_level = _label("", HAND, 13, GRAPHITE, Rect2(10.0, 78.0, CARD_SIZE.x - 20.0, 16.0))
+				Rect2(14.0, 13.0, CARD_SIZE.x - 28.0, 12.0))
+		_level = _label("", HAND, 13, GRAPHITE, Rect2(10.0, 98.0, CARD_SIZE.x - 20.0, 16.0))
 		_next = _label("next: ?", HAND, 9, Color(GRAPHITE, 0.42),
-				Rect2(26.0, 116.0, CARD_SIZE.x - 32.0, 12.0))
+				Rect2(26.0, 140.0, CARD_SIZE.x - 32.0, 12.0))
 		_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 	## Shows [param reached] and [param along] the way to the next level.
@@ -170,11 +170,11 @@ class Card:
 		PauseScreen.draw_plate(self, Rect2(_name.position + Vector2(-3.0, 0.0),
 				_name.size + Vector2(6.0, 0.0)), Color(0.82, 0.78, 0.74))
 		if craft.icon != null:
-			draw_texture_rect(craft.icon, Rect2(Vector2(size.x / 2.0 - 27.0, 24.0),
-					Vector2(54.0, 54.0)), false)
-		_draw_tally(Rect2(14.0, 98.0, size.x - 28.0, 9.0))
+			draw_texture_rect(craft.icon, Rect2(Vector2(size.x / 2.0 - 32.0, 30.0),
+					Vector2(64.0, 64.0)), false)
+		_draw_tally(Rect2(14.0, 119.0, size.x - 28.0, 9.0))
 		# The next ability: an empty box, faint, until abilities come.
-		draw_rect(Rect2(16.0, 118.5, 6.0, 6.0), Color(GRAPHITE, 0.42), false, 0.8)
+		draw_rect(Rect2(16.0, 142.5, 6.0, 6.0), Color(GRAPHITE, 0.42), false, 0.8)
 		var pin_at: Vector2 = Vector2(size.x / 2.0, 2.0)
 		if _pin != null:
 			draw_texture_rect(_pin, Rect2(pin_at - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), false)

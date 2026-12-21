@@ -45,7 +45,8 @@ A whole herring simmers in boiling water for eight seconds to make fish stock. I
   - **Cuts:** each cut is timed on the chop meter (below): perfect, good or ragged. A cut step is as good as its cuts on average, rounded to the nearest.
   - **Frying and boiling a dish:** caught at its golden moment is at its best; left to be merely done, it's made well.
   - **Anything else** (assembling a salad, boiling water) is made at its best when done the proper way, and badly as a shortcut.
-- So **three careful steps take a ★ ingredient to a ★★★ dish**, and every press counts. Quality only ever adds. What it adds now there are no tips is still open: most likely a stronger blessing and a happier crew.
+- So **three careful steps take a ★ ingredient to a ★★★ dish**, and every press counts. Quality only ever adds.
+- **Better food pays more Cooking XP (#743).** At the family table the fillet and the stew each pay by their stars, and even ★ food reaches Cooking level 2 between them (see Crafts and XP in [player.md](player.md)). What it adds now there are no tips is still open: most likely a stronger blessing and a happier crew.
 
 Worked example: a ★ herring filleted with perfect cuts is a ★★ fillet; fried and caught at its golden moment, a ★★★ Pan-fried Herring; left in the pan past it, ★★. A ★ tomato sliced with good cuts stays ★. Chopped lettuce and sliced tomato (both ★★), assembled on a plate, make a ★★★ Garden Salad; whole lettuce and tomato (the shortcut) make a ★ one.
 

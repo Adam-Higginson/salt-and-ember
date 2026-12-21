@@ -65,6 +65,9 @@ var _chime: AudioStreamPlayer = null
 
 
 func _ready() -> void:
+	# Runs while paused too, only to clear itself: nothing counts down then,
+	# since the player isn't free.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if ResourceLoader.exists(RIBBON_PATH):
