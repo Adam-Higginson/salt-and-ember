@@ -1,6 +1,15 @@
 extends Node3D
-## Opening shot only. Leave the family here until the player dismisses it.
+## The meal continues in the family shot until the player dismisses it.
+const SupperCamera = preload("res://scripts/intro/supper_camera.gd")
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
+const Helpers = preload("res://scripts/intro/nells_supper.gd")
+const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
+
+var _lens: SupperCamera
+var _clock: float = 0.0
+var _lantern: Dictionary[Node3D, Vector3] = {}
+var _light: Flicker
+var _energy: float
 var _dishes: Serving.Dishes = Serving.Dishes.new()
 var _servings: Array[Serving] = []
 var _actors: Array[Node3D] = []
@@ -13,8 +22,6 @@ var _hidden: Array[Node3D] = []
 var _player: Player3D
 var _fade: ScreenFade
 var _hud: CanvasLayer
-const Helpers = preload("res://scripts/intro/nells_supper.gd")
-const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
 var _grip: SpoonGrip
 var _helpers: Helpers
 var _elapsed: float = 0.0
@@ -58,12 +65,21 @@ func serve(room: Node3D, player: Player3D) -> void:
 			var at: Vector3 = (room.get_node("Dressing/Supper/Stool%d" % (i + 1)) as Node3D).global_position
 			_actors[i].global_position += at + Vector3.UP * 0.60 - centre
 			_actors[i].reset_physics_interpolation()
-	var lens: Camera3D = Camera3D.new()
-	add_child(lens)
-	lens.fov = 38.0
-	lens.position = Vector3(0.8, 1.37, 1.26)
-	lens.look_at(to_global(Vector3(0.45, 0.96, -0.46)))
-	_player.camera_rig.hold_shot(lens, true)
+	# Lower the existing lamp into the composition while the table is occupied.
+	for part: String in ["HangingLantern", "HangingLanternLitFlame", "HangingLanternLitCore"]:
+		var prop: Node3D = room.get_node("Dressing/Supper/" + part) as Node3D
+		_lantern[prop] = prop.position
+		prop.position += Vector3(-0.37, -1.059, -0.41)
+		prop.reset_physics_interpolation()
+	_light = room.get_node("Dressing/Supper/HangingLantern/Light") as Flicker
+	_energy = _light.base_energy
+	_light.base_energy *= 0.44
+	# Set the lens before the rig reads it, particularly on the two cuts.
+	process_priority = _player.camera_rig.process_priority - 1
+	_lens = SupperCamera.new()
+	add_child(_lens)
+	_lens.frame(0.0, _bowls[0], _bowls[0])
+	_player.camera_rig.hold_shot(_lens, true)
 	await _fade.fade_in(0.7)
 	_shown = true
 
@@ -120,7 +136,10 @@ func _seat(i: int, at: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	_elapsed += delta
+	if _lens == null:
+		return
+	_clock += delta
+	_elapsed = _lens.meal_time(_clock)
 	for i: int in _models.size():
 		var model: CharacterModel = _models[i]
 		var phase: float = fmod(_elapsed + i * 1.58, 5.4)
@@ -139,6 +158,8 @@ func _process(delta: float) -> void:
 			_hands[i].position.y += 0.029 * sin(PI * lift)
 		else:
 			_hands[i].position = tip + Vector3(0.105, 0.111 - lift * 0.136, -0.05)
+		if i == 0:
+			_lens.frame(_clock, _bowls[0], tip)
 		if model.left_hand == null:
 			continue
 		var palm: Vector3 = model.left_hand.to_global(model.palm_contact(true))
@@ -174,6 +195,10 @@ func _input(event: InputEvent) -> void:
 		model.hand_grip = 0.0
 		model.watch = null
 		model.turn_head(0.0)
+	for prop: Node3D in _lantern:
+		prop.position = _lantern[prop]
+		prop.reset_physics_interpolation()
+	_light.base_energy = _energy
 	for prop: Node3D in _hidden:
 		prop.show()
 	hide()
