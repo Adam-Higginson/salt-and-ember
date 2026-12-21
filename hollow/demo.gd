@@ -28,6 +28,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
+	if is_instance_valid(_camera):
+		var close: float = smoothstep(0.06, 1.65, _elapsed) * (1.0 - smoothstep(1.66, 2.58, _elapsed))
+		var drop: float = smoothstep(1.55, 3.25, _elapsed)
+		_camera.position = Vector3(0.52 - 0.28 * drop, 1.18 + 0.29 * close - 0.52 * drop,
+				4.95 - 1.94 * close - 0.44 * drop)
+		_camera.look_at(Vector3.UP * (0.96 + 0.52 * close - 0.14 * drop))
 	if _elapsed > 3.73 and is_instance_valid(_camera):
 		_camera.free()
 		_hud.show()

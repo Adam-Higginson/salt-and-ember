@@ -12,9 +12,9 @@
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_material"]
 sky_top_color = Color(0.42, 0.5, 0.6, 1)
-sky_horizon_color = Color(0.38, 0.47, 0.63, 1)
+sky_horizon_color = Color(0.29, 0.355, 0.51, 1)
 ground_bottom_color = Color(0.3, 0.33, 0.36, 1)
-ground_horizon_color = Color(0.38, 0.47, 0.63, 1)
+ground_horizon_color = Color(0.29, 0.355, 0.51, 1)
 
 [sub_resource type="Sky" id="Sky_arena"]
 sky_material = SubResource("Sky_material")
@@ -26,8 +26,12 @@ ambient_light_source = 3
 ambient_light_energy = 0.45
 tonemap_mode = 2
 fog_enabled = true
-fog_light_color = Color(0.38, 0.47, 0.63, 1)
-fog_density = 0.075
+fog_light_color = Color(0.29, 0.355, 0.51, 1)
+fog_density = 0.049
+fog_depth_begin = 2.0
+fog_depth_end = 24.0
+fog_mode = 1
+fog_depth_curve = 1.65
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(60, 1, 60)
@@ -42,7 +46,7 @@ environment = SubResource("Environment_arena")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.81915206, 0.4055798, -0.4055798, 0, 0.70710677, 0.70710677, 0.57357645, -0.579228, 0.579228, 0, 0, 0)
-light_color = Color(0.78, 0.84, 1, 1)
+light_color = Color(0.91, 0.82, 0.78, 1)
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
 

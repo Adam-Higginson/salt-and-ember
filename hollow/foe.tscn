@@ -9,19 +9,6 @@
 [sub_resource type="SphereShape3D" id="Body"]
 radius = 0.52
 
-[sub_resource type="StandardMaterial3D" id="Vapour"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.095, 0.09, 0.23, 0.24)
-
-[sub_resource type="SphereMesh" id="Mist"]
-material = SubResource("Vapour")
-radius = 0.18
-height = 0.36
-radial_segments = 12
-rings = 6
-
 [sub_resource type="Gradient" id="Fade"]
 offsets = PackedFloat32Array(0, 0.25, 1)
 colors = PackedColorArray(1,1,1,0, 1,1,1,1, 1,1,1,0)
@@ -51,7 +38,6 @@ shape = SubResource("Body")
 [node name="LevelLabel" type="Label3D" parent="."]
 
 [node name="Chips" type="CPUParticles3D" parent="."]
-mesh = SubResource("Mist")
 position = Vector3(0, 0.72, 0)
 amount = 32
 spread = 90.0
@@ -64,19 +50,19 @@ emitting = false
 one_shot = true
 
 [node name="Wake" type="CPUParticles3D" parent="."]
-mesh = SubResource("Mist")
-amount = 68
+position = Vector3(0, 1.42, 0)
+amount = 34
 lifetime = 1.35
-preprocess = 1.35
+preprocess = 0.0
 emission_shape = 1
 emission_sphere_radius = 0.31
-direction = Vector3(0.4, 1, 0.4)
+direction = Vector3(0.55, 0.7, 0.8)
 spread = 52.0
-gravity = Vector3(0.28, 0.48, 0)
+gravity = Vector3(0.35, 0.03, 0)
 initial_velocity_min = 0.24
 initial_velocity_max = 0.68
 scale_amount_min = 0.52
-scale_amount_max = 1.65
+scale_amount_max = 1.25
 local_coords = false
 color_ramp = SubResource("Fade")
 

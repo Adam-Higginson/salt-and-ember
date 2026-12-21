@@ -2,12 +2,14 @@ extends Crab
 ## Isolated duel prototype. Borrow the existing lock, damage and parry contract.
 ## Stay idle through the reveal, then close distance before starting the tell.
 
+const Mantle = preload("res://hollow/mantle.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
 const REVEAL: float = 3.9
 
 var unfolding: float = 0.0
 var _parts: Dictionary[String, Mesh] = {}
 var _pieces: Array[MeshInstance3D] = []
+var _mist: Mantle = Mantle.new()
 var _index: int = 0
 var _gait: float = 0.0
 var _walk: float = 0.0
@@ -27,6 +29,8 @@ func _ready() -> void:
 	for part: Node in source.find_children("*", "MeshInstance3D", true, false):
 		_parts[str(part.name)] = (part as MeshInstance3D).mesh
 	source.free()
+	add_child(_mist)
+	_mist.prepare(_wake, _chips)
 	_pose()
 	super()
 	_level_label.hide()
@@ -107,6 +111,7 @@ func _piece(kind: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTI
 	if _index == _pieces.size():
 		var part: MeshInstance3D = MeshInstance3D.new()
 		part.mesh = _parts[kind]
+		part.material_override = _mist.finish(kind)
 		_model.add_child(part)
 		_pieces.append(part)
 	_pieces[_index].transform = Transform3D(axes.scaled_local(size), at)
@@ -132,7 +137,9 @@ func _pose() -> void:
 	_link(hip, chest, 0.31, "Mantle")
 	_wake.position = chest
 	var head: Vector3 = chest + Vector3(0, 0.22 - 0.14 * bend, -0.17 - 0.19 * bend)
-	var roll: float = tilt * 0.55 - bend * 0.39 + 0.65 * _sag + 0.42 * flipped_amount()
+	_mist.wrap(head, chest, hip, bend, _time)
+	_mist.transform = _model.transform
+	var roll: float = tilt * 0.68 - bend * 0.30 + 0.65 * _sag + 0.42 * flipped_amount()
 	var face: Basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08 + _pull * 0.23)
 	_piece("Mantle", head, Vector3(0.37, 0.425, 0.36), face)
 	for i: int in 11:
@@ -141,46 +148,60 @@ func _pose() -> void:
 		var curl: Vector3 = fan.rotated(Vector3.BACK, 0.48 + sin(_time * 2 + i) * 0.16)
 		_link(head + fan * 0.29, head + curl * 0.41 + Vector3.BACK * 0.32, 0.074, "Ridge")
 	for kind: String in ["Mask", "Depth"]:
-		_piece(kind, head - face.z * 0.356, Vector3.ONE * 1.08, face)
+		_piece(kind, head - face.z * 0.39, Vector3.ONE * 1.08, face)
 	for side: float in [-1.0, 1.0]:
 		var wave: float = sin(_gait) * side * _walk
-		var ankle: Vector3 = Vector3(side * (0.12 + bend * 0.17), 0.075, 0.13 * bend)
+		var ankle: Vector3 = Vector3(side * (0.075 + bend * 0.19), 0.075, 0.13 * bend)
 		ankle += Vector3(0, maxf(0, -wave) * 0.15, wave * 0.23)
-		var knee: Vector3 = ankle.lerp(hip, 0.51) + Vector3(side * 0.16, 0, -0.13 - bend * 0.2)
-		_link(hip, knee, 0.145)
-		_link(knee, ankle, 0.076)
+		var knee: Vector3 = ankle.lerp(hip, 0.51) + Vector3(side * (0.065 + bend * 0.11), 0, -0.13 - bend * 0.2)
+		_mist.coil(side, 0, hip, knee)
+		_mist.coil(side, 1, knee, ankle)
+		_link(hip, knee, 0.098)
+		_link(knee, ankle, 0.058)
 		_link(ankle, ankle + Vector3(0, -0.03, -0.21), 0.063)
 		_arm(side, chest, wave, thrust)
 
 
 func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	var t: float = unfolding - (0.6 if side < 0 else 0.0)
-	var spread: float = smoothstep(1.58, 2.5, t)
+	var spread: float = smoothstep(1.87, 2.5, t)
 	var swing: float = sin(PI * spread)
-	var shoulder: Vector3 = chest + Vector3(side * 0.22, 0.0, 0.04)
-	var folded: Vector3 = chest + Vector3(side * 0.19, -0.04, 0.46)
-	var planted: Vector3 = Vector3(side * 1.00, 0.166, -0.77 - thrust * 0.46)
+	var shoulder: Vector3 = chest + Vector3(side * (0.115 + 0.105 * spread), 0.0, 0.04)
+	var folded: Vector3 = chest + Vector3(side * 0.11, -0.04, 0.46)
+	var planted: Vector3 = Vector3(side * (1.09 + side * 0.088), 0.166,
+			-0.83 - side * 0.21 - thrust * 0.46)
 	planted += Vector3(0, maxf(0, wave) * 0.29, -side * cos(_gait) * _walk * 0.32)
-	planted.y += _pull * (0.52 if side > 0 else 0.0)
+	planted.y += _pull * (0.65 if side > 0 else 0.0)
 	var wrist: Vector3 = folded.lerp(planted, spread) + Vector3(side * swing * 0.6, swing * 0.42, 0)
 	# Two equal bones. Swing the elbow around the shoulder/wrist axis as the hand opens.
 	var axis: Vector3 = (wrist - shoulder).normalized()
-	var pole: Vector3 = Vector3(side * (0.12 + swing * 1.8 + spread * 0.52),
-			-1 + 2.65 * spread, 0.25)
-	var height: float = sqrt(maxf(0, 0.84 ** 2 - shoulder.distance_squared_to(wrist) * 0.25))
+	var pole: Vector3 = Vector3(side * (0.04 + swing * 1.8 + spread * 0.37),
+			-1 + 2.65 * spread, 0.25 - spread * 0.85)
+	var reach: float = lerpf(0.82, 1.32, spread)
+	var height: float = sqrt(maxf(0, reach ** 2 - shoulder.distance_squared_to(wrist) * 0.25))
 	var elbow: Vector3 = shoulder.lerp(wrist, 0.5) + pole.slide(axis).normalized() * height
-	_link(shoulder, elbow, 0.112)
-	_link(elbow, wrist, 0.084)
+	_mist.coil(side, 2, shoulder, elbow)
+	_mist.coil(side, 3, elbow, wrist)
+	_link(shoulder, elbow, 0.117)
+	_link(elbow, wrist, 0.085)
+	var tendon: Vector3 = elbow.lerp(wrist, 0.58) + Vector3(side * 0.047, 0, -0.036)
+	_link(elbow, tendon, 0.069)
+	_link(tendon, wrist, 0.043)
 	_piece("Limb", elbow, Vector3.ONE * 0.099)
 	var direction: Vector3 = Vector3(0, cos(spread * 1.88), -sin(spread * 1.88))
-	var palm: Vector3 = wrist + direction * 0.163
-	_link(wrist, palm, 0.102)
+	var palm: Vector3 = wrist + direction * 0.19
+	_link(wrist, palm, 0.119)
+	_piece("Phalanx", palm, Vector3(0.134, 0.069, 0.105))
 	for i: int in 5:
 		var fan: float = (i - 2) * side
 		var tip: Vector3 = palm + Vector3.RIGHT * fan * 0.044
-		var mid: Vector3 = tip + direction * (0.195 - absf(fan) * 0.025)
+		var mid: Vector3 = tip + direction * (0.24 - absf(fan) * 0.037)
+		mid.y += 0.049 * spread
 		mid.x += fan * (0.02 + spread * 0.062)
-		var end: Vector3 = mid + Vector3(fan * 0.04, 0.08 - spread * 0.16, -0.128)
+		var end: Vector3 = mid + Vector3(fan * 0.04, 0.08 - spread * 0.17, -0.128)
 		end.y = maxf(0.021, end.y)
-		_link(tip, mid, 0.029, "Phalanx")
-		_link(mid, end, 0.022, "Phalanx")
+		_piece("Phalanx", mid, Vector3.ONE * 0.037)
+		_link(tip, mid, 0.036, "Phalanx")
+		_link(mid, end, 0.029, "Phalanx")
+		var nail: Vector3 = end + Vector3(fan * 0.015, -0.012, -0.069)
+		_link(end, nail, 0.016, "Phalanx")

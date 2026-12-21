@@ -7,9 +7,13 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	super()
 	_random.seed = 353
-	var stone: StandardMaterial3D = StandardMaterial3D.new()
-	stone.albedo_color = Color("535568")
-	stone.roughness = 0.45
+	var stone: ShaderMaterial = ShaderMaterial.new()
+	stone.shader = preload("res://hollow/wet_stone.gdshader")
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.frequency = 0.029
+	var paving: Image = noise.get_seamless_image(512, 512)
+	paving.generate_mipmaps()
+	stone.set_shader_parameter("stone", ImageTexture.create_from_image(paving))
 	var wood: StandardMaterial3D = StandardMaterial3D.new()
 	wood.albedo_color = Color("382f3c")
 	var flame: StandardMaterial3D = StandardMaterial3D.new()
@@ -41,7 +45,7 @@ func _ready() -> void:
 				add_child(lamp)
 				lamp.position = base + Vector3.UP * 1.58
 				lamp.light_color = Color("ff963e")
-				lamp.light_energy = 4.0
+				lamp.light_energy = 5.0
 				lamp.omni_range = 6.5
 
 
