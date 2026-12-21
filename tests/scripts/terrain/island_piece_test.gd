@@ -35,3 +35,41 @@ func test_without_a_surface_the_island_look_stays() -> void:
 	piece.surface = null
 	for mesh: MeshInstance3D in _drawn(piece):
 		assert_object(mesh.material_override).is_null()
+
+
+# A stand-in rock [param size] metres across, placed in the world.
+func _sized(size: float, far: float = 0.0) -> IslandPiece:
+	var piece: IslandPiece = IslandPiece.new()
+	auto_free(piece)
+	piece.stand_in = "standin_rock"
+	piece.model_box = AABB(Vector3.ZERO, Vector3(size, size * 0.5, size))
+	piece.far_range = far
+	add_child(piece)
+	return piece
+
+
+func test_a_small_piece_stops_being_drawn_far_away_and_a_bigger_one_later() -> void:
+	var pebble: IslandPiece = _sized(0.5)
+	var boulder: IslandPiece = _sized(4.0)
+	assert_float(pebble.draw_range()).is_greater(0.0)
+	assert_float(boulder.draw_range()).is_greater(pebble.draw_range())
+	for mesh: MeshInstance3D in _drawn(pebble):
+		assert_float(mesh.visibility_range_end).is_equal_approx(pebble.draw_range(), 0.01)
+
+
+func test_a_nearer_draw_distance_draws_pieces_nearer_at_once() -> void:
+	var rock: IslandPiece = _sized(1.0)
+	var far: float = rock.draw_range()
+	GameSettings.set_draw_distance(GameSettings.DRAW_DISTANCES.size() - 1)
+	assert_float(rock.draw_range()).is_less(far)
+	for mesh: MeshInstance3D in _drawn(rock):
+		assert_float(mesh.visibility_range_end).is_equal_approx(rock.draw_range(), 0.01)
+	GameSettings.set_draw_distance(0)
+	assert_float(rock.draw_range()).is_equal_approx(far, 0.01)
+
+
+func test_a_range_set_by_hand_holds_when_it_is_nearer() -> void:
+	var rock: IslandPiece = _sized(1.0, 20.0)
+	assert_float(rock.draw_range()).is_equal_approx(20.0, 0.01)
+	var lone: IslandPiece = _sized(1.0, 1.0e6)
+	assert_float(lone.draw_range()).is_equal_approx(_sized(1.0).draw_range(), 0.01)

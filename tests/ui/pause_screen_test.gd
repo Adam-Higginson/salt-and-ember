@@ -296,15 +296,36 @@ func test_the_picture_rows_change_the_picture_and_say_what_it_is() -> void:
 	assert_str(cap.text).is_equal("Frame rate cap: 120")
 
 
+func test_the_picture_rows_change_what_is_drawn_and_say_so() -> void:
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	var shadows: Button = _node("Shadows") as Button
+	var stones: Button = _node("StoneShadows") as Button
+	var reach: Button = _node("DrawDistance") as Button
+	assert_str(shadows.text).is_equal("Shadows: High")
+	assert_str(stones.text).is_equal("Small stone shadows: On")
+	assert_str(reach.text).is_equal("Draw distance: Far")
+	shadows.pressed.emit()
+	assert_int(GameSettings.shadow_level()).is_equal(1)
+	assert_str(shadows.text).is_equal(GameSettings.shadows_text())
+	stones.pressed.emit()
+	assert_bool(GameSettings.stone_shadows()).is_false()
+	assert_str(stones.text).is_equal("Small stone shadows: Off")
+	reach.pressed.emit()
+	assert_int(GameSettings.draw_distance()).is_equal(1)
+	assert_str(reach.text).is_equal(GameSettings.draw_distance_text())
+
+
 func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	await _key(KEY_ESCAPE)
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
-	for expected: String in ["Fullscreen", "RenderScale", "FrameCap", "QuitToTitle",
-			"QuitToDesktop"]:
+	for expected: String in ["Fullscreen", "RenderScale", "FrameCap", "Shadows",
+			"StoneShadows", "DrawDistance", "QuitToTitle", "QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
-	for expected: String in ["QuitToTitle", "FrameCap", "RenderScale", "Fullscreen", "Volume"]:
+	for expected: String in ["QuitToTitle", "DrawDistance", "StoneShadows", "Shadows",
+			"FrameCap", "RenderScale", "Fullscreen", "Volume"]:
 		await _key(KEY_UP)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
 

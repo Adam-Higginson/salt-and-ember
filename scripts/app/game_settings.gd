@@ -204,7 +204,9 @@ static func load_saved() -> void:
 	var cap: int = roundi(_number(file.get_value(_DISPLAY, "frame_cap", 0), 0.0))
 	Engine.max_fps = cap if FRAME_CAPS.has(cap) else 0
 	_shadow_level = maxi(SHADOW_LEVELS.find(str(file.get_value(_DISPLAY, "shadows", ""))), 0)
-	_stone_shadows = _flag(file.get_value(_DISPLAY, "stone_shadows", true))
+	# Only a plain "off" takes them away: anything unreadable is the default.
+	var stones: Variant = file.get_value(_DISPLAY, "stone_shadows", true)
+	_stone_shadows = _flag(stones) if stones is bool else true
 	_draw_distance = maxi(DRAW_DISTANCES.find(str(file.get_value(_DISPLAY, "draw_distance",
 			""))), 0)
 	PictureDetail.apply()
