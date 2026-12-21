@@ -1,5 +1,5 @@
 extends Camera3D
-## Two shots on the meal clock. The rig takes this lens's focus as well as its framing.
+## Opening shots on the meal clock. The rig takes this lens's focus as well as its framing.
 const INSERT: float = 5.45
 const RETURN: float = 8.05
 const SCOOP_SPEED: float = 0.50
@@ -46,11 +46,58 @@ func frame(seconds: float, bowl: Vector3, spoon: Vector3) -> void:
 		_focus.dof_blur_far_distance = position.distance_to(aim) + 0.29
 		_focus.dof_blur_far_transition = 1.6
 		_focus.dof_blur_amount = lerpf(0.035, 0.065, travel)
+	_fit_screen()
+	if close_up != _close:
+		_close = close_up
+		reset_physics_interpolation()
+
+
+func _fit_screen() -> void:
 	# Keep all three seats in frame on narrower displays.
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = screen.x / maxf(screen.y, 1.0)
 	if aspect < 1.65:
 		fov = CameraRig.upright_fov(fov, Camera3D.KEEP_WIDTH, aspect / 1.65)
-	if close_up != _close:
-		_close = close_up
-		reset_physics_interpolation()
+
+
+## Each section has its own eased move. It comes to rest if the player lingers.
+func story_frame(section: StringName, seconds: float, book: Vector3) -> void:
+	var t: float = smoothstep(0.0, 5.0, seconds)
+	var aim: Vector3
+	var subject: Vector3
+	var depth: float = 0.18
+	match section:
+		&"passage":
+			position = Vector3(0.32, 1.67, 1.32).lerp(Vector3(0.49, 1.58, 1.23), t)
+			aim = Vector3(0.47, 0.74, -0.31)
+			subject = Vector3(0.54, 1.04, -0.47)
+			fov = 36.0
+		&"photograph":
+			position = book + Vector3(0.014, 0.365, -0.132).lerp(Vector3(-0.042, 0.346, -0.12), t)
+			subject = book + Vector3(-0.085, 0.026, 0.018)
+			aim = book + Vector3(-0.035, 0.024, -0.013)
+			fov = 39.0
+			depth = 0.032
+		&"remembers":
+			position = Vector3(0.67, 1.11, 0.19).lerp(Vector3(0.58, 1.09, 0.125), t)
+			aim = Vector3(0.475, 0.977, -0.52)
+			subject = Vector3(0.45, 1.08, -0.48)
+			fov = 35.0
+			depth = 0.064
+		&"fog":
+			position = Vector3(0.46, 1.04, 1.15).lerp(Vector3(0.51, 1.01, 0.97), smoothstep(0.0, 14.0, seconds))
+			aim = Vector3(0.45, 0.958, -0.48)
+			subject = aim
+			fov = 34.0
+		_:
+			frame(RETURN, Vector3.ZERO, Vector3.ZERO)
+			return
+	basis = Basis.looking_at(aim - position)
+	var distance: float = position.distance_to(subject)
+	_focus.dof_blur_near_enabled = true
+	_focus.dof_blur_near_distance = distance - depth
+	_focus.dof_blur_far_distance = distance + depth
+	_focus.dof_blur_near_transition = depth * 4.0
+	_focus.dof_blur_far_transition = depth * 5.0
+	_focus.dof_blur_amount = 0.105
+	_fit_screen()

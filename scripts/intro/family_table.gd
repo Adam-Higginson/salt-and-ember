@@ -1,5 +1,6 @@
 extends Node3D
-## The meal continues in the family shot until the player dismisses it.
+## The meal leads into a player-paced story at the table.
+const Journal = preload("res://scripts/intro/supper_journal.gd")
 const SupperCamera = preload("res://scripts/intro/supper_camera.gd")
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
 const Helpers = preload("res://scripts/intro/nells_supper.gd")
@@ -26,6 +27,12 @@ var _grip: SpoonGrip
 var _helpers: Helpers
 var _elapsed: float = 0.0
 var _shown: bool = false
+var _talk: Conversation
+var _book: Journal
+var _section: StringName
+var _speaker: int = 1
+var _cut: float
+var _line_in_shot: int
 
 
 func serve(room: Node3D, player: Player3D) -> void:
@@ -77,6 +84,9 @@ func serve(room: Node3D, player: Player3D) -> void:
 	# Set the lens before the rig reads it, particularly on the two cuts.
 	process_priority = _player.camera_rig.process_priority - 1
 	_lens = SupperCamera.new()
+	_book = Journal.new()
+	_book.hide()
+	add_child(_book)
 	add_child(_lens)
 	_lens.frame(0.0, _bowls[0], _bowls[0])
 	_player.camera_rig.hold_shot(_lens, true)
@@ -103,7 +113,11 @@ func _seat(i: int, at: Vector3) -> void:
 	actor.reset_physics_interpolation()
 	var model: CharacterModel = actor.get_node("Model/Character") as CharacterModel
 	_models.append(model)
-	model.direct(&"Sitting_Idle", &"loop")
+	var animator: CrewAnimator = actor.get_node_or_null("Animator") as CrewAnimator
+	if animator != null:
+		animator.direct(&"Sitting_Idle", &"loop")
+	else:
+		model.direct(&"Sitting_Idle", &"loop")
 	model.settle_direct(0.5)
 	var rig: Skeleton3D = model.skeleton
 	var hand: Marker3D = Marker3D.new()
@@ -140,9 +154,34 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_elapsed = _lens.meal_time(_clock)
+	if _shown and _clock >= 10.5 and _talk == null:
+		_talk = Conversation.find(_player)
+		_talk.line_said.connect(_line)
+		_talk.ended.connect(_ended)
+		_talk.set_aside.connect(_ended)
+		_hud.show()
+		if not _talk.play(&"family_table", _player):
+			_finish()
+	if _section != &"":
+		_lens.story_frame(_section, _clock - _cut, _book.position)
+	var rest: float = smoothstep(8.92, 9.8, _elapsed)
 	for i: int in _models.size():
 		var model: CharacterModel = _models[i]
-		var phase: float = fmod(_elapsed + i * 1.58, 5.4)
+		var phase: float = fmod(minf(_elapsed + i * 1.58, 9.4), 5.4)
+		model.reach = 1.0 - rest
+		model.hand_grip = 1.0 - rest
+		if _shown and _section != &"" and model.watch != null:
+			var other: int = _speaker if i != _speaker else (1 if i == 2 else 2)
+			var look: Vector3 = _bowls[other] + Vector3(0, 0.288, 0.09)
+			if _section == &"photograph" or (_section == &"remembers" and i == 1) \
+					or (_section == &"passage" and _clock - _cut < 2.0):
+				look = _book.position
+			elif _section == &"fog" and i == 1 and _speaker == 1:
+				if _line_in_shot == 1:
+					look = Vector3(0.26, 1.27, 0.12)
+				elif _line_in_shot == 3:
+					look = Vector3(0.04, 1.03, 0.08)
+			model.watch.position = model.watch.position.lerp(look, 1.0 - exp(-5.0 * delta))
 		var lift: float = smoothstep(0.6, 1.87, phase) * (1.0 - smoothstep(2.3, 3.38, phase))
 		var height: float = _servings[i].level(_elapsed)
 		var dip: Vector3 = _bowls[i] + Vector3(0.012 * cos(phase * TAU / 5.4), height - 0.016, 0.0)
@@ -158,18 +197,40 @@ func _process(delta: float) -> void:
 			_hands[i].position.y += 0.029 * sin(PI * lift)
 		else:
 			_hands[i].position = tip + Vector3(0.105, 0.111 - lift * 0.136, -0.05)
-		if i == 0:
+		if i == 0 and _section == &"":
 			_lens.frame(_clock, _bowls[0], tip)
 		if model.left_hand == null:
 			continue
 		var palm: Vector3 = model.left_hand.to_global(model.palm_contact(true))
 		if i == 1 and is_instance_valid(_grip):
+			_grip.amount = 1.0 - rest
 			_grip.lift = lift
 			_grip.tip = to_global(tip)
 			if not _grip.contact.is_zero_approx():
 				palm = _grip.contact
 		var end: Vector3 = to_global(tip)
+		palm = palm.lerp(end + global_basis * Vector3(0.133, 0.056, -0.05), rest)
 		_servings[i].pose(end, palm, _elapsed, phase)
+
+
+func _line(speaker: Person) -> void:
+	_speaker = 2 if speaker != null and speaker.id == &"twin" else 1
+	_line_in_shot += 1
+	if _section != _talk.section():
+		_line_in_shot = 0
+		_section = _talk.section()
+		_cut = _clock
+		_book.visible = _section != &"start"
+		_lens.story_frame(_section, 0.0, _book.position)
+	var face: ShapeFace = _models[1].get_node_or_null("Face") as ShapeFace
+	if face != null:
+		var smiling: bool = _section == &"start" or (_section == &"remembers" and _line_in_shot == 0)
+		face.express(&"smile" if smiling else &"neutral", 0.55)
+
+
+func _ended(tree_id: StringName) -> void:
+	if tree_id == &"family_table":
+		_finish()
 
 
 func _input(event: InputEvent) -> void:
@@ -178,18 +239,37 @@ func _input(event: InputEvent) -> void:
 	if not _shown or not (back or event.is_action_pressed("ui_cancel")):
 		return
 	get_viewport().set_input_as_handled()
+	if _talk != null:
+		_talk.skip()
+	else:
+		_finish()
+
+
+func _finish() -> void:
+	if not _shown:
+		return
 	_shown = false
+	_player.controls_enabled = false
+	_hud.hide()
 	await _fade.fade_out(0.35)
 	set_process(false)
 	for i: int in _actors.size():
 		_actors[i].global_transform = _places[i]
 		_actors[i].reset_physics_interpolation()
 		var model: CharacterModel = _models[i]
+		if i == 1:
+			var face: ShapeFace = model.get_node_or_null("Face") as ShapeFace
+			if face != null:
+				face.express(&"")
 		if _actors[i] is Crewmate:
 			(_actors[i].get_node("Walker") as GroundWalker).set_physics_process(true)
 		if model.skeleton != null and model.skeleton.has_node("ArmReach"):
 			(model.skeleton.get_node("ArmReach") as ArmReach).elbow_pole = _poles[i]
-		model.release_pose()
+		var animator: CrewAnimator = _actors[i].get_node_or_null("Animator") as CrewAnimator
+		if animator != null:
+			animator.release_pose()
+		else:
+			model.release_pose()
 		model.reach_for = null
 		model.reach = 0.0
 		model.hand_grip = 0.0

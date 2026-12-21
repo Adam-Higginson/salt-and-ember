@@ -1,0 +1,27 @@
+~ start
+nell: Your gran would have been pleased with that. She used to stand at my elbow with a spoon, just in case I gave the fish a minute too long.
+-> passage
+
+~ passage
+twin: Nell, look. If we can mend nets for Tom all summer, we should have enough for both our fares by spring.
+nell: And where would you like to go first?
+twin: I want to see those waterfalls that come pouring over the cliffs, straight into the sea. Gran used to have a picture of them above her bed.
+-> photograph
+
+~ photograph
+twin: I found this one behind it when we took the frame down. Do you remember her going away to sea?
+-> remembers
+
+~ remembers
+nell: Oh, look at that coat. I used to put my hand in her pocket when we walked down to the boats, so she'd have to take me with her.
+nell: She did take me out once. We were barely past the point when the fog came down.
+-> fog
+
+~ fog
+nell: I remember how quiet it went. I could hear the water dripping off the oars, and then I heard your gran singing.
+nell: She told me there were lanterns out there that knew the way home. If you sang them a little of a song you knew, one would come and find you.
+twin: Did one come?
+nell: A little gold light, just ahead of us. I kept my eyes on it all the way in, thinking it was the lamp on the harbour wall.
+nell: Then we came alongside, and I could see right through the glass. There wasn't even a candle in it.
+twin: Nell, do you still remember what she sang?
+-> END
