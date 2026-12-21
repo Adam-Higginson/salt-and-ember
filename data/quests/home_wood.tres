@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://drx4sep72jf3l"]
+
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="1_gwo1k"]
+[ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1_quest"]
+[ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
+
+[sub_resource type="Resource" id="Gate"]
+script = ExtResource("2_stage")
+id = &"gate"
+done_when = "home_wood_unlocked"
+objective = "Follow Clem over the plank bridge to the gate past Tess's beans."
+journal = "Clem borrowed the Old Woodland Key. Our flag is still at the hideout."
+
+[sub_resource type="Resource" id="Inside"]
+script = ExtResource("2_stage")
+id = &"inside"
+done_when = "home_wood_entered"
+objective = "Meet Clem just inside the woodland gate."
+journal = "The gate's open. Clem's waiting just inside."
+
+[resource]
+script = ExtResource("1_quest")
+id = &"home_wood"
+title = "The borrowed key"
+journal = "We went into the wood together."
+priority = 26
+starts_when = "home_wood_trip"
+stages = Array[ExtResource("2_stage")]([SubResource("Gate"), SubResource("Inside")])

@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="1_fish"]
 [ext_resource type="Script" path="res://scripts/sea/feeding_shoal.gd" id="2_feed"]
-[ext_resource type="AudioStream" path="res://assets/audio/sea/gull_2.wav" id="5_call"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/coastal_gulls.tscn" id="3_flock"]
 
 [node name="BackLandingLife" node_paths=PackedStringArray("anchors") instance=ExtResource("1_fish")]
 script = ExtResource("2_feed")
@@ -19,11 +19,5 @@ position = Vector3(-1, 0, 153)
 [node name="Offshore" type="Marker3D" parent="."]
 position = Vector3(25, 0, 159)
 
-[node name="Gulls" type="Marker3D" parent="."]
+[node name="Gulls" parent="." instance=ExtResource("3_flock")]
 position = Vector3(15, 0, 163)
-
-[node name="Call" type="AudioStreamPlayer3D" parent="Gulls"]
-stream = ExtResource("5_call")
-unit_size = 16.0
-max_distance = 85.0
-volume_db = -10.0

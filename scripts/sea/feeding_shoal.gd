@@ -1,5 +1,5 @@
 extends SeaShoal
-## At the back landing a few fish from one shoal chase prey across the surface.
+## A few fish from one shoal chase prey across the surface.
 ## Between runs they swim with the rest of the shoal, below the troughs.
 
 const RING_SHADER: Shader = preload("res://shaders/splash_ring.gdshader")
@@ -8,6 +8,8 @@ const FLIGHT: float = 1.0
 const GAP: float = 0.29
 
 @export var spray: SeaSplashes
+## Along the shore, so the line of leaps reads broadside from the path.
+@export_range(-180.0, 180.0) var run_angle: float = 0.0
 
 var _feeding: RandomNumberGenerator = RandomNumberGenerator.new()
 var _age: float = -3.0
@@ -15,26 +17,11 @@ var _school: int = 0
 var _number: int = 0
 var _way: Vector3
 var _start: Vector3
-var _call_in: float = 7.0
-var _flock: Array[Gull] = []
-
-@onready var _birds: Marker3D = $Gulls
-@onready var _call: AudioStreamPlayer3D = $Gulls/Call
 
 
 func _ready() -> void:
 	super()
 	Seeding.apply(_feeding, self, &"feeding_shoal")
-	var middle: Vector3 = _birds.global_position
-	for index: int in 5:
-		var gull: Gull = Gull.new()
-		gull.seed_value = shoal_seed + index * 3
-		add_child(gull)
-		var centre_xz: Vector2 = Vector2(middle.x + (index - 2) * 4.0, middle.z)
-		gull.circle(centre_xz, 7.0 + index, 9.0 + index * 0.55, index * 2.4)
-		gull.look_at(gull.global_position + gull.velocity)
-		_flock.append(gull)
-	_call.reparent(_flock[0], false)
 
 
 func _process(delta: float) -> void:
@@ -43,24 +30,22 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if ocean == null or not is_visible_in_tree() or camera == null:
 		return
-	# These gulls have no perch, so they never react to the boat.
-	for gull: Gull in _flock:
-		gull.step(delta, Vector3.ZERO, WindModel.shared)
-	if camera.global_position.distance_to(_birds.global_position) > 100.0:
-		return
-	_call_in -= delta
-	if _call_in <= 0.0:
-		_call_in = _feeding.randf_range(19.0, 36.0)
-		_call.pitch_scale = _feeding.randf_range(0.93, 1.08)
-		_call.play()
 	var previous: float = _age
 	_age += delta
 	if _age < 0.0:
 		return
 	if previous < 0.0:
-		_school = _feeding.randi_range(0, shoals - 1)
+		var nearby: Array[int] = []
+		for index: int in shoals:
+			if camera.global_position.distance_to(centre(index)) < 100.0:
+				nearby.append(index)
+		if nearby.is_empty():
+			_age = -1.0
+			return
+		_school = nearby[_feeding.randi_range(0, nearby.size() - 1)]
 		_number = mini(fish_per_shoal, _feeding.randi_range(4, 7))
-		_way = Vector3.RIGHT.rotated(Vector3.UP, _feeding.randf_range(-0.45, 0.45))
+		var angle: float = deg_to_rad(run_angle) + _feeding.randf_range(-0.45, 0.45)
+		_way = Vector3.RIGHT.rotated(Vector3.UP, angle)
 		if _feeding.randf() < 0.5:
 			_way = -_way
 		_start = centre(_school) - _way * 3.0
@@ -75,7 +60,7 @@ func _process(delta: float) -> void:
 
 func _leap(ocean: Sea, fish: int, elapsed: float, delta: float) -> void:
 	var start: Vector3 = _start + _way * (fish * 0.96)
-	start.z += sin(fish * 2.4) * 0.8
+	start += _way.cross(Vector3.UP) * sin(fish * 2.4) * 0.8
 	var speed: float = 3.5 + 0.45 * cos(fish * 1.7)
 	var spot: Vector3 = start + _way * (elapsed * speed)
 	spot.y = ocean.global_position.y + ocean.height_at(Vector2(spot.x, spot.z))

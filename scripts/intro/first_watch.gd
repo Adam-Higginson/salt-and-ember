@@ -8,8 +8,8 @@ const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
-const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_sail", &"home_company", &"home_errand",
-	&"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
+const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_wood", &"home_sail", &"home_company",
+	&"home_errand", &"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 const WHERE: Dictionary[StringName, String] = {
 	&"home_help_kit": "Kit's by the jetty lamp.",
@@ -237,6 +237,9 @@ func _process(delta: float) -> void:
 		var words: String = ""
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
+			# Leave room for Clem's greeting before the existing jetty story resumes.
+			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
+				words = ""
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
 				if Game.dialogue.is_set(&"home_supper_thyme"):
 					words = "Buy a herring at Tom's counter on the promenade."

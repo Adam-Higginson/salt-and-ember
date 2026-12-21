@@ -23,6 +23,8 @@ prefix cove The first island, the cove.
 # ---- Home island: the last evening's errand ---------------------------------
 flag home_crossing_reply How the player answered their twin over supper (1 keen, 2 together, 3 stay).
 flag home_beacon_lit The offshore beacon is burning. Set at the start of the chapter: it has always burned.
+flag home_wood_trip Clem lent you the woodland key to fetch your handmade flag.
+flag home_wood_entered Both twins reached the inside of the woodland gate.
 fact home_wood_unlocked The Old Woodland Key has been used at the gate.
 flag home_notice Nell has read the recruitment letter.
 flag home_hands Active preparation (1 Kit, 2 Fern, 3 May, 4 Tess, 5 Mara).

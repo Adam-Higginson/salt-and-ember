@@ -74,6 +74,11 @@ func _physics_process(delta: float) -> void:
 		_leaf.rotation.y = 0.035 * sin(strength * TAU * 2.0) * strength
 
 
+## Only let companions through once the moving gate has cleared the path.
+func is_clear() -> bool:
+	return Game.pockets.wood_unlocked() and not _opening
+
+
 func _span(body: StaticBody3D, a: Vector3, b: Vector3, guard: bool) -> void:
 	var line: Vector3 = b - a
 	line.y = 0.0
@@ -102,6 +107,8 @@ func _prompt(who: Player3D) -> String:
 		return ""
 	if who.toolbar.has_item(Pockets.WOODLAND_KEY):
 		return "Locked · Equip the Old Woodland Key"
+	if Game.dialogue.is_set(&"home_wood_trip") and who.toolbar.is_full():
+		return "Free a toolbar slot for the Old Woodland Key"
 	return "Locked · Needs the Old Woodland Key"
 
 
@@ -121,6 +128,7 @@ func _try_key(who: Player3D) -> void:
 	_latch.stop()
 	_creak.play_now()
 	_opening = true
+	Game.quests.recheck()
 	_elapsed = 0.0
 
 

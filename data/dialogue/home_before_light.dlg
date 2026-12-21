@@ -1,4 +1,6 @@
 ~ start
+? home_wood_trip and not home_wood_entered
+-> woodland
 ? home_family_supper
 -> family
 ? find_hideout_spyglass and not home_notice
@@ -84,4 +86,11 @@ narrator: Kit is calling from the nets.
 
 ~ family
 narrator: The boat can wait until morning. You're spending the evening with Nell and Clem.
+-> END
+
+~ woodland
+? home_wood_unlocked
+narrator: Meet Clem just inside the woodland gate.
+? else
+narrator: Follow Clem past Tess's beans. Use the Old Woodland Key at the gate.
 -> END

@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_shoal.tscn" id="1_fish"]
+[ext_resource type="Script" path="res://scripts/sea/feeding_shoal.gd" id="2_feed"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/coastal_gulls.tscn" id="3_flock"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/far_ship.tscn" id="4_ship"]
+
+[node name="Flanks" node_paths=PackedStringArray("anchors") instance=ExtResource("1_fish")]
+script = ExtResource("2_feed")
+anchors = [NodePath("StairShoal"), NodePath("HiveShoal")]
+shoals = 2
+fish_per_shoal = 9
+fish_length = 0.8
+roam = 3.5
+shoal_seed = 716
+run_angle = -90.0
+
+[node name="StairShoal" type="Marker3D" parent="."]
+position = Vector3(92, 0, 49)
+
+[node name="HiveShoal" type="Marker3D" parent="."]
+position = Vector3(99, 0, 104)
+
+[node name="EastGulls" parent="." instance=ExtResource("3_flock")]
+position = Vector3(74, 0, 72)
+rotation = Vector3(0, 1.5707963, 0)
+birds = 4
+height = 15.0
+seed_value = 716
+call_range = 72.0
+first_call = 4.0
+
+[node name="StackGulls" parent="." instance=ExtResource("3_flock")]
+position = Vector3(-34, 0, -4)
+birds = 3
+height = 14.0
+seed_value = 812
+call_range = 59.0
+first_call = 6.0
+
+[node name="WestSail" parent="." instance=ExtResource("4_ship")]
+position = Vector3(-385, 0.2, -179)
+heading_degrees = 180.0
+speed = 1.15
+hull_length = 24.0
+masts = 2
+through_fog = true
+rock_seconds = 8.2
