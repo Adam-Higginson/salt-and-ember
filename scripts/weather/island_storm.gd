@@ -95,6 +95,10 @@ const CATCHER_STEP: float = 4.0
 ## How far it reaches once the fog has closed over the camera: nearer, so its
 ## grid is fine enough to show the billows and the halos round the lights.
 @export var closed_fog_reach: float = 48.0
+## How far off the murk's far side stands once the fog is all the way in: a
+## shell of the fog's own colour round the camera, just past the volumetric
+## fog, so sky, sea and anything out there end the same.
+@export var closed_shell_reach: float = 60.0
 ## How strongly the lantern spirit's light glows in the fog once it has closed
 ## in, so you carry a small bubble of warm light through the murk.
 @export var spirit_fog_glow: float = 3.0
@@ -139,6 +143,9 @@ var _camera_distance: float = 0.0
 var _spirit_lights: Array[OmniLight3D] = []
 var _spirit_glows: PackedFloat32Array = PackedFloat32Array()
 var _spirits_found: bool = false
+# The fog-coloured shell round the camera that ends the view when closed in.
+var _shell: MeshInstance3D = null
+var _shell_paint: StandardMaterial3D = null
 # The wind and the rain's slant before the storm blew them up (NAN until then).
 var _wind_was: float = NAN
 var _slant_was: float = NAN
@@ -177,6 +184,8 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_follow_with_catcher()
+	if _shell != null and _shell.visible:
+		_shell.global_position = _camera_at()
 	_keep_the_rain_outdoors()
 	# The fog everywhere thickens as the front reaches the camera.
 	if fog > 0.0:
@@ -443,6 +452,40 @@ func _apply_fog() -> void:
 	if fog > 0.0 or _fog_shown:
 		_environment.fog_light_color = _fog_light().lerp(closed_fog_light, closing)
 	_fog_shown = fog > 0.0
+	_close_the_shell(shut)
+
+
+# The murk's far side shown by [param amount]: 0 gone, 1 nothing beyond it.
+func _close_the_shell(amount: float) -> void:
+	if amount <= 0.0:
+		if _shell != null:
+			_shell.visible = false
+		return
+	if _shell == null:
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radius = closed_shell_reach
+		ball.height = closed_shell_reach * 2.0
+		_shell_paint = StandardMaterial3D.new()
+		_shell_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shell_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shell_paint.cull_mode = BaseMaterial3D.CULL_FRONT
+		# Just after the painted finish, which redraws the screen from a copy
+		# taken before anything see-through, and before every other
+		# see-through thing, as its centre is the camera's.
+		_shell_paint.render_priority = PaintedPicture.FILTER_PRIORITY + 1
+		ball.material = _shell_paint
+		_shell = MeshInstance3D.new()
+		_shell.name = "FogShell"
+		_shell.mesh = ball
+		_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shell.extra_cull_margin = closed_shell_reach
+		add_child(_shell)
+	_shell.visible = true
+	_shell.global_position = _camera_at()
+	# The fog's own colour: however much fog covers it, it stays that colour.
+	var colour: Color = _environment.fog_light_color if _environment != null else fog_tint()
+	colour.a = amount
+	_shell_paint.albedo_color = colour
 
 
 # Level, from the fog's origin towards the island.
@@ -579,6 +622,8 @@ func _put_back() -> void:
 		_environment.fog_aerial_perspective = _home["fog_aerial_perspective"]
 	_fade_far(0.0)
 	_glow_the_spirits(0.0)
+	if _shell != null:
+		_shell.visible = false
 	if not is_nan(_wind_was):
 		_blow(0.0)
 	if evening != null and is_instance_valid(evening):
