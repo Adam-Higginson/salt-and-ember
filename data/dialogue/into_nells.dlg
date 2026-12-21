@@ -6,8 +6,6 @@
 @place player kitchen_player
 ? home_asked
 -> empty
-? quest.home_sail.started
--> empty
 @show nell
 @place nell kitchen_nell
 @show twin

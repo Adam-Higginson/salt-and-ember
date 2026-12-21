@@ -86,7 +86,8 @@ func _started(tree_id: StringName) -> void:
 			_at_board = false
 			_work_time = 0.0
 		_twin.talk = &"twin"
-		_nell.talk = &"nell"
+		# Outside her kitchen Nell is out of sight, with nothing to say (#761).
+		_nell.talk = &""
 		_steam.emitting = false
 		_cooking(false)
 	elif tree_id == &"nells_journal" or tree_id == &"clem_kitchen":
@@ -101,7 +102,7 @@ func _started(tree_id: StringName) -> void:
 
 func _ended(tree_id: StringName) -> void:
 	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
-			and not Game.dialogue.is_set(&"home_asked") and not Game.quests.is_started(&"home_sail"):
+			and not Game.dialogue.is_set(&"home_asked"):
 		_inside = true
 		_muted_nell = _nell.head.muted
 		_muted_clem = _twin.head.muted

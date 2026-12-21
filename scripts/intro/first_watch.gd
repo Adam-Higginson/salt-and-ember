@@ -5,28 +5,13 @@ extends Node
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
-const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
-const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_wood", &"home_sail", &"home_company",
-	&"home_errand", &"home_chain_round", &"home_landing", &"home_watch", &"home_nets",
+const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_wood",
+	&"home_errand", &"home_chain_round", &"home_landing", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
-const WHERE: Dictionary[StringName, String] = {
-	&"home_help_kit": "Kit's by the jetty lamp.",
-	&"home_help_tess": "Tess is by the shop's striped awning.",
-	&"home_help_fern": "Fern's by the scarecrow.",
-	&"home_help_may": "May's outside Ada's cottage.",
-	&"home_help_mara": "Mara's at the ridge cottage.",
-}
 ## Those near the bench, kept quiet after the film until you walk away from it.
 const BENCH_QUIET: Array[StringName] = [&"Kit", &"Otis", &"Fisherman", &"Tess", &"Dot"]
-const FIRST_VISIT: Dictionary[StringName, String] = {
-	&"home_help_kit": "We left a gap for Tom's coat. The wind lifted both sleeves.",
-	&"home_help_tess": "Tess signed for the bread. I could still see her name in the flour.",
-	&"home_help_fern": "I helped Fern with the garland. My hands still smell of thyme.",
-	&"home_help_may": "May and I carried the table out. Now Ada can see the ships.",
-	&"home_help_mara": "We latched the shutter. I felt a fourth knock through the wood.",
-}
 
 var _guides: Array[Guide] = []
 var _hushed: Dictionary[Crewmate, bool] = {}
@@ -239,14 +224,6 @@ func _process(delta: float) -> void:
 		var words: String = ""
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
-			# The woodland detour takes priority over reporting the flag.
-			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
-				if not Game.dialogue.is_set(&"home_briar_cleared"):
-					words = "Follow Clem towards the shrine."
-				elif not Game.dialogue.is_set(&"find_twins_flag"):
-					words = "Take the side path to the hideout and fetch your flag."
-				else:
-					words = "Take your flag back to Nell at the jetty."
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
 				if Game.dialogue.is_set(&"home_supper_thyme"):
 					words = "Buy a herring at Tom's counter on the promenade."
@@ -257,10 +234,6 @@ func _process(delta: float) -> void:
 					words = "Scrub the muddy boards by the front door."
 				elif Game.dialogue.is_set(&"home_clean_door"):
 					words = "Wash the kitchen window."
-			if quest.id == &"home_company":
-				var job: int = Game.dialogue.value(&"home_hands")
-				if job > 0 and job < Favours.HINTS.size():
-					words = Favours.HINTS[job]
 		if words != _objective:
 			_objective = words
 			(_note.get_node(^"Lines/Next") as Label).text = words
@@ -298,7 +271,7 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 	pages.title = "Journal"
 	var lead: Quest = next_quest(book)
 	Notes.restore(state, book)
-	if state.is_set(&"home_journal") or book.is_active(&"home_sail"):
+	if state.is_set(&"home_journal"):
 		Notes.append_to(pages, state, book)
 		return pages
 	var quests: Array[Quest] = book.all().duplicate()
@@ -308,23 +281,19 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 	for quest: Quest in quests:
 		if not String(quest.id).begins_with("home_") or not book.is_started(quest.id):
 			continue
-		if quest.id == &"home_voyage" or quest.id == &"home_sail":
+		if quest.id == &"home_voyage":
 			continue
 		# The supper quest starts in the film to initialise the island.
 		# Don't reveal it before Nell sends us home or the twin asks.
 		if quest.id == &"home_errand" and not book.is_stage_done(quest.id, &"asked") \
-				and (book.is_started(&"home_family") or book.is_active(&"home_voyage") or book.is_active(&"home_sail") \
-						or book.is_active(&"home_company")):
+				and (book.is_started(&"home_family") or book.is_active(&"home_voyage")):
 			continue
 		var stage: QuestStage = book.current_stage(quest.id)
 		if quest.id == &"home_errand" and stage != null and stage.id == &"sundown" \
 				and book.is_active(&"home_chain_round"):
 			continue
-		if quest.id == &"home_company" and stage != null:
-			_write_visits(pages, quest, stage, state)
-		else:
-			var entry: String = quest.journal if stage == null else stage.journal
-			_write(pages, quest.title, entry)
+		var entry: String = quest.journal if stage == null else stage.journal
+		_write(pages, quest.title, entry)
 	Notes.append_to(pages, state, book)
 	return pages
 
@@ -335,26 +304,6 @@ static func _write(pages: Book, heading: String, words: String) -> void:
 	var page: BookPage = BookPage.make(heading, words.split("\n"))
 	page.handwritten = true
 	pages.pages.append(page)
-
-
-static func _write_visits(pages: Book, quest: Quest, stage: QuestStage,
-		state: DialogueState) -> void:
-	var places: PackedStringArray = []
-	var entry: String = stage.journal
-	for flag: StringName in WHERE:
-		if not state.is_set(flag):
-			places.append(WHERE[flag])
-		elif stage.id == &"second":
-			entry = FIRST_VISIT[flag] + "\n" + entry
-	var job: int = state.value(&"home_hands")
-	if job > 0 and job < Favours.NOTES.size():
-		entry = Favours.NOTES[job] + "\n" + stage.journal
-	if places.is_empty():
-		entry = "That's everyone. I'll tell Nell at the jetty we're ready for supper."
-	_write(pages, quest.title, entry)
-	if state.is_set(&"home_notice") and not places.is_empty():
-		var heading: String = "Who else?" if stage.id == &"report" else "Where is everyone?"
-		_write(pages, heading, " ".join(places))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -383,7 +332,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # Earlier saves that already reached the ridge or supper keep their journal.
 func _has_journal() -> bool:
 	return Game.quests.is_started(&"home_errand") and (Game.dialogue.is_set(&"home_journal") \
-			or Game.quests.is_started(&"home_sail") or Game.dialogue.is_set(&"home_asked") \
+			or Game.dialogue.is_set(&"home_asked") \
 			or not Game.dialogue.is_set(&"home_first_watch"))
 
 

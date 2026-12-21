@@ -35,10 +35,12 @@ height = 1.13
 [node name="Neighbours" type="Node3D"]
 
 [node name="Nell" parent="." instance=ExtResource("1_islander")]
+process_mode = 4
+editor_description = "Nell is out of sight on the island (#761): she is only seen calling the twins in during the opening film (@show nell) and in her kitchen (into_nells shows her, out_of_nells hides her again)."
+visible = false
 position = Vector3(45.6, 1.6, 18.1)
 rotation = Vector3(0, 1, 0)
 person = ExtResource("2_nell")
-talk = &"nell"
 
 [node name="Head" parent="Nell" index="3"]
 who = &"nell"
