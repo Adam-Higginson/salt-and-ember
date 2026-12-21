@@ -106,6 +106,12 @@ const MEASURE: String = "salt_ember:measure"
 ## asks; answered with [code]{night, rain, fog,
 ## easing}[/code] or [code]{error}[/code].
 const STORM: String = "salt_ember:storm"
+## Both ways: a camera of the director's own (#747), to look at anything
+## close: [code]{from, at, fov}[/code] places it in the world,
+## [code]{player: distance, height, side}[/code] frames the player's face from
+## in front, [code]{off: true}[/code] gives the view back; answered with
+## [code]{from, at, fov}[/code] or [code]{error}[/code].
+const LOOK: String = "salt_ember:look"
 ## Whether someone standing somewhere could be seen from somewhere else (see
 ## [Sightline]): [code]{from or shot, at or around, span, step, tall}[/code];
 ## answered with [code]{from, spots}[/code], each spot
