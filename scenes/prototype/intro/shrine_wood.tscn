@@ -35,6 +35,12 @@ _data = {
 }
 point_count = 17
 
+[sub_resource type="BoxShape3D" id="RootHollowShape"]
+size = Vector3(0.7, 0.84, 0.8)
+
+[sub_resource type="BoxShape3D" id="WindfallShape"]
+size = Vector3(0.46, 0.71, 2.14)
+
 [node name="ShrineWood" type="Node3D" unique_id=1226777047]
 editor_description = "The old wood on the south-west terrace, around the shrine (Scene 3). Baked from the director's layout: the trees are one TreePlanter, the rocks and the shrine stone are island pieces, and the air is WarmHaze boxes, Fireflies swarms and a few warm lights (docs/atmosphere.md)."
 
@@ -1445,3 +1451,30 @@ pale = 0.0
 [node name="WoodlandLife" parent="." instance=ExtResource("664_life")]
 
 [editable path="Sound"]
+
+[node name="Solid" type="StaticBody3D" parent="Undergrowth/Stream/RootHollow1"]
+editor_description = "The roots you bump into (#723), on the island's solid layer: the player stops, the camera doesn't."
+collision_layer = 8
+collision_mask = 0
+
+[node name="Roots" type="CollisionShape3D" parent="Undergrowth/Stream/RootHollow1/Solid"]
+position = Vector3(0.02, 0.42, 0.01)
+shape = SubResource("RootHollowShape")
+
+[node name="Solid" type="StaticBody3D" parent="Undergrowth/Clearing/RootHollow1"]
+editor_description = "The roots you bump into (#723), on the island's solid layer: the player stops, the camera doesn't."
+collision_layer = 8
+collision_mask = 0
+
+[node name="Roots" type="CollisionShape3D" parent="Undergrowth/Clearing/RootHollow1/Solid"]
+position = Vector3(0.02, 0.42, 0.01)
+shape = SubResource("RootHollowShape")
+
+[node name="WindfallSolid" type="StaticBody3D" parent="Woodland"]
+editor_description = "The fallen log you climb over rather than through (#723), on the island's solid layer: the player stops, the camera doesn't. Windfall is stretched, which a body can't be, so this sits beside it, turned the same way, with the stretch in the box. Move it with the log."
+transform = Transform3D(0.9272, 0, 0.3746, 0, 1, 0, -0.3746, 0, 0.9272, -30.952, 23.167, 95.925)
+collision_layer = 8
+collision_mask = 0
+
+[node name="Log" type="CollisionShape3D" parent="Woodland/WindfallSolid"]
+shape = SubResource("WindfallShape")

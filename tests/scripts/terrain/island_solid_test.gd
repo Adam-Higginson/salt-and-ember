@@ -1,6 +1,6 @@
 extends GameTestSuite
-## What stands solid on the home island (#495): trees and rocks stop you,
-## pebbles and (for now) cliff pieces don't, and nothing you have to walk or
+## What stands solid on the home island (#495, #723): trees, rocks and cliff
+## pieces stop you, pebbles don't, and nothing you have to walk or
 ## reach is closed off by it. Walked in the real scene with the real player.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
@@ -69,13 +69,59 @@ func _new_piece(model: String, stretch: Vector3) -> IslandPiece:
 	return piece
 
 
-func test_trees_and_rocks_are_solid_and_pebbles_and_cliffs_are_not() -> void:
+func test_trees_rocks_and_cliffs_are_solid_and_pebbles_are_not() -> void:
 	var files: PackedStringArray = ResourceLoader.list_directory(NATURE)
 	assert_int(files.size()).is_equal(18)
 	for file: String in files:
-		var solid: bool = not (file.begins_with("pebble") or file.begins_with("cliff"))
+		var solid: bool = not file.begins_with("pebble")
 		var piece: IslandPiece = _new_piece(file.get_basename(), Vector3.ONE)
 		assert_bool(_body_of(piece) != null).override_failure_message(file).is_equal(solid)
+
+
+# A body wider than the model would be an invisible wall beside it.
+func test_every_solid_body_stays_within_its_model() -> void:
+	for file: String in ResourceLoader.list_directory(NATURE):
+		var piece: IslandPiece = _new_piece(file.get_basename(), Vector3.ONE)
+		var box: AABB = piece.model_box.grow(0.001)
+		for point: Vector3 in piece.solid_shape:
+			assert_bool(box.has_point(point)).override_failure_message(
+					"%s: %s" % [file, point]).is_true()
+		if piece.solid_half == Vector2.ZERO:
+			continue
+		var low: Vector2 = piece.solid_middle - piece.solid_half
+		var high: Vector2 = piece.solid_middle + piece.solid_half
+		var inside: bool = low.x >= box.position.x and low.y >= box.position.z \
+				and high.x <= box.end.x and high.y <= box.end.z
+		assert_bool(inside).override_failure_message(file).is_true()
+
+
+# A cliff piece is solid in its own shape, stretched as the piece is.
+func test_a_piece_with_a_shape_is_solid_in_that_shape() -> void:
+	var stretch: Vector3 = Vector3(4.0, 12.0, 5.0)
+	var piece: IslandPiece = _new_piece("cliff_a", stretch)
+	assert_int(piece.solid_shape.size()).is_greater(3)
+	var body: StaticBody3D = _body_of(piece)
+	var points: PackedVector3Array = ((body.get_child(0) as CollisionShape3D).shape \
+			as ConvexPolygonShape3D).points
+	assert_int(points.size()).is_equal(piece.solid_shape.size())
+	for i: int in points.size():
+		assert_vector(points[i]).is_equal_approx(piece.solid_shape[i] * stretch,
+				Vector3.ONE * 0.001)
+
+
+# Lamp posts and pot clusters stand beside paths and doors all over the
+# island: you bump into them, and the camera doesn't (#723).
+func test_lamp_posts_and_pots_stop_you_but_not_the_camera() -> void:
+	for path: String in ["res://scenes/props/home/lamp_post.tscn",
+			"res://scenes/props/home/hydrangea_pots.tscn"]:
+		var prop: Node = (load(path) as PackedScene).instantiate()
+		auto_free(prop)
+		var bodies: Array[Node] = prop.find_children("*", "StaticBody3D", true, false)
+		assert_int(bodies.size()).override_failure_message(path).is_equal(1)
+		var body: StaticBody3D = bodies[0] as StaticBody3D
+		assert_int(body.collision_layer).override_failure_message(path) \
+				.is_equal(IslandPiece.SOLID_LAYER)
+		assert_int(body.get_child_count()).override_failure_message(path).is_greater(0)
 
 
 func test_a_stretched_piece_is_stretched_in_its_shape_not_its_body() -> void:
@@ -208,7 +254,8 @@ func test_nothing_you_walk_to_or_use_is_inside_something_solid() -> void:
 	var space: PhysicsDirectSpaceState3D = _world.get_world_3d().direct_space_state
 	var spots: Array[Node3D] = []
 	for node: Node in _world.find_children("*", "Node3D", true, false):
-		if node is Marker3D or node is Interactable3D:
+		# A KeepClear marks a rock the rowboat steers round, not a place you go.
+		if (node is Marker3D and not node is KeepClear) or node is Interactable3D:
 			spots.append(node as Node3D)
 	assert_int(spots.size()).is_greater(20)
 	var buried: PackedStringArray = []

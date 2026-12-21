@@ -16,6 +16,9 @@
 subdivide_width = 18
 subdivide_height = 12
 
+[sub_resource type="BoxShape3D" id="ReturnShape"]
+size = Vector3(1.85, 2.48, 0.15)
+
 [node name="Workroom" type="Node3D"]
 
 [node name="SideDoor" parent="." instance=ExtResource("door")]
@@ -302,3 +305,11 @@ position = Vector3(-1.21, 1.71, -1.16)
 light_color = Color(1, 0.86, 0.64, 1)
 light_energy = 0.62
 omni_range = 1.2
+
+[node name="ReturnSolid" type="StaticBody3D" parent="."]
+editor_description = "The plaster return, solid (#723). Move it with Return."
+position = Vector3(1.31, 1.18, -1.07)
+rotation = Vector3(0, -0.888, 0)
+
+[node name="Wall" type="CollisionShape3D" parent="ReturnSolid"]
+shape = SubResource("ReturnShape")
