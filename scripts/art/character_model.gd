@@ -387,6 +387,13 @@ var _has_fingers: bool = false
 ## A whole character's body meshes with its loose hair marked, by the mesh
 ## as loaded (see [method _with_hair_marked]).
 var _hair_marked: Dictionary[ArrayMesh, ArrayMesh] = {}
+## The same, with its hair handed to the hair chains' bones (see
+## [method _rig_hair]), by the mesh it was made from.
+var _hair_rigged: Dictionary[ArrayMesh, ArrayMesh] = {}
+# The hair chains' bones on the skeleton being wired, chain by chain, and
+# the body skin's head bind they were placed by (see [method _rig_hair]).
+var _hair_bones: Array[PackedInt32Array] = []
+var _hair_head_bind: Transform3D = Transform3D.IDENTITY
 ## How each of a whole character's hand nodes is turned from its hand bone.
 var _hand_fixes: Dictionary[Node3D, Basis] = {}
 var _hand_bones: Dictionary[Node3D, int] = {}
@@ -1590,6 +1597,9 @@ func _hook_whole() -> void:
 					_whole_parts.whole_loose_hair)
 			if _whole_parts.twin_detail:
 				_apply_twin_detail(mesh_node)
+		if is_body:
+			_rig_hair(mesh_node)
+	_add_hair_springs(dresser.outfit != null and dresser.outfit.tucks_hair)
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
 			_whole_parts.whole_closed_eyes if _whole_head >= 0 else null)
@@ -1688,6 +1698,45 @@ func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
 	personal.set_shader_parameter(&"fern_opening", 0.0)
 	node.set_surface_override_material(0, personal)
 	return personal
+
+
+# Gives [param node]'s hair the bones of the character's hair chains (#710,
+# [HairRig]): the bones on the skeleton, binds on a copy of its skin and the
+# hair points handed over to them. Only a mesh with no face shapes: the
+# moving face is never hair.
+func _rig_hair(node: MeshInstance3D) -> void:
+	var chains: Array[HairChain] = _whole_parts.hair_chains
+	var body: ArrayMesh = node.mesh as ArrayMesh
+	if chains.is_empty() or node.skin == null or body == null or body.get_blend_shape_count() > 0:
+		return
+	var head_bind: int = HairRig.find_bind(node.skin, _bone("Head"))
+	var head: int = skeleton.find_bone(_bone("Head"))
+	if head_bind < 0 or head < 0:
+		return
+	var bind: Transform3D = node.skin.get_bind_pose(head_bind)
+	var first: int = node.skin.get_bind_count()
+	_hair_bones = HairRig.add_bones(skeleton, head, bind, chains)
+	_hair_head_bind = bind
+	node.skin = HairRig.extend_skin(node.skin, bind, chains)
+	if not _hair_rigged.has(body):
+		_hair_rigged[body] = HairRig.reweight(body, first, chains, head_bind,
+				_whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius)
+	node.mesh = _hair_rigged[body]
+
+
+# Swings the hair chains [method _rig_hair] made, after every other bone
+# modifier, so the hair follows the turned head. Loose locks are still when
+# [param tucked] (an outfit that tucks hair in).
+func _add_hair_springs(tucked: bool) -> void:
+	if _hair_bones.is_empty() or skeleton == null:
+		return
+	var springs: HairSprings = HairSprings.new()
+	springs.name = "HairSprings"
+	skeleton.add_child(springs)
+	var head: int = skeleton.find_bone(_bone("Head"))
+	springs.configure(_whole_parts.hair_chains, _hair_bones, head,
+			_hair_head_bind * _whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius, tucked)
+	_hair_bones = []
 
 
 func _apply_twin_detail(node: MeshInstance3D) -> void:

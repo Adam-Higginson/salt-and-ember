@@ -88,6 +88,14 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## what's in it, or it would poke through the coat as it moves. An empty
 ## box for none.
 @export var whole_loose_hair: AABB = AABB()
+## The locks of hair that swing on their own (#710, see [HairRig]): a fringe,
+## a side lock, a braid. None leaves the hair moving with the head.
+@export var hair_chains: Array[HairChain] = []
+## The middle of the ball the swinging hair can't pass into (the skull), in
+## the same model coordinates as [member hair_chains].
+@export var hair_skull_centre: Vector3 = Vector3.ZERO
+## That ball's radius, in metres. Zero for none.
+@export_range(0.0, 0.3, 0.001, "suffix:m") var hair_skull_radius: float = 0.0
 ## Only for the approved twins. Their rest poses define the hair, cheeks and scarf.
 @export var twin_detail: bool = false
 ## Leave transparent to keep the scarf's original dye.

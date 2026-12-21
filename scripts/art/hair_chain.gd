@@ -1,0 +1,39 @@
+class_name HairChain
+extends Resource
+## One lock of a whole character's hair that swings on its own (#710): a
+## fringe, a side lock, a braid. [HairRig] gives it a short chain of bones
+## from [member from] to [member to], hands the hair points near that line
+## over to them, and a spring moves them as the character runs, turns and
+## stands in the wind.
+##
+## Points are in the body model's own rest coordinates, in metres, as the
+## model was made (+Z is the face's front, +Y up, +X the character's left),
+## the same coordinates [member CharacterParts.whole_loose_hair] uses.
+
+## Where the lock grows from: it doesn't move here.
+@export var from: Vector3 = Vector3.ZERO
+## Where the lock ends: it swings most here.
+@export var to: Vector3 = Vector3.ZERO
+## How many bones the lock bends at. More bends more smoothly.
+@export_range(1, 8) var joints: int = 3
+## How far either side of the line from [member from] to [member to] the
+## hair points belong to the lock, in metres. Points further out stay as the
+## model has them.
+@export_range(0.005, 0.3, 0.001, "suffix:m") var reach: float = 0.04
+## How much of the lock, from its root, stays fixed to the head before it
+## starts to swing, as a share of its length. Keeps the scalp still.
+@export_range(0.0, 1.0) var grip: float = 0.25
+## How hard the lock springs back to its shape. Higher is a stiffer lock.
+@export_range(0.0, 4.0) var stiffness: float = 1.0
+## How quickly a swing dies away. Higher settles sooner.
+@export_range(0.0, 1.0) var drag: float = 0.4
+## How much the lock droops when it swings, in metres a second.
+@export_range(0.0, 2.0) var gravity: float = 0.0
+## Whether an outfit that tucks hair in ([member CharacterOutfit.tucks_hair])
+## hides this lock, so it needn't swing then.
+@export var loose: bool = false
+
+
+## Where joint [param index] of [param count] sits on the line, 0 at the root.
+func joint_point(index: int, count: int) -> Vector3:
+	return from.lerp(to, float(index) / float(maxi(count - 1, 1)))
