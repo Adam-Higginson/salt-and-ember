@@ -16,6 +16,9 @@ extends Node3D
 const GROUP: StringName = &"island_storm"
 ## The dials, by name.
 const DIALS: Array[StringName] = [&"night", &"rain", &"fog"]
+## How far the camera moves before the rain catcher catches up, in metres. It
+## maps what's under it again each time it moves, so not every frame.
+const CATCHER_STEP: float = 4.0
 
 ## How far past dusk: 0 dusk as built, 1 full dark.
 @export_range(0.0, 1.0) var night: float = 0.0:
@@ -38,6 +41,8 @@ const DIALS: Array[StringName] = [&"night", &"rain", &"fog"]
 @export var evening: EveningLight
 ## The rain, its sound and how wet everything is.
 @export var weather: Weather
+## Where the rain lands: kept round the camera while it rains.
+@export var catcher: GPUParticlesCollisionHeightField3D
 ## The fog bank that rolls in from the sea.
 @export var bank: FogVolume
 ## Home waters, whose own fog (thicker out at sea) the storm's can only add
@@ -118,6 +123,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
+	_follow_with_catcher()
 	# Lamps or a cue can hand the evening back short of dusk: the night needs it.
 	if night > 0.0 and evening != null and not evening.is_dusk() and not evening.is_easing():
 		evening.snap_to(evening.dusk_step())
@@ -180,6 +186,20 @@ func is_easing() -> bool:
 		if _tweens[each] != null and _tweens[each].is_valid() and _tweens[each].is_running():
 			return true
 	return false
+
+
+# Keeps the rain catcher round whichever camera is drawing, height and all:
+# the rain falls round the camera, so the catcher must be there too, or a
+# room built up in the sky would have nothing over it.
+func _follow_with_catcher() -> void:
+	if catcher == null or rain <= 0.0:
+		return
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var at: Vector3 = camera.global_position.snappedf(CATCHER_STEP)
+	if not catcher.global_position.is_equal_approx(at):
+		catcher.global_position = at
 
 
 func _apply_night() -> void:

@@ -24,11 +24,12 @@ height_falloff = 0.08
 edge_fade = 0.6
 density_texture = SubResource("NoiseTexture_bank")
 
-[node name="IslandStorm" type="Node3D" node_paths=PackedStringArray("weather", "bank")]
+[node name="IslandStorm" type="Node3D" node_paths=PackedStringArray("weather", "bank", "catcher")]
 editor_description = "The home island's night and storm (#747): three dials, Night (dusk to full dark), Rain (dry to pouring) and Fog (clear to closed in), all 0 as built, so the last evening stops at dusk. A cutscene eases them with @night, @rain and @fog, or all at once with @beacon out. The fog bank (FogBank) slides in from Bank From to Bank To as Fog rises. RainCatcher follows the camera so the rain lands on roofs and the ground."
 script = ExtResource("1_storm")
 weather = NodePath("Weather")
 bank = NodePath("FogBank")
+catcher = NodePath("RainCatcher")
 
 [node name="Weather" parent="." instance=ExtResource("2_weather")]
 intensity = 0.0
@@ -37,10 +38,10 @@ intensity = 0.0
 waves_path = ""
 
 [node name="RainCatcher" type="GPUParticlesCollisionHeightField3D" parent="."]
-editor_description = "Where the rain lands (#747): it follows the camera and maps whatever is highest under it, so a drop stops on a roof, a tree or the ground, never inside a cottage."
-size = Vector3(40, 80, 40)
+editor_description = "Where the rain lands (#747): IslandStorm keeps it round the camera, height included (the cottage rooms are built 300 m up), and it maps whatever is highest under it, so a drop stops on a roof, a tree or the ground, never inside a cottage."
+top_level = true
+size = Vector3(40, 40, 40)
 resolution = 2
-follow_camera_enabled = true
 
 [node name="FogBank" type="FogVolume" parent="."]
 visible = false
