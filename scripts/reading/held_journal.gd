@@ -7,6 +7,15 @@ const Leaf = preload("res://scripts/reading/journal_leaf.gd")
 const Grip = preload("res://scripts/reading/journal_grip.gd")
 const PAPER: Shader = preload("res://shaders/journal_paper.gdshader")
 const LEATHER: Material = preload("res://assets/placeholder/materials/leather.tres")
+## How far the reader's eye sits from the spread, held at arm's length.
+const EYE_Z: float = 6.5
+## How much nearer leaning in brings the writing (#720).
+const CLOSER: float = 1.6
+## Where a page's middle is across the spread, and how far above or below it
+## the close view looks at the top and the foot of the page.
+const PAGE_X: float = 0.8
+const ROW_Y: float = 0.29
+const LEAN_SECONDS: float = 0.32
 
 var _stage: SubViewport
 var _book: Node3D
@@ -20,6 +29,13 @@ var _turning: Tween
 var _index: int = -1
 var _hands: Array[Node3D] = []
 var _lift: Tween
+var _camera: Camera3D
+var _lean: Tween
+var _closer: bool = false
+## Which page the close view is on (-1 left, 1 right) and whether it looks at
+## the top of it (1) or the foot (-1).
+var _page: int = -1
+var _row: int = 1
 
 
 func _ready() -> void:
@@ -38,7 +54,8 @@ func _ready() -> void:
 	add_child(_stage)
 	texture = _stage.get_texture()
 	var camera: Camera3D = Camera3D.new()
-	camera.position.z = 6.5
+	_camera = camera
+	camera.position.z = EYE_Z
 	camera.fov = 22.6
 	var environment: Environment = Environment.new()
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -93,8 +110,45 @@ func present(player: Player3D) -> void:
 	_rig.hold_shot(_shot, false, true)
 
 
+## Whether the reader has leant in close to the writing.
+func is_closer() -> bool:
+	return _closer
+
+
+## Which page the close view is on: -1 the left, 1 the right.
+func close_page() -> int:
+	return _page
+
+
+## Whether the close view is at the top of its page (1) or the foot (-1).
+func close_row() -> int:
+	return _row
+
+
+## Leans in to read [param page] (-1 left, 1 right) from the top, or, with
+## [param closer] false, holds the book back at arm's length.
+func lean(closer: bool, page: int = -1) -> void:
+	_closer = closer
+	look(page, 1)
+
+
+## Moves the close view to the top (1) or foot (-1) of [param page].
+func look(page: int, row: int) -> void:
+	_page = -1 if page < 0 else 1
+	_row = -1 if row < 0 else 1
+	var eye: Vector3 = Vector3(0, 0, EYE_Z)
+	if _closer:
+		eye = Vector3(_page * PAGE_X, _book.position.y + _row * ROW_Y, EYE_Z / CLOSER)
+	if _lean != null:
+		_lean.kill()
+	_lean = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lean.tween_property(_camera, "position", eye, LEAN_SECONDS)
+
+
 func lower(seconds: float) -> void:
 	_release()
+	if _closer:
+		lean(false)
 	_lift.kill()
 	_lift = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_lift.tween_property(_book, "position:y", -2.65, seconds)

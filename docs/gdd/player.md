@@ -79,6 +79,7 @@ Every object follows these, so new ones need no new buttons.
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
+| Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
 | Pause | Esc | Start | Open or close the pause screen |
 | Inventory | I | Start | Open the pause screen on the inventory |
