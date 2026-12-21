@@ -48,6 +48,11 @@ static func build() -> PackedStringArray:
 			for named: String in named_in(FileAccess.get_file_as_string(path)):
 				if ResourceLoader.exists(named):
 					found[named] = true
+	# These paths are composed at runtime, beyond the text scan above.
+	for id: String in FoleyPreview.MIXES:
+		var mix_path: String = FoleyPreview.path_for(id)
+		if ResourceLoader.exists(mix_path):
+			found[mix_path] = true
 	var listed: PackedStringArray = PackedStringArray(found.keys())
 	listed.sort()
 	return listed
@@ -78,6 +83,8 @@ static func named_in(text: String) -> PackedStringArray:
 	var named: PackedStringArray = []
 	for found: RegExMatch in _named.search_all(text):
 		var path: String = found.get_string()
+		if path.begins_with(FoleyPreview.FOLDER):
+			continue
 		if not named.has(path):
 			named.append(path)
 	return named

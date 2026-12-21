@@ -71,6 +71,7 @@ var _show_time: float
 var _lift: float = 1.0
 var _rise: Tween
 var _sound: AudioStreamPlayer = null
+var _swell: AudioStream = null
 ## The camera's mark for a gift held up without a chest, or null.
 var _gift_shot: Node3D = null
 ## The shot the camera was holding before the scene began (the captain's
@@ -88,6 +89,8 @@ var _looking: bool = false
 
 func _ready() -> void:
 	super._ready()
+	creak = FoleyPreview.recording("chest", creak)
+	_swell = FoleyPreview.recording("treasure")
 	_sound = AudioStreamPlayer.new()
 	_sound.name = "ChestSound"
 	add_child(_sound)
@@ -178,6 +181,7 @@ func _open(chest: TreasureChest) -> void:
 
 
 func _on_skip_started() -> void:
+	_sound.stop()
 	if is_instance_valid(_chest):
 		_chest.swing_open(true)
 
@@ -268,6 +272,9 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 	_upright = _turn.basis.scaled(Vector3.ONE * (0.46 / maxf(0.46, span)))
 	_show_time = -rise_seconds - (0.65 if _chest != null else 0.0)
 	_lift = 1.0
+	# Start the crescendo as the prize leaves the chest, before the camera cuts.
+	if _swell != null and not is_skipping():
+		_play(_swell)
 	if is_instance_valid(_chest) and not is_skipping():
 		_lift = 0.0
 		_treasure.global_position = _chest.item_spot().global_position
@@ -296,7 +303,8 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 				model.head_turn = look_at_camera
 		release(held)
 		return
-	_play(fanfare)
+	if _swell == null:
+		_play(fanfare)
 	var rise: Tween = create_tween().set_parallel()
 	_rise = rise
 	if _chest == null:

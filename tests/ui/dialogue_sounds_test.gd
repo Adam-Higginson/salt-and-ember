@@ -25,6 +25,27 @@ func test_it_blips_on_every_other_letter_and_never_on_spaces() -> void:
 	assert_array(blipped).contains_exactly([true, false, false, true, false])
 
 
+func test_confirming_a_final_reply_can_ring_through_close() -> void:
+	var sounds: DialogueSounds = DialogueSounds.new()
+	var conversation: Conversation = Conversation.new()
+	var box: DialogueBox = DialogueBox.new()
+	auto_free(sounds)
+	auto_free(conversation)
+	auto_free(box)
+	add_child(sounds)
+	sounds.setup(conversation, box)
+
+	conversation.choice_made.emit()
+	conversation.ended.emit(&"test")
+
+	var playing: int = 0
+	for child: Node in sounds.get_children():
+		var voice: AudioStreamPlayer = child as AudioStreamPlayer
+		if voice != null and voice.playing:
+			playing += 1
+	assert_int(playing).is_equal(2)
+
+
 func test_each_speaker_has_their_own_pitch() -> void:
 	var catalog: Catalog = Catalog.load_default()
 
