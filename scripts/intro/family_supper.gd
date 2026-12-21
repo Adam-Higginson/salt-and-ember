@@ -1,5 +1,5 @@
 extends Node3D
-## The family table lends its knife for this lesson. The board still owns
+## Nell gives you Grandad's knife before the errand. The board owns
 ## the cut timing, camera, grading and both sets of controls.
 const COUNTER: PackedScene = preload("res://scenes/prototype/props/counter.tscn")
 const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
@@ -15,7 +15,6 @@ var board: Counter3D
 var pot: VesselContents
 var table: Interactable3D
 var range_area: Interactable3D
-var _loan: int = -1
 var _previous: int = -1
 var _adding: bool = false
 var _bubble: SpeechBubble3D
@@ -97,7 +96,7 @@ func _build() -> void:
 	board.slot.food_made.connect(_filleted)
 	table = _area(Vector3(0.45, 0.79, 0.38), _chop)
 	table.describe_interact = func(_who: Player3D) -> String:
-		return "Fillet the herring" if _can_borrow() else "Free a slot for the knife"
+		return "Fillet the herring" if _can_equip() else "Free a slot for the knife"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
 	range_area.describe_interact = _prompt
 	_anchor = Marker3D.new()
@@ -153,27 +152,25 @@ func _ingredient(item: Item) -> ItemInstance:
 	return ItemInstance.new(item)
 
 
-func _can_borrow() -> bool:
+func _can_equip() -> bool:
 	var bar: Toolbar = _player.toolbar
 	return not bar.is_full() or bar.has_tool(KNIFE.id) or bar.has_item(HERRING.id)
 
 
 func _chop(player: Player3D) -> void:
-	if board.is_chopping() or not player.controls_enabled or not _can_borrow():
+	if board.is_chopping() or not player.controls_enabled or not _can_equip():
 		return
 	var contents: VesselContents = board.slot.get_item().contents
 	if contents.get_contents().is_empty():
 		contents.add_item(_ingredient(HERRING))
 	var bar: Toolbar = player.toolbar
 	_previous = bar.selected_index
-	var owned: bool = bar.has_tool(KNIFE.id)
 	if not bar.add_tool(KNIFE):
 		_previous = -1
 		return
 	for index: int in Toolbar.SLOT_COUNT:
 		var tool: HandTool = bar.get_tool(index)
 		if tool != null and tool.id == KNIFE.id:
-			_loan = -1 if owned else index
 			bar.select(index)
 			if board.start_chopping(player, tool):
 				var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
@@ -189,11 +186,8 @@ func _filleted(food: ItemInstance) -> void:
 
 func _process(delta: float) -> void:
 	if _previous >= 0 and not board.is_chopping():
-		if _loan >= 0 and _player.toolbar.get_tool(_loan) == KNIFE:
-			_player.toolbar.set_tool(_loan, null)
 		_player.toolbar.select(_previous)
 		_previous = -1
-		_loan = -1
 	if not _has(&"home_supper_thyme_in") or not _player.controls_enabled:
 		return
 	pot.tick(delta)

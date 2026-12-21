@@ -74,6 +74,17 @@ nell: And choose a herring from Tom's counter on the promenade. He's keeping one
 nell: You've already got us a herring, I see. That'll do nicely.
 
 ~ arrange
+? has_chefs_knife
+-> lay_table
+nell: Before you go, love, give me your hand. This was your grandad's favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
+nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it's time you had it for your own.
+@hold_up chefs_knife close
+set has_chefs_knife
+narrator: You got *Grandad's Knife*! Use it at the kitchen table to fillet the herring.
+@put_away
+-> lay_table
+
+~ lay_table
 twin: I'll clear the board and lay the table. Take the book with you, will you? I'd like to have Gran's recipe written down before we go away.
 set home_journal_shared
 set home_family_supper
@@ -98,7 +109,7 @@ nell: Tom's expecting you at his fish counter on the promenade. I've seen to the
 
 ~ board
 ? not home_supper_cut
-nell: I've left my knife by the board for you. Take your time with the fish. I'll see to the fire.
+nell: Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else
 nell: Come over to the range, love. The stock's ready for you now.
 -> END

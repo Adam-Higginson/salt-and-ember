@@ -233,11 +233,27 @@ func _visit(early: bool) -> void:
 	assert_bool(nell.start_talking(player)).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
+	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_false()
+	if early:
+		while not player.toolbar.is_full():
+			player.toolbar.add(ItemInstance.new(Family.THYME))
 	Game.dialogue.set_flag(second)
 	assert_bool(nell.start_talking(player)).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
+	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_true()
+	if early:
+		assert_bool(player.toolbar.is_full()).is_true()
+		for index: int in Toolbar.SLOT_COUNT:
+			var item: ItemInstance = player.toolbar.get_item(index)
+			if item != null and item.item == Family.THYME:
+				player.toolbar.take_item(index)
+		await physics_ticks(_runner, 2)
+	assert_bool(player.toolbar.has_tool(Family.KNIFE.id)).is_true()
+	player.give_owned_tools()
+	player.give_owned_tools()
+	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
@@ -292,6 +308,7 @@ func _finish_stew(player: Player3D) -> void:
 	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
 	board.stop_chopping()
 	await physics_ticks(_runner, 3)
+	assert_bool(player.toolbar.has_tool(Family.KNIFE.id)).is_true()
 	detector.try_interact()
 	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_supper_cut")).is_false()
@@ -316,6 +333,7 @@ func _finish_stew(player: Player3D) -> void:
 	await physics_ticks(_runner, 155)
 	assert_int(Game.dialogue.value(&"home_stew_stars")).is_equal(3)
 	assert_bool(Game.quests.is_done(&"home_family")).is_true()
+	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
 	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(player.controls_enabled).is_false()
 	assert_object(player.camera_rig.held_shot()).is_not_null()

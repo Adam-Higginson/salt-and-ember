@@ -16,7 +16,7 @@ script = ExtResource("2")
 id = &"fillet"
 done_when = "home_supper_cut"
 objective = "Fillet the herring at Nell's kitchen table."
-journal = "Clem cleared the board at Nell's. Three cuts with her knife to fillet the fish."
+journal = "Clem cleared the board at Nell's. Three cuts with Grandad's knife to fillet the fish."
 
 [sub_resource type="Resource" id="fish"]
 script = ExtResource("2")
