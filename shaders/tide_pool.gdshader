@@ -1,10 +1,17 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
+#include "res://shaders/rain_rings.gdshaderinc"
+
 uniform bool west_only = false;
 uniform sampler2D shingle : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec3 shallow : source_color = vec3(0.39, 0.72, 0.70);
 uniform vec3 deep : source_color = vec3(0.13, 0.42, 0.49);
+// While it rains (the wetness global), each drop draws a pale ring (#747),
+// as on the sea: how strong, how far apart (metres) and their colour.
+uniform float ring_paint : hint_range(0.0, 1.0) = 0.7;
+uniform float ring_size = 0.35;
+uniform vec3 ring_colour : source_color = vec3(0.72, 0.8, 0.84);
 
 // Positions are relative to the landing. The broad pool faces the mooring.
 varying vec3 point;
@@ -70,6 +77,8 @@ void fragment() {
 	water = mix(water,vec3(0.012,0.045,0.069),smoothstep(0.81,1.0,edge)*0.85);
 	water += vec3(0.29,0.42,0.39) * (1.0-smoothstep(0.0,0.022,abs(edge-0.935)))
 		* smoothstep(-0.4,0.3,swell);
+	float rain_here = clamp(wetness, 0.0, 1.0);
+	water = mix(water, ring_colour, rain_ring_line(q, ring_size, rain_here) * ring_paint * rain_here);
 	ALBEDO = water * 0.67;
 	EMISSION = water * 0.27;
 	ROUGHNESS = 0.23;
