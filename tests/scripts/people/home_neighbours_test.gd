@@ -47,10 +47,11 @@ func test_nell_is_off_the_island_outside_her_kitchen() -> void:
 func _check_ground(world: Node3D, neighbour: Crewmate) -> void:
 	var terrain: Terrain3D = get_tree().get_first_node_in_group(GroundSnap.GROUND_GROUP) as Terrain3D
 	var here: Vector3 = neighbour.global_position
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	for i: int in 8:
 		var p: Vector3 = here + Vector3.RIGHT.rotated(Vector3.UP, i * PI / 4) * 0.85
-		var slope: float = absf(GroundSnap.height_at(terrain, p.x, p.z) - here.y)
-		assert_float(slope).override_failure_message("%s stands on a drop" % neighbour.name) \
+		var slope: float = absf(_ground_at(space, terrain, p, neighbour) - here.y)
+		assert_float(slope).override_failure_message("%s stands on a drop: %.2f m at %s" % [neighbour.name, slope, p]) \
 				.is_less(0.45)
 	var shape: SphereShape3D = SphereShape3D.new()
 	shape.radius = 0.32
@@ -58,8 +59,23 @@ func _check_ground(world: Node3D, neighbour: Crewmate) -> void:
 	query.shape = shape
 	query.transform.origin = neighbour.global_position + Vector3.UP * 0.85
 	query.exclude = [neighbour.get_rid()]
-	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	assert_bool(space.intersect_shape(query).is_empty()).is_true()
+
+
+# What a foot would land on there: a deck such as the promenade's walkway
+# stands over the terrain, so the terrain's own height is only the fallback.
+# The ray starts no higher than the step allowed, so a wall or a prop beside
+# someone is not ground, as it never was when only the terrain was read.
+func _ground_at(space: PhysicsDirectSpaceState3D, terrain: Terrain3D, p: Vector3,
+		neighbour: Crewmate) -> float:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			p + Vector3.UP * 0.45, p + Vector3.DOWN * 1.5)
+	ray.exclude = [neighbour.get_rid()]
+	var hit: Dictionary = space.intersect_ray(ray)
+	if hit.is_empty():
+		return GroundSnap.height_at(terrain, p.x, p.z)
+	var landed: Vector3 = hit["position"]
+	return landed.y
 
 
 func _finish(talk: DialogueRunner) -> void:
@@ -70,7 +86,7 @@ func _finish(talk: DialogueRunner) -> void:
 	assert_bool(talk.is_active()).is_false()
 
 
-func test_six_households_have_an_exchange_in_earshot_before_supper() -> void:
+func test_five_households_have_an_exchange_in_earshot_before_supper() -> void:
 	var world: Node3D = (load(SCENE) as PackedScene).instantiate() as Node3D
 	auto_free(world)
 	var runner: GdUnitSceneRunner = scene_runner(world)
@@ -97,8 +113,10 @@ func test_six_households_have_an_exchange_in_earshot_before_supper() -> void:
 	for remark: Remark in chatter.remarks:
 		if picker.can_say(remark, places, state, 0.0):
 			hear.append(remark.section)
-	for moment: StringName in [&"stand_still", &"buttons", &"passage", &"dumplings",
-			&"flour", &"bedtime"]:
+	# Kit mends at the back nets, out of the film (#761), too far from Otis for
+	# their own exchange.
+	for moment: StringName in [&"stand_still", &"passage", &"dumplings", &"flour",
+			&"bedtime"]:
 		assert_array(hear).contains([moment])
 
 

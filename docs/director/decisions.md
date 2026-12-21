@@ -29,11 +29,11 @@ anything, and this is the record of what was *meant*.
 **Approved:** Shot 4 (`VillageEvening`, clip `village_drift`, 8.83 s, ease in-out) pushes
 along the promenade from the jetty end, past Tom at his fish stall, onto Dot and Otis rolling
 their hoop. Camera turned −12.5° pitch, 79.4° yaw; it travels from (40.15, 5.35, 11.82) to
-(30.4, 3.2, 10.0) while the lens closes from 40° to 30°. Kit now stands at the far end
-of the nets (40.8, 1.6, 15.6), small in shot 5's background between the post and the boy,
+(30.4, 3.2, 10.0) while the lens closes from 40° to 30°. Kit now mends at the nets at the
+back of the promenade, behind their frame (16.6, 1.6, 13.8), out of view in both shots,
 because his old spot by the jetty lamp put him in front of shot 5's camera once the film
-stopped hiding everyone (#761). He stays within earshot of Otis's evening spot for their
-"buttons" exchange.
+stopped hiding everyone (#761). Adam let his "buttons" exchange with Otis go: Otis is too
+far away for it now.
 **Because:** Adam wanted the village-life shot to zoom in nicely on the two kids playing with
 the hula hoop on the promenade, and the other villager moved a little onto the promenade.
 **Rejected along the way:** zooming from the old garden position (the promenade is hidden
@@ -41,7 +41,9 @@ behind the hill and a cottage from there); pushing in from the sea (the quay lam
 stands in front of the middle of the hoop run); looking down from the slope behind (the
 cottages block it); the first eastern line along the quay (it ran through Lamp1's glow); Kit at the
 promenade's west end (on a drop, and out of earshot of Otis); Kit by Tom's stall (inside Tom);
-Kit at the near end of the nets (big at shot 5's edge, or right behind the boy).
+Kit at the nets beyond the bench (always in shot 5: big at its edge, behind the boy, or
+small in the background); Kit in front of the back nets (still at the top left of the
+village shot's last moments).
 **Still open:** judged from recordings, not yet watched by Adam in the running game.
 
 
