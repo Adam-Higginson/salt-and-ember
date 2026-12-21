@@ -169,6 +169,10 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 
 
 func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D) -> void:
+	var flag: Find = world.get_node(^"ShrineWood/Hideout/Shelter/OurFlag") as Find
+	var pickup: Interactable3D = flag.get_node(^"Reach") as Interactable3D
+	pickup.interact(player)
+	assert_bool(flag.is_found()).is_false()
 	var ambush: Node = world.get_node(^"Islanders/Lookout/Ambush")
 	var centre: Vector3 = ambush.get(&"centre")
 	var fighter: Duellist = player.get_node(^"Duellist") as Duellist
@@ -290,6 +294,40 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 8)
 	assert_bool(Game.dialogue.is_set(&"home_briar_cleared")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_flag")).is_false()
+	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
+	for i: int in 10:
+		if not talk.is_active():
+			break
+		talk.advance()
+	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
+	assert_bool(pickup.enabled).is_true()
+	place_player_3d(runner, flag.global_position + Vector3(-0.95, 0.1, 0))
+	await physics_ticks(runner, 35)
+	player.face_towards(flag.global_position)
+	await physics_ticks(runner, 5)
+	assert_str(detector.interact_prompt()).is_equal(flag.prompt())
+	pickup.interact(player)
+	assert_bool(world.walk.conversation.is_active()).is_true()
+	_press(ambush, &"skip_cutscene")
+	await physics_ticks(runner, 5)
+	assert_bool(Game.pockets.has(flag.id)).is_true()
+	assert_bool(player.toolbar.is_full()).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_flag")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	Game.pockets.restore(Game.pockets.to_dict())
+	assert_bool(Game.pockets.has(flag.id)).is_true()
+	assert_bool(flag.taken_node.visible).is_false()
+	assert_bool(pickup.enabled).is_false()
+	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
+	for i: int in 10:
+		if not talk.is_active():
+			break
+		talk.advance()
+	assert_bool(Game.dialogue.is_set(&"home_notice")).is_true()
 	assert_object(fighter.woodland_opponent).is_null()
 	assert_bool(player.controls_enabled).is_true()
 

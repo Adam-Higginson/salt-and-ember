@@ -7,6 +7,7 @@ const KEEPSAKES: Array[Keepsake] = [
 	preload("res://data/keepsakes/shell.tres"),
 	preload("res://data/keepsakes/voyage_journal.tres"),
 	preload("res://data/keepsakes/brass_cap.tres"),
+	preload("res://data/keepsakes/twins_flag.tres"),
 ]
 ## The everyday clothes are part of the kids' own models, so their names and
 ## pictures come from here.
