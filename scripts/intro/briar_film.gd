@@ -20,6 +20,8 @@ var _talk: Conversation
 var _speaking: bool = false
 var _woods: AmbienceZone
 var _normal: float
+var _canopy: ZoneLoop
+var _wind_db: float
 var _glance: Node3D = Node3D.new()
 var _listening: Node3D = Node3D.new()
 var _lens: CameraAttributesPractical = CameraAttributesPractical.new()
@@ -46,6 +48,8 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_talk = talk
 	_woods = wood.get_node(^"Sound/Wood") as AmbienceZone
 	_normal = _woods.silence
+	_canopy = _woods.get_node(^"WindInLeaves") as ZoneLoop
+	_wind_db = _canopy.max_db
 	add_child(_glance)
 	add_child(_listening)
 	_enemy = enemy
@@ -170,9 +174,16 @@ func _approach(t: float, delta: float) -> void:
 		for model: CharacterModel in [_hero, _clem]:
 			model.shown_clip = &"Walk"
 			var cycle: float = maxf(0.1, model.clip_length(&"Walk"))
-			model.shown_at = fmod(pace * 0.82 + (0.26 if model == _hero else 0.0), cycle)
-		if int(t * 4.0) != int((t - delta) * 4.0):
-			_sound(Step.clip(&"grass", int(t * 4.0) % 3), -15.0)
+			var clock: float = pace * 0.82 + (0.26 if model == _hero else 0.0)
+			model.shown_at = fmod(clock, cycle)
+			# Each walk loop has two foot plants. Keep each twin on their own phase.
+			var stride: float = cycle * 0.5
+			var foot: int = floori(clock / stride)
+			var prior: float = clock - delta * 7.6 / WALK * 0.82
+			if prior >= 0.0 and floori(prior / stride) < foot:
+				var hero: bool = model == _hero
+				var surface: StringName = &"earth" if hero else &"grass"
+				_sound(Step.clip(surface, foot % Step.TAKES), -26.0 if hero else -29.0)
 		# Match the opening's shared_look lens track, including the first held beat.
 		var push: float = ease(clampf((t - 1.45) / (WALK - 1.45), 0.0, 1.0), -1.6)
 		var track: float = smoothstep(0.0, 5.0, t)
@@ -202,6 +213,8 @@ func _approach(t: float, delta: float) -> void:
 # Stay on the same side of the twins as the conversation. The camera catches
 # up with the leaf only after it has crossed the space between them and the stump.
 func _follow_leaf(t: float, delta: float) -> void:
+	var gust: float = smoothstep(0.0, 1.4, t) - smoothstep(1.4, 5.4, t)
+	_canopy.max_db = _wind_db + 5.0 * gust
 	if t < delta:
 		_enemy.show()
 		_clem.watch = _listening
@@ -387,6 +400,7 @@ func impact() -> void:
 func hand_over() -> void:
 	_lens.dof_blur_amount = 0.0
 	_woods.silence = 1.0
+	_canopy.max_db = _wind_db
 	_release_cast()
 	_enemy.show()
 	_twin.show()
@@ -465,6 +479,7 @@ func afterwards(delta: float) -> bool:
 func clear() -> void:
 	_release_cast()
 	_woods.silence = _normal
+	_canopy.max_db = _wind_db
 	_twin.show()
 	_player.show()
 	_hero.shown_clip = &""

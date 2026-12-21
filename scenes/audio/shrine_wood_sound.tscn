@@ -10,16 +10,18 @@ editor_description = "The shrine wood's soundscape (#630). Move and resize the t
 [node name="Wood" type="Node3D" parent="." groups=["ambience_zones"]]
 script = ExtResource("1_zone")
 extents = Vector3(22, 10, 26)
-blend = 8.0
-ducks = {"sea": 0.35, "wind": 0.45, "village": 0.2, "gulls": 0.2}
+blend = 3.0
+ducks = {"Bells": 0.0, "BuoyBell": 0.0, "sea": 0.35, "wind": 0.45, "village": 0.2, "gulls": 0.2}
 muffles = {"sea": 1400.0, "village": 1800.0}
 reverb = "wood"
 
 [node name="WindInLeaves" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_wind.mp3"
-max_db = -14.0
+max_db = -2.0
 follows_wind = true
+wind_floor = 0.78
+survives_silence = true
 
 [node name="DuskInsects" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
@@ -34,7 +36,8 @@ max_db = -22.0
 [node name="WoodAir" type="AudioStreamPlayer" parent="Wood"]
 script = ExtResource("2_loop")
 recording = "res://assets/third_party/elevenlabs/shrine_wood/wood_air.mp3"
-max_db = -26.0
+max_db = -7.0
+survives_silence = true
 
 [node name="BranchSettles" type="Node" parent="Wood" node_paths=PackedStringArray("zone")]
 script = ExtResource("3_shot")

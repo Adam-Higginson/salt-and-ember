@@ -29,6 +29,7 @@ var _streams: Array[AudioStream] = []
 var _wait: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _full_volume: float = 0.0
+var _peal_db: float
 var _fade: Tween = null
 
 
@@ -51,6 +52,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if playing and not loop:
+		_mix_spot()
 	if loop or not automatic or _streams.is_empty():
 		return
 	_wait -= delta
@@ -65,15 +68,23 @@ func play_now() -> void:
 		return
 	stream = _streams[_rng.randi_range(0, _streams.size() - 1)]
 	pitch_scale = _rng.randf_range(0.9, 1.1)
-	volume_db = _full_volume
+	_peal_db = _full_volume
+	_mix_spot()
 	play()
 	if fade_after > 0.0:
 		if _fade != null:
 			_fade.kill()
 		_fade = create_tween()
 		_fade.tween_interval(fade_after)
-		_fade.tween_property(self, "volume_db", -60.0, 2.5)
+		_fade.tween_property(self, "_peal_db", -60.0, 2.5)
 		_fade.tween_callback(stop)
+
+
+# A zone can quiet a spot by node name even halfway through a long sound.
+# Keep the recording's own fade independent so leaving never restarts it.
+func _mix_spot() -> void:
+	var gain: float = AmbienceZone.gain_for(get_tree(), PackedStringArray([name]))
+	volume_db = BedMix.to_db(gain, _peal_db)
 
 
 ## Whether it has any recordings to play.

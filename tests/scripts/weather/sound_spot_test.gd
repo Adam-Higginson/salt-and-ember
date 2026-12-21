@@ -31,3 +31,26 @@ func test_it_plays_on_the_ambience_bus() -> void:
 	auto_free(spot)
 
 	assert_str(String(spot.bus)).is_equal(String(Ambience.BUS))
+
+
+func test_a_zone_can_quiet_a_sound_already_in_progress_and_release_it() -> void:
+	var zone: AmbienceZone = AmbienceZone.new()
+	zone.ducks = {"LongNote": 0.0}
+	add_child(zone)
+	auto_free(zone)
+	var spot: SoundSpot = SoundSpot.new()
+	spot.name = "LongNote"
+	spot.automatic = false
+	spot.recordings = ["res://assets/audio/intro/island_bells.mp3"]
+	add_child(spot)
+	auto_free(spot)
+	zone.snap(Vector3.ONE * 1000.0)
+	spot.play_now()
+	var full: float = spot.volume_db
+	zone.snap(Vector3.ZERO)
+	spot._process(0.1)
+	assert_float(spot.volume_db).is_less(full)
+	assert_bool(spot.playing).is_true()
+	zone.snap(Vector3.ONE * 1000.0)
+	spot._process(0.1)
+	assert_float(spot.volume_db).is_equal(full)
