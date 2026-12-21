@@ -17,10 +17,16 @@ const JETTY: Texture2D = preload("res://assets/placeholder/map/jetty.png")
 const TREE: Texture2D = preload("res://assets/placeholder/map/tree.png")
 const VILLAGE: Texture2D = preload("res://assets/placeholder/map/village.png")
 const MAP_SHADER: Shader = preload("res://shaders/home_chart.gdshader")
+const FOG_SHADER: Shader = preload("res://shaders/map_fog.gdshader")
+## The clear water the fog leaves round home, in projected map metres.
+const FOG_CLEARING: Vector2 = Vector2(96, 104)
+const FOG_RADII: Vector2 = Vector2(92, 84)
 
 var _chart: HomeChart
 var _sea: ShaderMaterial = ShaderMaterial.new()
 var _page: ColorRect = ColorRect.new()
+var _fog: ColorRect = ColorRect.new()
+var _mist: ShaderMaterial = ShaderMaterial.new()
 var _clouds: Control = Control.new()
 var _parted: float = 0.0
 var _ink: Control = Control.new()
@@ -50,11 +56,16 @@ func _ready() -> void:
 	_sea.set_shader_parameter("ship", MapRelief.SHIP)
 	_sea.set_shader_parameter("balloon", MapRelief.BALLOON)
 	_page.material = _sea
+	_mist.shader = FOG_SHADER
+	_mist.set_shader_parameter("clearing_centre", FOG_CLEARING)
+	_mist.set_shader_parameter("clearing_radii", FOG_RADII)
+	_fog.material = _mist
+	_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_relief = MapRelief.new(_chart)
 	_relief.clouds_parted.connect(_part_clouds)
 	_clouds.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_clouds.draw.connect(_draw_clouds)
-	for sheet: Control in [_page, _clouds, _relief, _ink]:
+	for sheet: Control in [_page, _clouds, _relief, _fog, _ink]:
 		add_child(sheet)
 		sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -124,6 +135,8 @@ func _update_page() -> void:
 			(HomeExploration.SIDE - 1) * cos(HomeChart.TILT))
 	_sea.set_shader_parameter("centre", _centre)
 	_sea.set_shader_parameter("span", _page.size / _scale)
+	_mist.set_shader_parameter("centre", _centre)
+	_mist.set_shader_parameter("span", _page.size / _scale)
 	_relief.frame(_centre, _scale, _page.size)
 	_clouds.queue_redraw()
 	_ink.queue_redraw()
@@ -293,12 +306,15 @@ func _compass() -> void:
 	_ink.draw_circle(centre, 13, PAPER, true, -1, true)
 	for radius: float in [11.0, 13.0]:
 		_ink.draw_arc(centre, radius, 0, TAU, 48, INK, 0.45, true)
+	var north: float = HomeChart.page_angle(HomeChart.NORTH)
 	for i: int in 8:
-		_ink.draw_set_transform(centre, i * PI / 4)
+		_ink.draw_set_transform(centre, north + i * PI / 4)
 		var tip: Vector2 = Vector2.UP * (15 if i % 2 == 0 else 9)
 		_ink.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(-2.5, -2.5), tip]), TEAL)
 		_ink.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(2.5, -2.5), tip]), GOLD)
 	_ink.draw_set_transform(Vector2.ZERO)
 	_ink.draw_circle(centre, 2, INK, true, -1, true)
-	_ink.draw_string_outline(TITLE_FONT, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, PAPER)
-	_ink.draw_string(TITLE_FONT, Vector2(23, 17), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+	# The letter rides just beyond the north point, upright.
+	var letter: Vector2 = centre + Vector2.UP.rotated(north) * 20 + Vector2(-3, 3)
+	_ink.draw_string_outline(TITLE_FONT, letter, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 2, PAPER)
+	_ink.draw_string(TITLE_FONT, letter, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)

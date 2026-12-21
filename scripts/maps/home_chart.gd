@@ -5,6 +5,10 @@ extends RefCounted
 
 const TILT: float = 28.0 * PI / 180.0
 const LIFT: float = 0.68
+## True north on the home island, as a flat world direction: 23 degrees
+## east of -Z, so the sun the jetty looks out on (SkySun) sets in the
+## north-west, a midsummer evening. The page itself never turns.
+const NORTH: Vector3 = Vector3(0.39073, 0.0, -0.92050)
 
 
 class Place:
@@ -34,7 +38,7 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 			walk.player.global_position)
 	position = HomeExploration.point(island * walk.player.global_position)
 	var aim: Vector3 = island.basis * walk.player.facing
-	heading = Vector2(aim.x, aim.z * cos(TILT)).angle() + PI / 2.0
+	heading = page_angle(aim)
 	wash = exploration.wash()
 	previous = exploration.turn_page()
 	var root: Node = walk.get_parent()
@@ -45,6 +49,12 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 	places = landmarks(root, exploration)
 	relief = survey.relief(root)
 	_landscape(root)
+
+
+## How far clockwise from the top of the page a flat world direction
+## points, foreshortened like the hills.
+static func page_angle(direction: Vector3) -> float:
+	return Vector2(direction.x, direction.z * cos(TILT)).angle() + PI / 2.0
 
 
 ## Same orthographic projection as the mesh camera. Sample between grid
