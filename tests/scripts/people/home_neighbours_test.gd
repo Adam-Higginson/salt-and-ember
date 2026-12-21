@@ -11,7 +11,7 @@ func test_neighbours_remember_their_own_households_events() -> void:
 	await physics_ticks(runner, 5)
 	var neighbours: Node = world.get_node("Islanders/Neighbours")
 	var events: Dictionary[StringName, StringName] = {
-		&"nell": &"home_asked", &"kit": &"job_crabs", &"fern": &"job_veg",
+		&"kit": &"job_crabs", &"fern": &"job_veg",
 		&"may": &"job_veg", &"len": &"job_veg", &"tess": &"home_spice_seen",
 		&"mara": &"home_chain", &"sol": &"home_herbs",
 	}
@@ -32,6 +32,16 @@ func test_neighbours_remember_their_own_households_events() -> void:
 		assert_str(talk.section()).is_equal(&"later")
 		_finish(talk)
 		_check_ground(world, neighbour)
+
+
+func test_nell_is_off_the_island_outside_her_kitchen() -> void:
+	var world: Node3D = (load(SCENE) as PackedScene).instantiate() as Node3D
+	auto_free(world)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 5)
+	var nell: Crewmate = world.get_node("Islanders/Neighbours/Nell") as Crewmate
+	assert_bool(nell.is_present()).is_false()
+	assert_str(String(nell.talk)).is_empty()
 
 
 func _check_ground(world: Node3D, neighbour: Crewmate) -> void:

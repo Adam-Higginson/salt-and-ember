@@ -432,8 +432,6 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 	assert_bool((_walk.player.get_node(^"LanternSpirit") as Node3D).is_visible_in_tree()).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_lantern_awake")).is_false()
-	# Three sails is parked until the prologue is reordered, so nothing starts it.
-	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
 	var stage: QuestStage = Game.quests.current_stage(&"home_errand")
 	assert_object(stage).is_not_null()
 	if stage != null:

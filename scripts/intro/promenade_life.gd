@@ -23,6 +23,7 @@ var _rest_curl: Vector2
 var _rest_grip: Vector2
 var _lean: HoopLean
 var _paused: bool = false
+var _hoop_start: Transform3D
 
 @onready var _walk: HomeWalk = $"../Walk"
 @onready var _stall: Node3D = $"../Promenade/Fishmonger"
@@ -43,6 +44,7 @@ var _paused: bool = false
 
 func _ready() -> void:
 	add_child(_left)
+	_hoop_start = _hoop.transform
 	_walk.came_ashore.connect(_open)
 	# The film's village shot finds the children already at their game.
 	if _walk.conversation != null:
@@ -51,8 +53,27 @@ func _ready() -> void:
 
 
 func _on_talk_started(tree_id: StringName) -> void:
-	if tree_id == HomeWalk.OPENING_FILM:
+	if tree_id != HomeWalk.OPENING_FILM:
+		return
+	if not _open_for_trade:
 		_open()
+		return
+	# Played again (a jump to a shot, a replay): what went before may have put
+	# Dot back at the beans (landing.gd), so start the game afresh.
+	_restart_game.call_deferred()
+
+
+func _restart_game() -> void:
+	_release()
+	_holding = true
+	_elapsed = 0.0
+	_direction = -1.0
+	_following = false
+	_hoop.transform = _hoop_start
+	_hoop.linear_velocity = Vector3.ZERO
+	_hoop.angular_velocity = Vector3.ZERO
+	_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
+	_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
 
 
 func _open() -> void:
