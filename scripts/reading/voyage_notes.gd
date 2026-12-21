@@ -73,8 +73,6 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"home_supper_served":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
-		&"quest.home_sail.started":
-			record(state, SAILS)
 		&"find_hideout_spyglass":
 			if state.is_set(SAILS):
 				state.set_flag(UNREAD[SAILS])
@@ -101,8 +99,6 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, FLAG, false)
 	if state.is_set(&"home_quay_heard"):
 		record(state, ANSWER, false)
-	if book.is_started(&"home_sail"):
-		record(state, SAILS, false)
 
 
 static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> void:
@@ -123,9 +119,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		if state.is_set(UNREAD[entry]) and first_unread < 0:
 			first_unread = start
 		if (entry == ANSWER and book.is_active(&"home_bedtime")) \
-				or (entry == FLAG and book.is_active(&"home_sail")) \
 				or (entry == FAMILY and book.is_active(&"home_family")) \
-				or (entry == SAILS and book.is_active(&"home_sail")) \
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
@@ -157,9 +151,13 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 			SAILS:
 				var seen: bool = state.is_set(&"find_hideout_spyglass")
 				var trip: bool = state.is_set(&"home_wood_trip")
-				var quest: Quest = book.find(&"home_wood" if trip else &"home_sail")
-				var stage: QuestStage = book.current_stage(quest.id)
-				var words: String = stage.journal if stage != null else quest.journal
+				# Three sails is cut (#761): a save that wrote this page before then
+				# keeps it, with the heading and none of the quest's words.
+				var quest: Quest = book.find(&"home_wood") if trip else null
+				var stage: QuestStage = book.current_stage(quest.id) if quest != null else null
+				var words: String = ""
+				if quest != null:
+					words = stage.journal if stage != null else quest.journal
 				var art: Texture2D = RETURNERS if seen else LOOKOUT
 				var route: String = "I drew the lights of the three beacons."
 				if trip:
@@ -170,7 +168,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						route = "Back to the fork. The side path leads to our flag at the hideout."
 					elif state.is_set(&"home_wood_entered"):
 						route = "Clem took the path past the little cones towards the shrine."
-				_pair(pages, entry, BORROWED if trip else art, quest.title, words, route)
+				_pair(pages, entry, BORROWED if trip else art,
+						quest.title if quest != null else "Three sails", words, route)
 				pages.pages[start].pennant = seen
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
