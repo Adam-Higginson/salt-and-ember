@@ -178,11 +178,37 @@ instance uniform float ball_form = 0.0;
 instance uniform vec3 ball_centre = vec3(0.0);
 instance uniform float ball_radius = 1.0;
 instance uniform float shell = 0.0;
-// Painted skin can carry its own highlights. Keep the silhouette rim.
-instance uniform float surface_gloss = 1.0;
+// x: how much of its own highlight this mesh shows (painted skin can carry
+// its own highlights; the silhouette rim stays). y: how soaked the character
+// is, 0 dry to 1 drenched (#747, set by Soaking): the two share one uniform
+// because a shader may have no more than sixteen of them.
+instance uniform vec2 surface = vec2(1.0, 0.0);
+
+// How wet things look (#747). Water darkens and deepens what it soaks
+// (Lagarde, "Water drop 3b"), hair most of all, and makes it glossy: a
+// smaller, brighter highlight, which shows even where the body is lit as
+// a smooth round, and a brighter rim on wet hair against a lamp.
+group_uniforms wet;
+uniform float wet_darkening : hint_range(0.0, 1.0) = 0.38;
+uniform float wet_hair_darkening : hint_range(0.0, 1.0) = 0.42;
+uniform float wet_richness : hint_range(0.0, 1.0) = 0.3;
+uniform float wet_shine : hint_range(0.0, 4.0) = 0.9;
+uniform float wet_skin_shine : hint_range(0.0, 4.0) = 0.45;
+uniform float wet_hair_shine : hint_range(0.0, 4.0) = 0.9;
+uniform float wet_hair_rim : hint_range(0.0, 4.0) = 1.5;
+group_uniforms;
 
 // How high this point is above the model's feet, in metres.
 varying float height;
+// How far above the soaked line this point is, in metres: the rain soaks
+// the head and shoulders first and creeps down (#747).
+varying float soak_line;
+// 1 on hair, 0 elsewhere (see vertex()).
+varying float hair_here;
+// How wet this point looks, 0 to 1 (worked out in fragment, used in light).
+varying float wet_here;
+// How much this point reads as skin (fragment, for light): only a sheen.
+varying float skin_here;
 // How much of this point is under clothing, 0 to 1.
 varying float covered;
 // The surface's real facing, in view space, kept for the rim when the
@@ -250,6 +276,11 @@ void vertex() {
 		VERTEX += transpose(mat3(MODEL_MATRIX)) * breeze * flex;
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
+	// Soaked through by 0.8: the line runs from over the head to the feet.
+	soak_line = height - 1.35 * (1.0 - surface.y * 1.25);
+	// The twins mark their hair by how it flexes (green); everyone else's
+	// loose hair has no red.
+	hair_here = twin_body ? smoothstep(0.05, 0.3, COLOR.g) : (COLOR.r < 0.5 ? 1.0 : 0.0);
 	covered = hidden_bones == 0 ? 0.0 : under_cloth(BONE_INDICES, BONE_WEIGHTS);
 	if (((uint(hidden_bones) >> 30u) & 1u) == 1u && COLOR.r < 0.5) {
 		covered = 1.0;
@@ -337,6 +368,8 @@ void fragment() {
 		discard;
 	}
 	seen_inside = FRONT_FACING ? 0.0 : 1.0;
+	wet_here = 0.0;
+	skin_here = 0.0;
 	vec4 painted = texture(albedo_texture, UV) * albedo_color;
 	if (cutout && painted.a < 0.5) {
 		discard;
@@ -481,6 +514,27 @@ void fragment() {
 	if (twin_cheeks) {
 		paint = sun_kissed(paint, COLOR.gba);
 	}
+	if (surface.y > 0.0) {
+		// A ragged line, not a ruled one.
+		float line = soak_line + (brush_noise(UV * 40.0) - 0.5) * 0.2;
+		wet_here = max(smoothstep(-0.2, 0.04, line) * clamp(surface.y * 3.0, 0.0, 1.0),
+				hair_here * smoothstep(0.0, 0.35, surface.y));
+		float brightness = dot(paint, vec3(0.299, 0.587, 0.114));
+		// Skin isn't porous: water only puts a sheen on it. Told apart by
+		// its colour (warm, middling bright, a little saturated: not the
+		// cream shirt, the brown trousers or the crimson scarf), and the
+		// twins' faces are skin all over.
+		float most = max(paint.r, max(paint.g, paint.b));
+		float hue_warm = step(paint.b, paint.g) * step(paint.g, paint.r);
+		float saturated = (most - min(paint.r, min(paint.g, paint.b))) / max(most, 0.001);
+		float skin = twin_cheeks ? 1.0 : hue_warm * smoothstep(0.18, 0.28, saturated)
+				* (1.0 - smoothstep(0.55, 0.65, saturated)) * smoothstep(0.22, 0.32, brightness);
+		skin *= 1.0 - hair_here;
+		vec3 deeper = max(mix(vec3(brightness), paint, 1.0 + wet_richness), vec3(0.0));
+		float darker = mix(wet_darkening, wet_hair_darkening, hair_here) * (1.0 - skin);
+		paint = mix(paint, mix(deeper, paint, skin) * (1.0 - darker), wet_here);
+		skin_here = skin;
+	}
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
 	METALLIC = 0.0;
@@ -542,10 +596,19 @@ void light() {
 	// down the body, and placed by the real facing instead it speckles every
 	// lump of a Meshy body like plastic (#682).
 	vec3 half_way = normalize(VIEW + LIGHT);
-	float shine = smoothstep(1.0 - specular_size - specular_softness,
-			1.0 - specular_size + specular_softness, dot(shading, half_way));
-	shine *= 1.0 - round_form;
-	SPECULAR_LIGHT += light * shine * specular_strength * surface_gloss * lit;
+	float size = mix(specular_size, specular_size * mix(0.35, 0.2, hair_here), wet_here);
+	float softness = mix(specular_softness, specular_softness * 0.5, wet_here);
+	// Wet hair clumps into strands: its highlight follows the strands' own
+	// lumps, not the smooth shape the hair is lit as.
+	vec3 shining = normalize(mix(shading, normalize(true_normal), wet_here * hair_here));
+	float shine = smoothstep(1.0 - size - softness, 1.0 - size + softness, dot(shining, half_way));
+	// Water is glossy whatever shape is under it.
+	shine *= 1.0 - round_form * (1.0 - 0.7 * wet_here);
+	float wet_gloss = mix(mix(wet_shine, wet_skin_shine, skin_here), wet_hair_shine, hair_here);
+	float gloss = mix(surface.x, wet_gloss, wet_here);
+	// Water's highlight is paler than the light that makes it.
+	vec3 glint = mix(light, vec3(max(light.r, max(light.g, light.b))), 0.45 * wet_here);
+	SPECULAR_LIGHT += glint * shine * specular_strength * gloss * lit;
 
 	// The rim: the edge seen side-on, on the side the light reaches.
 	float edge_on = 1.0 - clamp(dot(normalize(true_normal), VIEW), 0.0, 1.0);
@@ -558,5 +621,6 @@ void light() {
 	// turned side-on (a trouser leg, a coat's front edge) showed as a pale
 	// band on dark cloth (#682).
 	rim *= smoothstep(0.0, 0.3, dot(normalize(true_normal), LIGHT));
+	rim *= 1.0 + wet_here * hair_here * wet_hair_rim;
 	DIFFUSE_LIGHT += light * rim_color.rgb * rim * rim_strength * lit;
 }

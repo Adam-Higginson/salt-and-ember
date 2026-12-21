@@ -33,7 +33,7 @@ static func make(player: Player3D, side: int) -> MeshInstance3D:
 			grip.material_override = still
 		else:
 			grip.material_override = source.get_active_material(0)
-		grip.set_instance_shader_parameter(&"surface_gloss", 0.12)
+		grip.set_instance_shader_parameter(&"surface", Vector2(0.12, 0.0))
 		# Wrist offsets account for the unequal lengths of the two thumb chains.
 		grip.position = Vector3(-0.22, -0.46, 0.025) if side < 0 else Vector3(0.22, -0.29, 0.0)
 		var tilt: float = 0.46

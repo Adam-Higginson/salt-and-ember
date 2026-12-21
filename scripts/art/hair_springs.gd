@@ -43,6 +43,21 @@ const HAIR_HEIGHT: float = 1.25
 ## holds the hair flat out behind; less lets it stream back a little.
 @export_range(0.0, 1.0) var momentum: float = 0.3
 
+@export_group("Wet (#747)")
+## Soaked hair hangs heavier: its droop times this when drenched.
+@export var wet_weight: float = 2.2
+## Soaked hair springs back more lazily: its stiffness times this.
+@export_range(0.0, 1.0) var wet_spring: float = 0.45
+## Soaked hair settles sooner: its drag times this (to at most 1).
+@export var wet_drag: float = 1.8
+## Soaked hair still moves in a gust, but as a rope rather than a wisp: the
+## wind's push times this.
+@export_range(0.0, 1.0) var wet_wind: float = 0.7
+@export_group("")
+
+## How soaked the hair is, 0 dry to 1 drenched ([Soaking] sets it).
+var soaked: float = 0.0
+
 # The frame the springs swing in: it follows the character's travel but for
 # the share [member momentum] leaves out, so the hair only feels that share.
 var _frame: Node3D = null
@@ -53,6 +68,11 @@ var _time: float = 0.0
 var _open: float = 1.0
 # Each setting's own droop (its chain's gravity), which the wind is added to.
 var _droop: PackedFloat32Array = PackedFloat32Array()
+# Each setting's own stiffness and drag, dry.
+var _spring: PackedFloat32Array = PackedFloat32Array()
+var _drag: PackedFloat32Array = PackedFloat32Array()
+# How soaked the springs were last set for.
+var _set_for: float = 0.0
 
 
 ## Sets up one setting per chain in [param chains], whose bones
@@ -73,6 +93,8 @@ func configure(chains: Array[HairChain], bones: Array[PackedInt32Array], head_bo
 		used.append(c)
 	setting_count = used.size()
 	_droop.resize(used.size())
+	_spring.resize(used.size())
+	_drag.resize(used.size())
 	for s: int in used.size():
 		var chain: HairChain = chains[used[s]]
 		var joints: PackedInt32Array = bones[used[s]]
@@ -83,6 +105,8 @@ func configure(chains: Array[HairChain], bones: Array[PackedInt32Array], head_bo
 		set_drag(s, chain.drag)
 		set_gravity(s, chain.gravity)
 		_droop[s] = chain.gravity
+		_spring[s] = chain.stiffness
+		_drag[s] = chain.drag
 		set_enable_all_child_collisions(s, true)
 		set_center_from(s, SpringBoneSimulator3D.CENTER_FROM_NODE)
 		set_center_node(s, NodePath("Frame"))
@@ -139,8 +163,15 @@ func _process(delta: float) -> void:
 	_open = move_toward(_open, 0.0 if sheltered() else 1.0, delta / SHELTER_SECONDS)
 	if weather != null:
 		blow = weather.direction3() * felt(weather.push()) * wind * _open
+	blow *= lerpf(1.0, wet_wind, soaked)
+	var weight: float = lerpf(1.0, wet_weight, soaked)
+	if absf(soaked - _set_for) > 0.01 or (soaked == 0.0 and _set_for != 0.0):
+		_set_for = soaked
+		for s: int in mini(setting_count, _spring.size()):
+			set_stiffness(s, _spring[s] * lerpf(1.0, wet_spring, soaked))
+			set_drag(s, minf(1.0, _drag[s] * lerpf(1.0, wet_drag, soaked)))
 	for s: int in mini(setting_count, _droop.size()):
-		var push: Vector3 = Vector3.DOWN * _droop[s] + blow * gust(_time, s, flutter)
+		var push: Vector3 = Vector3.DOWN * _droop[s] * weight + blow * gust(_time, s, flutter)
 		if push.is_zero_approx():
 			set_gravity(s, 0.0)
 			continue
