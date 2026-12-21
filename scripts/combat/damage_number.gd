@@ -27,12 +27,15 @@ var words: String = ""
 var words_colour: Color = NORMAL_COLOUR
 ## Whether it was a critical hit.
 var critical: bool = false
+## A small picture before the words (a craft's glyph beside its XP), or null.
+var glyph: Texture2D = null
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _age: float = 0.0
 var _start: Vector3 = Vector3.ZERO
 ## Which way it drifts sideways as it rises, in metres over its life.
 var _drift: Vector3 = Vector3.ZERO
+var _glyph: Sprite3D = null
 
 
 ## Makes a number for [param damage] at [param at] in the world, as a child of
@@ -50,9 +53,10 @@ static func spawn(parent: Node, at: Vector3, damage: int, is_critical: bool) -> 
 ## how a cut on the chopping board went. [param big] pops it in large, as a
 ## critical's number does.
 static func spawn_words(parent: Node, at: Vector3, said: String, colour: Color,
-		big: bool = false) -> DamageNumber:
+		big: bool = false, picture: Texture2D = null) -> DamageNumber:
 	var label: DamageNumber = DamageNumber.new()
 	label.words = said
+	label.glyph = picture
 	label.words_colour = colour
 	label.critical = big
 	label.rise = 0.22
@@ -88,6 +92,8 @@ func _ready() -> void:
 	render_priority = 10
 	outline_render_priority = 9
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if glyph != null:
+		_add_glyph()
 	_start = position
 	_drift = Vector3(_rng.randf_range(-0.25, 0.25), 0.0, _rng.randf_range(-0.1, 0.1))
 
@@ -105,5 +111,25 @@ func _process(delta: float) -> void:
 	var alpha: float = clampf(2.0 - through * 2.0, 0.0, 1.0)
 	modulate.a = alpha
 	outline_modulate.a = alpha
+	if _glyph != null:
+		_glyph.modulate.a = alpha
 	if _age >= lifetime:
 		queue_free()
+
+
+# The glyph, a little taller than the words, just before them.
+func _add_glyph() -> void:
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var tall: float = font_size * pixel_size * 1.25
+	_glyph = Sprite3D.new()
+	_glyph.texture = glyph
+	_glyph.pixel_size = tall / maxf(1.0, glyph.get_height())
+	# Offset in the picture's own plane, which turns to the camera with it.
+	_glyph.offset = Vector2(-(width * pixel_size + tall * 1.1) / 2.0 / _glyph.pixel_size, 0.0)
+	_glyph.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_glyph.no_depth_test = true
+	_glyph.render_priority = render_priority
+	_glyph.shaded = false
+	_glyph.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_glyph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_glyph)
