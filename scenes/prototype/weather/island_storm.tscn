@@ -50,3 +50,5 @@ material = SubResource("Fog_bank")
 
 [node name="IslandStormCues" type="Node" parent="."]
 script = ExtResource("3_cues")
+
+[editable path="Weather"]
