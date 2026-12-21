@@ -48,6 +48,9 @@ uniform float rain_wide_tilt : hint_range(0.0, 2.0) = 0.6;
 uniform float rain_glitter : hint_range(0.0, 2.0) = 1.0;
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
+// How far the wind has carried things, in strength-seconds: a change of
+// strength speeds what rides on it rather than jumping it.
+global uniform vec2 wind_travel;
 
 // --- Look ------------------------------------------------------------------
 uniform vec4 deep_color : source_color = vec4(0.025, 0.06, 0.075, 1.0);
@@ -810,7 +813,7 @@ void fragment() {
 		EMISSION += pale * drops.w * rain_marks * 2.0;
 		if (rain_far > 0.0 && rain_speckle > 0.0) {
 			// Squalls: the speckle comes and goes in patches the wind carries.
-			vec2 drift = wind_direction * (0.6 + wind_strength) * TIME * 2.0;
+			vec2 drift = wind_travel * 1.2;
 			float squall = smoothstep(0.3, 0.7, texture(foam_noise, (v_world.xz - drift) * 0.012).r);
 			float share = rain * mix(0.4, 0.9, squall);
 			float specks = max(rain_speck(v_world.xz, TIME, 0.35, share),
