@@ -2,6 +2,11 @@ extends Node
 ## Continuous stage in the clearing. Coordinates are relative to the stump.
 ## The seed carries one loose leaf from the first hop to its escape.
 
+const Step = preload("res://scripts/player/step_sound.gd")
+const CREAK: String = "res://assets/third_party/elevenlabs/shrine_wood/soft_creak.mp3"
+const WALK: float = 8.35
+const LEAF: float = WALK + 1.8
+const APPROACH: float = LEAF + 6.1
 const CONTACT: float = 7.62
 const END: float = 12.55
 const CUES: Dictionary[float, StringName] = {
@@ -10,7 +15,14 @@ const CUES: Dictionary[float, StringName] = {
 }
 
 var caption: Label = Label.new()
-var time: float = 0.0
+var time: float = -APPROACH
+var _talk: Conversation
+var _speaking: bool = false
+var _woods: AmbienceZone
+var _normal: float
+var _glance: Node3D = Node3D.new()
+var _listening: Node3D = Node3D.new()
+var _lens: CameraAttributesPractical = CameraAttributesPractical.new()
 var _camera: Camera3D = Camera3D.new()
 var _seed: Driftseed = Driftseed.new()
 var _enemy: Stumpback
@@ -22,7 +34,6 @@ var _hero: CharacterModel
 var _knife: Node3D
 var _fighter: Duellist
 var _centre: Vector3
-var _stone: Node3D
 var _terrain: Terrain3D
 var _key: OmniLight3D = OmniLight3D.new()
 var _quiet: Array[Driftseed] = []
@@ -31,7 +42,12 @@ var _end_fov: float
 
 
 func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterModel,
-		wood: Node3D, terrain: Terrain3D) -> void:
+		wood: Node3D, terrain: Terrain3D, talk: Conversation) -> void:
+	_talk = talk
+	_woods = wood.get_node(^"Sound/Wood") as AmbienceZone
+	_normal = _woods.silence
+	add_child(_glance)
+	add_child(_listening)
 	_enemy = enemy
 	_player = player
 	_twin = twin
@@ -42,7 +58,6 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_knife = _fighter.knife
 	_terrain = terrain
 	_centre = enemy.global_position
-	_stone = wood.get_node(^"ShrineStone") as Node3D
 	for node: Node in wood.find_children("*", "Node3D", true, false):
 		if node is Driftseed and (node as Driftseed).global_position.distance_to(_centre) < 10:
 			var other: Driftseed = node as Driftseed
@@ -50,6 +65,7 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 			other.set_process(false)
 			other.hide()
 	add_child(_camera)
+	_camera.attributes = _lens
 	_camera.near = 0.025
 	_camera.make_current()
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -75,13 +91,15 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	caption.add_theme_color_override(&"font_outline_color", Color("221b19db"))
 	caption.add_theme_constant_override(&"outline_size", 6)
 	caption.add_theme_font_size_override(&"font_size", 19)
-	_twin.global_position = _floor(0.16, -1.02)
-	_twin.hide()
-	_player.hide()
-	_twin.face_towards(_centre)
+	_enemy.hide()
+	_seed.set_process(false)
+	_hero.watch = _glance
+	_clem.watch = _listening
+	_approach(0.0, 0.0)
+	_hero.turn_head(0.9, 0.6)
+	_clem.turn_head(0.9, 0.6)
 	_twin.reset_physics_interpolation()
-	_stand(1.03, -2.24)
-	opening(0.0)
+	_player.reset_physics_interpolation()
 
 
 func _stand(x: float, z: float) -> void:
@@ -106,8 +124,130 @@ func words(line: String) -> void:
 	caption.position.x = screen.x * 0.04
 
 
+# The film already owns the actors and camera. Passing no player keeps
+# Conversation from giving movement back between exchanges.
+func _say(section: StringName) -> void:
+	_speaking = _talk.begin(&"twin", null, null, section)
+
+
+func _reading() -> bool:
+	_speaking = _speaking and _talk.is_active()
+	return _speaking
+
+
+func _release_cast() -> void:
+	if _reading():
+		_talk.drop()
+	_speaking = false
+	for model: CharacterModel in [_hero, _clem]:
+		model.watch = null
+		model.turn_head(0.0)
+		model.shown_clip = &""
+
+
+func _sound(stream: AudioStream, volume: float) -> void:
+	var voice: AudioStreamPlayer = AudioStreamPlayer.new()
+	add_child(voice)
+	voice.stream = stream
+	voice.volume_db = volume
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+func _approach(t: float, delta: float) -> void:
+	var pace: float = 7.6 * minf(t / WALK, 1.0)
+	var left: float = 7.6 - pace
+	var x: float = left * 0.52
+	var z: float = -left * 0.78 - 1.75 * smoothstep(0.0, 7.6, pace)
+	_twin.global_position = _floor(0.16 + x, -1.02 + z)
+	_player.global_position = _floor(1.03 + x, -2.24 + z)
+	_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78))
+	_player.face_towards(_player.global_position + Vector3(-0.52, 0, 0.78))
+	_glance.global_position = _player.global_position + Vector3(3.5 * cos(t), 2.1, 3.5)
+	_listening.global_position = _twin.global_position + Vector3(-3.0, 2.3, 3.0 * sin(t * 0.7))
+	_woods.silence = lerpf(_normal, 1.0, smoothstep(2.4, 7.2, t))
+	if t < WALK:
+		for model: CharacterModel in [_hero, _clem]:
+			model.shown_clip = &"Walk"
+			var cycle: float = maxf(0.1, model.clip_length(&"Walk"))
+			model.shown_at = fmod(pace * 0.82 + (0.26 if model == _hero else 0.0), cycle)
+		if int(t * 4.0) != int((t - delta) * 4.0):
+			_sound(Step.clip(&"grass", int(t * 4.0) % 3), -15.0)
+		# Match the opening's shared_look lens track, including the first held beat.
+		var push: float = ease(clampf((t - 1.45) / (WALK - 1.45), 0.0, 1.0), -1.6)
+		var track: float = smoothstep(0.0, 5.0, t)
+		var eye: Vector3 = Vector3(x - 5.68, 1.29, z + 2.65 - 2.68 * track)
+		var aim: Vector3 = Vector3(x + 0.6, 0.94, z - 1.6)
+		_shot(eye, aim, lerpf(33.0, 25.5, push))
+		_focus(eye.distance_to(aim), 1.15, lerpf(0.018, 0.1, push))
+	elif t < LEAF:
+		if t - delta < WALK:
+			_hero.shown_clip = &""
+			_clem.shown_clip = &""
+			_hero.watch = _twin
+			_hero.turn_head(1.0, 0.65)
+			_clem.watch = _player
+			_clem.turn_head(1.0, 0.85)
+		var turn: float = smoothstep(WALK, WALK + 0.62, t)
+		_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78).rotated(
+				Vector3.UP, PI * turn))
+		_shot(Vector3(-3.25, 1.45, -4.65), Vector3(0.55, 0.88, -3.35), 33)
+		_focus(4.0, 0.75, 0.1)
+		if t >= WALK + 0.65 and t - delta < WALK + 0.65:
+			_say(&"listening")
+	else:
+		_follow_leaf(t - LEAF, delta)
+
+
+# Stay on the same side of the twins as the conversation. The camera catches
+# up with the leaf only after it has crossed the space between them and the stump.
+func _follow_leaf(t: float, delta: float) -> void:
+	if t < delta:
+		_enemy.show()
+		_clem.watch = _listening
+		_hero.watch = _listening
+		_clem.turn_head(1.0, 0.55)
+		_hero.turn_head(1.0, 0.95)
+		if Ambience.has_sound(CREAK):
+			_sound(load(CREAK) as AudioStream, -9.0)
+	var turn: float = smoothstep(0.25, 1.55, t)
+	_twin.face_towards(_twin.global_position + Vector3(0.52, 0, -0.78).rotated(
+			Vector3.UP, -2.62 * turn))
+	_enemy.rig.pose(time, 0, 0, 0, 0, 1.0, 0.0)
+	var fall: float = smoothstep(0.15, 5.48, t)
+	var sway: float = sin(fall * PI)
+	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
+	var leaf: Vector3 = bark + Vector3(-0.18, 0.016, -0.04) + Vector3(
+			1.7 * (1.0 - fall) + 0.66 * sway * sin(t * 2.1),
+			1.34 * (1.0 - fall) + 0.14 * sway * cos(t * 3.3), -3.1 * (1.0 - fall))
+	_listening.global_position = leaf
+	_seed.drift_to(leaf, fall, sway)
+	var dolly: float = smoothstep(1.25, 6.1, t)
+	var eye: Vector3 = Vector3(-4.6, 1.96, -6.65).lerp(Vector3(0.44, 1.32, -1.32), dolly)
+	var aim: Vector3 = Vector3(0.4, 1.22, -1.82).lerp(leaf - _centre, smoothstep(0.7, 3.6, t))
+	aim = aim.lerp(Vector3(0.15, 1.21, -0.1), smoothstep(4.1, 6.1, t))
+	_shot(eye, aim, lerpf(48.0, 40.0, dolly))
+	var pull: float = smoothstep(0.9, 3.25, t)
+	var depth: float = _camera.global_position.distance_to(leaf)
+	_focus(lerpf(6.0, depth, pull), lerpf(2.2, 0.3, pull), lerpf(0.018, 0.14, pull))
+
+
 func opening(delta: float) -> bool:
+	if _reading():
+		return false
+	if time >= 0.0 and time < 4.9:
+		delta *= 0.62
 	time += delta
+	if time < 0.0:
+		_approach(time + APPROACH, delta)
+		return false
+	if time - delta < 0.0:
+		_release_cast()
+		_enemy.show()
+		_twin.global_position = _floor(0.16, -1.02)
+		_twin.reset_physics_interpolation()
+		_twin.face_towards(_centre)
+		_stand(1.03, -2.24)
 	var t: float = time
 	for cue: float in CUES:
 		if t >= cue and t - delta < cue:
@@ -122,18 +262,23 @@ func opening(delta: float) -> bool:
 	_enemy.rig.position.z = 0.23 * sin(smoothstep(7.4, 7.87, t) * PI)
 	_enemy.rig.pose(t, wind * (1.0 - hit), hit * (1.0 - settle), 0, 0,
 			1.0 - rise, smoothstep(3.16, 3.43, t))
-	_carrier(t, rise)
+	_carrier(t)
+	_lens.dof_blur_amount = 0.0
 	if t < 2.38:
 		_shot(Vector3(0.44 - t * 0.12, 1.32, -1.32),
-				Vector3(0.13, 1.13, -0.13), 33 - t)
+				Vector3(0.15, 1.21, -0.1), 40 - t)
+		_focus(lerpf(1.29, 1.19, smoothstep(0.0, 0.65, t)), 0.27, 0.14)
 	elif t < 4.9:
 		_shot(Vector3(-0.14 + (t - 2.38) * 0.06, 0.74, -1.95),
 				Vector3(0, 0.84, -0.2), 43 - (t - 2.38) * 1.5)
+		_focus(1.74, 0.5, 0.12)
 	elif t < 6.28:
 		_shot(Vector3(1.48, 0.43, -2.68), Vector3(0, 0.8 + rise * 0.19, 0), 46)
 	elif t < 7.29:
 		_shot(Vector3(0.72, 1.19, -0.26), Vector3(0.16, 1.03, -1.18), 36)
-		words("What on earth was—")
+		_focus(1.0, 0.35, 0.14)
+		if t - delta < 6.28:
+			_say(&"startled")
 	elif t < 8.86:
 		words("")
 		var follow: float = smoothstep(CONTACT, 8.42, t)
@@ -146,6 +291,7 @@ func opening(delta: float) -> bool:
 	elif t < 10.48:
 		var blade: Vector3 = _knife.to_global(Vector3(0, 0, -0.55)) - _centre
 		_shot(blade + Vector3(-0.86, 0.32, 0.18), blade, 39)
+		_focus(0.95, 0.25, 0.1)
 		if t - delta < 9.68:
 			_blade_light()
 	else:
@@ -200,17 +346,18 @@ func _fall(seconds: float) -> void:
 			+ 0.44 * smoothstep(0.86, 1.65, seconds)
 
 
-func _carrier(t: float, rise: float) -> void:
+func _carrier(t: float) -> void:
 	var flutter: float = smoothstep(4.9, 5.3, t)
-	var hop: float = sin(smoothstep(0.14, 0.83, t) * PI)
-	var start: float = smoothstep(0.14, 0.83, t)
+	var hop: float = sin(smoothstep(0.0, 0.83, t) * PI)
+	var start: float = smoothstep(0.0, 0.68, t)
 	var fly: float = smoothstep(5.15, 6.4, t)
 	var shield: float = smoothstep(3.68, 4.36, t)
-	_seed.global_position = _centre + Vector3(0.32 * (1.0 - start) - fly * 2.3,
-			0.91 + 0.1 * hop + rise * 0.37 + 0.51 * sin(fly * PI) - fly,
-			-0.13 - fly * 0.5)
+	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
+	_seed.global_position = bark + Vector3(0.075 * (1.0 - start) - fly * 2.3,
+			0.1 * hop + 0.51 * sin(fly * PI) - fly - 0.59 * (1.0 - smoothstep(0, 0.41, t)),
+			0.53 * (1.0 - start) - fly * 0.5)
 	_seed.rotation.y = PI + 0.55 * (1.0 - start) + fly * 1.5
-	_seed.shelter_behind_leaf(t, smoothstep(0.85, 1.51, t), shield, flutter + hop)
+	_seed.shelter_behind_leaf(t, smoothstep(0.85, 1.51, t), shield, flutter + hop, bark)
 	_seed.visible = t < 6.35
 
 
@@ -238,6 +385,10 @@ func impact() -> void:
 
 
 func hand_over() -> void:
+	_lens.dof_blur_amount = 0.0
+	_woods.silence = 1.0
+	_release_cast()
+	_enemy.show()
 	_twin.show()
 	_player.show()
 	caption.position.y = 40.0
@@ -279,6 +430,8 @@ func begin_afterwards() -> void:
 
 
 func afterwards(delta: float) -> bool:
+	if _reading():
+		return false
 	time += delta
 	var t: float = time
 	var fade: float = smoothstep(0.2, 1.8, t)
@@ -288,7 +441,7 @@ func afterwards(delta: float) -> bool:
 	if t < 2.0:
 		_camera.global_transform = _end_view
 		_camera.fov = _end_fov - t * 5
-	elif t < 9.3:
+	else:
 		_clem.position.y = _standing_height + 0.085 * (1.0 - smoothstep(2.0, 2.85, t))
 		if t < 3.5:
 			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
@@ -296,33 +449,22 @@ func afterwards(delta: float) -> bool:
 			_clem.shown_clip = &""
 			_clem.direct(&"Idle", &"loop")
 		_player.face_towards(_twin.global_position)
-		_twin.face_towards(_player.global_position if t < 8.51 else _stone.global_position)
+		_twin.face_towards(_player.global_position)
 		var mid: Vector3 = (_twin.global_position + _player.global_position) * 0.5 - _centre
 		var line: Vector3 = _player.global_position - _twin.global_position
 		var right: Vector3 = line.cross(Vector3.UP).normalized()
 		var side: Vector3 = right if right.z >= 0.0 else -right
 		_shot(mid + side * maxf(3.1, line.length()) + Vector3.UP * 1.52,
 				mid + Vector3.UP * 0.88, 42)
-		if t < 4.65:
-			words("Clem    Where did you learn to do that?")
-		elif t < 6.0:
-			words("I didn’t.")
-		elif t < 7.7:
-			words("Clem    That was fog-touched.")
-		else:
-			words("Here? The beacon’s still burning.")
-	else:
-		_twin.face_towards(_stone.global_position)
-		_player.face_towards(_stone.global_position)
-		var stone: Vector3 = _stone.global_position - _centre
-		_key.global_position = _stone.global_position + Vector3(-2.1, 2.6, -1.3)
-		_shot(stone + Vector3(-5.8 + (t - 9.3) * 0.29, 1.52, -2.1),
-				stone + Vector3.UP * 0.85, 36)
-		words("Clem    Those marks… I’ve never seen them before.")
-	return t >= 12.7
+		_focus(maxf(3.1, line.length()), 0.83, 0.1)
+		if t >= 3.7 and t - delta < 3.7:
+			_say(&"standing_up")
+	return t >= 4.4
 
 
 func clear() -> void:
+	_release_cast()
+	_woods.silence = _normal
 	_twin.show()
 	_player.show()
 	_hero.shown_clip = &""
@@ -331,6 +473,18 @@ func clear() -> void:
 	_clem.release_pose()
 	for other: Driftseed in _quiet:
 		other.set_process(true)
+
+
+# Keep the subjects within a band of sharp focus, with a softer foreground
+# for passing branches. Only the film's own camera ever uses this resource.
+func _focus(distance: float, margin: float, strength: float) -> void:
+	_lens.dof_blur_far_enabled = true
+	_lens.dof_blur_far_distance = distance + margin
+	_lens.dof_blur_far_transition = clampf(distance * 0.72, 1.8, 6.0)
+	_lens.dof_blur_near_enabled = true
+	_lens.dof_blur_near_distance = maxf(0.1, distance - margin)
+	_lens.dof_blur_near_transition = maxf(0.6, distance * 0.46)
+	_lens.dof_blur_amount = strength
 
 
 func _shot(eye: Vector3, target: Vector3, lens: float) -> void:

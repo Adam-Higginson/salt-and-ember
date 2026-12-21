@@ -22,7 +22,7 @@ bell_ringer: Not long now. [thought]
 ~ bell_rope
 bell_ringer: Rope's drying out. I'll see to it tomorrow. [thought]
 
-? find_hideout_spyglass and not home_stew
+? find_hideout_spyglass and not home_stew and not home_wood_entered
 ~ twin_stew
 twin: Needs salt. It always needs salt. [thought]
 

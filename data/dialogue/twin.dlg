@@ -231,7 +231,30 @@ twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
 ~ trees
 ? home_briar_cleared
 -> after_briar
+? home_stumpback_defeated
+twin: Let's try the path through the ferns.
+? else
 twin: I forgot how lovely it is in here. You can hardly hear the sea.
+-> END
+
+~ listening
+twin: It's quiet.
+- Even the birds. -> END
+
+~ startled
+twin: What on earth was—
+-> END
+
+~ standing_up
+twin: Where did you learn to do that?
+- I didn't. -> fog_touched
+
+~ fog_touched
+twin: That was fog-touched.
+- Here? The beacon's still burning. -> END
+
+~ stone_marks
+twin: Those marks… I've never seen them before.
 -> END
 
 ~ after_briar

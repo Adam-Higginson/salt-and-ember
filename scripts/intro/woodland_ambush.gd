@@ -1,8 +1,8 @@
 extends Node
-## One trip through the wood. The only durable transition is seeing the stone.
+## One trip through the wood, from the scattering seeds to the stone.
 ## A restored unfinished trip picks up on the path, never halfway through a shot.
 
-enum Beat { OFF, PATH, FILM, DUEL, AFTER }
+enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS }
 
 const Film = preload("res://scripts/intro/briar_film.gd")
 
@@ -18,29 +18,36 @@ var _speed: float
 var _space: float
 var _hud_visible: bool
 var _pad: bool = false
+var _reveal: Camera3D
 var _previous: Camera3D
 var _hushed: Array[Node] = []
 
 @onready var _walk: HomeWalk = $"../../../Walk"
 @onready var _wood: Node3D = $"../../../ShrineWood"
+@onready var _stone: Node3D = $"../../../ShrineWood/ShrineStone"
+@onready var _way: Path3D = $"../../../ShrineWood/WayToTheShrine"
 @onready var _twin: Crewmate = $"../../Twin"
 @onready var _walker: GroundWalker = $"../../Twin/Walker"
 @onready var _actor: CrewAnimator = $"../../Twin/Animator"
 
 
 func _ready() -> void:
-	var stone: Node3D = _wood.get_node(^"ShrineStone") as Node3D
-	_engrave.call_deferred(stone)
+	Game.dialogue.restored.connect(_engrave)
+	_engrave.call_deferred()
 
 
-func _engrave(stone: Node3D) -> void:
-	# The island may have been closed before its first frame finished.
-	if not is_instance_valid(stone) or not stone.is_inside_tree():
+func _engrave() -> void:
+	if not is_instance_valid(_stone) or not _stone.is_inside_tree():
 		return
-	var marks: ShaderMaterial = ShaderMaterial.new()
-	marks.shader = preload("res://scripts/intro/shrine_marks.gdshader")
-	marks.set_shader_parameter(&"stone", stone.global_position)
-	for child: Node in stone.get_children(true):
+	# The inland stone can be glimpsed through the trees on the way in.
+	# Older saves record only the completed discovery.
+	var marks: ShaderMaterial
+	if Game.dialogue.is_set(&"home_stumpback_defeated") \
+			or Game.dialogue.is_set(&"home_briar_cleared"):
+		marks = ShaderMaterial.new()
+		marks.shader = preload("res://scripts/intro/shrine_marks.gdshader")
+		marks.set_shader_parameter(&"stone", _stone.global_position)
+	for child: Node in _stone.get_children(true):
 		if child is MeshInstance3D:
 			(child as MeshInstance3D).material_overlay = marks
 
@@ -51,21 +58,23 @@ func follow() -> void:
 	_player = _walk.player
 	_fighter = _player.get_node(^"Duellist") as Duellist
 	_ground = GroundSnap.terrain_in(get_tree())
-	var way: Path3D = _wood.get_node(^"WayToTheShrine") as Path3D
-	centre = way.to_global(way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
+	centre = _way.to_global(_way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
 	centre = at(0, 0)
 	if Game.dialogue.is_set(&"home_briar_cleared"):
-		_twin.global_position = at(-1.3, -2.6)
+		_twin.global_position = _end_of_path()
 		_twin.reset_physics_interpolation()
 		return
 	_speed = _walker.speed
 	_space = _walker.personal_space
+	if Game.dialogue.is_set(&"home_stumpback_defeated"):
+		_to_clearing(true)
+		return
 	_walker.speed = 3.6
 	_walker.personal_space = 0.0
 	_path.clear()
 	# The middle loop visits the hideout. Stay on the shrine path here.
 	for index: int in [2, 3, 10, 11, 12, 13]:
-		_path.append(way.to_global(way.curve.get_point_position(index)))
+		_path.append(_way.to_global(_way.curve.get_point_position(index)))
 	var nearest: int = 0
 	for i: int in _path.size():
 		if _player.global_position.distance_to(_path[i]) < \
@@ -78,6 +87,20 @@ func follow() -> void:
 		_twin.global_position = _path[0]
 		_twin.reset_physics_interpolation()
 	beat = Beat.PATH
+	_twin.head.hush()
+	for node: Node in _wood.find_children("*", "Node3D", true, false):
+		if node is Driftseed:
+			var seed: Driftseed = node as Driftseed
+			if not seed.startled.is_connected(_scatter):
+				seed.startled.connect(_scatter)
+
+
+func _scatter() -> void:
+	if beat != Beat.PATH or not _player.controls_enabled or Game.dialogue.is_set(&"home_driftseeds"):
+		return
+	Game.dialogue.set_flag(&"home_driftseeds")
+	_twin.head.say_now("Oh! Driftseeds!")
+	_twin.head.say("I thought they were pinecones till one ran away.")
 
 
 func at(x: float, z: float) -> Vector3:
@@ -97,6 +120,11 @@ func _physics_process(delta: float) -> void:
 			_duel(delta)
 		Beat.AFTER:
 			if film.afterwards(delta):
+				_leave_fight()
+		Beat.CLEARING:
+			_follow_path()
+		Beat.MARKS:
+			if not _walk.conversation.is_active():
 				_finish()
 
 
@@ -105,17 +133,20 @@ func _input(event: InputEvent) -> void:
 		_pad = true
 	elif event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
 		_pad = event is InputEventJoypadButton
-	if beat in [Beat.FILM, Beat.AFTER] and event.is_action_pressed(&"skip_cutscene"):
+	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS] and event.is_action_pressed(&"skip_cutscene"):
 		get_viewport().set_input_as_handled()
 		if beat == Beat.FILM:
 			_begin_duel()
+		elif beat == Beat.AFTER:
+			_leave_fight()
 		else:
 			_finish()
 
 
 func _follow_path() -> void:
 	var gap: float = LockOn.flat_distance(_player.global_position, _twin.global_position)
-	if not _player.controls_enabled or gap > 7.0:
+	# After the duel she knows where to meet us, even if we run ahead.
+	if not _player.controls_enabled or (beat == Beat.PATH and gap > 7.0):
 		if _walker.is_walking:
 			_path = _walker.remaining()
 			_walker.stop()
@@ -126,10 +157,15 @@ func _follow_path() -> void:
 	elif not _walker.is_walking and not _path.is_empty():
 		_walker.walk_via(_path)
 		_path = PackedVector3Array()
-		_actor.direct(&"Jog_Fwd", &"loop")
+		_actor.direct(&"Walk" if beat == Beat.CLEARING else &"Jog_Fwd", &"loop")
 	elif not _walker.is_walking:
 		_actor.release_pose()
-	if _player.global_position.distance_to(centre) > 4.7 or not _player.is_on_floor():
+	if beat == Beat.CLEARING:
+		if _player.is_on_floor() and _player.global_position.distance_to(_stone.global_position) < 4.8 \
+				and _twin.global_position.distance_to(_stone.global_position) < 5.2:
+			_notice_marks()
+		return
+	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor():
 		return
 	_stop_walk()
 	beat = Beat.FILM
@@ -144,8 +180,9 @@ func _follow_path() -> void:
 		if chatter.is_processing():
 			chatter.set_process(false)
 			_hushed.append(chatter)
-	_twin.head.clear_waiting()
+	# Cut with the camera. A normal fade would carry the bubble into the wide shot.
 	_twin.head.hush()
+	_twin.head.bubble.shown = 0.0
 	enemy = Stumpback.new()
 	add_child(enemy)
 	enemy.global_position = centre
@@ -154,7 +191,8 @@ func _follow_path() -> void:
 	enemy.felled.connect(_win)
 	film = Film.new()
 	add_child(film)
-	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground)
+	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground,
+			_walk.conversation)
 	enemy.impact.connect(film.impact)
 
 
@@ -166,6 +204,7 @@ func _stop_walk() -> void:
 
 
 func _begin_duel() -> void:
+	_twin.head.hush()
 	beat = Beat.DUEL
 	film.hand_over()
 	_previous.make_current()
@@ -231,8 +270,58 @@ func _win() -> void:
 	film.begin_afterwards()
 
 
+func _end_of_path() -> Vector3:
+	return _way.to_global(_way.curve.get_point_position(_way.curve.point_count - 1))
+
+
+func _leave_fight() -> void:
+	cancel()
+	Game.dialogue.set_flag(&"home_stumpback_defeated")
+	_engrave()
+	_to_clearing(false)
+	_player.camera_rig.look_along(_end_of_path() - _player.global_position)
+
+
+func _to_clearing(restoring: bool) -> void:
+	beat = Beat.CLEARING
+	_walker.speed = 1.65
+	_walker.personal_space = 0.0
+	_path.clear()
+	for i: int in range(14, _way.curve.point_count):
+		_path.append(_way.to_global(_way.curve.get_point_position(i)))
+	if restoring:
+		var nearest: int = 0
+		for i: int in _path.size():
+			if _player.global_position.distance_to(_path[i]) < \
+					_player.global_position.distance_to(_path[nearest]):
+				nearest = i
+		_path = _path.slice(nearest)
+		_twin.global_position = _path[0]
+		_twin.reset_physics_interpolation()
+
+
+func _notice_marks() -> void:
+	if not _walk.conversation.begin(&"twin", _player, null, &"stone_marks"):
+		return
+	beat = Beat.MARKS
+	_stop_walk()
+	_twin.face_towards(_stone.global_position)
+	_player.face_towards(_stone.global_position)
+	_previous = get_viewport().get_camera_3d()
+	_hud_visible = _walk.hud.visible
+	_walk.hud.hide()
+	# Both twins can be standing between the camera and the carving.
+	_player.hide()
+	_twin.hide()
+	_reveal = Camera3D.new()
+	add_child(_reveal)
+	_reveal.global_position = _stone.global_position + Vector3(-3.75, 1.48, -1.36)
+	_reveal.look_at(_stone.global_position + Vector3.UP * 0.76)
+	_reveal.fov = 47.0
+	_reveal.make_current()
+
+
 func _finish() -> void:
-	_twin.face_towards(_player.global_position)
 	cancel()
 	Game.dialogue.set_flag(&"home_briar_cleared")
 
@@ -240,6 +329,15 @@ func _finish() -> void:
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
+	var talk: Conversation = _walk.conversation
+	if beat == Beat.MARKS:
+		if talk.talking == &"twin" and talk.section() == &"stone_marks":
+			talk.drop()
+		_player.show()
+		_twin.show()
+		_reveal.queue_free()
+		_previous.make_current()
+		_walk.hud.visible = _hud_visible
 	_stop_walk()
 	for chatter: Node in _hushed:
 		if is_instance_valid(chatter):

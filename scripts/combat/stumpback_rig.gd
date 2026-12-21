@@ -12,6 +12,9 @@ const SOUNDS: Dictionary[StringName, AudioStream] = {
 	&"mist": preload("res://assets/audio/briar/mist.wav"),
 }
 
+## The patch of bark under the carrier, in rig coordinates.
+var crown: Vector3
+
 var _bones: Skeleton3D
 var _eyes: Node3D = Node3D.new()
 var _glow: OmniLight3D = OmniLight3D.new()
@@ -54,6 +57,9 @@ func pose(t: float, wind: float = 0.0, smash: float = 0.0, stride: float = 0.0,
 	var root: Vector3 = Vector3(0, 0.551 + breath - 0.13 * smash
 			- 0.38 * asleep + 0.075 * absf(stride), 0)
 	var torso: Basis = Basis.from_euler(Vector3(lean, twist, stride * 0.07))
+	crown = root + torso * Vector3(-0.158, 0.849, 0.085)
+	if _bones == null:
+		crown = Vector3.UP * 1.16
 	_eyes.position = root + torso * Vector3(0, 0.27, 0.432)
 	_eyes.basis = torso.scaled_local(Vector3(1, maxf(open, 0.001), 1))
 	_eyes.visible = open > 0.02

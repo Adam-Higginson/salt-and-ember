@@ -409,7 +409,6 @@ func _at_gate() -> bool:
 	elif _gate.to_local(_player.global_position).z > 0.3 \
 			and _player.global_position.distance_to(_inside()) < 5.0:
 		_stop_leading()
-		_twin.head.say("I forgot how lovely it is in here.")
 		Game.dialogue.set_flag(&"home_wood_entered")
 		_ambush.follow()
 	return true
