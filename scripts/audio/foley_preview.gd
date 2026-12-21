@@ -1,14 +1,24 @@
 class_name FoleyPreview
 extends RefCounted
-## Local audition recordings. These free-plan takes cannot ship commercially.
-## ExportList keeps them out of builds. Scenes retain their public defaults.
+## Noncommercial playtest audio. Scenes retain public defaults for checkouts
+## without the private recordings.
 
 const FOLDER: String = "res://assets/third_party/elevenlabs/foley_preview/"
+## Only finished mixes go into playtest builds. The folder also holds source layers.
+const MIXES: PackedStringArray = [
+	"text1", "text2", "text3", "text4", "advance", "choice", "confirm", "close",
+	"chest", "treasure",
+	"knife1", "knife2", "knife3", "cleave", "spin", "hit", "deflect", "pan", "dodge",
+]
+
+
+static func path_for(id: String) -> String:
+	return FOLDER + id + ".wav"
 
 
 static func recording(id: String, fallback: AudioStream = null) -> AudioStream:
-	var path: String = FOLDER + id + ".wav"
-	if OS.has_feature("editor") and ResourceLoader.exists(path):
+	var path: String = path_for(id)
+	if ResourceLoader.exists(path):
 		var stream: AudioStream = load(path) as AudioStream
 		if stream != null:
 			return stream
