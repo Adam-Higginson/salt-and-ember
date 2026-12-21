@@ -1,11 +1,13 @@
 extends Node3D
 ## Opening shot only. Leave the family here until the player dismisses it.
+const Serving = preload("res://scripts/visuals/stew_serving.gd")
+var _dishes: Serving.Dishes = Serving.Dishes.new()
+var _servings: Array[Serving] = []
 var _actors: Array[Node3D] = []
 var _places: Array[Transform3D] = []
 var _models: Array[CharacterModel] = []
 var _poles: Array[Vector3] = []
 var _hands: Array[Marker3D] = []
-var _spoons: Array[Node3D] = []
 var _bowls: Array[Vector3] = []
 var _hidden: Array[Node3D] = []
 var _player: Player3D
@@ -106,58 +108,11 @@ func _seat(i: int, at: Vector3) -> void:
 	gaze.position = bowl + Vector3(0.24 * (1 - i), 0.16, 0.48)
 	model.watch = gaze
 	model.turn_head(0.92)
-	_bowl(bowl)
-	var spoon: Node3D = Node3D.new()
-	add_child(spoon)
-	_spoons.append(spoon)
-	_round(spoon, Vector3.ZERO, Vector3(0.006, 0.18, 0.006), Color("aa6134"))
-	var scoop: MeshInstance3D = MeshInstance3D.new()
-	var oval: SphereMesh = SphereMesh.new()
-	oval.radius = 0.017
-	oval.height = 0.041
-	var wood: StandardMaterial3D = StandardMaterial3D.new()
-	wood.albedo_color = Color("864425")
-	oval.material = wood
-	scoop.mesh = oval
-	scoop.scale.z = 0.42
-	scoop.position.y = -0.09
-	spoon.add_child(scoop)
-
-
-func _round(parent: Node3D, at: Vector3, size: Vector3, colour: Color) -> void:
-	var part: MeshInstance3D = MeshInstance3D.new()
-	var mesh: CylinderMesh = CylinderMesh.new()
-	mesh.top_radius = size.x
-	mesh.bottom_radius = size.z
-	mesh.height = size.y
-	var glaze: StandardMaterial3D = StandardMaterial3D.new()
-	glaze.albedo_color = colour
-	glaze.roughness = 0.42
-	mesh.material = glaze
-	part.mesh = mesh
-	part.position = at
-	parent.add_child(part)
-
-
-func _bowl(at: Vector3) -> void:
-	_round(self, at + Vector3.UP * 0.042, Vector3(0.117, 0.084, 0.065), Color("e8d6ae"))
-	_round(self, at + Vector3.UP * 0.079, Vector3(0.119, 0.012, 0.117), Color("384d75"))
-	_round(self, at + Vector3.UP * 0.086, Vector3(0.106, 0.004, 0.106), Color("c57535"))
-	for i: int in 6:
-		var spot: Vector3 = Vector3(cos(i * 2.3), 0, sin(i * 2.3)) * (0.026 + 0.01 * i)
-		_round(self, at + spot + Vector3.UP * 0.089, Vector3(0.013, 0.006, 0.012),
-				Color("ebd3a3") if i % 2 else Color("798648"))
-	var steam: CPUParticles3D = PanFeel.make_steam()
-	steam.position = at + Vector3.UP * 0.09
-	steam.emission_sphere_radius = 0.046
-	steam.amount = 8
-	steam.lifetime = 0.9
-	steam.scale_amount_min = 0.35
-	steam.scale_amount_max = 0.7
-	steam.initial_velocity_min = 0.12
-	steam.initial_velocity_max = 0.23
-	steam.emitting = true
-	add_child(steam)
+	var serving: Serving = Serving.new()
+	add_child(serving)
+	serving.position = bowl
+	serving.set_table(i, _dishes)
+	_servings.append(serving)
 
 
 func _process(delta: float) -> void:
@@ -166,12 +121,15 @@ func _process(delta: float) -> void:
 		var model: CharacterModel = _models[i]
 		var phase: float = fmod(_elapsed + i * 1.58, 5.4)
 		var lift: float = smoothstep(0.6, 1.87, phase) * (1.0 - smoothstep(2.3, 3.38, phase))
-		var dip: Vector3 = _bowls[i] + Vector3(0.03, 0.09, 0)
-		var lip: Vector3 = _bowls[i] + Vector3(0, 0.261 if i == 1 else 0.188, -0.18)
+		var height: float = _servings[i].level(_elapsed)
+		var dip: Vector3 = _bowls[i] + Vector3(0.012 * cos(phase * TAU / 5.4), height - 0.016, 0.0)
+		var lip: Vector3 = _bowls[i] + Vector3(0, 0.226 if i == 1 else 0.187, -0.142)
 		var tip: Vector3 = dip.lerp(lip, lift)
-		_hands[i].position = tip + Vector3(0.14 if i == 1 else 0.105, 0.08 - lift * 0.115, -0.05)
+		tip.z += 0.028 * sin(PI * lift)
+		tip.y += 0.056 * sin(PI * lift) * (1.0 - lift)
+		_hands[i].position = tip + Vector3(0.14 if i == 1 else 0.105, 0.111 - lift * 0.136, -0.05)
 		if i == 1:
-			_hands[i].position += Vector3(0.025, -0.077, -0.02)
+			_hands[i].position += Vector3(0.025, -0.056, -0.02)
 		if model.left_hand == null:
 			continue
 		var palm: Vector3 = model.left_hand.to_global(model.palm_contact(true))
@@ -180,10 +138,7 @@ func _process(delta: float) -> void:
 			if not _grip.contact.is_zero_approx():
 				palm = _grip.contact
 		var end: Vector3 = to_global(tip)
-		var dir: Vector3 = end.direction_to(palm)
-		var length: float = clampf(palm.distance_to(end) + 0.036, 0.14, 0.27)
-		var shaft: Basis = Basis(Quaternion(Vector3.UP, dir)).scaled_local(Vector3(1, length / 0.18, 1))
-		_spoons[i].global_transform = Transform3D(shaft, end + dir * length * 0.5)
+		_servings[i].pose(end, palm, _elapsed, phase)
 
 
 func _input(event: InputEvent) -> void:
