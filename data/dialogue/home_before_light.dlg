@@ -39,7 +39,7 @@ narrator: Ask your twin at the cottage what's needed for supper.
 -> END
 
 ~ fish
-narrator: Ask the fisherman at the nets for a fish for the stew.
+narrator: Ask Tom at the fish counter for a fish for the stew.
 -> END
 
 ~ herbs

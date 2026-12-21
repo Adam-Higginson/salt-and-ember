@@ -65,14 +65,14 @@ twin: And if you see my boat...
 
 ~ kitchen_reminder
 ? not home_fish
-twin: Tom's mending his nets by the jetty. Ask him for a fish for our stew.
+twin: Tom's at the fish counter by the jetty. Ask him for a fish for our stew.
 ? else
 twin: Bea's beds are up the hill. Thyme and parsley. Leave her beans alone this time.
 -> ask
 
 ~ remind
 ? not home_fish
-twin: The nets are just down the jetty. Ask nicely.
+twin: Look for the striped awning by the jetty. Ask nicely.
 ? not home_herbs
 twin: Thyme and parsley. The beds by the wall.
 ? not home_chain
