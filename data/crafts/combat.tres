@@ -14,8 +14,8 @@ colour = Color(1, 0.86, 0.66, 1)
 thresholds = Array[int]([15, 60])
 sources = Dictionary[StringName, int]({
 &"stumpback": 30,
-&"night_briar": 12,
-&"hollow_door": 20,
-&"hollow_quay": 20
+&"night_briar": 6,
+&"hollow_door": 11,
+&"hollow_quay": 12
 })
 home_path = Array[StringName]([&"stumpback", &"night_briar", &"hollow_door", &"hollow_quay"])
