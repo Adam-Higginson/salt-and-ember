@@ -501,8 +501,8 @@ func _land(cut: KnifeCut) -> void:
 		if crab.take_strike(push, roundi(cut.damage * knife_damage()), cut.flips_lunging):
 			hit = true
 			strike_landed.emit(crab, crab.is_dead(), cut)
-			if crab.is_dead():
-				_spirit.remark(&"crab_killed")
+			if crab.is_dead() and crab.victory_remark != &"":
+				_spirit.remark(crab.victory_remark)
 	struck.emit(hit)
 	if reached and not hit:
 		glanced.emit()

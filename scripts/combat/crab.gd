@@ -102,6 +102,8 @@ const NUMBER_HEIGHT: float = 0.9
 @export var sink_seconds: float = 1.5
 ## What it leaves behind when it dies.
 @export var meat: Item = CRAB_MEAT
+## The lantern's victory remark. Leave empty for a silent encounter.
+@export var victory_remark: StringName = &"crab_killed"
 
 ## Its fight: which state it's in and the damage it has taken.
 var cycle: CrabCycle = CrabCycle.new()
