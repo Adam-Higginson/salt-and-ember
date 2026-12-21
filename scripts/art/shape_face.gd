@@ -314,6 +314,8 @@ func speak_letter(letter: String) -> void:
 	if letter.to_lower() in ["a", "e", "i", "o", "u", "y"]:
 		_voicing = true
 		_opening = 0.82
+		if is_instance_valid(model) and model.parts_override != null:
+			_opening = model.parts_override.speech_opening
 	elif letter.to_lower() in ["b", "m", "p", " "]:
 		_opening = 0.0
 

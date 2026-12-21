@@ -16,6 +16,7 @@ var _posts: Dictionary[Crewmate, Transform3D] = {}
 var _dot_shop: Transform3D
 var _dot_errand: Node3D
 
+@onready var _tess: CrewAnimator = $"../Neighbours/Tess/Animator"
 @onready var _dot: Islander = get_node_or_null("../Neighbours/Dot/Routine") as Islander
 @onready var _dot_beans: Marker3D = $DotAtBeans
 @onready var _hud: Hud3D = get_node_or_null("../../Hud3D") as Hud3D
@@ -49,7 +50,7 @@ func _ready() -> void:
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if flag in [&"home_stew", &"home_reported", &"home_notice", &"find_twins_flag"]:
+	if flag in [&"home_stew", &"home_reported", &"home_notice", &"find_twins_flag", &"home_bedtime"]:
 		_stage()
 
 
@@ -122,6 +123,14 @@ func _dock() -> void:
 		_hud.visible = _hud_was_visible
 
 
+func fade_chatter(amount: float) -> void:
+	_crowd.fade_chatter(amount)
+
+
+func after_speech() -> void:
+	_crowd.gather(true)
+
+
 func _stage() -> void:
 	_dock()
 	var here: bool = Game.dialogue.is_set(&"home_stew") and Game.dialogue.is_set(&"home_reported")
@@ -134,9 +143,11 @@ func _stage() -> void:
 		if visitor is Crewmate:
 			(visitor as Crewmate).set_present(visible)
 	if gathering:
+		# Tess leaves the counter gesture behind when she joins the listeners.
+		_tess.set_idle(&"Idle")
 		_vale.face_towards(Gathering.START)
 		_pilot.face_towards(Gathering.START)
-		_crowd.gather()
+		_crowd.gather(Game.dialogue.is_set(&"home_bedtime"))
 		return
 	_vale.rest()
 	_pilot.rest()

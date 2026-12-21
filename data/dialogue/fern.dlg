@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_stew and home_reported
 -> landing
 ? home_help_fern and not home_reported
@@ -54,4 +56,8 @@ fern: Bea came straight to the garland. Said she recognised her thyme.
 ? else
 fern: I thought Bea would try to talk me out of signing.
 fern: She just took my bag and stood beside me in the queue.
+-> END
+
+~ after_vale
+fern: I'd have written on my apron. Look, there's the whole other side.
 -> END

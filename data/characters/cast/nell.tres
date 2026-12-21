@@ -10,6 +10,7 @@ idle_left_arm = Vector3(37, 1, 20)
 idle_right_arm = Vector3(37, 9, 26)
 idle_turn = Vector2(-8, -2)
 soften_smile_at = 1.35
+speech_opening = 0.26
 eye_centres = Vector4(-33.6, 1394.1, 33.6, 1394.1)
 eye_shape = Vector4(14.5, 5.15, 0.143, 8.95)
 iris_colour = Color(0.5922, 0.3412, 0.1725, 1)

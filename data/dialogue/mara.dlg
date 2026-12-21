@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_stew and home_reported
 -> landing
 ? home_help_mara and not home_reported
@@ -54,4 +56,9 @@ mara: Ash felt that tap through the shutter again as they tied up.
 ? else
 mara: Ash says there's a bell under the jetty.
 mara: He wants to show Ivo when the tide goes out.
+-> END
+
+~ after_vale
+mara: When he said all the beacons were still burning, I let go of Ash's hand.
+mara: Poor thing. I'd left my rings printed on it.
 -> END

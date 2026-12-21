@@ -1,5 +1,7 @@
 # Jo keeps the general store. Dot is teaching her mother Tess to sign.
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_asked
 shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
@@ -9,3 +11,8 @@ shopkeeper: I used to sign for Tess. She wants to do it herself when the Fleet c
 shopkeeper: Here, smell this. The whole harbour smelt like that when they opened the spice crate.
 set home_spice_seen
 shopkeeper: Bread on the left. Oil's three coins, if you're saving up.
+
+~ after_vale
+shopkeeper: Dot came tearing in here for paper. Nearly took the door off.
+shopkeeper: I've given her the back half of my order book. That ought to keep Vale going.
+-> END

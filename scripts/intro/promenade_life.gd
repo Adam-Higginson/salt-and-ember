@@ -288,8 +288,11 @@ func _update_counter() -> void:
 	if _tom.directed or not _tom.is_present():
 		return
 	# The stew handover goes straight to dialogue even with an empty purse.
-	_talk.enabled = quest
-	_talk.global_position = _stall.to_global(Vector3(0.0, 0.85, 0.72))
+	var after_speech: bool = Game.dialogue.is_set(&"home_bedtime") and not quest
+	_talk.enabled = quest or after_speech
+	# Leave the centre of the counter free for trading.
+	var side: float = 1.12 if after_speech else 0.0
+	_talk.global_position = _stall.to_global(Vector3(side, 0.85, 0.72))
 	var player: Player3D = _walk.player
 	if player.global_position.distance_squared_to(_tom.global_position) < 12.25:
 		_tom.face_towards(player.global_position)
