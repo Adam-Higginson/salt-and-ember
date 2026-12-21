@@ -61,6 +61,7 @@ flag home_unread_cleaning The twins' cleaning notes have changed.
 flag home_family_supper Nell asked us to finish the family stew.
 flag home_supper_thyme Picked thyme for Nell.
 flag home_supper_cut Filleted the herring.
+flag home_fillet_taken Picked up the fillet from the kitchen table.
 flag home_supper_fish_in The fish is in the stock.
 flag home_supper_thyme_in Added thyme to the stock.
 flag home_fillet_stars Quality of the herring from the family table.

@@ -15,6 +15,7 @@ var board: Counter3D
 var pot: VesselContents
 var table: Interactable3D
 var range_area: Interactable3D
+var _fillet: ItemInstance
 var _previous: int = -1
 var _adding: bool = false
 var _bubble: SpeechBubble3D
@@ -57,7 +58,8 @@ func _refresh() -> void:
 	if not active and _bubble.is_drawing():
 		_bubble.hush()
 	board.visible = active and not _has(&"home_supper_fish_in")
-	table.enabled = board.visible and not _has(&"home_supper_cut")
+	table.enabled = board.visible and not _adding and (not _has(&"home_supper_cut") \
+			or board.slot.get_item().contents.get_contents().has(_fillet))
 	range_area.enabled = active and not _adding and _has(&"home_supper_cut") \
 			and (not _has(&"home_supper_thyme_in") or _has(&"home_supper_ready"))
 
@@ -94,8 +96,12 @@ func _build() -> void:
 	board.slot.changed.connect(_show_food)
 	_show_food()
 	board.slot.food_made.connect(_filleted)
-	table = _area(Vector3(0.45, 0.79, 0.38), _chop)
+	table = _area(Vector3(0.45, 0.79, 0.38), _use_table)
 	table.describe_interact = func(_who: Player3D) -> String:
+		if _has(&"home_supper_cut"):
+			if _player.toolbar.is_full():
+				return "Free a slot for the fillet"
+			return board.slot.take_prompt(_player.toolbar)
 		return "Fillet the herring" if _can_equip() else "Free a slot for the knife"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
 	range_area.describe_interact = _prompt
@@ -116,7 +122,9 @@ func _build() -> void:
 	if _has(&"home_supper_fish_in"):
 		pot.add_item(ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars")))
 	elif _has(&"home_supper_cut"):
-		board.slot.get_item().contents.add_item(ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars")))
+		_fillet = ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars"))
+		if not _has(&"home_fillet_taken") or not _player.toolbar.add(_fillet):
+			board.slot.get_item().contents.add_item(_fillet)
 	if _has(&"home_supper_thyme_in"):
 		pot.add_item(ItemInstance.new(THYME))
 		if _has(&"home_supper_ready"):
@@ -157,8 +165,17 @@ func _can_equip() -> bool:
 	return not bar.is_full() or bar.has_tool(KNIFE.id) or bar.has_item(HERRING.id)
 
 
-func _chop(player: Player3D) -> void:
-	if board.is_chopping() or not player.controls_enabled or not _can_equip():
+func _use_table(player: Player3D) -> void:
+	if board.is_chopping() or not player.controls_enabled or not table.enabled:
+		return
+	if _has(&"home_supper_cut"):
+		if board.slot.take_action(player.toolbar) == CounterSlot.Action.TAKE_FOOD \
+				and board.slot.take_into(player.toolbar):
+			_previous = -1
+			Game.dialogue.set_flag(&"home_fillet_taken")
+			_refresh()
+		return
+	if not _can_equip():
 		return
 	var contents: VesselContents = board.slot.get_item().contents
 	if contents.get_contents().is_empty():
@@ -180,6 +197,7 @@ func _chop(player: Player3D) -> void:
 
 func _filleted(food: ItemInstance) -> void:
 	if food.item.id == FILLET.id:
+		_fillet = food
 		Game.dialogue.set_flag(&"home_fillet_stars", food.quality)
 		Game.dialogue.set_flag(&"home_supper_cut")
 
@@ -213,6 +231,16 @@ func _prompt(_who: Player3D) -> String:
 	return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
 
 
+# Use the cut from this board, even if another fillet is selected.
+func _take_fillet(bar: Toolbar) -> ItemInstance:
+	if board.slot.get_item().contents.remove_item(_fillet):
+		return _fillet
+	for index: int in Toolbar.SLOT_COUNT:
+		if bar.get_item(index) == _fillet:
+			return bar.take_item(index)
+	return null
+
+
 func _cook(player: Player3D) -> void:
 	if _adding or not player.controls_enabled or not range_area.enabled:
 		return
@@ -229,16 +257,12 @@ func _cook(player: Player3D) -> void:
 		add_child(_dinner)
 		_dinner.serve(get_parent() as Node3D, player)
 		return
+	var thyme: bool = _has(&"home_supper_fish_in")
+	var food: ItemInstance = _ingredient(THYME) if thyme else _take_fillet(player.toolbar)
+	if food == null:
+		return
 	_adding = true
 	_refresh()
-	var thyme: bool = _has(&"home_supper_fish_in")
-	var food: ItemInstance
-	if thyme:
-		food = _ingredient(THYME)
-	else:
-		var contents: VesselContents = board.slot.get_item().contents
-		food = contents.get_contents()[0]
-		contents.remove_item(food)
 	player.face_towards(_stock.global_position)
 	player.controls_enabled = false
 	player.camera_rig.hold_shot(_shot, true)

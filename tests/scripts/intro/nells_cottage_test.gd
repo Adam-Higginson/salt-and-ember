@@ -290,12 +290,11 @@ func _visit(early: bool) -> void:
 	await _finish(talk)
 	assert_int(Game.pockets.coins).is_equal(coins + 20)
 	assert_bool(reward.open_for(player)).is_false()
-	if not early:
-		await _finish_stew(player)
+	await _finish_stew(player, early)
 	Game.pockets.restore(saved)
 
 
-func _finish_stew(player: Player3D) -> void:
+func _finish_stew(player: Player3D, full: bool) -> void:
 	var family: Family = _world.get_node("NellsCottage/FamilySupper") as Family
 	var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
 	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
@@ -316,6 +315,19 @@ func _finish_stew(player: Player3D) -> void:
 	await physics_ticks(_runner, 55)
 	assert_bool(player.controls_enabled).is_true()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fish")
+	var fillet: ItemInstance = board.slot.get_item().contents.get_contents()[0]
+	assert_object(detector.focused).is_same(family.table)
+	if full:
+		while not player.toolbar.is_full():
+			player.toolbar.add(ItemInstance.new(Family.HERRING))
+		detector.try_interact()
+		assert_bool(board.slot.get_item().contents.get_contents().has(fillet)).is_true()
+	else:
+		detector.try_interact()
+		assert_object(player.toolbar.top()).is_same(fillet)
+		assert_bool(family.table.enabled).is_false()
+		assert_bool(board.slot.get_item().contents.get_contents().is_empty()).is_true()
+		player.toolbar.select_next()
 	place_player_3d(_runner, family.to_global(Vector3(2.04, 0.01, 1.98)))
 	player.face_towards(family.range_area.global_position)
 	await physics_ticks(_runner, 5)
@@ -323,6 +335,8 @@ func _finish_stew(player: Player3D) -> void:
 	detector.try_interact()
 	await physics_ticks(_runner, 65)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("thyme")
+	assert_bool(player.toolbar.get_items().has(fillet)).is_false()
+	assert_bool(family.pot.get_contents().has(fillet)).is_true()
 	detector.try_interact()
 	await physics_ticks(_runner, 65)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("simmer")
