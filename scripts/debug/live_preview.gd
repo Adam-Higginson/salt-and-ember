@@ -122,6 +122,24 @@ func handle(message: String, said: Dictionary) -> void:
 			_send(LinkMessages.MEASURE, measure(said))
 		LinkMessages.SIGHTLINE:
 			_send(LinkMessages.SIGHTLINE, sightline(said))
+		LinkMessages.STORM:
+			_send(LinkMessages.STORM, storm(said))
+
+
+## Eases the island's night, rain and fog (see [IslandStorm]), or puts the
+## beacon out; with nothing said, only answers where the dials are.
+func storm(said: Dictionary) -> Dictionary:
+	var found: IslandStorm = get_tree().get_first_node_in_group(IslandStorm.GROUP) as IslandStorm
+	if found == null:
+		return {"error": "There's no island storm in this scene: it is on home waters."}
+	var seconds: float = str(said.get("seconds", 0)).to_float()
+	if str(said.get("beacon", "")) == "out":
+		found.beacon_out(seconds if said.has("seconds") else -1.0)
+	for dial: StringName in IslandStorm.DIALS:
+		if said.has(String(dial)):
+			found.ease_dial(dial, str(said[String(dial)]).to_float(), seconds)
+	return {"night": found.night, "rain": found.rain, "fog": found.fog,
+			"easing": found.is_easing()}
 
 
 ## Measures where something is (see [SpatialMeasure]): [code]node[/code] on its

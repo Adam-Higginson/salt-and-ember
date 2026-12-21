@@ -85,6 +85,8 @@
 [ext_resource type="Script" path="res://scripts/intro/nells_facade.gd" id="nell_facade"]
 [ext_resource type="Script" path="res://scripts/intro/nells_door.gd" id="nell_door"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen.tscn" id="140_nells_kitchen"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/island_storm.tscn" id="747_storm"]
+[ext_resource type="Resource" path="res://data/art/night/night.tres" id="747_night"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -1327,6 +1329,14 @@ sun_followers = [NodePath("../SeaSpray"), NodePath("../Rowboat/BoatWake")]
 lamps_root = NodePath("../Island/Lamps")
 cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), NodePath("../Island/Cottage3"), NodePath("../Island/Cottage4"), NodePath("../Island/Cottage5"), NodePath("../Island/Cottage6")]
 walk = NodePath("../Walk")
+night_look = ExtResource("747_night")
+
+[node name="IslandStorm" parent="." node_paths=PackedStringArray("evening", "beacon") instance=ExtResource("747_storm")]
+evening = NodePath("../EveningLight")
+beacon = NodePath("../Buoy/Lamp")
+
+[node name="Weather" parent="IslandStorm" index="0" node_paths=PackedStringArray("sea")]
+sea = NodePath("../../SeaSurface")
 
 [node name="Kitchen" parent="." unique_id=444035034 instance=ExtResource("115_kitchen")]
 editor_description = "Your twin's kitchen (#299), built out of sight 300 m above the island. StewBeat fades you in to it from the cottage door; see home_stew.tscn."

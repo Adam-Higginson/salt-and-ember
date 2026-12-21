@@ -18,6 +18,12 @@ extends Node
 ## moves it on by hand.
 ## Getting into the boat always brings dusk. In a debug build the [ and ]
 ## keys step it back and forth.
+##
+## Past dusk there is [member night] (#747): 0 is dusk as built and 1 the
+## [member night_look], full dark with the lamps still burning. Nothing on the
+## last evening sets it, so the evening stops at dusk; a scene that wants the
+## night asks for it ([IslandStorm]). It only shows once the evening is at
+## dusk.
 
 ## Emitted when the evening has eased all the way to a step.
 signal step_reached(step: int)
@@ -56,6 +62,9 @@ const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 ]
 ## Whether [ and ] step the evening in a debug build (until #297 drives it).
 @export var debug_keys: bool = true
+## Full dark, past dusk (#747): what [member night] eases towards. Its lamps
+## and windows are ignored: at night they burn as at dusk.
+@export var night_look: EveningLook
 
 @export_group("The scene")
 @export var world: WorldEnvironment
@@ -97,6 +106,14 @@ var evening: float = 0.0:
 
 ## The step being eased to (or reached).
 var target: int = 0
+
+## How far past dusk it is: 0 dusk as built, 1 [member night_look]. Shows only
+## at dusk. Setting it shows that light at once.
+var night: float = 0.0:
+	set(value):
+		night = clampf(value, 0.0, 1.0)
+		if _captured:
+			_apply()
 
 ## Dusk as the scene has it: "<part>:<property>" to value.
 var _dusk: Dictionary[String, Variant] = {}
@@ -370,7 +387,10 @@ func _kill_tween() -> void:
 # --- Dusk, read from the scene ---
 
 func _capture() -> void:
-	for look: EveningLook in looks:
+	var all_looks: Array[EveningLook] = looks.duplicate()
+	if night_look != null:
+		all_looks.append(night_look)
+	for look: EveningLook in all_looks:
 		for key: String in look.values:
 			if _dusk.has(key):
 				continue
@@ -519,7 +539,10 @@ func _add_glow_shader(windows: CottageWindows, material: Material) -> void:
 
 func _apply() -> void:
 	if evening >= float(dusk_step()):
-		_restore_dusk()
+		if night > 0.0 and night_look != null:
+			_apply_night()
+		else:
+			_restore_dusk()
 		return
 	var from_step: int = floori(evening)
 	var t: float = evening - float(from_step)
@@ -532,6 +555,17 @@ func _apply() -> void:
 	var windows_level: float = lerpf(_windows_of(from_look), _windows_of(to_look), t)
 	_light_lamps(lamps_level)
 	_light_windows(windows_level)
+
+
+# Dusk blended towards the night look by [member night], the lamps and windows
+# burning as at dusk.
+func _apply_night() -> void:
+	for key: String in _dusk:
+		var dark: Variant = night_look.values.get(key, _dusk[key])
+		_write(key, blend(_dusk[key], dark, night))
+	_follow_the_sun()
+	_light_lamps(1.0)
+	_light_windows(1.0)
 
 
 # Dusk exactly as the scene was built: every captured value put back.

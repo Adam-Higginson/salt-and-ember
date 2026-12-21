@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/weather/island_storm.gd" id="1_storm"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/weather.tscn" id="2_weather"]
+[ext_resource type="Script" path="res://scripts/cutscene/island_storm_cues.gd" id="3_cues"]
+
+[sub_resource type="FastNoiseLite" id="Noise_bank"]
+noise_type = 3
+seed = 747
+frequency = 0.035
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture3D" id="NoiseTexture_bank"]
+width = 64
+height = 32
+depth = 64
+noise = SubResource("Noise_bank")
+seamless = true
+
+[sub_resource type="FogMaterial" id="Fog_bank"]
+density = 0.0
+albedo = Color(0.62, 0.62, 0.7, 1)
+height_falloff = 0.08
+edge_fade = 0.6
+density_texture = SubResource("NoiseTexture_bank")
+
+[node name="IslandStorm" type="Node3D" node_paths=PackedStringArray("weather", "bank")]
+editor_description = "The home island's night and storm (#747): three dials, Night (dusk to full dark), Rain (dry to pouring) and Fog (clear to closed in), all 0 as built, so the last evening stops at dusk. A cutscene eases them with @night, @rain and @fog, or all at once with @beacon out. The fog bank (FogBank) slides in from Bank From to Bank To as Fog rises. RainCatcher follows the camera so the rain lands on roofs and the ground."
+script = ExtResource("1_storm")
+weather = NodePath("Weather")
+bank = NodePath("FogBank")
+
+[node name="Weather" parent="." instance=ExtResource("2_weather")]
+intensity = 0.0
+
+[node name="Ambience" parent="Weather" index="1"]
+waves_path = ""
+
+[node name="RainCatcher" type="GPUParticlesCollisionHeightField3D" parent="."]
+editor_description = "Where the rain lands (#747): it follows the camera and maps whatever is highest under it, so a drop stops on a roof, a tree or the ground, never inside a cottage."
+size = Vector3(40, 80, 40)
+resolution = 2
+follow_camera_enabled = true
+
+[node name="FogBank" type="FogVolume" parent="."]
+visible = false
+size = Vector3(360, 36, 220)
+material = SubResource("Fog_bank")
+
+[node name="IslandStormCues" type="Node" parent="."]
+script = ExtResource("3_cues")
