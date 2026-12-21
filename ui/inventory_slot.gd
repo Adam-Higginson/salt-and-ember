@@ -6,12 +6,6 @@ extends Button
 
 const SIZE: float = 24.0
 const INSET: float = 2.0
-const FILL: Color = Color(0.13, 0.08, 0.05, 0.85)
-const RIM: Color = Color(0.45, 0.3, 0.17)
-const LOCKED_FILL: Color = Color(0.13, 0.08, 0.05, 0.45)
-const SELECTED: Color = Color(1.0, 0.95, 0.82)
-const FOCUS: Color = Color(0.9, 0.7, 0.35)
-
 ## The picture of what's in the box, or null.
 var picture: Texture2D = null:
 	set(value):
@@ -29,6 +23,9 @@ var selected: bool = false:
 	set(value):
 		selected = value
 		queue_redraw()
+
+
+var _focus: StyleBoxFlat = HearthUI.panel(Color.TRANSPARENT, HearthUI.IVORY, 5, 1)
 
 
 func _ready() -> void:
@@ -52,15 +49,10 @@ func lock() -> void:
 
 func _draw() -> void:
 	var box: Rect2 = Rect2(Vector2.ZERO, size)
-	draw_rect(box, LOCKED_FILL if disabled else FILL)
-	draw_rect(box.grow(-0.5), RIM.darkened(0.35) if disabled else RIM, false, 1.0)
-	# The hollow's shadow along its top edge.
-	draw_rect(Rect2(1.0, 1.0, size.x - 2.0, 1.0), Color(0.0, 0.0, 0.0, 0.35))
+	HearthUI.slot(self, box, picture != null or stand_in.a > 0.0, selected, disabled)
 	if picture != null:
 		draw_texture_rect(picture, box.grow(-INSET), false)
 	elif stand_in.a > 0.0:
-		draw_rect(box.grow(-7.0), stand_in)
-	if selected:
-		draw_rect(box.grow(-0.5), SELECTED, false, 1.0)
-	if has_focus() or is_hovered() and not disabled:
-		draw_rect(box.grow(0.75), FOCUS, false, 1.0)
+		draw_circle(box.get_center(), 5.0, stand_in, true, -1, true)
+	if not disabled and (has_focus() or is_hovered()):
+		draw_style_box(_focus, box.grow(0.85))
