@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Timed dialogue for the night shots. A newer line may interrupt an old one.
+## The shrine action prompt and end card.
 
 var _words: Label = Label.new()
 var _sequence: int = 0
@@ -23,10 +23,10 @@ func _ready() -> void:
 	_words.add_theme_font_size_override(&"font_size", 21)
 
 
-func say(speaker: String, line: String, seconds: float) -> void:
+func show_text(line: String, seconds: float) -> void:
 	_sequence += 1
 	var cue: int = _sequence
-	_words.text = line if speaker.is_empty() else "%s   —   %s" % [speaker, line]
+	_words.text = line
 	await get_tree().create_timer(seconds, false).timeout
 	if cue == _sequence:
 		clear()

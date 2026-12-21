@@ -7,7 +7,7 @@ signal cleared
 enum Phase { OFF, BRIAR, LISTEN, TURN, DUEL, AFTER }
 
 const Hollow = preload("res://hollow/hollow.gd")
-const Captions = preload("res://scripts/night/night_captions.gd")
+const Voice = preload("res://scripts/night/night_voice.gd")
 const FOE: PackedScene = preload("res://hollow/foe.tscn")
 const BRIAR: Vector3 = Vector3(-31.65, 23, 91)
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
@@ -32,7 +32,7 @@ var _previous: Camera3D
 var _tap: AudioStreamPlayer3D
 var _door_yaw: float
 var _target_yaw: float
-var _speech: Captions
+var _voice: Voice
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -42,9 +42,9 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_lock = player.get_node(^"LockOn") as LockOn
 	if not _fighter.hurt.is_connected(_hurt):
 		_fighter.hurt.connect(_hurt)
-	if not is_instance_valid(_speech):
-		_speech = Captions.new()
-		add_child(_speech)
+	if not is_instance_valid(_voice):
+		_voice = Voice.new()
+		add_child(_voice)
 
 
 func start_briar() -> void:
@@ -72,7 +72,7 @@ func reset() -> void:
 		_end_shot()
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
-		_speech.clear()
+		_voice.hush()
 	for foe: Node3D in [briar, hollow]:
 		if is_instance_valid(foe):
 			if foe.is_in_group(LockOn.GROUP):
@@ -187,7 +187,7 @@ func _shot() -> void:
 	phase = Phase.TURN
 	_time = 0.0
 	_previous = get_viewport().get_camera_3d()
-	_speech.say("Lantern", "Don’t go any closer.", 1.95)
+	_voice.cue(&"closer", 1.95)
 	_player.reset_motion()
 	_player.controls_enabled = false
 	_player.face_towards(_spawn)

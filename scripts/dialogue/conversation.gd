@@ -483,7 +483,8 @@ func say_aside(speaker_id: StringName, text: String) -> void:
 ## The hero (the player) as a [Person], for the name on what he says, or
 ## null while the story hasn't given him a name (see [constant DialogueStep.HERO]).
 func hero() -> Person:
-	return _people.find_person(DialogueStep.HERO)
+	var person: Person = _people.find_person(DialogueStep.HERO)
+	return person if person != null and not person.display_name.is_empty() else null
 
 
 ## Puts away what was said in passing, if it's still up.

@@ -6,7 +6,8 @@ enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, 
 
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Landing = preload("res://scripts/intro/landing.gd")
-const Captions = preload("res://scripts/night/night_captions.gd")
+const NightNotice = preload("res://scripts/night/night_notice.gd")
+const Voice = preload("res://scripts/night/night_voice.gd")
 const Cottage = preload("res://scripts/night/night_cottage.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Encounters = preload("res://scripts/night/night_encounters.gd")
@@ -17,7 +18,8 @@ var part: Part = Part.DAY
 var cottage: Cottage = Cottage.new()
 var shrine: Shrine = Shrine.new()
 var fights: Encounters = Encounters.new()
-var _captions: Captions = Captions.new()
+var _notice: NightNotice = NightNotice.new()
+var _voice: Voice = Voice.new()
 var _route: PackedVector3Array
 var _waiting: PackedVector3Array
 var _remind: float = 0
@@ -47,7 +49,8 @@ var _guide_delay: float = 0
 
 func _ready() -> void:
 	add_child(_guide)
-	add_child(_captions)
+	add_child(_notice)
+	add_child(_voice)
 	add_child(cottage)
 	add_child(shrine)
 	add_child(fights)
@@ -174,18 +177,18 @@ func _reveal() -> void:
 	_player.face_towards(_world.buoy.global_position)
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
 	_storm.strike()
-	await _captions.say("Clem", "The beacon’s gone out.", 2.7)
+	await _voice.cue(&"out", 2.7)
 	_storm.ease_dial(&"fog", 0.68, 10)
 	_hold(Vector3(19, 33, 41), Vector3(28, 3, 7), 49)
-	await _captions.say("Clem", "It’s never gone out.", 3.1)
+	await _voice.cue(&"never", 3.1)
 	await get_tree().create_timer(2.1, false).timeout
 	_hold(_step.to_global(Vector3(-0.6, 1.63, -3.1)),
 			_twin.global_position + Vector3(0.38, 1.15, 0), 47)
 	_twin.face_towards(_player.global_position)
-	await _captions.say("Clem", "Nell!", 1.85)
+	await _voice.cue(&"nell", 1.85)
 	_player.face_towards(_twin.global_position)
-	await _captions.say("You", "The shrine. What if we hum Nell’s song up there?", 3.25)
-	await _captions.say("Clem", "Come on, then. Stay with me.", 2.3)
+	await _voice.cue(&"shrine", 3.25)
+	await _voice.cue(&"together", 2.3)
 	_route = Route.to_stone(_world)
 	_walker.follow_ground = true
 	_walker.speed = 4.3
@@ -204,7 +207,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var pos: Vector3 = _player.global_position
 	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
-		_captions.clear()
+		_voice.hush()
 		return
 	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
 		_show_way(pos, delta)
@@ -217,13 +220,13 @@ func _physics_process(delta: float) -> void:
 				part = Part.STONE
 				if is_instance_valid(_watcher):
 					_watcher.queue_free()
-				_captions.clear()
+				_voice.hush()
 				_actor.release_pose()
 				shrine.begin()
 		Part.RETURN:
 			if pos.distance_to(Encounters.BRIAR) < 5.0 and _player.is_on_floor():
 				part = Part.ROOTS
-				_captions.clear()
+				_voice.hush()
 				fights.start_briar()
 		Part.PIER:
 			if pos.distance_to(_pier.global_position) < 4.0 and _player.is_on_floor():
@@ -288,7 +291,7 @@ func _in_the_trees(pos: Vector3) -> void:
 	if is_instance_valid(_watcher) and gap < 7.0:
 		_watcher.queue_free()
 		_storm.strike()
-		_captions.say("Clem", "Did you see that?", 1.85)
+		_voice.cue(&"trees", 1.85)
 
 
 func _lead(pos: Vector3) -> void:
@@ -310,17 +313,17 @@ func _hint() -> void:
 	_remind = 32
 	match part:
 		Part.RUN:
-			_captions.say("Clem", "Up to the old stone, past Tess’s beans!", 3)
+			_voice.cue(&"beans", 3)
 		Part.RETURN:
-			_captions.say("You", "Clem! Can you hear me? I’m coming back down the path.", 3.5)
+			_voice.cue(&"calling", 3.5)
 		Part.DOOR:
 			if fights.phase == Encounters.Phase.LISTEN:
-				_captions.say("Lantern", "Back through the gate. Let’s look by Nell’s door.", 3.5)
+				_voice.cue(&"gate", 3.5)
 		Part.QUAY:
 			if fights.phase == Encounters.Phase.LISTEN:
-				_captions.say("Lantern", "Over the mill bridge and down to the quay. Stay close.", 4)
+				_voice.cue(&"bridge", 4)
 		Part.PIER:
-			_captions.say("You", "Along the quay, then straight down the wooden jetty.", 3.5)
+			_voice.cue(&"jetty", 3.5)
 
 
 func _song() -> void:
@@ -375,14 +378,14 @@ func _witness() -> void:
 	flutter.tween_method(func(t: float) -> void:
 		seed.shelter_behind_leaf(t, 1 - smoothstep(1.65, 2.45, t), 0.5, spot),
 			1.6, 11.5, 9.9)
-	await _captions.say("Lantern", "Hello. Are you hurt?", 2.5)
+	await _voice.cue(&"hurt", 2.5)
 	_chirp(seed)
 	await get_tree().create_timer(1.0, false).timeout
 	_spirit.excite()
-	await _captions.say("You", "You can understand it?", 2.15)
+	await _voice.cue(&"understand", 2.15)
 	_chirp(seed)
-	await _captions.say("Lantern", "It says we’ve got to light the beacon.", 2.85)
-	await _captions.say("You", "If the fog lifts, we can find Clem.", 2.9)
+	await _voice.cue(&"light", 2.85)
+	await _voice.cue(&"find", 2.9)
 	flutter.kill()
 	_spirit.face_actor(null)
 	_spirit.let_go()
@@ -409,15 +412,15 @@ func _chirp(seed: Driftseed) -> void:
 
 func _end() -> void:
 	part = Part.END
-	_captions.clear()
+	_voice.hush()
 	_storm.ease_dial(&"fog", 0.12, 4)
 	_player.face_towards(_world.buoy.global_position)
 	var foot: Vector3 = _player.global_position
 	_hold(foot + Vector3(1.5, 1.8, 3), _world.buoy.global_position, 45)
 	await get_tree().create_timer(4.0, false).timeout
 	_storm.strike()
-	await _captions.say("Lantern", "That’s a very big light.", 2.9)
-	await _captions.say("You", "We’re going to need it.", 2.8)
+	await _voice.cue(&"big", 2.9)
+	await _voice.cue(&"need", 2.8)
 	Game.dialogue.set_flag(&"home_night_pier")
 	_release()
-	_captions.say("", "The Light Goes Out     ·     End of prototype", 6)
+	_notice.show_text("The Light Goes Out     ·     End of prototype", 6)

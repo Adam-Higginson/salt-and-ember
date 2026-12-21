@@ -4,7 +4,7 @@ extends Node
 
 signal outside
 
-const Captions = preload("res://scripts/night/night_captions.gd")
+const Voice = preload("res://scripts/night/night_voice.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
@@ -15,7 +15,7 @@ const DOOR: Vector3 = Vector3(-1.56, 3.64, -0.52)
 const STAIRS: Vector3 = Vector3(-3.19, 3.64, 2.91)
 const FOOT: Vector3 = Vector3(-3.19, 0.03, -2.7)
 
-var _captions: Captions
+var _voice: Voice
 var _house: Node3D
 var _walk: HomeWalk
 var _player: Player3D
@@ -44,8 +44,8 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_twin_walk = _clem.get_node(^"Walker") as GroundWalker
 	_nell_walk = _nell.get_node(^"Walker") as GroundWalker
 	_walk.conversation.ended.connect(_ended)
-	_captions = Captions.new()
-	add_child(_captions)
+	_voice = Voice.new()
+	add_child(_voice)
 	set_process(false)
 
 
@@ -77,7 +77,7 @@ func _kitchen_song() -> void:
 	await _wait(Hum.melody_seconds())
 	hum.queue_free()
 	if _house.visible and not _walk.conversation.is_active():
-		_captions.say("Nell", "Gran used to hum that up at the old stone.", 2.8)
+		_voice.cue(&"old_stone", 2.8)
 
 
 func begin() -> void:
@@ -137,30 +137,30 @@ func begin() -> void:
 	_flash()
 	await _wait(0.4)
 	_sound(_thunder, -4.0)
-	await _captions.say("Clem", "Wake up. Can you hear that?", 2.25)
+	await _voice.cue(&"wake", 2.25)
 	hero.direct(&"Sitting_Exit")
 	create_tween().tween_property(hero, "position", before, 0.95)
 	_nell_walk.speed = 2.15
 	_nell_walk.walk_to_point(_house.to_global(DOOR))
 	_clem.face_towards(_house.to_global(DOOR))
 	_sound(BELL, -7.0, 0.8)
-	await _captions.say("Clem", "That’s the harbour bell.", 1.8)
+	await _voice.cue(&"harbour_bell", 1.8)
 	hero.release_pose()
 	_player.face_towards(_house.to_global(DOOR))
 	_shot(Vector3(-1.56, 4.59, -2.86), Vector3(-1.56, 4.85, -0.52), 42.0)
 	_nell.face_towards(_player.global_position)
-	await _captions.say("Nell", "You’re both awake. Good.", 1.9)
+	await _voice.cue(&"awake", 1.9)
 	_nell.face_towards(_clem.global_position)
-	await _captions.say("Nell", "I’ve got to get down to the harbour.", 2.4)
+	await _voice.cue(&"hurry", 2.4)
 	_shot(Vector3(-1.5, 5.08, -1.09), Vector3(-0.65, 4.68, -2.13), 40.0)
-	await _captions.say("Clem", "In this?", 1.45)
+	await _voice.cue(&"this", 1.45)
 	_shot(Vector3(-1.71, 4.87, -2.09), Vector3(-1.53, 4.94, -0.55), 40.0)
 	_nell.face_towards(_player.global_position)
-	await _captions.say("Nell", "Keep the door shut. Both of you stay inside.", 2.85)
+	await _voice.cue(&"stay", 2.85)
 	_nell.rest()
 	_nell_walk.walk_to_point(_house.to_global(Vector3(-1.57, 3.64, 0.65)), Vector3.FORWARD)
 	await _wait(1.05)
-	await _captions.say("Nell", "Whatever you hear.", 1.92)
+	await _voice.cue(&"whatever", 1.92)
 	_nell_walk.walk_via(_way_down())
 	_shot(Vector3(-1.55, 4.82, -1.16), Vector3(-1.61, 4.58, 2.95), 54.0)
 	await _wait(2.35)
@@ -173,8 +173,8 @@ func begin() -> void:
 	_lamp.queue_free()
 	set_process(false)
 	_sound(SLAM, -6.0, 0.54)
-	await _captions.say("Clem", "Nell’s down there on her own.", 2.3)
-	await _captions.say("You", "Let’s go and see what’s happened.", 2.4)
+	await _voice.cue(&"alone", 2.3)
+	await _voice.cue(&"go", 2.4)
 	_clem.rest()
 	_twin_walk.speed = 2.65
 	var path: PackedVector3Array = _way_down()

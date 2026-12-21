@@ -1,0 +1,110 @@
+~ old_stone [on old_stone]
+nell: Gran used to hum that up at the old stone.
+
+~ wake [on wake]
+twin: Wake up. Can you hear that?
+
+~ harbour_bell [on harbour_bell]
+twin: That’s the harbour bell.
+
+~ awake [on awake]
+nell: You’re both awake. Good.
+
+~ hurry [on hurry]
+nell: I’ve got to get down to the harbour.
+
+~ this [on this]
+twin: In this?
+
+~ stay [on stay]
+nell: Keep the door shut. Both of you stay inside.
+
+~ whatever [on whatever]
+nell: Whatever you hear.
+
+~ alone [on alone]
+twin: Nell’s down there on her own.
+
+~ go [on go]
+hero: Let’s go and see what’s happened.
+
+~ out [on out]
+twin: The beacon’s gone out.
+
+~ never [on never]
+twin: It’s never gone out.
+
+~ nell [on nell]
+twin: Nell!
+
+~ shrine [on shrine]
+hero: The shrine. What if we hum Nell’s song up there?
+
+~ together [on together]
+twin: Come on, then. Stay with me.
+
+~ trees [on trees]
+twin: Did you see that?
+
+~ beans [on beans]
+twin: Up to the old stone, past Tess’s beans!
+
+~ calling [on calling]
+hero: Clem! Can you hear me? I’m coming back down the path.
+
+~ gate [on gate]
+lantern: Back through the gate. Let’s look by Nell’s door.
+
+~ bridge [on bridge]
+lantern: Over the mill bridge and down to the quay. Stay close.
+
+~ jetty [on jetty]
+hero: Along the quay, then straight down the wooden jetty.
+
+~ hurt [on hurt]
+lantern: Hello. Are you hurt?
+
+~ understand [on understand]
+hero: You can understand it?
+
+~ light [on light]
+lantern: It says we’ve got to light the beacon.
+
+~ find [on find]
+hero: If the fog lifts, we can find Clem.
+
+~ big [on big]
+lantern: That’s a very big light.
+
+~ need [on need]
+hero: We’re going to need it.
+
+~ start_hum [on start_hum]
+twin: You start. I’ll come in with you.
+
+~ worked [on worked]
+twin: You did it.
+
+~ clem [on clem]
+hero: Clem?
+
+~ lost [on lost]
+hero: Clem!
+
+~ alright [on alright]
+lantern: Are you all right?
+
+~ where [on where]
+hero: Where’s Clem?
+
+~ who [on who]
+lantern: Who’s Clem?
+
+~ sister [on sister]
+hero: My sister. She was right here.
+
+~ better [on better]
+lantern: Then we’d better find her.
+
+~ closer [on closer]
+lantern: Don’t go any closer.

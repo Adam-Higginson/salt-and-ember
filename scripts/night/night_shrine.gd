@@ -7,7 +7,8 @@ signal rescued
 
 enum ShrineBeat { OFF, HUM, SWEEP, SEARCH, RESCUE }
 
-const Captions = preload("res://scripts/night/night_captions.gd")
+const NightNotice = preload("res://scripts/night/night_notice.gd")
+const Voice = preload("res://scripts/night/night_voice.gd")
 const BODY: PackedScene = preload("res://scenes/prototype/lantern_body.tscn")
 const HOLLOW: PackedScene = preload("res://hollow/foe.tscn")
 const CLINK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
@@ -30,7 +31,8 @@ var _ground: Terrain3D
 var _spirit: LanternSpirit
 var _sleeping: LanternFace
 var _camera: Camera3D
-var _speech: Captions
+var _notice: NightNotice = NightNotice.new()
+var _voice: Voice
 var _veil: ColorRect
 var _marks: ShaderMaterial
 var _key: OmniLight3D
@@ -45,6 +47,7 @@ var _saved_fog: float
 
 
 func setup(world: Node3D, player: Player3D) -> void:
+	add_child(_notice)
 	_player = player
 	_walk = world.get_node(^"Walk") as HomeWalk
 	_twin = world.get_node(^"Islanders/Twin") as Crewmate
@@ -104,8 +107,8 @@ func begin() -> void:
 	_key.light_color = Color("b3d8ff")
 	_key.light_energy = 0.7
 	_key.light_volumetric_fog_energy = 0.12
-	_speech = Captions.new()
-	add_child(_speech)
+	_voice = Voice.new()
+	add_child(_voice)
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.layer = 2
 	_camera.add_child(layer)
@@ -126,7 +129,7 @@ func begin() -> void:
 	_frame(_centre + FRONT * 2.95 + Vector3.UP * 1.62,
 			_stone.global_position + Vector3.UP * 0.96, 39)
 	_sequence = create_tween()
-	_line("Clem", "You start. I’ll come in with you.", 2.0)
+	_line(&"start_hum", 2.0)
 	_sequence.tween_callback(_prompt)
 
 
@@ -160,7 +163,7 @@ func _prompt() -> void:
 	var device: ActionPrompt.Device = ActionPrompt.Device.PAD if pad \
 			else ActionPrompt.Device.KEYBOARD_MOUSE
 	var button: String = ActionPrompt.button_name(&"interact", device)
-	_speech.say("", "%s    Hum Nell’s song" % button, 3600.0)
+	_notice.show_text("%s    Hum Nell’s song" % button, 3600.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -168,7 +171,7 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	_sequence.kill()
-	_speech.clear()
+	_notice.clear()
 	stage = ShrineBeat.SWEEP
 	_sequence = create_tween()
 	_sound(Hum.recording(), -10.0)
@@ -182,7 +185,7 @@ func _input(event: InputEvent) -> void:
 	_sequence.tween_callback(func() -> void: hummed.emit())
 	_sequence.tween_interval(0.45)
 	_sequence.tween_callback(_turn)
-	_line("Clem", "You did it.", 1.6)
+	_line(&"worked", 1.6)
 	_sequence.tween_method(_glow, 3.0, 0.0, 0.18)
 	_sequence.tween_callback(_sound.bind(WIND, -4.0, 0.42))
 	_sequence.tween_method(_reach, 0.0, 1.0, 1.08)
@@ -190,10 +193,10 @@ func _input(event: InputEvent) -> void:
 	_sequence.tween_property(_veil, "modulate:a", 1.0, 0.29)
 	_sequence.tween_callback(_lost)
 	_sequence.tween_property(_veil, "modulate:a", 0.13, 0.9)
-	_line("You", "Clem?", 1.4)
+	_line(&"clem", 1.4)
 	_sequence.tween_callback(_search)
 	_sequence.tween_interval(2.1)
-	_line("You", "Clem!", 1.5)
+	_line(&"lost", 1.5)
 	_sequence.tween_callback(_sound.bind(STEP, -8.0, 0.67))
 	_sequence.tween_interval(0.6)
 	_sequence.tween_callback(_sound.bind(STEP, -5.0, 0.58))
@@ -207,13 +210,13 @@ func _input(event: InputEvent) -> void:
 	_sequence.tween_callback(_shield)
 	_sequence.tween_method(_flare, 0.0, 1.0, 1.8)
 	_sequence.tween_callback(_close)
-	_line("Lantern", "Are you all right?", 2.4)
-	_line("You", "Where’s Clem?", 1.7)
-	_line("Lantern", "Who’s Clem?", 1.8)
-	_line("You", "My sister. She was right here.", 2.6)
+	_line(&"alright", 2.4)
+	_line(&"where", 1.7)
+	_line(&"who", 1.8)
+	_line(&"sister", 2.6)
 	_sequence.tween_callback(_spirit.face().direct.bind("determined"))
 	_sequence.tween_interval(0.7)
-	_line("Lantern", "Then we’d better find her.", 2.4)
+	_line(&"better", 2.4)
 	_sequence.tween_callback(_finish)
 
 
@@ -223,8 +226,8 @@ func _frame(eye: Vector3, target: Vector3, fov: float) -> void:
 	_camera.fov = fov
 
 
-func _line(speaker: String, words: String, seconds: float) -> void:
-	_sequence.tween_callback(_speech.say.bind(speaker, words, seconds))
+func _line(moment: StringName, seconds: float) -> void:
+	_sequence.tween_callback(_voice.cue.bind(moment, seconds))
 	_sequence.tween_interval(seconds)
 
 
@@ -397,6 +400,7 @@ func _finish() -> void:
 
 
 func _release() -> void:
+	_notice.clear()
 	stage = ShrineBeat.OFF
 	_sequence.kill()
 	_glow(0.0)
@@ -417,6 +421,6 @@ func _release() -> void:
 	_sleeping.swell = 0
 	_sleeping.strength = 0
 	_sleeping.snap()
-	for node: Node in [_camera, _key, _contact, _speech, _shade]:
+	for node: Node in [_camera, _key, _contact, _voice, _shade]:
 		if is_instance_valid(node):
 			node.queue_free()
