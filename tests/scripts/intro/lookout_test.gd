@@ -181,7 +181,13 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 			break
 		talk.advance()
 	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
+	var clem: Crewmate = world.get_node(^"Islanders/Twin") as Crewmate
+	clem.head.say("A passing remark")
+	clem.head.say("A queued remark")
 	place_player_3d(runner, centre + Vector3(0, 0.3, -2))
+	await physics_ticks(runner, 45)
+	assert_bool(clem.head.is_busy()).is_false()
+	assert_bool(clem.head.bubble.is_drawing()).is_false()
 	for i: int in 660:
 		if world.walk.conversation.is_active():
 			break

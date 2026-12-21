@@ -175,8 +175,9 @@ func _follow_path() -> void:
 		if chatter.is_processing():
 			chatter.set_process(false)
 			_hushed.append(chatter)
-	if not Game.dialogue.is_set(&"home_driftseeds"):
-		_twin.head.hush()
+	# Cut with the camera. A normal fade would carry the bubble into the wide shot.
+	_twin.head.hush()
+	_twin.head.bubble.shown = 0.0
 	enemy = Stumpback.new()
 	add_child(enemy)
 	enemy.global_position = centre
