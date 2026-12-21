@@ -148,12 +148,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _newly_pushed(event, &"move_left") or _newly_pushed(event, &"ui_left"):
 		get_viewport().set_input_as_handled()
 		_read_across(-1)
-	elif is_closer() and (_newly_pushed(event, &"move_up") or _newly_pushed(event, &"ui_up")):
-		get_viewport().set_input_as_handled()
-		_physical.look(_physical.close_page(), 1)
-	elif is_closer() and (_newly_pushed(event, &"move_down") or _newly_pushed(event, &"ui_down")):
-		get_viewport().set_input_as_handled()
-		_physical.look(_physical.close_page(), -1)
+	else:
+		# Up and down only look close up, but their letting go always counts,
+		# or one held while leaning back would stay held.
+		var row: int = 0
+		if _newly_pushed(event, &"move_up") or _newly_pushed(event, &"ui_up"):
+			row = 1
+		elif _newly_pushed(event, &"move_down") or _newly_pushed(event, &"ui_down"):
+			row = -1
+		if row != 0 and is_closer():
+			get_viewport().set_input_as_handled()
+			_physical.look(_physical.close_page(), row)
 
 
 ## The world's book view, looked for from [param from], or null if there's
@@ -259,6 +264,12 @@ func lean_back() -> bool:
 ## leant in.
 func close_page() -> int:
 	return _physical.close_page() if is_closer() else 0
+
+
+## Whether the close view is at the top of its page (1) or the foot (-1); 0
+## when not leant in.
+func close_row() -> int:
+	return _physical.close_row() if is_closer() else 0
 
 
 ## Turns to the next two pages. Returns whether it turned.

@@ -178,6 +178,36 @@ func test_close_up_left_and_right_cross_the_spread_before_turning() -> void:
 	assert_bool(view.is_closer()).is_true()
 
 
+func test_up_and_down_look_at_the_top_and_foot_of_a_page() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	await press(runner, "jump")
+	assert_int(view.close_row()).is_equal(1)
+
+	await press(runner, "move_down")
+	assert_int(view.close_row()).is_equal(-1)
+	await press(runner, "move_up")
+	assert_int(view.close_row()).is_equal(1)
+
+
+func test_down_held_while_leaning_back_works_again_close_up() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	await press(runner, "jump")
+	runner.simulate_action_press("move_down")
+	await physics_ticks(runner, 2)
+	await press(runner, "jump")
+	runner.simulate_action_release("move_down")
+	await physics_ticks(runner, 2)
+
+	await press(runner, "jump")
+	await press(runner, "move_down")
+
+	assert_int(view.close_row()).is_equal(-1)
+
+
 func test_the_last_page_stays_put_close_up() -> void:
 	var held: Array = await _hold_journal(2)
 	var view: BookView = held[0]
