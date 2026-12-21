@@ -565,6 +565,7 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		instance.name = "%s%d" % [title, k]
 		instance.multimesh = multi
 		instance.material_override = stone_material
+		PictureDetail.draw_stones(instance, StoneMesh.size_of(kind))
 		group.add_child(instance)
 
 

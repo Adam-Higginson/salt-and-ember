@@ -37,6 +37,32 @@ func test_a_stones_faces_point_outwards() -> void:
 	assert_int(outward).is_greater(vertices.size() * 9 / 10)
 
 
+
+func test_each_plainer_version_has_fewer_triangles_and_closes_the_stone() -> void:
+	# The far stones (#714): drawn from the whole stone's own points, so the
+	# same stone only with less of it, still shut top and bottom.
+	for kind: Dictionary in [StoneMesh.PEBBLE, StoneMesh.SLAB]:
+		var vertices: PackedVector3Array = \
+				StoneMesh.build(7, kind).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var points: int = vertices.size()
+		var fewer: int = StoneMesh.triangles(7, kind).size()
+		for version: int in StoneMesh.PLAINER_EVERY.size():
+			var faces: PackedInt32Array = StoneMesh.triangles(7, kind, version)
+			assert_int(faces.size()).is_less(fewer)
+			fewer = faces.size()
+			assert_bool(faces.has(0)).is_true()
+			assert_bool(faces.has(points - 1)).is_true()
+			for index: int in faces:
+				assert_int(index).is_between(0, points - 1)
+
+
+func test_no_triangle_of_a_stone_is_squashed_to_nothing() -> void:
+	for version: int in range(-1, StoneMesh.PLAINER_EVERY.size()):
+		var faces: PackedInt32Array = StoneMesh.triangles(4, StoneMesh.PEBBLE, version)
+		for t: int in range(0, faces.size(), 3):
+			assert_bool(faces[t] != faces[t + 1] and faces[t + 1] != faces[t + 2]
+					and faces[t] != faces[t + 2]).is_true()
+
 func _lines() -> Array[PathLine]:
 	var controls: PackedVector3Array = PackedVector3Array([Vector3(39.3, 1.6, 15.0),
 			Vector3(35.3, 1.6, 16.5), Vector3(31.7, 3.5, 22.5), Vector3(28.3, 5.49, 26.7),

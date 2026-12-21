@@ -8,6 +8,8 @@ extends Node
 ## screen like a window and alt-tabs at once: [code]window/size/mode.release[/code]
 ## in the project settings); run from the editor, the game starts in a window.
 ## A build comes back fullscreen or not as it was left ([GameSettings]).
+## It also hands every node coming into the game to [PictureDetail], so a
+## scene's sun takes the shadow setting as it arrives (#714).
 
 ## The input action that switches.
 const ACTION: StringName = &"toggle_fullscreen"
@@ -17,6 +19,7 @@ func _ready() -> void:
 	# The settings kept from the last run (#669): this autoload is up before
 	# any scene, so the first frame is already drawn as they were.
 	GameSettings.load_saved()
+	get_tree().node_added.connect(PictureDetail.meet)
 
 
 func _unhandled_input(event: InputEvent) -> void:

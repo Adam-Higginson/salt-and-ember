@@ -41,7 +41,8 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## The box the model's meshes fill, in the model's own units: the stand-in
 ## is made this size.
 @export var model_box: AABB = AABB()
-## Beyond this many metres from the camera it isn't drawn. Zero: always drawn.
+## Beyond this many metres from the camera it isn't drawn. Zero: as far as
+## the player's draw distance draws a piece its size ([PictureDetail], #714).
 @export var far_range: float = 0.0
 ## Whether it casts a shadow.
 @export var casts_shadow: bool = true
@@ -87,11 +88,14 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 var _meshes: Array[MeshInstance3D] = []
 var _box: AABB = AABB()
 var _is_rock: bool = false
+## Its longest side as drawn, in metres: what the draw distance goes by.
+var _size: float = 0.0
 
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(MAP_GROUP)
+		add_to_group(PictureDetail.DISTANT_GROUP)
 	build()
 
 
@@ -116,15 +120,15 @@ func build() -> void:
 		drawn.mesh = mesh
 		drawn.transform = fitted
 		drawn.material_override = surface
-		drawn.visibility_range_end = far_range
-		if far_range > 0.0:
-			drawn.visibility_range_end_margin = far_range * 0.13
-			drawn.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		Unsaved.keep(self, drawn)
 		_meshes.append(drawn)
 	_box = info.box
+	var sides: Vector3 = ((info.box if art else model_box).size
+			* (global_basis.get_scale() if is_inside_tree() else Vector3.ONE)).abs()
+	_size = sides[sides.max_axis_index()]
+	apply_draw_distance()
 	_is_rock = art and info.fit != Vector3.ZERO
 	set_notify_transform(_is_rock)
 	if _is_rock:
@@ -136,6 +140,24 @@ func build() -> void:
 ## How many meshes are drawn.
 func drawn_count() -> int:
 	return _meshes.size()
+
+
+## How far from the camera it is drawn: [member far_range] if one is set
+## (and nearer), else as far as the draw distance draws a piece its size. In
+## the editor everything is drawn.
+func draw_range() -> float:
+	if Engine.is_editor_hint() or _size <= 0.0:
+		return far_range
+	var by_size: float = PictureDetail.reach(_size)
+	return by_size if far_range <= 0.0 else minf(far_range, by_size)
+
+
+## Draws its meshes out to [method draw_range] ([PictureDetail] calls this
+## when the draw distance changes).
+func apply_draw_distance() -> void:
+	var far: float = draw_range()
+	for drawn: MeshInstance3D in _meshes:
+		PictureDetail.draw_out_to(drawn, far)
 
 
 # A column round [member solid_middle], or [member solid_shape] when it is
