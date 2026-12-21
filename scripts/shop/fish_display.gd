@@ -299,6 +299,8 @@ func _inspect() -> void:
 	var price: int = offer.row.price
 	var unit: String = "coin" if price == 1 else "coins"
 	_name.text = "%s    ·    %d %s" % [offer.item.display_name, price, unit]
+	if offer.prepaid:
+		_name.text += "  (Nell's account)"
 	_caption.text = offer.item.lore
 	var back: String = "[B] Put back" if _pad else "[Esc] Put back"
 	var take: String = "[X] Buy" if _pad else "[E / Click] Buy"

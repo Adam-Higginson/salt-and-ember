@@ -68,11 +68,16 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## tree's trunk or a rock's body. It is as tall as [member model_box].
 @export var solid_middle: Vector2 = Vector2.ZERO
 ## Half the column's width (x) and depth (z), in the model's own units. Zero:
-## you walk through it (pebbles, and for now the cliff pieces).
+## you walk through it (pebbles), unless [member solid_shape] is set.
 @export var solid_half: Vector2 = Vector2.ZERO
 ## How wide the column still is at its top, as a share of [member solid_half]:
 ## 1 is straight, for a trunk. A rock narrows from halfway up, as it does.
 @export_range(0.1, 1.0) var solid_top: float = 1.0
+## The points of a solid body in the model's own units, used instead of the
+## column when set: for a cliff piece, whose rock is much wider than any
+## column standing inside it (#723). Its outline at a few heights, worked out
+## by [code]tools/terrain/fit_solid_shape.gd[/code].
+@export var solid_shape: PackedVector3Array = PackedVector3Array()
 ## Tick to walk through this one piece, where it is in the way.
 @export var walk_through: bool = false:
 	set(value):
@@ -155,24 +160,30 @@ func apply_draw_distance() -> void:
 		PictureDetail.draw_out_to(drawn, far)
 
 
-# A column round [member solid_middle]. Written down per model, never read
+# A column round [member solid_middle], or [member solid_shape] when it is
+# set. Written down per model, never read
 # from the meshes: without the art the island must stop you in the same
 # places. Its points carry the piece's scale and turn, and its body cancels
 # them: physics shapes can't be stretched unevenly.
 func _make_solid() -> void:
-	if walk_through or solid_half.x <= 0.0 or solid_half.y <= 0.0 or not is_inside_tree():
+	var has_column: bool = solid_half.x > 0.0 and solid_half.y > 0.0
+	if walk_through or not (has_column or solid_shape.size() >= 4) or not is_inside_tree():
 		return
 	var turned: Basis = global_basis
 	var points: PackedVector3Array = PackedVector3Array()
-	# Rings at the foot, halfway and the top.
-	var rings: Array[Vector2] = [Vector2(model_box.position.y, 1.0),
-			Vector2(model_box.get_center().y, 1.0), Vector2(model_box.end.y, solid_top)]
-	for i: int in SOLID_SIDES:
-		var angle: float = TAU * i / SOLID_SIDES
-		var out: Vector2 = Vector2(cos(angle), sin(angle)) * solid_half
-		for ring: Vector2 in rings:
-			var at: Vector2 = solid_middle + out * ring.y
-			points.append(turned * Vector3(at.x, ring.x, at.y))
+	if solid_shape.size() >= 4:
+		for point: Vector3 in solid_shape:
+			points.append(turned * point)
+	else:
+		# Rings at the foot, halfway and the top.
+		var rings: Array[Vector2] = [Vector2(model_box.position.y, 1.0),
+				Vector2(model_box.get_center().y, 1.0), Vector2(model_box.end.y, solid_top)]
+		for i: int in SOLID_SIDES:
+			var angle: float = TAU * i / SOLID_SIDES
+			var out: Vector2 = Vector2(cos(angle), sin(angle)) * solid_half
+			for ring: Vector2 in rings:
+				var at: Vector2 = solid_middle + out * ring.y
+				points.append(turned * Vector3(at.x, ring.x, at.y))
 	var column: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 	column.points = points
 	var shape: CollisionShape3D = CollisionShape3D.new()

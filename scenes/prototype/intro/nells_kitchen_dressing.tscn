@@ -29,8 +29,6 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_dresser.tscn" id="tripo_dresser"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/props/recipe_book.tscn" id="p_recipe_book"]
-
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_table.tscn" id="tripo_table"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stool.tscn" id="tripo_stool"]
@@ -560,9 +558,6 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.22, 0, 3.58)
 [node name="DresserBody" type="CollisionShape3D" parent="FurnitureCollision"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.22, 1.005, 3.58)
 shape = SubResource("Shape7")
-
-[node name="RecipeBook" parent="Dresser" instance=ExtResource("p_recipe_book")]
-transform = Transform3D(-0.883464, 0, 0.171728, 0, 0.9, 0, -0.171728, 0, -0.883464, -1.255, 0.921, 3.493)
 
 [node name="Onions" type="Node3D" parent="Dresser"]
 transform = Transform3D(-0.275, 0, 0, 0, 0.275, 0, 0, 0, -0.275, -2.195, 0, 3.5)

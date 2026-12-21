@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/family_supper.gd" id="family"]
+
 [ext_resource type="Script" path="res://scripts/intro/cottage_cleaning.gd" id="cleaning"]
 
 [ext_resource type="Shader" path="res://assets/placeholder/materials/nells_glass.gdshader" id="old_glass"]
@@ -3162,6 +3164,9 @@ fov = 44
 near = 0.045
 
 [node name="Upstairs" parent="." instance=ExtResource("nells_upstairs")]
+
+[node name="FamilySupper" type="Node3D" parent="."]
+script = ExtResource("family")
 
 [node name="Cleaning" type="Node" parent="."]
 script = ExtResource("cleaning")

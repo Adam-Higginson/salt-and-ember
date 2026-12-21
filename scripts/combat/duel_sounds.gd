@@ -4,7 +4,7 @@ extends Node
 ## [Duellist] says what happened with its signals, and this plays the sound
 ## for it.
 ##
-## Each recorded sound is a child [AudioStreamPlayer] named after it, whose stream is
+## Each recorded sound has a named player. The public fallback is
 ## an [AudioStreamRandomizer] in [code]assets/audio/combat/[/code]: a few
 ## recordings, one picked at random each time (never the same twice running)
 ## at a slightly different pitch, so a repeated sound doesn't feel stamped
@@ -31,7 +31,7 @@ const HURT: StringName = &"Hurt"
 ## The player's heart thumping while they're down to their last one: the
 ## punch recordings, an octave down.
 const HEARTBEAT: StringName = &"Heartbeat"
-## The cleave's swing: the plain swing's recordings, lower and heavier.
+## The cleave's heavier swing.
 const SWING_HEAVY: StringName = &"SwingHeavy"
 ## The fillet's spin (and the weak one's): a swish of cloth, low.
 const SPIN: StringName = &"Spin"
@@ -67,6 +67,13 @@ var _pitch: float = 1.0
 
 
 func _ready() -> void:
+	_use_take(SWING, FoleyPreview.variations(["knife1", "knife2", "knife3"]))
+	_use_take(SWING_HEAVY, FoleyPreview.recording("cleave"))
+	_use_take(SPIN, FoleyPreview.recording("spin"))
+	_use_take(SLICE, FoleyPreview.recording("hit"))
+	_use_take(TINK, FoleyPreview.recording("deflect"))
+	_use_take(CLANG, FoleyPreview.recording("pan"))
+	_use_take(DODGE, FoleyPreview.recording("dodge"))
 	_duellist.combo.charge_started.connect(play.bind(CHARGE))
 	_duellist.combo.charge_filled.connect(play.bind(CHARGED))
 	_duellist.combo.charge_cancelled.connect(_stop_charge)
@@ -114,6 +121,16 @@ func play(sound: StringName) -> void:
 ## How many times the sound called [param sound] has played.
 func times_played(sound: StringName) -> int:
 	return _played.get(sound, 0)
+
+
+# The scene compensates for the old recordings. These takes are already mixed.
+func _use_take(cue: StringName, stream: AudioStream) -> void:
+	if stream == null:
+		return
+	var voice: AudioStreamPlayer = get_node(NodePath(cue)) as AudioStreamPlayer
+	voice.stream = stream
+	voice.pitch_scale = 1.0
+	voice.volume_db = 0.0
 
 
 # There can be many contacts before one struck signal. A kill anywhere

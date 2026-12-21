@@ -142,6 +142,8 @@ jobs:
           cat > notes.md <<EOF
           Build **$LABEL**: the day it was built and the commit it was built from. It's shown on the title, so say which build you played when you report something.
 
+          For noncommercial playtesting only. Audio includes sound effects from elevenlabs.io.
+
           ### Windows
           Download **$WINDOWS_ZIP**, unzip it and run **SaltAndEmber.exe**. Windows may say it "protected your PC", because the game isn't signed: choose **More info**, then **Run anyway**.
 
@@ -157,7 +159,7 @@ jobs:
           EOF
           gh release create "$TAG" "builds/$WINDOWS_ZIP" "builds/$MACOS_ZIP" \
               --target "$GITHUB_SHA" \
-              --title "Salt and Ember $LABEL" \
+              --title "Salt and Ember $LABEL - Audio by elevenlabs.io" \
               --notes-file notes.md \
               --generate-notes "${since[@]}"
           echo "Published $(gh release view "$TAG" --json url --jq .url)"

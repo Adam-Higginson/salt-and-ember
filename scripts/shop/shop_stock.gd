@@ -9,6 +9,9 @@ extends Resource
 @export var item: StringName = &""
 ## What one costs, in coins. At least 1.
 @export var price: int = 1
+## A named customer has paid for the first sale while this condition holds.
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
+var prepaid_when: String = ""
 ## How many the shop has to sell, ever. -1 sells without end; once a limited
 ## stock is gone the row greys out as sold out.
 @export var stock_count: int = -1

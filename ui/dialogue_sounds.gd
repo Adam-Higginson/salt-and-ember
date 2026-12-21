@@ -4,9 +4,8 @@ extends Node
 ## out (lower for a gruff voice, higher for a bright one), a click as you
 ## move on, a tick as the cursor moves, and a chime as you pick a reply.
 ##
-## The clicks are recordings (Kenney's Interface Sounds, CC0). The blip is
-## made here from a short fading tone, so every speaker can have their own
-## pitch without a file each.
+## The private mix uses soft taps. Kenney's CC0 clicks and a generated
+## tone keep dialogue audible without the recordings.
 
 const ADVANCE: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 const MOVE: AudioStream = preload("res://assets/audio/ui/tick_001.wav")
@@ -20,11 +19,15 @@ const BLIP_HERTZ: float = 520.0
 ## How long the blip lasts, in seconds.
 const BLIP_SECONDS: float = 0.045
 
+# Scene volume controls used to balance the original recordings.
+const DEFAULT_BLIP_DB: float = -16.0
+const DEFAULT_CLICK_DB: float = -10.0
+
 ## How loud the blip and the clicks are, in decibels.
-@export var blip_db: float = -16.0
-@export var click_db: float = -10.0
+@export var blip_db: float = DEFAULT_BLIP_DB
+@export var click_db: float = DEFAULT_CLICK_DB
 ## A blip sounds for every this-many letters, so fast text doesn't buzz.
-@export var letters_per_blip: int = 2
+@export var letters_per_blip: int = 7
 ## How far each blip's pitch wanders from the speaker's, as a fraction.
 @export var pitch_wander: float = 0.06
 
@@ -35,17 +38,25 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _letters: int = 0
 var _blip: AudioStreamPlayer = null
 var _click: AudioStreamPlayer = null
+var _confirm: AudioStreamPlayer = null
 
 
 func _ready() -> void:
 	Seeding.apply(_rng, self, &"dialogue_sounds")
 	_blip = AudioStreamPlayer.new()
 	_click = AudioStreamPlayer.new()
-	_blip.stream = make_blip()
-	_blip.volume_db = blip_db
+	var taps: AudioStream = FoleyPreview.variations(["text1", "text2", "text3", "text4"])
+	_blip.stream = taps if taps != null else make_blip()
+	# The recordings already carry the level differences in the audition.
+	_blip.volume_db = blip_db - DEFAULT_BLIP_DB if taps != null else blip_db
 	add_child(_blip)
 	_click.volume_db = click_db
 	add_child(_click)
+	# A final reply can close the box on the same tick as confirmation.
+	_confirm = AudioStreamPlayer.new()
+	_confirm.stream = FoleyPreview.recording("confirm", CHOOSE)
+	_confirm.volume_db = _level(_confirm.stream, CHOOSE)
+	add_child(_confirm)
 
 
 ## Listens to [param conversation] and [param box], and plays along.
@@ -54,10 +65,13 @@ func setup(conversation: Conversation, box: DialogueBox) -> void:
 	conversation.line_said.connect(func(speaker: Person) -> void:
 		voice_pitch = speaker.voice_pitch if speaker != null else 1.0
 		_letters = 0)
-	conversation.advanced.connect(_play.bind(ADVANCE))
-	conversation.choice_moved.connect(_play.bind(MOVE))
-	conversation.choice_made.connect(_play.bind(CHOOSE))
-	var closed: Callable = func(_tree_id: StringName) -> void: _play(CLOSE)
+	var advance: AudioStream = FoleyPreview.recording("advance", ADVANCE)
+	var move: AudioStream = FoleyPreview.recording("choice", MOVE)
+	var close: AudioStream = FoleyPreview.recording("close", CLOSE)
+	conversation.advanced.connect(_play.bind(advance, ADVANCE))
+	conversation.choice_moved.connect(_play.bind(move, MOVE))
+	conversation.choice_made.connect(_confirm.play)
+	var closed: Callable = func(_tree_id: StringName) -> void: _play(close, CLOSE)
 	conversation.ended.connect(closed)
 	conversation.set_aside.connect(closed)
 
@@ -95,8 +109,13 @@ static func make_blip() -> AudioStreamWAV:
 	return blip
 
 
-func _play(sound: AudioStream) -> void:
+func _level(sound: AudioStream, original: AudioStream) -> float:
+	return click_db if sound == original else click_db - DEFAULT_CLICK_DB
+
+
+func _play(sound: AudioStream, original: AudioStream) -> void:
 	if _click == null:
 		return
+	_click.volume_db = _level(sound, original)
 	_click.stream = sound
 	_click.play()

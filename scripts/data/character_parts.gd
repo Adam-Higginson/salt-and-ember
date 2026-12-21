@@ -28,6 +28,8 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export_file("*.glb", "*.gltf") var whole: String = ""
 ## Soften the shared look-around and keep the resting expression neutral.
 @export var quiet_idle: bool = false
+## Minimum outward angle in degrees beside the ribs, for wide coats.
+@export_range(0.0, 45.0) var sleeve_clearance: float = 0.0
 ## Degrees of upper arm clearance, backswing and elbow bend for the idle.
 @export var idle_left_arm: Vector3 = Vector3(10, 6, 16)
 @export var idle_right_arm: Vector3 = Vector3(10, 6, 16)

@@ -125,7 +125,7 @@ func test_the_first_row_mirrors_the_toolbar_in_slot_order() -> void:
 	for i: int in 3:
 		titles.append(_things.get_slots()[i].note.title)
 	assert_array(titles).contains_exactly(
-			["Cheap Chef's Knife", "Tomato", "Plate"])
+			["Grandad's Knife", "Tomato", "Plate"])
 	assert_object(_things.get_slots()[3].note).is_null()
 
 
@@ -163,7 +163,7 @@ func test_pressing_the_box_already_held_shows_its_card() -> void:
 	_screen.open()
 	var held: InventorySlot = _things.get_slots()[_player.toolbar.selected_index]
 	held.pressed.emit()
-	assert_str(_card().note().title).is_equal("Cheap Chef's Knife")
+	assert_str(_card().note().title).is_equal("Grandad's Knife")
 
 
 func test_accepting_on_a_focused_frame_shows_its_card_again() -> void:

@@ -99,3 +99,17 @@ func _place(path: String, offset: Vector3, factor: float, degrees: float) -> voi
 			var paint: BaseMaterial3D = piece.mesh.surface_get_material(index) as BaseMaterial3D
 			if paint != null:
 				piece.set_surface_override_material(index, IslandLeaves.rock_material_for(paint))
+		_make_solid(piece)
+
+
+# Solid in its own outline, as the island's cliff pieces are (#723). Read from
+# the mesh: without the art there is no rock here to bump into.
+func _make_solid(piece: MeshInstance3D) -> void:
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = piece.mesh.create_convex_shape(true, true)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Solid"
+	body.collision_layer = IslandPiece.SOLID_LAYER
+	body.collision_mask = 0
+	body.add_child(shape)
+	piece.add_child(body)

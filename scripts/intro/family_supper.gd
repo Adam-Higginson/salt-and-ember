@@ -1,0 +1,291 @@
+extends Node3D
+## Nell gives you Grandad's knife before the errand. The board owns
+## the cut timing, camera, grading and both sets of controls.
+const COUNTER: PackedScene = preload("res://scenes/prototype/props/counter.tscn")
+const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
+const HERRING: Item = preload("res://data/items/herring.tres")
+const FILLET: Item = preload("res://data/items/herring_fillet.tres")
+const THYME: Item = preload("res://data/items/thyme.tres")
+const PAN: Item = preload("res://data/items/saucepan.tres")
+const STOCK: Item = preload("res://data/items/fish_stock.tres")
+const FIRE: Element = preload("res://data/elements/fire.tres")
+const Dinner = preload("res://scripts/intro/family_table.gd")
+
+var board: Counter3D
+var pot: VesselContents
+var table: Interactable3D
+var range_area: Interactable3D
+var _fillet: ItemInstance
+var _previous: int = -1
+var _adding: bool = false
+var _bubble: SpeechBubble3D
+var _face: CookBubble
+var _anchor: Marker3D
+var _shot: Camera3D
+var _dinner: Dinner
+@onready var _player: Player3D = get_node_or_null(^"../../Player") as Player3D
+@onready var _stock: Node3D = $"../Dressing/Hearth/BlueStewPot"
+
+
+func _ready() -> void:
+	set_process(false)
+	if _player == null:
+		return
+	pot = make_stock()
+	Game.dialogue.flag_changed.connect(_changed)
+	Game.dialogue.restored.connect(_refresh)
+	visibility_changed.connect(_refresh)
+	_refresh()
+
+
+func _changed(_id: StringName, _value: int) -> void:
+	_refresh()
+
+
+func _has(flag: StringName) -> bool:
+	return Game.dialogue.is_set(flag)
+
+
+func _refresh() -> void:
+	var active: bool = is_visible_in_tree() and _has(&"home_family_supper") \
+			and _has(&"home_supper_thyme") and _has(&"shop.fishmonger.herring") \
+			and not _has(&"home_supper_served")
+	if active and board == null:
+		_build()
+	if board == null:
+		return
+	set_process(active)
+	if not active and _bubble.is_drawing():
+		_bubble.hush()
+	board.visible = active and not _has(&"home_supper_fish_in")
+	table.enabled = board.visible and not _adding and (not _has(&"home_supper_cut") \
+			or board.slot.get_item().contents.get_contents().has(_fillet))
+	range_area.enabled = active and not _adding and _has(&"home_supper_cut") \
+			and (not _has(&"home_supper_thyme_in") or _has(&"home_supper_ready"))
+
+
+func _area(at: Vector3, action: Callable) -> Interactable3D:
+	var area: Interactable3D = Interactable3D.new()
+	area.position = at
+	area.focus_height = 0.52
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.92, 0.85, 0.69)
+	shape.shape = box
+	area.add_child(shape)
+	area.interacted.connect(action)
+	add_child(area)
+	return area
+
+
+func _build() -> void:
+	for prop: String in ["ChoppedLeek", "CarrotsAndLeeks", "Onion", "SecondOnion"]:
+		(get_node("../Dressing/Supper/" + prop) as Node3D).hide()
+	board = COUNTER.instantiate() as Counter3D
+	board.start_item = preload("res://data/items/chopping_board.tres")
+	board.position = Vector3(0.45, 0, 0.19)
+	board.collision_layer = 0
+	for part: String in ["Mesh", "Top", "Plinth", "Meshy"]:
+		(board.get_node(part) as Node3D).hide()
+	(board.get_node("Interactable") as Interactable3D).enabled = false
+	for mark: String in ["ChopFeel", "ItemSpot", "ChopShot"]:
+		(board.get_node(mark) as Node3D).position.y -= 0.15
+	add_child(board)
+	# The carved board is part of this tabletop. Use just the food from
+	# the shared counter, without layering another board over the wood.
+	board.slot.changed.connect(_show_food)
+	_show_food()
+	board.slot.food_made.connect(_filleted)
+	table = _area(Vector3(0.45, 0.79, 0.38), _use_table)
+	table.describe_interact = func(_who: Player3D) -> String:
+		if _has(&"home_supper_cut"):
+			if _player.toolbar.is_full():
+				return "Free a slot for the fillet"
+			return board.slot.take_prompt(_player.toolbar)
+		return "Fillet the herring" if _can_equip() else "Free a slot for the knife"
+	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
+	range_area.describe_interact = _prompt
+	_anchor = Marker3D.new()
+	add_child(_anchor)
+	_anchor.global_position = _stock.global_position + Vector3.UP * 0.35
+	_bubble = SpeechBubble3D.new()
+	_face = CookBubble.new()
+	_bubble.use_face(_face)
+	add_child(_bubble)
+	_shot = Camera3D.new()
+	add_child(_shot)
+	_shot.position = Vector3(2.65, 1.72, 2.01)
+	_shot.look_at(_stock.global_position + Vector3.UP * 0.16)
+	_shot.fov = 39.0
+	pot.golden_opened.connect(_ready_to_serve)
+	pot.golden_missed.connect(_missed)
+	if _has(&"home_supper_fish_in"):
+		pot.add_item(ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars")))
+	elif _has(&"home_supper_cut"):
+		_fillet = ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars"))
+		if not _has(&"home_fillet_taken") or not _player.toolbar.add(_fillet):
+			board.slot.get_item().contents.add_item(_fillet)
+	if _has(&"home_supper_thyme_in"):
+		pot.add_item(ItemInstance.new(THYME))
+		if _has(&"home_supper_ready"):
+			var reactions: Array[ActiveReaction] = pot.get_active_reactions()
+			if not reactions.is_empty():
+				pot.tick(reactions[0].reaction.amount)
+			if _has(&"home_supper_missed"):
+				pot.tick(PAN.golden_window)
+
+
+func _show_food() -> void:
+	var item: Node3D = board.get_node("ItemSpot/Item") as Node3D
+	for child: Node in item.get_children():
+		if child is Node3D and not child.name.begins_with("Food"):
+			(child as Node3D).hide()
+
+
+static func make_stock() -> VesselContents:
+	# Nell has already finished the stock. Ordinary saucepan contents load
+	# the same catalogue of reactions and quality rules as the ship's hob.
+	var stock: VesselContents = ItemInstance.new(PAN).contents
+	stock.add_item(ItemInstance.new(STOCK, ItemInstance.MAX_QUALITY))
+	stock.add_element(FIRE)
+	return stock
+
+
+func _ingredient(item: Item) -> ItemInstance:
+	for index: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = _player.toolbar.get_item(index)
+		if held != null and held.item.id == item.id:
+			return _player.toolbar.take_item(index)
+	# The island saves the purchase and harvest, but loose food may be gone on reload.
+	return ItemInstance.new(item)
+
+
+func _can_equip() -> bool:
+	var bar: Toolbar = _player.toolbar
+	return not bar.is_full() or bar.has_tool(KNIFE.id) or bar.has_item(HERRING.id)
+
+
+func _use_table(player: Player3D) -> void:
+	if board.is_chopping() or not player.controls_enabled or not table.enabled:
+		return
+	if _has(&"home_supper_cut"):
+		if board.slot.take_action(player.toolbar) == CounterSlot.Action.TAKE_FOOD \
+				and board.slot.take_into(player.toolbar):
+			_previous = -1
+			Game.dialogue.set_flag(&"home_fillet_taken")
+			_refresh()
+		return
+	if not _can_equip():
+		return
+	var contents: VesselContents = board.slot.get_item().contents
+	if contents.get_contents().is_empty():
+		contents.add_item(_ingredient(HERRING))
+	var bar: Toolbar = player.toolbar
+	_previous = bar.selected_index
+	if not bar.add_tool(KNIFE):
+		_previous = -1
+		return
+	for index: int in Toolbar.SLOT_COUNT:
+		var tool: HandTool = bar.get_tool(index)
+		if tool != null and tool.id == KNIFE.id:
+			bar.select(index)
+			if board.start_chopping(player, tool):
+				var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
+				detector.set_busy("Stop chopping", "Cut when the marker crosses gold")
+			return
+
+
+func _filleted(food: ItemInstance) -> void:
+	if food.item.id == FILLET.id:
+		_fillet = food
+		Game.dialogue.set_flag(&"home_fillet_stars", food.quality)
+		Game.dialogue.set_flag(&"home_supper_cut")
+
+
+func _process(delta: float) -> void:
+	if _previous >= 0 and not board.is_chopping():
+		_player.toolbar.select(_previous)
+		_previous = -1
+	if not _has(&"home_supper_thyme_in") or not _player.controls_enabled:
+		return
+	pot.tick(delta)
+	var active: Array[ActiveReaction] = pot.get_active_reactions()
+	var moments: Array[GoldenMoment] = pot.get_golden_moments()
+	if not active.is_empty():
+		_face.show_cooking(active[0].get_fraction(), "Simmering")
+	elif not moments.is_empty():
+		_face.show_cooking(1.0, "Serve now!", CookBubble.GOLD, moments[0].fraction_left())
+	else:
+		_face.show_cooking(1.0, PanFeel.dish_words(pot.get_contents()[0]))
+	if not _bubble.is_drawing():
+		_bubble.show_beside(_anchor)
+	else:
+		_bubble.refit()
+
+
+func _prompt(_who: Player3D) -> String:
+	if _has(&"home_supper_ready"):
+		return "Serve the stew"
+	if _has(&"home_supper_fish_in"):
+		return "Add the thyme"
+	return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
+
+
+# Use the cut from this board, even if another fillet is selected.
+func _take_fillet(bar: Toolbar) -> ItemInstance:
+	if board.slot.get_item().contents.remove_item(_fillet):
+		return _fillet
+	for index: int in Toolbar.SLOT_COUNT:
+		if bar.get_item(index) == _fillet:
+			return bar.take_item(index)
+	return null
+
+
+func _cook(player: Player3D) -> void:
+	if _adding or not player.controls_enabled or not range_area.enabled:
+		return
+	if _has(&"home_supper_ready"):
+		pot.remove_element(FIRE)
+		var stew: ItemInstance = pot.get_contents()[0]
+		Game.dialogue.set_flag(&"home_stew_stars", stew.quality)
+		player.controls_enabled = false
+		_face.show_cooking(1.0, PanFeel.dish_words(stew), CookBubble.GOLD)
+		_bubble.show_beside(_anchor)
+		await get_tree().create_timer(0.95, false).timeout
+		Game.dialogue.set_flag(&"home_supper_served")
+		_dinner = Dinner.new()
+		add_child(_dinner)
+		_dinner.serve(get_parent() as Node3D, player)
+		return
+	var thyme: bool = _has(&"home_supper_fish_in")
+	var food: ItemInstance = _ingredient(THYME) if thyme else _take_fillet(player.toolbar)
+	if food == null:
+		return
+	_adding = true
+	_refresh()
+	player.face_towards(_stock.global_position)
+	player.controls_enabled = false
+	player.camera_rig.hold_shot(_shot, true)
+	var piece: Node3D = ItemModel.food(food.item, 0.17)
+	add_child(piece)
+	piece.global_position = _stock.global_position + global_basis * Vector3(-0.22, 0.39, -0.52)
+	var end: Vector3 = _stock.global_position + Vector3.UP * 0.1
+	var toss: Tween = create_tween()
+	toss.tween_property(piece, "global_position", end - global_basis.z * 0.22 + Vector3.UP * 0.39,
+			0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	toss.tween_property(piece, "global_position", end, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await toss.finished
+	piece.queue_free()
+	player.camera_rig.release_shot()
+	player.controls_enabled = true
+	pot.add_item(food)
+	_adding = false
+	Game.dialogue.set_flag(&"home_supper_thyme_in" if thyme else &"home_supper_fish_in")
+
+
+func _ready_to_serve(_moment: GoldenMoment) -> void:
+	Game.dialogue.set_flag(&"home_supper_ready")
+
+
+func _missed(_moment: GoldenMoment) -> void:
+	Game.dialogue.set_flag(&"home_supper_missed")

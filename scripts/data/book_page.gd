@@ -14,6 +14,8 @@ extends Resource
 var handwritten: bool = false
 ## One half of a full spread. Ordinary books use the text layout instead.
 var illustration: AtlasTexture
+## Positions of completed tasks in this leaf's own illustration pixels.
+var pencil_ticks: PackedVector2Array = PackedVector2Array()
 var unread_flag: StringName = &""
 ## The twin sketches the pennant only after looking through the spyglass.
 var pennant: bool = false

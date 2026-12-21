@@ -1,4 +1,10 @@
 ~ start
+? home_wood_entered and not home_briar_cleared and not home_notice
+-> shrine
+? home_wood_trip and not home_wood_entered
+-> woodland
+? home_family_supper
+-> family
 ? find_hideout_spyglass and not home_notice
 -> tell_nell
 ? not home_notice
@@ -78,4 +84,19 @@ narrator: You still need Nell's permission to take the boat out.
 
 ~ nets
 narrator: Kit is calling from the nets.
+-> END
+
+~ family
+narrator: The boat can wait until morning. You're spending the evening with Nell and Clem.
+-> END
+
+~ shrine
+narrator: Follow Clem towards the shrine.
+-> END
+
+~ woodland
+? home_wood_unlocked
+narrator: Meet Clem just inside the woodland gate.
+? else
+narrator: Follow Clem past Tess's beans. Use the Old Woodland Key at the gate.
 -> END
