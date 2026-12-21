@@ -263,6 +263,26 @@ func test_a_scene_saved_at_night_starts_with_its_horizon_dark() -> void:
 	assert_float(veiled).is_greater(0.0)
 
 
+func test_the_blackout_survives_fog_updates_and_leaves_distant_lamps_alone() -> void:
+	await _open()
+	_storm.night = 1.0
+	var lamps: Array[Lantern] = _light.lanterns()
+	var first: Lantern = lamps[0]
+	var last: Lantern = lamps[-1]
+	for lamp: Lantern in lamps:
+		if _from_the_beacon(lamp) < _from_the_beacon(first):
+			first = lamp
+		if _from_the_beacon(lamp) > _from_the_beacon(last):
+			last = lamp
+	var between: float = (_from_the_beacon(first) + _from_the_beacon(last)) * 0.5
+	_light.blackout(_storm.fog_origin(), between)
+	_storm.fog = 0.1
+	assert_float(first.flame_burning()).is_zero()
+	assert_float(last.flame_burning()).is_equal(1.0)
+	_light.blackout(_storm.fog_origin(), -INF)
+	assert_float(first.flame_burning()).is_equal(1.0)
+
+
 func test_the_fog_drowns_the_lamps_nearest_the_beacon_first_and_none_ahead_of_it() -> void:
 	await _open()
 	_storm.ease_dial(&"night", 1.0)

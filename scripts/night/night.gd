@@ -4,6 +4,8 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const BeaconSound = preload("res://scripts/night/beacon_sound.gd")
+const BeaconPerformance = preload("res://scripts/night/beacon_performance.gd")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
 const BANK: Shader = preload("res://shaders/beacon_bank.gdshader")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
@@ -21,6 +23,9 @@ var cottage: Cottage = Cottage.new()
 var shrine: Shrine = Shrine.new()
 var fights: Encounters = Encounters.new()
 var _notice: NightNotice = NightNotice.new()
+var _harbour: BeaconSound = BeaconSound.new()
+var _performance: BeaconPerformance
+var _street: Array[Lantern] = []
 var _voice: Voice = Voice.new()
 var _route: PackedVector3Array
 var _waiting: PackedVector3Array
@@ -50,6 +55,8 @@ var _guide_delay: float = 0
 
 
 func _ready() -> void:
+	add_child(_harbour)
+	_harbour.setup(_storm)
 	add_child(_guide)
 	add_child(_notice)
 	add_child(_voice)
@@ -84,6 +91,7 @@ func _jump() -> void:
 	_empty_village()
 	_twin.set_present(false)
 	shrine.sync_sleeping(true)
+	_blackout(220.0)
 	_storm.fog = 0.86
 	_open_mist()
 	if Game.dialogue.is_set(&"home_night_quay"):
@@ -107,6 +115,10 @@ func _jump() -> void:
 
 func _dark() -> void:
 	Audio.stop_music(0.8)
+	# The promenade lamps live outside EveningLight's island lamp group.
+	for node: Node in _world.get_node(^"Promenade").find_children("*", "", true, false):
+		if node is Lantern and (node as Lantern).lit:
+			_street.append(node as Lantern)
 	_storm.night = 1
 	_storm.rain = 0.95
 	_storm.beacon.doused = true
@@ -181,21 +193,40 @@ func _reveal() -> void:
 	var streaks: WindStreaks = _world.get_node(^"WindStreaks") as WindStreaks
 	var ribbons: bool = streaks.visible
 	streaks.hide()
+	# During this shot only the cued flashes should break the darkness.
+	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
+	var threshold: float = lightning.min_intensity
+	lightning.min_intensity = 1.0
+	_performance = BeaconPerformance.new()
+	add_child(_performance)
+	_performance.setup(_twin, _player, _world.buoy)
+	_harbour.start()
+	_twins()
+	await get_tree().create_timer(3.2, false).timeout
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
 	await get_tree().create_timer(1.65, false).timeout
 	var tower: Vector3 = _world.buoy.global_position
 	var bowl: Vector3 = tower + Vector3.UP * 6.45
+	_harbour.dead_light()
+	_performance.steam(_world.buoy.get_node(^"Lamp/Brazier") as Node3D)
 	_hold(tower + Vector3(7, 7.9, 15), bowl, 24)
 	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(
-			_camera, "fov", 17.0, 2.1).finished
+			_camera, "fov", 17.0, 2.8).finished
 	await Voice.talk(_walk.conversation, &"out")
+	_twins()
 	await Voice.talk(_walk.conversation, &"never")
 	await _bank_crosses(tower)
-	streaks.visible = ribbons
 	_twin.face_towards(_player.global_position)
 	await Voice.talk(_walk.conversation, &"nell")
+	_harbour.wrong_song()
+	_performance.listen(_stone)
+	await get_tree().create_timer(2.55, false).timeout
+	_performance.exchange_look()
 	_player.face_towards(_twin.global_position)
 	await Voice.talk(_walk.conversation, &"shrine")
+	await _performance.finish()
+	lightning.min_intensity = threshold
+	streaks.visible = ribbons
 	_route = Route.to_stone(_world)
 	_walker.follow_ground = true
 	_walker.speed = 4.3
@@ -207,13 +238,31 @@ func _reveal() -> void:
 	_remind = 14
 
 
-# Follow the same front from open water to the roofs. Dialogue never
-# advances the weather, even when someone waits to dismiss a line.
+func _twins() -> void:
+	var centre: Vector3 = _player.global_position + Vector3(-0.6, 1.07, 0)
+	_hold(centre + Vector3(-0.65, 0.18, -2.39), centre, 38)
+
+
+func _blackout(radius: float) -> void:
+	var evening: EveningLight = _storm.evening
+	evening.blackout(_storm.fog_origin(), radius)
+	for lamp: Lantern in _street:
+		var power: float = evening.power_at(lamp.global_position)
+		lamp.set_glow(power)
+		var halo: GeometryInstance3D = lamp.get_node_or_null(^"Halo") as GeometryInstance3D
+		if halo != null:
+			halo.transparency = 1.0 - power
+
+
+func _strike(sweep: Tween, clap: Thunder, at: float, delay: float, db: float, pitch: float) -> void:
+	sweep.tween_callback(_storm.strike).set_delay(at)
+	sweep.tween_callback(_thunder.bind(clap, db, pitch)).set_delay(at + delay)
+
+
 func _bank_crosses(tower: Vector3) -> void:
 	var original: Material = _storm.wall.material_override
 	var painted: ShaderMaterial = ShaderMaterial.new()
 	painted.shader = BANK
-	# Draw over the transparent sea or its horizon slices the bank in two.
 	painted.render_priority = 1
 	_storm.wall.material_override = painted
 	_hold(tower + Vector3(6, 6, 54), tower + Vector3.UP * 6.8, 26)
@@ -221,29 +270,44 @@ func _bank_crosses(tower: Vector3) -> void:
 	var sweep: Tween = create_tween().set_parallel()
 	var clock: Callable = func(seconds: float) -> void:
 		painted.set_shader_parameter(&"elapsed", seconds)
-	sweep.tween_method(clock, 0.0, 13.0, 13.0)
+	sweep.tween_method(clock, 0.0, 11.0, 11.0)
+	# The front accelerates over open water, then creeps towards the quay.
 	sweep.tween_property(_storm, "fog", 0.24, 2.0).set_trans(Tween.TRANS_SINE) \
 			.set_ease(Tween.EASE_IN)
 	sweep.tween_property(_storm, "fog", 0.43, 5.0).set_delay(2.0)
-	sweep.tween_property(_storm, "fog", 0.68, 6.0).set_delay(7.0)
+	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(7.0)
+	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(0.8)
 	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
 			Vector3(23, 3, -20), 47)).set_delay(6.3)
-	sweep.tween_callback(_hold.bind(_step.to_global(Vector3(-0.6, 1.63, -3.1)),
-			_twin.global_position + Vector3(0.38, 1.15, 0), 47)).set_delay(10.6)
-	# The gap from each flash to its report shrinks as the bank reaches us.
-	sweep.tween_callback(_storm.strike).set_delay(2.0)
-	sweep.tween_callback(_thunder.bind(clap, -14.0, 0.78)).set_delay(3.45)
-	sweep.tween_callback(_storm.strike).set_delay(5.2)
-	sweep.tween_callback(_thunder.bind(clap, -10.0, 0.92)).set_delay(6.1)
-	sweep.tween_callback(_storm.strike).set_delay(8.3)
-	sweep.tween_callback(_thunder.bind(clap, -7.0, 0.84)).set_delay(8.8)
-	sweep.tween_callback(_storm.strike).set_delay(11.0)
-	sweep.tween_callback(_thunder.bind(clap, -5.0, 1.0)).set_delay(11.18)
-	await get_tree().create_timer(9.1, false).timeout
+	_strike(sweep, clap, 2.0, 1.45, -14.0, 0.78)
+	_strike(sweep, clap, 5.2, 0.9, -10.0, 0.92)
+	_strike(sweep, clap, 8.3, 0.5, -8.0, 0.84)
+	# The jetty, then the street lamps, then the last windows uphill.
+	sweep.tween_callback(_hold.bind(Vector3(26, 18, 30),
+			Vector3(33, 0, 1), 52)).set_delay(10.0)
+	sweep.tween_property(_storm, "fog", 0.55, 6.5).set_delay(10.0)
+	sweep.tween_method(_blackout, 130.0, 159.0, 6.5).set_delay(10.0)
+	sweep.tween_callback(_harbour.warning).set_delay(11.7)
+	sweep.tween_callback(_hold.bind(Vector3(52, 9, 3),
+			Vector3(32, 3, 9), 43)).set_delay(13.8)
+	sweep.tween_callback(_twins).set_delay(16.5)
+	sweep.tween_callback(_performance.recoil).set_delay(16.8)
+	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(16.5)
+	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(16.5)
+	sweep.tween_callback(_performance.flash).set_delay(17.8)
+	sweep.tween_callback(_thunder.bind(clap, -6.0, 1.0)).set_delay(17.98)
+	sweep.tween_callback(_harbour.impact).set_delay(18.35)
+	sweep.tween_callback(_performance.engulf).set_delay(18.7)
+	var close: Vector3 = _player.global_position + Vector3(-0.38, 1.16, 0.03)
+	sweep.tween_callback(_hold.bind(close + Vector3(-0.14, 0.07, -1.35),
+			close, 32)).set_delay(19.55)
+	sweep.tween_callback(_performance.let_go).set_delay(19.32)
+	await get_tree().create_timer(15.2, false).timeout
 	await Voice.talk(_walk.conversation, &"fog")
 	if sweep.is_running():
 		await sweep.finished
 	_storm.wall.material_override = original
+	await get_tree().create_timer(2.55, false).timeout
 
 
 func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
@@ -279,6 +343,7 @@ func _physics_process(delta: float) -> void:
 					_watcher.queue_free()
 				_voice.hush()
 				_actor.release_pose()
+				_harbour.release()
 				shrine.begin()
 		Part.RETURN:
 			if pos.distance_to(Encounters.BRIAR) < 5.0 and _player.is_on_floor():

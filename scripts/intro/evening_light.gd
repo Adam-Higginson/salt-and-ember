@@ -139,6 +139,9 @@ var _fog_depth: float = 1.0
 # The lamps' level as last lit, so the fog can drown them without the whole
 # look being written again.
 var _lamps_level: float = 1.0
+var _windows_level: float = 1.0
+var _blackout_origin: Vector3
+var _blackout_front: float = -INF
 # What the evening last wrote to each key of its look.
 var _written: Dictionary[String, Variant] = {}
 var _windows: Array[CottageWindows] = []
@@ -154,6 +157,7 @@ var _tween: Tween = null
 ## One cottage's lit windows and their light, dimmed with copies of the
 ## shared glow so each cottage can come on by itself.
 class CottageWindows:
+	var cottage: Node3D
 	## Panes drawn with an emissive StandardMaterial3D (the greybox glow):
 	## swapped for [member dimmed], this cottage's own copy.
 	var panes: Array[GeometryInstance3D] = []
@@ -360,6 +364,24 @@ static func lamp_level(level: float, index: int, count: int, spread: float) -> f
 	return smoothstep(start, start + spread, level)
 
 
+## The failure runs ahead of the fog. Keep it separate from mist density
+## so the next evening update cannot relight a street the twins just lost.
+func blackout(origin: Vector3, front: float) -> void:
+	_blackout_origin = origin
+	_blackout_front = front
+	if _captured:
+		_light_lamps(_lamps_level)
+		_light_windows(_windows_level)
+
+
+func power_at(point: Vector3) -> float:
+	if _blackout_front == -INF:
+		return 1.0
+	var offset: Vector3 = point - _blackout_origin
+	var distance: float = Vector2(offset.x, offset.z).length()
+	return 1.0 - smoothstep(distance, distance + 1.25, _blackout_front)
+
+
 ## How drowned a lamp [param distance] from where a fog front came from is,
 ## once the front has come [param front] from there: 0 while it is still
 ## ahead of the lamp, 1 once the fog over it is [param depth] deep.
@@ -554,6 +576,7 @@ func _capture_windows() -> void:
 		if cottage == null:
 			continue
 		var windows: CottageWindows = CottageWindows.new()
+		windows.cottage = cottage
 		for child: Node in cottage.get_children():
 			var pane: GeometryInstance3D = child as GeometryInstance3D
 			if pane != null and String(child.name).contains("Window"):
@@ -700,6 +723,7 @@ func _light_lamps(level: float) -> void:
 		var own: float = lamp_level(level, i, count, lamp_spread) if _lantern_lit[i] else 0.0
 		var under: float = drowned(i)
 		own *= 1.0 - smoothstep(0.35, 1.0, under)
+		own *= power_at(_lanterns[i].global_position)
 		_lanterns[i].set_glow(own)
 		if _halos[i] != null:
 			_halos[i].transparency = lerpf(1.0, _halo_transparency[i], own)
@@ -707,10 +731,11 @@ func _light_lamps(level: float) -> void:
 
 
 func _light_windows(level: float) -> void:
+	_windows_level = level
 	var count: int = _windows.size()
 	for i: int in count:
 		var windows: CottageWindows = _windows[i]
-		var own: float = lamp_level(level, i, count, 0.6)
+		var own: float = lamp_level(level, i, count, 0.6) * power_at(windows.cottage.global_position)
 		if windows.glow != null:
 			windows.dimmed.emission_energy_multiplier = \
 					windows.glow.emission_energy_multiplier * own
