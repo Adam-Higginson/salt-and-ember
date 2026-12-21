@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Craft" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/craft.gd" id="1_craft"]
+
+[resource]
+script = ExtResource("1_craft")
+id = &"cleaning"
+display_name = "Cleaning"
+colour = Color(0.84, 0.93, 1, 1)
+thresholds = Array[int]([24, 70])
+sources = Dictionary[StringName, int]({
+&"home_clean_kitchen": 12,
+&"home_clean_door": 12,
+&"home_clean_front_left": 6,
+&"home_clean_front_right": 6,
+&"home_clean_rear_left": 6,
+&"home_clean_rear_right": 6,
+&"home_clean_stair": 6,
+&"home_clean_landing": 6
+})
+home_path = Array[StringName]([&"home_clean_kitchen", &"home_clean_door"])
+worst_share = 1.0

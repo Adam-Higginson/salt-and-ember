@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Craft" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/craft.gd" id="1_craft"]
+
+[resource]
+script = ExtResource("1_craft")
+id = &"cooking"
+display_name = "Cooking"
+colour = Color(1, 0.8, 0.5, 1)
+thresholds = Array[int]([12, 50])
+sources = Dictionary[StringName, int]({
+&"herring_fillet": 10,
+&"grans_stew": 14
+})
+home_path = Array[StringName]([&"herring_fillet", &"grans_stew"])

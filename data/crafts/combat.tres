@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Craft" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/craft.gd" id="1_craft"]
+
+[resource]
+script = ExtResource("1_craft")
+id = &"combat"
+display_name = "Combat"
+colour = Color(1, 0.86, 0.66, 1)
+thresholds = Array[int]([15, 60])
+sources = Dictionary[StringName, int]({
+&"stumpback": 30
+})
+home_path = Array[StringName]([&"stumpback"])
