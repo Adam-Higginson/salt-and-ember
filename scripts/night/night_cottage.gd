@@ -200,7 +200,7 @@ func begin() -> void:
 	_clem.face_towards(_house.to_global(STAIRS))
 	_camera.make_current()
 	await _front_door()
-	_shot(Vector3(-1.55, 4.86, 1.25), Vector3(-1.48, 4.83, 2.85), 55.0)
+	_shot(Vector3(-1.25, 4.94, 1.57), Vector3(-1.5, 4.83, -0.12), 55.0)
 	_clem.face_towards(_player.global_position)
 	_player.face_towards(_clem.global_position)
 	await Voice.talk(_walk.conversation, &"alone")
@@ -239,14 +239,11 @@ func _front_door() -> void:
 	var threshold: Vector3 = Vector3(0.7, 0.02, -3.94)
 	var inside: Vector3 = Vector3(0.53, 0.02, -3.05)
 	_shot(Vector3(-1.1, 1.54, -1.24), Vector3(0.42, 1.07, -3.85), 50.0)
-	# A running player can overtake Clem in the bedroom doorway. Give them
-	# their marks side by side while the camera is on the empty kitchen.
-	_player.global_position = _house.to_global(Vector3(-1.94, 3.64, 2.84))
-	_clem.global_position = _house.to_global(Vector3(-1.18, 3.64, 2.89))
-	for twin: Node3D in [_player, _clem]:
-		twin.reset_physics_interpolation()
-	_clem.face_towards(_house.to_global(Vector3(-1.63, 3.64, 1.2)))
-	_player.face_towards(_house.to_global(STAIRS))
+	# Frame Clem behind the player in the corridor. Keep the stairhead clear
+	# and leave the player where they actually stopped.
+	_clem.global_position = _house.to_global(Vector3(-1.5, 3.64, -0.12))
+	_clem.reset_physics_interpolation()
+	_clem.face_towards(_player.global_position)
 	await _wait(2.0)
 	_latch()
 	await _wait(0.52)
@@ -298,7 +295,7 @@ func _front_door() -> void:
 	await Voice.talk(_walk.conversation, &"hurry")
 	_cook.reach_for = null
 	grip.queue_free()
-	_shot(Vector3(-1.55, 4.86, 1.64), Vector3(-1.23, 4.82, 2.85), 43.0)
+	_shot(Vector3(-1.68, 4.97, 1.25), Vector3(-1.5, 4.87, -0.12), 43.0)
 	await Voice.talk(_walk.conversation, &"this")
 	_shot(Vector3(-1.47, 1.46, -2.61), Vector3(0.48, 1.32, -3.05), 40.0)
 	await Voice.talk(_walk.conversation, &"stay")
