@@ -129,6 +129,7 @@ const CATCHER_STEP: float = 4.0
 
 ## Moving air behind the two figures, for the ground wisps.
 var wake: Vector4 = Vector4.ZERO
+var draw_point: Vector4 = Vector4.ZERO
 var companion_wake: Vector4 = Vector4.ZERO
 var sanctuary: Vector4 = Vector4.ZERO
 

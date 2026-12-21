@@ -14,6 +14,7 @@ const HOLLOW: PackedScene = preload("res://hollow/foe.tscn")
 const CLINK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 const WIND: AudioStream = preload("res://assets/audio/combat/swing.tres")
 const STEP: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
+const Shadow = preload("res://scripts/weather/mist_shadow.gd")
 # Face of the inscription and the axis across it, in world space.
 const FRONT: Vector3 = Vector3(-0.938, 0, -0.347)
 const ACROSS: Vector3 = Vector3(-0.347, 0, 0.938)
@@ -38,6 +39,7 @@ var _marks: ShaderMaterial
 var _key: OmniLight3D
 var _contact: Marker3D
 var _shade: Crab
+var _finger: Shadow
 var _sequence: Tween
 var _centre: Vector3
 var _previous: Camera3D
@@ -255,6 +257,14 @@ func _glow(level: float) -> void:
 
 
 func _turn() -> void:
+	# It passes behind Clem during the apparent reprieve. The shot can
+	# wait for dialogue indefinitely, but the movement happens just once.
+	_finger = Shadow.new()
+	add_child(_finger)
+	_finger.rotation.y = -1.92
+	_finger.scale = Vector3.ONE * .265
+	_finger.appear(Shadow.Shape.CURL, _centre + ACROSS * 2.11 - FRONT * .78
+			- Vector3.UP * 1.13, -ACROSS * .37 - Vector3.UP * .33, 2.2)
 	_player.face_towards(_twin.global_position)
 	_twin.face_towards(_player.global_position)
 	_key.light_color = Color("cee5ff")
@@ -272,10 +282,13 @@ func _reach(amount: float) -> void:
 	if amount > 0.47:
 		_frame(_contact.global_position + FRONT * 1.32 + Vector3.UP * 0.23,
 				_contact.global_position, 25)
+	var pull: Vector3 = _twin.global_position
+	_storm.draw_point = Vector4(pull.x, pull.y, pull.z, 9.0 * amount)
 	_veil.modulate.a = 0.48 * amount
 
 
 func _lost() -> void:
+	_storm.draw_point = Vector4.ZERO
 	_twin.set_present(false)
 	_glow(0.0)
 	_storm.closed_depth_fog = 0.28
@@ -413,6 +426,9 @@ func _finish() -> void:
 
 
 func _release() -> void:
+	if is_instance_valid(_finger):
+		_finger.queue_free()
+	_storm.draw_point = Vector4.ZERO
 	_storm.sanctuary = Vector4.ZERO
 	_notice.clear()
 	stage = ShrineBeat.OFF
