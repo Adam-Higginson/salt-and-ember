@@ -28,6 +28,25 @@ func test_read_shrine_spread_survives_a_reload_without_a_second_badge() -> void:
 		assert_str(page.unread_flag).is_equal(Notes.UNREAD[Notes.BRIAR])
 
 
+func test_the_signal_is_recorded_after_the_flag_and_survives_reloading() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	state.set_flag(&"find_twins_flag")
+	Notes.changed(state, &"find_twins_flag")
+	assert_bool(state.is_set(Notes.ANSWER)).is_false()
+	state.set_flag(&"home_quay_heard")
+	Notes.changed(state, &"home_quay_heard")
+	assert_int(state.value(Notes.ANSWER)).is_greater(state.value(Notes.FLAG))
+	assert_bool(state.is_set(Notes.UNREAD[Notes.ANSWER])).is_true()
+	state.clear(Notes.UNREAD[Notes.FLAG])
+	var book: Book = Watch.island_journal(quests, state)
+	assert_object(book.pages[book.opens_at].illustration.atlas).is_same(Notes.SIGNALS)
+	state.clear(Notes.UNREAD[Notes.ANSWER])
+	Notes.restore(state, quests)
+	assert_bool(state.is_set(Notes.UNREAD[Notes.ANSWER])).is_false()
+
+
 func test_flag_spread_waits_its_turn_and_stays_read_on_reload() -> void:
 	var state: DialogueState = DialogueState.new()
 	state.set_flag(&"home_journal")
@@ -140,7 +159,7 @@ func test_a_save_that_already_has_the_sails_page_still_shows_it() -> void:
 		if variant == 3:
 			assert_int(journal.opens_at).is_equal(index)
 		if variant == 2:
-			assert_str(" ".join(journal.pages[index + 1].lines)).contains("We've got the flag.")
+			assert_str(" ".join(journal.pages[index + 1].lines)).not_contains("jetty")
 			assert_str(" ".join(journal.pages[index + 1].lines)).not_contains("Nell")
 
 

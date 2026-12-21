@@ -3,6 +3,7 @@ extends Node
 ## bread to the table while Nell goes between the leeks and the range.
 
 enum Task { WAITING, SHELF, PICK_UP, CARRY, SET_DOWN, READY }
+const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
 var _fingers: SpoonGrip
 
@@ -40,6 +41,10 @@ func _ready() -> void:
 	_talk = Conversation.find(self)
 	if _pot == null or _talk == null or _bread == null:
 		return
+	if _kitchen.has_node(^"Upstairs/Twins"):
+		var bedtime: Bedtime = Bedtime.new()
+		bedtime.name = "Bedtime"
+		_kitchen.add_child(bedtime)
 	_shelf_position = _bread.global_position
 	_talk.started.connect(_started)
 	_talk.ended.connect(_ended)

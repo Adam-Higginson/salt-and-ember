@@ -30,6 +30,29 @@ func test_outside_view_clips_to_the_nearest_edge_even_from_the_hall() -> void:
 	assert_float(pane.pane_near(eye)).is_equal(eye.near)
 
 
+func test_a_turn_past_the_pane_stops_the_view_only_after_the_last_edge() -> void:
+	var pane: PortalWindow = auto_free(PortalWindow.new())
+	var eye: Camera3D = auto_free(Camera3D.new())
+	add_child(pane)
+	add_child(eye)
+	eye.fov = 90.0
+	eye.keep_aspect = Camera3D.KEEP_WIDTH
+	pane.size = Vector2(2.0, 1.0)
+	pane.position = Vector3(2.5, 0.0, -2.0)
+	assert_bool(pane.overlaps_view(eye)).is_true()
+	pane.position.x = 3.5
+	assert_bool(pane.overlaps_view(eye)).is_false()
+	pane.position = Vector3(0.0, 0.0, 2.0)
+	assert_bool(pane.overlaps_view(eye)).is_false()
+
+
+func test_an_unpaired_window_never_draws_from_the_world_origin() -> void:
+	var pane: PortalWindow = auto_free(PortalWindow.new())
+	add_child(pane)
+	var view: SubViewport = pane.get_node(^"View") as SubViewport
+	assert_int(view.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)
+
+
 func test_a_partial_obstruction_keeps_the_view_live() -> void:
 	var pane: PortalWindow = PortalWindow.new()
 	auto_free(pane)

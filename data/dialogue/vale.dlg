@@ -1,4 +1,10 @@
 ~ start
+? home_bedtime
+-> bedtime
+? find_twins_flag and not home_stew
+-> ashore
+? find_twins_flag and not home_reported
+-> ashore
 ? home_watch_agreed
 -> watch
 ? home_roll_read
@@ -14,20 +20,84 @@ kit: Dad. That's everyone. Come and sit by me.
 nell: Up on the porch, Vale. Give Ada a wave.
 ? home_help_mara
 nell: Vale, was that your boat knocking? They felt it up at the tower.
-vale: My gran's gran came out on the last boat. A hundred and seventeen years ago today.
-vale: Every year we sail back to the harbour mouth. We light our lamps and ask if anyone needs bringing out.
-vale: This spring somebody said yes.
-- (What did they say?) -> answer
+? home_quay_heard
+-> muster
+-> town
+
+~ town
+vale: Evening, everyone. I'm Vale. That's Orrin, our pilot.
+vale: See the white arch on our flag? It was the gate of the old harbour.
+vale: My gran's gran walked under it to board the last boat that ever left the mainland.
+vale: A hundred and seventeen years ago today.
+-> arch
+
+~ arch
+dot: Is it still there?
+vale: Nobody knows. Nobody's got through the fog since.
+vale: Every spring we sail in as far as our lamps will take us. Then we light them all and ask —
+twin: "Does anyone need a boat?"
+-> signal
+
+~ signal
+vale: That's right. A hundred and seventeen springs, and nobody ever answered.
+@wait 0.65
+vale: This year, we saw the old lighthouse.
+vale: Just a glow, low in the fog, right where it used to stand. Nobody's seen it lit since the last boat left.
+vale: Then it started to flash.
+vale: Names. One after another, all night.
+? find_twins_flag
+-> answer
+- (Did you get them all?) -> answer
 - (Are you going back for them?) -> crossing
 
 ~ answer
-vale: They gave us the old harbour signal. Then they started sending names.
+@wait 0.65
+? find_twins_flag
+fisherman: Whose names?
+-> ledger
+
+~ ledger
+vale: I don't know. I wrote down as many as I could.
+-> paper
+
+~ paper
+@wait 0.55
 vale: We ran out of paper.
 -> crossing
 
 ~ crossing
-vale: We're going to take back the harbour. Once we have a quay we can bring them off in daylight.
-vale: I need a cook, a pilot and six hands. Who's coming?
+vale: But there's something else you ought to know.
+vale: On the way back, Orrin was watching our bow lamps.
+vale: Last spring they lit the water three lengths ahead. This time, barely one.
+nell: Could be the oil.
+orrin: That's what I thought. Changed it twice.
+-> islands
+
+~ islands
+vale: We've called at eleven islands on the way back.
+vale: Every one of them told us the same thing.
+vale: Their beacons are getting dimmer.
+-> ours
+
+~ ours
+twin: Even ours?
+-> brightest
+
+~ brightest
+vale: Yours is still one of the brightest I've seen.
+@wait 0.6
+-> call
+
+~ call
+vale: They're all still burning. But we all know what's out there when they don't.
+vale: If we're going, it has to be this year.
+vale: I need a cook, another pilot and six hands.
+vale: Who's coming?
+? find_twins_flag and not home_stew
+-> END
+-> muster
+
+~ muster
 ? home_crossing_reply == 1
 twin: We've packed. Well, nearly.
 ? home_crossing_reply == 2
@@ -58,4 +128,12 @@ vale: Nell's in charge of this harbour. She gets the last word.
 
 ~ watch
 vale: One white light from us. We'll wait until you're back.
+-> END
+
+~ ashore
+vale: Give us a moment to get our land legs. Nell's got the letter.
+-> END
+
+~ bedtime
+vale: It's a long way home in the dark. Off you go.
 -> END

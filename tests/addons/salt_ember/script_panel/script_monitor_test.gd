@@ -171,7 +171,8 @@ func test_who_is_in_the_location_is_offered_before_everyone_else() -> void:
 			order.append(group)
 	assert_str(groups["Your twin"]).is_equal("Has lines")
 	assert_str(groups["Gardener"]).is_equal("In Workshop")
-	assert_str(groups["Fisherman"]).is_equal("Everyone")
+	var tom: Person = Catalog.load_default().find_person(&"fisherman")
+	assert_str(groups[tom.display_name]).is_equal("Everyone")
 	assert_array(Array(order)).contains_exactly(["Has lines", "In Workshop", "Everyone"])
 	# Nobody's lines are yours.
 	assert_bool(groups.has("You")).is_false()

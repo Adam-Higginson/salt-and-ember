@@ -1419,31 +1419,6 @@ editor_description = "Inside Nell's cottage (Scene 2): the kitchen and the rooms
 visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 300, 0)
 
-[node name="Window" parent="NellsCottage" node_paths=PackedStringArray("outside", "house_walls", "blocker")]
-outside = NodePath("../../NellsCottageViews/Window")
-house_walls = [NodePath("../../Island/Cottage3")]
-blocker = NodePath("../Room/CeilingShape")
-
-[node name="FrontWindow0" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls", "blocker")]
-outside = NodePath("../../../../NellsCottageViews/FrontWindow0")
-house_walls = [NodePath("../../../../Island/Cottage3")]
-blocker = NodePath("../../../Room/CeilingShape")
-
-[node name="FrontWindow1" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls", "blocker")]
-outside = NodePath("../../../../NellsCottageViews/FrontWindow1")
-house_walls = [NodePath("../../../../Island/Cottage3")]
-blocker = NodePath("../../../Room/CeilingShape")
-
-[node name="RearWindow0" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls", "blocker")]
-outside = NodePath("../../../../NellsCottageViews/RearWindow0")
-house_walls = [NodePath("../../../../Island/Cottage3")]
-blocker = NodePath("../../../Room/CeilingShape")
-
-[node name="RearWindow1" parent="NellsCottage/Upstairs/Windows" node_paths=PackedStringArray("outside", "house_walls", "blocker")]
-outside = NodePath("../../../../NellsCottageViews/RearWindow1")
-house_walls = [NodePath("../../../../Island/Cottage3")]
-blocker = NodePath("../../../Room/CeilingShape")
-
 [node name="KitchenDoorway" parent="NellsCottage" instance=ExtResource("139_story_trigger")]
 editor_description = "Nell's front door, from inside: Interact opens the door and plays out_of_nells.dlg, a fade back onto her step (NellsStepOut). Every time."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, -3.75)

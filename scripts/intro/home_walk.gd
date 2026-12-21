@@ -299,6 +299,8 @@ func _gate_quests() -> Array[Quest]:
 		# Only a landing the player triggered changes the old evening's route.
 		var at_quay: bool = quest.id in [&"home_landing",
 				&"home_nets", &"home_music_box", &"home_song_of_chain"]
+		if Game.dialogue.is_set(&"home_first_watch") and quest.id == &"home_bedtime":
+			at_quay = true
 		if quest.holds_the_boat or (at_quay and Game.quests.is_active(quest.id)):
 			found.append(quest)
 	return found

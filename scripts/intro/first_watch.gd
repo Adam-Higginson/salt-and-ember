@@ -7,7 +7,8 @@ const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
-const ROUTE: Array[StringName] = [&"home_family", &"home_voyage", &"home_wood",
+const ROUTE: Array[StringName] = [&"home_bedtime",
+		&"home_family", &"home_voyage", &"home_wood",
 	&"home_errand", &"home_chain_round", &"home_landing", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 ## Those near the bench, kept quiet after the film until you walk away from it.
