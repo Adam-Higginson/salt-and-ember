@@ -92,13 +92,14 @@ const CATCHER_STEP: float = 4.0
 ## How much cloud the sky has when it pours.
 @export_range(0.0, 1.0) var storm_cloud: float = 1.0
 ## The sky's other settings when it pours, eased in with the rain: a low,
-## heavy overcast with no gaps in it, the moon no more than a glow through
-## it (#747).
+## heavy overcast, thinning now and then as it drifts, the moon no more than a
+## glow lighting the cloud round it (#747).
 @export var storm_sky: Dictionary[StringName, float] = {
-	&"cover_patchiness": 0.0,
+	&"cover_patchiness": 0.3,
 	&"streak_cover": 0.95,
-	&"silver_lining": 0.15,
-	&"glow_strength": 0.15,
+	&"silver_lining": 0.6,
+	&"glow_strength": 0.35,
+	&"glow_through": 0.6,
 	&"sun_strength": 0.4,
 }
 ## How long [method beacon_out] takes to bring the storm on, in seconds.
@@ -460,6 +461,9 @@ func _remember() -> void:
 			_home["cloud_cover"] = cover
 		for setting: StringName in storm_sky:
 			var was: Variant = _sky.get_shader_parameter(setting)
+			if was == null and _sky.shader != null:
+				# Left at the shader's own default, which the material doesn't store.
+				was = RenderingServer.shader_get_parameter_default(_sky.shader.get_rid(), setting)
 			if typeof(was) == TYPE_FLOAT:
 				_home["sky:" + String(setting)] = was
 
