@@ -33,6 +33,12 @@ const CUTSCENE: StringName = &"chest"
 @export var item: Item
 ## A permanent pocket treasure. Needs no space on the toolbar.
 @export var keepsake: Keepsake
+@export var coins: int = 0
+@export var locked: bool = false:
+	set(value):
+		locked = value
+		if is_node_ready():
+			_reach.enabled = not locked and not is_opened() and not _opening
 ## The conversation flag set once it's opened, so it stays open in a saved
 ## voyage. Each chest needs its own ([code]ship_opened_galley_chest[/code]).
 @export_custom(PROPERTY_HINT_NONE, "story:flag")
@@ -66,6 +72,7 @@ var _swing: Tween
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_reach.enabled = not locked
 	_reach.interacted.connect(open_for)
 	_reach.describe_interact = func(player: Player3D) -> String: return prompt(player)
 	_model.dressed.connect(_on_dressed)
@@ -102,7 +109,7 @@ func is_opening() -> bool:
 ## What Interact would do for [param player]: open it, if there's room on
 ## the toolbar for what's inside.
 func prompt(player: Player3D) -> String:
-	if is_opened() or _opening:
+	if locked or is_opened() or _opening:
 		return ""
 	if contents != null and not player.toolbar.has_tool(contents.id) \
 			and player.toolbar.is_full():
@@ -116,6 +123,8 @@ func prompt(player: Player3D) -> String:
 ## The id of what's inside, the tool's or else the item's: it names the
 ## section of the chest's cutscene that's played. Empty if it's empty.
 func treasure_id() -> StringName:
+	if coins > 0:
+		return &"coin_purse"
 	if contents != null:
 		return contents.id
 	if item != null:
@@ -139,6 +148,8 @@ func open_for(player: Player3D) -> bool:
 	_reach.enabled = false
 	if keepsake != null and contents == null and item == null:
 		Game.pockets.keep(keepsake.id)
+	if coins > 0:
+		Game.pockets.earn(coins)
 	if flag != &"":
 		Game.dialogue.set_flag(flag)
 	return true

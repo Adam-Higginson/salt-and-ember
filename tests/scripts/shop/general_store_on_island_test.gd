@@ -122,6 +122,196 @@ func _footprint() -> Array[Vector3]:
 	return found
 
 
+func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var path: Path3D = _world.get_node(^"NellsWay") as Path3D
+	var start: Vector3 = path.to_global(path.curve.get_point_position(1))
+	var player: Player3D = place_player_3d(_runner, start + Vector3.UP)
+	await physics_ticks(_runner, 30)
+	# Pass inside the jetty lamp, then follow the bend out over the water.
+	var route: Array[Vector3] = [
+		Vector3(33.6, 1.6, 15.5), Vector3(32.75, 1.6, 13.55),
+		Vector3(32, 1.6, 12.05), counter.global_position,
+	]
+	for step: Vector3 in route:
+		var reached: bool = await walk_to_3d(_runner, player, step, 180, 0.45)
+		assert_bool(reached).override_failure_message(
+				"stuck at %s heading to %s" % [player.global_position, step]).is_true()
+		if not reached:
+			return
+	player.face_towards(counter.global_position)
+	await physics_ticks(_runner, 6)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	assert_str(detector.interact_prompt()).is_equal(counter.prompt)
+	var price: int = counter.shop.row_for(&"herring").price
+	Game.pockets.earn(price)
+	var camera: Camera3D = player.get_viewport().get_camera_3d()
+	assert_bool(detector.try_interact()).is_true()
+	assert_bool(counter.is_open()).is_true()
+	assert_object(player.get_viewport().get_camera_3d()).is_not_same(camera)
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_object(counter.panel()).is_null()
+	counter.display.close()
+	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
+	assert_int(Game.pockets.coins).is_equal(price)
+	assert_bool(player.toolbar.has_item(&"herring")).is_false()
+	assert_bool(detector.try_interact()).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	var bought: Node3D = counter.display._selected
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+	assert_bool(player.toolbar.has_item(&"herring")).is_true()
+	assert_int(Game.pockets.coins).is_equal(0)
+	counter.display.close()
+	assert_bool(bought.visible).is_false()
+	var saved: Dictionary = Game.dialogue.to_dict()
+	var count: int = counter.shop.row_for(&"herring").stock_count
+	assert_int(counter.display._goods.size()).is_equal(count - 1)
+	Game.dialogue.clear(&"home_herring_gaps")
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_int(counter.display._goods.size()).is_equal(count - 1)
+	assert_bool(bought.visible).is_true()
+	Game.dialogue.restore(saved)
+	assert_bool(bought.visible).is_false()
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.TOO_POOR)
+	counter.display.close()
+	assert_int(counter.display._goods.size()).is_equal(count - 1)
+	Game.pockets.earn(price * count)
+	assert_bool(counter.visit(player)).is_true()
+	for i: int in range(1, count):
+		counter.display.move_selection(Vector2.DOWN)
+		counter.display.confirm()
+		var chosen: Node3D = counter.display._selected
+		assert_bool(chosen.visible).is_true()
+		assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+		counter.display._process(1.0)
+		assert_bool(chosen.visible).is_false()
+		assert_int(counter.display._goods.size()).is_equal(count - i - 1)
+	counter.display.move_selection(Vector2.RIGHT)
+	assert_object(counter.display._selected).is_same(counter.keeper)
+	assert_int(counter.display._session.buy(&"herring")).is_equal(ShopSession.Result.SOLD_OUT)
+	assert_int(Game.pockets.coins).is_equal(price)
+	counter.display.close()
+
+
+func test_choosing_tom_at_the_counter_talks_without_buying() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	var camera: Camera3D = player.get_viewport().get_camera_3d()
+	var conversation: Conversation = _walk.conversation
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.move_selection(Vector2.UP)
+	counter.display.confirm()
+	assert_bool(conversation.is_active()).is_true()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(counter.is_open()).is_false()
+	for i: int in 50:
+		if not conversation.is_active():
+			break
+		if conversation.choices_waiting() > 0:
+			conversation.move_choice(-1 - conversation.selected_choice())
+		conversation.press()
+		await physics_ticks(_runner, 2)
+	assert_bool(conversation.is_active()).is_false()
+	assert_bool(player.controls_enabled).is_true()
+	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
+	assert_bool(player.toolbar.has_item(&"herring")).is_false()
+
+
+func test_fish_with_an_empty_purse_and_a_full_toolbar() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.TOO_POOR)
+	assert_bool(player.toolbar.has_item(&"herring")).is_false()
+	counter.display.close()
+	var filler: Item = load("res://data/items/loaf.tres") as Item
+	while not player.toolbar.is_full():
+		if not player.toolbar.add(ItemInstance.new(filler)):
+			break
+	assert_bool(player.toolbar.is_full()).is_true()
+	Game.pockets.earn(counter.shop.row_for(&"herring").price)
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+	counter.display.close()
+	var dropped: bool = false
+	for child: Node in player.get_parent().get_children():
+		var pickup: Pickup3D = child as Pickup3D
+		if pickup != null and pickup.item != null and pickup.item.item.id == &"herring":
+			dropped = pickup.global_position.distance_to(player.global_position) < 1.0
+	assert_bool(dropped).is_true()
+
+
+func test_toms_stew_fish_is_reachable_without_paying_at_the_counter() -> void:
+	var stall: Node3D = _world.get_node(^"Promenade/Fishmonger") as Node3D
+	var counter: ShopCounter = stall.get_node(^"Browse") as ShopCounter
+	var tom: Crewmate = _world.get_node(^"Islanders/Fisherman") as Crewmate
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	player.face_towards(stall.global_position)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	Game.dialogue.set_flag(&"home_asked")
+	await physics_ticks(_runner, 30)
+	assert_object(counter.keeper).is_same(tom)
+	assert_str(detector.interact_prompt()).is_equal(tom.prompt())
+	assert_int(Game.pockets.coins).is_equal(0)
+	assert_bool(await talk_through(_runner, _walk.conversation, tom, player)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_fish")).is_true()
+	assert_bool(player.toolbar.has_item(&"herring")).is_true()
+	assert_bool(counter.is_open()).is_false()
+	await physics_ticks(_runner, 6)
+	assert_str(detector.interact_prompt()).is_equal(counter.prompt)
+
+
+func test_the_hoop_changes_hands_and_waits_for_both_children() -> void:
+	var hoop: RigidBody3D = _world.get_node(^"PromenadeLife/Hoop") as RigidBody3D
+	var dot: Crewmate = _world.get_node(^"Islanders/Neighbours/Dot") as Crewmate
+	var otis: Crewmate = _world.get_node(^"Islanders/Neighbours/Otis") as Crewmate
+	for child: Crewmate in [dot, otis]:
+		child.get_node(^"Routine").process_mode = Node.PROCESS_MODE_INHERIT
+	var start: Vector3 = hoop.position
+	var turned: bool = false
+	var froze_in_play: bool = false
+	# Require a pass across the lane. The small rock before the first push
+	# also reverses the wheel, but is not an exchange between the children.
+	for tick: int in 600:
+		await physics_ticks(_runner, 1)
+		froze_in_play = froze_in_play or hoop.freeze
+		if hoop.position.x > maxf(start.x, 0.0) and hoop.linear_velocity.x < -0.1:
+			turned = true
+			break
+	assert_bool(turned).is_true()
+	assert_bool(froze_in_play).is_false()
+	var hands: CharacterModel = dot.get_node(^"Model/Character") as CharacterModel
+	assert_object(hands.grip_left).is_not_null()
+	assert_bool(hoop.visible).is_true()
+	dot.set_present(false)
+	await physics_ticks(_runner, 3)
+	assert_bool(hoop.visible).is_false()
+	assert_bool(hoop.freeze).is_true()
+	assert_object(hands.grip_left).is_null()
+	assert_object(hands.grip_right).is_null()
+	dot.set_present(true)
+	var resumed: bool = false
+	for tick: int in 600:
+		await physics_ticks(_runner, 1)
+		if hoop.position.x < 0.0 and hoop.linear_velocity.x > 0.1:
+			resumed = true
+			break
+	assert_bool(resumed).is_true()
+	assert_bool(hoop.visible).is_true()
+
+
 func test_the_whole_of_the_store_stands_on_the_ground() -> void:
 	var store: Node3D = _world.find_child("GeneralStore", true, false) as Node3D
 	var terrain: Terrain3D = _world.find_child("Terrain", true, false) as Terrain3D

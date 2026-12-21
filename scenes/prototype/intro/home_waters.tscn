@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/back_landing_life.tscn" id="708_life"]
 [ext_resource type="Script" path="res://scripts/sea/starback.gd" id="702_whale"]
 [ext_resource type="Script" path="res://scripts/life/garden_drift.gd" id="13_drift"]
 [ext_resource type="Script" path="res://scripts/sea/mail_balloon.gd" id="13_mail"]
@@ -51,6 +52,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/summit_lookout.tscn" id="summit_view"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_long_way.tscn" id="446_long_way"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade.tscn" id="448_quay"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade_life.tscn" id="448_life"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/shrine_wood.tscn" id="647_shrine_wood"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_errand.tscn" id="110_errand"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/jobs/home_side_jobs.tscn" id="110_side_jobs"]
@@ -611,7 +614,7 @@ buoy = NodePath("Buoy")
 chain = NodePath("Chain")
 sibling = NodePath("Island/JettyCottage/SiblingVoice")
 home_centre = NodePath("HomeCentre")
-walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3")]
+walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3"), NodePath("Promenade/BoatClearance")]
 world = NodePath("WorldEnvironment")
 tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
@@ -676,6 +679,12 @@ transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 
 
 [node name="OuterSound" type="Marker3D" parent="Starback"]
 transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 19, -0.28, -44)
+
+[node name="BackLanding" type="Marker3D" parent="Starback"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, -0.28, 183)
+
+[node name="BackLandingLife" parent="." node_paths=PackedStringArray("spray") instance=ExtResource("708_life")]
+spray = NodePath("../SeaSpray/Splashes")
 
 [node name="Rowboat" parent="." unique_id=435009818 instance=ExtResource("4_boat")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 0, 7)
@@ -1138,6 +1147,11 @@ position = Vector3(-6.7, 40, 67.5)
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
 
 [node name="ShrineWood" parent="." instance=ExtResource("647_shrine_wood")]
+
+[node name="Promenade" parent="." instance=ExtResource("448_quay")]
+
+[node name="PromenadeLife" parent="." instance=ExtResource("448_life")]
+position = Vector3(22.9, 1.62, 8.68)
 
 [node name="GeneralStore" parent="." instance=ExtResource("448_shops")]
 transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148, 39.45, 13.84, 46.7)

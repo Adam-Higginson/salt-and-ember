@@ -2,7 +2,7 @@ class_name HomeErrand
 extends Node
 ## The last evening at home's main path (#297): the round you've done a
 ## hundred times. Your twin asks for a fish and herbs for the stew; the
-## fisherman gives you the fish and the tide; you pick the herbs at the
+## fisherman gives you the fish and you pick the herbs at the
 ## gardener's beds; you put a hand on the great chain at the summit; and once
 ## all three are done the bell-ringer rings the sundown bells, your cue to go
 ## back to the cottage (where the stew is #299's).
