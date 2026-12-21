@@ -4,6 +4,7 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Flight = preload("res://scripts/night/night_flight.gd")
 const NightPath = preload("res://scripts/night/night_path.gd")
 const BeaconSound = preload("res://scripts/night/beacon_sound.gd")
@@ -125,6 +126,10 @@ func _dark() -> void:
 	for node: Node in _world.get_node(^"Promenade").find_children("*", "", true, false):
 		if node is Lantern and (node as Lantern).lit:
 			_street.append(node as Lantern)
+	# The normal island peal must not restart after the fog cuts the alarm.
+	var bells: SoundSpot = _world.get_node(^"Island/Bells") as SoundSpot
+	bells.automatic = false
+	bells.stop()
 	_storm.night = 1
 	_storm.rain = 0.95
 	_storm.beacon.doused = true
@@ -245,6 +250,7 @@ func _reveal() -> void:
 	add_child(_trail)
 	(_twin.get_node(^"Reach") as Interactable3D).enabled = false
 	_trail.begin(_player, _twin, _voice, _route)
+	_harbour.climb(_player)
 	Game.dialogue.set_flag(&"home_night_path")
 	_release()
 	part = Part.RUN
@@ -274,6 +280,7 @@ func _strike(sweep: Tween, clap: Thunder, at: float, delay: float, db: float, pi
 
 func _bank_crosses(tower: Vector3) -> void:
 	_flight.start()
+	_harbour.offshore()
 	var original: Material = _storm.wall.material_override
 	var painted: ShaderMaterial = ShaderMaterial.new()
 	painted.shader = BANK
@@ -302,6 +309,7 @@ func _bank_crosses(tower: Vector3) -> void:
 	sweep.tween_property(_storm, "fog", 0.55, 6.5).set_delay(13.0)
 	sweep.tween_method(_blackout, 130.0, 159.0, 6.5).set_delay(13.0)
 	sweep.tween_callback(_harbour.warning).set_delay(14.7)
+	sweep.tween_callback(_harbour.cry).set_delay(17.55)
 	sweep.tween_callback(_hold.bind(Vector3(41.8, 2.85, 15.2),
 			Vector3(37.8, 1.95, 11.7), 45)).set_delay(16.8)
 	sweep.tween_callback(_twins).set_delay(19.5)
@@ -327,8 +335,9 @@ func _bank_crosses(tower: Vector3) -> void:
 
 func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
 	var sound: AudioStreamPlayer = AudioStreamPlayer.new()
-	sound.stream = clip
-	sound.volume_db = volume
+	var take: String = Recordings.CRACK if volume >= -10.0 else Recordings.ROLL
+	sound.stream = Recordings.clip(take, clip)
+	sound.volume_db = volume + 2.0
 	sound.pitch_scale = pitch
 	add_child(sound)
 	sound.finished.connect(sound.queue_free)
@@ -434,6 +443,7 @@ func _in_the_trees(pos: Vector3) -> void:
 			_actor.release_pose()
 		_twin.face_towards(trees)
 		_trail.sounds.scream()
+		_harbour.trees()
 		var dart: Tween = create_tween()
 		dart.tween_property(_watcher, "position:x", -21.5, 0.53).set_delay(0.24)
 		dart.tween_callback(_watcher.queue_free)

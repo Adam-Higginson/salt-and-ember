@@ -2,6 +2,7 @@ extends Node
 ## The harbour falls silent in stages. Only the island's own rain and wind
 ## players are ducked, so the twins' footfalls and voices stay close.
 
+const Recordings = preload("res://scripts/night/night_recordings.gd")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const WIND: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
 const DIP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
@@ -17,7 +18,12 @@ var _rain_drop: float = 0.0
 var _active: bool = false
 var _sequence: Tween
 var _peal: Tween
-var _cry: AudioStreamWAV
+var _gale: AudioStreamPlayer
+var _surf: AudioStreamPlayer
+var _walker: Player3D
+var _cry: AudioStream
+var _pant: AudioStream
+var _surge: AudioStream
 var _breath: AudioStreamWAV
 var _steam: AudioStreamWAV
 
@@ -30,9 +36,31 @@ func setup(storm: IslandStorm) -> void:
 	set_process(false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Ambience writes the rain level every frame, including changes of shelter.
 	_rain.volume_db = _ambience.mix.rain_volume_db(_ambience.weather.intensity) + _rain_drop
+	if _walker != null:
+		# Wind funnels over the exposed mill bridge and falls away under the trees.
+		var pos: Vector3 = _walker.global_position
+		var cover: float = smoothstep(47., 69., pos.z)
+		var ridge: float = 1.0 - smoothstep(2., 12., absf(pos.x + 12.0))
+		var gust: float = -10.0 + 4.0 * ridge - 14.0 * cover
+		_ride(_gale, gust, delta)
+		_ride(_surf, -14.0 - 12.0 * smoothstep(14., 26., pos.y), delta)
+
+
+func _ride(sound: AudioStreamPlayer, db: float, delta: float) -> void:
+	if is_instance_valid(sound):
+		sound.volume_db = move_toward(sound.volume_db, db, 14.0 * delta)
+
+
+func _bed(path: String, db: float) -> AudioStreamPlayer:
+	var stream: AudioStream = Recordings.clip(path)
+	if stream == null:
+		return null
+	var sound: AudioStreamPlayer = _play(stream, -30.0)
+	create_tween().tween_property(sound, "volume_db", db, .85)
+	return sound
 
 
 func _exit_tree() -> void:
@@ -48,16 +76,26 @@ func start() -> void:
 		_sequence.tween_property(_wind, "max_db", -60.0, 1.5)
 	if _rain != null:
 		_rain_pitch = _rain.pitch_scale
-	_sequence.tween_property(self, "_rain_drop", -6.0, 1.8)
+	_gale = _bed(Recordings.GALE, -9.0)
+	_surf = _bed(Recordings.SEA, -12.0)
+	_pant = Recordings.clip(Recordings.PANT)
+	_surge = Recordings.clip(Recordings.SURGE)
+	_sequence.tween_property(self, "_rain_drop", 1.5, 1.8)
 	_sequence.tween_callback(_play.bind(LINK, -19.0, 0.42)).set_delay(1.6)
-	_sequence.tween_callback(_play.bind(_voice(false), -19.0, 1.0)).set_delay(1.75)
+	var strain: AudioStream = Recordings.clip(Recordings.CHAIN)
+	if strain != null:
+		_sequence.tween_callback(_play.bind(strain, -9.0, 1.0)).set_delay(1.45)
+	else:
+		_sequence.tween_callback(_play.bind(_voice(false), -19.0, 1.0)).set_delay(1.75)
 	_peal = create_tween().set_loops()
-	_peal.tween_callback(_play.bind(BELL, -14.0, 0.74))
+	_peal.tween_callback(_play.bind(BELL, -10.0, 0.74))
 	_peal.tween_interval(0.68)
-	_peal.tween_callback(_play.bind(BELL, -17.0, 0.79))
+	_peal.tween_callback(_play.bind(BELL, -13.0, 0.79))
 	_peal.tween_interval(3.7)
 	# Prepare the other sounds on separate frames, before the first close-up.
-	_sequence.tween_callback(func() -> void: _cry = _voice(true)).set_delay(0.3)
+	_cry = Recordings.clip(Recordings.CRY)
+	if _cry == null:
+		_sequence.tween_callback(func() -> void: _cry = _voice(true)).set_delay(0.3)
 	_sequence.tween_callback(func() -> void: _breath = _air(false)).set_delay(0.6)
 	_sequence.tween_callback(func() -> void: _steam = _air(true)).set_delay(0.9)
 
@@ -66,10 +104,31 @@ func dead_light() -> void:
 	_play(_steam, -26.0)
 
 
+func offshore() -> void:
+	if _surf != null:
+		create_tween().tween_property(_surf, "volume_db", -7.0, 3.0)
+
+
+func climb(player: Player3D) -> void:
+	_walker = player
+	if _rain != null:
+		create_tween().tween_property(_rain, "pitch_scale", _rain_pitch, 1.15)
+	create_tween().tween_property(self, "_rain_drop", -1.0, 1.2)
+
+
+func trees() -> void:
+	var roll: AudioStream = Recordings.clip(Recordings.ROLL)
+	if roll != null:
+		_play(roll, -11.0, 0.86)
+
+
+func cry() -> void:
+	_play(_cry, -8.0)
+
+
 func warning() -> void:
 	_peal.kill()
 	_play(BELL, -10.0, 0.72)
-	_play(_cry, -13.0)
 	_sequence = create_tween()
 	_sequence.tween_interval(0.53)
 	_sequence.tween_callback(_cut_bells)
@@ -83,22 +142,30 @@ func _cut_bells() -> void:
 
 
 func impact() -> void:
+	if _surge != null:
+		_play(_surge, -8.0)
 	var gust: AudioStreamPlayer = _play(WIND, -18.0, 1.52)
 	_sequence = create_tween().set_parallel()
 	_sequence.tween_property(gust, "volume_db", -3.0, 0.32)
 	_sequence.tween_property(gust, "volume_db", -60.0, 0.63).set_delay(0.35)
 	_sequence.tween_callback(gust.queue_free).set_delay(1.05)
+	for bed: AudioStreamPlayer in [_surf, _gale]:
+		if bed != null:
+			_sequence.tween_property(bed, "volume_db", -34.0, .35).set_delay(.38)
 	_sequence.tween_property(self, "_rain_drop", -18.0, 0.48).set_delay(0.42)
 	if _rain != null:
 		_sequence.tween_property(_rain, "pitch_scale", _rain_pitch * 0.56, 0.6).set_delay(0.42)
-	_sequence.tween_callback(_play.bind(_breath, -15.0, 1.1)).set_delay(1.04)
-	_sequence.tween_callback(_play.bind(_breath, -18.0, 0.87)).set_delay(2.12)
-	_sequence.tween_callback(_play.bind(DIP, -18.0, 0.68)).set_delay(3.42)
+	if _pant != null:
+		_sequence.tween_callback(_play.bind(_pant, -9.0)).set_delay(1.04)
+	else:
+		_sequence.tween_callback(_play.bind(_breath, -15.0, 1.1)).set_delay(1.04)
+		_sequence.tween_callback(_play.bind(_breath, -18.0, 0.87)).set_delay(2.12)
+	_sequence.tween_callback(_play.bind(DIP, -28.0, 0.68)).set_delay(3.42)
 
 
 func wrong_song() -> void:
 	# Keep the original recording and tuning intact for the shrine.
-	var song: AudioStreamPlayer = _play(Hum.recording(), -21.0)
+	var song: AudioStreamPlayer = _play(Hum.recording(), -18.0)
 	var turn: float = Hum.LENGTHS[0] + Hum.LENGTHS[1]
 	var wrong: float = Hum.pitch(Hum.MELODY[2] - 1) / Hum.pitch(Hum.MELODY[2])
 	_sequence = create_tween()

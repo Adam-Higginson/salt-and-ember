@@ -1,20 +1,27 @@
 extends Node
 ## A second, heavier stride just behind the twins. It stops when they listen.
 
+const Recordings = preload("res://scripts/night/night_recordings.gd")
 const LEFT: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
 const RIGHT: AudioStream = preload("res://assets/audio/combat/footstep04.ogg")
 const RUSH: AudioStream = preload("res://assets/audio/combat/crab_lunge.tres")
 const SNAP: AudioStream = preload("res://assets/audio/combat/swing.tres")
 
-var _breath: AudioStreamWAV
-var _cry: AudioStreamWAV
+var _breath: AudioStream
+var _cry: AudioStream
+var _attack: AudioStream
 var _wait: float = 1.15
 var _stride: int = 0
 
 
 func setup() -> void:
-	_breath = _voice(false)
-	_cry = _voice(true)
+	_breath = Recordings.clip(Recordings.INHALE)
+	_cry = Recordings.clip(Recordings.TWIN)
+	_attack = Recordings.clip(Recordings.RUSH)
+	if _breath == null:
+		_breath = _voice(false)
+	if _cry == null:
+		_cry = _voice(true)
 
 
 func step(moving: bool, delta: float) -> void:
@@ -31,18 +38,21 @@ func step(moving: bool, delta: float) -> void:
 
 func warning() -> void:
 	_wait = 1.3
-	_play(_breath, -13.0, 0.87)
+	_play(_breath, -7.0, 0.92)
 
 
 func lunge() -> void:
 	_wait = 1.0
+	if _attack != null:
+		_play(_attack, -4.0, 1.0)
+		return
 	_play(RUSH, -5.0, 0.62)
 	_play(SNAP, -9.0, 0.55)
 
 
 func scream() -> void:
 	_wait = 1.4
-	_play(_cry, -11.0, 1.0)
+	_play(_cry, -6.0, 1.0)
 
 
 func finish() -> void:

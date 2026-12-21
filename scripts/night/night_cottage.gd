@@ -4,6 +4,7 @@ extends Node
 
 signal outside
 
+const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Facade = preload("res://scripts/intro/nells_facade.gd")
 const CATCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 const GUST: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
@@ -36,7 +37,8 @@ var _lamp: Lantern
 var _leaving: bool = false
 var _heard_song: bool = false
 var _alarm: AudioStreamPlayer
-var _thunder: AudioStreamWAV
+var _thunder: AudioStream
+var _roof: AudioStreamPlayer
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -63,6 +65,10 @@ func _ended(tree_id: StringName) -> void:
 		_twin_walk.stop()
 		_twin_walk.follow_ground = true
 		_clem.talk = &""
+		if is_instance_valid(_roof):
+			var fade: Tween = create_tween()
+			fade.tween_property(_roof, "volume_db", -60.0, .65)
+			fade.tween_callback(_roof.queue_free)
 		outside.emit()
 	elif tree_id == &"into_nells" and not _heard_song and _nell.is_present() \
 			and not Game.dialogue.is_set(&"home_bedtime"):
@@ -133,7 +139,11 @@ func begin() -> void:
 	for person: Node3D in [_nell, _clem, _player]:
 		person.reset_physics_interpolation()
 	_dim_rooms()
-	_thunder = Thunder.new()
+	_thunder = Recordings.clip(Recordings.ROLL, Thunder.new())
+	var rain: AudioStream = Recordings.clip(Recordings.ROOF)
+	if rain != null:
+		_roof = _sound(rain, -20.0)
+		create_tween().tween_property(_roof, "volume_db", -10.0, 2.8)
 	var previous: Camera3D = get_viewport().get_camera_3d()
 	_camera = Camera3D.new()
 	_camera.near = 0.025
@@ -263,7 +273,7 @@ func _latch() -> void:
 	_facade.lift_latch()
 	_sound(CATCH, -9.0, 0.64)
 	await _wait(0.29)
-	_sound(SLAM, -13.0, 1.29)
+	_sound(Recordings.clip(Recordings.SHUTTER, SLAM), -11.0, 1.04)
 
 
 func _front_door() -> void:
