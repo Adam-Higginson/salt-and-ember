@@ -5,6 +5,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/crab_lunge.tres" id="3"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/hurt.tres" id="4"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/swing.tres" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/glass_002.ogg" id="6"]
 
 [sub_resource type="SphereShape3D" id="Body"]
 radius = 0.52
@@ -22,8 +23,8 @@ windup_seconds = 1.22
 commit_seconds = 0.32
 notice_range = 9.0
 scuttle_speed = 4.4
-linger_seconds = 0.15
-sink_seconds = 0.85
+linger_seconds = 3.65
+sink_seconds = 0.0
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.52, 0)
@@ -85,3 +86,9 @@ unit_size = 7.0
 stream = ExtResource("4")
 pitch_scale = 0.54
 unit_size = 7.0
+
+[node name="Porcelain" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("6")
+pitch_scale = 0.69
+unit_size = 7.0
+max_polyphony = 2

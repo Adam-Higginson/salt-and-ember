@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 uniform bool veil = false;
 uniform float phase;
+uniform float dispersal = 0.0;
 uniform float radius;
 uniform float turns;
 uniform float width;
@@ -46,5 +47,5 @@ void fragment() {
 		density = (1.0 - smoothstep(0.07, 0.48, edge)) * (0.24 + 0.56 * ink)
 			* smoothstep(0., 0.14, UV.y) * (1.0 - smoothstep(0.84, 1., UV.y));
 	}
-	ALPHA = density * 0.87;
+	ALPHA = density * 0.87 * (1.0 - dispersal);
 }

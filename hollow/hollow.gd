@@ -6,6 +6,8 @@ const Sinew = preload("res://hollow/sinew.gd")
 const Mantle = preload("res://hollow/mantle.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
 const REVEAL: float = 3.9
+const IMPACT: float = 1.04
+const REST: Vector3 = Vector3(0.69, 0.145, -0.72)
 
 var unfolding: float = 0.0
 var _parts: Dictionary[String, Mesh] = {}
@@ -23,6 +25,7 @@ var _pull: float = 0.0
 @onready var _breath: AudioStreamPlayer3D = $Breath
 @onready var _break: AudioStreamPlayer3D = $Break
 @onready var _rush: AudioStreamPlayer3D = $Rush
+@onready var _porcelain: AudioStreamPlayer3D = $Porcelain
 
 
 func _ready() -> void:
@@ -58,6 +61,23 @@ func _on_died() -> void:
 	_chips.restart()
 	_shape.set_deferred("disabled", true)
 	died.emit()
+
+
+func _lie_dead(delta: float) -> void:
+	var before: float = _dead_for
+	super(delta)
+	if before < IMPACT and _dead_for >= IMPACT:
+		_porcelain.position = REST
+		_porcelain.play()
+	elif before < IMPACT + 0.26 and _dead_for >= IMPACT + 0.26:
+		_porcelain.volume_db = -8.0
+		_porcelain.play()
+	if before < 2.36 and _dead_for >= 2.36:
+		_chips.position = REST
+		_chips.amount = 18
+		_chips.initial_velocity_min = 0.24
+		_chips.initial_velocity_max = 0.78
+		_chips.restart()
 
 
 func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
@@ -109,8 +129,7 @@ func _process(delta: float) -> void:
 	_pose()
 	_show_flash(_flash_left > 0.0)
 	if is_dead():
-		_model.scale = Vector3.ONE * maxf(0.001, 1.0 - sunk_amount())
-		_model.position.y = sunk_amount() * 0.58
+		_mist.disperse(_dead_for, global_position.y)
 
 
 func _piece(kind: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY) -> void:
@@ -140,6 +159,11 @@ func _pose() -> void:
 	chest.y += 0.026 * sin(_time * 3.0) + _walk * 0.065 * sin(_gait * 2.0)
 	chest.z += _pull * 0.21 + _flinch_left
 	var hip: Vector3 = Vector3(0, 0.8 - 0.35 * bend, bend * 0.19)
+	if is_dead():
+		var slump: float = smoothstep(0.28, 0.89, _dead_for)
+		chest += Vector3(0.13, 0.18, 0.14) * smoothstep(0.0, 0.22, _dead_for)
+		chest += Vector3(-0.28, -0.79, -0.1) * slump
+		hip.y -= 0.28 * slump
 	_link(hip, chest, 0.31, "Mantle")
 	_wake.position = chest
 	var head: Vector3 = chest + Vector3(0, 0.22 - 0.14 * bend, -0.17 - 0.19 * bend)
@@ -154,8 +178,11 @@ func _pose() -> void:
 		var fan: Vector3 = Vector3(cos(angle), sin(angle), 0)
 		var curl: Vector3 = fan.rotated(Vector3.BACK, 0.48 + sin(_time * 2 + i) * 0.16)
 		_link(head + fan * 0.29, head + curl * 0.41 + Vector3.BACK * 0.32, 0.074, "Ridge")
+	var mask: Transform3D = Transform3D(face, head - face.z * 0.39)
+	if is_dead():
+		mask = _falling_mask(mask)
 	for kind: String in ["Mask", "Depth"]:
-		_piece(kind, head - face.z * 0.39, Vector3.ONE * 1.08, face)
+		_piece(kind, mask.origin, Vector3.ONE * 1.08, mask.basis)
 	for side: float in [-1.0, 1.0]:
 		var wave: float = sin(_gait) * side * _walk
 		var ankle: Vector3 = Vector3(side * (0.075 + bend * 0.19), 0.075, 0.13 * bend)
@@ -169,6 +196,21 @@ func _pose() -> void:
 		_arm(side, chest, wave, thrust)
 
 
+func _falling_mask(attached: Transform3D) -> Transform3D:
+	# Hold the gaze for a beat after the shoulders give way, then fall face up.
+	var release: float = smoothstep(0.16, 0.55, _dead_for)
+	var fall: float = clampf((_dead_for - 0.58) / (IMPACT - 0.58), 0.0, 1.0)
+	var bounce: float = clampf((_dead_for - IMPACT) / 0.26, 0.0, 1.0)
+	var lift: float = 4.0 * bounce * (1.0 - bounce)
+	var pos: Vector3 = Vector3(0.16, 1.14, -0.91).lerp(REST, fall)
+	pos.y = lerpf(1.14, REST.y, fall * fall) + 0.083 * lift
+	pos.x -= 0.06 * (1.0 - bounce)
+	var pitch: float = PI * 0.5 * smoothstep(0.1, 1.0, fall) - 0.23 * lift
+	var rot: Basis = Basis(Vector3.UP, -0.52 * fall) * Basis(Vector3.RIGHT, pitch)
+	rot = rot * Basis(Vector3.BACK, 0.28 + 0.65 * fall)
+	return attached.interpolate_with(Transform3D(rot, pos), release)
+
+
 func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	var t: float = unfolding - (0.6 if side < 0 else 0.0)
 	var spread: float = 0.21 * smoothstep(1.59, 1.94, t) + 0.79 * smoothstep(2.13, 2.5, t)
@@ -180,6 +222,9 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	planted += Vector3(0, maxf(0, wave) * 0.29, -side * cos(_gait) * _walk * 0.32)
 	planted.y += _pull * (0.65 if side > 0 else 0.0)
 	var wrist: Vector3 = folded.lerp(planted, spread) + Vector3(side * swing * 0.6, swing * 0.60, 0)
+	var give: float = smoothstep(0.12, 0.65, _dead_for - (0.12 if side < 0 else 0.0))
+	wrist += Vector3(side * 0.39, -0.025, 0.31) * give
+	wrist.y += 0.075 * sin(PI * give)
 	# Two equal bones. Swing the elbow around the shoulder/wrist axis as the hand opens.
 	var axis: Vector3 = (wrist - shoulder).normalized()
 	var pole: Vector3 = Vector3(side * (0.04 + swing * 1.8 + spread * 0.37),
@@ -192,6 +237,7 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	var quake: float = sin(_time * 37.0 + side) * pow(_pull, 3.0)
 	elbow.y += hitch * 0.38 + 0.046 * quake
 	elbow.x += side * (0.26 * hitch + 0.034 * quake)
+	elbow = elbow.lerp(Vector3(side * 0.92, 0.15, 0.19), give)
 	_mist.coil(side, 2, shoulder, elbow)
 	_mist.coil(side, 3, elbow, wrist)
 	_span("Upper", shoulder, elbow, 0.136)
@@ -200,6 +246,7 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 
 	var uncurl: float = smoothstep(2.15, 2.49, t)
 	var flex: float = smoothstep(0.15, 0.88, _pull) if side > 0.0 else 0.0
+	flex += 0.68 * sin(PI * give)
 	var angle: float = 1.89 * uncurl + 0.59 * flex + 2.65 * swing * (1.0 - uncurl)
 	angle += 1.2 * hitch
 	var forward: Vector3 = Vector3(0, cos(angle), -sin(angle))

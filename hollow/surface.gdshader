@@ -1,10 +1,14 @@
 shader_type spatial;
 uniform int finish = 0;
+uniform float erosion = 0.0;
+uniform float floor_y = 0.0;
+varying vec3 world_pos;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 varying vec3 local_pos;
 
 void vertex() {
 	local_pos = VERTEX;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
@@ -40,4 +44,19 @@ void fragment() {
 		ALBEDO = tide + rim * vec3(0.06, 0.078, 0.14);
 	}
 	ROUGHNESS = 0.76;
+	if (erosion > 0.0) {
+		// One continuous front across separate bones. The mask erodes in its own space.
+		bool shell = finish == 1 || finish == 2;
+		vec3 q = shell ? local_pos : world_pos;
+		float height = shell ? (0.5 + q.y * 1.4) : (q.y - floor_y) * 0.55;
+		vec2 plane = q.xy + q.z * vec2(0.37, 0.51);
+		float turbulent = texture(field, plane * 0.55).r * 0.72 + texture(field, plane * 2.7).r * 0.28;
+		float left = 0.28 + turbulent * 0.42 + 0.25 * (1.0 - clamp(height, 0.0, 1.0)) - erosion;
+		if (left < 0.0) {
+			discard;
+		}
+		float edge = 1.0 - smoothstep(0., 0.075, left);
+		ALBEDO = mix(ALBEDO, vec3(0.012, 0.017, 0.053), edge);
+		EMISSION = vec3(0.14, 0.26, 0.44) * edge * edge;
+	}
 }

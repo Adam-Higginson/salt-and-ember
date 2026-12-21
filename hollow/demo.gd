@@ -8,6 +8,7 @@ var _next_cut: float = 0.0
 var _blocked: bool = false
 var _camera: Camera3D
 var _detail: bool = false
+var _ending: float = 0.0
 
 @onready var _enemy: Crab = $"../Hollow"
 @onready var _hero: Player3D = $"../Player"
@@ -30,6 +31,16 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
+	if not is_instance_valid(_enemy):
+		Input.action_release("move_up")
+		get_tree().quit()
+		return
+	if _enemy.is_dead():
+		Input.action_release("move_up")
+		if "--hollow-ending" in OS.get_cmdline_user_args():
+			_ending += delta
+			_frame_ending()
+		return
 	if _detail:
 		var track: float = smoothstep(1.65, 3.65, _elapsed)
 		_camera.position = Vector3(-2.25 + 0.8 * track, 0.46 - 0.16 * track, 2.96)
@@ -48,10 +59,6 @@ func _physics_process(delta: float) -> void:
 		_camera.free()
 		_hud.show()
 		_button(&"lock_on", true)
-	if not is_instance_valid(_enemy):
-		Input.action_release("move_up")
-		get_tree().quit()
-		return
 	var cycle: CrabCycle = _enemy.cycle
 	if _last != cycle.state:
 		var fighter: Duellist = _hero.get_node("Duellist") as Duellist
@@ -81,3 +88,17 @@ func _button(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	get_viewport().push_input(event)
+
+
+func _frame_ending() -> void:
+	if not is_instance_valid(_camera):
+		_camera = Camera3D.new()
+		add_child(_camera)
+		_camera.make_current()
+		_hud.hide()
+	var follow: float = smoothstep(0.54, 1.64, _ending)
+	var eye: Vector3 = Vector3(3.21, 1.62, -2.91).lerp(Vector3(1.55, 1.28, -1.49), follow)
+	var aim: Vector3 = Vector3(0, 0.62, -0.52).lerp(Vector3(0.69, 0.15, -0.72), follow)
+	_camera.global_position = _enemy.to_global(eye)
+	_camera.look_at(_enemy.to_global(aim))
+	_camera.fov = 43.0

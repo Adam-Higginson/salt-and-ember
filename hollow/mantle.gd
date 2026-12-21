@@ -115,3 +115,24 @@ func coil(side: float, bone: int, start: Vector3, end: Vector3) -> void:
 			start.lerp(end, 0.5))
 	for i: int in range(first, first + 4):
 		_coils[i].transform = frame
+
+
+## Free the smoke from its joints as the creature loses its shape.
+func disperse(seconds: float, floor_y: float) -> void:
+	for i: int in _materials.size():
+		var shell: bool = i == 1 or i == 2
+		var amount: float = smoothstep(1.93, 3.18, seconds) if shell else smoothstep(0.26, 1.36, seconds)
+		_materials[i].set_shader_parameter("erosion", amount)
+		_materials[i].set_shader_parameter("floor_y", floor_y)
+	for i: int in _coils.size():
+		var curl: MeshInstance3D = _coils[i]
+		var rise: float = smoothstep(0.4, 1.72, seconds - 0.05 * (i % 4))
+		curl.position += Vector3(0.38 * sin(i), 0.94, 0.22 * cos(i)) * rise
+		var ribbon: ShaderMaterial = curl.mesh.surface_get_material(0) as ShaderMaterial
+		ribbon.set_shader_parameter("dispersal", rise)
+	for i: int in _clouds.size():
+		var cloud: MeshInstance3D = _clouds[i]
+		var drift: float = smoothstep(0.31, 2.05, seconds - 0.06 * (i % 5))
+		cloud.position += Vector3(1.48 * sin(i * 2.4), 0.83 + 0.51 * cos(i), 0.3) * drift
+		var mist: ShaderMaterial = cloud.mesh.surface_get_material(0) as ShaderMaterial
+		mist.set_shader_parameter("dispersal", drift)
