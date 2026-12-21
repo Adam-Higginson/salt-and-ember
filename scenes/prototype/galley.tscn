@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/board_step.tscn" id="step"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="196_meshy"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/galley_wood.tres" id="2_nifss"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/counter.tscn" id="6_counter"]
@@ -706,6 +707,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 1, 1.45)
 [node name="BoardCounter" parent="." unique_id=179638466 instance=ExtResource("6_counter")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1, 1.45)
 start_item = ExtResource("8_board")
+
+[node name="BoardStep" parent="BoardCounter" instance=ExtResource("step")]
+position = Vector3(0, 0.17, 0.06)
 
 [node name="PlateRack" parent="." unique_id=1985720940 instance=ExtResource("9_rack")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1, 1.45)

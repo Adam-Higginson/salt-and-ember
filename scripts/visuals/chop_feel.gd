@@ -6,18 +6,19 @@ extends Node3D
 ##
 ## - [b]Perfect[/b]: a short freeze (hitstop), a bright slice and knock with a
 ##   glassy chime, a spray of juice and a burst of gold glints, and
-##   "Perfect!" pops up in gold.
-## - [b]Good[/b]: a shorter freeze, the slice and knock, the juice, "Good".
-## - [b]Ragged[/b]: no freeze, a dull low knock and no slice, a little juice,
-##   "Ragged" in grey.
+##   a handwritten "Perfect" rises above the board.
+## - [b]Good[/b]: a shorter freeze, the slice and knock, the juice.
+## - [b]Ragged[/b]: no freeze, a dull low knock and no slice, a little juice.
 ##
 ## A child of a [Counter3D], placed on its top; it listens for the counter's
 ## [signal Counter3D.chopped]. The knife and the freeze belong to whoever cut
 ## (their [Duellist] and [HitStop]).
 
-const PERFECT_COLOUR: Color = Color(1.0, 0.8, 0.3)
-const GOOD_COLOUR: Color = Color(0.98, 0.95, 0.88)
-const RAGGED_COLOUR: Color = Color(0.62, 0.6, 0.58)
+const Bell = preload("res://scripts/combat/lantern_bell.gd")
+const PITCHES: Array[float] = [1.0, 1.12246, 1.49831] # D, E, A as in the duel.
+
+const PERFECT_COLOUR: Color = Color("ffda70")
+const HANDWRITING: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
 
 ## The knife going through, the knock of it on the board, and the chime of a
 ## perfect cut.
@@ -25,12 +26,16 @@ const RAGGED_COLOUR: Color = Color(0.62, 0.6, 0.58)
 @export var knock_sound: AudioStream
 @export var chime_sound: AudioStream
 ## How many physics ticks a perfect cut and a good cut freeze the game for.
-@export var perfect_ticks: int = 4
-@export var good_ticks: int = 2
+@export var perfect_ticks: int = 7
+@export var good_ticks: int = 4
 ## How long the swing takes, in seconds: the knife hand lifts, comes down
-## onto the food (see [method CharacterModel.chop_at]) and goes back.
-@export var chop_seconds: float = 0.3
+## onto the food (see [method CharacterModel.pose_chop]) and goes back.
+@export var chop_seconds: float = 0.36
 
+var _note: AudioStreamPlayer3D
+var _accent: int = 0
+var _pending: int = 0
+var _through: float = 1.0
 var _slice: AudioStreamPlayer3D
 var _knock: AudioStreamPlayer3D
 var _chime: AudioStreamPlayer3D
@@ -41,6 +46,8 @@ var _glints: CPUParticles3D
 
 
 func _ready() -> void:
+	_note = _sound_player("Accent", Bell.note(&"Note"))
+	_note.volume_db = -6.0
 	_slice = _sound_player("Slice", slice_sound)
 	_knock = _sound_player("Knock", knock_sound)
 	_chime = _sound_player("Chime", chime_sound)
@@ -53,34 +60,46 @@ func _ready() -> void:
 	(_glints.mesh as QuadMesh).material = glint_material
 	if _counter != null:
 		_counter.chopped.connect(_on_chopped)
+		_counter.chopping_stopped.connect(_reset)
 
 
-## Plays the feel of a cut graded [param grade] (a [enum ChopMeter.Grade]):
-## the swing now, and the rest as the knife meets the board.
-func play(grade: int) -> void:
-	var player: Player3D = _counter.last_chopper() if _counter != null else null
-	if player != null:
-		_swing(player)
-	var delay: float = chop_seconds * CharacterModel.CHOP_CONTACT if player != null else 0.0
-	if delay > 0.0:
-		await get_tree().create_timer(delay, false).timeout
-	if not is_inside_tree():
+func _reset() -> void:
+	_pending = 0
+	_through = 1.0
+	_accent = 0
+
+
+func _process(delta: float) -> void:
+	var player: Player3D = _counter.chopper() if _counter != null else null
+	if player == null:
 		return
-	_land(player, grade)
+	if _through >= 1.0 and _pending != 0:
+		_through = 0.0
+		var duellist: Duellist = player.get_node_or_null("Duellist") as Duellist
+		if duellist != null:
+			duellist.show_knife(chop_seconds + 0.15)
+	var previous: float = _through
+	_through = minf(1.0, _through + delta / maxf(chop_seconds, 0.001))
+	var contact: bool = previous < CharacterModel.CHOP_CONTACT \
+			and _through >= CharacterModel.CHOP_CONTACT
+	if contact:
+		_through = CharacterModel.CHOP_CONTACT
+	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
+	if model != null:
+		model.pose_chop(self, _through, delta)
+	if contact:
+		_counter.show_cut()
+		_land(player, _pending)
+		_pending = 0
 
 
 func _on_chopped(grade: int) -> void:
-	play(grade)
-
-
-# The knife comes down: it's shown in the hand and the arm swings.
-func _swing(player: Player3D) -> void:
-	var duellist: Duellist = player.get_node_or_null("Duellist") as Duellist
-	if duellist != null:
-		duellist.show_knife(chop_seconds + 0.15)
-	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
-	if model != null:
-		model.chop_at(global_position, chop_seconds)
+	if _counter.is_chopping():
+		# Taps before the blade lands share one visible impact. During recovery
+		# remember the next cut without stacking swings or freezes.
+		_pending = grade
+	else:
+		_land(_counter.last_chopper(), grade)
 
 
 # The knife meets the board: a good or perfect cut freezes the game a
@@ -93,18 +112,27 @@ func _land(player: Player3D, grade: int) -> void:
 			if is_instance_valid(player) else null
 	if stop != null and ticks > 0:
 		stop.freeze(ticks)
-	if not ragged:
+	if ragged:
+		_accent = 0
+	else:
+		_play(_note, PITCHES[_accent])
+		_accent = (_accent + 1) % PITCHES.size()
 		_play(_slice, 1.12 if perfect else 1.0)
 	_play(_knock, 0.72 if ragged else (1.15 if perfect else 1.0))
 	if perfect:
 		_play(_chime, 1.3)
 		_glints.restart()
 	_spray(ragged)
-	var words: String = "Perfect!" if perfect else ("Ragged" if ragged else "Good")
-	var colour: Color = PERFECT_COLOUR if perfect else (RAGGED_COLOUR if ragged else GOOD_COLOUR)
-	# In the world the counter's in, so it rises from where the cut was.
-	var world: Node = _counter.get_parent() if _counter != null else self
-	DamageNumber.spawn_words(world, global_position + Vector3.UP * 0.12, words, colour, perfect)
+	if perfect:
+		var world: Node = _counter.get_parent() if _counter != null else self
+		var at: Vector3 = to_global(Vector3(-0.20, 0.32, 0.0))
+		var label: DamageNumber = DamageNumber.spawn_words(world, at, "Perfect", PERFECT_COLOUR)
+		label.font = HANDWRITING
+		label.font_size = 37
+		label.outline_size = 7
+		label.outline_modulate = Color(0.18, 0.085, 0.035)
+		label.rise = 0.10
+		label.steady()
 
 
 # Juice in the colour of what's on the board.
