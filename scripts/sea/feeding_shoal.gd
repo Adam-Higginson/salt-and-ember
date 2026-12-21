@@ -7,6 +7,8 @@ const DIP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 const FLIGHT: float = 1.0
 const GAP: float = 0.29
 
+@export var spray: SeaSplashes
+
 var _feeding: RandomNumberGenerator = RandomNumberGenerator.new()
 var _age: float = -3.0
 var _school: int = 0
@@ -18,7 +20,6 @@ var _flock: Array[Gull] = []
 
 @onready var _birds: Marker3D = $Gulls
 @onready var _call: AudioStreamPlayer3D = $Gulls/Call
-@onready var _spray: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
 
 
 func _ready() -> void:
@@ -92,8 +93,8 @@ func _leap(ocean: Sea, fish: int, elapsed: float, delta: float) -> void:
 
 
 func _splash(spot: Vector3, landing: bool) -> void:
-	if _spray != null:
-		_spray.splash(spot, SeaSplashes.Shape.CROWN, Vector2(_way.x, _way.z),
+	if spray != null:
+		spray.splash(spot, SeaSplashes.Shape.CROWN, Vector2(_way.x, _way.z),
 				0.45 if landing else 0.15, 1.45 if landing else 0.8)
 	if not landing:
 		return

@@ -683,7 +683,8 @@ transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 19
 [node name="BackLanding" type="Marker3D" parent="Starback"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, -0.28, 183)
 
-[node name="BackLandingLife" parent="." instance=ExtResource("708_life")]
+[node name="BackLandingLife" parent="." node_paths=PackedStringArray("spray") instance=ExtResource("708_life")]
+spray = NodePath("../SeaSpray/Splashes")
 
 [node name="Rowboat" parent="." unique_id=435009818 instance=ExtResource("4_boat")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 0, 7)
