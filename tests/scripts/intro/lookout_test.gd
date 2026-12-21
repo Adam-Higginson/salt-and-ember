@@ -221,17 +221,8 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_object(lock.target).is_null()
 	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
 	lock.press()
-	for i: int in 400:
-		if enemy.phase == Stumpback.Phase.WIND:
-			break
-		await physics_ticks(runner, 1)
-	assert_int(enemy.phase).is_equal(Stumpback.Phase.WIND)
 	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
-	assert_bool(dodge.try_dodge()).is_true()
-	for i: int in 140:
-		if enemy.phase == Stumpback.Phase.STUCK:
-			break
-		await physics_ticks(runner, 1)
+	var first_tell: int = await _evade_slam(runner, enemy, dodge)
 	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	place_player_3d(runner, enemy.global_position + Vector3(0, 0.15, -1.4))
 	player.face_towards(enemy.global_position)
@@ -244,7 +235,18 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	fighter.call(&"_unhandled_input", use)
 	await physics_ticks(runner, 18)
 	assert_int(enemy.life).is_less(before)
-	assert_bool(enemy.cut(enemy.life)).is_true()
+	# An ordinary knife flurry must force another exchange before it can finish the fight.
+	var light_cut: int = before - enemy.life
+	_finish_opening(enemy, light_cut)
+	for exchange: int in 2:
+		assert_int(enemy.phase).is_equal(Stumpback.Phase.RISE)
+		assert_bool(enemy.cut(light_cut)).is_false()
+		assert_object(lock.target).is_same(enemy)
+		var tell: int = await _evade_slam(runner, enemy, dodge)
+		if exchange == 1:
+			assert_int(tell).is_less(first_tell)
+		_finish_opening(enemy, light_cut)
+	assert_int(enemy.phase).is_equal(Stumpback.Phase.FALL)
 	assert_object(lock.target).is_null()
 	assert_bool(detector.duelling).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_unread_briar")).is_false()
@@ -276,6 +278,32 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.dialogue.is_set(&"home_briar_cleared")).is_true()
 	assert_object(fighter.woodland_opponent).is_null()
 	assert_bool(player.controls_enabled).is_true()
+
+
+func _evade_slam(runner: GdUnitSceneRunner, enemy: Stumpback, dodge: Dodge) -> int:
+	for i: int in 400:
+		if enemy.phase == Stumpback.Phase.WIND:
+			break
+		await physics_ticks(runner, 1)
+	assert_int(enemy.phase).is_equal(Stumpback.Phase.WIND)
+	var raised: int = 0
+	assert_bool(dodge.try_dodge()).is_true()
+	for i: int in 140:
+		if enemy.phase == Stumpback.Phase.WIND:
+			raised += 1
+		if enemy.phase == Stumpback.Phase.STUCK:
+			break
+		await physics_ticks(runner, 1)
+	assert_int(enemy.phase).is_equal(Stumpback.Phase.STUCK)
+	return raised
+
+
+func _finish_opening(enemy: Stumpback, damage: int) -> void:
+	if damage <= 0:
+		return
+	for i: int in enemy.life:
+		if not enemy.cut(damage):
+			break
 
 
 func _press(lookout: Node, action: StringName) -> void:

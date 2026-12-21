@@ -12,6 +12,8 @@ enum Phase { SLEEP, WATCH, HUNT, WIND, SWEEP, STUCK, RISE, FALL }
 const Rig = preload("res://scripts/combat/stumpback_rig.gd")
 const REACH: float = 2.15
 const VITALITY: int = 70
+const PULL_FREE_DAMAGE: int = 20
+const LAST_STAND: int = 30
 
 var phase: Phase = Phase.SLEEP
 var life: int = VITALITY
@@ -20,6 +22,8 @@ var elapsed: float = 0.0
 var _direction: Vector3
 var _step: float = 0.0
 var _flinch: float = 0.0
+var _life_at_impact: int
+var _opening_seconds: float
 
 
 func _ready() -> void:
@@ -44,6 +48,9 @@ func cut(damage: int) -> bool:
 		remove_from_group(LockOn.GROUP)
 		_enter(Phase.FALL)
 		felled.emit()
+	elif _life_at_impact > LAST_STAND and _life_at_impact - life >= PULL_FREE_DAMAGE:
+		# Tear free after a pair of light cuts. The last slam leaves the roots exposed.
+		_enter(Phase.RISE)
 	return true
 
 
@@ -71,8 +78,9 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 				_enter(Phase.WIND)
 				rig.sound(&"roots")
 		Phase.WIND:
-			lift = smoothstep(0.0, 0.86, elapsed)
-			if elapsed >= 1.13:
+			var windup: float = 0.94 if life <= LAST_STAND else 1.13
+			lift = smoothstep(0.0, windup * 0.76, elapsed)
+			if elapsed >= windup:
 				_enter(Phase.SWEEP)
 				rig.sound(&"blow")
 		Phase.SWEEP:
@@ -80,20 +88,24 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 			lift = 1.0 - slam
 			_move(delta * 1.4, ground)
 			if elapsed >= 0.24:
+				_life_at_impact = life
+				_opening_seconds = 1.65 if life <= LAST_STAND else 1.35
 				_enter(Phase.STUCK)
 				impact.emit()
 				if Duellist.in_reach(global_position, _direction, player.global_position,
 						REACH, 100.0) and absf(global_position.y - player.global_position.y) < 1.25:
-					elapsed = 1.42
+					# A glancing counter is still possible, but not the full pair.
+					_opening_seconds = 0.38
 					fighter.receive_hit(2, global_position)
 					return
 		Phase.STUCK:
 			slam = 1.0
-			if elapsed >= 2.1:
+			if elapsed >= _opening_seconds:
 				_enter(Phase.RISE)
 		Phase.RISE:
-			slam = 1.0 - smoothstep(0.0, 0.68, elapsed)
-			if elapsed >= 0.8:
+			var recovery: float = 0.52 if life <= LAST_STAND else 0.72
+			slam = 1.0 - smoothstep(0.0, recovery, elapsed)
+			if elapsed >= recovery:
 				_enter(Phase.HUNT)
 	rig.pose(elapsed, lift, slam, stride, sin(_flinch * PI / 0.24))
 
