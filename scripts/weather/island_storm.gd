@@ -12,6 +12,9 @@ extends Node3D
 ## ([IslandStormCues]), and [method beacon_out] eases all three on at once as
 ## the beacon dies.
 
+## Every dial still easing has landed at once, as a skipped cutscene has them.
+signal settled
+
 ## The group this node is in, so cues and the live preview can find it.
 const GROUP: StringName = &"island_storm"
 ## The dials, by name.
@@ -231,7 +234,6 @@ func strike() -> void:
 		lightning.strike()
 
 
-## Whether any dial is still easing.
 ## Brings every dial still easing to where it was going, at once: a skipped
 ## cutscene lands where it would have ended.
 func finish_easing() -> void:
@@ -239,8 +241,10 @@ func finish_easing() -> void:
 		var tween: Tween = _tweens[dial]
 		if tween != null and tween.is_valid():
 			tween.custom_step(1.0e6)
+	settled.emit()
 
 
+## Whether any dial is still easing.
 func is_easing() -> bool:
 	for each: StringName in _tweens:
 		if _tweens[each] != null and _tweens[each].is_valid() and _tweens[each].is_running():

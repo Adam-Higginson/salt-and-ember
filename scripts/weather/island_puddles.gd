@@ -68,6 +68,10 @@ static func next_fill(now: float, rain: float, delta: float, rise: float, fall: 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	if storm != null:
+		# A scene that starts in the rain, or a skipped cutscene, finds them full.
+		fill = clampf(storm.rain, 0.0, 1.0)
+		storm.settled.connect(_settle)
 	# The paths build their lines as they enter the tree; wait for them.
 	_build.call_deferred()
 
@@ -152,6 +156,9 @@ func choose(paths: Array[PathLine], lamps: PackedVector3Array, height: Callable,
 
 
 func _build() -> void:
+	# Built a frame late: the island may already have been taken away.
+	if not is_inside_tree():
+		return
 	var terrain: Terrain3D = GroundSnap.terrain_in(get_tree())
 	if terrain == null:
 		return
@@ -187,6 +194,13 @@ func _build() -> void:
 	_mesh.visible = fill > 0.0
 	add_child(_mesh)
 	_mesh.global_transform = Transform3D.IDENTITY
+
+
+# As full as the rain has them, at once.
+func _settle() -> void:
+	fill = clampf(storm.rain, 0.0, 1.0)
+	if _material != null:
+		_material.set_shader_parameter(&"fill", fill)
 
 
 # Every puddle's patch in one mesh, its corners on the ground. COLOR.r is how

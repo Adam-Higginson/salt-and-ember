@@ -56,6 +56,7 @@ func test_puddles_keep_apart_and_to_the_count() -> void:
 	_puddles.count = 4
 	var lamps: PackedVector3Array = PackedVector3Array([Vector3(0.0, 3.0, 0.0)])
 	var spots: PackedVector3Array = _puddles.choose([_straight_path(60.0)], lamps, _flat, null)
+	assert_int(spots.size()).is_greater(1)
 	assert_int(spots.size()).is_less_equal(4)
 	for i: int in spots.size():
 		for j: int in range(i + 1, spots.size()):

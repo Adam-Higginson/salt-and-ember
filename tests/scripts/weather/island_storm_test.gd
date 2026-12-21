@@ -172,6 +172,21 @@ func test_a_skipped_cutscene_lands_where_its_easing_would_have_ended() -> void:
 	assert_float(_storm.night).is_equal_approx(0.7, 0.001)
 
 
+func test_a_skipped_cutscene_lands_with_the_puddles_as_full_as_the_rain() -> void:
+	await _open()
+	var conversation: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	var player: Player3D = _world.get_node(^"Player") as Player3D
+	var puddles: IslandPuddles = _storm.get_node(^"Puddles") as IslandPuddles
+	play_cutscene(conversation, player, "@rain 0.8 30\nheron: Here it comes.\nheron: Wet.")
+	await physics_ticks(_runner, 10)
+	assert_float(puddles.fill).is_less(0.5)
+
+	conversation.skip()
+	await physics_ticks(_runner, 2)
+
+	assert_float(puddles.fill).is_equal_approx(0.8, 0.001)
+
+
 func test_the_fog_comes_and_goes_at_the_buoy_too() -> void:
 	await _open()
 	var environment: Environment = _world.world.environment
