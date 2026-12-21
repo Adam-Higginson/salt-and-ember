@@ -558,13 +558,12 @@ func _fit_handles() -> void:
 
 
 ## Roll the handle in the fingers for a level cutting edge with a relaxed wrist.
-func board_grip(angle: float) -> void:
+func board_grip(turn: Basis) -> void:
 	if not _in_hands:
 		return
 	var pivot: Vector3 = _character.palm_contact(false)
 	if pivot.is_zero_approx():
 		pivot = Vector3(-0.006, 0.107, 0.0)
-	var turn: Basis = Basis(Vector3.RIGHT, angle)
 	var offset: Vector3 = knife_grip.origin - Vector3(-0.006, 0.107, 0.0)
 	_knife.transform = Transform3D(turn * knife_grip.basis, pivot + turn * offset)
 

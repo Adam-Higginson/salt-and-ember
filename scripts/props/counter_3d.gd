@@ -10,7 +10,7 @@ extends StaticBody3D
 ##
 ## Chop mode (#152, #207): knife selected, facing a board with food to cut,
 ## Use starts it. The player stands rooted at the board, the camera leans in
-## over their shoulder ([code]ChopShot[/code]), and the [member meter] sweeps
+## from the side ([code]ChopShot[/code]), and the [member meter] sweeps
 ## while the HUD draws it ([ChopMeterBar]). Each Use is a cut, graded by where
 ## the marker is (see [ChopMeter]); the grade sets how well the food is cut.
 ## Interact or Esc stops, and it stops by itself after the last cut. Facing
@@ -161,7 +161,7 @@ func has_food_to_cut() -> bool:
 
 
 ## Starts chop mode (#207): [param player], knife in hand, stands rooted at the
-## board, the camera leans in over their shoulder and the meter sweeps. Use
+## board, the camera leans in from the side and the meter sweeps. Use
 ## cuts ([method cut_with]); Interact or Esc stops ([method stop_chopping]),
 ## and it stops by itself once there's nothing left to cut. Returns whether
 ## it started: not with nothing to cut, a tool that doesn't cut, or someone

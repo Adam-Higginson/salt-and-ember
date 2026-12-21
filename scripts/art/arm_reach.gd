@@ -17,6 +17,15 @@ extends SkeletonModifier3D
 ## ([code]_l[/code]).
 const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 
+## Joint bends in degrees, from knuckle to fingertip.
+const BOARD_CURL: Dictionary[String, Vector3] = {
+	"index": Vector3(56, 73, 32),
+	"middle": Vector3(65, 79, 35),
+	"ring": Vector3(67, 78, 34),
+	"pinky": Vector3(70, 80, 34),
+	"thumb": Vector3(26, 18, 12),
+}
+
 ## Blender poses use local offsets from each humanoid bone's rest rotation.
 const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 
@@ -153,6 +162,22 @@ func _clear_sleeve(rig: Skeleton3D) -> void:
 	aim(rig, upper_bone, lower_bone, shoulder + arm + outside * missing, 1.0)
 	if amount > 0.0:
 		aim(rig, lower_bone, hand_bone, rig.to_local(target), amount)
+
+
+## A lighter pinch near the heel of the kitchen knife. Let the index
+## lead and curl the smaller fingers more tightly under the handle.
+func shape_board_hand(rig: Skeleton3D, delta: float) -> void:
+	var blend: float = 1.0 - exp(-32.0 * delta)
+	for finger: String in BOARD_CURL:
+		var angles: Vector3 = BOARD_CURL[finger]
+		var axis: Vector3 = thumb_axis if finger == "thumb" else curl_axis
+		for joint: int in 3:
+			var name_in_rig: String = _named(finger_names, "%s_0%d_r" % [finger, joint + 1])
+			var bone: int = rig.find_bone(name_in_rig)
+			if bone >= 0:
+				var curl: Quaternion = Quaternion(axis, deg_to_rad(angles[joint]))
+				var previous: Quaternion = _fingers.get(bone, curl)
+				_fingers[bone] = previous.slerp(curl, blend)
 
 
 ## Blend once per gameplay frame. Skeleton modifiers can run several times per frame.

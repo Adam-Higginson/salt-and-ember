@@ -367,7 +367,7 @@ var chopping: bool = false:
 			_arm.palm_down = false
 			_arm.grip = hand_grip
 			if is_instance_valid(_duellist):
-				_duellist.board_grip(0.0)
+				_duellist.board_grip(Basis.IDENTITY)
 ## The character, or null while the greybox shows.
 var character: Node3D = null
 ## The character's skeleton, or null.
@@ -514,7 +514,10 @@ func _process(delta: float) -> void:
 				left = &"pan"
 			elif _carried != null and _carried.shown() != null:
 				left = &"carry"
-			_chop_arm.shape_hand(skeleton, right if free or chopping else &"", delta)
+			if chopping:
+				_chop_arm.shape_board_hand(skeleton, delta)
+			else:
+				_chop_arm.shape_hand(skeleton, right if free else &"", delta)
 			_arm.shape_hand(skeleton, left if free and hand_grip <= 0.0 else &"", delta)
 	plant_feet()
 	_turn_for_flip()
@@ -1082,13 +1085,17 @@ func pose_chop(board: Node3D, through: float, delta: float) -> void:
 	# Keep the blade running away from the player, on the right of the
 	# curled guide hand. Rock the heel higher than the tip on the lift.
 	_chop_arm.amount = weight
-	_chop_arm.elbow_pole = frame * Vector3(0.6, -0.65, 0.3)
-	_chop_arm.target = board.to_global(Vector3(0.035, 0.065 + 0.194 * arc, 0.13 + 0.02 * arc))
+	_chop_arm.elbow_pole = frame * Vector3(0.5, 0.32, 0.88)
+	_chop_arm.target = board.to_global(Vector3(0.042, 0.054 + 0.15 * arc, 0.184 + 0.012 * arc))
 	_chop_arm.orient_wrist = true
 	var fix: Basis = _hand_fixes.get(right_hand, Basis.IDENTITY)
-	_chop_arm.wrist_basis = frame * Basis(Vector3.RIGHT, -0.40 * PI - 0.10 * arc) * fix.inverse()
+	# One grip for the whole stroke. Move the hand and blade together so
+	# lifting the elbow doesn't twist the handle inside the fingers.
+	var grip_pose: Basis = Basis.from_euler(Vector3(-0.70, -0.76, 0.82))
+	_chop_arm.wrist_basis = frame * Basis(Vector3.RIGHT, -0.085 * arc) * grip_pose * fix.inverse()
 	if _duellist != null:
-		_duellist.board_grip((-0.60 * PI - 0.17 * arc) * weight)
+		var turn: Basis = grip_pose.inverse() * Basis(Vector3.RIGHT, -PI)
+		_duellist.board_grip(Basis.IDENTITY.slerp(turn, weight))
 	_arm.amount = weight
 	_arm.elbow_pole = frame * Vector3(-0.55, -0.6, 1.0)
 	_arm.palm_down = true
@@ -1834,6 +1841,12 @@ func _apply_twin_detail(node: MeshInstance3D) -> void:
 			mat.set_shader_parameter(&"scarf_dye", _whole_parts.scarf_dye)
 		elif surface_name.contains("Face_00_SKIN"):
 			mat.set_shader_parameter(&"twin_cheeks", true)
+			if player != null:
+				# The brush pattern breaks the cheek into dark stripes in profile.
+				var skin: ShaderMaterial = mat.duplicate() as ShaderMaterial
+				skin.set_shader_parameter(&"brush_strength", 0.0)
+				skin.set_shader_parameter(&"shadow_softness", 0.32)
+				node.set_surface_override_material(surface, skin)
 
 
 # [param body] with its loose hair in [param box] marked, made once for
