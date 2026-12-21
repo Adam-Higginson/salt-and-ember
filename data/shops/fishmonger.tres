@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="Catch"]
 script = ExtResource("Stock")
 item = &"herring"
-stock_count = 1
+stock_count = 8
 
 [resource]
 script = ExtResource("Shop")

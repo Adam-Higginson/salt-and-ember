@@ -1,11 +1,15 @@
 extends CanvasLayer
 ## Tom's counter seen from the customer's side. The fish stay in their
-## original trays and share one stock allowance, even while lifted.
+## original places until bought. The shop's sale count governs availability.
 
 const ITEM: StringName = &"herring"
 const HERRING: Item = preload("res://data/items/herring.tres")
 const LIFT_TIME: float = 0.32
 
+const GAPS: StringName = &"home_herring_gaps"
+
+var _places: Array[Node3D] = []
+var _gaps: int = 0
 var _goods: Array[Node3D] = []
 var _stall: Node3D
 var _tom: Crewmate
@@ -50,7 +54,9 @@ func setup(stall: Node3D, tom: Crewmate, hud: Hud3D) -> void:
 			var prop: ThirdPartyModel = fish as ThirdPartyModel
 			if prop.model == null:
 				prop.add_child(ItemModel.food(HERRING, 0.14))
-			_goods.append(prop)
+			_places.append(prop)
+	Game.dialogue.restored.connect(_restore_trays)
+	_restore_trays()
 	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow.albedo_color = Color(1.0, 0.77, 0.27, 0.45)
@@ -61,6 +67,31 @@ func setup(stall: Node3D, tom: Crewmate, hud: Hud3D) -> void:
 	_camera.fov = 55.0
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_dress()
+
+
+func _restore_trays() -> void:
+	if _session != null:
+		close()
+	_stock(Game.dialogue, Shop.sold_flag(&"fishmonger", ITEM))
+
+
+func _stock(state: DialogueState, sold_flag: StringName) -> void:
+	# Older saves tracked sales alone. Fill in any missing gaps from the left.
+	var remaining: int = state.value(sold_flag)
+	var saved: int = state.value(GAPS)
+	_gaps = 0
+	_goods.clear()
+	for i: int in _places.size():
+		if remaining > 0 and (saved & (1 << i)) != 0:
+			_gaps |= 1 << i
+			remaining -= 1
+	for i: int in _places.size():
+		if remaining > 0 and (_gaps & (1 << i)) == 0:
+			_gaps |= 1 << i
+			remaining -= 1
+		_places[i].visible = (_gaps & (1 << i)) == 0
+		if _places[i].visible:
+			_goods.append(_places[i])
 
 
 func _dress() -> void:
@@ -94,6 +125,7 @@ func _dress() -> void:
 func open(session: ShopSession) -> void:
 	_selected = _tom
 	_session = session
+	_stock(session.dialogue, Shop.sold_flag(session.shop.id, ITEM))
 	_previous = get_viewport().get_camera_3d()
 	_mouse = Input.mouse_mode
 	_show_actor = _actor.visible
@@ -121,7 +153,9 @@ func _browse() -> void:
 	_name.hide()
 	_caption.hide()
 	_marker.show()
-	_select(_goods[_goods.size() >> 1] if _selected == null else _selected)
+	if _selected == null:
+		_selected = _tom if _goods.is_empty() else _goods[_goods.size() >> 1]
+	_select(_selected)
 
 
 func _select(target: Node3D) -> void:
@@ -136,6 +170,8 @@ func _select(target: Node3D) -> void:
 	_marker.position = _camera.unproject_position(point)
 	var hint: String = "[X] %s     [B] Leave" if _pad else "[E / Click] %s     [Esc] Leave"
 	_actions.text = hint % verb
+	if _goods.is_empty():
+		_actions.text = "Sold out     " + _actions.text
 
 
 func _highlight(on: bool) -> void:
@@ -162,7 +198,7 @@ func _point(at: Vector2) -> void:
 func move_selection(direction: Vector2) -> void:
 	if _session == null or _inspecting:
 		return
-	if direction.y < -0.5:
+	if _goods.is_empty() or direction.y < -0.5:
 		_select(_tom)
 		return
 	var index: int = _goods.find(_selected)
@@ -283,6 +319,8 @@ func buy() -> ShopSession.Result:
 		return ShopSession.Result.NOT_FOR_SALE
 	var result: ShopSession.Result = _session.buy(ITEM)
 	if result == ShopSession.Result.BOUGHT:
+		_gaps |= 1 << _places.find(_selected)
+		_session.dialogue.set_flag(GAPS, _gaps)
 		_actions.text = _session.describe(result, ITEM)
 		_bought = true
 		_returning = true
@@ -308,7 +346,7 @@ func _put_back() -> void:
 	_selected.global_transform = _home
 	_selected.physics_interpolation_mode = _interpolation
 	_selected.reset_physics_interpolation()
-	if _bought and _goods.size() > 1:
+	if _bought:
 		_selected.hide()
 		_goods.erase(_selected)
 		_selected = null
