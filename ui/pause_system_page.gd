@@ -1,7 +1,9 @@
 class_name PauseSystemPage
 extends Control
 ## Page two of the [PauseScreen], Settings: how loud the game is,
-## fullscreen, the render scale and frame-rate cap (#669), and leaving. It's the painted board of page one with a slate
+## fullscreen, the render scale and frame-rate cap (#669), how much of the
+## world is drawn (shadows, small stones' shadows, draw distance, #714), and
+## leaving. It's the painted board of page one with a slate
 ## pinned over it.
 ##
 ## It only asks to leave; [PauseScreen] decides whether and how.
@@ -28,6 +30,9 @@ var _slate: Texture2D = null
 @onready var _fullscreen: Button = %Fullscreen
 @onready var _render_scale: Button = %RenderScale
 @onready var _frame_cap: Button = %FrameCap
+@onready var _shadows: Button = %Shadows
+@onready var _stone_shadows: Button = %StoneShadows
+@onready var _draw_distance: Button = %DrawDistance
 @onready var _quit_title: Button = %QuitToTitle
 @onready var _quit_desktop: Button = %QuitToDesktop
 
@@ -57,6 +62,15 @@ func _ready() -> void:
 	_frame_cap.pressed.connect(func() -> void:
 		GameSettings.next_frame_cap()
 		_show_picture())
+	_shadows.pressed.connect(func() -> void:
+		GameSettings.next_shadow_level()
+		_show_picture())
+	_stone_shadows.pressed.connect(func() -> void:
+		GameSettings.toggle_stone_shadows()
+		_show_picture())
+	_draw_distance.pressed.connect(func() -> void:
+		GameSettings.next_draw_distance()
+		_show_picture())
 	_quit_title.pressed.connect(func() -> void: title_requested.emit())
 	_quit_desktop.pressed.connect(func() -> void: desktop_requested.emit())
 
@@ -81,10 +95,14 @@ func _show_fullscreen() -> void:
 func _show_picture() -> void:
 	_render_scale.text = GameSettings.render_scale_text()
 	_frame_cap.text = GameSettings.frame_cap_text()
+	_shadows.text = GameSettings.shadows_text()
+	_stone_shadows.text = GameSettings.stone_shadows_text()
+	_draw_distance.text = GameSettings.draw_distance_text()
 
 
 func _controls() -> Array[Control]:
-	return [_volume, _fullscreen, _render_scale, _frame_cap, _quit_title, _quit_desktop]
+	return [_volume, _fullscreen, _render_scale, _frame_cap, _shadows, _stone_shadows,
+			_draw_distance, _quit_title, _quit_desktop]
 
 
 func _dress() -> void:

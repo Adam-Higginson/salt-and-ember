@@ -1,0 +1,99 @@
+class_name PictureDetail
+extends RefCounted
+## How much of the world is drawn, from the player's [GameSettings] (#714):
+## the suns' shadows, the paths' small stones' shadows and how far away small
+## pieces of the island are still drawn. Each part of the world asks here as
+## it is made, and [method apply] tells whatever is already made when a
+## setting changes, so the change shows at once.
+
+## The group of what is drawn by its size and distance (an [IslandPiece]):
+## [method apply] calls its [code]apply_draw_distance()[/code].
+const DISTANT_GROUP: StringName = &"drawn_by_distance"
+## The group of the paths' pebbles and stepping stones ([PathStones]).
+const SMALL_STONES_GROUP: StringName = &"small_stones"
+## How far each of [constant GameSettings.SHADOW_LEVELS] reaches, as a share
+## of the distance its scene set.
+const SHADOW_REACH: PackedFloat32Array = [1.0, 0.6, 0.4, 0.0]
+## The sharpest shadow map below High, in pixels a side.
+const LOWER_SHADOW_MAP: int = 4096
+## For each of [constant GameSettings.DRAW_DISTANCES]: how far away a piece is
+## still drawn, in metres for each metre of its size. So the smallest go
+## first, and a cliff is drawn as far as the eye can see.
+const DRAW_REACH: PackedFloat32Array = [400.0, 200.0, 110.0]
+## A piece fades out over this share of its draw distance, rather than popping.
+const FADE: float = 0.13
+## Where a sun keeps its shadow as its scene made it: whether it casts one,
+## how far, and its bands (as a [Vector3]).
+const _MADE: StringName = &"shadow_as_made"
+
+
+## Puts the settings into everything made so far: the shadow map, every
+## sun, the small stones and the pieces drawn by distance.
+static func apply() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	var depth_16: bool = ProjectSettings.get_setting(
+			"rendering/lights_and_shadows/directional_shadow/16_bits", true)
+	RenderingServer.directional_shadow_atlas_set_size(shadow_map(), depth_16)
+	for node: Node in tree.root.find_children("*", "DirectionalLight3D", true, false):
+		shade_sun(node as DirectionalLight3D)
+	tree.set_group(SMALL_STONES_GROUP, &"cast_shadow", stone_casting())
+	tree.call_group(DISTANT_GROUP, &"apply_draw_distance")
+
+
+## For a node coming into the game ([WindowToggle] hears of every one): a sun
+## takes the shadow setting as it arrives.
+static func meet(node: Node) -> void:
+	var sun: DirectionalLight3D = node as DirectionalLight3D
+	if sun != null:
+		shade_sun(sun)
+
+
+## Gives [param sun] the shadow the setting asks for. The first time it is
+## seen it keeps how its scene made it, which High puts back and the lower
+## levels scale down from; a sun made without a shadow is left alone.
+static func shade_sun(sun: DirectionalLight3D) -> void:
+	if not sun.has_meta(_MADE):
+		sun.set_meta(_MADE, Vector3(1.0 if sun.shadow_enabled else 0.0,
+				sun.directional_shadow_max_distance, sun.directional_shadow_mode))
+	var made: Vector3 = sun.get_meta(_MADE)
+	if made.x == 0.0:
+		return
+	var level: int = GameSettings.shadow_level()
+	var reach: float = SHADOW_REACH[level]
+	sun.shadow_enabled = reach > 0.0
+	sun.directional_shadow_max_distance = made.y * maxf(reach, 0.01)
+	var bands: DirectionalLight3D.ShadowMode = int(made.z) as DirectionalLight3D.ShadowMode
+	if level > 0 and bands == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
+		bands = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_mode = bands
+
+
+## How many pixels a side the suns' shadow map is: the project's at High,
+## no more than [constant LOWER_SHADOW_MAP] below it.
+static func shadow_map() -> int:
+	var made: int = ProjectSettings.get_setting(
+			"rendering/lights_and_shadows/directional_shadow/size", 4096)
+	return made if GameSettings.shadow_level() == 0 else mini(made, LOWER_SHADOW_MAP)
+
+
+## Whether the small stones cast shadows, as a [GeometryInstance3D] wants it.
+static func stone_casting() -> GeometryInstance3D.ShadowCastingSetting:
+	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GameSettings.stone_shadows() \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## How far from the camera a piece [param size] metres across (its longest
+## side) is still drawn, in metres.
+static func reach(size: float) -> float:
+	return maxf(size, 0.0) * DRAW_REACH[GameSettings.draw_distance()]
+
+
+## Draws [param drawn] out to [param far] metres from the camera, fading over
+## the last of it; zero or less draws it at any distance.
+static func draw_out_to(drawn: GeometryInstance3D, far: float) -> void:
+	drawn.visibility_range_end = maxf(far, 0.0)
+	drawn.visibility_range_end_margin = far * FADE if far > 0.0 else 0.0
+	drawn.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF \
+			if far > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED

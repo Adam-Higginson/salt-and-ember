@@ -84,6 +84,21 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Frame rate cap: Off"
 
+[node name="Shadows" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Shadows: High"
+
+[node name="StoneShadows" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Small stone shadows: On"
+
+[node name="DrawDistance" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Draw distance: Far"
+
 [node name="Quitting" type="VBoxContainer" parent="SystemPage/Board"]
 layout_mode = 0
 offset_left = 95.0

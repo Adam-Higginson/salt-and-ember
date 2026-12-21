@@ -3,7 +3,9 @@ extends RefCounted
 ## Sound, screen and picture settings, in one place so the title screen and
 ## the pause screen can't disagree. They are kept in [member path] and come
 ## back the next time the game starts ([method load_saved], from the
-## [WindowToggle] autoload) (#669).
+## [WindowToggle] autoload) (#669). How much of the world is drawn (shadows,
+## small stones' shadows, draw distance, #714) is put into the world by
+## [PictureDetail].
 
 ## The bus every sound ends up on.
 const MASTER_BUS: int = 0
@@ -13,12 +15,22 @@ const MASTER_BUS: int = 0
 const RENDER_SCALES: PackedFloat32Array = [1.5, 1.25, 1.0]
 ## The frame-rate caps offered, in frames a second; 0 is no cap.
 const FRAME_CAPS: PackedInt32Array = [0, 120, 60]
+## The shadow levels offered, fullest first (#714). High is every scene's sun
+## as it was made; the others are [PictureDetail]'s.
+const SHADOW_LEVELS: PackedStringArray = ["High", "Medium", "Low", "Off"]
+## The draw distances offered, farthest first (#714): how far away small
+## pieces of the island stop being drawn ([PictureDetail]).
+const DRAW_DISTANCES: PackedStringArray = ["Far", "Medium", "Near"]
 const _AUDIO: String = "audio"
 const _DISPLAY: String = "display"
 
 ## Where the settings are kept between runs. Empty keeps nothing: the tests
 ## set it so, so they never touch the player's own.
 static var path: String = "user://settings.cfg"
+
+static var _shadow_level: int = 0
+static var _stone_shadows: bool = true
+static var _draw_distance: int = 0
 
 
 ## How loud the game is, from 0 to 1. 0 while it's muted.
@@ -97,6 +109,68 @@ static func frame_cap_text() -> String:
 	return "Frame rate cap: %s" % ("Off" if frame_cap() == 0 else str(frame_cap()))
 
 
+## Which of [constant SHADOW_LEVELS] the shadows are at now.
+static func shadow_level() -> int:
+	return _shadow_level
+
+
+static func set_shadow_level(level: int) -> void:
+	_shadow_level = clampi(level, 0, SHADOW_LEVELS.size() - 1)
+	PictureDetail.apply()
+	save()
+
+
+## Moves on to the next shadow level offered, round to the first after the last.
+static func next_shadow_level() -> void:
+	set_shadow_level((_shadow_level + 1) % SHADOW_LEVELS.size())
+
+
+## "Shadows: High".
+static func shadows_text() -> String:
+	return "Shadows: %s" % SHADOW_LEVELS[_shadow_level]
+
+
+## Whether the paths' pebbles and stepping stones cast shadows.
+static func stone_shadows() -> bool:
+	return _stone_shadows
+
+
+static func set_stone_shadows(on: bool) -> void:
+	_stone_shadows = on
+	PictureDetail.apply()
+	save()
+
+
+static func toggle_stone_shadows() -> void:
+	set_stone_shadows(not _stone_shadows)
+
+
+## "Small stone shadows: On".
+static func stone_shadows_text() -> String:
+	return "Small stone shadows: %s" % ("On" if _stone_shadows else "Off")
+
+
+## Which of [constant DRAW_DISTANCES] the draw distance is at now.
+static func draw_distance() -> int:
+	return _draw_distance
+
+
+static func set_draw_distance(level: int) -> void:
+	_draw_distance = clampi(level, 0, DRAW_DISTANCES.size() - 1)
+	PictureDetail.apply()
+	save()
+
+
+## Moves on to the next draw distance offered, round to the first after the last.
+static func next_draw_distance() -> void:
+	set_draw_distance((_draw_distance + 1) % DRAW_DISTANCES.size())
+
+
+## "Draw distance: Far".
+static func draw_distance_text() -> String:
+	return "Draw distance: %s" % DRAW_DISTANCES[_draw_distance]
+
+
 ## Writes the settings as they are now to [member path] (nothing if it's empty).
 static func save() -> void:
 	if path.is_empty():
@@ -107,6 +181,9 @@ static func save() -> void:
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
 	file.set_value(_DISPLAY, "render_scale", render_scale())
 	file.set_value(_DISPLAY, "frame_cap", frame_cap())
+	file.set_value(_DISPLAY, "shadows", SHADOW_LEVELS[_shadow_level])
+	file.set_value(_DISPLAY, "stone_shadows", _stone_shadows)
+	file.set_value(_DISPLAY, "draw_distance", DRAW_DISTANCES[_draw_distance])
 	var error: Error = file.save(path)
 	if error != OK:
 		push_warning("GameSettings: can't save %s (%s)" % [path, error_string(error)])
@@ -126,6 +203,11 @@ static func load_saved() -> void:
 			default_render_scale()), default_render_scale()))
 	var cap: int = roundi(_number(file.get_value(_DISPLAY, "frame_cap", 0), 0.0))
 	Engine.max_fps = cap if FRAME_CAPS.has(cap) else 0
+	_shadow_level = maxi(SHADOW_LEVELS.find(str(file.get_value(_DISPLAY, "shadows", ""))), 0)
+	_stone_shadows = _flag(file.get_value(_DISPLAY, "stone_shadows", true))
+	_draw_distance = maxi(DRAW_DISTANCES.find(str(file.get_value(_DISPLAY, "draw_distance",
+			""))), 0)
+	PictureDetail.apply()
 	if not OS.has_feature("editor") and file.has_section_key(_DISPLAY, "fullscreen"):
 		var full: bool = _flag(file.get_value(_DISPLAY, "fullscreen"))
 		if full != is_fullscreen():
@@ -134,12 +216,17 @@ static func load_saved() -> void:
 
 
 ## Back to how the game starts with nothing saved: full volume, the project's
-## render scale and no cap. Fullscreen is left as it is.
+## render scale, no cap and the whole picture (#714). Fullscreen is left as
+## it is.
 static func restore_defaults() -> void:
 	AudioServer.set_bus_mute(MASTER_BUS, false)
 	AudioServer.set_bus_volume_linear(MASTER_BUS, 1.0)
 	_set_render_scale(default_render_scale())
 	Engine.max_fps = 0
+	_shadow_level = 0
+	_stone_shadows = true
+	_draw_distance = 0
+	PictureDetail.apply()
 
 
 static func _set_volume(value: float) -> void:

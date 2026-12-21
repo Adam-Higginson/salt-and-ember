@@ -298,4 +298,9 @@ func _add(title: String, spots: Array[Transform3D], tints: PackedColorArray,
 		instance.name = "%s%d" % [title, k]
 		instance.multimesh = multi
 		instance.material_override = stone_material
+		# The pebbles and stepping stones are small enough that the player
+		# may do without their shadows (#714).
+		if title != "Steps":
+			instance.add_to_group(PictureDetail.SMALL_STONES_GROUP)
+			instance.cast_shadow = PictureDetail.stone_casting()
 		group.add_child(instance)

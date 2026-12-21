@@ -47,6 +47,18 @@ func _ready() -> void:
 	var cap: Button = _button(_settings, GameSettings.frame_cap_text(), GameSettings.next_frame_cap)
 	cap.name = "FrameCap"
 	cap.pressed.connect(func() -> void: cap.text = GameSettings.frame_cap_text())
+	var shadows: Button = _button(_settings, GameSettings.shadows_text(),
+			GameSettings.next_shadow_level)
+	shadows.name = "Shadows"
+	shadows.pressed.connect(func() -> void: shadows.text = GameSettings.shadows_text())
+	var stones: Button = _button(_settings, GameSettings.stone_shadows_text(),
+			GameSettings.toggle_stone_shadows)
+	stones.name = "StoneShadows"
+	stones.pressed.connect(func() -> void: stones.text = GameSettings.stone_shadows_text())
+	var reach: Button = _button(_settings, GameSettings.draw_distance_text(),
+			GameSettings.next_draw_distance)
+	reach.name = "DrawDistance"
+	reach.pressed.connect(func() -> void: reach.text = GameSettings.draw_distance_text())
 	_button(_settings, "Back", _toggle_settings)
 	resized.connect(_layout)
 	_layout()
