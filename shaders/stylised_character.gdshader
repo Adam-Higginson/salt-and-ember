@@ -234,6 +234,13 @@ uniform bool twin_body = false;
 uniform bool twin_cheeks = false;
 // Only Fern's personal material enables this, with zero for closed lips.
 uniform float fern_opening = -1.0;
+
+// Optional on painted faces only. The rigged twins have their own moving eyes.
+uniform vec4 eye_centres;
+uniform vec4 eye_shape;
+uniform vec4 iris_colour : source_color;
+uniform vec3 eye_motion;
+varying vec4 cornea;
 uniform vec4 scarf_dye : source_color = vec4(0.0);
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
@@ -314,7 +321,7 @@ vec3 sun_kissed(vec3 paint, vec3 cheek) {
 }
 
 
-// Fern's second UV holds distances in metres from her original painted grin.
+// The second UV holds rest coordinates. Fern's grin sits 1.214 m above her feet.
 vec3 fern_lips(vec3 paint, vec2 point) {
 	float x = abs(point.x);
 	float patch = (1.0 - smoothstep(0.036, 0.045, x))
@@ -329,6 +336,50 @@ vec3 fern_lips(vec3 paint, vec2 point) {
 			* (1.0 - smoothstep(0.016, 0.023, u));
 	skin = mix(skin, vec3(0.53, 0.112, 0.065), 0.52 * taper * (1.0 - smoothstep(0.003, 0.007, dist)));
 	return mix(paint, mix(skin, vec3(0.095, 0.018, 0.012), lip), patch);
+}
+
+
+// Work in iris radii so the same brushwork fits both wide and narrow eyes.
+// The aperture rides the blink shape. Fade out the glints as the lids meet.
+vec3 painted_eyes(vec3 paint, vec2 point, vec3 facing, out vec3 gleam, out vec4 dome) {
+	gleam = vec3(0.0);
+	dome = vec4(0.0);
+	bool left = point.x < (eye_centres.x + eye_centres.z) * 0.5;
+	vec2 local = point - (left ? eye_centres.xy : eye_centres.zw);
+	float across = local.x / eye_shape.x;
+	float up = (local.y - eye_shape.z * local.x * (left ? -1.0 : 1.0)) / eye_shape.y;
+	float upper = 1.1 - 0.9 * across * across - up;
+	float lower = 0.9 - 0.64 * across * across + up;
+	float edge = min(min(upper, lower), (1.0 - abs(across)) * 2.5);
+	float footprint = fwidth(point.x) / eye_shape.w;
+	float aa = clamp(footprint, 0.045, 0.24);
+	float mask = smoothstep(-0.32, 0.17, edge) * (1.0 - smoothstep(0.46, 0.93, eye_motion.z));
+	// Blend back to the mipmapped painting below a couple of pixels.
+	mask *= 1.0 - smoothstep(0.65, 1.3, footprint);
+	if (mask <= 0.0) {
+		return paint;
+	}
+
+	vec2 centre = local / eye_shape.w - vec2(0.0, 0.12);
+	vec2 iris = centre - eye_motion.xy * vec2(0.36, 0.21);
+	float radius = length(iris);
+	float ring = max(0.0, 1.0 - abs(radius - 0.735) * 3.8);
+	float fibre = 0.9 + 0.1 * cos(atan(iris.y, iris.x + 0.00001) * 21.0 + 5.0 * radius);
+	float glow = (1.0 - 0.67 * smoothstep(-0.78, 0.32, iris.y)) * pow(ring, 0.75) * fibre;
+	vec3 ink = iris_colour.rgb * (0.12 + glow) + vec3(0.004, 0.003, 0.003);
+	ink = mix(vec3(0.009, 0.0035, 0.005), ink, smoothstep(0.54 - aa, 0.54 + aa, radius));
+	vec3 white = vec3(0.68, 0.57, 0.47) * (0.83 - 0.37 * across * across);
+	vec3 eye = mix(ink, white, smoothstep(1.0 - aa, 1.0 + aa, radius));
+	eye *= mix(0.43, 1.0, smoothstep(0.0, 0.93, upper));
+
+	// A painted window reflection plus a smaller response to actual lights.
+	vec2 spot = centre - vec2(-0.29, 0.25) + facing.xy * 0.14;
+	float spark = 1.0 - smoothstep(0.174 - aa, 0.174 + aa, length(spot * vec2(0.9, 1.07)));
+	float fleck = 1.0 - smoothstep(0.034, 0.11, length(centre - vec2(0.29, -0.30)));
+	float sheen = 1.15 * spark + 0.395 * fleck + 0.1 * exp(-dot(spot, spot) * 5.8);
+	gleam = mask * (vec3(1.0, 0.84, 0.65) * sheen + eye * 0.18);
+	dome = vec4(normalize(vec3(centre * vec2(0.49, 0.63) + facing.xy * 0.3, 1.0)), mask);
+	return mix(paint, eye, mask);
 }
 
 
@@ -348,7 +399,7 @@ void fragment() {
 	}
 	vec3 paint = painted.rgb;
 	if (fern_opening >= 0.0) {
-		paint = fern_lips(paint, UV2);
+		paint = fern_lips(paint, UV2 - vec2(0.0, 1.214));
 	}
 	if (face_on && seen_inside < 0.5 && (UV2.x > 0.001 || UV2.y > 0.001)) {
 		vec2 at = UV2;
@@ -481,6 +532,12 @@ void fragment() {
 	if (twin_cheeks) {
 		paint = sun_kissed(paint, COLOR.gba);
 	}
+	cornea = vec4(0.0);
+	if (eye_shape.x > 0.0 && eye_shape.y > 0.0 && eye_shape.w > 0.0) {
+		vec3 gleam;
+		paint = painted_eyes(paint, UV2 * 1000.0, true_normal, gleam, cornea);
+		EMISSION = gleam;
+	}
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
 	METALLIC = 0.0;
@@ -542,6 +599,10 @@ void light() {
 	// down the body, and placed by the real facing instead it speckles every
 	// lump of a Meshy body like plastic (#682).
 	vec3 half_way = normalize(VIEW + LIGHT);
+	if (cornea.w > 0.0) {
+		float reflection = pow(max(0.0, dot(cornea.xyz, half_way)), 145.0);
+		SPECULAR_LIGHT += light * lit * reflection * cornea.w * 0.17;
+	}
 	float shine = smoothstep(1.0 - specular_size - specular_softness,
 			1.0 - specular_size + specular_softness, dot(shading, half_way));
 	shine *= 1.0 - round_form;

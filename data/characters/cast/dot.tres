@@ -9,6 +9,9 @@ idle_left_arm = Vector3(33, 6, 25)
 idle_right_arm = Vector3(30, 4, 21)
 idle_turn = Vector2(7, 3)
 soften_smile_at = 0.945
+eye_centres = Vector4(-33, 986, 33, 985)
+eye_shape = Vector4(13, 8.8, -0.06, 10)
+iris_colour = Color(0.4627, 0.2196, 0.1451, 1)
 whole = "res://assets/third_party/characters/dot/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
