@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_herbs
 -> later
 sol: See those sticks? Corners of the greenhouse.
@@ -8,4 +10,9 @@ sol: Bea and I move them every year to catch a little more sun.
 ~ later
 sol: Fern's been avoiding me since Bea offered her the fare.
 sol: She can go. The sticks will keep.
+-> END
+
+~ after_vale
+sol: Bea's already sorting beans into envelopes.
+sol: I keep thinking how strange it'd be to plant something in ground that stays put.
 -> END

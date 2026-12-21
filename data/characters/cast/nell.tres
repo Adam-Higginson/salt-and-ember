@@ -10,6 +10,7 @@ idle_left_arm = Vector3(37, 1, 20)
 idle_right_arm = Vector3(37, 9, 26)
 idle_turn = Vector2(-8, -2)
 soften_smile_at = 1.35
+speech_opening = 0.26
 whole = "res://assets/third_party/characters/nell/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
