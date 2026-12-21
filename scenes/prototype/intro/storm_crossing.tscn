@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/opening_flow.tscn" id="1_flow"]
+
+[node name="StormCrossing" instance=ExtResource("1_flow")]
+start_at_jetty = true
+open_seconds = 1.0

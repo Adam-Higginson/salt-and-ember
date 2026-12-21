@@ -8,8 +8,8 @@ chapter = "Home"
 kind = 1
 title = "Home: the chain breaks"
 order = 40
-note = "The buoy is tended: the hum stops, the chain falls, the bells ring and the sea takes you. Script: data/dialogue/the_break.dlg; scene: the_break.tscn (F6 plays it too)."
-scene = "res://scenes/prototype/intro/the_break.tscn"
+note = "Stay aboard as the lantern relights the beacon. Row for home after the chain falls. F6 plays storm_break.tscn."
+scene = "res://scenes/prototype/intro/storm_break.tscn"
 flags = Dictionary[StringName, int]({
 &"home_at_nells": 1,
 &"home_asked": 1,

@@ -19,6 +19,26 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
+func test_storm_relights_before_the_break_and_hands_back_the_oars() -> void:
+	Game.dialogue.set_flag(&"home_beacon_lit")
+	var scene: PackedScene = preload("res://scenes/prototype/intro/storm_break.tscn")
+	var rescue: StormBreak = scene.instantiate() as StormBreak
+	auto_free(rescue)
+	var runner: GdUnitSceneRunner = scene_runner(rescue)
+	await physics_ticks(runner, 3)
+	assert_bool(rescue.buoy_lamp.lit).is_false()
+	assert_bool(rescue.boat.controls_enabled).is_false()
+	assert_bool(await signal_within_ticks(runner, rescue.hum_stopped, 60 * 24)).is_true()
+	assert_bool(rescue.buoy_lamp.lit).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_buoy_tended")).is_true()
+	assert_bool(await signal_within_ticks(runner, rescue.chain_fell, 60 * 18)).is_true()
+	assert_bool(rescue.chain.visible).is_false()
+	await physics_ticks(runner, 5)
+	assert_bool(rescue.boat.controls_enabled).is_true()
+	assert_bool(await signal_within_ticks(runner, rescue.finished, 60 * 35)).is_true()
+	assert_float(rescue.boat.own_share()).is_zero()
+
+
 func test_it_waits_to_be_begun_when_told_to() -> void:
 	_start(false)
 	await physics_ticks(_runner, 5)

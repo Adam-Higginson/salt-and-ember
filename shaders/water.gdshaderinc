@@ -359,6 +359,28 @@ float hull_distance(vec3 world) {
 // the chain. Only the surface in TheBreak ever receives this parameter.
 instance uniform vec4 undertow = vec4(0.0);
 
+instance uniform vec4 beacon_front = vec4(0.0);
+instance uniform vec4 break_far = vec4(0.0);
+instance uniform vec4 break_mid = vec4(0.0);
+instance uniform vec4 break_near = vec4(0.0);
+varying float v_break_foam;
+
+// Height, radial derivative and aerated wake. Same wave as Sea.impact_height.
+void surge(vec4 hit, vec2 point, inout float height, inout vec2 slope, inout float froth) {
+	if (hit.w <= 0.0) { return; }
+	vec2 p = point - hit.xy;
+	float r = length(p);
+	float age = hit.z;
+	float d = r - age * 10.0;
+	float amp = hit.w * smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(3.0, 7.0, age)) / (1.0 + age);
+	float crest = exp(-d*d / 16.0) * smoothstep(0.1, 0.45, age);
+	float rear = 0.5 * exp(-(d+5.5)*(d+5.5) / 22.0) * smoothstep(0.1, 0.45, age);
+	float hole = exp(-r*r / 35.0) * (1.0 - smoothstep(0.0, 0.6, age));
+	height += amp * (crest - rear - hole);
+	slope += amp * (rear*(d+5.5)/11.0 - crest*d/8.0 + hole*r/17.5) * p/max(r, 0.01);
+	froth += (crest + 0.65 * exp(-r*r / 140.0)) * (1.0 - smoothstep(2.0, 7.0, age));
+}
+
 float pressure_front(vec2 p) {
 	return length(vec2(max(p.x + 23.0, 0.0), p.y)) - 13.0 + max(-p.x - 23.0, 0.0) * 0.24;
 }
@@ -412,6 +434,14 @@ void vertex() {
 		moved.y += starback_lift(world.xz, starback_time);
 	}
 #endif
+	vec2 gradient = vec2(0.0);
+	float froth = 0.0;
+	surge(break_far, world.xz + moved.xz, moved.y, gradient, froth);
+	surge(break_mid, world.xz + moved.xz, moved.y, gradient, froth);
+	surge(break_near, world.xz + moved.xz, moved.y, gradient, froth);
+	binormal.y += gradient.x;
+	tangent.y += gradient.y;
+	v_break_foam = froth;
 	VERTEX += moved;
 	v_world = world + moved;
 	v_normal = normalize(cross(tangent, binormal));
@@ -669,6 +699,7 @@ void fragment() {
 	// Foam: on sharp crests, hugging the hull, and trailing behind the ship.
 	float noise = texture(foam_noise, v_world.xz * 0.08 + vec2(0.0, TIME * 0.03)).r;
 	float foam = smoothstep(crest_foam_from, 1.0, v_crest + noise * 0.25);
+	foam = max(foam, smoothstep(0.16, 0.76, v_break_foam * (noise + 0.42)));
 	if (crest_paint > 0.0) {
 		// Painted caps instead: only at the tips, where the crest is pointed
 		// enough, and there broken into a few brush strokes (a noise
@@ -956,6 +987,15 @@ void fragment() {
 		EMISSION *= 1.0 - shadow * 0.96;
 		EMISSION += vec3(0.16, 0.81, 0.96) * glow * (1.0 - smoothstep(3.4, 3.75, undertow.w));
 		EMISSION += foam_color.rgb * wash * 1.7;
+	}
+	if (beacon_front.w > 0.0) {
+		float radius = beacon_front.w;
+		float d = distance(v_world, beacon_front.xyz) - radius + (noise - 0.5) * 1.8;
+		float width = 0.8 + 0.018 * radius;
+		float band = exp(-abs(d) / width) + 0.28 * exp(-abs(d) / (width * 3.5));
+		float flecks = smoothstep(0.12, 0.8, noise + 0.4 * abs(n.x));
+		EMISSION += vec3(1.0, 0.44, 0.105) * band * (0.4 + 2.1 * flecks)
+				* (1.0 - smoothstep(235.0, 300.0, radius));
 	}
 	ROUGHNESS = mix(mix(roughness_water, 0.35, rain_far * rain_dulling), 0.85, foam);
 	METALLIC = 0.0;
