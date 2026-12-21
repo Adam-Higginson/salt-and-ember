@@ -129,7 +129,7 @@ func _physics_process(delta: float) -> void:
 	var talk: Conversation = Conversation.find(self)
 	var speaking: bool = talk != null and talk.is_active()
 	var listening: bool = speaking and talk.talking == &"vale" and talk.section() in [
-			&"answer", &"ledger", &"paper", &"crossing", &"islands", &"ours", &"brightest", &"call"]
+			&"answer", &"names", &"crossing", &"islands", &"ours", &"brightest", &"call"]
 	var level: float = -23.0 if speaking else -13.0
 	if listening:
 		level = -55.0

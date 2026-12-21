@@ -7,7 +7,6 @@ enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRES
 const LandingScene = preload("res://scripts/intro/landing.gd")
 const DOT_CALL: String = "res://assets/third_party/audio/voice/dot_hey.mp3"
 const CALL: String = "res://assets/third_party/audio/voice/vale_hey.mp3"
-const Notebook = preload("res://scripts/intro/vale_notebook.gd")
 const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
@@ -36,7 +35,6 @@ var _steps: Dictionary[Crewmate, int] = {}
 var _turns: Dictionary[Crewmate, float] = {}
 var _curtain: CanvasLayer
 var _crossing: Tween
-var _book: Notebook
 var _later: bool = false
 var _call: AudioStreamPlayer
 var _arrived: bool = false
@@ -678,16 +676,6 @@ func _address() -> void:
 
 
 func _frame_speech(section: StringName) -> void:
-	if section in [&"answer", &"ledger", &"paper"]:
-		if _book == null:
-			_book = Notebook.new()
-			add_child(_book)
-			_book.open_in_hand($"../../Landing/Vale" as Crewmate)
-		if section == &"paper":
-			_book.close()
-	elif _book != null:
-		_book.put_away()
-		_book = null
 	var eye: Vector3 = Vector3(26.85, 3.88, 9.03)
 	var focus: Vector3 = Quay.FRONT + Vector3.UP * 1.08
 	var lens: float = 33.0
@@ -696,11 +684,7 @@ func _frame_speech(section: StringName) -> void:
 			eye = _beacon.global_position
 			focus = eye - _beacon.global_basis.z
 			lens = _beacon.fov * 0.74
-		&"ledger", &"paper":
-			eye = Vector3(22.75, 3.48, 8.56)
-			focus = Quay.FRONT + Vector3.UP * 1.21
-			lens = 35.0
-		&"signal", &"islands":
+		&"signal", &"names", &"islands":
 			eye = Vector3(22.7, 3.11, 7.8)
 			focus = Quay.FRONT + Vector3.UP * 1.48
 			lens = 25.5
@@ -834,9 +818,6 @@ func cancel() -> void:
 		_call.queue_free()
 	if beat == Beat.ASIDE:
 		_twin.head.hush()
-	if _book != null:
-		_book.put_away()
-		_book = null
 	if beat in [Beat.FLAG, Beat.ADDRESS]:
 		if beat == Beat.ADDRESS and _walk.conversation.talking == &"vale":
 			_walk.conversation.drop()

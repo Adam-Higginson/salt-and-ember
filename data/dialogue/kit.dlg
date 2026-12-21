@@ -94,6 +94,6 @@ kit: Your twin's at the cottage with the music box. Go on. I'll stay with Dad.
 -> END
 
 ~ after_vale
-kit: Dad's been tying the same knot since Vale shut that book.
+kit: Dad's been tying the same knot since Vale mentioned the names.
 kit: I'm going to sit with him a bit.
 -> END
