@@ -82,12 +82,12 @@ func test_a_piece_is_drawn_further_the_bigger_it_is_and_the_farther_the_setting(
 
 
 
-# A batch of stones [param wide] metres across.
-func _batch(wide: float) -> MeshInstance3D:
+# A batch of stones [param wide] metres across (or [param sides], when given).
+func _batch(wide: float, sides: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var batch: MeshInstance3D = MeshInstance3D.new()
 	auto_free(batch)
 	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(wide, 0.2, 2.0)
+	box.size = sides if sides != Vector3.ZERO else Vector3(wide, 0.2, 2.0)
 	batch.mesh = box
 	add_child(batch)
 	return batch
@@ -113,3 +113,16 @@ func test_a_nearer_draw_distance_draws_the_stones_nearer_at_once() -> void:
 	assert_float(pebbles.visibility_range_end).is_less(far)
 	GameSettings.set_draw_distance(0)
 	assert_float(pebbles.visibility_range_end).is_equal_approx(far, 0.01)
+
+
+func test_a_long_climbing_path_is_drawn_fully_wherever_you_stand_on_it() -> void:
+	# A path climbing a hill on the diagonal: its far corner is farther from the
+	# batch's middle than any one side.
+	var climb: Vector3 = Vector3(50.0, 40.0, 40.0)
+	var path: MeshInstance3D = _batch(0.0, climb)
+	PictureDetail.draw_stones(path, StoneMesh.size_of(StoneMesh.PEBBLE))
+	for level: int in GameSettings.DRAW_DISTANCES.size():
+		GameSettings.set_draw_distance(level)
+		# Standing on its last stone, the whole batch is still drawn, unfaded.
+		var fades_from: float = path.visibility_range_end - path.visibility_range_end_margin
+		assert_float(fades_from).is_greater_equal(climb.length() * 0.5)

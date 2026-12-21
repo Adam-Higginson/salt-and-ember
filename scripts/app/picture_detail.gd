@@ -115,12 +115,15 @@ static func draw_out_to(drawn: GeometryInstance3D, far: float) -> void:
 			if far > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 
-# Godot measures a draw distance from the middle of the batch, so half the
-# batch's width is added: stones at your feet never go because the batch
-# they are in stretches away.
+# Godot measures a draw distance from the middle of the batch's box, so the
+# distance from there to its farthest corner (across, along and up) is
+# added, and the fade starts only beyond that: stones at your feet never go
+# because the batch they are in stretches or climbs away.
 static func _draw_batch(stones: GeometryInstance3D) -> void:
 	if stones == null or Engine.is_editor_hint():
 		return
 	var size: float = stones.get_meta(_STONE_SIZE, 0.0)
 	var box: AABB = stones.get_aabb()
-	draw_out_to(stones, reach(size) + maxf(box.size.x, box.size.z) * 0.5)
+	var corner: float = (box.size * stones.global_basis.get_scale().abs()).length() * 0.5 \
+			if stones.is_inside_tree() else box.size.length() * 0.5
+	draw_out_to(stones, (reach(size) + corner) / (1.0 - FADE))
