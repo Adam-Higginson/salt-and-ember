@@ -1,4 +1,6 @@
 ~ start
+? home_wood_trip and not home_wood_entered
+-> woodland
 ? home_reported
 -> done
 ? home_welcome
@@ -114,4 +116,11 @@ nell: Your twin's been waiting at the cottage with that little brass key.
 
 ~ tower
 nell: Ivo's up at the tower. Ask him to teach you the signal before you go.
+-> END
+
+~ woodland
+? home_wood_unlocked
+narrator: Meet Clem just inside the woodland gate.
+? else
+nell: Clem went towards the beans. You two haven't borrowed anything of mine, have you?
 -> END
