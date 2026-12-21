@@ -104,7 +104,7 @@ func begin() -> void:
 		actor.set_present(true)
 	_nell.set_present(false)
 	_nell.rotation.y = 0.0
-	_clem.global_position = _house.to_global(Vector3(-0.47, 3.64, -2.04))
+	_clem.global_position = _house.to_global(Vector3(-0.63, 3.64, -2.14))
 	_clem.rotation.y = PI * 0.5
 	_player.global_position = _house.to_global(Vector3(-2.02, 3.64, -2.28))
 	for slot: int in Toolbar.SLOT_COUNT:
@@ -133,8 +133,13 @@ func begin() -> void:
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_house.add_child(_camera)
 	hero.eyes_shut = true
-	var face: Vector3 = _head(hero, Vector3(-2.53, 4.94, -2.76))
-	_shot(face + Vector3(0.92, 0.09, 0.36), face, 35.0)
+	hero.watch = _clem
+	hero.turn_head(0.24)
+	# Let the sitting animation and the mattress offset reach the skeleton
+	# under black before taking a fixed frame for the whole reaction.
+	await _wait(0.24)
+	var face: Vector3 = _head(hero, Vector3(-2.42, 4.62, -2.76))
+	_shot(face + Vector3(0.92, -0.09, 0.27), face + Vector3.DOWN * 0.04, 34.0)
 	_camera.make_current()
 	# The first catch is heard in black. The second opens his eyes.
 	_latch()
@@ -148,30 +153,37 @@ func begin() -> void:
 	await _wait(0.72)
 	_sound(GUST, -15.0, 0.83)
 	_flash()
-	hero.watch = _clem
-	hero.turn_head(1.0, 0.48)
+	hero.turn_head(0.72, 0.56)
 	await _wait(0.8)
 	_sound(_thunder, -7.0)
 	var sister: CharacterModel = _clem.get_node(^"Model/Character") as CharacterModel
-	var quiet: Marker3D = Marker3D.new()
-	_house.add_child(quiet)
-	quiet.position = _head(sister, Vector3(-0.47, 5.03, -2.04)) + Vector3(-0.17, -0.09, 0)
-	_shot(Vector3(-1.89, 4.99, -1.47), quiet.position, 40.0)
-	sister.reach_for = quiet
-	create_tween().tween_property(sister, "reach", 1.0, 0.45)
+	var expression: FacePerformer = sister.get_node_or_null(^"Face") as FacePerformer
+	if expression != null:
+		expression.set_mood(&"worried", 0.72, 0.25)
+		expression.gaze_at(_player, 0.12)
+	_shot(Vector3(-1.89, 4.91, -1.47), Vector3(-0.68, 4.74, -2.14), 39.0)
 	await _wait(1.2)
 	_sound(BELL, -6.0, 0.77)
 	_alarm = _sound(PEAL, -10.0, 1.08)
-	await _wait(0.55)
-	sister.reach = 0.0
-	sister.reach_for = null
-	quiet.queue_free()
-	_shot(Vector3(-1.52, 4.78, -0.66), Vector3(-1.55, 4.49, -2.36), 58.0)
+	var doorway: Marker3D = Marker3D.new()
+	_house.add_child(doorway)
+	doorway.position = DOOR + Vector3.UP * 1.3
+	sister.watch = doorway
+	sister.turn_head(0.32, 0.36)
+	if expression != null:
+		expression.gaze_at(sister.watch, 0.1)
+	await _wait(0.87)
+	_shot(Vector3(-1.54, 4.94, -0.92), Vector3(-1.43, 4.55, -2.36), 62.0)
 	await Voice.talk(_walk.conversation, &"start")
 	hero.turn_head(0.0, 0.3)
 	hero.watch = null
 	hero.direct(&"Sitting_Exit")
 	create_tween().tween_property(hero, "position", before, 0.95)
+	sister.turn_head(0.0)
+	sister.watch = null
+	if expression != null:
+		expression.release()
+	doorway.queue_free()
 	_clem.face_towards(_house.to_global(DOOR))
 	_sound(BELL, -8.0, 0.8)
 	await Voice.talk(_walk.conversation, &"harbour_bell")
