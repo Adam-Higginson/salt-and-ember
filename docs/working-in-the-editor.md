@@ -1051,7 +1051,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
   answer labels it `culling_box` rather than pretending otherwise. When the
   numbers run out, take a close picture.
 - World previews one look at a time: a time of day and a weather can't be tried together before applying.
-- The home island's night looks (World, Look) preview the light only: the rain, the fog bank and the lamps show when you play.
+- The home island's night looks (World, Look) preview the light only: the rain, the fog wall drowning the lamps and the soaking show when you play.
 - World's painted-look key (Alt+Shift+L) changes the editor's 3D view only; a running game keeps its own key.
 - A hanging thing dragged from World (the lantern) hangs from where you let go, so dropped on a floor it is under it. The Place buttons stand it on its bottom.
 - **A narrow window:** the right-hand column, our panel included, needs Godot about 1260 px wide as your display settings count it (half your screen, 1280, fits with little to spare). Godot lets you go down to 1024, but there its own left-hand docks and 3D toolbar leave no room for the column, and nothing in our panel can change that. To use the panel with a window that narrow, float it **before** narrowing (afterwards its tab is off the edge): while the window is wide, right-click the **Salt & Ember** tab and choose **Make Floating**. Closing the floating window puts it back.
