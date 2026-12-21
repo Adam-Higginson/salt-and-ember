@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, fog_disabled, shadows_disabled;
 
+uniform float offshore = 0.;
 uniform float age = 0.;
 uniform float visibility = 0.;
 uniform float haze = 1.;
@@ -24,5 +25,6 @@ void fragment() {
 	float edge = pow(1. - min(1., abs(dot(NORMAL, VIEW))), 2.);
 	float rim = smoothstep(4., 12., d) * edge * billow;
 	ALBEDO = vec3(.006, .005, .02) + vec3(.15, .081, .33) * rim;
-	ALPHA = visibility * range * haze * (.56 + .43 * billow) * (1. - .43 * edge);
+	ALBEDO += offshore * vec3(.32, .16, .7) * edge * billow;
+	ALPHA = mix(1., .52 + .36 * offshore, step(.01, offshore)) * visibility * range * haze * (.56 + .43 * billow) * (1. - .43 * edge);
 }

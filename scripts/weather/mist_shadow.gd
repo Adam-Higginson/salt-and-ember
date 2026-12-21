@@ -60,6 +60,12 @@ func appear(kind: Shape, at: Vector3, travel: Vector3, seconds: float) -> void:
 	mesh = tool.commit()
 
 
+## Offshore a flash shows the edge of a limb through the nearest fold.
+func backlight(curl: bool) -> void:
+	_ink.render_priority = 5
+	_ink.set_shader_parameter(&"offshore", 1. if curl else .4)
+
+
 func _process(delta: float) -> void:
 	_age += delta
 	var t: float = clampf(_age / _seconds, 0.0, 1.0)

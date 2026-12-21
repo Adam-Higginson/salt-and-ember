@@ -10,6 +10,9 @@ uniform float flash;
 uniform float after_strike = 2.;
 uniform float sea_level;
 uniform vec4 clearing;
+uniform vec4 keel;
+uniform vec4 blades;
+uniform float since_catch = 5.;
 #include "res://shaders/lantern_mist.gdshaderinc"
 
 void fragment() {
@@ -61,9 +64,34 @@ void fragment() {
 		vec2 rim = lantern_mist(p, curl, TIME);
 		fade *= mix(.04, 1., rim.x);
 		light += rim.y * vec3(.24, .09, .018) * torn;
+		if (keel.w > 0. && height < 3.5) {
+			// Ragged spindrift skims the troughs. Leave a wake in it, which
+			// fills back in after the oars come to rest.
+			vec2 relative = p.xz - keel.xy;
+			vec2 bow = vec2(cos(keel.z), sin(keel.z));
+			float astern = -dot(relative, bow);
+			float side = abs(dot(relative, vec2(-bow.y, bow.x)));
+			float slope = .12 * clamp(astern, 0., 9.) * keel.w;
+			float spray_height = height + .34 * sin(p.x * 1.2 + TIME * 1.6 + p.z);
+			float scud = 1. - smoothstep(.15, 1.6, abs(spray_height + .45 * spray));
+			float cut = smoothstep(-3., -.4, astern) * (1. - smoothstep(2., 3. + 10. * keel.w, astern));
+			float trench = 1. - smoothstep(1., 2.4 + slope, side + .5 * spray);
+			float blade = min(distance(blades.xy, p.xz), distance(blades.zw, p.xz));
+			float eddy = 1. - smoothstep(.1, .88, abs(blade - since_catch * 1.47));
+			eddy *= 1. - smoothstep(.14, 1.2, since_catch);
+			cover = max(cover, scud * smoothstep(.31, .66, torn) * .9);
+			fade *= 1. - .93 * cut * trench;
+			light += scud * (vec3(.18, .14, .28) * torn + vec3(.58, .26, .11) * eddy);
+		}
 		if (clearing.w > 0.) {
 			float radius = distance(p, clearing.xyz) - clearing.w;
-			fade *= smoothstep(-3., 3., radius + (curl - .5) * 4.);
+			float front = radius + (curl - .5) * 4. + (torn - .5) * 2.;
+			fade *= smoothstep(-3., 3., front);
+			if (keel.w <= 0.) {
+				float flare = 1. - smoothstep(.0, 8., abs(front - 2.));
+				light += vec3(1.6, .58, .11) * flare * (.31 + torn);
+				cover = max(cover, flare * edge);
+			}
 		}
 		float weight = (.051 + r * .092) * fade * cover * (1. - fog.a);
 		fog += vec4(light, 1.) * weight;
