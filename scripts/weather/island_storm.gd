@@ -242,6 +242,12 @@ func finish_easing() -> void:
 		var tween: Tween = _tweens[dial]
 		if tween != null and tween.is_valid():
 			tween.custom_step(1.0e6)
+	settle()
+
+
+## Says the dials are where a skipped scene leaves them, so what follows the
+## weather slowly (the puddles) gets there at once too.
+func settle() -> void:
 	settled.emit()
 
 
@@ -471,6 +477,11 @@ func _remember() -> void:
 # The sky is shared with every scene that loads it, and the rain's wetness is
 # a global: leave them as they were.
 func _put_back() -> void:
+	# Lighting the lamps again below re-applies the evening; it must not cover
+	# the sky for the rain again once the sky is put back.
+	if evening != null and is_instance_valid(evening) \
+			and evening.applied.is_connected(_cover_the_sky_for_rain):
+		evening.applied.disconnect(_cover_the_sky_for_rain)
 	if _sky != null and _home.has("cloud_cover"):
 		_sky.set_shader_parameter(&"cloud_cover", _home["cloud_cover"])
 	_cover_the_sky(0.0)

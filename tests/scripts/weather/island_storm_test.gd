@@ -187,6 +187,37 @@ func test_a_skipped_cutscene_lands_with_the_puddles_as_full_as_the_rain() -> voi
 	assert_float(puddles.fill).is_equal_approx(0.8, 0.001)
 
 
+func test_rain_a_skip_runs_through_lands_with_the_puddles_full() -> void:
+	await _open()
+	var conversation: Conversation = _world.get_node(^"Story/Conversation") as Conversation
+	var player: Player3D = _world.get_node(^"Player") as Player3D
+	var puddles: IslandPuddles = _storm.get_node(^"Puddles") as IslandPuddles
+	play_cutscene(conversation, player, "heron: Here it comes.\n@rain 0.7 30\nheron: Wet.")
+	await physics_ticks(_runner, 10)
+
+	conversation.skip()
+	await physics_ticks(_runner, 2)
+
+	assert_float(_storm.rain).is_equal_approx(0.7, 0.001)
+	assert_float(puddles.fill).is_equal_approx(0.7, 0.001)
+
+
+func test_leaving_in_the_rain_gives_the_shared_sky_back_as_it_was() -> void:
+	await _open()
+	var sky: ShaderMaterial = _light.world.environment.sky.sky_material as ShaderMaterial
+	var cover: float = sky.get_shader_parameter(&"cloud_cover")
+	var lining: float = sky.get_shader_parameter(&"silver_lining")
+	_storm.ease_dial(&"night", 1.0)
+	_storm.ease_dial(&"rain", 1.0)
+	_storm.ease_dial(&"fog", 0.5)
+
+	_world.queue_free()
+	await get_tree().process_frame
+
+	assert_float(sky.get_shader_parameter(&"cloud_cover")).is_equal_approx(cover, 0.0001)
+	assert_float(sky.get_shader_parameter(&"silver_lining")).is_equal_approx(lining, 0.0001)
+
+
 func test_the_fog_comes_and_goes_at_the_buoy_too() -> void:
 	await _open()
 	var environment: Environment = _world.world.environment

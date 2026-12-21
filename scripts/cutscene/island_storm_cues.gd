@@ -32,9 +32,11 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if cue == &"beacon":
 		var seconds: float = args[1].to_float() if args.size() > 1 else -1.0
 		storm.beacon_out(0.0 if is_skipping() else seconds)
+		_settle_when_skipping(storm)
 		return
 	var time: float = args[1].to_float() if args.size() > 1 else 0.0
 	storm.ease_dial(cue, args[0].to_float(), 0.0 if is_skipping() else time)
+	_settle_when_skipping(storm)
 
 
 func _on_skip_started() -> void:
@@ -42,6 +44,12 @@ func _on_skip_started() -> void:
 	var storm: IslandStorm = _storm()
 	if storm != null:
 		storm.finish_easing()
+
+
+# A cue the skip runs through lands at once, and so do the puddles with it.
+func _settle_when_skipping(storm: IslandStorm) -> void:
+	if is_skipping():
+		storm.settle()
 
 
 func _storm() -> IslandStorm:
