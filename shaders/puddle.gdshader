@@ -33,6 +33,8 @@ uniform vec4 ring_colour : source_color = vec4(0.55, 0.62, 0.7, 1.0);
 uniform vec4 lamp_spot[LAMP_LIMIT];
 uniform vec4 lamp_colour[LAMP_LIMIT];
 uniform float lamp_shine = 0.9;
+// The dark night the water mirrors, under the lamps.
+uniform vec4 mirror_colour : source_color = vec4(0.02, 0.03, 0.06, 1.0);
 uniform float streak_width = 0.05;
 uniform float streak_length = 1.1;
 
@@ -70,7 +72,8 @@ void fragment() {
 	// High where water would gather: low in the ground, near the middle.
 	float gathers = (shape.r - 0.5) * 2.2 + (1.0 - shape.g) * 0.8 + (wander - 0.5) * 1.5;
 	float level = mix(1.05, -0.2, fill);
-	float water = smoothstep(level, level + 0.05, gathers) * smoothstep(1.0, 0.85, shape.g);
+	// A soft shore, not a cut edge.
+	float water = smoothstep(level, level + 0.22, gathers) * smoothstep(1.0, 0.8, shape.g);
 	float damp = smoothstep(level - 0.9, level, gathers) * smoothstep(1.0, 0.5, shape.g)
 			* (1.0 - water) * smoothstep(0.0, 0.3, fill)
 			* mix(0.35, 1.0, puddle_noise(ground * 6.0 + shape.b * 7.0));
@@ -86,9 +89,13 @@ void fragment() {
 	}
 	vec3 bent = normalize(vec3(-slope.x * 0.3, 1.0, -slope.y * 0.3));
 	NORMAL = normalize((VIEW_MATRIX * vec4(bent, 0.0)).xyz);
-	ALBEDO = mix(damp_colour.rgb, water_colour.rgb, water);
-	ROUGHNESS = mix(0.3, water_roughness, water);
-	SPECULAR = mix(0.35, 0.75, water);
+	// The ground right at the shore is the darkest and wettest of the damp.
+	float shore = smoothstep(level - 0.35, level, gathers) * (1.0 - water);
+	ALBEDO = mix(damp_colour.rgb * (1.0 - 0.5 * shore), water_colour.rgb, water);
+	ROUGHNESS = mix(mix(0.35, 0.2, shore), water_roughness, water);
+	// Little of the bright sky: at night the water mirrors the dark, and the
+	// lamps (below) are what shine in it.
+	SPECULAR = mix(0.3, 0.12, water);
 	METALLIC = 0.0;
 	EMISSION = ring_colour.rgb * marks * water * 0.35;
 	// Each lamp lies in the water as a streak drawn out towards the eye: the
@@ -101,6 +108,7 @@ void fragment() {
 	float broken = mix(1.0, smoothstep(0.25, 0.6, puddle_noise(ground * 5.0 + vec2(0.0, TIME * 1.3))),
 			0.4 + 0.5 * raining);
 	vec3 lit = vec3(0.0);
+	vec3 warm = vec3(0.0);
 	for (int i = 0; i < LAMP_LIMIT; i++) {
 		float burning = lamp_spot[i].w;
 		if (burning <= 0.0) {
@@ -117,6 +125,9 @@ void fragment() {
 		float across = (dot(seen, side) + sway) / streak_width;
 		float along = dot(seen, rise) / streak_length;
 		float glint = exp(-across * across - along * along) * step(0.0, dot(seen, toward));
+		// A lamp near by warms the water round its reflection too.
+		warm += lamp_colour[i].rgb * exp(-across * across * 0.02 - along * along * 0.3)
+				* burning / (1.0 + far * far * 0.04);
 		lit += lamp_colour[i].rgb * glint * broken * burning / (1.0 + far * far * 0.01);
 	}
 	float bright = max(lit.r, max(lit.g, lit.b));
@@ -125,5 +136,8 @@ void fragment() {
 	// Its own colour, deepened, so it reads as the lamp's gold rather than white.
 	vec3 hue = lit / max(bright, 0.0001);
 	EMISSION += hue * hue * min(stepped, 1.3) * lamp_shine * water;
-	ALPHA = max(max(water * water_cover, damp * damp_cover), min(bright, 1.0) * water);
+	// The night mirrored: a deep blue the lamps' glow warms, seen from any angle.
+	EMISSION += (mirror_colour.rgb + warm * warm * 0.25) * water;
+	ALPHA = max(max(water * water_cover, (damp + shore * 0.4) * damp_cover),
+			min(bright, 1.0) * water);
 }
