@@ -4,7 +4,9 @@ extends Node
 
 const Step = preload("res://scripts/player/step_sound.gd")
 const CREAK: String = "res://assets/third_party/elevenlabs/shrine_wood/soft_creak.mp3"
-const APPROACH: float = 15.5
+const WALK: float = 8.35
+const LEAF: float = WALK + 1.8
+const APPROACH: float = LEAF + 6.1
 const CONTACT: float = 7.62
 const END: float = 12.55
 const CUES: Dictionary[float, StringName] = {
@@ -20,6 +22,7 @@ var _woods: AmbienceZone
 var _normal: float
 var _glance: Node3D = Node3D.new()
 var _listening: Node3D = Node3D.new()
+var _lens: CameraAttributesPractical = CameraAttributesPractical.new()
 var _camera: Camera3D = Camera3D.new()
 var _seed: Driftseed = Driftseed.new()
 var _enemy: Stumpback
@@ -62,6 +65,7 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 			other.set_process(false)
 			other.hide()
 	add_child(_camera)
+	_camera.attributes = _lens
 	_camera.near = 0.025
 	_camera.make_current()
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -151,7 +155,7 @@ func _sound(stream: AudioStream, volume: float) -> void:
 
 
 func _approach(t: float, delta: float) -> void:
-	var pace: float = minf(t, 7.6)
+	var pace: float = 7.6 * minf(t / WALK, 1.0)
 	var left: float = 7.6 - pace
 	var x: float = left * 0.52
 	var z: float = -left * 0.78 - 1.75 * smoothstep(0.0, 7.6, pace)
@@ -162,32 +166,37 @@ func _approach(t: float, delta: float) -> void:
 	_glance.global_position = _player.global_position + Vector3(3.5 * cos(t), 2.1, 3.5)
 	_listening.global_position = _twin.global_position + Vector3(-3.0, 2.3, 3.0 * sin(t * 0.7))
 	_woods.silence = lerpf(_normal, 1.0, smoothstep(2.4, 7.2, t))
-	if t < 7.6:
+	if t < WALK:
 		for model: CharacterModel in [_hero, _clem]:
 			model.shown_clip = &"Walk"
 			var cycle: float = maxf(0.1, model.clip_length(&"Walk"))
-			model.shown_at = fmod(t * 0.82 + (0.26 if model == _hero else 0.0), cycle)
+			model.shown_at = fmod(pace * 0.82 + (0.26 if model == _hero else 0.0), cycle)
 		if int(t * 4.0) != int((t - delta) * 4.0):
 			_sound(Step.clip(&"grass", int(t * 4.0) % 3), -15.0)
-		var track: float = smoothstep(0.0, 4.0, t)
-		_shot(Vector3(x - 4.3, 1.0, z + 1.14 - 1.74 * track),
-				Vector3(x + 0.6, 1.0, z - 1.6), 47)
-	elif t < 9.4:
-		if t - delta < 7.6:
+		# Match the opening's shared_look lens track, including the first held beat.
+		var push: float = ease(clampf((t - 1.45) / (WALK - 1.45), 0.0, 1.0), -1.6)
+		var track: float = smoothstep(0.0, 5.0, t)
+		var eye: Vector3 = Vector3(x - 5.68, 1.29, z + 2.65 - 2.68 * track)
+		var aim: Vector3 = Vector3(x + 0.6, 0.94, z - 1.6)
+		_shot(eye, aim, lerpf(33.0, 25.5, push))
+		_focus(eye.distance_to(aim), 1.15, lerpf(0.018, 0.1, push))
+	elif t < LEAF:
+		if t - delta < WALK:
 			_hero.shown_clip = &""
 			_clem.shown_clip = &""
 			_hero.watch = _twin
 			_hero.turn_head(1.0, 0.65)
 			_clem.watch = _player
 			_clem.turn_head(1.0, 0.85)
-		var turn: float = smoothstep(7.6, 8.22, t)
+		var turn: float = smoothstep(WALK, WALK + 0.62, t)
 		_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78).rotated(
 				Vector3.UP, PI * turn))
-		_shot(Vector3(-2.6, 1.45, -4.45), Vector3(0.55, 0.88, -3.35), 38)
-		if t >= 8.25 and t - delta < 8.25:
+		_shot(Vector3(-3.25, 1.45, -4.65), Vector3(0.55, 0.88, -3.35), 33)
+		_focus(4.0, 0.75, 0.1)
+		if t >= WALK + 0.65 and t - delta < WALK + 0.65:
 			_say(&"listening")
 	else:
-		_follow_leaf(t - 9.4, delta)
+		_follow_leaf(t - LEAF, delta)
 
 
 # Stay on the same side of the twins as the conversation. The camera catches
@@ -218,6 +227,9 @@ func _follow_leaf(t: float, delta: float) -> void:
 	var aim: Vector3 = Vector3(0.4, 1.22, -1.82).lerp(leaf - _centre, smoothstep(0.7, 3.6, t))
 	aim = aim.lerp(Vector3(0.15, 1.21, -0.1), smoothstep(4.1, 6.1, t))
 	_shot(eye, aim, lerpf(48.0, 40.0, dolly))
+	var pull: float = smoothstep(0.9, 3.25, t)
+	var depth: float = _camera.global_position.distance_to(leaf)
+	_focus(lerpf(6.0, depth, pull), lerpf(2.2, 0.3, pull), lerpf(0.018, 0.14, pull))
 
 
 func opening(delta: float) -> bool:
@@ -251,16 +263,20 @@ func opening(delta: float) -> bool:
 	_enemy.rig.pose(t, wind * (1.0 - hit), hit * (1.0 - settle), 0, 0,
 			1.0 - rise, smoothstep(3.16, 3.43, t))
 	_carrier(t)
+	_lens.dof_blur_amount = 0.0
 	if t < 2.38:
 		_shot(Vector3(0.44 - t * 0.12, 1.32, -1.32),
 				Vector3(0.15, 1.21, -0.1), 40 - t)
+		_focus(lerpf(1.29, 1.19, smoothstep(0.0, 0.65, t)), 0.27, 0.14)
 	elif t < 4.9:
 		_shot(Vector3(-0.14 + (t - 2.38) * 0.06, 0.74, -1.95),
 				Vector3(0, 0.84, -0.2), 43 - (t - 2.38) * 1.5)
+		_focus(1.74, 0.5, 0.12)
 	elif t < 6.28:
 		_shot(Vector3(1.48, 0.43, -2.68), Vector3(0, 0.8 + rise * 0.19, 0), 46)
 	elif t < 7.29:
 		_shot(Vector3(0.72, 1.19, -0.26), Vector3(0.16, 1.03, -1.18), 36)
+		_focus(1.0, 0.35, 0.14)
 		if t - delta < 6.28:
 			_say(&"startled")
 	elif t < 8.86:
@@ -275,6 +291,7 @@ func opening(delta: float) -> bool:
 	elif t < 10.48:
 		var blade: Vector3 = _knife.to_global(Vector3(0, 0, -0.55)) - _centre
 		_shot(blade + Vector3(-0.86, 0.32, 0.18), blade, 39)
+		_focus(0.95, 0.25, 0.1)
 		if t - delta < 9.68:
 			_blade_light()
 	else:
@@ -368,6 +385,7 @@ func impact() -> void:
 
 
 func hand_over() -> void:
+	_lens.dof_blur_amount = 0.0
 	_woods.silence = 1.0
 	_release_cast()
 	_enemy.show()
@@ -438,6 +456,7 @@ func afterwards(delta: float) -> bool:
 		var side: Vector3 = right if right.z >= 0.0 else -right
 		_shot(mid + side * maxf(3.1, line.length()) + Vector3.UP * 1.52,
 				mid + Vector3.UP * 0.88, 42)
+		_focus(maxf(3.1, line.length()), 0.83, 0.1)
 		if t >= 3.7 and t - delta < 3.7:
 			_say(&"standing_up")
 	return t >= 4.4
@@ -454,6 +473,18 @@ func clear() -> void:
 	_clem.release_pose()
 	for other: Driftseed in _quiet:
 		other.set_process(true)
+
+
+# Keep the subjects within a band of sharp focus, with a softer foreground
+# for passing branches. Only the film's own camera ever uses this resource.
+func _focus(distance: float, margin: float, strength: float) -> void:
+	_lens.dof_blur_far_enabled = true
+	_lens.dof_blur_far_distance = distance + margin
+	_lens.dof_blur_far_transition = clampf(distance * 0.72, 1.8, 6.0)
+	_lens.dof_blur_near_enabled = true
+	_lens.dof_blur_near_distance = maxf(0.1, distance - margin)
+	_lens.dof_blur_near_transition = maxf(0.6, distance * 0.46)
+	_lens.dof_blur_amount = strength
 
 
 func _shot(eye: Vector3, target: Vector3, lens: float) -> void:
