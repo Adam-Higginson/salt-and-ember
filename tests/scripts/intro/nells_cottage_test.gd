@@ -203,6 +203,11 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_twins_asleep")).is_true()
 	assert_bool(Game.quests.is_done(&"home_bedtime")).is_true()
 	assert_bool(bedside.enabled or other.enabled or player.controls_enabled).is_false()
+	# Both doors share a script. The twins must still be able to leave in the storm.
+	var exit: Interactable3D = house.get_node(^"KitchenDoorway/Handle") as Interactable3D
+	assert_bool(exit.enabled).is_true()
+	var outside: Interactable3D = _world.get_node(^"NellsDoorway/Handle") as Interactable3D
+	assert_bool(outside.enabled).is_false()
 	Game.dialogue.clear(&"home_twins_asleep")
 	assert_bool(player.controls_enabled).is_true()
 	Game.dialogue.restore(awake)

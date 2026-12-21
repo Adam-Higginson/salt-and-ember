@@ -29,6 +29,14 @@ flag home_stumpback_defeated Stumpback is gone. The shrine may still be undiscov
 flag home_briar_cleared The twins survived the ambush and noticed the shrine.
 flag home_bedtime The twins can go to sleep upstairs at Nell's cottage.
 flag home_twins_asleep The twins have fallen asleep. End of the twilight scene.
+flag home_night_song Both twins hummed Nell's song at the stone.
+flag home_night_rescue The lantern drove back the fog.
+flag home_night_beacon The Driftseed told us to relight the beacon.
+flag home_night_door The first Hollow fell outside Nell's.
+flag home_night_quay The way to the boat is clear.
+flag home_night_pier We reached the boat in the storm.
+flag home_page_night Discovery order of the storm spread.
+flag home_unread_night Unread storm spread.
 flag home_quay_heard Vale announced the answering signal on the promenade.
 flag home_page_answer Discovery order of the answering signal.
 flag home_unread_answer Unread answering signal spread.

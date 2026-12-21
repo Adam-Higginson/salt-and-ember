@@ -10,6 +10,10 @@ const IMPACT: float = 1.04
 const REST: Vector3 = Vector3(0.69, 0.145, -0.72)
 
 var unfolding: float = 0.0
+## The mask turns before the shoulders follow. The arm stays raised at the door.
+var mask_yaw: float = 0.0
+var hand_raised: float = 0.0
+var knock: float = 0.0
 var _parts: Dictionary[String, Mesh] = {}
 var _pieces: Array[MeshInstance3D] = []
 var _mist: Mantle = Mantle.new()
@@ -172,6 +176,7 @@ func _pose() -> void:
 	var roll: float = tilt * 0.68 - bend * 0.30 + 0.65 * _sag + 0.42 * flipped_amount()
 	roll += 0.14 * (smoothstep(1.91, 1.99, unfolding) - smoothstep(2.45, 2.85, unfolding))
 	var face: Basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08 + _pull * 0.23)
+	face = Basis(Vector3.UP, mask_yaw) * face
 	_piece("Mantle", head, Vector3(0.37, 0.425, 0.36), face)
 	for i: int in 11:
 		var angle: float = TAU * i / 11.0
@@ -217,6 +222,8 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	var swing: float = sin(PI * spread)
 	var shoulder: Vector3 = chest + Vector3(side * (0.115 + 0.105 * spread), 0.0, 0.04)
 	var folded: Vector3 = chest + Vector3(side * 0.11, -0.04, 0.46)
+	if side > 0.0:
+		folded = folded.lerp(chest + Vector3(0.42, -0.45, -0.73 - 0.18 * knock), hand_raised)
 	var planted: Vector3 = Vector3(side * (1.09 + side * 0.088), 0.18,
 			-0.83 - side * 0.21 - thrust * 0.46)
 	planted += Vector3(0, maxf(0, wave) * 0.29, -side * cos(_gait) * _walk * 0.32)

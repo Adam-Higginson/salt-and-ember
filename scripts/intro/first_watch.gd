@@ -253,6 +253,8 @@ func _process(delta: float) -> void:
 ## The stew waits for the summit. Don't tell the player to wait for a bell
 ## that can't ring until they've visited the chain.
 static func next_quest(book: QuestBook) -> Quest:
+	if book.is_done(&"home_bedtime"):
+		return null
 	for id: StringName in ROUTE:
 		if id == &"home_errand" and book.is_started(&"home_family"):
 			continue
@@ -379,7 +381,8 @@ func _on_flag_changed(flag: StringName, value: int) -> void:
 		Notes.changed(Game.dialogue, flag)
 	if value == 0 or _walk.phase != HomeWalk.Phase.ASHORE or not _box.is_node_ready():
 		return
-	if flag == &"home_lantern_awake" and Game.dialogue.is_set(&"home_box_open"):
+	if flag == &"home_lantern_awake" and Game.dialogue.is_set(&"home_box_open") \
+			and not Game.dialogue.is_set(&"home_twins_asleep"):
 		_wake()
 	elif flag == &"home_bell_song" and Game.dialogue.is_set(&"home_bell_song_started"):
 		_reply()

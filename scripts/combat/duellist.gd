@@ -143,6 +143,8 @@ var _landing: KnifeCut = null
 var _land_left: float = 0.0
 ## Seconds left before another blow can land.
 var _invulnerable_left: float = 0.0
+# A story fight can use the normal knife targets but retry in place on defeat.
+var _retry_duel: Callable
 ## Seconds left of showing the knife for something other than a fight: a cut
 ## at the chopping board (see [method show_knife]).
 var _knife_shown_left: float = 0.0
@@ -195,7 +197,7 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PAUSED and is_instance_valid(woodland_opponent):
+	if what == NOTIFICATION_PAUSED and _in_story_duel():
 		combo.cancel_charge()
 
 
@@ -392,7 +394,7 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 		if not hearts.is_empty():
 			return
 	_player.reset_motion()
-	if is_instance_valid(woodland_opponent) or not is_instance_valid(_player.shore):
+	if _in_story_duel() or not is_instance_valid(_player.shore):
 		_fall()
 		return
 	# A fall at home must never remove an ingredient needed for the errand.
@@ -406,9 +408,10 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 
 
 ## Start, retry or leave the woodland duel without carrying a buffered attack across.
-func reset_woodland_duel(opponent: Stumpback) -> void:
+func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> void:
 	woodland_opponent = opponent
-	_detector.duelling = opponent != null
+	_retry_duel = retry
+	_detector.duelling = opponent != null or retry.is_valid()
 	_lock_on.release()
 	combo.reset()
 	_landing = null
@@ -416,7 +419,15 @@ func reset_woodland_duel(opponent: Stumpback) -> void:
 	_player.knock_back(Vector3.ZERO, 0.0)
 
 
+func _in_story_duel() -> bool:
+	return is_instance_valid(woodland_opponent) or _retry_duel.is_valid()
+
+
 func _fall() -> void:
+	if _retry_duel.is_valid():
+		hearts.refill()
+		_retry_duel.call()
+		return
 	if is_instance_valid(woodland_opponent):
 		hearts.refill()
 		woodland_opponent.retry_requested.emit()
@@ -445,7 +456,7 @@ func _can_cut() -> bool:
 ## Whether a knife is the player's selected slot (#207): it only swings then,
 ## never while they hold a tomato, the book or nothing at all.
 func is_knife_out() -> bool:
-	if is_instance_valid(woodland_opponent):
+	if _in_story_duel():
 		return true
 	var tool: HandTool = _player.toolbar.selected_tool()
 	return tool != null and tool.element != null and tool.element.id == &"cut"

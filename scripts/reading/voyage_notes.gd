@@ -13,7 +13,9 @@ const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
+const NIGHT: StringName = &"home_page_night"
 const UNREAD: Dictionary[StringName, StringName] = {
+	NIGHT: &"home_unread_night",
 	ANSWER: &"home_unread_answer",
 	FLAG: &"home_unread_flag",
 	BRIAR: &"home_unread_briar",
@@ -48,6 +50,11 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 
 static func changed(state: DialogueState, flag: StringName) -> void:
 	match flag:
+		&"home_night_song":
+			record(state, NIGHT, false)
+		&"home_night_rescue", &"home_night_beacon":
+			record(state, NIGHT, false)
+			state.set_flag(UNREAD[NIGHT])
 		&"home_quay_heard":
 			record(state, ANSWER, state.is_set(&"home_journal"))
 		&"find_twins_flag":
@@ -87,6 +94,8 @@ static func has_unread(state: DialogueState) -> bool:
 
 ## Older voyages have story progress but no page positions.
 static func restore(state: DialogueState, book: QuestBook) -> void:
+	if state.is_set(&"home_night_song"):
+		record(state, NIGHT, false)
 	if state.is_set(&"home_journal"):
 		record(state, PASSAGE, false)
 		if state.is_set(&"has_cleaning_bag"):
@@ -123,6 +132,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
+			NIGHT:
+				_night(pages, state)
 			ANSWER:
 				_pair(pages, entry, SIGNALS, "The Returners",
 						"Vale says they light the lamps every year.",
@@ -179,6 +190,22 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		pages.opens_at = first_unread
 	elif active >= 0:
 		pages.opens_at = active
+
+
+static func _night(pages: Book, state: DialogueState) -> void:
+	var words: String = "A, C, B. Clem and I hummed Nell’s song together at the stone."
+	if state.is_set(&"home_night_rescue"):
+		words += "\nI nearly had Clem’s hand. Then the fog took them."
+		words += "\nThe little brass lantern woke up. The fog draws back wherever he goes."
+	var clue: String = "I’m going back down the woodland path to look for Clem."
+	if state.is_set(&"home_night_beacon"):
+		clue = "The Driftseed spoke to him! We need to light the beacon to find Clem."
+		clue += "\nBack past Nell’s, over the mill bridge and down the steps to the harbour."
+	for leaf: String in [words, clue]:
+		var page: BookPage = BookPage.make("The light goes out", leaf.split("\n"))
+		page.handwritten = true
+		page.unread_flag = UNREAD[NIGHT]
+		pages.pages.append(page)
 
 
 static func _house(pages: Book, state: DialogueState) -> void:

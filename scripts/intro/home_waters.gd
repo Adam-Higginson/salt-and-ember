@@ -144,6 +144,11 @@ var _swell_return: float = 0.0
 
 
 func _enter_tree() -> void:
+	const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
+	if Checkpoint.requested() and walk != null and title != null:
+		Checkpoint.prepare()
+		walk.first_watch = true
+		begin_at_opening(true)
 	# Before the shared player's _ready fills its toolbar, for both a fresh
 	# title and a restored watch. The kitchen and Kit lend their own tools.
 	if walk != null and walk.player != null and (walk.first_watch or Game.dialogue.is_set(
@@ -203,6 +208,11 @@ func _add_horizon() -> void:
 func _ready() -> void:
 	_add_horizon()
 	_staff_store()
+	if has_node(^"NellsCottage/Bedtime"):
+		const Night = preload("res://scripts/night/night.gd")
+		var night: Night = Night.new()
+		night.name = "Night"
+		add_child(night)
 	# Run after the boat has moved each tick, so the walls see where it went.
 	process_physics_priority = 10
 	RowingGreybox.clear_hull_cutout(sea)

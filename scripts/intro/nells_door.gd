@@ -25,4 +25,5 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if _handle:
-		_handle.enabled = is_ready_to_play()
+		var outside: bool = cutscene == &"into_nells"
+		_handle.enabled = is_ready_to_play() and not (outside and Game.dialogue.is_set(&"home_twins_asleep"))
