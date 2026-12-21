@@ -40,6 +40,12 @@ const DIALS: Array[StringName] = [&"night", &"rain", &"fog"]
 @export var weather: Weather
 ## The fog bank that rolls in from the sea.
 @export var bank: FogVolume
+## Home waters, whose own fog (thicker out at sea) the storm's can only add
+## to, and whose far fog banks darken with the night. Optional.
+@export var home: HomeWaters
+## The far ships and isles, painted for dusk: they fade out as the night
+## falls or the fog comes in, since nothing that far shows on a stormy night.
+@export var far_things: Array[Node3D] = []
 ## The beacon [method beacon_out] puts out. Optional.
 @export var beacon: BuoyLamp
 @export_group("")
@@ -49,14 +55,19 @@ const DIALS: Array[StringName] = [&"night", &"rain", &"fog"]
 @export var bank_from: Vector3 = Vector3(0.0, 0.0, -260.0)
 @export var bank_to: Vector3 = Vector3(0.0, 0.0, 20.0)
 ## How thick the bank is once it's in.
-@export var bank_density: float = 0.06
+@export var bank_density: float = 0.03
 ## The thin fog everywhere when it's closed in (the environment's own), and
 ## its volumetric fog's density.
 @export var closed_depth_fog: float = 0.03
 @export var closed_volume_fog: float = 0.012
-## The fog's colour at dusk and at night.
-@export var fog_colour: Color = Color(0.62, 0.62, 0.7)
-@export var night_fog_colour: Color = Color(0.1, 0.12, 0.18)
+## The fog's colour, as the light catches it.
+@export var fog_colour: Color = Color(0.7, 0.72, 0.8)
+## The faint light the fog gives off at night, so it reads as pale murk
+## rather than black, and the far fog's colour once it has closed in.
+@export var night_glow: Color = Color(0.075, 0.08, 0.09)
+@export var closed_fog_light: Color = Color(0.15, 0.16, 0.19)
+## How lit the far fog banks round the horizon are at full night.
+@export_range(0.0, 1.0) var night_horizon: float = 0.15
 ## How far the volumetric fog reaches from the camera while there is any.
 @export var fog_reach: float = 160.0
 @export_group("")
@@ -72,6 +83,11 @@ var _ready_done: bool = false
 var _environment: Environment = null
 var _sky: ShaderMaterial = null
 var _home: Dictionary[String, Variant] = {}
+## Everything drawn under [member far_things], and its own transparency.
+var _far: Array[GeometryInstance3D] = []
+var _far_transparency: Array[float] = []
+## Whether the storm's fog was showing, so its colour is handed back once.
+var _fog_shown: bool = false
 
 
 func _ready() -> void:
@@ -81,6 +97,12 @@ func _ready() -> void:
 	if _environment != null and _environment.sky != null:
 		_sky = _environment.sky.sky_material as ShaderMaterial
 	_remember()
+	for far: Node3D in far_things:
+		if far == null:
+			continue
+		for found: Node in far.find_children("*", "GeometryInstance3D", true, false):
+			_far.append(found as GeometryInstance3D)
+			_far_transparency.append((found as GeometryInstance3D).transparency)
 	_ready_done = true
 	_apply_night()
 	_apply_rain()
@@ -131,10 +153,17 @@ func ease_dial(dial_name: StringName, value: float, seconds: float = 0.0) -> boo
 func beacon_out(seconds: float = -1.0) -> void:
 	var time: float = beacon_out_seconds if seconds < 0.0 else seconds
 	if beacon != null:
-		beacon.lit = false
+		beacon.doused = true
 	ease_dial(&"night", 1.0, time * 0.6)
 	ease_dial(&"rain", 0.9, time * 0.8)
 	ease_dial(&"fog", 1.0, time)
+
+
+## Lets the beacon burn again as the story has it, after [method beacon_out].
+## The dials stay where they are.
+func beacon_lit() -> void:
+	if beacon != null:
+		beacon.doused = false
 
 
 ## Lightning, now, if the weather has any.
@@ -176,28 +205,65 @@ func _apply_rain() -> void:
 func _apply_fog() -> void:
 	if not _ready_done:
 		return
-	var closing: float = smoothstep(0.0, 1.0, fog)
+	# The bank comes in first; the fog everywhere thickens only as it arrives,
+	# so the island is swallowed from the sea inwards rather than all at once.
+	var arriving: float = smoothstep(0.0, 0.7, fog)
+	var closing: float = smoothstep(0.45, 1.0, fog)
 	if bank != null:
-		bank.position = bank_from.lerp(bank_to, closing)
+		bank.position = bank_from.lerp(bank_to, arriving)
 		bank.visible = fog > 0.0
 		var bank_material: FogMaterial = bank.material as FogMaterial
 		if bank_material != null:
-			bank_material.density = bank_density * smoothstep(0.0, 0.3, fog)
-			bank_material.albedo = fog_colour.lerp(night_fog_colour, night)
+			bank_material.density = bank_density * smoothstep(0.0, 0.25, fog)
+			bank_material.albedo = fog_colour
+			bank_material.emission = night_glow * night
 	if _environment == null:
 		return
 	var home_density: float = _home["fog_density"]
-	_environment.fog_density = lerpf(home_density, closed_depth_fog, closing * closing)
+	var thick: float = lerpf(home_density, closed_depth_fog, closing * closing)
+	_fade_far(maxf(night, arriving))
+	if home != null:
+		home.fog_floor = thick if fog > 0.0 else 0.0
+		home.set_horizon(lerpf(1.0, night_horizon, night), arriving)
+	else:
+		_environment.fog_density = thick
 	_environment.volumetric_fog_enabled = fog > 0.0
 	_environment.volumetric_fog_length = fog_reach if fog > 0.0 else _home["volumetric_fog_length"]
 	_environment.volumetric_fog_density = closed_volume_fog * closing
-	_environment.volumetric_fog_albedo = fog_colour.lerp(night_fog_colour, night)
+	_environment.volumetric_fog_albedo = fog_colour
+	_environment.volumetric_fog_emission = night_glow * night
+	# Before the fog comes in the evening's own fog colour stands, at any step.
+	if fog > 0.0 or _fog_shown:
+		_environment.fog_light_color = _fog_light().lerp(closed_fog_light, closing)
+	_fog_shown = fog > 0.0
+
+
+# Fades the far ships and isles by [param gone] (0 as built, 1 not there).
+func _fade_far(gone: float) -> void:
+	for i: int in _far.size():
+		if is_instance_valid(_far[i]):
+			_far[i].transparency = lerpf(_far_transparency[i], 1.0, gone)
+
+
+# The far fog's colour as the evening and the night have it, before the bank.
+func _fog_light() -> Color:
+	var key: String = "env:fog_light_color"
+	var dusk: Variant = evening.dusk_value(key) if evening != null else null
+	if typeof(dusk) != TYPE_COLOR:
+		return _home["fog_light_color"]
+	var at_dusk: Color = dusk
+	if evening.night_look == null or not evening.night_look.values.has(key):
+		return at_dusk
+	var dark: Color = evening.night_look.values[key]
+	return at_dusk.lerp(dark, night)
 
 
 # The scene's own values, before any dial moves them.
 func _remember() -> void:
 	if _environment != null:
 		_home["fog_density"] = _environment.fog_density
+		_home["fog_light_color"] = _environment.fog_light_color
+		_home["volumetric_fog_emission"] = _environment.volumetric_fog_emission
 		_home["volumetric_fog_enabled"] = _environment.volumetric_fog_enabled
 		_home["volumetric_fog_density"] = _environment.volumetric_fog_density
 		_home["volumetric_fog_length"] = _environment.volumetric_fog_length
@@ -215,9 +281,14 @@ func _put_back() -> void:
 		_sky.set_shader_parameter(&"cloud_cover", _home["cloud_cover"])
 	if _environment != null:
 		_environment.fog_density = _home["fog_density"]
+		if home != null:
+			home.fog_floor = 0.0
+			home.set_horizon(1.0, 0.0)
 		_environment.volumetric_fog_enabled = _home["volumetric_fog_enabled"]
 		_environment.volumetric_fog_density = _home["volumetric_fog_density"]
 		_environment.volumetric_fog_length = _home["volumetric_fog_length"]
+		_environment.volumetric_fog_emission = _home["volumetric_fog_emission"]
 		_environment.volumetric_fog_albedo = _home["volumetric_fog_albedo"]
+	_fade_far(0.0)
 	if not is_zero_approx(rain):
 		RenderingServer.global_shader_parameter_set(Weather.WETNESS, 0.0)

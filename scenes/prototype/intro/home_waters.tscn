@@ -1331,8 +1331,10 @@ cottages = [NodePath("../Island/JettyCottage"), NodePath("../Island/Cottage2"), 
 walk = NodePath("../Walk")
 night_look = ExtResource("747_night")
 
-[node name="IslandStorm" parent="." node_paths=PackedStringArray("evening", "beacon") instance=ExtResource("747_storm")]
+[node name="IslandStorm" parent="." node_paths=PackedStringArray("evening", "home", "far_things", "beacon") instance=ExtResource("747_storm")]
 evening = NodePath("../EveningLight")
+home = NodePath("..")
+far_things = [NodePath("../FarWorld"), NodePath("../FarIslands")]
 beacon = NodePath("../Buoy/Lamp")
 
 [node name="Weather" parent="IslandStorm" index="0" node_paths=PackedStringArray("sea")]

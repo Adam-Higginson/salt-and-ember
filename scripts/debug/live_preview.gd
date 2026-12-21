@@ -133,8 +133,11 @@ func storm(said: Dictionary) -> Dictionary:
 	if found == null:
 		return {"error": "There's no island storm in this scene: it is on home waters."}
 	var seconds: float = str(said.get("seconds", 0)).to_float()
-	if str(said.get("beacon", "")) == "out":
+	var beacon: String = str(said.get("beacon", ""))
+	if beacon == "out":
 		found.beacon_out(seconds if said.has("seconds") else -1.0)
+	elif beacon == "lit":
+		found.beacon_lit()
 	for dial: StringName in IslandStorm.DIALS:
 		if said.has(String(dial)):
 			found.ease_dial(dial, str(said[String(dial)]).to_float(), seconds)

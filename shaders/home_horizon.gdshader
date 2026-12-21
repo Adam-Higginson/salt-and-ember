@@ -3,6 +3,11 @@ render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never, shadows_dis
 
 #include "res://shaders/spyglass_clouds.gdshaderinc"
 
+// How lit the banks are (1 as at dusk, lower at night) and how much of them
+// the near fog hides (0 none, 1 all), set by the island's storm (#747).
+uniform float light_level = 1.0;
+uniform float veiled = 0.0;
+
 varying vec3 point;
 
 void vertex() {
@@ -42,7 +47,7 @@ void fragment() {
 	vec2 bolt = vec2(cos(angle), sin(angle));
 	float spread = length(vec2(length(dir-bolt)*6., (h-.072)*19.));
 	shade += vec3(1.3,.87,2.4)*pulse*exp(-spread)*(light+.28);
-	ALBEDO = shade;
+	ALBEDO = shade * light_level;
 	ALPHA = cover*(.64+.35*mass)*(1.-.76*sun)*smoothstep(-.031,.006,h)
-			*(1.-smoothstep(.21,.253,h));
+			*(1.-smoothstep(.21,.253,h))*(1.-veiled);
 }

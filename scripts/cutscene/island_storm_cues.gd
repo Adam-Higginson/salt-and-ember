@@ -7,7 +7,8 @@ extends CueHandler
 ## as it does at sea ([StormCues]). [code]@lightning[/code] strikes now.
 ## [code]@beacon out[/code] puts the beacon out and
 ## brings all three on together ([method IslandStorm.beacon_out]); a number
-## after it is how many seconds that takes.
+## after it is how many seconds that takes. [code]@beacon lit[/code] lets it
+## burn again, as the story has it.
 ##
 ## They stay as they are when the cutscene ends: a scene that wants the night
 ## back to dusk says so.
@@ -24,6 +25,9 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		return
 	if cue == &"lightning":
 		storm.strike()
+		return
+	if cue == &"beacon" and args[0] == "lit":
+		storm.beacon_lit()
 		return
 	if cue == &"beacon":
 		var seconds: float = args[1].to_float() if args.size() > 1 else -1.0

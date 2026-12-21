@@ -102,7 +102,8 @@ const MEASURE: String = "salt_ember:measure"
 ## Both ways: the home island's night and storm (#747, [IslandStorm]):
 ## [code]{night, rain, fog, seconds}[/code] eases those dials there (any of
 ## them), [code]{beacon: "out", seconds}[/code] puts the beacon out and brings
-## all three on, and nothing asks; answered with [code]{night, rain, fog,
+## all three on, [code]{beacon: "lit"}[/code] lets it burn again, and nothing
+## asks; answered with [code]{night, rain, fog,
 ## easing}[/code] or [code]{error}[/code].
 const STORM: String = "salt_ember:storm"
 ## Whether someone standing somewhere could be seen from somewhere else (see

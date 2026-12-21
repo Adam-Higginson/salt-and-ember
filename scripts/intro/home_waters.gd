@@ -104,6 +104,10 @@ const SWELL_RETURN_SECONDS: float = 2.0
 ## Seconds between his nudges if you stay out there.
 @export var nudge_repeat: float = 20.0
 
+## The thinnest the fog gets anywhere: the island's storm raises it as its fog
+## closes in (#747). Out past home waters the fog is thicker still.
+var fog_floor: float = 0.0
+
 ## The moments said so far (and your sibling's call), in the order they began.
 var played: Array[StringName] = []
 ## The moments waiting their turn, in order.
@@ -111,6 +115,7 @@ var waiting: Array[StringName] = []
 ## Whether you've come alongside the buoy.
 var at_buoy: bool = false
 
+var _horizon: ShaderMaterial = null
 var _start: Vector3 = Vector3.ZERO
 var _start_distance: float = 1.0
 var _home_fog: float = 0.0
@@ -176,6 +181,7 @@ func _add_horizon() -> void:
 	banks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	banks.material_override = paint
 	add_child(banks)
+	_horizon = paint
 
 
 func _ready() -> void:
@@ -349,6 +355,15 @@ func chain_distance(spot: Vector3) -> float:
 	return flat.distance_to(nearest)
 
 
+## How lit the far fog banks round the horizon are (1 as at dusk) and how much
+## of them the near fog hides (0 none, 1 all): the island's night and fog
+## (#747).
+func set_horizon(light_level: float, veiled: float) -> void:
+	if _horizon != null:
+		_horizon.set_shader_parameter(&"light_level", light_level)
+		_horizon.set_shader_parameter(&"veiled", veiled)
+
+
 ## How far out in the fog [param spot] is, 0 (in home waters) to 1 (fully out).
 func fog_at(spot: Vector3) -> float:
 	if home_centre == null:
@@ -430,7 +445,7 @@ func _on_tended() -> void:
 func _watch_the_fog(here: Vector3, delta: float) -> void:
 	var out: float = fog_at(here)
 	if world != null and world.environment != null:
-		world.environment.fog_density = lerpf(_home_fog, far_fog_density, out)
+		world.environment.fog_density = maxf(lerpf(_home_fog, far_fog_density, out), fog_floor)
 	if out <= 0.0:
 		_far_seconds = 0.0
 		# Back in home waters: a nudge still waiting its turn is out of date.
