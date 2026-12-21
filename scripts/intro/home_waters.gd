@@ -47,6 +47,7 @@ const DISTANCE_CUES: Dictionary[StringName, float] = {
 const TOO_FAR: StringName = &"too_far"
 ## At full swell the bow travels farther than the height of the close-up.
 const TITLE_SWELL: float = 0.04
+const HORIZON: Shader = preload("res://shaders/home_horizon.gdshader")
 const SWELL_RETURN_SECONDS: float = 2.0
 
 ## The boat you row.
@@ -157,7 +158,28 @@ func _staff_store() -> void:
 	counter.keeper = jo
 
 
+# Keep the banks beyond the outer ships, independent of the fog that closes
+# around the rowboat. The sea follows the boat, but the horizon stays put.
+func _add_horizon() -> void:
+	var ring: CylinderMesh = CylinderMesh.new()
+	ring.top_radius = 810.0
+	ring.bottom_radius = 810.0
+	ring.height = 520.0
+	ring.cap_top = false
+	ring.cap_bottom = false
+	ring.radial_segments = 128
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = HORIZON
+	var banks: MeshInstance3D = MeshInstance3D.new()
+	banks.name = "HorizonFog"
+	banks.mesh = ring
+	banks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	banks.material_override = paint
+	add_child(banks)
+
+
 func _ready() -> void:
+	_add_horizon()
 	_staff_store()
 	# Run after the boat has moved each tick, so the walls see where it went.
 	process_physics_priority = 10

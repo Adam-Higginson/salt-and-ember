@@ -172,8 +172,10 @@ func test_the_validator_catches_a_broken_copy() -> void:
 	assert_str(text).contains("nudge_missing")
 
 
-func test_the_hideout_finds_set_their_flag_once_and_it_survives_a_save() -> void:
+func test_the_twins_finds_set_their_flags_once_and_survive_a_save() -> void:
 	var world: Node3D = await _world("res://scenes/props/home/siblings_hideout.tscn")
+	var summit: PackedScene = load("res://scenes/props/home/summit_lookout.tscn") as PackedScene
+	world.add_child(summit.instantiate())
 	var finds: Array[Find] = []
 	for node: Node in world.find_children("*", "Node3D", true, false):
 		if node is Find:
@@ -187,11 +189,20 @@ func test_the_hideout_finds_set_their_flag_once_and_it_survives_a_save() -> void
 	tin.use(player)
 	assert_int(count[0]).is_equal(1)
 	assert_bool(Game.dialogue.is_set(&"find_hideout_tin")).is_true()
+	# The summit telescope must still use the flag written by the old hideout.
+	var glass: Find = world.find_child("Spyglass", true, false) as Find
+	glass.found.connect(func(_who: Player3D) -> void: count[0] += 1)
+	glass.use(player)
+	glass.use(player)
+	assert_int(count[0]).is_equal(2)
 	var saved: Dictionary = Game.dialogue.to_dict()
 	Game.dialogue.reset()
 	assert_bool(Game.dialogue.is_set(&"find_hideout_tin")).is_false()
+	assert_bool(Game.dialogue.is_set(&"find_hideout_spyglass")).is_false()
 	Game.dialogue.restore(saved)
 	assert_bool(Game.dialogue.is_set(&"find_hideout_tin")).is_true()
+	assert_bool(Game.dialogue.is_set(&"find_hideout_spyglass")).is_true()
+	assert_bool(glass.is_found()).is_true()
 
 
 func test_the_brass_cap_is_kept_once_and_comes_back_from_a_save() -> void:

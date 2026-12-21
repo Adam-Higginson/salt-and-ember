@@ -14,5 +14,5 @@
 @play lantern_wakes_and_flies
 lantern: Well. Here we are again, you and me and the sunset.
 lantern: Are you ready? You can say no. I won't tell.
-lantern: Three sails off the reef! Bet you could see their flag through the spyglass at your hideout.
+lantern: Three sails off the reef! Bet you could see their flag through the spyglass up by the great chain.
 @quest start home_errand

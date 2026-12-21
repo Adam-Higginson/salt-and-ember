@@ -51,7 +51,7 @@ narrator: Check the great chain at the summit before supper.
 -> END
 
 ~ notice
-narrator: Check the flag through the spyglass at the ridge hideout. Tell Nell at the jetty.
+narrator: Check the flag through the spyglass at the summit. Tell Nell at the jetty.
 -> END
 
 ~ help
